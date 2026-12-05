@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
 import { FieldNodeWriteKind, WriteOption } from '../../types/value';
-import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount';
-import { writeFieldNode } from '../utils/write/writeFieldNode';
+import { settleFieldNodeMount as loadFieldNodeAtMount } from '../entries';
 import { createUnionFoldTree } from './fixtures/createUnionFoldTree';
 import { readRetainedSlotSource } from './fixtures/readRetainedSlotSource';
+import { writeSettlementFixture as writeFieldNode } from '../../__tests__/fixtures/writeSettlementFixture';
 
 describe('union fold pending exits and retained source', () => {
   it.each([
@@ -25,7 +25,7 @@ describe('union fold pending exits and retained source', () => {
       other: 'union:3',
     },
   ])(
-    'isolates pending exits and restores $from and $to source independently',
+    'reads the same stored source when switching $from and $to',
     ({ from, to, first, second, own, other }) => {
       const { root } = createUnionFoldTree();
       loadFieldNodeAtMount(
@@ -39,8 +39,8 @@ describe('union fold pending exits and retained source', () => {
         FieldNodeWriteKind.CallerPartial,
         WriteOption.Merge,
       );
-      expect(root.__childrenByName__?.shared?.source).toBeUndefined();
-      expect(readRetainedSlotSource(root, '/shared', own)).toBe(first);
+      expect(root.__childrenByName__?.shared?.source).toBe(first);
+      expect(readRetainedSlotSource(root, '/shared', own)).toBeUndefined();
       writeFieldNode(
         root.__childrenByName__!.shared,
         second,
@@ -53,8 +53,8 @@ describe('union fold pending exits and retained source', () => {
         FieldNodeWriteKind.CallerPartial,
         WriteOption.Merge,
       );
-      expect(root.__childrenByName__?.shared?.source).toBe(first);
-      expect(readRetainedSlotSource(root, '/shared', other)).toBe(second);
+      expect(root.__childrenByName__?.shared?.source).toBe(second);
+      expect(readRetainedSlotSource(root, '/shared', other)).toBeUndefined();
       writeFieldNode(
         root,
         { [from]: false, [to]: true },
@@ -70,7 +70,7 @@ describe('union fold pending exits and retained source', () => {
     { from: 'left', to: 'right', first: 17, second: true },
     { from: 'right', to: 'left', first: true, second: 29 },
   ])(
-    'keeps discriminator $from and $to source in their own folds',
+    'reads the same stored source when the discriminator switches $from and $to',
     ({ from, to, first, second }) => {
       const { root } = createUnionFoldTree({ discriminator: true });
       loadFieldNodeAtMount(
@@ -86,7 +86,7 @@ describe('union fold pending exits and retained source', () => {
         WriteOption.Overwrite,
       );
       expect(root.__childrenByName__?.shared?.blueprintNode).not.toBe(original);
-      expect(root.__childrenByName__?.shared?.source).toBeUndefined();
+      expect(root.__childrenByName__?.shared?.source).toBe(first);
       writeFieldNode(
         root.__childrenByName__!.shared,
         second,
@@ -99,7 +99,7 @@ describe('union fold pending exits and retained source', () => {
         FieldNodeWriteKind.Input,
         WriteOption.Overwrite,
       );
-      expect(root.__childrenByName__?.shared?.source).toBe(first);
+      expect(root.__childrenByName__?.shared?.source).toBe(second);
       writeFieldNode(
         root.__childrenByName__!.tag,
         to,
@@ -111,35 +111,35 @@ describe('union fold pending exits and retained source', () => {
     },
   );
 
-  it('ignores a detached fold write beside a different live union fold', () => {
+  it('accepts a held write after the accepted types of its union change', () => {
     const { root } = createUnionFoldTree();
     loadFieldNodeAtMount(
       root,
       { left: true, right: false, shared: 17 },
       WriteOption.Overwrite,
     );
-    const detached = root.__childrenByName__!.shared;
+    const held = root.__childrenByName__!.shared;
     writeFieldNode(
       root,
       { left: false, right: true },
       FieldNodeWriteKind.CallerPartial,
       WriteOption.Merge,
     );
-    expect(detached.isDetached).toBe(true);
+    expect(held.isDetached).toBe(false);
     writeFieldNode(
-      detached,
+      held,
       31,
       FieldNodeWriteKind.CallerReplace,
       WriteOption.Overwrite,
     );
-    expect(root.__childrenByName__?.shared?.source).toBeUndefined();
-    expect(readRetainedSlotSource(root, '/shared', 'union:3')).toBe(17);
+    expect(root.__childrenByName__?.shared?.source).toBe(31);
+    expect(readRetainedSlotSource(root, '/shared', 'union:3')).toBeUndefined();
     writeFieldNode(
       root,
       { left: true, right: false },
       FieldNodeWriteKind.CallerPartial,
       WriteOption.Merge,
     );
-    expect(root.__childrenByName__?.shared?.source).toBe(17);
+    expect(root.__childrenByName__?.shared?.source).toBe(31);
   });
 });

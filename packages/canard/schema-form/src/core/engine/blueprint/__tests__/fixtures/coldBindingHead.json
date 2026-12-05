@@ -20731,98 +20731,32 @@
         }
       },
       "expected": {
-        "graph": {
-          "nodes": [
-            {
-              "id": 0,
-              "path": "",
-              "schemaPath": "#",
-              "kind": "union",
-              "schemaType": [
-                "object",
-                "string"
-              ],
-              "isNullable": false,
-              "strategy": "terminal",
-              "declarations": [
-                {
-                  "id": 0,
-                  "name": "",
-                  "path": "",
-                  "schemaPath": "#",
-                  "schema": {
-                    "type": [
-                      "object",
-                      "string"
-                    ],
-                    "properties": {
-                      "a": {
-                        "type": "number",
-                        "presentation": {
-                          "FieldInput": "ignored"
-                        }
-                      }
-                    }
-                  },
-                  "fragmentId": 0,
-                  "role": "declaration",
-                  "scope": "node",
-                  "isValidationOnly": false,
-                  "context": "conjunction",
-                  "gates": [],
-                  "order": [],
-                  "isInherited": false,
-                  "hostPath": ""
-                }
-              ],
-              "childEntries": []
+        "error": {
+          "name": "JSON_SCHEMA_ERROR",
+          "message": "INVALID_CONTROL_SHAPE at #/properties/a/presentation/FieldInput; check the authored schema",
+          "data": {
+            "name": "JSON_SCHEMA_ERROR",
+            "message": "INVALID_CONTROL_SHAPE at #/properties/a/presentation/FieldInput; check the authored schema",
+            "group": "JSON_SCHEMA_ERROR",
+            "specific": "INVALID_CONTROL_SHAPE",
+            "code": "JSON_SCHEMA_ERROR.INVALID_CONTROL_SHAPE",
+            "details": {
+              "schemaPath": "#/properties/a/presentation/FieldInput",
+              "group": "presentation",
+              "key": "FieldInput",
+              "expected": "function | object | null"
             }
-          ],
-          "fragments": [
-            {
-              "id": 0,
-              "hostPath": "",
-              "schemaPath": "#",
-              "schema": {
-                "type": [
-                  "object",
-                  "string"
-                ],
-                "properties": {
-                  "a": {
-                    "type": "number",
-                    "presentation": {
-                      "FieldInput": "ignored"
-                    }
-                  }
-                }
-              },
-              "context": "conjunction",
-              "order": [],
-              "gates": [],
-              "declares": [
-                0
-              ],
-              "overlays": [],
-              "inheritedOverlays": [],
-              "children": []
-            }
-          ],
-          "dependencies": {},
-          "expressions": []
+          }
         },
         "diagnostics": [
           {
-            "code": "SCHEMA_FORM_WARNING.TERMINAL_SUBTREE_KEY_IGNORED_FOR_FORM",
-            "level": "warning",
-            "schemaPath": "#",
+            "code": "JSON_SCHEMA_ERROR.INVALID_CONTROL_SHAPE",
+            "level": "error",
+            "schemaPath": "#/properties/a/presentation/FieldInput",
             "details": {
-              "keys": [
-                "presentation"
-              ],
-              "paths": [
-                "#/properties/a"
-              ]
+              "group": "presentation",
+              "key": "FieldInput",
+              "expected": "function | object | null"
             }
           }
         ]
@@ -22629,7 +22563,7 @@
                     {
                       "kind": "if",
                       "schemaPath": "#/if",
-                      "hostPath": "",
+                      "hostEdges": [],
                       "condition": {},
                       "isNegated": false,
                       "evaluationReads": []
@@ -22666,7 +22600,9 @@
                         {
                           "kind": "if",
                           "schemaPath": "#/if",
-                          "hostPath": "",
+                          "hostEdges": [
+                            "property"
+                          ],
                           "condition": {},
                           "isNegated": false,
                           "evaluationReads": []
@@ -22711,7 +22647,9 @@
                     {
                       "kind": "if",
                       "schemaPath": "#/if",
-                      "hostPath": "",
+                      "hostEdges": [
+                        "property"
+                      ],
                       "condition": {},
                       "isNegated": false,
                       "evaluationReads": []
@@ -22779,7 +22717,7 @@
                 {
                   "kind": "if",
                   "schemaPath": "#/if",
-                  "hostPath": "",
+                  "hostEdges": [],
                   "condition": {},
                   "isNegated": false,
                   "evaluationReads": []
@@ -22812,7 +22750,9 @@
                 {
                   "kind": "if",
                   "schemaPath": "#/if",
-                  "hostPath": "",
+                  "hostEdges": [
+                    "property"
+                  ],
                   "condition": {},
                   "isNegated": false,
                   "evaluationReads": []

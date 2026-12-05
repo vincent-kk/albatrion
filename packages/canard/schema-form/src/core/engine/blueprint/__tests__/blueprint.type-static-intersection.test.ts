@@ -93,7 +93,7 @@ describe('blueprint static type conjunction', () => {
       kind,
       schemaType,
       isNullable: nullable,
-      strategy: 'terminal',
+      strategyCapability: { kind: 'terminal' },
     });
   });
 
@@ -114,7 +114,7 @@ describe('blueprint static type conjunction', () => {
         kind: 'string',
         schemaType: 'string',
         isNullable: false,
-        strategy: 'terminal',
+        strategyCapability: { kind: 'terminal' },
       });
   });
   it('treats an all-null static conjunction as a null node', () => {
@@ -124,7 +124,7 @@ describe('blueprint static type conjunction', () => {
       kind: 'null',
       schemaType: 'null',
       isNullable: true,
-      strategy: 'terminal',
+      strategyCapability: { kind: 'terminal' },
     });
   });
 

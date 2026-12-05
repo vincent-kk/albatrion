@@ -11,8 +11,12 @@ it('guards the merge-owned root and each created descendant, retaining borrowed 
   const calls = vi.spyOn(guards, 'isObjectRecord');
   const borrowed = { color: 'blue' };
   const earlier = { style: { nested: { first: 1 }, borrowed }, first: true };
-  const later = { style: { nested: { second: 2 } }, last: true };
-  const result = mergeHintGroup(earlier, later, false);
+  class LaterHints {
+    style = { nested: { second: 2 } };
+    last = true;
+  }
+  const later = new LaterHints();
+  const result = mergeHintGroup(earlier, later);
   expect(calls).toHaveBeenCalledTimes(3);
   expect(calls.mock.calls[0][0]).toBe(result);
   const style = calls.mock.calls[1][0];

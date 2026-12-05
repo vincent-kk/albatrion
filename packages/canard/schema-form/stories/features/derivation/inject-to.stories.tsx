@@ -27,8 +27,8 @@ export const UndefinedInjectionStops: Story = createFeatureStory(findScenario(de
 /** Shared scenario `derive.same-target-rank`. */
 export const SameTargetRank: Story = createFeatureStory(findScenario(deriveScenarios, 'derive.same-target-rank'));
 
-/** Shared scenario `derive.injection-preserves-null-ancestor`. */
-export const InjectionPreservesNullAncestor: Story = createFeatureStory(findScenario(deriveScenarios, 'derive.injection-preserves-null-ancestor'));
+/** Shared scenario `derive.injection-promotes-null-ancestor`. */
+export const InjectionPromotesNullAncestor: Story = createFeatureStory(findScenario(deriveScenarios, 'derive.injection-promotes-null-ancestor'));
 
 /** Shared scenario `derive.derived-preserves-null-ancestor`. */
 export const DerivedPreservesNullAncestor: Story = createFeatureStory(findScenario(deriveScenarios, 'derive.derived-preserves-null-ancestor'));

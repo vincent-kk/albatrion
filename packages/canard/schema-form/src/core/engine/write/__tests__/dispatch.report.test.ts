@@ -46,7 +46,7 @@ describe('chain error reporting', () => {
     const errors = caught.details.errors;
     if (!isArray(errors)) throw new Error('Expected bundled errors');
     expect(errors).toHaveLength(2);
-    expect(report).toHaveBeenCalledTimes(1);
+    expect(report).toHaveBeenCalledTimes(2);
     expect(report.mock.calls[0][0]).not.toHaveProperty('aggregate');
     expect(report.mock.calls[0][0].error).toBe(errors[0]);
   });

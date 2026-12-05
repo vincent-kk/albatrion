@@ -3,10 +3,10 @@ import { isArray } from '@winglet/common-utils/filter';
 import type { Optional } from '@aileron/declare';
 
 import { FormErrorCode } from '../../../../../errors';
+import { unionAllowedTypes } from '../../../utils/nodeIdentity/unionAllowedTypes';
 import type { BlueprintOptions } from '../../types/blueprint';
 import type { BlueprintSchema, SchemaTypeName } from '../../types/schema';
 import { throwBlueprintError } from '../diagnostics/throwBlueprintError';
-import { unionAllowedTypes } from './unionAllowedTypes';
 
 /**
  * Parse one explicit type declaration without inferring meaning from value constraints.

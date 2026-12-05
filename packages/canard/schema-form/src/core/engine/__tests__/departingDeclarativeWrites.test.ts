@@ -6,15 +6,6 @@ import type { AuthoredSchema } from '../types/jsonSchema';
 import { ValidationMode } from '../types/state';
 import { WriteOption } from '../types/value';
 
-/*
- * Settle DETAIL WRITE-079: a declarative write applies to a node leaving in the same settlement as
- * the same write made after its exit, so a named value wins over every exit policy. Each shape
- * addresses the leaving occurrence by its own path instead of through a live parent object: the
- * leaving leaf, a leaving leaf under a live parent, a leaf under a leaving parent, and a virtual
- * group under a leaving parent. The gate closes and the rule fires in one batch, and in one Merge
- * write; both must leave the retained sources the two calls leave in sequence.
- */
-
 type Shape =
   | 'leaf'
   | 'leafUnderLiveParent'
@@ -110,7 +101,7 @@ const DEFAULT_VALUES: Record<Shape, Record<string, unknown>> = {
   groupUnderLeavingParent: { on: true, o: { a: 'old', b: 'old' } },
 };
 
-/** Retained values the named write leaves at its own addresses, whatever the exit policy left. */
+/** Values the injection writes into fields that already departed in an earlier operation. */
 const NAMED: Record<Shape, Record<string, unknown>> = {
   leaf: { '/y': 'new' },
   leafUnderLiveParent: { '/o/y': 'new' },
@@ -157,18 +148,28 @@ const ROWS = (
   })),
 );
 
-describe('a declarative write that addresses a leaving node keeps its value over the exit policy (WRITE-079)', () => {
+describe('an exit policy applies to a declarative write in the same operation (WRITE-079)', () => {
   it.each(ROWS)('$shape with the $policy policy', ({ shape, policy }) => {
     const sequence = run(shape, policy, 'sequence');
     expect(sequence).toMatchObject(NAMED[shape]);
     expect(run(shape, policy, 'batch')).toEqual(sequence);
-    expect(run(shape, policy, 'merge')).toEqual(sequence);
+    const mergeSource = {
+      default: sequence,
+      unsetOnInactive: {},
+      inactiveValue: Object.fromEntries(
+        Object.keys(NAMED[shape]).map((path) => [path, 'resolved']),
+      ),
+    };
+    expect(run(shape, policy, 'merge')).toEqual(mergeSource[policy]);
   });
 });
 
-it.each(['batch', 'merge'] as const)(
-  'the direct named value wins over onInactive (WRITE-079, %s)',
-  (mode) => {
+it.each([
+  ['batch', 'new'],
+  ['merge', 'listener'],
+] as const)(
+  'retains %s mode’s source after onInactive (WRITE-079)',
+  (mode, retained) => {
     const root = nodeFromJSONSchema({
       jsonSchema: createSchema('leaf', 'default'),
       defaultValue: DEFAULT_VALUES.leaf,
@@ -182,6 +183,6 @@ it.each(['batch', 'merge'] as const)(
         root.find('/on')!.setValue(false);
         root.find('/src')!.setValue('new');
       });
-    expect(root.inactiveValues).toEqual([{ path: '/y', value: 'new' }]);
+    expect(root.inactiveValues).toEqual([{ path: '/y', value: retained }]);
   },
 );

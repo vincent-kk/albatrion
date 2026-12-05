@@ -1,7 +1,7 @@
 import { FormWarningCode } from '../../../../../errors';
 import type { PendingFormErrorRecord } from '../../../../../errors';
 import type { FieldNodeRecord } from '../../../record';
-import { loadFieldNodeAtMount } from '../../../settle';
+import { settleFieldNodeMount } from '../../../settle';
 import { ValidationMode } from '../../../types/state';
 import { WriteOption } from '../../../types/value';
 import { captureChainError } from '../chain/captureChainError';
@@ -10,6 +10,7 @@ import { exitFailedFieldNodeChain } from '../chain/exitFailedFieldNodeChain';
 import { exitFieldNodeChain } from '../chain/exitFieldNodeChain';
 import { restoreAdoptedExternalErrors } from '../chain/restoreAdoptedExternalErrors';
 import { clearWarningKeys } from '../report/clearWarningKeys';
+import { queueConditionalSchemaWarning } from '../report/queueConditionalSchemaWarning';
 
 /** Annotates the lazily created `pendingWarningRecords`; an argument-less `new Map()` would be `Map<any, any>`. */
 type PendingWarningRecords = Map<string, PendingFormErrorRecord>;
@@ -39,10 +40,9 @@ export const dispatchMount = <Self extends FieldNodeRecord<Self>>(
   root.runtime.shouldDeferLoadValidation = settings.deferValidation === true;
   if (!settings.deferValidation)
     (root.runtime.validationTargets ??= new Set()).add(root);
-  root.runtime.isInMountingGuardPass = process.env.NODE_ENV !== 'production';
   try {
     try {
-      loadFieldNodeAtMount(root, value, option);
+      settleFieldNodeMount(root, value, option);
     } catch (error) {
       captureChainError(root.runtime, error);
     } finally {
@@ -72,13 +72,12 @@ export const dispatchMount = <Self extends FieldNodeRecord<Self>>(
         records.set(FormWarningCode.ValidatorMissing, record);
         runtime.chainOccurrences?.push({ kind: 'record', record });
       }
+      queueConditionalSchemaWarning(root);
     }
   } catch (error) {
-    root.runtime.isInMountingGuardPass = false;
     root.runtime.validationLoadStamp = root.runtime.validationStamp ?? 0;
     exitFailedFieldNodeChain(root, error);
   }
-  root.runtime.isInMountingGuardPass = false;
   root.runtime.validationLoadStamp = root.runtime.validationStamp ?? 0;
   exitFieldNodeChain(root);
 };

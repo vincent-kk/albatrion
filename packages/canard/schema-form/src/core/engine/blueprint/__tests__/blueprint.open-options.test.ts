@@ -28,7 +28,7 @@ describe('open-options authoring', () => {
         blueprint(
           { type: 'object', options, properties: { a: { type: 'string' } } },
           { collect },
-        ).root.strategy,
+        ).root.strategyCapability.kind,
       ).toBe('branch');
       expect(collect).not.toHaveBeenCalled();
     },
@@ -49,7 +49,7 @@ describe('open-options authoring', () => {
         options,
         properties: { a: { type: 'string' } },
       });
-      expect(graph.root.strategy).toBe('branch');
+      expect(graph.root.strategyCapability.kind).toBe('branch');
       expect(graph.root.childEntries.map(({ name }) => name)).toEqual(['a']);
     }
   });

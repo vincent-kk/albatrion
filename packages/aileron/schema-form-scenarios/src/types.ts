@@ -37,9 +37,9 @@ export interface ScenarioExpectation {
   readonly onErrorCodes?: readonly string[];
   /** Expected settlement health fields on the form root. */
   readonly diagnostics?: Readonly<{
-    status: 'stable' | 'degraded';
+    status?: 'stable' | 'degraded';
     cause?: 'budget' | 'expression' | 'injectTarget' | 'sharedConflict';
-    exceededBudget?: 'hostWheel' | 'derive' | 'transition' | 'recursion';
+    exceededBudget?: 'solve' | 'default' | 'inject' | 'materialize';
     iterations?: number;
     commit?: number;
   }>;

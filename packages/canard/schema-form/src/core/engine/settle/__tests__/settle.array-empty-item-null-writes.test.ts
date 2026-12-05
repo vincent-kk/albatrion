@@ -43,11 +43,12 @@ describe('a null written to a non-nullable leaf item position', () => {
     expect(tree.root.runtime.misfitRecords).toEqual([]);
   });
 
-  it('empties a null entry of a whole array write and fills only the undefined entry', () => {
+  it('fills new positions supplied as null or undefined by a longer array write', () => {
     const tree = mountPublicTree(schema, { list: ['x'] });
     tree.arrayAt('/list').setValue(['x', null, undefined]);
-    expect(tree.root.outputValue).toEqual({ list: ['x', null, 'D'] });
-    expectEmptyItem(tree.at('/list/1'));
+    expect(tree.root.outputValue).toEqual({ list: ['x', 'D', 'D'] });
+    const item = tree.at('/list/1');
+    expect([item.source, item.value, item.isMisfit]).toEqual(['D', 'D', false]);
     expect(tree.at('/list/2').value).toBe('D');
   });
 
@@ -56,63 +57,65 @@ describe('a null written to a non-nullable leaf item position', () => {
       'push(null)',
       (list: ArrayVerbs) => list.push(null),
       '/list/2',
-      ['x', 'y', null],
+      ['x', 'y', 'D'],
+      'D',
     ],
     [
       'update(1, null)',
       (list: ArrayVerbs) => list.update(1, null),
       '/list/1',
       ['x', null],
+      undefined,
     ],
     [
       'insert(1, null)',
       (list: ArrayVerbs) => list.insert(1, null),
       '/list/1',
-      ['x', null, 'y'],
+      ['x', 'D', 'y'],
+      'D',
     ],
-  ])(
-    'reads the item placed by %s as an empty item',
-    (_verb, apply, path, output) => {
-      const tree = mountPublicTree(schema, { list: ['x', 'y'] });
-      apply(tree.arrayAt('/list'));
-      expect(tree.root.outputValue).toEqual({ list: output });
-      expectEmptyItem(tree.at(path));
-      expect(tree.root.runtime.misfitRecords).toEqual([]);
-    },
-  );
+  ])('reads the item after %s', (_verb, apply, path, output, value) => {
+    const tree = mountPublicTree(schema, { list: ['x', 'y'] });
+    apply(tree.arrayAt('/list'));
+    expect(tree.root.outputValue).toEqual({ list: output });
+    const item = tree.at(path);
+    expect([item.source, item.value, item.isMisfit]).toEqual([
+      value ?? null,
+      value,
+      false,
+    ]);
+    expect(tree.root.runtime.misfitRecords).toEqual([]);
+  });
 
-  it("gives an item created with null its first value delivery, as an item created by push('x') or by loading null gets, unlike a position created without a value or default", () => {
+  it("gives an item created with null its first value delivery, as an item created by push('x'), by loading null or without a value or default gets", () => {
     const given = {
       source: null,
       value: undefined,
-      revisions: { updateValue: 1, requestRefresh: 1, all: 2 },
+      revisions: { updateValue: 1, requestRefresh: 0, all: 1 },
       listEvents: [ARRAY_WRITE_EVENT],
     };
-    const ungiven = {
-      ...given,
-      revisions: { updateValue: 0, requestRefresh: 0, all: 0 },
-    };
+    const filled = { ...given, source: 'D', value: 'D' };
     const creations = [
       [
         'push(null)',
         schema,
         (tree: Tree) => tree.arrayAt('/list').push(null),
         '/list/2',
-        given,
+        filled,
       ],
       [
         'insert(1, null)',
         schema,
         (tree: Tree) => tree.arrayAt('/list').insert(1, null),
         '/list/1',
-        given,
+        filled,
       ],
       [
         'a longer array with a null entry',
         schema,
         (tree: Tree) => tree.at('/list').setValue(['x', 'y', null]),
         '/list/2',
-        given,
+        filled,
       ],
       [
         "push('x')",
@@ -126,21 +129,21 @@ describe('a null written to a non-nullable leaf item position', () => {
         schema,
         (tree: Tree) => tree.arrayAt('/list').push(),
         '/list/2',
-        { ...given, source: 'D', value: 'D' },
+        filled,
       ],
       [
         'push() without a default',
         bareSchema,
         (tree: Tree) => tree.arrayAt('/list').push(),
         '/list/2',
-        ungiven,
+        given,
       ],
       [
         'a longer array with an undefined entry and no default',
         bareSchema,
         (tree: Tree) => tree.at('/list').setValue(['x', 'y', undefined]),
         '/list/2',
-        ungiven,
+        given,
       ],
       [
         'a form reset that loads null',
@@ -155,7 +158,7 @@ describe('a null written to a non-nullable leaf item position', () => {
         },
         '/list/2',
         {
-          ...given,
+          ...filled,
           listEvents: [ARRAY_WRITE_EVENT | FieldNodeEventType.UpdateState],
         },
       ],
@@ -251,7 +254,7 @@ describe('a null written to a non-nullable leaf item position', () => {
         creation,
         source: value,
         value,
-        revisions: { updateValue: 1, requestRefresh: 1, all: 2 },
+        revisions: { updateValue: 1, requestRefresh: 0, all: 1 },
       })),
     );
   });
@@ -268,12 +271,13 @@ describe('a null written to a non-nullable leaf item position', () => {
         dispatchResetForm(record, { list: ['x', null] }, WriteOption.Overwrite);
       },
     ],
-  ])('restores a loaded null as an empty item when %s', (_reset, reset) => {
+  ])('fills a loaded null with the item default when %s', (_reset, reset) => {
     const tree = mountPublicTree(schema, { list: ['x', null] });
     tree.at('/list/1').setValue('typed');
     reset(tree);
-    expect(tree.root.outputValue).toEqual({ list: ['x', null] });
-    expectEmptyItem(tree.at('/list/1'));
+    expect(tree.root.outputValue).toEqual({ list: ['x', 'D'] });
+    const item = tree.at('/list/1');
+    expect([item.source, item.value, item.isMisfit]).toEqual(['D', 'D', false]);
   });
 
   it('passes an updater undefined for an item cleared with null earlier in the same batch', () => {
@@ -361,7 +365,7 @@ describe('a null written to a non-nullable leaf item position', () => {
     expect(tree.root.diagnostics.status).toBe('stable');
   });
 
-  it('reads a null retained while its array was inactive as an empty item on activation', () => {
+  it('fills a null retained while its array was inactive on activation', () => {
     const tree = mountPublicTree(
       {
         type: 'object',
@@ -376,8 +380,9 @@ describe('a null written to a non-nullable leaf item position', () => {
       { flag: false, list: ['x', null] },
     );
     tree.at('/flag').setValue(true);
-    expect(tree.root.outputValue).toEqual({ flag: true, list: ['x', null] });
-    expectEmptyItem(tree.at('/list/1'));
+    expect(tree.root.outputValue).toEqual({ flag: true, list: ['x', 'D'] });
+    const item = tree.at('/list/1');
+    expect([item.source, item.value, item.isMisfit]).toEqual(['D', 'D', false]);
     expect(tree.root.runtime.misfitRecords).toEqual([]);
   });
 });

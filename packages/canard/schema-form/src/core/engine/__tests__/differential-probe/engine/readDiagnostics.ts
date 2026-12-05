@@ -1,0 +1,52 @@
+import { isArray } from '@winglet/common-utils/filter';
+
+import { FormErrorCode } from '@/schema-form/errors';
+import type { PendingFormErrorRecord } from '@/schema-form/errors';
+
+import { isRecord } from '../../step-reference/isRecord';
+import { normalizeBudgetMembers } from '../comparison/normalizeBudgetMembers';
+
+/**
+ * Identify failures and their addressed declarations from the engine's public records.
+ * @param reports - Issues delivered during the current chain.
+ * @returns Ordered named failures with vocabulary normalized to the reference.
+ */
+export function readDiagnostics(reports: readonly PendingFormErrorRecord[]) {
+  return reports
+    .filter(({ level }) => level === 'error')
+    .map(({ code, path, schemaPath, details }) => ({
+      kind: code === FormErrorCode.BudgetExceeded ? 'budget' : code,
+      ...(code === FormErrorCode.InjectTargetMissing && {
+        cause: details?.cause,
+        sourcePath: details?.sourcePath,
+      }),
+      members:
+        code === FormErrorCode.BudgetExceeded &&
+        details?.cause === 'lineage' &&
+        isArray(details.declarations)
+          ? normalizeBudgetMembers(
+              details.declarations.filter(isRecord).map((member) => ({
+                path: typeof member.path === 'string' ? member.path : undefined,
+                schemaPath:
+                  typeof member.schemaPath === 'string'
+                    ? member.schemaPath
+                    : undefined,
+                ...(typeof member.origin === 'string' && {
+                  origin: member.origin,
+                }),
+              })),
+            )
+          : isArray(details?.members)
+            ? details.members.map((member: unknown) =>
+                isRecord(member)
+                  ? { path: member.path, schemaPath: member.schemaPath }
+                  : { path: member },
+              )
+            : [
+                {
+                  path: path ?? details?.sourcePath ?? details?.path,
+                  schemaPath: schemaPath ?? details?.schemaPath,
+                },
+              ],
+    }));
+}

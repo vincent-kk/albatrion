@@ -12,7 +12,7 @@ import { mergeEffectiveSchema } from '../utils/merge/mergeEffectiveSchema';
 const gate: BlueprintGate = {
   kind: 'active',
   condition: './enabled',
-  hostPath: '',
+  hostEdges: [],
   evaluationReads: [],
   schemaPath: '#/oneOf/0/controls/active',
 };
@@ -209,21 +209,18 @@ describe('mergeEffectiveSchema', () => {
     });
   });
 
-  it('merges groups without mutation, moving unshared references and replacing arrays', () => {
+  it('replaces option keys without mutation and preserves borrowed references', () => {
     const shared = { deep: true },
+      nested = { second: 2 },
       list = [2];
     const options = { nested: { first: 1 }, shared, list: [1] };
     const node = createEffectiveFieldNode([
       { options },
-      { options: { nested: { second: 2 }, shared: undefined, list } },
+      { options: { nested, shared: undefined, list } },
     ]);
     const result = mergeEffectiveSchema(node, []).schema as Record<string, any>;
-    expect(result.options).toEqual({
-      nested: { first: 1, second: 2 },
-      shared,
-      list,
-    });
-    expect(result.options.shared).toBe(shared);
+    expect(result.options).toStrictEqual({ nested, shared: undefined, list });
+    expect(result.options.nested).toBe(nested);
     expect(result.options.list).toBe(list);
     expect(options).toEqual({ nested: { first: 1 }, shared, list: [1] });
     expect(
@@ -359,10 +356,9 @@ describe('mergeEffectiveSchema', () => {
     expect(mergeEffectiveSchema(node, [], { isAtomic }, memo).schema).toBe(
       atomic,
     );
-    expect(
-      (mergeEffectiveSchema(node, [], {}, memo).schema as Record<string, any>)
-        .presentation.input,
-    ).toEqual({ opaque: true, a: 1, b: 2 });
+    const ordinary = mergeEffectiveSchema(node, [], {}, memo).schema;
+    expect(ordinary).not.toBe(atomic);
+    expect(ordinary).toHaveProperty('presentation.input', later);
   });
 
   it('keeps boolean false schemas and ignores boolean true overlays', () => {

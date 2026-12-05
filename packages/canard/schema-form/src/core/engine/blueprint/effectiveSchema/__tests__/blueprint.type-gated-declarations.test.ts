@@ -25,7 +25,7 @@ describe('blueprint gated and declaration-only types', () => {
         kind,
         schemaType,
         isNullable: false,
-        strategy: 'terminal',
+        strategyCapability: { kind: 'terminal' },
       });
       expect(
         node.declarations.filter((declaration) => declaration.gates.length),
@@ -187,7 +187,10 @@ describe('blueprint gated and declaration-only types', () => {
     expect(effective.schema).toMatchObject({ type: node.schemaType });
     expect(mergeEffectiveSchema(node, gated)).toBe(effective);
     expect(mergeEffectiveSchema(node, [gated[0]]).hasTypeConflict).toBe(false);
-    expect(node).toMatchObject({ kind: 'union', strategy: 'terminal' });
+    expect(node).toMatchObject({
+      kind: 'union',
+      strategyCapability: { kind: 'terminal' },
+    });
   });
 
   it.each([
@@ -222,7 +225,10 @@ describe('blueprint gated and declaration-only types', () => {
     }).root.childEntries[0].node;
     const schema = mergeEffectiveSchema(node, []).schema;
     expect(typeof schema === 'object' && schema.type).toBe(node.schemaType);
-    expect(node).toMatchObject({ kind: 'union', strategy: 'terminal' });
+    expect(node).toMatchObject({
+      kind: 'union',
+      strategyCapability: { kind: 'terminal' },
+    });
   });
 
   it('E27 keeps terminal strategy on both distinct gated kinds', () => {
@@ -233,7 +239,10 @@ describe('blueprint gated and declaration-only types', () => {
       else: { properties: { a: { type: 'number' } } },
     }).root;
     expect(
-      root.childEntries.map((edge) => [edge.node.kind, edge.node.strategy]),
+      root.childEntries.map((edge) => [
+        edge.node.kind,
+        edge.node.strategyCapability.kind,
+      ]),
     ).toEqual([
       ['union', 'terminal'],
       ['number', 'terminal'],

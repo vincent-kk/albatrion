@@ -29,7 +29,8 @@ Knowledge base for `@canard/schema-form`. Answer questions, show usage examples,
 | JSONPointer paths, `..`, `.`, `*`, `~0`/`~1` escaping, `find`, `findNodes`                                                                                                                                                    | `knowledge/jsonpointer.md`           |
 | `LabelRenderer`, `ErrorMessageRenderer`, `registerPlugin`, plugin development, AJV, Antd, MUI, custom validator                                                                                                                                                        | `knowledge/plugin-system.md`         |
 | `injectTo`, value propagation, auto-populate, circular injection                                                                                                                                                              | `knowledge/inject-to.md`             |
-| nullable object/array, `type: [..., 'null']`, `null` vs `{}`/`[]`, `setValue(null)`, null turns into an object, empty child fields, required key disappears                                                                   | `knowledge/nullable-branch-nodes.md` |
+| accepted values, `misfit`, wrong-type data, scalar conversions, appearance defaults, protected load data | `knowledge/value-acceptance.md` |
+| nullable object/array, `type: [..., 'null']`, `null` vs `{}`/`[]`, `setValue(null)`, null turns into an object, child fields absent                                                                   | `knowledge/nullable-branch-nodes.md` |
 | `virtual`, `VirtualNode`, field grouping, date range                                                                                                                                                                          | `knowledge/virtual-schema.md`        |
 | `FieldNodeEventType`, `subscribe`, `revision`, batching, `RequestRemount`, stale reads                                                                                                                                        | `knowledge/event-system.md`          |
 | errors, not working, bug, debug, unexpected behavior, testing                                                                                                                                                                 | `knowledge/troubleshooting.md`       |
@@ -38,7 +39,7 @@ Knowledge base for `@canard/schema-form`. Answer questions, show usage examples,
 
 ### Node System
 
-- Terminal nodes: `StringNode`, `NumberNode`, `BooleanNode`, `NullNode`, `UnionNode`. Branch nodes: `ObjectNode`, `ArrayNode` (each with a Branch or Terminal strategy). Special: `VirtualNode`.
+- Scalars are terminal and virtual groups are branches. Objects, arrays and unions with container routes can switch between child fields and one whole-value input as gates select declarations. Recheck a held node with `isBranchNode` after a write. See [strategy and value transfer](knowledge/arrays-and-scale.md#terminal-vs-branch-strategy).
 - The JSON Schema is the contract; the node tree derives from it; the UI is a projection of the node tree.
 
 ### FieldInput Resolution Priority (highest → lowest)

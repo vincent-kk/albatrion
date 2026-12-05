@@ -2,7 +2,7 @@ import { expect, it, vi } from 'vitest';
 
 import { createDispatchTree } from '@/schema-form/core/engine/__tests__/fixtures/createDispatchTree';
 import { ValidationMode } from '@/schema-form/core/engine/types/state';
-import { FormErrorCode, FormWarningCode } from '@/schema-form/errors';
+import { FormWarningCode } from '@/schema-form/errors';
 
 import { adoptFieldNodeChain } from '../utils/chain/adoptFieldNodeChain';
 import { dispatchMount } from '../utils/entry/dispatchMount';
@@ -85,16 +85,6 @@ it('discards interrupted delivery and state queues before the next independent w
         },
       ],
     ]);
-    tree.runtime.guardFailureRecords = new Map([
-      [
-        'pending-guard',
-        {
-          level: 'error',
-          code: FormErrorCode.FeedbackLimitExceeded,
-          message: 'pending',
-        },
-      ],
-    ]);
     armed = true;
     throw new Error('listener');
   });
@@ -105,7 +95,6 @@ it('discards interrupted delivery and state queues before the next independent w
   expect(tree.runtime.queuedNonSettleEvents).toBeUndefined();
   expect(tree.runtime.pendingExternalErrorNodes).toBeUndefined();
   expect(tree.runtime.pendingWarningRecords).toBeUndefined();
-  expect(tree.runtime.guardFailureRecords).toBeUndefined();
   unsubscribe();
   armed = false;
   const event = vi.fn();

@@ -25,7 +25,7 @@ const makeRecord = (): FieldNodeRecord<PathNode> => {
   const analysis = blueprint({ type: 'object' });
   const blueprintNode = analysis.root;
   return {
-    behavior: {
+    __behavior__: {
       interpret: (input) => input,
       assemble: (_node, children) => children,
       project: (_node, value) => value,
@@ -34,6 +34,9 @@ const makeRecord = (): FieldNodeRecord<PathNode> => {
       arrange: () => ({ kind: 'noop' }),
       type: 'object',
       strategy: 'branch',
+    },
+    get behavior() {
+      return this.__behavior__;
     },
     runtime: {
       blueprint: analysis,
@@ -50,6 +53,7 @@ const makeRecord = (): FieldNodeRecord<PathNode> => {
       misfitPaths: new PathKeyedSet(),
     },
     blueprintNode,
+    __blueprintNode__: blueprintNode,
     __parent__: null,
     rootNode: { path: '', depth: 0 },
     name: '',

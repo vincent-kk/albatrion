@@ -5,10 +5,10 @@ import { map } from '@winglet/common-utils/array';
 
 import type { FieldInputProps } from '@/schema-form/types';
 
-/** Render an object node's child fields in order. */
+/** Render the child fields supplied by the binding in order. */
 export const FieldInputObject = ({
   ChildFields,
-}: FieldInputProps<object>): ReactElement => {
+}: Pick<FieldInputProps, 'ChildFields'>): ReactElement => {
   const children = useMemo(() => {
     return ChildFields
       ? map(

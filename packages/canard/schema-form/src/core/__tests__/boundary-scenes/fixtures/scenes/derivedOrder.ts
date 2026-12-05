@@ -26,14 +26,8 @@ export const derivedOrderScenes: readonly BoundaryScene[] = [
     steps: [{ set: '/a', value: 5 }],
     probes: ['value /neg', 'value /d2', 'refresh /d2'],
     modes: ['sequential', 'fresh'],
-    state: 'known',
+    state: 'expected',
     expected: { 'value /neg': undefined, 'value /d2': 1, 'refresh /d2': false },
-    difference:
-      'the chain reads the value d1 had when the round started, so the injectTo sets neg and d2 is refreshed',
-    known: {
-      sequential: { 'value /neg': true, 'value /d2': 1, 'refresh /d2': true },
-      fresh: { 'value /neg': true, 'value /d2': 1 },
-    },
   },
   {
     id: 'derived-order/shape-decided-by-stale-derived',
@@ -59,7 +53,7 @@ export const derivedOrderScenes: readonly BoundaryScene[] = [
     ],
     probes: ['value /t', 'value /p', 'refresh /t'],
     modes: ['sequential'],
-    state: 'known',
+    state: 'expected',
     expected: {
       'edited: value /t': 99,
       'edited: value /p': 'x',
@@ -67,18 +61,6 @@ export const derivedOrderScenes: readonly BoundaryScene[] = [
       'value /t': 99,
       'value /p': 'x',
       'refresh /t': false,
-    },
-    difference:
-      'the derived rule of t runs on the shape the stale derived value decided and overwrites the edited 99',
-    known: {
-      sequential: {
-        'edited: value /t': 99,
-        'edited: value /p': 'x',
-        'edited: refresh /t': true,
-        'value /t': 1,
-        'value /p': 'x',
-        'refresh /t': true,
-      },
     },
   },
   {
@@ -111,22 +93,12 @@ export const derivedOrderScenes: readonly BoundaryScene[] = [
     ],
     probes: ['value /t', 'refresh /t'],
     modes: ['sequential'],
-    state: 'known',
+    state: 'expected',
     expected: {
       'edited: value /t': 99,
       'edited: refresh /t': true,
       'value /t': 99,
       'refresh /t': false,
-    },
-    difference:
-      'the rule reached through the aliased template runs on a stale value and overwrites the edited 99',
-    known: {
-      sequential: {
-        'edited: value /t': 99,
-        'edited: refresh /t': true,
-        'value /t': 10,
-        'refresh /t': true,
-      },
     },
   },
   {
@@ -151,13 +123,7 @@ export const derivedOrderScenes: readonly BoundaryScene[] = [
     steps: [{ set: '/x', value: 10 }],
     probes: ['value /d', 'value /t'],
     modes: ['sequential', 'fresh'],
-    state: 'known',
+    state: 'expected',
     expected: { 'value /d': 11, 'value /t': 10 },
-    difference:
-      'the rule of t runs in the same wave as d, under the fragment the stale d keeps, and writes 100; the next pass drops the fragment and t keeps the provisional write',
-    known: {
-      sequential: { 'value /d': 11, 'value /t': 100 },
-      fresh: { 'value /d': 11, 'value /t': 100 },
-    },
   },
 ];

@@ -5,16 +5,30 @@ import type { Dictionary } from '@aileron/declare';
 import { appendSegment } from '@/schema-form/helpers/jsonPointer';
 
 import { FormErrorCode } from '../../../../../../errors';
-import type { AnalysisContext, MutableNode } from '../../../types/analysis';
+import type {
+  AnalysisContext,
+  MutableNode,
+  SchemaInput,
+} from '../../../types/analysis';
 import type {
   BlueprintChildEntry,
   PropertyDeclaration,
 } from '../../../types/node';
 import { readSchemaObject } from '../../../utils/analyze/readSchemaObject';
+import { createChildEntry } from '../../../utils/children/createChildEntry';
+import { descendGateHosts } from '../../../utils/children/descendGateHosts';
 import { throwBlueprintError } from '../../../utils/diagnostics/throwBlueprintError';
 import { collectDeclarations } from '../declarations/collectDeclarations';
 import { copyBlueprintDeclarations } from '../declarations/copyBlueprintDeclarations';
-import { resolveNodeStrategy } from '../nodeTypes/resolveNodeStrategy';
+import { validateIntrinsicTerminalOptions } from '../nodeTypes/validateIntrinsicTerminalOptions';
+
+/** Declarations of one virtual group name across the host's declarations. */
+type VirtualGroup = {
+  /** Member names shared by every declaration of the group. */
+  fields: readonly string[];
+  /** Group declarations in authored order. */
+  declarations: PropertyDeclaration[];
+};
 
 /**
  * Bind virtual tuples to real sibling templates without rewriting schema keywords.
@@ -28,10 +42,7 @@ export const populateVirtualNodes = (
   context: AnalysisContext,
   host: MutableNode,
 ): void => {
-  const groups = new Map<
-    string,
-    { fields: readonly string[]; declarations: PropertyDeclaration[] }
-  >();
+  const groups = new Map<string, VirtualGroup>();
   for (const declaration of host.declarations) {
     const options = readSchemaObject(declaration.schema).options;
     const virtual = isPlainObject(options) ? options.virtual : undefined;
@@ -102,6 +113,23 @@ export const populateVirtualNodes = (
           );
         }
       }
+      const controls = schema.controls;
+      if (
+        isPlainObject(controls) &&
+        controls.default !== undefined &&
+        (!isArray(controls.default) ||
+          controls.default.length !== fields.length)
+      )
+        throwBlueprintError(
+          FormErrorCode.InvalidControlShape,
+          appendSegment(appendSegment(schemaPath, 'controls'), 'default'),
+          {
+            group: 'controls',
+            key: 'default',
+            expected: `array of ${fields.length}`,
+          },
+          context.options,
+        );
       const group = groups.get(name);
       if (group) {
         let mismatched = group.fields.length !== fields.length;
@@ -119,34 +147,37 @@ export const populateVirtualNodes = (
             context.options,
           );
       }
+      const input: SchemaInput = {
+        schema,
+        schemaPath,
+        context: declaration.context,
+        gates: descendGateHosts(declaration.gates, 'virtual'),
+        order: [
+          ...declaration.order,
+          0,
+          host.childEntries.length + groups.size,
+        ],
+        role: 'declaration',
+        isInherited: declaration.isInherited,
+        hostPath: host.path,
+        fragment: context.fragments[declaration.fragmentId],
+      };
       const declarations = collectDeclarations(
         context,
-        {
-          schema,
-          schemaPath,
-          context: declaration.context,
-          gates: declaration.gates,
-          order: [
-            ...declaration.order,
-            0,
-            host.childEntries.length + groups.size,
-          ],
-          role: 'declaration',
-          isInherited: declaration.isInherited,
-          hostPath: host.path,
-          fragment: context.fragments[declaration.fragmentId],
-        },
+        input,
         appendSegment(host.path, name),
       );
-      if (group) group.declarations.push(...declarations);
-      else
-        groups.set(name, {
-          fields:
-            process.env.NODE_ENV !== 'production'
-              ? Object.freeze([...fields])
-              : [...fields],
-          declarations,
-        });
+      const owner: VirtualGroup = group ?? {
+        fields:
+          process.env.NODE_ENV !== 'production'
+            ? Object.freeze([...fields])
+            : [...fields],
+        declarations: [],
+      };
+      if (process.env.NODE_ENV !== 'production')
+        for (const declaration of declarations) Object.freeze(declaration);
+      owner.declarations.push(...declarations);
+      if (!group) groups.set(name, owner);
     }
   }
   for (const [name, group] of groups) {
@@ -164,6 +195,7 @@ export const populateVirtualNodes = (
         );
       }
     }
+    validateIntrinsicTerminalOptions(context, 'virtual', group.declarations);
     const node: MutableNode = {
       id: context.nodes.length,
       path: appendSegment(host.path, name),
@@ -171,7 +203,7 @@ export const populateVirtualNodes = (
       kind: 'virtual',
       schemaType: undefined,
       isNullable: false,
-      strategy: resolveNodeStrategy(context, 'virtual', group.declarations),
+      strategyCapability: { kind: 'branch' },
       declarations:
         process.env.NODE_ENV !== 'production'
           ? Object.freeze(group.declarations)
@@ -179,15 +211,10 @@ export const populateVirtualNodes = (
       childEntries,
       fields: group.fields,
     };
+    Object.defineProperty(node, 'strategyCapability', { enumerable: false });
     context.nodes.push(node);
-    const entry = {
-      name,
-      node,
-      declarations: copyBlueprintDeclarations(node.declarations),
-      hostPath: host.path,
-    };
     host.childEntries.push(
-      process.env.NODE_ENV !== 'production' ? Object.freeze(entry) : entry,
+      createChildEntry(node, name, node.path, host.path, node.schemaPath),
     );
   }
 };

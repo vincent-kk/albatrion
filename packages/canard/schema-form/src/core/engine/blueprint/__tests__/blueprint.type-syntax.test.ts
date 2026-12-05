@@ -62,22 +62,25 @@ describe('blueprint explicit type syntax', () => {
       'union',
       ['object', 'string'],
       false,
-      'terminal',
+      'branch',
     ],
     ['E8', { type: ['object', 'null'] }, 'object', 'object', true, 'branch'],
     ['E9', { type: ['null'] }, 'null', 'null', true, 'terminal'],
-  ] as const)('%s', (_id, schema, kind, schemaType, nullable, strategy) => {
-    const node = blueprint(schema).root;
-    expect(node).toMatchObject({
-      kind,
-      schemaType,
-      isNullable: nullable,
-      strategy,
-    });
-    expect(isArray(node.schemaType)).toBe(kind === 'union');
-    if (isArray(node.schemaType))
-      expect(Object.isFrozen(node.schemaType)).toBe(true);
-  });
+  ] as const)(
+    '%s',
+    (_id, schema, kind, schemaType, nullable, strategyCapability) => {
+      const node = blueprint(schema).root;
+      expect(node).toMatchObject({
+        kind,
+        schemaType,
+        isNullable: nullable,
+        strategyCapability: { kind: strategyCapability },
+      });
+      expect(isArray(node.schemaType)).toBe(kind === 'union');
+      if (isArray(node.schemaType))
+        expect(Object.isFrozen(node.schemaType)).toBe(true);
+    },
+  );
 
   it('E10 rejects invalid, empty and duplicated explicit types', () => {
     for (const type of [['null', 'null'], [], ['string', 'foo']])

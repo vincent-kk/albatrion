@@ -9,6 +9,7 @@
 모든 기본 입력의 DOM 식별은 바인딩의 scoped id를 사용하며 데이터 조회용 path를 id로 재구성하지 않습니다. 여러 Form의 동명 필드 사이에서 라벨·선택지 연결이 섞이지 않게 하기 위한 규칙입니다.
 
 - 입력 선택의 전체 우선순위와 수명은 [FieldInputBridge 계약](../components/FieldProxy/components/FieldInputBridge/DETAIL.md)에 둡니다. 이곳은 기본 정의 사이의 우선순위와 표현 정책을 소유합니다.
+- 기본 문자열·숫자·날짜 형식 입력은 유효 스키마의 `presentation.controlled`가 불리언 `true`일 때 `value`로 그립니다. 그 밖에는 기본값으로 시작하고 DOM이 편집 중 표시를 소유합니다. 제어 모드의 원시 입력은 React의 값 비교로 표시를 동기화합니다.
 - 공개 Hint·props·presentation 형은 [types 계약](../types/DETAIL.md), 시험 객체의 실행 의미는 [fieldInputDefinition 계약](../helpers/fieldInputDefinition/DETAIL.md)을 따릅니다. 같은 형과 시험 규칙을 입력마다 다시 정의하지 않습니다.
 - 단일 컨트롤(글·수·불리언·enum select·날짜와 이를 쓰는 union)은 배열 항목일 때만 labelId를 `aria-labelledby`로 참조합니다. 기본 렌더러와 UI 플러그인 렌더러는 배열 항목에 `for`로 연결된 label 대신 labelId의 숨긴 제목만 그리므로, 이 참조가 없으면 컨트롤에 이름이 없습니다. 배열이 아닌 부모 아래와 루트에서는 참조하지 않습니다. 그곳의 이름은 `for` 라벨이 주며, 제목을 그리지 않는 렌더러(MUI 플러그인 렌더러 등) 아래에서 참조가 존재하지 않는 요소를 가리키지 않게 합니다. 선택지 묶음(radio·checkbox)은 루트에서도 labelId를 참조하여 소비자가 빈 경로의 `Form.Label`로 그린 제목이 이름을 주게 합니다.
 

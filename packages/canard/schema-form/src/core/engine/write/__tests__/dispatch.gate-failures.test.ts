@@ -227,7 +227,7 @@ describe('round 55 gate failure regression', () => {
     expect(report.mock.calls[0][0]).not.toHaveProperty('aggregate');
   });
 
-  it('ERROR-005 ERROR-023 ERROR-041 throws both guards on a second write without new records', () => {
+  it('ERROR-005 ERROR-023 ERROR-041 throws and records both guards again on a second write', () => {
     const report = vi.fn();
     const validator: Validator = {
       compile: () => () => null,
@@ -271,12 +271,12 @@ describe('round 55 gate failure regression', () => {
       ]);
     }
     expect(caught[1]).not.toBe(caught[0]);
-    expect(report).toHaveBeenCalledTimes(2);
+    expect(report).toHaveBeenCalledTimes(4);
     for (const [record] of report.mock.calls)
       expect(record).not.toHaveProperty('aggregate');
   });
 
-  it('ERROR-005 ERROR-041 keeps the development mount pass as sink records without throwing', () => {
+  it('ERROR-005 ERROR-041 throws and records guard failures on a development mount', () => {
     const report = vi.fn();
     const sink = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     vi.stubEnv('NODE_ENV', 'development');
@@ -299,7 +299,10 @@ describe('round 55 gate failure regression', () => {
         validator,
         { hasConsumer: () => true, report },
       );
-      expect(() => dispatchMount(root, { input: 'value' })).not.toThrow();
+      expect(() => dispatchMount(root, { input: 'value' })).toThrow(
+        expect.objectContaining({ code: 'SCHEMA_FORM_ERROR.MULTIPLE_ERRORS' }),
+      );
+      expect(root.runtime.diagnostics.status).toBe('degraded');
       expect(report).toHaveBeenCalledTimes(2);
       for (const [record] of report.mock.calls)
         expect(record).toMatchObject({

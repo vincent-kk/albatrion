@@ -11,11 +11,12 @@ import {
   dispatchValidate,
   subscribeFieldNode,
 } from '../../write';
+import { readFieldNodeDefaultValue } from '../publish';
 import { getDispatchNode } from './fixtures/getDispatchNode';
 import { readRetainedSlotEntry } from './fixtures/readRetainedSlotSource';
 import { readRetainedSlotSource } from './fixtures/readRetainedSlotSource';
 
-it('V1 independent nested exit preserves a source shared with an enclosing sibling', async () => {
+it('discards the array descendant with a numeric name before a nested object exit', async () => {
   const a: BlueprintSchema = {
     type: 'object',
     allOf: [
@@ -70,11 +71,11 @@ it('V1 independent nested exit preserves a source shared with an enclosing sibli
   expect(readRetainedSlotSource(root, '/v/0/0', 'number')).toBe(5);
   dispatchSetValue(getDispatchNode(root, 'a'), true);
   dispatchSetValue(getDispatchNode(root, 'inner'), false);
-  expect(readRetainedSlotSource(root, '/v/0/0', 'number')).toBe(5);
+  expect(readRetainedSlotSource(root, '/v/0/0', 'number')).toBeUndefined();
   dispatchSetValue(getDispatchNode(root, 'a'), false);
   dispatchSetValue(getDispatchNode(root, 'b'), true);
-  const expected = { ...initial, inner: false };
-  expect(getDispatchNode(root, 'v', '0', '0').source).toBe(5);
+  const expected = { a: false, b: true, inner: false };
+  expect(getDispatchNode(root, 'v').__value__).toEqual([]);
   expect(root.__value__).toEqual(expected);
   expect(root.__outputValue__).toEqual(expected);
   expect(
@@ -84,5 +85,5 @@ it('V1 independent nested exit preserves a source shared with an enclosing sibli
   });
   await dispatchValidate(root);
   expect(inputs.at(-1)).toEqual(expected);
-  expect(root.runtime.loadSnapshot).toEqual(initial);
+  expect(readFieldNodeDefaultValue(root)).toEqual(initial);
 });

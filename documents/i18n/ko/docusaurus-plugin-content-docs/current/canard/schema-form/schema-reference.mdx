@@ -46,31 +46,37 @@ sidebar_position: 4
 
 object의 virtual 그룹은 `options.virtual: { groupName: { fields: ['first', 'last'] } }`처럼 기존 형제 속성 이름으로 선언합니다. `type: 'virtual'` 스키마를 직접 작성하지 마십시오.
 
+그룹의 `controls.default`와 `controls.derived`는 그룹이 아니라 구성 필드의 값을 선언합니다. `default`는 `fields`와 길이가 같은 튜플이며 원소 `i`가 구성 필드 `i`의 기본값입니다. 길이가 다르면 `InvalidControlShape`를 던집니다. `derived`는 그룹의 `active`처럼 그룹 기준 경로를 쓰는 하나의 식이며 그런 튜플을 반환합니다. 다른 결과는 예외를 던진 `derived`와 같이 실패합니다. 각 원소는 [선언 순서](#controls)에서 그룹의 자리를 차지하고, 그룹의 `active`가 거짓인 동안에는 적용되지 않습니다.
+
 ## 말단 전략 불변 조건 {#terminal-strategy}
 
-[노드 종류](./core-concepts#node-types)의 전략 선택은 게이트가 바뀌어도 유효해야 합니다. 전략이 고정된 스칼라·유니온·virtual에 반대 `options.terminal`을 지정하면 `TerminalOptionUnsupported`, 게이트에 따라 한 노드가 분기와 말단 사이에서 바뀔 수 있으면 `TerminalStrategyMismatch`입니다.
+객체, 배열, 컨테이너 경로가 있는 유니온에서는 선택된 선언이 [노드](./core-concepts#node-types)를 전체 값 입력 하나로 편집할지, 자식 필드로 편집할지 결정합니다. 명시한 `options.terminal`이 표가 됩니다. 이 옵션을 생략하면 같은 선언의 `presentation.FieldInput` 컴포넌트가 말단에 표를 줍니다. 말단 표가 하나 이상이고 분기 표가 없으면 말단입니다. 게이트가 바뀌면 노드 종류를 유지한 채 전략이 바뀔 수 있습니다.
 
-정적인 게이트 없는 선언끼리는 뒤의 `options.terminal`이 우선하며 `$ref` 대상은 참조 선언보다 뒤로 취급합니다. 게이트 없는 `oneOf`·`anyOf` 분기의 말단 옵션은 호스트 전략을 정하지 않습니다.
+선택된 다른 선언이 `true`를 지정해도 명시적인 `false`가 있으면 분기를 유지합니다. 현재 동작은 `node.strategy`로 확인하십시오. 전략이 고정된 스칼라, virtual, 컨테이너 경로가 없는 유니온에 반대 값을 지정하면 `TerminalOptionUnsupported` 오류가 발생합니다.
 
 ## nullable·빈 값·misfit {#value-states}
 
-`nullable: true`는 `type`에 `'null'`을 더하는 공식 표기이며 표기 자체로 경고하지 않습니다. 명시적 `null`, `undefined`, 빈 컨테이너는 다른 상태입니다. `null`, `false`, `0`은 값이고 `undefined`는 필드를 비웁니다. 기본 `omitEmpty`에서 빈 문자열도 비우기입니다. `omitEmpty`는 `null`을 제거하지 않으며, `omitTrailingEmpty`는 배열 끝에 이어지는 `null`만 제거합니다.
+필드가 `null`을 읽도록 하려면 `nullable: true`를 지정하거나 `type`에 `'null'`을 포함하십시오. `undefined`를 쓰면 필드가 비워집니다. `omitEmpty`는 출력에서 빈 문자열과 빈 컨테이너를 생략할 수 있으며, 필드가 읽는 `null`은 값으로 남습니다. `omitTrailingEmpty`는 배열 끝의 `null`을 잘라낼 수 있습니다.
 
-nullable object·array가 null일 때의 규칙입니다.
+읽을 수 없는 값을 저장한 객체·배열 분기는 빈 컨테이너처럼 동작합니다. 선언된 자식이 나타나 기본값을 받을 수 있고, 그 값으로 컨테이너의 읽기 결과를 구성합니다. 말단 필드는 읽을 수 없는 값을 `undefined`로 읽습니다. 허용되는 `null`은 그대로 읽으며 자식은 나타나지 않습니다. null을 허용하는 사용자 정의 분기 입력에서는 `value.map(…)`이나 `Object.keys(value)`를 호출하기 전에 `null`을 처리하십시오. 선언된 자손에 유효한 쓰기를 하면 컨테이너가 만들어지고 자식이 나타날 수 있습니다. 로드는 허용되는 `null`을 보호합니다.
 
-- 자기 노드에 컨테이너를 대입하거나 활성 자손에 값을 쓰면 컨테이너로 승격합니다. `insert(0, value)`는 빈 배열 push처럼 null 배열을 승격하며 다른 index는 승격하지 않습니다.
-- default·derived·분기 복원·자동 `injectTo`만으로는 승격하지 않습니다. 자식 입력이 보여도 부모 객체를 만들지 않을 수 있습니다.
-- 자손 비우기와 빈 객체 Merge는 null을 유지하며 비운 사실을 이후 승격에 반영합니다.
-- null이나 잘못된 종류를 로드한 뒤 승격하면 기존 자식은 비어 있고 새로 생긴 자식만 기본값을 받습니다. null 대입으로 버린 데이터는 자동 복원하지 않습니다.
-- `node.value`와 FieldInput의 `value` prop도 `getValue()`처럼 `{}`나 `[]`가 아닌 `null`을 읽습니다. 사용자 정의 분기 입력은 `value.map(…)`이나 `Object.keys(value)`를 호출하기 전에 `null`을 처리해야 합니다.
+### 필드가 나타날 때의 기본값 {#appearance-defaults}
 
-null을 허용하지 않는 object에 null을 쓰면 `{}`로 고치지 않고 잘못된 종류의 misfit 값으로 유지합니다. `setValue(undefined)`는 자식 값과 배열 항목을 비우며 자식 기본값을 복원하지 않습니다.
+자동 쓰기가 켜져 있는 경우 필드가 나타날 때 값이 없거나 저장 값을 읽을 수 없으면 기본값을 채웁니다. 로드나 reset, 필드 활성화, 새 배열 항목 생성, 다른 노드 종류로 교체되는 경우가 이에 해당합니다. 기본값을 채우면 읽을 수 없던 저장 값이 교체됩니다. 계속 활성 상태로 같은 노드 종류를 유지하는 필드는 지우거나 다른 기본값이 선택되어도 다시 채워지지 않습니다. 다른 필드의 변경을 따라가야 하는 값에는 `controls.derived`를 사용하십시오.
 
-branch 배열에서 null을 허용하지 않는 스칼라·유니온 항목 자리의 `null`은 로드했든 썼든 비워 둔 항목입니다. `node.value`와 FieldInput의 `value` prop은 `undefined`이고, 항목은 misfit이 아니며 `Misfit` 경고도 내지 않습니다. 배열은 그 자리에 다시 `null`을 내보내고, `omitTrailingEmpty`가 끝에서 잘라 내지 않는 한 검증은 그 자리를 그대로 보고합니다. 그 `null`은 항목의 `default`도, 배열이나 부모의 `default`도 받지 않으며, 값 없이 만들어진 자리는 받습니다. 새 항목을 만드는 `undefined` 항목과 값 없는 `push()`가 그렇습니다. 이미 있는 항목에 `undefined`를 쓰면 기본값을 되살리지 않고 비우며, 이미 비워 둔 항목에 `undefined`나 `null`을 쓰면 값과 원본이 바뀌지 않으며, `setValue`는 구독자에게 알리지 않고 필드 입력을 통한 쓰기는 여전히 dirty로 표시합니다. 조건이 비워 둔 항목이나 그 배열, 부모를 숨겼다가 다시 보이면 항목이나 그 배열, 부모의 이탈 정책(`unsetOnInactive`, `inactiveValue`)이 이를 바꾸지 않는 한 그 항목은 숨기기 전에 저장한 출력을 로드한 것처럼 빈 채로 남으며, `unsetOnInactive`가 있는 항목은 돌아올 때 기본값을 받습니다. 숨어 있는 동안 `push()`, `insert`, 더 긴 배열이나 `undefined` 항목으로 값 없이 생긴 자리는 보일 때 기본값을 받고, 자동 쓰기를 끈 채 만든 자리는 빈 채로 남습니다. `Merge` 쓰기가 숨은 자리를 그대로 두는 것은 배열 키를 생략하고 배열까지 가는 길에 지정한 객체가 모두 평범한 객체를 받을 때뿐이며, `undefined` 항목은 다른 쓰기와 같이 주어진 값이고, 배열을 담은 객체에 준 `undefined` 등 평범한 객체가 아닌 값은 그 객체를 안의 배열과 함께 교체합니다. nullable·`type: 'null'` 항목의 `null`은 값이고, object·array 항목의 `null`은 misfit이며, terminal 배열은 받은 값을 그대로 둡니다.
+로드는 각 필드가 읽을 수 있는 데이터 부분을 보호합니다. 기본값, 수식, 주입은 보호되지 않는 자리를 채울 수 있습니다. 허용되는 배열은 데이터가 정한 범위도 유지합니다. 대기 중인 기본값에 따라 다른 기본값의 적용 여부나 내용이 달라지면, 의존하는 쪽은 먼저 적용될 기본값을 기다립니다. 두 기본값의 의존 관계에 순환이 없으면 선언 순서가 이 대기를 결정하지 않습니다.
 
-배열은 `SetValueOption.Merge`에서도 대입합니다. 배열을 생략한 부모 Overwrite는 배열을 비우고 부모 Merge는 그대로 둡니다. [쓰기 옵션](./api-reference#write-options)을 참조하십시오.
+### 빈 배열 항목 {#empty-array-items}
 
-저장한 `getValue()` 결과를 다시 로드해도 출력에서 빠진 것은 돌아오지 않습니다. `omitEmpty`가 `''`를 뺀 필드는 `node.value`가 `undefined`로, `default`가 있으면 그 기본값으로 로드되고, `omitTrailingEmpty`로 잘린 항목은 행으로 돌아오지 않습니다. 그런 기본값이 채워지는 경우를 빼면 출력은 같고, null을 허용하지 않는 자리의 비워 둔 항목은 같은 빈 항목으로 로드됩니다. 조건이 좁히는 유니온 값은 쓰기 전까지 변환하지 않습니다. 조건이 `number`로 좁힌 `type: ['string', 'number']` 필드에서 `'2'`는 값과 출력에서 `'2'`로 남고 형 오류를 내지만, 그 출력을 로드하면 `2`로 변환되므로 값을 읽는 조건이 재로드 뒤에 다르게 평가될 수 있습니다.
+분기 배열에서 null을 허용하지 않는 스칼라 항목이 `null`을 저장하고 적용할 기본값이 없으면 `undefined`로 읽히며 misfit이 켜지지 않습니다. 출력은 그 자리에 `null`을 둡니다. 해당 자리가 출력에서 잘리지 않으면 검증기가 타입 오류를 보고할 수 있습니다. null을 허용하는 항목은 `null`을 값으로 읽을 수 있습니다. 말단 배열에는 자식 필드가 없으므로 항목을 개별적으로 해석하지 않습니다.
+
+적용 가능한 항목 기본값이 있으면 `push(null)`, `insert(index, null)`, 배열 전체 쓰기에서 새 자리에 지정한 `null`, 로드 또는 reset으로 들어온 `null` 모두 기본값을 받습니다. 사용자가 비운 활성 항목은 활성 상태인 동안 빈 채로 남습니다. 비활성화 후 다시 나타나거나 저장한 `null`을 다시 로드하면 기본값이 채워질 수 있습니다. null을 허용하지 않는 객체 속성도 같은 규칙을 따르며 빈 자리는 출력에서 키를 생략합니다.
+
+쓰기 대상에 misfit이 없으면 현재 출력과 같은 값을 써도 저장 데이터가 유지됩니다. 비활성 배열 자리의 `null` 자리 표시자를 그대로 써도 그 자리의 값은 보존됩니다. 읽히지 않는 원본을 지우려면 misfit이 켜진 활성 필드에 직접 쓰십시오. 예를 들어 `'x'`를 저장한 숫자 필드에는 `undefined`를 쓰고, `'ab'`를 저장한 배열 필드에는 `[]`를 쓰십시오. misfit이 켜진 필드가 표시하는 빈 값(`undefined`, `[]`, `{}`)을 전달하면 읽히지 않는 저장 원본이 지워지므로 사용자가 편집할 때만 그 값을 전달하십시오. 배열은 `SetValueOption.Merge`에서도 교체됩니다. 활성 배열을 생략한 부모 Overwrite는 배열을 비우고, 배열 키를 생략한 부모 Merge는 배열을 유지합니다. [쓰기 옵션](./api-reference#write-options)을 참조하십시오.
+
+### 저장한 출력 다시 로드하기 {#loading-saved-output}
+
+폼의 출력이 필요할 때는 `getValue()`를 저장하십시오. 이 값에는 읽을 수 없는 데이터와 비활성 데이터가 빠지며 변환된 값과 자리 표시자가 들어갈 수 있고 출력 필터도 적용됩니다. 다시 로드하면 빈 자리가 채워질 수 있으며, 출력에서 빠진 값이나 자리는 복구되지 않습니다. 예를 들어 필터로 빠진 빈 문자열 자리에는 기본값이 채워질 수 있습니다. 배열 끝에서 잘린 목록 항목은 저장한 입력에 없습니다.
 
 ## controls와 선언 계층 {#controls}
 
@@ -82,7 +88,7 @@ branch 배열에서 null을 허용하지 않는 스칼라·유니온 항목 자�
 | `visible` | 표시 게이트이며 false이면 입력을 숨기고 값과 오류는 유지합니다. |
 | `readOnly` | 읽기 전용 잠금입니다. |
 | `disabled` | 표시 여부와 별개의 disabled 잠금입니다. |
-| `default` | 값 없이 새로 나타나는 노드의 리터럴이며 표현식으로 컴파일하지 않습니다. |
+| `default` | [필드가 나타날 때의 기본값 규칙](#appearance-defaults)에 따라 적용하는 리터럴입니다. 표현식으로 컴파일하지 않습니다. |
 | `derived` | 의존 값이 바뀌면 덮어쓰는 표현식이며 undefined는 쓰지 않습니다. |
 | `unsetValue` | false→true 및 load·새 진입에서 true이면 비우며 계속 살아 있는 노드에서 true 유지만으로 반복해서 비우지는 않습니다. |
 | `resetInteraction` | false→true 및 참인 load·진입에 Edited·Touched를 지웁니다. |
@@ -93,7 +99,9 @@ branch 배열에서 null을 허용하지 않는 스칼라·유니온 항목 자�
 | `discriminator` | object·nullable-object 유니온 선택에 쓰는 비어 있지 않은 속성 이름입니다. |
 | `watch` | 순서대로 watchValues에 전달할 의존 경로 배열입니다. 각 값은 `Object.is`로 비교하므로 감시 대상 배열·객체를 직접 변경하지 말고 새 참조를 쓰십시오. |
 
-표준 `readOnly`와 controls의 `readOnly`·`disabled` 계층은 대상 노드의 지역 입력 잠금에 논리합으로, `visible` 계층은 논리곱으로 결합합니다. 기본 분기 객체 입력은 이 지역 잠금을 자식 입력에 전파하지 않으며 분기 객체의 잠금 선언은 `LockOnNonTerminalObject`로 경고합니다. 직접 자식에는 `controls.fields`, 폼 전체에는 Form의 `readOnly`·`disabled`를 사용하십시오. 기본값 우선순위는 노드 `controls.default`, 부모 `fields`, 프래그먼트 `controls.default`, 표준 `default` 순입니다.
+표준 `readOnly`와 controls의 `readOnly`·`disabled` 계층은 대상 노드의 지역 입력 잠금에 논리합으로, `visible` 계층은 논리곱으로 결합합니다. 기본 분기 객체 입력은 이 지역 잠금을 자식 입력에 전파하지 않으며 분기 객체의 잠금 선언은 `LockOnNonTerminalObject`로 경고합니다. 직접 자식에는 `controls.fields`, 폼 전체에는 Form의 `readOnly`·`disabled`를 사용하십시오.
+
+`default`나 `derived` 같은 단일 값 제어는 다음 선언 순서에서 적용 가능한 마지막 선언이 정하며, 앞의 것이 가장 약합니다. 부모가 `controls.fields`로 그 필드에 선언한 것, 필드 자신의 선언(같은 선언 안에서는 `controls.default`가 표준 `default`보다 우선), 필드 안의 조각(`allOf`, `then`/`else`, `oneOf`, `anyOf`, 각각 항목 순서), [가상 그룹](#authoring-groups)이 그 필드에 선언한 것, 부모의 조각이 그 필드에 선언한 것, 더 바깥 조상의 조각입니다. 값이 `undefined`인 선언도 이기며 아무것도 공급하지 않습니다.
 
 문자열 표현식은 폼 경로와 context를 사용합니다. [경로 표현식](./api-reference#paths)과 필요한 [CSP 조건](./quick-start#transpilation-csp)을 확인하십시오.
 
@@ -101,9 +109,9 @@ branch 배열에서 null을 허용하지 않는 스칼라·유니온 항목 자�
 
 `inactiveValue` 해석기는 직전 커밋의 값, `dataPath`, `schemaPath`, 현재·부모·루트 스키마와 값, 폼 `context`를 받습니다. `undefined` 반환은 보존된 원본을 유지합니다. 자동 쓰기가 켜진 정상 보존 게이트 이탈에서만 실행하며 load·reset·실패·예산 초과·예외를 던지는 게이트·같은 정착에서 잠시 진입한 인스턴스에는 실행하지 않습니다.
 
-이탈을 일으킨 호출자 JSON이 해당 경로를 명시적으로 덮으면 호출자 값이 우선하고 `onInactive`와 해석기 모두 실행하지 않습니다. 조상 전체 쓰기는 생략한 자손도 덮고 Merge는 주어진 키만 덮습니다. 다중 쓰기 배치의 Merge는 선언된 분기 객체를 재귀적으로 병합하고 생략한 키를 유지하며 말단 값과 배열은 교체합니다. 명시적 범위는 호출자 쓰기 전체의 합집합이므로 뒤의 부분·빈 병합나 자동 쓰기가 앞의 전체 범위를 없애지 않습니다.
+이탈을 일으킨 호출자 JSON이 해당 경로를 명시적으로 덮으면 호출자 값이 우선하고 `onInactive`와 해석기 모두 실행하지 않습니다. 조상 전체 쓰기는 생략한 자손도 덮고 Merge는 주어진 키만 덮습니다. 다중 쓰기 배치의 Merge는 입력 하나로 표시되는 객체 필드에서도 지정된 객체 키를 재귀적으로 갱신합니다. 생략한 키는 유지하고 배열과 스칼라는 통째로 교체합니다. 명시적 범위는 호출자 쓰기 전체의 합집합이므로 뒤의 부분·빈 병합나 자동 쓰기가 앞의 전체 범위를 없애지 않습니다.
 
-배열 이동 뒤 해석기는 직전 커밋의 값과 주소를 읽고 결과는 현재 주소에 보존합니다. 정책은 node·부모 fields·fragment 순으로 우선하며 자손 결과는 조상 결과의 자기 경로를 덮습니다. 보존된 결과는 기존 비활성 JSON 규칙대로 미선언 키와 잘못된 종류를 유지하고 재진입에서 오버레이를 소비합니다.
+배열 이동 뒤 해석기는 직전 커밋의 값과 주소를 읽고 결과는 현재 주소에 보존합니다. 정책은 [선언 순서](#controls)를 따라 우선하며 자손 결과는 조상 결과의 자기 경로를 덮습니다. 보존된 결과는 기존 비활성 JSON 규칙대로 미선언 키와 잘못된 종류를 유지하고 재진입에서 오버레이를 소비합니다.
 
 `unsetOnInactive: true`는 해석기를 건너뜁니다. 같은 계층에 리터럴 true와 `inactiveValue`가 함께 있으면 `InactiveValueWithUnsetOnInactive`로 경고합니다. 명령형 이탈 리스너와 정리 이전은 [onInactive](./api-reference#inactive-listeners)를 참조하십시오.
 
@@ -144,7 +152,7 @@ object·nullable-object 호스트에 `controls.discriminator`를 비어 있지 �
 
 `controls.derived`는 의존 값으로 대상을 유지합니다. `controls.injectTo`는 원본 변경을 다른 경로에 복사하며 대상을 이후에도 편집할 수 있습니다. 함수는 경로·값 맵, 순서 있는 `[path, value]` 배열, 또는 건너뛰기 위한 null을 반환합니다. 상대·절대 대상 경로를 섞을 수 있습니다.
 
-핸들러는 원본 값을 별도 인수로 받으며 context는 `dataPath`, `schemaPath`, `jsonSchema`, `parentValue`, `parentJSONSchema`, `rootValue`, `rootJSONSchema`, 폼 `context`를 제공합니다. 주입 순환이 수렴하지 않으면 25 파생 라운드 후 호출자 쓰기는 유지하고 그 정착의 자동 쓰기를 되돌리며 derive의 degraded 진단과 예외를 남깁니다. 핸들러가 예외를 던지면 그 round의 규칙을 건너뛰고 expression의 degraded 진단과 `ExpressionThrew`를 호출자에 보고합니다.
+핸들러는 원본 값을 별도 인수로 받으며 context는 `dataPath`, `schemaPath`, `jsonSchema`, `parentValue`, `parentJSONSchema`, `rootValue`, `rootJSONSchema`, 폼 `context`를 제공합니다. 주입 순환이 수렴하지 않으면 한 계보를 따라 한 선언의 65번째 발화에서 멈춥니다(예산은 과금된 시도 64회). 호출자 쓰기는 유지하고 그 정착의 자동 쓰기를 되돌리며, `exceededBudget: 'inject'`인 degraded 진단과 예외 `Settlement budget exceeded at <path>`를 남깁니다. 핸들러가 예외를 던지면 그 round의 규칙을 건너뛰고 expression의 degraded 진단과 `ExpressionThrew`를 호출자에 보고합니다.
 
 ## 입력 선택 {#input-resolution}
 

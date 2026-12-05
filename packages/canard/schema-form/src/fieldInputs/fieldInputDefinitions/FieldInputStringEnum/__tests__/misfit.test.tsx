@@ -24,8 +24,13 @@ it('marks a wrong-typed enum value until a valid value is written', () => {
     />,
   );
   expect(view.getByRole('combobox').getAttribute('aria-invalid')).toBe('true');
-  expect(ref.current!.getValue()).toEqual(value);
+  expect(view.getByRole('combobox')).toHaveProperty('value', '');
+  expect(ref.current!.getValue()).toEqual(undefined);
   act(() => ref.current!.setValue('M'));
   expect(view.getByRole('combobox').hasAttribute('aria-invalid')).toBe(false);
+  expect(view.getByRole('option', { selected: true })).toHaveProperty(
+    'textContent',
+    'M',
+  );
   expect(ref.current!.getValue()).toBe('M');
 });

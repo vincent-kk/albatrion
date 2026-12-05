@@ -7,7 +7,11 @@ sidebar_position: 3
 
 ## 형상·형 해석·검증 {#shape-value-validation}
 
-폼 엔진은 참여 중인 선언으로 필드를 구성합니다. `minimum`, `minItems` 같은 제약은 검증기가 판정하며 모든 쓰기의 값을 잘라 내거나 배열 데이터를 만들지 않습니다. 형 해석에서 변환이 명확하면 값을 변환할 수 있습니다. 모호하거나 변환할 수 없는 값은 소비자와 검증기가 처리할 misfit으로 남습니다.
+폼은 참여 중인 선언으로 필드를 구성합니다. 필드는 현재 선택된 타입이 허용하는 저장 값을 그대로 읽습니다. 어느 타입에도 속하지 않는 유한수나 불리언은 문자열을 허용하는 필드에서 문자열로 읽습니다. number와 integer는 수를 나타내는 문자열과 불리언을 읽으며 `true`를 1, `false`를 0으로 읽습니다. boolean은 `'true'`, `'false'`, 1, 0(-0 포함)을 읽습니다. 타입 목록의 순서는 결과에 영향을 주지 않습니다. 변환은 저장 값을 유지하며 `isMisfit`을 켜지 않습니다.
+
+필드의 저장 값을 읽을 수 없는 동안 입력은 `misfit: true`를 받으며, `value`는 말단 필드에서 `undefined`, 분기 필드에서 자식의 읽기 결과를 합성한 값입니다. 읽기 결과에 [출력 규칙](./schema-reference#value-states)을 적용한 값이 `onChange`, `getValue()`, 검증에 전달됩니다. number 필드의 `'unknown'`, string 필드의 객체나 Date, null을 허용하지 않는 객체나 배열의 `null`은 읽을 수 없는 값입니다. 조건이 같은 필드의 타입을 다시 넓히면 저장 값을 읽을 수 있습니다. 필드가 허용하는 값으로 유효하게 쓰면 읽을 수 없는 원본이 교체되고 `node.isMisfit`이 꺼집니다. [null을 허용하지 않는 스칼라 배열 항목에 저장된 `null`](./schema-reference#empty-array-items)은 빈 항목 예외입니다.
+
+읽기는 검증기의 `type` 조건을 따르며 앞에서 설명한 스칼라 변환과 한 가지 차이가 있습니다. `integer` 필드는 소수도 포함하여 유한한 수를 읽습니다. 검증기는 소수에 `type` 오류를 보고할 수 있습니다. `enum`, `required`, `minimum`, `minItems` 같은 제약은 검증기가 최종 출력 값에 적용합니다.
 
 존재와 표시를 제어하려면 [active·visible controls](./schema-reference#controls)를 비교하고, 이슈 배분과 표시는 [검증 표시](./validation#visibility)를 참조하십시오.
 
@@ -17,10 +21,12 @@ sidebar_position: 3
 | ------------------------------------------------ | ------------------------------------------------------------------------ |
 | StringNode / NumberNode / BooleanNode / NullNode | 말단 값이며 integer도 NumberNode입니다                               |
 | ObjectNode / ArrayNode                           | 분기 전략에서는 자식 노드, 말단 전략에서는 전체 값 입력 하나입니다 |
-| UnionNode                                        | null이 아닌 여러 종류를 위한 말단 노드입니다                            |
+| UnionNode                                        | null이 아닌 여러 종류를 위한 분기 또는 말단 노드입니다                            |
 | VirtualNode                                      | `options.virtual`로 기존 형제 속성을 묶는 합성 분기입니다              |
 
-virtual 노드는 레이아웃 그룹이며 조건 분기 노드가 아닙니다. object·array 전략은 명시적 `options.terminal`, `presentation.FieldInput`의 컴포넌트, 분기 전략 순으로 정합니다. [전략 불변 조건](./schema-reference#terminal-strategy)을 참조하십시오.
+virtual 노드는 레이아웃 그룹이며 조건 분기 노드가 아닙니다. 선택된 선언에 따라 객체나 배열이 자식 필드와 전체 값 입력 사이를 전환할 수 있습니다. 선언 선택을 바꿀 수 있는 쓰기 이후에는 `node.strategy`를 다시 확인하십시오. 유니온의 타입 목록에 `properties`를 선언한 객체나 `items` 또는 `prefixItems`를 선언한 배열이 포함되면 분기 전략을 사용할 수 있습니다. 값이 바뀌어도 `type`은 `union`입니다. 기본 입력은 활성 `ChildFields`가 있으면 그 자식을 그리며, 그 외에는 글 폴백을 표시합니다. 종류는 `setValue` 또는 사용자 정의 입력으로 바꿉니다. [전략 불변 조건](./schema-reference#terminal-strategy)을 참조하십시오.
+
+글 폴백은 읽을 수 있는 편집을 입력한 글 그대로 저장하고, 비울 때 `undefined`를 보냅니다. 읽을 수 없는 초안은 초점을 잃을 때까지 입력란에 남습니다. 허용 타입이 바뀌어도 입력이 값을 보내지는 않습니다. 예를 들어 수만 허용하는 동안 `2`를 입력하면 `'2'`를 저장하고 수 2를 읽습니다. 다른 필드가 허용 타입을 문자열까지 넓히면 `'2'`를 읽게 되고 입력이 한 번 다시 마운트됩니다. `'1'`을 수로 읽는 필드가 불리언만 허용하게 되면 같은 원본을 읽을 수 없어 수가 다시 허용될 때까지 `isMisfit`이 켜집니다.
 
 ## 배열 데이터와 배열 UI {#arrays}
 

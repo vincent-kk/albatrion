@@ -36,15 +36,19 @@ const declarationOrders = (schema: BlueprintSchema): BlueprintSchema[] =>
 
 describe('a gate decides again when a path it read changes later in the same load', () => {
   it.each(gateRedecideForms)(
-    '$name reads the same in every declaration order and as a fresh load',
-    ({ schema, load, value, types = {} }) => {
+    '$name reads consistently in every declaration order',
+    ({ schema, load, value, freshSnapshot = value, types = {} }) => {
       const required = { value, types, status: 'stable' };
       const typePaths = Object.keys(types);
       const readings = declarationOrders(schema).map((variant) =>
         readSettledForm(variant, load, typePaths),
       );
       expect(readings).toStrictEqual(readings.map(() => required));
-      expect(readSettledForm(schema, value, typePaths)).toStrictEqual(required);
+      expect(readSettledForm(schema, freshSnapshot, typePaths)).toStrictEqual({
+        value: freshSnapshot,
+        types,
+        status: 'stable',
+      });
     },
   );
 

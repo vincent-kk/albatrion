@@ -17,7 +17,7 @@ export const presenceHost = (withDefault = false): BlueprintSchema => ({
   },
 });
 
-/** Both wheel gaps must retain registration after the first identity change. */
+/** Both identity gaps must retain registration after the first identity change. */
 export const presenceGapSchemas: readonly BlueprintSchema[] = [
   {
     type: 'object',

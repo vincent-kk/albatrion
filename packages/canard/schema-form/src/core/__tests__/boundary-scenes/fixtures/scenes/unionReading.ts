@@ -1,4 +1,15 @@
+import { FormErrorCode } from '@/schema-form/errors';
+
 import { ABSENT, type BoundaryScene } from '../types';
+
+/** Diagnostic readings when the first Solve exhausts the union cycle. */
+const unionCycleDiagnostic = {
+  'value /o/u': '2',
+  'types /o/u': ['string', 'number'],
+  'value /x': ABSENT,
+  'value /o/sw': false,
+  thrown: [`0 ${FormErrorCode.BudgetExceeded}`],
+};
 
 /** Union reading: what a union shows when a gate that reads it, directly or through another field, types it. */
 export const unionReadingScenes: readonly BoundaryScene[] = [
@@ -20,7 +31,7 @@ export const unionReadingScenes: readonly BoundaryScene[] = [
     steps: [{ note: 'load' }, { set: '/u', value: '3' }],
     probes: ['value /u', 'types /u', 'status'],
     modes: ['sequential', 'fresh'],
-    state: 'known',
+    state: 'expected',
     expected: {
       'load: value /u': 2,
       'load: types /u': ['number'],
@@ -28,19 +39,6 @@ export const unionReadingScenes: readonly BoundaryScene[] = [
       'value /u': 3,
       'types /u': ['number'],
       status: 'stable',
-    },
-    difference:
-      'the load stores the converted number (WRITE-098), so the gate reads a number and the union is not narrowed',
-    known: {
-      sequential: {
-        'load: value /u': 2,
-        'load: types /u': ['string', 'number'],
-        'load: status': 'stable',
-        'value /u': 3,
-        'types /u': ['string', 'number'],
-        status: 'stable',
-      },
-      fresh: { 'value /u': 3, 'types /u': ['string', 'number'] },
     },
   },
   {
@@ -71,7 +69,7 @@ export const unionReadingScenes: readonly BoundaryScene[] = [
     ],
     probes: ['value /data', 'types /data'],
     modes: ['sequential', 'fresh'],
-    state: 'known',
+    state: 'expected',
     expected: {
       'load: value /data': '2',
       'load: types /data': ['string', 'number'],
@@ -81,21 +79,6 @@ export const unionReadingScenes: readonly BoundaryScene[] = [
       'off: types /data': ['string', 'number'],
       'value /data': 2,
       'types /data': ['number'],
-    },
-    difference:
-      'switching the gate on narrows the type but leaves the string, and a fresh load of it does not narrow',
-    known: {
-      sequential: {
-        'load: value /data': '2',
-        'load: types /data': ['string', 'number'],
-        'on: value /data': '2',
-        'on: types /data': ['number'],
-        'off: value /data': '2',
-        'off: types /data': ['string', 'number'],
-        'value /data': '2',
-        'types /data': ['number'],
-      },
-      fresh: { 'value /data': 2, 'types /data': ['string', 'number'] },
     },
   },
   {
@@ -131,24 +114,14 @@ export const unionReadingScenes: readonly BoundaryScene[] = [
     },
     load: { o: { sw: false, u: '2' }, x: 'X' },
     steps: [{ set: '/o/sw', value: true }],
-    probes: ['value /o/u', 'types /o/u', 'value /x', 'value /o/sw'],
+    probes: ['value /o/u', 'types /o/u', 'value /x', 'value /o/sw', 'thrown'],
     modes: ['sequential', 'fresh'],
     state: 'known',
-    expected: {
-      'value /o/u': '2',
-      'types /o/u': ['string', 'number'],
-      'value /x': ABSENT,
-      'value /o/sw': false,
-    },
+    expected: unionCycleDiagnostic,
     difference:
-      'the settlement keeps the first narrowing: u stays typed number while holding a string and sw stays true',
+      'The failed write publishes the last diagnostic sweep. A fresh load protects the stored true switch and settles with the numeric union reading.',
     known: {
-      sequential: {
-        'value /o/u': '2',
-        'types /o/u': ['number'],
-        'value /x': ABSENT,
-        'value /o/sw': true,
-      },
+      sequential: unionCycleDiagnostic,
       fresh: {
         'value /o/u': 2,
         'types /o/u': ['number'],

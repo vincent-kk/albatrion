@@ -10,6 +10,8 @@ export interface GateRedecideForm {
   load: unknown;
   /** The root value every declaration order must read after the load. */
   value: unknown;
+  /** An independent snapshot that must settle to its own value on a fresh load. */
+  freshSnapshot?: Record<string, unknown>;
   /** Required effective type lists, by path. */
   types?: Readonly<Record<string, unknown>>;
 }
@@ -371,9 +373,9 @@ const readerCreatedInRound: GateRedecideForm = {
   value: { k: 1, chk: { box: 'b' }, num: 'n' },
 };
 
-/** A derived value replaces a read value under the same schema (attack scene 12). */
-const replacedValue: GateRedecideForm = {
-  name: 'a derived value replaces a value another host read',
+/** A load protects the value another host reads even when its formula is live. */
+const suppliedValue: GateRedecideForm = {
+  name: 'a gate reads a supplied load value protected from its formula',
   schema: {
     type: 'object',
     properties: {
@@ -397,7 +399,8 @@ const replacedValue: GateRedecideForm = {
     },
   },
   load: { o: { qty: 1 } },
-  value: { t: { total: 'six' }, o: { qty: 6, n: 1 } },
+  value: { o: { qty: 1, n: 1 } },
+  freshSnapshot: { t: { total: 'six' }, o: { qty: 6, n: 1 } },
 };
 
 /** Forms whose settled readings must not depend on the order of sibling properties. */
@@ -414,7 +417,7 @@ export const gateRedecideForms: readonly GateRedecideForm[] = [
   transientValue,
   firstItem,
   readerCreatedInRound,
-  replacedValue,
+  suppliedValue,
 ];
 
 /**

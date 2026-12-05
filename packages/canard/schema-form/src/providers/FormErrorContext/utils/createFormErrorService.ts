@@ -14,6 +14,7 @@ export const createFormErrorService = (): FormErrorService => {
   const handlerFailures = new WeakSet<object>();
   const warnings = new WeakMap<object, Set<string>>();
   let reportScope: object | undefined;
+  let loadListeners: Set<() => void> | undefined;
   let delivering = false;
   const service: FormErrorService = {
     hasConsumer: () =>
@@ -29,9 +30,17 @@ export const createFormErrorService = (): FormErrorService => {
         reportScope = previous;
       }
     },
+    subscribeLoad(listener) {
+      const listeners = (loadListeners ??= new Set());
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
     beginLoad: () => {
       service.loadEpoch++;
       service.warningScope = {};
+      for (const listener of loadListeners ?? []) listener();
     },
     report(record) {
       if (delivering) return;

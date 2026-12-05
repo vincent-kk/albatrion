@@ -1,0 +1,127 @@
+import { hasBranchLayout } from '../../../../utils/nodeIdentity/hasBranchLayout';
+import { readStrategyVote } from '../../../../utils/nodeIdentity/readStrategyVote';
+import type { BlueprintNode, StrategyCapability } from '../../../types/node';
+import { readStrategyGates } from './readStrategyCapability/readStrategyGates';
+
+/** Shared results keep an authored capability from allocating per template. */
+const BRANCH = Object.freeze({ kind: 'branch' } satisfies StrategyCapability);
+const TERMINAL = Object.freeze({
+  kind: 'terminal',
+} satisfies StrategyCapability);
+const SOLE_TERMINAL = Object.freeze({
+  kind: 'terminal',
+  requiresSoleLayout: true,
+} satisfies StrategyCapability);
+const SWITCHABLE = Object.freeze({
+  kind: 'switchable',
+} satisfies StrategyCapability);
+
+/**
+ * Prove what the deciding row can publish without reading runtime data.
+ * @param row - The row's container routes, authored admissions and recorded statements
+ * @returns The strategy range, keeping unresolved gate correlations switchable
+ */
+export function readStrategyCapability(
+  row: Pick<BlueprintNode, 'kind' | 'hasUnionLayoutChildren' | 'declarations'>,
+): StrategyCapability {
+  if (row.kind === 'virtual') return BRANCH;
+  if (!hasBranchLayout(row.kind, row.hasUnionLayoutChildren))
+    return row.kind === 'union' ? SOLE_TERMINAL : TERMINAL;
+  const eligible = row.declarations.filter(
+    ({ isValidationOnly }) => !isValidationOnly,
+  );
+  if (!eligible.some(({ strategyVote }) => strategyVote === 'terminal'))
+    return BRANCH;
+
+  const evidence = eligible.flatMap((declaration) => {
+    const gates = readStrategyGates(declaration.gates);
+    return gates ? [{ declaration, gates }] : [];
+  });
+  const shapes = evidence.filter(
+    ({ declaration }) => declaration.role === 'declaration',
+  );
+  const voters = evidence.filter(
+    ({ declaration }) =>
+      declaration.strategyVote !== undefined &&
+      (declaration.context === 'conjunction' ||
+        declaration.role === 'declaration'),
+  );
+
+  let canBeTerminal = false;
+  let canBeBranch = false;
+  let requiresSoleLayout = false;
+  for (const shape of shapes) {
+    const applicable = voters.filter(
+      (vote) =>
+        allowsTogether(shape.gates, vote.gates) &&
+        (vote.declaration.context === 'conjunction' ||
+          (vote === shape &&
+            !shapes.some(
+              (other) => other !== shape && implies(shape.gates, other.gates),
+            ))),
+    );
+    const vetoes = applicable.filter(
+      ({ declaration }) => declaration.strategyVote === 'branch',
+    );
+    const terminals = applicable.filter(
+      ({ declaration }) => declaration.strategyVote === 'terminal',
+    );
+    for (const terminal of terminals) {
+      const selectedGates = new Map([...shape.gates, ...terminal.gates]);
+      const forced = vetoes.filter(({ gates }) =>
+        implies(selectedGates, gates),
+      );
+      if (
+        readStrategyVote([
+          terminal.declaration,
+          ...forced.map(({ declaration }) => declaration),
+        ]) === 'terminal'
+      )
+        canBeTerminal = true;
+    }
+    const guaranteed = terminals.filter(({ gates }) =>
+      implies(shape.gates, gates),
+    );
+    const isGuaranteed =
+      guaranteed.some(
+        ({ declaration }) => declaration.context === 'conjunction',
+      ) ||
+      (guaranteed.includes(shape) &&
+        !shapes.some(
+          (other) =>
+            other !== shape && allowsTogether(shape.gates, other.gates),
+        ));
+    requiresSoleLayout ||=
+      isGuaranteed &&
+      guaranteed.every(
+        ({ declaration }) => declaration.context !== 'conjunction',
+      );
+    canBeBranch ||= !isGuaranteed || vetoes.length > 0;
+    if (canBeTerminal && canBeBranch) return SWITCHABLE;
+  }
+  return !canBeTerminal
+    ? BRANCH
+    : requiresSoleLayout
+      ? SOLE_TERMINAL
+      : TERMINAL;
+}
+
+/** Test whether the right-hand requirements are all guaranteed by the left. */
+function implies(
+  known: ReadonlyMap<string, boolean>,
+  required: ReadonlyMap<string, boolean>,
+) {
+  for (const [key, polarity] of required)
+    if (known.get(key) !== polarity) return false;
+  return true;
+}
+
+/** Test whether the two authored activations may hold at the same occurrence. */
+function allowsTogether(
+  left: ReadonlyMap<string, boolean>,
+  right: ReadonlyMap<string, boolean>,
+) {
+  for (const [key, polarity] of right)
+    if (left.get(key) === !polarity) return false;
+  return true;
+}

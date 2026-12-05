@@ -12,6 +12,7 @@ import { throwBlueprintError } from '../utils/diagnostics/throwBlueprintError';
  */
 export const validateChildTargets = (context: AnalysisContext): void => {
   for (const node of context.nodes) {
+    if (node.materializeChildren) continue;
     for (const declaration of node.declarations) {
       const controls = readSchemaObject(declaration.schema).controls;
       const controlFields = controls?.fields;
@@ -25,7 +26,7 @@ export const validateChildTargets = (context: AnalysisContext): void => {
           const entry: { targets: string[] } = controlFields[index];
 
           for (const target of entry.targets) {
-            let hasMissingTarget = node.strategy === 'terminal';
+            let hasMissingTarget = node.strategyCapability.kind === 'terminal';
             if (!hasMissingTarget) {
               let hasNamedChild = false;
               for (const edge of node.childEntries) {

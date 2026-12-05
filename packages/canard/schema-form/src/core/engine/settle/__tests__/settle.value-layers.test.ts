@@ -7,8 +7,8 @@ import {
 } from '@/schema-form/core/engine/types/value';
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
-import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount';
-import { writeFieldNode } from '../utils/write/writeFieldNode';
+import { settleFieldNodeMount as loadFieldNodeAtMount } from '../entries';
+import { writeSettlementFixture as writeFieldNode } from '../../__tests__/fixtures/writeSettlementFixture';
 
 describe('settled value rule layers', () => {
   it('CONTROLS-073 fields derived reaches each addressed target', () => {
@@ -65,7 +65,7 @@ describe('settled value rule layers', () => {
     expect(root.__childrenByName__?.outside?.source).toBeUndefined();
   });
 
-  it('CONTROLS-073 fields derived evaluates once for all targets', () => {
+  it('CONTROLS-073 fields derived evaluates once per target', () => {
     const { root } = createTestTree({
       type: 'object',
       controls: {
@@ -76,34 +76,14 @@ describe('settled value rule layers', () => {
     const derive = vi.fn(() => 'shared');
     root.runtime.context = { derive };
     loadFieldNodeAtMount(root, {}, WriteOption.Overwrite);
-    expect(derive).toHaveBeenCalledTimes(1);
+    expect(derive).toHaveBeenCalledTimes(2);
     expect([
       root.__childrenByName__?.a?.source,
       root.__childrenByName__?.b?.source,
     ]).toEqual(['shared', 'shared']);
   });
 
-  it('CONTROLS-073 fields unsetValue evaluates one expression for all targets', () => {
-    const { root } = createTestTree({
-      type: 'object',
-      controls: {
-        fields: [
-          { targets: ['a', 'b'], controls: { unsetValue: '@.clear()' } },
-        ],
-      },
-      properties: { a: { type: 'string' }, b: { type: 'string' } },
-    });
-    const clear = vi.fn(() => true);
-    root.runtime.context = { clear };
-    loadFieldNodeAtMount(root, { a: 'A', b: 'B' }, WriteOption.Overwrite);
-    expect(clear).toHaveBeenCalledTimes(2);
-    expect([
-      root.__childrenByName__?.a?.source,
-      root.__childrenByName__?.b?.source,
-    ]).toEqual([undefined, undefined]);
-  });
-
-  it('CONTROLS-073 fields resetInteraction evaluates once for all targets', () => {
+  it('CONTROLS-073 fields resetInteraction evaluates once per target', () => {
     const { root } = createTestTree({
       type: 'object',
       controls: {
@@ -141,7 +121,7 @@ describe('settled value rule layers', () => {
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
-    expect(reset).toHaveBeenCalledTimes(1);
+    expect(reset).toHaveBeenCalledTimes(2);
     expect(root.__childrenByName__?.a?.__state__[FieldNodeState.Edited]).toBe(
       false,
     );

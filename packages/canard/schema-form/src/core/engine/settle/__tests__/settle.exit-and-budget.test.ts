@@ -6,10 +6,12 @@ import {
 } from '@/schema-form/core/engine/types/value';
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
-import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount';
-import { resetFieldNodeForm } from '../utils/reset/resetFieldNodeForm';
-import { getTransitionCap } from '../utils/transition/getTransitionCap';
-import { writeFieldNode } from '../utils/write/writeFieldNode';
+import { writeSettlementFixture as writeFieldNode } from '../../__tests__/fixtures/writeSettlementFixture';
+import { step } from '../../__tests__/step-reference/step';
+import {
+  settleFieldNodeMount as loadFieldNodeAtMount,
+  settleFieldNodeFormReset as resetFieldNodeForm,
+} from '../entries';
 import {
   hasRetainedSlotOwnSource,
   readRetainedSlotSource,
@@ -17,77 +19,6 @@ import {
 
 // filid:contract settle-budget
 describe('settle exits and budgets', () => {
-  it('SETTLE-041 counts discriminator and branch active as one fragment in both budgets', () => {
-    const { root, blueprint } = createTestTree({
-      type: 'object',
-      controls: { discriminator: 'kind' },
-      oneOf: [
-        {
-          controls: { active: '!./x' },
-          properties: {
-            kind: { type: 'string', const: 'a' },
-            x: { type: 'number' },
-          },
-        },
-      ],
-    });
-    expect(getTransitionCap(blueprint)).toBe(2);
-    expect(() =>
-      writeFieldNode(
-        root,
-        { kind: 'a', x: 1 },
-        FieldNodeWriteKind.CallerReplace,
-        WriteOption.Overwrite,
-      ),
-    ).toThrow();
-    expect(root.runtime.diagnostics).toMatchObject({
-      cause: 'budget',
-      exceededBudget: 'hostWheel',
-      iterations: 2,
-    });
-  });
-
-  it('SETTLE-041 counts one fields active entry across its targets', () => {
-    const { root, blueprint } = createTestTree({
-      type: 'object',
-      properties: { a: { type: 'number' }, b: { type: 'number' } },
-      controls: {
-        fields: [{ targets: ['a', 'b'], controls: { active: '!./a' } }],
-      },
-    });
-    expect(getTransitionCap(blueprint)).toBe(2);
-    expect(() =>
-      writeFieldNode(
-        root,
-        { a: 1, b: 2 },
-        FieldNodeWriteKind.CallerReplace,
-        WriteOption.Overwrite,
-      ),
-    ).toThrow();
-    expect(root.runtime.diagnostics).toMatchObject({
-      cause: 'budget',
-      exceededBudget: 'hostWheel',
-      iterations: 2,
-    });
-  });
-
-  it('26C-11 attributes a self-negating fragment to the host-wheel ceiling', () => {
-    const { root, blueprint } = createTestTree({
-      type: 'object',
-      if: { not: { required: ['x'] } },
-      then: { properties: { x: { type: 'number', default: 1 } } },
-    });
-    expect(getTransitionCap(blueprint)).toBe(2);
-    expect(() =>
-      loadFieldNodeAtMount(root, {}, WriteOption.Overwrite),
-    ).toThrow();
-    expect(root.runtime.diagnostics).toMatchObject({
-      cause: 'budget',
-      exceededBudget: 'hostWheel',
-      iterations: 2,
-    });
-  });
-
   it('SETTLE-005 withdraws a mid-round fill absent from the final shape', () => {
     const { root } = createTestTree({
       type: 'object',
@@ -231,7 +162,7 @@ describe('settle exits and budgets', () => {
     ).toBe('K');
   });
 
-  it('WRITE-034 clears latent descendants of an exiting declaration with false override', () => {
+  it('WRITE-034 a departing host preserves sources of children already inactive', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -275,13 +206,11 @@ describe('settle exits and budgets', () => {
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
-    expect(hasRetainedSlotOwnSource(root, '/branch/drop', 'string')).toBe(
-      false,
-    );
+    expect(hasRetainedSlotOwnSource(root, '/branch/drop', 'string')).toBe(true);
     expect(readRetainedSlotSource(root, '/branch/keep', 'string')).toBe('K');
   });
 
-  it('WRITE-034 applies a departing declaration policy while its host stays live', () => {
+  it('WRITE-034 a host that stays live keeps the source of its departing child', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -325,7 +254,7 @@ describe('settle exits and budgets', () => {
     expect(
       root.__childrenByName__?.addr?.__childrenByName__?.zip,
     ).toBeUndefined();
-    expect(hasRetainedSlotOwnSource(root, '/addr/zip', 'string')).toBe(false);
+    expect(hasRetainedSlotOwnSource(root, '/addr/zip', 'string')).toBe(true);
   });
 
   it('WRITE-031 exit clearing leaves an exited object node extras unchanged', () => {
@@ -357,8 +286,8 @@ describe('settle exits and budgets', () => {
     expect(former.extras).toEqual({ extra: 'E' });
   });
 
-  it('SETTLE-011 and ERROR-204 retain degraded diagnostics until form load', () => {
-    const { root } = createTestTree({
+  it('SETTLE-011 and ERROR-204 settle the type selectors reading the caller’s union source', () => {
+    const schema = {
       type: 'object',
       properties: {
         a: { type: ['string', 'boolean'] },
@@ -373,7 +302,8 @@ describe('settle exits and budgets', () => {
           properties: { a: { type: 'string' } },
         },
       ],
-    });
+    } as const;
+    const { root } = createTestTree(schema);
     expect(() =>
       writeFieldNode(
         root,
@@ -381,28 +311,31 @@ describe('settle exits and budgets', () => {
         FieldNodeWriteKind.CallerReplace,
         WriteOption.Overwrite,
       ),
-    ).toThrow();
+    ).not.toThrow();
+    const first = step(schema, undefined, { path: '', value: { a: 0 } });
+    expect(root.__outputValue__).toEqual(first.readings.get('')?.output);
     expect(root.__childrenByName__?.a?.source).toBe(0);
-    expect(root.runtime.misfitPaths.has('/a')).toBe(true);
-    expect(root.runtime.diagnostics).toMatchObject({
-      status: 'degraded',
-      cause: 'budget',
-      exceededBudget: 'transition',
-      iterations: expect.any(Number),
-      commit: 1,
-    });
+    expect(root.runtime.misfitPaths.has('/a')).toBe(false);
+    expect(root.runtime.diagnostics).toMatchObject({ status: 'stable' });
     writeFieldNode(
       root.__childrenByName__!.a,
       1,
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
-    expect(root.runtime.diagnostics.status).toBe('degraded');
+    const second = step(schema, first.state, { path: '/a', value: 1 });
+    expect(root.__outputValue__).toEqual(second.readings.get('')?.output);
+    expect(root.runtime.diagnostics.status).toBe('stable');
     resetFieldNodeForm(root, { a: 'x' }, WriteOption.Overwrite);
+    const reset = step(schema, second.state, {
+      kind: 'load',
+      value: { a: 'x' },
+    });
+    expect(root.__outputValue__).toEqual(reset.readings.get('')?.output);
     expect(root.runtime.diagnostics.status).toBe('stable');
   });
 
-  it('TEST-067 recursion expansion commits Source B and records recursion', () => {
+  it('TEST-067 recursive expansion exhausts the materialization budget', () => {
     const schema = {
       $defs: {
         Node: {
@@ -435,11 +368,11 @@ describe('settle exits and budgets', () => {
     expect(root.runtime.diagnostics).toMatchObject({
       status: 'degraded',
       cause: 'budget',
-      exceededBudget: 'recursion',
+      exceededBudget: 'materialize',
     });
   });
 
-  it('SETTLE-011 host wheel budget commits explicit source before throwing', () => {
+  it('SETTLE-011 keeps the caller source when Solve exhausts its budget', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -455,14 +388,15 @@ describe('settle exits and budgets', () => {
         WriteOption.Overwrite,
       ),
     ).toThrow();
-    expect(root.source).toBeUndefined();
-    expect(root.__childrenByName__?.a?.source).toBe(true);
-    expect(root.__childrenByName__?.b?.source).toBe(true);
+    expect(root.source).toEqual({});
+    expect(root.__childrenByName__?.a).toBeUndefined();
+    expect(root.__childrenByName__?.b).toBeUndefined();
+    expect(readRetainedSlotSource(root, '/a')).toBe(true);
+    expect(readRetainedSlotSource(root, '/b')).toBe(true);
     expect(root.runtime.diagnostics).toMatchObject({
       status: 'degraded',
       cause: 'budget',
-      exceededBudget: 'hostWheel',
-      commit: 1,
+      exceededBudget: 'solve',
     });
   });
 
@@ -499,17 +433,12 @@ describe('settle exits and budgets', () => {
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
-    const scratch = ordinary.runtime.settlementScratch;
-    expect(scratch?.isInUse).toBe(false);
-    expect(scratch?.enteredNodes.size).toBe(0);
-    expect(scratch?.writtenInputs.size).toBe(0);
     writeFieldNode(
       ordinary,
       'second',
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
-    expect(ordinary.runtime.settlementScratch).toBe(scratch);
 
     const unstable = createTestTree({
       type: 'object',
@@ -526,9 +455,6 @@ describe('settle exits and budgets', () => {
         WriteOption.Overwrite,
       ),
     ).toThrow();
-    expect(unstable.runtime.settlementScratch?.isInUse).toBe(false);
-    expect(unstable.runtime.settlementScratch?.enteredNodes.size).toBe(0);
-    expect(unstable.__outputValue__).toEqual({ a: true, b: true });
-    expect(unstable.runtime.settlementScratch?.changedNodes.size).toBe(0);
+    expect(unstable.__outputValue__).toEqual({});
   });
 });

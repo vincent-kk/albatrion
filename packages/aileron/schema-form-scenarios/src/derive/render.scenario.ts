@@ -56,8 +56,8 @@ export const deriveRenderScenarios: readonly FormScenario[] = [
     } }],
   },
   {
-    name: 'derive.injection-preserves-null-ancestor',
-    description: 'nullable.object-write-provenance and pending-read: injectTo renders the child value without promoting null.',
+    name: 'derive.injection-promotes-null-ancestor',
+    description: 'nullable.object-write-provenance and pending-read: An injectTo write below null creates its object ancestor.',
     schema: { type: 'object', properties: {
       source: { type: 'string', controls: { injectTo: (value: unknown) => ({ '../target/name': value }) } },
       target: { type: ['object', 'null'], properties: { name: { type: 'string' } } },
@@ -65,7 +65,7 @@ export const deriveRenderScenarios: readonly FormScenario[] = [
     steps: [
       { action: 'batch', steps: [{ action: 'setValue', path: '/target', value: null }], expect: { outputValue: { source: 'initial', target: null } } },
       { action: 'setValue', path: '/source', value: 'automatic', expect: {
-        values: { '/target/name': 'automatic' }, outputValue: { source: 'automatic', target: null },
+        values: { '/target/name': 'automatic' }, outputValue: { source: 'automatic', target: { name: 'automatic' } },
       } },
       { action: 'setValue', path: '/target/name', value: 'input', expect: {
         outputValue: { source: 'automatic', target: { name: 'input' } },
@@ -74,7 +74,7 @@ export const deriveRenderScenarios: readonly FormScenario[] = [
   },
   {
     name: 'derive.derived-preserves-null-ancestor',
-    description: 'nullable.object-pending-read-readers: LANDING-139 null is preserved by automatic writes; LANDING-014 source edges settle derived children.',
+    description: 'nullable.object-pending-read-readers: A derived child stays inactive while its object ancestor is null.',
     schema: { type: 'object', properties: {
       source: { type: 'string' },
       target: { type: ['object', 'null'], properties: {
@@ -84,7 +84,7 @@ export const deriveRenderScenarios: readonly FormScenario[] = [
     steps: [
       { action: 'batch', steps: [{ action: 'setValue', path: '/target', value: null }], expect: { outputValue: { source: 'A', target: null } } },
       { action: 'setValue', path: '/source', value: 'B', expect: {
-      values: { '/target/name': 'B' }, outputValue: { source: 'B', target: null },
+      shape: { '/target/name': 'absent' }, outputValue: { source: 'B', target: null },
     } }],
   },
 ];

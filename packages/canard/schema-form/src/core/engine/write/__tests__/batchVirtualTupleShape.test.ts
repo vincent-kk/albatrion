@@ -3,7 +3,7 @@ import { expect, it } from 'vitest';
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
 
 it.each([false, true])(
-  'rejects a shortened deferred virtual tuple before committing the segment (sibling mark=%s)',
+  'settles the virtual tuple before the caller shortens it (sibling write=%s)',
   (withSibling) => {
     const root = nodeFromJSONSchema({
       jsonSchema: {
@@ -26,7 +26,7 @@ it.each([false, true])(
         if (withSibling) root.find('/c')!.setValue(1);
         tuple.pop();
       }),
-    ).toThrow('Invalid virtual node values at /pair');
-    expect(root.value).toEqual({ a: 'oldA', b: 'oldB', c: 0 });
+    ).not.toThrow();
+    expect(root.value).toEqual({ a: 'x', b: 'y', c: withSibling ? 1 : 0 });
   },
 );

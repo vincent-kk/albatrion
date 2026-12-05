@@ -6,9 +6,9 @@
 
 ## API Contracts
 
-행의 형과 레코드 배치는 [record 계약](../record/DETAIL.md), 종류·전략의 결정은 [blueprint 계약](../blueprint/DETAIL.md)이 소유합니다. 이 모듈은 선택된 행의 계산을 제공하며, 결과의 확정은 [settle 계약](../settle/DETAIL.md), 입력 완료 신호와 사건 배달은 [write 계약](../write/DETAIL.md)을 따릅니다. 계산을 부르는 순서를 바꾸어 쓰기 정책을 바꾸지 않습니다.
+행의 형과 레코드 배치는 [record 계약](../record/DETAIL.md), 종류와 전략의 선언 증거는 [blueprint 계약](../blueprint/DETAIL.md)을, 활성 행의 선택은 [solve 계약](../settle/solve/DETAIL.md)을 따릅니다. 이 모듈은 선택된 행의 계산을 제공하며, 결과의 확정은 [settle 계약](../settle/DETAIL.md), 입력 완료 신호와 사건 배달은 [write 계약](../write/DETAIL.md)을 따릅니다. 계산을 부르는 순서를 바꾸어 쓰기 정책을 바꾸지 않습니다.
 
-공유 해석은 이 모듈의 내부 parse 구현을 사용하고, 단일 종류 행과 union 행, 바인딩의 초안 판정이 같은 함수를 소비합니다. 변환 정책의 정본은 [unionBehavior 계약](unionBehavior/DETAIL.md)입니다. 내부 해석의 재사용을 위해 별도 파서 패키지나 입력별 변환 표를 만들지 않습니다.
+필드의 값과 바인딩 초안은 선택된 타입에 대한 하나의 읽기를 공유합니다. 읽기는 [계산 모델의 출력 규칙](../assets/MODEL.md#output)을 따르며, 저장된 원본은 그대로 둡니다. 변환 시도가 실패해도 원본이 필요한 진단은 원본을 반환하는 해석 계약을 사용합니다. 두 계약을 구분해야 변환되지 않은 원본이 필드의 값으로 방출되지 않습니다.
 
 ## Acceptance Criteria
 
@@ -16,9 +16,9 @@
 
 행은 종류의 계산을 나타내며 런타임 하위 클래스나 노드마다 만든 전략 객체로 대체하지 않습니다. 공유 계산이 클래스마다 갈라지거나 노드 수에 비례해 실행 객체가 늘어나는 것을 막습니다. 공개 클래스의 책임은 [surface 계약](../../surface/DETAIL.md)에 둡니다.
 
-### NODE-002 — 행의 정체는 게이트와 분리합니다
+### NODE-002 — 선택 템플릿으로 행을 정합니다
 
-청사진의 종류와 전략으로 고른 행(아이템 잎 자리는 [item-leaf-rows](#item-leaf-rows--아이템-잎-행은-저장된-null을-값-없음으로-읽습니다)의 행)은 노드 수명 동안 고정합니다. 유효 목록이 좁아져도 행이나 전략을 다시 고르지 않아, 같은 노드의 입력 수명과 실행 경로가 게이트 평가 결과에 따라 바뀌지 않게 합니다.
+활성 행은 선택된 전략, 템플릿의 종류와 정적 null 허용 여부, 배열 소속으로 결정합니다. 유효 타입 목록만 좁아지면 같은 템플릿의 행을 사용합니다. 템플릿이 바뀔 때의 참조 동일성은 [게시의 레코드 수명](../settle/publish/DETAIL.md#게시하는-읽기와-보고)을 따릅니다.
 
 ### NODE-006 — 계산과 효과를 구별합니다
 
@@ -38,9 +38,9 @@
 
 ### item-leaf-rows — 아이템 잎 행은 저장된 null을 값 없음으로 읽습니다
 
-branch 배열의 아이템(또는 prefixItems) 자리에 있고 정적 선언으로 null을 허용하지 않는 잎(string·number·boolean·union)은 기본 행 대신 그 종류의 아이템 잎 행을 받습니다. 노드를 만들 때 템플릿의 종류·isNullable과 부모가 배열인지로 한 번 고르고(NODE-002), 복제는 원래 노드의 행을 물려받습니다. 배열 노드만 자식을 가지며 terminal 배열은 자식이 없으므로 부모가 배열이면 branch 배열입니다. 아이템 잎 행은 기본 행과 칸 순서·칸 함수가 같고 assemble만 다르며, 그 assemble은 기본 행의 assemble을 감싸 저장된 null을 undefined로 읽고 그 밖의 원본은 기본 행에 맡깁니다. 그래서 기본 행의 읽기가 바뀌면 아이템 잎 행도 따라 바뀌고, 같은 기본 assemble을 감싼 행은 감싼 함수 하나를 공유합니다.
+branch 배열의 아이템(또는 prefixItems) 자리에 있고 선택 템플릿에서 null을 허용하지 않는 잎(string·number·boolean·union)은 기본 행 대신 그 종류의 아이템 잎 행을 받습니다. 아이템 잎 행은 기본 행과 칸 순서·칸 함수가 같고 assemble만 다르며, 그 assemble은 기본 행의 assemble을 감싸 저장된 null을 undefined로 읽고 그 밖의 원본은 기본 행에 맡깁니다. 그래서 기본 행의 읽기가 바뀌면 아이템 잎 행도 따라 바뀌고, 같은 기본 assemble을 감싼 행은 감싼 함수 하나를 공유합니다.
 
-이 차이를 노드 칸이나 일부 행에만 있는 키로 두지 않습니다. 노드 칸은 모든 노드의 메모리를 늘리고, 일부 행에만 있는 키는 behavior.assemble을 읽는 자리의 행 모양을 갈라 놓습니다. 행 선택은 생성 때 한 번이므로 다른 노드는 실행 중 비용이 없습니다. 정착이 이 자리를 알아보는 판정은 행 정체성으로 묻는 판정 하나이며, 정착 끝 확정과 쓰기 규칙이 함께 씁니다. 그 자리의 읽기와 방출은 [arrayBehavior의 VALUE-034](arrayBehavior/DETAIL.md#value-034--방출-없는-아이템도-자리를-차지합니다), 확정과 쓰기는 [settle의 empty-item-position](../settle/DETAIL.md#empty-item-position--아이템-자리는-값이거나-빈-자리입니다)을 따릅니다.
+이 차이를 노드 칸이나 일부 행에만 있는 키로 두지 않습니다. 노드 칸은 모든 노드의 메모리를 늘리고, 일부 행에만 있는 키는 behavior.assemble을 읽는 자리의 행 모양을 갈라 놓습니다. 그 자리의 읽기와 방출은 [arrayBehavior의 VALUE-034](arrayBehavior/DETAIL.md#value-034--방출-없는-아이템도-자리를-차지합니다), 확정과 쓰기는 [settle의 empty-item-position](../settle/DETAIL.md#empty-item-position--아이템-자리는-값이거나-빈-자리입니다)을 따릅니다.
 
 ### behavior-rows — 행의 배치는 실행 계약입니다
 
@@ -56,7 +56,7 @@ branch 배열의 아이템(또는 prefixItems) 자리에 있고 정적 선언으
 
 ### empty-values — 빈 객체는 평범한 빈 객체만 셉니다
 
-omitEmpty와 omitTrailingEmpty는 빈 객체를 같은 뜻으로 판정합니다. 프로토타입이 Object.prototype이나 null인 평범한 객체 중 자기 열거 키가 없는 것만 빈 객체이며(isEmptyPlainObject), Date·File·클래스 인스턴스는 키가 없어도 실제 데이터라서 방출합니다. 자기 키만 세는 판정은 이런 값을 빈 객체로 보아 string·union·object 노드의 방출에서 오류 없이 지웁니다. 투영(projectEmpty·omitEmptyObject)과 정착의 방출 예측(isOmittedEmpty)은 같은 함수로 빈 객체를 판정해서, 빈 객체의 뜻 때문에 예측과 방출이 갈라지지 않습니다. 예측은 정적 omitEmpty만 읽고 종류별 투영과 omitTrailingEmpty는 읽지 않으므로, number·boolean 노드의 빈 값이나 terminal 배열의 꼬리 생략에서는 예측과 실제 방출이 다를 수 있습니다.
+omitEmpty와 omitTrailingEmpty는 빈 객체를 같은 뜻으로 판정합니다. 프로토타입이 Object.prototype이나 null인 평범한 객체 중 자기 열거 키가 없는 것만 빈 객체이며(isEmptyPlainObject), Date·File·클래스 인스턴스는 키가 없어도 실제 데이터라서 방출합니다. 자기 키만 세는 판정은 이런 값을 빈 객체로 보아 union·object 노드의 방출에서 오류 없이 지웁니다. 투영(projectEmpty·omitEmptyObject)과 정착의 방출 예측(isOmittedEmpty)은 같은 함수로 빈 객체를 판정해서, 빈 객체의 뜻 때문에 예측과 방출이 갈라지지 않습니다. 예측은 정적 omitEmpty만 읽고 종류별 투영과 omitTrailingEmpty는 읽지 않으므로, number·boolean 노드의 빈 값이나 terminal 배열의 꼬리 생략에서는 예측과 실제 방출이 다를 수 있습니다.
 
 ## Last Updated
 

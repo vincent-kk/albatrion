@@ -7,7 +7,7 @@ import {
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
 import { sameValue } from '../../utils/compute/sameValue';
-import { writeFieldNode } from '../utils/write/writeFieldNode';
+import { writeSettlementFixture as writeFieldNode } from '../../__tests__/fixtures/writeSettlementFixture';
 
 // filid:contract settle-derive-same-value
 describe('settle value equivalence', () => {
@@ -48,12 +48,14 @@ describe('settle value equivalence', () => {
       FieldNodeWriteKind.CallerReplace,
       WriteOption.Overwrite,
     );
+    const published = root.source;
     writeFieldNode(
       root,
       { nested: { value: 1 } },
       FieldNodeWriteKind.CallerReplace,
       WriteOption.Overwrite,
     );
-    expect(root.source).toBe(first);
+    expect(root.source).toEqual(first);
+    expect(root.source).toBe(published);
   });
 });

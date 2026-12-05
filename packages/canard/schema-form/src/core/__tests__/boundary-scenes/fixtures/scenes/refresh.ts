@@ -4,23 +4,24 @@ import type { BoundaryScene } from '../types';
 export const refreshScenes: readonly BoundaryScene[] = [
   {
     id: 'refresh/typed-value-cleared-by-unset-rule',
-    origin:
-      'settlement evaluation E9a and design section 6 item 10: typing D into a field whose rule clears D',
+    origin: 'An input types D and a rule clears the same field',
     schema: {
       type: 'object',
       properties: {
-        x: { type: 'string', controls: { unsetValue: '../x === "D"' } },
+        x: {
+          type: ['string', 'null'],
+          controls: {
+            injectTo: (value: unknown) => (value === 'D' ? { '/x': null } : {}),
+          },
+        },
       },
     },
     load: { x: 'a' },
     steps: [{ input: '/x', value: 'D' }],
     probes: ['value /x', 'refresh /x'],
     modes: ['sequential'],
-    state: 'known',
-    expected: { 'value /x': undefined, 'refresh /x': true },
-    difference:
-      'the unset rule clears the typed value without a Refresh, so the input keeps showing D',
-    known: { sequential: { 'value /x': undefined, 'refresh /x': false } },
+    state: 'expected',
+    expected: { 'value /x': null, 'refresh /x': true },
   },
   {
     id: 'refresh/narrowed-union-input-keeps-typed-text',
@@ -49,20 +50,11 @@ export const refreshScenes: readonly BoundaryScene[] = [
     steps: [{ input: '/o/u', value: '1.10' }],
     probes: ['value /o/u', 'source /o/u', 'refresh /o/u'],
     modes: ['sequential'],
-    state: 'known',
+    state: 'expected',
     expected: {
       'value /o/u': 1.1,
       'source /o/u': '1.10',
       'refresh /o/u': false,
-    },
-    difference:
-      'the typed text is stored as the converted number (WRITE-098), so the input loses 1.10',
-    known: {
-      sequential: {
-        'value /o/u': 1.1,
-        'source /o/u': 1.1,
-        'refresh /o/u': false,
-      },
     },
   },
 ];

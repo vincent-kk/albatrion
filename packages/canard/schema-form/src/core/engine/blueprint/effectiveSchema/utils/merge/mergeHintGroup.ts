@@ -10,21 +10,19 @@ import { ownedSchemaValues } from '../../../../utils/cache/valueMemos';
 import { freezeCreatedHintObjects } from '../finalize/freezeCreatedHintObjects';
 
 /**
- * Merge a renderer hint group through shared immutable copy-on-write policies.
- * @param earlier - Earlier group or undefined.
- * @param later - Later group whose undefined children must not erase values.
- * @param omitVirtual - Whether options.virtual declarations must be excluded.
- * @param isAtomic - Optional renderer-supplied opaque-value predicate.
+ * Merge options hints with shallow replacement for plain option records.
+ * @param earlier - Earlier options or undefined.
+ * @param later - Later options; authored virtual declarations are stripped from plain records.
+ * @param isAtomic - Optional renderer-supplied opaque-value predicate for other object shapes.
  * @returns A shared singleton/replacement or a newly merged group; inputs stay intact.
  */
 export const mergeHintGroup = (
   earlier: unknown,
   later: unknown,
-  omitVirtual: boolean,
   isAtomic?: Fn<[value: unknown], boolean>,
 ): unknown => {
   let source = later;
-  if (omitVirtual && isPlainObject(later))
+  if (isPlainObject(later))
     for (let index = 0; index < DECLARATION_OPTION_KEYS.length; index++)
       if (hasOwnProperty(later, DECLARATION_OPTION_KEYS[index])) {
         const entries = Object.entries(later);
@@ -53,12 +51,15 @@ export const mergeHintGroup = (
     typeof source !== 'object'
   )
     return source;
-  const result = merge(earlier, source, {
-    immutable: true,
-    preserveReferences: true,
-    arrayStrategy: 'replace',
-    isAtomic,
-  });
+  const result =
+    isPlainObject(earlier) && isPlainObject(source)
+      ? { ...earlier, ...source }
+      : merge(earlier, source, {
+          immutable: true,
+          preserveReferences: true,
+          arrayStrategy: 'replace',
+          isAtomic,
+        });
   if (result !== earlier && result !== source) {
     freezeCreatedHintObjects(result, earlier, source);
     ownedSchemaValues.add(result);

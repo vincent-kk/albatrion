@@ -1,3 +1,4 @@
+import { writeSettlementFixture as writeFieldNode } from '../../__tests__/fixtures/writeSettlementFixture';
 import { describe, expect, it, vi } from 'vitest';
 
 import {
@@ -6,8 +7,9 @@ import {
 } from '@/schema-form/core/engine/types/value';
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
-import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount';
-import { writeFieldNode } from '../utils/write/writeFieldNode';
+import {
+  settleFieldNodeMount as loadFieldNodeAtMount,
+} from '../entries';
 import {
   hasRetainedSlotOwnSource,
   readRetainedSlotSource,
@@ -158,7 +160,7 @@ describe('settled exit policy layers', () => {
     expect(readRetainedSlotSource(root, '/secret', 'string')).toBe('held');
   });
 
-  it('WRITE-032 fragment turning off applies to a departing declaration', () => {
+  it('WRITE-032 turning off a fragment keeps the departing child source under a live host', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -198,7 +200,7 @@ describe('settled exit policy layers', () => {
     expect(
       root.__childrenByName__?.addr?.__childrenByName__?.city?.source,
     ).toBe('C');
-    expect(hasRetainedSlotOwnSource(root, '/addr/zip', 'string')).toBe(false);
+    expect(hasRetainedSlotOwnSource(root, '/addr/zip', 'string')).toBe(true);
     expect(root.__childrenByName__?.addr?.extras).toEqual({ extra: 'E' });
   });
 
@@ -242,7 +244,7 @@ describe('settled exit policy layers', () => {
     expect(readRetainedSlotSource(root, '/branch/keep', 'string')).toBe('K');
   });
 
-  it('WRITE-034 fragment latent policy reaches previously absent descendants', () => {
+  it('WRITE-034 a departing fragment preserves sources of already inactive children', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -291,9 +293,7 @@ describe('settled exit policy layers', () => {
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
-    expect(hasRetainedSlotOwnSource(root, '/branch/drop', 'string')).toBe(
-      false,
-    );
+    expect(hasRetainedSlotOwnSource(root, '/branch/drop', 'string')).toBe(true);
     expect(readRetainedSlotSource(root, '/branch/keep', 'string')).toBe('K');
   });
 
@@ -402,20 +402,23 @@ describe('settled exit policy layers', () => {
         { flag: true, secret: 'held' },
         WriteOption.Overwrite,
       ),
+    ).not.toThrow();
+    expect(explode).not.toHaveBeenCalled();
+    expect(root.runtime.diagnostics.status).toBe('stable');
+    expect(() =>
+      writeFieldNode(
+        root.__childrenByName__!.flag,
+        false,
+        FieldNodeWriteKind.Input,
+        WriteOption.Overwrite,
+      ),
     ).toThrow();
     expect(root.runtime.diagnostics).toMatchObject({
       status: 'degraded',
       cause: 'expression',
-      commit: 1,
+      commit: 2,
     });
-    const calls = explode.mock.calls.length;
-    writeFieldNode(
-      root.__childrenByName__!.flag,
-      false,
-      FieldNodeWriteKind.Input,
-      WriteOption.Overwrite,
-    );
-    expect(explode).toHaveBeenCalledTimes(calls);
+    expect(explode).toHaveBeenCalledTimes(1);
     expect(readRetainedSlotSource(root, '/secret', 'string')).toBe('held');
   });
 
@@ -438,22 +441,12 @@ describe('settled exit policy layers', () => {
       { flag: true, secret: 'held' },
       WriteOption.Overwrite,
     );
-    expect(
-      [...(root.runtime.committedRuleValues?.keys() ?? [])].some((key) =>
-        key.startsWith('["/secret",'),
-      ),
-    ).toBe(true);
     writeFieldNode(
       root.__childrenByName__!.flag,
       false,
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
-    expect(
-      [...(root.runtime.committedRuleValues?.keys() ?? [])].some((key) =>
-        key.startsWith('["/secret",'),
-      ),
-    ).toBe(false);
     expect(hasRetainedSlotOwnSource(root, '/secret', 'string')).toBe(false);
   });
 

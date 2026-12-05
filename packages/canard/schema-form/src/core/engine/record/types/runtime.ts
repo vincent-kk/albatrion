@@ -5,19 +5,15 @@ import type {
   FormWarningCode,
   PendingFormErrorRecord,
 } from '../../../../errors';
-import type {
-  Blueprint,
-  BlueprintSchemaType,
-  EffectiveSchema,
-} from '../../blueprint';
+import type { Blueprint, BlueprintSchemaType } from '../../blueprint';
 import type { InactiveValueResolver } from '../../types/controls';
 import type { ValidationMode } from '../../types/state';
-import type { FieldNodeWriteKind, WriteOption } from '../../types/value';
+import type { FieldNodeWriteKind } from '../../types/value';
 import type { PathKeyedMap } from '../../utils/pathIndex/PathKeyedMap';
 import type { PathKeyedSet } from '../../utils/pathIndex/PathKeyedSet';
-import type { StorageTarget } from '../../utils/paths/resolveStorageTargets';
 import type { ValidationCadence } from '../../validationScheduling';
 import type { FieldNodeFactory } from './behavior';
+import type { Publication } from './publication';
 import type { FieldNodeDelivery, FieldNodeRecord } from './record';
 
 /** Tree-local reverse watch paths used by commit delivery marking. */
@@ -34,7 +30,7 @@ interface FieldNodeWatchDeliveryIndex {
   collectAffected(path: string, candidates: Set<unknown>): void;
 }
 
-/** Settlement health for the most recent or first degraded commit. */
+/** Settlement diagnostics describe the last completed operation, including its commit number and cause when it ends with a failure. */
 interface FieldNodeDiagnostics {
   /** Current settlement health. */
   status: 'stable' | 'degraded';
@@ -42,9 +38,9 @@ interface FieldNodeDiagnostics {
   cause?: SettlementFailureCause;
   /** Budget whose limit stopped settlement. */
   exceededBudget?: SettlementBudget;
-  /** Number of iterations at the exceeded limit. */
+  /** Completed repetitions when the operation exhausted a repetition budget. */
   iterations?: number;
-  /** Commit at which degradation was first recorded. */
+  /** Commit number of the last completed operation when it ended with a failure. */
   commit?: number;
 }
 
@@ -78,95 +74,40 @@ export interface MisfitRecord {
     | 'object'
     | 'array'
     | 'other';
-  readonly reason: 'unconvertible' | 'ambiguous';
-  readonly candidates?: readonly string[];
+  readonly reason: 'unconvertible';
   readonly source: MisfitSource;
 }
 
-/** One host write's input and replacement mode for child distribution. */
-export interface Distribution {
-  /** Interpreted input distributed from this host during the current write. */
-  readonly input: unknown;
-  /** Whether absent child names are replaced as well. */
-  readonly isWhole: boolean;
-  /** Whether this distribution was an automatic transition write. */
-  readonly isAutomatic: boolean;
-  /** Provenance of an automatic input whose named children survive fill withdrawal. */
-  writeOrigin?: 'declarative' | 'revived';
-  /** Sequence of the supplying automatic write, reused by every re-read. */
-  writeOrder?: number;
-  /** Restored array positions whose sources remain under candidate-specific latent keys. */
-  readonly retainedItemNames?: readonly string[];
-  /** Surviving-slot reconstruction whose stored candidates remain authoritative. */
-  readonly shouldPreserveLatent?: boolean;
+/** Mounted binding ticket used by publication to release a held screen emission. */
+export interface FieldNodeInputLifetime {
+  /** Whether the input can still send an emission. */
+  active: boolean;
+  /** Release screen knowledge when the binding leaves its committed selection. */
+  releaseHeldEmission?: () => void;
 }
 
-/** Reusable settlement work containers bound to one tree's node type. */
-export interface SettlementScratch<Self> {
-  /** Whether a synchronous settlement currently owns these containers. */
-  isInUse: boolean;
-  /** Occurrences that first appeared during this settlement. */
-  enteredNodes: Set<Self>;
-  /** Pending occurrences reused during a later host wheel. */
-  revivedNodes: Set<Self>;
-  /** Previously committed occurrences absent from the final shape. */
-  exitedNodes: Set<Self>;
-  /** Temporarily absent occurrences, addressed by path and blueprint kind. */
-  pendingExits: Map<string, Self>;
-  /** Lazily allocated host-to-child pending counts, cleared alongside pendingExits. */
-  pendingExitPaths?: Map<string, Map<string, number>>;
-  /** Array items removed by length rather than declaration gating. */
-  perishedNodes: Set<Self>;
-  /** Active declaration choices waiting for commit. */
-  selectedDeclarationIds: Map<Self, readonly number[]>;
-  /** Original caller and fill inputs retained for effective-list interpretation. */
-  writtenInputs: Map<Self, unknown>;
-  /** Host writes to distribute to declared descendants. */
-  distributedInputs: Map<Self, Distribution>;
-  /** Wrong-kind hosts considered for conditional caller clearing. */
-  wrongKindHosts: Set<Self>;
-  /** First array length observed in this settlement for snapshot alignment. */
-  arrayCounts: Map<Self, number>;
-  /** Paths changed before settlement, retained for later UpdatePath delivery. */
-  pathChanges: { node: Self; previous: string; current: string }[];
-  /** Nodes whose absent source received a transition fill. */
-  filledNodes: Set<Self>;
-  /** Paths scheduled for recalculation. */
-  dirtyPaths: Set<string>;
-  /** Dirty descendant paths and their direct child names by ancestor. */
-  dirtyChildrenByParent: Map<string, Map<string, string>>;
-  /** Declaration-owner paths scheduled by reverse dependencies or context reads. */
-  dependencyOwnerPaths: Set<string>;
-  /** Hosts scheduled for a new shape selection. */
-  shapeDirtyPaths: Set<string>;
-  /** Paths whose own source channels changed. */
-  changedSource: Set<string>;
-  /** Explicit caller changes retained for Source B. */
-  explicitSource: Set<string>;
-  /** Nodes whose source or calculated result changed. */
-  changedNodes: Set<Self>;
-  /** Nodes visited by calculation whose final state keys need publication. */
-  stateDirtyNodes: Set<Self>;
-  /** Effective schemas recorded before this settlement. */
-  originalSchemas: Map<string, EffectiveSchema>;
-}
-
-/** Last relayed input output value retained until the first synchronous settlement. */
-interface FieldNodeInputRelay<Self> {
-  /** Input occurrence whose final value is checked before omitting Refresh. */
+/** Input emission held by the open delivery, in caller entry order. */
+export interface FieldNodeInputEmission<Self> {
+  /** Public record through which the input emitted. */
   node: Self;
-  /** Occurrence path when the relay was recorded, which must still match at settlement. */
-  path: string;
-  /** Evaluated output value compared by the delivery-value identity rule. */
+  /** Applied source or copied relay payload. */
   value: unknown;
+  /** Mounted input binding, when the emitter came from a renderer. */
+  lifetime?: FieldNodeInputLifetime;
 }
 
 /** Minimal per-tree slots consumed by the first settlement engine. */
 export interface FieldNodeRuntime<Self> extends FieldNodeRootRuntimeState {
-  /** Hosts whose unpublished slot changes must become visible at a commit. */
-  slotDirtyHosts?: Set<Self>;
-  /** Last issued static whole-write generation; never reused within this tree. */
-  writeEpoch?: number;
+  /** Opaque mounted semantic state; its settlement owner interprets the record. */
+  settlementState?: object;
+  /** Committed records hidden by a diagnostic, indexed by mount-local instance. */
+  suspendedRecords?: Map<number, Self>;
+  /**
+   * Reject a public write during an authored settlement callback.
+   * @param path - Canonical path of the attempted entry
+   * @returns True when the callback records and refuses this write
+   */
+  refuseSettlementCallbackWrite?: (path: string) => boolean;
   /** Number of current-shape nodes with a truthy value for each state key. */
   globalStateCounts: Map<string, number>;
   /** Stable aggregate of keys whose count is positive. */
@@ -240,23 +181,19 @@ export interface FieldNodeRuntime<Self> extends FieldNodeRootRuntimeState {
   isFeedbackLimitReported?: boolean;
   /** Number of active nested batch callbacks. */
   batchDepth?: number;
-  /** Final output reconciliation is eligible only after a batched array verb. */
-  batchHasArrayOperation?: true;
-  /** Last relayed input output value per node, consumed by the first synchronous settlement. */
-  inputRelays?: FieldNodeInputRelay<Self>[];
+  /** Ordered input emissions, cleared when the outer delivery closes. */
+  inputEmissions?: FieldNodeInputEmission<Self>[];
+  /** Unapplied emissions retained by publication alone, indexed by the mounted binding or the headless record. */
+  heldInputEmissions?: Map<
+    FieldNodeInputLifetime | Self,
+    FieldNodeInputEmission<Self>
+  >;
+  /** First captured public readings and accumulated changes in an open batch. */
+  pendingPublication?: Publication<Self>;
   /** Number of active nested `visitSubtree` walks on this tree. */
   visitDepth?: number;
   /** Entry whose write opened the batch held open until the outermost walk ends. */
   visitBatchEntry?: Self;
-  /** Caller writes postponed until the outer batch callback finishes. */
-  batchWrites?: {
-    node: Self;
-    value: unknown;
-    option: WriteOption;
-    source?: FieldNodeWriteKind.Input | FieldNodeWriteKind.Automatic;
-    /** Physical fields admitted by a virtual call before later marks settle. */
-    virtualTargets?: readonly StorageTarget<Self>[];
-  }[];
   /** Load defers validation until the binding's slot. */
   shouldDeferLoadValidation?: boolean;
   /** External errors awaiting the replacement tree's first committed shape. */
@@ -275,13 +212,6 @@ export interface FieldNodeRuntime<Self> extends FieldNodeRootRuntimeState {
   pendingWarningRecords?: Map<string, PendingFormErrorRecord>;
   /** Data-path ancestor to warning keys, for change-proportional moves/pruning. */
   warningKeysByPath?: Map<string, Set<string>>;
-  /** Guard failures awaiting the current public entry's final delivery. */
-  guardFailureRecords?: Map<string, PendingFormErrorRecord>;
-  /** Failed guards already reported by this consuming tree. */
-  reportedGuardFailures?: Set<string>;
-  /** Development mount pass: only `if` guard failures are deferred as records without throwing;
-   * every other gate failure (expression and discriminator gates) is built as in production. */
-  isInMountingGuardPass?: boolean;
   /** Host observer for structured failures and warnings. */
   errorReporter?: FormErrorReporter;
   /** Selected validation engine, narrowed by the validation layer. */
@@ -390,37 +320,6 @@ export interface FieldNodeRuntime<Self> extends FieldNodeRootRuntimeState {
   externalContributions?: Map<unknown, readonly { dataPath: string }[]>;
   /** Form context shared by every occurrence and expression in this tree; the factory supplies an empty object when none is given. */
   context: Readonly<Dictionary<unknown>>;
-  /** Last committed expression inputs, keyed by live authored rule occurrence. */
-  committedRuleValues?: PathKeyedMap<unknown>;
-  /** Committed rule keys indexed by their source path for bounded pruning. */
-  committedRuleKeysBySource?: Map<string, Set<string>>;
-  /** Committed rule keys indexed by live value target for exited-subtree pruning. */
-  committedRuleKeysByTarget?: Map<string, Set<string>>;
-  /** Last development settlement, replaced rather than accumulated. */
-  settlementTrace?: {
-    /** Entry API and public write option bits. */
-    readonly entry: {
-      readonly api: SettlementEntryApi;
-      readonly option: number;
-    };
-    /** Rule decisions grouped by evaluation round. */
-    readonly rounds: readonly (readonly {
-      readonly phase: string;
-      readonly kind: string;
-      readonly sourcePath: string;
-      readonly targetPath: string;
-      readonly previousValue: unknown;
-      readonly nextValue: unknown;
-      readonly result: string;
-    }[])[];
-    /** Last attempted rule list when derive exceeded its budget. */
-    readonly budget?: readonly {
-      readonly kind: string;
-      readonly sourcePath: string;
-      readonly targetPath: string;
-      readonly result: string;
-    }[];
-  };
   /** Form default for automatic writes, overridden by a call's explicit bits. */
   disableAutomaticWrites?: boolean;
   /** Form default for clearing source when a node leaves the shape. */
@@ -431,8 +330,6 @@ export interface FieldNodeRuntime<Self> extends FieldNodeRootRuntimeState {
   blueprint: Blueprint;
   /** Number of completed synchronous settlement calls. */
   commitNumber?: number;
-  /** Changed non-load paths in the last settlement, excluding the written input. */
-  refreshTargets?: Set<string>;
   /** Newly lit misfit records in the last committed batch. */
   misfitRecords?: readonly MisfitRecord[];
   /** Subtree misfit path lists, each row stamped with the commit that built it. */
@@ -449,12 +346,10 @@ export interface FieldNodeRuntime<Self> extends FieldNodeRootRuntimeState {
     /** `misfitPaths.mutationCount` the build read. */
     readonly mutationCount: number;
   };
-  /** Settlement health retained until a form-level load. */
+  /** Published diagnostics of the last completed operation. */
   diagnostics: FieldNodeDiagnostics;
   /** Single node creator used throughout this tree. */
   nodeFactory: FieldNodeFactory<Self>;
-  /** Lazily retained work containers for non-reentrant settlement calls. */
-  settlementScratch?: SettlementScratch<Self>;
 }
 
 /** First failure that degraded a settlement, independent of a later budget exhaustion. */
@@ -465,15 +360,11 @@ export type SettlementFailureCause =
   | 'writeShape'
   | 'sharedConflict';
 
-/** Budget whose limit stopped a settlement. */
-export type SettlementBudget =
-  | 'hostWheel'
-  | 'derive'
-  | 'transition'
-  | 'recursion';
-
-/** Name of the entry that started a settlement: a write kind, or a binding entry without one. */
-export type SettlementEntryApi = `${FieldNodeWriteKind}` | 'setContext';
+/**
+ * Phase of the calculation model whose budget stopped a settlement: a loop or array cap in `solve`,
+ * a default, an `injectTo` firing, or a declaration-demanded recursive materialization.
+ */
+export type SettlementBudget = 'solve' | 'default' | 'inject' | 'materialize';
 
 /** Name of the write that produced a misfit: a write kind, an automatic fill, or a gate change that re-read the source. */
 export type MisfitSource = `${FieldNodeWriteKind}` | 'fill' | 'gate';

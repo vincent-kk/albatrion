@@ -4,7 +4,7 @@ import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSO
 
 import { ValidationMode } from '../types/state';
 
-it('reads the absence from an earlier whole mark before filling or selecting a host', () => {
+it('reads the cleared object from a completed whole write inside a batch', () => {
   const root = nodeFromJSONSchema({
     jsonSchema: {
       type: 'object',
@@ -29,6 +29,6 @@ it('reads the absence from an earlier whole mark before filling or selecting a h
       return { amount: 7 };
     });
   });
-  expect(seen).toEqual([undefined, { amount: 1 }, 1]);
+  expect(seen).toEqual([{}, {}, undefined]);
   expect(host.value).toEqual({ amount: 7 });
 });

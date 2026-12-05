@@ -99,33 +99,39 @@ it('rebuilds only its own tree while another form reset preserves the old bluepr
   expect(analysis(b.current!)).not.toBe(old);
 });
 
-it('forwards automatic-write overrides through rebuild reset semantics', () => {
-  const ref = createRef<FormHandle>();
-  const schema = {
-    type: 'object' as const,
-    properties: {
-      source: { type: 'number' as const, default: 2 },
-      target: {
-        type: 'number' as const,
-        default: 0,
-        controls: { derived: '../source * 2' },
+it.each([undefined, 0])(
+  'forwards the rebuild override while protecting a supplied target (%s)',
+  (savedTarget) => {
+    const ref = createRef<FormHandle>();
+    const data = {
+      source: 2,
+      ...(savedTarget !== undefined && { target: savedTarget }),
+    };
+    const schema = {
+      type: 'object' as const,
+      properties: {
+        source: { type: 'number' as const, default: 2 },
+        target: {
+          type: 'number' as const,
+            controls: { derived: '../source * 2' },
+        },
       },
-    },
-  };
-  render(
-    <Form
-      ref={ref}
-      jsonSchema={schema}
-      defaultValue={{ source: 2, target: 0 }}
-      disableAutomaticWrites
-    >
-      <span />
-    </Form>,
-  );
-  expect(ref.current!.getValue()).toEqual({ source: 2, target: 0 });
-  act(() => ref.current!.rebuild(SetValueOption.EnableAutomaticWrites));
-  expect(ref.current!.getValue()).toEqual({ source: 2, target: 4 });
-});
+    };
+    render(
+      <Form
+        ref={ref}
+        jsonSchema={schema}
+        defaultValue={data}
+        disableAutomaticWrites
+      >
+        <span />
+      </Form>,
+    );
+    expect(ref.current!.getValue()).toEqual(data);
+    act(() => ref.current!.rebuild(SetValueOption.EnableAutomaticWrites));
+    expect(ref.current!.getValue()).toEqual({ source: 2, target: savedTarget ?? 4 });
+  },
+);
 
 it('rebuild observes an explicit mutation of the same authored schema object', () => {
   const schema = {

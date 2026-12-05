@@ -1,11 +1,10 @@
-// Loaded by Vitest; beforeAll builds one source graph with its readonly rule-owner reader.
+// Loaded by Vitest; beforeAll builds one source graph of the tree, write and blueprint entries.
 import { createHash } from 'node:crypto';
-import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { rolldown } from 'rolldown';
-import { beforeAll, expect } from 'vitest';
+import { beforeAll } from 'vitest';
 
 import { createTestValidator } from '../../../__tests__/fixtures/createTestValidator';
 import { assertObservationEqual } from '../../../__tests__/fixtures/itemlessDeclarations/codec';
@@ -15,10 +14,6 @@ import { makeItemlessScene } from '../../../__tests__/fixtures/itemlessDeclarati
 
 const core = fileURLToPath(new URL('../../../', import.meta.url));
 const packageRoot = path.resolve(core, '../..');
-const producer = path.join(
-  core,
-  'engine/derive/utils/rules/getDeriveRuleKey.ts',
-);
 const require = createRequire(import.meta.url);
 let sourceEngine: ItemlessEngine;
 
@@ -35,7 +30,6 @@ beforeAll(async () => {
     'export {getItemEntries} from ' +
       JSON.stringify(path.join(core, 'engine/blueprint/index.ts')) +
       ';',
-    'export {__readExistingRuleOwnerId} from ' + JSON.stringify(producer) + ';',
   ].join('\n');
   const bundle = await rolldown({
     input: virtual,
@@ -48,18 +42,13 @@ beforeAll(async () => {
       id !== virtual,
     plugins: [
       {
-        name: 'itemless-test-only-readonly-owner',
+        name: 'itemless-test-only-entry',
         resolveId(id) {
           if (id === virtual) return virtual;
           return undefined;
         },
         load(id) {
           if (id === virtual) return entry;
-          if (id === producer)
-            return (
-              fs.readFileSync(id, 'utf8') +
-              '\nexport const __readExistingRuleOwnerId = (node: { __deriveTargetId__?: number }) => node.__deriveTargetId__;\n'
-            );
           return undefined;
         },
         buildEnd() {
@@ -80,19 +69,9 @@ beforeAll(async () => {
   await bundle.close();
   const chunk = output.output[0];
   if (chunk.type !== 'chunk') throw new Error('Missing test engine chunk');
-  expect(graph.filter((module) => module.id === producer)).toHaveLength(1);
-  expect(graph.find((module) => module.id === virtual)!.imports).toContain(
-    producer,
-  );
   console.info(
     'ITEMLESS_SOURCE_TEST_MODULE_PROVENANCE',
     JSON.stringify({
-      inputs: [producer].map((file) => ({
-        path: file,
-        sha256: createHash('sha256')
-          .update(fs.readFileSync(file))
-          .digest('hex'),
-      })),
       entryEdges: graph.find((module) => module.id === virtual)!.imports,
       compiledSHA256: createHash('sha256').update(chunk.code).digest('hex'),
     }),

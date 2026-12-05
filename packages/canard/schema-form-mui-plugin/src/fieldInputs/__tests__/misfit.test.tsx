@@ -220,7 +220,9 @@ it.each([
     } else {
       expect(visible()).toBeNull();
     }
-    expect(ref.current!.getValue()).toEqual(bad);
+    expect(ref.current!.getValue()).toEqual(
+      jsonSchema.type === 'array' ? [] : undefined,
+    );
     act(() => ref.current!.setValue(good as never));
     expect(invalid()).toBeNull();
     expect(visible()).toBeNull();
@@ -286,7 +288,7 @@ it.each([
     'https://a.b',
   ],
 ] as MisfitCase[])(
-  '%s renders an uncoercible object without throwing, sets aria-invalid="true" and .Mui-error, clears them on a valid value, and keeps the node value intact',
+  '%s renders an uncoercible object without throwing, sets aria-invalid="true" and .Mui-error, clears them on a valid value, and omits the unread source',
   (_, definition, jsonSchema, bad, good) => {
     const ref = createRef<FormHandle>();
     const { container } = render(
@@ -305,7 +307,7 @@ it.each([
     const muiError = () => container.querySelector('.Mui-error');
     expect(invalid()).not.toBeNull();
     expect(muiError()).not.toBeNull();
-    expect(ref.current!.getValue()).toEqual(bad);
+    expect(ref.current!.getValue()).toBeUndefined();
     act(() => ref.current!.setValue(good as never));
     expect(invalid()).toBeNull();
     expect(muiError()).toBeNull();
@@ -313,7 +315,7 @@ it.each([
   },
 );
 
-it('StringCheckbox with an uncoercible element keeps the valid checkbox selected and keeps the node value without throwing', () => {
+it('StringCheckbox with an uncoercible element keeps the valid checkbox selected with an empty item position', () => {
   const ref = createRef<FormHandle>();
   const bad = ['a', { toString: 'oops' }];
   const { container } = render(
@@ -335,7 +337,10 @@ it('StringCheckbox with an uncoercible element keeps the valid checkbox selected
       .getAllByRole<HTMLInputElement>('checkbox')
       .map((input) => input.checked),
   ).toEqual([true, false]);
-  expect(ref.current!.getValue()).toEqual(bad);
+  expect(ref.current!.getValue()).toEqual(['a', null]);
+  expect(container.querySelector('.Mui-error')).toBeNull();
+  act(() => ref.current!.setValue(['a']));
+  expect(ref.current!.getValue()).toEqual(['a']);
   expect(container.querySelector('.Mui-error')).toBeNull();
 });
 

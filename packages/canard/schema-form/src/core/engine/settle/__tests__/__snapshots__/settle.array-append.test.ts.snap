@@ -1,0 +1,554 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`static push through the append path matches the general path > appends into an empty root array 1`] = `
+{
+  "history": [
+    {
+      "defaults": [
+        [
+          "",
+          [],
+        ],
+        [
+          "/0",
+          "a",
+        ],
+      ],
+      "delivered": [
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": [
+                    "a",
+                  ],
+                  "value": [
+                    "a",
+                  ],
+                },
+                "previous": {
+                  "outputValue": [],
+                  "value": [],
+                },
+              },
+            },
+            "type": 8324,
+          },
+          "path": "",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": "a",
+                "previous": undefined,
+              },
+            },
+            "type": 4,
+          },
+          "path": "/0",
+        },
+      ],
+      "outputValue": [
+        "a",
+      ],
+      "owners": [],
+      "result": 1,
+      "settlement": {
+        "commit": 2,
+        "counts": [],
+        "declarations": [],
+        "deliveryOrder": [],
+        "diagnostics": {
+          "status": "stable",
+        },
+        "globalState": {},
+        "inactive": [],
+        "inactiveMemo": [],
+        "latent": [],
+        "misfits": [],
+        "misfitsMemo": [
+          [
+            "",
+            {
+              "commit": 1,
+              "paths": [],
+            },
+          ],
+        ],
+        "nodes": [
+          {
+            "count": 1,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "",
+            "nextKey": 1,
+            "output": [
+              "a",
+            ],
+            "path": "",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                2,
+                ,
+                ,
+                ,
+                ,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "items": {
+                "type": "string",
+              },
+              "type": "array",
+            },
+            "source": [
+              "a",
+            ],
+            "state": {},
+            "value": [
+              "a",
+            ],
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": 0,
+            "name": "0",
+            "nextKey": 0,
+            "output": "a",
+            "path": "/0",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "type": "string",
+            },
+            "source": "a",
+            "state": {},
+            "value": "a",
+          },
+        ],
+        "snapshot": undefined,
+        "warningRecords": [],
+        "warnings": [],
+      },
+      "value": [
+        "a",
+      ],
+    },
+    {
+      "defaults": [
+        [
+          "",
+          [],
+        ],
+        [
+          "/0",
+          "a",
+        ],
+        [
+          "/1",
+          "b",
+        ],
+      ],
+      "delivered": [
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": [
+                    "a",
+                    "b",
+                  ],
+                  "value": [
+                    "a",
+                    "b",
+                  ],
+                },
+                "previous": {
+                  "outputValue": [
+                    "a",
+                  ],
+                  "value": [
+                    "a",
+                  ],
+                },
+              },
+            },
+            "type": 8324,
+          },
+          "path": "",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": "b",
+                "previous": undefined,
+              },
+            },
+            "type": 4,
+          },
+          "path": "/1",
+        },
+      ],
+      "outputValue": [
+        "a",
+        "b",
+      ],
+      "owners": [
+        true,
+      ],
+      "result": 2,
+      "settlement": {
+        "commit": 3,
+        "counts": [],
+        "declarations": [],
+        "deliveryOrder": [],
+        "diagnostics": {
+          "status": "stable",
+        },
+        "globalState": {},
+        "inactive": [],
+        "inactiveMemo": [],
+        "latent": [],
+        "misfits": [],
+        "misfitsMemo": [
+          [
+            "",
+            {
+              "commit": 1,
+              "paths": [],
+            },
+          ],
+        ],
+        "nodes": [
+          {
+            "count": 2,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "",
+            "nextKey": 2,
+            "output": [
+              "a",
+              "b",
+            ],
+            "path": "",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                3,
+                ,
+                ,
+                ,
+                ,
+                2,
+                ,
+                ,
+                ,
+                ,
+                ,
+                2,
+              ],
+            },
+            "schema": {
+              "items": {
+                "type": "string",
+              },
+              "type": "array",
+            },
+            "source": [
+              "a",
+              "b",
+            ],
+            "state": {},
+            "value": [
+              "a",
+              "b",
+            ],
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": 0,
+            "name": "0",
+            "nextKey": 0,
+            "output": "a",
+            "path": "/0",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "type": "string",
+            },
+            "source": "a",
+            "state": {},
+            "value": "a",
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": 1,
+            "name": "1",
+            "nextKey": 0,
+            "output": "b",
+            "path": "/1",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "type": "string",
+            },
+            "source": "b",
+            "state": {},
+            "value": "b",
+          },
+        ],
+        "snapshot": undefined,
+        "warningRecords": [],
+        "warnings": [],
+      },
+      "value": [
+        "a",
+        "b",
+      ],
+    },
+  ],
+  "reference": {
+    "compared": 3,
+    "outside": undefined,
+  },
+}
+`;
+
+exports[`static push through the append path matches the general path > appends numbers, undefined and an absent value, then a leaf edit, -0 and NaN 1`] = `
+{
+  "digest": {
+    "length": 21615,
+    "sha256": "8bd6a503151fab5cf02ce27d7fe858f318f4b42d77618c87086d657e75aedc0f",
+  },
+  "probes": {
+    "counts": {
+      "history": 6,
+      "reference": 2,
+    },
+    "final": "[1,20,3,4,null,null,"[-0]",null]",
+    "first": {
+      "reference": "{"compared":7,"outside":"[undefined]"}",
+    },
+  },
+}
+`;
+
+exports[`static push through the append path matches the general path > appends to a non-root array without changing its sibling 1`] = `
+{
+  "digest": {
+    "length": 7833,
+    "sha256": "015eacf4af37489b3f466474268def4c62efef47a13b69360e0210c87dd5ed94",
+  },
+  "probes": {
+    "counts": {
+      "history": 2,
+      "reference": 2,
+    },
+    "final": "[1,2,3,4]",
+    "first": {
+      "reference": "{"compared":3,"outside":"[undefined]"}",
+    },
+  },
+}
+`;
+
+exports[`static push through the append path matches the general path > creates nested object items eagerly and fills only their missing literal defaults 1`] = `
+{
+  "digest": {
+    "length": 33274,
+    "sha256": "77e82f40d5322b986caebbc071dc7c728f714a43efab2539bdc2359a50862182",
+  },
+  "probes": {
+    "counts": {
+      "history": 3,
+      "reference": 2,
+    },
+    "final": "[{"name":"old","fill":7,"nested":[{"leaf":"x"},{"leaf":"x"}]},{"name":"new","fill":7,"nested":[{"leaf":"y"}]},{"fill":7},{"fill":7}]",
+    "first": {
+      "reference": "{"compared":4,"outside":"[undefined]"}",
+    },
+  },
+}
+`;
+
+exports[`static push through the append path matches the general path > keeps load-snapshot defaults and reset sources across pushes, a remove and a reset 1`] = `
+{
+  "digest": {
+    "length": 19644,
+    "sha256": "85ab3ca9091c228dcc59a8b9d11774c4579bd5ab394f7d2c6d9f5371389c9bfc",
+  },
+  "probes": {
+    "counts": {
+      "history": 5,
+      "reference": 2,
+    },
+    "final": "[{"v":5},{"v":1},{"v":3}]",
+    "first": {
+      "reference": "{"compared":6,"outside":"[undefined]"}",
+    },
+  },
+}
+`;
+
+exports[`static push through the append path matches the general path > keeps sparse and short load snapshots unchanged on an admitted push 1`] = `
+{
+  "digest": {
+    "length": 4806,
+    "sha256": "06ede0f71ad06a719f2cbc6428e24cd3d8b0bdab9e328da0197a67f7a02eea4b",
+  },
+  "probes": {
+    "counts": {
+      "history": 2,
+      "reference": 2,
+    },
+    "final": "["a","b","c","d"]",
+    "first": {
+      "reference": "{"compared":2,"outside":"[undefined]"}",
+    },
+  },
+}
+`;
+
+exports[`static push through the append path matches the general path > keeps sparse and short load snapshots unchanged on an admitted push 2`] = `
+{
+  "digest": {
+    "length": 4750,
+    "sha256": "d50e11818f9291fd5eb3eac88d1f7e4f3068525dd69790eccc5c2801b0684c5f",
+  },
+  "probes": {
+    "counts": {
+      "history": 2,
+      "reference": 2,
+    },
+    "final": "["a","b","c","d"]",
+    "first": {
+      "reference": "{"compared":2,"outside":"[undefined]"}",
+    },
+  },
+}
+`;
+
+exports[`static push through the append path matches the general path > repeats pushes on a 1000-item array with the same history 1`] = `
+{
+  "digest": {
+    "length": 813716,
+    "sha256": "8d5f6e7c1a5def5b7058e559bbc5e13c997f80df6b1ba0acafed863892f059fd",
+  },
+  "probes": {
+    "counts": {
+      "history": 2,
+      "reference": 2,
+    },
+    "final": "[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,5… (3901 characters)",
+    "first": {
+      "reference": "{"compared":3,"outside":"[undefined]"}",
+    },
+  },
+}
+`;
+
+exports[`static push through the append path matches the general path > repeats pushes on a 8000-item array with the same history 1`] = `
+{
+  "digest": {
+    "length": 6763716,
+    "sha256": "d9df8fc6457a059cc85aa2ebaa1ba413bc61dc21e31107a5f208660392afedaf",
+  },
+  "probes": {
+    "counts": {
+      "history": 2,
+      "reference": 2,
+    },
+    "final": "[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,5… (38901 characters)",
+    "first": {
+      "reference": "{"compared":3,"outside":"[undefined]"}",
+    },
+  },
+}
+`;

@@ -271,42 +271,54 @@ const exit = (policy: Policy, value: string | undefined): Expected =>
         ? {}
         : { retained: value };
 
+/** Sources retained under the outer object after its gate closes. */
+const outerSources = (y: string | undefined, z: string): Expected => ({
+  live: 'y0',
+  outer: {
+    ...(y === undefined ? {} : { '/outer/y': y }),
+    '/outer/z': z,
+  },
+});
+
 const model = (
   dimension: Dimension,
   policy: Policy,
   named: string | undefined,
   caller: string,
+  isMerge: boolean,
 ): Expected => {
   if (dimension === 'gateRule') return exit(policy, named ?? 'y0');
   if (dimension === 'callerThenRule') return { retained: named ?? caller };
-  if (dimension === 'exitCancelled') return { live: named ?? 'y0' };
-  // The first exit is cancelled. The recorded name wins over the second exit's policy,
-  // or remains live if that exit is cancelled too.
+  if (dimension === 'exitCancelled') {
+    if (isMerge || named !== undefined) return { live: named ?? 'y0' };
+    const live = exit(policy, 'y0').retained;
+    return { live: String(live) };
+  }
   if (dimension === 'exitRepeated')
-    return { retained: caller, closedAgain: 'closed', reopenedAgain: '' };
+    return {
+      ...(isMerge ? exit(policy, caller) : { retained: caller }),
+      closedAgain: 'closed',
+      reopenedAgain: '',
+    };
   if (dimension === 'exitRepeatedAndCancelled')
     return { live: caller, closedAgain: 'closed', reopenedAgain: 'open' };
-  // The lower winner omits the live y it makes leave; that exit keeps y's committed value, as the
-  // lower winner's own single call does, so the policy applies to y0.
   if (dimension === 'liveWholeExit' || dimension === 'omissionThenName')
     return exit(policy, caller);
-  if (dimension === 'nameThenOmission') return exit(policy, 'initial');
-  if (dimension === 'layered')
-    return named !== undefined ? { retained: named } : exit(policy, 'y0');
-  if (dimension === 'resetDetached') return { retained: caller };
-  // The exit policy of /outer/y runs first; the lower record then names y and the higher record
-  // replaces the whole /outer after it, so its value decides y and z under every policy.
+  if (dimension === 'nameThenOmission') return exit(policy, undefined);
+  if (dimension === 'layered') {
+    if (!isMerge && named !== undefined) return { retained: named };
+    return exit(policy, named);
+  }
+  if (dimension === 'resetDetached') return exit(policy, caller);
+  // Merge closes the outer object and applies its departure policy in the same settlement.
+  // In a batch the later whole write preserves the hidden y when it names only z.
   if (dimension === 'reverseRank')
-    return {
-      live: 'y0',
-      outer:
-        named !== undefined
-          ? { '/outer/y': named, '/outer/z': 'hz' }
-          : { '/outer/z': 'hz' },
-    };
-  // The refused reset keeps the whole mark minus the key the later Merge names, written after the
-  // barrier's exit policy, so y keeps the caller value under every policy and z the later value.
-  return { live: 'y0', outer: { '/outer/y': caller, '/outer/z': 'lateZ' } };
+    return outerSources(
+      isMerge ? exit(policy, named ?? 'oy').retained : (named ?? 'low'),
+      'hz',
+    );
+  // The Merge closes the edited object and the held reset has no live target.
+  return outerSources(exit(policy, caller).retained, 'lateZ');
 };
 
 const observe = (root: Root, dimension: Dimension): Expected => {
@@ -421,7 +433,7 @@ it(`places each declarative value where the routing model says for ${sampler.lab
     expect(
       observe(root, dimension),
       `seed=${seed} ${dimension} ${policy} merge=${isMerge} virtual=${isVirtual} named=${named}`,
-    ).toEqual(model(dimension, policy, named, caller));
+    ).toEqual(model(dimension, policy, named, caller, isMerge));
   }
   expect(sampler.shortfall()).toEqual([]);
 }, 120_000);

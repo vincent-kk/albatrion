@@ -1,0 +1,134 @@
+import { it } from 'vitest';
+
+import type {
+  ArrayVerb,
+  Settlement,
+} from '../../../__tests__/step-reference/types';
+import { createRandom } from '../../__tests__/fixtures/createOrderedGateForm';
+import { compareBranchUnionBatch } from './fixtures/compareBranchUnionBatch';
+import { compareBranchUnionSequence } from './fixtures/compareBranchUnionSequence';
+
+/** A union that can keep named and positional sources at the same address. */
+const mixedField = {
+  type: ['object', 'array'],
+  properties: { a: { type: 'string' } },
+  items: { type: 'string' },
+} as const;
+
+/** Static type lists and their legal loaded, empty and alternate values. */
+const forms = [
+  {
+    name: 'object and string',
+    field: {
+      type: ['object', 'string'],
+      properties: { a: { type: 'string' } },
+    },
+    values: [undefined, 'scalar', {}, { a: 'loaded' }],
+    alternatives: ['scalar', ''],
+    supplied: (label: string) => ({ a: label }),
+  },
+  {
+    name: 'array and string',
+    field: { type: ['array', 'string'], items: { type: 'string' } },
+    values: [undefined, 'scalar', [], ['loaded']],
+    alternatives: ['scalar', ''],
+    supplied: (label: string) => [label],
+  },
+  {
+    name: 'object and array',
+    field: mixedField,
+    values: [{ a: 'loaded' }, ['loaded'], [], {}],
+    alternatives: [['alternate'], []],
+    supplied: (label: string) => ({ a: label }),
+  },
+  {
+    name: 'object, number and null',
+    field: {
+      type: ['object', 'number', 'null'],
+      properties: { a: { type: 'string' } },
+    },
+    values: [undefined, 7, null, { a: 'loaded' }],
+    alternatives: [4, null],
+    supplied: (label: string) => ({ a: label }),
+  },
+] as const;
+
+it.each([{ kind: 'remove', index: 0 }, { kind: 'pop' }] as const)(
+  'keeps the object reading when $kind follows a whole object replacement',
+  (edit) => {
+    compareBranchUnionSequence(mixedField, [
+      { kind: 'load', value: ['retained', 'second'] },
+      { path: '', value: { a: 'current' } },
+      { ...edit, path: '' },
+      { kind: 'reset', path: '' },
+    ]);
+  },
+);
+
+it.each(forms)(
+  'matches seeded load, kind switch and reset histories for $name',
+  (form) => {
+    const schema = {
+      type: 'object',
+      properties: { u: form.field, sibling: { type: 'string' } },
+    } as const;
+    for (let seed = 0; seed < 64; seed++) {
+      const draw = createRandom(seed);
+      const initial = form.values[Math.floor(draw() * form.values.length)];
+      const alternate =
+        form.alternatives[Math.floor(draw() * form.alternatives.length)];
+      const label = `supplied-${seed}`;
+      const supplied = form.supplied(label);
+      const arrayVerbs: ArrayVerb[] = [
+        { kind: 'push', path: '/u', value: `push-${seed}` },
+        { kind: 'insert', path: '/u', index: 0, value: `insert-${seed}` },
+        { kind: 'remove', path: '/u', index: 0 },
+        { kind: 'updateItem', path: '/u', index: 0, value: `update-${seed}` },
+        { kind: 'pop', path: '/u' },
+      ];
+      const nextVerb = () => arrayVerbs[Math.floor(draw() * arrayVerbs.length)];
+      const hasArray = 'items' in form.field;
+      const load = {
+        kind: 'load',
+        value: {
+          sibling: 'loaded',
+          ...(initial !== undefined && { u: initial }),
+        },
+      } as const;
+      const switchKind = { path: '/u', value: alternate };
+      const supply = { path: '/u', value: supplied };
+      const sibling = { path: '/sibling', value: label };
+      const resetChild = {
+        kind: 'reset',
+        path: Array.isArray(supplied) ? '/u/0' : '/u/a',
+      } as const;
+      const resetUnion = { kind: 'reset', path: '/u' } as const;
+      const sequence: Settlement[] = [
+        load,
+        ...(hasArray ? [nextVerb()] : []),
+        switchKind,
+        ...(hasArray ? [nextVerb()] : []),
+        supply,
+        sibling,
+        resetChild,
+        ...(hasArray ? [nextVerb()] : []),
+        resetUnion,
+        { kind: 'reset', path: '' },
+      ];
+      try {
+        compareBranchUnionSequence(schema, sequence);
+        compareBranchUnionBatch(schema, load, [
+          switchKind,
+          supply,
+          sibling,
+          resetChild,
+          resetUnion,
+        ]);
+      } catch (cause) {
+        throw new Error(
+          `Seed ${seed} (${form.name}): ${JSON.stringify(sequence, (_, value) => (value === undefined ? '<absent>' : value))}\n${String(cause)}`,
+        );
+      }
+    }
+  },
+);

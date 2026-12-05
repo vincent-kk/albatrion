@@ -19,12 +19,12 @@ const derivedEdgeScenario = {
   ],
 } satisfies FormScenario;
 
-/** A true unset condition consumes each rising edge, including the load. */
-const unsetValueScenario = {
+/** A conditional clear follows its dependency edge and respects the loaded source. */
+const conditionalClearScenario = {
   name: 'derive.unset-load-and-runtime-edge',
   schema: { type: 'object', properties: {
     clear: { type: 'boolean' },
-    target: { type: 'string', controls: { unsetValue: '../clear' } },
+    target: { type: ['string', 'null'], controls: { derived: '../clear ? null : undefined' } },
   } },
   initialValue: { clear: true, target: 'loaded' },
   steps: [
@@ -33,9 +33,9 @@ const unsetValueScenario = {
     { action: 'setValue', path: '/clear', value: false,
       expect: { values: { '/target': 'typed' } } },
     { action: 'setValue', path: '/clear', value: true,
-      expect: { values: { '/target': undefined }, outputValue: { clear: true } } },
-    { action: 'reset', expect: { values: { '/target': undefined },
-      outputValue: { clear: true } } },
+      expect: { values: { '/target': null }, outputValue: { clear: true, target: null } } },
+    { action: 'reset', expect: { values: { '/target': 'loaded' },
+      outputValue: { clear: true, target: 'loaded' } } },
   ],
 } satisfies FormScenario;
 
@@ -96,6 +96,6 @@ const suppressedLoadScenario = {
 } satisfies FormScenario;
 
 export const edgeScenarios: readonly FormScenario[] = [
-  derivedEdgeScenario, unsetValueScenario, sameTargetScenario, injectEdgeScenario,
+  derivedEdgeScenario, conditionalClearScenario, sameTargetScenario, injectEdgeScenario,
   suppressedLoadScenario,
 ];

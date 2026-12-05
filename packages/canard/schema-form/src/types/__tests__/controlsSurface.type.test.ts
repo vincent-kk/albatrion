@@ -3,7 +3,7 @@ import { describe, expectTypeOf, it } from 'vitest';
 import type { InjectToHandler } from '../schema/injectTo';
 import type { JSONSchema, ObjectSchema } from '../schema/jsonSchema';
 
-/** The fourteen node-level keys the blueprint accepts (validateControlGroups.ts). */
+/** The node-level keys used by authored schemas. */
 type ControlKey =
   | 'active'
   | 'visible'
@@ -11,7 +11,6 @@ type ControlKey =
   | 'disabled'
   | 'default'
   | 'derived'
-  | 'unsetValue'
   | 'resetInteraction'
   | 'unsetOnInactive'
   | 'inactiveValue'
@@ -20,7 +19,7 @@ type ControlKey =
   | 'discriminator'
   | 'watch';
 
-/** The ten keys accepted inside a `controls.fields` entry. */
+/** The authored keys accepted inside a `controls.fields` entry. */
 type ChildControlKey = Exclude<
   ControlKey,
   'fields' | 'injectTo' | 'discriminator' | 'watch'
@@ -30,16 +29,19 @@ type Controls = NonNullable<JSONSchema['controls']>;
 type ChildControls = NonNullable<
   NonNullable<Controls['fields']>[number]['controls']
 >;
+type RetainedKeys<T> = Exclude<keyof T, 'unsetValue'>;
 
 describe('controls authoring surface', () => {
-  it('names exactly the runtime keys on the public JSONSchema', () => {
-    expectTypeOf<keyof Controls>().toEqualTypeOf<ControlKey>();
-    expectTypeOf<keyof ChildControls>().toEqualTypeOf<ChildControlKey>();
+  it('names the retained runtime keys on the public JSONSchema', () => {
+    expectTypeOf<RetainedKeys<Controls>>().toEqualTypeOf<ControlKey>();
+    expectTypeOf<RetainedKeys<ChildControls>>().toEqualTypeOf<ChildControlKey>();
   });
 
   it('gives the per-kind aliases the same controls keys', () => {
     expectTypeOf<
-      keyof NonNullable<Extract<ObjectSchema, { type: 'object' }>['controls']>
+      RetainedKeys<
+        NonNullable<Extract<ObjectSchema, { type: 'object' }>['controls']>
+      >
     >().toEqualTypeOf<ControlKey>();
   });
 
@@ -62,7 +64,7 @@ describe('controls authoring surface', () => {
     const childWatch: JSONSchema = {
       type: 'object',
       controls: {
-        // @ts-expect-error -- a fields entry accepts the ten child keys only
+        // @ts-expect-error -- a fields entry does not accept watch
         fields: [{ targets: ['a'], controls: { watch: ['../b'] } }],
       },
     };
@@ -88,7 +90,6 @@ describe('controls authoring surface', () => {
         disabled: '../locked',
         default: { kind: 'a' },
         derived: '../source',
-        unsetValue: false,
         resetInteraction: '../reset',
         unsetOnInactive: true,
         discriminator: 'kind',

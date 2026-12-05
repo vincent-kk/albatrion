@@ -40,6 +40,10 @@ export interface SchemaInput {
   hostPath: string;
   fragment?: MutableFragment;
   isFragment?: boolean;
+  /** The owning declaration that supplies this property is a fragment. */
+  isDeclaredInFragment?: true;
+  /** A discriminator tag lift that admits its address without giving facets. */
+  isAdmissionOnly?: true;
 }
 /** The part of an analysis that reference resolution reads: the authored root, its resource index and the diagnostic options. */
 export type ReferenceContext = Pick<
@@ -54,10 +58,6 @@ export interface AnalysisContext {
   hasChildTargets: boolean;
   /** Authored inactiveValue presence; absent graphs skip resolver metadata preparation. */
   hasInactiveValues?: true;
-  /** Literal/default and finite-shape evidence, independent of the `capabilities.isBranchless` evidence. */
-  isStaticFirstLoad: boolean;
-  /** Monotonic evidence that construction hit a template still being built. */
-  hasTemplateRecursion: boolean;
   /** A template is bound at more than its first data path. */
   hasTemplateAliases?: boolean;
   /** A branch array has a terminal item or tuple candidate that its static declaration keeps from null. */
@@ -66,14 +66,18 @@ export interface AnalysisContext {
   capabilities: { -readonly [Key in keyof Blueprint['capabilities']]: boolean };
   schema: BlueprintSchema;
   options: BlueprintOptions;
+  /** Analyzed renderer verdicts by authored path, including abstentions. */
+  terminalVerdicts?: Map<string, Optional<boolean>>;
   nodes: MutableNode[];
   fragments: MutableFragment[];
   declarationId: number;
   declarationOwners: Optional<Map<number, number>>;
   templates: Map<string, MutableNode[]>;
   constructing: Map<string, MutableNode[]>;
-  /** Index, in its template's construction inputs, of the input each declaration was collected from. */
-  declarationInputs: Map<number, number>;
+  /** Recurring shapes used for static metadata without expanding their descendants. */
+  recursiveShapes: Map<MutableNode, readonly MutableNode[]>;
+  /** True after the cold graph and its static diagnostics have been published. */
+  isPublished?: true;
   /** Authored branch locations converted into explicit discriminator gates. */
   discriminatorBranches?: Set<string>;
   dependencies: Optional<Dictionary<number[]>>;

@@ -1,6 +1,7 @@
 import { expect, it, vi } from 'vitest';
 
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
+import { FormWarningCode, type FormErrorRecord } from '@/schema-form/errors';
 
 import type { AuthoredSchema } from '../types/jsonSchema';
 import { ValidationMode } from '../types/state';
@@ -131,6 +132,16 @@ const FORMS = [
   ],
 ] as const;
 
+/** The departure value after a revival write when the gate ends closed. */
+const retainedAfterRevival = (
+  policy: Policy,
+  isMerge: boolean,
+  value: string,
+): string | undefined => {
+  if (!isMerge || policy === 'default') return value;
+  return policy === 'unsetOnInactive' ? undefined : 'resolved';
+};
+
 /** Observe the retained write, the gate, and any settlement diagnostics. */
 const observe = (
   target: Target,
@@ -138,7 +149,7 @@ const observe = (
   write: (root: Root) => void,
   neighbor?: Neighbor,
 ) => {
-  const report = vi.fn();
+  const report = vi.fn<(record: FormErrorRecord) => void>();
   const resolver = vi.fn(() => 'resolved');
   const root = nodeFromJSONSchema({
     jsonSchema: createSchema(target, policy, neighbor),
@@ -162,7 +173,7 @@ const observe = (
       root.inactiveValues.map(({ path, value }) => [path, value]),
     ),
     resolverCalls: resolver.mock.calls.length,
-    diagnostics: report.mock.calls,
+    diagnostics: report.mock.calls.map(([record]) => record.code),
   };
 };
 
@@ -170,19 +181,23 @@ it.each(['default', 'unsetOnInactive', 'inactiveValue', 'onInactive'] as const)(
   'retains the revived declarative value on the second exit under %s',
   (policy) => {
     for (const [form, write] of FORMS) {
-      const ownPath = observe('own path', policy, write);
-      expect.soft(ownPath, `${form}, own path`).toEqual({
+      const y = retainedAfterRevival(policy, form === 'one Merge', 'new');
+      const expected = {
         on: false,
         o: undefined,
         closeAgain: 'closed',
-        retained: { '/o/y': 'new' },
+        retained: y === undefined ? {} : { '/o/y': y },
         resolverCalls: policy === 'onInactive' ? 1 : 0,
         diagnostics: [],
-      });
-      for (const target of ['parent object', 'virtual group'] as const)
+      };
+      for (const target of [
+        'own path',
+        'parent object',
+        'virtual group',
+      ] as const)
         expect
           .soft(observe(target, policy, write), `${form}, ${target}`)
-          .toEqual(ownPath);
+          .toEqual(expected);
     }
   },
 );
@@ -195,7 +210,7 @@ it.each([
   ['subtree reset', false, undefined, { '/o/y': 'new' }],
   ['live overwrite', false, undefined, { '/o/y': 'latest' }],
 ] as const)(
-  'keeps the same revived write when exercising %s',
+  'observes the revived write when exercising %s',
   (neighbor, on, o, retained) => {
     const combined =
       neighbor === 'caller'
@@ -205,8 +220,9 @@ it.each([
     const batch = (root: Root) =>
       root.batch(() => {
         const object = root.find('/o')!;
+        const leaf = root.find('/o/y');
         writeFields(root);
-        if (neighbor === 'caller') root.find('/o/y')!.setValue('caller');
+        if (neighbor === 'caller') leaf!.setValue('caller');
         if (neighbor === 'subtree reset') object.resetSubtree();
       });
     const expected = observe('own path', 'default', merge, neighbor);
@@ -218,6 +234,18 @@ it.each([
       resolverCalls: 0,
       diagnostics: [],
     });
+    const batchRetained =
+      neighbor === 'caller' || neighbor === 'live overwrite'
+        ? { '/o/y': 'new' }
+        : retained;
+    const batchExpected = {
+      ...expected,
+      retained: batchRetained,
+      diagnostics:
+        neighbor === 'subtree reset' || neighbor === 'caller'
+          ? [FormWarningCode.DetachedNodeWrite]
+          : [],
+    };
     for (const target of [
       'own path',
       'parent object',
@@ -231,7 +259,7 @@ it.each([
         .toEqual(expected);
       expect
         .soft(observe(target, 'default', batch, neighbor), `batch, ${target}`)
-        .toEqual(expected);
+        .toEqual(batchExpected);
       expect
         .soft(
           observe(
@@ -242,7 +270,7 @@ it.each([
           ),
           `nested batch, ${target}`,
         )
-        .toEqual(expected);
+        .toEqual(batchExpected);
     }
   },
 );
@@ -261,7 +289,7 @@ it('lets the exit policy decide a value replaced by a later live write', () => {
         on: false,
         o: undefined,
         closeAgain: 'closed',
-        retained: { '/o/y': 'resolved' },
+        retained: { '/o/y': form === 'one Merge' ? 'resolved' : 'new' },
         resolverCalls: 0,
         diagnostics: [],
       });
@@ -290,12 +318,18 @@ it.each([
       const batch = (root: Root) =>
         root.batch(() => {
           const object = root.find('/o')!;
+          const leaf = root.find('/o/y');
           writeFields(root);
-          if (neighbor === 'caller') root.find('/o/y')!.setValue('caller');
+          if (neighbor === 'caller') leaf!.setValue('caller');
           if (neighbor === 'subtree reset') object.resetSubtree();
         });
-      const expected = observe('own path', policy, merge, neighbor);
-      expect(expected.diagnostics).toEqual([]);
+      const { resolverCalls, diagnostics } = observe(
+        'own path',
+        policy,
+        merge,
+        neighbor,
+      );
+      expect(diagnostics).toEqual([]);
       for (const target of [
         'own path',
         'parent object',
@@ -305,11 +339,32 @@ it.each([
           ['Merge', merge],
           ['batch', batch],
           ['nested batch', (root: Root) => root.batch(() => batch(root))],
-        ] as const)
+        ] as const) {
+          const isMerge = form === 'Merge';
+          const on =
+            neighbor === 'second revival' || neighbor === 'higher rank';
+          const written = neighbor === 'higher rank' ? 'later' : 'new';
+          const y = on
+            ? undefined
+            : retainedAfterRevival(policy, isMerge, written);
+          const address = neighbor === 'nested address' ? '/o/n/y' : '/o/y';
           expect(
             observe(target, policy, write, neighbor),
             `${policy}, ${target}, ${form}`,
-          ).toEqual(expected);
+          ).toEqual({
+            on,
+            o: on ? { y: written } : undefined,
+            closeAgain: 'closed',
+            retained: y === undefined ? {} : { [address]: y },
+            resolverCalls:
+              policy === 'onInactive' && on && !isMerge ? 1 : resolverCalls,
+            diagnostics:
+              (neighbor === 'subtree reset' || neighbor === 'caller') &&
+              !isMerge
+                ? [FormWarningCode.DetachedNodeWrite]
+                : diagnostics,
+          });
+        }
       }
     }
   },
@@ -348,9 +403,10 @@ it.each(['leaf', 'container'] as const)(
           if (policy === 'onInactive')
             root.find('/o/y')!.onInactive(() => 'resolved');
           write(root);
-          expect(root.inactiveValues, `${target}, ${policy}, ${form}`).toEqual([
-            { path: '/o/y', value: 'new' },
-          ]);
+          const y = retainedAfterRevival(policy, form === 'one Merge', 'new');
+          expect(root.inactiveValues, `${target}, ${policy}, ${form}`).toEqual(
+            y === undefined ? [] : [{ path: '/o/y', value: y }],
+          );
         }
   },
 );
@@ -389,10 +445,10 @@ it.each(['default', 'unsetOnInactive', 'inactiveValue', 'onInactive'] as const)(
           [thrown, ...report.mock.calls.flat()].map(String).join(' '),
           message,
         ).toMatch(/budget|derive/i);
-        expect(root.inactiveValues, message).toEqual([
-          { path: '/o/y', value: 'y0' },
-        ]);
-        expect(root.find('/on')!.value, message).toBe(false);
+        expect(root.inactiveValues, message).toEqual(
+          form === 'one Merge' ? [{ path: '/o/y', value: 'y0' }] : [],
+        );
+        expect(root.find('/on')!.value, message).toBe(form !== 'one Merge');
       }
   },
 );

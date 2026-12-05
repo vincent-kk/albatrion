@@ -1,10 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import { mountFieldNode } from '@/schema-form/core/surface';
+
 import { makeFieldNodeTree } from '../makeFieldNodeTree';
 
 // filid:contract factory-single-path
 describe('selfcheck-v5 derive regression', () => {
-  it('selfcheck-v5.mjs:274 ERROR-070 A4a commits caller source after 25 feedback rounds', () => {
+  it('selfcheck-v5.mjs:274 ERROR-070 A4a keeps the caller source after injection exhausts its budget', () => {
     const { root } = makeFieldNodeTree({
       type: 'object',
       properties: {
@@ -26,8 +28,7 @@ describe('selfcheck-v5 derive regression', () => {
     expect(root.outputValue).toEqual({ t: 0, u: 0 });
     expect(root.diagnostics).toMatchObject({
       status: 'degraded',
-      exceededBudget: 'derive',
-      iterations: 25,
+      exceededBudget: 'inject',
     });
   });
 
@@ -53,35 +54,33 @@ describe('selfcheck-v5 derive regression', () => {
       ],
     });
     root.setValue({});
-    expect(root.outputValue).toEqual({ t: 'from-undefined' });
+    expect(root.outputValue).toEqual({ t: 'from-C' });
     expect(root.find('/c')).toBeNull();
     expect(root.diagnostics.status).toBe('stable');
   });
 
   it('selfcheck-v5.mjs:297 A4c unchanged source preserves a partial host edit', () => {
-    const { root } = makeFieldNodeTree(
-      {
-        type: 'object',
-        properties: {
-          src: {
-            type: 'string',
-            controls: { injectTo: () => ({ '../host': 17 }) },
-          },
-          host: {
-            type: 'object',
-            properties: {
-              a: { type: 'string' },
-              b: { type: 'string', default: 'BD' },
-            },
+    const { root } = makeFieldNodeTree({
+      type: 'object',
+      properties: {
+        src: {
+          type: 'string',
+          controls: { injectTo: () => ({ '../host': 17 }) },
+        },
+        host: {
+          type: 'object',
+          properties: {
+            a: { type: 'string' },
+            b: { type: 'string', default: 'BD' },
           },
         },
       },
-      { snapshot: { src: 'go', host: { a: 'A', b: 'B' } } },
-    );
+    });
+    mountFieldNode(root, { src: 'go', host: { a: 'A', b: 'B' } });
     root.resetSubtree();
-    expect(root.find('/host/b')?.source).toBeUndefined();
+    expect(root.find('/host/b')?.source).toBe('B');
     root.find('/host/a')?.setValue('A2');
-    expect(root.outputValue).toEqual({ src: 'go', host: { a: 'A2' } });
+    expect(root.outputValue).toEqual({ src: 'go', host: { a: 'A2', b: 'B' } });
   });
 
   it('selfcheck-v5.mjs:493 A4-cap same-value source write costs one round', () => {
@@ -108,7 +107,7 @@ describe('selfcheck-v5 derive regression', () => {
     expect(root.diagnostics.status).toBe('stable');
   });
 
-  it('selfcheck-v5.mjs:504 VALUE-032 A6-automatic leaves a null host null', () => {
+  it('selfcheck-v5.mjs:504 VALUE-032 A6-automatic creates the host for a descendant write', () => {
     const { root } = makeFieldNodeTree({
       type: 'object',
       properties: {
@@ -130,8 +129,8 @@ describe('selfcheck-v5 derive regression', () => {
     root.setValue({ src: 'a', host: { note: 'typed' } });
     root.find('/host')?.setValue(null);
     root.find('/src')?.setValue('b');
-    expect(root.find('/host')?.source).toBeNull();
-    expect(root.outputValue).toEqual({ src: 'b', host: null });
+    expect(root.find('/host')?.source).toEqual({});
+    expect(root.outputValue).toEqual({ src: 'b', host: { note: 'auto-b' } });
   });
 
   const suppressedTree = (disabled: boolean) => {

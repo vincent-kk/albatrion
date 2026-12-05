@@ -18,7 +18,7 @@ describe('parse conversion table', () => {
     expect(isMember(4, 'number')).toBe(true);
     expect(isMember(Infinity, 'number')).toBe(false);
     expect(isMember(4, 'integer')).toBe(true);
-    expect(isMember(4.2, 'integer')).toBe(false);
+    expect(isMember(4.2, 'integer')).toBe(true);
     expect(isMember({}, 'object')).toBe(true);
     expect(isMember([], 'object')).toBe(false);
     expect(isMember([], 'array')).toBe(true);
@@ -38,14 +38,18 @@ describe('parse conversion table', () => {
     expect(convert(-0, 'boolean')).toBe(false);
   });
 
-  it('preserves every unconvertible input, including TEST-077 values', () => {
+  it('converts accepted numeric spellings and preserves unconvertible inputs', () => {
     const object = { nested: 1 };
     const array = [1];
     for (const value of ['', '01', '1e400', '9007199254740993']) {
       expect(convert(value, 'number')).toBe(value);
     }
-    for (const value of ['1.5', '1e16', '9007199254740993']) {
-      expect(convert(value, 'integer')).toBe(value);
+    for (const [value, expected] of [
+      ['1.5', 1.5],
+      ['1e16', 1e16],
+      ['9007199254740993', '9007199254740993'],
+    ] as const) {
+      expect(convert(value, 'integer')).toBe(expected);
     }
     for (const value of ['True', ' true', '1', 2, NaN, Infinity]) {
       expect(convert(value, 'boolean')).toBe(value);
@@ -60,14 +64,14 @@ describe('parse conversion table', () => {
     expect(interpret(revocable.proxy, spec('object'))).toBe(revocable.proxy);
   });
 
-  it('keeps absence, null, existing members, and ambiguous conversions', () => {
+  it('keeps absence, null and members, then prefers text for non-matching scalars', () => {
     const kinds = ['string', 'boolean'] as const;
     expect(interpret(undefined, spec(kinds))).toBeUndefined();
     expect(interpret(null, spec(kinds))).toBeNull();
     expect(interpret('true', spec(kinds))).toBe('true');
-    expect(interpret(0, spec(kinds))).toBe(0);
-    expect(interpret(-0, spec(kinds))).toBe(-0);
-    expect(interpret(1, spec(kinds))).toBe(1);
+    expect(interpret(0, spec(kinds))).toBe('0');
+    expect(interpret(-0, spec(kinds))).toBe('0');
+    expect(interpret(1, spec(kinds))).toBe('1');
     expect(interpret('42', spec(['number', 'integer']))).toBe(42);
     expect(interpret('false', spec('boolean'))).toBe(false);
   });

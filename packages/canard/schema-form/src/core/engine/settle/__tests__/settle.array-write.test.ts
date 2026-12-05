@@ -6,15 +6,11 @@ import {
   FieldNodeWriteKind,
   WriteOption,
 } from '@/schema-form/core/engine/types/value';
+import { mountFieldNode } from '@/schema-form/core/surface';
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
-import { getSettlementScratch } from '../utils/scratch/getSettlementScratch';
-import { releaseSettlementScratch } from '../utils/scratch/releaseSettlementScratch';
-import { createSettlementContext } from '../utils/settlement/createSettlementContext';
-import { hasWrongKindBranchAncestor } from '../utils/transition/hasWrongKindBranchAncestor';
-import { transitionSettlement } from '../utils/transition/transitionSettlement';
-import { writeFieldNode } from '../utils/write/writeFieldNode';
 import { hasRetainedSlotOwnSource } from './fixtures/readRetainedSlotSource';
+import { writeSettlementFixture as writeFieldNode } from '../../__tests__/fixtures/writeSettlementFixture';
 
 // filid:contract settle-array-writes
 describe('array settlement writes', () => {
@@ -60,7 +56,7 @@ describe('array settlement writes', () => {
     root.setValue([{}, {}]);
     expect(root.value).toEqual([{}, { a: 'x' }]);
     root.resetSubtree();
-    expect(root.value).toEqual([{ a: 'x' }, { a: 'x' }]);
+    expect(root.value).toEqual([]);
   });
 
   it('WRITE-048 resets by load while retaining surviving item identity', () => {
@@ -68,15 +64,15 @@ describe('array settlement writes', () => {
       { type: 'array', items: { type: 'string' } },
       { snapshot: ['a', 'b'] },
     );
-    root.resetSubtree();
+    mountFieldNode(root);
     const first = root.children![0];
     root.setValue(['x']);
     root.resetSubtree();
     expect(root.children![0]).toBe(first);
-    expect(root.value).toEqual(['a']);
+    expect(root.value).toEqual(['a', 'b']);
   });
 
-  it('WRITE-095 aligns snapshot slots after replacement and Merge', () => {
+  it('WRITE-095 preserves item origins on writes and restores the loaded list', () => {
     const { root } = makeFieldNodeTree(
       {
         type: 'object',
@@ -92,7 +88,7 @@ describe('array settlement writes', () => {
     const items = root.find('/items')!;
     expect(items.children![1].defaultValue).toBeUndefined();
     items.resetSubtree();
-    expect(items.value).toEqual(['a', 'fill']);
+    expect(items.value).toEqual(['a', 'b']);
     items.setValue(['q'], WriteOption.Merge);
     expect(items.value).toEqual(['q']);
     expect(items.children).toHaveLength(1);
@@ -148,7 +144,7 @@ describe('array settlement writes', () => {
     expect(root.value).toEqual(['a', null, 'c']);
   });
 
-  it('38C-01 emits wrong-kind array source at the root without item nodes', () => {
+  it('38C-01 reads an empty root array for a wrong-kind source', () => {
     const { root } = makeFieldNodeTree({
       type: 'array',
       items: { type: 'string' },
@@ -156,13 +152,13 @@ describe('array settlement writes', () => {
     root.setValue(['old']);
     root.setValue(null);
     expect(root.source).toBeNull();
-    expect(root.outputValue).toBeNull();
+    expect(root.outputValue).toEqual([]);
     expect(Reflect.get(root, '__itemCount__')).toBe(0);
     expect(root.children).toEqual([]);
     expect(root.isMisfit).toBe(true);
   });
 
-  it('39C-01 emits a wrong-kind object item source instead of an object hole', () => {
+  it('39C-01 composes a rejected object item as an empty object', () => {
     const { root } = makeFieldNodeTree({
       type: 'array',
       items: {
@@ -173,7 +169,7 @@ describe('array settlement writes', () => {
       },
     });
     root.setValue([null]);
-    expect(root.value).toEqual([null]);
+    expect(root.value).toEqual([{}]);
     expect(root.children?.[0].source).toBeNull();
   });
 
@@ -219,35 +215,6 @@ describe('array settlement writes', () => {
     root.setValue(7);
     expect(root.children).toEqual([]);
     expect(former.value).toBe('kept');
-
-    const transient = createTestTree({
-      type: 'array',
-      items: { type: 'string', default: 'fill' },
-    });
-    writeFieldNode(
-      transient.root,
-      [undefined],
-      FieldNodeWriteKind.CallerReplace,
-      WriteOption.DisableAutomaticWrites,
-    );
-    const pending = transient.root.children![0];
-    const scratch = getSettlementScratch(transient.root.runtime);
-    const context = createSettlementContext(
-      transient.root,
-      FieldNodeWriteKind.CallerReplace,
-      WriteOption.Overwrite,
-      scratch,
-    );
-    transient.root.source = 7;
-    context.enteredNodes.add(pending);
-    try {
-      expect(hasWrongKindBranchAncestor(pending)).toBe(true);
-      transitionSettlement(context);
-      expect(pending.source).toBeUndefined();
-      expect(context.filledNodes.has(pending)).toBe(false);
-    } finally {
-      releaseSettlementScratch(scratch);
-    }
   });
 
   it('WRITE-090 recalculates an array created by an automatic default', () => {

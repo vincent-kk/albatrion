@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { isTestFieldNode } from '@/schema-form/core/__tests__/fixtures/testFieldNode';
 import { makeFieldNodeTree } from '@/schema-form/core/__tests__/makeFieldNodeTree';
 import { WriteOption } from '@/schema-form/core/engine/types/value';
-import type { ArrayNode } from '@/schema-form/core/surface';
+import { type ArrayNode, mountFieldNode } from '@/schema-form/core/surface';
 
 import { readRetainedSlotSource } from './fixtures/readRetainedSlotSource';
 
@@ -27,7 +27,7 @@ describe('array legacy contract ports', () => {
       },
       { snapshot: {} },
     );
-    root.resetSubtree();
+    mountFieldNode(root);
     const list = root.find('/list')!;
     expect(list.value).toEqual([]);
     expect(list.outputValue).toBeUndefined();
@@ -50,7 +50,7 @@ describe('array legacy contract ports', () => {
       },
       { snapshot: { items: [] } },
     );
-    root.resetSubtree();
+    mountFieldNode(root);
     const items = root.find('/items')!;
     expect(items.value).toEqual([]);
     expect(items.outputValue).toBeUndefined();
@@ -71,7 +71,7 @@ describe('array legacy contract ports', () => {
       },
       { snapshot: { items: [1, 2] } },
     );
-    root.resetSubtree();
+    mountFieldNode(root);
     expect(root.find('/items')?.value).toEqual([1, 2]);
     expect(root.value).toEqual({ items: [1, 2] });
   });
@@ -90,7 +90,7 @@ describe('array legacy contract ports', () => {
       },
       { snapshot: {} },
     );
-    root.resetSubtree();
+    mountFieldNode(root);
     expect(root.find('/list')?.value).toEqual([]);
     expect(root.value).toEqual({});
   });
@@ -112,14 +112,14 @@ describe('array legacy contract ports', () => {
         },
         { snapshot: { list: ['S', 'S'] } },
       );
-      root.resetSubtree();
+      mountFieldNode(root);
       const list = root.find('/list')!;
       expect(list.value).toEqual(['S', 'S']);
       (list as ArrayNode).clear();
       expect(list.value).toEqual([]);
       expect(root.value).toEqual({});
       list.resetSubtree();
-      expect(list.value).toEqual(terminal ? ['S', 'S'] : []);
+      expect(list.value).toEqual(['S', 'S']);
     },
   );
 
@@ -135,7 +135,7 @@ describe('array legacy contract ports', () => {
       },
       { snapshot: {} },
     );
-    root.resetSubtree();
+    mountFieldNode(root);
     const period = root.find('/period')!;
     expect(period.value).toEqual([undefined, undefined]);
     expect(period.children).toEqual([
@@ -158,7 +158,7 @@ describe('array legacy contract ports', () => {
       },
       { snapshot: { startDate: '2021-04-01', endDate: '2021-04-02' } },
     );
-    root.resetSubtree();
+    mountFieldNode(root);
     root.find('/period')!.setValue(undefined, WriteOption.Overwrite);
     expect(root.find('/startDate')?.value).toBeUndefined();
     expect(root.find('/endDate')?.value).toBeUndefined();

@@ -10,16 +10,15 @@ it('preserves a non-plain options payload even when it owns a virtual key', () =
     new Choices(),
     Object.assign(['choice'], { virtual: 'consumer data' }),
   ])
-    expect(mergeHintGroup(undefined, options, true)).toBe(options);
+    expect(mergeHintGroup(undefined, options)).toBe(options);
 });
 
 it('still removes virtual declarations from plain options without losing custom keys', () => {
   const custom = { data: 1 };
   expect(
-    mergeHintGroup(
-      undefined,
-      { virtual: { group: { fields: ['a'] } }, custom },
-      true,
-    ),
+    mergeHintGroup(undefined, {
+      virtual: { group: { fields: ['a'] } },
+      custom,
+    }),
   ).toEqual({ custom });
 });

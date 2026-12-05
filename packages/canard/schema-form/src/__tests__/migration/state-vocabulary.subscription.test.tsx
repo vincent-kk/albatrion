@@ -37,7 +37,7 @@ const DivergenceProbe = ({ node }: { node: FieldNode }) => {
   return <output data-testid="divergence">{String(node.isDivergent)}</output>;
 };
 
-it('root output events refresh a trimmed array item with no stored value, path or state event', () => {
+it('root output events refresh divergence when a trimmed array item starts contributing', () => {
   const ref = createRef<FormHandle>();
   const schema: JSONSchema = {
     type: 'array',
@@ -58,17 +58,22 @@ it('root output events refresh a trimmed array item with no stored value, path o
       const eventTypes: number[] = [];
       const unsubscribe = node.subscribe(({ type }) => eventTypes.push(type));
       expect(root.outputValue).toEqual([]);
+      expect(node.outputValue).toBeUndefined();
+      const value = node.value;
       act(() => root.push('x'));
       expect(root.outputValue).toEqual([null, 'x']);
+      expect(node.value).toBe(value);
+      expect(node.outputValue).toBeNull();
       unsubscribe();
+      expect(
+        eventTypes.some((type) => type & FieldNodeEventType.UpdateValue),
+      ).toBe(true);
       expect(
         eventTypes.every(
           (type) =>
             !(
               type &
-              (FieldNodeEventType.UpdateValue |
-                FieldNodeEventType.UpdatePath |
-                FieldNodeEventType.UpdateState)
+              (FieldNodeEventType.UpdatePath | FieldNodeEventType.UpdateState)
             ),
         ),
       ).toBe(true);

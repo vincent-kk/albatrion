@@ -5,11 +5,7 @@ import type { Dictionary, Fn, Nullable, Optional } from '@aileron/declare';
 import { BIT_MASK_NONE } from '@/schema-form/constants/bitmask';
 import type { PointerSegment } from '@/schema-form/helpers/jsonPointer';
 
-import type {
-  BlueprintNode,
-  BlueprintSchemaType,
-  EffectiveSchema,
-} from '../../engine';
+import type { BlueprintNode, EffectiveSchema } from '../../engine';
 import {
   dispatchBatch,
   dispatchClear,
@@ -108,16 +104,10 @@ export class FieldNode implements FieldNodeRecord<FieldNode> {
   __childEntries__: FieldNodeRecord<FieldNode>['__childEntries__'];
   /** Committed declaration key reused while this occurrence's path and kind stay equal. */
   __declarationKey__: FieldNodeRecord<FieldNode>['__declarationKey__'];
-  /** Gate wheel budget cap reused while this host's gate list is unchanged; initialized on every kind so all nodes share one layout. */
-  __budgetCap__: FieldNodeRecord<FieldNode>['__budgetCap__'];
-  /** Derive rule target identity issued the first time a rule key addresses this occurrence. */
-  __deriveTargetId__: FieldNodeRecord<FieldNode>['__deriveTargetId__'];
+  /** Committed declaration selection owned by this record. */
+  __selectedDeclarationIds__: FieldNodeRecord<FieldNode>['__selectedDeclarationIds__'];
   /** Identity guards of the last watch read, mutated in place; initialized on every kind so all nodes share one layout. */
   __watchValuesWitness__: FieldNodeRecord<FieldNode>['__watchValuesWitness__'];
-  /** Gate wheel metadata of a branch host; initialized on every kind so all nodes share one layout. */
-  __wheelPlan__: FieldNodeRecord<FieldNode>['__wheelPlan__'];
-  /** Whether a write here may skip source pruning, decided once from the fixed lineage. */
-  __isSourceScopeUnique__: FieldNodeRecord<FieldNode>['__isSourceScopeUnique__'];
   /** Resolved dependency syntax of this host's authored state and watch expressions. */
   __stateDependencyPlans__: FieldNodeRecord<FieldNode>['__stateDependencyPlans__'];
   /** Last committed reads frozen when this reference first left the live shape. */
@@ -157,14 +147,10 @@ export class FieldNode implements FieldNodeRecord<FieldNode> {
   /** State and command events waiting for their own delivery wave, apart from settlement. */
   __pendingNonSettleDelivery__: FieldNodeRecord<FieldNode>['__pendingNonSettleDelivery__'];
 
-  /** Backing field for `behavior`. */
-  private readonly __behavior__: Behavior<FieldNode>;
-  /** Backing field for `blueprintNode`. */
-  private readonly __blueprintNode__: BlueprintNode;
-  /** Backing field for `schemaType`. */
-  private readonly __schemaType__: Optional<BlueprintSchemaType>;
-  /** Backing field for `isNullable`. */
-  private readonly __isNullable__: boolean;
+  /** Backing field for `behavior`; publication binds the selected row. */
+  __behavior__: Behavior<FieldNode>;
+  /** Backing field for `blueprintNode`; publication binds the selected alternative. */
+  __blueprintNode__: BlueprintNode;
   /** Backing field for `rootNode`. */
   private readonly __rootNode__: FieldNode;
   /** Backing field for `runtime`. */
@@ -235,11 +221,8 @@ export class FieldNode implements FieldNodeRecord<FieldNode> {
     this.__arrayShape__ = undefined;
     this.__childEntries__ = undefined;
     this.__declarationKey__ = undefined;
-    this.__budgetCap__ = undefined;
-    this.__deriveTargetId__ = undefined;
+    this.__selectedDeclarationIds__ = undefined;
     this.__watchValuesWitness__ = undefined;
-    this.__wheelPlan__ = undefined;
-    this.__isSourceScopeUnique__ = undefined;
     this.__stateDependencyPlans__ = undefined;
     this.__detachedReads__ = undefined;
     this.__state__ = state;
@@ -260,8 +243,6 @@ export class FieldNode implements FieldNodeRecord<FieldNode> {
     this.__pendingNonSettleDelivery__ = undefined;
     this.__behavior__ = behavior;
     this.__blueprintNode__ = blueprintNode;
-    this.__schemaType__ = blueprintNode.schemaType;
-    this.__isNullable__ = blueprintNode.isNullable;
     this.__rootNode__ = parent?.rootNode ?? this;
     this.__runtime__ = runtime;
     this.__depth__ = depth;
@@ -284,7 +265,7 @@ export class FieldNode implements FieldNodeRecord<FieldNode> {
   get behavior() {
     return this.__behavior__;
   }
-  /** Immutable analysis template for this occurrence. */
+  /** Analysis template of the alternative the last committed solution selected for this occurrence. */
   get blueprintNode() {
     return this.__blueprintNode__;
   }
@@ -298,7 +279,7 @@ export class FieldNode implements FieldNodeRecord<FieldNode> {
   }
   /** JSON types the static declaration allows, fixed at analysis and undefined on virtual nodes; not the gated `jsonSchema.type`. */
   get schemaType() {
-    return this.__schemaType__;
+    return this.__blueprintNode__.schemaType;
   }
   /** Effective JSON Schema merged from the currently active declarations. */
   get jsonSchema() {
@@ -306,7 +287,7 @@ export class FieldNode implements FieldNodeRecord<FieldNode> {
   }
   /** Whether the fixed type permits null, through `type: [..., 'null']` or `nullable: true`. */
   get isNullable() {
-    return this.__isNullable__;
+    return this.__blueprintNode__.isNullable;
   }
 
   /** Whether this node is the root, the only node without a parent. */

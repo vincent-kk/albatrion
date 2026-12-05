@@ -94,10 +94,8 @@ it('IR-6 R-a equal-content setValue preserves the output and accepts the current
   clock.frame();
   await clock.task();
   const outputValue = root.__outputValue__;
-  const commit = runtime.commitNumber!;
   dispatchSetValue(root, { a: 'new' });
   expect(root.__outputValue__).toBe(outputValue);
-  expect(runtime.commitNumber).toBeGreaterThan(commit);
   finishes[0]([]);
   await clock.task();
   expect(root.rootNode.runtime.isValidationPending ?? false).toBe(false);

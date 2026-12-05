@@ -12,8 +12,6 @@ const createContext = (
   options: AnalysisContext['options'],
 ): AnalysisContext => ({
   hasChildTargets: false,
-  hasTemplateRecursion: false,
-  isStaticFirstLoad: true,
   capabilities: {
     isBranchless: true,
     hasExpressions: false,
@@ -30,7 +28,7 @@ const createContext = (
   declarationOwners: undefined,
   templates: new Map(),
   constructing: new Map(),
-  declarationInputs: new Map(),
+  recursiveShapes: new Map(),
   dependencies: undefined,
 });
 

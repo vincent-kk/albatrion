@@ -1,3 +1,5 @@
+import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
+
 import type { BlueprintGate } from '../../../types/node';
 import { collectGateEvaluationReads } from './collectGateEvaluationReads';
 
@@ -5,18 +7,19 @@ import { collectGateEvaluationReads } from './collectGateEvaluationReads';
 type BlueprintGateInput = {
   [Kind in BlueprintGate['kind']]: Omit<
     Extract<BlueprintGate, { kind: Kind }>,
-    'evaluationReads'
+    'evaluationReads' | 'hostEdges'
   >;
 }[BlueprintGate['kind']];
 
 /**
  * Capture location-independent expression reads on a reusable gate.
- * @param gate - Kind-specific condition and authored fields with their first template host
+ * @param gate - Kind-specific condition and authored fields at the current frame
  * @returns Frozen gate retaining its condition contract and expression read metadata
  */
 export const createBlueprintGate = (gate: BlueprintGateInput): BlueprintGate =>
   Object.freeze({
     ...gate,
+    hostEdges: EMPTY_ARRAY,
     ...(gate.appliesWhen === undefined
       ? {}
       : { appliesWhen: Object.freeze([...gate.appliesWhen]) }),

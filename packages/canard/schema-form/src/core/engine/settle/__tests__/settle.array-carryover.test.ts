@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { makeFieldNodeTree } from '@/schema-form/core/__tests__/makeFieldNodeTree';
+import { mountFieldNode } from '@/schema-form/core/surface';
 
 // filid:contract settle-array-carryover
 describe('array projection carryovers', () => {
@@ -18,7 +19,7 @@ describe('array projection carryovers', () => {
       },
       { snapshot: { tail: ['a', null, null] } },
     );
-    root.resetSubtree();
+    mountFieldNode(root);
     expect(root.outputValue).toEqual({ tail: ['a'] });
     expect(root.find('/tail')?.children?.map((item) => item.source)).toEqual([
       'a',
@@ -33,7 +34,7 @@ describe('array projection carryovers', () => {
       { type: 'array', items: { type: 'string' } },
       { snapshot: [] },
     );
-    root.resetSubtree();
+    mountFieldNode(root);
     expect(root.value).toEqual([]);
     expect(root.outputValue).toEqual([]);
   });
@@ -43,7 +44,7 @@ describe('array projection carryovers', () => {
       { type: 'array', items: { type: 'string' } },
       { snapshot: [undefined, 'x'] },
     );
-    root.resetSubtree();
+    mountFieldNode(root);
     expect(root.value).toEqual([null, 'x']);
     expect(root.outputValue).toEqual([null, 'x']);
   });
@@ -60,7 +61,7 @@ describe('array projection carryovers', () => {
       },
       { snapshot: [{}, { a: 1 }, {}] },
     );
-    root.resetSubtree();
+    mountFieldNode(root);
     expect(root.value).toEqual([{}, { a: 1 }, {}]);
     expect(root.outputValue).toEqual([{}, { a: 1 }, {}]);
   });
@@ -74,7 +75,7 @@ describe('array projection carryovers', () => {
       },
       { snapshot: [undefined, 'x', undefined] },
     );
-    root.resetSubtree();
+    mountFieldNode(root);
     expect(root.outputValue).toEqual([null, 'x']);
     expect(root.children?.map((item) => item.source)).toEqual([
       null,

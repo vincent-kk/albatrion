@@ -6,11 +6,8 @@ import type {
 } from '@aileron/schema-form-scenarios';
 
 import type { BlueprintSchema } from '@/schema-form/core/engine';
-import {
-  PathKeyedSet,
-  blueprint,
-  loadFieldNodeAtMount,
-} from '@/schema-form/core/engine';
+import { PathKeyedSet, blueprint } from '@/schema-form/core/engine';
+import { settleFieldNodeMount as loadFieldNodeAtMount } from '@/schema-form/core/engine/settle';
 import { SetValueOption, fieldNodeFactory } from '@/schema-form/core/surface';
 
 import { createTestValidator } from '../../fixtures/createTestValidator';

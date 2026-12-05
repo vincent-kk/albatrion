@@ -148,7 +148,7 @@ describe('array entry integration', () => {
   });
 
   it('62C-01 wrong-kind marks settle before array verbs; only push adds an item', () => {
-    const { root, runtime } = createDispatchTree({
+    const { root } = createDispatchTree({
       type: 'array',
       items: { type: 'number' },
     });
@@ -159,7 +159,6 @@ describe('array entry integration', () => {
       expect(dispatchRemove(root, 0)).toBeUndefined();
       expect(dispatchUpdate(root, 0, 7)).toBeUndefined();
       expect(dispatchClear(root)).toBeUndefined();
-      expect(runtime.batchWrites).toBeUndefined();
       expect(dispatchPush(root, 3)).toBe(1);
     });
     expect(root.__value__).toEqual([3]);
@@ -244,7 +243,7 @@ describe('array entry integration', () => {
     expect(leafEvents).toEqual([{ previous: '/1/n', current: '/0/n' }]);
   });
 
-  it('35C-09 warning re-keying keeps one occurrence across feedback and prunes spent keys', () => {
+  it('35C-09 warns for changed sources across feedback and subsequent array edits', () => {
     const records: FormErrorRecord[] = [];
     const { root, runtime } = createDispatchTree(
       { type: 'array', items: { type: 'number' } },
@@ -261,21 +260,26 @@ describe('array entry integration', () => {
     });
     dispatchUpdate(root, 1, { callback: () => {} });
     const nonJsonCode = 'SCHEMA_FORM_WARNING.NON_JSON_WHOLE_VALUE';
-    expect(
-      records.filter((record) => record.code === nonJsonCode),
-    ).toHaveLength(1);
-    expect(runtime.warningKeysByPath?.has('/1')).toBe(false);
-    expect(runtime.warningKeysByPath?.has('/0')).toBe(true);
+    const paths = () =>
+      records
+        .filter(({ code }) => code === nonJsonCode)
+        .map(({ path }) => path);
+    const keys = () =>
+      [...(runtime.warningKeys ?? [])].filter((key) =>
+        key.includes(nonJsonCode),
+      );
+    expect(paths()).toEqual(['/1']);
+    expect(keys()).toEqual([]);
+    expect(runtime.warningKeysByPath?.has('/1') ?? false).toBe(false);
+    expect(runtime.warningKeysByPath?.has('/0') ?? false).toBe(false);
     dispatchUpdate(root, 0, { callback: () => {} });
-    expect(
-      records.filter((record) => record.code === nonJsonCode),
-    ).toHaveLength(1);
+    expect(paths()).toEqual(['/1', '/0']);
+    expect(keys()).toEqual([]);
     dispatchPop(root);
-    expect(runtime.warningKeysByPath?.has('/0')).toBe(false);
+    expect(paths()).toEqual(['/1', '/0']);
     dispatchPush(root, { callback: () => {} });
-    expect(
-      records.filter((record) => record.code === nonJsonCode),
-    ).toHaveLength(2);
+    expect(paths()).toEqual(['/1', '/0', '/0']);
+    expect(keys()).toEqual([]);
   });
 
   it('33C-01 insert returns the settled length, and refused or out-of-range calls the current length', () => {

@@ -3,9 +3,7 @@ import type { Dictionary, Nullable, Optional } from '@aileron/declare';
 import type { PointerSegment } from '@/schema-form/helpers/jsonPointer';
 
 import type {
-  Blueprint,
   BlueprintChildEntry,
-  BlueprintGate,
   BlueprintNode,
   BlueprintSchema,
   BlueprintSchemaType,
@@ -15,11 +13,6 @@ import type { CommittedDeclarationKey } from '../../types/controls';
 import type { NodeStateFlags } from '../../types/state';
 import type { Behavior } from './behavior';
 import type { FieldNodeRuntime } from './runtime';
-import type {
-  InactiveSlotBaseline,
-  InactiveSlotOverlay,
-  InactiveSlotValueMemo,
-} from './slots';
 
 /** Last committed reads retained for one node reference after it exits. */
 interface DetachedFieldNodeReads {
@@ -53,10 +46,14 @@ export interface FieldNodeDelivery {
 export interface FieldNodeRecord<Self> {
   /** Shared calculation row selected for this node's kind and strategy. */
   readonly behavior: Behavior<Self>;
+  /** Selected calculation row written by publication. */
+  __behavior__: Behavior<Self>;
   /** Per-tree services and settlement records. */
   readonly runtime: FieldNodeRuntime<Self>;
-  /** Immutable analysis template for this occurrence. */
+  /** Analysis template of the alternative the last committed solution selected for this occurrence. */
   readonly blueprintNode: BlueprintNode;
+  /** Selected template written together with its calculation row by publication. */
+  __blueprintNode__: BlueprintNode;
   /** Current structural parent, absent only at the root. */
   __parent__: Nullable<Self>;
   /** Live root, including when this node has detached. */
@@ -67,8 +64,6 @@ export interface FieldNodeRecord<Self> {
   escapedName: string;
   /** Canonical absolute path of this occurrence. */
   path: string;
-  /** Settlement generation marking this occurrence for a static whole write. */
-  __writeEpoch__?: number;
   /** Number of structural edges from the root. */
   depth: number;
   /** Whether the current declaration requires this node. */
@@ -81,27 +76,8 @@ export interface FieldNodeRecord<Self> {
   __childrenByName__: Nullable<Dictionary<Self>>;
   /** Stored public child array for the last committed shape. */
   children: Nullable<readonly Self[]>;
-  /** Previously active occurrences retained by their exact blueprint binding. */
-  __inactiveSlots__?: Map<BlueprintChildEntry, Self>;
-  /** Immutable missing-child inputs and source exclusions at this occurrence's exit. */
-  __retainedSourceOverlay__?: InactiveSlotOverlay;
-  /** Host-owned source patches that never mutate retained public references. */
-  __inactiveSlotOverlays__?: Map<BlueprintChildEntry, InactiveSlotOverlay>;
-  /** Pre-change sources retained until a live host publishes its next commit. */
-  __inactiveSlotBaselines__?: Map<
-    BlueprintChildEntry,
-    InactiveSlotBaseline<Self>
-  >;
-  /** Owned active child hosts with retained descendants, excluding unrelated siblings. */
-  __inactiveSlotChildren__?: Map<string, Self>;
   /** Frozen materialization for this reference's committed inactive sources. */
   __inactiveValues__?: readonly { path: string; value: unknown }[];
-  /** Whether a committed slot or descendant change invalidated this host read. */
-  __isInactiveValuesDirty__?: boolean;
-  /** Last item published from this inactive lifetime; absent on active clones. */
-  __inactiveSlotValue__?: InactiveSlotValueMemo;
-  /** Last-live explicit keep/clear decision; an own undefined means inheritance. */
-  __shouldUnsetOnInactive__?: boolean;
   /** Creation-order nonce for an array item, absent on other nodes. */
   __itemKey__: Nullable<number>;
   /** Number of array host positions, including positions without templates. */
@@ -178,17 +154,8 @@ export interface FieldNodeRecord<Self> {
    * stay equal. Cleared by a form reset and by disposal.
    */
   __declarationKey__?: CommittedDeclarationKey;
-  /**
-   * Gate wheel budget cap computed for this host's gate list, reused while the list keeps the same gates
-   * in the same order. Cleared by a form reset and by disposal.
-   */
-  __budgetCap__?: { gates: readonly BlueprintGate[]; cap: number };
-  /**
-   * Identity a derive rule key gives this occurrence as its target, issued from a counter that never rewinds
-   * so a node created again at the same path does not inherit the old committed baselines. Cleared by a form
-   * reset and by disposal, so the next rule key issues a new one; kept by a subtree reset.
-   */
-  __deriveTargetId__?: number;
+  /** Selected declaration IDs published for this lifetime, including an empty selection. */
+  __selectedDeclarationIds__?: readonly number[];
   /**
    * Identity guards of this occurrence's last watch read, mutated in place by each read; an unchanged schema, watch
    * list and path with an absent context lets a read within the same commit reuse its empty context value.
@@ -200,28 +167,6 @@ export interface FieldNodeRecord<Self> {
     isSnapshotRead: boolean;
     isContextAbsent: boolean;
   };
-  /**
-   * Gate wheel metadata of this branch host, reused while the blueprint, path, item count and relocated
-   * occurrences keep these identities; `cap` holds the wheel budget computed for `gates`.
-   */
-  __wheelPlan__?: {
-    readonly blueprint: Blueprint;
-    readonly path: string;
-    readonly itemCount: number;
-    readonly relocatedOccurrences: readonly {
-      gate: BlueprintGate;
-      hostPath: string;
-      evaluationHostPath: string;
-    }[];
-    readonly gates: readonly BlueprintGate[];
-    cap?: number;
-    readonly isBaselineEligible: boolean;
-  };
-  /**
-   * Whether no alternate kind can hold a retained source in this occurrence's write scope, decided once from its
-   * fixed lineage; true lets a write skip source pruning, and undefined means not decided yet.
-   */
-  __isSourceScopeUnique__?: boolean;
   /** Resolved syntax of this host's authored dependencies, bound to `hostPath` and rebuilt when the host moves. */
   __stateDependencyPlans__?: {
     readonly hostPath: string;

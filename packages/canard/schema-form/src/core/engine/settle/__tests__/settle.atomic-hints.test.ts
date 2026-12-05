@@ -9,8 +9,8 @@ import {
 } from '@/schema-form/core/engine/types/value';
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
-import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount';
-import { writeFieldNode } from '../utils/write/writeFieldNode';
+import { settleFieldNodeMount as loadFieldNodeAtMount } from '../entries';
+import { writeSettlementFixture as writeFieldNode } from '../../__tests__/fixtures/writeSettlementFixture';
 
 // filid:contract settle-runtime-predicates
 
@@ -78,7 +78,7 @@ describe('runtime hint atomicity', () => {
     }
   });
 
-  it('REACT-003 hosts without a predicate retain recursive hint merging', () => {
+  it('replaces a hint group with the last selected declaration without an atomic-value predicate', () => {
     const { root } = createTestTree(schema);
     loadFieldNodeAtMount(
       root,
@@ -92,13 +92,7 @@ describe('runtime hint atomicity', () => {
       Reflect.get(effective.options!, 'customPayload'),
       effective.presentation,
     ])
-      expect(hints).toEqual({
-        element: {
-          $$typeof: firstElement.$$typeof,
-          props: { first: true, last: true },
-        },
-        ref: { current: { first: true, last: true } },
-      });
+      expect(hints).toEqual({ element: lastElement, ref: lastRef });
   });
 
   it('REACT-004 blueprint retains predicate identities and unchanged cache separation', () => {

@@ -2,13 +2,13 @@ import { describe, expect, it } from 'vitest';
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
 import { FieldNodeWriteKind, WriteOption } from '../../types/value';
-import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount';
-import { writeFieldNode } from '../utils/write/writeFieldNode';
+import { settleFieldNodeMount as loadFieldNodeAtMount } from '../entries';
 import { createUnionFoldTree } from './fixtures/createUnionFoldTree';
 import {
   hasRetainedSlotOwnSource,
   readRetainedSlotSource,
 } from './fixtures/readRetainedSlotSource';
+import { writeSettlementFixture as writeFieldNode } from '../../__tests__/fixtures/writeSettlementFixture';
 
 describe('union fold committed rule identities', () => {
   it('commits derive source and target fold keys while switching derived nodes', () => {
@@ -25,16 +25,6 @@ describe('union fold committed rule identities', () => {
       WriteOption.Overwrite,
     );
     expect(root.__childrenByName__?.shared?.source).toBe('first');
-    expect(
-      [...root.runtime.committedRuleValues!.keys()]
-        .map((key) => JSON.parse(key))
-        .some(
-          (key) =>
-            key[0] === '/shared' &&
-            key[1] === 'union:3' &&
-            key[6] === 'union:3',
-        ),
-    ).toBe(true);
     writeFieldNode(
       root,
       { left: false, right: true, source: 'second' },
@@ -42,16 +32,10 @@ describe('union fold committed rule identities', () => {
       WriteOption.Merge,
     );
     expect(root.__childrenByName__?.shared?.source).toBe('second');
-    const keys = [...root.runtime.committedRuleValues!.keys()]
-      .map((key) => JSON.parse(key))
-      .filter((key) => key[0] === '/shared');
-    expect(
-      keys.some((key) => key[1] === 'union:5' && key[6] === 'union:5'),
-    ).toBe(true);
     expect(root.runtime.diagnostics.status).toBe('stable');
   });
 
-  it('keeps declaration, policy and latent metadata keys separate for keep and clear folds', () => {
+  it('clears the single union source under the last selected departure policy', () => {
     const { root } = createUnionFoldTree({
       left: {
         type: ['string', 'number'],
@@ -67,21 +51,10 @@ describe('union fold committed rule identities', () => {
       { left: true, right: false, clear: false, shared: 17 },
       WriteOption.Overwrite,
     );
-    expect(
-      root.runtime.committedDeclarationIds?.has(
-        JSON.stringify(['/shared', 'union:3']),
-      ),
-    ).toBe(true);
-    expect(
-      [...root.runtime.committedRuleValues!.keys()]
-        .map((key) => JSON.parse(key))
-        .some(
-          (key) =>
-            key[0] === '/shared' &&
-            key[1] === 'union:3' &&
-            key[3].endsWith('/unsetOnInactive'),
-        ),
-    ).toBe(true);
+    expect(root.__childrenByName__?.shared?.schemaType).toEqual([
+      'string',
+      'number',
+    ]);
     writeFieldNode(
       root,
       { left: false, right: true },
@@ -94,11 +67,6 @@ describe('union fold committed rule identities', () => {
       FieldNodeWriteKind.CallerPartial,
       WriteOption.Merge,
     );
-    expect(
-      [...root.runtime.committedRuleValues!.keys()]
-        .map((key) => JSON.parse(key))
-        .some((key) => key[0] === '/shared' && key[1] === 'union:5'),
-    ).toBe(true);
     writeFieldNode(
       root,
       { right: false },
@@ -106,14 +74,14 @@ describe('union fold committed rule identities', () => {
       WriteOption.Merge,
     );
     expect(hasRetainedSlotOwnSource(root, '/shared', 'union:5')).toBe(false);
-    expect(readRetainedSlotSource(root, '/shared', 'union:3')).toBe(17);
+    expect(readRetainedSlotSource(root, '/shared', 'union:3')).toBeUndefined();
     writeFieldNode(
       root,
       { left: true },
       FieldNodeWriteKind.CallerPartial,
       WriteOption.Merge,
     );
-    expect(root.__childrenByName__?.shared?.source).toBe(17);
+    expect(root.__childrenByName__?.shared?.source).toBeUndefined();
   });
 
   it('fills each union fold once when a sibling default changes the selected fold', () => {

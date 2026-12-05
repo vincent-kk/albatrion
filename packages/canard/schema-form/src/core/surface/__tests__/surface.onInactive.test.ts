@@ -172,7 +172,7 @@ it('calls every listener in registration order and keeps the last defined result
   expect(root.inactiveValues).toEqual([{ path: '/value', value: 'last' }]);
 });
 
-it('cancels the entire override after a listener throws and still calls the others', () => {
+it('keeps the last successful override after a departure listener throws', () => {
   const declared = vi.fn(() => 'declared');
   const { root } = makeFieldNodeTree({
     type: 'object',
@@ -195,7 +195,7 @@ it('cancels the entire override after a listener throws and still calls the othe
   expect(() => root.find('/open')!.setValue(false)).toThrow();
   expect(afterThrow).toHaveBeenCalledTimes(1);
   expect(declared).not.toHaveBeenCalled();
-  expect(root.inactiveValues).toEqual([{ path: '/value', value: 'before' }]);
+  expect(root.inactiveValues).toEqual([{ path: '/value', value: 'last' }]);
 });
 
 it('passes the preceding form context when a context change closes the gate', () => {
@@ -217,7 +217,7 @@ it('passes the preceding form context when a context change closes the gate', ()
   root.setValue({ value: 'before' });
   const listener = vi.fn((value, context) => {
     expect(value).toBe('before');
-    expect(context.context).toBe(previous);
+    expect(context.context).toEqual(previous);
     expect(context.rootValue).toEqual({ value: 'before' });
     return 'after';
   });

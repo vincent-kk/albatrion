@@ -19,6 +19,7 @@ export const FieldInputString = ({
   misfit,
   jsonSchema,
   defaultValue,
+  value,
   onChange,
   placeholder,
   style,
@@ -27,6 +28,7 @@ export const FieldInputString = ({
 }: FieldInputProps & {
   inputProps?: ComponentPropsWithRef<'input'>;
 }): ReactElement => {
+  const isControlled = jsonSchema.presentation?.controlled === true;
   const type = useMemo(() => {
     if (jsonSchema?.format === 'password') return 'password';
     else if (jsonSchema?.format === 'email') return 'email';
@@ -43,7 +45,8 @@ export const FieldInputString = ({
       readOnly={readOnly}
       disabled={disabled}
       placeholder={placeholder}
-      defaultValue={defaultValue ?? undefined}
+      value={isControlled ? (value ?? '') : undefined}
+      defaultValue={isControlled ? undefined : (defaultValue ?? undefined)}
       onChange={handleChange}
       style={style}
       className={className}

@@ -5,8 +5,8 @@ import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
 import { WriteOption } from '../../types/value';
 import * as derived from '../../utils/cache/derivedRecords';
-import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount';
-import { readFieldNodeWatchValues } from '../utils/controls/readFieldNodeWatchValues';
+import { settleFieldNodeMount as loadFieldNodeAtMount } from '../entries';
+import { readFieldNodeWatchValues } from '../publish';
 
 afterEach(() => vi.restoreAllMocks());
 

@@ -1,0 +1,338 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`child selection through public writes > settles if-then branches under an escaped key with automatic writes disabled=false 1`] = `
+{
+  "guardMode": "throw",
+  "nested": false,
+  "outputs": [
+    "SCHEMA_FORM_ERROR: Gate evaluation failed at #/if",
+    {
+      "kind": "off",
+    },
+    "SCHEMA_FORM_ERROR: Gate evaluation failed at #/if",
+    {
+      "kind": "on",
+    },
+    "SCHEMA_FORM_ERROR: Gate evaluation failed at #/if",
+    {
+      "kind": "off",
+    },
+    "SCHEMA_FORM_ERROR: Gate evaluation failed at #/if",
+    {
+      "kind": "on",
+    },
+  ],
+}
+`;
+
+exports[`child selection through public writes > settles if-then branches under an escaped key with automatic writes disabled=false 2`] = `
+{
+  "guardMode": "throw",
+  "nested": true,
+  "outputs": [
+    "SCHEMA_FORM_ERROR: Gate evaluation failed at #/properties/a~1b~0c/if",
+    {
+      "a/b~c": {
+        "kind": "off",
+      },
+    },
+    "SCHEMA_FORM_ERROR: Gate evaluation failed at #/properties/a~1b~0c/if",
+    {
+      "a/b~c": {
+        "kind": "on",
+      },
+    },
+    "SCHEMA_FORM_ERROR: Gate evaluation failed at #/properties/a~1b~0c/if",
+    {
+      "a/b~c": {
+        "kind": "off",
+      },
+    },
+    "SCHEMA_FORM_ERROR: Gate evaluation failed at #/properties/a~1b~0c/if",
+    {
+      "a/b~c": {
+        "kind": "on",
+      },
+    },
+  ],
+}
+`;
+
+exports[`child selection through public writes > settles if-then branches under an escaped key with automatic writes disabled=false 3`] = `
+{
+  "guardMode": "promise",
+  "nested": false,
+  "outputs": [
+    "SCHEMA_FORM_ERROR: Gate evaluation failed at #/if",
+    {
+      "kind": "off",
+    },
+    "SCHEMA_FORM_ERROR: Gate evaluation failed at #/if",
+    {
+      "kind": "on",
+    },
+    "SCHEMA_FORM_ERROR: Gate evaluation failed at #/if",
+    {
+      "kind": "off",
+    },
+    "SCHEMA_FORM_ERROR: Gate evaluation failed at #/if",
+    {
+      "kind": "on",
+    },
+  ],
+}
+`;
+
+exports[`child selection through public writes > settles if-then branches under an escaped key with automatic writes disabled=false 4`] = `
+{
+  "guardMode": "promise",
+  "nested": true,
+  "outputs": [
+    "SCHEMA_FORM_ERROR: Gate evaluation failed at #/properties/a~1b~0c/if",
+    {
+      "a/b~c": {
+        "kind": "off",
+      },
+    },
+    "SCHEMA_FORM_ERROR: Gate evaluation failed at #/properties/a~1b~0c/if",
+    {
+      "a/b~c": {
+        "kind": "on",
+      },
+    },
+    "SCHEMA_FORM_ERROR: Gate evaluation failed at #/properties/a~1b~0c/if",
+    {
+      "a/b~c": {
+        "kind": "off",
+      },
+    },
+    "SCHEMA_FORM_ERROR: Gate evaluation failed at #/properties/a~1b~0c/if",
+    {
+      "a/b~c": {
+        "kind": "on",
+      },
+    },
+  ],
+}
+`;
+
+exports[`child selection through public writes > settles if-then branches under an escaped key with automatic writes disabled=true 1`] = `
+{
+  "guardMode": "throw",
+  "nested": false,
+  "outputs": [
+    "SCHEMA_FORM_ERROR: Gate evaluation failed at #/if",
+    {
+      "kind": "off",
+    },
+    "SCHEMA_FORM_ERROR: Gate evaluation failed at #/if",
+    {
+      "kind": "on",
+    },
+    "SCHEMA_FORM_ERROR: Gate evaluation failed at #/if",
+    {
+      "kind": "off",
+    },
+    "SCHEMA_FORM_ERROR: Gate evaluation failed at #/if",
+    {
+      "kind": "on",
+    },
+  ],
+}
+`;
+
+exports[`child selection through public writes > settles if-then branches under an escaped key with automatic writes disabled=true 2`] = `
+{
+  "guardMode": "throw",
+  "nested": true,
+  "outputs": [
+    "SCHEMA_FORM_ERROR: Gate evaluation failed at #/properties/a~1b~0c/if",
+    {
+      "a/b~c": {
+        "kind": "off",
+      },
+    },
+    "SCHEMA_FORM_ERROR: Gate evaluation failed at #/properties/a~1b~0c/if",
+    {
+      "a/b~c": {
+        "kind": "on",
+      },
+    },
+    "SCHEMA_FORM_ERROR: Gate evaluation failed at #/properties/a~1b~0c/if",
+    {
+      "a/b~c": {
+        "kind": "off",
+      },
+    },
+    "SCHEMA_FORM_ERROR: Gate evaluation failed at #/properties/a~1b~0c/if",
+    {
+      "a/b~c": {
+        "kind": "on",
+      },
+    },
+  ],
+}
+`;
+
+exports[`child selection through public writes > settles if-then branches under an escaped key with automatic writes disabled=true 3`] = `
+{
+  "guardMode": "promise",
+  "nested": false,
+  "outputs": [
+    "SCHEMA_FORM_ERROR: Gate evaluation failed at #/if",
+    {
+      "kind": "off",
+    },
+    "SCHEMA_FORM_ERROR: Gate evaluation failed at #/if",
+    {
+      "kind": "on",
+    },
+    "SCHEMA_FORM_ERROR: Gate evaluation failed at #/if",
+    {
+      "kind": "off",
+    },
+    "SCHEMA_FORM_ERROR: Gate evaluation failed at #/if",
+    {
+      "kind": "on",
+    },
+  ],
+}
+`;
+
+exports[`child selection through public writes > settles if-then branches under an escaped key with automatic writes disabled=true 4`] = `
+{
+  "guardMode": "promise",
+  "nested": true,
+  "outputs": [
+    "SCHEMA_FORM_ERROR: Gate evaluation failed at #/properties/a~1b~0c/if",
+    {
+      "a/b~c": {
+        "kind": "off",
+      },
+    },
+    "SCHEMA_FORM_ERROR: Gate evaluation failed at #/properties/a~1b~0c/if",
+    {
+      "a/b~c": {
+        "kind": "on",
+      },
+    },
+    "SCHEMA_FORM_ERROR: Gate evaluation failed at #/properties/a~1b~0c/if",
+    {
+      "a/b~c": {
+        "kind": "off",
+      },
+    },
+    "SCHEMA_FORM_ERROR: Gate evaluation failed at #/properties/a~1b~0c/if",
+    {
+      "a/b~c": {
+        "kind": "on",
+      },
+    },
+  ],
+}
+`;
+
+exports[`child selection through public writes > writes {}, null and undefined over every owned inline head form as the reference does, and rejects the invalid ones 1`] = `
+{
+  "outside": [
+    "pydantic-2.9 discriminated Literal: discriminator",
+    "pydantic-2.9 Optional[discriminated]: discriminator",
+    "pydantic-2.x const+enum (추론): discriminator",
+    "OpenAPI-3.0 petstore mapping-only: discriminator",
+    "OpenAPI-3.1 two-level allOf inheritance (TypeSpec style, 추론): components",
+    "89C-03-edge-28: options.unknown",
+    "89C-03-edge-39: dependentSchemas",
+    "89C-03-edge-41: not",
+  ],
+  "rejected": [
+    [
+      "89C-03-edge-0",
+      "JSON_SCHEMA_ERROR.UNKNOWN_JSON_SCHEMA",
+    ],
+    [
+      "89C-03-edge-1",
+      "JSON_SCHEMA_ERROR.UNKNOWN_JSON_SCHEMA",
+    ],
+    [
+      "89C-03-edge-2",
+      "JSON_SCHEMA_ERROR.UNKNOWN_JSON_SCHEMA",
+    ],
+    [
+      "89C-03-edge-12",
+      "JSON_SCHEMA_ERROR.UNKNOWN_JSON_SCHEMA",
+    ],
+    [
+      "89C-03-edge-13",
+      "JSON_SCHEMA_ERROR.UNKNOWN_JSON_SCHEMA",
+    ],
+    [
+      "89C-03-edge-19",
+      "JSON_SCHEMA_ERROR.INVALID_CONTROL_SHAPE",
+    ],
+    [
+      "89C-03-edge-20",
+      "JSON_SCHEMA_ERROR.ALL_OF_TYPE_REDEFINITION",
+    ],
+    [
+      "89C-03-edge-21",
+      "JSON_SCHEMA_ERROR.INVALID_RANGE",
+    ],
+    [
+      "89C-03-edge-22",
+      "JSON_SCHEMA_ERROR.EMPTY_ENUM_INTERSECTION",
+    ],
+    [
+      "89C-03-edge-26",
+      "JSON_SCHEMA_ERROR.INVALID_CONTROL_SHAPE",
+    ],
+    [
+      "89C-03-edge-27",
+      "JSON_SCHEMA_ERROR.UNKNOWN_GROUP_KEY",
+    ],
+    [
+      "89C-03-edge-29",
+      "JSON_SCHEMA_ERROR.INVALID_CONTROL_SHAPE",
+    ],
+    [
+      "89C-03-edge-30",
+      "JSON_SCHEMA_ERROR.INVALID_CONTROL_SHAPE",
+    ],
+    [
+      "89C-03-edge-31",
+      "JSON_SCHEMA_ERROR.CHILDREN_TARGET_NOT_FOUND",
+    ],
+    [
+      "89C-03-edge-32",
+      "JSON_SCHEMA_ERROR.INVALID_CONTROL_SHAPE",
+    ],
+    [
+      "89C-03-edge-33",
+      "JSON_SCHEMA_ERROR.INVALID_CONTROL_SHAPE",
+    ],
+    [
+      "89C-03-edge-34",
+      "JSON_SCHEMA_ERROR.UNEXPECTED_ARRAY_SCHEMA",
+    ],
+    [
+      "89C-03-edge-35",
+      "JSON_SCHEMA_ERROR.VIRTUAL_FIELDS_NOT_VALID",
+    ],
+    [
+      "89C-03-edge-36",
+      "JSON_SCHEMA_ERROR.UNKNOWN_GROUP_KEY",
+    ],
+    [
+      "89C-03-edge-37",
+      "JSON_SCHEMA_ERROR.OBSERVED_VALUES",
+    ],
+    [
+      "89C-03-edge-38",
+      "JSON_SCHEMA_ERROR.CREATE_DYNAMIC_FUNCTION",
+    ],
+    [
+      "89C-03-edge-44",
+      "JSON_SCHEMA_ERROR.SHARED_NODE_KIND_CONFLICT",
+    ],
+  ],
+}
+`;

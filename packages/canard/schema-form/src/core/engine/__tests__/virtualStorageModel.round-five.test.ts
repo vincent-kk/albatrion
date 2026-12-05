@@ -271,7 +271,7 @@ it(`virtual operations follow the reference model in sequential and batched hist
       if (operation === 0 && count) active[index] = nextActive;
       else if (operation === 1 || operation === 7 || operation === 19) {
         for (let slot = 0; slot < count; slot++)
-          if (active[slot] || slots[slot] !== undefined)
+          if (slots[slot] !== undefined || (operation !== 19 && active[slot]))
             stored[slot] = slots[slot];
       } else if (operation === 2) stored.splice(0, stored.length, ...initial);
       else if (operation === 5 && count) active[index] = false;

@@ -126,7 +126,7 @@ it('virtual output paths stay absent to expressions and parent JSON writes', () 
   expect(root.find('/seen')!.value).toBe(true);
   expect(root.find('/group')!.outputValue).toBeUndefined();
   root.setValue({ group: ['ignored'] });
-  expect(root.value).toEqual({});
+  expect(root.value).toEqual({ seen: true });
 });
 it('external errors and subtree interaction keep their distinct node scopes', () => {
   const root = nodeFromJSONSchema({

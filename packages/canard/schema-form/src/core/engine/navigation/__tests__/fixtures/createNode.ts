@@ -41,7 +41,7 @@ export const createNode = (
     };
   const escapedName = name.replace(/~/g, '~0').replace(/\//g, '~1');
   const node: TestNode = {
-    behavior: {
+    __behavior__: {
       interpret: (input) => input,
       assemble: (_record, children) => children,
       project: (_record, value) => value,
@@ -51,8 +51,12 @@ export const createNode = (
       type: 'object',
       strategy,
     },
+    get behavior() {
+      return this.__behavior__;
+    },
     runtime,
     blueprintNode: template,
+    __blueprintNode__: template,
     __parent__: parent,
     get rootNode() {
       return parent?.rootNode ?? this;

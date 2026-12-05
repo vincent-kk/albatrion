@@ -60,7 +60,7 @@ export const isArrayNode = (node: FieldNode | Nullish): node is ArrayNode =>
 export const isVirtualNode = (node: FieldNode | Nullish): node is VirtualNode =>
   node != null && node.type === 'virtual';
 /**
- * Narrow the union value kind.
+ * Narrow both strategies of the union value kind.
  * @param node - Observed reference; null and undefined represent absence
  * @returns False for absence, otherwise narrows to the matching node subtype
  */

@@ -169,12 +169,7 @@ export const readDiscriminatorBranches = (
         if (values.length) {
           tagTypes = intersectAllowedTypes(
             tagTypes,
-            inferAllowedTypes(
-              context,
-              property.schema,
-              property.schemaPath,
-              true,
-            ),
+            inferAllowedTypes(context, property.schema, property.schemaPath),
           );
         } else {
           for (const tag of collectStaticSchemas(

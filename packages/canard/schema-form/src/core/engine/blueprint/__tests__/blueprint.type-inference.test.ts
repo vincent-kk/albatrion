@@ -84,7 +84,7 @@ describe('blueprint untyped primitive branches', () => {
       kind,
       schemaType,
       isNullable: nullable,
-      strategy: kind === 'object' ? 'branch' : 'terminal',
+      strategyCapability: { kind: kind === 'object' ? 'branch' : 'terminal' },
     });
   });
 

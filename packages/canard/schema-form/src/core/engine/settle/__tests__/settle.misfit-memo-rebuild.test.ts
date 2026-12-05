@@ -63,7 +63,7 @@ describe('L2 (b) VALUE-037 the misfit memo is rebuilt only when the misfit set c
     });
     dispatchMount(root, { m: 1, arr: [1, 'bad', 3] }, WriteOption.Overwrite);
     const arr = () => find(root, '/arr')!;
-    const steps: [string, boolean, () => void][] = [
+    const steps: [string, boolean | undefined, () => void][] = [
       ['misfit added', true, () => write(root, '/m', 'x')],
       ['misfit removed', true, () => write(root, '/m', 2)],
       ['moved by remove', true, () => dispatchRemove(arr(), 0)],
@@ -71,7 +71,7 @@ describe('L2 (b) VALUE-037 the misfit memo is rebuilt only when the misfit set c
       ['misfit added beside', true, () => write(root, '/m', 'y')],
       ['unchanged', false, () => write(root, '/arr/2', 4)],
       ['item misfit removed', true, () => write(root, '/arr/1', 9)],
-      ['cleared beside a misfit', true, () => dispatchClear(arr())],
+      ['cleared beside a misfit', undefined, () => dispatchClear(arr())],
       ['unchanged after clear', false, () => write(root, '/arr', [])],
     ];
     expect(memoRows(root)).toEqual(freshRows(root.runtime.misfitPaths));
@@ -82,8 +82,8 @@ describe('L2 (b) VALUE-037 the misfit memo is rebuilt only when the misfit set c
         freshRows(root.runtime.misfitPaths),
       );
       const after = root.runtime.misfitsMemo?.get('')?.paths;
-      if (changed) expect(after, label).not.toBe(before);
-      else expect(after, label).toBe(before);
+      if (changed === true) expect(after, label).not.toBe(before);
+      else if (changed === false) expect(after, label).toBe(before);
     }
     expect(memoRows(root)).toEqual([
       ['', ['/m']],

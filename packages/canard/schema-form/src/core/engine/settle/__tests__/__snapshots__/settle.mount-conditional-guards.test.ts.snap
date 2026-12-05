@@ -1,0 +1,46 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`conditional guards evaluated at the first mount > T4 crossing baseline and selected constraints remain runtime validation outcomes 1`] = `
+{
+  "issues": [
+    {
+      "dataPath": "/value",
+      "details": {
+        "limit": 1,
+      },
+      "keyword": "maxLength",
+      "message": "must NOT have more than 1 characters",
+      "schemaPath": "#/properties/value/maxLength",
+      "source": {
+        "instancePath": "/value",
+        "keyword": "maxLength",
+        "message": "must NOT have more than 1 characters",
+        "params": {
+          "limit": 1,
+        },
+        "schemaPath": "#/properties/value/maxLength",
+      },
+    },
+  ],
+}
+`;
+
+exports[`conditional guards evaluated at the first mount > T4 valid validator keeps guard execution and requested validation in mode 0 1`] = `
+{
+  "issues": [],
+  "outputValue": {
+    "kind": "a",
+    "value": "xx",
+  },
+}
+`;
+
+exports[`conditional guards evaluated at the first mount > T4 valid validator keeps guard execution and requested validation in mode 2 1`] = `
+{
+  "issues": [],
+  "outputValue": {
+    "kind": "a",
+    "value": "xx",
+  },
+}
+`;

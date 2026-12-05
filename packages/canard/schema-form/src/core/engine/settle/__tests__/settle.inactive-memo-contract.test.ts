@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 
 import { makeFieldNodeTree } from '@/schema-form/core/__tests__/makeFieldNodeTree';
+import { mountFieldNode } from '@/schema-form/core/surface';
 
 it('preserves nested inactive ordering and values through repeated host re-entry', () => {
   const { root } = makeFieldNodeTree({
@@ -71,7 +72,7 @@ it('preserves array item exit order across removal and wholesale pruning', () =>
   expect(root.inactiveValues).toEqual([]);
 });
 
-it('preserves same-name candidate values while applying unsetOnInactive', () => {
+it('clears the shared source when the selected alternative unsets on departure', () => {
   const { root } = makeFieldNodeTree({
     type: 'object',
     properties: { kind: { type: 'string' } },
@@ -93,9 +94,9 @@ it('preserves same-name candidate values while applying unsetOnInactive', () => 
   root.find('/kind')!.setValue('n');
   root.find('/cleared')!.setValue(42);
   root.find('/kind')!.setValue('neither');
-  expect(root.inactiveValues).toEqual([{ path: '/value', value: 'kept' }]);
+  expect(root.inactiveValues).toEqual([]);
   root.find('/kind')!.setValue('s');
-  expect(root.find('/value')!.value).toBe('kept');
+  expect(root.find('/value')!.value).toBeUndefined();
   expect(root.inactiveValues).toEqual([]);
 });
 
@@ -113,7 +114,7 @@ it('keeps load, reset and rebuilt-tree inactive publications independent', () =>
   const { root } = makeFieldNodeTree(schema, {
     snapshot: { show: false, value: 'loaded' },
   });
-  root.resetSubtree();
+  mountFieldNode(root);
   expect(root.inactiveValues).toEqual([{ path: '/value', value: 'loaded' }]);
   root.find('/show')!.setValue(true);
   root.find('/value')!.setValue('edited');
@@ -122,7 +123,7 @@ it('keeps load, reset and rebuilt-tree inactive publications independent', () =>
   const rebuilt = makeFieldNodeTree(schema, {
     snapshot: { show: false, value: 'rebuilt' },
   }).root;
-  rebuilt.resetSubtree();
+  mountFieldNode(rebuilt);
   expect(rebuilt.inactiveValues).toEqual([
     { path: '/value', value: 'rebuilt' },
   ]);

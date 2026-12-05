@@ -1,6 +1,6 @@
 import { createRef } from 'react';
 
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 
 import { useFieldErrors } from '@/schema-form';
@@ -14,6 +14,7 @@ import {
   isValidationError,
   useChildFieldErrors,
 } from '@/schema-form';
+import { setContext } from '@/schema-form/core';
 
 import { createRenderValidator } from '../helpers/createRenderValidator';
 
@@ -112,4 +113,73 @@ it('useChildFieldErrors on a childless terminal root stays empty while the root 
   });
   expect(screen.getByTestId('child-errors').textContent).toBe('0|0');
   expect(ref.current!.node!.errors).toHaveLength(1);
+});
+
+it('moves a held issue across root strategies at equal output without running the validator', async () => {
+  const ref = createRef<FormHandle>();
+  const issue = { dataPath: '/name', keyword: 'minLength' };
+  const onValidate = vi.fn();
+  const validate = vi.fn(() => [issue]);
+  render(
+    <Form
+      ref={ref}
+      jsonSchema={{
+        type: 'object',
+        properties: { name: { type: 'string' } },
+        allOf: [
+          {
+            controls: { active: '@.close' },
+            options: { terminal: true },
+          },
+        ],
+      }}
+      context={{ close: false }}
+      defaultValue={{ name: 'ab' }}
+      fieldInputMap={{ '': RootErrorsInput }}
+      validationMode={ValidationMode.OnChange}
+      onValidate={onValidate}
+      validatorFactory={{
+        compile: () => validate,
+        compileGuard: () => () => true,
+      }}
+      errorVisibility={ErrorVisibility.Always}
+    />,
+  );
+  await waitFor(() => expect(onValidate).toHaveBeenCalled());
+  const handle = ref.current!;
+  const root = handle.node!;
+  const child = handle.findNode('/name')!;
+  const global = handle.getErrors();
+  const output = root.outputValue;
+  expect(child.errors).toEqual([issue]);
+  expect(root.errors).toEqual([]);
+  validate.mockClear();
+
+  await act(async () => setContext(root, { close: true }));
+  expect(handle.node).toBe(root);
+  expect(root.strategy).toBe('terminal');
+  expect(root.outputValue).toBe(output);
+  expect(root.errors).toEqual([issue]);
+  expect(handle.getErrors()).toBe(global);
+
+  await act(async () => setContext(root, { close: false }));
+  expect(root.strategy).toBe('branch');
+  expect(root.errors).toEqual([]);
+  expect(handle.findNode('/name')).not.toBe(child);
+  expect(handle.findNode('/name')?.errors).toEqual([issue]);
+  expect(handle.getErrors()).toBe(global);
+
+  const branchChild = handle.findNode('/name');
+  await act(async () =>
+    root.batch(() => {
+      setContext(root, { close: true });
+      setContext(root, { close: false });
+    }),
+  );
+  expect(root.strategy).toBe('branch');
+  expect(root.outputValue).toBe(output);
+  expect(handle.findNode('/name')).not.toBe(branchChild);
+  expect(handle.findNode('/name')?.errors).toEqual([issue]);
+  expect(handle.getErrors()).toBe(global);
+  expect(validate).not.toHaveBeenCalled();
 });

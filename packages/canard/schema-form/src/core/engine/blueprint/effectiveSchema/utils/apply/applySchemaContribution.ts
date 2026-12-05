@@ -32,30 +32,43 @@ const CONSTRAINT_KEYS = [
  * @param state - Private result state to mutate.
  * @param declaration - Active authored schema and its diagnostic location.
  * @param options - Error and renderer atomicity policies.
+ * @param hasStaticTypeAnchor - Whether analysis supplied the starting type restriction.
  * @returns Nothing; modifies only state and newly created group containers.
  */
 export const applySchemaContribution = (
   state: EffectiveSchemaState,
   declaration: PropertyDeclaration,
   options: EffectiveSchemaOptions,
+  hasStaticTypeAnchor: boolean,
 ): void => {
   const schema = declaration.schema;
   if (typeof schema === 'boolean') return;
-  applyTypeContribution(state, schema, declaration.schemaPath, options);
+  applyTypeContribution(state, declaration, options, hasStaticTypeAnchor);
   for (const key of Object.keys(schema)) {
     const value = schema[key];
     if (
-      value === undefined ||
       key === 'type' ||
       key === 'nullable' ||
       CONSTRAINT_KEYS.indexOf(key) !== -1
     )
       continue;
-    if (key === SCHEMA_GROUP.options || key === SCHEMA_GROUP.presentation)
+    // Grouped hints and accumulated constraints survive an undefined contribution.
+    if (value === undefined) {
+      if (
+        key !== SCHEMA_GROUP.options &&
+        key !== SCHEMA_GROUP.controls &&
+        key !== 'readOnly' &&
+        key !== 'required' &&
+        key !== 'pattern' &&
+        key !== 'allOf'
+      )
+        delete state.schema[key];
+      continue;
+    }
+    if (key === SCHEMA_GROUP.options)
       state.schema[key] = mergeHintGroup(
         state.schema[key],
         value,
-        key === SCHEMA_GROUP.options,
         options.isAtomic,
       );
     else if (key === SCHEMA_GROUP.controls) {

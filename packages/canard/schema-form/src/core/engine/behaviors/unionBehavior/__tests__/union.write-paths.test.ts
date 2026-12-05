@@ -5,6 +5,7 @@ import {
   SetValueOption,
   finishFieldNodeInput,
   isUnionNode,
+  mountFieldNode,
   writeFieldNodeInput,
 } from '@/schema-form/core/surface';
 
@@ -29,7 +30,7 @@ describe('TEST-077 union write paths', () => {
     });
     root.setValue({ a: 1, keep: 'retained' });
     root.find('/a')?.setValue('false');
-    expect(root.find('/a')?.source).toBe(false);
+    expect(root.find('/a')?.source).toBe('false');
     expect(root.outputValue).toEqual({ a: false, keep: 'retained' });
   });
 
@@ -45,29 +46,68 @@ describe('TEST-077 union write paths', () => {
     );
     root.setValue({ a: false });
     root.find('/a')?.resetSubtree();
-    expect(root.find('/a')?.source).toBe(42);
+    expect(root.find('/a')?.source).toBe('42');
     expect(root.outputValue).toEqual({ a: 42 });
   });
 
-  it('Merge writes an object-valued union as one replacement', () => {
-    const first = { old: 1 };
-    const second = { next: 2 };
+  it('Merge preserves omitted keys in an object-valued union', () => {
     const { root } = makeFieldNodeTree({ type: ['object', 'string'] });
-    root.setValue(first);
-    root.setValue(second, SetValueOption.Merge);
-    expect(root.source).toBe(second);
-    expect(root.value).toBe(second);
-    expect(root.outputValue).toBe(second);
+    root.setValue({ old: 1 });
+    root.setValue({ next: 2 }, SetValueOption.Merge);
+    expect(root.source).toEqual({ old: 1, next: 2 });
+    expect(root.value).toEqual({ old: 1, next: 2 });
+    expect(root.outputValue).toEqual({ old: 1, next: 2 });
     expect(root.children).toBeNull();
   });
 
-  it('keeps an array member by reference as a terminal whole value', () => {
-    const value = [1, { a: 2 }];
+  it('Merge preserves nested extra keys in a union with declared properties', () => {
+    const schema = {
+      type: ['object', 'string'],
+      properties: { a: { type: 'string' } },
+    } as const;
+    const { root } = makeFieldNodeTree(schema, {
+      snapshot: { a: '1', x: { p: 1 } },
+    });
+    mountFieldNode(root);
+    root.setValue({ x: { q: 2 } }, SetValueOption.Merge);
+    const twin = makeFieldNodeTree(schema, {
+      snapshot: { a: '1', x: { p: 1, q: 2 } },
+    });
+    mountFieldNode(twin.root);
+    expect(root.outputValue).toStrictEqual(twin.root.outputValue);
+  });
+
+  it.each([
+    { layout: {}, label: 'whole' },
+    { layout: { properties: { old: { type: 'number' } } }, label: 'split' },
+  ] as const)(
+    'Merge removes an undefined own key from a $label union object',
+    ({ layout }) => {
+      const { root } = makeFieldNodeTree(
+        { type: ['object', 'string'], ...layout },
+        { snapshot: { old: 1, k: 'v' } },
+      );
+      mountFieldNode(root);
+      root.setValue({ k: undefined }, SetValueOption.Merge);
+      expect(Object.keys(root.outputValue ?? {})).toEqual(['old']);
+    },
+  );
+
+  it('copies a caller array once as a terminal whole value', () => {
+    const item = { a: 2 };
+    const value = [1, item];
     const { root } = makeFieldNodeTree({ type: ['array', 'string'] });
     root.setValue(value);
-    expect(root.source).toBe(value);
-    expect(root.outputValue).toBe(value);
+    const source = root.source;
+    expect(source).toEqual([1, { a: 2 }]);
+    expect(source).not.toBe(value);
+    expect(root.outputValue).toBe(source);
     expect(root.children).toBeNull();
+
+    item.a = 9;
+    value.push(3);
+    expect(root.source).toBe(source);
+    expect(root.outputValue).toEqual([1, { a: 2 }]);
   });
 
   it('keeps a string draft unchanged during a direct union write', () => {
@@ -123,7 +163,7 @@ describe('TEST-077 union write paths', () => {
       },
     });
     root.setValue({ source: '42' });
-    expect(root.find('/target')?.source).toBe(42);
+    expect(root.find('/target')?.source).toBe('42');
     expect(root.find('/target')?.isMisfit).toBe(false);
   });
 
@@ -141,7 +181,7 @@ describe('TEST-077 union write paths', () => {
       },
     });
     root.setValue({ source: '42' });
-    expect(root.find('/target')?.source).toBe(42);
+    expect(root.find('/target')?.source).toBe('42');
     expect(root.find('/target')?.isMisfit).toBe(false);
   });
   it('TEST-077 stage 07 (PR-7): finished string input applies trim', () => {

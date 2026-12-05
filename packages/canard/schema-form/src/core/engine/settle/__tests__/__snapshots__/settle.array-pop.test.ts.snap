@@ -1,0 +1,172 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`static pop through the truncation path matches the general path > alternates push and pop, a leaf edit and a reset on their shortcuts 1`] = `
+{
+  "digest": {
+    "length": 37870,
+    "sha256": "77a78189a83f10eb55e3bfebedca9bd0669af9dc25b77ddfe12028576daef273",
+  },
+  "probes": {
+    "counts": {
+      "history": 7,
+      "reference": 2,
+    },
+    "final": "[{"name":"a","fill":7}]",
+    "first": {
+      "reference": "{"compared":8,"outside":"[undefined]"}",
+    },
+  },
+}
+`;
+
+exports[`static pop through the truncation path matches the general path > keeps sparse and short load snapshots unchanged on an admitted pop 1`] = `
+{
+  "digest": {
+    "length": 5156,
+    "sha256": "2928c99ea099596bedbbac45dc915a9672c9bc4822c9bf5786a67d1c8cba87b4",
+  },
+  "probes": {
+    "counts": {
+      "history": 2,
+      "reference": 2,
+    },
+    "final": "["a","b","c"]",
+    "first": {
+      "reference": "{"compared":2,"outside":"[undefined]"}",
+    },
+  },
+}
+`;
+
+exports[`static pop through the truncation path matches the general path > keeps sparse and short load snapshots unchanged on an admitted pop 2`] = `
+{
+  "digest": {
+    "length": 5086,
+    "sha256": "1e7c073b39418f1f6da2cd254835a85189b058c2708d6fad232f5548f242d318",
+  },
+  "probes": {
+    "counts": {
+      "history": 2,
+      "reference": 2,
+    },
+    "final": "["a","b","c"]",
+    "first": {
+      "reference": "{"compared":2,"outside":"[undefined]"}",
+    },
+  },
+}
+`;
+
+exports[`static pop through the truncation path matches the general path > pops a misfit NaN on the general path, then -0, undefined and numbers down to empty, then pops the empty array as a no-op 1`] = `
+{
+  "digest": {
+    "length": 21032,
+    "sha256": "7e0e39dbb510e3ed3c3b81e15d597dda066a5a42ee1014b9dcd455020e4f7ee4",
+  },
+  "probes": {
+    "counts": {
+      "history": 10,
+      "reference": 2,
+    },
+    "final": "[]",
+    "first": {
+      "reference": "{"compared":11,"outside":"[undefined]"}",
+    },
+  },
+}
+`;
+
+exports[`static pop through the truncation path matches the general path > pops a non-root array until its output value is omitted, then pops it as a no-op 1`] = `
+{
+  "digest": {
+    "length": 7624,
+    "sha256": "3ffce21238ffda8ce49574be72c312bf8b89094003716dbec1231c659a87d04c",
+  },
+  "probes": {
+    "counts": {
+      "history": 3,
+      "reference": 2,
+    },
+    "final": ""[undefined]"",
+    "first": {
+      "reference": "{"compared":4,"outside":"[undefined]"}",
+    },
+  },
+}
+`;
+
+exports[`static pop through the truncation path matches the general path > repeats pops on a 1000-item array with the same history 1`] = `
+{
+  "digest": {
+    "length": 883261,
+    "sha256": "53d97250ea8f71f7c540481aa55c0bdf706cda9c8f8869cfa84e925a638774f8",
+  },
+  "probes": {
+    "counts": {
+      "history": 2,
+      "reference": 2,
+    },
+    "final": "[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,5… (3883 characters)",
+    "first": {
+      "reference": "{"compared":3,"outside":"[undefined]"}",
+    },
+  },
+}
+`;
+
+exports[`static pop through the truncation path matches the general path > repeats pops on a 8000-item array with the same history 1`] = `
+{
+  "digest": {
+    "length": 7337220,
+    "sha256": "35439a9352b843243885a37a3b501a8cc881f63d78eb54884d2c92e9152c3150",
+  },
+  "probes": {
+    "counts": {
+      "history": 2,
+      "reference": 2,
+    },
+    "final": "[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,5… (38881 characters)",
+    "first": {
+      "reference": "{"compared":3,"outside":"[undefined]"}",
+    },
+  },
+}
+`;
+
+exports[`static pop through the truncation path matches the general path > retires a nested object item and keeps its detached reads and latent-free runtime 1`] = `
+{
+  "digest": {
+    "length": 11156,
+    "sha256": "ccc961d8d16c15f3cc1d9f0291d7cea10f16e36d97f34b4067ac067b4979a81e",
+  },
+  "probes": {
+    "counts": {
+      "history": 2,
+      "reference": 2,
+    },
+    "final": "[{"name":"a","fill":7,"nested":[1,2]}]",
+    "first": {
+      "reference": "{"compared":3,"outside":"[undefined]"}",
+    },
+  },
+}
+`;
+
+exports[`static pop through the truncation path matches the general path > takes the same path for remove(N-1) and declines every other position 1`] = `
+{
+  "digest": {
+    "length": 13538,
+    "sha256": "c6bea92b72fa4375434982ceb7777b5eab12dde47b3c3041ba2b6a6bb1b1e070",
+  },
+  "probes": {
+    "counts": {
+      "history": 6,
+      "reference": 2,
+    },
+    "final": "["b","c"]",
+    "first": {
+      "reference": "{"compared":7,"outside":"[undefined]"}",
+    },
+  },
+}
+`;

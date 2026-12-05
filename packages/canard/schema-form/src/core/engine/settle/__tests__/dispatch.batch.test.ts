@@ -77,7 +77,7 @@ const hideVat = (schema: typeof noteSchema | typeof companySchema) => {
 
 // filid:contract dispatch-batch
 describe('dispatcher batch', () => {
-  it('EVENT-013 EVENT-014 EVENT-019 and EVENT-035 commit one outer batch', () => {
+  it('EVENT-013 EVENT-014 EVENT-019 and EVENT-035 commit each write and deliver the outer batch once', () => {
     const { root, runtime } = createDispatchTree({ type: 'string' });
     let calls = 0;
     subscribeFieldNode(root, () => {
@@ -85,12 +85,14 @@ describe('dispatcher batch', () => {
     });
     dispatchBatch(root, () => {
       dispatchSetValue(root, 'first');
-      expect(root.__outputValue__).toBe(undefined);
+      expect(root.__outputValue__).toBe('first');
+      expect(runtime.commitNumber).toBe(1);
       dispatchBatch(root, () => dispatchSetValue(root, 'last'));
-      expect(root.__outputValue__).toBe(undefined);
+      expect(root.__outputValue__).toBe('last');
+      expect(runtime.commitNumber).toBe(2);
     });
     expect(root.__outputValue__).toBe('last');
-    expect(runtime.commitNumber).toBe(1);
+    expect(runtime.commitNumber).toBe(2);
     expect(calls).toBe(1);
   });
 
@@ -114,7 +116,7 @@ describe('dispatcher batch', () => {
     });
   });
 
-  it('EVENT-013 applies sibling marks in one settlement', () => {
+  it('EVENT-013 commits each sibling write inside a batch', () => {
     const { root, runtime } = createDispatchTree({
       type: 'object',
       properties: {
@@ -126,9 +128,11 @@ describe('dispatcher batch', () => {
     const before = runtime.commitNumber ?? 0;
     dispatchBatch(root, () => {
       dispatchSetValue(getDispatchChild(root, 'left'), 'new-left');
+      expect(runtime.commitNumber).toBe(before + 1);
       dispatchSetValue(getDispatchChild(root, 'right'), 'new-right');
+      expect(runtime.commitNumber).toBe(before + 2);
     });
-    expect(runtime.commitNumber).toBe((before ?? 0) + 1);
+    expect(runtime.commitNumber).toBe(before + 2);
     expect(root.__outputValue__).toEqual({
       left: 'new-left',
       right: 'new-right',
@@ -191,13 +195,13 @@ describe('dispatcher batch', () => {
     expect(seen).toEqual(['first', 'second']);
   });
 
-  it('EVENT-061 updater sees pending writes while ordinary reads stay committed', () => {
+  it('EVENT-061 updaters and ordinary reads see completed writes', () => {
     const { root } = createDispatchTree({ type: 'number' });
     dispatchSetValue(root, 1);
     dispatchBatch(root, () => {
       dispatchSetValue(root, (previous: number) => previous + 1);
       dispatchSetValue(root, (previous: number) => previous + 1);
-      expect(root.__outputValue__).toBe(1);
+      expect(root.__outputValue__).toBe(3);
     });
     expect(root.__outputValue__).toBe(3);
   });
@@ -265,7 +269,7 @@ describe('dispatcher batch', () => {
       dispatchSetValue(company, true);
     });
     expect(root.__outputValue__).toEqual({ company: true, vat: 'VAT-9' });
-    expect(runtime.commitNumber).toBe((before ?? 0) + 1);
+    expect(runtime.commitNumber).toBe(before + 3);
   });
 
   it.each([
@@ -322,15 +326,15 @@ describe('dispatcher batch', () => {
     },
   );
 
-  it('26C-10 clears latent source under a root write inside a batch', () => {
+  it('keeps an inactive field source omitted by a root write inside a batch', () => {
     const { root } = hideVat(noteSchema);
     dispatchBatch(root, () => {
       dispatchSetValue(getDispatchChild(root, 'note'), 'x');
       dispatchSetValue(root, { company: false });
     });
-    expect(hasRetainedSlotOwnSource(root, '/vat', 'string')).toBe(false);
+    expect(hasRetainedSlotOwnSource(root, '/vat', 'string')).toBe(true);
     dispatchSetValue(getDispatchChild(root, 'company'), true);
-    expect(root.__outputValue__).toEqual({ company: true });
+    expect(root.__outputValue__).toEqual({ company: true, vat: 'VAT-9' });
   });
 
   it('191C-01 keeps latent source under a shallow Merge batch', () => {
@@ -431,7 +435,7 @@ describe('dispatcher batch', () => {
     expect(hasRetainedSlotOwnSource(root, '/value', 'string')).toBe(false);
   });
 
-  it('191C-01 pins the automatic-origin skip: a batched trim keeps the other-kind latent source', () => {
+  it('191C-01 pins the automatic-origin skip: a batched trim and another path preserve their write order', () => {
     const { root } = createDispatchTree(
       kindSchema(true),
       undefined,
@@ -440,16 +444,16 @@ describe('dispatcher batch', () => {
     dispatchMount(root, { k: 'b', value: 5 });
     dispatchSetValue(getDispatchChild(root, 'k'), 'a');
     dispatchSetValue(root, { value: ' s ' }, WriteOption.Merge);
-    expect(hasRetainedSlotOwnSource(root, '/value', 'number')).toBe(true);
+    expect(hasRetainedSlotOwnSource(root, '/value', 'number')).toBe(false);
     dispatchBatch(root, () => {
       dispatchFinishInput(getDispatchChild(root, 'value'));
       dispatchSetValue(getDispatchChild(root, 'other'), 'x');
     });
     expect(root.__outputValue__).toEqual({ k: 'a', value: 's', other: 'x' });
-    expect(hasRetainedSlotOwnSource(root, '/value', 'number')).toBe(true);
+    expect(hasRetainedSlotOwnSource(root, '/value', 'number')).toBe(false);
   });
 
-  it('191C-01 pins replacement without a root scope: a batched same-node double write keeps latent source', () => {
+  it('191C-01 pins replacement without a root scope: a same-node batch discards the ended source', () => {
     const { root } = createDispatchTree(
       kindSchema(false),
       undefined,
@@ -461,12 +465,12 @@ describe('dispatcher batch', () => {
       dispatchSetValue(k, 'b');
       dispatchSetValue(k, 'b');
     });
-    expect(hasRetainedSlotOwnSource(root, '/value', 'string')).toBe(true);
+    expect(hasRetainedSlotOwnSource(root, '/value', 'string')).toBe(false);
   });
 });
 
 describe('other-kind re-entry inside a batch (R1, 195C-01 F2)', () => {
-  it('restores the latent string on a single re-entry write (control)', () => {
+  it('re-enters a string declaration with an empty field after the number', () => {
     const { root } = createDispatchTree(
       kindSchema(true),
       undefined,
@@ -477,11 +481,11 @@ describe('other-kind re-entry inside a batch (R1, 195C-01 F2)', () => {
     dispatchSetValue(root, { value: 5 }, WriteOption.Merge);
     expect(root.__outputValue__).toEqual({ k: 'b', value: 5 });
     dispatchSetValue(getDispatchChild(root, 'k'), 'a');
-    expect(root.__outputValue__).toEqual({ k: 'a', value: 's' });
-    expect(hasRetainedSlotOwnSource(root, '/value', 'number')).toBe(true);
+    expect(root.__outputValue__).toEqual({ k: 'a' });
+    expect(hasRetainedSlotOwnSource(root, '/value', 'number')).toBe(false);
   });
 
-  it('restores the latent string when the re-entry write shares a batch with another path', () => {
+  it('re-enters a string declaration empty while a sibling writes in its batch', () => {
     const { root } = createDispatchTree(
       kindSchema(true),
       undefined,
@@ -494,8 +498,8 @@ describe('other-kind re-entry inside a batch (R1, 195C-01 F2)', () => {
       dispatchSetValue(getDispatchChild(root, 'k'), 'a');
       dispatchSetValue(getDispatchChild(root, 'other'), 'x');
     });
-    expect(root.__outputValue__).toEqual({ k: 'a', value: 's', other: 'x' });
-    expect(hasRetainedSlotOwnSource(root, '/value', 'number')).toBe(true);
+    expect(root.__outputValue__).toEqual({ k: 'a', other: 'x' });
+    expect(hasRetainedSlotOwnSource(root, '/value', 'number')).toBe(false);
   });
 
   it('leaves the other-kind node empty when a batched double write switches the branch', () => {
@@ -512,10 +516,10 @@ describe('other-kind re-entry inside a batch (R1, 195C-01 F2)', () => {
     });
     expect(root.__outputValue__).toEqual({ k: 'b' });
     expect(getDispatchChild(root, 'value').__outputValue__).toBe(undefined);
-    expect(hasRetainedSlotOwnSource(root, '/value', 'string')).toBe(true);
+    expect(hasRetainedSlotOwnSource(root, '/value', 'string')).toBe(false);
   });
 
-  it('prunes only the latent source of the sibling a batched virtual overwrite replaces while the branch switches', () => {
+  it('commits a virtual write before discarding its member on the next type switch', () => {
     const schema = {
       type: 'object',
       properties: {
@@ -563,9 +567,9 @@ describe('other-kind re-entry inside a batch (R1, 195C-01 F2)', () => {
       });
       dispatchSetValue(getDispatchChild(root, 'k'), 'b');
       dispatchSetValue(getDispatchChild(root, 'm'), 'y');
-      expect(hasRetainedSlotOwnSource(root, '/startDate', 'string')).toBe(true);
-      expect(hasRetainedSlotOwnSource(root, '/value', 'string')).toBe(true);
-      expect(hasRetainedSlotOwnSource(root, '/tag', 'string')).toBe(true);
+      expect(hasRetainedSlotOwnSource(root, '/startDate', 'string')).toBe(false);
+      expect(hasRetainedSlotOwnSource(root, '/value', 'string')).toBe(false);
+      expect(hasRetainedSlotOwnSource(root, '/tag', 'string')).toBe(false);
       write(root);
       const { startDate: _startDate, ...outputValueRest } =
         root.__outputValue__ as Record<string, unknown>;
@@ -587,15 +591,15 @@ describe('other-kind re-entry inside a batch (R1, 195C-01 F2)', () => {
       }),
     );
     expect(sequential).toEqual({
-      outputValue: { k: 'a', m: 'y', endDate: 'e2', value: 'v' },
+      outputValue: { k: 'a', m: 'y', endDate: 'e2' },
       startDate: false,
       value: false,
-      tag: true,
+      tag: false,
     });
     expect(batched).toEqual(sequential);
   });
 
-  it('values a batch inside its replacement paths like one whole root write of the composed value, unlike two sequential writes (GOAL-010, 62C-01)', () => {
+  it('applies virtual member input only when supplied by the same type-changing write', () => {
     const schema = {
       type: 'object',
       properties: { k: { type: 'string' }, endDate: { type: 'string' } },
@@ -628,9 +632,9 @@ describe('other-kind re-entry inside a batch (R1, 195C-01 F2)', () => {
       dispatchSetValue(getDispatchChild(root, 'period'), [7, 'e2']);
       dispatchSetValue(getDispatchChild(root, 'k'), 'a');
     });
-    expect(batched).toBe('7');
-    expect(whole).toBe(batched);
-    expect(sequential).toBe(undefined);
+    expect(batched).toBeUndefined();
+    expect(whole).toBe('7');
+    expect(sequential).toBeUndefined();
   });
 });
 
@@ -678,7 +682,7 @@ describe('virtual writes inside a batch (R2, 195C-01 F6)', () => {
       endDate: 'e1',
       note: 'x',
     });
-    expect(runtime.commitNumber).toBe(before + 1);
+    expect(runtime.commitNumber).toBe(before + 2);
   });
 
   it('rejects an invalid virtual shape when it is marked inside a batch, as a single write does', () => {

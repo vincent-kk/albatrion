@@ -12,7 +12,7 @@ describe('a batched read interprets earlier caller writes under each static type
     },
   };
 
-  it('a child updater receives undefined after its ancestor omits the child in an overwrite', () => {
+  it('a child updater receives the settled empty object after its ancestor omits it', () => {
     const root = mountEngineForm({
       jsonSchema: schema,
       defaultValue: { box: { m: 1 } },
@@ -26,7 +26,7 @@ describe('a batched read interprets earlier caller writes under each static type
         return { m: 2 };
       });
     });
-    expect(seen).toEqual([undefined]);
+    expect(seen).toEqual([{}]);
     expect(root.value).toEqual({ box: { m: 2 } });
   });
 });

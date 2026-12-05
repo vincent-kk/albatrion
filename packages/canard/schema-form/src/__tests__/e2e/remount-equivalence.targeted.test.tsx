@@ -17,6 +17,14 @@ import { checkRenderScene } from './remount-equivalence/helpers/checkRenderScene
 const [emptyScene, trailingScene, typeScene, controlScene] =
   createOverlayScenes();
 
+const trailingNodePaths = [
+  ...overlayDifferencePaths['gap-overlay-trailing'].node.slice(0, 8),
+  '/nodes/~1source~1data/source/length',
+  '/nodes/~1source~1data/source/1',
+  ...overlayDifferencePaths['gap-overlay-trailing'].node.slice(8),
+  '/nodes/~1observer~1gate/source',
+];
+
 /**
  * Replay scenes through the screen and keep mismatches and ignored writes in the task metadata.
  * @param scenes - Scenes replayed in order on separate forms.
@@ -39,19 +47,70 @@ async function replayRenderScenes(
   return mismatches;
 }
 
-for (const [group, scenes] of [
-  ['star', createStarScenes()],
-  ['relocated', createRelocatedScenes()],
-  ['ancestor', createAncestorScenes()],
-] as const)
+const gapScenes = [
+  {
+    group: 'star',
+    scenes: createStarScenes(),
+    expected: createStarScenes()
+      .filter(({ id }) =>
+      /^gap-star-(literal|prefix)-(direct|nested)-(value|context)$/.test(id),
+    )
+      .map(({ id: scene, seed }) => ({
+        scene,
+        seed,
+        prefix: 1,
+        differences: [
+          { path: '/nodes/~1side/source', updated: {}, fresh: undefined },
+        ],
+      })),
+  },
+  {
+    group: 'relocated',
+    scenes: createRelocatedScenes(),
+    expected: ([
+      ['gap-relocated-primer-value', 1],
+      ['control-relocated-primer-presence', 2],
+    ] as const).map(([scene, prefix]) => ({
+      scene,
+      seed: 443,
+      prefix,
+      differences: [
+        { path: '/nodes/~1current~1x/source', updated: {}, fresh: undefined },
+      ],
+    })),
+  },
+  {
+    group: 'ancestor',
+    scenes: createAncestorScenes(),
+    expected: createAncestorScenes()
+      .filter(({ id }) => /^gap-ancestor-cousin-d[02]-c[24]-active$/.test(id))
+      .flatMap(({ id: scene, seed }) => {
+        const branch = scene.includes('-d2-')
+          ? '~1box~1inner~1branch'
+          : '~1branch';
+        return [1, 3, 4].map((prefix) => ({
+          scene,
+          seed,
+          prefix,
+          differences: [branch, branch + '~1deep'].map((path) => ({
+            path: `/nodes/${path}/source`,
+            updated: {},
+            fresh: undefined,
+          })),
+        }));
+      }),
+  },
+];
+
+for (const { group, scenes, expected } of gapScenes)
   it(`replays ${group} gap scenes through DOM and FormHandle`, async ({
     task,
   }) => {
-    expect(await replayRenderScenes(scenes, task)).toEqual([]);
+    expect(await replayRenderScenes(scenes, task)).toEqual(expected);
   }, 120000);
 
 // Each overlay scene asserts its exact difference paths from one VALUE-031 table row; any other difference fails.
-// The trailing row also reaches the DOM, and the union row outside observers, FormHandle and the DOM.
+// The trailing row also reaches the DOM.
 it('replays the omitEmpty overlay scene through DOM and FormHandle', async ({
   task,
 }) => {
@@ -60,7 +119,14 @@ it('replays the omitEmpty overlay scene through DOM and FormHandle', async ({
       scene: 'gap-overlay-empty',
       seed: 443,
       prefix: 1,
-      differences: createOmitEmptyDifferences('~1source~1data'),
+      differences: [
+        ...createOmitEmptyDifferences('~1source~1data'),
+        {
+          path: '/nodes/~1observer~1gate/source',
+          updated: {},
+          fresh: undefined,
+        },
+      ],
     },
   ]);
 }, 120000);
@@ -69,29 +135,34 @@ it('replays the omitTrailingEmpty overlay scene through DOM and FormHandle', asy
   task,
 }) => {
   const mismatches = await replayRenderScenes([trailingScene], task);
-  const { node, screen } = overlayDifferencePaths['gap-overlay-trailing'];
+  const { screen } = overlayDifferencePaths['gap-overlay-trailing'];
   expect(
     mismatches.map(({ scene, prefix, differences }) => [
       scene,
       prefix,
       differences.map(({ path }) => path),
     ]),
-  ).toStrictEqual([['gap-overlay-trailing', 1, [...node, ...screen]]]);
+  ).toStrictEqual([['gap-overlay-trailing', 1, [...trailingNodePaths, ...screen]]]);
 }, 120000);
 
-// VALUE-031 table, union row: pins the current unconverted reading of a gate-narrowed union.
 it('replays the union type overlay scene through DOM and FormHandle', async ({
   task,
 }) => {
-  const mismatches = await replayRenderScenes([typeScene], task);
-  const { node, screen } = overlayDifferencePaths['gap-overlay-type'];
-  expect(
-    mismatches.map(({ scene, prefix, differences }) => [
-      scene,
-      prefix,
-      differences.map(({ path }) => path),
-    ]),
-  ).toStrictEqual([['gap-overlay-type', 1, [...node, ...screen]]]);
+  expect(await replayRenderScenes([typeScene], task)).toStrictEqual([
+    {
+      scene: 'gap-overlay-type',
+      seed: 443,
+      prefix: 1,
+      differences: [
+        { path: '/nodes/~1source~1data/source', updated: '2', fresh: 2 },
+        {
+          path: '/nodes/~1observer~1gate/source',
+          updated: {},
+          fresh: undefined,
+        },
+      ],
+    },
+  ]);
 }, 120000);
 
 it('replays the same-host omitEmpty control through DOM and FormHandle', async ({

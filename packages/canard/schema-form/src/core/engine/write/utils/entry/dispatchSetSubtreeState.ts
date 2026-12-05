@@ -6,11 +6,10 @@ import {
 import {
   FieldNodeEventType,
   accumulateGlobalStateDeltas,
-  patchFieldNodeInteractionState,
   publishGlobalStateDeltas,
 } from '../../../record';
 import type { FieldNodeRecord } from '../../../record';
-import { assertFieldNodeWritable } from '../../../settle';
+import { assertFieldNodeWritable, settleFieldNodeInteraction } from '../../../settle';
 import type { NodeStateFlags } from '../../../types/state';
 import { scheduleFieldNodeRevealDrop } from '../../../validation';
 import { closeNonSettleEntry } from '../chain/closeNonSettleEntry';
@@ -27,6 +26,7 @@ export const dispatchSetSubtreeState = <Self extends FieldNodeRecord<Self>>(
   node: Self,
   state: NodeStateFlags,
 ): void => {
+  if (node.rootNode.runtime.refuseSettlementCallbackWrite?.(node.path)) return;
   assertFieldNodeWritable(node);
   if (node.isDetached) return;
   const runtime = node.rootNode.runtime;
@@ -37,11 +37,11 @@ export const dispatchSetSubtreeState = <Self extends FieldNodeRecord<Self>>(
   visitFieldNodes(node, (current) => {
     if (current.isDetached) return false;
     const previous = current.__state__;
-    patchFieldNodeInteractionState(current, state);
+    settleFieldNodeInteraction(current, state);
     if (previous !== current.__state__) {
-      accumulateGlobalStateDeltas(deltas, previous, current.__state__, state);
-      if (current.__deliveryChanges__ & FieldNodeEventType.UpdateState)
-        current.__deliveryPreviousState__ = current.__state__;
+      // The open batch edge counts a settled state change from its first state.
+      if (!(current.__deliveryChanges__ & FieldNodeEventType.UpdateState))
+        accumulateGlobalStateDeltas(deltas, previous, current.__state__, state);
       runtime.hasStateChanged = true;
       queueNonSettleEvent(
         current,

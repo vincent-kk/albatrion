@@ -70,7 +70,7 @@ export const useFieldLifecycle = (
       registered = element;
       position.epoch++;
       if (mountedChildren.current === 0)
-        childValueRevision.externalValueRevision = undefined;
+        childValueRevision.engineRefreshRevision = undefined;
       update();
     };
     const effect = () => {
