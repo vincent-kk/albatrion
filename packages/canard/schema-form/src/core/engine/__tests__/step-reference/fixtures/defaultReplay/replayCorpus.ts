@@ -1,6 +1,7 @@
 import { contractDefaultReplays } from './contractDefaultReplays';
 import { editDefaultReplays } from './editDefaultReplays';
 import { producerReplays } from './extendedDefaultReplays';
+import { flagFailureReplays } from './flagFailureReplays';
 import { publicationSpliceReplays } from './publicationSpliceReplays';
 import { reachedViewReplays } from './reachedViewReplays';
 import type { ReplayScene } from './types';
@@ -72,8 +73,9 @@ export const replayCorpus = {
     ['protected recursive extent', 'defaultReplay.test.ts'],
     ['first checkpoint restored after a failed Solve', 'defaultReplay.test.ts'],
     ['refused default', 'defaultReplay.test.ts'],
+    ['fixed reach beside unrelated gated siblings (page-row work)', 'gatedCheckpointRows.test.ts'],
   ],
-  reachedView: [...reachedViewReplays, ...publicationSpliceReplays],
+  reachedView: [...reachedViewReplays, ...publicationSpliceReplays, ...flagFailureReplays],
 } satisfies {
   scale: readonly [string, import('../../../scale-table/fixtures/scenarios/defaultScenarios').DefaultScenario, string, string][];
   producer: readonly [string, ReplayScene][];

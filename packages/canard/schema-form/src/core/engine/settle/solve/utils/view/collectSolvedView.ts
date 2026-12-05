@@ -203,13 +203,18 @@ export const collectSolvedView = (
   const changedChildren = canBorrow ? checkpoint.readChangedPublicationChildren() : undefined;
   const priorGeometry = checkpoint.predecessor;
   const priorFlags = previousRuns?.flags;
-  const affectedFlags = canBorrow && priorGeometry && priorFlags && previousRuns
-    ? readAffectedFlagOccurrences(previousRuns.flagReaders.affected(
-        readChangedFlagInputs(input, priorGeometry, previousView?.output, rootOutput, invalidations, solution.computed.keys()),
-      ), priorFlags)
-    : undefined;
+  const gateOutputs = new Set<string>();
   const gateTargets = canBorrow && input.canonicalBindings
-    ? indexPublicationGateTargets(input.canonicalBindings.owner, checkpoint.changedPublicationGates, solution.outcomes)
+    ? indexPublicationGateTargets(input.canonicalBindings.owner, checkpoint.changedPublicationGates, solution.outcomes, gateOutputs)
+    : undefined;
+  const affectedFlagInstances = canBorrow && priorGeometry && previousRuns
+    ? previousRuns.flagReaders.affected(readChangedFlagInputs(
+        input, priorGeometry, previousView?.output, rootOutput,
+        invalidations, solution.computed.keys(), gateOutputs,
+      ))
+    : undefined;
+  const affectedFlags = affectedFlagInstances && priorFlags
+    ? readAffectedFlagOccurrences(affectedFlagInstances, priorFlags)
     : undefined;
   let unsafe = 0;
   const charged = new Set<string>();
@@ -261,7 +266,8 @@ export const collectSolvedView = (
       (source.instance !== undefined && input.memory.get(source.instance)?.derivedKey !== undefined))
       unsafe++;
     const kept = borrowedCheckpointReadings.get(field);
-    if (kept && !current.isOverwritten && kept.parent === parent?.instance &&
+    if (kept && !affectedFlagInstances?.has(kept.instance) &&
+      !current.isOverwritten && kept.parent === parent?.instance &&
       source.instance === kept.instance && checkpoint.canKeepReading(source.slot, kept) &&
       input.memory.get(kept.instance)?.derivedKey === undefined &&
       !solution.computed.has(source.slot) &&
@@ -597,7 +603,7 @@ export const collectSolvedView = (
     rootValue: rootOutput,
     rootJSONSchema: root.schema,
   }, borrowedCount ? checkpoint.openBorrowedReadings() : undefined, borrowedCount
-    ? createBorrowedObservations(captures, rootOutput, expressions, flagEvaluator.read, flagFacts, borrowed, borrowedCount)
+    ? createBorrowedObservations(captures, rootOutput, expressions, flagEvaluator.read, flagFacts, affectedFlagInstances, borrowed, borrowedCount)
     : undefined);
   if (loadTypes && borrowedTypes.length) bindBorrowedLoadTypes(loadTypes, borrowedTypes, fields, coordinates.order);
   contexts.bindFields(fields);
