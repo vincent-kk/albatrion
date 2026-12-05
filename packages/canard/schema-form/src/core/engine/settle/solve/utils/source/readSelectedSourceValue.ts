@@ -3,6 +3,7 @@ import type { ModelValue } from '../../../types/modelData';
 import type { SolveInput } from '../../../types/solve';
 import type { FieldSource } from '../../../types/sourceState';
 import { readSourceContainer } from '../../../utils/sources/readSourceContainer';
+import { rememberCompoundValue } from '../projection/compoundValue/rememberCompoundValue';
 import { bindSourceReading } from './readSelectedSourceValue/bindSourceReading';
 import { materializeSourceReading } from './readSelectedSourceValue/materializeSourceReading';
 import type { SourceReadingIndex } from './readSelectedSourceValue/sourceReading';
@@ -40,7 +41,6 @@ export function readSelectedSourceValue(
   if (!stores) sourceReadings.set(scope, (stores = new WeakMap()));
   let index = stores.get(input.sources);
   if (!index) stores.set(input.sources, (index = new WeakMap()));
-  return materializeSourceReading(
-    bindSourceReading(input, source, container, layouts, index).reading,
-  );
+  const { reading } = bindSourceReading(input, source, container, layouts, index);
+  return rememberCompoundValue(materializeSourceReading(reading), reading);
 }

@@ -1,6 +1,9 @@
 import type { LoopCharge } from '../../../../types/loopCharge';
 import type { ProjectedField } from '../../../../types/projectedField';
 import type { LayoutProjectionState } from '../../../../types/projectionState';
+import { findProjectedField } from '../../../projection/findProjectedField';
+import { rebindHeldFormula } from './replayHeldComponent/rebindHeldFormula';
+import { readEquationInputs } from '../../readEquationInputs';
 import { readHeldSweep } from './replayHeldComponent/readHeldSweep';
 import type { RegisterEvidence } from './readCheckpointComponent';
 
@@ -30,8 +33,15 @@ export function replayHeldComponent(
   if (!held) return undefined;
   for (const [ordinal, register] of evidence.entries()) {
     const { key } = register.member.rule;
-    if (register.kind === 'derived')
-      state.computed.reuse(register.member.rule.source.slot, register.cell);
+    if (register.kind === 'derived') {
+      const { pointer, source } = register.member.rule;
+      const field = findProjectedField(held.root, pointer);
+      const tuple = held.root === root
+        ? held.charges[ordinal] : readEquationInputs(state, register.member, held.root);
+      const inputs = tuple[2];
+      if (!field || !Array.isArray(inputs)) throw new Error('Missing certified held formula inputs');
+      state.computed.reuse(source.slot, rebindHeldFormula(register.cell, field.held, inputs));
+    }
     if (!budget.has(key)) budget.set(key, { count: 1, inputs: held.charges[ordinal] });
   }
   return held.root;

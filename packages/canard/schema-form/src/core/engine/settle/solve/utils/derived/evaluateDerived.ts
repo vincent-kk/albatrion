@@ -10,20 +10,22 @@ import {
 import { fillProtectedValue } from '../../../utils/loadProtection/fillProtectedValue';
 import { isLoadScope } from '../../../utils/loadProtection/isLoadScope';
 import { readProtectedValue } from '../../../utils/loadProtection/readProtectedValue';
-import { sameModelValue } from '../../../utils/readings/sameModelValue';
 import {
   CYCLIC_INPUT,
   copyCallerInput,
 } from '../../../utils/writes/copyCallerInput';
 import type { BoundDerived } from '../../types/boundDerived';
+import type { CertifiedInstalledFormula } from '../../types/certifiedInstalledFormula';
 import type { DerivedResult } from '../../types/derivedResult';
 import type { ProjectedField } from '../../types/projectedField';
 import type { ProjectionState } from '../../types/projectionState';
 import { findProjectedField } from '../projection/findProjectedField';
 import { readProjectedProtectionTypes } from '../projection/readProjectedProtectionTypes';
 import { readProjectionOutput } from '../projection/readProjectionOutput';
+import { shareCompoundReadPages } from '../projection/compoundValue/shareCompoundReadPages';
 import { isAtOrBelow } from '../selection/isAtOrBelow';
 import { evaluateTupleElement } from './evaluateTupleElement';
+import { sameDerivedReadKey } from './sameDerivedReadKey';
 
 /**
  * Evaluate the winning stale formula with incoming memory held fixed.
@@ -33,7 +35,7 @@ import { evaluateTupleElement } from './evaluateTupleElement';
  * @returns Register value, no register for an unselected formula, or a held failure
  */
 export const evaluateDerived = (
-  state: ProjectionState,
+  state: ProjectionState & CertifiedInstalledFormula,
   rule: BoundDerived,
   root: ProjectedField,
 ): DerivedResult | undefined => {
@@ -47,11 +49,15 @@ export const evaluateDerived = (
   const read = (path: string): unknown =>
     readPointerSegment(path, 0) === PointerOperator.Context
       ? input.context
-      : readProjectionOutput(root, path);
+      : readProjectionOutput(root, path, true);
   const instance = field.source.instance;
   const prior = instance === undefined ? undefined : input.memory.get(instance)?.derivedKey;
   const declaration = rule.expression.schemaPath;
   const inputs = rule.reads.map(read);
+  if (state.installedFormulaSlot === rule.source.slot && prior?.declaration === declaration)
+    for (const [ordinal, value] of inputs.entries())
+      if (readPointerSegment(rule.reads[ordinal], 0) !== PointerOperator.Context)
+        shareCompoundReadPages(prior.inputs[ordinal], value);
   const key =
     prior?.declaration === declaration &&
     prior.inputs.length === inputs.length &&
@@ -63,7 +69,7 @@ export const evaluateDerived = (
   const stale =
     instance === undefined ||
     !input.previouslyLiveInstances.has(instance) ||
-    !sameModelValue(prior, key) ||
+    !sameDerivedReadKey(prior, key) ||
     input.invalidatedAncestors.some((path) => {
       const pointer = path.reduce<string>(appendSegment, '');
       return pointer !== field.pointer && isAtOrBelow(pointer, field.pointer);

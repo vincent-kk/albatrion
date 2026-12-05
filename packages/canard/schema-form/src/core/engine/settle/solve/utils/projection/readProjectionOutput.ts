@@ -6,14 +6,16 @@ import type { ProjectedField } from '../../types/projectedField';
 import { readObjectContribution } from './assembleFieldProjection/objectProjection';
 import { readArrayContribution } from './assembleFieldProjection/readArrayContribution';
 import { arrayProjections, objectProjections } from './utils/projectionReadings';
+import { rememberCompoundValue } from './compoundValue/rememberCompoundValue';
 
 /**
  * Resolve a published address without assembling the unobserved object ancestors.
  * @param root - Current projection version
  * @param pointer - Bound canonical data address
+ * @param observe - Whether a register consumes the returned immutable value
  * @returns Output of the selected route, preserving own-key and array semantics
  */
-export function readProjectionOutput(root: ProjectedField, pointer: string): ModelValue {
+export function readProjectionOutput(root: ProjectedField, pointer: string, observe?: true): ModelValue {
   let field = root;
   let offset = 0;
   const parts = parsePointerSegments(pointer);
@@ -27,7 +29,11 @@ export function readProjectionOutput(root: ProjectedField, pointer: string): Mod
       : array && readArrayContribution(array, name, offset + 1 < parts.length);
     if (!contribution) break;
     if ('child' in contribution) field = contribution.child;
-    else return readOutput(contribution.value, joinPointer(parts.slice(offset + 1)));
+    else {
+      const value = readOutput(contribution.value, joinPointer(parts.slice(offset + 1)));
+      return observe ? rememberCompoundValue(value) : value;
+    }
   }
-  return readOutput(field.output, offset === 0 ? pointer : joinPointer(parts.slice(offset)));
+  const value = readOutput(field.output, offset === 0 ? pointer : joinPointer(parts.slice(offset)));
+  return observe ? rememberCompoundValue(value) : value;
 }

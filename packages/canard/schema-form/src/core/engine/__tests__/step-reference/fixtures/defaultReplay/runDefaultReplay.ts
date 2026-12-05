@@ -27,6 +27,8 @@ export function runDefaultReplay(scene: ReplayScene) {
   const outcomes: ReplayProperties[] = [];
   const solves: ReplayProperties[] = [];
   const pendingFormulaCalls: string[] | undefined = scene.observeFormulaCalls ? [] : undefined;
+  const pendingHeldFormulas: string[] | undefined = scene.observeHeldFormulas ? [] : undefined;
+  const pendingHeldArgumentChanges: string[] | undefined = scene.observeHeldFormulas ? [] : undefined;
   const references: ReplayReferences = {
     objects: new WeakMap(), slots: new Set(), lookups: [], nextCapture: 0,
   };
@@ -43,6 +45,8 @@ export function runDefaultReplay(scene: ReplayScene) {
     captured: new WeakMap(),
     references,
     formulaCalls: pendingFormulaCalls,
+    heldFormulas: pendingHeldFormulas,
+    heldFormulaArgumentChanges: pendingHeldArgumentChanges,
     ...(scene.latePaths && { late: {
       views: [], outcomes: [], edges: [], stages: [], borrowed: new Set<string>(), observedBorrowed: new Set<string>(),
     } }),
@@ -80,6 +84,8 @@ export function runDefaultReplay(scene: ReplayScene) {
     }
     const outputs = [root.outputValue];
     const formulaCalls = pendingFormulaCalls && [pendingFormulaCalls.splice(0)];
+    const heldFormulas = pendingHeldFormulas && [pendingHeldFormulas.splice(0)];
+    const heldFormulaArgumentChanges = pendingHeldArgumentChanges && [pendingHeldArgumentChanges.splice(0)];
     const operationErrors: unknown[] = [];
     for (const operation of scene.operations ?? []) {
       let failure: unknown;
@@ -121,12 +127,17 @@ export function runDefaultReplay(scene: ReplayScene) {
       operationErrors.push(failure);
       outputs.push(root.outputValue);
       if (formulaCalls && pendingFormulaCalls) formulaCalls.push(pendingFormulaCalls.splice(0));
+      if (heldFormulas && pendingHeldFormulas) heldFormulas.push(pendingHeldFormulas.splice(0));
+      if (heldFormulaArgumentChanges && pendingHeldArgumentChanges)
+        heldFormulaArgumentChanges.push(pendingHeldArgumentChanges.splice(0));
     }
     const late = scene.latePaths && readLateReplay(replayObserver.current, scene.latePaths, scene.lateStage);
     return {
       frames, reports, thrown, thrownCode, outputs, outcomes, solves, references, operationErrors,
       late, lateBorrowed: [...(replayObserver.current.late?.borrowed ?? [])],
       formulaCalls,
+      heldFormulas,
+      heldFormulaArgumentChanges,
       observedBorrowed: [...(replayObserver.current.late?.observedBorrowed ?? [])],
       output: root.outputValue,
     };

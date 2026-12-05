@@ -1,6 +1,7 @@
 import type { InstanceId } from '../../../types/address';
 import type { DerivedAdvance } from '../../../types/solve';
 import { sameModelValue } from '../../../utils/readings/sameModelValue';
+import { sameDerivedReadKey } from '../derived/sameDerivedReadKey';
 import type { DerivedResult } from '../../types/derivedResult';
 import type { ProjectedField } from '../../types/projectedField';
 
@@ -27,7 +28,7 @@ export function readDerivedAdvance(
     (result.value !== undefined && isOverwritten) ||
     ((result.isFormula || result.isInitialHold) &&
       !sameModelValue(field.held, result.value));
-  if (!sameModelValue(previous, result.key) || writesSource)
+  if (!sameDerivedReadKey(previous, result.key) || writesSource)
     return {
       instance,
       key: result.key,

@@ -1,12 +1,14 @@
-import { appendSegment } from '@/schema-form/helpers/jsonPointer';
+import { appendSegment, PointerOperator, readPointerSegment } from '@/schema-form/helpers/jsonPointer';
 
 import { isLoadScope } from '../../../../../utils/loadProtection/isLoadScope';
-import { sameModelValue } from '../../../../../utils/readings/sameModelValue';
 import type { DerivedResult } from '../../../../types/derivedResult';
 import type { Equation } from '../../../../types/equation';
 import type { ProjectedField } from '../../../../types/projectedField';
 import type { ProjectionState } from '../../../../types/projectionState';
 import { findProjectedField } from '../../../projection/findProjectedField';
+import { rememberCompoundValue } from '../../../projection/compoundValue/rememberCompoundValue';
+import { samePageBackedValue } from '../../../projection/compoundValue/samePageBackedValue';
+import { sameDerivedReadKey } from '../../../derived/sameDerivedReadKey';
 import { isAtOrBelow } from '../../../selection/isAtOrBelow';
 import { readEquationInputs } from '../../readEquationInputs';
 import type { RegisterCell } from '../../../../types/checkpointRegister';
@@ -38,8 +40,8 @@ export function readHeldCertificate(
     instance === undefined ||
     !input.previouslyLiveInstances.has(instance) ||
     held.strategy !== field.strategy ||
-    !Object.is(held.value, field.held) ||
-    !sameModelValue(input.memory.get(instance)?.derivedKey, held.key) ||
+    !samePageBackedValue(rememberCompoundValue(held.value), rememberCompoundValue(field.held)) ||
+    !sameDerivedReadKey(input.memory.get(instance)?.derivedKey, held.key) ||
     isLoadScope(field.openingLoad, rule.source.path) ||
     isLoadScope(input.load, rule.source.path) ||
     input.invalidatedAncestors.some((path) => {
@@ -51,7 +53,10 @@ export function readHeldCertificate(
   const actual = tuple[2];
   if (!Array.isArray(actual) || actual.length !== held.key.inputs.length)
     return undefined;
-  return actual.every((value, ordinal) => Object.is(value, held.key.inputs[ordinal]))
+  return actual.every((value, ordinal) =>
+    readPointerSegment(rule.reads[ordinal], 0) === PointerOperator.Context
+      ? Object.is(value, held.key.inputs[ordinal])
+      : samePageBackedValue(held.key.inputs[ordinal], rememberCompoundValue(value)))
     ? tuple
     : undefined;
 }

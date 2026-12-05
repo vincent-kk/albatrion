@@ -17,7 +17,7 @@ const schema: ReplayScene['schema'] = {
 };
 
 /** Scalar register failure, recovery and actual expression work in a reachable record. */
-export const borrowedFormulaReplays = {
+export const borrowedFormulaReplays: Readonly<Record<'retry' | 'control', ReplayScene>> = {
   retry: {
     recordOperationErrors: true,
     schema,
@@ -41,4 +41,4 @@ export const borrowedFormulaReplays = {
       { kind: 'write', path: '/outside', value: 1 },
     ],
   },
-} satisfies Readonly<Record<string, ReplayScene>>;
+};
