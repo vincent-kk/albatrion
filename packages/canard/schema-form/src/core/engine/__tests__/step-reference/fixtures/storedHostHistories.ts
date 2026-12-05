@@ -344,6 +344,10 @@ export const histories: Record<string, Journey[]> = {
       operations: [load({ q: { p: { a: 'k' } } }), write('/q/p', { a: 'v' })],
     },
   ],
+  existingLeaf: [{
+    schema: form(p),
+    operations: [load({ p: { a: 'held' } }), write('/p/a', 'changed'), write('/p/a', undefined)],
+  }],
   routes: [
     { schema: form(p), operations: [load({ p: { a: 'k' } })] },
     { schema: form(p), operations: [start, write('/p', { a: 'k' })] },
@@ -437,6 +441,7 @@ export const expected: Record<string, Expected[]> = {
       inputs: [undefined, undefined],
     },
   ],
+  existingLeaf: [{ types: [['object'], ['object'], ['null']], inputs: [{ a: 'held' }, { a: 'changed' }, {}] }],
   routes: [
     { types: [['object']], inputs: [{ a: 'k' }] },
     { types: [['null'], ['object']], inputs: [{}, { a: 'k' }] },
