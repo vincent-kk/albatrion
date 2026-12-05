@@ -107,13 +107,14 @@ function reads(
     return true;
   if (
     reader.kind === 'gate' &&
-    [...reader.rawConditionInputs.values()].some((target) =>
-      writer.kind === 'derived'
-        ? atOrBelow(writer.field.path, target.path)
+    [...reader.rawConditionInputs].some(([index, target]) => {
+      const readsStored = reader.storedConditionInputs?.includes(index);
+      return writer.kind === 'derived'
+        ? !readsStored && atOrBelow(writer.field.path, target.path)
         : writer.branches.some((branch) =>
-            branch.some((patch) => affectsRaw(patch, target.path)),
-          ),
-    )
+            branch.some((patch) => affectsRaw(patch, target.path, readsStored)),
+          );
+    })
   )
     return true;
   if (reader.kind !== 'derived') return false;

@@ -175,6 +175,9 @@ export function compileSchema(
       properties: new Map(),
       gates: [],
       declarations,
+      ...(declarations.some(({ schema, fragment }) =>
+        !fragment && schemaRecord(schema.controls ?? {}, 'controls').derived !== undefined,
+      ) && { hasDerivedTarget: true }),
       staticNodeTypes: readAuthoredKinds(
         inputs,
         declarations,
@@ -337,7 +340,6 @@ export function compileSchema(
       !runtime.some(({ strategyStatement }) => strategyStatement === 'branch')
     ) {
       template.isTerminal = true;
-      return template;
     }
     const scope = recurring
       ? {

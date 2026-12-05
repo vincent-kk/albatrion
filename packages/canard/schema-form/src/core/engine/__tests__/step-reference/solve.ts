@@ -15,6 +15,7 @@ import type {
 import { readAddress } from './readAddress';
 import { readFormOutput } from './readFormOutput';
 import { readProjection } from './readProjection';
+import { readStoredCondition } from './readStoredCondition';
 import { same } from './same';
 import {
   CYCLIC_WRITE_INPUT,
@@ -327,7 +328,9 @@ export function solve(
       const rawField =
         rule.kind === 'gate' ? rule.rawConditionInputs.get(index) : undefined;
       return rawField
-        ? projection.raw.get(rawField.slot.id)
+        ? rule.kind === 'gate' && rule.storedConditionInputs?.includes(index)
+          ? readStoredCondition(rawField, projection)
+          : projection.raw.get(rawField.slot.id)
         : read(path, target);
     });
     if (rule.kind === 'gate') {

@@ -16,7 +16,7 @@ export function conditionExpression(
   const predicate = provider(schema);
   const names = conditionReadNames(schema);
   return names === undefined
-    ? { paths: ['.'], run: ([view]) => predicate?.(view) }
+    ? { paths: ['.'], wholeHostInputs: [0], run: ([view]) => predicate?.(view) }
     : {
         paths: names.map((name) => append('.', name)),
         run: (values) =>
