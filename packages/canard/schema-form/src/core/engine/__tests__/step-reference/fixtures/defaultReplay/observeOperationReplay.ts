@@ -18,6 +18,8 @@ export function observeOperationReplay(
     ts.ScriptKind.TS,
   );
   const points = new Map<string, { at: number; text: string }>();
+  const returns: { at: number; text: string }[] = [];
+  const solved: number[] = [];
   const add = (
     stage: string,
     at: number,
@@ -54,6 +56,15 @@ export function observeOperationReplay(
     return false;
   };
   const visit = (node: ts.Node) => {
+    if (ts.isReturnStatement(node) && node.expression) {
+      let scope = node.parent;
+      while (scope && !ts.isFunctionLike(scope)) scope = scope.parent;
+      if (scope === operation)
+        returns.push(
+          { at: node.expression.getStart(file), text: 'observeReplayOutcome(' },
+          { at: node.expression.end, text: ')' },
+        );
+    }
     if (ts.isVariableStatement(node))
       for (const declaration of node.declarationList.declarations) {
         const initializer = declaration.initializer;
@@ -78,6 +89,14 @@ export function observeOperationReplay(
       member(node.expression.right, 'result', 'diagnostic')
     )
       add('failed-solve', node.end, 'diagnostic', 'undefined', '{ budget }');
+    if (
+      ts.isExpressionStatement(node) &&
+      ts.isBinaryExpression(node.expression) &&
+      node.expression.operatorToken.kind === ts.SyntaxKind.EqualsToken &&
+      name(node.expression.left, 'current') &&
+      member(node.expression.right, 'result', 'view')
+    )
+      solved.push(node.end);
     if (
       methodStatement(node, 'marks', 'add') &&
       ts.isBlock(node.parent) &&
@@ -126,6 +145,9 @@ export function observeOperationReplay(
   );
   if (!operation) throw new Error(`Missing ${variant} operation function`);
   visit(operation);
+  if (solved.length !== 1)
+    throw new Error(`Expected one installed Solve observation in the ${variant} graph`);
+  returns.push({ at: solved[0], text: '\nobserveSolvedReplay(current);\n' });
   const expected = [
     'choice',
     'suppressed-choice',
@@ -138,7 +160,7 @@ export function observeOperationReplay(
   if (absent.length)
     throw new Error(`Missing ${variant} replay boundaries: ${absent.join(', ')}`);
   let result = source;
-  for (const { at, text } of [...points.values()].sort((a, b) => b.at - a.at))
+  for (const { at, text } of [...points.values(), ...returns].sort((a, b) => b.at - a.at))
     result = result.slice(0, at) + text + result.slice(at);
   return result;
 }

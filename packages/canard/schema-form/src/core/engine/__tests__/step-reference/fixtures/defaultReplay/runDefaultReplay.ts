@@ -6,8 +6,10 @@ import {
 import { FormErrorCode, SchemaFormError } from '@/schema-form/errors';
 
 import { ValidationMode } from '../../../../types/state';
+import type { ReplayProperties } from './captureReplayProperties';
 import { replayObserver } from './defaultReplayObserver';
 import { encodeReplayData } from './encodeReplayData';
+import { labelAuthoredFunctions } from './labelAuthoredFunctions';
 import type { ReplayFrame, ReplayScene } from './types';
 
 /**
@@ -18,12 +20,19 @@ import type { ReplayFrame, ReplayScene } from './types';
 export function runDefaultReplay(scene: ReplayScene) {
   const frames: ReplayFrame[] = [];
   const reports: unknown[] = [];
+  const outcomes: ReplayProperties[] = [];
+  const solves: ReplayProperties[] = [];
   replayObserver.current = {
     frames,
     identities: new WeakMap(),
     next: 0,
     schemas: new Map(),
     contexts: new Map(),
+    authored: labelAuthoredFunctions(scene),
+    compiled: new Map(),
+    outcomes,
+    solves,
+    captured: new WeakMap(),
   };
   try {
     const root = buildFieldNodeTree({
@@ -39,15 +48,18 @@ export function runDefaultReplay(scene: ReplayScene) {
       },
     });
     let thrown: unknown;
+    let thrownCode: FormErrorCode | undefined;
     try {
       mountFieldNode(root, undefined, undefined, { deferValidation: false });
     } catch (error) {
       if (
         !(error instanceof SchemaFormError) ||
-        error.code !== FormErrorCode.BudgetExceeded
+        (error.code !== FormErrorCode.BudgetExceeded &&
+          error.code !== FormErrorCode.RecursiveShapeDiverged)
       )
         throw error;
       thrown = encodeReplayData(error);
+      thrownCode = error.code;
     }
     const outputs = [root.outputValue];
     for (const operation of scene.operations ?? []) {
@@ -62,7 +74,7 @@ export function runDefaultReplay(scene: ReplayScene) {
       }
       outputs.push(root.outputValue);
     }
-    return { frames, reports, thrown, outputs, output: root.outputValue };
+    return { frames, reports, thrown, thrownCode, outputs, outcomes, solves, output: root.outputValue };
   } finally {
     replayObserver.current = undefined;
   }

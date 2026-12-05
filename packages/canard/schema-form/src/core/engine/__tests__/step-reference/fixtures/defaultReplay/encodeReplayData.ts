@@ -10,13 +10,14 @@ export function encodeReplayData(
   identity?: (value: object) => number,
   seen = new Map<object, number>(),
 ): unknown {
-  if (typeof value === 'function') return ['function'];
   if (typeof value === 'symbol') return ['symbol', value.description];
-  if (typeof value !== 'object' || value === null) return value;
+  if ((typeof value !== 'object' && typeof value !== 'function') || value === null)
+    return value;
   const prior = seen.get(value);
   if (prior !== undefined) return ['ref', prior];
   const id = identity?.(value) ?? seen.size;
   seen.set(value, id);
+  if (typeof value === 'function') return ['callable', id];
   const encode = (item: unknown) => encodeReplayData(item, identity, seen);
   if (value instanceof Map)
     return [
