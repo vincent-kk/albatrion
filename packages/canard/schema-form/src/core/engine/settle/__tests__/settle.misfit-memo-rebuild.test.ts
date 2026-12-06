@@ -81,6 +81,7 @@ describe('L2 (b) VALUE-037 the misfit memo is rebuilt only when the misfit set c
       expect(memoRows(root), label).toEqual(
         freshRows(root.runtime.misfitPaths),
       );
+      // Observed: a node hands out these paths (readFieldNodeMisfits.ts, read by FieldNode.ts).
       const after = root.runtime.misfitsMemo?.get('')?.paths;
       if (changed === true) expect(after, label).not.toBe(before);
       else if (changed === false) expect(after, label).toBe(before);

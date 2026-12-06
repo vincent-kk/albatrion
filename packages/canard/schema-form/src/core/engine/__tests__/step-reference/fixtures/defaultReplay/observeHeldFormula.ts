@@ -10,6 +10,7 @@ import { replayObserver } from './defaultReplayObserver';
 export function observeHeldFormula(pointer: string, prior: readonly unknown[], current: unknown): void {
   const observer = replayObserver.current;
   observer?.heldFormulas?.push(pointer);
+  // Observed: the arguments are what the authored formula receives, so a new argument object is a change.
   if (Array.isArray(current) && current.some((value, index) => !Object.is(value, prior[index])))
     observer?.heldFormulaArgumentChanges?.push(pointer);
 }

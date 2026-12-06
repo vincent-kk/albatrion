@@ -65,6 +65,7 @@ it.each(forms)(
     );
     expect(before).toMatchObject({ title: 'disabled' });
     expect(enabled).toMatchObject({ title: 'enabled' });
+    // Observed: queueSchemaEvent.ts emits a schema event when the node's effective schema object changes.
     expect(after).toBe(before);
   },
 );

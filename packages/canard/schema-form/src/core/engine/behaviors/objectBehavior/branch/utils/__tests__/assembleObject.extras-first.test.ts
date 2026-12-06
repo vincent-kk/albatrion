@@ -116,6 +116,7 @@ it.each([3, 1000])(
       expectEquivalent(next, baselineNext);
       expect(hint).toEqual(baselineHint);
       expect(hint.isIncremental).toBe(true);
+      // Observed: the assembled object becomes the node's value, so reusing it is a consumer-visible identity.
       expect(Object.is(next, actual)).toBe(Object.is(baselineNext, baseline));
       const full = assembleObject(node, children);
       const baselineFull = assembleObjectBaseline(baselineNode, children);

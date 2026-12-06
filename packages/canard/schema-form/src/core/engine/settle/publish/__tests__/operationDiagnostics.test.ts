@@ -167,6 +167,7 @@ it('keeps the same stable diagnostics and emits no update for consecutive clean 
   dispatchSetValue(root, { input: 'clean' });
   dispatchMount(root, { input: 'other' });
 
+  // Observed: queuePublishedChanges.ts:85 sends UpdateDiagnostics when the diagnostics object changes.
   expect(runtime.diagnostics).toBe(diagnostics);
   expect(listener).not.toHaveBeenCalled();
 });

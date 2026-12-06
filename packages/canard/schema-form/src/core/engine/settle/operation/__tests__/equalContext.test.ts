@@ -35,6 +35,8 @@ it('leaves no trace for a context equal to the current one and settles a differe
     option: WriteOption.Overwrite,
   });
   expect(equal).toMatchObject({ kind: 'settled', published: baseline, reports: [] });
+  // Observed: publishRecordOutcome.ts:78 reads `published === previous` to decide what consumers are told, and
+  // operation.ts:257 keeps the baseline the next operation starts from.
   expect(state.baseline).toBe(baseline);
   expect(label.calls).toBe(calls);
   const different = operation(state, {

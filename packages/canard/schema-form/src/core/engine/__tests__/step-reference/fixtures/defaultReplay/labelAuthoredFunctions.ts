@@ -1,5 +1,6 @@
 /**
- * Label author-owned functions before compilation or mounting has used them.
+ * Label author-owned functions before compilation or mounting has used them. Observed: an authored function is
+ * handed back to its author unchanged (rule B1 class 2), so its identity is compared with the base.
  * @param input - Shared authored schema and operation values
  * @returns Stable labels independent of the order in which handlers fire
  */

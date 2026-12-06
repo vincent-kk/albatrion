@@ -35,6 +35,8 @@ export function compareSettlementMemory(
   expect(actual.key, path + ' derived key').toStrictEqual(
     key && { declaration, inputs: key.inputs },
   );
+  // Kept as exposed: no search showed the settings unreachable from a node, and the authored declaration is
+  // handed back unchanged (rule B1 class 2).
   expect(field.settings?.derived, path + ' published derived settings').toBe(
     declaration,
   );
