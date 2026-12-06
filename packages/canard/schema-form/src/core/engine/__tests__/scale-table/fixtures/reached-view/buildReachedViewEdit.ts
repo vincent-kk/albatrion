@@ -8,6 +8,7 @@ import { mountFormulaRecordsEdit } from './mountFormulaRecordsEdit';
 import { mountFormulaEligibilityEdit } from './mountFormulaEligibilityEdit';
 import { mountOriginRecordsEdit } from './mountOriginRecordsEdit';
 import { mountCompoundInputEdit } from './mountCompoundInputEdit';
+import { mountNotLiveRecordsEdit } from './mountNotLiveRecordsEdit';
 import type { ReachedViewScenario } from './ReachedViewScenario';
 
 /**
@@ -26,6 +27,8 @@ export function buildReachedViewEdit(
     return mountFormulaEligibilityEdit(width, scenario);
   if (scenario === 'formula-origin') return mountOriginRecordsEdit(width);
   if (scenario === 'compound-input') return mountCompoundInputEdit(width);
+  if (scenario === 'inactive-records' || scenario === 'gated-inner-records')
+    return mountNotLiveRecordsEdit(width, scenario);
   if (scenario === 'formula-records' || scenario === 'formula-input')
     return mountFormulaRecordsEdit(width, scenario === 'formula-input');
   const properties: Record<string, AuthoredSchema> = {};
