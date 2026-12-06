@@ -294,7 +294,7 @@ export async function buildReachedViewTrial(baseline?: string): Promise<typeof m
               `((reachedViewTrialState.current && (++reachedViewTrialState.current.radixDigitReads, ++reachedViewTrialState.current.${source})), ${match})`);
           }
         } else if (file === 'solve/utils/projection/candidate/rows/utils/publication/PublicationLinks.ts') {
-          const lookup = 'this.__pages__.read(key >> 4)';
+          const lookup = 'this.__pages__.read(Math.floor(key / KEYS_PER_PAGE))';
           // Contributor sequences keep links here too; reads inside PreorderContributors are theirs.
           replace(`const page = ${lookup};`, `const page = (() => {
             const counts = reachedViewTrialState.current;
@@ -345,8 +345,10 @@ export async function buildReachedViewTrial(baseline?: string): Promise<typeof m
               } });
             }`;
         } else if (file === 'solve/utils/projection/candidate/rows/utils/publication/createPublicationBranch.ts') {
-          replace('    id: nextBranch++,', `    id: ((reachedViewTrialState.current && (reachedViewTrialState.current.contributorIdsIssued =
-              Math.max(reachedViewTrialState.current.contributorIdsIssued, nextBranch + 1))), nextBranch++),`);
+          // A branch is keyed by a handle of the pair it separates, so a contributor branch keys no id beyond those issued.
+          replace('    key: boundary,', `    key: ((reachedViewTrialState.current && reachedViewTrialState.contributorDepth > 0 &&
+              (reachedViewTrialState.current.contributorIdsIssued =
+                Math.max(reachedViewTrialState.current.contributorIdsIssued, boundary + 1))), boundary),`);
         } else if (file === 'solve/utils/checkpoint/pageTree.ts') {
           const descent = '    const digit = Math.floor((address - page.start) / page.stride);';
           replace(descent, `    if (reachedViewTrialState.current && reachedViewTrialState.linkDepth)

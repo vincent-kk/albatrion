@@ -1,6 +1,7 @@
 import type { InstanceId } from '../../../../../types/address';
 import { PublicationLinks } from './utils/publication/PublicationLinks';
 import type { PublicationBranch, PublicationNode } from './utils/publication/PublicationNode';
+import { PublicationSlot } from './utils/publication/PublicationSlot';
 import { publicationSize } from './utils/publication/publicationSize';
 import { readPublicationAt } from './utils/publication/readPublicationAt';
 import { readPublicationFirst } from './utils/publication/readPublicationFirst';
@@ -62,11 +63,10 @@ export class PublicationOrder {
   position(instance: InstanceId): number | undefined {
     if (this.__root__ === instance) return 0;
     let node: PublicationNode = instance;
-    let parent = this.__links__.read(instance, false);
+    let parent = this.__links__.read(instance, PublicationSlot.Leaf);
     if (!parent) return undefined;
     let rank = 0;
-    // Every linked branch has a split: an order holds no holes (__relink__ refuses them).
-    for (; parent; parent = parent.split === undefined ? undefined : this.__links__.read(parent.split, true)) {
+    for (; parent; parent = this.__links__.read(parent.key, parent.slot)) {
       if (parent.right === node) rank += publicationSize(parent.left);
       node = parent;
     }
@@ -84,11 +84,12 @@ export class PublicationOrder {
     if (this.__root__ === root) return this;
     const links = this.__links__.edit();
     for (const instance of departed) {
-      links.write(instance, false, undefined);
-      links.write(instance, true, undefined);
+      links.write(instance, PublicationSlot.Leaf, undefined);
+      links.write(instance, PublicationSlot.RightStart, undefined);
     }
+    // An order holds no holes, so every branch is keyed by the head of its right subtree.
     const first = readPublicationFirst(root);
-    if (first !== undefined) links.write(first, true, undefined);
+    if (first !== undefined) links.write(first, PublicationSlot.RightStart, undefined);
     if (root !== undefined) this.__relink__(root, links);
     return new PublicationOrder(root, links.seal(), bound);
   }
@@ -103,12 +104,12 @@ export class PublicationOrder {
    */
   private __relink__(node: PublicationNode, links: PublicationLinks, parent?: PublicationBranch): void {
     if (typeof node === 'number') {
-      links.write(node, false, parent);
+      links.write(node, PublicationSlot.Leaf, parent);
       return;
     }
-    if ('gap' in node || node.split === undefined) throw new Error('A publication order holds no holes');
-    const before = this.__links__.read(node.split, true);
-    links.write(node.split, true, parent);
+    if ('gap' in node || node.slot !== PublicationSlot.RightStart) throw new Error('A publication order holds no holes');
+    const before = this.__links__.read(node.key, node.slot);
+    links.write(node.key, node.slot, parent);
     if (before && (before.left === node || before.right === node) || this.__root__ === node) return;
     this.__relink__(node.left, links, node);
     this.__relink__(node.right, links, node);

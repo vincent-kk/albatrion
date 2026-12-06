@@ -5,6 +5,7 @@ import { createPublicationGap } from './utils/publication/createPublicationGap';
 import { joinPublication } from './utils/publication/joinPublication';
 import { PublicationLinks } from './utils/publication/PublicationLinks';
 import type { PublicationBranch, PublicationNode } from './utils/publication/PublicationNode';
+import { PublicationSlot } from './utils/publication/PublicationSlot';
 import { publicationSize } from './utils/publication/publicationSize';
 import { publicationWidth } from './utils/publication/publicationWidth';
 import { readPublicationAt } from './utils/publication/readPublicationAt';
@@ -188,7 +189,7 @@ export class PreorderContributors<Value> extends Map<string, Value> {
       sequence = joinPublication(joinPublication(slicePublication(sequence, 0, position), createPublicationGap(1)),
         slicePublication(sequence, position + 1, publicationWidth(sequence)));
       handles.write(id, undefined);
-      links.write(id, false, undefined);
+      links.write(id, PublicationSlot.Leaf, undefined);
     }
     this.__relink__(sequence, links, this.__links__, this.__sequence__);
     this.__sequence__ = sequence;
@@ -403,10 +404,10 @@ export class PreorderContributors<Value> extends Map<string, Value> {
   private __position__(id: number): number | undefined {
     if (this.__sequence__ === id) return 0;
     let node: PublicationNode = id;
-    let parent = this.__links__.read(id, false);
+    let parent = this.__links__.read(id, PublicationSlot.Leaf);
     if (!parent) return undefined;
     let position = 0;
-    for (; parent; parent = this.__links__.read(parent.id, true)) {
+    for (; parent; parent = this.__links__.read(parent.key, parent.slot)) {
       if (parent.right === node) position += publicationWidth(parent.left);
       node = parent;
     }
@@ -530,7 +531,7 @@ export class PreorderContributors<Value> extends Map<string, Value> {
       const key = previous.__handles__.read(id)?.key;
       if (key !== undefined) touched.add(key);
       handles.write(id, undefined);
-      links.write(id, false, undefined);
+      links.write(id, PublicationSlot.Leaf, undefined);
     }
     for (const [id, { claim }] of this.__fresh__) {
       handles.write(id, claim);
@@ -589,7 +590,7 @@ export class PreorderContributors<Value> extends Map<string, Value> {
     const replacedKey = replaced === undefined ? undefined : this.__handles__.read(replaced)?.key;
     if (replaced !== undefined) {
       handles.write(replaced, undefined);
-      links.write(replaced, false, undefined);
+      links.write(replaced, PublicationSlot.Leaf, undefined);
     }
     handles.write(claim.id, claim);
     this.__relink__(sequence, links, this.__links__, this.__sequence__);
@@ -615,7 +616,8 @@ export class PreorderContributors<Value> extends Map<string, Value> {
    * @param before - The predecessor's sealed links, when they are shared
    * @param beforeRoot - The predecessor's sequence root
    * @param parent - Parent of this node in the new sequence
-   * @returns Nothing. Leaves are keyed by handle, branches by branch identity; holes need no link.
+   * @returns Nothing. Leaves are keyed by handle, branches by the handle and slot of the leaf pair they
+   *   separate; holes need no link.
    */
   private __relink__(
     node: PublicationNode | undefined, links: PublicationLinks, before?: PublicationLinks,
@@ -623,12 +625,12 @@ export class PreorderContributors<Value> extends Map<string, Value> {
   ): void {
     if (node === undefined) return;
     if (typeof node === 'number') {
-      links.write(node, false, parent);
+      links.write(node, PublicationSlot.Leaf, parent);
       return;
     }
     if ('gap' in node) return;
-    const prior = before?.read(node.id, true);
-    links.write(node.id, true, parent);
+    const prior = before?.read(node.key, node.slot);
+    links.write(node.key, node.slot, parent);
     if (prior && (prior.left === node || prior.right === node) || (before && beforeRoot === node)) return;
     this.__relink__(node.left, links, before, beforeRoot, node);
     this.__relink__(node.right, links, before, beforeRoot, node);
