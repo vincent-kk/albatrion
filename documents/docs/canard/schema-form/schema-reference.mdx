@@ -44,7 +44,7 @@ The same control value checks apply inside fields entries and fragments, within 
 
 `options.propertyOrder` orders emitted object keys, not fields on screen: listed keys first, then remaining declared keys, then arriving additional keys. It creates no absent values, and integer-like keys still follow JavaScript's key ordering.
 
-Declare virtual groups on an object as `options.virtual: { groupName: { fields: ['first', 'last'] } }`, using existing sibling property names. Do not author a schema with `type: 'virtual'`.
+Declare virtual groups on an object as `options.virtual: { groupName: { fields: ['first', 'last'] } }`, using existing sibling property names. A group's name must differ from every real property of the same object, including properties that its `allOf`, `then`/`else`, `oneOf` and `anyOf` fragments declare; construction refuses a collision with `VirtualNameConflict`. Do not author a schema with `type: 'virtual'`.
 
 A group's `controls.default` and `controls.derived` declare values for its members, not for the group. `default` is a tuple as long as `fields`, whose element `i` is member `i`'s default; another length throws `InvalidControlShape`. `derived` is one expression, with paths relative to the group like its `active`, that returns such a tuple; another result fails like a throwing `derived`. Each element takes the group's place in the [declaration order](#controls), and while the group's `active` is false the elements do not apply.
 

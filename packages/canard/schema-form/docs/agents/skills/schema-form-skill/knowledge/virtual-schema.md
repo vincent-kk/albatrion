@@ -21,6 +21,8 @@
 }
 ```
 
+Name the group differently from every real property of the same object, including properties declared in its `allOf`, `then`/`else`, `oneOf` and `anyOf` fragments and the group's own `fields`. A collision throws `VirtualNameConflict` at form construction, because one path would name both the property and the group.
+
 ## Value Contract
 
 - The virtual field's value is a **tuple ordered by `fields`**: `[startDateValue, endDateValue]`.
