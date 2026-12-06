@@ -7,7 +7,7 @@ const isSource = (holder: object) =>
   Reflect.has(holder, 'slot') && Reflect.has(holder, 'template') && !Reflect.has(holder, 'context');
 /** A terminal-source holder in a reading or in the linked terminalSources maps. */
 const isTerminalSource = (path: string) =>
-  path.endsWith('.terminalSource') || /\.terminalSources(?:\.__successor__)*\{.*\}$/s.test(path);
+  path.endsWith('.terminalSource') || /\.terminalSources(?:\.__successor__)*\{[^{}]*\}$/.test(path);
 /** A reading's handler context. */
 const isReadingContext = (holder: object, path: string) => path.endsWith('.context') && Reflect.has(holder, 'dataPath');
 /** A solved view or a baseline: its `output` is the root output, from which its readings' outputs are read. */

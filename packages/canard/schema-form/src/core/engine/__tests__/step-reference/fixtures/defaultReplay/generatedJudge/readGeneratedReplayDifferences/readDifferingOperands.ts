@@ -14,7 +14,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 /** @param row - Compared operands at this path. @param property - Decode structural capture leaves. */
-export function* readDifferingOperands(row: GeneratedReplayDifference, property: boolean, descendRecords?: true): Iterable<GeneratedReplayDifference> {
+export function* readDifferingOperands(row: GeneratedReplayDifference, property: boolean, descendRecords?: true): IterableIterator<GeneratedReplayDifference> {
   const { actual, expected, path } = row;
   if (isDeepStrictEqual(actual, expected)) return;
   if (property && /^\/\d+\/1$/.test(path) && typeof actual === 'string' && typeof expected === 'string') {
@@ -35,7 +35,7 @@ export function* readDifferingOperands(row: GeneratedReplayDifference, property:
   }
   if (descendRecords && isRecord(actual) && isRecord(expected)) {
     for (const key of new Set([...Object.keys(actual), ...Object.keys(expected)])) {
-      const childPath = path + '/' + key.replaceAll('~', '~0').replaceAll('/', '~1');
+      const childPath = path + '/' + key.replace(/~/g, '~0').replace(/\//g, '~1');
       if ((key in actual) !== (key in expected))
         yield { ...row, path: childPath, actual: key in actual ? ['present', encodeDifferenceOperand(actual[key])] : ['absent'],
           expected: key in expected ? ['present', encodeDifferenceOperand(expected[key])] : ['absent'] };

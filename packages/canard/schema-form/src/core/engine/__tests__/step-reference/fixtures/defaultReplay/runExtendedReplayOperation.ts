@@ -3,10 +3,10 @@ import {
   mountFieldNode,
   reloadFieldNodeForm,
 } from '@/schema-form/core/surface';
-import { assertValidationRootReady } from '@/schema-form/core/engine/validation';
 import type { InactiveValueResolver } from '@/schema-form/core/engine/types/controls';
-import { requireRuntimeFieldNode } from '@/schema-form/core/surface/runtime/requireRuntimeFieldNode';
 import { FieldNodeState } from '@/schema-form/core/engine/types/state';
+
+import { validateReplayOutput } from './validateReplayOutput';
 
 /** Binding, interaction and node-listener operations in the synchronous replay. */
 export type ExtendedReplayOperation =
@@ -30,12 +30,8 @@ export function runExtendedReplayOperation(
   observeHandler?: (args: unknown[]) => void,
 ): void {
   switch (operation.kind) {
-    case 'validate': {
-      // Exercise the engine's whole-schema compilation and synchronous authored verdict.
-      const validate = assertValidationRootReady(requireRuntimeFieldNode(root, true));
-      validate?.(root.outputValue);
-      return;
-    }
+    case 'validate':
+      return validateReplayOutput(root, observeHandler);
     case 'mount':
       mountFieldNode(root, undefined, undefined, { deferValidation: false });
       return;

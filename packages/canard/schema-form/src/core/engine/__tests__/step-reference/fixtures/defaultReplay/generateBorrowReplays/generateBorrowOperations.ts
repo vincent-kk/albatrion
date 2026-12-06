@@ -20,7 +20,9 @@ export function generateBorrowOperations(
   if (mount) operations.push({ kind: 'mount' });
   const tick = () => ({ kind: 'write', path: '/tick', value: 1 + pick(99) } as const);
   // openingCoverageReplayScenes keeps sibling intervals across a terminal opening and later writes.
-  operations.push(tick(), { kind: 'write', path: '/open', value: true });
+  operations.push(tick(), part.features.includes('parent opens boxes')
+    ? { kind: 'load', value: { ...structuredClone(initial), open: true } }
+    : { kind: 'write', path: '/open', value: true });
   const actions = [
     () => [tick()],
     () => {
@@ -64,10 +66,6 @@ export function generateBorrowOperations(
     },
   ];
   // Exercise each composed mechanism once, then mix additional state-valid actions.
-  if (part.features.includes('parent opens boxes')) {
-    operations.push({ kind: 'load', value: { ...structuredClone(initial), open: true } });
-    opening = true;
-  }
   const pending = [...part.actions];
   while (pending.length) operations.push(...pending.splice(pick(pending.length), 1)[0]());
   for (let index = 0, count = 4 + pick(3); index < count; index++)

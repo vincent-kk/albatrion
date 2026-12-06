@@ -63,6 +63,10 @@ export function generateBorrowReplays(
         if (typeof copy !== 'object' || copy.type !== 'object') throw new Error('Expected authored root record');
         return (input) => input === undefined || typeof input === 'object' ? null : [];
       },
+      // validation.lifetime.test.ts hands the validation copy to release on eviction.
+      release: (copy) => {
+        if (typeof copy !== 'object' || copy.type !== 'object') throw new Error('Expected validation copy at eviction');
+      },
       compileGuard: () => (input: unknown) =>
         !!input && typeof input === 'object' && Reflect.get(input, 'valid') === true,
     } }),

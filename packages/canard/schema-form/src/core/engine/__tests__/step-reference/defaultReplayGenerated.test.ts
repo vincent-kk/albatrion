@@ -14,7 +14,6 @@ import { compareUnborrowedReplay } from './fixtures/defaultReplay/generatedJudge
 import { conflictingVirtualPointerDifference } from './fixtures/defaultReplay/generatedJudge/conflictingVirtualPointerDifference';
 import { readGeneratedReplayChecks } from './fixtures/defaultReplay/generatedJudge/readGeneratedReplayChecks';
 import { readGeneratedReplayDifferences } from './fixtures/defaultReplay/generatedJudge/readGeneratedReplayDifferences';
-import { knownGeneratedReplayDifferences } from './fixtures/defaultReplay/generatedJudge/knownGeneratedReplayDifferences';
 import { judgeGeneratedScene } from './fixtures/defaultReplay/generatedJudge/judgeGeneratedScene';
 import { measureGeneratedReplay } from './fixtures/defaultReplay/generatedJudge/measureGeneratedReplay';
 import { readBorrowReplayDistribution } from './fixtures/defaultReplay/generatedJudge/readBorrowReplayDistribution';
@@ -59,6 +58,7 @@ it.each(seeds)(
         intervals: 0, underLoad: 0, rebuilt: 0, native: 0,
       });
       compareUnborrowedReplay(actual, general.result);
+      expect.soft(actual.nodeFlags, 'no-borrow · node holder flags and values').toStrictEqual(general.result.nodeFlags);
       expect.soft(checked.taint, 'node holders, listeners, reporters and handlers · internal object crossings').toStrictEqual([]);
       expect.soft(checked.contextMismatches, 'node holders · caller context identity').toStrictEqual([]);
       expect.soft(checked.frozen?.outputs, 'sealed containers · output values').toStrictEqual(checked.outputs);
@@ -66,7 +66,7 @@ it.each(seeds)(
       expect.soft(checked.frozen?.reports, 'sealed containers · report deliveries').toStrictEqual(checked.reports);
       expect.soft(checked.frozen?.thrown, 'sealed containers · thrown error').toStrictEqual(checked.thrown);
       return { actual, expected: baseline };
-    }, knownGeneratedReplayDifferences[name], current);
+    }, current);
   },
   100_000,
 );
@@ -85,9 +85,18 @@ it('composes distinct schemas and covers authored features and operation kinds a
   for (const feature of borrowShapeNames) expect(distribution.features[feature], feature).toBeGreaterThan(0);
 });
 
-it('borrows intervals including under load and rebuilds borrowed readings with native inputs in every generated shape', () => {
+it('borrows intervals including under load and rebuilds borrowed readings with native inputs in every generated shape', async () => {
+  const { measured } = await (judges ??= buildGeneratedReplayJudges(readings));
+  const observed = new Map(results.map((row) => [row.seed, row] as const));
+  const complete = seeds.map((seed) => {
+    const found = observed.get(seed);
+    if (found) return found;
+    const scene = generateBorrowReplays(seed);
+    const { coverage } = measureGeneratedReplay(measured, scene, readings);
+    return { seed, features: scene.features, coverage };
+  });
   const table = [...borrowShapeNames, 'total'].map((shape) => {
-    const rows = results.filter((row) => shape === 'total' || row.features.includes(shape));
+    const rows = complete.filter((row) => shape === 'total' || row.features.includes(shape));
     const sum = { intervals: 0, underLoad: 0, rebuilt: 0, native: 0 };
     for (const row of rows)
       for (const key of Object.keys(sum) as (keyof BorrowCoverage)[]) sum[key] += row.coverage[key];
@@ -95,7 +104,9 @@ it('borrows intervals including under load and rebuilds borrowed readings with n
   });
   console.table(table);
   if (artifactFolder) writeFileSync(join(artifactFolder, 'coverage.json'), JSON.stringify(table, null, 2));
-  expect(results.map(({ seed }) => seed)).toStrictEqual(seeds);
+  expect(complete.map(({ seed }) => seed)).toStrictEqual(seeds);
+  for (const { seed, coverage } of complete)
+    for (const [name, count] of Object.entries(coverage)) expect.soft(count, seed + ' · ' + name).toBeGreaterThan(0);
   const operationKinds = new Set(seeds.flatMap((seed) => generateBorrowReplays(seed).operations?.map(({ kind }) => kind)));
   expect([...operationKinds].sort()).toStrictEqual([
     'context', 'insert', 'interaction', 'load', 'mount', 'move', 'onInactive', 'remove', 'reset', 'update', 'validate', 'write',
@@ -103,7 +114,7 @@ it('borrows intervals including under load and rebuilds borrowed readings with n
   for (const { shape, seeds: _seeds, ...counts } of table)
     for (const [name, count] of Object.entries(counts))
       expect.soft(count, `${shape} · ${name}`).toBeGreaterThan(0);
-});
+}, 300_000);
 
 it('preserves identity for node holders, listeners and root output consumers on the first mount and in warm module order', async () => {
   const [coldFrozen, coldCurrent, warmFrozen, warmCurrent] = await Promise.all([
@@ -132,10 +143,15 @@ it('preserves identity for node holders, listeners and root output consumers on 
         expect.soft(actual.operationErrors, 'cold · operation error surfaces').toStrictEqual(frozen.operationErrors);
         expect.soft(actual.reports, 'cold · report deliveries').toStrictEqual(frozen.reports);
         expect.soft(actual.thrown, 'cold · thrown errors').toStrictEqual(frozen.thrown);
-        expect.soft(actual.handedOut, 'current · cold versus warm handed-out channels').toStrictEqual(warmCurrent(scene).handedOut);
-        expect.soft(frozen.handedOut, 'frozen · cold versus warm handed-out channels').toStrictEqual(warmFrozen(scene).handedOut);
+        const warmActual = warmCurrent(scene);
+        const warmExpected = warmFrozen(scene);
+        expect.soft(actual.handedOut, 'current · cold versus warm handed-out channels').toStrictEqual(warmActual.handedOut);
+        expect.soft(frozen.handedOut, 'frozen · cold versus warm handed-out channels').toStrictEqual(warmExpected.handedOut);
+        expect.soft(actual.nodeFlags, 'cold · node holder flags and values').toStrictEqual(frozen.nodeFlags);
+        expect.soft(actual.nodeFlags, 'current · cold versus warm node holder flags and values').toStrictEqual(warmActual.nodeFlags);
+        expect.soft(frozen.nodeFlags, 'frozen · cold versus warm node holder flags and values').toStrictEqual(warmExpected.nodeFlags);
         return { actual, expected: frozen };
-      }, knownGeneratedReplayDifferences[name]);
+      });
     } catch (error) {
       failures.push(error);
       console.error(seed, error instanceof Error ? error.message : error);

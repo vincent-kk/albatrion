@@ -1,6 +1,5 @@
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { isDeepStrictEqual } from 'node:util';
 
 import type { runDefaultReplay } from '../runDefaultReplay';
 import type { ReplayScene } from '../types';
@@ -8,7 +7,7 @@ import { formatBorrowReplayLiteral } from './formatBorrowReplayLiteral';
 import { artifactFolder } from './artifactFolder';
 import { readGeneratedFailureSignature } from './readGeneratedFailureSignature';
 import { readGeneratedReplayChecks } from './readGeneratedReplayChecks';
-import { type GeneratedReplayDifference, readGeneratedReplayDifferences } from './readGeneratedReplayDifferences';
+import { readGeneratedReplayDifferences } from './readGeneratedReplayDifferences';
 import { saveGeneratedFreshLoad } from './saveGeneratedFreshLoad';
 import { saveGeneratedFailure } from './saveGeneratedFailure';
 import { shrinkBorrowReplay } from './shrinkBorrowReplay';
@@ -24,19 +23,16 @@ interface ReplayArms {
  * @param name - Seed and replay order used in the failure artifact
  * @param scene - Authored generated scene
  * @param compare - Runs the replay oracles and returns both results
- * @param known - Every affected channel, path and exact pair of operands of an unresolved difference
  * @param freshRun - Current bundle for value checks from a fresh load of the final value
- * @returns Nothing on equality or an exact known difference; throws with a replay for any change
+ * @returns Nothing on equality; throws with a replay for any change
  */
 export function judgeGeneratedScene(
   name: string, scene: ReplayScene, compare: (scene: ReplayScene) => ReplayArms,
-  known: readonly GeneratedReplayDifference[] = [],
   freshRun?: typeof runDefaultReplay,
 ): void {
   const read = (candidate: ReplayScene) => readGeneratedReplayChecks(() => { compare(candidate); });
   const original = read(scene);
-  if (!original.length && !known.length) return;
-  if (known.length && isDeepStrictEqual(readGeneratedReplayDifferences(original), known)) return;
+  if (!original.length) return;
   const observed = readGeneratedReplayDifferences(original, true);
   if (artifactFolder)
     writeFileSync(join(artifactFolder, name + '.first.ts'), 'export const differences = ' + formatBorrowReplayLiteral(observed) + ';\n');

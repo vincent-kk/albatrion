@@ -27,6 +27,7 @@ export function saveGeneratedFailure(
   const literal = formatBorrowReplayLiteral(scene);
   if (folder) {
     writeFileSync(join(folder, name + '.differences.ts'), 'export const differences = ' + formatBorrowReplayLiteral(original) + ';\n');
+    writeFileSync(join(folder, name + '.reduced.ts'), 'export const differences = ' + formatBorrowReplayLiteral(reduced) + ';\n');
     writeFileSync(join(folder, name + '.scene.ts'), 'export const scene = ' + literal + ';\n');
     for (const arm of ['actual', 'expected'] as const)
       writeFileSync(join(folder, name + '.' + arm + '.txt'),
