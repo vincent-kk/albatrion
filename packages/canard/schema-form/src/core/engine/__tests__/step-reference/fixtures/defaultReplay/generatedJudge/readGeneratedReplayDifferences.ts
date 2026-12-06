@@ -19,7 +19,9 @@ export function readGeneratedReplayDifferences(
   return mismatches.flatMap(({ channel, actual, expected }) => {
     const property = / · (view|solved|outcome)\./.test(channel);
     const row = { channel, actual, expected, path: '' };
-    const entries = readDifferingOperands(row, property);
+    if (firstOnly && channel.endsWith('internal object crossings') && Array.isArray(actual) && Array.isArray(expected))
+      return [{ ...row, path: '/0', actual: actual[0], expected: expected[0] }];
+    const entries = readDifferingOperands(row, property, firstOnly);
     const differences = firstOnly ? [entries.next().value].filter((entry) => entry !== undefined) : [...entries];
     return differences.length ? differences : [{ ...row, actual: encodeReplayData(actual), expected: encodeReplayData(expected) }];
   });

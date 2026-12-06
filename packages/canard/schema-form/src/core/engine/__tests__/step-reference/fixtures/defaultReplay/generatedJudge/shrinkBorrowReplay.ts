@@ -14,7 +14,10 @@ export function shrinkBorrowReplay(
   stillFails: (scene: ReplayScene) => boolean,
   maxTrials = Number.POSITIVE_INFINITY,
 ): ReplayScene {
-  let scene = initial;
+  // Census metadata belongs to the original generator, not to a pasted replay fixture.
+  const { features: _features, occurrences: _occurrences, placements: _placements, ...authored } =
+    initial as ReplayScene & { features?: unknown; occurrences?: unknown; placements?: unknown };
+  let scene = authored;
   let trials = 0;
   let reduced = true;
   while (reduced) {

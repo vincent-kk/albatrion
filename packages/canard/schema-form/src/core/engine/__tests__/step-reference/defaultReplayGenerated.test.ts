@@ -39,7 +39,9 @@ it.each(seeds)(
     const scene = generateBorrowReplays(seed);
     const initial = measureGeneratedReplay(measured, scene, readings);
     const { coverage } = initial;
-    results.push({ seed, features: scene.features, coverage });
+    const reached = { seed, features: scene.features, coverage };
+    results.push(reached);
+    if (artifactFolder) writeFileSync(join(artifactFolder, 'coverage-' + seed + '.json'), JSON.stringify(reached));
     expect.soft(coverage.intervals, 'borrowed intervals').toBeGreaterThan(0);
     expect.soft(coverage.underLoad, 'intervals overlapping a load').toBeGreaterThan(0);
     expect.soft(coverage.rebuilt, 'readings rebuilt from borrowed intervals').toBeGreaterThan(0);

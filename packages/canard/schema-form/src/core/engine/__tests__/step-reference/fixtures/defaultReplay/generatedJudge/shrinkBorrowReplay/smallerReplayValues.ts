@@ -24,8 +24,10 @@ export function* smallerReplayValues(value: unknown): Iterable<unknown> {
   } else if (value && typeof value === 'object') {
     const entries = Object.entries(value);
     if (entries.length) yield {};
+    for (let width = Math.floor(entries.length / 2); width > 0; width = Math.floor(width / 2))
+      for (let from = 0; from + width <= entries.length; from += width)
+        yield Object.fromEntries([...entries.slice(0, from), ...entries.slice(from + width)]);
     for (const [name, item] of entries) {
-      yield Object.fromEntries(entries.filter(([key]) => key !== name));
       for (const replacement of smallerReplayValues(item)) yield { ...value, [name]: replacement };
     }
   }

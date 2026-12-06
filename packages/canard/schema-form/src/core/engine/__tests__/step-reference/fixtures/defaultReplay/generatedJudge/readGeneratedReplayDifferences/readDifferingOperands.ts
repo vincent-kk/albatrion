@@ -5,12 +5,20 @@ import { isArray } from '@winglet/common-utils/filter';
 import type { GeneratedReplayDifference } from '../readGeneratedReplayDifferences';
 import { encodeDifferenceOperand } from './encodeDifferenceOperand';
 
+/**
+ * @param value - Compared or encoded operand
+ * @returns Whether the operand can be descended by JSON pointer
+ */
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return !!value && Object.getPrototypeOf(value) === Object.prototype;
+}
+
 /** @param row - Compared operands at this path. @param property - Decode structural capture leaves. */
-export function* readDifferingOperands(row: GeneratedReplayDifference, property: boolean): Iterable<GeneratedReplayDifference> {
+export function* readDifferingOperands(row: GeneratedReplayDifference, property: boolean, descendRecords?: true): Iterable<GeneratedReplayDifference> {
   const { actual, expected, path } = row;
   if (isDeepStrictEqual(actual, expected)) return;
   if (property && /^\/\d+\/1$/.test(path) && typeof actual === 'string' && typeof expected === 'string') {
-    yield* readDifferingOperands({ ...row, actual: JSON.parse(actual), expected: JSON.parse(expected) }, false);
+    yield* readDifferingOperands({ ...row, actual: JSON.parse(actual), expected: JSON.parse(expected) }, false, descendRecords);
     return;
   }
   if (isArray(actual) && isArray(expected)) {
@@ -21,7 +29,17 @@ export function* readDifferingOperands(row: GeneratedReplayDifference, property:
         if ((index in actual) !== (index in expected))
           yield { ...row, path: path + '/' + index, actual: index in actual ? ['present', encodeDifferenceOperand(actual[index])] : ['absent'],
             expected: index in expected ? ['present', encodeDifferenceOperand(expected[index])] : ['absent'] };
-      } else yield* readDifferingOperands({ ...row, actual: actual[index], expected: expected[index], path: path + '/' + index }, property);
+      } else yield* readDifferingOperands({ ...row, actual: actual[index], expected: expected[index], path: path + '/' + index }, property, descendRecords);
+    }
+    return;
+  }
+  if (descendRecords && isRecord(actual) && isRecord(expected)) {
+    for (const key of new Set([...Object.keys(actual), ...Object.keys(expected)])) {
+      const childPath = path + '/' + key.replaceAll('~', '~0').replaceAll('/', '~1');
+      if ((key in actual) !== (key in expected))
+        yield { ...row, path: childPath, actual: key in actual ? ['present', encodeDifferenceOperand(actual[key])] : ['absent'],
+          expected: key in expected ? ['present', encodeDifferenceOperand(expected[key])] : ['absent'] };
+      else yield* readDifferingOperands({ ...row, path: childPath, actual: actual[key], expected: expected[key] }, property, descendRecords);
     }
     return;
   }
