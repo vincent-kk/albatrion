@@ -6,12 +6,17 @@ Internal object identity is not a contract of the engine. A replay test compares
 
 | Channel | Observer |
 | --- | --- |
-| Node properties, listener payloads and root outputs (`observeHandedOut.ts`, `compareHandedOut.ts`) | A consumer holds nodes, receives payloads and reads outputs. |
+| Node properties and object getters, listener payloads and root outputs (`observeHandedOut.ts`, `compareHandedOut.ts`) | A consumer holds nodes, reads their getters, receives payloads and reads outputs. `runtime`, `blueprintNode` and `behavior` are judged by label only. |
+| Report records and thrown errors (handed-out `errors`) | The error reporter and the caller receive them. |
+| Calls of authored functions and validator members (handed-out `calls`) | The author observes each call of a function they wrote, so the list is exact. |
 | `publishedIsPrevious` (`compareHandedOut.ts`) | `publishRecordOutcome.ts:78` reads `published === previous` to choose what consumers are told. |
-| Inject contexts and the field context they equal (frame `injects`; late `matrix` and `samples`) | The authored handler receives the context (`invokeInject.ts:40`). |
+| Inject contexts, and the field context of a field with an inject (frame `injects`; late `matrix` and `samples`) | The authored handler receives the context (`invokeInject.ts:40`). |
 | Effective schema labels (frame `effectiveSchema`) | `queueSchemaEvent.ts` emits a schema event when the object changes. |
 | Authored function labels (`labelAuthoredFunctions.ts`) | The author receives an authored function back unchanged. |
-| Compiled function reference partition (`captureReplayProperties.ts`) | None named: kept until a test shows it can be released. |
+
+## Engine-compiled expressions
+
+An engine-compiled expression runs no authored code, so how many times it is evaluated is internal work: an admitted reuse of an equal earlier evaluation lowers it. `compareCompiledEvaluations.ts` judges results instead: every evaluation the tip makes is one the base made in that step or earlier with the same result, and each site ends a step at the base's result.
 
 A node's `__selectedDeclarationIds__` is compared with the base by content. The node keeps its own copy while the content is equal and the base assigns the reading's array raw, so `defaultReplaySelectedIds.test.ts` and the late tests judge its identity against the tip with borrowing off.
 
