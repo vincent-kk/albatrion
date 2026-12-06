@@ -9,6 +9,7 @@ import { FormErrorCode, SchemaFormError } from '@/schema-form/errors';
 
 import { ValidationMode } from '../../../../types/state';
 import type { ReplayProperties } from './captureReplayProperties';
+import { runExtendedReplayOperation } from './runExtendedReplayOperation';
 import { readLateReplay } from './readLateReplay';
 import { replayObserver } from './defaultReplayObserver';
 import { encodeReplayData } from './encodeReplayData';
@@ -158,7 +159,11 @@ function replayOnce(
     for (const operation of scene.operations ?? []) {
       let failure: unknown;
       try {
-        if (operation.kind === 'context') setContext(root, operation.value);
+        if (
+          operation.kind === 'mount' || operation.kind === 'load' ||
+          operation.kind === 'interaction' || operation.kind === 'onInactive'
+        ) runExtendedReplayOperation(root, operation, judge?.handlerCall);
+        else if (operation.kind === 'context') setContext(root, operation.value);
         else {
           const target =
             operation.path === '' ? root : root.find(operation.path);
