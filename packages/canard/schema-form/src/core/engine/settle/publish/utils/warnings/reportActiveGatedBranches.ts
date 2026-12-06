@@ -28,7 +28,7 @@ export function reportActiveGatedBranches<Self extends FieldNodeRecord<Self>>(
         path: node.path,
         schemaPath,
         message: 'Multiple gated oneOf branches are active at ' + schemaPath,
-        details: { branches },
+        details: { branches: [...branches] },
       } as const;
       indexFieldNodeWarning(runtime, key, node.path, record);
       runtime.chainOccurrences?.push({ kind: 'record', record });
