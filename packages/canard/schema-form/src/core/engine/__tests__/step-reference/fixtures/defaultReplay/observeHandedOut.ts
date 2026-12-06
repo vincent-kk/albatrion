@@ -45,6 +45,8 @@ export function observeHandedOut() {
   // The ids' own identity, numbered apart from everything else so it cannot shift the base comparison.
   const idsNumbers = new WeakMap<object, number>();
   const selectedIds: (number | undefined)[][] = [];
+  // Each node's path when it was created, in creation order.
+  const createdPaths: unknown[] = [];
   let nextIds = 0;
   const readIdsIdentity = (node: ObservedNode) => {
     const value: unknown = Reflect.get(node, '__selectedDeclarationIds__');
@@ -55,9 +57,10 @@ export function observeHandedOut() {
     return nextIds++;
   };
   return {
-    channels: { nodes, payloads, outputs, selectedIds },
+    channels: { nodes, payloads, outputs, selectedIds, createdPaths },
     created(node: ObservedNode) {
       created.push(node);
+      createdPaths.push(Reflect.get(node, 'path'));
       identity(node);
       node.subscribe((event) => { pending.push([identity(node), encode(event)]); });
     },
