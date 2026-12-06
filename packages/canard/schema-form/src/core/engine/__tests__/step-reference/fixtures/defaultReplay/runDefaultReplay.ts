@@ -13,6 +13,7 @@ import { readLateReplay } from './readLateReplay';
 import { replayObserver } from './defaultReplayObserver';
 import { encodeReplayData } from './encodeReplayData';
 import { createTaintJudge } from './createTaintJudge';
+import type { ProxyFreezeCount } from './freezeSealedView';
 import { labelAuthoredFunctions } from './labelAuthoredFunctions';
 import { observeHandedOut } from './observeHandedOut';
 import type { ReplayReferences } from './ReplayReferences';
@@ -25,22 +26,27 @@ import type { ReplayFrame, ReplayScene } from './types';
  * @param scene - Authored load inputs and subsequent public operations
  * @param observe - Runs the handed-out observation pass for the scene
  * @param judges - `taint` adds a run of its own for the taint judge of rule B1, on a copy of the scene whose
- * functions are wrapped
+ * functions are wrapped; `freeze` adds a run of its own for rule M1's freeze check: a write after a seal throws
+ * out of this call, or, where the engine or the scene records the failure, shows as a difference in that run's
+ * `frozen` result
  * @returns The trace, reporter deliveries, public output after each operation, the handed-out channels, and the
  * taint judge's crossings when it ran
  */
 export function runDefaultReplay(
   scene: ReplayScene,
   observe: (scene: ReplayScene) => HandedOutChannels = observeReplayHandedOut,
-  judges: { readonly taint?: boolean } = {},
+  judges: { readonly taint?: boolean; readonly freeze?: boolean } = {},
 ) {
   const result = replayOnce(scene);
   let channels: HandedOutChannels | undefined;
   const judge = judges.taint ? createTaintJudge(scene) : undefined;
   if (judge) replayOnce(judge.scene, undefined, judge);
+  const proxies: ProxyFreezeCount = { proxies: 0, perRead: {}, frozen: {}, unfrozen: [] };
+  const frozen = judges.freeze ? replayOnce(scene, undefined, undefined, proxies) : undefined;
   return {
     ...result,
     taint: judge?.crossings,
+    frozen: frozen && { reports: frozen.reports, thrown: frozen.thrown, operationErrors: frozen.operationErrors, outputs: frozen.outputs, proxies },
     get handedOut() { return (channels ??= observe(scene)); },
   };
 }
@@ -64,12 +70,14 @@ function observeReplayHandedOut(scene: ReplayScene): HandedOutChannels {
  * @param scene - Authored load inputs and subsequent public operations
  * @param consumer - Present in the observation pass: subscribes each node at creation and records after each step
  * @param judge - Present in the taint judge's run: receives the internal channels, nodes, reports and each step
+ * @param freezes - Present in the freeze check's run: accumulates what the freeze met at proxies
  * @returns The trace, reporter deliveries, and public output after each operation
  */
 function replayOnce(
   scene: ReplayScene,
   consumer?: ReturnType<typeof observeHandedOut>,
   judge?: ReturnType<typeof createTaintJudge>,
+  freezes?: ProxyFreezeCount,
 ) {
   const frames: ReplayFrame[] = [];
   const reports: unknown[] = [];
@@ -95,6 +103,7 @@ function replayOnce(
     publishedIsPrevious,
     created: consumer?.created ?? judge?.created,
     internals: judge?.internals,
+    freezes,
     captured: new WeakMap(),
     references,
     formulaCalls: pendingFormulaCalls,

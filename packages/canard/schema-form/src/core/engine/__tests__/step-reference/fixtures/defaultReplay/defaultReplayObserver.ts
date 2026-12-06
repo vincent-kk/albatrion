@@ -1,6 +1,8 @@
 import { captureReplayProperties } from './captureReplayProperties';
 import type { ReplayProperties } from './captureReplayProperties';
 import { encodeReplayData } from './encodeReplayData';
+import { freezeSealedView } from './freezeSealedView';
+import type { ProxyFreezeCount } from './freezeSealedView';
 import type { ReplayReferences } from './ReplayReferences';
 import type {
   ReplayChoice,
@@ -25,6 +27,8 @@ export const replayObserver: {
     publishedIsPrevious: (boolean | undefined)[];
     /** Raw view, solved and outcome objects for the taint judge, in its own run. */
     internals?: (readonly [string, object | undefined])[];
+    /** Present in the freeze check's own run: each solved view is frozen as its Solve seals it. */
+    freezes?: ProxyFreezeCount;
     /** Receives every node the factory creates, in the handed-out observation pass. */
     created?: (node: { subscribe(listener: (event: unknown) => void): unknown }) => void;
     captured: WeakMap<object, ReplayProperties>;
@@ -53,6 +57,7 @@ export function observeSolvedReplay(view: ReplayView): void {
   if (!observer) throw new Error('Replay observer is not armed');
   if (observer.late) { observer.late.views.push(view); return; }
   observer.internals?.push(['solved', view]);
+  if (observer.freezes) freezeSealedView(view, observer.freezes);
   const captured = captureReplayProperties(
     view, observer.authored, observer.compiled, observer.references, 'structural',
   );

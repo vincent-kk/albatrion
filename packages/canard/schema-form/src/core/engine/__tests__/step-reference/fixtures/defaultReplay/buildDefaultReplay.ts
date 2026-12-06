@@ -37,12 +37,15 @@ function sourceRequest(id: string, importer: string, src: string) {
  * single Git tree. The test entry and its observations are shared by both arms.
  * @param variant - Working product or complete baseline source graph
  * @param probe - Optional test instrumentation that traces the same mounted engine
+ * @param strict - Runs the bundle with a `'use strict'` prologue, as the ESM product runs; only the freeze check's
+ * bundle sets it, so a write into a frozen container throws where the product would
  * @returns An isolated mounted replay entry; with a probe, its handed-out observation pass runs in a second bundle
  * without the probe, so the probe sees only the compared run
  */
 export async function buildDefaultReplay(
   variant: Variant,
   probe?: ReplayProbe,
+  strict?: true,
 ): Promise<typeof runDefaultReplay> {
   const here = dirname(fileURLToPath(import.meta.url));
   const packageRoot = resolve(here, '../../../../../../..');
@@ -169,7 +172,7 @@ export async function buildDefaultReplay(
   const chunk = output?.output[0];
   if (chunk?.type !== 'chunk') throw new Error('Missing replay engine chunk');
   let replay: typeof runDefaultReplay | undefined;
-  new Function('require', 'register', 'replayProbe', chunk.code)(
+  new Function('require', 'register', 'replayProbe', (strict ? "'use strict';\n" : '') + chunk.code)(
     createRequire(import.meta.url),
     (run: typeof runDefaultReplay) => {
       replay = run;
@@ -179,6 +182,6 @@ export async function buildDefaultReplay(
   if (!replay) throw new Error('Missing mounted replay entry');
   if (!probe || probe.changesEngine) return replay;
   const probed = replay;
-  const plain = await buildDefaultReplay(variant);
+  const plain = await buildDefaultReplay(variant, undefined, strict);
   return (scene, _observe, judges) => probed(scene, (again) => plain(again).handedOut, judges);
 }
