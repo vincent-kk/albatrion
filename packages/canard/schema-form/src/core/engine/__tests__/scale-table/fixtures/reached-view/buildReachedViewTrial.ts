@@ -111,6 +111,7 @@ export async function buildReachedViewTrial(baseline?: string): Promise<typeof m
             if (reachedViewTrialState.current) reachedViewTrialState.current.borrowedFlagReplays += occurrence.attempts.length;`);
           else replace('const position = Number(key);', `
             if (reachedViewTrialState.current) reachedViewTrialState.current.borrowedFlagReplays += occurrence.attempts.length;
+            if (reachedViewTrialState.current) reachedViewTrialState.current.flagOccurrencesReinvoked++;
             const position = Number(key);`);
           const indexedFlags = observed.includes('new FlagReaderIndex(');
           const seal = observed.includes('runs.finish(fields);') ? 'runs.finish(fields);'
