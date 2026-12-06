@@ -5,6 +5,9 @@ const isReading = (holder: object) => ['instance', 'context', 'rank'].every((key
 /** A stored source: a binding with a slot and a template, and no context. */
 const isSource = (holder: object) =>
   Reflect.has(holder, 'slot') && Reflect.has(holder, 'template') && !Reflect.has(holder, 'context');
+/** A terminal-source holder in a reading or in the linked terminalSources maps. */
+const isTerminalSource = (path: string) =>
+  path.endsWith('.terminalSource') || /\.terminalSources(?:\.__successor__)*\{.*\}$/s.test(path);
 /** A reading's handler context. */
 const isReadingContext = (holder: object, path: string) => path.endsWith('.context') && Reflect.has(holder, 'dataPath');
 /** A solved view or a baseline: its `output` is the root output, from which its readings' outputs are read. */
@@ -28,7 +31,7 @@ const isOutcome = (holder: object) => Reflect.has(holder, 'kind') && Reflect.has
 const isModelValue = (holder: object, key: string, path: string) =>
   (['value', 'localOutput', 'output', 'layoutSource'].includes(key) && isReading(holder)) ||
   (key === 'output' && isView(holder)) ||
-  (key === 'value' && (isSource(holder) || path.endsWith('.terminalSource') || /\.rawExtras\.\d+$/.test(path) ||
+  (key === 'value' && (isSource(holder) || isTerminalSource(path) || /\.rawExtras\.\d+$/.test(path) ||
     path.endsWith('.shape.opening'))) ||
   (key === 'object' && isSource(holder) && Reflect.get(holder, 'rawContainer') === 'object') ||
   ((key === 'parentValue' || key === 'rootValue') && isReadingContext(holder, path)) ||
