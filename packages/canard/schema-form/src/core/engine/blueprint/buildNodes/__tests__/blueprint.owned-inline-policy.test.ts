@@ -268,6 +268,7 @@ describe('owned-inline ownership and protection', () => {
     expect(Object.isFrozen(publicSchema.options)).toBe(true);
     expect(publicSchema.presentation).toBe(presentation);
     expect(Object.isFrozen(publicSchema.presentation)).toBe(false);
+    // Observed: the public schema hands the authored style object back to its author unchanged.
     expect(publicSchema.options.borrowed).toBe(authoredStyle);
     const props = publicSchema.options.FieldInputProps;
     for (const value of [props, props.style, props.style.deep])

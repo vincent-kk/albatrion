@@ -191,6 +191,8 @@ it('keeps default and attachment contents and reference reuse after a later solv
   const field = [...early.view.fields.values()].find(
     ({ context }) => context.dataPath === '/attached',
   );
+  // Observed: the inject context, holding rootValue (the root output), is the authored handler's argument
+  // (invokeInject.ts:40); the reset context assertions are the tip against itself.
   expect(field?.context).toBe(priorInjection?.context);
   expect(priorInjection?.handler).toBe(handler);
   expect(field?.injectDeclarations).toEqual([priorInjection?.rule.declaration]);
@@ -301,6 +303,8 @@ it('retains an own declaration getter for each field with attachments', () => {
       `#/properties${path}/controls/injectTo`,
     ]);
     expect(field.injectDeclarations).not.toBe(field.injectDeclarations);
+    // Observed: the inject context, holding rootValue (the root output), is the authored handler's argument
+    // (invokeInject.ts:40); the reset context assertions are the tip against itself.
     expect(result.view.injects[index]?.context).toBe(field.context);
     expect(result.view.injects[index]?.handler).toBe(handler);
     return descriptor.get;
@@ -422,6 +426,8 @@ it('keeps current context identity and the reset declaration path', () => {
   const field = next.view.fields.get(injection.rule.instance);
   const priorField = prior.view.fields.get(priorInjection.rule.instance);
   if (!field || !priorField) throw new Error('Expected the attached fields');
+  // Observed: the inject context, holding rootValue (the root output), is the authored handler's argument
+  // (invokeInject.ts:40); the reset context assertions are the tip against itself.
   expect(injection.context).toBe(field.context);
   expect(injection.context).not.toBe(priorInjection.context);
   expect(injection.context.rootValue).toBe(next.view.output);
@@ -489,6 +495,8 @@ it('pins attachment order and contexts in an unchanged subtree across an outside
     for (const [index, injector] of after.value.view.injects.entries()) {
       const field = after.value.view.fields.get(injector.rule.instance);
       const reset = after.value.view.resetInteraction[index];
+      // Observed: the inject context, holding rootValue (the root output), is the authored handler's argument
+      // (invokeInject.ts:40); the reset context assertions are the tip against itself.
       expect(injector.context).toBe(field?.context);
       expect(injector.context).not.toBe(before.value.view.injects[index]?.context);
       expect(injector.context.rootValue).toBe(after.value.view.output);

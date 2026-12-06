@@ -135,6 +135,7 @@ export function observeReplay(
     labels.set(object, next);
     return next;
   };
+  // Observed: the inject context is the authored handler's argument (invokeInject.ts:40), and it is the field's context.
   const attachments = (rules: ReplayView['injects']) =>
     rules && [
       encodeReplayData(rules),
@@ -201,11 +202,14 @@ export function observeReplay(
       ]),
     },
     injects: attachments(chosen?.injects),
-    resetInteraction: attachments(chosen?.resetInteraction),
+    // By value: a reset is a boolean or an authored expression, which reads only the context's dataPath
+    // (evaluateCommitPredicate.ts:26); no handler receives the reset context.
+    resetInteraction: encodeReplayStructure(chosen?.resetInteraction),
     settings: producerReadings.map((field) => [
       Object.prototype.hasOwnProperty.call(field, 'settings'),
       encodeReplayStructure(field.settings),
     ]),
+    // Observed: queueSchemaEvent.ts emits a schema event when the effective schema object changes.
     effectiveSchema: producerReadings.map((field) => [
       Object.prototype.hasOwnProperty.call(field, 'effectiveSchema'),
       encodeReplayData(field.effectiveSchema, (schema) =>
