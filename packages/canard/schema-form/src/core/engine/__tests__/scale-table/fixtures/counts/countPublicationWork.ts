@@ -128,8 +128,6 @@ vi.mock(
       wrapMember(actual, 'PreorderContributors', member, (call) => withFlag('isBuildingSequence', call));
     wrapMember(actual, 'PreorderContributors', '__position__', (call) => {
       if (measurement.current) measurement.current.contributorPositionReads++;
-      if (measurement.current && orderTerms.current && orderTerms.isBindingLoadTypes)
-        orderTerms.current.loadTypePositionReads++;
       return call();
     });
     // The dropped handles are the predecessor handles a seal reads because this version does not keep them.
@@ -169,7 +167,7 @@ vi.mock(
  * @param call - The original call
  * @returns Its result.
  */
-function withOrderTermFlag(flag: 'isReadingView' | 'isBindingLoadTypes' | 'isWritingDirectory', call: () => unknown): unknown {
+function withOrderTermFlag(flag: 'isReadingView' | 'isWritingDirectory', call: () => unknown): unknown {
   const outer = orderTerms[flag];
   orderTerms[flag] = true;
   try {
@@ -186,30 +184,6 @@ vi.mock(
     // Every observation of a lifetime, keyed or ordered, passes through the private reader.
     wrapMember(actual, 'CheckpointReadings', '__readAt__', (call) => withOrderTermFlag('isReadingView', call));
     return actual;
-  },
-);
-
-vi.mock(
-  '../../../../settle/solve/utils/view/utils/bindBorrowedLoadTypes',
-  async (importOriginal) => {
-    const actual = await importOriginal<Record<string, unknown>>();
-    const bind = actual.bindBorrowedLoadTypes;
-    if (typeof bind !== 'function') throw new Error('Missing bindBorrowedLoadTypes probe');
-    return {
-      ...actual,
-      // The binding runs later, whenever a type winner is read, so the bound function carries the flag.
-      bindBorrowedLoadTypes: (types: object, ...rest: unknown[]) => {
-        const bindValues: unknown = Reflect.get(types, 'bindValues');
-        if (typeof bindValues !== 'function') throw new Error('Missing PreorderContributors.bindValues probe');
-        Reflect.set(types, 'bindValues', (read: (claim: unknown) => unknown) => {
-          Reflect.deleteProperty(types, 'bindValues');
-          return Reflect.apply(bindValues, types, [
-            (claim: unknown) => withOrderTermFlag('isBindingLoadTypes', () => read(claim)),
-          ]);
-        });
-        return Reflect.apply(bind, undefined, [types, ...rest]);
-      },
-    };
   },
 );
 

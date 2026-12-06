@@ -35,7 +35,6 @@ it('reaches every order-term probe on the scenarios that pay each term', () => {
   for (const size of [64, 256]) {
     const loadDefaults = measureOrderTerms('load-defaults', size);
     expect(loadDefaults.viewRankWalks, `load-defaults at ${size}: view rank walks`).toBeGreaterThan(0);
-    expect(loadDefaults.loadTypePositionReads, `load-defaults at ${size}: load type position reads`).toBeGreaterThan(0);
     expect(measureOrderTerms('subtree-reset', size).directoryNodeCopies, `subtree-reset at ${size}: directory node copies`)
       .toBeGreaterThan(0);
     const leafWrite = measureOrderTerms('leaf-write', size);

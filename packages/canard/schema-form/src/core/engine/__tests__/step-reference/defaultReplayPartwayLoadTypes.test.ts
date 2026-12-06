@@ -33,18 +33,23 @@ const scene: ReplayScene = {
 
 const typeAnchor = '    instancesBySlot,\n    loadTypes,\n    loadStrategies,\n';
 
-it('forwards borrowed load types after an opening starts them partway without a shared load start', async () => {
+it('forwards borrowed load types after an opening starts them partway', async () => {
   const read = async (variant: 'current' | 'frozen') => {
     const types: unknown[] = [];
     let partway = 0;
     let forwarded = 0;
+    let borrowedStarts: number[] = [];
     const replay = await buildDefaultReplay(variant, {
       capture: {
         types(loadTypes?: ReadonlyMap<string, unknown>, loadStrategies?: ReadonlyMap<string, unknown>) {
           types.push([loadTypes && [...loadTypes], loadStrategies && [...loadStrategies]]);
         },
-        partway(sharesLoadStart: boolean) { if (!sharesLoadStart) partway++; },
-        forwarded() { forwarded++; },
+        borrowed(start: number) { borrowedStarts.push(start); },
+        solved(loadStart: number | undefined) {
+          if (loadStart !== undefined && loadStart > 0) partway++;
+          if (loadStart !== undefined) forwarded += borrowedStarts.filter((start) => start >= loadStart).length;
+          borrowedStarts = [];
+        },
       },
       transform(code, path) {
         if (!path.endsWith('/solve/utils/view/collectSolvedView.ts')) return code;
@@ -52,13 +57,14 @@ it('forwards borrowed load types after an opening starts them partway without a 
         const probed = code.replace(typeAnchor,
           '    instancesBySlot,\n    (replayProbe.types(loadTypes, loadStrategies), loadTypes),\n    loadStrategies,\n');
         if (variant === 'frozen') return probed;
-        const start = '      loadTypes = contributors.types;\n      loadStart = ordinal - 1;';
-        const forward = '            if (loadTypes)\n              borrowedTypes.push({';
+        // Partway: a Solve whose load start (rule P4) is above 0. Forwarded: a borrowed segment at or after it.
+        const start = '    : forwardedOpening === undefined ? firstOpening : Math.min(firstOpening, forwardedOpening);\n';
+        const forward = '            const startPreorder = ordinal;\n';
         if (probed.split(start).length !== 2 || probed.split(forward).length !== 2)
           throw new Error('Missing partway load type probes');
         return probed
-          .replace(start, `${start}\n      replayProbe.partway(sharesLoadStart);`)
-          .replace(forward, `            if (loadTypes) replayProbe.forwarded();\n${forward}`);
+          .replace(start, `${start}  replayProbe.solved(loadStart);\n`)
+          .replace(forward, `${forward}            replayProbe.borrowed(startPreorder);\n`);
       },
     });
     return { trace: replay(scene), types, partway, forwarded };

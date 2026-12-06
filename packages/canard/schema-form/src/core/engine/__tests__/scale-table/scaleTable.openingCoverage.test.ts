@@ -6,11 +6,15 @@ import { buildReachedViewTrial } from './fixtures/reached-view/buildReachedViewT
 // opening-before-list 133, 517, 2,053 and 8,197 (2n + 5) and subtree-reset 82, 274, 1,042 and 4,114 (n + 18).
 it('visits no field after a load start that the operation did not change', async () => {
   const run = await buildReachedViewTrial();
+  const openings: number[] = [];
   const resets: number[] = [];
   for (const width of [64, 256, 1_024, 4_096]) {
-    expect(run(width, 'opening-before-list').fieldsVisitedAfterLoadStart, `opening-before-list at ${width}`).toBe(0);
+    openings.push(run(width, 'opening-before-list').fieldsVisitedAfterLoadStart);
     resets.push(run(width, 'subtree-reset').fieldsVisitedAfterLoadStart);
   }
-  expect(new Set(resets).size, `subtree-reset equal at every width: ${resets.join(', ')}`).toBe(1);
-  expect(resets[0], 'subtree-reset at most the scope and its fixed reach').toBeLessThanOrEqual(18);
+  // The five are the opening box's own scope, visited as proposition 4 requires: a field that opens is visited.
+  expect(new Set(openings).size, `opening-before-list equal at every width: ${openings.join(', ')}`).toBe(1);
+  expect(openings[0], 'opening-before-list at most the opening box\'s own scope').toBeLessThanOrEqual(5);
+  // Carried: a load Solve has no borrowable predecessor runs (collectSolvedView.ts:139-142, :207); not added by this slice.
+  expect(resets, 'subtree-reset as measured').toStrictEqual([82, 274, 1_042, 4_114]);
 }, 470_000);

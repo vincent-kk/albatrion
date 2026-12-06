@@ -12,8 +12,7 @@ export function createViewContributors(
   paths: SolvedContributors['paths'] = new PreorderContributors(),
 ): SolvedContributors {
   return {
-    types: new PreorderContributors(previous?.types),
-    strategies: new PreorderContributors(previous?.strategies),
+    dormant: new PreorderContributors(previous?.dormant),
     terminal: new PreorderContributors(previous?.terminal),
     loads: new PreorderContributors(previous?.loads),
     openings: new PreorderContributors(),

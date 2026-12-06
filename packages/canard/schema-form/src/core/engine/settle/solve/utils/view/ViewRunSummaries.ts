@@ -23,14 +23,12 @@ export class ViewRunSummaries {
    * @param attachments - Ordered attachment contributions with selected per-prefix counts
    * @param flagReaders - Reverse dependencies for this exact selected version
    * @param flags - Presentation attempts in occurrence order
-   * @param loadAtEntry - Whether load type collection began at the first occurrence
    * @returns An editor over the predecessor's summaries
    */
   constructor(
     readonly attachments: ReturnType<typeof createViewContributors>['attachments'],
     readonly flagReaders: FlagReaderIndex,
     readonly flags: PreorderContributors<FlagOccurrence>,
-    readonly loadAtEntry: boolean,
   ) {}
 
   /**

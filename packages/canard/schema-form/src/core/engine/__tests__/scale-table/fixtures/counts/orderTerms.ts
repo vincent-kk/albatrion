@@ -2,8 +2,6 @@
 export interface OrderTermCounts {
   /** PublicationOrder.position calls started while CheckpointReadings observes a lifetime. */
   viewRankWalks: number;
-  /** PreorderContributors position walks started from the load type binding of bindBorrowedLoadTypes. */
-  loadTypePositionReads: number;
   /** Radix nodes CheckpointRadix.with allocates while a contributor version edits or seals its key directories. */
   directoryNodeCopies: number;
   /** PublicationDraft.finish calls. */
@@ -19,11 +17,10 @@ export interface OrderTermCounts {
 export const orderTerms: {
   current?: OrderTermCounts;
   isReadingView?: boolean;
-  isBindingLoadTypes?: boolean;
   isWritingDirectory?: boolean;
 } = {};
 
 /** @returns A zeroed record. */
 export function createOrderTermCounts(): OrderTermCounts {
-  return { viewRankWalks: 0, loadTypePositionReads: 0, directoryNodeCopies: 0, orderFinishes: 0, sameOrderFinishes: 0 };
+  return { viewRankWalks: 0, directoryNodeCopies: 0, orderFinishes: 0, sameOrderFinishes: 0 };
 }

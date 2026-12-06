@@ -168,15 +168,36 @@ export const defaultWorkProbes: Readonly<
     ],
   ],
   'solve/utils/view/collectSolvedView.ts': [
-    after('loadTypes.set(field.pointer, field.types, field.isLive);', 'loadTypeEntries'),
+    // The load-type and load-strategy entries a Solve writes, as the general run's visits set them: each visited
+    // non-virtual occurrence at or after the load start sets its type; it sets its strategy when it owns one and is
+    // live or is its key's first occurrence there. The load start is known when the traversal ends (rule P4).
     [
-      'if (ownership)\n        (loadStrategies ??= contributors.strategies).set(field.pointer, ownership);',
-      'if (ownership) {\n        (loadStrategies ??= contributors.strategies).set(field.pointer, ownership);\n      }',
+      '    if (!field.isLive && field.template.kind !== \'virtual\')\n',
+      `    if (defaultMeasurement.current && field.template.kind !== 'virtual')
+      ((globalThis as { __loadVisits__?: unknown[] }).__loadVisits__ ??= []).push(
+        [ordinal - 1, field.pointer, field.isLive, readSlotStrategy(source, field.strategy)]);
+    if (!field.isLive && field.template.kind !== 'virtual')
+`,
     ],
-    after(
-      '(loadStrategies ??= contributors.strategies).set(field.pointer, ownership);',
-      'loadStrategyEntries',
-    ),
+    [
+      '    new LoadOccurrenceMap(() => occurrences.keys(), (key) => occurrences.readStrategy(key));\n',
+      `    new LoadOccurrenceMap(() => occurrences.keys(), (key) => occurrences.readStrategy(key));
+  {
+    const visits = ((globalThis as { __loadVisits__?: [number, string, boolean, unknown][] }).__loadVisits__ ?? [])
+      .filter(([position]) => loadStart !== undefined && position >= loadStart);
+    (globalThis as { __loadVisits__?: unknown[] }).__loadVisits__ = [];
+    if (occurrences && defaultMeasurement.current) {
+      defaultMeasurement.current.loadTypeEntries += visits.length;
+      for (const [position, key, isLive, ownership] of visits) {
+        const held = [...Reflect.apply(Reflect.get(occurrences, 'readLive'), occurrences, [key]),
+          ...Reflect.apply(Reflect.get(occurrences, 'readDormant'), occurrences, [key])];
+        const first = Math.min(...held.map((occurrence) => occurrence.position));
+        if (ownership !== undefined && (isLive || position === first)) defaultMeasurement.current.loadStrategyEntries++;
+      }
+    }
+  }
+`,
+    ],
     after(
       'instancesByPath.set(field.pointer, kept.instance);',
       'instancePathEntries',

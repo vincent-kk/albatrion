@@ -296,6 +296,33 @@ export class PreorderContributors<Value> extends Map<string, Value> {
     return this.__handles__.read(claim.id) === claim ? this.__position__(claim.id) : undefined;
   }
 
+  /**
+   * Read every contribution of one key in this sealed version.
+   * @param key - Exact grouped key in the contributor map
+   * @returns Its contributions in position order; each position comes from `readPosition`
+   */
+  readClaims(key: string): Contribution<Value>[] {
+    const claims: Contribution<Value>[] = [];
+    for (const id of this.__idsOf__(key)) {
+      const claim = this.__claim__(id);
+      if (claim) claims.push(claim);
+    }
+    return claims;
+  }
+
+  /**
+   * Enumerate the contributions in a selected interval with their positions.
+   * @param from - First included preorder position
+   * @param until - First excluded preorder position
+   * @returns Positions and contributions at occupied positions in the visible prefix
+   */
+  *readClaimRange(from: number, until: number): IterableIterator<readonly [number, Contribution<Value>]> {
+    for (const [position, id] of readPublicationEntries(this.__visible__(), from, until)) {
+      const claim = this.__claim__(id);
+      if (claim) yield [position, claim];
+    }
+  }
+
   /** @returns Every eligible occurrence in the current prefix, including alternate contributions. */
   *claims(): IterableIterator<Contribution<Value>> {
     for (const [, id] of readPublicationEntries(this.__visible__(), 0, Infinity)) {
