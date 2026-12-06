@@ -52,6 +52,12 @@ export class PreorderContributors<Value> extends Map<string, Value> {
   private __handleEditor__: PageEditor<Contribution<Value>> | undefined;
   private readonly __positional__: boolean;
   private __previous__: PreorderContributors<Value> | undefined;
+  /**
+   * The latest editor opened from this sealed version. While it edits, it holds this version's ids as
+   * occupied, so this version may allocate or free none. An editor dropped without finish keeps the
+   * version locked until a newer successor replaces it.
+   */
+  private __successor__: PreorderContributors<Value> | undefined;
   private __isEditing__: boolean;
   private __root__: PublicationNode | undefined;
   private __pieces__: PublicationNode[] = [];
@@ -81,6 +87,7 @@ export class PreorderContributors<Value> extends Map<string, Value> {
     this.__positional__ = previous?.__positional__ ?? positional;
     this.__isEditing__ = !visible;
     this.__previous__ = visible ? undefined : previous;
+    if (!visible && previous) previous.__successor__ = this;
     this.__sequence__ = visible ? previous?.__sequence__ : undefined;
     this.__handles__ = (visible && previous?.__handles__) || new PageVersion<Contribution<Value>>(undefined, true);
     // Predecessor ids stay occupied until finish, so a fresh id never meets a forwarded handle.
@@ -164,7 +171,7 @@ export class PreorderContributors<Value> extends Map<string, Value> {
    * @param value - Value supplied by this occurrence
    * @param preferred - Whether to select the occurrence ahead of dormant alternatives
    * @returns This map, with the new occurrence visible.
-   * @throws Error before any position was entered.
+   * @throws Error before any position was entered, or on a sealed version while a successor opened from it is editing.
    */
   set(key: string, value: Value, preferred = true): this {
     if (this.__ordinal__ < 0) throw new Error('A preorder contribution needs an entered position');
@@ -184,10 +191,11 @@ export class PreorderContributors<Value> extends Map<string, Value> {
    * Withdraw the occurrences of a retired key in this sealed version.
    * @param key - Exact binding whose lifetime is no longer retained
    * @returns Nothing. Its positions become holes, so no successor can forward it again.
-   * @throws Error while the version is still being edited.
+   * @throws Error while the version is still being edited, or while a successor opened from it is.
    */
   withdraw(key: string): void {
     if (this.__isEditing__) throw new Error('Only a sealed preorder contributor version withdraws a key');
+    this.__assertNoEditingSuccessor__();
     const ids = this.__idsOf__(key);
     if (!ids.length) return;
     let sequence = this.__sequence__;
@@ -571,6 +579,17 @@ export class PreorderContributors<Value> extends Map<string, Value> {
   }
 
   /**
+   * Refuse a change to this sealed version while its latest successor still edits from it.
+   * @returns Nothing.
+   * @throws Error while that successor has not finished: its handle store already holds this
+   *   version's ids, so an id allocated or freed here could be issued twice in one sequence.
+   */
+  private __assertNoEditingSuccessor__(): void {
+    if (this.__successor__?.__isEditing__)
+      throw new Error('A sealed preorder contributor version changes only when no successor is editing from it');
+  }
+
+  /**
    * Take the least free id of a handle store and write the contribution there.
    * @param handles - Editor of a counted handle store
    * @param key - Exact grouped key
@@ -594,6 +613,7 @@ export class PreorderContributors<Value> extends Map<string, Value> {
    * @returns Nothing. The replaced handle leaves its key; the new one is that key's last handle.
    */
   private __overwriteSealed__(key: string, value: Value, preferred: boolean): void {
+    this.__assertNoEditingSuccessor__();
     const position = publicationWidth(this.__sequence__) - 1;
     const handles = this.__handles__.edit();
     const claim = this.__allocate__(handles, key, value, preferred);
