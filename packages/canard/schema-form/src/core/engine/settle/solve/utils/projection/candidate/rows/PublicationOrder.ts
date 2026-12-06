@@ -2,6 +2,7 @@ import type { InstanceId } from '../../../../../types/address';
 import { PublicationLinks } from './utils/publication/PublicationLinks';
 import type { PublicationBranch, PublicationNode } from './utils/publication/PublicationNode';
 import { publicationSize } from './utils/publication/publicationSize';
+import { readPublicationAt } from './utils/publication/readPublicationAt';
 import { readPublicationFirst } from './utils/publication/readPublicationFirst';
 import { readPublicationRange } from './utils/publication/readPublicationRange';
 import { slicePublication } from './utils/publication/slicePublication';
@@ -49,7 +50,8 @@ export class PublicationOrder {
    * @returns Its lifetime or absence when outside this order.
    */
   read(rank: number): InstanceId | undefined {
-    return rank < 0 || rank >= this.size ? undefined : this.range(rank, rank + 1).next().value;
+    // An order holds no holes, so a rank is a position.
+    return readPublicationAt(this.__root__, rank);
   }
 
   /**
