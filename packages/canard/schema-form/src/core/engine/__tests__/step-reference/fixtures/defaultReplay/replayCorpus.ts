@@ -13,6 +13,7 @@ import { producerReplays } from './extendedDefaultReplays';
 import { flagFailureReplays } from './flagFailureReplays';
 import { lateStageReplays } from './lateStageReplays';
 import { notLiveReplayScenes } from './notLiveReplayScenes';
+import { orderShiftReplayScenes } from './orderShiftReplayScenes';
 import { publicationSpliceReplays } from './publicationSpliceReplays';
 import { reachedViewReplays } from './reachedViewReplays';
 import { soleInvalidationScenes } from './soleInvalidationScenes';
@@ -88,7 +89,7 @@ export const replayCorpus = {
     ['refused default', 'defaultReplay.test.ts'],
     ['fixed reach beside unrelated gated siblings (page-row work)', 'gatedCheckpointRows.test.ts'],
   ],
-  reachedView: [...reachedViewReplays, ...publicationSpliceReplays, ...flagFailureReplays, ...notLiveReplayScenes, ...soleInvalidationScenes],
+  reachedView: [...reachedViewReplays, ...publicationSpliceReplays, ...flagFailureReplays, ...notLiveReplayScenes, ...soleInvalidationScenes, ...orderShiftReplayScenes],
   lateStages: lateStageReplays,
   borrowedFormulas: borrowedFormulaReplays,
   compoundFormulas: [

@@ -213,7 +213,7 @@ export const collectSolvedView = (
   };
   const pending: (FieldFrame | (() => void))[] = [{ field: root, canAllocate: true, isOverwritten: false, priorPreorder: 0 }];
   const borrowed: BorrowedRunReading[] = [];
-  const borrowedTypes: (BorrowedRunReading & { readonly live: number })[] = [];
+  const borrowedTypes: BorrowedRunReading[] = [];
   let borrowedCount = 0;
   const canBorrow = !!previousRuns && collectsAdvances;
   const changedFormulas = canBorrow
@@ -582,7 +582,6 @@ export const collectSolvedView = (
               borrowedTypes.push({
                 from: startPreorder,
                 until: ordinal,
-                live: startLive,
               });
             borrowedCount += liveEnd - live;
             builder.add({ ...segment, preorder: startPreorder, live: startLive });
@@ -631,7 +630,7 @@ export const collectSolvedView = (
   }, borrowedCount ? checkpoint.openBorrowedReadings() : undefined, borrowedCount
     ? createBorrowedObservations(captures, rootOutput, expressions, flagEvaluator.read, flagFacts, affectedFlagInstances, borrowed, borrowedCount)
     : undefined);
-  if (loadTypes && borrowedTypes.length) bindBorrowedLoadTypes(loadTypes, borrowedTypes, fields, coordinates.order);
+  if (loadTypes && borrowedTypes.length) bindBorrowedLoadTypes(loadTypes, borrowedTypes, fields, instancesByPath);
   contexts.bindFields(fields);
   if (borrowed.length && attachments.size)
     bindBorrowedAttachmentContexts(fields, attachments, contexts);
