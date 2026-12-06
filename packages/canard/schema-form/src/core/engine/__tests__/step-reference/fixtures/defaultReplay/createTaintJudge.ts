@@ -1,4 +1,5 @@
 import type { ReplayScene } from './types';
+import { wrapSceneFunctions } from './wrapSceneFunctions';
 
 /** A field reading: it has a lifetime, a context and a rank. */
 const isReading = (holder: object) => ['instance', 'context', 'rank'].every((key) => Reflect.has(holder, key));
@@ -74,50 +75,7 @@ export function createTaintJudge(scene: ReplayScene) {
   let callerContext: unknown = scene.context;
   /** Where a node hands out a context other than the caller's own object while the caller supplied one. */
   const contextMismatches: string[] = [];
-  const copies = new Map<object, unknown>();
-  function wrap<T>(value: T): T;
-  function wrap(value: unknown): unknown {
-    if (typeof value === 'function') {
-      const known = copies.get(value);
-      if (known) return known;
-      const wrapped = function (this: unknown, ...args: unknown[]): unknown {
-        handlerArguments.push(args);
-        return Reflect.apply(value, this, args);
-      };
-      copies.set(value, wrapped);
-      return wrapped;
-    }
-    if (!value || typeof value !== 'object') return value;
-    const known = copies.get(value);
-    if (known) return known;
-    if (Array.isArray(value)) {
-      const copy: unknown[] = [];
-      copies.set(value, copy);
-      for (const item of value) copy.push(wrap(item));
-      return copy;
-    }
-    if (Object.getPrototypeOf(value) !== Object.prototype) return value;
-    const copy: Record<string, unknown> = {};
-    copies.set(value, copy);
-    for (const [key, item] of Object.entries(value)) copy[key] = wrap(item);
-    return copy;
-  }
-  const validator = scene.validator;
-  const judged: ReplayScene = {
-    ...scene,
-    schema: wrap(scene.schema),
-    ...(validator && {
-      // Validator hooks: every function the engine reads from the validator records its arguments.
-      validator: new Proxy(validator, {
-        get(target, key) {
-          const member: unknown = Reflect.get(target, key);
-          return typeof member === 'function'
-            ? (...args: unknown[]) => { handlerArguments.push(args); return Reflect.apply(member, target, args); }
-            : member;
-        },
-      }),
-    }),
-  };
+  const judged = wrapSceneFunctions(scene, (_site, args) => { handlerArguments.push(args); });
   const allow = (value: unknown) => {
     if (!value || (typeof value !== 'object' && typeof value !== 'function') || allowed.has(value)) return;
     allowed.add(value);
