@@ -60,6 +60,8 @@ export interface WorkCounts {
   publicationIndexVisits: number;
   /** Readings published to public records. */
   publicationFieldVisits: number;
+  /** Rank reads of a lifetime through a publication order's parent links. */
+  orderRankWalks: number;
   /** Sum of the publication index walk and field publications. */
   publicationVisits: number;
   /** Records scanned in commit planning, interaction processing and installation. */
