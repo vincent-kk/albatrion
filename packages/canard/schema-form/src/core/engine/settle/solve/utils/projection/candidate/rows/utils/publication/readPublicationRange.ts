@@ -1,15 +1,15 @@
 import type { InstanceId } from '../../../../../../../types/address';
 import type { PublicationNode } from './PublicationNode';
-import { publicationSize } from './publicationSize';
+import { publicationWidth } from './publicationWidth';
 
 /**
- * Enumerate the requested leaves in their published order.
+ * Enumerate the lifetimes of a position interval in their published order, skipping holes; without holes, positions are ranks.
  * One loop over an explicit stack keeps a single generator, so reading k leaves costs
  * O(k + height) steps rather than one delegated generator resumption per tree level.
  * @param node - Root of a sealed publication
- * @param from - Inclusive rank of the requested interval
- * @param until - Exclusive rank of the requested interval
- * @returns Leaves in exactly that interval.
+ * @param from - Inclusive position of the requested interval
+ * @param until - Exclusive position of the requested interval
+ * @returns Lifetimes in exactly that interval.
  */
 export function* readPublicationRange(node: PublicationNode | undefined, from: number, until: number): Generator<InstanceId> {
   const nodes = [node];
@@ -22,7 +22,8 @@ export function* readPublicationRange(node: PublicationNode | undefined, from: n
     top -= 1;
     if (current === undefined || start >= end) continue;
     if (typeof current === 'number') { yield current; continue; }
-    const middle = publicationSize(current.left);
+    if ('gap' in current) continue;
+    const middle = publicationWidth(current.left);
     if (end > middle) {
       top += 1;
       nodes[top] = current.right;

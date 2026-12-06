@@ -266,8 +266,10 @@ export async function buildReachedViewTrial(baseline?: string): Promise<typeof m
             replace(findLeaf, `
               const counts = reachedViewTrialState.current;
               if (counts) counts.radixLeafSearches++;
+              if (counts && reachedViewTrialState.linkDepth) counts.linkPageHops++;
               while ('bit' in node) {
                 if (counts) counts.radixLookupSteps++;
+                if (counts && reachedViewTrialState.linkDepth) counts.linkPageHops++;
                 node = rightBit(key, node.bit) ? node.right : node.left;
               }`);
           }
@@ -292,10 +294,31 @@ export async function buildReachedViewTrial(baseline?: string): Promise<typeof m
               `((reachedViewTrialState.current && (++reachedViewTrialState.current.radixDigitReads, ++reachedViewTrialState.current.${source})), ${match})`);
           }
         } else if (file === 'solve/utils/projection/candidate/rows/utils/publication/PublicationLinks.ts') {
+          const lookup = 'this.__pages__.read(key >> 4)';
+          replace(`const page = ${lookup};`, `const page = (() => {
+            const counts = reachedViewTrialState.current;
+            if (!counts) return ${lookup};
+            counts.linkSteps++;
+            counts.maxLinkKey = Math.max(counts.maxLinkKey, key);
+            const root = Reflect.get(this.__pages__, '__root__');
+            if (root) counts.maxLinkLevels = Math.max(counts.maxLinkLevels, 1 + Math.round(Math.log(root.stride) / Math.log(32)));
+            const hops = counts.linkPageHops;
+            reachedViewTrialState.linkDepth++;
+            try { return ${lookup}; }
+            finally {
+              reachedViewTrialState.linkDepth--;
+              counts.maxLinkPageHops = Math.max(counts.maxLinkPageHops, counts.linkPageHops - hops);
+            }
+          })();`);
           replace('      page = { mask: previous?.mask ?? 0, parents: previous?.parents.slice() ?? [] };', `
             if (previous && reachedViewTrialState.current) reachedViewTrialState.current.packedLinkPageCopies++;
             page = { mask: previous?.mask ?? 0, parents: previous?.parents.slice() ?? [] };
           `);
+        } else if (file === 'solve/utils/checkpoint/pageTree.ts') {
+          const descent = '    const digit = Math.floor((address - page.start) / page.stride);';
+          replace(descent, `    if (reachedViewTrialState.current && reachedViewTrialState.linkDepth)
+              reachedViewTrialState.current.linkPageHops++;
+            ${descent.trim()}`);
         } else if (file === 'solve/utils/view/utils/readBorrowedPublishedField.ts') {
           replace('const pointer = prior.context.dataPath;', `
             if (reachedViewTrialState.current) reachedViewTrialState.current.borrowedReadingChecks++;
