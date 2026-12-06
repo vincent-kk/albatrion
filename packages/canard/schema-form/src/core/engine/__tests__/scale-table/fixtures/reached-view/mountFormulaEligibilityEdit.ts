@@ -1,6 +1,7 @@
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
 
 import { ValidationMode } from '../../../../types/state';
+import type { ReachedViewEdit } from './ReachedViewEdit';
 import { createFormulaEligibilityForm } from './createFormulaEligibilityForm';
 
 /**
@@ -12,7 +13,7 @@ import { createFormulaEligibilityForm } from './createFormulaEligibilityForm';
 export function mountFormulaEligibilityEdit(
   width: number,
   variant: Parameters<typeof createFormulaEligibilityForm>[1],
-) {
+): ReachedViewEdit {
   const index = Math.floor(width / 2);
   const { schema, value } = createFormulaEligibilityForm(width, variant);
   const root = nodeFromJSONSchema({

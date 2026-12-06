@@ -256,26 +256,35 @@ export async function buildReachedViewTrial(baseline?: string): Promise<typeof m
               departed.push(instance);
             }`);
           }
-        } else if (file === 'solve/utils/projection/candidate/rows/CheckpointRadix.ts') {
-          const findLeaf = "  while ('bit' in node) node = rightBit(key, node.bit) ? node.right : node.left;";
-          replace(findLeaf, `
-            const counts = reachedViewTrialState.current;
-            if (counts) counts.radixLeafSearches++;
-            while ('bit' in node) {
-              if (counts) counts.radixLookupSteps++;
-              node = rightBit(key, node.bit) ? node.right : node.left;
-            }`);
-          const readDigit = 'const digit = unit < key.length ? key.charCodeAt(unit) + 1 : 0;';
-          replace(readDigit, `if (reachedViewTrialState.current) {
-            reachedViewTrialState.current.radixRouteSteps++;
-            if (unit >= key.length) reachedViewTrialState.current.radixSentinels++;
+        } else if ((baseline && file.endsWith('/rows/CheckpointRadix.ts')) ||
+          file.includes('/rows/utils/radix/')) {
+          const isLegacyRadix = !!baseline && file.endsWith('/rows/CheckpointRadix.ts');
+          const routes = isLegacyRadix || file.endsWith('/rightBit.ts');
+          const keys = isLegacyRadix || file.endsWith('/firstDifference.ts');
+          if (isLegacyRadix || file.endsWith('/findLeaf.ts')) {
+            const findLeaf = "  while ('bit' in node) node = rightBit(key, node.bit) ? node.right : node.left;";
+            replace(findLeaf, `
+              const counts = reachedViewTrialState.current;
+              if (counts) counts.radixLeafSearches++;
+              while ('bit' in node) {
+                if (counts) counts.radixLookupSteps++;
+                node = rightBit(key, node.bit) ? node.right : node.left;
+              }`);
           }
-          ${readDigit}`);
+          if (routes) {
+            const readDigit = 'const digit = unit < key.length ? key.charCodeAt(unit) + 1 : 0;';
+            replace(readDigit, `if (reachedViewTrialState.current) {
+              reachedViewTrialState.current.radixRouteSteps++;
+              if (unit >= key.length) reachedViewTrialState.current.radixSentinels++;
+            }
+            ${readDigit}`);
+          }
           for (const [match, expected, source] of [
             ['key.charCodeAt(unit)', 1, 'radixRouteDigits'],
             ['left.charCodeAt(unit)', 2, 'radixKeyDigits'],
             ['right.charCodeAt(unit)', 2, 'radixKeyDigits'],
           ] as const) {
+            if (!isLegacyRadix && (source === 'radixRouteDigits' ? !routes : !keys)) continue;
             const parts = observed.split(match);
             if (parts.length !== expected + 1)
               throw new Error(`Expected ${expected} reached-view anchors in ${file}: ${match}`);
