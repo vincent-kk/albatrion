@@ -2,6 +2,7 @@ import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSO
 
 import type { AuthoredSchema } from '../../../../types/jsonSchema';
 import { ValidationMode } from '../../../../types/state';
+import type { ReachedViewEdit } from './ReachedViewEdit';
 import { mountFlagRecordsEdit } from './mountFlagRecordsEdit';
 import { mountFormulaRecordsEdit } from './mountFormulaRecordsEdit';
 import { mountFormulaEligibilityEdit } from './mountFormulaEligibilityEdit';
@@ -18,7 +19,7 @@ import type { ReachedViewScenario } from './ReachedViewScenario';
 export function buildReachedViewEdit(
   scenario: Exclude<ReachedViewScenario, 'installed-records'>,
   width: number,
-) {
+): ReachedViewEdit {
   if (scenario === 'flag-records') return mountFlagRecordsEdit(width);
   if (scenario === 'formula-dormant' || scenario === 'formula-omission' ||
     scenario === 'formula-recursion' || scenario === 'formula-origin-dormant')

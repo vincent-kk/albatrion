@@ -1,5 +1,5 @@
 import type { AuthoredSchema } from '../../../../types/jsonSchema';
-import type { ModelObject } from '../../../../settle/types/modelObject';
+import type { ModelObject } from '../../../../settle/solve/types/modelObject';
 import type { ReachedViewScenario } from './ReachedViewScenario';
 
 type EligibilityScenario = Extract<

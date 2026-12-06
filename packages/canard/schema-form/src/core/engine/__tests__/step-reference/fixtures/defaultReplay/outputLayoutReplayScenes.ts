@@ -16,7 +16,7 @@ const narrow = (type: 'array' | 'object', p: unknown): ReplayScene => ({
     },
     allOf: [{
       controls: { active: './narrow === true' },
-      properties: { p: { type } },
+      properties: { p: type === 'object' ? { type: 'object' } : { type: 'array' } },
     }],
   },
   value: { narrow: false, p },
@@ -26,7 +26,22 @@ const narrow = (type: 'array' | 'object', p: unknown): ReplayScene => ({
   ],
 });
 
-const selection = unionReplacementForm.schema;
+/** The authored branch pair used for stored-source withdrawal and return. */
+const selection = {
+  type: 'object',
+  properties: {
+    mode: { type: 'string' },
+    p: {
+      type: ['object', 'array'],
+      properties: { x: { type: 'number' } },
+      items: { type: 'number' },
+    },
+  },
+  allOf: [
+    { controls: { active: './mode === "a"' }, properties: { p: { type: 'array' } } },
+    { controls: { active: './mode === "o"' }, properties: { p: { type: 'object' } } },
+  ],
+} satisfies ReplayScene['schema'];
 const arrayWriter: ReplayScene['schema'] = {
   ...selection,
   properties: {
