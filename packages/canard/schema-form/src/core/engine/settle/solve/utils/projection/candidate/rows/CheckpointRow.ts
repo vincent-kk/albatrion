@@ -73,6 +73,8 @@ export class CheckpointRow {
   declare private __nativeTypes__?: FieldReading['types'];
   /** A rank array produced by native placement instead of the retained reading. */
   declare private __nativeRank__?: FieldReading['rank'];
+  /** Exact projected source of a published row awaiting canonical installation. */
+  declare private __projectionSource__?: FieldSource;
 
   /**
    * Keep geometry and the solved reading at the same occurrence address.
@@ -91,6 +93,7 @@ export class CheckpointRow {
    * @param __owner__ - Writer token valid until the directory seals
    * @param nativeTypes - Current type array when the reading supplies a different reference
    * @param nativeRank - Current rank array when the reading supplies a different reference
+   * @param projectionSource - Observed source carried until canonical installation
    */
   constructor(
     public binding: FieldSource | OccurrenceAddress,
@@ -108,11 +111,13 @@ export class CheckpointRow {
     private readonly __owner__: object,
     nativeTypes?: FieldReading['types'],
     nativeRank?: FieldReading['rank'],
+    projectionSource?: FieldSource,
   ) {
     this.__coordinates__ = encodeCoordinates(ordinal, alternate, flags);
     Object.defineProperty(this, '__registers__', { value: registers, writable: true });
     if (nativeTypes !== undefined) this.__nativeTypes__ = nativeTypes;
     if (nativeRank !== undefined) this.__nativeRank__ = nativeRank;
+    if (projectionSource !== undefined) this.__projectionSource__ = projectionSource;
   }
 
   /** Typed position at the checkpoint, including an occurrence that was never installed. */
@@ -123,6 +128,11 @@ export class CheckpointRow {
   /** Existing source when it owns the row's typed address. */
   get source(): FieldSource | undefined {
     return 'template' in this.binding ? this.binding : undefined;
+  }
+
+  /** @returns The source available to read the selected payload before or after installation. */
+  get observedSource(): FieldSource | undefined {
+    return this.source ?? this.__projectionSource__;
   }
 
   /** @returns The exact kind array supplied by the current native projection. */
@@ -140,22 +150,29 @@ export class CheckpointRow {
    * @param owner - Current page editor ownership token
    * @param types - Types from the native projection of this occurrence
    * @param rank - Ordered placement from the same native occurrence
+   * @param projectedSource - Exact source when the preceding step has not installed it
    * @returns The prior row if the reference remains the same.
    */
-  bindNativeInputs(owner: object, types: FieldReading['types'], rank: FieldReading['rank']): CheckpointRow {
+  bindNativeInputs(owner: object, types: FieldReading['types'], rank: FieldReading['rank'],
+    projectedSource?: FieldSource): CheckpointRow {
     const nativeTypes = types === this.reading?.types ? undefined : types;
     const nativeRank = rank === this.reading?.rank ? undefined : rank;
-    if (nativeTypes === this.__nativeTypes__ && nativeRank === this.__nativeRank__) return this;
+    const projectionSource = this.source === undefined
+      ? projectedSource ?? this.__projectionSource__ : undefined;
+    if (nativeTypes === this.__nativeTypes__ && nativeRank === this.__nativeRank__ &&
+      projectionSource === this.__projectionSource__) return this;
     if (owner === this.__owner__) {
       if (nativeTypes === undefined) delete this.__nativeTypes__;
       else this.__nativeTypes__ = nativeTypes;
       if (nativeRank === undefined) delete this.__nativeRank__;
       else this.__nativeRank__ = nativeRank;
+      if (projectionSource === undefined) delete this.__projectionSource__;
+      else this.__projectionSource__ = projectionSource;
       return this;
     }
     return new CheckpointRow(this.binding, this.template, this.entry, this.reading, this.ordinal,
       this.bindings, this.publicChildren, this.equationChildren, this.flags,
-      this.relation, this.registers, this.alternate, owner, nativeTypes, nativeRank);
+      this.relation, this.registers, this.alternate, owner, nativeTypes, nativeRank, projectionSource);
   }
 
   /** Register cells in the version selected by this occurrence. */
@@ -231,6 +248,7 @@ export class CheckpointRow {
         delete this.__nativeTypes__;
         delete this.__nativeRank__;
       }
+      if (source !== undefined || reading === undefined) delete this.__projectionSource__;
       this.reading = reading;
       this.__coordinates__ = encodeCoordinates(this.ordinal, this.alternate, flags);
       return this;
@@ -239,7 +257,8 @@ export class CheckpointRow {
       this.bindings, this.publicChildren, this.equationChildren, flags,
       this.relation, this.registers, this.alternate, owner,
       reading && reading === this.reading ? this.__nativeTypes__ : undefined,
-      reading && reading === this.reading ? this.__nativeRank__ : undefined);
+      reading && reading === this.reading ? this.__nativeRank__ : undefined,
+      reading && source === undefined ? this.__projectionSource__ : undefined);
   }
 
   /**
@@ -262,7 +281,8 @@ export class CheckpointRow {
     }
     return new CheckpointRow(this.binding, this.template, this.entry, this.reading, this.ordinal,
       this.bindings, this.publicChildren, this.equationChildren, this.flags,
-      relation, registers, this.alternate, owner, this.__nativeTypes__, this.__nativeRank__);
+      relation, registers, this.alternate, owner, this.__nativeTypes__, this.__nativeRank__,
+      this.__projectionSource__);
   }
 
 }

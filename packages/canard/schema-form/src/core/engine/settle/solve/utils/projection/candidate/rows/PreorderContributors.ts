@@ -134,6 +134,17 @@ export class PreorderContributors<Value> extends Map<string, Value> {
   }
 
   /**
+   * Withdraw the occurrences of a retired key in this version.
+   * @param key - Exact binding whose lifetime is no longer retained
+   * @returns Nothing. Its older claims cannot become visible again.
+   */
+  withdraw(key: string): void {
+    const claims = this.__keys__.get(key)?.all;
+    for (const [position] of claims?.entries() ?? [])
+      this.__replaceAt__(position, undefined);
+  }
+
+  /**
    * Close the complete traversed prefix.
    * @returns This map after withdrawing every position beyond the final visit.
    */

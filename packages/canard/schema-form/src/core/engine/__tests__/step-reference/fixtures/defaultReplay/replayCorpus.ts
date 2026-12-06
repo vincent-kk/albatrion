@@ -2,6 +2,8 @@ import { borrowedFormulaReplays } from './borrowedFormulaReplays';
 import { contractDefaultReplays } from './contractDefaultReplays';
 import { createCompoundFormulaScene } from './createCompoundFormulaScene';
 import { createHeldCompoundScene } from './createHeldCompoundScene';
+import { dormantBindingScene } from './dormantBindingScene';
+import { recursiveInjectionLayers } from './recursiveInjectionLayers';
 import { editDefaultReplays } from './editDefaultReplays';
 import { producerReplays } from './extendedDefaultReplays';
 import { flagFailureReplays } from './flagFailureReplays';
@@ -88,6 +90,15 @@ export const replayCorpus = {
     { opaque: true, compound: createCompoundFormulaScene(64, true), held: createHeldCompoundScene(true) },
   ],
   compoundScalar: createCompoundFormulaScene(64, false, 'number'),
+  dormantBindings: {
+    ...producerReplays.alternative,
+    operations: [
+      ...producerReplays.alternative.operations ?? [],
+      { kind: 'write', path: '/kind', value: 'a' },
+    ],
+  },
+  dormantAllocation: dormantBindingScene,
+  recursiveInjectionLayers,
 } satisfies {
   scale: readonly [string, import('../../../scale-table/fixtures/scenarios/defaultScenarios').DefaultScenario, string, string][];
   producer: readonly [string, ReplayScene][];
@@ -102,4 +113,7 @@ export const replayCorpus = {
   borrowedFormulas: Readonly<Record<string, ReplayScene>>;
   compoundFormulas: readonly { opaque: boolean; compound: ReplayScene; held: ReplayScene }[];
   compoundScalar: ReplayScene;
+  dormantBindings: ReplayScene;
+  dormantAllocation: ReplayScene;
+  recursiveInjectionLayers: ReplayScene;
 };

@@ -35,6 +35,9 @@ export function readReplayCorpusCases(): readonly [string, string, ReplayScene][
     cases.push(['held compound formula', 'opaque ' + opaque, held]);
   }
   cases.push(['compound formula scalar result', '', replayCorpus.compoundScalar]);
+  cases.push(['dormant slot alternate returns', '', replayCorpus.dormantBindings]);
+  cases.push(['fresh provisional dormant allocation', '', replayCorpus.dormantAllocation]);
+  cases.push(['recursive branch over injection layers', '', replayCorpus.recursiveInjectionLayers]);
   cases.push(
     ['withdrawing gate', '', withdrawingGateReplay],
     ['protected recursive extent', '', protectedExtentReplay],
