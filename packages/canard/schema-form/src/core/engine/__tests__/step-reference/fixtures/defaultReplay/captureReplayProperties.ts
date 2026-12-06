@@ -15,7 +15,9 @@ export type ReplayCaptureMode = 'labelled' | 'structural';
  * Capture own channels under replayExemptions.md.
  * In `structural` mode no object label is kept: a shared object is encoded in full at each place it is reached, a
  * cycle is encoded as `['cycle', ancestorDepth]` against the active-ancestor stack, and an encoding that closes no
- * cycle above its own object is memoized. Function labels stay in both modes.
+ * cycle above its own object is memoized. Function labels stay in both modes. Structural mode still registers every
+ * object's label in `references.objects`, in the order labelled mode would, so a later labelled capture numbers
+ * objects as it did before the structural mode existed.
  * @param owner - Solved view, published reading set, or returned outcome
  * @param authored - Labels of shared functions reachable in the authored scene
  * @param compiled - Labels of functions allocated during this mounted replay
@@ -53,9 +55,8 @@ export function captureReplayProperties(
       const lookup = readReplaySlots(target, value, references.slots);
       if (lookup && value && typeof value === 'object') {
         const ordinal = references.lookups.push(lookup) - 1;
-        return mode === 'structural'
-          ? `slot lookup ${ordinal}`
-          : `slot lookup ${ordinal} of ${labelObject(value, `${capture}.slot${ordinal}`)}`;
+        const label = labelObject(value, `${capture}.slot${ordinal}`);
+        return mode === 'structural' ? `slot lookup ${ordinal}` : `slot lookup ${ordinal} of ${label}`;
       }
     }
     return value;
@@ -103,6 +104,7 @@ export function captureReplayProperties(
       return ['cycle', active.length - ancestor];
     }
     if (memo.has(value)) return memo.get(value);
+    if (!seen.has(value)) seen.set(value, labelObject(value, `${capture}.${seen.size}`));
     const outer = lowestReached;
     lowestReached = Infinity;
     const depth = active.push(value) - 1;
