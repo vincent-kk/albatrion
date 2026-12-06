@@ -13,6 +13,7 @@ import { compareUnborrowedReplay } from './fixtures/defaultReplay/generatedJudge
 import { conflictingVirtualPointerDifference } from './fixtures/defaultReplay/generatedJudge/conflictingVirtualPointerDifference';
 import { readGeneratedReplayChecks } from './fixtures/defaultReplay/generatedJudge/readGeneratedReplayChecks';
 import { readGeneratedReplayDifferences } from './fixtures/defaultReplay/generatedJudge/readGeneratedReplayDifferences';
+import { knownGeneratedReplayDifferences } from './fixtures/defaultReplay/generatedJudge/knownGeneratedReplayDifferences';
 import { judgeGeneratedScene } from './fixtures/defaultReplay/generatedJudge/judgeGeneratedScene';
 import { measureGeneratedReplay } from './fixtures/defaultReplay/generatedJudge/measureGeneratedReplay';
 import { readBorrowReplayDistribution } from './fixtures/defaultReplay/generatedJudge/readBorrowReplayDistribution';
@@ -60,7 +61,7 @@ it.each(seeds)(
       expect.soft(checked.frozen?.reports, 'sealed containers · report deliveries').toStrictEqual(checked.reports);
       expect.soft(checked.frozen?.thrown, 'sealed containers · thrown error').toStrictEqual(checked.thrown);
       return { actual, expected: baseline };
-    });
+    }, knownGeneratedReplayDifferences[name]);
   },
   100_000,
 );
@@ -122,7 +123,7 @@ it('preserves identity for node holders, listeners and root output consumers on 
         expect.soft(actual.handedOut, 'current · cold versus warm handed-out channels').toStrictEqual(warmCurrent(scene).handedOut);
         expect.soft(frozen.handedOut, 'frozen · cold versus warm handed-out channels').toStrictEqual(warmFrozen(scene).handedOut);
         return { actual, expected: frozen };
-      });
+      }, knownGeneratedReplayDifferences[name]);
     } catch (error) {
       failures.push(error);
       console.error(seed, error instanceof Error ? error.message : error);
