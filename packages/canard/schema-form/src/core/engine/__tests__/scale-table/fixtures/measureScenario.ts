@@ -44,6 +44,7 @@ export function measureScenario(
     dependencyWriterLookups: 0,
     publicationIndexVisits: 0,
     publicationFieldVisits: 0,
+    orderRankWalks: 0,
     publicationVisits: 0,
     commitRecordVisits: 0,
     deliveryQueueVisits: 0,

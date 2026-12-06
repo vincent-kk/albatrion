@@ -491,7 +491,8 @@ export const collectSolvedView = (
       !field.isDormantLayout &&
       canAllocateChildren(field);
     const arrayLength = isArray(parentReading?.output) ? parentReading.output.length : undefined;
-    const priorLive = parentReading && checkpoint.predecessor?.order.position(parentReading.instance);
+    const priorLive = parentReading && field.hasChildLayout
+      ? checkpoint.predecessor?.order.position(parentReading.instance) : undefined;
     const priorPreorder = current.priorPreorder;
     const previousParent = publishedReading && priorPreorder !== undefined && priorLive !== undefined &&
       canBorrow && !openingChanged && !isOverwritten

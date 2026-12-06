@@ -35,3 +35,23 @@ vi.mock(
     return { ...actual, publishRecordField };
   },
 );
+
+vi.mock(
+  '../../../../settle/solve/utils/projection/candidate/rows/PublicationOrder',
+  async (importOriginal) => {
+    const actual =
+      await importOriginal<
+        typeof import('../../../../settle/solve/utils/projection/candidate/rows/PublicationOrder')
+      >();
+    // Orders are constructed inside the module, so the shared prototype is the only boundary.
+    const prototype = actual.PublicationOrder.prototype;
+    const position: unknown = Reflect.get(prototype, 'position');
+    if (typeof position !== 'function')
+      throw new Error('Missing PublicationOrder.position rank-walk probe');
+    prototype.position = function (instance) {
+      if (measurement.current) measurement.current.orderRankWalks++;
+      return Reflect.apply(position, this, [instance]);
+    };
+    return actual;
+  },
+);

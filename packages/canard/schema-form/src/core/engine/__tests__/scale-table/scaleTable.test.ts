@@ -139,6 +139,7 @@ it('counts the work of one changed record and one subscriber by hand', () => {
     dependencyWriterLookups: 0,
     publicationIndexVisits: 1,
     publicationFieldVisits: 1,
+    orderRankWalks: 3,
     publicationVisits: 2,
     // The selected slot directory supplies unchanged lifetimes without reading their commit rows.
     commitRecordVisits: 3,
@@ -199,6 +200,19 @@ it('bounds cold bindings and source reads when only a deep leaf is reached', () 
   for (const [bindings, reads] of counts) {
     expect(bindings).toBeLessThanOrEqual(16);
     expect(reads).toBeLessThanOrEqual(16);
+  }
+});
+
+it('walks a prior publication rank only for each published record and each reached child layout in a subtree reset', () => {
+  // The reset reaches the 16 scope leaves, the scope and the root; only the scope and the root have a child layout.
+  const invalidatedRecords = 17;
+  const reachedChildLayouts = 2;
+  for (const size of [64, 256]) {
+    const counts = measureScenario(scenarios['subtree-reset'](size));
+    if (counts === 'over the time cap') throw new Error(counts);
+    expect(counts.orderRankWalks, `subtree-reset at size ${size}`).toBeLessThanOrEqual(
+      counts.publicationFieldVisits + invalidatedRecords + reachedChildLayouts,
+    );
   }
 });
 
