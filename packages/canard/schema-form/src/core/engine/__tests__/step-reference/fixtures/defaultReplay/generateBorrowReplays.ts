@@ -46,7 +46,7 @@ export function generateBorrowReplays(seed: number, size = 8): ReplayScene {
       { kind: 'write', path: '/open', value: true },
       { kind: 'insert', path: '/rows', index: position, value: { n: -amount } },
       { kind: 'write', path: `/rows/${position}/n`, value: amount + width },
-      ...shape.operations ?? [],
+      ...(shape.operations ?? []),
       { kind: 'context', value: { show: false } },
       { kind: 'reset', path: '/rows' },
       { kind: 'write', path: '/tick', value: -amount },

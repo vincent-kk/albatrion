@@ -26,7 +26,8 @@ import type { ReplayFrame, ReplayScene } from './types';
  * and a probe sees only the compared run when `observe` comes from a bundle without it.
  * @param scene - Authored load inputs and subsequent public operations
  * @param observe - Runs the handed-out observation pass for the scene
- * @param judges - `taint` adds a run of its own for the taint judge of rule B1, on a copy of the scene whose
+ * @param judges - `handedOutFirst` starts an unprobed bundle with the subscribed replay. `taint` adds a run of its own
+ * for the taint judge of rule B1, on a copy of the scene whose
  * functions are wrapped; `freeze` adds a run of its own for rule M1's freeze check: a write after a seal throws
  * out of this call, or, where the engine or the scene records the failure, shows as a difference in that run's
  * `frozen` result
@@ -36,10 +37,10 @@ import type { ReplayFrame, ReplayScene } from './types';
 export function runDefaultReplay(
   scene: ReplayScene,
   observe: (scene: ReplayScene) => HandedOutChannels = observeReplayHandedOut,
-  judges: { readonly taint?: boolean; readonly freeze?: boolean } = {},
+  judges: { readonly taint?: boolean; readonly freeze?: boolean; readonly handedOutFirst?: true } = {},
 ) {
+  let channels = judges.handedOutFirst ? observe(scene) : undefined;
   const result = replayOnce(scene);
-  let channels: HandedOutChannels | undefined;
   const judge = judges.taint ? createTaintJudge(scene) : undefined;
   if (judge) replayOnce(judge.scene, undefined, judge);
   const proxies: ProxyFreezeCount = { proxies: 0, perRead: {}, frozen: {}, unfrozen: [], behind: {}, readingProxies: 0, layoutSources: [] };
