@@ -1,11 +1,10 @@
 import type { InstanceId } from '../../../../../types/address';
 import { PublicationLinks } from './utils/publication/PublicationLinks';
-import type { PublicationNode } from './utils/publication/PublicationNode';
+import type { PublicationBranch, PublicationNode } from './utils/publication/PublicationNode';
 import { publicationSize } from './utils/publication/publicationSize';
+import { readPublicationFirst } from './utils/publication/readPublicationFirst';
 import { readPublicationRange } from './utils/publication/readPublicationRange';
 import { slicePublication } from './utils/publication/slicePublication';
-
-type Branch = Exclude<PublicationNode, number>;
 
 /** Sealed first-publication order with rank links addressed by stable lifetimes and gaps. */
 export class PublicationOrder {
@@ -64,7 +63,8 @@ export class PublicationOrder {
     let parent = this.__links__.read(instance, false);
     if (!parent) return undefined;
     let rank = 0;
-    for (; parent; parent = this.__links__.read(parent.split, true)) {
+    // Every linked branch has a split: an order holds no holes (__relink__ refuses them).
+    for (; parent; parent = parent.split === undefined ? undefined : this.__links__.read(parent.split, true)) {
       if (parent.right === node) rank += publicationSize(parent.left);
       node = parent;
     }
@@ -85,7 +85,7 @@ export class PublicationOrder {
       links.write(instance, false, undefined);
       links.write(instance, true, undefined);
     }
-    const first = typeof root === 'number' ? root : root?.first;
+    const first = readPublicationFirst(root);
     if (first !== undefined) links.write(first, true, undefined);
     if (root !== undefined) this.__relink__(root, links);
     return new PublicationOrder(root, links.seal(), bound);
@@ -97,12 +97,14 @@ export class PublicationOrder {
    * @param links - Private writer to the current parent pages
    * @param parent - Parent of this node in the completed order
    * @returns Nothing. Differences from the selected predecessor are recorded.
+   * @throws Error when the tree holds a hole, which has no lifetime to key its link.
    */
-  private __relink__(node: PublicationNode, links: PublicationLinks, parent?: Branch): void {
+  private __relink__(node: PublicationNode, links: PublicationLinks, parent?: PublicationBranch): void {
     if (typeof node === 'number') {
       links.write(node, false, parent);
       return;
     }
+    if ('gap' in node || node.split === undefined) throw new Error('A publication order holds no holes');
     const before = this.__links__.read(node.split, true);
     links.write(node.split, true, parent);
     if (before && (before.left === node || before.right === node) || this.__root__ === node) return;

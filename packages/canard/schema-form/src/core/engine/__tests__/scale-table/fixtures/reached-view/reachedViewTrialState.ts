@@ -23,6 +23,11 @@ export interface ReachedViewCounts {
   radixKeyDigits: number;
   publicationFinishVisits: number;
   packedLinkPageCopies: number;
+  linkSteps: number;
+  linkPageHops: number;
+  maxLinkPageHops: number;
+  maxLinkKey: number;
+  maxLinkLevels: number;
   zeroWidthIntervals: number;
   fullEnqueue: number;
   openingSlotChecks: number;
@@ -65,5 +70,6 @@ export const reachedViewTrialState: {
   nativeDepth: number;
   observationDepth: number;
   formulaComparisonDepth: number;
+  linkDepth: number;
   reached: readonly (readonly (string | number)[])[];
-} = { nativeDepth: 0, observationDepth: 0, formulaComparisonDepth: 0, reached: [] };
+} = { nativeDepth: 0, observationDepth: 0, formulaComparisonDepth: 0, linkDepth: 0, reached: [] };

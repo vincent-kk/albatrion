@@ -48,6 +48,7 @@ export function measureReachedView(
     numericPageCopies: 0, maximumCopiesPerWrite: 0, copyDepthAtMax: 0, radixDigitReads: 0, radixRouteDigits: 0, radixKeyDigits: 0,
     radixLeafSearches: 0, radixLookupSteps: 0, radixRouteSteps: 0, radixSentinels: 0,
     publicationFinishVisits: 0, packedLinkPageCopies: 0,
+    linkSteps: 0, linkPageHops: 0, maxLinkPageHops: 0, maxLinkKey: 0, maxLinkLevels: 0,
     zeroWidthIntervals: 0,
     fullEnqueue: 0, openingSlotChecks: 0, terminalSlotChecks: 0,
     replacedContainerKeyChecks: 0, successChecks: 0, borrowedRuns: 0,
