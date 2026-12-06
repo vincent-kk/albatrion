@@ -113,6 +113,12 @@ vi.mock(
       if (measurement.current) measurement.current.contributorPositionReads++;
       return call();
     });
+    // The dropped handles are the predecessor handles a seal reads because this version does not keep them.
+    wrapMember(actual, 'PreorderContributors', '__clear__', (call) => {
+      const dropped = call();
+      if (measurement.current && Array.isArray(dropped)) measurement.current.droppedHandleReads += dropped.length;
+      return dropped;
+    });
     wrapMember(actual, 'PreorderContributors', '__place__', (call) => {
       if (measurement.current && measurement.isForwardingContributors)
         measurement.current.shiftedOccurrenceWrites++;
