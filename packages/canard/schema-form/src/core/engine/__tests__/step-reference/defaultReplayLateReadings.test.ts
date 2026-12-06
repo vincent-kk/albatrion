@@ -10,7 +10,7 @@ let variants: Promise<Awaited<ReturnType<typeof buildDefaultReplay>>[]> | undefi
 /** The tip with borrowing off: the oracle for whether a node hands out a new selected ids object. */
 const buildUnborrowed = () => buildDefaultReplay('current', { capture: {}, changesEngine: true, transform: switchBorrowingOff });
 
-it.each(lateReadingScenes)('retains late observation identities after %s', async (name, scene) => {
+it.each(lateReadingScenes)('reads late readings, handler contexts and handed-out objects as the base does after %s', async (name, scene) => {
   const [frozen, current, unborrowed] = await (variants ??= Promise.all([buildDefaultReplay('frozen'), buildDefaultReplay('current'), buildUnborrowed()]));
   const expected = frozen(scene);
   const actual = current(scene);
@@ -18,7 +18,8 @@ it.each(lateReadingScenes)('retains late observation identities after %s', async
   const oracle = unborrowed(scene);
   expect(actual.handedOut.createdPaths, `${name} · created nodes`).toStrictEqual(oracle.handedOut.createdPaths);
   expect(readIdsContinuity(actual.handedOut.selectedIds), `${name} · ids continuity`).toStrictEqual(readIdsContinuity(oracle.handedOut.selectedIds));
-  const edges = expected.late?.edgeFields;
+  // Scene preconditions, read from the frozen run's own labels.
+  const edges = expected.lateIdentities?.edgeFields;
   if (name.startsWith('failed')) {
     expect(edges?.[1]?.[0]).toBe('budget');
     expect(edges?.[1]?.[1]).toBe(edges?.[2]?.[1]);
@@ -31,9 +32,13 @@ it.each(lateReadingScenes)('retains late observation identities after %s', async
   if (name.startsWith('refused')) {
     expect(expected.late?.outcomes[1]?.find(([key]) => key === 'string:reports')?.[1]).toContain('valueRefused');
     expect(edges).toHaveLength(3);
-    expect(expected.late?.published[0]).toBe(expected.late?.published[1]);
+    expect(expected.lateIdentities?.published[0]).toBe(expected.lateIdentities?.published[1]);
+    // A refused write publishes the view its Solve received: publishRecordOutcome.ts:78 reads that identity to
+    // deliver the refusal as a warning without a new record.
+    expect(actual.publishedIsPrevious[1], `${name} · the refused outcome publishes its previous view`).toBe(true);
   }
-  expect(actual.late?.matrix).toStrictEqual(actual.late?.again);
+  // The tip against itself: a retained view returns the same objects when read twice.
+  expect(actual.lateIdentities?.matrix).toStrictEqual(actual.lateIdentities?.again);
   expect(actual.late).toStrictEqual(expected.late);
   expect(actual.outputs).toStrictEqual(expected.outputs);
   expect(actual.operationErrors).toStrictEqual(expected.operationErrors);

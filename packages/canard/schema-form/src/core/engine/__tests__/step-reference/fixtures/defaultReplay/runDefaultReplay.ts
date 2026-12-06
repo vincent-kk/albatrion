@@ -93,8 +93,6 @@ function replayOnce(
   };
   replayObserver.current = {
     frames,
-    identities: new WeakMap(),
-    next: 0,
     schemas: new Map(),
     contexts: new Map(),
     authored: labelAuthoredFunctions(scene),
@@ -112,7 +110,7 @@ function replayOnce(
     heldFormulas: pendingHeldFormulas,
     heldFormulaArgumentChanges: pendingHeldArgumentChanges,
     ...(scene.latePaths && { late: {
-      views: [], outcomes: [], edges: [], stages: [], borrowed: new Set<string>(), observedBorrowed: new Set<string>(),
+      views: [], outcomes: [], previous: [], edges: [], stages: [], borrowed: new Set<string>(), observedBorrowed: new Set<string>(),
     } }),
   };
   try {
@@ -201,11 +199,16 @@ function replayOnce(
       if (heldFormulaArgumentChanges && pendingHeldArgumentChanges)
         heldFormulaArgumentChanges.push(pendingHeldArgumentChanges.splice(0));
     }
-    const late = scene.latePaths && readLateReplay(replayObserver.current, scene.latePaths, scene.lateStage);
+    const lateRead = scene.latePaths && readLateReplay(replayObserver.current, scene.latePaths, scene.lateStage);
+    // Read after the late reader's first reads: whether each outcome published the view its Solve received.
+    const opened = replayObserver.current.late;
+    if (opened)
+      publishedIsPrevious.push(...opened.outcomes.map((outcome, index) =>
+        'published' in outcome ? Reflect.get(outcome, 'published') === opened.previous[index] : undefined));
     return {
       frames, reports, thrown, thrownCode, outputs, outcomes, solves, references, operationErrors,
       publishedIsPrevious,
-      late, lateBorrowed: [...(replayObserver.current.late?.borrowed ?? [])],
+      late: lateRead?.compared, lateIdentities: lateRead?.identities, lateBorrowed: [...(replayObserver.current.late?.borrowed ?? [])],
       formulaCalls,
       heldFormulas,
       heldFormulaArgumentChanges,

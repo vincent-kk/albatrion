@@ -91,7 +91,7 @@ export interface ReplayFrame {
     rule: unknown;
   } | undefined;
   mark: unknown;
-  alias: unknown;
+  readingValues: unknown;
   charge: unknown;
   refusal: unknown;
   report: unknown;
