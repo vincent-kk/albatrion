@@ -5,44 +5,27 @@ import type { TaintCrossing } from './fixtures/defaultReplay/createTaintJudge';
 import { replayCorpus } from './fixtures/defaultReplay/replayCorpus';
 
 /**
- * The crossings rule B1 forbids that exist today, by site. A crossing at any other site, or a new origin at a listed
- * site, fails. Entry 1: a frozen empty constant shared by the package; splitting it changes object labels in eight
- * labelled late captures; pending the owner's word on the late captures. Entry 2 waits for the owner's boundary
- * decision.
- */
-const knownRed = [
-  'projectField.ts:246 and readSelectedOptions.ts:11,37 the root reading\'s rank and settings.projection.propertyOrder are the package-wide EMPTY_ARRAY (winglet `Object.freeze([])`), also a detached node\'s errors, misfits and unboundErrors (readFieldNodeErrors.ts:27, captureDetachedFieldNodeReads.ts:34-36), runtime.misfitRecords and the runtime.misfitsMemoBuild paths',
-  'createSettlementState.ts:25 (scenes without a caller context only) the engine-made empty context when the caller gives none, returned by the published member FieldNode.context (runtime.context and runtime.deliveredContext); the same at the base ab8f148e0; pending the owner\'s boundary decision',
-];
-
-/**
- * Name the site of one crossing.
+ * Name the site of one crossing rule B1 forbids. No crossing is known: every one fails the test.
  * @param crossing - A handed-out object that is also reachable from the internal channels
- * @param hasCallerContext - Whether the scene supplies its own context: then the entry does not apply, and a context
- * crossing (an engine copy of the caller's context, say) is unknown
- * @returns The known-red entry it belongs to, or a description of an unknown crossing
+ * @returns A description of the crossing
  */
-function readSite({ holder, origin }: TaintCrossing, hasCallerContext: boolean): string {
-  if (/^node \S* (__detachedReads__\.(errors|unboundErrors|misfits)|__runtime__\.misfitRecords|__runtime__\.misfitsMemoBuild\.memo\{[^}]*\}\.paths)$/.test(holder) &&
-    (origin.endsWith('.rank') || origin.endsWith('.settings.projection.propertyOrder'))) return knownRed[0];
-  if (!hasCallerContext && /^node \S* __runtime__\.(context|deliveredContext)$/.test(holder) &&
-    /^step \d+ solved\.context$/.test(origin)) return knownRed[1];
+function readSite({ holder, origin }: TaintCrossing): string {
   return `unknown: ${holder} <= ${origin}`;
 }
 
-it('hands out no object of the view, solved or outcome channels outside the four classes, but the known-red sites', async () => {
+it('hands out no object of the view, solved or outcome channels outside the four classes', async () => {
   const current = await buildDefaultReplay('current');
   const sites = new Map<string, string>();
   const mismatches: string[] = [];
   for (const [name, scene] of replayCorpus.reachedView) {
     const result = current(scene, undefined, { taint: true });
     for (const crossing of result.taint ?? []) {
-      const site = readSite(crossing, scene.context !== undefined);
+      const site = readSite(crossing);
       if (!sites.has(site)) sites.set(site, `${name}, step ${crossing.step}`);
     }
     for (const mismatch of result.contextMismatches ?? []) mismatches.push(`${name}: ${mismatch}`);
   }
-  expect([...sites.keys()].sort()).toStrictEqual([...knownRed].sort());
+  expect([...sites.keys()]).toStrictEqual([]);
   // Where the caller supplies a context, every node hands out that very object.
   expect(mismatches).toStrictEqual([]);
 }, 300_000);
