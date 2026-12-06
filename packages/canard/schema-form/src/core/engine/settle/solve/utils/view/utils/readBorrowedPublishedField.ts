@@ -56,7 +56,8 @@ export function readBorrowedPublishedField(
       : captured.localOutput
     : localValue;
   const reusesTypes = sameIdentityContainer(row.nativeTypes, prior.types);
-  if (local && reusesTypes && !observations.affectedFlags?.has(prior.instance) &&
+  if (local && reusesTypes && sameIdentityContainer(row.nativeRank, prior.rank) &&
+    !observations.affectedFlags?.has(prior.instance) &&
     row.source?.instance === prior.instance &&
     !!(row.flags & OccurrenceFlag.ScalarReading) && !(row.flags & OccurrenceFlag.RequiresProjection) &&
     Object.is(value, prior.value) && Object.is(localOutput, prior.localOutput) &&
