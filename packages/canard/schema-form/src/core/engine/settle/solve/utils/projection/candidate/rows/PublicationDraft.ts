@@ -18,6 +18,8 @@ export class PublicationDraft {
   private readonly __born__ = new Set<InstanceId>();
   private __root__: PublicationNode | undefined;
   private __reached__: InstanceId[] = [];
+  /** Exclusive bound of the predecessor's lifetimes and of those born into this draft. */
+  private __bound__: InstanceId;
   /** Distinct prior lifetimes that the current publication has yet to claim. */
   private __unmatchedLifetimes__: number;
   /** Last lifetime whose prior rank was resolved; the predecessor order stays fixed until the draft seals. */
@@ -44,6 +46,7 @@ export class PublicationDraft {
   /** @param __previous__ - Selected prior order to splice and subtract from. */
   constructor(private __previous__ = new PublicationOrder()) {
     this.__unmatchedLifetimes__ = __previous__.size;
+    this.__bound__ = __previous__.bound;
   }
 
   /**
@@ -65,8 +68,10 @@ export class PublicationDraft {
    */
   append(instance: InstanceId): void {
     const rank = this.__priorRank__(instance);
-    if (rank === undefined) this.__born__.add(instance);
-    else {
+    if (rank === undefined) {
+      this.__born__.add(instance);
+      if (instance >= this.__bound__) this.__bound__ = instance + 1;
+    } else {
       this.__claim__(rank, rank + 1);
       this.__moveCursor__(rank + 1);
     }
@@ -105,7 +110,7 @@ export class PublicationDraft {
       return this.__seal__(this.__previous__, []);
     this.__flush__();
     if (this.__unmatchedLifetimes__ === 0)
-      return this.__seal__(this.__previous__.replace(this.__root__, []), []);
+      return this.__seal__(this.__previous__.replace(this.__root__, [], this.__bound__), []);
     const departed: InstanceId[] = [];
     let cursor = 0;
     for (const [, { start, end }] of this.__claims__.entries()) {
@@ -113,7 +118,7 @@ export class PublicationDraft {
       cursor = end;
     }
     for (const instance of this.__previous__.range(cursor)) departed.push(instance);
-    return this.__seal__(this.__previous__.replace(this.__root__, departed), departed);
+    return this.__seal__(this.__previous__.replace(this.__root__, departed, this.__bound__), departed);
   }
 
   /**
@@ -124,6 +129,7 @@ export class PublicationDraft {
    */
   private __seal__(order: PublicationOrder, departed: readonly InstanceId[]) {
     this.__previous__ = this.__completed__ = order;
+    this.__bound__ = order.bound;
     this.__root__ = undefined;
     this.__claims__ = new CheckpointRadix();
     this.__born__.clear();
@@ -137,7 +143,8 @@ export class PublicationDraft {
 
   /**
    * Resolve a lifetime's rank in the predecessor once for its consecutive membership tests and append.
-   * The lifetime under the cursor has the cursor's rank; any other walks the predecessor's parent links.
+   * A lifetime at or above the predecessor's bound has none; the one under the cursor or the look-ahead
+   * has that position's rank; any other walks the predecessor's parent links.
    * @param instance - Lifetime being visited or published
    * @returns Its predecessor rank, or absence when it is new to this order.
    */
@@ -145,7 +152,8 @@ export class PublicationDraft {
     if (this.__rankedInstance__ !== instance) {
       if (!this.__cursorLeaves__) this.__moveCursor__(this.__cursorRank__);
       this.__rankedInstance__ = instance;
-      if (instance === this.__cursorInstance__) this.__rankedPosition__ = this.__cursorRank__;
+      if (instance >= this.__previous__.bound) this.__rankedPosition__ = undefined;
+      else if (instance === this.__cursorInstance__) this.__rankedPosition__ = this.__cursorRank__;
       else {
         const rank = instance === this.__aheadInstance__
           ? this.__aheadRank__ : this.__previous__.position(instance);

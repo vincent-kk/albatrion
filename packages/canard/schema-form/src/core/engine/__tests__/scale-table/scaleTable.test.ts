@@ -230,6 +230,16 @@ it('resolves draft ranks from the predecessor cursor except where the traversal 
     }
 });
 
+it('answers lifetimes born in the Solve from the predecessor instance bound without a draft walk', () => {
+  // Every loaded record is born, so only a departure from predecessor order may walk
+  // (at most entering and leaving the one reached run).
+  for (const size of [64, 256]) {
+    const counts = measureScenario(scenarios.load(size));
+    if (counts === 'over the time cap') throw new Error(counts);
+    expect(counts.draftRankWalks, `load at size ${size}`).toBeLessThanOrEqual(2);
+  }
+});
+
 it('retains the edgeless relation and evaluates only the reached formula after a leaf write', () => {
   const counts = measureScenario(scenarios['leaf-write'](64));
   expect(counts).toMatchObject({
