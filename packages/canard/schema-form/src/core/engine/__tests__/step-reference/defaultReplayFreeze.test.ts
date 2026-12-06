@@ -58,6 +58,72 @@ const proxiesSkipped = new Map<string, number>([
   ["two gated oneOf branches active at once", 4],
 ]);
 
+/** Readings each scene hands out as proxies (CheckpointReadings); each is frozen through its proxy. */
+const readingProxies = new Map<string, number>([
+  ["fields-entry template visible with an outer path", 80],
+  ["fields-entry template readOnly with an outer path", 80],
+  ["seeded empty-item array edits", 67],
+  ["empty type intersection with a fill and an exit", 23],
+  ["last selected default in declaration order", 25],
+  ["guard failure during selected branch exit", 24],
+  ["failed context condition retried after a write", 10],
+  ["missing injection targets after a conflict", 12],
+  ["one Solve splices retained runs with births and deaths", 14],
+  ["publication order after a withdrawal and a return", 18],
+  ["positive preorder width with a dormant publication interval", 8],
+  ["a context gate returns the value read by an unrelated visibility flag", 10],
+  ["a write returns a sibling value read by nested literal-star flags", 16],
+  ["a returned array member supplies a remote read-only flag", 16],
+  ["records below an object that is not live", 171],
+  ["records holding inactive gated objects", 418],
+  ["a cleared cyclic-default key marks a held formula", 12],
+  ["an array trimmed to no output marks its unchanged tuple prefix", 8],
+  ["array front insert over records with formulas and fields that are not live", 2332],
+  ["array front insert after sixteen inserts elsewhere", 8199],
+  ["array moves forwarding intervals out of predecessor order", 2639],
+  ["equal-shape items swapped and moved with plain strings", 75],
+  ["equal-shape items swapped and moved with a formula and a field that is not live", 194],
+  ["equal-shape items swapped and moved with nested children that could be borrowed", 192],
+  ["front insert beside a dormant field after a load", 23],
+  ["front insert beside a dormant field after a strategy opening", 29],
+  ["leaf writes visiting lifetimes in place among borrowed intervals", 633],
+  ["a Solve that publishes nothing new followed by one that publishes", 275],
+  ["a move followed by a discovery that opens fields over the moved order", 545],
+  ["under loads, a kept dormant field and a virtual field sharing a path with a live one", 37],
+  ["a slot retired and reissued at the tail between Solves", 489],
+  ["a Solve borrowing nothing and one borrowing everything", 556],
+  ["a physical and a virtual field on one pointer under loads", 178],
+  ["an unallocated dormant field followed by an allocated dormant one on one pointer under loads", 216],
+  ["a dormant physical field sharing a pointer with a live virtual one under loads", 171],
+  ["a live field followed by a kept one on one pointer under loads", 178],
+  ["audit 1a: physical and virtual x on one pointer, the virtual output undefined, borrowed beside a list, then resets", 110],
+  ["audit 1b: physical and virtual x on one pointer, the virtual output defined, borrowed beside a list, then resets", 110],
+  ["audit 1c: a physical scalar x and a virtual x composing two fields publish different values, then resets", 154],
+  ["audit 2a: an unallocated dormant multi-type field, the pointer's only type winner, then a root write adding an item", 104],
+  ["audit 2b: an allocated dormant multi-type field, the pointer's only type winner, then a root write adding an item", 125],
+  ["audit 4: a terminal field inside a borrowed interval, then sibling writes", 111],
+  ["audit 5: a dormant variant's child two levels deep changes in a borrowed record", 134],
+  ["audit 6: three items with injections, one moved, then a sibling write", 105],
+  ["a multi-type field given an object it cannot hold", 4],
+  ["two gated oneOf branches active at once", 6],
+]);
+
+/**
+ * Paths of frozen objects reachable from a model value or the caller's context: rule M1 never freezes them.
+ * @param value - An output or the scene's context
+ * @param path - Its label
+ * @param seen - Objects already visited
+ * @returns The paths of frozen objects
+ */
+function findFrozen(value: unknown, path: string, seen = new WeakSet<object>()): string[] {
+  if (!value || typeof value !== 'object' || seen.has(value)) return [];
+  seen.add(value);
+  return [
+    ...(Object.isFrozen(value) ? [path] : []),
+    ...Reflect.ownKeys(value).flatMap((key) => findFrozen(Reflect.get(value, key), `${path}.${String(key)}`, seen)),
+  ];
+}
+
 let builds: Promise<Awaited<ReturnType<typeof buildDefaultReplay>>[]> | undefined;
 
 /**
@@ -78,4 +144,8 @@ it.each(replayCorpus.reachedView)('writes nothing after a seal in %s', async (na
   expect(frozen?.outputs, `${name} · outputs`).toStrictEqual(expected.outputs);
   expect(frozen?.proxies.unfrozen, `${name} · proxied context properties neither per read nor frozen`).toStrictEqual([]);
   expect(frozen?.proxies.proxies, `${name} · proxies left unfrozen`).toBe(proxiesSkipped.get(name));
+  expect(frozen?.proxies.behind, `${name} · containers behind a Map, Set or class instance`).toStrictEqual({});
+  expect(frozen?.proxies.readingProxies, `${name} · readings frozen through their proxy`).toBe(readingProxies.get(name));
+  expect([...findFrozen(scene.context, 'context'), ...(frozen?.outputs ?? []).flatMap((output, step) => findFrozen(output, `output ${step}`))],
+    `${name} · frozen model values or caller context`).toStrictEqual([]);
 }, 60_000);
