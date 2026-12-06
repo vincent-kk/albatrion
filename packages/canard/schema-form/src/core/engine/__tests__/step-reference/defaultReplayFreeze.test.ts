@@ -57,6 +57,11 @@ const proxiesSkipped = new Map<string, number>([
   ["audit 6: three items with injections, one moved, then a sibling write", 35],
   ["a multi-type field given an object it cannot hold", 2],
   ["two gated oneOf branches active at once", 4],
+  ["a borrowed terminal source with an injection, then resets and sibling writes", 111],
+  ["a record turning terminal under a root write that also edits the list", 38],
+  ["a record turning terminal beside a list that grows", 24],
+  ["raw terminal value replaced by an equal object", 35],
+  ["two nodes sharing one model sub-object across a borrow", 58],
 ]);
 
 /** Readings each scene hands out as proxies (CheckpointReadings); each is frozen through its proxy. */
@@ -107,6 +112,11 @@ const readingProxies = new Map<string, number>([
   ["audit 6: three items with injections, one moved, then a sibling write", 105],
   ["a multi-type field given an object it cannot hold", 4],
   ["two gated oneOf branches active at once", 6],
+  ["a borrowed terminal source with an injection, then resets and sibling writes", 222],
+  ["a record turning terminal under a root write that also edits the list", 66],
+  ["a record turning terminal beside a list that grows", 42],
+  ["raw terminal value replaced by an equal object", 105],
+  ["two nodes sharing one model sub-object across a borrow", 122],
 ]);
 
 /**
