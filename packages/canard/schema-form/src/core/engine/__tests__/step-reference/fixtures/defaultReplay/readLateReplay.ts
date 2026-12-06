@@ -1,7 +1,8 @@
 import { captureReplayProperties } from './captureReplayProperties';
 import type { replayObserver } from './defaultReplayObserver';
+import { encodeReplayStructure } from './encodeReplayStructure';
 import type { ReplayScene } from './types';
-import { readLateReadingIdentities } from './utils/readLateReadingIdentities';
+import { readLateReadingParts } from './utils/readLateReadingParts';
 import { readLateStageViews } from './utils/readLateStageViews';
 
 /**
@@ -9,7 +10,11 @@ import { readLateStageViews } from './utils/readLateStageViews';
  * @param observer - Recorder containing untouched references from the run
  * @param paths - Fields sampled before the full committed outcome is read
  * @param stage - Specific interpretation boundary to open before the ordinary trace
- * @returns Values, a cross-version identity matrix and actual predecessor references.
+ * @returns `compared`, judged against the frozen base: the readings by value, each handler context by its label
+ * among the handler contexts (the inject context is the authored handler's argument, invokeInject.ts:40), the
+ * Solve kinds in order, and the views and outcomes by structure. `identities`, never compared with the base: every
+ * part's label, read twice for the tip's own read-twice stability, and the predecessor and published fields labels
+ * that scene preconditions read from the frozen run.
  */
 export function readLateReplay(
   observer: NonNullable<typeof replayObserver.current>,
@@ -18,31 +23,49 @@ export function readLateReplay(
 ) {
   const late = observer.late;
   if (!late) throw new Error('Missing late replay');
-  const ids = new Map<object, number>();
-  const identity = (value: unknown) => {
-    if (typeof value !== 'object' || value === null) return undefined;
-    if (!ids.has(value)) ids.set(value, ids.size);
-    return ids.get(value);
+  const labeller = () => {
+    const ids = new Map<object, number>();
+    return (value: unknown) => {
+      if (typeof value !== 'object' || value === null) return undefined;
+      if (!ids.has(value)) ids.set(value, ids.size);
+      return ids.get(value);
+    };
   };
+  const identity = labeller();
+  const handlerContext = labeller();
+  type Parts = ReturnType<typeof readLateReadingParts>;
+  const label = (rows: Parts[]) => rows.map((row) => row.map((parts) => parts?.map(identity)));
+  const values = (rows: Parts[]) => rows.map((row) => row.map((parts) => {
+    if (!parts) return undefined;
+    const [field, inject, reset, context, ...data] = parts;
+    return [field !== undefined, handlerContext(inject), handlerContext(reset), handlerContext(context),
+      ...data.map((part) => encodeReplayStructure(part))];
+  }));
   const reverse = late.views.slice().reverse();
   const stageViews = stage && readLateStageViews(late, stage);
   const samples = stageViews && stageViews.map((view) => {
     late.readingStage = late.borrowed;
-    try { return readLateReadingIdentities(view, paths, identity); }
+    try { return readLateReadingParts(view, paths); }
     finally { late.readingStage = undefined; }
   });
-  const matrix = reverse.map((view) => readLateReadingIdentities(view, paths, identity));
-  const again = reverse.map((view) => readLateReadingIdentities(view, paths, identity));
-  const capture = (value: object) => captureReplayProperties(value, observer.authored, observer.compiled, observer.references, 'labelled');
-  const edges = late.edges.map(({ previous, result, kind }) => [kind, identity(previous), identity(result)]);
-  const edgeFields = late.edges.map(({ previous, result, kind }) => [kind, identity(previous.fields), identity(result?.fields)]);
-  const published = late.outcomes.map((outcome) => {
-    const view = Reflect.get(outcome, 'published');
-    return identity(view && Reflect.get(view, 'fields'));
-  });
+  const matrix = reverse.map((view) => readLateReadingParts(view, paths));
+  const again = reverse.map((view) => readLateReadingParts(view, paths));
+  const capture = (value: object) => captureReplayProperties(value, observer.authored, observer.compiled, observer.references, 'structural');
   return {
-    matrix, again, edges, edgeFields, published,
-    ...(stageViews && { samples, stageViews: stageViews.map(capture) }),
-    views: reverse.map(capture), outcomes: late.outcomes.map(capture),
+    compared: {
+      ...(samples && { samples: values(samples) }),
+      matrix: values(matrix),
+      edges: late.edges.map(({ kind }) => kind),
+      ...(stageViews && { stageViews: stageViews.map(capture) }),
+      views: reverse.map(capture), outcomes: late.outcomes.map(capture),
+    },
+    identities: {
+      matrix: label(matrix), again: label(again),
+      edgeFields: late.edges.map(({ previous, result, kind }) => [kind, identity(previous.fields), identity(result?.fields)]),
+      published: late.outcomes.map((outcome) => {
+        const view = Reflect.get(outcome, 'published');
+        return identity(view && Reflect.get(view, 'fields'));
+      }),
+    },
   };
 }

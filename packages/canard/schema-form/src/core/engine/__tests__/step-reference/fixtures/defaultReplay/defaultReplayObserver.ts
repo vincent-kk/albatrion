@@ -1,6 +1,7 @@
 import { captureReplayProperties } from './captureReplayProperties';
 import type { ReplayProperties } from './captureReplayProperties';
 import { encodeReplayData } from './encodeReplayData';
+import { encodeReplayStructure } from './encodeReplayStructure';
 import { freezeSealedView } from './freezeSealedView';
 import type { ProxyFreezeCount } from './freezeSealedView';
 import type { ReplayReferences } from './ReplayReferences';
@@ -15,8 +16,6 @@ import type {
 export const replayObserver: {
   current?: {
     frames: ReplayFrame[];
-    identities: WeakMap<object, number>;
-    next: number;
     schemas: Map<object, number>;
     contexts: Map<object, number>;
     authored: WeakMap<object, number>;
@@ -41,6 +40,8 @@ export const replayObserver: {
     late?: {
       views: ReplayView[];
       outcomes: object[];
+      // The view each outcome's Solve received, so published-is-previous is read when the late observer opens.
+      previous: unknown[];
       edges: { previous: ReplayView; result: ReplayView | undefined; kind: string }[];
       stages: { stage: 'fill' | 'diagnostic'; view: ReplayView }[];
       readingStage?: Set<string>;
@@ -77,7 +78,7 @@ export function observeSolvedReplay(view: ReplayView): void {
 export function observeReplayOutcome<T extends object>(outcome: T, previous: unknown): T {
   const observer = replayObserver.current;
   if (!observer) throw new Error('Replay observer is not armed');
-  if (observer.late) { observer.late.outcomes.push(outcome); return outcome; }
+  if (observer.late) { observer.late.outcomes.push(outcome); observer.late.previous.push(previous); return outcome; }
   observer.internals?.push(['outcome', outcome]);
   observer.publishedIsPrevious.push(
     'published' in outcome ? Reflect.get(outcome, 'published') === previous : undefined,
@@ -142,29 +143,17 @@ export function observeReplay(
         context === chosen?.fields.get(rule.instance)?.context,
       ]),
     ];
-  const seen = new Map<object, number>();
-  const value = (item: unknown) =>
-    encodeReplayData(
-      item,
-      (reference) => {
-        const known = observer.identities.get(reference);
-        if (known !== undefined) return known;
-        const next = observer.next++;
-        observer.identities.set(reference, next);
-        return next;
-      },
-      seen,
-    );
+  const value = (item: unknown) => encodeReplayStructure(item);
   observer.frames.push({
     stage,
     target: choice && {
       address: { ...choice.target, path: choice.target.path?.slice() },
       mode: choice.mode,
       slot: choice.origin.slot,
-      rule: encodeReplayData(choice.origin.rule),
+      rule: encodeReplayStructure(choice.origin.rule),
     },
     mark: [[...marks], details.installedMarks],
-    alias: [
+    readingValues: [
       value(view?.output),
       value(choice?.value),
       value(choice?.origin.initial),
@@ -176,7 +165,7 @@ export function observeReplay(
         value(field.terminalSource?.value),
       ]),
     ],
-    charge: encodeReplayData(ledger),
+    charge: encodeReplayStructure(ledger),
     refusal: [
       [...refusedDefaults],
       [...refusedDeclarations],
@@ -190,11 +179,14 @@ export function observeReplay(
     ]),
     order: {
       checkpoint: details.checkpoint,
+      // By value: the committed view holds the first checkpoint's fields and output. Which object holds them is
+      // internal; a consumer sees the outputs, node properties and reports compared elsewhere.
       restoredFirst:
         details.first === undefined
           ? undefined
-          : details.view === details.first,
-      load: encodeReplayData(details.load),
+          : JSON.stringify(encodeReplayStructure([details.view?.output, [...(details.view?.fields.keys() ?? [])]])) ===
+            JSON.stringify(encodeReplayStructure([details.first.output, [...details.first.fields.keys()]])),
+      load: encodeReplayStructure(details.load),
       readings: readings.map((field) => [
         field.instance,
         field.parent,
@@ -204,7 +196,7 @@ export function observeReplay(
         field.rank.slice(),
         field.types.slice(),
         field.strategy,
-        encodeReplayData(field.flags),
+        encodeReplayStructure(field.flags),
         field.isMisfit,
       ]),
     },
@@ -212,7 +204,7 @@ export function observeReplay(
     resetInteraction: attachments(chosen?.resetInteraction),
     settings: producerReadings.map((field) => [
       Object.prototype.hasOwnProperty.call(field, 'settings'),
-      encodeReplayData(field.settings),
+      encodeReplayStructure(field.settings),
     ]),
     effectiveSchema: producerReadings.map((field) => [
       Object.prototype.hasOwnProperty.call(field, 'effectiveSchema'),
@@ -224,9 +216,9 @@ export function observeReplay(
       Object.prototype.hasOwnProperty.call(field, 'selectedDeclarationIds'),
       field.selectedDeclarationIds?.slice(),
     ]),
-    defaultPlaces: encodeReplayData(chosen?.defaultPlaces),
-    latentDefaultPlaces: encodeReplayData(chosen?.latentDefaultPlaces),
-    defaultDependencies: encodeReplayData(chosen?.defaultDependencies),
+    defaultPlaces: encodeReplayStructure(chosen?.defaultPlaces),
+    latentDefaultPlaces: encodeReplayStructure(chosen?.latentDefaultPlaces),
+    defaultDependencies: encodeReplayStructure(chosen?.defaultDependencies),
     properties: chosen &&
       (observer.captured.get(chosen) ??
         captureReplayProperties(
