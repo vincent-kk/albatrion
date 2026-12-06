@@ -114,4 +114,22 @@ export const borrowedContentReplayScenes: readonly (readonly [string, ReplayScen
       { kind: 'write', path: '/right/k', value: 3 },
     ],
   }],
+  // A type list naming both object and array stores the box's children split by container (storage 'split'), so its
+  // layout source is assembled from the stores, not the raw value; sibling writes borrow the box and rebuild it.
+  ['a split-layout box rebuilt in a borrowed interval', {
+    schema: {
+      type: 'object',
+      properties: {
+        box: { type: ['object', 'array'], properties: { a: { type: 'number' } }, items: { type: 'number' } },
+        rows: list,
+        sibling: { type: 'number' },
+      },
+    },
+    value: { box: { a: 1 }, rows: items, sibling: 0 },
+    operations: [
+      { kind: 'write', path: '/sibling', value: 1 },
+      { kind: 'write', path: '/rows/1/a', value: 9 },
+      { kind: 'write', path: '/sibling', value: 2 },
+    ],
+  }],
 ];

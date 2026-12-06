@@ -62,6 +62,7 @@ const proxiesSkipped = new Map<string, number>([
   ["a record turning terminal beside a list that grows", 24],
   ["raw terminal value replaced by an equal object", 35],
   ["two nodes sharing one model sub-object across a borrow", 58],
+  ["a split-layout box rebuilt in a borrowed interval", 32],
 ]);
 
 /** Readings each scene hands out as proxies (CheckpointReadings); each is frozen through its proxy. */
@@ -117,6 +118,7 @@ const readingProxies = new Map<string, number>([
   ["a record turning terminal beside a list that grows", 42],
   ["raw terminal value replaced by an equal object", 105],
   ["two nodes sharing one model sub-object across a borrow", 122],
+  ["a split-layout box rebuilt in a borrowed interval", 68],
 ]);
 
 /**

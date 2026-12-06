@@ -4,6 +4,7 @@ import { appendSegment, readFormattedPointerSegment } from '@/schema-form/helper
 
 import { OccurrenceFlag } from '../../projection/candidate/rows/CheckpointRow';
 import type { CheckpointRow } from '../../projection/candidate/rows/CheckpointRow';
+import { assembleBorrowedReading } from './assembleBorrowedReading';
 import { readBorrowedFieldFacts } from './readBorrowedFieldFacts';
 import type { InstanceId } from '../../../../types/address';
 import type { FieldReading } from '../../../../types/solvedState';
@@ -22,31 +23,6 @@ import { ViewRunSummaries } from '../ViewRunSummaries';
 import { sameIdentityContainer } from '../../identity/sameIdentityContainer';
 
 /**
- * Where a rebuilt borrowed reading takes each property (rule R, design section 4). Every property of FieldReading has
- * a place here: one without a place makes `UnplacedReadingProperty` non-empty and the function's return type
- * unsatisfiable, so it fails to typecheck.
- */
-const borrowedReadingProperties = {
-  /** From the borrowed facts: the row, its native inputs and the selection. */
-  facts: ['path', 'rank', 'types', 'effectiveSchema', 'selectedDeclarationIds', 'activeGatedBranches', 'settings', 'flags',
-    'departure', 'strategy', 'canEditArray', 'arrayTemplate', 'isRequired', 'hasSplitLayout', 'isMisfit', 'hasTypeConflict',
-    'hasChildLayout', 'layoutSource'],
-  /** From this Solve's captures and root output. */
-  captures: ['value', 'localOutput', 'output'],
-  /** Built per view. */
-  view: ['context', 'injectDeclarations'],
-  /** The occurrence's identity, carried from the prior reading: a change invalidates the row (proposition 4). */
-  occurrence: ['instance', 'slot', 'parent', 'template', 'selectedTemplate', 'entry', 'isArrayBranch', 'typeConflictSchemaPath'],
-  /** Carried from the prior reading through the facts under proposition 5; such a reading is never kept. */
-  terminal: ['terminalSource'],
-} as const satisfies Record<string, readonly (keyof FieldReading)[]>;
-
-/** A FieldReading property with no place in borrowedReadingProperties; never, while the list is complete. */
-type UnplacedReadingProperty = Exclude<
-  keyof FieldReading, (typeof borrowedReadingProperties)[keyof typeof borrowedReadingProperties][number]
->;
-
-/**
  * Rebind the reading of a certified occurrence to the requesting version.
  * @param prior - Reading with the same canonical identity and no reaction effects
  * @param observations - Data captured by native assembly of this version
@@ -61,7 +37,7 @@ export function readBorrowedPublishedField(
   fields: ReadonlyMap<InstanceId, FieldReading>,
   local: boolean,
   row: CheckpointRow,
-): FieldReading & ([UnplacedReadingProperty] extends [never] ? unknown : { readonly unplaced: UnplacedReadingProperty }) {
+): FieldReading {
   const pointer = prior.context.dataPath;
   const capturedField = readPublicationField(observations.captures, pointer);
   const captured = capturedField?.local;
@@ -97,48 +73,53 @@ export function readBorrowedPublishedField(
       field.facets[facet] === declaration && readFormattedPointerSegment(schemaPath, -1) === control)?.proof?.result;
   if (local && canKeepScalarReading(prior, field, parent?.instance, output, settings, readFlag)) return prior;
   const activeGatedBranches = readActiveGatedBranches(field.selected);
-  // Rule R: every property in one explicit list (borrowedReadingProperties), present exactly as a native reading has it.
-  const reading = {
-    instance: prior.instance,
-    slot: prior.slot,
-    template: prior.template,
-    ...(prior.selectedTemplate && { selectedTemplate: prior.selectedTemplate }),
-    ...(field.terminalSource && { terminalSource: field.terminalSource }),
-    entry: prior.entry,
-    effectiveSchema: field.effective,
-    parent: prior.parent,
-    path: field.source.path,
-    types: field.types,
-    ...(field.isMisfit && { isMisfit: true as const }),
-    ...(field.hasTypeConflict && { hasTypeConflict: true as const }),
-    ...(prior.typeConflictSchemaPath !== undefined && { typeConflictSchemaPath: prior.typeConflictSchemaPath }),
-    ...(prior.isArrayBranch && { isArrayBranch: true as const }),
-    ...(field.hasChildLayout && { hasChildLayout: true as const }),
-    ...(field.canEditArray && { canEditArray: true as const }),
-    ...(field.arrayTemplate !== undefined && { arrayTemplate: field.arrayTemplate }),
-    ...(field.isRequired && { isRequired: true as const }),
-    ...(field.hasSplitLayout && { hasSplitLayout: true as const, layoutSource: field.held }),
-    rank: field.rank,
-    selectedDeclarationIds: field.selected.map(({ id }) => id),
-    ...(activeGatedBranches && { activeGatedBranches }),
-    settings,
-    value: field.value,
-    localOutput,
-    output,
-    flags: readPresentationFlags(field, readFlag),
-    strategy: field.strategy,
-    departure: readDepartureSettings(field, expressions),
-    context: {
-      dataPath: pointer,
-      schemaPath: field.schemaPath,
-      jsonSchema: field.schema,
-      parentValue: parent ? parent.output : null,
-      parentJSONSchema: parent?.context.jsonSchema ?? null,
-      rootValue: undefined,
-      rootJSONSchema: field.schema,
-      context: {},
+  // Rule R: each group is built from its own source only (assembleBorrowedReading).
+  const reading = assembleBorrowedReading({
+    facts: {
+      path: field.source.path,
+      rank: field.rank,
+      types: field.types,
+      effectiveSchema: field.effective,
+      selectedDeclarationIds: field.selected.map(({ id }) => id),
+      activeGatedBranches,
+      settings,
+      flags: readPresentationFlags(field, readFlag),
+      departure: readDepartureSettings(field, expressions),
+      strategy: field.strategy,
+      canEditArray: field.canEditArray || undefined,
+      arrayTemplate: field.arrayTemplate,
+      isRequired: field.isRequired || undefined,
+      hasSplitLayout: field.hasSplitLayout || undefined,
+      isMisfit: field.isMisfit || undefined,
+      hasTypeConflict: field.hasTypeConflict || undefined,
+      hasChildLayout: field.hasChildLayout || undefined,
     },
-  };
+    captures: { value: field.value, localOutput, output },
+    view: {
+      context: {
+        dataPath: pointer,
+        schemaPath: field.schemaPath,
+        jsonSchema: field.schema,
+        parentValue: parent ? parent.output : null,
+        parentJSONSchema: parent?.context.jsonSchema ?? null,
+        rootValue: undefined,
+        rootJSONSchema: field.schema,
+        context: {},
+      },
+    },
+    occurrence: {
+      instance: prior.instance,
+      slot: prior.slot,
+      parent: prior.parent,
+      template: prior.template,
+      selectedTemplate: prior.selectedTemplate,
+      entry: prior.entry,
+      isArrayBranch: prior.isArrayBranch,
+      typeConflictSchemaPath: prior.typeConflictSchemaPath,
+    },
+    layout: { layoutSource: prior.layoutSource },
+    terminal: { terminalSource: field.terminalSource },
+  });
   appendInjectionReader(reading, readFieldAttachmentRecipes(prior));
   const witness = ViewRunSummaries.before(prior);
   if (witness) ViewRunSummaries.write(reading, witness);
