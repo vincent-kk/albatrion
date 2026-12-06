@@ -1,3 +1,4 @@
+import { primitiveArrayEqual } from '@winglet/common-utils/array';
 import { isArray } from '@winglet/common-utils/filter';
 
 import {
@@ -32,7 +33,9 @@ export function publishRecordField<Self extends FieldNodeRecord<Self>>(
   if (!schema)
     throw new Error('Live record requires a solved effective schema');
   const held = node.__schema__;
-  node.__selectedDeclarationIds__ = ids;
+  // Rule B1: the node holds its own copy of the reading's ids, kept while their content is equal.
+  const heldIds = node.__selectedDeclarationIds__;
+  node.__selectedDeclarationIds__ = heldIds && primitiveArrayEqual(heldIds, ids) ? heldIds : [...ids];
   node.__schema__ = captureFieldNodeChange(
     node,
     '__schema__',
