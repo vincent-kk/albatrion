@@ -1,5 +1,6 @@
 import { PageVersion } from '../../../../../checkpoint/PageVersion';
 import type { PublicationBranch } from './PublicationNode';
+import type { PublicationSlot } from './PublicationSlot';
 
 type Branch = PublicationBranch;
 interface LinkPage {
@@ -20,10 +21,14 @@ function indexBefore(mask: number, bit: number): number {
   return (((value + (value >>> 4)) & 0x0f0f0f0f) * 0x01010101) >>> 24;
 }
 
+/** Keys per packed page: three slots each fill 30 of the 32 mask bits. */
+const KEYS_PER_PAGE = 10;
+
 /**
- * Sparse parent links with a packed page for each 32 stable branch and lifetime addresses.
- * Pages sit in a 32-way page directory addressed by the dense block number `key >> 4`, so a link read
- * descends at most one directory page per level.
+ * Sparse parent links with a packed page for each 10 lifetimes and their three slots (the lifetime's
+ * own leaf and the branches keyed by it). Pages sit in a 32-way page directory addressed by the block
+ * number `Math.floor(key / 10)`, which stays exact for every safe integer key, so a link read descends
+ * at most one directory page per level.
  */
 export class PublicationLinks {
   /**
@@ -37,30 +42,30 @@ export class PublicationLinks {
   ) {}
 
   /**
-   * Find the parent of a lifetime or of the gap anchored by that lifetime.
+   * Find the parent of a lifetime's leaf or of a branch keyed by that lifetime.
    * @param key - Stable lifetime identifying the node
-   * @param branch - Whether the key is a gap rather than a leaf
+   * @param slot - The lifetime's leaf, or the side of the branch's boundary the lifetime sits on
    * @returns Parent branch, or absence at the root or outside this order.
    */
-  read(key: number, branch: boolean): Branch | undefined {
-    const page = this.__pages__.read(key >> 4);
-    const bit = 1 << ((key % 16) * 2 + Number(branch));
+  read(key: number, slot: PublicationSlot): Branch | undefined {
+    const page = this.__pages__.read(Math.floor(key / KEYS_PER_PAGE));
+    const bit = 1 << ((key % KEYS_PER_PAGE) * 3 + slot);
     return page && (page.mask & bit) ? page.parents[indexBefore(page.mask, bit)] : undefined;
   }
 
   /**
    * Update one link through the private page of its selected block.
    * @param key - Stable lifetime identifying the node
-   * @param branch - Whether the key addresses the matching gap
+   * @param slot - The lifetime's leaf, or the side of the branch's boundary the lifetime sits on
    * @param parent - New parent or absence when disconnected
    * @returns Nothing. The preceding page is untouched.
    */
-  write(key: number, branch: boolean, parent: Branch | undefined): void {
-    const block = key >> 4;
-    const bit = 1 << ((key % 16) * 2 + Number(branch));
+  write(key: number, slot: PublicationSlot, parent: Branch | undefined): void {
+    const block = Math.floor(key / KEYS_PER_PAGE);
+    const bit = 1 << ((key % KEYS_PER_PAGE) * 3 + slot);
     let page = this.__edits__.get(block);
     if (!page) {
-      if (this.read(key, branch) === parent) return;
+      if (this.read(key, slot) === parent) return;
       const previous = this.__pages__.read(block);
       page = { mask: previous?.mask ?? 0, parents: previous?.parents.slice() ?? [] };
       this.__edits__.set(block, page);

@@ -1,33 +1,37 @@
 import type { PublicationBranch, PublicationNode } from './PublicationNode';
+import { PublicationSlot } from './PublicationSlot';
 import { publicationSize } from './publicationSize';
 import { publicationWidth } from './publicationWidth';
 import { readPublicationFirst } from './readPublicationFirst';
+import { readPublicationHead } from './readPublicationHead';
+import { readPublicationTail } from './readPublicationTail';
 
-/**
- * Next branch identity. Module state on purpose: identities only need to differ, and a counter shared
- * by every rope in the realm is the one place that can guarantee it without threading an allocator.
- */
-let nextBranch = 0;
-
-/** @param node - Occupied subtree. @returns Its AVL height; a lifetime or gap leaf is 0. */
+/** @param node - A rope node. @returns Its height; leaves are 0. */
 function readHeight(node: PublicationNode): number {
   return typeof node === 'number' || 'gap' in node ? 0 : node.height;
 }
 
 /**
- * Build one immutable branch with its summaries and a fresh identity.
- * @param left - Earlier subtree
- * @param right - Later subtree
- * @returns The branch over both, sharing them.
+ * Build one balanced branch over two adjacent ropes, keyed by the leaf pair at their boundary.
+ * @param left - Rope of the earlier positions
+ * @param right - Rope of the later positions
+ * @returns The branch with its aggregates, first and last leaves, and boundary key.
+ * @throws Error when both boundary leaves are gap leaves: only `joinPublication` builds branches,
+ *   and it merges two meeting gaps first.
  */
 export function createPublicationBranch(left: PublicationNode, right: PublicationNode): PublicationBranch {
-  const split = readPublicationFirst(right);
+  const rightStart = readPublicationHead(right);
+  const leftEnd = readPublicationTail(left);
+  const boundary = rightStart ?? leftEnd;
+  if (boundary === undefined) throw new Error('A publication branch never separates two gap leaves');
   return {
-    id: nextBranch++,
     left, right, size: publicationSize(left) + publicationSize(right),
     width: publicationWidth(left) + publicationWidth(right),
-    first: readPublicationFirst(left) ?? split,
-    split,
+    head: readPublicationHead(left),
+    tail: readPublicationTail(right),
+    key: boundary,
+    slot: rightStart === undefined ? PublicationSlot.LeftEnd : PublicationSlot.RightStart,
+    first: readPublicationFirst(left) ?? readPublicationFirst(right),
     height: Math.max(readHeight(left), readHeight(right)) + 1,
   };
 }

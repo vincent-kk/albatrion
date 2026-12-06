@@ -8,7 +8,9 @@ import { buildReachedViewTrial } from './fixtures/reached-view/buildReachedViewT
  * @returns Pages on the longest path from the root to a leaf page.
  */
 function readDirectoryLevels(bound: number): number {
-  const blocks = Math.ceil(bound / 16);
+  // A link page packs 10 keys: each key has three slots (its leaf, and the branches keyed by it on the
+  // right start or the left end of their boundary), and 3 · 10 bits fit one 32-bit mask.
+  const blocks = Math.ceil(bound / 10);
   let levels = 1;
   while (32 ** levels < blocks) levels++;
   return levels;
