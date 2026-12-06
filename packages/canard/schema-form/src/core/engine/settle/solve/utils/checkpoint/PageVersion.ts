@@ -9,8 +9,9 @@ export class PageVersion<Value> {
   /**
    * Own the current occupied root.
    * @param __root__ - Published page root or absence for an empty store
+   * @param __counted__ - Whether the store keeps occupancy counts, so an editor can find its first free address
    */
-  constructor(private readonly __root__?: Page<Value>) {
+  constructor(private readonly __root__?: Page<Value>, private readonly __counted__ = false) {
     attachCursor<Value>(this);
   }
 
@@ -25,6 +26,6 @@ export class PageVersion<Value> {
 
   /** @returns A writer sharing sealed pages until it edits their contents. */
   edit(): PageEditor<Value> {
-    return new PageEditor(this.__root__, PageVersion<Value>);
+    return new PageEditor(this.__root__, PageVersion<Value>, this.__counted__);
   }
 }

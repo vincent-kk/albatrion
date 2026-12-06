@@ -16,6 +16,8 @@ export type Page<Value> = LeafPage<Value> | {
   readonly start: number;
   readonly stride: number;
   readonly children: (Page<Value> | undefined)[];
+  /** Occupied cells below the page, kept only by a counted store. */
+  readonly count?: number;
 };
 
 /** Last reached leaf of an otherwise immutable addressing directory. */
@@ -62,4 +64,52 @@ export function readAtCursor<Value>(
   cursor.block = Math.floor(address / PAGE_WIDTH) * PAGE_WIDTH;
   cursor.leaf = undefined;
   return undefined;
+}
+
+/**
+ * Count the occupied cells of a counted store's page.
+ * @param page - A page of a counted store, or absence
+ * @returns The population of a leaf's mask, an internal page's `count`, or 0 for absence.
+ * @throws Error for an internal page without a count, which belongs to an uncounted store.
+ */
+export function countPage<Value>(page: Page<Value> | undefined): number {
+  if (!page) return 0;
+  if (!('values' in page)) {
+    if (page.count === undefined) throw new Error('An uncounted page store keeps no occupancy counts');
+    return page.count;
+  }
+  let count = 0;
+  for (let rest = page.mask >>> 0; rest; rest = (rest & (rest - 1)) >>> 0) count++;
+  return count;
+}
+
+/**
+ * Find the least address with no value in a counted store, descending once.
+ * @param root - Root page of a counted store, or absence
+ * @returns The least unoccupied nonnegative address.
+ * @throws Error when the store keeps no counts.
+ */
+export function readFirstFree<Value>(root: Page<Value> | undefined): number {
+  if (!root || root.start > 0) return 0;
+  if (countPage(root) === root.stride * PAGE_WIDTH) return root.stride * PAGE_WIDTH;
+  // Every address below `page.start` is occupied and the page itself is not full.
+  let page: Page<Value> = root;
+  for (;;) {
+    if ('values' in page) {
+      const free = ~page.mask >>> 0;
+      return page.start + 31 - Math.clz32(free & -free);
+    }
+    let next: Page<Value> | undefined;
+    for (let digit = 0; digit < PAGE_WIDTH && !next; digit++) {
+      const slotStart = page.start + digit * page.stride;
+      const child: Page<Value> | undefined = page.children[digit];
+      if (!child || child.start > slotStart) return slotStart;
+      const count: number = countPage(child);
+      if (count === page.stride) continue;
+      if (count === child.stride * PAGE_WIDTH) return child.start + child.stride * PAGE_WIDTH;
+      next = child;
+    }
+    if (!next) throw new Error('A page that is not full has a free slot');
+    page = next;
+  }
 }
