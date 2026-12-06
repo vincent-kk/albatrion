@@ -57,6 +57,7 @@ export async function buildDefaultReplay(
   const evaluateDerived = join(src, 'core/engine/settle/solve/utils/derived/evaluateDerived.ts');
   const heldReplay = join(src, 'core/engine/settle/solve/utils/graph/settleLayout/registers/replayHeldComponent.ts');
   const nodeFactory = join(src, 'core/surface/utils/fieldNodeFactory.ts');
+  const expressionCompiler = join(src, 'core/engine/blueprint/compileBlueprintExpressions/compileBlueprintExpressions.ts');
   const frozen = variant === 'frozen';
   const paths = new Set<string>();
   const missing = new Set<string>();
@@ -124,6 +125,13 @@ export async function buildDefaultReplay(
               throw new Error('Missing held replay observation anchor');
             return `import { observeHeldFormula } from ${JSON.stringify(join(here, 'observeHeldFormula.ts'))};
               ${code.replace(anchor, anchor + "\nif (register.kind === 'derived') observeHeldFormula(register.member.rule.pointer, register.cell.value.key.inputs, held.charges[ordinal][2]);")}`;
+          }
+          if (id === expressionCompiler) {
+            const anchor = '          if (!evaluate) continue;';
+            if (code.split(anchor).length !== 2)
+              throw new Error('Missing expression observation anchor');
+            return `import { observeExpressionEvaluate } from ${JSON.stringify(join(here, 'defaultReplayObserver.ts'))};
+              ${code.replace(anchor, `${anchor}\n          evaluate = observeExpressionEvaluate(evaluate);`)}`;
           }
           if (id === nodeFactory) {
             const opening = '  return new RuntimeFieldNode(';
