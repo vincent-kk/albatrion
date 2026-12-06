@@ -95,21 +95,49 @@ const nativeInputCounts = new Map<string, Map<number, readonly number[]>>([
   ['delivery', new Map([[64, [0, 0, 1]], [256, [0, 0, 1]], [1024, [0, 0, 1]], [4096, [0, 0, 1]]])],
 ]);
 
+/** Borrowed reading rebuilds and compound page misses per scenario and width, measured at 7bae5ceea. */
+const borrowedCounts = new Map<string, Map<number, readonly number[]>>([
+  ['leaf-write', new Map([[64, [0, 0]], [256, [0, 0]], [1024, [0, 0]], [4096, [0, 0]]])],
+  ['loop-discovery', new Map([[64, [0, 0]], [256, [0, 0]], [1024, [0, 0]], [4096, [0, 0]]])],
+  ['object-write', new Map([[64, [0, 0]], [256, [0, 0]], [1024, [0, 0]], [4096, [0, 0]]])],
+  ['load', new Map([[64, [0, 0]], [256, [0, 0]], [1024, [0, 0]], [4096, [0, 0]]])],
+  ['load-defaults', new Map([[64, [2016, 0]], [256, [32640, 0]], [1024, [523776, 0]]])],
+  ['array-front-insert', new Map([[64, [0, 0]], [256, [0, 0]], [1024, [0, 0]], [4096, [0, 0]]])],
+  ['context-change', new Map([[64, [1, 0]], [256, [1, 0]], [1024, [1, 0]], [4096, [1, 0]]])],
+  ['subtree-reset', new Map([[64, [0, 0]], [256, [0, 0]], [1024, [0, 0]], [4096, [0, 0]]])],
+  ['batch-write', new Map([[64, [0, 0]], [256, [0, 0]], [1024, [0, 0]]])],
+  ['commit', new Map([[64, [0, 0]], [256, [0, 0]], [1024, [0, 0]], [4096, [0, 0]]])],
+  ['delivery', new Map([[64, [16, 0]], [256, [16, 0]], [1024, [16, 0]], [4096, [16, 0]]])],
+]);
+
+/** The (scenario, width) cells over measureScenario's time cap: their assertions cannot run. */
+const cappedCells = new Set<string>();
+
 /** Elements rule I2's fallback compares at the four widths on leaf-write and commit, the same at every width. */
 const elementsComparedByScenario: Partial<Record<keyof typeof scenarios, number[]>> = {};
 
 it.each([[64], [256], [1_024], [4_096]])('re-projects no checkpoint branch and keeps native input work at %i', (size) => {
   for (const name of Object.keys(scenarios) as (keyof typeof scenarios)[]) {
     const terms = measureIdentityTerms(name, size);
-    if (terms === 'over the time cap') continue;
+    if (terms === 'over the time cap') {
+      cappedCells.add(`${name} at ${size}`);
+      continue;
+    }
     expect(terms.checkpointBranchReprojections, `${name} at ${size}: reprojections`).toBe(0);
     expect([terms.nativeInputsStored, terms.nativeRowRewrites, terms.nativePublicationRecords],
       `${name} at ${size}: native inputs stored, row rewrites, publication records`).toStrictEqual(nativeInputCounts.get(name)?.get(size));
+    expect([terms.borrowedFactRebuilds, terms.compoundPageMisses],
+      `${name} at ${size}: borrowed rebuilds, compound page misses`).toStrictEqual(borrowedCounts.get(name)?.get(size));
     if (name === 'subtree-reset' || name === 'load')
       expect(terms.containerElementsCompared, `${name} at ${size}: elements compared, at most 3 per field`).toBeLessThanOrEqual(3 * size);
     if (name === 'leaf-write' || name === 'commit') (elementsComparedByScenario[name] ??= []).push(terms.containerElementsCompared);
   }
 }, 470_000);
+
+// Runs after the four widths: a cell newly over the time cap fails here instead of dropping its assertions.
+it('skips exactly the cells over the time cap', () => {
+  expect([...cappedCells].sort()).toStrictEqual(['batch-write at 4096', 'load-defaults at 4096']);
+});
 
 // Runs after the four widths: the fallback's work on leaf-write and commit does not grow with the form.
 it('compares the same container elements at every width on leaf-write and commit', () => {
