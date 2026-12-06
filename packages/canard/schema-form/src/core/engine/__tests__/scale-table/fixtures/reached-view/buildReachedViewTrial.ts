@@ -76,6 +76,10 @@ export async function buildReachedViewTrial(baseline?: string): Promise<typeof m
             if (reachedViewTrialState.current && branch.facts.pointer === '/rows')
               reachedViewTrialState.current.publicationRepairIterations++;`);
         } else if (file === 'solve/utils/view/collectSolvedView.ts') {
+          replace('    if (openingLoad) activeOpeningLoads.set(readOpeningIdentity(openingLoad), openingLoad);', `
+            if (openingLoad) activeOpeningLoads.set(readOpeningIdentity(openingLoad), openingLoad);
+            if (reachedViewTrialState.current && loadStart !== undefined)
+              reachedViewTrialState.current.fieldsVisitedAfterLoadStart++;`);
           replace('field: children[index],', `
             field: ((child) => {
               const counts = reachedViewTrialState.current;

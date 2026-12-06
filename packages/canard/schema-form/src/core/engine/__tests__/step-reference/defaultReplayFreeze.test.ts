@@ -63,6 +63,16 @@ const proxiesSkipped = new Map<string, number>([
   ["raw terminal value replaced by an equal object", 35],
   ["two nodes sharing one model sub-object across a borrow", 58],
   ["a split-layout box rebuilt in a borrowed interval", 32],
+  ["borrowedLoadStartAfterClosing", 91],
+  ["an opening inside an array item", 43],
+  ["two openings in one operation by one parent write", 78],
+  ["a scope holding a dormant winner", 61],
+  ["open, close, open", 82],
+  ["a pointer claimed before the load start and dormant after", 74],
+  ["a subtree reset beside an open box", 69],
+  ["a dormant first occurrence owning terminal, then a live one owning nothing", 49],
+  ["a kept terminal slot under a branch projection across three operations", 43],
+  ["a dormant-only range after the load start", 43],
 ]);
 
 /** Readings each scene hands out as proxies (CheckpointReadings); each is frozen through its proxy. */
@@ -119,6 +129,16 @@ const readingProxies = new Map<string, number>([
   ["raw terminal value replaced by an equal object", 105],
   ["two nodes sharing one model sub-object across a borrow", 122],
   ["a split-layout box rebuilt in a borrowed interval", 68],
+  ["borrowedLoadStartAfterClosing", 116],
+  ["an opening inside an array item", 86],
+  ["two openings in one operation by one parent write", 141],
+  ["a scope holding a dormant winner", 97],
+  ["open, close, open", 140],
+  ["a pointer claimed before the load start and dormant after", 123],
+  ["a subtree reset beside an open box", 118],
+  ["a dormant first occurrence owning terminal, then a live one owning nothing", 103],
+  ["a kept terminal slot under a branch projection across three operations", 101],
+  ["a dormant-only range after the load start", 82],
 ]);
 
 /**

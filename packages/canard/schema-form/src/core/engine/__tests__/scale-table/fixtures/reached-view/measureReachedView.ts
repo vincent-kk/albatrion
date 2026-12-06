@@ -60,12 +60,13 @@ export function measureReachedView(
     storedFlagOwnerBuckets: 0, storedFlagOwnerPaths: 0, selectedLiveFields: 0,
     publicationRepairIterations: 0, dormantRebindings: 0, lineageEntries: 0,
     formulaEvaluations: 0, formulaVisits: 0, keyAdvances: 0, borrowedRecords: 0,
-    formulaComparisonPositions: 0, graphSortedElements: 0, graphWriterRows: 0, graphRegisterRows: 0,
+    formulaComparisonPositions: 0, graphSortedElements: 0, graphWriterRows: 0, graphRegisterRows: 0, fieldsVisitedAfterLoadStart: 0,
   };
   reachedViewTrialState.current = counts;
   reachedViewTrialState.reached = edit.reached;
   try {
-    target.setValue(edit.value);
+    if (edit.apply) edit.apply(target);
+    else target.setValue(edit.value);
     if (JSON.stringify(edit.root.outputValue) !== JSON.stringify(edit.expected))
       throw new Error('Measured edit changed a value outside the expected reach');
   } finally {

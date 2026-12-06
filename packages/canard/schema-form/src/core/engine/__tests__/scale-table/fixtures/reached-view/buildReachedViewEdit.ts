@@ -9,6 +9,8 @@ import { mountFormulaEligibilityEdit } from './mountFormulaEligibilityEdit';
 import { mountOriginRecordsEdit } from './mountOriginRecordsEdit';
 import { mountCompoundInputEdit } from './mountCompoundInputEdit';
 import { mountNotLiveRecordsEdit } from './mountNotLiveRecordsEdit';
+import { mountOpeningBeforeListEdit } from './mountOpeningBeforeListEdit';
+import { mountSubtreeResetEdit } from './mountSubtreeResetEdit';
 import type { ReachedViewScenario } from './ReachedViewScenario';
 
 /**
@@ -22,6 +24,8 @@ export function buildReachedViewEdit(
   width: number,
 ): ReachedViewEdit {
   if (scenario === 'flag-records') return mountFlagRecordsEdit(width);
+  if (scenario === 'opening-before-list') return mountOpeningBeforeListEdit(width);
+  if (scenario === 'subtree-reset') return mountSubtreeResetEdit(width);
   if (scenario === 'formula-dormant' || scenario === 'formula-omission' ||
     scenario === 'formula-recursion' || scenario === 'formula-origin-dormant')
     return mountFormulaEligibilityEdit(width, scenario);
