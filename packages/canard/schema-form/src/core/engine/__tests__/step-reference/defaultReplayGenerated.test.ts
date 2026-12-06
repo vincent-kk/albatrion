@@ -1,3 +1,6 @@
+import { writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { expect, it } from 'vitest';
 
 import { buildDefaultReplay } from './fixtures/defaultReplay/buildDefaultReplay';
@@ -6,9 +9,11 @@ import { generateBorrowReplays } from './fixtures/defaultReplay/generateBorrowRe
 import { borrowShapeNames } from './fixtures/defaultReplay/generateBorrowReplays/borrowShapeNames';
 import { buildGeneratedReplayJudges } from './fixtures/defaultReplay/generatedJudge/buildGeneratedReplayJudges';
 import { compareUnborrowedReplay } from './fixtures/defaultReplay/generatedJudge/compareUnborrowedReplay';
+import { knownGeneratedReplayDifferences } from './fixtures/defaultReplay/generatedJudge/knownGeneratedReplayDifferences';
 import { judgeGeneratedScene } from './fixtures/defaultReplay/generatedJudge/judgeGeneratedScene';
-import { type BorrowCoverage, readBorrowCoverage } from './fixtures/defaultReplay/generatedJudge/readBorrowCoverage';
-import { coverageCapture } from './fixtures/defaultReplay/intervalCoverage/coverageCapture';
+import { measureGeneratedReplay } from './fixtures/defaultReplay/generatedJudge/measureGeneratedReplay';
+import type { BorrowCoverage } from './fixtures/defaultReplay/generatedJudge/readBorrowCoverage';
+import { artifactFolder } from './fixtures/defaultReplay/generatedJudge/saveGeneratedFailure';
 import { readReplayCorpusCases } from './fixtures/defaultReplay/readReplayCorpusCases';
 
 const defaultSeeds = [
@@ -22,36 +27,21 @@ const readings = { rebuilt: 0, native: 0, underLoad: 0 };
 const results: { seed: number; shape: string; coverage: BorrowCoverage }[] = [];
 let judges: ReturnType<typeof buildGeneratedReplayJudges> | undefined;
 
-/**
- * Measure an independent probe pass with counters reset before every scene.
- * @param replay - A coverage-instrumented replay runner
- * @param scene - The scene whose borrows are counted
- * @returns The measured observations and replay output
- */
-function measureReplay(
-  replay: Awaited<ReturnType<typeof buildDefaultReplay>>,
-  scene: ReturnType<typeof generateBorrowReplays>,
-) {
-  coverageCapture.reset();
-  readings.rebuilt = readings.native = readings.underLoad = 0;
-  const result = replay(scene);
-  return { coverage: readBorrowCoverage(readings), result };
-}
-
 it.each(seeds)(
-  'preserves internal values, order and key sets, and object identity for node holders, listeners, root output consumers and operation errors in seed %i',
+  'preserves internal values, order and key sets, operation error surfaces, and object identity for node holders, listeners and root output consumers in seed %i',
   async (seed) => {
     const { frozen, current, measured, unborrowed } = await (judges ??= buildGeneratedReplayJudges(readings));
     const scene = generateBorrowReplays(seed);
     const shape = borrowShapeNames[seed % borrowShapeNames.length];
-    const { coverage } = measureReplay(measured, scene);
+    const { coverage } = measureGeneratedReplay(measured, scene, readings);
     results.push({ seed, shape, coverage });
     expect.soft(coverage.intervals, 'borrowed intervals').toBeGreaterThan(0);
     expect.soft(coverage.underLoad, 'intervals overlapping a load').toBeGreaterThan(0);
     expect.soft(coverage.rebuilt, 'readings rebuilt from borrowed intervals').toBeGreaterThan(0);
     expect.soft(coverage.native, 'borrowed readings with installed native inputs').toBeGreaterThan(0);
-    judgeGeneratedScene(`warm-${seed}`, scene, (candidate) => {
-      const general = measureReplay(unborrowed, candidate);
+    const name = `warm-${seed}`;
+    judgeGeneratedScene(name, scene, (candidate) => {
+      const general = measureGeneratedReplay(unborrowed, candidate, readings);
       const actual = current(candidate, undefined, { taint: true, freeze: true });
       const baseline = frozen(candidate);
       compareDefaultReplay(actual, baseline, 'frozen');
@@ -65,7 +55,8 @@ it.each(seeds)(
       expect.soft(actual.frozen?.operationErrors, 'sealed containers · operation errors').toStrictEqual(actual.operationErrors);
       expect.soft(actual.frozen?.reports, 'sealed containers · report deliveries').toStrictEqual(actual.reports);
       expect.soft(actual.frozen?.thrown, 'sealed containers · thrown error').toStrictEqual(actual.thrown);
-    });
+      return { actual, expected: baseline };
+    }, knownGeneratedReplayDifferences[name]);
   },
   100_000,
 );
@@ -79,7 +70,12 @@ it('borrows intervals including under load and rebuilds borrowed readings with n
     return { shape, seeds: rows.map(({ seed }) => seed).join(','), ...sum };
   });
   console.table(table);
+  if (artifactFolder) writeFileSync(join(artifactFolder, 'coverage.json'), JSON.stringify(table, null, 2));
   expect(results.map(({ seed }) => seed)).toStrictEqual(seeds);
+  const operationKinds = new Set(seeds.flatMap((seed) => generateBorrowReplays(seed).operations?.map(({ kind }) => kind)));
+  expect([...operationKinds].sort()).toStrictEqual([
+    'context', 'insert', 'interaction', 'load', 'mount', 'move', 'onInactive', 'remove', 'reset', 'write',
+  ]);
   for (const { shape, seeds: _seeds, ...counts } of table)
     for (const [name, count] of Object.entries(counts))
       expect.soft(count, `${shape} · ${name}`).toBeGreaterThan(0);
@@ -98,15 +94,20 @@ it('preserves identity for node holders, listeners and root output consumers on 
   const failures: unknown[] = [];
   for (const [seed, shape] of borrowShapeNames.entries()) {
     try {
-      judgeGeneratedScene(`cold-${seed}`, generateBorrowReplays(seed), (scene) => {
+      const name = `cold-${seed}`;
+      judgeGeneratedScene(name, generateBorrowReplays(seed), (scene) => {
         const frozen = coldFrozen(scene, undefined, { handedOutFirst: true });
         const actual = coldCurrent(scene, undefined, { handedOutFirst: true });
         expect.soft(actual.handedOut.nodes, 'cold · node properties by identity').toStrictEqual(frozen.handedOut.nodes);
         expect.soft(actual.handedOut.payloads, 'cold · listener payloads by identity').toStrictEqual(frozen.handedOut.payloads);
         expect.soft(actual.handedOut.outputs, 'cold · root outputs by identity').toStrictEqual(frozen.handedOut.outputs);
+        expect.soft(actual.operationErrors, 'cold · operation error surfaces').toStrictEqual(frozen.operationErrors);
+        expect.soft(actual.reports, 'cold · report deliveries').toStrictEqual(frozen.reports);
+        expect.soft(actual.thrown, 'cold · thrown errors').toStrictEqual(frozen.thrown);
         expect.soft(actual.handedOut, 'current · cold versus warm handed-out channels').toStrictEqual(warmCurrent(scene).handedOut);
         expect.soft(frozen.handedOut, 'frozen · cold versus warm handed-out channels').toStrictEqual(warmFrozen(scene).handedOut);
-      });
+        return { actual, expected: frozen };
+      }, knownGeneratedReplayDifferences[name]);
     } catch (error) {
       failures.push(error);
       console.error(shape, error instanceof Error ? error.message : error);

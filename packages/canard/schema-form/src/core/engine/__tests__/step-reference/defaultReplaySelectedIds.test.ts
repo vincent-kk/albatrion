@@ -3,47 +3,9 @@ import { expect, it } from 'vitest';
 import { buildDefaultReplay } from './fixtures/defaultReplay/buildDefaultReplay';
 import { coverageCapture } from './fixtures/defaultReplay/intervalCoverage/coverageCapture';
 import { createCoverageProbe } from './fixtures/defaultReplay/intervalCoverage/createCoverageProbe';
+import { readGeneratedIdsContinuity as readIdsContinuity } from './fixtures/defaultReplay/generatedJudge/readGeneratedIdsContinuity';
+import { switchBorrowingOff } from './fixtures/defaultReplay/generatedJudge/switchBorrowingOff';
 import { replayCorpus } from './fixtures/defaultReplay/replayCorpus';
-
-/**
- * Borrowing off: the candidate never receives the predecessor's pages, and the view borrows no interval of the
- * previous runs. Each anchor is replaced exactly once.
- */
-const borrowSwitches: Readonly<Record<string, readonly (readonly [string, string])[]>> = {
-  'core/engine/settle/solve/utils/graph/settleEquations.ts': [[
-    '  const beforePages = beforeFields instanceof CheckpointReadings',
-    '  const beforePages = undefined && beforeFields instanceof CheckpointReadings']],
-  'core/engine/settle/solve/utils/view/collectSolvedView.ts': [
-    ['  const canBorrow = !!previousRuns && collectsAdvances;', '  const canBorrow = false && !!previousRuns && collectsAdvances;'],
-  ],
-};
-
-/**
- * Turn every borrow switch off in one bundled file.
- * @param code - The file's source
- * @param path - The file's path in the bundle
- * @returns The source with its switches off; throws on a missing anchor
- */
-function switchBorrowingOff(code: string, path: string): string {
-  return (borrowSwitches[path] ?? []).reduce((next, [from, to]) => {
-    if (next.split(from).length !== 2) throw new Error(`Missing borrow switch anchor in ${path}`);
-    return next.replace(from, to);
-  }, code);
-}
-
-/**
- * For each step and each node ever created, whether the node hands out the same ids object as at its previous step.
- * @param selectedIds - The handed-out ids identity channel: per step, one number per node, or undefined
- * @returns Per step, per node, `same`, `new` or `absent`
- */
-function readIdsContinuity(selectedIds: readonly (readonly (number | undefined)[])[]): string[][] {
-  const last: (number | undefined)[] = [];
-  return selectedIds.map((row) => row.map((number, node) => {
-    const before = last[node];
-    last[node] = number;
-    return number === undefined ? 'absent' : number === before ? 'same' : 'new';
-  }));
-}
 
 let builds: Promise<Awaited<ReturnType<typeof buildDefaultReplay>>[]> | undefined;
 

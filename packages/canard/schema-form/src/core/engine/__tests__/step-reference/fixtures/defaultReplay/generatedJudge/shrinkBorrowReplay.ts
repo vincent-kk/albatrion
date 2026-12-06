@@ -1,19 +1,6 @@
 import type { ReplayScene } from '../types';
-import { smallerReplayValues } from './shrinkBorrowReplay/smallerReplayValues';
+import { smallerReplayData } from './shrinkBorrowReplay/smallerReplayData';
 import { fewerReplayFields } from './shrinkBorrowReplay/fewerReplayFields';
-
-const replaceValue = (scene: ReplayScene, value: unknown): ReplayScene => ({ ...scene, value });
-
-/** @param scene - The current witness. @returns Single edits that reduce its model data. */
-function* smallerValues(scene: ReplayScene): Iterable<ReplayScene> {
-  for (const value of smallerReplayValues(scene.value)) yield replaceValue(scene, value);
-  const operations = scene.operations ?? [];
-  for (const [index, operation] of operations.entries()) {
-    if (!('value' in operation) || operation.kind === 'context') continue;
-    for (const value of smallerReplayValues(operation.value))
-      yield { ...scene, operations: operations.map((item, at) => at === index ? { ...operation, value } : item) };
-  }
-}
 
 /**
  * Reduce operations, schema fields and values while the same replay failure holds.
@@ -36,14 +23,15 @@ export function shrinkBorrowReplay(
       break;
     }
     if (reduced) continue;
-    for (const candidate of [...fewerReplayFields(scene.schema)].map((schema) => ({ ...scene, schema }))) {
+    for (const schema of fewerReplayFields(scene.schema)) {
+      const candidate = { ...scene, schema };
       if (!stillFails(candidate)) continue;
       scene = candidate;
       reduced = true;
       break;
     }
     if (reduced) continue;
-    for (const candidate of smallerValues(scene)) {
+    for (const candidate of smallerReplayData(scene)) {
       if (!stillFails(candidate)) continue;
       scene = candidate;
       reduced = true;
