@@ -1,13 +1,23 @@
 import { expect, it } from 'vitest';
 import { buildDefaultReplay } from './fixtures/defaultReplay/buildDefaultReplay';
+import { compareHandedOut } from './fixtures/defaultReplay/compareHandedOut';
 import { lateReadingScenes } from './fixtures/defaultReplay/lateReadingScenes';
+import { readIdsContinuity } from './fixtures/defaultReplay/readIdsContinuity';
+import { switchBorrowingOff } from './fixtures/defaultReplay/switchBorrowingOff';
 
 let variants: Promise<Awaited<ReturnType<typeof buildDefaultReplay>>[]> | undefined;
 
+/** The tip with borrowing off: the oracle for whether a node hands out a new selected ids object. */
+const buildUnborrowed = () => buildDefaultReplay('current', { capture: {}, changesEngine: true, transform: switchBorrowingOff });
+
 it.each(lateReadingScenes)('retains late observation identities after %s', async (name, scene) => {
-  const [frozen, current] = await (variants ??= Promise.all([buildDefaultReplay('frozen'), buildDefaultReplay('current')]));
+  const [frozen, current, unborrowed] = await (variants ??= Promise.all([buildDefaultReplay('frozen'), buildDefaultReplay('current'), buildUnborrowed()]));
   const expected = frozen(scene);
   const actual = current(scene);
+  compareHandedOut(actual, expected, name);
+  const oracle = unborrowed(scene);
+  expect(actual.handedOut.createdPaths, `${name} · created nodes`).toStrictEqual(oracle.handedOut.createdPaths);
+  expect(readIdsContinuity(actual.handedOut.selectedIds), `${name} · ids continuity`).toStrictEqual(readIdsContinuity(oracle.handedOut.selectedIds));
   const edges = expected.late?.edgeFields;
   if (name.startsWith('failed')) {
     expect(edges?.[1]?.[0]).toBe('budget');
