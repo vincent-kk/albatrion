@@ -28,6 +28,8 @@ export const replayObserver: {
     internals?: (readonly [string, object | undefined])[];
     /** Receives the arguments of every compiled expression call and of the handler it returns, for the taint judge. */
     handlerCall?: (args: unknown[]) => void;
+    /** Present in the handed-out pass: each engine-compiled evaluation, its schema path, arguments and result. */
+    evaluation?: (site: string, args: unknown[], result: unknown) => void;
     /** Present in the freeze check's own run: each solved view is frozen as its Solve seals it. */
     freezes?: ProxyFreezeCount;
     /** Receives every node the factory creates, in the handed-out observation pass. */
@@ -252,20 +254,25 @@ export function observeNodeCreated<T extends { subscribe(listener: (event: unkno
 }
 
 /**
- * Wrap a compiled string control so the taint judge walks its arguments, and the arguments of a handler it
- * returns (a string `injectTo`). Inert unless the judge's run arms `handlerCall`.
+ * Wrap an engine-compiled expression so the taint judge walks its arguments, and the handed-out pass records each
+ * evaluation with its site and result; a handler it returns (a string `injectTo`) is wrapped the same way. Inert
+ * unless a run arms `handlerCall` or `evaluation`.
  * @param evaluate - The compiled expression
+ * @param site - The schema path the expression was compiled from
  * @returns A function that behaves as `evaluate`
  */
-export function observeExpressionEvaluate(evaluate: (...args: unknown[]) => unknown) {
+export function observeExpressionEvaluate(evaluate: (...args: unknown[]) => unknown, site: string) {
   return function (this: unknown, ...args: unknown[]): unknown {
-    const handlerCall = replayObserver.current?.handlerCall;
-    handlerCall?.(args);
+    const observer = replayObserver.current;
+    observer?.handlerCall?.(args);
     const result: unknown = Reflect.apply(evaluate, this, args);
-    if (!handlerCall || typeof result !== 'function') return result;
+    observer?.evaluation?.(site, args, result);
+    if ((!observer?.handlerCall && !observer?.evaluation) || typeof result !== 'function') return result;
     return function (this: unknown, ...inner: unknown[]): unknown {
       replayObserver.current?.handlerCall?.(inner);
-      return Reflect.apply(result, this, inner);
+      const returned: unknown = Reflect.apply(result, this, inner);
+      replayObserver.current?.evaluation?.(`${site} handler`, inner, returned);
+      return returned;
     };
   };
 }

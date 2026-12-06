@@ -131,7 +131,7 @@ export async function buildDefaultReplay(
             if (code.split(anchor).length !== 2)
               throw new Error('Missing expression observation anchor');
             return `import { observeExpressionEvaluate } from ${JSON.stringify(join(here, 'defaultReplayObserver.ts'))};
-              ${code.replace(anchor, `${anchor}\n          evaluate = observeExpressionEvaluate(evaluate);`)}`;
+              ${code.replace(anchor, `${anchor}\n          evaluate = observeExpressionEvaluate(evaluate, schemaPath);`)}`;
           }
           if (id === nodeFactory) {
             const opening = '  return new RuntimeFieldNode(';
