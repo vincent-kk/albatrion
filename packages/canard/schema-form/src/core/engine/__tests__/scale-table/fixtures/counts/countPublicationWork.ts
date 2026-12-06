@@ -49,9 +49,37 @@ vi.mock(
     if (typeof position !== 'function')
       throw new Error('Missing PublicationOrder.position rank-walk probe');
     prototype.position = function (instance) {
-      if (measurement.current) measurement.current.orderRankWalks++;
+      if (measurement.current) {
+        measurement.current.orderRankWalks++;
+        if (measurement.isRankingDraft) measurement.current.draftRankWalks++;
+      }
       return Reflect.apply(position, this, [instance]);
     };
+    return actual;
+  },
+);
+
+vi.mock(
+  '../../../../settle/solve/utils/projection/candidate/rows/PublicationDraft',
+  async (importOriginal) => {
+    const actual =
+      await importOriginal<
+        typeof import('../../../../settle/solve/utils/projection/candidate/rows/PublicationDraft')
+      >();
+    // The rank resolver is private, so the prototype member is the only boundary.
+    const prototype = actual.PublicationDraft.prototype;
+    const priorRank: unknown = Reflect.get(prototype, '__priorRank__');
+    if (typeof priorRank !== 'function')
+      throw new Error('Missing PublicationDraft.__priorRank__ rank-walk probe');
+    Reflect.set(prototype, '__priorRank__', function (this: object, instance: unknown) {
+      const outer = measurement.isRankingDraft;
+      measurement.isRankingDraft = true;
+      try {
+        return Reflect.apply(priorRank, this, [instance]);
+      } finally {
+        measurement.isRankingDraft = outer;
+      }
+    });
     return actual;
   },
 );

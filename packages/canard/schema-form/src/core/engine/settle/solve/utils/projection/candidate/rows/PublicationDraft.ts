@@ -23,6 +23,22 @@ export class PublicationDraft {
   /** Last lifetime whose prior rank was resolved; the predecessor order stays fixed until the draft seals. */
   private __rankedInstance__: InstanceId | undefined;
   private __rankedPosition__: number | undefined;
+  /**
+   * Predecessor rank the traversal is expected to publish next, and the lifetime at that rank.
+   * Only append and borrow move it; membership tests read it, so a lookup elsewhere leaves it in place.
+   */
+  private __cursorRank__ = 0;
+  private __cursorInstance__: InstanceId | undefined;
+  /** Predecessor leaves from the cursor onward; absent until the first rank is resolved. */
+  private __cursorLeaves__: Iterator<InstanceId> | undefined;
+  /**
+   * Read-only look-ahead after a rank resolved off the cursor: the next predecessor rank and its lifetime.
+   * Membership tests may advance it, so a run of lifetimes queried without appends (fields turning dormant)
+   * pays one walk; it never decides a claim or moves the cursor.
+   */
+  private __aheadRank__ = 0;
+  private __aheadInstance__: InstanceId | undefined;
+  private __aheadLeaves__: Iterator<InstanceId> | undefined;
   count = 0;
 
   /** @param __previous__ - Selected prior order to splice and subtract from. */
@@ -50,7 +66,10 @@ export class PublicationDraft {
   append(instance: InstanceId): void {
     const rank = this.__priorRank__(instance);
     if (rank === undefined) this.__born__.add(instance);
-    else this.__claim__(rank, rank + 1);
+    else {
+      this.__claim__(rank, rank + 1);
+      this.__moveCursor__(rank + 1);
+    }
     this.__sameOrder__ &&= rank === this.count;
     this.__reached__.push(instance);
     this.count++;
@@ -70,6 +89,7 @@ export class PublicationDraft {
       !this.__claims__.entries(first, last).next().done) return false;
     this.__sameOrder__ &&= start === this.count;
     this.__claim__(start, end);
+    this.__moveCursor__(end);
     this.__flush__();
     this.__root__ = joinPublication(this.__root__, this.__previous__.slice(start, end));
     this.count += end - start;
@@ -109,20 +129,56 @@ export class PublicationDraft {
     this.__born__.clear();
     this.__reached__ = [];
     this.__rankedInstance__ = this.__rankedPosition__ = undefined;
+    this.__cursorRank__ = 0;
+    this.__cursorInstance__ = this.__cursorLeaves__ = undefined;
+    this.__aheadInstance__ = this.__aheadLeaves__ = undefined;
     return { order, departed };
   }
 
   /**
    * Resolve a lifetime's rank in the predecessor once for its consecutive membership tests and append.
+   * The lifetime under the cursor has the cursor's rank; any other walks the predecessor's parent links.
    * @param instance - Lifetime being visited or published
    * @returns Its predecessor rank, or absence when it is new to this order.
    */
   private __priorRank__(instance: InstanceId): number | undefined {
     if (this.__rankedInstance__ !== instance) {
+      if (!this.__cursorLeaves__) this.__moveCursor__(this.__cursorRank__);
       this.__rankedInstance__ = instance;
-      this.__rankedPosition__ = this.__previous__.position(instance);
+      if (instance === this.__cursorInstance__) this.__rankedPosition__ = this.__cursorRank__;
+      else {
+        const rank = instance === this.__aheadInstance__
+          ? this.__aheadRank__ : this.__previous__.position(instance);
+        if (rank !== undefined) this.__moveAhead__(rank + 1);
+        this.__rankedPosition__ = rank;
+      }
     }
     return this.__rankedPosition__;
+  }
+
+  /**
+   * Place the cursor at a predecessor rank, stepping the open leaf stream when it is the next rank.
+   * @param rank - Predecessor rank following the last appended or borrowed lifetime
+   * @returns Nothing. The cursor names the lifetime at that rank, or none past the end.
+   */
+  private __moveCursor__(rank: number): void {
+    if (this.__cursorLeaves__ && rank === this.__cursorRank__) return;
+    if (!this.__cursorLeaves__ || rank !== this.__cursorRank__ + 1)
+      this.__cursorLeaves__ = this.__previous__.range(rank);
+    this.__cursorRank__ = rank;
+    this.__cursorInstance__ = this.__cursorLeaves__.next().value;
+  }
+
+  /**
+   * Place the look-ahead at a predecessor rank, stepping its open leaf stream when it is the next rank.
+   * @param rank - Predecessor rank following a lifetime resolved off the cursor
+   * @returns Nothing. The look-ahead names the lifetime at that rank, or none past the end.
+   */
+  private __moveAhead__(rank: number): void {
+    if (!this.__aheadLeaves__ || rank !== this.__aheadRank__ + 1)
+      this.__aheadLeaves__ = this.__previous__.range(rank);
+    this.__aheadRank__ = rank;
+    this.__aheadInstance__ = this.__aheadLeaves__.next().value;
   }
 
   /**
