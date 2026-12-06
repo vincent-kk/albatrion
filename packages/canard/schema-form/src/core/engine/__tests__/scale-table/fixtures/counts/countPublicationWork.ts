@@ -1,6 +1,7 @@
 // Installed by Vitest in the scale-table test worker before the source fixture loads.
 import { vi } from 'vitest';
 
+import { instrumentDirectoryEdit } from '../../../../settle/solve/utils/projection/candidate/rows/__tests__/fixtures/instrumentDirectoryEdit';
 import { measurement } from './counts';
 import { orderTerms } from './orderTerms';
 
@@ -187,6 +188,32 @@ vi.mock(
   },
 );
 
+vi.mock('../../../../settle/solve/utils/projection/candidate/rows/utils/directory/createDirectoryNode', async (importOriginal) => {
+  const actual = await importOriginal<Record<string, unknown>>();
+  const original = actual.createDirectoryNode;
+  if (typeof original !== 'function') throw new Error('Missing createDirectoryNode probe');
+  return {
+    ...actual,
+    createDirectoryNode: (...args: unknown[]) => {
+      if (measurement.current && orderTerms.current) orderTerms.current.directoryNodeAllocations++;
+      return Reflect.apply(original, undefined, args);
+    },
+  };
+});
+
+vi.mock('../../../../settle/solve/utils/projection/candidate/rows/KeyDirectory', async (importOriginal) => {
+  const actual = await importOriginal<Record<string, unknown>>();
+  const prototype = Reflect.get(actual.KeyDirectory as object, 'prototype') as object;
+  const edit: unknown = Reflect.get(prototype, 'edit');
+  if (typeof edit !== 'function') throw new Error('Missing KeyDirectory.edit probe');
+  Reflect.set(prototype, 'edit', function (this: object) {
+    const editor = Reflect.apply(edit, this, []) as object;
+    const terms = measurement.current && orderTerms.current;
+    return terms && terms.directoryEditBounds ? instrumentDirectoryEdit(this, editor, terms) : editor;
+  });
+  return actual;
+});
+
 vi.mock('../../../../settle/solve/utils/projection/candidate/rows/utils/directory/copyDirectoryNode', async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>();
   const original = actual.copyDirectoryNode;
@@ -200,7 +227,6 @@ vi.mock('../../../../settle/solve/utils/projection/candidate/rows/utils/director
   };
 });
 
-
 vi.mock('../../../../settle/solve/utils/projection/candidate/rows/utils/directory/readDirectoryEntry', async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>();
   const original = actual.readDirectoryEntry;
@@ -213,7 +239,6 @@ vi.mock('../../../../settle/solve/utils/projection/candidate/rows/utils/director
     },
   };
 });
-
 
 vi.mock('../../../../settle/solve/utils/projection/candidate/rows/utils/directory/readDirectorySlot', async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>();
