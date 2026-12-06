@@ -25,7 +25,11 @@ export type ReplayOperation =
   | { readonly kind: 'reset'; readonly path: string }
   | { readonly kind: 'insert'; readonly path: string; readonly index: number; readonly value: unknown }
   | { readonly kind: 'remove'; readonly path: string; readonly index: number }
-  | { readonly kind: 'move'; readonly path: string; readonly from: number; readonly to: number };
+  | { readonly kind: 'move'; readonly path: string; readonly from: number; readonly to: number }
+  | { readonly kind: 'update'; readonly path: string; readonly index: number; readonly value: unknown }
+  | { readonly kind: 'push'; readonly path: string; readonly value: unknown }
+  | { readonly kind: 'pop'; readonly path: string }
+  | { readonly kind: 'clear'; readonly path: string };
 
 /** Only the solved-reading fields actually consumed by the comparison. */
 export interface ReplayReading {
