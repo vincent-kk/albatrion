@@ -32,7 +32,7 @@ export function runDefaultReplay(scene: ReplayScene) {
   const pendingHeldFormulas: string[] | undefined = scene.observeHeldFormulas ? [] : undefined;
   const pendingHeldArgumentChanges: string[] | undefined = scene.observeHeldFormulas ? [] : undefined;
   const references: ReplayReferences = {
-    objects: new WeakMap(), slots: new Set(), lookups: [], nextCapture: 0,
+    slots: new Set(), lookups: [],
   };
   replayObserver.current = {
     frames,
