@@ -38,6 +38,7 @@ export function readReplayCorpusCases(): readonly [string, string, ReplayScene][
   cases.push(['dormant slot alternate returns', '', replayCorpus.dormantBindings]);
   cases.push(['fresh provisional dormant allocation', '', replayCorpus.dormantAllocation]);
   cases.push(['recursive branch over injection layers', '', replayCorpus.recursiveInjectionLayers]);
+  for (const [name, scene] of replayCorpus.lineage) cases.push([name, 'lineage', scene]);
   cases.push(
     ['withdrawing gate', '', withdrawingGateReplay],
     ['protected recursive extent', '', protectedExtentReplay],

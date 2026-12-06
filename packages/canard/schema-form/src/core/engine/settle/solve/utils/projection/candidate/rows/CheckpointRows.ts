@@ -29,6 +29,8 @@ import { PublicationDraft } from './PublicationDraft';
 import { PublicationOrder } from './PublicationOrder';
 import { sameCheckpointSource } from '../sources/sameCheckpointSource';
 import { readChildFrontier } from '../../discovery/childFrontier';
+import type { CheckpointLineage } from './CheckpointLineage';
+import { sameCheckpointLineage } from './utils/sameCheckpointLineage';
 import type { CheckpointBranch } from '../children/CheckpointBranch';
 import type { OrderedContributions } from '../../recipes/OrderedContributions';
 import { CheckpointDemands } from './CheckpointDemands';
@@ -191,6 +193,7 @@ export class CheckpointRows {
       readonly position: ReservedOccurrence;
       readonly ordinal: number;
       readonly branch?: CheckpointBranch;
+      readonly lineage?: CheckpointLineage;
       readonly replayed?: {
         readonly range: GroupedCheckpointRange;
         readonly changed: readonly number[];
@@ -273,7 +276,8 @@ export class CheckpointRows {
       previousRow.publicChildren === publicRange && previousRow.equationChildren === equationRange &&
       (previousRow.flags & ~OccurrenceFlag.LocalReading) === flags &&
       previousRow.alternate === alternate && sameBinding &&
-      previousRow.bindings === undefined) return address;
+      previousRow.bindings === undefined && sameCheckpointLineage(previousRow.lineage, routes?.lineage))
+      return address;
     const working = this.__rows__.read(address);
     if (this.__previous__) this.__invalidatePublication__(address);
     this.__rows__.write(address, new CheckpointRow(
@@ -282,6 +286,7 @@ export class CheckpointRows {
       publicRange,
       equationRange,
       flags, working?.relation ?? 0, working?.registers, alternate, this.__rows__.cellOwner,
+      undefined, undefined, undefined, routes?.lineage,
     ));
     return address;
   }

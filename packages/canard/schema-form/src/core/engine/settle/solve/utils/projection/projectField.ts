@@ -38,6 +38,7 @@ import { patchReplayChildren } from './recipes/patchReplayChildren';
 import { readProjectionGateKeys } from './projectField/readProjectionGateKeys';
 import { ensureProjectionRecipes } from './recipes/ensureProjectionRecipes';
 import { readProjectionStrategy } from './projectField/readProjectionStrategy';
+import type { CheckpointLineage } from './candidate/rows/CheckpointLineage';
 import { readRecursiveDemand } from './readRecursiveDemand';
 import { solveFieldProjection } from './solveFieldProjection';
 import { bindProjectedSchema } from './utils/bindProjectedSchema';
@@ -229,6 +230,10 @@ export const projectField = (
     isDeferred && isLive && (isObjectBranch || isArrayBranch)
       ? readRecursiveDemand(source, selected, origin, parent?.declarations)
       : undefined;
+  const admission = state.recursivePositions.get(source.slot);
+  const lineage: CheckpointLineage | undefined = origin || demand || admission || transition
+    ? { formula: origin, supply: origin && accepted, demand, admission, ...(transition && { changesBinding: true }) }
+    : undefined;
   const canReuseChildren =
     demand !== undefined &&
     hasInstalledChildren(
@@ -288,7 +293,7 @@ export const projectField = (
   const previousRow = checkpointPosition?.predecessor ??
     (previousAddress === undefined ? undefined : previousPages?.rows.read(previousAddress));
   const pageBranch = !reach?.all && previousPages && previousRow && childBindings
-    ? readCheckpointBranch(state, previousPages, previousRow, childBindings, object, array, projectField)
+    ? readCheckpointBranch(state, previousPages, previousRow, childBindings, object, array, projectField, lineage)
     : undefined;
   const predecessorBranch = pageBranch?.branch;
   const reused = childBindings && predecessorBranch
@@ -508,6 +513,7 @@ export const projectField = (
       hasLatent,
       position: checkpointPosition,
       branch: branchProof,
+      lineage,
       replayed: replayedPages,
       ordinal: position?.ordinal ?? -1,
     });

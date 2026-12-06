@@ -3,6 +3,7 @@ import type { FieldReading } from '../../../../../types/solvedState';
 import type { FieldSource } from '../../../../../types/sourceState';
 import type { FormulaCell, RegisterRange } from '../../../../types/checkpointRegister';
 import type { DeclarationBinding } from '../../../selection/declarationBinding';
+import type { CheckpointLineage } from './CheckpointLineage';
 import type { CheckpointBranch } from '../children/CheckpointBranch';
 
 /** Facts whose compound values are opened at the requesting layout. */
@@ -75,6 +76,8 @@ export class CheckpointRow {
   declare private __nativeRank__?: FieldReading['rank'];
   /** Exact projected source of a published row awaiting canonical installation. */
   declare private __projectionSource__?: FieldSource;
+  /** Supply, transition and demand evidence present only at a lineage boundary. */
+  declare readonly lineage?: CheckpointLineage;
 
   /**
    * Keep geometry and the solved reading at the same occurrence address.
@@ -94,6 +97,7 @@ export class CheckpointRow {
    * @param nativeTypes - Current type array when the reading supplies a different reference
    * @param nativeRank - Current rank array when the reading supplies a different reference
    * @param projectionSource - Observed source carried until canonical installation
+   * @param lineage - Optional current supply and allocation evidence
    */
   constructor(
     public binding: FieldSource | OccurrenceAddress,
@@ -112,12 +116,14 @@ export class CheckpointRow {
     nativeTypes?: FieldReading['types'],
     nativeRank?: FieldReading['rank'],
     projectionSource?: FieldSource,
+    lineage?: CheckpointLineage,
   ) {
     this.__coordinates__ = encodeCoordinates(ordinal, alternate, flags);
     Object.defineProperty(this, '__registers__', { value: registers, writable: true });
     if (nativeTypes !== undefined) this.__nativeTypes__ = nativeTypes;
     if (nativeRank !== undefined) this.__nativeRank__ = nativeRank;
     if (projectionSource !== undefined) this.__projectionSource__ = projectionSource;
+    if (lineage !== undefined) this.lineage = lineage;
   }
 
   /** Typed position at the checkpoint, including an occurrence that was never installed. */
@@ -172,7 +178,7 @@ export class CheckpointRow {
     }
     return new CheckpointRow(this.binding, this.template, this.entry, this.reading, this.ordinal,
       this.bindings, this.publicChildren, this.equationChildren, this.flags,
-      this.relation, this.registers, this.alternate, owner, nativeTypes, nativeRank, projectionSource);
+      this.relation, this.registers, this.alternate, owner, nativeTypes, nativeRank, projectionSource, this.lineage);
   }
 
   /** Register cells in the version selected by this occurrence. */
@@ -258,7 +264,7 @@ export class CheckpointRow {
       this.relation, this.registers, this.alternate, owner,
       reading && reading === this.reading ? this.__nativeTypes__ : undefined,
       reading && reading === this.reading ? this.__nativeRank__ : undefined,
-      reading && source === undefined ? this.__projectionSource__ : undefined);
+      reading && source === undefined ? this.__projectionSource__ : undefined, this.lineage);
   }
 
   /**
@@ -282,7 +288,7 @@ export class CheckpointRow {
     return new CheckpointRow(this.binding, this.template, this.entry, this.reading, this.ordinal,
       this.bindings, this.publicChildren, this.equationChildren, this.flags,
       relation, registers, this.alternate, owner, this.__nativeTypes__, this.__nativeRank__,
-      this.__projectionSource__);
+      this.__projectionSource__, this.lineage);
   }
 
 }

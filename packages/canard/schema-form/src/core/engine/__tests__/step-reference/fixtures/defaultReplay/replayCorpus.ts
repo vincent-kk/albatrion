@@ -1,3 +1,4 @@
+import { lineageReplayScenes } from './lineageReplayScenes';
 import { borrowedFormulaReplays } from './borrowedFormulaReplays';
 import { contractDefaultReplays } from './contractDefaultReplays';
 import { createCompoundFormulaScene } from './createCompoundFormulaScene';
@@ -99,6 +100,7 @@ export const replayCorpus = {
   },
   dormantAllocation: dormantBindingScene,
   recursiveInjectionLayers,
+  lineage: lineageReplayScenes,
 } satisfies {
   scale: readonly [string, import('../../../scale-table/fixtures/scenarios/defaultScenarios').DefaultScenario, string, string][];
   producer: readonly [string, ReplayScene][];
@@ -116,4 +118,5 @@ export const replayCorpus = {
   dormantBindings: ReplayScene;
   dormantAllocation: ReplayScene;
   recursiveInjectionLayers: ReplayScene;
+  lineage: readonly (readonly [string, ReplayScene])[];
 };

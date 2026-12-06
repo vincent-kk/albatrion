@@ -70,6 +70,11 @@ export async function buildReachedViewTrial(baseline?: string): Promise<typeof m
             if (reachedViewTrialState.current && pending.length)
               reachedViewTrialState.current.pops++;
             return pending.pop();`);
+        } else if (file === 'solve/utils/projection/recipes/repairBranchContributions.ts') {
+          const anchor = 'const contribution = project(before);';
+          replace(anchor, `${anchor}
+            if (reachedViewTrialState.current && branch.facts.pointer === '/rows')
+              reachedViewTrialState.current.publicationRepairIterations++;`);
         } else if (file === 'solve/utils/view/collectSolvedView.ts') {
           replace('field: children[index],', `
             field: ((child) => {
