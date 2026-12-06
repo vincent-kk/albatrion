@@ -18,11 +18,46 @@ import type { ReplayReferences } from './ReplayReferences';
 import type { ReplayFrame, ReplayScene } from './types';
 
 /**
- * Mount a fresh form and replay its operations against that same root.
+ * Mount a fresh form and replay its operations against that same root. What the engine hands out is observed in a
+ * second replay on a fresh mount, run the first time `handedOut` is read: the compared run has no subscriptions,
+ * and a probe sees only the compared run when `observe` comes from a bundle without it.
  * @param scene - Authored load inputs and subsequent public operations
+ * @param observe - Runs the handed-out observation pass for the scene
+ * @returns The trace, reporter deliveries, public output after each operation, and the handed-out channels
+ */
+export function runDefaultReplay(
+  scene: ReplayScene,
+  observe: (scene: ReplayScene) => HandedOutChannels = observeReplayHandedOut,
+) {
+  const result = replayOnce(scene);
+  let channels: HandedOutChannels | undefined;
+  return {
+    ...result,
+    get handedOut() { return (channels ??= observe(scene)); },
+  };
+}
+
+/** The node, payload and output channels of the handed-out observation pass. */
+type HandedOutChannels = ReturnType<typeof observeHandedOut>['channels'];
+
+/**
+ * The handed-out observation pass: a fresh mount whose nodes are subscribed at creation.
+ * @param scene - Authored load inputs and subsequent public operations
+ * @returns The handed-out channels
+ */
+function observeReplayHandedOut(scene: ReplayScene): HandedOutChannels {
+  const consumer = observeHandedOut();
+  replayOnce(scene, consumer);
+  return consumer.channels;
+}
+
+/**
+ * One mounted replay.
+ * @param scene - Authored load inputs and subsequent public operations
+ * @param consumer - Present in the observation pass: subscribes each node at creation and records after each step
  * @returns The trace, reporter deliveries, and public output after each operation
  */
-export function runDefaultReplay(scene: ReplayScene) {
+function replayOnce(scene: ReplayScene, consumer?: ReturnType<typeof observeHandedOut>) {
   const frames: ReplayFrame[] = [];
   const reports: unknown[] = [];
   const outcomes: ReplayProperties[] = [];
@@ -32,7 +67,7 @@ export function runDefaultReplay(scene: ReplayScene) {
   const pendingHeldFormulas: string[] | undefined = scene.observeHeldFormulas ? [] : undefined;
   const pendingHeldArgumentChanges: string[] | undefined = scene.observeHeldFormulas ? [] : undefined;
   const references: ReplayReferences = {
-    slots: new Set(), lookups: [],
+    objects: new WeakMap(), slots: new Set(), lookups: [], nextCapture: 0,
   };
   replayObserver.current = {
     frames,
@@ -45,6 +80,7 @@ export function runDefaultReplay(scene: ReplayScene) {
     outcomes,
     solves,
     publishedIsPrevious,
+    created: consumer?.created,
     captured: new WeakMap(),
     references,
     formulaCalls: pendingFormulaCalls,
@@ -69,7 +105,6 @@ export function runDefaultReplay(scene: ReplayScene) {
         },
       },
     });
-    const handedOut = observeHandedOut(root);
     let thrown: unknown;
     let thrownCode: string | undefined;
     try {
@@ -87,7 +122,7 @@ export function runDefaultReplay(scene: ReplayScene) {
       thrownCode = error instanceof SchemaFormError ? error.code : undefined;
     }
     const outputs = [root.outputValue];
-    handedOut.record(outputs[0]);
+    consumer?.record(outputs[0]);
     const formulaCalls = pendingFormulaCalls && [pendingFormulaCalls.splice(0)];
     const heldFormulas = pendingHeldFormulas && [pendingHeldFormulas.splice(0)];
     const heldFormulaArgumentChanges = pendingHeldArgumentChanges && [pendingHeldArgumentChanges.splice(0)];
@@ -131,7 +166,7 @@ export function runDefaultReplay(scene: ReplayScene) {
       }
       operationErrors.push(failure);
       outputs.push(root.outputValue);
-      handedOut.record(outputs.at(-1));
+      consumer?.record(outputs.at(-1));
       if (formulaCalls && pendingFormulaCalls) formulaCalls.push(pendingFormulaCalls.splice(0));
       if (heldFormulas && pendingHeldFormulas) heldFormulas.push(pendingHeldFormulas.splice(0));
       if (heldFormulaArgumentChanges && pendingHeldArgumentChanges)
@@ -140,7 +175,7 @@ export function runDefaultReplay(scene: ReplayScene) {
     const late = scene.latePaths && readLateReplay(replayObserver.current, scene.latePaths, scene.lateStage);
     return {
       frames, reports, thrown, thrownCode, outputs, outcomes, solves, references, operationErrors,
-      handedOut: handedOut.channels, publishedIsPrevious,
+      publishedIsPrevious,
       late, lateBorrowed: [...(replayObserver.current.late?.borrowed ?? [])],
       formulaCalls,
       heldFormulas,

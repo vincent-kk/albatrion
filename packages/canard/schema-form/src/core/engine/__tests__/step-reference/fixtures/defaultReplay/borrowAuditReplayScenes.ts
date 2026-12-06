@@ -52,7 +52,10 @@ const variants: AuthoredSchema = {
   ],
 };
 
-/** The audit's six scenes (audit-borrow-equivalence.md, section E), each in the variants that make its cell bite. */
+/**
+ * Five of the audit's six scenes (audit-borrow-equivalence.md, section E), each in the variants that make its cell
+ * bite. Scene 3 lives in borrowAuditCoverageScenes.ts while the tip's coverage gap on it stays open.
+ */
 export const borrowAuditReplayScenes: readonly (readonly [string, ReplayScene])[] = [
   ['audit 1a: physical and virtual x on one pointer, the virtual output undefined, borrowed beside a list, then resets',
     beside(samePointer(['a']), { x: 'hi' }, resets({ x: 'hi' }))],
