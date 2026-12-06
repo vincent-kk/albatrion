@@ -50,7 +50,7 @@ export function readLateReplay(
   });
   const matrix = reverse.map((view) => readLateReadingParts(view, paths));
   const again = reverse.map((view) => readLateReadingParts(view, paths));
-  const capture = (value: object) => captureReplayProperties(value, observer.authored, observer.compiled, observer.references, 'structural');
+  const capture = (value: object) => captureReplayProperties(value, observer.authored, observer.compiled, observer.references);
   return {
     compared: {
       ...(samples && { samples: values(samples) }),

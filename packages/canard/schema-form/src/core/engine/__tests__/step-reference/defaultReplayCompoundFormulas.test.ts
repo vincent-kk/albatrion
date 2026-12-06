@@ -37,7 +37,7 @@ it.each(replayCorpus.compoundFormulas)('replays held compound values on shared a
   }
 }, 60_000);
 
-it('keeps the base scalar reading identity when its compound input first becomes held', async () => {
+it('replays a scalar formula result as the base does when its compound input first becomes held', async () => {
   const observed = await getDefaultReplays(replayCorpus.compoundScalar, 'compound input and scalar result');
   expect(observed.formulaCalls?.slice(1)).toEqual([[], [], [], ['/result']]);
   expect(observed.outputs[1]).toHaveProperty('result', 1);

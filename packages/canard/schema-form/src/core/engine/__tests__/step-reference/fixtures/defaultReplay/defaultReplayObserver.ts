@@ -62,7 +62,7 @@ export function observeSolvedReplay(view: ReplayView): void {
   observer.internals?.push(['solved', view]);
   if (observer.freezes) freezeSealedView(view, observer.freezes);
   const captured = captureReplayProperties(
-    view, observer.authored, observer.compiled, observer.references, 'structural',
+    view, observer.authored, observer.compiled, observer.references,
   );
   observer.captured.set(view, captured);
   observer.solves.push(captured);
@@ -85,7 +85,7 @@ export function observeReplayOutcome<T extends object>(outcome: T, previous: unk
   );
   observer.outcomes.push(
     captureReplayProperties(
-      outcome, observer.authored, observer.compiled, observer.references, 'structural',
+      outcome, observer.authored, observer.compiled, observer.references,
     ),
   );
   return outcome;
@@ -226,12 +226,12 @@ export function observeReplay(
     properties: chosen &&
       (observer.captured.get(chosen) ??
         captureReplayProperties(
-          chosen, observer.authored, observer.compiled, observer.references, 'structural',
+          chosen, observer.authored, observer.compiled, observer.references,
         )),
   });
 }
 
-/** Record only raw Solve identities until the late observer opens them. */
+/** Record only raw Solve references until the late observer opens them. */
 export function observeLateSolve(
   previous: ReplayView,
   result: { kind: string; view?: ReplayView; diagnostic?: ReplayView },
