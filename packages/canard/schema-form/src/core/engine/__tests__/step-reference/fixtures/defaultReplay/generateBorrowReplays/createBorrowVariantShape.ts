@@ -24,6 +24,7 @@ export function createBorrowVariantShape(path: string, pick: BorrowChoice, alter
     },
     value: { [tag]: 's', [target]: 'initial' },
     features: ['dormant alternatives', 'alternative pointer types', ...alternative?.features ?? []],
+    observePaths: alternative?.observePaths,
     placements: alternative && [...alternative.placements ?? [], { location: 'alternative', features: alternative.features }],
     actions: [() => [
       { kind: 'write', path, value: { [tag]: 'n', [target]: pick(19), ...(alternative && { box: structuredClone(alternative.value) }) } },

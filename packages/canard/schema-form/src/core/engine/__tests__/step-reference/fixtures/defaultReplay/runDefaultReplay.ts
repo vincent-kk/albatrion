@@ -10,6 +10,7 @@ import { FormErrorCode, SchemaFormError } from '@/schema-form/errors';
 import { ValidationMode } from '../../../../types/state';
 import type { ReplayProperties } from './captureReplayProperties';
 import { runExtendedReplayOperation } from './runExtendedReplayOperation';
+import { readReplayNodeFlags } from './readReplayNodeFlags';
 import { readLateReplay } from './readLateReplay';
 import { replayObserver } from './defaultReplayObserver';
 import { encodeReplayData } from './encodeReplayData';
@@ -151,6 +152,7 @@ function replayOnce(
       thrownCode = error instanceof SchemaFormError ? error.code : undefined;
     }
     const outputs = [root.outputValue];
+    const nodeFlags = scene.nodeObservationPaths && [readReplayNodeFlags(root, scene.nodeObservationPaths)];
     consumer?.record(outputs[0]);
     judge?.check();
     const formulaCalls = pendingFormulaCalls && [pendingFormulaCalls.splice(0)];
@@ -162,7 +164,7 @@ function replayOnce(
       try {
         if (
           operation.kind === 'mount' || operation.kind === 'load' ||
-          operation.kind === 'interaction' || operation.kind === 'onInactive'
+          operation.kind === 'interaction' || operation.kind === 'onInactive' || operation.kind === 'validate'
         ) runExtendedReplayOperation(root, operation, judge?.handlerCall);
         else if (operation.kind === 'context') setContext(root, operation.value);
         else {
@@ -184,6 +186,7 @@ function replayOnce(
             if (operation.kind === 'insert')
               target.insert(operation.index, operation.value);
             else if (operation.kind === 'remove') target.remove(operation.index);
+            else if (operation.kind === 'update') target.update(operation.index, operation.value);
             else {
               const value = target.remove(operation.from);
               target.insert(operation.to, value);
@@ -200,6 +203,7 @@ function replayOnce(
       }
       operationErrors.push(failure);
       outputs.push(root.outputValue);
+      if (nodeFlags && scene.nodeObservationPaths) nodeFlags.push(readReplayNodeFlags(root, scene.nodeObservationPaths));
       consumer?.record(outputs.at(-1));
       judge?.check();
       if (formulaCalls && pendingFormulaCalls) formulaCalls.push(pendingFormulaCalls.splice(0));
@@ -216,7 +220,7 @@ function replayOnce(
       heldFormulas,
       heldFormulaArgumentChanges,
       observedBorrowed: [...(replayObserver.current.late?.observedBorrowed ?? [])],
-      output: root.outputValue,
+      output: root.outputValue, nodeFlags,
     };
   } finally {
     replayObserver.current = undefined;

@@ -9,6 +9,7 @@ import { compareDefaultReplay } from './fixtures/defaultReplay/compareDefaultRep
 import { generateBorrowReplays } from './fixtures/defaultReplay/generateBorrowReplays';
 import { borrowShapeNames } from './fixtures/defaultReplay/generateBorrowReplays/borrowShapeNames';
 import { buildGeneratedReplayJudges } from './fixtures/defaultReplay/generatedJudge/buildGeneratedReplayJudges';
+import { compareGeneratedTupleReload } from './fixtures/defaultReplay/generatedJudge/compareGeneratedTupleReload';
 import { compareUnborrowedReplay } from './fixtures/defaultReplay/generatedJudge/compareUnborrowedReplay';
 import { conflictingVirtualPointerDifference } from './fixtures/defaultReplay/generatedJudge/conflictingVirtualPointerDifference';
 import { readGeneratedReplayChecks } from './fixtures/defaultReplay/generatedJudge/readGeneratedReplayChecks';
@@ -47,6 +48,8 @@ it.each(seeds)(
     judgeGeneratedScene(name, scene, (candidate) => {
       const actual = candidate === scene ? initial.result : measureGeneratedReplay(measured, candidate, readings).result;
       const baseline = frozen(candidate);
+      compareGeneratedTupleReload(candidate, current, actual);
+      expect.soft(actual.nodeFlags, 'frozen · node holder flags and values').toStrictEqual(baseline.nodeFlags);
       compareDefaultReplay(actual, baseline, 'frozen', true);
       const general = measureGeneratedReplay(unborrowed, candidate, readings);
       const checked = current(candidate, undefined, { taint: true, freeze: true });
@@ -61,7 +64,7 @@ it.each(seeds)(
       expect.soft(checked.frozen?.reports, 'sealed containers · report deliveries').toStrictEqual(checked.reports);
       expect.soft(checked.frozen?.thrown, 'sealed containers · thrown error').toStrictEqual(checked.thrown);
       return { actual, expected: baseline };
-    }, knownGeneratedReplayDifferences[name]);
+    }, knownGeneratedReplayDifferences[name], current);
   },
   100_000,
 );
@@ -69,7 +72,14 @@ it.each(seeds)(
 it('composes distinct schemas and covers authored features and operation kinds across the full range', () => {
   const distribution = readBorrowReplayDistribution(fullSeeds);
   console.info('generated replay distribution', JSON.stringify(distribution));
+  if (artifactFolder) writeFileSync(join(artifactFolder, 'distribution.json'), JSON.stringify(distribution, null, 2));
   expect(distribution.schemas).toBe(fullSeeds.length);
+  expect(distribution.repeated['dormant alternatives']).toBeGreaterThan(0);
+  expect(distribution.insideItem.injections).toBeGreaterThan(0);
+  expect(distribution.insideAlternative['dormant alternatives']).toBeGreaterThan(0);
+  expect(distribution.operationTargets.move['array within item']).toBeGreaterThan(0);
+  expect(distribution.operationTargets.write.object).toBeGreaterThan(0);
+  expect(distribution.operationTargets.reset.object).toBeGreaterThan(0);
   for (const feature of borrowShapeNames) expect(distribution.features[feature], feature).toBeGreaterThan(0);
 });
 
@@ -86,7 +96,7 @@ it('borrows intervals including under load and rebuilds borrowed readings with n
   expect(results.map(({ seed }) => seed)).toStrictEqual(seeds);
   const operationKinds = new Set(seeds.flatMap((seed) => generateBorrowReplays(seed).operations?.map(({ kind }) => kind)));
   expect([...operationKinds].sort()).toStrictEqual([
-    'context', 'insert', 'interaction', 'load', 'mount', 'move', 'onInactive', 'remove', 'reset', 'write',
+    'context', 'insert', 'interaction', 'load', 'mount', 'move', 'onInactive', 'remove', 'reset', 'update', 'validate', 'write',
   ]);
   for (const { shape, seeds: _seeds, ...counts } of table)
     for (const [name, count] of Object.entries(counts))

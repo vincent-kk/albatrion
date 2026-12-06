@@ -1,6 +1,6 @@
 import { isArray } from '@winglet/common-utils/filter';
 
-/** @param node - A schema container. @returns Copies with one property declaration removed. */
+/** @param node - A schema container. @returns Copies with a group of property declarations removed. */
 export function* fewerDeclarations(node: object): Iterable<object> {
   if (isArray(node)) {
     for (const [index, item] of node.entries())
@@ -12,8 +12,9 @@ export function* fewerDeclarations(node: object): Iterable<object> {
     if (!value || typeof value !== 'object') continue;
     if (key === 'properties') {
       const entries = Object.entries(value);
-      for (const [name] of entries)
-        yield { ...node, properties: Object.fromEntries(entries.filter(([item]) => item !== name)) };
+      for (let width = entries.length; width > 0; width = Math.floor(width / 2))
+        for (let from = 0; from + width <= entries.length; from += width)
+          yield { ...node, properties: Object.fromEntries([...entries.slice(0, from), ...entries.slice(from + width)]) };
     }
     for (const child of fewerDeclarations(value)) yield { ...node, [key]: child };
   }

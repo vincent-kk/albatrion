@@ -1,16 +1,17 @@
-import type { ReplayOperation } from '../types';
+import type { ReplayOperation, ReplayScene } from '../types';
 import type { BorrowChoice, BorrowPart } from './composition';
 
 /**
  * Draw operations from the actions of the composed tree and its stable siblings.
  * @param part - Generated descendants and their live-target actions
  * @param initial - Reload snapshot including the editable rows
+ * @param context - Initial caller context including authored functions
  * @param mount - Whether replay starts unmounted
  * @param pick - Replay-local bounded sampler
  * @returns Root-relative operations with list positions valid at the moment of use
  */
 export function generateBorrowOperations(
-  part: BorrowPart, initial: { rows: { n: number }[] }, mount: boolean, pick: BorrowChoice,
+  part: BorrowPart, initial: { rows: { n: number }[]; open: boolean }, context: NonNullable<ReplayScene['context']>, mount: boolean, pick: BorrowChoice,
 ): ReplayOperation[] {
   let length = initial.rows.length;
   let opening = true;
@@ -21,7 +22,6 @@ export function generateBorrowOperations(
   // openingCoverageReplayScenes keeps sibling intervals across a terminal opening and later writes.
   operations.push(tick(), { kind: 'write', path: '/open', value: true });
   const actions = [
-    ...part.actions,
     () => [tick()],
     () => {
       opening = !opening;
@@ -32,7 +32,7 @@ export function generateBorrowOperations(
       : [{ kind: 'write', path: '/opening', value: { raw: 1 + pick(99) } }] as const,
     () => {
       shown = !shown;
-      return [{ kind: 'context', value: { show: shown } }] as const;
+      return [{ kind: 'context', value: { ...context, show: shown } }] as const;
     },
     () => [{ kind: 'interaction', path: pick(2) ? '/tick' : '/rows', touched: pick(2) === 0 }] as const,
     () => {
@@ -64,9 +64,13 @@ export function generateBorrowOperations(
     },
   ];
   // Exercise each composed mechanism once, then mix additional state-valid actions.
+  if (part.features.includes('parent opens boxes')) {
+    operations.push({ kind: 'load', value: { ...structuredClone(initial), open: true } });
+    opening = true;
+  }
   const pending = [...part.actions];
   while (pending.length) operations.push(...pending.splice(pick(pending.length), 1)[0]());
-  for (let index = 0, count = 6 + pick(4); index < count; index++)
+  for (let index = 0, count = 4 + pick(3); index < count; index++)
     operations.push(...actions[pick(actions.length)]());
   return operations;
 }

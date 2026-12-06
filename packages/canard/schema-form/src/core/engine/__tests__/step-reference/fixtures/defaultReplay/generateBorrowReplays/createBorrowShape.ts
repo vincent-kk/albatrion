@@ -29,5 +29,5 @@ export function createBorrowShape(path: string, depth: number, pick: BorrowChoic
   }
   if (depth > 1) entries.push(['nested', createBorrowShape(path + '/nested', depth - 1, pick)]);
   entries.push(['structure', createBorrowContainers(path + '/structure', 1 + pick(2), pick)]);
-  return placeBorrowParts(path, entries);
+  return placeBorrowParts(path, entries, depth === 1);
 }

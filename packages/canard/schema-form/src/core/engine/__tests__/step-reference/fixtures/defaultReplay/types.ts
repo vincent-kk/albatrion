@@ -13,6 +13,8 @@ export interface ReplayScene {
   recordOperationErrors?: boolean;
   observeFormulaCalls?: true;
   observeHeldFormulas?: true;
+  /** Public node flags and output to read at these paths after each operation. */
+  nodeObservationPaths?: readonly string[];
   latePaths?: readonly string[];
   lateStage?: 'fill' | 'diagnostic' | 'published';
   mount?: false;
@@ -26,6 +28,7 @@ export type ReplayOperation =
   | { readonly kind: 'context'; readonly value: Readonly<Record<string, unknown>> }
   | { readonly kind: 'reset'; readonly path: string }
   | { readonly kind: 'insert'; readonly path: string; readonly index: number; readonly value: unknown }
+  | { readonly kind: 'update'; readonly path: string; readonly index: number; readonly value: unknown }
   | { readonly kind: 'remove'; readonly path: string; readonly index: number }
   | { readonly kind: 'move'; readonly path: string; readonly from: number; readonly to: number };
 

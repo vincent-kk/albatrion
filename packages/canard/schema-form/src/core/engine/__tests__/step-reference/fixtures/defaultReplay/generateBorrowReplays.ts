@@ -1,5 +1,6 @@
 import type { ReplayScene } from './types';
 import type { BorrowChoice, BorrowFeature, BorrowPlacement } from './generateBorrowReplays/composition';
+import { createBorrowProbePart } from './generateBorrowReplays/createBorrowProbePart';
 import { createBorrowPlacements } from './generateBorrowReplays/createBorrowPlacements';
 import { placeBorrowParts } from './generateBorrowReplays/placeBorrowParts';
 import { createBorrowShape } from './generateBorrowReplays/createBorrowShape';
@@ -24,6 +25,7 @@ export function generateBorrowReplays(
   const holder = placeBorrowParts('/holder', [
     ['tree', createBorrowShape('/holder/tree', 1 + pick(2), pick)],
     ...createBorrowPlacements('/holder', pick),
+    ['probe', createBorrowProbePart('/holder/probe', seed, pick)],
   ]);
   const rows = Array.from({ length: width }, (_, index) => ({ n: amount + index }));
   const value = { tick: 0, open: false, opening: { raw: amount }, rows, holder: holder.value };
@@ -32,6 +34,9 @@ export function generateBorrowReplays(
     'raw terminal', 'closing terminal', 'load opening', ...holder.features,
   ];
   const features = [...new Set(occurrences)];
+  const context = { show: true, ...(features.includes('authored object callbacks') && {
+    measure: (input: unknown) => input && typeof input === 'object' ? Number(Reflect.get(input, 'n') ?? 0) : 0,
+  }) };
   return {
     schema: {
       type: 'object',
@@ -51,14 +56,17 @@ export function generateBorrowReplays(
         properties: { opening: { options: { terminal: true } } },
       }],
     },
-    value, context: { show: true }, ...(mount ? { mount: false as const } : {}),
+    value, context, nodeObservationPaths: holder.observePaths, ...(mount ? { mount: false as const } : {}),
     // If/then guards use the injected validator in reachedViewReplays.guardExit.
     ...(features.includes('validator') && { validator: {
-      compile: () => () => null,
+      compile: (copy) => {
+        if (typeof copy !== 'object' || copy.type !== 'object') throw new Error('Expected authored root record');
+        return (input) => input === undefined || typeof input === 'object' ? null : [];
+      },
       compileGuard: () => (input: unknown) =>
         !!input && typeof input === 'object' && Reflect.get(input, 'valid') === true,
     } }),
-    operations: generateBorrowOperations(holder, value, mount, pick),
+    operations: generateBorrowOperations(holder, value, context, mount, pick),
     features, occurrences, placements: holder.placements ?? [],
   };
 }

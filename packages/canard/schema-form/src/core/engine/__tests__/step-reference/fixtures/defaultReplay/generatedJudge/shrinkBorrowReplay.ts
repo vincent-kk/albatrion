@@ -6,17 +6,21 @@ import { fewerReplayFields } from './shrinkBorrowReplay/fewerReplayFields';
  * Reduce operations, schema fields and values while the same replay failure holds.
  * @param initial - Known failing scene
  * @param stillFails - Predicate that recognizes the original failing observation
- * @returns The first local minimum under the deterministic simplification order
+ * @param maxTrials - Maximum replays spent on this witness
+ * @returns A witness reduced by deterministic simplification while its failure is preserved
  */
 export function shrinkBorrowReplay(
   initial: ReplayScene,
   stillFails: (scene: ReplayScene) => boolean,
+  maxTrials = Number.POSITIVE_INFINITY,
 ): ReplayScene {
   let scene = initial;
+  let trials = 0;
   let reduced = true;
   while (reduced) {
     reduced = false;
     for (const candidate of fewerOperations(scene)) {
+      if (trials++ >= maxTrials) return scene;
       if (!stillFails(candidate)) continue;
       scene = candidate;
       reduced = true;
@@ -25,6 +29,7 @@ export function shrinkBorrowReplay(
     if (reduced) continue;
     for (const schema of fewerReplayFields(scene.schema)) {
       const candidate = { ...scene, schema };
+      if (trials++ >= maxTrials) return scene;
       if (!stillFails(candidate)) continue;
       scene = candidate;
       reduced = true;
@@ -32,6 +37,7 @@ export function shrinkBorrowReplay(
     }
     if (reduced) continue;
     for (const candidate of smallerReplayData(scene)) {
+      if (trials++ >= maxTrials) return scene;
       if (!stillFails(candidate)) continue;
       scene = candidate;
       reduced = true;

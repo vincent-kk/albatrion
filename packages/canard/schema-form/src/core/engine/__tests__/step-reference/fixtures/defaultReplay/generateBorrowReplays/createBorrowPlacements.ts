@@ -32,6 +32,7 @@ export function createBorrowPlacements(path: string, pick: BorrowChoice): readon
   return [['collection', {
     schema: { type: 'array', items: item.schema },
     value: [item.value], features: ['nested containers', ...item.features],
+    observePaths: item.observePaths,
     placements: [{ location: 'item', features: item.features }],
     actions: item.actions,
   }]];

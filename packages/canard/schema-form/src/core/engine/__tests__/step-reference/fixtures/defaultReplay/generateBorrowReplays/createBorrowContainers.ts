@@ -17,6 +17,7 @@ export function createBorrowContainers(path: string, depth: number, pick: Borrow
     return {
       schema: { type: 'array', items: item.schema }, value,
       features: ['nested containers', ...item.features],
+    observePaths: item.observePaths,
       placements: [...(item.placements ?? []), { location: 'item', features: item.features }],
       actions: [...item.actions, () => [
         { kind: 'insert', path, index: 2, value: structuredClone(item.value) },

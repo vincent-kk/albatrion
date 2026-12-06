@@ -16,6 +16,7 @@ export interface BorrowPart {
   readonly value: unknown;
   readonly features: readonly BorrowFeature[];
   readonly placements?: readonly BorrowPlacement[];
+  readonly observePaths?: readonly string[];
   readonly actions: readonly (() => readonly ReplayOperation[])[];
 }
 
