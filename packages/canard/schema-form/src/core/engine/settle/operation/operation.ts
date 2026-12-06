@@ -213,7 +213,7 @@ export function operation(
       createLineage([]),
       load !== undefined || prepared.installedValue,
     );
-  caller.sources.flush((slot, source) => sources.set(slot, source));
+  caller.sources.flush((slot, source, extent) => sources.set(slot, source, extent));
   const writtenPaths = new Set(prepared.writtenPaths);
   const reactionPaths = new Set<string>();
   for (const { writtenPaths: applied } of writes)
@@ -252,6 +252,7 @@ export function operation(
 
   const canonicalBindings = openCanonicalBindings(state, callerMemory);
   let sourceEdits = callerSources.edits;
+  let sourceExtents = callerSources.extents;
   let keyEdits = canonicalBindings.keyEdits;
   const checkpointBaseline =
     canonicalBindings.hasInstalledCheckpoint && state.baseline === baselineAtEntry
@@ -293,6 +294,7 @@ export function operation(
       canonicalBindings: {
         owner: canonicalBindings.owner,
         edits: sourceEdits,
+        editExtents: sourceExtents,
         installedEdits: !current ? canonicalBindings.installedEdits : undefined,
         registerProjectionUndo: canonicalBindings.registerProjectionUndo,
         keyEdits,
@@ -355,11 +357,12 @@ export function operation(
       (path) => checkpointPaths.add(joinPointer(path.map(String))),
     );
     const slots = result.view.instancesBySlot;
-    advances.flush((slot, source) => {
-      sources.set(slot, source);
+    advances.flush((slot, source, extent) => {
+      sources.set(slot, source, extent);
       if (slots instanceof SlotBindings) slots.installSource(slot, source);
     });
     sourceEdits = advances.edits;
+    sourceExtents = advances.extents;
     current = result.view;
     for (const opening of current.strategyOpenings ?? [])
       strategyOpenings.set(opening.source.slot, opening);
@@ -413,11 +416,12 @@ export function operation(
     /** Carry the installed advances and winning reaction writes into the next Solve. */
     const installReactionSources = () => {
       const journal = advances.edits.size === 0 ? step.sources : advances;
-      step.sources.flush((slot, source) => {
-        sources.set(slot, source);
-        if (journal === advances) advances.set(slot, source);
+      step.sources.flush((slot, source, extent) => {
+        sources.set(slot, source, extent);
+        if (journal === advances) advances.set(slot, source, extent);
       });
       sourceEdits = journal.edits;
+      sourceExtents = journal.extents;
     };
     const pending = selectDefault(current, baseline, marks, workingLoad);
     if (pending) {

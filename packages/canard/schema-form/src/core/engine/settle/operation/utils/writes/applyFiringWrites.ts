@@ -63,7 +63,7 @@ export function applyFiringWrites(
     return { path, address: origin.address ?? path };
   }
   if (laterRefusal) return laterRefusal;
-  sources.flush((slot, source) => step.sources.set(slot, source));
+  sources.flush((slot, source, extent) => step.sources.set(slot, source, extent));
   for (const path of refusedValuePaths) step.refuseValue?.(path);
   step.applied.push(...staged.applied.slice(step.applied.length));
   if (step.addressedWrites && staged.addressedWrites)

@@ -36,7 +36,14 @@ export function readChangedFlagInputs(
     const row = prior.slots.get(slot);
     return row === undefined ? undefined : prior.rows.read(row)?.address.path;
   };
-  for (const [slot, source] of input.canonicalBindings?.edits ?? []) add(source?.path ?? priorPath(slot), !source);
+  // Rule F2: each source edit is marked by the extent its writer recorded (rule F1), never inferred here.
+  const extents = input.canonicalBindings?.editExtents;
+  for (const [slot, source] of input.canonicalBindings?.edits ?? []) {
+    const path = source?.path ?? priorPath(slot);
+    const extent = extents?.get(slot) ?? 'whole';
+    if (extent === 'whole') add(path, true);
+    else if (extent !== 'none' && path) for (const entry of extent) add([...path, entry], true);
+  }
   for (const { path, suppliedPaths, mode } of input.provenance) {
     if (mode === 'merge') for (const supplied of suppliedPaths) add(supplied, true);
     else add(path, true);

@@ -209,7 +209,7 @@ The first layout of a `Solve` reaches every component. A change of layout within
 
 Compare both layouts before scheduling. An added or removed edge reaches its reader. A closed or broken path reaches the members of the affected components in both layouts, including a singleton with a changed self-edge. A removed occurrence reaches its surviving readers. Continue in dependency order while the facts readers consume change. Adding a reader alone leaves its producer's inputs intact.
 
-At its canonical position an equation may use its successful result when its binding and every consumed fact agree with this evaluation. A failed evaluation supplies no reusable result.
+At its canonical position an equation may use its successful result when its binding and every consumed fact agree with this evaluation. A failed evaluation supplies no reusable result. A condition, formula, or presentation flag is an equation for this rule; a reused successful result may come from an earlier Solve of the same operation or from a prior committed publication when binding and every consumed fact agree.
 
 A component with more than one member, or a self-edge, is a loop, and a loop is run, not reasoned about. A run starts with direct gates undecided and suppressed, overlay gates contributing nothing, and derived members at `held`. Its members sweep in declaration occurrence order, each seeing what its predecessors left. A full unchanged sweep completes it. During layout discovery, a component with unchanged members, influencing edges and consumed facts keeps its completed registers and adds no charge. A reached component starts again from the canonical start with its counts kept.
 

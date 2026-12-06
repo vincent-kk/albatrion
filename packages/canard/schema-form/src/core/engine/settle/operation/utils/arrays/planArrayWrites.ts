@@ -169,6 +169,7 @@ export function planArrayWrites(
           value: undefined,
           array: { length, rawExtras },
         }),
+        [operation.index],
       );
       return {
         writes: [],

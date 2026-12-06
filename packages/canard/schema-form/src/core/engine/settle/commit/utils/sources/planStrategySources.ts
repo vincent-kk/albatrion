@@ -25,7 +25,7 @@ export function planStrategySources(
         hasBranchLayout(source.nodeType, template.hasUnionLayoutChildren) &&
         source.lastStrategy !== field.strategy
       )
-        sources.set(source.slot, { ...source, lastStrategy: field.strategy });
+        sources.set(source.slot, { ...source, lastStrategy: field.strategy }, 'none');
       continue;
     }
     installTerminalSource(

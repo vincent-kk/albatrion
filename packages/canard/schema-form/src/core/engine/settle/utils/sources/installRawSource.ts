@@ -20,6 +20,7 @@ import { planOmittedObjectSource } from './planOmittedObjectSource';
 import { readFixedPrefixLength } from './readFixedPrefixLength';
 import { readInstallLayouts } from './readInstallLayouts';
 import { readSlotStrategy } from './readSlotStrategy';
+import { readObjectExtent } from './readObjectExtent';
 import { readSourceAt } from './readSourceAt';
 import { readSplitContainerLayout } from './readSplitContainerLayout';
 import { readStorageEntries } from './readStorageEntries';
@@ -119,6 +120,7 @@ export function installRawSource(
         value: undefined,
         object,
       }),
+      readObjectExtent(source, object),
     );
     if (context.isDeparture) return;
     if (
