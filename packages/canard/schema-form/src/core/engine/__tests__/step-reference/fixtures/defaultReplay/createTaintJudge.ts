@@ -69,6 +69,10 @@ export function createTaintJudge(scene: ReplayScene) {
   const nodes: object[] = [];
   const crossings: TaintCrossing[] = [];
   let step = 0;
+  /** The caller's own context for the current step: the mount's, then each context operation's value. */
+  let callerContext: unknown = scene.context;
+  /** Where a node hands out a context other than the caller's own object while the caller supplied one. */
+  const contextMismatches: string[] = [];
   const copies = new Map<object, unknown>();
   function wrap<T>(value: T): T;
   function wrap(value: unknown): unknown {
@@ -184,6 +188,7 @@ export function createTaintJudge(scene: ReplayScene) {
     scene: judged,
     internals,
     crossings,
+    contextMismatches,
     /** Collect the blueprint (class 2) before mounting. @param root - The built, unmounted root node */
     beforeMount(root: object) {
       const runtime: unknown = Reflect.get(root, '__runtime__');
@@ -208,9 +213,21 @@ export function createTaintJudge(scene: ReplayScene) {
       const visited = new WeakSet<object>();
       for (const [, internal] of fresh) allowSchemas(internal, visited);
       for (const [label, internal] of fresh) collect(internal, `step ${step} ${label}`);
+      const operation = step > 0 ? scene.operations?.[step - 1] : undefined;
+      if (operation?.kind === 'context') callerContext = operation.value;
       const seen = new WeakSet<object>();
       for (const node of nodes) {
         const path = String(Reflect.get(node, 'path'));
+        if (callerContext !== undefined) {
+          const runtime: unknown = Reflect.get(node, '__runtime__');
+          const handed: [string, unknown][] = [['context', Reflect.get(node, 'context')]];
+          if (runtime && typeof runtime === 'object') {
+            handed.push(['__runtime__.context', Reflect.get(runtime, 'context')]);
+            if (Reflect.has(runtime, 'deliveredContext')) handed.push(['__runtime__.deliveredContext', Reflect.get(runtime, 'deliveredContext')]);
+          }
+          for (const [key, value] of handed)
+            if (value !== callerContext) contextMismatches.push(`step ${step} node ${path} ${key}`);
+        }
         for (const key of Reflect.ownKeys(node))
           if (key === '__runtime__') walkRuntime(Reflect.get(node, key), `node ${path} __runtime__`, seen);
           else walk(Reflect.get(node, key), `node ${path} ${String(key)}`, seen);
