@@ -29,7 +29,8 @@ function compareProperties(
 }
 
 /**
- * Compare frozen and current observations without normalizing away ordering or aliasing.
+ * Compare frozen and current observations. The view, solved and outcome captures are structural (values, order and
+ * key sets); everything handed out is compared exactly, object identity included.
  * @param current - Replay through the current mounted engine
  * @param frozen - Replay through the frozen U4 pipeline
  * @param scene - Diagnostic label for the particular schema and load
