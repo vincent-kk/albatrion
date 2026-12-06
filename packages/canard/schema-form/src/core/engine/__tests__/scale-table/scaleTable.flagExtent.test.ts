@@ -13,9 +13,10 @@ it('re-invokes only the flags a source edit extent reaches', async () => {
   const measure = (scenario: Parameters<typeof run>[1]) => widths.map((width) => run(width, scenario).flagOccurrencesReinvoked);
   const extra = measure('flag-extra-update');
   expect(extra, 'update of an extra beside n unrelated flags: constant').toStrictEqual(widths.map(() => extra[0]));
-  // Measured, not asserted: the merge write's provenance covers its target's subtree, and the sentence that governs
-  // it is with the prover (build-s7-u4-flag-changes.QUESTION).
-  console.info('FLAG_MERGE_ROOT', JSON.stringify(measure('flag-merge-root')));
+  // A merge write's provenance contributes nothing; its source edits carry the extents.
+  const merge = measure('flag-merge-root');
+  console.info('FLAG_MERGE_ROOT', JSON.stringify(merge));
+  expect(merge, 'merge of one declared root property beside n unrelated flags: constant').toStrictEqual(widths.map(() => merge[0]));
   const push = measure('flag-push-items');
   expect(push, 'push on n items with item-local flags: constant').toStrictEqual(widths.map(() => push[0]));
   for (const count of measure('flag-front-remove'))

@@ -7,7 +7,10 @@ import type { CheckpointVersion } from '../../projection/candidate/rows/Checkpoi
 import { markFlagInputChanges } from './readChangedFlagInputs/markFlagInputChanges';
 
 /**
- * Route changed data and trimmed suffixes to the flag dependency index.
+ * Route changed data and trimmed suffixes to the flag dependency index. Each source edit contributes the extent its
+ * writer recorded (rule F1), never inferred here. A replace or fill write's provenance contributes its whole target
+ * subtree. For a merge write the provenance contributes nothing to the flag change set: its source edits carry the
+ * extents.
  * @param input - Current authoritative edit and protection journal
  * @param prior - Selected previous geometry, including removed source addresses
  * @param before - Previous public root
@@ -44,10 +47,7 @@ export function readChangedFlagInputs(
     if (extent === 'whole') add(path, true);
     else if (extent !== 'none' && path) for (const entry of extent) add([...path, entry], true);
   }
-  for (const { path, suppliedPaths, mode } of input.provenance) {
-    if (mode === 'merge') for (const supplied of suppliedPaths) add(supplied, true);
-    else add(path, true);
-  }
+  for (const { path, mode } of input.provenance) if (mode !== 'merge') add(path, true);
   for (const path of input.invalidatedAncestors) add(path, true);
   for (const slot of formulaSlots) add(input.sources.get(slot)?.path ?? priorPath(slot), true);
   for (const position of invalidated) {
