@@ -1,11 +1,12 @@
-import { expect } from 'vitest';
+import { isDeepStrictEqual } from 'node:util';
 
 import type { runDefaultReplay } from '../runDefaultReplay';
 import type { ReplayScene } from '../types';
+import { artifactFolder } from './artifactFolder';
 import { readGeneratedFailureSignature } from './readGeneratedFailureSignature';
 import { readGeneratedReplayChecks } from './readGeneratedReplayChecks';
-import { readReplayMismatchFingerprint } from './readReplayMismatchFingerprint';
-import { artifactFolder, saveGeneratedFailure } from './saveGeneratedFailure';
+import { type GeneratedReplayDifference, readGeneratedReplayDifferences } from './readGeneratedReplayDifferences';
+import { saveGeneratedFailure } from './saveGeneratedFailure';
 import { shrinkBorrowReplay } from './shrinkBorrowReplay';
 
 /** Both replay results whose comparison a generated witness preserves. */
@@ -18,36 +19,31 @@ interface ReplayArms {
  * Compare a replay and reduce a failing one while its first channel still fails.
  * @param name - Seed and replay order used in the failure artifact
  * @param scene - Authored generated scene
- * @param compare - Replays the scene and compares it with the desired oracles
- * @param expectedFingerprint - Exact recorded failures for an unresolved replay difference
- * @returns Nothing on equality or an exact known failure; throws with a replay for any change
+ * @param compare - Runs the replay oracles and returns both results
+ * @param known - Every affected channel, path and exact pair of operands of an unresolved difference
+ * @returns Nothing on equality or an exact known difference; throws with a replay for any change
  */
 export function judgeGeneratedScene(
   name: string, scene: ReplayScene, compare: (scene: ReplayScene) => ReplayArms,
-  expectedFingerprint?: string,
+  known: readonly GeneratedReplayDifference[] = [],
 ): void {
   const read = (candidate: ReplayScene) => readGeneratedReplayChecks(() => { compare(candidate); });
   const original = read(scene);
-  if (!original.length) {
-    expect(expectedFingerprint, name + ' · recorded difference resolved').toBeUndefined();
-    return;
-  }
-  const fingerprint = readReplayMismatchFingerprint(original);
-  const known = fingerprint === expectedFingerprint;
-  if (known && !artifactFolder) return;
+  const observed = readGeneratedReplayDifferences(original);
+  if (isDeepStrictEqual(observed, known)) return;
 
-  const signature = readGeneratedFailureSignature(original[0]);
-  const reduced = shrinkBorrowReplay(scene, (candidate) => {
+  const signature = original.length && readGeneratedFailureSignature(original[0]);
+  const reduced = signature ? shrinkBorrowReplay(scene, (candidate) => {
     try {
-      return read(candidate).some((failure) => readGeneratedFailureSignature(failure) === signature);
+      const matches = (failure: (typeof original)[number]) => readGeneratedFailureSignature(failure) === signature;
+      return readGeneratedReplayChecks(() => { compare(candidate); }, matches).some(matches);
     } catch {
       // Removing a field can make an operation's target unreachable.
       return false;
     }
-  });
+  }) : scene;
 
   let arms!: ReplayArms;
   const differences = readGeneratedReplayChecks(() => { arms = compare(reduced); });
-  const failure = saveGeneratedFailure(name, reduced, differences, fingerprint, arms);
-  if (!known) throw failure;
+  throw saveGeneratedFailure(name, reduced, readGeneratedReplayDifferences(differences), observed, arms, artifactFolder);
 }

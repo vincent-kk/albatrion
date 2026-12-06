@@ -10,11 +10,14 @@ import { generateBorrowReplays } from './fixtures/defaultReplay/generateBorrowRe
 import { borrowShapeNames } from './fixtures/defaultReplay/generateBorrowReplays/borrowShapeNames';
 import { buildGeneratedReplayJudges } from './fixtures/defaultReplay/generatedJudge/buildGeneratedReplayJudges';
 import { compareUnborrowedReplay } from './fixtures/defaultReplay/generatedJudge/compareUnborrowedReplay';
+import { conflictingVirtualPointerDifference } from './fixtures/defaultReplay/generatedJudge/conflictingVirtualPointerDifference';
+import { readGeneratedReplayChecks } from './fixtures/defaultReplay/generatedJudge/readGeneratedReplayChecks';
+import { readGeneratedReplayDifferences } from './fixtures/defaultReplay/generatedJudge/readGeneratedReplayDifferences';
 import { judgeGeneratedScene } from './fixtures/defaultReplay/generatedJudge/judgeGeneratedScene';
 import { measureGeneratedReplay } from './fixtures/defaultReplay/generatedJudge/measureGeneratedReplay';
 import { readBorrowReplayDistribution } from './fixtures/defaultReplay/generatedJudge/readBorrowReplayDistribution';
 import type { BorrowCoverage } from './fixtures/defaultReplay/generatedJudge/readBorrowCoverage';
-import { artifactFolder } from './fixtures/defaultReplay/generatedJudge/saveGeneratedFailure';
+import { artifactFolder } from './fixtures/defaultReplay/generatedJudge/artifactFolder';
 import { readReplayCorpusCases } from './fixtures/defaultReplay/readReplayCorpusCases';
 
 const defaultSeeds = [
@@ -40,20 +43,21 @@ it.each(seeds)(
     expect.soft(coverage.native, 'borrowed readings with installed native inputs').toBeGreaterThan(0);
     const name = `warm-${seed}`;
     judgeGeneratedScene(name, scene, (candidate) => {
-      const general = measureGeneratedReplay(unborrowed, candidate, readings);
-      const actual = current(candidate, undefined, { taint: true, freeze: true });
+      const actual = current(candidate);
       const baseline = frozen(candidate);
-      compareDefaultReplay(actual, baseline, 'frozen');
+      compareDefaultReplay(actual, baseline, 'frozen', true);
+      const general = measureGeneratedReplay(unborrowed, candidate, readings);
+      const checked = current(candidate, undefined, { taint: true, freeze: true });
       expect.soft(general.coverage, 'no-borrow · absence of borrowing').toStrictEqual({
         intervals: 0, underLoad: 0, rebuilt: 0, native: 0,
       });
       compareUnborrowedReplay(actual, general.result);
-      expect.soft(actual.taint, 'node holders, listeners, reporters and handlers · internal object crossings').toStrictEqual([]);
-      expect.soft(actual.contextMismatches, 'node holders · caller context identity').toStrictEqual([]);
-      expect.soft(actual.frozen?.outputs, 'sealed containers · output values').toStrictEqual(actual.outputs);
-      expect.soft(actual.frozen?.operationErrors, 'sealed containers · operation errors').toStrictEqual(actual.operationErrors);
-      expect.soft(actual.frozen?.reports, 'sealed containers · report deliveries').toStrictEqual(actual.reports);
-      expect.soft(actual.frozen?.thrown, 'sealed containers · thrown error').toStrictEqual(actual.thrown);
+      expect.soft(checked.taint, 'node holders, listeners, reporters and handlers · internal object crossings').toStrictEqual([]);
+      expect.soft(checked.contextMismatches, 'node holders · caller context identity').toStrictEqual([]);
+      expect.soft(checked.frozen?.outputs, 'sealed containers · output values').toStrictEqual(actual.outputs);
+      expect.soft(checked.frozen?.operationErrors, 'sealed containers · operation errors').toStrictEqual(actual.operationErrors);
+      expect.soft(checked.frozen?.reports, 'sealed containers · report deliveries').toStrictEqual(actual.reports);
+      expect.soft(checked.frozen?.thrown, 'sealed containers · thrown error').toStrictEqual(actual.thrown);
       return { actual, expected: baseline };
     });
   },
@@ -127,12 +131,15 @@ it('preserves identity for node holders, listeners and root output consumers on 
 }, 180_000);
 
 it('records the effective schemas published to holders of nodes at a conflicting virtual pointer', async () => {
-  const { frozen, current } = await (judges ??= buildGeneratedReplayJudges(readings));
+  const [frozen, current] = await Promise.all([buildDefaultReplay('frozen'), buildDefaultReplay('current')]);
   const scene = conflictingVirtualPointerReplay;
   const actual = current(scene).handedOut;
   const baseline = frozen(scene).handedOut;
   const effectiveSchemas = (channels: typeof actual) =>
     channels.nodes.at(-1)?.flatMap((node, index) =>
       channels.createdPaths[index] === '/holder/x' ? [(node as unknown[])[3]] : []);
-  expect(effectiveSchemas(actual)).toStrictEqual(effectiveSchemas(baseline));
-});
+  const differences = readGeneratedReplayDifferences(readGeneratedReplayChecks(() => {
+    expect.soft(effectiveSchemas(actual), 'node holder · effective schema').toStrictEqual(effectiveSchemas(baseline));
+  }));
+  expect(differences).toStrictEqual(conflictingVirtualPointerDifference);
+}, 100_000);

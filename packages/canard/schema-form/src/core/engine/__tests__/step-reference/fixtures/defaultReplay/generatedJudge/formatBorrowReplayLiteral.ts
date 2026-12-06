@@ -10,6 +10,8 @@ import { isArray } from '@winglet/common-utils/filter';
 export function formatBorrowReplayLiteral(value: unknown, depth = 0): string {
   if (typeof value === 'function') return `(${Function.prototype.toString.call(value)})`;
   if (value === undefined) return 'undefined';
+  if (typeof value === 'number' && (!Number.isFinite(value) || Object.is(value, -0)))
+    return Object.is(value, -0) ? '-0' : String(value);
   if (!value || typeof value !== 'object') return JSON.stringify(value);
   const pad = '  '.repeat(depth);
   const entries = isArray(value)

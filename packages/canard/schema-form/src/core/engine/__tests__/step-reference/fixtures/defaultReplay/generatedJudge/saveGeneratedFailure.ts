@@ -6,35 +6,34 @@ import type { runDefaultReplay } from '../runDefaultReplay';
 import type { ReplayScene } from '../types';
 import { formatBorrowReplayLiteral } from './formatBorrowReplayLiteral';
 import { readGeneratedReplayArtifact } from './readGeneratedReplayArtifact';
-import type { GeneratedReplayMismatch } from './readGeneratedReplayChecks';
-
-/** An optional existing directory where evidence from minimized replays is written. */
-export const artifactFolder = process.env.SCHEMA_FORM_REPLAY_ARTIFACT_DIR;
+import type { GeneratedReplayDifference } from './readGeneratedReplayDifferences';
 
 /**
- * Print the minimized failure and optionally keep its full comparison operands.
- * @param name - File-safe label identifying the failing seed and execution order
- * @param scene - Reduced scene that keeps the failure
- * @param mismatches - The channels and operands from running that scene again
- * @param fingerprint - Digest of the original scene's exact ordered differences
- * @param arms - The two reduced replays
- * @returns A test error whose message contains a pasteable replay
+ * Print the witness together with the operands, and optionally save the two runs.
+ * @param name - File-safe seed and replay order
+ * @param scene - Reduced replay that reproduces the difference
+ * @param reduced - Exact differences from the reduced witness
+ * @param original - Exact differences from the original scene
+ * @param arms - Current and reference results of the reduced replay
+ * @param folder - Optional existing directory for detailed evidence
+ * @returns A test error with a pasteable scene and readable operands
  */
 export function saveGeneratedFailure(
-  name: string, scene: ReplayScene, mismatches: readonly GeneratedReplayMismatch[],
-  fingerprint: string, arms: Readonly<Record<'actual' | 'expected', ReturnType<typeof runDefaultReplay>>>,
+  name: string, scene: ReplayScene, reduced: readonly GeneratedReplayDifference[],
+  original: readonly GeneratedReplayDifference[],
+  arms: Readonly<Record<'actual' | 'expected', ReturnType<typeof runDefaultReplay>>>,
+  folder?: string,
 ): Error {
   const literal = formatBorrowReplayLiteral(scene);
-  if (artifactFolder) {
-    writeFileSync(join(artifactFolder, name + '.fingerprint'), fingerprint + '\n');
-    writeFileSync(join(artifactFolder, name + '.scene.ts'), 'export const scene = ' + literal + ';\n');
+  if (folder) {
+    writeFileSync(join(folder, name + '.differences.ts'), 'export const differences = ' + formatBorrowReplayLiteral(original) + ';\n');
+    writeFileSync(join(folder, name + '.scene.ts'), 'export const scene = ' + literal + ';\n');
     for (const arm of ['actual', 'expected'] as const)
-      writeFileSync(join(artifactFolder, name + '.' + arm + '.txt'),
+      writeFileSync(join(folder, name + '.' + arm + '.txt'),
         inspect({
-          mismatches: mismatches.map(({ channel, [arm]: value }) => [channel, value]),
+          differences: reduced.map(({ channel, path, [arm]: value }) => [channel, path, value]),
           replay: readGeneratedReplayArtifact(arms[arm]),
         }, { depth: null, maxArrayLength: null, maxStringLength: null }) + '\n');
   }
-  const channels = mismatches.map(({ channel }) => channel).join(', ');
-  return new Error(`${name} · ${channels}\n${literal}`);
+  return new Error(`${name}\n${literal}\nDiffering operands in the reduced replay:\n${formatBorrowReplayLiteral(reduced)}`);
 }

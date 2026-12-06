@@ -8,11 +8,13 @@ import type { runDefaultReplay } from './runDefaultReplay';
  * @param observed - Property snapshots in operation order
  * @param expected - Corresponding frozen property snapshots
  * @param label - Form and observation boundary kind
+ * @param propertyOperands - Compare the snapshots directly for generated failure diagnostics
  */
 function compareProperties(
   observed: readonly (ReplayProperties | undefined)[],
   expected: readonly (ReplayProperties | undefined)[],
   label: string,
+  propertyOperands?: true,
 ): void {
   const maps = (rows: typeof observed) => rows.map((row) => new Map(row));
   const actual = maps(observed);
@@ -24,7 +26,10 @@ function compareProperties(
       row.has(key) !== baseline[index]?.has(key) ||
       !Object.is(row.get(key), baseline[index]?.get(key)),
     );
-    expect.soft(mismatch, `${label}.${name} at capture ${mismatch}`).toStrictEqual(-1);
+    if (propertyOperands && mismatch !== -1) {
+      expect.soft(actual.map((row) => [row.has(key), row.get(key)]), `${label}.${name}`)
+        .toStrictEqual(baseline.map((row) => [row.has(key), row.get(key)]));
+    } else expect.soft(mismatch, `${label}.${name} at capture ${mismatch}`).toStrictEqual(-1);
   }
 }
 
@@ -34,11 +39,13 @@ function compareProperties(
  * @param current - Replay through the current mounted engine
  * @param frozen - Replay through the frozen U4 pipeline
  * @param scene - Diagnostic label for the particular schema and load
+ * @param propertyOperands - Compare full property operands when reporting generated witnesses
  */
 export function compareDefaultReplay(
   current: ReturnType<typeof runDefaultReplay>,
   frozen: ReturnType<typeof runDefaultReplay>,
   scene: string,
+  propertyOperands?: true,
 ): void {
   expect.soft(
     current.frames.map(({ stage }) => stage),
@@ -57,16 +64,16 @@ export function compareDefaultReplay(
   compareProperties(
     current.frames.map(({ properties }) => properties),
     frozen.frames.map(({ properties }) => properties),
-    `${scene} · view`,
+    `${scene} · view`, propertyOperands,
   );
   expect.soft(current.solves.length, `${scene} · solve boundaries`).toBe(
     frozen.solves.length,
   );
-  compareProperties(current.solves, frozen.solves, `${scene} · solved`);
+  compareProperties(current.solves, frozen.solves, `${scene} · solved`, propertyOperands);
   expect.soft(current.outcomes.length, `${scene} · outcome boundaries`).toBe(
     frozen.outcomes.length,
   );
-  compareProperties(current.outcomes, frozen.outcomes, `${scene} · outcome`);
+  compareProperties(current.outcomes, frozen.outcomes, `${scene} · outcome`, propertyOperands);
   const slots = [...new Set([
     ...current.references.slots, ...frozen.references.slots,
   ])].sort();
