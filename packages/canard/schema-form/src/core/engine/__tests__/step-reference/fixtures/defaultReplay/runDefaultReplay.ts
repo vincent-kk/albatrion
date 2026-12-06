@@ -41,11 +41,12 @@ export function runDefaultReplay(
   let channels: HandedOutChannels | undefined;
   const judge = judges.taint ? createTaintJudge(scene) : undefined;
   if (judge) replayOnce(judge.scene, undefined, judge);
-  const proxies: ProxyFreezeCount = { proxies: 0, perRead: {}, frozen: {}, unfrozen: [], behind: {}, readingProxies: 0 };
+  const proxies: ProxyFreezeCount = { proxies: 0, perRead: {}, frozen: {}, unfrozen: [], behind: {}, readingProxies: 0, layoutSources: [] };
   const frozen = judges.freeze ? replayOnce(scene, undefined, undefined, proxies) : undefined;
   return {
     ...result,
     taint: judge?.crossings,
+    contextMismatches: judge?.contextMismatches,
     frozen: frozen && { reports: frozen.reports, thrown: frozen.thrown, operationErrors: frozen.operationErrors, outputs: frozen.outputs, proxies },
     get handedOut() { return (channels ??= observe(scene)); },
   };

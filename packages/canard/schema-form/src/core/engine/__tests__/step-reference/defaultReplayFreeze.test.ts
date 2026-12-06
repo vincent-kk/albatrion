@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 
 import { buildDefaultReplay } from './fixtures/defaultReplay/buildDefaultReplay';
 import { replayCorpus } from './fixtures/defaultReplay/replayCorpus';
+import type { ReplayScene } from './fixtures/defaultReplay/types';
 
 /**
  * Proxies left unfrozen per scene: each is a local reading's per-view context (design section 4), whose handler
@@ -148,4 +149,31 @@ it.each(replayCorpus.reachedView)('writes nothing after a seal in %s', async (na
   expect(frozen?.proxies.readingProxies, `${name} · readings frozen through their proxy`).toBe(readingProxies.get(name));
   expect([...findFrozen(scene.context, 'context'), ...(frozen?.outputs ?? []).flatMap((output, step) => findFrozen(output, `output ${step}`))],
     `${name} · frozen model values or caller context`).toStrictEqual([]);
+  expect((frozen?.proxies.layoutSources ?? []).flatMap((source, index) => findFrozen(source, `layoutSource ${index}`)),
+    `${name} · frozen split-field source values`).toStrictEqual([]);
+}, 60_000);
+
+/**
+ * The smallest scene with a split field: `box` declares names and positions together, so its reading carries the raw
+ * source as `layoutSource`, a model value that the freeze must leave writable. No corpus scene has one.
+ */
+const splitScene: ReplayScene = {
+  schema: {
+    type: 'object',
+    properties: { box: { type: ['object', 'array'], properties: { a: { type: 'number' } }, items: { type: 'number' } } },
+  },
+  value: { box: { a: 1 } },
+  operations: [{ kind: 'write', path: '/box/a', value: 2 }],
+};
+
+it('keeps a split field source value writable after a seal', async () => {
+  const [compared, strict] = await (builds ??= Promise.all([
+    buildDefaultReplay('current'), buildDefaultReplay('current', undefined, true),
+  ]));
+  const expected = compared(splitScene);
+  const { frozen } = strict(splitScene, undefined, { freeze: true });
+  expect(frozen?.outputs, 'outputs').toStrictEqual(expected.outputs);
+  expect(frozen?.proxies.layoutSources.length, 'split-field source values met').toBeGreaterThan(0);
+  expect((frozen?.proxies.layoutSources ?? []).flatMap((source, index) => findFrozen(source, `layoutSource ${index}`)),
+    'frozen split-field source values').toStrictEqual([]);
 }, 60_000);

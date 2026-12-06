@@ -1,7 +1,7 @@
 import { types } from 'node:util';
 
-/** Model-value properties of a reading (rule M1 excludes them from the freeze). */
-const modelValueKeys = new Set(['value', 'localOutput', 'output']);
+/** Model-value properties of a reading (rule M1 excludes them from the freeze); `layoutSource` is a split field's raw source value. */
+const modelValueKeys = new Set(['value', 'localOutput', 'output', 'layoutSource']);
 
 /**
  * Freeze an array or plain object and every array and plain object below it. Maps, sets, class instances (pages,
@@ -46,6 +46,8 @@ export interface ProxyFreezeCount {
   readonly behind: Record<string, number>;
   /** Readings a view hands out as proxies, frozen through the proxy with `context` left configurable. */
   readingProxies: number;
+  /** Object `layoutSource` values met on sealed readings, which must stay writable. */
+  readonly layoutSources: object[];
 }
 
 /**
@@ -71,7 +73,7 @@ function freezeThroughProxy(proxy: object, count: ProxyFreezeCount): void {
 /**
  * Rule M1's check: freeze every array and plain object reached through a published reading's container properties
  * and through the `loadTypes` and `terminalSources` values of a sealed view, so a later write throws. Model values
- * (`value`, `localOutput`, `output`, `settings.default`, `terminalSource.value`) stay writable. A proxy is left alone
+ * (`value`, `localOutput`, `output`, `layoutSource`, `settings.default`, `terminalSource.value`) stay writable. A proxy is left alone
  * as pages, cursors and maps are: a reading's context is per view (design section 4).
  * @param view - A view as its Solve seals it
  * @param count - Accumulates what the freeze met at proxies
@@ -83,7 +85,11 @@ export function freezeSealedView(view: {
 }, count: ProxyFreezeCount): void {
   for (const reading of view.fields.values())
     for (const key of Reflect.ownKeys(reading)) {
-      if (typeof key === 'string' && modelValueKeys.has(key)) continue;
+      if (typeof key === 'string' && modelValueKeys.has(key)) {
+        const source: unknown = key === 'layoutSource' ? Reflect.get(reading, key) : undefined;
+        if (source && typeof source === 'object') count.layoutSources.push(source);
+        continue;
+      }
       const container: unknown = Reflect.get(reading, key);
       if (container && typeof container === 'object' && types.isProxy(container)) { freezeThroughProxy(container, count); continue; }
       if (key === 'settings') freezeContainers(container, count, (name, holder) => name === 'default' && holder === container);
