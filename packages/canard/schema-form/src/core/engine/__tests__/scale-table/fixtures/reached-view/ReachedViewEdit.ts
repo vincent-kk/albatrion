@@ -7,4 +7,6 @@ export interface ReachedViewEdit {
   readonly reached: readonly (readonly (string | number)[])[];
   readonly value: unknown;
   readonly expected: unknown;
+  /** The measured operation on the target when it is not `setValue(value)`. */
+  readonly apply?: (target: FieldNode) => void;
 }

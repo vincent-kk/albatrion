@@ -63,6 +63,8 @@ export interface ReachedViewCounts {
   graphSortedElements: number;
   graphWriterRows: number;
   graphRegisterRows: number;
+  /** Fields the view visits at or after the Solve's load start, over every Solve of the edit. */
+  fieldsVisitedAfterLoadStart: number;
   keyAdvances: number;
   borrowedRecords: number;
   publicationRepairIterations: number;
