@@ -1,4 +1,5 @@
 import { encodeReplayData } from './encodeReplayData';
+import { encodeReplayStructure } from './encodeReplayStructure';
 
 /**
  * Every property publish writes to a node that a consumer can read, and every public FieldNode getter that returns an
@@ -60,9 +61,12 @@ export function observeHandedOut() {
   // Per step: each report record the error reporter received, and each error a mount or an operation threw.
   const errors: unknown[][] = [];
   let pendingErrors: unknown[] = [];
-  // Per step: each call of an authored function, a validator member or a compiled control, in call order.
+  // Per step: each call of an authored function or a validator member, in call order.
   const calls: unknown[][] = [];
   let pendingCalls: unknown[] = [];
+  // Per step: each evaluation of an engine-compiled expression, by value: [site, arguments, result].
+  const evaluations: (readonly [string, string, string])[][] = [];
+  let pendingEvaluations: (readonly [string, string, string])[] = [];
   // The ids' own identity, numbered apart from everything else so it cannot shift the base comparison.
   const idsNumbers = new WeakMap<object, number>();
   const selectedIds: (number | undefined)[][] = [];
@@ -78,7 +82,7 @@ export function observeHandedOut() {
     return nextIds++;
   };
   return {
-    channels: { nodes, payloads, outputs, errors, calls, selectedIds, createdPaths },
+    channels: { nodes, payloads, outputs, errors, calls, evaluations, selectedIds, createdPaths },
     created(node: ObservedNode) {
       created.push(node);
       createdPaths.push(Reflect.get(node, 'path'));
@@ -90,10 +94,20 @@ export function observeHandedOut() {
     /** @param error - An error the mount or an operation threw to the caller */
     thrown(error: unknown) { pendingErrors.push(['thrown', encode(error)]); },
     /**
-     * @param site - Where the called function sits in the scene, or `expression` for a compiled string control
+     * An author observes each call of a function they wrote, so the call list is compared exactly.
+     * @param site - Where the called function sits in the scene, or the validator member's name
      * @param args - The arguments it received; a fresh object per call gets a new number, as at the base
      */
     call(site: string, args: unknown[]) { pendingCalls.push([site, encode(args)]); },
+    /**
+     * An engine-compiled expression runs no authored code, so only its values are recorded.
+     * @param site - The schema path it was compiled from
+     * @param args - The values it read
+     * @param result - What it returned
+     */
+    evaluation(site: string, args: unknown[], result: unknown) {
+      pendingEvaluations.push([site, JSON.stringify(encodeReplayStructure(args)), JSON.stringify(encodeReplayStructure(result)) ?? 'undefined']);
+    },
     record(output: unknown) {
       nodes.push(created.map((node) => [
         identity(node), ...nodeProperties.map((key) => readNodeProperty(node, key)),
@@ -103,6 +117,8 @@ export function observeHandedOut() {
       pendingErrors = [];
       calls.push(pendingCalls);
       pendingCalls = [];
+      evaluations.push(pendingEvaluations);
+      pendingEvaluations = [];
       selectedIds.push(created.map(readIdsIdentity));
       payloads.push(pending);
       pending = [];
