@@ -4,7 +4,7 @@ import { buildReachedViewTrial } from './fixtures/reached-view/buildReachedViewT
 
 // Borrowing after a load start (design-s7-u4-opening-coverage, section 6). Before the slice the tip measured
 // opening-before-list 133, 517, 2,053 and 8,197 (2n + 5) and subtree-reset 82, 274, 1,042 and 4,114 (n + 18).
-it('visits no field after a load start that the operation did not change', async () => {
+it('bounds visits after an opening\'s load start and pins the carried subtree-reset count', async () => {
   const run = await buildReachedViewTrial();
   const openings: number[] = [];
   const resets: number[] = [];

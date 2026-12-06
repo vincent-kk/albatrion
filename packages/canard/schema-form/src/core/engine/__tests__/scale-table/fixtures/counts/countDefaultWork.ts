@@ -168,6 +168,13 @@ export const defaultWorkProbes: Readonly<
     ],
   ],
   'solve/utils/view/collectSolvedView.ts': [
+    // Each Solve's view starts with no recorded visits, so a Solve that throws before counting leaks none.
+    [
+      '  let firstOpening: number | undefined;\n',
+      `  let firstOpening: number | undefined;
+  (globalThis as { __loadVisits__?: unknown[] }).__loadVisits__ = [];
+`,
+    ],
     // The load-type and load-strategy entries a Solve writes, as the general run's visits set them: each visited
     // non-virtual occurrence at or after the load start sets its type; it sets its strategy when it owns one and is
     // live or is its key's first occurrence there. The load start is known when the traversal ends (rule P4).
