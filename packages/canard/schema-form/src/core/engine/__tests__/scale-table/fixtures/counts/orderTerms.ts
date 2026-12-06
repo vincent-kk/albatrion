@@ -4,6 +4,10 @@ export interface OrderTermCounts {
   viewRankWalks: number;
   /** Radix nodes CheckpointRadix.with allocates while a contributor version edits or seals its key directories. */
   directoryNodeCopies: number;
+  /** Completed exact-key directory reads, including misses. */
+  directoryLookups: number;
+  /** Directory nodes visited by those reads. */
+  directoryReadHops: number;
   /** PublicationDraft.finish calls. */
   orderFinishes: number;
   /** Those finish calls that return the predecessor's order object unchanged. */
@@ -18,9 +22,11 @@ export const orderTerms: {
   current?: OrderTermCounts;
   isReadingView?: boolean;
   isWritingDirectory?: boolean;
+  isReadingDirectory?: boolean;
+  isTraversingRadix?: boolean;
 } = {};
 
 /** @returns A zeroed record. */
 export function createOrderTermCounts(): OrderTermCounts {
-  return { viewRankWalks: 0, directoryNodeCopies: 0, orderFinishes: 0, sameOrderFinishes: 0 };
+  return { viewRankWalks: 0, directoryNodeCopies: 0, directoryLookups: 0, directoryReadHops: 0, orderFinishes: 0, sameOrderFinishes: 0 };
 }

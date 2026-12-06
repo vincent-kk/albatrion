@@ -130,6 +130,8 @@ vi.mock(
       if (measurement.current) measurement.current.contributorPositionReads++;
       return call();
     });
+    for (const member of ['__idsOf__', '__sealFromSequence__', '__orderKey__', '__overwriteSealed__'])
+      wrapMember(actual, 'PreorderContributors', member, (call) => withOrderTermFlag('isReadingDirectory', call));
     // The dropped handles are the predecessor handles a seal reads because this version does not keep them.
     wrapMember(actual, 'PreorderContributors', '__clear__', (call) => {
       const dropped = call();
@@ -167,7 +169,7 @@ vi.mock(
  * @param call - The original call
  * @returns Its result.
  */
-function withOrderTermFlag(flag: 'isReadingView' | 'isWritingDirectory', call: () => unknown): unknown {
+function withOrderTermFlag(flag: 'isReadingView' | 'isWritingDirectory' | 'isReadingDirectory' | 'isTraversingRadix', call: () => unknown): unknown {
   const outer = orderTerms[flag];
   orderTerms[flag] = true;
   try {
@@ -192,6 +194,16 @@ vi.mock(
   async (importOriginal) => {
     const actual = await importOriginal<Record<string, unknown>>();
     const prototype = Reflect.get(actual.CheckpointRadix as object, 'prototype') as object;
+    const get = Reflect.get(prototype, 'get');
+    if (typeof get !== 'function') throw new Error('Missing CheckpointRadix.get probe');
+    Reflect.set(prototype, 'get', function (this: object, ...args: unknown[]) {
+      const terms = measurement.current && orderTerms.isReadingDirectory && orderTerms.current;
+      if (!terms) return Reflect.apply(get, this, args);
+      terms.directoryLookups++;
+      // The radix leaf is the final hop. rightBit counts each branch along the actual lookup.
+      if (Reflect.get(this, '__root__')) terms.directoryReadHops++;
+      return withOrderTermFlag('isTraversingRadix', () => Reflect.apply(get, this, args));
+    });
     const write = Reflect.get(prototype, 'with');
     if (typeof write !== 'function') throw new Error('Missing CheckpointRadix.with probe');
     Reflect.set(prototype, 'with', function (this: object, ...args: unknown[]) {
@@ -217,6 +229,24 @@ vi.mock(
         if (measurement.current && orderTerms.current && measurement.isBuildingSequence && orderTerms.isWritingDirectory)
           orderTerms.current.directoryNodeCopies++;
         return Reflect.apply(branch, undefined, args);
+      },
+    };
+  },
+);
+
+
+vi.mock(
+  '../../../../settle/solve/utils/projection/candidate/rows/utils/radix/rightBit',
+  async (importOriginal) => {
+    const actual = await importOriginal<Record<string, unknown>>();
+    const rightBit = actual.rightBit;
+    if (typeof rightBit !== 'function') throw new Error('Missing radix rightBit probe');
+    return {
+      ...actual,
+      rightBit: (...args: unknown[]) => {
+        if (measurement.current && orderTerms.current && orderTerms.isTraversingRadix)
+          orderTerms.current.directoryReadHops++;
+        return Reflect.apply(rightBit, undefined, args);
       },
     };
   },
