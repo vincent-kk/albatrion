@@ -3,7 +3,8 @@ import type { ReplayScene } from './types';
 /**
  * Copy a scene so every authored function in its schema, and every validator member the engine calls, records its
  * arguments before it runs. Plain objects and arrays are copied, other objects are kept; a function or object
- * reached twice is wrapped once, so authored sharing survives the copy.
+ * reached twice is wrapped once, so authored sharing survives the copy. A function a validator member returns is
+ * wrapped too.
  * @param scene - The replay scene to copy
  * @param record - Receives the place of the called function (`schema` plus its key path, or `validator.<member>`)
  * and its arguments, at each call
@@ -47,7 +48,14 @@ export function wrapSceneFunctions(scene: ReplayScene, record: (site: string, ar
         get(target, key) {
           const member: unknown = Reflect.get(target, key);
           return typeof member === 'function'
-            ? (...args: unknown[]) => { record(`validator.${String(key)}`, args); return Reflect.apply(member, target, args); }
+            ? (...args: unknown[]) => {
+                record(`validator.${String(key)}`, args);
+                const result: unknown = Reflect.apply(member, target, args);
+                // The guard or validate function a member returns is authored too; it receives the value.
+                return typeof result === 'function'
+                  ? (...inner: unknown[]) => { record(`validator.${String(key)} result`, inner); return Reflect.apply(result, undefined, inner); }
+                  : result;
+              }
             : member;
         },
       }),
