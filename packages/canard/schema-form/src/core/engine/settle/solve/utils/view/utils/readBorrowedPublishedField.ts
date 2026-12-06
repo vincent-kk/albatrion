@@ -37,7 +37,8 @@ export function readBorrowedPublishedField(
   row: CheckpointRow,
 ): FieldReading {
   const pointer = prior.context.dataPath;
-  const captured = readPublicationField(observations.captures, pointer)?.local;
+  const capturedField = readPublicationField(observations.captures, pointer);
+  const captured = capturedField?.local;
   const { expressions, rootValue } = observations;
   const parent = prior.parent === undefined ? undefined : fields.get(prior.parent);
   const parentOutput = parent?.localOutput;
@@ -50,7 +51,8 @@ export function readBorrowedPublishedField(
   const value = captured ? captured.value : localValue;
   const localOutput = captured
     ? captured.localOutput === undefined && typeof name === 'number' && isArray(parentOutput)
-      ? parentOutput[name] : captured.localOutput
+      ? Object.is(capturedField?.position, parentOutput[name]) ? capturedField?.position : parentOutput[name]
+      : captured.localOutput
     : localValue;
   const reusesTypes = row.nativeTypes === prior.types;
   if (local && reusesTypes && !observations.affectedFlags?.has(prior.instance) &&

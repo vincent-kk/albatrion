@@ -3,6 +3,7 @@ import { isArray } from '@winglet/common-utils/filter';
 import { appendSegment, readParentPointerEnd } from '@/schema-form/helpers/jsonPointer';
 
 import type { ModelValue } from '../../../../../types/modelData';
+import { readTrimmingRange } from '../readTrimmingRange';
 import { readOutput } from '../../../../../utils/readings/readOutput';
 
 /**
@@ -32,9 +33,12 @@ export function markFlagInputChanges(
       scanned.add(parent);
       const oldArray = readOutput(before, parent);
       const newArray = readOutput(after, parent);
-      if (isArray(oldArray) && isArray(newArray))
-        for (let position = Math.min(oldArray.length, newArray.length);
-          position < Math.max(oldArray.length, newArray.length); position++)
+      const range = readTrimmingRange(
+        isArray(oldArray) ? oldArray.length : undefined,
+        isArray(newArray) ? newArray.length : undefined,
+      );
+      if (range)
+        for (let position = range.first; position < range.until; position++)
           changes.set(appendSegment(parent, position), true);
     }
     if (!end) break;

@@ -39,7 +39,9 @@ export function assembleArray(
         ? child.closureValue
         : undefined
       : child.output;
-    return value === undefined ? emptyPosition(child) : value;
+    return value === undefined
+      ? emptyPosition(child, (position) => observes.recordPosition(child, position))
+      : value;
   });
   return observes.finish(value);
 }

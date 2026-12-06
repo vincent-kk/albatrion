@@ -15,18 +15,21 @@ import { markFlagInputChanges } from './readChangedFlagInputs/markFlagInputChang
  * @param invalidated - Prior live ranks whose reached binding changed
  * @param formulaSlots - Slots with current formula computations
  * @param gateOutputs - Exact projected output targets of changed decisions
+ * @param positionChanges - Actual empty-position references recreated by native assembly
  * @returns Exact changed paths, and subtree ranges whose reach changed.
  */
 export function readChangedFlagInputs(
   input: SolveInput, prior: CheckpointVersion, before: ModelValue, output: ModelValue,
   invalidated: readonly number[], formulaSlots: Iterable<string>,
-  gateOutputs: Iterable<string>,
+  gateOutputs: Iterable<string>, positionChanges?: Iterable<string>,
 ) {
   const changes = new Map<string, boolean>();
   const scanned = new Set<string>();
   const add = (path: FieldPath | undefined, coversChildren: boolean) => {
     if (path) markFlagInputChanges(before, output, changes, scanned, joinPointer(path.map(String)), coversChildren);
   };
+  for (const address of positionChanges ?? [])
+    markFlagInputChanges(before, output, changes, scanned, address, false);
   for (const address of gateOutputs)
     markFlagInputChanges(before, output, changes, scanned, address, true);
   const priorPath = (slot: string) => {

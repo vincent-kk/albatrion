@@ -1,3 +1,6 @@
+import { eligibilityReplayScenes } from './eligibilityReplayScenes';
+import { outputLayoutReplayScenes } from './outputLayoutReplayScenes';
+import { outputPathReplayScenes } from './outputPathReplayScenes';
 import { lineageReplayScenes } from './lineageReplayScenes';
 import { borrowedFormulaReplays } from './borrowedFormulaReplays';
 import { contractDefaultReplays } from './contractDefaultReplays';
@@ -101,6 +104,9 @@ export const replayCorpus = {
   dormantAllocation: dormantBindingScene,
   recursiveInjectionLayers,
   lineage: lineageReplayScenes,
+  outputPaths: outputPathReplayScenes,
+  outputLayouts: outputLayoutReplayScenes,
+  eligibility: eligibilityReplayScenes,
 } satisfies {
   scale: readonly [string, import('../../../scale-table/fixtures/scenarios/defaultScenarios').DefaultScenario, string, string][];
   producer: readonly [string, ReplayScene][];
@@ -119,4 +125,7 @@ export const replayCorpus = {
   dormantAllocation: ReplayScene;
   recursiveInjectionLayers: ReplayScene;
   lineage: readonly (readonly [string, ReplayScene])[];
+  outputPaths: readonly (readonly [string, ReplayScene])[];
+  outputLayouts: readonly (readonly [string, ReplayScene])[];
+  eligibility: readonly (readonly [string, ReplayScene])[];
 };

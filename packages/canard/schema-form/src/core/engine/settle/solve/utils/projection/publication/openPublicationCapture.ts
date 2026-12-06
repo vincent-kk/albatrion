@@ -13,6 +13,7 @@ export function openPublicationCapture(predecessor: SolvedBaseline | undefined):
   const fields = predecessor?.fields;
   publicationCapture.current = {
     branches: new WeakMap(),
+    positionChanges: new Set(),
     hasNativeObservations: false,
     readNativeInputs(field) {
       const instance = field.source.instance;

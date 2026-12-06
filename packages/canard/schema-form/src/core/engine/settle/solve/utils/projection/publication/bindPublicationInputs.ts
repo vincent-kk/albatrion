@@ -21,7 +21,7 @@ export function bindPublicationInputs(
     if (native) {
       if (publishesTypes || !native.canKeepReading ||
         !Object.is(readOutput(output, pointer), native.canKeepReading.output))
-        checkpoint.bindPublishedNativeInputs(native.slot, native.types, native.rank);
+        checkpoint.bindPublishedNativeInputs(native.instance, native.slot, native.types, native.rank);
       delete field.native;
     }
     bindPublicationInputs(children, checkpoint, output, publishesTypes);

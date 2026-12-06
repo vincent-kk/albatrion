@@ -208,10 +208,10 @@ export function assembleFieldProjection(
         },
       }
     : undefined;
-  if (directChildren && contributions instanceof PageContributions)
+  if (directChildren)
     reachedChildOrdinals.set(directChildren, {
-      origin: contributions.origin,
-      ordinals: contributions.publicationOrdinals,
+      length: contributions.length,
+      ordinals: contributions instanceof PageContributions ? contributions.publicationOrdinals : EMPTY_ARRAY,
     });
   if (directChildren)
     readOccupiedChild.set(directChildren, (ordinal) => {

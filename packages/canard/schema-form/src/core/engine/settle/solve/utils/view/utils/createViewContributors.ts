@@ -15,7 +15,7 @@ export function createViewContributors(
     types: new PreorderContributors(previous?.types),
     strategies: new PreorderContributors(previous?.strategies),
     terminal: new PreorderContributors(previous?.terminal),
-    loads: new PreorderContributors(),
+    loads: new PreorderContributors(previous?.loads),
     openings: new PreorderContributors(),
     paths,
     attachments: new PreorderContributors(previous?.attachments),

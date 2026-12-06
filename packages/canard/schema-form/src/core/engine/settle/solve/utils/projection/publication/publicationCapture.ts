@@ -7,6 +7,8 @@ export const publicationCapture: {
   current?: {
     readonly branches: WeakMap<object, Map<string, PublicationField>>;
     readonly readNativeInputs: (field: ProjectedField) => PublicationField['native'];
+    /** Empty positions assembled in this Solve, used by the flag change journal. */
+    readonly positionChanges: Set<string>;
     hasNativeObservations: boolean;
   };
 } = {};

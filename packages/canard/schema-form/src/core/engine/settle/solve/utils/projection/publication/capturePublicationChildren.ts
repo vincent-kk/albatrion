@@ -18,6 +18,18 @@ export function capturePublicationChildren() {
       if (!captured) return;
       (captures ??= new Map()).set(field.pointer, captured);
     },
+    /**
+     * Bind the actual fallback reference to the occurrence already recorded above.
+     * @param field - Selected child supplied at this positional slot
+     * @param position - Fresh empty object or array placed by native assembly
+     * @returns Nothing. The captured local value remains independent of this alias.
+     */
+    recordPosition(field: ProjectedField, position: ModelValue): void {
+      const child = captures?.get(field.pointer);
+      if (!child?.local) return;
+      child.position = position;
+      publicationCapture.current?.positionChanges.add(field.pointer);
+    },
     finish<Value extends object>(value: Value): Value {
       if (captures) table?.set(value, captures);
       return value;

@@ -4,6 +4,7 @@ import type { AuthoredSchema } from '../../../../types/jsonSchema';
 import { ValidationMode } from '../../../../types/state';
 import { mountFlagRecordsEdit } from './mountFlagRecordsEdit';
 import { mountFormulaRecordsEdit } from './mountFormulaRecordsEdit';
+import { mountFormulaEligibilityEdit } from './mountFormulaEligibilityEdit';
 import { mountOriginRecordsEdit } from './mountOriginRecordsEdit';
 import { mountCompoundInputEdit } from './mountCompoundInputEdit';
 import type { ReachedViewScenario } from './ReachedViewScenario';
@@ -19,6 +20,9 @@ export function buildReachedViewEdit(
   width: number,
 ) {
   if (scenario === 'flag-records') return mountFlagRecordsEdit(width);
+  if (scenario === 'formula-dormant' || scenario === 'formula-omission' ||
+    scenario === 'formula-recursion' || scenario === 'formula-origin-dormant')
+    return mountFormulaEligibilityEdit(width, scenario);
   if (scenario === 'formula-origin') return mountOriginRecordsEdit(width);
   if (scenario === 'compound-input') return mountCompoundInputEdit(width);
   if (scenario === 'formula-records' || scenario === 'formula-input')
