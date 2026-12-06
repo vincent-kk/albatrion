@@ -65,6 +65,8 @@ export interface ReachedViewCounts {
   graphRegisterRows: number;
   /** Fields the view visits at or after the Solve's load start, over every Solve of the edit. */
   fieldsVisitedAfterLoadStart: number;
+  /** Borrowed flag occurrences re-invoked because a recorded change reached one of their reads or their host. */
+  flagOccurrencesReinvoked: number;
   keyAdvances: number;
   borrowedRecords: number;
   publicationRepairIterations: number;

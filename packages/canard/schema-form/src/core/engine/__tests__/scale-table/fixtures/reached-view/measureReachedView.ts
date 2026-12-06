@@ -60,7 +60,7 @@ export function measureReachedView(
     storedFlagOwnerBuckets: 0, storedFlagOwnerPaths: 0, selectedLiveFields: 0,
     publicationRepairIterations: 0, dormantRebindings: 0, lineageEntries: 0,
     formulaEvaluations: 0, formulaVisits: 0, keyAdvances: 0, borrowedRecords: 0,
-    formulaComparisonPositions: 0, graphSortedElements: 0, graphWriterRows: 0, graphRegisterRows: 0, fieldsVisitedAfterLoadStart: 0,
+    formulaComparisonPositions: 0, graphSortedElements: 0, graphWriterRows: 0, graphRegisterRows: 0, fieldsVisitedAfterLoadStart: 0, flagOccurrencesReinvoked: 0,
   };
   reachedViewTrialState.current = counts;
   reachedViewTrialState.reached = edit.reached;

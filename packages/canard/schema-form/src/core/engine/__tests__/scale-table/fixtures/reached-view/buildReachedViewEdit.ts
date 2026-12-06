@@ -3,6 +3,7 @@ import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSO
 import type { AuthoredSchema } from '../../../../types/jsonSchema';
 import { ValidationMode } from '../../../../types/state';
 import type { ReachedViewEdit } from './ReachedViewEdit';
+import { mountFlagExtentEdit } from './mountFlagExtentEdit';
 import { mountFlagRecordsEdit } from './mountFlagRecordsEdit';
 import { mountFormulaRecordsEdit } from './mountFormulaRecordsEdit';
 import { mountFormulaEligibilityEdit } from './mountFormulaEligibilityEdit';
@@ -26,6 +27,8 @@ export function buildReachedViewEdit(
   if (scenario === 'flag-records') return mountFlagRecordsEdit(width);
   if (scenario === 'opening-before-list') return mountOpeningBeforeListEdit(width);
   if (scenario === 'subtree-reset') return mountSubtreeResetEdit(width);
+  if (scenario === 'flag-extra-update' || scenario === 'flag-merge-root' || scenario === 'flag-push-items' ||
+    scenario === 'flag-front-remove') return mountFlagExtentEdit(width, scenario);
   if (scenario === 'formula-dormant' || scenario === 'formula-omission' ||
     scenario === 'formula-recursion' || scenario === 'formula-origin-dormant')
     return mountFormulaEligibilityEdit(width, scenario);
