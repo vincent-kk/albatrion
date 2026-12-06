@@ -12,6 +12,7 @@ import type { ReplayProperties } from './captureReplayProperties';
 import { readLateReplay } from './readLateReplay';
 import { replayObserver } from './defaultReplayObserver';
 import { encodeReplayData } from './encodeReplayData';
+import { createTaintJudge } from './createTaintJudge';
 import { labelAuthoredFunctions } from './labelAuthoredFunctions';
 import { observeHandedOut } from './observeHandedOut';
 import type { ReplayReferences } from './ReplayReferences';
@@ -23,16 +24,23 @@ import type { ReplayFrame, ReplayScene } from './types';
  * and a probe sees only the compared run when `observe` comes from a bundle without it.
  * @param scene - Authored load inputs and subsequent public operations
  * @param observe - Runs the handed-out observation pass for the scene
- * @returns The trace, reporter deliveries, public output after each operation, and the handed-out channels
+ * @param judges - `taint` adds a run of its own for the taint judge of rule B1, on a copy of the scene whose
+ * functions are wrapped
+ * @returns The trace, reporter deliveries, public output after each operation, the handed-out channels, and the
+ * taint judge's crossings when it ran
  */
 export function runDefaultReplay(
   scene: ReplayScene,
   observe: (scene: ReplayScene) => HandedOutChannels = observeReplayHandedOut,
+  judges: { readonly taint?: boolean } = {},
 ) {
   const result = replayOnce(scene);
   let channels: HandedOutChannels | undefined;
+  const judge = judges.taint ? createTaintJudge(scene) : undefined;
+  if (judge) replayOnce(judge.scene, undefined, judge);
   return {
     ...result,
+    taint: judge?.crossings,
     get handedOut() { return (channels ??= observe(scene)); },
   };
 }
@@ -55,9 +63,14 @@ function observeReplayHandedOut(scene: ReplayScene): HandedOutChannels {
  * One mounted replay.
  * @param scene - Authored load inputs and subsequent public operations
  * @param consumer - Present in the observation pass: subscribes each node at creation and records after each step
+ * @param judge - Present in the taint judge's run: receives the internal channels, nodes, reports and each step
  * @returns The trace, reporter deliveries, and public output after each operation
  */
-function replayOnce(scene: ReplayScene, consumer?: ReturnType<typeof observeHandedOut>) {
+function replayOnce(
+  scene: ReplayScene,
+  consumer?: ReturnType<typeof observeHandedOut>,
+  judge?: ReturnType<typeof createTaintJudge>,
+) {
   const frames: ReplayFrame[] = [];
   const reports: unknown[] = [];
   const outcomes: ReplayProperties[] = [];
@@ -80,7 +93,8 @@ function replayOnce(scene: ReplayScene, consumer?: ReturnType<typeof observeHand
     outcomes,
     solves,
     publishedIsPrevious,
-    created: consumer?.created,
+    created: consumer?.created ?? judge?.created,
+    internals: judge?.internals,
     captured: new WeakMap(),
     references,
     formulaCalls: pendingFormulaCalls,
@@ -101,10 +115,12 @@ function replayOnce(scene: ReplayScene, consumer?: ReturnType<typeof observeHand
       errorReporter: {
         hasConsumer: () => !scene.recordOperationErrors,
         report(record) {
+          judge?.report(record);
           reports.push(encodeReplayData(record));
         },
       },
     });
+    judge?.beforeMount(root);
     let thrown: unknown;
     let thrownCode: string | undefined;
     try {
@@ -123,6 +139,7 @@ function replayOnce(scene: ReplayScene, consumer?: ReturnType<typeof observeHand
     }
     const outputs = [root.outputValue];
     consumer?.record(outputs[0]);
+    judge?.check();
     const formulaCalls = pendingFormulaCalls && [pendingFormulaCalls.splice(0)];
     const heldFormulas = pendingHeldFormulas && [pendingHeldFormulas.splice(0)];
     const heldFormulaArgumentChanges = pendingHeldArgumentChanges && [pendingHeldArgumentChanges.splice(0)];
@@ -167,6 +184,7 @@ function replayOnce(scene: ReplayScene, consumer?: ReturnType<typeof observeHand
       operationErrors.push(failure);
       outputs.push(root.outputValue);
       consumer?.record(outputs.at(-1));
+      judge?.check();
       if (formulaCalls && pendingFormulaCalls) formulaCalls.push(pendingFormulaCalls.splice(0));
       if (heldFormulas && pendingHeldFormulas) heldFormulas.push(pendingHeldFormulas.splice(0));
       if (heldFormulaArgumentChanges && pendingHeldArgumentChanges)

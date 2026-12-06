@@ -23,6 +23,8 @@ export const replayObserver: {
     solves: ReplayProperties[];
     /** Per returned outcome: whether `published` is the view the operation entered with (`diagnostic ?? baseline`). */
     publishedIsPrevious: (boolean | undefined)[];
+    /** Raw view, solved and outcome objects for the taint judge, in its own run. */
+    internals?: (readonly [string, object | undefined])[];
     /** Receives every node the factory creates, in the handed-out observation pass. */
     created?: (node: { subscribe(listener: (event: unknown) => void): unknown }) => void;
     captured: WeakMap<object, ReplayProperties>;
@@ -50,6 +52,7 @@ export function observeSolvedReplay(view: ReplayView): void {
   const observer = replayObserver.current;
   if (!observer) throw new Error('Replay observer is not armed');
   if (observer.late) { observer.late.views.push(view); return; }
+  observer.internals?.push(['solved', view]);
   const captured = captureReplayProperties(
     view, observer.authored, observer.compiled, observer.references, 'structural',
   );
@@ -68,6 +71,7 @@ export function observeReplayOutcome<T extends object>(outcome: T, previous: unk
   const observer = replayObserver.current;
   if (!observer) throw new Error('Replay observer is not armed');
   if (observer.late) { observer.late.outcomes.push(outcome); return outcome; }
+  observer.internals?.push(['outcome', outcome]);
   observer.publishedIsPrevious.push(
     'published' in outcome ? Reflect.get(outcome, 'published') === previous : undefined,
   );
@@ -113,6 +117,7 @@ export function observeReplay(
   }
   const readings = view ? [...view.fields.values()] : [];
   const chosen = details.view ?? view;
+  observer.internals?.push([`view ${stage}`, view], [`chosen view ${stage}`, details.view], [`choice ${stage}`, choice]);
   const producerReadings =
     chosen && chosen !== view ? [...chosen.fields.values()] : readings;
   const identity = (labels: Map<object, number>, object: object) => {
