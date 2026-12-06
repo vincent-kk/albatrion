@@ -4,11 +4,18 @@ import type { borrowShapeNames } from './borrowShapeNames';
 /** One independently supported mechanism in the generated form. */
 export type BorrowFeature = (typeof borrowShapeNames)[number];
 
+/** Placement of feature declarations below an item or alternative template. */
+export interface BorrowPlacement {
+  readonly location: 'item' | 'alternative';
+  readonly features: readonly BorrowFeature[];
+}
+
 /** A schema subtree and the live, root-relative operation choices it contributes. */
 export interface BorrowPart {
   readonly schema: ReplayScene['schema'];
   readonly value: unknown;
   readonly features: readonly BorrowFeature[];
+  readonly placements?: readonly BorrowPlacement[];
   readonly actions: readonly (() => readonly ReplayOperation[])[];
 }
 

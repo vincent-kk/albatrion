@@ -1,5 +1,7 @@
 import type { ReplayScene } from './types';
-import type { BorrowChoice, BorrowFeature } from './generateBorrowReplays/composition';
+import type { BorrowChoice, BorrowFeature, BorrowPlacement } from './generateBorrowReplays/composition';
+import { createBorrowPlacements } from './generateBorrowReplays/createBorrowPlacements';
+import { placeBorrowParts } from './generateBorrowReplays/placeBorrowParts';
 import { createBorrowShape } from './generateBorrowReplays/createBorrowShape';
 import { generateBorrowOperations } from './generateBorrowReplays/generateBorrowOperations';
 import { nextBorrowRandom } from './generateBorrowReplays/nextBorrowRandom';
@@ -12,20 +14,24 @@ import { nextBorrowRandom } from './generateBorrowReplays/nextBorrowRandom';
  */
 export function generateBorrowReplays(
   seed: number, size = 8,
-): ReplayScene & { readonly features: readonly BorrowFeature[] } {
+): ReplayScene & { readonly features: readonly BorrowFeature[]; readonly occurrences: readonly BorrowFeature[]; readonly placements: readonly BorrowPlacement[] } {
   if (!Number.isSafeInteger(seed) || seed < 0 || !Number.isSafeInteger(size) || size < 2)
     throw new RangeError('Replay generation needs a nonnegative seed and a size of at least two');
   const next = nextBorrowRandom(seed);
   const pick: BorrowChoice = (bound) => (next() >>> 8) % bound;
   const width = 2 + pick(size - 1);
   const amount = 1 + pick(31);
-  const holder = createBorrowShape('/holder', 1 + pick(3), pick);
+  const holder = placeBorrowParts('/holder', [
+    ['tree', createBorrowShape('/holder/tree', 1 + pick(2), pick)],
+    ...createBorrowPlacements('/holder', pick),
+  ]);
   const rows = Array.from({ length: width }, (_, index) => ({ n: amount + index }));
   const value = { tick: 0, open: false, opening: { raw: amount }, rows, holder: holder.value };
   const mount = pick(3) === 0;
-  const features: readonly BorrowFeature[] = [...new Set<BorrowFeature>([
+  const occurrences: readonly BorrowFeature[] = [
     'raw terminal', 'closing terminal', 'load opening', ...holder.features,
-  ])];
+  ];
+  const features = [...new Set(occurrences)];
   return {
     schema: {
       type: 'object',
@@ -53,6 +59,6 @@ export function generateBorrowReplays(
         !!input && typeof input === 'object' && Reflect.get(input, 'valid') === true,
     } }),
     operations: generateBorrowOperations(holder, value, mount, pick),
-    features,
+    features, occurrences, placements: holder.placements ?? [],
   };
 }
