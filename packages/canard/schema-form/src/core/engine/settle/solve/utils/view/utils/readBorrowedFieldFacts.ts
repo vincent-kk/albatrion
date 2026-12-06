@@ -3,6 +3,7 @@ import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
 import type { ModelValue } from '../../../../types/modelData';
 import type { FieldReading } from '../../../../types/solvedState';
 import type { ProjectedField } from '../../../types/projectedField';
+import { OccurrenceFlag } from '../../projection/candidate/rows/CheckpointRow';
 import type { CheckpointRow } from '../../projection/candidate/rows/CheckpointRow';
 import { readSelectedControl } from '../../selection/readSelectedControl';
 import { readSelectedDefault } from '../../selection/readSelectedDefault';
@@ -14,7 +15,8 @@ import { readBorrowedSelection } from './readBorrowedSelection';
  * @param reading - Payload whose selected layout is certified unchanged
  * @param value - Exact current local value
  * @param output - Exact current local output
- * @returns Ephemeral metadata for the general settings, flag and departure readers.
+ * @returns Ephemeral metadata for the general settings, flag and departure readers. The prior reading's terminal source
+ * and the row's closing flag are carried, so a reading that has either is rebuilt rather than kept (rule R).
  */
 export function readBorrowedFieldFacts(
   row: CheckpointRow, reading: FieldReading, value: ModelValue, output: ModelValue,
@@ -32,6 +34,8 @@ export function readBorrowedFieldFacts(
     entry: row.entry,
     inactiveKind: row.template.kind,
     isLive: true,
+    ...(reading.terminalSource && { terminalSource: reading.terminalSource }),
+    ...(row.flags & OccurrenceFlag.Closing ? { isClosing: true } : {}),
     strategy: reading.strategy,
     hasChildLayout: reading.hasChildLayout === true,
     canEditArray: reading.canEditArray === true,
