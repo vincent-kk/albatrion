@@ -32,6 +32,7 @@ export interface ReachedViewCounts {
   contributorLinkPageHops: number;
   maxContributorLinkPageHops: number;
   maxContributorLinkLevels: number;
+  /** Largest contributor handle id allocated, plus one; ids are reissued, so it follows the largest live id. */
   contributorIdsIssued: number;
   zeroWidthIntervals: number;
   fullEnqueue: number;
