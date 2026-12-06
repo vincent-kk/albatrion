@@ -18,9 +18,9 @@ import { ValidationMode } from '../../types/state';
 
 /**
  * Measured operations that still re-project a checkpoint branch for its rank (rule I2 at readCheckpointBranch.ts):
- * each is asserted to re-project until slice A's product change empties this list.
+ * each is asserted to re-project while it is listed; rule I2 emptied the list.
  */
-const knownRed = ['audit 2a shape with 6 items', 'audit 2a shape with 60 items', 'audit 2a shape with 600 items'];
+const knownRed: string[] = [];
 
 /**
  * Measure the identity terms of one scale-table scenario.
