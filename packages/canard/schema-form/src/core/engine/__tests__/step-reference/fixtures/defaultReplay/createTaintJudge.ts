@@ -14,7 +14,8 @@ const isOutcome = (holder: object) => Reflect.has(holder, 'kind') && Reflect.has
 
 /**
  * Whether `holder[key]` is a model value (class 1): the caller's data and the engine's product, judged by its
- * holder: `value`, `localOutput` and `output` of a reading; a view's `output` (collectSolvedView's root output); a
+ * holder: `value`, `localOutput`, `output` and `layoutSource` (the raw source a split layout reads, as in
+ * freezeSealedView's modelValueKeys) of a reading; a view's `output` (collectSolvedView's root output); a
  * source's `value`, its raw `object` container and the values of its raw array extras; a branch shape's
  * `opening.value` (typed ModelValue in candidateBranch.ts); `parentValue` and `rootValue` of a reading's context and
  * the `rootValue` its anchor holds; an outcome's `arrayResult`; `settings.default`; `terminalSource.value`; and a
@@ -25,7 +26,7 @@ const isOutcome = (holder: object) => Reflect.has(holder, 'kind') && Reflect.has
  * @returns True when the value is not collected as taint
  */
 const isModelValue = (holder: object, key: string, path: string) =>
-  (['value', 'localOutput', 'output'].includes(key) && isReading(holder)) ||
+  (['value', 'localOutput', 'output', 'layoutSource'].includes(key) && isReading(holder)) ||
   (key === 'output' && isView(holder)) ||
   (key === 'value' && (isSource(holder) || path.endsWith('.terminalSource') || /\.rawExtras\.\d+$/.test(path) ||
     path.endsWith('.shape.opening'))) ||
