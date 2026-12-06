@@ -12,7 +12,8 @@ export async function buildGeneratedReplayJudges(readings: { rebuilt: number; na
   const [frozen, current, measured, unborrowed] = await Promise.all([
     buildDefaultReplay('frozen'),
     buildDefaultReplay('current', undefined, true),
-    buildDefaultReplay('current', coverage),
+    // Eager observation is part of both compared passes, including the listener pass.
+    buildDefaultReplay('current', { ...coverage, changesEngine: true }),
     buildDefaultReplay('current', {
       capture: coverage.capture,
       changesEngine: true,

@@ -35,7 +35,8 @@ it.each(seeds)(
   async (seed) => {
     const { frozen, current, measured, unborrowed } = await (judges ??= buildGeneratedReplayJudges(readings));
     const scene = generateBorrowReplays(seed);
-    const { coverage } = measureGeneratedReplay(measured, scene, readings);
+    const initial = measureGeneratedReplay(measured, scene, readings);
+    const { coverage } = initial;
     results.push({ seed, features: scene.features, coverage });
     expect.soft(coverage.intervals, 'borrowed intervals').toBeGreaterThan(0);
     expect.soft(coverage.underLoad, 'intervals overlapping a load').toBeGreaterThan(0);
@@ -43,7 +44,7 @@ it.each(seeds)(
     expect.soft(coverage.native, 'borrowed readings with installed native inputs').toBeGreaterThan(0);
     const name = `warm-${seed}`;
     judgeGeneratedScene(name, scene, (candidate) => {
-      const actual = current(candidate);
+      const actual = candidate === scene ? initial.result : measureGeneratedReplay(measured, candidate, readings).result;
       const baseline = frozen(candidate);
       compareDefaultReplay(actual, baseline, 'frozen', true);
       const general = measureGeneratedReplay(unborrowed, candidate, readings);
@@ -54,10 +55,10 @@ it.each(seeds)(
       compareUnborrowedReplay(actual, general.result);
       expect.soft(checked.taint, 'node holders, listeners, reporters and handlers · internal object crossings').toStrictEqual([]);
       expect.soft(checked.contextMismatches, 'node holders · caller context identity').toStrictEqual([]);
-      expect.soft(checked.frozen?.outputs, 'sealed containers · output values').toStrictEqual(actual.outputs);
-      expect.soft(checked.frozen?.operationErrors, 'sealed containers · operation errors').toStrictEqual(actual.operationErrors);
-      expect.soft(checked.frozen?.reports, 'sealed containers · report deliveries').toStrictEqual(actual.reports);
-      expect.soft(checked.frozen?.thrown, 'sealed containers · thrown error').toStrictEqual(actual.thrown);
+      expect.soft(checked.frozen?.outputs, 'sealed containers · output values').toStrictEqual(checked.outputs);
+      expect.soft(checked.frozen?.operationErrors, 'sealed containers · operation errors').toStrictEqual(checked.operationErrors);
+      expect.soft(checked.frozen?.reports, 'sealed containers · report deliveries').toStrictEqual(checked.reports);
+      expect.soft(checked.frozen?.thrown, 'sealed containers · thrown error').toStrictEqual(checked.thrown);
       return { actual, expected: baseline };
     });
   },
