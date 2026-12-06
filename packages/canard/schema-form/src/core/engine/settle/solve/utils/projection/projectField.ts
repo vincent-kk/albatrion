@@ -15,6 +15,7 @@ import type {
   ProjectedField,
   UnboundProjectedField,
 } from '../../types/projectedField';
+import { EMPTY_ROOT_RANK } from '../../constants/emptyRootRank';
 import type { ProjectionParent } from '../../types/projectionParent';
 import type { ProjectionState } from '../../types/projectionState';
 import { bindSelectedSource } from '../source/bindSelectedSource';
@@ -243,7 +244,7 @@ export const projectField = (
       isObjectBranch ? 'object' : 'array',
       boundLength,
     );
-  const rank = parent?.rank ?? EMPTY_ARRAY;
+  const rank = parent?.rank ?? EMPTY_ROOT_RANK;
   const hasLatentBranch =
     isOpaque &&
     state.isCollectingEquations &&

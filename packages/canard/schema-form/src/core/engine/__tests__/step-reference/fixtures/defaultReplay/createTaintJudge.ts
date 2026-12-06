@@ -210,6 +210,9 @@ export function createTaintJudge(scene: ReplayScene) {
      * created, since a consumer may hold one after it leaves the tree.
      */
     check() {
+      // Class 4: without a caller context, the engine-made empty context the node hands out stands in for the
+      // caller's (createSettlementState.ts:25, Decision 7).
+      if (callerContext === undefined && nodes[0]) allow(Reflect.get(nodes[0], 'context'));
       const fresh = internals.splice(0);
       const visited = new WeakSet<object>();
       for (const [, internal] of fresh) allowSchemas(internal, visited);

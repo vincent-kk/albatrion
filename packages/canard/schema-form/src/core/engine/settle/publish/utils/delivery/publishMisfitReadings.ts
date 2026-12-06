@@ -85,7 +85,8 @@ export function publishMisfitReadings<Self extends FieldNodeRecord<Self>>(
           expected: {
             schemaType,
             isNullable: node.isNullable,
-            effective,
+            // A copy: a warning holds no solved container (rule B1).
+            effective: Array.isArray(effective) ? [...effective] : effective,
           },
           received: receivedType(node.source),
           reason: 'unconvertible',

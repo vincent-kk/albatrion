@@ -1,14 +1,14 @@
-import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
 import { isPlainObject } from '@winglet/common-utils/filter';
 
 import type { PropertyDeclaration } from '../../../../blueprint';
 import type { StaticChoices } from '../../../../types/staticChoices';
+import { EMPTY_PROPERTY_ORDER } from '../../constants/emptyPropertyOrder';
 
 /** Common projection options without any authored overrides. */
 const DEFAULT_PROJECTION: StaticChoices = Object.freeze({
   omitEmpty: true,
   omitTrailingEmpty: false,
-  propertyOrder: EMPTY_ARRAY,
+  propertyOrder: EMPTY_PROPERTY_ORDER,
   trim: false,
 });
 
@@ -34,7 +34,7 @@ export const readSelectedOptions = (
   return {
     omitEmpty: options.omitEmpty ?? true,
     omitTrailingEmpty: options.omitTrailingEmpty ?? false,
-    propertyOrder: options.propertyOrder ?? EMPTY_ARRAY,
+    propertyOrder: options.propertyOrder ?? EMPTY_PROPERTY_ORDER,
     trim: options.trim ?? false,
   };
 };
