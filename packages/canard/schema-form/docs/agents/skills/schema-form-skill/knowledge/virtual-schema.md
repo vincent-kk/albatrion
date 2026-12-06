@@ -21,7 +21,7 @@
 }
 ```
 
-Name the group differently from every real property of the same object, including properties declared in its `allOf`, `then`/`else`, `oneOf` and `anyOf` fragments and the group's own `fields`. A collision throws `VirtualNameConflict` at form construction, because one path would name both the property and the group.
+Name the group differently from every real property of the same object, including properties declared in its `allOf`, `then`/`else`, `oneOf` and `anyOf` fragments or its `$ref` target, and the group's own `fields`. A collision throws `VirtualNameConflict` at form construction, because one path would name both the property and the group.
 
 ## Value Contract
 

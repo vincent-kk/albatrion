@@ -106,7 +106,7 @@ patternProperties·스키마 값 additionalProperties에서 자식을 생성하�
 
 같은 호스트의 같은 가상 이름은 fields의 순서까지 같아야 하며, 게이트 배타성과 무관하게 다르면 VIRTUAL_FIELDS_MISMATCH입니다. 순서가 값의 튜플 모양이므로 조각 전환으로 이를 바꾸지 않습니다. 가상 fields는 실제 형제에 결합하고 required를 재작성하지 않습니다. 묶음의 `controls.default`는 구성 필드마다 한 원소인 튜플이므로, undefined가 아니면서 fields와 길이가 같은 배열이 아니면 그 키 위치의 INVALID_CONTROL_SHAPE로 생성 때 거부합니다. 길이가 다른 튜플을 받아들이면 어느 원소가 어느 구성 필드의 선언인지 정할 수 없습니다.
 
-가상 이름은 같은 객체의 실제 속성 이름과 겹치지 않아야 하며, 겹치면 그 그룹 위치의 VIRTUAL_NAME_CONFLICT로 생성 때 거부합니다. 실제 속성은 자신의 properties와 그 객체에 병합되는 모든 조각(allOf, then/else, oneOf, anyOf)에서 온 것을 모두 포함하고, 그룹이 자기 fields의 한 원소와 같은 이름이어도 같은 충돌입니다. 검사는 실제 속성 간선이 모두 붙은 뒤 populateVirtualNodes 한 곳에서 합니다. 겹침을 받아들이면 한 경로가 두 자식 항목을 가리키고, `hasPropertyCandidates` 없이 이름 하나에 항목 하나를 고르는 투영 빠른 경로가 그중 하나의 선언을 잃습니다. 이 거부가 있어야 비가상 템플릿의 `childEntries` 이름은 `hasPropertyCandidates`가 거짓일 때 유일합니다.
+가상 이름은 같은 객체의 실제 속성 이름과 겹치지 않아야 하며, 겹치면 그 그룹 위치의 VIRTUAL_NAME_CONFLICT로 생성 때 거부합니다. 실제 속성은 자신의 properties와 그 객체에 병합되는 모든 조각(allOf, then/else, oneOf, anyOf)과 `$ref` 대상에서 온 것을 모두 포함하고, 그룹이 자기 fields의 한 원소와 같은 이름이어도 같은 충돌입니다. 검사는 실제 속성 간선이 모두 붙은 뒤 populateVirtualNodes 한 곳에서 합니다. 겹침을 받아들이면 한 경로가 두 자식 항목을 가리키고, `hasPropertyCandidates` 없이 이름 하나에 항목 하나를 고르는 투영 빠른 경로가 그중 하나의 선언을 잃습니다. 이 거부가 있어야 비가상 템플릿의 `childEntries` 이름은 `hasPropertyCandidates`가 거짓일 때 유일합니다.
 
 ### owned-inline-public — 생성 값만 보호합니다
 
