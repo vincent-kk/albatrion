@@ -13,10 +13,12 @@ export class PublicationOrder {
    * Pin the occupied order and the parent pages of that same version.
    * @param __root__ - Balanced order of live lifetimes
    * @param __links__ - Parent links for existing leaves and branch separators
+   * @param bound - Exclusive upper bound of every member lifetime; a lifetime at or above it is not a member
    */
   constructor(
     private readonly __root__?: PublicationNode,
     private readonly __links__ = new PublicationLinks(),
+    readonly bound: InstanceId = 0,
   ) {}
 
   /** @returns Number of live leaves in this order. */
@@ -73,9 +75,10 @@ export class PublicationOrder {
    * Select the newly ordered tree and retire links of the departed lifetimes.
    * @param root - Current tree assembled from sealed intervals and reached batches
    * @param departed - Exact complement of the selected prior intervals
+   * @param bound - Exclusive upper bound of the new members: this order's bound or above every lifetime born into it
    * @returns A version sharing all untouched subtree interiors and link pages.
    */
-  replace(root: PublicationNode | undefined, departed: readonly InstanceId[]): PublicationOrder {
+  replace(root: PublicationNode | undefined, departed: readonly InstanceId[], bound: InstanceId): PublicationOrder {
     if (this.__root__ === root) return this;
     const links = this.__links__.edit();
     for (const instance of departed) {
@@ -85,7 +88,7 @@ export class PublicationOrder {
     const first = typeof root === 'number' ? root : root?.first;
     if (first !== undefined) links.write(first, true, undefined);
     if (root !== undefined) this.__relink__(root, links);
-    return new PublicationOrder(root, links.seal());
+    return new PublicationOrder(root, links.seal(), bound);
   }
 
   /**
