@@ -27,6 +27,8 @@ export const replayObserver: {
     publishedIsPrevious: (boolean | undefined)[];
     /** Raw view, solved and outcome objects for the taint judge, in its own run. */
     internals?: (readonly [string, object | undefined])[];
+    /** Receives the arguments of every compiled expression call and of the handler it returns, for the taint judge. */
+    handlerCall?: (args: unknown[]) => void;
     /** Present in the freeze check's own run: each solved view is frozen as its Solve seals it. */
     freezes?: ProxyFreezeCount;
     /** Receives every node the factory creates, in the handed-out observation pass. */
@@ -251,4 +253,23 @@ export function observeLateSolve(
 export function observeNodeCreated<T extends { subscribe(listener: (event: unknown) => void): unknown }>(node: T): T {
   replayObserver.current?.created?.(node);
   return node;
+}
+
+/**
+ * Wrap a compiled string control so the taint judge walks its arguments, and the arguments of a handler it
+ * returns (a string `injectTo`). Inert unless the judge's run arms `handlerCall`.
+ * @param evaluate - The compiled expression
+ * @returns A function that behaves as `evaluate`
+ */
+export function observeExpressionEvaluate(evaluate: (...args: unknown[]) => unknown) {
+  return function (this: unknown, ...args: unknown[]): unknown {
+    const handlerCall = replayObserver.current?.handlerCall;
+    handlerCall?.(args);
+    const result: unknown = Reflect.apply(evaluate, this, args);
+    if (!handlerCall || typeof result !== 'function') return result;
+    return function (this: unknown, ...inner: unknown[]): unknown {
+      replayObserver.current?.handlerCall?.(inner);
+      return Reflect.apply(result, this, inner);
+    };
+  };
 }

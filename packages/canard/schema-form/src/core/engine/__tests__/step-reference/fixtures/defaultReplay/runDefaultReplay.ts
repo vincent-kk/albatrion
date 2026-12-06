@@ -103,6 +103,7 @@ function replayOnce(
     publishedIsPrevious,
     created: consumer?.created ?? judge?.created,
     internals: judge?.internals,
+    handlerCall: judge?.handlerCall,
     freezes,
     captured: new WeakMap(),
     references,
