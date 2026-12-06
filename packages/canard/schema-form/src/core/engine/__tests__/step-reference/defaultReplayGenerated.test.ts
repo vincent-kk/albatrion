@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { expect, it } from 'vitest';
 
 import { buildDefaultReplay } from './fixtures/defaultReplay/buildDefaultReplay';
+import { conflictingVirtualPointerReplay } from './fixtures/defaultReplay/conflictingVirtualPointerReplay';
 import { compareDefaultReplay } from './fixtures/defaultReplay/compareDefaultReplay';
 import { generateBorrowReplays } from './fixtures/defaultReplay/generateBorrowReplays';
 import { borrowShapeNames } from './fixtures/defaultReplay/generateBorrowReplays/borrowShapeNames';
@@ -117,3 +118,14 @@ it('preserves identity for node holders, listeners and root output consumers on 
   }
   expect(failures, 'first mounts and warm module order').toHaveLength(0);
 }, 180_000);
+
+it('records the effective schemas published to holders of nodes at a conflicting virtual pointer', async () => {
+  const { frozen, current } = await (judges ??= buildGeneratedReplayJudges(readings));
+  const scene = conflictingVirtualPointerReplay;
+  const actual = current(scene).handedOut;
+  const baseline = frozen(scene).handedOut;
+  const effectiveSchemas = (channels: typeof actual) =>
+    channels.nodes.at(-1)?.flatMap((node, index) =>
+      channels.createdPaths[index] === '/holder/x' ? [(node as unknown[])[3]] : []);
+  expect(effectiveSchemas(actual)).toStrictEqual(effectiveSchemas(baseline));
+});
