@@ -1,87 +1,32 @@
-import type { ReplayScene } from '../types';
+import type { BorrowChoice, BorrowPart } from './composition';
 
 /**
- * Build a nested variant, terminal transition, injection, or explicit loading scene.
- * @param shape - Seed remainder from three through six
- * @param amount - Seeded positive data value
- * @returns Focal schema, authored source and operations targeting that shape
+ * Compose a discriminated branch whose alternatives declare the same pointer with different types.
+ * @param path - Live record address of the variant
+ * @param pick - Replay-local bounded sampler
+ * @returns Exclusive alternatives and typed operations on the selected address
  */
-export function createBorrowVariantShape(shape: number, amount: number): ReplayScene {
-  switch (shape) {
-    case 3:
-      return {
-        schema: {
-          type: 'object',
-          controls: { discriminator: 'kind' },
-          properties: { kind: { type: 'string' } },
-          oneOf: [
-            { properties: { kind: { const: 'plain' }, n: { type: 'number' } } },
-            { properties: {
-              kind: { const: 'nested' },
-              inner: {
-                type: 'object',
-                controls: { discriminator: 'kind' },
-                properties: { kind: { type: 'string' } },
-                oneOf: [
-                  { properties: { kind: { const: 'a' }, a: { type: 'number', default: amount } } },
-                  { properties: { kind: { const: 'b' }, b: { type: 'number', default: -amount } } },
-                ],
-              },
-            } },
-          ],
-        },
-        value: { kind: 'plain', n: amount, inner: { kind: 'a' } },
-        operations: [
-          { kind: 'write', path: '/holder/kind', value: 'nested' },
-          { kind: 'write', path: '/holder/inner/kind', value: 'b' },
-          { kind: 'write', path: '/holder/kind', value: 'plain' },
-        ],
-      };
-    case 4:
-      return {
-        schema: {
-          type: 'object',
-          properties: {
-            closed: { type: 'boolean' },
-            raw: { type: 'object', options: { terminal: true } },
-            box: { type: 'object', properties: { n: { type: 'number' } } },
-          },
-          allOf: [{
-            controls: { active: './closed' },
-            properties: { box: { options: { terminal: true } } },
-          }],
-        },
-        value: { closed: false, box: { n: amount }, raw: { n: amount } },
-        operations: [
-          { kind: 'write', path: '/holder/closed', value: true },
-          { kind: 'write', path: '/holder/raw', value: { n: amount } },
-          { kind: 'write', path: '/holder/closed', value: false },
-        ],
-      };
-    case 5:
-      return {
-        schema: {
-          type: 'object',
-          properties: {
-            source: {
-              type: 'number',
-              controls: { injectTo: (value: unknown) => ({ '../target': String(value) }) },
-            },
-            target: { type: 'string' },
-          },
-        },
-        value: { source: amount },
-        operations: [{ kind: 'write', path: '/holder/source', value: -amount }],
-      };
-    default:
-      return {
-        schema: { type: 'number' },
-        value: amount,
-        mount: false,
-        operations: [
-          { kind: 'load', value: { open: false, opening: { raw: -amount }, holder: -amount } },
-          { kind: 'write', path: '/open', value: true },
-        ],
-      };
-  }
+export function createBorrowVariantShape(path: string, pick: BorrowChoice): BorrowPart {
+  const tag = ['kind', 'mode', 'route'][pick(3)];
+  const target = ['data', 'cell', 'payload'][pick(3)];
+  const number = { properties: { [tag]: { const: 'n' }, [target]: { type: 'number' as const } } };
+  const string = { properties: { [tag]: { const: 's' }, [target]: { type: 'string' as const } } };
+  const start = pick(2) === 0 ? 'n' : 's';
+  return {
+    // MODEL Selection and facets chooses exactly one discriminated oneOf entry.
+    schema: {
+      type: 'object', controls: { discriminator: tag },
+      properties: { [tag]: { type: 'string' } },
+      oneOf: pick(2) ? [number, string] : [string, number],
+    },
+    value: { [tag]: start, [target]: start === 'n' ? 1 + pick(19) : 'initial' },
+    features: ['dormant alternatives', 'alternative pointer types'],
+    actions: [() => {
+      const next = pick(2) === 0 ? 'n' : 's';
+      return [
+        { kind: 'write', path: path + '/' + tag, value: next },
+        { kind: 'write', path: path + '/' + target, value: next === 'n' ? 20 + pick(19) : 'text' + pick(19) },
+      ];
+    }],
+  };
 }

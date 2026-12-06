@@ -1,26 +1,32 @@
 import type { ReplayScene } from './types';
+import type { BorrowChoice, BorrowFeature } from './generateBorrowReplays/composition';
 import { createBorrowShape } from './generateBorrowReplays/createBorrowShape';
+import { generateBorrowOperations } from './generateBorrowReplays/generateBorrowOperations';
 import { nextBorrowRandom } from './generateBorrowReplays/nextBorrowRandom';
 
 /**
- * Generate a seeded replay with one focal shape and independent siblings that
- * can be borrowed while the focal shape changes.
- * @param seed - A nonnegative safe integer, selecting the shape by remainder
- * @param size - Maximum initial width of the generated sibling array, at least two
- * @returns A new replay scene whose contents depend only on seed and size
+ * Compose a valid authored schema and state-aware sequence from one reproducible seed.
+ * @param seed - Nonnegative safe integer folded into the replay-local random stream
+ * @param size - Maximum initial width of the editable sibling array, at least two
+ * @returns A replay scene with its feature inventory for the coverage census
  */
-export function generateBorrowReplays(seed: number, size = 8): ReplayScene {
+export function generateBorrowReplays(
+  seed: number, size = 8,
+): ReplayScene & { readonly features: readonly BorrowFeature[] } {
   if (!Number.isSafeInteger(seed) || seed < 0 || !Number.isSafeInteger(size) || size < 2)
     throw new RangeError('Replay generation needs a nonnegative seed and a size of at least two');
   const next = nextBorrowRandom(seed);
-  const width = 2 + next() % (size - 1);
-  const amount = 1 + next() % 31;
-  const shape = createBorrowShape(seed, amount);
+  const pick: BorrowChoice = (bound) => (next() >>> 8) % bound;
+  const width = 2 + pick(size - 1);
+  const amount = 1 + pick(31);
+  const holder = createBorrowShape('/holder', 1 + pick(3), pick);
   const rows = Array.from({ length: width }, (_, index) => ({ n: amount + index }));
-  const position = next() % width;
-
+  const value = { tick: 0, open: false, opening: { raw: amount }, rows, holder: holder.value };
+  const mount = pick(3) === 0;
+  const features: readonly BorrowFeature[] = [...new Set<BorrowFeature>([
+    'raw terminal', 'closing terminal', 'load opening', ...holder.features,
+  ])];
   return {
-    ...shape,
     schema: {
       type: 'object',
       properties: {
@@ -31,25 +37,22 @@ export function generateBorrowReplays(seed: number, size = 8): ReplayScene {
           properties: { ready: { type: 'number', default: amount }, raw: { type: 'number' } },
         },
         rows: { type: 'array', items: { type: 'object', properties: { n: { type: 'number' } } } },
-        holder: shape.schema,
+        holder: holder.schema,
       },
+      // MODEL options.terminal and openingCoverageReplayScenes permit the terminal-to-branch load.
       allOf: [{
         controls: { active: './open === false' },
         properties: { opening: { options: { terminal: true } } },
       }],
     },
-    value: { tick: 0, open: false, opening: { raw: amount }, rows, holder: shape.value },
-    context: { show: true },
-    operations: [
-      ...(shape.mount === false ? [{ kind: 'mount' } as const] : []),
-      { kind: 'write', path: '/tick', value: amount },
-      { kind: 'write', path: '/open', value: true },
-      { kind: 'insert', path: '/rows', index: position, value: { n: -amount } },
-      { kind: 'write', path: `/rows/${position}/n`, value: amount + width },
-      ...(shape.operations ?? []),
-      { kind: 'context', value: { show: false } },
-      { kind: 'reset', path: '/rows' },
-      { kind: 'write', path: '/tick', value: -amount },
-    ],
+    value, context: { show: true }, ...(mount ? { mount: false as const } : {}),
+    // If/then guards use the injected validator in reachedViewReplays.guardExit.
+    ...(features.includes('validator') && { validator: {
+      compile: () => () => null,
+      compileGuard: () => (input: unknown) =>
+        !!input && typeof input === 'object' && Reflect.get(input, 'valid') === true,
+    } }),
+    operations: generateBorrowOperations(holder, value, mount, pick),
+    features,
   };
 }

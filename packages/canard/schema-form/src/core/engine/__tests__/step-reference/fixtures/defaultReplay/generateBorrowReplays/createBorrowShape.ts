@@ -1,62 +1,51 @@
-import type { ReplayScene } from '../types';
+import type { BorrowChoice, BorrowFeature, BorrowPart } from './composition';
 import { createBorrowActionShape } from './createBorrowActionShape';
 import { createBorrowVariantShape } from './createBorrowVariantShape';
+import { createBorrowContainers } from './createBorrowContainers';
+
+const optionalFeatures: readonly BorrowFeature[] = [
+  'dormant alternatives', 'sibling formulas', 'inactive and invisible fields',
+  'injections', 'split layout', 'validator', 'onInactive', 'virtual group',
+];
 
 /**
- * Materialize the focal shape for a generated replay.
- * @param seed - Nonnegative integer whose remainder selects one of ten shapes
- * @param amount - Seeded positive data value
- * @returns Schema and data to mount under /holder, with root-relative operations
+ * Grow an object tree and distribute several independently chosen mechanisms in it.
+ * @param path - Live object address of this composition
+ * @param depth - Remaining record levels in which to place the mechanisms
+ * @param pick - Replay-local bounded sampler
+ * @param plan - Independently sampled features to distribute, initialized at the root
+ * @returns A mounted subtree and the actions contributed by all its descendants
  */
-export function createBorrowShape(seed: number, amount: number): ReplayScene {
-  switch (seed % 10) {
-    case 0:
-      return {
-        schema: {
-          type: 'object',
-          properties: { x: { type: 'string' }, a: { type: 'number' }, b: { type: 'string' } },
-          options: { virtual: { x: { fields: ['a', 'b'] } } },
-        },
-        value: { x: String(amount), a: amount, b: 'b' },
-        operations: [{ kind: 'write', path: '/holder/a', value: -amount }],
-      };
-    case 1:
-      return {
-        schema: {
-          type: 'object',
-          controls: { discriminator: 'mode' },
-          properties: { mode: { type: 'string' } },
-          oneOf: [
-            { properties: { mode: { const: 'n' }, data: { type: 'number' } } },
-            { properties: { mode: { const: 's' }, data: { type: 'string', default: 's' } } },
-          ],
-        },
-        value: { mode: 'n', data: amount },
-        operations: [
-          { kind: 'write', path: '/holder/mode', value: 's' },
-          { kind: 'write', path: '/holder/data', value: String(amount) },
-          { kind: 'write', path: '/holder/mode', value: 'n' },
-        ],
-      };
-    case 2:
-      return {
-        schema: {
-          type: 'object',
-          properties: {
-            n: { type: 'number' },
-            twice: { type: 'number', controls: { derived: '((n) => n * 2)(./n)' } },
-            inactive: { type: 'number', controls: { active: '@.show === false' } },
-          },
-        },
-        value: { n: amount, inactive: -amount },
-        operations: [{ kind: 'write', path: '/holder/n', value: amount + 1 }],
-      };
-    case 3:
-    case 4:
-    case 5:
-    case 6:
-      return createBorrowVariantShape(seed % 10, amount);
-    default:
-      return createBorrowActionShape(seed % 10, amount);
+export function createBorrowShape(
+  path: string, depth: number, pick: BorrowChoice, plan?: readonly BorrowFeature[],
+): BorrowPart {
+  const pool = [...optionalFeatures];
+  const selected = plan ?? Array.from({ length: 2 + pick(3) }, () => pool.splice(pick(pool.length), 1)[0]);
+  const properties: Record<string, BorrowPart['schema']> = {};
+  const value: Record<string, unknown> = {};
+  const parts: BorrowPart[] = [];
+  const names = ['part', 'cell', 'section', 'branch'];
+  const append = (name: string, part: BorrowPart) => {
+    properties[name] = part.schema;
+    value[name] = part.value;
+    parts.push(part);
+  };
+  const onThisLevel = depth === 1 ? selected.length : pick(selected.length + 1);
+  for (let i = 0; i < onThisLevel; i++) {
+    const name = names[pick(names.length)] + i;
+    const child = path + '/' + name;
+    append(name, selected[i] === 'dormant alternatives'
+      ? createBorrowVariantShape(child, pick)
+      : createBorrowActionShape(selected[i], child, pick));
   }
+  if (depth > 1) {
+    const name = 'nested' + pick(4);
+    append(name, createBorrowShape(path + '/' + name, depth - 1, pick, selected.slice(onThisLevel)));
+  }
+  const name = 'structure' + pick(4);
+  append(name, createBorrowContainers(1 + pick(2), pick));
+  return {
+    schema: { type: 'object', properties }, value,
+    features: parts.flatMap((part) => part.features), actions: parts.flatMap((part) => part.actions),
+  };
 }

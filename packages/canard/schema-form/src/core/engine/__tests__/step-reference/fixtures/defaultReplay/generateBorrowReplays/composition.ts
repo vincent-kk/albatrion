@@ -1,0 +1,16 @@
+import type { ReplayOperation, ReplayScene } from '../types';
+import type { borrowShapeNames } from './borrowShapeNames';
+
+/** One independently supported mechanism in the generated form. */
+export type BorrowFeature = (typeof borrowShapeNames)[number];
+
+/** A schema subtree and the live, root-relative operation choices it contributes. */
+export interface BorrowPart {
+  readonly schema: ReplayScene['schema'];
+  readonly value: unknown;
+  readonly features: readonly BorrowFeature[];
+  readonly actions: readonly (() => readonly ReplayOperation[])[];
+}
+
+/** A bounded random sampler drawing from a single replay-local seed state. */
+export type BorrowChoice = (bound: number) => number;
