@@ -1,9 +1,20 @@
 import { encodeReplayData } from './encodeReplayData';
 
-/** Every property publish writes to a node that a consumer can read. */
+/**
+ * Every property publish writes to a node that a consumer can read, and every public FieldNode getter that returns an
+ * object: the consumer holds what it reads, so each is walked with its identity.
+ */
 const nodeProperties = [
   '__value__', '__outputValue__', '__schema__', 'source', 'extras', 'children', 'errors', '__selectedDeclarationIds__',
+  'jsonSchema', 'defaultValue', 'inactiveValues', 'watchValues', 'state', 'globalState', 'misfits', 'unboundErrors',
+  'globalErrors', 'context', 'diagnostics',
 ] as const;
+
+/**
+ * Public FieldNode getters that return the engine's own structures: the consumer can hold them, so their identity is
+ * judged by a label, but their insides are not walked (`runtime` would make every internal object a contract).
+ */
+const labelledProperties = ['behavior', 'blueprintNode', 'runtime'] as const;
 
 /** The minimal node surface the observation subscribes through. */
 interface ObservedNode {
@@ -38,10 +49,20 @@ export function observeHandedOut() {
     const value: unknown = Reflect.get(node, key);
     return key === '__selectedDeclarationIds__' ? ['ids by content', JSON.stringify(value) ?? 'undefined'] : encode(value);
   };
+  const readLabel = (node: ObservedNode, key: (typeof labelledProperties)[number]) => {
+    const value: unknown = Reflect.get(node, key);
+    return value !== null && typeof value === 'object' ? ['label', identity(value)] : encode(value);
+  };
   let pending: unknown[] = [];
   const nodes: unknown[][] = [];
   const payloads: unknown[][] = [];
   const outputs: unknown[] = [];
+  // Per step: each report record the error reporter received, and each error a mount or an operation threw.
+  const errors: unknown[][] = [];
+  let pendingErrors: unknown[] = [];
+  // Per step: each call of an authored function, a validator member or a compiled control, in call order.
+  const calls: unknown[][] = [];
+  let pendingCalls: unknown[] = [];
   // The ids' own identity, numbered apart from everything else so it cannot shift the base comparison.
   const idsNumbers = new WeakMap<object, number>();
   const selectedIds: (number | undefined)[][] = [];
@@ -57,15 +78,31 @@ export function observeHandedOut() {
     return nextIds++;
   };
   return {
-    channels: { nodes, payloads, outputs, selectedIds, createdPaths },
+    channels: { nodes, payloads, outputs, errors, calls, selectedIds, createdPaths },
     created(node: ObservedNode) {
       created.push(node);
       createdPaths.push(Reflect.get(node, 'path'));
       identity(node);
       node.subscribe((event) => { pending.push([identity(node), encode(event)]); });
     },
+    /** @param record - A report record as the error reporter receives it */
+    report(record: unknown) { pendingErrors.push(['report', encode(record)]); },
+    /** @param error - An error the mount or an operation threw to the caller */
+    thrown(error: unknown) { pendingErrors.push(['thrown', encode(error)]); },
+    /**
+     * @param site - Where the called function sits in the scene, or `expression` for a compiled string control
+     * @param args - The arguments it received; a fresh object per call gets a new number, as at the base
+     */
+    call(site: string, args: unknown[]) { pendingCalls.push([site, encode(args)]); },
     record(output: unknown) {
-      nodes.push(created.map((node) => [identity(node), ...nodeProperties.map((key) => readNodeProperty(node, key))]));
+      nodes.push(created.map((node) => [
+        identity(node), ...nodeProperties.map((key) => readNodeProperty(node, key)),
+        ...labelledProperties.map((key) => readLabel(node, key)),
+      ]));
+      errors.push(pendingErrors);
+      pendingErrors = [];
+      calls.push(pendingCalls);
+      pendingCalls = [];
       selectedIds.push(created.map(readIdsIdentity));
       payloads.push(pending);
       pending = [];

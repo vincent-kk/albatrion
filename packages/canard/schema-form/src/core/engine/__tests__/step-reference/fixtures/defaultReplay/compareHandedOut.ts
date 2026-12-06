@@ -3,8 +3,9 @@ import { expect } from 'vitest';
 import type { runDefaultReplay } from './runDefaultReplay';
 
 /**
- * Compare what a consumer receives, object identity included, with the frozen base: the properties of every node ever
- * created, every listener payload, the root outputs, and whether each outcome published the previous view
+ * Compare what a consumer receives, object identity included, with the frozen base: the properties and object
+ * getters of every node ever created, every listener payload, the root outputs, every report record and thrown error,
+ * the arguments of every authored function, validator member and compiled control (the author receives them), and whether each outcome published the previous view
  * (`publishRecordOutcome.ts:78` reads `published === previous` to decide whether consumers are notified).
  * @param current - Replay through the current mounted engine
  * @param frozen - Replay through the frozen U4 pipeline
@@ -23,6 +24,12 @@ export function compareHandedOut(
   );
   expect.soft(current.handedOut.outputs, `${scene} · root outputs by identity`).toStrictEqual(
     frozen.handedOut.outputs,
+  );
+  expect.soft(current.handedOut.errors, `${scene} · reports and thrown errors by identity`).toStrictEqual(
+    frozen.handedOut.errors,
+  );
+  expect.soft(current.handedOut.calls, `${scene} · authored function arguments by identity`).toStrictEqual(
+    frozen.handedOut.calls,
   );
   expect.soft(current.publishedIsPrevious, `${scene} · published is the previous view`).toStrictEqual(
     frozen.publishedIsPrevious,

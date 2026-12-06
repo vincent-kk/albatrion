@@ -18,6 +18,7 @@ import { labelAuthoredFunctions } from './labelAuthoredFunctions';
 import { observeHandedOut } from './observeHandedOut';
 import type { ReplayReferences } from './ReplayReferences';
 import type { ReplayFrame, ReplayScene } from './types';
+import { wrapSceneFunctions } from './wrapSceneFunctions';
 
 /**
  * Mount a fresh form and replay its operations against that same root. What the engine hands out is observed in a
@@ -62,7 +63,7 @@ type HandedOutChannels = ReturnType<typeof observeHandedOut>['channels'];
  */
 function observeReplayHandedOut(scene: ReplayScene): HandedOutChannels {
   const consumer = observeHandedOut();
-  replayOnce(scene, consumer);
+  replayOnce(wrapSceneFunctions(scene, consumer.call), consumer);
   return consumer.channels;
 }
 
@@ -102,7 +103,7 @@ function replayOnce(
     publishedIsPrevious,
     created: consumer?.created ?? judge?.created,
     internals: judge?.internals,
-    handlerCall: judge?.handlerCall,
+    handlerCall: judge?.handlerCall ?? (consumer && ((args: unknown[]) => consumer.call('expression', args))),
     freezes,
     captured: new WeakMap(),
     references,
@@ -125,6 +126,7 @@ function replayOnce(
         hasConsumer: () => !scene.recordOperationErrors,
         report(record) {
           judge?.report(record);
+          consumer?.report(record);
           reports.push(encodeReplayData(record));
         },
       },
@@ -143,6 +145,7 @@ function replayOnce(
             error.code !== FormErrorCode.RecursiveShapeDiverged))
       )
         throw error;
+      consumer?.thrown(error);
       thrown = encodeReplayData(error);
       thrownCode = error instanceof SchemaFormError ? error.code : undefined;
     }
@@ -184,6 +187,7 @@ function replayOnce(
         }
       } catch (error) {
         if (!scene.recordOperationErrors) throw error;
+        consumer?.thrown(error);
         failure = [
           error instanceof SchemaFormError,
           error instanceof Error ? error.constructor.name : undefined,
