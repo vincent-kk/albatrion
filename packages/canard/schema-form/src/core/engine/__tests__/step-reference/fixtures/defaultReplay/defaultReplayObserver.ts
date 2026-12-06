@@ -21,6 +21,8 @@ export const replayObserver: {
     compiled: Map<object, number>;
     outcomes: ReplayProperties[];
     solves: ReplayProperties[];
+    /** Per returned outcome: whether `published` is the view the operation entered with (`diagnostic ?? baseline`). */
+    publishedIsPrevious: (boolean | undefined)[];
     captured: WeakMap<object, ReplayProperties>;
     references: ReplayReferences;
     formulaCalls?: string[];
@@ -56,12 +58,17 @@ export function observeSolvedReplay(view: ReplayView): void {
 /**
  * Observe every operation return, including exits without a Solve.
  * @param outcome - Exact returned object to pass through
+ * @param previous - The view the operation entered with, `state.diagnostic ?? state.baseline`, which delivery
+ * compares `published` with to choose its path
  * @returns The original outcome
  */
-export function observeReplayOutcome<T extends object>(outcome: T): T {
+export function observeReplayOutcome<T extends object>(outcome: T, previous: unknown): T {
   const observer = replayObserver.current;
   if (!observer) throw new Error('Replay observer is not armed');
   if (observer.late) { observer.late.outcomes.push(outcome); return outcome; }
+  observer.publishedIsPrevious.push(
+    'published' in outcome ? Reflect.get(outcome, 'published') === previous : undefined,
+  );
   observer.outcomes.push(
     captureReplayProperties(
       outcome, observer.authored, observer.compiled, observer.references,
