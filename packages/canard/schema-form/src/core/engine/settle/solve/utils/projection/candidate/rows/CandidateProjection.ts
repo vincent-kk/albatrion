@@ -3,6 +3,7 @@ import type { SolveInput } from '../../../../../types/solve';
 import type { ProjectionRecipes } from '../../recipes/projectionRecipe';
 import { OccurrenceFlag } from './CheckpointRow';
 import type { CheckpointVersion } from './CheckpointRows';
+import { sameIdentityContainer } from '../../../identity/sameIdentityContainer';
 
 /** Reached paths keep named and numeric positions distinct. */
 export interface CandidateReach {
@@ -64,7 +65,7 @@ export class CandidateProjection {
           !(row.flags & OccurrenceFlag.RequiresProjection)) continue;
         const previousPath = row?.address.path;
         if (previousPath) this.mark(previousPath);
-        if (source && source.path !== previousPath) this.mark(source.path);
+        if (source && !sameIdentityContainer(source.path, previousPath)) this.mark(source.path);
       }
     for (const { path } of input.provenance) this.mark(path);
     for (const { path } of input.callerProvenance ?? []) this.mark(path);

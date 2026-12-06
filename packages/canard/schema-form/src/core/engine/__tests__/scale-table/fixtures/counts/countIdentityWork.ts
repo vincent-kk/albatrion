@@ -141,3 +141,24 @@ vi.mock(
     return { ...actual, sameCompoundValuePages };
   },
 );
+
+vi.mock(
+  '../../../../settle/solve/utils/identity/sameIdentityContainer',
+  async (importOriginal) => {
+    const actual = await importOriginal<Record<string, unknown>>();
+    const original = actual.sameIdentityContainer;
+    if (typeof original !== 'function') throw new Error('Missing sameIdentityContainer probe');
+    // The elements the fallback reads: up to the first difference, once the same-object and length tests pass.
+    const sameIdentityContainer = (...args: unknown[]) => {
+      const [before, after] = args;
+      const counts = readIdentityCounts(!!measurement.current);
+      if (counts && before !== after && Array.isArray(before) && Array.isArray(after) && before.length === after.length) {
+        let index = 0;
+        while (index < before.length && before[index] === after[index]) index++;
+        counts.containerElementsCompared += Math.min(index + 1, before.length);
+      }
+      return Reflect.apply(original, undefined, args);
+    };
+    return { ...actual, sameIdentityContainer };
+  },
+);

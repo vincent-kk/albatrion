@@ -27,6 +27,7 @@ import type { CandidateBranch, CandidateChildBindings } from './candidateBranch'
 import { readCheckpointScalar } from '../readings/readCheckpointScalar';
 import { readCheckpointContainer } from './readCheckpointContainer';
 import { sameCandidateDeclaration } from '../rows/sameCandidateDeclaration';
+import { sameIdentityContainer } from '../../../identity/sameIdentityContainer';
 
 /** Page-backed grouping that can preserve ordered geometry while changing reached children. */
 interface PageBranchEvidence {
@@ -91,7 +92,7 @@ export function readCheckpointBranch(
 
   // Geometry can be shared even where native placement allocates fresh ranks.
   const needsCurrentRank = prior.hasTransientInputs ||
-    (row.nativeRank !== undefined && row.nativeRank !== owner.rank);
+    (row.nativeRank !== undefined && !sameIdentityContainer(row.nativeRank, owner.rank));
   const prefix = state.checkpointPrefix;
   const replayState = prefix?.state ?? {
     ...state,

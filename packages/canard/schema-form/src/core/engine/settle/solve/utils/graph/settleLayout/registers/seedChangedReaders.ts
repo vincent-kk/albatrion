@@ -9,6 +9,7 @@ import { visitArrayPositions } from '../../equationDependencies/visitArrayPositi
 import { visitDescendantReaders } from '../../equationDependencies/visitDescendantReaders';
 import type { LayoutRelation } from '../relations/layoutRelation';
 import { hasInstalledFormulaRetry } from './hasInstalledFormulaRetry';
+import { sameIdentityContainer } from '../../../identity/sameIdentityContainer';
 
 /**
  * Resolve incoming checkpoint edits to the registered readers they may reach.
@@ -79,11 +80,11 @@ export function seedChangedReaders(
           if (ordinal !== undefined) visit(graph.readerIds[ordinal]);
         }
       }
-      if (previousPath && previousPath !== source?.path) markPath(previousPath);
+      if (previousPath && !sameIdentityContainer(previousPath, source?.path)) markPath(previousPath);
       if (source) {
         const id = row?.formula?.compoundReadAuthority ? Math.abs(row.formula.proof) - 1 : undefined;
         const installedReader = edits === seed.installedEdits && id !== undefined && checkpoint &&
-          source.path === previousPath && hasInstalledFormulaRetry(input, graph, graph.occurrences.ordinal(id), checkpoint)
+          sameIdentityContainer(source.path, previousPath) && hasInstalledFormulaRetry(input, graph, graph.occurrences.ordinal(id), checkpoint)
           ? id : undefined;
         markPath(source.path, installedReader);
         continue;

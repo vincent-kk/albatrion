@@ -19,6 +19,7 @@ import { readFieldSettings } from '../readFieldSettings';
 import { readPresentationFlags } from '../readPresentationFlags';
 import { retainLocalReading } from '../retainLocalReading';
 import { ViewRunSummaries } from '../ViewRunSummaries';
+import { sameIdentityContainer } from '../../identity/sameIdentityContainer';
 
 /**
  * Rebind the reading of a certified occurrence to the requesting version.
@@ -54,7 +55,7 @@ export function readBorrowedPublishedField(
       ? Object.is(capturedField?.position, parentOutput[name]) ? capturedField?.position : parentOutput[name]
       : captured.localOutput
     : localValue;
-  const reusesTypes = row.nativeTypes === prior.types;
+  const reusesTypes = sameIdentityContainer(row.nativeTypes, prior.types);
   if (local && reusesTypes && !observations.affectedFlags?.has(prior.instance) &&
     row.source?.instance === prior.instance &&
     !!(row.flags & OccurrenceFlag.ScalarReading) && !(row.flags & OccurrenceFlag.RequiresProjection) &&
