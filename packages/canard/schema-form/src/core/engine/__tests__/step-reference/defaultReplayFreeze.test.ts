@@ -74,6 +74,8 @@ const proxiesSkipped = new Map<string, number>([
   ["a kept terminal slot under a branch projection across three operations", 43],
   ["a dormant-only range after the load start", 43],
   ["audit 3: a box opened in an earlier operation, then another box opens", 73],
+  ["an inactive value resolver receives the leaving object", 2],
+  ["a validator guard receives the value object", 0],
 ]);
 
 /** Readings each scene hands out as proxies (CheckpointReadings); each is frozen through its proxy. */
@@ -141,6 +143,8 @@ const readingProxies = new Map<string, number>([
   ["a kept terminal slot under a branch projection across three operations", 101],
   ["a dormant-only range after the load start", 82],
   ["audit 3: a box opened in an earlier operation, then another box opens", 170],
+  ["an inactive value resolver receives the leaving object", 10],
+  ["a validator guard receives the value object", 13],
 ]);
 
 /**

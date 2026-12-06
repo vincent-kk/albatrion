@@ -1,3 +1,4 @@
+import { authoredCallReplayScenes } from './authoredCallReplayScenes';
 import { eligibilityReplayScenes } from './eligibilityReplayScenes';
 import { outputLayoutReplayScenes } from './outputLayoutReplayScenes';
 import { outputPathReplayScenes } from './outputPathReplayScenes';
@@ -96,7 +97,7 @@ export const replayCorpus = {
     ['refused default', 'defaultReplay.test.ts'],
     ['fixed reach beside unrelated gated siblings (page-row work)', 'gatedCheckpointRows.test.ts'],
   ],
-  reachedView: [...reachedViewReplays, ...publicationSpliceReplays, ...flagFailureReplays, ...notLiveReplayScenes, ...soleInvalidationScenes, ...orderShiftReplayScenes, ...orderTermReplayScenes, ...loadTypeLifetimeReplayScenes, ...borrowAuditReplayScenes, ...taintReplayScenes, ...borrowedContentReplayScenes, ...openingCoverageReplayScenes, ...borrowAuditCoverageScenes],
+  reachedView: [...reachedViewReplays, ...publicationSpliceReplays, ...flagFailureReplays, ...notLiveReplayScenes, ...soleInvalidationScenes, ...orderShiftReplayScenes, ...orderTermReplayScenes, ...loadTypeLifetimeReplayScenes, ...borrowAuditReplayScenes, ...taintReplayScenes, ...borrowedContentReplayScenes, ...openingCoverageReplayScenes, ...borrowAuditCoverageScenes, ...authoredCallReplayScenes],
   lateStages: lateStageReplays,
   borrowedFormulas: borrowedFormulaReplays,
   compoundFormulas: [
