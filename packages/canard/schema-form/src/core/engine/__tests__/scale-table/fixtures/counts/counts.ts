@@ -62,6 +62,8 @@ export interface WorkCounts {
   publicationFieldVisits: number;
   /** Rank reads of a lifetime through a publication order's parent links. */
   orderRankWalks: number;
+  /** Those rank reads started by the publication draft resolving a predecessor rank. */
+  draftRankWalks: number;
   /** Sum of the publication index walk and field publications. */
   publicationVisits: number;
   /** Records scanned in commit planning, interaction processing and installation. */
@@ -84,4 +86,5 @@ export const measurement: {
   isMeasuringLoop?: boolean;
   isBindingInitialProjection?: boolean;
   isReadingSource?: boolean;
+  isRankingDraft?: boolean;
 } = {};

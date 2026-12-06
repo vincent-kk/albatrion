@@ -45,6 +45,7 @@ export function measureScenario(
     publicationIndexVisits: 0,
     publicationFieldVisits: 0,
     orderRankWalks: 0,
+    draftRankWalks: 0,
     publicationVisits: 0,
     commitRecordVisits: 0,
     deliveryQueueVisits: 0,
@@ -80,5 +81,6 @@ export function measureScenario(
     measurement.isMeasuringLoop = false;
     measurement.isBindingInitialProjection = false;
     measurement.isReadingSource = false;
+    measurement.isRankingDraft = false;
   }
 }

@@ -49,6 +49,8 @@ export const workNotes = {
     'Counts calls publishing one field reading. Other publication passes are excluded.',
   orderRankWalks:
     'Counts PublicationOrder.position calls, each walking parent links from one lifetime to the root. Range reads and link writes are excluded.',
+  draftRankWalks:
+    'Counts the orderRankWalks started inside PublicationDraft.__priorRank__. Slot lookups and other order readers are excluded.',
   publicationVisits:
     'Adds publication index and field visits. Ancillary publication passes are excluded.',
   commitRecordVisits:

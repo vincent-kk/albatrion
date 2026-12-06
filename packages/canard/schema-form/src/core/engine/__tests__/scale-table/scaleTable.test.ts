@@ -139,7 +139,8 @@ it('counts the work of one changed record and one subscriber by hand', () => {
     dependencyWriterLookups: 0,
     publicationIndexVisits: 1,
     publicationFieldVisits: 1,
-    orderRankWalks: 3,
+    orderRankWalks: 2,
+    draftRankWalks: 0,
     publicationVisits: 2,
     // The selected slot directory supplies unchanged lifetimes without reading their commit rows.
     commitRecordVisits: 3,
@@ -214,6 +215,19 @@ it('walks a prior publication rank only for each published record and each reach
       counts.publicationFieldVisits + invalidatedRecords + reachedChildLayouts,
     );
   }
+});
+
+it('resolves draft ranks from the predecessor cursor except where the traversal leaves predecessor order', () => {
+  // A draft walk happens only for a lifetime born in this Solve and for a rank resolved neither
+  // at the cursor nor at the look-ahead, which is where the traversal leaves predecessor order
+  // (at most entering and leaving the one reached run); neither scenario reads another slot.
+  const bounds = { 'subtree-reset': 0 + 2 + 0, 'array-front-insert': 1 + 2 + 0 } as const;
+  for (const [name, bound] of Object.entries(bounds))
+    for (const size of [64, 256]) {
+      const counts = measureScenario(scenarios[name as keyof typeof bounds](size));
+      if (counts === 'over the time cap') throw new Error(counts);
+      expect(counts.draftRankWalks, `${name} at size ${size}`).toBeLessThanOrEqual(bound);
+    }
 });
 
 it('retains the edgeless relation and evaluates only the reached formula after a leaf write', () => {
