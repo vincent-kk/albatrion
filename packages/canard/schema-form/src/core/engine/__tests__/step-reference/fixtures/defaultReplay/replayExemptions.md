@@ -7,5 +7,6 @@
 | `Error.stack` | Base `name`, `message` and remaining own keys. The stack includes bundle locations. |
 | Function implementation metadata | Base reference partition and shared authored function identity. Compiled function text includes bundle bindings. |
 | Object identity in the three `compareProperties` calls of `compareDefaultReplay.ts` (view, solved, outcome) | Base values, order and key sets. Every other capture, the late views and outcomes included, keeps its object labels. |
+| Object identity of a node's `__selectedDeclarationIds__` in the handed-out node channel (`observeHandedOut.ts`) | Base content. The node holds its own copy, kept while its content is equal; the base assigns the reading's array raw, so it cannot be this identity's oracle. `defaultReplaySelectedIds.test.ts` judges it against the tip with borrowing off. Only this property name on a node: payloads, values and every other node property keep exact identity. |
 
 Every solved and outcome own key is compared. There are currently no unit-added keys with a derived base expression.
