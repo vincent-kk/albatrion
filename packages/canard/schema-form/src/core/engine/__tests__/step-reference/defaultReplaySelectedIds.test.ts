@@ -6,15 +6,14 @@ import { createCoverageProbe } from './fixtures/defaultReplay/intervalCoverage/c
 import { replayCorpus } from './fixtures/defaultReplay/replayCorpus';
 
 /**
- * Borrowing off: the candidate never receives the predecessor's pages, and the view neither borrows intervals of
- * the previous runs nor the previous load's contributors. Each anchor is replaced exactly once.
+ * Borrowing off: the candidate never receives the predecessor's pages, and the view borrows no interval of the
+ * previous runs. Each anchor is replaced exactly once.
  */
 const borrowSwitches: Readonly<Record<string, readonly (readonly [string, string])[]>> = {
   'core/engine/settle/solve/utils/graph/settleEquations.ts': [[
     '  const beforePages = beforeFields instanceof CheckpointReadings',
     '  const beforePages = undefined && beforeFields instanceof CheckpointReadings']],
   'core/engine/settle/solve/utils/view/collectSolvedView.ts': [
-    ['  const borrowsLoad = beforeTypes instanceof PreorderContributors;', '  const borrowsLoad = false && beforeTypes instanceof PreorderContributors;'],
     ['  const canBorrow = !!previousRuns && collectsAdvances;', '  const canBorrow = false && !!previousRuns && collectsAdvances;'],
   ],
 };

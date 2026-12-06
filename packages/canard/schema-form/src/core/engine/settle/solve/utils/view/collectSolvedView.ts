@@ -59,7 +59,8 @@ import { createSolvedView } from './createSolvedView';
 import { readOpeningScopeChanges } from './utils/readOpeningScopeChanges';
 import { createViewContributors } from './utils/createViewContributors';
 import { createBorrowedObservations } from './utils/createBorrowedObservations';
-import { bindBorrowedLoadTypes } from './utils/bindBorrowedLoadTypes';
+import { LoadOccurrenceMap } from './utils/LoadOccurrenceMap';
+import { LoadOccurrences } from './utils/LoadOccurrences';
 import { bindPublicationInputs } from '../projection/publication/bindPublicationInputs';
 import { bindBorrowedAttachmentContexts } from './utils/bindBorrowedAttachmentContexts';
 import { readActiveGatedBranches } from './readActiveGatedBranches';
@@ -89,10 +90,8 @@ let openingId = 0;
 const viewContributions = new WeakMap<object, Pick<PredecessorContributors, 'terminal'> & {
   paths: PreorderContributors<InstanceId>;
   loads: SolvedContributors['loads'];
-  types: SolvedContributors['types'] | undefined;
-  strategies: SolvedContributors['strategies'] | undefined;
+  dormant: SolvedContributors['dormant'];
   openingInputs: ReadonlyMap<string, LoadProtection>;
-  loadStart: number | undefined;
 }>();
 
 /**
@@ -142,30 +141,22 @@ export const collectSolvedView = (
   const previousRuns = beforeReadings instanceof CheckpointReadings &&
     beforeCheckpoint?.live === checkpoint.predecessor?.live
       ? ViewRunSummaries.get(beforeReadings) : undefined;
-  const beforeTypes = previous?.types;
-  const beforeStrategies = previous?.strategies;
   const opening = readOpeningScopeChanges(input.strategyOpenings, previous?.openingInputs);
-  const priorLoadStart = previous?.loadStart;
-  const borrowsLoad = beforeTypes instanceof PreorderContributors;
-  const sharesLoadStart = !load && previousRuns?.loadAtEntry === false && opening.changed.size === 0;
   const instancesByPath = new PreorderContributors<InstanceId>(previous?.paths);
   const contributors = createViewContributors({
     terminal: previous?.terminal,
     loads: previous?.loads,
     attachments: previousRuns?.attachments,
-    types: borrowsLoad ? beforeTypes : undefined,
-    strategies: borrowsLoad && beforeStrategies instanceof PreorderContributors
-      ? beforeStrategies : undefined,
+    dormant: previous?.dormant,
   }, instancesByPath);
   const flagFacts = new PreorderContributors<FlagOccurrence>(previousRuns?.flags);
   const flagReaders = new FlagReaderIndex(previousRuns?.flagReaders);
-  const runs = new ViewRunSummaries(contributors.attachments, flagReaders, flagFacts, !!load);
+  const runs = new ViewRunSummaries(contributors.attachments, flagReaders, flagFacts);
   const provisionalSlots = checkpoint.bindings.openProvisionalBindings(previousView?.instancesBySlot);
   const editors = [...Object.values(contributors), flagFacts, provisionalSlots];
-  let loadTypes = load && contributors.types;
-  let loadStart = load ? 0 : undefined;
-  let loadStrategies: typeof contributors.strategies | undefined;
-  const { attachments, loads: activeOpeningLoads, openings, terminal: terminalSources } = contributors;
+  // Rule P4: the least position of a visited opening; a forwarded opening load joins after the traversal.
+  let firstOpening: number | undefined;
+  const { attachments, loads: activeOpeningLoads, openings, terminal: terminalSources, dormant } = contributors;
   const contexts = new AttachmentContexts();
   const expressions = readExpressionIndex(input.blueprint);
   const lineageAdvances: LineageAdvance[] = [];
@@ -213,7 +204,6 @@ export const collectSolvedView = (
   };
   const pending: (FieldFrame | (() => void))[] = [{ field: root, canAllocate: true, isOverwritten: false, priorPreorder: 0 }];
   const borrowed: BorrowedRunReading[] = [];
-  const borrowedTypes: BorrowedRunReading[] = [];
   let borrowedCount = 0;
   const canBorrow = !!previousRuns && collectsAdvances;
   const changedFormulas = canBorrow
@@ -272,20 +262,13 @@ export const collectSolvedView = (
     const occurrence = String(ordinal++);
     const openingLoad = field.isLive ? field.openingLoad : undefined;
     const openingChanged = current.openingChanged || opening.changed.has(source.slot) || field.opening !== undefined;
-    if (!loadTypes && (field.opening || openingLoad)) {
-      loadTypes = contributors.types;
-      loadStart = ordinal - 1;
-    }
+    if (firstOpening === undefined && (field.opening || openingLoad)) firstOpening = ordinal - 1;
     if (openingLoad) activeOpeningLoads.set(readOpeningIdentity(openingLoad), openingLoad);
     if (field.isLive && field.terminalSource)
       terminalSources.set(source.slot, field.terminalSource);
-    if (loadTypes && field.template.kind !== 'virtual') {
-      const canSetStrategy = field.isLive || !loadTypes.has(field.pointer);
-      loadTypes.set(field.pointer, field.types, field.isLive);
-      const ownership = canSetStrategy && readSlotStrategy(source, field.strategy);
-      if (ownership)
-        (loadStrategies ??= contributors.strategies).set(field.pointer, ownership);
-    }
+    // Rule P2: a live occurrence's type and strategy are read later through the paths channel (rule P1).
+    if (!field.isLive && field.template.kind !== 'virtual')
+      dormant.set(field.pointer, { types: field.types, strategy: readSlotStrategy(source, field.strategy) });
     if (current.isOverwritten ||
       (source.instance !== undefined && checkpoint.hasReading(source.instance)) ||
       field.transition || field.opening)
@@ -530,18 +513,11 @@ export const collectSolvedView = (
           const liveEnd = live + (until - first) * liveWidth;
           const startLive = checkpoint.publicationCount;
           const preorderEnd = preorder + (until - first) * preorderWidth;
-          const matchingPrefix = borrowsLoad && priorLoadStart !== undefined && priorLoadStart <= preorder;
-          if ((!loadTypes || matchingPrefix) && segment.eligible && checkpoint.borrowPublication(live, liveEnd)) {
-            if (!loadTypes && borrowsLoad && sharesLoadStart && priorLoadStart !== undefined &&
-              priorLoadStart >= preorder && priorLoadStart < preorderEnd) {
-              loadTypes = contributors.types;
-              loadStart = ordinal + Math.max(0, priorLoadStart - preorder);
-            }
+          // Rule P5: a load start before the segment changes nothing inside it.
+          if (segment.eligible && checkpoint.borrowPublication(live, liveEnd)) {
             const startPreorder = ordinal;
             const liveShift = startLive - live;
             const preorderShift = startPreorder - preorder;
-            const forwards = (editor: (typeof editors)[number]) =>
-              loadTypes !== undefined || (editor !== contributors.types && editor !== contributors.strategies);
             let priorPosition = preorder;
             for (const [key, occurrence] of affectedFlags?.entries(
               String(preorder).padStart(16, '0'), String(preorderEnd).padStart(16, '0'),
@@ -552,7 +528,7 @@ export const collectSolvedView = (
                 flagEvaluator.share(() => readSharedFlagReports(priorFlags, from, position));
               }
               for (const editor of editors)
-                editor.advanceFrom(priorPosition, position + 1 - priorPosition, forwards(editor));
+                editor.advanceFrom(priorPosition, position + 1 - priorPosition);
               priorPosition = position + 1;
               ordinal = priorPosition + preorderShift;
               const flagOwner = bindRunOccurrence(direct, segment, readPrevious, 'preorder')(position);
@@ -572,16 +548,11 @@ export const collectSolvedView = (
             }
             if (preorderEnd > priorPosition)
               for (const editor of editors)
-                editor.advanceFrom(priorPosition, preorderEnd - priorPosition, forwards(editor));
+                editor.advanceFrom(priorPosition, preorderEnd - priorPosition);
             ordinal = preorderEnd + preorderShift;
             if (liveEnd > live)
               borrowed.push({
                 from: startLive, until: liveEnd + liveShift,
-              });
-            if (loadTypes)
-              borrowedTypes.push({
-                from: startPreorder,
-                until: ordinal,
               });
             borrowedCount += liveEnd - live;
             builder.add({ ...segment, preorder: startPreorder, live: startLive });
@@ -612,7 +583,9 @@ export const collectSolvedView = (
       });
   }
   for (const editor of editors) editor.finish();
-  if (contributors.strategies.size) loadStrategies = contributors.strategies;
+  const forwardedOpening = activeOpeningLoads.readRange(0, Infinity).next().value?.[0];
+  const loadStart = load ? 0 : firstOpening === undefined ? forwardedOpening
+    : forwardedOpening === undefined ? firstOpening : Math.min(firstOpening, forwardedOpening);
   const derivedAdvance = advanceDepths.flat();
   const retire = (instance: InstanceId) => {
     flagReaders.forget(instance);
@@ -620,7 +593,7 @@ export const collectSolvedView = (
       derivedAdvance.push({ instance, key: undefined });
   };
   if (publicationCapture.current?.hasNativeObservations)
-    bindPublicationInputs(captures, checkpoint, rootOutput, loadTypes !== undefined);
+    bindPublicationInputs(captures, checkpoint, rootOutput, loadStart !== undefined);
   const coordinates = checkpoint.finishCoordinates(true, retire,
     collectsAdvances && unclaimedInput > 0 ? suppliedPrior : undefined);
   const fields = new CheckpointReadings(coordinates, instancesBySlot, {
@@ -630,7 +603,11 @@ export const collectSolvedView = (
   }, borrowedCount ? checkpoint.openBorrowedReadings() : undefined, borrowedCount
     ? createBorrowedObservations(captures, rootOutput, expressions, flagEvaluator.read, flagFacts, affectedFlagInstances, borrowed, borrowedCount)
     : undefined);
-  if (loadTypes && borrowedTypes.length) bindBorrowedLoadTypes(loadTypes, borrowedTypes, fields, instancesByPath);
+  // Rule P3 and Decision 5: a Solve with a load start publishes both keyed readers; one without publishes neither.
+  const occurrences = loadStart === undefined ? undefined : new LoadOccurrences(instancesByPath, dormant, fields, loadStart);
+  const loadTypes = occurrences && new LoadOccurrenceMap(() => occurrences.keys(), (key) => occurrences.readType(key));
+  const loadStrategies = occurrences &&
+    new LoadOccurrenceMap(() => occurrences.keys(), (key) => occurrences.readStrategy(key));
   contexts.bindFields(fields);
   if (borrowed.length && attachments.size)
     bindBorrowedAttachmentContexts(fields, attachments, contexts);
@@ -694,8 +671,8 @@ export const collectSolvedView = (
     );
   viewContributions.set(fields, {
     terminal: terminalSources, paths: instancesByPath,
-    loads: activeOpeningLoads, types: loadTypes, strategies: loadStrategies,
-    openingInputs: opening.next, loadStart,
+    loads: activeOpeningLoads, dormant,
+    openingInputs: opening.next,
   });
   return {
     view,

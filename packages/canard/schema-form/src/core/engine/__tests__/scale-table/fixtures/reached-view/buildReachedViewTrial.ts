@@ -78,8 +78,14 @@ export async function buildReachedViewTrial(baseline?: string): Promise<typeof m
         } else if (file === 'solve/utils/view/collectSolvedView.ts') {
           replace('    if (openingLoad) activeOpeningLoads.set(readOpeningIdentity(openingLoad), openingLoad);', `
             if (openingLoad) activeOpeningLoads.set(readOpeningIdentity(openingLoad), openingLoad);
+            if (reachedViewTrialState.current) reachedViewTrialState.visitedPositions.push(ordinal - 1);`);
+          // The load start is known once the traversal ends (rule P4); count this Solve's visits at or after it.
+          replace('  const coordinates = checkpoint.finishCoordinates(', `
             if (reachedViewTrialState.current && loadStart !== undefined)
-              reachedViewTrialState.current.fieldsVisitedAfterLoadStart++;`);
+              reachedViewTrialState.current.fieldsVisitedAfterLoadStart +=
+                reachedViewTrialState.visitedPositions.filter((position) => position >= loadStart).length;
+            reachedViewTrialState.visitedPositions = [];
+            const coordinates = checkpoint.finishCoordinates(`);
           replace('field: children[index],', `
             field: ((child) => {
               const counts = reachedViewTrialState.current;

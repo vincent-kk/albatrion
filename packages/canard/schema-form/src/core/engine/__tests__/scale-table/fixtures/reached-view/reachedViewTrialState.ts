@@ -81,4 +81,6 @@ export const reachedViewTrialState: {
   linkDepth: number;
   contributorDepth: number;
   reached: readonly (readonly (string | number)[])[];
-} = { nativeDepth: 0, observationDepth: 0, formulaComparisonDepth: 0, linkDepth: 0, contributorDepth: 0, reached: [] };
+  /** Positions the current Solve's view visited, counted against its load start when the traversal ends. */
+  visitedPositions: number[];
+} = { nativeDepth: 0, observationDepth: 0, formulaComparisonDepth: 0, linkDepth: 0, contributorDepth: 0, reached: [], visitedPositions: [] };
