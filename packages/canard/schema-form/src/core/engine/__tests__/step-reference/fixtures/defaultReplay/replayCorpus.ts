@@ -15,6 +15,7 @@ import { lateStageReplays } from './lateStageReplays';
 import { notLiveReplayScenes } from './notLiveReplayScenes';
 import { publicationSpliceReplays } from './publicationSpliceReplays';
 import { reachedViewReplays } from './reachedViewReplays';
+import { soleInvalidationScenes } from './soleInvalidationScenes';
 import type { ReplayScene } from './types';
 
 /** Shape ledger and wiring to the replay cases, with previous independent pins retained. */
@@ -87,7 +88,7 @@ export const replayCorpus = {
     ['refused default', 'defaultReplay.test.ts'],
     ['fixed reach beside unrelated gated siblings (page-row work)', 'gatedCheckpointRows.test.ts'],
   ],
-  reachedView: [...reachedViewReplays, ...publicationSpliceReplays, ...flagFailureReplays, ...notLiveReplayScenes],
+  reachedView: [...reachedViewReplays, ...publicationSpliceReplays, ...flagFailureReplays, ...notLiveReplayScenes, ...soleInvalidationScenes],
   lateStages: lateStageReplays,
   borrowedFormulas: borrowedFormulaReplays,
   compoundFormulas: [
