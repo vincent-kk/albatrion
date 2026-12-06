@@ -180,5 +180,5 @@ export async function buildDefaultReplay(
   if (!probe || probe.changesEngine) return replay;
   const probed = replay;
   const plain = await buildDefaultReplay(variant);
-  return (scene) => probed(scene, (again) => plain(again).handedOut);
+  return (scene, _observe, judges) => probed(scene, (again) => plain(again).handedOut, judges);
 }
