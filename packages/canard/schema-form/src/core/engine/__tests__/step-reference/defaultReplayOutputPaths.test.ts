@@ -9,7 +9,7 @@ import { outputPathReplayScenes } from './fixtures/defaultReplay/outputPathRepla
 let replays: Promise<Awaited<ReturnType<typeof buildDefaultReplay>>[]> | undefined;
 let hiddenAncestors = 0;
 
-it.each([...outputPathReplayScenes, ...eligibilityReplayScenes, ...outputLayoutReplayScenes])('keeps selected output and parent aliases when %s', async (name, scene) => {
+it.each([...outputPathReplayScenes, ...eligibilityReplayScenes, ...outputLayoutReplayScenes])('keeps selected outputs, parent output values and handed-out objects as the base does when %s', async (name, scene) => {
   const [frozen, current] = await (replays ??= Promise.all([
     buildDefaultReplay('frozen'),
     buildDefaultReplay('current', {

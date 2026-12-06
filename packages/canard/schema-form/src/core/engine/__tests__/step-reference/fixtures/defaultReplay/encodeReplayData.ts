@@ -1,5 +1,6 @@
 /**
- * Snapshot structured engine values, preserving encounter order and optional alias identities.
+ * Snapshot structured engine values, preserving encounter order and, with `identity`, the object labels an observer
+ * reads: handed-out objects and handler contexts. Internal values use encodeReplayStructure.
  * @param value - One reading, decision, or diagnostic payload
  * @param identity - Optional allocation labels local to the replay
  * @param seen - References already expanded in this snapshot
