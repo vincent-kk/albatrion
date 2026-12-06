@@ -1,6 +1,6 @@
 import type { PageEditor } from '../../../checkpoint/PageEditor';
 import { PageVersion } from '../../../checkpoint/PageVersion';
-import { CheckpointRadix } from './CheckpointRadix';
+import { KeyDirectory } from './KeyDirectory';
 import { buildPublication } from './utils/publication/buildPublication';
 import { createPublicationGap } from './utils/publication/createPublicationGap';
 import { joinPublication } from './utils/publication/joinPublication';
@@ -45,9 +45,9 @@ export class PreorderContributors<Value> extends Map<string, Value> {
   private __sequence__: PublicationNode | undefined;
   private __handles__: PageVersion<Contribution<Value>>;
   private __links__: PublicationLinks;
-  private __keys__: CheckpointRadix<readonly number[]>;
+  private __keys__: KeyDirectory<readonly number[]>;
   /** Keys with two or more handles: the only ones a reordering of forwarded intervals can reorder. */
-  private __multiple__: CheckpointRadix<true>;
+  private __multiple__: KeyDirectory<true>;
   /** An editor's handle store, opened from the predecessor's: fresh claims are written here at once. */
   private __handleEditor__: PageEditor<Contribution<Value>> | undefined;
   private readonly __positional__: boolean;
@@ -93,8 +93,8 @@ export class PreorderContributors<Value> extends Map<string, Value> {
     // Predecessor ids stay occupied until finish, so a fresh id never meets a forwarded handle.
     this.__handleEditor__ = visible ? undefined : (previous?.__handles__ ?? this.__handles__).edit();
     this.__links__ = (visible && previous?.__links__) || new PublicationLinks();
-    this.__keys__ = (visible && previous?.__keys__) || new CheckpointRadix();
-    this.__multiple__ = (visible && previous?.__multiple__) || new CheckpointRadix();
+    this.__keys__ = (visible && previous?.__keys__) || new KeyDirectory<readonly number[]>();
+    this.__multiple__ = (visible && previous?.__multiple__) || new KeyDirectory<true>();
     if (visible && previous) this.__ordinal__ = previous.__ordinal__;
   }
 
@@ -213,8 +213,12 @@ export class PreorderContributors<Value> extends Map<string, Value> {
     this.__handles__ = handles.seal();
     this.__links__ = links.seal();
     if (!this.__positional__) {
-      this.__keys__ = this.__keys__.with(key, undefined);
-      this.__multiple__ = this.__multiple__.with(key, undefined);
+      const keys = this.__keys__.edit();
+      const multiple = this.__multiple__.edit();
+      keys.write(key, undefined);
+      multiple.write(key, undefined);
+      this.__keys__ = keys.seal();
+      this.__multiple__ = multiple.seal();
     }
   }
 
@@ -531,22 +535,22 @@ export class PreorderContributors<Value> extends Map<string, Value> {
   private __sealFromSequence__(sequence: PublicationNode | undefined): void {
     const handles = new PageVersion<Contribution<Value>>(undefined, true).edit();
     const links = new PublicationLinks().edit();
-    let keys = new CheckpointRadix<readonly number[]>();
-    let multiple = new CheckpointRadix<true>();
+    const keys = new KeyDirectory<readonly number[]>().edit();
+    const multiple = new KeyDirectory<true>().edit();
     for (const [, id] of readPublicationEntries(sequence, 0, Infinity)) {
       const claim = this.__claim__(id);
       if (!claim) continue;
       handles.write(id, claim);
       if (this.__positional__) continue;
       const ids = keys.get(claim.key);
-      keys = keys.with(claim.key, ids ? [...ids, id] : [id]);
-      if (ids) multiple = multiple.with(claim.key, true);
+      keys.write(claim.key, ids ? [...ids, id] : [id]);
+      if (ids) multiple.write(claim.key, true);
     }
     this.__relink__(sequence, links);
     this.__handles__ = handles.seal();
     this.__links__ = links.seal();
-    this.__keys__ = keys;
-    this.__multiple__ = multiple;
+    this.__keys__ = keys.seal();
+    this.__multiple__ = multiple.seal();
   }
 
   /**
@@ -569,18 +573,18 @@ export class PreorderContributors<Value> extends Map<string, Value> {
     }
     for (const [, { claim }] of this.__fresh__) touched.add(claim.key);
     if (!this.__isMonotonic__) for (const [key] of previous.__multiple__.entries()) touched.add(key);
-    let keys = previous.__keys__;
-    let multiple = previous.__multiple__;
+    const keys = previous.__keys__.edit();
+    const multiple = previous.__multiple__.edit();
     if (!this.__positional__)
       for (const key of touched) {
         const ids = this.__orderKey__(key, previous, droppedIds);
-        keys = keys.with(key, ids.length ? ids : undefined);
-        multiple = multiple.with(key, ids.length > 1 ? true : undefined);
+        keys.write(key, ids.length ? ids : undefined);
+        multiple.write(key, ids.length > 1 ? true : undefined);
       }
     this.__handles__ = handles.seal();
     this.__links__ = links.seal();
-    this.__keys__ = keys;
-    this.__multiple__ = multiple;
+    this.__keys__ = keys.seal();
+    this.__multiple__ = multiple.seal();
   }
 
   /**
@@ -649,14 +653,18 @@ export class PreorderContributors<Value> extends Map<string, Value> {
     const [replaced] = this.__reseal__(this, sequence, (id) => id === claim.id, handles, links);
     const replacedKey = replaced === undefined ? undefined : this.__handles__.read(replaced)?.key;
     if (!this.__positional__) {
+      const keys = this.__keys__.edit();
+      const multiple = this.__multiple__.edit();
       if (replacedKey !== undefined) {
-        const rest = (this.__keys__.get(replacedKey) ?? []).filter((id) => id !== replaced);
-        this.__keys__ = this.__keys__.with(replacedKey, rest.length ? rest : undefined);
-        this.__multiple__ = this.__multiple__.with(replacedKey, rest.length > 1 ? true : undefined);
+        const rest = (keys.get(replacedKey) ?? []).filter((id) => id !== replaced);
+        keys.write(replacedKey, rest.length ? rest : undefined);
+        multiple.write(replacedKey, rest.length > 1 ? true : undefined);
       }
-      const ids = [...this.__keys__.get(claim.key) ?? [], claim.id];
-      this.__keys__ = this.__keys__.with(claim.key, ids);
-      this.__multiple__ = this.__multiple__.with(claim.key, ids.length > 1 ? true : undefined);
+      const ids = [...keys.get(claim.key) ?? [], claim.id];
+      keys.write(claim.key, ids);
+      multiple.write(claim.key, ids.length > 1 ? true : undefined);
+      this.__keys__ = keys.seal();
+      this.__multiple__ = multiple.seal();
     }
     this.__sequence__ = sequence;
     this.__handles__ = handles.seal();

@@ -2,7 +2,7 @@
 export interface OrderTermCounts {
   /** PublicationOrder.position calls started while CheckpointReadings observes a lifetime. */
   viewRankWalks: number;
-  /** Radix nodes CheckpointRadix.with allocates while a contributor version edits or seals its key directories. */
+  /** Previously shared bitmap nodes copied by an owning key directory editor. */
   directoryNodeCopies: number;
   /** Completed exact-key directory reads, including misses. */
   directoryLookups: number;
@@ -21,9 +21,6 @@ export interface OrderTermCounts {
 export const orderTerms: {
   current?: OrderTermCounts;
   isReadingView?: boolean;
-  isWritingDirectory?: boolean;
-  isReadingDirectory?: boolean;
-  isTraversingRadix?: boolean;
 } = {};
 
 /** @returns A zeroed record. */

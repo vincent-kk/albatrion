@@ -130,8 +130,6 @@ vi.mock(
       if (measurement.current) measurement.current.contributorPositionReads++;
       return call();
     });
-    for (const member of ['__idsOf__', '__sealFromSequence__', '__orderKey__', '__overwriteSealed__'])
-      wrapMember(actual, 'PreorderContributors', member, (call) => withOrderTermFlag('isReadingDirectory', call));
     // The dropped handles are the predecessor handles a seal reads because this version does not keep them.
     wrapMember(actual, 'PreorderContributors', '__clear__', (call) => {
       const dropped = call();
@@ -169,7 +167,7 @@ vi.mock(
  * @param call - The original call
  * @returns Its result.
  */
-function withOrderTermFlag(flag: 'isReadingView' | 'isWritingDirectory' | 'isReadingDirectory' | 'isTraversingRadix', call: () => unknown): unknown {
+function withOrderTermFlag(flag: 'isReadingView', call: () => unknown): unknown {
   const outer = orderTerms[flag];
   orderTerms[flag] = true;
   try {
@@ -189,65 +187,43 @@ vi.mock(
   },
 );
 
-vi.mock(
-  '../../../../settle/solve/utils/projection/candidate/rows/CheckpointRadix',
-  async (importOriginal) => {
-    const actual = await importOriginal<Record<string, unknown>>();
-    const prototype = Reflect.get(actual.CheckpointRadix as object, 'prototype') as object;
-    const get = Reflect.get(prototype, 'get');
-    if (typeof get !== 'function') throw new Error('Missing CheckpointRadix.get probe');
-    Reflect.set(prototype, 'get', function (this: object, ...args: unknown[]) {
-      const terms = measurement.current && orderTerms.isReadingDirectory && orderTerms.current;
-      if (!terms) return Reflect.apply(get, this, args);
-      terms.directoryLookups++;
-      // The radix leaf is the final hop. rightBit counts each branch along the actual lookup.
-      if (Reflect.get(this, '__root__')) terms.directoryReadHops++;
-      return withOrderTermFlag('isTraversingRadix', () => Reflect.apply(get, this, args));
-    });
-    const write = Reflect.get(prototype, 'with');
-    if (typeof write !== 'function') throw new Error('Missing CheckpointRadix.with probe');
-    Reflect.set(prototype, 'with', function (this: object, ...args: unknown[]) {
-      const result: unknown = withOrderTermFlag('isWritingDirectory', () => Reflect.apply(write, this, args));
-      // A changed directory holding a value allocates the leaf for it.
-      if (measurement.current && orderTerms.current && measurement.isBuildingSequence && result !== this && args[1] !== undefined)
-        orderTerms.current.directoryNodeCopies++;
-      return result;
-    });
-    return actual;
-  },
-);
-
-vi.mock(
-  '../../../../settle/solve/utils/projection/candidate/rows/utils/radix/branch',
-  async (importOriginal) => {
-    const actual = await importOriginal<Record<string, unknown>>();
-    const branch = actual.branch;
-    if (typeof branch !== 'function') throw new Error('Missing radix branch probe');
-    return {
-      ...actual,
-      branch: (...args: unknown[]) => {
-        if (measurement.current && orderTerms.current && measurement.isBuildingSequence && orderTerms.isWritingDirectory)
-          orderTerms.current.directoryNodeCopies++;
-        return Reflect.apply(branch, undefined, args);
-      },
-    };
-  },
-);
+vi.mock('../../../../settle/solve/utils/projection/candidate/rows/utils/directory/copyDirectoryNode', async (importOriginal) => {
+  const actual = await importOriginal<Record<string, unknown>>();
+  const original = actual.copyDirectoryNode;
+  if (typeof original !== 'function') throw new Error('Missing copyDirectoryNode probe');
+  return {
+    ...actual,
+    copyDirectoryNode: (...args: unknown[]) => {
+      if (measurement.current && orderTerms.current) orderTerms.current.directoryNodeCopies++;
+      return Reflect.apply(original, undefined, args);
+    },
+  };
+});
 
 
-vi.mock(
-  '../../../../settle/solve/utils/projection/candidate/rows/utils/radix/rightBit',
-  async (importOriginal) => {
-    const actual = await importOriginal<Record<string, unknown>>();
-    const rightBit = actual.rightBit;
-    if (typeof rightBit !== 'function') throw new Error('Missing radix rightBit probe');
-    return {
-      ...actual,
-      rightBit: (...args: unknown[]) => {
-        if (measurement.current && orderTerms.current && orderTerms.isTraversingRadix)
-          orderTerms.current.directoryReadHops++;
-        return Reflect.apply(rightBit, undefined, args);
-      },
-    };
-  },
-);
+vi.mock('../../../../settle/solve/utils/projection/candidate/rows/utils/directory/readDirectoryEntry', async (importOriginal) => {
+  const actual = await importOriginal<Record<string, unknown>>();
+  const original = actual.readDirectoryEntry;
+  if (typeof original !== 'function') throw new Error('Missing readDirectoryEntry probe');
+  return {
+    ...actual,
+    readDirectoryEntry: (...args: unknown[]) => {
+      if (measurement.current && orderTerms.current) orderTerms.current.directoryLookups++;
+      return Reflect.apply(original, undefined, args);
+    },
+  };
+});
+
+
+vi.mock('../../../../settle/solve/utils/projection/candidate/rows/utils/directory/readDirectorySlot', async (importOriginal) => {
+  const actual = await importOriginal<Record<string, unknown>>();
+  const original = actual.readDirectorySlot;
+  if (typeof original !== 'function') throw new Error('Missing readDirectorySlot probe');
+  return {
+    ...actual,
+    readDirectorySlot: (...args: unknown[]) => {
+      if (measurement.current && orderTerms.current) orderTerms.current.directoryReadHops++;
+      return Reflect.apply(original, undefined, args);
+    },
+  };
+});

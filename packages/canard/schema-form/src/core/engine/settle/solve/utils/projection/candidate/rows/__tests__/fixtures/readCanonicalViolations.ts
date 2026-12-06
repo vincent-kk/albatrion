@@ -69,6 +69,10 @@ export function readCanonicalViolations<Value>(version: PreorderContributors<Val
     const stored = new Map([...directory.entries()].map(([key, ids]) => [key, [...ids]]));
     if (JSON.stringify([...stored].sort()) !== JSON.stringify([...buckets].sort()))
       violations.push(`key directory ${JSON.stringify([...stored])}, handles by key ${JSON.stringify([...buckets])}`);
+    const multiple = field('__multiple__') as { entries(): Iterable<readonly [string, true]> };
+    const expectedMultiple = [...buckets].filter(([, ids]) => ids.length > 1).map(([key]) => [key, true]);
+    if (JSON.stringify([...multiple.entries()].sort()) !== JSON.stringify(expectedMultiple.sort()))
+      violations.push('multi-handle directory differs from the buckets with two or more ids');
   }
   return violations;
 }
