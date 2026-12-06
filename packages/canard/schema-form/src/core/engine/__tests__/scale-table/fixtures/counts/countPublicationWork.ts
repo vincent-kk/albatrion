@@ -36,25 +36,57 @@ vi.mock(
   },
 );
 
+/**
+ * Wrap one prototype member of a class exported by a mocked module. The modules are typed only as
+ * records: a type import of a module internal would itself be an import-model edge.
+ * @param actual - The original module
+ * @param className - Exported class owning the member
+ * @param member - Member name, which must exist or the probe has lost its anchor
+ * @param invoke - Runs the original call, counting around it
+ * @returns Nothing. The prototype is patched for every instance, including ones built inside the module.
+ * @throws Error when the class or member is missing.
+ */
+function wrapMember(
+  actual: Record<string, unknown>, className: string, member: string, invoke: (call: () => unknown) => unknown,
+): void {
+  const owner = actual[className];
+  const prototype: unknown = typeof owner === 'function' ? Reflect.get(owner, 'prototype') : undefined;
+  const original: unknown = typeof prototype === 'object' && prototype ? Reflect.get(prototype, member) : undefined;
+  if (typeof prototype !== 'object' || !prototype || typeof original !== 'function')
+    throw new Error(`Missing ${className}.${member} probe`);
+  Reflect.set(prototype, member, function (this: object, ...args: unknown[]) {
+    return invoke(() => Reflect.apply(original, this, args));
+  });
+}
+
+/**
+ * Run a call with one measurement flag raised.
+ * @param flag - Flag naming the enclosing producer
+ * @param call - The original call
+ * @returns Its result.
+ */
+function withFlag(flag: 'isRankingDraft', call: () => unknown): unknown {
+  const outer = measurement[flag];
+  measurement[flag] = true;
+  try {
+    return call();
+  } finally {
+    measurement[flag] = outer;
+  }
+}
+
 vi.mock(
   '../../../../settle/solve/utils/projection/candidate/rows/PublicationOrder',
   async (importOriginal) => {
-    const actual =
-      await importOriginal<
-        typeof import('../../../../settle/solve/utils/projection/candidate/rows/PublicationOrder')
-      >();
+    const actual = await importOriginal<Record<string, unknown>>();
     // Orders are constructed inside the module, so the shared prototype is the only boundary.
-    const prototype = actual.PublicationOrder.prototype;
-    const position: unknown = Reflect.get(prototype, 'position');
-    if (typeof position !== 'function')
-      throw new Error('Missing PublicationOrder.position rank-walk probe');
-    prototype.position = function (instance) {
+    wrapMember(actual, 'PublicationOrder', 'position', (call) => {
       if (measurement.current) {
         measurement.current.orderRankWalks++;
         if (measurement.isRankingDraft) measurement.current.draftRankWalks++;
       }
-      return Reflect.apply(position, this, [instance]);
-    };
+      return call();
+    });
     return actual;
   },
 );
@@ -62,24 +94,9 @@ vi.mock(
 vi.mock(
   '../../../../settle/solve/utils/projection/candidate/rows/PublicationDraft',
   async (importOriginal) => {
-    const actual =
-      await importOriginal<
-        typeof import('../../../../settle/solve/utils/projection/candidate/rows/PublicationDraft')
-      >();
+    const actual = await importOriginal<Record<string, unknown>>();
     // The rank resolver is private, so the prototype member is the only boundary.
-    const prototype = actual.PublicationDraft.prototype;
-    const priorRank: unknown = Reflect.get(prototype, '__priorRank__');
-    if (typeof priorRank !== 'function')
-      throw new Error('Missing PublicationDraft.__priorRank__ rank-walk probe');
-    Reflect.set(prototype, '__priorRank__', function (this: object, instance: unknown) {
-      const outer = measurement.isRankingDraft;
-      measurement.isRankingDraft = true;
-      try {
-        return Reflect.apply(priorRank, this, [instance]);
-      } finally {
-        measurement.isRankingDraft = outer;
-      }
-    });
+    wrapMember(actual, 'PublicationDraft', '__priorRank__', (call) => withFlag('isRankingDraft', call));
     return actual;
   },
 );
