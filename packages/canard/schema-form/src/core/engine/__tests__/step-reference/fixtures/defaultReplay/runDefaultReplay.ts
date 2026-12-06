@@ -13,6 +13,7 @@ import { readLateReplay } from './readLateReplay';
 import { replayObserver } from './defaultReplayObserver';
 import { encodeReplayData } from './encodeReplayData';
 import { labelAuthoredFunctions } from './labelAuthoredFunctions';
+import { observeHandedOut } from './observeHandedOut';
 import type { ReplayReferences } from './ReplayReferences';
 import type { ReplayFrame, ReplayScene } from './types';
 
@@ -26,6 +27,7 @@ export function runDefaultReplay(scene: ReplayScene) {
   const reports: unknown[] = [];
   const outcomes: ReplayProperties[] = [];
   const solves: ReplayProperties[] = [];
+  const publishedIsPrevious: (boolean | undefined)[] = [];
   const pendingFormulaCalls: string[] | undefined = scene.observeFormulaCalls ? [] : undefined;
   const pendingHeldFormulas: string[] | undefined = scene.observeHeldFormulas ? [] : undefined;
   const pendingHeldArgumentChanges: string[] | undefined = scene.observeHeldFormulas ? [] : undefined;
@@ -42,6 +44,7 @@ export function runDefaultReplay(scene: ReplayScene) {
     compiled: new Map(),
     outcomes,
     solves,
+    publishedIsPrevious,
     captured: new WeakMap(),
     references,
     formulaCalls: pendingFormulaCalls,
@@ -66,6 +69,7 @@ export function runDefaultReplay(scene: ReplayScene) {
         },
       },
     });
+    const handedOut = observeHandedOut(root);
     let thrown: unknown;
     let thrownCode: string | undefined;
     try {
@@ -83,6 +87,7 @@ export function runDefaultReplay(scene: ReplayScene) {
       thrownCode = error instanceof SchemaFormError ? error.code : undefined;
     }
     const outputs = [root.outputValue];
+    handedOut.record(outputs[0]);
     const formulaCalls = pendingFormulaCalls && [pendingFormulaCalls.splice(0)];
     const heldFormulas = pendingHeldFormulas && [pendingHeldFormulas.splice(0)];
     const heldFormulaArgumentChanges = pendingHeldArgumentChanges && [pendingHeldArgumentChanges.splice(0)];
@@ -126,6 +131,7 @@ export function runDefaultReplay(scene: ReplayScene) {
       }
       operationErrors.push(failure);
       outputs.push(root.outputValue);
+      handedOut.record(outputs.at(-1));
       if (formulaCalls && pendingFormulaCalls) formulaCalls.push(pendingFormulaCalls.splice(0));
       if (heldFormulas && pendingHeldFormulas) heldFormulas.push(pendingHeldFormulas.splice(0));
       if (heldFormulaArgumentChanges && pendingHeldArgumentChanges)
@@ -134,6 +140,7 @@ export function runDefaultReplay(scene: ReplayScene) {
     const late = scene.latePaths && readLateReplay(replayObserver.current, scene.latePaths, scene.lateStage);
     return {
       frames, reports, thrown, thrownCode, outputs, outcomes, solves, references, operationErrors,
+      handedOut: handedOut.channels, publishedIsPrevious,
       late, lateBorrowed: [...(replayObserver.current.late?.borrowed ?? [])],
       formulaCalls,
       heldFormulas,

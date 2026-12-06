@@ -62,7 +62,7 @@ export function observeOperationReplay(
       if (scope === operation)
         returns.push(
           { at: node.expression.getStart(file), text: 'observeReplayOutcome(' },
-          { at: node.expression.end, text: ')' },
+          { at: node.expression.end, text: ', __replayPrevious__)' },
         );
     }
     if (ts.isVariableStatement(node))
@@ -151,6 +151,12 @@ export function observeOperationReplay(
   if (solved.length !== 1)
     throw new Error(`Expected one installed Solve observation in the ${variant} graph`);
   returns.push({ at: solved[0], text: '\nobserveSolvedReplay(current);\n' });
+  if (!ts.isFunctionDeclaration(operation) || !operation.body)
+    throw new Error(`Missing ${variant} operation body`);
+  returns.push({
+    at: operation.body.getStart(file) + 1,
+    text: '\nconst __replayPrevious__ = state.diagnostic ?? state.baseline;\n',
+  });
   const expected = [
     'choice',
     'suppressed-choice',

@@ -88,4 +88,16 @@ export function compareDefaultReplay(
   expect.soft(current.outputs, `${scene} · operation outputs`).toStrictEqual(
     frozen.outputs,
   );
+  expect.soft(current.handedOut.nodes, `${scene} · node properties by identity`).toStrictEqual(
+    frozen.handedOut.nodes,
+  );
+  expect.soft(current.handedOut.payloads, `${scene} · listener payloads by identity`).toStrictEqual(
+    frozen.handedOut.payloads,
+  );
+  expect.soft(current.handedOut.outputs, `${scene} · root outputs by identity`).toStrictEqual(
+    frozen.handedOut.outputs,
+  );
+  expect.soft(current.publishedIsPrevious, `${scene} · published is the previous view`).toStrictEqual(
+    frozen.publishedIsPrevious,
+  );
 }
