@@ -113,6 +113,19 @@ export const populateVirtualNodes = (
           );
         }
       }
+      for (const edge of host.childEntries) {
+        if (edge.name !== name || edge.node.kind === 'virtual') continue;
+        throwBlueprintError(
+          FormErrorCode.VirtualNameConflict,
+          schemaPath,
+          {
+            name,
+            path: host.path,
+            guidance: `Virtual group "${name}" has the name of a real property of the object at ${host.path || '/'}; rename the group.`,
+          },
+          context.options,
+        );
+      }
       const controls = schema.controls;
       if (
         isPlainObject(controls) &&
