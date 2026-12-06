@@ -18,6 +18,8 @@ import { readProjectionGateKeys } from '../../projectField/readProjectionGateKey
 import { prepareChildProjectionBindings } from '../../utils/prepareChildProjectionBindings';
 import { projectChild } from '../../utils/projectChild';
 import type { CheckpointRow, GroupedCheckpointRange } from '../rows/CheckpointRow';
+import type { CheckpointLineage } from '../rows/CheckpointLineage';
+import { sameCheckpointLineage } from '../rows/utils/sameCheckpointLineage';
 import { CheckpointContribution } from './CheckpointContribution';
 import { OccurrenceFlag } from '../rows/CheckpointRow';
 import type { CheckpointVersion } from '../rows/CheckpointRows';
@@ -41,6 +43,7 @@ interface PageBranchEvidence {
  * @param object - Accepted named source at this version
  * @param array - Accepted positional source at this version
  * @param project - Canonical field projector for a demanded child
+ * @param lineage - Current formula supply, recursive demand and allocation evidence
  * @returns Ordered predecessor contribution range or absence if the branch needs regrouping
  */
 export function readCheckpointBranch(
@@ -51,6 +54,7 @@ export function readCheckpointBranch(
   object: ModelObject | undefined,
   array: readonly ModelValue[] | undefined,
   project: typeof projectField,
+  lineage?: CheckpointLineage,
 ): PageBranchEvidence | undefined {
   const range = row.group;
   const source = row.source;
@@ -60,8 +64,8 @@ export function readCheckpointBranch(
   const readsSplitObject = shape.isObjectBranch &&
     source?.storage === 'split' && source.value === undefined;
   if (!range || !prior || !source || row.flags & OccurrenceFlag.RequiresProjection ||
-    prior.hasTransientInputs ||
-    owner.origin || owner.openingLoad || owner.composesClosure ||
+    !sameCheckpointLineage(row.lineage, lineage) ||
+    owner.openingLoad || owner.composesClosure ||
     prior.shape.template !== shape.template ||
     prior.shape.isObjectBranch !== shape.isObjectBranch ||
     prior.shape.isArrayBranch !== shape.isArrayBranch ||
@@ -85,6 +89,9 @@ export function readCheckpointBranch(
     })))
     return undefined;
 
+  // Geometry can be shared even where native placement allocates fresh ranks.
+  const needsCurrentRank = prior.hasTransientInputs ||
+    (row.nativeRank !== undefined && row.nativeRank !== owner.rank);
   const prefix = state.checkpointPrefix;
   const replayState = prefix?.state ?? {
     ...state,
@@ -140,12 +147,14 @@ export function readCheckpointBranch(
     return {
       ordinal,
       path: child.address.path,
-      rank: child.reading?.rank ?? appendArrayEntry(owner.rank, ordinal),
+      rank: (!needsCurrentRank && child.reading?.rank) || appendArrayEntry(owner.rank, ordinal),
       bindings,
       usesInstalledSources: true,
     };
   };
   const readField = (child: CheckpointRow, contribution: CheckpointContribution, channels: ChildFrontier) => {
+    if (needsCurrentRank)
+      return projectChild(replayState, contribution.route, contribution.supplied, undefined, project);
     const collected = replayState.collectedProjection;
     if (collected && replayState.input.canonicalBindings?.edits.has(child.address.slot)) {
       const current = findProjectedField(collected, contribution.pointer);

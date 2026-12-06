@@ -270,8 +270,7 @@ export const collectSolvedView = (
     }
     if (current.isOverwritten ||
       (source.instance !== undefined && checkpoint.hasReading(source.instance)) ||
-      field.transition || field.origin || field.recursion || openingLoad || field.opening ||
-      field.terminalSource || demands?.has(source.slot))
+      field.transition || openingLoad || field.opening || field.terminalSource)
       unsafe++;
     const kept = borrowedCheckpointReadings.get(field);
     if (kept && !affectedFlagInstances?.has(kept.instance) &&

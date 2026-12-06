@@ -211,7 +211,7 @@ export function assembleFieldProjection(
   if (directChildren && contributions instanceof PageContributions)
     reachedChildOrdinals.set(directChildren, {
       origin: contributions.origin,
-      ordinals: contributions.changedOrdinals,
+      ordinals: contributions.publicationOrdinals,
     });
   if (directChildren)
     readOccupiedChild.set(directChildren, (ordinal) => {

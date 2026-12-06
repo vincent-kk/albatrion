@@ -2,6 +2,9 @@ import { parsePointerSegments, readFormattedPointerSegment } from '@/schema-form
 import type { ModelObject } from '../../../types/modelObject';
 import { isAtOrBelow } from '../../selection/isAtOrBelow';
 import type { OrderedContributions } from './OrderedContributions';
+import { PageContributions } from './PageContributions';
+import { RepairedPublication } from './utils/RepairedPublication';
+import { sharesRepairedPublication } from './utils/sharesRepairedPublication';
 import { indexReplayChildren, requiresChildReplay } from './indexReplayChildren';
 import type {
   BranchRecipe,
@@ -34,9 +37,16 @@ export function repairBranchContributions(
   if (!positions || positions.has(undefined) ||
       (change.decision !== undefined && !change.hasCompleteDecisionTargets) ||
       (branch.kind === 'object' && !Object.is(branch.objectInput, object))) {
-    const children = Array.from(branch.contributions.entries(), project);
+    let unchanged = true;
+    const children = Array.from(branch.contributions.entries(), (before) => {
+      const after = project(before);
+      if (!sharesRepairedPublication(before.field, after.field, recipes)) unchanged = false;
+      return after;
+    });
+    const contributions = branch.contributions.rebinding(children);
+    if (unchanged) RepairedPublication.share(branch.contributions, contributions);
     return {
-      contributions: branch.contributions.rebinding(children),
+      contributions,
       replayChildren: indexReplayChildren(children, recipes),
       refreshed: new Set(children.map(({ field }) => field)),
     };
@@ -51,13 +61,18 @@ export function repairBranchContributions(
   }
   const { contributions } = branch;
   const edits: [number, ChildContribution][] = [];
+  const publicationChanges = new Set<number>();
   let replayEdits: Set<number> | undefined;
   const refreshed = new Set<ChildContribution['field']>();
   for (const ordinal of [...reach].sort((left, right) => left - right)) {
     const before = branch.contributions.at(ordinal);
     if (!before) continue;
     const contribution = project(before);
-    if (contribution !== before) edits.push([ordinal, contribution]);
+    if (contribution !== before) {
+      edits.push([ordinal, contribution]);
+      if (!sharesRepairedPublication(before.field, contribution.field, recipes))
+        publicationChanges.add(ordinal);
+    }
     refreshed.add(contribution.field);
     const requiresReplay = requiresChildReplay(recipes, contribution.field);
     if (requiresReplay !== branch.replayChildren.has(ordinal)) {
@@ -66,8 +81,11 @@ export function repairBranchContributions(
       else pending.delete(ordinal);
     }
   }
+  const repaired = contributions instanceof PageContributions
+    ? contributions.patching(edits, publicationChanges) : contributions.patching(edits);
+  if (!publicationChanges.size) RepairedPublication.share(contributions, repaired);
   return {
-    contributions: contributions.patching(edits),
+    contributions: repaired,
     replayChildren: replayEdits ?? branch.replayChildren,
     refreshed,
   };
