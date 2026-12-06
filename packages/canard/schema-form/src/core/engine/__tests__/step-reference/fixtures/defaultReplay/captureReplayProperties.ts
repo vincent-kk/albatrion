@@ -9,17 +9,15 @@ export type ReplayProperties = readonly (readonly [string, unknown])[];
  * kept, because internal object identity is not a contract of the engine: a shared object is encoded in full at each
  * place it is reached, a cycle is encoded as `['cycle', ancestorDepth]` against the active-ancestor stack, and an
  * encoding that closes no cycle above its own object is memoized. Authored functions keep their labels (an author
- * receives them back unchanged); compiled functions keep their reference partition.
+ * receives them back unchanged); an engine-compiled function is encoded without a label.
  * @param owner - Solved view, published reading set, or returned outcome
  * @param authored - Labels of shared functions reachable in the authored scene
- * @param compiled - Labels of functions allocated during this mounted replay
  * @param references - Slot queries for the mounted replay
  * @returns Every own key, including accessors and explicitly undefined entries
  */
 export function captureReplayProperties(
   owner: object,
   authored: WeakMap<object, number>,
-  compiled: Map<object, number>,
   references: ReplayReferences,
 ): ReplayProperties {
   const active: object[] = [];
@@ -57,10 +55,8 @@ export function captureReplayProperties(
     if (typeof value === 'function') {
       const id = authored.get(value);
       if (id !== undefined) return ['authored', id];
-      const existing = compiled.get(value);
-      const label = existing ?? compiled.size;
-      if (existing === undefined) compiled.set(value, label);
-      return ['callable', label];
+      // An engine-compiled function is internal: no observer reads its identity.
+      return ['callable'];
     }
     if (value === undefined) return ['undefined'];
     if (typeof value === 'symbol') return ['symbol', symbolLabel(value)];

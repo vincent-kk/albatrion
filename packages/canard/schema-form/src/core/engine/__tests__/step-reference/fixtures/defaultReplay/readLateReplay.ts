@@ -10,8 +10,8 @@ import { readLateStageViews } from './utils/readLateStageViews';
  * @param observer - Recorder containing untouched references from the run
  * @param paths - Fields sampled before the full committed outcome is read
  * @param stage - Specific interpretation boundary to open before the ordinary trace
- * @returns `compared`, judged against the frozen base: the readings by value, each handler context by its label
- * among the handler contexts (the inject context is the authored handler's argument, invokeInject.ts:40), the
+ * @returns `compared`, judged against the frozen base: the readings by value, each inject context (and the field
+ * context of a field with an inject) by its label among them (the authored handler's argument, invokeInject.ts:40), the
  * Solve kinds in order, and the views and outcomes by structure. `identities`, never compared with the base: every
  * part's label, read twice for the tip's own read-twice stability, and the predecessor and published fields labels
  * that scene preconditions read from the frozen run.
@@ -38,7 +38,10 @@ export function readLateReplay(
   const values = (rows: Parts[]) => rows.map((row) => row.map((parts) => {
     if (!parts) return undefined;
     const [field, inject, reset, context, ...data] = parts;
-    return [field !== undefined, handlerContext(inject), handlerContext(reset), handlerContext(context),
+    // Labelled: the inject context, and the field context when the field has an inject, since the authored handler
+    // receives it (invokeInject.ts:40). No handler receives a reset context, so it is compared by value.
+    return [field !== undefined, handlerContext(inject), encodeReplayStructure(reset && Reflect.get(reset, 'dataPath')),
+      reset !== undefined, inject === undefined ? context !== undefined : handlerContext(context),
       ...data.map((part) => encodeReplayStructure(part))];
   }));
   const reverse = late.views.slice().reverse();
@@ -50,7 +53,7 @@ export function readLateReplay(
   });
   const matrix = reverse.map((view) => readLateReadingParts(view, paths));
   const again = reverse.map((view) => readLateReadingParts(view, paths));
-  const capture = (value: object) => captureReplayProperties(value, observer.authored, observer.compiled, observer.references);
+  const capture = (value: object) => captureReplayProperties(value, observer.authored, observer.references);
   return {
     compared: {
       ...(samples && { samples: values(samples) }),

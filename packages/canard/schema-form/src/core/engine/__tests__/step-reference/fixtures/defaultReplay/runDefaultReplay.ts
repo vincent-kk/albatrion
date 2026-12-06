@@ -97,7 +97,6 @@ function replayOnce(
     schemas: new Map(),
     contexts: new Map(),
     authored: labelAuthoredFunctions(scene),
-    compiled: new Map(),
     outcomes,
     solves,
     publishedIsPrevious,

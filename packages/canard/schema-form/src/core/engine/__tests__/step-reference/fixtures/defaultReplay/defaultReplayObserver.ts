@@ -19,7 +19,6 @@ export const replayObserver: {
     schemas: Map<object, number>;
     contexts: Map<object, number>;
     authored: WeakMap<object, number>;
-    compiled: Map<object, number>;
     outcomes: ReplayProperties[];
     solves: ReplayProperties[];
     /** Per returned outcome: whether `published` is the view the operation entered with (`diagnostic ?? baseline`). */
@@ -64,7 +63,7 @@ export function observeSolvedReplay(view: ReplayView): void {
   observer.internals?.push(['solved', view]);
   if (observer.freezes) freezeSealedView(view, observer.freezes);
   const captured = captureReplayProperties(
-    view, observer.authored, observer.compiled, observer.references,
+    view, observer.authored, observer.references,
   );
   observer.captured.set(view, captured);
   observer.solves.push(captured);
@@ -87,7 +86,7 @@ export function observeReplayOutcome<T extends object>(outcome: T, previous: unk
   );
   observer.outcomes.push(
     captureReplayProperties(
-      outcome, observer.authored, observer.compiled, observer.references,
+      outcome, observer.authored, observer.references,
     ),
   );
   return outcome;
@@ -140,7 +139,7 @@ export function observeReplay(
   // Observed: the inject context is the authored handler's argument (invokeInject.ts:40), and it is the field's context.
   const attachments = (rules: ReplayView['injects']) =>
     rules && [
-      encodeReplayData(rules),
+      encodeReplayStructure(rules),
       rules.map(({ context, rule }) => [
         identity(observer.contexts, context),
         context === chosen?.fields.get(rule.instance)?.context,
@@ -174,7 +173,8 @@ export function observeReplay(
       [...refusedDeclarations],
       choice?.origin.recursiveInputRefusal?.slice(),
     ],
-    report: encodeReplayData([
+    // By value: delivered reports are judged by identity in the handed-out errors channel.
+    report: encodeReplayStructure([
       warnings,
       failures,
       details.budget,
@@ -228,7 +228,7 @@ export function observeReplay(
     properties: chosen &&
       (observer.captured.get(chosen) ??
         captureReplayProperties(
-          chosen, observer.authored, observer.compiled, observer.references,
+          chosen, observer.authored, observer.references,
         )),
   });
 }
