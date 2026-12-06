@@ -12,6 +12,7 @@ import { buildGeneratedReplayJudges } from './fixtures/defaultReplay/generatedJu
 import { compareUnborrowedReplay } from './fixtures/defaultReplay/generatedJudge/compareUnborrowedReplay';
 import { judgeGeneratedScene } from './fixtures/defaultReplay/generatedJudge/judgeGeneratedScene';
 import { measureGeneratedReplay } from './fixtures/defaultReplay/generatedJudge/measureGeneratedReplay';
+import { readBorrowReplayDistribution } from './fixtures/defaultReplay/generatedJudge/readBorrowReplayDistribution';
 import type { BorrowCoverage } from './fixtures/defaultReplay/generatedJudge/readBorrowCoverage';
 import { artifactFolder } from './fixtures/defaultReplay/generatedJudge/saveGeneratedFailure';
 import { readReplayCorpusCases } from './fixtures/defaultReplay/readReplayCorpusCases';
@@ -20,9 +21,8 @@ const defaultSeeds = [
   0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11,
   12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23,
 ];
-const seeds = process.env.SCHEMA_FORM_TEST_PROFILE === 'pre-release'
-  ? Array.from({ length: 96 }, (_, seed) => seed)
-  : defaultSeeds;
+const fullSeeds = Array.from({ length: 96 }, (_, seed) => seed);
+const seeds = process.env.SCHEMA_FORM_TEST_PROFILE === 'pr' ? defaultSeeds : fullSeeds;
 const readings = { rebuilt: 0, native: 0, underLoad: 0 };
 const results: { seed: number; features: readonly string[]; coverage: BorrowCoverage }[] = [];
 let judges: ReturnType<typeof buildGeneratedReplayJudges> | undefined;
@@ -59,6 +59,13 @@ it.each(seeds)(
   },
   100_000,
 );
+
+it('composes distinct schemas and covers authored features and operation kinds across the full range', () => {
+  const distribution = readBorrowReplayDistribution(fullSeeds);
+  console.info('generated replay distribution', JSON.stringify(distribution));
+  expect(distribution.schemas).toBe(fullSeeds.length);
+  for (const feature of borrowShapeNames) expect(distribution.features[feature], feature).toBeGreaterThan(0);
+});
 
 it('borrows intervals including under load and rebuilds borrowed readings with native inputs in every generated shape', () => {
   const table = [...borrowShapeNames, 'total'].map((shape) => {
