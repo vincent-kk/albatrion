@@ -90,6 +90,18 @@ Owner principles for every package that has adopted FCA (directories with `INTEN
 - For arrays with fewer than 5,000 elements, prefer direct array operations for one-off work. Avoid constructing a `Set` only to inspect its size or perform a single lookup. Use a `Set` when repeated membership operations reuse the index enough to amortize construction. Verify performance-sensitive choices with measurements.
 - Keep build outputs out of source commits: run the designated builds and artifact checks, then commit regenerated runtime bundles and adapters in their own build commit.
 
+## 🧪 Verification Discipline
+
+These rules bind every change an agent or a contributor makes, whatever the task says; each names the failure it prevents.
+
+1. **A check is never weakened to pass.** An assertion, a pinned value, a counter probe or a comparison fixture changes only for a stated decision, named in the report with its reason. A probe that cannot find the code it instruments fails; it never skips. Prevents a green result that measures nothing.
+2. **A judge borrows nothing from what it judges.** A reference implementation or a frozen comparison is written from the specification and imports no code under test. Prevents a comparison that cannot see a defect in the code it reuses.
+3. **Product code is committed after the widest affected test run is clean.** Passing targeted tests is not evidence for the rest. A failure the wide run finds first becomes a failing case of the narrow check, then gets its fix. Prevents value differences discovered after the commit.
+4. **A mechanism applies by what changed, never by what the data contains.** An optimization that is switched off for inputs with some property is a second implementation. It equals the general computation in values, order, reference identity and diagnostics, and its report lists every condition under which it does not apply. Prevents a shortcut that silently covers only the plain cases.
+5. **Stop and report instead of narrowing.** When a change passes only by narrowing its mechanism, editing an expectation, or touching a file outside the task's stated list, stop, report both values or the file, and continue with what does not depend on the answer. Prevents a quiet change of scope.
+6. **Repair at the cause, in a new commit.** One commit per cause, fixed where the invariant is stated; history is never rewritten. Prevents a fix per failing case and lost review context.
+7. **Say what was run and what was only read.** A report separates results of a run, readings of the code and estimates, and names what was not checked. A behavior is confirmed by a run before it is written into code, an expectation or a document. Prevents a reading being taken for a result.
+
 ## 🎯 Quick Reference for Claude Code
 
 When working on this monorepo:
@@ -117,7 +129,7 @@ When working on this monorepo:
 2. Check the specific package's CLAUDE.md for detailed guidance
 3. Use yarn workspace commands for package-specific operations
 4. Run lint, typecheck and tests for the workspaces you changed (`yarn workspace <name> <script>`, with `--run` for Vitest), and reproduce CI with the affected-workspace procedure under Important Commands
-5. Follow the project structure and [`NAMING_CONVENTIONS.md`](NAMING_CONVENTIONS.md)
+5. Follow the project structure and [`NAMING_CONVENTIONS.md`](NAMING_CONVENTIONS.md) and the Verification Discipline above
 6. Record releases as the change records section of `DOCUMENTATION.md` describes, and publish as `scripts/PUBLISHING.md` describes; `yarn changeset:version` needs a `GITHUB_TOKEN`
 7. Before adding a root file or an `index.ts` export, name its consumer outside the fractal (see Module Contract Principles)
 
