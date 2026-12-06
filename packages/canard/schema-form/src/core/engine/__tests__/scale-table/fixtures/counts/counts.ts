@@ -70,6 +70,8 @@ export interface WorkCounts {
   sequenceNodeBuilds: number;
   /** Positions of contributor handles resolved by walking their parent links. */
   contributorPositionReads: number;
+  /** Predecessor handles a sealing contributor version reads because it drops them. */
+  droppedHandleReads: number;
   /** Sum of the publication index walk and field publications. */
   publicationVisits: number;
   /** Records scanned in commit planning, interaction processing and installation. */

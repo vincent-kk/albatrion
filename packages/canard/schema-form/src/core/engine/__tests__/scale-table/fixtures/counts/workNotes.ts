@@ -57,6 +57,8 @@ export const workNotes = {
     'Counts createPublicationBranch calls inside PreorderContributors edits, seals, withdrawals and tail overwrites. Publication order and draft branches are excluded.',
   contributorPositionReads:
     'Counts PreorderContributors parent-link position walks of one handle. Sequence range reads are excluded.',
+  droppedHandleReads:
+    'Counts predecessor handles PreorderContributors reads as dropped while sealing a version.',
   publicationVisits:
     'Adds publication index and field visits. Ancillary publication passes are excluded.',
   commitRecordVisits:

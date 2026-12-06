@@ -34,3 +34,15 @@ it('reads contributor positions only for affected flags, forwarded prefix reads 
       expect(counts.contributorPositionReads, `${name} at size ${size}`).toBe(0);
     }
 }, 120_000);
+
+it('reads a post-load edit\'s dropped handles only where it seals from the predecessor', () => {
+  // A version keeping fewer predecessor handles than it drops seals from its sequence and reads none
+  // of them; one sealing from the predecessor reads exactly its dropped handles, which a one-leaf
+  // commit fixes by the edited record, not by the form's width.
+  const reads = [64, 256, 1_024, 4_096].map((size) => {
+    const counts = measureScenario(scenarios.commit(size));
+    if (counts === 'over the time cap') throw new Error(counts);
+    return counts.droppedHandleReads;
+  });
+  expect(reads).toEqual(reads.map(() => reads[0]));
+}, 120_000);

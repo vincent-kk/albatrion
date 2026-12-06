@@ -1,3 +1,4 @@
+import type { PageEditor } from '../../../checkpoint/PageEditor';
 import { PageVersion } from '../../../checkpoint/PageVersion';
 import { CheckpointRadix } from './CheckpointRadix';
 import { buildPublication } from './utils/publication/buildPublication';
@@ -10,7 +11,6 @@ import { publicationSize } from './utils/publication/publicationSize';
 import { publicationWidth } from './utils/publication/publicationWidth';
 import { readPublicationAt } from './utils/publication/readPublicationAt';
 import { readPublicationEntries } from './utils/publication/readPublicationEntries';
-import { readPublicationRange } from './utils/publication/readPublicationRange';
 import { slicePublication } from './utils/publication/slicePublication';
 
 /** One eligible contribution, placed at one preorder position by the handle `id`. */
@@ -61,6 +61,8 @@ export class PreorderContributors<Value> extends Map<string, Value> {
   private __forwards__: Forward[] = [];
   private __isMonotonic__ = true;
   private __overwritten__ = new Set<number>();
+  /** Predecessor handles in the kept intervals, overwritten ones included. */
+  private __keptSize__ = 0;
   private __bindValue__: ((claim: Contribution<Value>) => Value) | undefined;
 
   /**
@@ -90,8 +92,10 @@ export class PreorderContributors<Value> extends Map<string, Value> {
   /**
    * Advance once for the next preorder occurrence.
    * @returns Nothing. The previous unfilled position becomes a hole.
+   * @throws Error on a sealed version, whose sequence only `set`, `withdraw` and a successor change.
    */
   enter(): void {
+    if (!this.__isEditing__) throw new Error('A sealed preorder contributor version enters no position');
     if (this.__pending__) this.__placeHole__(1);
     this.__ordinal__++;
     this.__pending__ = true;
@@ -103,9 +107,10 @@ export class PreorderContributors<Value> extends Map<string, Value> {
    * @param count - Number of ordered positions being forwarded
    * @param keepPrior - Whether the current operation still publishes this channel in the interval
    * @returns Nothing. The interval's handles keep their predecessor order; without `keepPrior` it is holes.
-   * @throws Error when a kept interval overlaps one already forwarded in this version.
+   * @throws Error on a sealed version, or when a kept interval overlaps one already forwarded in this version.
    */
   advanceFrom(from: number, count: number, keepPrior = true): void {
+    if (!this.__isEditing__) throw new Error('A sealed preorder contributor version forwards no interval');
     if (this.__pending__) this.__placeHole__(1);
     if (count <= 0) return;
     const previous = this.__previous__;
@@ -120,6 +125,7 @@ export class PreorderContributors<Value> extends Map<string, Value> {
     const start = this.__ordinal__ + 1;
     this.__forwards__.push({ from, count, start });
     const piece = slicePublication(previous.__sequence__, from, from + count);
+    this.__keptSize__ += publicationSize(piece);
     const width = publicationWidth(piece);
     this.__flush__();
     this.__root__ = joinPublication(joinPublication(this.__root__, piece),
@@ -181,17 +187,16 @@ export class PreorderContributors<Value> extends Map<string, Value> {
     const ids = this.__idsOf__(key);
     if (!ids.length) return;
     let sequence = this.__sequence__;
-    const handles = this.__handles__.edit();
-    const links = this.__links__.edit();
+    // Positions are read from the sealed links before any of them change; a hole keeps every width.
     for (const id of ids) {
       const position = this.__position__(id);
       if (position === undefined) continue;
       sequence = joinPublication(joinPublication(slicePublication(sequence, 0, position), createPublicationGap(1)),
         slicePublication(sequence, position + 1, publicationWidth(sequence)));
-      handles.write(id, undefined);
-      links.write(id, PublicationSlot.Leaf, undefined);
     }
-    this.__relink__(sequence, links, this.__links__, this.__sequence__);
+    const handles = this.__handles__.edit();
+    const links = this.__links__.edit();
+    this.__reseal__(this, sequence, () => false, handles, links);
     this.__sequence__ = sequence;
     this.__handles__ = handles.seal();
     this.__links__ = links.seal();
@@ -211,10 +216,11 @@ export class PreorderContributors<Value> extends Map<string, Value> {
     this.__flush__();
     const sequence = this.__root__;
     const previous = this.__previous__;
-    const dropped = previous ? this.__readDropped__(previous) : [];
-    const kept = (previous ? publicationSize(previous.__sequence__) : 0) - dropped.length;
-    if (!previous || kept < dropped.length) this.__sealFromSequence__(sequence);
-    else this.__sealFromPrevious__(previous, sequence, dropped);
+    // Forwarded intervals are disjoint, so the recorded sizes choose the seal before any walk.
+    const kept = this.__keptSize__ - this.__overwritten__.size;
+    const dropped = publicationSize(previous?.__sequence__) - kept;
+    if (!previous || kept < dropped) this.__sealFromSequence__(sequence);
+    else this.__sealFromPrevious__(previous, sequence);
     this.__sequence__ = sequence;
     this.__isEditing__ = false;
     this.__previous__ = this.__root__ = undefined;
@@ -223,6 +229,7 @@ export class PreorderContributors<Value> extends Map<string, Value> {
     this.__freshByKey__ = new Map();
     this.__forwards__ = [];
     this.__overwritten__ = new Set();
+    this.__keptSize__ = 0;
     return this;
   }
 
@@ -311,11 +318,16 @@ export class PreorderContributors<Value> extends Map<string, Value> {
    * @returns An iterator over keys and winners in first-insertion order.
    */
   *entries(): MapIterator<[string, Value]> {
-    for (const key of this.keys()) {
-      const winner = this.readWinner(key);
-      if (!winner) throw new Error('Missing preorder contribution');
-      yield [key, this.__bindValue__ ? this.__bindValue__(winner) : winner.value];
+    // One walk: a key's winner is its last preferred handle, else its first, and a key keeps the
+    // insertion slot of its first handle.
+    const winners = new Map<string, Contribution<Value>>();
+    for (const [position, id] of readPublicationEntries(this.__visible__(), 0, Infinity)) {
+      const claim = this.__claim__(id);
+      if (!claim) continue;
+      const key = this.__positional__ ? String(position) : claim.key;
+      if (!winners.has(key) || claim.preferred) winners.set(key, claim);
     }
+    for (const [key, winner] of winners) yield [key, this.__bindValue__ ? this.__bindValue__(winner) : winner.value];
   }
 
   /**
@@ -470,23 +482,6 @@ export class PreorderContributors<Value> extends Map<string, Value> {
   }
 
   /**
-   * Handles of the predecessor that this version does not keep.
-   * @param previous - Sealed predecessor
-   * @returns The handles outside every forwarded interval, and forwarded handles overwritten at a tail.
-   */
-  private __readDropped__(previous: PreorderContributors<Value>): number[] {
-    const dropped = [...this.__overwritten__];
-    let cursor = 0;
-    const end = publicationWidth(previous.__sequence__);
-    for (const { from, count } of [...this.__forwards__].sort((left, right) => left.from - right.from)) {
-      for (const id of readPublicationRange(previous.__sequence__, cursor, from)) dropped.push(id);
-      cursor = Math.max(cursor, from + count);
-    }
-    for (const id of readPublicationRange(previous.__sequence__, cursor, end)) dropped.push(id);
-    return dropped;
-  }
-
-  /**
    * Seal from the new sequence alone: every structure is built from the handles it holds.
    * @param sequence - The completed sequence
    * @returns Nothing. Used when the version keeps fewer predecessor handles than it drops.
@@ -516,29 +511,24 @@ export class PreorderContributors<Value> extends Map<string, Value> {
    * Seal from the predecessor: drop its unkept handles and add the fresh ones.
    * @param previous - Sealed predecessor
    * @param sequence - The completed sequence
-   * @param dropped - Predecessor handles this version does not keep
    * @returns Nothing. Only keys with a dropped or fresh handle, or every multi-handle key after
    *   intervals were forwarded out of predecessor order, are rewritten.
    */
-  private __sealFromPrevious__(
-    previous: PreorderContributors<Value>, sequence: PublicationNode | undefined, dropped: readonly number[],
-  ): void {
+  private __sealFromPrevious__(previous: PreorderContributors<Value>, sequence: PublicationNode | undefined): void {
     const handles = previous.__handles__.edit();
     const links = previous.__links__.edit();
+    const dropped = this.__reseal__(previous, sequence, (id) => this.__fresh__.has(id), handles, links);
     const droppedIds = new Set(dropped);
     const touched = new Set<string>();
     for (const id of dropped) {
       const key = previous.__handles__.read(id)?.key;
       if (key !== undefined) touched.add(key);
-      handles.write(id, undefined);
-      links.write(id, PublicationSlot.Leaf, undefined);
     }
     for (const [id, { claim }] of this.__fresh__) {
       handles.write(id, claim);
       touched.add(claim.key);
     }
     if (!this.__isMonotonic__) for (const [key] of previous.__multiple__.entries()) touched.add(key);
-    this.__relink__(sequence, links, previous.__links__, previous.__sequence__);
     let keys = previous.__keys__;
     let multiple = previous.__multiple__;
     if (!this.__positional__)
@@ -581,19 +571,13 @@ export class PreorderContributors<Value> extends Map<string, Value> {
    * @returns Nothing. The replaced handle leaves its key; the new one is that key's last handle.
    */
   private __overwriteSealed__(claim: Contribution<Value>): void {
-    const width = publicationWidth(this.__sequence__);
-    const position = width - 1;
-    const replaced = readPublicationAt(this.__sequence__, position);
+    const position = publicationWidth(this.__sequence__) - 1;
     const sequence = joinPublication(slicePublication(this.__sequence__, 0, position), claim.id);
     const handles = this.__handles__.edit();
     const links = this.__links__.edit();
+    const [replaced] = this.__reseal__(this, sequence, (id) => id === claim.id, handles, links);
     const replacedKey = replaced === undefined ? undefined : this.__handles__.read(replaced)?.key;
-    if (replaced !== undefined) {
-      handles.write(replaced, undefined);
-      links.write(replaced, PublicationSlot.Leaf, undefined);
-    }
     handles.write(claim.id, claim);
-    this.__relink__(sequence, links, this.__links__, this.__sequence__);
     if (!this.__positional__) {
       if (replacedKey !== undefined) {
         const rest = (this.__keys__.get(replacedKey) ?? []).filter((id) => id !== replaced);
@@ -610,18 +594,94 @@ export class PreorderContributors<Value> extends Map<string, Value> {
   }
 
   /**
-   * Write the parent links of a sequence, stopping at subtrees whose links the predecessor already holds.
+   * Collect, clear and write: move a sealed source's stores to a new sequence.
+   * @param source - Sealed version whose sequence, links and handles the stores start from
+   * @param sequence - The new sequence
+   * @param isFresh - Whether a handle of the new sequence is new in it rather than the source's
+   * @param handles - Editor of the source's handle store
+   * @param links - Editor of the source's link store
+   * @returns The source's handles the new sequence drops; their records are cleared.
+   */
+  private __reseal__(
+    source: PreorderContributors<Value>, sequence: PublicationNode | undefined, isFresh: (id: number) => boolean,
+    handles: PageEditor<Contribution<Value>>, links: PublicationLinks,
+  ): number[] {
+    const shared = new Set<PublicationNode>();
+    this.__collectShared__(sequence, source, isFresh, shared);
+    const dropped = this.__clear__(source.__sequence__, shared, handles, links);
+    this.__relink__(sequence, links, shared);
+    return dropped;
+  }
+
+  /**
+   * Record the source's nodes the new sequence holds in place: every source branch found with its
+   * whole subtree, and every source handle leaf reached outside one.
+   * @param node - Reached node of the new sequence
+   * @param source - Sealed source version
+   * @param isFresh - Whether a handle is new in the sequence
+   * @param shared - Receives the shared nodes
+   * @returns Nothing.
+   */
+  private __collectShared__(
+    node: PublicationNode | undefined, source: PreorderContributors<Value>, isFresh: (id: number) => boolean,
+    shared: Set<PublicationNode>,
+  ): void {
+    if (node === undefined || typeof node !== 'number' && 'gap' in node) return;
+    if (typeof node === 'number') {
+      if (!isFresh(node)) shared.add(node);
+      return;
+    }
+    const prior = source.__links__.read(node.key, node.slot);
+    if (prior && (prior.left === node || prior.right === node) || source.__sequence__ === node) {
+      shared.add(node);
+      return;
+    }
+    this.__collectShared__(node.left, source, isFresh, shared);
+    this.__collectShared__(node.right, source, isFresh, shared);
+  }
+
+  /**
+   * Clear the records of every source node outside the shared set.
+   * @param root - The source's sequence
+   * @param shared - Source nodes the new sequence holds in place
+   * @param handles - Handle store editor
+   * @param links - Link store editor
+   * @returns The source's handle leaves outside the shared set: exactly the dropped handles.
+   */
+  private __clear__(
+    root: PublicationNode | undefined, shared: ReadonlySet<PublicationNode>,
+    handles: PageEditor<Contribution<Value>>, links: PublicationLinks,
+  ): number[] {
+    const dropped: number[] = [];
+    const stack = [root];
+    while (stack.length) {
+      const node = stack.pop();
+      if (node === undefined || shared.has(node)) continue;
+      if (typeof node === 'number') {
+        dropped.push(node);
+        handles.write(node, undefined);
+        for (const slot of [PublicationSlot.Leaf, PublicationSlot.RightStart, PublicationSlot.LeftEnd])
+          links.write(node, slot, undefined);
+      } else if (!('gap' in node)) {
+        links.write(node.key, node.slot, undefined);
+        stack.push(node.right, node.left);
+      }
+    }
+    return dropped;
+  }
+
+  /**
+   * Write the parent links of a sequence, stopping inside the subtrees it shares with its source.
    * @param node - Root of the reached subtree
    * @param links - Private writer of the new links
-   * @param before - The predecessor's sealed links, when they are shared
-   * @param beforeRoot - The predecessor's sequence root
+   * @param shared - Source nodes whose interior records are inherited unchanged
    * @param parent - Parent of this node in the new sequence
    * @returns Nothing. Leaves are keyed by handle, branches by the handle and slot of the leaf pair they
    *   separate; holes need no link.
    */
   private __relink__(
-    node: PublicationNode | undefined, links: PublicationLinks, before?: PublicationLinks,
-    beforeRoot?: PublicationNode, parent?: PublicationBranch,
+    node: PublicationNode | undefined, links: PublicationLinks, shared?: ReadonlySet<PublicationNode>,
+    parent?: PublicationBranch,
   ): void {
     if (node === undefined) return;
     if (typeof node === 'number') {
@@ -629,10 +689,9 @@ export class PreorderContributors<Value> extends Map<string, Value> {
       return;
     }
     if ('gap' in node) return;
-    const prior = before?.read(node.key, node.slot);
     links.write(node.key, node.slot, parent);
-    if (prior && (prior.left === node || prior.right === node) || (before && beforeRoot === node)) return;
-    this.__relink__(node.left, links, before, beforeRoot, node);
-    this.__relink__(node.right, links, before, beforeRoot, node);
+    if (shared?.has(node)) return;
+    this.__relink__(node.left, links, shared, node);
+    this.__relink__(node.right, links, shared, node);
   }
 }

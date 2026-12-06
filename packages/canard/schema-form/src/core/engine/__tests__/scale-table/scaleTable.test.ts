@@ -145,6 +145,7 @@ it('counts the work of one changed record and one subscriber by hand', () => {
     sequenceNodeBuilds: 0,
     // The root's visible control is the one affected flag; its winner's position orders the replay.
     contributorPositionReads: 1,
+    droppedHandleReads: 0,
     publicationVisits: 2,
     // The selected slot directory supplies unchanged lifetimes without reading their commit rows.
     commitRecordVisits: 3,

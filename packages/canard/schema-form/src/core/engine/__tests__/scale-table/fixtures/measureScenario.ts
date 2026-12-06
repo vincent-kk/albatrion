@@ -49,6 +49,7 @@ export function measureScenario(
     shiftedOccurrenceWrites: 0,
     sequenceNodeBuilds: 0,
     contributorPositionReads: 0,
+    droppedHandleReads: 0,
     publicationVisits: 0,
     commitRecordVisits: 0,
     deliveryQueueVisits: 0,
