@@ -33,7 +33,7 @@ export function readLateReplay(
   });
   const matrix = reverse.map((view) => readLateReadingIdentities(view, paths, identity));
   const again = reverse.map((view) => readLateReadingIdentities(view, paths, identity));
-  const capture = (value: object) => captureReplayProperties(value, observer.authored, observer.compiled, observer.references);
+  const capture = (value: object) => captureReplayProperties(value, observer.authored, observer.compiled, observer.references, 'labelled');
   const edges = late.edges.map(({ previous, result, kind }) => [kind, identity(previous), identity(result)]);
   const edgeFields = late.edges.map(({ previous, result, kind }) => [kind, identity(previous.fields), identity(result?.fields)]);
   const published = late.outcomes.map((outcome) => {

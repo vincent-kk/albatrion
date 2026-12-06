@@ -1,18 +1,26 @@
 import { readReplaySlots } from './readReplaySlots';
 import type { ReplayReferences } from './ReplayReferences';
 
-/** A property path and its structurally comparable value. */
+/** A property path and its comparable value. */
 export type ReplayProperties = readonly (readonly [string, unknown])[];
 
 /**
- * Capture own channels structurally under replayExemptions.md: values, order and key sets, with no object labels.
- * A shared object is encoded in full at each place it is reached; a cycle is encoded as
- * `['cycle', ancestorDepth]` against the active-ancestor stack, and an encoding that closes no cycle above its own
- * object is memoized. Function labels stay.
+ * How a capture encodes objects. `labelled` keeps the alias graph: every object carries a label shared across the
+ * captures of one replay. `structural` keeps values, order and key sets only, for the three compareProperties
+ * calls of compareDefaultReplay.ts (view, solved, outcome), the one weakening the owner approved.
+ */
+export type ReplayCaptureMode = 'labelled' | 'structural';
+
+/**
+ * Capture own channels under replayExemptions.md.
+ * In `structural` mode no object label is kept: a shared object is encoded in full at each place it is reached, a
+ * cycle is encoded as `['cycle', ancestorDepth]` against the active-ancestor stack, and an encoding that closes no
+ * cycle above its own object is memoized. Function labels stay in both modes.
  * @param owner - Solved view, published reading set, or returned outcome
  * @param authored - Labels of shared functions reachable in the authored scene
  * @param compiled - Labels of functions allocated during this mounted replay
- * @param references - Slot queries for the mounted replay
+ * @param references - Shared labels and slot queries for the mounted replay
+ * @param mode - `labelled` for every caller except the three compareProperties channels
  * @returns Every own key, including accessors and explicitly undefined entries
  */
 export function captureReplayProperties(
@@ -20,11 +28,19 @@ export function captureReplayProperties(
   authored: WeakMap<object, number>,
   compiled: Map<object, number>,
   references: ReplayReferences,
+  mode: ReplayCaptureMode,
 ): ReplayProperties {
+  const capture = references.nextCapture++;
+  const seen = new Map<object, string>();
   const active: object[] = [];
   const memo = new Map<object, unknown>();
   let lowestReached = Infinity;
   const symbols = new Map<symbol, number>();
+  const labelObject = (value: object, candidate: string) => {
+    const label = references.objects.get(value) ?? candidate;
+    references.objects.set(value, label);
+    return label;
+  };
   const symbolLabel = (symbol: symbol) => {
     const label = symbols.get(symbol) ?? symbols.size;
     symbols.set(symbol, label);
@@ -37,7 +53,9 @@ export function captureReplayProperties(
       const lookup = readReplaySlots(target, value, references.slots);
       if (lookup && value && typeof value === 'object') {
         const ordinal = references.lookups.push(lookup) - 1;
-        return `slot lookup ${ordinal}`;
+        return mode === 'structural'
+          ? `slot lookup ${ordinal}`
+          : `slot lookup ${ordinal} of ${labelObject(value, `${capture}.slot${ordinal}`)}`;
       }
     }
     return value;
@@ -69,6 +87,16 @@ export function captureReplayProperties(
     if (typeof value === 'number' && (!Number.isFinite(value) || Object.is(value, -0)))
       return ['number', Object.is(value, -0) ? '-0' : String(value)];
     if (typeof value !== 'object' || value === null) return value;
+    return mode === 'structural' ? encodeStructural(value) : encodeLabelled(value);
+  };
+  const encodeLabelled = (value: object): unknown => {
+    const prior = seen.get(value);
+    if (prior !== undefined) return ['ref', prior];
+    const id = labelObject(value, `${capture}.${seen.size}`);
+    seen.set(value, id);
+    return encodeObject(value, [id]);
+  };
+  const encodeStructural = (value: object): unknown => {
     const ancestor = active.indexOf(value);
     if (ancestor >= 0) {
       lowestReached = Math.min(lowestReached, ancestor);
@@ -78,13 +106,13 @@ export function captureReplayProperties(
     const outer = lowestReached;
     lowestReached = Infinity;
     const depth = active.push(value) - 1;
-    const encoded = encodeObject(value);
+    const encoded = encodeObject(value, []);
     active.pop();
     if (lowestReached >= depth) memo.set(value, encoded);
     lowestReached = Math.min(outer, lowestReached);
     return encoded;
   };
-  const encodeObject = (value: object): unknown => {
+  const encodeObject = (value: object, id: readonly string[]): unknown => {
     if (value instanceof Map || value instanceof Set) {
       const native = Object.getPrototypeOf(value) ===
         (value instanceof Map ? Map.prototype : Set.prototype);
@@ -95,16 +123,16 @@ export function captureReplayProperties(
             encode(value.get(key)),
           ])
         : [...value].map(encode);
-      return [value instanceof Map ? 'map' : 'set', value.size, entries,
+      return [value instanceof Map ? 'map' : 'set', ...id, value.size, entries,
         native ? encodePairs(value) : []];
     }
     if (value instanceof Error)
-      return ['error', value.name, value.message, encodePairs(value, 'stack')];
-    if (value instanceof Date) return ['date', encode(value.getTime()), encodePairs(value)];
-    if (value instanceof RegExp) return ['regexp', value.source, value.flags, encodePairs(value)];
+      return ['error', ...id, value.name, value.message, encodePairs(value, 'stack')];
+    if (value instanceof Date) return ['date', ...id, encode(value.getTime()), encodePairs(value)];
+    if (value instanceof RegExp) return ['regexp', ...id, value.source, value.flags, encodePairs(value)];
     const kind = Array.isArray(value) ? 'array'
       : Object.getPrototypeOf(value) === null ? 'dictionary' : 'object';
-    return [kind, encodePairs(value)];
+    return [kind, ...id, encodePairs(value)];
   };
   return keys(owner).map((key) => [
     keyLabel(key),

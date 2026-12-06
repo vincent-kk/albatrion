@@ -23,6 +23,8 @@ export const replayObserver: {
     solves: ReplayProperties[];
     /** Per returned outcome: whether `published` is the view the operation entered with (`diagnostic ?? baseline`). */
     publishedIsPrevious: (boolean | undefined)[];
+    /** Receives every node the factory creates, in the handed-out observation pass. */
+    created?: (node: { subscribe(listener: (event: unknown) => void): unknown }) => void;
     captured: WeakMap<object, ReplayProperties>;
     references: ReplayReferences;
     formulaCalls?: string[];
@@ -49,7 +51,7 @@ export function observeSolvedReplay(view: ReplayView): void {
   if (!observer) throw new Error('Replay observer is not armed');
   if (observer.late) { observer.late.views.push(view); return; }
   const captured = captureReplayProperties(
-    view, observer.authored, observer.compiled, observer.references,
+    view, observer.authored, observer.compiled, observer.references, 'structural',
   );
   observer.captured.set(view, captured);
   observer.solves.push(captured);
@@ -71,7 +73,7 @@ export function observeReplayOutcome<T extends object>(outcome: T, previous: unk
   );
   observer.outcomes.push(
     captureReplayProperties(
-      outcome, observer.authored, observer.compiled, observer.references,
+      outcome, observer.authored, observer.compiled, observer.references, 'structural',
     ),
   );
   return outcome;
@@ -216,7 +218,7 @@ export function observeReplay(
     properties: chosen &&
       (observer.captured.get(chosen) ??
         captureReplayProperties(
-          chosen, observer.authored, observer.compiled, observer.references,
+          chosen, observer.authored, observer.compiled, observer.references, 'structural',
         )),
   });
 }
@@ -229,4 +231,14 @@ export function observeLateSolve(
   replayObserver.current?.late?.edges.push({
     previous, kind: result.kind, result: result.view ?? result.diagnostic,
   });
+}
+
+/**
+ * Pass every node the factory creates to the handed-out observation pass, if one is armed.
+ * @param node - The node just constructed
+ * @returns The same node
+ */
+export function observeNodeCreated<T extends { subscribe(listener: (event: unknown) => void): unknown }>(node: T): T {
+  replayObserver.current?.created?.(node);
+  return node;
 }

@@ -37,7 +37,8 @@ function sourceRequest(id: string, importer: string, src: string) {
  * single Git tree. The test entry and its observations are shared by both arms.
  * @param variant - Working product or complete baseline source graph
  * @param probe - Optional test instrumentation that traces the same mounted engine
- * @returns An isolated mounted replay entry
+ * @returns An isolated mounted replay entry; with a probe, its handed-out observation pass runs in a second bundle
+ * without the probe, so the probe sees only the compared run
  */
 export async function buildDefaultReplay(
   variant: Variant,
@@ -52,6 +53,7 @@ export async function buildDefaultReplay(
   const borrowedReading = join(src, 'core/engine/settle/solve/utils/view/utils/readBorrowedPublishedField.ts');
   const evaluateDerived = join(src, 'core/engine/settle/solve/utils/derived/evaluateDerived.ts');
   const heldReplay = join(src, 'core/engine/settle/solve/utils/graph/settleLayout/registers/replayHeldComponent.ts');
+  const nodeFactory = join(src, 'core/surface/utils/fieldNodeFactory.ts');
   const frozen = variant === 'frozen';
   const paths = new Set<string>();
   const missing = new Set<string>();
@@ -120,6 +122,14 @@ export async function buildDefaultReplay(
             return `import { observeHeldFormula } from ${JSON.stringify(join(here, 'observeHeldFormula.ts'))};
               ${code.replace(anchor, anchor + "\nif (register.kind === 'derived') observeHeldFormula(register.member.rule.pointer, register.cell.value.key.inputs, held.charges[ordinal][2]);")}`;
           }
+          if (id === nodeFactory) {
+            const opening = '  return new RuntimeFieldNode(';
+            const closing = '    {},\n  );\n};';
+            if (code.split(opening).length !== 2 || code.split(closing).length !== 2)
+              throw new Error('Missing node creation observation anchor');
+            return `import { observeNodeCreated } from ${JSON.stringify(join(here, 'defaultReplayObserver.ts'))};
+              ${code.replace(opening, '  return observeNodeCreated(new RuntimeFieldNode(').replace(closing, '    {},\n  ));\n};')}`;
+          }
           if (id === evaluateDerived) {
             const anchor = 'const inputs = rule.arguments.map(read);';
             if (code.split(anchor).length !== 2)
@@ -167,5 +177,8 @@ export async function buildDefaultReplay(
     probe?.capture,
   );
   if (!replay) throw new Error('Missing mounted replay entry');
-  return replay;
+  if (!probe || probe.changesEngine) return replay;
+  const probed = replay;
+  const plain = await buildDefaultReplay(variant);
+  return (scene) => probed(scene, (again) => plain(again).handedOut);
 }
