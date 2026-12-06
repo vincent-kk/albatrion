@@ -10,6 +10,7 @@ import { FormErrorCode, SchemaFormError } from '@/schema-form/errors';
 import { ValidationMode } from '../../../../types/state';
 import type { ReplayProperties } from './captureReplayProperties';
 import { readLateReplay } from './readLateReplay';
+import { readPublicFlags } from './readPublicFlags';
 import { replayObserver } from './defaultReplayObserver';
 import { encodeReplayData } from './encodeReplayData';
 import { createTaintJudge } from './createTaintJudge';
@@ -150,6 +151,7 @@ function replayOnce(
       thrownCode = error instanceof SchemaFormError ? error.code : undefined;
     }
     const outputs = [root.outputValue];
+    const flags = [readPublicFlags(root)];
     consumer?.record(outputs[0]);
     judge?.check();
     const formulaCalls = pendingFormulaCalls && [pendingFormulaCalls.splice(0)];
@@ -179,6 +181,10 @@ function replayOnce(
             if (operation.kind === 'insert')
               target.insert(operation.index, operation.value);
             else if (operation.kind === 'remove') target.remove(operation.index);
+            else if (operation.kind === 'update') target.update(operation.index, operation.value);
+            else if (operation.kind === 'push') target.push(operation.value);
+            else if (operation.kind === 'pop') target.pop();
+            else if (operation.kind === 'clear') target.clear();
             else {
               const value = target.remove(operation.from);
               target.insert(operation.to, value);
@@ -196,6 +202,7 @@ function replayOnce(
       }
       operationErrors.push(failure);
       outputs.push(root.outputValue);
+      flags.push(readPublicFlags(root));
       consumer?.record(outputs.at(-1));
       judge?.check();
       if (formulaCalls && pendingFormulaCalls) formulaCalls.push(pendingFormulaCalls.splice(0));
@@ -210,7 +217,7 @@ function replayOnce(
       publishedIsPrevious.push(...opened.outcomes.map((outcome, index) =>
         'published' in outcome ? Reflect.get(outcome, 'published') === opened.previous[index] : undefined));
     return {
-      frames, reports, thrown, thrownCode, outputs, outcomes, solves, references, operationErrors,
+      frames, reports, thrown, thrownCode, outputs, flags, outcomes, solves, references, operationErrors,
       publishedIsPrevious,
       late: lateRead?.compared, lateIdentities: lateRead?.identities, lateBorrowed: [...(replayObserver.current.late?.borrowed ?? [])],
       formulaCalls,
