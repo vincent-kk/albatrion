@@ -295,29 +295,62 @@ export async function buildReachedViewTrial(baseline?: string): Promise<typeof m
           }
         } else if (file === 'solve/utils/projection/candidate/rows/utils/publication/PublicationLinks.ts') {
           const lookup = 'this.__pages__.read(key >> 4)';
+          // Contributor sequences keep links here too; reads inside PreorderContributors are theirs.
           replace(`const page = ${lookup};`, `const page = (() => {
             const counts = reachedViewTrialState.current;
             if (!counts) return ${lookup};
-            counts.linkSteps++;
-            counts.maxLinkKey = Math.max(counts.maxLinkKey, key);
-            const root = Reflect.get(this.__pages__, '__root__');
-            if (root) counts.maxLinkLevels = Math.max(counts.maxLinkLevels, 1 + Math.round(Math.log(root.stride) / Math.log(32)));
-            const hops = counts.linkPageHops;
+            const levels = (() => {
+              const root = Reflect.get(this.__pages__, '__root__');
+              return root ? 1 + Math.round(Math.log(root.stride) / Math.log(32)) : 0;
+            })();
+            const isContributor = reachedViewTrialState.contributorDepth > 0;
+            const hops = isContributor ? counts.contributorLinkPageHops : counts.linkPageHops;
+            if (isContributor) {
+              counts.contributorLinkSteps++;
+              counts.maxContributorLinkLevels = Math.max(counts.maxContributorLinkLevels, levels);
+            } else {
+              counts.linkSteps++;
+              counts.maxLinkKey = Math.max(counts.maxLinkKey, key);
+              counts.maxLinkLevels = Math.max(counts.maxLinkLevels, levels);
+            }
             reachedViewTrialState.linkDepth++;
             try { return ${lookup}; }
             finally {
               reachedViewTrialState.linkDepth--;
-              counts.maxLinkPageHops = Math.max(counts.maxLinkPageHops, counts.linkPageHops - hops);
+              if (isContributor)
+                counts.maxContributorLinkPageHops = Math.max(counts.maxContributorLinkPageHops, counts.contributorLinkPageHops - hops);
+              else counts.maxLinkPageHops = Math.max(counts.maxLinkPageHops, counts.linkPageHops - hops);
             }
           })();`);
           replace('      page = { mask: previous?.mask ?? 0, parents: previous?.parents.slice() ?? [] };', `
             if (previous && reachedViewTrialState.current) reachedViewTrialState.current.packedLinkPageCopies++;
             page = { mask: previous?.mask ?? 0, parents: previous?.parents.slice() ?? [] };
           `);
+        } else if (file === 'solve/utils/projection/candidate/rows/PreorderContributors.ts') {
+          const issue = 'const claim: Contribution<Value> = { id: this.__nextId__++, key, value, preferred };';
+          replace(issue, `${issue}
+            if (reachedViewTrialState.current) reachedViewTrialState.current.contributorIdsIssued =
+              Math.max(reachedViewTrialState.current.contributorIdsIssued, this.__nextId__);`);
+          replace('export class PreorderContributors<Value> extends Map<string, Value> {',
+            'export class PreorderContributors<Value> extends Map<string, Value> {');
+          observed += `
+            for (const name of Object.getOwnPropertyNames(PreorderContributors.prototype)) {
+              const descriptor = Object.getOwnPropertyDescriptor(PreorderContributors.prototype, name);
+              if (name === 'constructor' || typeof descriptor?.value !== 'function') continue;
+              const original = descriptor.value;
+              Object.defineProperty(PreorderContributors.prototype, name, { ...descriptor, value(...args) {
+                reachedViewTrialState.contributorDepth++;
+                try { return original.apply(this, args); }
+                finally { reachedViewTrialState.contributorDepth--; }
+              } });
+            }`;
+        } else if (file === 'solve/utils/projection/candidate/rows/utils/publication/createPublicationBranch.ts') {
+          replace('    id: nextBranch++,', `    id: ((reachedViewTrialState.current && (reachedViewTrialState.current.contributorIdsIssued =
+              Math.max(reachedViewTrialState.current.contributorIdsIssued, nextBranch + 1))), nextBranch++),`);
         } else if (file === 'solve/utils/checkpoint/pageTree.ts') {
           const descent = '    const digit = Math.floor((address - page.start) / page.stride);';
           replace(descent, `    if (reachedViewTrialState.current && reachedViewTrialState.linkDepth)
-              reachedViewTrialState.current.linkPageHops++;
+              reachedViewTrialState.current[reachedViewTrialState.contributorDepth ? 'contributorLinkPageHops' : 'linkPageHops']++;
             ${descent.trim()}`);
         } else if (file === 'solve/utils/view/utils/readBorrowedPublishedField.ts') {
           replace('const pointer = prior.context.dataPath;', `

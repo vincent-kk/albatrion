@@ -156,7 +156,7 @@ export const collectSolvedView = (
     types: borrowsLoad ? beforeTypes : undefined,
     strategies: borrowsLoad && beforeStrategies instanceof PreorderContributors
       ? beforeStrategies : undefined,
-  }, instancesByPath, !load && !(sharesLoadStart && priorLoadStart !== undefined));
+  }, instancesByPath);
   const flagFacts = new PreorderContributors<FlagOccurrence>(previousRuns?.flags);
   const flagReaders = new FlagReaderIndex(previousRuns?.flagReaders);
   const runs = new ViewRunSummaries(contributors.attachments, flagReaders, flagFacts, !!load);
@@ -552,7 +552,7 @@ export const collectSolvedView = (
                 flagEvaluator.share(() => readSharedFlagReports(priorFlags, from, position));
               }
               for (const editor of editors)
-                editor.advanceFrom(priorPosition, position + 1 - priorPosition, editor === attachments, forwards(editor));
+                editor.advanceFrom(priorPosition, position + 1 - priorPosition, forwards(editor));
               priorPosition = position + 1;
               ordinal = priorPosition + preorderShift;
               const flagOwner = bindRunOccurrence(direct, segment, readPrevious, 'preorder')(position);
@@ -572,7 +572,7 @@ export const collectSolvedView = (
             }
             if (preorderEnd > priorPosition)
               for (const editor of editors)
-                editor.advanceFrom(priorPosition, preorderEnd - priorPosition, editor === attachments, forwards(editor));
+                editor.advanceFrom(priorPosition, preorderEnd - priorPosition, forwards(editor));
             ordinal = preorderEnd + preorderShift;
             if (liveEnd > live)
               borrowed.push({

@@ -51,6 +51,12 @@ export const workNotes = {
     'Counts PublicationOrder.position calls, each walking parent links from one lifetime to the root. Range reads and link writes are excluded.',
   draftRankWalks:
     'Counts the orderRankWalks started inside PublicationDraft.__priorRank__. Slot lookups and other order readers are excluded.',
+  shiftedOccurrenceWrites:
+    'Counts handles placed one at a time inside PreorderContributors.advanceFrom. Interval splices are excluded.',
+  sequenceNodeBuilds:
+    'Counts createPublicationBranch calls inside PreorderContributors edits, seals, withdrawals and tail overwrites. Publication order and draft branches are excluded.',
+  contributorPositionReads:
+    'Counts PreorderContributors parent-link position walks of one handle. Sequence range reads are excluded.',
   publicationVisits:
     'Adds publication index and field visits. Ancillary publication passes are excluded.',
   commitRecordVisits:

@@ -1,105 +1,129 @@
+import { PageVersion } from '../../../checkpoint/PageVersion';
 import { CheckpointRadix } from './CheckpointRadix';
+import { buildPublication } from './utils/publication/buildPublication';
+import { createPublicationGap } from './utils/publication/createPublicationGap';
+import { joinPublication } from './utils/publication/joinPublication';
+import { PublicationLinks } from './utils/publication/PublicationLinks';
+import type { PublicationBranch, PublicationNode } from './utils/publication/PublicationNode';
+import { publicationSize } from './utils/publication/publicationSize';
+import { publicationWidth } from './utils/publication/publicationWidth';
+import { readPublicationAt } from './utils/publication/readPublicationAt';
+import { readPublicationEntries } from './utils/publication/readPublicationEntries';
+import { readPublicationRange } from './utils/publication/readPublicationRange';
+import { slicePublication } from './utils/publication/slicePublication';
 
-/** One eligible contribution at an exact preorder position. */
-interface Contribution<Value> {
+/** One eligible contribution, placed at one preorder position by the handle `id`. */
+export interface Contribution<Value> {
+  readonly id: number;
   readonly key: string;
   readonly value: Value;
   readonly preferred: boolean;
-  readonly ordinal: string;
 }
 
-/** All occurrences of one key and its live winners. */
-interface Contributors<Value> {
-  readonly all: CheckpointRadix<Contribution<Value>>;
-  readonly preferred: CheckpointRadix<Contribution<Value>>;
+/** A predecessor interval placed at `start` in the current sequence. */
+interface Forward {
+  readonly from: number;
+  readonly count: number;
+  readonly start: number;
+}
+
+/** @param ids - Handles of one key in position order. @returns The last preferred one, else the first. */
+function readWinnerId(ids: readonly number[], claim: (id: number) => Contribution<unknown> | undefined): number | undefined {
+  for (let index = ids.length - 1; index >= 0; index--) if (claim(ids[index])?.preferred) return ids[index];
+  return ids[0];
 }
 
 /**
- * Order numeric positions by their exact UTF-16 keys.
- * @param ordinal - Safe integer position in the traversal
- * @returns The fixed-width key for the preorder position.
+ * A preorder sequence of contributions and the winner of each key.
+ * A sealed version holds the sequence (a rope of handle ids with holes), the handles by id, their parent links
+ * and, unless the channel is keyed by its own positions, the handles of each key in position order. An editor
+ * builds the next version left to right: a visited position always gets a fresh handle, and a predecessor
+ * handle enters the new version only through a forwarded interval, sliced from the predecessor's sequence.
  */
-function ordinalKey(ordinal: number): string {
-  return String(ordinal).padStart(16, '0');
-}
-
-/** A sealed winner map and its editor for a newly visited preorder prefix. */
 export class PreorderContributors<Value> extends Map<string, Value> {
-  private __keys__: CheckpointRadix<Contribution<Value> | Contributors<Value>>;
-  private __positions__: CheckpointRadix<Contribution<Value>>;
-  private __priorPositions__: CheckpointRadix<Contribution<Value>> | undefined;
-  private __firsts__: CheckpointRadix<string>;
-  private readonly __isDetached__: boolean;
+  private __sequence__: PublicationNode | undefined;
+  private __handles__: PageVersion<Contribution<Value>>;
+  private __links__: PublicationLinks;
+  private __keys__: CheckpointRadix<readonly number[]>;
+  /** Keys with two or more handles: the only ones a reordering of forwarded intervals can reorder. */
+  private __multiple__: CheckpointRadix<true>;
+  private __nextId__: number;
+  private readonly __positional__: boolean;
+  private __previous__: PreorderContributors<Value> | undefined;
+  private __isEditing__: boolean;
+  private __root__: PublicationNode | undefined;
+  private __pieces__: PublicationNode[] = [];
   private __ordinal__ = -1;
-  private __boundary__ = '';
   private __pending__ = false;
+  private __fresh__ = new Map<number, { readonly claim: Contribution<Value>; readonly position: number }>();
+  private __freshByKey__ = new Map<string, number[]>();
+  private __forwards__: Forward[] = [];
+  private __isMonotonic__ = true;
+  private __overwritten__ = new Set<number>();
   private __bindValue__: ((claim: Contribution<Value>) => Value) | undefined;
 
   /**
-   * Open a visible prefix over shared contributor pages.
-   * @param previous - Sealed predecessor whose pages may be reused
-   * @param visible - Whether to expose the predecessor boundary immediately
-   * @param isDetached - Whether the editor starts empty and reads the predecessor only for the
-   *   intervals it forwards. Every reader stops at the boundary, before which an editor that has not
-   *   forwarded holds only its own records, so both starts expose the same winners there.
-   * @returns An editor or sealed prefix at the requested boundary.
+   * Open an editor over a sealed predecessor, or pin a sealed version for another reader.
+   * @param previous - Sealed predecessor whose sequence intervals may be forwarded
+   * @param visible - Whether to pin `previous` itself instead of editing its successor
+   * @param positional - Whether keys are the occurrences' own positions, so no key directory is kept;
+   *   inherited from the predecessor when it is given
+   * @returns An editor or a sealed version.
+   * @throws Error when `previous` is still being edited.
    */
-  constructor(previous?: PreorderContributors<Value>, visible = false, isDetached = false) {
+  constructor(previous?: PreorderContributors<Value>, visible = false, positional = false) {
     super();
-    const shared = isDetached ? undefined : previous;
-    this.__isDetached__ = isDetached;
-    this.__keys__ = shared?.__keys__ ?? new CheckpointRadix();
-    this.__priorPositions__ = visible ? undefined : previous?.__positions__;
-    this.__positions__ = shared?.__positions__ ?? new CheckpointRadix();
-    this.__firsts__ = shared?.__firsts__ ?? new CheckpointRadix();
-    if (visible && previous) {
-      this.__ordinal__ = previous.__ordinal__;
-      this.__boundary__ = previous.__boundary__;
-    }
+    if (previous?.__isEditing__) throw new Error('A preorder contributor editor starts from a sealed version');
+    this.__positional__ = previous?.__positional__ ?? positional;
+    this.__nextId__ = previous?.__nextId__ ?? 0;
+    this.__isEditing__ = !visible;
+    this.__previous__ = visible ? undefined : previous;
+    this.__sequence__ = visible ? previous?.__sequence__ : undefined;
+    this.__handles__ = (visible && previous?.__handles__) || new PageVersion();
+    this.__links__ = (visible && previous?.__links__) || new PublicationLinks();
+    this.__keys__ = (visible && previous?.__keys__) || new CheckpointRadix();
+    this.__multiple__ = (visible && previous?.__multiple__) || new CheckpointRadix();
+    if (visible && previous) this.__ordinal__ = previous.__ordinal__;
   }
 
   /**
    * Advance once for the next preorder occurrence.
-   * @returns Nothing. The previous unfilled position is withdrawn.
+   * @returns Nothing. The previous unfilled position becomes a hole.
    */
   enter(): void {
-    if (this.__pending__) this.__record__(undefined);
+    if (this.__pending__) this.__placeHole__(1);
     this.__ordinal__++;
     this.__pending__ = true;
   }
 
   /**
-   * Expose the next certified unchanged positions of the selected predecessor.
-   * @param count - Number of consecutive positions retaining their contributions
-   * @returns Nothing. The visible winners and order reach the interval's end.
-   */
-  advance(count: number): void {
-    if (this.__pending__) this.__record__(undefined);
-    this.__ordinal__ += count;
-    this.__boundary__ = ordinalKey(this.__ordinal__);
-  }
-
-  /**
-   * Append a prior interval at the current visible preorder boundary.
-   * @param from - First predecessor ordinal
+   * Append a predecessor interval at the current visible preorder boundary.
+   * @param from - First predecessor position
    * @param count - Number of ordered positions being forwarded
-   * @param occurrenceKey - Whether a contribution is keyed by its preorder ordinal
    * @param keepPrior - Whether the current operation still publishes this channel in the interval
-   * @returns Nothing. Shifted occupied contributions keep their exact precedence.
+   * @returns Nothing. The interval's handles keep their predecessor order; without `keepPrior` it is holes.
+   * @throws Error when a kept interval overlaps one already forwarded in this version.
    */
-  advanceFrom(from: number, count: number, occurrenceKey = false, keepPrior = true): void {
-    // A detached editor does not hold the predecessor's positions, so it copies them.
-    if (keepPrior && !this.__isDetached__ && from === this.__ordinal__ + 1) { this.advance(count); return; }
-    if (this.__pending__) this.__record__(undefined);
-    const start = this.__ordinal__ + 1;
-    for (const [position] of this.__positions__.entries(ordinalKey(start), ordinalKey(start + count)))
-      this.__replaceAt__(position, undefined);
-    for (const [, claim] of keepPrior ? this.__priorPositions__?.entries(ordinalKey(from), ordinalKey(from + count)) ?? [] : []) {
-      const position = Number(claim.ordinal) + start - from;
-      const ordinal = ordinalKey(position);
-      this.__replaceAt__(ordinal, { ...claim, ordinal, key: occurrenceKey ? String(position) : claim.key });
+  advanceFrom(from: number, count: number, keepPrior = true): void {
+    if (this.__pending__) this.__placeHole__(1);
+    if (count <= 0) return;
+    const previous = this.__previous__;
+    if (!keepPrior || !previous) {
+      this.__placeHole__(count);
+      return;
     }
-    this.advance(count);
+    if (this.__forwards__.some((forward) => from < forward.from + forward.count && forward.from < from + count))
+      throw new Error('A predecessor interval is forwarded twice');
+    const last = this.__forwards__.at(-1);
+    this.__isMonotonic__ &&= !last || last.from + last.count <= from;
+    const start = this.__ordinal__ + 1;
+    this.__forwards__.push({ from, count, start });
+    const piece = slicePublication(previous.__sequence__, from, from + count);
+    const width = publicationWidth(piece);
+    this.__flush__();
+    this.__root__ = joinPublication(joinPublication(this.__root__, piece),
+      width < count ? createPublicationGap(count - width) : undefined);
+    this.__ordinal__ += count;
   }
 
   /**
@@ -118,56 +142,92 @@ export class PreorderContributors<Value> extends Map<string, Value> {
    * @returns Contributions at occupied positions in the visible prefix.
    */
   *readRange(from: number, until: number): IterableIterator<readonly [number, Value]> {
-    for (const [position, { value }] of this.__positions__.entries(ordinalKey(from), ordinalKey(until))) {
-      if (position > this.__boundary__) return;
-      yield [Number(position), value];
+    for (const [position, id] of readPublicationEntries(this.__visible__(), from, until)) {
+      const claim = this.__claim__(id);
+      if (claim) yield [position, claim.value];
     }
   }
 
   /**
    * Supply one ordered contribution while retaining its dormant alternatives.
+   * Without a pending position the contribution replaces the one at the last position.
    * @param key - Exact grouped key for the contribution
    * @param value - Value supplied by this occurrence
    * @param preferred - Whether to select the occurrence ahead of dormant alternatives
    * @returns This map, with the new occurrence visible.
+   * @throws Error before any position was entered.
    */
   set(key: string, value: Value, preferred = true): this {
-    this.__record__({
-      key,
-      value,
-      preferred,
-      ordinal: ordinalKey(this.__ordinal__),
-    });
+    if (this.__ordinal__ < 0) throw new Error('A preorder contribution needs an entered position');
+    const claim: Contribution<Value> = { id: this.__nextId__++, key, value, preferred };
+    if (!this.__isEditing__) this.__overwriteSealed__(claim);
+    else {
+      if (!this.__pending__) this.__dropLast__();
+      this.__pending__ = false;
+      this.__place__(claim);
+    }
     return this;
   }
 
   /**
-   * Withdraw the occurrences of a retired key in this version.
+   * Withdraw the occurrences of a retired key in this sealed version.
    * @param key - Exact binding whose lifetime is no longer retained
-   * @returns Nothing. Its older claims cannot become visible again.
+   * @returns Nothing. Its positions become holes, so no successor can forward it again.
+   * @throws Error while the version is still being edited.
    */
   withdraw(key: string): void {
-    const bucket = this.__keys__.get(key);
-    if (!bucket) return;
-    if ('ordinal' in bucket) this.__replaceAt__(bucket.ordinal, undefined);
-    else for (const [position] of bucket.all.entries()) this.__replaceAt__(position, undefined);
+    if (this.__isEditing__) throw new Error('Only a sealed preorder contributor version withdraws a key');
+    const ids = this.__idsOf__(key);
+    if (!ids.length) return;
+    let sequence = this.__sequence__;
+    const handles = this.__handles__.edit();
+    const links = this.__links__.edit();
+    for (const id of ids) {
+      const position = this.__position__(id);
+      if (position === undefined) continue;
+      sequence = joinPublication(joinPublication(slicePublication(sequence, 0, position), createPublicationGap(1)),
+        slicePublication(sequence, position + 1, publicationWidth(sequence)));
+      handles.write(id, undefined);
+      links.write(id, false, undefined);
+    }
+    this.__relink__(sequence, links, this.__links__, this.__sequence__);
+    this.__sequence__ = sequence;
+    this.__handles__ = handles.seal();
+    this.__links__ = links.seal();
+    if (!this.__positional__) {
+      this.__keys__ = this.__keys__.with(key, undefined);
+      this.__multiple__ = this.__multiple__.with(key, undefined);
+    }
   }
 
   /**
    * Close the complete traversed prefix.
-   * @returns This map after withdrawing every position beyond the final visit.
+   * @returns This map, sealed: every predecessor position that was not forwarded is dropped.
    */
   finish(): this {
-    if (this.__pending__) this.__record__(undefined);
-    for (const [position] of this.__positions__.entries(ordinalKey(this.__ordinal__ + 1)))
-      this.__replaceAt__(position, undefined);
-    this.__priorPositions__ = undefined;
+    if (this.__pending__) this.__placeHole__(1);
+    if (!this.__isEditing__) return this;
+    this.__flush__();
+    const sequence = this.__root__;
+    const previous = this.__previous__;
+    const dropped = previous ? this.__readDropped__(previous) : [];
+    const kept = (previous ? publicationSize(previous.__sequence__) : 0) - dropped.length;
+    if (!previous || kept < dropped.length) this.__sealFromSequence__(sequence);
+    else this.__sealFromPrevious__(previous, sequence, dropped);
+    this.__sequence__ = sequence;
+    this.__isEditing__ = false;
+    this.__previous__ = this.__root__ = undefined;
+    this.__pieces__ = [];
+    this.__fresh__ = new Map();
+    this.__freshByKey__ = new Map();
+    this.__forwards__ = [];
+    this.__overwritten__ = new Set();
     return this;
   }
 
   /**
-   * Pin the currently visible prefix for another reader.
-   * @returns A separate map sharing immutable contributor pages.
+   * Pin this sealed version for another reader.
+   * @returns A separate map sharing immutable sequence, handle, link and key pages.
    */
   snapshot(): PreorderContributors<Value> {
     return new PreorderContributors(this, true);
@@ -178,7 +238,11 @@ export class PreorderContributors<Value> extends Map<string, Value> {
    * @returns The exact number at the current preorder boundary.
    */
   get size(): number {
-    return this.__firsts__.countThrough(this.__boundary__);
+    if (!this.__isEditing__)
+      return this.__positional__ ? publicationSize(this.__sequence__) : this.__keys__.size;
+    let size = 0;
+    for (const _ of this.keys()) size++;
+    return size;
   }
 
   /**
@@ -194,21 +258,27 @@ export class PreorderContributors<Value> extends Map<string, Value> {
   /**
    * Read the precise last visible live contribution or first dormant one.
    * @param key - Exact grouped key in the contributor map
-   * @returns The winner including the position that made it visible.
+   * @returns The winner, whose position `readPosition` resolves.
    */
   readWinner(key: string): Contribution<Value> | undefined {
-    const bucket = this.__keys__.get(key);
-    if (!bucket) return undefined;
-    const first = 'ordinal' in bucket ? bucket : bucket.all.first();
-    if (!first || first.ordinal > this.__boundary__) return undefined;
-    return 'all' in bucket ? bucket.preferred.through(this.__boundary__) ?? first : first;
+    const id = readWinnerId(this.__idsOf__(key), (candidate) => this.__claim__(candidate));
+    return id === undefined ? undefined : this.__claim__(id);
+  }
+
+  /**
+   * Resolve the position of a contribution in this sealed version by walking its parent links.
+   * @param claim - A contribution of this version
+   * @returns Its preorder position, or absence when it does not belong to this version.
+   */
+  readPosition(claim: Contribution<Value>): number | undefined {
+    return this.__position__(claim.id);
   }
 
   /** @returns Every eligible occurrence in the current prefix, including alternate contributions. */
   *claims(): IterableIterator<Contribution<Value>> {
-    for (const [position, claim] of this.__positions__.entries()) {
-      if (position > this.__boundary__) return;
-      yield claim;
+    for (const [, id] of readPublicationEntries(this.__visible__(), 0, Infinity)) {
+      const claim = this.__claim__(id);
+      if (claim) yield claim;
     }
   }
 
@@ -222,12 +292,15 @@ export class PreorderContributors<Value> extends Map<string, Value> {
   }
 
   /**
-   * Enumerate keys by their first visible positions.
+   * Enumerate keys by their first visible positions, in one walk of the sequence.
    * @returns An iterator in first-insertion order.
    */
   *keys(): MapIterator<string> {
-    for (const [ordinal, key] of this.__firsts__.entries()) {
-      if (ordinal > this.__boundary__) return;
+    const seen = new Set<string>();
+    for (const [position, id] of readPublicationEntries(this.__visible__(), 0, Infinity)) {
+      const key = this.__positional__ ? String(position) : this.__claim__(id)?.key;
+      if (key === undefined || seen.has(key)) continue;
+      seen.add(key);
       yield key;
     }
   }
@@ -271,70 +344,293 @@ export class PreorderContributors<Value> extends Map<string, Value> {
     for (const [key, value] of this.entries()) callback.call(receiver, value, key, this);
   }
 
+  /** @returns The visible sequence: the sealed one, or the editor's placed prefix. */
+  private __visible__(): PublicationNode | undefined {
+    if (!this.__isEditing__) return this.__sequence__;
+    this.__flush__();
+    return this.__root__;
+  }
+
   /**
-   * Publish the occurrence at the current preorder boundary.
-   * @param next - Contribution at the current position or undefined for withdrawal
-   * @returns Nothing. The pending position advances with its recorded fact.
+   * @param id - A handle of this version or of the editor's predecessor
+   * @returns Its contribution.
    */
-  private __record__(next: Contribution<Value> | undefined): void {
-    this.__boundary__ = next?.ordinal ?? ordinalKey(this.__ordinal__);
-    this.__replaceAt__(this.__boundary__, next);
+  private __claim__(id: number): Contribution<Value> | undefined {
+    return this.__fresh__.get(id)?.claim ?? (this.__isEditing__
+      ? this.__previous__?.__handles__.read(id) : this.__handles__.read(id));
+  }
+
+  /**
+   * Visible handles of one key in position order.
+   * @param key - Exact grouped key
+   * @returns Fresh and forwarded handles of an editor, or the sealed bucket.
+   */
+  private __idsOf__(key: string): readonly number[] {
+    if (this.__positional__) {
+      const id = readPublicationAt(this.__visible__(), Number(key));
+      return id === undefined || String(Number(key)) !== key ? [] : [id];
+    }
+    if (!this.__isEditing__) return this.__keys__.get(key) ?? [];
+    const fresh = this.__freshByKey__.get(key) ?? [];
+    const prior = this.__forwards__.length ? this.__previous__?.__keys__.get(key) ?? [] : [];
+    const forwarded = prior.flatMap((id) => {
+      const position = this.__forwardedPosition__(id);
+      return position === undefined ? [] : [[position, id] as const];
+    });
+    if (!forwarded.length) return fresh;
+    const placed = [...forwarded, ...fresh.map((id) => [this.__fresh__.get(id)?.position ?? -1, id] as const)];
+    return placed.sort((left, right) => left[0] - right[0]).map(([, id]) => id);
+  }
+
+  /**
+   * Position in the editor's sequence of a predecessor handle, when a forwarded interval placed it.
+   * @param id - Predecessor handle
+   * @returns Its current position, or absence when it was not forwarded or was overwritten.
+   */
+  private __forwardedPosition__(id: number): number | undefined {
+    if (this.__overwritten__.has(id)) return undefined;
+    const rank = this.__previous__?.__position__(id);
+    if (rank === undefined) return undefined;
+    const forward = this.__forwards__.find(({ from, count }) => rank >= from && rank < from + count);
+    return forward && forward.start + rank - forward.from;
+  }
+
+  /**
+   * Position of a handle in this sealed version, by its parent links.
+   * @param id - Handle identity
+   * @returns The position, or absence when the handle is not in this version.
+   */
+  private __position__(id: number): number | undefined {
+    if (this.__sequence__ === id) return 0;
+    let node: PublicationNode = id;
+    let parent = this.__links__.read(id, false);
+    if (!parent) return undefined;
+    let position = 0;
+    for (; parent; parent = this.__links__.read(parent.id, true)) {
+      if (parent.right === node) position += publicationWidth(parent.left);
+      node = parent;
+    }
+    return position;
+  }
+
+  /**
+   * Place a fresh handle at the current position.
+   * @param claim - The new contribution
+   * @returns Nothing. It is visible from now on.
+   */
+  private __place__(claim: Contribution<Value>): void {
+    this.__fresh__.set(claim.id, { claim, position: this.__ordinal__ });
+    if (!this.__positional__) {
+      const ids = this.__freshByKey__.get(claim.key);
+      if (ids) ids.push(claim.id);
+      else this.__freshByKey__.set(claim.key, [claim.id]);
+    }
+    this.__pieces__.push(claim.id);
+  }
+
+  /** @param width - Number of holes. @returns Nothing. They end the placed prefix. */
+  private __placeHole__(width: number): void {
     this.__pending__ = false;
+    const last = this.__pieces__.at(-1);
+    if (last !== undefined && typeof last !== 'number' && 'gap' in last)
+      this.__pieces__[this.__pieces__.length - 1] = createPublicationGap(last.gap + width);
+    else this.__pieces__.push(createPublicationGap(width));
+    this.__ordinal__ += width - 1;
   }
 
-  /**
-   * Change a single occurrence and its key buckets.
-   * @param position - Exact preorder key to edit
-   * @param next - Replacement contribution or undefined for withdrawal
-   * @returns Nothing. Equal facts share all directory pages.
-   */
-  private __replaceAt__(position: string, next: Contribution<Value> | undefined): void {
-    const previous = this.__positions__.get(position);
-    if (previous?.key === next?.key && previous?.preferred === next?.preferred &&
-      Object.is(previous?.value, next?.value)) return;
-    if (previous && previous.key !== next?.key)
-      this.__replaceKey__(previous.key, position, undefined);
-    if (next) this.__replaceKey__(next.key, position, next);
-    this.__positions__ = this.__positions__.with(position, next);
-  }
-
-  /**
-   * Update a key bucket and its first-position lookup.
-   * @param key - Exact key whose occurrences are grouped
-   * @param position - Preorder coordinate of the edited occurrence
-   * @param next - Replacement contribution or undefined for withdrawal
-   * @returns Nothing. The first-position index changes when its owner changes.
-   */
-  private __replaceKey__(key: string, position: string, next: Contribution<Value> | undefined): void {
-    const prior = this.__keys__.get(key);
-    if (!prior || ('ordinal' in prior && prior.ordinal === position)) {
-      this.__replaceFirst__(key, prior?.ordinal, next?.ordinal);
-      this.__keys__ = this.__keys__.with(key, next);
+  /** @returns Nothing. The last placed position is removed; a forwarded handle there is dropped. */
+  private __dropLast__(): void {
+    this.__flush__();
+    const id = readPublicationAt(this.__root__, this.__ordinal__);
+    this.__root__ = slicePublication(this.__root__, 0, this.__ordinal__);
+    if (id === undefined) return;
+    const fresh = this.__fresh__.get(id);
+    if (!fresh) {
+      this.__overwritten__.add(id);
       return;
     }
-    const oldAll = 'all' in prior ? prior.all :
-      new CheckpointRadix<Contribution<Value>>().with(prior.ordinal, prior);
-    const oldPreferred = 'all' in prior ? prior.preferred :
-      prior.preferred ? oldAll : new CheckpointRadix<Contribution<Value>>();
-    const all = oldAll.with(position, next);
-    const eligible = next?.preferred ? next : undefined;
-    const preferred = oldPreferred === oldAll && next === eligible
-      ? all : oldPreferred.with(position, eligible);
-    const first = all.first();
-    this.__replaceFirst__(key, oldAll.first()?.ordinal, first?.ordinal);
-    this.__keys__ = this.__keys__.with(key, all.size > 1 ? { all, preferred } : first);
+    this.__fresh__.delete(id);
+    const ids = this.__freshByKey__.get(fresh.claim.key);
+    if (ids?.at(-1) === id) ids.pop();
+  }
+
+  /** @returns Nothing. Pending leaves and holes join the placed prefix as one balanced batch. */
+  private __flush__(): void {
+    if (!this.__pieces__.length) return;
+    const pieces = this.__pieces__;
+    this.__pieces__ = [];
+    let run: number[] = [];
+    for (const piece of pieces) {
+      if (typeof piece === 'number') { run.push(piece); continue; }
+      this.__root__ = joinPublication(joinPublication(this.__root__, buildPublication(run)), piece);
+      run = [];
+    }
+    this.__root__ = joinPublication(this.__root__, buildPublication(run));
   }
 
   /**
-   * Reposition the exact first insertion of one visible key.
-   * @param key - Key whose ordered position is tracked
-   * @param before - Previous first claim at that key
-   * @param after - New first claim or absence once the key is withdrawn
-   * @returns Nothing. Equal coordinates preserve the ordered index.
+   * Handles of the predecessor that this version does not keep.
+   * @param previous - Sealed predecessor
+   * @returns The handles outside every forwarded interval, and forwarded handles overwritten at a tail.
    */
-  private __replaceFirst__(key: string, before: string | undefined, after: string | undefined): void {
-    if (before === after) return;
-    if (before !== undefined) this.__firsts__ = this.__firsts__.with(before, undefined);
-    if (after !== undefined) this.__firsts__ = this.__firsts__.with(after, key);
+  private __readDropped__(previous: PreorderContributors<Value>): number[] {
+    const dropped = [...this.__overwritten__];
+    let cursor = 0;
+    const end = publicationWidth(previous.__sequence__);
+    for (const { from, count } of [...this.__forwards__].sort((left, right) => left.from - right.from)) {
+      for (const id of readPublicationRange(previous.__sequence__, cursor, from)) dropped.push(id);
+      cursor = Math.max(cursor, from + count);
+    }
+    for (const id of readPublicationRange(previous.__sequence__, cursor, end)) dropped.push(id);
+    return dropped;
+  }
+
+  /**
+   * Seal from the new sequence alone: every structure is built from the handles it holds.
+   * @param sequence - The completed sequence
+   * @returns Nothing. Used when the version keeps fewer predecessor handles than it drops.
+   */
+  private __sealFromSequence__(sequence: PublicationNode | undefined): void {
+    const handles = new PageVersion<Contribution<Value>>().edit();
+    const links = new PublicationLinks().edit();
+    let keys = new CheckpointRadix<readonly number[]>();
+    let multiple = new CheckpointRadix<true>();
+    for (const [, id] of readPublicationEntries(sequence, 0, Infinity)) {
+      const claim = this.__claim__(id);
+      if (!claim) continue;
+      handles.write(id, claim);
+      if (this.__positional__) continue;
+      const ids = keys.get(claim.key);
+      keys = keys.with(claim.key, ids ? [...ids, id] : [id]);
+      if (ids) multiple = multiple.with(claim.key, true);
+    }
+    this.__relink__(sequence, links);
+    this.__handles__ = handles.seal();
+    this.__links__ = links.seal();
+    this.__keys__ = keys;
+    this.__multiple__ = multiple;
+  }
+
+  /**
+   * Seal from the predecessor: drop its unkept handles and add the fresh ones.
+   * @param previous - Sealed predecessor
+   * @param sequence - The completed sequence
+   * @param dropped - Predecessor handles this version does not keep
+   * @returns Nothing. Only keys with a dropped or fresh handle, or every multi-handle key after
+   *   intervals were forwarded out of predecessor order, are rewritten.
+   */
+  private __sealFromPrevious__(
+    previous: PreorderContributors<Value>, sequence: PublicationNode | undefined, dropped: readonly number[],
+  ): void {
+    const handles = previous.__handles__.edit();
+    const links = previous.__links__.edit();
+    const droppedIds = new Set(dropped);
+    const touched = new Set<string>();
+    for (const id of dropped) {
+      const key = previous.__handles__.read(id)?.key;
+      if (key !== undefined) touched.add(key);
+      handles.write(id, undefined);
+      links.write(id, false, undefined);
+    }
+    for (const [id, { claim }] of this.__fresh__) {
+      handles.write(id, claim);
+      touched.add(claim.key);
+    }
+    if (!this.__isMonotonic__) for (const [key] of previous.__multiple__.entries()) touched.add(key);
+    this.__relink__(sequence, links, previous.__links__, previous.__sequence__);
+    let keys = previous.__keys__;
+    let multiple = previous.__multiple__;
+    if (!this.__positional__)
+      for (const key of touched) {
+        const ids = this.__orderKey__(key, previous, droppedIds);
+        keys = keys.with(key, ids.length ? ids : undefined);
+        multiple = multiple.with(key, ids.length > 1 ? true : undefined);
+      }
+    this.__handles__ = handles.seal();
+    this.__links__ = links.seal();
+    this.__keys__ = keys;
+    this.__multiple__ = multiple;
+  }
+
+  /**
+   * Order one key's kept and fresh handles by position, reading positions only where the order is unknown.
+   * @param key - Rewritten key
+   * @param previous - Sealed predecessor
+   * @param dropped - Predecessor handles this version does not keep
+   * @returns The key's handles in position order.
+   */
+  private __orderKey__(key: string, previous: PreorderContributors<Value>, dropped: ReadonlySet<number>): number[] {
+    const kept = (previous.__keys__.get(key) ?? []).filter((id) => !dropped.has(id));
+    const fresh = this.__freshByKey__.get(key) ?? [];
+    const keptInOrder = this.__isMonotonic__ || kept.length < 2;
+    const lastForward = this.__forwards__.reduce((end, { start, count }) => Math.max(end, start + count), 0);
+    const freshAfter = !fresh.length || (this.__fresh__.get(fresh[0])?.position ?? -1) >= lastForward;
+    if (!kept.length) return fresh;
+    if (keptInOrder && freshAfter) return [...kept, ...fresh];
+    const placed = [
+      ...kept.map((id) => [this.__forwardedPosition__(id) ?? -1, id] as const),
+      ...fresh.map((id) => [this.__fresh__.get(id)?.position ?? -1, id] as const),
+    ];
+    return placed.sort((left, right) => left[0] - right[0]).map(([, id]) => id);
+  }
+
+  /**
+   * Replace the last position of this sealed version.
+   * @param claim - The contribution that takes the position
+   * @returns Nothing. The replaced handle leaves its key; the new one is that key's last handle.
+   */
+  private __overwriteSealed__(claim: Contribution<Value>): void {
+    const width = publicationWidth(this.__sequence__);
+    const position = width - 1;
+    const replaced = readPublicationAt(this.__sequence__, position);
+    const sequence = joinPublication(slicePublication(this.__sequence__, 0, position), claim.id);
+    const handles = this.__handles__.edit();
+    const links = this.__links__.edit();
+    const replacedKey = replaced === undefined ? undefined : this.__handles__.read(replaced)?.key;
+    if (replaced !== undefined) {
+      handles.write(replaced, undefined);
+      links.write(replaced, false, undefined);
+    }
+    handles.write(claim.id, claim);
+    this.__relink__(sequence, links, this.__links__, this.__sequence__);
+    if (!this.__positional__) {
+      if (replacedKey !== undefined) {
+        const rest = (this.__keys__.get(replacedKey) ?? []).filter((id) => id !== replaced);
+        this.__keys__ = this.__keys__.with(replacedKey, rest.length ? rest : undefined);
+        this.__multiple__ = this.__multiple__.with(replacedKey, rest.length > 1 ? true : undefined);
+      }
+      const ids = [...this.__keys__.get(claim.key) ?? [], claim.id];
+      this.__keys__ = this.__keys__.with(claim.key, ids);
+      this.__multiple__ = this.__multiple__.with(claim.key, ids.length > 1 ? true : undefined);
+    }
+    this.__sequence__ = sequence;
+    this.__handles__ = handles.seal();
+    this.__links__ = links.seal();
+  }
+
+  /**
+   * Write the parent links of a sequence, stopping at subtrees whose links the predecessor already holds.
+   * @param node - Root of the reached subtree
+   * @param links - Private writer of the new links
+   * @param before - The predecessor's sealed links, when they are shared
+   * @param beforeRoot - The predecessor's sequence root
+   * @param parent - Parent of this node in the new sequence
+   * @returns Nothing. Leaves are keyed by handle, branches by branch identity; holes need no link.
+   */
+  private __relink__(
+    node: PublicationNode | undefined, links: PublicationLinks, before?: PublicationLinks,
+    beforeRoot?: PublicationNode, parent?: PublicationBranch,
+  ): void {
+    if (node === undefined) return;
+    if (typeof node === 'number') {
+      links.write(node, false, parent);
+      return;
+    }
+    if ('gap' in node) return;
+    const prior = before?.read(node.id, true);
+    links.write(node.id, true, parent);
+    if (prior && (prior.left === node || prior.right === node) || (before && beforeRoot === node)) return;
+    this.__relink__(node.left, links, before, beforeRoot, node);
+    this.__relink__(node.right, links, before, beforeRoot, node);
   }
 }

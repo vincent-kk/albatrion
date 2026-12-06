@@ -64,6 +64,12 @@ export interface WorkCounts {
   orderRankWalks: number;
   /** Those rank reads started by the publication draft resolving a predecessor rank. */
   draftRankWalks: number;
+  /** Contributions written one occurrence at a time while a preorder interval is forwarded. */
+  shiftedOccurrenceWrites: number;
+  /** Rope branches built while a preorder contributor sequence is edited or sealed. */
+  sequenceNodeBuilds: number;
+  /** Positions of contributor handles resolved by walking their parent links. */
+  contributorPositionReads: number;
   /** Sum of the publication index walk and field publications. */
   publicationVisits: number;
   /** Records scanned in commit planning, interaction processing and installation. */
@@ -87,4 +93,6 @@ export const measurement: {
   isBindingInitialProjection?: boolean;
   isReadingSource?: boolean;
   isRankingDraft?: boolean;
+  isForwardingContributors?: boolean;
+  isBuildingSequence?: boolean;
 } = {};
