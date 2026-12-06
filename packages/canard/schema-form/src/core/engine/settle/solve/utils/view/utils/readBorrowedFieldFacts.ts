@@ -19,7 +19,7 @@ import { readBorrowedSelection } from './readBorrowedSelection';
 export function readBorrowedFieldFacts(
   row: CheckpointRow, reading: FieldReading, value: ModelValue, output: ModelValue,
 ): Extract<ProjectedField, { isLive: true }> {
-  const { source } = row;
+  const source = row.observedSource;
   const { effectiveSchema: effective, context } = reading;
   if (!source || !effective) throw new Error('Missing published facts in a borrowed occurrence');
   const { declarations, selected, facets } = readBorrowedSelection(row, reading);

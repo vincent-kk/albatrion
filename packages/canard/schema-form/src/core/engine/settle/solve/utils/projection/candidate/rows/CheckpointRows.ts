@@ -455,7 +455,7 @@ export class CheckpointRows {
     if (cell !== address) this.__live__.write(reading.instance, address);
     const published = row.completeReading(
       this.__rows__.cellOwner, source, reading, hasLocalContext, sameCheckpointSource(row, source),
-    ).bindNativeInputs(this.__rows__.cellOwner, field.types, field.rank);
+    ).bindNativeInputs(this.__rows__.cellOwner, field.types, field.rank, field.source);
     if (published !== row) this.__rows__.write(address, published);
     this.bindings.releaseProvisional(field.source.slot, reading.instance);
   }

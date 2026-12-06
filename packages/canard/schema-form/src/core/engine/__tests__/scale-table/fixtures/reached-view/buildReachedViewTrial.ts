@@ -98,8 +98,9 @@ export async function buildReachedViewTrial(baseline?: string): Promise<typeof m
             if (reachedViewTrialState.current) reachedViewTrialState.current.borrowedFlagReplays += occurrence.attempts.length;
             const position = Number(key);`);
           const indexedFlags = observed.includes('new FlagReaderIndex(');
-          const seal = indexedFlags
-            ? 'viewContributions.set(view, { terminal: terminalSources });'
+          const seal = observed.includes('viewContributions.set(fields, { terminal: terminalSources, paths:')
+            ? 'viewContributions.set(fields, { terminal: terminalSources, paths: instancesByPath });'
+            : indexedFlags ? 'viewContributions.set(view, { terminal: terminalSources });'
             : 'viewContributions.set(view, { attachments, terminal: terminalSources });';
           replace(seal, `${seal}
             const flagCounts = reachedViewTrialState.current;

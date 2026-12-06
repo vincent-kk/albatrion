@@ -5,12 +5,15 @@ import type { PageVersion } from '../checkpoint/PageVersion';
 import { SlotBindings } from '../../../utils/sources/SlotBindings';
 import type { CheckpointRow } from '../projection/candidate/rows/CheckpointRow';
 import { OccurrenceFlag } from '../projection/candidate/rows/CheckpointRow';
+import { PreorderContributors } from '../projection/candidate/rows/PreorderContributors';
 import { sameCheckpointSource } from '../projection/candidate/sources/sameCheckpointSource';
 
 /** Resolve settled lifetimes through their row, with provisional allocations held until publication. */
 export class CheckpointSlotBindings extends SlotBindings {
   /** Row version pinned by the selected view. */
   declare private __selectedRows__: PageVersion<CheckpointRow> | undefined;
+  /** Dormant identities and their release points in the visible preorder prefix. */
+  private __provisionalBindings__: PreorderContributors<InstanceId | undefined> | undefined;
 
   /**
    * Use the projector's address index for selected source bindings.
@@ -32,7 +35,7 @@ export class CheckpointSlotBindings extends SlotBindings {
    * @returns An allocated lifetime, including a provisional allocation
    */
   get(slot: string): InstanceId | undefined {
-    return super.get(slot) ?? this.__selected__(slot)?.row.reading?.instance;
+    return this.__readProvisional__(slot) ?? this.__selected__(slot)?.row.reading?.instance;
   }
 
   /**
@@ -41,7 +44,7 @@ export class CheckpointSlotBindings extends SlotBindings {
    * @returns The reusable source, when it belongs to this lifetime
    */
   readSource(slot: string): FieldSource | undefined {
-    const provisional = super.get(slot);
+    const provisional = this.__readProvisional__(slot);
     if (provisional !== undefined) return super.readSource(slot);
     const row = this.__selected__(slot)?.row;
     return row?.source?.instance === row?.reading?.instance ? row?.source : undefined;
@@ -56,7 +59,8 @@ export class CheckpointSlotBindings extends SlotBindings {
   installSource(slot: string, source: FieldSource | undefined): boolean {
     const selected = this.__selected__(slot);
     if (!selected) {
-      super.installSource(slot, source);
+      const provisional = this.__readProvisional__(slot);
+      if (provisional !== undefined) super.set(slot, provisional, source);
       return true;
     }
     const { address, row } = selected;
@@ -78,6 +82,31 @@ export class CheckpointSlotBindings extends SlotBindings {
    */
   releaseProvisional(slot: string, instance: InstanceId): void {
     super.retire(slot, instance);
+    if (this.__provisionalBindings__?.get(slot) === instance)
+      this.__provisionalBindings__.set(slot, undefined);
+  }
+
+  /**
+   * Reuse the immutable positions of the preceding provisional lookup.
+   * @param previous - Binding directory of the selected predecessor
+   * @returns The current prefix editor to advance alongside path contributions.
+   */
+  openProvisionalBindings(previous: Pick<SlotBindings, 'get'> | undefined): PreorderContributors<InstanceId | undefined> {
+    return this.__provisionalBindings__ = new PreorderContributors(
+      previous instanceof CheckpointSlotBindings ? previous.__provisionalBindings__ : undefined,
+    );
+  }
+
+  /**
+   * Withdraw a provisional identity whose source no longer belongs to this layout.
+   * @param slot - Canonical address of the retired source
+   * @param instance - Retired lifetime selected by the commit
+   * @returns Nothing. A replacement at the address survives.
+   */
+  retire(slot: string, instance: InstanceId): void {
+    super.retire(slot, instance);
+    if (this.__provisionalBindings__?.get(slot) === instance)
+      this.__provisionalBindings__.withdraw(slot);
   }
 
   /** Release the collection-local liveness check after publication has filled the rows. */
@@ -96,6 +125,14 @@ export class CheckpointSlotBindings extends SlotBindings {
   /** Seal once a successor needs an immutable predecessor. */
   get selectedRows(): PageVersion<CheckpointRow> {
     return this.__selectedRows__ ??= this.__rows__.seal();
+  }
+
+  /**
+   * @param slot - Exact canonical typed address
+   * @returns The installed provisional source identity or its visible dormant claim.
+   */
+  private __readProvisional__(slot: string): InstanceId | undefined {
+    return super.get(slot) ?? this.__provisionalBindings__?.get(slot);
   }
 
   /**
