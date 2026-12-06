@@ -7,6 +7,8 @@ export interface PublicationGap {
 
 /** A balanced ordered branch whose gap is named by the first lifetime on its right. */
 export interface PublicationBranch {
+  /** Identity distinct from every other branch, keying this branch's parent link in a sequence with holes. */
+  readonly id: number;
   readonly left: PublicationNode;
   readonly right: PublicationNode;
   /** First lifetime of the branch, absent when it holds only holes. */

@@ -21,9 +21,10 @@ export function bindBorrowedLoadTypes(
   fields: CheckpointReadings,
   paths: PreorderContributors<InstanceId>,
 ): void {
-  types.bindValues(({ ordinal, value, key }) => {
-    const position = Number(ordinal);
-    if (!readPublicationInterval(runs, position)) return value;
+  types.bindValues((claim) => {
+    const { value, key } = claim;
+    const position = types.readPosition(claim);
+    if (position === undefined || !readPublicationInterval(runs, position)) return value;
     const instance: InstanceId | undefined = paths.readRange(position, position + 1).next().value?.[1];
     const row = instance === undefined ? undefined : fields.readOccurrence(instance);
     return row?.reading?.context.dataPath === key ? row.nativeTypes ?? value : value;

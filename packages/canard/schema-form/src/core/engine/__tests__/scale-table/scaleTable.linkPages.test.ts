@@ -27,3 +27,15 @@ it('reads each parent link through at most one page per directory level', async 
     expect(counts.maxLinkPageHops, `width ${width}`).toBeLessThanOrEqual(levels);
   }
 }, 120_000);
+
+it('reads each contributor link through one page per level, over a key range that follows the ids issued, not the width', async () => {
+  const run = await buildReachedViewTrial();
+  for (const width of [64, 256, 1_024, 4_096]) {
+    const counts = run(width);
+    expect(counts.contributorLinkSteps, `width ${width}`).toBeGreaterThan(0);
+    expect(counts.maxContributorLinkPageHops, `width ${width}`).toBeLessThanOrEqual(counts.maxContributorLinkLevels);
+    // Handles and branches are keyed by issued identities, so the directory addresses every id issued so far.
+    expect(counts.maxContributorLinkLevels, `width ${width}`)
+      .toBeLessThanOrEqual(readDirectoryLevels(counts.contributorIdsIssued));
+  }
+}, 120_000);

@@ -1,23 +1,9 @@
+import { createPublicationBranch as branch } from './createPublicationBranch';
 import type { PublicationNode } from './PublicationNode';
-import { publicationSize } from './publicationSize';
-import { publicationWidth } from './publicationWidth';
-import { readPublicationFirst } from './readPublicationFirst';
 
 /** @param node - Occupied subtree. @returns Its AVL height; a lifetime or gap leaf is 0. */
 function height(node: PublicationNode): number {
   return typeof node === 'number' || 'gap' in node ? 0 : node.height;
-}
-
-/** @param left - Earlier subtree. @param right - Later subtree. @returns Their immutable branch. */
-function branch(left: PublicationNode, right: PublicationNode): PublicationNode {
-  const split = readPublicationFirst(right);
-  return {
-    left, right, size: publicationSize(left) + publicationSize(right),
-    width: publicationWidth(left) + publicationWidth(right),
-    first: readPublicationFirst(left) ?? split,
-    split,
-    height: Math.max(height(left), height(right)) + 1,
-  };
 }
 
 /**

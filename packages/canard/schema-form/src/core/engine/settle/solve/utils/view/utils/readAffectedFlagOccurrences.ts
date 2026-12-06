@@ -15,7 +15,8 @@ export function readAffectedFlagOccurrences(
   let affected = new CheckpointRadix<FlagOccurrence>();
   for (const instance of instances) {
     const winner = before.readWinner(String(instance));
-    if (winner) affected = affected.with(winner.ordinal, winner.value);
+    const position = winner && before.readPosition(winner);
+    if (winner && position !== undefined) affected = affected.with(String(position).padStart(16, '0'), winner.value);
   }
   return affected;
 }

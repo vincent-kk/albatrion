@@ -65,7 +65,7 @@ function wrapMember(
  * @param call - The original call
  * @returns Its result.
  */
-function withFlag(flag: 'isRankingDraft', call: () => unknown): unknown {
+function withFlag(flag: 'isRankingDraft' | 'isForwardingContributors' | 'isBuildingSequence', call: () => unknown): unknown {
   const outer = measurement[flag];
   measurement[flag] = true;
   try {
@@ -98,5 +98,42 @@ vi.mock(
     // The rank resolver is private, so the prototype member is the only boundary.
     wrapMember(actual, 'PublicationDraft', '__priorRank__', (call) => withFlag('isRankingDraft', call));
     return actual;
+  },
+);
+
+vi.mock(
+  '../../../../settle/solve/utils/projection/candidate/rows/PreorderContributors',
+  async (importOriginal) => {
+    const actual = await importOriginal<Record<string, unknown>>();
+    // A forwarded interval is spliced; a handle placed one at a time is a write of one occurrence.
+    wrapMember(actual, 'PreorderContributors', 'advanceFrom', (call) => withFlag('isForwardingContributors', call));
+    for (const member of ['advanceFrom', '__flush__', 'finish', 'withdraw', '__dropLast__', '__overwriteSealed__'])
+      wrapMember(actual, 'PreorderContributors', member, (call) => withFlag('isBuildingSequence', call));
+    wrapMember(actual, 'PreorderContributors', '__position__', (call) => {
+      if (measurement.current) measurement.current.contributorPositionReads++;
+      return call();
+    });
+    wrapMember(actual, 'PreorderContributors', '__place__', (call) => {
+      if (measurement.current && measurement.isForwardingContributors)
+        measurement.current.shiftedOccurrenceWrites++;
+      return call();
+    });
+    return actual;
+  },
+);
+
+vi.mock(
+  '../../../../settle/solve/utils/projection/candidate/rows/utils/publication/createPublicationBranch',
+  async (importOriginal) => {
+    const actual = await importOriginal<Record<string, unknown>>();
+    const create = actual.createPublicationBranch;
+    if (typeof create !== 'function') throw new Error('Missing createPublicationBranch probe');
+    return {
+      ...actual,
+      createPublicationBranch: (...args: unknown[]) => {
+        if (measurement.current && measurement.isBuildingSequence) measurement.current.sequenceNodeBuilds++;
+        return Reflect.apply(create, undefined, args);
+      },
+    };
   },
 );
