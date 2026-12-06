@@ -35,7 +35,7 @@ it('reads contributor positions only for affected flags, forwarded prefix reads 
     }
 }, 120_000);
 
-it('reads a post-load edit\'s dropped handles only where it seals from the predecessor', () => {
+it('reads the dropped handles of a one-leaf commit after mount only where finish seals from the predecessor', () => {
   // A version keeping fewer predecessor handles than it drops seals from its sequence and reads none
   // of them; one sealing from the predecessor reads exactly its dropped handles, which a one-leaf
   // commit fixes by the edited record, not by the form's width.
