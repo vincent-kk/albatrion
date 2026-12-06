@@ -20,6 +20,9 @@ export class PublicationDraft {
   private __reached__: InstanceId[] = [];
   /** Distinct prior lifetimes that the current publication has yet to claim. */
   private __unmatchedLifetimes__: number;
+  /** Last lifetime whose prior rank was resolved; the predecessor order stays fixed until the draft seals. */
+  private __rankedInstance__: InstanceId | undefined;
+  private __rankedPosition__: number | undefined;
   count = 0;
 
   /** @param __previous__ - Selected prior order to splice and subtract from. */
@@ -35,7 +38,7 @@ export class PublicationDraft {
   has(instance: InstanceId): boolean {
     if (this.__completed__) return this.__completed__.position(instance) !== undefined;
     if (this.__born__.has(instance)) return true;
-    const rank = this.__previous__.position(instance);
+    const rank = this.__priorRank__(instance);
     return rank !== undefined && (this.__claims__.through(rankKey(rank))?.end ?? -1) > rank;
   }
 
@@ -45,7 +48,7 @@ export class PublicationDraft {
    * @returns Nothing. Its existing rank is claimed, or it is admitted as new.
    */
   append(instance: InstanceId): void {
-    const rank = this.__previous__.position(instance);
+    const rank = this.__priorRank__(instance);
     if (rank === undefined) this.__born__.add(instance);
     else this.__claim__(rank, rank + 1);
     this.__sameOrder__ &&= rank === this.count;
@@ -105,7 +108,21 @@ export class PublicationDraft {
     this.__claims__ = new CheckpointRadix();
     this.__born__.clear();
     this.__reached__ = [];
+    this.__rankedInstance__ = this.__rankedPosition__ = undefined;
     return { order, departed };
+  }
+
+  /**
+   * Resolve a lifetime's rank in the predecessor once for its consecutive membership tests and append.
+   * @param instance - Lifetime being visited or published
+   * @returns Its predecessor rank, or absence when it is new to this order.
+   */
+  private __priorRank__(instance: InstanceId): number | undefined {
+    if (this.__rankedInstance__ !== instance) {
+      this.__rankedInstance__ = instance;
+      this.__rankedPosition__ = this.__previous__.position(instance);
+    }
+    return this.__rankedPosition__;
   }
 
   /**
