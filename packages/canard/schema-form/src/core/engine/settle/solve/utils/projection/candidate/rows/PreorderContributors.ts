@@ -25,7 +25,7 @@ function ordinalKey(ordinal: number): string {
 
 /** A sealed winner map and its editor for a newly visited preorder prefix. */
 export class PreorderContributors<Value> extends Map<string, Value> {
-  private __keys__: CheckpointRadix<Contributors<Value>>;
+  private __keys__: CheckpointRadix<Contribution<Value> | Contributors<Value>>;
   private __positions__: CheckpointRadix<Contribution<Value>>;
   private __priorPositions__: CheckpointRadix<Contribution<Value>> | undefined;
   private __firsts__: CheckpointRadix<string>;
@@ -78,15 +78,16 @@ export class PreorderContributors<Value> extends Map<string, Value> {
    * @param from - First predecessor ordinal
    * @param count - Number of ordered positions being forwarded
    * @param occurrenceKey - Whether a contribution is keyed by its preorder ordinal
+   * @param keepPrior - Whether the current operation still publishes this channel in the interval
    * @returns Nothing. Shifted occupied contributions keep their exact precedence.
    */
-  advanceFrom(from: number, count: number, occurrenceKey = false): void {
-    if (from === this.__ordinal__ + 1) { this.advance(count); return; }
+  advanceFrom(from: number, count: number, occurrenceKey = false, keepPrior = true): void {
+    if (keepPrior && from === this.__ordinal__ + 1) { this.advance(count); return; }
     if (this.__pending__) this.__record__(undefined);
     const start = this.__ordinal__ + 1;
     for (const [position] of this.__positions__.entries(ordinalKey(start), ordinalKey(start + count)))
       this.__replaceAt__(position, undefined);
-    for (const [, claim] of this.__priorPositions__?.entries(ordinalKey(from), ordinalKey(from + count)) ?? []) {
+    for (const [, claim] of keepPrior ? this.__priorPositions__?.entries(ordinalKey(from), ordinalKey(from + count)) ?? [] : []) {
       const position = Number(claim.ordinal) + start - from;
       const ordinal = ordinalKey(position);
       this.__replaceAt__(ordinal, { ...claim, ordinal, key: occurrenceKey ? String(position) : claim.key });
@@ -139,9 +140,10 @@ export class PreorderContributors<Value> extends Map<string, Value> {
    * @returns Nothing. Its older claims cannot become visible again.
    */
   withdraw(key: string): void {
-    const claims = this.__keys__.get(key)?.all;
-    for (const [position] of claims?.entries() ?? [])
-      this.__replaceAt__(position, undefined);
+    const bucket = this.__keys__.get(key);
+    if (!bucket) return;
+    if ('ordinal' in bucket) this.__replaceAt__(bucket.ordinal, undefined);
+    else for (const [position] of bucket.all.entries()) this.__replaceAt__(position, undefined);
   }
 
   /**
@@ -190,9 +192,9 @@ export class PreorderContributors<Value> extends Map<string, Value> {
   readWinner(key: string): Contribution<Value> | undefined {
     const bucket = this.__keys__.get(key);
     if (!bucket) return undefined;
-    const first = bucket.all.first();
+    const first = 'ordinal' in bucket ? bucket : bucket.all.first();
     if (!first || first.ordinal > this.__boundary__) return undefined;
-    return bucket.preferred.through(this.__boundary__) ?? first;
+    return 'all' in bucket ? bucket.preferred.through(this.__boundary__) ?? first : first;
   }
 
   /** @returns Every eligible occurrence in the current prefix, including alternate contributions. */
@@ -209,8 +211,7 @@ export class PreorderContributors<Value> extends Map<string, Value> {
    * @returns Whether the map has the key even if its value is undefined.
    */
   has(key: string): boolean {
-    const first = this.__keys__.get(key)?.all.first();
-    return first !== undefined && first.ordinal <= this.__boundary__;
+    return this.readWinner(key) !== undefined;
   }
 
   /**
@@ -230,8 +231,7 @@ export class PreorderContributors<Value> extends Map<string, Value> {
    */
   *entries(): MapIterator<[string, Value]> {
     for (const key of this.keys()) {
-      const bucket = this.__keys__.get(key);
-      const winner = bucket?.preferred.through(this.__boundary__) ?? bucket?.all.first();
+      const winner = this.readWinner(key);
       if (!winner) throw new Error('Missing preorder contribution');
       yield [key, this.__bindValue__ ? this.__bindValue__(winner) : winner.value];
     }
@@ -300,18 +300,34 @@ export class PreorderContributors<Value> extends Map<string, Value> {
    */
   private __replaceKey__(key: string, position: string, next: Contribution<Value> | undefined): void {
     const prior = this.__keys__.get(key);
-    const oldAll = prior?.all ?? new CheckpointRadix<Contribution<Value>>();
-    const oldPreferred = prior?.preferred ?? oldAll;
+    if (!prior || ('ordinal' in prior && prior.ordinal === position)) {
+      this.__replaceFirst__(key, prior?.ordinal, next?.ordinal);
+      this.__keys__ = this.__keys__.with(key, next);
+      return;
+    }
+    const oldAll = 'all' in prior ? prior.all :
+      new CheckpointRadix<Contribution<Value>>().with(prior.ordinal, prior);
+    const oldPreferred = 'all' in prior ? prior.preferred :
+      prior.preferred ? oldAll : new CheckpointRadix<Contribution<Value>>();
     const all = oldAll.with(position, next);
     const eligible = next?.preferred ? next : undefined;
     const preferred = oldPreferred === oldAll && next === eligible
       ? all : oldPreferred.with(position, eligible);
-    const formerFirst = oldAll.first()?.ordinal;
-    const changedFirst = all.first()?.ordinal;
-    if (formerFirst !== changedFirst) {
-      if (formerFirst !== undefined) this.__firsts__ = this.__firsts__.with(formerFirst, undefined);
-      if (changedFirst !== undefined) this.__firsts__ = this.__firsts__.with(changedFirst, key);
-    }
-    this.__keys__ = this.__keys__.with(key, all.size ? { all, preferred } : undefined);
+    const first = all.first();
+    this.__replaceFirst__(key, oldAll.first()?.ordinal, first?.ordinal);
+    this.__keys__ = this.__keys__.with(key, all.size > 1 ? { all, preferred } : first);
+  }
+
+  /**
+   * Reposition the exact first insertion of one visible key.
+   * @param key - Key whose ordered position is tracked
+   * @param before - Previous first claim at that key
+   * @param after - New first claim or absence once the key is withdrawn
+   * @returns Nothing. Equal coordinates preserve the ordered index.
+   */
+  private __replaceFirst__(key: string, before: string | undefined, after: string | undefined): void {
+    if (before === after) return;
+    if (before !== undefined) this.__firsts__ = this.__firsts__.with(before, undefined);
+    if (after !== undefined) this.__firsts__ = this.__firsts__.with(after, key);
   }
 }

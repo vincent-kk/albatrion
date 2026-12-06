@@ -103,7 +103,8 @@ export async function buildReachedViewTrial(baseline?: string): Promise<typeof m
             if (reachedViewTrialState.current) reachedViewTrialState.current.borrowedFlagReplays += occurrence.attempts.length;
             const position = Number(key);`);
           const indexedFlags = observed.includes('new FlagReaderIndex(');
-          const seal = observed.includes('viewContributions.set(fields, { terminal: terminalSources, paths:')
+          const seal = observed.includes('runs.finish(fields);') ? 'runs.finish(fields);'
+            : observed.includes('viewContributions.set(fields, { terminal: terminalSources, paths:')
             ? 'viewContributions.set(fields, { terminal: terminalSources, paths: instancesByPath });'
             : indexedFlags ? 'viewContributions.set(view, { terminal: terminalSources });'
             : 'viewContributions.set(view, { attachments, terminal: terminalSources });';
@@ -111,6 +112,8 @@ export async function buildReachedViewTrial(baseline?: string): Promise<typeof m
             const flagCounts = reachedViewTrialState.current;
             if (flagCounts) {
               flagCounts.selectedLiveFields = fields.size;
+              for (const instance of fields.keys())
+                if (fields.readOccurrence?.(instance)?.lineage) flagCounts.lineageEntries++;
               flagCounts.storedFlagOccurrences = flagFacts.size;
               for (const [, { attempts }] of flagFacts.readRange(0, ordinal)) {
                 flagCounts.storedFlagAttempts += attempts.length;
@@ -131,6 +134,12 @@ export async function buildReachedViewTrial(baseline?: string): Promise<typeof m
               if (reachedViewTrialState.current) reachedViewTrialState.current.flagReportEntries += evaluations.length;
               return evaluations;
             })(flagEvaluator.evaluations),`);
+          const rebinding = 'if (!field.isLive) provisionalSlots.set(source.slot, instance);';
+          replace(rebinding, `${rebinding}
+
+            if (!field.isLive && reachedViewTrialState.current &&
+              previousView?.instancesBySlot?.get(source.slot) !== instance)
+              reachedViewTrialState.current.dormantRebindings++;`);
           replace('borrowedCount += liveEnd - live;', `
             if (reachedViewTrialState.current && field.pointer === '/rows')
               reachedViewTrialState.current.borrowedRecords += until - first;
@@ -151,6 +160,13 @@ export async function buildReachedViewTrial(baseline?: string): Promise<typeof m
             };
             const { load } = input;`);
           observed = `import { observePriorLiveIterations } from ${JSON.stringify(priorObserver)};\n${observed}`;
+        } else if (file === 'solve/utils/view/utils/readOpeningScopeChanges.ts') {
+          const prior = 'const changed = new Set(prior?.keys());';
+          replace(prior, `if (reachedViewTrialState.current) reachedViewTrialState.current.openingSlotChecks += prior?.size ?? 0;
+            ${prior}`);
+          const scope = 'for (const [slot, { load }] of openings ?? []) {';
+          replace(scope, `${scope}
+            if (reachedViewTrialState.current) reachedViewTrialState.current.openingSlotChecks++;`);
         } else if (file === 'solve/utils/projection/candidate/rows/CheckpointRows.ts') {
           if (baseline && observed.includes('private __changesOrder__')) {
             replace('this.__changesOrder__ = true;', `

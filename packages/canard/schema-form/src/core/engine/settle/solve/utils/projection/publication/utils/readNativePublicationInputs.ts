@@ -23,7 +23,7 @@ export function readNativePublicationInputs(
     canKeepScalarReading(previous, field, previous.parent, previous.output,
       readFieldSettings(field, undefined, undefined), () => { readsFlag = true; return undefined; });
   return {
-    slot: source.slot, types, rank,
+    instance: previous.instance, slot: source.slot, types, rank,
     ...(preserves && !readsFlag && { canKeepReading: { output: previous.output } }),
   };
 }

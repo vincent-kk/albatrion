@@ -55,6 +55,8 @@ export interface ReachedViewCounts {
   keyAdvances: number;
   borrowedRecords: number;
   publicationRepairIterations: number;
+  dormantRebindings: number;
+  lineageEntries: number;
 }
 
 /** Test-only taps shared by the installed fixture and the instrumented engine. */

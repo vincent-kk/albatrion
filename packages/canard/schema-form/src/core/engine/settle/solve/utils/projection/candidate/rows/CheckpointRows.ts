@@ -25,17 +25,18 @@ import { CheckpointSlots } from './CheckpointSlots';
 import { CheckpointRadix } from './CheckpointRadix';
 import { PreorderContributors } from './PreorderContributors';
 import { PublicationDirectory } from './PublicationDirectory';
+import type { PublicationDiscovery } from './PublicationDiscovery';
 import { PublicationDraft } from './PublicationDraft';
 import { PublicationOrder } from './PublicationOrder';
 import { sameCheckpointSource } from '../sources/sameCheckpointSource';
 import { readChildFrontier } from '../../discovery/childFrontier';
 import type { CheckpointLineage } from './CheckpointLineage';
 import { sameCheckpointLineage } from './utils/sameCheckpointLineage';
+import { matchesStoredPublicationBindings } from './utils/matchesStoredPublicationBindings';
 import type { CheckpointBranch } from '../children/CheckpointBranch';
 import type { OrderedContributions } from '../../recipes/OrderedContributions';
 import { CheckpointDemands } from './CheckpointDemands';
 import type { DemandCell } from './CheckpointDemands';
-import { PageContributions } from '../../recipes/PageContributions';
 import { indexChangedPublicationChildren } from './utils/indexChangedPublicationChildren';
 import { samePublishedFormula } from './utils/samePublishedFormula';
 
@@ -67,6 +68,8 @@ export interface CheckpointVersion {
   readonly demandCount: number;
   /** Register keys reached in this Solve, present only between discovery layouts. */
   readonly formulaChanges?: ReadonlySet<string>;
+  /** Temporary journal shared only by the current Solve's discovery layouts. */
+  readonly publicationDiscovery?: PublicationDiscovery;
 }
 
 /** Child positions reserved before the projector descends in ordinal order. */
@@ -107,22 +110,18 @@ export class CheckpointRows {
   private __alternateVisits__: Set<number> | undefined;
   /** Projection-local addresses, without a strong edge to a projected field. */
   private readonly __projected__ = new WeakMap<ProjectedField, number>();
-  /** Changed ordinals in a branch whose child coordinates survived projection. */
-  private __replayed__ = new WeakMap<object, {
-    readonly address: number;
-    readonly range: GroupedCheckpointRange;
-    readonly changed: readonly number[];
-  }>();
   /** Formula registers reached by this Solve, including intermediate discovery layouts. */
   private readonly __formulaChanges__: Set<string>;
   /** Changed gate admissions indexed by their concrete occurrence address. */
-  private readonly __gateChanges__ = new Set<number>();
+  private readonly __gateChanges__: Set<number>;
   /** Decision keys changed by this draft's evaluated, refused, or withdrawn guards. */
-  readonly changedPublicationGates = new Set<string>();
+  readonly changedPublicationGates: Set<string>;
   /** Candidate edits can replace a dormant or previously published address. */
-  private readonly __publicationChanges__ = new Set<number>();
+  private readonly __publicationChanges__: Set<number>;
+  /** Original publication geometry while discovery edits a separate candidate. */
+  private readonly __publicationOrigin__: PublicationDiscovery['origin'] | undefined;
   /** Positions whose prior row no longer certifies a borrowed occurrence. */
-  private __invalidatedPublication__ = new CheckpointRadix<number>();
+  private __invalidatedPublication__: CheckpointRadix<number>;
   /** Indexed slot address of the currently selected occurrence of a lifetime. */
   private readonly __live__;
   /** First-publication rope and selected intervals of the preceding order. */
@@ -139,8 +138,14 @@ export class CheckpointRows {
    * @param __previous__ - Sealed base with addresses shared by surviving occurrences
    */
   constructor(private readonly __previous__?: CheckpointVersion) {
+    const discovery = __previous__?.publicationDiscovery;
+    this.__publicationOrigin__ = discovery?.origin ?? __previous__;
     this.__rows__ = (__previous__?.rows ?? new PageVersion<CheckpointRow>()).edit();
     this.__formulaChanges__ = new Set(__previous__?.formulaChanges);
+    this.__publicationChanges__ = discovery?.rows ?? new Set();
+    this.__gateChanges__ = discovery?.decisions ?? new Set();
+    this.changedPublicationGates = discovery?.gates ?? new Set();
+    this.__invalidatedPublication__ = discovery?.ranks ?? new CheckpointRadix();
     this.__children__ = (__previous__?.children ?? new PageVersion<number>()).edit();
     this.__demands__ = new CheckpointDemands(__previous__?.demand, __previous__?.demandCount ?? 0);
     this.__live__ = (__previous__?.live.pages ?? new PageVersion<number>()).edit();
@@ -239,10 +244,6 @@ export class CheckpointRows {
     const publicChildren = routes ? (routes.isOpaque ? undefined : routedChildren) : field.children;
     const equationChildren = routes ? (routes.hasLatent ? routedChildren : undefined) : field.equationChildren;
     const replayed = routes?.replayed;
-    if (replayed?.contributions instanceof PageContributions)
-      this.__replayed__.set(replayed.contributions.origin, {
-        address, range: replayed.range, changed: replayed.changed,
-      });
     const branch = routes?.branch;
     const publishesTuples = branch?.shape.isObjectBranch === true;
     const placed = routes?.placed && this.__closeRange__(routes.placed, branch);
@@ -275,8 +276,9 @@ export class CheckpointRows {
       previousRow.entry === field.entry && previousRow.ordinal === ordinal &&
       previousRow.publicChildren === publicRange && previousRow.equationChildren === equationRange &&
       (previousRow.flags & ~OccurrenceFlag.LocalReading) === flags &&
-      previousRow.alternate === alternate && sameBinding &&
-      previousRow.bindings === undefined && sameCheckpointLineage(previousRow.lineage, routes?.lineage))
+      previousRow.alternate === alternate &&
+      (previousRow.bindings ? matchesStoredPublicationBindings(previousRow.bindings, declarations) : sameBinding) &&
+      sameCheckpointLineage(previousRow.lineage, routes?.lineage))
       return address;
     const working = this.__rows__.read(address);
     if (this.__previous__) this.__invalidatePublication__(address);
@@ -297,17 +299,17 @@ export class CheckpointRows {
   }
 
   /**
-   * Read the selected child coordinates and local edits without opening children.
-   * @param field - Reached owner of the ordered branch
-   * @param origin - Exact paged contribution identity of that projected owner
-   * @returns The selected predecessor's range, if the grouping survived.
+   * Align a native assembly with the selected occurrence's earlier child coordinates.
+   * @param field - Reached owner of the current native assembly
+   * @param length - Number of direct positions enclosed by that assembly
+   * @returns The prior range aligned by the journal's changed binding coordinates.
    */
-  readReplayedGroup(field: ProjectedField, origin: object) {
+  readPublicationGroup(field: ProjectedField, length: number): GroupedCheckpointRange | undefined {
     const address = this.__projected__.get(field) ?? this.__slots__.get(field.source.slot);
     if (address === undefined) return undefined;
-    const replayed = this.__replayed__.get(origin);
-    return replayed?.address === address && replayed.range === this.__previous__?.rows.read(address)?.group
-      ? replayed : undefined;
+    const selected = this.__publicationOrigin__?.rows.read(address)?.group;
+    const current = this.__rows__.read(address)?.group;
+    return selected?.count === length && current?.count === length ? selected : undefined;
   }
 
   /**
@@ -315,7 +317,7 @@ export class CheckpointRows {
    * @returns Per-owner child ordinals that must be visited even when they publish no live row yet.
    */
   readChangedPublicationChildren(): ReadonlyMap<string, ReadonlySet<number>> {
-    const prior = this.__previous__;
+    const prior = this.__publicationOrigin__;
     return prior
       ? indexChangedPublicationChildren(this.__publicationChanges__, [
           { row: (address) => prior.rows.read(address), slot: (key) => prior.slots.get(key) },
@@ -334,7 +336,7 @@ export class CheckpointRows {
     instances: Iterable<InstanceId>,
     reachedSlots: Iterable<string>,
   ): readonly number[] {
-    const prior = this.__previous__;
+    const prior = this.__publicationOrigin__;
     if (!prior) return [];
     const positions = new Set<number>();
     for (const instance of instances) {
@@ -354,6 +356,17 @@ export class CheckpointRows {
         if (position !== undefined) positions.add(position);
       }
     return [...positions].sort((left, right) => left - right);
+  }
+
+  /**
+   * Read the geometry witness of a lifetime from the selected publication.
+   * @param instance - Lifetime of the current reached branch
+   * @returns The original reading even if private discovery replaced the candidate row.
+   */
+  readPriorPublication(instance: InstanceId): FieldReading | undefined {
+    const origin = this.__publicationOrigin__;
+    const address = origin?.live.read(instance);
+    return address === undefined ? undefined : origin?.rows.read(address)?.reading;
   }
 
   /** @returns Number of first live positions published by the current prefix. */
@@ -387,7 +400,7 @@ export class CheckpointRows {
    */
   private __invalidatePublication__(address: number): void {
     this.__publicationChanges__.add(address);
-    const previous = this.__previous__;
+    const previous = this.__publicationOrigin__;
     const instance = previous?.rows.read(address)?.reading?.instance;
     const position = instance === undefined ? undefined : previous?.order.position(instance);
     if (position !== undefined)
@@ -467,16 +480,20 @@ export class CheckpointRows {
 
   /**
    * Bind native kind and rank exceptions from the selected root's assembled occurrences.
+   * @param instance - Published lifetime of the observed native child
    * @param slot - Typed source slot of the original native child
    * @param types - Exact current native kinds array
    * @param rank - Exact placement of the reopened occurrence
-   * @returns Nothing. The closed row retains only a differing reference.
+   * @returns Nothing. The version keeps the reference on its published occurrence.
    */
-  bindPublishedNativeInputs(slot: FieldSource['slot'], types: FieldReading['types'], rank: FieldReading['rank']): void {
-    const address = this.__slots__.get(slot);
+  bindPublishedNativeInputs(
+    instance: InstanceId, slot: FieldSource['slot'], types: FieldReading['types'], rank: FieldReading['rank'],
+  ): void {
+    const address = this.__live__.read(instance);
     if (address === undefined) return;
     const row = this.__rows__.read(address);
-    if (!row?.reading || row.flags >> OCCURRENCE_TYPE_SHIFT !== encodeOccurrenceTypes(types)) return;
+    if (!row?.reading || row.address.slot !== slot ||
+      encodeOccurrenceTypes(row.reading.types) !== encodeOccurrenceTypes(types)) return;
     const bound = row.bindNativeInputs(this.__rows__.cellOwner, types, rank);
     if (bound !== row) this.__rows__.write(address, bound);
   }
@@ -700,14 +717,25 @@ export class CheckpointRows {
     retire?: (instance: InstanceId) => void,
     suppliedPrior?: ReadonlySet<InstanceId>,
   ): Omit<CheckpointVersion, 'rows'> {
-    this.__replayed__ = new WeakMap();
     const formulaChanges = !publishesReadings && this.__formulaChanges__.size
       ? new Set(this.__formulaChanges__) : undefined;
+    const origin = this.__publicationOrigin__;
+    const publicationDiscovery = !publishesReadings && origin?.order.size
+      ? {
+          origin,
+          rows: this.__publicationChanges__,
+          decisions: this.__gateChanges__,
+          gates: this.changedPublicationGates,
+          ranks: this.__invalidatedPublication__,
+        }
+      : undefined;
     this.__formulaChanges__.clear();
-    this.__gateChanges__.clear();
-    this.changedPublicationGates.clear();
-    this.__publicationChanges__.clear();
-    this.__invalidatedPublication__ = new CheckpointRadix<number>();
+    if (!publicationDiscovery) this.__gateChanges__.clear();
+    if (!publicationDiscovery) {
+      this.changedPublicationGates.clear();
+      this.__publicationChanges__.clear();
+      this.__invalidatedPublication__ = new CheckpointRadix<number>();
+    }
     const { order, departed } = publishesReadings
       ? this.__publication__.finish()
       : { order: this.__previous__?.order ?? new PublicationOrder(), departed: [] };
@@ -742,7 +770,8 @@ export class CheckpointRows {
       demand,
       slots: this.__slots__.finish(),
       ...(!publishesReadings && { pointers: this.__pointers__.finish().snapshot() }),
-      live: new PublicationDirectory(this.__live__.seal()),
+      live: !publishesReadings && this.__publication__.count === 0 && this.__previous__
+        ? this.__previous__.live : new PublicationDirectory(this.__live__.seal()),
       order,
       liveCount: order.size,
       rowCount: this.__rowCount__,
@@ -750,6 +779,7 @@ export class CheckpointRows {
       childGaps: allocation.gaps,
       demandCount,
       ...(formulaChanges && { formulaChanges }),
+      ...(publicationDiscovery && { publicationDiscovery }),
     };
   }
 

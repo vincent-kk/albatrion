@@ -203,7 +203,7 @@ export function readCheckpointBranch(
     branch: {
       ...bindings,
       contributions: new PageContributions(range.count, read, (ordinal) => (readCell(ordinal) ?? 0) % 64,
-        prior.frontier, shape.isObjectBranch, positionOf, range),
+        prior.frontier, shape.isObjectBranch, positionOf),
       objectEntries: layouts.length === 1 ? layouts[0].template.childEntries :
         layouts.flatMap(({ template }) => template.childEntries),
       routeAt,

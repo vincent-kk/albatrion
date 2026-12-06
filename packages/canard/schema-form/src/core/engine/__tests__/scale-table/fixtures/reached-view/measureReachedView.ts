@@ -55,7 +55,7 @@ export function measureReachedView(
     borrowedFlagReplays: 0, flagReportEntries: 0, storedFlagOccurrences: 0, storedFlagAttempts: 0,
     storedFlagReadProofs: 0, storedFlagAddressBuckets: 0, storedFlagEdges: 0,
     storedFlagOwnerBuckets: 0, storedFlagOwnerPaths: 0, selectedLiveFields: 0,
-    publicationRepairIterations: 0,
+    publicationRepairIterations: 0, dormantRebindings: 0, lineageEntries: 0,
     formulaEvaluations: 0, formulaVisits: 0, keyAdvances: 0, borrowedRecords: 0,
     formulaComparisonPositions: 0, graphSortedElements: 0, graphWriterRows: 0, graphRegisterRows: 0,
   };
