@@ -29,6 +29,7 @@ export class PreorderContributors<Value> extends Map<string, Value> {
   private __positions__: CheckpointRadix<Contribution<Value>>;
   private __priorPositions__: CheckpointRadix<Contribution<Value>> | undefined;
   private __firsts__: CheckpointRadix<string>;
+  private readonly __isDetached__: boolean;
   private __ordinal__ = -1;
   private __boundary__ = '';
   private __pending__ = false;
@@ -38,14 +39,19 @@ export class PreorderContributors<Value> extends Map<string, Value> {
    * Open a visible prefix over shared contributor pages.
    * @param previous - Sealed predecessor whose pages may be reused
    * @param visible - Whether to expose the predecessor boundary immediately
+   * @param isDetached - Whether the editor starts empty and reads the predecessor only for the
+   *   intervals it forwards. Every reader stops at the boundary, before which an editor that has not
+   *   forwarded holds only its own records, so both starts expose the same winners there.
    * @returns An editor or sealed prefix at the requested boundary.
    */
-  constructor(previous?: PreorderContributors<Value>, visible = false) {
+  constructor(previous?: PreorderContributors<Value>, visible = false, isDetached = false) {
     super();
-    this.__keys__ = previous?.__keys__ ?? new CheckpointRadix();
+    const shared = isDetached ? undefined : previous;
+    this.__isDetached__ = isDetached;
+    this.__keys__ = shared?.__keys__ ?? new CheckpointRadix();
     this.__priorPositions__ = visible ? undefined : previous?.__positions__;
-    this.__positions__ = previous?.__positions__ ?? new CheckpointRadix();
-    this.__firsts__ = previous?.__firsts__ ?? new CheckpointRadix();
+    this.__positions__ = shared?.__positions__ ?? new CheckpointRadix();
+    this.__firsts__ = shared?.__firsts__ ?? new CheckpointRadix();
     if (visible && previous) {
       this.__ordinal__ = previous.__ordinal__;
       this.__boundary__ = previous.__boundary__;
@@ -82,7 +88,8 @@ export class PreorderContributors<Value> extends Map<string, Value> {
    * @returns Nothing. Shifted occupied contributions keep their exact precedence.
    */
   advanceFrom(from: number, count: number, occurrenceKey = false, keepPrior = true): void {
-    if (keepPrior && from === this.__ordinal__ + 1) { this.advance(count); return; }
+    // A detached editor does not hold the predecessor's positions, so it copies them.
+    if (keepPrior && !this.__isDetached__ && from === this.__ordinal__ + 1) { this.advance(count); return; }
     if (this.__pending__) this.__record__(undefined);
     const start = this.__ordinal__ + 1;
     for (const [position] of this.__positions__.entries(ordinalKey(start), ordinalKey(start + count)))

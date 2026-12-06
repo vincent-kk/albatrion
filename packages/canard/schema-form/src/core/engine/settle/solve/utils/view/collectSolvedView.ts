@@ -156,7 +156,7 @@ export const collectSolvedView = (
     types: borrowsLoad ? beforeTypes : undefined,
     strategies: borrowsLoad && beforeStrategies instanceof PreorderContributors
       ? beforeStrategies : undefined,
-  }, instancesByPath);
+  }, instancesByPath, !load && !(sharesLoadStart && priorLoadStart !== undefined));
   const flagFacts = new PreorderContributors<FlagOccurrence>(previousRuns?.flags);
   const flagReaders = new FlagReaderIndex(previousRuns?.flagReaders);
   const runs = new ViewRunSummaries(contributors.attachments, flagReaders, flagFacts, !!load);
