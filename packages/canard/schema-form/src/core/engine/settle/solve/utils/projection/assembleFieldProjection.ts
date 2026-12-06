@@ -24,7 +24,6 @@ import type { ArrayReadings } from './assembleFieldProjection/readArrayContribut
 import { readPublicChild } from './assembleFieldProjection/readPublicChild';
 import { ChildFrontier } from './discovery/childFrontier';
 import type { OrderedContributions } from './recipes/OrderedContributions';
-import { PageContributions } from './recipes/PageContributions';
 import { readOccupiedChild } from './recipes/readOccupiedChild';
 import { reachedChildOrdinals } from './recipes/reachedChildOrdinals';
 import { projectValue } from './projectValue';
@@ -209,10 +208,7 @@ export function assembleFieldProjection(
       }
     : undefined;
   if (directChildren)
-    reachedChildOrdinals.set(directChildren, {
-      length: contributions.length,
-      ordinals: contributions instanceof PageContributions ? contributions.publicationOrdinals : EMPTY_ARRAY,
-    });
+    reachedChildOrdinals.set(directChildren, { length: contributions.length });
   if (directChildren)
     readOccupiedChild.set(directChildren, (ordinal) => {
       const observed = publicChildren ?? (!hasVirtualTuple ? children : undefined);

@@ -17,8 +17,6 @@ export class PageContributions implements OrderedContributions {
    * @param __publishesTuples__ - Whether virtual members publish separate tuples
    * @param __findOrdinal__ - Address a typed token in the retained group
    * @param __edits__ - Current layout's changed contributions
-   * @param changedOrdinals - Ordered union of native edits relative to the sealed source range
-   * @param publicationOrdinals - Repaired positions whose inputs change publication
    */
   constructor(
     readonly length: number,
@@ -28,8 +26,6 @@ export class PageContributions implements OrderedContributions {
     private readonly __publishesTuples__: boolean,
     private readonly __findOrdinal__: (token: FieldPath[number]) => number | undefined,
     private readonly __edits__ = new PageVersion<ChildContribution>(),
-    readonly changedOrdinals: readonly number[] = [],
-    readonly publicationOrdinals: readonly number[] = changedOrdinals,
   ) {}
 
   /**
@@ -62,29 +58,18 @@ export class PageContributions implements OrderedContributions {
   /**
    * Write all reached positions through the same private contribution editor.
    * @param changes - Selected replacements in projector order
-   * @param publicationChanges - Repair edits that change publication, or absence for uncompared edits
    * @returns A new contribution range that shares unchanged pages
    */
-  patching(changes: readonly (readonly [number, ChildContribution])[],
-    publicationChanges?: ReadonlySet<number>,
-  ): PageContributions {
+  patching(changes: readonly (readonly [number, ChildContribution])[]): PageContributions {
     if (!changes.length) return this;
     const edits = this.__edits__.edit();
-    const reached = new Set(this.changedOrdinals);
-    const published = publicationChanges?.size ? new Set(this.publicationOrdinals) : undefined;
     let channels = this.__channels__;
     for (const [ordinal, contribution] of changes) {
       edits.write(ordinal, contribution);
-      reached.add(ordinal);
-      if (publicationChanges?.has(ordinal)) published?.add(ordinal);
       channels |= readChildFrontier(contribution.field, this.__publishesTuples__);
     }
-    const changed = [...reached].sort((left, right) => left - right);
-    const publication = publicationChanges === undefined ? changed :
-      published ? [...published].sort((left, right) => left - right) : this.publicationOrdinals;
     return new PageContributions(this.length, this.__read__, this.__frontierAt__,
-      channels, this.__publishesTuples__, this.__findOrdinal__, edits.seal(),
-      changed, publication);
+      channels, this.__publishesTuples__, this.__findOrdinal__, edits.seal());
   }
 
   /**
