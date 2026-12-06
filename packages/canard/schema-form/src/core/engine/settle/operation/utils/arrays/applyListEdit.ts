@@ -62,6 +62,8 @@ export function applyListEdit(
   );
   let arrayResult: unknown;
   let inserted: ModelValue;
+  // The first position whose item changed; every later position shifts (rule F1 names them all).
+  let changedFrom = 0;
   if (operation.kind === 'clear') {
     positions.length = 0;
   } else if (operation.kind === 'push' || operation.kind === 'insert') {
@@ -69,12 +71,14 @@ export function applyListEdit(
     if (!Number.isInteger(index) || index < 0 || index > length)
       return { ...noChange, arrayResult: length };
     inserted = operation.value;
+    changedFrom = index;
     positions.splice(index, 0, -1);
     arrayResult = positions.length;
   } else {
     const index = operation.kind === 'pop' ? length - 1 : operation.index;
     if (!Number.isInteger(index) || index < 0 || index >= length)
       return noChange;
+    changedFrom = index;
     positions.splice(index, 1);
     arrayResult = readArrayItemValue(state, layouts, source, index);
   }
@@ -128,6 +132,9 @@ export function applyListEdit(
       },
       positions.length,
     ),
+    operation.kind === 'clear'
+      ? 'whole'
+      : Array.from({ length: Math.max(length, positions.length) - changedFrom }, (_, offset) => changedFrom + offset),
   );
   return {
     writes,

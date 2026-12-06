@@ -1,5 +1,6 @@
 import type { FieldPath } from './address';
 import type { SolvedBaseline } from './solvedState';
+import type { SourceExtent } from './sourceExtent';
 import type { FieldSource } from './sourceState';
 
 /** Source install capability limited to the current editing transaction. */
@@ -8,8 +9,9 @@ export interface SourceEditor extends ReadonlyMap<string, FieldSource> {
    * Stage one raw source replacement or removal.
    * @param slot - Unique storage binding
    * @param source - Complete raw record or tombstone
+   * @param extent - What the edit changed under the source (rule F1); omitted, the whole subtree
    */
-  set(slot: string, source: FieldSource | undefined): void;
+  set(slot: string, source: FieldSource | undefined, extent?: SourceExtent): void;
 }
 
 /** The extent of source installation authorized by one write. */

@@ -73,7 +73,7 @@ export function collectInputRefreshCauses(
         if (combined === null) pending.delete(instance);
       }
     }
-    earlierSources.flush((slot, source) => sources.set(slot, source));
+    earlierSources.flush((slot, source, extent) => sources.set(slot, source, extent));
     earlierFields.flush((instance, field) => fields.set(instance, field));
   }
   return causes;

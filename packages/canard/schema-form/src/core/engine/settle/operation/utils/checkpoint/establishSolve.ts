@@ -69,7 +69,8 @@ export function establishSolve(
       continue;
     }
     if (advance.kind === 'selected') {
-      sources.set(advance.source.slot, advance.source);
+      // Selection metadata only: no own entry changes (rule F1).
+      sources.set(advance.source.slot, advance.source, 'none');
       continue;
     }
     if (advance.kind === 'transition') {
@@ -96,6 +97,8 @@ export function establishSolve(
             template: source.template,
           }
         : source,
+      // Rule F1: metadata on a supplied record changes no own entry; a record installed fresh is whole.
+      supplied ? 'none' : 'whole',
     );
     if (inherited.size > 0) inheritedLineage.set(source.instance, inherited);
   }

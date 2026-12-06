@@ -1,3 +1,6 @@
+import type { SourceExtent } from '../../types/sourceExtent';
+import { mergeSourceExtent } from './mergeSourceExtent';
+
 /** Every unwritten layer has the same empty journal. */
 const EMPTY_EDITS: ReadonlyMap<never, never> = new Map<never, never>();
 
@@ -11,6 +14,8 @@ export class StoreOverlay<Key, Value> implements ReadonlyMap<Key, Value> {
   private readonly __base__: ReadonlyMap<Key, Value>;
   /** Working values and tombstones for reached keys only. */
   private __edits__: Map<Key, Value | undefined> | undefined;
+  /** Each edited key's extent when it is not the whole subtree (rule F1); an edited key absent here is whole. */
+  private __extents__: Map<Key, SourceExtent> | undefined;
 
   /**
    * Open a local version without copying untouched records.
@@ -23,6 +28,14 @@ export class StoreOverlay<Key, Value> implements ReadonlyMap<Key, Value> {
   /** Edits belonging to this layer, readable while its writer is suspended. */
   get edits(): ReadonlyMap<Key, Value | undefined> {
     return this.__edits__ ?? EMPTY_EDITS;
+  }
+
+  /**
+   * The extent of each edit of this layer that names entries or none; an edited key not listed is whole.
+   * @returns Extents by edited key, readable while the writer is suspended
+   */
+  get extents(): ReadonlyMap<Key, SourceExtent> {
+    return this.__extents__ ?? EMPTY_EDITS;
   }
 
   /** Number of keys in this observation. */
@@ -54,24 +67,30 @@ export class StoreOverlay<Key, Value> implements ReadonlyMap<Key, Value> {
    * Install or remove a reached record in this working version.
    * @param key - Stable store address
    * @param value - Complete replacement or tombstone
+   * @param extent - What the edit changed under the record (rule F1); merged with an earlier edit of this layer
    */
-  set(key: Key, value: Value | undefined): void {
-    (this.__edits__ ??= new Map()).set(key, value);
+  set(key: Key, value: Value | undefined, extent: SourceExtent = 'whole'): void {
+    const edits = (this.__edits__ ??= new Map());
+    const prior = edits.has(key) ? (this.__extents__?.get(key) ?? 'whole') : undefined;
+    edits.set(key, value);
+    const merged = mergeSourceExtent(prior, extent);
+    if (merged !== 'whole') (this.__extents__ ??= new Map()).set(key, merged);
+    else this.__extents__?.delete(key);
   }
 
   /**
    * Copy the changes since an earlier operation version to another installation.
-   * @param install - Writer for the destination configuration
+   * @param install - Writer for the destination configuration, given each edit's extent
    */
-  flush(install: (key: Key, value: Value | undefined) => void): void {
-    for (const [key, value] of this.edits) install(key, value);
+  flush(install: (key: Key, value: Value | undefined, extent: SourceExtent) => void): void {
+    for (const [key, value] of this.edits) install(key, value, this.__extents__?.get(key) ?? 'whole');
   }
 
   /**
    * Copy this temporary version and its earlier operation layers into the mounted store.
    * @param install - Writer at the commit boundary
    */
-  flushThrough(install: (key: Key, value: Value | undefined) => void): void {
+  flushThrough(install: (key: Key, value: Value | undefined, extent: SourceExtent) => void): void {
     if (this.__base__ instanceof StoreOverlay) this.__base__.flushThrough(install);
     this.flush(install);
   }

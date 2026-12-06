@@ -12,6 +12,7 @@ import type { BudgetFailure, DeclarationEvaluation } from './settlementFailure';
 import type { PublishedReadings, SolvedBaseline, SolvedView } from './solvedState';
 import type { FieldReading } from './solvedState';
 import type { SourceCandidates, SourceTransition } from './sourceCandidate';
+import type { SourceExtent } from './sourceExtent';
 import type {
   FieldSource,
   LoadProtection,
@@ -128,6 +129,8 @@ export interface SolveInput {
     readonly isModeChanged?: boolean;
     /** Latest source edit per changed slot since the previous binding pass. */
     readonly edits: ReadonlyMap<string, FieldSource | undefined>;
+    /** The extent of each edit in `edits` that names entries or none (rule F1); an edit not listed is whole. */
+    readonly editExtents?: ReadonlyMap<string, SourceExtent>;
     /** Departures and source advances installed after the preceding Solve. */
     readonly installedEdits?: ReadonlyMap<string, FieldSource | undefined>;
     /** Keep the selectable relation and inverse index edits for checkpoint recovery. */
