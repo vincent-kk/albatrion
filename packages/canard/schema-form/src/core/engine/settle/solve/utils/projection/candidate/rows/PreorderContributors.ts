@@ -48,7 +48,8 @@ export class PreorderContributors<Value> extends Map<string, Value> {
   private __keys__: CheckpointRadix<readonly number[]>;
   /** Keys with two or more handles: the only ones a reordering of forwarded intervals can reorder. */
   private __multiple__: CheckpointRadix<true>;
-  private __nextId__: number;
+  /** An editor's handle store, opened from the predecessor's: fresh claims are written here at once. */
+  private __handleEditor__: PageEditor<Contribution<Value>> | undefined;
   private readonly __positional__: boolean;
   private __previous__: PreorderContributors<Value> | undefined;
   private __isEditing__: boolean;
@@ -78,11 +79,12 @@ export class PreorderContributors<Value> extends Map<string, Value> {
     super();
     if (previous?.__isEditing__) throw new Error('A preorder contributor editor starts from a sealed version');
     this.__positional__ = previous?.__positional__ ?? positional;
-    this.__nextId__ = previous?.__nextId__ ?? 0;
     this.__isEditing__ = !visible;
     this.__previous__ = visible ? undefined : previous;
     this.__sequence__ = visible ? previous?.__sequence__ : undefined;
-    this.__handles__ = (visible && previous?.__handles__) || new PageVersion();
+    this.__handles__ = (visible && previous?.__handles__) || new PageVersion<Contribution<Value>>(undefined, true);
+    // Predecessor ids stay occupied until finish, so a fresh id never meets a forwarded handle.
+    this.__handleEditor__ = visible ? undefined : (previous?.__handles__ ?? this.__handles__).edit();
     this.__links__ = (visible && previous?.__links__) || new PublicationLinks();
     this.__keys__ = (visible && previous?.__keys__) || new CheckpointRadix();
     this.__multiple__ = (visible && previous?.__multiple__) || new CheckpointRadix();
@@ -166,13 +168,15 @@ export class PreorderContributors<Value> extends Map<string, Value> {
    */
   set(key: string, value: Value, preferred = true): this {
     if (this.__ordinal__ < 0) throw new Error('A preorder contribution needs an entered position');
-    const claim: Contribution<Value> = { id: this.__nextId__++, key, value, preferred };
-    if (!this.__isEditing__) this.__overwriteSealed__(claim);
-    else {
-      if (!this.__pending__) this.__dropLast__();
-      this.__pending__ = false;
-      this.__place__(claim);
+    if (!this.__isEditing__) {
+      this.__overwriteSealed__(key, value, preferred);
+      return this;
     }
+    if (!this.__handleEditor__) throw new Error('A preorder contributor editor holds its handle store');
+    const claim = this.__allocate__(this.__handleEditor__, key, value, preferred);
+    if (!this.__pending__) this.__dropLast__();
+    this.__pending__ = false;
+    this.__place__(claim);
     return this;
   }
 
@@ -230,6 +234,7 @@ export class PreorderContributors<Value> extends Map<string, Value> {
     this.__forwards__ = [];
     this.__overwritten__ = new Set();
     this.__keptSize__ = 0;
+    this.__handleEditor__ = undefined;
     return this;
   }
 
@@ -279,7 +284,8 @@ export class PreorderContributors<Value> extends Map<string, Value> {
    * @returns Its preorder position, or absence when it does not belong to this version.
    */
   readPosition(claim: Contribution<Value>): number | undefined {
-    return this.__position__(claim.id);
+    // Ids are reissued, so a contribution of another version may share an id with one of this version.
+    return this.__handles__.read(claim.id) === claim ? this.__position__(claim.id) : undefined;
   }
 
   /** @returns Every eligible occurrence in the current prefix, including alternate contributions. */
@@ -463,6 +469,7 @@ export class PreorderContributors<Value> extends Map<string, Value> {
       return;
     }
     this.__fresh__.delete(id);
+    this.__handleEditor__?.write(id, undefined);
     const ids = this.__freshByKey__.get(fresh.claim.key);
     if (ids?.at(-1) === id) ids.pop();
   }
@@ -487,7 +494,7 @@ export class PreorderContributors<Value> extends Map<string, Value> {
    * @returns Nothing. Used when the version keeps fewer predecessor handles than it drops.
    */
   private __sealFromSequence__(sequence: PublicationNode | undefined): void {
-    const handles = new PageVersion<Contribution<Value>>().edit();
+    const handles = new PageVersion<Contribution<Value>>(undefined, true).edit();
     const links = new PublicationLinks().edit();
     let keys = new CheckpointRadix<readonly number[]>();
     let multiple = new CheckpointRadix<true>();
@@ -515,7 +522,8 @@ export class PreorderContributors<Value> extends Map<string, Value> {
    *   intervals were forwarded out of predecessor order, are rewritten.
    */
   private __sealFromPrevious__(previous: PreorderContributors<Value>, sequence: PublicationNode | undefined): void {
-    const handles = previous.__handles__.edit();
+    // The editor already holds the fresh claims; the clear frees the dropped ids.
+    const handles = this.__handleEditor__ ?? previous.__handles__.edit();
     const links = previous.__links__.edit();
     const dropped = this.__reseal__(previous, sequence, (id) => this.__fresh__.has(id), handles, links);
     const droppedIds = new Set(dropped);
@@ -524,10 +532,7 @@ export class PreorderContributors<Value> extends Map<string, Value> {
       const key = previous.__handles__.read(id)?.key;
       if (key !== undefined) touched.add(key);
     }
-    for (const [id, { claim }] of this.__fresh__) {
-      handles.write(id, claim);
-      touched.add(claim.key);
-    }
+    for (const [, { claim }] of this.__fresh__) touched.add(claim.key);
     if (!this.__isMonotonic__) for (const [key] of previous.__multiple__.entries()) touched.add(key);
     let keys = previous.__keys__;
     let multiple = previous.__multiple__;
@@ -566,18 +571,36 @@ export class PreorderContributors<Value> extends Map<string, Value> {
   }
 
   /**
+   * Take the least free id of a handle store and write the contribution there.
+   * @param handles - Editor of a counted handle store
+   * @param key - Exact grouped key
+   * @param value - Value supplied by the occurrence
+   * @param preferred - Whether to select the occurrence ahead of dormant alternatives
+   * @returns The new contribution, already recorded in `handles`.
+   */
+  private __allocate__(
+    handles: PageEditor<Contribution<Value>>, key: string, value: Value, preferred: boolean,
+  ): Contribution<Value> {
+    const claim: Contribution<Value> = { id: handles.readFirstFree(), key, value, preferred };
+    handles.write(claim.id, claim);
+    return claim;
+  }
+
+  /**
    * Replace the last position of this sealed version.
-   * @param claim - The contribution that takes the position
+   * @param key - Exact grouped key of the new contribution
+   * @param value - Value supplied by the occurrence
+   * @param preferred - Whether to select the occurrence ahead of dormant alternatives
    * @returns Nothing. The replaced handle leaves its key; the new one is that key's last handle.
    */
-  private __overwriteSealed__(claim: Contribution<Value>): void {
+  private __overwriteSealed__(key: string, value: Value, preferred: boolean): void {
     const position = publicationWidth(this.__sequence__) - 1;
-    const sequence = joinPublication(slicePublication(this.__sequence__, 0, position), claim.id);
     const handles = this.__handles__.edit();
+    const claim = this.__allocate__(handles, key, value, preferred);
+    const sequence = joinPublication(slicePublication(this.__sequence__, 0, position), claim.id);
     const links = this.__links__.edit();
     const [replaced] = this.__reseal__(this, sequence, (id) => id === claim.id, handles, links);
     const replacedKey = replaced === undefined ? undefined : this.__handles__.read(replaced)?.key;
-    handles.write(claim.id, claim);
     if (!this.__positional__) {
       if (replacedKey !== undefined) {
         const rest = (this.__keys__.get(replacedKey) ?? []).filter((id) => id !== replaced);

@@ -236,7 +236,7 @@ export async function buildReachedViewTrial(baseline?: string): Promise<typeof m
               const before = counts?.numericPageCopies ?? 0;
               const { block, leaf } = this.__cursor__;
             `);
-            const write = 'this.__root__ = writePage(this.__root__, this.__owner__, address, value, this.__cursor__);';
+            const write = 'this.__root__ = writePage(this.__root__, this.__owner__, address, value, this.__cursor__, this.__counted__);';
             replace(write, `${write}
               if (counts) counts.maximumCopiesPerWrite = Math.max(counts.maximumCopiesPerWrite, counts.numericPageCopies - before);
             `);
@@ -327,10 +327,11 @@ export async function buildReachedViewTrial(baseline?: string): Promise<typeof m
             page = { mask: previous?.mask ?? 0, parents: previous?.parents.slice() ?? [] };
           `);
         } else if (file === 'solve/utils/projection/candidate/rows/PreorderContributors.ts') {
-          const issue = 'const claim: Contribution<Value> = { id: this.__nextId__++, key, value, preferred };';
+          // Ids are reissued from the least free slot, so the counter is the largest live id plus one.
+          const issue = 'const claim: Contribution<Value> = { id: handles.readFirstFree(), key, value, preferred };';
           replace(issue, `${issue}
             if (reachedViewTrialState.current) reachedViewTrialState.current.contributorIdsIssued =
-              Math.max(reachedViewTrialState.current.contributorIdsIssued, this.__nextId__);`);
+              Math.max(reachedViewTrialState.current.contributorIdsIssued, claim.id + 1);`);
           replace('export class PreorderContributors<Value> extends Map<string, Value> {',
             'export class PreorderContributors<Value> extends Map<string, Value> {');
           observed += `
