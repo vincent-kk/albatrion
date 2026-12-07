@@ -40,7 +40,7 @@ export class LoadOccurrences {
    */
   readType(key: string): FieldReading['types'] | undefined {
     const live = this.readLive(key).at(-1);
-    if (live) return live.row.nativeTypes ?? live.row.reading?.types;
+    if (live) return live.row.reading?.types;
     return this.readDormant(key)[0]?.occurrence.types;
   }
 

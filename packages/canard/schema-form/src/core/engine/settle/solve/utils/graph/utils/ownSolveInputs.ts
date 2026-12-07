@@ -13,7 +13,7 @@ const NO_PREDECESSOR_INSTANCES: ReadonlySet<InstanceId> = new Set();
  */
 export function ownSolveInputs(requested: SolveInput) {
   const { canonicalBindings } = requested;
-  const closePublication = openPublicationCapture(canonicalBindings?.previous);
+  const closePublication = openPublicationCapture();
   let previous = canonicalBindings?.previous;
   let previouslyLiveInstances = requested.previouslyLiveInstances;
   let registerProjectionUndo = canonicalBindings?.registerProjectionUndo;

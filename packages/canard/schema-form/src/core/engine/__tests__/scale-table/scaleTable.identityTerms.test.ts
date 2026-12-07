@@ -1,3 +1,6 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
 import { expect, it } from 'vitest';
 
 // The count fixtures register their module mocks; they load before the surface so it binds the probed modules.
@@ -76,12 +79,6 @@ function measureAudit2a(length: number): IdentityTermCounts {
   return terms;
 }
 
-/**
- * Native inputs stored, native row rewrites and native publication records: none on any scenario at any width. A row's
- * reading carries its field's types and rank in value (rules N1 and N2), so the row records no second copy of them.
- */
-const NO_NATIVE_INPUTS: readonly number[] = [0, 0, 0];
-
 /** Borrowed reading rebuilds and compound page misses per scenario and width, measured at 7bae5ceea. */
 const borrowedCounts = new Map<string, Map<number, readonly number[]>>([
   ['leaf-write', new Map([[64, [0, 0]], [256, [0, 0]], [1024, [0, 0]], [4096, [0, 0]]])],
@@ -103,7 +100,21 @@ const cappedCells = new Set<string>();
 /** Elements rule I2's fallback compares at the four widths on leaf-write and commit, the same at every width. */
 const elementsComparedByScenario: Partial<Record<keyof typeof scenarios, number[]>> = {};
 
-it.each([[64], [256], [1_024], [4_096]])('re-projects no checkpoint branch and stores no native input at %i', (size) => {
+/**
+ * A row keeps no native type or rank input beside its reading, and no publication record carries one (rules N1 and
+ * N2: the reading's types and rank equal its field's in value). Its counters went with it; this keeps it from
+ * returning.
+ */
+it('keeps no native row input beside the reading', () => {
+  const projection = fileURLToPath(new URL('../../settle/solve/utils/projection/', import.meta.url));
+  const rows = ['candidate/rows/CheckpointRow.ts', 'candidate/rows/CheckpointRows.ts'].map((file) =>
+    readFileSync(projection + file, 'utf8').match(/\b(?:__nativeTypes__|__nativeRank__|nativeTypes|nativeRank|bindNativeInputs|bindPublishedNativeInputs)\b/g) ?? []);
+  expect(rows, 'native members of CheckpointRow and CheckpointRows').toStrictEqual([[], []]);
+  expect(['publication/bindPublicationInputs.ts', 'publication/utils/readNativePublicationInputs.ts']
+    .filter((file) => existsSync(projection + file)), 'native publication modules').toStrictEqual([]);
+});
+
+it.each([[64], [256], [1_024], [4_096]])('re-projects no checkpoint branch at %i', (size) => {
   for (const name of Object.keys(scenarios) as (keyof typeof scenarios)[]) {
     const terms = measureIdentityTerms(name, size);
     if (terms === 'over the time cap') {
@@ -111,8 +122,6 @@ it.each([[64], [256], [1_024], [4_096]])('re-projects no checkpoint branch and s
       continue;
     }
     expect(terms.checkpointBranchReprojections, `${name} at ${size}: reprojections`).toBe(0);
-    expect([terms.nativeInputsStored, terms.nativeRowRewrites, terms.nativePublicationRecords],
-      `${name} at ${size}: native inputs stored, row rewrites, publication records`).toStrictEqual(NO_NATIVE_INPUTS);
     expect([terms.borrowedFactRebuilds, terms.compoundPageMisses],
       `${name} at ${size}: borrowed rebuilds, compound page misses`).toStrictEqual(borrowedCounts.get(name)?.get(size));
     if (name === 'subtree-reset' || name === 'load')

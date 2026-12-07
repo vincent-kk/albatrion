@@ -288,7 +288,7 @@ export class CheckpointRows {
       publicRange,
       equationRange,
       flags, working?.relation ?? 0, working?.registers, alternate, this.__rows__.cellOwner,
-      undefined, undefined, undefined, routes?.lineage,
+      undefined, routes?.lineage,
     ));
     return address;
   }
@@ -473,29 +473,9 @@ export class CheckpointRows {
     if (cell !== address) this.__live__.write(reading.instance, address);
     const published = row.completeReading(
       this.__rows__.cellOwner, source, reading, hasLocalContext, sameCheckpointSource(row, source),
-    ).bindNativeInputs(this.__rows__.cellOwner, field.types, field.rank, field.source);
+    ).bindProjectionSource(this.__rows__.cellOwner, field.source);
     if (published !== row) this.__rows__.write(address, published);
     this.bindings.releaseProvisional(field.source.slot, reading.instance);
-  }
-
-  /**
-   * Bind native kind and rank exceptions from the selected root's assembled occurrences.
-   * @param instance - Published lifetime of the observed native child
-   * @param slot - Typed source slot of the original native child
-   * @param types - Exact current native kinds array
-   * @param rank - Exact placement of the reopened occurrence
-   * @returns Nothing. The version keeps the reference on its published occurrence.
-   */
-  bindPublishedNativeInputs(
-    instance: InstanceId, slot: FieldSource['slot'], types: FieldReading['types'], rank: FieldReading['rank'],
-  ): void {
-    const address = this.__live__.read(instance);
-    if (address === undefined) return;
-    const row = this.__rows__.read(address);
-    if (!row?.reading || row.address.slot !== slot ||
-      encodeOccurrenceTypes(row.reading.types) !== encodeOccurrenceTypes(types)) return;
-    const bound = row.bindNativeInputs(this.__rows__.cellOwner, types, rank);
-    if (bound !== row) this.__rows__.write(address, bound);
   }
 
   /**

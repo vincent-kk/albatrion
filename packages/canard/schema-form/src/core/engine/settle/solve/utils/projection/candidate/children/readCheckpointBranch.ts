@@ -90,9 +90,9 @@ export function readCheckpointBranch(
     })))
     return undefined;
 
-  // Geometry can be shared even where native placement allocates fresh ranks.
+  // Geometry can be shared even where native placement allocates fresh ranks; a row without a reading has no rank.
   const needsCurrentRank = prior.hasTransientInputs ||
-    (row.nativeRank !== undefined && !sameIdentityContainer(row.nativeRank, owner.rank));
+    (row.reading !== undefined && !sameIdentityContainer(row.reading.rank, owner.rank));
   const prefix = state.checkpointPrefix;
   const replayState = prefix?.state ?? {
     ...state,

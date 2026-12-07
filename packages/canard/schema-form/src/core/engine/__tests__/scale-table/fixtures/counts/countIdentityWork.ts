@@ -72,45 +72,6 @@ vi.mock(
 );
 
 vi.mock(
-  '../../../../settle/solve/utils/projection/candidate/rows/CheckpointRow',
-  async (importOriginal) => {
-    const actual = await importOriginal<Record<string, unknown>>();
-    const owner = actual.CheckpointRow;
-    const prototype: unknown = typeof owner === 'function' ? Reflect.get(owner, 'prototype') : undefined;
-    const original: unknown = typeof prototype === 'object' && prototype ? Reflect.get(prototype, 'bindNativeInputs') : undefined;
-    if (typeof prototype !== 'object' || !prototype || typeof original !== 'function')
-      throw new Error('Missing CheckpointRow.bindNativeInputs probe');
-    Reflect.set(prototype, 'bindNativeInputs', function (this: object, ...args: unknown[]) {
-      const row: unknown = Reflect.apply(original, this, args);
-      const counts = readIdentityCounts(!!measurement.current);
-      if (counts && typeof row === 'object' && row) {
-        if (row !== this) counts.nativeRowRewrites++;
-        if (Reflect.get(row, '__nativeTypes__') !== undefined || Reflect.get(row, '__nativeRank__') !== undefined)
-          counts.nativeInputsStored++;
-      }
-      return row;
-    });
-    return actual;
-  },
-);
-
-vi.mock(
-  '../../../../settle/solve/utils/projection/publication/utils/readNativePublicationInputs',
-  async (importOriginal) => {
-    const actual = await importOriginal<Record<string, unknown>>();
-    const original = actual.readNativePublicationInputs;
-    if (typeof original !== 'function') throw new Error('Missing readNativePublicationInputs probe');
-    const readNativePublicationInputs = (...args: unknown[]) => {
-      const record: unknown = Reflect.apply(original, undefined, args);
-      const counts = readIdentityCounts(!!measurement.current);
-      if (counts && record !== undefined) counts.nativePublicationRecords++;
-      return record;
-    };
-    return { ...actual, readNativePublicationInputs };
-  },
-);
-
-vi.mock(
   '../../../../settle/solve/utils/view/utils/readBorrowedPublishedField',
   async (importOriginal) => {
     const actual = await importOriginal<Record<string, unknown>>();
