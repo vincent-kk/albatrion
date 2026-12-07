@@ -76,6 +76,11 @@ const proxiesSkipped = new Map<string, number>([
   ["audit 3: a box opened in an earlier operation, then another box opens", 73],
   ["an inactive value resolver receives the leaving object", 2],
   ["a validator guard receives the value object", 0],
+  ["an insert shifts items whose readings are kept", 0],
+  ["a removal shifts items whose readings are kept", 0],
+  ["a move shifts items whose readings are kept", 0],
+  ["a reissued slot after a removal and an insert at the same index", 0],
+  ["a gate change on a kept reading", 0],
 ]);
 
 /** Readings each scene hands out as proxies (CheckpointReadings); each is frozen through its proxy. */
@@ -145,6 +150,11 @@ const readingProxies = new Map<string, number>([
   ["audit 3: a box opened in an earlier operation, then another box opens", 170],
   ["an inactive value resolver receives the leaving object", 10],
   ["a validator guard receives the value object", 13],
+  ["an insert shifts items whose readings are kept", 83],
+  ["a removal shifts items whose readings are kept", 41],
+  ["a move shifts items whose readings are kept", 46],
+  ["a reissued slot after a removal and an insert at the same index", 63],
+  ["a gate change on a kept reading", 9],
 ]);
 
 /**
