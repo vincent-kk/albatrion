@@ -96,6 +96,15 @@ export class StoreOverlay<Key, Value> implements ReadonlyMap<Key, Value> {
   }
 
   /**
+   * Drop the extents of this version and its earlier operation layers once the commit has installed them: an extent
+   * is a fact of its operation's Solves, and the checkpoint retains these overlays after the commit.
+   */
+  releaseExtents(): void {
+    if (this.__base__ instanceof StoreOverlay) this.__base__.releaseExtents();
+    this.__extents__ = undefined;
+  }
+
+  /**
    * Traverse the version's current entries only when a consumer explicitly asks.
    * @returns Ordered entries of the active version
    */
