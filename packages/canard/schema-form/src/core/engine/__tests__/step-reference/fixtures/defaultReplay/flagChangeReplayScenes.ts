@@ -1,6 +1,16 @@
 import type { ReplayScene } from './types';
 
 /** A tuple whose items past the prefix have no template, and a string field with a flag reading the tuple. */
+/** A container at /a holding the other kind's value, and a flag on a sibling reading one of its entries. */
+const kindChange = (a: object, flag: string, extra?: Record<string, object>): ReplayScene['schema'] => ({
+  type: 'object',
+  properties: {
+    a,
+    flag: { type: 'string', controls: { visible: flag } },
+    ...extra,
+  },
+});
+
 const tupleWith = (flag: Record<string, string>, items?: object): ReplayScene['schema'] => ({
   type: 'object',
   properties: {
@@ -12,9 +22,11 @@ const tupleWith = (flag: Record<string, string>, items?: object): ReplayScene['s
 /**
  * Flag scenes of the source-edit extent (design-s7-u4-flag-changes-final.md, Decision 4), each judged against a
  * fresh mount of its final output. `red` marks the routes the witness run found stale on the tip; the rest guard
- * routes the run found fresh or did not check; `merge` covers the merge write shapes of the prover's merge proof.
+ * routes the run found fresh or did not check; `merge` covers the merge write shapes of the prover's merge proof; `kind` covers a supplied ancestor whose container
+ * kind changes under a descendant write, dropping the own entries a flag reads (a misfit value; an either-kind
+ * layout has no node below the kind it does not hold, so no write reaches it).
  */
-export const flagChangeReplayScenes: readonly (readonly [string, ReplayScene, 'red' | 'guard' | 'unchecked' | 'merge'])[] = [
+export const flagChangeReplayScenes: readonly (readonly [string, ReplayScene, 'red' | 'guard' | 'unchecked' | 'merge' | 'kind'])[] = [
   ['update of an untemplated extra', {
     schema: tupleWith({ visible: '../tuple/1 === "go"' }), value: { tuple: ['a', 'stop'], flag: 'x' },
     operations: [{ kind: 'update', path: '/tuple', index: 1, value: 'go' }],
@@ -171,4 +183,21 @@ export const flagChangeReplayScenes: readonly (readonly [string, ReplayScene, 'r
     value: { c: { z: 1 }, flag: 'x' },
     operations: [{ kind: 'write', path: '/c', value: { z: 2 }, merge: true }],
   }, 'merge'],
+  ['a write at /a/b replacing a misfit array at the object /a', {
+    schema: kindChange({ type: 'object', properties: { b: { type: 'number' } } }, '../a/0 === 1'),
+    value: { a: [1, 2], flag: 'x' },
+    operations: [{ kind: 'write', path: '/a/b', value: 5 }],
+  }, 'kind'],
+  ['an injection at ../a/b replacing a misfit array at the object /a', {
+    schema: kindChange({ type: 'object', properties: { b: { type: 'number' } } }, '../a/0 === 1', {
+      src: { type: 'number', controls: { injectTo: (value: unknown) => ({ '../a/b': value }) } },
+    }),
+    value: { a: [1, 2], flag: 'x', src: 0 },
+    operations: [{ kind: 'write', path: '/src', value: 5 }],
+  }, 'kind'],
+  ['a write at /a/0 replacing a misfit object at the tuple /a', {
+    schema: kindChange({ type: 'array', prefixItems: [{ type: 'number' }] }, '../a/b === 1'),
+    value: { a: { b: 1 }, flag: 'x' },
+    operations: [{ kind: 'write', path: '/a/0', value: 7 }],
+  }, 'kind'],
 ];
