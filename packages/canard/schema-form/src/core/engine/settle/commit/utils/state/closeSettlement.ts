@@ -45,6 +45,7 @@ export function closeSettlement(
     else state.sources.set(slot, source);
   };
   checkpoint.sources.flushThrough(installSource);
+  checkpoint.sources.releaseExtents();
   state.nextInstance = checkpoint.nextInstance;
   state.context = checkpoint.context;
   state.loadSnapshot = checkpoint.loadSnapshot;
@@ -55,6 +56,7 @@ export function closeSettlement(
     return;
   }
   changes.strategySources?.flush(installSource);
+  changes.strategySources?.releaseExtents();
   for (const { source } of changes.sources) installSource(source.slot, source);
   for (const instance of state.baseline.fields.keys()) {
     if (changes.baseline.fields.has(instance)) continue;
