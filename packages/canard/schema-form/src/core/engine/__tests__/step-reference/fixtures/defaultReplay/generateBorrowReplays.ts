@@ -22,11 +22,14 @@ export function generateBorrowReplays(
   const pick: BorrowChoice = (bound) => (next() >>> 8) % bound;
   const width = 2 + pick(size - 1);
   const amount = 1 + pick(31);
-  const holder = placeBorrowParts('/holder', [
-    ['tree', createBorrowShape('/holder/tree', 1 + pick(2), pick)],
-    ...createBorrowPlacements('/holder', pick),
-    ['probe', createBorrowProbePart('/holder/probe', seed, pick)],
-  ]);
+  const tree = createBorrowShape('/holder/tree', 1 + pick(2), pick);
+  const placements = createBorrowPlacements('/holder', pick);
+  const probe = createBorrowProbePart('/holder/probe', seed, pick);
+  const holder = placeBorrowParts('/holder', [['tree', tree], ...placements, ['probe', probe]]);
+  // Each retained capture includes the entire wide subtree, so bound unrelated writes on those forms.
+  const focusedActions = probe.features.includes('wide siblings')
+    ? [...probe.actions, ...tree.actions.slice(0, 1)]
+    : undefined;
   const rows = Array.from({ length: width }, (_, index) => ({ n: amount + index }));
   const value = { tick: 0, open: false, opening: { raw: amount }, rows, holder: holder.value };
   const mount = pick(3) === 0;
@@ -70,7 +73,7 @@ export function generateBorrowReplays(
       compileGuard: () => (input: unknown) =>
         !!input && typeof input === 'object' && Reflect.get(input, 'valid') === true,
     } }),
-    operations: generateBorrowOperations(holder, value, context, mount, pick),
+    operations: generateBorrowOperations(holder, value, context, mount, pick, focusedActions),
     features, occurrences, placements: holder.placements ?? [],
   };
 }

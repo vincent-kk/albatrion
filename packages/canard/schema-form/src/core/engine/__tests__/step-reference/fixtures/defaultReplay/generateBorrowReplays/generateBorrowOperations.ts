@@ -8,10 +8,12 @@ import type { BorrowChoice, BorrowPart } from './composition';
  * @param context - Initial caller context including authored functions
  * @param mount - Whether replay starts unmounted
  * @param pick - Replay-local bounded sampler
+ * @param focusedActions - Optional focus for forms with several wide sibling spans
  * @returns Root-relative operations with list positions valid at the moment of use
  */
 export function generateBorrowOperations(
   part: BorrowPart, initial: { rows: { n: number }[]; open: boolean }, context: NonNullable<ReplayScene['context']>, mount: boolean, pick: BorrowChoice,
+  focusedActions?: BorrowPart['actions'],
 ): ReplayOperation[] {
   let length = initial.rows.length;
   let opening = true;
@@ -66,9 +68,9 @@ export function generateBorrowOperations(
     },
   ];
   // Exercise each composed mechanism once, then mix additional state-valid actions.
-  const pending = [...part.actions];
+  const pending = [...focusedActions ?? part.actions];
   while (pending.length) operations.push(...pending.splice(pick(pending.length), 1)[0]());
-  for (let index = 0, count = 4 + pick(3); index < count; index++)
+  for (let index = 0, count = focusedActions ? 3 : 4 + pick(3); index < count; index++)
     operations.push(...actions[pick(actions.length)]());
   return operations;
 }
