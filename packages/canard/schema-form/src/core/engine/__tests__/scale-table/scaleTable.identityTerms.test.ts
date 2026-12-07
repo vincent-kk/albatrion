@@ -77,23 +77,10 @@ function measureAudit2a(length: number): IdentityTermCounts {
 }
 
 /**
- * Native inputs stored, native row rewrites and native publication records per scenario and width, measured before
- * rule I2. CheckpointRow.bindNativeInputs and readNativePublicationInputs keep their reference test (they record the
- * object the projection produced), so these stay exactly as measured; a scenario over the time cap is not listed.
+ * Native inputs stored, native row rewrites and native publication records: none on any scenario at any width. A row's
+ * reading carries its field's types and rank in value (rules N1 and N2), so the row records no second copy of them.
  */
-const nativeInputCounts = new Map<string, Map<number, readonly number[]>>([
-  ['leaf-write', new Map([[64, [0, 0, 2]], [256, [0, 0, 2]], [1024, [0, 0, 2]], [4096, [0, 0, 2]]])],
-  ['loop-discovery', new Map([[64, [0, 0, 4]], [256, [0, 0, 4]], [1024, [0, 0, 4]], [4096, [0, 0, 4]]])],
-  ['object-write', new Map([[64, [65, 0, 66]], [256, [257, 0, 258]], [1024, [1025, 0, 1026]], [4096, [4097, 0, 4098]]])],
-  ['load', new Map([[64, [0, 0, 0]], [256, [0, 0, 0]], [1024, [0, 0, 0]], [4096, [0, 0, 0]]])],
-  ['load-defaults', new Map([[64, [1953, 1953, 2080]], [256, [32385, 32385, 32896]], [1024, [522753, 522753, 524800]]])],
-  ['array-front-insert', new Map([[64, [0, 0, 17]], [256, [0, 0, 17]], [1024, [0, 0, 17]], [4096, [0, 0, 17]]])],
-  ['context-change', new Map([[64, [0, 0, 0]], [256, [0, 0, 0]], [1024, [0, 0, 0]], [4096, [0, 0, 0]]])],
-  ['subtree-reset', new Map([[64, [0, 0, 0]], [256, [0, 0, 0]], [1024, [0, 0, 0]], [4096, [0, 0, 0]]])],
-  ['batch-write', new Map([[64, [0, 0, 64]], [256, [0, 0, 256]], [1024, [0, 0, 1024]]])],
-  ['commit', new Map([[64, [0, 0, 1]], [256, [0, 0, 1]], [1024, [0, 0, 1]], [4096, [0, 0, 1]]])],
-  ['delivery', new Map([[64, [0, 0, 1]], [256, [0, 0, 1]], [1024, [0, 0, 1]], [4096, [0, 0, 1]]])],
-]);
+const NO_NATIVE_INPUTS: readonly number[] = [0, 0, 0];
 
 /** Borrowed reading rebuilds and compound page misses per scenario and width, measured at 7bae5ceea. */
 const borrowedCounts = new Map<string, Map<number, readonly number[]>>([
@@ -116,7 +103,7 @@ const cappedCells = new Set<string>();
 /** Elements rule I2's fallback compares at the four widths on leaf-write and commit, the same at every width. */
 const elementsComparedByScenario: Partial<Record<keyof typeof scenarios, number[]>> = {};
 
-it.each([[64], [256], [1_024], [4_096]])('re-projects no checkpoint branch and keeps native input work at %i', (size) => {
+it.each([[64], [256], [1_024], [4_096]])('re-projects no checkpoint branch and stores no native input at %i', (size) => {
   for (const name of Object.keys(scenarios) as (keyof typeof scenarios)[]) {
     const terms = measureIdentityTerms(name, size);
     if (terms === 'over the time cap') {
@@ -125,7 +112,7 @@ it.each([[64], [256], [1_024], [4_096]])('re-projects no checkpoint branch and k
     }
     expect(terms.checkpointBranchReprojections, `${name} at ${size}: reprojections`).toBe(0);
     expect([terms.nativeInputsStored, terms.nativeRowRewrites, terms.nativePublicationRecords],
-      `${name} at ${size}: native inputs stored, row rewrites, publication records`).toStrictEqual(nativeInputCounts.get(name)?.get(size));
+      `${name} at ${size}: native inputs stored, row rewrites, publication records`).toStrictEqual(NO_NATIVE_INPUTS);
     expect([terms.borrowedFactRebuilds, terms.compoundPageMisses],
       `${name} at ${size}: borrowed rebuilds, compound page misses`).toStrictEqual(borrowedCounts.get(name)?.get(size));
     if (name === 'subtree-reset' || name === 'load')
