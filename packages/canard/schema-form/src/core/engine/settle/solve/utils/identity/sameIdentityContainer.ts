@@ -5,9 +5,8 @@ import type { FieldPath } from '../../../types/address';
  * Rule I2: decide whether a stored rank, type list or path can stand for another, testing the same object first and
  * its elements second. Only these three flat containers of primitives are accepted, so no record or array of user
  * data is ever compared element by element here. Used where a step decides whether to redo work: the checkpoint
- * branch's current-rank decision (readCheckpointBranch), the borrowed reading's type reuse (readBorrowedPublishedField)
- * and the path marks of CandidateProjection and seedChangedReaders. CheckpointRow.bindNativeInputs and
- * readNativePublicationInputs keep the reference test: they record the very object the projection produced.
+ * branch's current-rank decision (readCheckpointBranch) and the path marks of CandidateProjection and
+ * seedChangedReaders.
  * @param before - The stored container, absent when nothing is stored
  * @param after - The container the current step produced, absent when it has none
  * @returns True when both are the same object, or both are present with equal length and identical elements.
