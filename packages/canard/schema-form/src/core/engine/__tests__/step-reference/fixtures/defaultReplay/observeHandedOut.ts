@@ -64,9 +64,9 @@ export function observeHandedOut() {
   // Per step: each call of an authored function or a validator member, in call order.
   const calls: unknown[][] = [];
   let pendingCalls: unknown[] = [];
-  // Per step: each evaluation of an engine-compiled expression, by value: [site, arguments, result].
-  const evaluations: (readonly [string, string, string])[][] = [];
-  let pendingEvaluations: (readonly [string, string, string])[] = [];
+  // Per step: each evaluation of an engine-compiled expression, by value: [site, occurrence, arguments, result].
+  const evaluations: (readonly [string, string, string, string])[][] = [];
+  let pendingEvaluations: (readonly [string, string, string, string])[] = [];
   // The ids' own identity, numbered apart from everything else so it cannot shift the base comparison.
   const idsNumbers = new WeakMap<object, number>();
   const selectedIds: (number | undefined)[][] = [];
@@ -102,11 +102,12 @@ export function observeHandedOut() {
     /**
      * An engine-compiled expression runs no authored code, so only its values are recorded.
      * @param site - The schema path it was compiled from
+     * @param occurrence - The data path of the occurrence it ran for, or undefined when no call-site probe named one
      * @param args - The values it read
      * @param result - What it returned
      */
-    evaluation(site: string, args: unknown[], result: unknown) {
-      pendingEvaluations.push([site, JSON.stringify(encodeReplayStructure(args)), JSON.stringify(encodeReplayStructure(result)) ?? 'undefined']);
+    evaluation(site: string, occurrence: string | undefined, args: unknown[], result: unknown) {
+      pendingEvaluations.push([site, occurrence ?? '(unnamed)', JSON.stringify(encodeReplayStructure(args)), JSON.stringify(encodeReplayStructure(result)) ?? 'undefined']);
     },
     record(output: unknown) {
       nodes.push(created.map((node) => [

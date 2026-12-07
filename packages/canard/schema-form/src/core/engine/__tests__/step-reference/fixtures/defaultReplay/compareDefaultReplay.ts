@@ -90,5 +90,7 @@ export function compareDefaultReplay(
   expect.soft(current.outputs, `${scene} · operation outputs`).toStrictEqual(
     frozen.outputs,
   );
+  // What each occurrence produces, evaluated by the tip or reused: every node's public flags after each step.
+  expect.soft(current.flags, `${scene} · public node flags`).toStrictEqual(frozen.flags);
   compareHandedOut(current, frozen, scene);
 }
