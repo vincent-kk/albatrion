@@ -27,8 +27,11 @@ export const replayObserver: {
     internals?: (readonly [string, object | undefined])[];
     /** Receives the arguments of every compiled expression call and of the handler it returns, for the taint judge. */
     handlerCall?: (args: unknown[]) => void;
-    /** Present in the handed-out pass: each engine-compiled evaluation, its schema path, arguments and result. */
-    evaluation?: (site: string, args: unknown[], result: unknown) => void;
+    /**
+     * Present in the handed-out pass: each engine-compiled evaluation, its schema path, the data path of the occurrence
+     * it ran for, its arguments and its result.
+     */
+    evaluation?: (site: string, occurrence: string | undefined, args: unknown[], result: unknown) => void;
     /** Present in the freeze check's own run: each solved view is frozen as its Solve seals it. */
     freezes?: ProxyFreezeCount;
     /** Receives every node the factory creates, in the handed-out observation pass. */
@@ -253,6 +256,19 @@ export function observeNodeCreated<T extends { subscribe(listener: (event: unkno
   return node;
 }
 
+/** The data path of the occurrence whose compiled expression runs next, set by a call-site probe and taken once. */
+let nextOccurrence: string | undefined;
+
+/**
+ * Name the occurrence the next compiled evaluation runs for. Loaded by buildDefaultReplay's call-site probes in both
+ * engines, just before the call: a flag's or a commit predicate's host, a gate's host, a formula's field, a tuple
+ * formula's group, an inject handler's dataPath.
+ * @param path - The occurrence's own data path
+ */
+export function observeEvaluationOccurrence(path: string | undefined): void {
+  nextOccurrence = path;
+}
+
 /**
  * Wrap an engine-compiled expression so the taint judge walks its arguments, and the handed-out pass records each
  * evaluation with its site and result; a handler it returns (a string `injectTo`) is wrapped the same way. Inert
@@ -264,14 +280,16 @@ export function observeNodeCreated<T extends { subscribe(listener: (event: unkno
 export function observeExpressionEvaluate(evaluate: (...args: unknown[]) => unknown, site: string) {
   return function (this: unknown, ...args: unknown[]): unknown {
     const observer = replayObserver.current;
+    const occurrence = nextOccurrence;
+    nextOccurrence = undefined;
     observer?.handlerCall?.(args);
     const result: unknown = Reflect.apply(evaluate, this, args);
-    observer?.evaluation?.(site, args, result);
+    observer?.evaluation?.(site, occurrence, args, result);
     if ((!observer?.handlerCall && !observer?.evaluation) || typeof result !== 'function') return result;
     return function (this: unknown, ...inner: unknown[]): unknown {
       replayObserver.current?.handlerCall?.(inner);
       const returned: unknown = Reflect.apply(result, this, inner);
-      replayObserver.current?.evaluation?.(`${site} handler`, inner, returned);
+      replayObserver.current?.evaluation?.(`${site} handler`, occurrence, inner, returned);
       return returned;
     };
   };

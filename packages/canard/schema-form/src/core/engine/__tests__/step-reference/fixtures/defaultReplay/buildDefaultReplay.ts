@@ -11,6 +11,37 @@ import type { ReplayProbe } from './types/ReplayProbe';
 /** The first product-free U4 base owns every frozen engine module. */
 const baseCommit = 'ab8f148e0';
 
+/**
+ * Call sites of engine-compiled expressions, the same at the base and the tip: each names the data path of the
+ * occurrence it evaluates for, just before the call (anchor, replacement), so the judge keys evaluations by occurrence.
+ */
+const occurrenceSites = new Map<string, readonly [string, string]>([
+  ['core/engine/settle/solve/utils/view/createFlagEvaluator.ts', [
+    '    const expression = expressions.get(schemaPath);',
+    '    const expression = expressions.get(schemaPath);\n    observeEvaluationOccurrence(host);',
+  ]],
+  ['core/engine/settle/solve/utils/selection/evaluateCondition.ts', [
+    '? Boolean(occurrence.expression.evaluate(values))',
+    '? Boolean((observeEvaluationOccurrence(occurrence.host), occurrence.expression.evaluate(values)))',
+  ]],
+  ['core/engine/settle/solve/utils/derived/evaluateDerived.ts', [
+    ': rule.expression.evaluate(inputs);',
+    ': (observeEvaluationOccurrence(field.pointer), rule.expression.evaluate(inputs));',
+  ]],
+  ['core/engine/settle/solve/utils/derived/evaluateTupleElement.ts', [
+    'result: rule.expression.evaluate([...inputs]),',
+    'result: (observeEvaluationOccurrence(groupPointer), rule.expression.evaluate([...inputs])),',
+  ]],
+  ['core/engine/settle/commit/utils/controls/evaluateCommitPredicate.ts', [
+    '  return Boolean(expression.evaluate(inputs));',
+    '  observeEvaluationOccurrence(host);\n  return Boolean(expression.evaluate(inputs));',
+  ]],
+  ['core/engine/settle/solve/utils/view/readInjectHandler.ts', [
+    '    const handler: unknown = expression.evaluate([]);',
+    '    observeEvaluationOccurrence(context.dataPath);\n    const handler: unknown = expression.evaluate([]);',
+  ]],
+]);
+
 /** Resolves to the shared test runner without making it part of the frozen product. */
 const entry = '\0default-replay-entry';
 
@@ -126,6 +157,16 @@ export async function buildDefaultReplay(
             return `import { observeHeldFormula } from ${JSON.stringify(join(here, 'observeHeldFormula.ts'))};
               ${code.replace(anchor, anchor + "\nif (register.kind === 'derived') observeHeldFormula(register.member.rule.pointer, register.cell.value.key.inputs, held.charges[ordinal][2]);")}`;
           }
+          const occurrenceSite = occurrenceSites.get(relative(src, id).split(sep).join('/'));
+          let isProbed = Boolean(probe);
+          if (occurrenceSite) {
+            isProbed = true;
+            const [anchor, replacement] = occurrenceSite;
+            if (code.split(anchor).length !== 2)
+              throw new Error(`Missing evaluation occurrence anchor in ${id}`);
+            code = `import { observeEvaluationOccurrence } from ${JSON.stringify(join(here, 'defaultReplayObserver.ts'))};
+              ${code.replace(anchor, replacement)}`;
+          }
           if (id === expressionCompiler) {
             const anchor = '          if (!evaluate) continue;';
             if (code.split(anchor).length !== 2)
@@ -155,7 +196,7 @@ export async function buildDefaultReplay(
             return `import { observeBorrowedReplay } from ${JSON.stringify(join(here, 'observeBorrowedReplay.ts'))};
               ${code.replace(anchor, anchor + '\nobserveBorrowedReplay(pointer);')}`;
           }
-          if (id !== operation) return probe ? code : undefined;
+          if (id !== operation) return isProbed ? code : undefined;
           tapped = true;
           return `import { observeReplay, observeReplayOutcome, observeSolvedReplay, observeLateSolve } from ${JSON.stringify(join(here, 'defaultReplayObserver.ts'))};
             ${observeOperationReplay(code, variant)}`;
