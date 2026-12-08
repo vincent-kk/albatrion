@@ -30,11 +30,6 @@ const loads = (sub: unknown): ReplayOperation[] => [
 
 /** Shapes where the load type winner and the path winner of one pointer sit at different positions. */
 export const loadTypeLifetimeReplayScenes: readonly (readonly [string, ReplayScene])[] = [
-  ['a physical and a virtual field on one pointer under loads', besideList(
-    { type: 'object', properties: { x: { type: 'string' }, a: { type: 'number' } }, options: { virtual: { x: { fields: ['a'] } } } },
-    { x: 'hi', a: 1 },
-    loads({ x: 'hi', a: 1 }),
-  )],
   ['an unallocated dormant field followed by an allocated dormant one on one pointer under loads', besideList(
     {
       type: 'object',
@@ -44,15 +39,6 @@ export const loadTypeLifetimeReplayScenes: readonly (readonly [string, ReplaySce
     { on: false, x: 'stored' },
     [...loads({ on: false, x: 'stored' }), { kind: 'write', path: '/sub/on', value: true }, { kind: 'write', path: '/sub/on', value: false }],
   )],
-  ['a dormant physical field sharing a pointer with a live virtual one under loads', besideList(
-    {
-      type: 'object',
-      properties: { x: { type: 'string', controls: { active: false } }, a: { type: 'number' } },
-      options: { virtual: { x: { fields: ['a'] } } },
-    },
-    { x: 'parked', a: 1 },
-    loads({ x: 'parked', a: 5 }),
-  )],
   ['a live field followed by a kept one on one pointer under loads', besideList(
     {
       type: 'object',
@@ -61,5 +47,26 @@ export const loadTypeLifetimeReplayScenes: readonly (readonly [string, ReplaySce
     },
     { on: true, x: 'live' },
     loads({ on: true, x: 'live' }),
+  )],
+];
+
+/**
+ * Scenes of this file whose form names a virtual group like a real property of the same object: construction
+ * refuses them (FormErrorCode.VirtualNameConflict), so they leave every replay corpus and are asserted refused.
+ */
+export const loadTypeLifetimeVirtualNameConflicts: readonly (readonly [string, ReplayScene])[] = [
+  ['a physical and a virtual field on one pointer under loads', besideList(
+    { type: 'object', properties: { x: { type: 'string' }, a: { type: 'number' } }, options: { virtual: { x: { fields: ['a'] } } } },
+    { x: 'hi', a: 1 },
+    loads({ x: 'hi', a: 1 }),
+  )],
+  ['a dormant physical field sharing a pointer with a live virtual one under loads', besideList(
+    {
+      type: 'object',
+      properties: { x: { type: 'string', controls: { active: false } }, a: { type: 'number' } },
+      options: { virtual: { x: { fields: ['a'] } } },
+    },
+    { x: 'parked', a: 1 },
+    loads({ x: 'parked', a: 5 }),
   )],
 ];

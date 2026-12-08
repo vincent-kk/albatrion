@@ -57,16 +57,6 @@ const variants: AuthoredSchema = {
  * bite. Scene 3 lives in borrowAuditCoverageScenes.ts while the tip's coverage gap on it stays open.
  */
 export const borrowAuditReplayScenes: readonly (readonly [string, ReplayScene])[] = [
-  ['audit 1a: physical and virtual x on one pointer, the virtual output undefined, borrowed beside a list, then resets',
-    beside(samePointer(['a']), { x: 'hi' }, resets({ x: 'hi' }))],
-  ['audit 1b: physical and virtual x on one pointer, the virtual output defined, borrowed beside a list, then resets',
-    beside(samePointer(['a']), { x: 'hi', a: 1 }, resets({ x: 'hi', a: 1 }))],
-  ['audit 1c: a physical scalar x and a virtual x composing two fields publish different values, then resets',
-    beside(samePointer(['a', 'b'], { b: { type: 'string' } }), { x: 'scalar', a: 1, b: 'two' }, [
-      ...resets({ x: 'scalar', a: 1, b: 'two' }),
-      { kind: 'write', path: '/holder/a', value: 5 },
-      { kind: 'write', path: '/sibling', value: 3 },
-    ])],
   ['audit 2a: an unallocated dormant multi-type field, the pointer\'s only type winner, then a root write adding an item',
     beside(multiType(false), { on: false, x: 7 }, resets({ on: false, x: 'seven' }))],
   ['audit 2b: an allocated dormant multi-type field, the pointer\'s only type winner, then a root write adding an item',
@@ -129,4 +119,21 @@ export const borrowAuditReplayScenes: readonly (readonly [string, ReplayScene])[
       { kind: 'write', path: '/sibling', value: 2 },
     ],
   }],
+];
+
+/**
+ * Scenes of this file whose form names a virtual group like a real property of the same object: construction
+ * refuses them (FormErrorCode.VirtualNameConflict), so they leave every replay corpus and are asserted refused.
+ */
+export const borrowAuditVirtualNameConflicts: readonly (readonly [string, ReplayScene])[] = [
+  ['audit 1a: physical and virtual x on one pointer, the virtual output undefined, borrowed beside a list, then resets',
+    beside(samePointer(['a']), { x: 'hi' }, resets({ x: 'hi' }))],
+  ['audit 1b: physical and virtual x on one pointer, the virtual output defined, borrowed beside a list, then resets',
+    beside(samePointer(['a']), { x: 'hi', a: 1 }, resets({ x: 'hi', a: 1 }))],
+  ['audit 1c: a physical scalar x and a virtual x composing two fields publish different values, then resets',
+    beside(samePointer(['a', 'b'], { b: { type: 'string' } }), { x: 'scalar', a: 1, b: 'two' }, [
+      ...resets({ x: 'scalar', a: 1, b: 'two' }),
+      { kind: 'write', path: '/holder/a', value: 5 },
+      { kind: 'write', path: '/sibling', value: 3 },
+    ])],
 ];

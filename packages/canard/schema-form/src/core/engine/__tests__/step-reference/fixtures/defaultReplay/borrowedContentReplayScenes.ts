@@ -23,22 +23,6 @@ const shared = { k: 1 };
  * closes, a raw terminal value replaced by an equal object, and two fields sharing one model sub-object.
  */
 export const borrowedContentReplayScenes: readonly (readonly [string, ReplayScene])[] = [
-  ['a borrowed terminal source with an injection, then resets and sibling writes', beside({
-    type: 'object',
-    properties: {
-      x: { type: 'string', controls: { injectTo: (value: unknown) => ({ '../tag': `t${String(value)}` }) } },
-      a: { type: 'number' }, b: { type: 'string' }, tag: { type: 'string' },
-    },
-    options: { virtual: { x: { fields: ['a', 'b'] } } },
-  }, { x: 'scalar', a: 1, b: 'two' }, [
-    { kind: 'write', path: '/sibling', value: 1 },
-    { kind: 'reset', path: '' },
-    { kind: 'write', path: '/rows/1/a', value: 10 },
-    { kind: 'write', path: '', value: { holder: { x: 'scalar', a: 1, b: 'two' }, rows: [...items, { a: 6 }], sibling: 2 } },
-    { kind: 'reset', path: '' },
-    { kind: 'write', path: '/holder/a', value: 5 },
-    { kind: 'write', path: '/sibling', value: 3 },
-  ])],
   ['a record turning terminal under a root write that also edits the list', {
     schema: {
       type: 'object',
@@ -132,4 +116,27 @@ export const borrowedContentReplayScenes: readonly (readonly [string, ReplayScen
       { kind: 'write', path: '/sibling', value: 2 },
     ],
   }],
+];
+
+/**
+ * Scenes of this file whose form names a virtual group like a real property of the same object: construction
+ * refuses them (FormErrorCode.VirtualNameConflict), so they leave every replay corpus and are asserted refused.
+ */
+export const borrowedContentVirtualNameConflicts: readonly (readonly [string, ReplayScene])[] = [
+  ['a borrowed terminal source with an injection, then resets and sibling writes', beside({
+    type: 'object',
+    properties: {
+      x: { type: 'string', controls: { injectTo: (value: unknown) => ({ '../tag': `t${String(value)}` }) } },
+      a: { type: 'number' }, b: { type: 'string' }, tag: { type: 'string' },
+    },
+    options: { virtual: { x: { fields: ['a', 'b'] } } },
+  }, { x: 'scalar', a: 1, b: 'two' }, [
+    { kind: 'write', path: '/sibling', value: 1 },
+    { kind: 'reset', path: '' },
+    { kind: 'write', path: '/rows/1/a', value: 10 },
+    { kind: 'write', path: '', value: { holder: { x: 'scalar', a: 1, b: 'two' }, rows: [...items, { a: 6 }], sibling: 2 } },
+    { kind: 'reset', path: '' },
+    { kind: 'write', path: '/holder/a', value: 5 },
+    { kind: 'write', path: '/sibling', value: 3 },
+  ])],
 ];
