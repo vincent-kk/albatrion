@@ -8,7 +8,7 @@ import type { BorrowChoice } from './composition';
  * @param nextValue - Stream-backed factory for a newly assigned item
  * @param pick - Replay-local bounded sampler
  * @param protectedPrefix - Earliest editable index
- * @returns Editable length, one drawn operation, and a state reset
+ * @returns State-aware edit, move and clear actions and a planner reset
  */
 export function createBorrowArrayActions(
   path: string, initialLength: number, nextValue: () => unknown, pick: BorrowChoice,
@@ -25,7 +25,6 @@ export function createBorrowArrayActions(
     () => ({ kind: 'pop', path }),
   ];
   return {
-    get length() { return length; },
     reset() { length = initialLength; },
     clear(): readonly ReplayOperation[] {
       if (length === 0 || protectedPrefix > 0) return [];
