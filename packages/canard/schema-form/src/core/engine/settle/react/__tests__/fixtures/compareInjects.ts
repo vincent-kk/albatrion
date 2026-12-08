@@ -35,6 +35,7 @@ export function compareInjects(
         reading,
       ]),
     ),
+    { projection, context: reference.context },
   );
   const captured = recordHandlerReturns(fields, projection);
   const checks: (() => void)[] = [];

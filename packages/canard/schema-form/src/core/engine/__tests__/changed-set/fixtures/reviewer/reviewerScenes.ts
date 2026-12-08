@@ -1,3 +1,5 @@
+import { readHandlerContext } from '../../../../settle/utils/readings/readHandlerContext';
+
 import { mountForm } from '../corpus/mountForm';
 import type { CorpusRoot } from '../corpus/types';
 import { requireAt } from '../corpus/writeAt';
@@ -69,8 +71,11 @@ export const reviewerScenes: Record<
         );
         await tick();
         await write(root, '/b', 2);
+        const committedA = watch.committed('/a');
         const rootValueB = (
-          watch.committed('/a')?.context.rootValue as { b?: unknown }
+          committedA &&
+          (readHandlerContext(watch.state().baseline, committedA.instance)
+            .rootValue as { b?: unknown })
         )?.b;
         const unrelatedSolve = watch.solves.at(-1)!;
         await write(root, '/on', false);

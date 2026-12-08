@@ -1,19 +1,18 @@
 import { FormErrorCode, SchemaFormError } from '@/schema-form/errors';
 
-import type { InstanceId } from '../../../types/address';
 import type {
   ApplyFiringWrites,
   InjectFiring,
   InjectReturns,
   RunReaction,
 } from '../../../types/reactions';
-import type { FieldReading } from '../../../types/solvedState';
+import type { SolvedBaseline } from '../../../types/solvedState';
 import { invokeInject } from './invokeInject';
 
 /**
  * Invoke every already charged handler, then apply the returns in merge order.
  * @param firing - Ordered attached rules approved for this layer.
- * @param fields - Immutable field readings shared by the layer.
+ * @param view - Sealed view the layer fires on; each handler's context is read from it.
  * @param run - Optional mounted guard around an individual invocation.
  * @param apply - Capability that admits and installs a single firing's writes.
  * @returns Every normalized entry and one outcome per evaluation.
@@ -21,19 +20,19 @@ import { invokeInject } from './invokeInject';
  */
 export function invokeInjectLayer(
   firing: readonly InjectFiring[],
-  fields: ReadonlyMap<InstanceId, FieldReading>,
+  view: SolvedBaseline,
   run?: RunReaction,
   apply?: ApplyFiringWrites,
 ): InjectReturns {
   const writes: InjectReturns['writes'][number][] = [];
   const evaluations: InjectReturns['evaluations'][number][] = [];
   const invoked = firing.map((attachment) => {
-    const field = fields.get(attachment.rule.instance);
+    const field = view.fields.get(attachment.rule.instance);
     if (!field)
       throw new Error(
         `Missing handler occurrence at ${attachment.context.dataPath}`,
       );
-    const invoke = () => invokeInject(attachment, field);
+    const invoke = () => invokeInject(attachment, field, view);
     return {
       attachment,
       occurrence: field.path,

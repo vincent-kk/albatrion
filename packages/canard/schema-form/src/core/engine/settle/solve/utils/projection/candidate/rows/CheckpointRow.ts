@@ -164,7 +164,7 @@ export class CheckpointRow {
    * @param owner - Current write token from the occurrence directory
    * @param source - Authoritative source owned by the selected version
    * @param reading - Live reading at this occurrence, if any
-   * @param hasLocalContext - Whether this view must reopen the reading's context
+   * @param isKeepable - Whether a later Solve may keep the reading unchanged (the keep guard)
    * @param preservesProjection - Whether a new source keeps every consumed token
    * @returns The same row when both channels are unchanged
    */
@@ -172,10 +172,10 @@ export class CheckpointRow {
     owner: object,
     source: FieldSource | undefined,
     reading: FieldReading | undefined,
-    hasLocalContext = (this.flags & OccurrenceFlag.LocalReading) !== 0,
+    isKeepable = (this.flags & OccurrenceFlag.LocalReading) !== 0,
     preservesProjection = true,
   ): CheckpointRow {
-    const localFlags = hasLocalContext ? this.flags | OccurrenceFlag.LocalReading
+    const localFlags = isKeepable ? this.flags | OccurrenceFlag.LocalReading
       : this.flags & ~OccurrenceFlag.LocalReading;
     const flags = preservesProjection ? localFlags
       : (localFlags & ~OccurrenceFlag.ScalarReading) | OccurrenceFlag.RequiresProjection;

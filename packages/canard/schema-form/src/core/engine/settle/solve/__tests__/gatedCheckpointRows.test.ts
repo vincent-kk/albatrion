@@ -6,6 +6,7 @@ import { createEngine } from '../../../__tests__/differential-probe/engine/creat
 import { runBoundary } from '../../../__tests__/differential-probe/engine/runBoundary';
 import type { ProbeForm } from '../../../__tests__/differential-probe/types';
 import { SettlementRecord } from '../../utils/modelState/SettlementRecord';
+import { readHandlerContext } from '../../utils/readings/readHandlerContext';
 import { PageEditor } from '../utils/checkpoint/PageEditor';
 import { CheckpointRow } from '../utils/projection/candidate/rows/CheckpointRow';
 
@@ -47,6 +48,7 @@ function countRowWrites(width: number): number[] {
     [...settlement.state.baseline.fields.values()].find(({ context }) => context.dataPath === '/v0');
   const first = readSibling();
   if (!first) throw new Error('Expected the published sibling');
+  const firstBaseline = settlement.state.baseline;
   const firstOutput = root.outputValue;
   const writes = vi.spyOn(PageEditor.prototype, 'write');
   try {
@@ -63,9 +65,11 @@ function countRowWrites(width: number): number[] {
       expect(root.find('/v0')?.value).toBe(1);
       expect(root.outputValue).toMatchObject(ordinal === 0
         ? { leafReader: 7 } : ordinal === 1 ? { contextReader: 3 } : { unrelated: 1 });
-      const context = readSibling()?.context;
-      expect(context?.rootValue).toBe(root.outputValue);
-      expect(context?.parentValue).toBe(root.outputValue);
+      const sibling = readSibling();
+      if (!sibling) throw new Error('Expected the published sibling');
+      const context = readHandlerContext(settlement.state.baseline, sibling.instance);
+      expect(context.rootValue).toBe(root.outputValue);
+      expect(context.parentValue).toBe(root.outputValue);
       expect({ ...context }).toMatchObject({
         dataPath: '/v0',
         schemaPath: '#/properties/v0',
@@ -76,7 +80,7 @@ function countRowWrites(width: number): number[] {
         rootValue: root.outputValue,
         rootJSONSchema: expect.any(Object),
       });
-      expect(first.context.rootValue).toBe(firstOutput);
+      expect(readHandlerContext(firstBaseline, first.instance).rootValue).toBe(firstOutput);
       return writes.mock.calls.filter(([, value]) => value instanceof CheckpointRow).length;
     });
   } finally {

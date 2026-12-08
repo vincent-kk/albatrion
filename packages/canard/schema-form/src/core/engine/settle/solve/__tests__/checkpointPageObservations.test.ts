@@ -4,8 +4,9 @@ import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSO
 import { readFieldNodeRuntime } from '@/schema-form/__tests__/helpers/readFieldNodeRuntime';
 import type { FieldNode } from '@/schema-form/core/surface';
 
-import type { FieldReading } from '../../types/solvedState';
+import type { FieldReading, SolvedBaseline } from '../../types/solvedState';
 import { SettlementRecord } from '../../utils/modelState/SettlementRecord';
+import { readHandlerContext } from '../../utils/readings/readHandlerContext';
 import { settleEquations } from '../utils/graph/settleEquations';
 import { CheckpointReadings } from '../utils/view/CheckpointReadings';
 import { layoutDrafts } from '../utils/view/layoutDrafts';
@@ -21,11 +22,20 @@ import { makeSolveInput } from './makeSolveInput';
  * @returns Canonical reading in the installed checkpoint
  */
 function readMountedField(root: FieldNode, pointer: string): FieldReading {
-  const record = readFieldNodeRuntime(root).settlementState;
-  if (!(record instanceof SettlementRecord)) throw new Error('Expected installed settlement');
-  for (const reading of record.state.baseline.fields.values())
+  for (const reading of readMountedBaseline(root).fields.values())
     if (reading.context.dataPath === pointer) return reading;
   throw new Error(`Missing installed reading at ${pointer}`);
+}
+
+/**
+ * Observe the committed view a consumer reads handler contexts from.
+ * @param root - Mounted public form
+ * @returns Baseline of the last successful commit
+ */
+function readMountedBaseline(root: FieldNode): SolvedBaseline {
+  const record = readFieldNodeRuntime(root).settlementState;
+  if (!(record instanceof SettlementRecord)) throw new Error('Expected installed settlement');
+  return record.state.baseline;
 }
 
 it('keeps an escaped compound reading and its context pinned across a later write', () => {
@@ -44,18 +54,19 @@ it('keeps an escaped compound reading and its context pinned across a later writ
     },
     defaultValue: { x: 1, host: { payload: [5, 6] } },
   });
+  const before = readMountedBaseline(root);
   const first = readMountedField(root, '/host/payload');
   const { value, context } = first;
-  const { parentValue, rootValue } = context;
+  const { parentValue, rootValue } = readHandlerContext(before, first.instance);
   expect(value).toEqual([5, 6]);
   expect(readMountedField(root, '/host/payload')).toBe(first);
   root.find('/x')?.setValue(2);
   const next = readMountedField(root, '/host/payload');
-  expect(next.context.rootValue).toMatchObject({ x: 2 });
+  expect(readHandlerContext(readMountedBaseline(root), next.instance).rootValue).toMatchObject({ x: 2 });
   expect(first.context).toBe(context);
   expect(first.value).toBe(value);
-  expect(first.context.parentValue).toBe(parentValue);
-  expect(first.context.rootValue).toBe(rootValue);
+  expect(readHandlerContext(before, first.instance).parentValue).toBe(parentValue);
+  expect(readHandlerContext(before, first.instance).rootValue).toBe(rootValue);
   expect(rootValue).toMatchObject({ x: 1, host: { payload: [5, 6] } });
 });
 
@@ -96,7 +107,8 @@ it('keeps an unreached row by identity across a write to another typed slot', ()
   });
   const record = readFieldNodeRuntime(root).settlementState;
   if (!(record instanceof SettlementRecord)) throw new Error('Expected installed settlement');
-  const before = record.state.baseline.fields;
+  const beforeBaseline = record.state.baseline;
+  const before = beforeBaseline.fields;
   const reading = readMountedField(root, '/0');
   if (!(before instanceof CheckpointReadings) || reading.slot === undefined)
     throw new Error('Expected checkpoint reading');
@@ -107,8 +119,10 @@ it('keeps an unreached row by identity across a write to another typed slot', ()
   const after = record.state.baseline.fields;
   if (!(after instanceof CheckpointReadings)) throw new Error('Expected checkpoint reading');
   expect(after.checkpoint.rows.read(address)).toBe(beforePages.rows.read(address));
-  expect(after.get(reading.instance)?.context.rootValue).toEqual({ edited: 8, '0': 6 });
-  expect(reading.context.rootValue).toEqual({ edited: 2, '0': 6 });
+  expect(readHandlerContext(record.state.baseline, reading.instance).rootValue)
+    .toEqual({ edited: 8, '0': 6 });
+  expect(readHandlerContext(beforeBaseline, reading.instance).rootValue)
+    .toEqual({ edited: 2, '0': 6 });
 });
 
 it('rejects a changed consumed value when attaching an installed source to its row', () => {

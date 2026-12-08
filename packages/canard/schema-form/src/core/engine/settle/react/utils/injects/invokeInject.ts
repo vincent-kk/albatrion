@@ -8,7 +8,8 @@ import type {
   InjectionRefusal,
 } from '../../../types/reactions';
 import type { DeclarationEvaluation } from '../../../types/settlementFailure';
-import type { FieldReading } from '../../../types/solvedState';
+import type { FieldReading, SolvedBaseline } from '../../../types/solvedState';
+import { readHandlerContext } from '../../../utils/readings/readHandlerContext';
 import { copyCallerInput } from '../../../utils/writes/copyCallerInput';
 import { isolateHandlerContext } from './isolateHandlerContext';
 import { normalizeInjectWrites } from './normalizeInjectWrites';
@@ -27,11 +28,13 @@ interface InjectEvaluation {
  * Run one handler against private data and attribute an exception to its rule.
  * @param attachment - Charged declaration with shared context and destination candidates.
  * @param field - Published reading and typed address of the attached field.
+ * @param view - Sealed view the handler fires on, which supplies its context.
  * @returns All entries from this call or one failure outcome and no entries.
  */
 export function invokeInject(
   attachment: InjectFiring,
   field: Pick<FieldReading, 'output' | 'path'>,
+  view: SolvedBaseline,
 ): InjectEvaluation {
   const { context, handler, rule, inputTemplate, inputState } = attachment;
   const { instance, declaration, schemaPath } = rule;
@@ -39,7 +42,7 @@ export function invokeInject(
   try {
     const returned = handler(
       copyCallerInput(field.output),
-      isolateHandlerContext(context),
+      isolateHandlerContext(readHandlerContext(view, instance)),
     );
     const { writes, rejectedAddress } = normalizeInjectWrites(
       returned,

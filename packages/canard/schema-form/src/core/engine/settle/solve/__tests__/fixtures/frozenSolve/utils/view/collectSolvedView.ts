@@ -259,11 +259,6 @@ export const collectSolvedView = (
         dataPath: field.pointer,
         schemaPath: field.schemaPath,
         jsonSchema: field.schema,
-        parentValue: parent ? parent.output : null,
-        parentJSONSchema: parent?.context.jsonSchema ?? null,
-        rootValue: root.output,
-        rootJSONSchema: root.schema,
-        context: input.context,
       },
     };
     if (field.isLive) {
@@ -326,6 +321,7 @@ export const collectSolvedView = (
         fields,
         output: root.output,
         context: input.context,
+        rootJSONSchema: root.schema,
         instancesBySlot,
       },
     },
@@ -337,6 +333,7 @@ export const collectSolvedView = (
         context: input.context,
         output: root.output,
         fields,
+        rootJSONSchema: root.schema,
         instancesBySlot,
         ...(loadTypes && { loadTypes }),
         ...(loadStrategies && { loadStrategies }),

@@ -1,4 +1,5 @@
 import type { SolvedBaseline } from '../../../../settle/types/solvedState';
+import { readHandlerContext } from '../../../../settle/utils/readings/readHandlerContext';
 import { runScene } from '../corpus/runScene';
 import type { CorpusScene } from '../corpus/types';
 import { readPointer } from '../journal/observeJournal';
@@ -61,8 +62,9 @@ export function buildKeyedContext(
 }
 
 /**
- * Scene a's probe: after every Solve, each live reading's context members must be the values a
- * keyed read of the same view gives, compared by `Object.is`.
+ * Scene a's probe: after every Solve, each live reading's handler context, as `readHandlerContext`
+ * gives it for that view, must hold the values a keyed read of the same view gives, compared by
+ * `Object.is`. The expected side, `buildKeyedContext`, does not use `readHandlerContext`.
  * @param scene - Corpus scene to run
  * @param sampled - Pointers whose parentValue and parentJSONSchema are recorded after every Solve
  * @returns Every differing member, the number of readings compared and the samples
@@ -85,13 +87,14 @@ export async function observeContext(
     for (const reading of view.fields.values()) {
       observation.readings++;
       const pointer = readPointer(reading) || '/';
+      const context = readHandlerContext(view, reading.instance);
       if (sampled.includes(pointer))
         observation.samples.push(
-          `${at} ${pointer} parentValue ${show(reading.context.parentValue)} parentJSONSchema ${reading.context.parentJSONSchema === null ? 'null' : 'present'}`,
+          `${at} ${pointer} parentValue ${show(context.parentValue)} parentJSONSchema ${context.parentJSONSchema === null ? 'null' : 'present'}`,
         );
       const expected = buildKeyedContext(view, reading.parent);
       for (const member of KEYED_MEMBERS)
-        if (!Object.is(reading.context[member], expected[member]))
+        if (!Object.is(context[member], expected[member]))
           observation.differences.push(`${at} ${pointer} context.${member}`);
     }
   };

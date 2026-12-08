@@ -38,51 +38,6 @@ const COMPUTED_ROW_REFUTATIONS: Readonly<Record<string, readonly string[]>> = {
   'scale context-change': ['2 operation solve 1 /reader flags content'],
 };
 
-/** Handler-context keys that change outside the record, counted per key (row-backed split). */
-const CONTEXT_CHANGES: Readonly<
-  Record<string, Readonly<Record<string, number>>>
-> = {
-  'scale leaf-write': { parentValue: 65, rootValue: 65 },
-  'scale loop-discovery': { parentValue: 64, rootValue: 64 },
-  'scale load-defaults': { parentValue: 2016, rootValue: 2016 },
-  'scale array-front-insert': { parentValue: 64, rootValue: 64 },
-  'scale context-change': { context: 65 },
-  'scale subtree-reset': { parentValue: 128, rootValue: 128 },
-  'scale batch-write': { parentValue: 4032, rootValue: 4032 },
-  'scale commit': { parentValue: 63, rootValue: 63 },
-  'scale delivery': { parentValue: 80, rootValue: 80 },
-  'facts s2a-alt derived reads ../t': { parentValue: 1, rootValue: 1 },
-  'facts s2b y = ../x + 1': { parentValue: 1, rootValue: 1 },
-  'facts s2c branch closes to terminal and reopens': {
-    parentValue: 2,
-    rootValue: 2,
-  },
-  'facts s3b insert at the head of a list': { parentValue: 1, rootValue: 1 },
-  'facts s4a virtual group pair': { parentValue: 2, rootValue: 2 },
-  'facts s4b fixed-prefix tuple loaded empty': { parentValue: 2, rootValue: 2 },
-  'facts s4c undeclared keys removed and merged back': {
-    parentValue: 2,
-    rootValue: 2,
-  },
-  'facts s5b propertyOrder under a gate': { parentValue: 2, rootValue: 2 },
-  'scene 2 middle property gated off and on': { parentValue: 4, rootValue: 4 },
-  "scene 2 properties named '10' and '2'": { parentValue: 2, rootValue: 2 },
-  'scene 2 list after insert(0)': { parentValue: 3, rootValue: 3 },
-  'scene 2 two injects authored z before a': { parentValue: 12, rootValue: 12 },
-  'scene 3 subtree reset': { parentValue: 3, rootValue: 5 },
-  'scene 3 batch of two writes': { parentValue: 2, rootValue: 2 },
-  'scene 4 eight nullable items with omitTrailingEmpty': {
-    parentValue: 14,
-    rootValue: 14,
-  },
-  'scene 4 virtual pair over a and b': { parentValue: 1, rootValue: 1 },
-  'scene 5 flags and a reset predicate in authored order c, a, b': {
-    context: 7,
-    parentValue: 5,
-    rootValue: 6,
-  },
-};
-
 const corpus = createCorpus();
 const observations = new Map<string, Promise<JournalObservation>>();
 
@@ -140,13 +95,12 @@ for (const [split, isContainerRowComputed, refutations] of [
     }
   });
 
+// A reading's context holds only its own coordinates; the handler context is read from the view.
 describe('handler context outside the projector record (kept apart from the proposition)', () => {
   for (const scene of corpus)
-    it(`records which context keys change in ${scene.name}`, async () => {
+    it(`no context key of a reading changes outside the projector record in ${scene.name}`, async () => {
       const observed = await observe(scene, { isContainerRowComputed: false });
-      expect(countContextKeys(observed)).toEqual(
-        CONTEXT_CHANGES[scene.name] ?? {},
-      );
+      expect(countContextKeys(observed)).toEqual({});
     });
 });
 
@@ -155,7 +109,6 @@ it('names every refuted scene that the corpus contains', () => {
   for (const name of [
     ...Object.keys(ROW_BACKED_REFUTATIONS),
     ...Object.keys(COMPUTED_ROW_REFUTATIONS),
-    ...Object.keys(CONTEXT_CHANGES),
   ])
     expect(names).toContain(name);
   expect(new Set(names).size).toBe(names.length);

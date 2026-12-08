@@ -35,11 +35,11 @@ export function spySettlement() {
     });
   const inject = vi
     .spyOn(injection, 'invokeInject')
-    .mockImplementation((attachment, value) => {
+    .mockImplementation((attachment, value, view) => {
       const path = attachment.context.dataPath;
       record(attachment.rule.schemaPath);
       handlers.set(path, (handlers.get(path) ?? 0) + 1);
-      return invokeInject(attachment, value);
+      return invokeInject(attachment, value, view);
     });
 
   return {

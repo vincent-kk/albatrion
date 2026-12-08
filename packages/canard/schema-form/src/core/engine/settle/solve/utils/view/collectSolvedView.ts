@@ -22,7 +22,6 @@ import { inheritLineage } from '../source/inheritLineage';
 import { CheckpointRows } from '../projection/candidate/rows/CheckpointRows';
 import { CheckpointReadings } from './CheckpointReadings';
 import { borrowedCheckpointReadings } from '../projection/candidate/readings/borrowedCheckpointReadings';
-import { retainLocalReading } from './retainLocalReading';
 import { canAllocateChildren } from './canAllocateChildren';
 import { takeProjectedReading } from './takeProjectedReading';
 import { captureDefaultProjection } from './captureDefaultProjection';
@@ -100,7 +99,7 @@ export const collectSolvedView = (
   );
   const pending: {
     field: ProjectedField;
-    parent?: Pick<FieldReading, 'instance' | 'output' | 'localOutput' | 'context'>;
+    parent?: Pick<FieldReading, 'instance' | 'output' | 'localOutput'>;
     lineage?: LineageCounts;
     canAllocate: boolean;
     isOverwritten: boolean;
@@ -282,18 +281,13 @@ export const collectSolvedView = (
         : UNPUBLISHED_FLAGS,
       output,
     };
-    const context = {
-      dataPath: field.pointer,
-      schemaPath: field.schemaPath,
-      jsonSchema: field.schema,
-      parentValue: parent ? parent.output : null,
-      parentJSONSchema: parent?.context.jsonSchema ?? null,
-      rootValue: root.output,
-      rootJSONSchema: root.schema,
-      context: input.context,
-    };
     let parentReading: typeof pending[number]['parent'];
     if (field.isLive) {
+      const context = {
+        dataPath: field.pointer,
+        schemaPath: field.schemaPath,
+        jsonSchema: field.schema,
+      };
       const attachments = collectAttachments(field, { instance, context }, expressions);
       appendInjectionReader(reading, attachments?.injects);
       const published = Object.assign(reading, {
@@ -302,7 +296,8 @@ export const collectSolvedView = (
         departure: readDepartureSettings(field, expressions),
       });
       parentReading = published;
-      const hasLocalContext = !attachments && !field.hasChildLayout &&
+      // The keep guard: it sets OccurrenceFlag.LocalReading, the only flag that lets a later Solve keep this reading.
+      const isKeepable = !attachments && !field.hasChildLayout &&
         (published.value === null || (typeof published.value !== 'object' && typeof published.value !== 'function')) &&
         !published.settings?.default &&
         !field.facets.some(({ schema }) => typeof schema === 'object' && schema.controls &&
@@ -311,7 +306,7 @@ export const collectSolvedView = (
         field,
         input.canonicalBindings && source.instance === instance
           ? source : checkpoint.readInstalledSource(source.slot),
-        hasLocalContext ? retainLocalReading(published) : published, hasLocalContext,
+        published, isKeepable,
       );
       if (attachments?.injects)
         for (const attachment of attachments.injects) injects.push(attachment);
@@ -323,8 +318,7 @@ export const collectSolvedView = (
       !field.isDormantLayout &&
       canAllocateChildren(field);
     const children = field.children;
-    if (children.length > 0 && !parentReading)
-      parentReading = Object.assign(reading, { context });
+    if (children.length > 0 && !parentReading) parentReading = reading;
     for (let index = children.length - 1; index >= 0; index--)
       pending.push({
         field: children[index],
@@ -334,11 +328,7 @@ export const collectSolvedView = (
         isOverwritten,
       });
   }
-  const fields = new CheckpointReadings(checkpoint.finishCoordinates(), instancesBySlot, {
-    context: input.context,
-    rootValue: root.output,
-    rootJSONSchema: root.schema,
-  });
+  const fields = new CheckpointReadings(checkpoint.finishCoordinates(), instancesBySlot);
   const derivedAdvance = advanceDepths.flat();
   if (collectsAdvances && unmatchedLifetimes > 0)
     for (const instance of input.previouslyLiveInstances)
@@ -378,6 +368,7 @@ export const collectSolvedView = (
         fields,
         output: root.output,
         context: input.context,
+        rootJSONSchema: root.schema,
         instancesBySlot,
       },
     },
@@ -389,6 +380,7 @@ export const collectSolvedView = (
         context: input.context,
         output: root.output,
         fields,
+        rootJSONSchema: root.schema,
         instancesBySlot,
         ...(loadTypes && { loadTypes }),
         ...(loadStrategies && { loadStrategies }),

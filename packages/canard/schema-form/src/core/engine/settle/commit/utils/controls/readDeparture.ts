@@ -13,6 +13,7 @@ import {
   CYCLIC_INPUT,
   copyCallerInput,
 } from '../../../utils/writes/copyCallerInput';
+import { readHandlerContext } from '../../../utils/readings/readHandlerContext';
 import { evaluateCommitPredicate } from './evaluateCommitPredicate';
 
 /**
@@ -43,11 +44,14 @@ export function readDeparture(
     });
   };
   const resolverFailed = `Inactive value resolver failed at ${context.dataPath}`;
-  const copyContext = () => ({
-    ...cloneLite({ ...context, parentValue: undefined, rootValue: undefined }),
-    parentValue: copyCallerInput(context.parentValue),
-    rootValue: copyCallerInput(context.rootValue),
-  });
+  const copyContext = () => {
+    const handlerContext = readHandlerContext(input.baseline, instance);
+    return {
+      ...cloneLite({ ...handlerContext, parentValue: undefined, rootValue: undefined }),
+      parentValue: copyCallerInput(handlerContext.parentValue),
+      rootValue: copyCallerInput(handlerContext.rootValue),
+    };
+  };
   try {
     if (
       unset === true ||

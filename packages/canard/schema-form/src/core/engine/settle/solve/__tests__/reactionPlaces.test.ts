@@ -2,6 +2,7 @@ import { expect, it, vi } from 'vitest';
 
 import { defaultPlacements } from '../../../__tests__/step-reference/defaultPlacements';
 import { step } from '../../../__tests__/step-reference/step';
+import { readHandlerContext } from '../../utils/readings/readHandlerContext';
 import { solve } from '../solve';
 import { makeSolveInput } from './makeSolveInput';
 
@@ -95,10 +96,12 @@ it('returns selected attachments and departure controls without running reaction
     {
       context: {
         dataPath: '/value',
-        rootValue: { seed: 'input', value: 'held' },
       },
     },
   ]);
+  expect(
+    readHandlerContext(actual.view, actual.view.injects[0].rule.instance).rootValue,
+  ).toEqual({ seed: 'input', value: 'held' });
   expect(actual.view.resetInteraction).toMatchObject([{ predicate: true }]);
   expect(injectTo).not.toHaveBeenCalled();
 });

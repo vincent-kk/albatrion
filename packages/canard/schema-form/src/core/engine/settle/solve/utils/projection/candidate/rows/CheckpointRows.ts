@@ -291,12 +291,13 @@ export class CheckpointRows {
    * @param field - Selected projection with current value and metadata
    * @param source - Installed source in the working version, if any
    * @param reading - Reading with an allocated lifetime
+   * @param isKeepable - Whether a later Solve may keep this reading unchanged (the keep guard)
    */
   publish(
     field: ProjectedField,
     source: FieldSource | undefined,
     reading: FieldReading,
-    hasLocalContext = false,
+    isKeepable = false,
   ): void {
     const address = this.__projected__.get(field) ?? this.__slots__.get(field.source.slot) ?? this.record(field, source);
     const row = this.__rows__.read(address);
@@ -320,7 +321,7 @@ export class CheckpointRows {
     if (this.__live__.read(reading.instance) !== address)
       this.__live__.write(reading.instance, address);
     const published = row.completeReading(
-      this.__rows__.cellOwner, source, reading, hasLocalContext, sameCheckpointSource(row, source),
+      this.__rows__.cellOwner, source, reading, isKeepable, sameCheckpointSource(row, source),
     );
     if (published !== row) this.__rows__.write(address, published);
     this.bindings.releaseProvisional(field.source.slot, reading.instance);

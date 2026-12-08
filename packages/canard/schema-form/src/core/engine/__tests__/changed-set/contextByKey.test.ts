@@ -1,7 +1,7 @@
 // Design 4 section 5 scene a: the handler context by key. After every Solve of corpus K, each
-// live reading's parentValue, parentJSONSchema, rootValue, rootJSONSchema and context must be the
-// values read by key from the same sealed view; two exit resolvers pin the key order a resolver
-// receives from a compact and from an eager context.
+// live reading's parentValue, parentJSONSchema, rootValue, rootJSONSchema and context, as the handler
+// context read from that view gives them, must be the values read by key from the same sealed view;
+// two exit resolvers pin the key order every resolver receives: the model's, `context` last.
 import { describe, expect, it, vi } from 'vitest';
 
 import {
@@ -23,7 +23,7 @@ await vi.hoisted(() => import('./fixtures/probe/installEngineProbe'));
 /** Live readings compared over corpus K, pinned so that a shrinking corpus is visible. */
 const READINGS_COMPARED = 10_522;
 
-/** The reading's own coordinates, first in both forms. */
+/** The reading's own coordinates, first in every handler context. */
 const OWN_KEYS = ['dataPath', 'schemaPath', 'jsonSchema'];
 
 const corpus = createCorpus();
@@ -65,10 +65,10 @@ interface ResolverNode extends CorpusRoot {
 const hasResolver = (node: CorpusRoot): node is ResolverNode =>
   typeof Reflect.get(node, 'onInactive') === 'function';
 
-// The compact context of a plain scalar lists `context` before `rootValue`; the eager context of a
-// field with an authored inactiveValue lists it last, as the model does. Design 4 section 2.2
-// names this as the one difference the single keyed form changes.
-it('pins the key order an exit resolver receives from a compact and from an eager context', async () => {
+// A plain scalar and a field with an authored inactiveValue receive the same key order, the model's
+// (`context` last). Design 4 section 2.2 names this as the one difference the single keyed form
+// changes: a plain scalar used to receive `context` before `rootValue`.
+it('pins the key order an exit resolver receives for a plain scalar and an authored inactiveValue', async () => {
   const keys: Record<string, string[]> = {};
   const root = mountForm(
     {
@@ -104,9 +104,9 @@ it('pins the key order an exit resolver receives from a compact and from an eage
       ...OWN_KEYS,
       'parentValue',
       'parentJSONSchema',
-      'context',
       'rootValue',
       'rootJSONSchema',
+      'context',
     ],
     authored: [
       ...OWN_KEYS,
@@ -144,18 +144,8 @@ describe('the scenes the reviewer adds to scene a', () => {
   });
 });
 
-/** Key order of a compact context: `context` before `rootValue`. */
-const COMPACT_KEYS = [
-  ...OWN_KEYS,
-  'parentValue',
-  'parentJSONSchema',
-  'context',
-  'rootValue',
-  'rootJSONSchema',
-];
-
-/** Key order of an eager context and of the model: `context` last. */
-const EAGER_KEYS = [
+/** Key order of every handler context, the model's: `context` last. */
+const MODEL_KEYS = [
   ...OWN_KEYS,
   'parentValue',
   'parentJSONSchema',
@@ -185,28 +175,28 @@ const call = (
 // parent sees the parent's baseline output. Reviewer break scene 2: the injection sees the
 // firing Solve's root (`a` = 5); the resolver of the same operation sees the baseline's (`a` = 1).
 const CALLS: readonly ContextCall[] = [
-  call('/p/a onInactive', COMPACT_KEYS, 'undefined', '{"on":true}'),
+  call('/p/a onInactive', MODEL_KEYS, 'undefined', '{"on":true}'),
   call(
     '/p onInactive',
-    EAGER_KEYS,
+    MODEL_KEYS,
     '{"on":true,"p":{"a":"x"}}',
     '{"on":true,"p":{"a":"x"}}',
   ),
   call(
     '/p/a onInactive',
-    COMPACT_KEYS,
+    MODEL_KEYS,
     '{"a":"x"}',
     '{"on":true,"p":{"a":"x"}}',
   ),
   call(
     '/a onInactive',
-    COMPACT_KEYS,
+    MODEL_KEYS,
     '{"on":true,"a":"x","b":"y"}',
     '{"on":true,"a":"x","b":"y"}',
   ),
-  call('/a inject', EAGER_KEYS, '{"on":true,"a":1}', '{"on":true,"a":1}'),
-  call('/a inject', EAGER_KEYS, '{"on":true,"a":5}', '{"on":true,"a":5}'),
-  call('/a onInactive', EAGER_KEYS, '{"on":true,"a":1}', '{"on":true,"a":1}'),
+  call('/a inject', MODEL_KEYS, '{"on":true,"a":1}', '{"on":true,"a":1}'),
+  call('/a inject', MODEL_KEYS, '{"on":true,"a":5}', '{"on":true,"a":5}'),
+  call('/a onInactive', MODEL_KEYS, '{"on":true,"a":1}', '{"on":true,"a":1}'),
 ];
 
 /** Sampled context members per scene and Solve. */

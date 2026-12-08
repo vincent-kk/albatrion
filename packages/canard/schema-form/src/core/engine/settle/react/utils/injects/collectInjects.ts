@@ -37,6 +37,6 @@ export const collectInjects: CollectInjects = (
   return {
     firings: firing.map(({ rule }) => rule),
     collectWrites: (run, apply) =>
-      invokeInjectLayer(firing, view.fields, run, apply),
+      invokeInjectLayer(firing, view, run, apply),
   };
 };

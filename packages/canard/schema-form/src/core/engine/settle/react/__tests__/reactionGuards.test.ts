@@ -292,7 +292,8 @@ it('copies declared non-enumerable keys as enumerable when detaching a returned 
     ['source'],
     { type: 'object', properties: { declared: { type: 'object' } } },
   );
-  const { root } = blueprint(view.injects[0].context.rootJSONSchema);
+  if (view.rootJSONSchema === undefined) throw new Error('Expected a root schema');
+  const { root } = blueprint(view.rootJSONSchema);
   const { writes } = collectInjects(
     makeReactionView(),
     view,

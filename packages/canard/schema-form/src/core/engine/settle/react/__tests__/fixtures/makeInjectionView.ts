@@ -9,7 +9,9 @@ import type {
 import { makeReactionView } from './makeReactionView';
 
 /**
- * Attach ordered test handlers to one live field in one immutable observation.
+ * Attach ordered test handlers to one live field in one immutable observation. The view holds a
+ * parent reading and the root members, so the handler context read from it carries the context's
+ * parent and root values and schemas.
  * @param output - Published reading supplied to each handler.
  * @param handlers - Authored callbacks stored in their declaration order.
  * @param overrides - Optional metadata channels shared by the layer.
@@ -69,12 +71,25 @@ export function makeInjectionView(
       declaration: 'source',
       reportingDeclaration: { id: 0, order: [] },
     },
+    parent: 0,
     context,
+  };
+  const parent: FieldReading = {
+    ...reading,
+    instance: 0,
+    parent: undefined,
+    path: [],
+    rank: [],
+    value: context.parentValue,
+    output: context.parentValue,
+    injectDeclarations: [],
+    context: { dataPath: '', schemaPath: '#', jsonSchema: context.parentJSONSchema ?? {} },
   };
   return makeReactionView({
     output: context.rootValue,
     context: context.context,
-    fields: new Map([[1, reading]]),
+    rootJSONSchema: context.rootJSONSchema,
+    fields: new Map([[0, parent], [1, reading]]),
     injects,
   });
 }
