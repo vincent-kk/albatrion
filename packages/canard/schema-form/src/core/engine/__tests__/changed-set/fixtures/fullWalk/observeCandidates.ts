@@ -19,7 +19,7 @@ interface HeldFacts {
 }
 
 /** The candidate set V0 of design section 2 step 3, taken when the view starts. */
-interface Candidates {
+export interface Candidates {
   readonly pointers: Set<string>;
   readonly slots: Set<string>;
 }
@@ -162,7 +162,7 @@ export async function observeCandidates(
  * occurrence below an S-visit, then the children an array edge reaches. A candidate pointer with
  * no live reading (a not live or departed occurrence) S-visits.
  */
-function readReached(
+export function readReached(
   fields: ReadonlyMap<InstanceId, FieldReading>,
   heldByPointer: ReadonlyMap<string, FieldReading>,
   candidates: Candidates,
