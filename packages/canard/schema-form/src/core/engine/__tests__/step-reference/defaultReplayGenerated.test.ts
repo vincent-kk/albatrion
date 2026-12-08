@@ -37,7 +37,7 @@ it.each(seeds)(
   async (seed) => {
     const { frozen, current, measured, unborrowed } = await (judges ??= buildGeneratedReplayJudges(readings));
     const scene = generateBorrowReplays(seed);
-    const initial = measureGeneratedReplay(measured, scene, readings);
+    let initial: ReturnType<typeof measureGeneratedReplay> | undefined = measureGeneratedReplay(measured, scene, readings);
     const { coverage } = initial;
     const reached = { seed, features: scene.features, coverage };
     results.push(reached);
@@ -47,26 +47,33 @@ it.each(seeds)(
     expect.soft(coverage.rebuilt, 'readings rebuilt from borrowed intervals').toBeGreaterThan(0);
     expect.soft(coverage.native, 'borrowed readings with installed native inputs').toBeGreaterThan(0);
     const name = `warm-${seed}`;
-    judgeGeneratedScene(name, scene, (candidate) => {
-      const actual = candidate === scene ? initial.result : measureGeneratedReplay(measured, candidate, readings).result;
-      const baseline = frozen(candidate);
+    judgeGeneratedScene(name, scene, (candidate, retainArms) => {
+      let actual: ReturnType<typeof current> | undefined = candidate === scene && initial
+        ? initial.result
+        : measureGeneratedReplay(measured, candidate, readings).result;
+      initial = undefined;
+      let baseline: ReturnType<typeof frozen> | undefined = frozen(candidate);
       compareGeneratedTupleReload(candidate, current, actual);
       expect.soft(actual.nodeFlags, 'frozen · node holder flags and values').toStrictEqual(baseline.nodeFlags);
       compareDefaultReplay(actual, baseline, 'frozen', true);
-      const general = measureGeneratedReplay(unborrowed, candidate, readings);
-      const checked = current(candidate, undefined, { taint: true, freeze: true });
+      const arms = retainArms ? { actual, expected: baseline } : undefined;
+      baseline = undefined;
+      let general: ReturnType<typeof measureGeneratedReplay> | undefined = measureGeneratedReplay(unborrowed, candidate, readings);
       expect.soft(general.coverage, 'no-borrow · absence of borrowing').toStrictEqual({
         intervals: 0, underLoad: 0, rebuilt: 0, native: 0,
       });
       compareUnborrowedReplay(actual, general.result);
       expect.soft(actual.nodeFlags, 'no-borrow · node holder flags and values').toStrictEqual(general.result.nodeFlags);
+      general = undefined;
+      actual = undefined;
+      const checked = current(candidate, undefined, { taint: true, freeze: true });
       expect.soft(checked.taint, 'node holders, listeners, reporters and handlers · internal object crossings').toStrictEqual([]);
       expect.soft(checked.contextMismatches, 'node holders · caller context identity').toStrictEqual([]);
       expect.soft(checked.frozen?.outputs, 'sealed containers · output values').toStrictEqual(checked.outputs);
       expect.soft(checked.frozen?.operationErrors, 'sealed containers · operation errors').toStrictEqual(checked.operationErrors);
       expect.soft(checked.frozen?.reports, 'sealed containers · report deliveries').toStrictEqual(checked.reports);
       expect.soft(checked.frozen?.thrown, 'sealed containers · thrown error').toStrictEqual(checked.thrown);
-      return { actual, expected: baseline };
+      return arms;
     }, current);
   },
   100_000,

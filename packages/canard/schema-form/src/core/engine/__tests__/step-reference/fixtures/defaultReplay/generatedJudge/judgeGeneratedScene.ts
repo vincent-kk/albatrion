@@ -24,12 +24,12 @@ interface ReplayArms {
  * Compare a replay and reduce a failing one while its first channel still fails.
  * @param name - Seed and replay order used in the failure artifact
  * @param scene - Authored generated scene
- * @param compare - Runs the replay oracles and returns both results
+ * @param compare - Runs the replay oracles and returns both results when saving evidence
  * @param freshRun - Current bundle for value checks from a fresh load of the final value
  * @returns Nothing on equality; throws with a replay for any change
  */
 export function judgeGeneratedScene(
-  name: string, scene: ReplayScene, compare: (scene: ReplayScene) => ReplayArms,
+  name: string, scene: ReplayScene, compare: (scene: ReplayScene, retainArms?: true) => ReplayArms | undefined,
   freshRun?: typeof runDefaultReplay,
 ): void {
   const read = (candidate: ReplayScene) => readGeneratedReplayChecks(() => { compare(candidate); });
@@ -56,8 +56,9 @@ export function judgeGeneratedScene(
   const start = contextCandidate && stillFails(contextCandidate) ? contextCandidate : scene;
   const reduced = shrinkBorrowReplay(start, stillFails, 60);
 
-  let arms!: ReplayArms;
-  const differences = readGeneratedReplayChecks(() => { arms = compare(reduced); });
+  let arms: ReplayArms | undefined;
+  const differences = readGeneratedReplayChecks(() => { arms = compare(reduced, true); });
+  if (!arms) throw new Error('Missing replay arms for ' + name);
   if (artifactFolder && freshRun) saveGeneratedFreshLoad(artifactFolder, name, freshRun, reduced, arms.actual, arms.expected);
   throw saveGeneratedFailure(name, reduced, readGeneratedReplayDifferences(differences, true), observed, arms, artifactFolder);
 }
