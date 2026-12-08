@@ -9,13 +9,14 @@ import type { CorpusRoot, CorpusScene } from './types';
 const SIZE = 64;
 
 /**
- * The ten scale scenarios at size 64, mounted like the scale table's source engine.
+ * The ten scale scenarios, mounted like the scale table's source engine.
  * The scenario's own preparation is one step and its measured operation is the next.
+ * @param size - Scenario width, corpus K's 64 when absent; never above 1,024
  * @returns One corpus scene per scale scenario, in the scale table's order
  */
-export function createScaleScenes(): CorpusScene[] {
+export function createScaleScenes(size: number = SIZE): CorpusScene[] {
   return Object.entries(scenarios).map(([name, createScenario]) => {
-    const scenario = createScenario(SIZE);
+    const scenario = createScenario(size);
     let run: (() => void) | undefined;
     return {
       name: `scale ${name}`,

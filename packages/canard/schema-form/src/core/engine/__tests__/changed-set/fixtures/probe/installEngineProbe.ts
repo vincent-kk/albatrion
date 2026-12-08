@@ -115,7 +115,8 @@ vi.mock(
       const seen = new Set<string>();
       const hosts = engineProbe.flagHosts;
       return {
-        readEvaluations: evaluator.readEvaluations,
+        readEvaluations: (instances) =>
+          readAs('flagEvaluations', () => evaluator.readEvaluations(instances)),
         evaluate(schemaPath, host, declaration) {
           const key = JSON.stringify([host, schemaPath]);
           if (!seen.has(key)) {
@@ -164,3 +165,112 @@ vi.mock(
     return { ...actual, queuePublishedChanges };
   },
 );
+
+// Path read counts: each `get` of the path lookup is reported with the reader that asked, the
+// occurrences it descended through and the child route maps built for it. A route map is seen as
+// the `readFormattedPointerSegment` calls beyond the one that reads the requested token.
+vi.mock(
+  '../../../../settle/solve/utils/view/createInstancesByPath',
+  async (importOriginal) => {
+    const actual =
+      await importOriginal<
+        typeof import('../../../../settle/solve/utils/view/createInstancesByPath')
+      >();
+    const createInstancesByPath: typeof actual.createInstancesByPath = (
+      ...args
+    ) => {
+      const lookup = actual.createInstancesByPath(...args);
+      return {
+        get(pointer) {
+          const listener = engineProbe.onPathRead;
+          if (!listener) return lookup.get(pointer);
+          const counts = { steps: 0, routeBuilds: 0, routeEntries: 0 };
+          engineProbe.pathRead = counts;
+          let instance: number | undefined;
+          try {
+            instance = lookup.get(pointer);
+          } finally {
+            engineProbe.pathRead = undefined;
+          }
+          listener({
+            pointer,
+            reader: engineProbe.pathReader ?? 'unlabeled',
+            instance,
+            steps: counts.steps,
+            routeBuilds: counts.routeBuilds,
+            routeEntries: counts.routeEntries,
+          });
+          return instance;
+        },
+      };
+    };
+    return { ...actual, createInstancesByPath };
+  },
+);
+
+vi.mock(
+  '../../../../settle/solve/utils/view/collectExhaustedMembers',
+  async (importOriginal) => {
+    const actual =
+      await importOriginal<
+        typeof import('../../../../settle/solve/utils/view/collectExhaustedMembers')
+      >();
+    const collectExhaustedMembers: typeof actual.collectExhaustedMembers = (
+      ...args
+    ) =>
+      readAs('exhaustedMembers', () => actual.collectExhaustedMembers(...args));
+    return { ...actual, collectExhaustedMembers };
+  },
+);
+
+vi.mock(
+  '../../../../settle/solve/utils/projection/utils/selectProjectedChildren',
+  async (importOriginal) => {
+    const actual =
+      await importOriginal<
+        typeof import('../../../../settle/solve/utils/projection/utils/selectProjectedChildren')
+      >();
+    const selectProjectedChildren: typeof actual.selectProjectedChildren = (
+      ...args
+    ) => {
+      const counts = engineProbe.pathRead;
+      if (!counts) return actual.selectProjectedChildren(...args);
+      counts.steps++;
+      counts.segments = 0;
+      try {
+        return actual.selectProjectedChildren(...args);
+      } finally {
+        const built = counts.segments - 1;
+        counts.segments = undefined;
+        if (built > 0) {
+          counts.routeBuilds++;
+          counts.routeEntries += built;
+        }
+      }
+    };
+    return { ...actual, selectProjectedChildren };
+  },
+);
+
+vi.mock('@/schema-form/helpers/jsonPointer', async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import('@/schema-form/helpers/jsonPointer')>();
+  const readFormattedPointerSegment: typeof actual.readFormattedPointerSegment =
+    (...args) => {
+      const counts = engineProbe.pathRead;
+      if (counts?.segments !== undefined) counts.segments++;
+      return actual.readFormattedPointerSegment(...args);
+    };
+  return { ...actual, readFormattedPointerSegment };
+});
+
+/** Run a reader of the path lookup with its label set, restoring the enclosing label after. */
+function readAs<Result>(reader: string, read: () => Result): Result {
+  const enclosing = engineProbe.pathReader;
+  engineProbe.pathReader = reader;
+  try {
+    return read();
+  } finally {
+    engineProbe.pathReader = enclosing;
+  }
+}

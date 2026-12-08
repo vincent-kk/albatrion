@@ -16,6 +16,31 @@ export interface ObservedSolve {
   readonly registerTargets: ReadonlySet<string>;
 }
 
+/** One `get` of a Solve's path lookup (`createInstancesByPath`), as the probe saw it. */
+export interface ObservedPathRead {
+  /** Pointer asked. */
+  readonly pointer: string;
+  /** Reader that asked: `flagEvaluations`, `exhaustedMembers`, or `unlabeled` for any other. */
+  readonly reader: string;
+  /** Answer of the read. */
+  readonly instance: number | undefined;
+  /** Occurrences the read descended through (calls of `selectProjectedChildren` inside it). */
+  readonly steps: number;
+  /** Child route maps `selectProjectedChildren` built inside the read; an empty list is not seen. */
+  readonly routeBuilds: number;
+  /** Entries of those route maps. */
+  readonly routeEntries: number;
+}
+
+/** Counts of the path read now running; set only while `onPathRead` listens. */
+export interface PathReadCounts {
+  steps: number;
+  routeBuilds: number;
+  routeEntries: number;
+  /** Calls of `readFormattedPointerSegment` inside the running `selectProjectedChildren` call. */
+  segments?: number;
+}
+
 /** Listeners and the Solve-local record shared by the engine mocks of one test worker. */
 export const engineProbe: {
   /** Projected fields created at a computing site since the current Solve started. */
@@ -26,6 +51,12 @@ export const engineProbe: {
   flagHosts?: string[];
   /** Targets of registers judged changed since the current Solve started. */
   registerTargets?: Set<string>;
+  /** Reader of the path lookup now running, set by the mocks that wrap a labelled reader. */
+  pathReader?: string;
+  /** Counts of the path read now running. */
+  pathRead?: PathReadCounts;
+  /** Called after every `get` of a Solve's path lookup. */
+  onPathRead?: (read: ObservedPathRead) => void;
   /** The unwrapped Solve, for a fresh evaluation that no listener observes. */
   actualSolve?: (input: SolveInput) => SolveResult;
   /** Called after every Solve made by an operation. */
@@ -51,4 +82,5 @@ export function disarmEngineProbe(): void {
   engineProbe.onOperationStart = undefined;
   engineProbe.onDelivery = undefined;
   engineProbe.isContainerRowComputed = undefined;
+  engineProbe.onPathRead = undefined;
 }
