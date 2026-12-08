@@ -1,7 +1,7 @@
 import type { InstanceId } from '../../../../settle/types/address';
 import type { FieldReading } from '../../../../settle/types/solvedState';
 import type { CorpusScene } from '../corpus/types';
-import { type Candidates, readReached } from '../fullWalk/observeCandidates';
+import { type Candidates, type FrameCause, readReached } from '../fullWalk/observeCandidates';
 import type { ProductView } from '../fullWalk/fullWalkProbe';
 import { observeFullWalk } from '../fullWalk/observeFullWalk';
 import { readPointer } from '../journal/observeJournal';
@@ -56,11 +56,13 @@ function readAdvances(product: ProductView, fields: ReadonlyMap<InstanceId, Fiel
  * demanded occurrence; flags, a reading whose only changed member is `flags`; other, anything else.
  * @param scene - Corpus scene
  * @param emptiesJournal - Mutation: take no candidate at all, so every change not below the root's frame rule is outside
+ * @param dropped - Mutation: the frame rule without this cause
  * @returns The record of the scene
  */
 export async function observeJournalOnly(
   scene: CorpusScene,
   emptiesJournal = false,
+  dropped?: FrameCause,
 ): Promise<JournalOnlyObservation> {
   const advancesByView = new WeakMap<object, Map<string, string>>();
   const outside: string[] = [];
@@ -101,7 +103,7 @@ export async function observeJournalOnly(
       }
       for (const [pointer, reason] of advances) if (!reasons.has(pointer)) reasons.set(pointer, { reason, members: [] });
       changed += reasons.size;
-      const reached = readReached(fields, heldByPointer, candidates, product);
+      const reached = readReached(fields, heldByPointer, candidates, product, dropped);
       const livePointers = new Set([...fields.values()].map(readPointer));
       for (const [pointer, { reason, members, reading, before }] of reasons) {
         if (reached.has(pointer)) continue;
