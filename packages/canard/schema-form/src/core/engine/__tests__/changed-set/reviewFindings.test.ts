@@ -24,6 +24,7 @@ import {
 import { observeFullWalk } from './fixtures/fullWalk/observeFullWalk';
 import { dumpObserved } from './fixtures/fullWalk/observeSceneFacts';
 import { readPointer } from './fixtures/journal/observeJournal';
+import { readProductFlagEvaluations } from './fixtures/fullWalk/readProductFlagEvaluations';
 
 // Hoisted above every import, so the engine mocks install before any engine module loads.
 await vi.hoisted(() => import('./fixtures/fullWalk/installFullWalkProbe'));
@@ -189,7 +190,8 @@ function sortKeys(counts: MemberCounts): MemberCounts {
  * the first such occurrence against the first allocation, the first publication (a live frame)
  * and the first flag host. A departure has no frame; it is met when the walk closes.
  */
-function readFirstChange({ input, product, frames }: ViewCall): string | undefined {
+function readFirstChange(call: ViewCall): string | undefined {
+  const { input, product, frames } = call;
   const previous = input.canonicalBindings?.previous?.fields;
   if (!previous || !product) return undefined;
   const fields = product.view.fields;
@@ -206,7 +208,7 @@ function readFirstChange({ input, product, frames }: ViewCall): string | undefin
       advance.kind === 'created' ? [joinPointer(advance.instance.source.path.map(String))] : []),
   );
   const flagHosts = new Set(
-    product.flagEvaluations.flatMap(({ instance }) => {
+    readProductFlagEvaluations(call, product).flatMap(({ instance }) => {
       const reading = fields.get(instance);
       return reading ? [readPointer(reading)] : [];
     }),

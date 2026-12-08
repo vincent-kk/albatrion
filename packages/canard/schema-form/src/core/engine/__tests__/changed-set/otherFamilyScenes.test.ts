@@ -18,6 +18,7 @@ import { observeCandidates } from './fixtures/fullWalk/observeCandidates';
 import { readDepartures, readDroppedRows } from './fixtures/fullWalk/observeDirectory';
 import { observeFullWalk } from './fixtures/fullWalk/observeFullWalk';
 import { dumpObserved, observeSceneFacts } from './fixtures/fullWalk/observeSceneFacts';
+import { readProductFlagEvaluations } from './fixtures/fullWalk/readProductFlagEvaluations';
 
 // Hoisted above every import, so the engine mocks install before any engine module loads.
 await vi.hoisted(() => import('./fixtures/fullWalk/installFullWalkProbe'));
@@ -83,7 +84,7 @@ describe('the other family scenes S1 to S10 on the present code', () => {
           extra[solve] = [
             `layouts ${unpublishedCloses + 1}`,
             `flag calls ${JSON.stringify(log.splice(0))}`,
-            ...call.product!.flagEvaluations.filter(({ error }) => error).map(({ declaration }) => `flag error ${declaration}`),
+            ...readProductFlagEvaluations(call, call.product!).filter(({ error }) => error).map(({ declaration }) => `flag error ${declaration}`),
             ...call.solution.outcomes.filter((outcome) => 'error' in outcome && outcome.error).map(() => 'equation error'),
             ...dropped,
             ...readDepartures(call),

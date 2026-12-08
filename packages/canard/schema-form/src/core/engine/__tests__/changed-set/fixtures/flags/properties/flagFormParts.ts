@@ -48,7 +48,8 @@ const listOps = (path: string, length: number, item: () => unknown, floor: numbe
  * and by absolute path, a gated sibling, a whole object whose child a gate removes, an array
  * position, an item host with its lifetime, the context, the host itself under a formula, an
  * owner's `fields` flag, a flag selected by the parent's `allOf`, a flag on a gated host, a flag
- * behind a loop, and a throwing flag.
+ * behind a loop, and a throwing flag. The loop's flag is false while the loop is off and on its
+ * diagnostic values, so blocking it (which contributes nothing, all default) changes its flags.
  */
 export const FLAG_FORM_PARTS: Readonly<Record<string, (k: number) => FormPart>> = {
   sibling: (k) => ({
@@ -209,7 +210,7 @@ export const FLAG_FORM_PARTS: Readonly<Record<string, (k: number) => FormPart>> 
       [`on${k}`]: { type: 'boolean' },
       [`x${k}`]: { type: 'number', controls: { derived: `../on${k} ? (../y${k} ?? 0) + 1 : 0` } },
       [`y${k}`]: { type: 'number', controls: { derived: `../on${k} ? (../x${k} ?? 0) + 1 : 0` } },
-      [`h${k}`]: { type: 'string', controls: { visible: `@.f(${k}, ../x${k} === 0)` } },
+      [`h${k}`]: { type: 'string', controls: { visible: `@.f(${k}, ../x${k} === 1)` } },
     },
     value: { [`on${k}`]: false },
     site: atHost(k, false),
