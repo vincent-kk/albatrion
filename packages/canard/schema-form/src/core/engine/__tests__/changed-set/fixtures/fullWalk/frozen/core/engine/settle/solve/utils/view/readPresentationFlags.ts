@@ -7,7 +7,7 @@ import { RESERVED_SCHEMA_KEYS, STATE_CONTROL_KEYS } from '../../../../../../cons
 
 import type { PresentationFlags } from '@/schema-form/core/engine/settle/types/solvedState';
 import type { ProjectedField } from '@/schema-form/core/engine/settle/solve/types/projectedField';
-import type { FlagEvaluator } from '@/schema-form/core/engine/settle/solve/utils/view/createFlagEvaluator';
+import type { FlagEvaluator } from './createFlagEvaluator';
 
 /**
  * Combine a live field's presentation flags across its selected declarations.
