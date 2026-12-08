@@ -13,4 +13,4 @@ Every solved and outcome own key is compared. There are currently no unit-added 
 
 ## Taint boundary
 
-An element of a derived key's inputs (published outputs or the caller's context) is a model value.
+The complete list of class 1 model-value exemptions is `isModelValue` in `createTaintJudge.ts`.

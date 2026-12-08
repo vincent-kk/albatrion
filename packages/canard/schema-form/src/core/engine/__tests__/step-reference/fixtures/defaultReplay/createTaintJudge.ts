@@ -27,9 +27,10 @@ const isOutcome = (holder: object) => Reflect.has(holder, 'kind') && Reflect.has
  * @param holder - The object holding the property
  * @param key - Its name
  * @param path - The internal path of the holder
+ * @param derivedInputs - Inputs arrays owned by the derived comparison keys seen in the replay
  * @returns True when the value is not collected as taint
  */
-const isModelValue = (holder: object, key: string, path: string) =>
+const isModelValue = (holder: object, key: string, path: string, derivedInputs: WeakSet<object>) =>
   (['value', 'localOutput', 'output', 'layoutSource'].includes(key) && isReading(holder)) ||
   (key === 'output' && isView(holder)) ||
   (key === 'value' && (isSource(holder) || isTerminalSource(path) || /\.rawExtras\.\d+$/.test(path) ||
@@ -41,7 +42,7 @@ const isModelValue = (holder: object, key: string, path: string) =>
   (key === 'arrayResult' && isOutcome(holder)) ||
   (key === 'default' && path.endsWith('.settings')) ||
   (key === 'defaults' && Reflect.has(holder, 'scopes')) ||
-  (Array.isArray(holder) && /^(?:0|[1-9]\d*)$/.test(key) && /\.(?:key|derivedKey)\.inputs$/.test(path));
+  (derivedInputs.has(holder) && /^(?:0|[1-9]\d*)$/.test(key));
 
 /** One handed-out object that is also reachable from the view, solved or outcome channels. */
 export interface TaintCrossing {
@@ -72,6 +73,7 @@ export function createTaintJudge(scene: ReplayScene) {
   const payloads: unknown[] = [];
   const internals: (readonly [string, object | undefined])[] = [];
   const origins = new WeakMap<object, string>();
+  const derivedInputs = new WeakSet<object>();
   const nodes: object[] = [];
   const crossings: TaintCrossing[] = [];
   let step = 0;
@@ -153,15 +155,21 @@ export function createTaintJudge(scene: ReplayScene) {
   const collect = (value: unknown, path: string) => {
     if (!value || typeof value !== 'object' || allowed.has(value) || origins.has(value) || isNode(value)) return;
     origins.set(value, path);
+    const keys = Reflect.ownKeys(value);
+    if (keys.length === 2 && keys.includes('declaration') && keys.includes('inputs') &&
+        typeof Reflect.get(value, 'declaration') === 'string') {
+      const inputs: unknown = Reflect.get(value, 'inputs');
+      if (Array.isArray(inputs)) derivedInputs.add(inputs);
+    }
     // A collection's entries, then its own properties: a subclass keeps its internals there.
     if (value instanceof Map) {
       let index = 0;
       for (const [key, item] of value) { collect(key, `${path}{key ${index}}`); collect(item, `${path}{${String(key)}}`); index++; }
     }
     if (value instanceof Set) { let index = 0; for (const item of value) collect(item, `${path}{${index++}}`); }
-    for (const key of Reflect.ownKeys(value)) {
+    for (const key of keys) {
       const name = String(key);
-      if (name === 'effectiveSchema' || isModelValue(value, name, path)) continue;
+      if (name === 'effectiveSchema' || isModelValue(value, name, path, derivedInputs)) continue;
       collect(Reflect.get(value, key), `${path}.${name}`);
     }
   };
