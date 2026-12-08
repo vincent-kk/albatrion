@@ -38,9 +38,9 @@ const decode = (range: CheckpointChildRange) => typeof range === 'number'
 const sameSet = <T>(left: ReadonlySet<T>, right: ReadonlySet<T>) =>
   left === right || (left.size === right.size && [...left].every((member) => right.has(member)));
 const sameList = (left: readonly unknown[] | undefined, right: readonly unknown[] | undefined) =>
-  left === right || (!!left && !!right && left.length === right.length && left.every((member) => right.includes(member)));
+  left === right || (!!left && !!right && sameSet(new Set(left), new Set(right)));
 
-/** Whether two branch proofs are the same object or equal in every fact a reader uses (rule R1, Decision 1). */
+/** Whether two branch proofs are the same object or equal in every fact a reader uses (rule R1). */
 const sameBranch = (left: CheckpointBranch | undefined, right: CheckpointBranch | undefined, sameDeclaration: SameDeclaration): boolean => {
   if (left === right) return true;
   if (!left || !right) return false;

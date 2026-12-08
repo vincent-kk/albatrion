@@ -20,7 +20,7 @@ const tupleWith = (flag: Record<string, string>, items?: object): ReplayScene['s
 });
 
 /**
- * Flag scenes of the source-edit extent (design-s7-u4-flag-changes-final.md, Decision 4), each judged against a
+ * Flag scenes of the source-edit extent, each judged against a
  * fresh mount of its final output. `red` marks the routes the witness run found stale on the tip; the rest guard
  * routes the run found fresh or did not check; `merge` covers the merge write shapes of the prover's merge proof; `kind` covers a supplied ancestor whose container
  * kind changes under a descendant write, dropping the own entries a flag reads (a misfit value; an either-kind

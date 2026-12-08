@@ -2,13 +2,18 @@ import type { CheckpointBranch } from '../../projection/candidate/children/Check
 import { sameCandidateDeclaration } from '../../projection/candidate/rows/sameCandidateDeclaration';
 import { expandDeclarationBinding } from '../../selection/declarationBinding';
 
-/** Same object first, then equal size and membership. */
+/**
+ * Compare two member collections as sets: the same object first, then equal size and membership.
+ * @param before - The stored proof's members, absent when it has none
+ * @param after - The current proof's members, absent when it has none
+ * @returns Whether both hold the same distinct members
+ */
 function sameMembers<T>(before: ReadonlySet<T> | readonly T[] | undefined, after: ReadonlySet<T> | readonly T[] | undefined): boolean {
   if (before === after) return true;
   if (!before || !after) return false;
-  const members = new Set(after);
-  const size = 'size' in before ? before.size : before.length;
-  return size === members.size && [...before].every((member) => members.has(member));
+  const left = new Set(before);
+  const right = new Set(after);
+  return left.size === right.size && [...left].every((member) => right.has(member));
 }
 
 /**

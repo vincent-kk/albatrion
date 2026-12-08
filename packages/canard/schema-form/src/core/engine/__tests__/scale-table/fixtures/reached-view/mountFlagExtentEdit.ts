@@ -5,7 +5,7 @@ import type { AuthoredSchema } from '../../../../types/jsonSchema';
 import { ValidationMode } from '../../../../types/state';
 import type { ReachedViewEdit } from './ReachedViewEdit';
 
-/** The four counter cases of the source-edit extent (design-s7-u4-flag-changes-final.md, Decision 5). */
+/** The four counter cases of the source-edit extent. */
 type FlagExtentScenario = 'flag-extra-update' | 'flag-merge-root' | 'flag-push-items' | 'flag-front-remove';
 
 /** Number of readers of shifted extras in the front-remove case, fixed so the bound does not grow with the width. */

@@ -7,7 +7,7 @@ const widths = scaleWidths;
 
 /**
  * Borrowed flag occurrences re-invoked per operation stay bounded by the flags whose reads a recorded extent reaches
- * (design-s7-u4-flag-changes-final.md, Decision 5): a change re-invokes no flag that reads elsewhere.
+ * (rule F2): a change re-invokes no flag that reads elsewhere.
  */
 it('re-invokes only the flags a source edit extent reaches', async () => {
   const run = await buildReachedViewTrial();

@@ -4,7 +4,7 @@ import type { AuthoredSchema } from '../../../../types/jsonSchema';
 import { ValidationMode } from '../../../../types/state';
 import type { ReachedViewEdit } from './ReachedViewEdit';
 
-/** The two width cases of the child range comparison (design-s7-u4-child-range-final.md, Decision 4). */
+/** The two width cases of the child range comparison. */
 export type ChildRangeScenario = 'open-boxes-under-holder' | 'wide-sibling-containers';
 
 /** Children of each wide container: the count at which a range takes its object form. */

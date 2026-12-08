@@ -4,7 +4,7 @@ import type { AuthoredSchema } from '../../../../types/jsonSchema';
 import { ValidationMode } from '../../../../types/state';
 import type { ReachedViewEdit } from './ReachedViewEdit';
 
-/** The two width cases of an opening's load change (design-s7-u4-source-storage.md, section 4). */
+/** The two width cases of an opening's load change . */
 export type OpeningExtentScenario = 'default-fills-under-open-box' | 'write-after-opening';
 
 /**
