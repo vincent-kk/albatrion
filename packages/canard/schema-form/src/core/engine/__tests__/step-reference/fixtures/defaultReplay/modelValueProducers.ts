@@ -29,6 +29,7 @@ export const modelValueProducers = [
     anchors: ['return §reading.value;', 'return §reading.positions.map(materializeSourceReading);', '  return §output;'] },
   { name: 'readInstalledSource', file: settle + 'utils/sources/readInstalledSource.ts',
     builds: 'Reassembled object or array for a raw read and cross-template edit',
+    condition: 'readLeaf === undefined',
     anchors: ['    return §result;', 'return §readLeaf ? readLeaf(source) : source.value;',
       '  return §Array.from({ length: source.array.length }'] },
   { name: 'installRawSource', file: settle + 'utils/sources/installRawSource.ts',

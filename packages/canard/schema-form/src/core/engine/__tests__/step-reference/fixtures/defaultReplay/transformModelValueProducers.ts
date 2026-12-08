@@ -15,7 +15,9 @@ export function transformModelValueProducers(code: string, file: string, observe
   if (!producers.length) return code;
   const source = ts.createSourceFile(file, code, ts.ScriptTarget.Latest, true);
   const inserts = new Map<number, string>();
-  for (const { name, anchors } of producers) {
+  for (const producer of producers) {
+    const { name, anchors } = producer;
+    const condition = 'condition' in producer ? producer.condition : undefined;
     for (const anchor of anchors) {
       for (const expression of findProducedExpression(source, anchor)) {
         const start = expression.getStart(source);
@@ -26,7 +28,7 @@ export function transformModelValueProducers(code: string, file: string, observe
           ? expression.getText(source) + ': '
           : '';
         inserts.set(start, `${property}recordReplayModelValue(${JSON.stringify(name)}, `);
-        inserts.set(end, ')');
+        inserts.set(end, condition ? ', ' + condition + ')' : ')');
       }
     }
   }
