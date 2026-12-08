@@ -18,6 +18,8 @@
 
 체크포인트의 발생 행과 순서대로 적용한 변경에서 각 결속과 읽기를 해석해 [기준 순회](../../assets/MODEL.md#order-of-evaluation-and-loops)의 값, 참조, 과금과 보고를 보존합니다.
 
+완결 해는 그 Solve의 journal(`SolveJournal`)을 함께 돌려줍니다. journal은 투영 필드의 정규 포인터로 다섯 집합을 담습니다. `computed`는 이 Solve의 어느 배치에서든 투영 필드를 계산한 발생입니다. 계산하는 곳은 투영기의 결속(`projectField`), 가지 수선의 재결속(`refreshBranchProjection`), 다시 연 컨테이너 행의 재조립(`readCheckpointContainer`) 세 곳입니다. 행이 재계산 없이 받치는 필드(`CheckpointScalarProjection`과 그 공식 공급 사본)와 이미 계산한 필드에 튜플만 붙인 사본(`supplyVirtualTuple`)은 넣지 않습니다. `registerTargets`는 값이 바뀐 조건·공식 레지스터의 대상입니다. `entered`·`departed`·`moved`는 게시된 행 디렉터리가 직전 봉인본에 비해 새로 들인 수명, 내보낸 수명(직전 포인터), 게시 위치가 바뀐 수명입니다. 기록은 이미 계산하거나 비교하는 자리에서 발생마다 한 번만 하며 journal만을 위한 순회는 없습니다. 집합의 순회 순서는 계산 순서를 따를 뿐 의미가 없으므로, 성분 평가 순서를 뒤집어도 같은 집합이 나옵니다. 지금은 journal을 읽는 소비자가 없습니다. 비교 판정이 `solve` 자리에 끼우는 frozen 사본은 journal을 만들지 않으므로 타입에서는 선택 멤버입니다.
+
 제품 배치의 순회는 전용 레지스터의 변경분만 취소하여 [고갈 시 마지막 완전한 순회](../../assets/MODEL.md#order-of-evaluation-and-loops)를 복구합니다.
 
 레지스터가 바뀌면 영향받은 기여와 발견 경로만 새 투영 버전에 반영하고, [계산 모델의 출력 규칙](../../assets/MODEL.md#output)에 따라 관측한 컨테이너를 기준 조립과 같은 값 및 참조 관계로 한 번 실체화합니다.

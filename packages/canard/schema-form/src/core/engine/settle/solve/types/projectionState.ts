@@ -4,7 +4,7 @@ import type { ProjectedField } from './projectedField';
 import type { CandidateProjection, CandidateReach } from '../utils/projection/candidate/rows/CandidateProjection';
 import type { CheckpointRows, CheckpointVersion } from '../utils/projection/candidate/rows/CheckpointRows';
 import type { BlueprintExpression, BlueprintGate } from '../../../blueprint';
-import type { SolveInput } from '../../types/solve';
+import type { SolveInput, SolveJournal } from '../../types/solve';
 import type { BoundGate } from './boundGate';
 import type { FormulaCell, GateCell } from './checkpointRegister';
 import type { DerivedResult } from './derivedResult';
@@ -12,10 +12,15 @@ import type { RecursiveDemand } from './recursiveDemand';
 import type { RegisterTable } from './registerTable';
 import type { TupleEvaluation } from './tupleEvaluation';
 
+/** The journal of one Solve while it runs; each site that computes or changes adds its pointer. */
+export type SolveJournalDraft = { readonly [Part in keyof SolveJournal]: Set<string> };
+
 /** Registers and compiled expression index local to one solution. */
 export interface ProjectionState {
   /** Immutable input shared by every projection within this calculation. */
   readonly input: SolveInput;
+  /** The running Solve's journal; absent where a caller projects outside a Solve. */
+  readonly journal?: SolveJournalDraft;
   /** Active expressions indexed by their authored locations. */
   readonly expressions: ReadonlyMap<string, BlueprintExpression>;
   /** Include latent equation bindings under a terminal that can open in this Solve. */

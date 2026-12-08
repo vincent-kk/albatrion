@@ -6,6 +6,7 @@ import type { LayoutEquationResult } from '../../types/equationResult';
 import type { CompletedLoop } from '../../types/layoutLoops';
 import type { LoopCharge } from '../../types/loopCharge';
 import type { RecursiveAdmission } from '../../types/recursiveDemand';
+import type { SolveJournalDraft } from '../../types/projectionState';
 import type { TupleEvaluation } from '../../types/tupleEvaluation';
 import { compareDeclarations } from '../selection/compareDeclarations';
 import { growArrayLayout } from './growArrayLayout';
@@ -26,11 +27,13 @@ const UNCOMPUTED = new Map<string, never>();
  * Solve discovered layouts from fixed sources and invocation-local loop registers.
  * @param input - Fixed blueprint, source store and operation context
  * @param reverseIndependent - Alternative dependency-compatible component traversal
+ * @param journal - Receives every occurrence computed in any layout and the final directory's changes
  * @returns Complete solution or last diagnostic, with charges preserved across discovery
  */
 export const settleEquations = (
   input: SolveInput,
   reverseIndependent: boolean,
+  journal?: SolveJournalDraft,
 ): LayoutEquationResult => {
   const expressions = readExpressionIndex(input.blueprint);
   const arrayPositions = new Map<string, number>();
@@ -60,8 +63,8 @@ export const settleEquations = (
   layoutRelation.candidate = candidate;
   const installedRelation = layoutRelation.current;
   const hadCandidate = beforePages !== undefined;
-  const journal = hadCandidate ? new LayoutRelationJournal() : undefined;
-  layoutRelation.journal = journal;
+  const relationJournal = hadCandidate ? new LayoutRelationJournal() : undefined;
+  layoutRelation.journal = relationJournal;
   candidate.begin(input);
   const installedContext = layoutRelation.context;
   let allowsHeld = layoutRelation.allowsHeld === true && hadCandidate;
@@ -70,7 +73,7 @@ export const settleEquations = (
   let previous: readonly CompletedLoop[] = [];
   /** Restore the selected relation without retaining speculative derived certificates. */
   const restoreRelation = () => {
-    journal?.undo();
+    relationJournal?.undo();
     layoutRelation.current = installedRelation;
     layoutRelation.allowsHeld = false;
     layoutRelation.context = installedContext;
@@ -90,7 +93,7 @@ export const settleEquations = (
   for (;;) {
     const completed: CompletedLoop[] = [];
     const completedHeld = new Set<number>();
-    const checkpoint = new CheckpointRows(candidate.pages);
+    const checkpoint = new CheckpointRows(candidate.pages, journal);
     const next = settleLayout(
       {
         input,
@@ -101,6 +104,7 @@ export const settleEquations = (
         computed: UNCOMPUTED,
         tupleEvaluations,
         layoutRelation,
+        journal,
       },
       budget,
       reverseIndependent,
@@ -163,7 +167,7 @@ export const settleEquations = (
     if (!recursion.changed) {
       input.canonicalBindings?.registerProjectionUndo?.(
         restoreRelation,
-        journal?.hasEdits ? journal.undo.bind(journal) : undefined,
+        relationJournal?.hasEdits ? relationJournal.undo.bind(relationJournal) : undefined,
       );
       layoutRelation.journal = undefined;
       layoutRelation.candidate = undefined;

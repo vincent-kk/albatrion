@@ -5,6 +5,7 @@ import { PageVersion } from '../../../checkpoint/PageVersion';
 import { sameModelValue } from '../../../../../utils/readings/sameModelValue';
 import type { Equation } from '../../../../types/equation';
 import type { ProjectedField } from '../../../../types/projectedField';
+import type { SolveJournalDraft } from '../../../../types/projectionState';
 import type { ReadVisitor } from '../../../graph/equationDependencies/indexEquationReads/visitEquationReads';
 import type { FormulaCell, GateCell } from '../../../../types/checkpointRegister';
 import type { ChildContribution } from '../../recipes/projectionRecipe';
@@ -106,8 +107,12 @@ export class CheckpointRows {
   /**
    * Open directories at the selected version or start them unoccupied on the first layout.
    * @param __previous__ - Sealed base with addresses shared by surviving occurrences
+   * @param __journal__ - Receives the lifetimes this directory's publication enters, moves and retires
    */
-  constructor(private readonly __previous__?: CheckpointVersion) {
+  constructor(
+    private readonly __previous__?: CheckpointVersion,
+    private readonly __journal__?: SolveJournalDraft,
+  ) {
     this.__rows__ = (__previous__?.rows ?? new PageVersion<CheckpointRow>()).edit();
     this.__children__ = (__previous__?.children ?? new PageVersion<number>()).edit();
     this.__demands__ = new CheckpointDemands(__previous__?.demand, __previous__?.demandCount ?? 0);
@@ -317,6 +322,7 @@ export class CheckpointRows {
         this.__changesOrder__ = true;
         this.__order__.write(ordinal, reading.instance);
       }
+      if (this.__journal__) this.journalPublication(field.pointer, reading.instance, ordinal);
     }
     if (this.__live__.read(reading.instance) !== address)
       this.__live__.write(reading.instance, address);
@@ -325,6 +331,19 @@ export class CheckpointRows {
     );
     if (published !== row) this.__rows__.write(address, published);
     this.bindings.releaseProvisional(field.source.slot, reading.instance);
+  }
+
+  /**
+   * Journal a lifetime's first publication in this directory against the sealed predecessor.
+   * @param pointer - Canonical pointer of the published occurrence
+   * @param instance - Its lifetime
+   * @param ordinal - Its publication position in this directory
+   */
+  private journalPublication(pointer: string, instance: InstanceId, ordinal: number): void {
+    const previous = this.__previous__;
+    if (previous?.live.read(instance) === undefined) this.__journal__?.entered.add(pointer);
+    else if (ordinal >= previous.liveCount || previous.order.read(ordinal) !== instance)
+      this.__journal__?.moved.add(pointer);
   }
 
   /**
@@ -495,6 +514,8 @@ export class CheckpointRows {
         const instance = previous.order.read(ordinal);
         if (instance !== undefined && !this.__published__.has(instance)) {
           const address = this.__live__.read(instance);
+          const departed = address === undefined ? undefined : previous.rows.read(address)?.reading;
+          if (departed?.instance === instance) this.__journal__?.departed.add(departed.context.dataPath);
           const row = address === undefined ? undefined : this.__rows__.read(address);
           if (address !== undefined && row?.reading?.instance === instance) {
             const retired = row.completeReading(this.__rows__.cellOwner, row.source, undefined);

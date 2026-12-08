@@ -1,4 +1,5 @@
 import type { SolveInput, SolveResult } from '../../../types/solve';
+import type { SolveJournalDraft } from '../../types/projectionState';
 import { createLineage } from '../../../utils/budget/createLineage';
 import { LOOP_EVALUATION_LIMIT } from '../../constants/loopEvaluationLimit';
 import { collectEquationEvaluations } from '../view/collectEquationEvaluations';
@@ -26,7 +27,14 @@ export const calculateSolution = (
           requested.provenance.map(({ inheritedCounts }) => inheritedCounts),
         ),
       };
-  const solution = settleEquations(input, reverseIndependent);
+  const journal: SolveJournalDraft = {
+    computed: new Set(),
+    registerTargets: new Set(),
+    entered: new Set(),
+    departed: new Set(),
+    moved: new Set(),
+  };
+  const solution = settleEquations(input, reverseIndependent, journal);
   const { root, outcomes, exhausted, arrayFailure, lineageFailure } =
     solution;
   const {
@@ -104,5 +112,6 @@ export const calculateSolution = (
     budgetLayer: solution.budgetLayer ?? input.budgetLayer ?? 0,
     evaluations,
     derivedAdvance,
+    journal,
   };
 };

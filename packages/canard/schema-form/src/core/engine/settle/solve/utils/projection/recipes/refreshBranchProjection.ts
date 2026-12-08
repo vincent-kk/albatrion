@@ -92,6 +92,7 @@ export function refreshBranchProjection(
     children: EMPTY_ARRAY,
   };
   const projection = bindProjectedSchema(nextFacts, assembly);
+  state.journal?.computed.add(facts.pointer);
   recipes.set(projection, {
     gateKeys,
     branch: {

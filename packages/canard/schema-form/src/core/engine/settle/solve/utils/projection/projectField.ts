@@ -463,6 +463,7 @@ export const projectField = (
     output: !assembly && isLive ? projectValue(accepted, choices, pointer === '') : undefined,
   };
   const projected = bindProjectedSchema(facts, assembly);
+  state.journal?.computed.add(pointer);
   const { isBranchless, hasDerive } = input.blueprint.capabilities;
   const canRepair = (hasDerive || !isBranchless) && isLive && !isOpaque && !isDeferred &&
     !isSuppliedByFormula && !transition && !opens && !composesClosure &&

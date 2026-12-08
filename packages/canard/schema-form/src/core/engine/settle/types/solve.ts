@@ -40,6 +40,28 @@ export interface DerivedAdvance {
 }
 
 /**
+ * The occurrences one Solve computed or changed, each named by the canonical pointer of its
+ * projected field. Membership is the journal; iteration order follows the computation and carries
+ * no meaning, so a reader orders the members by its own key.
+ */
+export interface SolveJournal {
+  /**
+   * Occurrences whose projected field was computed in this Solve, in any of its layouts: bound
+   * by the projector, refreshed by a branch repair, or reassembled from a reopened container row.
+   * A field backed by its checkpoint row without recomputation is absent.
+   */
+  readonly computed: ReadonlySet<string>;
+  /** Targets of the gate and formula registers whose value changed in this Solve. */
+  readonly registerTargets: ReadonlySet<string>;
+  /** Live occurrences whose lifetime the preceding row directory did not hold. */
+  readonly entered: ReadonlySet<string>;
+  /** Lifetimes live in the preceding row directory and absent now, by their preceding pointer. */
+  readonly departed: ReadonlySet<string>;
+  /** Lifetimes live in both whose publication position holds another lifetime than before. */
+  readonly moved: ReadonlySet<string>;
+}
+
+/**
  * Complete calculation or budget diagnostic, with evaluation outcomes in occurrence order.
  * The operation compares completed solutions using their published readings.
  */
@@ -55,6 +77,12 @@ export type SolveResult = Readonly<{
         readonly view: SolvedView;
         /** Effective formula results and memory advances for the completed solution. */
         readonly derivedAdvance: readonly DerivedAdvance[];
+        /**
+         * The occurrences this Solve computed and the directory and register changes it made.
+         * The product's Solve always returns it; only a comparison solver that the schedule
+         * judges substitute for `solve` (the frozen copy) keeps no journal and leaves it out.
+         */
+        readonly journal?: SolveJournal;
         /** Ordered lineage changes. A recursive demand is charged before its resulting creation. */
         readonly lineageAdvances: readonly (
           | {

@@ -251,6 +251,7 @@ export const settleLayout = (
       else if (!nextAttempt && (cell && cell.proof <= 0 ||
         member.kind === 'gate' && state.decisions.readCandidate(member.rule.key)?.hasFreshInputs))
         nextAttempt = 'uncertified sweep';
+      if (changed) for (const target of member.targets) state.journal?.registerTargets.add(target);
       if (changed || result.exhausted)
         for (const reader of graph.readers[ordinal])
           queue.enqueue(reader, result.exhausted ? 'blocked predecessor' : 'changed predecessor');

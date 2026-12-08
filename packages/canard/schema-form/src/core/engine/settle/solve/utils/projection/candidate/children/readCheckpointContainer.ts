@@ -147,6 +147,7 @@ export function readCheckpointContainer(
   const target = rule && facts.declarations.find(({ role }) => role === 'declaration');
   const choiceFacts = rule && target ? { ...facts, defaultChoice: { rule, target } } : facts;
   const projected = bindProjectedSchema(choiceFacts, assembly);
+  state.journal?.computed.add(pointer);
   const recipes = ensureProjectionRecipes(state.computed);
   recipes.set(projected, {
     get gateKeys() {
