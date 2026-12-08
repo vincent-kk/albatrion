@@ -1,6 +1,7 @@
 import type { SettlementInput } from '../../../../settle/types/operation';
 import type { SettlementState } from '../../../../settle/types/settlementState';
 import type { SolveInput, SolveResult } from '../../../../settle/types/solve';
+import type { ProjectedField } from '../../../../settle/solve/types/projectedField';
 
 /** One completed or failed Solve as the probe saw it. */
 export interface ObservedSolve {
@@ -16,6 +17,18 @@ export interface ObservedSolve {
   readonly registerTargets: ReadonlySet<string>;
 }
 
+/** One flag (host, schema path) the view's evaluator computed, memo hits excluded. */
+export interface ObservedFlag {
+  /** Projection root the evaluator reads the output from. */
+  readonly root: ProjectedField;
+  /** Control host the expression is resolved against. */
+  readonly host: string;
+  /** Authored schema path of the expression. */
+  readonly schemaPath: string;
+  /** The expression's authored dependencies, unresolved. */
+  readonly dependencies: readonly string[];
+}
+
 /** Listeners and the Solve-local record shared by the engine mocks of one test worker. */
 export const engineProbe: {
   /** Projected fields created at a computing site since the current Solve started. */
@@ -28,6 +41,8 @@ export const engineProbe: {
   registerTargets?: Set<string>;
   /** The unwrapped Solve, for a fresh evaluation that no listener observes. */
   actualSolve?: (input: SolveInput) => SolveResult;
+  /** Called before each flag evaluation the probe records in `flagHosts`. */
+  onFlagEvaluate?: (flag: ObservedFlag) => void;
   /** Called after every Solve made by an operation. */
   onSolve?: (solve: ObservedSolve) => void;
   /** Called when a Solve starts, before any projection. */
@@ -50,5 +65,6 @@ export function disarmEngineProbe(): void {
   engineProbe.onOperation = undefined;
   engineProbe.onOperationStart = undefined;
   engineProbe.onDelivery = undefined;
+  engineProbe.onFlagEvaluate = undefined;
   engineProbe.isContainerRowComputed = undefined;
 }

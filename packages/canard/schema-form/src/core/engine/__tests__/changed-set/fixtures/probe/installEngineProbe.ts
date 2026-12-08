@@ -112,6 +112,7 @@ vi.mock(
       ...args
     ) => {
       const evaluator = actual.createFlagEvaluator(...args);
+      const [root, , expressions] = args;
       const seen = new Set<string>();
       const hosts = engineProbe.flagHosts;
       return {
@@ -123,6 +124,12 @@ vi.mock(
           if (!seen.has(key)) {
             seen.add(key);
             hosts?.push(host);
+            engineProbe.onFlagEvaluate?.({
+              root,
+              host,
+              schemaPath,
+              dependencies: expressions.get(schemaPath)?.dependencies ?? [],
+            });
           }
           return evaluator.evaluate(schemaPath, host, declaration);
         },
