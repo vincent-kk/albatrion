@@ -1,5 +1,7 @@
 import { EMPTY_ARRAY, EMPTY_OBJECT } from '@winglet/common-utils/constant';
 
+import { sameModelValue } from '../../../../settle/utils/readings/sameModelValue';
+
 import { createReplayModelValues } from './createReplayModelValues';
 import { readReplayEngineContainer } from './readReplayEngineContainer';
 import type { ReplayModelValueAudit } from './types/ReplayModelValueAudit';
@@ -41,7 +43,7 @@ export function createTaintJudge(scene: ReplayScene, collectProvenance?: true) {
   const nodes: object[] = [];
   const crossings: TaintCrossing[] = [];
   let step = 0;
-  /** The caller's own context for the current step: the mount's, then each context operation's value. */
+  /** The caller context from mount or the last request that changed its value. */
   let callerContext: unknown = scene.context;
   /** Where a node hands out a context other than the caller's own object while the caller supplied one. */
   const contextMismatches: string[] = [];
@@ -215,7 +217,8 @@ export function createTaintJudge(scene: ReplayScene, collectProvenance?: true) {
       for (const [, internal] of fresh) allowSchemas(internal, visited);
       for (const [label, internal] of fresh) collect(internal, `step ${step} ${label}`);
       const operation = step > 0 ? scene.operations?.[step - 1] : undefined;
-      if (operation?.kind === 'context') callerContext = operation.value;
+      if (operation?.kind === 'context' && !sameModelValue(operation.value, callerContext))
+        callerContext = operation.value;
       const seen = new WeakSet<object>();
       for (const node of nodes) {
         const path = String(Reflect.get(node, 'path'));
