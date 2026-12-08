@@ -8,7 +8,10 @@ import { placeBorrowParts } from './generateBorrowReplays/placeBorrowParts';
 
 /**
  * Compose a valid authored schema and state-aware sequence from one reproducible seed.
- * The root record and one stable observation holder supply the judge's load and borrow probes.
+ * The root always includes an observation holder with three fields (tick, open
+ * and box). A first load opens the box; the five shared actions are context,
+ * interaction, tick write, load and validate. Placements have at most two
+ * levels, and a nested record placement contributes one member.
  * @param seed - Nonnegative safe integer folded into the replay-local random stream
  * @param size - Upper bound on independently drawn root entries, at least two
  * @returns A replay scene with occurrence and placement inventories for the coverage census
