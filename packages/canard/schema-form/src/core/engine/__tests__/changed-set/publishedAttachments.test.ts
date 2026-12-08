@@ -1,4 +1,4 @@
-// Every published reading that has attachments has its entry in `readingAttachments`, so the keep
+// Every published reading that has attachments has them in its held result (`readFieldResult`), so the keep
 // decision of the next Solve never reads a missing entry as "no attachments". On corpus K and the
 // scene Y scenes, after every Solve, for each live reading of the view: when the reading lists inject
 // declarations or the view holds a reset of its lifetime, its entry exists; the entry's injects are
@@ -6,7 +6,7 @@
 // entries the view publishes for that lifetime, in order.
 import { expect, it, vi } from 'vitest';
 
-import { readingAttachments } from '../../settle/solve/utils/view/readingAttachments';
+import { readFieldResult } from '../../settle/solve/utils/view/fieldResults';
 import type { SolvedView } from '../../settle/types/solvedState';
 import { createCorpus } from './fixtures/corpus/createCorpus';
 import { runScene } from './fixtures/corpus/runScene';
@@ -53,7 +53,7 @@ it('every published reading with attachments has its entry, equal to what the vi
       for (const reading of view.fields.values()) {
         readings++;
         const where = `${scene.name} ${reading.context.dataPath || '/'}`;
-        const entry = readingAttachments.get(reading);
+        const entry = readFieldResult(view.fields, reading.instance)?.attachments;
         const declarations = reading.injectDeclarations;
         const ownInjects = injects.filter(({ rule }) => rule.instance === reading.instance);
         const ownResets = resetInteraction.filter(({ rule }) => rule.instance === reading.instance);

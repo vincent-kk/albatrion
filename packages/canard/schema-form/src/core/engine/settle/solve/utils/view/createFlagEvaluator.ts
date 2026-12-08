@@ -30,8 +30,17 @@ export interface FlagEvaluator {
     host: string,
     declaration: PropertyDeclaration,
   ) => boolean | undefined;
-  /** Outcomes in evaluation order, a success included so that it clears an earlier failure. */
-  readonly evaluations: readonly DeclarationEvaluation[];
+  /**
+   * Name each outcome by its host's lifetime once the walk is complete, since a host the walk
+   * creates is published only after its own flags are read.
+   * @param instances - Lifetimes by pointer, read through the completed walk's results
+   * @returns Outcomes in evaluation order, a success included so that it clears an earlier failure;
+   * an outcome whose host has no lifetime is not reported
+   * @throws Error when a failed flag's host has no live occurrence in the projected tree
+   */
+  readonly readEvaluations: (
+    instances: Pick<ReadonlyMap<string, InstanceId>, 'get'>,
+  ) => DeclarationEvaluation[];
 }
 
 /**
@@ -39,17 +48,20 @@ export interface FlagEvaluator {
  * @param root - Solution with published output and typed host addresses
  * @param context - Form context of the same solution
  * @param expressions - Compiled controls by authored schema path
- * @param instances - Lifetimes by pointer, holding each host before its targets are read
  * @returns Evaluator whose outcomes the caller reports with the solution
  */
 export const createFlagEvaluator = (
   root: ProjectedField,
   context: FormContext,
   expressions: ReadonlyMap<string, BlueprintExpression>,
-  instances: ReadonlyMap<string, InstanceId>,
 ): FlagEvaluator => {
   const results = new Map<string, boolean | undefined>();
-  const evaluations: DeclarationEvaluation[] = [];
+  const outcomes: {
+    schemaPath: string;
+    host: string;
+    declaration: PropertyDeclaration;
+    error: SchemaFormError | undefined;
+  }[] = [];
   const evaluate: FlagEvaluator['evaluate'] = (schemaPath, host, declaration) => {
     const key = JSON.stringify([host, schemaPath]);
     if (results.has(key)) return results.get(key);
@@ -76,21 +88,23 @@ export const createFlagEvaluator = (
         );
       }
     results.set(key, value);
-    const instance = instances.get(host);
-    if (expression && instance !== undefined) {
-      const evaluation = { declaration: schemaPath, instance };
-      if (error) {
-        const field = findProjectedField(root, host);
-        if (!field) throw new Error(`Missing flag occurrence at ${host}`);
-        evaluations.push({
-          ...evaluation,
-          error,
-          reportingDeclaration: declaration,
-          occurrence: field.source.path,
-        });
-      } else evaluations.push({ ...evaluation, error });
-    }
+    if (expression) outcomes.push({ schemaPath, host, declaration, error });
     return value;
   };
-  return { evaluate, evaluations };
+  const readEvaluations: FlagEvaluator['readEvaluations'] = (instances) =>
+    outcomes.flatMap<DeclarationEvaluation>(({ schemaPath, host, declaration, error }) => {
+      const instance = instances.get(host);
+      if (instance === undefined) return [];
+      const evaluation = { declaration: schemaPath, instance };
+      if (!error) return [{ ...evaluation, error }];
+      const field = findProjectedField(root, host);
+      if (!field) throw new Error(`Missing flag occurrence at ${host}`);
+      return [{
+        ...evaluation,
+        error,
+        reportingDeclaration: declaration,
+        occurrence: field.source.path,
+      }];
+    });
+  return { evaluate, readEvaluations };
 };

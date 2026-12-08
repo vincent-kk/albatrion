@@ -96,6 +96,10 @@ export class CheckpointRows {
   private readonly __order__;
   /** Lifetimes actually published by this layout, independent of earlier liveness. */
   private readonly __published__ = new Set<InstanceId>();
+  /** The close's second set: the lifetimes live in the preceding view, whatever this directory opened on. */
+  private __previouslyLive__: ReadonlySet<InstanceId> | undefined;
+  /** Lifetimes of the second set this layout published. */
+  private __publishedPreviouslyLive__ = 0;
   /** At least one publication position now differs from the earlier order. */
   private __changesOrder__ = false;
   /** Number of distinct live lifetimes in the current layout. */
@@ -316,6 +320,7 @@ export class CheckpointRows {
     }
     if (previous === undefined) {
       this.__published__.add(reading.instance);
+      if (this.__previouslyLive__?.has(reading.instance)) this.__publishedPreviouslyLive__++;
       const ordinal = this.__liveCount__++;
       const changesPosition = this.__order__.read(ordinal) !== reading.instance;
       if (changesPosition) {
@@ -342,6 +347,19 @@ export class CheckpointRows {
    */
   hasReading(instance: InstanceId): boolean {
     return this.__published__.has(instance);
+  }
+
+  /**
+   * Name the close's second set before the view publishes: the lifetimes live in the preceding view.
+   * @param previouslyLive - The Solve input's previously live lifetimes
+   */
+  retireFrom(previouslyLive: ReadonlySet<InstanceId>): void {
+    this.__previouslyLive__ = previouslyLive;
+  }
+
+  /** Whether a lifetime of the second set was not published, so the close retires it. */
+  get retiresPreviouslyLive(): boolean {
+    return (this.__previouslyLive__?.size ?? 0) > this.__publishedPreviouslyLive__;
   }
 
   /**

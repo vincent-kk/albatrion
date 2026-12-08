@@ -7,7 +7,6 @@ import type { DeclarationEvaluation } from '../../../types/settlementFailure';
 import type { DerivedAdvance, SolveInput, SolveResult } from '../../../types/solve';
 import type {
   FieldReading,
-  InjectAttachment,
   SolvedView,
 } from '../../../types/solvedState';
 import type {
@@ -36,7 +35,9 @@ import { readDepartureSettings } from './readDepartureSettings';
 import { readDerivedAdvance } from './readDerivedAdvance';
 import { readFieldSettings } from './readFieldSettings';
 import { readPresentationFlags } from './readPresentationFlags';
-import { readingAttachments } from './readingAttachments';
+import { holdFieldResult, readFieldResult } from './fieldResults';
+import { type FieldContributor, mergeFieldResults } from './mergeFieldResults';
+import { createInstancesByPath } from './createInstancesByPath';
 
 /** Flags of a reading that is never published, because its field is not live. */
 const UNPUBLISHED_FLAGS = Object.freeze({
@@ -55,8 +56,9 @@ type LineageAdvance = Extract<
  * Attach canonical identities and metadata to the projected tree.
  * Captured facts reproduce the projection's ordered reads, with the same lazy
  * default proposals and attachment identities throughout this solution. Every live reading
- * is built and compared with the preceding view's reading of the same lifetime; when every
- * member is equal the held reading and its attachments are published.
+ * is built and compared with the result the preceding view holds for the same lifetime; when
+ * every member is equal the held result is published. The attachment and terminal-source lists
+ * are merged from the results in the contributor order.
  * @param input - Incoming instance supply and working form context
  * @param solution - Complete projection, graph and charged recursive requests
  * @returns Published solution, canonical allocation facts, the flag evaluations of the solution
@@ -69,7 +71,7 @@ export const collectSolvedView = (
   view: SolvedView;
   lineageAdvances: readonly LineageAdvance[];
   nextInstance: InstanceId;
-  instancesByPath: ReadonlyMap<string, InstanceId>;
+  instancesByPath: Pick<ReadonlyMap<string, InstanceId>, 'get'>;
   instancesBySlot: CheckpointRows['bindings'];
   flagEvaluations: readonly DeclarationEvaluation[];
   derivedAdvance: readonly DerivedAdvance[];
@@ -82,27 +84,17 @@ export const collectSolvedView = (
   let loadStrategies: Map<string, FieldReading['strategy']> | undefined;
   let strategyOpenings: StrategyOpening[] | undefined;
   let activeOpeningLoads: Set<LoadProtection> | undefined;
-  let terminalSources:
-    | Map<string, NonNullable<FieldReading['terminalSource']>>
-    | undefined;
   const expressions = readExpressionIndex(input.blueprint);
-  const injects: InjectAttachment[] = [];
-  const resets: SolvedView['resetInteraction'][number][] = [];
+  const contributors: FieldContributor[] = [];
   const lineageAdvances: LineageAdvance[] = [];
-  const instancesByPath = new Map<string, InstanceId>();
   const instancesBySlot = checkpoint.bindings;
   const advanceDepths: DerivedAdvance[][] = [];
   const collectsAdvances = solution.exhausted.length === 0 &&
     !solution.lineageFailure && !solution.arrayFailure;
-  let unmatchedLifetimes = input.previouslyLiveInstances.size;
   const heldReadings = input.canonicalBindings?.previous?.fields;
   const changed = new Map<InstanceId, readonly (keyof FieldReading)[]>();
-  const flagEvaluator = createFlagEvaluator(
-    root,
-    input.context,
-    expressions,
-    instancesByPath,
-  );
+  checkpoint.retireFrom(input.previouslyLiveInstances);
+  const flagEvaluator = createFlagEvaluator(root, input.context, expressions);
   const pending: {
     field: ProjectedField;
     parent?: Pick<FieldReading, 'instance' | 'output' | 'localOutput'>;
@@ -146,8 +138,6 @@ export const collectSolvedView = (
     }
     const instance = existing ?? nextInstance++;
     if (!field.isLive) instancesBySlot.set(source.slot, instance);
-    if (field.isLive || !instancesByPath.has(field.pointer))
-      instancesByPath.set(field.pointer, instance);
     const demand = demands?.get(source.slot);
     const lineage = inheritLineage(input, source, current.lineage, demand);
     if (demand && !charged.has(source.slot)) {
@@ -212,7 +202,6 @@ export const collectSolvedView = (
     const heldKey = input.memory.get(instance)?.derivedKey;
     let isOverwritten = current.isOverwritten;
     if (collectsAdvances && field.isLive && !checkpoint.hasReading(instance)) {
-      if (input.previouslyLiveInstances.has(instance)) unmatchedLifetimes--;
       const advance = readDerivedAdvance(field, instance, heldKey, computation, isOverwritten);
       if (advance) {
         (advanceDepths[source.path.length] ??= []).push(advance);
@@ -278,27 +267,24 @@ export const collectSolvedView = (
         strategy: field.strategy,
         departure: readDepartureSettings(field, expressions),
       });
-      const held = heldReadings?.get(instance);
-      const heldEntry = held && readingAttachments.get(held);
-      const unequal = compareFieldReading(held, built, { held: heldEntry, built: attachments });
-      const isKept = held !== undefined && unequal.length === 0;
-      const published = isKept ? held : built;
-      const publishedAttachments = isKept ? heldEntry : attachments;
-      if (!isKept) changed.set(instance, unequal);
-      parentReading = published;
+      const held = readFieldResult(heldReadings, instance);
+      const unequal = compareFieldReading(held?.reading, built, {
+        held: held?.attachments,
+        built: attachments,
+      });
+      const result = held && unequal.length === 0
+        ? held : { reading: built, ...(attachments && { attachments }) };
+      if (result !== held) changed.set(instance, unequal);
+      parentReading = result.reading;
       checkpoint.publish(
         field,
         input.canonicalBindings && source.instance === instance
           ? source : checkpoint.readInstalledSource(source.slot),
-        published,
+        result.reading,
       );
-      if (publishedAttachments?.injects)
-        for (const attachment of publishedAttachments.injects) injects.push(attachment);
-      if (publishedAttachments?.resets)
-        for (const attachment of publishedAttachments.resets) resets.push(attachment);
-      if (publishedAttachments) readingAttachments.set(published, publishedAttachments);
-      if (published.terminalSource)
-        (terminalSources ??= new Map()).set(source.slot, published.terminalSource);
+      holdFieldResult(result);
+      if (result.attachments || result.reading.terminalSource)
+        contributors.push({ instance, slot: source.slot });
     }
     const canAllocate =
       current.canAllocate &&
@@ -316,8 +302,10 @@ export const collectSolvedView = (
       });
   }
   const fields = new CheckpointReadings(checkpoint.finishCoordinates(), instancesBySlot);
+  const { injects, resets, terminalSources } = mergeFieldResults(contributors, fields);
+  const instancesByPath = createInstancesByPath(root, instancesBySlot);
   const derivedAdvance = advanceDepths.flat();
-  if (collectsAdvances && unmatchedLifetimes > 0)
+  if (collectsAdvances && checkpoint.retiresPreviouslyLive)
     for (const instance of input.previouslyLiveInstances)
       if (!fields.has(instance) && input.memory.get(instance)?.derivedKey !== undefined)
         derivedAdvance.push({ instance, key: undefined });
@@ -384,7 +372,7 @@ export const collectSolvedView = (
     nextInstance,
     instancesByPath,
     instancesBySlot,
-    flagEvaluations: flagEvaluator.evaluations,
+    flagEvaluations: flagEvaluator.readEvaluations(instancesByPath),
     derivedAdvance,
     changed,
   };
