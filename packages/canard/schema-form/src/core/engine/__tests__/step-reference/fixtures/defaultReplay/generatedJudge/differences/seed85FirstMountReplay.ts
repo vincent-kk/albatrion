@@ -1,6 +1,6 @@
 import type { ReplayScene } from '../../types';
 
-/** Reduced first mount of Round 2 seed 85. Its internal alias channel is released on the unit branch. */
+/** Reduced first mount of seed 85 with differing internal alias numbers. */
 export const seed85FirstMountReplay: ReplayScene = {
   "schema": {
     "type": "object",

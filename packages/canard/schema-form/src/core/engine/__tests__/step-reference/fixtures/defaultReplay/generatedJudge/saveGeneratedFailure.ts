@@ -16,7 +16,7 @@ import type { GeneratedReplayDifference } from './readGeneratedReplayDifferences
  * @param original - Exact differences from the original scene
  * @param arms - Current and reference results of the reduced replay
  * @param folder - Optional existing directory for detailed evidence
- * @returns A test error with a pasteable scene and readable operands
+ * @returns A test error listing original channels with the pasteable witness and its operands
  */
 export function saveGeneratedFailure(
   name: string, scene: ReplayScene, reduced: readonly GeneratedReplayDifference[],
@@ -36,5 +36,6 @@ export function saveGeneratedFailure(
           replay: readGeneratedReplayArtifact(arms[arm]),
         }, { depth: null, maxArrayLength: null, maxStringLength: null }) + '\n');
   }
-  return new Error(`${name}\n${literal}\nDiffering operands in the reduced replay:\n${formatBorrowReplayLiteral(reduced)}`);
+  const channels = [...new Set(original.map(({ channel }) => channel))];
+  return new Error(`${name}\nOriginal failing channels: ${channels.join(", ")}\n${literal}\nDiffering operands in the reduced replay:\n${formatBorrowReplayLiteral(reduced)}`);
 }

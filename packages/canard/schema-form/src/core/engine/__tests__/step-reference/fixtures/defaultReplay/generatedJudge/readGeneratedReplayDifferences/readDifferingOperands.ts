@@ -13,7 +13,13 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && Object.getPrototypeOf(value) === Object.prototype;
 }
 
-/** @param row - Compared operands at this path. @param property - Decode structural capture leaves. */
+/**
+ * Yield operand differences down to array entries or plain record keys.
+ * @param row - Compared operands at the current channel and escaped pointer
+ * @param property - Decode JSON strings at structural capture entries
+ * @param descendRecords - Traverse plain records to expose their missing keys or unequal values
+ * @returns An ordered iterator of unequal operands and their exact paths
+ */
 export function* readDifferingOperands(row: GeneratedReplayDifference, property: boolean, descendRecords?: true): IterableIterator<GeneratedReplayDifference> {
   const { actual, expected, path } = row;
   if (isDeepStrictEqual(actual, expected)) return;
