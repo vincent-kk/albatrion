@@ -28,6 +28,7 @@ export async function buildReachedViewTrial(baseline?: string): Promise<typeof m
   const packageRoot = fileURLToPath(new URL('../../../../../../../', import.meta.url));
   const runner = fileURLToPath(new URL('./measureReachedView.ts', import.meta.url));
   const state = fileURLToPath(new URL('./reachedViewTrialState.ts', import.meta.url));
+  const classify = fileURLToPath(new URL('./classifyRowRewrite.ts', import.meta.url));
   const priorObserver = fileURLToPath(new URL('../observePriorLiveIterations.ts', import.meta.url));
   const pageVersion = join(settle, 'solve/utils/checkpoint/PageVersion.ts');
   const virtual = '\0reached-view-trial';
@@ -194,6 +195,19 @@ export async function buildReachedViewTrial(baseline?: string): Promise<typeof m
               }
               this.__liveCount__ = end;`);
           } else {
+            const rewrite = '    const working = this.__rows__.read(address);\n    if (this.__previous__) this.__invalidatePublication__(address);';
+            replace(rewrite, `
+              if (reachedViewTrialState.current && previousRow) {
+                const cause = classifyRowRewrite(previousRow, {
+                  source, template: field.template, entry: field.entry, ordinal, publicChildren: publicRange,
+                  equationChildren: equationRange, flags: previousRow.flags & ~OccurrenceFlag.LocalReading, alternate,
+                }, (previousRow.flags & ~OccurrenceFlag.LocalReading) === flags &&
+                  (previousRow.bindings ? matchesStoredPublicationBindings(previousRow.bindings, declarations) : sameBinding) &&
+                  sameCheckpointLineage(previousRow.lineage, routes?.lineage));
+                if (cause === 'range') reachedViewTrialState.current.rowsRewrittenForRangeIdentity++;
+                else if (cause === 'source') reachedViewTrialState.current.rowsRewrittenForEqualSource++;
+              }
+${rewrite}`);
             const retire = 'for (const instance of departed) {';
             replace(retire, `${retire}
               if (reachedViewTrialState.current) reachedViewTrialState.current.departedRows++;`);
@@ -503,7 +517,9 @@ export async function buildReachedViewTrial(baseline?: string): Promise<typeof m
             if (contribution && !edited && reachedViewTrialState.current && reachedViewTrialState.nativeDepth)
               reachedViewTrialState.current.nativePagedOpens++;`);
         } else return undefined;
-        return `import { reachedViewTrialState } from ${JSON.stringify(state)};\n${observed}`;
+        const classifier = observed.includes('classifyRowRewrite(')
+          ? `import { classifyRowRewrite } from ${JSON.stringify(classify)};\n` : '';
+        return `${classifier}import { reachedViewTrialState } from ${JSON.stringify(state)};\n${observed}`;
       },
     }],
   });

@@ -3,6 +3,7 @@ import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSO
 import type { AuthoredSchema } from '../../../../types/jsonSchema';
 import { ValidationMode } from '../../../../types/state';
 import type { ReachedViewEdit } from './ReachedViewEdit';
+import { mountChildRangeEdit } from './mountChildRangeEdit';
 import { mountFlagExtentEdit } from './mountFlagExtentEdit';
 import { mountFlagRecordsEdit } from './mountFlagRecordsEdit';
 import { mountFormulaRecordsEdit } from './mountFormulaRecordsEdit';
@@ -25,6 +26,8 @@ export function buildReachedViewEdit(
   width: number,
 ): ReachedViewEdit {
   if (scenario === 'flag-records') return mountFlagRecordsEdit(width);
+  if (scenario === 'open-boxes-under-holder' || scenario === 'wide-sibling-containers')
+    return mountChildRangeEdit(width, scenario);
   if (scenario === 'opening-before-list') return mountOpeningBeforeListEdit(width);
   if (scenario === 'subtree-reset') return mountSubtreeResetEdit(width);
   if (scenario === 'flag-extra-update' || scenario === 'flag-merge-root' || scenario === 'flag-push-items' ||

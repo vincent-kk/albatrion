@@ -67,6 +67,10 @@ export interface ReachedViewCounts {
   fieldsVisitedAfterLoadStart: number;
   /** Borrowed flag occurrences re-invoked because a recorded change reached one of their reads or their host. */
   flagOccurrencesReinvoked: number;
+  /** Rows rewritten at CheckpointRows.record where every compared fact but a child range's object is equal in content. */
+  rowsRewrittenForRangeIdentity: number;
+  /** Rows rewritten there where every compared fact but the source's object is equal, the source equal in value. */
+  rowsRewrittenForEqualSource: number;
   keyAdvances: number;
   borrowedRecords: number;
   publicationRepairIterations: number;
