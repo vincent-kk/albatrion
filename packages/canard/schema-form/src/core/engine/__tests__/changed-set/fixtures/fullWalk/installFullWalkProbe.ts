@@ -2,6 +2,7 @@
 // returns its actual result unchanged, so no product file is edited.
 import { vi } from 'vitest';
 
+import { layoutDrafts } from '../../../../settle/solve/utils/view/layoutDrafts';
 import { collectSolvedView as collectFrozenView } from './frozen/core/engine/settle/solve/utils/view/collectSolvedView';
 import {
   fullWalkProbe,
@@ -40,10 +41,52 @@ vi.mock(
       pending,
     ) => {
       const frame = actual.takeProjectedReading(pending);
-      if (frame) fullWalkProbe.frames?.push(readTakenFrame(frame));
+      if (frame && fullWalkProbe.frames) fullWalkProbe.frames.push(readTakenFrame(frame));
       return frame;
     };
     return { ...actual, takeProjectedReading };
+  },
+);
+
+// A late reader may create fields after the walk; the growth of the journal inside it is recorded.
+vi.mock(
+  '../../../../settle/solve/utils/view/captureDefaultProjection',
+  async (importOriginal) => {
+    const actual =
+      await importOriginal<
+        typeof import('../../../../settle/solve/utils/view/captureDefaultProjection')
+      >();
+    const captureDefaultProjection: typeof actual.captureDefaultProjection = (
+      ...args
+    ) => measureGrowth('captureDefaultProjection', () => actual.captureDefaultProjection(...args));
+    return { ...actual, captureDefaultProjection };
+  },
+);
+
+vi.mock(
+  '../../../../settle/solve/utils/view/collectEquationEvaluations',
+  async (importOriginal) => {
+    const actual =
+      await importOriginal<
+        typeof import('../../../../settle/solve/utils/view/collectEquationEvaluations')
+      >();
+    const collectEquationEvaluations: typeof actual.collectEquationEvaluations = (
+      ...args
+    ) => measureGrowth('collectEquationEvaluations', () => actual.collectEquationEvaluations(...args));
+    return { ...actual, collectEquationEvaluations };
+  },
+);
+
+vi.mock(
+  '../../../../settle/solve/utils/projection/findProjectedField',
+  async (importOriginal) => {
+    const actual =
+      await importOriginal<
+        typeof import('../../../../settle/solve/utils/projection/findProjectedField')
+      >();
+    const findProjectedField: typeof actual.findProjectedField = (...args) =>
+      measureGrowth('findProjectedField', () => actual.findProjectedField(...args));
+    return { ...actual, findProjectedField };
   },
 );
 
@@ -68,10 +111,12 @@ vi.mock(
       };
       fullWalkProbe.onViewStart?.(call);
       fullWalkProbe.frames = call.frames;
+      fullWalkProbe.bindings = layoutDrafts.get(solution)?.rows.bindings;
       try {
         call.product = actual.collectSolvedView(input, solution);
       } finally {
         fullWalkProbe.frames = undefined;
+        fullWalkProbe.bindings = undefined;
       }
       call.journalAtProductEnd = readJournalSizes(journal);
       if (fullWalkProbe.runsFrozenWalk !== false) {
@@ -85,13 +130,28 @@ vi.mock(
   },
 );
 
+/** Run a late reader and add the journal's computed growth inside it to the probe's record. */
+function measureGrowth<Result>(name: string, read: () => Result): Result {
+  const before = fullWalkProbe.journal?.computed.size ?? 0;
+  try {
+    return read();
+  } finally {
+    const growth = (fullWalkProbe.journal?.computed.size ?? 0) - before;
+    if (fullWalkProbe.lateGrowth && growth > 0)
+      fullWalkProbe.lateGrowth.set(name, (fullWalkProbe.lateGrowth.get(name) ?? 0) + growth);
+  }
+}
+
 /** Read the facts of one product frame without keeping the frame. */
 function readTakenFrame(frame: unknown): TakenFrame {
   const field: unknown = Reflect.get(Object(frame), 'field');
   const parent: unknown = Reflect.get(Object(frame), 'parent');
   const parentInstance: unknown =
     parent === undefined ? undefined : Reflect.get(Object(parent), 'instance');
+  const slot = String(Reflect.get(Object(Reflect.get(Object(field), 'source')), 'slot'));
   return {
+    slot,
+    bindingAtTake: fullWalkProbe.bindings?.get(slot),
     pointer: String(Reflect.get(Object(field), 'pointer')),
     isLive: Reflect.get(Object(field), 'isLive') === true,
     canAllocate: Reflect.get(Object(frame), 'canAllocate') === true,

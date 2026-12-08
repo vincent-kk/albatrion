@@ -22,6 +22,10 @@ export interface TakenFrame {
   readonly isOverwritten: boolean;
   /** Lifetime the frame names as the parent. */
   readonly parent: number | undefined;
+  /** Typed slot of the frame's field. */
+  readonly slot: string;
+  /** What the product's slot bindings answered for that slot when the frame was taken. */
+  readonly bindingAtTake: number | undefined;
 }
 
 /** One call of the product view walk, with the frozen walk run on the same solution. */
@@ -61,6 +65,10 @@ export const fullWalkProbe: {
   journal?: SolveJournalDraft;
   /** Frames of the view walk now running, when one is open. */
   frames?: TakenFrame[];
+  /** Slot bindings of the view walk now running. */
+  bindings?: { get(slot: string): number | undefined };
+  /** Journal growth inside each late reader of the running Solve, by reader name. */
+  lateGrowth?: Map<string, number>;
   /** Run the frozen walk after the product's; default true. */
   runsFrozenWalk?: boolean;
   /** A deliberate defect of the frozen walk. */
