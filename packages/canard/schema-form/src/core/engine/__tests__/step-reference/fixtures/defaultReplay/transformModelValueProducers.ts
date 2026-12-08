@@ -18,8 +18,8 @@ export function transformModelValueProducers(code: string, file: string, observe
   for (const producer of producers) {
     const { name, anchors } = producer;
     const condition = 'condition' in producer ? producer.condition : undefined;
-    for (const anchor of anchors) {
-      for (const expression of findProducedExpression(source, anchor)) {
+    for (const [anchor, expected] of anchors) {
+      for (const expression of findProducedExpression(source, anchor, expected)) {
         const start = expression.getStart(source);
         const end = expression.getEnd();
         if (inserts.has(start) || inserts.has(end))
