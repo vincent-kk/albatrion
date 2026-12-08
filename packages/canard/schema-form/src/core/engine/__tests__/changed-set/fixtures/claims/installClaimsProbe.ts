@@ -62,3 +62,19 @@ vi.mock(
     return { ...actual, replayHeldComponent };
   },
 );
+
+vi.mock(
+  '../../../../settle/solve/utils/graph/settleLayout/registers/seedChangedReaders',
+  async (importOriginal) => {
+    const actual =
+      await importOriginal<
+        typeof import('../../../../settle/solve/utils/graph/settleLayout/registers/seedChangedReaders')
+      >();
+    const seedChangedReaders: typeof actual.seedChangedReaders = (...args) => {
+      const reached = actual.seedChangedReaders(...args);
+      claimsProbe.seeds?.push(reached === undefined ? 'nothing held' : `seeds ${reached.size}`);
+      return reached;
+    };
+    return { ...actual, seedChangedReaders };
+  },
+);

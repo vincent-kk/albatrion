@@ -32,6 +32,8 @@ export const claimsProbe: {
   comparisons?: ComparisonRecord[];
   evaluations?: EvaluationRecord[];
   replays?: ReplayRecord[];
+  /** Answers of the reader seeding test, one per call: `nothing held` or `seeds <n>`. */
+  seeds?: string[];
 } = {};
 
 /**
@@ -39,7 +41,7 @@ export const claimsProbe: {
  * @returns The lists the probe fills
  */
 export function armClaimsProbe(): Required<typeof claimsProbe> {
-  const lists = { comparisons: [], evaluations: [], replays: [] };
+  const lists = { comparisons: [], evaluations: [], replays: [], seeds: [] };
   Object.assign(claimsProbe, lists);
   return lists;
 }
@@ -49,4 +51,5 @@ export function disarmClaimsProbe(): void {
   claimsProbe.comparisons = undefined;
   claimsProbe.evaluations = undefined;
   claimsProbe.replays = undefined;
+  claimsProbe.seeds = undefined;
 }
