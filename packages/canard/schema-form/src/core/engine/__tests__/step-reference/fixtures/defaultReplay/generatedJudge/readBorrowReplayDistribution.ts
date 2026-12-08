@@ -27,7 +27,7 @@ export function readBorrowReplayDistribution(seeds: readonly number[]) {
   const operationTargets: Record<string, Record<string, number>> = {};
   for (const seed of seeds) {
     const scene = generateBorrowReplays(seed);
-    schemas.add(JSON.stringify([readBorrowSchemaStructure(scene.schema), scene.occurrences]));
+    schemas.add(JSON.stringify(readBorrowSchemaStructure(scene.schema)));
     for (const feature of scene.features) count(features, feature);
     if (!scene.occurrences.includes('wide siblings')) {
       nonWideDrawn += scene.occurrences.length;
