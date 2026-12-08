@@ -155,8 +155,9 @@ export const settleLayout = (
     const derivedMembers = members.filter((member): member is DerivedEquation => member.kind === 'derived');
     const leader = component[0];
     const key = graph.readerIds[leader];
-    // A flag's change reaches its fields only through the journal (no field is projected from it),
-    // so it is compared with the decision its row holds, even where this layout opened no prefix.
+    // A flag's change reaches its fields only through the journal, so it is compared with its row's
+    // decision; a gate reads the prefix, so a layout that borrowed none names its targets again
+    // (the journals pinned by proverScenes 5c, 8 and 8b).
     const earlier = members.map((member) => member.kind === 'derived'
       ? state.computed.get(member.rule.source.slot)
       : member.kind === 'flag'
