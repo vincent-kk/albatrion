@@ -605,6 +605,11 @@ export function compileSchema(
             paths: unset.paths.map((path) => rebaseRead(path, 1)),
           };
         }
+        if (entry.controlGroup && facets.flags)
+          facets.flags = facets.flags.map((control) => ({
+            ...control,
+            hostClimb: 1,
+          }));
         if (entry.controlGroup && facets.interactionRules)
           facets.interactionRules = facets.interactionRules.map((rule) => ({
             ...rule,

@@ -1,5 +1,5 @@
 import { atOrBelow } from '../atOrBelow';
-import type { Declaration } from '../declarations';
+import type { Equation } from '../equations';
 import { keptSource } from '../keptSource';
 import { readStoredCondition } from '../readStoredCondition';
 import type { Projection } from '../project';
@@ -18,7 +18,7 @@ import { readsTrailingExtent } from './readsTrailingExtent';
  * @returns Facts in authored read and layout order.
  */
 export function consumedFacts(
-  rule: Declaration,
+  rule: Equation,
   fields: readonly Field[],
   projection: Projection,
   context: SolveContext,

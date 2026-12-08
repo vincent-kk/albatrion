@@ -3,7 +3,7 @@ import { arrayReadScopes } from './arrayReadScopes';
 import type { ArrayReadScope } from './arrayReadScopes';
 import { atOrBelow } from './atOrBelow';
 import { canChangeTypes } from './canChangeTypes';
-import type { Declaration } from './declarations';
+import type { Equation } from './equations';
 import { readNodeType } from './readNodeType';
 import type { Field } from './types';
 
@@ -25,10 +25,10 @@ interface Component {
  * @param fields - Layout used to locate reads hidden by array trimming.
  * @param deferToDefaults - Whether selected defaults can suspend a derived rule.
  * @param checksInitialType - Whether selected kinds can protect an initial source.
- * @returns Declaration predecessors, their components and whether any reads can be trimmed.
+ * @returns Equation predecessors, their components and whether any reads can be trimmed.
  */
 export function components(
-  declarations: Declaration[],
+  declarations: Equation[],
   fields: readonly Field[],
   deferToDefaults?: (path: string) => boolean,
   checksInitialType?: (path: string) => boolean,
@@ -71,20 +71,23 @@ export function components(
 
 /**
  * Test whether reading the writer's effect needs its final contribution.
- * @param reader - Declaration consuming outputs or selectors.
- * @param writer - Declaration that can influence them.
+ * @param reader - Equation consuming outputs or selectors.
+ * @param writer - Equation that can influence them.
  * @param scopes - Array suffixes that can suppress each read path.
  * @param deferToDefaults - Whether a gate selecting a default affects its formula.
  * @param checksInitialType - Whether a type gate can change load protection.
  * @returns Whether the writer must precede the reader outside a loop.
  */
 function reads(
-  reader: Declaration,
-  writer: Declaration,
+  reader: Equation,
+  writer: Equation,
   scopes: ReadonlyMap<string, readonly ArrayReadScope[]>,
   deferToDefaults: ((path: string) => boolean) | undefined,
   checksInitialType: ((path: string) => boolean) | undefined,
 ): boolean {
+  if (writer.kind === 'flag') return false;
+  if (reader.kind === 'flag' && readsTargetSelection(reader, writer))
+    return true;
   if (readsAncestorStrategy(reader, writer)) return true;
   if (
     writer.changes.some((field) =>
@@ -137,15 +140,31 @@ function reads(
 }
 
 /**
+ * Order a flag after every declaration that can change the liveness or selection of a field it is declared for.
+ * @param reader - Flag equation whose targets combine its result.
+ * @param writer - Gate or formula that precedes it.
+ * @returns Whether the writer admits, selects or reshapes a target or one of its ancestors.
+ */
+function readsTargetSelection(
+  reader: Extract<Equation, { kind: 'flag' }>,
+  writer: Exclude<Equation, { kind: 'flag' }>,
+): boolean {
+  return reader.targets.some(({ field: target }) =>
+    writer.kind === 'gate'
+      ? writer.branches.some((branch) =>
+          branch.some(({ field }) => atOrBelow(field.path, target.path)),
+        )
+      : writer.field !== target && atOrBelow(writer.field.path, target.path),
+  );
+}
+
+/**
  * Order a child rule after selections that can make its ancestor opaque.
  * @param reader - Rule attached to a field inside the potential boundary.
  * @param writer - Rule that selects the strategy or deciding row.
  * @returns Whether the reader's existence depends on the writer.
  */
-function readsAncestorStrategy(
-  reader: Declaration,
-  writer: Declaration,
-): boolean {
+function readsAncestorStrategy(reader: Equation, writer: Equation): boolean {
   const target =
     reader.kind === 'gate' ? reader.branches[0][0]?.field : reader.field;
   if (!target || writer.kind !== 'gate') return false;
@@ -177,7 +196,7 @@ function stronglyConnected(edges: number[][]): number[][] {
 
   /**
    * Find one declaration's reachability and close any completed group.
-   * @param member - Declaration currently visited.
+   * @param member - Equation currently visited.
    */
   function visit(member: number): void {
     index[member] = low[member] = next++;

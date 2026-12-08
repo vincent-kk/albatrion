@@ -1,7 +1,7 @@
 import { atOrBelow } from './atOrBelow';
 import { CHARGE_BUDGET } from './chargeBudget';
 import { components } from './components';
-import { declarations } from './declarations';
+import { type Equation, equations } from './equations';
 import type { initialSources } from './initialSources';
 import { keptSource } from './keptSource';
 import { project } from './project';
@@ -29,12 +29,15 @@ import {
 } from './solve/evaluateTupleElement';
 import { isConstantAdmission } from './solve/isConstantAdmission';
 import { occurrenceIdentity } from './solve/occurrenceIdentity';
+import { publishFlags } from './solve/publishFlags';
 import { sameConsumedFact } from './solve/sameConsumedFact';
 import { solveFacts } from './solveFacts';
-import type { TraceListener } from './traceTypes';
+import type { FlagCall, TraceListener } from './traceTypes';
 import type {
   DeclarationFailure,
   Field,
+  FlagControl,
+  FlagEntry,
   FormContext,
   Key,
   Reading,
@@ -92,6 +95,8 @@ export interface SolveContext {
   ) => boolean;
   /** Optional observation of the actual Solve graph and effects. */
   trace?: TraceListener;
+  /** Successful flag results of this operation and the last published Solve, reused when their facts agree. */
+  flagRegister?: Map<string, FlagEntry>;
 }
 
 /** Last distinct input tuple and spent evaluations of a loop member in this Solve. */
@@ -114,13 +119,15 @@ export interface Solved {
   /** Reading and selection projection at the stopping point. */
   projection: Projection;
   /** Bound declaration equations in authored order. */
-  rules: ReturnType<typeof declarations>;
+  rules: ReturnType<typeof equations>;
   /** Direct Solve predecessors indexed by equation ordinal. */
   edges: ReturnType<typeof components>['edges'];
   /** Whether a loop input opened a branch that needs another layout pass. */
   needsLayout?: true;
   /** Members of the exhausted Solve loop, when applicable. */
   error?: Result['error'];
+  /** Successful flag results evaluated or reused in this layout, keyed like the register. */
+  flagEntries?: Map<string, FlagEntry>;
 }
 
 /**
@@ -138,7 +145,10 @@ export function solve(
   const { loopBudget: budget, tupleEvaluations, completedLoops } = registers;
   const completed: CompletedLoop[] = [];
   registers.completedLoops = completed;
-  const rules = declarations(fields);
+  const rules = equations(fields);
+  const flagResults = new Map<number, Map<FlagControl, boolean>>();
+  const flagEntries = new Map<string, FlagEntry>();
+  const flagCalls: FlagCall[] = [];
   const effects: Effects = {
     gates: new Map(),
     computed: new Map(),
@@ -160,12 +170,12 @@ export function solve(
   ) {
     for (const ordinal of context.shuffle(rules.map((_, index) => index)))
       effects.gates.set(ordinal, evaluateGate(rules[ordinal], []));
-    const result = {
+    const result = finish({
       effects,
       projection: project(fields, effects, context.closing),
       rules,
       edges: rules.map(() => []),
-    };
+    });
     context.trace?.(solveFacts(rules, [], [], result));
     return result;
   }
@@ -222,7 +232,7 @@ export function solve(
         component.members.flatMap((index) => rules[index].reads),
       )
     )
-      return { effects, projection, rules, edges, needsLayout: true };
+      return finish({ effects, projection, rules, edges, needsLayout: true });
     const topology = topologies[next];
     const inputs = component.members.map((index) =>
       consumedFacts(rules[index], fields, projection, context, read, hasTrailingScopes),
@@ -264,19 +274,88 @@ export function solve(
         instance: rules[index].field.slot.instance,
         declaration: rules[index].order,
       }));
-    const result: Solved = {
+    const result = finish({
       effects,
       projection,
       rules,
       edges,
       error: { kind: 'solve', members },
-    };
+    });
     context.trace?.(solveFacts(rules, graph, swept, result));
     return result;
   }
-  const result = { effects, projection, rules, edges };
+  const result = finish({ effects, projection, rules, edges });
   context.trace?.(solveFacts(rules, graph, swept, result));
   return result;
+
+  /**
+   * Publish the flags of the final projection, report the flag calls and attach the reusable results.
+   * @param solved - Result of this layout.
+   * @returns The same result with its flag entries.
+   */
+  function finish(solved: Solved): Solved {
+    publishFlags(solved.projection, fields, flagResults);
+    if (context.trace && rules.some(({ kind }) => kind === 'flag'))
+      context.trace({ kind: 'flags', calls: flagCalls });
+    return flagEntries.size > 0 ? { ...solved, flagEntries } : solved;
+  }
+
+  /**
+   * Evaluate a flag equation where a field that selects it is live, or reuse its successful result.
+   * @param rule - Flag equation at its host.
+   * @returns Always false: a flag changes no register another declaration reads.
+   */
+  function evaluateFlag(rule: Extract<Equation, { kind: 'flag' }>): false {
+    const selecting = rule.targets.filter(
+      ({ field, control }) =>
+        projection.bySlot.get(field.slot.id)?.isLive === true &&
+        projection.selected.get(field.slot.id)?.flags?.includes(control),
+    );
+    if (selecting.length === 0) return false;
+    const { field: host, schemaPath, expression } = rule;
+    const inputs = rule.reads.map((path) => read(path, host));
+    const facts = [host.path, rule.reads, inputs];
+    const key = host.slot.instance + '\0' + schemaPath;
+    let entry = context.flagRegister?.get(key);
+    if (!entry || !same(entry.facts, facts)) {
+      try {
+        entry = { facts, value: Boolean(expression.run(inputs)) };
+        flagCalls.push({
+          path: host.path,
+          instance: host.slot.instance,
+          schemaPath,
+          inputs,
+          value: entry.value,
+        });
+        context.clearFailure?.(host.slot.instance, schemaPath);
+        context.flagRegister?.set(key, entry);
+      } catch (cause) {
+        flagCalls.push({
+          path: host.path,
+          instance: host.slot.instance,
+          schemaPath,
+          inputs,
+        });
+        context.flagRegister?.delete(key);
+        context.recordFailure?.({
+          kind: 'flag',
+          path: host.path,
+          instance: host.slot.instance,
+          declaration: rule.order,
+          schemaPath,
+          cause,
+        });
+        return false;
+      }
+    }
+    flagEntries.set(key, entry);
+    for (const { field, control } of rule.targets) {
+      let byControl = flagResults.get(field.slot.id);
+      if (!byControl) flagResults.set(field.slot.id, (byControl = new Map()));
+      byControl.set(control, entry.value);
+    }
+    return false;
+  }
 
   /**
    * Sweep one authored loop, rolling back any partially completed sweep at failure.
@@ -311,6 +390,7 @@ export function solve(
    */
   function evaluate(index: number, isLoop: boolean): boolean | 'exhausted' {
     const rule = rules[index];
+    if (rule.kind === 'flag') return evaluateFlag(rule);
     const { field } = rule;
     const target = rule.kind === 'gate' ? rule.branches[0][0]?.field : field;
     for (let owner = target?.parent; owner; owner = owner.parent) {

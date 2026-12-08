@@ -94,6 +94,48 @@ export interface Derived {
   element?: TupleElement & { argumentCount: number };
 }
 
+/** Presentation flag a control decides. */
+export type FlagKey = 'visible' | 'readOnly' | 'disabled';
+
+/** A presentation flag control, a constant or an expression evaluated at its host. */
+export type FlagControl = {
+  /** Flag this control decides. */
+  key: FlagKey;
+  /** Authored location of the control. */
+  schemaPath: string;
+  /** Steps from a field the control is declared for to the host its expression is resolved from. */
+  hostClimb: number;
+} & (
+  | {
+      /** Constant result, which needs no evaluation. */
+      value: boolean;
+    }
+  | {
+      /** Order among authored declarations. */
+      order: number;
+      /** Expression whose paths are relative to the host. */
+      expression: Expression;
+    }
+);
+
+/** A live field's presentation flags, combined across its selected declarations. */
+export interface Flags {
+  /** Conjunction of the selected `visible` results. */
+  visible: boolean;
+  /** Disjunction of the selected `readOnly` results and the schema's `readOnly`. */
+  readOnly: boolean;
+  /** Disjunction of the selected `disabled` results. */
+  disabled: boolean;
+}
+
+/** A successful flag evaluation that a later one may reuse when its facts agree. */
+export interface FlagEntry {
+  /** The host's address, the resolved read addresses and the values read there. */
+  facts: readonly unknown[];
+  /** Result of the evaluation. */
+  value: boolean;
+}
+
 /** Commit-time interaction predicate identified by its declaration order. */
 type InteractionRule = Pick<Derived, 'order' | 'expression'>;
 
@@ -139,6 +181,8 @@ export interface Facets {
   handlers?: readonly Handler[];
   /** Interaction-only predicates evaluated at the commit. */
   interactionRules?: readonly InteractionRule[];
+  /** Presentation flag controls; they accumulate across selected declarations. */
+  flags?: readonly FlagControl[];
   /** Replacement kept when a committed field leaves. */
   inactiveValue?: Value;
   /** Authored address of the inactive-value declaration. */
@@ -334,6 +378,8 @@ export interface Reading {
   keptSource: Value;
   /** Attached change-type declarations in authored order. */
   handlers?: readonly number[];
+  /** Presentation flags of a live field that selects a flag control or the schema's `readOnly`. */
+  flags?: Flags;
 }
 
 /** All persistent operation inputs, suitable for independent replay. */
@@ -380,6 +426,11 @@ export interface State {
   arrayOrigins?: ReadonlyMap<string, readonly Value[]>;
   /** Form-wide automatic write default, inherited by later operations. */
   disableAutomaticWrites?: boolean;
+  /**
+   * Successful flag results of the published Solve, keyed by host lifetime and schema path.
+   * A reuse cache, not part of σ: flags are pure, so dropping it changes calls, never a value.
+   */
+  flagRegister?: ReadonlyMap<string, FlagEntry>;
 }
 
 /** An addressed write with whole replacement as the default. */
@@ -492,7 +543,13 @@ export type DeclarationFailure = Member & {
 } & (
     | {
         /** Phase that threw while evaluating the declaration. */
-        kind: 'gate' | 'derived' | 'inject' | 'inactive' | 'resetInteraction';
+        kind:
+          | 'gate'
+          | 'derived'
+          | 'flag'
+          | 'inject'
+          | 'inactive'
+          | 'resetInteraction';
         /** Original exception from the declaration. */
         cause: unknown;
       }

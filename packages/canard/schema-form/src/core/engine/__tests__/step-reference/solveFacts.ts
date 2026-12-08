@@ -1,5 +1,5 @@
 import type { components } from './components';
-import type { Declaration } from './declarations';
+import type { Equation } from './equations';
 import { keptSource } from './keptSource';
 import { same } from './same';
 import type { Solved } from './solve';
@@ -15,7 +15,7 @@ import type { Value } from './types';
  * @returns Facts about the actual state-type effects.
  */
 export function solveFacts(
-  rules: Declaration[],
+  rules: Equation[],
   graph: ReturnType<typeof components>['graph'],
   swept: readonly number[],
   solved: Solved,
@@ -53,6 +53,7 @@ export function solveFacts(
       for (const from of rule.reads) influences.push({ from, to: field.path });
       continue;
     }
+    if (rule.kind === 'flag') continue;
     if (solved.effects.gates.has(index))
       for (const { path } of rule.changes)
         for (const from of rule.reads) gateInfluences.push({ from, to: path });
@@ -70,6 +71,7 @@ export function solveFacts(
       for (const [key, value] of Object.entries({ ...facets, isLive })) {
         if (
           key === 'handlers' ||
+          key === 'flags' ||
           key === 'defaultOrder' ||
           key === 'defaultPath' ||
           key === 'schema' ||
