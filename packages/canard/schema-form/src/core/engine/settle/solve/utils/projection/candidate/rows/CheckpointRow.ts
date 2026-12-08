@@ -15,7 +15,6 @@ export const enum OccurrenceFlag {
   ScalarReading = 32,
   RequiresProjection = 64,
   AllDeclarations = 128,
-  LocalReading = 256,
 }
 
 /** Number of low bits reserved for occurrence flags. */
@@ -164,7 +163,6 @@ export class CheckpointRow {
    * @param owner - Current write token from the occurrence directory
    * @param source - Authoritative source owned by the selected version
    * @param reading - Live reading at this occurrence, if any
-   * @param isKeepable - Whether a later Solve may keep the reading unchanged (the keep guard)
    * @param preservesProjection - Whether a new source keeps every consumed token
    * @returns The same row when both channels are unchanged
    */
@@ -172,13 +170,10 @@ export class CheckpointRow {
     owner: object,
     source: FieldSource | undefined,
     reading: FieldReading | undefined,
-    isKeepable = (this.flags & OccurrenceFlag.LocalReading) !== 0,
     preservesProjection = true,
   ): CheckpointRow {
-    const localFlags = isKeepable ? this.flags | OccurrenceFlag.LocalReading
-      : this.flags & ~OccurrenceFlag.LocalReading;
-    const flags = preservesProjection ? localFlags
-      : (localFlags & ~OccurrenceFlag.ScalarReading) | OccurrenceFlag.RequiresProjection;
+    const flags = preservesProjection ? this.flags
+      : (this.flags & ~OccurrenceFlag.ScalarReading) | OccurrenceFlag.RequiresProjection;
     if (this.source === source && this.reading === reading && flags === this.flags) return this;
     const { slot, path, parentSlot } = this.binding;
     const binding = source ?? (this.source === undefined ? this.binding : { slot, path, parentSlot });

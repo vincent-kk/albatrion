@@ -3,7 +3,8 @@
 // slot; on facts s2c the committed readings differ from a fresh Solve only by that member; the
 // host's committed source after the close and the reviewer's closing scenes are pinned. Scene X
 // pins the operation after the close with and without the committed payload; scene Y pins hosts
-// whose reading could be kept across Solves and operations while carrying a payload.
+// whose reading could be kept across Solves and operations while carrying a payload; its probe
+// wraps the view's one keep decision, `compareFieldReading`, wherever a held reading exists.
 import { describe, expect, it, vi } from 'vitest';
 
 import { createCorpus } from './fixtures/corpus/createCorpus';
@@ -23,33 +24,36 @@ await vi.hoisted(() => import('./fixtures/probe/installEngineProbe'));
 /** Each judgment of a working write: address, staged payload, earlier writes of the step, verdict. */
 const misfitJudgments = vi.hoisted((): string[] => []);
 
-/** Each keep decision whose predecessor or current field carries a payload, with its verdict. */
+/** Each `compareFieldReading` decision whose held or built reading carries a payload, with its verdict. */
 const keepDecisions = vi.hoisted((): string[] => []);
 
-/** Every keep decision by pointer, so that a probe that never runs is visible. */
+/** Every `compareFieldReading` decision with a held reading, by pointer, so that a probe that never runs is visible. */
 const keepCalls = vi.hoisted((): string[] => []);
 
 vi.mock(
-  '../../settle/solve/utils/view/canKeepScalarReading',
+  '../../settle/utils/readings/compareFieldReading',
   async (importOriginal) => {
     const actual =
       await importOriginal<
-        typeof import('../../settle/solve/utils/view/canKeepScalarReading')
+        typeof import('../../settle/utils/readings/compareFieldReading')
       >();
-    const canKeepScalarReading: typeof actual.canKeepScalarReading = (
+    const compareFieldReading: typeof actual.compareFieldReading = (
       previous,
-      field,
-      ...rest
+      reading,
+      attachments,
     ) => {
-      const keeps = actual.canKeepScalarReading(previous, field, ...rest);
-      keepCalls.push(`${field.pointer || '/'} ${keeps ? 'kept' : 'rebuilt'}`);
-      if (previous.terminalSource || field.terminalSource)
+      const unequal = actual.compareFieldReading(previous, reading, attachments);
+      if (!previous) return unequal;
+      const pointer = reading.context.dataPath || '/';
+      const keeps = unequal.length === 0;
+      keepCalls.push(`${pointer} ${keeps ? 'kept' : 'rebuilt'}`);
+      if (previous.terminalSource || reading.terminalSource)
         keepDecisions.push(
-          `${field.pointer || '/'} previous terminalSource ${previous.terminalSource ? JSON.stringify(previous.terminalSource.value) : 'absent'}, field terminalSource ${field.terminalSource ? JSON.stringify(field.terminalSource.value) : 'absent'}, ${keeps ? 'kept' : 'rebuilt'}`,
+          `${pointer} previous terminalSource ${previous.terminalSource ? JSON.stringify(previous.terminalSource.value) : 'absent'}, field terminalSource ${reading.terminalSource ? JSON.stringify(reading.terminalSource.value) : 'absent'}, ${keeps ? 'kept' : 'rebuilt'}`,
         );
-      return keeps;
+      return unequal;
     };
-    return { ...actual, canKeepScalarReading };
+    return { ...actual, compareFieldReading };
   },
 );
 
@@ -774,7 +778,7 @@ const createKeptReadingScenes = (): CorpusScene[] => [
   },
 ];
 
-describe('scene Y: kept readings against the view map of staged payloads', () => {
+describe('scene Y: kept readings against the view map of staged payloads, keep decisions of compareFieldReading', () => {
   for (const scene of createKeptReadingScenes())
     it(`pins ${scene.name}`, async () => {
       keepDecisions.length = 0;
@@ -797,12 +801,28 @@ const KEPT_READINGS: Readonly<Record<string, unknown>> = {
   'kept object host, injection of an unrelated field after the close': {
     differences: [],
     entries: 2,
-    keeps: [],
+    keeps: [
+      '/c previous terminalSource absent, field terminalSource {"k":"a"}, rebuilt',
+      '/c previous terminalSource {"k":"a"}, field terminalSource {"k":"a"}, kept',
+      '/c previous terminalSource {"k":"a"}, field terminalSource absent, rebuilt',
+    ],
     calls: [
+      '/ rebuilt',
+      '/on rebuilt',
       '/other kept',
+      '/c rebuilt',
+      '/ rebuilt',
+      '/on kept',
       '/other rebuilt',
+      '/c kept',
+      '/ rebuilt',
+      '/on kept',
       '/other rebuilt',
+      '/c rebuilt',
+      '/ rebuilt',
+      '/on kept',
       '/other rebuilt',
+      '/c kept',
     ],
     samples: [
       'load solve 1 /c live, strategy branch, staged absent',
@@ -825,11 +845,22 @@ const KEPT_READINGS: Readonly<Record<string, unknown>> = {
     entries: 0,
     keeps: [],
     calls: [
+      '/ rebuilt',
+      '/on rebuilt',
       '/other kept',
       '/c rebuilt',
+      '/ rebuilt',
+      '/on kept',
       '/other rebuilt',
+      '/c kept',
+      '/ rebuilt',
+      '/on kept',
       '/other rebuilt',
+      '/c kept',
+      '/ rebuilt',
+      '/on kept',
       '/other rebuilt',
+      '/c kept',
     ],
     samples: [
       'load solve 1 /c live, strategy terminal, staged absent',
@@ -850,8 +881,32 @@ const KEPT_READINGS: Readonly<Record<string, unknown>> = {
   'kept object host, a default opens after the close': {
     differences: [],
     entries: 3,
-    keeps: [],
-    calls: ['/flag kept', '/flag rebuilt'],
+    keeps: [
+      '/c previous terminalSource absent, field terminalSource {"k":"a"}, rebuilt',
+      '/c previous terminalSource {"k":"a"}, field terminalSource {"k":"a"}, kept',
+      '/c previous terminalSource {"k":"a"}, field terminalSource {"k":"a"}, kept',
+      '/c previous terminalSource {"k":"a"}, field terminalSource absent, rebuilt',
+    ],
+    calls: [
+      '/ rebuilt',
+      '/on rebuilt',
+      '/flag kept',
+      '/c rebuilt',
+      '/ rebuilt',
+      '/on kept',
+      '/flag rebuilt',
+      '/c kept',
+      '/ rebuilt',
+      '/on kept',
+      '/flag kept',
+      '/d rebuilt',
+      '/c kept',
+      '/ rebuilt',
+      '/on kept',
+      '/flag kept',
+      '/d rebuilt',
+      '/c rebuilt',
+    ],
     samples: [
       'load solve 1 /c live, strategy branch, staged absent',
       'load operation 1 /c source {"storage":"split","rawContainer":"object","object":{}}, committed branch terminalSource absent output {"k":"a"}',
@@ -870,8 +925,39 @@ const KEPT_READINGS: Readonly<Record<string, unknown>> = {
     {
       differences: [],
       entries: 4,
-      keeps: [],
-      calls: ['/src rebuilt', '/src rebuilt', '/src rebuilt'],
+      keeps: [
+        '/c previous terminalSource absent, field terminalSource {"k":"p"}, rebuilt',
+        '/c previous terminalSource {"k":"p"}, field terminalSource {"k":"q"}, rebuilt',
+        '/c previous terminalSource {"k":"q"}, field terminalSource absent, rebuilt',
+        '/c previous terminalSource absent, field terminalSource {"k":"r"}, rebuilt',
+        '/c previous terminalSource {"k":"r"}, field terminalSource {"k":"q"}, rebuilt',
+      ],
+      calls: [
+        '/ rebuilt',
+        '/on rebuilt',
+        '/src kept',
+        '/c rebuilt',
+        '/ rebuilt',
+        '/on kept',
+        '/src rebuilt',
+        '/c rebuilt',
+        '/ rebuilt',
+        '/on kept',
+        '/src rebuilt',
+        '/c rebuilt',
+        '/ rebuilt',
+        '/on rebuilt',
+        '/src kept',
+        '/c rebuilt',
+        '/ rebuilt',
+        '/on rebuilt',
+        '/src kept',
+        '/c rebuilt',
+        '/ rebuilt',
+        '/on kept',
+        '/src rebuilt',
+        '/c rebuilt',
+      ],
       samples: [
         'load solve 1 /c live, strategy branch, staged absent',
         'load operation 1 /c source {"storage":"split","rawContainer":"object","object":{}}, committed branch terminalSource absent output {"k":"p"}',
@@ -898,9 +984,16 @@ const KEPT_READINGS: Readonly<Record<string, unknown>> = {
       entries: 0,
       keeps: [],
       calls: [
+        '/ rebuilt',
+        '/on rebuilt',
+        '/src kept',
         '/c rebuilt',
+        '/ rebuilt',
+        '/on kept',
         '/src rebuilt',
         '/c rebuilt',
+        '/ rebuilt',
+        '/on kept',
         '/src rebuilt',
         '/c rebuilt',
       ],
@@ -921,7 +1014,24 @@ const KEPT_READINGS: Readonly<Record<string, unknown>> = {
     differences: [],
     entries: 0,
     keeps: [],
-    calls: ['/other kept', '/other kept', '/other rebuilt', '/other rebuilt'],
+    calls: [
+      '/ rebuilt',
+      '/go kept',
+      '/other kept',
+      '/c rebuilt',
+      '/ rebuilt',
+      '/go rebuilt',
+      '/other kept',
+      '/c kept',
+      '/ rebuilt',
+      '/go kept',
+      '/other rebuilt',
+      '/c rebuilt',
+      '/ rebuilt',
+      '/go kept',
+      '/other rebuilt',
+      '/c kept',
+    ],
     samples: [
       'load solve 1 /c live, strategy terminal, staged absent',
       'load operation 1 /c source {"storage":"whole","value":{"k":"a"}}, committed terminal terminalSource absent output {"k":"a"}',
@@ -941,12 +1051,28 @@ const KEPT_READINGS: Readonly<Record<string, unknown>> = {
   'kept array host, injection of an unrelated field after the close': {
     differences: [],
     entries: 2,
-    keeps: [],
+    keeps: [
+      '/c previous terminalSource absent, field terminalSource ["a"], rebuilt',
+      '/c previous terminalSource ["a"], field terminalSource ["a"], kept',
+      '/c previous terminalSource ["a"], field terminalSource absent, rebuilt',
+    ],
     calls: [
+      '/ rebuilt',
+      '/on rebuilt',
       '/other kept',
+      '/c rebuilt',
+      '/ rebuilt',
+      '/on kept',
       '/other rebuilt',
+      '/c kept',
+      '/ rebuilt',
+      '/on kept',
       '/other rebuilt',
+      '/c rebuilt',
+      '/ rebuilt',
+      '/on kept',
       '/other rebuilt',
+      '/c kept',
     ],
     samples: [
       'load solve 1 /c live, strategy branch, staged absent',
@@ -967,8 +1093,25 @@ const KEPT_READINGS: Readonly<Record<string, unknown>> = {
   'closing host receives an equal whole write by injection after the close': {
     differences: [],
     entries: 2,
-    keeps: [],
-    calls: ['/other kept', '/other rebuilt', '/other rebuilt'],
+    keeps: [
+      '/c previous terminalSource absent, field terminalSource {"k":"a"}, rebuilt',
+      '/c previous terminalSource {"k":"a"}, field terminalSource {"k":"a"}, kept',
+      '/c previous terminalSource {"k":"a"}, field terminalSource absent, rebuilt',
+    ],
+    calls: [
+      '/ rebuilt',
+      '/on rebuilt',
+      '/other kept',
+      '/c rebuilt',
+      '/ rebuilt',
+      '/on kept',
+      '/other rebuilt',
+      '/c kept',
+      '/ rebuilt',
+      '/on kept',
+      '/other rebuilt',
+      '/c rebuilt',
+    ],
     samples: [
       'load solve 1 /c live, strategy branch, staged absent',
       'load operation 1 /c source {"storage":"split","rawContainer":"object","object":{}}, committed branch terminalSource absent output {"k":"a"}',

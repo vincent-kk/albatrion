@@ -14,6 +14,7 @@ import type {
   LoadProtection,
   StrategyOpening,
 } from '../../../types/sourceState';
+import { compareFieldReading } from '../../../utils/readings/compareFieldReading';
 import { readOutput } from '../../../utils/readings/readOutput';
 import { readSlotStrategy } from '../../../utils/sources/readSlotStrategy';
 import type { LayoutEquationResult } from '../../types/equationResult';
@@ -21,13 +22,11 @@ import type { ProjectedField } from '../../types/projectedField';
 import { inheritLineage } from '../source/inheritLineage';
 import { CheckpointRows } from '../projection/candidate/rows/CheckpointRows';
 import { CheckpointReadings } from './CheckpointReadings';
-import { borrowedCheckpointReadings } from '../projection/candidate/readings/borrowedCheckpointReadings';
 import { canAllocateChildren } from './canAllocateChildren';
 import { takeProjectedReading } from './takeProjectedReading';
 import { captureDefaultProjection } from './captureDefaultProjection';
 import { collectAttachments } from './collectAttachments';
 import { appendInjectionReader } from './appendInjectionReader';
-import { canKeepScalarReading } from './canKeepScalarReading';
 import { layoutDrafts } from './layoutDrafts';
 import { createDefaultPlacesReader } from './createDefaultPlacesReader';
 import { createFlagEvaluator } from './createFlagEvaluator';
@@ -37,6 +36,7 @@ import { readDepartureSettings } from './readDepartureSettings';
 import { readDerivedAdvance } from './readDerivedAdvance';
 import { readFieldSettings } from './readFieldSettings';
 import { readPresentationFlags } from './readPresentationFlags';
+import { readingAttachments } from './readingAttachments';
 
 /** Flags of a reading that is never published, because its field is not live. */
 const UNPUBLISHED_FLAGS = Object.freeze({
@@ -54,10 +54,13 @@ type LineageAdvance = Extract<
 /**
  * Attach canonical identities and metadata to the projected tree.
  * Captured facts reproduce the projection's ordered reads, with the same lazy
- * default proposals and attachment identities throughout this solution.
+ * default proposals and attachment identities throughout this solution. Every live reading
+ * is built and compared with the preceding view's reading of the same lifetime; when every
+ * member is equal the held reading and its attachments are published.
  * @param input - Incoming instance supply and working form context
  * @param solution - Complete projection, graph and charged recursive requests
- * @returns Published solution, canonical allocation facts and the flag evaluations of the solution
+ * @returns Published solution, canonical allocation facts, the flag evaluations of the solution
+ * and the changed set: each lifetime whose new reading was published, with its unequal members
  */
 export const collectSolvedView = (
   input: SolveInput,
@@ -70,6 +73,7 @@ export const collectSolvedView = (
   instancesBySlot: CheckpointRows['bindings'];
   flagEvaluations: readonly DeclarationEvaluation[];
   derivedAdvance: readonly DerivedAdvance[];
+  changed: ReadonlyMap<InstanceId, readonly (keyof FieldReading)[]>;
 } => {
   const { load } = input;
   const { root, demands, defaultGraph } = solution;
@@ -91,6 +95,8 @@ export const collectSolvedView = (
   const collectsAdvances = solution.exhausted.length === 0 &&
     !solution.lineageFailure && !solution.arrayFailure;
   let unmatchedLifetimes = input.previouslyLiveInstances.size;
+  const heldReadings = input.canonicalBindings?.previous?.fields;
+  const changed = new Map<InstanceId, readonly (keyof FieldReading)[]>();
   const flagEvaluator = createFlagEvaluator(
     root,
     input.context,
@@ -114,8 +120,6 @@ export const collectSolvedView = (
     const openingLoad = field.isLive ? field.openingLoad : undefined;
     if (field.opening || openingLoad) loadTypes ??= new Map();
     if (openingLoad) (activeOpeningLoads ??= new Set()).add(openingLoad);
-    if (field.isLive && field.terminalSource)
-      (terminalSources ??= new Map()).set(source.slot, field.terminalSource);
     if (
       loadTypes &&
       field.template.kind !== 'virtual' &&
@@ -125,20 +129,6 @@ export const collectSolvedView = (
       const ownership = readSlotStrategy(source, field.strategy);
       if (ownership)
         (loadStrategies ??= new Map()).set(field.pointer, ownership);
-    }
-    const kept = borrowedCheckpointReadings.get(field);
-    if (kept && !current.isOverwritten && kept.parent === parent?.instance &&
-      source.instance === kept.instance && checkpoint.canKeepReading(source.slot, kept) &&
-      input.memory.get(kept.instance)?.derivedKey === undefined &&
-      !solution.computed.has(source.slot) &&
-      (!parent || (!isArray(parent.localOutput) && Object.is(parent.output, parent.localOutput)) ||
-        Object.is(kept.output, readOutput(root.output, field.pointer)))) {
-      instancesByPath.set(field.pointer, kept.instance);
-      if (collectsAdvances && !checkpoint.hasReading(kept.instance) &&
-        input.previouslyLiveInstances.has(kept.instance))
-        unmatchedLifetimes--;
-      checkpoint.publish(field, source, kept, true);
-      continue;
     }
     const existing = source.instance ?? instancesBySlot.get(source.slot);
     if (
@@ -231,13 +221,6 @@ export const collectSolvedView = (
     }
     const settings = readFieldSettings(field, computation, heldKey);
     const output = field.template.kind === 'virtual' ? undefined : readOutput(root.output, field.pointer);
-    const priorReading = !current.isOverwritten &&
-      checkpoint.readPreviousLocalReading(instance);
-    if (priorReading && canKeepScalarReading(priorReading, field, parent?.instance, output,
-      settings, flagEvaluator.evaluate)) {
-      checkpoint.publish(field, checkpoint.readInstalledSource(source.slot), priorReading, true);
-      continue;
-    }
     const reading: Omit<FieldReading, 'strategy' | 'departure' | 'injectDeclarations' | 'context'> = {
       instance,
       slot: source.slot,
@@ -290,28 +273,32 @@ export const collectSolvedView = (
       };
       const attachments = collectAttachments(field, { instance, context }, expressions);
       appendInjectionReader(reading, attachments?.injects);
-      const published = Object.assign(reading, {
+      const built = Object.assign(reading, {
         context,
         strategy: field.strategy,
         departure: readDepartureSettings(field, expressions),
       });
+      const held = heldReadings?.get(instance);
+      const heldEntry = held && readingAttachments.get(held);
+      const unequal = compareFieldReading(held, built, { held: heldEntry, built: attachments });
+      const isKept = held !== undefined && unequal.length === 0;
+      const published = isKept ? held : built;
+      const publishedAttachments = isKept ? heldEntry : attachments;
+      if (!isKept) changed.set(instance, unequal);
       parentReading = published;
-      // The keep guard: it sets OccurrenceFlag.LocalReading, the only flag that lets a later Solve keep this reading.
-      const isKeepable = !attachments && !field.hasChildLayout &&
-        (published.value === null || (typeof published.value !== 'object' && typeof published.value !== 'function')) &&
-        !published.settings?.default &&
-        !field.facets.some(({ schema }) => typeof schema === 'object' && schema.controls &&
-          Object.keys(schema.controls).some((name) => name !== 'derived' && name !== 'active'));
       checkpoint.publish(
         field,
         input.canonicalBindings && source.instance === instance
           ? source : checkpoint.readInstalledSource(source.slot),
-        published, isKeepable,
+        published,
       );
-      if (attachments?.injects)
-        for (const attachment of attachments.injects) injects.push(attachment);
-      if (attachments?.resets)
-        for (const attachment of attachments.resets) resets.push(attachment);
+      if (publishedAttachments?.injects)
+        for (const attachment of publishedAttachments.injects) injects.push(attachment);
+      if (publishedAttachments?.resets)
+        for (const attachment of publishedAttachments.resets) resets.push(attachment);
+      if (publishedAttachments) readingAttachments.set(published, publishedAttachments);
+      if (published.terminalSource)
+        (terminalSources ??= new Map()).set(source.slot, published.terminalSource);
     }
     const canAllocate =
       current.canAllocate &&
@@ -399,5 +386,6 @@ export const collectSolvedView = (
     instancesBySlot,
     flagEvaluations: flagEvaluator.evaluations,
     derivedAdvance,
+    changed,
   };
 };

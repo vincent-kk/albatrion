@@ -12,7 +12,6 @@ import { encodeOccurrenceTypes } from '../rows/encodeOccurrenceTypes';
 import { CheckpointScalarProjection } from './CheckpointScalarProjection';
 import { readCheckpointBindings } from '../rows/readCheckpointBindings';
 import { isCurrentCheckpointSource } from '../sources/isCurrentCheckpointSource';
-import { borrowedCheckpointReadings } from './borrowedCheckpointReadings';
 
 /**
  * Borrow selected reading channels whose undecided geometry and source tokens agree.
@@ -62,6 +61,5 @@ export function readCheckpointScalar(
   }
   if (channels & (ChildFrontier.Default | ChildFrontier.Loaded))
     indexDefaultCapture(projected, undefined, undefined);
-  borrowedCheckpointReadings.set(projected, reading);
   return projected;
 }

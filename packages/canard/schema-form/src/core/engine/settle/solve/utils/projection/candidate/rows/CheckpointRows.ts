@@ -235,7 +235,7 @@ export class CheckpointRows {
       previousRow.template === field.template &&
       previousRow.entry === field.entry && previousRow.ordinal === ordinal &&
       previousRow.publicChildren === publicRange && previousRow.equationChildren === equationRange &&
-      (previousRow.flags & ~OccurrenceFlag.LocalReading) === flags &&
+      previousRow.flags === flags &&
       previousRow.alternate === alternate && sameBinding &&
       previousRow.bindings === undefined) return address;
     const working = this.__rows__.read(address);
@@ -297,13 +297,11 @@ export class CheckpointRows {
    * @param field - Selected projection with current value and metadata
    * @param source - Installed source in the working version, if any
    * @param reading - Reading with an allocated lifetime
-   * @param isKeepable - Whether a later Solve may keep this reading unchanged (the keep guard)
    */
   publish(
     field: ProjectedField,
     source: FieldSource | undefined,
     reading: FieldReading,
-    isKeepable = false,
   ): void {
     const address = this.__projected__.get(field) ?? this.__slots__.get(field.source.slot) ?? this.record(field, source);
     const row = this.__rows__.read(address);
@@ -331,7 +329,7 @@ export class CheckpointRows {
     if (this.__live__.read(reading.instance) !== address)
       this.__live__.write(reading.instance, address);
     const published = row.completeReading(
-      this.__rows__.cellOwner, source, reading, isKeepable, sameCheckpointSource(row, source),
+      this.__rows__.cellOwner, source, reading, sameCheckpointSource(row, source),
     );
     if (published !== row) this.__rows__.write(address, published);
     this.bindings.releaseProvisional(field.source.slot, reading.instance);
@@ -344,28 +342,6 @@ export class CheckpointRows {
    */
   hasReading(instance: InstanceId): boolean {
     return this.__published__.has(instance);
-  }
-
-  /**
-   * Check whether the predecessor row holds a context-independent local payload.
-   * @param slot - Unchanged typed slot supplied by the proposed reading
-   * @param reading - Borrowed predecessor payload
-   * @returns Whether reuse can publish the same row in this version
-   */
-  canKeepReading(slot: string, reading: FieldReading): boolean {
-    const address = this.__slots__.get(slot);
-    const row = address === undefined ? undefined : this.__rows__.read(address);
-    return row?.reading === reading && !!(row.flags & OccurrenceFlag.LocalReading);
-  }
-
-  /**
-   * Look up a locally reusable reading in the predecessor's same live pages.
-   * @param instance - Selected current lifetime, before publishing its new row
-   */
-  readPreviousLocalReading(instance: InstanceId): FieldReading | undefined {
-    const address = this.__previous__?.live.read(instance);
-    const row = address === undefined ? undefined : this.__previous__?.rows.read(address);
-    return row && (row.flags & OccurrenceFlag.LocalReading) ? row.reading : undefined;
   }
 
   /**

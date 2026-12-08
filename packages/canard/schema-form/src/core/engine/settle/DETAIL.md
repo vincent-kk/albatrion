@@ -21,6 +21,8 @@
 
 핸들러와 이탈 resolver의 맥락도 공용 읽기 구획(`utils/readings/readHandlerContext`)이 한 함수로 만듭니다. 주입 핸들러는 발화하는 해에서, resolver는 직전 성공 확정의 기준에서 읽으며, 키 순서는 계산 모델의 순서(`context` 마지막)입니다. 기준은 루트의 효과 스키마(`rootJSONSchema`)를 함께 담고, 첫 확정 전의 빈 기준에만 없습니다. 반응과 확정이 각자 맥락을 만들면 같은 필드의 맥락이 소비자마다 다른 해를 가리킵니다.
 
+읽기를 다시 게시할지 정하는 비교도 공용 읽기 구획에 있습니다. `compareFieldReading`은 `FieldReading`의 멤버마다 규칙을 둡니다. 소비자가 받거나 부모의 조립 값이 담을 수 있는 모델 값(`value`, `output`, `localOutput`, `layoutSource`, `terminalSource.value`, `settings.default.value`, `departure.inactiveValue`)은 내용이 아니라 정체성으로 비교합니다. 내용이 같은 더 오래된 객체를 유지하면, 부모의 새 값은 새로 조립한 객체를 담는데 자식은 앞선 객체를 내주어 [직전 커밋 기준의 참조](#settle-reference-revival--직전-커밋-기준의-참조)가 어긋납니다.
+
 ### 정착 한 번의 흐름
 
 공개 쓰기·로드·배열 동사·맥락 교체·reset은 모두 entries를 거쳐 operation의 같은 조작으로 정착합니다. 마운트나 배열 편집을 위한 별도 경로를 두지 않으므로 같은 원본은 진입 종류와 무관하게 같은 읽기를 냅니다. 열린 배치 안에서도 각 호출은 즉시 확정하고 게시합니다. 사건의 배달과 진입 사슬은 [write](../write/DETAIL.md), 검증 판정과 예약은 [validation](../validation/DETAIL.md)과 [validationScheduling](../validationScheduling/DETAIL.md)이 소유합니다.

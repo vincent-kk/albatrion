@@ -1,4 +1,5 @@
-// Facts of the code check's findings on the present code (544b08ba1), read from a run of reviewFindings.test.ts.
+// Facts of the code check's findings, read from a run of reviewFindings.test.ts. H1 and M4 are those of the
+// view that publishes the held reading whenever every member is equal; the others do not depend on it.
 // M6 is empty: no scene of K, N1 to N9 or the two unions makes the walk take two frames at one slot.
 
 /** Facts by finding label. */
@@ -33,13 +34,13 @@ export const FINDING_FACTS: Readonly<Record<string, unknown>> = {
     },
     "K": {
       "departure": {
-        "same": 4735,
-        "newEqual": 4658,
+        "same": 8799,
+        "newEqual": 594,
         "changed": 0
       },
       "departure.reportingDeclaration": {
-        "same": 4735,
-        "newEqual": 4658,
+        "same": 8799,
+        "newEqual": 594,
         "changed": 0
       },
       "effectiveSchema": {
@@ -48,18 +49,18 @@ export const FINDING_FACTS: Readonly<Record<string, unknown>> = {
         "changed": 21
       },
       "flags": {
-        "same": 4735,
-        "newEqual": 4657,
+        "same": 8799,
+        "newEqual": 593,
         "changed": 1
       },
       "settings": {
-        "same": 4735,
-        "newEqual": 4643,
+        "same": 8799,
+        "newEqual": 579,
         "changed": 15
       },
       "settings.default": {
-        "same": 0,
-        "newEqual": 4101,
+        "same": 4032,
+        "newEqual": 69,
         "changed": 6
       }
     }
@@ -105,12 +106,12 @@ export const FINDING_FACTS: Readonly<Record<string, unknown>> = {
   "M4": [
     "load solve 1 /a kept false context true",
     "load solve 1 /c kept false context true",
-    "load solve 2 /a kept false context true",
-    "load solve 2 /c kept false context true",
-    "1 /u <- \"unrelated\" solve 1 /a kept false context true",
-    "1 /u <- \"unrelated\" solve 1 /c kept false context true",
-    "2 /list insert(0, \"w\") solve 1 /a kept false context true",
-    "2 /list insert(0, \"w\") solve 1 /c kept false context true"
+    "load solve 2 /a kept true context true",
+    "load solve 2 /c kept true context true",
+    "1 /u <- \"unrelated\" solve 1 /a kept true context true",
+    "1 /u <- \"unrelated\" solve 1 /c kept true context true",
+    "2 /list insert(0, \"w\") solve 1 /a kept true context true",
+    "2 /list insert(0, \"w\") solve 1 /c kept true context true"
   ],
   "M5": {
     "solves": 250,

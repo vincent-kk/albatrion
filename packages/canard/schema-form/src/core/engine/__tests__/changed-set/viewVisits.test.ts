@@ -50,9 +50,9 @@ const PRESENT_COUNTS: Readonly<Record<string, Record<number, ViewCounts>>> = {
     1024: { solves: 1, viewVisits: 4096, freshReadings: 4096, liveKeys: 4096 },
   },
   'load-defaults': {
-    64: { solves: 65, viewVisits: 4225, freshReadings: 4225, liveKeys: 4225 },
-    256: { solves: 257, viewVisits: 66049, freshReadings: 66049, liveKeys: 66049 },
-    1024: { solves: 1025, viewVisits: 1050625, freshReadings: 1050625, liveKeys: 1050625 },
+    64: { solves: 65, viewVisits: 4225, freshReadings: 193, liveKeys: 4225 },
+    256: { solves: 257, viewVisits: 66049, freshReadings: 769, liveKeys: 66049 },
+    1024: { solves: 1025, viewVisits: 1050625, freshReadings: 3073, liveKeys: 1050625 },
   },
   'array-front-insert': {
     64: { solves: 1, viewVisits: 83, freshReadings: 19, liveKeys: 83 },
@@ -80,9 +80,9 @@ const PRESENT_COUNTS: Readonly<Record<string, Record<number, ViewCounts>>> = {
     1024: { solves: 1, viewVisits: 1025, freshReadings: 2, liveKeys: 1025 },
   },
   delivery: {
-    64: { solves: 1, viewVisits: 82, freshReadings: 18, liveKeys: 82 },
-    256: { solves: 1, viewVisits: 274, freshReadings: 18, liveKeys: 274 },
-    1024: { solves: 1, viewVisits: 1042, freshReadings: 18, liveKeys: 1042 },
+    64: { solves: 1, viewVisits: 82, freshReadings: 2, liveKeys: 82 },
+    256: { solves: 1, viewVisits: 274, freshReadings: 2, liveKeys: 274 },
+    1024: { solves: 1, viewVisits: 1042, freshReadings: 2, liveKeys: 1042 },
   },
 };
 

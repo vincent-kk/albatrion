@@ -64,7 +64,7 @@ export class CheckpointSlotBindings extends SlotBindings {
     if (next === row.source)
       return (row.flags & OccurrenceFlag.RequiresProjection) !== 0;
     const updated = row.completeReading(
-      this.__rows__.cellOwner, next, row.reading, undefined, sameCheckpointSource(row, next),
+      this.__rows__.cellOwner, next, row.reading, sameCheckpointSource(row, next),
     );
     if (updated !== row) this.__rows__.write(address, updated);
     this.__selectedRows__ = undefined;
