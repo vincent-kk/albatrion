@@ -24,6 +24,7 @@ export function readBorrowReplayDistribution(seeds: readonly number[]) {
   const insideConditional: Record<string, number> = {};
   const beside: Record<string, Set<string>> = {};
   const operations: Record<string, number> = {};
+  const inactiveRegistrations: Record<string, number> = {};
   const targets: Record<string, number> = {};
   const operationTargets: Record<string, Record<string, number>> = {};
   for (const seed of seeds) {
@@ -53,6 +54,7 @@ export function readBorrowReplayDistribution(seeds: readonly number[]) {
           readBorrowOperationTargets(scene.schema, operation.path)
             .some(part => 'items' in part && !!part.items && !('prefixItems' in part)))
         firstItemEdits.add(operation.kind);
+      if (operation.kind === 'onInactive') count(inactiveRegistrations, 'resolver' in operation ? 'resolver' : 'value');
       const target = readBorrowOperationTarget(scene.schema, operation);
       count(operations, operation.kind);
       count(targets, target);
@@ -63,5 +65,5 @@ export function readBorrowReplayDistribution(seeds: readonly number[]) {
   }
   return { removeFirstItem, moveFirstItem, nonWideDrawn, nonWideExercised, schemas: schemas.size, features, repeated, insideItem, insideAlternative, insideConditional,
     beside: Object.fromEntries(Object.entries(beside).map(([key, entries]) => [key, [...entries].sort()])),
-    operations, targets, operationTargets };
+    operations, inactiveRegistrations, targets, operationTargets };
 }

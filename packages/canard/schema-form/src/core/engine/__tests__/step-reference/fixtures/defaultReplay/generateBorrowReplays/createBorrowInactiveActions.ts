@@ -12,14 +12,27 @@ import type { BorrowChoice } from './composition';
 export function createBorrowInactiveActions(
   path: string, target: string, pick: BorrowChoice, listener: boolean,
 ) {
+  const listenerPath = path + '/' + target;
   let enabled = true;
   let registered = false;
   return {
     reset() { enabled = true; registered = false; },
-    advance(): readonly ReplayOperation[] {
+    advance(exercised?: Set<string>): readonly ReplayOperation[] {
       if (enabled && !registered && listener && pick(3) !== 0) {
         registered = true;
-        return [{ kind: 'onInactive', path: path + '/' + target, value: -1 - pick(31) }];
+        const draw = pick(31);
+        const registration: ReplayOperation = draw % 2
+          ? { kind: 'onInactive', path: listenerPath, value: -1 - draw }
+          : { kind: 'onInactive', path: listenerPath, resolver: (value: unknown) => {
+            if (typeof value === 'number') return -value;
+            if (!value || typeof value !== 'object') return undefined;
+            const n = Reflect.get(value, 'n');
+            return typeof n === 'number' ? { n: -n } : undefined;
+          } };
+        if (!exercised) return [registration];
+        enabled = false;
+        registered = false;
+        return [registration, { kind: 'write', path: path + '/enabled', value: false }];
       }
       enabled = !enabled;
       if (!enabled) registered = false;
