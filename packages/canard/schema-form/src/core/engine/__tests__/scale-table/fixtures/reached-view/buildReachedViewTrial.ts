@@ -77,6 +77,11 @@ export async function buildReachedViewTrial(baseline?: string): Promise<typeof m
             if (reachedViewTrialState.current && branch.facts.pointer === '/rows')
               reachedViewTrialState.current.publicationRepairIterations++;`);
         } else if (file === 'solve/utils/view/collectSolvedView.ts') {
+          // The opening-extent scenarios' box is /holder/box; its filled child is visited for its own source edit.
+          replace('    const occurrence = String(ordinal++);', `
+            const occurrence = String(ordinal++);
+            if (reachedViewTrialState.current && field.pointer.startsWith('/holder/box/') && field.pointer !== '/holder/box/filled')
+              reachedViewTrialState.current.occurrencesVisitedForOpeningScope++;`);
           replace('    if (openingLoad) activeOpeningLoads.set(readOpeningIdentity(openingLoad), openingLoad);', `
             if (openingLoad) activeOpeningLoads.set(readOpeningIdentity(openingLoad), openingLoad);
             if (reachedViewTrialState.current) reachedViewTrialState.visitedPositions.push(ordinal - 1);`);

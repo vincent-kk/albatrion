@@ -71,6 +71,8 @@ export interface ReachedViewCounts {
   rowsRewrittenForRangeIdentity: number;
   /** Rows rewritten there where every compared fact but the source's object is equal, the source equal in value. */
   rowsRewrittenForEqualSource: number;
+  /** Occurrences visited under /holder/box other than its filled child (the opening-extent scenarios' box). */
+  occurrencesVisitedForOpeningScope: number;
   keyAdvances: number;
   borrowedRecords: number;
   publicationRepairIterations: number;

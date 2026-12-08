@@ -79,6 +79,8 @@ const proxiesSkipped = new Map<string, number>([
   ["an active property before an object sibling with nested children turns on, then a write leaving it untouched", 6],
   ["a branch with a property before an object sibling is selected, then a write leaving the sibling untouched", 12],
   ["a virtual group over a gated field before an object sibling, then a write leaving the sibling untouched", 6],
+  ["an opened box whose default-filled field follows a borrowable sibling", 11],
+  ["an opened box whose default-filled field precedes a borrowable sibling", 11],
 ]);
 
 /** Readings each scene hands out as proxies (CheckpointReadings); each is frozen through its proxy. */
@@ -151,6 +153,8 @@ const readingProxies = new Map<string, number>([
   ["an active property before an object sibling with nested children turns on, then a write leaving it untouched", 45],
   ["a branch with a property before an object sibling is selected, then a write leaving the sibling untouched", 48],
   ["a virtual group over a gated field before an object sibling, then a write leaving the sibling untouched", 51],
+  ["an opened box whose default-filled field follows a borrowable sibling", 26],
+  ["an opened box whose default-filled field precedes a borrowable sibling", 26],
 ]);
 
 /**

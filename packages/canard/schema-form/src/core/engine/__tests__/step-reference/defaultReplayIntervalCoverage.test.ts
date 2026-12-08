@@ -13,17 +13,10 @@ import { readReplayCorpusCases } from './fixtures/defaultReplay/readReplayCorpus
  */
 /**
  * Scenes whose coverage differs from the frozen history, each with its exact expected difference; any other
- * difference stays red. In the two-openings scene's Solve 3, /holder/boxB/p's row is rewritten for a source restated
- * with its storage going from undefined to whole, and boxB's children group is not offered once one member is
- * rewritten, so /holder/boxB/q is visited where the history counts its interval unchanged (32 of 33). Rule R1 keeps
- * every row whose only difference is a child range equal in content.
+ * difference stays red. Empty: rule R1 keeps a row whose only difference is a child range equal in content, and rule
+ * O1' refuses an opening's load change only along and under its changed paths.
  */
-const knownRed = new Map<string, { matched: number; opportunities: number; details: unknown[] }>([['two openings in one operation by one parent write', {
-  matched: 32, opportunities: 33, details: [
-    { solve: 3, path: ['holder', 'boxB', 'q'], expected: [9, 10, 9, 10, 9, 10, 9],
-      actual: [[2, 3, 2, 3, 2, 3, 2], [3, 6, 3, 6, 3, 6, 3], [6, 7, 6, 7, 6, 7, 6], [10, 23, 10, 23, 10, 23, 10], [23, 29, 23, 29, 23, 29, 23]] },
-  ],
-}]]);
+const knownRed = new Map<string, { matched: number; opportunities: number; details: unknown[] }>();
 
 it('borrows every unchanged interval identified by the frozen change history', async () => {
   const [frozen, current] = await Promise.all([

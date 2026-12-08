@@ -4,6 +4,7 @@ import type { AuthoredSchema } from '../../../../types/jsonSchema';
 import { ValidationMode } from '../../../../types/state';
 import type { ReachedViewEdit } from './ReachedViewEdit';
 import { mountChildRangeEdit } from './mountChildRangeEdit';
+import { mountOpeningExtentEdit } from './mountOpeningExtentEdit';
 import { mountFlagExtentEdit } from './mountFlagExtentEdit';
 import { mountFlagRecordsEdit } from './mountFlagRecordsEdit';
 import { mountFormulaRecordsEdit } from './mountFormulaRecordsEdit';
@@ -28,6 +29,8 @@ export function buildReachedViewEdit(
   if (scenario === 'flag-records') return mountFlagRecordsEdit(width);
   if (scenario === 'open-boxes-under-holder' || scenario === 'wide-sibling-containers')
     return mountChildRangeEdit(width, scenario);
+  if (scenario === 'default-fills-under-open-box' || scenario === 'write-after-opening')
+    return mountOpeningExtentEdit(width, scenario);
   if (scenario === 'opening-before-list') return mountOpeningBeforeListEdit(width);
   if (scenario === 'subtree-reset') return mountSubtreeResetEdit(width);
   if (scenario === 'flag-extra-update' || scenario === 'flag-merge-root' || scenario === 'flag-push-items' ||
