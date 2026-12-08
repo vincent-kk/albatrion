@@ -21,6 +21,7 @@ export function readBorrowReplayDistribution(seeds: readonly number[]) {
   const repeated: Record<string, number> = {};
   const insideItem: Record<string, number> = {};
   const insideAlternative: Record<string, number> = {};
+  const insideConditional: Record<string, number> = {};
   const beside: Record<string, Set<string>> = {};
   const operations: Record<string, number> = {};
   const targets: Record<string, number> = {};
@@ -42,6 +43,8 @@ export function readBorrowReplayDistribution(seeds: readonly number[]) {
         count(insideItem, feature);
       if (scene.placements.some(({ location, features }) => location === 'alternative' && features.includes(feature)))
         count(insideAlternative, feature);
+      if (scene.placements.some(({ location, features }) => location === 'conditional' && features.includes(feature)))
+        count(insideConditional, feature);
     }
     const firstItemEdits = new Set<string>();
     for (const operation of scene.operations ?? []) {
@@ -58,7 +61,7 @@ export function readBorrowReplayDistribution(seeds: readonly number[]) {
     if (firstItemEdits.has('remove')) removeFirstItem++;
     if (firstItemEdits.has('move')) moveFirstItem++;
   }
-  return { removeFirstItem, moveFirstItem, nonWideDrawn, nonWideExercised, schemas: schemas.size, features, repeated, insideItem, insideAlternative,
+  return { removeFirstItem, moveFirstItem, nonWideDrawn, nonWideExercised, schemas: schemas.size, features, repeated, insideItem, insideAlternative, insideConditional,
     beside: Object.fromEntries(Object.entries(beside).map(([key, entries]) => [key, [...entries].sort()])),
     operations, targets, operationTargets };
 }

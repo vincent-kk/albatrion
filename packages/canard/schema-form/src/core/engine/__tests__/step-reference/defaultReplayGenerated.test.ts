@@ -85,6 +85,7 @@ it('composes distinct schemas and covers authored features and operation kinds a
     expect(distribution.repeated[feature], feature + ' repeats').toBeGreaterThan(0);
     expect(distribution.insideItem[feature], feature + ' inside item').toBeGreaterThan(0);
     expect(distribution.insideAlternative[feature], feature + ' inside alternative').toBeGreaterThan(0);
+    expect(distribution.insideConditional[feature], feature + ' inside conditional').toBeGreaterThan(0);
     expect(distribution.beside[feature]?.length, feature + ' companions').toBeGreaterThanOrEqual(3);
   }
   for (const kind of ['clear', 'context', 'insert', 'interaction', 'load', 'mount', 'move', 'onInactive',
