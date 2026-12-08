@@ -8,7 +8,7 @@ import type { InactiveValueResolver } from '../../../../types/controls';
 import type { CommitInput } from '../../../types/commit';
 import type { ModelValue } from '../../../types/modelData';
 import type { DeclarationEvaluation } from '../../../types/settlementFailure';
-import type { FieldReading } from '../../../types/solvedState';
+import type { FieldReading, HandlerContext } from '../../../types/solvedState';
 import {
   CYCLIC_INPUT,
   copyCallerInput,
@@ -44,14 +44,16 @@ export function readDeparture(
     });
   };
   const resolverFailed = `Inactive value resolver failed at ${context.dataPath}`;
-  const copyContext = () => {
-    const handlerContext = readHandlerContext(input.baseline, instance);
-    return {
-      ...cloneLite({ ...handlerContext, parentValue: undefined, rootValue: undefined }),
-      parentValue: copyCallerInput(handlerContext.parentValue),
-      rootValue: copyCallerInput(handlerContext.rootValue),
-    };
-  };
+  // The context is read before the resolver's error scope and copied inside it, per call.
+  const copyContext = (handlerContext: HandlerContext) => ({
+    ...cloneLite({
+      ...handlerContext,
+      parentValue: undefined,
+      rootValue: undefined,
+    }),
+    parentValue: copyCallerInput(handlerContext.parentValue),
+    rootValue: copyCallerInput(handlerContext.rootValue),
+  });
   try {
     if (
       unset === true ||
@@ -76,9 +78,13 @@ export function readDeparture(
       appendSegment(context.schemaPath, 'onInactive'),
       index++,
     );
+    const handlerContext = readHandlerContext(input.baseline, instance);
     try {
       const value = invoke(() =>
-        registration.resolver(copyCallerInput(field.output), copyContext()),
+        registration.resolver(
+          copyCallerInput(field.output),
+          copyContext(handlerContext),
+        ),
       );
       const copy = copyCallerInput(
         value,
@@ -101,11 +107,21 @@ export function readDeparture(
   const fallback = departure.inactiveValue;
   const declaration =
     departure.inactiveValueDeclaration ?? departure.declaration;
+  const resolver = isFunction<InactiveValueResolver>(fallback)
+    ? fallback
+    : undefined;
+  const resolverContext =
+    resolver && readHandlerContext(input.baseline, instance);
   try {
-    const isResolver = isFunction<InactiveValueResolver>(fallback);
-    const value = isResolver
-      ? invoke(() => fallback(copyCallerInput(field.output), copyContext()))
-      : fallback;
+    const value =
+      resolver && resolverContext
+        ? invoke(() =>
+            resolver(
+              copyCallerInput(field.output),
+              copyContext(resolverContext),
+            ),
+          )
+        : fallback;
     const copy = copyCallerInput(
       value,
       input.blueprint.root,
@@ -117,7 +133,7 @@ export function readDeparture(
       evaluations.push({ instance, declaration });
       return null;
     }
-    if (isResolver) evaluations.push({ instance, declaration });
+    if (resolver) evaluations.push({ instance, declaration });
     if (copy !== undefined) return { value: copy };
   } catch (cause) {
     record(declaration, cause, resolverFailed);

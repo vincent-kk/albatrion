@@ -9,12 +9,7 @@ import { measurement } from './counts';
  * consume them. The test that imports this module resets both before each measurement.
  */
 export const handlerContextCounts = {
-  /**
-   * Objects that carry a full handler context for one occurrence: each call of
-   * `readHandlerContext`, and each eager context the solved view hands to `collectAttachments`
-   * (a `rootValue` on the reading's context). Compact contexts opened lazily through the
-   * checkpoint view's proxy are not counted.
-   */
+  /** Objects that carry a full handler context for one occurrence: each call of `readHandlerContext`. */
   built: 0,
   /** Calls of an `injectTo` handler and of an exit resolver. */
   calls: 0,
@@ -35,26 +30,6 @@ vi.mock(
       return actual.readHandlerContext(view, instance);
     };
     return { ...actual, readHandlerContext };
-  },
-);
-
-vi.mock(
-  '../../../../settle/solve/utils/view/collectAttachments',
-  async (importOriginal) => {
-    const actual =
-      await importOriginal<
-        typeof import('../../../../settle/solve/utils/view/collectAttachments')
-      >();
-    const collectAttachments: typeof actual.collectAttachments = (
-      field,
-      reading,
-      expressions,
-    ) => {
-      if (measurement.current && 'rootValue' in reading.context)
-        handlerContextCounts.built++;
-      return actual.collectAttachments(field, reading, expressions);
-    };
-    return { ...actual, collectAttachments };
   },
 );
 

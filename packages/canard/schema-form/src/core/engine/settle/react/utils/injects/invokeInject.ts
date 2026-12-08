@@ -26,7 +26,7 @@ interface InjectEvaluation {
 
 /**
  * Run one handler against private data and attribute an exception to its rule.
- * @param attachment - Charged declaration with shared context and destination candidates.
+ * @param attachment - Charged declaration with its own coordinates and destination candidates.
  * @param field - Published reading and typed address of the attached field.
  * @param view - Sealed view the handler fires on, which supplies its context.
  * @returns All entries from this call or one failure outcome and no entries.
@@ -39,10 +39,12 @@ export function invokeInject(
   const { context, handler, rule, inputTemplate, inputState } = attachment;
   const { instance, declaration, schemaPath } = rule;
   const evaluation = { instance, declaration };
+  // Read outside the handler's error scope: a broken view invariant is the engine's failure.
+  const handlerContext = readHandlerContext(view, instance);
   try {
     const returned = handler(
       copyCallerInput(field.output),
-      isolateHandlerContext(readHandlerContext(view, instance)),
+      isolateHandlerContext(handlerContext),
     );
     const { writes, rejectedAddress } = normalizeInjectWrites(
       returned,
