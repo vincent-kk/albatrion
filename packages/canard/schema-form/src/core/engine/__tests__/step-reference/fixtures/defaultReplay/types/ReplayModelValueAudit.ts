@@ -6,6 +6,10 @@ export interface ReplayModelValueAudit {
   readonly returns: Record<string, number>;
   /** Eligible executions keyed by product file and anchor index, including primitive results. */
   readonly anchors: Record<string, number>;
+  /** Non-plain leaves admitted below an eligible producer result. */
+  readonly nonPlainLeaves: { readonly producer: string; readonly constructorName: string }[];
+  /** Non-plain producer leaves with a constructor outside the allowed kinds. */
+  readonly rejectedLeaves: { readonly producer: string; readonly constructorName: string }[];
   /** Model values encountered at a consumer, with an internal origin when reached. */
   readonly exemptions: (Pick<TaintCrossing, 'step' | 'holder'> & { readonly origin: string | undefined; readonly producer: string })[];
   /** A tapped value also stored as an engine container. */

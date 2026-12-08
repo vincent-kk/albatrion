@@ -1,4 +1,5 @@
 import { EMPTY_ARRAY, EMPTY_OBJECT } from '@winglet/common-utils/constant';
+import { isArray, isPlainObject } from '@winglet/common-utils/filter';
 
 import { sameModelValue } from '../../../../settle/utils/readings/sameModelValue';
 
@@ -33,7 +34,7 @@ export interface TaintCrossing {
  */
 export function createTaintJudge(scene: ReplayScene, collectProvenance?: true) {
   const audit: ReplayModelValueAudit | undefined = collectProvenance
-    ? { returns: {}, anchors: {}, exemptions: [], containers: [], constants: [] } : undefined;
+    ? { returns: {}, anchors: {}, exemptions: [], containers: [], constants: [], nonPlainLeaves: [], rejectedLeaves: [] } : undefined;
   const modelValues = createReplayModelValues(audit);
   const allowed = new WeakSet<object>();
   const registeredBoundaryIdentities = new WeakSet<object>();
@@ -126,7 +127,7 @@ export function createTaintJudge(scene: ReplayScene, collectProvenance?: true) {
   const collect = (value: unknown, path: string, insideModel = false) => {
     if (!value || typeof value !== 'object' || allowed.has(value) || registeredBoundaryIdentities.has(value) || isNode(value)) return;
     const producer = modelValues.producers.get(value);
-    if (producer && !audit) return;
+    if (producer && !audit && !modelValues.hasUnownedProducerLeaves()) return;
     const engineContainer = audit && !insideModel && readReplayEngineContainer(value, path);
     if (producer && audit && engineContainer) audit.containers.push({ producer, origin: path });
     if (origins.has(value)) return;
@@ -158,9 +159,9 @@ export function createTaintJudge(scene: ReplayScene, collectProvenance?: true) {
     const producer = modelValues.producers.get(value);
     if (producer) {
       if (audit) audit.exemptions.push({ step, holder, origin, producer });
-      return;
+      if (!modelValues.hasUnownedProducerLeaves() || (!isArray(value) && !isPlainObject(value))) return;
     }
-    if (origin !== undefined) {
+    if (!producer && origin !== undefined) {
       const crossing = { step, holder, origin };
       if (audit && (value === EMPTY_OBJECT || value === EMPTY_ARRAY))
         audit.constants.push({ ...crossing, constant: value === EMPTY_OBJECT ? 'EMPTY_OBJECT' : 'EMPTY_ARRAY' });

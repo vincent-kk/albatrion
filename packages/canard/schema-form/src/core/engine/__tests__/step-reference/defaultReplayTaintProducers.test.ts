@@ -37,6 +37,9 @@ it('never returns an internal engine container from any registered model-value p
   for (const [name, label, scene] of scenes) {
     const { modelValueAudit } = run(scene, undefined, { taint: true, auditModelValues: true });
     expect(modelValueAudit?.containers, [name, label].join(' ')).toStrictEqual([]);
+    expect(modelValueAudit?.rejectedLeaves, [name, label].join(' ')).toStrictEqual([]);
+    for (const { constructorName } of modelValueAudit?.nonPlainLeaves ?? [])
+      expect(['Date', 'File', 'Blob']).toContain(constructorName);
     for (const anchor of Object.keys(modelValueAudit?.anchors ?? {})) observed.add(anchor);
   }
   const expected = [...new Set(modelValueProducers.map(({ file }) => file))].flatMap(readModelValueProducerAnchors);
