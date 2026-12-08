@@ -19,7 +19,7 @@ export function createBorrowShape(path: string, depth: number, pick: BorrowChoic
   if (placement === 3) {
     const name = 'member' + pick(13);
     const part = placeBorrowParts(path, [[name, createBorrowShape(path + '/' + name, nextDepth, pick)]], true);
-    return { ...part, features: ['nested containers', ...part.features] };
+    return { ...part, get observePaths() { return part.observePaths; }, features: ['nested containers', ...part.features] };
   }
   if (placement <= 5)
     return createBorrowArrayPlacement(path, createBorrowShape(path + '/0', nextDepth, pick), pick);

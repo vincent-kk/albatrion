@@ -41,7 +41,7 @@ export function createBorrowBranchPlacement(
     features: ['dormant alternatives', ...branches.flatMap(part => part.features)],
     drawn: branches.flatMap(part => part.drawn ?? []),
     placements: branches.flatMap(part => [...part.placements ?? [], { location: keyword === 'if' ? 'conditional' as const : 'alternative' as const, features: part.drawn ?? [] }]),
-    observePaths: branches.flatMap(part => part.observePaths ?? []),
+    get observePaths() { return branches.flatMap(part => part.observePaths ?? []); },
     actions: [
       () => [select(1 - selected)],
       ...branches.flatMap((part, index) => part.actions.map(action => (exercised?: Set<string>) => {

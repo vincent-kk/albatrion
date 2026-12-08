@@ -17,7 +17,7 @@ export function placeBorrowParts(path: string, entries: readonly (readonly [stri
     resetState,
     drawn: entries.flatMap(([, part]) => part.drawn ?? []),
     features: entries.flatMap(([, part]) => part.features),
-    observePaths: entries.flatMap(([, part]) => part.observePaths ?? []),
+    get observePaths() { return entries.flatMap(([, part]) => part.observePaths ?? []); },
     placements: entries.flatMap(([, part]) => part.placements ?? []),
     actions: [
       ...(edit ? [

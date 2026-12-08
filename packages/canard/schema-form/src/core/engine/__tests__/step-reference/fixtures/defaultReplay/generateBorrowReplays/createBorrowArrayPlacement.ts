@@ -1,41 +1,57 @@
-import type { BorrowChoice, BorrowPart } from './composition';
-import { editBorrowArrayMember } from './createBorrowArrayPlacement/editBorrowArrayMember';
+import type { ReplayOperation } from '../types';
+import type { BorrowAction, BorrowChoice, BorrowPart } from './composition';
+import { createBorrowArrayActions } from './createBorrowArrayActions';
+import { readBorrowArrayIndex } from './createBorrowArrayPlacement/readBorrowArrayIndex';
+import { rebaseBorrowArrayPath } from './createBorrowArrayPlacement/rebaseBorrowArrayPath';
 
 /**
- * Place a drawn part in a homogeneous array and keep its live operations attached to the first item.
+ * Compose a homogeneous array and track the feature item through edits and reloads.
  * @param path - Array address
  * @param child - Feature drawn at the first item address
- * @param pick - Stream for length and operation selection
- * @returns An array and edits on its live item and outer membership
+ * @param pick - Stream for length and boundary-aware edits
+ * @returns The schema, initial array and operations on its current membership
  */
 export function createBorrowArrayPlacement(path: string, child: BorrowPart, pick: BorrowChoice): BorrowPart {
   const length = pick(5);
-  // Preserve the stateful item at zero. An empty array can install it and a clear can retire it.
-  let size = length;
-  const resetState = () => { size = length; child.resetState?.(); };
-  const memberEdit = () => {
-    const edit = editBorrowArrayMember(path, size, () => structuredClone(child.value), pick);
-    size = edit.size;
-    if (edit.replacesFeature) child.resetState?.();
-    return [edit.operation];
+  const supply = () => structuredClone(child.value);
+  const array = createBorrowArrayActions(path, length, supply, pick);
+  const visited = new Set<number>();
+  let index: number | undefined;
+  const resetState = () => { array.reset(); index = length ? 0 : undefined; child.resetState?.(); };
+  resetState();
+  if (index !== undefined) visited.add(index);
+  const wrap = (edit: BorrowAction): BorrowAction => () => {
+    const lengthBeforeEdit = array.length;
+    const operations = edit();
+    for (const operation of operations) {
+      if ((index === undefined && (operation.kind === 'insert' || operation.kind === 'push')) ||
+          (operation.kind === 'update' && operation.index === index)) child.resetState?.();
+      index = readBorrowArrayIndex(index, lengthBeforeEdit, operation);
+      if (index !== undefined) visited.add(index);
+    }
+    return operations;
   };
-  const move = () => size > 2 ? [{ kind: 'move', path, from: size - 1, to: 1 }] as const : [];
-  const clear = () => {
-    if (size === 0) return [];
-    size = 0;
-    return [{ kind: 'clear', path }] as const;
-  };
+  const install = wrap(() => [array.install()]);
   return {
     schema: { type: 'array', items: child.schema },
-    value: Array.from({ length }, () => structuredClone(child.value)),
+    value: Array.from({ length }, supply),
     features: ['nested containers', ...child.features], drawn: child.drawn,
     placements: [...child.placements ?? [], { location: 'item', features: child.drawn ?? [] }],
-    observePaths: child.observePaths,
-    actions: [memberEdit, move, clear, ...child.actions.map(action => (exercised?: Set<string>) => {
-      if (size > 0) return action(exercised);
-      if (!exercised) return [];
-      return [...memberEdit(), ...action(exercised)];
-    })],
+    get observePaths() {
+      return [...visited].flatMap(index => (child.observePaths ?? []).map(
+        observation => rebaseBorrowArrayPath(observation, path, index),
+      ));
+    },
+    actions: [wrap(array.edit), wrap(array.move), wrap(array.clear), ...child.actions.map(action =>
+      (exercised?: Set<string>): readonly ReplayOperation[] => {
+        const preparation = index === undefined && exercised ? install() : [];
+        const active = index;
+        if (active === undefined) return preparation;
+        return [...preparation, ...action(exercised).map(operation => 'path' in operation
+          ? { ...operation, path: rebaseBorrowArrayPath(operation.path, path, active) }
+          : operation)];
+      },
+    )],
     resetState,
   };
 }

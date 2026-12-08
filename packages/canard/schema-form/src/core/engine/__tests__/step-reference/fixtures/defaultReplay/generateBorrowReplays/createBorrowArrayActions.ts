@@ -25,7 +25,13 @@ export function createBorrowArrayActions(
     () => ({ kind: 'pop', path }),
   ];
   return {
+    get length() { return length; },
     reset() { length = initialLength; },
+    install(): ReplayOperation {
+      const operation = actions[0]();
+      length++;
+      return operation;
+    },
     clear(): readonly ReplayOperation[] {
       if (length === 0 || protectedPrefix > 0) return [];
       length = 0;

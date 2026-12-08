@@ -38,6 +38,7 @@ export function generateBorrowReplays(
       return typeof scalar === 'number' ? scalar : 0;
     },
   };
+  const sequence = generateBorrowOperations(form, value, observation, context, operationsStartUnmounted, pick);
   return {
     schema: form.schema, value, context, nodeObservationPaths: form.observePaths,
     ...(operationsStartUnmounted && { mount: false }),
@@ -53,7 +54,7 @@ export function generateBorrowReplays(
       compileGuard: () => (input: unknown) =>
         !!input && typeof input === 'object' && Reflect.get(input, 'valid') === true,
     },
-    ...generateBorrowOperations(form, value, observation, context, operationsStartUnmounted, pick),
+    ...sequence,
     features: [...new Set(form.features)], occurrences: form.drawn ?? [], placements: form.placements ?? [],
   };
 }

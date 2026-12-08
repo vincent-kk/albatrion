@@ -23,7 +23,7 @@ export function createBorrowTuplePlacement(
     features: ['nested containers', ...parts.flatMap(part => part.features)],
     drawn: parts.flatMap(part => part.drawn ?? []),
     placements: parts.flatMap(part => [...part.placements ?? [], { location: 'item' as const, features: part.drawn ?? [] }]),
-    observePaths: parts.flatMap(part => part.observePaths ?? []),
+    get observePaths() { return parts.flatMap(part => part.observePaths ?? []); },
     actions: [
       array.edit, array.move,
       () => {

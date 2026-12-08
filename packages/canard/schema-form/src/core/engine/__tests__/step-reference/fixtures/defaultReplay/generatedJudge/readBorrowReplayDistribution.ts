@@ -1,5 +1,6 @@
 import { generateBorrowReplays } from '../generateBorrowReplays';
 import { readBorrowOperationTarget } from './readBorrowOperationTarget';
+import { readBorrowOperationTargets } from './readBorrowOperationTargets';
 import { readBorrowSchemaStructure } from './readBorrowSchemaStructure';
 
 /** @param counts - Mutable census. @param key - Observation category. @returns Nothing. */
@@ -13,6 +14,7 @@ function count(counts: Record<string, number>, key: string) {
  * @returns Counts and per-kind target totals without mounting a form
  */
 export function readBorrowReplayDistribution(seeds: readonly number[]) {
+  let removeFirstItem = 0, moveFirstItem = 0;
   let nonWideDrawn = 0, nonWideExercised = 0;
   const schemas = new Set<string>();
   const features: Record<string, number> = {};
@@ -41,14 +43,22 @@ export function readBorrowReplayDistribution(seeds: readonly number[]) {
       if (scene.placements.some(({ location, features }) => location === 'alternative' && features.includes(feature)))
         count(insideAlternative, feature);
     }
+    const firstItemEdits = new Set<string>();
     for (const operation of scene.operations ?? []) {
+      if (((operation.kind === 'remove' && operation.index === 0) ||
+           (operation.kind === 'move' && operation.from === 0)) &&
+          readBorrowOperationTargets(scene.schema, operation.path)
+            .some(part => 'items' in part && !!part.items && !('prefixItems' in part)))
+        firstItemEdits.add(operation.kind);
       const target = readBorrowOperationTarget(scene.schema, operation);
       count(operations, operation.kind);
       count(targets, target);
       count(operationTargets[operation.kind] ??= {}, target);
     }
+    if (firstItemEdits.has('remove')) removeFirstItem++;
+    if (firstItemEdits.has('move')) moveFirstItem++;
   }
-  return { nonWideDrawn, nonWideExercised, schemas: schemas.size, features, repeated, insideItem, insideAlternative,
+  return { removeFirstItem, moveFirstItem, nonWideDrawn, nonWideExercised, schemas: schemas.size, features, repeated, insideItem, insideAlternative,
     beside: Object.fromEntries(Object.entries(beside).map(([key, entries]) => [key, [...entries].sort()])),
     operations, targets, operationTargets };
 }
