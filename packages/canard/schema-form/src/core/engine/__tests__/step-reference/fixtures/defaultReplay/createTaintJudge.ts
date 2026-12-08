@@ -144,7 +144,7 @@ export function createTaintJudge(scene: ReplayScene, collectProvenance?: true) {
     const origin = origins.get(value);
     const producer = modelValues.producers.get(value);
     if (producer) {
-      if (origin !== undefined && audit) audit.exemptions.push({ step, holder, origin, producer });
+      if (audit) audit.exemptions.push({ step, holder, origin, producer });
       return;
     }
     if (origin !== undefined) {

@@ -4,8 +4,8 @@ import type { TaintCrossing } from '../createTaintJudge';
 export interface ReplayModelValueAudit {
   /** Count of observed object returns by registered producer and product module. */
   readonly returns: Record<string, number>;
-  /** Model values encountered through both an internal origin and a consumer. */
-  readonly exemptions: (TaintCrossing & { readonly producer: string })[];
+  /** Model values encountered at a consumer, with an internal origin when reached. */
+  readonly exemptions: (Pick<TaintCrossing, 'step' | 'holder'> & { readonly origin: string | undefined; readonly producer: string })[];
   /** A tapped value also stored as an engine container. */
   readonly containers: { readonly producer: string; readonly origin: string }[];
   /** Crossings of package-wide shared empty containers. */

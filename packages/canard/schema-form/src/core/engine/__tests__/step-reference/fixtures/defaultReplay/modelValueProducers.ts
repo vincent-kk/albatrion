@@ -35,7 +35,7 @@ export const modelValueProducers = [
   { name: 'mergeStepValue', file: settle + 'operation/utils/writes/mergeStepValue.ts',
     builds: 'Stored extras after installing the submitted merge', anchors: ['return { value, strategy, object: { branches, §stored, children } };'] },
   { name: 'mergeDataValue', file: settle + 'operation/utils/writes/mergeStepValue/mergeDataValue.ts',
-    builds: 'Stored branch value with model patches applied', anchors: ['  return { value, §stored };'] },
+    builds: 'Stored branch value with model patches applied', anchors: ['return { value, stored: §value };', '  return { value, §stored };'] },
   { name: 'mergeObjectValue', file: settle + 'utils/writes/mergeObjectValue.ts',
     builds: 'Plain merged object with the patch values in authored order', anchors: ['  return §merged;'] },
   { name: 'writePath', file: settle + 'utils/writes/writePath.ts',
