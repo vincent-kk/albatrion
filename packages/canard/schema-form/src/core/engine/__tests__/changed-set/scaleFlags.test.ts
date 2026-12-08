@@ -13,10 +13,9 @@ import '../scale-table/fixtures/counts/countScheduleWork';
 import '../scale-table/fixtures/counts/countSolverWork';
 import { measurement } from '../scale-table/fixtures/counts/counts';
 import { measureScenario } from '../scale-table/fixtures/measureScenario';
-import { createFlatSchema } from '../scale-table/fixtures/scenarios/createFlatSchema';
-import { createFlatValue } from '../scale-table/fixtures/scenarios/createFlatValue';
 import { requireNode } from '../scale-table/fixtures/scenarios/requireNode';
 import type { Scenario } from '../scale-table/fixtures/scenarios/types';
+import { createScaleFlagForm } from './fixtures/flags/createScaleFlagForm';
 import { dumpObserved } from './fixtures/fullWalk/observeSceneFacts';
 
 /** Flag equations the measured operation bound, and the read incidences it indexed for them. */
@@ -49,28 +48,12 @@ vi.mock('../../settle/solve/utils/flags/collectFlags', async (importOriginal) =>
 
 const SIZES = [64, 256, 1024] as const;
 
-/**
- * The family's form at one size: `v0` reads the context, `v<i>` reads `v<i-1>`.
- * @param size - Number of flagged leaves
- * @returns Schema and load value
- */
-function createFlagForm(size: number): Pick<Scenario, 'schema' | 'initialValue' | 'context'> {
-  const schema = createFlatSchema(size);
-  const properties = (schema as { properties: Record<string, object> }).properties;
-  for (let index = 0; index < size; index++)
-    properties[`v${index}`] = {
-      type: 'number',
-      controls: { visible: index === 0 ? '@.shown' : `../v${index - 1} === 0` },
-    };
-  return { schema, initialValue: createFlatValue(size, 0), context: { shown: true } };
-}
-
 /** The measured operations of the family. */
 const ROWS: Readonly<Record<string, (size: number) => Scenario>> = {
-  load: (size) => ({ description: 'load n flagged leaves', ...createFlagForm(size) }),
+  load: (size) => ({ description: 'load n flagged leaves', ...createScaleFlagForm(size) }),
   'write a leaf no flag reads': (size) => ({
     description: 'write the last leaf, which no flag reads',
-    ...createFlagForm(size),
+    ...createScaleFlagForm(size),
     prepare(root) {
       const node = requireNode(root, `/v${size - 1}`);
       return () => node.setValue(1);
@@ -78,7 +61,7 @@ const ROWS: Readonly<Record<string, (size: number) => Scenario>> = {
   }),
   'write a leaf one flag reads': (size) => ({
     description: 'write a middle leaf, which the next leaf\'s flag reads',
-    ...createFlagForm(size),
+    ...createScaleFlagForm(size),
     prepare(root) {
       const node = requireNode(root, `/v${size / 2}`);
       return () => node.setValue(1);
@@ -86,7 +69,7 @@ const ROWS: Readonly<Record<string, (size: number) => Scenario>> = {
   }),
   'context change': (size) => ({
     description: 'change the context, which only v0\'s flag reads',
-    ...createFlagForm(size),
+    ...createScaleFlagForm(size),
     prepare(root, engine) {
       return () => engine.setContext!(root, { shown: false });
     },
