@@ -48,7 +48,7 @@ export function createBorrowFlagReaders(path: string, pick: BorrowChoice): Borro
     features: ['item relative conditions', ...readers.map(([, feature]) => feature)],
     observePaths: [...Object.keys(properties), ...[0, 1, 2, 3].map(index => 'list/' + index + '/text')].map(key => path + '/' + key),
     actions: [
-      array.edit,
+      array.edit, array.move, array.clear,
       () => [{ kind: 'write', path: path + '/box', value: { n: 2 + pick(9) } }],
       () => [{ kind: 'write', path: path + '/enabled', value: pick(2) === 0 }],
       () => [{ kind: 'write', path: path + '/filled', value: pick(4) }],

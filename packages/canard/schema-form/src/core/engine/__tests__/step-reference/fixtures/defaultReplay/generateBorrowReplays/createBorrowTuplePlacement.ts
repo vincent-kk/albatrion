@@ -25,7 +25,7 @@ export function createBorrowTuplePlacement(
     placements: parts.flatMap(part => [...part.placements ?? [], { location: 'item' as const, features: part.drawn ?? [] }]),
     observePaths: parts.flatMap(part => part.observePaths ?? []),
     actions: [
-      array.edit,
+      array.edit, array.move,
       () => {
         const index = pick(length);
         const part = parts[index];

@@ -29,6 +29,7 @@ export function generateBorrowOperations(
     () => [{ kind: 'interaction', path: '/' + observation + '/tick', touched: pick(2) === 0 }],
     () => [{ kind: 'write', path: '/' + observation + '/tick', value: 1 + pick(99) }],
     () => [load()],
+    () => [{ kind: 'validate' }],
   ];
   // Round 3 wide traces exhausted a 4-GiB heap with 29 operations. Limit unrelated work on those forms.
   const count = part.drawn?.includes('wide siblings') ? 3 + pick(2) : 6 + pick(4);

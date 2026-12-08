@@ -23,26 +23,29 @@ export function createBorrowArrayActions(
     () => ({ kind: 'update', path, index: boundary(length - 1), value: nextValue() }),
     () => ({ kind: 'remove', path, index: boundary(length - 1) }),
     () => ({ kind: 'pop', path }),
-    () => {
-      const from = boundary(length - 1);
-      const destination = boundary(length - 1);
-      const to = destination === from ? (from === length - 1 ? protectedPrefix : from + 1) : destination;
-      return { kind: 'move', path, from, to };
-    },
-    () => ({ kind: 'clear', path }),
   ];
   return {
     get length() { return length; },
     reset() { length = initialLength; },
+    clear(): readonly ReplayOperation[] {
+      if (length === 0 || protectedPrefix > 0) return [];
+      length = 0;
+      return [{ kind: 'clear', path }];
+    },
+    move(): readonly ReplayOperation[] {
+      if (length - protectedPrefix < 2) return [];
+      const from = boundary(length - 1);
+      const destination = boundary(length - 1);
+      const to = destination === from ? (from === length - 1 ? protectedPrefix : from + 1) : destination;
+      return [{ kind: 'move', path, from, to }];
+    },
     edit(): readonly ReplayOperation[] {
       const count = length - protectedPrefix;
-      const choices = [0, 1, ...(count > 0 ? [2, 3, 4] : []), ...(count > 1 ? [5, 5, 5] : []),
-        ...(length > 0 && protectedPrefix === 0 ? [6] : [])];
+      const choices = [0, 1, ...(count > 0 ? [2, 3, 4] : [])];
       const operation = actions[choices[pick(choices.length)]]();
       switch (operation.kind) {
         case 'insert': case 'push': length++; break;
         case 'remove': case 'pop': length--; break;
-        case 'clear': length = 0; break;
       }
       return [operation];
     },

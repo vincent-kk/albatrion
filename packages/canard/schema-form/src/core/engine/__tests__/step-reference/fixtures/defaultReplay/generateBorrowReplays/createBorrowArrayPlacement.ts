@@ -21,16 +21,21 @@ export function createBorrowArrayPlacement(path: string, child: BorrowPart, pick
       child.resetState?.();
       return [{ kind: 'push', path, value: supplied() }] as const;
     }
-    switch (pick(size > 2 ? 8 : 6)) {
+    switch (pick(4)) {
       case 0: size++; return [{ kind: 'insert', path, index: 1 + pick(size - 1), value: supplied() }] as const;
       case 1: size++; return [{ kind: 'push', path, value: supplied() }] as const;
       case 2: if (size > 1) { size--; return [{ kind: 'pop', path }] as const; } break;
       case 3: if (size > 1) return [{ kind: 'update', path, index: size - 1, value: supplied() }] as const; break;
-      case 4: case 6: case 7: if (size > 2) return [{ kind: 'move', path, from: size - 1, to: 1 }] as const; break;
-      case 5: size = 0; populated = false; return [{ kind: 'clear', path }] as const;
     }
     child.resetState?.();
     return [{ kind: 'update', path, index: 0, value: supplied() }] as const;
+  };
+  const move = () => size > 2 ? [{ kind: 'move', path, from: size - 1, to: 1 }] as const : [];
+  const clear = () => {
+    if (!populated) return [];
+    size = 0;
+    populated = false;
+    return [{ kind: 'clear', path }] as const;
   };
   return {
     schema: { type: 'array', items: child.schema },
@@ -38,7 +43,7 @@ export function createBorrowArrayPlacement(path: string, child: BorrowPart, pick
     features: ['nested containers', ...child.features], drawn: child.drawn,
     placements: [...child.placements ?? [], { location: 'item', features: child.drawn ?? [] }],
     observePaths: child.observePaths,
-    actions: [memberEdit, ...child.actions.map(action => () => populated ? action() : [])],
+    actions: [memberEdit, move, clear, ...child.actions.map(action => () => populated ? action() : [])],
     resetState,
   };
 }

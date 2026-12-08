@@ -26,7 +26,7 @@ export function createBorrowTuple(path: string, pick: BorrowChoice): BorrowPart 
     value: { tuple: initial, witness: 'label' },
     features: ['tuple extra items', 'indexed conditions'],
     observePaths: [path + '/witness'],
-    actions: [array.edit, (): readonly ReplayOperation[] => { array.reset(); return [{ kind: 'reset', path: tuple }]; }],
+    actions: [array.edit, array.move, array.clear, (): readonly ReplayOperation[] => { array.reset(); return [{ kind: 'reset', path: tuple }]; }],
     resetState: array.reset,
   };
 }
