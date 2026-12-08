@@ -10,6 +10,7 @@ import { renewProjectionVersion } from '../projection/renewProjectionVersion';
 import { applyEquation } from './applyEquation';
 import { chargeLoopEvaluation } from './chargeLoopEvaluation';
 import { readEquationInputs } from './readEquationInputs';
+import { readEquationOccurrence } from './readEquationOccurrence';
 
 /**
  * Run an acyclic declaration once or sweep an authored loop to stability. A changed register is
@@ -18,8 +19,9 @@ import { readEquationInputs } from './readEquationInputs';
  * @param root - Projection supplied by completed predecessor components
  * @param members - Equations in declaration order
  * @param budget - Changed-input charges, present for a loop component
- * @returns Last complete sweep, attempt facts, the occurrences withdrawn by an attempt that applied
- * to nothing, and the exhaustion flag
+ * @returns Last complete sweep, attempt facts, the occurrences withdrawn by a member that applied to
+ * nothing (an attempt that selected no target, or every target inside a live terminal), and the
+ * exhaustion flag
  */
 export const settleComponent = (
   state: LayoutProjectionState,
@@ -50,6 +52,8 @@ export const settleComponent = (
           hasOpaqueAncestor(projected, target),
         )
       ) {
+        facts.delete(key);
+        withdrawn.set(key, readEquationOccurrence(member));
         if (member.kind !== 'derived') {
           if (state.decisions.get(key) !== undefined) {
             state.decisions.delete(key);

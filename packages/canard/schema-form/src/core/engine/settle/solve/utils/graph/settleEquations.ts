@@ -131,8 +131,10 @@ export const settleEquations = (
     previouslyHeld = completedHeld;
     areHeld = false;
     allowsHeld = true;
-    for (const fact of next.outcomes) outcomes.set(readOutcomeKey(fact), fact);
+    // A layout's withdrawals clear earlier layouts' outcomes only: several bindings of one occurrence
+    // (a virtual group's members) can withdraw and report it in the same layout, and the report stays.
     for (const occurrence of next.withdrawn) outcomes.delete(readOutcomeKey(occurrence));
+    for (const fact of next.outcomes) outcomes.set(readOutcomeKey(fact), fact);
     const { root, computed, edges, trimmed, exhausted, defaultGraph, withdrawn } = next;
     const decisions = layoutDrafts.get(next)?.decisions;
     const result: LayoutEquationResult = {

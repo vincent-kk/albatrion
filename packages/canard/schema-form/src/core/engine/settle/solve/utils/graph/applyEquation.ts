@@ -6,6 +6,7 @@ import { evaluateDerived } from '../derived/evaluateDerived';
 import { evaluateFlag } from '../flags/evaluateFlag';
 import { type ConditionOutcome, evaluateCondition } from '../selection/evaluateCondition';
 import { sameComputation } from './applyEquation/sameComputation';
+import { readEquationOccurrence } from './readEquationOccurrence';
 
 /**
  * Evaluate one equation and replace the local register it owns.
@@ -33,28 +34,18 @@ export const applyEquation = (
     let outcome: ConditionOutcome | undefined;
     let fact: EquationFact | undefined;
     let withdrawn: EquationOccurrence | undefined;
+    const occurrence = readEquationOccurrence(equation);
     if (equation.kind === 'gate') {
       outcome = evaluateCondition(state, equation.rule, root, previous);
       fact = outcome && {
-        reportingDeclaration: equation.reportingDeclaration,
-        pointer: rule.host,
-        declaration: equation.rule.gate.schemaPath,
-        target: equation.rule.rawTarget,
-        error: outcome.error,
+        reportingDeclaration: equation.reportingDeclaration, ...occurrence, error: outcome.error,
       };
-      if (!outcome)
-        withdrawn = { pointer: rule.host, declaration: equation.rule.gate.schemaPath, target: equation.rule.rawTarget };
     } else {
       const flag = evaluateFlag(state, equation, root, previous);
       outcome = flag;
-      fact = flag && {
-        reportingDeclaration: flag.declaration,
-        pointer: rule.host,
-        declaration: equation.rule.expression.schemaPath,
-        error: flag.error,
-      };
-      if (!flag) withdrawn = { pointer: rule.host, declaration: equation.rule.expression.schemaPath };
+      fact = flag && { reportingDeclaration: flag.declaration, ...occurrence, error: flag.error };
     }
+    if (!outcome) withdrawn = occurrence;
     const changed = decisions.get(rule.key) !== outcome?.value;
     if (changed && previous?.proof && previous.proof === outcome?.proof)
       decisions.reuse(rule.key, previous, false);
@@ -76,7 +67,7 @@ export const applyEquation = (
   if (!result) {
     const changed = current?.key.declaration === rule.expression.schemaPath &&
       state.computed.delete(rule.source.slot);
-    return { changed, withdrawn: { pointer: rule.reportPointer, declaration: rule.expression.schemaPath } };
+    return { changed, withdrawn: readEquationOccurrence(equation) };
   }
   const changed = !sameComputation(current, result);
   const preceding = state.computed.readCandidate(rule.source.slot);
@@ -96,8 +87,7 @@ export const applyEquation = (
       Object.is(current.value, result.value),
     fact: result.evaluation && {
       reportingDeclaration: rule.declaration,
-      pointer: rule.reportPointer,
-      declaration: rule.expression.schemaPath,
+      ...readEquationOccurrence(equation),
       error: result.evaluation.error,
       refusedValuePath: result.evaluation.refusedValuePath,
     },
