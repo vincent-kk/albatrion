@@ -13,7 +13,7 @@ import { findReportingField } from './collectEquationEvaluations/findReportingFi
  */
 export const collectEquationEvaluations = (
   outcomes: readonly EquationFact[],
-  instances: ReadonlyMap<string, InstanceId>,
+  instances: Pick<ReadonlyMap<string, InstanceId>, 'get'>,
   root: ProjectedField,
 ): DeclarationEvaluation[] => {
   return outcomes.flatMap<DeclarationEvaluation>(

@@ -57,8 +57,9 @@ export interface SnapshotAddresses {
 }
 
 /**
- * The pointers and slots both walks are asked about: every pointer either walk indexed, every
- * slot of the input sources, of either walk's readings and of the frozen directory.
+ * The pointers and slots both walks are asked about: every pointer the frozen walk indexed (the
+ * product's path lookup is a read with no keys), every slot of the input sources, of either walk's
+ * readings and of the frozen directory.
  * @param input - The Solve's input
  * @param product - The product walk's result
  * @param frozen - The frozen walk's result
@@ -69,10 +70,7 @@ export function readSnapshotAddresses(
   product: ProductView,
   frozen: FrozenView,
 ): SnapshotAddresses {
-  const pointers = new Set([
-    ...product.instancesByPath.keys(),
-    ...frozen.instancesByPath.keys(),
-  ]);
+  const pointers = new Set(frozen.instancesByPath.keys());
   const slots = new Set([...input.sources.keys(), ...frozen.instancesBySlot.slots()]);
   for (const fields of [product.view.fields, frozen.view.fields])
     for (const [, { slot }] of fields) if (slot !== undefined) slots.add(slot);

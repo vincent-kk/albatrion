@@ -116,9 +116,7 @@ vi.mock(
       const seen = new Set<string>();
       const hosts = engineProbe.flagHosts;
       return {
-        get evaluations() {
-          return evaluator.evaluations;
-        },
+        readEvaluations: evaluator.readEvaluations,
         evaluate(schemaPath, host, declaration) {
           const key = JSON.stringify([host, schemaPath]);
           if (!seen.has(key)) {
