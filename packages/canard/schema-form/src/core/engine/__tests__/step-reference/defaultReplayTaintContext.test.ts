@@ -1,5 +1,9 @@
 import { expect, it } from 'vitest';
 
+import { buildFieldNodeTree, mountFieldNode, setContext } from '@/schema-form/core/surface';
+
+import { ValidationMode } from '../../types/state';
+
 import { createTaintJudge } from './fixtures/defaultReplay/createTaintJudge';
 
 /** Three independent recipients of the accepted context identity. */
@@ -33,4 +37,30 @@ it.each([
   expect(judge.contextMismatches).toStrictEqual(holders
     .filter(holder => divergence === holder || divergence === 'all')
     .map(holder => 'step 1 node /target ' + holder));
+});
+
+
+it('follows the live binding context through a detached node and its two runtime holders', () => {
+  const previous = { role: 'previous' };
+  const requested = { role: 'current' };
+  const root = buildFieldNodeTree({
+    jsonSchema: { type: 'object', properties: {
+      enabled: { type: 'boolean' },
+      child: { type: 'number', controls: { active: '../enabled' } },
+    } },
+    defaultValue: { enabled: true, child: 1 },
+    validationMode: ValidationMode.None,
+    context: previous,
+  });
+  mountFieldNode(root, undefined, undefined, { deferValidation: false });
+  const retired = root.find('/child');
+  expect(retired?.context).toBe(previous);
+  root.find('/enabled')?.setValue(false);
+  expect(root.find('/child')).toBeNull();
+  expect(Reflect.get(retired!, 'isDetached')).toBe(true);
+  const runtime = Reflect.get(retired!, '__runtime__');
+  setContext(root, requested);
+  expect(retired?.context).toBe(requested);
+  expect(runtime.context).toBe(requested);
+  expect(runtime.deliveredContext).toBe(requested);
 });

@@ -1,4 +1,4 @@
-import { EMPTY_ARRAY, EMPTY_OBJECT } from '@winglet/common-utils/constant';
+import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
 import { isArray, isBlob, isDate, isFile, isPlainObject } from '@winglet/common-utils/filter';
 
 
@@ -21,7 +21,7 @@ export function markReplayOwnedData(
   while (pending.length) {
     const value = pending.pop();
     if (!value || typeof value !== 'object' || marks.has(value)) continue;
-    if (!callerSupplied && (value === EMPTY_OBJECT || value === EMPTY_ARRAY)) continue;
+    if (value === EMPTY_ARRAY) continue;
     if (!isArray(value) && !isPlainObject(value)) {
       const constructorName = Object.getPrototypeOf(value)?.constructor?.name ?? '<anonymous>';
       const allowed = (constructorName === 'Date' && isDate(value)) ||

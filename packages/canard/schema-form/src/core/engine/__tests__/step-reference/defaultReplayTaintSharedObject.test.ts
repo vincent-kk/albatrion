@@ -1,4 +1,4 @@
-import { EMPTY_OBJECT } from '@winglet/common-utils/constant';
+import { EMPTY_ARRAY, EMPTY_OBJECT } from '@winglet/common-utils/constant';
 
 import { expect, it } from 'vitest';
 
@@ -29,4 +29,15 @@ it.each([
   judge.internals.push(['solved', { binding: { object: source } }]);
   judge.check();
   expect(judge.crossings).toStrictEqual(expected);
+});
+
+
+it('reports the engine empty-rank identity even if the caller supplies the singleton as data', () => {
+  const judge = createTaintJudge({ schema: { type: 'array' }, value: EMPTY_ARRAY });
+  judge.created(new SourceNode(EMPTY_ARRAY));
+  judge.internals.push(['solved', { rank: EMPTY_ARRAY }]);
+  judge.check();
+  expect(judge.crossings).toStrictEqual([
+    { step: 0, holder: 'node /x source', origin: 'step 0 solved.rank' },
+  ]);
 });

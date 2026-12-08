@@ -22,3 +22,5 @@ The complete producer registration is in `modelValueProducers.ts`. The publicati
 The three context holders retain the last accepted reference: `sameModelValue` in the operation's context gate keeps the preceding object for an equal request and accepts the supplied reference for a changed value.
 
 Class 2 admits the exact node identities allocated by blueprint construction, including deferred recursive layouts. Decision 7 admits the exact engine-created empty context that replaces an absent caller context (class 4); this initial reference follows the same accepted-context rule on later requests.
+
+The installed-source producer marks ordinary results. Delivery's optional comparison reader can return private tokens and is outside class 1. Eligible producer results admit Date, File and Blob as opaque leaves. The shared empty rank array remains reportable when handed out.

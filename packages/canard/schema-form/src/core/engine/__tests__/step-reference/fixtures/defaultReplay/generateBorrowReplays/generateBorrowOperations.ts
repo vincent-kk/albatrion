@@ -25,7 +25,7 @@ export function generateBorrowOperations(
   operations.push(load());
   const wide = part.drawn?.includes('wide siblings');
   const exercised = new Set<string>();
-  // Seed 91 retained 61 frames and peaked at 3.76 GiB RSS even with the reduced nested width.
+  // Wide nested records retain per-step capture data near the worker's 4-GiB limit.
   if (!wide) {
     const pending = [...part.actions];
     while (pending.length)
