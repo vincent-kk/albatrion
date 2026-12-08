@@ -26,6 +26,8 @@ export interface FullWalkOptions {
   readonly mutation?: FrozenWalkMutation;
   /** Also run every snapshot perturbation; off for runs that only need the comparison. */
   readonly perturbs?: boolean;
+  /** Reads the inputs of each call before the product walk starts. */
+  readonly onViewStart?: (call: ViewCall) => void;
   /** Reads scene facts from each call, after both walks ran; `label` is `<step> solve <n>`. */
   readonly inspect?: (call: ViewCall, label: string) => void;
   /** Observes the root after each step has settled. */
@@ -49,6 +51,7 @@ export async function observeFullWalk(
   let step = '';
   let solveOfStep = 0;
   fullWalkProbe.mutation = options.mutation;
+  fullWalkProbe.onViewStart = options.onViewStart;
   fullWalkProbe.onView = (call) => {
     views++;
     solveOfStep++;
