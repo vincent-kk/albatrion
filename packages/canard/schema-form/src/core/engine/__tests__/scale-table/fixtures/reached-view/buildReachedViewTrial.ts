@@ -492,7 +492,9 @@ export async function buildReachedViewTrial(baseline?: string): Promise<typeof m
         } else if (file === 'solve/utils/projection/publication/capturePublicationField.ts') {
           const capture = baseline && observed.includes('kept: borrowedCheckpointReadings.get(field)')
             ? 'return {\n    types: facts.types,'
-            : 'return { local: { value, localOutput }, children: nested, native };';
+            : observed.includes('children: nested, native };')
+              ? 'return { local: { value, localOutput }, children: nested, native };'
+              : 'return { local: { value, localOutput }, children: nested };';
           replace(capture, `if (reachedViewTrialState.current) reachedViewTrialState.current.localPublicationCaptures++;
             ${capture}`);
         } else if (file === 'solve/utils/projection/recipes/PageContributions.ts') {
