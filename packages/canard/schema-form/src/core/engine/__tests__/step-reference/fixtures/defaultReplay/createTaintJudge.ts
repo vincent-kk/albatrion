@@ -23,6 +23,7 @@ const isOutcome = (holder: object) => Reflect.has(holder, 'kind') && Reflect.has
  * `opening.value` (typed ModelValue in candidateBranch.ts); `parentValue` and `rootValue` of a reading's context and
  * the `rootValue` its anchor holds; an outcome's `arrayResult`; `settings.default`; `terminalSource.value`; and a
  * load's raw `defaults`.
+ * An element of a derived key's inputs (published outputs or the caller's context) is a model value.
  * @param holder - The object holding the property
  * @param key - Its name
  * @param path - The internal path of the holder
@@ -39,7 +40,8 @@ const isModelValue = (holder: object, key: string, path: string) =>
   (key === 'rootValue' && path.endsWith('.__anchor__')) ||
   (key === 'arrayResult' && isOutcome(holder)) ||
   (key === 'default' && path.endsWith('.settings')) ||
-  (key === 'defaults' && Reflect.has(holder, 'scopes'));
+  (key === 'defaults' && Reflect.has(holder, 'scopes')) ||
+  (Array.isArray(holder) && /^(?:0|[1-9]\d*)$/.test(key) && /\.(?:key|derivedKey)\.inputs$/.test(path));
 
 /** One handed-out object that is also reachable from the view, solved or outcome channels. */
 export interface TaintCrossing {

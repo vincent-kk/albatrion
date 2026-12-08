@@ -10,3 +10,7 @@
 | Object identity of a node's `__selectedDeclarationIds__` in the handed-out node channel (`observeHandedOut.ts`) | Base content. The node holds its own copy, kept while its content is equal; the base assigns the reading's array raw, so it cannot be this identity's oracle. `defaultReplaySelectedIds.test.ts` judges it against the tip with borrowing off. Only this property name on a node: payloads, values and every other node property keep exact identity. |
 
 Every solved and outcome own key is compared. There are currently no unit-added keys with a derived base expression.
+
+## Taint boundary
+
+An element of a derived key's inputs (published outputs or the caller's context) is a model value.
