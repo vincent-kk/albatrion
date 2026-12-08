@@ -8,7 +8,7 @@ import { CandidateProjection } from '../utils/projection/candidate/rows/Candidat
 import { CheckpointRows } from '../utils/projection/candidate/rows/CheckpointRows';
 import { readCheckpointBindings } from '../utils/projection/candidate/rows/readCheckpointBindings';
 import { projectField } from '../utils/projection/projectField';
-import { readDeclarationBinding } from '../utils/selection/declarationBinding';
+import { expandDeclarationBinding, readDeclarationBinding } from '../utils/selection/declarationBinding';
 import { makeSolveInput } from './makeSolveInput';
 
 function compareRows(previous: ProjectedField, current: ProjectedField) {
@@ -135,4 +135,36 @@ it('retains wider flags and coordinates at an alternate occurrence', () => {
   expect(row?.alternate).toBe(first);
   expect(row?.ordinal).toBe(2 ** 18);
   expect(row?.flags).toBeGreaterThanOrEqual(2 ** 12);
+});
+
+// A result is a function of the facts its visit consumes: a declaration rebuilt from a row must
+// equal the one projection bound when it wrote the row, the non-enumerable binding marker included,
+// or a kept reading's attachments differ from a rebuilt walk's in that marker alone.
+it('rebuilds a declaration from its row as the projection bound it, binding marker included', () => {
+  const input = makeSolveInput({
+    type: ['number', 'string'],
+    controls: { derived: '1' },
+  }, 1);
+  const checkpoint = new CheckpointRows();
+  const state: ProjectionState = {
+    input,
+    candidate: new CandidateProjection(),
+    checkpoint,
+    isCollectingEquations: true,
+    expressions: new Map(input.blueprint.expressions.map((rule) => [rule.schemaPath, rule])),
+    arrayPositions: new Map(),
+    recursivePositions: new Map(),
+    decisions: new Map(),
+    computed: new Map(),
+    tupleEvaluations: new Map(),
+  };
+  const root = projectField(state, input.blueprint.root, []);
+  const { slots, rows } = checkpoint.finish(false);
+  const address = slots.get(root.source.slot);
+  const row = address === undefined ? undefined : rows.read(address);
+  if (!row) throw new Error('Expected the root occurrence row');
+  const rebuilt = readCheckpointBindings(row).map(expandDeclarationBinding);
+  expect(rebuilt.map(readDeclarationBinding)).toEqual(root.declarations.map(readDeclarationBinding));
+  expect(rebuilt.map((declaration) => Reflect.ownKeys(declaration)))
+    .toEqual(root.declarations.map((declaration) => Reflect.ownKeys(declaration)));
 });

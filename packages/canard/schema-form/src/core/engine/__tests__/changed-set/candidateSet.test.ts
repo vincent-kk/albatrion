@@ -27,7 +27,7 @@ const observe = (scene: CorpusScene) => {
 };
 
 /** Held Solves of K and the occurrences that changed or emitted in them. */
-const TOTALS = { heldSolves: 207, changed: 724 };
+const TOTALS = { heldSolves: 207, changed: 723 };
 
 /** Scenes in which dropping one candidate leaves a change outside the walk. */
 const DROPPED_CANDIDATE_RED: readonly string[] = [
