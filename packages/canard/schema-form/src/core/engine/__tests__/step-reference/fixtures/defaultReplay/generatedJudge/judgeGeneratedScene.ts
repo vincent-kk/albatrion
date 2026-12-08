@@ -3,6 +3,7 @@ import { join } from 'node:path';
 
 import type { runDefaultReplay } from '../runDefaultReplay';
 import type { ReplayScene } from '../types';
+import { canPreserveGeneratedTaintSignature } from './canPreserveGeneratedTaintSignature';
 import { formatBorrowReplayLiteral } from './formatBorrowReplayLiteral';
 import { artifactFolder } from './artifactFolder';
 import { readGeneratedFailureSignature } from './readGeneratedFailureSignature';
@@ -40,6 +41,7 @@ export function judgeGeneratedScene(
   const signature = original.length && readGeneratedFailureSignature(original[0]);
   const reduced = signature ? shrinkBorrowReplay(scene, (candidate) => {
     try {
+      if (!canPreserveGeneratedTaintSignature(candidate, original[0], signature, freshRun)) return false;
       const matches = (failure: (typeof original)[number]) => readGeneratedFailureSignature(failure) === signature;
       return readGeneratedReplayChecks(() => { compare(candidate); }, matches).some(matches);
     } catch {
