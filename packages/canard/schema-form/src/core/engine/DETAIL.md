@@ -189,6 +189,10 @@ AuthoredSchema의 options는 알려진 옵션 형에 소비자 Options 제네릭
 - **Direct import**: `allowed`
 - **Reason**: 배치 구성원의 술어 초기화 수명은 공개 사건에 담기지 않습니다. 비교 어댑터의 Vitest 모의 모듈은 실제 게시에 인수를 전달하면서 확정 결과를 기록합니다.
 
+### `settle/`·`write/`·`blueprint/` 내부 모듈 — 규모 표와 변경 집합 판정의 감싸기
+
+`__tests__/scale-table/`과 `__tests__/changed-set/`의 시험 파일은 자식 fractal의 내부 모듈(Solve, 투영, 그래프, 게시, 확정, 전달의 함수들)을 `vi.mock`으로 감싸 실제 결과를 그대로 돌려주면서 연산마다 일의 양, 계산된 투영, 판독과 전달 순서를 기록합니다. 이 관측은 공개 사건이나 각 fractal의 index로 나가지 않으므로 두 디렉터리만 내부 파일을 직접 import하며, 감싸기는 결과를 바꾸지 않고 공개 수출을 넓히지 않습니다. 변경 집합 판정은 probe를 `vi.hoisted`로 설치하므로 import 정렬이 감싸기보다 엔진을 먼저 불러오지 못합니다.
+
 ## Last Updated
 
 공통 값 동등성·파생 수명·의존 경계·공유 보조의 비용이나 통합 검증 경계가 바뀔 때 갱신합니다.
