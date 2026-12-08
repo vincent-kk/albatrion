@@ -146,17 +146,9 @@ describe('refutations of the slice 6 design on the present code', () => {
     createOtherFamilyScenes(log).map((scene) => [scene.name.slice(0, scene.name.indexOf(' ')), scene]),
   );
 
-  it('refutes the slice 6 design: a not live occurrence takes a new lifetime in a Solve no candidate names it in (M3, S8)', async () => {
-    expect((await observeCandidates(findings.M3)).outside).toEqual([
-      '1 /o/a <- 5 solve 1 /o/b created advance',
-      '2 /o/a <- 6 solve 1 /o/b created advance',
-    ]);
-    expect((await observeCandidates(scenes.S8)).outside).toEqual([
-      '1 /u <- "1" solve 1 /off created advance',
-      '1 /u <- "1" solve 1 /off/inner created advance',
-      '1 /u <- "1" solve 1 /off/inner/z created advance',
-      '1 /u <- "1" solve 1 /off/w created advance',
-    ]);
+  it('a not live occurrence takes a new lifetime in every Solve, and V0 names it (M3, S8)', async () => {
+    expect((await observeCandidates(findings.M3)).outside).toEqual([]);
+    expect((await observeCandidates(scenes.S8)).outside).toEqual([]);
   });
 
   it('refutes the slice 6 design: a context change alters the flags of an occurrence outside V0 and every S-visit (S3); only step 9 reaches it', async () => {

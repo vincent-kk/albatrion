@@ -1588,12 +1588,7 @@ export const OTHER_FAMILY_FACTS: Readonly<Record<string, unknown>> = {
         "/off/inner/z no reading, computed true"
       ]
     },
-    "outside": [
-      "1 /u <- \"1\" solve 1 /off created advance",
-      "1 /u <- \"1\" solve 1 /off/inner created advance",
-      "1 /u <- \"1\" solve 1 /off/inner/z created advance",
-      "1 /u <- \"1\" solve 1 /off/w created advance"
-    ]
+    "outside": []
   },
   "S9": {
     "facts": {
@@ -1702,8 +1697,5 @@ export const OTHER_FAMILY_FACTS: Readonly<Record<string, unknown>> = {
     },
     "outside": []
   },
-  "premise": [
-    "M3 a not live occurrence across an unrelated write: 1 /o/a <- 5 solve 1 /o/b created advance",
-    "M3 a not live occurrence across an unrelated write: 2 /o/a <- 6 solve 1 /o/b created advance"
-  ]
+  "premise": []
 };

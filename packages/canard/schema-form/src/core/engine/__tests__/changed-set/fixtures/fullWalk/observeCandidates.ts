@@ -158,15 +158,16 @@ export async function observeCandidates(
 }
 
 /**
- * The pointers the incremental walk visits: V0, then every occurrence below an S-visit, then the
- * children an array edge reaches. Pointers outside the live view (a not live candidate) S-visit.
+ * The pointers the incremental walk visits: V0 (a not live candidate included), then every
+ * occurrence below an S-visit, then the children an array edge reaches. A candidate pointer with
+ * no live reading (a not live or departed occurrence) S-visits.
  */
 function readReached(
   fields: ReadonlyMap<InstanceId, FieldReading>,
   heldByPointer: ReadonlyMap<string, FieldReading>,
   candidates: Candidates,
   product: ProductView,
-): Set<string> {
+): Pick<ReadonlySet<string>, 'has'> {
   const overwriting = new Set(
     product.derivedAdvance.filter((advance) => 'value' in advance).map(({ instance }) => instance),
   );
@@ -198,10 +199,10 @@ function readReached(
             sRoots.push(`${pointer}/${index}`);
       }
   }
-  for (const reading of readings) {
-    const pointer = pointerOf.get(reading)!;
-    if (sRoots.some((root) => pointer === root || pointer.startsWith(root === '' ? '/' : `${root}/`)))
-      visited.add(pointer);
-  }
-  return visited;
+  const isBelowSRoot = (pointer: string) =>
+    sRoots.some((root) => pointer === root || pointer.startsWith(root === '' ? '/' : `${root}/`));
+  return {
+    has: (pointer: string) =>
+      visited.has(pointer) || candidates.pointers.has(pointer) || isBelowSRoot(pointer),
+  };
 }
