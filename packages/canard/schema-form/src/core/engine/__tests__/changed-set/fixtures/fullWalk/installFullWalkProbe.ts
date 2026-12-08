@@ -42,7 +42,8 @@ vi.mock(
       pending,
     ) => {
       const frame = actual.takeProjectedReading(pending);
-      if (frame && fullWalkProbe.frames) fullWalkProbe.frames.push(readTakenFrame(frame));
+      if (frame && fullWalkProbe.frames)
+        fullWalkProbe.frames.push(readTakenFrame(frame, fullWalkProbe.frames.length));
       return frame;
     };
     return { ...actual, takeProjectedReading };
@@ -112,11 +113,14 @@ vi.mock(
       };
       fullWalkProbe.onViewStart?.(call);
       fullWalkProbe.frames = call.frames;
+      fullWalkProbe.parents = new WeakMap();
       fullWalkProbe.bindings = layoutDrafts.get(solution)?.rows.bindings;
       try {
         call.product = actual.collectSolvedView(input, solution);
       } finally {
         fullWalkProbe.frames = undefined;
+        fullWalkProbe.parents = undefined;
+        fullWalkProbe.pushing = undefined;
         fullWalkProbe.bindings = undefined;
       }
       call.journalAtProductEnd = readJournalSizes(journal);
@@ -144,20 +148,44 @@ function measureGrowth<Result>(name: string, read: () => Result): Result {
   }
 }
 
-/** Read the facts of one product frame without keeping the frame. */
-function readTakenFrame(frame: unknown): TakenFrame {
-  const field: unknown = Reflect.get(Object(frame), 'field');
+/**
+ * Read the facts of one product frame without keeping the frame. The children of the preceding
+ * frame that pushes any are indexed here, after the walk itself read them, so that the probe never
+ * reads a lazy member before the walk does.
+ * @param frame - The frame `takeProjectedReading` handed out
+ * @param index - Position the frame takes in the running walk's frames
+ * @returns The frame's facts
+ */
+function readTakenFrame(frame: unknown, index: number): TakenFrame {
+  const field: object = Object(Reflect.get(Object(frame), 'field'));
+  const parents = fullWalkProbe.parents;
+  const pushing = fullWalkProbe.pushing;
+  if (parents && pushing) {
+    const children: unknown = Reflect.get(pushing.field, 'children');
+    if (Array.isArray(children))
+      for (const child of children) parents.set(Object(child), pushing.index);
+  }
   const parent: unknown = Reflect.get(Object(frame), 'parent');
   const parentInstance: unknown =
     parent === undefined ? undefined : Reflect.get(Object(parent), 'instance');
-  const slot = String(Reflect.get(Object(Reflect.get(Object(field), 'source')), 'slot'));
-  return {
+  const source: object = Object(Reflect.get(field, 'source'));
+  const slot = String(Reflect.get(source, 'slot'));
+  const sourceInstance: unknown = Reflect.get(source, 'instance');
+  const taken: TakenFrame = {
     slot,
     bindingAtTake: fullWalkProbe.bindings?.get(slot),
-    pointer: String(Reflect.get(Object(field), 'pointer')),
-    isLive: Reflect.get(Object(field), 'isLive') === true,
+    pointer: String(Reflect.get(field, 'pointer')),
+    isLive: Reflect.get(field, 'isLive') === true,
     canAllocate: Reflect.get(Object(frame), 'canAllocate') === true,
     isOverwritten: Reflect.get(Object(frame), 'isOverwritten') === true,
     parent: typeof parentInstance === 'number' ? parentInstance : undefined,
+    sourceInstance: typeof sourceInstance === 'number' ? sourceInstance : undefined,
+    isDormantLayout: Reflect.get(field, 'isDormantLayout') === true,
+    parentIndex: parents?.get(field),
   };
+  // The walk skips a not live field with no lifetime that may not allocate; it pushes no children.
+  const isSkipped = taken.sourceInstance === undefined && taken.bindingAtTake === undefined &&
+    !taken.isLive && (!taken.canAllocate || taken.isDormantLayout);
+  fullWalkProbe.pushing = isSkipped ? undefined : { field, index };
+  return taken;
 }

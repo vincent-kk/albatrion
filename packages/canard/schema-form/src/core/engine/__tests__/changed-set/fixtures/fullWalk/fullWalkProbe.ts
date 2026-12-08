@@ -27,6 +27,12 @@ export interface TakenFrame {
   readonly slot: string;
   /** What the product's slot bindings answered for that slot when the frame was taken. */
   readonly bindingAtTake: number | undefined;
+  /** Lifetime the field's own source carried when the frame was taken. */
+  readonly sourceInstance: number | undefined;
+  /** Whether the field's layout is dormant, so that a not live field without a lifetime is skipped. */
+  readonly isDormantLayout: boolean;
+  /** Index in `frames` of the frame whose field pushed this one; absent for the root. */
+  readonly parentIndex: number | undefined;
 }
 
 /** One call of the product view walk, with the frozen walk run on the same solution. */
@@ -68,6 +74,10 @@ export const fullWalkProbe: {
   journal?: SolveJournalDraft;
   /** Frames of the view walk now running, when one is open. */
   frames?: TakenFrame[];
+  /** Index of the frame that pushed each projected field, for the view walk now running. */
+  parents?: WeakMap<object, number>;
+  /** The last frame taken that pushes its children, whose children are indexed at the next take. */
+  pushing?: { readonly field: object; readonly index: number };
   /** Slot bindings of the view walk now running. */
   bindings?: { get(slot: string): number | undefined };
   /** Journal growth inside each late reader of the running Solve, by reader name. */
