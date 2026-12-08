@@ -3,6 +3,7 @@
 import { vi } from 'vitest';
 
 import { layoutDrafts } from '../../../../settle/solve/utils/view/layoutDrafts';
+import { readFrozenSolution } from '../../../../settle/solve/__tests__/fixtures/readFrozenEquations';
 import { collectSolvedView as collectFrozenView } from './frozen/core/engine/settle/solve/utils/view/collectSolvedView';
 import {
   fullWalkProbe,
@@ -120,7 +121,8 @@ vi.mock(
       }
       call.journalAtProductEnd = readJournalSizes(journal);
       if (fullWalkProbe.runsFrozenWalk !== false) {
-        call.frozen = collectFrozenView(input, solution, fullWalkProbe.mutation);
+        call.frozenSolution = readFrozenSolution(solution);
+        call.frozen = collectFrozenView(input, call.frozenSolution, fullWalkProbe.mutation);
         call.journalAtFrozenEnd = readJournalSizes(journal);
       }
       fullWalkProbe.onView?.(call);

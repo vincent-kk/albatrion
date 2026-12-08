@@ -1,6 +1,7 @@
 // The scenes X1 to X7 and the readings F6, F7 and F8 of design-flags-as-readers.md section 6, run
 // on the present code. Each scene only observes; its facts are pinned whole in FLAG_READING_FACTS,
-// and each title states what the pinned values decide.
+// and each title states what the pinned values decide. D140: the calls follow the reference
+// interpreter's per-scene calls, the order is measured (D138) and a blocked flag contributes nothing (D137).
 import { describe, expect, it, vi } from 'vitest';
 
 import { generateCorpus } from '../differential-probe/corpus/generateCorpus';
@@ -152,7 +153,7 @@ const readSolveLines = (solves: readonly FlagSolve[], pointers: readonly string[
       `${label} ${kind} ${pointers.map((pointer) => `${pointer} flags ${flags[pointer] ?? 'none'}`).join(' ')} calls ${calls.map(({ name, value }) => `${name}(${value})`).join(' ') || 'none'} evaluations ${evaluations.join('; ') || 'none'}`,
   );
 
-it('confirms the reading: X4 a blocked flag is computed on the diagnostic view and delivered to the mounted input', async () => {
+it('X4 a blocked flag is not called and contributes nothing to the diagnostic view (D137); the recovery reuses the load\'s result (D140)', async () => {
   thrown.length = 0;
   const { solves, steps } = await observeFlagReadings(scenes['X4 blocked']);
   const observed = { solves: readSolveLines(solves), steps, thrown: [...thrown] };
@@ -170,7 +171,7 @@ it('confirms the reading: X5 the flag is evaluated once per Solve on the last la
   expect(observed).toEqual(pinned('X5'));
 });
 
-it('confirms the reading: X6 a throwing flag is called and reported again in every Solve while its read stays the same', async () => {
+it('X6 a throwing flag is called and reported again in every Solve while it throws, and not after it recovers', async () => {
   thrown.length = 0;
   const { solves, steps } = await observeFlagReadings(scenes['X6 retry across Solves']);
   const observed = { solves: readSolveLines(solves), steps, thrown: [...thrown] };
@@ -178,7 +179,7 @@ it('confirms the reading: X6 a throwing flag is called and reported again in eve
   expect(observed).toEqual(pinned('X6'));
 });
 
-it('confirms the reading: X7 the root fields flag for z is called last today, at z\'s rank, while it occurs first', async () => {
+it('X7 the root fields flag for z is called first, at its occurrence (order by measurement, D138)', async () => {
   const { solves } = await observeFlagReadings(scenes['X7 order'], ['/a', '/m', '/z']);
   const observed = {
     calls: solves.map(({ label, calls }) => `${label} ${calls.map(({ value }) => value).join(',')}`),
@@ -189,7 +190,7 @@ it('confirms the reading: X7 the root fields flag for z is called last today, at
   expect(observed).toEqual(pinned('X7'));
 });
 
-it('confirms the reading: F6 a new lifetime at /list/0 with an equal value calls its flag once per Solve, like every Solve', async () => {
+it('F6 a new lifetime at /list/0 with an equal value calls its flag in the Solve that binds it, and an unrelated write calls none', async () => {
   const { solves } = await observeFlagReadings(scenes['F6 replaced item'], ['/list/0']);
   const observed = solves.map(
     ({ label, calls, instances, flags }) =>
@@ -199,7 +200,7 @@ it('confirms the reading: F6 a new lifetime at /list/0 with an equal value calls
   expect(observed).toEqual(pinned('F6'));
 });
 
-it('confirms the reading: F7 flag entries follow every equation entry in the evaluations of a Solve', async () => {
+it('F7 flag entries take their occurrence position among the equation entries of a Solve', async () => {
   const { solves } = await observeFlagReadings(scenes['X1 gated sibling']);
   const observed = solves.map(({ label, evaluations }) => `${label} ${evaluations.join('; ')}`);
   dumpObserved('F7', observed);

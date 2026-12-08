@@ -113,10 +113,12 @@ it('counts the work of one changed record and one subscriber by hand', () => {
     maxDiscoveryLayoutsPerSolve: 1,
     solvedViewFieldVisits: 1,
     maxSolvedViewFieldVisitsPerSolve: 1,
-    componentsEvaluated: 0,
+    // D140: the root write reaches the root flag's read of its field's liveness and selection;
+    // the component is visited and its result reused, so no call.
+    componentsEvaluated: 1,
     componentsSubstituted: 0,
-    componentEntriesVisited: 0,
-    maxComponentEntriesVisitedPerSolve: 0,
+    componentEntriesVisited: 1,
+    maxComponentEntriesVisitedPerSolve: 1,
     maxProjectedNodesVisitedPerSolve: 1,
     projectedNodesVisited: 1,
     registersChanged: 0,

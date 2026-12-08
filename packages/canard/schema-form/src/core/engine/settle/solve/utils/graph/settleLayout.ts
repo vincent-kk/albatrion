@@ -1,5 +1,5 @@
 import type { DerivedEquation } from '../../types/equation';
-import type { EquationFact } from '../../types/equationFact';
+import type { EquationFact, EquationOccurrence } from '../../types/equationFact';
 import type { LayoutEquationResult } from '../../types/equationResult';
 import type { LayoutLoops } from '../../types/layoutLoops';
 import type { LoopCharge } from '../../types/loopCharge';
@@ -31,6 +31,7 @@ import { seedChangedReaders } from './settleLayout/registers/seedChangedReaders'
 import { resolveLayoutGraph } from './settleLayout/resolveLayoutGraph';
 import { settleLoop } from './settleLayout/settleLoop';
 import { readLoopFacts } from './settleLayout/settleLoop/readLoopFacts';
+import { layoutDrafts } from '../view/layoutDrafts';
 
 /** Additional prefix authority held by the caller across discovery boundaries. */
 interface LayoutRegisterState {
@@ -94,6 +95,7 @@ export const settleLayout = (
   const { occurrences, trimmed, edges } = graph;
   const queue = new ComponentQueue(graph.componentEntries, occurrences.size);
   const facts = new Map<number, EquationFact>();
+  const withdrawn = new Map<number, EquationOccurrence>();
   const blocked = new Set<number>();
   const exhausted = new Set<number>();
   let pending: Map<number, ComponentRetryReason> | undefined;
@@ -153,14 +155,21 @@ export const settleLayout = (
     const derivedMembers = members.filter((member): member is DerivedEquation => member.kind === 'derived');
     const leader = component[0];
     const key = graph.readerIds[leader];
-    const earlier = members.map((member) => member.kind === 'gate'
-      ? state.decisions.get(member.rule.key) : state.computed.get(member.rule.source.slot));
+    // A flag's change reaches its fields only through the journal (no field is projected from it),
+    // so it is compared with the decision its row holds, even where this layout opened no prefix.
+    const earlier = members.map((member) => member.kind === 'derived'
+      ? state.computed.get(member.rule.source.slot)
+      : member.kind === 'flag'
+        ? state.decisions.readCandidate(member.rule.key)?.value
+        : state.decisions.get(member.rule.key));
+    // A gate's evidence holds its prerequisites' decisions, which a diagnostic predecessor may have
+    // left from a restored sweep; a flag's, like a formula's cell, names only its own reads.
     if (before && !registers?.allowsHeld)
       for (const member of members)
         if (member.kind === 'gate') state.decisions.writeCandidate(member.rule.key, undefined);
     if (isBlocked || (predecessor && sourceSeeds))
       for (const [index, member] of members.entries()) {
-        const key = member.kind === 'gate' ? member.rule.key : member.rule.source.slot;
+        const key = member.kind === 'derived' ? member.rule.source.slot : member.rule.key;
         const currentField = member.kind === 'derived' && !isBlocked
           ? findProjectedField(root, member.rule.pointer) : undefined;
         const unchangedRaw = currentField?.strategy === 'terminal' &&
@@ -169,12 +178,12 @@ export const settleLayout = (
           currentField.derivedChoice?.schemaPath === (member.kind === 'derived' ? member.rule.expression.schemaPath : undefined);
         const absentGate = member.kind === 'gate' && member.rule.gate.kind !== 'if' &&
           !member.rule.gate.isNegated && earlier[index] === false;
-        const removed = member.kind === 'gate'
+        const removed = member.kind !== 'derived'
           ? isBlocked ? state.decisions.delete(key) : state.decisions.mask(key)
           : isBlocked ? state.computed.delete(key) :
             isLoop || state.computed.get(key)?.key.declaration === member.rule.expression.schemaPath
               ? state.computed.mask(key) : false;
-        if (removed && !unchangedRaw && !absentGate) root = repairProjection(state, root, {
+        if (removed && !unchangedRaw && !absentGate && member.kind !== 'flag') root = repairProjection(state, root, {
           targets: member.targets,
           decision: member.kind === 'gate' ? member.rule.key : undefined,
           ...(member.kind === 'gate' && !member.hasUnlistedProjectionTargets &&
@@ -182,6 +191,8 @@ export const settleLayout = (
         });
       }
     if (isBlocked) {
+      for (const member of members)
+        for (const target of member.targets) state.journal?.registerTargets.add(target);
       for (const ordinal of component) {
         blocked.add(ordinal);
         for (const reader of graph.readers[ordinal]) queue.enqueue(reader, 'blocked predecessor');
@@ -239,11 +250,13 @@ export const settleLayout = (
       const member = members[index];
       const fact = result.facts.get(member.rule.key);
       if (fact) facts.set(ordinal, fact);
+      const withdrawal = result.withdrawn.get(member.rule.key);
+      if (withdrawal) withdrawn.set(ordinal, withdrawal);
       const changed = hasRegisterChanged(state, member, earlier[index]);
       const cell = member.kind === 'derived' && state.computed.readCell(member.rule.source.slot);
       if (fact?.error || fact?.refusedValuePath !== undefined) nextAttempt = 'declaration retry';
       else if (!nextAttempt && (cell && cell.proof <= 0 ||
-        member.kind === 'gate' && state.decisions.readCandidate(member.rule.key)?.hasFreshInputs))
+        member.kind !== 'derived' && state.decisions.readCandidate(member.rule.key)?.hasFreshInputs))
         nextAttempt = 'uncertified sweep';
       if (changed) for (const target of member.targets) state.journal?.registerTargets.add(target);
       if (changed || result.exhausted)
@@ -278,7 +291,7 @@ export const settleLayout = (
   }
   const defaultGraph = captureEquationGraph(occurrences, edges, trimmed);
   registers?.observeDecisions?.(state.decisions);
-  return {
+  const result: LayoutEquationResult = {
     root,
     computed: borrowsPrefix || state.computed.size ? state.computed : entry.computed,
     get equations() { return defaultGraph.equations; },
@@ -286,6 +299,9 @@ export const settleLayout = (
     trimmed,
     defaultGraph,
     outcomes: [...facts].sort(([left], [right]) => left - right).map(([, fact]) => fact),
+    withdrawn: [...withdrawn].sort(([left], [right]) => left - right).map(([, occurrence]) => occurrence),
     exhausted: exhaustedEquations,
   };
+  layoutDrafts.set(result, { rows: checkpoint, decisions: state.decisions });
+  return result;
 };

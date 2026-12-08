@@ -31,7 +31,7 @@ export function readLoopFacts(
       ? bindings
       : readLoopBindings(root, member, trimmed);
   const inputs = readEquationInputs(state, member, root);
-  if (member.kind === 'gate') {
+  if (member.kind !== 'derived') {
     const { rule } = member;
     return [
       rule.reads,

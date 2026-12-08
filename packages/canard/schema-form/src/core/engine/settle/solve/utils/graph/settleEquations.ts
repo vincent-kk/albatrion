@@ -1,7 +1,7 @@
 import { readExpressionIndex } from '../selection/readExpressionIndex';
 import type { ChargeIdentity, ChargeLedger } from '../../../types/budget';
 import type { SolveInput } from '../../../types/solve';
-import type { EquationFact } from '../../types/equationFact';
+import type { EquationFact, EquationOccurrence } from '../../types/equationFact';
 import type { LayoutEquationResult } from '../../types/equationResult';
 import type { CompletedLoop } from '../../types/layoutLoops';
 import type { LoopCharge } from '../../types/loopCharge';
@@ -18,6 +18,10 @@ import { LayoutRelationJournal } from './settleLayout/relations/LayoutRelationJo
 import { CheckpointReadings } from '../view/CheckpointReadings';
 import { layoutDrafts } from '../view/layoutDrafts';
 import { CheckpointRows } from '../projection/candidate/rows/CheckpointRows';
+
+/** One outcome per occurrence and exact type target across the layouts of a Solve. */
+const readOutcomeKey = ({ pointer, declaration, target }: EquationOccurrence) =>
+  JSON.stringify([pointer, declaration, target]);
 
 /** At entry to any layout no writer has reached the canonical prefix. */
 const UNDECIDED = new Map<string, boolean | undefined>();
@@ -82,13 +86,17 @@ export const settleEquations = (
     layoutRelation.unpublishedCheckpoint = unpublishedCheckpoint;
   };
   /** Keep the selected candidate, or the first diagnostic's source skeleton. */
-  const abandon = (result: LayoutEquationResult, checkpoint: CheckpointRows): LayoutEquationResult => {
+  const abandon = (
+    result: LayoutEquationResult,
+    checkpoint: CheckpointRows,
+    source: LayoutEquationResult,
+  ): LayoutEquationResult => {
     if (hadCandidate) restoreRelation();
     else layoutRelation.diagnosticCheckpoint = checkpoint.finish(false);
     layoutRelation.allowsHeld = false;
     layoutRelation.journal = undefined;
     layoutRelation.candidate = undefined;
-    layoutDrafts.set(result, { rows: checkpoint });
+    layoutDrafts.set(result, { rows: checkpoint, decisions: layoutDrafts.get(source)?.decisions });
     return result;
   };
   for (;;) {
@@ -123,14 +131,13 @@ export const settleEquations = (
     previouslyHeld = completedHeld;
     areHeld = false;
     allowsHeld = true;
-    for (const fact of next.outcomes)
-      outcomes.set(
-        JSON.stringify([fact.pointer, fact.declaration, fact.target]),
-        fact,
-      );
-    const { root, computed, edges, trimmed, exhausted, defaultGraph } = next;
+    for (const fact of next.outcomes) outcomes.set(readOutcomeKey(fact), fact);
+    for (const occurrence of next.withdrawn) outcomes.delete(readOutcomeKey(occurrence));
+    const { root, computed, edges, trimmed, exhausted, defaultGraph, withdrawn } = next;
+    const decisions = layoutDrafts.get(next)?.decisions;
     const result: LayoutEquationResult = {
       root,
+      withdrawn,
       computed,
       edges,
       trimmed,
@@ -146,11 +153,11 @@ export const settleEquations = (
       demands: recursivePositions,
       budgetLayer: recursiveLedger.layer,
     };
-    if (result.exhausted.length > 0) return abandon(result, checkpoint);
+    if (result.exhausted.length > 0) return abandon(result, checkpoint, next);
     candidate.advanceLayout();
     const growth = growArrayLayout(result.root, arrayPositions, expansions, candidate);
     if (growth.exhausted)
-      return abandon({ ...result, arrayFailure: growth.exhausted }, checkpoint);
+      return abandon({ ...result, arrayFailure: growth.exhausted }, checkpoint, next);
     if (growth.changed) {
       candidate.useDiscoveredPages(checkpoint.finish(false));
       continue;
@@ -163,7 +170,7 @@ export const settleEquations = (
       candidate,
     );
     if (recursion.exhausted)
-      return abandon({ ...result, lineageFailure: recursion.exhausted }, checkpoint);
+      return abandon({ ...result, lineageFailure: recursion.exhausted }, checkpoint, next);
     if (recursion.changed) candidate.useDiscoveredPages(checkpoint.finish(false));
     if (!recursion.changed) {
       input.canonicalBindings?.registerProjectionUndo?.(
@@ -178,6 +185,7 @@ export const settleEquations = (
       layoutRelation.unpublishedCheckpoint = () => checkpoint.finish(false);
       layoutDrafts.set(result, {
         rows: checkpoint,
+        decisions,
         selectReadings(readings) {
           layoutRelation.selectedReadings = readings;
           layoutRelation.unpublishedCheckpoint = undefined;

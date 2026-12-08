@@ -113,9 +113,10 @@ export const FINDING_FACTS: Readonly<Record<string, unknown>> = {
     "2 /list insert(0, \"w\") solve 1 /a kept true context true",
     "2 /list insert(0, \"w\") solve 1 /c kept true context true"
   ],
+  // D140: the view no longer calls flags, whose output reads could compute a field late.
   "M5": {
     "solves": 250,
-    "inside the view": 1958
+    "inside the view": 1957
   },
   "M6": []
 };

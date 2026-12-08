@@ -152,10 +152,9 @@ describe('refutations of the slice 6 design on the present code', () => {
     expect((await observeCandidates(scenes.S8)).outside).toEqual([]);
   });
 
-  it('refutes the slice 6 design: a context change alters the flags of an occurrence outside V0 and every S-visit (S3); only step 9 reaches it', async () => {
-    expect((await observeCandidates(scenes.S3)).outside).toEqual([
-      '2 context { shown: false } solve 1 /host/f reading changed: flags',
-    ]);
+  // D140: a changed flag names its field in the journal, so the change S3 found outside is inside.
+  it('a context change that alters the flags of an occurrence outside V0 is named by the journal (S3)', async () => {
+    expect((await observeCandidates(scenes.S3)).outside).toEqual([]);
   });
 
   it('refutes the slice 6 design: in a Solve of two layouts the journal names no departed lifetime (S4b, P6)', async () => {

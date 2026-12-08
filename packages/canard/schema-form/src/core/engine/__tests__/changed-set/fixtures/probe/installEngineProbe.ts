@@ -102,39 +102,28 @@ vi.mock(
 );
 
 vi.mock(
-  '../../../../settle/solve/utils/view/createFlagEvaluator',
+  '../../../../settle/solve/utils/flags/evaluateFlag',
   async (importOriginal) => {
     const actual =
       await importOriginal<
-        typeof import('../../../../settle/solve/utils/view/createFlagEvaluator')
+        typeof import('../../../../settle/solve/utils/flags/evaluateFlag')
       >();
-    const createFlagEvaluator: typeof actual.createFlagEvaluator = (
-      ...args
-    ) => {
-      const evaluator = actual.createFlagEvaluator(...args);
-      const [root, , expressions] = args;
-      const seen = new Set<string>();
-      const hosts = engineProbe.flagHosts;
-      return {
-        readEvaluations: (instances) =>
-          readAs('flagEvaluations', () => evaluator.readEvaluations(instances)),
-        evaluate(schemaPath, host, declaration) {
-          const key = JSON.stringify([host, schemaPath]);
-          if (!seen.has(key)) {
-            seen.add(key);
-            hosts?.push(host);
-            engineProbe.onFlagEvaluate?.({
-              root,
-              host,
-              schemaPath,
-              dependencies: expressions.get(schemaPath)?.dependencies ?? [],
-            });
-          }
-          return evaluator.evaluate(schemaPath, host, declaration);
-        },
-      };
+    const evaluateFlag: typeof actual.evaluateFlag = (state, equation, root, previous) => {
+      const outcome = actual.evaluateFlag(state, equation, root, previous);
+      // A reused result hands back the held proof: only a new proof or a failure called the expression.
+      if (outcome && (outcome.error || outcome.proof !== previous?.proof)) {
+        const { host, expression } = equation.rule;
+        engineProbe.flagHosts?.push(host);
+        engineProbe.onFlagEvaluate?.({
+          root,
+          host,
+          schemaPath: expression.schemaPath,
+          dependencies: expression.dependencies,
+        });
+      }
+      return outcome;
     };
-    return { ...actual, createFlagEvaluator };
+    return { ...actual, evaluateFlag };
   },
 );
 

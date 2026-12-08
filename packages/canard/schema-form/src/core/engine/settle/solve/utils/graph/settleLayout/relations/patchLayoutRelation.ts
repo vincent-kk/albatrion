@@ -51,7 +51,7 @@ export function patchLayoutRelation(
     trimmed.length !== previous.trimmed.length ||
     trimmed.some((pointer, ordinal) => pointer !== previous.trimmed[ordinal]);
   const readAddress = (equation: Equation) => {
-    const ordinal = equation.kind === 'gate' ? previous?.occurrences.gateOrdinal(equation.rule.key) : undefined;
+    const ordinal = equation.kind === 'derived' ? undefined : previous?.occurrences.decisionOrdinal(equation.rule.key);
     return checkpoint?.readerAddress(equation, ordinal === undefined ? undefined : previous?.readerRows[ordinal]) ?? -1;
   };
   const readerRows = equations.map(readAddress);

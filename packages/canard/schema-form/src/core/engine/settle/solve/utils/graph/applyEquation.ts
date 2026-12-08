@@ -1,17 +1,20 @@
 import type { Equation } from '../../types/equation';
-import type { EquationFact } from '../../types/equationFact';
+import type { EquationFact, EquationOccurrence } from '../../types/equationFact';
 import type { ProjectedField } from '../../types/projectedField';
 import type { LayoutProjectionState } from '../../types/projectionState';
 import { evaluateDerived } from '../derived/evaluateDerived';
-import { evaluateCondition } from '../selection/evaluateCondition';
+import { evaluateFlag } from '../flags/evaluateFlag';
+import { type ConditionOutcome, evaluateCondition } from '../selection/evaluateCondition';
 import { sameComputation } from './applyEquation/sameComputation';
 
 /**
  * Evaluate one equation and replace the local register it owns.
  * @param state - Current input and writable calculation-local registers
- * @param equation - Bound condition or formula whose inputs are ready
+ * @param equation - Bound condition, formula or flag whose inputs are ready
  * @param root - Publication left by prior evaluations
- * @returns Whether a register changed and this attempt's occurrence fact, when evaluated
+ * @returns Whether a register changed, and this attempt's occurrence fact when evaluated, or the
+ * occurrence it withdraws when the equation applies to nothing in this projection (a gate not
+ * admitted, a formula not selected, a flag no live field selects)
  */
 export const applyEquation = (
   state: LayoutProjectionState,
@@ -21,12 +24,37 @@ export const applyEquation = (
   changed: boolean;
   preservesProjection?: boolean;
   fact?: EquationFact;
+  withdrawn?: EquationOccurrence;
 } => {
-  if (equation.kind === 'gate') {
+  if (equation.kind !== 'derived') {
     const { rule } = equation;
     const { decisions } = state;
     const previous = decisions.readCandidate(rule.key);
-    const outcome = evaluateCondition(state, rule, root, previous);
+    let outcome: ConditionOutcome | undefined;
+    let fact: EquationFact | undefined;
+    let withdrawn: EquationOccurrence | undefined;
+    if (equation.kind === 'gate') {
+      outcome = evaluateCondition(state, equation.rule, root, previous);
+      fact = outcome && {
+        reportingDeclaration: equation.reportingDeclaration,
+        pointer: rule.host,
+        declaration: equation.rule.gate.schemaPath,
+        target: equation.rule.rawTarget,
+        error: outcome.error,
+      };
+      if (!outcome)
+        withdrawn = { pointer: rule.host, declaration: equation.rule.gate.schemaPath, target: equation.rule.rawTarget };
+    } else {
+      const flag = evaluateFlag(state, equation, root, previous);
+      outcome = flag;
+      fact = flag && {
+        reportingDeclaration: flag.declaration,
+        pointer: rule.host,
+        declaration: equation.rule.expression.schemaPath,
+        error: flag.error,
+      };
+      if (!flag) withdrawn = { pointer: rule.host, declaration: equation.rule.expression.schemaPath };
+    }
     const changed = decisions.get(rule.key) !== outcome?.value;
     if (changed && previous?.proof && previous.proof === outcome?.proof)
       decisions.reuse(rule.key, previous, false);
@@ -40,16 +68,7 @@ export const applyEquation = (
         ? { value: outcome?.value, order: previous?.order ?? 0, proof: outcome?.proof,
             ...(outcome?.hasFreshInputs && { hasFreshInputs: true }) }
         : undefined);
-    return {
-      changed,
-      fact: outcome && {
-        reportingDeclaration: equation.reportingDeclaration,
-        pointer: rule.host,
-        declaration: rule.gate.schemaPath,
-        target: rule.rawTarget,
-        error: outcome.error,
-      },
-    };
+    return { changed, fact, withdrawn };
   }
   const { rule } = equation;
   const result = evaluateDerived(state, rule, root);
@@ -57,7 +76,7 @@ export const applyEquation = (
   if (!result) {
     const changed = current?.key.declaration === rule.expression.schemaPath &&
       state.computed.delete(rule.source.slot);
-    return { changed };
+    return { changed, withdrawn: { pointer: rule.reportPointer, declaration: rule.expression.schemaPath } };
   }
   const changed = !sameComputation(current, result);
   const preceding = state.computed.readCandidate(rule.source.slot);

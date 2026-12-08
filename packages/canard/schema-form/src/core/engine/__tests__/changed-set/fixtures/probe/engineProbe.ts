@@ -11,7 +11,7 @@ export interface ObservedSolve {
   readonly result: SolveResult;
   /** Pointers of every projected field created at a computing site in this Solve. */
   readonly computed: ReadonlySet<string>;
-  /** Flag hosts in the order the solution evaluated them, memo hits excluded. */
+  /** Flag hosts in the order the Solve called their expressions; a reused result is not a call. */
   readonly flagHosts: readonly string[];
   /** Targets of every register the layouts of this Solve judged changed after an evaluation. */
   readonly registerTargets: ReadonlySet<string>;
@@ -21,7 +21,7 @@ export interface ObservedSolve {
 export interface ObservedPathRead {
   /** Pointer asked. */
   readonly pointer: string;
-  /** Reader that asked: `flagEvaluations`, `exhaustedMembers`, or `unlabeled` for any other. */
+  /** Reader that asked: `exhaustedMembers`, or `unlabeled` for any other. */
   readonly reader: string;
   /** Answer of the read. */
   readonly instance: number | undefined;
@@ -42,9 +42,9 @@ export interface PathReadCounts {
   segments?: number;
 }
 
-/** One flag (host, schema path) the view's evaluator computed, memo hits excluded. */
+/** One call of a flag expression at its host by the flag equation's evaluation. */
 export interface ObservedFlag {
-  /** Projection root the evaluator reads the output from. */
+  /** Projection the evaluation read its arguments from. */
   readonly root: ProjectedField;
   /** Control host the expression is resolved against. */
   readonly host: string;
@@ -72,7 +72,7 @@ export const engineProbe: {
   onPathRead?: (read: ObservedPathRead) => void;
   /** The unwrapped Solve, for a fresh evaluation that no listener observes. */
   actualSolve?: (input: SolveInput) => SolveResult;
-  /** Called before each flag evaluation the probe records in `flagHosts`. */
+  /** Called for each flag call the probe records in `flagHosts`. */
   onFlagEvaluate?: (flag: ObservedFlag) => void;
   /** Called after every Solve made by an operation. */
   onSolve?: (solve: ObservedSolve) => void;

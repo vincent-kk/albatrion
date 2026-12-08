@@ -2,10 +2,11 @@
 // only, after its preparation, like the scale table) at 64, 256 and 1,024, the `get` calls of the
 // Solve's path lookup by reader, the occurrences those reads descend through (calls of
 // `selectProjectedChildren` inside them) and the child route maps built for them (count and total
-// entries). Readers: `flagEvaluations` (createFlagEvaluator.readEvaluations), `exhaustedMembers`,
-// `equations` (collectEquationEvaluations, every unlabelled read) and `calculateSolution` (its one
-// read on an array failure, the last read of such a Solve). Rows: leaf-write, commit,
-// context-change, and a form with a `visible` flag on every field under a fixed leaf write.
+// entries). Readers: `exhaustedMembers`, `equations` (collectEquationEvaluations, every unlabelled
+// read, flag outcomes included) and `calculateSolution` (its one read on an array failure, the last
+// read of such a Solve). Rows: leaf-write, commit, context-change, and a form with a `visible` flag
+// on every field under a fixed leaf write. D140: a flag is an equation outcome, looked up only
+// when its Solve called it, so the flag rows read once at every n where the view's flag pass read n.
 import { describe, expect, it, vi } from 'vitest';
 
 import { createFlatSchema } from '../scale-table/fixtures/scenarios/createFlatSchema';
@@ -120,7 +121,7 @@ function measurePathReads(
   return counts;
 }
 
-describe('path reads per measured scale operation: reads grow with n on a fixed change, route entries do not', () => {
+describe('path reads per measured scale operation: reads stay fixed in n on a fixed change, route entries are none', () => {
   it.each(Object.entries(ROWS))(
     '%s',
     (name, createScenario) => {
@@ -193,7 +194,7 @@ const PRESENT_COUNTS: Readonly<Record<string, Record<number, PathReadCounts>>> =
       '64': {
         solves: 1,
         readers: {
-          flagEvaluations: {
+          equations: {
             reads: 1,
             steps: 1,
             routeBuilds: 0,
@@ -204,7 +205,7 @@ const PRESENT_COUNTS: Readonly<Record<string, Record<number, PathReadCounts>>> =
       '256': {
         solves: 1,
         readers: {
-          flagEvaluations: {
+          equations: {
             reads: 1,
             steps: 1,
             routeBuilds: 0,
@@ -215,7 +216,7 @@ const PRESENT_COUNTS: Readonly<Record<string, Record<number, PathReadCounts>>> =
       '1024': {
         solves: 1,
         readers: {
-          flagEvaluations: {
+          equations: {
             reads: 1,
             steps: 1,
             routeBuilds: 0,
@@ -228,9 +229,9 @@ const PRESENT_COUNTS: Readonly<Record<string, Record<number, PathReadCounts>>> =
       '64': {
         solves: 1,
         readers: {
-          flagEvaluations: {
-            reads: 64,
-            steps: 64,
+          equations: {
+            reads: 1,
+            steps: 1,
             routeBuilds: 0,
             routeEntries: 0,
           },
@@ -239,9 +240,9 @@ const PRESENT_COUNTS: Readonly<Record<string, Record<number, PathReadCounts>>> =
       '256': {
         solves: 1,
         readers: {
-          flagEvaluations: {
-            reads: 256,
-            steps: 256,
+          equations: {
+            reads: 1,
+            steps: 1,
             routeBuilds: 0,
             routeEntries: 0,
           },
@@ -250,9 +251,9 @@ const PRESENT_COUNTS: Readonly<Record<string, Record<number, PathReadCounts>>> =
       '1024': {
         solves: 1,
         readers: {
-          flagEvaluations: {
-            reads: 1024,
-            steps: 1024,
+          equations: {
+            reads: 1,
+            steps: 1,
             routeBuilds: 0,
             routeEntries: 0,
           },

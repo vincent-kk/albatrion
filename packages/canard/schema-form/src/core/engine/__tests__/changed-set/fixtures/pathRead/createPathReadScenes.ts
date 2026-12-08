@@ -1,5 +1,6 @@
 import { SchemaFormError } from '@/schema-form/errors';
 
+import { sourceEngine } from '../../../scale-table/fixtures/sourceEngine';
 import { mountForm } from '../corpus/mountForm';
 import type { CorpusRoot, CorpusScene, CorpusStep } from '../corpus/types';
 import { requireAt, writeAt } from '../corpus/writeAt';
@@ -25,6 +26,22 @@ export function createPathReadScenes(): CorpusScene[] {
     `armed ${label}`,
     (root) => {
       armed.isArmed = true;
+      try {
+        run(root);
+      } catch (error) {
+        if (!(error instanceof SchemaFormError)) throw error;
+      }
+    },
+  ];
+  // The list items' flag reads what arms it (`@.armed`), so it stays pure: arming is a context
+  // change the flag reads, and a later push creates items whose flag throws in that Solve.
+  const throwIf = (isArmed: unknown) => {
+    if (isArmed) throw new Error('boom');
+    return true;
+  };
+  const caughtStep = (label: string, run: (root: CorpusRoot) => void): CorpusStep => [
+    label,
+    (root) => {
       try {
         run(root);
       } catch (error) {
@@ -115,7 +132,7 @@ export function createPathReadScenes(): CorpusScene[] {
     properties: {
       list: {
         type: 'array',
-        items: { type: 'string', controls: { visible: '@.boom()' } },
+        items: { type: 'string', controls: { visible: '@.throwIf(@.armed)' } },
       },
     },
   } as const;
@@ -202,15 +219,15 @@ export function createPathReadScenes(): CorpusScene[] {
     },
     {
       name: 'M3 a throwing flag on list items the same Solve creates',
-      mount: () => {
-        armed.isArmed = false;
-        return mountForm(throwingItems, { list: ['a'] }, { boom });
-      },
+      mount: () => mountForm(throwingItems, { list: ['a'] }, { throwIf, armed: false }),
       steps: [
-        armedStep('/list push("b")', (root) =>
+        caughtStep('arm through the context', (root) =>
+          sourceEngine.setContext!(root, { throwIf, armed: true }),
+        ),
+        caughtStep('/list push("b")', (root) =>
           requireAt(root, '/list').push!('b'),
         ),
-        armedStep('/list push("c")', (root) =>
+        caughtStep('/list push("c")', (root) =>
           requireAt(root, '/list').push!('c'),
         ),
       ],

@@ -64,9 +64,9 @@ it.each([
   const [projected] = solution.root.children;
   if (!equation || !projected) throw new Error('Expected one bound occurrence');
   const declaration =
-    equation.kind === 'derived'
-      ? equation.rule.expression.schemaPath
-      : equation.rule.gate.schemaPath;
+    equation.kind === 'gate'
+      ? equation.rule.gate.schemaPath
+      : equation.rule.expression.schemaPath;
   const instance = 1;
   const root = {
     ...solution.root,

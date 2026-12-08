@@ -2,8 +2,8 @@ import type { BoundDerived } from '../../../../types/boundDerived';
 import { BoundFormula } from '../../../derived/collectDerived/BoundFormula';
 import type { DerivedEquation, Equation } from '../../../../types/equation';
 
-/** Bound gate or formula in the graph's canonical occurrence order. */
-type Occurrence = Extract<Equation, { kind: 'gate' }> | BoundDerived;
+/** Bound gate, formula or flag in the graph's canonical occurrence order. */
+type Occurrence = Exclude<Equation, { kind: 'derived' }> | BoundDerived;
 
 /** Formula wrapper whose singleton target is needed only by a consumer of that route. */
 class FormulaEquation implements DerivedEquation {
@@ -24,18 +24,18 @@ export class EquationTable {
   private readonly __rules__: readonly Occurrence[];
   /** Only stable identities whose scheduling positions differ from their numeric addresses. */
   private readonly __moved__: ReadonlyMap<number, number> | undefined;
-  /** Concrete gate keys can have more than one typed host route. */
-  private readonly __gates__: ReadonlyMap<string, number> | undefined;
+  /** Ordinals of the equations that write the decision register, by register key. */
+  private readonly __decisions__: ReadonlyMap<string, number> | undefined;
 
   /** Keep bound rules without retaining their temporary formula wrappers. */
   constructor(equations: readonly Equation[], readerIds?: readonly number[]) {
-    let gates: Map<string, number> | undefined;
+    let decisions: Map<string, number> | undefined;
     this.__rules__ = equations.map((equation, ordinal) => {
       if (equation.kind === 'derived') return equation.rule;
-      (gates ??= new Map()).set(equation.rule.key, ordinal);
+      (decisions ??= new Map()).set(equation.rule.key, ordinal);
       return equation;
     });
-    this.__gates__ = gates;
+    this.__decisions__ = decisions;
     let moved: Map<number, number> | undefined;
     if (readerIds)
       for (const [ordinal, id] of readerIds.entries())
@@ -56,9 +56,13 @@ export class EquationTable {
     return this.__moved__?.get(reader) ?? reader;
   }
 
-  /** Match a gate invocation independently of the alternative supplying its host. */
-  gateOrdinal(key: string): number | undefined {
-    return this.__gates__?.get(key);
+  /**
+   * Match an equation that writes the decision register by its key: a gate independently of the
+   * alternative supplying its host, or a flag.
+   * @param key - Decision register key
+   */
+  decisionOrdinal(key: string): number | undefined {
+    return this.__decisions__?.get(key);
   }
 
   /** Read one ordered occurrence's canonical key and declaration. */

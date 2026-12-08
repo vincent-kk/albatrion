@@ -29,7 +29,7 @@ export const readEquationInputs = (
         ? readConditionInput(state.input, root, equation.rule, path)
         : readProjectionOutput(root, path),
   );
-  if (equation.kind === 'gate') return inputs;
+  if (equation.kind !== 'derived') return inputs;
   const { rule } = equation;
   const field = findProjectedField(root, rule.pointer);
   const selected =

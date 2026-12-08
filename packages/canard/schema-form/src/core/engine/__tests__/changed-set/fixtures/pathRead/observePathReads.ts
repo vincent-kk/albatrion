@@ -8,6 +8,7 @@ import {
   disarmFullWalkProbe,
   fullWalkProbe,
 } from '../fullWalk/fullWalkProbe';
+import { readProductFlagEvaluations } from '../fullWalk/readProductFlagEvaluations';
 import { readWalkSnapshots } from '../fullWalk/readWalkSnapshots';
 import { disarmEngineProbe, engineProbe } from '../probe/engineProbe';
 
@@ -150,7 +151,7 @@ export async function observePathReads(
         advance.kind === 'created' ? [advance.instance.source.instance] : [],
       ),
     );
-    for (const { instance, error } of call.product.flagEvaluations) {
+    for (const { instance, error } of readProductFlagEvaluations(call, call.product)) {
       observation.flags.reported++;
       if (error) observation.flags.errors++;
       if (!created.has(instance)) continue;

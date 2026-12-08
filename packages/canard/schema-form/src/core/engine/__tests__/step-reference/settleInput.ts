@@ -477,7 +477,8 @@ export function settleInput(
       departureSettings: baseline?.departureSettings,
       failedReadings: first.projection.readings,
       context,
-      ...(first.flagEntries && { flagRegister: first.flagEntries }),
+      // A failed Solve publishes no solution, so the register stays the last completed Solve's (D140).
+      ...(baseline?.flagRegister && { flagRegister: baseline.flagRegister }),
       loadSnapshot,
       arrayOrigins: initialWrites
         ? arrayOrigins

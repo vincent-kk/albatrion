@@ -5,6 +5,7 @@ import { calculateSolution as calculateFrozenSolution } from '../frozenSolve/uti
 import { applyEquation as applyFrozenEquation } from '../frozenSolve/utils/graph/applyEquation';
 import { readEquationInputs as readFrozenInputs } from '../frozenSolve/utils/graph/readEquationInputs';
 import { settleEquations } from '../../../utils/graph/settleEquations';
+import { readFrozenEquation, readFrozenSolution } from '../readFrozenEquations';
 import { generalGrowArrayLayout } from '../generalSchedule/generalGrowArrayLayout';
 import { generalGrowRecursiveLayout } from '../generalSchedule/generalGrowRecursiveLayout';
 import { generalCollectTrimmedArrays } from '../generalSchedule/generalCollectTrimmedArrays';
@@ -50,7 +51,7 @@ vi.mock('../../../solve', async (importOriginal) => {
       ? calculateFrozenSolution(
           args[0],
           projectionObservation.reverse,
-          settleEquations,
+          (input, reverse) => readFrozenSolution(settleEquations(input, reverse)),
         )
       : actual.solve(...args);
   };
@@ -95,7 +96,7 @@ vi.mock('../../../utils/graph/settleComponent', async (importOriginal) => {
     >();
   const settleComponent: typeof actual.settleComponent = (...args) =>
     projectionObservation.frozen
-      ? generalSettleComponent(...args)
+      ? { ...generalSettleComponent(args[0], args[1], args[2].map(readFrozenEquation), args[3]), withdrawn: new Map() }
       : actual.settleComponent(...args);
   return { ...actual, settleComponent };
 });
@@ -122,7 +123,7 @@ vi.mock('../../../utils/graph/readEquationInputs', async (importOriginal) => {
     equation,
     root,
   ) => {
-    if (projectionObservation.frozen) return readFrozenInputs(state, equation, root);
+    if (projectionObservation.frozen) return readFrozenInputs(state, readFrozenEquation(equation), root);
     projectionObservation.read?.('loop: ' + equation.rule.key, root);
     return actual.readEquationInputs(state, equation, root);
   };
@@ -137,7 +138,7 @@ vi.mock('../../../utils/graph/applyEquation', async (importOriginal) => {
     equation,
     root,
   ) => {
-    if (projectionObservation.frozen) return applyFrozenEquation(state, equation, root);
+    if (projectionObservation.frozen) return applyFrozenEquation(state, readFrozenEquation(equation), root);
     projectionObservation.read?.(equation.rule.key, root);
     return actual.applyEquation(state, equation, root);
   };

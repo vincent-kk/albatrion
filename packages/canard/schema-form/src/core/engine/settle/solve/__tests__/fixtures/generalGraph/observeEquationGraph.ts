@@ -3,6 +3,7 @@ import { expect, vi } from 'vitest';
 
 import { patchLayoutRelation } from '../../../utils/graph/settleLayout/relations/patchLayoutRelation';
 
+import { readFrozenGraph } from '../readFrozenEquations';
 import { condensation } from './condensation';
 import { generalCollectEquations } from './generalCollectEquations';
 import { generalEquationDependencies } from './generalEquationDependencies';
@@ -35,13 +36,14 @@ vi.mock('../../../utils/graph/settleLayout/resolveLayoutGraph', async (importOri
       graphObservation.selfEdges++;
     const ranks = new Set(equations.map(({ rule }) => rule.declaration.id));
     if (ranks.size < equations.length) graphObservation.repeatedBindings++;
+    const frozen = readFrozenGraph({ equations, edges });
     if (!graphObservation.failure)
       try {
-        expect(equations, 'ordered bound occurrences').toEqual(
+        expect(frozen.equations, 'ordered bound occurrences').toEqual(
           generalCollectEquations(state, layout),
         );
-        expect(edges, 'ordered reader-to-writer edges').toEqual(
-          generalEquationDependencies(equations, layout, trimmed, state.input.load),
+        expect(frozen.edges, 'ordered reader-to-writer edges').toEqual(
+          generalEquationDependencies(frozen.equations, layout, trimmed, state.input.load),
         );
         const expected = generalStronglyConnected(edges, false);
         expect(components, 'ordered strongly connected components').toEqual(expected);
@@ -60,7 +62,7 @@ vi.mock('../../../utils/graph/settleLayout/resolveLayoutGraph', async (importOri
         } finally {
           graphObservation.reverseRegistration = false;
         }
-        graphObservation.inspect?.(equations, edges);
+        graphObservation.inspect?.(frozen.equations, frozen.edges);
         graphObservation.inspectIndex?.(received.index);
       } catch (error) {
         graphObservation.failure = error;

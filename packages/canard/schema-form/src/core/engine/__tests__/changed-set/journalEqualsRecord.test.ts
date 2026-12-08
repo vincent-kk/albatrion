@@ -60,12 +60,13 @@ describe('the journal equals the probe record in every solved Solve', () => {
     });
 });
 
-// The register judge is not vacuous: corpus K changes registers in solved Solves.
+// The register judge is not vacuous: corpus K changes registers in solved Solves. D140: a changed
+// flag result names its fields as a register change, six more than before flags were equations.
 it('compares the changed register targets of corpus K', () => {
   expect(observations).toHaveLength(corpus.length);
   expect(
     observations.reduce((sum, observed) => sum + observed.registerTargets, 0),
-  ).toBe(440);
+  ).toBe(446);
 });
 
 it('compares every solved Solve of corpus K', () => {

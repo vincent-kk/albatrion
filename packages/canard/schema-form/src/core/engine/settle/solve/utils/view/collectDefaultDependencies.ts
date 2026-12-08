@@ -14,7 +14,7 @@ import { isAtOrBelow } from '../selection/isAtOrBelow';
 
 /**
  * Walk the Solve equations that supply candidacy and the permitted proposal.
- * @param solved - Complete graph of bound rules and read predecessors
+ * @param solved - Complete graph of bound rules and read predecessors; a flag supplies no reading
  * @param latent - Places that may supply defaults, even while they are unselected
  * @param heldLoadFormulaSlots - Load slots whose default or protection holds the formula value
  * @returns Direct slot prerequisites; the reaction chooser follows pending-place closure
@@ -37,6 +37,7 @@ export const collectDefaultDependencies = (
   );
   const supplies = equations.map((equation, index) => {
     if (equation.kind === 'gate') return [...equation.readingTargets];
+    if (equation.kind === 'flag') return [];
     return heldFormulas[index] ? [] : [equation.rule.pointer];
   });
   const result: DefaultDependency[] = [];

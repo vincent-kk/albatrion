@@ -1,5 +1,6 @@
 import type { SolveInput } from '../../../../settle/types/solve';
 import type { LayoutEquationResult } from '../../../../settle/solve/types/equationResult';
+import type { LayoutEquationResult as FrozenLayoutEquationResult } from '../../../../settle/solve/__tests__/fixtures/frozenSolve/types/equationResult';
 import type { SolveJournalDraft } from '../../../../settle/solve/types/projectionState';
 import type { collectSolvedView } from '../../../../settle/solve/utils/view/collectSolvedView';
 import type {
@@ -48,6 +49,8 @@ export interface ViewCall {
   product?: ProductView;
   /** The frozen walk's result, absent when the probe runs no frozen walk. */
   frozen?: FrozenView;
+  /** The solution the frozen walk received: the product's without its flag equations (D139). */
+  frozenSolution?: FrozenLayoutEquationResult;
 }
 
 /** Sizes of a journal draft's sets at one moment. */

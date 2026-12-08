@@ -710,6 +710,8 @@ export const OTHER_FAMILY_FACTS: Readonly<Record<string, unknown>> = {
     },
     "outside": []
   },
+  // D140: S2 and S7 call a flag only when what it reads changed; S3's flag change is named by the
+  // journal; S9's failing flag is also an equation outcome (decision 3).
   "S2": {
     "facts": {
       "load solve 1": {
@@ -760,7 +762,7 @@ export const OTHER_FAMILY_FACTS: Readonly<Record<string, unknown>> = {
       ],
       "1 /list remove(1) solve 1": [
         "layouts 1",
-        "flag calls [\"i\",\"i\"]",
+        "flag calls [\"i\"]",
         "/list no reading, computed true",
         "/list/1 withdrawn, computed false",
         "/list/1 departed, named true"
@@ -842,9 +844,7 @@ export const OTHER_FAMILY_FACTS: Readonly<Record<string, unknown>> = {
         "flag calls []"
       ]
     },
-    "outside": [
-      "2 context { shown: false } solve 1 /host/f reading changed: flags"
-    ]
+    "outside": []
   },
   "S4": {
     "facts": {
@@ -1437,12 +1437,12 @@ export const OTHER_FAMILY_FACTS: Readonly<Record<string, unknown>> = {
       ],
       "1 /k <- 2 solve 1": [
         "layouts 1",
-        "flag calls [\"o\",\"o\"]",
+        "flag calls [\"o\"]",
         "/k no reading, computed true"
       ],
       "2 /k <- 3 solve 1": [
         "layouts 1",
-        "flag calls [\"o\",\"o\"]",
+        "flag calls [\"o\"]",
         "/k no reading, computed true"
       ]
     },
@@ -1677,7 +1677,8 @@ export const OTHER_FAMILY_FACTS: Readonly<Record<string, unknown>> = {
       "1 context { boom: throws } solve 1": [
         "layouts 1",
         "flag calls []",
-        "flag error #/properties/f/controls/visible"
+        "flag error #/properties/f/controls/visible",
+        "equation error"
       ],
       "2 context { boom: quiet } solve 1": [
         "layouts 1",
@@ -1686,7 +1687,8 @@ export const OTHER_FAMILY_FACTS: Readonly<Record<string, unknown>> = {
       "3 context { boom: throws }, again solve 1": [
         "layouts 1",
         "flag calls []",
-        "flag error #/properties/f/controls/visible"
+        "flag error #/properties/f/controls/visible",
+        "equation error"
       ],
       "4 /on <- false solve 1": [
         "layouts 1",

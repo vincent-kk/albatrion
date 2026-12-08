@@ -76,15 +76,19 @@ describe('the path read against the frozen walk at every pointer', () => {
 /** Differences and distinct shapes the comparison sees when the frozen walk reverses two frames. */
 const REVERSED_FRAMES_SEEN = {
   differences: 130,
-  shapes: 4,
+  shapes: 3,
 };
 
-/** Today's observations. */
+/**
+ * Today's observations. D140: the flag counts and the reads they make follow the flags' calls (a
+ * flag is called only when what it reads changed), and the aimed list items' flag reads what arms
+ * it, so the arming is one more Solve.
+ */
 const PRESENT: Readonly<Record<string, PathReadObservation>> = {
   'corpus K': {
     solves: 250,
     asked: 10527,
-    askedByReaders: 448,
+    askedByReaders: 444,
     outsideFrozen: 2,
     answeredOutsideFrozen: 0,
     differences: 0,
@@ -96,7 +100,7 @@ const PRESENT: Readonly<Record<string, PathReadObservation>> = {
     },
     sharedExamples: [],
     flags: {
-      reported: 14,
+      reported: 10,
       errors: 0,
       onCreatedHost: 5,
       errorsOnCreatedHost: 0,
@@ -148,9 +152,9 @@ const PRESENT: Readonly<Record<string, PathReadObservation>> = {
     wDifferences: [],
   },
   aimed: {
-    solves: 29,
-    asked: 174,
-    askedByReaders: 27,
+    solves: 30,
+    asked: 177,
+    askedByReaders: 28,
     outsideFrozen: 4,
     answeredOutsideFrozen: 0,
     differences: 0,
@@ -182,8 +186,8 @@ const PRESENT: Readonly<Record<string, PathReadObservation>> = {
       },
     ],
     flags: {
-      reported: 11,
-      errors: 6,
+      reported: 12,
+      errors: 7,
       onCreatedHost: 4,
       errorsOnCreatedHost: 2,
     },

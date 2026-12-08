@@ -9,17 +9,19 @@ import {
 
 import type { PresentationFlags } from '../../../types/solvedState';
 import type { ProjectedField } from '../../types/projectedField';
-import type { FlagEvaluator } from './createFlagEvaluator';
+import { readFlagKey } from '../flags/readFlagKey';
 
 /**
  * Combine a live field's presentation flags across its selected declarations.
  * @param field - Live field of a completed solution with its selected declarations
- * @param evaluate - The solution's flag evaluator; a control owned by a parent is anchored at that parent
- * @returns `visible` combined by and, `readOnly` (the effective schema's included) and `disabled` by or
+ * @param decisions - The solution's decision register, where each flag equation left its result
+ * @returns `visible` combined by and, `readOnly` (the effective schema's included) and `disabled` by
+ * or; a flag whose register holds no result (it threw, or it is behind an exhausted loop)
+ * contributes nothing
  */
 export const readPresentationFlags = (
   field: ProjectedField,
-  evaluate: FlagEvaluator['evaluate'],
+  decisions: Pick<ReadonlyMap<string, boolean | undefined>, 'get'>,
 ): PresentationFlags => {
   const flags: Record<(typeof STATE_CONTROL_KEYS)[number], boolean> = {
     visible: RESERVED_SCHEMA_KEYS.controls.visible.stateInitial,
@@ -38,11 +40,10 @@ export const readPresentationFlags = (
         typeof control === 'boolean'
           ? control
           : typeof control === 'string'
-            ? evaluate(
+            ? decisions.get(readFlagKey(
                 appendSegment(appendSegment(declaration.schemaPath, 'controls'), key),
                 declaration.controlHost ?? field.pointer,
-                declaration,
-              )
+              ))
             : undefined;
       if (value !== undefined)
         flags[key] = RESERVED_SCHEMA_KEYS.controls[key].stateInitial

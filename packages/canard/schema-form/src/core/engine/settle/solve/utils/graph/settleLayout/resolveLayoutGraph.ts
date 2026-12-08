@@ -50,7 +50,7 @@ export function resolveLayoutGraph(
   candidateChanged?: boolean,
   reverseIndependent = false,
 ): LayoutRelation {
-  const { isBranchless, hasDerive } = state.input.blueprint.capabilities;
+  const { isBranchless, hasDerive, hasExpressions } = state.input.blueprint.capabilities;
   const load = hasDerive ? state.input.load : undefined;
   const previous = owner.current;
   const unchanged = candidateChanged === false ? previous : undefined;
@@ -58,7 +58,8 @@ export function resolveLayoutGraph(
     hasSameLoadIncidences(unchanged, unchanged.hasGates ? load : undefined))
     return unchanged;
 
-  const equations = unchanged?.equations ?? (hasDerive || !isBranchless
+  // A form binds an equation only through a gate, a formula or an expression string (a flag).
+  const equations = unchanged?.equations ?? (hasDerive || !isBranchless || hasExpressions
     ? collectEquations(state, layout)
     : EMPTY_ARRAY);
   const trimmed = unchanged?.trimmed ?? collectTrimmedArrays(layout);

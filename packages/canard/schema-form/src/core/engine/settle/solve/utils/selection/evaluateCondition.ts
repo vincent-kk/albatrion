@@ -9,12 +9,11 @@ import {
 import type { ModelData } from '../../../types/modelData';
 import type { BoundGate } from '../../types/boundGate';
 import type { GateCell, GateProof } from '../../types/checkpointRegister';
-import { GateProofField } from '../../types/checkpointRegister';
 import type { ProjectedField } from '../../types/projectedField';
 import type { ProjectionState } from '../../types/projectionState';
 import { isGateSelected } from './isGateSelected';
+import { agreesWithHeldEvidence } from './agreesWithHeldEvidence';
 import { readGateEvidence } from './evaluateCondition/readGateEvidence';
-import { readSelectedHostLifetime } from './evaluateCondition/readSelectedHostLifetime';
 import { readsFreshGateValue } from './evaluateCondition/readsFreshGateValue';
 import { readConditionInput } from './readConditionInput';
 
@@ -63,11 +62,7 @@ export const evaluateCondition = (
   ): ConditionOutcome | undefined => {
     const proof = readGateEvidence(state, occurrence, root, readings);
     const held = previous?.proof;
-    const instance = held && (held[GateProofField.HostInstance] ?? readSelectedHostLifetime(
-      state.layoutRelation?.candidate?.pages, held[GateProofField.HostSlot], held[GateProofField.HostTemplate],
-    ));
-    return held && held.length === proof.length &&
-      proof.every((fact, index) => Object.is(fact, index === GateProofField.HostInstance ? instance : held[index]))
+    return previous && agreesWithHeldEvidence(state, held, proof)
       ? { value: previous.value, proof: held, hasFreshInputs: previous.hasFreshInputs }
       : requireProof ? undefined
         : { value: evaluate(), proof, ...(readsFreshInputs && { hasFreshInputs: true }) };

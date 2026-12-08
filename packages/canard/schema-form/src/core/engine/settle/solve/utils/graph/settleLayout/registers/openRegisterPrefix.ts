@@ -7,21 +7,21 @@ import { RowRegisterAccess } from './RowRegisterAccess';
 /**
  * Open the writable views of the row cells for one layout.
  * @param rows - Occurrence rows addressed by the candidate and relation
- * @returns Gate and formula access plus the relation binding step
+ * @returns Decision and formula access plus the relation binding step
  */
 export function openRegisterPrefix(rows: CheckpointRows) {
   let relation: LayoutRelation | undefined;
-  const gateAddress = (key: string) => {
-    const ordinal = relation?.occurrences.gateOrdinal(key);
+  const decisionAddress = (key: string) => {
+    const ordinal = relation?.occurrences.decisionOrdinal(key);
     return ordinal === undefined ? undefined : relation?.readerRows[ordinal];
   };
   const decisions = new RowRegisterAccess<boolean | undefined, GateCell>({
     read(key) {
-      const address = gateAddress(key);
+      const address = decisionAddress(key);
       return address === undefined ? undefined : rows.readDecision(address, key);
     },
     write(key, cell) {
-      const address = gateAddress(key);
+      const address = decisionAddress(key);
       if (address === undefined || address < 0) throw new Error('Missing register row for ' + key);
       rows.writeDecision(address, key, cell);
     },
@@ -40,7 +40,7 @@ export function openRegisterPrefix(rows: CheckpointRows) {
   return {
     decisions,
     computed,
-    /** Bind gates to the same concrete host addresses as their forward incidences. */
+    /** Bind decision writers to the same concrete host addresses as their forward incidences. */
     bind(graph: LayoutRelation) { relation = graph; },
   };
 }

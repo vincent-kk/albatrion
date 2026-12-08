@@ -84,7 +84,8 @@ it('checks every collection on a nonempty member list somewhere in the corpus', 
     fields: 10_522,
     injects: 12,
     resetInteraction: 3,
-    'flag hosts': 14,
+    // D140: a flag is called only when what it reads changed, so fewer calls are checked.
+    'flag hosts': 10,
     'delivery changed': 1_497,
   });
 });

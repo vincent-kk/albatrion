@@ -70,7 +70,7 @@ export function seedChangedReaders(
             (proof[GateProofField.HostInstance] ?? row.reading?.instance) === source?.instance &&
             (row.source?.template ?? proof[GateProofField.HostTemplate]) === source?.template
           )) continue;
-          const ordinal = graph.occurrences.gateOrdinal(key);
+          const ordinal = graph.occurrences.decisionOrdinal(key);
           if (ordinal !== undefined) visit(graph.readerIds[ordinal]);
         }
       }

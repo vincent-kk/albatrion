@@ -695,11 +695,12 @@ describe('a flag expression is an equation of the relation, a sink', () => {
       true,
       true,
     ]);
+    // D140: the failed Solves publish no solution, so the recovery reuses the load's result.
     expect(steps.map(({ probeCalls }) => probeCalls)).toEqual([
       ['lt(0)'],
       [],
       [],
-      ['lt(0)'],
+      [],
     ]);
     expect(steps.map(({ budget }) => budget)).toEqual([
       undefined,

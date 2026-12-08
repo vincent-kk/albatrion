@@ -14,7 +14,7 @@ export const collectExhaustedMembers = (
 ): Extract<BudgetFailure, { kind: 'loop' }>['members'] =>
   equations.flatMap((equation) => {
     const pointer =
-      equation.kind === 'gate' ? equation.rule.host : equation.rule.pointer;
+      equation.kind === 'derived' ? equation.rule.pointer : equation.rule.host;
     const schemaPath =
       equation.kind === 'gate'
         ? equation.rule.gate.schemaPath

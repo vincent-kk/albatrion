@@ -1,13 +1,14 @@
-// Scenes X1 to X7, readings F6 to F8 and the proof review scenes P1 to P4 of design-flags-as-readers.md on the present code (1fa2ad5a8), read from a run of flagReadings.test.ts.
+// Scenes X1 to X7, readings F6 to F8 and the proof review scenes P1 to P4 of design-flags-as-readers.md, read from a run of flagReadings.test.ts.
+// D140: restated by measurement with flags as equations; each scene's flag calls equal the reference interpreter's (flagProperties P3).
 
 /** Observed facts by scene. */
 export const FLAG_READING_FACTS: Readonly<Record<string, unknown>> = {
   "X1 gated sibling": {
     "reads": [
-      "load solve 1 t(1) f(1)",
-      "1 /g <- 2 solve 1 t(2) f(2)",
-      "2 /on <- false solve 1 t(undefined) f(undefined)",
-      "3 /on <- true solve 1 t(2) f(2)"
+      "load solve 1 f(1) t(1)",
+      "1 /g <- 2 solve 1 f(2) t(2)",
+      "2 /on <- false solve 1 f(undefined) t(undefined)",
+      "3 /on <- true solve 1 f(2) t(2)"
     ],
     "changes": [
       "1 /g <- 2 solve 1 flag read 1 -> 2 (/h flags {\"visible\":true,\"readOnly\":false,\"disabled\":false}) twin called with 2",
@@ -18,10 +19,10 @@ export const FLAG_READING_FACTS: Readonly<Record<string, unknown>> = {
   },
   "X1 not live sibling": {
     "reads": [
-      "load solve 1 t(undefined) f(undefined)",
-      "1 /on <- true solve 1 t(1) f(1)",
-      "2 /g <- 3 solve 1 t(3) f(3)",
-      "3 /on <- false solve 1 t(undefined) f(undefined)"
+      "load solve 1 f(undefined) t(undefined)",
+      "1 /on <- true solve 1 f(1) t(1)",
+      "2 /g <- 3 solve 1 f(3) t(3)",
+      "3 /on <- false solve 1 f(undefined) t(undefined)"
     ],
     "changes": [
       "1 /on <- true solve 1 flag read undefined -> 1 (/h flags {\"visible\":true,\"readOnly\":false,\"disabled\":false}) twin called with 1",
@@ -32,32 +33,43 @@ export const FLAG_READING_FACTS: Readonly<Record<string, unknown>> = {
   },
   "X1 virtual group": {
     "reads": [
-      "load solve 1 t(undefined) f(undefined)",
-      "1 /a <- \"z\" solve 1 f(undefined)",
-      "2 /b <- \"\" solve 1 f(undefined)",
-      "3 /a <- undefined solve 1 f(undefined)"
+      "load solve 1 f(undefined) t(undefined)",
+      "1 /a <- \"z\" solve 1 none",
+      "2 /b <- \"\" solve 1 none",
+      "3 /a <- undefined solve 1 none"
     ],
-    "changes": [],
-    "refutations": []
+    "changes": [
+      "1 /a <- \"z\" solve 1 flag not called",
+      "2 /b <- \"\" solve 1 flag not called",
+      "3 /a <- undefined solve 1 flag not called"
+    ],
+    "refutations": [
+      "1 /a <- \"z\" solve 1 flag not called",
+      "2 /b <- \"\" solve 1 flag not called",
+      "3 /a <- undefined solve 1 flag not called"
+    ]
   },
   "X1 trimmed array tail": {
     "reads": [
-      "load solve 1 t(\"c\") f(\"c\")",
-      "1 /list/2 <- null solve 1 t(undefined) f(undefined)",
-      "2 /list/1 <- null solve 1 f(undefined)",
-      "3 /list/2 <- \"c\" solve 1 t(\"c\") f(\"c\")"
+      "load solve 1 f(\"c\") t(\"c\")",
+      "1 /list/2 <- null solve 1 f(undefined) t(undefined)",
+      "2 /list/1 <- null solve 1 none",
+      "3 /list/2 <- \"c\" solve 1 f(\"c\") t(\"c\")"
     ],
     "changes": [
       "1 /list/2 <- null solve 1 flag read \"c\" -> undefined (/h flags {\"visible\":false,\"readOnly\":false,\"disabled\":false}) twin called with undefined",
+      "2 /list/1 <- null solve 1 flag not called",
       "3 /list/2 <- \"c\" solve 1 flag read undefined -> \"c\" (/h flags {\"visible\":true,\"readOnly\":false,\"disabled\":false}) twin called with \"c\""
     ],
-    "refutations": []
+    "refutations": [
+      "2 /list/1 <- null solve 1 flag not called"
+    ]
   },
   "X1 item by index after a front insert": {
     "reads": [
-      "load solve 1 t(\"a\") f(\"a\")",
-      "1 /list insert(0, \"z\") solve 1 t(\"z\") f(\"z\")",
-      "2 /list remove(0) solve 1 t(\"a\") f(\"a\")"
+      "load solve 1 f(\"a\") t(\"a\")",
+      "1 /list insert(0, \"z\") solve 1 f(\"z\") t(\"z\")",
+      "2 /list remove(0) solve 1 f(\"a\") t(\"a\")"
     ],
     "changes": [
       "1 /list insert(0, \"z\") solve 1 flag read \"a\" -> \"z\" (/h flags {\"visible\":true,\"readOnly\":false,\"disabled\":false}) twin called with \"z\"",
@@ -67,10 +79,10 @@ export const FLAG_READING_FACTS: Readonly<Record<string, unknown>> = {
   },
   "X1 host itself under a derived": {
     "reads": [
-      "load solve 1 t(1) f(1)",
-      "1 /a <- 2 solve 1 t(2) f(2)",
-      "2 /a <- 0 solve 1 t(undefined) f(undefined)",
-      "3 /a <- 3 solve 1 t(3) f(3)"
+      "load solve 1 f(1) t(1)",
+      "1 /a <- 2 solve 1 f(2) t(2)",
+      "2 /a <- 0 solve 1 f(undefined) t(undefined)",
+      "3 /a <- 3 solve 1 f(3) t(3)"
     ],
     "changes": [
       "1 /a <- 2 solve 1 flag read 1 -> 2 (/h flags {\"visible\":true,\"readOnly\":false,\"disabled\":false}) twin called with 2",
@@ -81,9 +93,9 @@ export const FLAG_READING_FACTS: Readonly<Record<string, unknown>> = {
   },
   "X1 object whose child a later gate removes": {
     "reads": [
-      "load solve 1 t({\"x\":\"x\",\"y\":\"y\"}) f({\"x\":\"x\",\"y\":\"y\"})",
-      "1 /on <- false solve 1 t({\"y\":\"y\"}) f({\"y\":\"y\"})",
-      "2 /on <- true solve 1 t({\"x\":\"x\",\"y\":\"y\"}) f({\"x\":\"x\",\"y\":\"y\"})"
+      "load solve 1 f({\"x\":\"x\",\"y\":\"y\"}) t({\"x\":\"x\",\"y\":\"y\"})",
+      "1 /on <- false solve 1 f({\"y\":\"y\"}) t({\"y\":\"y\"})",
+      "2 /on <- true solve 1 f({\"x\":\"x\",\"y\":\"y\"}) t({\"x\":\"x\",\"y\":\"y\"})"
     ],
     "changes": [
       "1 /on <- false solve 1 flag read {\"x\":\"x\",\"y\":\"y\"} -> {\"y\":\"y\"} (/h flags {\"visible\":true,\"readOnly\":false,\"disabled\":false}) twin called with {\"y\":\"y\"}",
@@ -93,17 +105,20 @@ export const FLAG_READING_FACTS: Readonly<Record<string, unknown>> = {
   },
   "X1 context": {
     "reads": [
-      "load solve 1 t(1) f(1)",
-      "1 context v 2 solve 1 t(2) f(2)",
-      "2 context v 2 solve 1 t(2) f(2)",
-      "3 /u <- \"w\" solve 1 f(2)",
-      "4 context v undefined solve 1 t(undefined) f(undefined)"
+      "load solve 1 f(1) t(1)",
+      "1 context v 2 solve 1 f(2) t(2)",
+      "2 context v 2 solve 1 f(2) t(2)",
+      "3 /u <- \"w\" solve 1 none",
+      "4 context v undefined solve 1 f(undefined) t(undefined)"
     ],
     "changes": [
       "1 context v 2 solve 1 flag read 1 -> 2 (/h flags {\"visible\":true,\"readOnly\":false,\"disabled\":false}) twin called with 2",
+      "3 /u <- \"w\" solve 1 flag not called",
       "4 context v undefined solve 1 flag read 2 -> undefined (/h flags {\"visible\":false,\"readOnly\":false,\"disabled\":false}) twin called with undefined"
     ],
-    "refutations": []
+    "refutations": [
+      "3 /u <- \"w\" solve 1 flag not called"
+    ]
   },
   "X2 flag inside a gated allOf of its own field": {
     "keys": [
@@ -152,15 +167,15 @@ export const FLAG_READING_FACTS: Readonly<Record<string, unknown>> = {
       "2 /p <- {\"c\":\"d\"} | diagnostics {\"status\":\"stable\"}"
     ],
     "changes": [
-      "1 /p <- \"scalar\" solve 1 -/p/c #/properties/p/properties/c/controls/visible consumer /p/c named by computed,departed | journal computed [ /p /p/c] registerTargets [] entered [] departed [/p/c] moved []",
-      "2 /p <- {\"c\":\"d\"} solve 1 +/p/c #/properties/p/properties/c/controls/visible consumer /p/c named by computed,entered | journal computed [ /p /p/c] registerTargets [] entered [/p/c] departed [] moved []"
+      "1 /p <- \"scalar\" solve 1 -/p/c #/properties/p/properties/c/controls/visible consumer /p/c named by computed,registerTargets,departed | journal computed [ /p /p/c] registerTargets [/p/c] entered [] departed [/p/c] moved []",
+      "2 /p <- {\"c\":\"d\"} solve 1 +/p/c #/properties/p/properties/c/controls/visible consumer /p/c named by computed,registerTargets,entered | journal computed [ /p /p/c] registerTargets [/p/c] entered [/p/c] departed [] moved []"
     ],
     "unnamed": []
   },
   "X2 array item added": {
     "keys": [
       "load solve 1 /list/0 #/properties/list/items/controls/visible | calls \"n\"",
-      "1 /list push(\"b\") solve 1 /list/0 #/properties/list/items/controls/visible; /list/1 #/properties/list/items/controls/visible | calls \"n\",\"n\"",
+      "1 /list push(\"b\") solve 1 /list/1 #/properties/list/items/controls/visible | calls \"n\"",
       "2 /list remove(0) solve 1 /list/0 #/properties/list/items/controls/visible | calls \"n\""
     ],
     "steps": [
@@ -169,7 +184,9 @@ export const FLAG_READING_FACTS: Readonly<Record<string, unknown>> = {
       "2 /list remove(0) | diagnostics {\"status\":\"stable\"}"
     ],
     "changes": [
-      "1 /list push(\"b\") solve 1 +/list/1 #/properties/list/items/controls/visible consumer /list/1 named by computed,entered | journal computed [ /list /list/0 /list/1] registerTargets [] entered [/list/1] departed [] moved []",
+      "1 /list push(\"b\") solve 1 +/list/1 #/properties/list/items/controls/visible consumer /list/1 named by computed,registerTargets,entered | journal computed [ /list /list/0 /list/1] registerTargets [/list/1] entered [/list/1] departed [] moved []",
+      "1 /list push(\"b\") solve 1 -/list/0 #/properties/list/items/controls/visible consumer /list/0 named by computed | journal computed [ /list /list/0 /list/1] registerTargets [/list/1] entered [/list/1] departed [] moved []",
+      "2 /list remove(0) solve 1 +/list/0 #/properties/list/items/controls/visible consumer /list/0 named by computed,departed,moved | journal computed [ /list /list/0] registerTargets [] entered [] departed [/list/0] moved [/list/0]",
       "2 /list remove(0) solve 1 -/list/1 #/properties/list/items/controls/visible consumer /list/1 named by none | journal computed [ /list /list/0] registerTargets [] entered [] departed [/list/0] moved [/list/0]"
     ],
     "unnamed": [
@@ -177,20 +194,20 @@ export const FLAG_READING_FACTS: Readonly<Record<string, unknown>> = {
     ]
   },
   "X3": {
-    "compared": 26,
+    "compared": 22,
     "differences": []
   },
   "X4": {
     "solves": [
       "load solve 1 solved /h flags {\"visible\":true,\"readOnly\":false,\"disabled\":false} calls lt(0) evaluations #/properties/x/controls/derived at /x; #/properties/y/controls/derived at /y; #/properties/h/controls/visible at /h",
-      "1 /on <- true solve 1 budget /h flags {\"visible\":false,\"readOnly\":false,\"disabled\":false} calls lt(127) evaluations #/properties/x/controls/derived at /x; #/properties/y/controls/derived at /y; #/properties/h/controls/visible at /h",
-      "2 /u <- \"a\" solve 1 budget /h flags {\"visible\":false,\"readOnly\":false,\"disabled\":false} calls lt(127) evaluations #/properties/x/controls/derived at /x; #/properties/y/controls/derived at /y; #/properties/h/controls/visible at /h",
-      "3 /on <- false solve 1 solved /h flags {\"visible\":true,\"readOnly\":false,\"disabled\":false} calls lt(0) evaluations #/properties/h/controls/visible at /h"
+      "1 /on <- true solve 1 budget /h flags {\"visible\":true,\"readOnly\":false,\"disabled\":false} calls none evaluations #/properties/x/controls/derived at /x; #/properties/y/controls/derived at /y",
+      "2 /u <- \"a\" solve 1 budget /h flags {\"visible\":true,\"readOnly\":false,\"disabled\":false} calls none evaluations #/properties/x/controls/derived at /x; #/properties/y/controls/derived at /y",
+      "3 /on <- false solve 1 solved /h flags {\"visible\":true,\"readOnly\":false,\"disabled\":false} calls none evaluations #/properties/h/controls/visible at /h"
     ],
     "steps": [
       "load | /h active true visible true readOnly false disabled false | diagnostics {\"status\":\"stable\"}",
-      "1 /on <- true | /h active true visible false readOnly false disabled false | diagnostics {\"status\":\"degraded\",\"cause\":\"budget\",\"commit\":2,\"exceededBudget\":\"solve\"}",
-      "2 /u <- \"a\" | /h active true visible false readOnly false disabled false | diagnostics {\"status\":\"degraded\",\"cause\":\"budget\",\"commit\":3,\"exceededBudget\":\"solve\"}",
+      "1 /on <- true | /h active true visible true readOnly false disabled false | diagnostics {\"status\":\"degraded\",\"cause\":\"budget\",\"commit\":2,\"exceededBudget\":\"solve\"}",
+      "2 /u <- \"a\" | /h active true visible true readOnly false disabled false | diagnostics {\"status\":\"degraded\",\"cause\":\"budget\",\"commit\":3,\"exceededBudget\":\"solve\"}",
       "3 /on <- false | /h active true visible true readOnly false disabled false | diagnostics {\"status\":\"stable\"}"
     ],
     "thrown": [
@@ -217,7 +234,7 @@ export const FLAG_READING_FACTS: Readonly<Record<string, unknown>> = {
       "1 /a <- \"x\" solve 2 solved /h flags {\"visible\":true,\"readOnly\":false,\"disabled\":false} calls boom(\"x\") evaluations #/properties/h/controls/visible at /h error State key expression failed at #/properties/h/controls/visible",
       "2 /u <- \"y\" solve 1 solved /h flags {\"visible\":true,\"readOnly\":false,\"disabled\":false} calls boom(\"x\") evaluations #/properties/h/controls/visible at /h error State key expression failed at #/properties/h/controls/visible",
       "3 /a <- \"ok\" solve 1 solved /h flags {\"visible\":true,\"readOnly\":false,\"disabled\":false} calls boom(\"ok\") evaluations #/properties/h/controls/visible at /h",
-      "3 /a <- \"ok\" solve 2 solved /h flags {\"visible\":true,\"readOnly\":false,\"disabled\":false} calls boom(\"ok\") evaluations #/properties/h/controls/visible at /h"
+      "3 /a <- \"ok\" solve 2 solved /h flags {\"visible\":true,\"readOnly\":false,\"disabled\":false} calls none evaluations none"
     ],
     "steps": [
       "load | /h active true visible true readOnly false disabled false | diagnostics {\"status\":\"stable\"}",
@@ -232,26 +249,26 @@ export const FLAG_READING_FACTS: Readonly<Record<string, unknown>> = {
   },
   "X7": {
     "calls": [
-      "load solve 1 1,2,0"
+      "load solve 1 0,1,2"
     ],
     "keys": [
-      "load solve 1 /a #/properties/a/controls/visible; /m #/properties/m/controls/visible; / #/controls/fields/0/controls/visible"
+      "load solve 1 / #/controls/fields/0/controls/visible; /a #/properties/a/controls/visible; /m #/properties/m/controls/visible"
     ],
     "evaluations": [
-      "load solve 1 #/properties/a/controls/visible at /a; #/properties/m/controls/visible at /m; #/controls/fields/0/controls/visible at /"
+      "load solve 1 #/controls/fields/0/controls/visible at /; #/properties/a/controls/visible at /a; #/properties/m/controls/visible at /m"
     ]
   },
   "F6": [
     "load solve 1 /list/0 instance 3 flags {\"visible\":true,\"readOnly\":false,\"disabled\":false} f calls \"a\"",
     "1 /list remove(0) and insert(0, {\"v\":\"a\"}) in one batch solve 1 /list/0 instance undefined flags undefined f calls none",
     "1 /list remove(0) and insert(0, {\"v\":\"a\"}) in one batch solve 2 /list/0 instance 5 flags {\"visible\":true,\"readOnly\":false,\"disabled\":false} f calls \"a\"",
-    "3 /u <- \"w\" solve 1 /list/0 instance 5 flags {\"visible\":true,\"readOnly\":false,\"disabled\":false} f calls \"a\""
+    "3 /u <- \"w\" solve 1 /list/0 instance 5 flags {\"visible\":true,\"readOnly\":false,\"disabled\":false} f calls none"
   ],
   "F7": [
-    "load solve 1 #/properties/g/controls/active at /g; #/properties/t/controls/active at /t; #/properties/h/controls/visible at /h",
-    "1 /g <- 2 solve 1 #/properties/t/controls/active at /t; #/properties/h/controls/visible at /h",
-    "2 /on <- false solve 1 #/properties/g/controls/active at #2; #/properties/t/controls/active at /t; #/properties/h/controls/visible at /h",
-    "3 /on <- true solve 1 #/properties/g/controls/active at /g; #/properties/t/controls/active at /t; #/properties/h/controls/visible at /h"
+    "load solve 1 #/properties/g/controls/active at /g; #/properties/h/controls/visible at /h; #/properties/t/controls/active at /t",
+    "1 /g <- 2 solve 1 #/properties/h/controls/visible at /h; #/properties/t/controls/active at /t",
+    "2 /on <- false solve 1 #/properties/g/controls/active at #2; #/properties/h/controls/visible at /h; #/properties/t/controls/active at /t",
+    "3 /on <- true solve 1 #/properties/g/controls/active at /g; #/properties/h/controls/visible at /h; #/properties/t/controls/active at /t"
   ],
   "F8": {
     "forms": 181,
@@ -334,7 +351,7 @@ export const FLAG_READING_FACTS: Readonly<Record<string, unknown>> = {
   },
   "P2 flag": {
     "solves": [
-      "load solve 1 solved /f flags {\"visible\":false,\"readOnly\":false,\"disabled\":false} /x flags {\"visible\":true,\"readOnly\":false,\"disabled\":false} calls none evaluations #/properties/x/oneOf/1/controls/active at /x; #/properties/f/controls/visible at /f"
+      "load solve 1 solved /f flags {\"visible\":false,\"readOnly\":false,\"disabled\":false} /x flags {\"visible\":true,\"readOnly\":false,\"disabled\":false} calls none evaluations #/properties/f/controls/visible at /f; #/properties/x/oneOf/1/controls/active at /x"
     ],
     "layouts": [
       "load solve 1 1 layouts"
@@ -348,7 +365,7 @@ export const FLAG_READING_FACTS: Readonly<Record<string, unknown>> = {
     "thrown": [],
     "freshThrown": [],
     "freshSolves": [
-      "load solve 1 solved /f flags {\"visible\":false,\"readOnly\":false,\"disabled\":false} /x flags {\"visible\":true,\"readOnly\":false,\"disabled\":false} calls none evaluations #/properties/x/oneOf/1/controls/active at /x; #/properties/f/controls/visible at /f"
+      "load solve 1 solved /f flags {\"visible\":false,\"readOnly\":false,\"disabled\":false} /x flags {\"visible\":true,\"readOnly\":false,\"disabled\":false} calls none evaluations #/properties/f/controls/visible at /f; #/properties/x/oneOf/1/controls/active at /x"
     ],
     "final": "/f active true visible false readOnly false disabled false | /x active true visible true readOnly false disabled false | diagnostics {\"status\":\"stable\"} | value {\"on\":true} output {\"on\":true}",
     "fresh": "/f active true visible false readOnly false disabled false | /x active true visible true readOnly false disabled false | diagnostics {\"status\":\"stable\"} | value {\"on\":true} output {\"on\":true}"
@@ -439,19 +456,19 @@ export const FLAG_READING_FACTS: Readonly<Record<string, unknown>> = {
   },
   "P4 a loop exhausted at load": {
     "solves": [
-      "load solve 1 budget /c flags {\"visible\":false,\"readOnly\":false,\"disabled\":false} /d flags {\"visible\":true,\"readOnly\":true,\"disabled\":false} /e flags {\"visible\":true,\"readOnly\":false,\"disabled\":false} calls big(127) evaluations #/properties/x/controls/derived at /x; #/properties/y/controls/derived at /y; #/properties/c/controls/visible at /c; #/properties/d/controls/readOnly at /d; #/properties/e/controls/visible at /e error State key expression failed at #/properties/e/controls/visible"
+      "load solve 1 budget /c flags {\"visible\":true,\"readOnly\":false,\"disabled\":false} /d flags {\"visible\":true,\"readOnly\":false,\"disabled\":false} /e flags {\"visible\":true,\"readOnly\":false,\"disabled\":false} calls none evaluations #/properties/x/controls/derived at /x; #/properties/y/controls/derived at /y"
     ],
     "layouts": [
       "load solve 1 1 layouts"
     ],
     "steps": [
-      "load | /c active true visible false readOnly false disabled false | /d active true visible true readOnly true disabled false | /e active true visible true readOnly false disabled false | diagnostics {\"status\":\"degraded\",\"cause\":\"expression\",\"commit\":1,\"exceededBudget\":\"solve\"}"
+      "load | /c active true visible true readOnly false disabled false | /d active true visible true readOnly false disabled false | /e active true visible true readOnly false disabled false | diagnostics {\"status\":\"degraded\",\"cause\":\"budget\",\"commit\":1,\"exceededBudget\":\"solve\"}"
     ],
     "values": [
       "load value {\"on\":true,\"x\":127,\"y\":128} output {\"on\":true,\"x\":127,\"y\":128}"
     ],
     "thrown": [
-      "load threw Multiple dispatch errors"
+      "load threw Settlement budget exceeded at "
     ],
     "freshThrown": [
       "load threw State key expression failed at #/properties/e/controls/visible"
@@ -459,7 +476,7 @@ export const FLAG_READING_FACTS: Readonly<Record<string, unknown>> = {
     "freshSolves": [
       "load solve 1 solved /c flags {\"visible\":false,\"readOnly\":false,\"disabled\":false} /d flags {\"visible\":true,\"readOnly\":true,\"disabled\":false} /e flags {\"visible\":true,\"readOnly\":false,\"disabled\":false} calls big(127) evaluations #/properties/x/controls/derived at /x; #/properties/y/controls/derived at /y; #/properties/c/controls/visible at /c; #/properties/d/controls/readOnly at /d; #/properties/e/controls/visible at /e error State key expression failed at #/properties/e/controls/visible"
     ],
-    "final": "/c active true visible false readOnly false disabled false | /d active true visible true readOnly true disabled false | /e active true visible true readOnly false disabled false | diagnostics {\"status\":\"degraded\",\"cause\":\"expression\",\"commit\":1,\"exceededBudget\":\"solve\"} | value {\"on\":true,\"x\":127,\"y\":128} output {\"on\":true,\"x\":127,\"y\":128}",
+    "final": "/c active true visible true readOnly false disabled false | /d active true visible true readOnly false disabled false | /e active true visible true readOnly false disabled false | diagnostics {\"status\":\"degraded\",\"cause\":\"budget\",\"commit\":1,\"exceededBudget\":\"solve\"} | value {\"on\":true,\"x\":127,\"y\":128} output {\"on\":true,\"x\":127,\"y\":128}",
     "fresh": "/c active true visible false readOnly false disabled false | /d active true visible true readOnly true disabled false | /e active true visible true readOnly false disabled false | diagnostics {\"status\":\"degraded\",\"cause\":\"expression\",\"commit\":1} | value {\"on\":true,\"x\":127,\"y\":128} output {\"on\":true,\"x\":127,\"y\":128}"
   },
   "P4 a loop that does not diverge at load": {

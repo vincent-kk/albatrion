@@ -357,7 +357,11 @@ describe('the second review claims', () => {
       '1 /a <- 0 solve 1 | /f named true | instancesByPath 2 | evaluations at /f: #/properties/f/controls/visible error true | flag hosts /f',
       '2 /a <- 2 solve 1 | /f named true | instancesByPath 2 | evaluations at /f: #/properties/f/controls/visible error false | flag hosts /f',
     ]);
-    expect(facts['H1 K'].lines.every((line) => line.includes('outcomes -;'))).toBe(true);
+    // D140: a called flag is an outcome at its host, so each line's two lists are equal.
+    expect(facts['H1 K'].lines.every((line) => {
+      const [, outcomes, hosts] = /outcomes (.*); flag hosts (.*)$/.exec(line) ?? [];
+      return outcomes !== undefined && outcomes === hosts;
+    })).toBe(true);
   });
 
   it('confirms the claim (M4): on K some injects, resets, terminal sources, loadTypes and loadStrategies sit at occurrences the journal does not name; no not live slot binding does', () => {
@@ -377,11 +381,12 @@ describe('the second review claims', () => {
       for (const { runs } of Object.values(sizes)) expect(runs).toBe(0);
   });
 
-  it('confirms the claim (H2): the seeding test is not reached in 170 Solves of K and the plain form that meet none of its conditions, nor in 42 that meet one; it answers seeds in 2 Solves with an opening', () => {
+  // D140: a form with string flags and no gate or formula now has a relation, so seeding reaches 3 more Solves.
+  it('confirms the claim (H2): the seeding test is not reached in 167 Solves of K and the plain form that meet none of its conditions, nor in 42 that meet one; it answers seeds in 2 Solves with an opening', () => {
     expect(facts.H2.classes).toEqual({
       'not reached, a condition holds': 42,
-      'reached, no condition': 40,
-      'not reached, no condition': 170,
+      'reached, no condition': 43,
+      'not reached, no condition': 167,
       'reached, a condition holds': 2,
     });
   });

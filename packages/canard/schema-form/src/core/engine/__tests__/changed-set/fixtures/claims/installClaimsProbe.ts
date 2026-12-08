@@ -29,7 +29,7 @@ vi.mock(
       >();
     const applyEquation: typeof actual.applyEquation = (state, equation, root) => {
       const evaluation = actual.applyEquation(state, equation, root);
-      if (equation.kind !== 'gate')
+      if (equation.kind === 'derived')
         claimsProbe.evaluations?.push({
           slot: equation.rule.source.slot,
           declaration: equation.rule.expression.schemaPath,

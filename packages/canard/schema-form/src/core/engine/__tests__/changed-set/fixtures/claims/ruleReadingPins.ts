@@ -29,18 +29,18 @@ export const RULE_READING_FACTS: Readonly<Record<string, unknown>> = {
   "R2": {
     "solves": [
       "load solve 1 | /box named true | /box/f named true | instancesByPath /box 2 | flag evaluations #/properties/box/controls/fields/0/controls/visible at /box error false | /box/f visible true",
-      "1 /a <- 1 solve 1 | /box named true | /box/f named false | instancesByPath /box 2 | flag evaluations #/properties/box/controls/fields/0/controls/visible at /box error false | /box/f visible true",
-      "2 context { shown: false } solve 1 | /box named true | /box/f named false | instancesByPath /box 2 | flag evaluations #/properties/box/controls/fields/0/controls/visible at /box error false | /box/f visible false",
-      "3 context { shown: true } solve 1 | /box named true | /box/f named false | instancesByPath /box 2 | flag evaluations #/properties/box/controls/fields/0/controls/visible at /box error false | /box/f visible true"
+      "1 /a <- 1 solve 1 | /box named true | /box/f named false | instancesByPath /box 2 | flag evaluations none | /box/f visible true",
+      "2 context { shown: false } solve 1 | /box named true | /box/f named true | instancesByPath /box 2 | flag evaluations #/properties/box/controls/fields/0/controls/visible at /box error false | /box/f visible false",
+      "3 context { shown: true } solve 1 | /box named true | /box/f named true | instancesByPath /box 2 | flag evaluations #/properties/box/controls/fields/0/controls/visible at /box error false | /box/f visible true"
     ]
   },
   "R2b": {
     "solves": [
       "load solve 1 | /outer/box named true | /outer/box/f named true | instancesByPath /outer/box 4 | flag evaluations #/properties/outer/properties/box/controls/fields/0/controls/visible at /outer/box error false | /outer/box/f visible true",
-      "1 /a <- 1 solve 1 | /outer/box named true | /outer/box/f named false | instancesByPath /outer/box 4 | flag evaluations #/properties/outer/properties/box/controls/fields/0/controls/visible at /outer/box error false | /outer/box/f visible true",
-      "2 /outer/b <- 1 solve 1 | /outer/box named true | /outer/box/f named false | instancesByPath /outer/box 4 | flag evaluations #/properties/outer/properties/box/controls/fields/0/controls/visible at /outer/box error false | /outer/box/f visible true",
-      "3 context { shown: false } solve 1 | /outer/box named true | /outer/box/f named false | instancesByPath /outer/box 4 | flag evaluations #/properties/outer/properties/box/controls/fields/0/controls/visible at /outer/box error false | /outer/box/f visible false",
-      "4 context { shown: true } solve 1 | /outer/box named true | /outer/box/f named false | instancesByPath /outer/box 4 | flag evaluations #/properties/outer/properties/box/controls/fields/0/controls/visible at /outer/box error false | /outer/box/f visible true"
+      "1 /a <- 1 solve 1 | /outer/box named true | /outer/box/f named false | instancesByPath /outer/box 4 | flag evaluations none | /outer/box/f visible true",
+      "2 /outer/b <- 1 solve 1 | /outer/box named true | /outer/box/f named false | instancesByPath /outer/box 4 | flag evaluations none | /outer/box/f visible true",
+      "3 context { shown: false } solve 1 | /outer/box named true | /outer/box/f named true | instancesByPath /outer/box 4 | flag evaluations #/properties/outer/properties/box/controls/fields/0/controls/visible at /outer/box error false | /outer/box/f visible false",
+      "4 context { shown: true } solve 1 | /outer/box named true | /outer/box/f named true | instancesByPath /outer/box 4 | flag evaluations #/properties/outer/properties/box/controls/fields/0/controls/visible at /outer/box error false | /outer/box/f visible true"
     ]
   },
   "R3": {

@@ -58,7 +58,8 @@ const FLAG_SCENE_CALLS: Readonly<Record<string, readonly number[]>> = {
   'X2 flag inside a gated allOf of the parent': [0, 1, 1, 0],
   'X2 parent replaced by a scalar': [1, 0, 1],
   'X2 array item added': [1, 1, 1],
-  'X4 blocked': [1, 0, 0, 1],
+  // D140: the reference's register is the last completed Solve's, so the recovery reuses the load's result.
+  'X4 blocked': [1, 0, 0, 0],
   'X5 several layouts': [1, 1, 1],
   'X6 retry across Solves': [1, 2, 1, 1],
   'X7 order': [3],
@@ -170,17 +171,30 @@ describe('flag properties against the full evaluation (design-flags-as-readers 5
     expect(differences).toEqual([]);
   });
 
-  it('P3: a write that no declaration reads calls no flag (derived from the form: nothing reads /u)', async () => {
+  // D140: a write that nothing reads calls only the flags the reference calls there: a flag that
+  // threw before (it is evaluated again), and a flag whose held result a failed Solve could not renew.
+  it('P3: a write that no declaration reads calls only the flags the reference calls again (nothing reads /u)', async () => {
     const called: string[] = [];
+    const retried: string[] = [];
     for (const form of forms) {
       const log: string[] = [];
       const calls = await countFlagCalls(toCorpusScene(form, log), () =>
         log.filter((call) => FLAG_PROBES.includes(call.split(' ')[0])).length,
       );
-      for (const ordinal of form.unrelated)
-        if (calls[ordinal + 1] !== 0) called.push(`${form.name} operation ${ordinal + 1}: ${calls[ordinal + 1]}`);
+      const expected = references.get(form.name)!;
+      for (const ordinal of form.unrelated) {
+        if (calls[ordinal + 1] !== expected[ordinal + 1].calls)
+          called.push(`${form.name} operation ${ordinal + 1}: ${calls[ordinal + 1]} expected ${expected[ordinal + 1].calls}`);
+        if (calls[ordinal + 1] !== 0) retried.push(`${form.name} operation ${ordinal + 1}: ${calls[ordinal + 1]}`);
+      }
     }
     expect(called).toEqual([]);
+    expect(retried).toEqual([
+      'G12 throwing+throwing operation 4: 1',
+      'G19 context+loop+context operation 6: 2',
+      'G40 absolute+throwing operation 5: 1',
+      'G47 fieldsOwner+throwing+gatedSibling operation 4: 1',
+    ]);
   });
 
   it('P4: every reading whose flags changed is named by the journal of its Solve', async () => {

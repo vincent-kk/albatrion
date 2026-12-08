@@ -18,8 +18,8 @@ export function invalidateChangedCertificates(
   for (const ordinal of readChangedRegisterReaders(previous, current, (ordinal) => retained.add(ordinal))) {
     const member = previous.occurrences.read(ordinal);
     const row = previous.readerRows[ordinal];
-    if (member.kind === 'gate') {
-      const next = current.occurrences.gateOrdinal(member.rule.key);
+    if (member.kind !== 'derived') {
+      const next = current.occurrences.decisionOrdinal(member.rule.key);
       if (next === undefined || current.readerRows[next] !== row)
         checkpoint.writeDecision(row, member.rule.key, undefined);
     } else {

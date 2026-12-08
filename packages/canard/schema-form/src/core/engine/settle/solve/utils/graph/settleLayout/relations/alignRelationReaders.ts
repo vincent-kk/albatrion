@@ -26,7 +26,7 @@ export function alignRelationReaders(
     if (!earlier) return undefined;
     const key = equation.rule.key;
     if (ordinal < earlierSize && earlier.rule(ordinal).key === key) return ordinal;
-    if (equation.kind === 'gate') return earlier.gateOrdinal(key);
+    if (equation.kind !== 'derived') return earlier.decisionOrdinal(key);
     if (checkpoint) {
       for (const reader of checkpoint.priorReaders(equation.rule.source.slot)) {
         const preceding = earlier.ordinal(reader);

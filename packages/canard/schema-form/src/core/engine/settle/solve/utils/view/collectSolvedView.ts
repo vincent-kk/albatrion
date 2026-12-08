@@ -3,7 +3,6 @@ import { isArray } from '@winglet/common-utils/filter';
 
 import type { InstanceId } from '../../../types/address';
 import type { LineageCounts } from '../../../types/budget';
-import type { DeclarationEvaluation } from '../../../types/settlementFailure';
 import type { DerivedAdvance, SolveInput, SolveResult } from '../../../types/solve';
 import type {
   FieldReading,
@@ -28,7 +27,6 @@ import { collectAttachments } from './collectAttachments';
 import { appendInjectionReader } from './appendInjectionReader';
 import { layoutDrafts } from './layoutDrafts';
 import { createDefaultPlacesReader } from './createDefaultPlacesReader';
-import { createFlagEvaluator } from './createFlagEvaluator';
 import { createSolvedView } from './createSolvedView';
 import { readActiveGatedBranches } from './readActiveGatedBranches';
 import { readDepartureSettings } from './readDepartureSettings';
@@ -46,6 +44,9 @@ const UNPUBLISHED_FLAGS = Object.freeze({
   disabled: false,
 });
 
+/** The register of a solution no layout settled: every flag contributes nothing. */
+const NO_DECISIONS: ReadonlyMap<string, boolean | undefined> = new Map();
+
 /** Ordered allocation and charge facts returned with a completed solution. */
 type LineageAdvance = Extract<
   SolveResult,
@@ -61,8 +62,7 @@ type LineageAdvance = Extract<
  * are merged from the results in the contributor order.
  * @param input - Incoming instance supply and working form context
  * @param solution - Complete projection, graph and charged recursive requests
- * @returns Published solution, canonical allocation facts, the flag evaluations of the solution
- * and the changed set: each lifetime whose new reading was published, with its unequal members
+ * @returns Published solution, canonical allocation facts and the changed set: each lifetime whose new reading was published, with its unequal members
  */
 export const collectSolvedView = (
   input: SolveInput,
@@ -73,13 +73,14 @@ export const collectSolvedView = (
   nextInstance: InstanceId;
   instancesByPath: Pick<ReadonlyMap<string, InstanceId>, 'get'>;
   instancesBySlot: CheckpointRows['bindings'];
-  flagEvaluations: readonly DeclarationEvaluation[];
   derivedAdvance: readonly DerivedAdvance[];
   changed: ReadonlyMap<InstanceId, readonly (keyof FieldReading)[]>;
 } => {
   const { load } = input;
   const { root, demands, defaultGraph } = solution;
-  const checkpoint = layoutDrafts.get(solution)?.rows ?? new CheckpointRows();
+  const drafts = layoutDrafts.get(solution);
+  const checkpoint = drafts?.rows ?? new CheckpointRows();
+  const decisions = drafts?.decisions ?? NO_DECISIONS;
   let loadTypes = load && new Map<string, FieldReading['types']>();
   let loadStrategies: Map<string, FieldReading['strategy']> | undefined;
   let strategyOpenings: StrategyOpening[] | undefined;
@@ -94,7 +95,6 @@ export const collectSolvedView = (
   const heldReadings = input.canonicalBindings?.previous?.fields;
   const changed = new Map<InstanceId, readonly (keyof FieldReading)[]>();
   checkpoint.retireFrom(input.previouslyLiveInstances);
-  const flagEvaluator = createFlagEvaluator(root, input.context, expressions);
   const pending: {
     field: ProjectedField;
     parent?: Pick<FieldReading, 'instance' | 'output' | 'localOutput'>;
@@ -249,7 +249,7 @@ export const collectSolvedView = (
           ? parentOutput[itemIndex]
           : field.output,
       flags: field.isLive
-        ? readPresentationFlags(field, flagEvaluator.evaluate)
+        ? readPresentationFlags(field, decisions)
         : UNPUBLISHED_FLAGS,
       output,
     };
@@ -372,7 +372,6 @@ export const collectSolvedView = (
     nextInstance,
     instancesByPath,
     instancesBySlot,
-    flagEvaluations: flagEvaluator.readEvaluations(instancesByPath),
     derivedAdvance,
     changed,
   };

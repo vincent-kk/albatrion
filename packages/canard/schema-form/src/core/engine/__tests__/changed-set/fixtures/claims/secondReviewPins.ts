@@ -24,10 +24,11 @@ export const SECOND_REVIEW_FACTS: Readonly<Record<string, unknown>> = {
       "2 /a <- 2 solve 1 | /f named true | instancesByPath 2 | evaluations at /f: #/properties/f/controls/visible error false | flag hosts /f"
     ]
   },
+  // D140: a called flag is an outcome at its host (decision 3), so both lists name the same hosts.
   "H1 K": {
     "solvesSeen": 250,
     "lines": [
-      "scene 5 flags and a reset predicate in authored order c, a, b 2 context change solve 1: outcomes -; flag hosts /c,/a,/b"
+      "scene 5 flags and a reset predicate in authored order c, a, b 2 context change solve 1: outcomes /c,/a,/b; flag hosts /c,/a,/b"
     ]
   },
   "M4": [
@@ -346,11 +347,12 @@ export const SECOND_REVIEW_FACTS: Readonly<Record<string, unknown>> = {
       }
     }
   },
+  // D140: a form with string flags and no gate or formula now has a relation, so seeding reaches it.
   "H2": {
     "classes": {
       "not reached, a condition holds": 42,
-      "reached, no condition": 40,
-      "not reached, no condition": 170,
+      "reached, no condition": 43,
+      "not reached, no condition": 167,
       "reached, a condition holds": 2
     },
     "lines": [

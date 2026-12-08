@@ -15,6 +15,7 @@ import type { CorpusScene } from './fixtures/corpus/types';
 import { createFindingScenes } from './fixtures/fullWalk/createFindingScenes';
 import { createOtherFamilyScenes } from './fixtures/fullWalk/createOtherFamilyScenes';
 import { createViewScenes } from './fixtures/fullWalk/createViewScenes';
+import { readProductFlagEvaluations } from './fixtures/fullWalk/readProductFlagEvaluations';
 import { type FrameCause, readReached } from './fixtures/fullWalk/observeCandidates';
 import type { ViewCall } from './fixtures/fullWalk/fullWalkProbe';
 import { observeFullWalk } from './fixtures/fullWalk/observeFullWalk';
@@ -126,7 +127,7 @@ describe('R2 a flag whose control host is an ancestor', () => {
           `${box} named ${named.has(box)}`,
           `${box}/f named ${named.has(`${box}/f`)}`,
           `instancesByPath ${box} ${product.instancesByPath.get(box) ?? 'none'}`,
-          `flag evaluations ${product.flagEvaluations.map(({ declaration, instance, error }) => `${String(declaration)} at ${pointerOf(call, instance)} error ${error !== undefined}`).join('; ') || 'none'}`,
+          `flag evaluations ${readProductFlagEvaluations(call, product).map(({ declaration, instance, error }) => `${String(declaration)} at ${pointerOf(call, instance)} error ${error !== undefined}`).join('; ') || 'none'}`,
           `${box}/f visible ${f?.flags.visible}`,
         ].join(' | ');
       }),
@@ -408,12 +409,17 @@ describe('the readings of the slice 6 rule', () => {
   });
 
   it('not reached (R2): a fields-group flag is hosted by its parent and reported there, but the host is named in every Solve, at depth 1 and 2, under a sibling write and a context change; the path table answers the host lifetime', () => {
+    // The flag reads only the context, so a write calls and reports it in no Solve (decisions.md
+    // "Flags are computed only when what they read changed"); every other Solve reports it at the host.
     for (const key of ['R2', 'R2b']) {
       const host = key === 'R2' ? '/box' : '/outer/box';
+      const unreported: string[] = [];
       for (const line of facts[key].solves) {
         expect(line).toContain(`${host} named true`);
-        expect(line).toContain(`at ${host} error false`);
+        if (line.includes('flag evaluations none')) unreported.push(line.split(' solve ')[0]);
+        else expect(line).toContain(`at ${host} error false`);
       }
+      expect(unreported).toEqual(key === 'R2' ? ['1 /a <- 1'] : ['1 /a <- 1', '2 /outer/b <- 1']);
     }
     expect(lineOf('R2', 'solves', '2 context')).toContain('instancesByPath /box 2');
     expect(lineOf('R2b', 'solves', '3 context')).toContain('instancesByPath /outer/box 4');

@@ -50,8 +50,8 @@ export function settleLoop(
       const coordinate = previous.registers[index];
       if (coordinate === undefined) continue;
       const before = checkpoint.predecessor?.rows.read(Math.abs(coordinate) - 1);
-      const decision = member.kind === 'gate' ? readDecisionCell(before?.decisions, member.rule.key) : undefined;
-      if (member.kind === 'gate' && decision?.value !== undefined) {
+      const decision = member.kind === 'derived' ? undefined : readDecisionCell(before?.decisions, member.rule.key);
+      if (member.kind !== 'derived' && decision?.value !== undefined) {
         hasGateDecision = true;
         state.decisions.reuse(member.rule.key, decision, false);
       }
@@ -67,6 +67,7 @@ export function settleLoop(
         ? projectField(state, state.input.blueprint.root, [])
         : repairProjection(state, root, { targets }),
       facts: new Map(),
+      withdrawn: new Map(),
       exhausted: false,
     };
   }
@@ -77,7 +78,7 @@ export function settleLoop(
       inputs,
       registers: members.map((member, ordinal) => {
         const coordinate = rows[ordinal] + 1;
-        if (member.kind === 'gate')
+        if (member.kind !== 'derived')
           return state.decisions.get(member.rule.key) === undefined ? undefined : coordinate;
         const { slot } = member.rule.source;
         if (state.computed.get(slot)?.key.declaration !== member.rule.expression.schemaPath)

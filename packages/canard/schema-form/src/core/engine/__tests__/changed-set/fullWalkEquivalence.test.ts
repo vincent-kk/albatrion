@@ -34,8 +34,8 @@ const observe = (scene: CorpusScene) => {
  * evaluate that flag, which decisions.md "Flags are computed only when what they read changed"
  * allows. Five views of K have flags: scene 5's three and scale context-change's two.
  * `flagSuccesses` removes from the frozen snapshot the first success the product reports, so the
- * success-subset relation must see it; it applies nowhere while the product's Solve records no
- * flag outcome, and its pair moves when it does.
+ * success-subset relation must see it: it applies at every view of K whose Solve reported a flag
+ * success, four by measurement.
  */
 const PERTURBATIONS_SEEN: Readonly<Record<string, { applied: number; seen: number }>> = {
   defaultDependencies: { applied: 0, seen: 0 },
@@ -43,7 +43,7 @@ const PERTURBATIONS_SEEN: Readonly<Record<string, { applied: number; seen: numbe
   derivedAdvance: { applied: 25, seen: 25 },
   fields: { applied: 250, seen: 250 },
   flagFacts: { applied: 5, seen: 5 },
-  flagSuccesses: { applied: 0, seen: 0 },
+  flagSuccesses: { applied: 4, seen: 4 },
   injects: { applied: 6, seen: 6 },
   instancesByPath: { applied: 250, seen: 250 },
   instancesBySlot: { applied: 250, seen: 250 },

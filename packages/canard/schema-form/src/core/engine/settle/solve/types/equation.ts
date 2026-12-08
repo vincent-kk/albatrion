@@ -1,8 +1,9 @@
 import type { PropertyDeclaration } from '../../../blueprint';
 import type { BoundDerived } from './boundDerived';
+import type { BoundFlag } from './boundFlag';
 import type { BoundGate } from './boundGate';
 
-/** One bound equation contributing selection or a held-formula reading. */
+/** One bound equation contributing selection, a held-formula reading or a presentation flag. */
 export type Equation =
   | {
       /** Condition register. */
@@ -32,6 +33,14 @@ export type Equation =
       /** Bound formula and its authored watch dependencies. */
       readonly rule: BoundDerived;
       /** The field whose raw source a proposal may replace. */
+      readonly targets: ReadonlySet<string>;
+    }
+  | {
+      /** Presentation flag register: a sink that no other equation reads. */
+      readonly kind: 'flag';
+      /** Bound expression at its host. */
+      readonly rule: BoundFlag;
+      /** Fields whose flags combine the result; none of them is projected from it. */
       readonly targets: ReadonlySet<string>;
     };
 

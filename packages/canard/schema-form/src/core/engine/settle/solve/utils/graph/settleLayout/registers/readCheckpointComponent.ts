@@ -15,7 +15,8 @@ export type RegisterEvidence =
  * @param graph - Layout relation aligned with the current occurrences
  * @param component - Reader positions in canonical member order
  * @param invalidated - Readers whose topology was replaced before this prefix
- * @returns One matching successful cell per member, or absence when a fresh sweep is owed
+ * @returns One matching successful cell per member, or absence when a fresh sweep is owed; a held
+ * sweep replays conditions and formulas, and a flag is never a loop member
  */
 export function readCheckpointComponent(
   checkpoint: CheckpointRows,
@@ -32,12 +33,12 @@ export function readCheckpointComponent(
       const cell = readDecisionCell(checkpoint.predecessor?.rows.read(address)?.decisions, member.rule.key);
       if (!cell?.proof) return undefined;
       evidence.push({ kind: 'gate', member, cell });
-    } else {
+    } else if (member.kind === 'derived') {
       const cell = checkpoint.readPreviousFormula(address);
       if (!cell || Math.abs(cell.proof) !== graph.readerIds[ordinal] + 1)
         return undefined;
       evidence.push({ kind: 'derived', member, cell });
-    }
+    } else return undefined;
   }
   return evidence;
 }

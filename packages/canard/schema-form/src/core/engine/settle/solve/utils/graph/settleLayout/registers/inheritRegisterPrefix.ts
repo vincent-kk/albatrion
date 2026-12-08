@@ -23,7 +23,7 @@ export function inheritRegisterPrefix(
   const { occurrences, readerIds, readerRows } = graph;
   prefix.decisions.inherit({
     read(key) {
-      const ordinal = occurrences.gateOrdinal(key);
+      const ordinal = occurrences.decisionOrdinal(key);
       if (ordinal === undefined || invalidated?.has(ordinal)) return undefined;
       const cell = readDecisionCell(predecessor.rows.read(readerRows[ordinal])?.decisions, key);
       return cell?.order ? cell : undefined;
@@ -32,7 +32,7 @@ export function inheritRegisterPrefix(
       for (const members of graph.isReverseIndependent ? graph.reverseComponents : graph.components)
         for (const ordinal of members) {
           const equation = occurrences.read(ordinal);
-          if (equation.kind === 'gate') yield equation.rule.key;
+          if (equation.kind !== 'derived') yield equation.rule.key;
         }
     },
   });

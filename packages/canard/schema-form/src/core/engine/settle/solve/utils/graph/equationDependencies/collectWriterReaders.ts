@@ -10,7 +10,8 @@ import { visitDescendantReaders } from './visitDescendantReaders';
  * @param writer - Bound occurrence that may change the facts
  * @param ordinal - Original occurrence ordinal for the gate strategy self exclusion
  * @param replacements - Raw targets where a different node type can replace the supplier
- * @param listener - Receives affected reader ordinals, possibly more than once
+ * @param listener - Receives affected reader ordinals, possibly more than once; a flag reaches none,
+ * since it is a sink that no declaration reads
  */
 export function collectWriterReaders(
   index: EquationReadIndex,
@@ -19,6 +20,7 @@ export function collectWriterReaders(
   replacements: ReadonlySet<string>,
   listener: (reader: number) => void,
 ): void {
+  if (writer.kind === 'flag') return;
   const outputTargets =
     writer.kind === 'gate' ? writer.readingTargets : writer.targets;
   for (const target of outputTargets) {

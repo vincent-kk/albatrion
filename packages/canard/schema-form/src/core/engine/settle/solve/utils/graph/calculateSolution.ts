@@ -43,13 +43,9 @@ export const calculateSolution = (
     nextInstance,
     instancesByPath,
     instancesBySlot,
-    flagEvaluations,
     derivedAdvance,
   } = collectSolvedView(input, solution);
-  const evaluations = [
-    ...collectEquationEvaluations(outcomes, instancesByPath, root),
-    ...flagEvaluations,
-  ];
+  const evaluations = collectEquationEvaluations(outcomes, instancesByPath, root);
   if (lineageFailure) {
     return {
       kind: 'budget',

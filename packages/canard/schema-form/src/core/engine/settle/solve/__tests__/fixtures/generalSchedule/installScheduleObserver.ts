@@ -7,6 +7,7 @@ import { expect, vi } from 'vitest';
 import { SlotBindings } from '../../../../utils/sources/SlotBindings';
 
 import { calculateSolution as calculateFrozenSolution } from '../frozenSolve/utils/graph/calculateSolution';
+import { readFrozenEquation, readFrozenSolution } from '../readFrozenEquations';
 import { readSolutionFields } from './readSolutionFields';
 import { projectionObservation } from '../generalProjection/projectionObservation';
 import { generalReadLoopBindings } from './generalReadLoopBindings';
@@ -156,7 +157,7 @@ vi.mock('../../../utils/graph/settleLayout', async (importOriginal) => {
     if (Array.isArray(partitions) && Array.isArray(partitions[0]))
       scheduleObservation.work.omitted += partitions[0].length - scheduleObservation.work.entries;
     scheduleObservation.work.entries = 0;
-    observeScheduleLayout(result, budget, decisions, state.tupleEvaluations);
+    observeScheduleLayout(readFrozenSolution(result), budget, decisions, state.tupleEvaluations);
     if (rows && state.input.blueprint.capabilities.hasDerive) {
       let completed = 0;
       for (let address = 0; address < rows.rowCount; address++)
@@ -190,7 +191,7 @@ vi.mock(
       const result = actual.readLoopBindings(...args);
       const [root, member, trimmed] = args;
       expect(result, member.rule.key).toEqual(
-        generalReadLoopBindings(root, member, trimmed),
+        generalReadLoopBindings(root, readFrozenEquation(member), trimmed),
       );
       return result;
     };

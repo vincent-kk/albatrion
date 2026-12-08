@@ -21,7 +21,8 @@ export type ReadVisitor = (
 ) => void;
 
 /**
- * Visit one bound occurrence's explicit and implicit consumed facts.
+ * Visit one bound occurrence's explicit and implicit consumed facts; a flag also consumes the
+ * liveness and selection of every field it is declared for.
  * @param equation - Bound reader, including its load and admission context
  * @param trimmed - Canonical addresses where output can hide trailing positions
  * @param load - Optional scopes with initial source protection
@@ -66,6 +67,8 @@ export function visitEquationReads(
     }
     return;
   }
+  if (equation.kind === 'flag')
+    for (const target of equation.targets) visit('inherited', target);
   const container = readSharedContainer(equation.targets);
   if (container !== undefined) visit('strategy', container);
   const { admission, prerequisites } = equation.rule;
