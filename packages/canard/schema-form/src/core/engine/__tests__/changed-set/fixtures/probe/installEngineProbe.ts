@@ -131,6 +131,7 @@ vi.mock(
         [...context.changedNodes].map((node) =>
           String(Reflect.get(node, 'path')),
         ),
+        context.changedNodes,
       );
       return actual.queuePublishedChanges(context, emittingInputs);
     };
