@@ -52,6 +52,7 @@ export async function observeFullWalk(
   let views = 0;
   let step = '';
   let solveOfStep = 0;
+  let previousFailures: string[] = [];
   fullWalkProbe.mutation = options.mutation;
   fullWalkProbe.onViewStart = options.onViewStart;
   fullWalkProbe.onView = (call) => {
@@ -63,11 +64,15 @@ export async function observeFullWalk(
     const addresses = readSnapshotAddresses(input, product, frozen);
     const { exhausted, lineageFailure, arrayFailure } = call.solution;
     const isComplete = exhausted.length === 0 && !lineageFailure && !arrayFailure;
-    const productSnapshot = readViewSnapshot(
-      product,
-      addresses,
-      readFlagFacts(readProductFlagEvaluations(call, product), isComplete),
+    const productFacts = readFlagFacts(
+      readProductFlagEvaluations(call, product),
+      isComplete,
+      previousFailures,
     );
+    previousFailures = productFacts.entries
+      .filter(({ error }) => error !== undefined)
+      .map(({ occurrence }) => occurrence);
+    const productSnapshot = readViewSnapshot(product, addresses, productFacts);
     const readFrozenSnapshot = () =>
       readViewSnapshot(frozen, addresses, readFlagFacts(frozen.flagEvaluations, isComplete));
     for (const difference of compareViewSnapshots(productSnapshot, readFrozenSnapshot()))
@@ -76,7 +81,7 @@ export async function observeFullWalk(
       for (const name of PERTURBATION_NAMES) {
         const frozenSnapshot = readFrozenSnapshot();
         const record = (perturbations[name] ??= { applied: 0, seen: 0 });
-        if (!perturbSnapshot(frozenSnapshot, name)) continue;
+        if (!perturbSnapshot(frozenSnapshot, name, productSnapshot)) continue;
         record.applied++;
         if (compareViewSnapshots(productSnapshot, frozenSnapshot).length > 0)
           record.seen++;
