@@ -8,10 +8,7 @@ import {
   disarmFullWalkProbe,
   fullWalkProbe,
 } from '../fullWalk/fullWalkProbe';
-import {
-  readSnapshotAddresses,
-  readViewSnapshot,
-} from '../fullWalk/readViewSnapshot';
+import { readWalkSnapshots } from '../fullWalk/readWalkSnapshots';
 import { disarmEngineProbe, engineProbe } from '../probe/engineProbe';
 
 /** One pointer where the product's path read and the frozen walk's map answer differently. */
@@ -103,6 +100,7 @@ export async function observePathReads(
   let step = '';
   let solveOfStep = 0;
   let isComparing = false;
+  let previousFailures: readonly string[] = [];
   let record: { asked: Map<string, Set<string>>; call?: ViewCall } | undefined;
   engineProbe.onSolveStart = () => {
     record = { asked: new Map() };
@@ -118,14 +116,11 @@ export async function observePathReads(
     if (!judgesW || !call.product || !call.frozen) return;
     isComparing = true;
     try {
-      const addresses = readSnapshotAddresses(
-        call.input,
-        call.product,
-        call.frozen,
-      );
+      const snapshots = readWalkSnapshots(call, step, previousFailures);
+      previousFailures = snapshots.failures;
       for (const difference of compareViewSnapshots(
-        readViewSnapshot(call.product, addresses),
-        readViewSnapshot(call.frozen, addresses),
+        snapshots.product,
+        snapshots.readFrozen(),
       ))
         observation.wDifferences.push(`${scene.name} ${step} ${difference}`);
     } finally {

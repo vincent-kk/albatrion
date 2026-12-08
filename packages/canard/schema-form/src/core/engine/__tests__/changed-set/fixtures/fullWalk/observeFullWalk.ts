@@ -8,9 +8,7 @@ import {
   type ViewCall,
 } from './fullWalkProbe';
 import { PERTURBATION_NAMES, perturbSnapshot } from './perturbSnapshot';
-import { readFlagFacts } from './readFlagFacts';
-import { readProductFlagEvaluations } from './readProductFlagEvaluations';
-import { readSnapshotAddresses, readViewSnapshot } from './readViewSnapshot';
+import { readWalkSnapshots } from './readWalkSnapshots';
 
 /** What judge W records for one scene. */
 export interface FullWalkObservation {
@@ -59,22 +57,10 @@ export async function observeFullWalk(
     views++;
     solveOfStep++;
     const label = `${step} solve ${solveOfStep}`;
-    const { product, frozen, input } = call;
-    if (!product || !frozen) throw new Error(`${label}: a walk did not run`);
-    const addresses = readSnapshotAddresses(input, product, frozen);
-    const { exhausted, lineageFailure, arrayFailure } = call.solution;
-    const isComplete = exhausted.length === 0 && !lineageFailure && !arrayFailure;
-    const productFacts = readFlagFacts(
-      readProductFlagEvaluations(call, product),
-      isComplete,
-      previousFailures,
-    );
-    previousFailures = productFacts.entries
-      .filter(({ error }) => error !== undefined)
-      .map(({ occurrence }) => occurrence);
-    const productSnapshot = readViewSnapshot(product, addresses, productFacts);
-    const readFrozenSnapshot = () =>
-      readViewSnapshot(frozen, addresses, readFlagFacts(frozen.flagEvaluations, isComplete));
+    const snapshots = readWalkSnapshots(call, label, previousFailures);
+    previousFailures = snapshots.failures;
+    const productSnapshot = snapshots.product;
+    const readFrozenSnapshot = snapshots.readFrozen;
     for (const difference of compareViewSnapshots(productSnapshot, readFrozenSnapshot()))
       differences.push(`${label} ${difference}`);
     if (options.perturbs)
