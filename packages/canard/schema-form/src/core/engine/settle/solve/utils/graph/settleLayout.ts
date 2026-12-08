@@ -191,8 +191,6 @@ export const settleLayout = (
         });
       }
     if (isBlocked) {
-      for (const member of members)
-        for (const target of member.targets) state.journal?.registerTargets.add(target);
       for (const ordinal of component) {
         blocked.add(ordinal);
         for (const reader of graph.readers[ordinal]) queue.enqueue(reader, 'blocked predecessor');
