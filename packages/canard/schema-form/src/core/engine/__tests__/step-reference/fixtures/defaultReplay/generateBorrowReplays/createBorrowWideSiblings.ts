@@ -9,7 +9,9 @@ import type { BorrowChoice, BorrowPart } from './composition';
 export function createBorrowWideSiblings(path: string, pick: BorrowChoice): BorrowPart {
   // MODEL Templates keeps one occurrence for each named child under each record.
   const siblings = Array.from({ length: 2 + pick(2) }, (_, index) => 'record' + index);
-  const width = 64 + pick(3);
+  // Array items multiply retained lane captures; four 64-field items exceed the 4-GiB worker heap.
+  const arrayDepth = path.split('/').filter(segment => /^\d+$/.test(segment)).length;
+  const width = (arrayDepth === 0 ? 64 : arrayDepth === 1 ? 24 : 12) + pick(3);
   const fields = Array.from({ length: width }, (_, index) => 'n' + index);
   const properties = Object.fromEntries(fields.map((key) => [key, { type: 'number' as const }]));
   const values = Object.fromEntries(fields.map((key, index) => [key, index]));

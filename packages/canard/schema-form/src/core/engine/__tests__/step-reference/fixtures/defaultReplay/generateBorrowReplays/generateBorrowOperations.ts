@@ -31,7 +31,7 @@ export function generateBorrowOperations(
     () => [load()],
     () => [{ kind: 'validate' }],
   ];
-  // Round 3 wide traces exhausted a 4-GiB heap with 29 operations. Limit unrelated work on those forms.
+  // The 4-GiB test worker can exhaust its heap at 29 replay steps on wide forms.
   const count = part.drawn?.includes('wide siblings') ? 3 + pick(2) : 6 + pick(4);
   for (let index = 0; index < count; index++) {
     const available = [...pool];
