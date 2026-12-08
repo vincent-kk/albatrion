@@ -20,6 +20,7 @@ import { ComponentQueue } from './settleLayout/ComponentQueue';
 import type { ComponentReach } from './settleLayout/ComponentQueue';
 import { certifyRegisterCells } from './settleLayout/registers/certifyRegisterCells';
 import { invalidateChangedCertificates } from './settleLayout/registers/invalidateChangedCertificates';
+import { hasRegisterChanged } from './settleLayout/registers/hasRegisterChanged';
 import { inheritRegisterPrefix } from './settleLayout/registers/inheritRegisterPrefix';
 import { openRegisterPrefix } from './settleLayout/registers/openRegisterPrefix';
 import { readCheckpointComponent } from './settleLayout/registers/readCheckpointComponent';
@@ -238,14 +239,7 @@ export const settleLayout = (
       const member = members[index];
       const fact = result.facts.get(member.rule.key);
       if (fact) facts.set(ordinal, fact);
-      const after = member.kind === 'gate' ? state.decisions.get(member.rule.key) :
-        state.computed.get(member.rule.source.slot);
-      const prior = earlier[index];
-      const changed = typeof prior === 'object' && typeof after === 'object'
-        ? !Object.is(prior.value, after.value) || prior.strategy !== after.strategy ||
-          prior.isFormula !== after.isFormula || prior.isInitialHold !== after.isInitialHold ||
-          prior.key.declaration !== after.key.declaration
-        : !Object.is(prior, after);
+      const changed = hasRegisterChanged(state, member, earlier[index]);
       const cell = member.kind === 'derived' && state.computed.readCell(member.rule.source.slot);
       if (fact?.error || fact?.refusedValuePath !== undefined) nextAttempt = 'declaration retry';
       else if (!nextAttempt && (cell && cell.proof <= 0 ||

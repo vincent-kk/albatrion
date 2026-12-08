@@ -12,6 +12,8 @@ export interface ObservedSolve {
   readonly computed: ReadonlySet<string>;
   /** Flag hosts in the order the solution evaluated them, memo hits excluded. */
   readonly flagHosts: readonly string[];
+  /** Targets of every register the layouts of this Solve judged changed after an evaluation. */
+  readonly registerTargets: ReadonlySet<string>;
 }
 
 /** Listeners and the Solve-local record shared by the engine mocks of one test worker. */
@@ -22,6 +24,8 @@ export const engineProbe: {
   isContainerRowComputed?: boolean;
   /** Flag hosts evaluated since the current Solve started. */
   flagHosts?: string[];
+  /** Targets of registers judged changed since the current Solve started. */
+  registerTargets?: Set<string>;
   /** The unwrapped Solve, for a fresh evaluation that no listener observes. */
   actualSolve?: (input: SolveInput) => SolveResult;
   /** Called after every Solve made by an operation. */

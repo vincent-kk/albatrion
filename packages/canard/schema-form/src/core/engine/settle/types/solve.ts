@@ -41,8 +41,10 @@ export interface DerivedAdvance {
 
 /**
  * The occurrences one Solve computed or changed, each named by the canonical pointer of its
- * projected field. Membership is the journal; iteration order follows the computation and carries
- * no meaning, so a reader orders the members by its own key.
+ * projected field. `computed` and `registerTargets` are unions over every layout and sweep of the
+ * Solve, a superset of the net change that a reader visiting each named occurrence may rely on.
+ * Membership is the journal; iteration order follows the computation and carries no meaning, so a
+ * reader orders the members by its own key.
  */
 export interface SolveJournal {
   /**
@@ -51,7 +53,10 @@ export interface SolveJournal {
    * A field backed by its checkpoint row without recomputation is absent.
    */
   readonly computed: ReadonlySet<string>;
-  /** Targets of the gate and formula registers whose value changed in this Solve. */
+  /**
+   * Targets of the gate and formula registers that changed at an evaluation in any layout of
+   * this Solve, including a register that changed back later in the Solve.
+   */
   readonly registerTargets: ReadonlySet<string>;
   /** Live occurrences whose lifetime the preceding row directory did not hold. */
   readonly entered: ReadonlySet<string>;

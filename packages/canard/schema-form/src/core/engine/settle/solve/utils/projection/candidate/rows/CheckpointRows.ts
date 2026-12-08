@@ -6,6 +6,7 @@ import { sameModelValue } from '../../../../../utils/readings/sameModelValue';
 import type { Equation } from '../../../../types/equation';
 import type { ProjectedField } from '../../../../types/projectedField';
 import type { SolveJournalDraft } from '../../../../types/projectionState';
+import { journalPublication } from './journalPublication';
 import type { ReadVisitor } from '../../../graph/equationDependencies/indexEquationReads/visitEquationReads';
 import type { FormulaCell, GateCell } from '../../../../types/checkpointRegister';
 import type { ChildContribution } from '../../recipes/projectionRecipe';
@@ -318,11 +319,14 @@ export class CheckpointRows {
     if (previous === undefined) {
       this.__published__.add(reading.instance);
       const ordinal = this.__liveCount__++;
-      if (this.__order__.read(ordinal) !== reading.instance) {
+      const changesPosition = this.__order__.read(ordinal) !== reading.instance;
+      if (changesPosition) {
         this.__changesOrder__ = true;
         this.__order__.write(ordinal, reading.instance);
       }
-      if (this.__journal__) this.journalPublication(field.pointer, reading.instance, ordinal);
+      // A position past the predecessor's live range is a change even where a stale order entry matches.
+      if (this.__journal__ && (changesPosition || ordinal >= (this.__previous__?.liveCount ?? 0)))
+        journalPublication(this.__journal__, field.pointer, this.__live__.read(reading.instance) === undefined);
     }
     if (this.__live__.read(reading.instance) !== address)
       this.__live__.write(reading.instance, address);
@@ -331,19 +335,6 @@ export class CheckpointRows {
     );
     if (published !== row) this.__rows__.write(address, published);
     this.bindings.releaseProvisional(field.source.slot, reading.instance);
-  }
-
-  /**
-   * Journal a lifetime's first publication in this directory against the sealed predecessor.
-   * @param pointer - Canonical pointer of the published occurrence
-   * @param instance - Its lifetime
-   * @param ordinal - Its publication position in this directory
-   */
-  private journalPublication(pointer: string, instance: InstanceId, ordinal: number): void {
-    const previous = this.__previous__;
-    if (previous?.live.read(instance) === undefined) this.__journal__?.entered.add(pointer);
-    else if (ordinal >= previous.liveCount || previous.order.read(ordinal) !== instance)
-      this.__journal__?.moved.add(pointer);
   }
 
   /**

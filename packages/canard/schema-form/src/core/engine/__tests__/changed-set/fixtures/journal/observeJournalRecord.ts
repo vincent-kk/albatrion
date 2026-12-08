@@ -13,6 +13,10 @@ export interface JournalRecordObservation {
   readonly computedMismatches: string[];
   /** Directory entries the journal lacks or holds beyond the view comparison. */
   readonly directoryMismatches: string[];
+  /** Register targets the probe recorded as changed and the journal lacks, or the reverse. */
+  readonly registerMismatches: string[];
+  /** Register targets the probe recorded as changed in the compared Solves. */
+  readonly registerTargets: number;
   /** Solved Solves compared, and the computed pointers the probe recorded in them. */
   readonly solves: number;
   readonly recorded: number;
@@ -69,8 +73,9 @@ const readDirectoryChanges = (
 
 /**
  * Run one scene under the probe and compare, in every solved Solve, the journal the Solve returns
- * with the probe's record of computed occurrences (a reopened container counted as computed), and,
- * where the predecessor is a checkpoint view, its directory part with the view comparison.
+ * with the probe's record of computed occurrences (a reopened container counted as computed) and of
+ * changed register targets, and, where the predecessor is a checkpoint view, its directory part
+ * with the view comparison.
  * @param scene - Corpus scene to run
  * @returns The mismatches and how much was compared
  */
@@ -80,6 +85,8 @@ export async function observeJournalRecord(
   const observation = {
     computedMismatches: [] as string[],
     directoryMismatches: [] as string[],
+    registerMismatches: [] as string[],
+    registerTargets: 0,
     solves: 0,
     recorded: 0,
     directorySolves: 0,
@@ -87,7 +94,7 @@ export async function observeJournalRecord(
   let step = '';
   let solveInStep = 0;
   engineProbe.isContainerRowComputed = true;
-  engineProbe.onSolve = ({ input, result, computed }) => {
+  engineProbe.onSolve = ({ input, result, computed, registerTargets }) => {
     const at = `${step} solve ${++solveInStep}`;
     if (result.kind !== 'solved') return;
     const { journal } = result;
@@ -95,6 +102,10 @@ export async function observeJournalRecord(
     observation.recorded += computed.size;
     observation.computedMismatches.push(
       ...compareSets(at, 'computed', computed, journal?.computed),
+    );
+    observation.registerTargets += registerTargets.size;
+    observation.registerMismatches.push(
+      ...compareSets(at, 'registerTargets', registerTargets, journal?.registerTargets),
     );
     const previous = input.canonicalBindings?.previous;
     if (!(previous?.fields instanceof CheckpointReadings)) return;

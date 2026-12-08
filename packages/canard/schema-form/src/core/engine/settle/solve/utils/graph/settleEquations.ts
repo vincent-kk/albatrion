@@ -27,7 +27,8 @@ const UNCOMPUTED = new Map<string, never>();
  * Solve discovered layouts from fixed sources and invocation-local loop registers.
  * @param input - Fixed blueprint, source store and operation context
  * @param reverseIndependent - Alternative dependency-compatible component traversal
- * @param journal - Receives every occurrence computed in any layout and the final directory's changes
+ * @param journal - Receives every occurrence computed in any layout of this Solve and the targets of
+ * every register changed in any of its sweeps, abandoned layouts and reverted changes included
  * @returns Complete solution or last diagnostic, with charges preserved across discovery
  */
 export const settleEquations = (

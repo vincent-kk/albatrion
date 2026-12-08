@@ -17,6 +17,10 @@ export const journalCounts = {
   solvedSolves: 0,
   /** Largest journal of a single solved Solve. */
   largestJournal: 0,
+  /** Calls of the row directory's publication record, each reading the predecessor directory. */
+  directoryJournalVisits: 0,
+  /** Entered and moved pointers each solved Solve's journal names. */
+  directoryRecords: 0,
 };
 
 /** Pointers bound since the innermost running Solve started. */
@@ -41,6 +45,9 @@ vi.mock('../../../../settle/solve', async (importOriginal) => {
           size,
         );
         journalCounts.recordedOccurrences += pointers.size;
+        journalCounts.directoryRecords +=
+          (result.journal?.entered.size ?? 0) +
+          (result.journal?.moved.size ?? 0);
       }
       return result;
     } finally {
@@ -65,5 +72,20 @@ vi.mock(
       return projected;
     };
     return { ...actual, bindProjectedSchema };
+  },
+);
+
+vi.mock(
+  '../../../../settle/solve/utils/projection/candidate/rows/journalPublication',
+  async (importOriginal) => {
+    const actual =
+      await importOriginal<
+        typeof import('../../../../settle/solve/utils/projection/candidate/rows/journalPublication')
+      >();
+    const journalPublication: typeof actual.journalPublication = (...args) => {
+      if (measurement.current) journalCounts.directoryJournalVisits++;
+      return actual.journalPublication(...args);
+    };
+    return { ...actual, journalPublication };
   },
 );

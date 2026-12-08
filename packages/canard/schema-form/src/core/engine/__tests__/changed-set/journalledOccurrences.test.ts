@@ -23,6 +23,8 @@ const measure = (name: keyof typeof scenarios, size: number) => {
   journalCounts.recordedOccurrences = 0;
   journalCounts.solvedSolves = 0;
   journalCounts.largestJournal = 0;
+  journalCounts.directoryJournalVisits = 0;
+  journalCounts.directoryRecords = 0;
   const counts = measureScenario(scenarios[name](size));
   if (counts === 'over the time cap')
     throw new Error(`${name} at ${size}: ${counts}`);
@@ -94,3 +96,26 @@ it('records the Solves and the largest single journal of load-defaults', () => {
     { size: 1_024, solvedSolves: 1_025, largestJournal: 1_025 },
   ]);
 }, 480_000);
+
+// Contract point 5 for the directory part: the publication record runs only where the row directory
+// writes an entry it changes, so its visits equal the entered and moved pointers it names and stay
+// constant on leaf-write, where the directory changes no entry whatever the form's size.
+for (const name of ['leaf-write', 'array-front-insert', 'object-write'] as const)
+  it(`visits the directory journal only where an entry changes on ${name}`, () => {
+    const measured = SIZES.map((size) => measure(name, size));
+    expect(
+      measured.map(({ size, directoryJournalVisits }) => ({
+        size,
+        directoryJournalVisits,
+      })),
+    ).toEqual(
+      measured.map(({ size, directoryRecords }) => ({
+        size,
+        directoryJournalVisits: directoryRecords,
+      })),
+    );
+    if (name === 'leaf-write')
+      expect(
+        measured.map(({ directoryJournalVisits }) => directoryJournalVisits),
+      ).toEqual(SIZES.map(() => measured[0].directoryJournalVisits));
+  }, 480_000);

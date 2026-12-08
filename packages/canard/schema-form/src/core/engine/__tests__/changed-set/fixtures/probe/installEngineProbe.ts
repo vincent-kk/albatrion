@@ -12,8 +12,10 @@ vi.mock('../../../../settle/solve', async (importOriginal) => {
   const solve: typeof actual.solve = (input) => {
     const computed = new Set<{ readonly pointer: string }>();
     const flagHosts: string[] = [];
+    const registerTargets = new Set<string>();
     engineProbe.computed = computed;
     engineProbe.flagHosts = flagHosts;
+    engineProbe.registerTargets = registerTargets;
     engineProbe.onSolveStart?.();
     try {
       const result = actual.solve(input);
@@ -22,11 +24,13 @@ vi.mock('../../../../settle/solve', async (importOriginal) => {
         result,
         computed: new Set([...computed].map(({ pointer }) => pointer)),
         flagHosts,
+        registerTargets,
       });
       return result;
     } finally {
       engineProbe.computed = undefined;
       engineProbe.flagHosts = undefined;
+      engineProbe.registerTargets = undefined;
     }
   };
   return { ...actual, solve };
@@ -70,6 +74,30 @@ vi.mock(
       return projected;
     };
     return { ...actual, readCheckpointContainer };
+  },
+);
+
+// A register the layout judges changed re-enters its readers; its targets are what the journal
+// must name. The record is kept here, apart from the journal, from the judgment's own answer.
+vi.mock(
+  '../../../../settle/solve/utils/graph/settleLayout/registers/hasRegisterChanged',
+  async (importOriginal) => {
+    const actual =
+      await importOriginal<
+        typeof import('../../../../settle/solve/utils/graph/settleLayout/registers/hasRegisterChanged')
+      >();
+    const hasRegisterChanged: typeof actual.hasRegisterChanged = (
+      state,
+      member,
+      prior,
+    ) => {
+      const changed = actual.hasRegisterChanged(state, member, prior);
+      if (changed)
+        for (const target of member.targets)
+          engineProbe.registerTargets?.add(target);
+      return changed;
+    };
+    return { ...actual, hasRegisterChanged };
   },
 );
 
