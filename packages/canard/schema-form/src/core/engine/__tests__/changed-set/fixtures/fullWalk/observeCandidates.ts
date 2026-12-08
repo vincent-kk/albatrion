@@ -135,7 +135,8 @@ export async function observeCandidates(
       const pointer = readPointer(reading);
       const before = previous.fields.get(instance);
       if (!before) reasons.set(pointer, 'entered');
-      else if (!isSameContent(before, reading)) reasons.set(pointer, 'reading changed');
+      else if (!isSameContent(before, reading))
+        reasons.set(pointer, `reading changed: ${Object.keys(reading).filter((member) => !isSameContent(Reflect.get(before, member), Reflect.get(reading, member))).join(', ')}`);
       else if (!isSameContent(prior.attachments.get(instance) ?? [], attachments.get(instance) ?? []))
         reasons.set(pointer, 'attachments changed');
     }

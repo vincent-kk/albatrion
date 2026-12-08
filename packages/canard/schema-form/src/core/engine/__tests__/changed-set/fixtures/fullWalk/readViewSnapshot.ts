@@ -115,17 +115,25 @@ export function readViewSnapshot(
   };
 }
 
-/** An evaluation with its error read as plain data, since the frozen walk owns its error class. */
+/**
+ * An evaluation with its error read as plain data, since the frozen walk owns its error class. The
+ * cause an authored expression threw is read as name and message: each call throws a new error
+ * whose stack differs, which says nothing about the walk.
+ */
 function readEvaluation(evaluation: object): unknown {
   const error: unknown = Reflect.get(evaluation, 'error');
   if (!(error instanceof Error)) return evaluation;
+  const details: unknown = Reflect.get(error, 'details');
+  const cause: unknown = details && Reflect.get(Object(details), 'cause');
   return {
     ...evaluation,
     error: {
       name: error.name,
       message: error.message,
       code: Reflect.get(error, 'code'),
-      details: Reflect.get(error, 'details'),
+      details: cause instanceof Error
+        ? { ...Object(details), cause: { name: cause.name, message: cause.message } }
+        : details,
     },
   };
 }

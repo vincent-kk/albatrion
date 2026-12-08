@@ -15,18 +15,19 @@ export interface SceneFacts {
  * journal's computed set is copied after the root output is read, before the product walk.
  * @param scene - The scene
  * @param pointers - Pointers whose facts are read
- * @param options - More inspection of each call
+ * @param options - More inspection of each call, and of its inputs before the root output is read
  * @returns The facts and W's differences
  */
 export async function observeSceneFacts(
   scene: CorpusScene,
   pointers: readonly string[],
-  options: Pick<FullWalkOptions, 'inspect'> = {},
+  options: Pick<FullWalkOptions, 'inspect' | 'onViewStart'> = {},
 ): Promise<SceneFacts> {
   const facts: Record<string, SolveFacts> = {};
   let computedAtStart = new Set<string>();
   const { differences } = await observeFullWalk(scene, {
     onViewStart: (call) => {
+      options.onViewStart?.(call);
       void call.solution.root.output;
       computedAtStart = new Set(call.journal?.computed);
     },
