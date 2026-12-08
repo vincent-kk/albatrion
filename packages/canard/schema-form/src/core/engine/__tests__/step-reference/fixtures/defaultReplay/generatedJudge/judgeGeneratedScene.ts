@@ -12,6 +12,7 @@ import { readGeneratedReplayDifferences } from './readGeneratedReplayDifferences
 import { saveGeneratedFreshLoad } from './saveGeneratedFreshLoad';
 import { saveGeneratedFailure } from './saveGeneratedFailure';
 import { shrinkBorrowReplay } from './shrinkBorrowReplay';
+import { readContextReplayCandidate } from './judgeGeneratedScene/readContextReplayCandidate';
 
 /** Both replay results whose comparison a generated witness preserves. */
 interface ReplayArms {
@@ -38,8 +39,8 @@ export function judgeGeneratedScene(
   if (artifactFolder)
     writeFileSync(join(artifactFolder, name + '.first.ts'), 'export const differences = ' + formatBorrowReplayLiteral(observed) + ';\n');
 
-  const signature = original.length && readGeneratedFailureSignature(original[0]);
-  const reduced = signature ? shrinkBorrowReplay(scene, (candidate) => {
+  const signature = readGeneratedFailureSignature(original[0]);
+  const stillFails = (candidate: ReplayScene) => {
     try {
       if (!canPreserveGeneratedTaintSignature(candidate, original[0], signature, freshRun)) return false;
       const matches = (failure: (typeof original)[number]) => readGeneratedFailureSignature(failure) === signature;
@@ -48,7 +49,12 @@ export function judgeGeneratedScene(
       // Removing a field can make an operation's target unreachable.
       return false;
     }
-  }, 60) : scene;
+  };
+  const contextCandidate = original[0].channel.endsWith('caller context identity')
+    ? readContextReplayCandidate(scene)
+    : undefined;
+  const start = contextCandidate && stillFails(contextCandidate) ? contextCandidate : scene;
+  const reduced = shrinkBorrowReplay(start, stillFails, 60);
 
   let arms!: ReplayArms;
   const differences = readGeneratedReplayChecks(() => { arms = compare(reduced); });
