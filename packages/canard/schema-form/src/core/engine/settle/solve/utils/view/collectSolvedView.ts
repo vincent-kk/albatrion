@@ -44,9 +44,6 @@ const UNPUBLISHED_FLAGS = Object.freeze({
   disabled: false,
 });
 
-/** The register of a solution no layout settled: every flag contributes nothing. */
-const NO_DECISIONS: ReadonlyMap<string, boolean | undefined> = new Map();
-
 /** Ordered allocation and charge facts returned with a completed solution. */
 type LineageAdvance = Extract<
   SolveResult,
@@ -80,7 +77,8 @@ export const collectSolvedView = (
   const { root, demands, defaultGraph } = solution;
   const drafts = layoutDrafts.get(solution);
   const checkpoint = drafts?.rows ?? new CheckpointRows();
-  const decisions = drafts?.decisions ?? NO_DECISIONS;
+  const decisions = drafts?.decisions;
+  if (!decisions) throw new Error('A solution has no layout decision register');
   let loadTypes = load && new Map<string, FieldReading['types']>();
   let loadStrategies: Map<string, FieldReading['strategy']> | undefined;
   let strategyOpenings: StrategyOpening[] | undefined;

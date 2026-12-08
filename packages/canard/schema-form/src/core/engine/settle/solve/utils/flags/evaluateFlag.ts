@@ -24,9 +24,6 @@ export interface FlagOutcome extends ConditionOutcome {
   readonly declaration: PropertyDeclaration;
 }
 
-/** A flag's consumed facts agree by content, so a fresh reference to equal data reuses its result. */
-const readsSameValue = (left: unknown, right: unknown) => sameModelValue(left, right);
-
 /**
  * Evaluate one flag expression at its host, or keep its held result when every read agrees.
  * @param state - Current input, context and decision registers
@@ -60,7 +57,7 @@ export const evaluateFlag = (
     readings.length,
     ...readings,
   ];
-  if (previous && agreesWithHeldEvidence(state, previous.proof, proof, readsSameValue))
+  if (previous && agreesWithHeldEvidence(state, previous.proof, proof, sameModelValue))
     return { value: previous.value, proof: previous.proof, declaration };
   try {
     return { value: Boolean(rule.expression.evaluate(readings)), proof, declaration };
