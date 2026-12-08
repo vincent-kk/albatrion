@@ -16,7 +16,8 @@ export function createBorrowTuple(path: string, pick: BorrowChoice): BorrowPart 
   const target = pick(prefix + Math.max(1, tail));
   const initial = Array.from({ length: prefix + tail }, () => pick(2) ? 'stop' : 'go');
   const tuple = path + '/tuple';
-  const array = createBorrowArrayActions(tuple, initial.length, () => pick(2) ? 'go' : 'stop', pick, prefix);
+  const nextValue = () => pick(2) ? 'go' : 'stop';
+  const array = createBorrowArrayActions(tuple, initial.length, nextValue, pick, prefix);
   // MODEL Templates permits authored prefixes and an opaque tail.
   return {
     schema: { type: 'object', properties: {
@@ -26,7 +27,11 @@ export function createBorrowTuple(path: string, pick: BorrowChoice): BorrowPart 
     value: { tuple: initial, witness: 'label' },
     features: ['tuple extra items', 'indexed conditions'],
     observePaths: [path + '/witness'],
-    actions: [array.edit, array.move, array.clear, (): readonly ReplayOperation[] => { array.reset(); return [{ kind: 'reset', path: tuple }]; }],
+    actions: [
+      array.edit, array.move, array.clear,
+      () => prefix ? [{ kind: 'update', path: tuple, index: pick(prefix), value: nextValue() }] : [],
+      (): readonly ReplayOperation[] => { array.reset(); return [{ kind: 'reset', path: tuple }]; },
+    ],
     resetState: array.reset,
   };
 }

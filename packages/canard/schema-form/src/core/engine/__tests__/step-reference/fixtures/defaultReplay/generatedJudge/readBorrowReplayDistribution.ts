@@ -14,7 +14,7 @@ function count(counts: Record<string, number>, key: string) {
  * @returns Counts and per-kind target totals without mounting a form
  */
 export function readBorrowReplayDistribution(seeds: readonly number[]) {
-  let removeFirstItem = 0, moveFirstItem = 0;
+  let removeFirstItem = 0, moveFirstItem = 0, tuplePrefixEdits = 0;
   let nonWideDrawn = 0, nonWideExercised = 0;
   const schemas = new Set<string>();
   const features: Record<string, number> = {};
@@ -54,6 +54,8 @@ export function readBorrowReplayDistribution(seeds: readonly number[]) {
           readBorrowOperationTargets(scene.schema, operation.path)
             .some(part => 'items' in part && !!part.items && !('prefixItems' in part)))
         firstItemEdits.add(operation.kind);
+      if (operation.kind === 'update' && readBorrowOperationTargets(scene.schema, operation.path)
+        .some(part => 'prefixItems' in part && operation.index < (part.prefixItems?.length ?? 0))) tuplePrefixEdits++;
       if (operation.kind === 'onInactive') count(inactiveRegistrations, 'resolver' in operation ? 'resolver' : 'value');
       const target = readBorrowOperationTarget(scene.schema, operation);
       count(operations, operation.kind);
@@ -63,7 +65,7 @@ export function readBorrowReplayDistribution(seeds: readonly number[]) {
     if (firstItemEdits.has('remove')) removeFirstItem++;
     if (firstItemEdits.has('move')) moveFirstItem++;
   }
-  return { removeFirstItem, moveFirstItem, nonWideDrawn, nonWideExercised, schemas: schemas.size, features, repeated, insideItem, insideAlternative, insideConditional,
+  return { removeFirstItem, moveFirstItem, tuplePrefixEdits, nonWideDrawn, nonWideExercised, schemas: schemas.size, features, repeated, insideItem, insideAlternative, insideConditional,
     beside: Object.fromEntries(Object.entries(beside).map(([key, entries]) => [key, [...entries].sort()])),
     operations, inactiveRegistrations, targets, operationTargets };
 }

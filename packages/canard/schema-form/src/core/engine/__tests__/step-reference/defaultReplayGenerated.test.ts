@@ -76,6 +76,7 @@ it('composes distinct schemas and covers authored features and operation kinds a
   const distribution = readBorrowReplayDistribution(fullSeeds);
   console.info('generated replay distribution', JSON.stringify(distribution));
   if (artifactFolder) writeFileSync(join(artifactFolder, 'distribution.json'), JSON.stringify(distribution, null, 2));
+  expect(distribution.tuplePrefixEdits).toBeGreaterThan(0);
   expect(distribution.inactiveRegistrations.resolver).toBeGreaterThan(0);
   expect(distribution.inactiveRegistrations.value).toBeGreaterThan(0);
   expect(distribution.removeFirstItem).toBeGreaterThan(0);
