@@ -119,23 +119,32 @@ export function createTaintJudge(scene: ReplayScene, collectProvenance?: true) {
       else allowSchemas(item, visited);
     }
   };
-  const collect = (value: unknown, path: string) => {
-    if (!value || typeof value !== 'object' || allowed.has(value) || origins.has(value) || isNode(value)) return;
+  const collect = (value: unknown, path: string, insideModel = false) => {
+    if (!value || typeof value !== 'object' || allowed.has(value) || isNode(value)) return;
     const producer = modelValues.producers.get(value);
     if (producer && !audit) return;
-    if (producer && audit && readReplayEngineContainer(value, path))
-      audit.containers.push({ producer, origin: path });
+    const engineContainer = audit && !insideModel && readReplayEngineContainer(value, path);
+    if (producer && audit && engineContainer) audit.containers.push({ producer, origin: path });
+    if (origins.has(value)) return;
     origins.set(value, path);
+    const childIsModel = insideModel || (!!producer && !engineContainer);
     // A collection's entries, then its own properties: a subclass keeps its internals there.
     if (value instanceof Map) {
       let index = 0;
-      for (const [key, item] of value) { collect(key, `${path}{key ${index}}`); collect(item, `${path}{${String(key)}}`); index++; }
+      for (const [key, item] of value) {
+        collect(key, `${path}{key ${index}}`, childIsModel);
+        collect(item, `${path}{${String(key)}}`, childIsModel);
+        index++;
+      }
     }
-    if (value instanceof Set) { let index = 0; for (const item of value) collect(item, `${path}{${index++}}`); }
+    if (value instanceof Set) {
+      let index = 0;
+      for (const item of value) collect(item, `${path}{${index++}}`, childIsModel);
+    }
     for (const key of Reflect.ownKeys(value)) {
       const name = String(key);
       if (name === 'effectiveSchema') continue;
-      collect(Reflect.get(value, key), `${path}.${name}`);
+      collect(Reflect.get(value, key), `${path}.${name}`, childIsModel);
     }
   };
   const walk = (value: unknown, holder: string, seen: WeakSet<object>) => {
