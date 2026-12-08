@@ -20,7 +20,9 @@ export interface FixedPointObservation {
 
 /** Short text of a member value for a recorded difference. */
 const show = (value: unknown): string =>
-  value === undefined ? 'absent' : (JSON.stringify(value) ?? String(value)).slice(0, 120);
+  value === undefined
+    ? 'absent'
+    : (JSON.stringify(value) ?? String(value)).slice(0, 120);
 
 /**
  * The input of one Solve on the committed sources and memory with nothing held:
@@ -28,7 +30,9 @@ const show = (value: unknown): string =>
  * @param state - Settled mount after an operation
  * @returns A general-path Solve input over the committed state
  */
-export const readCommittedSolveInput = (state: SettlementState): SolveInput => ({
+export const readCommittedSolveInput = (
+  state: SettlementState,
+): SolveInput => ({
   blueprint: state.blueprint,
   context: state.context,
   sources: new Map(state.sources),
@@ -54,7 +58,11 @@ export async function observeFixedPoint(
   scene: CorpusScene,
   editFresh?: (fields: Map<number, FieldReading>) => void,
 ): Promise<FixedPointObservation> {
-  const observation = { differences: [] as string[], operations: 0, readings: 0 };
+  const observation = {
+    differences: [] as string[],
+    operations: 0,
+    readings: 0,
+  };
   let step = '';
   let operationInStep = 0;
   engineProbe.onOperation = (state) => {
@@ -77,18 +85,30 @@ export async function observeFixedPoint(
       const again = fresh.get(instance);
       const pointer = readPointer(reading) || '/';
       if (!again) {
-        observation.differences.push(`${at} ${pointer} absent from the fresh Solve`);
+        observation.differences.push(
+          `${at} ${pointer} absent from the fresh Solve`,
+        );
         continue;
       }
-      for (const member of new Set([...Object.keys(reading), ...Object.keys(again)]))
-        if (!isSameContent(Reflect.get(reading, member), Reflect.get(again, member)))
+      for (const member of new Set([
+        ...Object.keys(reading),
+        ...Object.keys(again),
+      ]))
+        if (
+          !isSameContent(
+            Reflect.get(reading, member),
+            Reflect.get(again, member),
+          )
+        )
           observation.differences.push(
             `${at} ${pointer} ${member}: committed ${show(Reflect.get(reading, member))}, fresh ${show(Reflect.get(again, member))}`,
           );
     }
     for (const [instance, reading] of fresh)
       if (!committed.has(instance))
-        observation.differences.push(`${at} ${readPointer(reading) || '/'} only in the fresh Solve`);
+        observation.differences.push(
+          `${at} ${readPointer(reading) || '/'} only in the fresh Solve`,
+        );
   };
   try {
     await runScene(scene, (next) => {

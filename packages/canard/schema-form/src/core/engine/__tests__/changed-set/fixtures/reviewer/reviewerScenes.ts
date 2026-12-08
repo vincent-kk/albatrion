@@ -18,7 +18,9 @@ const write = async (root: CorpusRoot, path: string, value: unknown) => {
 /** Child names of a node, or a note when it is not mounted. */
 const childNames = (root: CorpusRoot, path: string) => {
   const node = path === '' ? root : root.find(path);
-  return node ? (node.children ?? []).map(({ name }) => String(name)) : 'not mounted';
+  return node
+    ? (node.children ?? []).map(({ name }) => String(name))
+    : 'not mounted';
 };
 
 /** Public value of a node, or a note when it is not mounted. */
@@ -38,41 +40,49 @@ const READERS = 8;
  * Each returns the trunk values its claim names, or the trunk fact a claim about a future design
  * depends on.
  */
-export const reviewerScenes: Record<string, () => Promise<Record<string, unknown>>> = {
-  '7.1 departure inactiveValue reads context.rootValue (section 6 item 2)': () =>
-    watchSettlement(async (watch) => {
-      const root = mountForm(
-        {
-          type: 'object',
-          properties: {
-            on: { type: 'boolean' },
-            b: { type: 'number' },
-            a: {
-              type: 'string',
-              controls: {
-                active: '../on',
-                inactiveValue: (_value: unknown, context: { rootValue: { b: number } }) =>
-                  String(context.rootValue.b),
+export const reviewerScenes: Record<
+  string,
+  () => Promise<Record<string, unknown>>
+> = {
+  '7.1 departure inactiveValue reads context.rootValue (section 6 item 2)':
+    () =>
+      watchSettlement(async (watch) => {
+        const root = mountForm(
+          {
+            type: 'object',
+            properties: {
+              on: { type: 'boolean' },
+              b: { type: 'number' },
+              a: {
+                type: 'string',
+                controls: {
+                  active: '../on',
+                  inactiveValue: (
+                    _value: unknown,
+                    context: { rootValue: { b: number } },
+                  ) => String(context.rootValue.b),
+                },
               },
             },
           },
-        },
-        { on: true, b: 1, a: 'x' },
-      );
-      await tick();
-      await write(root, '/b', 2);
-      const rootValueB = (watch.committed('/a')?.context.rootValue as { b?: unknown })?.b;
-      const unrelatedSolve = watch.solves.at(-1)!;
-      await write(root, '/on', false);
-      const valueAfterDeparture = valueAt(root, '');
-      await write(root, '/on', true);
-      return {
-        committedAContextRootValueBAfterB2: rootValueB,
-        aRecordedInTheSolveOfB2: unrelatedSolve.computed.has('/a'),
-        rootValueAfterOnFalse: valueAfterDeparture,
-        aValueAfterOnTrue: valueAt(root, '/a'),
-      };
-    }),
+          { on: true, b: 1, a: 'x' },
+        );
+        await tick();
+        await write(root, '/b', 2);
+        const rootValueB = (
+          watch.committed('/a')?.context.rootValue as { b?: unknown }
+        )?.b;
+        const unrelatedSolve = watch.solves.at(-1)!;
+        await write(root, '/on', false);
+        const valueAfterDeparture = valueAt(root, '');
+        await write(root, '/on', true);
+        return {
+          committedAContextRootValueBAfterB2: rootValueB,
+          aRecordedInTheSolveOfB2: unrelatedSolve.computed.has('/a'),
+          rootValueAfterOnFalse: valueAfterDeparture,
+          aValueAfterOnTrue: valueAt(root, '/a'),
+        };
+      }),
   '7.2 terminalSource of a closed branch (section 6 item 1)': () =>
     watchSettlement(async (watch) => {
       const root = mountForm(
@@ -83,7 +93,9 @@ export const reviewerScenes: Record<string, () => Promise<Record<string, unknown
             c: {
               type: 'object',
               properties: { k: { type: 'string' } },
-              allOf: [{ controls: { active: '../on' }, options: { terminal: true } }],
+              allOf: [
+                { controls: { active: '../on' }, options: { terminal: true } },
+              ],
             },
             other: { type: 'string' },
           },
@@ -92,15 +104,25 @@ export const reviewerScenes: Record<string, () => Promise<Record<string, unknown
       );
       await tick();
       const fresh = () => {
-        const result = engineProbe.actualSolve!(readCommittedSolveInput(watch.state()));
+        const result = engineProbe.actualSolve!(
+          readCommittedSolveInput(watch.state()),
+        );
         if (result.kind !== 'solved') return result.kind;
-        const reading = [...result.view.fields.values()].find((field) => readPointer(field) === '/c');
+        const reading = [...result.view.fields.values()].find(
+          (field) => readPointer(field) === '/c',
+        );
         return reading?.terminalSource ?? 'absent';
       };
       await write(root, '/on', true);
-      const afterClose = { committed: watch.committed('/c')?.terminalSource ?? 'absent', fresh: fresh() };
+      const afterClose = {
+        committed: watch.committed('/c')?.terminalSource ?? 'absent',
+        fresh: fresh(),
+      };
       await write(root, '/other', 'y');
-      const afterUnrelated = { committed: watch.committed('/c')?.terminalSource ?? 'absent', fresh: fresh() };
+      const afterUnrelated = {
+        committed: watch.committed('/c')?.terminalSource ?? 'absent',
+        fresh: fresh(),
+      };
       return { afterClose, afterUnrelated, rootValue: valueAt(root, '') };
     }),
   '7.3 empty array item after type narrowing': () =>
@@ -114,7 +136,9 @@ export const reviewerScenes: Record<string, () => Promise<Record<string, unknown
               type: 'array',
               items: {
                 type: ['string', 'null'],
-                allOf: [{ controls: { active: '../../narrow' }, type: 'string' }],
+                allOf: [
+                  { controls: { active: '../../narrow' }, type: 'string' },
+                ],
               },
             },
           },
@@ -126,7 +150,9 @@ export const reviewerScenes: Record<string, () => Promise<Record<string, unknown
         const source = [...watch.state().sources.values()].find(
           ({ path }) => path.length === 2 && path[0] === 'arr' && path[1] === 0,
         );
-        return source ? { hasValue: 'value' in source, value: source.value } : 'no slot';
+        return source
+          ? { hasValue: 'value' in source, value: source.value }
+          : 'no slot';
       };
       const beforeNarrow = itemSource();
       await write(root, '/narrow', true);
@@ -142,12 +168,19 @@ export const reviewerScenes: Record<string, () => Promise<Record<string, unknown
       const root = mountForm(
         {
           type: 'object',
-          properties: { b: { type: 'string' }, '10': { type: 'string' }, '2': { type: 'string' } },
+          properties: {
+            b: { type: 'string' },
+            '10': { type: 'string' },
+            '2': { type: 'string' },
+          },
         },
         { b: 'x', '10': 'y', '2': 'z' },
       );
       await tick();
-      const ranks = ['/b', '/10', '/2'].map((pointer) => [pointer, watch.committed(pointer)?.rank]);
+      const ranks = ['/b', '/10', '/2'].map((pointer) => [
+        pointer,
+        watch.committed(pointer)?.rank,
+      ]);
       const solved = watch.solves.at(-1)!;
       return {
         authoredKeyOrder: Object.keys({ b: 0, '10': 0, '2': 0 }),
@@ -174,14 +207,23 @@ export const reviewerScenes: Record<string, () => Promise<Record<string, unknown
         { on: false, b: 'y' },
       );
       await tick();
-      const before = { value: valueAt(root, '/pair'), children: childNames(root, '/pair') };
+      const before = {
+        value: valueAt(root, '/pair'),
+        children: childNames(root, '/pair'),
+      };
       const committedBefore = watch.committed('/pair')?.value;
       await write(root, '/on', true);
       const solve = watch.solves.at(-1)!;
       return {
         before,
-        after: { value: valueAt(root, '/pair'), children: childNames(root, '/pair') },
-        pairReadingValueIdentical: Object.is(committedBefore, watch.committed('/pair')?.value),
+        after: {
+          value: valueAt(root, '/pair'),
+          children: childNames(root, '/pair'),
+        },
+        pairReadingValueIdentical: Object.is(
+          committedBefore,
+          watch.committed('/pair')?.value,
+        ),
         pairRecordedInTheSolve: solve.computed.has('/pair'),
       };
     }),
@@ -230,10 +272,19 @@ export const reviewerScenes: Record<string, () => Promise<Record<string, unknown
             open: { type: 'boolean' },
             box: {
               type: 'object',
-              allOf: [{ controls: { active: '!../open' }, options: { terminal: true } }],
+              allOf: [
+                {
+                  controls: { active: '!../open' },
+                  options: { terminal: true },
+                },
+              ],
               properties: {
                 a: { type: 'string', default: 'd' },
-                b: { type: 'string', controls: { derived: '../a' }, default: 'init' },
+                b: {
+                  type: 'string',
+                  controls: { derived: '../a' },
+                  default: 'init',
+                },
               },
             },
           },
@@ -243,17 +294,28 @@ export const reviewerScenes: Record<string, () => Promise<Record<string, unknown
       await tick();
       const afterLoad = valueAt(root, '');
       await write(root, '/open', true);
-      return { afterLoad, afterOpen: valueAt(root, ''), b: valueAt(root, '/box/b') };
+      return {
+        afterLoad,
+        afterOpen: valueAt(root, ''),
+        b: valueAt(root, '/box/b'),
+      };
     }),
   '7.8 eight virtual groups after an unrelated write': () =>
     watchSettlement(async (watch) => {
       const virtual = Object.fromEntries(
-        Array.from({ length: GROUPS }, (_, index) => [`g${index}`, { fields: ['a', 'b'] }]),
+        Array.from({ length: GROUPS }, (_, index) => [
+          `g${index}`,
+          { fields: ['a', 'b'] },
+        ]),
       );
       const root = mountForm(
         {
           type: 'object',
-          properties: { other: { type: 'string' }, a: { type: 'string' }, b: { type: 'string' } },
+          properties: {
+            other: { type: 'string' },
+            a: { type: 'string' },
+            b: { type: 'string' },
+          },
           options: { virtual },
         },
         { other: 'x', a: '1', b: '2' },
@@ -269,9 +331,15 @@ export const reviewerScenes: Record<string, () => Promise<Record<string, unknown
       return {
         groups: groups.length,
         groupValuesNotIdentical: groups.filter(
-          (reading) => !Object.is(previous.fields.get(reading.instance)?.value, reading.value),
+          (reading) =>
+            !Object.is(
+              previous.fields.get(reading.instance)?.value,
+              reading.value,
+            ),
         ).length,
-        groupsRecorded: groups.filter((reading) => computed.has(readPointer(reading))).length,
+        groupsRecorded: groups.filter((reading) =>
+          computed.has(readPointer(reading)),
+        ).length,
         recorded: [...computed].sort(),
       };
     }),
@@ -305,7 +373,9 @@ export const reviewerScenes: Record<string, () => Promise<Record<string, unknown
       return {
         dValueIdentical: Object.is(before, watch.committed('/d')?.value),
         dValue: watch.committed('/d')?.value,
-        readersRecorded: Object.keys(readers).filter((name) => computed.has(`/${name}`)).length,
+        readersRecorded: Object.keys(readers).filter((name) =>
+          computed.has(`/${name}`),
+        ).length,
         rootValue: valueAt(root, ''),
       };
     }),
@@ -318,7 +388,9 @@ export const reviewerScenes: Record<string, () => Promise<Record<string, unknown
             on: { type: 'boolean' },
             a: {
               type: 'string',
-              allOf: [{ controls: { active: '../on', resetInteraction: 'true' } }],
+              allOf: [
+                { controls: { active: '../on', resetInteraction: 'true' } },
+              ],
             },
           },
         },

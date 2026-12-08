@@ -1,17 +1,26 @@
 // Design 3 section 4 scene 2: walk order is rank order. On corpus K the iteration order of
 // view.fields, view.injects, view.resetInteraction, the flag evaluation hosts and the delivery's
 // changed records is compared with comparePosition over the ranks of the solved readings.
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
-import './fixtures/probe/installEngineProbe';
 import { createCorpus } from './fixtures/corpus/createCorpus';
 import type { CorpusScene } from './fixtures/corpus/types';
-import { type OrderObservation, observeOrder } from './fixtures/order/observeOrder';
+import {
+  type OrderObservation,
+  observeOrder,
+} from './fixtures/order/observeOrder';
+
+// Hoisted above every import, so the engine mocks install before any engine module loads.
+await vi.hoisted(() => import('./fixtures/probe/installEngineProbe'));
 
 /** Adjacent pairs the trunk delivers out of rank order. */
 const REFUTATIONS: Readonly<Record<string, readonly string[]>> = {
-  'scale subtree-reset': ['2 operation delivery delivery changed: /scope/v15 before /'],
-  'scene 3 subtree reset': ['2 /scope resetSubtree() delivery delivery changed: /scope/y before /'],
+  'scale subtree-reset': [
+    '2 operation delivery delivery changed: /scope/v15 before /',
+  ],
+  'scene 3 subtree reset': [
+    '2 /scope resetSubtree() delivery delivery changed: /scope/y before /',
+  ],
   'scene 3 batch of two writes': [
     '1 batch /a <- 3, /b <- 4 delivery delivery changed: /sum before /b',
   ],
@@ -67,7 +76,9 @@ describe('iteration order against rank order', () => {
 it('checks every collection on a nonempty member list somewhere in the corpus', async () => {
   const totals: Record<string, number> = {};
   for (const scene of corpus)
-    for (const [collection, size] of Object.entries((await observe(scene)).checked))
+    for (const [collection, size] of Object.entries(
+      (await observe(scene)).checked,
+    ))
       totals[collection] = (totals[collection] ?? 0) + size;
   expect(totals).toEqual({
     fields: 10_522,
@@ -82,9 +93,13 @@ describe('child order of the scenes scene 2 adds', () => {
   for (const [name, expected] of Object.entries(CHILDREN))
     it(`records the children after each step of ${name}`, async () => {
       const scene = corpus.find((candidate) => candidate.name === name)!;
-      const pointer = expected[0].slice(expected[0].indexOf(' ') + 1, expected[0].indexOf(':'));
-      const observed = (await observe(scene)).children.filter((line) =>
-        line.endsWith(`${pointer}:`) || line.includes(` ${pointer}: `),
+      const pointer = expected[0].slice(
+        expected[0].indexOf(' ') + 1,
+        expected[0].indexOf(':'),
+      );
+      const observed = (await observe(scene)).children.filter(
+        (line) =>
+          line.endsWith(`${pointer}:`) || line.includes(` ${pointer}: `),
       );
       expect(observed).toEqual(expected);
     });

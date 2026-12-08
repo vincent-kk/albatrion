@@ -88,7 +88,10 @@ export function createFactsScenes(): CorpusScene[] {
     type: 'array',
     prefixItems: [{ type: 'string' }, { type: 'string' }],
   } as const;
-  const s4c = { type: 'object', properties: { a: { type: 'string' } } } as const;
+  const s4c = {
+    type: 'object',
+    properties: { a: { type: 'string' } },
+  } as const;
   const s5a = {
     type: 'object',
     properties: {
@@ -195,7 +198,10 @@ export function createFactsScenes(): CorpusScene[] {
       steps: [
         writeAt('/on', true),
         writeAt('/on', false),
-        ['/c/k <- "b" when mounted', (root) => root.find('/c/k')?.setValue('b')],
+        [
+          '/c/k <- "b" when mounted',
+          (root) => root.find('/c/k')?.setValue('b'),
+        ],
         writeAt('/on', true),
         writeAt('/c', { k: 'c', q: 1 }),
         writeAt('/on', false),
@@ -229,7 +235,11 @@ export function createFactsScenes(): CorpusScene[] {
     {
       name: 'facts s4a virtual group pair',
       mount: () => mountForm(s4a, { a: 'x', b: 'y' }),
-      steps: [writeAt('/a', 'z'), writeAt('/b', 'w'), writeAt('/pair', ['p', 'q'])],
+      steps: [
+        writeAt('/a', 'z'),
+        writeAt('/b', 'w'),
+        writeAt('/pair', ['p', 'q']),
+      ],
     },
     {
       name: 'facts s4b fixed-prefix tuple loaded empty',

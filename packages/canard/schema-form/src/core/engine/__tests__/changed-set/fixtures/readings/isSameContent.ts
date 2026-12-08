@@ -21,7 +21,8 @@ function compare(
   if (left === null || right === null) return false;
   if (seen.get(left) === right) return true;
   seen.set(left, right);
-  if (Object.getPrototypeOf(left) !== Object.getPrototypeOf(right)) return false;
+  if (Object.getPrototypeOf(left) !== Object.getPrototypeOf(right))
+    return false;
   if (left instanceof Date) return left.getTime() === (right as Date).getTime();
   const leftKeys = Reflect.ownKeys(left);
   const rightKeys = Reflect.ownKeys(right);

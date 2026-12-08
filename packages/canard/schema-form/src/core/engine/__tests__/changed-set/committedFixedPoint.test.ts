@@ -1,15 +1,17 @@
 // Design 3 section 4 scene 3: a committed reading is a fixed point. After every operation of
 // corpus K one more Solve runs on the committed sources and memory with nothing held, and
 // every member of every reading is compared by content with state.baseline.fields.
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
-import './fixtures/probe/installEngineProbe';
 import { createCorpus } from './fixtures/corpus/createCorpus';
 import type { CorpusScene } from './fixtures/corpus/types';
 import {
   type FixedPointObservation,
   observeFixedPoint,
 } from './fixtures/fixedPoint/observeFixedPoint';
+
+// Hoisted above every import, so the engine mocks install before any engine module loads.
+await vi.hoisted(() => import('./fixtures/probe/installEngineProbe'));
 
 /** Members of committed readings a fresh Solve does not reproduce, with both values. */
 const REFUTATIONS: Readonly<Record<string, readonly string[]>> = {
@@ -56,5 +58,8 @@ it('compares the readings of every operation of the corpus', async () => {
     operations += observed.operations;
     readings += observed.readings;
   }
-  expect({ operations, readings }).toEqual({ operations: 195, readings: 6_385 });
+  expect({ operations, readings }).toEqual({
+    operations: 195,
+    readings: 6_385,
+  });
 });

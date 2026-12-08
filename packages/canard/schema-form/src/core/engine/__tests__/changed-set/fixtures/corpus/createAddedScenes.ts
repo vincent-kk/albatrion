@@ -21,7 +21,9 @@ export function createAddedScenes(flagLog: unknown[]): CorpusScene[] {
           b: { type: 'number' },
           c: { type: 'number' },
         },
-        controls: { derived: '({ a: ../src + 0, b: ../src + 1, c: ../src + 2 })' },
+        controls: {
+          derived: '({ a: ../src + 0, b: ../src + 1, c: ../src + 2 })',
+        },
       },
     },
   } as const;
@@ -87,7 +89,10 @@ export function createAddedScenes(flagLog: unknown[]): CorpusScene[] {
     properties: {
       a: { type: 'number' },
       b: { type: 'number' },
-      sum: { type: 'number', controls: { derived: '(../a ?? 0) + (../b ?? 0)' } },
+      sum: {
+        type: 'number',
+        controls: { derived: '(../a ?? 0) + (../b ?? 0)' },
+      },
     },
   } as const;
   const tuple = {
@@ -122,7 +127,8 @@ export function createAddedScenes(flagLog: unknown[]): CorpusScene[] {
     },
     {
       name: 'scene 2 middle property gated off and on',
-      mount: () => mountForm(gatedMiddle, { on: true, o: { a: 1, b: 2, c: 3 } }),
+      mount: () =>
+        mountForm(gatedMiddle, { on: true, o: { a: 1, b: 2, c: 3 } }),
       steps: [writeAt('/on', false), writeAt('/on', true)],
     },
     {
@@ -148,7 +154,10 @@ export function createAddedScenes(flagLog: unknown[]): CorpusScene[] {
       mount: () => mountForm(smallReset, { scope: { x: 1, y: 2 }, other: 0 }),
       steps: [
         writeAt('/scope', { x: 5 }),
-        ['/scope resetSubtree()', (root) => requireAt(root, '/scope').resetSubtree!()],
+        [
+          '/scope resetSubtree()',
+          (root) => requireAt(root, '/scope').resetSubtree!(),
+        ],
         writeAt('/other', 1),
       ],
     },

@@ -39,9 +39,18 @@ const readExtent = (reading: FieldReading | undefined): number | undefined => {
 };
 
 /** Keys of the handler context whose content differs between two readings. */
-const readChangedContextKeys = (before: FieldReading, after: FieldReading): string[] =>
-  [...new Set([...Object.keys(before.context), ...Object.keys(after.context)])].filter(
-    (key) => !isSameContent(Reflect.get(before.context, key), Reflect.get(after.context, key)),
+const readChangedContextKeys = (
+  before: FieldReading,
+  after: FieldReading,
+): string[] =>
+  [
+    ...new Set([...Object.keys(before.context), ...Object.keys(after.context)]),
+  ].filter(
+    (key) =>
+      !isSameContent(
+        Reflect.get(before.context, key),
+        Reflect.get(after.context, key),
+      ),
   );
 
 /**
@@ -77,21 +86,30 @@ export async function observeJournal(
       if (record.has(pointer)) continue;
       const before = previous.fields.get(instance);
       if (!before) {
-        observation.differences.push(`${at} ${pointer || '/'} entered unrecorded`);
+        observation.differences.push(
+          `${at} ${pointer || '/'} entered unrecorded`,
+        );
         continue;
       }
-      const parent = reading.parent === undefined ? undefined : fields.get(reading.parent);
+      const parent =
+        reading.parent === undefined ? undefined : fields.get(reading.parent);
       const isExtentMoved =
         parent?.isArrayBranch === true &&
         readExtent(parent) !== readExtent(previous.fields.get(reading.parent!));
-      for (const { member, kind } of compareReadings(before, reading, (name) => name !== 'context')) {
+      for (const { member, kind } of compareReadings(
+        before,
+        reading,
+        (name) => name !== 'context',
+      )) {
         const line = `${at} ${pointer || '/'} ${member} ${kind}`;
         if (isExtentMoved && (member === 'output' || member === 'localOutput'))
           observation.extentDifferences.push(line);
         else observation.differences.push(line);
       }
       for (const key of readChangedContextKeys(before, reading))
-        observation.contextDifferences.push(`${at} ${pointer || '/'} context.${key}`);
+        observation.contextDifferences.push(
+          `${at} ${pointer || '/'} context.${key}`,
+        );
     }
   };
   try {

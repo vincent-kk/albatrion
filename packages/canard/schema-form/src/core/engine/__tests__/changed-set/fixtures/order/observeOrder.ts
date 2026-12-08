@@ -31,13 +31,22 @@ export async function observeOrder(
   scene: CorpusScene,
   childrenOf: readonly string[] = [],
 ): Promise<OrderObservation> {
-  const observation: OrderObservation = { mismatches: [], checked: {}, children: [] };
+  const observation: OrderObservation = {
+    mismatches: [],
+    checked: {},
+    children: [],
+  };
   let step = '';
   let solveInStep = 0;
   let lastView: SolvedView | undefined;
   /** Record every adjacent pair that rank order would swap. */
-  const check = (at: string, collection: string, members: readonly Ranked[]) => {
-    observation.checked[collection] = (observation.checked[collection] ?? 0) + members.length;
+  const check = (
+    at: string,
+    collection: string,
+    members: readonly Ranked[],
+  ) => {
+    observation.checked[collection] =
+      (observation.checked[collection] ?? 0) + members.length;
     for (let index = 1; index < members.length; index++) {
       const [leftPointer, left] = members[index - 1];
       const [rightPointer, right] = members[index];
@@ -49,25 +58,55 @@ export async function observeOrder(
   };
   const rankOf = (view: SolvedView, instance: InstanceId): Ranked => {
     const reading = view.fields.get(instance);
-    return reading ? [readPointer(reading), reading.rank] : [`instance ${instance}`, undefined];
+    return reading
+      ? [readPointer(reading), reading.rank]
+      : [`instance ${instance}`, undefined];
   };
   const ranksByPointer = (view: SolvedView) =>
-    new Map([...view.fields.values()].map((reading) => [readPointer(reading), reading.rank]));
+    new Map(
+      [...view.fields.values()].map((reading) => [
+        readPointer(reading),
+        reading.rank,
+      ]),
+    );
   engineProbe.onSolve = ({ result, flagHosts }) => {
     const at = `${step} solve ${++solveInStep}`;
     if (result.kind !== 'solved') return;
     const { view } = result;
     lastView = view;
     const ranks = ranksByPointer(view);
-    check(at, 'fields', [...view.fields.values()].map((reading) => [readPointer(reading), reading.rank]));
-    check(at, 'injects', view.injects.map(({ rule }) => rankOf(view, rule.instance)));
-    check(at, 'resetInteraction', view.resetInteraction.map(({ rule }) => rankOf(view, rule.instance)));
-    check(at, 'flag hosts', flagHosts.map((host) => [host, ranks.get(host)]));
+    check(
+      at,
+      'fields',
+      [...view.fields.values()].map((reading) => [
+        readPointer(reading),
+        reading.rank,
+      ]),
+    );
+    check(
+      at,
+      'injects',
+      view.injects.map(({ rule }) => rankOf(view, rule.instance)),
+    );
+    check(
+      at,
+      'resetInteraction',
+      view.resetInteraction.map(({ rule }) => rankOf(view, rule.instance)),
+    );
+    check(
+      at,
+      'flag hosts',
+      flagHosts.map((host) => [host, ranks.get(host)]),
+    );
   };
   engineProbe.onDelivery = (paths) => {
     if (!lastView) return;
     const ranks = ranksByPointer(lastView);
-    check(`${step} delivery`, 'delivery changed', paths.map((path) => [path, ranks.get(path)]));
+    check(
+      `${step} delivery`,
+      'delivery changed',
+      paths.map((path) => [path, ranks.get(path)]),
+    );
   };
   try {
     await runScene(
@@ -80,7 +119,9 @@ export async function observeOrder(
         for (const pointer of childrenOf) {
           const node = pointer === '' ? root : root.find(pointer);
           const names = (node?.children ?? []).map(({ name }) => String(name));
-          observation.children.push(`${settled} ${pointer || '/'}: ${names.join(',')}`);
+          observation.children.push(
+            `${settled} ${pointer || '/'}: ${names.join(',')}`,
+          );
         }
       },
     );

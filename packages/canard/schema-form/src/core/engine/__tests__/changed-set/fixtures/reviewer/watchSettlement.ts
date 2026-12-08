@@ -1,7 +1,11 @@
 import type { SettlementState } from '../../../../settle/types/settlementState';
 import type { FieldReading } from '../../../../settle/types/solvedState';
 import { readPointer } from '../journal/observeJournal';
-import { type ObservedSolve, disarmEngineProbe, engineProbe } from '../probe/engineProbe';
+import {
+  type ObservedSolve,
+  disarmEngineProbe,
+  engineProbe,
+} from '../probe/engineProbe';
 
 /** What a reviewer scene sees of the engine while it runs. */
 export interface SettlementWatch {

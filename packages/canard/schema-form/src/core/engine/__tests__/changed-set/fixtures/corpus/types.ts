@@ -27,7 +27,10 @@ export interface CorpusRoot {
 }
 
 /** One named operation applied to a mounted corpus form. */
-export type CorpusStep = readonly [label: string, run: (root: CorpusRoot) => void];
+export type CorpusStep = readonly [
+  label: string,
+  run: (root: CorpusRoot) => void,
+];
 
 /** One form of corpus K with the operations a judge observes after its load. */
 export interface CorpusScene {

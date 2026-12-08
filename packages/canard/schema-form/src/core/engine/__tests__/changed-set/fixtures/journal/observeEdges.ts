@@ -45,11 +45,13 @@ export async function observeEdges(
       const before = previous.fields.get(instance);
       const members = before
         ? compareReadings(before, reading, (name) => name !== 'context').map(
-            ({ member, kind }) => (kind === 'identity' ? `${member} (identity)` : member),
+            ({ member, kind }) =>
+              kind === 'identity' ? `${member} (identity)` : member,
           )
         : ['entered'];
       if (members.length === 0) continue;
-      const parent = reading.parent === undefined ? undefined : fields.get(reading.parent);
+      const parent =
+        reading.parent === undefined ? undefined : fields.get(reading.parent);
       const reach = record.has(pointer)
         ? 'recorded'
         : parent && record.has(readPointer(parent))
@@ -57,7 +59,9 @@ export async function observeEdges(
           : groups[pointer]?.some((member) => record.has(member))
             ? 'group edge'
             : 'UNREACHED';
-      observation.changes.push(`${at} ${pointer || '/'}: ${members.join(', ')} [${reach}]`);
+      observation.changes.push(
+        `${at} ${pointer || '/'}: ${members.join(', ')} [${reach}]`,
+      );
     }
   };
   try {
@@ -70,7 +74,9 @@ export async function observeEdges(
       (root, settled) => {
         for (const pointer of watched) {
           const node = pointer === '' ? root : root.find(pointer);
-          const shown = node ? JSON.stringify(node.value) ?? 'undefined' : 'not mounted';
+          const shown = node
+            ? (JSON.stringify(node.value) ?? 'undefined')
+            : 'not mounted';
           observation.values.push(`${settled} ${pointer || '/'} = ${shown}`);
         }
       },

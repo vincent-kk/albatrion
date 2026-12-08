@@ -1,8 +1,8 @@
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
 
 import { ValidationMode } from '../../../../types/state';
-import { sourceEngine } from '../../../scale-table/fixtures/sourceEngine';
 import { scenarios } from '../../../scale-table/fixtures/scenarios/scenarios';
+import { sourceEngine } from '../../../scale-table/fixtures/sourceEngine';
 import type { CorpusRoot, CorpusScene } from './types';
 
 /** Corpus size of the scale scenarios; design 3 runs them at 64 and never above 1,024. */

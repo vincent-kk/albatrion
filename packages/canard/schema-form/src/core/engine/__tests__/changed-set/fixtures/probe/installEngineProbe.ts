@@ -128,7 +128,9 @@ vi.mock(
       emittingInputs,
     ) => {
       engineProbe.onDelivery?.(
-        [...context.changedNodes].map((node) => String(Reflect.get(node, 'path'))),
+        [...context.changedNodes].map((node) =>
+          String(Reflect.get(node, 'path')),
+        ),
       );
       return actual.queuePublishedChanges(context, emittingInputs);
     };

@@ -40,7 +40,10 @@ export function compareReadings(
     const right: unknown = Reflect.get(after, member);
     const isSame = isSameContent(left, right);
     if (!isSame) differences.push({ member, kind: 'content' });
-    else if (MODEL_VALUE_MEMBERS.has(member) && !isSameModelIdentity(member, left, right))
+    else if (
+      MODEL_VALUE_MEMBERS.has(member) &&
+      !isSameModelIdentity(member, left, right)
+    )
       differences.push({ member, kind: 'identity' });
   }
   return differences;
