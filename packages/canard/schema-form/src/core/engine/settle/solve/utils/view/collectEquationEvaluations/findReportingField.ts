@@ -1,5 +1,5 @@
 import type { ProjectedField } from '../../../types/projectedField';
-import { selectProjectedChildren } from '../../projection/utils/selectProjectedChildren';
+import { collectFieldsAtPointer } from '../utils/collectFieldsAtPointer';
 
 /**
  * Resolve a reporting address with the canonical breadth-first duplicate precedence.
@@ -12,13 +12,7 @@ export function findReportingField(
   pointer: string,
 ): ProjectedField | undefined {
   let fieldAtAddress: ProjectedField | undefined;
-  const pending = [root];
-  for (const field of pending) {
-    if (field.pointer === pointer) {
-      if (field.isLive || fieldAtAddress === undefined) fieldAtAddress = field;
-    } else {
-      pending.push(...selectProjectedChildren(field, pointer, field.children));
-    }
-  }
+  for (const field of collectFieldsAtPointer(root, pointer))
+    if (field.isLive || fieldAtAddress === undefined) fieldAtAddress = field;
   return fieldAtAddress;
 }

@@ -16,29 +16,29 @@ const childRoutes = new WeakMap<
  * Select the children that may enclose a pointer without revisiting siblings.
  * @param parent - Known ancestor at the current projection boundary
  * @param pointer - Requested data pointer at or below the parent
- * @param children - Public children when the lookup must exclude closing contributions
+ * @param scope - `public` reads the published children; `discovery` reads a closing parent's
+ *   latent equation children in their place
  * @returns Matching child candidates in their original projection order
  */
 export function selectProjectedChildren(
   parent: ProjectedField,
   pointer: string,
-  children?: readonly ProjectedField[],
+  scope: 'public' | 'discovery',
 ): readonly ProjectedField[] {
   const depth = parsePointerSegments(parent.pointer).length;
   const token = readFormattedPointerSegment(pointer, depth);
-  const indexed = directProjectedChildren.get(parent);
-  if (!children && !parent.isClosing && indexed) {
-    const positions = indexed.pointerPositions;
-    if (positions) {
-      const matches: ProjectedField[] = [];
-      for (const index of positions.get(token) ?? []) {
-        const field = indexed.childAt(index);
-        if (field) matches.push(field);
-      }
-      return matches;
+  const readsEquationChildren = scope === 'discovery' && parent.isClosing;
+  const indexed = readsEquationChildren ? undefined : directProjectedChildren.get(parent);
+  const positions = indexed?.pointerPositions;
+  if (indexed && positions) {
+    const matches: ProjectedField[] = [];
+    for (const index of positions.get(token) ?? []) {
+      const field = indexed.childAt(index);
+      if (field) matches.push(field);
     }
+    return matches;
   }
-  children ??= parent.isClosing ? (parent.equationChildren ?? []) : parent.children;
+  const children = readsEquationChildren ? (parent.equationChildren ?? []) : parent.children;
   let routes = childRoutes.get(children);
   if (!routes) {
     const entries = new Map<string | undefined, ProjectedField[]>();

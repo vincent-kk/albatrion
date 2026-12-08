@@ -19,7 +19,7 @@ export const findProjectedField = (
     if (!field?.isLive) continue;
     if (field.pointer === pointer) return field;
     if (isDescendantPath(pointer, field.pointer))
-      pending.push(...selectProjectedChildren(field, pointer));
+      pending.push(...selectProjectedChildren(field, pointer, 'discovery'));
   }
   return undefined;
 };

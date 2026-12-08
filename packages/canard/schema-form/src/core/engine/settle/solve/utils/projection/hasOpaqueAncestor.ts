@@ -21,7 +21,7 @@ export function hasOpaqueAncestor(
     if (!isAtOrBelow(field.pointer, pointer)) continue;
     if (field.strategy === 'terminal' && !field.isClosing) return true;
     if (field.pointer.length < parentEnd)
-      pending.push(...selectProjectedChildren(field, pointer));
+      pending.push(...selectProjectedChildren(field, pointer, 'discovery'));
   }
   return false;
 }

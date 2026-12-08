@@ -120,7 +120,7 @@ function measurePathReads(
   return counts;
 }
 
-describe('path reads per measured scale operation: reads and route entries grow with n on a fixed change', () => {
+describe('path reads per measured scale operation: reads grow with n on a fixed change, route entries do not', () => {
   it.each(Object.entries(ROWS))(
     '%s',
     (name, createScenario) => {
@@ -135,9 +135,8 @@ describe('path reads per measured scale operation: reads and route entries grow 
 });
 
 /**
- * Today's counts per row and size. On a fixed change, the flag reads of the flagged form and the
- * route entries of leaf-write, context-change and the flagged form grow with n: the route map of
- * the root's children is built again in every Solve.
+ * Today's counts per row and size. On a fixed change, the flag reads of the flagged form grow with
+ * n; no read builds a route map, since each descends by the projection's own child index.
  */
 const PRESENT_COUNTS: Readonly<Record<string, Record<number, PathReadCounts>>> =
   {
@@ -148,8 +147,8 @@ const PRESENT_COUNTS: Readonly<Record<string, Record<number, PathReadCounts>>> =
           equations: {
             reads: 1,
             steps: 12,
-            routeBuilds: 12,
-            routeEntries: 78,
+            routeBuilds: 0,
+            routeEntries: 0,
           },
         },
       },
@@ -159,8 +158,8 @@ const PRESENT_COUNTS: Readonly<Record<string, Record<number, PathReadCounts>>> =
           equations: {
             reads: 1,
             steps: 12,
-            routeBuilds: 12,
-            routeEntries: 270,
+            routeBuilds: 0,
+            routeEntries: 0,
           },
         },
       },
@@ -170,8 +169,8 @@ const PRESENT_COUNTS: Readonly<Record<string, Record<number, PathReadCounts>>> =
           equations: {
             reads: 1,
             steps: 12,
-            routeBuilds: 12,
-            routeEntries: 1038,
+            routeBuilds: 0,
+            routeEntries: 0,
           },
         },
       },
@@ -197,8 +196,8 @@ const PRESENT_COUNTS: Readonly<Record<string, Record<number, PathReadCounts>>> =
           flagEvaluations: {
             reads: 1,
             steps: 1,
-            routeBuilds: 1,
-            routeEntries: 65,
+            routeBuilds: 0,
+            routeEntries: 0,
           },
         },
       },
@@ -208,8 +207,8 @@ const PRESENT_COUNTS: Readonly<Record<string, Record<number, PathReadCounts>>> =
           flagEvaluations: {
             reads: 1,
             steps: 1,
-            routeBuilds: 1,
-            routeEntries: 257,
+            routeBuilds: 0,
+            routeEntries: 0,
           },
         },
       },
@@ -219,8 +218,8 @@ const PRESENT_COUNTS: Readonly<Record<string, Record<number, PathReadCounts>>> =
           flagEvaluations: {
             reads: 1,
             steps: 1,
-            routeBuilds: 1,
-            routeEntries: 1025,
+            routeBuilds: 0,
+            routeEntries: 0,
           },
         },
       },
@@ -232,8 +231,8 @@ const PRESENT_COUNTS: Readonly<Record<string, Record<number, PathReadCounts>>> =
           flagEvaluations: {
             reads: 64,
             steps: 64,
-            routeBuilds: 1,
-            routeEntries: 65,
+            routeBuilds: 0,
+            routeEntries: 0,
           },
         },
       },
@@ -243,8 +242,8 @@ const PRESENT_COUNTS: Readonly<Record<string, Record<number, PathReadCounts>>> =
           flagEvaluations: {
             reads: 256,
             steps: 256,
-            routeBuilds: 1,
-            routeEntries: 257,
+            routeBuilds: 0,
+            routeEntries: 0,
           },
         },
       },
@@ -254,8 +253,8 @@ const PRESENT_COUNTS: Readonly<Record<string, Record<number, PathReadCounts>>> =
           flagEvaluations: {
             reads: 1024,
             steps: 1024,
-            routeBuilds: 1,
-            routeEntries: 1025,
+            routeBuilds: 0,
+            routeEntries: 0,
           },
         },
       },
