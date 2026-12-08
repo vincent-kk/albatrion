@@ -3,8 +3,8 @@ import type { ReplayScene } from './types';
 
 /** A box that is terminal while `closed` is true; `p` is filled by its default once the box opens. */
 const holder = (pFirst: boolean): AuthoredSchema => {
-  const q = { q: { type: 'string' } };
-  const p = { p: { type: 'number', default: 2 } };
+  const q: Record<string, AuthoredSchema> = { q: { type: 'string' } };
+  const p: Record<string, AuthoredSchema> = { p: { type: 'number', default: 2 } };
   return {
     type: 'object',
     properties: {
