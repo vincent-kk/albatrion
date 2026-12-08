@@ -41,7 +41,10 @@ vi.mock('../utils/source/readStoredHost', async (load) => {
 });
 
 it('bounds stored-host read work on one leaf edit at four unrelated form sizes', () => {
-  const sizes = [64, 256, 1_024, 4_096];
+  const sizes =
+    process.env.SCHEMA_FORM_SCALE_RANGE === 'complete'
+      ? [64, 256, 1_024, 4_096]
+      : [64, 256, 1_024];
   const counts = sizes.map((size) => {
     const unrelated = Object.fromEntries(
       Array.from({ length: size }, (_, index) => ['v' + index, index]),
