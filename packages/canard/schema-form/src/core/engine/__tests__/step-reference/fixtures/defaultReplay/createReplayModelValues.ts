@@ -1,3 +1,5 @@
+import { EMPTY_OBJECT } from '@winglet/common-utils/constant';
+
 import type { ReplayModelValueAudit } from './types/ReplayModelValueAudit';
 import { markReplayOwnedData } from './createReplayModelValues/markReplayOwnedData';
 
@@ -8,6 +10,7 @@ import { markReplayOwnedData } from './createReplayModelValues/markReplayOwnedDa
  */
 export function createReplayModelValues(audit?: ReplayModelValueAudit) {
   const producers = new WeakMap<object, string>();
+  producers.set(EMPTY_OBJECT, 'package EMPTY_OBJECT stand-in');
   return {
     producers,
     markCallerData(value: unknown) {

@@ -17,4 +17,4 @@ An object is a model value iff it is caller-supplied data or the return of a lis
 
 The judge marks M (closed over plain data) on every listed producer's return, ignoring primitives, and reports a handed-out object reachable from the channels iff it is in none of M and classes 2 to 4.
 
-The complete producer registration is in `modelValueProducers.ts`. The publication sharing taps only model-value call sites. Package-owned shared empty containers retain their own identities in the crossing report.
+The complete producer registration is in `modelValueProducers.ts`. The publication sharing taps only model-value call sites. The package's shared frozen empty object may stand for an empty object value or an empty context.
