@@ -8,6 +8,8 @@ export interface IdentityTermCounts {
   compoundPageMisses: number;
   /** Elements sameIdentityContainer compares after the same-object test failed (rule I2's fallback). */
   containerElementsCompared: number;
+  /** Declarations and set members rule R1 walks for two different branch proofs (sameCheckpointChildRange). */
+  rangeContentElementsCompared: number;
 }
 
 /** A frame of the checkpoint branch probe: a branch's readField, or a call that is not one. */
@@ -31,7 +33,7 @@ export const identityTerms: {
  */
 export function createIdentityTermCounts(): IdentityTermCounts {
   return {
-    checkpointBranchReprojections: 0, borrowedFactRebuilds: 0, compoundPageMisses: 0, containerElementsCompared: 0,
+    checkpointBranchReprojections: 0, borrowedFactRebuilds: 0, compoundPageMisses: 0, containerElementsCompared: 0, rangeContentElementsCompared: 0,
   };
 }
 

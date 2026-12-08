@@ -123,3 +123,27 @@ vi.mock(
     return { ...actual, sameIdentityContainer };
   },
 );
+
+vi.mock(
+  '../../../../settle/solve/utils/identity/sameCheckpointChildRange',
+  async (importOriginal) => {
+    const actual = await importOriginal<Record<string, unknown>>();
+    const original = actual.sameCheckpointChildRange;
+    if (typeof original !== 'function') throw new Error('Missing sameCheckpointChildRange probe');
+    const size = (members: unknown) => members instanceof Set ? members.size : Array.isArray(members) ? members.length : 0;
+    const sameCheckpointChildRange = (before: unknown, after: unknown) => {
+      const counts = readIdentityCounts(!!measurement.current);
+      const left: unknown = typeof before === 'object' && before ? Reflect.get(before, 'branch') : undefined;
+      const right: unknown = typeof after === 'object' && after ? Reflect.get(after, 'branch') : undefined;
+      if (counts && left && right && left !== right && typeof right === 'object') {
+        const layouts: unknown = Reflect.get(right, 'layouts');
+        counts.rangeContentElementsCompared += (Array.isArray(layouts) ? layouts : [])
+          .reduce<number>((sum, layout: unknown) => sum + size(Reflect.get(Object(layout), 'declarations')), 0) +
+          size(Reflect.get(right, 'ancestors')) + size(Reflect.get(right, 'replayChildren')) +
+          size(Reflect.get(right, 'requiredNames'));
+      }
+      return Reflect.apply(original, undefined, [before, after]);
+    };
+    return { ...actual, sameCheckpointChildRange };
+  },
+);

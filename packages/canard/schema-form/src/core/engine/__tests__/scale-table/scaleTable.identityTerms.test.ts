@@ -135,6 +135,9 @@ it.each([[64], [256], [1_024], [4_096]])('re-projects no checkpoint branch at %i
     if (name === 'subtree-reset' || name === 'load')
       expect(terms.containerElementsCompared, `${name} at ${size}: elements compared, at most 3 per field`).toBeLessThanOrEqual(3 * size);
     if (name === 'leaf-write' || name === 'commit') (elementsComparedByScenario[name] ??= []).push(terms.containerElementsCompared);
+    // Rule R1 walks no proof content where no container is rebuilt (Decision 3); widths above 1,024 are not measured.
+    if ((name === 'leaf-write' || name === 'commit') && size <= 1_024)
+      expect(terms.rangeContentElementsCompared, `${name} at ${size}: range content elements compared`).toBe(0);
   }
 }, 470_000);
 
