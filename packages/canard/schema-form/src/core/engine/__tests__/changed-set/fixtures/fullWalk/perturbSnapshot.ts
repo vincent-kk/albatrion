@@ -25,7 +25,14 @@ const PERTURBATIONS: Readonly<
     return true;
   },
   derivedAdvance: (snapshot) => snapshot.derivedAdvance.shift() !== undefined,
-  flagEvaluations: (snapshot) => snapshot.flagEvaluations.shift() !== undefined,
+  flagFacts: (snapshot) => {
+    const [first] = snapshot.flagFacts.entries;
+    if (!first) return false;
+    snapshot.flagFacts.entries[0] = first.error === undefined
+      ? { ...first, error: 'perturbed' }
+      : { occurrence: first.occurrence };
+    return true;
+  },
   terminalSources: (snapshot) => snapshot.terminalSources?.shift() !== undefined,
   strategyOpenings: (snapshot) => snapshot.strategyOpenings?.shift() !== undefined,
   loadProtection: (snapshot) => {

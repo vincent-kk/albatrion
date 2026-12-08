@@ -146,7 +146,9 @@ it('counts the work of one changed record and one subscriber by hand', () => {
     deliverySiblingVisits: 0,
     deliveries,
   });
-  expect(evaluations).toBe(1);
+  // Under decisions.md "Flags are computed only when what they read changed": the flag
+  // reads only the context, so the write calls it zero times (the reference interpreter: 0).
+  expect(evaluations).toBe(0);
   expect(deliveries).toBe(1);
 });
 

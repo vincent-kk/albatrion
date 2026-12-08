@@ -145,7 +145,6 @@ describe('H1 instancesByPath at a host the journal does not name', () => {
           `evaluations at ${pointer}: ${(evaluations ?? [])
             .filter((evaluation) => pointerOf(call, evaluation.instance) === pointer)
             .map(({ declaration, hasError }) => `${declaration} error ${hasError}`).join('; ') || 'none'}`,
-          `flag evaluations: ${call.product!.flagEvaluations.map(({ declaration, error }) => `${String(declaration)} error ${error !== undefined}`).join('; ') || 'none'}`,
           `flag hosts ${(flagHosts ?? []).join(',') || 'none'}`,
         ].join(' | ');
       }),
@@ -351,10 +350,12 @@ describe('the second review claims', () => {
     expect(facts['H1 formula'].solves[2]).toContain('evaluations at /d: none');
   });
 
-  it('confirms the claim (H1, flag): the flag host /f is outside the journal when its flag fails and when it recovers, and today instancesByPath still answers, so the error and its clearing are reported', () => {
+  // Under decisions.md "Flags are computed only when what they read changed", a flag result is a
+  // register: its failure deletes it and its recovery writes it, and both name /f in the journal.
+  it('refutes the claim (H1, flag): the flag host /f is named by the journal when its flag fails and when it recovers, so the error and its clearing are reported', () => {
     expect(facts['H1 flag'].solves.slice(1)).toEqual([
-      '1 /a <- 0 solve 1 | /f named false | instancesByPath 2 | evaluations at /f: #/properties/f/controls/visible error true | flag evaluations: #/properties/f/controls/visible error true | flag hosts /f',
-      '2 /a <- 2 solve 1 | /f named false | instancesByPath 2 | evaluations at /f: #/properties/f/controls/visible error false | flag evaluations: #/properties/f/controls/visible error false | flag hosts /f',
+      '1 /a <- 0 solve 1 | /f named true | instancesByPath 2 | evaluations at /f: #/properties/f/controls/visible error true | flag hosts /f',
+      '2 /a <- 2 solve 1 | /f named true | instancesByPath 2 | evaluations at /f: #/properties/f/controls/visible error false | flag hosts /f',
     ]);
     expect(facts['H1 K'].lines.every((line) => line.includes('outcomes -;'))).toBe(true);
   });

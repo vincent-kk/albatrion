@@ -3,6 +3,7 @@ import type { SolveInput } from '../../../../settle/types/solve';
 import type { FieldReading } from '../../../../settle/types/solvedState';
 import type { FrozenView } from './frozen/core/engine/settle/solve/utils/view/collectSolvedView';
 import type { ProductView } from './fullWalkProbe';
+import type { FlagFacts } from './readFlagFacts';
 
 /** Every member judge W compares, in a form where each member is plain data. */
 export interface ViewSnapshot {
@@ -13,8 +14,8 @@ export interface ViewSnapshot {
   lineageAdvances: unknown[];
   nextInstance: InstanceId;
   derivedAdvance: unknown[];
-  /** Flag outcomes, each error read as its name, message, code and details. */
-  flagEvaluations: unknown[];
+  /** Flag evaluations of the Solve, compared by `compareFlagFacts` rather than by content. */
+  flagFacts: FlagFacts;
   terminalSources: [string, unknown][] | undefined;
   strategyOpenings: unknown[] | undefined;
   loadProtection: unknown;
@@ -37,7 +38,7 @@ export const SNAPSHOT_MEMBERS = [
   'lineageAdvances',
   'nextInstance',
   'derivedAdvance',
-  'flagEvaluations',
+  'flagFacts',
   'terminalSources',
   'strategyOpenings',
   'loadProtection',
@@ -81,11 +82,14 @@ export function readSnapshotAddresses(
  * Read one walk's result as a snapshot.
  * @param result - The product's or the frozen walk's result
  * @param addresses - Pointers and slots at which the keyed readers are asked
+ * @param flagFacts - The walk's flag evaluations as facts: the product's from its Solve's outcomes,
+ * the frozen walk's from its own evaluator
  * @returns The snapshot; the default getters are read, which runs their lazy collection
  */
 export function readViewSnapshot(
   result: ProductView | FrozenView,
   addresses: SnapshotAddresses,
+  flagFacts: FlagFacts,
 ): ViewSnapshot {
   const { view } = result;
   return {
@@ -95,7 +99,7 @@ export function readViewSnapshot(
     lineageAdvances: [...result.lineageAdvances],
     nextInstance: result.nextInstance,
     derivedAdvance: [...result.derivedAdvance],
-    flagEvaluations: result.flagEvaluations.map(readEvaluation),
+    flagFacts,
     terminalSources: view.terminalSources && [...view.terminalSources],
     strategyOpenings: view.strategyOpenings && [...view.strategyOpenings],
     loadProtection: view.loadProtection,
@@ -110,28 +114,5 @@ export function readViewSnapshot(
     instancesBySlot: Object.fromEntries(
       addresses.slots.map((slot) => [slot, result.instancesBySlot.get(slot)]),
     ),
-  };
-}
-
-/**
- * An evaluation with its error read as plain data, since the frozen walk owns its error class. The
- * cause an authored expression threw is read as name and message: each call throws a new error
- * whose stack differs, which says nothing about the walk.
- */
-function readEvaluation(evaluation: object): unknown {
-  const error: unknown = Reflect.get(evaluation, 'error');
-  if (!(error instanceof Error)) return evaluation;
-  const details: unknown = Reflect.get(error, 'details');
-  const cause: unknown = details && Reflect.get(Object(details), 'cause');
-  return {
-    ...evaluation,
-    error: {
-      name: error.name,
-      message: error.message,
-      code: Reflect.get(error, 'code'),
-      details: cause instanceof Error
-        ? { ...Object(details), cause: { name: cause.name, message: cause.message } }
-        : details,
-    },
   };
 }
