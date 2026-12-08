@@ -1,8 +1,10 @@
 import { expect, it } from 'vitest';
 
 import { buildDefaultReplay } from './fixtures/defaultReplay/buildDefaultReplay';
+import { readModelValueProducerAnchors } from './fixtures/defaultReplay/readModelValueProducerAnchors';
 import { modelValueProducers } from './fixtures/defaultReplay/modelValueProducers';
 import { readReplayCorpusCases } from './fixtures/defaultReplay/readReplayCorpusCases';
+import { unreachedModelValueProducerAnchors } from './fixtures/defaultReplay/unreachedModelValueProducerAnchors';
 import type { ReplayScene } from './fixtures/defaultReplay/types';
 
 /** A merge of raw extras exercises the data-only branch below the declared record. */
@@ -35,7 +37,9 @@ it('never returns an internal engine container from any registered model-value p
   for (const [name, label, scene] of scenes) {
     const { modelValueAudit } = run(scene, undefined, { taint: true, auditModelValues: true });
     expect(modelValueAudit?.containers, [name, label].join(' ')).toStrictEqual([]);
-    for (const producer of Object.keys(modelValueAudit?.returns ?? {})) observed.add(producer);
+    for (const anchor of Object.keys(modelValueAudit?.anchors ?? {})) observed.add(anchor);
   }
-  expect(observed).toEqual(new Set(modelValueProducers.map(({ name }) => name)));
+  const expected = [...new Set(modelValueProducers.map(({ file }) => file))].flatMap(readModelValueProducerAnchors);
+  expect(expected.filter(({ id }) => !observed.has(id)).map(({ id }) => id))
+    .toStrictEqual(Object.keys(unreachedModelValueProducerAnchors));
 }, 300_000);

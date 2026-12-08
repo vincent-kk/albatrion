@@ -4,6 +4,8 @@ import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { rolldown } from 'rolldown';
 
+import { modelValueProducers } from './modelValueProducers';
+import { readModelValueProducerAnchors } from './readModelValueProducerAnchors';
 import { transformReplayBoundaryIdentities } from './transformReplayBoundaryIdentities';
 import { transformModelValueProducers } from './transformModelValueProducers';
 import { observeOperationReplay } from './observeOperationReplay';
@@ -65,6 +67,7 @@ export async function buildDefaultReplay(
   const frozen = variant === 'frozen';
   const paths = new Set<string>();
   const missing = new Set<string>();
+  const transformedProducers = new Set<string>();
   let tapped = false;
   if (frozen) {
     const tracked = execFileSync(
@@ -126,7 +129,9 @@ export async function buildDefaultReplay(
           if (probe) code = probe.transform(code, path);
           const untapped = code;
           code = transformReplayBoundaryIdentities(code, path, join(here, 'recordReplayBoundaryIdentity.ts'));
-          if (!frozen) code = transformModelValueProducers(code, path, join(here, 'recordReplayModelValue.ts'));
+          if (!frozen)
+            code = transformModelValueProducers(code, path, join(here, 'recordReplayModelValue.ts'),
+              id => transformedProducers.add(id));
           if (!frozen && id === heldReplay) {
             const anchor = 'const { key } = register.member.rule;';
             if (code.split(anchor).length !== 2)
@@ -183,6 +188,11 @@ export async function buildDefaultReplay(
     throw new Error(
       `Unfrozen modules at ${baseCommit}:\n${[...missing].sort().join('\n')}`,
     );
+  if (!frozen) {
+    const expected = [...new Set(modelValueProducers.map(({ file }) => file))].flatMap(readModelValueProducerAnchors);
+    const untouched = expected.filter(({ id }) => !transformedProducers.has(id));
+    if (untouched.length) throw new Error('Untransformed model-value anchors: ' + untouched.map(({ id }) => id).join(', '));
+  }
   if (!tapped)
     throw new Error(`Missing settlement observation entry in the ${variant} graph`);
   const chunk = output?.output[0];

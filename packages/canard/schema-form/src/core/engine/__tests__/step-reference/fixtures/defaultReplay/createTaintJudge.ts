@@ -33,7 +33,7 @@ export interface TaintCrossing {
  */
 export function createTaintJudge(scene: ReplayScene, collectProvenance?: true) {
   const audit: ReplayModelValueAudit | undefined = collectProvenance
-    ? { returns: {}, exemptions: [], containers: [], constants: [] } : undefined;
+    ? { returns: {}, anchors: {}, exemptions: [], containers: [], constants: [] } : undefined;
   const modelValues = createReplayModelValues(audit);
   const allowed = new WeakSet<object>();
   const registeredBoundaryIdentities = new WeakSet<object>();

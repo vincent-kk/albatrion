@@ -16,7 +16,9 @@ export function createReplayModelValues(audit?: ReplayModelValueAudit) {
     markCallerData(value: unknown) {
       markReplayOwnedData(value, 'caller-supplied data', producers, true);
     },
-    markProduced(producer: string, value: object) {
+    markProduced(producer: string, value: unknown, anchor?: string) {
+      if (audit && anchor) audit.anchors[anchor] = (audit.anchors[anchor] ?? 0) + 1;
+      if (!value || typeof value !== 'object') return;
       if (audit) audit.returns[producer] = (audit.returns[producer] ?? 0) + 1;
       markReplayOwnedData(value, producer, producers);
     },

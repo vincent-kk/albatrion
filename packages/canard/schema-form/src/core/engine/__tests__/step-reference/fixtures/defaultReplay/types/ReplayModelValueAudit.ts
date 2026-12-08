@@ -4,6 +4,8 @@ import type { TaintCrossing } from '../createTaintJudge';
 export interface ReplayModelValueAudit {
   /** Count of observed object returns by registered producer and product module. */
   readonly returns: Record<string, number>;
+  /** Eligible executions keyed by product file and anchor index, including primitive results. */
+  readonly anchors: Record<string, number>;
   /** Model values encountered at a consumer, with an internal origin when reached. */
   readonly exemptions: (Pick<TaintCrossing, 'step' | 'holder'> & { readonly origin: string | undefined; readonly producer: string })[];
   /** A tapped value also stored as an engine container. */

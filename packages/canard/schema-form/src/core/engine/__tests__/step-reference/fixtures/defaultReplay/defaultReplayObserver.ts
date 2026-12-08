@@ -31,7 +31,7 @@ export const replayObserver: {
     /** Receives the blueprint and fallback-context identities at their producers. */
     boundaryIdentity?: (role: ReplayBoundaryIdentity, value: object) => void;
     /** Records each model producer return in the taint replay. */
-    modelValue?: (producer: string, value: object) => void;
+    modelValue?: (producer: string, value: unknown, anchor?: string) => void;
     /** Receives each compiled expression's or returned handler's arguments in the taint replay. */
     handlerCall?: (args: unknown[]) => void;
     /** Present in the freeze check's own run: each solved view is frozen as its Solve seals it. */
