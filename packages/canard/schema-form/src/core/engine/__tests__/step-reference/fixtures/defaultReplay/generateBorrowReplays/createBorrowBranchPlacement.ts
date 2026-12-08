@@ -31,6 +31,11 @@ export function createBorrowBranchPlacement(
         properties: { mode: { const: index ? 'right' : 'left' }, ...entry },
       })),
     };
+  const select = (index: number) => {
+    selected = index;
+    branches[selected].resetState?.();
+    return { kind: 'write', path, value: branch(selected) } as const;
+  };
   return {
     schema, value: branch(initial),
     features: ['dormant alternatives', ...branches.flatMap(part => part.features)],
@@ -38,12 +43,12 @@ export function createBorrowBranchPlacement(
     placements: branches.flatMap(part => [...part.placements ?? [], { location: keyword === 'if' ? 'conditional' as const : 'alternative' as const, features: part.drawn ?? [] }]),
     observePaths: branches.flatMap(part => part.observePaths ?? []),
     actions: [
-      () => {
-        selected = 1 - selected;
-        branches[selected].resetState?.();
-        return [{ kind: 'write', path, value: branch(selected) }];
-      },
-      ...branches.flatMap((part, index) => part.actions.map(action => () => selected === index ? action() : [])),
+      () => [select(1 - selected)],
+      ...branches.flatMap((part, index) => part.actions.map(action => (exercised?: Set<string>) => {
+        if (selected === index) return action(exercised);
+        if (!exercised) return [];
+        return [select(index), ...action(exercised)];
+      })),
     ],
     resetState,
   };

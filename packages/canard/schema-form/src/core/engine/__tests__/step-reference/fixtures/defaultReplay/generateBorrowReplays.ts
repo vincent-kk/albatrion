@@ -15,7 +15,7 @@ import { placeBorrowParts } from './generateBorrowReplays/placeBorrowParts';
  */
 export function generateBorrowReplays(
   seed: number, size = 8,
-): ReplayScene & { readonly features: readonly BorrowFeature[]; readonly occurrences: readonly BorrowFeature[]; readonly placements: readonly BorrowPlacement[] } {
+): ReplayScene & { readonly features: readonly BorrowFeature[]; readonly occurrences: readonly BorrowFeature[]; readonly exercisedOccurrences: number; readonly placements: readonly BorrowPlacement[] } {
   if (!Number.isSafeInteger(seed) || seed < 0 || !Number.isSafeInteger(size) || size < 2)
     throw new RangeError('Replay generation needs a nonnegative seed and a size of at least two');
   const next = nextBorrowRandom(seed);
@@ -53,7 +53,7 @@ export function generateBorrowReplays(
       compileGuard: () => (input: unknown) =>
         !!input && typeof input === 'object' && Reflect.get(input, 'valid') === true,
     },
-    operations: generateBorrowOperations(form, value, observation, context, operationsStartUnmounted, pick),
+    ...generateBorrowOperations(form, value, observation, context, operationsStartUnmounted, pick),
     features: [...new Set(form.features)], occurrences: form.drawn ?? [], placements: form.placements ?? [],
   };
 }

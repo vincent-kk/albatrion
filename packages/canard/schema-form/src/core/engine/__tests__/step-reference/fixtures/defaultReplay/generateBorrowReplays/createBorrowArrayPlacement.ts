@@ -31,7 +31,11 @@ export function createBorrowArrayPlacement(path: string, child: BorrowPart, pick
     features: ['nested containers', ...child.features], drawn: child.drawn,
     placements: [...child.placements ?? [], { location: 'item', features: child.drawn ?? [] }],
     observePaths: child.observePaths,
-    actions: [memberEdit, move, clear, ...child.actions.map(action => () => size > 0 ? action() : [])],
+    actions: [memberEdit, move, clear, ...child.actions.map(action => (exercised?: Set<string>) => {
+      if (size > 0) return action(exercised);
+      if (!exercised) return [];
+      return [...memberEdit(), ...action(exercised)];
+    })],
     resetState,
   };
 }

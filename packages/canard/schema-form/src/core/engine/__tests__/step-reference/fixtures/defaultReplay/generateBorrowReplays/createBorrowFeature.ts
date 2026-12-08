@@ -25,5 +25,12 @@ export function createBorrowFeature(path: string, pick: BorrowChoice): BorrowPar
     : feature === 'authored callbacks' ? createBorrowCallbackPart(path, pick)
     : feature === 'wide siblings' ? createBorrowWideSiblings(path, pick)
     : createBorrowActionShape(feature, path, pick);
-  return { ...part, drawn: [feature], features: [...new Set([feature, ...part.features])] };
+  return {
+    ...part, drawn: [feature], features: [...new Set([feature, ...part.features])],
+    actions: part.actions.map(action => exercised => {
+      const operations = action(exercised);
+      if (operations.length) exercised?.add(path);
+      return operations;
+    }),
+  };
 }

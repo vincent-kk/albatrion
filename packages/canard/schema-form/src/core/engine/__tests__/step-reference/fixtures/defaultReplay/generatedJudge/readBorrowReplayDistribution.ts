@@ -13,6 +13,7 @@ function count(counts: Record<string, number>, key: string) {
  * @returns Counts and per-kind target totals without mounting a form
  */
 export function readBorrowReplayDistribution(seeds: readonly number[]) {
+  let nonWideDrawn = 0, nonWideExercised = 0;
   const schemas = new Set<string>();
   const features: Record<string, number> = {};
   const repeated: Record<string, number> = {};
@@ -26,6 +27,10 @@ export function readBorrowReplayDistribution(seeds: readonly number[]) {
     const scene = generateBorrowReplays(seed);
     schemas.add(JSON.stringify([readBorrowSchemaStructure(scene.schema), scene.occurrences]));
     for (const feature of scene.features) count(features, feature);
+    if (!scene.occurrences.includes('wide siblings')) {
+      nonWideDrawn += scene.occurrences.length;
+      nonWideExercised += scene.exercisedOccurrences;
+    }
     const drawn = new Set(scene.occurrences);
     for (const feature of drawn) {
       const companions = beside[feature] ??= new Set();
@@ -43,7 +48,7 @@ export function readBorrowReplayDistribution(seeds: readonly number[]) {
       count(operationTargets[operation.kind] ??= {}, target);
     }
   }
-  return { schemas: schemas.size, features, repeated, insideItem, insideAlternative,
+  return { nonWideDrawn, nonWideExercised, schemas: schemas.size, features, repeated, insideItem, insideAlternative,
     beside: Object.fromEntries(Object.entries(beside).map(([key, entries]) => [key, [...entries].sort()])),
     operations, targets, operationTargets };
 }

@@ -9,12 +9,12 @@ import type { BorrowChoice, BorrowPart } from './composition';
  * @param context - Initial caller context including authored functions
  * @param mount - Whether replay starts unmounted
  * @param pick - Shared bounded sampler
- * @returns The state-aware replay sequence
+ * @returns The state-aware sequence and census of feature paths exercised before mixed draws
  */
 export function generateBorrowOperations(
   part: BorrowPart, initial: Record<string, unknown>, observation: string,
   context: NonNullable<ReplayScene['context']>, mount: boolean, pick: BorrowChoice,
-): ReplayOperation[] {
+) {
   const load = () => {
     part.resetState?.();
     return { kind: 'load', value: {
@@ -23,6 +23,14 @@ export function generateBorrowOperations(
   };
   const operations: ReplayOperation[] = mount ? [{ kind: 'mount' }] : [];
   operations.push(load());
+  const wide = part.drawn?.includes('wide siblings');
+  const exercised = new Set<string>();
+  // Seed 91 retained 61 frames and peaked at 3.76 GiB RSS even with the reduced nested width.
+  if (!wide) {
+    const pending = [...part.actions];
+    while (pending.length)
+      operations.push(...pending.splice(pick(pending.length), 1)[0](exercised));
+  }
   const pool: BorrowPart['actions'] = [
     ...part.actions,
     () => [{ kind: 'context', value: { ...context, show: pick(2) === 0 } }],
@@ -32,7 +40,7 @@ export function generateBorrowOperations(
     () => [{ kind: 'validate' }],
   ];
   // The 4-GiB test worker can exhaust its heap at 29 replay steps on wide forms.
-  const count = part.drawn?.includes('wide siblings') ? 3 + pick(2) : 6 + pick(4);
+  const count = wide ? 3 + pick(2) : 6 + pick(4);
   for (let index = 0; index < count; index++) {
     const available = [...pool];
     while (available.length) {
@@ -40,5 +48,5 @@ export function generateBorrowOperations(
       if (drawn.length) { operations.push(...drawn); break; }
     }
   }
-  return operations;
+  return { operations, exercisedOccurrences: exercised.size };
 }
