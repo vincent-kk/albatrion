@@ -4,6 +4,7 @@ import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { rolldown } from 'rolldown';
 
+import { transformModelValueProducers } from './transformModelValueProducers';
 import { observeOperationReplay } from './observeOperationReplay';
 import type { runDefaultReplay } from './runDefaultReplay';
 import type { ReplayProbe } from './types/ReplayProbe';
@@ -120,7 +121,10 @@ export async function buildDefaultReplay(
           return 'export {};';
         },
         transform(code, id) {
-          if (probe) code = probe.transform(code, relative(src, id));
+          const path = relative(src, id);
+          if (probe) code = probe.transform(code, path);
+          const untapped = code;
+          if (!frozen) code = transformModelValueProducers(code, path, join(here, 'recordReplayModelValue.ts'));
           if (!frozen && id === heldReplay) {
             const anchor = 'const { key } = register.member.rule;';
             if (code.split(anchor).length !== 2)
@@ -157,7 +161,7 @@ export async function buildDefaultReplay(
             return `import { observeBorrowedReplay } from ${JSON.stringify(join(here, 'observeBorrowedReplay.ts'))};
               ${code.replace(anchor, anchor + '\nobserveBorrowedReplay(pointer);')}`;
           }
-          if (id !== operation) return probe ? code : undefined;
+          if (id !== operation) return probe || code !== untapped ? code : undefined;
           tapped = true;
           return `import { observeReplay, observeReplayOutcome, observeSolvedReplay, observeLateSolve } from ${JSON.stringify(join(here, 'defaultReplayObserver.ts'))};
             ${observeOperationReplay(code, variant)}`;

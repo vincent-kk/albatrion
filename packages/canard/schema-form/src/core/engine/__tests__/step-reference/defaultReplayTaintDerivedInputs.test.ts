@@ -55,14 +55,16 @@ it('reports inputs from an evaluation even when an internal property is named ke
   ]);
 });
 
-it('reports the other internal list holding a derived input that reaches a handler', () => {
+it('reports the internal list itself when its produced model element also reaches a handler', () => {
   const judge = createTaintJudge({ schema: { type: 'object' }, value: {} });
   const input = { n: 3 };
   const compoundReadAuthority = { declaration: '/formula', inputs: [input] };
-  judge.internals.push(['solved', { cell: { compoundReadAuthority }, other: [input] }]);
-  judge.handlerCall([input]);
+  const other = [input];
+  judge.modelValue('assembleObjectValue', input);
+  judge.internals.push(['solved', { cell: { compoundReadAuthority }, other }]);
+  judge.handlerCall([input, other]);
   judge.check();
   expect(judge.crossings).toStrictEqual([
-    { step: 0, holder: 'handler 0.0', origin: 'step 0 solved.other.0' },
+    { step: 0, holder: 'handler 0.1', origin: 'step 0 solved.other' },
   ]);
 });

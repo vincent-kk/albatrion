@@ -38,17 +38,18 @@ import type { ReplayFrame, ReplayScene } from './types';
 export function runDefaultReplay(
   scene: ReplayScene,
   observe: (scene: ReplayScene) => HandedOutChannels = observeReplayHandedOut,
-  judges: { readonly taint?: boolean; readonly freeze?: boolean; readonly handedOutFirst?: true } = {},
+  judges: { readonly taint?: boolean; readonly auditModelValues?: true; readonly freeze?: boolean; readonly handedOutFirst?: true } = {},
 ) {
   let channels = judges.handedOutFirst ? observe(scene) : undefined;
   const result = replayOnce(scene);
-  const judge = judges.taint ? createTaintJudge(scene) : undefined;
+  const judge = judges.taint ? createTaintJudge(scene, judges.auditModelValues) : undefined;
   if (judge) replayOnce(judge.scene, undefined, judge);
   const proxies: ProxyFreezeCount = { proxies: 0, perRead: {}, frozen: {}, unfrozen: [], behind: {}, readingProxies: 0, layoutSources: [] };
   const frozen = judges.freeze ? replayOnce(scene, undefined, undefined, proxies) : undefined;
   return {
     ...result,
     taint: judge?.crossings,
+    modelValueAudit: judge?.modelValueAudit,
     contextMismatches: judge?.contextMismatches,
     frozen: frozen && { reports: frozen.reports, thrown: frozen.thrown, operationErrors: frozen.operationErrors, outputs: frozen.outputs, proxies },
     get handedOut() { return (channels ??= observe(scene)); },
@@ -108,6 +109,7 @@ function replayOnce(
     created: consumer?.created ?? judge?.created,
     internals: judge?.internals,
     handlerCall: judge?.handlerCall,
+    modelValue: judge?.modelValue,
     freezes,
     captured: new WeakMap(),
     references,

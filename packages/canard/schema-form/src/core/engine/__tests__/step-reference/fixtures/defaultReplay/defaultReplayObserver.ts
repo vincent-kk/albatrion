@@ -28,6 +28,8 @@ export const replayObserver: {
     /** Raw view, solved and outcome objects for the taint judge, in its own run. */
     internals?: (readonly [string, object | undefined])[];
     /** Receives the arguments of every compiled expression call and of the handler it returns, for the taint judge. */
+    /** Records each model producer return in the taint replay. */
+    modelValue?: (producer: string, value: object) => void;
     handlerCall?: (args: unknown[]) => void;
     /** Present in the freeze check's own run: each solved view is frozen as its Solve seals it. */
     freezes?: ProxyFreezeCount;

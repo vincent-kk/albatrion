@@ -13,4 +13,8 @@ Every solved and outcome own key is compared. There are currently no unit-added 
 
 ## Taint boundary
 
-The complete list of class 1 model-value exemptions is `isModelValue` in `createTaintJudge.ts`.
+An object is a model value iff it is caller-supplied data or the return of a listed model-value producer (entry copy and the projection, source, merge, load-protection, array-verb, and publish value builders), or is reachable from one through plain data; no listed producer may return an engine container.
+
+The judge marks M (closed over plain data) on every listed producer's return, ignoring primitives, and reports a handed-out object reachable from the channels iff it is in none of M and classes 2 to 4.
+
+The complete producer registration is in `modelValueProducers.ts`. The publication sharing taps only model-value call sites. Package-owned shared empty containers retain their own identities in the crossing report.

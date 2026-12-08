@@ -1,48 +1,9 @@
+import { EMPTY_ARRAY, EMPTY_OBJECT } from '@winglet/common-utils/constant';
+
+import { createReplayModelValues } from './createReplayModelValues';
+import { readReplayEngineContainer } from './readReplayEngineContainer';
+import type { ReplayModelValueAudit } from './types/ReplayModelValueAudit';
 import type { ReplayScene } from './types';
-
-/** A field reading: it has a lifetime, a context and a rank. */
-const isReading = (holder: object) => ['instance', 'context', 'rank'].every((key) => Reflect.has(holder, key));
-/** A stored source: a binding with a slot and a template, and no context. */
-const isSource = (holder: object) =>
-  Reflect.has(holder, 'slot') && Reflect.has(holder, 'template') && !Reflect.has(holder, 'context');
-/** A terminal-source holder in a reading or in the linked terminalSources maps. */
-const isTerminalSource = (path: string) =>
-  path.endsWith('.terminalSource') || /\.terminalSources(?:\.__successor__)*\{[^{}]*\}$/.test(path);
-/** A reading's handler context. */
-const isReadingContext = (holder: object, path: string) => path.endsWith('.context') && Reflect.has(holder, 'dataPath');
-/** A solved view or a baseline: its `output` is the root output, from which its readings' outputs are read. */
-const isView = (holder: object) => Reflect.has(holder, 'fields') && Reflect.has(holder, 'output') && !Reflect.has(holder, 'instance');
-/** An operation outcome, the holder of `arrayResult`. */
-const isOutcome = (holder: object) => Reflect.has(holder, 'kind') && Reflect.has(holder, 'reports');
-
-/**
- * Whether `holder[key]` is a model value (class 1): the caller's data and the engine's product, judged by its
- * holder: `value`, `localOutput`, `output` and `layoutSource` (the raw source a split layout reads, as in
- * freezeSealedView's modelValueKeys) of a reading; a view's `output` (collectSolvedView's root output); a
- * source's `value`, its raw `object` container and the values of its raw array extras; a branch shape's
- * `opening.value` (typed ModelValue in candidateBranch.ts); `parentValue` and `rootValue` of a reading's context and
- * the `rootValue` its anchor holds; an outcome's `arrayResult`; `settings.default`; `terminalSource.value`; and a
- * load's raw `defaults`.
- * An element of a derived key's inputs (published outputs or the caller's context) is a model value.
- * @param holder - The object holding the property
- * @param key - Its name
- * @param path - The internal path of the holder
- * @param derivedInputs - Inputs arrays owned by the derived comparison keys seen in the replay
- * @returns True when the value is not collected as taint
- */
-const isModelValue = (holder: object, key: string, path: string, derivedInputs: WeakSet<object>) =>
-  (['value', 'localOutput', 'output', 'layoutSource'].includes(key) && isReading(holder)) ||
-  (key === 'output' && isView(holder)) ||
-  (key === 'value' && (isSource(holder) || isTerminalSource(path) || /\.rawExtras\.\d+$/.test(path) ||
-    path.endsWith('.shape.opening'))) ||
-  (key === 'object' && isSource(holder) && Reflect.get(holder, 'rawContainer') === 'object') ||
-  ((key === 'parentValue' || key === 'rootValue') && isReadingContext(holder, path)) ||
-  // CheckpointReadings' anchor holds the rootValue every local reading context answers with.
-  (key === 'rootValue' && path.endsWith('.__anchor__')) ||
-  (key === 'arrayResult' && isOutcome(holder)) ||
-  (key === 'default' && path.endsWith('.settings')) ||
-  (key === 'defaults' && Reflect.has(holder, 'scopes')) ||
-  (derivedInputs.has(holder) && /^(?:0|[1-9]\d*)$/.test(key));
 
 /** One handed-out object that is also reachable from the view, solved or outcome channels. */
 export interface TaintCrossing {
@@ -57,23 +18,26 @@ export interface TaintCrossing {
 /**
  * The taint judge of rule B1: only model values, authored objects, effective schemas and the caller's own context
  * may reach a consumer from the view, solved and outcome channels. Authored objects (class 2) are collected from
- * the input schema and the blueprint before mounting, and the caller's context (class 4) and data from the scene;
- * class 1 is excluded by property (isModelValue); class 3 is every object reachable from a reading's
+ * the input schema and the blueprint before mounting. Class 4 is the caller's context, and class 1 is
+ * identified by caller data and producer references. Class 3 is every object reachable from a reading's
  * `effectiveSchema`, its `.schema` included, allowed before the channels are collected. Every function in the
  * scene's schema is wrapped so its arguments are walked; every node is subscribed at creation so each raw payload is
  * walked. Node properties are walked deeply, `__runtime__` included except its `settlementState`; other
  * nodes are walked as nodes, not through a property.
  * @param scene - The replay scene to judge
+ * @param collectProvenance - Whether to retain evidence of producer returns, exemptions and shared constants
  * @returns The scene to replay, with wrapped functions, and the judge's hooks
  */
-export function createTaintJudge(scene: ReplayScene) {
+export function createTaintJudge(scene: ReplayScene, collectProvenance?: true) {
+  const audit: ReplayModelValueAudit | undefined = collectProvenance
+    ? { returns: {}, exemptions: [], containers: [], constants: [] } : undefined;
+  const modelValues = createReplayModelValues(audit);
   const allowed = new WeakSet<object>();
   const handlerArguments: unknown[][] = [];
   const reports: unknown[] = [];
   const payloads: unknown[] = [];
   const internals: (readonly [string, object | undefined])[] = [];
   const origins = new WeakMap<object, string>();
-  const derivedInputs = new WeakSet<object>();
   const nodes: object[] = [];
   const crossings: TaintCrossing[] = [];
   let step = 0;
@@ -137,9 +101,12 @@ export function createTaintJudge(scene: ReplayScene) {
   };
   allow(judged.schema);
   allow(judged.context);
-  allow(judged.value);
+  modelValues.markCallerData(judged.value);
   // A context operation's value is the caller's context (class 4) as much as the mount's is.
-  for (const operation of judged.operations ?? []) if (operation.kind === 'context') allow(operation.value);
+  for (const operation of judged.operations ?? []) {
+    if (operation.kind === 'context') allow(operation.value);
+    else if ('value' in operation) modelValues.markCallerData(operation.value);
+  }
   let isNode: (value: object) => boolean = () => false;
   const allowSchemas = (value: unknown, visited: WeakSet<object>) => {
     if (!value || typeof value !== 'object' || allowed.has(value) || visited.has(value) || isNode(value)) return;
@@ -154,22 +121,20 @@ export function createTaintJudge(scene: ReplayScene) {
   };
   const collect = (value: unknown, path: string) => {
     if (!value || typeof value !== 'object' || allowed.has(value) || origins.has(value) || isNode(value)) return;
+    const producer = modelValues.producers.get(value);
+    if (producer && !audit) return;
+    if (producer && audit && readReplayEngineContainer(value, path))
+      audit.containers.push({ producer, origin: path });
     origins.set(value, path);
-    const keys = Reflect.ownKeys(value);
-    if (keys.length === 2 && keys.includes('declaration') && keys.includes('inputs') &&
-        typeof Reflect.get(value, 'declaration') === 'string') {
-      const inputs: unknown = Reflect.get(value, 'inputs');
-      if (Array.isArray(inputs)) derivedInputs.add(inputs);
-    }
     // A collection's entries, then its own properties: a subclass keeps its internals there.
     if (value instanceof Map) {
       let index = 0;
       for (const [key, item] of value) { collect(key, `${path}{key ${index}}`); collect(item, `${path}{${String(key)}}`); index++; }
     }
     if (value instanceof Set) { let index = 0; for (const item of value) collect(item, `${path}{${index++}}`); }
-    for (const key of keys) {
+    for (const key of Reflect.ownKeys(value)) {
       const name = String(key);
-      if (name === 'effectiveSchema' || isModelValue(value, name, path, derivedInputs)) continue;
+      if (name === 'effectiveSchema') continue;
       collect(Reflect.get(value, key), `${path}.${name}`);
     }
   };
@@ -177,7 +142,18 @@ export function createTaintJudge(scene: ReplayScene) {
     if (!value || typeof value !== 'object' || allowed.has(value) || isNode(value)) return;
     // A crossing is recorded at every holder that reaches it, so the report does not depend on walk order.
     const origin = origins.get(value);
-    if (origin !== undefined) { crossings.push({ step, holder, origin }); return; }
+    const producer = modelValues.producers.get(value);
+    if (producer) {
+      if (origin !== undefined && audit) audit.exemptions.push({ step, holder, origin, producer });
+      return;
+    }
+    if (origin !== undefined) {
+      const crossing = { step, holder, origin };
+      if (audit && (value === EMPTY_OBJECT || value === EMPTY_ARRAY))
+        audit.constants.push({ ...crossing, constant: value === EMPTY_OBJECT ? 'EMPTY_OBJECT' : 'EMPTY_ARRAY' });
+      crossings.push(crossing);
+      return;
+    }
     if (seen.has(value)) return;
     seen.add(value);
     if (value instanceof Map) for (const [key, item] of value) { walk(key, `${holder}{key}`, seen); walk(item, `${holder}{${String(key)}}`, seen); }
@@ -200,6 +176,8 @@ export function createTaintJudge(scene: ReplayScene) {
   };
   return {
     scene: judged,
+    modelValue: modelValues.markProduced,
+    modelValueAudit: audit,
     internals,
     crossings,
     contextMismatches,
