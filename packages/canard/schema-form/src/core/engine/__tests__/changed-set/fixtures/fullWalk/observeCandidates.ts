@@ -19,7 +19,7 @@ interface HeldFacts {
 }
 
 /** The candidate set V0 of design section 2 step 3, taken when the view starts. */
-interface Candidates {
+export interface Candidates {
   readonly pointers: Set<string>;
   readonly slots: Set<string>;
 }
@@ -157,17 +157,23 @@ export async function observeCandidates(
   return { heldSolves, changed, outside, differences };
 }
 
+/** One cause of the frame rule, named so that a judge can drop it and see which scenes need it. */
+export type FrameCause = 'lifetime' | 'notLive' | 'advanceValue' | 'container' | 'arrayLength' | 'all';
+
 /**
  * The pointers the incremental walk visits: V0 (a not live candidate included), then every
  * occurrence below an S-visit, then the children an array edge reaches. A candidate pointer with
  * no live reading (a not live or departed occurrence) S-visits.
+ * @param dropped - Mutation: the frame rule without this cause, or without any cause; absent, the whole rule
  */
-function readReached(
+export function readReached(
   fields: ReadonlyMap<InstanceId, FieldReading>,
   heldByPointer: ReadonlyMap<string, FieldReading>,
   candidates: Candidates,
   product: ProductView,
+  dropped?: FrameCause,
 ): Pick<ReadonlySet<string>, 'has'> {
+  const isDropped = (cause: FrameCause) => dropped === cause || dropped === 'all';
   const overwriting = new Set(
     product.derivedAdvance.filter((advance) => 'value' in advance).map(({ instance }) => instance),
   );
@@ -181,16 +187,20 @@ function readReached(
     visited.add(pointer);
   }
   const livePointers = new Set(pointerOf.values());
-  for (const pointer of candidates.pointers) if (!livePointers.has(pointer)) sRoots.push(pointer);
+  if (!isDropped('notLive'))
+    for (const pointer of candidates.pointers) if (!livePointers.has(pointer)) sRoots.push(pointer);
   for (const reading of readings) {
     const pointer = pointerOf.get(reading)!;
     if (!visited.has(pointer)) continue;
     const before = heldByPointer.get(pointer);
-    const sVisits = !before || before.instance !== reading.instance || overwriting.has(reading.instance) ||
-      isContainer(before.output) !== isContainer(reading.output) ||
-      isContainer(before.localOutput) !== isContainer(reading.localOutput);
+    const sVisits =
+      (!isDropped('lifetime') && (!before || before.instance !== reading.instance)) ||
+      (!isDropped('advanceValue') && overwriting.has(reading.instance)) ||
+      (!isDropped('container') && before !== undefined &&
+        (isContainer(before.output) !== isContainer(reading.output) ||
+          isContainer(before.localOutput) !== isContainer(reading.localOutput)));
     if (sVisits) sRoots.push(pointer);
-    else
+    else if (before && !isDropped('arrayLength'))
       for (const member of ['output', 'localOutput'] as const) {
         const left = before[member];
         const right = reading[member];
