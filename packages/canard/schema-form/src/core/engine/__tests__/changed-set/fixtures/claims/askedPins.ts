@@ -1,8 +1,8 @@
 /**
  * Pinned records of askedClose.test.ts and askedScenes.test.ts, read from runs on the present engine
- * at 1a4822d0b (design-s3-kept-and-close-2.md runs 1 to 6). X9 records a defect of the present
- * engine (journal.departed misses the departures of a two-layout Solve) and X5 records its premise
- * as not reached; their test titles say so.
+ * at 1a4822d0b (design-s3-kept-and-close-2.md runs 1 to 6). X9's journal.departed names the
+ * departures of a two-layout Solve by their preceding pointer, and X5 records its premise as not
+ * reached; their test titles say so.
  */
 export const ASKED_PINS: {
   readonly families: Record<string, unknown>;
@@ -2482,8 +2482,11 @@ export const ASKED_PINS: {
             "#6 /shrinks/1",
             "#7 /shrinks/2"
           ],
-          "journalDeparted": [],
-          "journalDepartedSizes": "product end 0 frozen end 0"
+          "journalDeparted": [
+            "/shrinks/1",
+            "/shrinks/2"
+          ],
+          "journalDepartedSizes": "product end 2 frozen end 2"
         },
         {
           "label": "2 /n <- 0 solve 1",
@@ -2549,8 +2552,11 @@ export const ASKED_PINS: {
             "#8 /grows/1",
             "#9 /grows/2"
           ],
-          "journalDeparted": [],
-          "journalDepartedSizes": "product end 0 frozen end 0"
+          "journalDeparted": [
+            "/grows/1",
+            "/grows/2"
+          ],
+          "journalDepartedSizes": "product end 2 frozen end 2"
         }
       ]
     },

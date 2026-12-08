@@ -113,10 +113,14 @@ export class CheckpointRows {
    * Open directories at the selected version or start them unoccupied on the first layout.
    * @param __previous__ - Sealed base with addresses shared by surviving occurrences
    * @param __journal__ - Receives the lifetimes this directory's publication enters, moves and retires
+   * @param __opened__ - The directory the Solve opened on, whose rows still carry the readings of
+   * the lifetimes the close retires; an earlier layout of the Solve may have re-recorded those rows
+   * in `__previous__` without their reading
    */
   constructor(
     private readonly __previous__?: CheckpointVersion,
     private readonly __journal__?: SolveJournalDraft,
+    private readonly __opened__: CheckpointVersion | undefined = __previous__,
   ) {
     this.__rows__ = (__previous__?.rows ?? new PageVersion<CheckpointRow>()).edit();
     this.__children__ = (__previous__?.children ?? new PageVersion<number>()).edit();
@@ -499,7 +503,8 @@ export class CheckpointRows {
         const instance = previous.order.read(ordinal);
         if (instance !== undefined && !this.__published__.has(instance)) {
           const address = this.__live__.read(instance);
-          const departed = address === undefined ? undefined : previous.rows.read(address)?.reading;
+          const opened = this.__opened__?.live.read(instance);
+          const departed = opened === undefined ? undefined : this.__opened__?.rows.read(opened)?.reading;
           if (departed?.instance === instance) this.__journal__?.departed.add(departed.context.dataPath);
           const row = address === undefined ? undefined : this.__rows__.read(address);
           if (address !== undefined && row?.reading?.instance === instance) {
