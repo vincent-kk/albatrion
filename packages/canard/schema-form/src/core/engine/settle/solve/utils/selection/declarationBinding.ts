@@ -32,15 +32,22 @@ export function readDeclarationBinding(
   return declaration[OWN_DECLARATION] ?? declaration;
 }
 
-/** Reconstruct a canonical bound declaration when an observer asks for one. */
+/**
+ * Reconstruct a canonical bound declaration when an observer asks for one. It carries its binding
+ * as provenance, as a declaration bound at projection does, so a declaration rebuilt from a row
+ * equals the one its occurrence held.
+ * @param binding - A row's compact handle or a synthetic contribution
+ * @returns The bound declaration
+ */
 export function expandDeclarationBinding(
   binding: DeclarationBinding,
 ): BoundDeclaration {
-  return 'authored' in binding
-    ? bindOwnDeclaration(
-        binding.authored,
-        { pointer: binding.pointer, parent: binding.gateParent },
-        binding.typeAnchor,
-      )
-    : binding;
+  if (!('authored' in binding)) return binding;
+  const declaration = bindOwnDeclaration(
+    binding.authored,
+    { pointer: binding.pointer, parent: binding.gateParent },
+    binding.typeAnchor,
+  );
+  Object.defineProperty(declaration, OWN_DECLARATION, { value: binding });
+  return declaration;
 }
