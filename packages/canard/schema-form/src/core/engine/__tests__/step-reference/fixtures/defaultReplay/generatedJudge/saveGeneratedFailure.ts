@@ -36,6 +36,9 @@ export function saveGeneratedFailure(
           replay: readGeneratedReplayArtifact(arms[arm]),
         }, { depth: null, maxArrayLength: null, maxStringLength: null }) + '\n');
   }
-  const channels = [...new Set(original.map(({ channel }) => channel))];
-  return new Error(`${name}\nOriginal failing channels: ${channels.join(", ")}\n${literal}\nDiffering operands in the reduced replay:\n${formatBorrowReplayLiteral(reduced)}`);
+  const paths = new Map<string, string>();
+  for (const { channel, path } of original)
+    if (!paths.has(channel)) paths.set(channel, path || '/');
+  const locations = [...paths].map(([channel, path]) => `  ${channel} at ${path}`);
+  return new Error(`${name}\nOriginal failing channels: \n${locations.join('\n')}\n${literal}\nDiffering operands in the reduced replay:\n${formatBorrowReplayLiteral(reduced)}`);
 }
