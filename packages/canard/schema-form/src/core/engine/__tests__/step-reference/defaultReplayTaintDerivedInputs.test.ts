@@ -41,3 +41,28 @@ it('reports a handler that receives the internal derived key object itself', () 
     { step: 0, holder: 'handler 0.0', origin: 'step 0 solved.memory.derivedKey' },
   ]);
 });
+
+it('reports inputs from an evaluation even when an internal property is named key', () => {
+  const judge = createTaintJudge({ schema: { type: 'object' }, value: {} });
+  const input = { n: 3 };
+  const decoy = { n: 4 };
+  judge.internals.push(['solved', { evaluation: { inputs: [input], key: { inputs: [decoy] } } }]);
+  judge.handlerCall([input, decoy]);
+  judge.check();
+  expect(judge.crossings).toStrictEqual([
+    { step: 0, holder: 'handler 0.0', origin: 'step 0 solved.evaluation.inputs.0' },
+    { step: 0, holder: 'handler 0.1', origin: 'step 0 solved.evaluation.key.inputs.0' },
+  ]);
+});
+
+it('reports the other internal list holding a derived input that reaches a handler', () => {
+  const judge = createTaintJudge({ schema: { type: 'object' }, value: {} });
+  const input = { n: 3 };
+  const compoundReadAuthority = { declaration: '/formula', inputs: [input] };
+  judge.internals.push(['solved', { cell: { compoundReadAuthority }, other: [input] }]);
+  judge.handlerCall([input]);
+  judge.check();
+  expect(judge.crossings).toStrictEqual([
+    { step: 0, holder: 'handler 0.0', origin: 'step 0 solved.other.0' },
+  ]);
+});
