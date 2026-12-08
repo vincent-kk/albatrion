@@ -95,8 +95,7 @@ export function createTaintJudge(scene: ReplayScene, collectProvenance?: true) {
     }),
   };
   const allow = (value: unknown) => {
-    if (!value || value === EMPTY_ARRAY ||
-        (typeof value !== 'object' && typeof value !== 'function') || allowed.has(value)) return;
+    if (!value || (typeof value !== 'object' && typeof value !== 'function') || allowed.has(value)) return;
     allowed.add(value);
     if (value instanceof Map) for (const [key, item] of value) { allow(key); allow(item); }
     else if (value instanceof Set) for (const item of value) allow(item);
