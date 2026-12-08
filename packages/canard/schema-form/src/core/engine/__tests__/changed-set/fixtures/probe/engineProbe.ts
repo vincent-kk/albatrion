@@ -36,8 +36,11 @@ export const engineProbe: {
   onOperation?: (state: SettlementState, input: SettlementInput) => void;
   /** Called when an operation starts. */
   onOperationStart?: (input: SettlementInput) => void;
-  /** Called with the changed record paths handed to the delivery queue. */
-  onDelivery?: (changedPaths: readonly string[]) => void;
+  /** Called with the changed record paths handed to the delivery queue, and the set itself. */
+  onDelivery?: (
+    changedPaths: readonly string[],
+    changedNodes: ReadonlySet<object>,
+  ) => void;
 } = {};
 
 /** Remove every listener so that one test's observations never reach another's. */

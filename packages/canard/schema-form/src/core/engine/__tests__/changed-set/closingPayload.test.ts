@@ -1,11 +1,15 @@
 // Design 4 section 5 scene d: the closing payload. In every Solve of corpus K the view's map
 // `terminalSources` holds exactly the payload of each live reading with `terminalSource`, by
 // slot; on facts s2c the committed readings differ from a fresh Solve only by that member; the
-// host's committed source after the close and the reviewer's closing scenes are pinned.
+// host's committed source after the close and the reviewer's closing scenes are pinned. Scene X
+// pins the operation after the close with and without the committed payload; scene Y pins hosts
+// whose reading could be kept across Solves and operations while carrying a payload.
 import { describe, expect, it, vi } from 'vitest';
 
 import { createCorpus } from './fixtures/corpus/createCorpus';
+import { mountForm } from './fixtures/corpus/mountForm';
 import type { CorpusScene } from './fixtures/corpus/types';
+import { requireAt, writeAt } from './fixtures/corpus/writeAt';
 import { observeFixedPoint } from './fixtures/fixedPoint/observeFixedPoint';
 import { createTerminalScenes } from './fixtures/terminal/createTerminalScenes';
 import {
@@ -19,6 +23,39 @@ await vi.hoisted(() => import('./fixtures/probe/installEngineProbe'));
 /** Each judgment of a working write: address, staged payload, earlier writes of the step, verdict. */
 const misfitJudgments = vi.hoisted((): string[] => []);
 
+/** Each keep decision whose predecessor or current field carries a payload, with its verdict. */
+const keepDecisions = vi.hoisted((): string[] => []);
+
+/** Every keep decision by pointer, so that a probe that never runs is visible. */
+const keepCalls = vi.hoisted((): string[] => []);
+
+vi.mock(
+  '../../settle/solve/utils/view/canKeepScalarReading',
+  async (importOriginal) => {
+    const actual =
+      await importOriginal<
+        typeof import('../../settle/solve/utils/view/canKeepScalarReading')
+      >();
+    const canKeepScalarReading: typeof actual.canKeepScalarReading = (
+      previous,
+      field,
+      ...rest
+    ) => {
+      const keeps = actual.canKeepScalarReading(previous, field, ...rest);
+      keepCalls.push(`${field.pointer || '/'} ${keeps ? 'kept' : 'rebuilt'}`);
+      if (previous.terminalSource || field.terminalSource)
+        keepDecisions.push(
+          `${field.pointer || '/'} previous terminalSource ${previous.terminalSource ? JSON.stringify(previous.terminalSource.value) : 'absent'}, field terminalSource ${field.terminalSource ? JSON.stringify(field.terminalSource.value) : 'absent'}, ${keeps ? 'kept' : 'rebuilt'}`,
+        );
+      return keeps;
+    };
+    return { ...actual, canKeepScalarReading };
+  },
+);
+
+/** Each judgment with whether the branch reading the committed `terminalSource` decided it. */
+const misfitBranches = vi.hoisted((): string[] => []);
+
 vi.mock(
   '../../settle/operation/utils/writes/readWorkingMisfit',
   async (importOriginal) => {
@@ -26,6 +63,9 @@ vi.mock(
       await importOriginal<
         typeof import('../../settle/operation/utils/writes/readWorkingMisfit')
       >();
+    const { isWithinPath } = await import(
+      '../../settle/utils/readings/isWithinPath'
+    );
     const readWorkingMisfit: typeof actual.readWorkingMisfit = (
       step,
       source,
@@ -37,6 +77,15 @@ vi.mock(
           : step.baseline.fields.get(source.instance);
       misfitJudgments.push(
         `/${source.path.join('/')} staged ${field?.terminalSource ? JSON.stringify(field.terminalSource.value) : 'absent'}, ${step.applied.length} earlier, ${isMisfit ? 'misfit' : 'fits'}`,
+      );
+      // Mirrors the guards before and at the terminalSource branch of the judge.
+      const takesTerminalBranch =
+        field !== undefined &&
+        step.applied.length > 0 &&
+        !!field.terminalSource &&
+        !step.applied.some(({ path }) => isWithinPath(path, source.path));
+      misfitBranches.push(
+        `/${source.path.join('/')} committed terminalSource ${field?.terminalSource ? JSON.stringify(field.terminalSource.value) : 'absent'}, ${step.applied.length} earlier, terminal branch ${takesTerminalBranch ? 'taken' : 'not taken'}, ${isMisfit ? 'misfit' : 'fits'}`,
       );
       return isMisfit;
     };
@@ -167,4 +216,770 @@ const SAMPLES: Readonly<Record<string, readonly string[]>> = {
     '1 /on <- true operation 1 /c source {"storage":"split","rawContainer":"object","object":{}}, committed absent',
     '1 /on <- true inactiveValues [{"path":"/c/k","value":"a"}]',
   ],
+};
+
+/** The host of facts s2c, rebuilt here so the scenes below own their schema. */
+const closingHost = {
+  type: 'object',
+  properties: { k: { type: 'string' } },
+  allOf: [{ controls: { active: '../on' }, options: { terminal: true } }],
+} as const;
+
+/** What the third write of a next-operation scene leaves for a consumer and for the judge. */
+interface NextOperationRecord {
+  /** Committed reading of `/c` at the end of the operation before the last one. */
+  readonly before: string;
+  /** Probe samples of `/c` per Solve and per operation. */
+  readonly samples: readonly string[];
+  /** Judgments of the working writes, with the terminalSource branch. */
+  readonly judgments: readonly string[];
+  /** Event types delivered to `/c` and to the root during the third operation. */
+  readonly events: readonly string[];
+  /** Public values after the third operation. */
+  readonly values: string;
+  /** Map against readings differences over every Solve. */
+  readonly differences: readonly string[];
+}
+
+/**
+ * Scene X: load, close `/c` with `/on <- true`, optionally write `/other`, then write `/c`.
+ * @param written - Value of the last write to `/c`
+ * @param between - Whether the unrelated `/other <- 'y'` runs before the last write
+ * @param injected - Whether the last operation is `/go <- true`, whose injection writes
+ *   `/other <- 'z'` and then `/c` in one reaction step, so `/c` is judged after one earlier write
+ * @returns What the last operation shows
+ */
+const runNextOperation = async (
+  written: unknown,
+  between: boolean,
+  injected: boolean,
+): Promise<NextOperationRecord> => {
+  const events: string[] = [];
+  let values = '';
+  const scene: CorpusScene = {
+    name: `next operation writes ${JSON.stringify(written)}${between ? ' after /other' : ''}${injected ? ' by injection' : ''}`,
+    mount: () =>
+      mountForm(
+        {
+          type: 'object',
+          properties: {
+            on: { type: 'boolean' },
+            go: {
+              type: 'boolean',
+              controls: {
+                injectTo: (value: unknown) =>
+                  value === true ? { '../other': 'z', '../c': written } : {},
+              },
+            },
+            c: closingHost,
+            other: { type: 'string' },
+          },
+        },
+        { on: false, c: { k: 'a' }, other: 'x' },
+      ),
+    steps: [
+      writeAt('/on', true),
+      ...(between ? [writeAt('/other', 'y')] : []),
+      [
+        injected ? '/go <- true' : `/c <- ${JSON.stringify(written)}`,
+        (root) => {
+          misfitBranches.length = 0;
+          const host = requireAt(root, '/c');
+          host.subscribe((event?: { type?: number }) =>
+            events.push(`/c ${event?.type}`),
+          );
+          root.subscribe((event?: { type?: number }) =>
+            events.push(`/ ${event?.type}`),
+          );
+          if (injected) requireAt(root, '/go').setValue(true);
+          else host.setValue(written);
+          values = `/c ${JSON.stringify(host.value)}, / ${JSON.stringify(root.value)}`;
+        },
+      ],
+    ],
+  };
+  misfitBranches.length = 0;
+  const { samples, differences } = await observeTerminal(scene, {
+    sampled: ['/c'],
+  });
+  const last = between ? 3 : 2;
+  return {
+    before: samples
+      .filter(
+        (line) => line.startsWith(`${last - 1} `) && / operation /.test(line),
+      )
+      .join('; '),
+    samples: samples.filter((line) => line.startsWith(`${last} `)),
+    judgments: [...misfitBranches],
+    events,
+    values,
+    differences,
+  };
+};
+
+/**
+ * What a consumer of the last operation observes: Solves run, committed source, reading and
+ * output of `/c`, events and public values, with the step prefix, the committed payload and the
+ * unrelated `/other` value set aside.
+ * @param record - One recorded last operation
+ * @returns The comparable part
+ */
+const readConsumerView = (record: NextOperationRecord) => ({
+  samples: record.samples.map((line) =>
+    line
+      .replace(/^\d+ \S+ <- \S+ /, '')
+      .replace(/ terminalSource \S+ output/, ' output'),
+  ),
+  events: record.events,
+  values: record.values.replace(/"other":"\w"/, '"other":_'),
+});
+
+/** Scene X per variant: the last operation without and with the unrelated operation before it. */
+const NEXT_OPERATION: Readonly<Record<string, unknown>> = {
+  'equal to the payload': {
+    direct: {
+      before:
+        '1 /on <- true operation 1 /c source {"storage":"whole","value":{"k":"a"}}, committed terminal terminalSource {"value":{"k":"a"}} output {"k":"a"}',
+      samples: [
+        '2 /c <- {"k":"a"} operation 1 /c source {"storage":"whole","value":{"k":"a"}}, committed terminal terminalSource {"value":{"k":"a"}} output {"k":"a"}',
+        '2 /c <- {"k":"a"} inactiveValues []',
+      ],
+      judgments: [
+        '/c committed terminalSource {"k":"a"}, 0 earlier, terminal branch not taken, fits',
+      ],
+      events: [],
+      values: '/c {"k":"a"}, / {"on":true,"c":{"k":"a"},"other":"x"}',
+      differences: [],
+    },
+    after: {
+      before:
+        '2 /other <- "y" operation 1 /c source {"storage":"whole","value":{"k":"a"}}, committed terminal terminalSource absent output {"k":"a"}',
+      samples: [
+        '3 /c <- {"k":"a"} operation 1 /c source {"storage":"whole","value":{"k":"a"}}, committed terminal terminalSource absent output {"k":"a"}',
+        '3 /c <- {"k":"a"} inactiveValues []',
+      ],
+      judgments: [
+        '/c committed terminalSource absent, 0 earlier, terminal branch not taken, fits',
+      ],
+      events: [],
+      values: '/c {"k":"a"}, / {"on":true,"c":{"k":"a"},"other":"y"}',
+      differences: [],
+    },
+  },
+  'equal to the payload by injection': {
+    direct: {
+      before:
+        '1 /on <- true operation 1 /c source {"storage":"whole","value":{"k":"a"}}, committed terminal terminalSource {"value":{"k":"a"}} output {"k":"a"}',
+      samples: [
+        '2 /go <- true solve 1 /c live, strategy terminal, staged absent',
+        '2 /go <- true solve 2 /c live, strategy terminal, staged absent',
+        '2 /go <- true operation 1 /c source {"storage":"whole","value":{"k":"a"}}, committed terminal terminalSource absent output {"k":"a"}',
+        '2 /go <- true inactiveValues []',
+      ],
+      judgments: [
+        '/go committed terminalSource absent, 0 earlier, terminal branch not taken, fits',
+        '/other committed terminalSource absent, 0 earlier, terminal branch not taken, fits',
+        '/c committed terminalSource absent, 1 earlier, terminal branch not taken, fits',
+      ],
+      events: ['/ 8196'],
+      values: '/c {"k":"a"}, / {"on":true,"go":true,"c":{"k":"a"},"other":"z"}',
+      differences: [],
+    },
+    after: {
+      before:
+        '2 /other <- "y" operation 1 /c source {"storage":"whole","value":{"k":"a"}}, committed terminal terminalSource absent output {"k":"a"}',
+      samples: [
+        '3 /go <- true solve 1 /c live, strategy terminal, staged absent',
+        '3 /go <- true solve 2 /c live, strategy terminal, staged absent',
+        '3 /go <- true operation 1 /c source {"storage":"whole","value":{"k":"a"}}, committed terminal terminalSource absent output {"k":"a"}',
+        '3 /go <- true inactiveValues []',
+      ],
+      judgments: [
+        '/go committed terminalSource absent, 0 earlier, terminal branch not taken, fits',
+        '/other committed terminalSource absent, 0 earlier, terminal branch not taken, fits',
+        '/c committed terminalSource absent, 1 earlier, terminal branch not taken, fits',
+      ],
+      events: ['/ 8196'],
+      values: '/c {"k":"a"}, / {"on":true,"go":true,"c":{"k":"a"},"other":"z"}',
+      differences: [],
+    },
+  },
+  'another object': {
+    direct: {
+      before:
+        '1 /on <- true operation 1 /c source {"storage":"whole","value":{"k":"a"}}, committed terminal terminalSource {"value":{"k":"a"}} output {"k":"a"}',
+      samples: [
+        '2 /c <- {"k":"b"} solve 1 /c live, strategy terminal, staged absent',
+        '2 /c <- {"k":"b"} operation 1 /c source {"storage":"whole","value":{"k":"b"}}, committed terminal terminalSource absent output {"k":"b"}',
+        '2 /c <- {"k":"b"} inactiveValues []',
+      ],
+      judgments: [
+        '/c committed terminalSource {"k":"a"}, 0 earlier, terminal branch not taken, fits',
+      ],
+      events: ['/ 8196', '/c 8196'],
+      values: '/c {"k":"b"}, / {"on":true,"c":{"k":"b"},"other":"x"}',
+      differences: [],
+    },
+    after: {
+      before:
+        '2 /other <- "y" operation 1 /c source {"storage":"whole","value":{"k":"a"}}, committed terminal terminalSource absent output {"k":"a"}',
+      samples: [
+        '3 /c <- {"k":"b"} solve 1 /c live, strategy terminal, staged absent',
+        '3 /c <- {"k":"b"} operation 1 /c source {"storage":"whole","value":{"k":"b"}}, committed terminal terminalSource absent output {"k":"b"}',
+        '3 /c <- {"k":"b"} inactiveValues []',
+      ],
+      judgments: [
+        '/c committed terminalSource absent, 0 earlier, terminal branch not taken, fits',
+      ],
+      events: ['/ 8196', '/c 8196'],
+      values: '/c {"k":"b"}, / {"on":true,"c":{"k":"b"},"other":"y"}',
+      differences: [],
+    },
+  },
+  'another object by injection': {
+    direct: {
+      before:
+        '1 /on <- true operation 1 /c source {"storage":"whole","value":{"k":"a"}}, committed terminal terminalSource {"value":{"k":"a"}} output {"k":"a"}',
+      samples: [
+        '2 /go <- true solve 1 /c live, strategy terminal, staged absent',
+        '2 /go <- true solve 2 /c live, strategy terminal, staged absent',
+        '2 /go <- true operation 1 /c source {"storage":"whole","value":{"k":"b"}}, committed terminal terminalSource absent output {"k":"b"}',
+        '2 /go <- true inactiveValues []',
+      ],
+      judgments: [
+        '/go committed terminalSource absent, 0 earlier, terminal branch not taken, fits',
+        '/other committed terminalSource absent, 0 earlier, terminal branch not taken, fits',
+        '/c committed terminalSource absent, 1 earlier, terminal branch not taken, fits',
+      ],
+      events: ['/ 8196', '/c 8196'],
+      values: '/c {"k":"b"}, / {"on":true,"go":true,"c":{"k":"b"},"other":"z"}',
+      differences: [],
+    },
+    after: {
+      before:
+        '2 /other <- "y" operation 1 /c source {"storage":"whole","value":{"k":"a"}}, committed terminal terminalSource absent output {"k":"a"}',
+      samples: [
+        '3 /go <- true solve 1 /c live, strategy terminal, staged absent',
+        '3 /go <- true solve 2 /c live, strategy terminal, staged absent',
+        '3 /go <- true operation 1 /c source {"storage":"whole","value":{"k":"b"}}, committed terminal terminalSource absent output {"k":"b"}',
+        '3 /go <- true inactiveValues []',
+      ],
+      judgments: [
+        '/go committed terminalSource absent, 0 earlier, terminal branch not taken, fits',
+        '/other committed terminalSource absent, 0 earlier, terminal branch not taken, fits',
+        '/c committed terminalSource absent, 1 earlier, terminal branch not taken, fits',
+      ],
+      events: ['/ 8196', '/c 8196'],
+      values: '/c {"k":"b"}, / {"on":true,"go":true,"c":{"k":"b"},"other":"z"}',
+      differences: [],
+    },
+  },
+  'a misfit': {
+    direct: {
+      before:
+        '1 /on <- true operation 1 /c source {"storage":"whole","value":{"k":"a"}}, committed terminal terminalSource {"value":{"k":"a"}} output {"k":"a"}',
+      samples: [
+        '2 /c <- "text" solve 1 /c live, strategy terminal, staged absent, misfit',
+        '2 /c <- "text" operation 1 /c source {"storage":"whole","value":"text"}, committed terminal misfit terminalSource absent output absent',
+        '2 /c <- "text" inactiveValues []',
+      ],
+      judgments: [
+        '/c committed terminalSource {"k":"a"}, 0 earlier, terminal branch not taken, fits',
+      ],
+      events: ['/ 8196', '/c 8452'],
+      values: '/c undefined, / {"on":true,"other":"x"}',
+      differences: [],
+    },
+    after: {
+      before:
+        '2 /other <- "y" operation 1 /c source {"storage":"whole","value":{"k":"a"}}, committed terminal terminalSource absent output {"k":"a"}',
+      samples: [
+        '3 /c <- "text" solve 1 /c live, strategy terminal, staged absent, misfit',
+        '3 /c <- "text" operation 1 /c source {"storage":"whole","value":"text"}, committed terminal misfit terminalSource absent output absent',
+        '3 /c <- "text" inactiveValues []',
+      ],
+      judgments: [
+        '/c committed terminalSource absent, 0 earlier, terminal branch not taken, fits',
+      ],
+      events: ['/ 8196', '/c 8452'],
+      values: '/c undefined, / {"on":true,"other":"y"}',
+      differences: [],
+    },
+  },
+  'a misfit by injection': {
+    direct: {
+      before:
+        '1 /on <- true operation 1 /c source {"storage":"whole","value":{"k":"a"}}, committed terminal terminalSource {"value":{"k":"a"}} output {"k":"a"}',
+      samples: [
+        '2 /go <- true solve 1 /c live, strategy terminal, staged absent',
+        '2 /go <- true solve 2 /c live, strategy terminal, staged absent, misfit',
+        '2 /go <- true operation 1 /c source {"storage":"whole","value":"text"}, committed terminal misfit terminalSource absent output absent',
+        '2 /go <- true inactiveValues []',
+      ],
+      judgments: [
+        '/go committed terminalSource absent, 0 earlier, terminal branch not taken, fits',
+        '/other committed terminalSource absent, 0 earlier, terminal branch not taken, fits',
+        '/c committed terminalSource absent, 1 earlier, terminal branch not taken, fits',
+      ],
+      events: ['/ 8196', '/c 8452'],
+      values: '/c undefined, / {"on":true,"go":true,"other":"z"}',
+      differences: [],
+    },
+    after: {
+      before:
+        '2 /other <- "y" operation 1 /c source {"storage":"whole","value":{"k":"a"}}, committed terminal terminalSource absent output {"k":"a"}',
+      samples: [
+        '3 /go <- true solve 1 /c live, strategy terminal, staged absent',
+        '3 /go <- true solve 2 /c live, strategy terminal, staged absent, misfit',
+        '3 /go <- true operation 1 /c source {"storage":"whole","value":"text"}, committed terminal misfit terminalSource absent output absent',
+        '3 /go <- true inactiveValues []',
+      ],
+      judgments: [
+        '/go committed terminalSource absent, 0 earlier, terminal branch not taken, fits',
+        '/other committed terminalSource absent, 0 earlier, terminal branch not taken, fits',
+        '/c committed terminalSource absent, 1 earlier, terminal branch not taken, fits',
+      ],
+      events: ['/ 8196', '/c 8452'],
+      values: '/c undefined, / {"on":true,"go":true,"other":"z"}',
+      differences: [],
+    },
+  },
+};
+
+describe('scene X: the operation after the close writes the closing host', () => {
+  const variants: readonly [string, unknown][] = [
+    ['equal to the payload', { k: 'a' }],
+    ['another object', { k: 'b' }],
+    ['a misfit', 'text'],
+  ];
+  for (const [label, written] of variants)
+    for (const injected of [false, true])
+      it(`pins ${label}${injected ? ' by injection' : ''}, with and without the unrelated operation`, async () => {
+        const direct = await runNextOperation(written, false, injected);
+        const after = await runNextOperation(written, true, injected);
+        expect({ direct, after }).toEqual(
+          NEXT_OPERATION[`${label}${injected ? ' by injection' : ''}`],
+        );
+        expect(readConsumerView(direct)).toEqual(readConsumerView(after));
+      });
+});
+
+/** Closes to terminal while `../on` holds, layered on any field. */
+const closesOnOn = [
+  { controls: { active: '../on' }, options: { terminal: true } },
+] as const;
+
+/**
+ * Scene Y: terminal hosts closed in one Solve of an operation that has a later Solve, and kept
+ * across later operations, so a kept reading could carry a payload the view map lacks.
+ * @returns Scenes named for the host and the second Solve
+ */
+const createKeptReadingScenes = (): CorpusScene[] => [
+  {
+    name: 'kept object host, injection of an unrelated field after the close',
+    mount: () =>
+      mountForm(
+        {
+          type: 'object',
+          properties: {
+            on: {
+              type: 'boolean',
+              controls: {
+                injectTo: (value: unknown) =>
+                  value === true ? { '../other': 1 } : {},
+              },
+            },
+            other: { type: 'number' },
+            c: closingHost,
+          },
+        },
+        { on: false, c: { k: 'a' } },
+      ),
+    steps: [writeAt('/on', true), writeAt('/other', 2), writeAt('/other', 3)],
+  },
+  {
+    name: 'kept scalar host, injection of an unrelated field after the close',
+    mount: () =>
+      mountForm(
+        {
+          type: 'object',
+          properties: {
+            on: {
+              type: 'boolean',
+              controls: {
+                injectTo: (value: unknown) =>
+                  value === true ? { '../other': 1 } : {},
+              },
+            },
+            other: { type: 'number' },
+            c: { type: 'string', allOf: closesOnOn },
+          },
+        },
+        { on: false, c: 'a' },
+      ),
+    steps: [writeAt('/on', true), writeAt('/other', 2), writeAt('/other', 3)],
+  },
+  {
+    name: 'kept object host, a default opens after the close',
+    mount: () =>
+      mountForm(
+        {
+          type: 'object',
+          properties: {
+            on: {
+              type: 'boolean',
+              controls: {
+                injectTo: (value: unknown) =>
+                  value === true ? { '../flag': true } : {},
+              },
+            },
+            flag: { type: 'boolean' },
+            d: {
+              type: 'string',
+              default: 'dd',
+              controls: { active: '../flag' },
+            },
+            c: closingHost,
+          },
+        },
+        { on: false, c: { k: 'a' } },
+      ),
+    steps: [writeAt('/on', true), writeAt('/d', 'e')],
+  },
+  {
+    name: 'kept derived host, injection rewrites the derivation source after the close',
+    mount: () =>
+      mountForm(
+        {
+          type: 'object',
+          properties: {
+            on: {
+              type: 'boolean',
+              controls: {
+                injectTo: (value: unknown) =>
+                  value === true ? { '../src': 'q' } : {},
+              },
+            },
+            src: { type: 'string' },
+            c: {
+              ...closingHost,
+              controls: { derived: '({ k: ../src })' },
+            },
+          },
+        },
+        { on: false, src: 'p' },
+      ),
+    steps: [
+      writeAt('/on', true),
+      writeAt('/src', 'r'),
+      writeAt('/on', false),
+      writeAt('/on', true),
+    ],
+  },
+  {
+    name: 'kept derived scalar host, injection rewrites the derivation source after the close',
+    mount: () =>
+      mountForm(
+        {
+          type: 'object',
+          properties: {
+            on: {
+              type: 'boolean',
+              controls: {
+                injectTo: (value: unknown) =>
+                  value === true ? { '../src': 'q' } : {},
+              },
+            },
+            src: { type: 'string' },
+            c: {
+              type: 'string',
+              allOf: closesOnOn,
+              controls: { derived: '../src' },
+            },
+          },
+        },
+        { on: false, src: 'p' },
+      ),
+    steps: [writeAt('/on', true), writeAt('/src', 'r')],
+  },
+  {
+    name: 'opaque terminal written whole, then an injection and later operations',
+    mount: () =>
+      mountForm(
+        {
+          type: 'object',
+          properties: {
+            go: {
+              type: 'boolean',
+              controls: {
+                injectTo: (value: unknown) =>
+                  value === true ? { '../c': { k: 'b' }, '../other': 1 } : {},
+              },
+            },
+            other: { type: 'number' },
+            c: { type: 'object', options: { terminal: true } },
+          },
+        },
+        { c: { k: 'a' } },
+      ),
+    steps: [
+      writeAt('/c', { k: 'z' }),
+      writeAt('/go', true),
+      writeAt('/other', 2),
+    ],
+  },
+  {
+    name: 'kept array host, injection of an unrelated field after the close',
+    mount: () =>
+      mountForm(
+        {
+          type: 'object',
+          properties: {
+            on: {
+              type: 'boolean',
+              controls: {
+                injectTo: (value: unknown) =>
+                  value === true ? { '../other': 1 } : {},
+              },
+            },
+            other: { type: 'number' },
+            c: { type: 'array', items: { type: 'string' }, allOf: closesOnOn },
+          },
+        },
+        { on: false, c: ['a'] },
+      ),
+    steps: [writeAt('/on', true), writeAt('/other', 2), writeAt('/other', 3)],
+  },
+  {
+    name: 'closing host receives an equal whole write by injection after the close',
+    mount: () =>
+      mountForm(
+        {
+          type: 'object',
+          properties: {
+            on: {
+              type: 'boolean',
+              controls: {
+                injectTo: (value: unknown) =>
+                  value === true ? { '../other': 1, '../c': { k: 'a' } } : {},
+              },
+            },
+            other: { type: 'number' },
+            c: closingHost,
+          },
+        },
+        { on: false, c: { k: 'a' } },
+      ),
+    steps: [writeAt('/on', true), writeAt('/other', 2)],
+  },
+];
+
+describe('scene Y: kept readings against the view map of staged payloads', () => {
+  for (const scene of createKeptReadingScenes())
+    it(`pins ${scene.name}`, async () => {
+      keepDecisions.length = 0;
+      keepCalls.length = 0;
+      const { differences, entries, samples } = await observeTerminal(scene, {
+        sampled: ['/c'],
+      });
+      expect({
+        differences,
+        entries,
+        keeps: [...keepDecisions],
+        calls: [...keepCalls],
+        samples,
+      }).toEqual(KEPT_READINGS[scene.name]);
+    });
+});
+
+/** Scene Y per scene: map differences, entries compared, keep decisions and `/c` samples. */
+const KEPT_READINGS: Readonly<Record<string, unknown>> = {
+  'kept object host, injection of an unrelated field after the close': {
+    differences: [],
+    entries: 2,
+    keeps: [],
+    calls: [
+      '/other kept',
+      '/other rebuilt',
+      '/other rebuilt',
+      '/other rebuilt',
+    ],
+    samples: [
+      'load solve 1 /c live, strategy branch, staged absent',
+      'load operation 1 /c source {"storage":"split","rawContainer":"object","object":{}}, committed branch terminalSource absent output {"k":"a"}',
+      'load inactiveValues []',
+      '1 /on <- true solve 1 /c live, strategy terminal, staged {"value":{"k":"a"}}',
+      '1 /on <- true solve 2 /c live, strategy terminal, staged {"value":{"k":"a"}}',
+      '1 /on <- true operation 1 /c source {"storage":"whole","value":{"k":"a"}}, committed terminal terminalSource {"value":{"k":"a"}} output {"k":"a"}',
+      '1 /on <- true inactiveValues []',
+      '2 /other <- 2 solve 1 /c live, strategy terminal, staged absent',
+      '2 /other <- 2 operation 1 /c source {"storage":"whole","value":{"k":"a"}}, committed terminal terminalSource absent output {"k":"a"}',
+      '2 /other <- 2 inactiveValues []',
+      '3 /other <- 3 solve 1 /c live, strategy terminal, staged absent',
+      '3 /other <- 3 operation 1 /c source {"storage":"whole","value":{"k":"a"}}, committed terminal terminalSource absent output {"k":"a"}',
+      '3 /other <- 3 inactiveValues []',
+    ],
+  },
+  'kept scalar host, injection of an unrelated field after the close': {
+    differences: [],
+    entries: 0,
+    keeps: [],
+    calls: [
+      '/other kept',
+      '/c rebuilt',
+      '/other rebuilt',
+      '/other rebuilt',
+      '/other rebuilt',
+    ],
+    samples: [
+      'load solve 1 /c live, strategy terminal, staged absent',
+      'load operation 1 /c source {"storage":"whole","value":"a"}, committed terminal terminalSource absent output "a"',
+      'load inactiveValues []',
+      '1 /on <- true solve 1 /c live, strategy terminal, staged absent',
+      '1 /on <- true solve 2 /c live, strategy terminal, staged absent',
+      '1 /on <- true operation 1 /c source {"storage":"whole","value":"a"}, committed terminal terminalSource absent output "a"',
+      '1 /on <- true inactiveValues []',
+      '2 /other <- 2 solve 1 /c live, strategy terminal, staged absent',
+      '2 /other <- 2 operation 1 /c source {"storage":"whole","value":"a"}, committed terminal terminalSource absent output "a"',
+      '2 /other <- 2 inactiveValues []',
+      '3 /other <- 3 solve 1 /c live, strategy terminal, staged absent',
+      '3 /other <- 3 operation 1 /c source {"storage":"whole","value":"a"}, committed terminal terminalSource absent output "a"',
+      '3 /other <- 3 inactiveValues []',
+    ],
+  },
+  'kept object host, a default opens after the close': {
+    differences: [],
+    entries: 3,
+    keeps: [],
+    calls: ['/flag kept', '/flag rebuilt'],
+    samples: [
+      'load solve 1 /c live, strategy branch, staged absent',
+      'load operation 1 /c source {"storage":"split","rawContainer":"object","object":{}}, committed branch terminalSource absent output {"k":"a"}',
+      'load inactiveValues []',
+      '1 /on <- true solve 1 /c live, strategy terminal, staged {"value":{"k":"a"}}',
+      '1 /on <- true solve 2 /c live, strategy terminal, staged {"value":{"k":"a"}}',
+      '1 /on <- true solve 3 /c live, strategy terminal, staged {"value":{"k":"a"}}',
+      '1 /on <- true operation 1 /c source {"storage":"whole","value":{"k":"a"}}, committed terminal terminalSource {"value":{"k":"a"}} output {"k":"a"}',
+      '1 /on <- true inactiveValues []',
+      '2 /d <- "e" solve 1 /c live, strategy terminal, staged absent',
+      '2 /d <- "e" operation 1 /c source {"storage":"whole","value":{"k":"a"}}, committed terminal terminalSource absent output {"k":"a"}',
+      '2 /d <- "e" inactiveValues []',
+    ],
+  },
+  'kept derived host, injection rewrites the derivation source after the close':
+    {
+      differences: [],
+      entries: 4,
+      keeps: [],
+      calls: ['/src rebuilt', '/src rebuilt', '/src rebuilt'],
+      samples: [
+        'load solve 1 /c live, strategy branch, staged absent',
+        'load operation 1 /c source {"storage":"split","rawContainer":"object","object":{}}, committed branch terminalSource absent output {"k":"p"}',
+        'load inactiveValues []',
+        '1 /on <- true solve 1 /c live, strategy terminal, staged {"value":{"k":"p"}}',
+        '1 /on <- true solve 2 /c live, strategy terminal, staged {"value":{"k":"q"}}',
+        '1 /on <- true operation 1 /c source {"storage":"whole","value":{"k":"q"}}, committed terminal terminalSource {"value":{"k":"q"}} output {"k":"q"}',
+        '1 /on <- true inactiveValues []',
+        '2 /src <- "r" solve 1 /c live, strategy terminal, staged absent',
+        '2 /src <- "r" operation 1 /c source {"storage":"whole","value":{"k":"r"}}, committed terminal terminalSource absent output {"k":"r"}',
+        '2 /src <- "r" inactiveValues []',
+        '3 /on <- false solve 1 /c live, strategy branch, staged absent',
+        '3 /on <- false operation 1 /c source {"storage":"split","rawContainer":"object","object":{}}, committed branch terminalSource absent output {"k":"r"}',
+        '3 /on <- false inactiveValues []',
+        '4 /on <- true solve 1 /c live, strategy terminal, staged {"value":{"k":"r"}}',
+        '4 /on <- true solve 2 /c live, strategy terminal, staged {"value":{"k":"q"}}',
+        '4 /on <- true operation 1 /c source {"storage":"whole","value":{"k":"q"}}, committed terminal terminalSource {"value":{"k":"q"}} output {"k":"q"}',
+        '4 /on <- true inactiveValues []',
+      ],
+    },
+  'kept derived scalar host, injection rewrites the derivation source after the close':
+    {
+      differences: [],
+      entries: 0,
+      keeps: [],
+      calls: [
+        '/c rebuilt',
+        '/src rebuilt',
+        '/c rebuilt',
+        '/src rebuilt',
+        '/c rebuilt',
+      ],
+      samples: [
+        'load solve 1 /c live, strategy terminal, staged absent',
+        'load operation 1 /c source {"storage":"whole","value":"p"}, committed terminal terminalSource absent output "p"',
+        'load inactiveValues []',
+        '1 /on <- true solve 1 /c live, strategy terminal, staged absent',
+        '1 /on <- true solve 2 /c live, strategy terminal, staged absent',
+        '1 /on <- true operation 1 /c source {"storage":"whole","value":"q"}, committed terminal terminalSource absent output "q"',
+        '1 /on <- true inactiveValues []',
+        '2 /src <- "r" solve 1 /c live, strategy terminal, staged absent',
+        '2 /src <- "r" operation 1 /c source {"storage":"whole","value":"r"}, committed terminal terminalSource absent output "r"',
+        '2 /src <- "r" inactiveValues []',
+      ],
+    },
+  'opaque terminal written whole, then an injection and later operations': {
+    differences: [],
+    entries: 0,
+    keeps: [],
+    calls: ['/other kept', '/other kept', '/other rebuilt', '/other rebuilt'],
+    samples: [
+      'load solve 1 /c live, strategy terminal, staged absent',
+      'load operation 1 /c source {"storage":"whole","value":{"k":"a"}}, committed terminal terminalSource absent output {"k":"a"}',
+      'load inactiveValues []',
+      '1 /c <- {"k":"z"} solve 1 /c live, strategy terminal, staged absent',
+      '1 /c <- {"k":"z"} operation 1 /c source {"storage":"whole","value":{"k":"z"}}, committed terminal terminalSource absent output {"k":"z"}',
+      '1 /c <- {"k":"z"} inactiveValues []',
+      '2 /go <- true solve 1 /c live, strategy terminal, staged absent',
+      '2 /go <- true solve 2 /c live, strategy terminal, staged absent',
+      '2 /go <- true operation 1 /c source {"storage":"whole","value":{"k":"b"}}, committed terminal terminalSource absent output {"k":"b"}',
+      '2 /go <- true inactiveValues []',
+      '3 /other <- 2 solve 1 /c live, strategy terminal, staged absent',
+      '3 /other <- 2 operation 1 /c source {"storage":"whole","value":{"k":"b"}}, committed terminal terminalSource absent output {"k":"b"}',
+      '3 /other <- 2 inactiveValues []',
+    ],
+  },
+  'kept array host, injection of an unrelated field after the close': {
+    differences: [],
+    entries: 2,
+    keeps: [],
+    calls: [
+      '/other kept',
+      '/other rebuilt',
+      '/other rebuilt',
+      '/other rebuilt',
+    ],
+    samples: [
+      'load solve 1 /c live, strategy branch, staged absent',
+      'load operation 1 /c source {"storage":"split","rawContainer":"array"}, committed branch terminalSource absent output ["a"]',
+      'load inactiveValues []',
+      '1 /on <- true solve 1 /c live, strategy terminal, staged {"value":["a"]}',
+      '1 /on <- true solve 2 /c live, strategy terminal, staged {"value":["a"]}',
+      '1 /on <- true operation 1 /c source {"storage":"whole","value":["a"]}, committed terminal terminalSource {"value":["a"]} output ["a"]',
+      '1 /on <- true inactiveValues []',
+      '2 /other <- 2 solve 1 /c live, strategy terminal, staged absent',
+      '2 /other <- 2 operation 1 /c source {"storage":"whole","value":["a"]}, committed terminal terminalSource absent output ["a"]',
+      '2 /other <- 2 inactiveValues []',
+      '3 /other <- 3 solve 1 /c live, strategy terminal, staged absent',
+      '3 /other <- 3 operation 1 /c source {"storage":"whole","value":["a"]}, committed terminal terminalSource absent output ["a"]',
+      '3 /other <- 3 inactiveValues []',
+    ],
+  },
+  'closing host receives an equal whole write by injection after the close': {
+    differences: [],
+    entries: 2,
+    keeps: [],
+    calls: ['/other kept', '/other rebuilt', '/other rebuilt'],
+    samples: [
+      'load solve 1 /c live, strategy branch, staged absent',
+      'load operation 1 /c source {"storage":"split","rawContainer":"object","object":{}}, committed branch terminalSource absent output {"k":"a"}',
+      'load inactiveValues []',
+      '1 /on <- true solve 1 /c live, strategy terminal, staged {"value":{"k":"a"}}',
+      '1 /on <- true solve 2 /c live, strategy terminal, staged {"value":{"k":"a"}}',
+      '1 /on <- true operation 1 /c source {"storage":"whole","value":{"k":"a"}}, committed terminal terminalSource {"value":{"k":"a"}} output {"k":"a"}',
+      '1 /on <- true inactiveValues []',
+      '2 /other <- 2 solve 1 /c live, strategy terminal, staged absent',
+      '2 /other <- 2 operation 1 /c source {"storage":"whole","value":{"k":"a"}}, committed terminal terminalSource absent output {"k":"a"}',
+      '2 /other <- 2 inactiveValues []',
+    ],
+  },
 };
