@@ -1,5 +1,5 @@
 // Frozen from 5d8267fd8 for the independent Solve oracle.
-import type { Equation } from '../../../../../../types/equation';
+import type { Equation } from '../../../types/equation';
 import type { EquationReadIndex } from './equationReadIndex';
 import { isAtOrBelow } from '../../selection/isAtOrBelow';
 import { visitAncestorReaders } from './visitAncestorReaders';

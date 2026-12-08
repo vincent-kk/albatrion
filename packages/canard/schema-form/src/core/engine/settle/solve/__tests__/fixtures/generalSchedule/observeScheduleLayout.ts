@@ -1,4 +1,4 @@
-import type { EquationResult } from '../../../types/equationResult';
+import type { EquationResult } from '../frozenSolve/types/equationResult';
 import type { TupleEvaluation } from '../../../types/tupleEvaluation';
 import type { LoopCharge } from '../../../types/loopCharge';
 import { recordProjection } from '../generalProjection/recordProjection';

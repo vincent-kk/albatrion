@@ -7,7 +7,7 @@ import {
 import type { LoadProtection } from '../../../../../../../../types/sourceState';
 import { isLoadScope } from '../../../../../../../../utils/loadProtection/isLoadScope';
 import { readInitialPortion } from '../../../../../../../../utils/loadProtection/readInitialPortion';
-import type { Equation } from '../../../../../../../types/equation';
+import type { Equation } from '../../../../types/equation';
 import type { EquationReadIndex } from '../equationReadIndex';
 import { visitArrayPositions } from '../visitArrayPositions';
 import { appendReader } from './appendReader';

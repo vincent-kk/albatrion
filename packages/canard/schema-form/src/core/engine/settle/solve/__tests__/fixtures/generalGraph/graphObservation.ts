@@ -1,4 +1,4 @@
-import type { Equation } from '../../../types/equation';
+import type { Equation } from '../frozenSolve/types/equation';
 import type { EquationReadIndex } from '../../../utils/graph/equationDependencies/equationReadIndex';
 
 /** Invocation counts and the first divergence in one test history. */

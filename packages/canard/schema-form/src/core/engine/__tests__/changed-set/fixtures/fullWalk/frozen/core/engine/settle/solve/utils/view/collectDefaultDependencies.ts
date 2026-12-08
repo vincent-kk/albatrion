@@ -7,7 +7,7 @@ import type {
   DefaultDependency,
   LatentDefaultPlace,
 } from '@/schema-form/core/engine/settle/types/solvedState';
-import type { EquationResult } from '@/schema-form/core/engine/settle/solve/types/equationResult';
+import type { EquationResult } from '@/schema-form/core/engine/settle/solve/__tests__/fixtures/frozenSolve/types/equationResult';
 import { hasTrailingReadInfluence } from '../graph/hasTrailingReadInfluence';
 import { isAtOrBelow } from '../selection/isAtOrBelow';
 

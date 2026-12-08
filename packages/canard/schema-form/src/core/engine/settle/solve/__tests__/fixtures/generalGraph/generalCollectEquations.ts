@@ -1,4 +1,4 @@
-import type { Equation } from '../../../types/equation';
+import type { Equation } from '../frozenSolve/types/equation';
 import type { ProjectedField } from '../../../types/projectedField';
 import type { ProjectionState } from '../../../types/projectionState';
 import { collectDerived } from '../frozenSolve/utils/derived/collectDerived';

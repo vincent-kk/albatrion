@@ -1,7 +1,7 @@
 // Frozen from 5d8267fd8 for the independent Solve oracle.
 import type { InstanceId } from '../../../../../../types/address';
 import type { BudgetFailure } from '../../../../../../types/settlementFailure';
-import type { Equation } from '../../../../../types/equation';
+import type { Equation } from '../../types/equation';
 
 /**
  * Name exhausted declaration occurrences by their allocated owners.

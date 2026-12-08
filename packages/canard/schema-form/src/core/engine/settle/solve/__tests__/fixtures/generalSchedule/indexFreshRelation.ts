@@ -1,5 +1,5 @@
 import type { LoadProtection } from '../../../../types/sourceState';
-import type { Equation } from '../../../types/equation';
+import type { Equation } from '../frozenSolve/types/equation';
 import type { ProjectedField } from '../../../types/projectedField';
 import { collectReplacementPointers } from '../frozenSolve/utils/graph/collectReplacementPointers';
 import { collectWriterReaders } from '../frozenSolve/utils/graph/equationDependencies/collectWriterReaders';

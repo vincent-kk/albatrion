@@ -1,5 +1,5 @@
 import type { EquationFact } from '../../../types/equationFact';
-import type { EquationResult } from '../../../types/equationResult';
+import type { EquationResult } from '../frozenSolve/types/equationResult';
 import type { LayoutLoops } from './generalLayoutLoops';
 import type { LoopCharge } from '../../../types/loopCharge';
 import type { ProjectionState } from '../../../types/projectionState';

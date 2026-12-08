@@ -3,7 +3,7 @@ import {
   readPointerSegment,
 } from '@/schema-form/helpers/jsonPointer';
 
-import type { Equation } from '../../../types/equation';
+import type { Equation } from '../frozenSolve/types/equation';
 import type { ProjectedField } from '../../../types/projectedField';
 import { isAtOrBelow } from '../frozenSolve/utils/selection/isAtOrBelow';
 import { readSelectedOptions } from '../frozenSolve/utils/selection/readSelectedOptions';

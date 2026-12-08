@@ -5,7 +5,7 @@ import {
 } from '@/schema-form/helpers/jsonPointer';
 
 import { readOutput } from '../../../../../../utils/readings/readOutput';
-import type { Equation } from '../../../../../types/equation';
+import type { Equation } from '../../types/equation';
 import type { ProjectedField } from '../../../../../types/projectedField';
 import type { ProjectionState } from '../../../../../types/projectionState';
 import { projectionObservation } from '../../../generalProjection/projectionObservation';

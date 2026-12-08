@@ -1,6 +1,6 @@
 // Frozen from 5d8267fd8 for the independent Solve oracle.
 import type { LoadProtection } from '../../../../../../../types/sourceState';
-import type { Equation } from '../../../../../../types/equation';
+import type { Equation } from '../../../types/equation';
 import type { EquationReadIndex } from './equationReadIndex';
 import { registerEquationReads } from './indexEquationReads/registerEquationReads';
 

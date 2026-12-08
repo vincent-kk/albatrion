@@ -16,7 +16,7 @@ import type {
 } from '../../../../../../types/sourceState';
 import { readOutput } from '../../../../../../utils/readings/readOutput';
 import { readSlotStrategy } from '../../../../../../utils/sources/readSlotStrategy';
-import type { EquationResult } from '../../../../../types/equationResult';
+import type { EquationResult } from '../../types/equationResult';
 import type { ProjectedField } from '../../../../../types/projectedField';
 import { inheritLineage } from '../source/inheritLineage';
 import { canAllocateChildren } from './canAllocateChildren';

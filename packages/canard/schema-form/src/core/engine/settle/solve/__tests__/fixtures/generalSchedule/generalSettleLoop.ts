@@ -1,5 +1,5 @@
 import { sameModelValue } from '../../../../utils/readings/sameModelValue';
-import type { Equation } from '../../../types/equation';
+import type { Equation } from '../frozenSolve/types/equation';
 import type { LayoutLoops } from './generalLayoutLoops';
 import type { LoopCharge } from '../../../types/loopCharge';
 import type { ProjectedField } from '../../../types/projectedField';

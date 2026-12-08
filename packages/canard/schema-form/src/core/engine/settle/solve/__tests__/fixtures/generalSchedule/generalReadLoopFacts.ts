@@ -1,6 +1,6 @@
 import { isLoadScope } from '../../../../utils/loadProtection/isLoadScope';
 import { readProtectedValue } from '../../../../utils/loadProtection/readProtectedValue';
-import type { Equation } from '../../../types/equation';
+import type { Equation } from '../frozenSolve/types/equation';
 import type { ProjectedField } from '../../../types/projectedField';
 import type { ProjectionState } from '../../../types/projectionState';
 import { findProjectedField } from '../frozenSolve/utils/projection/findProjectedField';

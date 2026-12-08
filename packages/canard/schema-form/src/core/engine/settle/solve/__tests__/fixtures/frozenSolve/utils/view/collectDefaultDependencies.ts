@@ -9,7 +9,7 @@ import type {
   DefaultDependency,
   LatentDefaultPlace,
 } from '../../../../../../types/solvedState';
-import type { EquationResult } from '../../../../../types/equationResult';
+import type { EquationResult } from '../../types/equationResult';
 import { hasTrailingReadInfluence } from '../graph/hasTrailingReadInfluence';
 import { isAtOrBelow } from '../selection/isAtOrBelow';
 

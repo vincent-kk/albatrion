@@ -15,7 +15,7 @@ import type {
   LoadProtection,
   StrategyOpening,
 } from '@/schema-form/core/engine/settle/types/sourceState';
-import type { LayoutEquationResult } from '@/schema-form/core/engine/settle/solve/types/equationResult';
+import type { LayoutEquationResult } from '@/schema-form/core/engine/settle/solve/__tests__/fixtures/frozenSolve/types/equationResult';
 import type { ProjectedField } from '@/schema-form/core/engine/settle/solve/types/projectedField';
 import { readOutput } from '../../../utils/readings/readOutput';
 import { readSlotStrategy } from '../../../utils/sources/readSlotStrategy';

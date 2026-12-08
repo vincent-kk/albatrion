@@ -6,7 +6,7 @@ import {
 import type { LoadProtection } from '../../../../types/sourceState';
 import { isLoadScope } from '../../../../utils/loadProtection/isLoadScope';
 import { readInitialPortion } from '../../../../utils/loadProtection/readInitialPortion';
-import type { Equation } from '../../../types/equation';
+import type { Equation } from '../frozenSolve/types/equation';
 import type { ProjectedField } from '../../../types/projectedField';
 import { collectReplacementPointers } from '../frozenSolve/utils/graph/collectReplacementPointers';
 import { hasTrailingReadInfluence } from '../../../utils/graph/hasTrailingReadInfluence';

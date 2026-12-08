@@ -1,7 +1,7 @@
 // Frozen from 5d8267fd8 for the independent Solve oracle.
 import type { SolveInput, SolveResult } from '../../../../../../types/solve';
 import { createLineage } from '../../../../../../utils/budget/createLineage';
-import type { EquationResult } from '../../../../../types/equationResult';
+import type { EquationResult } from '../../types/equationResult';
 import { LOOP_EVALUATION_LIMIT } from '../../constants/loopEvaluationLimit';
 import { collectDerivedAdvances } from '../view/collectDerivedAdvances';
 import { collectEquationEvaluations } from '../view/collectEquationEvaluations';
