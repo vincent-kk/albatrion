@@ -23,7 +23,12 @@ export function createBorrowArrayActions(
     () => ({ kind: 'update', path, index: boundary(length - 1), value: nextValue() }),
     () => ({ kind: 'remove', path, index: boundary(length - 1) }),
     () => ({ kind: 'pop', path }),
-    () => ({ kind: 'move', path, from: boundary(length - 1), to: boundary(length - 1) }),
+    () => {
+      const from = boundary(length - 1);
+      const destination = boundary(length - 1);
+      const to = destination === from ? (from === length - 1 ? protectedPrefix : from + 1) : destination;
+      return { kind: 'move', path, from, to };
+    },
     () => ({ kind: 'clear', path }),
   ];
   return {

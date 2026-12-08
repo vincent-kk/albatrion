@@ -2,6 +2,7 @@ import type { BorrowChoice, BorrowPart } from './composition';
 import { createBorrowArrayPlacement } from './createBorrowArrayPlacement';
 import { createBorrowBranchPlacement } from './createBorrowBranchPlacement';
 import { createBorrowFeature } from './createBorrowFeature';
+import { createBorrowTuplePlacement } from './createBorrowTuplePlacement';
 import { placeBorrowParts } from './placeBorrowParts';
 
 /**
@@ -20,8 +21,10 @@ export function createBorrowShape(path: string, depth: number, pick: BorrowChoic
     const part = placeBorrowParts(path, [[name, createBorrowShape(path + '/' + name, nextDepth, pick)]], true);
     return { ...part, features: ['nested containers', ...part.features] };
   }
-  if (placement <= 6)
-    return createBorrowArrayPlacement(path, createBorrowShape(path + '/0', nextDepth, pick), placement === 6, pick);
+  if (placement <= 5)
+    return createBorrowArrayPlacement(path, createBorrowShape(path + '/0', nextDepth, pick), pick);
+  if (placement === 6)
+    return createBorrowTuplePlacement(path, (slot) => createBorrowShape(slot, nextDepth, pick), pick);
   return createBorrowBranchPlacement(path, [
     createBorrowShape(path + '/left', nextDepth, pick),
     createBorrowShape(path + '/right', nextDepth, pick),
