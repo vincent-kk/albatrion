@@ -20,6 +20,7 @@ import { matchesAuthoredCheckpointBindings } from './matchesAuthoredCheckpointBi
 import { sameCandidateDeclaration } from './sameCandidateDeclaration';
 import { CheckpointSlotBindings } from '../../../view/CheckpointSlotBindings';
 import { BorrowedReadingRows } from '../../../view/BorrowedReadingRows';
+import { sameCheckpointChildRange } from '../../../identity/sameCheckpointChildRange';
 import { ChildRangeAllocator } from './ChildRangeAllocator';
 import { CheckpointSlots } from './CheckpointSlots';
 import { CheckpointRadix } from './CheckpointRadix';
@@ -274,7 +275,8 @@ export class CheckpointRows {
     if (previousRow && previousRow.source === source && source !== undefined &&
       previousRow.template === field.template &&
       previousRow.entry === field.entry && previousRow.ordinal === ordinal &&
-      previousRow.publicChildren === publicRange && previousRow.equationChildren === equationRange &&
+      sameCheckpointChildRange(previousRow.publicChildren, publicRange) &&
+      sameCheckpointChildRange(previousRow.equationChildren, equationRange) &&
       (previousRow.flags & ~OccurrenceFlag.LocalReading) === flags &&
       previousRow.alternate === alternate &&
       (previousRow.bindings ? matchesStoredPublicationBindings(previousRow.bindings, declarations) : sameBinding) &&

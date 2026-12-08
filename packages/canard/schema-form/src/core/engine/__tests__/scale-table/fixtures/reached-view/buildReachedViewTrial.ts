@@ -203,7 +203,8 @@ export async function buildReachedViewTrial(baseline?: string): Promise<typeof m
                   equationChildren: equationRange, flags: previousRow.flags & ~OccurrenceFlag.LocalReading, alternate,
                 }, (previousRow.flags & ~OccurrenceFlag.LocalReading) === flags &&
                   (previousRow.bindings ? matchesStoredPublicationBindings(previousRow.bindings, declarations) : sameBinding) &&
-                  sameCheckpointLineage(previousRow.lineage, routes?.lineage));
+                  sameCheckpointLineage(previousRow.lineage, routes?.lineage),
+                  (before, after) => sameCandidateDeclaration(before, expandDeclarationBinding(after)));
                 if (cause === 'range') reachedViewTrialState.current.rowsRewrittenForRangeIdentity++;
                 else if (cause === 'source') reachedViewTrialState.current.rowsRewrittenForEqualSource++;
               }
@@ -518,7 +519,7 @@ ${rewrite}`);
               reachedViewTrialState.current.nativePagedOpens++;`);
         } else return undefined;
         const classifier = observed.includes('classifyRowRewrite(')
-          ? `import { classifyRowRewrite } from ${JSON.stringify(classify)};\n` : '';
+          ? `import { classifyRowRewrite } from ${JSON.stringify(classify)};\nimport { expandDeclarationBinding } from '../../../selection/declarationBinding';\n` : '';
         return `${classifier}import { reachedViewTrialState } from ${JSON.stringify(state)};\n${observed}`;
       },
     }],
