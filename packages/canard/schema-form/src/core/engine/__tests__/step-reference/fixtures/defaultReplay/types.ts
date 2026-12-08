@@ -27,6 +27,8 @@ export type ReplayOperation =
   | { readonly kind: 'write'; readonly path: string; readonly value: unknown; readonly merge?: boolean }
   | { readonly kind: 'context'; readonly value: Readonly<Record<string, unknown>> }
   | { readonly kind: 'reset'; readonly path: string }
+  | { readonly kind: 'push'; readonly path: string; readonly value: unknown }
+  | { readonly kind: 'pop' | 'clear'; readonly path: string }
   | { readonly kind: 'insert'; readonly path: string; readonly index: number; readonly value: unknown }
   | { readonly kind: 'update'; readonly path: string; readonly index: number; readonly value: unknown }
   | { readonly kind: 'remove'; readonly path: string; readonly index: number }

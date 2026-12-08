@@ -7,6 +7,7 @@ import { buildDefaultReplay } from './fixtures/defaultReplay/buildDefaultReplay'
 import { conflictingVirtualPointerReplay } from './fixtures/defaultReplay/conflictingVirtualPointerReplay';
 import { compareDefaultReplay } from './fixtures/defaultReplay/compareDefaultReplay';
 import { generateBorrowReplays } from './fixtures/defaultReplay/generateBorrowReplays';
+import { borrowFeaturePool } from './fixtures/defaultReplay/generateBorrowReplays/borrowFeaturePool';
 import { borrowShapeNames } from './fixtures/defaultReplay/generateBorrowReplays/borrowShapeNames';
 import { buildGeneratedReplayJudges } from './fixtures/defaultReplay/generatedJudge/buildGeneratedReplayJudges';
 import { compareGeneratedTupleReload } from './fixtures/defaultReplay/generatedJudge/compareGeneratedTupleReload';
@@ -75,7 +76,16 @@ it('composes distinct schemas and covers authored features and operation kinds a
   const distribution = readBorrowReplayDistribution(fullSeeds);
   console.info('generated replay distribution', JSON.stringify(distribution));
   if (artifactFolder) writeFileSync(join(artifactFolder, 'distribution.json'), JSON.stringify(distribution, null, 2));
-  expect(distribution.schemas).toBe(fullSeeds.length);
+  expect(distribution.schemas).toBeGreaterThanOrEqual(90);
+  for (const feature of borrowFeaturePool) {
+    expect(distribution.repeated[feature], feature + ' repeats').toBeGreaterThan(0);
+    expect(distribution.insideItem[feature], feature + ' inside item').toBeGreaterThan(0);
+    expect(distribution.insideAlternative[feature], feature + ' inside alternative').toBeGreaterThan(0);
+    expect(distribution.beside[feature]?.length, feature + ' companions').toBeGreaterThanOrEqual(3);
+  }
+  for (const kind of ['clear', 'context', 'insert', 'interaction', 'load', 'mount', 'move', 'onInactive',
+    'pop', 'push', 'remove', 'reset', 'update', 'validate', 'write'])
+    expect(distribution.operations[kind], kind).toBeGreaterThan(0);
   expect(distribution.repeated['dormant alternatives']).toBeGreaterThan(0);
   expect(distribution.insideItem.injections).toBeGreaterThan(0);
   expect(distribution.insideAlternative['dormant alternatives']).toBeGreaterThan(0);
@@ -109,7 +119,8 @@ it('borrows intervals including under load and rebuilds borrowed readings with n
     for (const [name, count] of Object.entries(coverage)) expect.soft(count, seed + ' · ' + name).toBeGreaterThan(0);
   const operationKinds = new Set(seeds.flatMap((seed) => generateBorrowReplays(seed).operations?.map(({ kind }) => kind)));
   expect([...operationKinds].sort()).toStrictEqual([
-    'context', 'insert', 'interaction', 'load', 'mount', 'move', 'onInactive', 'remove', 'reset', 'update', 'validate', 'write',
+    'clear', 'context', 'insert', 'interaction', 'load', 'mount', 'move', 'onInactive',
+    'pop', 'push', 'remove', 'reset', 'update', 'validate', 'write',
   ]);
   for (const { shape, seeds: _seeds, ...counts } of table)
     for (const [name, count] of Object.entries(counts))

@@ -6,7 +6,7 @@ export type BorrowFeature = (typeof borrowShapeNames)[number];
 
 /** Placement of feature declarations below an item or alternative template. */
 export interface BorrowPlacement {
-  readonly location: 'item' | 'alternative';
+  readonly location: 'item' | 'alternative' | 'conditional';
   readonly features: readonly BorrowFeature[];
 }
 
@@ -15,6 +15,8 @@ export interface BorrowPart {
   readonly schema: ReplayScene['schema'];
   readonly value: unknown;
   readonly features: readonly BorrowFeature[];
+  readonly drawn?: readonly BorrowFeature[];
+  readonly resetState?: () => void;
   readonly placements?: readonly BorrowPlacement[];
   readonly observePaths?: readonly string[];
   readonly actions: readonly (() => readonly ReplayOperation[])[];

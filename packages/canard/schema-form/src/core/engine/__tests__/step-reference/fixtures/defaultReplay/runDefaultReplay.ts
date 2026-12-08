@@ -187,7 +187,10 @@ function replayOnce(
               target.insert(operation.index, operation.value);
             else if (operation.kind === 'remove') target.remove(operation.index);
             else if (operation.kind === 'update') target.update(operation.index, operation.value);
-            else {
+            else if (operation.kind === 'push') target.push(operation.value);
+            else if (operation.kind === 'pop') target.pop();
+            else if (operation.kind === 'clear') target.clear();
+            else if (operation.kind === 'move') {
               const value = target.remove(operation.from);
               target.insert(operation.to, value);
             }

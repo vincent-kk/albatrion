@@ -11,16 +11,19 @@ export function placeBorrowParts(path: string, entries: readonly (readonly [stri
   // MODEL Templates and the whole-object write replace the authored object and its children.
   const properties = Object.fromEntries(entries.map(([name, part]) => [name, part.schema]));
   const value = Object.fromEntries(entries.map(([name, part]) => [name, part.value]));
+  const resetState = () => entries.forEach(([, part]) => part.resetState?.());
   return {
     schema: { type: 'object', properties }, value,
+    resetState,
+    drawn: entries.flatMap(([, part]) => part.drawn ?? []),
     features: entries.flatMap(([, part]) => part.features),
     observePaths: entries.flatMap(([, part]) => part.observePaths ?? []),
     placements: entries.flatMap(([, part]) => part.placements ?? []),
     actions: [
-      ...(edit ? [() => [
-        { kind: 'write', path, value: structuredClone(value) },
-        { kind: 'reset', path },
-      ] as const] : []),
+      ...(edit ? [
+        () => { resetState(); return [{ kind: 'write', path, value: structuredClone(value) }] as const; },
+        () => { resetState(); return [{ kind: 'reset', path }] as const; },
+      ] : []),
       ...entries.flatMap(([, part]) => part.actions),
     ],
   };

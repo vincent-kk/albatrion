@@ -1,33 +1,29 @@
-import type { BorrowChoice, BorrowFeature, BorrowPart } from './composition';
-import { createBorrowActionShape } from './createBorrowActionShape';
-import { createBorrowVariantShape } from './createBorrowVariantShape';
-import { createBorrowContainers } from './createBorrowContainers';
+import type { BorrowChoice, BorrowPart } from './composition';
+import { createBorrowArrayPlacement } from './createBorrowArrayPlacement';
+import { createBorrowBranchPlacement } from './createBorrowBranchPlacement';
+import { createBorrowFeature } from './createBorrowFeature';
 import { placeBorrowParts } from './placeBorrowParts';
 
-const optionalFeatures = [
-  'dormant alternatives', 'sibling formulas', 'inactive and invisible fields',
-  'injections', 'split layout', 'validator', 'onInactive', 'virtual group',
-] as const satisfies readonly BorrowFeature[];
-
 /**
- * Grow an object tree with seed-selected mechanisms, allowing repeated choices.
- * @param path - Live object address of this composition
- * @param depth - Remaining record levels
- * @param pick - Replay-local bounded sampler
- * @returns A subtree and the actions contributed by its descendants
+ * Draw a feature at the current address or compose further draws in a seeded placement.
+ * @param path - Authored address of the current record or item
+ * @param depth - Remaining placement levels
+ * @param pick - Shared bounded sampler
+ * @returns A compositional subtree with operations at its live addresses
  */
 export function createBorrowShape(path: string, depth: number, pick: BorrowChoice): BorrowPart {
-  const entries: [string, BorrowPart][] = [];
-  for (let index = 0, count = 1 + pick(3); index < count; index++) {
-    const name = ['part', 'cell', 'section', 'branch'][pick(4)] + index;
-    const child = path + '/' + name;
-    const feature = optionalFeatures[pick(optionalFeatures.length)];
-    const part = feature === 'dormant alternatives'
-      ? createBorrowVariantShape(child, pick)
-      : createBorrowActionShape(feature, child, pick);
-    entries.push([name, part]);
+  const placement = depth > 0 ? pick(10) : 0;
+  if (placement < 3) return createBorrowFeature(path, pick);
+  const nextDepth = depth - 1;
+  if (placement === 3) {
+    const name = 'member' + pick(13);
+    const part = placeBorrowParts(path, [[name, createBorrowShape(path + '/' + name, nextDepth, pick)]], true);
+    return { ...part, features: ['nested containers', ...part.features] };
   }
-  if (depth > 1) entries.push(['nested', createBorrowShape(path + '/nested', depth - 1, pick)]);
-  entries.push(['structure', createBorrowContainers(path + '/structure', 1 + pick(2), pick)]);
-  return placeBorrowParts(path, entries, depth === 1);
+  if (placement <= 6)
+    return createBorrowArrayPlacement(path, createBorrowShape(path + '/0', nextDepth, pick), placement === 6, pick);
+  return createBorrowBranchPlacement(path, [
+    createBorrowShape(path + '/left', nextDepth, pick),
+    createBorrowShape(path + '/right', nextDepth, pick),
+  ], (['oneOf', 'anyOf', 'if'] as const)[placement - 7], pick);
 }

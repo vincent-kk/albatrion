@@ -26,7 +26,8 @@ function templates(schema: Schema, key: string): Schema[] {
  */
 export function readBorrowOperationTarget(schema: Schema, operation: ReplayOperation): string {
   if (!('path' in operation) || !operation.path) return 'form';
-  if (operation.kind === 'insert' || operation.kind === 'remove' || operation.kind === 'move' || operation.kind === 'update')
+  if (operation.kind === 'insert' || operation.kind === 'remove' || operation.kind === 'move' || operation.kind === 'update'
+    || operation.kind === 'push' || operation.kind === 'pop' || operation.kind === 'clear')
     return /\/\d+\//.test(operation.path) ? 'array within item' : 'array';
   let declarations = [schema];
   for (const key of operation.path.slice(1).split('/'))

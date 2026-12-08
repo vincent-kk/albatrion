@@ -6,5 +6,5 @@ export const borrowShapeNames = [
   'validator', 'onInactive', 'virtual group',
   'tuple extra items', 'indexed conditions', 'item relative conditions', 'whole output conditions',
   'inactive input conditions', 'default input conditions', 'derived input conditions',
-  'wide siblings', 'parent opens boxes', 'reset beside opening', 'authored object callbacks',
+  'wide siblings', 'parent opens boxes', 'reset beside opening', 'authored callbacks', 'flag readers',
 ] as const;

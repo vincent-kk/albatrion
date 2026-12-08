@@ -15,7 +15,8 @@ export function compareGeneratedTupleReload(
   scene: ReplayScene, run: typeof runDefaultReplay, replay: ReturnType<typeof runDefaultReplay>,
 ): void {
   for (const [index, operation] of (scene.operations ?? []).entries()) {
-    if (operation.kind !== 'update' && operation.kind !== 'insert' && operation.kind !== 'remove' && operation.kind !== 'move') continue;
+    if (operation.kind !== 'update' && operation.kind !== 'insert' && operation.kind !== 'remove' && operation.kind !== 'move'
+      && operation.kind !== 'push' && operation.kind !== 'pop' && operation.kind !== 'clear') continue;
     if (!operation.path.endsWith('/tuple')) continue;
     const path = operation.path.slice(0, -'/tuple'.length) + '/witness';
     if (!scene.nodeObservationPaths?.includes(path)) continue;

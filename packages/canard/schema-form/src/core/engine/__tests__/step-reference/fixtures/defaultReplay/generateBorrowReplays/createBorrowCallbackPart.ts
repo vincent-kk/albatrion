@@ -1,39 +1,43 @@
+import type { AuthoredSchema } from '../../../../../types/jsonSchema';
 import type { BorrowChoice, BorrowPart } from './composition';
+import { createBorrowInactiveActions } from './createBorrowInactiveActions';
 
 /**
- * Pass objects to authored formula, injection and departure handlers.
+ * Draw an object, array, nested record or scalar argument for the authored formula and injection.
  * @param path - Live host address for callback-bearing fields
- * @param pick - Replay-local bounded sampler
+ * @param pick - Stream selecting argument kinds and edits
  * @returns Fields with context-backed formulas and synchronous authored handlers
  */
 export function createBorrowCallbackPart(path: string, pick: BorrowChoice): BorrowPart {
-  // MODEL Derivation uses expression text; failureOrder.test.ts supplies callable functions in @ context.
-  // MODEL Reactions and surface.onInactive.test.ts pass emitted values and authored context to handlers.
+  const number = { type: 'number' as const };
+  const kind = pick(4);
+  const schema = [
+    { type: 'object', properties: { n: number } },
+    { type: 'array', items: number },
+    { type: 'object', properties: { nested: { type: 'object', properties: { n: number } } } },
+    number,
+  ][kind] as AuthoredSchema;
+  const input = (n: number) => [
+    () => ({ n }), () => Array.from({ length: pick(5) }, (_, i) => n + i),
+    () => ({ nested: { n } }), () => n,
+  ][kind]();
+  const argument = input(pick(9));
+  const inactive = createBorrowInactiveActions(path, 'exiting', pick, true);
+  // MODEL Derivation and Reactions expose a field's value to authored callbacks.
   return {
     schema: { type: 'object', properties: {
-      source: { type: 'object', properties: { n: { type: 'number' } }, controls: {
-        injectTo: (input, context) => {
-          const n = input && typeof input === 'object' ? Reflect.get(input, 'n') : undefined;
-          return { '../target': typeof n === 'number' ? n + Number(context.parentValue !== null) : undefined };
-        },
-      } },
-      target: { type: 'number' },
+      source: { ...schema, controls: {
+        injectTo: (value: unknown, context: { parentValue: unknown }) =>
+          ({ '../target': typeof value === 'number' ? value : Number(context.parentValue !== null) }),
+      } } as AuthoredSchema,
+      target: number,
       formula: { type: 'number', controls: { derived: '@.measure(../source)' } },
       enabled: { type: 'boolean' },
-      exiting: { type: 'object', properties: { n: { type: 'number' } }, controls: { active: '../enabled' } },
+      exiting: { type: 'object', properties: { n: number }, controls: { active: '../enabled' } },
     } },
-    value: { source: { n: pick(9) }, enabled: true, exiting: { n: 2 } },
-    features: ['authored object callbacks', 'sibling formulas', 'injections', 'onInactive', 'validator'],
-    actions: [() => [
-      { kind: 'write', path: path + '/source', value: { n: 10 + pick(9) } },
-      { kind: 'write', path: path + '/enabled', value: true },
-      { kind: 'onInactive', path: path + '/exiting', resolver: (value, settings) => {
-        const n = value && typeof value === 'object' ? Reflect.get(value, 'n') : undefined;
-        return { n: Number(n ?? 0) + Number(settings.parentValue !== null) };
-      } },
-      { kind: 'write', path: path + '/enabled', value: false },
-      { kind: 'write', path: path + '/enabled', value: true },
-      { kind: 'validate' },
-    ]],
+    value: { source: argument, enabled: true, exiting: { n: 2 } },
+    features: ['authored callbacks', 'sibling formulas', 'injections', 'onInactive'],
+    actions: [() => [{ kind: 'write', path: path + '/source', value: input(10 + pick(9)) }], inactive.advance],
+    resetState: inactive.reset,
   };
 }

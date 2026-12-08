@@ -1,10 +1,10 @@
 import type { BorrowChoice, BorrowPart } from './composition';
 
 /**
- * Open several formerly terminal siblings with one parent write, then edit and reset beside them.
+ * Draw terminal siblings that open and close with a parent write.
  * @param path - Address of the common box holder
- * @param pick - Replay-local bounded sampler
- * @returns Terminal boxes and a replay of opening across write, reset and load boundaries
+ * @param pick - Stream for box count, contents and edits
+ * @returns Terminal boxes and independent choices to open, close, edit or reset
  */
 export function createBorrowOpenBoxes(path: string, pick: BorrowChoice): BorrowPart {
   const names = Array.from({ length: 2 + pick(2) }, (_, index) => 'box' + index);
@@ -13,7 +13,8 @@ export function createBorrowOpenBoxes(path: string, pick: BorrowChoice): BorrowP
   }]));
   const record = { type: 'object' as const, properties: { nested: { type: 'number' as const } } };
   const value = { open: false, beside: { nested: 1 }, ...Object.fromEntries(names.map((name) => [name, { raw: pick(21) }])) };
-  // openingCoverageReplayScenes exercises a terminal-to-branch declaration at a load boundary.
+  let open = false;
+  // openingCoverageReplayScenes exercises a terminal-to-branch declaration.
   return {
     schema: {
       type: 'object', properties: { open: { type: 'boolean' }, beside: record, ...boxes },
@@ -22,10 +23,14 @@ export function createBorrowOpenBoxes(path: string, pick: BorrowChoice): BorrowP
       ) }],
     },
     value, features: ['parent opens boxes', 'reset beside opening'],
-    actions: [() => [
-      { kind: 'write', path, value: { ...structuredClone(value), open: true, beside: { nested: 5 } } },
-      { kind: 'write', path: path + '/' + names[pick(names.length)] + '/raw', value: -1 },
-      { kind: 'reset', path: path + '/beside' },
-    ]],
+    actions: [
+      () => {
+        open = !open;
+        return [{ kind: 'write', path, value: { ...structuredClone(value), open, beside: { nested: pick(21) } } }];
+      },
+      () => open ? [{ kind: 'write', path: path + '/' + names[pick(names.length)] + '/raw', value: -1 - pick(9) }] : [],
+      () => [{ kind: 'reset', path: path + '/beside' }],
+    ],
+    resetState() { open = false; },
   };
 }

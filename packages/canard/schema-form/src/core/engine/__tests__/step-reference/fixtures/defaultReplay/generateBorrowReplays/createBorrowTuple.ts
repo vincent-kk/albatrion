@@ -1,33 +1,32 @@
+import type { ReplayOperation } from '../types';
+import { createBorrowArrayActions } from './createBorrowArrayActions';
 import type { BorrowChoice, BorrowPart } from './composition';
 
 /**
- * Author a tuple with an opaque tail and a relative flag reading its first extra value.
+ * Draw a tuple's prefix, untemplated tail and the ordinal a sibling flag reads.
  * @param path - Address of the tuple's parent
  * @param pick - Replay-local bounded sampler
- * @returns A tuple scene exercising writes to indices without an item template
+ * @returns A tuple, its observed reader and state-aware array edits
  */
 export function createBorrowTuple(path: string, pick: BorrowChoice): BorrowPart {
-  const checks = ['visible', 'readOnly', 'active'] as const;
+  const checks = ['visible', 'readOnly', 'disabled', 'active'] as const;
   const check = checks[pick(checks.length)];
+  const prefix = pick(3);
+  const tail = pick(4);
+  const target = pick(prefix + Math.max(1, tail));
+  const initial = Array.from({ length: prefix + tail }, () => pick(2) ? 'stop' : 'go');
   const tuple = path + '/tuple';
-  const values = pick(2) ? ['prefix', 'stop'] : ['prefix', 'stop', 'go'];
-  // MODEL Templates permits a prefix without a tail declaration; formOutputReaders.test.ts reads array positions from output.
+  const array = createBorrowArrayActions(tuple, initial.length, () => pick(2) ? 'go' : 'stop', pick, prefix);
+  // MODEL Templates permits authored prefixes and an opaque tail.
   return {
     schema: { type: 'object', properties: {
-      tuple: { type: 'array', prefixItems: [{ type: 'string' }] },
-      witness: { type: 'string', controls: { [check]: '../tuple/1 === "go"' } },
+      tuple: { type: 'array', ...(prefix && { prefixItems: Array.from({ length: prefix }, () => ({ type: 'string' as const })) }) },
+      witness: { type: 'string', controls: { [check]: `../tuple/${target} === "go"` } },
     } },
-    value: { tuple: values, witness: 'label' },
+    value: { tuple: initial, witness: 'label' },
     features: ['tuple extra items', 'indexed conditions'],
     observePaths: [path + '/witness'],
-    actions: [() => [
-      { kind: 'reset', path: tuple },
-      { kind: 'update', path: tuple, index: 1, value: 'go' },
-      { kind: 'remove', path: tuple, index: 1 },
-      { kind: 'insert', path: tuple, index: 1, value: 'go' },
-      { kind: 'insert', path: tuple, index: 2, value: 'stop' },
-      { kind: 'move', path: tuple, from: 2, to: 1 },
-      { kind: 'update', path: tuple, index: 1, value: 'go' },
-    ]],
+    actions: [array.edit, (): readonly ReplayOperation[] => { array.reset(); return [{ kind: 'reset', path: tuple }]; }],
+    resetState: array.reset,
   };
 }

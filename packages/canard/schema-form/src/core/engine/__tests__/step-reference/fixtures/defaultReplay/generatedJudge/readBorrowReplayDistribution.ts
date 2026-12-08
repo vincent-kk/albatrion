@@ -18,14 +18,18 @@ export function readBorrowReplayDistribution(seeds: readonly number[]) {
   const repeated: Record<string, number> = {};
   const insideItem: Record<string, number> = {};
   const insideAlternative: Record<string, number> = {};
+  const beside: Record<string, Set<string>> = {};
   const operations: Record<string, number> = {};
   const targets: Record<string, number> = {};
   const operationTargets: Record<string, Record<string, number>> = {};
   for (const seed of seeds) {
     const scene = generateBorrowReplays(seed);
-    schemas.add(JSON.stringify(readBorrowSchemaStructure(scene.schema)));
-    for (const feature of scene.features) {
-      count(features, feature);
+    schemas.add(JSON.stringify([readBorrowSchemaStructure(scene.schema), scene.occurrences]));
+    for (const feature of scene.features) count(features, feature);
+    const drawn = new Set(scene.occurrences);
+    for (const feature of drawn) {
+      const companions = beside[feature] ??= new Set();
+      for (const companion of drawn) if (companion !== feature) companions.add(companion);
       if (scene.occurrences.filter((occurrence) => occurrence === feature).length > 1) count(repeated, feature);
       if (scene.placements.some(({ location, features }) => location === 'item' && features.includes(feature)))
         count(insideItem, feature);
@@ -39,5 +43,7 @@ export function readBorrowReplayDistribution(seeds: readonly number[]) {
       count(operationTargets[operation.kind] ??= {}, target);
     }
   }
-  return { schemas: schemas.size, features, repeated, insideItem, insideAlternative, operations, targets, operationTargets };
+  return { schemas: schemas.size, features, repeated, insideItem, insideAlternative,
+    beside: Object.fromEntries(Object.entries(beside).map(([key, entries]) => [key, [...entries].sort()])),
+    operations, targets, operationTargets };
 }

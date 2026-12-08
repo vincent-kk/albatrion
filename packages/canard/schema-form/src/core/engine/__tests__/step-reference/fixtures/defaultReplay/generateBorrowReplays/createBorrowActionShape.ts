@@ -1,3 +1,4 @@
+import { createBorrowInactiveActions } from './createBorrowInactiveActions';
 import type { BorrowChoice, BorrowFeature, BorrowPart } from './composition';
 
 /**
@@ -14,6 +15,7 @@ export function createBorrowActionShape(feature: BorrowFeature, path: string, pi
     case 'onInactive': {
       // MODEL Derivation: visible preserves liveness; surface.onInactive.test.ts registers a resolver on a live node.
       const listener = feature === 'onInactive';
+      const inactive = createBorrowInactiveActions(path, 'parked', pick, listener);
       return {
         schema: {
           type: 'object',
@@ -25,11 +27,8 @@ export function createBorrowActionShape(feature: BorrowFeature, path: string, pi
         },
         value: { enabled: true, parked: amount, shown: -amount },
         features: listener ? [feature, 'inactive and invisible fields'] : [feature],
-        actions: [() => [
-          { kind: 'write', path: path + '/enabled', value: true },
-          ...(listener ? [{ kind: 'onInactive' as const, path: path + '/parked', value: -1 - pick(31) }] : []),
-          { kind: 'write', path: path + '/enabled', value: false },
-        ]],
+        actions: [inactive.advance],
+        resetState: inactive.reset,
       };
     }
     case 'validator':
@@ -41,7 +40,7 @@ export function createBorrowActionShape(feature: BorrowFeature, path: string, pi
           then: { properties: { checked: { type: 'number', default: amount } } },
         },
         value: { valid: true }, features: [feature],
-        actions: [() => [{ kind: 'write', path: path + '/valid', value: pick(2) === 0 }]],
+        actions: [() => [{ kind: 'write', path: path + '/valid', value: pick(2) === 0 }], () => [{ kind: 'validate' }]],
       };
     case 'split layout':
       // borrowedContentReplayScenes covers an object/array box with split storage.

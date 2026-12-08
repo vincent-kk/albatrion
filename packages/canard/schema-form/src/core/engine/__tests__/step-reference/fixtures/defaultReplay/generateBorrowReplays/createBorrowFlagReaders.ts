@@ -1,50 +1,59 @@
-import type { BorrowChoice, BorrowPart } from './composition';
+import type { BorrowChoice, BorrowFeature, BorrowPart } from './composition';
+import { createBorrowArrayActions } from './createBorrowArrayActions';
 
 /**
- * Bind flag readers to distinct output suppliers and a per-occurrence sibling.
+ * Draw flag readers over compound, defaulted, derived, masked and indexed outputs.
  * @param path - Live address of the flag host
- * @param pick - Replay-local bounded sampler
- * @returns A record whose edits update each authored dependency
+ * @param pick - Stream selecting readers, controls, input values and edits
+ * @returns A record whose live edits update flag dependencies
  */
 export function createBorrowFlagReaders(path: string, pick: BorrowChoice): BorrowPart {
+  const controls = ['visible', 'readOnly', 'disabled', 'active'] as const;
+  const control = () => controls[pick(controls.length)];
   const amount = 1 + pick(7);
-  // MODEL Order of evaluation includes published objects, masked values, defaults, formulas and occurrence-relative paths.
-  const properties = {
-    enabled: { type: 'boolean' as const },
-    parked: { type: 'number' as const, controls: { active: '../enabled' } },
-    filled: { type: 'number' as const, default: amount },
-    factor: { type: 'number' as const },
-    derived: { type: 'number' as const, controls: { derived: '../factor * 2' } },
-    box: { type: 'object' as const, properties: { n: { type: 'number' as const } } },
-    list: { type: 'array' as const, items: { type: 'object' as const, properties: {
-      flag: { type: 'boolean' as const },
-      text: { type: 'string' as const, controls: { visible: '../flag' } },
-    } } },
-    boxView: { type: 'string' as const, controls: { visible: '(../box)?.n > 1' } },
-    parkedView: { type: 'string' as const, controls: { readOnly: '../parked === undefined' } },
-    filledView: { type: 'string' as const, controls: { disabled: '../filled > 0' } },
-    derivedView: { type: 'string' as const, controls: { active: '../derived > 2' } },
-    indexedView: { type: 'string' as const, controls: { visible: '../list/1/flag === true' } },
-  };
+  const name = 'list';
+  const nextItem = () => ({ flag: pick(2) === 0, text: 'text' + pick(9) });
+  const initial = Array.from({ length: pick(5) }, nextItem);
+  const ordinal = pick(Math.max(1, initial.length));
+  const array = createBorrowArrayActions(path + '/' + name, initial.length, nextItem, pick);
+  const suppliers: [string, BorrowFeature, string][] = [
+    ['box', 'whole output conditions', '(../box)?.n > 1'],
+    ['parked', 'inactive input conditions', '../parked === undefined'],
+    ['filled', 'default input conditions', '../filled > 0'],
+    ['derived', 'derived input conditions', '../derived > 2'],
+    ['indexed', 'indexed conditions', '../list/' + ordinal + '/flag === true'],
+  ];
+  const readers = Array.from({ length: 3 + pick(3) }, () => suppliers.splice(pick(suppliers.length), 1)[0]);
+  const properties = Object.fromEntries(readers.map(([source, , expression]) => [
+    source + 'View', { type: 'string' as const, controls: { [control()]: expression } },
+  ]));
   return {
-    schema: { type: 'object', properties },
+    schema: { type: 'object', properties: {
+      enabled: { type: 'boolean' },
+      parked: { type: 'number', controls: { active: '../enabled' } },
+      filled: { type: 'number', default: amount },
+      factor: { type: 'number' },
+      derived: { type: 'number', controls: { derived: '../factor * 2' } },
+      box: { type: 'object', properties: { n: { type: 'number' } } },
+      list: { type: 'array', items: { type: 'object', properties: {
+        flag: { type: 'boolean' },
+        text: { type: 'string', controls: { [control()]: '../flag' } },
+      } } },
+      ...properties,
+    } },
     value: {
-      enabled: true, parked: amount, factor: 1, box: { n: 1 },
-      list: [{ flag: true, text: 'a' }, { flag: false, text: 'b' }],
-      boxView: 'box', parkedView: 'parked', filledView: 'filled', derivedView: 'derived', indexedView: 'indexed',
+      enabled: true, parked: amount, factor: 1, box: { n: 1 }, list: initial,
+      ...Object.fromEntries(readers.map(([source]) => [source + 'View', source])),
     },
-    features: [
-      'indexed conditions', 'item relative conditions', 'whole output conditions',
-      'inactive input conditions', 'default input conditions', 'derived input conditions',
+    features: ['item relative conditions', ...readers.map(([, feature]) => feature)],
+    observePaths: [...Object.keys(properties), ...[0, 1, 2, 3].map(index => 'list/' + index + '/text')].map(key => path + '/' + key),
+    actions: [
+      array.edit,
+      () => [{ kind: 'write', path: path + '/box', value: { n: 2 + pick(9) } }],
+      () => [{ kind: 'write', path: path + '/enabled', value: pick(2) === 0 }],
+      () => [{ kind: 'write', path: path + '/filled', value: pick(4) }],
+      () => [{ kind: 'write', path: path + '/factor', value: pick(6) }],
     ],
-    placements: [{ location: 'item', features: ['item relative conditions'] }],
-    observePaths: ['boxView', 'parkedView', 'filledView', 'derivedView', 'indexedView', 'list/0/text', 'list/1/text'].map((key) => path + '/' + key),
-    actions: [() => [
-      { kind: 'write', path: path + '/list/1/flag', value: true },
-      { kind: 'write', path: path + '/box', value: { n: 2 + pick(9) } },
-      { kind: 'write', path: path + '/enabled', value: false },
-      { kind: 'write', path: path + '/filled', value: 0 },
-      { kind: 'write', path: path + '/factor', value: 3 },
-    ]],
+    resetState: array.reset,
   };
 }
