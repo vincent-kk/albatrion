@@ -20,3 +20,5 @@ The judge marks M (closed over plain data) on every listed producer's return, ig
 The complete producer registration is in `modelValueProducers.ts`. The publication sharing taps only model-value call sites. The package's shared frozen empty object may stand for an empty object value or an empty context.
 
 The three context holders retain the last accepted reference: `sameModelValue` in the operation's context gate keeps the preceding object for an equal request and accepts the supplied reference for a changed value.
+
+Class 2 admits the exact node identities allocated by blueprint construction, including deferred recursive layouts. Decision 7 admits the exact engine-created empty context that replaces an absent caller context (class 4); this initial reference follows the same accepted-context rule on later requests.

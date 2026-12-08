@@ -110,6 +110,7 @@ function replayOnce(
     internals: judge?.internals,
     handlerCall: judge?.handlerCall,
     modelValue: judge?.modelValue,
+    boundaryIdentity: judge?.boundaryIdentity,
     freezes,
     captured: new WeakMap(),
     references,

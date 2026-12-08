@@ -3,6 +3,7 @@ import { EMPTY_ARRAY, EMPTY_OBJECT } from '@winglet/common-utils/constant';
 import { sameModelValue } from '../../../../settle/utils/readings/sameModelValue';
 
 import { createReplayModelValues } from './createReplayModelValues';
+import type { ReplayBoundaryIdentity } from './recordReplayBoundaryIdentity';
 import { readReplayEngineContainer } from './readReplayEngineContainer';
 import type { ReplayModelValueAudit } from './types/ReplayModelValueAudit';
 import type { ReplayScene } from './types';
@@ -35,6 +36,7 @@ export function createTaintJudge(scene: ReplayScene, collectProvenance?: true) {
     ? { returns: {}, exemptions: [], containers: [], constants: [] } : undefined;
   const modelValues = createReplayModelValues(audit);
   const allowed = new WeakSet<object>();
+  const registeredBoundaryIdentities = new WeakSet<object>();
   const handlerArguments: unknown[][] = [];
   const reports: unknown[] = [];
   const payloads: unknown[] = [];
@@ -122,7 +124,7 @@ export function createTaintJudge(scene: ReplayScene, collectProvenance?: true) {
     }
   };
   const collect = (value: unknown, path: string, insideModel = false) => {
-    if (!value || typeof value !== 'object' || allowed.has(value) || isNode(value)) return;
+    if (!value || typeof value !== 'object' || allowed.has(value) || registeredBoundaryIdentities.has(value) || isNode(value)) return;
     const producer = modelValues.producers.get(value);
     if (producer && !audit) return;
     const engineContainer = audit && !insideModel && readReplayEngineContainer(value, path);
@@ -150,7 +152,7 @@ export function createTaintJudge(scene: ReplayScene, collectProvenance?: true) {
     }
   };
   const walk = (value: unknown, holder: string, seen: WeakSet<object>) => {
-    if (!value || typeof value !== 'object' || allowed.has(value) || isNode(value)) return;
+    if (!value || typeof value !== 'object' || allowed.has(value) || registeredBoundaryIdentities.has(value) || isNode(value)) return;
     // A crossing is recorded at every holder that reaches it, so the report does not depend on walk order.
     const origin = origins.get(value);
     const producer = modelValues.producers.get(value);
@@ -188,6 +190,11 @@ export function createTaintJudge(scene: ReplayScene, collectProvenance?: true) {
   return {
     scene: judged,
     modelValue: modelValues.markProduced,
+    /** Register an authored template or the exact engine context accepted in place of absent input. */
+    boundaryIdentity(role: ReplayBoundaryIdentity, value: object) {
+      registeredBoundaryIdentities.add(value);
+      if (role === 'empty context' && callerContext === undefined) callerContext = value;
+    },
     modelValueAudit: audit,
     internals,
     crossings,

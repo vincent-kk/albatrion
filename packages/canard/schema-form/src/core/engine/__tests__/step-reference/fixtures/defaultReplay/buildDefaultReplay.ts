@@ -4,6 +4,7 @@ import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { rolldown } from 'rolldown';
 
+import { transformReplayBoundaryIdentities } from './transformReplayBoundaryIdentities';
 import { transformModelValueProducers } from './transformModelValueProducers';
 import { observeOperationReplay } from './observeOperationReplay';
 import type { runDefaultReplay } from './runDefaultReplay';
@@ -124,6 +125,7 @@ export async function buildDefaultReplay(
           const path = relative(src, id);
           if (probe) code = probe.transform(code, path);
           const untapped = code;
+          code = transformReplayBoundaryIdentities(code, path, join(here, 'recordReplayBoundaryIdentity.ts'));
           if (!frozen) code = transformModelValueProducers(code, path, join(here, 'recordReplayModelValue.ts'));
           if (!frozen && id === heldReplay) {
             const anchor = 'const { key } = register.member.rule;';

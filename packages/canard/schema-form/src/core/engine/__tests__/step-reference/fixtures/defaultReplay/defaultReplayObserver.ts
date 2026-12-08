@@ -3,6 +3,7 @@ import type { ReplayProperties } from './captureReplayProperties';
 import { encodeReplayData } from './encodeReplayData';
 import { freezeSealedView } from './freezeSealedView';
 import type { ProxyFreezeCount } from './freezeSealedView';
+import type { ReplayBoundaryIdentity } from './recordReplayBoundaryIdentity';
 import type { ReplayReferences } from './ReplayReferences';
 import type {
   ReplayChoice,
@@ -27,9 +28,11 @@ export const replayObserver: {
     publishedIsPrevious: (boolean | undefined)[];
     /** Raw view, solved and outcome objects for the taint judge, in its own run. */
     internals?: (readonly [string, object | undefined])[];
-    /** Receives the arguments of every compiled expression call and of the handler it returns, for the taint judge. */
+    /** Receives the blueprint and fallback-context identities at their producers. */
+    boundaryIdentity?: (role: ReplayBoundaryIdentity, value: object) => void;
     /** Records each model producer return in the taint replay. */
     modelValue?: (producer: string, value: object) => void;
+    /** Receives each compiled expression's or returned handler's arguments in the taint replay. */
     handlerCall?: (args: unknown[]) => void;
     /** Present in the freeze check's own run: each solved view is frozen as its Solve seals it. */
     freezes?: ProxyFreezeCount;
