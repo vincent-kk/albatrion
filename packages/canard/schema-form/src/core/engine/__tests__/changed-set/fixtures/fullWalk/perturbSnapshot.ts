@@ -2,7 +2,10 @@ import type { ViewSnapshot } from './readViewSnapshot';
 
 /** One deliberate defect per compared member; each returns false when the member has nothing to change. */
 const PERTURBATIONS: Readonly<
-  Record<keyof ViewSnapshot | 'order', (snapshot: ViewSnapshot) => boolean>
+  Record<
+    keyof ViewSnapshot | 'order' | 'flagSuccesses',
+    (snapshot: ViewSnapshot, product: ViewSnapshot) => boolean
+  >
 > = {
   fields: (snapshot) => {
     const entry = snapshot.fields.find(([, reading]) => reading.flags.visible);
@@ -25,7 +28,24 @@ const PERTURBATIONS: Readonly<
     return true;
   },
   derivedAdvance: (snapshot) => snapshot.derivedAdvance.shift() !== undefined,
-  flagEvaluations: (snapshot) => snapshot.flagEvaluations.shift() !== undefined,
+  flagFacts: (snapshot) => {
+    const [first] = snapshot.flagFacts.entries;
+    if (!first) return false;
+    snapshot.flagFacts.entries[0] = first.error === undefined
+      ? { ...first, error: 'perturbed' }
+      : { occurrence: first.occurrence };
+    return true;
+  },
+  flagSuccesses: (snapshot, product) => {
+    const reported = product.flagFacts.entries.filter(({ error }) => error === undefined);
+    const index = snapshot.flagFacts.entries.findIndex(
+      ({ occurrence, error }) =>
+        error === undefined && reported.some((entry) => entry.occurrence === occurrence),
+    );
+    if (index < 0) return false;
+    snapshot.flagFacts.entries.splice(index, 1);
+    return true;
+  },
   terminalSources: (snapshot) => snapshot.terminalSources?.shift() !== undefined,
   strategyOpenings: (snapshot) => snapshot.strategyOpenings?.shift() !== undefined,
   loadProtection: (snapshot) => {
@@ -48,14 +68,16 @@ export const PERTURBATION_NAMES = Object.keys(PERTURBATIONS) as (keyof typeof PE
 /**
  * Apply one deliberate defect to a snapshot of the frozen walk.
  * @param snapshot - Snapshot to change in place
- * @param name - Member to break
+ * @param name - Member to break; `flagSuccesses` removes the first success the product reports
+ * @param product - The product's snapshot of the same Solve, read and never changed
  * @returns Whether the snapshot had something to change
  */
 export function perturbSnapshot(
   snapshot: ViewSnapshot,
   name: (typeof PERTURBATION_NAMES)[number],
+  product: ViewSnapshot,
 ): boolean {
-  return PERTURBATIONS[name](snapshot);
+  return PERTURBATIONS[name](snapshot, product);
 }
 
 /** Drop the first entry of a list member that is an array; false when it is empty or not a list. */

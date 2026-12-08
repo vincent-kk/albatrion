@@ -1,6 +1,6 @@
 import type { ArrayReadScope } from '../arrayReadScopes';
 import { atOrBelow } from '../atOrBelow';
-import type { Declaration } from '../declarations';
+import type { Equation } from '../equations';
 import { selectsDefaultAt } from './selectsDefaultAt';
 
 /**
@@ -11,7 +11,7 @@ import { selectsDefaultAt } from './selectsDefaultAt';
  * @returns Whether the equation changes the selected default or its input readings.
  */
 export function affectsDefaultReading(
-  rule: Declaration,
+  rule: Equation,
   path: string,
   scopes: readonly ArrayReadScope[] | undefined,
 ): boolean {

@@ -302,6 +302,7 @@ export function settleInput(
       shuffle,
       undecidedDirectStartsLive: switches.undecidedDirectStartsLive,
       trace,
+      flagRegister: new Map(baseline?.flagRegister),
     },
   };
 
@@ -476,6 +477,7 @@ export function settleInput(
       departureSettings: baseline?.departureSettings,
       failedReadings: first.projection.readings,
       context,
+      ...(first.flagEntries && { flagRegister: first.flagEntries }),
       loadSnapshot,
       arrayOrigins: initialWrites
         ? arrayOrigins
@@ -510,6 +512,7 @@ export function settleInput(
     ),
     departureSettings: readDepartureSettings(work.fields, first.projection),
     context,
+    ...(first.flagEntries && { flagRegister: first.flagEntries }),
     loadSnapshot,
     arrayOrigins: initialWrites
       ? arrayOrigins
@@ -686,6 +689,7 @@ export function settleInput(
     ),
     departureSettings: readDepartureSettings(work.fields, last.projection),
     context,
+    ...(last.flagEntries && { flagRegister: last.flagEntries }),
     loadSnapshot,
     arrayOrigins: initialWrites
       ? arrayOrigins

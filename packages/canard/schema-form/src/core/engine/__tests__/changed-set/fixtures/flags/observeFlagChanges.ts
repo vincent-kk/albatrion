@@ -9,6 +9,8 @@ export interface FlagChangeObservation {
   readonly uncontrolled: string[];
   /** Readings whose flags changed, so that an empty check is visible. */
   readonly changed: number;
+  /** Readings whose flags changed that the Solve's journal (`computed` or `registerTargets`) does not name. */
+  readonly unjournaled: string[];
 }
 
 /** Whether `host` is `pointer` or one of its ancestors. */
@@ -18,14 +20,19 @@ const isAtOrAbove = (host: string, pointer: string) =>
 /**
  * Scene g's probe: after each Solve with a predecessor, every live reading whose flags differ
  * from the predecessor's must have had a string flag control evaluated in that Solve, hosted at
- * the reading or at an owner above it (an owner declares flags for its children).
+ * the reading or at an owner above it (an owner declares flags for its children), and the Solve's
+ * journal must name the reading.
  * @param scene - Corpus scene to run
- * @returns The changed readings without such a control, and the number of changed readings
+ * @returns The changed readings without such a control or outside the journal, and their number
  */
 export async function observeFlagChanges(
   scene: CorpusScene,
 ): Promise<FlagChangeObservation> {
-  const observation = { uncontrolled: [] as string[], changed: 0 };
+  const observation = {
+    uncontrolled: [] as string[],
+    changed: 0,
+    unjournaled: [] as string[],
+  };
   let step = '';
   let solveInStep = 0;
   engineProbe.onSolve = ({ input, result, flagHosts }) => {
@@ -41,10 +48,12 @@ export async function observeFlagChanges(
         continue;
       observation.changed++;
       const pointer = readPointer(reading);
+      const line = `${at} ${pointer || '/'} ${JSON.stringify(before.flags)} -> ${JSON.stringify(reading.flags)}`;
       if (!flagHosts.some((host) => isAtOrAbove(host, pointer)))
-        observation.uncontrolled.push(
-          `${at} ${pointer || '/'} ${JSON.stringify(before.flags)} -> ${JSON.stringify(reading.flags)}`,
-        );
+        observation.uncontrolled.push(line);
+      const { journal } = result;
+      if (!journal?.computed.has(pointer) && !journal?.registerTargets.has(pointer))
+        observation.unjournaled.push(line);
     }
   };
   try {

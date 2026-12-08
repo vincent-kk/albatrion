@@ -73,3 +73,14 @@ it('finds changed flags in the corpus', async () => {
   for (const scene of corpus) changed += (await observe(scene)).changed;
   expect(changed).toBe(1);
 });
+
+// Under decisions.md "Flags are computed only when what they read changed", a flag result is a
+// register whose change names its fields in the journal, so no flag change lies outside it.
+it('names every reading whose flags changed in the journal of its Solve', async () => {
+  const unjournaled: string[] = [];
+  for (const scene of [...corpus, gatedReadOnly])
+    unjournaled.push(
+      ...(await observe(scene)).unjournaled.map((line) => `${scene.name}: ${line}`),
+    );
+  expect(unjournaled).toEqual([]);
+});

@@ -210,6 +210,7 @@ export function project(
         const {
           handlers,
           interactionRules,
+          flags,
           types,
           schema,
           typeSchemaPath,
@@ -279,6 +280,7 @@ export function project(
             ...(target.interactionRules ?? []),
             ...interactionRules,
           ];
+        if (flags) target.flags = [...(target.flags ?? []), ...flags];
       }
     }
   }

@@ -74,12 +74,12 @@ describe('the journal-only premise pin', () => {
     expect(silent).toEqual([]);
   });
 
-  it('confirms the claim (designer scene 2, emitters are alpha and beta): with emitters, terminal hosts and side inputs removed, nothing outside is alpha, beta or OTHER; the two changes outside are flag changes', () => {
+  it('confirms the claim (designer scene 2, emitters are alpha and beta): with emitters, terminal hosts and side inputs removed, nothing is outside, flag changes included', () => {
     const { totals, outside } = JOURNAL_ONLY_FACTS.journalOnly as {
       totals: Record<string, number>;
       outside: string[];
     };
-    expect(totals).toEqual({ heldSolves: 252, changed: 870, alpha: 0, beta: 0, flags: 2, other: 0 });
-    expect(outside.filter((line) => !line.includes(' FLAGS '))).toEqual([]);
+    expect(totals).toEqual({ heldSolves: 252, changed: 870, alpha: 0, beta: 0, flags: 0, other: 0 });
+    expect(outside).toEqual([]);
   });
 });

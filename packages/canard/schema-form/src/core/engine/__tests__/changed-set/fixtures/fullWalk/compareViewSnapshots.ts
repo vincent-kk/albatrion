@@ -1,9 +1,11 @@
 import { isSameContent } from '../readings/isSameContent';
+import { compareFlagFacts } from './compareFlagFacts';
 import { SNAPSHOT_MEMBERS, type ViewSnapshot } from './readViewSnapshot';
 
 /**
  * Compare the product's snapshot with the frozen walk's, member by member. The directory is
- * compared as ordered entries: first the lifetimes in order, then each reading by content.
+ * compared as ordered entries: first the lifetimes in order, then each reading by content; the
+ * flag facts by `compareFlagFacts`.
  * @param product - Snapshot of the product walk
  * @param frozen - Snapshot of the frozen walk
  * @returns One line per differing member, with the lifetime and member name for a reading
@@ -14,6 +16,10 @@ export function compareViewSnapshots(
 ): string[] {
   const differences: string[] = [];
   for (const member of SNAPSHOT_MEMBERS) {
+    if (member === 'flagFacts') {
+      differences.push(...compareFlagFacts(product.flagFacts, frozen.flagFacts));
+      continue;
+    }
     if (member !== 'fields') {
       if (!isSameContent(product[member], frozen[member]))
         differences.push(member);

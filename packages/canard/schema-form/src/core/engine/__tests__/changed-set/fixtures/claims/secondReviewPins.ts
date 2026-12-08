@@ -1,4 +1,6 @@
 // Facts of the second review's claims H1, M4, M5, M7 and H2 on the present code (6d0b16593), read from a run of secondReviewClaims.test.ts.
+// H1 flag and H1 K follow decisions.md "Flags are computed only when what they read changed": a flag is called only
+// when what it reads changed, and a changed flag result names its fields in the journal.
 
 /** Observed facts by scene. */
 export const SECOND_REVIEW_FACTS: Readonly<Record<string, unknown>> = {
@@ -7,9 +9,9 @@ export const SECOND_REVIEW_FACTS: Readonly<Record<string, unknown>> = {
       "/a <- 0 threw Derive expression failed at #/properties/d/controls/derived"
     ],
     "solves": [
-      "load solve 1 | /d named true | instancesByPath 2 | evaluations at /d: #/properties/d/controls/derived error false | flag evaluations: none | flag hosts none",
-      "1 /a <- 0 solve 1 | /d named true | instancesByPath 2 | evaluations at /d: #/properties/d/controls/derived error true | flag evaluations: none | flag hosts none",
-      "2 /a <- 2 solve 1 | /d named true | instancesByPath 2 | evaluations at /d: none | flag evaluations: none | flag hosts none"
+      "load solve 1 | /d named true | instancesByPath 2 | evaluations at /d: #/properties/d/controls/derived error false | flag hosts none",
+      "1 /a <- 0 solve 1 | /d named true | instancesByPath 2 | evaluations at /d: #/properties/d/controls/derived error true | flag hosts none",
+      "2 /a <- 2 solve 1 | /d named true | instancesByPath 2 | evaluations at /d: none | flag hosts none"
     ]
   },
   "H1 flag": {
@@ -17,16 +19,14 @@ export const SECOND_REVIEW_FACTS: Readonly<Record<string, unknown>> = {
       "/a <- 0 threw State key expression failed at #/properties/f/controls/visible"
     ],
     "solves": [
-      "load solve 1 | /f named true | instancesByPath 2 | evaluations at /f: #/properties/f/controls/visible error false | flag evaluations: #/properties/f/controls/visible error false | flag hosts /f",
-      "1 /a <- 0 solve 1 | /f named false | instancesByPath 2 | evaluations at /f: #/properties/f/controls/visible error true | flag evaluations: #/properties/f/controls/visible error true | flag hosts /f",
-      "2 /a <- 2 solve 1 | /f named false | instancesByPath 2 | evaluations at /f: #/properties/f/controls/visible error false | flag evaluations: #/properties/f/controls/visible error false | flag hosts /f"
+      "load solve 1 | /f named true | instancesByPath 2 | evaluations at /f: #/properties/f/controls/visible error false | flag hosts /f",
+      "1 /a <- 0 solve 1 | /f named true | instancesByPath 2 | evaluations at /f: #/properties/f/controls/visible error true | flag hosts /f",
+      "2 /a <- 2 solve 1 | /f named true | instancesByPath 2 | evaluations at /f: #/properties/f/controls/visible error false | flag hosts /f"
     ]
   },
   "H1 K": {
     "solvesSeen": 250,
     "lines": [
-      "scale context-change 2 operation solve 1: outcomes -; flag hosts /reader",
-      "scene 5 flags and a reset predicate in authored order c, a, b 1 /u <- \"unrelated\" solve 1: outcomes -; flag hosts /c,/a,/b",
       "scene 5 flags and a reset predicate in authored order c, a, b 2 context change solve 1: outcomes -; flag hosts /c,/a,/b"
     ]
   },
