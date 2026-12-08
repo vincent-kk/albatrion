@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 
 import { buildReachedViewTrial } from './fixtures/reached-view/buildReachedViewTrial';
+import { scaleWidths } from './fixtures/scaleWidths';
 
 /**
  * Levels of a 32-way page directory addressing every link block below a lifetime bound.
@@ -18,7 +19,7 @@ function readDirectoryLevels(bound: number): number {
 
 it('reads each parent link through at most one page per directory level', async () => {
   const run = await buildReachedViewTrial();
-  for (const width of [64, 256, 1_024, 4_096]) {
+  for (const width of scaleWidths) {
     const counts = run(width);
     expect(counts.linkSteps, `width ${width}`).toBeGreaterThan(0);
     // One page per level: the descent never revisits a level.
@@ -32,7 +33,7 @@ it('reads each parent link through at most one page per directory level', async 
 
 it('reads each contributor link through one page per level, over a key range that follows the ids issued, not the width', async () => {
   const run = await buildReachedViewTrial();
-  for (const width of [64, 256, 1_024, 4_096]) {
+  for (const width of scaleWidths) {
     const counts = run(width);
     expect(counts.contributorLinkSteps, `width ${width}`).toBeGreaterThan(0);
     expect(counts.maxContributorLinkPageHops, `width ${width}`).toBeLessThanOrEqual(counts.maxContributorLinkLevels);

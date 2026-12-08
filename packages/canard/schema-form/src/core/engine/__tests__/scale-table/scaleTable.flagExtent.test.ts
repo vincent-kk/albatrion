@@ -1,8 +1,9 @@
 import { expect, it } from 'vitest';
 
 import { buildReachedViewTrial } from './fixtures/reached-view/buildReachedViewTrial';
+import { scaleWidths } from './fixtures/scaleWidths';
 
-const widths = [64, 256, 1_024, 4_096];
+const widths = scaleWidths;
 
 /**
  * Borrowed flag occurrences re-invoked per operation stay bounded by the flags whose reads a recorded extent reaches

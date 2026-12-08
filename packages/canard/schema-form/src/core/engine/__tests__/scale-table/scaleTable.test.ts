@@ -14,12 +14,13 @@ import { workNotes } from './fixtures/counts/workNotes';
 import { measureScenario } from './fixtures/measureScenario';
 import { requireNode } from './fixtures/scenarios/requireNode';
 import { scenarios } from './fixtures/scenarios/scenarios';
+import { scaleWidths } from './fixtures/scaleWidths';
 
 /** Sizes used by the normal unit project and its bounded PR profile. */
 const sizes =
   process.env.SCHEMA_FORM_TEST_PROFILE === 'pr'
     ? [64, 256]
-    : [64, 256, 1_024, 4_096];
+    : scaleWidths;
 
 /** Completed pairs and size caps are recorded independently of each other. */
 type Cell =

@@ -7,12 +7,13 @@ import { instrumentSlotCopies } from './fixtures/counts/instrumentSlotCopies';
 import { measureDefaultScenario } from './fixtures/counts/measureDefaultScenario';
 import { observeSlotCopy } from './fixtures/counts/observeSlotCopy';
 import { defaultScenarios } from './fixtures/scenarios/defaultScenarios';
+import { scaleWidths } from './fixtures/scaleWidths';
 
 /** The same width sweep as the existing work table. */
 const sizes =
   process.env.SCHEMA_FORM_TEST_PROFILE === 'pr'
     ? [64, 256]
-    : [64, 256, 1_024, 4_096];
+    : scaleWidths;
 
 /** V8 can interrupt an oversized synchronous cell even while the event loop is busy. */
 const cellTimeout = 120_000;

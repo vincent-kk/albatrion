@@ -16,6 +16,7 @@ import './fixtures/counts/countSolverWork';
 import { type IdentityTermCounts, createIdentityTermCounts, identityTerms } from './fixtures/counts/identityTerms';
 import { measureScenario } from './fixtures/measureScenario';
 import { scenarios } from './fixtures/scenarios/scenarios';
+import { isCompleteScaleRange, scaleWidths } from './fixtures/scaleWidths';
 import { buildFieldNodeTree, mountFieldNode } from '@/schema-form/core/surface';
 
 import { ValidationMode } from '../../types/state';
@@ -122,7 +123,7 @@ it('keeps no native row input beside the reading', () => {
     .filter((file) => existsSync(solveUtils + file)), 'native publication modules').toStrictEqual([]);
 });
 
-it.each([[64], [256], [1_024], [4_096]])('re-projects no checkpoint branch at %i', (size) => {
+it.each(scaleWidths.map((width) => [width]))('re-projects no checkpoint branch at %i', (size) => {
   for (const name of Object.keys(scenarios) as (keyof typeof scenarios)[]) {
     const terms = measureIdentityTerms(name, size);
     if (terms === 'over the time cap') {
@@ -143,14 +144,14 @@ it.each([[64], [256], [1_024], [4_096]])('re-projects no checkpoint branch at %i
 
 // Runs after the four widths: a cell newly over the time cap fails here instead of dropping its assertions.
 it('skips exactly the cells over the time cap', () => {
-  expect([...cappedCells].sort()).toStrictEqual(['batch-write at 4096', 'load-defaults at 4096']);
+  expect([...cappedCells].sort()).toStrictEqual(isCompleteScaleRange ? ['batch-write at 4096', 'load-defaults at 4096'] : []);
 });
 
 // Runs after the four widths: the fallback's work on leaf-write and commit does not grow with the form.
 it('compares the same container elements at every width on leaf-write and commit', () => {
   for (const name of ['leaf-write', 'commit'] as const) {
     const counts = elementsComparedByScenario[name] ?? [];
-    expect(counts, name).toHaveLength(4);
+    expect(counts, name).toHaveLength(scaleWidths.length);
     expect(new Set(counts).size, `${name}: ${counts.join(', ')}`).toBe(1);
   }
 });

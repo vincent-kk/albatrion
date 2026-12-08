@@ -1,10 +1,11 @@
 import { expect, it } from 'vitest';
 
 import { buildReachedViewTrial } from './fixtures/reached-view/buildReachedViewTrial';
+import { scaleWidths } from './fixtures/scaleWidths';
 
 it('shares stable flag proofs without rereading borrowed records', async () => {
   const run = await buildReachedViewTrial();
-  for (const width of [64, 256, 1_024, 4_096]) {
+  for (const width of scaleWidths) {
     const counts = run(width, 'flag-records');
     expect(counts.borrowedRows, `width ${width}`).toBeGreaterThan(0);
     expect(counts.borrowedFlagReplays, `width ${width}`).toBe(0);

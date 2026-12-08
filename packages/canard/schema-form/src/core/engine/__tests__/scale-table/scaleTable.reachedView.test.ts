@@ -1,10 +1,11 @@
 import { expect, it } from 'vitest';
 
 import { buildReachedViewTrial } from './fixtures/reached-view/buildReachedViewTrial';
+import { scaleWidths } from './fixtures/scaleWidths';
 
 it('counts traversal and native output separately for an installed extent', async () => {
   const run = await buildReachedViewTrial();
-  for (const width of [64, 256, 1_024, 4_096]) {
+  for (const width of scaleWidths) {
     const counts = run(width);
     expect(counts.pops, `width ${width}`).toBeLessThanOrEqual(4);
     expect(counts.traversalOpens, `width ${width}`).toBeLessThanOrEqual(3);
