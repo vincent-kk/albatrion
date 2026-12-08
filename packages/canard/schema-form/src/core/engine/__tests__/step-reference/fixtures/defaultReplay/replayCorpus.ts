@@ -20,7 +20,7 @@ import { borrowAuditCoverageScenes } from './borrowAuditCoverageScenes';
 import { borrowAuditReplayScenes } from './borrowAuditReplayScenes';
 import { openingCoverageReplayScenes } from './openingCoverageReplayScenes';
 import { loadTypeLifetimeReplayScenes } from './loadTypeLifetimeReplayScenes';
-import { nativeInputGuardScenes } from './nativeInputGuardScenes';
+import { nativeInputGuardScenes, rankShiftGuardScenes } from './nativeInputGuardScenes';
 import { orderTermReplayScenes } from './orderTermReplayScenes';
 import { publicationSpliceReplays } from './publicationSpliceReplays';
 import { reachedViewReplays } from './reachedViewReplays';
@@ -98,7 +98,7 @@ export const replayCorpus = {
     ['refused default', 'defaultReplay.test.ts'],
     ['fixed reach beside unrelated gated siblings (page-row work)', 'gatedCheckpointRows.test.ts'],
   ],
-  reachedView: [...reachedViewReplays, ...publicationSpliceReplays, ...flagFailureReplays, ...notLiveReplayScenes, ...soleInvalidationScenes, ...orderShiftReplayScenes, ...orderTermReplayScenes, ...loadTypeLifetimeReplayScenes, ...borrowAuditReplayScenes, ...taintReplayScenes, ...borrowedContentReplayScenes, ...openingCoverageReplayScenes, ...borrowAuditCoverageScenes, ...authoredCallReplayScenes, ...nativeInputGuardScenes],
+  reachedView: [...reachedViewReplays, ...publicationSpliceReplays, ...flagFailureReplays, ...notLiveReplayScenes, ...soleInvalidationScenes, ...orderShiftReplayScenes, ...orderTermReplayScenes, ...loadTypeLifetimeReplayScenes, ...borrowAuditReplayScenes, ...taintReplayScenes, ...borrowedContentReplayScenes, ...openingCoverageReplayScenes, ...borrowAuditCoverageScenes, ...authoredCallReplayScenes, ...nativeInputGuardScenes, ...rankShiftGuardScenes],
   lateStages: lateStageReplays,
   borrowedFormulas: borrowedFormulaReplays,
   compoundFormulas: [

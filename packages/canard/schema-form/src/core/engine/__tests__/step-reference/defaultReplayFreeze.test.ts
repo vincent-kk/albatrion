@@ -75,6 +75,10 @@ const proxiesSkipped = new Map<string, number>([
   ["a move shifts items whose readings are kept", 0],
   ["a reissued slot after a removal and an insert at the same index", 0],
   ["a gate change on a kept reading", 0],
+  ["a gate adds a property before an object sibling with nested children, then a write leaving it untouched", 5],
+  ["an active property before an object sibling with nested children turns on, then a write leaving it untouched", 6],
+  ["a branch with a property before an object sibling is selected, then a write leaving the sibling untouched", 12],
+  ["a virtual group over a gated field before an object sibling, then a write leaving the sibling untouched", 6],
 ]);
 
 /** Readings each scene hands out as proxies (CheckpointReadings); each is frozen through its proxy. */
@@ -143,6 +147,10 @@ const readingProxies = new Map<string, number>([
   ["a move shifts items whose readings are kept", 46],
   ["a reissued slot after a removal and an insert at the same index", 63],
   ["a gate change on a kept reading", 9],
+  ["a gate adds a property before an object sibling with nested children, then a write leaving it untouched", 35],
+  ["an active property before an object sibling with nested children turns on, then a write leaving it untouched", 45],
+  ["a branch with a property before an object sibling is selected, then a write leaving the sibling untouched", 48],
+  ["a virtual group over a gated field before an object sibling, then a write leaving the sibling untouched", 51],
 ]);
 
 /**

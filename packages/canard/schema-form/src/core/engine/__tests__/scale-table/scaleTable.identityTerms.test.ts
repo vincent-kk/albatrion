@@ -1,4 +1,5 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { expect, it } from 'vitest';
@@ -101,17 +102,24 @@ const cappedCells = new Set<string>();
 const elementsComparedByScenario: Partial<Record<keyof typeof scenarios, number[]>> = {};
 
 /**
- * A row keeps no native type or rank input beside its reading, and no publication record carries one (rules N1 and
- * N2: the reading's types and rank equal its field's in value). Its counters went with it; this keeps it from
- * returning.
+ * A row records no native type or rank input beside its reading, and no publication record carries one: the reading's
+ * types and rank equal its field's in value (rules N1 and N2). The check reads the source text, so this test imports
+ * no internal module of the projection.
  */
 it('keeps no native row input beside the reading', () => {
-  const projection = fileURLToPath(new URL('../../settle/solve/utils/projection/', import.meta.url));
-  const rows = ['candidate/rows/CheckpointRow.ts', 'candidate/rows/CheckpointRows.ts'].map((file) =>
-    readFileSync(projection + file, 'utf8').match(/\b(?:__nativeTypes__|__nativeRank__|nativeTypes|nativeRank|bindNativeInputs|bindPublishedNativeInputs)\b/g) ?? []);
-  expect(rows, 'native members of CheckpointRow and CheckpointRows').toStrictEqual([[], []]);
-  expect(['publication/bindPublicationInputs.ts', 'publication/utils/readNativePublicationInputs.ts']
-    .filter((file) => existsSync(projection + file)), 'native publication modules').toStrictEqual([]);
+  const solveUtils = fileURLToPath(new URL('../../settle/solve/utils/', import.meta.url));
+  const sources = ['projection', 'view'].flatMap((folder) =>
+    readdirSync(solveUtils + folder, { recursive: true, encoding: 'utf8' })
+      .filter((file) => file.endsWith('.ts') && !file.split(sep).includes('__tests__'))
+      .map((file) => [folder + '/' + file, readFileSync(solveUtils + folder + '/' + file, 'utf8')] as const));
+  expect(sources.length, 'projection and view sources read').toBeGreaterThan(50);
+  expect(sources.flatMap(([file, text]) => (text.match(/\bnative(?:Types|Rank|Inputs)\b|\b__native\w*/g) ?? []).map((name) => `${file}: ${name}`)),
+    'native input members in projection and view').toStrictEqual([]);
+  expect(['projection/publication/PublicationField.ts', 'projection/publication/publicationCapture.ts']
+    .flatMap((file) => (readFileSync(solveUtils + file, 'utf8').match(/^\s*(?:readonly\s+)?\w*[Nn]ative\w*\??:/gm) ?? []).map((member) => `${file}: ${member.trim()}`)),
+    'native members of the publication capture').toStrictEqual([]);
+  expect(['projection/publication/bindPublicationInputs.ts', 'projection/publication/utils/readNativePublicationInputs.ts']
+    .filter((file) => existsSync(solveUtils + file)), 'native publication modules').toStrictEqual([]);
 });
 
 it.each([[64], [256], [1_024], [4_096]])('re-projects no checkpoint branch at %i', (size) => {
