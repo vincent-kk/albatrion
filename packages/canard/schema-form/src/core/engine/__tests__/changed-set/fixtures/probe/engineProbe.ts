@@ -1,0 +1,47 @@
+import type { SettlementInput } from '../../../../settle/types/operation';
+import type { SettlementState } from '../../../../settle/types/settlementState';
+import type { SolveInput, SolveResult } from '../../../../settle/types/solve';
+
+/** One completed or failed Solve as the probe saw it. */
+export interface ObservedSolve {
+  /** Input passed by the operation, including the reuse predecessor. */
+  readonly input: SolveInput;
+  /** Result returned by the unmodified Solve. */
+  readonly result: SolveResult;
+  /** Pointers of every projected field created at a computing site in this Solve. */
+  readonly computed: ReadonlySet<string>;
+  /** Flag hosts in the order the solution evaluated them, memo hits excluded. */
+  readonly flagHosts: readonly string[];
+}
+
+/** Listeners and the Solve-local record shared by the engine mocks of one test worker. */
+export const engineProbe: {
+  /** Projected fields created at a computing site since the current Solve started. */
+  computed?: Set<{ readonly pointer: string }>;
+  /** Count a container reopened from its checkpoint row as computed (it reassembles its value). */
+  isContainerRowComputed?: boolean;
+  /** Flag hosts evaluated since the current Solve started. */
+  flagHosts?: string[];
+  /** The unwrapped Solve, for a fresh evaluation that no listener observes. */
+  actualSolve?: (input: SolveInput) => SolveResult;
+  /** Called after every Solve made by an operation. */
+  onSolve?: (solve: ObservedSolve) => void;
+  /** Called when a Solve starts, before any projection. */
+  onSolveStart?: () => void;
+  /** Called after every operation returns, with the state it settled. */
+  onOperation?: (state: SettlementState, input: SettlementInput) => void;
+  /** Called when an operation starts. */
+  onOperationStart?: (input: SettlementInput) => void;
+  /** Called with the changed record paths handed to the delivery queue. */
+  onDelivery?: (changedPaths: readonly string[]) => void;
+} = {};
+
+/** Remove every listener so that one test's observations never reach another's. */
+export function disarmEngineProbe(): void {
+  engineProbe.onSolve = undefined;
+  engineProbe.onSolveStart = undefined;
+  engineProbe.onOperation = undefined;
+  engineProbe.onOperationStart = undefined;
+  engineProbe.onDelivery = undefined;
+  engineProbe.isContainerRowComputed = undefined;
+}

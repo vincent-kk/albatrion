@@ -1,0 +1,137 @@
+// Installed by Vitest before a changed-set judge loads the engine; each vi.mock wraps a
+// product module and returns its actual result unchanged, so no product file is edited.
+import { vi } from 'vitest';
+
+import type { ProjectedField } from '../../../../settle/solve/types/projectedField';
+import { engineProbe } from './engineProbe';
+
+vi.mock('../../../../settle/solve', async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import('../../../../settle/solve')>();
+  engineProbe.actualSolve = actual.solve;
+  const solve: typeof actual.solve = (input) => {
+    const computed = new Set<{ readonly pointer: string }>();
+    const flagHosts: string[] = [];
+    engineProbe.computed = computed;
+    engineProbe.flagHosts = flagHosts;
+    engineProbe.onSolveStart?.();
+    try {
+      const result = actual.solve(input);
+      engineProbe.onSolve?.({
+        input,
+        result,
+        computed: new Set([...computed].map(({ pointer }) => pointer)),
+        flagHosts,
+      });
+      return result;
+    } finally {
+      engineProbe.computed = undefined;
+      engineProbe.flagHosts = undefined;
+    }
+  };
+  return { ...actual, solve };
+});
+
+// Every projected field the projector or a branch refresh binds is computed in this Solve.
+vi.mock(
+  '../../../../settle/solve/utils/projection/utils/bindProjectedSchema',
+  async (importOriginal) => {
+    const actual =
+      await importOriginal<
+        typeof import('../../../../settle/solve/utils/projection/utils/bindProjectedSchema')
+      >();
+    const bindProjectedSchema: typeof actual.bindProjectedSchema = (
+      ...args
+    ) => {
+      const projected = actual.bindProjectedSchema(...args);
+      engineProbe.computed?.add(projected);
+      return projected;
+    };
+    return { ...actual, bindProjectedSchema };
+  },
+);
+
+// Design 3 takes a container reopened from its checkpoint row as backed by the row: unless the
+// probe counts it as computed, its own binding leaves the record and its children stay.
+vi.mock(
+  '../../../../settle/solve/utils/projection/candidate/children/readCheckpointContainer',
+  async (importOriginal) => {
+    const actual =
+      await importOriginal<
+        typeof import('../../../../settle/solve/utils/projection/candidate/children/readCheckpointContainer')
+      >();
+    const readCheckpointContainer: typeof actual.readCheckpointContainer = (
+      ...args
+    ) => {
+      const projected: ProjectedField | undefined =
+        actual.readCheckpointContainer(...args);
+      if (projected && !engineProbe.isContainerRowComputed)
+        engineProbe.computed?.delete(projected);
+      return projected;
+    };
+    return { ...actual, readCheckpointContainer };
+  },
+);
+
+vi.mock(
+  '../../../../settle/solve/utils/view/createFlagEvaluator',
+  async (importOriginal) => {
+    const actual =
+      await importOriginal<
+        typeof import('../../../../settle/solve/utils/view/createFlagEvaluator')
+      >();
+    const createFlagEvaluator: typeof actual.createFlagEvaluator = (
+      ...args
+    ) => {
+      const evaluator = actual.createFlagEvaluator(...args);
+      const seen = new Set<string>();
+      const hosts = engineProbe.flagHosts;
+      return {
+        get evaluations() {
+          return evaluator.evaluations;
+        },
+        evaluate(schemaPath, host, declaration) {
+          const key = JSON.stringify([host, schemaPath]);
+          if (!seen.has(key)) {
+            seen.add(key);
+            hosts?.push(host);
+          }
+          return evaluator.evaluate(schemaPath, host, declaration);
+        },
+      };
+    };
+    return { ...actual, createFlagEvaluator };
+  },
+);
+
+vi.mock('../../../../settle/operation', async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import('../../../../settle/operation')>();
+  const operation: typeof actual.operation = (state, input, ...rest) => {
+    engineProbe.onOperationStart?.(input);
+    const outcome = actual.operation(state, input, ...rest);
+    engineProbe.onOperation?.(state, input);
+    return outcome;
+  };
+  return { ...actual, operation };
+});
+
+vi.mock(
+  '../../../../settle/publish/utils/delivery/queuePublishedChanges',
+  async (importOriginal) => {
+    const actual =
+      await importOriginal<
+        typeof import('../../../../settle/publish/utils/delivery/queuePublishedChanges')
+      >();
+    const queuePublishedChanges: typeof actual.queuePublishedChanges = (
+      context,
+      emittingInputs,
+    ) => {
+      engineProbe.onDelivery?.(
+        [...context.changedNodes].map((node) => String(Reflect.get(node, 'path'))),
+      );
+      return actual.queuePublishedChanges(context, emittingInputs);
+    };
+    return { ...actual, queuePublishedChanges };
+  },
+);
