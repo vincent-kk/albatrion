@@ -5,9 +5,10 @@
 // on the same solution; a Solve that ends in a budget error is compared with the reference
 // interpreter (a blocked flag contributes nothing, D137). P3's expected calls come from the
 // reference interpreter, or are derived from the form (a write that no declaration reads). The
-// reference compares a flag's readings by content; the engine compares a decision's consumed facts
-// by identity (decisions.md, flags), so it may call a flag more often, never less, and only where
-// a flag reads an object: P3 is exact for every other form and pins the excess of the object kind.
+// reference compares a flag's readings by content and tells the signs of zero apart; the engine
+// compares a decision's consumed facts by identity (decisions.md, flags), so it may call a flag more
+// often, never less, and only where a flag reads an object: P3 is exact for every other form and
+// pins the excess of the object kind.
 import { describe, expect, it, vi } from 'vitest';
 
 import { createCorpus } from './fixtures/corpus/createCorpus';
