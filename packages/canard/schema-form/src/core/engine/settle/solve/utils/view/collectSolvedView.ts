@@ -334,7 +334,7 @@ export const collectSolvedView = (
         contributors.push({ instance, slot: source.slot, rank: field.rank });
     }
     const childParent = parentReading ?? reading;
-    const reach = readFrameReach(field.pointer, held?.reading, childParent);
+    const reach = readFrameReach(held?.reading, childParent);
     if (reach === true) {
       const children = field.children;
       const { node } = current;
