@@ -283,7 +283,7 @@ describe('the required mark a selected branch adds equals a fresh load after eve
   });
 });
 
-describe('pins the engine: the required list a oneOf alternative adds to its host (open item A257)', () => {
+describe('pins the engine: the required list a oneOf alternative adds to its host', () => {
   const host = (gated: boolean) => ({
     type: 'object',
     properties: {
