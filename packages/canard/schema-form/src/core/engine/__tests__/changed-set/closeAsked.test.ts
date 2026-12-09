@@ -20,6 +20,10 @@
 //   values in rank order, so neither creates an object per occurrence.
 // - routeIndexes, indexObjectRoutes: object route indexes built by the walk's routing (none: a
 //   lookup reads the routes a page-backed object already has) and in the whole operation.
+// - rankReversals: reached occurrences the close searches below (a held close, a live lifetime of the
+//   opened directory, every public child reached) whose opened rank lies before the previous such
+//   occurrence's. The close's search starts where the previous one ended because the walk reaches in
+//   rank order; this count, 0 on every scale row and scene family here, is what holds that premise.
 import { describe, expect, it, vi } from 'vitest';
 
 import { CheckpointRows } from '../../settle/solve/utils/projection/candidate/rows/CheckpointRows';
@@ -29,6 +33,17 @@ import { PageContributions } from '../../settle/solve/utils/projection/recipes/P
 import { prepareScenario } from '../scale-table/fixtures/scenarios/prepareScenario';
 import { scenarios } from '../scale-table/fixtures/scenarios/scenarios';
 import { sourceEngine } from '../scale-table/fixtures/sourceEngine';
+import { createFailureScenes } from './fixtures/claims/createFailureScenes';
+import { createNotLiveScenes } from './fixtures/claims/createNotLiveScenes';
+import { createPresenceScenes } from './fixtures/claims/createPresenceScenes';
+import { createProverScenes } from './fixtures/claims/createProverScenes';
+import { createRuleReadingScenes } from './fixtures/claims/createRuleReadingScenes';
+import { createCorpus } from './fixtures/corpus/createCorpus';
+import { runScene } from './fixtures/corpus/runScene';
+import type { CorpusScene } from './fixtures/corpus/types';
+import { createFindingScenes } from './fixtures/fullWalk/createFindingScenes';
+import { createOtherFamilyScenes } from './fixtures/fullWalk/createOtherFamilyScenes';
+import { createViewScenes } from './fixtures/fullWalk/createViewScenes';
 import { dumpObserved } from './fixtures/fullWalk/observeSceneFacts';
 
 /** The counts of one measured operation. */
@@ -48,6 +63,7 @@ interface CloseCounts {
   loadEntries: number;
   routeIndexes: number;
   indexObjectRoutes: number;
+  rankReversals: number;
 }
 
 /** The running measurement, where the view is (in its walk, in its close, or done), and whether it routes. */
@@ -59,6 +75,12 @@ interface CloseProbe {
   isRouting: boolean;
   /** Whether a search runs as a sibling skip, counted in comparisons but not as a probe. */
   isSkipping: boolean;
+  /** Rank reversals outside a measured operation, each named by where it happened. */
+  reversals: string[] | undefined;
+  /** Names the running scene step for `reversals`. */
+  where: string;
+  /** Consecutive searched occurrences compared outside a measured operation, so that a count that never runs is seen. */
+  pairs: number;
 }
 
 const probe = vi.hoisted((): CloseProbe => ({
@@ -67,7 +89,48 @@ const probe = vi.hoisted((): CloseProbe => ({
   phase: 'none',
   isRouting: false,
   isSkipping: false,
+  reversals: undefined,
+  where: '',
+  pairs: 0,
 }));
+
+/**
+ * Order two ranks in preorder, written here so that the judge shares no code with the close.
+ * @param left - First rank
+ * @param right - Second rank
+ * @returns A negative number when `left` comes first, 0 when equal, else a positive number
+ */
+function compareRanks(left: readonly number[], right: readonly number[]): number {
+  const length = Math.min(left.length, right.length);
+  for (let index = 0; index < length; index++)
+    if (left[index] !== right[index]) return left[index] - right[index];
+  return left.length - right.length;
+}
+
+/**
+ * Count the reached occurrences the close searches below whose opened rank comes before the
+ * previous one's, and name each in `reversals` when no measured operation runs.
+ * @param close - The close's input, read after the close ran
+ */
+function countRankReversals(close: {
+  readonly held: unknown;
+  readonly opened: { readonly live: { read(instance: number): unknown } } | undefined;
+  readonly reached: readonly { readonly instance: number | undefined; readonly hasUnrouted: boolean }[];
+  readRank(instance: number): readonly number[];
+}): void {
+  if (!close.held) return;
+  let previous: readonly number[] | undefined;
+  for (const { instance, hasUnrouted } of close.reached) {
+    if (instance === undefined || hasUnrouted || close.opened?.live.read(instance) === undefined) continue;
+    const rank = close.readRank(instance);
+    if (previous && probe.reversals) probe.pairs++;
+    if (previous && compareRanks(rank, previous) < 0) {
+      if (probe.counts) probe.counts.rankReversals++;
+      probe.reversals?.push(`${probe.where} #${instance} [${rank.join(',')}] after [${previous.join(',')}]`);
+    }
+    previous = rank;
+  }
+}
 
 vi.mock('../../settle/solve/utils/view/collectSolvedView', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../settle/solve/utils/view/collectSolvedView')>();
@@ -132,6 +195,7 @@ vi.mock('../../settle/solve/utils/projection/candidate/rows/collectAsked', async
   const collectAsked: typeof actual.collectAsked = (...args) => {
     const asked = actual.collectAsked(...args);
     if (probe.counts) probe.counts.closeAsked += asked.size;
+    if (probe.counts || probe.reversals) countRankReversals(args[0]);
     return asked;
   };
   return { ...actual, collectAsked };
@@ -242,59 +306,59 @@ const SIZES = [64, 256, 1024] as const;
 /** Measured counts per scenario and size. */
 const PRESENT_COUNTS: Readonly<Record<string, Record<number, CloseCounts>>> = {
   'leaf-write': {
-    64: { solves: 1, closeAsked: 14, closeProbes: 13, closeComparisons: 97, closeScanned: 0, liveOrderWrites: 0, routeLookups: 1, journalIndexNodes: 14, outputChildrenRead: 78, walkChildrenRead: 0, closeChildrenRead: 0, publications: 0, loadEntries: 0, routeIndexes: 0, indexObjectRoutes: 0 },
-    256: { solves: 1, closeAsked: 14, closeProbes: 13, closeComparisons: 97, closeScanned: 0, liveOrderWrites: 0, routeLookups: 1, journalIndexNodes: 14, outputChildrenRead: 270, walkChildrenRead: 0, closeChildrenRead: 0, publications: 0, loadEntries: 0, routeIndexes: 0, indexObjectRoutes: 0 },
-    1024: { solves: 1, closeAsked: 14, closeProbes: 13, closeComparisons: 97, closeScanned: 0, liveOrderWrites: 0, routeLookups: 1, journalIndexNodes: 14, outputChildrenRead: 1038, walkChildrenRead: 0, closeChildrenRead: 0, publications: 0, loadEntries: 0, routeIndexes: 0, indexObjectRoutes: 0 },
+    64: { solves: 1, closeAsked: 14, closeProbes: 13, closeComparisons: 97, closeScanned: 0, liveOrderWrites: 0, routeLookups: 1, journalIndexNodes: 14, outputChildrenRead: 78, walkChildrenRead: 0, closeChildrenRead: 0, publications: 0, loadEntries: 0, routeIndexes: 0, indexObjectRoutes: 0, rankReversals: 0 },
+    256: { solves: 1, closeAsked: 14, closeProbes: 13, closeComparisons: 97, closeScanned: 0, liveOrderWrites: 0, routeLookups: 1, journalIndexNodes: 14, outputChildrenRead: 270, walkChildrenRead: 0, closeChildrenRead: 0, publications: 0, loadEntries: 0, routeIndexes: 0, indexObjectRoutes: 0, rankReversals: 0 },
+    1024: { solves: 1, closeAsked: 14, closeProbes: 13, closeComparisons: 97, closeScanned: 0, liveOrderWrites: 0, routeLookups: 1, journalIndexNodes: 14, outputChildrenRead: 1038, walkChildrenRead: 0, closeChildrenRead: 0, publications: 0, loadEntries: 0, routeIndexes: 0, indexObjectRoutes: 0, rankReversals: 0 },
   },
   'loop-discovery': {
-    64: { solves: 1, closeAsked: 5, closeProbes: 5, closeComparisons: 16, closeScanned: 72, liveOrderWrites: 65, routeLookups: 4, journalIndexNodes: 6, outputChildrenRead: 69, walkChildrenRead: 0, closeChildrenRead: 0, publications: 1, loadEntries: 0, routeIndexes: 0, indexObjectRoutes: 0 },
-    256: { solves: 1, closeAsked: 5, closeProbes: 5, closeComparisons: 16, closeScanned: 264, liveOrderWrites: 257, routeLookups: 4, journalIndexNodes: 6, outputChildrenRead: 261, walkChildrenRead: 0, closeChildrenRead: 0, publications: 1, loadEntries: 0, routeIndexes: 0, indexObjectRoutes: 0 },
-    1024: { solves: 1, closeAsked: 5, closeProbes: 5, closeComparisons: 16, closeScanned: 1032, liveOrderWrites: 1025, routeLookups: 4, journalIndexNodes: 6, outputChildrenRead: 1029, walkChildrenRead: 0, closeChildrenRead: 0, publications: 1, loadEntries: 0, routeIndexes: 0, indexObjectRoutes: 0 },
+    64: { solves: 1, closeAsked: 5, closeProbes: 5, closeComparisons: 16, closeScanned: 72, liveOrderWrites: 65, routeLookups: 4, journalIndexNodes: 6, outputChildrenRead: 69, walkChildrenRead: 0, closeChildrenRead: 0, publications: 1, loadEntries: 0, routeIndexes: 0, indexObjectRoutes: 0, rankReversals: 0 },
+    256: { solves: 1, closeAsked: 5, closeProbes: 5, closeComparisons: 16, closeScanned: 264, liveOrderWrites: 257, routeLookups: 4, journalIndexNodes: 6, outputChildrenRead: 261, walkChildrenRead: 0, closeChildrenRead: 0, publications: 1, loadEntries: 0, routeIndexes: 0, indexObjectRoutes: 0, rankReversals: 0 },
+    1024: { solves: 1, closeAsked: 5, closeProbes: 5, closeComparisons: 16, closeScanned: 1032, liveOrderWrites: 1025, routeLookups: 4, journalIndexNodes: 6, outputChildrenRead: 1029, walkChildrenRead: 0, closeChildrenRead: 0, publications: 1, loadEntries: 0, routeIndexes: 0, indexObjectRoutes: 0, rankReversals: 0 },
   },
   'object-write': {
-    64: { solves: 1, closeAsked: 67, closeProbes: 67, closeComparisons: 198, closeScanned: 0, liveOrderWrites: 0, routeLookups: 0, journalIndexNodes: 67, outputChildrenRead: 66, walkChildrenRead: 0, closeChildrenRead: 0, publications: 0, loadEntries: 0, routeIndexes: 0, indexObjectRoutes: 0 },
-    256: { solves: 1, closeAsked: 259, closeProbes: 259, closeComparisons: 774, closeScanned: 0, liveOrderWrites: 0, routeLookups: 0, journalIndexNodes: 259, outputChildrenRead: 258, walkChildrenRead: 0, closeChildrenRead: 0, publications: 0, loadEntries: 0, routeIndexes: 0, indexObjectRoutes: 0 },
-    1024: { solves: 1, closeAsked: 1027, closeProbes: 1027, closeComparisons: 3078, closeScanned: 0, liveOrderWrites: 0, routeLookups: 0, journalIndexNodes: 1027, outputChildrenRead: 1026, walkChildrenRead: 0, closeChildrenRead: 0, publications: 0, loadEntries: 0, routeIndexes: 0, indexObjectRoutes: 0 },
+    64: { solves: 1, closeAsked: 67, closeProbes: 67, closeComparisons: 198, closeScanned: 0, liveOrderWrites: 0, routeLookups: 0, journalIndexNodes: 67, outputChildrenRead: 66, walkChildrenRead: 0, closeChildrenRead: 0, publications: 0, loadEntries: 0, routeIndexes: 0, indexObjectRoutes: 0, rankReversals: 0 },
+    256: { solves: 1, closeAsked: 259, closeProbes: 259, closeComparisons: 774, closeScanned: 0, liveOrderWrites: 0, routeLookups: 0, journalIndexNodes: 259, outputChildrenRead: 258, walkChildrenRead: 0, closeChildrenRead: 0, publications: 0, loadEntries: 0, routeIndexes: 0, indexObjectRoutes: 0, rankReversals: 0 },
+    1024: { solves: 1, closeAsked: 1027, closeProbes: 1027, closeComparisons: 3078, closeScanned: 0, liveOrderWrites: 0, routeLookups: 0, journalIndexNodes: 1027, outputChildrenRead: 1026, walkChildrenRead: 0, closeChildrenRead: 0, publications: 0, loadEntries: 0, routeIndexes: 0, indexObjectRoutes: 0, rankReversals: 0 },
   },
   load: {
-    64: { solves: 1, closeAsked: 0, closeProbes: 0, closeComparisons: 0, closeScanned: 0, liveOrderWrites: 256, routeLookups: 0, journalIndexNodes: 0, outputChildrenRead: 255, walkChildrenRead: 0, closeChildrenRead: 0, publications: 256, loadEntries: 256, routeIndexes: 0, indexObjectRoutes: 64 },
-    256: { solves: 1, closeAsked: 0, closeProbes: 0, closeComparisons: 0, closeScanned: 0, liveOrderWrites: 1024, routeLookups: 0, journalIndexNodes: 0, outputChildrenRead: 1023, walkChildrenRead: 0, closeChildrenRead: 0, publications: 1024, loadEntries: 1024, routeIndexes: 0, indexObjectRoutes: 256 },
-    1024: { solves: 1, closeAsked: 0, closeProbes: 0, closeComparisons: 0, closeScanned: 0, liveOrderWrites: 4096, routeLookups: 0, journalIndexNodes: 0, outputChildrenRead: 4095, walkChildrenRead: 0, closeChildrenRead: 0, publications: 4096, loadEntries: 4096, routeIndexes: 0, indexObjectRoutes: 1024 },
+    64: { solves: 1, closeAsked: 0, closeProbes: 0, closeComparisons: 0, closeScanned: 0, liveOrderWrites: 256, routeLookups: 0, journalIndexNodes: 0, outputChildrenRead: 255, walkChildrenRead: 0, closeChildrenRead: 0, publications: 256, loadEntries: 256, routeIndexes: 0, indexObjectRoutes: 64, rankReversals: 0 },
+    256: { solves: 1, closeAsked: 0, closeProbes: 0, closeComparisons: 0, closeScanned: 0, liveOrderWrites: 1024, routeLookups: 0, journalIndexNodes: 0, outputChildrenRead: 1023, walkChildrenRead: 0, closeChildrenRead: 0, publications: 1024, loadEntries: 1024, routeIndexes: 0, indexObjectRoutes: 256, rankReversals: 0 },
+    1024: { solves: 1, closeAsked: 0, closeProbes: 0, closeComparisons: 0, closeScanned: 0, liveOrderWrites: 4096, routeLookups: 0, journalIndexNodes: 0, outputChildrenRead: 4095, walkChildrenRead: 0, closeChildrenRead: 0, publications: 4096, loadEntries: 4096, routeIndexes: 0, indexObjectRoutes: 1024, rankReversals: 0 },
   },
   'load-defaults': {
-    64: { solves: 65, closeAsked: 2144, closeProbes: 2081, closeComparisons: 4746, closeScanned: 0, liveOrderWrites: 65, routeLookups: 2016, journalIndexNodes: 2144, outputChildrenRead: 4160, walkChildrenRead: 0, closeChildrenRead: 0, publications: 65, loadEntries: 2209, routeIndexes: 0, indexObjectRoutes: 0 },
-    256: { solves: 257, closeAsked: 33152, closeProbes: 32897, closeComparisons: 69132, closeScanned: 0, liveOrderWrites: 257, routeLookups: 32640, journalIndexNodes: 33152, outputChildrenRead: 65792, walkChildrenRead: 0, closeChildrenRead: 0, publications: 257, loadEntries: 33409, routeIndexes: 0, indexObjectRoutes: 0 },
-    1024: { solves: 1025, closeAsked: 525824, closeProbes: 524801, closeComparisons: 1067022, closeScanned: 0, liveOrderWrites: 1025, routeLookups: 523776, journalIndexNodes: 525824, outputChildrenRead: 1049600, walkChildrenRead: 0, closeChildrenRead: 0, publications: 1025, loadEntries: 526849, routeIndexes: 0, indexObjectRoutes: 0 },
+    64: { solves: 65, closeAsked: 2144, closeProbes: 2081, closeComparisons: 4746, closeScanned: 0, liveOrderWrites: 65, routeLookups: 2016, journalIndexNodes: 2144, outputChildrenRead: 4160, walkChildrenRead: 0, closeChildrenRead: 0, publications: 65, loadEntries: 2209, routeIndexes: 0, indexObjectRoutes: 0, rankReversals: 0 },
+    256: { solves: 257, closeAsked: 33152, closeProbes: 32897, closeComparisons: 69132, closeScanned: 0, liveOrderWrites: 257, routeLookups: 32640, journalIndexNodes: 33152, outputChildrenRead: 65792, walkChildrenRead: 0, closeChildrenRead: 0, publications: 257, loadEntries: 33409, routeIndexes: 0, indexObjectRoutes: 0, rankReversals: 0 },
+    1024: { solves: 1025, closeAsked: 525824, closeProbes: 524801, closeComparisons: 1067022, closeScanned: 0, liveOrderWrites: 1025, routeLookups: 523776, journalIndexNodes: 525824, outputChildrenRead: 1049600, walkChildrenRead: 0, closeChildrenRead: 0, publications: 1025, loadEntries: 526849, routeIndexes: 0, indexObjectRoutes: 0, rankReversals: 0 },
   },
   'array-front-insert': {
-    64: { solves: 1, closeAsked: 18, closeProbes: 18, closeComparisons: 54, closeScanned: 100, liveOrderWrites: 81, routeLookups: 1, journalIndexNodes: 19, outputChildrenRead: 82, walkChildrenRead: 0, closeChildrenRead: 0, publications: 17, loadEntries: 0, routeIndexes: 0, indexObjectRoutes: 0 },
-    256: { solves: 1, closeAsked: 18, closeProbes: 18, closeComparisons: 54, closeScanned: 292, liveOrderWrites: 273, routeLookups: 1, journalIndexNodes: 19, outputChildrenRead: 274, walkChildrenRead: 0, closeChildrenRead: 0, publications: 17, loadEntries: 0, routeIndexes: 0, indexObjectRoutes: 0 },
-    1024: { solves: 1, closeAsked: 18, closeProbes: 18, closeComparisons: 54, closeScanned: 1060, liveOrderWrites: 1041, routeLookups: 1, journalIndexNodes: 19, outputChildrenRead: 1042, walkChildrenRead: 0, closeChildrenRead: 0, publications: 17, loadEntries: 0, routeIndexes: 0, indexObjectRoutes: 0 },
+    64: { solves: 1, closeAsked: 18, closeProbes: 18, closeComparisons: 54, closeScanned: 100, liveOrderWrites: 81, routeLookups: 1, journalIndexNodes: 19, outputChildrenRead: 82, walkChildrenRead: 0, closeChildrenRead: 0, publications: 17, loadEntries: 0, routeIndexes: 0, indexObjectRoutes: 0, rankReversals: 0 },
+    256: { solves: 1, closeAsked: 18, closeProbes: 18, closeComparisons: 54, closeScanned: 292, liveOrderWrites: 273, routeLookups: 1, journalIndexNodes: 19, outputChildrenRead: 274, walkChildrenRead: 0, closeChildrenRead: 0, publications: 17, loadEntries: 0, routeIndexes: 0, indexObjectRoutes: 0, rankReversals: 0 },
+    1024: { solves: 1, closeAsked: 18, closeProbes: 18, closeComparisons: 54, closeScanned: 1060, liveOrderWrites: 1041, routeLookups: 1, journalIndexNodes: 19, outputChildrenRead: 1042, walkChildrenRead: 0, closeChildrenRead: 0, publications: 17, loadEntries: 0, routeIndexes: 0, indexObjectRoutes: 0, rankReversals: 0 },
   },
   'context-change': {
-    64: { solves: 1, closeAsked: 2, closeProbes: 1, closeComparisons: 3, closeScanned: 0, liveOrderWrites: 0, routeLookups: 1, journalIndexNodes: 2, outputChildrenRead: 65, walkChildrenRead: 0, closeChildrenRead: 0, publications: 0, loadEntries: 0, routeIndexes: 0, indexObjectRoutes: 0 },
-    256: { solves: 1, closeAsked: 2, closeProbes: 1, closeComparisons: 3, closeScanned: 0, liveOrderWrites: 0, routeLookups: 1, journalIndexNodes: 2, outputChildrenRead: 257, walkChildrenRead: 0, closeChildrenRead: 0, publications: 0, loadEntries: 0, routeIndexes: 0, indexObjectRoutes: 0 },
-    1024: { solves: 1, closeAsked: 2, closeProbes: 1, closeComparisons: 3, closeScanned: 0, liveOrderWrites: 0, routeLookups: 1, journalIndexNodes: 2, outputChildrenRead: 1025, walkChildrenRead: 0, closeChildrenRead: 0, publications: 0, loadEntries: 0, routeIndexes: 0, indexObjectRoutes: 0 },
+    64: { solves: 1, closeAsked: 2, closeProbes: 1, closeComparisons: 3, closeScanned: 0, liveOrderWrites: 0, routeLookups: 1, journalIndexNodes: 2, outputChildrenRead: 65, walkChildrenRead: 0, closeChildrenRead: 0, publications: 0, loadEntries: 0, routeIndexes: 0, indexObjectRoutes: 0, rankReversals: 0 },
+    256: { solves: 1, closeAsked: 2, closeProbes: 1, closeComparisons: 3, closeScanned: 0, liveOrderWrites: 0, routeLookups: 1, journalIndexNodes: 2, outputChildrenRead: 257, walkChildrenRead: 0, closeChildrenRead: 0, publications: 0, loadEntries: 0, routeIndexes: 0, indexObjectRoutes: 0, rankReversals: 0 },
+    1024: { solves: 1, closeAsked: 2, closeProbes: 1, closeComparisons: 3, closeScanned: 0, liveOrderWrites: 0, routeLookups: 1, journalIndexNodes: 2, outputChildrenRead: 1025, walkChildrenRead: 0, closeChildrenRead: 0, publications: 0, loadEntries: 0, routeIndexes: 0, indexObjectRoutes: 0, rankReversals: 0 },
   },
   'subtree-reset': {
-    64: { solves: 1, closeAsked: 18, closeProbes: 17, closeComparisons: 51, closeScanned: 0, liveOrderWrites: 0, routeLookups: 1, journalIndexNodes: 18, outputChildrenRead: 81, walkChildrenRead: 0, closeChildrenRead: 0, publications: 0, loadEntries: 18, routeIndexes: 0, indexObjectRoutes: 0 },
-    256: { solves: 1, closeAsked: 18, closeProbes: 17, closeComparisons: 51, closeScanned: 0, liveOrderWrites: 0, routeLookups: 1, journalIndexNodes: 18, outputChildrenRead: 273, walkChildrenRead: 0, closeChildrenRead: 0, publications: 0, loadEntries: 18, routeIndexes: 0, indexObjectRoutes: 0 },
-    1024: { solves: 1, closeAsked: 18, closeProbes: 17, closeComparisons: 51, closeScanned: 0, liveOrderWrites: 0, routeLookups: 1, journalIndexNodes: 18, outputChildrenRead: 1041, walkChildrenRead: 0, closeChildrenRead: 0, publications: 0, loadEntries: 18, routeIndexes: 0, indexObjectRoutes: 0 },
+    64: { solves: 1, closeAsked: 18, closeProbes: 17, closeComparisons: 51, closeScanned: 0, liveOrderWrites: 0, routeLookups: 1, journalIndexNodes: 18, outputChildrenRead: 81, walkChildrenRead: 0, closeChildrenRead: 0, publications: 0, loadEntries: 18, routeIndexes: 0, indexObjectRoutes: 0, rankReversals: 0 },
+    256: { solves: 1, closeAsked: 18, closeProbes: 17, closeComparisons: 51, closeScanned: 0, liveOrderWrites: 0, routeLookups: 1, journalIndexNodes: 18, outputChildrenRead: 273, walkChildrenRead: 0, closeChildrenRead: 0, publications: 0, loadEntries: 18, routeIndexes: 0, indexObjectRoutes: 0, rankReversals: 0 },
+    1024: { solves: 1, closeAsked: 18, closeProbes: 17, closeComparisons: 51, closeScanned: 0, liveOrderWrites: 0, routeLookups: 1, journalIndexNodes: 18, outputChildrenRead: 1041, walkChildrenRead: 0, closeChildrenRead: 0, publications: 0, loadEntries: 18, routeIndexes: 0, indexObjectRoutes: 0, rankReversals: 0 },
   },
   'batch-write': {
-    64: { solves: 64, closeAsked: 128, closeProbes: 64, closeComparisons: 713, closeScanned: 0, liveOrderWrites: 0, routeLookups: 64, journalIndexNodes: 128, outputChildrenRead: 4096, walkChildrenRead: 0, closeChildrenRead: 0, publications: 0, loadEntries: 0, routeIndexes: 0, indexObjectRoutes: 0 },
-    256: { solves: 256, closeAsked: 512, closeProbes: 256, closeComparisons: 3851, closeScanned: 0, liveOrderWrites: 0, routeLookups: 256, journalIndexNodes: 512, outputChildrenRead: 65536, walkChildrenRead: 0, closeChildrenRead: 0, publications: 0, loadEntries: 0, routeIndexes: 0, indexObjectRoutes: 0 },
-    1024: { solves: 1024, closeAsked: 2048, closeProbes: 1024, closeComparisons: 19469, closeScanned: 0, liveOrderWrites: 0, routeLookups: 1024, journalIndexNodes: 2048, outputChildrenRead: 1048576, walkChildrenRead: 0, closeChildrenRead: 0, publications: 0, loadEntries: 0, routeIndexes: 0, indexObjectRoutes: 0 },
+    64: { solves: 64, closeAsked: 128, closeProbes: 64, closeComparisons: 713, closeScanned: 0, liveOrderWrites: 0, routeLookups: 64, journalIndexNodes: 128, outputChildrenRead: 4096, walkChildrenRead: 0, closeChildrenRead: 0, publications: 0, loadEntries: 0, routeIndexes: 0, indexObjectRoutes: 0, rankReversals: 0 },
+    256: { solves: 256, closeAsked: 512, closeProbes: 256, closeComparisons: 3851, closeScanned: 0, liveOrderWrites: 0, routeLookups: 256, journalIndexNodes: 512, outputChildrenRead: 65536, walkChildrenRead: 0, closeChildrenRead: 0, publications: 0, loadEntries: 0, routeIndexes: 0, indexObjectRoutes: 0, rankReversals: 0 },
+    1024: { solves: 1024, closeAsked: 2048, closeProbes: 1024, closeComparisons: 19469, closeScanned: 0, liveOrderWrites: 0, routeLookups: 1024, journalIndexNodes: 2048, outputChildrenRead: 1048576, walkChildrenRead: 0, closeChildrenRead: 0, publications: 0, loadEntries: 0, routeIndexes: 0, indexObjectRoutes: 0, rankReversals: 0 },
   },
   commit: {
-    64: { solves: 1, closeAsked: 2, closeProbes: 1, closeComparisons: 3, closeScanned: 0, liveOrderWrites: 0, routeLookups: 1, journalIndexNodes: 2, outputChildrenRead: 64, walkChildrenRead: 0, closeChildrenRead: 0, publications: 0, loadEntries: 0, routeIndexes: 0, indexObjectRoutes: 0 },
-    256: { solves: 1, closeAsked: 2, closeProbes: 1, closeComparisons: 3, closeScanned: 0, liveOrderWrites: 0, routeLookups: 1, journalIndexNodes: 2, outputChildrenRead: 256, walkChildrenRead: 0, closeChildrenRead: 0, publications: 0, loadEntries: 0, routeIndexes: 0, indexObjectRoutes: 0 },
-    1024: { solves: 1, closeAsked: 2, closeProbes: 1, closeComparisons: 3, closeScanned: 0, liveOrderWrites: 0, routeLookups: 1, journalIndexNodes: 2, outputChildrenRead: 1024, walkChildrenRead: 0, closeChildrenRead: 0, publications: 0, loadEntries: 0, routeIndexes: 0, indexObjectRoutes: 0 },
+    64: { solves: 1, closeAsked: 2, closeProbes: 1, closeComparisons: 3, closeScanned: 0, liveOrderWrites: 0, routeLookups: 1, journalIndexNodes: 2, outputChildrenRead: 64, walkChildrenRead: 0, closeChildrenRead: 0, publications: 0, loadEntries: 0, routeIndexes: 0, indexObjectRoutes: 0, rankReversals: 0 },
+    256: { solves: 1, closeAsked: 2, closeProbes: 1, closeComparisons: 3, closeScanned: 0, liveOrderWrites: 0, routeLookups: 1, journalIndexNodes: 2, outputChildrenRead: 256, walkChildrenRead: 0, closeChildrenRead: 0, publications: 0, loadEntries: 0, routeIndexes: 0, indexObjectRoutes: 0, rankReversals: 0 },
+    1024: { solves: 1, closeAsked: 2, closeProbes: 1, closeComparisons: 3, closeScanned: 0, liveOrderWrites: 0, routeLookups: 1, journalIndexNodes: 2, outputChildrenRead: 1024, walkChildrenRead: 0, closeChildrenRead: 0, publications: 0, loadEntries: 0, routeIndexes: 0, indexObjectRoutes: 0, rankReversals: 0 },
   },
   delivery: {
-    64: { solves: 1, closeAsked: 2, closeProbes: 1, closeComparisons: 3, closeScanned: 0, liveOrderWrites: 0, routeLookups: 1, journalIndexNodes: 2, outputChildrenRead: 81, walkChildrenRead: 0, closeChildrenRead: 0, publications: 0, loadEntries: 0, routeIndexes: 0, indexObjectRoutes: 0 },
-    256: { solves: 1, closeAsked: 2, closeProbes: 1, closeComparisons: 3, closeScanned: 0, liveOrderWrites: 0, routeLookups: 1, journalIndexNodes: 2, outputChildrenRead: 273, walkChildrenRead: 0, closeChildrenRead: 0, publications: 0, loadEntries: 0, routeIndexes: 0, indexObjectRoutes: 0 },
-    1024: { solves: 1, closeAsked: 2, closeProbes: 1, closeComparisons: 3, closeScanned: 0, liveOrderWrites: 0, routeLookups: 1, journalIndexNodes: 2, outputChildrenRead: 1041, walkChildrenRead: 0, closeChildrenRead: 0, publications: 0, loadEntries: 0, routeIndexes: 0, indexObjectRoutes: 0 },
+    64: { solves: 1, closeAsked: 2, closeProbes: 1, closeComparisons: 3, closeScanned: 0, liveOrderWrites: 0, routeLookups: 1, journalIndexNodes: 2, outputChildrenRead: 81, walkChildrenRead: 0, closeChildrenRead: 0, publications: 0, loadEntries: 0, routeIndexes: 0, indexObjectRoutes: 0, rankReversals: 0 },
+    256: { solves: 1, closeAsked: 2, closeProbes: 1, closeComparisons: 3, closeScanned: 0, liveOrderWrites: 0, routeLookups: 1, journalIndexNodes: 2, outputChildrenRead: 273, walkChildrenRead: 0, closeChildrenRead: 0, publications: 0, loadEntries: 0, routeIndexes: 0, indexObjectRoutes: 0, rankReversals: 0 },
+    1024: { solves: 1, closeAsked: 2, closeProbes: 1, closeComparisons: 3, closeScanned: 0, liveOrderWrites: 0, routeLookups: 1, journalIndexNodes: 2, outputChildrenRead: 1041, walkChildrenRead: 0, closeChildrenRead: 0, publications: 0, loadEntries: 0, routeIndexes: 0, indexObjectRoutes: 0, rankReversals: 0 },
   },
 };
 
@@ -324,6 +388,7 @@ function measureClose(
     loadEntries: 0,
     routeIndexes: 0,
     indexObjectRoutes: 0,
+    rankReversals: 0,
   };
   try {
     const run = prepareScenario(createScenario(size), sourceEngine);
@@ -361,4 +426,33 @@ describe('the child count the routing reads', () => {
     }
     expect(countFirst).toEqual({ count: 1026, childrenRead: 0 });
   });
+});
+
+describe('rankReversals: the walk reaches the occurrences the close searches below in rank order', () => {
+  const families: Readonly<Record<string, () => readonly CorpusScene[]>> = {
+    K: createCorpus,
+    view: createViewScenes,
+    otherFamily: () => createOtherFamilyScenes([]),
+    finding: () => Object.values(createFindingScenes()),
+    prover: () => Object.values(createProverScenes()).map(({ scene }) => scene),
+    failure: () => Object.values(createFailureScenes()),
+    notLive: () => Object.values(createNotLiveScenes()),
+    ruleReading: () => Object.values(createRuleReadingScenes()),
+    presence: () => Object.values(createPresenceScenes()),
+  };
+  it.each(Object.keys(families))('family %s', async (family) => {
+    const reversals: string[] = [];
+    probe.reversals = reversals;
+    probe.pairs = 0;
+    try {
+      for (const scene of families[family]())
+        await runScene(scene, (step) => {
+          probe.where = `${scene.name} ${step}`;
+        });
+    } finally {
+      probe.reversals = undefined;
+    }
+    expect(probe.pairs).toBeGreaterThan(0);
+    expect(reversals).toEqual([]);
+  }, 120_000);
 });

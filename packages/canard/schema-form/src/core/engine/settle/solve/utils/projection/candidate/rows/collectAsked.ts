@@ -58,18 +58,16 @@ export function collectAsked(close: AskedClose): Map<InstanceId, number | undefi
     return asked;
   }
   const isOpened = (instance: InstanceId) => opened?.live.read(instance) !== undefined;
-  // The walk reaches in rank order, so each group's search starts where the previous one ended.
+  // The walk reaches in rank order (closeAsked.test.ts pins rankReversals at 0), so each group's
+  // search starts where the previous one ended.
   let cursor = 0;
-  let cursorRank: readonly number[] = [];
   for (const { slot, instance, hasUnrouted } of close.reached) {
     const bound = close.previousSlots?.get(slot);
     if (bound !== undefined && !asked.has(bound) && isOpened(bound)) asked.set(bound, undefined);
     if (instance === undefined || hasUnrouted || !isOpened(instance)) continue;
     const rank = close.readRank(instance);
-    if (comparePosition(rank, cursorRank) < 0) cursor = 0;
     let ordinal = locateLiveRank(cursor, count, (at) => comparePosition(rankAt(at), rank) <= 0);
     cursor = ordinal;
-    cursorRank = rank;
     while (ordinal < count) {
       const child = rankAt(ordinal);
       if (!isRankBelow(child, rank)) break;
