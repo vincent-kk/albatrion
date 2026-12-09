@@ -11,14 +11,13 @@ import type { ProjectedField } from '../../types/projectedField';
 import type { ProjectionState } from '../../types/projectionState';
 import { findProjectedField } from '../projection/findProjectedField';
 import { readProjectionOutput } from '../projection/readProjectionOutput';
-import { sameModelValue } from '../../../utils/readings/sameModelValue';
 import { agreesWithHeldEvidence } from '../selection/agreesWithHeldEvidence';
 import type { ConditionOutcome } from '../selection/evaluateCondition';
 import { readSelectingDeclaration } from './evaluateFlag/readSelectingDeclaration';
 
 /** Flag register outcome of one evaluation where a target selects the flag. */
 export interface FlagOutcome extends ConditionOutcome {
-  /** A flag reads its arguments by value, never a reference the next cursor allocates. */
+  /** A flag is not retried for a reading the next cursor allocates; a new object evaluates it again. */
   readonly hasFreshInputs?: never;
   /** Contribution of the first target that selects the flag, which a failure reports. */
   readonly declaration: PropertyDeclaration;
@@ -57,7 +56,7 @@ export const evaluateFlag = (
     readings.length,
     ...readings,
   ];
-  if (previous && agreesWithHeldEvidence(state, previous.proof, proof, sameModelValue))
+  if (previous && agreesWithHeldEvidence(state, previous.proof, proof))
     return { value: previous.value, proof: previous.proof, declaration };
   try {
     return { value: Boolean(rule.expression.evaluate(readings)), proof, declaration };

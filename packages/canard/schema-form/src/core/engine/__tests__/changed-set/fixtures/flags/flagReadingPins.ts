@@ -1,4 +1,4 @@
-// Scenes X1 to X7, readings F6 to F8 and the proof review scenes P1 to P4 of design-flags-as-readers.md, read from a run of flagReadings.test.ts.
+// Scenes X1 to X7, readings F6 to F8 and the proof review scenes P1 to P4 of design-flags-as-readers.md, and the rebuilt object scene of decisions.md (flags), read from a run of flagReadings.test.ts.
 // D140: restated by measurement with flags as equations; each scene's flag calls equal the reference interpreter's (flagProperties P3).
 
 /** Observed facts by scene. */
@@ -499,5 +499,26 @@ export const FLAG_READING_FACTS: Readonly<Record<string, unknown>> = {
     ],
     "final": "/c active true visible true readOnly false disabled false | diagnostics {\"status\":\"stable\"} | value {\"a\":0,\"b\":0} output {\"a\":0,\"b\":0}",
     "fresh": "/c active true visible true readOnly false disabled false | diagnostics {\"status\":\"stable\"} | value {\"a\":0,\"b\":0} output {\"a\":0,\"b\":0}"
+  },
+  "rebuilt object": {
+    "solves": [
+      "load solve 1 solved /h flags {\"visible\":true,\"readOnly\":false,\"disabled\":false} /i flags {\"visible\":true,\"readOnly\":false,\"disabled\":false} calls f({\"k\":1}) k({\"k\":2}) evaluations #/properties/d/controls/derived at /d; #/properties/h/controls/visible at /h; #/properties/i/controls/visible at /i",
+      "1 /s <- \"a\" solve 1 solved /h flags {\"visible\":true,\"readOnly\":false,\"disabled\":false} /i flags {\"visible\":true,\"readOnly\":false,\"disabled\":false} calls f({\"k\":1}) k({\"k\":2}) evaluations #/properties/d/controls/derived at /d; #/properties/h/controls/visible at /h; #/properties/i/controls/visible at /i",
+      "2 /s <- \"b\" solve 1 solved /h flags {\"visible\":true,\"readOnly\":false,\"disabled\":false} /i flags {\"visible\":true,\"readOnly\":false,\"disabled\":false} calls f({\"k\":1}) evaluations #/properties/d/controls/derived at /d; #/properties/h/controls/visible at /h"
+    ],
+    "steps": [
+      "load | /d active true visible true readOnly false disabled false | /h active true visible true readOnly false disabled false | /i active true visible true readOnly false disabled false | /o active true visible true readOnly false disabled false | diagnostics {\"status\":\"stable\"}",
+      "1 /s <- \"a\" | /d active true visible true readOnly false disabled false | /h active true visible true readOnly false disabled false | /i active true visible true readOnly false disabled false | /o active true visible true readOnly false disabled false | diagnostics {\"status\":\"stable\"}",
+      "2 /s <- \"b\" | /d active true visible true readOnly false disabled false | /h active true visible true readOnly false disabled false | /i active true visible true readOnly false disabled false | /o active true visible true readOnly false disabled false | diagnostics {\"status\":\"stable\"}"
+    ],
+    "values": [
+      "load value {\"d\":{\"k\":1},\"o\":{\"k\":2}} output {\"d\":{\"k\":1},\"o\":{\"k\":2}}",
+      "1 /s <- \"a\" value {\"s\":\"a\",\"d\":{\"k\":1},\"o\":{\"k\":2}} output {\"s\":\"a\",\"d\":{\"k\":1},\"o\":{\"k\":2}}",
+      "2 /s <- \"b\" value {\"s\":\"b\",\"d\":{\"k\":1},\"o\":{\"k\":2}} output {\"s\":\"b\",\"d\":{\"k\":1},\"o\":{\"k\":2}}"
+    ],
+    "events": [
+      "/s <- \"a\":",
+      "/s <- \"b\":"
+    ]
   }
 };

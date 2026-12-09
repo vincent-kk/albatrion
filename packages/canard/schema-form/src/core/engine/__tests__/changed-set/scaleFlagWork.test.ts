@@ -1,8 +1,9 @@
 // The work flags add per measured operation at 64, 256 and 1,024, counted where the scale table has
-// no counter: (a) the content comparison of a flag's readings with its held evidence (pairs visited
-// by the traversal of `sameModelValue` through `agreesWithHeldEvidence`), and (b) the fields and
-// declarations that `collectFlags` visits when a Solve collects the relation. Each row states
-// whether a count grows with n on a fixed change; the counts are pinned as measured, not judged.
+// no counter: (a) the facts of a flag's proof that `agreesWithHeldEvidence` compares by identity
+// with its held evidence, one per fact the product reaches (no form here has a gate, so every
+// agreement counted is a flag's), and
+// (b) the fields and declarations that `collectFlags` visits when a Solve collects the relation.
+// Each row states whether a count grows with n on a fixed change; the counts are pinned as measured.
 import { describe, expect, it, vi } from 'vitest';
 
 import type { GateProof } from '../../settle/solve/types/checkpointRegister';
@@ -17,31 +18,28 @@ import { measurement } from '../scale-table/fixtures/counts/counts';
 import { measureScenario } from '../scale-table/fixtures/measureScenario';
 import { requireNode } from '../scale-table/fixtures/scenarios/requireNode';
 import type { Scenario } from '../scale-table/fixtures/scenarios/types';
-import { countModelValueSteps } from './fixtures/flags/countModelValueSteps';
 import { createScaleFlagForm } from './fixtures/flags/createScaleFlagForm';
 import { dumpObserved } from './fixtures/fullWalk/observeSceneFacts';
 
 /** Work of the measured operation: flag comparisons and the flag collection walk. */
 const work = {
-  comparisons: 0, comparisonSteps: 0, comparisonPairsQueued: 0,
+  comparisons: 0,
   collections: 0, fieldsVisited: 0, declarationsVisited: 0,
 };
 
+/** Calls of the own-target row's flag expression in the measured operation. */
+let evaluations = 0;
+
 vi.mock('../../settle/solve/utils/selection/agreesWithHeldEvidence', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../settle/solve/utils/selection/agreesWithHeldEvidence')>();
-  const agreesWithHeldEvidence: typeof actual.agreesWithHeldEvidence = (
-    state, held, proof, isSameFact,
-  ): held is GateProof => {
-    if (!isSameFact || !measurement.current) return actual.agreesWithHeldEvidence(state, held, proof, isSameFact);
-    return actual.agreesWithHeldEvidence(state, held, proof, (left, right) => {
-      const same = isSameFact(left, right);
-      const counted = countModelValueSteps(left, right);
-      if (counted.same !== same) throw new Error('The step counter left the product comparison');
-      work.comparisons++;
-      work.comparisonSteps += counted.steps;
-      work.comparisonPairsQueued += counted.queued;
-      return same;
+  const agreesWithHeldEvidence: typeof actual.agreesWithHeldEvidence = (state, held, proof): held is GateProof => {
+    if (!measurement.current) return actual.agreesWithHeldEvidence(state, held, proof);
+    // The product walks the facts with `every`; this copy counts each fact it reaches.
+    const counted: GateProof = Object.assign([...proof], {
+      every: (compare: (fact: unknown, index: number, facts: readonly unknown[]) => unknown) =>
+        proof.every((fact, index, facts) => (work.comparisons++, compare(fact, index, facts))),
     });
+    return actual.agreesWithHeldEvidence(state, held, counted);
   };
   return { ...actual, agreesWithHeldEvidence };
 });
@@ -94,14 +92,6 @@ const COMPARISON_ROWS: Readonly<Record<string, (size: number) => Scenario>> = {
       return () => node.setValue('a');
     },
   }),
-  'array read, the flag\'s own target written': (size) => ({
-    description: 'write f, whose liveness and selection the flag reads',
-    ...createArrayFlagForm(size),
-    prepare(root) {
-      const node = requireNode(root, '/f');
-      return () => node.setValue('a');
-    },
-  }),
   'array read, one item changed': (size) => ({
     description: 'write one item of the array the flag reads',
     ...createArrayFlagForm(size),
@@ -124,6 +114,26 @@ const COMPARISON_ROWS: Readonly<Record<string, (size: number) => Scenario>> = {
       return () => engine.setContext!(root, { shown: true, k: 1 });
     },
   }),
+};
+
+/**
+ * The cost of deciding a flag whose reading is a container: writing f, whose liveness and selection
+ * the flag reads, hands the flag a list reading with equal content in a new array. The flag calls
+ * the context probe `decide`, which counts the evaluations of the measured operation.
+ */
+const createOwnTargetWrite = (size: number): Scenario => {
+  const form = createArrayFlagForm(size);
+  const { properties } = form.schema as { properties: Record<string, object> };
+  return {
+    description: 'write f, whose liveness and selection the flag reads',
+    schema: { type: 'object', properties: { ...properties, f: { type: 'string', controls: { visible: '@.decide(../list)' } } } },
+    initialValue: form.initialValue,
+    context: { decide: (list: unknown) => (measurement.current && evaluations++, list !== undefined) },
+    prepare(root) {
+      const node = requireNode(root, '/f');
+      return () => node.setValue('a');
+    },
+  };
 };
 
 /** (b) The scale flags rows, and an array push that changes the layout. */
@@ -176,6 +186,7 @@ const COLLECTION_ROWS: Readonly<Record<string, (size: number) => Scenario>> = {
  */
 function measureRow(createScenario: (size: number) => Scenario, size: number) {
   for (const key of Object.keys(work) as (keyof typeof work)[]) work[key] = 0;
+  evaluations = 0;
   const counts = measureScenario(createScenario(size));
   if (counts === 'over the time cap') throw new Error(`size ${size} is over the time cap`);
   return { solves: counts.solves, ...work };
@@ -189,36 +200,45 @@ describe('flag work per measured operation at 64, 256 and 1,024', () => {
         dumpObserved(`scale flag work ${family} ${name}`, observed);
         expect(observed).toEqual((family === 'comparison' ? COMPARISON_WORK : COLLECTION_WORK)[name]);
       }, 120_000);
+
+  // A decision compares a consumed fact by identity (decisions.md, flags): the new array disagrees at
+  // the last reading, so the agreement compares the same eight facts at every size (the six of the
+  // binding header, the context the probe is read from, the list) and the flag is evaluated once.
+  it('comparison: array read, the flag\'s own target written: deciding a flag whose reading is a container compares the same facts at every n and evaluates it once', () => {
+    const observed = Object.fromEntries(SIZES.map((size) => {
+      const { solves, comparisons } = measureRow(createOwnTargetWrite, size);
+      return [size, { solves, comparisons, evaluations }];
+    }));
+    dumpObserved('scale flag work comparison array read, the flag\'s own target written', observed);
+    expect(observed).toEqual({
+      64: { solves: 1, comparisons: 8, evaluations: 1 },
+      256: { solves: 1, comparisons: 8, evaluations: 1 },
+      1024: { solves: 1, comparisons: 8, evaluations: 1 },
+    });
+  }, 120_000);
 });
 
 /**
- * (a) Counts by row and size, measured. Each agreement compares the seven facts of a flag's proof
- * (expression, host, its slot, lifetime and template, the reading count, the reading). Grows with
- * n on a fixed change: the own target written (the whole array is compared, n + 7 steps and n
- * pairs queued) and one item changed (the comparison stops at the item, 11 steps, but queues all n
- * elements first); not reached by an unrelated write. The context row grows with n because the
- * change reaches n flags (7n comparisons, 9n steps).
+ * (a) Counts by row and size, measured. An agreement compares at most the seven facts of a flag's
+ * proof (expression, host, its slot, lifetime and template, the reading count, the reading), each
+ * by identity, so a changed item compares seven at every n and an unrelated write reaches none.
+ * The context row grows with n only because the change reaches n flags (7n comparisons).
  */
 const COMPARISON_WORK: Readonly<Record<string, unknown>> = {
   'array read, an unrelated leaf written': {
-    64: { solves: 1, comparisons: 0, comparisonSteps: 0, comparisonPairsQueued: 0, collections: 0, fieldsVisited: 0, declarationsVisited: 0 },
-    256: { solves: 1, comparisons: 0, comparisonSteps: 0, comparisonPairsQueued: 0, collections: 0, fieldsVisited: 0, declarationsVisited: 0 },
-    1024: { solves: 1, comparisons: 0, comparisonSteps: 0, comparisonPairsQueued: 0, collections: 0, fieldsVisited: 0, declarationsVisited: 0 },
-  },
-  "array read, the flag's own target written": {
-    64: { solves: 1, comparisons: 7, comparisonSteps: 71, comparisonPairsQueued: 64, collections: 0, fieldsVisited: 0, declarationsVisited: 0 },
-    256: { solves: 1, comparisons: 7, comparisonSteps: 263, comparisonPairsQueued: 256, collections: 0, fieldsVisited: 0, declarationsVisited: 0 },
-    1024: { solves: 1, comparisons: 7, comparisonSteps: 1031, comparisonPairsQueued: 1024, collections: 0, fieldsVisited: 0, declarationsVisited: 0 },
+    64: { solves: 1, comparisons: 0, collections: 0, fieldsVisited: 0, declarationsVisited: 0 },
+    256: { solves: 1, comparisons: 0, collections: 0, fieldsVisited: 0, declarationsVisited: 0 },
+    1024: { solves: 1, comparisons: 0, collections: 0, fieldsVisited: 0, declarationsVisited: 0 },
   },
   'array read, one item changed': {
-    64: { solves: 1, comparisons: 7, comparisonSteps: 11, comparisonPairsQueued: 64, collections: 0, fieldsVisited: 0, declarationsVisited: 0 },
-    256: { solves: 1, comparisons: 7, comparisonSteps: 11, comparisonPairsQueued: 256, collections: 0, fieldsVisited: 0, declarationsVisited: 0 },
-    1024: { solves: 1, comparisons: 7, comparisonSteps: 11, comparisonPairsQueued: 1024, collections: 0, fieldsVisited: 0, declarationsVisited: 0 },
+    64: { solves: 1, comparisons: 7, collections: 0, fieldsVisited: 0, declarationsVisited: 0 },
+    256: { solves: 1, comparisons: 7, collections: 0, fieldsVisited: 0, declarationsVisited: 0 },
+    1024: { solves: 1, comparisons: 7, collections: 0, fieldsVisited: 0, declarationsVisited: 0 },
   },
   'n flags reading the context, a context change': {
-    64: { solves: 1, comparisons: 448, comparisonSteps: 576, comparisonPairsQueued: 128, collections: 0, fieldsVisited: 0, declarationsVisited: 0 },
-    256: { solves: 1, comparisons: 1792, comparisonSteps: 2304, comparisonPairsQueued: 512, collections: 0, fieldsVisited: 0, declarationsVisited: 0 },
-    1024: { solves: 1, comparisons: 7168, comparisonSteps: 9216, comparisonPairsQueued: 2048, collections: 0, fieldsVisited: 0, declarationsVisited: 0 },
+    64: { solves: 1, comparisons: 448, collections: 0, fieldsVisited: 0, declarationsVisited: 0 },
+    256: { solves: 1, comparisons: 1792, collections: 0, fieldsVisited: 0, declarationsVisited: 0 },
+    1024: { solves: 1, comparisons: 7168, collections: 0, fieldsVisited: 0, declarationsVisited: 0 },
   },
 };
 
@@ -230,28 +250,28 @@ const COMPARISON_WORK: Readonly<Record<string, unknown>> = {
  */
 const COLLECTION_WORK: Readonly<Record<string, unknown>> = {
   'load': {
-    64: { solves: 1, comparisons: 0, comparisonSteps: 0, comparisonPairsQueued: 0, collections: 1, fieldsVisited: 65, declarationsVisited: 65 },
-    256: { solves: 1, comparisons: 0, comparisonSteps: 0, comparisonPairsQueued: 0, collections: 1, fieldsVisited: 257, declarationsVisited: 257 },
-    1024: { solves: 1, comparisons: 0, comparisonSteps: 0, comparisonPairsQueued: 0, collections: 1, fieldsVisited: 1025, declarationsVisited: 1025 },
+    64: { solves: 1, comparisons: 0, collections: 1, fieldsVisited: 65, declarationsVisited: 65 },
+    256: { solves: 1, comparisons: 0, collections: 1, fieldsVisited: 257, declarationsVisited: 257 },
+    1024: { solves: 1, comparisons: 0, collections: 1, fieldsVisited: 1025, declarationsVisited: 1025 },
   },
   'write a leaf no flag reads': {
-    64: { solves: 1, comparisons: 7, comparisonSteps: 7, comparisonPairsQueued: 0, collections: 0, fieldsVisited: 0, declarationsVisited: 0 },
-    256: { solves: 1, comparisons: 7, comparisonSteps: 7, comparisonPairsQueued: 0, collections: 0, fieldsVisited: 0, declarationsVisited: 0 },
-    1024: { solves: 1, comparisons: 7, comparisonSteps: 7, comparisonPairsQueued: 0, collections: 0, fieldsVisited: 0, declarationsVisited: 0 },
+    64: { solves: 1, comparisons: 7, collections: 0, fieldsVisited: 0, declarationsVisited: 0 },
+    256: { solves: 1, comparisons: 7, collections: 0, fieldsVisited: 0, declarationsVisited: 0 },
+    1024: { solves: 1, comparisons: 7, collections: 0, fieldsVisited: 0, declarationsVisited: 0 },
   },
   'write a leaf one flag reads': {
-    64: { solves: 1, comparisons: 14, comparisonSteps: 14, comparisonPairsQueued: 0, collections: 0, fieldsVisited: 0, declarationsVisited: 0 },
-    256: { solves: 1, comparisons: 14, comparisonSteps: 14, comparisonPairsQueued: 0, collections: 0, fieldsVisited: 0, declarationsVisited: 0 },
-    1024: { solves: 1, comparisons: 14, comparisonSteps: 14, comparisonPairsQueued: 0, collections: 0, fieldsVisited: 0, declarationsVisited: 0 },
+    64: { solves: 1, comparisons: 14, collections: 0, fieldsVisited: 0, declarationsVisited: 0 },
+    256: { solves: 1, comparisons: 14, collections: 0, fieldsVisited: 0, declarationsVisited: 0 },
+    1024: { solves: 1, comparisons: 14, collections: 0, fieldsVisited: 0, declarationsVisited: 0 },
   },
   'context change': {
-    64: { solves: 1, comparisons: 7, comparisonSteps: 8, comparisonPairsQueued: 1, collections: 0, fieldsVisited: 0, declarationsVisited: 0 },
-    256: { solves: 1, comparisons: 7, comparisonSteps: 8, comparisonPairsQueued: 1, collections: 0, fieldsVisited: 0, declarationsVisited: 0 },
-    1024: { solves: 1, comparisons: 7, comparisonSteps: 8, comparisonPairsQueued: 1, collections: 0, fieldsVisited: 0, declarationsVisited: 0 },
+    64: { solves: 1, comparisons: 7, collections: 0, fieldsVisited: 0, declarationsVisited: 0 },
+    256: { solves: 1, comparisons: 7, collections: 0, fieldsVisited: 0, declarationsVisited: 0 },
+    1024: { solves: 1, comparisons: 7, collections: 0, fieldsVisited: 0, declarationsVisited: 0 },
   },
   'array push that changes the layout': {
-    64: { solves: 1, comparisons: 0, comparisonSteps: 0, comparisonPairsQueued: 0, collections: 1, fieldsVisited: 68, declarationsVisited: 68 },
-    256: { solves: 1, comparisons: 0, comparisonSteps: 0, comparisonPairsQueued: 0, collections: 1, fieldsVisited: 260, declarationsVisited: 260 },
-    1024: { solves: 1, comparisons: 0, comparisonSteps: 0, comparisonPairsQueued: 0, collections: 1, fieldsVisited: 1028, declarationsVisited: 1028 },
+    64: { solves: 1, comparisons: 0, collections: 1, fieldsVisited: 68, declarationsVisited: 68 },
+    256: { solves: 1, comparisons: 0, collections: 1, fieldsVisited: 260, declarationsVisited: 260 },
+    1024: { solves: 1, comparisons: 0, collections: 1, fieldsVisited: 1028, declarationsVisited: 1028 },
   },
 };

@@ -15,6 +15,8 @@ import { dumpObserved } from './fixtures/fullWalk/observeSceneFacts';
 import { createFlagReadingScenes } from './fixtures/flags/createFlagReadingScenes';
 import { createFlagReviewScenes } from './fixtures/flags/createFlagReviewScenes';
 import { mountForm } from './fixtures/corpus/mountForm';
+import type { CorpusStep } from './fixtures/corpus/types';
+import { requireAt, writeAt } from './fixtures/corpus/writeAt';
 import { createFlagContext } from './fixtures/flags/flagCallLog';
 import { FLAG_READING_FACTS } from './fixtures/flags/flagReadingPins';
 import { type FlagSolve, observeFlagReadings } from './fixtures/flags/observeFlagReadings';
@@ -281,4 +283,49 @@ describe('the proof review scenes: the final state against a fresh load of the f
       expect(observed).toEqual(facts);
     });
   }
+});
+
+/**
+ * A decision compares a consumed fact by identity (decisions.md, flags): `h` reads the derived
+ * object `d`, rebuilt with equal content by a write to `s`, and `i` reads the object `o`, which no
+ * write touches; the first write after the load also hands `i` a new `o`, so the second write is
+ * the one where `i` keeps its reading. `events` records the deliveries of each step after its marker.
+ */
+const createRebuiltObjectScene = (events: string[]) => {
+  const watched = ['/d', '/h', '/i', '/o'];
+  const mark = ([label, run]: CorpusStep): CorpusStep => [label, (root) => (events.push(`${label}:`), run(root))];
+  return {
+    name: 'a flag reading an object rebuilt with equal content',
+    watched,
+    mount: () => {
+      const root = mountForm(
+        {
+          type: 'object',
+          properties: {
+            s: { type: 'string' },
+            d: { type: 'object', properties: { k: { type: 'number' } }, controls: { derived: '../s !== "" ? { k: 1 } : { k: 1 }' } },
+            o: { type: 'object', properties: { k: { type: 'number' } } },
+            h: { type: 'string', controls: { visible: '@.f(../d)' } },
+            i: { type: 'string', controls: { visible: '@.k(../o)' } },
+          },
+        },
+        { s: '', o: { k: 2 } },
+        createFlagContext(),
+      );
+      for (const pointer of watched)
+        requireAt(root, pointer).subscribe((event?: unknown) => {
+          events.push(`${pointer} ${String(Reflect.get(Object(event), 'type'))}`);
+        });
+      return root;
+    },
+    steps: [mark(writeAt('/s', 'a')), mark(writeAt('/s', 'b'))],
+  };
+};
+
+it('a flag whose reading is a derived object rebuilt with equal content is evaluated again in that operation, a flag whose reading is the same object is not, and no flag, value or event changes', async () => {
+  const events: string[] = [];
+  const { solves, steps, values } = await observeFlagReadings(createRebuiltObjectScene(events), ['/d', '/h', '/i', '/o']);
+  const observed = { solves: readSolveLines(solves, ['/h', '/i']), steps, values, events };
+  dumpObserved('rebuilt object', observed);
+  expect(observed).toEqual(pinned('rebuilt object'));
 });
