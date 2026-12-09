@@ -181,7 +181,7 @@ export const collectSolvedView = (
           change: field.transition,
           source,
         });
-      if (heldReadings) reached.push({ slot: source.slot, instance: undefined, hasUnrouted: false });
+      reached.push({ slot: source.slot, instance: undefined, hasUnrouted: false });
       continue;
     }
     const instance = existing ?? nextInstance++;
@@ -347,8 +347,7 @@ export const collectSolvedView = (
           isOverwritten,
           node: node && readJournalNode(node, children[index].pointer),
         });
-      if (heldReadings)
-        reached.push({ slot: source.slot, instance: field.isLive ? instance : undefined, hasUnrouted: false });
+      reached.push({ slot: source.slot, instance: field.isLive ? instance : undefined, hasUnrouted: false });
       continue;
     }
     const routed = selectReachedChildren(field, readNode(current), reach);
@@ -359,7 +358,7 @@ export const collectSolvedView = (
   const fields = new CheckpointReadings(coordinates, instancesBySlot);
   const { injects, resets, terminalSources } = mergeFieldResults(coordinates.contributors, fields);
   const start = listsFrom;
-  const lists = start && mergeLoadTypes(loadEntries, heldReadings ? fields.values() : [], (reading) => {
+  const lists = start && mergeLoadTypes(loadEntries, fields.values(), (reading) => {
     const template = reading.selectedTemplate ?? input.blueprint.nodes[reading.template];
     return !checkpoint.hasReading(reading.instance) && template?.kind !== 'virtual' &&
       comparePosition(reading.rank, start) >= 0;
