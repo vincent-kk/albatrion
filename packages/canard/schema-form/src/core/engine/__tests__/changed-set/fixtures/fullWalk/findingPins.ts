@@ -34,13 +34,13 @@ export const FINDING_FACTS: Readonly<Record<string, unknown>> = {
     },
     "K": {
       "departure": {
-        "same": 8799,
-        "newEqual": 594,
+        "same": 8801,
+        "newEqual": 592,
         "changed": 0
       },
       "departure.reportingDeclaration": {
-        "same": 8799,
-        "newEqual": 594,
+        "same": 8801,
+        "newEqual": 592,
         "changed": 0
       },
       "effectiveSchema": {
@@ -49,13 +49,13 @@ export const FINDING_FACTS: Readonly<Record<string, unknown>> = {
         "changed": 21
       },
       "flags": {
-        "same": 8799,
-        "newEqual": 593,
+        "same": 8801,
+        "newEqual": 591,
         "changed": 1
       },
       "settings": {
-        "same": 8799,
-        "newEqual": 579,
+        "same": 8801,
+        "newEqual": 577,
         "changed": 15
       },
       "settings.default": {
@@ -66,9 +66,9 @@ export const FINDING_FACTS: Readonly<Record<string, unknown>> = {
     }
   },
   "M1": [
-    "scale loop-discovery 2 operation solve 1 enters /list/0 at frame 5 of 70; first allocation 5, publication 0, flag host -",
-    "scale array-front-insert 2 operation solve 1 enters /list/0 at frame 2 of 83; first allocation 2, publication 0, flag host -",
-    "scale subtree-reset 2 operation solve 1 enters /scope at frame 1 of 82; first allocation -, publication 0, flag host -",
+    "scale loop-discovery 2 operation solve 1 enters /list/0 at frame 5 of 6; first allocation 5, publication 0, flag host -",
+    "scale array-front-insert 2 operation solve 1 enters /list/0 at frame 2 of 19; first allocation 2, publication 0, flag host -",
+    "scale subtree-reset 2 operation solve 1 enters /scope at frame 1 of 18; first allocation -, publication 0, flag host -",
     "facts s2c branch closes to terminal and reopens 1 /on <- true solve 1 departs 1 at frame close of 3; first allocation -, publication 0, flag host -",
     "facts s2c branch closes to terminal and reopens 2 /on <- false solve 1 enters /c/k at frame 3 of 4; first allocation 3, publication 0, flag host -",
     "facts s2c branch closes to terminal and reopens 4 /on <- true solve 1 departs 1 at frame close of 3; first allocation -, publication 0, flag host -",
@@ -79,10 +79,10 @@ export const FINDING_FACTS: Readonly<Record<string, unknown>> = {
     "facts x7 the gate on the defaulted child 1 /p/x <- 1 solve 1 enters /p/z at frame 3 of 4; first allocation 3, publication 0, flag host -",
     "facts x7 the gate on the defaulted child 2 /p/x <- 0 solve 1 departs 1 at frame close of 4; first allocation -, publication 0, flag host -",
     "facts x7 the gate on the defaulted child 3 /p/x <- 1 solve 1 enters /p/z at frame 3 of 4; first allocation 3, publication 0, flag host -",
-    "scene 2 middle property gated off and on 1 /on <- false solve 1 departs 1 at frame close of 6; first allocation -, publication 0, flag host -",
-    "scene 2 middle property gated off and on 2 /on <- true solve 1 enters /o/b at frame 4 of 6; first allocation 4, publication 0, flag host -",
+    "scene 2 middle property gated off and on 1 /on <- false solve 1 departs 1 at frame close of 4; first allocation -, publication 0, flag host -",
+    "scene 2 middle property gated off and on 2 /on <- true solve 1 enters /o/b at frame 3 of 4; first allocation 3, publication 0, flag host -",
     "scene 2 list after insert(0) 1 insert(0, 0) solve 1 enters /list/0 at frame 2 of 6; first allocation 2, publication 0, flag host -",
-    "scene 3 subtree reset 2 /scope resetSubtree() solve 1 enters /scope at frame 1 of 5; first allocation -, publication 0, flag host -"
+    "scene 3 subtree reset 2 /scope resetSubtree() solve 1 enters /scope at frame 1 of 4; first allocation -, publication 0, flag host -"
   ],
   "M3": {
     "slot": "/\"o\"/\"b\"",

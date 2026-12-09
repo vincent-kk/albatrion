@@ -200,6 +200,7 @@ export function assembleFieldProjection(
     directChildren: !settings.isOpaque && (!hasVirtualTuple || object) && (object || arrayRoutes)
       ? {
           childAt: publicChildAt,
+          count: contributions.length,
           get pointerPositions() {
             return (object?.routes ?? arrayRoutes)?.pointerPositions;
           },
