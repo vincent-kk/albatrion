@@ -36,6 +36,13 @@ import { readPresentationFlags } from './readPresentationFlags';
 import { holdFieldResult, readFieldResult } from './fieldResults';
 import { type FieldContributor, mergeFieldResults } from './mergeFieldResults';
 import { createInstancesByPath } from './createInstancesByPath';
+import { comparePosition } from '../../../utils/order/comparePosition';
+import type { ReachedOccurrence } from '../projection/candidate/rows/collectAsked';
+import { type JournalNode, indexJournal } from './indexJournal';
+import { type LoadEntries, mergeLoadTypes } from './mergeLoadTypes';
+import { readFrameReach } from './readFrameReach';
+import { readJournalNode } from './readJournalNode';
+import { type ReachedChild, selectReachedChildren } from './selectReachedChildren';
 
 /** Flags of a reading that is never published, because its field is not live. */
 const UNPUBLISHED_FLAGS = Object.freeze({
@@ -50,13 +57,48 @@ type LineageAdvance = Extract<
   { kind: 'solved' }
 >['lineageAdvances'][number];
 
+/** An occurrence the view reaches, with the frame its parent hands it. */
+interface ViewFrame {
+  readonly field: ProjectedField;
+  readonly parent?: Pick<FieldReading, 'instance' | 'output' | 'localOutput'>;
+  readonly lineage?: LineageCounts;
+  readonly canAllocate: boolean;
+  readonly isOverwritten: boolean;
+  /** The journal index node at its pointer; undefined until the index is read, null when it names nothing there. */
+  readonly node: JournalNode | null | undefined;
+}
+
+/** Schedule reached children so that the first in rank order is taken first. */
+function pushReached(
+  pending: ViewFrame[],
+  children: readonly ReachedChild[],
+  frame: Pick<ViewFrame, 'parent' | 'lineage' | 'canAllocate' | 'isOverwritten'>,
+): void {
+  for (let index = children.length - 1; index >= 0; index--) {
+    const { field, node } = children[index];
+    pending.push({ ...frame, field, node });
+  }
+}
+
+/** Write the load-list entry a reached occurrence contributes: its pointer, types and slot strategy. */
+function appendLoadEntry(entries: LoadEntries, field: ProjectedField): void {
+  entries.pointers.push(field.pointer);
+  entries.types.push(field.types);
+  entries.strategies.push(readSlotStrategy(field.source, field.strategy));
+  entries.isLive.push(field.isLive);
+  entries.ranks.push(field.rank);
+}
+
 /**
- * Attach canonical identities and metadata to the projected tree.
- * Captured facts reproduce the projection's ordered reads, with the same lazy
- * default proposals and attachment identities throughout this solution. Every live reading
- * is built and compared with the result the preceding view holds for the same lifetime; when
- * every member is equal the held result is published. The attachment and terminal-source lists
- * are merged from the results in the contributor order.
+ * Attach canonical identities and metadata to the projected tree. The view is the merge, in rank
+ * order, of one result per occurrence. The walk descends from the root and runs the body at every
+ * occurrence it reaches: a child is reached when the journal names its pointer or one below it,
+ * when its parent has no held result, or when the frame rule forces it (`readFrameReach`). The
+ * body builds the reading, compares it with the held result and publishes the held result when
+ * every member is equal; only reached occurrences emit events. Nothing is held without a preceding
+ * view and a journal; then every occurrence is reached. The close asks only the lifetimes the
+ * descent can have lost (`collectAsked`), and the attachment, terminal-source and load lists are
+ * merged from the kept and the reached results in rank order.
  * @param input - Incoming instance supply and working form context
  * @param solution - Complete projection, graph and charged recursive requests
  * @returns Published solution, canonical allocation facts and the changed set: each lifetime whose new reading was published, with its unequal members
@@ -79,8 +121,8 @@ export const collectSolvedView = (
   const checkpoint = drafts?.rows ?? new CheckpointRows();
   const decisions = drafts?.decisions;
   if (!decisions) throw new Error('A solution has no layout decision register');
-  let loadTypes = load && new Map<string, FieldReading['types']>();
-  let loadStrategies: Map<string, FieldReading['strategy']> | undefined;
+  let listsFrom = load && root.rank;
+  const loadEntries: LoadEntries = { pointers: [], types: [], strategies: [], isLive: [], ranks: [] };
   let strategyOpenings: StrategyOpening[] | undefined;
   let activeOpeningLoads: Set<LoadProtection> | undefined;
   const expressions = readExpressionIndex(input.blueprint);
@@ -90,16 +132,30 @@ export const collectSolvedView = (
   const advanceDepths: DerivedAdvance[][] = [];
   const collectsAdvances = solution.exhausted.length === 0 &&
     !solution.lineageFailure && !solution.arrayFailure;
-  const heldReadings = input.canonicalBindings?.previous?.fields;
+  const journal = checkpoint.journal;
+  const previous = input.canonicalBindings?.previous;
+  // Nothing is held without a journal: no change of a consumed fact could be shown absent.
+  const heldReadings = journal && previous?.fields;
+  const reached: ReachedOccurrence[] = [];
   const changed = new Map<InstanceId, readonly (keyof FieldReading)[]>();
-  checkpoint.retireFrom(input.previouslyLiveInstances);
-  const pending: {
-    field: ProjectedField;
-    parent?: Pick<FieldReading, 'instance' | 'output' | 'localOutput'>;
-    lineage?: LineageCounts;
-    canAllocate: boolean;
-    isOverwritten: boolean;
-  }[] = [{ field: root, canAllocate: true, isOverwritten: false }];
+  checkpoint.openView(input.previouslyLiveInstances, {
+    held: heldReadings,
+    previousSlots: heldReadings && previous?.instancesBySlot,
+    reached,
+    contributors,
+  });
+  // Read before the journal is indexed: projecting the root's output may still add to it.
+  const rootOutput = root.output;
+  let journalIndex: JournalNode | undefined;
+  // Built at the first occurrence whose children are not all due; a walk with nothing held never builds it.
+  const readNode = (frame: ViewFrame): JournalNode | null => {
+    if (frame.node !== undefined) return frame.node;
+    if (!journal) return null;
+    return readJournalNode(journalIndex ??= indexJournal(journal), frame.field.pointer);
+  };
+  const pending: ViewFrame[] = [
+    { field: root, canAllocate: true, isOverwritten: false, node: undefined },
+  ];
   const charged = new Set<string>();
   let nextInstance = input.nextInstance;
   while (pending.length > 0) {
@@ -107,20 +163,13 @@ export const collectSolvedView = (
     if (!current) break;
     const { field, parent } = current;
     const { source } = field;
-    const openingLoad = field.isLive ? field.openingLoad : undefined;
-    if (field.opening || openingLoad) loadTypes ??= new Map();
-    if (openingLoad) (activeOpeningLoads ??= new Set()).add(openingLoad);
-    if (
-      loadTypes &&
-      field.template.kind !== 'virtual' &&
-      (field.isLive || !loadTypes.has(field.pointer))
-    ) {
-      loadTypes.set(field.pointer, field.types);
-      const ownership = readSlotStrategy(source, field.strategy);
-      if (ownership)
-        (loadStrategies ??= new Map()).set(field.pointer, ownership);
-    }
     const existing = source.instance ?? instancesBySlot.get(source.slot);
+    const held = field.isLive && existing !== undefined ? readFieldResult(heldReadings, existing) : undefined;
+    const canAllocate = current.canAllocate && !field.isDormantLayout && canAllocateChildren(field);
+    const openingLoad = field.isLive ? field.openingLoad : undefined;
+    if (field.opening || openingLoad) listsFrom ||= field.rank;
+    if (openingLoad) (activeOpeningLoads ??= new Set()).add(openingLoad);
+    if (listsFrom && field.template.kind !== 'virtual') appendLoadEntry(loadEntries, field);
     if (
       existing === undefined &&
       !field.isLive &&
@@ -132,6 +181,7 @@ export const collectSolvedView = (
           change: field.transition,
           source,
         });
+      if (heldReadings) reached.push({ slot: source.slot, instance: undefined, hasUnrouted: false });
       continue;
     }
     const instance = existing ?? nextInstance++;
@@ -207,7 +257,7 @@ export const collectSolvedView = (
       }
     }
     const settings = readFieldSettings(field, computation, heldKey);
-    const output = field.template.kind === 'virtual' ? undefined : readOutput(root.output, field.pointer);
+    const output = field.template.kind === 'virtual' ? undefined : readOutput(rootOutput, field.pointer);
     const reading: Omit<FieldReading, 'strategy' | 'departure' | 'injectDeclarations' | 'context'> = {
       instance,
       slot: source.slot,
@@ -251,7 +301,7 @@ export const collectSolvedView = (
         : UNPUBLISHED_FLAGS,
       output,
     };
-    let parentReading: typeof pending[number]['parent'];
+    let parentReading: ViewFrame['parent'];
     if (field.isLive) {
       const context = {
         dataPath: field.pointer,
@@ -265,7 +315,6 @@ export const collectSolvedView = (
         strategy: field.strategy,
         departure: readDepartureSettings(field, expressions),
       });
-      const held = readFieldResult(heldReadings, instance);
       const unequal = compareFieldReading(held?.reading, built, {
         held: held?.attachments,
         built: attachments,
@@ -282,25 +331,41 @@ export const collectSolvedView = (
       );
       holdFieldResult(result);
       if (result.attachments || result.reading.terminalSource)
-        contributors.push({ instance, slot: source.slot });
+        contributors.push({ instance, slot: source.slot, rank: field.rank });
     }
-    const canAllocate =
-      current.canAllocate &&
-      !field.isDormantLayout &&
-      canAllocateChildren(field);
-    const children = field.children;
-    if (children.length > 0 && !parentReading) parentReading = reading;
-    for (let index = children.length - 1; index >= 0; index--)
-      pending.push({
-        field: children[index],
-        parent: parentReading,
-        lineage,
-        canAllocate,
-        isOverwritten,
-      });
+    const childParent = parentReading ?? reading;
+    const reach = readFrameReach(field.pointer, held?.reading, childParent);
+    if (reach === true) {
+      const children = field.children;
+      const { node } = current;
+      for (let index = children.length - 1; index >= 0; index--)
+        pending.push({
+          field: children[index],
+          parent: childParent,
+          lineage,
+          canAllocate,
+          isOverwritten,
+          node: node && readJournalNode(node, children[index].pointer),
+        });
+      if (heldReadings)
+        reached.push({ slot: source.slot, instance: field.isLive ? instance : undefined, hasUnrouted: false });
+      continue;
+    }
+    const routed = selectReachedChildren(field, readNode(current), reach);
+    reached.push({ slot: source.slot, instance: field.isLive ? instance : undefined, hasUnrouted: routed.hasUnrouted });
+    pushReached(pending, routed.children, { parent: childParent, lineage, canAllocate, isOverwritten });
   }
-  const fields = new CheckpointReadings(checkpoint.finishCoordinates(), instancesBySlot);
-  const { injects, resets, terminalSources } = mergeFieldResults(contributors, fields);
+  const coordinates = checkpoint.finishCoordinates();
+  const fields = new CheckpointReadings(coordinates, instancesBySlot);
+  const { injects, resets, terminalSources } = mergeFieldResults(coordinates.contributors, fields);
+  const start = listsFrom;
+  const lists = start && mergeLoadTypes(loadEntries, heldReadings ? fields.values() : [], (reading) => {
+    const template = reading.selectedTemplate ?? input.blueprint.nodes[reading.template];
+    return !checkpoint.hasReading(reading.instance) && template?.kind !== 'virtual' &&
+      comparePosition(reading.rank, start) >= 0;
+  });
+  const loadTypes = lists ? lists.loadTypes : undefined;
+  const loadStrategies = lists ? lists.loadStrategies : undefined;
   const instancesByPath = createInstancesByPath(root, instancesBySlot);
   const derivedAdvance = advanceDepths.flat();
   if (collectsAdvances && checkpoint.retiresPreviouslyLive)

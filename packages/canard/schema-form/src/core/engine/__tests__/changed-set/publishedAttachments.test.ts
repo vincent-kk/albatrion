@@ -76,7 +76,7 @@ it('every published reading with attachments has its entry, equal to what the vi
   expect({ readings, attached, keptAttached, violations }).toEqual({
     readings: 10_691,
     attached: 55,
-    keptAttached: 30,
+    keptAttached: 32,
     violations: [],
   });
 });

@@ -1086,8 +1086,8 @@ export const OTHER_FAMILY_FACTS: Readonly<Record<string, unknown>> = {
         "/shrinks/0 no reading, computed true",
         "/shrinks/1 no reading, computed true",
         "/shrinks/2 no reading, computed true",
-        "/shrinks/1 departed, named false",
-        "/shrinks/2 departed, named false"
+        "/shrinks/1 departed, named true",
+        "/shrinks/2 departed, named true"
       ],
       "2 /n <- 0 solve 1": [
         "layouts 2",
@@ -1097,8 +1097,8 @@ export const OTHER_FAMILY_FACTS: Readonly<Record<string, unknown>> = {
         "/grows/1 no reading, computed true",
         "/grows/2 no reading, computed true",
         "/shrinks no reading, computed true",
-        "/grows/1 departed, named false",
-        "/grows/2 departed, named false"
+        "/grows/1 departed, named true",
+        "/grows/2 departed, named true"
       ]
     },
     "outside": []

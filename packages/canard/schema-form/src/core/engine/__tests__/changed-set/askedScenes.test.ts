@@ -222,7 +222,7 @@ const premises: Readonly<Record<string, readonly [title: string, read: (solves: 
   X7: ['every Solve has one layout', (solves) => solves.every(({ layouts: count }) => count === 1), true],
   X8: ['the batch runs two Solves of one layout each', (solves) => solves.filter(({ label }) => label.startsWith('1 ')).map(({ layouts: count }) => count), [1, 1]],
   X9: [
-    'two layouts, and layout 1 re-records a row whose lifetime departs; records a defect of the present engine: journal.departed misses those departures',
+    'two layouts, and layout 1 re-records a row whose lifetime departs; journal.departed names those departures by their preceding pointer',
     (solves) => solves.filter(({ layouts: count }) => count === 2).map((solve) => ({
       label: solve.label,
       reRecordedThenDeparted: solve.reRecorded[0].filter((lifetime) =>
@@ -231,8 +231,8 @@ const premises: Readonly<Record<string, readonly [title: string, read: (solves: 
         !solve.journalDeparted.includes(line.slice(line.indexOf(' ') + 1))),
     })).filter(({ reRecordedThenDeparted }) => reRecordedThenDeparted.length > 0),
     [
-      { label: '1 /n <- 2 solve 1', reRecordedThenDeparted: ['#6', '#7'], missingFromJournal: ['#6 /shrinks/1', '#7 /shrinks/2'] },
-      { label: '2 /n <- 0 solve 1', reRecordedThenDeparted: ['#8', '#9'], missingFromJournal: ['#8 /grows/1', '#9 /grows/2'] },
+      { label: '1 /n <- 2 solve 1', reRecordedThenDeparted: ['#6', '#7'], missingFromJournal: [] },
+      { label: '2 /n <- 0 solve 1', reRecordedThenDeparted: ['#8', '#9'], missingFromJournal: [] },
     ],
   ],
   X5: [

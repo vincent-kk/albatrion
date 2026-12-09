@@ -19,8 +19,8 @@ const frozenShapes = new WeakMap<object, FrozenLayoutShape>();
 
 vi.mock('../../../utils/graph/settleEquations', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../../utils/graph/settleEquations')>();
-  const settleEquations: typeof actual.settleEquations = (input, reverse) =>
-    actual.settleEquations(input, reverse || projectionObservation.reverse);
+  const settleEquations: typeof actual.settleEquations = (input, reverse, journal) =>
+    actual.settleEquations(input, reverse || projectionObservation.reverse, journal);
   return { ...actual, settleEquations };
 });
 

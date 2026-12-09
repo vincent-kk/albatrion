@@ -46,14 +46,14 @@ const SIZES = [64, 256, 1024] as const;
 /** Measured counts per scenario and size: no scale form has attachments or terminal sources. */
 const PRESENT_COUNTS: Readonly<Record<string, Record<number, UpkeepCounts>>> = {
   'leaf-write': {
-    64: { solves: 1, merges: 1, viewVisits: 79, contributorUpkeep: 0 },
-    256: { solves: 1, merges: 1, viewVisits: 271, contributorUpkeep: 0 },
-    1024: { solves: 1, merges: 1, viewVisits: 1039, contributorUpkeep: 0 },
+    64: { solves: 1, merges: 1, viewVisits: 14, contributorUpkeep: 0 },
+    256: { solves: 1, merges: 1, viewVisits: 14, contributorUpkeep: 0 },
+    1024: { solves: 1, merges: 1, viewVisits: 14, contributorUpkeep: 0 },
   },
   'loop-discovery': {
-    64: { solves: 1, merges: 1, viewVisits: 70, contributorUpkeep: 0 },
-    256: { solves: 1, merges: 1, viewVisits: 262, contributorUpkeep: 0 },
-    1024: { solves: 1, merges: 1, viewVisits: 1030, contributorUpkeep: 0 },
+    64: { solves: 1, merges: 1, viewVisits: 6, contributorUpkeep: 0 },
+    256: { solves: 1, merges: 1, viewVisits: 6, contributorUpkeep: 0 },
+    1024: { solves: 1, merges: 1, viewVisits: 6, contributorUpkeep: 0 },
   },
   'object-write': {
     64: { solves: 1, merges: 1, viewVisits: 67, contributorUpkeep: 0 },
@@ -66,39 +66,39 @@ const PRESENT_COUNTS: Readonly<Record<string, Record<number, UpkeepCounts>>> = {
     1024: { solves: 1, merges: 1, viewVisits: 4096, contributorUpkeep: 0 },
   },
   'load-defaults': {
-    64: { solves: 65, merges: 65, viewVisits: 4225, contributorUpkeep: 0 },
-    256: { solves: 257, merges: 257, viewVisits: 66049, contributorUpkeep: 0 },
-    1024: { solves: 1025, merges: 1025, viewVisits: 1050625, contributorUpkeep: 0 },
+    64: { solves: 65, merges: 65, viewVisits: 2209, contributorUpkeep: 0 },
+    256: { solves: 257, merges: 257, viewVisits: 33409, contributorUpkeep: 0 },
+    1024: { solves: 1025, merges: 1025, viewVisits: 526849, contributorUpkeep: 0 },
   },
   'array-front-insert': {
-    64: { solves: 1, merges: 1, viewVisits: 83, contributorUpkeep: 0 },
-    256: { solves: 1, merges: 1, viewVisits: 275, contributorUpkeep: 0 },
-    1024: { solves: 1, merges: 1, viewVisits: 1043, contributorUpkeep: 0 },
+    64: { solves: 1, merges: 1, viewVisits: 19, contributorUpkeep: 0 },
+    256: { solves: 1, merges: 1, viewVisits: 19, contributorUpkeep: 0 },
+    1024: { solves: 1, merges: 1, viewVisits: 19, contributorUpkeep: 0 },
   },
   'context-change': {
-    64: { solves: 1, merges: 1, viewVisits: 66, contributorUpkeep: 0 },
-    256: { solves: 1, merges: 1, viewVisits: 258, contributorUpkeep: 0 },
-    1024: { solves: 1, merges: 1, viewVisits: 1026, contributorUpkeep: 0 },
+    64: { solves: 1, merges: 1, viewVisits: 2, contributorUpkeep: 0 },
+    256: { solves: 1, merges: 1, viewVisits: 2, contributorUpkeep: 0 },
+    1024: { solves: 1, merges: 1, viewVisits: 2, contributorUpkeep: 0 },
   },
   'subtree-reset': {
-    64: { solves: 1, merges: 1, viewVisits: 82, contributorUpkeep: 0 },
-    256: { solves: 1, merges: 1, viewVisits: 274, contributorUpkeep: 0 },
-    1024: { solves: 1, merges: 1, viewVisits: 1042, contributorUpkeep: 0 },
+    64: { solves: 1, merges: 1, viewVisits: 18, contributorUpkeep: 0 },
+    256: { solves: 1, merges: 1, viewVisits: 18, contributorUpkeep: 0 },
+    1024: { solves: 1, merges: 1, viewVisits: 18, contributorUpkeep: 0 },
   },
   'batch-write': {
-    64: { solves: 64, merges: 64, viewVisits: 4160, contributorUpkeep: 0 },
-    256: { solves: 256, merges: 256, viewVisits: 65792, contributorUpkeep: 0 },
-    1024: { solves: 1024, merges: 1024, viewVisits: 1049600, contributorUpkeep: 0 },
+    64: { solves: 64, merges: 64, viewVisits: 128, contributorUpkeep: 0 },
+    256: { solves: 256, merges: 256, viewVisits: 512, contributorUpkeep: 0 },
+    1024: { solves: 1024, merges: 1024, viewVisits: 2048, contributorUpkeep: 0 },
   },
   commit: {
-    64: { solves: 1, merges: 1, viewVisits: 65, contributorUpkeep: 0 },
-    256: { solves: 1, merges: 1, viewVisits: 257, contributorUpkeep: 0 },
-    1024: { solves: 1, merges: 1, viewVisits: 1025, contributorUpkeep: 0 },
+    64: { solves: 1, merges: 1, viewVisits: 2, contributorUpkeep: 0 },
+    256: { solves: 1, merges: 1, viewVisits: 2, contributorUpkeep: 0 },
+    1024: { solves: 1, merges: 1, viewVisits: 2, contributorUpkeep: 0 },
   },
   delivery: {
-    64: { solves: 1, merges: 1, viewVisits: 82, contributorUpkeep: 0 },
-    256: { solves: 1, merges: 1, viewVisits: 274, contributorUpkeep: 0 },
-    1024: { solves: 1, merges: 1, viewVisits: 1042, contributorUpkeep: 0 },
+    64: { solves: 1, merges: 1, viewVisits: 2, contributorUpkeep: 0 },
+    256: { solves: 1, merges: 1, viewVisits: 2, contributorUpkeep: 0 },
+    1024: { solves: 1, merges: 1, viewVisits: 2, contributorUpkeep: 0 },
   },
 };
 
@@ -151,7 +151,7 @@ describe('contributorUpkeep: the contributor order per measured scale operation'
 });
 
 /** Measured on corpus K: every Solve, its visits and the entries written into the contributor order. */
-const CORPUS_COUNTS = { solves: 250, viewVisits: 10525, contributorUpkeep: 17 };
+const CORPUS_COUNTS = { solves: 250, viewVisits: 3883, contributorUpkeep: 17 };
 
 it('contributorUpkeep on corpus K: written only at visits, and counted where results contribute', async () => {
   const counts = { solves: 0, viewVisits: 0, contributorUpkeep: 0 };

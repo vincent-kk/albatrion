@@ -84,7 +84,7 @@ export const PRESENCE_PINS: {
       },
       presenceLookups: {
         max: 7,
-        total: 24,
+        total: 26,
       },
     },
     otherFamily: {

@@ -102,7 +102,7 @@ export const settleEquations = (
   for (;;) {
     const completed: CompletedLoop[] = [];
     const completedHeld = new Set<number>();
-    const checkpoint = new CheckpointRows(candidate.pages, journal);
+    const checkpoint = new CheckpointRows(candidate.pages, journal, candidate.predecessor);
     const next = settleLayout(
       {
         input,

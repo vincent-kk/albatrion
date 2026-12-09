@@ -44,19 +44,19 @@ let closes: Close[] = [];
 const finishCoordinates = CheckpointRows.prototype.finishCoordinates;
 CheckpointRows.prototype.finishCoordinates = function (publishesReadings = true) {
   const base: Version | undefined = Reflect.get(this, '__previous__');
-  const published: ReadonlySet<number> = Reflect.get(this, '__published__');
-  const live: Version['live'] = Reflect.get(this, '__live__');
+  const coordinates = finishCoordinates.call(this, publishesReadings);
+  const departed: readonly number[] = Reflect.get(this, '__departed__');
   const retired: string[] = [];
-  if (publishesReadings && base && (Reflect.get(this, '__changesOrder__') || Reflect.get(this, '__liveCount__') !== base.liveCount))
-    for (let ordinal = 0; ordinal < base.liveCount; ordinal++) {
-      const instance = base.order.read(ordinal);
-      if (instance === undefined || published.has(instance)) continue;
-      const address = live.read(instance);
-      const reading = address === undefined ? undefined : base.rows.read(address)?.reading;
+  // The close's own list: the lifetimes of the base order it retired, read at their base rows.
+  if (publishesReadings && base)
+    for (const instance of departed) {
+      const address = base.live.read(instance);
+      if (address === undefined) continue;
+      const reading = base.rows.read(address)?.reading;
       retired.push(`#${instance} ${reading?.context.dataPath ?? '?'}`);
     }
   closes.push({ base, publishes: publishesReadings, retired });
-  return finishCoordinates.call(this, publishesReadings);
+  return coordinates;
 };
 const finish = CheckpointRows.prototype.finish;
 CheckpointRows.prototype.finish = function (publishesReadings = true) {

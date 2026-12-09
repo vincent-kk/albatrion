@@ -11,6 +11,8 @@ interface DirectChildren {
   readonly childAt: (ordinal: number) => ProjectedField | undefined;
   /** Public child candidates by formatted pointer token in occurrence order. */
   readonly pointerPositions: PointerPositions | undefined;
+  /** Number of public children, read without building any of them. */
+  readonly count: number;
 }
 
 /** The value and public container of one projection version. */

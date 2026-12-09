@@ -157,7 +157,7 @@ describe('refutations of the slice 6 design on the present code', () => {
     expect((await observeCandidates(scenes.S3)).outside).toEqual([]);
   });
 
-  it('refutes the slice 6 design: in a Solve of two layouts the journal names no departed lifetime (S4b, P6)', async () => {
+  it('in a Solve of two layouts the journal names every departed lifetime by its preceding pointer (S4b, P6)', async () => {
     const lines: string[] = [];
     unpublishedCloses = 0;
     await observeFullWalk(scenes.S4b, {
@@ -168,10 +168,10 @@ describe('refutations of the slice 6 design on the present code', () => {
       },
     });
     expect(lines).toEqual([
-      '1 /n <- 2 solve 1 layouts 2: /shrinks/1 departed, named false',
-      '1 /n <- 2 solve 1 layouts 2: /shrinks/2 departed, named false',
-      '2 /n <- 0 solve 1 layouts 2: /grows/1 departed, named false',
-      '2 /n <- 0 solve 1 layouts 2: /grows/2 departed, named false',
+      '1 /n <- 2 solve 1 layouts 2: /shrinks/1 departed, named true',
+      '1 /n <- 2 solve 1 layouts 2: /shrinks/2 departed, named true',
+      '2 /n <- 0 solve 1 layouts 2: /grows/1 departed, named true',
+      '2 /n <- 0 solve 1 layouts 2: /grows/2 departed, named true',
     ]);
   });
 });

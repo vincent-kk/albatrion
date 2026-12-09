@@ -2,10 +2,11 @@ import type { InstanceId } from '../../../types/address';
 import type { FieldReading, SolvedView } from '../../../types/solvedState';
 import { readFieldResult } from './fieldResults';
 
-/** A lifetime whose result contributes to a list beyond its reading, with the slot it publishes at. */
+/** A lifetime whose result contributes to a list beyond its reading, with the slot and rank it publishes at. */
 export interface FieldContributor {
   readonly instance: InstanceId;
   readonly slot: string;
+  readonly rank: readonly number[];
 }
 
 /**

@@ -148,11 +148,9 @@ export const PROVER_FACTS: Readonly<Record<string, unknown>> = {
       "replays": [],
       "detail": [
         "/a reading kept",
-        "/a frame live true canAllocate true overwritten false",
         "/d register isFormula false value 1 error false",
         "/d settings.derived \"#/properties/d/controls/derived\"",
         "/d reading kept",
-        "/d frame live true canAllocate true overwritten false",
         "/b new reading; content value,localOutput,output; identity only types,selectedDeclarationIds,settings,flags,injectDeclarations,context,departure",
         "/b frame live true canAllocate true overwritten false"
       ]
@@ -887,13 +885,11 @@ export const PROVER_FACTS: Readonly<Record<string, unknown>> = {
       "replays": [],
       "detail": [
         "/before reading kept",
-        "/before frame live true canAllocate true overwritten false",
         "/host value keys k",
         "/host new reading; content effectiveSchema,hasChildLayout,selectedDeclarationIds,context,strategy; identity only types,settings,value,localOutput,flags,output,injectDeclarations,departure",
         "/host frame live true canAllocate true overwritten false",
         "/host/k frame live true canAllocate true overwritten false",
         "/after reading kept",
-        "/after frame live true canAllocate true overwritten false",
         "loadTypes /host,/host/k,/after",
         "journal.entered /host/k",
         "journal.moved /after"
@@ -924,13 +920,11 @@ export const PROVER_FACTS: Readonly<Record<string, unknown>> = {
       "replays": [],
       "detail": [
         "/before reading kept",
-        "/before frame live true canAllocate true overwritten false",
         "/host value keys k",
         "/host new reading; content terminalSource,effectiveSchema,selectedDeclarationIds,context,strategy; identity only types,settings,value,localOutput,flags,output,injectDeclarations,departure",
         "/host frame live true canAllocate true overwritten false",
         "/host/k lifetimes none",
         "/after reading kept",
-        "/after frame live true canAllocate true overwritten false",
         "departed #5 at /host/k",
         "journal.departed /host/k",
         "journal.moved /after"
@@ -1180,7 +1174,6 @@ export const PROVER_FACTS: Readonly<Record<string, unknown>> = {
       "replays": [],
       "detail": [
         "/a reading kept",
-        "/a frame live true canAllocate true overwritten false",
         "/d register isFormula false value 1 error false",
         "/d settings.derived \"#/properties/d/controls/derived\"",
         "/d reading kept",
@@ -1270,7 +1263,6 @@ export const PROVER_FACTS: Readonly<Record<string, unknown>> = {
         "/d new reading; content value,localOutput,output; identity only types,selectedDeclarationIds,settings,flags,injectDeclarations,context,departure",
         "/d frame live true canAllocate true overwritten false",
         "/b reading kept",
-        "/b frame live true canAllocate true overwritten false",
         "sameComputation #/properties/d/controls/derived false; previous none; result keys -"
       ]
     },
@@ -1300,7 +1292,6 @@ export const PROVER_FACTS: Readonly<Record<string, unknown>> = {
       "replays": [],
       "detail": [
         "/a reading kept",
-        "/a frame live true canAllocate true overwritten false",
         "/d register isFormula false value 2 error false",
         "/d settings.derived \"#/properties/d/controls/derived\"",
         "/d reading kept",

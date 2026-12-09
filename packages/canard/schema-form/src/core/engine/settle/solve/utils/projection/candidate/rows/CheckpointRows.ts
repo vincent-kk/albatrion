@@ -7,6 +7,11 @@ import type { Equation } from '../../../../types/equation';
 import type { ProjectedField } from '../../../../types/projectedField';
 import type { SolveJournalDraft } from '../../../../types/projectionState';
 import { journalPublication } from './journalPublication';
+import { type LivePublications, closeLiveOrder } from './closeLiveOrder';
+import { type ReachedOccurrence, collectAsked } from './collectAsked';
+import { comparePosition } from '../../../../../utils/order/comparePosition';
+import { mergeInRankOrder } from '../../../../../utils/order/mergeInRankOrder';
+import type { FieldContributor } from '../../../view/mergeFieldResults';
 import type { ReadVisitor } from '../../../graph/equationDependencies/indexEquationReads/visitEquationReads';
 import type { FormulaCell, GateCell } from '../../../../types/checkpointRegister';
 import type { ChildContribution } from '../../recipes/projectionRecipe';
@@ -44,6 +49,8 @@ export interface CheckpointVersion {
   readonly order: PageVersion<InstanceId>;
   /** Count of distinct live readings. */
   readonly liveCount: number;
+  /** The live order restricted to lifetimes whose result contributes to a list beyond its reading. */
+  readonly contributors: readonly FieldContributor[];
   /** First unused occurrence address in the directory. */
   readonly rowCount: number;
   /** First unused child entry in the directory. */
@@ -68,6 +75,18 @@ interface ReservedOccurrence {
   readonly alternate: number;
   /** Earlier row occupying the same ordinal, if present. */
   readonly predecessor: CheckpointRow | undefined;
+}
+
+/** What the view's walk hands the directory it closes. */
+export interface ViewWalk {
+  /** The preceding committed view's readings; absent when nothing is held in this Solve. */
+  readonly held: ReadonlyMap<InstanceId, FieldReading> | undefined;
+  /** The preceding committed view's slot lookup. */
+  readonly previousSlots: { get(slot: string): InstanceId | undefined } | undefined;
+  /** The occurrences the walk reaches, appended in walk order while something is held. */
+  readonly reached: readonly ReachedOccurrence[];
+  /** Lifetimes this pass publishes whose result contributes to a list beyond its reading, in rank order. */
+  readonly contributors: readonly FieldContributor[];
 }
 
 /** Current slot heads and the ordered child ranges of one checkpoint. */
@@ -96,14 +115,18 @@ export class CheckpointRows {
   private readonly __order__;
   /** Lifetimes actually published by this layout, independent of earlier liveness. */
   private readonly __published__ = new Set<InstanceId>();
+  /** First publications that enter the live order or change their rank, in walk order. */
+  private readonly __publications__: LivePublications = { instances: [], pointers: [], ranks: [], isEntered: [] };
   /** The close's second set: the lifetimes live in the preceding view, whatever this directory opened on. */
   private __previouslyLive__: ReadonlySet<InstanceId> | undefined;
+  /** What the view's walk hands the close. */
+  private __walk__: ViewWalk | undefined;
   /** Lifetimes of the second set this layout published. */
   private __publishedPreviouslyLive__ = 0;
-  /** At least one publication position now differs from the earlier order. */
-  private __changesOrder__ = false;
-  /** Number of distinct live lifetimes in the current layout. */
-  private __liveCount__ = 0;
+  /** Lifetimes the close retired, in the opened order. */
+  private __departed__: readonly InstanceId[] = [];
+  /** Whether the close left a lifetime of the second set neither published nor live. */
+  private __retiresPreviouslyLive__ = false;
   /** Next unassigned address in the occurrence directory. */
   private __rowCount__ = 0;
   /** Next unassigned address in the child range directory. */
@@ -113,10 +136,14 @@ export class CheckpointRows {
    * Open directories at the selected version or start them unoccupied on the first layout.
    * @param __previous__ - Sealed base with addresses shared by surviving occurrences
    * @param __journal__ - Receives the lifetimes this directory's publication enters, moves and retires
+   * @param __opened__ - The directory the Solve opened on, whose rows still carry the readings of
+   * the lifetimes the close retires; an earlier layout of the Solve may have re-recorded those rows
+   * in `__previous__` without their reading
    */
   constructor(
     private readonly __previous__?: CheckpointVersion,
     private readonly __journal__?: SolveJournalDraft,
+    private readonly __opened__: CheckpointVersion | undefined = __previous__,
   ) {
     this.__rows__ = (__previous__?.rows ?? new PageVersion<CheckpointRow>()).edit();
     this.__children__ = (__previous__?.children ?? new PageVersion<number>()).edit();
@@ -321,15 +348,14 @@ export class CheckpointRows {
     if (previous === undefined) {
       this.__published__.add(reading.instance);
       if (this.__previouslyLive__?.has(reading.instance)) this.__publishedPreviouslyLive__++;
-      const ordinal = this.__liveCount__++;
-      const changesPosition = this.__order__.read(ordinal) !== reading.instance;
-      if (changesPosition) {
-        this.__changesOrder__ = true;
-        this.__order__.write(ordinal, reading.instance);
+      const isEntered = this.__live__.read(reading.instance) === undefined;
+      if (isEntered || !this.__hasOpenedRank__(reading)) {
+        const publications = this.__publications__;
+        publications.instances.push(reading.instance);
+        publications.pointers.push(field.pointer);
+        publications.ranks.push(reading.rank);
+        publications.isEntered.push(isEntered);
       }
-      // A position past the predecessor's live range is a change even where a stale order entry matches.
-      if (this.__journal__ && (changesPosition || ordinal >= (this.__previous__?.liveCount ?? 0)))
-        journalPublication(this.__journal__, field.pointer, this.__live__.read(reading.instance) === undefined);
     }
     if (this.__live__.read(reading.instance) !== address)
       this.__live__.write(reading.instance, address);
@@ -350,16 +376,24 @@ export class CheckpointRows {
   }
 
   /**
-   * Name the close's second set before the view publishes: the lifetimes live in the preceding view.
+   * Open the view's publication: name the close's second set (the lifetimes live in the preceding
+   * view) and the walk whose reached occurrences decide which lifetimes the close asks about.
    * @param previouslyLive - The Solve input's previously live lifetimes
+   * @param walk - The preceding committed view and what the view's walk reaches and contributes
    */
-  retireFrom(previouslyLive: ReadonlySet<InstanceId>): void {
+  openView(previouslyLive: ReadonlySet<InstanceId>, walk: ViewWalk): void {
     this.__previouslyLive__ = previouslyLive;
+    this.__walk__ = walk;
   }
 
-  /** Whether a lifetime of the second set was not published, so the close retires it. */
+  /** The journal this directory records into; absent where a caller solves without one. */
+  get journal(): SolveJournalDraft | undefined {
+    return this.__journal__;
+  }
+
+  /** Whether the close left a lifetime of the second set neither published nor live; read after the close. */
   get retiresPreviouslyLive(): boolean {
-    return (this.__previouslyLive__?.size ?? 0) > this.__publishedPreviouslyLive__;
+    return this.__retiresPreviouslyLive__;
   }
 
   /**
@@ -494,21 +528,7 @@ export class CheckpointRows {
    */
   finishCoordinates(publishesReadings = true): Omit<CheckpointVersion, 'rows'> {
     const previous = this.__previous__;
-    if (publishesReadings && previous && (this.__changesOrder__ || this.__liveCount__ !== previous.liveCount))
-      for (let ordinal = 0; ordinal < previous.liveCount; ordinal++) {
-        const instance = previous.order.read(ordinal);
-        if (instance !== undefined && !this.__published__.has(instance)) {
-          const address = this.__live__.read(instance);
-          const departed = address === undefined ? undefined : previous.rows.read(address)?.reading;
-          if (departed?.instance === instance) this.__journal__?.departed.add(departed.context.dataPath);
-          const row = address === undefined ? undefined : this.__rows__.read(address);
-          if (address !== undefined && row?.reading?.instance === instance) {
-            const retired = row.completeReading(this.__rows__.cellOwner, row.source, undefined);
-            if (retired !== row) this.__rows__.write(address, retired);
-          }
-          this.__live__.write(instance, undefined);
-        }
-      }
+    const liveCount = publishesReadings ? this.__closeOrder__() : previous?.liveCount ?? 0;
     const { pages: demand, count: demandCount } = this.__demands__.finish((address, range) => {
       const row = this.__rows__.read(address);
       if (row) {
@@ -522,11 +542,122 @@ export class CheckpointRows {
       slots: this.__slots__.finish(),
       live: this.__live__.seal(),
       order: this.__order__.seal(),
-      liveCount: publishesReadings ? this.__liveCount__ : previous?.liveCount ?? 0,
+      liveCount,
+      contributors: publishesReadings ? this.__closeContributors__() : previous?.contributors ?? [],
       rowCount: this.__rowCount__,
       childCount: this.__childCount__,
       demandCount,
     };
+  }
+
+  /**
+   * Close the live order: retire the lifetimes the walk asked about and did not publish, then merge
+   * the order from its first changed position.
+   * @returns The number of live lifetimes
+   */
+  private __closeOrder__(): number {
+    const opened = this.__opened__;
+    const walk = this.__walk__;
+    const isPublished = (instance: InstanceId) => this.__published__.has(instance);
+    const asked = collectAsked({
+      opened,
+      held: walk?.held,
+      previousSlots: walk?.previousSlots,
+      reached: walk?.reached ?? [],
+      isPublished,
+      readRank: (instance) => this.__readOpenedRank__(instance),
+    });
+    const departed: [InstanceId, number][] = [];
+    for (const [instance, ordinal] of asked)
+      if (ordinal !== undefined && !isPublished(instance)) departed.push([instance, ordinal]);
+    departed.sort((left, right) => left[1] - right[1]);
+    this.__departed__ = departed.map(([instance]) => instance);
+    const removed = new Set<InstanceId>();
+    for (const [instance] of departed) {
+      removed.add(instance);
+      this.__retire__(instance);
+    }
+    const { instances, isEntered } = this.__publications__;
+    for (let index = 0; index < instances.length; index++) if (!isEntered[index]) removed.add(instances[index]);
+    const liveCount = closeLiveOrder(opened, this.__order__, this.__publications__, removed, {
+      readRank: (instance) => this.__readOpenedRank__(instance),
+      readPointer: (instance) => {
+        const address = this.__live__.read(instance);
+        const reading = address === undefined ? undefined : this.__rows__.read(address)?.reading;
+        if (!reading) throw new Error(`Live lifetime ${instance} has no reading at the close`);
+        return reading.context.dataPath;
+      },
+      journal: (pointer, isEntered) => {
+        if (this.__journal__) journalPublication(this.__journal__, pointer, isEntered);
+      },
+    });
+    // Every live lifetime this pass did not publish is kept, and a kept lifetime is one of the
+    // preceding view's, so the second set is whole exactly when its published and kept ones fill it.
+    this.__retiresPreviouslyLive__ = (this.__previouslyLive__?.size ?? 0) >
+      this.__publishedPreviouslyLive__ + liveCount - this.__published__.size;
+    return liveCount;
+  }
+
+  /**
+   * Close the contributor order after the live order: the opened contributors that neither departed
+   * nor were published again, merged in rank order with this pass's contributors.
+   * @returns The contributor order of the closed directory
+   */
+  private __closeContributors__(): FieldContributor[] {
+    const contributors: FieldContributor[] = [];
+    const departed = new Set(this.__departed__);
+    const reached = this.__walk__?.contributors ?? [];
+    mergeInRankOrder(this.__opened__?.contributors ?? [], (contributor) =>
+      departed.has(contributor.instance) || this.__published__.has(contributor.instance) ? undefined : contributor.rank,
+    reached.map(({ rank }) => rank), {
+      held: (contributor) => contributors.push(contributor),
+      reached: (index) => contributors.push(reached[index]),
+    });
+    return contributors;
+  }
+
+  /**
+   * Read the rank a lifetime of the opened directory has there: from the reading the preceding view
+   * holds for it, else from the opened row.
+   * @param instance - A lifetime live in the directory the Solve opened on
+   * @throws Error when neither holds a reading for it
+   */
+  private __readOpenedRank__(instance: InstanceId): readonly number[] {
+    const held = this.__walk__?.held?.get(instance);
+    if (held) return held.rank;
+    const opened = this.__opened__;
+    const address = opened?.live.read(instance);
+    const reading = address === undefined ? undefined : opened?.rows.read(address)?.reading;
+    if (!reading) throw new Error(`Live lifetime ${instance} has no reading in the opened directory`);
+    return reading.rank;
+  }
+
+  /**
+   * Whether a publication keeps the rank its lifetime has in the opened directory, so that it leaves
+   * the live order as it is.
+   * @param reading - The published reading of a lifetime live in the opened directory
+   */
+  private __hasOpenedRank__(reading: FieldReading): boolean {
+    const held = this.__walk__?.held?.get(reading.instance);
+    return held === reading || comparePosition(held?.rank ?? this.__readOpenedRank__(reading.instance), reading.rank) === 0;
+  }
+
+  /**
+   * Retire a lifetime the close asked about and nobody published: journal its departure by the
+   * pointer the opened directory gives it, clear its row's reading and its live address.
+   * @param instance - A lifetime of the order this directory opened on
+   */
+  private __retire__(instance: InstanceId): void {
+    const address = this.__live__.read(instance);
+    const opened = this.__opened__?.live.read(instance);
+    const departed = opened === undefined ? undefined : this.__opened__?.rows.read(opened)?.reading;
+    if (departed?.instance === instance) this.__journal__?.departed.add(departed.context.dataPath);
+    const row = address === undefined ? undefined : this.__rows__.read(address);
+    if (address !== undefined && row?.reading?.instance === instance) {
+      const retired = row.completeReading(this.__rows__.cellOwner, row.source, undefined);
+      if (retired !== row) this.__rows__.write(address, retired);
+    }
+    this.__live__.write(instance, undefined);
   }
 
   /**
