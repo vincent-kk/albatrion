@@ -1,18 +1,7 @@
-import type { BlueprintSchema } from '@/schema-form/core/engine/blueprint';
+import type { GateEntryHistoryCase } from './gateHistoryCases';
 
 /** Baseline histories include projection, short circuit, occurrence, and fallback boundaries. */
-export const gateSelectionCases: {
-  name: string;
-  schema: BlueprintSchema;
-  input: unknown;
-  writes: {
-    path?: string;
-    value: unknown;
-    merge?: boolean;
-    context?: Record<string, unknown>;
-    reset?: 'form' | 'subtree';
-  }[];
-}[] = [
+export const gateSelectionCases: GateEntryHistoryCase[] = [
   {
     name: 'whole expression, literal escapes, RFC6901, reverse equality, OR and includes',
     schema: {

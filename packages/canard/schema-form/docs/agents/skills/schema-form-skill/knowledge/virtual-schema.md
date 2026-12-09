@@ -21,11 +21,17 @@
 }
 ```
 
+Name the group differently from every real property of the same object, including properties declared in its `allOf`, `then`/`else`, `oneOf` and `anyOf` fragments or its `$ref` target, and the group's own `fields`. A collision throws `VirtualNameConflict` at form construction, because one path would name both the property and the group.
+
 ## Value Contract
 
 - The virtual field's value is a **tuple ordered by `fields`**: `[startDateValue, endDateValue]`.
 - `onChange(['2025-01-01', '2025-01-31'])` scatters the tuple back into the individual fields.
 - The underlying fields remain individually addressable (`/startDate`) and are what actually gets stored — `virtual` changes presentation, not data shape. To read the grouped tuple, use `formRef.current?.findNode('/period')`, check the result with `isVirtualNode`, and read that node's `value`; the root `value` and `outputValue` retain the stored shape.
+
+## Defaults and derived values for the members
+
+A group's `controls.default` and `controls.derived` are declarations for its members, not a value of the group. `default` is a tuple as long as `fields`, whose element `i` is the default of member `i`; any other length throws `InvalidControlShape` at form construction. `derived` is one expression, with paths relative to the group like its `active`, that returns such a tuple; a result of another shape fails like a throwing `derived`, and the members keep their values. Element `i` beats member `i`'s own declaration, the fragments inside that member and what the parent's `controls.fields` declares for it, and loses to what the parent's fragments (`allOf`, `then`/`else`, `oneOf`, `anyOf`) declare for it. An `undefined` element still wins, so that member gets no default. While the group's `active` is false these declarations do not apply. A member that is inactive receives them when it becomes live.
 
 ## Require the stored fields
 

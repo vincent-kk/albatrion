@@ -1,4 +1,4 @@
-import { BEHAVIORS } from '@/schema-form/core/engine/behaviors';
+import { selectBehavior } from '@/schema-form/core/engine/behaviors';
 import { mergeEffectiveSchema } from '@/schema-form/core/engine/blueprint';
 import type {
   BlueprintChildEntry,
@@ -32,11 +32,11 @@ export const createPlainNode = (
   const template = 'node' in entry ? entry.node : entry;
   const name = 'node' in entry ? entry.name : '';
   const escapedName = name.replace(/~/g, '~0').replace(/\//g, '~1');
-  const row = BEHAVIORS[template.kind]?.[template.strategy];
+  const canBranch = template.strategyCapability.kind !== 'terminal';
+  const strategy = canBranch ? 'branch' : 'terminal';
+  const row = selectBehavior(template, false, strategy);
   if (!row)
-    throw new Error(
-      `Missing behavior for ${template.kind}/${template.strategy}`,
-    );
+    throw new Error(`Missing behavior for ${template.kind}/${strategy}`);
   const behavior: Behavior<PlainNode> = {
     interpret: row.interpret,
     assemble: (node, children) => {
@@ -61,9 +61,15 @@ export const createPlainNode = (
     strategy: row.strategy,
   };
   return {
-    behavior,
+    __behavior__: behavior,
+    get behavior() {
+      return this.__behavior__;
+    },
     runtime,
-    blueprintNode: template,
+    __blueprintNode__: template,
+    get blueprintNode() {
+      return this.__blueprintNode__;
+    },
     __parent__: parent,
     get rootNode() {
       return parent?.rootNode ?? this;
@@ -73,10 +79,14 @@ export const createPlainNode = (
     path: parent ? `${parent.path}/${escapedName}` : '',
     depth: parent ? parent.depth + 1 : 0,
     isRequired: false,
-    isNullable: template.isNullable,
-    schemaType: template.schemaType,
-    __childrenByName__: template.strategy === 'branch' ? {} : null,
-    children: template.strategy === 'branch' ? [] : null,
+    get isNullable() {
+      return this.__blueprintNode__.isNullable;
+    },
+    get schemaType() {
+      return this.__blueprintNode__.schemaType;
+    },
+    __childrenByName__: canBranch ? {} : null,
+    children: canBranch ? [] : null,
     __itemKey__: null,
     __itemCount__: 0,
     __nextItemKey__: 0,

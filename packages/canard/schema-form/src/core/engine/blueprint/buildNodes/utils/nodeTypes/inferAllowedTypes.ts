@@ -5,21 +5,22 @@ import { isArray } from '@winglet/common-utils/filter';
 import type { Optional } from '@aileron/declare';
 
 import { BIT_MASK_NONE } from '@/schema-form/constants/bitmask';
-import { appendSegment } from '@/schema-form/helpers/jsonPointer';
+import { JSONPointer, appendSegment } from '@/schema-form/helpers/jsonPointer';
 
 import { FormErrorCode } from '../../../../../../errors';
 import {
   TYPE_MASK,
   foldAllowedTypes,
 } from '../../../../utils/nodeIdentity/foldAllowedTypes';
+import { unionAllowedTypes } from '../../../../utils/nodeIdentity/unionAllowedTypes';
 import type { AnalysisContext } from '../../../types/analysis';
 import type { BlueprintSchema, SchemaTypeName } from '../../../types/schema';
 import { intersectAllowedTypes } from '../../../utils/allowedTypes/intersectAllowedTypes';
 import { readAllowedTypes } from '../../../utils/allowedTypes/readAllowedTypes';
-import { unionAllowedTypes } from '../../../utils/allowedTypes/unionAllowedTypes';
 import { throwBlueprintError } from '../../../utils/diagnostics/throwBlueprintError';
 import { collectStaticSchemas } from '../references/collectStaticSchemas';
-import { inferLiteralTypes } from './inferLiteralTypes';
+import { type UnusableLiteral, inferLiteralTypes } from './inferLiteralTypes';
+import { inferStructureTypes } from './inferStructureTypes';
 
 /** Authored disjunctions examined in S3 order without per-call allocation. */
 const BRANCH_KEYWORDS = ['oneOf', 'anyOf'] as const;
@@ -32,7 +33,7 @@ const CONTAINER_KIND_MASK = TYPE_MASK.object | TYPE_MASK.array;
  * @param context - Root-local reference resolver and error collector
  * @param schema - Slot declaration, possibly untyped
  * @param schemaPath - Original schema location for diagnostics
- * @param allowTop - Permit a constraint-only declaration to remain unconstrained
+ * @param recordUnusable - Optional observer for a pool that supplies no kind
  * @param visiting - Schema locations on this branch-inference path
  * @param isBranch - Preserve top for a branch without type or nested branches
  * @returns Ordered allowed types, top for an unconstrained overlay, or empty for a cut recursive branch
@@ -41,7 +42,7 @@ export const inferAllowedTypes = (
   context: AnalysisContext,
   schema: BlueprintSchema,
   schemaPath: string,
-  allowTop = false,
+  recordUnusable?: (failure: UnusableLiteral) => void,
   visiting: readonly string[] = EMPTY_ARRAY,
   isBranch = false,
 ): Optional<readonly SchemaTypeName[]> => {
@@ -116,7 +117,7 @@ export const inferAllowedTypes = (
           context,
           branch,
           path,
-          true,
+          recordUnusable,
           stack,
           true,
         );
@@ -158,10 +159,15 @@ export const inferAllowedTypes = (
     return inferred;
   }
   if (!hasUngatedBranch && !isBranch) {
-    const literals = inferLiteralTypes(context, parts, schemaPath);
+    if (schemaPath !== JSONPointer.Fragment)
+      for (const part of parts) {
+        const structural = inferStructureTypes(part.schema);
+        if (structural) return structural;
+      }
+    const literals = inferLiteralTypes(parts, schemaPath, recordUnusable);
     if (literals) return literals;
   }
-  if (allowTop && inferred === undefined) return undefined;
+  if (inferred === undefined) return undefined;
   return throwBlueprintError(
     FormErrorCode.UnknownJsonSchema,
     schemaPath,

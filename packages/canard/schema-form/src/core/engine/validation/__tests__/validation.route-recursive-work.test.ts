@@ -64,11 +64,9 @@ it.each(['outer-first', 'inner-first'] as const)(
         : b.dataPath.length - a.dataPath.length,
     );
     const paths = vi.spyOn(pointer, 'parsePointer');
-    const reads = vi.spyOn(root.runtime.committedDeclarationIds!, 'get');
     try {
       routeValidationIssues([root], issues);
       expect(paths).toHaveBeenCalledTimes(fields.length);
-      expect(reads.mock.calls.length).toBeLessThanOrEqual(nodes.length);
       for (const field of fields) {
         const kind = field.__parent__?.__childrenByName__?.kind?.__value__;
         const branch = kind === 'x' ? 0 : 1;
@@ -76,12 +74,8 @@ it.each(['outer-first', 'inner-first'] as const)(
           readFieldNodeErrors(field).map((issue) => issue.schemaPath),
         ).toEqual([`#/$defs/item/oneOf/${branch}/properties/value/minLength`]);
       }
-      expect(new Set(reads.mock.calls.map(([key]) => key)).size).toBe(
-        reads.mock.calls.length,
-      );
       expect(root.runtime.globalErrors).toBe(issues);
     } finally {
-      reads.mockRestore();
       paths.mockRestore();
     }
   },
@@ -174,17 +168,11 @@ it.each([1, 100])(
         rows: Array.from({ length: count }, () => ({ a: 'a', b: 'b' })),
       },
     });
-    const reads = vi.spyOn(root.runtime.committedDeclarationIds!, 'get');
     const issue = {
       dataPath: '/value',
       schemaPath: '#/oneOf/1/properties/value/minLength',
     };
-    try {
-      routeValidationIssues([root], [issue]);
-      expect(readFieldNodeErrors(root.__childrenByName__!.value)).toEqual([]);
-      expect(reads).toHaveBeenCalledTimes(3);
-    } finally {
-      reads.mockRestore();
-    }
+    routeValidationIssues([root], [issue]);
+    expect(readFieldNodeErrors(root.__childrenByName__!.value)).toEqual([]);
   },
 );

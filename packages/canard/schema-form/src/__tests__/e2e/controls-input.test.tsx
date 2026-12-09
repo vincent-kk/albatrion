@@ -1,4 +1,4 @@
-import { act } from '@testing-library/react';
+import { act, fireEvent, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import {
@@ -7,6 +7,7 @@ import {
   FieldNodeState,
   type FieldRendererProps,
   Form,
+  isArrayNode,
 } from '@/schema-form';
 
 import { renderForm } from '../renderForm';
@@ -80,6 +81,111 @@ describe('TEST-020 — finishInput and consumer presentation', () => {
         );
       });
       expect(form.node('/text')!.state[FieldNodeState.Touched]).toBe(true);
+    } finally {
+      form.unmount();
+    }
+  });
+
+  it('a blur whose trim refresh remounts the input still sets Touched next frame', async () => {
+    const form = await renderForm({
+      type: 'object',
+      properties: { text: { type: 'string', options: { trim: true } } },
+    });
+    try {
+      await form.type('/text', '  word  ');
+      const input = within(form.container).getByRole('textbox');
+      act(() => input.blur());
+      expect(form.field('/text')).not.toBe(input);
+      expect(form.value('/text')).toBe('word');
+      expect(form.node('/text')?.state[FieldNodeState.Touched]).not.toBe(true);
+      await act(async () => {
+        await new Promise(requestAnimationFrame);
+      });
+      expect(form.node('/text')?.state[FieldNodeState.Touched]).toBe(true);
+    } finally {
+      form.unmount();
+    }
+  });
+
+  it('an external write between blur and the next frame preserves deferred Touched', async () => {
+    const form = await renderForm({
+      type: 'object',
+      properties: { text: { type: 'string' } },
+    });
+    try {
+      await form.type('/text', 'draft');
+      const input = within(form.container).getByRole('textbox');
+      act(() => {
+        input.blur();
+        form.handle.setValue({ text: 'external' });
+      });
+      expect(form.field('/text')).not.toBe(input);
+      expect(form.value('/text')).toBe('external');
+      expect(form.node('/text')?.state[FieldNodeState.Touched]).not.toBe(true);
+      await act(async () => {
+        await new Promise(requestAnimationFrame);
+      });
+      expect(form.node('/text')?.state[FieldNodeState.Touched]).toBe(true);
+    } finally {
+      form.unmount();
+    }
+  });
+
+  it('sets Touched on both fields after two trim blurs in one frame', async () => {
+    const form = await renderForm({
+      type: 'object',
+      properties: {
+        first: { type: 'string', options: { trim: true } },
+        second: { type: 'string', options: { trim: true } },
+      },
+    });
+    try {
+      const [first, second] = within(form.container).getAllByRole('textbox');
+      fireEvent.change(first, { target: { value: '  first  ' } });
+      fireEvent.change(second, { target: { value: '  second  ' } });
+      act(() => {
+        first.focus();
+        first.blur();
+        second.focus();
+        second.blur();
+      });
+      expect(form.getValue()).toEqual({ first: 'first', second: 'second' });
+      expect(form.node('/first')?.state[FieldNodeState.Touched]).not.toBe(true);
+      expect(form.node('/second')?.state[FieldNodeState.Touched]).not.toBe(
+        true,
+      );
+      await act(async () => {
+        await new Promise(requestAnimationFrame);
+      });
+      expect(form.node('/first')?.state[FieldNodeState.Touched]).toBe(true);
+      expect(form.node('/second')?.state[FieldNodeState.Touched]).toBe(true);
+    } finally {
+      form.unmount();
+    }
+  });
+
+  it('sets deferred Touched on the field moved by remove(0) before the frame', async () => {
+    const form = await renderForm(
+      { type: 'array', items: { type: 'string' } },
+      { defaultValue: ['first', 'second'] },
+    );
+    try {
+      const root = form.node('');
+      const moved = form.node('/1');
+      const input = form.field('/1');
+      if (!isArrayNode(root) || !moved || !input)
+        throw new Error('Expected two rendered array item fields');
+      act(() => {
+        input.focus();
+        input.blur();
+        root.remove(0);
+      });
+      expect(form.node('/0')).toBe(moved);
+      expect(moved.state[FieldNodeState.Touched]).not.toBe(true);
+      await act(async () => {
+        await new Promise(requestAnimationFrame);
+      });
+      expect(moved.state[FieldNodeState.Touched]).toBe(true);
     } finally {
       form.unmount();
     }

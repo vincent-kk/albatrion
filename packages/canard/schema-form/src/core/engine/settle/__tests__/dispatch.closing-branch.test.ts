@@ -10,7 +10,7 @@ import { dispatchBatch } from '../../write';
 import { dispatchMount } from '../../write';
 import { dispatchPush } from '../../write';
 import { dispatchSetValue } from '../../write';
-import { readFieldNodeInactiveValues } from '../utils/detached/readFieldNodeInactiveValues';
+import { readFieldNodeInactiveValues } from '../publish';
 import { getDispatchNode as getDispatchChild } from './fixtures/getDispatchNode';
 import { hasRetainedSlotOwnSource } from './fixtures/readRetainedSlotSource';
 
@@ -89,13 +89,16 @@ describe('array growth in the write that closes its branch (211C-01 A)', () => {
   });
 
   it('rejects a retired handle push after the batch closes its parent branch', () => {
-    const result = closeAndReopen((root) =>
+    const result = closeAndReopen((root) => {
+      const tags = getDispatchChild(root, 'tags');
       dispatchBatch(root, () => {
         dispatchSetValue(getDispatchChild(root, 'kind'), 'single');
-        dispatchPush(getDispatchChild(root, 'tags'), 'd');
-      }),
-    );
+        expect(tags.isDetached).toBe(true);
+        dispatchPush(tags, 'd');
+      });
+    });
     expect(result.commits).toBe(1);
+    expect(result.closedSource).toEqual(['a', 'b', 'c']);
     expect(result.reopened).toEqual(['a', 'b', 'c']);
   });
 

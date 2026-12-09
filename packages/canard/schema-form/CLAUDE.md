@@ -52,8 +52,9 @@ npx -p @slats/agents-assets-sync inject-agents-settings --package=@canard/schema
 ### Node System
 
 - **`FieldNode` is the single runtime class** (`src/core/surface/runtime/FieldNode.ts`). Node kinds are public discriminated union types distinguished by `type`, rather than separate classes (`src/core/surface/type.ts`).
-- **Terminal**: `StringNode`, `NumberNode`, `BooleanNode`, `NullNode`, `UnionNode` (`type` holds several kinds)
-- **Branch**: `ObjectNode`, `ArrayNode`, `VirtualNode` (sibling fields grouped with `options.virtual`). An `object` or `array` is terminal when `options.terminal: true`. The schema determines this once; it does not change during execution.
+- **Always terminal**: `StringNode`, `NumberNode`, `BooleanNode`, `NullNode`.
+- **Selected strategy**: `ObjectNode`, `ArrayNode`, and unions with container routes use the vote of their selected declarations. A terminal vote with no explicit branch vote gives one whole-value input. Gates can change the vote while the field keeps its node type and handle. Use the current strategy guard when reading children.
+- **Always branch**: `VirtualNode` groups sibling fields through `options.virtual`.
 - **Discrimination**: Use guards such as `isStringNode` and `node.strategy` (`'branch'` | `'terminal'`).
 - Node creation: `<Form>` creates and mounts the tree from `jsonSchema` and `defaultValue`. External access uses `FormHandle.node`, `findNode`, `findNodes`, the `node` in the `children` function, and the FieldInput `node` prop. Direct tree creation is not public (tests and benchmarks use `src/__tests__/fixtures/nodeFromJSONSchema.ts`).
 
@@ -77,7 +78,7 @@ User-injected render surfaces (FieldRenderer/FieldInput and virtualization Place
 - `node.outputValue` — Value refined by schema options. `FormHandle.getValue`/`submit`, root output value, and parent-side hydration snapshots read this value. `ArrayNode` applies `options.omitTrailingEmpty` trimming here (`omitEmpty` applies only to the parent propagation path).
 - `node.validate()` / `node.errors`
 - `node.subscribe()` — Subscribes to node events (returns a cleanup function). Events delivered before subscription are not replayed; state mirrors use the `onSubscribe` catch-up in `useFieldNodeSubscribe`.
-- `node.revision(mask?)` — Monotonic revision of delivered event batches (counted regardless of listeners to detect gaps for late subscribers; `useFieldNodeTracker` uses it as the useSyncExternalStore snapshot)
+- `node.revision(mask?)` — Monotonic sum of the selected event counters, each incremented once per delivery carrying its bit even without listeners (`useFieldNodeTracker` uses the revision as its useSyncExternalStore snapshot to detect gaps)
 - `virtualization` prop — deferred mounting for large forms. The node tree stays complete; branches at `threshold` defer children beyond `eagerCount` behind `[data-path][data-deferred]` placeholders until intersection, idle backfill, or Focus/Select reveals them once. `useChildFields` bakes gates and `VirtualizationManager` coordinates them. Style placeholders with `[data-deferred]` CSS or `Placeholder`; `estimateHeight` owns reserved space. SSR renders every field and hydrates unchanged; only branches and children added after hydration are gated. Hydration itself schedules no extra branch render, including custom branch inputs containing Suspense in React 18 and 19.
 
 ### FieldInput Priority (High → Low)
@@ -121,7 +122,6 @@ Applies the root `Module Contract Principles` to this package.
 Vitest uses five projects: `unit` runs TypeScript core tests in Node, `render`
 runs React tests and DOM-dependent TypeScript tests in jsdom, and `storybook`
 runs portable stories through addon-vitest in headless Chromium, `react18` repeats the render project on React 18, and `production` checks the built bundles. Run `yarn test --run --project <name>` to select a project.
-The dedicated `verify-unit` and `verify-render` projects live in `vitest.verify.config.ts`, so `yarn test --project verify-unit` matches nothing; they run shadow wheel, verify table, and derive shadow checks via `yarn workspace @canard/schema-form test:verify --run`; default `unit`, `render`, and `react18` projects exercise the shipped skip/table configuration with derive shadow disabled.
 
 - `src/__tests__/renderForm.tsx` remains the legacy Form regression harness.
   It observes both DOM (`data-path`, input values, deferred placeholders) and

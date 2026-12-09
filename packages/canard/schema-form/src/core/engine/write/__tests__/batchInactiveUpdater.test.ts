@@ -38,7 +38,11 @@ it.each(['/o', ''])(
       return { seen, value: root.value, retained: root.inactiveValues };
     };
     const sequential = run(false);
-    expect(sequential).toEqual({ seen: {}, value: {}, retained: [] });
+    expect(sequential).toEqual({
+      seen: {},
+      value: {},
+      retained: [{ path: '/o/n', value: 'entry' }],
+    });
     expect(run(true)).toEqual(sequential);
   },
 );

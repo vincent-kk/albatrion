@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { createDispatchTree } from '../../__tests__/fixtures/createDispatchTree';
+import { writeSettlementFixture as writeFieldNode } from '../../__tests__/fixtures/writeSettlementFixture';
 import { FieldNodeWriteKind, WriteOption } from '../../types/value';
 import {
   dispatchMount,
@@ -8,11 +9,10 @@ import {
   dispatchResetSubtree,
   dispatchSetValue,
 } from '../../write';
-import { writeFieldNode } from '../utils/write/writeFieldNode';
 import { getDispatchNode } from './fixtures/getDispatchNode';
 import { readRetainedSlotSource } from './fixtures/readRetainedSlotSource';
 
-describe('candidate cleanup preserves broad clearing contracts', () => {
+describe('inactive sources follow write and reset scope', () => {
   it.each([
     'whole-write',
     'merge',
@@ -20,7 +20,7 @@ describe('candidate cleanup preserves broad clearing contracts', () => {
     'subtree-reset',
     'form-reset',
   ] as const)(
-    '[control] %s erases in-scope sources and retains out-of-scope sources',
+    '%s preserves an inactive child until a reset covers it',
     (operation) => {
       const { root } = createDispatchTree({
         type: 'object',
@@ -90,15 +90,19 @@ describe('candidate cleanup preserves broad clearing contracts', () => {
           });
           break;
       }
-      expect(readRetainedSlotSource(root, '/box/v/x', 'number')).toBe(
-        operation === 'subtree-reset' ? 1 : undefined,
-      );
+      const retained =
+        operation === 'subtree-reset'
+          ? 1
+          : operation === 'form-reset'
+            ? undefined
+            : 5;
+      expect(readRetainedSlotSource(root, '/box/v/x', 'number')).toBe(retained);
       expect(readRetainedSlotSource(root, '/outside/hidden', 'number')).toBe(
         operation === 'form-reset' ? undefined : 7,
       );
       dispatchSetValue(getDispatchNode(root, 'a'), true);
       expect(getDispatchNode(root, 'box', 'v').__value__).toEqual(
-        operation === 'subtree-reset' ? { x: 1 } : {},
+        retained === undefined ? {} : { x: retained },
       );
       dispatchSetValue(getDispatchNode(root, 'outside', 'show'), true);
       expect(getDispatchNode(root, 'outside', 'hidden').source).toBe(

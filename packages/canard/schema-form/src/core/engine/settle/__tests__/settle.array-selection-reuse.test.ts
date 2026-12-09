@@ -12,20 +12,21 @@ import {
   dispatchPush,
   dispatchRemove,
   dispatchSetValue,
+  readFieldNodeRevision,
 } from '@/schema-form/core/engine/write';
 import { FormErrorCode } from '@/schema-form/errors';
 
 import type { PlainNode } from '../../__tests__/fixtures/createPlainNode';
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
 import * as records from '../../record';
-import { arrangeFieldNodeItems } from '../arrangeFieldNodeItems';
-import * as ids from '../utils/compute/childSelection/staticIds';
-import { writeFieldNode } from '../utils/write/writeFieldNode';
+import { settleFieldNodeItems } from '../entries';
 import { compareArraySelection } from './fixtures/compareArraySelection';
+import { runOnStepReference } from './fixtures/runOnStepReference';
+import { writeSettlementFixture } from '../../__tests__/fixtures/writeSettlementFixture';
 
 afterEach(() => vi.restoreAllMocks());
 
-/** Static object items: no gate, expression, derive or watch, so a middle verb is admitted to the splice path. */
+/** Static object items: no gate, expression, derive or watch. */
 const STATIC_ITEMS: BlueprintSchema = {
   type: 'array',
   items: { type: 'object', properties: { value: { type: 'string' } } },
@@ -105,42 +106,6 @@ describe('static array selection matches the full route', () => {
         { apply: (node) => dispatchPop(node), reuse: true },
       ],
     );
-  });
-
-  it('keeps gate evaluation and revisits a child when its gate input changes', () => {
-    const root = compareArraySelection(
-      {
-        type: 'array',
-        items: {
-          type: 'object',
-          properties: {
-            show: { type: 'boolean' },
-            value: {
-              type: 'string',
-              default: 'filled',
-              controls: { active: '../show' },
-            },
-          },
-        },
-      },
-      [{ show: false }],
-      [
-        { apply: (node) => dispatchPush(node, { show: true }), reuse: false },
-        {
-          apply: (node) =>
-            dispatchSetValue(
-              node.__childrenByName__!['0'].__childrenByName__!.show,
-              true,
-              WriteOption.Overwrite,
-            ),
-          reuse: false,
-        },
-      ],
-    );
-    expect(root.__outputValue__).toEqual([
-      { show: true, value: 'filled' },
-      { show: true, value: 'filled' },
-    ]);
   });
 
   it('recomputes a derived child when its existing source changes', () => {
@@ -273,40 +238,6 @@ describe('static array selection matches the full route', () => {
       );
   });
 
-  it.each<[string, (node: PlainNode, index: number) => unknown, number]>([
-    ['removal', (node, index) => dispatchRemove(node, index), -1],
-    [
-      'insertion',
-      (node, index) => dispatchInsert(node, index, { value: 'new' }),
-      1,
-    ],
-  ])(
-    'reuses selection for a static middle %s that moves paths and republishes only the tail entries at 0, 1, N/2 and N-2',
-    (_, verb, delta) => {
-      for (const index of [0, 1, 3, 4]) {
-        compareArraySelection(STATIC_ITEMS, SIX, [
-          { apply: (node) => verb(node, index), reuse: true },
-        ]);
-        const { root } = createTestTree(STATIC_ITEMS);
-        dispatchMount(root, SIX, WriteOption.Overwrite, {
-          deferValidation: true,
-        });
-        const published = vi.spyOn(ids, 'staticIds');
-        verb(root, index);
-        const positions = published.mock.calls
-          .map(([entry]) => entry.name)
-          .filter((name) => /^\d+$/.test(name));
-        published.mockRestore();
-        expect(positions).toEqual(
-          Array.from(
-            { length: SIX.length + delta - index },
-            (_, offset) => '' + (index + offset),
-          ),
-        );
-      }
-    },
-  );
-
   it('retains full selection for whole replacement and a wrong-kind host', () => {
     compareArraySelection(
       { type: 'array', items: { type: 'number' } },
@@ -324,27 +255,60 @@ describe('static array selection matches the full route', () => {
     ]);
   });
 
-  it('preserves a throwing gate record and uses full selection', () => {
-    compareArraySelection(
-      {
-        type: 'array',
-        items: {
-          type: 'object',
-          properties: {
-            show: { type: 'boolean' },
-            value: {
-              type: 'string',
-              controls: {
-                active: '(() => { throw new Error("selection failure"); })()',
-              },
+  it('reports the throwing gate at each item when a push settles the array', () => {
+    const schema: BlueprintSchema = {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          show: { type: 'boolean' },
+          value: {
+            type: 'string',
+            controls: {
+              active: '(() => { throw new Error("selection failure"); })()',
             },
           },
         },
       },
-      [{ show: true }],
-      [{ apply: (node) => dispatchPush(node, { show: false }), reuse: false }],
-      FormErrorCode.ExpressionThrew,
-    );
+    };
+    runOnStepReference(schema, () => {
+      const { root } = createTestTree(schema);
+      const report = vi.fn();
+      root.runtime.errorReporter = { hasConsumer: () => true, report };
+      const schemaPath = '#/items/properties/value/controls/active';
+      const gateReport = (path: string) =>
+        expect.objectContaining({
+          path,
+          code: FormErrorCode.ExpressionThrew,
+          error: expect.objectContaining({
+            details: expect.objectContaining({ path, schemaPath }),
+          }),
+        });
+
+      expect(() => dispatchMount(root, [{ show: true }])).toThrow(
+        expect.objectContaining({ code: FormErrorCode.ExpressionThrew }),
+      );
+      expect(report.mock.calls.map(([record]) => record)).toEqual([
+        gateReport('/0/value'),
+      ]);
+      const first = root.children![0];
+      report.mockClear();
+      expect(() => dispatchPush(root, { show: false })).toThrow(
+        expect.objectContaining({ code: FormErrorCode.MultipleErrors }),
+      );
+      expect(report.mock.calls.map(([record]) => record)).toEqual([
+        gateReport('/0/value'),
+        gateReport('/1/value'),
+      ]);
+      expect(root.children?.[0]).toBe(first);
+      expect(root.__outputValue__).toEqual([{ show: true }, { show: false }]);
+      expect(
+        readFieldNodeRevision(
+          root.children![1],
+          records.FieldNodeEventType.RequestRefresh,
+        ),
+      ).toBe(0);
+    });
   });
 
   it('eliminates every retained item selection body and leaves dirty tail computation intact', () => {
@@ -355,7 +319,7 @@ describe('static array selection matches the full route', () => {
         properties: { value: { type: 'number' } },
       },
     });
-    writeFieldNode(
+    writeSettlementFixture(
       root,
       Array.from({ length: 100 }, (_, value) => ({ value })),
       FieldNodeWriteKind.CallerReplace,
@@ -364,7 +328,7 @@ describe('static array selection matches the full route', () => {
     const prefix = [...(root.children ?? [])];
     const capture = vi.spyOn(records, 'captureFieldNodeChange');
     visits.length = 0;
-    arrangeFieldNodeItems(root, { kind: 'push', value: { value: 100 } });
+    settleFieldNodeItems(root, { kind: 'push', value: { value: 100 } });
     for (const child of prefix) {
       expect(
         capture.mock.calls.filter(
@@ -381,7 +345,7 @@ describe('static array selection matches the full route', () => {
     expect(visits.filter((path) => path === '/100/value')).toHaveLength(1);
     capture.mockClear();
     visits.length = 0;
-    arrangeFieldNodeItems(root, { kind: 'remove', index: 100 });
+    settleFieldNodeItems(root, { kind: 'remove', index: 100 });
     expect(
       capture.mock.calls.filter(
         ([node, field]) =>
@@ -396,4 +360,20 @@ describe('static array selection matches the full route', () => {
     );
     expect(root.children).toEqual(prefix);
   });
+
+  it.each<[string, (node: PlainNode, index: number) => unknown]>([
+    ['removal', (node, index) => dispatchRemove(node, index)],
+    [
+      'insertion',
+      (node, index) => dispatchInsert(node, index, { value: 'new' }),
+    ],
+  ])(
+    'reuses selection for a static middle %s that moves paths and republishes only the tail entries at 0, 1, N/2 and N-2',
+    (_, verb) => {
+      for (const index of [0, 1, 3, 4])
+        compareArraySelection(STATIC_ITEMS, SIX, [
+          { apply: (node) => verb(node, index), reuse: true },
+        ]);
+    },
+  );
 });

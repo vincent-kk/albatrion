@@ -15,27 +15,27 @@ import { getDispatchChild } from './fixtures/getDispatchChild';
 
 // filid:contract input-relay-cleanup
 describe('relay cleanup across immediate commits and failed flushes', () => {
-  it('consumes at an immediate reset before the same batch marks its later write', () => {
-    const { root, runtime } = createDispatchTree({ type: 'string' });
-    dispatchMount(root, 'base');
-    dispatchSetValue(root, 'edited');
-    let afterReset = 0;
-    dispatchRelayInput(root, 'x', WriteOption.Overwrite, (value) => {
-      dispatchResetSubtree(root);
-      afterReset = readFieldNodeRevision(
-        root,
-        FieldNodeEventType.RequestRefresh,
-      );
-      dispatchSetValue(root, value);
-    });
-    expect(root.__value__).toBe('x');
-    expect(readFieldNodeRevision(root, FieldNodeEventType.RequestRefresh)).toBe(
-      afterReset + 1,
-    );
-    expect(runtime.inputRelays).toBeUndefined();
+  it('counts the subtree-reset refresh and none for a matching relay write', () => {
+    for (const withReset of [true, false]) {
+      const { root, runtime } = createDispatchTree({ type: 'string' });
+      dispatchMount(root, 'base');
+      dispatchSetValue(root, 'edited');
+      const revision = () =>
+        readFieldNodeRevision(root, FieldNodeEventType.RequestRefresh);
+      const beforeRelay = revision();
+      dispatchRelayInput(root, 'x', WriteOption.Overwrite, (value) => {
+        if (withReset) dispatchResetSubtree(root);
+        expect(revision()).toBe(beforeRelay);
+        dispatchSetValue(root, value);
+        expect(revision()).toBe(beforeRelay);
+      });
+      expect(root.__value__).toBe('x');
+      expect(revision()).toBe(beforeRelay + Number(withReset));
+      expect(runtime.inputEmissions).toBeUndefined();
+    }
   });
 
-  it('clears an outer flush rejected before commit after the caller mutates a marked virtual tuple', () => {
+  it('commits a relayed virtual tuple at its call so a later caller mutation leaves the committed value unchanged', () => {
     const { root, runtime } = createDispatchTree({
       type: 'object',
       properties: { a: { type: 'string' }, b: { type: 'string' } },
@@ -44,30 +44,29 @@ describe('relay cleanup across immediate commits and failed flushes', () => {
     dispatchMount(root, { a: 'old', b: 'old' });
     const pair = getDispatchChild(root, 'pair');
     const emitted = ['x', 'y'];
-    const before = runtime.commitNumber;
-    expect(() =>
-      dispatchBatch(root, () => {
-        dispatchRelayInput(pair, emitted, WriteOption.Overwrite, (value) =>
-          dispatchSetValue(pair, value),
-        );
-        emitted.pop();
-      }),
-    ).toThrow('Invalid virtual node values at /pair');
-    expect(runtime.commitNumber).toBe(before);
-    expect(runtime.inputRelays).toBeUndefined();
-    expect(root.__value__).toEqual({ a: 'old', b: 'old' });
+    const before = runtime.commitNumber ?? 0;
+    dispatchBatch(root, () => {
+      dispatchRelayInput(pair, emitted, WriteOption.Overwrite, (value) =>
+        dispatchSetValue(pair, value),
+      );
+      emitted.pop();
+    });
+    expect(emitted).toEqual(['x']);
+    expect(runtime.commitNumber).toBe(before + 1);
+    expect(runtime.inputEmissions).toBeUndefined();
+    expect(root.__value__).toEqual({ a: 'x', b: 'y' });
     const child = getDispatchChild(root, 'a');
     const refresh = readFieldNodeRevision(
       child,
       FieldNodeEventType.RequestRefresh,
     );
-    dispatchSetValue(pair, ['x', 'y']);
+    dispatchSetValue(pair, ['p', 'q']);
     expect(
       readFieldNodeRevision(child, FieldNodeEventType.RequestRefresh),
     ).toBe(refresh + 1);
   });
 
-  it('clears a pending relay after a reset settled the only mark and removed its target', () => {
+  it('keeps an untouched relay in a reset batch and through a matching caller write', () => {
     const { root, runtime } = createDispatchTree({
       type: 'object',
       properties: {
@@ -91,16 +90,20 @@ describe('relay cleanup across immediate commits and failed flushes', () => {
       expect(input.isDetached).toBe(true);
       expect(root.__childrenByName__?.input).toBeUndefined();
       dispatchRelayInput(other, 'x', WriteOption.Overwrite, () => undefined);
-      expect(runtime.inputRelays).toHaveLength(1);
-      expect(runtime.batchWrites).toBeUndefined();
+      expect(runtime.inputEmissions).toHaveLength(1);
     });
-    const remainingRelays = runtime.inputRelays;
+    expect(runtime.inputEmissions).toBeUndefined();
+    expect(other.__value__).toBe('old');
+    const afterBatch = readFieldNodeRevision(
+      other,
+      FieldNodeEventType.RequestRefresh,
+    );
+    expect(afterBatch).toBe(before);
     dispatchSetValue(other, 'x');
     expect(other.__value__).toBe('x');
     expect(
       readFieldNodeRevision(other, FieldNodeEventType.RequestRefresh),
-    ).toBe(before + 1);
-    expect(remainingRelays).toBeUndefined();
+    ).toBe(afterBatch);
   });
 
   it.each(['composition', 'origins'])(
@@ -140,7 +143,7 @@ describe('relay cleanup across immediate commits and failed flushes', () => {
             dispatchSetValue(getDispatchChild(root, 'b'), 'next');
         }),
       ).toThrow(failure);
-      expect(runtime.inputRelays === undefined).toBe(true);
+      expect(runtime.inputEmissions === undefined).toBe(true);
     },
   );
 
@@ -155,16 +158,17 @@ describe('relay cleanup across immediate commits and failed flushes', () => {
         WriteOption.Overwrite,
         () => undefined,
       );
-      expect(previous.runtime.inputRelays).toHaveLength(1);
+      expect(previous.runtime.inputEmissions).toHaveLength(1);
+      expect(previous.root.__value__).toBe('old');
       adoptFieldNodeChain(previous.root, next.root);
     });
     expect(previous.root.isDisposed).toBe(true);
-    expect(previous.runtime.inputRelays).toBeUndefined();
-    expect(next.runtime.inputRelays).toBeUndefined();
+    expect(previous.runtime.inputEmissions).toBeUndefined();
+    expect(next.runtime.inputEmissions).toBeUndefined();
   });
 
   it.each([false, true])(
-    'clears a record created after updater adoption with outer batch=%s',
+    'keeps both ledgers clear after updater adoption with outer batch=%s',
     (batched) => {
       const previous = createDispatchTree({ type: 'string' });
       const next = createDispatchTree({ type: 'string' });
@@ -175,13 +179,12 @@ describe('relay cleanup across immediate commits and failed flushes', () => {
           previous.root,
           () => {
             adoptFieldNodeChain(previous.root, next.root);
-            expect(previous.runtime.inputRelays).toBeUndefined();
+            expect(previous.runtime.inputEmissions).toBeUndefined();
             return 'x';
           },
           WriteOption.Overwrite,
           (value) => {
-            expect(previous.runtime.inputRelays).toHaveLength(1);
-            expect(next.runtime.inputRelays).toBeUndefined();
+            expect(next.runtime.inputEmissions).toBeUndefined();
             dispatchSetValue(next.root, value);
           },
         );
@@ -190,8 +193,8 @@ describe('relay cleanup across immediate commits and failed flushes', () => {
       expect(previous.root.isDisposed).toBe(true);
       expect(previous.root.__value__).toBe('old');
       expect(next.root.__value__).toBe('x');
-      expect(previous.runtime.inputRelays).toBeUndefined();
-      expect(next.runtime.inputRelays).toBeUndefined();
+      expect(previous.runtime.inputEmissions).toBeUndefined();
+      expect(next.runtime.inputEmissions).toBeUndefined();
     },
   );
 
@@ -222,7 +225,7 @@ describe('relay cleanup across immediate commits and failed flushes', () => {
     );
     expect(relay).not.toHaveBeenCalled();
     expect(runtime.entryDepth).toBe(0);
-    expect(runtime.inputRelays).toBeUndefined();
+    expect(runtime.inputEmissions).toBeUndefined();
     expect(root.__value__).toBe('old');
   });
 
@@ -236,7 +239,7 @@ describe('relay cleanup across immediate commits and failed flushes', () => {
         WriteOption.Overwrite,
         relay,
       );
-      expect(runtime.inputRelays).toBeUndefined();
+      expect(runtime.inputEmissions).toBeUndefined();
     });
     const { root, runtime } = createDispatchTree({
       type: 'object',
@@ -286,8 +289,8 @@ describe('relay cleanup across immediate commits and failed flushes', () => {
       ).not.toThrow();
       expect(updater).not.toHaveBeenCalled();
       expect(relay).not.toHaveBeenCalled();
-      expect(previous.runtime.inputRelays).toBeUndefined();
-      expect(next.runtime.inputRelays).toBeUndefined();
+      expect(previous.runtime.inputEmissions).toBeUndefined();
+      expect(next.runtime.inputEmissions).toBeUndefined();
     },
   );
 

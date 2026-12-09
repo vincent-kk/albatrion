@@ -1,8 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import { isArray } from '@winglet/common-utils/filter';
+
 import { createDispatchTree } from '@/schema-form/core/engine/__tests__/fixtures/createDispatchTree';
 import { FieldNodeEventType } from '@/schema-form/core/engine/record';
-import { arrangeFieldNodeItems } from '@/schema-form/core/engine/settle';
+import { settleFieldNodeItems as arrangeFieldNodeItems } from '@/schema-form/core/engine/settle';
 import { WriteOption } from '@/schema-form/core/engine/types/value';
 
 import { adoptFieldNodeChain } from '../utils/chain/adoptFieldNodeChain';
@@ -38,7 +40,51 @@ describe('binding input relay', () => {
     expect(input.__value__).toBe('x');
     expect(readFieldNodeRevision(input, REFRESH)).toBe(before);
     expect(readFieldNodeRevision(other, REFRESH)).toBe(siblingBefore + 1);
-    expect(runtime.inputRelays).toBeUndefined();
+    expect(runtime.inputEmissions).toBeUndefined();
+  });
+
+  it('does not Refresh a terminal array input when the parent commits an equal copy of its emitted value', () => {
+    const { root } = createDispatchTree({
+      type: 'object',
+      properties: {
+        choices: {
+          type: 'array',
+          options: { terminal: true },
+          items: { type: 'string' },
+        },
+      },
+    });
+    dispatchMount(root, {});
+    const choices = getDispatchChild(root, 'choices');
+    const before = readFieldNodeRevision(choices, REFRESH);
+    const emitted = ['red'];
+    dispatchRelayInput(choices, emitted, OPTION, (value) =>
+      dispatchSetValue(root, { choices: value }),
+    );
+    expect(choices.__value__).toEqual(emitted);
+    expect(readFieldNodeRevision(choices, REFRESH)).toBe(before);
+  });
+
+  it('Refreshes a terminal array input when the parent mutates its emitted value before writing it', () => {
+    const { root } = createDispatchTree({
+      type: 'object',
+      properties: {
+        choices: {
+          type: 'array',
+          options: { terminal: true },
+          items: { type: 'string' },
+        },
+      },
+    });
+    dispatchMount(root, {});
+    const choices = getDispatchChild(root, 'choices');
+    const before = readFieldNodeRevision(choices, REFRESH);
+    dispatchRelayInput(choices, ['red'], OPTION, (value) => {
+      if (isArray(value)) value[0] = 'blue';
+      dispatchSetValue(root, { choices: value });
+    });
+    expect(choices.__value__).toEqual(['blue']);
+    expect(readFieldNodeRevision(choices, REFRESH)).toBe(before + 1);
   });
 
   it('Refreshes the relayed node when the parent commits a different value', () => {
@@ -56,10 +102,11 @@ describe('binding input relay', () => {
     const before = readFieldNodeRevision(root, REFRESH);
     dispatchBatch(root, () => {
       dispatchRelayInput(root, 'x', OPTION, () => dispatchSetValue(root, 'x'));
-      dispatchRelayInput(root, 'y', OPTION, () => undefined);
-      expect(runtime.inputRelays).toEqual([
-        { node: root, path: '', value: 'y' },
-      ]);
+      dispatchRelayInput(root, 'y', OPTION, () => dispatchSetValue(root, 'Y'));
+      expect(runtime.inputEmissions).toHaveLength(1);
+      expect(runtime.inputEmissions?.[0]?.node).toBe(root);
+      expect(runtime.inputEmissions?.[0]?.value).toBe('y');
+      dispatchSetValue(root, 'x');
     });
     expect(root.__value__).toBe('x');
     expect(readFieldNodeRevision(root, REFRESH)).toBe(before + 1);
@@ -98,7 +145,7 @@ describe('binding input relay', () => {
     subscribeFieldNode(root, () => {
       if (!first) return;
       first = false;
-      expect(runtime.inputRelays).toBeUndefined();
+      expect(runtime.inputEmissions).toBeUndefined();
       dispatchSetValue(root, 'followup');
     });
     dispatchRelayInput(root, 'x', OPTION, (value) =>
@@ -109,15 +156,15 @@ describe('binding input relay', () => {
     expect(readFieldNodeRevision(root, REFRESH)).toBe(before + 1);
   });
 
-  it('clears a relay without a commit before the next independent write', () => {
+  it('keeps the screen across an untouched relay and a matching independent write', () => {
     const { root, runtime } = createDispatchTree({ type: 'string' });
     dispatchMount(root, 'old');
     const before = readFieldNodeRevision(root, REFRESH);
     dispatchRelayInput(root, 'x', OPTION, () => undefined);
-    expect(runtime.inputRelays).toBeUndefined();
+    expect(runtime.inputEmissions).toBeUndefined();
     expect(root.__value__).toBe('old');
     dispatchSetValue(root, 'x');
-    expect(readFieldNodeRevision(root, REFRESH)).toBe(before + 1);
+    expect(readFieldNodeRevision(root, REFRESH)).toBe(before);
   });
 
   it('retains a nested relay until the outer user batch commits and then clears it', () => {
@@ -128,30 +175,33 @@ describe('binding input relay', () => {
       dispatchRelayInput(root, 'x', OPTION, (value) =>
         dispatchSetValue(root, value),
       );
-      expect(runtime.inputRelays).toHaveLength(1);
-      expect(root.__value__).toBe('old');
+      expect(runtime.inputEmissions).toHaveLength(1);
+      expect(root.__value__).toBe('x');
     });
     expect(root.__value__).toBe('x');
     expect(readFieldNodeRevision(root, REFRESH)).toBe(before);
-    expect(runtime.inputRelays).toBeUndefined();
+    expect(runtime.inputEmissions).toBeUndefined();
     dispatchSetValue(root, 'later');
     expect(readFieldNodeRevision(root, REFRESH)).toBe(before + 1);
   });
 
-  it('clears nested relay records when the outer batch flushes without value writes', () => {
+  it('keeps a nested relay through the empty batch and its later matching write', () => {
     const { root, runtime } = createDispatchTree({ type: 'string' });
     dispatchMount(root, 'old');
+    const before = readFieldNodeRevision(root, REFRESH);
     dispatchBatch(root, () => {
       dispatchRelayInput(root, 'x', OPTION, () => undefined);
-      expect(runtime.inputRelays).toHaveLength(1);
+      expect(runtime.inputEmissions).toHaveLength(1);
+      expect(readFieldNodeRevision(root, REFRESH)).toBe(before);
     });
-    expect(runtime.inputRelays).toBeUndefined();
-    const before = readFieldNodeRevision(root, REFRESH);
+    expect(runtime.inputEmissions).toBeUndefined();
+    expect(root.__value__).toBe('old');
+    expect(readFieldNodeRevision(root, REFRESH)).toBe(before);
     dispatchSetValue(root, 'x');
-    expect(readFieldNodeRevision(root, REFRESH)).toBe(before + 1);
+    expect(readFieldNodeRevision(root, REFRESH)).toBe(before);
   });
 
-  it('Refreshes a moved input written after an engine insertion in the same batch', () => {
+  it('keeps a moved input mounted when its final source matches its emission', () => {
     const { root, runtime } = createDispatchTree({
       type: 'array',
       items: { type: 'string' },
@@ -171,8 +221,8 @@ describe('binding input relay', () => {
       });
     });
     expect(root.__value__).toEqual(['inserted', 'x']);
-    expect(readFieldNodeRevision(input, REFRESH)).toBe(before + 1);
-    expect(runtime.inputRelays).toBeUndefined();
+    expect(readFieldNodeRevision(input, REFRESH)).toBe(before);
+    expect(runtime.inputEmissions).toBeUndefined();
   });
 
   it('leaves no relay in either runtime when the callback replaces the root', () => {
@@ -186,12 +236,12 @@ describe('binding input relay', () => {
     expect(() =>
       dispatchRelayInput(previous.root, 'x', OPTION, () => {
         adoptFieldNodeChain(previous.root, next.root);
-        expect(next.runtime.inputRelays).toBeUndefined();
+        expect(next.runtime.inputEmissions).toBeUndefined();
         dispatchMount(next.root, 'x');
       }),
     ).not.toThrow();
-    expect(previous.runtime.inputRelays).toBeUndefined();
-    expect(next.runtime.inputRelays).toBeUndefined();
+    expect(previous.runtime.inputEmissions).toBeUndefined();
+    expect(next.runtime.inputEmissions).toBeUndefined();
     expect(previous.root.__state__).toBe(state);
     expect(previous.runtime.nodeErrors?.get(previous.root)).toEqual([
       { dataPath: '', message: 'kept' },
@@ -203,7 +253,7 @@ describe('binding input relay', () => {
     { type: 'object', value: { x: 'new' }, copy: { x: 'new' } },
     { type: 'array', value: ['new'], copy: ['new'] },
   ])(
-    'Refreshes a structurally equal new $type reference',
+    'asks no refresh when the stored source equals its own relayed $type by content',
     ({ type, value, copy }) => {
       const { root } = createDispatchTree({
         type,
@@ -216,7 +266,7 @@ describe('binding input relay', () => {
       );
       expect(root.__value__).toEqual(value);
       expect(root.__value__).not.toBe(value);
-      expect(readFieldNodeRevision(root, REFRESH)).toBe(before + 1);
+      expect(readFieldNodeRevision(root, REFRESH)).toBe(before);
     },
   );
 });

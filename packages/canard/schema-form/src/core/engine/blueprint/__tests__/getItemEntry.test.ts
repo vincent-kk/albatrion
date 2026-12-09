@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { blueprint } from '../blueprint';
-import { getItemEntry } from '../utils/itemEntry/getItemEntry';
+import { getItemEntry } from './fixtures/getItemEntry';
 
 // filid:contract array-slots
 describe('getItemEntry', () => {
@@ -72,7 +72,7 @@ describe('getItemEntry', () => {
     expect(getItemEntry(template, 1)).toBeUndefined();
   });
 
-  it('35C-08 keeps declaration and gate paths at the template origin', () => {
+  it('35C-08 binds the declaration to the item position and keeps its gate relative to the item', () => {
     const template = blueprint({
       type: 'object',
       properties: {
@@ -85,11 +85,11 @@ describe('getItemEntry', () => {
     const entry = getItemEntry(template, 3)!;
     expect(entry.declarations[0]).toMatchObject({
       name: '3',
-      path: '/arr/*',
+      path: '/arr/3',
       hostPath: '/arr',
       schemaPath: '#/properties/arr/items',
     });
-    expect(entry.declarations[0].gates[0].hostPath).toBe('/arr/*');
+    expect(entry.declarations[0].gates[0].hostEdges).toEqual([]);
   });
 
   it('35C-08 rebinds a shared item reference to its array declaration', () => {
@@ -104,9 +104,10 @@ describe('getItemEntry', () => {
     const first = getItemEntry(root.childEntries[0].node, 0)!;
     const second = getItemEntry(root.childEntries[1].node, 0)!;
     expect(first.node).toBe(second.node);
+    expect(first.declarations[0].path).toBe('/a/0');
     expect(second.declarations[0]).toMatchObject({
       name: '0',
-      path: first.node.path,
+      path: '/b/0',
       hostPath: '/b',
       schemaPath: '#/properties/b/items',
     });

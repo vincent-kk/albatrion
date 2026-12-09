@@ -56,7 +56,7 @@ const VARIANTS: readonly (readonly [string, Variant])[] = [
       loaded: 4,
       written: 4.5,
       read: 4.5,
-      isMisfit: true,
+      isMisfit: false,
     },
   ],
   [

@@ -16,7 +16,7 @@ import { useLazyConstant, useReference } from '@winglet/react-utils/hook';
 
 import { DeferredFieldProxy } from '@/schema-form/components/FieldProxy/components/DeferredFieldProxy';
 import type { FieldProxyProps } from '@/schema-form/components/FieldProxy/type';
-import { EXTERNAL_VALUE_REVISION } from '@/schema-form/constants/externalValueRevision';
+import { ENGINE_REFRESH_REVISION } from '@/schema-form/constants/engineRefreshRevision';
 import { type FieldNode, isTerminalNode } from '@/schema-form/core';
 import type { VirtualizationManager } from '@/schema-form/helpers/virtualization';
 import { useVirtualizationContext } from '@/schema-form/providers';
@@ -64,12 +64,13 @@ export const useChildFields = (
   ChildInputOwnership,
 ] => {
   const children = node.children;
+  const isTerminal = isTerminalNode(node);
 
   const { manager: formManager } = useVirtualizationContext();
   const hydratedRef = useRef(false);
   const getSnapshot = useCallback(
-    () => (hydratedRef.current || isTerminalNode(node) ? null : formManager),
-    [node, formManager],
+    () => (hydratedRef.current || isTerminal ? null : formManager),
+    [isTerminal, formManager],
   );
   const snapshot = useSyncExternalStore(
     subscribeNever,
@@ -88,11 +89,11 @@ export const useChildFields = (
     input: undefined,
     frame: undefined,
     isControlled: undefined,
-    externalValueRevision: undefined,
+    engineRefreshRevision: undefined,
   }));
 
   const ChildFields = useMemo(() => {
-    if (isTerminalNode(node) || children === null) return terminalChildren;
+    if (isTerminal || children === null) return terminalChildren;
     const manager = snapshot ?? (hydratedRef.current ? formManager : null);
     const gateManager = manager?.forBranch(children.length) ?? null;
     const ChildFields: ChildField[] = [];
@@ -117,9 +118,9 @@ export const useChildFields = (
             onFileAttach,
             ...restProps
           }: ChildFieldProps): ReactElement => {
-            if (cache.externalValueRevision === undefined)
-              cache.externalValueRevision = branch.revision(
-                EXTERNAL_VALUE_REVISION,
+            if (cache.engineRefreshRevision === undefined)
+              cache.engineRefreshRevision = branch.revision(
+                ENGINE_REFRESH_REVISION,
               );
             useLayoutEffect(() => {
               mountedChildren.current++;
@@ -166,6 +167,7 @@ export const useChildFields = (
   }, [
     node,
     children,
+    isTerminal,
     NodeProxy,
     snapshot,
     formManager,

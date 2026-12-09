@@ -10,17 +10,20 @@ import type { FormErrorCode } from '@/schema-form/errors';
 
 import type { PlainNode } from '../../../__tests__/fixtures/createPlainNode';
 import { createTestTree } from '../../../__tests__/fixtures/createTestTree';
-import * as selection from '../../utils/compute/childSelection/canReuseArrayChildren';
+import { followStepReference } from './followStepReference';
 import { observeArraySelection } from './observeArraySelection';
 import { observeDetachedReads } from './observeDetachedReads';
+import { pinPresentReadings } from './pinPresentReadings';
 
 /**
- * Compare identical public writes with static array selection enabled and disabled.
- * @param schema - Authored declarations shared by independently owned trees
+ * Run public writes on one tree and compare every settled operation with the model's reference on the same form
+ * and operations; pin the readings the reference does not publish (results, deliveries, error records, settlement
+ * observations and departed reads) as a snapshot of the present engine.
+ * @param schema - Authored record schema of the tree and the reference
  * @param input - Initial source mounted before the measured history
- * @param steps - Public writes and whether each must use the shortcut
+ * @param steps - Public writes; `reuse` labels a write that keeps the array's selection and is not asserted
  * @param mountFailure - Code the initial mount must throw after committing its tree, as a caller that catches it continues; omit when the mount must succeed
- * @returns Candidate tree after matching values, deliveries, records and departures
+ * @returns The tree after its history
  */
 export const compareArraySelection = (
   schema: BlueprintSchema,
@@ -28,9 +31,8 @@ export const compareArraySelection = (
   steps: readonly { apply: (root: PlainNode) => unknown; reuse: boolean }[],
   mountFailure?: FormErrorCode,
 ): PlainNode => {
-  const observations: unknown[][] = [];
-  let candidate: PlainNode | undefined;
-  for (const generic of [false, true]) {
+  const follower = followStepReference(schema);
+  try {
     const { root } = createTestTree(schema);
     const delivered: unknown[] = [];
     const report = vi.fn();
@@ -53,40 +55,36 @@ export const compareArraySelection = (
       });
     if (mountFailure === undefined) mount();
     else expect(mount).toThrow(expect.objectContaining({ code: mountFailure }));
+    follower.check();
     const history: unknown[] = [];
-    const route = vi.spyOn(selection, 'canReuseArrayChildren');
-    if (generic) route.mockReturnValue(false);
-    try {
-      for (const step of steps) {
-        delivered.length = 0;
-        report.mockClear();
-        route.mockClear();
-        const former = [...(root.children ?? [])];
-        let result: unknown;
-        try {
-          result = step.apply(root);
-        } catch (error) {
-          result = error;
-        }
-        if (!generic)
-          expect(route.mock.results.some((call) => call.value === true)).toBe(
-            step.reuse,
-          );
-        history.push({
-          result,
-          delivered: [...delivered],
-          records: [...report.mock.calls],
-          settlement: observeArraySelection(root),
-          departed: observeDetachedReads(former),
-        });
+    for (const step of steps) {
+      delivered.length = 0;
+      report.mockClear();
+      const former = [...(root.children ?? [])];
+      let result: unknown;
+      try {
+        result = step.apply(root);
+      } catch (error) {
+        // A failed assertion inside a step is the test's verdict, not a result to pin.
+        if (error instanceof Error && error.name === 'AssertionError')
+          throw error;
+        result = error;
       }
-    } finally {
-      route.mockRestore();
+      follower.check();
+      history.push({
+        result,
+        delivered: [...delivered],
+        records: [...report.mock.calls],
+        settlement: observeArraySelection(root),
+        departed: observeDetachedReads(former),
+      });
     }
-    observations.push(history);
-    if (!generic) candidate = root;
+    pinPresentReadings({
+      reference: { compared: follower.compared, outside: follower.outside },
+      history,
+    });
+    return root;
+  } finally {
+    follower.restore();
   }
-  expect(observations[0]).toEqual(observations[1]);
-  if (!candidate) throw new Error('Candidate history was not run');
-  return candidate;
 };

@@ -3,8 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { WriteOption } from '@/schema-form/core/engine/types/value';
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
-import { arrangeFieldNodeItems } from '../arrangeFieldNodeItems';
-import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount';
+import { settleFieldNodeItems as arrangeFieldNodeItems } from '../entries';
+import { settleFieldNodeMount as loadFieldNodeAtMount } from '../entries';
+import { runOnStepReference } from './fixtures/runOnStepReference';
 
 /** Recursive items terminate at their empty children array (BLUEPRINT-030). */
 const recursiveArraySchema = {
@@ -53,15 +54,22 @@ describe('BLUEPRINT-030 recursive array item expansion', () => {
     expect(root.runtime.diagnostics.status).toBe('stable');
   });
 
-  it('keeps the blueprint guard for object-property-only self recursion', () => {
-    expect(() =>
-      createTestTree({
-        type: 'object',
-        properties: { next: { $ref: '#' } },
-      }),
-    ).toThrow(
-      expect.objectContaining({ specific: 'RECURSIVE_SHAPE_UNBOUNDED' }),
-    );
+  it('accepts object-property-only self recursion and grows it from supplied input as the reference does', () => {
+    const schema = {
+      type: 'object',
+      properties: { next: { $ref: '#' } },
+    } as const;
+    runOnStepReference(schema, () => {
+      const { root } = createTestTree(schema);
+      loadFieldNodeAtMount(
+        root,
+        { next: { next: {} } },
+        WriteOption.Overwrite,
+      );
+      const second = root.__childrenByName__!.next.__childrenByName__!.next;
+      expect(second.__childrenByName__!.next.path).toBe('/next/next/next');
+      expect(root.runtime.diagnostics.status).toBe('stable');
+    });
   });
 
   it('keeps the settlement guard for a source-free gated object cycle inside an item', () => {
@@ -80,13 +88,13 @@ describe('BLUEPRINT-030 recursive array item expansion', () => {
       loadFieldNodeAtMount(root, [{}], WriteOption.Overwrite),
     ).toThrow(
       expect.objectContaining({
-        code: 'SCHEMA_FORM_ERROR.RECURSIVE_SHAPE_DIVERGED',
+        code: 'SCHEMA_FORM_ERROR.BUDGET_EXCEEDED',
       }),
     );
     expect(root.runtime.diagnostics).toMatchObject({
       status: 'degraded',
       cause: 'budget',
-      exceededBudget: 'recursion',
+      exceededBudget: 'materialize',
     });
   });
 });

@@ -6,7 +6,6 @@ import { FormErrorCode } from '@/schema-form/errors';
 import {
   EMPTY_INTERSECTION,
   intersectConst,
-  intersectEnum,
   intersectMaximum,
   intersectMinimum,
   intersectMultipleOf,
@@ -17,6 +16,7 @@ import { ownedSchemaValues } from '../../../../utils/cache/valueMemos';
 import type { EffectiveSchemaOptions } from '../../../types/effectiveSchema';
 import { throwBlueprintError } from '../../../utils/diagnostics/throwBlueprintError';
 import type { EffectiveSchemaState } from '../../types/state';
+import { applyEnum } from './applyEnum';
 
 /** Bound keyword paired with its boolean exclusive counterpart. */
 const BOUND_KEYWORD_PAIRS = [
@@ -91,26 +91,7 @@ export const applyConstraintKeywords = (
     numberValue(source.multipleOf),
   );
   if (multipleOf !== undefined) target.multipleOf = multipleOf;
-  const enumeration = intersectEnum(
-    isArray(target.enum) ? target.enum : undefined,
-    isArray(source.enum) ? source.enum : undefined,
-    true,
-  );
-  if (enumeration === EMPTY_INTERSECTION) {
-    if (options.mode === 'static')
-      throwBlueprintError(
-        FormErrorCode.EmptyEnumIntersection,
-        schemaPath,
-        {},
-        options,
-      );
-    target.enum = [];
-    ownedSchemaValues.add(target.enum);
-  } else if (enumeration !== undefined) {
-    if (enumeration !== target.enum && enumeration !== source.enum)
-      ownedSchemaValues.add(enumeration);
-    target.enum = enumeration;
-  }
+  applyEnum(target, source.enum, schemaPath, options);
   const constant = intersectConst(target.const, source.const);
   if (constant === EMPTY_INTERSECTION) {
     if (options.mode === 'static')

@@ -1,10 +1,11 @@
-import { StrictMode, createRef } from 'react';
+import { StrictMode, createRef, useLayoutEffect } from 'react';
 
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 
 import {
   type FieldInputProps,
+  FieldNodeRequestType,
   FieldNodeState,
   Form,
   FormErrorCode,
@@ -100,6 +101,24 @@ it('keeps every input DOM when an unrelated map key changes', () => {
   Array.from(f.view.container.querySelectorAll('input')).forEach(
     (input, index) => expect(input).toBe(inputs[index]),
   );
+});
+
+it('focuses a swapped input that requests focus in its layout effect', () => {
+  const FocusOnLayout = (props: FieldInputProps) => {
+    const { node } = props;
+    useLayoutEffect(() => {
+      node.request(FieldNodeRequestType.Focus);
+    }, [node]);
+    return <B {...props} />;
+  };
+  const f = fixture({ fieldInputMap: { '/a': A } });
+  const before = f.view.getByLabelText('/a');
+
+  f.rerender({ fieldInputMap: { '/a': FocusOnLayout } });
+
+  const replacement = f.view.getByLabelText('/a');
+  expect(replacement).not.toBe(before);
+  expect(document.activeElement).toBe(replacement);
 });
 
 it.each(['form', 'provider'] as const)(

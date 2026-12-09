@@ -66,11 +66,10 @@ export type FieldNodeRuntimeSeed = PartialBy<
     FieldNodeRuntime<unknown>,
     | 'blueprint'
     | 'nodeFactory'
-    | 'settlementScratch'
-    | 'slotDirtyHosts'
+    | 'suspendedRecords'
     | 'chainRoot'
-    | 'batchWrites'
-    | 'inputRelays'
+    | 'inputEmissions'
+    | 'heldInputEmissions'
     | 'formExternalErrorGroups'
     | 'visitBatchEntry'
     | 'validationTargets'
@@ -104,7 +103,7 @@ const createFieldNode = (
   entry: BlueprintChildEntry | BlueprintNode,
   parent: Nullable<RuntimeFieldNode>,
   runtime: FieldNodeRuntime<RuntimeFieldNode>,
-  instance?: RuntimeFieldNode,
+  isArrayItem = false,
 ): RuntimeFieldNode => {
   const template = 'node' in entry ? entry.node : entry;
   const name = 'node' in entry ? entry.name : '';
@@ -113,13 +112,11 @@ const createFieldNode = (
     ? appendFormattedSegment(parent.path, escapedName)
     : $.Root;
   const depth = parent ? parent.depth + 1 : 0;
-  const row =
-    instance?.behavior ??
-    selectBehavior(template, parent?.behavior.type === 'array');
+  const canBranch = template.strategyCapability.kind !== 'terminal';
+  const strategy = canBranch ? 'branch' : 'terminal';
+  const row = selectBehavior(template, isArrayItem, strategy);
   if (!row)
-    throw new Error(
-      `Missing behavior for ${template.kind}/${template.strategy}`,
-    );
+    throw new Error(`Missing behavior for ${template.kind}/${strategy}`);
   const behavior: Behavior<RuntimeFieldNode> = row;
   return new RuntimeFieldNode(
     behavior,
@@ -130,13 +127,12 @@ const createFieldNode = (
     escapedName,
     path,
     depth,
-    template.strategy === 'branch' ? {} : null,
-    template.strategy === 'branch' ? [] : null,
-    instance?.__schema__ ??
-      mergeEffectiveSchema(template, NO_ACTIVE_DECLARATION_IDS, {
-        mode: 'runtime',
-        isAtomic: runtime.blueprint?.isAtomic,
-      }),
+    canBranch ? {} : null,
+    canBranch ? [] : null,
+    mergeEffectiveSchema(template, NO_ACTIVE_DECLARATION_IDS, {
+      mode: 'runtime',
+      isAtomic: runtime.blueprint?.isAtomic,
+    }),
     {},
   );
 };
@@ -161,11 +157,10 @@ export function fieldNodeFactory(
   const runtime: FieldNodeRuntime<RuntimeFieldNode> = {
     ...runtimeSeed,
     committedDeclarationIds: runtimeSeed.committedDeclarationIds,
-    committedRuleValues: runtimeSeed.committedRuleValues,
-    committedRuleKeysBySource: runtimeSeed.committedRuleKeysBySource,
-    committedRuleKeysByTarget: runtimeSeed.committedRuleKeysByTarget,
     isRevisionObserved: runtimeSeed.isRevisionObserved,
-    inputRelays: undefined,
+    inputEmissions: undefined,
+    heldInputEmissions: undefined,
+    pendingPublication: undefined,
     misfitPaths: runtimeSeed.misfitPaths ?? new PathKeyedSet(),
     globalStateCounts: new Map(),
     globalState: {},
@@ -173,7 +168,6 @@ export function fieldNodeFactory(
     context: runtimeSeed.context ?? {},
     blueprint: analysis,
     nodeFactory: createFieldNode,
-    settlementScratch: undefined,
     entryDepth: 0,
     feedbackBudget: 0,
     onChangeBudget: 0,

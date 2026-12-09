@@ -59,7 +59,7 @@ const SettingsInput = (props: FieldInputProps) =>
 
 ## Skip Remounts for a Controlled Input (`controlled`)
 
-A value the input did not write itself (`setValue`, reset, `refresh(path)`, `derived`, `injectTo`, array operations) remounts the input, which hands it a new `defaultValue`. That is correct for any component, and costs a mount each time. A component that draws from `value` on every render does not need the remount; declare `controlled: true` and it keeps its DOM, focus and local state and receives the new value through `value`.
+The form requests a refresh for live fields in a reset's scope and for a write that touches a field whose reading differs from what its input shows. An uncontrolled input that has drawn no child fields remounts with a new `defaultValue`. A container that has drawn child fields keeps its DOM even when the children are hidden. Each child handles its own refresh. A component declared `controlled: true` keeps its DOM, focus and local state and reads `value`. An explicit `refresh(path)` waits for attached children to detach before replacing an uncontrolled container.
 
 ```tsx
 const valueReading: FieldInputDefinition[] = [
@@ -75,7 +75,26 @@ const valueReading: FieldInputDefinition[] = [
 - A schema declares the same thing per field with `presentation.controlled`; that is the only place to declare it for an inline `presentation.FieldInput`, a `fieldInputMap` component, or a `FieldInput` passed to `Form.Input`, `Form.Field` or `Form.Render`. `false` on either side wins, so a schema can switch a controlled definition back to remounting for one field.
 - A direct input write preserves the emitting input. For a parent override, use the [hybrid parent contract](#hybrid-parents-write-child-values-through-the-parent).
 
+Built-in string, number and date-format inputs draw from `value` with `presentation.controlled: true`. With the field value unchanged, the controlled built-in number input keeps text the browser cannot read yet, such as `-` or `1e`, until it becomes a number or the input loses focus.
+
+React's native input comparison has these limits:
+
+- Resetting to the same number can preserve text such as `1.0`.
+- Replacing text while the caret is in the middle moves the caret to the end.
+- An incomplete segment of a native date input reverts to the delivered value.
+- A native date input switches to text after receiving a value the format cannot display. A remount selects the native type again when the value fits.
+
+During composition, a custom controlled input keeps its latest directly emitted text when a rule on the same field rewrites it, and receives the field value when composition ends. A refresh from any other write, including an application call to `setValue`, a reset, a write by another field's rule, or a hybrid parent's relay, delivers the field value immediately, and the input still accepts later edits.
+
+The input owns drafts outside composition, such as an incomplete number like `1.`, and the caret position after a replacement in the middle of the text.
+
 ## Custom Input Contract
+
+The default union input renders live child fields when available. Its text fallback keeps the draft locally and sends the typed text once per readable edit, or `undefined` on clear. It keeps unread drafts in the box until blur restores the field's current reading. A change to the accepted types sends no input write. If the reading changes, the binding replaces the input once. Use `setValue` or a custom input to explicitly choose a value's kind.
+
+The `value` prop follows the [field's current reading](value-acceptance.md). A text editor for a non-string field keeps incomplete text such as `1.` or `-` locally and emits an accepted value or `undefined` through `onChange`. Read `misfit` on every render. A mounted input receives a change to `misfit` even when its `value` stays the same. Include the flag in any custom props comparison. At a field with `misfit`, emit the shown empty value (`undefined`, `[]` or `{}`) only on a user edit because emitting it clears the stored unread source.
+
+The built-in text and number inputs emit `undefined` through `onChange` when the user empties them. For an item in a branch array, this clear leaves a [`null` output placeholder](arrays-and-scale.md#array-output-filters-omittrailingempty--omitempty) if the position survives trimming.
 
 - Connect the optional `focusRef` prop to one control's React `ref`. A DOM anchor must be a connected element in the same document as the input container. You can also connect a public component handle with a synchronous `focus()` method. Let the control provide its own keyboard behavior and disconnect an imperative handle when it cannot receive focus.
 - `focus(path)` calls the eligible target once. Without one, it chooses the first in DOM order matching `[data-focus-target], input, textarea, select, button`. When you fill an empty array slot, automatic focus looks for an anchor on the new item's input within that row, then uses the same DOM fallback within the row if needed. A fallback marker belongs on an already focusable element. Mounted-target detection checks native disabled controls and `aria-disabled="true"`.
@@ -111,7 +130,7 @@ const ObjectLayout: FC<FieldInputProps<Record<string, any>>> = ({
 );
 ```
 
-Register this input through `fieldInputMap` or a field input definition that matches the object schema. A `presentation.FieldInput` on an object or array schema makes the branch terminal unless the schema also sets `options.terminal: false`, and `ChildFields` is then empty.
+Register this input through `fieldInputMap` or a field input definition that matches the object schema. Pair an inline `presentation.FieldInput` with `options.terminal: false` when it needs to render child fields. Check the live `node.strategy` in inputs that support both layouts, since the strategy can change while the node handle survives.
 
 ## Hybrid parents: write child values through the parent
 
@@ -152,9 +171,9 @@ A synchronous parent commit preserves the emitting child's DOM, focus and local 
 
 For an input without a controlled declaration, these limits apply:
 
-- **The parent transforms the value, or a `derived`/`injectTo` rule changes it:** the final value differs, so the child remounts to display it. Use an input that draws from `value` and declare `controlled: true` on its definition, or `presentation.controlled: true` on its schema ([controlled inputs](#skip-remounts-for-a-controlled-input-controlled)). The declaration alone does not make a `defaultValue` input controlled.
-- **The callback writes later, for example after a debounce:** that later write remounts the child. Commit the input value synchronously and debounce a separate side effect, or use a value-driven controlled input when delayed display is intentional.
-- **The parent copies an emitted object or array:** a new reference can remount the child even when its contents are equal. Preserve the emitted reference when no transformation is needed; otherwise use a controlled input.
+- **The parent transforms the value, or a `derived`/`injectTo` rule changes it:** the final value differs, so the child remounts to display it. Use an input that draws from `value` and declare `controlled: true` on its definition, or `presentation.controlled: true` on its schema ([controlled inputs](#skip-remounts-for-a-controlled-input-controlled)). Custom inputs must read `value` themselves for the declaration to control their display.
+- **The callback writes later, for example after a debounce:** the later write remounts the child if it changes what the input shows. Commit the input value synchronously and debounce a separate side effect, or use a value-driven controlled input when delayed display is intentional.
+- **The parent copies an emitted object or array:** the refresh comparison checks the contents of plain objects and arrays. An equal copy keeps the input.
 - **The parent rejects the input by making no write:** the node keeps its previous value, but the undeclared input's typed draft stays on screen. Rejection alone does not restore the displayed value; explicitly refresh it if that is the desired behavior.
 
 `value` and `defaultValue` cannot be overridden: write values through `onChange`. The shared display-only `required` value comes from a boolean override on Child, Form.Input, Form.Render or Form.Field, then boolean `presentation.required`, then `node.isRequired`. False is respected; only non-booleans fall through. Parent-only changes after mount reach both renderer and input, including returning to undefined. `required` inside `presentation.FieldInputProps` or `presentation.FieldRendererProps` is binding-owned and has no effect. `readOnly` or `disabled` set to `true` by an override on Child, Form.Input, Form.Render or Form.Field, or inside `presentation.FieldInputProps`, sets the input's prop to `true`; `false` from either cannot lift a Form or field lock. Neither blocks `onChange` or `onFileAttach`: only the Form's locks and the field's own (`readOnly: true`, `controls.readOnly`, `controls.disabled`) make them ignore calls. A renderer author may override only its Input with a boolean required; undefined falls through without clearing the shared value. Validation and input selection hints still follow the schema required constraint. An input that forwards `required` to a native element can still affect browser validation.

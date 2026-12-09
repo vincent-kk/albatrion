@@ -5,14 +5,23 @@ import type {
   BlueprintNodeKind,
   BlueprintSchema,
   BlueprintSchemaType,
+  SchemaTypeName,
 } from './schema';
+
+/** Kind of frame edge traversed from a target toward its gate host. */
+export type BlueprintGateEdge =
+  | 'property'
+  | 'item'
+  | 'prefix'
+  | 'virtual'
+  | 'virtual-member';
 
 /** Location and ownership metadata shared by every declarative gate. */
 interface BlueprintGateBase {
   /** Authored location of the condition. */
   readonly schemaPath: string;
-  /** First template host; settlement rebinds it for each live occurrence. */
-  readonly hostPath: string;
+  /** Ordered edges from the target frame up to the frame supplying the host. */
+  readonly hostEdges: readonly BlueprintGateEdge[];
   /** Absolute read paths or relative parent-climb counts; context reads are excluded. */
   readonly evaluationReads: readonly (string | number)[];
   /** Select the complementary if branch without executing it. */
@@ -68,18 +77,28 @@ export interface PropertyDeclaration {
   readonly schemaPath: string;
   /** Original immutable-by-contract authored object. */
   readonly schema: BlueprintSchema;
+  /** Types supplied by this declaration alone, absent for settings-only contributions. */
+  readonly ownTypes?: readonly SchemaTypeName[];
+  /** Strategy stated by this declaration, absent when it abstains. */
+  readonly strategyVote?: NodeStrategy;
   /** Owning fragment identity; every declaration belongs to an explicit fragment. */
   readonly fragmentId: number;
   /** Separate shape declarations from constraint-only overlays. */
   readonly role: 'declaration' | 'overlay';
   /** Fragment controls govern declared direct children, never the host input. */
   readonly scope: 'node' | 'fragment';
+  /** Its property was declared directly by a fragment of the owning field. */
+  readonly isDeclaredInFragment?: true;
   /** Primitive/union disjunctive constraints remain validator-only schema data. */
   readonly isValidationOnly: boolean;
+  /** A discriminator tag lift that admits its address without giving facets. */
+  readonly isAdmissionOnly?: true;
   /** Disjunctive declarations do not constrain shared nodes. */
   readonly context: 'conjunction' | 'declaration';
   /** All conditions that must hold for this contribution. Empty means always active. */
   readonly gates: readonly BlueprintGate[];
+  /** Active controls addressed by fields-group index and relative to this owner. */
+  readonly childActiveGates?: readonly (BlueprintGate | undefined)[];
   /** Lexicographic keyword-rank/index path, independent of object key order. */
   readonly order: readonly number[];
   /** True for overlays inherited from a referring host. */
@@ -114,6 +133,19 @@ export interface SchemaFragment {
   readonly children: readonly number[];
 }
 
+/** Strategies the template's authored evidence permits when it admits a field. */
+export type StrategyCapability =
+  | { readonly kind: 'branch' | 'switchable' }
+  | { readonly kind: 'terminal'; readonly requiresSoleLayout?: true };
+
+/** One typed schema address in an opaque stored value. */
+export interface StoredSourceAddress {
+  /** Some derived declaration targets this address. */
+  readonly isDerived: boolean;
+  /** Resolve a literal property or numeric position through static schema edges. */
+  child(part: string | number): StoredSourceAddress | undefined;
+}
+
 /** A schema-location template, shared rather than expanded through recursive references. */
 export interface BlueprintNode {
   /** Root-local template identity. */
@@ -124,16 +156,26 @@ export interface BlueprintNode {
   readonly schemaPath: string;
   /** Stable dispatch kind independent of gate state. */
   readonly kind: BlueprintNodeKind;
-  /** Static accepted JSON type restriction, with null represented by `isNullable`; undefined on virtual nodes, which have no JSON type. */
+  /** JSON types of this row, with null represented by `isNullable`; absent on virtual nodes. */
   readonly schemaType: Optional<BlueprintSchemaType>;
   /** Whether the static accepted set contains null. */
   readonly isNullable: boolean;
-  /** Fixed branch or terminal strategy. */
-  readonly strategy: NodeStrategy;
+  /** Ordered authored kinds represented by this structural route. */
+  readonly authoredTypes?: readonly SchemaTypeName[];
+  /** Possible strategies independently of the values supplied at an occurrence. */
+  readonly strategyCapability: StrategyCapability;
+  /** Whether this union row has its own authored container routes. */
+  readonly hasUnionLayoutChildren?: boolean;
+  /** Behavior rows that differ from the canonical storage and shape template. */
+  readonly declarationRows?: ReadonlyMap<number, BlueprintNode>;
   /** All authored contributions in total order. */
   readonly declarations: readonly PropertyDeclaration[];
   /** Canonical named edges; host bindings stay separate from reusable templates. */
   readonly childEntries: readonly BlueprintChildEntry[];
+  /** Construct descendant templates when a recursive occurrence reaches this node. */
+  readonly materializeChildren?: () => void;
+  /** Static source-only shape of a terminal template with authored descendants. */
+  readonly readOpaqueSourceLayout?: () => StoredSourceAddress;
   /** At least one named property binds multiple candidate templates. */
   readonly hasPropertyCandidates?: boolean;
   /** A reachable host, including this one, binds multiple slot candidates. */
@@ -166,7 +208,7 @@ export interface BlueprintChildEntry {
   readonly name: string;
   /** Reusable schema-location template; its path is an origin, not this edge's address. */
   readonly node: BlueprintNode;
-  /** Referring host's authored contributions and gates; never added to another host's node. */
+  /** Referring host's authored contributions aligned with the template's declarations, with the gates entering through a property or virtual edge. */
   readonly declarations: readonly PropertyDeclaration[];
   /** Referring data host; relative template paths are rebound at this edge. */
   readonly hostPath: string;

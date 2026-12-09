@@ -24,6 +24,9 @@ import { readSchemaObject } from '../../utils/analyze/readSchemaObject';
 /** Form-only groups that a terminal ignores. */
 const FORM_GROUP_KEYS = Object.values(SCHEMA_GROUP);
 
+/** Composition lists whose fragments can vote at their host's address. */
+const SAME_ADDRESS_LISTS = new Set(['allOf', 'oneOf', 'anyOf']);
+
 /**
  * Find ignored form groups below a terminal without following reference targets.
  * @param node - Terminal node whose authored contributions are inspected
@@ -110,7 +113,7 @@ export const collectInlineTerminalWarnings = (
               appendSegment(entry.schemaPath, keyword),
               index,
             ),
-            isRoot: false,
+            isRoot: entry.isRoot && SAME_ADDRESS_LISTS.has(keyword),
             ancestors,
           });
         }
@@ -139,7 +142,7 @@ export const collectInlineTerminalWarnings = (
           pending.push({
             schema: child,
             schemaPath: appendSegment(entry.schemaPath, keyword),
-            isRoot: false,
+            isRoot: entry.isRoot && (keyword === 'then' || keyword === 'else'),
             ancestors,
           });
       }

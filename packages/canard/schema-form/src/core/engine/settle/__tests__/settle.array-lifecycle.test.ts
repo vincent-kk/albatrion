@@ -5,14 +5,15 @@ import {
   FieldNodeWriteKind,
   WriteOption,
 } from '@/schema-form/core/engine/types/value';
+import { mountFieldNode } from '@/schema-form/core/surface';
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
-import { readFieldNodeIsMisfit } from '../utils/detached/readFieldNodeIsMisfit';
-import { writeFieldNode } from '../utils/write/writeFieldNode';
+import { readFieldNodeIsMisfit } from '../publish';
 import {
   hasRetainedSlotOwnSource,
   readRetainedSlotSource,
 } from './fixtures/readRetainedSlotSource';
+import { writeSettlementFixture as writeFieldNode } from '../../__tests__/fixtures/writeSettlementFixture';
 
 // filid:contract settle-array-lifecycle
 describe('array settlement lifecycle', () => {
@@ -21,7 +22,7 @@ describe('array settlement lifecycle', () => {
       { type: 'array', items: { type: 'string' } },
       { snapshot: ['a', 'b'] },
     );
-    root.resetSubtree();
+    mountFieldNode(root);
     const perished = root.children![1];
     root.setValue(['x']);
     expect(root.children).toHaveLength(1);
@@ -126,7 +127,7 @@ describe('array settlement lifecycle', () => {
         nestedArray: ['first', 'tail'],
         extra: 9,
       },
-      { nestedArray: [] },
+      {},
     ];
     expect(readRetainedSlotSource(root, '/items', 'array')).toEqual(
       root.inactiveValues[0]?.value,
@@ -140,7 +141,6 @@ describe('array settlement lifecycle', () => {
       {
         show: false,
         visible: 'v',
-        nested: null,
         nestedArray: ['first', 'tail'],
         extra: 9,
       },
@@ -173,14 +173,14 @@ describe('array settlement lifecycle', () => {
     expect(root.find('/items')?.value).toEqual(items);
     root.find('/showHost')?.setValue(false);
     expect(root.inactiveValues).toEqual([
-      { path: '/items', value: [[undefined, undefined], [{ a: 'y' }]] },
+      { path: '/items', value: items },
     ]);
     root.find('/showHost')?.setValue(true);
     expect(root.find('/items')?.value).toEqual(items);
   });
 
   it('35C-09 drops latent and declaration paths below a perished item', () => {
-    const { root, runtime } = makeFieldNodeTree(
+    const { root } = makeFieldNodeTree(
       {
         type: 'array',
         items: {
@@ -193,7 +193,7 @@ describe('array settlement lifecycle', () => {
       },
       { snapshot: [{ show: true }, { show: false, hidden: 'secret' }] },
     );
-    root.resetSubtree();
+    mountFieldNode(root);
     const old = root.children![1];
     expect(old.inactiveValues).toEqual([
       { path: '/1/hidden', value: 'secret' },
@@ -202,13 +202,9 @@ describe('array settlement lifecycle', () => {
     expect(old.inactiveValues).toEqual([
       { path: '/1/hidden', value: 'secret' },
     ]);
-    const declarations: Map<string, unknown> = Reflect.get(
-      runtime,
-      'committedDeclarationIds',
-    );
-    expect([...declarations.keys()].every((key) => !key.includes('"/1'))).toBe(
-      true,
-    );
+    expect(
+      root.inactiveValues.every(({ path }) => !path.startsWith('/1/')),
+    ).toBe(true);
   });
 
   it('35C-10 retains a gated-out item source when its array host exits', () => {
@@ -302,7 +298,7 @@ describe('array settlement lifecycle', () => {
     ]);
   });
 
-  it('35C-05 restores automatic array structure after Source-B budget fallback', () => {
+  it('35C-05 fills the array after interpreting the caller’s union source', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -331,17 +327,16 @@ describe('array settlement lifecycle', () => {
         FieldNodeWriteKind.CallerReplace,
         WriteOption.Overwrite,
       ),
-    ).toThrow();
-    expect(root.runtime.diagnostics).toMatchObject({
-      cause: 'budget',
-      exceededBudget: 'transition',
-    });
-    expect(root.__childrenByName__?.items?.__itemCount__).toBe(0);
-    expect(root.__childrenByName__?.items?.children).toEqual([]);
+    ).not.toThrow();
+    expect(root.runtime.diagnostics).toMatchObject({ status: 'stable' });
+    expect(root.__childrenByName__?.items?.__itemCount__).toBe(1);
+    expect(root.__childrenByName__?.items?.children).toEqual([
+      expect.objectContaining({ path: '/items/0', source: 'filled' }),
+    ]);
     expect(root.__childrenByName__?.items?.__nextItemKey__).toBeGreaterThan(0);
   });
 
-  it('35C-05 restores prior item references and extras after automatic array growth', () => {
+  it('35C-05 keeps existing item references through automatic array growth', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -398,23 +393,22 @@ describe('array settlement lifecycle', () => {
         FieldNodeWriteKind.CallerReplace,
         WriteOption.Overwrite,
       ),
-    ).toThrow();
-    expect(root.runtime.diagnostics).toMatchObject({
-      cause: 'budget',
-      exceededBudget: 'transition',
-    });
-    expect(host.children).toEqual([first]);
+    ).not.toThrow();
+    expect(root.runtime.diagnostics).toMatchObject({ status: 'stable' });
+    expect(host.children).toEqual([
+      expect.objectContaining({ path: '/items/0', source: 'injected' }),
+      expect.objectContaining({ path: '/items/1', source: 'new' }),
+    ]);
     expect(host.children![0]).toBe(first);
-    expect(host.__itemCount__).toBe(1);
-    expect(host.extras).toBeUndefined();
+    expect(host.extras).toEqual(['tail']);
     expect(host.__nextItemKey__).toBeGreaterThan(first.__itemKey__! + 1);
     expect(tuple.children![0]).toBe(tupleFirst);
     expect(tuple.__itemCount__).toBe(2);
-    expect(tuple.extras).toBe(previousExtras);
-    expect(tuple.extras).toEqual(['extra']);
+    expect(tuple.extras).not.toBe(previousExtras);
+    expect(tuple.extras).toEqual(['new-tail']);
   });
 
-  it('35C-05 restores an automatically removed item without detached reads, so its next departure captures them', () => {
+  it('35C-05 detaches the item removed by an automatic write', () => {
     const inject = vi.fn(() => ({ '../items': [{ name: 'x' }] }));
     const { root } = createTestTree({
       type: 'object',
@@ -462,25 +456,31 @@ describe('array settlement lifecycle', () => {
     const name = item.__childrenByName__!.name;
     expect(() =>
       write({ a: 0, flag: true, items: [{ name: 'x' }, { name: 'y' }] }),
-    ).toThrow();
+    ).not.toThrow();
     expect(inject).toHaveBeenCalled();
-    expect(root.runtime.diagnostics).toMatchObject({
-      cause: 'budget',
-      exceededBudget: 'transition',
-    });
-    expect(host.children![1]).toBe(item);
-    expect(item.isDetached).toBe(false);
-    expect(item.__detachedReads__).toBeUndefined();
-    expect(name.__detachedReads__).toBeUndefined();
+    expect(root.runtime.diagnostics).toMatchObject({ status: 'stable' });
+    expect(host.children![1]).toBeUndefined();
+    expect(item.isDetached).toBe(true);
+    expect(name.isDetached).toBe(true);
+    const itemReads = item.__detachedReads__;
+    const nameReads = name.__detachedReads__;
+    expect(itemReads?.isMisfit).toBe(false);
+    expect(nameReads?.isMisfit).toBe(false);
     write({
       a: 'stable',
       flag: false,
       items: [{ name: 'x' }, { name: { bad: true } }],
     });
-    expect(readFieldNodeIsMisfit(name)).toBe(true);
+    const nextName = host.children![1].__childrenByName__!.name;
+    expect(nextName).not.toBe(name);
+    expect(readFieldNodeIsMisfit(nextName)).toBe(true);
+    expect(readFieldNodeIsMisfit(name)).toBe(false);
     write({ a: 'stable', flag: false, items: [{ name: 'x' }] });
-    expect(name.isDetached).toBe(true);
-    expect(readFieldNodeIsMisfit(name)).toBe(true);
+    expect(nextName.isDetached).toBe(true);
+    expect(readFieldNodeIsMisfit(nextName)).toBe(true);
+    expect(item.__detachedReads__).toBe(itemReads);
+    expect(name.__detachedReads__).toBe(nameReads);
+    expect(readFieldNodeIsMisfit(name)).toBe(false);
   });
 
   it('35C-08 gates out an item as an exit while retaining its array slot', () => {

@@ -14,7 +14,6 @@ import {
 
 import { createDispatchTree } from '../../__tests__/fixtures/createDispatchTree';
 import type { DispatchTestNode } from '../../__tests__/fixtures/createDispatchTree';
-import { getGateRegistry } from '../utils/gates/getGateRegistry';
 
 /**
  * Object item whose `note` is gated by the given expression.
@@ -63,15 +62,6 @@ const pathDeliveries = (node: DispatchTestNode): unknown[] => {
   return deliveries;
 };
 
-/**
- * Whether the gate registry holds a string node at a path.
- * @param root - Tree root whose runtime owns the registry
- * @param path - Absolute path
- * @returns The registry's answer for `(path, 'string')`
- */
-const registered = (root: DispatchTestNode, path: string) =>
-  getGateRegistry(root.runtime).hasRegisteredPathKind(path, 'string');
-
 // filid:contract settle-exit-pruning-identity
 describe('NODE-044 pending exits are pruned at perish by node identity', () => {
   it('detaches an exiting field moved by remove onto the perished item path', () => {
@@ -89,14 +79,12 @@ describe('NODE-044 pending exits are pruned at perish by node identity', () => {
     );
     const moved = at('/rows/1/note');
     const deliveries = pathDeliveries(moved);
-    expect(registered(root, '/rows/0/note')).toBe(true);
     dispatchRemove(at('/rows'), 0);
     expect(root.__outputValue__).toEqual({ rows: [{ on: false }] });
     expect(moved.isDetached).toBe(true);
     expect(moved.isActive).toBe(false);
     expect(moved.path).toBe('/rows/0/note');
     expect(at('/rows/0').children).not.toContain(moved);
-    expect(registered(root, '/rows/0/note')).toBe(false);
     expect(deliveries).toEqual([]);
     expect(Reflect.get(root, 'inactiveValues')).toEqual([
       { path: '/rows/0/note', value: 'n1' },
@@ -134,7 +122,6 @@ describe('NODE-044 pending exits are pruned at perish by node identity', () => {
     expect(moved.isDetached).toBe(true);
     expect(moved.isActive).toBe(false);
     expect(moved.path).toBe('/rows/1/note');
-    expect(registered(root, '/rows/1/note')).toBe(false);
     expect(deliveries).toEqual([]);
     expect(Reflect.get(root, 'inactiveValues')).toEqual([
       { path: '/rows/0/note', value: 'n1' },
@@ -164,7 +151,6 @@ describe('NODE-044 pending exits are pruned at perish by node identity', () => {
     expect(moved.isDetached).toBe(false);
     expect(moved.isActive).toBe(true);
     expect(find(root, '/rows/0/note')).toBe(moved);
-    expect(registered(root, '/rows/0/note')).toBe(true);
     expect(deliveries).toEqual([
       { previous: '/rows/1/note', current: '/rows/0/note' },
     ]);
@@ -197,7 +183,6 @@ describe('NODE-044 pending exits are pruned at perish by node identity', () => {
     const note = at('/rows/1/note');
     const events: number[] = [];
     subscribeFieldNode(note, (event) => events.push(event.type));
-    expect(registered(root, '/rows/1/note')).toBe(true);
     dispatchSetValue(
       root,
       {
@@ -217,7 +202,6 @@ describe('NODE-044 pending exits are pruned at perish by node identity', () => {
     expect(item.isActive).toBe(false);
     expect(note.isDetached).toBe(true);
     expect(note.isActive).toBe(false);
-    expect(registered(root, '/rows/1/note')).toBe(false);
     expect(events).toEqual([]);
     expect(Reflect.get(root, 'inactiveValues')).toEqual([]);
   });
@@ -245,8 +229,6 @@ describe('NODE-044 pending exits are pruned at perish by node identity', () => {
     expect([first.path, second.path]).toEqual(['/rows/1/note', '/rows/2/note']);
     expect([first.isDetached, second.isDetached]).toEqual([true, true]);
     expect([first.isActive, second.isActive]).toEqual([false, false]);
-    expect(registered(root, '/rows/1/note')).toBe(false);
-    expect(registered(root, '/rows/2/note')).toBe(false);
     expect(deliveries).toEqual([[], []]);
     expect(Reflect.get(root, 'inactiveValues')).toEqual([
       { path: '/rows/0/note', value: 'x' },
@@ -288,7 +270,6 @@ describe('NODE-044 pending exits are pruned at perish by node identity', () => {
     ]);
     expect(notes.map((note) => note.isDetached)).toEqual([true, true, true]);
     expect(notes.map((note) => note.isActive)).toEqual([false, false, false]);
-    expect(registered(root, '/rows/3/note')).toBe(false);
     expect(deliveries).toEqual([[], [], []]);
     expect(Reflect.get(root, 'inactiveValues')).toEqual([
       { path: '/rows/0/note', value: 'x' },
@@ -343,7 +324,6 @@ describe('NODE-044 pending exits are pruned at perish by node identity', () => {
     });
     expect(note.isDetached).toBe(true);
     expect(note.isActive).toBe(false);
-    expect(registered(root, '/rows/0/cells/0/note')).toBe(false);
     expect(noteDeliveries).toEqual([]);
     expect(Reflect.get(root, 'inactiveValues')).toEqual([
       { path: '/rows/0/cells/0/note', value: 'b' },
@@ -389,7 +369,6 @@ describe('NODE-044 pending exits are pruned at perish by node identity', () => {
     });
     expect(moved.isDetached).toBe(true);
     expect(moved.isActive).toBe(false);
-    expect(registered(root, '/rows/0/cells/0/note')).toBe(false);
     expect(deliveries).toEqual([]);
     expect(Reflect.get(root, 'inactiveValues')).toEqual([
       { path: '/rows/0/cells/0/note', value: 'b' },

@@ -58,22 +58,27 @@ describe('item leaf rows', () => {
   });
 
   it('are selected only for a statically non-nullable string, number, boolean or union item of an array', () => {
-    expect(selectBehavior(readItemTemplate('texts'), true)).toBe(
+    expect(selectBehavior(readItemTemplate('texts'), true, 'terminal')).toBe(
       stringItemLeafBehavior,
     );
-    expect(selectBehavior(readItemTemplate('choices'), true)).toBe(
+    expect(selectBehavior(readItemTemplate('choices'), true, 'terminal')).toBe(
       unionItemLeafBehavior,
     );
-    expect(selectBehavior(readItemTemplate('tuple'), true)).toBe(
+    expect(selectBehavior(readItemTemplate('tuple'), true, 'terminal')).toBe(
       booleanItemLeafBehavior,
     );
-    expect(selectBehavior(readItemTemplate('texts'), false)).toBe(
+    expect(selectBehavior(readItemTemplate('texts'), false, 'terminal')).toBe(
       stringBehavior,
     );
-    for (const name of ['nullableTexts', 'nulls', 'objects']) {
+    for (const [name, strategy] of [
+      ['nullableTexts', 'terminal'],
+      ['nulls', 'terminal'],
+      ['objects', 'branch'],
+    ] satisfies readonly (readonly [string, 'terminal' | 'branch'])[]) {
       const template = readItemTemplate(name);
-      expect(selectBehavior(template, true)).toBe(
-        BEHAVIORS[template.kind]?.[template.strategy],
+      expect(template.strategyCapability.kind).toBe(strategy);
+      expect(selectBehavior(template, true, strategy)).toBe(
+        BEHAVIORS[template.kind]?.[strategy],
       );
     }
   });

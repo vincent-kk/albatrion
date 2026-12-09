@@ -14,7 +14,7 @@ describe('round 19 untyped host inference', () => {
       kind: 'object',
       schemaType: 'object',
       isNullable: true,
-      strategy: 'branch',
+      strategyCapability: { kind: 'branch' },
     });
   });
 
@@ -36,7 +36,7 @@ describe('round 19 untyped host inference', () => {
     expect(result.root).toMatchObject({
       kind: 'array',
       schemaType: 'array',
-      strategy: 'branch',
+      strategyCapability: { kind: 'branch' },
     });
     expect(result.root.item?.kind).toBe('string');
   });
@@ -133,7 +133,7 @@ describe('round 19 untyped host inference', () => {
         kind,
         schemaType,
         isNullable: nullable,
-        strategy: 'terminal',
+        strategyCapability: { kind: 'terminal' },
       });
     },
   );

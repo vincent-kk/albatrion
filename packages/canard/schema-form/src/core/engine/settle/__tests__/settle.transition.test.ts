@@ -7,13 +7,16 @@ import {
 } from '@/schema-form/core/engine/types/value';
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
-import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount';
-import { readFieldNodeDefaultValue } from '../utils/loadValues/readFieldNodeDefaultValue';
-import { resetFieldNodeForm } from '../utils/reset/resetFieldNodeForm';
-import { resetFieldNodeSubtree } from '../utils/reset/resetFieldNodeSubtree';
-import { writeFieldNode } from '../utils/write/writeFieldNode';
+import {
+  settleFieldNodeMount as loadFieldNodeAtMount,
+  settleFieldNodeFormReset as resetFieldNodeForm,
+  settleFieldNodeSubtreeReset as resetFieldNodeSubtree,
+} from '../entries';
+import { readFieldNodeDefaultValue } from '../publish';
+import { observeRefreshPaths } from './fixtures/observeRefreshPaths';
 import { readRetainedSlotSource } from './fixtures/readRetainedSlotSource';
 import { setTestInteractionState } from './fixtures/setTestInteractionState';
+import { writeSettlementFixture as writeFieldNode } from '../../__tests__/fixtures/writeSettlementFixture';
 
 // filid:contract settle-write
 describe('settle transitions and loads', () => {
@@ -63,7 +66,7 @@ describe('settle transitions and loads', () => {
     );
     expect(root.__childrenByName__?.name?.source).toBeUndefined();
     expect(root.__childrenByName__?.gated?.source).toBe('new');
-    expect(root.runtime.loadSnapshot).toEqual({
+    expect(readFieldNodeDefaultValue(root)).toEqual({
       name: 'original',
       flag: false,
     });
@@ -200,7 +203,7 @@ describe('settle transitions and loads', () => {
     expect(root.__childrenByName__?.right?.source).toBe('changed');
   });
 
-  it('ERROR-204 form-level load resets diagnostics but subtree load does not', () => {
+  it('ERROR-204 clean subtree and form loads publish stable diagnostics', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -214,12 +217,12 @@ describe('settle transitions and loads', () => {
       commit: 1,
     };
     resetFieldNodeSubtree(root.__childrenByName__!.name, WriteOption.Overwrite);
-    expect(root.runtime.diagnostics.status).toBe('degraded');
+    expect(root.runtime.diagnostics).toEqual({ status: 'stable' });
     resetFieldNodeForm(root, { name: 'y' }, WriteOption.Overwrite);
     expect(root.runtime.diagnostics).toEqual({ status: 'stable' });
   });
 
-  it('WRITE-096 null replacement and null load both leave children unfilled', () => {
+  it('WRITE-096 fills the child on a rejected load after a live replacement left it empty', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -242,11 +245,11 @@ describe('settle transitions and loads', () => {
     resetFieldNodeForm(root, { user: null }, WriteOption.Overwrite);
     expect(
       root.__childrenByName__?.user?.__childrenByName__?.name?.source,
-    ).toBeUndefined();
-    expect(root.__outputValue__).toEqual({ user: null });
+    ).toBe('N');
+    expect(root.__outputValue__).toEqual({ user: { name: 'N' } });
   });
 
-  it('VALUE-036 a loaded null object leaves its children unfilled exactly like a written null', () => {
+  it('VALUE-036 creates a null object on a merge naming its child and fills the missing sibling', () => {
     const tree = () =>
       createTestTree({
         type: 'object',
@@ -273,19 +276,21 @@ describe('settle transitions and loads', () => {
     for (const root of [loaded, written]) {
       const account = root.__childrenByName__!.account!;
       expect(root.__outputValue__).toEqual({ account: null });
-      expect(account.__childrenByName__?.first?.source).toBeUndefined();
-      expect(account.__childrenByName__?.second?.source).toBeUndefined();
+      expect(account.__childrenByName__?.first).toBeUndefined();
+      expect(account.__childrenByName__?.second).toBeUndefined();
       writeFieldNode(
-        account.__childrenByName__!.first!,
-        'typed',
-        FieldNodeWriteKind.Input,
-        WriteOption.Overwrite,
+        root,
+        { account: { first: 'typed' } },
+        FieldNodeWriteKind.CallerReplace,
+        WriteOption.Merge,
       );
-      expect(root.__outputValue__).toEqual({ account: { first: 'typed' } });
+      expect(root.__outputValue__).toEqual({
+        account: { first: 'typed', second: 'sibling' },
+      });
     }
   });
 
-  it('VALUE-036 a non-array source loaded into an array leaves its items unfilled', () => {
+  it('VALUE-036 fills a declared position when an array rejects its loaded source', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -296,8 +301,10 @@ describe('settle transitions and loads', () => {
       },
     });
     loadFieldNodeAtMount(root, { list: 'x' }, WriteOption.Overwrite);
-    expect(root.__childrenByName__!.list!.source).toBe('x');
-    expect(root.__childrenByName__!.list!.children).toEqual([]);
+    expect(root.__childrenByName__!.list!.source).toEqual(['P']);
+    expect(root.__childrenByName__!.list!.children).toEqual([
+      expect.objectContaining({ path: '/list/0', source: 'P' }),
+    ]);
   });
 
   it('WRITE-094 whole replacement clears latent source and is idempotent on a second call', () => {
@@ -322,6 +329,7 @@ describe('settle transitions and loads', () => {
     );
     expect(root.__outputValue__).toEqual(outputValue);
     const afterFirst = root.__outputValue__;
+    const refreshedPaths = observeRefreshPaths(root);
     writeFieldNode(
       root,
       afterFirst,
@@ -329,7 +337,7 @@ describe('settle transitions and loads', () => {
       WriteOption.Overwrite,
     );
     expect(root.__outputValue__).toBe(afterFirst);
-    expect(root.runtime.refreshTargets?.size).toBe(0);
+    expect(refreshedPaths()).toHaveLength(0);
   });
 
   it('WRITE-097 a whole undefined clears old source but fills a newly gated node', () => {
@@ -395,7 +403,7 @@ describe('settle transitions and loads', () => {
     expect(root.__childrenByName__?.secret?.source).toBe('old');
   });
 
-  it('WRITE-082 fills a host from controls.default before default and distributes through interpret', () => {
+  it('WRITE-082 fills the host from controls.default and keeps the authored child source', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -412,7 +420,7 @@ describe('settle transitions and loads', () => {
     });
     loadFieldNodeAtMount(root, {}, WriteOption.Overwrite);
     expect(root.__childrenByName__?.host?.__childrenByName__?.x?.source).toBe(
-      3,
+      '3',
     );
     expect(root.__childrenByName__?.host?.__childrenByName__?.y?.source).toBe(
       'Y',
@@ -420,7 +428,7 @@ describe('settle transitions and loads', () => {
     expect(root.__childrenByName__?.host?.extras).toEqual({ extra: 'E' });
     resetFieldNodeForm(root, { host: {} }, WriteOption.Overwrite);
     expect(root.__childrenByName__?.host?.__childrenByName__?.x?.source).toBe(
-      3,
+      '3',
     );
   });
 
@@ -470,6 +478,6 @@ describe('settle transitions and loads', () => {
     expect(readRetainedSlotSource(root, '/secret', 'string')).toBe('latent');
     resetFieldNodeForm(root, source, WriteOption.Overwrite);
     expect(readRetainedSlotSource(root, '/secret', 'string')).toBe('latent');
-    expect(readFieldNodeDefaultValue(root)).toBe(source);
+    expect(readFieldNodeDefaultValue(root)).toEqual(source);
   });
 });

@@ -230,7 +230,17 @@ describe('a custom keyword on the supplied AJV 7 instance', () => {
 });
 
 describe('an if condition the supplied AJV 7 instance cannot compile', () => {
-  it('fails the guard of a strict instance lacking the keyword: both branches off, one record, later writes throw', async () => {
+  it('fails the guard of a strict instance lacking the keyword at mount and on a later write', async () => {
+    const hostErrors: unknown[] = [];
+    const hostSink = new AbortController();
+    window.addEventListener(
+      'error',
+      (event) => {
+        hostErrors.push(event.error);
+        event.preventDefault();
+      },
+      { signal: hostSink.signal },
+    );
     const { ifSchema } = createIsEvenBranchSchemas();
     const { form, records, unmount } = await mountForm({
       jsonSchema: ifSchema,
@@ -238,7 +248,8 @@ describe('an if condition the supplied AJV 7 instance cannot compile', () => {
       // None keeps out the whole-schema compile, which fails on the same unknown keyword.
       validationMode: ValidationMode.None,
       validatorFactory: createValidator(new Ajv({ strict: true })),
-    });
+    }).finally(() => hostSink.abort());
+    expect(form.node?.diagnostics.status).toBe('degraded');
     expect(branchFields(form)).toEqual([]);
     expect(records).toEqual([
       expect.objectContaining({
@@ -247,12 +258,15 @@ describe('an if condition the supplied AJV 7 instance cannot compile', () => {
         schemaPath: '#/if',
         origin: 'load',
         details: {
+          path: '',
+          schemaPath: '#/if',
           cause: expect.objectContaining({
             message: 'strict mode: unknown keyword: "isEven"',
           }),
         },
       }),
     ]);
+    expect(hostErrors).toEqual([records[0].error]);
     await act(async () => {
       expect(() => form.setValue({ n: 3 })).toThrow(
         expect.objectContaining({ code: FormErrorCode.GuardFailed }),
@@ -260,7 +274,11 @@ describe('an if condition the supplied AJV 7 instance cannot compile', () => {
     });
     expect(form.getValue()).toEqual({ n: 3 });
     expect(branchFields(form)).toEqual([]);
-    expect(records).toHaveLength(1);
+    expect(records).toHaveLength(2);
+    expect(records[1]).toMatchObject({
+      code: FormErrorCode.GuardFailed,
+      origin: 'write',
+    });
     await unmount();
   });
 

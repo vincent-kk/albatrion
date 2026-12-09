@@ -1,13 +1,18 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import { isArray } from '@winglet/common-utils/filter';
+
 import {
   FieldNodeWriteKind,
   WriteOption,
 } from '@/schema-form/core/engine/types/value';
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
-import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount';
-import { writeFieldNode } from '../utils/write/writeFieldNode';
+import {
+  settleFieldNodeMount as loadFieldNodeAtMount,
+  settleFieldNodeContext,
+} from '../entries';
+import { writeSettlementFixture as writeFieldNode } from '../../__tests__/fixtures/writeSettlementFixture';
 
 describe('pure gate projection baseline', () => {
   it('settles true and false conditions while retaining equal output references', () => {
@@ -41,7 +46,7 @@ describe('pure gate projection baseline', () => {
     expect(root.__outputValue__).toBe(outputValue);
   });
 
-  it('keeps user callbacks and repeated throws on the full evaluation path', () => {
+  it('reuses a successful context condition and retries each failed operation', () => {
     const callback = vi.fn(() => true);
     const { root } = createTestTree({
       type: 'object',
@@ -56,11 +61,12 @@ describe('pure gate projection baseline', () => {
     root.runtime.context = { gate: callback };
     loadFieldNodeAtMount(root, { kind: 'a' }, WriteOption.Overwrite);
     expect(root.__outputValue__).toEqual({ kind: 'a', payload: 'P' });
-    expect(callback.mock.calls.length).toBeGreaterThan(1);
+    expect(callback).toHaveBeenCalledTimes(1);
     const throwing = vi.fn(() => {
       throw new Error('gate');
     });
-    root.runtime.context = { gate: throwing };
+    expect(() => settleFieldNodeContext(root, { gate: throwing })).toThrow();
+    expect(throwing).toHaveBeenCalledTimes(1);
     expect(() =>
       writeFieldNode(
         root,
@@ -69,7 +75,7 @@ describe('pure gate projection baseline', () => {
         WriteOption.Overwrite,
       ),
     ).toThrow();
-    expect(throwing.mock.calls.length).toBeGreaterThan(1);
+    expect(throwing).toHaveBeenCalledTimes(2);
   });
 
   it('preserves another pure decision when an unrelated key changes', () => {
@@ -108,6 +114,61 @@ describe('pure gate projection baseline', () => {
     });
   });
 
+  it('selects the exact array target again when its untemplated tail changes', () => {
+    const guard = vi.fn((value: unknown) => {
+      if (typeof value !== 'object' || value === null || !('p' in value))
+        return false;
+      const { p } = value;
+      return isArray(p) && !(0 in p) && p[1] === 'on';
+    });
+    const { root } = createTestTree(
+      {
+        type: 'object',
+        properties: {
+          p: { type: 'array', prefixItems: [{ type: 'number' }], items: false },
+          s: { type: 'string' },
+        },
+        if: { properties: { p: { type: 'array' } } },
+        then: { properties: { p: { type: 'array', title: 'On' } } },
+        else: { properties: { p: { type: 'array', title: 'Off' } } },
+      },
+      {
+        compile: () => () => null,
+        compileGuard: () => guard,
+      },
+    );
+    loadFieldNodeAtMount(root, { p: [0, 'on'], s: 'a' }, WriteOption.Overwrite);
+    const { p: array, s } = root.__childrenByName__ ?? {};
+    if (!array || !s) throw new Error('Expected the tuple and sibling fields');
+    expect(array.children).toHaveLength(1);
+    expect(array.__schema__.schema).toMatchObject({ title: 'On' });
+    expect(root.__outputValue__).toEqual({ p: [0, 'on'], s: 'a' });
+    expect(guard).toHaveBeenCalled();
+    guard.mockClear();
+    writeFieldNode(
+      array,
+      [0, 'off'],
+      FieldNodeWriteKind.Input,
+      WriteOption.Overwrite,
+    );
+    expect(guard).toHaveBeenCalled();
+    expect(array.__schema__.schema).toMatchObject({ title: 'Off' });
+    expect(root.__outputValue__).toEqual({ p: [0, 'off'], s: 'a' });
+
+    writeFieldNode(s, 'b', FieldNodeWriteKind.Input, WriteOption.Overwrite);
+    expect(array.__schema__.schema).toMatchObject({ title: 'Off' });
+    expect(root.__outputValue__).toEqual({ p: [0, 'off'], s: 'b' });
+
+    writeFieldNode(
+      array,
+      [0, 'on'],
+      FieldNodeWriteKind.Input,
+      WriteOption.Overwrite,
+    );
+    expect(root.__outputValue__).toEqual({ p: [0, 'on'], s: 'b' });
+    expect(array.__schema__.schema).toMatchObject({ title: 'On' });
+  });
+
   it('recovers the projected value after another gate throws', () => {
     const { root } = createTestTree({
       type: 'object',
@@ -132,11 +193,13 @@ describe('pure gate projection baseline', () => {
       { kind: 'a', toggle: false },
       WriteOption.Overwrite,
     );
-    root.runtime.context = {
-      gate: () => {
-        throw new Error('failed settlement');
-      },
-    };
+    expect(() =>
+      settleFieldNodeContext(root, {
+        gate: () => {
+          throw new Error('failed settlement');
+        },
+      }),
+    ).toThrow();
     expect(() =>
       writeFieldNode(
         root.__childrenByName__!.toggle,
@@ -145,7 +208,7 @@ describe('pure gate projection baseline', () => {
         WriteOption.Overwrite,
       ),
     ).toThrow();
-    root.runtime.context = { gate: () => true };
+    settleFieldNodeContext(root, { gate: () => true });
     writeFieldNode(
       root.__childrenByName__!.toggle,
       false,

@@ -86,7 +86,9 @@ it('matches sequential caller histories across write pairs, activity and ancesto
                     host &&
                     (ancestorName === 'null' || ancestorName === 'scalar')
                   )
-                    expect(host.outputValue).toBe(ancestor);
+                    expect(host.outputValue).toBe(
+                      ancestor === null ? null : undefined,
+                    );
                 }
                 if (activity === 'retained' && ancestorName === 'object')
                   expect(root.inactiveValues.length).toBeGreaterThan(0);

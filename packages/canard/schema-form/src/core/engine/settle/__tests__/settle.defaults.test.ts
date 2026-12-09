@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { WriteOption } from '@/schema-form/core/engine/types/value';
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
-import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount';
+import { settleFieldNodeMount as loadFieldNodeAtMount } from '../entries';
 
 describe('settled default sources', () => {
   it('CONTROLS-077 fragment default fills only its directly declared children', () => {
@@ -26,7 +26,7 @@ describe('settled default sources', () => {
     expect(root.__childrenByName__?.outside?.source).toBeUndefined();
   });
 
-  it('CONTROLS-073 value layer orders own, fields, fragment, and standard defaults', () => {
+  it('CONTROLS-073 takes the last selected default in declaration order', () => {
     const { root } = createTestTree({
       type: 'object',
       controls: {
@@ -53,8 +53,8 @@ describe('settled default sources', () => {
     });
     loadFieldNodeAtMount(root, {}, WriteOption.Overwrite);
     expect(root.__childrenByName__?.own?.source).toBe('own');
-    expect(root.__childrenByName__?.item?.source).toBe('item-last');
-    expect(root.__childrenByName__?.fragment?.source).toBe('fragment');
+    expect(root.__childrenByName__?.item?.source).toBe('standard');
+    expect(root.__childrenByName__?.fragment?.source).toBe('standard');
     expect(root.__childrenByName__?.standard?.source).toBe('standard');
   });
 

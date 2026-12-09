@@ -35,7 +35,10 @@ const makeRecord = (
   options: Record<string, unknown> = {},
   blueprintNode: BlueprintNode = OBJECT_TEMPLATE,
 ): FieldNodeRecord<unknown> => ({
-  behavior,
+  __behavior__: behavior,
+  get behavior() {
+    return this.__behavior__;
+  },
   runtime: {
     blueprint: OBJECT_ANALYSIS,
     diagnostics: { status: 'stable' },
@@ -48,6 +51,7 @@ const makeRecord = (
     misfitPaths: new PathKeyedSet(),
   },
   blueprintNode,
+  __blueprintNode__: blueprintNode,
   __parent__: null,
   rootNode: undefined,
   name: '',
@@ -125,6 +129,7 @@ describe('behavior rows', () => {
       'array.branch',
       'array.terminal',
       'virtual.branch',
+      'union.branch',
       'union.terminal',
     ]);
   });

@@ -1,5 +1,4 @@
 export { scheduleValidationSlot } from './validationScheduling';
-export { engineModes } from './utils/cache/engineModes';
 export {
   adoptFieldNodeChain,
   createFormErrorRecord,
@@ -52,6 +51,7 @@ export {
   EMPTY_REVISION_LEDGER,
   FieldNodeEventType,
   FieldNodeRequestType,
+  readFieldNodeRefreshCause,
 } from './record';
 export {
   readFieldNodeDefaultValue,
@@ -60,14 +60,11 @@ export {
   readFieldNodeIsMisfit,
   readFieldNodeMisfits,
   readFieldNodeWatchValues,
-  loadFieldNodeAtMount,
-  resetFieldNodeForm,
 } from './settle';
 export { ValidationMode, FieldNodeState } from './types/state';
 export { WriteOption } from './types/value';
-export { interpret, isMember, selectBehavior } from './behaviors';
+export { readAcceptedValue, selectBehavior } from './behaviors';
 export { find, findNodes } from './navigation';
-export { PathKeyedMap } from './utils/pathIndex/PathKeyedMap';
 export { PathKeyedSet } from './utils/pathIndex/PathKeyedSet';
 export type { FieldNodeListener } from './write';
 export type {
@@ -76,7 +73,6 @@ export type {
   BlueprintNode,
   BlueprintOptions,
   BlueprintSchema,
-  BlueprintSchemaType,
   EffectiveSchema,
   SchemaTypeName,
 } from './blueprint';
@@ -85,7 +81,12 @@ export type {
   Validator,
   ValidateFunction,
 } from './validation';
-export type { Behavior, FieldNodeRecord, FieldNodeRuntime } from './record';
+export type {
+  Behavior,
+  FieldNodeInputLifetime,
+  FieldNodeRecord,
+  FieldNodeRuntime,
+} from './record';
 export type { NodeStateFlags } from './types/state';
 export type { NodeStrategy } from './types/strategy';
 export type { AuthoredSchema } from './types/jsonSchema';

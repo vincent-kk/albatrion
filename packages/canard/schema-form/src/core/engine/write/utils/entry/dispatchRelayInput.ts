@@ -1,10 +1,11 @@
 import type { Fn } from '@aileron/declare';
 
-import type { FieldNodeRecord } from '../../../record';
+import { recordInputEmission } from '../../../record';
+import type { FieldNodeInputLifetime, FieldNodeRecord } from '../../../record';
+import { copyCallerInput } from '../../../settle';
 import { FieldNodeState } from '../../../types/state';
 import type { WriteOption } from '../../../types/value';
-import { isBatchMarking } from '../chain/isBatchMarking';
-import { readBatchValue } from '../chain/readBatchValue';
+import { refuseDetachedWrite } from '../report/refuseDetachedWrite';
 import { dispatchBatch } from './dispatchBatch';
 import { dispatchClearExternalErrors } from './dispatchClearExternalErrors';
 import { dispatchSetState } from './dispatchSetState';
@@ -14,13 +15,14 @@ const EDITED_STATE_PATCH = { [FieldNodeState.Edited]: true };
 
 /**
  * Relay one evaluated input through an overridden callback and its synchronous batch.
- * Record the node's last relayed output value in runtime.inputRelays for the first settlement;
- * clear external errors and mark the surviving input edited in the same batch.
- * @param node - Input occurrence whose unchanged committed value may omit Refresh
- * @param input - Value or updater evaluated against the call-site pending value
+ * Record the relay before the callback can mutate its payload.
+ * Clear external errors and mark the surviving input edited in the same batch.
+ * @param node - Input occurrence whose relay belongs to this delivery
+ * @param input - Value or updater evaluated against the current settled value
  * @param option - Caller write flags passed to the callback
- * @param relay - Callback that writes the value through its owning parent
- * @returns Nothing; a disposed node or root returns silently, and the outer batch owns settlement and delivery
+ * @param relay - Callback that receives the value through its owning parent
+ * @param lifetime - Mounted input associated with an input-origin write
+ * @returns Nothing; a disposed node or root returns silently, and the outer batch owns delivery
  */
 export const dispatchRelayInput = <
   Self extends FieldNodeRecord<Self>,
@@ -30,28 +32,18 @@ export const dispatchRelayInput = <
   input: unknown,
   option: Option,
   relay: Fn<[value: unknown, option: Option]>,
+  lifetime?: FieldNodeInputLifetime,
 ): void => {
   if (node.isDisposed || node.rootNode.isDisposed) return;
-  const marking = isBatchMarking(node);
-  const runtime = node.rootNode.runtime;
-  try {
-    dispatchBatch(node, () => {
-      const value =
-        typeof input === 'function'
-          ? input(marking ? readBatchValue(node) : node.__value__)
-          : input;
-      const relays = (runtime.inputRelays ??= []);
-      const record = { node, path: node.path, value };
-      const index = relays.findIndex((entry) => entry.node === node);
-      if (index === -1) relays.push(record);
-      else relays[index] = record;
-      relay(value, option);
-      if (node.isDisposed || node.rootNode.isDisposed) return;
-      dispatchClearExternalErrors(node);
-      dispatchSetState(node, EDITED_STATE_PATCH);
-    });
-  } finally {
-    if (!runtime.batchDepth && runtime.inputRelays !== undefined)
-      runtime.inputRelays = undefined;
-  }
+  if (refuseDetachedWrite(node)) return;
+  dispatchBatch(node, () => {
+    const value = typeof input === 'function' ? input(node.__value__) : input;
+    const capturedValue = copyCallerInput(value, node.blueprintNode);
+    if (!node.isDisposed && !node.rootNode.isDisposed)
+      recordInputEmission(node, capturedValue, lifetime);
+    relay(value, option);
+    if (node.isDisposed || node.rootNode.isDisposed) return;
+    dispatchClearExternalErrors(node);
+    dispatchSetState(node, EDITED_STATE_PATCH);
+  });
 };

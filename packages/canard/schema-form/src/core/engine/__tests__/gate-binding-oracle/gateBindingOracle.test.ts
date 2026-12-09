@@ -15,21 +15,11 @@ import type { OracleCase } from './fixtures/types';
  * The gate binding oracle: after the load and after every step, a generated form reads as a
  * fresh form loaded with its stored sources. A one-direction mismatch is a failure of the property;
  * a cyclic form must still settle or throw the budget error, and its mismatches are recorded apart.
- * Recorded mismatching seeds keep the check exact: a seed that stops differing, or a new one, fails it.
+ * A fresh load receives the raw terminal source even when the output uses a placeholder.
  */
 
 /** Last seed of the full range. */
 const TOTAL = 3000;
-
-/**
- * One-direction seeds of the full range that differ from a fresh load. Each is the same difference:
- * after an array method inside a batch, an empty string item of a string array reads output `null`
- * where a fresh load reads it omitted (reduced: `{ arr: [''] }`, `root.batch(() => arr.remove(1))`).
- */
-const ONE_DIRECTION_MISMATCHES = [775, 1053, 1398, 1600, 1659, 2514];
-
-/** Cyclic seeds of the full range that differ from a fresh load; the same array item difference. */
-const CYCLIC_MISMATCHES = [394, 1755, 2841];
 
 /** The first seed whose form is `if: { required: ['t'] }` with a `then` that turns off `t`'s `omitEmpty`. */
 const OMIT_EMPTY_CYCLE_SEED = 66;
@@ -70,21 +60,20 @@ describe('gate binding oracle', () => {
       runs.push({ oracleCase, result: runOracleCase(oracleCase) });
     }
     expect(sampler.shortfall()).toEqual([]);
-    const ran = runs.map(({ oracleCase }) => oracleCase.seed);
     const oneDirection = listMismatches(
       runs.filter(({ oracleCase }) => !oracleCase.isCyclic),
     );
     expect(
       oneDirection.map(({ seed }) => seed),
       JSON.stringify(oneDirection),
-    ).toEqual(ONE_DIRECTION_MISMATCHES.filter((seed) => ran.includes(seed)));
+    ).toEqual([]);
     const cyclic = listMismatches(
       runs.filter(({ oracleCase }) => oracleCase.isCyclic),
     );
     expect(
       cyclic.map(({ seed }) => seed),
       JSON.stringify(cyclic),
-    ).toEqual(CYCLIC_MISMATCHES.filter((seed) => ran.includes(seed)));
+    ).toEqual([]);
     const unexpectedThrows = runs.flatMap(({ oracleCase, result }) =>
       result.thrown
         .filter(
@@ -110,7 +99,7 @@ describe('gate binding oracle', () => {
     expect(runOracleCase(oracleCase)).toEqual({ mismatches: [], thrown: [] });
   });
 
-  it('reports the recorded difference of an omitEmpty option two levels below a gate', () => {
+  it('matches a fresh load when an omitEmpty option two levels below a gate drops out', () => {
     const result = runOracleCase({
       schema: {
         type: 'object',
@@ -132,6 +121,25 @@ describe('gate binding oracle', () => {
       load: { o: { p: { x: 'a' } } },
       steps: [{ kind: 'set', path: '/o/p/x', value: undefined }],
     });
-    expect(result.mismatches.map(({ step }) => step)).toEqual([0]);
+    expect(result.mismatches.map(({ step }) => step)).toEqual([]);
+  });
+
+  it('publishes a retained empty item when it moves before a non-empty item', () => {
+    const result = runOracleCase({
+      schema: {
+        type: 'object',
+        properties: {
+          t: { type: 'string' },
+          arr: { type: 'array', items: { type: 'string' } },
+        },
+        if: { required: ['t'] },
+        then: {
+          properties: { arr: { options: { omitTrailingEmpty: true } } },
+        },
+      },
+      load: { t: 'selected', arr: ['a', ''] },
+      steps: [{ kind: 'swap', path: '/arr' }],
+    });
+    expect(result).toEqual({ mismatches: [], thrown: [] });
   });
 });

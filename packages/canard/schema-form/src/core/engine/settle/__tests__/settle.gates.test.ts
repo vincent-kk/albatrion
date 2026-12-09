@@ -7,19 +7,20 @@ import {
 } from '@/schema-form/core/engine/types/value';
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
-import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount';
-import { getGateRegistry } from '../utils/gates/getGateRegistry';
-import { writeFieldNode } from '../utils/write/writeFieldNode';
+import { writeSettlementFixture as writeFieldNode } from '../../__tests__/fixtures/writeSettlementFixture';
+import { step } from '../../__tests__/step-reference/step';
+import { settleFieldNodeMount as loadFieldNodeAtMount } from '../entries';
 
 // filid:contract settle-gates
 describe('settle gate calculation', () => {
   it('TEST-069 expression compiler commits input then records expression cause', () => {
-    const { root } = createTestTree({
+    const schema = {
       type: 'object',
       controls: {
         active: '(() => { throw new Error("expression failed") })()',
       },
-    });
+    };
+    const { root } = createTestTree(schema);
     expect(() =>
       writeFieldNode(
         root,
@@ -28,7 +29,10 @@ describe('settle gate calculation', () => {
         WriteOption.Overwrite,
       ),
     ).toThrow('Gate evaluation failed');
-    expect(root.source).toBeUndefined();
+    const reference = step(schema, undefined, { path: '', value: {} });
+    expect(reference.readings.get('')?.keptSource).toEqual({});
+    expect(root.source).toEqual(reference.readings.get('')?.keptSource);
+    expect(root.__outputValue__).toBe(reference.readings.get('')?.output);
     expect(root.runtime.diagnostics).toMatchObject({
       status: 'degraded',
       cause: 'expression',
@@ -88,7 +92,7 @@ describe('settle gate calculation', () => {
     expect(root.__outputValue__).toEqual({ flag: false });
   });
 
-  it('CONTROLS-080 hides extras below a host omitted by projection', () => {
+  it('CONTROLS-080 reads an opaque field written below a null object', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -112,13 +116,13 @@ describe('settle gate calculation', () => {
       FieldNodeWriteKind.CallerPartial,
       WriteOption.Merge,
     );
-    expect(root.__childrenByName__?.user?.source).toBeNull();
+    expect(root.__childrenByName__?.user?.source).toEqual({ mode: 'on' });
     expect(root.__childrenByName__?.user?.extras).toEqual({ mode: 'on' });
-    expect(root.__childrenByName__?.probe).toBeUndefined();
-    expect(root.__outputValue__).toEqual({ user: null });
+    expect(root.__childrenByName__?.probe?.__value__).toBe('D');
+    expect(root.__outputValue__).toEqual({ user: { mode: 'on' }, probe: 'D' });
   });
 
-  it('CONTROLS-080 withholds host extras from an if predicate when source is null', () => {
+  it('CONTROLS-080 an if predicate reads the object created by a Merge', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -146,11 +150,11 @@ describe('settle gate calculation', () => {
       FieldNodeWriteKind.CallerPartial,
       WriteOption.Merge,
     );
-    expect(root.__childrenByName__?.user?.source).toBeNull();
+    expect(root.__childrenByName__?.user?.source).toEqual({ enabled: true });
     expect(root.__childrenByName__?.user?.extras).toEqual({ enabled: true });
     expect(
-      root.__childrenByName__?.user?.__childrenByName__?.guarded,
-    ).toBeUndefined();
+      root.__childrenByName__?.user?.__childrenByName__?.guarded?.isActive,
+    ).toBe(true);
   });
 
   it('28C-03 context slot supplies @ independently of host extras', () => {
@@ -181,14 +185,14 @@ describe('settle gate calculation', () => {
       FieldNodeWriteKind.CallerPartial,
       WriteOption.Merge,
     );
-    expect(root.__childrenByName__?.user?.source).toBeNull();
+    expect(root.__childrenByName__?.user?.source).toEqual({ mode: 'off' });
     expect(root.__childrenByName__?.user?.extras).toEqual({ mode: 'off' });
     expect(
       root.__childrenByName__?.user?.__childrenByName__?.guarded,
     ).toBeDefined();
   });
 
-  it('CONTROLS-080 excludes a root child from a wrong-kind source output value', () => {
+  it('CONTROLS-080 fills admitted children under a rejected root load', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -201,16 +205,10 @@ describe('settle gate calculation', () => {
       },
     });
     loadFieldNodeAtMount(root, null, WriteOption.Overwrite);
-    writeFieldNode(
-      root.__childrenByName__!.child,
-      'D',
-      FieldNodeWriteKind.Automatic,
-      WriteOption.Overwrite,
-    );
-    expect(root.source).toBeNull();
-    expect(root.__outputValue__).toBeNull();
+    expect(root.source).toEqual({});
+    expect(root.__outputValue__).toEqual({ child: 'D', probe: 'P' });
     expect(root.__childrenByName__?.child?.source).toBe('D');
-    expect(root.__childrenByName__?.probe).toBeUndefined();
+    expect(root.__childrenByName__?.probe?.source).toBe('P');
   });
 
   it('TEST-069 fragment active evaluates a compiled host expression', () => {
@@ -240,106 +238,6 @@ describe('settle gate calculation', () => {
       WriteOption.Overwrite,
     );
     expect(root.__outputValue__).toEqual({ flag: false });
-  });
-
-  it('SETTLE-045 reads a root sibling through the bound evaluation location', () => {
-    const { root, blueprint } = createTestTree({
-      type: 'object',
-      properties: {
-        flag: { type: 'boolean' },
-        p: {
-          type: 'object',
-          properties: {
-            child: { type: 'string', controls: { active: '#/flag' } },
-          },
-        },
-      },
-    });
-    const gate =
-      blueprint.root.childEntries[1].node.childEntries[0].node.declarations[0]
-        .gates[0];
-    writeFieldNode(
-      root,
-      { flag: true, p: { child: 'yes' } },
-      FieldNodeWriteKind.CallerReplace,
-      WriteOption.Overwrite,
-    );
-    const child = root.__childrenByName__?.p?.__childrenByName__?.child;
-    if (!child) throw new Error('Missing /p/child');
-    expect(
-      getGateRegistry(root.runtime).locate(child, gate).evaluationHostPath,
-    ).toBe('');
-    expect(root.__outputValue__).toEqual({ flag: true, p: { child: 'yes' } });
-  });
-
-  it('SETTLE-045 retains the static p and local L for one occurrence', () => {
-    const { root, blueprint } = createTestTree({
-      type: 'object',
-      properties: {
-        p: {
-          type: 'object',
-          properties: {
-            child: { type: 'string', controls: { active: '#/p' } },
-            extra: { type: 'string', controls: { active: '@' } },
-          },
-        },
-      },
-    });
-    writeFieldNode(
-      root,
-      { p: { child: 'yes' } },
-      FieldNodeWriteKind.CallerReplace,
-      WriteOption.Overwrite,
-    );
-    const p = root.__childrenByName__!.p;
-    const [child, extra] = blueprint.root.childEntries[0].node.childEntries;
-    const registry = getGateRegistry(root.runtime);
-    expect(
-      registry.locate(p, child.declarations[0].gates[0], 'child')
-        .evaluationHostPath,
-    ).toBe('/p');
-    expect(
-      registry.locate(p, extra.declarations[0].gates[0], 'extra')
-        .evaluationHostPath,
-    ).toBe('/p/extra');
-  });
-
-  it('SETTLE-045 memoizes a different L for the second recursive occurrence', () => {
-    const { root, blueprint } = createTestTree({
-      $defs: {
-        loop: {
-          type: 'object',
-          properties: {
-            flag: { type: 'boolean' },
-            next: { $ref: '#/$defs/loop', controls: { active: '../flag' } },
-          },
-        },
-      },
-      $ref: '#/$defs/loop',
-    });
-    writeFieldNode(
-      root,
-      { flag: true, next: { flag: true, next: { flag: false } } },
-      FieldNodeWriteKind.CallerReplace,
-      WriteOption.Overwrite,
-    );
-    const first = blueprint.root.childEntries[1];
-    const nested = root.__childrenByName__!.next;
-    expect(first.node).toBe(nested.blueprintNode);
-    expect(
-      getGateRegistry(root.runtime).locate(
-        root,
-        first.declarations[0].gates[0],
-        'next',
-      ).evaluationHostPath,
-    ).toBe('');
-    const secondGate =
-      nested.blueprintNode.childEntries[1].declarations[0].gates[0];
-    expect(
-      getGateRegistry(root.runtime).locate(nested, secondGate, 'next')
-        .evaluationHostPath,
-    ).toBe('/next');
-    expect(nested.__childrenByName__?.next).toBeDefined();
   });
 
   it('SETTLE-045 recomputes a relocated gate after a later sibling is projected', () => {

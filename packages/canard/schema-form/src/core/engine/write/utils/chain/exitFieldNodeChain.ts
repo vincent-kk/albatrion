@@ -5,7 +5,7 @@ import { FormErrorCode } from '../../../../../errors';
 import type { PendingFormErrorRecord } from '../../../../../errors';
 import type { FieldNodeRecord } from '../../../record';
 import { indexFieldNodeWarning } from '../../../record';
-import { sameValueZero } from '../../../utils/compute/sameValueZero';
+import { publishSettlementEvents, sameModelValue } from '../../../settle';
 import {
   prepareFieldNodeValidation,
   scheduleFieldNodeRevealDrop,
@@ -57,6 +57,8 @@ export const exitFieldNodeChain = <Self extends FieldNodeRecord<Self>>(
     } catch (error) {
       captureChainError(runtime, error);
     }
+    publishSettlementEvents(root);
+    runtime.inputEmissions = undefined;
     runDeliveryWaves(root);
     flushQueuedEvents(
       resolveFieldNodeChainRoot(root, passed),
@@ -100,31 +102,7 @@ export const exitFieldNodeChain = <Self extends FieldNodeRecord<Self>>(
       }
       warnings.clear();
     }
-    const guardRecords = runtime.guardFailureRecords;
-
-    if (guardRecords?.size) {
-      for (const [key, record] of guardRecords) {
-        let hasGuardFailureOccurrence = false;
-        for (
-          let index = 0, count = occurrences.length;
-          index < count;
-          index++
-        ) {
-          const item = occurrences[index];
-
-          if (item.kind === 'record' && item.record === record) {
-            hasGuardFailureOccurrence = true;
-            break;
-          }
-        }
-        if (!hasGuardFailureOccurrence) {
-          pending.push(record);
-        }
-        (runtime.reportedGuardFailures ??= new Set()).add(key);
-      }
-      guardRecords.clear();
-    }
-    const changed = !sameValueZero(
+    const changed = !sameModelValue(
       runtime.chainInitialOutputValue,
       root.__outputValue__,
     );
@@ -238,7 +216,6 @@ export const exitFieldNodeChain = <Self extends FieldNodeRecord<Self>>(
         pending,
         occurrences,
         runtime.chainOrigin ?? 'write',
-        runtime.reportedGuardFailures,
       );
       handlerErrors = deliverChainRecords(
         runtime,

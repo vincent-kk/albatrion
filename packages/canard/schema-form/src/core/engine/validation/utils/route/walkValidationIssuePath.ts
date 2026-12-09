@@ -62,13 +62,12 @@ export const walkValidationIssuePath = <Self extends FieldNodeRecord<Self>>(
 const definesChild = (template: BlueprintNode, key: string): boolean => {
   if (template.kind !== 'array')
     return getDeclaredChildNames(template).has(key);
-  return (
-    isCanonicalArrayIndex(key) &&
-    Boolean(
-      template.item ||
-        template.itemCandidates?.length ||
-        template.prefixItems?.[Number(key)] ||
-        template.prefixItemCandidates?.[Number(key)]?.length,
-    )
+  if (!isCanonicalArrayIndex(key)) return false;
+  template.materializeChildren?.();
+  return Boolean(
+    template.item ||
+      template.itemCandidates?.length ||
+      template.prefixItems?.[Number(key)] ||
+      template.prefixItemCandidates?.[Number(key)]?.length,
   );
 };

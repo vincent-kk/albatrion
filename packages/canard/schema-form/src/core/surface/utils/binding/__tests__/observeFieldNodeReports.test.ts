@@ -70,7 +70,7 @@ it('ERROR-113 retains the core reporter scope after a nested binding delivery', 
   });
   mountFieldNode(root, 'invalid');
   expect(failures).toBe(1);
-  expect(root.value).toBe('invalid');
+  expect(root.value).toBe(undefined);
   root.setValue(3);
   expect(root.value).toBe(3);
 });

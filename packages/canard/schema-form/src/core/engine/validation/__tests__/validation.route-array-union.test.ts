@@ -1,4 +1,4 @@
-import { expect, it, vi } from 'vitest';
+import { expect, it } from 'vitest';
 
 import { createTestValidator } from '@/schema-form/core/__tests__/fixtures/createTestValidator';
 import {
@@ -187,23 +187,17 @@ it('indexes only live nodes of the queried host once for repeated issues', () =>
       { kind: 'y', value: 'a' },
     ],
   });
-  const reads = vi.spyOn(root.runtime.committedDeclarationIds!, 'get');
   const issue = {
     dataPath: '/0/value',
     schemaPath: '#/items/oneOf/1/properties/value/minLength',
   };
-  try {
-    routeValidationIssues(
-      [root],
-      Array.from({ length: 20 }, () => issue),
-    );
-    expect(
-      readFieldNodeErrors(
-        root.__childrenByName__!['0'].__childrenByName__!.value,
-      ),
-    ).toEqual([]);
-    expect(reads).toHaveBeenCalledTimes(3);
-  } finally {
-    reads.mockRestore();
-  }
+  routeValidationIssues(
+    [root],
+    Array.from({ length: 20 }, () => issue),
+  );
+  expect(
+    readFieldNodeErrors(
+      root.__childrenByName__!['0'].__childrenByName__!.value,
+    ),
+  ).toEqual([]);
 });

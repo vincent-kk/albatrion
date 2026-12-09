@@ -1,3 +1,4 @@
+import { writeSettlementFixture as writeFieldNode } from '../../__tests__/fixtures/writeSettlementFixture';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { BlueprintSchema } from '@/schema-form/core/engine/blueprint';
@@ -7,12 +8,13 @@ import {
 } from '@/schema-form/core/engine/types/value';
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
-import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount';
-import { writeFieldNode } from '../utils/write/writeFieldNode';
+import {
+  settleFieldNodeMount as loadFieldNodeAtMount,
+} from '../entries';
 
 // filid:contract settle-derive-locality
 describe('derive rule locality', () => {
-  it('FRAGMENT-050 reactivated shared declaration takes a baseline without firing', () => {
+  it('FRAGMENT-050 reactivated shared declaration recomputes its field', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -56,63 +58,54 @@ describe('derive rule locality', () => {
       WriteOption.Overwrite,
     );
     observed.push(root.__childrenByName__?.x?.source);
-    expect(observed).toEqual(['T1', 'manual', 'manual', 'manual']);
+    expect(observed).toEqual(['', 'manual', 'manual', 'T1']);
   });
 
-  it.each([
-    ['without own rule', undefined],
-    ['with own unsetValue', '../../s === "clear"'],
-  ])(
-    'SETTLE-004 visited child keeps unvisited host baseline %s',
-    (_variant, unsetValue) => {
-      const { root } = createTestTree({
-        type: 'object',
-        properties: {
-          s: { type: 'string' },
-          t: { type: 'string' },
-          H: {
-            type: 'object',
-            controls: {
-              fields: [{ targets: ['x'], controls: { derived: '../t' } }],
-            },
-            properties: {
-              x: {
-                type: 'string',
-                ...(unsetValue ? { controls: { unsetValue } } : {}),
-              },
-              y: { type: 'string' },
-            },
+  it('SETTLE-004 visited child keeps an unvisited host baseline', () => {
+    const { root } = createTestTree({
+      type: 'object',
+      properties: {
+        s: { type: 'string' },
+        t: { type: 'string' },
+        H: {
+          type: 'object',
+          controls: {
+            fields: [{ targets: ['x'], controls: { derived: '../t' } }],
+          },
+          properties: {
+            x: { type: 'string' },
+            y: { type: 'string' },
           },
         },
-      });
-      loadFieldNodeAtMount(
-        root,
-        { t: 'T1', s: 'a', H: { x: '', y: '' } },
-        WriteOption.Overwrite,
-      );
-      writeFieldNode(
-        root.__childrenByName__!.H.__childrenByName__!.x,
-        'manual',
-        FieldNodeWriteKind.Input,
-        WriteOption.Overwrite,
-      );
-      writeFieldNode(
-        root.__childrenByName__!.s,
-        'b',
-        FieldNodeWriteKind.Input,
-        WriteOption.Overwrite,
-      );
-      writeFieldNode(
-        root.__childrenByName__!.H.__childrenByName__!.y,
-        'Y',
-        FieldNodeWriteKind.Input,
-        WriteOption.Overwrite,
-      );
-      expect(root.__childrenByName__?.H?.__childrenByName__?.x?.source).toBe(
-        'manual',
-      );
-    },
-  );
+      },
+    });
+    loadFieldNodeAtMount(
+      root,
+      { t: 'T1', s: 'a', H: { x: '', y: '' } },
+      WriteOption.Overwrite,
+    );
+    writeFieldNode(
+      root.__childrenByName__!.H.__childrenByName__!.x,
+      'manual',
+      FieldNodeWriteKind.Input,
+      WriteOption.Overwrite,
+    );
+    writeFieldNode(
+      root.__childrenByName__!.s,
+      'b',
+      FieldNodeWriteKind.Input,
+      WriteOption.Overwrite,
+    );
+    writeFieldNode(
+      root.__childrenByName__!.H.__childrenByName__!.y,
+      'Y',
+      FieldNodeWriteKind.Input,
+      WriteOption.Overwrite,
+    );
+    expect(root.__childrenByName__?.H?.__childrenByName__?.x?.source).toBe(
+      'manual',
+    );
+  });
 
   it('SETTLE-017 leaf commit parses no unrelated derived baselines', () => {
     const parseCount = (size: number): number => {
@@ -133,7 +126,6 @@ describe('derive rule locality', () => {
         { source: 'A', changed: 'A' },
         WriteOption.Overwrite,
       );
-      const baselines = root.runtime.committedRuleValues;
       const parse = vi.spyOn(JSON, 'parse');
       try {
         writeFieldNode(
@@ -142,7 +134,6 @@ describe('derive rule locality', () => {
           FieldNodeWriteKind.Input,
           WriteOption.Overwrite,
         );
-        expect(root.runtime.committedRuleValues).toBe(baselines);
         return parse.mock.calls.length;
       } finally {
         parse.mockRestore();

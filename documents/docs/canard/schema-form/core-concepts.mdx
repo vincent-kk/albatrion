@@ -7,7 +7,11 @@ sidebar_position: 3
 
 ## Shape, interpretation, validation {#shape-value-validation}
 
-The form engine builds fields from participating declarations. Constraints such as `minimum` and `minItems` belong to the validator: they do not clamp every write or manufacture array data. Type interpretation can convert a value when the conversion is unambiguous. An ambiguous or unconvertible value remains a misfit for the consumer and validator to handle.
+The form builds fields from the participating declarations. A field reads the stored value if its selected types accept it. For a non-matching finite number or boolean, a field that accepts strings reads the value as text. Number and integer fields read numeric text and booleans, with `true` reading as 1 and `false` as 0. Boolean fields read `'true'`, `'false'`, 1, and 0 (including -0). The order of selected types has no effect. A conversion keeps the stored value and leaves `isMisfit` off.
+
+While a field holds an unread source, its input receives `misfit: true` and `value: undefined` for a terminal field or the composed `value` for a branch field. The reading feeds `onChange`, `getValue()` and validation after [output rules](./schema-reference#value-states) apply. Unread sources include `'unknown'` at a number field, an object or a Date at a string field, and `null` at a non-nullable object or array. The stored value can become readable again if a condition widens the same field's types. An effective write of an accepted value replaces the unread source and clears `node.isMisfit`. A [non-nullable scalar array item holding `null`](./schema-reference#empty-array-items) is the empty-item exception.
+
+Reading follows the validator's `type` condition with the scalar conversions above and one other difference. An `integer` field reads any finite number, including fractions. The validator can still report a `type` issue for a fraction. Constraints such as `enum`, `required`, `minimum` and `minItems` are judged by the validator on the resulting output.
 
 Choose between the [active and visible controls](./schema-reference#controls) for existence and display, then consult [validation visibility](./validation#visibility) for issue routing and presentation.
 
@@ -17,10 +21,12 @@ Choose between the [active and visible controls](./schema-reference#controls) fo
 | ------------------------------------------------ | ------------------------------------------------------------------------------- |
 | StringNode / NumberNode / BooleanNode / NullNode | Terminal values; integer uses NumberNode                                        |
 | ObjectNode / ArrayNode                           | Child nodes in branch strategy, or one whole-value input in terminal strategy   |
-| UnionNode                                        | Terminal node for multiple non-null kinds                                       |
+| UnionNode                                        | Branch or terminal node for multiple non-null kinds                                       |
 | VirtualNode                                      | Synthetic branch grouping existing sibling properties through `options.virtual` |
 
-Virtual nodes are layout groups, not conditional branches. Object/array strategy follows explicit `options.terminal` first, then a component in `presentation.FieldInput`, then branch strategy. See [strategy invariants](./schema-reference#terminal-strategy).
+Virtual nodes are layout groups, not conditional branches. Selected declarations can switch an object or array between child fields and one whole-value input. Recheck `node.strategy` after a write that can change selection. A union can use the branch strategy when its type list includes object with declared `properties` or array with declared `items` or `prefixItems`. Its `type` stays `union` as the value changes. The default input renders live `ChildFields` when available and uses the text fallback otherwise. Switch kinds with `setValue` or a custom input. See [strategy invariants](./schema-reference#terminal-strategy).
+
+The text fallback stores each readable edit as typed and sends `undefined` when cleared. An unread draft stays in the box until blur. A change to the accepted types sends no input write. For example, typing `2` while only numbers are accepted stores `'2'` and reads the number 2. If another field widens the accepted types to include strings, the reading becomes `'2'` and the input remounts once. If `'1'` is stored in a field that reads it as a number and only booleans become accepted, the same source becomes unread and `isMisfit` turns on until the number kind returns.
 
 ## Array data and array UI {#arrays}
 

@@ -300,7 +300,7 @@ export function createCorpusScene(
     };
     properties.cleared = {
       type: 'string',
-      controls: { unsetValue: '../n < 0' },
+      controls: { active: '../n >= 0', unsetOnInactive: true },
     };
     properties.fallback = {
       type: 'string',

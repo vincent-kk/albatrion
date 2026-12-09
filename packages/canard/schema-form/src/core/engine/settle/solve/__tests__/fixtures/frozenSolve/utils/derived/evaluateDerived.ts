@@ -1,0 +1,131 @@
+// Frozen from 5d8267fd8 for the independent Solve oracle.
+import { FormErrorCode, SchemaFormError } from '@/schema-form/errors';
+import {
+  PointerOperator,
+  appendSegment,
+  readPointerSegment,
+} from '@/schema-form/helpers/jsonPointer';
+
+import { fillProtectedValue } from '../../../../../../utils/loadProtection/fillProtectedValue';
+import { isLoadScope } from '../../../../../../utils/loadProtection/isLoadScope';
+import { readProtectedValue } from '../../../../../../utils/loadProtection/readProtectedValue';
+import { readOutput } from '../../../../../../utils/readings/readOutput';
+import { sameModelValue } from '../../../../../../utils/readings/sameModelValue';
+import {
+  CYCLIC_INPUT,
+  copyCallerInput,
+} from '../../../../../../utils/writes/copyCallerInput';
+import type { BoundDerived } from '../../../../../types/boundDerived';
+import type { DerivedResult } from '../../../../../types/derivedResult';
+import type { ProjectedField } from '../../../../../types/projectedField';
+import type { ProjectionState } from '../../../../../types/projectionState';
+import { findProjectedField } from '../projection/findProjectedField';
+import { readProjectedProtectionTypes } from '../projection/readProjectedProtectionTypes';
+import { isAtOrBelow } from '../selection/isAtOrBelow';
+import { evaluateTupleElement } from './evaluateTupleElement';
+
+/**
+ * Evaluate the winning stale formula with incoming memory held fixed.
+ * @param state - Input staleness facts and local registers
+ * @param rule - Bound authored formula occurrence
+ * @param root - Complete current provisional projection
+ * @returns Register value, no register for an unselected formula, or a held failure
+ */
+export const evaluateDerived = (
+  state: ProjectionState,
+  rule: BoundDerived,
+  root: ProjectedField,
+): DerivedResult | undefined => {
+  const field = findProjectedField(root, rule.pointer);
+  if (
+    field?.source.slot !== rule.source.slot ||
+    field.derivedChoice?.schemaPath !== rule.expression.schemaPath
+  )
+    return undefined;
+  const { input } = state;
+  const read = (path: string): unknown =>
+    readPointerSegment(path, 0) === PointerOperator.Context
+      ? input.context
+      : readOutput(root.output, path);
+  const key = {
+    declaration: rule.expression.schemaPath,
+    inputs: rule.reads.map(read),
+  };
+  const instance = field.source.instance;
+  const { strategy } = field;
+  const held = { key, value: field.held, isFormula: false, strategy };
+  const stale =
+    instance === undefined ||
+    !input.previouslyLiveInstances.has(instance) ||
+    !sameModelValue(input.memory.get(instance)?.derivedKey, key) ||
+    input.invalidatedAncestors.some((path) => {
+      const pointer = path.reduce<string>(appendSegment, '');
+      return pointer !== field.pointer && isAtOrBelow(pointer, field.pointer);
+    });
+  const load = isLoadScope(field.openingLoad, field.source.path)
+    ? field.openingLoad
+    : isLoadScope(input.load, field.source.path)
+      ? input.load
+      : undefined;
+  const readTypes = readProjectedProtectionTypes(root);
+  const protectedValue = readProtectedValue(load, field.source.path, readTypes);
+  const defersToDefault =
+    !input.disableAutomaticWrites &&
+    load !== undefined &&
+    protectedValue === undefined &&
+    (instance === undefined || !input.refusedDefaults?.has(instance)) &&
+    field.defaultChoice?.rule.value !== undefined;
+  if (defersToDefault)
+    return {
+      ...held,
+      isInitialHold: true,
+      value: fillProtectedValue(
+        load,
+        field.source.path,
+        undefined,
+        field.template,
+        readTypes,
+      ).value,
+    };
+  if (!stale || input.disableAutomaticWrites) return held;
+  try {
+    const inputs = rule.arguments.map(read);
+    const returned: unknown = rule.element
+      ? evaluateTupleElement(state, rule, rule.element, inputs)
+      : rule.expression.evaluate(inputs);
+    const proposal =
+      protectedValue === undefined
+        ? copyCallerInput(returned, field.template)
+        : undefined;
+    if (proposal === CYCLIC_INPUT)
+      return { ...held, evaluation: { refusedValuePath: field.pointer } };
+    const value =
+      load && proposal !== undefined
+        ? fillProtectedValue(
+            load,
+            field.source.path,
+            proposal,
+            field.template,
+            readTypes,
+          ).value
+        : proposal;
+    return value !== undefined
+      ? { key, value, isFormula: true, evaluation: {}, strategy }
+      : { ...held, evaluation: {} };
+  } catch (cause) {
+    return {
+      ...held,
+      evaluation: {
+        error: new SchemaFormError(
+          FormErrorCode.ExpressionThrew,
+          `Derive expression failed at ${key.declaration}`,
+          {
+            cause,
+            path: rule.reportPointer,
+            schemaPath: key.declaration,
+          },
+        ),
+      },
+    };
+  }
+};

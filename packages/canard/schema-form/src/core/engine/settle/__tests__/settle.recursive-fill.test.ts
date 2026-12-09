@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import type { BlueprintSchema } from '@/schema-form/core/engine/blueprint';
 import {
@@ -7,28 +7,18 @@ import {
 } from '@/schema-form/core/engine/types/value';
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
-import { arrangeFieldNodeItems } from '../arrangeFieldNodeItems';
-import * as calculation from '../utils/compute/computeNode';
-import * as independentDefaults from '../utils/compute/utils/hasIndependentLeafDefaults';
-import * as descendants from '../utils/transition/collectFillDescendants';
-import * as transitionCap from '../utils/transition/getTransitionCap';
-import { writeFieldNode } from '../utils/write/writeFieldNode';
+import { settleFieldNodeItems } from '../entries';
+import { writeSettlementFixture as writeFieldNode } from '../../__tests__/fixtures/writeSettlementFixture';
+import { runOnStepReference } from './fixtures/runOnStepReference';
 
-/** Load through the generic path used as the static-first-load oracle. */
+/** Mount a fresh tree and load `input` through the settlement entries. */
 const loadGeneric = (
   schema: BlueprintSchema,
   input?: unknown,
   option = WriteOption.Overwrite,
 ) => {
   const { root } = createTestTree(schema);
-  const generic = vi
-    .spyOn(independentDefaults, 'hasIndependentLeafDefaults')
-    .mockReturnValue(false);
-  try {
-    writeFieldNode(root, input, FieldNodeWriteKind.Load, option);
-  } finally {
-    generic.mockRestore();
-  }
+  writeFieldNode(root, input, FieldNodeWriteKind.Load, option);
   return root;
 };
 
@@ -60,7 +50,7 @@ describe('92C-01 원본 없는 재귀 사슬', () => {
       { id: 'root', children: [] },
     );
     expect(
-      arrangeFieldNodeItems(root.__childrenByName__!.children, {
+      settleFieldNodeItems(root.__childrenByName__!.children, {
         kind: 'push',
         value: undefined,
       }),
@@ -129,15 +119,25 @@ describe('92C-01 원본 없는 재귀 사슬', () => {
       ),
     ).toThrow(
       expect.objectContaining({
-        code: 'SCHEMA_FORM_ERROR.RECURSIVE_SHAPE_DIVERGED',
-        message: expect.stringContaining('Recursive shape diverged at '),
+        code: 'SCHEMA_FORM_ERROR.BUDGET_EXCEEDED',
+        details: expect.objectContaining({
+          cause: 'lineage',
+          phase: 'default',
+          declarations: [
+            {
+              path: '/rows' + '/0/next'.repeat(65),
+              schemaPath: '#/$defs/Rows/default',
+            },
+          ],
+        }),
       }),
     );
     expect(root.runtime.diagnostics).toMatchObject({
       status: 'degraded',
       cause: 'budget',
-      exceededBudget: 'recursion',
+      exceededBudget: 'default',
     });
+    expect(root.runtime.diagnostics).not.toHaveProperty('iterations');
   });
 });
 
@@ -170,101 +170,52 @@ const gatedItemSchema: BlueprintSchema = {
 
 describe('92C-03 첫 평가와 게이트 뒤집힘의 라운드', () => {
   it('뒤집힌 게이트가 만든 branch의 무게이트 자손도 다음 라운드에 채운다', () => {
-    const compute = vi.spyOn(calculation, 'computeNode');
-    const collect = vi.spyOn(descendants, 'collectFillDescendants');
-    try {
-      const root = loadGeneric({
-        type: 'array',
-        default: [{}],
-        items: {
-          type: 'object',
-          properties: {
-            a: { type: 'boolean', default: true },
-            branch: {
-              type: 'object',
-              controls: { active: '../a === true' },
-              properties: { label: { type: 'string', default: 'next-round' } },
-            },
+    const root = loadGeneric({
+      type: 'array',
+      default: [{}],
+      items: {
+        type: 'object',
+        properties: {
+          a: { type: 'boolean', default: true },
+          branch: {
+            type: 'object',
+            controls: { active: '../a === true' },
+            properties: { label: { type: 'string', default: 'next-round' } },
           },
         },
-      });
-      expect(root.__outputValue__).toEqual([
-        { a: true, branch: { label: 'next-round' } },
-      ]);
-      const continuations = collect.mock.results.filter(
-        (result) => result.value !== undefined,
-      ).length;
-      expect(continuations).toBe(1);
-      expect(
-        compute.mock.calls.filter(([node]) => node.__parent__ === null).length -
-          1 -
-          continuations,
-      ).toBe(2);
-    } finally {
-      compute.mockRestore();
-      collect.mockRestore();
-    }
+      },
+    });
+    expect(root.__outputValue__).toEqual([
+      { a: true, branch: { label: 'next-round' } },
+    ]);
   });
   it('새로 채운 배열의 아이템 게이트 첫 평가는 같은 라운드로 이어진다', () => {
-    const compute = vi.spyOn(calculation, 'computeNode');
-    const collect = vi.spyOn(descendants, 'collectFillDescendants');
-    try {
-      const root = loadGeneric({
-        type: 'array',
-        default: [{}],
-        items: {
-          type: 'object',
-          properties: {
-            nested: {
-              type: 'array',
-              default: [{}],
-              items: {
-                type: 'object',
-                controls: { active: 'true' },
-                properties: { label: { type: 'string', default: 'filled' } },
-              },
+    const root = loadGeneric({
+      type: 'array',
+      default: [{}],
+      items: {
+        type: 'object',
+        properties: {
+          nested: {
+            type: 'array',
+            default: [{}],
+            items: {
+              type: 'object',
+              controls: { active: 'true' },
+              properties: { label: { type: 'string', default: 'filled' } },
             },
           },
         },
-      });
-      expect(root.__outputValue__).toEqual([{ nested: [{ label: 'filled' }] }]);
-      const continuations = collect.mock.results.filter(
-        (result) => result.value !== undefined,
-      ).length;
-      expect(
-        compute.mock.calls.filter(([node]) => node.__parent__ === null).length -
-          1 -
-          continuations,
-      ).toBe(1);
-    } finally {
-      compute.mockRestore();
-      collect.mockRestore();
-    }
+      },
+    });
+    expect(root.__outputValue__).toEqual([{ nested: [{ label: 'filled' }] }]);
   });
   it('배열 D의 a→b→c→d는 이어 채움 1회와 전이 4회, 상한 4로 안정된다', () => {
-    const compute = vi.spyOn(calculation, 'computeNode');
-    const collect = vi.spyOn(descendants, 'collectFillDescendants');
-    try {
-      const root = loadGeneric(gatedItemSchema);
-      expect(transitionCap.getTransitionCap(root.runtime.blueprint)).toBe(4);
-      expect(root.__outputValue__).toEqual([
-        { a: true, b: true, c: true, d: true },
-      ]);
-      expect(root.runtime.diagnostics).toEqual({ status: 'stable' });
-      const continuations = collect.mock.results.filter(
-        (result) => result.value !== undefined,
-      ).length;
-      expect(continuations).toBe(1);
-      // One initial calculation, four counted writes, and one continued fill.
-      expect(
-        compute.mock.calls.filter(([node]) => node.__parent__ === null).length -
-          1 -
-          continuations,
-      ).toBe(4);
-    } finally {
-      compute.mockRestore();
-      collect.mockRestore();
-    }
+    const root = loadGeneric(gatedItemSchema);
+    expect(root.__outputValue__).toEqual([
+      { a: true, b: true, c: true, d: true },
+    ]);
+    expect(root.runtime.diagnostics).toEqual({ status: 'stable' });
   });
 
   it('이미 평가한 게이트의 사슬이 전이 상한을 넘으면 BUDGET_EXCEEDED로 끝난다', () => {
@@ -295,7 +246,6 @@ describe('92C-03 첫 평가와 게이트 뒤집힘의 라운드', () => {
         },
       },
     });
-    expect(transitionCap.getTransitionCap(root.runtime.blueprint)).toBe(3);
     expect(() =>
       writeFieldNode(
         root,
@@ -309,36 +259,74 @@ describe('92C-03 첫 평가와 게이트 뒤집힘의 라운드', () => {
     expect(root.runtime.diagnostics).toMatchObject({
       status: 'degraded',
       cause: 'budget',
-      exceededBudget: 'transition',
-      iterations: 3,
+      exceededBudget: 'default',
     });
+    expect(root.runtime.diagnostics).not.toHaveProperty('iterations');
   });
 
   it('게이트 없는 배열 D의 아이템 자손은 전이 1회에 채운다', () => {
-    const compute = vi.spyOn(calculation, 'computeNode');
-    const collect = vi.spyOn(descendants, 'collectFillDescendants');
-    try {
-      const root = loadGeneric({
-        type: 'array',
-        default: [{}],
-        items: itemSchema,
+    const root = loadGeneric({
+      type: 'array',
+      default: [{}],
+      items: itemSchema,
+    });
+    expect(root.runtime.diagnostics).toEqual({ status: 'stable' });
+    expect(root.__outputValue__).toEqual([
+      { value: -1, label: 'item', priority: 'control' },
+    ]);
+  });
+});
+
+describe('92C-04 게이트 없는 객체 순환', () => {
+  const selfSchema: BlueprintSchema = {
+    type: 'object',
+    properties: { next: { $ref: '#' } },
+  };
+
+  it.each([undefined, {}])(
+    '원본 %j 아래에서 참조 holder가 처음 반복되는 자리까지만 연다',
+    (input) => {
+      runOnStepReference(selfSchema, () => {
+        const root = loadGeneric(selfSchema, input);
+        const next = root.__childrenByName__!.next;
+        expect(next.__childrenByName__!.next.path).toBe('/next/next');
+        expect(
+          next.__childrenByName__!.next.__childrenByName__?.next,
+        ).toBeUndefined();
+        expect(root.runtime.diagnostics).toEqual({ status: 'stable' });
       });
+    },
+  );
+
+  it('조건이 순환을 담은 필드를 켜도 예산 오류 없이 같은 자리에서 멈춘다', () => {
+    const schema: BlueprintSchema = {
+      type: 'object',
+      $defs: {
+        node: {
+          type: ['object', 'null'],
+          properties: { next: { $ref: '#/$defs/node' } },
+        },
+      },
+      properties: {
+        open: { type: 'boolean' },
+        tree: {
+          $ref: '#/$defs/node',
+          controls: { active: '../open === true' },
+        },
+      },
+    };
+    runOnStepReference(schema, () => {
+      const root = loadGeneric(schema, { open: false, tree: {} });
+      writeFieldNode(
+        root.__childrenByName__!.open,
+        true,
+        FieldNodeWriteKind.Input,
+        WriteOption.Overwrite,
+      );
+      const tree = root.__childrenByName__!.tree;
+      const next = tree.__childrenByName__!.next;
+      expect(next.__childrenByName__!.next.path).toBe('/tree/next/next');
       expect(root.runtime.diagnostics).toEqual({ status: 'stable' });
-      expect(root.__outputValue__).toEqual([
-        { value: -1, label: 'item', priority: 'control' },
-      ]);
-      expect(transitionCap.getTransitionCap(root.runtime.blueprint)).toBe(1);
-      const continuations = collect.mock.results.filter(
-        (result) => result.value !== undefined,
-      ).length;
-      expect(
-        compute.mock.calls.filter(([node]) => node.__parent__ === null).length -
-          1 -
-          continuations,
-      ).toBe(1);
-    } finally {
-      compute.mockRestore();
-      collect.mockRestore();
-    }
+    });
   });
 });

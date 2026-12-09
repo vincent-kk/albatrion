@@ -11,6 +11,7 @@ import { ValidationMode } from '@/schema-form/core/engine/types/state';
 
 import { collectOwnedInlineRecords } from '../../__tests__/fixtures/collectOwnedInlineRecords';
 import { createEffectiveFieldNode } from '../../__tests__/fixtures/createEffectiveFieldNode';
+import { getItemEntry } from '../../__tests__/fixtures/getItemEntry';
 import { blueprint } from '../../blueprint';
 import {
   mergeEffectiveSchema,
@@ -18,7 +19,6 @@ import {
 } from '../../effectiveSchema';
 import type { BlueprintSchema } from '../../types/schema';
 import { getFeatureNodeIndex } from '../../utils/features/getFeatureNodeIndex';
-import { getItemEntry } from '../../utils/itemEntry/getItemEntry';
 import { createBlueprintGate } from '../utils/gates/createBlueprintGate';
 
 /** Module selection matches producer environment selection. */
@@ -27,6 +27,25 @@ const DEVELOPMENT = process.env.NODE_ENV !== 'production';
 describe('owned-inline ownership and protection', () => {
   it('owns every membership in the corpus and gate/expression/virtual/lazy edge cases', () => {
     const extra: BlueprintSchema[] = [
+      {
+        type: 'object',
+        properties: {
+          box: { type: 'object', properties: { x: { type: 'string' } } },
+        },
+        allOf: [
+          {
+            controls: { active: '@.f' },
+            properties: {
+              box: {
+                controls: {
+                  fields: [{ targets: ['x'], controls: { active: '@.on' } }],
+                },
+                properties: { x: { minLength: 1 } },
+              },
+            },
+          },
+        ],
+      },
       {
         type: 'object',
         controls: {
@@ -198,7 +217,6 @@ describe('owned-inline ownership and protection', () => {
     const gate = createBlueprintGate({
       kind: 'active',
       schemaPath: '#/controls/active',
-      hostPath: '',
       condition: true,
     });
     const narrowed = createEffectiveFieldNode(
@@ -235,17 +253,23 @@ describe('owned-inline ownership and protection', () => {
     };
     const right = { style: { padding: 2, deep: { right: 2 } } };
     const authoredStyle = { border: 'none' };
+    const presentation = { FieldInputProps: right };
+    class LaterOptions {
+      FieldInputProps = right;
+    }
     const schema = {
       type: 'string',
-      options: { virtual: {} },
+      options: { virtual: {}, FieldInputProps: left, borrowed: authoredStyle },
       presentation: { FieldInputProps: left, borrowed: authoredStyle },
-      allOf: [{ presentation: { FieldInputProps: right } }],
+      allOf: [{ options: new LaterOptions(), presentation }],
     };
     const result = mergeEffectiveSchema(blueprint(schema).root, []);
     const publicSchema = result.schema as Record<string, any>;
     expect(Object.isFrozen(publicSchema.options)).toBe(true);
-    expect(Object.isFrozen(publicSchema.presentation)).toBe(true);
-    const props = publicSchema.presentation.FieldInputProps;
+    expect(publicSchema.presentation).toBe(presentation);
+    expect(Object.isFrozen(publicSchema.presentation)).toBe(false);
+    expect(publicSchema.options.borrowed).toBe(authoredStyle);
+    const props = publicSchema.options.FieldInputProps;
     for (const value of [props, props.style, props.style.deep])
       expect(Object.isFrozen(value)).toBe(true);
     expect(props.element).toBe(element);
@@ -271,14 +295,12 @@ describe('owned-inline ownership and protection', () => {
     const parent = createBlueprintGate({
       kind: 'active',
       schemaPath: '#',
-      hostPath: '',
       condition: '../enabled',
     });
     const appliesWhen = [parent];
     const gate = createBlueprintGate({
       kind: 'active',
       schemaPath: '#/children',
-      hostPath: '',
       condition: false,
       appliesWhen,
     });

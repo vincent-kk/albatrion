@@ -132,11 +132,14 @@ it.each(CASES)(
     const oldItem = root.find('/o/list/0')!;
     const resolver = vi.fn(() => 'resolved');
     root.find('/o/y')!.onInactive(resolver);
+    const budgetError = expect.objectContaining({
+      code: FormErrorCode.BudgetExceeded,
+    });
     expect(() => writeRetainedBudgetInputs(root, call)).toThrowError(
-      expect.objectContaining({ code: FormErrorCode.BudgetExceeded }),
+      budgetError,
     );
     expect(secondRevival).toHaveBeenCalledOnce();
-    expect(resolver).not.toHaveBeenCalled();
+    expect(resolver).toHaveBeenCalledTimes(call === 'merge' ? 0 : 1);
     expect(root.value).toEqual({
       on: false,
       caller: 'kept',
@@ -147,12 +150,24 @@ it.each(CASES)(
       Object.fromEntries(
         root.inactiveValues.map(({ path, value }) => [path, value]),
       ),
-    ).toEqual({ '/o/y': 'old', '/o/list': ['list0'], '/o/held': 'held0' });
+    ).toEqual(
+      call === 'merge'
+        ? { '/o/y': 'old', '/o/list': ['list0'], '/o/held': 'held0' }
+        : {
+            '/o/y': 'revived',
+            '/o/list': ['new', 'extra'],
+            '/o/held': 'held1',
+          },
+    );
     expect(oldItem.isActive).toBe(false);
     expect(oldItem.path).toBe('/o/list/0');
     expect(oldItem.value).toBe('list0');
-    root.setValue({ on: true }, WriteOption.Merge);
-    expect(root.find('/o/list/0')?.value).toBe('list0');
+    const reopen = () => root.setValue({ on: true }, WriteOption.Merge);
+    if (call === 'merge') expect(reopen).not.toThrow();
+    else expect(reopen).toThrowError(budgetError);
+    expect(root.find('/o/list/0')?.value).toBe(
+      call === 'merge' ? 'list0' : 'new',
+    );
     expect(root.find('/o/list/0')).not.toBe(oldItem);
   },
 );

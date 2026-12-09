@@ -48,35 +48,33 @@ it.each(['batch', 'nested batch', 'sequential'] as const)(
   },
 );
 
-it.each(['identity updater', 'empty string'] as const)(
-  'an unrelated batch write and %s keep an initially null object',
-  (operation) => {
-    const ref = createRef<FormHandle>();
-    render(
-      <Form
-        ref={ref}
-        jsonSchema={{
-          type: 'object',
-          properties: {
-            other: { type: 'boolean' },
-            o: {
-              type: ['object', 'null'],
-              properties: { n: { type: 'string' } },
-            },
+it('settles an unrelated batch write while a child below an initially null object has no handle', () => {
+  const ref = createRef<FormHandle>();
+  render(
+    <Form
+      ref={ref}
+      jsonSchema={{
+        type: 'object',
+        properties: {
+          other: { type: 'boolean' },
+          o: {
+            type: ['object', 'null'],
+            properties: { n: { type: 'string' } },
           },
-        }}
-        defaultValue={{ other: false, o: null }}
-        validationMode={ValidationMode.None}
-      />,
-    );
-    act(() =>
-      ref.current!.node!.batch(() => {
-        ref.current!.findNode('/other')!.setValue(true);
-        const n = ref.current!.findNode('/o/n')!;
-        if (operation === 'empty string') n.setValue('');
-        else n.setValue((v: unknown) => v);
-      }),
-    );
-    expect(ref.current!.getValue()).toEqual({ other: true, o: null });
-  },
-);
+        },
+      }}
+      defaultValue={{ other: false, o: null }}
+      validationMode={ValidationMode.None}
+    />,
+  );
+  let child: unknown;
+  act(() =>
+    ref.current!.node!.batch(() => {
+      ref.current!.findNode('/other')!.setValue(true);
+      child = ref.current!.findNode('/o/n');
+    }),
+  );
+  expect(child).toBeNull();
+  expect(ref.current!.findNode('/o/n')).toBeNull();
+  expect(ref.current!.getValue()).toEqual({ other: true, o: null });
+});

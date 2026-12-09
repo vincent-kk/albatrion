@@ -22,9 +22,12 @@ import { readFieldNodeRevision } from '../utils/read/readFieldNodeRevision';
 import { subscribeFieldNode } from '../utils/read/subscribeFieldNode';
 import { getDispatchChild } from './fixtures/getDispatchChild';
 
+/** Revision channel consumed by the input binding. */
+const REFRESH = FieldNodeEventType.RequestRefresh;
+
 describe('binding input entries', () => {
   it('REACT-009 later partial ancestor writes preserve untouched input provenance', () => {
-    const { root, runtime } = createDispatchTree({
+    const { root } = createDispatchTree({
       type: 'object',
       properties: {
         input: { type: 'string' },
@@ -33,6 +36,9 @@ describe('binding input entries', () => {
     });
     dispatchMount(root, { input: 'old', other: 'old' });
     const input = getDispatchChild(root, 'input');
+    const other = getDispatchChild(root, 'other');
+    const inputRevision = readFieldNodeRevision(input, REFRESH);
+    const otherRevision = readFieldNodeRevision(other, REFRESH);
     const listener = vi.fn();
     subscribeFieldNode(input, listener);
     dispatchBatch(root, () => {
@@ -43,12 +49,12 @@ describe('binding input entries', () => {
     expect(
       listener.mock.calls[0][0].options[FieldNodeEventType.UpdateValue],
     ).toEqual({ source: FieldNodeWriteKind.Input });
-    expect(runtime.refreshTargets?.has(input.path)).toBe(false);
-    expect(runtime.refreshTargets?.has('/other')).toBe(true);
+    expect(readFieldNodeRevision(input, REFRESH)).toBe(inputRevision);
+    expect(readFieldNodeRevision(other, REFRESH)).toBe(otherRevision + 1);
   });
 
   it('REACT-009 mixed batch keeps each final write source and only excludes input targets', () => {
-    const { root, runtime } = createDispatchTree({
+    const { root } = createDispatchTree({
       type: 'object',
       properties: {
         input: { type: 'string' },
@@ -58,6 +64,8 @@ describe('binding input entries', () => {
     dispatchMount(root, { input: 'old', caller: 'old' });
     const input = getDispatchChild(root, 'input');
     const caller = getDispatchChild(root, 'caller');
+    const inputRevision = readFieldNodeRevision(input, REFRESH);
+    const callerRevision = readFieldNodeRevision(caller, REFRESH);
     const listener = vi.fn();
     subscribeFieldNode(input, listener);
     dispatchBatch(root, () => {
@@ -67,8 +75,8 @@ describe('binding input entries', () => {
     expect(
       listener.mock.calls[0][0].options[FieldNodeEventType.UpdateValue],
     ).toEqual({ source: FieldNodeWriteKind.Input });
-    expect(runtime.refreshTargets?.has(input.path)).toBe(false);
-    expect(runtime.refreshTargets?.has(caller.path)).toBe(true);
+    expect(readFieldNodeRevision(input, REFRESH)).toBe(inputRevision);
+    expect(readFieldNodeRevision(caller, REFRESH)).toBe(callerRevision + 1);
     dispatchBatch(root, () => {
       dispatchWriteInput(input, 'typed again');
       dispatchSetValue(input, 'replaced');
@@ -76,15 +84,16 @@ describe('binding input entries', () => {
     expect(
       listener.mock.lastCall![0].options[FieldNodeEventType.UpdateValue],
     ).toEqual({ source: FieldNodeWriteKind.CallerReplace });
-    expect(runtime.refreshTargets?.has(input.path)).toBe(true);
+    expect(readFieldNodeRevision(input, REFRESH)).toBe(inputRevision + 1);
   });
 
   it('WRITE-083 finish in a batch trims the pending input and preserves automatic source', () => {
-    const { root, runtime } = createDispatchTree({
+    const { root } = createDispatchTree({
       type: 'string',
       options: { trim: true },
     });
     dispatchMount(root, ' old ');
+    const revision = readFieldNodeRevision(root, REFRESH);
     const listener = vi.fn();
     subscribeFieldNode(root, listener);
     dispatchBatch(root, () => {
@@ -95,7 +104,7 @@ describe('binding input entries', () => {
     expect(
       listener.mock.calls[0][0].options[FieldNodeEventType.UpdateValue],
     ).toEqual({ source: FieldNodeWriteKind.Automatic });
-    expect(runtime.refreshTargets?.has('')).toBe(true);
+    expect(readFieldNodeRevision(root, REFRESH)).toBe(revision + 1);
   });
 
   it('REACT-010 marked input groups value, external-error clearing and edited in one commit', () => {
@@ -111,7 +120,7 @@ describe('binding input entries', () => {
   });
 
   it('REACT-009 input source excludes its target but refreshes derived peers', () => {
-    const { root, runtime } = createDispatchTree({
+    const { root } = createDispatchTree({
       type: 'object',
       properties: {
         input: { type: 'string' },
@@ -122,34 +131,32 @@ describe('binding input entries', () => {
     dispatchMount(root, { input: 'old', kept: 'same' });
     const input = getDispatchChild(root, 'input');
     const copy = getDispatchChild(root, 'copy');
+    const kept = getDispatchChild(root, 'kept');
     const listener = vi.fn();
     subscribeFieldNode(input, listener);
-    const refresh = readFieldNodeRevision(
-      input,
-      FieldNodeEventType.RequestRefresh,
-    );
+    const inputRevision = readFieldNodeRevision(input, REFRESH);
+    const copyRevision = readFieldNodeRevision(copy, REFRESH);
+    const keptRevision = readFieldNodeRevision(kept, REFRESH);
     dispatchWriteInput(input, 'new');
     expect(
       listener.mock.calls[0][0].options[FieldNodeEventType.UpdateValue],
     ).toEqual({ source: FieldNodeWriteKind.Input });
-    expect(
-      readFieldNodeRevision(input, FieldNodeEventType.RequestRefresh),
-    ).toBe(refresh);
-    expect(runtime.refreshTargets?.has(input.path)).toBe(false);
-    expect(runtime.refreshTargets?.has(copy.path)).toBe(true);
-    expect(runtime.refreshTargets?.has('/kept')).toBe(false);
+    expect(readFieldNodeRevision(input, REFRESH)).toBe(inputRevision);
+    expect(readFieldNodeRevision(copy, REFRESH)).toBe(copyRevision + 1);
+    expect(readFieldNodeRevision(kept, REFRESH)).toBe(keptRevision);
   });
 
   it('REACT-009 batch preserves input source and Refresh exclusion', () => {
-    const { root, runtime } = createDispatchTree({ type: 'string' });
+    const { root } = createDispatchTree({ type: 'string' });
     dispatchMount(root, 'old');
+    const revision = readFieldNodeRevision(root, REFRESH);
     const listener = vi.fn();
     subscribeFieldNode(root, listener);
     dispatchBatch(root, () => dispatchWriteInput(root, 'new'));
     expect(
       listener.mock.calls[0][0].options[FieldNodeEventType.UpdateValue],
     ).toEqual({ source: FieldNodeWriteKind.Input });
-    expect(runtime.refreshTargets?.size).toBe(0);
+    expect(readFieldNodeRevision(root, REFRESH)).toBe(revision);
   });
 
   it('WRITE-083 finish trims automatically without clearing errors or edited and refreshes input', () => {

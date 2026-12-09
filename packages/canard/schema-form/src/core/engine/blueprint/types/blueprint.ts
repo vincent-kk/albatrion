@@ -10,7 +10,6 @@ import type { ChildControlKey } from '../../types/controls';
 import type { BlueprintNode, SchemaFragment } from './node';
 import type { SchemaResourceIndex } from './references';
 import type { BlueprintSchema } from './schema';
-import type { FixedFirstLoadPlan } from './staticFirstLoad';
 
 /** Renderer-independent diagnostic data suitable for an optional collector. */
 export interface BlueprintDiagnostic {
@@ -26,10 +25,6 @@ export interface BlueprintDiagnostic {
 
 /** Immutable result of analyzing one authored root. */
 export interface Blueprint {
-  /** Separate mount-only fixed-membership proof; absence requires ordinary load. */
-  readonly fixedFirstLoadPlan?: FixedFirstLoadPlan;
-  /** Compiler-only creation fact, retained across derived-record resets. */
-  readonly isStaticFirstLoadEligible?: boolean;
   /** Independent absence proofs over every authored position declaration collection reaches. */
   readonly capabilities: {
     /** Reused or recursive templates require live dependency occurrence binding. */
@@ -71,6 +66,10 @@ export interface Blueprint {
 
 /** Conservative static bounds shared by feature passes for one blueprint. */
 export interface BlueprintFeatureNodeIndex {
+  /** Templates whose own field declarations can supply a derived value. */
+  readonly derivedNodes: ReadonlySet<number>;
+  /** Static child exclusions, with null denoting the repeated array tail. */
+  readonly getDerivedChildren: (host: BlueprintNode) => ReadonlySet<string | number | null>;
   /** Templates whose own declarations can change local state keys. */
   readonly stateKeyNodes: ReadonlySet<number>;
   /** Parent templates and direct child names addressed by state control layers. */

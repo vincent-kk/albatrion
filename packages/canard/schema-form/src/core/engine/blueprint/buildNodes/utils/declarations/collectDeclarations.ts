@@ -14,7 +14,10 @@ import type {
 import type { BlueprintGate, PropertyDeclaration } from '../../../types/node';
 import { readAllowedTypes } from '../../../utils/allowedTypes/readAllowedTypes';
 import { readSchemaObject } from '../../../utils/analyze/readSchemaObject';
+import { collectFieldActiveGates } from '../gates/collectFieldActiveGates';
 import { createBlueprintGate } from '../gates/createBlueprintGate';
+import { inferLiteralTypes } from '../nodeTypes/inferLiteralTypes';
+import { inferStructureTypes } from '../nodeTypes/inferStructureTypes';
 import { resolveReference } from '../references/resolveReference';
 import { getResourceIndex } from '../references/resources/getResourceIndex';
 import { collectSchemaCapabilities } from './collectSchemaCapabilities';
@@ -68,28 +71,20 @@ export const collectDeclarations = (
   );
   validateSchemaOptions(context, schema.options, input.schemaPath);
   validatePresentation(context, schema.presentation, input.schemaPath);
-  readAllowedTypes(input.schema, input.schemaPath, context.options);
-  collectSchemaCapabilities(context, input.schema);
-  if (input.gates.length || input.context === 'declaration')
-    context.capabilities.isBranchless = false;
-  const gates: BlueprintGate[] = input.gates.slice();
-  let matches = schema.controls?.active !== undefined;
-  if (matches) {
-    let hasInvalidSchemaType = false;
-    for (let index = 0, count = gates.length; index < count; index++) {
-      const gate = gates[index];
-
-      if (
-        gate.schemaPath ===
-        appendSegment(appendSegment(input.schemaPath, 'controls'), 'active')
-      ) {
-        hasInvalidSchemaType = true;
-        break;
-      }
-    }
-    matches = !hasInvalidSchemaType;
+  const { schemaPath } = input;
+  const ownTypes =
+    readAllowedTypes(input.schema, schemaPath, context.options) ??
+    inferStructureTypes(input.schema) ??
+    (schema.const !== undefined || schema.enum !== undefined
+      ? inferLiteralTypes([input], schemaPath)
+      : undefined);
+  if (!context.isPublished) {
+    collectSchemaCapabilities(context, input.schema);
+    if (input.gates.length || input.context === 'declaration')
+      context.capabilities.isBranchless = false;
   }
-  if (matches) {
+  const gates: BlueprintGate[] = input.gates.slice();
+  if (schema.controls?.active !== undefined) {
     gates.push(
       createBlueprintGate({
         kind: 'active',
@@ -97,7 +92,6 @@ export const collectDeclarations = (
           appendSegment(input.schemaPath, 'controls'),
           'active',
         ),
-        hostPath: path,
         condition: schema.controls.active,
       }),
     );
@@ -117,27 +111,25 @@ export const collectDeclarations = (
       )
         break;
       const targetSchema = readSchemaObject(target.schema);
-      if (targetSchema.controls?.active !== undefined) {
-        const schemaPath = appendSegment(
-          appendSegment(target.schemaPath, 'controls'),
-          'active',
+      if (targetSchema.controls?.active !== undefined)
+        gates.push(
+          createBlueprintGate({
+            kind: 'active',
+            schemaPath: appendSegment(
+              appendSegment(target.schemaPath, 'controls'),
+              'active',
+            ),
+            condition: targetSchema.controls.active,
+          }),
         );
-        if (!gates.some((gate) => gate.schemaPath === schemaPath))
-          gates.push(
-            createBlueprintGate({
-              kind: 'active',
-              schemaPath,
-              hostPath: path,
-              condition: targetSchema.controls.active,
-            }),
-          );
-      }
       if (typeof targetSchema.$ref !== 'string') break;
       (references ??= new Set()).add(target.schemaPath);
       reference = targetSchema.$ref;
       location = target.schemaPath;
     }
   }
+  const declarationId = context.declarationId;
+  const isDeclaration = input.role === 'declaration';
   const fragment: MutableFragment = {
     id: context.fragments.length,
     hostPath: path,
@@ -146,13 +138,19 @@ export const collectDeclarations = (
     context: input.context,
     order: input.order.slice(),
     gates,
-    declares: [],
-    overlays: [],
-    inheritedOverlays: [],
+    declares: isDeclaration ? [declarationId] : [],
+    overlays: isDeclaration ? [] : [declarationId],
+    inheritedOverlays: input.isInherited ? [declarationId] : [],
     children: [],
   };
   context.fragments.push(fragment);
-  input.fragment?.children.push(fragment.id);
+  if (input.fragment && !context.isPublished)
+    input.fragment.children.push(fragment.id);
+  const childActiveGates = collectFieldActiveGates({
+    schema: input.schema,
+    schemaPath: input.schemaPath,
+    gates,
+  });
   const declaration: PropertyDeclaration = {
     id: context.declarationId++,
     name: readFormattedPointerSegment(path, -1) ?? '',
@@ -163,24 +161,27 @@ export const collectDeclarations = (
     role: input.role,
     scope: input.isFragment ? 'fragment' : 'node',
     isValidationOnly: false,
+    ...(input.isAdmissionOnly && { isAdmissionOnly: true }),
     context: input.context,
     gates: fragment.gates.slice(),
+    ...(childActiveGates === undefined ? {} : { childActiveGates }),
     order: fragment.order.slice(),
     isInherited: input.isInherited,
     hostPath: input.hostPath,
   };
+  if (ownTypes !== undefined)
+    Object.defineProperty(declaration, 'ownTypes', {
+      value: Object.freeze(ownTypes),
+    });
+  if (input.isDeclaredInFragment)
+    Object.defineProperty(declaration, 'isDeclaredInFragment', { value: true });
   if (schema.controls?.fields !== undefined) context.hasChildTargets = true;
   if (process.env.NODE_ENV !== 'production') {
     Object.freeze(fragment.order);
     Object.freeze(fragment.gates);
     Object.freeze(declaration.order);
     Object.freeze(declaration.gates);
-    Object.freeze(declaration);
   }
-  fragment[input.role === 'declaration' ? 'declares' : 'overlays'].push(
-    declaration.id,
-  );
-  if (input.isInherited) fragment.inheritedOverlays.push(declaration.id);
   result.push(declaration);
   const owner = ownerId ?? declaration.id;
   if (!context.capabilities.isBranchless) {
@@ -252,7 +253,6 @@ export const collectDeclarations = (
           createBlueprintGate({
             kind: 'discriminator',
             schemaPath: childPath,
-            hostPath: path,
             condition: discriminator,
           }),
         );
@@ -261,7 +261,6 @@ export const collectDeclarations = (
           createBlueprintGate({
             kind: 'if',
             schemaPath: appendSegment(input.schemaPath, 'if'),
-            hostPath: path,
             condition: schema.if,
             isNegated: keyword === 'else',
           }),

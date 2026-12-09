@@ -1,7 +1,4 @@
-import {
-  filter as filterArray,
-  map as mapArray,
-} from '@winglet/common-utils/array';
+import { map as mapArray } from '@winglet/common-utils/array';
 import { isArray } from '@winglet/common-utils/filter';
 
 import type { Dictionary, Fn } from '@aileron/declare';
@@ -21,8 +18,9 @@ import type {
   SchemaInput,
 } from '../../../types/analysis';
 import { readSchemaObject } from '../../../utils/analyze/readSchemaObject';
+import { descendGateHosts } from '../../../utils/children/descendGateHosts';
 import { throwBlueprintError } from '../../../utils/diagnostics/throwBlueprintError';
-import { createBlueprintGate } from '../gates/createBlueprintGate';
+import { appendGate } from '../gates/appendGate';
 import { appendChildEntries } from './appendChildEntries';
 import { assertAddressableName } from './assertAddressableName';
 import { hasLeafTemplate } from './hasLeafTemplate';
@@ -79,59 +77,40 @@ export const populateNodeChildren = (
           hostPath: base.hostPath,
           fragment: base.fragment,
           role: base.role,
+          ...(declaration.scope === 'fragment' && {
+            isDeclaredInFragment: true,
+          }),
           schema: child,
           schemaPath: rebasePointer(path, node.path, propertiesPath),
           order: [...declaration.order, 0, index],
         };
-        input.gates = [];
         appendChildEntries(
           node,
           name,
           path,
           input.schemaPath,
           build(context, [input], path),
-          [input],
-          context.declarationInputs,
         );
       }
       populateVirtualNodes(context, node);
       return;
     }
   }
+  const unionKinds = isArray(node.schemaType) ? node.schemaType : [];
+  const bindProperties =
+    node.kind === 'object' || unionKinds.includes('object');
+  const bindItems = node.kind === 'array' || unionKinds.includes('array');
   const properties = new Map<string, { path: string; inputs: SchemaInput[] }>();
   const itemInputs: SchemaInput[] = [];
   const tuples = new Map<number, SchemaInput[]>();
+  const tailInputs: { firstIndex: number; input: SchemaInput }[] = [];
   const fieldControls = node.declarations.flatMap((owner) =>
     mapArray(
       readSchemaObject(owner.schema).controls?.fields ?? [],
       (
         entry: { targets: string[]; controls?: Dictionary<unknown> },
         index: number,
-      ) => ({
-        entry,
-        gate:
-          entry.controls?.active === undefined
-            ? undefined
-            : createBlueprintGate({
-                kind: 'active' as const,
-                schemaPath: appendSegment(
-                  appendSegment(
-                    appendSegment(
-                      appendSegment(
-                        appendSegment(owner.schemaPath, 'controls'),
-                        'fields',
-                      ),
-                      index,
-                    ),
-                    'controls',
-                  ),
-                  'active',
-                ),
-                hostPath: node.path,
-                condition: entry.controls.active,
-                ...(owner.gates.length ? { appliesWhen: owner.gates } : {}),
-              }),
-      }),
+      ) => ({ entry, gate: owner.childActiveGates?.[index] }),
     ),
   );
   for (const declaration of node.declarations) {
@@ -153,7 +132,7 @@ export const populateNodeChildren = (
     };
 
     if (
-      node.kind === 'object' &&
+      bindProperties &&
       schema.properties &&
       typeof schema.properties === 'object'
     ) {
@@ -170,6 +149,9 @@ export const populateNodeChildren = (
         const path = existing?.path ?? appendSegment(node.path, name);
         const input: SchemaInput = {
           ...base,
+          ...(declaration.scope === 'fragment' && {
+            isDeclaredInFragment: true,
+          }),
           schema: child,
           schemaPath: rebasePointer(
             path,
@@ -178,18 +160,15 @@ export const populateNodeChildren = (
           ),
           order: [...declaration.order, 0, index],
         };
-        const entryGates = mapArray(
-          filterArray(
-            fieldControls,
-            ({ entry, gate }) =>
-              entry.targets.includes(name) && gate !== undefined,
-          ),
-          ({ gate }) => gate!,
-        );
-        input.gates = [...input.gates, ...entryGates];
+        const gates = [...input.gates];
+        for (const { entry, gate } of fieldControls)
+          if (gate !== undefined && entry.targets.includes(name))
+            appendGate(gates, gate);
+        input.gates = gates;
         const discriminatorIndex = input.gates.findIndex(
           (gate) =>
             gate.kind === 'discriminator' &&
+            gate.hostEdges.length === 0 &&
             gate.condition.propertyName === name,
         );
         const discriminator = input.gates[discriminatorIndex];
@@ -200,16 +179,23 @@ export const populateNodeChildren = (
           continue;
         const entry = existing ?? { path, inputs: [] };
         if (!existing) properties.set(name, entry);
-        entry.inputs.push(input);
+        entry.inputs.push({
+          ...input,
+          gates: descendGateHosts(input.gates, 'property'),
+        });
         if (discriminatorIndex >= 0)
           entry.inputs.push({
             ...input,
-            gates: input.gates.slice(0, discriminatorIndex),
+            gates: descendGateHosts(
+              input.gates.slice(0, discriminatorIndex),
+              'property',
+            ),
             context: 'declaration',
+            isAdmissionOnly: true,
           });
       }
     }
-    if (node.kind !== 'array') continue;
+    if (!bindItems) continue;
     const tuple =
       schema.prefixItems ?? (isArray(schema.items) ? schema.items : undefined);
     if (schema.prefixItems !== undefined && !isArray(schema.prefixItems))
@@ -237,6 +223,7 @@ export const populateNodeChildren = (
           ),
           order: [...declaration.order, 0, index],
         };
+        input.gates = descendGateHosts(input.gates, 'prefix');
         const existing = tuples.get(index);
         if (existing) existing.push(input);
         else tuples.set(index, [input]);
@@ -254,12 +241,17 @@ export const populateNodeChildren = (
           { items: schema.items },
           context.options,
         );
-      itemInputs.push({
+      const input: SchemaInput = {
         ...base,
         schema: schema.items,
         schemaPath: appendSegment(declaration.schemaPath, 'items'),
         order: [...declaration.order, 0, 0],
+      };
+      itemInputs.push({
+        ...input,
+        gates: descendGateHosts(input.gates, 'item'),
       });
+      tailInputs.push({ firstIndex: tuple?.length ?? 0, input });
     }
     const additionalItems =
       isArray(schema.items) && schema.prefixItems === undefined
@@ -269,50 +261,48 @@ export const populateNodeChildren = (
       additionalItems !== null &&
       typeof additionalItems === 'object' &&
       !isArray(additionalItems)
-    )
-      itemInputs.push({
+    ) {
+      const input: SchemaInput = {
         ...base,
         schema: additionalItems,
         schemaPath: appendSegment(declaration.schemaPath, 'additionalItems'),
         order: [...declaration.order, 0, schema.items.length],
+      };
+      itemInputs.push({
+        ...input,
+        gates: descendGateHosts(input.gates, 'item'),
       });
+      tailInputs.push({ firstIndex: schema.items.length, input });
+    }
   }
+  for (const [index, inputs] of tuples)
+    for (const { firstIndex, input } of tailInputs)
+      if (index >= firstIndex)
+        inputs.push({
+          ...input,
+          gates: descendGateHosts(input.gates, 'prefix'),
+        });
   for (const [name, entry] of properties) {
     const { inputs, path } = entry;
     const children = build(context, inputs, path);
-    appendChildEntries(
-      node,
-      name,
-      path,
-      inputs[0].schemaPath,
-      children,
-      inputs,
-      context.declarationInputs,
-    );
+    appendChildEntries(node, name, path, inputs[0].schemaPath, children);
   }
   if (itemInputs.length) {
-    const candidates = build(
-      context,
-      itemInputs,
-      joinPointer([
-        ...parsePointerSegments(node.path),
-        PointerOperator.Wildcard,
-      ]),
-    );
+    const itemPath = joinPointer([
+      ...parsePointerSegments(node.path),
+      PointerOperator.Wildcard,
+    ]);
+    const candidates = build(context, itemInputs, itemPath);
     node.item = candidates[0];
     if (!context.hasLeafItems)
       context.hasLeafItems = hasLeafTemplate(candidates);
-    if (candidates.length > 1) {
-      node.itemCandidates = candidates;
-      context.isStaticFirstLoad = false;
-    }
+    if (candidates.length > 1) node.itemCandidates = candidates;
   }
 
   if (tuples.size) {
-    const candidates = mapArray(
-      [...tuples].sort(([a], [b]) => a - b),
-      ([index, inputs]) =>
-        build(context, inputs, appendSegment(node.path, index)),
+    const positions = [...tuples].sort(([a], [b]) => a - b);
+    const candidates = mapArray(positions, ([index, inputs]) =>
+      build(context, inputs, appendSegment(node.path, index)),
     );
     node.prefixItems = mapArray(candidates, (items) => items[0]);
     for (let index = 0; index < candidates.length; index++)
@@ -327,10 +317,7 @@ export const populateNodeChildren = (
         break;
       }
     }
-    if (hasPrefixCandidates) {
-      node.prefixItemCandidates = candidates;
-      context.isStaticFirstLoad = false;
-    }
+    if (hasPrefixCandidates) node.prefixItemCandidates = candidates;
   }
   if (process.env.NODE_ENV !== 'production') {
     if (node.itemCandidates) Object.freeze(node.itemCandidates);
@@ -341,5 +328,5 @@ export const populateNodeChildren = (
     }
     if (node.prefixItems) Object.freeze(node.prefixItems);
   }
-  if (node.kind === 'object') populateVirtualNodes(context, node);
+  if (bindProperties) populateVirtualNodes(context, node);
 };

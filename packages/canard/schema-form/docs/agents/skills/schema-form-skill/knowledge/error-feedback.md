@@ -78,7 +78,7 @@ function SectionInput({ node, ChildFields }: FieldInputProps) {
 }
 ```
 
-Mount this component through `fieldInputMap` or a field input definition that matches the branch schema. A `presentation.FieldInput` component on the branch makes it terminal unless the schema also sets `options.terminal: false`, and `ChildFields` is then empty.
+Mount this component through `fieldInputMap` or a field input definition that matches the branch schema. Pair an inline component with `options.terminal: false` to keep child fields available. On a strategy switch, existing issues keep their `dataPath` and move to the current owner. The terminal editor owns issues inside its payload, and live children can own them again after reopening.
 It retains ChildFields because a section owns layout, not the whole object value.
 Choose whether the section or each input owns the displayed messages to avoid duplicate feedback.
 The hook's raw `errorMatrix` is ungated and `formattedErrors` contains the first issue per child.

@@ -52,7 +52,7 @@ it.each([null, 'scalar'])(
   (replacement) => {
     const root = createRoot();
     root.find('/o')!.setValue(replacement);
-    expect(root.find('/o')!.outputValue).toBe(replacement);
+    expect(root.find('/o')!.outputValue).toBe(undefined);
     root.setValue({ o: { y: 'later' } }, WriteOption.Merge);
     expect(root.find('/o')!.value).toEqual({ y: 'later' });
   },

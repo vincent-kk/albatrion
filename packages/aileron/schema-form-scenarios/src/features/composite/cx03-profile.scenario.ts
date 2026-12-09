@@ -25,7 +25,7 @@ export const cx03Profile: CompositeCase = {
   scenario: {
     name: "composite.cx03-profile",
     description:
-      "C3 profile (G3, G5). VALUE-015 a null address keeps its children in the shape while the output stays null; a write of an object promotes it without filling sibling defaults; the country guard switches postcode and zip and keeps the postcode source value (LANDING-018). The tail layers an external error before validator issues (VALIDATE-043), hides untouched messages under the Edited policy, and clears the subtree errors when the address returns to null.",
+      "C3 profile (G3, G5). VALUE-015 a null address suppresses its children; writing an object admits them and fills the sibling street default; the country guard switches postcode and zip and keeps the postcode source value (LANDING-018). The tail layers an external error before validator issues (VALIDATE-043), hides untouched messages under the Edited policy, and clears the subtree errors when the address returns to null.",
     schema: profileSchema,
     initialValue: { address: null },
     steps: [
@@ -33,7 +33,7 @@ export const cx03Profile: CompositeCase = {
         action: "batch",
         steps: [],
         expect: {
-          shape: { "/address/country": "present" },
+          shape: { "/address/country": "absent" },
           outputValue: { address: null },
         },
       },
@@ -48,7 +48,7 @@ export const cx03Profile: CompositeCase = {
             "/address/postcode": "present",
             "/address/zip": "absent",
           },
-          outputValue: { address: { country: "KR" } },
+          outputValue: { address: { country: "KR", street: "main" } },
         },
       },
       {
@@ -63,7 +63,7 @@ export const cx03Profile: CompositeCase = {
         steps: [{ action: "setValue", path: "/address/country", value: "US" }],
         expect: {
           shape: { "/address/postcode": "absent", "/address/zip": "present" },
-          outputValue: { address: { country: "US" } },
+          outputValue: { address: { country: "US", street: "main" } },
         },
       },
       {
@@ -72,7 +72,7 @@ export const cx03Profile: CompositeCase = {
         expect: {
           shape: { "/address/postcode": "present" },
           values: { "/address/postcode": "12345" },
-          outputValue: { address: { country: "KR", postcode: "12345" } },
+          outputValue: { address: { country: "KR", postcode: "12345", street: "main" } },
         },
       },
     ],

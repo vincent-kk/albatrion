@@ -4,23 +4,33 @@ import { hasOwnProperty } from '@winglet/common-utils/lib';
 
 import type { Optional } from '@aileron/declare';
 
-import { FormErrorCode } from '../../../../../../errors';
-import type { AnalysisContext } from '../../../types/analysis';
 import type { BlueprintSchema, SchemaTypeName } from '../../../types/schema';
-import { throwBlueprintError } from '../../../utils/diagnostics/throwBlueprintError';
+
+/** Authored failure detail held until the whole address has been checked. */
+export interface UnusableLiteral {
+  /** Location where kind inference found the unusable pool. */
+  schemaPath: string;
+  /** Reason the pool cannot infer an accepted kind. */
+  guidance: string;
+}
 
 /**
  * Infer branchless primitive/null kinds from authored const and enum literals.
- * @param context - Diagnostic collector for unsupported literal kinds
  * @param parts - The slot's static conjunction, in authored order
  * @param schemaPath - Slot location for a mixed or non-primitive literal error
- * @returns Ordered literal kinds, or undefined when no literal is present
+ * @param recordUnusable - Optional sink for an unusable pool's authored diagnostic
+ * @returns Ordered literal kinds, or undefined when the pool supplies none
  */
 export const inferLiteralTypes = (
-  context: AnalysisContext,
   parts: readonly { schema: BlueprintSchema; schemaPath: string }[],
   schemaPath: string,
+  recordUnusable?: (failure: UnusableLiteral) => void,
 ): Optional<readonly SchemaTypeName[]> => {
+  /** Preserve the diagnostic without refusing an independently typed address. */
+  const noKind = (schemaPath: string, guidance: string) => {
+    recordUnusable?.({ schemaPath, guidance });
+    return undefined;
+  };
   const values: unknown[] = [];
   let hasLiteral = false;
   for (const part of parts) {
@@ -32,11 +42,9 @@ export const inferLiteralTypes = (
     if (hasOwnProperty(part.schema, 'enum')) {
       hasLiteral = true;
       if (!isArray(part.schema.enum))
-        return throwBlueprintError(
-          FormErrorCode.UnknownJsonSchema,
+        return noKind(
           part.schemaPath,
-          { guidance: 'Specify type explicitly for an invalid enum literal.' },
-          context.options,
+          'Specify type explicitly for an invalid enum literal.',
         );
       values.push(...part.schema.enum);
     }
@@ -51,11 +59,9 @@ export const inferLiteralTypes = (
       type !== 'boolean' &&
       type !== 'null'
     )
-      return throwBlueprintError(
-        FormErrorCode.UnknownJsonSchema,
+      return noKind(
         schemaPath,
-        { guidance: 'Specify type explicitly for an object or array literal.' },
-        context.options,
+        'Specify type explicitly for an object or array literal.',
       );
     if (!types.includes(type)) types.push(type);
   }
@@ -65,10 +71,8 @@ export const inferLiteralTypes = (
   )
     return types;
   if (types.length === 1 && types[0] === 'null') return types;
-  return throwBlueprintError(
-    FormErrorCode.UnknownJsonSchema,
+  return noKind(
     schemaPath,
-    { guidance: 'Specify type explicitly for mixed or empty literals.' },
-    context.options,
+    'Specify type explicitly for mixed or empty literals.',
   );
 };

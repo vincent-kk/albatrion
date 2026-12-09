@@ -37,7 +37,7 @@ describe('a null that stays a real value or a misfit', () => {
     },
   );
 
-  it('keeps the null of a statically nullable item a real null while a gate narrows it to string', () => {
+  it('keeps a null source and an absent value when a gate narrows the item to string', () => {
     const tree = mountPublicTree(
       {
         type: 'object',
@@ -54,18 +54,18 @@ describe('a null that stays a real value or a misfit', () => {
     expect(item.jsonSchema).toMatchObject({ type: 'string', nullable: false });
     expect([item.source, item.value, item.isMisfit]).toEqual([
       null,
-      null,
+      undefined,
       false,
     ]);
   });
 
   it.each([
-    ['object', { type: 'object', properties: { n: { type: 'string' } } }],
-    ['array', { type: 'array', items: { type: 'string' } }],
-  ])('keeps a null %s item a misfit', (_kind, items) => {
+    ['object', { type: 'object', properties: { n: { type: 'string' } } }, {}],
+    ['array', { type: 'array', items: { type: 'string' } }, []],
+  ])('keeps a null %s item a misfit', (_kind, items, value) => {
     const tree = mountPublicTree(listOf(items), { list: [null] });
     expect([tree.at('/list/0').value, tree.at('/list/0').isMisfit]).toEqual([
-      null,
+      value,
       true,
     ]);
     expect(
@@ -85,7 +85,7 @@ describe('a null that stays a real value or a misfit', () => {
   it.each([
     ['loaded into an object property', false],
     ['carried by a gated property into the shape', true],
-  ])('keeps a null %s a misfit without its default', (_how, gated) => {
+  ])('fills a rejected null %s when the field appears', (_how, gated) => {
     const property = { type: 'string', default: 'D' };
     const tree = mountPublicTree(
       {
@@ -100,8 +100,8 @@ describe('a null that stays a real value or a misfit', () => {
       { flag: !gated, s: null },
     );
     if (gated) tree.at('/flag').setValue(true);
-    expect([tree.at('/s').value, tree.at('/s').isMisfit]).toEqual([null, true]);
-    expect(tree.root.outputValue).toEqual({ flag: true, s: null });
+    expect([tree.at('/s').value, tree.at('/s').isMisfit]).toEqual(['D', false]);
+    expect(tree.root.outputValue).toEqual({ flag: true, s: 'D' });
   });
 
   it.each([

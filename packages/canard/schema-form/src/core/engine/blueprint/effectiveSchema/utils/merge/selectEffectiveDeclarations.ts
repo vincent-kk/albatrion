@@ -1,8 +1,7 @@
 import { minLite } from '@winglet/common-utils/math';
 
-import type { Optional } from '@aileron/declare';
-
 import type { BlueprintNode, PropertyDeclaration } from '../../../types/node';
+import { selectFacetDeclarations } from './selectFacetDeclarations';
 
 /**
  * Select effective contributions without executing their gate descriptions.
@@ -25,24 +24,13 @@ export const selectEffectiveDeclarations = (
     }
     return selected.sort(compareDeclarations);
   }
-  const selected: PropertyDeclaration[] = [];
-  let declaration: Optional<PropertyDeclaration>;
-  let declarationCount = 0;
-  for (const entry of node.declarations) {
-    if (
-      entry.isValidationOnly ||
-      (entry.gates.length > 0 && activeIds.indexOf(entry.id) === -1)
-    )
-      continue;
-    if (entry.role === 'declaration') {
-      declaration = entry;
-      declarationCount++;
-    }
-    if (entry.context === 'conjunction') selected.push(entry);
-  }
-  if (declarationCount === 1 && declaration?.context === 'declaration')
-    selected.push(declaration);
-  return selected.sort(compareDeclarations);
+  const active = new Set(activeIds);
+  const eligible = node.declarations.filter(
+    (entry) =>
+      !entry.isValidationOnly &&
+      (entry.gates.length === 0 || active.has(entry.id)),
+  );
+  return [...selectFacetDeclarations(eligible)].sort(compareDeclarations);
 };
 
 /**

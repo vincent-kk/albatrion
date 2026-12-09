@@ -37,7 +37,7 @@ export const FormWarningCode = {
   NonJsonWholeValue: `${FormWarningGroup.SchemaForm}.${SchemaFormWarningSpecific.NonJsonWholeValue}`,
   /** Class: warning record; when: an input definition test object has an unknown key. */
   FieldInputTestInvalid: `${FormWarningGroup.SchemaForm}.${SchemaFormWarningSpecific.FieldInputTestInvalid}`,
-  /** Class: warning record; when: a value cannot be converted to the active type unambiguously. */
+  /** Class: warning record; when: the selected kinds cannot read the stored value. */
   Misfit: `${FormWarningGroup.SchemaForm}.${SchemaFormWarningSpecific.Misfit}`,
   /** Class: warning record; when: a schema dialect differs from the selected validator dialect. */
   DialectMismatch: `${FormWarningGroup.SchemaForm}.${SchemaFormWarningSpecific.DialectMismatch}`,

@@ -18,7 +18,6 @@ export const requiredFeatures = [
   'control.active',
   'control.injectTo',
   'control.derived',
-  'control.unsetValue',
   'control.watch',
   'control.default',
   'control.unsetOnInactive',

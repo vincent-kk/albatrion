@@ -13,7 +13,6 @@ const FRACTALS = [
   'engine/behaviors',
   'engine/navigation',
   'engine/validation',
-  'engine/derive',
   'engine/settle',
   'engine/write',
   'surface',
@@ -35,7 +34,6 @@ const ORDER: Readonly<Record<string, number>> = {
   'engine/behaviors': 2,
   'engine/navigation': 2,
   'engine/validation': 3,
-  'engine/derive': 4,
   'engine/settle': 5,
   'engine/write': 6,
   surface: 7,
@@ -194,7 +192,7 @@ describe('NODE-016 and NODE-045 dependency direction', () => {
     for (const nested of [
       'engine/record/types/runtime.ts',
       'surface/utils/guards.ts',
-      'engine/settle/utils/write/writeFieldNode.ts',
+      'engine/settle/commit/utils/state/closeSettlement.ts',
       'engine/behaviors/utils/parse/utils/number/parseNumber.ts',
     ])
       expect(files).toContain(join(CORE, ...nested.split('/')));
@@ -308,35 +306,6 @@ describe('NODE-016 and NODE-045 dependency direction', () => {
       );
     expect(
       forbidden.map(
-        ({ source, specifier }) => `${relative(CORE, source)} -> ${specifier}`,
-      ),
-    ).toEqual([]);
-  });
-
-  it('keeps derive below settle without importing its orchestration or type', () => {
-    const deriveRoot = join(CORE, 'engine', 'derive') + sep;
-    const settleRoot = join(CORE, 'engine', 'settle') + sep;
-    const forbidden = edges.filter(
-      ({ source, target }) =>
-        source.startsWith(deriveRoot) && target.startsWith(settleRoot),
-    );
-    expect(
-      forbidden.map(
-        ({ source, specifier }) => `${relative(CORE, source)} -> ${specifier}`,
-      ),
-    ).toEqual([]);
-  });
-
-  it('routes settle organ imports of derive through its index.ts', () => {
-    const deriveRoot = join(CORE, 'engine', 'derive') + sep;
-    const direct = edges.filter(
-      ({ source, target }) =>
-        source.startsWith(join(CORE, 'engine', 'settle', 'utils') + sep) &&
-        target.startsWith(deriveRoot) &&
-        target !== join(CORE, 'engine', 'derive', 'index.ts'),
-    );
-    expect(
-      direct.map(
         ({ source, specifier }) => `${relative(CORE, source)} -> ${specifier}`,
       ),
     ).toEqual([]);

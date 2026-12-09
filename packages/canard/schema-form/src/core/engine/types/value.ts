@@ -1,5 +1,3 @@
-import type { Fn } from '@aileron/declare';
-
 import {
   BIT_FLAG_00,
   BIT_FLAG_01,
@@ -7,14 +5,6 @@ import {
   BIT_FLAG_03,
   BIT_MASK_NONE,
 } from '@/schema-form/constants/bitmask';
-
-/**
- * Callback a node invokes to notify its parent of a value change.
- * @remarks `automatic` marks a value the form produced by itself ; a parent that is `null` records it without becoming an object.
- */
-export type HandleChange<Value = any> = Fn<
-  [value: Value, batch?: boolean, automatic?: boolean]
->;
 
 /** Bit flags controlling how a value application behaves. */
 export enum WriteOption {

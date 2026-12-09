@@ -69,9 +69,6 @@ export type ChildSchemaControls = {
   >;
 };
 
-/** Specificity layer of a control declaration: the node itself, a parent `controls.fields` entry, or a fragment. */
-export type DeclarationLayer = 'node' | 'fields' | 'fragment';
-
 /** Key under which an occurrence's committed declaration IDs are stored, with the path and kind it encodes. */
 export type CommittedDeclarationKey = {
   /** Absolute occurrence path the key was built from. */
@@ -120,6 +117,3 @@ export type NonObjectSchemaControls<Schema> = SchemaControlsBase<Schema> & {
   /** Object branch selection is unavailable on this host. */
   discriminator?: never;
 };
-
-/** Key of a node `controls` object. */
-export type ControlKey = keyof SchemaControls<unknown>;

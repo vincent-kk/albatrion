@@ -12,7 +12,7 @@ export interface EffectiveSchemaOptions {
   readonly collect?: BlueprintOptions['collect'];
 }
 
-/** Caller-owned effective-schema memo, separated by node and normalized active set. */
+/** Caller-owned effective-schema memo, separated by node and merge inputs. */
 export type EffectiveSchemaMemo = WeakMap<
   BlueprintNode,
   EffectiveSchemaCacheEntry[]
@@ -24,6 +24,8 @@ export interface EffectiveSchema {
   readonly schema: BlueprintSchema;
   /** True when the active gated types share nothing with the static accepted set. */
   readonly hasTypeConflict: boolean;
+  /** Root-local identity of the declaration that first emptied the runtime type intersection. */
+  readonly typeConflictDeclaration?: number;
 }
 
 /** Separate memo contexts prevent runtime conflicts from bypassing static validation. */
@@ -32,7 +34,7 @@ export interface EffectiveSchemaCacheEntry {
   readonly mode: EffectiveSchemaMode;
   /** Renderer atomicity predicate identity belonging to this context. */
   readonly isAtomic: BlueprintOptions['isAtomic'];
-  /** Normalized active declaration sets mapped to immutable result records. */
+  /** Ordered merge inputs mapped to immutable result records. */
   readonly schemas: Map<string, EffectiveSchema>;
 }
 

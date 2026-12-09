@@ -1,5 +1,5 @@
 import type { PlainNode } from '../../../__tests__/fixtures/createPlainNode';
-import { readFieldNodeInactiveValues } from '../../utils/detached/readFieldNodeInactiveValues';
+import { readFieldNodeInactiveValues } from '../../publish';
 import { collectRetainedSlotSources } from './collectRetainedSlotSources';
 
 /**
@@ -48,9 +48,6 @@ export const observeArraySettlement = (root: PlainNode): unknown => {
     latent: collectRetainedSlotSources(root),
     misfits: [...runtime.misfitPaths],
     declarations: [...(runtime.committedDeclarationIds ?? [])],
-    rules: [...(runtime.committedRuleValues ?? [])],
-    ruleSources: [...(runtime.committedRuleKeysBySource ?? [])],
-    ruleTargets: [...(runtime.committedRuleKeysByTarget ?? [])],
     inactive: readFieldNodeInactiveValues(root),
     inactiveMemo: readFieldNodeInactiveValues(root),
     misfitsMemo: [...(runtime.misfitsMemo ?? [])],

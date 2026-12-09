@@ -11,7 +11,7 @@ import type { Validator } from '@/schema-form/core/engine/validation';
 import { SchemaFormError } from '@/schema-form/errors';
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
-import { writeFieldNode } from '../utils/write/writeFieldNode';
+import { writeSettlementFixture as writeFieldNode } from '../../__tests__/fixtures/writeSettlementFixture';
 
 const conflict: BlueprintSchema = {
   type: 'object',
@@ -106,10 +106,10 @@ describe('ERROR-004 ERROR-005 58C-01 all settle settlement failures', () => {
       expect(root.runtime.diagnostics.cause).toBe(cause);
       if (codes.includes('BUDGET_EXCEEDED')) {
         expect(root.runtime.diagnostics).toMatchObject({
-          exceededBudget: 'derive',
-          iterations: 25,
+          exceededBudget: 'solve',
+          iterations: 64,
         });
-        expect(root.__outputValue__).toMatchObject({ left: 0, right: 0 });
+        expect(root.__outputValue__).toMatchObject({ left: 127, right: 128 });
       }
     },
   );

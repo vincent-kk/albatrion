@@ -58,6 +58,8 @@ This plugin provides the following Material-UI components:
 - **Applied when**: `type` is `"array"`, `inputType` is `"checkbox"`, `items.type` is `"string"`, and `enum` values exist
 - **Additional features**: Support for custom labels for each checkbox option
 
+The group shows choices for readable items. An unread string item whose position survives output trimming appears as `null` in the form output.
+
 ### **[`FieldInputStringSwitch.tsx`](./src/fieldInputs/FieldInputStringSwitch.tsx)**
 
 - **Role**: Toggle between two string values using a Switch

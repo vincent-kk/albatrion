@@ -7,10 +7,9 @@ import {
 } from '@/schema-form/core/engine/types/value';
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
-import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount';
-import * as priming from '../utils/compute/primeHost';
-import { writeFieldNode } from '../utils/write/writeFieldNode';
+import { settleFieldNodeMount as loadFieldNodeAtMount } from '../entries';
 import { readRetainedSlotSource } from './fixtures/readRetainedSlotSource';
+import { writeSettlementFixture as writeFieldNode } from '../../__tests__/fixtures/writeSettlementFixture';
 
 /** Source files whose pending-exit key building is counted. */
 const KEY_SITES =
@@ -125,42 +124,6 @@ describe('pending-exit keys are built only while an exit is pending', () => {
     ).toThrow('Gate evaluation failed');
     expect(root.__childrenByName__?.g).toBeUndefined();
     expect(root.__value__).toEqual({ t: true, a: 1 });
-    expect(readRetainedSlotSource(root, '/g', 'string')).toBe('G');
-  });
-
-  // Lookup contract check: the only natural hit is a deferred SharedNodeConflict,
-  // whose settlement throws, so a spy places the pending exit.
-  it('revives a pending ungated child in priming as the same node instance', () => {
-    const { root } = createTestTree({
-      type: 'object',
-      properties: {
-        s: { type: 'string' },
-        keep: { type: 'string' },
-        g: { type: 'string', controls: { active: '../s === "on"' } },
-      },
-    });
-    loadFieldNodeAtMount(root, { s: 'on', keep: 'K' }, WriteOption.Overwrite);
-    const keep = root.__childrenByName__!.keep;
-    const original = priming.primeHost;
-    let injected = false;
-    vi.spyOn(priming, 'primeHost').mockImplementation(
-      (node, prior, context) => {
-        if (node !== root || injected) return original(node, prior, context);
-        injected = true;
-        const { keep: pending, ...rest } = prior;
-        context.pendingExits.set(JSON.stringify(['/keep', 'string']), pending);
-        return original(node, rest, context);
-      },
-    );
-    writeFieldNode(
-      root.__childrenByName__!.s,
-      'off',
-      FieldNodeWriteKind.Input,
-      WriteOption.Overwrite,
-    );
-    expect(injected).toBe(true);
-    expect(root.__childrenByName__?.keep === keep).toBe(true);
-    expect(keep.isDetached).toBe(false);
-    expect(root.__value__).toEqual({ s: 'off', keep: 'K' });
+    expect(readRetainedSlotSource(root, '/g', 'string')).toBeUndefined();
   });
 });

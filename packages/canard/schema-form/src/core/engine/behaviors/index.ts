@@ -1,7 +1,5 @@
-export { BEHAVIORS, isItemLeafBehavior, selectBehavior } from './behaviors';
-export { getStaticChoices } from './utils/options/getStaticChoices';
-export { isOmittedEmpty } from './utils/options/isOmittedEmpty';
-export { interpret } from './utils/parse/interpret';
-export { isMember } from './utils/parse/isMember';
+export { selectBehavior } from './behaviors';
+export { readAcceptedValue } from './utils/parse/readAcceptedValue';
 export { assembleObjectValue } from './objectBehavior';
-export { assembleArrayValue, getArrayItemTemplate } from './arrayBehavior';
+export { omitTrailingEmptyArray } from './arrayBehavior';
+export { rejectArrayOperation } from './utils/slots/rejectArrayOperation';

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { makeFieldNodeTree } from '@/schema-form/core/__tests__/makeFieldNodeTree';
+import { mountFieldNode } from '@/schema-form/core/surface';
 
 const records = (runtime: object) => Reflect.get(runtime, 'misfitRecords');
 
@@ -28,7 +29,7 @@ describe('TEST-077 union mismatch lamp', () => {
     const fixedType = a?.schemaType;
     root.find('/narrow')?.setValue(true);
     expect(a?.isMisfit).toBe(true);
-    expect(a?.value).toBe('abc');
+    expect(a?.value).toBe(undefined);
     expect(a?.schemaType).toBe(fixedType);
     expect(a?.jsonSchema).toMatchObject({ type: ['number'] });
     expect(a?.schemaType).toBe(fixedType);
@@ -119,20 +120,15 @@ describe('TEST-077 union mismatch lamp', () => {
     expect(records(runtime)).toHaveLength(1);
   });
 
-  it('records ambiguous candidates for 0 in string-or-boolean', () => {
+  it('reads 0 as text in string-or-boolean without a misfit warning', () => {
     const { root, runtime } = makeFieldNodeTree({
       type: ['string', 'boolean'],
     });
     root.setValue(0);
     expect(root.source).toBe(0);
-    expect(root.isMisfit).toBe(true);
-    expect(records(runtime)).toEqual([
-      expect.objectContaining({
-        code: expect.stringMatching(/MISFIT$/),
-        reason: 'ambiguous',
-        candidates: expect.any(Array),
-      }),
-    ]);
+    expect(root.value).toBe('0');
+    expect(root.isMisfit).toBe(false);
+    expect(records(runtime)).toEqual([]);
   });
 
   it('resends one MISFIT record on each reset load', () => {
@@ -140,9 +136,20 @@ describe('TEST-077 union mismatch lamp', () => {
       { type: ['number', 'boolean'] },
       { snapshot: 'unconvertible' },
     );
-    root.resetSubtree();
-    expect(records(runtime)).toHaveLength(1);
-    root.resetSubtree();
-    expect(records(runtime)).toHaveLength(1);
+    mountFieldNode(root);
+    const expectedRecords = [
+      expect.objectContaining({
+        code: expect.stringMatching(/MISFIT$/),
+        path: '',
+        source: 'load',
+      }),
+    ];
+    expect(root.isMisfit).toBe(true);
+    expect(records(runtime)).toEqual(expectedRecords);
+    for (const _ of [1, 2]) {
+      root.resetSubtree();
+      expect(root.isMisfit).toBe(true);
+      expect(records(runtime)).toEqual(expectedRecords);
+    }
   });
 });

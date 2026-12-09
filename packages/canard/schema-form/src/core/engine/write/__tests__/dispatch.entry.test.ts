@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import { createDispatchTree } from '@/schema-form/core/engine/__tests__/fixtures/createDispatchTree';
 import { FieldNodeEventType } from '@/schema-form/core/engine/record';
-import { WriteOption } from '@/schema-form/core/engine/types/value';
 
 import { adoptFieldNodeChain } from '../utils/chain/adoptFieldNodeChain';
 import { dispatchContextChange } from '../utils/entry/dispatchContextChange';
@@ -36,13 +35,6 @@ describe('dispatcher entry chain', () => {
     previous.runtime.feedbackBudget = 7;
     previous.runtime.onChangeBudget = 3;
     previous.runtime.batchDepth = 1;
-    previous.runtime.batchWrites = [
-      {
-        node: previous.root,
-        value: 'pending',
-        option: WriteOption.Overwrite,
-      },
-    ];
     const failure = new Error('pending failure');
     previous.runtime.chainErrors = [failure];
     adoptFieldNodeChain(previous.root, next.root);
@@ -50,13 +42,6 @@ describe('dispatcher entry chain', () => {
     expect(next.runtime.feedbackBudget).toBe(7);
     expect(next.runtime.onChangeBudget).toBe(3);
     expect(next.runtime.batchDepth).toBe(1);
-    expect(next.runtime.batchWrites).toEqual([
-      {
-        node: previous.root,
-        value: 'pending',
-        option: WriteOption.Overwrite,
-      },
-    ]);
     expect(next.runtime.chainErrors).toEqual([failure]);
     expect(previous.runtime.entryDepth).toBe(0);
     expect(previous.runtime.adoptedRoot).toBe(next.root);

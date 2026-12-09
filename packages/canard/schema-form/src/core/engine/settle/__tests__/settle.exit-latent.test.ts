@@ -7,12 +7,12 @@ import {
 } from '@/schema-form/core/engine/types/value';
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
-import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount';
-import { writeFieldNode } from '../utils/write/writeFieldNode';
+import { settleFieldNodeMount as loadFieldNodeAtMount } from '../entries';
 import {
   hasRetainedSlotOwnSource,
   readRetainedSlotSource,
 } from './fixtures/readRetainedSlotSource';
+import { writeSettlementFixture as writeFieldNode } from '../../__tests__/fixtures/writeSettlementFixture';
 
 describe('latent descendant exit policies', () => {
   it('SETTLE-017 small exit parses no unrelated committed policies', () => {
@@ -123,8 +123,8 @@ describe('latent descendant exit policies', () => {
     expect(hasRetainedSlotOwnSource(root, '/secret', 'string')).toBe(false);
   });
 
-  it('WRITE-034 keeps a latent kind beside a live different kind', () => {
-    const { root } = createTestTree({
+  it('WRITE-034 discards the original source on replacement and applies the entering type exit rule', () => {
+    const schema: BlueprintSchema = {
       type: 'object',
       properties: {
         show: { type: 'boolean' },
@@ -152,7 +152,8 @@ describe('latent descendant exit policies', () => {
           ],
         },
       },
-    });
+    };
+    const { root } = createTestTree(schema);
     loadFieldNodeAtMount(
       root,
       { show: true, outer: { kind: 'a', value: 'held' } },
@@ -164,17 +165,34 @@ describe('latent descendant exit policies', () => {
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
-    expect(readRetainedSlotSource(root, '/outer/value', 'string')).toBe('held');
+    expect(readRetainedSlotSource(root, '/outer/value', 'string')).toBeUndefined();
+    expect(
+      root.__childrenByName__!.outer.__childrenByName__!.value.__value__,
+    ).toBeUndefined();
     writeFieldNode(
       root.__childrenByName__!.show,
       false,
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
-    expect(readRetainedSlotSource(root, '/outer/value', 'string')).toBe('held');
+    expect(readRetainedSlotSource(root, '/outer/value')).toBeUndefined();
+    expect(hasRetainedSlotOwnSource(root, '/outer/value')).toBe(false);
+    const { root: unswitched } = createTestTree(schema);
+    loadFieldNodeAtMount(
+      unswitched,
+      { show: true, outer: { kind: 'a', value: 'held' } },
+      WriteOption.Overwrite,
+    );
+    writeFieldNode(
+      unswitched.__childrenByName__!.show,
+      false,
+      FieldNodeWriteKind.Input,
+      WriteOption.Overwrite,
+    );
+    expect(readRetainedSlotSource(unswitched, '/outer/value')).toBe('held');
   });
 
-  it('WRITE-034 uses the last live expression after a suppressed exit', () => {
+  it('WRITE-034 retains an already inactive source after a suppressed exit', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -218,19 +236,14 @@ describe('latent descendant exit policies', () => {
     expect(readRetainedSlotSource(root, '/branch/secret', 'string')).toBe(
       'held',
     );
-    expect(
-      [...(root.runtime.committedRuleValues?.keys() ?? [])].some((key) =>
-        key.startsWith('["/branch/secret",'),
-      ),
-    ).toBe(false);
     writeFieldNode(
       root.__childrenByName__!.show,
       false,
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
-    expect(hasRetainedSlotOwnSource(root, '/branch/secret', 'string')).toBe(
-      false,
+    expect(readRetainedSlotSource(root, '/branch/secret', 'string')).toBe(
+      'held',
     );
   });
 });

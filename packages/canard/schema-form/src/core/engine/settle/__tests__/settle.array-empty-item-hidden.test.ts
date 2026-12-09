@@ -82,7 +82,7 @@ const readSources = (tree: Tree, path = '/list') =>
   tree.at(path).children?.map((item: FieldNode) => item.source);
 
 // filid:contract settle-array-empty-item-hidden
-describe('hidden array item positions and settlements without the fill', () => {
+describe('hidden array item positions and default eligibility', () => {
   it.each([
     [
       'null written to an existing hidden position',
@@ -91,7 +91,7 @@ describe('hidden array item positions and settlements without the fill', () => {
       false,
       (tree: Tree) => tree.at('/list').setValue(['x', null]),
       ['x', null],
-      ['x', null],
+      ['x', 'D'],
     ],
     [
       'undefined written to an existing hidden position',
@@ -136,7 +136,7 @@ describe('hidden array item positions and settlements without the fill', () => {
       true,
       (tree: Tree) => tree.arrayAt('/list').remove(0),
       [null, 'z'],
-      [null, 'z'],
+      ['D', 'z'],
     ],
     [
       'a load of undefined and null into hidden items',
@@ -145,7 +145,7 @@ describe('hidden array item positions and settlements without the fill', () => {
       false,
       () => {},
       ['x', undefined, null],
-      ['x', 'D', null],
+      ['x', 'D', 'D'],
     ],
     [
       'a load of undefined and null into a hidden array',
@@ -154,10 +154,10 @@ describe('hidden array item positions and settlements without the fill', () => {
       false,
       () => {},
       ['x', undefined, null],
-      ['x', 'D', null],
+      ['x', 'D', 'D'],
     ],
   ] as const)(
-    'shows %s as a fresh load of what the positions hold',
+    'shows %s when reopening the original positions and on a fresh load',
     (_change, level, shown, emptiedFirst, change, held, output) => {
       const schema = gatedList(level);
       const tree = mountPublicTree(
@@ -178,7 +178,7 @@ describe('hidden array item positions and settlements without the fill', () => {
     },
   );
 
-  it('shows a position emptied before its array or enclosing object hid as the default after undefined arrived for it through the visible parent under either write option, and keeps or replaces it with the array as a Merge gives the enclosing object a plain object or undefined', () => {
+  it('fills explicitly emptied positions when a caller writes through a hidden parent', () => {
     const { Merge, Overwrite } = SetValueOption;
     const writes = [
       [
@@ -213,10 +213,16 @@ describe('hidden array item positions and settlements without the fill', () => {
         'branch',
         Merge,
         { flag: false, branch: {} },
-        { branch: { list: [null] } },
-        [null],
+        { branch: { list: ['D'] } },
+        ['D'],
       ],
-      ['branch', Merge, { flag: false, branch: undefined }, {}, []],
+      [
+        'branch',
+        Merge,
+        { flag: false, branch: undefined },
+        { branch: { list: ['D'] } },
+        ['D'],
+      ],
     ] as const;
     const observe = ([level, option, write]: (typeof writes)[number]) => {
       const isBranch = level === 'branch';
@@ -248,18 +254,19 @@ describe('hidden array item positions and settlements without the fill', () => {
     );
   });
 
-  it('discards an emptied item that leaves with unsetOnInactive, so its re-entry takes the default', () => {
+  it('clears sources on departure and fills the entering items again', () => {
     const tree = mountPublicTree(gatedList('item', { unsetOnInactive: true }), {
       flag: true,
       list: ['x', 'y'],
     });
     tree.at('/list/1').setValue(undefined);
     tree.at('/flag').setValue(false);
+    expect(tree.root.outputValue).toEqual({ flag: false, list: [null, null] });
     tree.at('/flag').setValue(true);
     expect(tree.root.outputValue).toEqual({ flag: true, list: ['D', 'D'] });
   });
 
-  it('keeps a position created by a write without automatic writes empty, before and after re-entry', () => {
+  it('leaves a new position empty with automatic writes off and fills it on re-entry', () => {
     const tree = mountPublicTree(gatedList('array'), {
       flag: true,
       list: ['x'],
@@ -270,8 +277,9 @@ describe('hidden array item positions and settlements without the fill', () => {
     expectEmptyItem(tree.at('/list/1'));
     tree.at('/flag').setValue(false);
     tree.at('/flag').setValue(true);
-    expect(tree.root.outputValue).toEqual({ flag: true, list: ['x', null] });
-    expectEmptyItem(tree.at('/list/1'));
+    expect(tree.root.outputValue).toEqual({ flag: true, list: ['x', 'D'] });
+    const item = tree.at('/list/1');
+    expect([item.source, item.value, item.isMisfit]).toEqual(['D', 'D', false]);
   });
 
   it('keeps a position created by a settlement that exceeded its derive budget empty, before and after re-entry', () => {
@@ -294,10 +302,10 @@ describe('hidden array item positions and settlements without the fill', () => {
     expect(() =>
       tree.root.setValue({ a: 0, b: 0, flag: true, list: ['x', undefined] }),
     ).toThrow(/budget/);
-    expect(readSources(tree)).toEqual(['x', null]);
-    tree.at('/flag').setValue(false);
-    tree.at('/flag').setValue(true);
-    expect(readSources(tree)).toEqual(['x', null]);
+    expect(readSources(tree)).toEqual(['x', undefined]);
+    expect(() => tree.at('/flag').setValue(false)).toThrow(/budget/);
+    expect(() => tree.at('/flag').setValue(true)).toThrow(/budget/);
+    expect(readSources(tree)).toEqual(['x', undefined]);
     expect(tree.at('/list').outputValue).toEqual(['x', null]);
   });
 

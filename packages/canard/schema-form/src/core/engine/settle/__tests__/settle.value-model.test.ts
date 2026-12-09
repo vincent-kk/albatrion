@@ -6,10 +6,14 @@ import {
 } from '@/schema-form/core/engine/types/value';
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
-import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount';
-import { resetFieldNodeSubtree } from '../utils/reset/resetFieldNodeSubtree';
-import { writeFieldNode } from '../utils/write/writeFieldNode';
+import { writeSettlementFixture as writeFieldNode } from '../../__tests__/fixtures/writeSettlementFixture';
+import {
+  settleFieldNodeMount as loadFieldNodeAtMount,
+  settleFieldNodeSubtreeReset as resetFieldNodeSubtree,
+} from '../entries';
 import { collectRetainedSlotSources } from './fixtures/collectRetainedSlotSources';
+import { compareSelectedFieldHistory } from './fixtures/compareSelectedFieldHistory';
+import { observeRefreshPaths } from './fixtures/observeRefreshPaths';
 import { readInactiveValuesAt } from './fixtures/readInactiveValuesAt';
 import {
   hasRetainedSlotOwnSource,
@@ -19,7 +23,7 @@ import { sourceAt } from './fixtures/sourceAt';
 
 // filid:contract settle-write-value-model
 describe('per-node branch sources', () => {
-  it('39C-01 preserves null and scalar object hosts without child output value', () => {
+  it('39C-01 admits declared children at rejected null and scalar object hosts', () => {
     const schema = {
       type: 'object' as const,
       properties: {
@@ -34,20 +38,20 @@ describe('per-node branch sources', () => {
     };
     const nullTree = createTestTree(schema).root;
     loadFieldNodeAtMount(nullTree, null, WriteOption.Overwrite);
-    expect(nullTree.__outputValue__).toBeNull();
-    expect(nullTree.__childrenByName__?.kind).toBeDefined();
+    expect(nullTree.__outputValue__).toEqual({});
+    expect(nullTree.__childrenByName__?.kind?.path).toBe('/kind');
     expect(nullTree.__childrenByName__?.meow).toBeUndefined();
     const scalarTree = createTestTree(schema).root;
     loadFieldNodeAtMount(scalarTree, 17, WriteOption.Overwrite);
-    expect(scalarTree.__outputValue__).toBe(17);
-    expect(scalarTree.__childrenByName__?.kind).toBeDefined();
+    expect(scalarTree.__outputValue__).toEqual({});
+    expect(scalarTree.__childrenByName__?.kind?.path).toBe('/kind');
     expect(scalarTree.__childrenByName__?.meow).toBeUndefined();
     const catTree = createTestTree(schema).root;
     loadFieldNodeAtMount(catTree, { kind: 'cat' }, WriteOption.Overwrite);
     expect(catTree.__outputValue__).toEqual({ kind: 'cat', meow: true });
   });
 
-  it('39C-01 keeps a nullable object null and a replaced child null', () => {
+  it('39C-01 keeps a nullable object null and omits a rejected child null', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -90,12 +94,12 @@ describe('per-node branch sources', () => {
       FieldNodeWriteKind.CallerReplace,
       WriteOption.Overwrite,
     );
-    expect(root.__outputValue__).toEqual({ user: null, target: null });
+    expect(root.__outputValue__).toEqual({ user: null });
     expect(
       root.__childrenByName__?.target?.__childrenByName__?.note?.source,
     ).toBeUndefined();
   });
-  it('VALUE-002/004 keeps an object host empty and its extra keys separately', () => {
+  it('VALUE-002/004 keeps opaque keys in the object source across writes', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -109,7 +113,7 @@ describe('per-node branch sources', () => {
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
-    expect(root.source).toBeUndefined();
+    expect(root.source).toEqual({ z: 1 });
     expect(root.extras).toEqual({ z: 1 });
     expect(sourceAt(root, '/a')).toBe('y');
     writeFieldNode(
@@ -124,7 +128,7 @@ describe('per-node branch sources', () => {
       FieldNodeWriteKind.CallerPartial,
       WriteOption.Merge,
     );
-    expect(root.source).toBeUndefined();
+    expect(root.source).toEqual({ z: 1 });
     expect(root.extras).toEqual({ z: 1 });
   });
 
@@ -156,6 +160,7 @@ describe('per-node branch sources', () => {
       'q',
     ]);
     const extras = root.extras;
+    const refreshedPaths = observeRefreshPaths(root);
     writeFieldNode(
       root,
       root.__outputValue__,
@@ -163,7 +168,7 @@ describe('per-node branch sources', () => {
       WriteOption.Overwrite,
     );
     expect(root.extras).toBe(extras);
-    expect(root.runtime.refreshTargets?.size).toBe(0);
+    expect(refreshedPaths()).toHaveLength(0);
   });
 
   it('WRITE-079/O6/26C-14 distributes detached Merge without mutating V', () => {
@@ -403,18 +408,38 @@ describe('per-node branch sources', () => {
         FieldNodeWriteKind.CallerReplace,
         WriteOption.Overwrite,
       ),
-    ).toThrow();
-    expect(root.runtime.diagnostics).toMatchObject({ cause: 'budget' });
+    ).not.toThrow();
+    expect(root.runtime.diagnostics).toMatchObject({ status: 'stable' });
     expect(sourceAt(root, '/g/leaf', 'string')).toBeUndefined();
     expect(
       collectRetainedSlotSources(root)
         .map((entry) => entry.source)
         .some((value) => typeof value === 'string' && value === 'D'),
     ).toBe(false);
-    expect(root.runtime.settlementScratch?.writtenInputs.size).toBe(0);
   });
 
-  it('WRITE-013/Q1 keeps null until a child emits and holds extras beside it', () => {
+  it('keeps a null object when a write from the root clears its absent child', () => {
+    compareSelectedFieldHistory(
+      {
+        type: 'object',
+        properties: {
+          user: {
+            type: 'object',
+            properties: {
+              name: { type: 'string' },
+              sibling: { type: 'string', default: 'D' },
+            },
+          },
+        },
+      },
+      [
+        { kind: 'load', value: { user: null } },
+        { path: '/user/name', value: undefined },
+      ],
+    );
+  });
+
+  it('WRITE-013/Q1 fills the sibling when a rejected object source first admits it', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -434,28 +459,24 @@ describe('per-node branch sources', () => {
       WriteOption.Overwrite,
     );
     const user = root.__childrenByName__!.user;
-    expect(user.source).toBeNull();
-    writeFieldNode(
-      user.__childrenByName__!.name,
-      undefined,
-      FieldNodeWriteKind.Input,
-      WriteOption.Overwrite,
+    expect(user.source).toEqual({});
+    expect(user.__childrenByName__?.name).toEqual(
+      expect.objectContaining({ source: undefined }),
     );
-    expect(user.source).toBeNull();
     writeFieldNode(
       user,
       {},
       FieldNodeWriteKind.CallerPartial,
       WriteOption.Merge,
     );
-    expect(user.source).toBeNull();
+    expect(user.source).toEqual({});
     writeFieldNode(
       user,
       { z: 1 },
       FieldNodeWriteKind.CallerPartial,
       WriteOption.Merge,
     );
-    expect(user.source).toBeNull();
+    expect(user.source).toEqual({ z: 1 });
     expect(user.extras).toEqual({ z: 1 });
     writeFieldNode(
       user.__childrenByName__!.name,
@@ -463,9 +484,11 @@ describe('per-node branch sources', () => {
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
-    expect(user.source).toBeUndefined();
-    expect(user.__childrenByName__?.sibling?.source).toBeUndefined();
-    expect(root.__outputValue__).toEqual({ user: { name: 'N', z: 1 } });
+    expect(user.source).toEqual({ z: 1 });
+    expect(user.__childrenByName__?.sibling?.source).toBe('D');
+    expect(root.__outputValue__).toEqual({
+      user: { name: 'N', sibling: 'D', z: 1 },
+    });
   });
 
   it('VALUE-025 keeps a changed leaf and does not revive an explicitly absent sibling', () => {
@@ -543,7 +566,7 @@ describe('per-node branch sources', () => {
     expect(root.__childrenByName__?.visible).toBeUndefined();
   });
 
-  it('Q2/Q4 enumerates latent leaves beneath a path live as another kind', () => {
+  it('Q2/Q4 releases the entire former container when its address receives another type', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -578,12 +601,10 @@ describe('per-node branch sources', () => {
       WriteOption.Overwrite,
     );
     expect(hasRetainedSlotOwnSource(root, '/group', 'object')).toBe(false);
-    expect(readInactiveValuesAt(root, '')).toEqual([
-      { path: '/group/leaf', value: 'kept' },
-    ]);
+    expect(readInactiveValuesAt(root, '')).toEqual([]);
   });
 
-  it('Q3/WRITE-098 interprets an off-shape number leaf before reentry', () => {
+  it('Q3/WRITE-098 keeps the raw source of a number leaf through reentry', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -592,14 +613,14 @@ describe('per-node branch sources', () => {
       },
     });
     loadFieldNodeAtMount(root, { flag: false, n: '3' }, WriteOption.Overwrite);
-    expect(sourceAt(root, '/n', 'number')).toBe(3);
+    expect(sourceAt(root, '/n', 'number')).toBe('3');
     writeFieldNode(
       root.__childrenByName__!.flag,
       true,
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
-    expect(sourceAt(root, '/n')).toBe(3);
+    expect(sourceAt(root, '/n')).toBe('3');
   });
 
   it('O4 allows finite recursive expansion with a distributed source', () => {
@@ -629,7 +650,7 @@ describe('per-node branch sources', () => {
     expect(
       root.__childrenByName__?.child?.__childrenByName__?.hasChild?.source,
     ).toBe(false);
-    expect(root.runtime.diagnostics.exceededBudget).not.toBe('recursion');
+    expect(root.runtime.diagnostics.exceededBudget).not.toBe('materialize');
   });
 
   it('WRITE-082 protects a latent child from a host default on reentry', () => {
@@ -672,7 +693,7 @@ describe('per-node branch sources', () => {
       WriteOption.Overwrite,
     );
     expect(root.__childrenByName__?.g?.__childrenByName__?.leaf?.source).toBe(
-      'D',
+      'L',
     );
   });
 
@@ -734,7 +755,7 @@ describe('per-node branch sources', () => {
     expect(sourceAt(root, '/secret', 'string')).toBe('new');
   });
 
-  it('26C-14 OPEN-1 ignores an absent old reference without replacing other-kind sources', () => {
+  it('26C-14 OPEN-1 keeps a path write to an inactive field when its old handle attempts a write', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -780,7 +801,7 @@ describe('per-node branch sources', () => {
       WriteOption.Merge,
     );
     expect(sourceAt(root, '/item/leaf', 'string')).toBe('new');
-    expect(hasRetainedSlotOwnSource(root, '/item', 'string')).toBe(false);
+    expect(readRetainedSlotSource(root, '/item')).toEqual({});
     expect(detachedString.isDetached).toBe(true);
     writeFieldNode(
       detachedString,
@@ -788,7 +809,7 @@ describe('per-node branch sources', () => {
       FieldNodeWriteKind.CallerReplace,
       WriteOption.Overwrite,
     );
-    expect(readRetainedSlotSource(root, '/item', 'string')).toBeUndefined();
+    expect(readRetainedSlotSource(root, '/item')).toEqual({});
     expect(sourceAt(root, '/item/leaf', 'string')).toBe('new');
     expect(detachedString.source).toBe('old');
   });
@@ -814,7 +835,8 @@ describe('per-node branch sources', () => {
       FieldNodeWriteKind.CallerPartial,
       WriteOption.Merge,
     );
-    expect(readRetainedSlotSource(root, '/g', 'object')).toBeNull();
+    expect(readRetainedSlotSource(root, '/g', 'object')).toEqual({ leaf: '' });
+    expect(sourceAt(root, '/g/leaf', 'string')).toBe('');
     writeFieldNode(
       root,
       { g: { leaf: 'shown' } },
@@ -831,7 +853,7 @@ describe('per-node branch sources', () => {
     expect(sourceAt(root, '/g/leaf', 'string')).toBe('shown');
   });
 
-  it('26C-14 OPEN-4 suppresses a host default for another-kind latent', () => {
+  it('26C-14 OPEN-4 discards a kept source when its owner reopens and another type is admitted', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -890,7 +912,7 @@ describe('per-node branch sources', () => {
     expect(root.__childrenByName__?.g?.__childrenByName__?.value?.source).toBe(
       7,
     );
-    expect(readRetainedSlotSource(root, '/g/value', 'string')).toBe('old');
+    expect(readRetainedSlotSource(root, '/g/value', 'string')).toBeUndefined();
   });
 
   it('SETTLE-005 withdraws a host fill from a child that exits mid-round', () => {

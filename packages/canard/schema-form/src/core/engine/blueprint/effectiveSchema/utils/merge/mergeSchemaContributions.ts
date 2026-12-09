@@ -19,17 +19,19 @@ import { mergeSingleStaticContribution } from './mergeSingleStaticContribution';
  * @param node - Stable static type and nullable metadata.
  * @param declarations - Applicable contributions already in total order.
  * @param options - Error collection and atomic group-merge policy.
+ * @param hasStaticTypeAnchor - Whether the node's analyzed types are the field's starting restriction.
  * @returns Owned result envelope, frozen in development; a contributing false schema forbids values.
  */
 export const mergeSchemaContributions = (
   node: BlueprintNode,
   declarations: readonly PropertyDeclaration[],
   options: EffectiveSchemaOptions,
+  hasStaticTypeAnchor = true,
 ): EffectiveSchema => {
   const single = mergeSingleStaticContribution(node, declarations, options);
   if (single !== undefined) return single;
   const staticTypes: Optional<readonly SchemaTypeName[]> =
-    node.schemaType === undefined
+    !hasStaticTypeAnchor || node.schemaType === undefined
       ? undefined
       : isArray(node.schemaType)
         ? node.schemaType
@@ -49,7 +51,7 @@ export const mergeSchemaContributions = (
     if (declaration.schema === false)
       return freezeEffectiveSchema({ schema: false, hasTypeConflict: false });
     if (declaration.schema === true) continue;
-    applySchemaContribution(state, declaration, options);
+    applySchemaContribution(state, declaration, options, hasStaticTypeAnchor);
   }
-  return finalizeEffectiveSchema(state, node);
+  return finalizeEffectiveSchema(state, node, !hasStaticTypeAnchor);
 };

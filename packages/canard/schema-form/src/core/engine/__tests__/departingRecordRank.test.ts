@@ -138,7 +138,7 @@ it.each([
 );
 
 it.each([false, true] as const)(
-  'overlapping aliases keep their own addressed writes (WRITE-079, reverse caller order=%s)',
+  'settles overlapping aliases in caller order (reverse=%s)',
   (reverse) => {
     const root = nodeFromJSONSchema({
       jsonSchema: {
@@ -180,7 +180,9 @@ it.each([false, true] as const)(
       for (const [path, value] of reverse ? [...callers].reverse() : callers)
         root.find(path)!.setValue(value);
     });
-    expect(root.find('/box')!.value).toEqual({ nested: { p: 'newp' } });
+    expect(root.find('/box')!.value).toEqual(
+      reverse ? {} : { nested: { p: 'newp' } },
+    );
     expect(root.inactiveValues).toEqual([
       { path: '/box/nested/q', value: 'retq' },
     ]);

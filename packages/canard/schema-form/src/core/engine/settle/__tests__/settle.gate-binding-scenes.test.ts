@@ -12,7 +12,6 @@ import {
 } from '@/schema-form/core/engine/write';
 
 import { readFieldNodeErrors, routeValidationIssues } from '../../validation';
-import { getGateRegistry } from '../utils/gates/getGateRegistry';
 
 /*
  * Gate binding through recursive references: an item takes its own branch, an outer item's
@@ -327,36 +326,6 @@ const chainB3: BlueprintSchema = {
   $defs: { UnboundedLink: UNBOUNDED_LINK },
 };
 
-/** Registry occurrences registered at one live owner, as host and schema path. */
-const readOccurrences = (root: Node, path: string) => {
-  const registry: unknown = getGateRegistry(root.runtime);
-  const byPath: unknown =
-    registry && typeof registry === 'object'
-      ? Reflect.get(registry, 'byPath')
-      : undefined;
-  const registration: unknown =
-    byPath instanceof Map ? byPath.get(path) : undefined;
-  const occurrences: unknown =
-    registration && typeof registration === 'object'
-      ? Reflect.get(registration, 'occurrences')
-      : undefined;
-  if (!Array.isArray(occurrences)) return [];
-  return occurrences.map((occurrence: unknown) => {
-    const read = (key: string): unknown =>
-      occurrence && typeof occurrence === 'object'
-        ? Reflect.get(occurrence, key)
-        : undefined;
-    const gate = read('gate');
-    return {
-      schemaPath:
-        gate && typeof gate === 'object' ? Reflect.get(gate, 'schemaPath') : '',
-      hostPath: read('hostPath'),
-      evaluationHostPath: read('evaluationHostPath'),
-      watchPaths: read('watchPaths'),
-    };
-  });
-};
-
 describe('a presence gate read across references', () => {
   it('unbounded fill chain: setting grow exhausts the transition budget and keeps Source B', () => {
     const root = mount(chainB3, {});
@@ -374,52 +343,7 @@ describe('a presence gate read across references', () => {
       threw: true,
       grow: true,
       chain: undefined,
-      diagnostics: { status: 'degraded', exceededBudget: 'transition' },
-    });
-  });
-
-  it('finite chain: the third link and its admitting array read /grow through the chain gate', () => {
-    const root = mount(chainB3, {
-      grow: true,
-      chain: [
-        {
-          enabled: true,
-          next: [{ enabled: true, next: [{ enabled: false }] }],
-        },
-      ],
-    });
-    const third = '/chain/0/next/0/next/0';
-    const chainGate = '#/properties/chain/controls/active';
-    const reads = (path: string) =>
-      readOccurrences(root, path)
-        .filter((occurrence) => occurrence.schemaPath === chainGate)
-        .map((occurrence) => ({
-          hostPath: occurrence.hostPath,
-          watchPaths: occurrence.watchPaths,
-        }));
-    const before = {
-      present: !!at(root, third),
-      admitting: reads('/chain/0/next/0/next'),
-    };
-    const off = write(root, '/grow', false);
-    const offPresent = !!at(root, third);
-    const on = write(root, '/grow', true);
-    const observed = {
-      before,
-      off,
-      offPresent,
-      on,
-      onPresent: !!at(root, third),
-    };
-    expect(observed).toEqual({
-      before: {
-        present: true,
-        admitting: [{ hostPath: '/chain', watchPaths: ['/grow'] }],
-      },
-      off: 'ok',
-      offPresent: false,
-      on: 'ok',
-      onPresent: true,
+      diagnostics: { status: 'degraded', exceededBudget: 'default' },
     });
   });
 });
@@ -464,7 +388,40 @@ describe('an item keyword follows its own discriminator', () => {
   });
 });
 
-describe('first-occurrence templates and discarded provenance', () => {
+describe('a presence gate read across references through a finite chain', () => {
+  it('finite chain: the third link follows /grow through the chain gate', () => {
+    const root = mount(chainB3, {
+      grow: true,
+      chain: [
+        {
+          enabled: true,
+          next: [{ enabled: true, next: [{ enabled: false }] }],
+        },
+      ],
+    });
+    const third = '/chain/0/next/0/next/0';
+    const before = { present: !!at(root, third) };
+    const off = write(root, '/grow', false);
+    const offPresent = !!at(root, third);
+    const on = write(root, '/grow', true);
+    const observed = {
+      before,
+      off,
+      offPresent,
+      on,
+      onPresent: !!at(root, third),
+    };
+    expect(observed).toEqual({
+      before: { present: true },
+      off: 'ok',
+      offPresent: false,
+      on: 'ok',
+      onPresent: true,
+    });
+  });
+});
+
+describe('first-occurrence templates', () => {
   it('if form: depth 1 and depth 2 items share one template whose path is the first occurrence', () => {
     const root = mount(makeB2('if'), [
       {
@@ -475,24 +432,13 @@ describe('first-occurrence templates and discarded provenance', () => {
     ]);
     const depth1 = at(root, '/0/children/0');
     const depth2 = at(root, '/0/children/0/children/0');
-    const ifGate = '#/$defs/item/if';
-    const hostsAt = (path: string) =>
-      readOccurrences(root, path)
-        .filter((occurrence) => occurrence.schemaPath === ifGate)
-        .map((occurrence) => occurrence.hostPath);
     const observed = {
       sharedTemplate: depth1?.blueprintNode === depth2?.blueprintNode,
       templatePath: depth2?.blueprintNode.path,
-      depth1ArrayHosts: hostsAt('/0/children'),
-      depth2ArrayHosts: hostsAt('/0/children/0/children'),
     };
-    // Model: the depth-2 array consumes the if introduced at its own parent item,
-    // and its per-item edge references the item's own if in the item's frame.
     expect(observed).toEqual({
       sharedTemplate: true,
       templatePath: '/*/children/*',
-      depth1ArrayHosts: ['/0', '/0/children/0'],
-      depth2ArrayHosts: ['/0/children/0', '/0/children/0/children/0'],
     });
   });
 });

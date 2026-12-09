@@ -41,7 +41,7 @@ export const createUnionBranchActivity = <Self extends FieldNodeRecord<Self>>(
   const runtime = root.runtime;
   return (fragment, node) => {
     const committed = runtime.committedDeclarationIds;
-    if (!committed?.size) return false;
+    if (runtime.settlementState === undefined && !committed?.size) return false;
     let host: Self | null = node;
     while (
       host &&
@@ -63,7 +63,9 @@ export const createUnionBranchActivity = <Self extends FieldNodeRecord<Self>>(
           if (preparation.conditional.has(child.blueprintNode))
             pending.push(child);
         const ids =
-          committed.get(getCommittedDeclarationKey(current)) ?? EMPTY_ARRAY;
+          current.__selectedDeclarationIds__ ??
+          committed?.get(getCommittedDeclarationKey(current)) ??
+          EMPTY_ARRAY;
         visited.set(current, ids);
         const activity = hosts.get(current);
         if (activity) activity.ids = ids;

@@ -1,32 +1,39 @@
 import { FormErrorCode } from '../../../../../../errors';
 import type { EffectiveSchemaOptions } from '../../../types/effectiveSchema';
-import type { BlueprintSchema } from '../../../types/schema';
+import type { PropertyDeclaration } from '../../../types/node';
 import { intersectAllowedTypes } from '../../../utils/allowedTypes/intersectAllowedTypes';
 import { readAllowedTypes } from '../../../utils/allowedTypes/readAllowedTypes';
 import { throwBlueprintError } from '../../../utils/diagnostics/throwBlueprintError';
 import type { EffectiveSchemaState } from '../../types/state';
 
 /**
- * Intersect a declaration's accepted types without classifying runtime conflicts.
- * @param state - Private accumulation state carrying the static type anchor.
- * @param schema - Current authored schema; missing type leaves the anchor intact.
- * @param schemaPath - Location used for static type-conflict diagnostics.
+ * Intersect accepted types and record the contributor that empties a solved type list.
+ * @param state - Private accumulation state carrying the current restriction.
+ * @param declaration - Current authored declaration and its inferred types.
  * @param options - Static/runtime error policy and collector.
+ * @param hasStaticTypeAnchor - Whether analysis already supplied the starting restriction.
  * @returns Nothing; runtime emptiness is recorded for later hint serialization.
  */
 export const applyTypeContribution = (
   state: EffectiveSchemaState,
-  schema: BlueprintSchema,
-  schemaPath: string,
+  declaration: PropertyDeclaration,
   options: EffectiveSchemaOptions,
+  hasStaticTypeAnchor: boolean,
 ): void => {
-  if (!state.allowedTypes) return;
-  state.allowedTypes = intersectAllowedTypes(
-    state.allowedTypes,
-    readAllowedTypes(schema, schemaPath, options),
-  );
+  const { schema, schemaPath, ownTypes } = declaration;
+  if (typeof schema === 'boolean') return;
+  if (
+    !hasStaticTypeAnchor &&
+    state.allowedTypes !== undefined &&
+    schema.type === undefined
+  )
+    return;
+  const types = hasStaticTypeAnchor
+    ? readAllowedTypes(schema, schemaPath, options)
+    : ownTypes;
+  state.allowedTypes = intersectAllowedTypes(state.allowedTypes, types);
   if (state.allowedTypes?.length !== 0) return;
-  if (options.mode === 'static')
+  if (hasStaticTypeAnchor && options.mode === 'static')
     throwBlueprintError(
       FormErrorCode.AllOfTypeRedefinition,
       schemaPath,
@@ -36,4 +43,5 @@ export const applyTypeContribution = (
       options,
     );
   state.hasConflictingType = true;
+  if (!hasStaticTypeAnchor) state.typeConflictDeclaration ??= declaration.id;
 };

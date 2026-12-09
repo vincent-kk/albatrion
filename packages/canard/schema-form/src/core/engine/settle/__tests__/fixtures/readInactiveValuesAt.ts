@@ -1,6 +1,6 @@
 import { find } from '../../../navigation';
 import type { FieldNodeRecord } from '../../../record';
-import { readFieldNodeInactiveValues } from '../../utils/detached/readFieldNodeInactiveValues';
+import { readFieldNodeInactiveValues } from '../../publish';
 
 /**
  * Observe inactive publication at a live host or an absent descendant scope.

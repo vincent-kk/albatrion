@@ -1,30 +1,19 @@
-import { isArray } from '@winglet/common-utils/filter';
-
 import { FormErrorCode, SchemaFormError } from '../../../../../errors';
-import type { FieldNodeRecord } from '../../../record';
-import {
-  assertVirtualWriteShape,
-  isMergeWrite,
-  writeFieldNode,
-} from '../../../settle';
+import type { FieldNodeInputLifetime, FieldNodeRecord } from '../../../record';
+import { isMergeWrite, settleFieldNodeValue } from '../../../settle';
 import { FieldNodeWriteKind, WriteOption } from '../../../types/value';
-import { sameValue } from '../../../utils/compute/sameValue';
-import { isVirtualWriteFieldAdmitted } from '../../../utils/paths/isVirtualWriteFieldAdmitted';
-import { resolveStorageTargets } from '../../../utils/paths/resolveStorageTargets';
-import type { StorageTarget } from '../../../utils/paths/resolveStorageTargets';
 import { captureChainError } from '../chain/captureChainError';
 import { enterFieldNodeChain } from '../chain/enterFieldNodeChain';
 import { exitFieldNodeChain } from '../chain/exitFieldNodeChain';
-import { isBatchMarking } from '../chain/isBatchMarking';
-import { readBatchValue } from '../chain/readBatchValue';
 import { refuseDetachedWrite } from '../report/refuseDetachedWrite';
 
 /**
- * Commit a public value write or mark it within the current batch.
+ * Settle a public value write at the call site.
  * @param node - Live or retained target occurrence
  * @param input - Value or updater evaluated at its call site
  * @param option - Replacement, merge, and automatic-write flags
  * @param source - Binding-only origin carried independently of public flags
+ * @param lifetime - Mounted input associated with an input-origin write
  * @returns Nothing; outer entry owns notification and failures
  */
 export const dispatchSetValue = <Self extends FieldNodeRecord<Self>>(
@@ -32,7 +21,9 @@ export const dispatchSetValue = <Self extends FieldNodeRecord<Self>>(
   input: unknown,
   option: WriteOption = WriteOption.Overwrite,
   source?: FieldNodeWriteKind.Input,
+  lifetime?: FieldNodeInputLifetime,
 ): void => {
+  if (node.rootNode.runtime.refuseSettlementCallbackWrite?.(node.path)) return;
   if (refuseDetachedWrite(node)) return;
   if (
     source === FieldNodeWriteKind.Input &&
@@ -47,40 +38,16 @@ export const dispatchSetValue = <Self extends FieldNodeRecord<Self>>(
         'Overwrite and Merge cannot be combined',
         { path: node.path, option },
       );
-    const marking = isBatchMarking(node);
-    const value =
-      typeof input === 'function'
-        ? input(marking ? readBatchValue(node) : node.__value__)
-        : input;
-    let virtualTargets: readonly StorageTarget<Self>[] | undefined;
-    if (node.behavior.type === 'virtual') {
-      assertVirtualWriteShape(node, value);
-      if (sameValue(value, marking ? readBatchValue(node) : node.__value__))
-        return;
-      const values = isArray(value) ? value : undefined;
-      virtualTargets = resolveStorageTargets(node)?.filter(({ node, index }) =>
-        isVirtualWriteFieldAdmitted(!!node, node ? undefined : values?.[index]),
-      );
-    }
-    if (marking) {
-      const writes = (node.rootNode.runtime.batchWrites ??= []);
-      if (virtualTargets)
-        writes.push({ node, value, option, source, virtualTargets });
-      else writes.push({ node, value, option, source });
-    } else {
-      writeFieldNode(
-        node,
-        value,
-        isMergeWrite(option)
+    settleFieldNodeValue(
+      node,
+      input,
+      option,
+      source ??
+        (isMergeWrite(option)
           ? FieldNodeWriteKind.CallerPartial
-          : FieldNodeWriteKind.CallerReplace,
-        option,
-        source,
-        undefined,
-        undefined,
-        virtualTargets,
-      );
-    }
+          : FieldNodeWriteKind.CallerReplace),
+      lifetime,
+    );
   } catch (error) {
     if (node.rootNode.runtime.batchDepth) throw error;
     captureChainError(node.rootNode.runtime, error);

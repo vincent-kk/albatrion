@@ -16,9 +16,9 @@ export const JSONSchemaErrorSpecific = {
   DiscriminatorMismatch: 'DISCRIMINATOR_MISMATCH',
   SharedNodeKindConflict: 'SHARED_NODE_KIND_CONFLICT',
   TerminalStrategyMismatch: 'TERMINAL_STRATEGY_MISMATCH',
-  RecursiveShapeUnbounded: 'RECURSIVE_SHAPE_UNBOUNDED',
   VirtualFieldsMismatch: 'VIRTUAL_FIELDS_MISMATCH',
   ChildrenTargetNotFound: 'CHILDREN_TARGET_NOT_FOUND',
   TerminalOptionUnsupported: 'TERMINAL_OPTION_UNSUPPORTED',
   InvalidControlShape: 'INVALID_CONTROL_SHAPE',
+  VirtualNameConflict: 'VIRTUAL_NAME_CONFLICT',
 } as const;

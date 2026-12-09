@@ -1,3 +1,4 @@
+import { writeSettlementFixture as writeFieldNode } from '../../__tests__/fixtures/writeSettlementFixture';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { BlueprintSchema } from '@/schema-form/core/engine/blueprint';
@@ -7,8 +8,10 @@ import {
 } from '@/schema-form/core/engine/types/value';
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
-import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount';
-import { writeFieldNode } from '../utils/write/writeFieldNode';
+import {
+  settleFieldNodeMount as loadFieldNodeAtMount,
+  settleFieldNodeContext,
+} from '../entries';
 import {
   hasRetainedSlotOwnSource,
   readRetainedSlotSource,
@@ -39,7 +42,7 @@ describe('throwing gate exit isolation', () => {
     }
   });
 
-  it('ERROR-125 throwing ancestor gate preserves an earlier latent child exit', () => {
+  it('ERROR-125 a throwing ancestor gate clears its departing children and keeps the source of an earlier child exit', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -71,11 +74,13 @@ describe('throwing gate exit isolation', () => {
       WriteOption.Overwrite,
     );
     expect(readRetainedSlotSource(root, '/h/d', 'string')).toBe('D');
-    root.runtime.context = {
-      gate: () => {
-        throw new Error('gate');
-      },
-    };
+    expect(() =>
+      settleFieldNodeContext(root, {
+        gate: () => {
+          throw new Error('gate');
+        },
+      }),
+    ).toThrow('Gate evaluation failed');
     expect(() =>
       writeFieldNode(
         root,
@@ -85,6 +90,7 @@ describe('throwing gate exit isolation', () => {
       ),
     ).toThrow('Gate evaluation failed');
     expect(root.__childrenByName__?.h).toBeUndefined();
+    expect(readRetainedSlotSource(root, '/h/e', 'string')).toBeUndefined();
     expect(readRetainedSlotSource(root, '/h/d', 'string')).toBe('D');
   });
 
@@ -120,11 +126,13 @@ describe('throwing gate exit isolation', () => {
       { flag: true, source: 'A', bad: { child: 'B' }, other: 'O' },
       WriteOption.Overwrite,
     );
-    root.runtime.context = {
-      gate: () => {
-        throw new Error('gate');
-      },
-    };
+    expect(() =>
+      settleFieldNodeContext(root, {
+        gate: () => {
+          throw new Error('gate');
+        },
+      }),
+    ).toThrow('Gate evaluation failed');
     expect(() =>
       writeFieldNode(
         root,
@@ -135,7 +143,9 @@ describe('throwing gate exit isolation', () => {
     ).toThrow('Gate evaluation failed');
     expect(root.__childrenByName__?.bad).toBeUndefined();
     expect(root.__childrenByName__?.other).toBeUndefined();
-    expect(readRetainedSlotSource(root, '/bad/child', 'string')).toBe('B');
+    expect(
+      readRetainedSlotSource(root, '/bad/child', 'string'),
+    ).toBeUndefined();
     expect(hasRetainedSlotOwnSource(root, '/other', 'string')).toBe(false);
     expect(root.__childrenByName__?.target?.source).toBe('C');
   });

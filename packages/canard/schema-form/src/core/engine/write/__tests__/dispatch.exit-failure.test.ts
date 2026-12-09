@@ -107,7 +107,6 @@ describe('chain exit failure recovery', () => {
     };
     expect(() => dispatchMount(root, 'mounted')).toThrow(failure);
     expect(runtime.entryDepth).toBe(0);
-    expect(runtime.isInMountingGuardPass).toBe(false);
     expect(order).toEqual(['onChange', 'report']);
     expectRecovery(root);
   });
@@ -123,7 +122,6 @@ describe('chain exit failure recovery', () => {
     };
     expect(() => dispatchMount(root, 'mounted')).toThrow(failure);
     expect(runtime.entryDepth).toBe(0);
-    expect(runtime.isInMountingGuardPass).toBe(false);
     expectRecovery(root);
   });
 
@@ -406,7 +404,6 @@ describe('chain exit failure recovery', () => {
     expect(() => dispatchMount(root, 'mounted')).toThrow(failure);
     expect(runtime.entryDepth).toBe(0);
     expect(runtime.chainErrors).toBeUndefined();
-    expect(runtime.isInMountingGuardPass).toBe(false);
     expectRecovery(root);
   });
 

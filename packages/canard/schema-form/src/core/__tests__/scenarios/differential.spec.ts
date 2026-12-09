@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { validationScenarios } from '@aileron/schema-form-scenarios';
 
 import type { BlueprintSchema } from '@/schema-form/core/engine';
-import { loadFieldNodeAtMount } from '@/schema-form/core/engine';
+import { settleFieldNodeMount as loadFieldNodeAtMount } from '@/schema-form/core/engine/settle';
 import { ValidationMode } from '@/schema-form/core/engine';
 import { SetValueOption } from '@/schema-form/core/surface';
 
@@ -49,7 +49,9 @@ describe('same-ajv path comparison on the core node tree', () => {
       const directValid = validateDirect(emitted);
 
       expect(issues.length === 0).toBe(directValid);
-      expect(directValid).toBe(false);
+      expect(directValid).toBe(
+        scenario.name === 'validation.union-type-error-on-node',
+      );
       expect(uniquePaths(issues.map((issue) => issue.dataPath))).toEqual(
         uniquePaths(
           (validateDirect.errors ?? []).map((error) => error.instancePath),
@@ -59,10 +61,10 @@ describe('same-ajv path comparison on the core node tree', () => {
         expect(emitted).toEqual(step.expect.outputValue);
       if (scenario.name === 'validation.if-only-oneof-invalid')
         expect(issues.map((issue) => issue.keyword)).toContain('oneOf');
-      if (scenario.name === 'validation.union-type-error-on-node')
-        expect(root.find('/choice')?.errors).toContainEqual(
-          expect.objectContaining({ keyword: 'type', dataPath: '/choice' }),
-        );
+      if (scenario.name === 'validation.union-type-error-on-node') {
+        expect(root.find('/choice')?.errors).toEqual([]);
+        expect(root.find('/choice')?.isMisfit).toBe(true);
+      }
     }
   });
 });

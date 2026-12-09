@@ -1,7 +1,7 @@
 import type { Dictionary } from '@aileron/declare';
 
 import type { FieldNodeRecord } from '../../../record';
-import { changeFieldNodeContext } from '../../../settle';
+import { settleFieldNodeContext } from '../../../settle';
 import { captureChainError } from '../chain/captureChainError';
 import { enterFieldNodeChain } from '../chain/enterFieldNodeChain';
 import { exitFieldNodeChain } from '../chain/exitFieldNodeChain';
@@ -18,7 +18,7 @@ export const dispatchContextChange = <Self extends FieldNodeRecord<Self>>(
 ): void => {
   if (!enterFieldNodeChain(root)) return;
   try {
-    changeFieldNodeContext(root, context);
+    settleFieldNodeContext(root, context);
   } catch (error) {
     captureChainError(root.runtime, error);
   } finally {

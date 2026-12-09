@@ -1,0 +1,130 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`clear empties the host by host prefix with positional detached reads > matches the predecessor for nested object items beneath an object root 1`] = `
+{
+  "results": [
+    undefined,
+    1,
+    undefined,
+  ],
+}
+`;
+
+exports[`clear empties the host by host prefix with positional detached reads > matches the predecessor on a static number array, including a refill and a single-item pop 1`] = `
+{
+  "results": [
+    undefined,
+    1,
+    1,
+    1,
+    undefined,
+  ],
+}
+`;
+
+exports[`clear empties the host by host prefix with positional detached reads > matches the predecessor with derive, misfits and latent fields 1`] = `
+{
+  "results": [
+    undefined,
+    undefined,
+    1,
+    2,
+    undefined,
+    1,
+    {
+      "field": 10,
+      "key": 9,
+    },
+    1,
+    {
+      "flag": false,
+    },
+  ],
+}
+`;
+
+exports[`clear empties the host by host prefix with positional detached reads > matches the predecessor with expression, misfits and latent fields 1`] = `
+{
+  "results": [
+    undefined,
+    undefined,
+    1,
+    2,
+    undefined,
+    1,
+    {
+      "field": 4,
+      "key": 9,
+    },
+    1,
+    {
+      "field": 5,
+      "flag": false,
+    },
+  ],
+}
+`;
+
+exports[`clear empties the host by host prefix with positional detached reads > matches the predecessor with gate, misfits and latent fields 1`] = `
+{
+  "results": [
+    undefined,
+    undefined,
+    1,
+    2,
+    undefined,
+    1,
+    {
+      "key": 9,
+    },
+    1,
+    {
+      "flag": false,
+    },
+  ],
+}
+`;
+
+exports[`clear empties the host by host prefix with positional detached reads > matches the predecessor with plain object items, misfits and latent fields 1`] = `
+{
+  "results": [
+    undefined,
+    undefined,
+    1,
+    2,
+    undefined,
+    1,
+    {
+      "field": 4,
+      "key": 9,
+    },
+    1,
+    {
+      "field": 5,
+      "flag": false,
+    },
+  ],
+}
+`;
+
+exports[`clear empties the host by host prefix with positional detached reads > matches the predecessor with watch, misfits and latent fields 1`] = `
+{
+  "results": [
+    undefined,
+    undefined,
+    1,
+    2,
+    undefined,
+    1,
+    {
+      "field": 4,
+      "key": 9,
+    },
+    1,
+    {
+      "field": 5,
+      "flag": false,
+    },
+  ],
+}
+`;

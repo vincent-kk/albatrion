@@ -39,7 +39,7 @@ describe('selfcheck-v5 source history regression', () => {
     expect(root.find('/b')?.source).toBeUndefined();
   });
 
-  it('selfcheck-v5.mjs:379 distinguishes partial latent retention from replacement', () => {
+  it('selfcheck-v5.mjs:379 distinguishes live and inactive sources omitted by a replacement', () => {
     const root = historyTree();
     root.setValue({ kind: 'a', a: 'OLD', b: 'SECRET', extra: 7 });
     root.find('/kind')?.setValue('b');
@@ -51,6 +51,6 @@ describe('selfcheck-v5 source history regression', () => {
     expect(root.inactiveValues).toContainEqual({ path: '/b', value: 'SECRET' });
     root.setValue(root.outputValue);
     root.find('/kind')?.setValue('b');
-    expect(root.find('/b')?.source).toBeUndefined();
+    expect(root.find('/b')?.source).toBe('SECRET');
   });
 });

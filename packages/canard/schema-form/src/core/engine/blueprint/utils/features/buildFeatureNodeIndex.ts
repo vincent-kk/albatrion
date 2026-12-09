@@ -11,10 +11,10 @@ import {
   type ValidatedControls,
   readValidatedControls,
 } from '../../../utils/controls/readValidatedControls';
-import type {
-  Blueprint,
-  BlueprintFeatureNodeIndex,
-} from '../../types/blueprint';
+import type { Blueprint } from '../../types/blueprint';
+import type { BlueprintNode } from '../../types/node';
+import { collectDerivedChildTargets } from './collectDerivedChildTargets';
+import { hasStoredDerivation } from './hasStoredDerivation';
 
 /** Local control groups whose declared values can differ from the default keys. */
 const hasStateKeys = (controls: Optional<ValidatedControls>): boolean => {
@@ -27,15 +27,24 @@ const hasStateKeys = (controls: Optional<ValidatedControls>): boolean => {
 /**
  * Index possible state and watch targets without selecting gates or reading values.
  * @param blueprint - Completed finite graph, including recursive and array templates
+ * @param start - First template absent from the index.
+ * @param index - Mutable memberships from the earlier templates, when any.
  * @returns Static bounds keyed by template identity and parent-addressed child name
  */
 export const buildFeatureNodeIndex = (
   blueprint: Blueprint,
-): BlueprintFeatureNodeIndex => {
-  const stateKeyNodes = new Set<number>();
-  const stateKeyChildren = new Map<number, Set<string>>();
-  const watchNodes = new Set<number>();
-  for (const node of blueprint.nodes) {
+  start = 0,
+  index = {
+    stateKeyNodes: new Set<number>(),
+    stateKeyChildren: new Map<number, Set<string>>(),
+    watchNodes: new Set<number>(),
+    derivedNodes: new Set<number>(),
+    getDerivedChildren: createDerivedChildrenIndex(),
+  },
+) => {
+  const { stateKeyNodes, stateKeyChildren, watchNodes, derivedNodes } = index;
+  for (let position = start; position < blueprint.nodes.length; position++) {
+    const node = blueprint.nodes[position];
     const targets = new Set<string>();
     const children = [
       ...node.childEntries,
@@ -78,6 +87,8 @@ export const buildFeatureNodeIndex = (
       )
         stateKeyNodes.add(node.id);
       if (!controls) continue;
+      if (declaration.scope === 'node' && hasStoredDerivation(controls))
+        derivedNodes.add(node.id);
       if (
         declaration.scope === 'node' &&
         Reflect.get(controls, CONTROL_KEY.watch) !== undefined
@@ -111,5 +122,19 @@ export const buildFeatureNodeIndex = (
       }
     if (targets.size) stateKeyChildren.set(node.id, targets);
   }
-  return { stateKeyNodes, stateKeyChildren, watchNodes };
+  return index;
 };
+
+/** Index each finite template's child address flags when its data is first read. */
+function createDerivedChildrenIndex() {
+  const children = new WeakMap<BlueprintNode, ReadonlySet<string | number | null>>();
+  return (host: BlueprintNode) => {
+    let targets = children.get(host);
+    if (!targets) {
+      host.materializeChildren?.();
+      targets = collectDerivedChildTargets(host);
+      children.set(host, targets);
+    }
+    return targets;
+  };
+}

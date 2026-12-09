@@ -1,4 +1,4 @@
-import type { BlueprintSchema } from '@/schema-form/core/engine/blueprint';
+import type { BlueprintSchema } from '../../../blueprint';
 
 /** One edge scene for fragment ownership: its schema and the values mounted in turn. */
 export interface FragmentOwnershipCase {
@@ -25,7 +25,7 @@ const siblingPrefixFragments: BlueprintSchema[] = Array.from(
         },
 );
 
-/** Edge scenes shared by the blueprint feature index and settle control layer tests. */
+/** Edge scenes whose fragments own their children through owner markers, mounted with each listed value. */
 export const fragmentOwnershipSchemas: readonly FragmentOwnershipCase[] = [
   {
     label: 'property named properties',

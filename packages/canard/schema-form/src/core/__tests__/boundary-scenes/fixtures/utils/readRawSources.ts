@@ -1,25 +1,45 @@
-import { isObject } from '@winglet/common-utils/filter';
+import { isArray, isObject } from '@winglet/common-utils/filter';
+import { getDataProperty, setDataProperty } from '@winglet/common-utils/object';
 
-import { type FieldNode, isUnionNode } from '../../../../surface';
+import { type FieldNode, isTerminalNode } from '../../../../surface';
 import { collectFieldNodes } from './collectFieldNodes';
-import { readPointerOwner } from './readPointerOwner';
 
 /**
- * Read the sources a form holds, as a new load would receive them: the output value with every union's stored
- * source in place of its presented value. Retained inactive values and values the output omits are not included.
- * @param root - The form root
- * @returns A fresh value tree
+ * Restore stored terminal sources over a fresh copy of the output.
+ * @param root - The live form root
+ * @returns A load value with raw terminal sources, applied deepest last
  */
 export const readRawSources = (root: FieldNode): unknown => {
+  if (isTerminalNode(root) && root.source !== undefined)
+    return structuredClone(root.source);
   const output: unknown = structuredClone(root.outputValue);
-  for (const node of collectFieldNodes(root))
-    if (isUnionNode(node) && node.source !== undefined)
-      placeAt(output, node.path, structuredClone(node.source));
+  if (!isObject(output)) return output;
+
+  const nodes = collectFieldNodes(root).sort(
+    (left, right) => left.depth - right.depth,
+  );
+  for (const node of nodes)
+    if (node.parentNode && isTerminalNode(node) && node.source !== undefined)
+      setDataProperty(
+        ensureLoadContainer(output, node.parentNode),
+        node.name,
+        structuredClone(node.source),
+      );
   return output;
 };
 
-/** Write `value` at `path` inside `target` when the path's holder exists; otherwise leave `target` as it is. */
-const placeAt = (target: unknown, path: string, value: unknown): void => {
-  const { owner, key } = readPointerOwner(target, path);
-  if (isObject(owner)) Reflect.set(owner, key, value);
+/**
+ * Re-create a container omitted from the output so a stored descendant can be loaded.
+ * @param output - Mutable fresh load data
+ * @param node - Live container that owns the source
+ * @returns The existing or newly created container in the load data
+ */
+const ensureLoadContainer = (output: object, node: FieldNode): object => {
+  if (!node.parentNode) return output;
+  const owner = ensureLoadContainer(output, node.parentNode);
+  const existing = getDataProperty(owner, node.name);
+  if (isObject(existing)) return existing;
+  const container = isArray(node.value) ? [] : {};
+  setDataProperty(owner, node.name, container);
+  return container;
 };

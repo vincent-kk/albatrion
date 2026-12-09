@@ -138,7 +138,7 @@ describe('single extras comparison observations', () => {
     { type: 'array' },
     { type: 'array', prefixItems: [{ type: 'number' }] },
   ] satisfies BlueprintSchema[])(
-    'preserves new structural arrays and same-value batched output for %j',
+    'preserves unchanged children across extras-only writes for %j',
     (schema) => {
       const { root } = createDispatchTree(schema);
       dispatchMount(root, [1, 2]);
@@ -151,12 +151,12 @@ describe('single extras comparison observations', () => {
       subscribeFieldNode(root, ({ type }) => delivered.push(type));
       dispatchPush(root, 3);
       expect(root.__value__).not.toBe(value);
-      expect(root.children).not.toBe(children);
+      expect(root.children).toBe(children);
       expect(root.extras).not.toBe(extras);
       expect(root.__outputValue__).toEqual([1, 2, 3]);
       expect(
-        root.__revisionLedger__[FieldNodeEventType.UpdateChildren],
-      ).toBeGreaterThan(revision);
+        root.__revisionLedger__[FieldNodeEventType.UpdateChildren] ?? 0,
+      ).toBe(revision);
       expect(
         delivered.some((type) => type & FieldNodeEventType.UpdateValue),
       ).toBe(true);
@@ -168,7 +168,7 @@ describe('single extras comparison observations', () => {
         expect(dispatchRemove(root, 1)).toBe(2);
         expect(dispatchInsert(root, 1, 2)).toBe(2);
       });
-      expect(root.__outputValue__).toBe(beforeBatch);
+      expect(root.__outputValue__).toEqual(beforeBatch);
       expect(changed).not.toHaveBeenCalled();
     },
   );
@@ -187,14 +187,13 @@ describe('single extras comparison observations', () => {
       ],
     });
     dispatchMount(root, { flag: false, h: { known: 1, extra: { value: 2 } } });
-    const previous = readRetainedSlotSource(root, '/h', 'object') as {
+    const extra = { value: 2 };
+    dispatchWriteInput(root, { h: { extra } }, WriteOption.Merge);
+    const merged = readRetainedSlotSource(root, '/h', 'object') as {
       extra: unknown;
     };
-    dispatchWriteInput(root, { h: { extra: { value: 2 } } }, WriteOption.Merge);
-    expect(
-      (readRetainedSlotSource(root, '/h', 'object') as { extra: unknown })
-        .extra,
-    ).toBe(previous.extra);
+    expect(merged).toEqual({ known: 1, extra: { value: 2 } });
+    expect(merged.extra).not.toBe(extra);
     dispatchWriteInput(root, { flag: true }, WriteOption.Merge);
     expect(root.__outputValue__).toEqual({
       flag: true,

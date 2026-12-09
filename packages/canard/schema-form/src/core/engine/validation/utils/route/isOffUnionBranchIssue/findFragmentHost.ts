@@ -1,27 +1,32 @@
 import type { Nullable } from '@aileron/declare';
 
-import { bindPointerTemplate } from '@/schema-form/helpers/jsonPointer';
+import {
+  isDescendantPath,
+  parsePointerSegments,
+} from '@/schema-form/helpers/jsonPointer';
 
 import type { SchemaFragment } from '../../../../blueprint';
 import type { FieldNodeRecord } from '../../../../record';
 
 /**
- * Find the occurrence a fragment is bound at among an occurrence and its ancestors, matching
- * the fragment's host template as committed branch evidence does.
- * @param fragment - Fragment whose host template is matched.
- * @param node - Occurrence the search starts from.
- * @returns The nearest matching occurrence, or null when none on the parent chain matches.
+ * Follow the authored host relation from a concrete base occurrence.
+ * @param fragment - Enclosing fragment whose host must be on the base's path.
+ * @param base - Fragment bound at the concrete occurrence.
+ * @param node - Concrete occurrence of the base.
+ * @returns The corresponding live ancestor, or null when the relation cannot be followed.
  */
 export const findFragmentHost = <Self extends FieldNodeRecord<Self>>(
   fragment: SchemaFragment,
+  base: SchemaFragment,
   node: Self,
 ): Nullable<Self> => {
+  if (fragment.hostPath === base.hostPath) return node;
+  if (!isDescendantPath(base.hostPath, fragment.hostPath)) return null;
+  const distance =
+    parsePointerSegments(base.hostPath).length -
+    parsePointerSegments(fragment.hostPath).length;
   let host: Nullable<Self> = node;
-  while (
-    host &&
-    host.blueprintNode.path !== fragment.hostPath &&
-    bindPointerTemplate(fragment.hostPath, host.path) !== host.path
-  )
+  for (let edge = 0; host && edge < distance; edge++)
     host = host.__parent__;
   return host;
 };

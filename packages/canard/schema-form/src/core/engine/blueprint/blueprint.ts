@@ -14,9 +14,7 @@ import { replayBlueprintDiagnostics } from './utils/diagnostics/replayBlueprintD
 import { markCandidateDescendants } from './utils/features/markCandidateDescendants';
 import { markInactiveValueNodes } from './utils/features/markInactiveValueNodes';
 import { markKeepDescendants } from './utils/features/markKeepDescendants';
-import { buildFixedFirstLoadPlan } from './utils/staticFirst/buildFixedFirstLoadPlan';
 import { validateChildTargets } from './validateChildTargets';
-import { validateShape } from './validateShape';
 
 /** Shared options for a build without injected predicates, collector, or cache. */
 const DEFAULT_BLUEPRINT_OPTIONS: BlueprintOptions = {};
@@ -25,14 +23,14 @@ const DEFAULT_BLUEPRINT_OPTIONS: BlueprintOptions = {};
  * Analyze authored schema data into an immutable, finite declaration graph.
  * @param schema - Authored root, retained by reference and never mutated
  * @param options - Injected renderer predicates, diagnostics, and caller-owned cache
- * @returns The stable blueprint for this root and predicate identity
+ * @returns The stable blueprint for this root, shape analysis and predicate identity
  */
 export const blueprint = (
   schema: BlueprintSchema,
   options: BlueprintOptions = DEFAULT_BLUEPRINT_OPTIONS,
 ): Blueprint => {
-  const entries =
-    typeof schema === 'object' ? options.cache?.get(schema) : undefined;
+  const { cache } = options;
+  const entries = typeof schema === 'object' ? cache?.get(schema) : undefined;
   const cached = entries?.find(
     (entry) =>
       entry.isTerminal === options.isTerminal &&
@@ -48,8 +46,6 @@ export const blueprint = (
   }
   const context: AnalysisContext = {
     hasChildTargets: false,
-    isStaticFirstLoad: true,
-    hasTemplateRecursion: false,
     capabilities: {
       isBranchless: true,
       hasExpressions: false,
@@ -66,7 +62,7 @@ export const blueprint = (
     declarationOwners: undefined,
     templates: new Map(),
     constructing: new Map(),
-    declarationInputs: new Map(),
+    recursiveShapes: new Map(),
     dependencies: undefined,
   };
   const [root] = buildNodes(
@@ -85,24 +81,24 @@ export const blueprint = (
     ],
     $.Root,
   );
-  if (context.hasTemplateRecursion) validateShape(context);
   if (context.hasChildTargets) validateChildTargets(context);
   markCandidateDescendants(context.nodes);
   markKeepDescendants(context.nodes);
   if (context.hasInactiveValues) markInactiveValueNodes(context.nodes);
+  for (const [node, shape] of context.recursiveShapes) {
+    if (shape.some((item) => item.hasCandidateDescendants))
+      node.hasCandidateDescendants = true;
+    if (shape.some((item) => item.hasKeepDescendants))
+      node.hasKeepDescendants = true;
+    if (shape.some((item) => item.hasInactiveValue))
+      node.hasInactiveValue = true;
+  }
   const expressions =
     context.capabilities.hasExpressions || context.capabilities.hasWatch
       ? compileBlueprintExpressions(context)
       : [];
   for (let index = 0; index < context.nodes.length; index++) {
     const node = context.nodes[index];
-    if (
-      node.kind === 'virtual' ||
-      node.kind === 'union' ||
-      ((node.kind === 'object' || node.kind === 'array') &&
-        node.strategy !== 'branch')
-    )
-      context.isStaticFirstLoad = false;
     if (process.env.NODE_ENV !== 'production') {
       Object.freeze(node.childEntries);
       Object.freeze(node);
@@ -136,38 +132,28 @@ export const blueprint = (
     dependencies: context.dependencies ?? Object.create(null),
     expressions,
   };
+  if (context.recursiveShapes.size)
+    Object.defineProperties(result, {
+      nodes: { enumerable: true, get: () => context.nodes },
+      fragments: { enumerable: true, get: () => context.fragments },
+    });
   if (context.resourceIndex)
     Object.defineProperty(result, 'resourceIndex', {
       value: context.resourceIndex,
     });
-  const fixedFirstLoadPlan = buildFixedFirstLoadPlan(
-    result,
-    context.isStaticFirstLoad,
-  );
-  if (fixedFirstLoadPlan)
-    Object.defineProperty(result, 'fixedFirstLoadPlan', {
-      value: fixedFirstLoadPlan,
-    });
-  Object.defineProperty(result, 'isStaticFirstLoadEligible', {
-    value:
-      context.isStaticFirstLoad &&
-      context.capabilities.isBranchless &&
-      !context.capabilities.hasExpressions &&
-      !context.capabilities.hasDerive &&
-      !context.capabilities.hasWatch &&
-      !context.capabilities.hasState &&
-      !context.capabilities.hasDependencies,
-  });
   if (process.env.NODE_ENV !== 'production') {
     Object.freeze(context.capabilities);
-    Object.freeze(context.nodes);
-    Object.freeze(context.fragments);
+    if (context.recursiveShapes.size === 0) {
+      Object.freeze(context.nodes);
+      Object.freeze(context.fragments);
+    }
     Object.freeze(result.dependencies);
     if (!context.capabilities.hasExpressions && !context.capabilities.hasWatch)
       Object.freeze(expressions);
     Object.freeze(result);
   }
-  if (typeof schema === 'object' && options.cache) {
+  context.isPublished = true;
+  if (typeof schema === 'object' && cache) {
     const entry: BlueprintCacheEntry = {
       blueprint: result,
       isTerminal: options.isTerminal,
@@ -179,7 +165,7 @@ export const blueprint = (
       options.collect,
       collectBlueprintWarnings,
     );
-    options.cache.set(schema, entries ? [...entries, entry] : [entry]);
+    cache.set(schema, entries ? [...entries, entry] : [entry]);
   } else collectBlueprintWarnings(result, options.collect);
   return result;
 };

@@ -16,7 +16,7 @@ export const WholeWrite: Story = createFeatureStory(findScenario(arrayScenarios,
 export const BatchChange: Story = createFeatureStory(findScenario(notifyScenarios, 'notify.batch-change'));
 
 /** Shared scenario `array.source-b-structure`. */
-export const SourceBRollback: Story = createFeatureStory(findScenario(arrayScenarios, 'array.source-b-structure'));
+export const DirectSelectorArrayGrowth: Story = createFeatureStory(findScenario(arrayScenarios, 'array.source-b-structure'));
 
 /** Shared scenario `structure.batch-verbs-positional-identity`. */
 export const BatchVerbsPositional: Story = createFeatureStory(findScenario(structureFeatureScenarios, 'structure.batch-verbs-positional-identity'));

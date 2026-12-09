@@ -1,5 +1,6 @@
 import type { SchemaFragment } from '../../../../blueprint';
 import type { FieldNodeRecord } from '../../../../record';
+import { findFragmentHost } from './findFragmentHost';
 import { isOffBranch } from './isOffBranch';
 import type { RouteIndex } from './routeIndex';
 
@@ -22,7 +23,8 @@ export const isBelowOffBranch = <Self extends FieldNodeRecord<Self>>(
   let enclosing = parents.get(fragment.id);
   while (enclosing?.length === 1) {
     const ancestor = fragments[enclosing[0]];
-    if (isOffBranch(ancestor, host, fragments, isActive)) return true;
+    const owner = findFragmentHost(ancestor, fragment, host);
+    if (owner && isOffBranch(ancestor, owner, fragments, isActive)) return true;
     enclosing = parents.get(ancestor.id);
   }
   return false;

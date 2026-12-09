@@ -11,6 +11,10 @@ conditionalField: {
 
 ## Path References Inside Expressions
 
+Conditions, formulas and watches read the published output, including surviving array placeholders. An omitted path reads as `undefined`. A condition that selects the type of a live field reads the stored value when it directly references that same field. When the same condition applies to a different field, the reference reads the published output.
+
+When an `if` checks the whole field to choose its type, it ignores any field with a `derived` rule on any branch, including values you enter or load there. For example, `minProperties` skips a manually entered nickname even when its rule is inactive. A rule on the host or one of its ancestors makes the entire host unread. A derived array is unread along with its length. A derived item leaves its position empty and preserves the array length. Use `required` or `properties` to name a property when the condition needs to read it by name.
+
 | Reference   | Meaning                                                                                                      |
 | ----------- | ------------------------------------------------------------------------------------------------------------ |
 | `../field`  | Sibling (relative to the current node's parent)                                                              |
@@ -54,7 +58,7 @@ Choosing wrong causes silent data loss (`active` where `visible` was intended) o
 ## watch and derived
 
 - `watch` declares extra dependencies as an array of paths: `controls: { watch: ['../items'] }`. Their values reach the input as `watchValues` and join the dependency set of the node's `derived` expression. Parenthesize a path before a property access, as [Path References Inside Expressions](#path-references-inside-expressions) explains: `(../items)?.length > 0`. Empty arrays with omitEmpty emit undefined, so optional chaining is required. If a throwing expression degrades the form, correct the expression and perform a form-level reset or load to recover; ordinary writes do not clear degraded status. `watchValues` compares each watched value with `Object.is`, so mutating a watched array or object in place is not detected; write a new reference.
-- `derived` computes the field's value from its dependencies and recomputes whenever one of them changes, **replacing any value written to it**; a value written directly stays until the next dependency change. For one-time propagation that stays editable, use `injectTo` instead (`inject-to.md`).
+- `derived` recomputes the field when a dependency changes, replacing a manual value. A manual value can persist until recomputation. A load preserves an accepted initial value under the [load rules](value-acceptance.md#fill-on-appearance). For one-time propagation that stays editable, see [injectTo](inject-to.md).
 - Keep expressions to boolean/arithmetic/comparison. For list reductions, watch the source and compute inside the component:
 
 ```typescript
@@ -96,6 +100,13 @@ controls: {
 
 Branch membership is driven by a gate: `controls.active` placed **on the branch object**, not on a property, or `controls.discriminator: '<property>'` on the host with `const`/`enum` tags on that property in each branch (compared with `===` and AND-ed with the branch's `controls.active`). Without a gate, every branch is on: all branches' fields are present, and only the validator decides which branch matches. Inside a branch, `./x` resolves against the object that owns the branch.
 
+An explicit `type` sets the field's types. Without it, each unconditional `oneOf` or `anyOf` alternative must supply a type, directly or through nested unconditional alternatives. Without those alternatives, a nested field gets the object type from `properties` or the array type from `items` or `prefixItems`. If none of those keywords decides the type, `const` or `enum` can supply one primitive type with optional `null`. A mixed or empty `enum` requires an explicit `type` such as `type: ['number', 'string']` when the field has no other type evidence.
+
+A field's `allOf`, `oneOf` or `anyOf` members gated by `controls.active` and its `oneOf` or `anyOf` members selected by `controls.discriminator` supply no type evidence. Form construction throws `UNKNOWN_JSON_SCHEMA` if nothing else determines the field's type.
+
+- A field with a `type` list keeps its identity, accepts the whole list without selected fragments and intersects it with selected types (`SHARED_NODE_CONFLICT` if empty), while an [unread scalar](value-acceptance.md#read-the-selected-type) stays stored, reads as `undefined` with misfit and becomes readable again when the selected types allow it.
+- A property in conditional parent fragments leaves no field or value key without a selected declaration, and a type change creates a new field. For its initial value, see [Fill on appearance](value-acceptance.md#fill-on-appearance).
+
 ```typescript
 const schema = {
   type: 'object',
@@ -133,7 +144,7 @@ Standard JSON Schema `if`/`then`/`else` gates fragments: the `then` properties b
 
 ## Circular References
 
-Do not create derivation cycles (`a` derived from `b`, `b` derived from `a`). Neither `injectTo` nor `derived` cycles are detected: a cycle that keeps producing new values exceeds the 25-round budget and the write throws (`inject-to.md`).
+Do not create derivation cycles (`a` derived from `b`, `b` derived from `a`). Neither `injectTo` nor `derived` cycles are detected: a `derived` cycle that keeps producing new values stops at its 65th changed evaluation (`exceededBudget: 'solve'`), an `injectTo` cycle stops when a firing layer would exceed the [injection budget](inject-to.md#cycles) (`exceededBudget: 'inject'`), and the write throws `Settlement budget exceeded at <path>`.
 
 `controls.discriminator` requires an object or nullable-object host (`type: 'object'`, `['object', 'null']`, or `['null', 'object']`) with `oneOf` or `anyOf`; other host types are TypeScript errors.
 
@@ -143,4 +154,4 @@ TypeScript checks the object-host type; union presence is a runtime condition. A
 
 Unreachable tags outside the host tag type, with or without an explicit tag `type`, warn with `DISCRIMINATOR_BRANCH_UNREACHABLE` (`reason: 'kind'`). An empty tag `const`/`enum` intersection (including `enum: []`) warns with `reason: 'empty'` and keeps a never-active gate, so it is not missing. Neither tag is lifted; when the host owns that child, neither is added to its declarations. Both warnings and `DISCRIMINATOR_MISMATCH` use details `{ propertyName, reason }`, without values. Ignored-key warnings point to `controls/discriminator` once per declaration; unreachable warnings point to the branch schemaPath. Ignoring the key creates no gates and does not itself disable branchless construction. Host tag `enum` exclusions are not newly checked.
 
-Terminal objects (`options.terminal` or `presentation.FieldInput`) retain mismatch errors and omit unreachable warnings; ordinary static enum intersections retain `EMPTY_ENUM_INTERSECTION`. See the [discriminator rules](https://vincent-kk.github.io/albatrion/docs/canard/schema-form/schema-reference#discriminator).
+Gates also select the declarations that vote on [container strategy](arrays-and-scale.md#terminal-vs-branch-strategy). Terminal objects still report discriminator mismatch errors. The blueprint omits unreachable warnings for declarations proven to have no child routes and retains ordinary static enum intersection diagnostics. See the [discriminator rules](https://vincent-kk.github.io/albatrion/docs/canard/schema-form/schema-reference#discriminator).

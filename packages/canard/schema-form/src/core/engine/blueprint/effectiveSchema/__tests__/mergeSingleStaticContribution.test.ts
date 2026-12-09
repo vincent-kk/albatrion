@@ -8,6 +8,20 @@ import { mergeSingleStaticContribution } from '../utils/merge/mergeSingleStaticC
 
 afterEach(() => vi.restoreAllMocks());
 
+it('takes the static fast path for a single declaration with merged metadata', () => {
+  const { root } = blueprint({
+    type: 'string',
+    title: 't',
+    readOnly: false,
+    required: ['a', 'a'],
+    presentation: {},
+    controls: { visible: true },
+  });
+  expect(
+    mergeSingleStaticContribution(root, root.declarations, { mode: 'static' }),
+  ).toBeDefined();
+});
+
 it('uses the guarded controls producer once in the sole static contribution path', () => {
   const root = blueprint({ type: 'string' }).root;
   const produce = vi.spyOn(hints, 'applyControlHints');

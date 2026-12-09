@@ -61,7 +61,7 @@ export function ComposedForm() {
 
 ## Custom FieldInput {#custom-input}
 
-Forward input drafts through onChange and honor resolved controls. Use a fieldInputMap entry instead of a definition when only one path needs an override; see [selection](../schema-reference#input-resolution).
+Pass accepted values through `onChange` and honor resolved controls. For text drafts in non-string inputs, see the [custom input contract](../api-reference#composition). Use a fieldInputMap entry instead of a definition when only one path needs an override; see [selection](../schema-reference#input-resolution).
 
 ```tsx
 import { Form, type FieldInputProps } from '@canard/schema-form';
