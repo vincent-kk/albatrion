@@ -13,6 +13,7 @@ import {
   type PublishedTrees,
   keepPublishedTree,
   readPresenceStart,
+  readPublishedTree,
 } from './observePresence';
 
 /** The term of design-s3-kept-and-close-2.md section 1 that first asks a lifetime. */
@@ -343,7 +344,7 @@ function readUnreached(
   trees: PublishedTrees,
 ): { checked: number; exceptions: string[] } | 'no P tree' {
   const previous = call.input.canonicalBindings!.previous!;
-  const previousRoot = trees.get(previous) ?? trees.get(previous.fields);
+  const previousRoot = readPublishedTree(trees, previous);
   if (!previousRoot) return 'no P tree';
   const heldByKey = indexReadings(previous.fields.values());
   const previousByLifetime = new Map<InstanceId, ProjectedField>();
@@ -422,7 +423,7 @@ export interface AskedSceneSolve {
 export function createAskedListeners(
   onSolve: (solve: AskedSolve, call: ViewCall) => void,
 ): { onViewStart: (call: ViewCall) => void; inspect: (call: ViewCall) => void } {
-  const trees: PublishedTrees = new WeakMap();
+  const trees: PublishedTrees = {};
   let start: PresenceStart = { named: new Set(), provisional: new Map(), computed: new Set() };
   let recording: { lookups: Lookup[]; stop: () => void } | undefined;
   return {

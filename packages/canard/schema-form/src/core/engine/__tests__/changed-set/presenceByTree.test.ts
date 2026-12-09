@@ -156,7 +156,7 @@ function observeScale(
     occurrences: [],
     allChildrenRouted: [],
   };
-  const trees: PublishedTrees = new WeakMap();
+  const trees: PublishedTrees = {};
   let start: PresenceStart = {
     named: new Set(),
     provisional: new Map(),

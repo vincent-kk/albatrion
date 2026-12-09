@@ -16,8 +16,30 @@ import {
   readReachedByJournal,
 } from './observeNotLiveReach';
 
-/** The published tree of one Solve, kept by the view object the Solve returned. */
-export type PublishedTrees = WeakMap<object, ProjectedField>;
+/**
+ * The published tree of the latest Solve, kept by the two view objects it returned. Only the latest
+ * is kept: a tree retains its Solve's input and through it the preceding view, so a map from every
+ * view to its tree holds every tree of a run, which grows with the square of the form.
+ */
+export interface PublishedTrees {
+  latest?: { readonly view: object; readonly fields: object; readonly root: ProjectedField };
+}
+
+/**
+ * Find the published tree of the view a Solve names as P.
+ * @param trees - The kept tree
+ * @param previous - P, the preceding view of the Solve
+ * @returns P's tree, or undefined when the kept tree is not P's
+ */
+export function readPublishedTree(
+  trees: PublishedTrees,
+  previous: SolvedBaseline,
+): ProjectedField | undefined {
+  const latest = trees.latest;
+  return latest && (latest.view === previous || latest.fields === previous.fields)
+    ? latest.root
+    : undefined;
+}
 
 /** How the predicate decided a lifetime of P. */
 type PresenceRule = 'published' | 'found' | 'root' | 'lists' | 'inherited';
@@ -249,7 +271,7 @@ export function readSolvePresence(
       field.children.every((child) => reached.has(child))
     )
       allChildrenRouted++;
-  const previousRoot = trees.get(previous) ?? trees.get(previous.fields);
+  const previousRoot = readPublishedTree(trees, previous);
   return {
     asked: previous.fields.size,
     differences,
@@ -373,14 +395,15 @@ export function readPresenceStart(call: ViewCall): PresenceStart {
 }
 
 /**
- * Remember the published tree a Solve returned, by both view objects, so the next Solve finds P's tree.
+ * Remember the published tree a Solve returned, by both view objects, in place of the earlier one,
+ * so the next Solve finds P's tree.
  * @param call - A view call after both walks ran
- * @param trees - The map to add to
+ * @param trees - The holder to replace the kept tree in
  */
 export function keepPublishedTree(call: ViewCall, trees: PublishedTrees): void {
   if (!call.product) return;
-  trees.set(call.product.view, call.solution.root);
-  trees.set(call.product.view.fields, call.solution.root);
+  const { view } = call.product;
+  trees.latest = { view, fields: view.fields, root: call.solution.root };
 }
 
 /**
@@ -392,7 +415,7 @@ export async function observePresence(
   scene: CorpusScene,
 ): Promise<{ solves: PresenceSolve[]; views: number; differences: string[] }> {
   const solves: PresenceSolve[] = [];
-  const trees: PublishedTrees = new WeakMap();
+  const trees: PublishedTrees = {};
   let start: PresenceStart = {
     named: new Set(),
     provisional: new Map(),
