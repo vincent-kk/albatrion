@@ -34,10 +34,12 @@ vi.mock('../../settle/solve/utils/selection/agreesWithHeldEvidence', async (impo
   const actual = await importOriginal<typeof import('../../settle/solve/utils/selection/agreesWithHeldEvidence')>();
   const agreesWithHeldEvidence: typeof actual.agreesWithHeldEvidence = (state, held, proof): held is GateProof => {
     if (!measurement.current) return actual.agreesWithHeldEvidence(state, held, proof);
-    // The product walks the facts with `every`; this copy counts each fact it reaches.
-    const counted: GateProof = Object.assign([...proof], {
-      every: (compare: (fact: unknown, index: number, facts: readonly unknown[]) => unknown) =>
-        proof.every((fact, index, facts) => (work.comparisons++, compare(fact, index, facts))),
+    // The product reads each fact it compares by its index; this copy counts each such read.
+    const counted: GateProof = new Proxy([...proof], {
+      get: (facts, key, receiver) => {
+        if (typeof key === 'string' && /^\d+$/.test(key)) work.comparisons++;
+        return Reflect.get(facts, key, receiver);
+      },
     });
     return actual.agreesWithHeldEvidence(state, held, counted);
   };
