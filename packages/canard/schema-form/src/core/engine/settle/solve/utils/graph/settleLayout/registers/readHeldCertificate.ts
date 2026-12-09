@@ -2,6 +2,7 @@ import { appendSegment } from '@/schema-form/helpers/jsonPointer';
 
 import { isLoadScope } from '../../../../../utils/loadProtection/isLoadScope';
 import { sameModelValue } from '../../../../../utils/readings/sameModelValue';
+import { verifyTrace } from '../../../../../../utils/trace/verifyTrace';
 import type { DerivedResult } from '../../../../types/derivedResult';
 import type { Equation } from '../../../../types/equation';
 import type { ProjectedField } from '../../../../types/projectedField';
@@ -49,9 +50,7 @@ export function readHeldCertificate(
   ) return undefined;
   const tuple = readEquationInputs(state, equation, root);
   const actual = tuple[2];
-  if (!Array.isArray(actual) || actual.length !== held.key.inputs.length)
-    return undefined;
-  return actual.every((value, ordinal) => Object.is(value, held.key.inputs[ordinal]))
+  return Array.isArray(actual) && verifyTrace(held.key.inputs, actual)
     ? tuple
     : undefined;
 }

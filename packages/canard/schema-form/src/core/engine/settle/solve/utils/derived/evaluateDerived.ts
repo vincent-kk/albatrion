@@ -11,6 +11,7 @@ import { fillProtectedValue } from '../../../utils/loadProtection/fillProtectedV
 import { isLoadScope } from '../../../utils/loadProtection/isLoadScope';
 import { readProtectedValue } from '../../../utils/loadProtection/readProtectedValue';
 import { sameModelValue } from '../../../utils/readings/sameModelValue';
+import { verifyTrace } from '../../../../utils/trace/verifyTrace';
 import {
   CYCLIC_INPUT,
   copyCallerInput,
@@ -53,9 +54,7 @@ export const evaluateDerived = (
   const declaration = rule.expression.schemaPath;
   const inputs = rule.reads.map(read);
   const key =
-    prior?.declaration === declaration &&
-    prior.inputs.length === inputs.length &&
-    inputs.every((value, index) => Object.is(value, prior.inputs[index]))
+    prior?.declaration === declaration && verifyTrace(prior.inputs, inputs)
       ? prior
       : { declaration, inputs };
   const { strategy } = field;

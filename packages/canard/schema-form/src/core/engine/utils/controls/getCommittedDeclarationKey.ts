@@ -1,5 +1,6 @@
 import type { CommittedDeclarationKey } from '../../types/controls';
 import { getBlueprintNodeIdentity } from '../nodeIdentity/getBlueprintNodeIdentity';
+import { verifyTrace } from '../trace/verifyTrace';
 
 /**
  * Reuse the exact path/fold-inclusive-kind pair identity until an occurrence is reindexed.
@@ -14,7 +15,8 @@ export const getCommittedDeclarationKey = (node: {
   const path = node.path;
   const kind = getBlueprintNodeIdentity(node.blueprintNode);
   const cached = node.__declarationKey__;
-  if (cached?.path === path && cached.kind === kind) return cached.key;
+  if (cached && verifyTrace([cached.path, cached.kind], [path, kind]))
+    return cached.key;
   const key = JSON.stringify([path, kind]);
   node.__declarationKey__ = { path, kind, key };
   return key;

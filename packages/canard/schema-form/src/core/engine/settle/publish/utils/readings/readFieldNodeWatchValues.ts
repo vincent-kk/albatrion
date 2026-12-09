@@ -1,11 +1,11 @@
 import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
 import { isArray } from '@winglet/common-utils/filter';
 
-import type { Optional } from '@aileron/declare';
-
 import type { BlueprintSchema } from '../../../../blueprint';
 import type { FieldNodeRecord } from '../../../../record';
 import { readValidatedControls } from '../../../../utils/controls/readValidatedControls';
+import { keepEqualResult } from '../../../../utils/trace/keepEqualResult';
+import { verifyTrace } from '../../../../utils/trace/verifyTrace';
 import { readStateDependency } from './readStateDependency';
 import type { OutputValueSnapshot } from './readStateDependency';
 
@@ -49,7 +49,7 @@ export const readFieldNodeWatchValues = <Self extends FieldNodeRecord<Self>>(
     !witness.isSnapshotRead &&
     witness.isContextAbsent &&
     selectedContext == null;
-  let next: Optional<unknown[]> = comparable ? undefined : [];
+  const next: unknown[] = [];
   for (let index = 0; index < paths.length; index++) {
     const path = paths[index];
     const previous = reuseAbsentContext ? memo!.values[index] : undefined;
@@ -63,10 +63,10 @@ export const readFieldNodeWatchValues = <Self extends FieldNodeRecord<Self>>(
       node,
       absentContext,
     );
-    if (!next && !Object.is(value, memo!.values[index]))
-      next = memo!.values.slice(0, index);
-    next?.push(value);
+    next.push(value);
   }
+  const kept = snapshot ? undefined : memo?.values;
+  const values = keepEqualResult(kept, next, verifyTrace);
   if (witness) {
     witness.schema = schema;
     witness.watch = watch;
@@ -81,8 +81,8 @@ export const readFieldNodeWatchValues = <Self extends FieldNodeRecord<Self>>(
       isSnapshotRead: snapshot !== undefined,
       isContextAbsent: selectedContext == null,
     };
-  if (!next) return memo!.values;
-  const values = next.length ? Object.freeze(next) : EMPTY_ARRAY;
-  node.__watchValues__ = { commit, values };
-  return values;
+  if (values === kept) return kept;
+  const published = next.length ? Object.freeze(next) : EMPTY_ARRAY;
+  node.__watchValues__ = { commit, values: published };
+  return published;
 };

@@ -1,6 +1,7 @@
 import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
 
 import type { FieldNodeRecord, FieldNodeRuntime } from '../../../record';
+import { verifyTrace } from '../../../utils/trace/verifyTrace';
 import type { ValidationIssue } from '../../types/issue';
 
 /**
@@ -19,7 +20,10 @@ export const readFieldNodeUnboundErrors = <Self extends FieldNodeRecord<Self>>(
   if (!external?.length) return validation?.length ? validation : EMPTY_ARRAY;
   if (!validation?.length) return external;
   const cached = runtime.combinedUnboundErrors?.get(node);
-  if (cached?.external === external && cached.validation === validation)
+  if (
+    cached &&
+    verifyTrace([cached.external, cached.validation], [external, validation])
+  )
     return cached.errors;
   const errors = [...external, ...validation];
   const combined: NonNullable<FieldNodeRuntime<Self>['combinedUnboundErrors']> =

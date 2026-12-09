@@ -1,5 +1,6 @@
 import type { FieldNodeRecord } from '../../../../record';
 import { sameValue } from '../../../../utils/compute/sameValue';
+import { verifyTrace } from '../../../../utils/trace/verifyTrace';
 import { getLoadValue } from './getLoadValue';
 import { readLoadProperty } from './readLoadProperty';
 import { readLoadSegments } from './readLoadSegments';
@@ -42,8 +43,10 @@ export const readFieldNodeIsDivergent = <Self extends FieldNodeRecord<Self>>(
   );
   const base = getLoadValue(baseline.value, node.path, segments);
   if (
-    Object.is(current, node.__divergenceCurrent__) &&
-    Object.is(base, node.__divergenceBase__)
+    verifyTrace(
+      [node.__divergenceCurrent__, node.__divergenceBase__],
+      [current, base],
+    )
   )
     return node.__isDivergent__;
   const result = !sameValue(current, base);
