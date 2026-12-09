@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'path';
 import { defineConfig } from 'vitest/config';
 
+import { solveTwinGraph } from './src/core/engine/__tests__/solve-twin/solveTwinGraph';
 import { bundleTests, renderTests } from './vitest.projectFiles';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -40,6 +41,11 @@ export default defineConfig({
     projects: [
       {
         extends: true,
+        // SCHEMA_FORM_SOLVE_TWIN=observe compares every Solve with the same Solve computed with
+        // nothing kept; see src/core/engine/__tests__/solve-twin/installSolveTwin.ts.
+        ...(process.env.SCHEMA_FORM_SOLVE_TWIN && {
+          plugins: [solveTwinGraph(resolve(__dirname, 'src'))],
+        }),
         test: {
           name: 'unit',
           environment: 'node',
@@ -48,6 +54,11 @@ export default defineConfig({
             'stories/components/panels/utils/__tests__/*.test.ts',
           ],
           exclude: [...renderTests, ...bundleTests],
+          ...(process.env.SCHEMA_FORM_SOLVE_TWIN && {
+            setupFiles: [
+              'src/core/engine/__tests__/solve-twin/installSolveTwin.ts',
+            ],
+          }),
         },
       },
       {
