@@ -7,8 +7,7 @@ import { indexDefaultCapture } from '../../discovery/indexDefaultCapture';
 import { interpretValue } from '../../interpretValue';
 import { projectValue } from '../../projectValue';
 import type { CheckpointRow } from '../rows/CheckpointRow';
-import { OCCURRENCE_TYPE_SHIFT, OccurrenceFlag } from '../rows/CheckpointRow';
-import { encodeOccurrenceTypes } from '../rows/encodeOccurrenceTypes';
+import { OccurrenceFlag } from '../rows/CheckpointRow';
 import { CheckpointScalarProjection } from './CheckpointScalarProjection';
 import { readCheckpointBindings } from '../rows/readCheckpointBindings';
 import { isCurrentCheckpointSource } from '../sources/isCurrentCheckpointSource';
@@ -30,8 +29,7 @@ export function readCheckpointScalar(
   if (!(row.flags & OccurrenceFlag.ScalarReading) || row.flags & OccurrenceFlag.RequiresProjection ||
     !source || !reading ||
     !reading.settings || !reading.effectiveSchema ||
-    !isCurrentCheckpointSource(state.input, source) ||
-    reading.strategy !== 'terminal' || row.flags >> OCCURRENCE_TYPE_SHIFT !== encodeOccurrenceTypes(reading.types))
+    !isCurrentCheckpointSource(state.input, source))
     return undefined;
   const authored = entry?.declarations ?? template.declarations;
   const selected = reading.selectedDeclarationIds;

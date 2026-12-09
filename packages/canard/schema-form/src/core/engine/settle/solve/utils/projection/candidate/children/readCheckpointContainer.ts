@@ -20,9 +20,8 @@ import { bindProjectedSchema } from '../../utils/bindProjectedSchema';
 import { readRequiredNames } from '../../utils/readRequiredNames';
 import { sameModelValue } from '../../../../../utils/readings/sameModelValue';
 import type { CheckpointRow } from '../rows/CheckpointRow';
-import { OCCURRENCE_TYPE_SHIFT, OccurrenceFlag } from '../rows/CheckpointRow';
+import { OccurrenceFlag } from '../rows/CheckpointRow';
 import type { CheckpointVersion } from '../rows/CheckpointRows';
-import { encodeOccurrenceTypes } from '../rows/encodeOccurrenceTypes';
 import type { readCheckpointBranch } from './readCheckpointBranch';
 import { readCheckpointBindings } from '../rows/readCheckpointBindings';
 import { readCheckpointRoutes } from './readCheckpointRoutes';
@@ -47,12 +46,9 @@ export function readCheckpointContainer(
   openChildren: typeof readCheckpointBranch,
 ): ProjectedField | undefined {
   const { group, source, reading, template, entry } = row;
-  if (!group || !source || !reading?.settings || !reading.effectiveSchema ||
-    !(row.flags & OccurrenceFlag.Live) || row.flags & OccurrenceFlag.RequiresProjection ||
-    row.flags & OccurrenceFlag.AlternateChildren || reading.strategy !== 'branch' ||
-    group.branch.hasTransientInputs || (!group.branch.shape.isObjectBranch && !group.branch.shape.isArrayBranch) ||
-    !isCurrentCheckpointSource(state.input, source) ||
-    row.flags >> OCCURRENCE_TYPE_SHIFT !== encodeOccurrenceTypes(reading.types))
+  if (!(row.flags & OccurrenceFlag.ContainerReading) || row.flags & OccurrenceFlag.RequiresProjection ||
+    !group || !source || !reading?.settings || !reading.effectiveSchema ||
+    !isCurrentCheckpointSource(state.input, source))
     return undefined;
 
   const { shape, ancestors } = group.branch;
@@ -85,8 +81,9 @@ export function readCheckpointContainer(
   const accepted = interpretValue(held, types);
   const object = isPlainValueObject(accepted) ? accepted : undefined;
   const array = isArray(accepted) ? accepted : undefined;
-  if (accepted !== undefined && (shape.isObjectBranch ? !object : !array))
-    return undefined;
+  const isObjectBranch = types.includes('object') && (accepted === undefined || object !== undefined);
+  const isArrayBranch = types.includes('array') && !isObjectBranch && (accepted === undefined || array !== undefined);
+  if (!verifyTrace([shape.isObjectBranch, shape.isArrayBranch], [isObjectBranch, isArrayBranch])) return undefined;
 
   const reopened = openChildren(state, previous, row, prior, {
     layouts,

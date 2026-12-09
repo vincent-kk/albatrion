@@ -1,6 +1,5 @@
 import { appendArrayEntry } from '../../../../../utils/sources/appendArrayEntry';
 import { sourceSlot } from '../../../../../utils/sources/sourceSlot';
-import { sameModelValue } from '../../../../../utils/readings/sameModelValue';
 import type { ModelValue } from '../../../../../types/modelData';
 import type { FieldPath } from '../../../../../types/address';
 import type { ModelObject } from '../../../../types/modelObject';
@@ -28,6 +27,12 @@ import { readCheckpointContainer } from './readCheckpointContainer';
 import { sameCandidateLayouts } from '../rows/sameCandidateLayouts';
 import { verifyTrace } from '../../../../../../utils/trace/verifyTrace';
 import { readGroupingReads } from './readCheckpointBranch/readGroupingReads';
+
+/**
+ * The owner reads of a recorded grouping whose `hasTransientInputs` is false: that flag is false only
+ * when the owner had no formula origin, no opening load and no closure composition, in this order.
+ */
+const UNSUPPLIED_OWNER: readonly unknown[] = [undefined, undefined, false];
 
 /** Page-backed grouping that can preserve ordered geometry while changing reached children. */
 interface PageBranchEvidence {
@@ -66,11 +71,11 @@ export function readCheckpointBranch(
     source?.storage === 'split' && source.value === undefined;
   if (!range || !prior || !source || row.flags & OccurrenceFlag.RequiresProjection ||
     prior.hasTransientInputs ||
-    owner.origin || owner.openingLoad || owner.composesClosure ||
+    !verifyTrace(UNSUPPLIED_OWNER, [owner.origin, owner.openingLoad, owner.composesClosure === true]) ||
     !verifyTrace(readGroupingReads(prior.shape, prior.requiredNames, source, readsSplitObject),
       readGroupingReads(shape, owner.requiredNames, next, readsSplitObject)) ||
-    (prior.shape.opening !== shape.opening &&
-      !sameModelValue(prior.shape.opening, shape.opening, true)) ||
+    !verifyTrace([prior.shape.opening === undefined, prior.shape.opening?.value],
+      [shape.opening === undefined, shape.opening?.value]) ||
     !sameCandidateLayouts(prior.layouts, layouts))
     return undefined;
 
