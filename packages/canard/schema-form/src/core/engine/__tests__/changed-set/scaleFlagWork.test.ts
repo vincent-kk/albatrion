@@ -206,14 +206,14 @@ describe('flag work per measured operation at 64, 256 and 1,024', () => {
   // binding header, the context the probe is read from, the list) and the flag is evaluated once.
   it('comparison: array read, the flag\'s own target written: deciding a flag whose reading is a container compares the same facts at every n and evaluates it once', () => {
     const observed = Object.fromEntries(SIZES.map((size) => {
-      const { solves, comparisons } = measureRow(createOwnTargetWrite, size);
-      return [size, { solves, comparisons, evaluations }];
+      const { solves, comparisons, collections, fieldsVisited, declarationsVisited } = measureRow(createOwnTargetWrite, size);
+      return [size, { solves, comparisons, evaluations, collections, fieldsVisited, declarationsVisited }];
     }));
     dumpObserved('scale flag work comparison array read, the flag\'s own target written', observed);
     expect(observed).toEqual({
-      64: { solves: 1, comparisons: 8, evaluations: 1 },
-      256: { solves: 1, comparisons: 8, evaluations: 1 },
-      1024: { solves: 1, comparisons: 8, evaluations: 1 },
+      64: { solves: 1, comparisons: 8, evaluations: 1, collections: 0, fieldsVisited: 0, declarationsVisited: 0 },
+      256: { solves: 1, comparisons: 8, evaluations: 1, collections: 0, fieldsVisited: 0, declarationsVisited: 0 },
+      1024: { solves: 1, comparisons: 8, evaluations: 1, collections: 0, fieldsVisited: 0, declarationsVisited: 0 },
     });
   }, 120_000);
 });
