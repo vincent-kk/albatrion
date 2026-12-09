@@ -33,7 +33,8 @@ import { readDepartureSettings } from './readDepartureSettings';
 import { readDerivedAdvance } from './readDerivedAdvance';
 import { readFieldSettings } from './readFieldSettings';
 import { readPresentationFlags } from './readPresentationFlags';
-import { holdFieldResult, readFieldResult } from './fieldResults';
+import { type FieldResult, holdFieldResult, readFieldResult } from './fieldResults';
+import { keepEqualResult } from '../../../../utils/trace/keepEqualResult';
 import { type FieldContributor, mergeFieldResults } from './mergeFieldResults';
 import { createInstancesByPath } from './createInstancesByPath';
 import { comparePosition } from '../../../utils/order/comparePosition';
@@ -328,8 +329,11 @@ export const collectSolvedView = (
         held: held?.attachments,
         built: attachments,
       });
-      const result = held && unequal.length === 0
-        ? held : { reading: built, ...(attachments && { attachments }) };
+      const result = keepEqualResult<FieldResult>(
+        held,
+        { reading: built, ...(attachments && { attachments }) },
+        () => unequal.length === 0,
+      );
       if (result !== held) changed.set(instance, unequal);
       parentReading = result.reading;
       checkpoint.publish(
