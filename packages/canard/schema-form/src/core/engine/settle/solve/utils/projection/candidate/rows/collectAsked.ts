@@ -104,6 +104,12 @@ export function collectAsked(close: AskedClose): Map<InstanceId, number | undefi
 
 /**
  * Find a lifetime's ordinal in the opened order by its rank there.
+ * @param instance - A lifetime live in the opened directory
+ * @param count - Number of live lifetimes in the opened order
+ * @param rank - The lifetime's rank in the opened directory
+ * @param rankAt - Reads the rank of the lifetime at an ordinal of the opened order
+ * @param lifetimeAt - Reads the lifetime at an ordinal of the opened order
+ * @returns The ordinal at which the opened order holds the lifetime
  * @throws Error when the order has no such lifetime at that rank
  */
 function locateOpened(

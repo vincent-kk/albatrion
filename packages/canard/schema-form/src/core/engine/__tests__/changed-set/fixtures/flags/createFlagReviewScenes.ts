@@ -1,4 +1,4 @@
-import { buildFieldNodeTree, mountFieldNode } from '@/schema-form/core';
+import { buildFieldNodeTree, mountFieldNode } from '@/schema-form/core/surface';
 import { createTestValidator } from '@/schema-form/core/__tests__/fixtures/createTestValidator';
 
 import type { AuthoredSchema } from '../../../../types/jsonSchema';

@@ -68,7 +68,12 @@ interface ViewFrame {
   readonly node: JournalNode | null | undefined;
 }
 
-/** Schedule reached children so that the first in rank order is taken first. */
+/**
+ * Schedule reached children so that the first in rank order is taken first.
+ * @param pending - The walk's stack of frames still to visit; the children are pushed onto it
+ * @param children - The routed children in rank order, each with its journal index node
+ * @param frame - The members every child's frame takes from its parent's visit
+ */
 function pushReached(
   pending: ViewFrame[],
   children: readonly ReachedChild[],
@@ -80,7 +85,11 @@ function pushReached(
   }
 }
 
-/** Write the load-list entry a reached occurrence contributes: its pointer, types and slot strategy. */
+/**
+ * Write the load-list entry a reached occurrence contributes: its pointer, types and slot strategy.
+ * @param entries - The Solve's load-list columns; one value is appended to each
+ * @param field - The reached occurrence, at or after the rank the load lists start from
+ */
 function appendLoadEntry(entries: LoadEntries, field: ProjectedField): void {
   entries.pointers.push(field.pointer);
   entries.types.push(field.types);
