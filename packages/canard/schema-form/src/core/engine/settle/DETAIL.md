@@ -21,7 +21,7 @@
 
 핸들러와 이탈 resolver의 맥락도 공용 읽기 구획(`utils/readings/readHandlerContext`)이 한 함수로 만듭니다. 주입 핸들러는 발화하는 해에서, resolver는 직전 성공 확정의 기준에서 읽으며, 키 순서는 계산 모델의 순서(`context` 마지막)입니다. 기준은 루트의 효과 스키마(`rootJSONSchema`)를 함께 담고, 첫 확정 전의 빈 기준에만 없습니다. 반응과 확정이 각자 맥락을 만들면 같은 필드의 맥락이 소비자마다 다른 해를 가리킵니다.
 
-읽기를 다시 게시할지 정하는 비교도 공용 읽기 구획에 있습니다. `compareFieldReading`은 `FieldReading`의 멤버마다 규칙을 둡니다. 소비자가 받거나 부모의 조립 값이 담을 수 있는 모델 값(`value`, `output`, `localOutput`, `layoutSource`, `terminalSource.value`, `settings.default.value`, `departure.inactiveValue`)은 내용이 아니라 정체성으로 비교합니다. 내용이 같은 더 오래된 객체를 유지하면, 부모의 새 값은 새로 조립한 객체를 담는데 자식은 앞선 객체를 내주어 [직전 커밋 기준의 참조](#settle-reference-revival--직전-커밋-기준의-참조)가 어긋납니다.
+읽기를 다시 게시할지 정하는 비교는 이를 쓰는 Solve의 뷰 구획(`solve/utils/view/compareFieldReading`)에 있습니다. `compareFieldReading`은 `FieldReading`의 멤버마다 규칙을 둡니다. 소비자가 받거나 부모의 조립 값이 담을 수 있는 모델 값(`value`, `output`, `localOutput`, `layoutSource`, `terminalSource.value`, `settings.default.value`, `departure.inactiveValue`)은 내용이 아니라 정체성으로 비교합니다. 내용이 같은 더 오래된 객체를 유지하면, 부모의 새 값은 새로 조립한 객체를 담는데 자식은 앞선 객체를 내주어 [직전 커밋 기준의 참조](#settle-reference-revival--직전-커밋-기준의-참조)가 어긋납니다.
 
 ### 정착 한 번의 흐름
 

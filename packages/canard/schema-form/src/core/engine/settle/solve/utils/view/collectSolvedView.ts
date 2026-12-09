@@ -12,7 +12,7 @@ import type {
   LoadProtection,
   StrategyOpening,
 } from '../../../types/sourceState';
-import { compareFieldReading } from '../../../utils/readings/compareFieldReading';
+import { compareFieldReading } from './compareFieldReading';
 import { readOutput } from '../../../utils/readings/readOutput';
 import { readSlotStrategy } from '../../../utils/sources/readSlotStrategy';
 import type { LayoutEquationResult } from '../../types/equationResult';

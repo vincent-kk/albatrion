@@ -1,7 +1,7 @@
 import type { InstanceId } from '../../../../../types/address';
 import type { FieldReading } from '../../../../../types/solvedState';
 import { comparePosition } from '../../../../../utils/order/comparePosition';
-import { isRankBelow } from '../../../../../utils/order/isRankBelow';
+import { isRankBelow } from './isRankBelow';
 import type { CheckpointVersion } from './CheckpointRows';
 import { locateLiveRank } from './locateLiveRank';
 import { skipLiveSubtree } from './skipLiveSubtree';

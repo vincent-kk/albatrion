@@ -1,6 +1,6 @@
 import type { InstanceId } from '../../../types/address';
 import type { FieldReading } from '../../../types/solvedState';
-import type { ReadingAttachments } from '../../../utils/readings/compareFieldReading';
+import type { ReadingAttachments } from './compareFieldReading';
 
 /** The one thing held per lifetime: its published reading and the attachments published with it. */
 export interface FieldResult {

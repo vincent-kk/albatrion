@@ -1,4 +1,4 @@
-import { comparePosition } from './comparePosition';
+import { comparePosition } from '../../../utils/order/comparePosition';
 
 /**
  * Merge one list of the view in rank order: what the preceding view holds for kept results, and

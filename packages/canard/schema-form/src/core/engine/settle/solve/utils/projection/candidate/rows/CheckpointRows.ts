@@ -10,7 +10,7 @@ import { journalPublication } from './journalPublication';
 import { type LivePublications, closeLiveOrder } from './closeLiveOrder';
 import { type ReachedOccurrence, collectAsked } from './collectAsked';
 import { comparePosition } from '../../../../../utils/order/comparePosition';
-import { mergeInRankOrder } from '../../../../../utils/order/mergeInRankOrder';
+import { mergeInRankOrder } from '../../../order/mergeInRankOrder';
 import type { FieldContributor } from '../../../view/mergeFieldResults';
 import type { ReadVisitor } from '../../../graph/equationDependencies/indexEquationReads/visitEquationReads';
 import type { FormulaCell, GateCell } from '../../../../types/checkpointRegister';

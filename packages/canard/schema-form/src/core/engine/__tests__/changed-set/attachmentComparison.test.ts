@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import {
   type ReadingAttachments,
   compareFieldReading,
-} from '../../settle/utils/readings/compareFieldReading';
+} from '../../settle/solve/utils/view/compareFieldReading';
 import type { FieldReading, InjectAttachment } from '../../settle/types/solvedState';
 
 /** Coordinates shared by the reading and its entries. */

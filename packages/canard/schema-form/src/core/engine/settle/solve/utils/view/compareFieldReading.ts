@@ -2,7 +2,7 @@ import type {
   FieldReading,
   InjectAttachment,
   SolvedView,
-} from '../../types/solvedState';
+} from '../../../types/solvedState';
 
 /** One reset entry of the view's `resetInteraction`. */
 type ResetAttachment = SolvedView['resetInteraction'][number];

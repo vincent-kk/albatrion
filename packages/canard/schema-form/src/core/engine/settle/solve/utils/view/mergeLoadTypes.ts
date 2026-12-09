@@ -1,5 +1,5 @@
 import type { FieldReading } from '../../../types/solvedState';
-import { mergeInRankOrder } from '../../../utils/order/mergeInRankOrder';
+import { mergeInRankOrder } from '../order/mergeInRankOrder';
 
 /** The load-list entries the reached occurrences wrote, one column per member, in rank order. */
 export interface LoadEntries {

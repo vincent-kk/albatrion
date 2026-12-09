@@ -35,11 +35,11 @@ const keepDecisions = vi.hoisted((): string[] => []);
 const keepCalls = vi.hoisted((): string[] => []);
 
 vi.mock(
-  '../../settle/utils/readings/compareFieldReading',
+  '../../settle/solve/utils/view/compareFieldReading',
   async (importOriginal) => {
     const actual =
       await importOriginal<
-        typeof import('../../settle/utils/readings/compareFieldReading')
+        typeof import('../../settle/solve/utils/view/compareFieldReading')
       >();
     const compareFieldReading: typeof actual.compareFieldReading = (
       previous,
