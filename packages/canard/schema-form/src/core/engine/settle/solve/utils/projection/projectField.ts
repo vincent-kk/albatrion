@@ -38,6 +38,8 @@ import { patchReplayChildren } from './recipes/patchReplayChildren';
 import { isRequiredChild } from './projectField/isRequiredChild';
 import { readRequiredNames } from './utils/readRequiredNames';
 import { readProjectionGateKeys } from './projectField/readProjectionGateKeys';
+import { childTraces } from './projectField/childTraces';
+import { traceChildReads } from './projectField/traceChildReads';
 import { ensureProjectionRecipes } from './recipes/ensureProjectionRecipes';
 import { readProjectionStrategy } from './projectField/readProjectionStrategy';
 import { readRecursiveDemand } from './readRecursiveDemand';
@@ -461,6 +463,17 @@ export const projectField = (
     output: !assembly && isLive ? projectValue(accepted, choices, pointer === '') : undefined,
   };
   const projected = bindProjectedSchema(facts, assembly);
+  if (state.isCollectingEquations && input.canonicalBindings)
+    childTraces.set(projected, traceChildReads(state, parent, {
+      template,
+      name,
+      shapeKeys,
+      slot: source.slot,
+      pointer,
+      readsExhausted: !!transition,
+      readsCollecting: isOpaque,
+      gateKeys: readProjectionGateKeys(state, pointer, layouts.map(({ declarations }) => declarations)),
+    }));
   state.journal?.computed.add(pointer);
   const { isBranchless, hasDerive } = input.blueprint.capabilities;
   const canRepair = (hasDerive || !isBranchless) && isLive && !isOpaque && !isDeferred &&

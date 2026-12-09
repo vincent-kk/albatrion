@@ -4,7 +4,6 @@ import { sameModelValue } from '../../../../../utils/readings/sameModelValue';
 import type { ModelValue } from '../../../../../types/modelData';
 import type { FieldPath } from '../../../../../types/address';
 import type { ModelObject } from '../../../../types/modelObject';
-import type { ProjectedField } from '../../../../types/projectedField';
 import type { ProjectionState } from '../../../../types/projectionState';
 import { hasOwnProperty } from '@winglet/common-utils/lib';
 import type { projectField } from '../../projectField';
@@ -14,7 +13,7 @@ import { PageContributions } from '../../recipes/PageContributions';
 import type { ChildContribution, ChildRoute, ProjectionRecipe } from '../../recipes/projectionRecipe';
 import { installedRouteSources } from '../../recipes/installedRouteSources';
 import { ensureProjectionRecipes } from '../../recipes/ensureProjectionRecipes';
-import { isRequiredChild } from '../../projectField/isRequiredChild';
+import { isChildTraceCurrent } from '../../projectField/isChildTraceCurrent';
 import { readProjectionGateKeys } from '../../projectField/readProjectionGateKeys';
 import { prepareChildProjectionBindings } from '../../utils/prepareChildProjectionBindings';
 import { projectChild } from '../../utils/projectChild';
@@ -153,10 +152,11 @@ export function readCheckpointBranch(
     const collected = replayState.collectedProjection;
     if (collected && replayState.input.canonicalBindings?.edits.has(child.address.slot)) {
       const current = findProjectedField(collected, contribution.pointer);
-      // The collected pass bound the child under undecided gates: its required mark, the one fact a
-      // gate-free child takes from its parent's selection, must agree with this owner's.
-      if (current?.source.slot === child.address.slot && isRegisterIndependent(current) &&
-        current.isRequired === isRequiredChild(current.template, contribution.token, owner.requiredNames))
+      if (current?.source.slot === child.address.slot && isChildTraceCurrent(replayState, current, {
+        ...owner,
+        sources: replayState.input.sources,
+        rank: child.reading?.rank ?? appendArrayEntry(owner.rank, contribution.ordinal),
+      }))
         return current;
     }
     const borrowed = readCheckpointScalar(child, replayState, channels);
@@ -211,12 +211,4 @@ export function readCheckpointBranch(
       ordinals: { get: positionOf },
     },
   };
-}
-
-/** Reuse a reached source subtree only if none of its projected bindings reads a register. */
-function isRegisterIndependent(field: ProjectedField): boolean {
-  return !field.equationChildren && !field.derivedChoice && !field.openingLoad &&
-    !field.transition && !field.terminalSource && !field.isSuppliedByFormula &&
-    field.declarations.every((declaration) => declaration.gates.length === 0) &&
-    field.children.every(isRegisterIndependent);
 }
