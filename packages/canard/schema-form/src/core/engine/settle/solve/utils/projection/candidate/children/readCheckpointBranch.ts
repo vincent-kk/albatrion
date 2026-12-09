@@ -14,10 +14,12 @@ import { PageContributions } from '../../recipes/PageContributions';
 import type { ChildContribution, ChildRoute, ProjectionRecipe } from '../../recipes/projectionRecipe';
 import { installedRouteSources } from '../../recipes/installedRouteSources';
 import { ensureProjectionRecipes } from '../../recipes/ensureProjectionRecipes';
+import { isRequiredChild } from '../../projectField/isRequiredChild';
 import { readProjectionGateKeys } from '../../projectField/readProjectionGateKeys';
 import { prepareChildProjectionBindings } from '../../utils/prepareChildProjectionBindings';
 import { projectChild } from '../../utils/projectChild';
 import type { CheckpointRow, GroupedCheckpointRange } from '../rows/CheckpointRow';
+import type { CheckpointBranch } from './CheckpointBranch';
 import { CheckpointContribution } from './CheckpointContribution';
 import { OccurrenceFlag } from '../rows/CheckpointRow';
 import type { CheckpointVersion } from '../rows/CheckpointRows';
@@ -37,6 +39,8 @@ interface PageBranchEvidence {
  * @param state - Current Solve's undecided inputs
  * @param previous - Installed or preceding discovery pages
  * @param row - Earlier branch at the address being reprojected
+ * @param prior - Grouping the current bindings are compared with: the row's recorded grouping, with the
+ * requirement names of the row's published reading when that reading is reopened
  * @param bindings - Current inputs to the eager child grouping
  * @param object - Accepted named source at this version
  * @param array - Accepted positional source at this version
@@ -47,6 +51,7 @@ export function readCheckpointBranch(
   state: ProjectionState,
   previous: CheckpointVersion,
   row: CheckpointRow,
+  prior: CheckpointBranch | undefined,
   bindings: CandidateChildBindings,
   object: ModelObject | undefined,
   array: readonly ModelValue[] | undefined,
@@ -56,7 +61,6 @@ export function readCheckpointBranch(
   const source = row.source;
   const { owner, layouts, shape } = bindings;
   const next = owner.source;
-  const prior = range?.branch;
   const readsSplitObject = shape.isObjectBranch &&
     source?.storage === 'split' && source.value === undefined;
   if (!range || !prior || !source || row.flags & OccurrenceFlag.RequiresProjection ||
@@ -149,7 +153,10 @@ export function readCheckpointBranch(
     const collected = replayState.collectedProjection;
     if (collected && replayState.input.canonicalBindings?.edits.has(child.address.slot)) {
       const current = findProjectedField(collected, contribution.pointer);
-      if (current?.source.slot === child.address.slot && isRegisterIndependent(current))
+      // The collected pass bound the child under undecided gates: its required mark, the one fact a
+      // gate-free child takes from its parent's selection, must agree with this owner's.
+      if (current?.source.slot === child.address.slot && isRegisterIndependent(current) &&
+        current.isRequired === isRequiredChild(current.template, contribution.token, owner.requiredNames))
         return current;
     }
     const borrowed = readCheckpointScalar(child, replayState, channels);

@@ -35,6 +35,8 @@ import { BranchContributions } from './recipes/BranchContributions';
 import { installedRouteSources } from './recipes/installedRouteSources';
 import { indexReplayChildren } from './recipes/indexReplayChildren';
 import { patchReplayChildren } from './recipes/patchReplayChildren';
+import { isRequiredChild } from './projectField/isRequiredChild';
+import { readRequiredNames } from './utils/readRequiredNames';
 import { readProjectionGateKeys } from './projectField/readProjectionGateKeys';
 import { ensureProjectionRecipes } from './recipes/ensureProjectionRecipes';
 import { readProjectionStrategy } from './projectField/readProjectionStrategy';
@@ -110,7 +112,6 @@ export const projectField = (
     types,
     layouts,
     strategy,
-    requiredNames,
     choices,
     derivedChoice,
     defaultRule,
@@ -266,7 +267,7 @@ export const projectField = (
       origin,
       ancestors,
       gateFrame,
-      requiredNames: isObjectBranch ? requiredNames : undefined,
+      requiredNames: readRequiredNames(effective, isObjectBranch),
       rank,
       ...(composesClosure && { composesClosure: true }),
       openingLoad: priorOpening?.load ?? parent?.openingLoad,
@@ -288,7 +289,7 @@ export const projectField = (
   const previousRow = checkpointPosition?.predecessor ??
     (previousAddress === undefined ? undefined : previousPages?.rows.read(previousAddress));
   const pageBranch = !reach?.all && previousPages && previousRow && childBindings
-    ? readCheckpointBranch(state, previousPages, previousRow, childBindings, object, array, projectField)
+    ? readCheckpointBranch(state, previousPages, previousRow, previousRow.group?.branch, childBindings, object, array, projectField)
     : undefined;
   const predecessorBranch = pageBranch?.branch;
   const reused = childBindings && predecessorBranch
@@ -425,10 +426,7 @@ export const projectField = (
         : undefined,
     isDormantLayout: layouts.every((layout) => layout.isDormantLayout),
     rank,
-    isRequired:
-      template.kind !== 'virtual' &&
-      name !== undefined &&
-      parent?.requiredNames?.includes(name) === true,
+    isRequired: isRequiredChild(template, name, parent?.requiredNames),
     declarations,
     selected,
     facets,

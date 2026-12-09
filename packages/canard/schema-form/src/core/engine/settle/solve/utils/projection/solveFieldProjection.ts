@@ -1,5 +1,3 @@
-import { isArray } from '@winglet/common-utils/filter';
-
 import {
   mergeEffectiveSchema,
   selectFacetDeclarations,
@@ -92,9 +90,6 @@ export function solveFieldProjection(
   const effective = readSolvedTypeSchema(
     anchor.template, merged, types, schemaFacets, fallback !== undefined,
   );
-  const requiredNames =
-    typeof effective.schema === 'object' && isArray(effective.schema.required)
-      ? effective.schema.required : undefined;
   const choices = readSelectedOptions(facets);
   const derivedChoice = template.kind === 'virtual' ? undefined : readSelectedControl(facets, 'derived');
   const defaultRule = template.kind === 'virtual' ? undefined : readSelectedDefault(facets);
@@ -110,7 +105,6 @@ export function solveFieldProjection(
     selected,
     facets,
     effective,
-    requiredNames,
     choices,
     derivedChoice,
     defaultRule,

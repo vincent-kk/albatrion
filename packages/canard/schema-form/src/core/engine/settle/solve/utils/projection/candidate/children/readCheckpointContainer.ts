@@ -17,6 +17,8 @@ import type { projectField } from '../../projectField';
 import { readProjectionGateKeys } from '../../projectField/readProjectionGateKeys';
 import { ensureProjectionRecipes } from '../../recipes/ensureProjectionRecipes';
 import { bindProjectedSchema } from '../../utils/bindProjectedSchema';
+import { readRequiredNames } from '../../utils/readRequiredNames';
+import { sameModelValue } from '../../../../../utils/readings/sameModelValue';
 import type { CheckpointRow } from '../rows/CheckpointRow';
 import { OCCURRENCE_TYPE_SHIFT, OccurrenceFlag } from '../rows/CheckpointRow';
 import type { CheckpointVersion } from '../rows/CheckpointRows';
@@ -27,7 +29,8 @@ import { readCheckpointRoutes } from './readCheckpointRoutes';
 import { isCurrentCheckpointSource } from '../sources/isCurrentCheckpointSource';
 
 /**
- * Open an unchanged grouped occurrence while keeping child and native reads lazy.
+ * Open an unchanged grouped occurrence while keeping child and native reads lazy. The requirement
+ * names its children read come from its published reading, which the recorded grouping may predate.
  * @param row - Earlier occurrence, anchored to the still installed source
  * @param state - Undecided register observation used by its parent
  * @param previous - Sealed row and contribution addresses
@@ -51,7 +54,10 @@ export function readCheckpointContainer(
     row.flags >> OCCURRENCE_TYPE_SHIFT !== encodeOccurrenceTypes(reading.types))
     return undefined;
 
-  const { shape, requiredNames, ancestors } = group.branch;
+  const { shape, ancestors } = group.branch;
+  const requiredNames = readRequiredNames(reading.effectiveSchema, shape.isObjectBranch);
+  const prior = sameModelValue(group.branch.requiredNames, requiredNames, true)
+    ? group.branch : { ...group.branch, requiredNames };
   const { context, types } = reading;
   const { dataPath: pointer } = context;
   const layouts = group.branch.layouts.map((layout) => ({
@@ -84,7 +90,7 @@ export function readCheckpointContainer(
   if (accepted !== undefined && (shape.isObjectBranch ? !object : !array))
     return undefined;
 
-  const reopened = openChildren(state, previous, row, {
+  const reopened = openChildren(state, previous, row, prior, {
     layouts,
     owner: { source, pointer, gateFrame, ancestors, requiredNames, rank: reading.rank },
     shape,
