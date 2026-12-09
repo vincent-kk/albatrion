@@ -40,6 +40,8 @@ import { readRequiredNames } from './utils/readRequiredNames';
 import { readProjectionGateKeys } from './projectField/readProjectionGateKeys';
 import { childTraces } from './projectField/childTraces';
 import { traceChildReads } from './projectField/traceChildReads';
+import { sameBranchProof } from './projectField/sameBranchProof';
+import { keepEqualResult } from '../../../../utils/trace/keepEqualResult';
 import { ensureProjectionRecipes } from './recipes/ensureProjectionRecipes';
 import { readProjectionStrategy } from './projectField/readProjectionStrategy';
 import { readRecursiveDemand } from './readRecursiveDemand';
@@ -471,7 +473,8 @@ export const projectField = (
       slot: source.slot,
       pointer,
       readsExhausted: !!transition,
-      readsCollecting: isOpaque,
+      readsCollecting: isOpaque &&
+        layouts.some(({ template }) => template.strategyCapability.kind !== 'terminal'),
       gateKeys: readProjectionGateKeys(state, pointer, layouts.map(({ declarations }) => declarations)),
     }));
   state.journal?.computed.add(pointer);
@@ -498,20 +501,16 @@ export const projectField = (
     !!priorOpening || !!terminalInput || !!parent?.openingLoad || isClosing ||
     composesClosure || isProvidedRecursivePlace;
   const branchProof = checkpointPosition && childBindings && childCount
-    ? priorProof && priorProof.ancestors === childBindings.owner.ancestors &&
-        priorProof.replayChildren === replayChildren && priorProof.frontier === frontier &&
-        priorProof.hasTransientInputs === hasTransientInputs
-      ? priorProof
-      : {
-          layouts: layouts.map(({ template, isLive, declarations }) =>
-            ({ template, isLive, declarations: declarations.map(readDeclarationBinding) })),
-          shape: childBindings.shape,
-          requiredNames: childBindings.owner.requiredNames,
-          ancestors: childBindings.owner.ancestors,
-          replayChildren,
-          frontier,
-          hasTransientInputs,
-        }
+    ? keepEqualResult(priorProof, {
+        layouts: layouts.map(({ template, isLive, declarations }) =>
+          ({ template, isLive, declarations: declarations.map(readDeclarationBinding) })),
+        shape: childBindings.shape,
+        requiredNames: childBindings.owner.requiredNames,
+        ancestors: childBindings.owner.ancestors,
+        replayChildren,
+        frontier,
+        hasTransientInputs,
+      }, (kept, computed) => sameBranchProof(kept, computed, layouts))
     : undefined;
   if (checkpointPosition)
     state.checkpoint?.record(projected, installedSource, {

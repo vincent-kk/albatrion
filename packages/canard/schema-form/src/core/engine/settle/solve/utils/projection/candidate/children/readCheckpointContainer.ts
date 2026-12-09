@@ -27,6 +27,7 @@ import type { readCheckpointBranch } from './readCheckpointBranch';
 import { readCheckpointBindings } from '../rows/readCheckpointBindings';
 import { readCheckpointRoutes } from './readCheckpointRoutes';
 import { isCurrentCheckpointSource } from '../sources/isCurrentCheckpointSource';
+import { verifyTrace } from '../../../../../../utils/trace/verifyTrace';
 
 /**
  * Open an unchanged grouped occurrence while keeping child and native reads lazy. The requirement
@@ -69,10 +70,7 @@ export function readCheckpointContainer(
   const readDeclarations = () => declarations ??= readCheckpointBindings(row).map(expandDeclarationBinding);
   const selected = row.flags & OccurrenceFlag.AllDeclarations
     ? readDeclarations() : selectDeclarations(state, readDeclarations(), pointer);
-  if (!reading.selectedDeclarationIds ||
-    reading.selectedDeclarationIds.length !== selected.length ||
-    !selected.every(({ id }, ordinal) => id === reading.selectedDeclarationIds?.[ordinal]))
-    return undefined;
+  if (!verifyTrace(reading.selectedDeclarationIds, selected.map(({ id }) => id))) return undefined;
   const gateFrame: GateFrame = selected[0]?.gateFrame ?? { pointer };
   const templates = layouts.map(({ template }) => template);
   const readHeld = (current: ProjectionState) => readSelectedSourceValue(

@@ -19,6 +19,7 @@ import type {
   ProjectionChange,
   ProjectionRecipes,
 } from './projectionRecipe';
+import { verifyTrace } from '../../../../../utils/trace/verifyTrace';
 
 /**
  * Repair selected child contributions and produce a fresh branch reading.
@@ -53,7 +54,7 @@ export function refreshBranchProjection(
       if (child.pointer !== undefined && change.targets.has(child.pointer)) return undefined;
       const { field } = child;
       const sameSupply =
-        field.source.storage !== undefined || Object.is(child.supplied, supplied);
+        field.source.storage !== undefined || verifyTrace([child.supplied], [supplied]);
       const evidence = sameSupply ? recipes.get(field) : undefined;
       const isTarget = change.targets.has(field.pointer);
       const isGateChanged =

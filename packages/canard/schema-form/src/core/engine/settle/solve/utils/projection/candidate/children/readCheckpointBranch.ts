@@ -25,7 +25,9 @@ import type { CheckpointVersion } from '../rows/CheckpointRows';
 import type { CandidateBranch, CandidateChildBindings } from './candidateBranch';
 import { readCheckpointScalar } from '../readings/readCheckpointScalar';
 import { readCheckpointContainer } from './readCheckpointContainer';
-import { sameCandidateDeclaration } from '../rows/sameCandidateDeclaration';
+import { sameCandidateLayouts } from '../rows/sameCandidateLayouts';
+import { verifyTrace } from '../../../../../../utils/trace/verifyTrace';
+import { readGroupingReads } from './readCheckpointBranch/readGroupingReads';
 
 /** Page-backed grouping that can preserve ordered geometry while changing reached children. */
 interface PageBranchEvidence {
@@ -65,27 +67,11 @@ export function readCheckpointBranch(
   if (!range || !prior || !source || row.flags & OccurrenceFlag.RequiresProjection ||
     prior.hasTransientInputs ||
     owner.origin || owner.openingLoad || owner.composesClosure ||
-    prior.shape.template !== shape.template ||
-    prior.shape.isObjectBranch !== shape.isObjectBranch ||
-    prior.shape.isArrayBranch !== shape.isArrayBranch ||
-    prior.shape.boundLength !== shape.boundLength ||
-    prior.shape.requestedLength !== shape.requestedLength ||
+    !verifyTrace(readGroupingReads(prior.shape, prior.requiredNames, source, readsSplitObject),
+      readGroupingReads(shape, owner.requiredNames, next, readsSplitObject)) ||
     (prior.shape.opening !== shape.opening &&
       !sameModelValue(prior.shape.opening, shape.opening, true)) ||
-    (prior.requiredNames !== owner.requiredNames &&
-      !sameModelValue(prior.requiredNames, owner.requiredNames, true)) ||
-    source.slot !== next.slot || source.template !== next.template ||
-    source.storage !== next.storage || source.itemMembership !== next.itemMembership ||
-    !Object.is(source.value, next.value) ||
-    (!readsSplitObject && !Object.is(source.object, next.object)) ||
-    !Object.is(source.array, next.array) ||
-    !(prior.layouts.length === layouts.length && prior.layouts.every((layout, ordinal) => {
-      const current = layouts[ordinal];
-      return layout.template === current.template && layout.isLive === current.isLive &&
-        layout.declarations.length === current.declarations.length &&
-        current.declarations.every((declaration, index) =>
-          sameCandidateDeclaration(layout.declarations[index], declaration));
-    })))
+    !sameCandidateLayouts(prior.layouts, layouts))
     return undefined;
 
   const prefix = state.checkpointPrefix;

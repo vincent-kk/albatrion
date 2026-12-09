@@ -32,6 +32,7 @@ import { resolveLayoutGraph } from './settleLayout/resolveLayoutGraph';
 import { settleLoop } from './settleLayout/settleLoop';
 import { readLoopFacts } from './settleLayout/settleLoop/readLoopFacts';
 import { layoutDrafts } from '../view/layoutDrafts';
+import { verifyTrace } from '../../../../utils/trace/verifyTrace';
 
 /** Additional prefix authority held by the caller across discovery boundaries. */
 interface LayoutRegisterState {
@@ -134,7 +135,7 @@ export const settleLayout = (
     };
     if (pinned.checkpointPrefix) pinned.checkpointPrefix.state = pinned;
     ensureProjectionRecipes(state.computed, (field) => ensureProjectionRecipes(starting.computed).get(field));
-    const address = candidate?.hasGeometryEdit === false && before?.edges === graph.edges &&
+    const address = candidate?.hasGeometryEdit === false && verifyTrace([before?.edges], [graph.edges]) &&
       !invalidated?.size && !starting.computed.has(layout.source.slot)
       ? predecessor.slots.get(layout.source.slot) : undefined;
     const row = address === undefined ? undefined : predecessor.rows.read(address);

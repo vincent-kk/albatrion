@@ -18,7 +18,7 @@ export interface ChildReads {
   readonly pointer: string;
   /** The field was a transition, so the exhausted gate targets were read. */
   readonly readsExhausted: boolean;
-  /** The field was opaque, so whether equations are collected was read. */
+  /** The field was opaque with a non-terminal layout, so whether equations are collected decided its latent branch. */
   readonly readsCollecting: boolean;
   /** Decision keys its selection read, absent when it read none. */
   readonly gateKeys: ReadonlySet<string> | undefined;

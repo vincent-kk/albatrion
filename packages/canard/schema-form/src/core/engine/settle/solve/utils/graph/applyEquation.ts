@@ -7,6 +7,7 @@ import { evaluateFlag } from '../flags/evaluateFlag';
 import { type ConditionOutcome, evaluateCondition } from '../selection/evaluateCondition';
 import { sameComputation } from './applyEquation/sameComputation';
 import { readEquationOccurrence } from './readEquationOccurrence';
+import { verifyTrace } from '../../../../utils/trace/verifyTrace';
 
 /**
  * Evaluate one equation and replace the local register it owns.
@@ -79,12 +80,11 @@ export const applyEquation = (
     changed,
     preservesProjection: changed &&
       current !== undefined &&
-      current.strategy === result.strategy &&
-      current.isFormula === result.isFormula &&
-      current.isInitialHold === result.isInitialHold &&
-      current.key.declaration === result.key.declaration &&
       (result.value === null || (typeof result.value !== 'object' && typeof result.value !== 'function')) &&
-      Object.is(current.value, result.value),
+      verifyTrace(
+        [current.strategy, current.isFormula, current.isInitialHold, current.key.declaration, current.value],
+        [result.strategy, result.isFormula, result.isInitialHold, result.key.declaration, result.value],
+      ),
     fact: result.evaluation && {
       reportingDeclaration: rule.declaration,
       ...readEquationOccurrence(equation),
