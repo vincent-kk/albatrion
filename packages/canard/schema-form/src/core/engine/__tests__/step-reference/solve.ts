@@ -1,6 +1,7 @@
 import { atOrBelow } from './atOrBelow';
 import { CHARGE_BUDGET } from './chargeBudget';
 import { components } from './components';
+import { decisionFactsAgree } from './decisionFactsAgree';
 import { type Equation, equations } from './equations';
 import type { initialSources } from './initialSources';
 import { keptSource } from './keptSource';
@@ -317,7 +318,7 @@ export function solve(
     const facts = [host.path, rule.reads, inputs];
     const key = host.slot.instance + '\0' + schemaPath;
     let entry = context.flagRegister?.get(key);
-    if (!entry || !same(entry.facts, facts)) {
+    if (!entry || !decisionFactsAgree(entry.facts, facts)) {
       try {
         entry = { facts, value: Boolean(expression.run(inputs)) };
         flagCalls.push({
