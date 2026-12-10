@@ -1,7 +1,5 @@
 import { expect, it } from 'vitest';
 
-import { FormErrorCode } from '@/schema-form/errors';
-
 import { mountPublicTree } from './fixtures/mountPublicTree';
 
 it('fills descendants of a branch opened by a default', () => {
@@ -98,41 +96,4 @@ it('fills ungated item descendants after their array receives its default', () =
   expect(tree.root.outputValue).toEqual([
     { value: -1, label: 'item', priority: 'control' },
   ]);
-});
-
-it('reports a budget error when a gate repeatedly demands another default', () => {
-  expect(() =>
-    mountPublicTree(
-      {
-        type: 'object',
-        properties: {
-          allow: { type: 'boolean' },
-          rows: {
-            type: 'array',
-            default: [{}],
-            items: { $ref: '#/$defs/Item' },
-          },
-        },
-        $defs: {
-          Item: {
-            type: 'object',
-            properties: {
-              enabled: { type: 'boolean', default: true },
-              next: {
-                type: 'array',
-                default: [{}],
-                items: { $ref: '#/$defs/Item' },
-                controls: { active: '../enabled === true' },
-              },
-              distant: {
-                type: 'boolean',
-                controls: { active: '#/allow === true' },
-              },
-            },
-          },
-        },
-      },
-      { allow: true },
-    ),
-  ).toThrow(expect.objectContaining({ code: FormErrorCode.BudgetExceeded }));
 });

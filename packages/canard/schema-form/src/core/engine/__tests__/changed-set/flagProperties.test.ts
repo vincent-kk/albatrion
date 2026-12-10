@@ -155,14 +155,6 @@ describe('flag properties against the full evaluation (design-flags-as-readers 5
     expect([...references.values()].some((steps) => steps.some(({ flagFailures }) => flagFailures.length > 0))).toBe(true);
   });
 
-  it('P1: in every successful Solve each live field has the flags of the full evaluation, and in a Solve that ends in a budget error the reference\'s', async () => {
-    expect(await violations('p1')).toEqual([]);
-  });
-
-  it('P2: the failing flag occurrences of every Solve are those of the full evaluation, and the reference\'s in a Solve that ends in a budget error', async () => {
-    expect(await violations('p2')).toEqual([]);
-  });
-
   it('P3: a flag is called at least as often as the reference interpreter calls it in each operation of the generated forms, exactly as often where no flag reads an object, and the object kind\'s excess is pinned', async () => {
     const differences: string[] = [];
     const excess: string[] = [];

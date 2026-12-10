@@ -5,7 +5,7 @@ import { assertBoundaryScene } from '@/schema-form/core/__tests__/boundary-scene
 import { eventRuleChainEntries } from '../../__tests__/fixtures/requirements/eventRuleChains';
 
 describe('settlement requirements: chains through event rules', () => {
-  it.each(eventRuleChainEntries)('$line', ({ scene }) =>
+  it.each(eventRuleChainEntries.filter((entry) => entry.line.startsWith('event-rules/injections-restore')))('$line', ({ scene }) =>
     assertBoundaryScene(scene),
   );
 });

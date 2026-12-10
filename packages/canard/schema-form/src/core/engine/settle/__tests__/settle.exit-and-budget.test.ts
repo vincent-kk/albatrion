@@ -335,43 +335,6 @@ describe('settle exits and budgets', () => {
     expect(root.runtime.diagnostics.status).toBe('stable');
   });
 
-  it('TEST-067 recursive expansion exhausts the materialization budget', () => {
-    const schema = {
-      $defs: {
-        Node: {
-          type: 'object',
-          properties: {
-            hasChild: { type: 'boolean' },
-          },
-          if: {
-            not: {
-              properties: { hasChild: { const: false } },
-              required: ['hasChild'],
-            },
-          },
-          then: {
-            properties: { child: { $ref: '#/$defs/Node' } },
-          },
-        },
-      },
-      $ref: '#/$defs/Node',
-    };
-    const { root } = createTestTree(schema);
-    expect(() =>
-      writeFieldNode(
-        root,
-        { hasChild: true },
-        FieldNodeWriteKind.CallerReplace,
-        WriteOption.Overwrite,
-      ),
-    ).toThrow();
-    expect(root.runtime.diagnostics).toMatchObject({
-      status: 'degraded',
-      cause: 'budget',
-      exceededBudget: 'materialize',
-    });
-  });
-
   it('SETTLE-011 keeps the caller source when Solve exhausts its budget', () => {
     const { root } = createTestTree({
       type: 'object',

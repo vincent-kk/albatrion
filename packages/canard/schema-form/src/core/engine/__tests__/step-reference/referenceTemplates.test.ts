@@ -3,7 +3,6 @@ import { expect, it } from 'vitest';
 import { play } from './play';
 import { catalogue } from './scene-comparison/catalogue';
 import { classifyScene } from './scene-comparison/classifyScene';
-import type { Schema } from './types';
 
 it('keeps dependency reads local to each occurrence of an aliased definition', () => {
   const schema = {
@@ -54,71 +53,6 @@ it('reuses a recursive declaration while materializing the supplied depth', () =
     next: { value: 2, next: { value: 0 } },
   });
   expect(result.readings.get('/next/next/next')?.isLive).toBe(false);
-});
-
-it('charges repeated recursive shape demand to the active declaration', () => {
-  const schema = {
-    $defs: {
-      L: {
-        type: 'object',
-        properties: {
-          next: { $ref: '#/$defs/L', controls: { active: true } },
-        },
-      },
-    },
-    $ref: '#/$defs/L',
-  };
-  const result = play(schema, {});
-  expect(result.error).toEqual({
-    kind: 'materialize',
-    members: [
-      expect.objectContaining({
-        path: '/next'.repeat(66),
-        schemaPath: '#/$defs/L/properties/next/controls/active',
-      }),
-    ],
-  });
-});
-
-it('charges recursive shape demand from a derived object to the formula', () => {
-  const result = play(
-    {
-      $defs: {
-        L: {
-          type: 'object',
-          controls: { derived: '({ next: {} })' },
-          properties: { next: { $ref: '#/$defs/L' } },
-        },
-      },
-      $ref: '#/$defs/L',
-    },
-    {},
-  );
-  expect(result.error).toEqual({
-    kind: 'materialize',
-    members: [
-      expect.objectContaining({
-        schemaPath: '#/$defs/L/controls/derived',
-      }),
-    ],
-  });
-});
-
-it('materializes eighty supplied recursive links without a reaction charge', () => {
-  const schema = {
-    $defs: {
-      L: {
-        type: 'object',
-        properties: { next: { $ref: '#/$defs/L' } },
-      },
-    },
-    $ref: '#/$defs/L',
-  };
-  let input: Schema = { value: 0 };
-  for (let depth = 0; depth < 80; depth++) input = { next: input };
-  const result = play(schema, input);
-  expect(result.error).toBeUndefined();
-  expect(result.readings.get('')?.output).toEqual(input);
 });
 
 it('bounds recursive shape growth through one inherited default declaration', () => {

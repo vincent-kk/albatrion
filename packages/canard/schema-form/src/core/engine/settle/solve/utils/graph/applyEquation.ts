@@ -7,6 +7,8 @@ import { evaluateFlag } from '../flags/evaluateFlag';
 import { type ConditionOutcome, evaluateCondition } from '../selection/evaluateCondition';
 import { sameComputation } from './applyEquation/sameComputation';
 import { readEquationOccurrence } from './readEquationOccurrence';
+import { keepEqualResult } from '../../../../utils/trace/keepEqualResult';
+import { verifyTrace } from '../../../../utils/trace/verifyTrace';
 
 /**
  * Evaluate one equation and replace the local register it owns.
@@ -71,20 +73,20 @@ export const applyEquation = (
   }
   const changed = !sameComputation(current, result);
   const preceding = state.computed.readCandidate(rule.source.slot);
-  if (preceding?.value.key === result.key && sameComputation(preceding.value, result) &&
-    Object.is(preceding.value.value, result.value) && preceding.value.evaluation === result.evaluation)
-    state.computed.reuse(rule.source.slot, preceding, false);
+  const kept = keepEqualResult(preceding?.value, result, (held, computed) =>
+    held.key === computed.key && sameComputation(held, computed) &&
+    Object.is(held.value, computed.value) && held.evaluation === computed.evaluation);
+  if (preceding && kept === preceding.value) state.computed.reuse(rule.source.slot, preceding, false);
   else state.computed.set(rule.source.slot, result);
   return {
     changed,
     preservesProjection: changed &&
       current !== undefined &&
-      current.strategy === result.strategy &&
-      current.isFormula === result.isFormula &&
-      current.isInitialHold === result.isInitialHold &&
-      current.key.declaration === result.key.declaration &&
       (result.value === null || (typeof result.value !== 'object' && typeof result.value !== 'function')) &&
-      Object.is(current.value, result.value),
+      verifyTrace(
+        [current.strategy, current.isFormula, current.isInitialHold, current.key.declaration, current.value],
+        [result.strategy, result.isFormula, result.isInitialHold, result.key.declaration, result.value],
+      ),
     fact: result.evaluation && {
       reportingDeclaration: rule.declaration,
       ...readEquationOccurrence(equation),

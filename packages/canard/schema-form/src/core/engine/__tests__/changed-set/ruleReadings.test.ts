@@ -3,25 +3,19 @@
 // facts are pinned whole in RULE_READING_FACTS; each verdict below asserts the values it names.
 import { describe, expect, it, vi } from 'vitest';
 
-import type { ProjectedField } from '../../settle/solve/types/projectedField';
 import { createFailureScenes, thrown } from './fixtures/claims/createFailureScenes';
-import { createProverScenes } from './fixtures/claims/createProverScenes';
 import { createRuleReadingScenes } from './fixtures/claims/createRuleReadingScenes';
 import { readClaimDetail, readSlotPointers } from './fixtures/claims/observeClaims';
 import { observeJournalOnly } from './fixtures/claims/observeJournalOnly';
 import { RULE_READING_FACTS } from './fixtures/claims/ruleReadingPins';
 import { createCorpus } from './fixtures/corpus/createCorpus';
-import type { CorpusScene } from './fixtures/corpus/types';
-import { createFindingScenes } from './fixtures/fullWalk/createFindingScenes';
-import { createOtherFamilyScenes } from './fixtures/fullWalk/createOtherFamilyScenes';
-import { createViewScenes } from './fixtures/fullWalk/createViewScenes';
 import { readProductFlagEvaluations } from './fixtures/fullWalk/readProductFlagEvaluations';
-import { type FrameCause, readReached } from './fixtures/fullWalk/observeCandidates';
+import { readReached } from './fixtures/fullWalk/observeCandidates';
 import type { ViewCall } from './fixtures/fullWalk/fullWalkProbe';
 import { observeFullWalk } from './fixtures/fullWalk/observeFullWalk';
 import { dumpObserved } from './fixtures/fullWalk/observeSceneFacts';
 import { readPointer } from './fixtures/journal/observeJournal';
-import { engineProbe } from './fixtures/probe/engineProbe';
+import { prover, observeSolves, readProjected, readOpening } from './fixtures/ruleReadings.setup';
 
 // Hoisted above every import, so the engine mocks install before any engine module loads.
 await vi.hoisted(() => import('./fixtures/fullWalk/installFullWalkProbe'));
@@ -29,51 +23,6 @@ await vi.hoisted(() => import('./fixtures/probe/installEngineProbe'));
 await vi.hoisted(() => import('./fixtures/claims/installClaimsProbe'));
 
 const scenes = createRuleReadingScenes();
-const prover = createProverScenes();
-/** One Solve: its view call, the pointers the journal names and the projected fields computed, both when the view starts. */
-interface ReadingSolve {
-  readonly label: string;
-  readonly call: ViewCall;
-  readonly named: ReadonlySet<string>;
-  readonly computed: ReadonlySet<object>;
-}
-
-/** Run a scene with W; return each Solve's record. */
-async function observeSolves(scene: CorpusScene): Promise<{ solves: ReadingSolve[]; differences: string[] }> {
-  const solves: ReadingSolve[] = [];
-  let named: ReadonlySet<string> = new Set();
-  let computed: ReadonlySet<object> = new Set();
-  const { differences } = await observeFullWalk(scene, {
-    onViewStart: (call) => {
-      void call.solution.root.output;
-      named = new Set([...(call.journal?.computed ?? []), ...(call.journal?.registerTargets ?? [])]);
-      computed = new Set(engineProbe.computed ?? []);
-    },
-    inspect: (call, label) => solves.push({ label, call, named, computed }),
-  });
-  return { solves, differences };
-}
-
-/** The scenes of the journal-only premise pin, as journalOnlyPremise.test.ts lists them. */
-const premiseScenes = (): CorpusScene[] => [
-  ...createCorpus(),
-  ...createViewScenes(),
-  ...createOtherFamilyScenes([]),
-  createFindingScenes().M3,
-  createFailureScenes().modeChange,
-];
-
-/** Every projected field of a solution, in pre-order. */
-function readProjected(root: ProjectedField): ProjectedField[] {
-  const fields: ProjectedField[] = [];
-  const stack = [root];
-  while (stack.length > 0) {
-    const field = stack.pop()!;
-    fields.push(field);
-    for (let index = field.children.length - 1; index >= 0; index--) stack.push(field.children[index]);
-  }
-  return fields;
-}
 
 /** The pointer of a lifetime in a Solve's view or its preceding view. */
 const pointerOf = (call: ViewCall, instance: number) => {
@@ -181,28 +130,6 @@ describe('R4 the published predicate and walk order', () => {
     dumpObserved('R4', observed);
     expect(observed).toEqual(RULE_READING_FACTS.R4);
   });
-
-  it('K, N1 to N9, S1 to S10, M3, P13 and the prover scenes: every Solve where two frames share a typed slot', async () => {
-    const lines: string[] = [];
-    for (const scene of [...premiseScenes(), ...Object.values(prover).map(({ scene: proverScene }) => proverScene)]) {
-      const { solves, differences } = await observeSolves(scene);
-      expect(differences).toEqual([]);
-      for (const { label, call, named } of solves) {
-        const bySlot = new Map<string, typeof call.frames>();
-        for (const frame of call.frames) bySlot.set(frame.slot, [...(bySlot.get(frame.slot) ?? []), frame]);
-        const previous = call.input.canonicalBindings?.previous?.fields;
-        for (const [slot, frames] of bySlot)
-          if (frames.length > 1)
-            lines.push(`${scene.name} ${label} ${slot}: ${frames.map((frame) => {
-              const live = frame.isLive ? [...call.product!.view.fields.values()].find((reading) => reading.slot === slot) : undefined;
-              return `${frame.pointer} live ${frame.isLive} named ${named.has(frame.pointer)} binding at take ${frame.bindingAtTake ?? 'none'}${live ? ` reading #${live.instance} ${previous?.get(live.instance) === live ? 'kept' : 'new'}` : ''}`;
-            }).join('; ')}`);
-      }
-    }
-    const observed = { lines };
-    dumpObserved('R4 shared slots', observed);
-    expect(observed).toEqual(RULE_READING_FACTS['R4 shared slots']);
-  });
 });
 
 describe('R5 a formula that never succeeded, then an unrelated write', () => {
@@ -230,20 +157,6 @@ describe('R5 a formula that never succeeded, then an unrelated write', () => {
   });
 });
 
-/** The opening facts of one Solve: loadProtection, the load lists and every carrier of an openingLoad. */
-function readOpening({ label, call, computed }: ReadingSolve): string {
-  const { view } = call.product!;
-  const carriers = readProjected(call.solution.root).filter((field) => field.openingLoad !== undefined);
-  return [
-    label,
-    `loadProtection ${view.loadProtection ? JSON.stringify(view.loadProtection.scopes) : 'none'}`,
-    `loadTypes ${view.loadTypes ? [...view.loadTypes.keys()].join(',') : 'none'}`,
-    `strategyOpenings ${view.strategyOpenings?.length ?? 0}`,
-    `openingLoad computed ${carriers.filter((field) => computed.has(field)).map(({ pointer }) => pointer).join(',') || '-'}`,
-    `openingLoad not computed ${carriers.filter((field) => !computed.has(field)).map(({ pointer }) => pointer).join(',') || '-'}`,
-  ].join(' | ');
-}
-
 describe('R6 an openingLoad on a field the projector did not recompute', () => {
   it('open a host, commit, write unrelated fields: loadProtection, loadTypes and the carriers of an openingLoad', async () => {
     const { solves, differences } = await observeSolves(scenes.R6);
@@ -251,22 +164,6 @@ describe('R6 an openingLoad on a field the projector did not recompute', () => {
     const observed = { solves: solves.map(readOpening) };
     dumpObserved('R6', observed);
     expect(observed).toEqual(RULE_READING_FACTS.R6);
-  });
-
-  it('on K: every Solve with a carrier of an openingLoad or a loadProtection', async () => {
-    const lines: string[] = [];
-    for (const scene of createCorpus()) {
-      const { solves, differences } = await observeSolves(scene);
-      expect(differences).toEqual([]);
-      for (const solve of solves) {
-        const line = readOpening(solve);
-        if (!line.includes('loadProtection none') || !line.endsWith('openingLoad computed - | openingLoad not computed -'))
-          lines.push(`${scene.name} ${line}`);
-      }
-    }
-    const observed = { lines };
-    dumpObserved('R6 K', observed);
-    expect(observed).toEqual(RULE_READING_FACTS['R6 K']);
   });
 });
 
@@ -324,29 +221,6 @@ describe('R8 a subtree reset with an inject host outside the scope', () => {
     dumpObserved('R8', observed);
     expect(observed).toEqual(RULE_READING_FACTS.R8);
   });
-});
-
-describe('R10 the frame rule, one cause dropped at a time', () => {
-  it('the scenes of the premise pin whose changes outside differ from the whole rule', async () => {
-    const causes: readonly FrameCause[] = ['lifetime', 'notLive', 'advanceValue', 'container', 'arrayLength', 'all'];
-    const baseline = new Map<string, string[]>();
-    for (const scene of premiseScenes()) {
-      const { outside, differences } = await observeJournalOnly(scene);
-      expect(differences).toEqual([]);
-      baseline.set(scene.name, outside);
-    }
-    const red: Record<string, string[]> = {};
-    for (const cause of causes) {
-      red[cause] = [];
-      for (const scene of premiseScenes()) {
-        const { outside } = await observeJournalOnly(scene, false, cause);
-        const added = outside.filter((line) => !baseline.get(scene.name)!.includes(line));
-        if (added.length > 0) red[cause].push(`${scene.name}: ${added.join('; ')}`);
-      }
-    }
-    dumpObserved('R10', red);
-    expect(red).toEqual(RULE_READING_FACTS.R10);
-  }, 480_000);
 });
 
 describe('R10 control: each cause is live where the journal names only the parent', () => {

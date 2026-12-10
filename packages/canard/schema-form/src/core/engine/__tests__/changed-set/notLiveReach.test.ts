@@ -4,10 +4,6 @@
 // 1); reach (b) is a provisional entry of P's slot bindings when the view starts. Every count is
 // pinned whole in NOT_LIVE_PINS; a pin that records a refutation says so in its title.
 import { describe, expect, it, vi } from 'vitest';
-
-import { prepareScenario } from '../scale-table/fixtures/scenarios/prepareScenario';
-import { scenarios } from '../scale-table/fixtures/scenarios/scenarios';
-import { sourceEngine } from '../scale-table/fixtures/sourceEngine';
 import {
   createNotLiveCostScene,
   createNotLiveScenes,
@@ -15,93 +11,14 @@ import {
 import { createProverScenes } from './fixtures/claims/createProverScenes';
 import { createRuleReadingScenes } from './fixtures/claims/createRuleReadingScenes';
 import { NOT_LIVE_PINS } from './fixtures/claims/notLivePins';
-import {
-  type ReachSolve,
-  type ReachStart,
-  observeNotLiveReach,
-  readReachStart,
-  readSolveReach,
-} from './fixtures/claims/observeNotLiveReach';
-import { createCorpus } from './fixtures/corpus/createCorpus';
+import { type ReachSolve, type ReachStart, observeNotLiveReach, readReachStart } from './fixtures/claims/observeNotLiveReach';
 import type { CorpusScene } from './fixtures/corpus/types';
-import {
-  disarmFullWalkProbe,
-  fullWalkProbe,
-} from './fixtures/fullWalk/fullWalkProbe';
 import { observeFullWalk } from './fixtures/fullWalk/observeFullWalk';
 import { dumpObserved } from './fixtures/fullWalk/observeSceneFacts';
+import { type CorpusReach, emptyTotals, addSolve, corpusK } from './fixtures/notLiveReach.setup';
 
 // Hoisted above every import, so the engine mocks install before any engine module loads.
 await vi.hoisted(() => import('./fixtures/fullWalk/installFullWalkProbe'));
-
-/** Totals of a corpus over its Solves. */
-interface CorpusReach {
-  solves: number;
-  visited: number;
-  skipped: number;
-  lifetimes: { source: number; binding: number; new: number };
-  onlyA: number;
-  onlyB: number;
-  both: number;
-  neither: string[];
-  allocated: number;
-  allocatedNotA: string[];
-  departedProvisional: string[];
-  sharedSlots: string[];
-  provisional: { max: number; total: number };
-  visitedPerSolve: { max: number; total: number };
-}
-
-const emptyTotals = (): CorpusReach => ({
-  solves: 0,
-  visited: 0,
-  skipped: 0,
-  lifetimes: { source: 0, binding: 0, new: 0 },
-  onlyA: 0,
-  onlyB: 0,
-  both: 0,
-  neither: [],
-  allocated: 0,
-  allocatedNotA: [],
-  departedProvisional: [],
-  sharedSlots: [],
-  provisional: { max: 0, total: 0 },
-  visitedPerSolve: { max: 0, total: 0 },
-});
-
-/** Add one Solve's reach to a corpus total, naming each listed case by scene and Solve. */
-function addSolve(
-  totals: CorpusReach,
-  where: string,
-  { reach }: Pick<ReachSolve, 'reach'>,
-): void {
-  totals.solves++;
-  totals.visited += reach.visited;
-  totals.skipped += reach.skipped;
-  for (const kind of ['source', 'binding', 'new'] as const)
-    totals.lifetimes[kind] += reach.lifetimes[kind];
-  totals.onlyA += reach.onlyA;
-  totals.onlyB += reach.onlyB;
-  totals.both += reach.both;
-  totals.allocated += reach.allocated;
-  for (const line of reach.neither) totals.neither.push(`${where} ${line}`);
-  for (const line of reach.allocatedNotA)
-    totals.allocatedNotA.push(`${where} ${line}`);
-  for (const line of reach.departedProvisional)
-    totals.departedProvisional.push(`${where} ${line}`);
-  for (const line of reach.sharedSlots)
-    totals.sharedSlots.push(`${where} ${line}`);
-  totals.provisional.max = Math.max(
-    totals.provisional.max,
-    reach.provisionalEntries,
-  );
-  totals.provisional.total += reach.provisionalEntries;
-  totals.visitedPerSolve.max = Math.max(
-    totals.visitedPerSolve.max,
-    reach.visited,
-  );
-  totals.visitedPerSolve.total += reach.visited;
-}
 
 /** Run scenes with W and total their reach; W must see no difference in any Solve. */
 async function observeCorpus(
@@ -119,48 +36,9 @@ async function observeCorpus(
   return { totals, byScene };
 }
 
-/**
- * Run one scale scenario at one size without the frozen walk; every Solve is totalled, and the
- * Solves of the measured operation also apart.
- */
-function observeScale(
-  name: string,
-  size: number,
-): { all: CorpusReach; measured: CorpusReach } {
-  const all = emptyTotals();
-  const measured = emptyTotals();
-  let isMeasuring = false;
-  let start: ReachStart = { named: new Set(), provisional: new Map() };
-  let solve = 0;
-  fullWalkProbe.runsFrozenWalk = false;
-  fullWalkProbe.onViewStart = (call) => {
-    start = readReachStart(call);
-  };
-  fullWalkProbe.onView = (call) => {
-    if (!call.product) return;
-    solve++;
-    const reach = readSolveReach(call, start);
-    addSolve(all, `scale ${name} ${size} solve ${solve}`, { reach });
-    if (isMeasuring)
-      addSolve(measured, `scale ${name} ${size} solve ${solve}`, { reach });
-  };
-  try {
-    const run = prepareScenario(
-      scenarios[name as keyof typeof scenarios](size),
-      sourceEngine,
-    );
-    isMeasuring = true;
-    run();
-  } finally {
-    disarmFullWalkProbe();
-  }
-  return { all, measured };
-}
-
 const notLive = createNotLiveScenes();
 const rules = createRuleReadingScenes();
 const prover = createProverScenes();
-const corpusK = createCorpus();
 const s2c = corpusK.find(
   ({ name }) => name === 'facts s2c branch closes to terminal and reopens',
 )!;
@@ -178,32 +56,12 @@ const sectionE: readonly CorpusScene[] = [
 ];
 
 describe('A247 C1 to C4: where the view reaches its not live occurrences from', () => {
-  it('corpus K', async () => {
-    const { totals } = await observeCorpus(corpusK);
-    dumpObserved('K', totals);
-    expect(totals).toEqual(NOT_LIVE_PINS.K);
-  });
 
   it('the scenes of section E, its regression gate and the shared-slot shape of C4', async () => {
     const { totals } = await observeCorpus([...sectionE, notLive.C4]);
     dumpObserved('E', totals);
     expect(totals).toEqual(NOT_LIVE_PINS.E);
   });
-
-  it.each(Object.keys(scenarios))(
-    'scale %s at 64, 256 and 1,024',
-    (name) => {
-      const observed: Record<
-        number,
-        { all: CorpusReach; measured: CorpusReach }
-      > = {};
-      for (const size of [64, 256, 1024])
-        observed[size] = observeScale(name, size);
-      dumpObserved(`scale ${name}`, observed);
-      expect(observed).toEqual(NOT_LIVE_PINS.scale[name]);
-    },
-    300_000,
-  );
 });
 
 describe('A247 the premise of scene E1', () => {

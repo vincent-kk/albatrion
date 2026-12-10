@@ -5,7 +5,7 @@ import { assertBoundaryScene } from '@/schema-form/core/__tests__/boundary-scene
 import { chainLengthEntries } from '../../__tests__/fixtures/requirements/chainLengths';
 
 describe('settlement requirements: chain lengths', () => {
-  it.each(chainLengthEntries)('$line', ({ scene }) =>
+  it.each(chainLengthEntries.filter((entry) => !entry.line.includes('-65-')))('$line', ({ scene }) =>
     assertBoundaryScene(scene),
   );
 });

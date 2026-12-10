@@ -1,0 +1,39 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`static pop through the truncation path matches the general path > repeats pops on a 1000-item array with the same history 1`] = `
+{
+  "digest": {
+    "length": 883261,
+    "sha256": "53d97250ea8f71f7c540481aa55c0bdf706cda9c8f8869cfa84e925a638774f8",
+  },
+  "probes": {
+    "counts": {
+      "history": 2,
+      "reference": 2,
+    },
+    "final": "[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,5… (3883 characters)",
+    "first": {
+      "reference": "{"compared":3,"outside":"[undefined]"}",
+    },
+  },
+}
+`;
+
+exports[`static pop through the truncation path matches the general path > repeats pops on a 8000-item array with the same history 1`] = `
+{
+  "digest": {
+    "length": 7337220,
+    "sha256": "35439a9352b843243885a37a3b501a8cc881f63d78eb54884d2c92e9152c3150",
+  },
+  "probes": {
+    "counts": {
+      "history": 2,
+      "reference": 2,
+    },
+    "final": "[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,5… (38881 characters)",
+    "first": {
+      "reference": "{"compared":3,"outside":"[undefined]"}",
+    },
+  },
+}
+`;

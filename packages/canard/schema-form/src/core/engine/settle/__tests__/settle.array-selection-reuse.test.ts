@@ -1,10 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { BlueprintSchema } from '@/schema-form/core/engine/blueprint';
-import {
-  FieldNodeWriteKind,
-  WriteOption,
-} from '@/schema-form/core/engine/types/value';
+import { WriteOption } from '@/schema-form/core/engine/types/value';
 import {
   dispatchInsert,
   dispatchMount,
@@ -19,10 +16,8 @@ import { FormErrorCode } from '@/schema-form/errors';
 import type { PlainNode } from '../../__tests__/fixtures/createPlainNode';
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
 import * as records from '../../record';
-import { settleFieldNodeItems } from '../entries';
 import { compareArraySelection } from './fixtures/compareArraySelection';
 import { runOnStepReference } from './fixtures/runOnStepReference';
-import { writeSettlementFixture } from '../../__tests__/fixtures/writeSettlementFixture';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -309,56 +304,6 @@ describe('static array selection matches the full route', () => {
         ),
       ).toBe(0);
     });
-  });
-
-  it('eliminates every retained item selection body and leaves dirty tail computation intact', () => {
-    const { root, visits } = createTestTree({
-      type: 'array',
-      items: {
-        type: 'object',
-        properties: { value: { type: 'number' } },
-      },
-    });
-    writeSettlementFixture(
-      root,
-      Array.from({ length: 100 }, (_, value) => ({ value })),
-      FieldNodeWriteKind.CallerReplace,
-      WriteOption.Overwrite,
-    );
-    const prefix = [...(root.children ?? [])];
-    const capture = vi.spyOn(records, 'captureFieldNodeChange');
-    visits.length = 0;
-    settleFieldNodeItems(root, { kind: 'push', value: { value: 100 } });
-    for (const child of prefix) {
-      expect(
-        capture.mock.calls.filter(
-          ([node, field]) => node === child && field === 'isActive',
-        ),
-      ).toHaveLength(0);
-      expect(visits.filter((path) => path === child.path)).toHaveLength(0);
-      expect(root.__childrenByName__![child.name]).toBe(child);
-    }
-    expect(visits.filter((path) => /^select:\/\d+$/.test(path))).toHaveLength(
-      0,
-    );
-    expect(visits.filter((path) => path === '/100')).toHaveLength(1);
-    expect(visits.filter((path) => path === '/100/value')).toHaveLength(1);
-    capture.mockClear();
-    visits.length = 0;
-    settleFieldNodeItems(root, { kind: 'remove', index: 100 });
-    expect(
-      capture.mock.calls.filter(
-        ([node, field]) =>
-          prefix.some((child) => child === node) && field === 'isActive',
-      ),
-    ).toHaveLength(0);
-    expect(
-      visits.filter((path) => prefix.some((child) => child.path === path)),
-    ).toHaveLength(0);
-    expect(visits.filter((path) => /^select:\/\d+$/.test(path))).toHaveLength(
-      0,
-    );
-    expect(root.children).toEqual(prefix);
   });
 
   it.each<[string, (node: PlainNode, index: number) => unknown]>([

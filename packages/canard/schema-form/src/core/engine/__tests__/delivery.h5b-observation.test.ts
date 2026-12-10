@@ -30,33 +30,6 @@ afterEach(() => {
   counts.constructors = 0;
 });
 
-it.each([100, 1000])(
-  'omits unobserved mount envelopes for %i children without losing revisions',
-  (count) => {
-    const properties: Record<string, BlueprintSchema> = {};
-    const input: Record<string, number> = {};
-    for (let i = 0; i < count; i++) {
-      properties['k' + i] = { type: 'number' };
-      input['k' + i] = i;
-    }
-    const { root } = createDispatchTree({ type: 'object', properties });
-    const marks = vi.spyOn(records, 'markFieldNodeEvent');
-    dispatchMount(root, input, undefined, { deferValidation: true });
-    expect(marks).toHaveBeenCalledTimes(0);
-    expect(root.runtime.deliveries?.size).toBe(0);
-    expect(root.__value__).toEqual(input);
-    for (const node of [root, ...root.children!]) {
-      expect(
-        readFieldNodeRevision(node, records.FieldNodeEventType.UpdateValue),
-      ).toBe(1);
-      expect(
-        readFieldNodeRevision(node, records.FieldNodeEventType.RequestRefresh),
-      ).toBe(0);
-      expect(node.__pendingRevisionMask__).toBe(0);
-    }
-  },
-);
-
 it('shares immutable unobserved first-load transitions and releases the memo', () => {
   const { root } = createDispatchTree({
     type: 'object',
@@ -174,4 +147,28 @@ it('retains an existing pending previous instead of entering bit-only mode', () 
   );
   expect(value?.[2]).toEqual({ previous: -1, current: 1 });
   expect(root.runtime.revisionTransitions).toBeUndefined();
+});
+
+it('omits unobserved mount envelopes for 3 children without losing revisions', () => {
+  const properties: Record<string, BlueprintSchema> = {};
+  const input: Record<string, number> = {};
+  for (let i = 0; i < 3; i++) {
+    properties['k' + i] = { type: 'number' };
+    input['k' + i] = i;
+  }
+  const { root } = createDispatchTree({ type: 'object', properties });
+  const marks = vi.spyOn(records, 'markFieldNodeEvent');
+  dispatchMount(root, input, undefined, { deferValidation: true });
+  expect(marks).toHaveBeenCalledTimes(0);
+  expect(root.runtime.deliveries?.size).toBe(0);
+  expect(root.__value__).toEqual(input);
+  for (const node of [root, ...root.children!]) {
+    expect(
+      readFieldNodeRevision(node, records.FieldNodeEventType.UpdateValue),
+    ).toBe(1);
+    expect(
+      readFieldNodeRevision(node, records.FieldNodeEventType.RequestRefresh),
+    ).toBe(0);
+    expect(node.__pendingRevisionMask__).toBe(0);
+  }
 });

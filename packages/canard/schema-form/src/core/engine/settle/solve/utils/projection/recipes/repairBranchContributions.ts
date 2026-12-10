@@ -9,6 +9,7 @@ import type {
   ProjectionChange,
   ProjectionRecipes,
 } from './projectionRecipe';
+import { verifyTrace } from '../../../../../utils/trace/verifyTrace';
 
 /**
  * Replay the dirty object routes and routes with new version-specific identities.
@@ -33,7 +34,7 @@ export function repairBranchContributions(
   const positions = (branch.objectRoutes ?? branch.arrayRoutes)?.pointerPositions;
   if (!positions || positions.has(undefined) ||
       (change.decision !== undefined && !change.hasCompleteDecisionTargets) ||
-      (branch.kind === 'object' && !Object.is(branch.objectInput, object))) {
+      (branch.kind === 'object' && !verifyTrace([branch.objectInput], [object]))) {
     const children = Array.from(branch.contributions.entries(), project);
     return {
       contributions: branch.contributions.rebinding(children),

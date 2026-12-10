@@ -34,6 +34,11 @@ export class CheckpointContribution implements ChildContribution {
     private readonly __readField__: (row: CheckpointRow, contribution: CheckpointContribution, channels: ChildFrontier) => ProjectedField,
   ) {}
 
+  /** Exact position within the previous branch. */
+  get ordinal(): number {
+    return this.__ordinal__;
+  }
+
   /** Concrete child address available without opening the binding. */
   get pointer(): string {
     return appendSegment(this.__parentPointer__, this.token);

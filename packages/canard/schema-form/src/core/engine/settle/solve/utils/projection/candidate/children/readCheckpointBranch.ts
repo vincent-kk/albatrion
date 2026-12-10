@@ -1,10 +1,8 @@
 import { appendArrayEntry } from '../../../../../utils/sources/appendArrayEntry';
 import { sourceSlot } from '../../../../../utils/sources/sourceSlot';
-import { sameModelValue } from '../../../../../utils/readings/sameModelValue';
 import type { ModelValue } from '../../../../../types/modelData';
 import type { FieldPath } from '../../../../../types/address';
 import type { ModelObject } from '../../../../types/modelObject';
-import type { ProjectedField } from '../../../../types/projectedField';
 import type { ProjectionState } from '../../../../types/projectionState';
 import { hasOwnProperty } from '@winglet/common-utils/lib';
 import type { projectField } from '../../projectField';
@@ -14,7 +12,7 @@ import { PageContributions } from '../../recipes/PageContributions';
 import type { ChildContribution, ChildRoute, ProjectionRecipe } from '../../recipes/projectionRecipe';
 import { installedRouteSources } from '../../recipes/installedRouteSources';
 import { ensureProjectionRecipes } from '../../recipes/ensureProjectionRecipes';
-import { isRequiredChild } from '../../projectField/isRequiredChild';
+import { isChildTraceCurrent } from '../../projectField/isChildTraceCurrent';
 import { readProjectionGateKeys } from '../../projectField/readProjectionGateKeys';
 import { prepareChildProjectionBindings } from '../../utils/prepareChildProjectionBindings';
 import { projectChild } from '../../utils/projectChild';
@@ -26,7 +24,15 @@ import type { CheckpointVersion } from '../rows/CheckpointRows';
 import type { CandidateBranch, CandidateChildBindings } from './candidateBranch';
 import { readCheckpointScalar } from '../readings/readCheckpointScalar';
 import { readCheckpointContainer } from './readCheckpointContainer';
-import { sameCandidateDeclaration } from '../rows/sameCandidateDeclaration';
+import { sameCandidateLayouts } from '../rows/sameCandidateLayouts';
+import { verifyTrace } from '../../../../../../utils/trace/verifyTrace';
+import { readGroupingReads } from './readCheckpointBranch/readGroupingReads';
+
+/**
+ * The owner reads of a recorded grouping whose `hasTransientInputs` is false: that flag is false only
+ * when the owner had no formula origin, no opening load and no closure composition, in this order.
+ */
+const UNSUPPLIED_OWNER: readonly unknown[] = [undefined, undefined, false];
 
 /** Page-backed grouping that can preserve ordered geometry while changing reached children. */
 interface PageBranchEvidence {
@@ -65,28 +71,12 @@ export function readCheckpointBranch(
     source?.storage === 'split' && source.value === undefined;
   if (!range || !prior || !source || row.flags & OccurrenceFlag.RequiresProjection ||
     prior.hasTransientInputs ||
-    owner.origin || owner.openingLoad || owner.composesClosure ||
-    prior.shape.template !== shape.template ||
-    prior.shape.isObjectBranch !== shape.isObjectBranch ||
-    prior.shape.isArrayBranch !== shape.isArrayBranch ||
-    prior.shape.boundLength !== shape.boundLength ||
-    prior.shape.requestedLength !== shape.requestedLength ||
-    (prior.shape.opening !== shape.opening &&
-      !sameModelValue(prior.shape.opening, shape.opening, true)) ||
-    (prior.requiredNames !== owner.requiredNames &&
-      !sameModelValue(prior.requiredNames, owner.requiredNames, true)) ||
-    source.slot !== next.slot || source.template !== next.template ||
-    source.storage !== next.storage || source.itemMembership !== next.itemMembership ||
-    !Object.is(source.value, next.value) ||
-    (!readsSplitObject && !Object.is(source.object, next.object)) ||
-    !Object.is(source.array, next.array) ||
-    !(prior.layouts.length === layouts.length && prior.layouts.every((layout, ordinal) => {
-      const current = layouts[ordinal];
-      return layout.template === current.template && layout.isLive === current.isLive &&
-        layout.declarations.length === current.declarations.length &&
-        current.declarations.every((declaration, index) =>
-          sameCandidateDeclaration(layout.declarations[index], declaration));
-    })))
+    !verifyTrace(UNSUPPLIED_OWNER, [owner.origin, owner.openingLoad, owner.composesClosure === true]) ||
+    !verifyTrace(readGroupingReads(prior.shape, prior.requiredNames, source, readsSplitObject),
+      readGroupingReads(shape, owner.requiredNames, next, readsSplitObject)) ||
+    !verifyTrace([prior.shape.opening === undefined, prior.shape.opening?.value],
+      [shape.opening === undefined, shape.opening?.value]) ||
+    !sameCandidateLayouts(prior.layouts, layouts))
     return undefined;
 
   const prefix = state.checkpointPrefix;
@@ -153,10 +143,11 @@ export function readCheckpointBranch(
     const collected = replayState.collectedProjection;
     if (collected && replayState.input.canonicalBindings?.edits.has(child.address.slot)) {
       const current = findProjectedField(collected, contribution.pointer);
-      // The collected pass bound the child under undecided gates: its required mark, the one fact a
-      // gate-free child takes from its parent's selection, must agree with this owner's.
-      if (current?.source.slot === child.address.slot && isRegisterIndependent(current) &&
-        current.isRequired === isRequiredChild(current.template, contribution.token, owner.requiredNames))
+      if (current?.source.slot === child.address.slot && isChildTraceCurrent(replayState, current, {
+        ...owner,
+        sources: replayState.input.sources,
+        rank: child.reading?.rank ?? appendArrayEntry(owner.rank, contribution.ordinal),
+      }))
         return current;
     }
     const borrowed = readCheckpointScalar(child, replayState, channels);
@@ -211,12 +202,4 @@ export function readCheckpointBranch(
       ordinals: { get: positionOf },
     },
   };
-}
-
-/** Reuse a reached source subtree only if none of its projected bindings reads a register. */
-function isRegisterIndependent(field: ProjectedField): boolean {
-  return !field.equationChildren && !field.derivedChoice && !field.openingLoad &&
-    !field.transition && !field.terminalSource && !field.isSuppliedByFormula &&
-    field.declarations.every((declaration) => declaration.gates.length === 0) &&
-    field.children.every(isRegisterIndependent);
 }
