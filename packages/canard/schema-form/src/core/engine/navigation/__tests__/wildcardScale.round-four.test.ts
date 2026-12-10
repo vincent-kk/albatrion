@@ -16,3 +16,14 @@ it('wildcard aliases preserve distinct node order and parent deduplication', () 
   ]);
   expect(root.findNodes('/*/..')).toEqual([root]);
 });
+
+it('a wildcard over array items matches one node per item', () => {
+  const root = nodeFromJSONSchema({
+    jsonSchema: {
+      type: 'array',
+      items: { type: 'object', properties: { name: { type: 'string' } } },
+    },
+    defaultValue: Array.from({ length: 3 }, () => ({ name: 'n' })),
+  });
+  expect(root.findNodes('/*/name')).toHaveLength(3);
+});
