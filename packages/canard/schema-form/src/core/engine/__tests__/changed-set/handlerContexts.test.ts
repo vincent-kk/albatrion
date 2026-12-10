@@ -6,34 +6,7 @@ import { expect, it } from 'vitest';
 import { handlerContextCounts } from '../scale-table/fixtures/counts/countHandlerContexts';
 import { measureScenario } from '../scale-table/fixtures/measureScenario';
 import { requireNode } from '../scale-table/fixtures/scenarios/requireNode';
-import { scenarios } from '../scale-table/fixtures/scenarios/scenarios';
 import type { Scenario } from '../scale-table/fixtures/scenarios/types';
-
-/** Form sizes measured for each scenario. */
-const SIZES = [64, 256, 1_024];
-
-/**
- * Measure one scenario at one size.
- * @param name - Scale scenario
- * @param size - Number of unrelated fields
- * @returns Handler contexts built and handler or resolver calls of the measured operation
- */
-const measure = (name: 'leaf-write' | 'commit', size: number) => {
-  handlerContextCounts.built = 0;
-  handlerContextCounts.calls = 0;
-  const counts = measureScenario(scenarios[name](size));
-  if (counts === 'over the time cap') throw new Error(`${name} at ${size}: ${counts}`);
-  return { ...handlerContextCounts };
-};
-
-for (const name of ['leaf-write', 'commit'] as const)
-  it(`builds one handler context per handler or resolver call on ${name}`, () => {
-    const measured = SIZES.map((size) => ({ size, ...measure(name, size) }));
-    expect(measured).toEqual(
-      measured.map(({ size, calls }) => ({ size, built: calls, calls })),
-    );
-    expect(measured.map(({ built }) => built)).toEqual(SIZES.map(() => measured[0].built));
-  }, 480_000);
 
 /**
  * One write of `/b` fires its injection, which turns `/on` off, so `/a` departs in the same

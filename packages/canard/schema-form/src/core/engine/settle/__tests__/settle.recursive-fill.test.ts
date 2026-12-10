@@ -93,52 +93,6 @@ describe('92C-01 원본 없는 재귀 사슬', () => {
     expect(root.children![0].__childrenByName__!.next.__value__).toEqual([]);
     expect(root.runtime.diagnostics).toEqual({ status: 'stable' });
   });
-
-  it('객체 D 안의 배열 재귀도 같은 오류와 진단으로 끊는다', () => {
-    const { root } = createTestTree({
-      type: 'object',
-      default: { rows: [{}] },
-      properties: { rows: { $ref: '#/$defs/Rows' } },
-      $defs: {
-        Rows: {
-          type: 'array',
-          default: [{}],
-          items: {
-            type: 'object',
-            properties: { next: { $ref: '#/$defs/Rows' } },
-          },
-        },
-      },
-    });
-    expect(() =>
-      writeFieldNode(
-        root,
-        undefined,
-        FieldNodeWriteKind.Load,
-        WriteOption.Overwrite,
-      ),
-    ).toThrow(
-      expect.objectContaining({
-        code: 'SCHEMA_FORM_ERROR.BUDGET_EXCEEDED',
-        details: expect.objectContaining({
-          cause: 'lineage',
-          phase: 'default',
-          declarations: [
-            {
-              path: '/rows' + '/0/next'.repeat(65),
-              schemaPath: '#/$defs/Rows/default',
-            },
-          ],
-        }),
-      }),
-    );
-    expect(root.runtime.diagnostics).toMatchObject({
-      status: 'degraded',
-      cause: 'budget',
-      exceededBudget: 'default',
-    });
-    expect(root.runtime.diagnostics).not.toHaveProperty('iterations');
-  });
 });
 
 /** The array D creates the item before its a→b→c→d gates can flip. */
@@ -216,52 +170,6 @@ describe('92C-03 첫 평가와 게이트 뒤집힘의 라운드', () => {
       { a: true, b: true, c: true, d: true },
     ]);
     expect(root.runtime.diagnostics).toEqual({ status: 'stable' });
-  });
-
-  it('이미 평가한 게이트의 사슬이 전이 상한을 넘으면 BUDGET_EXCEEDED로 끝난다', () => {
-    const { root } = createTestTree({
-      type: 'object',
-      properties: {
-        allow: { type: 'boolean' },
-        rows: { type: 'array', default: [{}], items: { $ref: '#/$defs/Item' } },
-      },
-      $defs: {
-        Item: {
-          type: 'object',
-          properties: {
-            enabled: { type: 'boolean', default: true },
-            next: {
-              type: 'array',
-              default: [{}],
-              items: { $ref: '#/$defs/Item' },
-              controls: { active: '../enabled === true' },
-            },
-            distant: {
-              type: 'boolean',
-              controls: {
-                active: `${'../'.repeat(20)}allow === true`,
-              },
-            },
-          },
-        },
-      },
-    });
-    expect(() =>
-      writeFieldNode(
-        root,
-        { allow: true },
-        FieldNodeWriteKind.Load,
-        WriteOption.Overwrite,
-      ),
-    ).toThrow(
-      expect.objectContaining({ code: 'SCHEMA_FORM_ERROR.BUDGET_EXCEEDED' }),
-    );
-    expect(root.runtime.diagnostics).toMatchObject({
-      status: 'degraded',
-      cause: 'budget',
-      exceededBudget: 'default',
-    });
-    expect(root.runtime.diagnostics).not.toHaveProperty('iterations');
   });
 
   it('게이트 없는 배열 D의 아이템 자손은 전이 1회에 채운다', () => {

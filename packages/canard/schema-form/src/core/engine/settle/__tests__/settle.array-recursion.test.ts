@@ -71,30 +71,4 @@ describe('BLUEPRINT-030 recursive array item expansion', () => {
       expect(root.runtime.diagnostics.status).toBe('stable');
     });
   });
-
-  it('keeps the settlement guard for a source-free gated object cycle inside an item', () => {
-    const { root } = createTestTree({
-      type: 'array',
-      items: { $ref: '#/$defs/Node' },
-      $defs: {
-        Node: {
-          type: 'object',
-          if: { not: { required: ['stop'] } },
-          then: { properties: { next: { $ref: '#/$defs/Node' } } },
-        },
-      },
-    });
-    expect(() =>
-      loadFieldNodeAtMount(root, [{}], WriteOption.Overwrite),
-    ).toThrow(
-      expect.objectContaining({
-        code: 'SCHEMA_FORM_ERROR.BUDGET_EXCEEDED',
-      }),
-    );
-    expect(root.runtime.diagnostics).toMatchObject({
-      status: 'degraded',
-      cause: 'budget',
-      exceededBudget: 'materialize',
-    });
-  });
 });

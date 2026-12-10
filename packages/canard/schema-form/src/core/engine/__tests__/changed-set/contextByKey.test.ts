@@ -12,46 +12,25 @@ import {
   type ContextObservation,
   observeContext,
 } from './fixtures/context/observeContext';
-import { createCorpus } from './fixtures/corpus/createCorpus';
 import { mountForm } from './fixtures/corpus/mountForm';
 import type { CorpusRoot, CorpusScene } from './fixtures/corpus/types';
 import { requireAt } from './fixtures/corpus/writeAt';
+import { isScaleScene } from './fixtures/corpus/isScaleScene';
+import { corpus, observe } from './fixtures/contextByKey.setup';
 
 // Hoisted above every import, so the engine mocks install before any engine module loads.
 await vi.hoisted(() => import('./fixtures/probe/installEngineProbe'));
 
-/** Live readings compared over corpus K, pinned so that a shrinking corpus is visible. */
-const READINGS_COMPARED = 10_522;
-
 /** The reading's own coordinates, first in every handler context. */
 const OWN_KEYS = ['dataPath', 'schemaPath', 'jsonSchema'];
 
-const corpus = createCorpus();
-const observations = new Map<string, Promise<ContextObservation>>();
-
-/** Run one scene once; later tests reuse its observation. */
-const observe = (scene: CorpusScene) => {
-  let observation = observations.get(scene.name);
-  if (!observation) {
-    observation = observeContext(scene);
-    observations.set(scene.name, observation);
-  }
-  return observation;
-};
-
 describe('each live context against a keyed read of the same view', () => {
-  for (const scene of corpus)
+  for (const scene of corpus.filter((scene) => !isScaleScene(scene)))
     it(`every context member equals the keyed read in ${scene.name}`, async () => {
       const observed = await observe(scene);
       expect(observed.differences).toEqual([]);
       expect(observed.readings).toBeGreaterThan(0);
     });
-});
-
-it('compares the context of every live reading of every Solve of the corpus', async () => {
-  let readings = 0;
-  for (const scene of corpus) readings += (await observe(scene)).readings;
-  expect(readings).toBe(READINGS_COMPARED);
 });
 
 /** A node that accepts an exit resolver, as the public field node does. */

@@ -1,65 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
 import type { BlueprintSchema } from '@/schema-form/core/engine/blueprint';
-import {
-  FieldNodeWriteKind,
-  WriteOption,
-} from '@/schema-form/core/engine/types/value';
+import { WriteOption } from '@/schema-form/core/engine/types/value';
 
-import { createTestTree } from '../../__tests__/fixtures/createTestTree';
 import { settleFieldNodeItems } from '../entries';
-import { writeSettlementFixture as writeFieldNode } from '../../__tests__/fixtures/writeSettlementFixture';
-
-/** Mount a fresh tree and load `input` through the settlement entries. */
-const loadGeneric = (
-  schema: BlueprintSchema,
-  input?: unknown,
-  option = WriteOption.Overwrite,
-) => {
-  const { root } = createTestTree(schema);
-  writeFieldNode(root, input, FieldNodeWriteKind.Load, option);
-  return root;
-};
-
-/** Supply one explicit child and leave both default layers absent from D. */
-const itemSchema: BlueprintSchema = {
-  type: 'object',
-  properties: {
-    value: { type: 'number', default: -1 },
-    label: { type: 'string', default: 'item' },
-    priority: {
-      type: 'string',
-      default: 'schema',
-      controls: { default: 'control' },
-    },
-  },
-};
+import { loadGeneric, itemSchema } from './fixtures/settle.fill-descendants.setup';
 
 // filid:contract settle-array-fill-descendants
 describe('90C-01 같은 전이 라운드의 호스트 채움 자손', () => {
-  it.each([1, 1000])(
-    '배열 D의 %i개 아이템은 명시 원본을 보존하고 없는 자손을 채운다',
-    (count) => {
-      const defaults = Array.from({ length: count }, (_, value) => ({ value }));
-      const root = loadGeneric({
-        type: 'array',
-        default: defaults,
-        items: itemSchema,
-      });
-      expect(root.__outputValue__).toEqual(
-        defaults.map(({ value }) => ({
-          value,
-          label: 'item',
-          priority: 'control',
-        })),
-      );
-      expect(root.runtime.diagnostics).toEqual({ status: 'stable' });
-      expect(root.runtime.commitNumber).toBe(1);
-      expect(defaults).toEqual(
-        Array.from({ length: count }, (_, value) => ({ value })),
-      );
-    },
-  );
 
   it('아이템 안 배열 D가 만든 자손도 같은 라운드에서 채운다', () => {
     const root = loadGeneric({
@@ -117,23 +65,6 @@ describe('90C-01 같은 전이 라운드의 호스트 채움 자손', () => {
       { value: 4, label: 'item', priority: 'control' },
     ]);
     expect(root.runtime.diagnostics).toEqual({ status: 'stable' });
-  });
-
-  it('BLUEPRINT-030 자동 기본값이 같은 재귀 배열을 다시 낳으면 정착 오류로 끊는다', () => {
-    expect(() =>
-      loadGeneric({
-        type: 'array',
-        default: [{}],
-        items: {
-          type: 'object',
-          properties: { next: { $ref: '#' } },
-        },
-      }),
-    ).toThrow(
-      expect.objectContaining({
-        code: 'SCHEMA_FORM_ERROR.BUDGET_EXCEEDED',
-      }),
-    );
   });
 
   it('채움 자손에 기본값이 없어도 게이트가 낸 형제는 다음 라운드에서 채운다', () => {

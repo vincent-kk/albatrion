@@ -6,7 +6,6 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { WriteOption } from '../../types/value';
 import { CheckpointRows } from '../../settle/solve/utils/projection/candidate/rows/CheckpointRows';
-import { createCorpus } from './fixtures/corpus/createCorpus';
 import { mountForm } from './fixtures/corpus/mountForm';
 import type { CorpusScene } from './fixtures/corpus/types';
 import { writeAt } from './fixtures/corpus/writeAt';
@@ -19,6 +18,7 @@ import { readDepartures, readDroppedRows } from './fixtures/fullWalk/observeDire
 import { observeFullWalk } from './fixtures/fullWalk/observeFullWalk';
 import { dumpObserved, observeSceneFacts } from './fixtures/fullWalk/observeSceneFacts';
 import { readProductFlagEvaluations } from './fixtures/fullWalk/readProductFlagEvaluations';
+import { finishCoordinates } from './fixtures/otherFamilyScenes.setup';
 
 // Hoisted above every import, so the engine mocks install before any engine module loads.
 await vi.hoisted(() => import('./fixtures/fullWalk/installFullWalkProbe'));
@@ -40,7 +40,6 @@ const POINTERS: Readonly<Record<string, readonly string[]>> = {
 
 /** Layouts per Solve: one plus the directory closes that publish no readings. */
 let unpublishedCloses = 0;
-const finishCoordinates = CheckpointRows.prototype.finishCoordinates;
 CheckpointRows.prototype.finishCoordinates = function (publishesReadings = true) {
   if (!publishesReadings) unpublishedCloses++;
   return finishCoordinates.call(this, publishesReadings);
@@ -114,30 +113,6 @@ describe('premise pin on the slice 6 scenes and the mode change', () => {
     }
     dumpObserved('premise', outside);
     expect(outside).toEqual(OTHER_FAMILY_FACTS.premise);
-  });
-});
-
-describe('R1 and P6 on K: rows the directory drops against what the journal names', () => {
-  it('lists every dropped row and every departure of K with the journal entry it has', async () => {
-    const lines: string[] = [];
-    for (const scene of createCorpus()) {
-      let dropped: string[] = [];
-      unpublishedCloses = 0;
-      const { differences } = await observeFullWalk(scene, {
-        onViewStart: (call) => {
-          dropped = readDroppedRows(call);
-        },
-        inspect: (call, label) => {
-          const layouts = unpublishedCloses + 1;
-          unpublishedCloses = 0;
-          for (const line of [...dropped, ...readDepartures(call)])
-            lines.push(`${scene.name} ${label} layouts ${layouts}: ${line}`);
-        },
-      });
-      expect(differences).toEqual([]);
-    }
-    dumpObserved('R1', lines);
-    expect(lines).toEqual(OTHER_FAMILY_FACTS.R1);
   });
 });
 

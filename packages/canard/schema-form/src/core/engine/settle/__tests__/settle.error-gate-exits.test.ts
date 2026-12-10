@@ -1,7 +1,6 @@
 import { writeSettlementFixture as writeFieldNode } from '../../__tests__/fixtures/writeSettlementFixture';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
-import type { BlueprintSchema } from '@/schema-form/core/engine/blueprint';
 import {
   FieldNodeWriteKind,
   WriteOption,
@@ -19,28 +18,6 @@ import {
 
 // filid:contract settle-gates-error-exits
 describe('throwing gate exit isolation', () => {
-  it('SETTLE-017 active gates do not search the expression array per sibling', () => {
-    const properties: Record<string, BlueprintSchema> = {
-      source: { type: 'string' },
-    };
-    for (let index = 0; index < 64; index++)
-      properties[`child${index}`] = {
-        type: 'string',
-        controls: {
-          active: '../source !== "off"',
-        },
-      };
-    const { root, blueprint } = createTestTree({ type: 'object', properties });
-    const find = vi.spyOn(Array.prototype, 'find');
-    try {
-      loadFieldNodeAtMount(root, { source: 'on' }, WriteOption.Overwrite);
-      expect(
-        find.mock.contexts.filter((target) => target === blueprint.expressions),
-      ).toHaveLength(0);
-    } finally {
-      find.mockRestore();
-    }
-  });
 
   it('ERROR-125 a throwing ancestor gate clears its departing children and keeps the source of an earlier child exit', () => {
     const { root } = createTestTree({

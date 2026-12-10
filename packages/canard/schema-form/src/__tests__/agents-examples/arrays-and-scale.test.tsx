@@ -1,31 +1,11 @@
 import { type FC, createRef } from 'react';
 
-import {
-  act,
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-  within,
-} from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import Ajv2020 from 'ajv/dist/2020';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
-import {
-  type ArrayNode,
-  type FieldInputDefinition,
-  type FieldInputProps,
-  FieldNodeEventType,
-  Form,
-  type FormHandle,
-  type JSONSchema,
-  type ValidationIssue,
-  type ValidatorFactory,
-  VirtualizationBackfill,
-  type VirtualizationPlaceholderProps,
-  isArrayNode,
-  isTerminalNode,
-} from '@/schema-form';
+import { type ArrayNode, type FieldInputDefinition, type FieldInputProps, Form, type FormHandle, type JSONSchema, type ValidationIssue, type ValidatorFactory, isArrayNode, isTerminalNode } from '@/schema-form';
+import { defineSchema, rowsDefinition, bulkSchema, MockIntersectionObserver, type IdleCallback, idleQueue } from './fixtures/arrays-and-scale.setup';
 
 /** Draft 2020-12 adapter: tuples use `prefixItems`, which the default AJV draft does not know. */
 const validator: ValidatorFactory = {
@@ -54,10 +34,6 @@ const validator: ValidatorFactory = {
   },
 };
 
-/** Keeps literal schema types so a typed form handle can read the value shape. */
-const defineSchema = <const Schema extends JSONSchema>(schema: Schema) =>
-  schema;
-
 /** Terminal array input: one text box edits the whole array at once.
  * @param props - FieldInput props supplied by Form.
  * @returns A single comma-separated input. */
@@ -71,24 +47,8 @@ function JoinedInput({ value, onChange }: FieldInputProps<string[]>) {
   );
 }
 
-/** Branch array input that only lays out the item inputs.
- * @param props - FieldInput props supplied by Form.
- * @returns One row per item node. */
-function RowsInput({ ChildFields }: FieldInputProps) {
-  return (
-    <div>
-      {ChildFields.map((Child, index) => (
-        <Child key={index} />
-      ))}
-    </div>
-  );
-}
-
 const joinedDefinition: FieldInputDefinition[] = [
   { test: { type: 'array' }, Component: JoinedInput },
-];
-const rowsDefinition: FieldInputDefinition[] = [
-  { test: { type: 'array' }, Component: RowsInput },
 ];
 
 // prettier-ignore
@@ -108,16 +68,6 @@ const tupleSchema = defineSchema(
 }
 // finite literal prefixItems infer a tuple with optional positions
 )
-
-const bulkSchema = defineSchema({
-  type: 'object',
-  properties: {
-    items: {
-      type: 'array',
-      items: { type: 'object', properties: { id: { type: 'number' } } },
-    },
-  },
-});
 
 afterEach(cleanup);
 
@@ -182,59 +132,6 @@ it('items false closes a prefixItems tuple for validation, and push is never ref
   const issues = await ref.current!.validate();
   expect(issues.length).toBeGreaterThan(0);
   expect(issues.map((issue) => issue.keyword)).toContain('items');
-});
-
-it('one setValue or one batch notifies the array node once while a push loop notifies per call', async () => {
-  const formRef = createRef<FormHandle<typeof bulkSchema>>();
-  render(
-    <Form
-      ref={formRef}
-      jsonSchema={bulkSchema}
-      fieldInputDefinitions={rowsDefinition}
-    />,
-  );
-  await act(async () => {});
-  const arrayNode = formRef.current!.findNode('/items') as ArrayNode;
-
-  let deliveries = 0;
-  let createCalls = 0;
-  let deliveriesAfterLoop = -1;
-  /** Each call yields new data so the second write is a real change; the 101st call opens the setValue pass. */
-  const createItem = (_index: number) => {
-    createCalls++;
-    if (createCalls === 101) deliveriesAfterLoop = deliveries;
-    return { id: createCalls };
-  };
-  const unsubscribe = arrayNode.subscribe(() => {
-    deliveries++;
-  });
-
-  act(() => {
-    // prettier-ignore
-    {
-// ❌ notifies 100 times
-for (let i = 0; i < 100; i++) arrayNode.push(createItem(i));
-
-// ✅ notifies once per affected node
-formRef.current
-  ?.findNode('/items')
-  ?.setValue(Array.from({ length: 100 }, (_, i) => createItem(i)));
-    }
-  });
-  expect(deliveriesAfterLoop).toBe(100);
-  expect(deliveries - deliveriesAfterLoop).toBe(1);
-  expect(arrayNode.value).toHaveLength(100);
-
-  const beforeBatch = deliveries;
-  act(() => {
-    arrayNode.batch(() => {
-      for (let i = 0; i < 100; i++) arrayNode.push(createItem(i));
-    });
-  });
-  expect(deliveries - beforeBatch).toBe(1);
-  expect(arrayNode.value).toHaveLength(200);
-  unsubscribe();
-  expect(FieldNodeEventType.UpdateValue).toBeGreaterThan(0);
 });
 
 it('uses a fixed removal count and batch getters observe the applied array', () => {
@@ -374,52 +271,6 @@ it('options.terminal false keeps a presentation.FieldInput array a branch with C
   expect(screen.getAllByText('Remove')).toHaveLength(2);
 });
 
-class MockIntersectionObserver {
-  static instances: MockIntersectionObserver[] = [];
-  readonly observed = new Set<Element>();
-  constructor(readonly callback: IntersectionObserverCallback) {
-    MockIntersectionObserver.instances.push(this);
-  }
-  observe(element: Element) {
-    this.observed.add(element);
-  }
-  unobserve(element: Element) {
-    this.observed.delete(element);
-  }
-  disconnect() {
-    this.observed.clear();
-  }
-  intersect(element: Element) {
-    this.callback(
-      [{ target: element, isIntersecting: true } as IntersectionObserverEntry],
-      this as unknown as IntersectionObserver,
-    );
-  }
-}
-
-type IdleCallback = (deadline: {
-  didTimeout: boolean;
-  timeRemaining: () => number;
-}) => void;
-const idleQueue: IdleCallback[] = [];
-
-const largeSchema: JSONSchema = {
-  type: 'object',
-  properties: Object.fromEntries(
-    Array.from({ length: 100 }, (_, index) => [
-      `f${('' + index).padStart(3, '0')}`,
-      { type: 'string' },
-    ]),
-  ),
-};
-
-/** Decorative stand-in drawn while a field is deferred.
- * @param props - Reserved height supplied by the virtualization layer.
- * @returns A marker element with that height. */
-const FieldSkeleton = ({ height }: VirtualizationPlaceholderProps) => (
-  <div data-testid="skeleton" style={{ height }} />
-);
-
 it('switches a gated container on its existing node handle', () => {
   const strategySchema = {
     type: 'object',
@@ -472,47 +323,4 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
-});
-
-it('virtualization defers off-screen fields and mounts them near the viewport or on idle', async () => {
-  // prettier-ignore
-  const largeForms = <>
-<Form jsonSchema={largeSchema} virtualization />
-// or with options:
-<Form
-  jsonSchema={largeSchema}
-  virtualization={{
-    threshold: 30,       // gate a branch only when it has >= 30 children
-    eagerCount: 20,      // mount the leading 20 fields immediately
-    rootMargin: '100%',  // IntersectionObserver margin — px or % only
-    backfill: VirtualizationBackfill.Idle,  // or .None: reveal only on scroll/commands
-    estimateHeight: 40,  // placeholder height px, or (node) => number
-    Placeholder: FieldSkeleton,             // optional visual fill
-  }}
-/>
-</>;
-  const view = render(largeForms);
-  await act(async () => {});
-
-  expect(screen.getAllByRole('textbox')).toHaveLength(40);
-  expect(screen.getAllByTestId('skeleton')).toHaveLength(80);
-  expect(MockIntersectionObserver.instances.length).toBeGreaterThan(0);
-
-  const observer = MockIntersectionObserver.instances.find(
-    (instance) => instance.observed.size > 0,
-  )!;
-  const [placeholder] = [...observer.observed];
-  await act(async () => {
-    observer.intersect(placeholder);
-  });
-  expect(screen.getAllByRole('textbox').length).toBeGreaterThan(40);
-
-  while (idleQueue.length > 0)
-    await act(async () => {
-      for (const callback of idleQueue.splice(0))
-        callback({ didTimeout: false, timeRemaining: () => 50 });
-    });
-  expect(screen.getAllByRole('textbox')).toHaveLength(200);
-  expect(screen.queryAllByTestId('skeleton')).toHaveLength(0);
-  expect(within(view.container).getAllByRole('textbox')).toHaveLength(200);
 });

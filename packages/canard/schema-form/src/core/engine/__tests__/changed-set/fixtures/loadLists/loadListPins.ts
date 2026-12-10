@@ -1,4 +1,4 @@
-// Measured by loadListsReader.test.ts on the present code; each value is what the engine did, not a target.
+// Measured by loadListsReader.scaling.test.ts on the present code; each value is what the engine did, not a target.
 
 /** Per family: Solves with lists, pointers compared, array identity, pointers before the start, not live rows. */
 export const FAMILY_FACTS: Readonly<Record<string, string>> = {

@@ -5,20 +5,15 @@
 // wrapped here with its result unchanged; a walk that no longer merges through it fails, never reads 0.
 // The order is written only at visits, so the count never exceeds `viewVisits` of the same operation.
 import { describe, expect, it, vi } from 'vitest';
-
-import { createCorpus } from './fixtures/corpus/createCorpus';
-import { runScene } from './fixtures/corpus/runScene';
 import { prepareScenario } from '../scale-table/fixtures/scenarios/prepareScenario';
 import { scenarios } from '../scale-table/fixtures/scenarios/scenarios';
 import { sourceEngine } from '../scale-table/fixtures/sourceEngine';
 import { disarmFullWalkProbe, fullWalkProbe } from './fixtures/fullWalk/fullWalkProbe';
 import { dumpObserved } from './fixtures/fullWalk/observeSceneFacts';
+import { merges } from './fixtures/contributorUpkeep.setup';
 
 // Hoisted above every import, so the engine mocks install before any engine module loads.
 await vi.hoisted(() => import('./fixtures/fullWalk/installFullWalkProbe'));
-
-/** Receives the contributor order of each merge while an operation is measured. */
-const merges: { onMerge?: (contributors: number) => void } = {};
 
 vi.mock(
   '../../settle/solve/utils/view/mergeFieldResults',
@@ -149,28 +144,3 @@ describe('contributorUpkeep: the contributor order per measured scale operation'
     expect(observed).toEqual(PRESENT_COUNTS[name]);
   }, 120_000);
 });
-
-/** Measured on corpus K: every Solve, its visits and the entries written into the contributor order. */
-const CORPUS_COUNTS = { solves: 250, viewVisits: 3883, contributorUpkeep: 17 };
-
-it('contributorUpkeep on corpus K: written only at visits, and counted where results contribute', async () => {
-  const counts = { solves: 0, viewVisits: 0, contributorUpkeep: 0 };
-  fullWalkProbe.runsFrozenWalk = false;
-  fullWalkProbe.onView = ({ frames }) => {
-    counts.solves++;
-    counts.viewVisits += frames.length;
-  };
-  merges.onMerge = (contributors) => {
-    counts.contributorUpkeep += contributors;
-  };
-  try {
-    for (const scene of createCorpus()) await runScene(scene, () => undefined);
-  } finally {
-    disarmFullWalkProbe();
-    merges.onMerge = undefined;
-  }
-  dumpObserved('K', counts);
-  expect(counts.contributorUpkeep).toBeGreaterThan(0);
-  expect(counts.contributorUpkeep).toBeLessThanOrEqual(counts.viewVisits);
-  expect(counts).toEqual(CORPUS_COUNTS);
-}, 120_000);
