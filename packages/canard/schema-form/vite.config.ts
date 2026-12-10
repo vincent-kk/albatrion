@@ -12,6 +12,14 @@ import { bundleTests, renderTests } from './vitest.projectFiles';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
 const resolvePackage = createRequire(import.meta.url).resolve;
+
+/**
+ * Set up in the unit and render projects when SCHEMA_FORM_FIELD_COUNT_LOG names a file: records the
+ * largest field count of each test file and test (see the file's head).
+ */
+const FIELD_COUNT_SETUP =
+  'src/core/engine/__tests__/field-count/installFieldCount.ts';
+
 const react18Aliases = [
   'react/jsx-runtime',
   'react/jsx-dev-runtime',
@@ -66,13 +74,17 @@ export default defineConfig({
           ],
           exclude: [...renderTests, ...bundleTests],
           ...((process.env.SCHEMA_FORM_SOLVE_TWIN ||
-            process.env.SCHEMA_FORM_SITE_PROBE) && {
+            process.env.SCHEMA_FORM_SITE_PROBE ||
+            process.env.SCHEMA_FORM_FIELD_COUNT_LOG) && {
             setupFiles: [
               ...(process.env.SCHEMA_FORM_SITE_PROBE
                 ? ['src/core/engine/__tests__/site-probe/installSiteProbe.ts']
                 : []),
               ...(process.env.SCHEMA_FORM_SOLVE_TWIN
                 ? ['src/core/engine/__tests__/solve-twin/installSolveTwin.ts']
+                : []),
+              ...(process.env.SCHEMA_FORM_FIELD_COUNT_LOG
+                ? [FIELD_COUNT_SETUP]
                 : []),
             ],
           }),
@@ -85,6 +97,9 @@ export default defineConfig({
           environment: 'jsdom',
           include: renderTests,
           provide: { reactMajor: '19' },
+          ...(process.env.SCHEMA_FORM_FIELD_COUNT_LOG && {
+            setupFiles: [FIELD_COUNT_SETUP],
+          }),
         },
       },
       {
