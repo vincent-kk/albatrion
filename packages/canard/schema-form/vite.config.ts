@@ -8,6 +8,7 @@ import { defineConfig } from 'vitest/config';
 import { verificationSiteProbe } from './src/core/engine/__tests__/site-probe/verificationSiteProbe';
 import { solveTwinGraph } from './src/core/engine/__tests__/solve-twin/solveTwinGraph';
 import { bundleTests, renderTests } from './vitest.projectFiles';
+import { selectTestGroup } from './vitest.testGroups';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -19,6 +20,9 @@ const resolvePackage = createRequire(import.meta.url).resolve;
  */
 const FIELD_COUNT_SETUP =
   'src/core/engine/__tests__/field-count/installFieldCount.ts';
+
+/** The test group the package.json test:<group> scripts select; unset runs every group. */
+const TEST_GROUP = process.env.SCHEMA_FORM_TEST_GROUP;
 
 const react18Aliases = [
   'react/jsx-runtime',
@@ -68,11 +72,13 @@ export default defineConfig({
         test: {
           name: 'unit',
           environment: 'node',
-          include: [
-            'src/**/*.{spec,test}.ts',
-            'stories/components/panels/utils/__tests__/*.test.ts',
-          ],
-          exclude: [...renderTests, ...bundleTests],
+          ...selectTestGroup(TEST_GROUP, {
+            include: [
+              'src/**/*.{spec,test}.ts',
+              'stories/components/panels/utils/__tests__/*.test.ts',
+            ],
+            exclude: [...renderTests, ...bundleTests],
+          }),
           ...((process.env.SCHEMA_FORM_SOLVE_TWIN ||
             process.env.SCHEMA_FORM_SITE_PROBE ||
             process.env.SCHEMA_FORM_FIELD_COUNT_LOG) && {
@@ -95,7 +101,7 @@ export default defineConfig({
         test: {
           name: 'render',
           environment: 'jsdom',
-          include: renderTests,
+          ...selectTestGroup(TEST_GROUP, { include: renderTests }),
           provide: { reactMajor: '19' },
           ...(process.env.SCHEMA_FORM_FIELD_COUNT_LOG && {
             setupFiles: [FIELD_COUNT_SETUP],
@@ -133,7 +139,7 @@ export default defineConfig({
         test: {
           name: 'react18',
           environment: 'jsdom',
-          include: renderTests,
+          ...selectTestGroup(TEST_GROUP, { include: renderTests }),
           provide: { reactMajor: '18' },
           server: {
             deps: {
@@ -173,29 +179,36 @@ export default defineConfig({
         test: {
           name: 'production',
           environment: 'jsdom',
-          include: [
-            'src/core/engine/blueprint/**/__tests__/*.owned-inline*.test.{ts,tsx}',
-            ...bundleTests,
-          ],
+          ...selectTestGroup(TEST_GROUP, {
+            include: [
+              'src/core/engine/blueprint/**/__tests__/*.owned-inline*.test.{ts,tsx}',
+              ...bundleTests,
+            ],
+          }),
           provide: { reactMajor: '19' },
         },
       },
-      {
-        extends: true,
-        plugins: [
-          storybookTest({ configDir: resolve(__dirname, '.storybook') }),
-        ],
-        test: {
-          name: 'storybook',
-          browser: {
-            enabled: true,
-            headless: true,
-            provider: playwright(),
-            instances: [{ browser: 'chromium' }],
-          },
-          setupFiles: ['.storybook/vitest.setup.ts'],
-        },
-      },
+      // Stories are behavior tests: a named group leaves the storybook project out.
+      ...(TEST_GROUP && TEST_GROUP !== 'behavior'
+        ? []
+        : [
+            {
+              extends: true,
+              plugins: [
+                storybookTest({ configDir: resolve(__dirname, '.storybook') }),
+              ],
+              test: {
+                name: 'storybook',
+                browser: {
+                  enabled: true,
+                  headless: true,
+                  provider: playwright(),
+                  instances: [{ browser: 'chromium' }],
+                },
+                setupFiles: ['.storybook/vitest.setup.ts'],
+              },
+            },
+          ]),
     ],
     coverage: {
       reporter: ['text', 'json', 'html'],
