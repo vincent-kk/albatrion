@@ -13,7 +13,11 @@ import { readEquationInputs } from '../../readEquationInputs';
 import type { RegisterCell } from '../../../../types/checkpointRegister';
 
 /**
- * Verify that a cached held computation is the next canonical register.
+ * Verify that a cached held computation is the next canonical register: the cell belongs to this
+ * field's slot and declaration (key), the lifetime was live and its memory key equals the held key
+ * (the derivation's staleness rule), no whole write invalidated an ancestor (mark), and the reads
+ * `evaluateDerived` made for the held result (strategy, `held`, outside both load scopes) and the
+ * key's inputs are the same objects or primitives (`verifyTrace`).
  * @param state - Current inputs and registers supplied by completed predecessors
  * @param equation - Current occurrence aligned to the certificate
  * @param root - Canonical projection at this point in the schedule
@@ -38,11 +42,11 @@ export function readHeldCertificate(
     field.derivedChoice?.schemaPath !== rule.expression.schemaPath ||
     instance === undefined ||
     !input.previouslyLiveInstances.has(instance) ||
-    held.strategy !== field.strategy ||
-    !Object.is(held.value, field.held) ||
     !sameModelValue(input.memory.get(instance)?.derivedKey, held.key) ||
-    isLoadScope(field.openingLoad, rule.source.path) ||
-    isLoadScope(input.load, rule.source.path) ||
+    !verifyTrace([held.strategy, held.value, false, false], [
+      field.strategy, field.held,
+      isLoadScope(field.openingLoad, rule.source.path), isLoadScope(input.load, rule.source.path),
+    ]) ||
     input.invalidatedAncestors.some((path) => {
       const pointer = path.reduce<string>(appendSegment, '');
       return pointer !== field.pointer && isAtOrBelow(pointer, field.pointer);

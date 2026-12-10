@@ -34,6 +34,12 @@ import { readLoopFacts } from './settleLayout/settleLoop/readLoopFacts';
 import { layoutDrafts } from '../view/layoutDrafts';
 import { verifyTrace } from '../../../../utils/trace/verifyTrace';
 
+/**
+ * The root's formula-cell read that a container rebuilt from its row was produced with:
+ * `readCheckpointContainer` projects the root as not supplied by a formula.
+ */
+const UNSUPPLIED_ROOT = [false] as const;
+
 /** Additional prefix authority held by the caller across discovery boundaries. */
 interface LayoutRegisterState {
   /** The predecessor supplied a completed layout rather than a diagnostic. */
@@ -136,7 +142,7 @@ export const settleLayout = (
     if (pinned.checkpointPrefix) pinned.checkpointPrefix.state = pinned;
     ensureProjectionRecipes(state.computed, (field) => ensureProjectionRecipes(starting.computed).get(field));
     const address = candidate?.hasGeometryEdit === false && verifyTrace([before?.edges], [graph.edges]) &&
-      !invalidated?.size && !starting.computed.has(layout.source.slot)
+      !invalidated?.size && verifyTrace(UNSUPPLIED_ROOT, [starting.computed.has(layout.source.slot)])
       ? predecessor.slots.get(layout.source.slot) : undefined;
     const row = address === undefined ? undefined : predecessor.rows.read(address);
     const reopening: ProjectionState = { ...pinned, collectedProjection: layout, checkpointPrefix: {} };

@@ -1,12 +1,12 @@
-import { PointerOperator, readPointerSegment } from '@/schema-form/helpers/jsonPointer';
-
 import type { DerivedEquation } from '../../../../types/equation';
 import type { LayoutProjectionState } from '../../../../types/projectionState';
 import type { ProjectedField } from '../../../../types/projectedField';
 import { findProjectedField } from '../../../projection/findProjectedField';
+import { isScalarCellForm } from './isScalarCellForm';
 
 /**
- * Certify the existing draft results when every member completed successfully.
+ * Certify the existing draft results when every member completed successfully; the proof's sign
+ * stores whether every member's cell is in the scalar form (`isScalarCellForm`).
  * @param state - Current prefix of the draft's formula registers
  * @param members - Completed derived equations in authored order
  * @param readers - Stable reader identities aligned to the fixed layout
@@ -28,17 +28,9 @@ export function certifyRegisterCells(
     if (register.key.declaration !== member.rule.expression.schemaPath ||
       register.evaluation?.error || register.evaluation?.refusedValuePath !== undefined)
       return;
-    if (hasStableScalars) {
-      const field = findProjectedField(root, member.rule.pointer);
-      hasStableScalars = field?.strategy === 'terminal' && !field.isClosing &&
-        field.transition === undefined && !field.openingLoad &&
-        field.source.slot === slot && field.source.storage === 'whole' &&
-        !field.terminalSource && !field.equationChildren &&
-        Object.is(field.held, register.value) && Object.is(field.raw, register.value) &&
-        isScalar(register.value) && register.key.inputs.every((token, ordinal) =>
-          isScalar(token) || (Object.is(token, state.input.context) &&
-            readPointerSegment(member.rule.reads[ordinal], 0) === PointerOperator.Context));
-    }
+    hasStableScalars &&= isScalarCellForm(
+      member, register, findProjectedField(root, member.rule.pointer), state.input.context,
+    );
     cells.push(cell);
   }
   for (const [ordinal, cell] of cells.entries()) {
@@ -50,7 +42,3 @@ export function certifyRegisterCells(
   }
 }
 
-/** A scalar input retains its identity without observing a compound version. */
-function isScalar(value: unknown): boolean {
-  return value === null || (typeof value !== 'object' && typeof value !== 'function');
-}

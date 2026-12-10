@@ -7,6 +7,7 @@ import { evaluateFlag } from '../flags/evaluateFlag';
 import { type ConditionOutcome, evaluateCondition } from '../selection/evaluateCondition';
 import { sameComputation } from './applyEquation/sameComputation';
 import { readEquationOccurrence } from './readEquationOccurrence';
+import { keepEqualResult } from '../../../../utils/trace/keepEqualResult';
 import { verifyTrace } from '../../../../utils/trace/verifyTrace';
 
 /**
@@ -72,9 +73,10 @@ export const applyEquation = (
   }
   const changed = !sameComputation(current, result);
   const preceding = state.computed.readCandidate(rule.source.slot);
-  if (preceding?.value.key === result.key && sameComputation(preceding.value, result) &&
-    Object.is(preceding.value.value, result.value) && preceding.value.evaluation === result.evaluation)
-    state.computed.reuse(rule.source.slot, preceding, false);
+  const kept = keepEqualResult(preceding?.value, result, (held, computed) =>
+    held.key === computed.key && sameComputation(held, computed) &&
+    Object.is(held.value, computed.value) && held.evaluation === computed.evaluation);
+  if (preceding && kept === preceding.value) state.computed.reuse(rule.source.slot, preceding, false);
   else state.computed.set(rule.source.slot, result);
   return {
     changed,
