@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'path';
 import { defineConfig } from 'vitest/config';
 
+import { verificationSiteProbe } from './src/core/engine/__tests__/site-probe/verificationSiteProbe';
 import { solveTwinGraph } from './src/core/engine/__tests__/solve-twin/solveTwinGraph';
 import { bundleTests, renderTests } from './vitest.projectFiles';
 
@@ -43,8 +44,18 @@ export default defineConfig({
         extends: true,
         // SCHEMA_FORM_SOLVE_TWIN=observe compares every Solve with the same Solve computed with
         // nothing kept; see src/core/engine/__tests__/solve-twin/installSolveTwin.ts.
-        ...(process.env.SCHEMA_FORM_SOLVE_TWIN && {
-          plugins: [solveTwinGraph(resolve(__dirname, 'src'))],
+        // SCHEMA_FORM_SITE_PROBE=count counts and forces the reuse decisions listed in
+        // src/core/engine/__tests__/site-probe/verificationSites.ts.
+        ...((process.env.SCHEMA_FORM_SOLVE_TWIN ||
+          process.env.SCHEMA_FORM_SITE_PROBE) && {
+          plugins: [
+            ...(process.env.SCHEMA_FORM_SOLVE_TWIN
+              ? [solveTwinGraph(resolve(__dirname, 'src'))]
+              : []),
+            ...(process.env.SCHEMA_FORM_SITE_PROBE
+              ? [verificationSiteProbe(resolve(__dirname, 'src'))]
+              : []),
+          ],
         }),
         test: {
           name: 'unit',
@@ -54,9 +65,15 @@ export default defineConfig({
             'stories/components/panels/utils/__tests__/*.test.ts',
           ],
           exclude: [...renderTests, ...bundleTests],
-          ...(process.env.SCHEMA_FORM_SOLVE_TWIN && {
+          ...((process.env.SCHEMA_FORM_SOLVE_TWIN ||
+            process.env.SCHEMA_FORM_SITE_PROBE) && {
             setupFiles: [
-              'src/core/engine/__tests__/solve-twin/installSolveTwin.ts',
+              ...(process.env.SCHEMA_FORM_SITE_PROBE
+                ? ['src/core/engine/__tests__/site-probe/installSiteProbe.ts']
+                : []),
+              ...(process.env.SCHEMA_FORM_SOLVE_TWIN
+                ? ['src/core/engine/__tests__/solve-twin/installSolveTwin.ts']
+                : []),
             ],
           }),
         },
