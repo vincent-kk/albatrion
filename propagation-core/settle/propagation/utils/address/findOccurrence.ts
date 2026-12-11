@@ -1,0 +1,38 @@
+import { ARRAY, OBJECT } from '../../constants/occurrenceKinds';
+import type { Form } from '../../types/form';
+import { findLiveChild } from './findLiveChild';
+
+/**
+ * Resolve an absolute pointer to a live field by walking object keys and array indices from the root.
+ * @param form - The form; reads kinds, liveness, array items and the template name index.
+ * @param path - An absolute JSON pointer (`''` or `/` names the root); an array segment must be a canonical
+ *   non-negative integer (no sign, padding or leading zero).
+ * @returns The live occurrence's id, or null when no live field is at the pointer.
+ */
+export function findOccurrence(form: Form, path: string): number | null {
+  if (path === '' || path === '/') return 0;
+  if (path[0] !== '/') return null;
+  let id = 0;
+  let from = 1;
+  while (from <= path.length) {
+    let to = path.indexOf('/', from);
+    if (to < 0) to = path.length;
+    const segment = path.slice(from, to);
+    const kind = form.kind[id];
+    if (kind === OBJECT) {
+      id = findLiveChild(form, id, segment);
+      if (id < 0) return null;
+    } else if (kind === ARRAY) {
+      const next = form.items[id]![Number(segment)];
+      if (
+        next === undefined ||
+        String(Number(segment)) !== segment ||
+        !form.live[next]
+      )
+        return null;
+      id = next;
+    } else return null;
+    from = to + 1;
+  }
+  return id;
+}

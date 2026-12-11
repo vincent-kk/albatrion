@@ -1,0 +1,14 @@
+{
+  "compilerOptions": {
+    "strict": true, "noEmit": true, "noUnusedLocals": true, "noUnusedParameters": true, "isolatedModules": true,
+    "target": "es2022", "lib": ["ES2022", "DOM"], "module": "esnext", "moduleResolution": "bundler", "types": ["node"],
+    "typeRoots": ["/Users/Vincent/Workspace/albatrion-worktrees/verify/node_modules/@types"], "skipLibCheck": true,
+    "jsx": "react-jsx", "esModuleInterop": true, "resolveJsonModule": true, "allowImportingTsExtensions": true,
+    "baseUrl": "/Users/Vincent/Workspace/albatrion-worktrees/verify/packages/canard/schema-form",
+    "paths": {
+      "@/schema-form": ["./src"], "@/schema-form/*": ["./src/*"], "@aileron/*": ["../../aileron/common/*"],
+      "@winglet/common-utils/*": ["../../winglet/common-utils/src/*"], "@winglet/*": ["../../winglet/*"]
+    }
+  },
+  "files": ["settle/propagation/engine/index.ts", "settle/entries/index.ts", "settle/__tests__/engineContract.frame.test.ts", "settle/publish/utils/delivery/compareDeliveryEmissions.ts"]
+}

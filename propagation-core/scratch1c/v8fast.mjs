@@ -1,0 +1,10 @@
+const n = Number(process.argv[2]);
+const keys = Array.from({ length: n }, (_, i) => 'v' + i);
+const a = {}; for (const k of keys) a[k] = 1;
+const b = { ...a };
+const c = Object.assign({}, a);
+const d = Object.fromEntries(keys.map((k) => [k, 1]));
+console.log(n, 'keyed', %HasFastProperties(a), 'spread', %HasFastProperties(b), 'assign', %HasFastProperties(c), 'fromEntries', %HasFastProperties(d));
+let t = performance.now(); for (let i = 0; i < 2000; i++) ({ ...a }); const ta = (performance.now() - t) / 2000;
+t = performance.now(); for (let i = 0; i < 2000; i++) ({ ...b }); const tb = (performance.now() - t) / 2000;
+console.log('spread of keyed-built us', (ta * 1000).toFixed(2), 'spread of spread-built us', (tb * 1000).toFixed(2));

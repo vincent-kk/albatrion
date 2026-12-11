@@ -1,0 +1,18 @@
+const H = '/Users/Vincent/Workspace/albatrion-worktrees/verify/packages/canard/schema-form';
+const { loadArm } = await import(`${H}/bench/alternating/utils/loadArm.ts`);
+const e = (await loadArm({ name: 'rebuilt', path: '/Users/Vincent/Workspace/albatrion-union-design/step-engine/ratio-1210/bundles/rebuilt-3b280e2a9/index.mjs' })).engine;
+const s = (v: unknown) => (Object.is(v, -0) ? '-0' : JSON.stringify(v));
+const schema = { type: 'object', properties: { a: { type: 'number' }, b: { type: 'number', controls: { derived: '-../a * 1' } }, d: { type: 'number', controls: { derived: '../a * 0' } } } };
+const r = e.create(schema, { a: 1 });
+console.log('load a=1: b', s(r.find('/b').value), 'd', s(r.find('/d').value));
+r.find('/a').setValue(0);
+console.log('a=0: b', s(r.find('/b').value), 'd', s(r.find('/d').value), 'root.b', s(r.value.b));
+r.find('/a').setValue(-2);
+console.log('a=-2: b', s(r.find('/b').value), 'd', s(r.find('/d').value), 'root.d', s(r.value.d));
+const r2 = e.create(schema, { a: -3 });
+console.log('load a=-3: d', s(r2.find('/d').value), s(r2.value.d));
+r2.setValue({ a: 4, b: 1, d: 1 });
+console.log('whole a=4: d', s(r2.find('/d').value));
+r2.setValue({ a: -4, b: 1, d: 1 });
+console.log('whole a=-4: d', s(r2.find('/d').value));
+const n = r.find('/a'); console.log('node keys', Object.getOwnPropertyNames(Object.getPrototypeOf(n)).join(','));

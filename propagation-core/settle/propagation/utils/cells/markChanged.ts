@@ -1,0 +1,22 @@
+import type { Form } from '../../types/form';
+import { enqueue } from '../queue/enqueue';
+import { listChanged } from './listChanged';
+
+/**
+ * Record that an occurrence's read value changed in this revision: list it for the commit and let its produced
+ * container (itself or its parent) rebuild at its rank.
+ * @param form - The form; stamps `changedAt` (journaled) and may queue the occurrence or its parent.
+ * @param id - A live occurrence id whose value was just written.
+ */
+export function markChanged(form: Form, id: number) {
+  listChanged(form, id);
+  // A produced container's output is decided at its rank; its readers see a change only if it differs.
+  if (form.tmpl[id].produced[form.local[id]]) {
+    enqueue(form, id);
+    return;
+  }
+  form.journal.push(form.changedAt, id, form.changedAt[id]);
+  form.changedAt[id] = form.revision;
+  const up = form.parent[id];
+  if (up >= 0 && form.tmpl[up].produced[form.local[up]]) enqueue(form, up);
+}

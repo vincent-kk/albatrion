@@ -1,0 +1,72 @@
+import type { PropertyDeclaration } from '../../../../blueprint';
+import type { ContributionInput } from '../../../types/engineContract/formInput';
+import type { BuildScope, ChildBinding, ParentBinding } from '../../types/buildScope';
+import { describeContribution } from './describeContribution';
+import { descendGates } from './descendGates';
+import { readAddressedDeclarations } from './readAddressedDeclarations';
+
+/**
+ * Describe what the parent's virtual groups declare for one member, as contributions of the member: a group's
+ * `default` gives its element at the member's position, its `derived` is kept whole with the element to take.
+ * Sources are each group declaration (hosted at the group) followed by the parent's controls addressed to the
+ * group (hosted at the parent, behind the group declaration's gates).
+ * @param scope - The build's caches
+ * @param parent - The member's parent
+ * @param child - The member
+ * @returns The element contributions in source order
+ */
+export function describeMemberContributions(
+  scope: BuildScope,
+  parent: ParentBinding,
+  child: ChildBinding,
+): ContributionInput[] {
+  const target = child.own[0];
+  if (!target || typeof child.name !== 'string') return [];
+  const additions: ContributionInput[] = [];
+  for (const { name: group, node, declarations } of parent.node.childEntries) {
+    const index = node.kind === 'virtual' ? (node.fields?.indexOf(child.name) ?? -1) : -1;
+    if (index < 0 || !declarations[0]) continue;
+    const addressed = readAddressedDeclarations(parent.own, declarations[0], group, 'virtual');
+    const sources = declarations.flatMap((declaration) => [
+      { declaration, isGroupHosted: true },
+      ...addressed.map((source) => ({
+        declaration: { ...source, gates: [...declaration.gates, ...source.gates] },
+        isGroupHosted: false,
+      })),
+    ]);
+    for (const { declaration, isGroupHosted } of sources) {
+      const member = readMemberControls(declaration, index);
+      if (!member) continue;
+      const bound: PropertyDeclaration = Object.freeze({
+        ...declaration, name: target.name, path: target.path, schema: Object.freeze({ controls: member }),
+        gates: descendGates(declaration.gates, 'virtual-member'),
+        role: 'overlay' as const, context: 'conjunction' as const, scope: 'node' as const,
+      });
+      additions.push(describeContribution(scope, bound, {
+        node: child.node,
+        host: isGroupHosted ? { climbSteps: 1, group } : { climbSteps: 1 },
+        group,
+        perTarget: declaration.ownTypes !== undefined,
+        isOwn: false,
+        element: { index, length: node.fields?.length ?? 0 },
+      }));
+    }
+  }
+  return additions;
+}
+
+/**
+ * Read the element controls a group source supplies for one member.
+ * @param declaration - A group declaration or a control addressed to the group
+ * @param index - The member's position in the group
+ * @returns `default` (the element) and `derived` (whole) when authored; undefined when neither is
+ */
+function readMemberControls(declaration: PropertyDeclaration, index: number): Record<string, unknown> | undefined {
+  const { schema } = declaration;
+  const controls = typeof schema === 'object' ? schema.controls : undefined;
+  if (typeof controls !== 'object' || controls === null || Array.isArray(controls)) return undefined;
+  const member: Record<string, unknown> = {};
+  if ('default' in controls) member.default = Array.isArray(controls.default) ? controls.default[index] : undefined;
+  if ('derived' in controls) member.derived = controls.derived;
+  return Object.keys(member).length > 0 ? member : undefined;
+}

@@ -1,0 +1,12 @@
+const H = '/Users/Vincent/Workspace/albatrion-worktrees/verify/packages/canard/schema-form';
+const { loadArm } = await import(`${H}/bench/alternating/utils/loadArm.ts`);
+const e = (await loadArm({ name: 'rebuilt', path: '/Users/Vincent/Workspace/albatrion-union-design/step-engine/ratio-1210/bundles/rebuilt-3b280e2a9/index.mjs' })).engine;
+const s = (v: unknown) => (Object.is(v, -0) ? '-0' : JSON.stringify(v));
+const schema = { type: 'object', properties: { a: { type: 'number' }, b: { type: 'number', controls: { derived: '-../a * 1' } }, c: { type: 'number' }, o: { type: 'object', properties: { x: { type: 'number' } } } } };
+const r = e.create(schema, { a: 1, c: 1, o: { x: 1 } });
+const show = (t: string) => console.log(t, 'node b', s(r.find('/b').value), 'root b', s(r.value.b), 'source b', s(r.find('/b').source));
+r.find('/a').setValue(0); show('a=0');
+r.find('/c').setValue(5); show('c=5 (sibling)');
+r.find('/o/x').setValue(5); show('o/x=5 (cousin)');
+r.find('/a').setValue(2); r.find('/a').setValue(0); show('a=2,a=0');
+r.find('/o/x').setValue(6); show('o/x=6 (cousin)');

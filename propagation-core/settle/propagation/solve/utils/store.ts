@@ -1,0 +1,31 @@
+import { LEAF } from '../../constants/occurrenceKinds';
+import { THREW } from '../../constants/threw';
+import type { Form } from '../../types/form';
+import { setStored } from '../../utils/cells/setStored';
+import { isSame } from '../../utils/values/isSame';
+import { verify } from './verify';
+
+/**
+ * Stores the result of an evaluation that found `d` stale on `c` (MODEL 208, 220, 84). A normal return makes `c`
+ * its key, verifies `d` and, for a derived field, stores the raw value when it differs (marking the source). A throw
+ * keeps a derived field's held value and key (208) and leaves a flag or gate without a reusable result (220).
+ * Journals `key` and the stored source.
+ * @param form - The mounted form.
+ * @param d - A derived field, flag or gate just evaluated.
+ * @param c - The facts it was evaluated on, in read order.
+ * @param raw - The result of `evaluate`, or THREW.
+ */
+export function store(form: Form, d: number, c: unknown[], raw: unknown) {
+  if (raw === THREW) {
+    if (form.kind[d] === LEAF || form.key[d] === undefined) return;
+    form.journal.push(form.key, d, form.key[d]);
+    form.key[d] = undefined;
+    return;
+  }
+  form.journal.push(form.key, d, form.key[d]);
+  form.key[d] = c;
+  verify(form, d);
+  if (form.kind[d] !== LEAF) return;
+  const at = form.slot[d];
+  if (!isSame(raw, form.stored[at])) setStored(form, at, raw);
+}

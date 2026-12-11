@@ -1,0 +1,1663 @@
+// Probe engine: change propagation over a static graph compiled once per authored schema.
+// Supports `type: 'object'` with `properties` and gated `oneOf`/`anyOf` branches (each branch an object with
+// `properties` and an optional `controls.active`, resolved from the host), `type: 'number'` with an optional
+// `default`, `type: 'array'` whose `items` is `{ type: 'number' }`, `controls.derived` (held derivation),
+// `controls.visible` (a flag) and `controls.active` (a presence gate). Every other keyword or control throws
+// "unsupported". Presence and selection are derived flags with recorded reads; liveness follows MODEL Selection.
+import { isDeepStrictEqual } from 'node:util';
+import { compileExpression, resolvePointer } from './expr';
+
+const OBJECT = 0;
+/** A value field: a scalar, a union of kinds, or a terminal object or array (T6); its reading follows T3. */
+const LEAF = 1;
+const ARRAY = 2;
+/** A `controls.visible` flag of its owner field: a derived boolean outside the value tree. */
+const FLAG = 3;
+/** One context key read by some expression. */
+const CONTEXT = 4;
+/** A presence gate: a field's own `controls.active` or a branch's `controls.active`. */
+const GATE = 5;
+
+/** Static graph of one authored schema: one occurrence per field, flag, gate and read context key (root = 0). */
+interface Graph {
+  count: number;
+  pointer: string[];
+  parent: number[];
+  key: string[];
+  kind: number[];
+  depth: number[];
+  maxDepth: number;
+  children: number[][];
+  /** Source slot of each occurrence: one per address (parent, key), shared by the occurrences declared there. */
+  slot: number[];
+  /** Occurrences of each child name; several only for names declared by branches with different node types. */
+  childByKey: (Map<string, number[]> | null)[];
+  byPointer: Map<string, number[]>;
+  defaults: unknown[];
+  formula: (((values: unknown[]) => unknown) | null)[];
+  reads: number[][];
+  readers: number[][];
+  rank: number[];
+  /** Visible flag of a field (-1 when none) and owner field of a visible flag (-1 otherwise). */
+  flagOf: number[];
+  owner: number[];
+  /** Own `controls.active` gate of a field (-1 when none). */
+  ownGate: number[];
+  /** Branch gates of a field, any of which admits it; null when an ungated declaration admits it. */
+  branchGates: (number[] | null)[];
+  /** Fields whose liveness a gate decides directly. */
+  gated: number[][];
+  contextSlots: [string, number][];
+  /** Nesting level: 0 for the form, enclosing level + 1 for an item template. */
+  level: number;
+  /** Item template of each array occurrence (null otherwise). */
+  template: (Graph | null)[];
+  /** Enclosing-graph ids this template reads; local index count + e stands for externals[e]. */
+  externals: number[];
+  /** Resolves a pointer or context name outside this template into the enclosing graph (null for the form). */
+  outer: ((abs: string, context: string | null) => number) | null;
+  /** Operation scratch: the read values of the formula being evaluated, by local index. */
+  view: unknown[];
+  /** Loop of each formula occurrence (-1 when none) and the loops' members in declaration occurrence order (L1). */
+  loopOf: number[];
+  loops: number[][];
+  /** Whether this graph or an item template under it has a loop: only then can an operation exhaust (E1). */
+  hasLoop: boolean;
+  /** Whether this graph or an item template under it has a gate: only then can a field leave or return (D0-D2). */
+  hasGate: boolean;
+  /** Own departure setting (D2): `unsetOnInactive` (undefined when not declared) and `inactiveValue` (by `hasInactiveValue`). */
+  unset: (boolean | undefined)[];
+  inactiveValue: unknown[];
+  hasInactiveValue: boolean[];
+  /** Accepted kinds (T1) of a value field, 0 for a branch container; node type (T7) of every field. */
+  accept: number[];
+  ntype: number[];
+  /** `controls.injectTo` handler of a value field of the form (null otherwise). */
+  inject: (((value: unknown, context: unknown) => unknown) | null)[];
+}
+
+/** Rank span of one nesting level (MODEL line 212: an item reads only its own instance and enclosing scopes). */
+const LEVEL_SPAN = 1 << 20;
+
+const graphs = new WeakMap<object, Graph>();
+const FIELD_KEYS = new Set(['type', 'properties', 'items', 'controls', 'default', 'oneOf', 'anyOf', 'nullable', 'options']);
+const BRANCH_KEYS = new Set(['properties', 'controls']);
+
+function unsupported(message: string): never {
+  throw new Error(`unsupported: ${message}`);
+}
+
+/** Accepted-kind bits of a value field (T1). */
+const K_STRING = 1;
+const K_NUMBER = 2;
+const K_BOOLEAN = 4;
+const K_NULL = 8;
+const K_OBJECT = 16;
+const K_ARRAY = 32;
+/** Node types (T1, T7): the holder of an address slot records one of these. */
+const NT_OBJECT = 0;
+const NT_ARRAY = 2;
+const NT_STRING = 3;
+const NT_NUMBER = 4;
+const NT_BOOLEAN = 5;
+const NT_NULL = 6;
+const NT_UNION = 7;
+const KIND_BITS: Record<string, number> = { string: K_STRING, number: K_NUMBER, integer: K_NUMBER, boolean: K_BOOLEAN, null: K_NULL, object: K_OBJECT, array: K_ARRAY };
+const NODE_TYPE: Record<number, number> = { [K_STRING]: NT_STRING, [K_NUMBER]: NT_NUMBER, [K_BOOLEAN]: NT_BOOLEAN, [K_NULL]: NT_NULL, [K_OBJECT]: NT_OBJECT, [K_ARRAY]: NT_ARRAY };
+const PLAIN_INTEGER = /^\s*-?\d+\s*$/;
+
+/** Membership of a source in the accepted kinds (T2, MODEL lines 130-136). */
+function member(mask: number, v: unknown): boolean {
+  switch (typeof v) {
+    case 'string': return (mask & K_STRING) !== 0;
+    case 'boolean': return (mask & K_BOOLEAN) !== 0;
+    case 'number': return (mask & K_NUMBER) !== 0 && Number.isFinite(v);
+    case 'object': return v === null ? (mask & K_NULL) !== 0 : Array.isArray(v) ? (mask & K_ARRAY) !== 0 : (mask & K_OBJECT) !== 0;
+    default: return false;
+  }
+}
+
+/** The accepted reading of a source under the accepted kinds (T3, MODEL line 138); ⊥ (undefined) when none. */
+function readAs(mask: number, v: unknown): unknown {
+  if (v === undefined) return undefined;
+  if (member(mask, v)) return v;
+  const t = typeof v;
+  if ((mask & K_STRING) !== 0 && ((t === 'number' && Number.isFinite(v)) || t === 'boolean')) return String(v);
+  if ((mask & K_NUMBER) !== 0) {
+    if (t === 'boolean') return v ? 1 : 0;
+    if (t === 'string') {
+      let n: unknown;
+      try {
+        n = JSON.parse(v as string);
+      } catch {
+        n = undefined;
+      }
+      if (typeof n === 'number' && Number.isFinite(n) && (!PLAIN_INTEGER.test(v as string) || Number.isSafeInteger(n))) return n;
+    }
+  }
+  if ((mask & K_BOOLEAN) !== 0) {
+    if (v === 'true') return true;
+    if (v === 'false') return false;
+    if (v === 1) return true;
+    if (v === 0) return false;
+  }
+  return undefined;
+}
+
+/** Copy on entry (MODEL line 63): recognized keys of arrays and plain objects, other values by reference. */
+function copyValue(v: unknown): unknown {
+  if (v === null || typeof v !== 'object') return v;
+  if (Array.isArray(v)) return v.map(copyValue);
+  const proto = Object.getPrototypeOf(v);
+  if (proto !== Object.prototype && proto !== null) return v;
+  const out: Record<string, unknown> = {};
+  for (const k of Object.keys(v)) if ((v as any)[k] !== undefined) out[k] = copyValue((v as any)[k]);
+  return out;
+}
+
+/** An empty output: '' or an empty container, omitted from its parent object by `omitEmpty` (T5, line 140). */
+function isEmptyOutput(v: unknown): boolean {
+  if (v === '') return true;
+  if (v === null || typeof v !== 'object') return false;
+  if (Array.isArray(v)) return v.length === 0;
+  const proto = Object.getPrototypeOf(v);
+  return (proto === Object.prototype || proto === null) && isEmptyObject(v);
+}
+
+/** Structural equality of leaves (MODEL How a write is judged): `===`, so the signs of zero are one value. */
+function same(a: unknown, b: unknown): boolean {
+  return a === b || (a !== a && b !== b);
+}
+
+/** Structural equality of values: containers by keys, leaves by `same`. */
+function deepSame(a: unknown, b: unknown): boolean {
+  if (same(a, b)) return true;
+  if (a === null || b === null || typeof a !== 'object' || typeof b !== 'object') return false;
+  if (Array.isArray(a) !== Array.isArray(b)) return false;
+  const ka = Object.keys(a as object);
+  if (ka.length !== Object.keys(b as object).length) return false;
+  for (const k of ka) if (!(k in (b as object)) || !deepSame((a as any)[k], (b as any)[k])) return false;
+  return true;
+}
+
+/** Compile an authored schema into its static graph; cached by schema identity. */
+export function compile(schema: Record<string, unknown>): Graph {
+  const cached = graphs.get(schema);
+  if (cached) return cached;
+  const g = compileGraph(schema, '', 0, null);
+  graphs.set(schema, g);
+  return g;
+}
+
+/** Compile an authored schema (or an item template at `prefix`) into a fresh static graph, without the cache. */
+function compileGraph(schema: Record<string, unknown>, prefix: string, level: number, outer: Graph['outer']): Graph {
+  const g: Graph = {
+    count: 0, pointer: [], parent: [], key: [], kind: [], depth: [], maxDepth: 0, slot: [], children: [], childByKey: [],
+    byPointer: new Map(), defaults: [], formula: [], reads: [], readers: [], rank: [], flagOf: [], owner: [],
+    ownGate: [], branchGates: [], gated: [], contextSlots: [], level, template: [], externals: [], outer, view: [],
+    loopOf: [], loops: [], inject: [], hasLoop: false, accept: [], ntype: [], hasGate: false, unset: [], inactiveValue: [], hasInactiveValue: [],
+  };
+  const arrays: [number, Record<string, unknown>][] = [];
+  const expressions: (string | null)[] = [];
+  const base: string[] = [];
+  const declaration: unknown[] = [];
+  const add = (kind: number, pointer: string, key: string, up: number, d: number, expression: string | null, from: string) => {
+    const id = g.count++;
+    g.slot.push(id);
+    g.pointer.push(pointer);
+    g.key.push(key);
+    g.kind.push(kind);
+    g.parent.push(up);
+    g.depth.push(d);
+    g.children.push([]);
+    g.childByKey.push(kind === OBJECT ? new Map() : null);
+    g.defaults.push(undefined);
+    g.flagOf.push(-1);
+    g.owner.push(-1);
+    g.ownGate.push(-1);
+    g.branchGates.push(null);
+    g.gated.push([]);
+    g.template.push(null);
+    g.inject.push(null);
+    g.accept.push(0);
+    g.ntype.push(-1);
+    g.unset.push(undefined);
+    g.inactiveValue.push(undefined);
+    g.hasInactiveValue.push(false);
+    expressions.push(expression);
+    base.push(from);
+    declaration.push(undefined);
+    return id;
+  };
+  const gate = (expression: unknown, owner: number, from: string) => {
+    if (typeof expression !== 'string') unsupported(`active form at ${from}`);
+    const flag = add(GATE, from, '', -1, 0, expression, from);
+    g.owner[flag] = owner;
+    return flag;
+  };
+  const visit = (node: Record<string, unknown>, pointer: string, key: string, up: number, d: number, branch: number) => {
+    for (const k of Object.keys(node)) if (!FIELD_KEYS.has(k)) unsupported(`keyword ${k} at ${pointer || '/'}`);
+    const controls = (node.controls ?? {}) as Record<string, unknown>;
+    for (const k of Object.keys(controls))
+      if (k !== 'derived' && k !== 'visible' && k !== 'active' && k !== 'injectTo' && k !== 'unsetOnInactive' && k !== 'inactiveValue') unsupported(`control ${k} at ${pointer}`);
+    if (controls.unsetOnInactive !== undefined && typeof controls.unsetOnInactive !== 'boolean') unsupported(`unsetOnInactive form at ${pointer}`);
+    if (typeof controls.inactiveValue === 'function') unsupported(`inactiveValue resolver at ${pointer}`);
+    // T1: normalize the declared types; T6: a container with no declared children, or `options.terminal`, is a value.
+    const listed = Array.isArray(node.type) ? node.type : [node.type];
+    let mask = 0;
+    for (const t of listed) {
+      const bits = typeof t === 'string' ? KIND_BITS[t] : undefined;
+      if (bits === undefined) unsupported(`type ${String(t)} at ${pointer || '/'}`);
+      mask |= bits;
+    }
+    if (node.nullable !== undefined && typeof node.nullable !== 'boolean') unsupported(`nullable form at ${pointer}`);
+    if (node.nullable === true) mask |= K_NULL;
+    const options = (node.options ?? {}) as Record<string, unknown>;
+    for (const k of Object.keys(options)) if (k !== 'terminal' || typeof options.terminal !== 'boolean') unsupported(`option ${k} at ${pointer || '/'}`);
+    const rest = mask & ~K_NULL || mask;
+    const ntype = (rest & (rest - 1)) !== 0 ? NT_UNION : NODE_TYPE[rest];
+    const routes = node.properties !== undefined || node.oneOf !== undefined || node.anyOf !== undefined || node.items !== undefined;
+    // A bare object or array (no declared children, not terminal) is a branch holding extras: Q1, not supported.
+    if (!routes && options.terminal !== true && (rest & (K_OBJECT | K_ARRAY)) !== 0) unsupported(`bare container at ${pointer || '/'}`);
+    const kind = !routes || options.terminal === true ? LEAF : rest === K_OBJECT ? OBJECT : rest === K_ARRAY ? ARRAY : -1;
+    if (kind < 0) unsupported(`children on a non-container type at ${pointer || '/'}`);
+    if (kind !== LEAF && mask !== rest) unsupported(`nullable branch container at ${pointer || '/'}`);
+    if (kind === LEAF && (node.oneOf !== undefined || node.anyOf !== undefined)) unsupported(`branches on a terminal at ${pointer || '/'}`);
+    if (controls.injectTo !== undefined && (typeof controls.injectTo !== 'function' || kind !== LEAF || level !== 0))
+      unsupported(`injectTo form at ${pointer}`);
+    if (controls.derived !== undefined && typeof controls.derived !== 'string') unsupported(`derived form at ${pointer}`);
+    if (controls.visible !== undefined && typeof controls.visible !== 'string') unsupported(`visible form at ${pointer}`);
+    const derived = (controls.derived as string | undefined) ?? null;
+    if (kind !== LEAF && (derived !== null || node.default !== undefined)) unsupported(`derived or default on a container at ${pointer || '/'}`);
+    if (derived !== null && node.default !== undefined) unsupported(`derived with default at ${pointer}`);
+    if (kind === OBJECT && node.items !== undefined) unsupported(`items at ${pointer || '/'}`);
+    if (kind === ARRAY && (node.properties !== undefined || node.oneOf !== undefined || node.anyOf !== undefined)) unsupported(`properties at ${pointer}`);
+    if (up < 0 && controls.active !== undefined) unsupported('active on the root');
+    if (up < 0 && (derived !== null || node.default !== undefined)) unsupported(`derived or default on an item template root at ${pointer}`);
+    // One address, one node type: declarations of one name with the same type are one field (MODEL Selection).
+    const twins = up >= 0 ? g.childByKey[up]!.get(key) ?? [] : [];
+    const twin = twins.find((t) => g.ntype[t] === ntype);
+    if (twin !== undefined) {
+      if (!isDeepStrictEqual(declaration[twin], node)) unsupported(`differing declarations of one type at ${pointer}`);
+      const gates = g.branchGates[twin];
+      if (gates !== null) {
+        if (branch < 0) g.branchGates[twin] = null;
+        else gates.push(branch);
+      }
+      if (branch >= 0) g.gated[branch].push(twin);
+      return;
+    }
+    if (twins.length && (branch < 0 || twins.some((t) => g.branchGates[t] === null))) unsupported(`ungated shapes of different types at ${pointer}`);
+    const id = add(kind, pointer, key, up, d, derived, pointer);
+    if (twins.length) g.slot[id] = g.slot[twins[0]];
+    declaration[id] = node;
+    g.ntype[id] = ntype;
+    g.unset[id] = controls.unsetOnInactive as boolean | undefined;
+    if ('inactiveValue' in controls) {
+      g.hasInactiveValue[id] = true;
+      g.inactiveValue[id] = copyValue(controls.inactiveValue);
+    }
+    if (kind === LEAF) g.accept[id] = mask;
+    if (d > g.maxDepth) g.maxDepth = d;
+    g.byPointer.set(pointer, [...(g.byPointer.get(pointer) ?? []), id]);
+    if (up >= 0) {
+      g.children[up].push(id);
+      g.childByKey[up]!.set(key, [...twins, id]);
+    }
+    if (branch >= 0) {
+      g.branchGates[id] = [branch];
+      g.gated[branch].push(id);
+    }
+    if (node.default !== undefined) g.defaults[id] = node.default;
+    if (typeof controls.injectTo === 'function') g.inject[id] = controls.injectTo as Graph['inject'][number];
+    if (typeof controls.visible === 'string') {
+      const flag = add(FLAG, pointer, '', -1, 0, controls.visible, pointer);
+      g.flagOf[id] = flag;
+      g.owner[flag] = id;
+    }
+    if (controls.active !== undefined) {
+      const flag = gate(controls.active, id, pointer);
+      g.ownGate[id] = flag;
+      g.gated[flag].push(id);
+    }
+    if (kind === OBJECT) {
+      const props = (node.properties ?? {}) as Record<string, Record<string, unknown>>;
+      for (const name of Object.keys(props)) visit(props[name], `${pointer}/${name}`, name, id, d + 1, -1);
+      for (const keyword of ['oneOf', 'anyOf']) {
+        const entries = node[keyword];
+        if (entries === undefined) continue;
+        if (!Array.isArray(entries)) unsupported(`${keyword} form at ${pointer || '/'}`);
+        for (const entry of entries as Record<string, unknown>[]) {
+          for (const k of Object.keys(entry)) if (!BRANCH_KEYS.has(k)) unsupported(`branch keyword ${k} at ${pointer || '/'}`);
+          const bc = (entry.controls ?? {}) as Record<string, unknown>;
+          for (const k of Object.keys(bc)) if (k !== 'active') unsupported(`branch control ${k} at ${pointer || '/'}`);
+          // A branch without a gate is always on (a plain disjunction selects nothing by itself).
+          const flag = bc.active === undefined ? -1 : gate(bc.active, id, pointer);
+          const props = (entry.properties ?? {}) as Record<string, Record<string, unknown>>;
+          for (const name of Object.keys(props)) visit(props[name], `${pointer}/${name}`, name, id, d + 1, flag);
+        }
+      }
+    } else if (kind === ARRAY) {
+      const items = node.items as Record<string, unknown>;
+      if (items === null || typeof items !== 'object' || Array.isArray(items)) unsupported(`array items form at ${pointer}`);
+      arrays.push([id, items]);
+      if (d + 1 > g.maxDepth) g.maxDepth = d + 1;
+    }
+  };
+  visit(schema, prefix, '', -1, 0, -1);
+  const contextIds = new Map<string, number>();
+  const declared = g.count;
+  for (let id = 0; id < declared; id++) {
+    g.formula.push(null);
+    g.reads.push([]);
+  }
+  /** An enclosing id read by this template, as its local index count + e (MODEL Templates, R1). */
+  const external = (e: number) => {
+    let at = g.externals.indexOf(e);
+    if (at < 0) at = g.externals.push(e) - 1;
+    return declared + at;
+  };
+  /** Resolve an absolute pointer or a context name in this graph, else through the enclosing graph. */
+  const locate = (abs: string, context: string | null): number => {
+    if (context !== null) {
+      if (outer) return external(outer(abs, context));
+      let slot = contextIds.get(context);
+      if (slot === undefined) {
+        slot = add(CONTEXT, '', context, -1, 0, null, '');
+        contextIds.set(context, slot);
+        g.contextSlots.push([context, slot]);
+        g.formula.push(null);
+        g.reads.push([]);
+      }
+      return slot;
+    }
+    const targets = (g.byPointer.get(abs) ?? []).filter((t) => g.kind[t] === LEAF);
+    if (targets.length === 1) return targets[0];
+    if (targets.length === 0 && outer && !(abs + '/').startsWith(prefix + '/')) return external(outer(abs, null));
+    return unsupported(`pointer ${abs}`);
+  };
+  for (let id = 0; id < declared; id++) {
+    const source = expressions[id];
+    if (source === null) continue;
+    const from = base[id];
+    const { evaluate, reads } = compileExpression(source, (ptr) => {
+      if (ptr.startsWith('@')) {
+        if (!ptr.startsWith('@.') || ptr.length < 3 || ptr.slice(2).includes('.') || ptr.includes('/')) unsupported(`context pointer ${ptr}`);
+        return locate('', ptr.slice(2));
+      }
+      return locate(resolvePointer(from, ptr), null);
+    });
+    g.formula[id] = evaluate;
+    g.reads[id] = reads;
+  }
+  // Item templates compile once, after this graph's own reads (they may add context slots to the form).
+  for (const [id, items] of arrays) g.template[id] = compileGraph(items, `${g.pointer[id]}/*`, level + 1, locate);
+  for (let id = 0; id < g.count; id++) g.readers.push([]);
+  for (let id = 0; id < g.count; id++) for (const r of g.reads[id]) if (r < g.count) g.readers[r].push(id);
+  // Gates deciding an occurrence's liveness: its own, its branch gates, and those of its ancestors.
+  const chain = (id: number): number[] => {
+    const out: number[] = [];
+    for (let at = id; at >= 0; at = g.parent[at]) {
+      if (g.ownGate[at] >= 0) out.push(g.ownGate[at]);
+      for (const b of g.branchGates[at] ?? []) out.push(b);
+    }
+    return out;
+  };
+  // Rank: a formula follows what it reads and every gate deciding the liveness of what it reads (and, for a
+  // derived field, of itself, since appearance makes it stale). A cycle is unsupported.
+  const deps = (id: number) => {
+    // An external read belongs to an enclosing level, ranked below this whole level (R3).
+    const local = g.reads[id].filter((r) => r < g.count);
+    const out = [...local];
+    for (const r of local) out.push(...chain(r));
+    if (g.kind[id] === LEAF) out.push(...chain(id));
+    return out;
+  };
+  // Components of the relation (L1, Tarjan in the same visit order, so an acyclic graph keeps its ranks): a
+  // component is ranked after every component it reads; a loop's members share its rank.
+  g.rank = new Array(g.count).fill(-1);
+  g.loopOf = new Array(g.count).fill(-1);
+  const index = new Int32Array(g.count).fill(-1);
+  const low = new Int32Array(g.count);
+  const onStack = new Uint8Array(g.count);
+  const stack: number[] = [];
+  let counter = 0;
+  let next = 0;
+  const strong = (id: number) => {
+    index[id] = low[id] = counter++;
+    stack.push(id);
+    onStack[id] = 1;
+    let self = false;
+    for (const r of deps(id)) {
+      if (!g.formula[r]) continue;
+      if (r === id) self = true;
+      if (index[r] < 0) {
+        strong(r);
+        low[id] = Math.min(low[id], low[r]);
+      } else if (onStack[r]) low[id] = Math.min(low[id], index[r]);
+    }
+    if (low[id] !== index[id]) return;
+    const members: number[] = [];
+    let m: number;
+    do {
+      m = stack.pop()!;
+      onStack[m] = 0;
+      members.push(m);
+    } while (m !== id);
+    const rank = next++;
+    for (const x of members) g.rank[x] = rank;
+    if (members.length === 1 && !self) return;
+    for (const x of members) if (g.kind[x] !== LEAF) unsupported(`loop through a gate or flag at ${g.pointer[x]}`);
+    members.sort((a, b) => a - b);
+    const loop = g.loops.push(members) - 1;
+    for (const x of members) g.loopOf[x] = loop;
+  };
+  for (let id = 0; id < g.count; id++) if (g.formula[id] && index[id] < 0) strong(id);
+  g.hasLoop = g.loops.length > 0 || g.template.some((t) => t !== null && t.hasLoop);
+  g.hasGate = g.kind.includes(GATE) || g.template.some((t) => t !== null && t.hasGate);
+  return g;
+}
+
+/** Public node: a view of one occurrence of one form; created on first access. */
+class ProbeNode {
+  constructor(private readonly form: Form, readonly id: number) {}
+  get value(): unknown {
+    return this.form.published[this.id];
+  }
+  get isVisible(): boolean {
+    const f = this.form;
+    const flag = f.tmpl[this.id].flagOf[f.local[this.id]];
+    return flag < 0 ? true : !!f.solved[f.inst[this.id][flag]];
+  }
+  get isActive(): boolean {
+    return this.form.live[this.id];
+  }
+  /** The budget error of the form's last operation: the exhausted loop's member paths, else null. */
+  get error(): string[] | null {
+    return this.form.error;
+  }
+  find(path: string): ProbeNode | null {
+    return this.form.find(path);
+  }
+  setValue(value: unknown): void {
+    this.form.write(this.id, value);
+  }
+  insert(index: number, value: unknown): ProbeNode {
+    return this.form.insert(this.id, index, value);
+  }
+  push(value: unknown): ProbeNode {
+    return this.form.insert(this.id, this.form.items[this.id]?.length ?? -1, value);
+  }
+  remove(index: number): void {
+    this.form.remove(this.id, index);
+  }
+  pop(): void {
+    this.form.remove(this.id, (this.form.items[this.id]?.length ?? 0) - 1);
+  }
+  subscribe(listener: () => void): () => void {
+    const list = (this.form.listeners[this.id] ??= []);
+    list.push(listener);
+    return () => {
+      const at = list.indexOf(listener);
+      if (at >= 0) list.splice(at, 1);
+    };
+  }
+}
+
+/**
+ * One mounted form: state arrays by occurrence id. The form is one instance of its graph at ids 0..count-1; each
+ * array item is an instance of the array's item template, allocated after them (R2).
+ */
+class Form {
+  /** Structure: template graph, local id and instance map (local index -> occurrence id) of each occurrence. */
+  readonly tmpl: Graph[] = [];
+  readonly local: number[] = [];
+  readonly inst: number[][] = [];
+  readonly rank: number[] = [];
+  readonly parent: number[] = [];
+  readonly depth: number[] = [];
+  readonly kind: number[] = [];
+  /** Source slot of each occurrence (MODEL line 84: one per address). */
+  readonly slot: number[] = [];
+  /** Node type of the instance that last held each address slot, -1 when none (MODEL lines 84 and 93). */
+  readonly holder: number[] = [];
+  /** Stored source by slot, as written (a derived field: its held value). */
+  readonly stored: unknown[] = [];
+  /** Read view of the solved state: a field's output, ⊥ (undefined) when it is not live; a flag's boolean. */
+  readonly solved: unknown[] = [];
+  /** What a node publishes: replaced at commit only when the solved value changed structurally. */
+  readonly published: unknown[] = [];
+  readonly live: boolean[] = [];
+  readonly changedAt: number[] = [];
+  readonly verifiedAt: number[] = [];
+  readonly queuedAt: number[] = [];
+  readonly builtAt: number[] = [];
+  readonly listedAt: number[] = [];
+  /** Revision that made the derived occurrence stale (whole write at an ancestor, or appearance). */
+  readonly forcedAt: number[] = [];
+  /** Operation in which the field appeared, and in which its default opportunity was used. */
+  readonly appearedAt: number[] = [];
+  readonly markedAt: number[] = [];
+  readonly nodes: (ProbeNode | undefined)[] = [];
+  readonly listeners: ((() => void)[] | undefined)[] = [];
+  /** Array membership: the item instances' root occurrences in position order. */
+  readonly items: (number[] | undefined)[] = [];
+  /** Readers of an occurrence in item instances of an enclosed template (R2), registered per instance. */
+  readonly extReaders: (Set<number> | undefined)[] = [];
+  /** Comparison key K(p) of a loop member: its input tuple at the last successful Solve (MODEL line 202, L2). */
+  readonly key: (unknown[] | undefined)[] = [];
+  /** Stamp: the revision a loop (by its first member) ran in. */
+  readonly loopRunAt: number[] = [];
+  /** The budget error of the last operation: the exhausted loop's member paths (L5), else null. */
+  error: string[] | null = null;
+  /** D0: stamp of the operation in which a field's liveness first flipped; its liveness before (x0, scratch). */
+  readonly flipOp: number[] = [];
+  readonly wasLive: boolean[] = [];
+  /** D0: stamp of the operation in which a field was live at the end of a Solve (membership of L). */
+  readonly inLAt: number[] = [];
+  /** Operation scratch: fields whose liveness flipped in this operation; journal length after the caller's install. */
+  private readonly flipped: number[] = [];
+  private installMark = 0;
+  /** Commit-rule applications (D1 restores, D2 departures that changed a source); readable by a check. */
+  restores = 0;
+  departures = 0;
+  /**
+   * Operation scratch (E1): every change an operation makes to persistent state as [array, index, earlier value]
+   * (or [UNDO, function, 0]), replayed backwards when a loop exhausts so that the operation changes nothing.
+   */
+  private readonly journal: unknown[] = [];
+  private journaling = false;
+  /**
+   * The injection baseline x_seen of each rule field (MODEL line 266, operation working memory, line 98): its
+   * reading and attachment in the solved state the last layer saw; at an operation's start, x0.
+   */
+  readonly seenValue: unknown[] = [];
+  readonly seenLive: boolean[] = [];
+  /** Operation scratch: rule fields whose reading or attachment changed since the last layer, deduped by layer. */
+  private readonly ruleTouched: number[] = [];
+  readonly touchedAt: number[] = [];
+  private layer = 0;
+  /** Rule state (MODEL line 287): firings of each rule in this settlement, with the operation they count in. */
+  readonly firedCount: number[] = [];
+  readonly firedOp: number[] = [];
+  /** Load protection (MODEL lines 387, 393; operation working memory): slots with an accepted initial value. */
+  private readonly protectedSlots = new Set<number>();
+  /** Effective injection writes; readable by a check. */
+  injected = 0;
+  revision = 0;
+  /** Operation counter (an operation spans several revisions when defaults fill). */
+  operation = 0;
+  /** Expressions that threw (the held value is kept); readable by a check. */
+  throws = 0;
+  /** Loop sweeps after a changed sweep (a step repeated); readable by a check. */
+  repeats = 0;
+  /** Load scope (MODEL line 391): a derived field with a supplied initial value holds it. */
+  private loading = false;
+  private readonly initialHeld: boolean[] = [];
+  private readonly heap: number[] = [];
+  private readonly changed: number[] = [];
+  private readonly appeared: number[] = [];
+  /** Operation scratch: the address slots the current operation's write supplied (cleared per operation). */
+  private readonly supplied = new Set<number>();
+  private readonly buckets: number[][] = [];
+
+  constructor(readonly graph: Graph, initial: unknown, context: Readonly<Record<string, unknown>> | undefined) {
+    // Load: every formula, flag and gate evaluates; the root appears, and with it every admitted field.
+    this.operation++;
+    this.revision++;
+    this.loading = true;
+    this.changed.length = 0;
+    this.appeared.length = 0;
+    const map = this.instantiate(graph, null, -1, 0);
+    this.installInitial(0, initial);
+    for (const [name, slot] of graph.contextSlots) this.stored[slot] = this.solved[slot] = context?.[name];
+    this.journaling = graph.hasGate;
+    this.installMark = 0;
+    this.activate(graph, map);
+    this.relive(0);
+    this.settle();
+    this.commitRules();
+    this.journaling = false;
+    this.journal.length = 0;
+    this.loading = false;
+    this.protectedSlots.clear();
+    this.changed.length = 0;
+    for (let id = this.stored.length - 1; id >= 0; id--)
+      if ((this.kind[id] === OBJECT || this.kind[id] === ARRAY) && this.live[id]) this.solved[id] = this.build(id);
+    for (let id = 0; id < this.stored.length; id++) this.published[id] = this.solved[id];
+    this.supplied.clear();
+  }
+
+  node(id: number): ProbeNode {
+    return (this.nodes[id] ??= new ProbeNode(this, id));
+  }
+
+  /** Allocate one instance of a graph: occurrences base..base+count-1 and its map (R2). */
+  private instantiate(T: Graph, enclosing: number[] | null, up: number, depth0: number): number[] {
+    const base = this.stored.length;
+    const c = T.count;
+    const map = new Array<number>(c + T.externals.length);
+    for (let i = 0; i < c; i++) map[i] = base + i;
+    for (let e = 0; e < T.externals.length; e++) map[c + e] = enclosing![T.externals[e]];
+    const level = T.level * LEVEL_SPAN;
+    for (let i = 0; i < c; i++) {
+      const p = T.parent[i];
+      this.tmpl.push(T);
+      this.local.push(i);
+      this.inst.push(map);
+      this.rank.push(T.rank[i] < 0 ? -1 : level + T.rank[i]);
+      this.parent.push(p >= 0 ? map[p] : i === 0 ? up : -1);
+      this.depth.push(depth0 + T.depth[i]);
+      this.kind.push(T.kind[i]);
+      this.slot.push(map[T.slot[i]]);
+      this.holder.push(-1);
+      this.stored.push(undefined);
+      this.solved.push(undefined);
+      this.published.push(undefined);
+      this.live.push(false);
+      this.changedAt.push(0);
+      this.verifiedAt.push(0);
+      this.queuedAt.push(-1);
+      this.builtAt.push(-1);
+      this.listedAt.push(-1);
+      this.forcedAt.push(-1);
+      this.appearedAt.push(-1);
+      this.markedAt.push(-1);
+      this.initialHeld.push(false);
+      this.nodes.push(undefined);
+      this.listeners.push(undefined);
+      this.items.push(T.kind[i] === ARRAY ? [] : undefined);
+      this.extReaders.push(undefined);
+      this.key.push(undefined);
+      this.loopRunAt.push(-1);
+      this.seenValue.push(undefined);
+      this.seenLive.push(false);
+      this.touchedAt.push(-1);
+      this.firedCount.push(0);
+      this.firedOp.push(-1);
+      this.flipOp.push(-1);
+      this.wasLive.push(false);
+      this.inLAt.push(-1);
+    }
+    for (let i = 0; i < c; i++) {
+      if (!T.formula[i]) continue;
+      const reads = T.reads[i];
+      for (let j = 0; j < reads.length; j++) if (reads[j] >= c) {
+        const set = (this.extReaders[map[reads[j]]] ??= new Set());
+        set.add(base + i);
+        if (this.journaling) this.journal.push(UNDO, () => set.delete(base + i), 0);
+      }
+    }
+    return map;
+  }
+
+  /** Every formula, flag and gate of a new instance evaluates in the next propagation. */
+  private activate(T: Graph, map: number[]) {
+    for (let i = 0; i < T.count; i++) {
+      if (!T.formula[i]) continue;
+      const id = map[i];
+      if (this.loading && T.kind[i] === LEAF && this.readOf(id, this.stored[this.slot[id]]) !== undefined) this.initialHeld[id] = true;
+      this.forcedAt[id] = this.revision;
+      this.enqueue(id);
+    }
+  }
+
+  /** A fresh item instance of an array with its supplied source (R4); it is not yet live. */
+  private createItem(array: number, value: unknown): number {
+    const T = this.tmpl[array].template[this.local[array]]!;
+    const map = this.instantiate(T, this.inst[array], array, this.depth[array] + 1);
+    this.installInitial(map[0], value);
+    this.activate(T, map);
+    return map[0];
+  }
+
+  /** End an item instance and the instances it owns: it leaves with its sources (MODEL line 86). */
+  private retire(item: number) {
+    const map = this.inst[item];
+    const T = this.tmpl[item];
+    for (let i = 0; i < T.count; i++) {
+      const id = map[i];
+      if (this.kind[id] === ARRAY) for (const sub of this.items[id]!) this.retire(sub);
+      if (this.journaling) this.journal.push(this.live, id, this.live[id], this.solved, id, this.solved[id]);
+      this.live[id] = false;
+      this.solved[id] = undefined;
+      if (T.formula[i]) for (const k of T.reads[i]) if (k >= T.count) {
+        const set = this.extReaders[map[k]]!;
+        set.delete(id);
+        if (this.journaling) this.journal.push(UNDO, () => set.add(id), 0);
+      }
+    }
+  }
+
+  /** The live occurrence of a child name, -1 when none is live. */
+  private liveChild(id: number, key: string): number {
+    const list = this.tmpl[id].childByKey[this.local[id]]!.get(key);
+    if (list === undefined) return -1;
+    const m = this.inst[id];
+    for (let i = 0; i < list.length; i++) if (this.live[m[list[i]]]) return m[list[i]];
+    return -1;
+  }
+
+  /** Resolve an absolute pointer to a live field by walking object keys and array indices from the root. */
+  find(path: string): ProbeNode | null {
+    if (path === '' || path === '/') return this.node(0);
+    if (path[0] !== '/') return null;
+    let id = 0;
+    let from = 1;
+    while (from <= path.length) {
+      let to = path.indexOf('/', from);
+      if (to < 0) to = path.length;
+      const segment = path.slice(from, to);
+      const kind = this.kind[id];
+      if (kind === OBJECT) {
+        id = this.liveChild(id, segment);
+        if (id < 0) return null;
+      } else if (kind === ARRAY) {
+        const next = this.items[id]![Number(segment)];
+        if (next === undefined || String(Number(segment)) !== segment || !this.live[next]) return null;
+        id = next;
+      } else return null;
+      from = to + 1;
+    }
+    return this.node(id);
+  }
+
+  /** Store the load data or an item's supplied value: every declared field takes its portion, live or not. */
+  private installInitial(id: number, value: unknown) {
+    const kind = this.kind[id];
+    this.stored[this.slot[id]] = value;
+    if (kind === LEAF) {
+      this.stored[this.slot[id]] = copyValue(value);
+      if (this.loading && this.readOf(id, value) !== undefined) this.protectedSlots.add(this.slot[id]);
+      return;
+    }
+    if (kind === ARRAY) {
+      // A non-array source is rejected and admits no items (MODEL line 110).
+      if (!Array.isArray(value)) return;
+      const list = this.items[id]!;
+      for (let i = 0; i < value.length; i++) list.push(this.createItem(id, value[i]));
+      return;
+    }
+    // A non-object at an object field is rejected and admits the same children as an absent source (line 110).
+    const record = isRecord(value) ? value : undefined;
+    const T = this.tmpl[id];
+    const m = this.inst[id];
+    for (const child of T.children[this.local[id]]) this.installInitial(m[child], record?.[T.key[child]]);
+  }
+
+  /** A container's output (R5): live children's outputs; an empty container child is omitted (`omitEmpty`). */
+  private build(id: number): unknown {
+    if (this.kind[id] === ARRAY) {
+      const list = this.items[id]!;
+      const out = new Array(list.length);
+      for (let i = 0; i < list.length; i++) {
+        const v = this.solved[list[i]];
+        out[i] = v !== undefined && v !== '' ? v : placeholder(this.tmpl[list[i]].ntype[this.local[list[i]]]);
+      }
+      return out;
+    }
+    const T = this.tmpl[id];
+    const m = this.inst[id];
+    const out: Record<string, unknown> = {};
+    const children = T.children[this.local[id]];
+    for (let i = 0; i < children.length; i++) {
+      const child = m[children[i]];
+      const value = this.solved[child];
+      if (value === undefined) continue;
+      if (value === '' || (typeof value === 'object' && value !== null && isEmptyOutput(value))) continue;
+      out[T.key[children[i]]] = value;
+    }
+    return out;
+  }
+
+  /** Set a live number field's read value; a value `same` as the current one changes nothing. */
+  private setLeaf(id: number, value: unknown) {
+    if (same(this.solved[id], value)) return;
+    if (this.journaling) this.journal.push(this.solved, id, this.solved[id]);
+    this.solved[id] = value;
+    if (this.tmpl[id].inject[this.local[id]] !== null) this.touch(id);
+    this.markChanged(id);
+    this.enqueueReaders(id);
+  }
+
+  private markChanged(id: number) {
+    this.list(id);
+    if (this.journaling) this.journal.push(this.changedAt, id, this.changedAt[id]);
+    this.changedAt[id] = this.revision;
+  }
+
+  /** Record an occurrence for the commit's rebuild and notification, once per revision. */
+  private list(id: number) {
+    if (this.listedAt[id] !== this.revision) this.changed.push(id);
+    this.listedAt[id] = this.revision;
+  }
+
+  /**
+   * Install a write into the stored sources. A whole write of an object sets the keys it names, clears the sources
+   * of live descendants it does not name and keeps those of fields that are not live (MODEL How a write is judged);
+   * it makes every live derived descendant stale. An array aligns its items by index (R4).
+   */
+  private install(id: number, value: unknown, whole: boolean) {
+    const T = this.tmpl[id];
+    const l = this.local[id];
+    const kind = this.kind[id];
+    const at = this.slot[id];
+    if (value !== undefined) this.supplied.add(at);
+    if (kind === LEAF) {
+      if (whole && T.formula[l]) {
+        // The written value becomes the held source, and an unnamed live field's source is cleared (MODEL line
+        // 280); the stale rule then decides the value (MODEL line 337).
+        if (!same(this.stored[at], value)) {
+          if (this.journaling) this.journal.push(this.stored, at, this.stored[at]);
+          this.stored[at] = copyValue(value);
+        }
+        if (this.live[id]) {
+          this.forcedAt[id] = this.revision;
+          this.enqueue(id);
+        }
+        return;
+      }
+      if (!same(this.stored[at], value)) {
+        if (this.journaling) this.journal.push(this.stored, at, this.stored[at]);
+        this.stored[at] = copyValue(value);
+      }
+      if (this.live[id]) this.setLeaf(id, this.readOf(id, this.stored[at]));
+      return;
+    }
+    if (kind === ARRAY) {
+      if (this.journaling) this.journal.push(this.stored, at, this.stored[at], this.items, id, this.items[id]!.slice());
+      this.stored[at] = value;
+      const list = this.items[id]!;
+      const next = Array.isArray(value) ? value : EMPTY_LIST;
+      let extent = false;
+      while (list.length > next.length) {
+        this.retire(list.pop()!);
+        extent = true;
+      }
+      for (let i = 0; i < list.length; i++) this.install(list[i], next[i], true);
+      for (let i = list.length; i < next.length; i++) {
+        const item = this.createItem(id, next[i]);
+        list.push(item);
+        this.relive(item);
+        extent = true;
+      }
+      if (extent) this.markChanged(id);
+      return;
+    }
+    // The address slot takes the value as written; a non-object names none of the descendants (line 280).
+    if (this.journaling) this.journal.push(this.stored, at, this.stored[at]);
+    this.stored[at] = value;
+    const record = isRecord(value) ? value : EMPTY;
+    const m = this.inst[id];
+    for (const [name, list] of T.childByKey[l]!) {
+      const supplied = record[name];
+      let named = supplied !== undefined;
+      if (!named) for (let i = 0; i < list.length; i++) if (this.live[m[list[i]]]) named = true;
+      if (named) for (let i = 0; i < list.length; i++) this.install(m[list[i]], supplied, true);
+    }
+  }
+
+  /**
+   * Recompute a field's liveness from its parent and gates; on a change, update its read value and its subtree.
+   * Appearance makes a derived field stale and opens a default opportunity; departure keeps the source.
+   */
+  private relive(id: number) {
+    const T = this.tmpl[id];
+    const l = this.local[id];
+    const m = this.inst[id];
+    const up = this.parent[id];
+    let on = up < 0 || this.live[up];
+    if (on) {
+      const own = T.ownGate[l];
+      if (own >= 0 && this.solved[m[own]] !== true) on = false;
+      const gates = T.branchGates[l];
+      if (on && gates !== null) {
+        on = false;
+        for (let i = 0; i < gates.length; i++) if (this.solved[m[gates[i]]] === true) on = true;
+      }
+    }
+    if (on === this.live[id]) return;
+    if (this.journaling) this.journal.push(this.live, id, this.live[id]);
+    if (this.flipOp[id] !== this.operation) {
+      this.flipOp[id] = this.operation;
+      this.wasLive[id] = this.live[id];
+      this.flipped.push(id);
+    }
+    this.live[id] = on;
+    if (T.inject[l] !== null) this.touch(id);
+    const kind = this.kind[id];
+    if (on) {
+      this.appearedAt[id] = this.operation;
+      this.appeared.push(id);
+      this.admit(id);
+    }
+    if (kind === LEAF) {
+      if (!on) this.setLeaf(id, undefined);
+      else if (T.formula[l]) {
+        this.forcedAt[id] = this.revision;
+        this.enqueue(id);
+      } else this.setLeaf(id, this.readOf(id, this.stored[this.slot[id]]));
+      return;
+    }
+    if (!on) {
+      if (this.journaling) this.journal.push(this.solved, id, this.solved[id]);
+      this.solved[id] = undefined;
+    }
+    this.markChanged(id);
+    if (kind === ARRAY) {
+      for (const item of this.items[id]!) this.relive(item);
+      return;
+    }
+    const children = T.children[l];
+    for (let i = 0; i < children.length; i++) this.relive(m[children[i]]);
+  }
+
+  /**
+   * Admission of an instance at its address (MODEL line 84): a different node type than the slot's holder is the
+   * departure without retention of the old instance and the entry of a fresh one, which takes only the portion
+   * this operation supplied, else nothing.
+   */
+  private admit(id: number) {
+    const at = this.slot[id];
+    const held = this.holder[at];
+    if (this.journaling) this.journal.push(this.holder, at, held);
+    const ntype = this.tmpl[id].ntype[this.local[id]];
+    this.holder[at] = ntype;
+    if (held < 0 || held === ntype) return;
+    const up = this.parent[id];
+    const mu = this.inst[up];
+    const list = this.tmpl[up].childByKey[this.local[up]]!.get(this.tmpl[id].key[this.local[id]])!;
+    for (const other of list) if (mu[other] !== id) this.discardBelow(mu[other], false);
+    this.discardBelow(id, true);
+  }
+
+  /** Clear the slots under an occurrence (and its own when `self`), keeping what this operation supplied. */
+  private discardBelow(id: number, self: boolean) {
+    const at = this.slot[id];
+    if (self && !this.supplied.has(at)) {
+      if (this.journaling) this.journal.push(this.stored, at, this.stored[at]);
+      this.stored[at] = undefined;
+    }
+    if (this.kind[id] !== OBJECT) return;
+    const T = this.tmpl[id];
+    const m = this.inst[id];
+    const children = T.children[this.local[id]];
+    for (let i = 0; i < children.length; i++) {
+      const child = m[children[i]];
+      if (this.journaling) this.journal.push(this.holder, this.slot[child], this.holder[this.slot[child]]);
+      this.holder[this.slot[child]] = -1;
+      this.discardBelow(child, true);
+    }
+  }
+
+  private enqueueReaders(id: number) {
+    const readers = this.tmpl[id].readers[this.local[id]];
+    const m = this.inst[id];
+    if (readers !== undefined) for (let i = 0; i < readers.length; i++) this.enqueue(m[readers[i]]);
+    const outer = this.extReaders[id];
+    if (outer !== undefined) for (const r of outer) this.enqueue(r);
+  }
+
+  /** Add a formula occurrence once per revision to a binary min-heap keyed by rank. */
+  private enqueue(r: number) {
+    if (this.queuedAt[r] === this.revision) return;
+    this.queuedAt[r] = this.revision;
+    const rank = this.rank;
+    const heap = this.heap;
+    let at = heap.length;
+    heap.push(r);
+    while (at > 0) {
+      const up = (at - 1) >> 1;
+      if (rank[heap[up]] <= rank[r]) break;
+      heap[at] = heap[up];
+      at = up;
+    }
+    heap[at] = r;
+  }
+
+  private popLowestRank(): number {
+    const heap = this.heap;
+    const rank = this.rank;
+    const top = heap[0];
+    const last = heap.pop()!;
+    if (heap.length) {
+      let at = 0;
+      for (;;) {
+        const l = 2 * at + 1;
+        if (l >= heap.length) break;
+        const c = l + 1 < heap.length && rank[heap[l + 1]] < rank[heap[l]] ? l + 1 : l;
+        if (rank[heap[c]] >= rank[last]) break;
+        heap[at] = heap[c];
+        at = c;
+      }
+      heap[at] = last;
+    }
+    return top;
+  }
+
+  /** Solve by propagation: re-evaluate reached formulas, flags and gates in rank order. */
+  private propagate() {
+    const rev = this.revision;
+    while (this.heap.length) {
+      const d = this.popLowestRank();
+      const kind = this.kind[d];
+      if (kind === LEAF && !this.live[d]) continue;
+      const T = this.tmpl[d];
+      const l = this.local[d];
+      const m = this.inst[d];
+      if (T.loopOf[l] >= 0) {
+        this.runLoop(T, T.loopOf[l], m, rev);
+        continue;
+      }
+      const reads = T.reads[l];
+      let stale = this.forcedAt[d] === rev;
+      for (let i = 0; i < reads.length; i++) if (this.changedAt[m[reads[i]]] > this.verifiedAt[d]) stale = true;
+      if (!stale) continue;
+      this.verifiedAt[d] = rev;
+      const view = T.view;
+      for (let i = 0; i < reads.length; i++) view[reads[i]] = this.outAt(m[reads[i]]);
+      if (kind === LEAF) {
+        // MODEL `derived` (lines 202-208): value = f(c) when stale, stored as the held value; a throwing expression
+        // keeps the held value. A load-protected initial value is held (line 391).
+        const at = this.slot[d];
+        if (!(this.loading && this.initialHeld[d])) {
+          try {
+            // value = f(c) when f(c) is not ⊥, else held (MODEL line 204).
+            const value = T.formula[l]!(view);
+            if (value !== undefined && !same(value, this.stored[at])) {
+              if (this.journaling) this.journal.push(this.stored, at, this.stored[at]);
+              this.stored[at] = value;
+            }
+          } catch {
+            this.throws++;
+            continue;
+          }
+        }
+        this.setLeaf(d, this.readOf(d, this.stored[at]));
+        continue;
+      }
+      let result: boolean;
+      try {
+        result = !!T.formula[l]!(view);
+      } catch {
+        this.throws++;
+        result = false;
+      }
+      if (result === this.solved[d]) continue;
+      if (this.journaling) this.journal.push(this.solved, d, this.solved[d], this.changedAt, d, this.changedAt[d]);
+      this.solved[d] = result;
+      this.changedAt[d] = rev;
+      if (kind === FLAG) this.markChanged(d);
+      else for (const field of T.gated[l]) this.relive(m[field]);
+    }
+    // D0: a field live at the end of this Solve is in L.
+    const flipped = this.flipped;
+    for (let i = 0; i < flipped.length; i++) if (this.live[flipped[i]]) this.inLAt[flipped[i]] = this.operation;
+  }
+
+  /**
+   * The commit rules (D1, D2; MODEL The commit, lines 355-356) over the fields whose liveness flipped: an instance
+   * inactive in x0 and at commit that was in L gets its source back from S0 ⊕ w; a departing field takes its own
+   * departure setting, else that of its nearest departing ancestor with one.
+   */
+  private commitRules() {
+    const flipped = this.flipped;
+    if (flipped.length === 0) return;
+    flipped.sort((a, b) => a - b);
+    const op = this.operation;
+    let first: Map<number, unknown> | null = null;
+    for (let i = 0; i < flipped.length; i++) {
+      const id = flipped[i];
+      if (this.live[id]) continue;
+      const at = this.slot[id];
+      if (!this.wasLive[id]) {
+        if (this.inLAt[id] !== op) continue;
+        if (first === null) {
+          first = new Map();
+          const j = this.journal;
+          for (let k = this.installMark; k < j.length; k += 3)
+            if (j[k] === this.stored && !first.has(j[k + 1] as number)) first.set(j[k + 1] as number, j[k + 2]);
+        }
+        if (first.has(at)) {
+          this.restores++;
+          this.setStored(at, first.get(at));
+        }
+        continue;
+      }
+      let owner = id;
+      const path: string[] = [];
+      while (this.tmpl[owner].unset[this.local[owner]] === undefined && !this.tmpl[owner].hasInactiveValue[this.local[owner]]) {
+        const up = this.parent[owner];
+        if (up < 0 || this.flipOp[up] !== op || !this.wasLive[up] || this.live[up]) {
+          owner = -1;
+          break;
+        }
+        path.push(this.kind[up] === ARRAY ? String(this.items[up]!.indexOf(owner)) : this.tmpl[owner].key[this.local[owner]]);
+        owner = up;
+      }
+      if (owner < 0) continue;
+      const T = this.tmpl[owner];
+      const l = this.local[owner];
+      if (T.unset[l] === true || T.hasInactiveValue[l]) this.departures++;
+      if (T.unset[l] === true) this.setStored(at, undefined);
+      else if (T.hasInactiveValue[l]) {
+        let part: unknown = T.inactiveValue[l];
+        for (let k = path.length - 1; k >= 0; k--) part = isRecord(part) || Array.isArray(part) ? (part as any)[path[k]] : undefined;
+        this.setStored(at, copyValue(part));
+      }
+    }
+    flipped.length = 0;
+  }
+
+  /** Set a slot's stored source, journaled. */
+  private setStored(at: number, value: unknown) {
+    if (this.journaling) this.journal.push(this.stored, at, this.stored[at]);
+    this.stored[at] = value;
+  }
+
+  /** Run one loop (L2-L5): sweeps from held values until an unchanged sweep, or exhaustion at the 65th charge. */
+  private runLoop(T: Graph, loop: number, m: number[], rev: number) {
+    const members = T.loops[loop];
+    if (this.loopRunAt[m[members[0]]] === rev) return;
+    this.loopRunAt[m[members[0]]] = rev;
+    const ids = members.map((x) => m[x]).filter((id) => this.live[id]);
+    const before = ids.map((id) => this.solved[id]);
+    for (const id of ids) {
+      if (this.journaling) this.journal.push(this.solved, id, this.solved[id], this.changedAt, id, this.changedAt[id]);
+      this.solved[id] = this.readOf(id, this.stored[this.slot[id]]);
+    }
+    let complete = ids.map((id) => this.solved[id]);
+    const charged: (unknown[] | undefined)[] = new Array(ids.length).fill(undefined);
+    const counts = new Array<number>(ids.length).fill(0);
+    const raws = new Array<unknown>(ids.length);
+    const tuples = new Array<unknown[]>(ids.length);
+    const threw = new Array<boolean>(ids.length).fill(false);
+    let exhausted = false;
+    for (;;) {
+      let changed = false;
+      for (let i = 0; i < ids.length; i++) {
+        const id = ids[i];
+        const l = this.local[id];
+        const reads = T.reads[l];
+        const c = reads.map((k) => this.outAt(m[k]));
+        if (charged[i] === undefined || !sameTuple(c, charged[i]!)) {
+          if (++counts[i] > 64) {
+            exhausted = true;
+            break;
+          }
+          charged[i] = c;
+        }
+        tuples[i] = c;
+        let raw = this.stored[this.slot[id]];
+        const key = this.key[id];
+        const stale = this.forcedAt[id] === rev || key === undefined || !sameTuple(c, key);
+        threw[i] = false;
+        if (stale && !(this.loading && this.initialHeld[id])) {
+          const view = T.view;
+          for (let j = 0; j < reads.length; j++) view[reads[j]] = c[j];
+          try {
+            const value = T.formula[l]!(view);
+            if (value !== undefined) raw = value;
+          } catch {
+            this.throws++;
+            threw[i] = true;
+          }
+        }
+        raws[i] = raw;
+        const v = this.readOf(id, raw);
+        if (!same(v, this.solved[id])) {
+          this.solved[id] = v;
+          changed = true;
+        }
+      }
+      if (exhausted) break;
+      complete = ids.map((id) => this.solved[id]);
+      if (!changed) break;
+      this.repeats++;
+    }
+    if (exhausted) {
+      const members = ids.map((id) => this.pathOf(id));
+      // E1: an operation aborts and changes nothing; a load keeps the last complete sweep and reports.
+      if (!this.loading) throw new Exhausted(members);
+      for (let i = 0; i < ids.length; i++) this.solved[ids[i]] = complete[i];
+      this.error = [...(this.error ?? []), ...members];
+    } else {
+      for (let i = 0; i < ids.length; i++) {
+        if (threw[i]) continue;
+        const at = this.slot[ids[i]];
+        if (this.journaling) this.journal.push(this.stored, at, this.stored[at], this.key, ids[i], this.key[ids[i]]);
+        if (!same(raws[i], this.stored[at])) this.stored[at] = raws[i];
+        this.key[ids[i]] = tuples[i];
+      }
+    }
+    for (let i = 0; i < ids.length; i++) {
+      const id = ids[i];
+      this.verifiedAt[id] = rev;
+      if (same(before[i], this.solved[id])) continue;
+      this.markChanged(id);
+      if (!exhausted) this.enqueueReaders(id);
+    }
+  }
+
+  /** The current data path of an occurrence: keys and item positions from the root. */
+  pathOf(id: number): string {
+    const parts: string[] = [];
+    for (let at = id; this.parent[at] >= 0; at = this.parent[at]) {
+      const up = this.parent[at];
+      parts.push(this.kind[up] === ARRAY ? String(this.items[up]!.indexOf(at)) : this.tmpl[at].key[this.local[at]]);
+    }
+    return parts.length ? '/' + parts.reverse().join('/') : '';
+  }
+
+  /**
+   * Solve, then the defaults reaction: one appeared, live, empty field with a default per step, in declaration
+   * order, each step installed as a write and solved before the next is chosen (MODEL Defaults, one at a time).
+   */
+  private settle() {
+    this.propagate();
+    const op = this.operation;
+    const appeared = this.appeared;
+    let cursor = 0;
+    let sorted = 0;
+    // Settle (MODEL line 321): defaults one at a time, then one injectTo layer; repeat while a layer writes.
+    for (;;) {
+    for (;;) {
+      if (appeared.length > sorted) {
+        const rest = appeared.slice(cursor).sort((a, b) => a - b);
+        appeared.length = cursor;
+        for (let i = 0; i < rest.length; i++) appeared.push(rest[i]);
+        sorted = appeared.length;
+      }
+      while (cursor < appeared.length) {
+        const id = appeared[cursor];
+        if (this.tmpl[id].defaults[this.local[id]] !== undefined && this.live[id] && this.markedAt[id] !== op &&
+            this.appearedAt[id] === op && this.readOf(id, this.stored[this.slot[id]]) === undefined) break;
+        cursor++;
+      }
+      if (cursor === appeared.length) break;
+      const pick = appeared[cursor++];
+      this.markedAt[pick] = op;
+      this.revision++;
+      this.install(pick, this.tmpl[pick].defaults[this.local[pick]], false);
+      if (this.loading) this.protectedSlots.add(this.slot[pick]);
+      this.propagate();
+    }
+    if (this.ruleTouched.length === 0 || !this.injectLayer()) break;
+    }
+    this.appeared.length = 0;
+  }
+
+  /** Record a rule field whose reading or attachment changed, once per layer. */
+  private touch(id: number) {
+    if (this.touchedAt[id] === this.layer) return;
+    this.touchedAt[id] = this.layer;
+    this.ruleTouched.push(id);
+  }
+
+  /**
+   * One injectTo layer (MODEL lines 266-283): a rule on a live field fires when it was not attached in x_seen or
+   * its reading differs; all handlers read the same x; their returns resolve against the firing field and apply
+   * in merge order (declaration order, then position in the return) as one step whose equal writes are dropped
+   * against the working value overlaid with the step's earlier writes. Returns whether a write was effective.
+   */
+  private injectLayer(): boolean {
+    const touched = this.ruleTouched;
+    if (touched.length === 0) return false;
+    touched.sort((a, b) => a - b);
+    const firing: number[] = [];
+    for (const id of touched) {
+      if (this.live[id] && (!this.seenLive[id] || !same(this.seenValue[id], this.outAt(id)))) firing.push(id);
+      if (this.journaling) this.journal.push(this.seenLive, id, this.seenLive[id], this.seenValue, id, this.seenValue[id]);
+      this.seenLive[id] = this.live[id];
+      this.seenValue[id] = this.outAt(id);
+    }
+    touched.length = 0;
+    this.layer++;
+    if (firing.length === 0) return false;
+    const writes: unknown[] = [];
+    for (const id of firing) {
+      if (this.firedOp[id] !== this.operation) {
+        this.firedOp[id] = this.operation;
+        this.firedCount[id] = 0;
+      }
+      if (this.journaling) this.journal.push(this.firedCount, id, this.firedCount[id]);
+      if (++this.firedCount[id] > 64) unsupported(`injectTo budget at ${this.pathOf(id)}`);
+      let out: unknown;
+      try {
+        out = this.tmpl[id].inject[this.local[id]]!(this.outAt(id), { dataPath: this.pathOf(id) });
+      } catch {
+        this.throws++;
+        continue;
+      }
+      if (out === null || out === undefined) continue;
+      const entries: unknown[] = [];
+      let refused = false;
+      for (const [address, value] of Object.entries(out as Record<string, unknown>)) {
+        if (value === undefined) continue;
+        const target = this.resolveTarget(id, address);
+        if (target < 0) {
+          refused = true;
+          break;
+        }
+        entries.push(target, value);
+      }
+      if (refused) unsupported(`injectTo target missing from ${this.pathOf(id)}`);
+      for (const e of entries) writes.push(e);
+    }
+    this.revision++;
+    const written = new Map<number, unknown>();
+    let effective = false;
+    for (let i = 0; i < writes.length; i += 2) {
+      const target = writes[i] as number;
+      const value = writes[i + 1];
+      // During a load an injection fills only unprotected places (MODEL line 393).
+      if (this.loading && this.protectedSlots.has(this.slot[target])) continue;
+      const working = written.has(target) ? written.get(target) : this.workingValue(target);
+      if (deepSame(value, working) && !this.misfit(target)) continue;
+      written.set(target, value);
+      this.install(target, value, this.kind[target] !== LEAF);
+      this.injected++;
+      effective = true;
+    }
+    if (!effective) return false;
+    this.propagate();
+    return true;
+  }
+
+  /** A returned address relative to the firing field (MODEL line 268): '..' stops at the root; a declared field. */
+  private resolveTarget(from: number, address: string): number {
+    const segments = address.startsWith('/') ? [] : this.pathOf(from).split('/').slice(1);
+    for (const raw of address.split('/')) {
+      if (raw === '' || raw === '.') continue;
+      if (raw === '..') segments.pop();
+      else segments.push(raw.replace(/~1/g, '/').replace(/~0/g, '~'));
+    }
+    let id = 0;
+    for (const segment of segments) {
+      const kind = this.kind[id];
+      if (kind === OBJECT) {
+        const list = this.tmpl[id].childByKey[this.local[id]]!.get(segment);
+        if (list === undefined) return -1;
+        const m = this.inst[id];
+        let next = m[list[0]];
+        for (const c of list) if (this.live[m[c]]) next = m[c];
+        id = next;
+      } else if (kind === ARRAY) {
+        const next = this.items[id]![Number(segment)];
+        if (next === undefined || String(Number(segment)) !== segment) unsupported(`injectTo into a missing position ${address}`);
+        id = next;
+      } else return -1;
+    }
+    return id;
+  }
+
+  /** The working value at a field's path (K7): an empty container omitted from its parent object reads ⊥. */
+  private workingValue(id: number): unknown {
+    return this.outAt(id);
+  }
+
+  /** The value at a field's path in the form's output (T5, MODEL line 162): what expressions and handlers read. */
+  private outAt(id: number): unknown {
+    const v = this.solved[id];
+    const up = this.parent[id];
+    if (up < 0 || v === undefined) return v;
+    const kind = this.kind[up];
+    if (kind === OBJECT) return isEmptyOutput(v) ? undefined : v;
+    if (kind === ARRAY) return v === '' ? null : v;
+    return v;
+  }
+
+  /** The accepted reading of a source at a value field (T3). */
+  private readOf(id: number, v: unknown): unknown {
+    return readAs(this.tmpl[id].accept[this.local[id]], v);
+  }
+
+  /** Rebuild the live ancestors of changed occurrences deepest first, keep equal outputs, notify changed nodes. */
+  private commit() {
+    this.commitRules();
+    const changed = this.changed;
+    if (!changed.length) return;
+    const op = this.operation;
+    const buckets = this.buckets;
+    const count = changed.length;
+    for (let i = 0; i < count; i++) {
+      const id = changed[i];
+      let up = this.kind[id] === OBJECT || this.kind[id] === ARRAY ? id : this.parent[id];
+      while (up >= 0 && this.builtAt[up] !== op) {
+        this.builtAt[up] = op;
+        (buckets[this.depth[up]] ??= []).push(up);
+        up = this.parent[up];
+      }
+    }
+    const notify: number[] = [];
+    for (let i = 0; i < count; i++) {
+      const id = changed[i];
+      if (this.kind[id] === OBJECT || this.kind[id] === ARRAY) continue;
+      if (this.kind[id] === FLAG || !same(this.published[id], this.solved[id])) notify.push(id);
+    }
+    for (let d = buckets.length - 1; d >= 0; d--) {
+      const bucket = buckets[d];
+      if (bucket === undefined) continue;
+      for (let i = 0; i < bucket.length; i++) {
+        const id = bucket[i];
+        if (this.live[id]) {
+          const out = this.build(id);
+          if (!shallowSame(out, this.solved[id])) this.solved[id] = out;
+        }
+        if (this.published[id] !== this.solved[id]) notify.push(id);
+      }
+      bucket.length = 0;
+    }
+    for (let i = 0; i < notify.length; i++) {
+      const id = notify[i];
+      const flag = this.kind[id] === FLAG;
+      if (!flag) this.published[id] = this.solved[id];
+      const list = this.listeners[flag ? this.inst[id][this.tmpl[id].owner[this.local[id]]] : id];
+      if (list) for (let j = 0; j < list.length; j++) list[j]();
+    }
+  }
+
+  /** One operation: install, settle, rebuild changed ancestors, publish. An equal whole write is dropped. */
+  write(id: number, value: unknown) {
+    const whole = this.kind[id] !== LEAF;
+    // A write structurally equal to the working value at a target that is not misfit is dropped, and a step whose
+    // writes were all dropped opens no further step (MODEL lines 276 and 283).
+    this.error = null;
+    // The working value is the value at the path in the form's output: an empty container that `omitEmpty`
+    // omits from its parent object reads ⊥ there (MODEL lines 140 and 274).
+    if (deepSame(value, this.outAt(id)) && !this.misfit(id)) return;
+    this.operation++;
+    this.revision++;
+    this.changed.length = 0;
+    this.supplied.clear();
+    this.error = null;
+    this.journal.length = 0;
+    this.journaling = this.graph.hasLoop || this.graph.hasGate;
+    try {
+      this.install(id, value, whole);
+      this.installMark = this.journal.length;
+      this.settle();
+      this.commit();
+    } catch (error) {
+      this.abort(error);
+    }
+    this.journaling = false;
+  }
+
+  /** E1: a loop exhausted; replay the journal backwards so the operation changes nothing, and report. */
+  private abort(error: unknown) {
+    if (!(error instanceof Exhausted)) throw error;
+    const j = this.journal;
+    for (let i = j.length - 3; i >= 0; i -= 3) {
+      if (j[i] === UNDO) (j[i + 1] as () => void)();
+      else (j[i] as unknown[])[j[i + 1] as number] = j[i + 2];
+    }
+    j.length = 0;
+    this.heap.length = 0;
+    this.appeared.length = 0;
+    this.changed.length = 0;
+    this.ruleTouched.length = 0;
+    this.flipped.length = 0;
+    this.error = error.members;
+  }
+
+  /** Misfit (MODEL line 128): live, a stored source is present and the field's kind does not accept it. */
+  private misfit(id: number): boolean {
+    const v = this.stored[this.slot[id]];
+    if (!this.live[id] || v === undefined) return false;
+    const kind = this.kind[id];
+    if (kind !== LEAF) return kind === OBJECT ? !isRecord(v) : !Array.isArray(v);
+    const mask = this.tmpl[id].accept[this.local[id]];
+    // An empty item (MODEL line 144): null at an array position whose item kinds exclude null and containers.
+    if (v === null && this.parent[id] >= 0 && this.kind[this.parent[id]] === ARRAY && (mask & (K_NULL | K_OBJECT | K_ARRAY)) === 0) return false;
+    return this.readOf(id, v) === undefined;
+  }
+
+  /** One operation: install the changed context keys some expression reads, then settle as a write. */
+  setContext(context: Readonly<Record<string, unknown>>) {
+    this.operation++;
+    this.revision++;
+    this.changed.length = 0;
+    this.supplied.clear();
+    this.error = null;
+    this.journal.length = 0;
+    this.journaling = this.graph.hasLoop || this.graph.hasGate;
+    const rev = this.revision;
+    try {
+    const slots = this.graph.contextSlots;
+    for (let i = 0; i < slots.length; i++) {
+      const slot = slots[i][1];
+      const value = context[slots[i][0]];
+      if (same(this.solved[slot], value)) continue;
+      if (this.journaling) this.journal.push(this.stored, slot, this.stored[slot], this.solved, slot, this.solved[slot], this.changedAt, slot, this.changedAt[slot]);
+      this.stored[slot] = this.solved[slot] = value;
+      this.changedAt[slot] = rev;
+      this.enqueueReaders(slot);
+    }
+    this.installMark = this.journal.length;
+    this.settle();
+    this.commit();
+    } catch (error) {
+      this.abort(error);
+    }
+    this.journaling = false;
+  }
+
+  /** One operation (R4): a fresh item instance enters the list at `index`; the other items keep theirs. */
+  insert(array: number, index: number, value: unknown): ProbeNode {
+    if (this.kind[array] !== ARRAY) unsupported('insert on a non-array');
+    const list = this.items[array]!;
+    if (!(index >= 0 && index <= list.length)) unsupported(`insert index ${index}`);
+    this.operation++;
+    this.revision++;
+    this.changed.length = 0;
+    this.supplied.clear();
+    this.error = null;
+    this.journal.length = 0;
+    this.journaling = this.graph.hasLoop || this.graph.hasGate;
+    if (this.journaling) this.journal.push(this.items, array, list.slice());
+    const id = this.createItem(array, value);
+    try {
+      list.splice(index, 0, id);
+      this.markChanged(array);
+      this.installMark = this.journal.length;
+      this.relive(id);
+      this.settle();
+      this.commit();
+    } catch (error) {
+      this.abort(error);
+    }
+    this.journaling = false;
+    return this.node(id);
+  }
+
+  /** One operation (R4): the item instance at `index` ends with everything it owns. */
+  remove(array: number, index: number) {
+    if (this.kind[array] !== ARRAY) unsupported('remove on a non-array');
+    const list = this.items[array]!;
+    if (!(index >= 0 && index < list.length)) unsupported(`remove index ${index}`);
+    this.operation++;
+    this.revision++;
+    this.changed.length = 0;
+    this.supplied.clear();
+    this.error = null;
+    this.journal.length = 0;
+    this.journaling = this.graph.hasLoop || this.graph.hasGate;
+    if (this.journaling) this.journal.push(this.items, array, list.slice());
+    try {
+      this.retire(list.splice(index, 1)[0]);
+      this.markChanged(array);
+      this.installMark = this.journal.length;
+      this.settle();
+      this.commit();
+    } catch (error) {
+      this.abort(error);
+    }
+    this.journaling = false;
+  }
+}
+
+/** Journal marker of an entry that restores by calling a function (E1). */
+const UNDO = {};
+
+/** Thrown when a loop's 65th charge occurs in an operation (E1); carries the loop's member paths. */
+class Exhausted extends Error {
+  constructor(readonly members: string[]) {
+    super('loop budget exhausted');
+  }
+}
+
+/** Equality of two input tuples: element-wise `same`. */
+function sameTuple(a: unknown[], b: unknown[]): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if (!same(a[i], b[i])) return false;
+  return true;
+}
+
+/** The placeholder of an absent item output (MODEL line 140): null for a leaf, {} or [] for a container. */
+function placeholder(ntype: number): unknown {
+  return ntype === NT_OBJECT ? {} : ntype === NT_ARRAY ? [] : null;
+}
+
+const EMPTY_LIST: readonly unknown[] = Object.freeze([]);
+
+function isEmptyObject(v: unknown): boolean {
+  for (const _ in v as object) return false;
+  return true;
+}
+
+/** Same keys with `same` values: the earlier output object is kept. */
+function shallowSame(a: unknown, b: unknown): boolean {
+  if (a === null || b === null || typeof a !== 'object' || typeof b !== 'object' || Array.isArray(a) !== Array.isArray(b)) return false;
+  const ka = Object.keys(a as object);
+  if (ka.length !== Object.keys(b as object).length) return false;
+  for (const k of ka) if (!(k in (b as object)) || !same((a as any)[k], (b as any)[k])) return false;
+  return true;
+}
+
+/** A plain object value: the only source an object field reads keys from. */
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+const EMPTY: Record<string, unknown> = Object.freeze({}) as Record<string, unknown>;
+
+/** Harness surface (`ScenarioEngine`). */
+export const probeEngine = {
+  create(schema: unknown, initialValue: unknown, context?: Readonly<Record<string, unknown>>): ProbeNode {
+    const form = new Form(compile(schema as Record<string, unknown>), initialValue, context);
+    return form.node(0);
+  },
+  setContext(root: ProbeNode, context: Readonly<Record<string, unknown>>) {
+    (root as unknown as { form: Form }).form.setContext(context);
+  },
+};
+
+/** The same surface with the graph cache disabled: every `create` compiles the schema. */
+export const probeEngineUncached = {
+  ...probeEngine,
+  create(schema: unknown, initialValue: unknown, context?: Readonly<Record<string, unknown>>): ProbeNode {
+    const form = new Form(compileGraph(schema as Record<string, unknown>), initialValue, context);
+    return form.node(0);
+  },
+};

@@ -1,0 +1,20 @@
+import { ARRAY, OBJECT } from '../../constants/occurrenceKinds';
+import type { Form } from '../../types/form';
+import { isEmptyOutput } from '../values/isEmptyOutput';
+
+/**
+ * Show a local reading as it appears at the field's path in the output: omitted (undefined) when empty under an
+ * object, `null` in place of `''` under an array.
+ * @param form - The form; reads the parent's kind.
+ * @param id - An occurrence id.
+ * @param v - The field's local reading, such as its solved value.
+ * @returns The reading unchanged for the root and under other parents.
+ */
+export function readView(form: Form, id: number, v: unknown): unknown {
+  const up = form.parent[id];
+  if (up < 0 || v === undefined) return v;
+  const kind = form.kind[up];
+  if (kind === OBJECT) return isEmptyOutput(v) ? undefined : v;
+  if (kind === ARRAY) return v === '' ? null : v;
+  return v;
+}

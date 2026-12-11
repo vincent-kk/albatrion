@@ -1,0 +1,21 @@
+import { ASIDE } from '../../constants/journalMarkers';
+import type { Form } from '../../types/form';
+import { restoreAside } from './restoreAside';
+
+/**
+ * Give the entry node type, admitted again at an address in this operation, back what an intermediate admission set
+ * aside there (MODEL 84: "Readmission takes over a kept source only at the same node type"). The records are
+ * removed, journaled so an abort restores them.
+ *
+ * @param form - the mounted form; restores sources and edits `asides`.
+ * @param at - an address slot.
+ */
+export function takeBackAside(form: Form, at: number) {
+  for (let k = form.asides.length - 1; k >= 0; k--) {
+    const aside = form.asides[k];
+    if (aside.at !== at) continue;
+    restoreAside(form, aside, false);
+    form.asides.splice(k, 1);
+    form.journal.push(ASIDE, () => form.asides.splice(k, 0, aside), 0);
+  }
+}

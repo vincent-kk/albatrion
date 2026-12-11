@@ -1,0 +1,4 @@
+const s = { interactionResets: undefined, touches: [], reports: [], emission: undefined };
+const a = { kind: 'settled', boundary: 'final', ...(s.interactionResets && { x: 1 }), departures: [], suspensions: [], arrivals: [], resumptions: [], reloads: [], relocations: [], readingChanges: [], inactiveChanges: [], sourceChanges: [], interactionClears: [], misfitNotices: [], touches: s.touches, reports: s.reports, ...(s.emission && { emission: s.emission }) };
+const b = { kind: 'settled', boundary: 'final', interactionResets: s.interactionResets, departures: [], suspensions: [], arrivals: [], resumptions: [], reloads: [], relocations: [], readingChanges: [], inactiveChanges: [], sourceChanges: [], interactionClears: [], misfitNotices: [], touches: s.touches, reports: s.reports, emission: s.emission };
+console.log('spread-built fast', %HasFastProperties(a), 'fixed fast', %HasFastProperties(b));

@@ -1,0 +1,34 @@
+import type { SolvedKinds } from '../../../../types/fieldKinds';
+import type { ContributionInput, Kind } from '../../../../../types/engineContract/formInput';
+
+/**
+ * Solve a field's kinds by the type equation (plan-3 section 2, corrections 3 and K4): walk the facets in order; a
+ * contribution with kinds narrows the established list by intersection, an inferred list is skipped once a list is
+ * established, `number` and `integer` meet in `integer`; an empty result is a conflict. Without any typed facet the
+ * kinds are the shape's static kinds.
+ * @param facets - Facet contributions in total order.
+ * @param staticKinds - The shape's kinds, used when no facet states kinds.
+ * @returns The kinds and the conflicting contribution, if any.
+ */
+export function solveKinds(facets: readonly ContributionInput[], staticKinds: readonly Kind[]): SolvedKinds {
+  let established: readonly Kind[] | undefined;
+  for (const facet of facets) {
+    if (facet.forbidding) return { kinds: staticKinds };
+    const kinds = facet.kinds;
+    if (kinds === undefined) continue;
+    if (established === undefined) { established = kinds.names; continue; }
+    if (!kinds.explicit) continue;
+    const met = intersectKinds(established, kinds.names);
+    if (met.length === 0) return { kinds: facets.find((typed) => typed.kinds !== undefined)!.kinds!.names, conflict: facet };
+    established = met;
+  }
+  return { kinds: established ?? staticKinds };
+}
+
+function intersectKinds(left: readonly Kind[], right: readonly Kind[]): Kind[] {
+  const met: Kind[] = [];
+  for (const kind of left)
+    if (right.includes(kind)) met.push(kind);
+    else if (kind === 'number' && right.includes('integer') || kind === 'integer' && right.includes('number')) met.push('integer');
+  return met;
+}

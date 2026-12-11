@@ -1,0 +1,24 @@
+import type { FieldNodeRecord, Publication } from '../../../../../record';
+import { FieldNodeWriteKind } from '../../../../../types/value';
+import type { SourceChange } from '../../../../types/engineContract/operationOutcome';
+import type { RecordBinding } from '../../../types/recordBinding';
+
+/**
+ * Publish the source changes of an outcome (definition table R24): each changed record's path joins the publication's
+ * changed sources and its record the changed records; an `addressed` change takes the call's write kind, an
+ * `automatic` one the automatic kind, an unattributed one no kind.
+ * @param binding - The root's binding.
+ * @param changes - The outcome's source changes.
+ * @param kind - The write kind of the call.
+ * @param delivery - The publication being assembled.
+ */
+export function publishSourceChanges<Self extends FieldNodeRecord<Self>>(binding: RecordBinding<Self>, changes: readonly SourceChange[], kind: FieldNodeWriteKind, delivery: Publication<Self>): void {
+  for (const { ref, attribution } of changes) {
+    const node = binding.records.get(ref);
+    if (!node) continue;
+    delivery.changedSource.add(node.path);
+    delivery.changedNodes.add(node);
+    if (attribution === 'addressed') delivery.sourceKinds.set(node.path, kind);
+    else if (attribution === 'automatic') delivery.sourceKinds.set(node.path, FieldNodeWriteKind.Automatic);
+  }
+}

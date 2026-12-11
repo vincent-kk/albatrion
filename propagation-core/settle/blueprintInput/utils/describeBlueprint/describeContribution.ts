@@ -1,0 +1,69 @@
+import type { BlueprintNode, PropertyDeclaration } from '../../../../blueprint';
+import type {
+  ContributionInput,
+  HostInput,
+} from '../../../types/engineContract/formInput';
+import type { BuildScope } from '../../types/buildScope';
+import { contributionSources } from '../sources/contributionSources';
+import { describeGates } from './describeGates';
+import { readControlFacets } from './readControlFacets';
+
+/** How one declaration binds to the edge that carries it. */
+export interface ContributionBinding {
+  /** The template of the carrying edge; its behavior rows answer for the declaration's kinds. */
+  readonly node: BlueprintNode;
+  /** Where the contribution's rules evaluate. */
+  readonly host: HostInput;
+  /** Name of the group a `virtual-member` gate edge enters. */
+  readonly group?: string;
+  /** Whether the contribution can change the target's kinds. */
+  readonly perTarget: boolean;
+  /** True for the field's own declarations; false for controls and group elements its host addresses to it. */
+  readonly isOwn: boolean;
+  /** The member's position in its group's tuple and the tuple's length, for a group element. */
+  readonly element?: { readonly index: number; readonly length: number };
+  /** The controls authored at the declaration's address, for a group element whose schema keeps only its element controls. */
+  readonly source?: Readonly<Record<string, unknown>>;
+}
+
+/**
+ * Describe one declaration bound to an edge. Only the field's own declarations state kinds and a strategy vote;
+ * a control or element carries its author's rank and the facets its controls supply.
+ * @param scope - The build's caches
+ * @param declaration - The authored declaration, or the control or element bound to the child
+ * @param binding - How it binds to the edge
+ * @returns The frozen contribution, registered with its authored facts
+ */
+export function describeContribution(
+  scope: BuildScope,
+  declaration: PropertyDeclaration,
+  binding: ContributionBinding,
+): ContributionInput {
+  const { schema, ownTypes, strategyVote } = declaration;
+  const row = binding.node.declarationRows?.get(declaration.id) ?? binding.node;
+  const facets = readControlFacets(scope, schema, declaration.schemaPath, declaration.scope === 'node', binding.source);
+  const contribution: ContributionInput = Object.freeze({
+    schemaPath: declaration.schemaPath,
+    role: declaration.role,
+    declarationContext: declaration.context,
+    admissionOnly: declaration.isAdmissionOnly === true,
+    inFragment: declaration.isDeclaredInFragment === true,
+    host: Object.freeze(binding.host),
+    gates: Object.freeze(describeGates(scope, declaration.gates, binding.perTarget, binding.group)),
+    ...(binding.isOwn && ownTypes !== undefined && {
+      kinds: Object.freeze({
+        names: ownTypes,
+        explicit: typeof schema === 'object' && schema.type !== undefined,
+        branchable: row.kind === 'object' || row.kind === 'array' || (row.kind === 'union' && row.hasUnionLayoutChildren === true),
+      }),
+    }),
+    ...(schema === false && { forbidding: true }),
+    ...(binding.isOwn && strategyVote !== undefined && { strategy: strategyVote }),
+    ...facets,
+    ...(facets.derived && binding.element && {
+      derived: Object.freeze({ ...facets.derived, element: Object.freeze(binding.element) }),
+    }),
+  });
+  contributionSources.set(contribution, { declaration, node: binding.node });
+  return contribution;
+}

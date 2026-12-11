@@ -1,0 +1,31 @@
+import { LEAF } from '../../constants/occurrenceKinds';
+import type { Form } from '../../types/form';
+import { enqueue } from '../../utils/queue/enqueue';
+
+/**
+ * Marks the fields that appear in this operation against the baseline x0 (MODEL 345, 84). Flips carried from an
+ * operation whose checkpoint was diagnostic are judged against x0: a field live now and not live in x0 appears in
+ * this operation unless it already did.
+ * Journals `appearedAt`, adds the field to `appeared`, and for a derived field forces its next evaluation
+ * (`forcedAt`) and queues it.
+ * @param form - The mounted form; its carried `flipped` list, `wasLive` and `baseFlipAt` are read.
+ */
+export function appearAgainstBaseline(form: Form) {
+  const op = form.operation;
+  for (const id of form.flipped) {
+    if (
+      form.baseFlipAt[id] === op ||
+      !form.live[id] ||
+      form.wasLive[id] ||
+      form.appearedAt[id] === op
+    )
+      continue;
+    form.journal.push(form.appearedAt, id, form.appearedAt[id]);
+    form.appearedAt[id] = op;
+    form.appeared.push(id);
+    if (form.kind[id] === LEAF && form.tmpl[id].formula[form.local[id]]) {
+      form.forcedAt[id] = form.revision;
+      enqueue(form, id);
+    }
+  }
+}

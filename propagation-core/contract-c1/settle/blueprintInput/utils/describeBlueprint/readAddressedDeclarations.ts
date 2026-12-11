@@ -1,0 +1,60 @@
+import type {
+  BlueprintGateEdge,
+  PropertyDeclaration,
+} from '../../../../blueprint';
+import { descendGates } from './descendGates';
+import { isRecord } from './utils/isRecord';
+
+/**
+ * Bind the controls a parent's own declarations address to one child, as declarations of the child: a fragment's
+ * controls for the children it declares, and each `controls.fields` entry that targets the child by name. Each
+ * keeps its author's identity and rank, is an overlay at its author's address, and carries its author's gates
+ * (and the entry's own active gate) rebased onto the child. Validation-only authors are skipped.
+ * @param parentOwn - The parent's own declarations
+ * @param target - The child's first own declaration; it supplies the child's name and address
+ * @param name - Property name or array position of the child
+ * @param edge - Kind of the edge from the parent to the child
+ * @returns The bound declarations in the parent's declaration order
+ */
+export function readAddressedDeclarations(
+  parentOwn: readonly PropertyDeclaration[],
+  target: PropertyDeclaration,
+  name: string | number,
+  edge: BlueprintGateEdge,
+): PropertyDeclaration[] {
+  const additions: PropertyDeclaration[] = [];
+  const bind = (owner: PropertyDeclaration, schemaPath: string, controls: object, extra?: PropertyDeclaration['gates'][number]) =>
+    additions.push(Object.freeze({
+      ...owner, name: target.name, path: target.path, schemaPath, schema: Object.freeze({ controls }),
+      gates: descendGates(extra ? [...owner.gates, extra] : owner.gates, edge),
+      role: 'overlay' as const, context: 'conjunction' as const, scope: 'node' as const,
+    }));
+  for (const owner of parentOwn) {
+    const { schema } = owner;
+    if (owner.isValidationOnly || typeof schema !== 'object' || !isRecord(schema.controls)) continue;
+    const { active: _active, fields, discriminator: _discriminator, ...controls } = schema.controls;
+    if (owner.scope === 'fragment' && declaresChild(schema, name) && Object.keys(controls).length > 0)
+      bind(owner, owner.schemaPath, controls);
+    if (typeof name !== 'string' || !Array.isArray(fields)) continue;
+    fields.forEach((group: unknown, index) => {
+      if (isRecord(group) && Array.isArray(group.targets) && group.targets.includes(name) && isRecord(group.controls))
+        bind(owner, `${owner.schemaPath}/controls/fields/${index}`, group.controls, owner.childActiveGates?.[index]);
+    });
+  }
+  return additions;
+}
+
+/**
+ * Decide whether a fragment declares the child: a property it lists, or a position its `prefixItems`, legacy
+ * tuple `items` or tail template covers.
+ * @param schema - The fragment's schema
+ * @param name - Property name or array position
+ * @returns Whether the fragment declares the child
+ */
+function declaresChild(schema: Readonly<Record<string, unknown>>, name: string | number): boolean {
+  const { properties, prefixItems, items, additionalItems } = schema;
+  if (typeof name === 'string') return isRecord(properties) && Object.prototype.hasOwnProperty.call(properties, name);
+  if (Array.isArray(prefixItems)) return name < prefixItems.length || isRecord(items);
+  if (Array.isArray(items)) return name < items.length || isRecord(additionalItems);
+  return isRecord(items);
+}

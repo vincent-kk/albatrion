@@ -1,0 +1,22 @@
+import type { Form } from '../../types/form';
+import { listChanged } from '../cells/listChanged';
+import { markRuleTouched } from '../queue/markRuleTouched';
+import { isEligible } from './isEligible';
+
+/**
+ * Follow a change of a virtual group's liveness: it is live while its owner is and its active gate (if declared)
+ * holds. A change is journaled and listed for the commit, and a group with an injection handler is marked touched.
+ *
+ * @param form - the mounted form; writes `live` and the commit list.
+ * @param v - a virtual group occurrence id.
+ */
+export function reliveGroup(form: Form, v: number) {
+  const on =
+    form.live[form.parent[v]] &&
+    isEligible(form, form.tmpl[v], form.local[v], form.inst[v]);
+  if (on === form.live[v]) return;
+  form.journal.push(form.live, v, form.live[v]);
+  form.live[v] = on;
+  listChanged(form, v);
+  if (form.tmpl[v].inject[form.local[v]] !== null) markRuleTouched(form, v);
+}

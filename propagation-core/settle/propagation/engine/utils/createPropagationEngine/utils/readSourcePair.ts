@@ -1,0 +1,41 @@
+import { OBJECT } from '../../../../constants/occurrenceKinds';
+import type { EngineState } from '../../../../types/engineState';
+import type { Form } from '../../../../types/form';
+import { isDeepSame } from '../../../../utils/values/isDeepSame';
+import { isRecord } from '../../../../utils/values/isRecord';
+
+/**
+ * Read the stored value a field shows as its source and its extras (MODEL 126, 93): a leaf, or an object whose slot
+ * holds no record, shows its slot as stored with no extras; an object whose slot holds a record shows the record of its
+ * undeclared keys (those with a value), which are also its extras when there is at least one. The pair is read again
+ * only when the slot holds another value than at the last read, so an unchanged object is not rescanned; a reread whose
+ * entries equal the held ones in order and content returns the held pair, and a slot value equal in content to the
+ * previous source returns that source (correction I1).
+ * @param state - The engine state; keeps the last pair per occurrence.
+ * @param form - The core state.
+ * @param id - A field occurrence.
+ * @returns The source and the extras.
+ */
+export function readSourcePair(state: EngineState, form: Form, id: number): readonly [unknown, Readonly<Record<string, unknown>> | undefined] {
+  const stored = form.stored[form.slot[id]];
+  if (form.kind[id] !== OBJECT || !isRecord(stored)) return [keepEqual(state.readings[id]?.source, stored), undefined];
+  const held = state.sourcePairs[id];
+  if (held && held[0] === stored) return [held[1], held[2]];
+  const named = form.graph.childByKey[id]!;
+  const extras: Record<string, unknown> = {};
+  for (const key of Object.keys(stored)) if (!named.has(key) && stored[key] !== undefined) extras[key] = stored[key];
+  const kept = held && isRecord(held[1]) && isSameEntries(held[1], extras) ? held[1] : extras;
+  const pair: readonly [Readonly<Record<string, unknown>>, Readonly<Record<string, unknown>> | undefined] = [kept, Object.keys(kept).length ? kept : undefined];
+  state.sourcePairs[id] = [stored, pair[0], pair[1]];
+  return pair;
+}
+
+function keepEqual(before: unknown, stored: unknown): unknown {
+  return before !== stored && isDeepSame(before, stored) ? before : stored;
+}
+
+function isSameEntries(held: Readonly<Record<string, unknown>>, next: Record<string, unknown>): boolean {
+  const keys = Object.keys(held);
+  const nextKeys = Object.keys(next);
+  return keys.length === nextKeys.length && keys.every((key, i) => key === nextKeys[i] && isDeepSame(held[key], next[key]));
+}

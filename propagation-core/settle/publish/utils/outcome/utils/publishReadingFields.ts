@@ -1,0 +1,41 @@
+import { captureFieldNodeChange, FieldNodeEventType, markFieldNodeEvent } from '../../../../../record';
+import type { FieldNodeRecord, Publication } from '../../../../../record';
+import type { Reading } from '../../../../types/engineContract/formEngine';
+import type { RecordBinding } from '../../../types/recordBinding';
+import { publishSchemaFields } from './publishReadingFields/publishSchemaFields';
+
+/**
+ * Install a reading's fields on its record (definition table R3 to R11), one step per member whose identity differs
+ * from the reading installed last (correction I1: the engine keeps an unchanged member's object, so identity is the
+ * model's equality and nothing is compared by content): active for an entering lifetime; value and output; source and
+ * extras together; item count; the three flags; the required mark (UpdateControlledProperties marked at once on a
+ * delivered record); the schema facts through `publishSchemaFields`. With no reading installed before, each member is
+ * compared with the record's held field. A record whose required mark or captured fields changed joins the publication's changed records.
+ * @param node - The record bound to the reading's lifetime.
+ * @param reading - The lifetime's reading at the outcome's boundary.
+ * @param previous - The reading installed last on the record; undefined for a record that installed none.
+ * @param isEntering - Whether the lifetime arrives, resumes or reloads (R3).
+ * @param binding - The root's binding; its memos serve the schema facts.
+ * @param delivery - The publication being assembled.
+ */
+export function publishReadingFields<Self extends FieldNodeRecord<Self>>(node: Self, reading: Reading, previous: Reading | undefined, isEntering: boolean, binding: RecordBinding<Self>, delivery: Publication<Self>): void {
+  publishSchemaFields(node, reading, previous, binding);
+  if (isEntering) node.isActive = captureFieldNodeChange(node, 'isActive', true);
+  if (!Object.is(previous ? previous.value : node.__value__, reading.value)) node.__value__ = captureFieldNodeChange(node, '__value__', reading.value);
+  if (!Object.is(previous ? previous.output : node.__outputValue__, reading.output))
+    node.__outputValue__ = captureFieldNodeChange(node, '__outputValue__', reading.output);
+  if (!Object.is(previous ? previous.source : node.source, reading.source) || (previous ? previous.extras : node.extras) !== reading.extras) {
+    node.source = reading.source;
+    node.extras = reading.extras;
+  }
+  node.__itemCount__ = reading.itemCount;
+  if (previous?.isVisible !== reading.isVisible) node.isVisible = captureFieldNodeChange(node, 'isVisible', reading.isVisible);
+  if (previous?.isReadOnly !== reading.isReadOnly) node.isReadOnly = captureFieldNodeChange(node, 'isReadOnly', reading.isReadOnly);
+  if (previous?.isDisabled !== reading.isDisabled) node.isDisabled = captureFieldNodeChange(node, 'isDisabled', reading.isDisabled);
+  const requiredChanged = node.isRequired !== reading.isRequired;
+  if (requiredChanged) {
+    node.isRequired = reading.isRequired;
+    if (node.__isDeliveryInitialized__) markFieldNodeEvent(node, FieldNodeEventType.UpdateControlledProperties);
+  }
+  if (requiredChanged || node.__deliveryChanges__) delivery.changedNodes.add(node);
+}
