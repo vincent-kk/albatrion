@@ -8,6 +8,8 @@ import { installAt } from '../../../utils/install/installAt';
 import { copyValue } from '../../../utils/values/copyValue';
 import { isRecord } from '../../../utils/values/isRecord';
 import { settle } from '../settle';
+import { beginOperation } from './beginOperation';
+import { setOwnKey } from '../../../utils/values/setOwnKey';
 
 /**
  * Run ordered writes (of a group write or a merge) as one operation that is settled and committed; nothing happens
@@ -24,12 +26,7 @@ export function runWrites(
   manual: boolean,
 ) {
   if (writes.length === 0) return;
-  form.operation++;
-  form.revision++;
-  form.changed.length = 0;
-  form.supplied.clear();
-  form.error = null;
-  form.journal.length = 0;
+  beginOperation(form);
   form.manual = manual;
   for (const [target, v, extraKey] of writes) {
     if (extraKey === undefined) {
@@ -39,15 +36,14 @@ export function runWrites(
     // MODEL 278: overlay one undeclared key of the object's stored source; `undefined` removes it.
     createContainers(form, target);
     const at = form.slot[target];
-    const next: Record<string, unknown> = isRecord(form.stored[at])
-      ? { ...(form.stored[at] as Record<string, unknown>) }
-      : {};
+    const stored = form.stored[at];
+    const next: Record<string, unknown> = isRecord(stored) ? { ...stored } : {};
     if (v === undefined) delete next[extraKey];
-    else next[extraKey] = copyValue(v);
+    else setOwnKey(next, extraKey, copyValue(v));
     setStored(form, at, next);
     if (form.live[target]) markChanged(form, target);
   }
-  form.installMark = form.journal.length;
+  form.installMark = form.journalKind.length;
   settle(form);
   commit(form);
   form.manual = false;

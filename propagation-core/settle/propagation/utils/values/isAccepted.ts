@@ -1,11 +1,4 @@
-import {
-  K_ARRAY,
-  K_BOOLEAN,
-  K_NULL,
-  K_NUMBER,
-  K_OBJECT,
-  K_STRING,
-} from '../../constants/acceptedKinds';
+import { K_ARRAY, K_BOOLEAN, K_NULL, K_NUMBER, K_OBJECT, K_STRING } from '../../../utils/kinds/kindBits';
 
 /**
  * Tell whether a source belongs to the accepted kinds (MODEL lines 130-136); a number must be finite.

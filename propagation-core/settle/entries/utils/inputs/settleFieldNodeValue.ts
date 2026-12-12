@@ -26,18 +26,18 @@ export function settleFieldNodeValue<Self extends FieldNodeRecord<Self>>(node: S
   const target = state.binding.refs.get(node);
   if (target === undefined) return;
   const mode: 'merge' | 'replace' = isMergeWrite(option) ? 'merge' : 'replace';
-  const automatic = !isAutomaticOff(option, node.rootNode);
   const root = node.rootNode;
+  const origin = kind === FieldNodeWriteKind.Input ? 'input' as const : 'call' as const;
   const operation = typeof input === 'function'
     ? { kind: 'update' as const, target, update: (value: unknown): unknown => {
       const wasDisposed = root.isDisposed;
       const result: unknown = input(value);
       if (!wasDisposed && root.isDisposed) throw RETIRED_UPDATER;
       return result;
-    }, mode, automatic }
-    : { kind: 'write' as const, target, value: input, mode, automatic, origin: kind === FieldNodeWriteKind.Input ? 'input' as const : 'call' as const };
+    }, mode, origin }
+    : { kind: 'write' as const, target, value: input, mode, origin };
   try {
-    runEngineOperation(state, node, operation, kind, false, lifetime);
+    runEngineOperation(state, node, operation, kind, isAutomaticOff(option, root), lifetime);
   } catch (error) {
     if (error !== RETIRED_UPDATER) throw error;
   }

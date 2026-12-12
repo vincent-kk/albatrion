@@ -7,6 +7,7 @@ import { isMisfit } from '../../../utils/readings/isMisfit';
 import { readOutput } from '../../../utils/readings/readOutput';
 import { isDeepSame } from '../../../utils/values/isDeepSame';
 import { settle } from '../settle';
+import { beginOperation } from '../writes/beginOperation';
 import { copyInput } from '../writes/copyInput';
 import { writeGroup } from '../writes/writeGroup';
 
@@ -33,16 +34,11 @@ export function write(form: Form, id: number, value: unknown, manual = false) {
   // The working value is the value at the path in the form's output: an empty container that `omitEmpty`
   // omits from its parent object reads ⊥ there (MODEL lines 140 and 274).
   if (isDeepSame(value, readOutput(form, id)) && !isMisfit(form, id)) return;
-  form.operation++;
-  form.revision++;
-  form.changed.length = 0;
-  form.supplied.clear();
-  form.error = null;
-  form.journal.length = 0;
+  beginOperation(form);
   form.manual = manual;
   // A child write creates its object ancestors' containers (installAt's createContainers).
   installAt(form, id, value, whole);
-  form.installMark = form.journal.length;
+  form.installMark = form.journalKind.length;
   settle(form);
   commit(form);
   form.manual = false;

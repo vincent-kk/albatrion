@@ -1,7 +1,7 @@
 #!/bin/zsh
 # Usage: zsh final.sh -- checks A and B on the final engine: probe 3's all.sh (72 lines), then the item differentials
 # (types presence+union, departure, select, edge, recursion) and the harness scenarios of the new verbs.
-S=/Users/Vincent/Workspace/albatrion-union-design/step-engine/mount-merge/core-m1
+S=/Users/Vincent/Workspace/albatrion-union-design/step-engine/arr-merge15/core-m1
 zsh $S/all.sh
 zsh $S/types.sh
 zsh $S/dep.sh

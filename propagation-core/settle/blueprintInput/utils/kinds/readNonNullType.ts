@@ -1,0 +1,11 @@
+import type { SchemaTypeName } from '../../../../blueprint';
+
+/**
+ * State the non-null solved kinds (contract member `SchemaSite.kinds`, settle/types/engineContract/formEngine.ts:48)
+ * as one `type` value: one kind as its name, none as `null`, several as the list itself, frozen.
+ * @param nonNull - The solved kinds without `null`; frozen in place when it holds several kinds
+ * @returns The kind name, `null`, or the frozen list
+ */
+export function readNonNullType(nonNull: SchemaTypeName[]): SchemaTypeName | readonly SchemaTypeName[] {
+  return nonNull.length === 0 ? 'null' : nonNull.length === 1 ? nonNull[0] : Object.freeze(nonNull);
+}

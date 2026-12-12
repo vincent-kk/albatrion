@@ -5,16 +5,16 @@ import type { RecordBinding } from '../../../types/recordBinding';
 import { publishSchemaFields } from './publishReadingFields/publishSchemaFields';
 
 /**
- * Install a reading's fields on its record (definition table R3 to R11), one step per member whose identity differs
- * from the reading installed last (correction I1: the engine keeps an unchanged member's object, so identity is the
- * model's equality and nothing is compared by content): active for an entering lifetime; value and output; source and
+ * Install a reading's fields on its record (the `Reading` members), one step per member whose identity differs
+ * from the reading installed last (`Reading`'s identity promise: the engine keeps an unchanged member's object, so
+ * identity is the model's equality and nothing is compared by content): active for an entering lifetime; value and output; source and
  * extras together; item count; the three flags; the required mark (UpdateControlledProperties marked at once on a
  * delivered record); the schema facts through `publishSchemaFields`. With no reading installed before, each member is
  * compared with the record's held field. A record whose required mark or captured fields changed joins the publication's changed records.
  * @param node - The record bound to the reading's lifetime.
  * @param reading - The lifetime's reading at the outcome's boundary.
  * @param previous - The reading installed last on the record; undefined for a record that installed none.
- * @param isEntering - Whether the lifetime arrives, resumes or reloads (R3).
+ * @param isEntering - Whether the lifetime arrives, resumes or reloads (`arrivals`, `resumptions`, `reloads`).
  * @param binding - The root's binding; its memos serve the schema facts.
  * @param delivery - The publication being assembled.
  */

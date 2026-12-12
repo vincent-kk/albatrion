@@ -1,7 +1,6 @@
 import type { BlueprintNode, SchemaTypeName } from '../../../../blueprint';
-
-/** Bit per kind; `integer` folds into `number`. */
-const KIND_BITS: Readonly<Record<SchemaTypeName, number>> = { string: 1, number: 2, integer: 2, boolean: 4, object: 8, array: 16, null: 32 };
+import { KIND_BITS } from '../../../utils/kinds/kindBits';
+import { readNonNullType } from '../kinds/readNonNullType';
 
 /**
  * Retype the anchor's row to the solved kinds when they differ from the row's: the row kind is the single
@@ -16,7 +15,7 @@ export function readFallbackRow(anchor: BlueprintNode, kinds: readonly SchemaTyp
   const nonNull = kinds.filter((kind) => kind !== 'null');
   const scalar = nonNull[0] ?? 'null';
   const kind = nonNull.length > 1 ? 'union' : scalar === 'integer' ? 'number' : scalar;
-  const schemaType = nonNull.length > 1 ? Object.freeze(nonNull) : scalar;
+  const schemaType = readNonNullType(nonNull);
   const isNullable = kinds.includes('null');
   if (foldKinds(schemaType) === foldKinds(anchor.schemaType) && isNullable === anchor.isNullable) return anchor;
   return Object.freeze(Object.create(anchor, {

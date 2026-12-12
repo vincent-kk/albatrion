@@ -1,7 +1,7 @@
 // Q1 reduced case: after an operation whose first Solve exhausted a loop, a write equal to a member's diagnostic
 // reading. Schema { s, a: derived '../b + 1', b: derived '../a + 1' }; load { s: 1 }; write a = 5 (exhausts:
 // a = 131, b = 132 published, a's source 5); then write a = 131; then write s = 1 (equal to s's reading).
-const P = '/Users/Vincent/Workspace/albatrion-union-design/step-engine/mount-merge/core-m1';
+const P = '/Users/Vincent/Workspace/albatrion-union-design/step-engine/arr-merge15/core-m1';
 const H = '/Users/Vincent/Workspace/albatrion-worktrees/verify/packages/canard/schema-form';
 const { probeEngine } = await import(`${P}/engine.ts`);
 const { referenceEngine } = await import(`${P}/scratch/refEngine.mts`);

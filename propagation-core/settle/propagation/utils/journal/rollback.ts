@@ -1,6 +1,7 @@
-import { ASIDE, SOURCE, UNDO } from '../../constants/journalMarkers';
+import { WRITE } from '../../constants/journalKinds';
 import type { Form } from '../../types/form';
-import { undoEntry } from './undoEntry';
+import { replayEntry } from './replayEntry';
+import { truncateJournal } from './truncateJournal';
 
 /**
  * Undo a failed operation: replay the journal backwards to `mark`, drop the occurrences created after `length`
@@ -10,13 +11,13 @@ import { undoEntry } from './undoEntry';
  * @param length - The occurrence count at that start; occurrences with ids at or above it are removed.
  */
 export function rollback(form: Form, mark: number, length: number) {
-  const j = form.journal;
-  for (let i = j.length - 3; i >= mark; i -= 3) {
-    if (j[i] === UNDO || j[i] === SOURCE || j[i] === ASIDE)
-      (j[i + 1] as () => void)();
-    else undoEntry(form, j[i] as unknown[], j[i + 1] as number, j[i + 2]);
+  const kinds = form.journalKind;
+  let undoLength = form.journalUndo.length;
+  for (let i = kinds.length - 1; i >= mark; i--) {
+    replayEntry(form, i);
+    if (kinds[i] !== WRITE) undoLength = form.journalAt[i];
   }
-  j.length = mark;
+  truncateJournal(form, mark, undoLength);
   const w = length;
   if (form.changed.length) {
     const keep = form.changed.filter((id) => id < w);
@@ -40,6 +41,7 @@ export function rollback(form: Form, mark: number, length: number) {
     form.stored,
     form.solved,
     form.published,
+    form.twin,
     form.live,
     form.changedAt,
     form.queuedAt,
@@ -53,7 +55,12 @@ export function rollback(form: Form, mark: number, length: number) {
     form.nodes,
     form.listeners,
     form.items,
+    form.members,
+    form.itemsAt,
     form.extReaders,
+    form.watch,
+    form.chain,
+    form.rebindLevel,
     form.key,
     form.verifiedAt,
     form.loopRunAt,

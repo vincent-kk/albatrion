@@ -1,6 +1,7 @@
 import type { Form } from '../../types/form';
 import { copyValue } from '../values/copyValue';
 import { isRecord } from '../values/isRecord';
+import { isExtraKey } from './isExtraKey';
 
 /**
  * Read the undeclared keys of the object stored at a slot and cache them by the stored object's identity.
@@ -12,12 +13,12 @@ import { isRecord } from '../values/isRecord';
  */
 export function readExtras(form: Form, id: number, at: number) {
   const src = form.stored[at];
-  form.extrasSrc[at] = src;
+  const declared = form.tmpl[id].childByKey[form.local[id]]!;
+  form.extrasSrc[at] = [src, declared];
   let list: [string, unknown][] | null = null;
   if (isRecord(src)) {
-    const declared = form.tmpl[id].childByKey[form.local[id]]!;
     for (const k of Object.keys(src))
-      if (!declared.has(k) && src[k] !== undefined)
+      if (isExtraKey(declared, src, k))
         (list ??= []).push([k, copyValue(src[k])]);
   }
   form.extrasList[at] = list;

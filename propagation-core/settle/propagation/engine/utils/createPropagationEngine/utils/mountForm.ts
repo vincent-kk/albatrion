@@ -2,22 +2,28 @@ import type { OperationInput } from '../../../../../types/engineContract/formEng
 import { createForm } from '../../../../operation';
 import type { EngineState } from '../../../../types/engineState';
 import type { OperationScope } from '../../../../types/operationScope';
+import { EMPTY_LIST } from '../../../../constants/empty';
 import { collectFailureReports } from './collectFailureReports';
-import { listSubtree } from './listSubtree';
+import { admitSubtree } from './lifetimes/admitSubtree';
 
 /**
  * Mount the form: the first operation is a load of scope `mount`, which creates the core state with the load data and
- * the context (MODEL 387, 404); every live field arrives.
- * @param state - The engine state; creates its form and records the context.
- * @param input - The first operation.
- * @param manual - Whether automatic writes are held off.
+ * the context (MODEL 387, 407); every live field arrives, its lifetime admitted in layout preorder (MODEL 289), and the
+ * arrivals are listed in that order of admission (contract: new-layout order).
+ * @param state - The engine state; creates its form, records the context and admits the lifetimes.
+ * @param input - The first operation, a load (another kind runs on `allocateForm`'s state, see `runOperation`).
+ * @param manual - Whether automatic writes are held off for the mount's load (MODEL 339-341), as for any load.
  * @returns What the mount did.
- * @throws Error when the first operation is not a load, or holds automatic writes off (the core loads with them on)
+ * @throws Error when the input is not a load (the engine's `operate` allocates the state for any other first input)
  */
 export function mountForm(state: EngineState, input: OperationInput, manual: boolean): OperationScope {
-  if (input.kind !== 'load') throw new Error('unsupported: an operation before the mount');
-  if (manual) throw new Error('unsupported: a mount with automatic writes off');
+  if (input.kind !== 'load') throw new Error('unsupported: a first operation with no state (the engine allocates one)');
   state.context = input.context ?? state.context;
-  const form = (state.form = createForm(state.compiled.graph, input.value, { '@': state.context }));
-  return { candidates: listSubtree(form, 0), entering: 'arrival', loadScope: 0, target: 0, isWrite: false, commits: true, touches: [], reports: collectFailureReports(state) };
+  const form = (state.form = createForm(state.compiled.graph, input.value, { '@': state.context }, undefined, manual));
+  const admitted = admitSubtree(state, form, 0, []);
+  return {
+    candidates: admitted, entering: 'arrival', loadScope: 0, target: 0, isWrite: false, commits: true, interactionResets: undefined,
+    touches: [], reports: collectFailureReports(state), emission: undefined, departures: EMPTY_LIST, relocations: EMPTY_LIST, addressed: EMPTY_LIST,
+    verbResult: undefined,
+  };
 }

@@ -1,0 +1,19 @@
+import type { Touch } from '../../../../../../types/engineContract/operationOutcome';
+
+/**
+ * Tell whether the caller's write wrote an address (contract `MisfitNotice.origin`: "`write`: the address was written
+ * here"): a caller touch at the address, or a whole caller touch above it, which replaces everything below (contract
+ * `Touch.isWhole`; the product's writtenPaths, applyStepWrite.ts:170-173). Work: O(touches x depth).
+ * @param touches - The operation's touches.
+ * @param segments - The address.
+ * @returns True when the caller wrote the address.
+ */
+export function isWrittenAddress(touches: readonly Touch[], segments: readonly (string | number)[]): boolean {
+  for (const { segments: at, isWhole, writer } of touches) {
+    if (writer !== 'caller' || at.length > segments.length || (!isWhole && at.length !== segments.length)) continue;
+    let i = 0;
+    while (i < at.length && String(at[i]) === String(segments[i])) i++;
+    if (i === at.length) return true;
+  }
+  return false;
+}

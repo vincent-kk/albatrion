@@ -1,0 +1,96 @@
+import type { ModelValue } from '@/schema-form/core/engine/settle/types/modelData';
+import type { Aside } from './aside';
+import type { Graph } from './graph';
+
+/** The form-level state: counters, flags, the journal and the lists an operation works through; no entry per occurrence. */
+export interface FormLevelState {
+  /** Rule P1a: the position cells with a finite `rebindLevel`, the dirty list the flush empties. Kind: operation scratch. */
+  readonly rebinds: number[];
+  /** The propagation work list carried between operations (MODEL 228): candidates reached without a verification; an entry is pending while it is attached and reached later than it was verified, and every settlement starts from it. Kind: rule state. */
+  readonly pending: number[];
+  /** The budget error of the last operation: the exhausted loop's member paths, else null. Kind: rule state. */
+  error: string[] | null;
+  /** MODEL 345, 98: x0 is the state at the entry of operation `baselineOp`, the operation after the last one whose checkpoint was a solution (a failed first Solve keeps it). Kind: rule state. */
+  baselineOp: number;
+  /** Fields whose liveness flipped in this operation. Kind: operation scratch. */
+  readonly flipped: number[];
+  /** Fields that flipped since the end of the last Solve. Kind: operation scratch. */
+  readonly solveFlips: number[];
+  /** Journal length after the caller's install. Kind: operation scratch. */
+  installMark: number;
+  /** The load data (MODEL lines 92, 411). Kind: rule state. */
+  loadData: ModelValue;
+  /** Places a whole write truncated in this operation; `dropVacatedOriginals` empties it at the end of settle. Kind: operation scratch. */
+  readonly vacated: number[];
+  /** The current operation is a clear verb, which ends every place it vacates with its original (MODEL 86). Kind: operation scratch. */
+  clearing: boolean;
+  /** The current operation runs with automatic writes off. Kind: operation scratch. */
+  manual: boolean;
+  /** Batch nesting depth. Kind: operation scratch. */
+  batchDepth: number;
+  /** Published value at the batch start of each node notified in a batch. Kind: operation scratch. */
+  readonly batchBefore: Map<number, unknown>;
+  /**
+   * The journal: every change an operation makes to persistent state, one entry per index of the parallel columns
+   * `journalKind`, `journalColumn`, `journalAt` and `journalBefore`, appended by `journalWrite` and `journalCall`,
+   * replayed backwards by `replayEntry` when a loop exhausts so that the operation changes nothing. This column holds
+   * each entry's kind (constants/journalKinds); its length is the journal's length. Kind: operation scratch.
+   */
+  readonly journalKind: number[];
+  /** Journal: the column a write entry wrote; `journalUndo` for an entry that restores by a function. Kind: operation scratch. */
+  readonly journalColumn: unknown[][];
+  /** Journal: the index a write entry wrote; the place of its function in `journalUndo` for any other entry. Kind: operation scratch. */
+  readonly journalAt: number[];
+  /** Journal: the earlier value a write entry restores; undefined for any other entry. Kind: operation scratch. */
+  readonly journalBefore: unknown[];
+  /** Journal: the functions of the entries that restore by calling one, in entry order. Kind: operation scratch. */
+  readonly journalUndo: (() => void)[];
+  /** Rule fields whose reading or attachment changed since the last layer, deduped by layer. Kind: operation scratch. */
+  readonly ruleTouched: number[];
+  /** Injection layer counter of the current operation. Kind: operation scratch. */
+  layer: number;
+  /** Load protection (MODEL lines 387, 393): slots with an accepted initial value. Kind: rule state. */
+  readonly protectedSlots: Set<number>;
+  /** Revision counter: one per Solve step. Kind: stamp. */
+  revision: number;
+  /** Operation counter (an operation spans several revisions when defaults fill). Kind: stamp. */
+  operation: number;
+  /** Load scope (MODEL line 391): a derived field with a supplied initial value holds it. Kind: operation scratch. */
+  loading: boolean;
+  /** The queue: occurrences ordered by rank. Kind: operation scratch. */
+  readonly heap: number[];
+  /** Occurrences listed for the commit's rebuild and notification. Kind: operation scratch. */
+  readonly changed: number[];
+  /** Fields that appeared in the current operation. Kind: operation scratch. */
+  readonly appeared: number[];
+  /** The address slots the current operation's write supplied (cleared per operation). Kind: operation scratch. */
+  readonly supplied: Set<number>;
+  /** The containers the commit rebuilds, indexed by containment depth and drained deepest first; each emptied list is kept for the next commit, so a commit allocates no list for a depth an earlier commit reached. Kind: operation scratch. */
+  readonly buckets: number[][];
+  /**
+   * Per container occurrence, the occurrences through which `listRebuilds` reached it in this commit (each once), read by
+   * `refreshTwin` and emptied by `rebuildOutputs` when it drains the container; each emptied list is kept for the next
+   * commit. Kind: operation scratch.
+   */
+  readonly kids: number[][];
+  /** The slots whose stored source the current operation set, in order of first touch (cleared by the caller before each operation). Kind: operation scratch. */
+  readonly sourceTouched: number[];
+  /** The stored source of each touched slot at its first touch, parallel to `sourceTouched`. Kind: operation scratch. */
+  readonly sourceBefore: unknown[];
+  /** Occurrences the last commit published (values and flags). Kind: operation scratch. */
+  lastNotify: readonly number[];
+  /** Free occurrence ranges by template, reused by later instances. Kind: instance structure. */
+  readonly freeRanges: Map<Graph, number[]>;
+  /** Instances retired by the current operation, freed at its commit. Kind: operation scratch. */
+  readonly retiredNow: [Graph, number][];
+  /** The published copy of each stored container element of an array with no item template, by the stored element (never mutated in place), so an unchanged element keeps its published object across builds. Kind: de-duplication mark. */
+  readonly bareCopies: WeakMap<object, unknown>;
+  /** MODEL 84: kept subtrees set aside by an admission of another node type in this operation: the address, the entering occurrence, the node type that held the address at entry, and each set-aside slot with its source and holder as they were before the admission (the address's own first). Kind: operation scratch. */
+  readonly asides: Aside[];
+  /** MODEL 345: the selected checkpoint is the diagnostic readings of a failed first Solve. Kind: operation scratch. */
+  diagnostic: boolean;
+  /** MODEL 65: set when the last write's input held a container that is its own ancestor and was refused. Kind: operation scratch. */
+  refusedInput: boolean;
+  /** MODEL 86: the refusal code of the last array verb (ARRAY_METHOD_ON_NON_ARRAY), else null. Kind: operation scratch. */
+  verbRefusal: string | null;
+}

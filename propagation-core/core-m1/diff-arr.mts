@@ -14,7 +14,7 @@ const same = (a: any, b: any): boolean => {
   return ka.length === Object.keys(b).length && ka.every((k) => k in b && same(a[k], b[k]));
 };
 const H = '/Users/Vincent/Workspace/albatrion-worktrees/verify/packages/canard/schema-form';
-const P = '/Users/Vincent/Workspace/albatrion-union-design/step-engine/mount-merge/core-m1';
+const P = '/Users/Vincent/Workspace/albatrion-union-design/step-engine/arr-merge15/core-m1';
 const { probeEngine, createInstrument } = await import(process.argv[5] ?? `${P}/engine.ts`);
 const instrument = createInstrument?.();
 // Optional sixth argument 'inject' (probe 4 item 6): item leaves carry injectTo rules into their item and outside.

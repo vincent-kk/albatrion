@@ -10,5 +10,5 @@
       "@winglet/common-utils/*": ["../../winglet/common-utils/src/*"], "@winglet/*": ["../../winglet/*"]
     }
   },
-  "files": ["settle/propagation/engine/index.ts", "settle/entries/index.ts", "settle/__tests__/engineContract.frame.test.ts", "settle/publish/utils/delivery/compareDeliveryEmissions.ts"]
+  "files": ["settle/propagation/engine/index.ts", "settle/entries/index.ts", "settle/__tests__/engineContract.frame.test.ts", "settle/publish/utils/delivery/compareEngineEmissions.ts", "harness/compareDeliveryEmissions.mts"]
 }

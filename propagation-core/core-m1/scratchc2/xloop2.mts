@@ -1,5 +1,5 @@
 // Item 1 reduced case 2: a manual write to the loop's total.
-const P = '/Users/Vincent/Workspace/albatrion-union-design/step-engine/mount-merge/core-m1';
+const P = '/Users/Vincent/Workspace/albatrion-union-design/step-engine/arr-merge15/core-m1';
 const { probeEngine } = await import(process.argv[2] ?? `${P}/engine.ts`);
 const { referenceEngine } = await import(`${P}/scratch/refEngine.mts`);
 const term = (i: number) => `((../items)[${i}] === undefined ? 0 : ((../items)[${i}])["price"])`;

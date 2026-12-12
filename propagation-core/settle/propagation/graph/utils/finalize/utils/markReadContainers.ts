@@ -1,0 +1,21 @@
+import type { Graph } from '../../../../types/graph';
+
+/**
+ * The occurrences of `g` that something reads: a read of the graph's own expressions, or an external read of one of its
+ * item or prefix templates (MODEL 212, "Order of evaluation and loops": `b` reads `a` when `a` can affect anything `b`
+ * reads). `finalize` closes the result downwards into produced containers.
+ * @param g - A graph whose reads and templates are compiled.
+ * @returns Per occurrence of `g`, whether a read of `g` or of a template reaches it.
+ */
+export function markReadContainers(g: Graph): boolean[] {
+  const read = new Array<boolean>(g.count).fill(false);
+  for (let id = 0; id < g.count; id++)
+    for (const r of g.reads[id]) if (r < g.count) read[r] = true;
+  for (const T of g.template)
+    if (T !== null)
+      for (const e of T.externals) if (e < g.count) read[e] = true;
+  for (const pre of g.prefix)
+    for (const T of pre ?? [])
+      for (const e of T.externals) if (e < g.count) read[e] = true;
+  return read;
+}

@@ -6,8 +6,8 @@ import type { Report } from '../../../../types/engineContract/operationOutcome';
 import { appendPublicationFailure } from '../../delivery/appendPublicationFailure';
 
 /**
- * Deliver a budget report as the publication's BUDGET_EXCEEDED failure at the call's target (definition table R19:
- * `exceededBudget`, `iterations`, cause `budget`): its members are the participants' addresses, its declarations the
+ * Deliver a budget report as the publication's BUDGET_EXCEEDED failure at the call's target (`exceededBudget`,
+ * `iterations`, cause `budget`): its members are the participants' addresses, its declarations the
  * participants, and for a loop each participant also names its rule's kind (the last segment of its authored address).
  * @param report - A budget report.
  * @param delivery - The publication being assembled.

@@ -6,8 +6,8 @@
 // and with routing the same modules also serve the product's roots.
 import type { Plugin } from 'vite';
 
-const HERE = '/Users/Vincent/Workspace/albatrion-union-design/step-engine/mount-merge/core-m1';
-const ROUTER = '/Users/Vincent/Workspace/albatrion-union-design/step-engine/mount-merge/harness/router.mts';
+const HERE = '/Users/Vincent/Workspace/albatrion-union-design/step-engine/arr-merge15/core-m1';
+const ROUTER = '/Users/Vincent/Workspace/albatrion-union-design/step-engine/arr-merge15/harness/router.mts';
 const REPLACED: [string, string][] = [
   ['/src/core/engine/settle/publish/utils/delivery/markAutomaticSources.ts', `${HERE}/p5/replaced/markAutomaticSources.mts`],
   ['/src/core/engine/blueprint/buildNodes/utils/references/getTemplateKey.ts', `${HERE}/p5/replaced/getTemplateKey.mts`],
@@ -15,10 +15,20 @@ const REPLACED: [string, string][] = [
   // replacement under its absolute path, which resolves to the original for that importer only).
   ...(process.env.P1_ARM === 'old' ? [['/src/core/engine/settle/publish/utils/delivery/compareDeliveryEmissions.ts', `${HERE}/p5/replaced/compareDeliveryEmissions.mts`] as [string, string]] : []),
 ];
-// Payment 1b, the new arm: the contract path's own module at the product path (the new publisher's E7 unit, which
-// keeps the product's decision for product roots). Its imports resolve from its own location.
+// Payment 1b, the new arm: harness/compareDeliveryEmissions.mts at the product path (it picks the refresh decision of
+// the publisher serving each root). Its imports resolve from its own location.
+// Unit H2, the new arm: the product's reference follower resolves to harness/follow/followStepReference.mts (the product
+// follower for product roots, the contract follower for the new engine's), and the copy's attachEngineBinding to the
+// wrapper that follows each attached engine's `operate`. Each replacement imports its original under the absolute path.
 const OWN: [string, string][] = process.env.P1_ARM === 'old' ? [] : [
-  ['/src/core/engine/settle/publish/utils/delivery/compareDeliveryEmissions.ts', '/Users/Vincent/Workspace/albatrion-union-design/step-engine/mount-merge/settle/publish/utils/delivery/compareDeliveryEmissions.ts'],
+  ['/src/core/engine/settle/publish/utils/delivery/compareDeliveryEmissions.ts', '/Users/Vincent/Workspace/albatrion-union-design/step-engine/arr-merge15/harness/compareDeliveryEmissions.mts'],
+  ['/src/core/engine/settle/__tests__/fixtures/followStepReference.ts', '/Users/Vincent/Workspace/albatrion-union-design/step-engine/arr-merge15/harness/follow/followStepReference.mts'],
+  ['/step-engine/arr-merge15/settle/entries/utils/state/attachEngineBinding.ts', '/Users/Vincent/Workspace/albatrion-union-design/step-engine/arr-merge15/harness/follow/attachEngineBinding.mts'],
+  // Unit XE5: the product's reader of a record's load original asks the engine for a root bound to it.
+  ['/src/core/engine/settle/publish/utils/readings/readMountedLoadOriginal.ts', '/Users/Vincent/Workspace/albatrion-union-design/step-engine/arr-merge15/harness/loadOriginal/readMountedLoadOriginal.mts'],
+  // Unit H3: the two product fixtures that read the settlement state, answered from the contract for new-engine roots.
+  ['/src/core/engine/__tests__/fixtures/readEngineSettlement.ts', '/Users/Vincent/Workspace/albatrion-union-design/step-engine/arr-merge15/harness/contractReadings/readEngineSettlement.mts'],
+  ['/src/core/engine/__tests__/fixtures/readEngineCheckpoint.ts', '/Users/Vincent/Workspace/albatrion-union-design/step-engine/arr-merge15/harness/contractReadings/readEngineCheckpoint.mts'],
 ];
 
 export function coreRoute(): Plugin {

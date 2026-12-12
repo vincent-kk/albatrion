@@ -1,6 +1,6 @@
 // Usage (from the verify package dir): node --import tsx defects.mts <a|b|c|d> [engine.ts]
 // Probe C item 7: the four defect checks of the probe core; each prints PASS or FAIL with its numbers.
-const P = '/Users/Vincent/Workspace/albatrion-union-design/step-engine/mount-merge/core-m1';
+const P = '/Users/Vincent/Workspace/albatrion-union-design/step-engine/arr-merge15/core-m1';
 const [which, enginePath] = process.argv.slice(2);
 const { probeEngine } = await import(enginePath ?? `${P}/engine.ts`);
 const { referenceEngine } = await import(`${P}/scratch/refEngine.mts`);

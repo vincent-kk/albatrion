@@ -2,10 +2,10 @@ import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
 
 import type { PropertyDeclaration } from '../../../../blueprint';
 import type { ContributionInput } from '../../../types/engineContract/formInput';
+import { isPlainValueObject } from '../../../utils/readings/isPlainValueObject';
 import type { BuildScope, ChildBinding, ParentBinding } from '../../types/buildScope';
 import { describeContribution } from './describeContribution';
 import { descendGates } from './descendGates';
-import { isRecord } from './utils/isRecord';
 
 /**
  * Describe what the parent's virtual groups declare for one member, as contributions of the member: a group's
@@ -49,7 +49,7 @@ export function describeMemberContributions(
         group,
         perTarget: declaration.ownTypes !== undefined,
         isOwn: false,
-        source: typeof declaration.schema === 'object' && isRecord(declaration.schema.controls) ? declaration.schema.controls : undefined,
+        source: typeof declaration.schema === 'object' && isPlainValueObject(declaration.schema.controls) ? declaration.schema.controls : undefined,
         element: { index, length: node.fields?.length ?? 0 },
       }));
     }

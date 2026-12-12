@@ -48,7 +48,7 @@ export function describeEdge(
   });
   const isConstant = contributions.every(({ gates }) => gates.length === 0);
   edgeSources.set(edge, {
-    node, blueprint: scope.blueprint, ...(child.entry && { entry: child.entry }),
+    node, blueprint: scope.blueprint, ...(child.entry && { entry: child.entry }), ...(child.host && { host: child.host }),
     ...(isConstant && { facets: mergeSchemaFacets(node, scope.blueprint.isAtomic, contributions, true) }),
   });
   return edge;

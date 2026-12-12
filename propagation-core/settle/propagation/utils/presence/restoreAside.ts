@@ -9,13 +9,13 @@ import { setHolder } from './setHolder';
  *
  * @param form - the mounted form; writes stored sources and holders.
  * @param aside - a record made by `admitInstance`; it is not removed from the form here.
- * @param own - whether the address's own holder (the first triple) is restored too.
+ * @param own - whether the address's own holder (the first slot's) is restored too.
  */
 export function restoreAside(form: Form, aside: Aside, own: boolean) {
-  const s = aside.saved;
-  for (let i = s.length - 3; i >= 0; i -= 3) {
-    const slot = s[i] as number;
-    if (!isSame(form.stored[slot], s[i + 1])) setStored(form, slot, s[i + 1]);
-    if (i > 0 || own) setHolder(form, slot, s[i + 2] as number);
+  const { slots, sources, holders } = aside;
+  for (let i = slots.length - 1; i >= 0; i--) {
+    const slot = slots[i];
+    if (!isSame(form.stored[slot], sources[i])) setStored(form, slot, sources[i]);
+    if (i > 0 || own) setHolder(form, slot, holders[i]);
   }
 }

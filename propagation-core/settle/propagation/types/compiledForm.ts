@@ -8,11 +8,11 @@ import type { Graph } from './graph';
 
 /** Presentation flags of a field: the static part its selections state, before any expression. */
 export interface StaticFlags {
-  /** `visible`: true unless a selection states false (conjunction, MODEL 116). */
+  /** `visible`: true unless a selection states false (conjunction, MODEL 38). */
   readonly visible: boolean;
-  /** `readOnly`: true when a selection states it or carries the `readOnly` keyword (disjunction, MODEL 112). */
+  /** `readOnly`: true when a selection states it or carries the `readOnly` keyword (disjunction, MODEL 38). */
   readonly readOnly: boolean;
-  /** `disabled`: true when a selection states it (disjunction, MODEL 116). */
+  /** `disabled`: true when a selection states it (disjunction, MODEL 38). */
   readonly disabled: boolean;
 }
 
@@ -83,8 +83,12 @@ export interface FailureSink {
 export interface CompiledForm {
   /** The finalized graph; fields are occurrences 0..fieldCount-1 in layout preorder. */
   readonly graph: Graph;
-  /** Facts of each field occurrence. */
+  /** Facts of each field occurrence of `graph`. */
   readonly fields: readonly FieldFacts[];
+  /** Facts of each field by its graph (the form's and every item or prefix template) and local occurrence; an item field's `segments` are relative to its item's root. */
+  readonly facts: ReadonlyMap<Graph, readonly FieldFacts[]>;
+  /** Per graph and local field occurrence: whether its subtree, itself included, holds an array field. */
+  readonly arraysBelow: ReadonlyMap<Graph, readonly boolean[]>;
   /** Occurrence of the whole form context. */
   readonly contextSlot: number;
   /** Failures recorded by the compiled formulas. */

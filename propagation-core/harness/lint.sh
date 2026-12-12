@@ -3,7 +3,7 @@
 # (eslint's flat config ignores files outside the package's base path). import/no-unresolved is off because the
 # virtual path's neighbours do not exist in the worktree; every other rule of the config applies.
 V=/Users/Vincent/Workspace/albatrion-worktrees/verify
-P=/Users/Vincent/Workspace/albatrion-union-design/step-engine/mount-merge
+P=/Users/Vincent/Workspace/albatrion-union-design/step-engine/arr-merge15
 cd $V/packages/canard/schema-form
 for f in $(zsh $P/harness/newFiles.sh); do
   rel=src/core/engine/${f#$P/}

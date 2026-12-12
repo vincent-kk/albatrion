@@ -8,8 +8,7 @@ import type { RecordBinding } from '../../../types/recordBinding';
 import { isPlainValueObject } from '../../../../utils/readings/isPlainValueObject';
 
 /**
- * Read an input's emission as its field would show it under the current readings (definition table E7, the shown
- * reading): a non-group field accepts the emission by its reading's `kinds`; a branch reads each named entry through
+ * Read an input's emission as its field would show it under the current readings (the shown reading): a non-group field accepts the emission by its reading's `kinds`; a branch reads each named entry through
  * the live child record of that name, keeping entries no live child reads. The emission is never mutated.
  * @param node - The record the input emitted at.
  * @param emission - The emitted value.

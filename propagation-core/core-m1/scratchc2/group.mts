@@ -1,5 +1,5 @@
 // Item 6 reduced case: a group's derived (V7), its node's liveness (V6), a handler on the group (V9), group listeners (V8).
-const P = '/Users/Vincent/Workspace/albatrion-union-design/step-engine/mount-merge/core-m1';
+const P = '/Users/Vincent/Workspace/albatrion-union-design/step-engine/arr-merge15/core-m1';
 const { probeEngine } = await import(process.argv[2] ?? `${P}/engine.ts`);
 const { referenceEngine } = await import(`${P}/scratch/refEngine.mts`);
 let fired: unknown[] = [];

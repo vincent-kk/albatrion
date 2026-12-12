@@ -2,8 +2,9 @@ import { LEAF } from '../../constants/occurrenceKinds';
 import { THREW } from '../../constants/threw';
 import type { Form } from '../../types/form';
 import { setStored } from '../../utils/cells/setStored';
-import { isSame } from '../../utils/values/isSame';
+import { isSameFact } from '../../utils/values/isSameFact';
 import { verify } from './verify';
+import { journalWrite } from '../../utils/journal/journalWrite';
 
 /**
  * Stores the result of an evaluation that found `d` stale on `c` (MODEL 208, 220, 84). A normal return makes `c`
@@ -18,14 +19,14 @@ import { verify } from './verify';
 export function store(form: Form, d: number, c: unknown[], raw: unknown) {
   if (raw === THREW) {
     if (form.kind[d] === LEAF || form.key[d] === undefined) return;
-    form.journal.push(form.key, d, form.key[d]);
+    journalWrite(form, form.key, d, form.key[d]);
     form.key[d] = undefined;
     return;
   }
-  form.journal.push(form.key, d, form.key[d]);
+  journalWrite(form, form.key, d, form.key[d]);
   form.key[d] = c;
   verify(form, d);
   if (form.kind[d] !== LEAF) return;
   const at = form.slot[d];
-  if (!isSame(raw, form.stored[at])) setStored(form, at, raw);
+  if (!isSameFact(raw, form.stored[at])) setStored(form, at, raw);
 }

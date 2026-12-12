@@ -2,12 +2,13 @@ import type { Form } from '../../types/form';
 import { enqueueReaders } from '../queue/enqueueReaders';
 import { markRuleTouched } from '../queue/markRuleTouched';
 import { readView } from '../readings/readView';
-import { isSame } from '../values/isSame';
+import { isSameFact } from '../values/isSameFact';
 import { listChanged } from './listChanged';
 import { markChanged } from './markChanged';
+import { journalWrite } from '../journal/journalWrite';
 
 /**
- * Set a live leaf field's solved value, journaled; a value `isSame` as the current one changes nothing.
+ * Set a live leaf field's solved value, journaled; a value `isSameFact` as the current one changes nothing.
  * @param form - The form; writes `solved`, and may mark the rule field touched, list the leaf, queue its
  *   container and queue its readers.
  * @param id - A live leaf occurrence id.
@@ -15,13 +16,13 @@ import { markChanged } from './markChanged';
  *   output is unchanged, the write is quiet: it only reaches the commit and queues no reader.
  */
 export function setLeaf(form: Form, id: number, value: unknown) {
-  if (isSame(form.solved[id], value)) return;
+  if (isSameFact(form.solved[id], value)) return;
   // Readers consume the value at the path; a local change that leaves it equal reaches only the commit.
-  const quiet = isSame(
+  const quiet = isSameFact(
     readView(form, id, form.solved[id]),
     readView(form, id, value),
   );
-  form.journal.push(form.solved, id, form.solved[id]);
+  journalWrite(form, form.solved, id, form.solved[id]);
   form.solved[id] = value;
   if (form.tmpl[id].inject[form.local[id]] !== null) markRuleTouched(form, id);
   if (quiet) {

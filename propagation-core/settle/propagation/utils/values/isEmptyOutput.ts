@@ -1,4 +1,5 @@
 import { isEmptyObject } from './isEmptyObject';
+import { isRecord } from './isRecord';
 
 /**
  * Tell whether an output is empty: `''` or an empty array or plain object, which `omitEmpty` leaves out of its
@@ -9,6 +10,5 @@ export function isEmptyOutput(v: unknown): boolean {
   if (v === '') return true;
   if (v === null || typeof v !== 'object') return false;
   if (Array.isArray(v)) return v.length === 0;
-  const proto = Object.getPrototypeOf(v);
-  return (proto === Object.prototype || proto === null) && isEmptyObject(v);
+  return isRecord(v) && isEmptyObject(v);
 }

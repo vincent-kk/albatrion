@@ -3,7 +3,7 @@
 const H = '/Users/Vincent/Workspace/albatrion-worktrees/verify/packages/canard/schema-form';
 const F = `${H}/src/core/engine/__tests__/scale-table/fixtures/scenarios`;
 const { scenarios } = await import(`${F}/scenarios.ts`);
-const { probeEngineUncached } = await import(process.argv[2] ?? '/Users/Vincent/Workspace/albatrion-union-design/step-engine/mount-merge/core-m1/engine.ts');
+const { probeEngineUncached } = await import(process.argv[2] ?? '/Users/Vincent/Workspace/albatrion-union-design/step-engine/arr-merge15/core-m1/engine.ts');
 const w = scenarios['load-defaults'](1024);
 const loads = Number(process.argv[3] ?? 300);
 for (let i = 0; i < 20; i++) probeEngineUncached.create(w.schema, w.initialValue);

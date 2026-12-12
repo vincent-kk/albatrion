@@ -4,7 +4,7 @@
 # Cells: commit, leaf-write, object-write, load-defaults, context-change, subtree-reset at 64 / 256 / 1,024 / 4,096
 # (or the given "<scenario>=<n>" cells). Commit at 64 and 256 run 1,000 operations per slot (earlier under 0.1 ms), as
 # part 1's reruns did. Foreign-process check before and after each cell; an overlapped cell is repeated up to twice.
-D=/Users/Vincent/Workspace/albatrion-union-design/step-engine/mount-merge/core-m1
+D=/Users/Vincent/Workspace/albatrion-union-design/step-engine/arr-merge15/core-m1
 EARLIER=/Users/Vincent/Workspace/albatrion-union-design/step-engine/stage6/bundles/earlier-engine-41c0ce5b0/index.mjs
 mode=$1
 rounds=${2:-5}

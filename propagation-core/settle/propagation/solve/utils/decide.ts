@@ -2,6 +2,7 @@ import { FLAG } from '../../constants/occurrenceKinds';
 import type { Form } from '../../types/form';
 import { markChanged } from '../../utils/cells/markChanged';
 import { relive } from '../../utils/presence/relive';
+import { journalWrite } from '../../utils/journal/journalWrite';
 
 /**
  * Publishes the decision of a flag or gate in the solved state. A flag's change is published at commit; a gate's
@@ -14,14 +15,8 @@ import { relive } from '../../utils/presence/relive';
  */
 export function decide(form: Form, d: number, result: boolean): boolean {
   if (result === form.solved[d]) return false;
-  form.journal.push(
-    form.solved,
-    d,
-    form.solved[d],
-    form.changedAt,
-    d,
-    form.changedAt[d],
-  );
+  journalWrite(form, form.solved, d, form.solved[d]);
+  journalWrite(form, form.changedAt, d, form.changedAt[d]);
   form.solved[d] = result;
   form.changedAt[d] = form.revision;
   if (form.kind[d] === FLAG) markChanged(form, d);

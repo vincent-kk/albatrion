@@ -14,7 +14,7 @@ export {
   K_NUMBER,
   K_OBJECT,
   K_STRING,
-} from './constants/acceptedKinds';
+} from '../utils/kinds/kindBits';
 export {
   NT_ARRAY,
   NT_BOOLEAN,
@@ -50,4 +50,3 @@ export { readOriginal } from './utils/readings/readOriginal';
 export { readOutput } from './utils/readings/readOutput';
 export { readVerbExtent } from './utils/readings/readVerbExtent';
 export { createPropagationEngine } from './engine';
-export type { UnsupportedForm } from './engine';

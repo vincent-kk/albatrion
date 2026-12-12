@@ -2,7 +2,7 @@
 # Probe 6b: one test run. Usage: zsh p6/run.sh <label> <core|base> [paths relative to the package...]
 # Default paths: the behavior group of the unit project (src/core/engine src/__tests__), pr profile (p6/makeConfig.mts).
 # Writes out6d/<label>.json (Vitest JSON), out6d/<label>.log, out6d/instrument-<label>.jsonl, out6d/tables-<label>.md.
-S=/Users/Vincent/Workspace/albatrion-union-design/step-engine/mount-merge/core-m1
+S=/Users/Vincent/Workspace/albatrion-union-design/step-engine/arr-merge15/core-m1
 PKG=/Users/Vincent/Workspace/albatrion-worktrees/verify/packages/canard/schema-form
 label=$1; arm=$2; shift 2
 paths=("$@"); (( ${#paths} == 0 )) && paths=(src/core/engine src/__tests__)

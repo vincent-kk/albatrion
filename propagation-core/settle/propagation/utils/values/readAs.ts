@@ -1,4 +1,4 @@
-import { K_BOOLEAN, K_NUMBER, K_STRING } from '../../constants/acceptedKinds';
+import { K_BOOLEAN, K_NUMBER, K_STRING } from '../../../utils/kinds/kindBits';
 import { isAccepted } from './isAccepted';
 
 const PLAIN_INTEGER = /^\s*-?\d+\s*$/;
@@ -22,17 +22,17 @@ export function readAs(mask: number, v: unknown): unknown {
     return String(v);
   if ((mask & K_NUMBER) !== 0) {
     if (t === 'boolean') return v ? 1 : 0;
-    if (t === 'string') {
+    if (typeof v === 'string') {
       let n: unknown;
       try {
-        n = JSON.parse(v as string);
+        n = JSON.parse(v);
       } catch {
         n = undefined;
       }
       if (
         typeof n === 'number' &&
         Number.isFinite(n) &&
-        (!PLAIN_INTEGER.test(v as string) || Number.isSafeInteger(n))
+        (!PLAIN_INTEGER.test(v) || Number.isSafeInteger(n))
       )
         return n;
     }

@@ -5,7 +5,7 @@ import type { NodeStateFlags } from '../../../../types/state';
 import type { InteractionPair } from '../../../types/engineContract/formEngine';
 
 /**
- * Publish an interaction call on its record (definition table R14, M:383): a patch updates the record's interaction
+ * Publish an interaction call on its record (`FormEngine.setInteraction`, MODEL.md:383): a patch updates the record's interaction
  * state, Edited and Touched taking the pair the engine stored; no patch clears the state and advances the interaction
  * epoch, recording the reveal baseline first when the state held anything.
  * @param node - The record the call addressed.

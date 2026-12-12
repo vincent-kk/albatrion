@@ -6,9 +6,9 @@ import { writeFileSync } from 'node:fs';
 import { Session } from 'node:inspector/promises';
 
 const PKG = '/Users/Vincent/Workspace/albatrion-worktrees/verify/packages/canard/schema-form';
-const P = '/Users/Vincent/Workspace/albatrion-union-design/step-engine/mount-merge/core-m1';
+const P = '/Users/Vincent/Workspace/albatrion-union-design/step-engine/arr-merge15/core-m1';
 const { scenarios } = await import(`${PKG}/src/core/engine/__tests__/scale-table/fixtures/scenarios/scenarios.ts`);
-Object.assign(scenarios, (await import('/Users/Vincent/Workspace/albatrion-union-design/step-engine/mount-merge/core-m1/costScenarios.mts')).costScenarios);
+Object.assign(scenarios, (await import('/Users/Vincent/Workspace/albatrion-union-design/step-engine/arr-merge15/core-m1/costScenarios.mts')).costScenarios);
 const { prepareScenario } = await import(`${PKG}/src/core/engine/__tests__/scale-table/fixtures/scenarios/prepareScenario.ts`);
 const [scenario, sizesText, out, variant, enginePath] = process.argv.slice(2);
 // Optional fourth argument 'uncached': the probe variant that compiles the schema on every create.

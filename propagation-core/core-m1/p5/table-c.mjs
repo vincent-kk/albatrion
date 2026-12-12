@@ -2,8 +2,8 @@
 // probe's three calibration runs (largest distance of any round's ratio from 1), verdict by the plan's rule (a 15-round
 // rerun, when present, decides an inconclusive cell), beside part 1's ratio (probe-core-6d/out5/d).
 import { readFileSync, existsSync } from 'node:fs';
-const d = '/Users/Vincent/Workspace/albatrion-union-design/step-engine/mount-merge/core-m1/out5/d5b';
-const p1 = '/Users/Vincent/Workspace/albatrion-union-design/step-engine/mount-merge/core-m1/out5/d';
+const d = '/Users/Vincent/Workspace/albatrion-union-design/step-engine/arr-merge15/core-m1/out5/d5b';
+const p1 = '/Users/Vincent/Workspace/albatrion-union-design/step-engine/arr-merge15/core-m1/out5/d';
 const read = (f) => (existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : undefined);
 const verdictOf = (m, w) => (m * (1 + w) <= 1.06 ? 'pass' : m * (1 - w) > 1.06 ? 'fail' : 'inconclusive');
 const rows = [];

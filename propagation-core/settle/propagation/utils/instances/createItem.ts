@@ -1,9 +1,8 @@
 import type { Form } from '../../types/form';
-import { copyValue } from '../values/copyValue';
+import { copyLoadData } from '../values/copyLoadData';
 import { activate } from './activate';
 import { installInitial } from './installInitial';
-import { instantiate } from './instantiate';
-import { readItemTemplate } from './readItemTemplate';
+import { instantiateItem } from './instantiateItem';
 
 /**
  * Create a fresh item instance of an array, holding its supplied source and original data; it is not yet live.
@@ -22,17 +21,10 @@ export function createItem(
   original: unknown,
   position: number,
 ): number {
-  const T = readItemTemplate(form, array, position);
-  const map = instantiate(
-    form,
-    T,
-    form.inst[array],
-    array,
-    form.depth[array] + 1,
-  );
+  const map = instantiateItem(form, array, position);
   // (MODEL 411): items nested in a slot created without original data have none either.
   installInitial(form, map[0], value, original !== undefined);
-  form.original[map[0]] = copyValue(original);
-  activate(form, T, map);
+  form.original[map[0]] = copyLoadData(original);
+  activate(form, form.tmpl[map[0]], map);
   return map[0];
 }

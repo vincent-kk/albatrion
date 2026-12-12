@@ -1,7 +1,7 @@
 #!/bin/zsh
 # Usage: zsh runf.sh <tag> <scenario> <sizes> <ops> [earlier] -- probe 5c item 1: prof-g.mts per size, core arm, and
 # the earlier bundle when the fifth argument is "earlier". One process at a time.
-D=/Users/Vincent/Workspace/albatrion-union-design/step-engine/mount-merge/core-m1
+D=/Users/Vincent/Workspace/albatrion-union-design/step-engine/arr-merge15/core-m1
 EARLIER=/Users/Vincent/Workspace/albatrion-union-design/step-engine/stage6/bundles/earlier-engine-41c0ce5b0/index.mjs
 cd /Users/Vincent/Workspace/albatrion-worktrees/verify/packages/canard/schema-form
 for n in ${(s:,:)3}; do

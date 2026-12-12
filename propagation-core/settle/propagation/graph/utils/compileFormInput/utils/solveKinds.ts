@@ -2,7 +2,7 @@ import type { SolvedKinds } from '../../../../types/fieldKinds';
 import type { ContributionInput, Kind } from '../../../../../types/engineContract/formInput';
 
 /**
- * Solve a field's kinds by the type equation (plan-3 section 2, corrections 3 and K4): walk the facets in order; a
+ * Solve a field's kinds by the type equation over its contract facets (`FormInput`): walk the facets in order; a
  * contribution with kinds narrows the established list by intersection, an inferred list is skipped once a list is
  * established, `number` and `integer` meet in `integer`; an empty result is a conflict. Without any typed facet the
  * kinds are the shape's static kinds.

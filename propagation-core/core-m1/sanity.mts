@@ -1,7 +1,7 @@
 // Usage (from the verify schema-form package dir): node --import tsx sanity.mts
 // Shows that the scenario comparisons are not vacuous: the observed values move in both engines.
 const H = '/Users/Vincent/Workspace/albatrion-worktrees/verify/packages/canard/schema-form';
-const P = '/Users/Vincent/Workspace/albatrion-union-design/step-engine/mount-merge/core-m1';
+const P = '/Users/Vincent/Workspace/albatrion-union-design/step-engine/arr-merge15/core-m1';
 const { loadArm } = await import(`${H}/bench/alternating/utils/loadArm.ts`);
 const { scenarios } = await import(`${H}/src/core/engine/__tests__/scale-table/fixtures/scenarios/scenarios.ts`);
 const { probeEngine } = await import(`${P}/engine.ts`);

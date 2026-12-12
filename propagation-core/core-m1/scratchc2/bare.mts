@@ -1,5 +1,5 @@
 // Item 8 reduced case: a bare array (no items) with undeclared content of every kind.
-const P = '/Users/Vincent/Workspace/albatrion-union-design/step-engine/mount-merge/core-m1';
+const P = '/Users/Vincent/Workspace/albatrion-union-design/step-engine/arr-merge15/core-m1';
 const { probeEngine } = await import(process.argv[2] ?? `${P}/engine.ts`);
 const { referenceEngine } = await import(`${P}/scratch/refEngine.mts`);
 const schema = { type: 'object', properties: { arr: { type: 'array' }, n: { type: 'number', controls: { derived: '(../arr)["length"]' } },

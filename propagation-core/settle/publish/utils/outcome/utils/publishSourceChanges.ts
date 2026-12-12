@@ -4,7 +4,7 @@ import type { SourceChange } from '../../../../types/engineContract/operationOut
 import type { RecordBinding } from '../../../types/recordBinding';
 
 /**
- * Publish the source changes of an outcome (definition table R24): each changed record's path joins the publication's
+ * Publish the source changes of an outcome (`SettledOutcome.sourceChanges`): each changed record's path joins the publication's
  * changed sources and its record the changed records; an `addressed` change takes the call's write kind, an
  * `automatic` one the automatic kind, an unattributed one no kind.
  * @param binding - The root's binding.

@@ -38,8 +38,8 @@ const chainedDefaults = {
     k < 31 ? { type: 'number', default: k, controls: { active: `../f${k + 1} !== 99` } } : { type: 'number', default: k }])) },
 };
 // Item 3c: the probe takes the host's `if` predicate; the same function the differentials give both arms.
-(await import('/Users/Vincent/Workspace/albatrion-union-design/step-engine/mount-merge/core-m1/engine.ts')).setConditionPredicate(
-  (await import('/Users/Vincent/Workspace/albatrion-union-design/step-engine/mount-merge/core-m1/scratchc/predicate.mts')).predicate);
+(await import('/Users/Vincent/Workspace/albatrion-union-design/step-engine/arr-merge15/core-m1/engine.ts')).setConditionPredicate(
+  (await import('/Users/Vincent/Workspace/albatrion-union-design/step-engine/arr-merge15/core-m1/scratchc/predicate.mts')).predicate);
 /** C2 item 1: K items { price, percent }; total sums the K positions' prices; percent reads its price and total. */
 const crossItems = (K: number) => ({
   items: { type: 'array', items: { type: 'object', properties: {

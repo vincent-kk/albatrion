@@ -2,7 +2,7 @@
 # Payment 1, check C3: one whole-group run (unit project, behavior group, pr profile). Usage: zsh run.sh <label> <new|old>
 # Writes out/<label>.json, out/<label>.log, out/instrument-<label>.jsonl, out/tables-<label>.md (distance against
 # probe 6's hook-off baseline out6d/base.json).
-S=/Users/Vincent/Workspace/albatrion-union-design/step-engine/mount-merge
+S=/Users/Vincent/Workspace/albatrion-union-design/step-engine/arr-merge15
 PKG=/Users/Vincent/Workspace/albatrion-worktrees/verify/packages/canard/schema-form
 label=$1; arm=$2
 mkdir -p $S/out $S/core-m1/out6

@@ -1,5 +1,6 @@
-import { SOURCE } from '../../constants/journalMarkers';
+import { SOURCE } from '../../constants/journalKinds';
 import type { Form } from '../../types/form';
+import { journalCall } from '../journal/journalCall';
 
 /**
  * Keep a slot's stored source as it was at the operation's first touch, before it is overwritten.
@@ -13,15 +14,11 @@ export function markSource(form: Form, at: number) {
   // A failed operation leaves the stamp and the list as they were (journaled like every persistent write).
   {
     const previous = form.sourceAt[at];
-    form.journal.push(
-      SOURCE,
-      () => {
+    journalCall(form, SOURCE, () => {
         form.sourceAt[at] = previous;
         form.sourceTouched.pop();
         form.sourceBefore.pop();
-      },
-      0,
-    );
+      });
   }
   form.sourceAt[at] = form.operation;
   form.sourceTouched.push(at);

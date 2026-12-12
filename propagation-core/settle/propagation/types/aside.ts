@@ -6,6 +6,10 @@ export interface Aside {
   entering: number;
   /** Node type that held the address at operation entry. */
   entry: number;
-  /** [slot, source, holder] triples as before the admission, the address's own first. */
-  saved: unknown[];
+  /** The set-aside slots in recording order, the address's own first; `sources` and `holders` are parallel to it. */
+  readonly slots: number[];
+  /** Stored source of each slot of `slots` before the admission. */
+  readonly sources: unknown[];
+  /** Holder of each slot of `slots` before the admission: a node type, -1 when none. */
+  readonly holders: number[];
 }

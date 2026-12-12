@@ -34,7 +34,7 @@ export function writeGroup(
   for (let i = 0; i < names.length; i++) {
     let target = findLiveChild(form, up, names[i]);
     if (target < 0) target = m[T.childByKey[form.local[up]]!.get(names[i])![0]];
-    const v = value === undefined ? undefined : (value as unknown[])[i];
+    const v = value === undefined ? undefined : value[i];
     if (isDeepSame(v, readOutput(form, target)) && !isMisfit(form, target))
       continue;
     writes.push([target, v]);

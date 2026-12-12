@@ -21,6 +21,8 @@ export interface EdgeSource {
   readonly blueprint: Blueprint;
   /** The child entry the edge binds; absent for the root and for item and prefix positions. */
   readonly entry?: BlueprintChildEntry;
+  /** The array template of an item or prefix position; `readEntry` builds the position's entry from it. */
+  readonly host?: BlueprintNode;
   /**
    * The edge's merged facets when none of its contributions carries a gate: every contribution is then selected
    * whenever the edge is live, so the merge is a fact of the layout, made once when the edge is described. Absent when

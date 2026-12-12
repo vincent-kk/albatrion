@@ -2,7 +2,7 @@ import type { StaticFlags } from '../../../../types/compiledForm';
 import type { ContributionInput } from '../../../../../types/engineContract/formInput';
 
 /**
- * Read the static part of a field's presentation flags from its facets (MODEL 112, 116): `visible` starts true and
+ * Read the static part of a field's presentation flags from its facets (MODEL 38): `visible` starts true and
  * joins stated booleans by conjunction; `readOnly` and `disabled` start false and join by disjunction, and the
  * `readOnly` keyword joins `readOnly`. Expression flags are not read here; they are occurrences of their own.
  * @param facets - Facet contributions of the field.

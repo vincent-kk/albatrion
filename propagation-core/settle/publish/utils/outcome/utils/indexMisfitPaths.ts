@@ -6,8 +6,8 @@ import type { FieldNodeRecord, FieldNodeRuntime } from '../../../../../record';
 import { PathKeyedMap } from '../../../../../utils/pathIndex/PathKeyedMap';
 
 /**
- * Index the runtime's misfit paths by every ancestor path that holds them (definition table R21: `misfitsMemo`, read
- * by the misfits getter): the root lists every misfit path in sorted order, each other ancestor its own descendants;
+ * Index the runtime's misfit paths by every ancestor path that holds them (`misfitsMemo`, read by the misfits
+ * getter): the root lists every misfit path in sorted order, each other ancestor its own descendants;
  * with no misfit path the root lists none. The index is rebuilt only when the path set changed since the last build;
  * an unchanged empty index takes the current commit number.
  * @param runtime - The root's runtime; sets `misfitsMemo` and `misfitsMemoBuild`.

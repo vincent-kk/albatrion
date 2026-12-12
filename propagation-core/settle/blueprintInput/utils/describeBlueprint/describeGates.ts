@@ -3,7 +3,6 @@ import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
 import type { BlueprintGate } from '../../../../blueprint';
 import type { GateInput } from '../../../types/engineContract/formInput';
 import type { BuildScope } from '../../types/buildScope';
-import { gateSources } from '../sources/gateSources';
 import { describeGateCondition } from './describeGateCondition';
 import { readHost } from './readHost';
 
@@ -40,7 +39,6 @@ export function describeGates(
       prerequisites: Object.freeze(clauses.map(bind)),
       condition: describeGateCondition(scope, gate),
     });
-    gateSources.set(described, gate);
     bound.set(gate, described);
     return described;
   };

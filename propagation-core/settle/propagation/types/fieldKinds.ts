@@ -8,7 +8,7 @@ export interface SolvedKinds {
   readonly conflict?: ContributionInput;
 }
 
-/** A field's kinds read as a node type: the kind bits, the bits without null, and whether the field is an object. */
+/** A field's kinds read as a node type: the kind bits, the bits without null (`K_ARRAY` alone for an array), and whether the field is an object. */
 export interface FieldKindBits {
   /** Accepted kinds as `K_*` bits, null included. */
   readonly mask: number;

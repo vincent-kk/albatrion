@@ -11,14 +11,19 @@ const MODULES = [
   // Probe 5c R4 (item 2b): the template key's single-input path.
   '/src/core/engine/blueprint/buildNodes/utils/references/getTemplateKey.ts',
 ];
-// Payment 1b: the contract path's own refresh unit at the product module's path (product roots keep the product's).
-const OWN = new URL('../settle/publish/utils/delivery/compareDeliveryEmissions.ts', import.meta.url).href;
+// Payment 1b: harness/compareDeliveryEmissions.mts at the product module's path (product roots keep the product's).
+const OWN = new URL('./compareDeliveryEmissions.mts', import.meta.url).href;
+// Unit XE5: harness/loadOriginal/readMountedLoadOriginal.mts at the product reader's path (it asks the engine for a
+// root bound to it and runs the product's own reader otherwise).
+const LOAD_ORIGINAL = new URL('./loadOriginal/readMountedLoadOriginal.mts', import.meta.url).href;
 const originalOf = new Map();
 export async function resolve(specifier, context, next) {
   const parent = context.parentURL && originalOf.get(context.parentURL);
   const result = await next(specifier, parent ? { ...context, parentURL: parent } : context);
   if (result.url.endsWith('/src/core/engine/settle/publish/utils/delivery/compareDeliveryEmissions.ts') && context.parentURL !== OWN)
     return { ...result, url: OWN, shortCircuit: true };
+  if (result.url.endsWith('/src/core/engine/settle/publish/utils/readings/readMountedLoadOriginal.ts') && context.parentURL !== LOAD_ORIGINAL)
+    return { ...result, url: LOAD_ORIGINAL, shortCircuit: true };
   if (result.url.endsWith('/src/core/engine/settle/entries/index.ts') && context.parentURL && context.parentURL.endsWith('/src/core/engine/settle/index.ts'))
     return { ...result, url: ENTRIES, shortCircuit: true };
   const module = MODULES.find((m) => result.url.endsWith(m));

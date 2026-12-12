@@ -1,6 +1,7 @@
-import { ASIDE } from '../../constants/journalMarkers';
+import { ASIDE } from '../../constants/journalKinds';
 import type { Form } from '../../types/form';
 import { restoreAside } from './restoreAside';
+import { journalCall } from '../journal/journalCall';
 
 /**
  * Give the entry node type, admitted again at an address in this operation, back what an intermediate admission set
@@ -16,6 +17,6 @@ export function takeBackAside(form: Form, at: number) {
     if (aside.at !== at) continue;
     restoreAside(form, aside, false);
     form.asides.splice(k, 1);
-    form.journal.push(ASIDE, () => form.asides.splice(k, 0, aside), 0);
+    journalCall(form, ASIDE, () => form.asides.splice(k, 0, aside));
   }
 }

@@ -6,7 +6,7 @@
 // and with routing the same modules also serve the product's roots.
 import type { Plugin } from 'vite';
 
-const HERE = '/Users/Vincent/Workspace/albatrion-union-design/step-engine/mount-merge/core-m1';
+const HERE = '/Users/Vincent/Workspace/albatrion-union-design/step-engine/arr-merge15/core-m1';
 const ROUTER = `${HERE}/p6/router.mts`;
 const REPLACED: [string, string][] = [
   ['/src/core/engine/settle/publish/utils/delivery/markAutomaticSources.ts', `${HERE}/p5/replaced/markAutomaticSources.mts`],

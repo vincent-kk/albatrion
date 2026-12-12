@@ -1,0 +1,46 @@
+import type { FieldNodeRecord, MisfitRecord, Publication } from '../../../../../record';
+import type { FieldNodeWriteKind } from '../../../../../types/value';
+import type { FormEngine, OccurrenceRef } from '../../../../types/engineContract/formEngine';
+import type { MisfitNotice } from '../../../../types/engineContract/operationOutcome';
+import type { PublishedLifetimes } from '../../../types/publishedLifetimes';
+import type { RecordBinding } from '../../../types/recordBinding';
+import { createMisfitWarning } from './publishRecordWarnings/createMisfitWarning';
+import { queueNonJsonWarning } from './publishRecordWarnings/queueNonJsonWarning';
+
+/**
+ * Publish the warnings of the records this outcome installed, one pass per record in installation order, as the product
+ * does per candidate (`publishMisfitReadings.ts:62-145`): a record's MISFIT warning (from its notice), then its
+ * NON_JSON_WHOLE_VALUE warning. A notice whose lifetime installed no reading gives its warning after the pass, in notice
+ * order.
+ * @param binding - The root's binding.
+ * @param published - The records and readings this outcome installed, in the order they were installed.
+ * @param engine - The engine; its readings at the outcome's boundary.
+ * @param notices - The outcome's misfit notices.
+ * @param kind - The call's write kind, the origin of a `write` notice.
+ * @param delivery - The publication being assembled.
+ * @returns The MISFIT warnings, in the order they were published.
+ */
+export function publishRecordWarnings<Self extends FieldNodeRecord<Self>>(binding: RecordBinding<Self>, published: PublishedLifetimes<Self>, engine: FormEngine,
+  notices: readonly MisfitNotice[], kind: FieldNodeWriteKind, delivery: Publication<Self>): MisfitRecord[] {
+  const runtime = delivery.root.runtime;
+  const pending = new Map<OccurrenceRef, MisfitNotice>();
+  for (const notice of notices) pending.set(notice.ref, notice);
+  const warnings: MisfitRecord[] = [];
+  for (let index = 0; index < published.nodes.length; index++) {
+    const node = published.nodes[index];
+    const ref = pending.size ? binding.refs.get(node) : undefined;
+    const notice = ref === undefined ? undefined : pending.get(ref);
+    if (notice) {
+      pending.delete(notice.ref);
+      pushWarning(warnings, createMisfitWarning(notice, binding, engine, kind, runtime));
+    }
+    queueNonJsonWarning(node, published.readings[index], delivery);
+  }
+  for (const notice of pending.values()) pushWarning(warnings, createMisfitWarning(notice, binding, engine, kind, runtime));
+  return warnings;
+}
+
+/** Keep a created warning. */
+function pushWarning(warnings: MisfitRecord[], warning: MisfitRecord | undefined): void {
+  if (warning) warnings.push(warning);
+}

@@ -1,7 +1,7 @@
 #!/bin/zsh
 # Payment 1c: harness/lint.sh's rule set on newFiles.sh's list plus the files of the default fill unit and of this unit.
 V=/Users/Vincent/Workspace/albatrion-worktrees/verify
-P=/Users/Vincent/Workspace/albatrion-union-design/step-engine/mount-merge
+P=/Users/Vincent/Workspace/albatrion-union-design/step-engine/arr-merge15
 S=$P/settle
 cd $V/packages/canard/schema-form
 for f in $(zsh $P/harness/newFiles.sh) $S/propagation/react/utils/fillWaitingDefaults/**/*.ts $S/propagation/react/utils/compareMergeOrder.ts $S/propagation/settle/utils/popLowestRank.ts(N) $S/propagation/utils/queue/*.ts(N) \

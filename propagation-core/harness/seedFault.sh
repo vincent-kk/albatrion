@@ -1,7 +1,7 @@
 #!/bin/bash
 # Payment 1, item 5: one seeded fault in the computing part, the contract suite run on it, the file restored.
 # Usage: seedFault.sh <name> <file under settle/propagation/engine/utils/createPropagationEngine/utils> <perl expression>
-P=/Users/Vincent/Workspace/albatrion-union-design/step-engine/mount-merge
+P=/Users/Vincent/Workspace/albatrion-union-design/step-engine/arr-merge15
 NAME=$1; FILE=$P/settle/propagation/engine/utils/createPropagationEngine/utils/$2; EXPR=$3
 mkdir -p $P/out/faults
 cp "$FILE" "$P/out/faults/$NAME.backup"

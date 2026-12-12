@@ -17,7 +17,7 @@ const { prepareScenario } = await import(
 const { scenarios } = await import(
   `${H}/src/core/engine/__tests__/scale-table/fixtures/scenarios/scenarios.ts`
 );
-Object.assign(scenarios, (await import('/Users/Vincent/Workspace/albatrion-union-design/step-engine/mount-merge/core-m1/costScenarios.mts')).costScenarios);
+Object.assign(scenarios, (await import('/Users/Vincent/Workspace/albatrion-union-design/step-engine/arr-merge15/core-m1/costScenarios.mts')).costScenarios);
 
 const [earlierPath, rebuiltPath, scenario, sizeText, roundsText, out] = process.argv.slice(2);
 const size = Number(sizeText);
@@ -27,7 +27,7 @@ if (!collect) throw new Error('--expose-gc required');
 
 const arms = [
   await loadArm({ name: 'earlier', path: earlierPath }),
-  { name: 'rebuilt', path: '/Users/Vincent/Workspace/albatrion-union-design/step-engine/mount-merge/core-m1/engine.ts', sha256: 'probe-source', engine: (await import(process.argv[9] ?? '/Users/Vincent/Workspace/albatrion-union-design/step-engine/mount-merge/core-m1/engine.ts'))[rebuiltPath === 'uncached' ? 'probeEngineUncached' : 'probeEngine'] },
+  { name: 'rebuilt', path: '/Users/Vincent/Workspace/albatrion-union-design/step-engine/arr-merge15/core-m1/engine.ts', sha256: 'probe-source', engine: (await import(process.argv[9] ?? '/Users/Vincent/Workspace/albatrion-union-design/step-engine/arr-merge15/core-m1/engine.ts'))[rebuiltPath === 'uncached' ? 'probeEngineUncached' : 'probeEngine'] },
 ];
 const settle = arms.find(({ engine }) => engine.settle)?.engine.settle;
 

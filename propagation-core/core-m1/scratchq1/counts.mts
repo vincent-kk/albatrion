@@ -6,9 +6,11 @@ import { writeFileSync } from 'node:fs';
 import { Session } from 'node:inspector/promises';
 
 const PKG = '/Users/Vincent/Workspace/albatrion-worktrees/verify/packages/canard/schema-form';
-const P = '/Users/Vincent/Workspace/albatrion-union-design/step-engine/mount-merge/core-m1';
+const P = '/Users/Vincent/Workspace/albatrion-union-design/step-engine/arr-merge15/core-m1';
 const { scenarios } = await import(`${PKG}/src/core/engine/__tests__/scale-table/fixtures/scenarios/scenarios.ts`);
-Object.assign(scenarios, (await import('/Users/Vincent/Workspace/albatrion-union-design/step-engine/mount-merge/core-m1/costScenarios.mts')).costScenarios);
+Object.assign(scenarios, (await import('/Users/Vincent/Workspace/albatrion-union-design/step-engine/arr-merge15/core-m1/costScenarios.mts')).costScenarios);
+// Payment 2, unit AH: the array verb scenarios (`arr-<verb>-m<m>-s<F0>`).
+Object.assign(scenarios, (await import('/Users/Vincent/Workspace/albatrion-union-design/step-engine/arr-merge15/harness/arrayScenarios.mts')).arrayScenarios);
 const { prepareScenario } = await import(`${PKG}/src/core/engine/__tests__/scale-table/fixtures/scenarios/prepareScenario.ts`);
 const [scenario, sizesText, out, variant, enginePath] = process.argv.slice(2);
 // Optional fourth argument: `uncached` (the probe variant that compiles the schema on every create) or `source`: the
@@ -16,7 +18,7 @@ const [scenario, sizesText, out, variant, enginePath] = process.argv.slice(2);
 // (engine, publisher, entries; the symlinked core-m1/propagation resolves there) and in the product publish functions.
 const probeEngine = variant === 'source' ? (await import(`${P}/p5/sourceArm.mts`)).sourceArm('core').engine
   : (await import(enginePath ?? `${P}/engine.ts`))[variant === 'uncached' ? 'probeEngineUncached' : 'probeEngine'];
-const counted = (url: string) => url.includes('/core-m1/') || url.includes('/step-engine/mount-merge/settle/') || url.includes('/src/core/engine/settle/publish/');
+const counted = (url: string) => url.includes('/core-m1/') || url.includes('/step-engine/arr-merge15/settle/') || url.includes('/src/core/engine/settle/publish/');
 const session = new Session();
 session.connect();
 await session.post('Profiler.enable');

@@ -1,17 +1,15 @@
 import type { FieldNodeRecord } from '../../../../record';
 import { describeBlueprint } from '../../../blueprintInput';
 import { createPropagationEngine } from '../../../propagation';
-import type { OperationInput } from '../../../types/engineContract/formEngine';
 import type { EngineBinding } from '../../types/engineBinding';
 
 /**
- * Create the engine of a root from its blueprint's `FormInput`, bind the root record to the root lifetime and operate
- * the mount (a load of scope `mount`), holding its outcome unpublished: an attachment publishes nothing, as the
- * product's store attaches at any first entry (attachRecordSettlement.ts:13-32); the mount entry publishes it alone,
- * any other entry with its own operation's outcome.
- * @param root - The root record; its runtime's settlement state becomes the binding and its load snapshot the original.
- * @param value - The mount's load data.
- * @returns The binding, holding the mount.
+ * Create the engine of a root from its blueprint's `FormInput` and bind the root record to the root lifetime. Attaching
+ * binds and operates nothing: the first operation is the caller's, with the caller's options, as the product's store
+ * attaches with an empty store and runs no operation (attachRecordSettlement.ts:20-23, createSettlementState.ts:24-37).
+ * @param root - The root record; its runtime's settlement state becomes the binding.
+ * @param value - The engine's initial data: the first mount's load data, or the runtime's load snapshot.
+ * @returns The binding.
  * @throws Error naming the first unsupported feature when the form is outside the engine's scope
  */
 export function attachEngineBinding<Self extends FieldNodeRecord<Self>>(root: Self, value: unknown): EngineBinding<Self> {
@@ -24,9 +22,5 @@ export function attachEngineBinding<Self extends FieldNodeRecord<Self>>(root: Se
   };
   runtime.settlementState = state;
   runtime.refuseSettlementCallbackWrite = (path) => engine.refuseCallbackWrite(path);
-  const input: OperationInput = { kind: 'load', scope: 'mount', value };
-  const outcome = engine.operate(input, { disableAutomaticWrites: false, unsetOnInactive: runtime.unsetOnInactive === true, resolvers: [] });
-  runtime.loadSnapshot = engine.readOriginal(engine.rootRef);
-  if (outcome.kind === 'settled') state.heldMount = { input, outcome };
   return state;
 }

@@ -7,14 +7,14 @@
 import { writeFileSync } from 'node:fs';
 
 const H = '/Users/Vincent/Workspace/albatrion-worktrees/verify/packages/canard/schema-form';
-const { loadArm } = await import(`${H}/bench/alternating/utils/loadArm.ts`);
+const { loadBundleArm: loadArm } = await import('./loadBundleArm.mts');
 const { prepareComparison } = await import(`${H}/bench/alternating/utils/prepareComparison.ts`);
 const { measureRound } = await import(`${H}/bench/alternating/utils/measureRound.ts`);
 const { sourceArm } = await import('../p5/sourceArm.mts');
 // Probe 6b check D: the probe's cost scenarios (active-toggle, branch-switch, object-item-insert...) merged into the
 // harness's scenario map at runtime, as driver.mts does (no harness file changes).
 const { scenarios } = await import(`${H}/src/core/engine/__tests__/scale-table/fixtures/scenarios/scenarios.ts`);
-Object.assign(scenarios, (await import('/Users/Vincent/Workspace/albatrion-union-design/step-engine/mount-merge/core-m1/costScenarios.mts')).costScenarios);
+Object.assign(scenarios, (await import('/Users/Vincent/Workspace/albatrion-union-design/step-engine/arr-merge15/core-m1/costScenarios.mts')).costScenarios);
 
 const [earlierPath, armKind, scenario, sizeText, roundsText, out] = process.argv.slice(2);
 const size = Number(sizeText);

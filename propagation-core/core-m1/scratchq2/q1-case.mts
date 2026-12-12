@@ -1,5 +1,5 @@
 // Q1 reduced case: a gate that throws (member access on undefined), then a write outside its reads.
-const P = '/Users/Vincent/Workspace/albatrion-union-design/step-engine/mount-merge/core-m1';
+const P = '/Users/Vincent/Workspace/albatrion-union-design/step-engine/arr-merge15/core-m1';
 const E = await import(process.argv[2] ?? `${P}/engine.ts`);
 const schema = { type: 'object', properties: { x: { type: 'object', properties: { y: { type: 'number' } } }, s: { type: 'number' },
   g: { type: 'number', controls: { active: '((../x)["y"])["z"] === 1' } } } };

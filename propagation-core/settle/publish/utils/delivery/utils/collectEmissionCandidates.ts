@@ -4,7 +4,7 @@ import type { RecordBinding } from '../../../types/recordBinding';
 import { releaseHeldInputEmission } from '../releaseHeldInputEmission';
 
 /**
- * Collect the emissions a delivery screens, by live lifetime (definition table E7): the held emissions, except those of
+ * Collect the emissions a delivery screens, by live lifetime: the held emissions, except those of
  * a record that entered in this delivery (released), then this delivery's emissions of live inputs, the last per input;
  * an emission whose record no longer publishes a live lifetime is dropped and its held entry released.
  * @param context - The completed delivery.
@@ -31,7 +31,9 @@ export function collectEmissionCandidates<Self extends FieldNodeRecord<Self>>(co
       if (previous) releaseHeldInputEmission(held, previous);
       continue;
     }
-    candidates.set(ref, [...(candidates.get(ref) ?? []), emission]);
+    const emissions = candidates.get(ref);
+    if (emissions) emissions.push(emission);
+    else candidates.set(ref, [emission]);
   }
   return candidates;
 }

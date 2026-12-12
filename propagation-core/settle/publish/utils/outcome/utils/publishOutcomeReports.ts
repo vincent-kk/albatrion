@@ -9,7 +9,7 @@ import { publishBudgetFailure } from './publishBudgetFailure';
 const MESSAGES: Readonly<Record<string, string>> = { derived: 'Derive expression failed at ', flag: 'State key expression failed at ' };
 
 /**
- * Deliver an outcome's reports in their order (definition table R19; codes NON_JSON_WHOLE_VALUE and EXPRESSION_THREW):
+ * Deliver an outcome's reports in their order (`SettledOutcome.reports`; codes NON_JSON_WHOLE_VALUE and EXPRESSION_THREW):
  * a refused value warns at its address; a formula failure becomes the publication's failure at its host, carrying its
  * cause, host path and authored address; a budget report becomes the publication's budget failure. Reports of other
  * kinds do not arise in the compiled scope and are refused.

@@ -6,9 +6,9 @@ import type { RecordBinding } from '../../../../types/recordBinding';
 import { isSameEffectiveSchema } from '../../../record/isSameEffectiveSchema';
 
 /**
- * Install a reading's schema facts on its record (definition table R10 and the selected declaration identities) when
+ * Install a reading's schema facts on its record (`describeSchema` and `readDeclarationIds` of its `SchemaSite`) when
  * its selection differs from the reading installed last (edge, selections or kinds by identity): the effective schema,
- * the held envelope kept while equal in content (correction 14), and the identities. Both follow the selection, not the
+ * the held envelope kept while equal in content, and the identities. Both follow the selection, not the
  * reading's values, which is why they are a step of their own. One memo entry per edge holds both facts: the
  * identities are kept while the selection list is the same object, the schema while the kinds are too.
  * @param node - The record bound to the reading's lifetime.

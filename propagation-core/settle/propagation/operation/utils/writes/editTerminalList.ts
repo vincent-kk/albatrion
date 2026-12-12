@@ -1,4 +1,4 @@
-import { K_ARRAY, K_OBJECT } from '../../../constants/acceptedKinds';
+import { K_ARRAY, K_OBJECT } from '../../../../utils/kinds/kindBits';
 import { LEAF, OBJECT } from '../../../constants/occurrenceKinds';
 import type { Form } from '../../../types/form';
 import { refuseUnsupported } from '../../../utils/errors/refuseUnsupported';

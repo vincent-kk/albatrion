@@ -4,7 +4,7 @@ import type { RecordBinding } from '../../types/recordBinding';
 
 /**
  * Tell whether a root's settlement state is a contract engine's binding (the engine and the root's records), as
- * opposed to the product engine's store: the two publishers serve their own roots (plan-3 section 7).
+ * opposed to the product engine's store: each root is served wholly by one engine and its own publisher.
  * @param state - A runtime's settlement state.
  * @returns A type guard.
  */

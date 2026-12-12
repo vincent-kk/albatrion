@@ -1,0 +1,29 @@
+import type { Form } from '../../types/form';
+import { markChanged } from '../cells/markChanged';
+import { setStored } from '../cells/setStored';
+import { isRecord } from '../values/isRecord';
+
+/**
+ * Store an object's source and mark it changed when its extras or whole reading change. An accepted non-plain
+ * object reads as itself (MODEL 140), so installing or replacing one requires a rebuild even if no child changes.
+ * @param form - The mounted form; journals the source and marks the live object for recomputation and commit.
+ * @param id - The occurrence receiving the object source.
+ * @param value - The source to store.
+ * @param hasChangedExtras - Whether the write replaces the object's undeclared keys.
+ */
+export function setObjectSource(form: Form, id: number, value: unknown, hasChangedExtras = false): void {
+  const slot = form.slot[id];
+  const before = form.stored[slot];
+  setStored(form, slot, value);
+  if (form.live[id] && (hasChangedExtras || (before !== value && (isOpaqueObject(before) || isOpaqueObject(value)))))
+    markChanged(form, id);
+}
+
+/**
+ * Identify a value an object field reads whole.
+ * @param value - The stored source of an object field.
+ * @returns True for a non-plain object other than an array.
+ */
+function isOpaqueObject(value: unknown): boolean {
+  return value !== null && typeof value === 'object' && !Array.isArray(value) && !isRecord(value);
+}

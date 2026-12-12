@@ -1,5 +1,5 @@
 // Item 4 reduced cases: an object moving into a position of another object template; a value shifting into a prefix place.
-const P = '/Users/Vincent/Workspace/albatrion-union-design/step-engine/mount-merge/core-m1';
+const P = '/Users/Vincent/Workspace/albatrion-union-design/step-engine/arr-merge15/core-m1';
 const { probeEngine } = await import(`${P}/engine.ts`);
 const { referenceEngine } = await import(`${P}/scratch/refEngine.mts`);
 const prefix = [{ type: 'number' }, { type: 'string' }, { type: 'object', properties: { k: { type: 'number' }, j: { type: 'number', controls: { derived: '../k + 1' } } } }];

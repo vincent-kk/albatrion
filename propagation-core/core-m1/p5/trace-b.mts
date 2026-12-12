@@ -12,7 +12,9 @@ const { buildFieldNodeTree } = await import(`${PKG}/src/core/surface/utils/bindi
 const { mountFieldNode } = await import(`${PKG}/src/core/surface/utils/binding/mountFieldNode.ts`);
 const { setContext } = await import(`${PKG}/src/core/surface/runtime/setContext.ts`);
 
-const [seedText, opsText, out] = process.argv.slice(2);
+// A 4th argument `options` records every notification's options (all fields) beside its path and type; without it the
+// line keeps the two-field form of the kept product traces (core-m1/out5) that p5/runa.sh compares with.
+const [seedText, opsText, out, eventFields] = process.argv.slice(2);
 // Probe 5b check A: p5/replaced/sameIdentity.mts runs the structural comparison beside the identity test and counts.
 const identity = ((globalThis as any).__p5identity = { checks: 0, mismatches: 0, cases: [] as unknown[] });
 // Probe 5c check A: p5/compileBlueprint.mts computes the full merge beside each reused Blueprint record and counts.
@@ -131,7 +133,7 @@ const contextValue = () => ({ k: pick([0, 1, 3, 5]), ro: chance(0.5), ...(chance
 const enc = (v: unknown): unknown => JSON.parse(JSON.stringify(v, (_k, x) =>
   x === undefined ? '§undef' : typeof x === 'number' && (Number.isNaN(x) || !Number.isFinite(x)) ? `§${x}` : Object.is(x, -0) ? '§-0' : x) ?? '"§undef"');
 const lines: string[] = [];
-let events: [string, number][] = [];
+let events: unknown[][] = [];
 const subscribed = new WeakSet<object>();
 const walk = (node: any, visit: (n: any) => void) => {
   visit(node);
@@ -140,7 +142,7 @@ const walk = (node: any, visit: (n: any) => void) => {
 const subscribeAll = (root: any) => walk(root, (n) => {
   if (subscribed.has(n)) return;
   subscribed.add(n);
-  n.subscribe((e: any) => events.push([n.path, e.type]));
+  n.subscribe((e: any) => events.push(eventFields === 'options' ? [n.path, e.type, enc(e.options)] : [n.path, e.type]));
 });
 const snapshot = (root: any) => {
   const nodes: unknown[] = [];

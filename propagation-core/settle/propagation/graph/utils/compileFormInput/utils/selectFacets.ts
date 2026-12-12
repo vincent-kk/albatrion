@@ -1,7 +1,7 @@
 import type { ContributionInput } from '../../../../../types/engineContract/formInput';
 
 /**
- * Select the contributions that supply facets to the field they are selected for (MODEL 99-101): hosted at the field
+ * Select the contributions that supply facets to the field they are selected for (MODEL 110): hosted at the field
  * itself, not admission-only, and joining as a conjunction or as the sole declaration of a shape.
  * @param selections - Selected contributions in total order.
  * @returns The facet contributions, in the same order.

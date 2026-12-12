@@ -5,6 +5,7 @@ import { setStored } from '../../../utils/cells/setStored';
 import { refuseUnsupported } from '../../../utils/errors/refuseUnsupported';
 import { copyValue } from '../../../utils/values/copyValue';
 import { settle } from '../settle';
+import { beginOperation } from './beginOperation';
 
 /**
  * Edit the stored source list of a bare array (an array without an item template, whose positions live in its own
@@ -24,22 +25,16 @@ export function editBareArray(
   value: unknown,
 ) {
   const at = form.slot[array];
-  const raw = Array.isArray(form.stored[at])
-    ? (form.stored[at] as unknown[]).slice()
-    : [];
+  const stored = form.stored[at];
+  const raw: unknown[] = Array.isArray(stored) ? stored.slice() : [];
   if (!(index >= 0 && index <= raw.length - (inserting ? 0 : 1)))
     refuseUnsupported(`bare array edit index ${index}`);
-  form.operation++;
-  form.revision++;
-  form.changed.length = 0;
-  form.supplied.clear();
-  form.error = null;
-  form.journal.length = 0;
+  beginOperation(form);
   if (inserting) raw.splice(index, 0, copyValue(value));
   else raw.splice(index, 1);
   setStored(form, at, raw);
   markChanged(form, array);
-  form.installMark = form.journal.length;
+  form.installMark = form.journalKind.length;
   settle(form);
   commit(form);
 }

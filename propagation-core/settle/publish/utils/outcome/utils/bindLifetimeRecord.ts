@@ -4,11 +4,14 @@ import type { OccurrenceRef, Reading } from '../../../../types/engineContract/fo
 import type { RecordBinding } from '../../../types/recordBinding';
 import { bindSelectedTemplate } from '../../record/bindSelectedTemplate';
 import { createPublishedChild } from '../../record/createPublishedChild';
+import { placeLifetimeRecord } from './placeLifetimeRecord';
 
 /**
- * Bind the record of a lifetime that begins or continues as entering (definition table R1, R2, R23; plan-3 section 6
- * P3): an arriving lifetime without a record gets one under its parent's record (parents arrive first) through its
- * edge's child entry; the record takes the row and strategy of its reading and enters the publication.
+ * Bind the record of a lifetime that begins or continues as entering (`arrivals`, `reloads`; phase P3): an arriving lifetime without a record gets one under its parent's record (parents arrive first) through its
+ * edge's child entry at its position (the last segment of its address); an item or prefix edge makes it an array item
+ * (the product's flag: the address ends in a position, publishRecordReadings.ts:115, 132, which only item and prefix
+ * bindings produce, prepareChildProjectionBindings.ts:64-79), named by that position; the
+ * record takes the row and strategy of its reading and enters the publication.
  * @param binding - The root's binding; gains the new record.
  * @param ref - An arriving or reloaded lifetime.
  * @param reading - Its reading at the outcome's boundary.
@@ -17,16 +20,19 @@ import { createPublishedChild } from '../../record/createPublishedChild';
  * @throws Error when an arriving lifetime's parent has no record or its edge has no child entry
  */
 export function bindLifetimeRecord<Self extends FieldNodeRecord<Self>>(binding: RecordBinding<Self>, ref: OccurrenceRef, reading: Reading, delivery: Publication<Self>): Self {
+  const isItem = reading.edge.kind === 'item' || reading.edge.kind === 'prefix';
+  const position = reading.segments[reading.segments.length - 1];
   let node = binding.records.get(ref);
   if (!node) {
     const parent = reading.parentRef === undefined ? undefined : binding.records.get(reading.parentRef);
-    const entry = readEntry(reading.edge);
+    const entry = readEntry(reading.edge, isItem ? Number(position) : undefined);
     if (!parent || !entry) throw new Error(`No parent record or child entry for an arriving lifetime at /${reading.segments.join('/')}`);
-    node = createPublishedChild(parent, entry, false);
+    node = createPublishedChild(parent, entry, isItem);
+    if (node.name !== String(position)) placeLifetimeRecord(node, reading.segments, parent, false, delivery);
     binding.records.set(ref, node);
     binding.refs.set(node, ref);
   }
-  bindSelectedTemplate(node, readRow(reading), false, reading.strategy);
+  bindSelectedTemplate(node, readRow(reading), isItem, reading.strategy);
   delivery.enteredNodes.add(node);
   return node;
 }

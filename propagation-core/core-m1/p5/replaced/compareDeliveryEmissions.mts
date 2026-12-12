@@ -12,7 +12,7 @@ import { inputScreenMembers } from './inputScreenMembers';
 import { releaseHeldInputEmission } from './releaseHeldInputEmission';
 import { EMPTY_ITEM_COMPARISON } from './utils/readInputComparisonLeaf';
 import { isDescendantPath } from '@/schema-form/helpers/jsonPointer';
-import * as coreNs from '/Users/Vincent/Workspace/albatrion-union-design/step-engine/mount-merge/core-m1/propagation/index.ts';
+import * as coreNs from '/Users/Vincent/Workspace/albatrion-union-design/step-engine/arr-merge15/core-m1/propagation/index.ts';
 const { LEAF, ARRAY, VIRTUAL } = ((coreNs as any).default ?? coreNs) as any;
 
 /**

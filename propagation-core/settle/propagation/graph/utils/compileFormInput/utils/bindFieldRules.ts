@@ -1,6 +1,6 @@
 import { FLAG, LEAF } from '../../../../constants/occurrenceKinds';
-import type { FailureSink, FieldDraft, FieldFacts, FlagCells } from '../../../../types/compiledForm';
-import type { Graph } from '../../../../types/graph';
+import type { FieldDraft, FieldFacts, FlagCells } from '../../../../types/compiledForm';
+import type { CompileUnit } from '../../../../types/compileUnit';
 import type { ContributionInput, ExpressionInput, FlagsInput } from '../../../../../types/engineContract/formInput';
 import { addOccurrence } from './addOccurrence';
 import { bindExpression } from './bindExpression';
@@ -11,17 +11,17 @@ const FLAG_NAMES = ['visible', 'readOnly', 'disabled'] as const;
 const NO_FLAG_CELLS: FlagCells = Object.freeze({ visible: -1, readOnly: -1, disabled: -1 });
 
 /**
- * Bind the rules of one compiled field (MODEL 112, 116, 122): its default (the last facet stating one), its formula
+ * Bind the rules of one compiled field (MODEL 38, 112, 116): its default (the last facet stating one), its formula
  * (the facet stating `derived`) and one flag occurrence per flag a facet states as an expression. Refuses, by name, a
  * rule outside the compiled scope.
- * @param g - The graph; sets `defaults`, formulas and reads, and appends flag occurrences.
+ * @param unit - The field's unit; sets `defaults`, formulas and reads in its graph, and appends flag occurrences.
  * @param draft - The field's draft.
  * @param id - The field's occurrence.
- * @param contextSlot - The occurrence of the whole form context.
- * @param failures - The sink the bound formulas record into.
+ * @param contextSlot - The occurrence of the whole form context in the form's unit.
  * @returns The field's complete facts, or the short name of the first unsupported rule.
  */
-export function bindFieldRules(g: Graph, draft: FieldDraft, id: number, contextSlot: number, failures: FailureSink): FieldFacts | string {
+export function bindFieldRules(unit: CompileUnit, draft: FieldDraft, id: number, contextSlot: number): FieldFacts | string {
+  const { g } = unit;
   let fallback: { readonly value: unknown } | undefined;
   let derived: ExpressionInput | undefined;
   for (const facet of draft.facets) {
@@ -34,7 +34,8 @@ export function bindFieldRules(g: Graph, draft: FieldDraft, id: number, contextS
   if (fallback?.value !== undefined && derived) return 'derivedWithDefault';
   if (derived && !isLeaf) return 'derivedContainer';
   if (fallback?.value !== undefined) g.defaults[id] = fallback.value;
-  if (derived && !bindExpression(g, id, { field: id, subject: 'derived', expression: derived }, contextSlot, failures)) return 'dependency';
+  const refusal = derived && bindExpression(unit, id, { field: id, subject: 'derived', expression: derived }, contextSlot);
+  if (refusal) return refusal;
   let cells: Record<keyof FlagCells, number> | undefined;
   for (const name of FLAG_NAMES) {
     const expression = readFlagExpression(draft.facets, name);
@@ -43,7 +44,8 @@ export function bindFieldRules(g: Graph, draft: FieldDraft, id: number, contextS
     const flag = addOccurrence(g, FLAG, g.pointer[id], '', -1, 0);
     g.owner[flag] = id;
     if (name === 'visible') g.flagOf[id] = flag;
-    if (!bindExpression(g, flag, { field: id, subject: 'flag', expression }, contextSlot, failures)) return 'dependency';
+    const flagRefusal = bindExpression(unit, flag, { field: id, subject: 'flag', expression }, contextSlot);
+    if (flagRefusal) return flagRefusal;
     (cells ??= { visible: -1, readOnly: -1, disabled: -1 })[name] = flag;
   }
   const { edge, selections, kinds, strategy, segments, isRequired, flags } = draft;

@@ -3,7 +3,7 @@
 // engine modules (the blueprint factory and collectSolvedView) with the harness's observers. Run from the package
 // directory with --configLoader runner.
 const PKG = '/Users/Vincent/Workspace/albatrion-worktrees/verify/packages/canard/schema-form';
-const HERE = '/Users/Vincent/Workspace/albatrion-union-design/step-engine/mount-merge/contract-c1/harness';
+const HERE = '/Users/Vincent/Workspace/albatrion-union-design/step-engine/arr-merge15/contract-c1/harness';
 
 process.env.SCHEMA_FORM_TEST_GROUP = process.env.C1_GROUP ?? 'behavior';
 process.env.SCHEMA_FORM_TEST_PROFILE = 'pr';

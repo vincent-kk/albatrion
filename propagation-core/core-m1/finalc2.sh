@@ -1,7 +1,7 @@
 #!/bin/zsh
 # Usage: zsh finalc2.sh -- probe C2 check B on the final engine: each item's differential (8 seeds x 300), the
 # reference's default-readiness corpus and the reduced cases of items 1, 3, 4, 6, 7, 8.
-S=/Users/Vincent/Workspace/albatrion-union-design/step-engine/mount-merge/core-m1
+S=/Users/Vincent/Workspace/albatrion-union-design/step-engine/arr-merge15/core-m1
 E=$S/engine.ts
 cd /Users/Vincent/Workspace/albatrion-worktrees/verify/packages/canard/schema-form
 for seed in 1 2 3 4 5 6 7 8; do node --import tsx $S/diff-arr.mts $seed 300 reference $E xloop 2>&1 | grep -E '^diff-arr|Error' | cut -c1-200; done

@@ -1,0 +1,37 @@
+import type { Report, Touch } from '../../../../../../types/engineContract/operationOutcome';
+import { EMPTY_LIST } from '../../../../../constants/empty';
+import { write } from '../../../../../operation';
+import type { EngineState } from '../../../../../types/engineState';
+import type { Form } from '../../../../../types/form';
+import type { VerbEffect } from '../../../../../types/verbEffect';
+import { formatPath } from '../formatPath';
+import { diffLifetimes } from '../lifetimes/diffLifetimes';
+import { readFieldOutput } from '../readFieldOutput';
+
+/**
+ * Run an `update` (MODEL 84, 86; contract `ArrayVerb`): an index outside `0..n-1` changes nothing and has no answer;
+ * otherwise the item is written whole and keeps its lifetime, lifetimes below it begin and end as the whole write
+ * decides, the position is touched as a whole write, and the answer is the position's output after the commit (its entry in the array's output).
+ * @param state - The engine state; gains the new lifetimes.
+ * @param form - The core state.
+ * @param array - The live array occurrence.
+ * @param index - The position.
+ * @param value - The new value.
+ * @param manual - Whether automatic writes are held off (the form option; a verb states no choice of its own).
+ * @param segments - The array's address.
+ * @param touches - Gains the caller's touch.
+ * @param reports - Gains a `valueRefused` report at the position when the write refused a cyclic value (MODEL 65).
+ * @param candidates - Gains the new occurrences below the item.
+ * @returns What the verb did.
+ */
+export function updateVerbItem(state: EngineState, form: Form, array: number, index: number, value: unknown, manual: boolean,
+  segments: readonly (string | number)[], touches: Touch[], reports: Report[], candidates: number[]): VerbEffect {
+  const items = form.items[array]!;
+  if (!Number.isInteger(index) || index < 0 || index >= items.length) return { departures: EMPTY_LIST, relocations: EMPTY_LIST, addressed: EMPTY_LIST, verbResult: undefined };
+  const item = items[index];
+  write(form, item, value, manual);
+  const departures = diffLifetimes(state, form, item, candidates);
+  if (form.refusedInput) reports.push({ kind: 'valueRefused', path: formatPath([...segments, index]) });
+  else touches.push({ segments: [...segments, index], isWhole: true, writer: 'caller' });
+  return { departures, relocations: EMPTY_LIST, addressed: [item], verbResult: { value: readFieldOutput(form, form.items[array]![index]) } };
+}

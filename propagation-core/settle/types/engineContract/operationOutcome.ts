@@ -4,6 +4,7 @@
  */
 import type { InteractionPair, OccurrenceRef } from './formEngine';
 import type { EdgeInput } from './formInput';
+import type { ModelValue } from '@/schema-form/core/engine/settle/types/modelData';
 
 /** An address that may hold no live field. */
 export interface Place {
@@ -18,7 +19,10 @@ export interface Place {
 /** The result of one operation. */
 export type OperationOutcome =
   | {
-      /** A write to an ended lifetime. */
+      /**
+       * A write or an array verb whose target is a ref of an ended lifetime; nothing is written and the caller reports
+       * `DETACHED_NODE_WRITE` (MODEL.md:86, last sentence).
+       */
       readonly kind: 'refused';
       /** The ended lifetime. */
       readonly ref: OccurrenceRef;
@@ -57,7 +61,13 @@ export interface MisfitNotice {
   readonly origin: 'fill' | 'load' | 'write' | 'gate';
 }
 
-/** Everything one operation published. Every list entry is complete in itself; no list is derived from another. */
+/**
+ * Everything one operation published. Every list entry is complete in itself; no list is derived from another.
+ * `arrivals` is the only list that names a lifetime absent at the previous boundary apart from `sourceChanges`,
+ * `misfitNotices` and `reports`; every other list names lifetimes that existed there. A consumer therefore installs
+ * `arrivals` in list order (parent before child) and then each other list in its own order, with no sort. A lifetime is
+ * in at most one of `arrivals`, `departures` and `relocations`.
+ */
 export interface SettledOutcome {
   /** Settled. */
   readonly kind: 'settled';
@@ -73,22 +83,37 @@ export interface SettledOutcome {
     /** The scope's subtree in the previous layout, breadth-first; for `form`, then every kept lifetime. */
     readonly refs: readonly OccurrenceRef[];
   };
-  /** Lifetimes that ended, with the load original each had. */
+  /**
+   * Lifetimes that ended, with the load original each had: an item a verb removes, pops or clears comes with its whole
+   * subtree. Order: the live lifetimes that end in previous-layout order, parent before child, then kept lifetimes that
+   * end, oldest suspension first (product `settle/publish/utils/record/publishRecordReadings.ts:66-93`;
+   * `relocateRetiredRecords.ts:8`). A departing lifetime is never in `relocations`: when its parent continues at
+   * another address, its record follows the parent's (`relocateRetiredRecords.ts:4-9`); inside a departing parent it
+   * keeps its address.
+   */
   readonly departures: readonly {
     /** The ended lifetime. */
     readonly ref: OccurrenceRef;
-    /** Its load original. */
-    readonly original: unknown;
+    /** The load original at the address it had at the previous boundary, before the operation moved any item (`retirePublishedChild.ts:12, 29-33`). */
+    readonly original: ModelValue;
   }[];
   /** Lifetimes that stopped being live and are kept (a budget checkpoint). */
   readonly suspensions: readonly OccurrenceRef[];
-  /** Lifetimes that began, parent before child, in new-layout order. */
+  /**
+   * Lifetimes that began, parent before child, in new-layout order: an item a verb adds comes with its live subtree. A
+   * consumer needs the order to create a parent's record before its children's.
+   */
   readonly arrivals: readonly OccurrenceRef[];
   /** Kept lifetimes that are live again, in new-layout order. */
   readonly resumptions: readonly OccurrenceRef[];
   /** Lifetimes a whole load continued at their place, delivered as entering, in new-layout order. */
   readonly reloads: readonly OccurrenceRef[];
-  /** Lifetimes whose address differs, with the address they had. */
+  /**
+   * Continuing lifetimes whose address differs, with the address each had: after an insert or a remove, every item after
+   * the edited position and every lifetime below those items (MODEL.md:86; product `publishRecordReadings.ts:140-152`
+   * `pathChanges`). An address change alone does not put a lifetime in `readingChanges`. No order: a consumer treats it
+   * as a set, since each entry carries its previous address and `read(ref).segments` the current one.
+   */
   readonly relocations: readonly {
     /** The moved lifetime. */
     readonly ref: OccurrenceRef;
@@ -99,7 +124,7 @@ export interface SettledOutcome {
   readonly readingChanges: readonly OccurrenceRef[];
   /** Lifetimes whose `readInactiveEntries` differs. */
   readonly inactiveChanges: readonly OccurrenceRef[];
-  /** Lifetimes whose `source` or `extras` differs. */
+  /** Lifetimes whose `source` or `extras` differs. No order: a consumer treats it as a set. */
   readonly sourceChanges: readonly SourceChange[];
   /** Lifetimes whose stored interaction pair the operation rewrote, with the pair. */
   readonly interactionClears: readonly (InteractionPair & {
@@ -114,7 +139,11 @@ export interface SettledOutcome {
   readonly reports: readonly Report[];
   /** The value an input-origin write showed. */
   readonly emission?: { readonly value: unknown };
-  /** The result of an array verb. */
+  /**
+   * The result of an array verb, present on every settled outcome of an `array` input and absent otherwise; `value` is
+   * what the verb names on its `ArrayVerb` member (push and insert: the array's length after the operation, product
+   * `settleFieldNodeItems.ts:19, 44`), undefined when it names none.
+   */
   readonly verbResult?: { readonly value: unknown };
 }
 

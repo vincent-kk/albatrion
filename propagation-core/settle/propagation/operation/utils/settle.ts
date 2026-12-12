@@ -4,6 +4,7 @@ import { appearAgainstBaseline } from '../../solve';
 import { propagate } from '../../solve';
 import type { Form } from '../../types/form';
 import { BudgetError } from '../../utils/errors/BudgetError';
+import { dropVacatedOriginals } from '../../utils/instances/dropVacatedOriginals';
 import { enqueuePending } from '../../utils/queue/enqueuePending';
 
 /**
@@ -20,9 +21,9 @@ export function settle(form: Form) {
   if (form.pending.length) enqueuePending(form);
   propagate(form);
   const firstFailed = form.error !== null;
-  const firstMark = form.journal.length;
+  const firstMark = form.journalKind.length;
   const firstLength = form.stored.length;
-  // MODEL 347: `Solve` evaluates no default and no handler; reactions follow only a successful first Solve.
+  // MODEL 224: `Solve` evaluates no default and no handler; reactions follow only a successful first Solve (MODEL 345).
   if (!firstFailed) {
     try {
       react(form, propagate);
@@ -34,4 +35,5 @@ export function settle(form: Form) {
   if (form.error !== null)
     selectCheckpoint(form, firstFailed, firstMark, firstLength);
   form.appeared.length = 0;
+  dropVacatedOriginals(form);
 }

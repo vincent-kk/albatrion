@@ -4,14 +4,31 @@
  */
 import type { ContributionInput, EdgeInput, Kind } from './formInput';
 import type { OperationOutcome } from './operationOutcome';
+import type { ModelValue } from '@/schema-form/core/engine/settle/types/modelData';
 
-/** One lifetime. Never reused. */
+/**
+ * One lifetime: one instance from its arrival to its departure, and the record lives exactly as long as it (MODEL.md:84).
+ * A ref is never reused. Entering refs are allocated in the preorder of the layout being installed, parent first
+ * (MODEL.md:289), so a child's ref is greater than its parent's.
+ *
+ * Items: identity follows the item. An array verb's insertion or removal moves the surviving items after it with their
+ * sources and memory; their positions change (listed in `relocations`) and their refs never do; nothing is swapped
+ * (MODEL.md:86). A whole write of the array aligns item slots by index: an item whose position stays keeps its ref and
+ * takes the new value (MODEL.md:86; product `__tests__/e2e/array-identity.test.tsx` LANDING-164). An item's lifetime
+ * ends on removal or truncation, a clear, a `null` or non-array write of its array, or a field of another node type at
+ * its slot or an ancestor's (MODEL.md:86). A value entering a position of another tuple template, and a moved item
+ * that changes node type, end the old lifetime and start a fresh one there (MODEL.md:84, 86).
+ */
 export type OccurrenceRef = number & {
   /** Brand that keeps an occurrence reference apart from other numbers; never present at run time. */
   readonly __occurrence: unique symbol;
 };
 
-/** A held lifetime or an address. */
+/**
+ * A held lifetime or an address. An item is addressed by its ref, which follows the item across verbs, or by segments
+ * ending in its current position (a number). A held ref resolves to its lifetime's current address; a ref whose
+ * lifetime ended gives the outcome `refused` and writes nothing (MODEL.md:86, last two sentences).
+ */
 export type Target =
   | OccurrenceRef
   | {
@@ -69,9 +86,20 @@ export interface Reading extends SchemaSite {
   readonly output: unknown;
   /** The stored value shown as the field's source. */
   readonly source: unknown;
-  /** Stored entries outside the layout: values of surplus items, or an object of surplus properties. */
+  /**
+   * Stored entries outside the layout. An array: the values of the positions beyond its fixed prefix when it has no
+   * tail template, which are ordered raw extras with no field (MODEL.md:86), in position order, so entry `i` is position
+   * `prefix length + i`. An object: its surplus properties. Undefined when there are none.
+   */
   readonly extras: readonly unknown[] | Readonly<Record<string, unknown>> | undefined;
-  /** Item positions an array branch offers, retained ones included; 0 elsewhere. */
+  /**
+   * The positions an array branch offers: the greater of its installed extent and its retained item count; 0 elsewhere.
+   * A retained item is an item slot kept with its source while the item or its array is not live: position memory keeps
+   * such slots without giving the parent an array source (MODEL.md:84), and an inactive array with a kept source keeps
+   * its item slots through hiding, omission and reactivation (MODEL.md:86). A retained slot has no ref in `childRefs`; a
+   * readmitted item receives a new lifetime (MODEL.md:100). An array verb's index is judged against this count
+   * (product `settle/operation/utils/arrays/applyListEdit.ts:46-49`).
+   */
   readonly itemCount: number;
   /** Selected `visible` controls joined by and. */
   readonly isVisible: boolean;
@@ -83,7 +111,11 @@ export interface Reading extends SchemaSite {
   readonly isRequired: boolean;
   /** A present source the field rejects. */
   readonly isMisfit: boolean;
-  /** Live children in layout order; null when the field has no child layout. */
+  /**
+   * Live children in layout order; null when the field has no child layout. An array: its live items in position order,
+   * the fixed prefix first, then the tail items (MODEL.md:86); a position with no live item (a raw extra, a retained
+   * slot) has no entry, so an item's position is the last element of its `segments`, not its index in this list.
+   */
   readonly childRefs: readonly OccurrenceRef[] | null;
 }
 
@@ -106,8 +138,6 @@ export type OperationInput =
       readonly value: unknown;
       /** `merge` writes the keys the value names only. */
       readonly mode: 'replace' | 'merge';
-      /** True when the write is not the caller's own input. */
-      readonly automatic: boolean;
       /** `input`: the write is an input element's emission. */
       readonly origin: 'input' | 'call';
     }
@@ -124,18 +154,22 @@ export type OperationInput =
       update(value: unknown): unknown;
       /** `merge` writes the keys the result names only. */
       readonly mode: 'replace' | 'merge';
-      /** True when the write is not the caller's own input. */
-      readonly automatic: boolean;
+      /** `input`: the update is an input element's emission, whose emitted value is the update's result. */
+      readonly origin: 'input' | 'call';
     }
   | {
-      /** A membership or position edit of an array. */
+      /**
+       * A membership or position edit of an array. The caller refuses a verb at a live field whose selected kinds
+       * exclude `array` with `ARRAY_METHOD_ON_NON_ARRAY` before `operate`, from `kinds` and `childRefs`, and the form
+       * stays unchanged (MODEL.md:86; product `settle/entries/utils/inputs/settleFieldNodeItems.ts:25-30`). A target
+       * whose lifetime ended gives the outcome `refused`. An index outside `itemCount` is no refusal: the outcome is
+       * settled with boundary `none`, no list entry, and the `verbResult` its verb names.
+       */
       readonly kind: 'array';
-      /** Edited lifetime or address. */
+      /** Edited lifetime or address: a live array, or the address of a retained array (`settleFieldNodeItems.ts:23-37`). */
       readonly target: Target;
       /** The edit. */
       readonly verb: ArrayVerb;
-      /** True when the edit is not the caller's own input. */
-      readonly automatic: boolean;
     }
   | {
       /** A form context replacement. */
@@ -154,26 +188,51 @@ export type OperationInput =
       readonly context?: unknown;
     }
   | {
-      /** A reset of a subtree to its load. */
+      /**
+       * A reset of a subtree to its load. It needs a form state: a caller sends none before the form's first operation
+       * (the product does nothing there, `prepareOperation.ts:107-111`), and the engine throws on one, as the reference
+       * interpreter does.
+       */
       readonly kind: 'reset';
       /** Reset lifetime or address. */
       readonly target: Target;
     };
 
-/** Membership and position edits. */
+/**
+ * Membership and position edits; the product has these six and no move or swap (product `record/types/behavior.ts:16-22`).
+ * For an array `A` of count `n` (`itemCount`), a push, pop, insert, remove or clear that changes something lists `A` and
+ * each ancestor whose reading differs in `readingChanges`, `A` in `sourceChanges`, and a `caller` touch at `A`'s segments
+ * with `isWhole` false (product `applyListEdit.ts:136`); the entries each verb adds are on its member. Reactions add
+ * their own entries. A verb that changes nothing has boundary `none` and no list entry besides `reports`. In a tuple, a
+ * value shifted into a position of another template departs with its lifetime and arrives as a fresh one, not a
+ * relocation; a position beyond a fixed prefix with no tail template holds a raw extra, so an edit there changes `A`'s
+ * `extras` and no lifetime arrives, departs or moves for it (MODEL.md:86; product `applyListEdit.ts:83-110`).
+ */
 export type ArrayVerb =
   | {
-      /** Append. */
+      /**
+       * Append at position `n` (MODEL.md:86). Adds: the new item and its live subtree to `arrivals`, the new lifetimes
+       * that hold a source to `sourceChanges`, a `caller` touch at `[...A, n]` with `isWhole` true. `verbResult`: the
+       * array's length after the operation (product `settleFieldNodeItems.ts:19, 44`; `readArrayLength.ts:12`).
+       */
       readonly kind: 'push';
       /** Appended value; undefined appends an empty item. */
       readonly value?: unknown;
     }
   | {
-      /** Remove the last item. */
+      /**
+       * Remove the last item and return its value (MODEL.md:86). Adds: the item and its subtree to `departures`.
+       * `verbResult`: the removed item's value, read before the edit (product `applyListEdit.ts:75-79`). At `n` 0: no
+       * change and no `verbResult` value (`applyListEdit.ts:53-59`).
+       */
       readonly kind: 'pop';
     }
   | {
-      /** Insert before a position. */
+      /**
+       * Insert before position `index`. Adds: as `push` at `index`, and to `relocations` every lifetime at positions
+       * `index` to `n - 1` and below them, each with the address it had. `verbResult`: the array's length after the
+       * operation. An `index` that is not an integer in `0..n`: no change, `verbResult` `n` (`applyListEdit.ts:67-73`).
+       */
       readonly kind: 'insert';
       /** Position. */
       readonly index: number;
@@ -181,13 +240,25 @@ export type ArrayVerb =
       readonly value?: unknown;
     }
   | {
-      /** Remove one position. */
+      /**
+       * Remove position `index`. Adds: the item and its subtree to `departures`, and to `relocations` every lifetime at
+       * positions `index + 1` to `n - 1` and below them. `verbResult`: the removed item's value, read before the edit. An
+       * `index` that is not an integer in `0..n - 1`: no change, no `verbResult` value (`applyListEdit.ts:74-79`).
+       */
       readonly kind: 'remove';
       /** Position. */
       readonly index: number;
     }
   | {
-      /** Replace one position. */
+      /**
+       * A whole write of position `index`: the item keeps its ref when its node type stays (MODEL.md:84), and lifetimes
+       * below it arrive and depart as a whole write decides. Lists: the item and each ancestor whose reading differs in
+       * `readingChanges`, each lifetime whose source differs in `sourceChanges`, a `caller` touch at `[...A, index]`
+       * with `isWhole` true; a position that is a raw extra changes `A`'s `extras` and also touches `A`
+       * (`planArrayWrites.ts:147-180`). No `relocations`. `verbResult`: the value the position holds after the commit
+       * (product `settle/operation/utils/arrays/readArrayResult.ts:9-24`). An `index` that is not an integer in
+       * `0..n - 1`: no change, no `verbResult` value (`planArrayWrites.ts:140-146`).
+       */
       readonly kind: 'update';
       /** Position. */
       readonly index: number;
@@ -195,7 +266,10 @@ export type ArrayVerb =
       readonly value: unknown;
     }
   | {
-      /** Remove every item. */
+      /**
+       * Remove every item (MODEL.md:86). Adds: every item and its subtree to `departures`. No `verbResult` value. At `n`
+       * 0: no change, the value is kept (MODEL.md:86; `applyListEdit.ts:53-59`).
+       */
       readonly kind: 'clear';
     };
 
@@ -214,7 +288,10 @@ export interface ResolverInput {
 
 /** Per-call services. */
 export interface OperationServices {
-  /** Form option. */
+  /**
+   * Whether automatic writes (formulas, defaults, injections) are held off for this operation, of any kind: the call's
+   * own override, else the form option (product `settle/operation/operation.ts:103-106`).
+   */
   readonly disableAutomaticWrites: boolean;
   /** Form option. */
   readonly unsetOnInactive: boolean;
@@ -267,7 +344,7 @@ export interface FormEngine {
    * @param ref - A lifetime
    * @returns The same object on every call until the next load
    */
-  readOriginal(ref: OccurrenceRef): unknown;
+  readOriginal(ref: OccurrenceRef): ModelValue;
   /**
    * Read the stored value an input compares its emission with.
    * @param ref - A lifetime

@@ -1,0 +1,67 @@
+import { K_ARRAY, K_OBJECT } from '../../../../../../../utils/kinds/kindBits';
+import { ARRAY, CELL, LEAF } from '../../../../../../constants/occurrenceKinds';
+import type { CompileUnit } from '../../../../../../types/compileUnit';
+import type { Graph } from '../../../../../../types/graph';
+import { addOccurrence } from '../../addOccurrence';
+
+/**
+ * Resolve a read address from its first position step to the position cell that stands for it (rule P1a, the class
+ * test at compile): (i) the reader's graph is the graph of the array the first position reads, (iii) that graph is
+ * the form's own graph, since a cell inside an item template feeds that template's nodes, and (ii) every position
+ * selects a template, the names below it are declared once, and the address ends at a scalar leaf. Condition (iv) is
+ * the compiled scope itself: a gate, a terminal option and `omitTrailingEmpty` are refused on every contribution.
+ * The cell is created once per address and shared by its readers; condition (iii) for the cell's readers is checked
+ * by `finalize`, which sees the readers.
+ * @param unit - The reader's unit; its graph gains the cell occurrence and its `cells` index the address.
+ * @param owner - The unit holding the array the first position reads.
+ * @param array - That array's occurrence in `owner`'s graph.
+ * @param steps - The read's descent steps.
+ * @param from - The index of the first position step in `steps`.
+ * @returns The cell occurrence, or the refusal name: `position-reader-inside` (i), `position-feeds-items` (iii) or
+ *   `position-container` (ii).
+ */
+export function resolvePosition(unit: CompileUnit, owner: CompileUnit, array: number, steps: readonly (string | number)[], from: number): number | string {
+  if (owner !== unit) return 'position-reader-inside';
+  if (unit.parent !== null) return 'position-feeds-items';
+  const positions: number[] = [];
+  const names: string[][] = [];
+  const templates: Graph[] = [];
+  let G = unit.g;
+  let at = array;
+  for (let i = from; i < steps.length; ) {
+    const k = readPosition(steps[i++]);
+    const T = k >= 0 && G.kind[at] === ARRAY ? G.prefix[at]?.[k] ?? G.template[at] : null;
+    if (T === null) return 'position-container';
+    const pi: string[] = [];
+    at = 0;
+    for (; i < steps.length && T.kind[at] !== ARRAY; i++) {
+      const found = T.childByKey[at]?.get(String(steps[i]));
+      if (found?.length !== 1) return 'position-container';
+      at = found[0];
+      pi.push(String(steps[i]));
+    }
+    positions.push(k);
+    names.push(pi);
+    templates.push(T);
+    G = T;
+  }
+  if (G.kind[at] !== LEAF || (G.accept[at] & (K_OBJECT | K_ARRAY)) !== 0) return 'position-container';
+  return readCell(unit, array, steps.slice(from), { array, positions, steps: names, templates });
+}
+
+/** A position step as a number (a canonical index string included), -1 when it is not one. */
+function readPosition(step: string | number): number {
+  const k = typeof step === 'number' ? step : /^(0|[1-9]\d*)$/.test(step) ? Number(step) : -1;
+  return Number.isSafeInteger(k) && k >= 0 ? k : -1;
+}
+
+/** The cell of an address in the unit's graph, created on its first read. */
+function readCell(unit: CompileUnit, array: number, rest: readonly (string | number)[], address: Graph['position'][number]): number {
+  const key = `${array}${JSON.stringify(rest)}`;
+  let cell = unit.cells.get(key);
+  if (cell !== undefined) return cell;
+  cell = addOccurrence(unit.g, CELL, `${unit.g.pointer[array]}${JSON.stringify(rest)}`, '', -1, 0);
+  unit.g.position[cell] = address;
+  unit.cells.set(key, cell);
+  return cell;
+}

@@ -1,6 +1,7 @@
 import type { Form } from '../../types/form';
 import { enqueue } from '../queue/enqueue';
 import { listChanged } from './listChanged';
+import { journalWrite } from '../journal/journalWrite';
 
 /**
  * Record that an occurrence's read value changed in this revision: list it for the commit and let its produced
@@ -15,8 +16,10 @@ export function markChanged(form: Form, id: number) {
     enqueue(form, id);
     return;
   }
-  form.journal.push(form.changedAt, id, form.changedAt[id]);
-  form.changedAt[id] = form.revision;
+  if (form.changedAt[id] !== form.revision) {
+    journalWrite(form, form.changedAt, id, form.changedAt[id]);
+    form.changedAt[id] = form.revision;
+  }
   const up = form.parent[id];
   if (up >= 0 && form.tmpl[up].produced[form.local[up]]) enqueue(form, up);
 }

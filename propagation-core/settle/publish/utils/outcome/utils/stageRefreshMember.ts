@@ -7,11 +7,10 @@ import type { RecordBinding } from '../../../types/recordBinding';
 import { refreshMembers } from '../../delivery/refreshMembers';
 
 /**
- * Stage what one settled outcome contributes to the input refresh decision (definition table E7, corrections 1 and 7)
- * on the delivery it joins (the open batch's edge, the runtime while the batch has none yet, else its own): the
- * caller's and other fields' touches by pointer, the emitting input of an input-origin write, and the lifetimes that
+ * Stage what one settled outcome contributes to the input refresh decision (`RefreshMember`) on the delivery it joins (the open batch's edge, the runtime while the batch has none yet, else its own): the
+ * caller's and other fields' touches by pointer, the emitting input of an input-origin write or update, and the lifetimes that
  * began or whose value (against the reading the record installed last) or source changed. Must run before the outcome's readings are recorded as installed.
- * E7 compares members only with an emission, open or held, at the delivery's end. Outside a batch the delivery is
+ * The decision compares members only with an emission, open or held, at the delivery's end. Outside a batch the delivery is
  * this outcome alone and its own emission is already recorded (P0), so with no emission open or held now no member
  * is read and none is staged; inside a batch a later operation can still emit, so every outcome stages one.
  * @param delivery - The outcome's publication.
@@ -19,7 +18,7 @@ import { refreshMembers } from '../../delivery/refreshMembers';
  * @param input - The operation.
  * @param outcome - Its settled outcome.
  * @param binding - The root's binding, still holding the previously installed readings.
- * @param lifetime - The input lifetime of an input-origin write.
+ * @param lifetime - The input lifetime of an input-origin operation (contract `write` and `update` members, `origin`).
  */
 export function stageRefreshMember<Self extends FieldNodeRecord<Self>>(delivery: Publication<Self>, engine: FormEngine, input: OperationInput,
   outcome: SettledOutcome, binding: RecordBinding<Self>, lifetime?: FieldNodeInputLifetime): void {
@@ -31,7 +30,7 @@ export function stageRefreshMember<Self extends FieldNodeRecord<Self>>(delivery:
     if (writer !== 'ownReaction') (writer === 'caller' ? callerWrites : foreignWrites).set(joinPointer(segments.map(String)), isWhole);
   const changed = new Set<OccurrenceRef>([...outcome.arrivals, ...outcome.reloads, ...outcome.sourceChanges.map(({ ref }) => ref)]);
   for (const ref of outcome.readingChanges) if (!Object.is(binding.readings.get(ref)?.value, engine.read(ref)?.value)) changed.add(ref);
-  const emitter = input.kind === 'write' && input.origin === 'input' && lifetime && typeof input.target === 'number' ? { ref: input.target, lifetime } : undefined;
+  const emitter = 'origin' in input && input.origin === 'input' && lifetime && typeof input.target === 'number' ? { ref: input.target, lifetime } : undefined;
   const key = runtime.batchDepth ? (runtime.pendingPublication ?? runtime) : delivery;
   const members = refreshMembers.get(key) ?? [];
   members.push({ callerWrites, foreignWrites, ...(emitter && { emitter }), changed });

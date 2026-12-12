@@ -19,6 +19,9 @@ export interface RecordBinding<Self extends FieldNodeRecord<Self>> {
     readonly schema: EffectiveSchema;
     readonly declarationIds: readonly number[];
   }>;
-  /** The reading each record last installed, compared by identity with the next one (correction I1). Kind: rule state. */
+  /**
+   * The reading each record last installed, compared by identity with the next one (`Reading`'s identity promise in
+   * `FormEngine`). Kind: rule state.
+   */
   readonly readings: Map<OccurrenceRef, Reading>;
 }

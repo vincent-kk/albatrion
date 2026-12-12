@@ -23,4 +23,21 @@ export interface Instrument {
   groupDefaults: number;
   /** Defaults that waited behind another pending field. */
   waited: number;
+  /** Rule P1a counts, absent unless a script asks for them. */
+  positions?: PositionCounts;
+}
+
+/** Rule P1a counts a check script compares with the rule's formulas. */
+export interface PositionCounts {
+  /** Positions visited by `notifyItems` (watch lookups). */
+  watchLookups: number;
+  /** Cell rebinds at a flush. */
+  rebinds: number;
+  /** Cell evaluations in `propagate`. */
+  cellEvaluations: number;
+  /** Array steps and string steps of the rebinds' resolutions. */
+  arraySteps: number;
+  stringSteps: number;
+  /** Journal entries the rebinds wrote. */
+  rebindJournal: number;
 }

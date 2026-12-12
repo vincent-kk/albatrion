@@ -6,7 +6,7 @@
 // only when they contain no identifier); (c) the probe's own generators with the gate loop mode off.
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 const PKG = '/Users/Vincent/Workspace/albatrion-worktrees/verify/packages/canard/schema-form';
-const P = '/Users/Vincent/Workspace/albatrion-union-design/step-engine/mount-merge/core-m1';
+const P = '/Users/Vincent/Workspace/albatrion-union-design/step-engine/arr-merge15/core-m1';
 const engine = await import(`${P}/engine.ts`);
 const { predicate, provider } = await import(`${P}/scratchc/predicate.mts`);
 engine.setConditionPredicate(predicate);

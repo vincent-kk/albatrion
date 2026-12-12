@@ -1,22 +1,26 @@
-import type { ExpressionSite, FailureSink } from '../../../../types/compiledForm';
-import type { Graph } from '../../../../types/graph';
+import type { ExpressionSite } from '../../../../types/compiledForm';
+import type { CompileUnit } from '../../../../types/compileUnit';
 import { resolveRead } from './resolveRead';
 
 /**
  * Bind an expression as the formula of an occurrence (MODEL "A declaration that throws"): its arguments resolve once,
  * at compile time, to local occurrences; an evaluation passes their read values in call order. A throw records its
- * cause in the sink under the occurrence and is rethrown, so the computing part keeps its own rule for the value; a
- * normal return removes the occurrence's earlier cause.
- * @param g - The graph; sets `formula` and `reads` of `occurrence`.
+ * cause in the unit's sink under the occurrence and is rethrown, so the computing part keeps its own rule for the value;
+ * a normal return removes the occurrence's earlier cause. Both read lists join the unit's `holders`, so an external's
+ * placeholder is rewritten once the unit's count is final.
+ * @param unit - The unit; sets `formula` and `reads` of `occurrence` in its graph.
  * @param occurrence - The occurrence whose value the expression decides (a field or a flag).
  * @param site - The rule's field, subject and expression.
- * @param contextSlot - The occurrence of the whole form context.
- * @param failures - The sink the formula records into.
- * @returns False when an argument resolves to no field (the expression cannot be bound in the compiled scope).
+ * @param contextSlot - The occurrence of the whole form context in the form's unit.
+ * @returns Undefined when bound; else the first argument's refusal name from `resolveRead` (`dependency` for an
+ *   argument that resolves to no field, or a name of class P1a's test).
  */
-export function bindExpression(g: Graph, occurrence: number, site: ExpressionSite, contextSlot: number, failures: FailureSink): boolean {
-  const reads = site.expression.reads.map((read) => resolveRead(g, read, site.field, contextSlot));
-  if (reads.includes(-1)) return false;
+export function bindExpression(unit: CompileUnit, occurrence: number, site: ExpressionSite, contextSlot: number): string | undefined {
+  const { g, sink: failures } = unit;
+  const resolved = site.expression.reads.map((read) => resolveRead(unit, read, site.field, contextSlot));
+  const reads = resolved.filter((at): at is number => typeof at === 'number');
+  const refusal = resolved.find((at) => typeof at === 'string');
+  if (refusal !== undefined) return refusal;
   const args = new Array<unknown>(reads.length);
   const { causes } = failures;
   const { expression } = site;
@@ -32,6 +36,7 @@ export function bindExpression(g: Graph, occurrence: number, site: ExpressionSit
     }
   };
   g.reads[occurrence] = [...new Set(reads)];
+  unit.holders.push(reads, g.reads[occurrence]);
   failures.sites.set(occurrence, site);
-  return true;
+  return undefined;
 }

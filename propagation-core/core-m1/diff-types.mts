@@ -12,7 +12,7 @@ const isDeepStrictEqual = (a: any, b: any): boolean => {
 };
 
 const H = '/Users/Vincent/Workspace/albatrion-worktrees/verify/packages/canard/schema-form';
-const P = '/Users/Vincent/Workspace/albatrion-union-design/step-engine/mount-merge/core-m1';
+const P = '/Users/Vincent/Workspace/albatrion-union-design/step-engine/arr-merge15/core-m1';
 const { loadArm } = await import(`${H}/bench/alternating/utils/loadArm.ts`);
 const { probeEngine, createInstrument } = await import(process.argv[5] ?? `${P}/engine.ts`);
 const instrument = createInstrument?.();
@@ -275,7 +275,7 @@ const context = () => Object.fromEntries(contextKeys.map((k) => [k, Math.floor(r
 const initialContext = context();
 const initial = randomValue(root);
 if ((globalThis as any).__harvest) { (globalThis as any).__harvest(schema, initial); throw new Error('harvested'); }
-const { referenceEngine } = await import('/Users/Vincent/Workspace/albatrion-union-design/step-engine/mount-merge/core-m1/scratch/refEngine.mts');
+const { referenceEngine } = await import('/Users/Vincent/Workspace/albatrion-union-design/step-engine/arr-merge15/core-m1/scratch/refEngine.mts');
 if (mode === 'ifs') {
   const { predicate, provider } = await import(`${P}/scratchc/predicate.mts`);
   (await import(process.argv[5] ?? `${P}/engine.ts`)).setConditionPredicate(predicate);
@@ -329,7 +329,7 @@ const toggles = sources.filter((l) => read.has(l.path.at(-1)!) || l.path.at(-1) 
 // Item 3 'edge' mode: listeners on every field occurrence of the probe; after each operation the expected calls are
 // the pointers whose reference value differs between the operation's endpoints (MODEL line 436), once each.
 const calls = new Map<string, number>();
-const { compile } = await import(process.argv[5] ?? '/Users/Vincent/Workspace/albatrion-union-design/step-engine/mount-merge/core-m1/engine.ts');
+const { compile } = await import(process.argv[5] ?? '/Users/Vincent/Workspace/albatrion-union-design/step-engine/arr-merge15/core-m1/engine.ts');
 const graph = compile(schema);
 if (mode === 'edge') graph.pointer.forEach((p: string, id: number) => {
   if (graph.kind[id] > 2) return;

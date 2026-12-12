@@ -1,5 +1,5 @@
 // Sanity: the array readers of diff-arr 'cread' observe content; prints probe and reference readings after edits.
-const P = '/Users/Vincent/Workspace/albatrion-union-design/step-engine/mount-merge/core-m1';
+const P = '/Users/Vincent/Workspace/albatrion-union-design/step-engine/arr-merge15/core-m1';
 const { probeEngine } = await import(`${P}/engine.ts`);
 const { referenceEngine } = await import(`${P}/scratch/refEngine.mts`);
 const schema = { type: 'object', properties: {

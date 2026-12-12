@@ -1,0 +1,22 @@
+import type { Touch } from '../../../../../../types/engineContract/operationOutcome';
+import { isRecord } from '../../../../../utils/values/isRecord';
+
+/**
+ * Append the exact addresses a caller's write touched (contract `SettledOutcome.touches`: "Addresses written, exact";
+ * the product's recordAddressedWrite.ts:20-29): a replace, or a merge whose value is not a plain object, touches its
+ * address whole; a merge of a plain object touches its address in part, then each key the value names, in the value's
+ * key order, by the same rule. Work: one touch per key the value names, at any depth.
+ * @param touches - The operation's touches; gains the caller's touches.
+ * @param segments - The written address.
+ * @param value - The written value; a merge's is the copy made on entry (never the caller's object, whose getters are
+ * read once, MODEL 63); read only.
+ * @param isMerge - Whether the write names keys only (`merge`).
+ */
+export function pushCallerTouches(touches: Touch[], segments: readonly (string | number)[], value: unknown, isMerge: boolean): void {
+  if (!isMerge || !isRecord(value)) {
+    touches.push({ segments, isWhole: true, writer: 'caller' });
+    return;
+  }
+  touches.push({ segments, isWhole: false, writer: 'caller' });
+  for (const key of Object.keys(value)) pushCallerTouches(touches, [...segments, key], value[key], true);
+}

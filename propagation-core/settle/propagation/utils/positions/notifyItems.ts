@@ -1,0 +1,29 @@
+import type { Form } from '../../types/form';
+import { markRebind } from './markRebind';
+
+/**
+ * Rule P1a, R4, `notify(I, Δ)`: called once by each statement that assigns an array's item list. Every position cell
+ * watching a position of Δ at this array is marked for a rebind from the level it watches it at. Δ is the positions
+ * [from, to), restricted, when `before` is given, to those whose occupant differs from `before`; the positions or
+ * the watched keys are visited, whichever are fewer, and nothing is visited when no cell watches the array. Being
+ * the one call of every item list assignment, it also stamps the array's membership change (`Form.itemsAt`).
+ * @param form - The form; stamps `itemsAt` and marks cells through `markRebind`.
+ * @param array - The array occurrence whose items were assigned.
+ * @param from - The first position of Δ.
+ * @param to - One past the last position of Δ.
+ * @param before - The item list before the assignment, for a whole install that keeps the occupant of some positions.
+ */
+export function notifyItems(form: Form, array: number, from: number, to: number, before?: readonly number[]): void {
+  form.itemsAt[array] = form.operation;
+  const watch = form.watch[array];
+  if (watch === undefined || to <= from) return;
+  const keys = to - from <= watch.size ? Array.from({ length: to - from }, (_, i) => from + i) : [...watch.keys()];
+  const items = form.items[array]!;
+  for (const k of keys) {
+    if (form.instrument?.positions) form.instrument.positions.watchLookups++;
+    if (k < from || k >= to) continue;
+    const cells = watch.get(k);
+    if (cells === undefined || (before !== undefined && before[k] === items[k])) continue;
+    for (let i = 0; i < cells.length; i += 2) markRebind(form, cells[i], cells[i + 1]);
+  }
+}

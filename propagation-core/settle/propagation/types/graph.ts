@@ -12,8 +12,6 @@ export interface Graph {
   kind: number[];
   /** Nesting depth of each occurrence within the template. */
   depth: number[];
-  /** Greatest depth in the template. */
-  maxDepth: number;
   /** Child occurrences of each occurrence. */
   children: number[][];
   /** Source slot of each occurrence: one per address (parent, key), shared by the occurrences declared there. */
@@ -52,8 +50,6 @@ export interface Graph {
   template: (Graph | null)[];
   /** Enclosing-graph ids this template reads; local index count + e stands for externals[e]. */
   externals: number[];
-  /** Resolves a pointer or context name outside this template into the enclosing graph (null for the form). */
-  outer: ((abs: string, context: string | null) => number) | null;
   /** Operation scratch: the read values of the formula being evaluated, by local index. */
   view: unknown[];
   /** Loop each formula occurrence belongs to (-1 when none). */
@@ -88,6 +84,24 @@ export interface Graph {
   prefix: (Graph[] | null)[];
   /** The cross-region loop an occurrence of this graph belongs to (null when none). */
   xmember: (XLoop | null)[];
+  /** The address of each position cell (`CELL`), null for every other occurrence. */
+  position: (PositionAddress | null)[];
+}
+
+/**
+ * The address a = /A_1/k_1/π_1/…/A_m/k_m/π_m of a position cell (rule P1a), compiled: level j reads position k_j of
+ * the array I_j and descends the names π_j in the template that position selects; π_j (j < m) ends at I_{j+1} and
+ * π_m at the target q, a declared scalar leaf.
+ */
+export interface PositionAddress {
+  /** I_1: the array occurrence of the cell's own graph that level 1 reads. */
+  readonly array: number;
+  /** k_1..k_m. */
+  readonly positions: readonly number[];
+  /** π_1..π_m: the names descended below each position. */
+  readonly steps: readonly (readonly string[])[];
+  /** The template each position selects (a prefix template inside a tuple's prefix, else the item template). */
+  readonly templates: readonly Graph[];
 }
 
 /** A loop across an array boundary: G in the enclosing graph g, Y in the item template T of array A. */

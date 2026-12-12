@@ -1,10 +1,11 @@
-import { ASIDE } from '../../constants/journalMarkers';
+import { ASIDE } from '../../constants/journalKinds';
 import type { Aside } from '../../types/aside';
 import type { Form } from '../../types/form';
 import { dropAside } from './dropAside';
 import { setAside } from './setAside';
 import { setHolder } from './setHolder';
 import { takeBackAside } from './takeBackAside';
+import { journalCall } from '../journal/journalCall';
 
 /**
  * Admit an instance at its address (MODEL line 84). A different node type than the slot's holder at operation entry
@@ -31,11 +32,10 @@ export function admitInstance(form: Form, id: number) {
   const list = form.tmpl[up].childByKey[form.local[up]]!.get(
     form.tmpl[id].key[form.local[id]],
   )!;
-  const saved: unknown[] = [at, form.stored[at], before];
+  const aside: Aside = { at, entering: id, entry: held, slots: [at], sources: [form.stored[at]], holders: [before] };
   for (const other of list)
-    if (mu[other] !== id) setAside(form, mu[other], false, saved);
-  setAside(form, id, true, saved);
-  const aside: Aside = { at, entering: id, entry: held, saved };
+    if (mu[other] !== id) setAside(form, mu[other], false, aside);
+  setAside(form, id, true, aside);
   form.asides.push(aside);
-  form.journal.push(ASIDE, () => dropAside(form, aside), 0);
+  journalCall(form, ASIDE, () => dropAside(form, aside));
 }

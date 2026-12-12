@@ -1,6 +1,6 @@
 // Reduced item-1 case on probe and reference: a manual value of a derived item field moves with its item on a
 // front insert; the inserted item takes its default and computes its formula from an outside field.
-const P = '/Users/Vincent/Workspace/albatrion-union-design/step-engine/mount-merge/core-m1';
+const P = '/Users/Vincent/Workspace/albatrion-union-design/step-engine/arr-merge15/core-m1';
 const { probeEngine } = await import(`${P}/engine.ts`);
 const { referenceEngine } = await import(`${P}/scratch/refEngine.mts`);
 const schema = {

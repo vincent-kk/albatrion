@@ -37,6 +37,8 @@ export interface ChildBinding {
   readonly node: BlueprintNode;
   /** The referring edge, absent for the root and for array positions. */
   readonly entry?: BlueprintChildEntry;
+  /** The array template of an item or prefix position, whose `getItemEntries` builds the entry per position. */
+  readonly host?: BlueprintNode;
   /** The child's own declarations: the entry's when present, else the template's. */
   readonly own: readonly PropertyDeclaration[];
 }

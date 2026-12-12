@@ -1,7 +1,7 @@
 #!/bin/bash
 # Seeded fault: back up one builder file, apply a perl substitution, check it applied, run the subset, restore the
 # file and check the restore. Usage: seedFault.sh <name> <file under settle/blueprintInput/utils> <perl expression>
-C1=/Users/Vincent/Workspace/albatrion-union-design/step-engine/mount-merge/contract-c1
+C1=/Users/Vincent/Workspace/albatrion-union-design/step-engine/arr-merge15/contract-c1
 NAME=$1; FILE=$C1/settle/blueprintInput/utils/$2; EXPR=$3; PATHS=${4:-$C1/out/subset.txt}
 cp "$FILE" "$C1/out/$NAME.backup"
 perl -0pi -e "$EXPR" "$FILE"

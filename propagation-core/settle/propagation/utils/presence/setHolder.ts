@@ -1,4 +1,5 @@
 import type { Form } from '../../types/form';
+import { journalWrite } from '../journal/journalWrite';
 
 /**
  * Set the node type that holds an address slot, journaled, and remember the holder it had at operation entry.
@@ -12,6 +13,6 @@ export function setHolder(form: Form, at: number, ntype: number) {
     form.holderOp[at] = form.operation;
     form.holderEntry[at] = form.holder[at];
   }
-  form.journal.push(form.holder, at, form.holder[at]);
+  journalWrite(form, form.holder, at, form.holder[at]);
   form.holder[at] = ntype;
 }

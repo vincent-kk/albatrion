@@ -1,9 +1,9 @@
 import type { BlueprintSchema } from '../../../../blueprint';
 import type { ContributionInput } from '../../../types/engineContract/formInput';
+import { isPlainValueObject } from '../../../utils/readings/isPlainValueObject';
 import type { BuildScope } from '../../types/buildScope';
 import { readControl } from './readControlFacets/readControl';
 import { readExpressionReads } from './readExpressionReads';
-import { isRecord } from './utils/isRecord';
 
 /** The model-read members a contribution's own schema supplies. */
 type ControlFacets = Pick<
@@ -32,10 +32,10 @@ export function readControlFacets(
   source?: Readonly<Record<string, unknown>>,
 ): ControlFacets {
   if (typeof schema !== 'object') return {};
-  const own = isRecord(schema.controls) ? schema.controls : {};
+  const own: Readonly<Record<string, unknown>> = isPlainValueObject(schema.controls) ? schema.controls : {};
   const controls = isNodeScope ? own : {};
   const authored = source ?? own;
-  const options = isRecord(schema.options) ? schema.options : {};
+  const options = isPlainValueObject(schema.options) ? schema.options : {};
   const derived = readControl(scope, controls, authored, schemaPath, 'derived');
   const inactiveValue = controls.inactiveValue;
   const injectTo = controls.injectTo;

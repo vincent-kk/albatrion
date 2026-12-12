@@ -1,12 +1,12 @@
 import { EMPTY_LIST } from '../../../../constants/empty';
 import type { Form } from '../../../../types/form';
-import { compareMergeOrder } from '../../compareMergeOrder';
 import type { FillState } from '../types/fillState';
 import { collectGateStart } from './collectGateStart';
 import { linkWaits } from './linkWaits';
 import { readCandidacy } from './readCandidacy';
 import { groupWaits } from './readiness/groupWaits';
 import { reachMembers } from './reachMembers';
+import { sortIndicesByMergeOrder } from '../../sortIndicesByMergeOrder';
 
 /**
  * Builds the fill's state for P after it grew: the waiting relation, the merge order, the candidate flags, the
@@ -25,9 +25,7 @@ export function buildFillState(form: Form, fields: number[]): FillState {
   for (const p of fields)
     linkWaits(direct, into, p, reachMembers(form, inP, collectGateStart(form, p, true), p));
   const order = new Int32Array(n);
-  const sorted = fields
-    .map((_, v) => v)
-    .sort((a, b) => compareMergeOrder(form, fields[a], fields[b]));
+  const sorted = sortIndicesByMergeOrder(form, fields);
   for (let k = 0; k < n; k++) order[sorted[k]] = k;
   const candidate = fields.map((id) => readCandidacy(form, id));
   const state: FillState = {

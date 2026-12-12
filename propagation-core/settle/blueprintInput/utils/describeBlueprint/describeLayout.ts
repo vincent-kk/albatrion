@@ -56,7 +56,7 @@ export function describeLayout(scope: BuildScope, owner: ChildBinding): LayoutIn
     const edges = (byCandidate ??= new Map());
     return candidates.map((candidate) => {
       let edge = edges.get(candidate);
-      if (!edge) edges.set(candidate, (edge = describeEdge(scope, { name, kind, node: candidate, own: candidate.declarations }, addressed, readLayout)));
+      if (!edge) edges.set(candidate, (edge = describeEdge(scope, { name, kind, node: candidate, host: node, own: candidate.declarations }, addressed, readLayout)));
       return edge;
     });
   };

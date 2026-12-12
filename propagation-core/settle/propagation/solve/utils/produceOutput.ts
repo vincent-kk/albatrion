@@ -2,7 +2,8 @@ import type { Form } from '../../types/form';
 import { enqueue } from '../../utils/queue/enqueue';
 import { enqueueReaders } from '../../utils/queue/enqueueReaders';
 import { buildOutput } from '../../utils/readings/buildOutput';
-import { isShallowSame } from '../../utils/values/isShallowSame';
+import { isSameOutput } from '../../utils/values/isSameOutput';
+import { journalWrite } from '../../utils/journal/journalWrite';
 
 /**
  * Produces a container's output during Solve. A structural change journals `solved` and `changedAt`, then reaches
@@ -14,15 +15,9 @@ import { isShallowSame } from '../../utils/values/isShallowSame';
 export function produceOutput(form: Form, id: number, rev: number) {
   const out = form.live[id] ? buildOutput(form, id) : undefined;
   const cur = form.solved[id];
-  if (out === undefined ? cur === undefined : isShallowSame(out, cur)) return;
-  form.journal.push(
-    form.solved,
-    id,
-    cur,
-    form.changedAt,
-    id,
-    form.changedAt[id],
-  );
+  if (out === undefined ? cur === undefined : isSameOutput(cur, out)) return;
+  journalWrite(form, form.solved, id, cur);
+  journalWrite(form, form.changedAt, id, form.changedAt[id]);
   form.solved[id] = out;
   form.changedAt[id] = rev;
   if (form.instrument) form.instrument.producedChanges++;

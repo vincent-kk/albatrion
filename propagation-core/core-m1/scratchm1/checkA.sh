@@ -1,6 +1,6 @@
 #!/bin/zsh
 # Module unit 1 check V: final2.sh, finalc.sh, finalc2.sh, the array differential diff-arr6c (8 seeds x 300), p5/runa.sh (8 seeds), then the calls per operation of commit and leaf-write at 64, 256, 1,024. Logs to out-m1/<label>-*.
-S=/Users/Vincent/Workspace/albatrion-union-design/step-engine/mount-merge/core-m1
+S=/Users/Vincent/Workspace/albatrion-union-design/step-engine/arr-merge15/core-m1
 L=$1
 zsh $S/final2.sh > $S/out-m1/$L-final2.log 2>&1
 zsh $S/finalc.sh > $S/out-m1/$L-finalc.log 2>&1

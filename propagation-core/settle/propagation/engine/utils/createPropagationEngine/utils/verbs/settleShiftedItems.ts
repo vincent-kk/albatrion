@@ -1,0 +1,38 @@
+import type { SettledOutcome } from '../../../../../../types/engineContract/operationOutcome';
+import type { EngineState } from '../../../../../types/engineState';
+import type { Form } from '../../../../../types/form';
+import { admitSubtree } from '../lifetimes/admitSubtree';
+import { listDepartures } from '../lifetimes/listDepartures';
+import { listPreviousSubtree } from '../lifetimes/listPreviousSubtree';
+import { readRef } from '../lifetimes/readRef';
+
+/**
+ * Settle the items a list edit moved, after the core's edit (MODEL 86; contract `ArrayVerb`): a moved item whose new
+ * position has another template ended, since the core started a fresh instance there with the moved source, so it
+ * and its subtree depart and leave the relocations (a lifetime is in at most one list); every item from `from` on that
+ * holds no lifetime begins one with its live subtree, in layout order (a moved item keeps its subtree, so only a new
+ * instance has fields to admit). Where every position has the same template nothing ends.
+ * Cost: the moved items and their subtrees, as the relocations already are.
+ * @param state - The engine state; gains the new lifetimes.
+ * @param form - The core state after the edit.
+ * @param array - The edited array occurrence.
+ * @param from - The first position whose item may be new.
+ * @param moving - The refs of the items the edit moved, read before it.
+ * @param relocations - The relocations listed before the edit.
+ * @param departures - Gains the ended items with their subtrees.
+ * @param candidates - Gains the occurrences of the new lifetimes.
+ * @returns The relocations of the lifetimes that continue.
+ */
+export function settleShiftedItems(state: EngineState, form: Form, array: number, from: number, moving: readonly number[],
+  relocations: SettledOutcome['relocations'], departures: SettledOutcome['departures'][number][], candidates: number[]): SettledOutcome['relocations'] {
+  const ended = new Set<number>();
+  for (const ref of moving) {
+    const id = state.idOf[ref];
+    if (form.live[id] && readRef(state, form, id) === ref) continue;
+    for (const each of listPreviousSubtree(state, ref, [])) ended.add(each);
+    listDepartures(state, form, ref, departures);
+  }
+  const list = form.items[array]!;
+  for (let k = from; k < list.length; k++) if (readRef(state, form, list[k]) < 0) admitSubtree(state, form, list[k], candidates);
+  return ended.size ? relocations.filter(({ ref }) => !ended.has(ref)) : relocations;
+}

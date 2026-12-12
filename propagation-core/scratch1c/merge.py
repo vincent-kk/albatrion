@@ -5,7 +5,7 @@ def load(p):
         m=re.match(r'([\d.]+) us/op\t(.*)',line.rstrip('\n'))
         if m: d[m.group(2)]=float(m.group(1))
     return d
-O='/Users/Vincent/Workspace/albatrion-union-design/step-engine/mount-merge/out/'
+O='/Users/Vincent/Workspace/albatrion-union-design/step-engine/arr-merge2/out/'
 tag=sys.argv[1] if len(sys.argv)>1 else 'p1c-prof'
 a=load(O+tag+'-new-256.txt');b=load(O+tag+'-new-1024.txt');c=load(O+tag+'-old-256.txt');e=load(O+tag+'-old-1024.txt')
 keys=set(a)|set(b)

@@ -1,5 +1,5 @@
 // Item 4: tuple readings of the reference on reduced cases (prefixItems + items; legacy items + additionalItems).
-const P = '/Users/Vincent/Workspace/albatrion-union-design/step-engine/mount-merge/core-m1';
+const P = '/Users/Vincent/Workspace/albatrion-union-design/step-engine/arr-merge15/core-m1';
 const { referenceEngine } = await import(`${P}/scratch/refEngine.mts`);
 const engines: [string, any][] = [['reference', referenceEngine]];
 if (process.argv[2]) engines.push(['probe', (await import(process.argv[2])).probeEngine]);

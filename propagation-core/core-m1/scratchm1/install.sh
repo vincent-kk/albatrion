@@ -2,7 +2,7 @@
 # Usage: zsh install.sh <code|final> -- installs the split from the scratchpad into core-m1: propagation/, schema/,
 # the harness engine.ts and the three edge files. The pre-split engine.ts and edge files are kept in scratchm1/before/.
 W=/private/tmp/claude-501/-Users-Vincent-Workspace-albatrion/b5781004-ec7c-4a1e-8b24-8f294a15778d/scratchpad
-S=/Users/Vincent/Workspace/albatrion-union-design/step-engine/mount-merge/core-m1
+S=/Users/Vincent/Workspace/albatrion-union-design/step-engine/arr-merge15/core-m1
 B=$S/scratchm1/before
 if [[ ! -d $B ]]; then
   mkdir -p $B/p5/replaced

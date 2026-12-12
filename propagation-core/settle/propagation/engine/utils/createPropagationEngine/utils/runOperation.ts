@@ -1,73 +1,93 @@
 import type { OperationInput, OperationServices } from '../../../../../types/engineContract/formEngine';
-import type { Report, Touch } from '../../../../../types/engineContract/operationOutcome';
-import { load, resetSubtree, setContext } from '../../../../operation';
+import type { Report, SettledOutcome, Touch } from '../../../../../types/engineContract/operationOutcome';
+import { EMPTY_LIST } from '../../../../constants/empty';
+import { load, resetSubtree, setContext, settleFirst } from '../../../../operation';
 import type { EngineState } from '../../../../types/engineState';
 import type { OperationScope } from '../../../../types/operationScope';
+import type { VerbEffect } from '../../../../types/verbEffect';
 import { collectBudgetReport } from './collectBudgetReport';
 import { collectChanged } from './collectChanged';
 import { collectFailureReports } from './collectFailureReports';
+import { admitSubtree } from './lifetimes/admitSubtree';
+import { diffLifetimes } from './lifetimes/diffLifetimes';
+import { listSubtreeRefs } from './lifetimes/listSubtreeRefs';
+import { orderByLayout } from './lifetimes/orderByLayout';
 import { listSubtree } from './listSubtree';
 import { mountForm } from './mountForm';
+import { markSourceAncestors } from './sources/markSourceAncestors';
+import { runArrayVerb } from './verbs/runArrayVerb';
 import { writeTarget } from './writeTarget';
-import { toOccurrenceRef } from './toOccurrenceRef';
+
+const NO_VERB: VerbEffect = { departures: EMPTY_LIST, relocations: EMPTY_LIST, addressed: EMPTY_LIST, verbResult: undefined };
 
 /**
- * Run one input as one operation of the computing part (MODEL 335, 337, 387, 409, 411) and report what it did: the mount
- * creates the form; a later load loads the whole form; a write or an update writes its target whole or by merge; a
- * context change, a subtree reset. An array verb is outside the compiled scope (plain forms have no array).
- * @param state - The engine state; creates or changes its form and records the context.
+ * Run one input as one operation of the computing part (MODEL 86, 337, 387, 411) and report what it did: the
+ * mount, also a load after first inputs that left no trace, creates the form; another first input runs on the state
+ * before the first operation (`allocateForm`), closed by `settleFirst` when it installed something, and every live
+ * field arrives, else it leaves no trace; a later load loads the whole form; a write or an update writes its
+ * target whole or by merge; a context change, a subtree reset; an array verb edits its items. Lifetimes that began are
+ * admitted and listed as candidates in layout order with the fields the commit changed; ended ones with their originals.
+ * @param state - The engine state; creates or changes its form, records the context and admits lifetimes.
  * @param input - The operation.
- * @param services - Per-call services; `disableAutomaticWrites` holds formulas and defaults off for an input that states
- *   no `automatic` choice of its own (a load or a context change).
+ * @param services - Per-call services; `disableAutomaticWrites` holds automatic writes off for this operation, of any kind.
  * @param target - The live field occurrence the input addresses, or -1 for a form-wide input.
  * @returns What the operation did; every member present (an absent optional one is undefined), one literal shape.
- * @throws Error for an array verb, or a mount with automatic writes off (the computing part loads with them on).
  */
 export function runOperation(state: EngineState, input: OperationInput, services: OperationServices, target: number): OperationScope {
-  const fieldCount = state.compiled.fields.length;
-  const manual = 'automatic' in input ? !input.automatic : services.disableAutomaticWrites;
+  const manual = services.disableAutomaticWrites;
   state.compiled.failures.causes.clear();
   const form = state.form;
-  if (input.kind === 'array') throw new Error('unsupported: array verb on a plain form');
-  if (!form) return mountForm(state, input, manual);
-  form.sourceTouched.length = 0;
-  form.sourceBefore.length = 0;
+  if (!form || (form.operation === 0 && input.kind === 'load')) return mountForm(state, input, manual);
+  form.sourceTouched.length = form.sourceBefore.length = 0;
   const before = form.operation;
+  const isFirst = before === 0;
   const reports: Report[] = [];
   const touches: Touch[] = [];
+  const began: number[] = [];
   let emission: OperationScope['emission'];
   let interactionResets: OperationScope['interactionResets'];
+  let departures: SettledOutcome['departures'] = EMPTY_LIST;
+  let verb = NO_VERB;
   let loadScope = -1;
   let isWrite = false;
   let commits = false;
   if (input.kind === 'load') {
     if (input.context !== undefined) state.context = input.context;
+    if (input.scope === 'formReset') interactionResets = { scope: 'form', refs: listSubtreeRefs(state, 0) };
     load(form, input.value, manual);
     loadScope = 0;
-    if (input.scope === 'formReset') interactionResets = { scope: 'form', refs: listSubtree(form, 0).map(toOccurrenceRef) };
+    departures = diffLifetimes(state, form, 0, began);
   } else if (input.kind === 'context') {
     state.context = input.value;
     setContext(form, { '@': input.value }, manual);
     commits = form.operation !== before;
   } else if (input.kind === 'reset') {
-    resetSubtree(form, target);
+    interactionResets = { scope: 'subtree', refs: listSubtreeRefs(state, target) };
+    resetSubtree(form, target, manual);
     loadScope = target;
-    interactionResets = { scope: 'subtree', refs: listSubtree(form, target).map(toOccurrenceRef) };
+    departures = diffLifetimes(state, form, target, began);
+  } else if (input.kind === 'array') {
+    isWrite = true;
+    verb = runArrayVerb(state, form, input, target, manual, touches, reports, began);
+    departures = verb.departures;
   } else {
     isWrite = true;
     emission = writeTarget(state, form, input, target, manual, reports, touches);
+    departures = diffLifetimes(state, form, target, began);
   }
-  const changed = form.operation === before ? [] : collectChanged(form, fieldCount);
-  const scoped = loadScope < 0 ? changed : mergeAscending(changed, listSubtree(form, loadScope));
+  // MODEL 84: nothing is live before the first operation, so every live field arrives. A first input that installed
+  // nothing leaves no trace: the form stays before its first operation (product: an unchanged source commits nothing).
+  const isArrival = isFirst && form.operation !== before;
+  if (isArrival) { settleFirst(form); admitSubtree(state, form, 0, began); }
+  const changed = form.operation === before ? new Set<number>() : collectChanged(form, new Set<number>());
+  if (loadScope >= 0) for (const id of listSubtree(form, loadScope)) changed.add(id);
+  markSourceAncestors(state, form, changed);
   reports.push(...collectFailureReports(state));
   const budget = collectBudgetReport(state, form);
   if (budget) reports.push(budget);
   return {
-    candidates: scoped, entering: input.kind === 'load' ? 'reload' : undefined, loadScope,
+    candidates: orderByLayout(form, began, changed), entering: isArrival ? 'arrival' : input.kind === 'load' ? 'reload' : undefined, loadScope,
     target: target < 0 ? 0 : target, isWrite, commits, interactionResets, touches, reports, emission,
+    departures, relocations: verb.relocations, addressed: verb.addressed, verbResult: verb.verbResult,
   };
-}
-
-function mergeAscending(left: readonly number[], right: readonly number[]): number[] {
-  return [...new Set([...left, ...right])].sort((a, b) => a - b);
 }

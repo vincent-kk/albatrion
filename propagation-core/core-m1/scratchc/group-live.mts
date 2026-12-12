@@ -1,5 +1,5 @@
 // Is a virtual group's node live in the reference when its active does not hold? (item 5 reduced case)
-const P = '/Users/Vincent/Workspace/albatrion-union-design/step-engine/mount-merge/core-m1';
+const P = '/Users/Vincent/Workspace/albatrion-union-design/step-engine/arr-merge15/core-m1';
 const { referenceEngine } = await import(`${P}/scratch/refEngine.mts`);
 const { probeEngine } = await import(`${P}/engine.ts`);
 const schema = { type: 'object', properties: { on: { type: 'boolean' }, a: { type: 'string' }, b: { type: 'string' } },

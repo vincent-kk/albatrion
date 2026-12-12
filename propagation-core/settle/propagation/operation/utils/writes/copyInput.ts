@@ -3,6 +3,7 @@ import { OBJECT } from '../../../constants/occurrenceKinds';
 import type { Form } from '../../../types/form';
 import { copyOnEntry } from '../../../utils/values/copyOnEntry';
 import { isRecord } from '../../../utils/values/isRecord';
+import { setOwnKey } from '../../../utils/values/setOwnKey';
 
 /**
  * Copy an input on entry at field `id` (MODEL 63, 65, 278): like `copyOnEntry`, and at an object field its declared
@@ -22,34 +23,37 @@ export function copyInput(
   path: object[],
   keepUndefined = false,
 ): unknown {
+  // MODEL 63, 65: the caller's value is read once, its prototype included; `isRecord` is that one read.
   if (form.kind[id] !== OBJECT || !isRecord(v)) return copyOnEntry(v, path);
-  const proto = Object.getPrototypeOf(v);
-  if (proto !== Object.prototype && proto !== null) return v;
   if (path.includes(v)) return CYCLIC;
   path.push(v);
   const T = form.tmpl[id];
   const named = T.childByKey[form.local[id]]!;
-  // The model does not state the order of reads (batchTypedRead.test.ts asserts it): declared own keys first in
-  // declaration order, then the enumerable unknown keys in their own order.
+  // One rule, the recognized keys of an object input (MODEL 278: "declared own keys even when non-enumerable, and only
+  // enumerable unknown keys"; product readInputKeyOrder.ts:14-15), read in the product's order (batchTypedRead.test.ts):
+  // declared own keys in declaration order, then the enumerable unknown keys in their own order.
   const keys: string[] = [];
   for (const name of named.keys())
     if (Object.prototype.hasOwnProperty.call(v, name)) keys.push(name);
   for (const k of Object.keys(v)) if (!named.has(k)) keys.push(k);
   const copy: Record<string, unknown> = {};
   for (const k of keys) {
-    const read = (v as any)[k];
+    const read = v[k];
     // MODEL 278: a merge "removes a key supplied as `undefined`", so a merge's copy keeps such a key;
     // a whole input's copy drops it (an absent key).
     if (read === undefined) {
-      if (keepUndefined) copy[k] = undefined;
+      if (keepUndefined) setOwnKey(copy, k, undefined);
       continue;
     }
-    const ids = named.get(k);
-    const item = ids
-      ? copyInput(form, form.inst[id][ids[0]], read, path, keepUndefined)
-      : copyOnEntry(read, path);
+    let item: unknown = read;
+    if (read !== null && typeof read === 'object') {
+      const ids = named.get(k);
+      item = ids
+        ? copyInput(form, form.inst[id][ids[0]], read, path, keepUndefined)
+        : copyOnEntry(read, path);
+    }
     if (item === CYCLIC) return CYCLIC;
-    copy[k] = item;
+    setOwnKey(copy, k, item);
   }
   path.pop();
   return copy;

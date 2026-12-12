@@ -1,5 +1,5 @@
 // The reduced cycle cases of cycle-ref.mts and cycle-ref2.mts on the probe and the reference, side by side.
-const P = '/Users/Vincent/Workspace/albatrion-union-design/step-engine/mount-merge/core-m1';
+const P = '/Users/Vincent/Workspace/albatrion-union-design/step-engine/arr-merge15/core-m1';
 const { probeEngine } = await import(`${P}/engine.ts`);
 const { referenceEngine } = await import(`${P}/scratch/refEngine.mts`);
 const num = (derived?: string) => ({ type: 'number', ...(derived ? { controls: { derived } } : {}) });

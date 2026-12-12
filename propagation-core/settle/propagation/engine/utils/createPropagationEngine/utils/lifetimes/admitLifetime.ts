@@ -1,0 +1,19 @@
+import type { EngineState } from '../../../../../types/engineState';
+import type { Form } from '../../../../../types/form';
+import { toOccurrenceRef } from '../toOccurrenceRef';
+
+/**
+ * Begin the lifetime of a live field occurrence (the contract's `OccurrenceRef`: never reused): a field of the form's
+ * own graph is its occurrence id, an item instance's field the next fresh ref.
+ * @param state - The engine state; records the ref both ways and advances `nextRef` for an item field.
+ * @param form - The core state.
+ * @param id - A live field occurrence holding no admitted lifetime.
+ * @returns The new ref.
+ */
+export function admitLifetime(state: EngineState, form: Form, id: number): number {
+  const ref = toOccurrenceRef(form.tmpl[id] === form.graph ? id : state.nextRef++);
+  state.refOf[id] = ref;
+  state.refGen[id] = form.gen[id];
+  state.idOf[ref] = id;
+  return ref;
+}

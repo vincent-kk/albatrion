@@ -12,7 +12,7 @@ import { runInjectLayer } from './utils/runInjectLayer';
  */
 export function react(form: Form, propagate: (form: Form) => void) {
   const op = form.operation;
-  // MODEL line 321: the settlement ends when no layer writes.
+  // MODEL line 330: the settlement ends when no layer writes.
   for (;;) {
     fillWaitingDefaults(form, op, propagate);
     if (form.ruleTouched.length === 0 || !runInjectLayer(form, propagate))

@@ -1,8 +1,8 @@
 // Usage: node table-5c.mjs -- probe 5c check B table: per cell earlier ms, core ms, ratio median [min, max], w (this
 // part's three calibration runs where run, else part 2's), verdict by the plan's rule, beside part 2's ratio.
 import { readFileSync, existsSync } from 'node:fs';
-const d = '/Users/Vincent/Workspace/albatrion-union-design/step-engine/mount-merge/core-m1/out5/d5c';
-const p2 = '/Users/Vincent/Workspace/albatrion-union-design/step-engine/mount-merge/core-m1/out5/d5b';
+const d = '/Users/Vincent/Workspace/albatrion-union-design/step-engine/arr-merge15/core-m1/out5/d5c';
+const p2 = '/Users/Vincent/Workspace/albatrion-union-design/step-engine/arr-merge15/core-m1/out5/d5b';
 const read = (f) => (existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : undefined);
 const verdictOf = (m, w) => (m * (1 + w) <= 1.06 ? 'pass' : m * (1 - w) > 1.06 ? 'fail' : 'inconclusive');
 const wOf = (dir, sc, n) => { let w = 0, runs = 0; for (const r of [1, 2, 3]) { const j = read(`${dir}/calib5-${sc}-${n}-${r}.json`); if (j?.samples) { runs++; for (const s of j.samples) w = Math.max(w, Math.abs(s.ratio - 1)); } } return runs ? w : undefined; };

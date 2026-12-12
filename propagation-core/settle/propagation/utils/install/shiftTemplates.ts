@@ -2,13 +2,15 @@ import type { Form } from '../../types/form';
 import { createItem } from '../instances/createItem';
 import { readItemTemplate } from '../instances/readItemTemplate';
 import { retireItem } from '../instances/retireItem';
+import { notifyItems } from '../positions/notifyItems';
 import { relive } from '../presence/relive';
 import { collectSource } from '../readings/collectSource';
 
 /**
  * After a list edit at `from`, give each position i >= from whose instance was made from another template than
- * position i selects a fresh instance of the right template, carrying the moved source and no original data.
- * Only tuples with a prefix can need this.
+ * position i selects a fresh instance of the right template, carrying the moved source and the moved item's original
+ * (the original moves with the value, as it does for an item that keeps its instance; product: load ['q','w'],
+ * insert(1, -3) gives /a1/2 the original "w"). Only tuples with a prefix can need this.
  *
  * @param form - the mounted form; retires and creates items, journaled, and revives the new ones.
  * @param array - a live array occurrence id.
@@ -23,7 +25,9 @@ export function shiftTemplates(form: Form, array: number, from: number) {
     const moved = collectSource(form, old);
     retireItem(form, old);
     const id = createItem(form, array, moved, undefined, i);
+    form.original[id] = form.original[old];
     list[i] = id;
+    notifyItems(form, array, i, i + 1);
     form.pos[id] = i;
     relive(form, id);
   }

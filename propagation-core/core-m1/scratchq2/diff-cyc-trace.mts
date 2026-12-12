@@ -11,7 +11,7 @@ const same = (a: any, b: any): boolean => {
   const ka = Object.keys(a);
   return ka.length === Object.keys(b).length && ka.every((k) => k in b && same(a[k], b[k]));
 };
-const P = '/Users/Vincent/Workspace/albatrion-union-design/step-engine/mount-merge/core-m1';
+const P = '/Users/Vincent/Workspace/albatrion-union-design/step-engine/arr-merge15/core-m1';
 const [seedText, opsText, enginePath] = process.argv.slice(2);
 const { probeEngine, createInstrument } = await import(enginePath ?? `${P}/engine.ts`);
 const instrument = createInstrument?.();

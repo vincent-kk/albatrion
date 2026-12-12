@@ -24,7 +24,7 @@ for (let i = 0; i < 50; i++) prepareScenario(workload, engine)();
 const session = new Session();
 session.connect();
 await session.post('Profiler.enable');
-const OWN = '/step-engine/mount-merge/';
+const OWN = '/step-engine/arr-merge15/';
 const group = (url: string) =>
   url.includes(`${OWN}settle/propagation/`) ? 'engine' : url.includes(`${OWN}settle/publish/`) ? 'publisher'
     : url.includes(`${OWN}settle/entries/`) ? 'entries' : url.includes(`${OWN}settle/blueprintInput/`) ? 'blueprintInput'

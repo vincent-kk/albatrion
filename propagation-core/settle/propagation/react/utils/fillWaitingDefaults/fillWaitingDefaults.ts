@@ -10,6 +10,7 @@ import { popReadyDefault } from './utils/readiness/popReadyDefault';
 import { setCandidate } from './utils/readiness/setCandidate';
 import { removeFilled } from './utils/removeFilled';
 import { writeDefault } from './utils/writeDefault';
+import { journalWrite } from '../../../utils/journal/journalWrite';
 
 /**
  * Fills defaults one at a time by the waiting relation (MODEL lines 245-253). P is the appeared, unmarked fields with
@@ -74,7 +75,7 @@ export function fillWaitingDefaults(
         )
           form.instrument.waited++;
     const id = fields[pick];
-    form.journal.push(form.markedAt, id, form.markedAt[id]);
+    journalWrite(form, form.markedAt, id, form.markedAt[id]);
     form.markedAt[id] = op;
     waiting = collectWaiting(state, id);
     removeFilled(form, state, pick);

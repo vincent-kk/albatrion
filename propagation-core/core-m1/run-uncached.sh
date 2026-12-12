@@ -3,7 +3,7 @@
 # Copy of ratio-1210/run.sh: probe engine (slot 'rebuilt' in the JSON) / earlier (41c0ce5b0) per operation,
 # one scenario per process, 5 recorded rounds (+1 warm-up), min-ms per driver.mts, foreign-process check
 # before and after each cell with up to 2 repeats of an overlapped cell. Results: out/time/<scenario>-<size>.json.
-S=/Users/Vincent/Workspace/albatrion-union-design/step-engine/mount-merge/core-m1
+S=/Users/Vincent/Workspace/albatrion-union-design/step-engine/arr-merge15/core-m1
 EARLIER=/Users/Vincent/Workspace/albatrion-union-design/step-engine/stage6/bundles/earlier-engine-41c0ce5b0/index.mjs
 OUT=$S/out/time-p3-e1-uncached; mkdir -p $OUT
 CELLS=("$@")

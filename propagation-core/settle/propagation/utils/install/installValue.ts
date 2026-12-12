@@ -3,18 +3,20 @@ import { ARRAY, LEAF, VIRTUAL } from '../../constants/occurrenceKinds';
 import type { Form } from '../../types/form';
 import { markChanged } from '../cells/markChanged';
 import { markSource } from '../cells/markSource';
-import { setLeaf } from '../cells/setLeaf';
 import { setStored } from '../cells/setStored';
-import { checkPrefix } from '../instances/checkPrefix';
-import { createItem } from '../instances/createItem';
-import { fillEmptyItem } from '../instances/fillEmptyItem';
 import { retireItem } from '../instances/retireItem';
-import { relive } from '../presence/relive';
-import { enqueue } from '../queue/enqueue';
-import { readAccepted } from '../readings/readAccepted';
-import { copyValue } from '../values/copyValue';
+import { setMembers } from '../instances/setMembers';
+import { notifyItems } from '../positions/notifyItems';
+import { readPrefixLength } from '../readings/readPrefixLength';
 import { isRecord } from '../values/isRecord';
-import { isSame } from '../values/isSame';
+import { readOwnKey } from '../values/readOwnKey';
+import { appendItems } from './installValue/appendItems';
+import { hasExtras } from './installValue/hasExtras';
+import { installLeaf } from './installValue/installLeaf';
+import { hasLiveChild } from './installValue/hasLiveChild';
+import { restartPlace } from './installValue/restartPlace';
+import { setObjectSource } from './setObjectSource';
+import { journalWrite } from '../journal/journalWrite';
 
 /**
  * Install a value into the stored sources of an occurrence and its descendants: a leaf takes it as its source, an
@@ -33,36 +35,15 @@ export function installValue(
   value: unknown,
   whole: boolean,
 ) {
-  const T = form.tmpl[id];
-  const l = form.local[id];
   const kind = form.kind[id];
   const at = form.slot[id];
   if (value !== undefined) form.supplied.add(at);
   if (kind === LEAF) {
-    if (whole && T.formula[l]) {
-      // The written value becomes the held source, and an unnamed live field's source is cleared (MODEL line
-      // 280); the stale rule then decides the value (MODEL line 337).
-      if (!isSame(form.stored[at], value)) {
-        form.journal.push(form.stored, at, form.stored[at]);
-        markSource(form, at);
-        form.stored[at] = copyValue(value);
-      }
-      if (form.live[id]) {
-        form.forcedAt[id] = form.revision;
-        enqueue(form, id);
-      }
-      return;
-    }
-    value = fillEmptyItem(form, id, value);
-    if (!isSame(form.stored[at], value)) {
-      form.journal.push(form.stored, at, form.stored[at]);
-      markSource(form, at);
-      form.stored[at] = copyValue(value);
-    }
-    if (form.live[id])
-      setLeaf(form, id, readAccepted(form, id, form.stored[at]));
+    installLeaf(form, id, value, whole);
     return;
   }
+  const T = form.tmpl[id];
+  const l = form.local[id];
   if (kind === ARRAY && T.template[l] === null) {
     // A whole write replaces a bare array's source.
     setStored(form, at, value);
@@ -70,55 +51,38 @@ export function installValue(
     return;
   }
   if (kind === ARRAY) {
-    form.journal.push(
-      form.stored,
-      at,
-      form.stored[at],
-      form.items,
-      id,
-      form.items[id]!.slice(),
-    );
+    const before = form.items[id]!.slice();
+    journalWrite(form, form.stored, at, form.stored[at]);
+    journalWrite(form, form.items, id, before);
     markSource(form, at);
     form.stored[at] = value;
     const list = form.items[id]!;
     const next = Array.isArray(value) ? value : EMPTY_LIST;
-    checkPrefix(form, id, next.length);
-    let extent = false;
-    while (list.length > next.length) {
-      retireItem(form, list.pop()!);
-      extent = true;
-    }
+    // MODEL 86, 397: every prefix place keeps an instance; a member the write truncates ends and its place starts a
+    // fresh one; a place already vacated keeps its instance. The extent changes when the member count or the number
+    // of instances does.
+    const places = Math.max(next.length, readPrefixLength(form, id));
+    const old = form.members[id];
+    const extent = old !== next.length || list.length !== places;
+    setMembers(form, id, next.length);
+    while (list.length > places) retireItem(form, list.pop()!);
     for (let i = 0; i < list.length; i++)
-      installValue(form, list[i], next[i], true);
-    for (let i = list.length; i < next.length; i++) {
-      const item = createItem(form, id, next[i], undefined, i);
-      form.pos[item] = list.push(item) - 1;
-      relive(form, item);
-      extent = true;
-    }
+      if (i < next.length || i >= old)
+        installValue(form, list[i], next[i], true);
+      else restartPlace(form, id, list, i);
+    appendItems(form, id, list, next, places);
+    notifyItems(form, id, 0, Math.max(before.length, list.length), before);
     if (extent) markChanged(form, id);
     return;
   }
   // The address slot takes the value as written; a non-object names none of the descendants (line 280).
-  form.journal.push(form.stored, at, form.stored[at]);
-  markSource(form, at);
-  form.stored[at] = value;
   const record = isRecord(value) ? value : EMPTY;
+  setObjectSource(form, id, value, hasExtras(form.extrasList[at], T.childByKey[l]!, record));
   const m = form.inst[id];
-  // A whole write replaces the extras; the object is rebuilt when it had or now has any.
-  let extra = form.extrasList[at] !== null;
-  if (!extra)
-    for (const k in record)
-      if (!T.childByKey[l]!.has(k) && record[k] !== undefined) extra = true;
-  if (extra && form.live[id]) markChanged(form, id);
   for (const [name, list] of T.childByKey[l]!) {
     if (form.kind[m[list[0]]] === VIRTUAL) continue;
-    const supplied = record[name];
-    let named = supplied !== undefined;
-    if (!named)
-      for (let i = 0; i < list.length; i++)
-        if (form.live[m[list[i]]]) named = true;
-    if (named)
+    const supplied = readOwnKey(record, name);
+    if (supplied !== undefined || hasLiveChild(form, m, list))
       for (let i = 0; i < list.length; i++)
         installValue(form, m[list[i]], supplied, true);
   }

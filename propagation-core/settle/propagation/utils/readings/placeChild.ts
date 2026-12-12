@@ -1,0 +1,19 @@
+import { ARRAY } from '../../constants/occurrenceKinds';
+import type { Form } from '../../types/form';
+import { isEmptyOutput } from '../values/isEmptyOutput';
+import { readPlaceholder } from '../values/readPlaceholder';
+
+/**
+ * The value a container's output places for one child (`pub` of rule P1a): under an array, the item's solved value,
+ * or its placeholder when that is absent or `''`; under an object, the solved value, absent (undefined) when it is
+ * undefined, `''` or an empty container (`omitEmpty`). `buildOutput` assembles every container from it.
+ * @param form - The form; reads `solved` and the parent's kind.
+ * @param child - A child occurrence of a live container (an array item root or a declared child of an object).
+ * @returns The placed value; undefined for a child an object omits.
+ */
+export function placeChild(form: Form, child: number): unknown {
+  const v = form.solved[child];
+  if (form.kind[form.parent[child]] === ARRAY)
+    return v !== undefined && v !== '' ? v : readPlaceholder(form.tmpl[child].ntype[form.local[child]]);
+  return v === '' || (typeof v === 'object' && v !== null && isEmptyOutput(v)) ? undefined : v;
+}

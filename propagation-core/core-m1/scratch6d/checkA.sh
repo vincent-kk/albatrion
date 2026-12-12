@@ -1,6 +1,6 @@
 #!/bin/zsh
 # Probe 6d check A: final2.sh, finalc.sh, finalc2.sh, the array differential of part 3 (8 seeds x 300) and p5/runa.sh (8 seeds), logs to out6d/<label>-*.log.
-S=/Users/Vincent/Workspace/albatrion-union-design/step-engine/mount-merge/core-m1
+S=/Users/Vincent/Workspace/albatrion-union-design/step-engine/arr-merge15/core-m1
 L=$1
 zsh $S/final2.sh > $S/out6d/$L-final2.log 2>&1
 zsh $S/finalc.sh > $S/out6d/$L-finalc.log 2>&1

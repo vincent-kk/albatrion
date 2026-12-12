@@ -6,19 +6,19 @@
 
 ## Structure
 
-- `types/`: 상태 `Form`(열마다 종류를 문서화), `Graph`, `Aside`, `Instrument`
-- `constants/`: 출현 종류, 허용 종류 비트, 노드 타입, 저널 표지, 빈 값
+- `types/`: 상태 `Form`(발생 표 `OccurrenceTable`과 폼 수준 상태 `FormLevelState`, 열마다 종류를 문서화), `Graph`, `Aside`, `Instrument`
+- `constants/`: 출현 종류, 허용 종류 비트, 노드 타입, 저널 항목 종류, 빈 값
 - `utils/`: 주제별 공용 기관 — `values`, `cells`, `queue`, `journal`, `readings`, `address`, `instances`, `install`, `presence`, `errors`
 - `graph/`: 컴파일된 그래프의 완성(`finalize`: 독자, 생산 컨테이너, 랭크, 루프)
 - `solve/`: 검증·평가·저장, 랭크 순 전파, 루프 실행
 - `react/`: 첫 Solve 뒤의 반응(대기 관계에 따른 기본값, 주입 층)
 - `commit/`: 커밋 규칙, 조상 출력, 게시와 통지, 예산 오류의 체크포인트 선택
-- `operation/`: 입력 종류마다 파일 하나(write, merge, load, resetSubtree, setContext, insertItem, removeItem, clearItems, runBatch), 정착(`settle`), `createForm`
+- `operation/`: 입력 종류마다 파일 하나(write, merge, load, resetSubtree, setContext, insertItem, removeItem, clearItems, runBatch), 정착(`settle`), 첫 연산 이전의 상태(`allocateForm`), 마운트(`createForm`), 로드가 아닌 첫 연산의 마무리(`settleFirst`), 첫 연산 뒤 전체 해의 게시(`publishSolved`, `createForm`과 `settleFirst`가 부름)
 
 ## Conventions
 
 - 모든 함수는 상태를 `form` 인자로 받습니다. 모듈 수준 상태는 없습니다.
-- 영속 상태의 변경은 모두 저널에 남깁니다. 실패한 연산의 되돌리기와 체크포인트 선택이 저널만 읽기 때문입니다.
+- 커밋 전에 되돌릴 수 있어야 하는 영속 쓰기는 저널에 남깁니다. 컨테이너 출력의 엔진 사본인 `twin`은 커밋과 첫 게시에서 갱신하는 규칙 상태입니다. 할당과 재사용에서는 `null`을 둡니다. 상세 불변식은 [DETAIL.md](DETAIL.md)에 있습니다.
 - 출현 종류(잎, 게이트, 루프 멤버)마다 따로 두지 않고 stale 판정·평가·저장을 하나씩만 둡니다.
 
 ## Boundaries
@@ -39,7 +39,7 @@
 
 - 표현식을 이 모듈에서 컴파일하지 않습니다(`new Function` 없음). 식은 그래프의 `formula`로 이미 컴파일되어 들어옵니다.
 - 데이터에 어떤 성질이 있을 때만 꺼지는 지름길을 두지 않습니다.
-- 저널을 거치지 않는 영속 쓰기를 더하지 않습니다.
+- 되돌리기나 체크포인트 선택에 필요한 영속 쓰기를 저널 밖에 두지 않습니다.
 
 ## Dependencies
 

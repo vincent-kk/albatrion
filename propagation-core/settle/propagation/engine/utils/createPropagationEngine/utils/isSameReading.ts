@@ -1,7 +1,7 @@
 import type { Reading } from '../../../../../types/engineContract/formEngine';
 
 /**
- * Tell whether two readings of one lifetime hold every member but `segments` by identity (`Object.is`; correction I1).
+ * Tell whether two readings of one lifetime hold every member but `segments` by identity (`Object.is`; the identity promise of contract `Reading`).
  * The engine keeps a member's object while its content is unchanged (the core replaces a published value only when it
  * differs by the model's equality, `commit`; `readSourcePair` keeps the held pair), so identity is the model's equality.
  * @param left - The reading at the previous boundary.

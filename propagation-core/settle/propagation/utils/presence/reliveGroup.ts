@@ -2,6 +2,7 @@ import type { Form } from '../../types/form';
 import { listChanged } from '../cells/listChanged';
 import { markRuleTouched } from '../queue/markRuleTouched';
 import { isEligible } from './isEligible';
+import { journalWrite } from '../journal/journalWrite';
 
 /**
  * Follow a change of a virtual group's liveness: it is live while its owner is and its active gate (if declared)
@@ -15,7 +16,7 @@ export function reliveGroup(form: Form, v: number) {
     form.live[form.parent[v]] &&
     isEligible(form, form.tmpl[v], form.local[v], form.inst[v]);
   if (on === form.live[v]) return;
-  form.journal.push(form.live, v, form.live[v]);
+  journalWrite(form, form.live, v, form.live[v]);
   form.live[v] = on;
   listChanged(form, v);
   if (form.tmpl[v].inject[form.local[v]] !== null) markRuleTouched(form, v);

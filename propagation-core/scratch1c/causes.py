@@ -1,5 +1,5 @@
 import re,sys
-O='/Users/Vincent/Workspace/albatrion-union-design/step-engine/mount-merge/out/'
+O='/Users/Vincent/Workspace/albatrion-union-design/step-engine/arr-merge2/out/'
 tag=sys.argv[1] if len(sys.argv)>1 else 'p1c-prof'
 def load(p):
     d={}

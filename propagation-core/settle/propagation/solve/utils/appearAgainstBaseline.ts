@@ -1,6 +1,7 @@
 import { LEAF } from '../../constants/occurrenceKinds';
 import type { Form } from '../../types/form';
 import { enqueue } from '../../utils/queue/enqueue';
+import { journalWrite } from '../../utils/journal/journalWrite';
 
 /**
  * Marks the fields that appear in this operation against the baseline x0 (MODEL 345, 84). Flips carried from an
@@ -20,7 +21,7 @@ export function appearAgainstBaseline(form: Form) {
       form.appearedAt[id] === op
     )
       continue;
-    form.journal.push(form.appearedAt, id, form.appearedAt[id]);
+    journalWrite(form, form.appearedAt, id, form.appearedAt[id]);
     form.appearedAt[id] = op;
     form.appeared.push(id);
     if (form.kind[id] === LEAF && form.tmpl[id].formula[form.local[id]]) {

@@ -1,9 +1,8 @@
-import { ARRAY, FLAG } from '../../constants/occurrenceKinds';
 import type { Graph, XLoop } from '../../types/graph';
-import { refuseUnsupported } from '../../utils/errors/refuseUnsupported';
-import { collectDependencies } from './collectDependencies';
-import { isRelationNode } from './isRelationNode';
-import { markReachable } from './markReachable';
+import { collectRelationReaders } from './collectRelationReaders';
+import { collectInnerMembers } from './rankCrossLoops/utils/collectInnerMembers';
+import { collectOuterMembers } from './rankCrossLoops/utils/collectOuterMembers';
+import { refuseCrossLoopMembers } from './rankCrossLoops/utils/refuseCrossLoopMembers';
 
 /**
  * Finds the cross-region loops between `g` and its direct item templates and gives the members of each loop one
@@ -32,62 +31,12 @@ export function rankCrossLoops(
     if (T === null) continue;
     const lateReads = T.externals.filter((e) => e < g.count && late[e]);
     if (!lateReads.length) continue;
-    if (readersOf === null) {
-      readersOf = Array.from({ length: g.count }, () => [] as number[]);
-      for (let id = 0; id < g.count; id++)
-        if (isNode(id))
-          for (const r of deps(id)) if (isNode(r)) readersOf[r].push(id);
-    }
-    const into = readersOf;
-    const fwd = markReachable([a], (x) => into[x], g.count);
-    for (const e of lateReads)
-      if (!fwd[e])
-        refuseUnsupported(
-          `a template read of a late occurrence at ${g.pointer[e]}`,
-        );
-    const back = markReachable(
-      lateReads,
-      (x) => deps(x).filter(isNode),
-      g.count,
-    );
-    const G: number[] = [];
-    for (let x = 0; x < g.count; x++) if (fwd[x] && back[x]) G.push(x);
+    const into = (readersOf ??= collectRelationReaders(g, deps, isNode));
+    const G = collectOuterMembers(g, a, lateReads, into, deps, isNode);
     const inG = new Uint8Array(g.count);
     for (const x of G) inG[x] = 1;
-    const tDeps = (y: number) =>
-      collectDependencies(T, y).filter((r) => isRelationNode(T, r));
-    const tReaders = Array.from({ length: T.count }, () => [] as number[]);
-    for (let y = 0; y < T.count; y++)
-      if (isRelationNode(T, y)) for (const r of tDeps(y)) tReaders[r].push(y);
-    const direct: number[] = [];
-    for (let y = 0; y < T.count; y++)
-      if (
-        isRelationNode(T, y) &&
-        T.reads[y].some(
-          (r) =>
-            r >= T.count &&
-            T.externals[r - T.count] < g.count &&
-            inG[T.externals[r - T.count]],
-        )
-      )
-        direct.push(y);
-    const fwdT = markReachable(direct, (y) => tReaders[y], T.count);
-    const backT = markReachable([0], tDeps, T.count);
-    const Y: number[] = [];
-    for (let y = 0; y < T.count; y++) {
-      if (!fwdT[y]) continue;
-      if (!backT[y])
-        refuseUnsupported(
-          `a reader of a cross-region loop outside it at ${T.pointer[y]}`,
-        );
-      Y.push(y);
-    }
-    for (const y of Y)
-      if (T.kind[y] === FLAG || T.kind[y] === ARRAY || T.loopOf[y] >= 0)
-        refuseUnsupported(`a cross-region loop through ${T.pointer[y]}`);
-    for (const x of G)
-      if (g.kind[x] === FLAG || g.loopOf[x] >= 0 || g.xmember[x] !== null)
-        refuseUnsupported(`a cross-region loop through ${g.pointer[x]}`);
+    const Y = collectInnerMembers(T, g.count, inG);
+    refuseCrossLoopMembers(g, G, T, Y);
     let R = -1;
     for (const x of G) if (g.rank[x] > R) R = g.rank[x];
     const loop: XLoop = { g, array: a, G, T, Y };

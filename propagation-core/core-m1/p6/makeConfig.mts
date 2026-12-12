@@ -2,7 +2,7 @@
 // adds the probe's setup file, and for the core arm the resolver plugin of p6/plugin.mts. Run from the package
 // directory with --configLoader runner (so the package config's imports resolve from its own location).
 const PKG = '/Users/Vincent/Workspace/albatrion-worktrees/verify/packages/canard/schema-form';
-const HERE = '/Users/Vincent/Workspace/albatrion-union-design/step-engine/mount-merge/core-m1';
+const HERE = '/Users/Vincent/Workspace/albatrion-union-design/step-engine/arr-merge15/core-m1';
 
 export async function makeConfig(arm: 'core' | 'base' | 'corearr') {
   process.env.SCHEMA_FORM_TEST_GROUP = 'behavior';

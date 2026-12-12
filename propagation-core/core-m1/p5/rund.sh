@@ -2,7 +2,7 @@
 # Usage: zsh rund.sh <calib|core> -- check D, one cell per process, sequential. calib: earlier against itself, three
 # runs of 5 rounds per cell; core: core arm against earlier, one run of 5 rounds. Foreign-process check before and
 # after each cell (vitest, yarn, tsx, build of another owner); an overlapped cell is repeated up to twice.
-D=/Users/Vincent/Workspace/albatrion-union-design/step-engine/mount-merge/core-m1
+D=/Users/Vincent/Workspace/albatrion-union-design/step-engine/arr-merge15/core-m1
 EARLIER=/Users/Vincent/Workspace/albatrion-union-design/step-engine/stage6/bundles/earlier-engine-41c0ce5b0/index.mjs
 mode=$1
 mkdir -p $D/out5/d

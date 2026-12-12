@@ -1,6 +1,8 @@
-import { UNDO } from '../../constants/journalMarkers';
+import { UNDO } from '../../constants/journalKinds';
 import { ARRAY } from '../../constants/occurrenceKinds';
 import type { Form } from '../../types/form';
+import { journalWrite } from '../journal/journalWrite';
+import { journalCall } from '../journal/journalCall';
 
 /**
  * End an item instance and the instances nested in it: each occurrence becomes not live and not solved, and its
@@ -18,14 +20,8 @@ export function retireItem(form: Form, item: number) {
     const id = map[i];
     if (form.kind[id] === ARRAY)
       for (const sub of form.items[id]!) retireItem(form, sub);
-    form.journal.push(
-      form.live,
-      id,
-      form.live[id],
-      form.solved,
-      id,
-      form.solved[id],
-    );
+    journalWrite(form, form.live, id, form.live[id]);
+    journalWrite(form, form.solved, id, form.solved[id]);
     form.live[id] = false;
     form.solved[id] = undefined;
     if (T.formula[i])
@@ -33,7 +29,7 @@ export function retireItem(form: Form, item: number) {
         if (k >= T.count) {
           const set = form.extReaders[map[k]]!;
           set.delete(id);
-          form.journal.push(UNDO, () => set.add(id), 0);
+          journalCall(form, UNDO, () => set.add(id));
         }
   }
 }

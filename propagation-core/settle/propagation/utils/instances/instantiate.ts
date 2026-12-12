@@ -1,8 +1,11 @@
-import { UNDO } from '../../constants/journalMarkers';
+import { UNDO } from '../../constants/journalKinds';
 import { ARRAY } from '../../constants/occurrenceKinds';
 import type { Form } from '../../types/form';
 import type { Graph } from '../../types/graph';
 import { markSource } from '../cells/markSource';
+import { markCreatedCells } from '../positions/markCreatedCells';
+import { journalCall } from '../journal/journalCall';
+import { registerExternalReaders } from './instantiate/utils/registerExternalReaders';
 
 /**
  * Allocate one instance of a template graph and reset every column of its occurrences, reusing a freed range when
@@ -26,7 +29,7 @@ export function instantiate(
   const free = form.freeRanges.get(T);
   const reused = free !== undefined && free.length > 0;
   const base = reused ? free!.pop()! : form.stored.length;
-  if (reused) form.journal.push(UNDO, () => free!.push(base), 0);
+  if (reused) journalCall(form, UNDO, () => free!.push(base));
   const c = T.count;
   const map = new Array<number>(c + T.externals.length);
   for (let i = 0; i < c; i++) map[i] = base + i;
@@ -51,6 +54,7 @@ export function instantiate(
     form.stored[at] = undefined;
     form.solved[at] = undefined;
     form.published[at] = undefined;
+    form.twin[at] = null;
     form.live[at] = false;
     form.changedAt[at] = 0;
     form.queuedAt[at] = -1;
@@ -64,7 +68,12 @@ export function instantiate(
     form.nodes[at] = undefined;
     form.listeners[at] = undefined;
     form.items[at] = T.kind[i] === ARRAY ? [] : undefined;
+    form.members[at] = 0;
+    form.itemsAt[at] = form.operation;
     form.extReaders[at] = undefined;
+    form.watch[at] = undefined;
+    form.chain[at] = undefined;
+    form.rebindLevel[at] = Infinity;
     form.key[at] = undefined;
     form.loopRunAt[at] = -1;
     form.verifiedAt[at] = -1;
@@ -80,15 +89,8 @@ export function instantiate(
     form.extrasSrc[at] = undefined;
     form.extrasList[at] = null;
   }
-  for (let i = 0; i < c; i++) {
-    if (!T.formula[i]) continue;
-    const reads = T.reads[i];
-    for (let j = 0; j < reads.length; j++)
-      if (reads[j] >= c) {
-        const set = (form.extReaders[map[reads[j]]] ??= new Set());
-        set.add(base + i);
-        form.journal.push(UNDO, () => set.delete(base + i), 0);
-      }
-  }
+  // Rule P1a: a position cell is created unbound and enqueued by its first rebind, at the next flush.
+  markCreatedCells(form, T, base);
+  registerExternalReaders(form, T, map, base);
   return map;
 }

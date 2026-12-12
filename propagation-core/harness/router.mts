@@ -14,7 +14,6 @@ import * as newPath from '../settle/entries/index.ts';
 import { describeBlueprint } from '../settle/blueprintInput/index.ts';
 import { createPropagationEngine } from '../settle/propagation/index.ts';
 const core: any = process.env.P1_ARM === 'old' ? oldEdge : newPath;
-import { compileBlueprint } from '../core-m1/p5/compileBlueprint.mts';
 import { appendFileSync } from 'node:fs';
 
 type Engine = 'core' | 'product';
@@ -64,10 +63,6 @@ export function unsupportedFeature(root: any): string | null {
   try {
     const engine: any = createPropagationEngine(describeBlueprint(blueprint), { initialData: undefined, context: {} });
     feature = 'unsupported' in engine ? `contract:${engine.unsupported}` : null;
-    if (feature === null) {
-      const compiled: any = compileBlueprint(blueprint);
-      if (compiled.hasArray) feature = 'old:array';
-    }
   } catch (error) {
     feature = `old:${featureName(error instanceof Error ? error.message : String(error))}`;
   }
@@ -212,7 +207,7 @@ export function settleFieldNodeItems(node: any, edit: any): unknown {
 }
 
 // Payment 1: under the trace script (not Vitest), report the routing totals on exit.
-if (process.argv[1]?.endsWith('trace-b.mts'))
+if (process.argv[1]?.endsWith('trace-b.mts') || process.argv[1]?.endsWith('trace-arr.mts'))
   process.on('exit', () => {
     const f = g.file;
     console.error(`router arm=${process.env.P1_ARM ?? 'new'} attached=${f.attached} core=${f.core} product=${f.product} features=${JSON.stringify(f.features)} unrouted=${f.unrouted} switched=${f.switched} notImplemented=${JSON.stringify(f.opNotImplemented)}`);

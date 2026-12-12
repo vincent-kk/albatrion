@@ -1,4 +1,5 @@
 import { LOOP_BUDGET } from '../../constants/loopBudget';
+import { isSame } from '../../utils/values/isSame';
 import { tuplesAgree } from './tuplesAgree';
 
 /**
@@ -16,7 +17,7 @@ export function chargeTuple(
   i: number,
   c: unknown[],
 ): boolean {
-  if (charged[i] !== undefined && tuplesAgree(c, charged[i]!)) return true;
+  if (charged[i] !== undefined && tuplesAgree(c, charged[i]!, isSame)) return true;
   if (++counts[i] > LOOP_BUDGET) return false;
   charged[i] = c;
   return true;

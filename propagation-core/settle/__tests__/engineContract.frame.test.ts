@@ -33,7 +33,7 @@ function streamOperation(engine: FormEngine, random: () => number): OperationInp
   const target = refs[Math.floor(random() * refs.length)] as OccurrenceRef;
   const value = VALUES[Math.floor(random() * VALUES.length)];
   const r = random();
-  if (r < 0.5) return { kind: 'write', target, value, mode: random() < 0.8 ? 'replace' : 'merge', automatic: true, origin: 'call' };
+  if (r < 0.5) return { kind: 'write', target, value, mode: random() < 0.8 ? 'replace' : 'merge', origin: 'call' };
   if (r < 0.7) return { kind: 'context', value: { ro: random() < 0.5 } };
   if (r < 0.85) return { kind: 'reset', target };
   return { kind: 'load', scope: random() < 0.5 ? 'mount' : 'formReset', value: { a: value, d: { e: false } } };
