@@ -6,7 +6,16 @@ import type { CompileUnit } from '../../../../types/compileUnit';
  * @param units - The root and its compiled template units.
  * @returns Whether a container rule requires recursive-layout support absent from this form.
  */
-export function hasUnsupportedReferenceRules(units: readonly CompileUnit[]): boolean {
-  if (units[0].g.hasRecursiveLayout) return false;
-  return units.some(({ g }) => g.layoutFormulas?.size || g.defaultDeclarations?.size && g.defaults.some((value, id) => value !== undefined && g.kind[id] !== LEAF));
+export function hasUnsupportedReferenceRules(
+  units: readonly CompileUnit[],
+): boolean {
+  if (units[0].graph.hasRecursiveLayout) return false;
+  return units.some(
+    ({ graph }) =>
+      graph.layoutFormulas?.size ||
+      (graph.defaultDeclarations?.size &&
+        graph.defaults.some(
+          (value, id) => value !== undefined && graph.kind[id] !== LEAF,
+        )),
+  );
 }

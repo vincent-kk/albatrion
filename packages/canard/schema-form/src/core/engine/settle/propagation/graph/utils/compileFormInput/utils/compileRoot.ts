@@ -42,7 +42,7 @@ export function compileRoot(
     ungatedReferences,
     recursiveProperties,
     compareContributions: input.compareContributions,
-    g: createGraph(),
+    graph: createGraph(),
     drafts: [],
     parent: null,
     array: -1,
@@ -56,20 +56,20 @@ export function compileRoot(
   for (let i = 0; feature === undefined && i < pending.length; i++)
     feature = compileTemplates(pending[i], units, pending);
   if (feature !== undefined) return feature;
-  const contextSlot = addOccurrence(root.g, CONTEXT, '', $.Context, -1, 0);
-  root.g.contextSlots.push([$.Context, contextSlot]);
+  const contextSlot = addOccurrence(root.graph, CONTEXT, '', $.Context, -1, 0);
+  root.graph.contextSlots.push([$.Context, contextSlot]);
   const facts = new Map<Graph, readonly FieldFacts[]>();
   const arraysBelow = new Map<Graph, readonly boolean[]>();
   for (const unit of units) {
     const bound = bindUnitRules(unit, contextSlot);
     if (typeof bound === 'string') return bound;
-    facts.set(unit.g, bound);
-    arraysBelow.set(unit.g, markArraysBelow(unit.g, bound.length));
+    facts.set(unit.graph, bound);
+    arraysBelow.set(unit.graph, markArraysBelow(unit.graph, bound.length));
   }
   finalizeBindings(units);
   try {
-    finalize(root.g, false, new Set());
-    root.g.contractGates = directGates;
+    finalize(root.graph, false, new Set());
+    root.graph.contractGates = directGates;
   } catch (error) {
     if (error instanceof RankingRefusal) return error.refusal;
     throw error;
@@ -77,23 +77,24 @@ export function compileRoot(
   if (directGates) {
     if (
       units.every(
-        ({ g }) => !g.boundGates?.size && g.ownGate.every((gate) => gate < 0),
+        ({ graph }) =>
+          !graph.boundGates?.size && graph.ownGate.every((gate) => gate < 0),
       )
     )
       return 'gate';
     if (
       units.some(
-        ({ g }) =>
-          g.loops.length > 0 || g.xmember.some((member) => member !== null),
+        ({ graph }) =>
+          graph.loops.length > 0 || graph.xmember.some((member) => member !== null),
       )
     )
       return 'loop';
     bindGateArgumentReads(units);
-    bindWaitingGates(root.g);
+    bindWaitingGates(root.graph);
   }
   if (
     fixedInjections &&
-    !bindInjectionDeclarations(root.g, facts, (left, right) =>
+    !bindInjectionDeclarations(root.graph, facts, (left, right) =>
       input.compareContributions(left, right),
     ) &&
     !ungatedReferences
@@ -104,10 +105,10 @@ export function compileRoot(
     rankLayoutFormulas(units, (left, right) =>
       input.compareContributions(left, right),
     );
-  bindCoordinates(root.g, [...facts.keys()], directGates);
+  bindCoordinates(root.graph, [...facts.keys()], directGates);
   return {
-    graph: root.g,
-    fields: facts.get(root.g)!,
+    graph: root.graph,
+    fields: facts.get(root.graph)!,
     facts,
     arraysBelow,
     contextSlot,

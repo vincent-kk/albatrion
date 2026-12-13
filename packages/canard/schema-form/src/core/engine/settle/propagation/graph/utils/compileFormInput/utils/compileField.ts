@@ -82,7 +82,7 @@ export function compileField(
       pending,
       compileField,
     );
-  const { g, drafts } = unit;
+  const { graph, drafts } = unit;
   if (edge.kind === 'virtual') return compileVirtualField(unit, edge, parent);
   const isPropertyShell =
     parent >= 0 &&
@@ -109,19 +109,19 @@ export function compileField(
     ? $.Separator + segments.join($.Separator)
     : $.Root;
   const id = addOccurrence(
-    g,
+    graph,
     kind,
     pointer,
     parent < 0 && !unit.isPropertyRegion ? '' : String(edge.name),
     parent,
     segments.length,
   );
-  g.byPointer.set(pointer, [id]);
-  g.ntype[id] = NODE_TYPES[rest] ?? NT_UNION;
-  g.accept[id] = kind === LEAF || unit.fixedInjections ? mask : 0;
+  graph.byPointer.set(pointer, [id]);
+  graph.ntype[id] = NODE_TYPES[rest] ?? NT_UNION;
+  graph.accept[id] = kind === LEAF || unit.fixedInjections ? mask : 0;
   if (parent >= 0) {
-    g.children[parent].push(id);
-    g.childByKey[parent]!.set(String(edge.name), [id]);
+    graph.children[parent].push(id);
+    graph.childByKey[parent]!.set(String(edge.name), [id]);
   }
   const flags: StaticFlags = readStaticFlags(facets);
   drafts[id] = Object.freeze({

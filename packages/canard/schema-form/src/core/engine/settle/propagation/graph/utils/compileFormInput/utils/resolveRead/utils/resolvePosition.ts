@@ -20,17 +20,26 @@ import { addOccurrence } from '../../addOccurrence';
  * @returns The cell occurrence, or the refusal name: `position-reader-inside` (i), `position-feeds-items` (iii) or
  *   `position-container` (ii).
  */
-export function resolvePosition(unit: CompileUnit, owner: CompileUnit, array: number, steps: readonly (string | number)[], from: number): number | string {
+export function resolvePosition(
+  unit: CompileUnit,
+  owner: CompileUnit,
+  array: number,
+  steps: readonly (string | number)[],
+  from: number,
+): number | string {
   if (owner !== unit) return 'position-reader-inside';
   if (unit.parent !== null) return 'position-feeds-items';
   const positions: number[] = [];
   const names: string[][] = [];
   const templates: Graph[] = [];
-  let G = unit.g;
+  let G = unit.graph;
   let at = array;
   for (let i = from; i < steps.length; ) {
     const k = readPosition(steps[i++]);
-    const T = k >= 0 && G.kind[at] === ARRAY ? G.prefix[at]?.[k] ?? G.template[at] : null;
+    const T =
+      k >= 0 && G.kind[at] === ARRAY
+        ? (G.prefix[at]?.[k] ?? G.template[at])
+        : null;
     if (T === null) return 'position-container';
     const pi: string[] = [];
     at = 0;
@@ -45,23 +54,46 @@ export function resolvePosition(unit: CompileUnit, owner: CompileUnit, array: nu
     templates.push(T);
     G = T;
   }
-  if (G.kind[at] !== LEAF || (G.accept[at] & (K_OBJECT | K_ARRAY)) !== 0) return 'position-container';
-  return readCell(unit, array, steps.slice(from), { array, positions, steps: names, templates });
+  if (G.kind[at] !== LEAF || (G.accept[at] & (K_OBJECT | K_ARRAY)) !== 0)
+    return 'position-container';
+  return readCell(unit, array, steps.slice(from), {
+    array,
+    positions,
+    steps: names,
+    templates,
+  });
 }
 
 /** A position step as a number (a canonical index string included), -1 when it is not one. */
 function readPosition(step: string | number): number {
-  const k = typeof step === 'number' ? step : /^(0|[1-9]\d*)$/.test(step) ? Number(step) : -1;
+  const k =
+    typeof step === 'number'
+      ? step
+      : /^(0|[1-9]\d*)$/.test(step)
+        ? Number(step)
+        : -1;
   return Number.isSafeInteger(k) && k >= 0 ? k : -1;
 }
 
 /** The cell of an address in the unit's graph, created on its first read. */
-function readCell(unit: CompileUnit, array: number, rest: readonly (string | number)[], address: Graph['position'][number]): number {
+function readCell(
+  unit: CompileUnit,
+  array: number,
+  rest: readonly (string | number)[],
+  address: Graph['position'][number],
+): number {
   const key = `${array}${JSON.stringify(rest)}`;
   let cell = unit.cells.get(key);
   if (cell !== undefined) return cell;
-  cell = addOccurrence(unit.g, CELL, `${unit.g.pointer[array]}${JSON.stringify(rest)}`, '', -1, 0);
-  unit.g.position[cell] = address;
+  cell = addOccurrence(
+    unit.graph,
+    CELL,
+    `${unit.graph.pointer[array]}${JSON.stringify(rest)}`,
+    '',
+    -1,
+    0,
+  );
+  unit.graph.position[cell] = address;
   unit.cells.set(key, cell);
   return cell;
 }

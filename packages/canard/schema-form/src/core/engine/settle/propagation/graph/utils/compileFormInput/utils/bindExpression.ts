@@ -1,5 +1,5 @@
-import type { ExpressionSite } from '../../../../types/compiledForm';
 import type { CompileUnit } from '../../../../types/compileUnit';
+import type { ExpressionSite } from '../../../../types/compiledForm';
 import { resolveRead } from './resolveRead';
 
 /**
@@ -16,15 +16,24 @@ import { resolveRead } from './resolveRead';
  * @returns Undefined when bound; else the first argument's refusal name from `resolveRead` (`dependency` for an
  *   argument that resolves to no field, or a name of class P1a's test).
  */
-export function bindExpression(unit: CompileUnit, occurrence: number, site: ExpressionSite, kind: string, contextSlot: number, prerequisites: number[] = []): string | undefined {
-  const { g, sink: failures } = unit;
-  const resolved = site.expression.reads.map((read) => resolveRead(unit, read, site.field, contextSlot));
+export function bindExpression(
+  unit: CompileUnit,
+  occurrence: number,
+  site: ExpressionSite,
+  kind: string,
+  contextSlot: number,
+  prerequisites: number[] = [],
+): string | undefined {
+  const { graph, sink: failures } = unit;
+  const resolved = site.expression.reads.map((read) =>
+    resolveRead(unit, read, site.field, contextSlot),
+  );
   const reads = resolved.filter((at): at is number => typeof at === 'number');
   const refusal = resolved.find((at) => typeof at === 'string');
   if (refusal !== undefined) return refusal;
   const args = new Array<unknown>(reads.length);
   const { expression } = site;
-  g.formula[occurrence] = (view: unknown[]) => {
+  graph.formula[occurrence] = (view: unknown[]) => {
     for (let i = 0; i < reads.length; i++) args[i] = view[reads[i]];
     if (site.subject === 'gate') return expression.evaluate(args);
     try {
@@ -36,10 +45,10 @@ export function bindExpression(unit: CompileUnit, occurrence: number, site: Expr
       throw cause;
     }
   };
-  g.reads[occurrence] = [...new Set([...reads, ...prerequisites])];
-  unit.holders.push(reads, g.reads[occurrence], prerequisites);
+  graph.reads[occurrence] = [...new Set([...reads, ...prerequisites])];
+  unit.holders.push(reads, graph.reads[occurrence], prerequisites);
   failures.sites.set(occurrence, site);
   const declaration = { schemaPath: expression.schemaPath, kind };
-  (g.equationDeclarations ??= new Map()).set(occurrence, () => declaration);
+  (graph.equationDeclarations ??= new Map()).set(occurrence, () => declaration);
   return undefined;
 }

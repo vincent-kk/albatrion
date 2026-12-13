@@ -7,15 +7,15 @@ import { isBehind } from '../../../../isBehind';
  * components are solved in a compatible order, each completed before a reader starts). The component is late, ranked
  * after the enclosed regions, when a member is behind (see `isBehind`) or depends on a late occurrence; a late rank
  * counts down from the top level.
- * @param g - The graph being ranked.
+ * @param graph - The graph being ranked.
  * @param members - The component's members, as popped from the component stack.
  * @param rank - The component's position in completion order.
  * @param late - Per occurrence, whether it is late; set for every member.
- * @param deps - Dependencies of an occurrence of `g` (see `collectDependencies`).
- * @param isNode - Whether an occurrence of `g` takes part in the ranking relation.
+ * @param deps - Dependencies of an occurrence of `graph` (see `collectDependencies`).
+ * @param isNode - Whether an occurrence of `graph` takes part in the ranking relation.
  */
 export function placeComponent(
-  g: Graph,
+  graph: Graph,
   members: readonly number[],
   rank: number,
   late: boolean[],
@@ -24,13 +24,13 @@ export function placeComponent(
 ): void {
   let behind = false;
   for (const x of members) {
-    if (isBehind(g, x)) behind = true;
+    if (isBehind(graph, x)) behind = true;
     for (const r of deps(x)) if (isNode(r) && late[r]) behind = true;
   }
   for (const x of members) {
-    g.rank[x] = behind
-      ? (127 - g.level) * LEVEL_SPAN + rank
-      : g.level * LEVEL_SPAN + rank;
+    graph.rank[x] = behind
+      ? (127 - graph.level) * LEVEL_SPAN + rank
+      : graph.level * LEVEL_SPAN + rank;
     late[x] = behind;
   }
 }

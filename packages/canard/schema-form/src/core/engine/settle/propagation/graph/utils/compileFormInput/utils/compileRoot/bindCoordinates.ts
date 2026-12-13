@@ -11,10 +11,10 @@ export function bindCoordinates(root: Graph, templates: readonly Graph[], contra
   root.markSource = root.hasStoredHostReaders || templates.some((graph) => graph.rawReaders?.size)
     ? markGatedSource : markSource;
   const hasCalculatedExtents = templates.some((graph) => graph.layoutFormulas?.size);
-  for (const g of templates) {
-    bindEquations(g, contractGates);
-    bindPlacements(g);
-    bindStorage(g, hasCalculatedExtents);
-    bindInputLayouts(g);
+  for (const graph of templates) {
+    bindEquations(graph, contractGates);
+    bindPlacements(graph);
+    bindStorage(graph, hasCalculatedExtents);
+    bindInputLayouts(graph);
   }
 }

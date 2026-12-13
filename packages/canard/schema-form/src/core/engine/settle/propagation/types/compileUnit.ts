@@ -1,8 +1,8 @@
 import type { EdgeInput } from '../../types/engineContract/formInput';
-import type { FailureSink, FieldDraft } from './compiledForm';
 import type { FormInput } from '../../types/engineContract/formInput';
-import type { GateCoordinate } from './selection';
+import type { FailureSink, FieldDraft } from './compiledForm';
 import type { Graph } from './graph';
+import type { GateCoordinate } from './selection';
 
 /**
  * One graph being compiled from `FormInput`: the form's graph or an item template, with the enclosing unit a read
@@ -13,7 +13,7 @@ export interface CompileUnit {
   /** Whether this whole-root compilation admits direct gates and literal exit settings. */
   readonly directGates: boolean;
   /** Compare contributions of different candidate edges. */
-  readonly compareContributions: FormInput["compareContributions"];
+  readonly compareContributions: FormInput['compareContributions'];
   /** Selected addresses and their candidate edges, indexed by first twin. */
   selectionCandidates?: Map<number, readonly EdgeInput[]>;
   /** Conditions already bound in this graph, by authored id. */
@@ -29,7 +29,7 @@ export interface CompileUnit {
   /** True when this unit expands one previously bound property. */
   readonly isPropertyRegion?: boolean;
   /** The graph; its fields are occurrences 0..drafts.length-1 in layout preorder. */
-  readonly g: Graph;
+  readonly graph: Graph;
   /** Field drafts by local occurrence. */
   readonly drafts: FieldDraft[];
   /** The enclosing unit; null for the form's graph. */
@@ -45,4 +45,9 @@ export interface CompileUnit {
 }
 
 /** An array field compiled in a unit whose item and prefix templates are compiled after it. */
-export type PendingArray = readonly [unit: CompileUnit, id: number, edge: EdgeInput, layout?: readonly EdgeInput[] | true];
+export type PendingArray = readonly [
+  unit: CompileUnit,
+  id: number,
+  edge: EdgeInput,
+  layout?: readonly EdgeInput[] | true,
+];

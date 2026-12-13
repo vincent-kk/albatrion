@@ -1,11 +1,11 @@
+import type { ReadInput } from '../../../../../types/engineContract/formInput';
 import { ARRAY } from '../../../../constants/occurrenceKinds';
 import type { CompileUnit } from '../../../../types/compileUnit';
-import type { ReadInput } from '../../../../../types/engineContract/formInput';
-import { readLayoutStep } from './resolveRead/utils/readLayoutStep';
-import { resolvePosition } from './resolveRead/utils/resolvePosition';
-import { readDeclaredLeaf } from './resolveRead/utils/readDeclaredLeaf';
 import { bindOuterRead } from './resolveRead/utils/bindOuterRead';
 import { bindRecursiveRead } from './resolveRead/utils/bindRecursiveRead';
+import { readDeclaredLeaf } from './resolveRead/utils/readDeclaredLeaf';
+import { readLayoutStep } from './resolveRead/utils/readLayoutStep';
+import { resolvePosition } from './resolveRead/utils/resolvePosition';
 
 /**
  * Resolve one argument of an expression to the local index it reads in the host's unit: the context occurrence, or the
@@ -22,7 +22,13 @@ import { bindRecursiveRead } from './resolveRead/utils/bindRecursiveRead';
  * @returns The local index or placeholder (a position cell's for an address with a position step), or a refusal name:
  *   `dependency` when the address before its first position step holds no field, or a name of class P1a's test.
  */
-export function resolveRead(unit: CompileUnit, read: ReadInput, host: number, contextSlot: number, readGate = false): number | string {
+export function resolveRead(
+  unit: CompileUnit,
+  read: ReadInput,
+  host: number,
+  contextSlot: number,
+  readGate = false,
+): number | string {
   let at = host;
   let owner = unit;
   const isAbsolute = 'context' in read || 'fromRoot' in read;
@@ -30,29 +36,44 @@ export function resolveRead(unit: CompileUnit, read: ReadInput, host: number, co
     while (owner.parent) owner = owner.parent;
     at = 'context' in read ? contextSlot : 0;
   }
-  if ('context' in read) return owner === unit ? at : bindOuterRead(unit, owner, at, true);
+  if ('context' in read)
+    return owner === unit ? at : bindOuterRead(unit, owner, at, true);
   if ('climbSteps' in read) [owner, at] = climb(unit, read.climbSteps, host);
   const steps = read.steps;
   for (let i = 0; i < steps.length; i++) {
     const step = steps[i];
     if (at < 0) return 'dependency';
-    if (!readGate && owner.g.propertyRegions?.has(at) && readDeclaredLeaf(owner.g, at, steps.slice(i)))
-      return bindRecursiveRead(unit.g, { host, read });
+    if (
+      !readGate &&
+      owner.graph.propertyRegions?.has(at) &&
+      readDeclaredLeaf(owner.graph, at, steps.slice(i))
+    )
+      return bindRecursiveRead(unit.graph, { host, read });
     // A step at an array is a position (`FormInput` may spell it as a string, as describeBlueprint does).
-    const [parent, child] = readLayoutStep(owner.g, at, step);
-    if (parent >= 0 && owner.g.kind[parent] === ARRAY) return resolvePosition(unit, owner, parent, steps, i);
+    const [parent, child] = readLayoutStep(owner.graph, at, step);
+    if (parent >= 0 && owner.graph.kind[parent] === ARRAY)
+      return resolvePosition(unit, owner, parent, steps, i);
     at = child;
   }
-  if (at >= 0 && readGate) at = owner.g.ownGate[at];
+  if (at >= 0 && readGate) at = owner.graph.ownGate[at];
   if (at < 0) return 'dependency';
   if (owner === unit) return at;
-  if (unit.ungatedReferences && 'climbSteps' in read) return bindRecursiveRead(unit.g, { host, read });
+  if (unit.ungatedReferences && 'climbSteps' in read)
+    return bindRecursiveRead(unit.graph, { host, read });
   return bindOuterRead(unit, owner, at, isAbsolute);
 }
 
 /** Climb from the authored host across static region boundaries. */
-function climb(owner: CompileUnit, steps: number, host: number): [CompileUnit, number] {
+function climb(
+  owner: CompileUnit,
+  steps: number,
+  host: number,
+): [CompileUnit, number] {
   let at = host;
-  for (let i = 0; i < steps && at >= 0; i++) [owner, at] = owner.g.parent[at] < 0 && owner.parent ? [owner.parent, owner.array] : [owner, owner.g.parent[at]];
+  for (let i = 0; i < steps && at >= 0; i++)
+    [owner, at] =
+      owner.graph.parent[at] < 0 && owner.parent
+        ? [owner.parent, owner.array]
+        : [owner, owner.graph.parent[at]];
   return [owner, at];
 }

@@ -1,5 +1,5 @@
-import type { CompileUnit } from '../../../../types/compileUnit';
 import type { EdgeInput } from '../../../../../types/engineContract/formInput';
+import type { CompileUnit } from '../../../../types/compileUnit';
 
 /**
  * Recognize reference bindings for whole-root admission (MODEL 82). Ordinary passes refuse an authored holder or
@@ -9,10 +9,18 @@ import type { EdgeInput } from '../../../../../types/engineContract/formInput';
  * @param edge - The edge that binds the field.
  * @returns True when this pass must refuse the edge as `ref`.
  */
-export function isReferenceEdge(unit: CompileUnit, parent: number, edge: EdgeInput): boolean {
+export function isReferenceEdge(
+  unit: CompileUnit,
+  parent: number,
+  edge: EdgeInput,
+): boolean {
   if (edge.holder !== undefined && !unit.ungatedReferences) return true;
-  for (let u: CompileUnit | null = unit, p = parent; u !== null; p = u.array, u = u.parent)
-    for (let a = p; a >= 0; a = u.g.parent[a]) {
+  for (
+    let u: CompileUnit | null = unit, p = parent;
+    u !== null;
+    p = u.array, u = u.parent
+  )
+    for (let a = p; a >= 0; a = u.graph.parent[a]) {
       const ancestor = u.drafts[a].edge;
       if (ancestor.shape === edge.shape && ancestor.layout() === edge.layout())
         return !unit.ungatedReferences || u === unit;

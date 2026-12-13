@@ -16,7 +16,7 @@ export function compileSelectionField(
   pending: PendingArray[],
   compileChild: Parameters<typeof compileChildren>[5],
 ): string | undefined {
-  const { g } = unit;
+  const { graph } = unit;
   const coordinates = new Map<number, EdgeInput[]>();
   const refusal = collectSelectionRows(unit, edges, parent, coordinates);
   if (refusal) return refusal;
@@ -28,20 +28,20 @@ export function compileSelectionField(
   const twins = [...coordinates].map(([type, edges]) =>
     addTwin(unit, type, edges[0], parent, segments, pointer, required),
   );
-  g.byPointer.set(pointer, twins);
-  if (parent >= 0) g.childByKey[parent]!.set(String(edges[0].name), twins);
+  graph.byPointer.set(pointer, twins);
+  if (parent >= 0) graph.childByKey[parent]!.set(String(edges[0].name), twins);
   const first = twins[0];
   (unit.selectionCandidates ??= new Map()).set(first, edges);
   let index = 0;
   for (const owners of coordinates.values()) {
     const edge = owners[0];
     const id = twins[index];
-    g.slot[id] = first;
-    g.twinsBefore[id] = index === 0 ? null : twins.slice(0, index);
-    g.twinsAfter[id] =
+    graph.slot[id] = first;
+    graph.twinsBefore[id] = index === 0 ? null : twins.slice(0, index);
+    graph.twinsAfter[id] =
       index + 1 === twins.length ? null : twins.slice(index + 1);
-    if (g.kind[id] === ARRAY) pending.push([unit, id, edge, owners]);
-    if (g.kind[id] === OBJECT) {
+    if (graph.kind[id] === ARRAY) pending.push([unit, id, edge, owners]);
+    if (graph.kind[id] === OBJECT) {
       const feature = compileChildren(
         unit,
         edge,

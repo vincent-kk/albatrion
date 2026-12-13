@@ -16,9 +16,9 @@ import { rankComponents } from './finalize/utils/rankComponents';
  * a formula, or inside one), the rank of every occurrence, and its loops. Ranks come from the strongly connected
  * components of the dependency relation, so a component is ranked after every component it reads and a loop's
  * members share one rank; occurrences behind a produced array are ranked late, after the enclosed regions.
- * Sets `produced`, `readers`, `rank`, `loopOf`, `loops` and `xmember` of `g`, and recurses into templates.
- * @param g - A graph whose reads, kinds, parents, gates and templates are compiled.
- * @param rootProduced - Whether `g` is an item template of a produced array, so its root container is produced.
+ * Sets `produced`, `readers`, `rank`, `loopOf`, `loops` and `xmember` of `graph`, and recurses into templates.
+ * @param graph - A graph whose reads, kinds, parents, gates and templates are compiled.
+ * @param rootProduced - Whether `graph` is an item template of a produced array, so its root container is produced.
  * @param active - The graphs being finalized on the current recursion path; a repeat visit (a recursive template)
  * returns at once.
  * @param complete - Templates already bound and ranked through a shared reference.
@@ -27,52 +27,52 @@ import { rankComponents } from './finalize/utils/rankComponents';
  * a position cell whose reach feeds an item template (rule P1a (iii), `position-feeds-items`).
  */
 export function finalize(
-  g: Graph,
+  graph: Graph,
   rootProduced: boolean,
   active: Set<Graph>,
   complete = new Set<Graph>(),
 ): void {
-  if (active.has(g)) {
+  if (active.has(graph)) {
     if (rootProduced)
       throw new RankingRefusal('loop', 'a container read over a recursive template');
     return;
   }
-  if (complete.has(g)) return;
-  active.add(g);
-  bindUnindexedLayout(g, active.size === 1);
-  g.xmember = new Array(g.count).fill(null);
-  markProduced(g, markReadContainers(g), rootProduced);
-  for (let id = 0; id < g.count; id++)
-    if (g.template[id] !== null)
-      finalize(g.template[id]!, g.produced[id], active, complete);
-  for (let id = 0; id < g.count; id++)
-    for (const P of g.prefix[id] ?? []) finalize(P, g.produced[id], active, complete);
-  for (const [id, region] of g.propertyRegions ?? []) finalize(region, g.produced[id], active, complete);
-  for (let id = 0; id < g.count; id++) g.readers.push([]);
-  for (let id = 0; id < g.count; id++)
-    for (const r of g.reads[id]) if (r < g.count)
-      for (const reader of readTwinCoordinates(g, r)) g.readers[reader].push(id);
-  const deps = (id: number) => collectDependencies(g, id);
-  const isNode = (r: number) => isRelationNode(g, r);
+  if (complete.has(graph)) return;
+  active.add(graph);
+  bindUnindexedLayout(graph, active.size === 1);
+  graph.xmember = new Array(graph.count).fill(null);
+  markProduced(graph, markReadContainers(graph), rootProduced);
+  for (let id = 0; id < graph.count; id++)
+    if (graph.template[id] !== null)
+      finalize(graph.template[id]!, graph.produced[id], active, complete);
+  for (let id = 0; id < graph.count; id++)
+    for (const P of graph.prefix[id] ?? []) finalize(P, graph.produced[id], active, complete);
+  for (const [id, region] of graph.propertyRegions ?? []) finalize(region, graph.produced[id], active, complete);
+  for (let id = 0; id < graph.count; id++) graph.readers.push([]);
+  for (let id = 0; id < graph.count; id++)
+    for (const r of graph.reads[id]) if (r < graph.count)
+      for (const reader of readTwinCoordinates(graph, r)) graph.readers[reader].push(id);
+  const deps = (id: number) => collectDependencies(graph, id);
+  const isNode = (r: number) => isRelationNode(graph, r);
   // Late: ranked after the enclosed regions (a produced array, or anything that depends on one).
-  const late = new Array<boolean>(g.count).fill(false);
-  rankComponents(g, late, deps, isNode);
-  const cells = collectCellReach(g, deps, isNode);
+  const late = new Array<boolean>(graph.count).fill(false);
+  rankComponents(graph, late, deps, isNode);
+  const cells = collectCellReach(graph, deps, isNode);
   // An item template reading a late occurrence that depends on its own array closes a cross-region loop.
-  rankCrossLoops(g, late, deps, isNode);
-  raiseCellRanks(g, cells);
-  const prefixes = g.prefix.flatMap((p) => p ?? []);
+  rankCrossLoops(graph, late, deps, isNode);
+  raiseCellRanks(graph, cells);
+  const prefixes = graph.prefix.flatMap((p) => p ?? []);
   // A prefix template reading a late occurrence would order across the region boundary, as a list does: unsupported.
-  refuseLatePrefixes(g, prefixes, late);
-  active.delete(g);
-  complete.add(g);
+  refuseLatePrefixes(graph, prefixes, late);
+  active.delete(graph);
+  complete.add(graph);
 }
 
 /** Refuse a prefix whose external would be evaluated after entering its array. */
-function refuseLatePrefixes(g: Graph, prefixes: readonly Graph[], late: readonly boolean[]): void {
+function refuseLatePrefixes(graph: Graph, prefixes: readonly Graph[], late: readonly boolean[]): void {
   for (const P of prefixes)
     for (const e of P.externals)
-      if (e < g.count && late[e])
-        throw new RankingRefusal('loop', `a prefix template read of a late occurrence at ${g.pointer[e]}`,
+      if (e < graph.count && late[e])
+        throw new RankingRefusal('loop', `a prefix template read of a late occurrence at ${graph.pointer[e]}`,
         );
 }

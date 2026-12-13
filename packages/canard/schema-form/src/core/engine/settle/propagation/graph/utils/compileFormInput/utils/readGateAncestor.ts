@@ -9,7 +9,11 @@ import { readDirectGate } from './readDirectGate';
  * @param steps - The authored host's distance above the field.
  * @returns The ancestor’s direct gate when it has a fixed declaration, or undefined.
  */
-export function readGateAncestor(unit: CompileUnit, parent: number, steps: number): GateInput | undefined {
+export function readGateAncestor(
+  unit: CompileUnit,
+  parent: number,
+  steps: number,
+): GateInput | undefined {
   for (let step = 1; step <= steps; step++) {
     if (parent < 0) {
       if (!unit.parent) return undefined;
@@ -17,10 +21,11 @@ export function readGateAncestor(unit: CompileUnit, parent: number, steps: numbe
       unit = unit.parent;
     }
     if (step === steps) {
-      if (unit.selectionCandidates?.has(unit.g.slot[parent])) return undefined;
+      if (unit.selectionCandidates?.has(unit.graph.slot[parent]))
+        return undefined;
       return readDirectGate(unit.drafts[parent].selections[0]);
     }
-    parent = unit.g.parent[parent];
+    parent = unit.graph.parent[parent];
   }
   return undefined;
 }

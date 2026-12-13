@@ -1,4 +1,7 @@
-import type { EdgeInput, GateInput } from '../../../../../../types/engineContract/formInput';
+import type {
+  EdgeInput,
+  GateInput,
+} from '../../../../../../types/engineContract/formInput';
 import type { CompileUnit } from '../../../../../types/compileUnit';
 
 /**
@@ -11,24 +14,35 @@ import type { CompileUnit } from '../../../../../types/compileUnit';
  * @param id - Condition occurrence to wake.
  * @returns Candidate layouts when the guard reads a whole stored host.
  */
-export function bindGuardSource(unit: CompileUnit, { condition }: GateInput, host: number, rawTarget: number, reads: readonly number[], id: number): readonly EdgeInput[] | undefined {
+export function bindGuardSource(
+  unit: CompileUnit,
+  { condition }: GateInput,
+  host: number,
+  rawTarget: number,
+  reads: readonly number[],
+  id: number,
+): readonly EdgeInput[] | undefined {
   if (!('guarded' in condition)) return undefined;
-  const { g } = unit;
-  const slot = g.slot[host];
+  const { graph } = unit;
+  const slot = graph.slot[host];
   if (condition.names !== undefined) {
-    if (reads.includes(-1)) register(g.rawReaders ??= new Map(), slot, id);
+    if (reads.includes(-1)) register((graph.rawReaders ??= new Map()), slot, id);
     return undefined;
   }
   if (rawTarget !== host) return undefined;
-  register(g.storedHostReaders ??= new Map(), slot, id);
+  register((graph.storedHostReaders ??= new Map()), slot, id);
   let root = unit;
   while (root.parent) root = root.parent;
-  root.g.hasStoredHostReaders = true;
+  root.graph.hasStoredHostReaders = true;
   return unit.selectionCandidates?.get(slot) ?? [unit.drafts[host].edge];
 }
 
 /** Register the reader at the slot that invalidates its fact. */
-function register(index: Map<number, number[]>, slot: number, id: number): void {
+function register(
+  index: Map<number, number[]>,
+  slot: number,
+  id: number,
+): void {
   const readers = index.get(slot);
   if (readers) readers.push(id);
   else index.set(slot, [id]);

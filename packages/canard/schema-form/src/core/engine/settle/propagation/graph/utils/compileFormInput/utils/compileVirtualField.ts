@@ -29,16 +29,23 @@ export function compileVirtualField(
     )
   )
     return 'virtualGroup';
-  const { g, drafts } = unit;
+  const { graph, drafts } = unit;
   const key = String(edge.name);
   const segments = Object.freeze([...drafts[parent].segments, key]);
   const pointer = $.Separator + segments.join($.Separator);
-  const id = addOccurrence(g, VIRTUAL, pointer, key, parent, segments.length);
-  g.children[parent].push(id);
-  g.groups[parent].push(id);
-  g.childByKey[parent]!.set(key, [id]);
-  g.byPointer.set(pointer, [id]);
-  g.members[id] = [...edge.members];
+  const id = addOccurrence(
+    graph,
+    VIRTUAL,
+    pointer,
+    key,
+    parent,
+    segments.length,
+  );
+  graph.children[parent].push(id);
+  graph.groups[parent].push(id);
+  graph.childByKey[parent]!.set(key, [id]);
+  graph.byPointer.set(pointer, [id]);
+  graph.members[id] = [...edge.members];
   const facets = edge.contributions;
   drafts[id] = Object.freeze({
     edge,

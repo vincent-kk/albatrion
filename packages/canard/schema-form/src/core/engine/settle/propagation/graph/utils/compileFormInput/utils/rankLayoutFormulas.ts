@@ -6,8 +6,19 @@ import type { CompileUnit } from '../../../../types/compileUnit';
  * @param units - Every compiled template.
  * @param compare - The FormInput contribution comparator.
  */
-export function rankLayoutFormulas(units: readonly CompileUnit[], compare: FormInput['compareContributions']): void {
-  const entries = units.flatMap(({ g }) => [...(g.layoutFormulas ?? [])].map(([local, contribution]) => ({ g, local, contribution })));
+export function rankLayoutFormulas(
+  units: readonly CompileUnit[],
+  compare: FormInput['compareContributions'],
+): void {
+  const entries = units.flatMap(({ graph }) =>
+    [...(graph.layoutFormulas ?? [])].map(([local, contribution]) => ({
+      graph,
+      local,
+      contribution,
+    })),
+  );
   entries.sort((left, right) => compare(left.contribution, right.contribution));
-  entries.forEach(({ g, local }, rank) => (g.layoutFormulaRanks ??= new Map()).set(local, rank));
+  entries.forEach(({ graph, local }, rank) =>
+    (graph.layoutFormulaRanks ??= new Map()).set(local, rank),
+  );
 }
