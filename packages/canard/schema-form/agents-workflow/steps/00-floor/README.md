@@ -8,11 +8,11 @@
 
 ## 현재 상태 (중지 시점, 12-13 20시 14분)
 
-- 커밋된 것은 없습니다. 기준 커밋은 `8929574d1`이고, 변경은 전부 작업 트리에 있습니다(삭제 1,383, 수정 약 190, 미추적 약 6,200).
+- 적용은 `8929574d1` 위에 다섯 커밋으로 들어 있습니다(엔진, 도구, 안내 문서, 단계, 원문과 기록). 푸시하지 않았습니다.
 - 엔진은 `src/core/engine/settle/` 아래에 있습니다. v1의 계산부(`settle/solve`, `operation`, `react`, `commit`)는 지워졌습니다.
 - v2가 받지 못하는 폼은 폼을 만들 때 `JSONSchemaError`(코드 `UnknownJsonSchema`, `details.refusal`에 거부 이름)를 던집니다.
 - 마지막으로 실행해 확인한 값: 타입 검사는 기존 진단 3개 그대로, 린트 통과, 장면 2,146개와 끝점 7,512개에서 차이 0, 거부 장면 400 / 11 / 4.
-- 전체 테스트는 한 번 돌렸습니다(통과 8,905, 실패 3,587, 건너뜀 70). **그 뒤에 파일을 더 지우고 고쳤으며, 최종 상태에서는 전체 테스트를 돌리지 않았습니다.**
+- 전체 테스트는 한 번 돌렸습니다(통과 8,905, 실패 3,587, 건너뜀 70). **그 뒤에 파일을 더 지우고 고쳤으며, 최종 상태에서는 전체 테스트를 돌리지 않았습니다.** 그 실행의 결과 파일은 실행 결과 폴더(`tools/step-engine/out/`)와 함께 지웠습니다. 실패 목록(`tools/step-engine/lists/failing-tests.tsv`)이 그 실행의 기록입니다.
 
 ## Work (위에서부터, 하나씩 닫습니다)
 
@@ -49,7 +49,7 @@
 3. **v1 잔재 제거**(파일 118개와 재수출 4개, `records/v1-leftovers.tsv`). 설계도의 능력 깃발 7개가 지워졌는지 확인하지 않았습니다.
 4. **빌드와 공개 선언 검증**(`build`, `build:verify:types`)을 돌리지 않았습니다.
 5. **속도.** v2 단독의 속도를 v1 태그나 기준엔진 태그와 비교한 적이 없습니다.
-6. **옮겨 온 보고서의 숫자 838건**은 저장소 안에 독립된 근거가 없습니다(`agents-workflow/records/RAW-CLAIM-GAPS.tsv`).
+6. **이전 작업 기록과 단위 보고서에 적힌 숫자 가운데 838건**은 근거였던 실행 기록 원본이 지워져 다시 확인할 수 없습니다. 판단에 쓰기 전에 다시 잽니다.
 
 ### E. 구조와 이름 (지금 고치지 않기로 함, 04의 입력)
 
@@ -66,11 +66,15 @@
 3. 모델 문서, 모듈 문서, 패키지 `CLAUDE.md`가 v2 단독 상태를 말하는지 확인하지 않았습니다. "실패는 의도이고 고치는 길은 해당 단계뿐"이라는 예외도 `CLAUDE.md`에 아직 없습니다.
 4. changeset이 없습니다.
 
-### G. 정리 (Vincent의 지시가 있어야 함)
+### G. 정리
 
-12-13에 이전 기록을 선별해 지웠습니다(중간 검토, 지시서, 단위 보고서, 실행된 계획의 입력, 기준점 사본). 남긴 것은 결정 원문, 규칙의 마지막 판, 이전 작업 기록 한 장, 단계 문서와 실패 목록, 도구입니다. `tools/step-engine/settle`(적용 전 엔진 사본)은 A가 닫히면 지웁니다. `agents-workflow/records/`의 `REMOVABLE.md`, `GIT-REFS.md`, `MOVE-MANIFEST.tsv`, `RAW-CLAIM-GAPS.tsv`, `DOCUMENT-SOURCES.tsv`는 밖 폴더와 임시 가지를 지울 때 보는 목록이고 커밋하지 않습니다.
+12-13에 끝낸 것: 이전 기록의 선별 삭제, 저장소 밖 작업 폴더와 워크트리 다섯 개의 삭제, 임시 가지의 삭제(로컬 32개, 원격 13개), 중간 태그 `archive/settlement-engine-with-model-readings`의 삭제.
 
-커밋, 임시 가지 43개와 워크트리와 태그 `archive/settlement-engine-with-model-readings`의 삭제(`agents-workflow/records/GIT-REFS.md`), 저장소 밖 폴더의 삭제(`agents-workflow/records/REMOVABLE.md`).
+남은 것:
+
+1. `tools/step-engine/settle`(적용 전 엔진 사본, 커밋하지 않음)은 A가 닫히면 지웁니다.
+2. 기준엔진 태그 `archive/settlement-engine-before-rebuild`는 로컬에만 있고 원격에 없습니다. 원격에 있는 태그는 `archive/settlement-engine-step-model` 하나입니다.
+3. 가지 `1.0.0/step-engine`의 12-13 커밋들은 푸시하지 않았습니다.
 
 ## Gates
 
