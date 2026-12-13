@@ -1,4 +1,5 @@
 import { FormErrorCode } from '@/schema-form/errors';
+import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
 
 import { throwBlueprintError } from '../../../../blueprint';
 import type { FieldNodeRecord } from '../../../../record';
@@ -21,7 +22,7 @@ export function attachEngineBinding<Self extends FieldNodeRecord<Self>>(
     guard: buildGuard(runtime.blueprint, runtime.validator),
   });
   if ('unsupported' in engine)
-    throwBlueprintError(FormErrorCode.UnknownJsonSchema, '#', {
+    throwBlueprintError(FormErrorCode.UnknownJsonSchema, $.Fragment, {
       refusal: engine.unsupported,
       guidance: 'not served by the engine yet',
     });

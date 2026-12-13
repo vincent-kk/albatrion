@@ -1,6 +1,7 @@
 import { isArray } from '@winglet/common-utils/filter';
 
 import {
+  JSONPointer as $,
   appendSegment,
   parseStandardPointer,
 } from '@/schema-form/helpers/jsonPointer';
@@ -71,7 +72,7 @@ export const collectReferenceChains = (
   const applicationEdges: ApplicationEdge[] = [];
   const objectsByPointer = new Map<string, object>();
   const scanned = new Map<string, boolean>();
-  const pending: ScanEntry[] = [[root, '#', false, new Set()]];
+  const pending: ScanEntry[] = [[root, $.Fragment, false, new Set()]];
   const targets: ScanEntry[] = [];
   for (
     let entry = pending.pop() ?? targets.pop();
@@ -190,7 +191,7 @@ export const collectReferenceChains = (
  * @returns The key, or null when the reference is not a `#`-rooted pointer.
  */
 const readReferenceKey = (reference: string): string | null => {
-  if (reference[0] !== '#') return null;
+  if (reference[0] !== $.Fragment) return null;
   try {
     return toRestKey(parseStandardPointer(reference));
   } catch {
@@ -207,7 +208,7 @@ const readReferenceKey = (reference: string): string | null => {
  * @returns True when the reference is a `#`-rooted pointer whose last token is empty.
  */
 const isReadDifferently = (reference: string): boolean => {
-  if (reference[0] !== '#') return false;
+  if (reference[0] !== $.Fragment) return false;
   try {
     const segments = parseStandardPointer(reference);
     return segments[segments.length - 1] === '';

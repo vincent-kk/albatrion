@@ -1,12 +1,14 @@
+import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
+
 import type { OperationInput } from '../../../../../types/engineContract/formEngine';
 import type { Touch } from '../../../../../types/engineContract/operationOutcome';
+import { EMPTY_LIST } from '../../../../constants/empty';
 import { createForm } from '../../../../operation';
 import type { EngineState } from '../../../../types/engineState';
 import type { OperationScope } from '../../../../types/operationScope';
-import { EMPTY_LIST } from '../../../../constants/empty';
 import { appendOperationReports } from './appendOperationReports';
-import { appendInjectionTouches } from './touches/appendInjectionTouches';
 import { admitSubtree } from './lifetimes/admitSubtree';
+import { appendInjectionTouches } from './touches/appendInjectionTouches';
 
 /**
  * Mount the form: the first operation is a load of scope `mount`, which creates the core state with the load data and
@@ -18,19 +20,45 @@ import { admitSubtree } from './lifetimes/admitSubtree';
  * @returns What the mount did.
  * @throws Error when the input is not a load (the engine's `operate` allocates the state for any other first input)
  */
-export function mountForm(state: EngineState, input: OperationInput, manual: boolean): OperationScope {
-  if (input.kind !== 'load') throw new Error('unsupported: a first operation with no state (the engine allocates one)');
+export function mountForm(
+  state: EngineState,
+  input: OperationInput,
+  manual: boolean,
+): OperationScope {
+  if (input.kind !== 'load')
+    throw new Error(
+      'unsupported: a first operation with no state (the engine allocates one)',
+    );
   state.context = input.context ?? state.context;
-  const form = createForm(state.compiled.graph, input.value, { '@': state.context }, undefined, manual, state.guard, (allocated) => {
-    state.form = allocated;
-  });
+  const form = createForm(
+    state.compiled.graph,
+    input.value,
+    { [$.Context]: state.context },
+    undefined,
+    manual,
+    state.guard,
+    (allocated) => {
+      state.form = allocated;
+    },
+  );
   const admitted = admitSubtree(state, form, 0, []);
   const reports = appendOperationReports(state, form);
   const touches: Touch[] = [];
   appendInjectionTouches(form, -1, touches);
   return {
-    candidates: admitted, entering: 'arrival', loadScope: 0, target: 0, isWrite: false, commits: true, interactionResets: undefined,
-    touches, reports, emission: undefined, departures: EMPTY_LIST, relocations: EMPTY_LIST, addressed: EMPTY_LIST,
+    candidates: admitted,
+    entering: 'arrival',
+    loadScope: 0,
+    target: 0,
+    isWrite: false,
+    commits: true,
+    interactionResets: undefined,
+    touches,
+    reports,
+    emission: undefined,
+    departures: EMPTY_LIST,
+    relocations: EMPTY_LIST,
+    addressed: EMPTY_LIST,
     verbResult: undefined,
   };
 }

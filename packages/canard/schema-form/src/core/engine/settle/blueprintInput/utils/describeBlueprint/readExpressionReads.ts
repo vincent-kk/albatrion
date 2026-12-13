@@ -1,7 +1,6 @@
-import type { ReadInput } from '../../../types/engineContract/formInput';
+import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
 
-/** First segment of a read of the form context. */
-const CONTEXT_SEGMENT = '@';
+import type { ReadInput } from '../../../types/engineContract/formInput';
 
 /**
  * Turn authored read paths into reads relative to the rule's host. `..` climbs, `.` stays, a leading `/` or `#`
@@ -23,10 +22,10 @@ export function readExpressionReads(
 function readExpressionRead(path: string): ReadInput {
   const segments = path
     .replace(/^#/, '')
-    .split('/')
-    .map((segment) => segment.replace(/~1/g, '/').replace(/~0/g, '~'));
-  if (segments[0] === CONTEXT_SEGMENT) return { context: true };
-  if (path.startsWith('/') || path.startsWith('#'))
+    .split($.Separator)
+    .map((segment) => segment.replace(/~1/g, $.Separator).replace(/~0/g, '~'));
+  if (segments[0] === $.Context) return { context: true };
+  if (path.startsWith($.Separator) || path.startsWith($.Fragment))
     return { fromRoot: true, steps: segments.slice(1).filter(Boolean) };
   return readRelativeRead(segments);
 }
@@ -40,7 +39,7 @@ function readRelativeRead(segments: readonly string[]): ReadInput {
   let climbSteps = 0;
   const steps: string[] = [];
   for (const segment of segments)
-    if (segment === '..') steps.length ? steps.pop() : climbSteps++;
-    else if (segment !== '.' && segment !== '') steps.push(segment);
+    if (segment === $.Parent) steps.length ? steps.pop() : climbSteps++;
+    else if (segment !== $.Current && segment !== '') steps.push(segment);
   return { climbSteps, steps };
 }

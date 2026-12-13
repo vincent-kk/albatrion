@@ -1,26 +1,45 @@
-import { savePreviousOriginals } from './runOperation/savePreviousOriginals';
-import type { OperationInput, OperationServices } from '../../../../../types/engineContract/formEngine';
-import type { SettledOutcome, Touch } from '../../../../../types/engineContract/operationOutcome';
+import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
+
+import type {
+  OperationInput,
+  OperationServices,
+} from '../../../../../types/engineContract/formEngine';
+import type {
+  SettledOutcome,
+  Touch,
+} from '../../../../../types/engineContract/operationOutcome';
 import { EMPTY_LIST } from '../../../../constants/empty';
-import { load, resetSubtree, setContext, settleFirst } from '../../../../operation';
+import {
+  load,
+  resetSubtree,
+  setContext,
+  settleFirst,
+} from '../../../../operation';
 import type { EngineState } from '../../../../types/engineState';
 import type { OperationScope } from '../../../../types/operationScope';
 import type { VerbEffect } from '../../../../types/verbEffect';
-import { collectChanged } from './collectChanged';
 import { appendOperationReports } from './appendOperationReports';
-import { diffInjectionLifetimes } from './lifetimes/diffInjectionLifetimes';
+import { collectChanged } from './collectChanged';
 import { admitSubtree } from './lifetimes/admitSubtree';
-import { reconcileGateLifetimes } from './lifetimes/reconcileGateLifetimes';
+import { diffInjectionLifetimes } from './lifetimes/diffInjectionLifetimes';
 import { diffLifetimes } from './lifetimes/diffLifetimes';
 import { listSubtreeRefs } from './lifetimes/listSubtreeRefs';
 import { orderByLayout } from './lifetimes/orderByLayout';
+import { reconcileGateLifetimes } from './lifetimes/reconcileGateLifetimes';
 import { listSubtree } from './listSubtree';
 import { mountForm } from './mountForm';
+import { savePreviousOriginals } from './runOperation/savePreviousOriginals';
 import { markSourceAncestors } from './sources/markSourceAncestors';
-import { runArrayVerb } from './verbs/runArrayVerb';
 import { appendInjectionTouches } from './touches/appendInjectionTouches';
+import { runArrayVerb } from './verbs/runArrayVerb';
 import { writeTarget } from './writeTarget';
-const NO_VERB: VerbEffect = { departures: EMPTY_LIST, relocations: EMPTY_LIST, addressed: EMPTY_LIST, verbResult: undefined };
+
+const NO_VERB: VerbEffect = {
+  departures: EMPTY_LIST,
+  relocations: EMPTY_LIST,
+  addressed: EMPTY_LIST,
+  verbResult: undefined,
+};
 /**
  * Run one input as one operation of the computing part (MODEL 86, 337, 387, 411) and report what it did: the
  * mount, also a load after first inputs that left no trace, creates the form; another first input runs on the state
@@ -34,11 +53,17 @@ const NO_VERB: VerbEffect = { departures: EMPTY_LIST, relocations: EMPTY_LIST, a
  * @param target - The live field occurrence the input addresses, or -1 for a form-wide input.
  * @returns What the operation did; every member present (an absent optional one is undefined), one literal shape.
  */
-export function runOperation(state: EngineState, input: OperationInput, services: OperationServices, target: number): OperationScope {
+export function runOperation(
+  state: EngineState,
+  input: OperationInput,
+  services: OperationServices,
+  target: number,
+): OperationScope {
   const manual = services.disableAutomaticWrites;
   state.compiled.failures.causes = undefined;
   const form = state.form;
-  if (!form || (form.operation === 0 && input.kind === 'load')) return mountForm(state, input, manual);
+  if (!form || (form.operation === 0 && input.kind === 'load'))
+    return mountForm(state, input, manual);
   form.unsetOnInactive = services.unsetOnInactive;
   state.childLayouts?.clear();
   form.gateFailures = form.selectedFailures = undefined;
@@ -57,17 +82,26 @@ export function runOperation(state: EngineState, input: OperationInput, services
   if (input.kind === 'load') {
     savePreviousOriginals(form);
     if (input.context !== undefined) state.context = input.context;
-    if (input.scope === 'formReset') interactionResets = { scope: 'form', refs: listSubtreeRefs(state, 0) };
-    load(form, input.value, manual, input.context === undefined ? undefined : { "@": input.context });
+    if (input.scope === 'formReset')
+      interactionResets = { scope: 'form', refs: listSubtreeRefs(state, 0) };
+    load(
+      form,
+      input.value,
+      manual,
+      input.context === undefined ? undefined : { [$.Context]: input.context },
+    );
     loadScope = 0;
     departures = diffLifetimes(state, form, 0, began);
   } else if (input.kind === 'context') {
     state.context = input.value;
-    setContext(form, { '@': input.value }, manual);
+    setContext(form, { [$.Context]: input.value }, manual);
     commits = form.operation !== before;
   } else if (input.kind === 'reset') {
     savePreviousOriginals(form);
-    interactionResets = { scope: 'subtree', refs: listSubtreeRefs(state, target) };
+    interactionResets = {
+      scope: 'subtree',
+      refs: listSubtreeRefs(state, target),
+    };
     resetSubtree(form, target, manual);
     loadScope = target;
     departures = diffLifetimes(state, form, target, began);
@@ -83,17 +117,51 @@ export function runOperation(state: EngineState, input: OperationInput, services
   // MODEL 84: nothing is live before the first operation, so every live field arrives. A first input that installed
   // nothing leaves no trace: the form stays before its first operation (product: an unchanged source commits nothing).
   const isArrival = before === 0 && form.operation !== before;
-  if (isArrival) { settleFirst(form); admitSubtree(state, form, 0, began); }
-  departures = diffInjectionLifetimes(state, form, loadScope >= 0 ? loadScope : target, before, began, departures);
-  const changed = form.operation === before ? new Set<number>() : collectChanged(form);
-  const lifetimeChanges = reconcileGateLifetimes(state, form, verb, departures, changed, before);
-  if (loadScope >= 0) for (const id of listSubtree(form, loadScope)) changed.add(id);
+  if (isArrival) {
+    settleFirst(form);
+    admitSubtree(state, form, 0, began);
+  }
+  departures = diffInjectionLifetimes(
+    state,
+    form,
+    loadScope >= 0 ? loadScope : target,
+    before,
+    began,
+    departures,
+  );
+  const changed =
+    form.operation === before ? new Set<number>() : collectChanged(form);
+  const lifetimeChanges = reconcileGateLifetimes(
+    state,
+    form,
+    verb,
+    departures,
+    changed,
+    before,
+  );
+  if (loadScope >= 0)
+    for (const id of listSubtree(form, loadScope)) changed.add(id);
   markSourceAncestors(state, form, changed);
   const reports = appendOperationReports(state, form, before);
   appendInjectionTouches(form, target, touches);
   return {
-    candidates: orderByLayout(form, began, changed), entering: isArrival ? 'arrival' : input.kind === 'load' ? 'reload' : undefined, loadScope,
-    target: target < 0 ? 0 : target, isWrite, commits, interactionResets, touches, reports, emission,
-    departures: lifetimeChanges.departures, relocations: lifetimeChanges.relocations, addressed: verb.addressed, verbResult: verb.verbResult,
+    candidates: orderByLayout(form, began, changed),
+    entering: isArrival
+      ? 'arrival'
+      : input.kind === 'load'
+        ? 'reload'
+        : undefined,
+    loadScope,
+    target: target < 0 ? 0 : target,
+    isWrite,
+    commits,
+    interactionResets,
+    touches,
+    reports,
+    emission,
+    departures: lifetimeChanges.departures,
+    relocations: lifetimeChanges.relocations,
+    addressed: verb.addressed,
+    verbResult: verb.verbResult,
   };
 }

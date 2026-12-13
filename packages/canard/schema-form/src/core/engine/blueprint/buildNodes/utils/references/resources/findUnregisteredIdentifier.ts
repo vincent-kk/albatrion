@@ -1,4 +1,7 @@
-import { JSONPointer, resolvePointer } from '@/schema-form/helpers/jsonPointer';
+import {
+  JSONPointer as $,
+  resolvePointer,
+} from '@/schema-form/helpers/jsonPointer';
 
 import type { SchemaResourceIndex } from '../../../../types/references';
 
@@ -13,7 +16,7 @@ import type { SchemaResourceIndex } from '../../../../types/references';
 export const findUnregisteredIdentifier = (
   index: SchemaResourceIndex,
   schemaPath?: string,
-  resourcePath: string = JSONPointer.Fragment,
+  resourcePath: string = $.Fragment,
 ): string | undefined => {
   const { unregisteredIdentifiers } = index;
   if (!unregisteredIdentifiers.size) return undefined;
@@ -21,8 +24,8 @@ export const findUnregisteredIdentifier = (
     return unregisteredIdentifiers.keys().next().value;
   for (
     let prefix = schemaPath;
-    prefix !== JSONPointer.Fragment && prefix !== JSONPointer.Root;
-    prefix = resolvePointer(prefix, JSONPointer.Parent)
+    prefix !== $.Fragment && prefix !== $.Root;
+    prefix = resolvePointer(prefix, $.Parent)
   ) {
     if (unregisteredIdentifiers.get(prefix) === 'unread') return prefix;
     if (prefix === resourcePath) break;

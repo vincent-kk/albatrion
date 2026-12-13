@@ -1,3 +1,5 @@
+import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
+
 import { formatPath } from '../formatPath';
 
 /**
@@ -6,9 +8,16 @@ import { formatPath } from '../formatPath';
  * @param segments - The lifetime's current address.
  * @returns Whether the source carries automatic attribution.
  */
-export function coversInjectionSource(writes: ReadonlySet<string>, segments: readonly (string | number)[]): boolean {
-  for (let prefix = formatPath(segments); ; prefix = prefix.slice(0, prefix.lastIndexOf('/'))) {
+export function coversInjectionSource(
+  writes: ReadonlySet<string>,
+  segments: readonly (string | number)[],
+): boolean {
+  for (
+    let prefix = formatPath(segments);
+    ;
+    prefix = prefix.slice(0, prefix.lastIndexOf($.Separator))
+  ) {
     if (writes.has(prefix)) return true;
-    if (prefix === '') return false;
+    if (prefix === $.Root) return false;
   }
 }

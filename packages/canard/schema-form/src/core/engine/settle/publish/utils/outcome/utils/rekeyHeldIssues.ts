@@ -1,4 +1,8 @@
-import { isDescendantPath, resolvePointer } from '@/schema-form/helpers/jsonPointer';
+import {
+  JSONPointer as $,
+  isDescendantPath,
+  resolvePointer,
+} from '@/schema-form/helpers/jsonPointer';
 
 import type { FieldNodeRecord } from '../../../../../record';
 import { replaceHeldIssues } from './rekeyHeldIssues/replaceHeldIssues';
@@ -45,7 +49,7 @@ export function rekeyHeldIssues<Self extends FieldNodeRecord<Self>>(
 
 /** The current address of an issue below the array: undefined when it stays, null when its item departed. */
 function mapIssuePath(path: string, arrayPath: string, changes: ReadonlyMap<string, string | undefined>): string | null | undefined {
-  for (let owner = path; owner !== arrayPath && isDescendantPath(owner, arrayPath); owner = resolvePointer(owner, '..')) {
+  for (let owner = path; owner !== arrayPath && isDescendantPath(owner, arrayPath); owner = resolvePointer(owner, $.Parent)) {
     if (!changes.has(owner)) continue;
     const current = changes.get(owner);
     if (current === undefined) return null;

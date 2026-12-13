@@ -1,3 +1,5 @@
+import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
+
 import { readSlashToken } from './readSlashToken';
 import { JSON_POINTER_PATH_STICKY_REGEX } from './regex';
 
@@ -74,7 +76,12 @@ export const replaceExpressionPaths = (
           continue;
         }
       }
-      if (char === '#' || char === '.' || char === '/' || char === '@') {
+      if (
+        char === $.Fragment ||
+        char === $.Current ||
+        char === $.Separator ||
+        char === $.Context
+      ) {
         if (path === undefined) {
           JSON_POINTER_PATH_STICKY_REGEX.lastIndex = index;
           path = JSON_POINTER_PATH_STICKY_REGEX.exec(expression)?.[0];

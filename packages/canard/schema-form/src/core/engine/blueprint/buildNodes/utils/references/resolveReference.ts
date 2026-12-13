@@ -1,7 +1,7 @@
 import { hasOwnProperty } from '@winglet/common-utils/lib';
 
 import {
-  JSONPointer,
+  JSONPointer as $,
   joinPointerWithPrefixOf,
   parseStandardPointer,
   rebasePointer,
@@ -67,14 +67,14 @@ export const resolveReference = (
     return throwAmbiguousIdentifier(context, holderAmbiguity);
 
   let fragment = reference;
-  if (reference[0] !== JSONPointer.Fragment) {
+  if (reference[0] !== $.Fragment) {
     let uri: URL;
     try {
       uri = new URL(reference, scope.uri);
     } catch (cause) {
       return throwInvalidReference(context, reference, schemaPath, cause);
     }
-    fragment = uri.hash || JSONPointer.Fragment;
+    fragment = uri.hash || $.Fragment;
     uri.hash = '';
     const resource = index.resources.get(uri.href);
     if (!resource)
@@ -89,7 +89,7 @@ export const resolveReference = (
     if (uriAmbiguity) return throwAmbiguousIdentifier(context, uriAmbiguity);
     schema = resource.schema;
     resourcePath = resource.schemaPath;
-  } else if (scope.schemaPath !== JSONPointer.Fragment) {
+  } else if (scope.schemaPath !== $.Fragment) {
     schema = scope.schema;
     resourcePath = scope.schemaPath;
   }
@@ -118,7 +118,7 @@ export const resolveReference = (
         hasIntermediateReference = true;
     }
     if (resourcePath !== undefined)
-      pointer = rebasePointer(pointer, JSONPointer.Fragment, resourcePath);
+      pointer = rebasePointer(pointer, $.Fragment, resourcePath);
   } catch (cause) {
     return throwInvalidReference(context, reference, schemaPath, cause);
   }

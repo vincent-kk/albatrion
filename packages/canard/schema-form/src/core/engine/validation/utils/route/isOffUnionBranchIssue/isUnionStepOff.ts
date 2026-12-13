@@ -1,4 +1,7 @@
-import { appendSegment } from '@/schema-form/helpers/jsonPointer';
+import {
+  JSONPointer as $,
+  appendSegment,
+} from '@/schema-form/helpers/jsonPointer';
 
 import type { SchemaFragment } from '../../../../blueprint';
 import type { FieldNodeRecord } from '../../../../record';
@@ -28,7 +31,7 @@ export const isUnionStepOff = <Self extends FieldNodeRecord<Self>>(
   return bound.some(
     (fragment) =>
       fragment.schemaPath !== branch &&
-      fragment.schemaPath.startsWith(union + '/') &&
+      fragment.schemaPath.startsWith(union + $.Separator) &&
       /^\d+$/.test(fragment.schemaPath.slice(union.length + 1)) &&
       isActive(fragment, host),
   );

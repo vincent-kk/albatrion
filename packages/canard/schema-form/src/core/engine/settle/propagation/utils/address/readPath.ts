@@ -1,3 +1,5 @@
+import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
+
 import { ARRAY } from '../../constants/occurrenceKinds';
 import type { Form } from '../../types/form';
 
@@ -17,5 +19,7 @@ export function readPath(form: Form, id: number): string {
         : form.tmpl[at].key[form.local[at]],
     );
   }
-  return parts.length ? '/' + parts.reverse().join('/') : '';
+  return parts.length
+    ? $.Separator + parts.reverse().join($.Separator)
+    : $.Root;
 }

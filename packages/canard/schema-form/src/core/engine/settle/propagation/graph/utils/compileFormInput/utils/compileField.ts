@@ -1,27 +1,55 @@
-import { K_ARRAY, K_BOOLEAN, K_NULL, K_NUMBER, K_OBJECT, K_STRING } from '../../../../../utils/kinds/kindBits';
-import { NT_ARRAY, NT_BOOLEAN, NT_NULL, NT_NUMBER, NT_OBJECT, NT_STRING, NT_UNION } from '../../../../constants/nodeTypes';
-import { ARRAY, LEAF, OBJECT } from '../../../../constants/occurrenceKinds';
-import type { StaticFlags } from '../../../../types/staticFlags';
-import type { CompileUnit, PendingArray } from '../../../../types/compileUnit';
+import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
+
 import type { EdgeInput } from '../../../../../types/engineContract/formInput';
+import {
+  K_ARRAY,
+  K_BOOLEAN,
+  K_NULL,
+  K_NUMBER,
+  K_OBJECT,
+  K_STRING,
+} from '../../../../../utils/kinds/kindBits';
+import {
+  NT_ARRAY,
+  NT_BOOLEAN,
+  NT_NULL,
+  NT_NUMBER,
+  NT_OBJECT,
+  NT_STRING,
+  NT_UNION,
+} from '../../../../constants/nodeTypes';
+import { ARRAY, LEAF, OBJECT } from '../../../../constants/occurrenceKinds';
+import type { CompileUnit, PendingArray } from '../../../../types/compileUnit';
+import type { StaticFlags } from '../../../../types/staticFlags';
 import { addOccurrence } from './addOccurrence';
-import { compileSelectionField } from './compileSelectionField';
-import { needsSelection } from './needsSelection';
-import { compileVirtualField } from './compileVirtualField';
 import { compileFieldLayout } from './compileFieldLayout';
-import { readGatedFieldFeature } from './readGatedFieldFeature';
-import { readBindingFeature } from './readBindingFeature';
-import { readKindBits } from './readKindBits';
-import { readStorageKind } from './readStorageKind';
+import { compileSelectionField } from './compileSelectionField';
+import { compileVirtualField } from './compileVirtualField';
+import { needsSelection } from './needsSelection';
 import { readBindingDeclaration } from './readBindingDeclaration';
+import { readBindingFeature } from './readBindingFeature';
+import { readGatedFieldFeature } from './readGatedFieldFeature';
+import { readKindBits } from './readKindBits';
 import { readStaticFlags } from './readStaticFlags';
+import { readStorageKind } from './readStorageKind';
 import { selectFacets } from './selectFacets';
 import { solveKinds } from './solveKinds';
 
 /** The default route is fixed by the admitted container bits except where both layouts exist. */
-const FIXED_ROUTES: Readonly<Partial<Record<number, number>>> = { 0: LEAF, [K_OBJECT]: OBJECT, [K_ARRAY]: ARRAY };
+const FIXED_ROUTES: Readonly<Partial<Record<number, number>>> = {
+  0: LEAF,
+  [K_OBJECT]: OBJECT,
+  [K_ARRAY]: ARRAY,
+};
 
-const NODE_TYPES: Readonly<Record<number, number>> = { [K_STRING]: NT_STRING, [K_NUMBER]: NT_NUMBER, [K_BOOLEAN]: NT_BOOLEAN, [K_NULL]: NT_NULL, [K_OBJECT]: NT_OBJECT, [K_ARRAY]: NT_ARRAY };
+const NODE_TYPES: Readonly<Record<number, number>> = {
+  [K_STRING]: NT_STRING,
+  [K_NUMBER]: NT_NUMBER,
+  [K_BOOLEAN]: NT_BOOLEAN,
+  [K_NULL]: NT_NULL,
+  [K_OBJECT]: NT_OBJECT,
+  [K_ARRAY]: NT_ARRAY,
+};
 
 /**
  * Compile the field an edge binds, and its children in layout order, into a unit's graph (MODEL 84, 86, 110-116): one
@@ -37,13 +65,28 @@ const NODE_TYPES: Readonly<Record<number, number>> = { [K_STRING]: NT_STRING, [K
  * @param candidates - All edges of the address, in layout order.
  * @returns The short name of the first unsupported feature, or undefined when the subtree compiled.
  */
-export function compileField(unit: CompileUnit, edge: EdgeInput, parent: number, required: readonly string[] | undefined, pending: PendingArray[],
-  candidates: readonly EdgeInput[] = [edge]): string | undefined {
+export function compileField(
+  unit: CompileUnit,
+  edge: EdgeInput,
+  parent: number,
+  required: readonly string[] | undefined,
+  pending: PendingArray[],
+  candidates: readonly EdgeInput[] = [edge],
+): string | undefined {
   if (unit.directGates && needsSelection(unit, parent, candidates))
-    return compileSelectionField(unit, candidates, parent, required, pending, compileField);
+    return compileSelectionField(
+      unit,
+      candidates,
+      parent,
+      required,
+      pending,
+      compileField,
+    );
   const { g, drafts } = unit;
   if (edge.kind === 'virtual') return compileVirtualField(unit, edge, parent);
-  const isPropertyShell = parent >= 0 && unit.recursiveProperties?.has(readBindingDeclaration(edge)) === true;
+  const isPropertyShell =
+    parent >= 0 &&
+    unit.recursiveProperties?.has(readBindingDeclaration(edge)) === true;
   const feature = readBindingFeature(unit, edge, parent, isPropertyShell);
   if (feature) return feature;
   const facets = selectFacets(edge.contributions);
@@ -51,22 +94,55 @@ export function compileField(unit: CompileUnit, edge: EdgeInput, parent: number,
   if (solved.conflict) return 'typeConflict';
   const bits = readKindBits(solved.kinds, unit.fixedInjections);
   if (typeof bits === 'string') return bits;
-  const gatedFeature = unit.directGates ? readGatedFieldFeature(unit, edge, parent, solved.kinds) : undefined;
+  const gatedFeature = unit.directGates
+    ? readGatedFieldFeature(unit, edge, parent, solved.kinds)
+    : undefined;
   if (gatedFeature) return gatedFeature;
   const { mask, rest } = bits;
-  const kind = FIXED_ROUTES[rest & (K_OBJECT | K_ARRAY)] ?? readStorageKind(edge);
+  const kind =
+    FIXED_ROUTES[rest & (K_OBJECT | K_ARRAY)] ?? readStorageKind(edge);
   const parentDraft = drafts[parent];
-  const segments = parentDraft ? [...parentDraft.segments, String(edge.name)] : [];
-  const pointer = segments.length ? `/${segments.join('/')}` : '';
-  const id = addOccurrence(g, kind, pointer, parent < 0 && !unit.isPropertyRegion ? '' : String(edge.name), parent, segments.length);
+  const segments = parentDraft
+    ? [...parentDraft.segments, String(edge.name)]
+    : [];
+  const pointer = segments.length
+    ? $.Separator + segments.join($.Separator)
+    : $.Root;
+  const id = addOccurrence(
+    g,
+    kind,
+    pointer,
+    parent < 0 && !unit.isPropertyRegion ? '' : String(edge.name),
+    parent,
+    segments.length,
+  );
   g.byPointer.set(pointer, [id]);
   g.ntype[id] = NODE_TYPES[rest] ?? NT_UNION;
   g.accept[id] = kind === LEAF || unit.fixedInjections ? mask : 0;
-  if (parent >= 0) { g.children[parent].push(id); g.childByKey[parent]!.set(String(edge.name), [id]); }
+  if (parent >= 0) {
+    g.children[parent].push(id);
+    g.childByKey[parent]!.set(String(edge.name), [id]);
+  }
   const flags: StaticFlags = readStaticFlags(facets);
   drafts[id] = Object.freeze({
-    edge, selections: edge.contributions, facets, kinds: solved.kinds, strategy: kind === LEAF ? 'terminal' : 'branch',
-    segments: Object.freeze(segments), isRequired: required?.includes(String(edge.name)) === true, flags,
+    edge,
+    selections: edge.contributions,
+    facets,
+    kinds: solved.kinds,
+    strategy: kind === LEAF ? 'terminal' : 'branch',
+    segments: Object.freeze(segments),
+    isRequired: required?.includes(String(edge.name)) === true,
+    flags,
   });
-  return kind === LEAF ? undefined : compileFieldLayout(unit, edge, id, isPropertyShell, pending, facets, compileField);
+  return kind === LEAF
+    ? undefined
+    : compileFieldLayout(
+        unit,
+        edge,
+        id,
+        isPropertyShell,
+        pending,
+        facets,
+        compileField,
+      );
 }

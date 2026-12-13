@@ -1,4 +1,7 @@
-import { formatSegment } from '@/schema-form/helpers/jsonPointer';
+import {
+  JSONPointer as $,
+  formatSegment,
+} from '@/schema-form/helpers/jsonPointer';
 
 import type { ReactionPath } from '../../types/reactionLineage';
 
@@ -8,5 +11,8 @@ import type { ReactionPath } from '../../types/reactionLineage';
  * @returns The canonical pointer, empty for root.
  */
 export function formatReactionPath(path: ReactionPath): string {
-  return path.length ? '/' + path.map((step) => formatSegment(String(step))).join('/') : '';
+  return path.length
+    ? $.Separator +
+        path.map((step) => formatSegment(String(step))).join($.Separator)
+    : $.Root;
 }

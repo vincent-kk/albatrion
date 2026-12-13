@@ -1,4 +1,9 @@
-import type { BlueprintSchema, PropertyDeclaration } from '../../../../blueprint';
+import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
+
+import type {
+  BlueprintSchema,
+  PropertyDeclaration,
+} from '../../../../blueprint';
 
 /**
  * Find the authored address of the `$ref` an edge enters through: the first own declaration whose schema holds a
@@ -16,15 +21,31 @@ export function readHolder(
   templatePath: string,
   isRebound: boolean,
 ): string | undefined {
-  const holder = own.find(({ schema }) => typeof schema === 'object' && typeof schema.$ref === 'string');
+  const holder = own.find(
+    ({ schema }) =>
+      typeof schema === 'object' && typeof schema.$ref === 'string',
+  );
   if (holder) return holder.schemaPath;
   const first = own[0];
-  if (!isRebound || !first || first.schemaPath === templatePath) return undefined;
+  if (!isRebound || !first || first.schemaPath === templatePath)
+    return undefined;
   let authored: unknown = root;
-  for (const name of first.schemaPath.replace(/^#/, '').split('/').slice(1)) {
-    const segment = name.replace(/~1/g, '/').replace(/~0/g, '~');
-    if (typeof authored !== 'object' || authored === null || !Object.prototype.hasOwnProperty.call(authored, segment)) return undefined;
+  for (const name of first.schemaPath
+    .replace(/^#/, '')
+    .split($.Separator)
+    .slice(1)) {
+    const segment = name.replace(/~1/g, $.Separator).replace(/~0/g, '~');
+    if (
+      typeof authored !== 'object' ||
+      authored === null ||
+      !Object.prototype.hasOwnProperty.call(authored, segment)
+    )
+      return undefined;
     authored = Reflect.get(authored, segment);
   }
-  return typeof authored === 'object' && authored !== null && typeof Reflect.get(authored, '$ref') === 'string' ? first.schemaPath : undefined;
+  return typeof authored === 'object' &&
+    authored !== null &&
+    typeof Reflect.get(authored, '$ref') === 'string'
+    ? first.schemaPath
+    : undefined;
 }

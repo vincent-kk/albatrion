@@ -1,4 +1,7 @@
-import { stripFragment } from '@/schema-form/helpers/jsonPointer';
+import {
+  JSONPointer as $,
+  stripFragment,
+} from '@/schema-form/helpers/jsonPointer';
 
 /**
  * Convert canonical form schema addresses to the validator's RFC 6901 contract.
@@ -11,13 +14,13 @@ export const toStandardSchemaPointer = (schemaPath: string): string => {
   return pointer.replace(
     /\/(%2A|%2E%2E|%2E|%40)(?=\/|$)/g,
     (_, token: string) =>
-      '/' +
+      $.Separator +
       (token === '%2A'
-        ? '*'
+        ? $.Wildcard
         : token === '%40'
-          ? '@'
+          ? $.Context
           : token === '%2E'
-            ? '.'
-            : '..'),
+            ? $.Current
+            : $.Parent),
   );
 };

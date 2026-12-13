@@ -1,6 +1,9 @@
 import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
 
-import { parsePointerSegments } from '@/schema-form/helpers/jsonPointer';
+import {
+  JSONPointer as $,
+  parsePointerSegments,
+} from '@/schema-form/helpers/jsonPointer';
 
 import type { Blueprint, SchemaFragment } from '../../../blueprint';
 import type { FieldNodeRecord } from '../../../record';
@@ -12,6 +15,9 @@ import { readRouteIndex } from './isOffUnionBranchIssue/readRouteIndex';
 import type { ReadingBase } from './isOffUnionBranchIssue/routeIndex';
 import { toRestKey } from './isOffUnionBranchIssue/toRestKey';
 import { walkReading } from './isOffUnionBranchIssue/walkReading';
+
+/** Prefix of an authored fragment-rooted JSON Pointer. */
+const FRAGMENT_PREFIX = `${$.Fragment}${$.Separator}`;
 
 /**
  * Decide whether an issue exists only because of schema the form did not select. The issue's
@@ -40,7 +46,7 @@ export const isOffUnionBranchIssue = <Self extends FieldNodeRecord<Self>>(
   isMissingChild = false,
 ): boolean => {
   const schemaPath = issue.schemaPath;
-  if (!schemaPath?.startsWith('#/')) return false;
+  if (!schemaPath?.startsWith(FRAGMENT_PREFIX)) return false;
   const location: string[] = [];
   for (const segment of parsePointerSegments(schemaPath)) {
     if (typeof segment !== 'string') return false;

@@ -1,3 +1,5 @@
+import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
+
 import type { Blueprint } from '../../../../blueprint';
 import { collectOpenRoots } from './collectOpenRoots';
 import {
@@ -22,7 +24,11 @@ export const readRouteIndex = (blueprint: Blueprint): RouteIndex => {
   const references = collectReferenceChains(blueprint);
   const chains = new Map<string, ReadingBase[]>();
   const bases: ReadingBase[] = [
-    { schema: blueprint.schema, pointer: '#', isRootWithoutReference: true },
+    {
+      schema: blueprint.schema,
+      pointer: $.Fragment,
+      isRootWithoutReference: true,
+    },
   ];
   for (const occurrence of references?.occurrences ?? []) {
     collectChainBases(occurrence, bases);

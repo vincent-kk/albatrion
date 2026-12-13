@@ -1,6 +1,8 @@
-import { resolveLiveItem } from '../selections/resolveLiveItem';
+import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
+
 import { ARRAY, OBJECT } from '../../constants/occurrenceKinds';
 import type { Form } from '../../types/form';
+import { resolveLiveItem } from '../selections/resolveLiveItem';
 import { findLiveChild } from './findLiveChild';
 
 /**
@@ -11,12 +13,12 @@ import { findLiveChild } from './findLiveChild';
  * @returns The live occurrence's id, or null when no live field is at the pointer.
  */
 export function findOccurrence(form: Form, path: string): number | null {
-  if (path === '' || path === '/') return 0;
-  if (path[0] !== '/') return null;
+  if (path === $.Root || path === $.Separator) return 0;
+  if (path[0] !== $.Separator) return null;
   let id = 0;
   let from = 1;
   while (from <= path.length) {
-    let to = path.indexOf('/', from);
+    let to = path.indexOf($.Separator, from);
     if (to < 0) to = path.length;
     const segment = path.slice(from, to);
     const kind = form.kind[id];
@@ -25,7 +27,8 @@ export function findOccurrence(form: Form, path: string): number | null {
       if (id < 0) return null;
     } else if (kind === ARRAY) {
       const anchor = form.items[id]![Number(segment)];
-      const next = anchor === undefined ? undefined : resolveLiveItem(form, anchor);
+      const next =
+        anchor === undefined ? undefined : resolveLiveItem(form, anchor);
       if (
         next === undefined ||
         String(Number(segment)) !== segment ||

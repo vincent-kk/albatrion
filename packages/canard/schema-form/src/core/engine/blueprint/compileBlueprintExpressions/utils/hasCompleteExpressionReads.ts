@@ -1,3 +1,5 @@
+import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
+
 import { replaceExpressionPaths } from '../../utils/expressions/replaceExpressionPaths';
 
 /** Sentinel written for an extracted `@` until its static member chain is removed. */
@@ -42,7 +44,7 @@ const ALLOWED_EXPRESSION_CHARACTERS = /^[\s\d.()+\-*/%<>=!&|?:~]*$/;
 export const hasCompleteExpressionReads = (source: string): boolean => {
   if (source.includes(CONTEXT_READ) || source.includes(PATH_READ)) return false;
   const expression = replaceExpressionPaths(source, (read) =>
-    read === '@' ? CONTEXT_READ : PATH_READ,
+    read === $.Context ? CONTEXT_READ : PATH_READ,
   )
     .replace(CONTEXT_OR_STRING, '0')
     .replace(PATH_READ_PATTERN, '0')

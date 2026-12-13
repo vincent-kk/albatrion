@@ -1,5 +1,7 @@
 import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
 
+import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
+
 import type { BlueprintNode, BlueprintGateEdge } from '../../../../blueprint';
 import type { ContributionInput, EdgeInput, LayoutInput } from '../../../types/engineContract/formInput';
 import type { BuildScope, ChildBinding, ParentBinding } from '../../types/buildScope';
@@ -8,9 +10,6 @@ import { describeEdge } from './describeEdge';
 import { describeMemberContributions } from './describeMemberContributions';
 import { indexGroupMembers } from './indexGroupMembers';
 import { readAddressedDeclarations } from './readAddressedDeclarations';
-
-/** Name of the edge shared by every repeated array position. */
-const ITEM_NAME = '*';
 
 /**
  * Describe the children of an occurrence bound through one edge: its named children and virtual groups, its tuple
@@ -63,7 +62,7 @@ export function describeLayout(scope: BuildScope, owner: ChildBinding): LayoutIn
   const prefix = (node.prefixItems ?? []).map((first, position) =>
     Object.freeze(bindPosition(node.prefixItemCandidates?.[position] ?? [first], position, position, 'prefix')));
   const tail = node.itemCandidates ?? (node.item ? [node.item] : undefined);
-  const items = tail && bindPosition(tail, ITEM_NAME, prefix.length, 'item');
+  const items = tail && bindPosition(tail, $.Wildcard, prefix.length, 'item');
   const layout: LayoutInput = Object.freeze({
     properties: Object.freeze(properties),
     prefix: Object.freeze(prefix),

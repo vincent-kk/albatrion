@@ -1,4 +1,7 @@
-import { JSONPointer, appendSegment } from '@/schema-form/helpers/jsonPointer';
+import {
+  JSONPointer as $,
+  appendSegment,
+} from '@/schema-form/helpers/jsonPointer';
 
 import type {
   BlueprintSchema,
@@ -30,7 +33,7 @@ export const readDocumentReferenceGuards = (
   )
     return null;
   const ancestors = new WeakSet<object>();
-  const pending: DocumentEntry[] = [[root, JSONPointer.Fragment]];
+  const pending: DocumentEntry[] = [[root, $.Fragment]];
   for (let entry = pending.pop(); entry; entry = pending.pop()) {
     const [value, pointer, isExit] = entry;
     if (isExit) {

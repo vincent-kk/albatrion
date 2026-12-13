@@ -1,7 +1,10 @@
 import { isArray } from '@winglet/common-utils/filter';
 import { stableEquals } from '@winglet/common-utils/object';
 
-import { JSONPointer, appendSegment } from '@/schema-form/helpers/jsonPointer';
+import {
+  JSONPointer as $,
+  appendSegment,
+} from '@/schema-form/helpers/jsonPointer';
 
 import {
   SCHEMA_LIST_KEYWORDS,
@@ -49,7 +52,7 @@ export const getResourceIndex = (
   if (context.resourceIndex) return context.resourceIndex;
   let root: SchemaResource = {
     schema: context.schema,
-    schemaPath: JSONPointer.Fragment,
+    schemaPath: $.Fragment,
     uri: 'https://schema-form.invalid/',
   };
   const declaredRootDialect =
@@ -88,7 +91,7 @@ export const getResourceIndex = (
     if (
       isSchema &&
       entry.keywordPosition === 'schema' &&
-      schemaPath !== JSONPointer.Fragment
+      schemaPath !== $.Fragment
     ) {
       const declared: unknown = Reflect.get(value, '$schema');
       if (typeof declared === 'string') dialect = declared;
@@ -99,9 +102,9 @@ export const getResourceIndex = (
         dialect?.includes('2019-09') || dialect?.includes('2020-12');
       if (
         isSchema &&
-        identifier !== '' &&
-        identifier !== '#' &&
-        (isModern || identifier[0] !== '#') &&
+        identifier !== $.Root &&
+        identifier !== $.Fragment &&
+        (isModern || identifier[0] !== $.Fragment) &&
         isBlueprintSchema(value)
       ) {
         const candidate = {
@@ -115,7 +118,7 @@ export const getResourceIndex = (
           ),
         };
         const previous = resources.get(candidate.uri);
-        if (previous?.schemaPath === JSONPointer.Fragment) {
+        if (previous?.schemaPath === $.Fragment) {
           unregisteredIdentifiers.set(schemaPath, 'unread');
         } else {
           resource = candidate;
@@ -128,10 +131,10 @@ export const getResourceIndex = (
                 previousSchemaPath: previous.schemaPath,
               });
           } else resources.set(resource.uri, resource);
-          if (schemaPath === JSONPointer.Fragment) root = resource;
+          if (schemaPath === $.Fragment) root = resource;
           registrations.set(schemaPath, resource);
         }
-      } else if (schemaPath !== JSONPointer.Fragment) {
+      } else if (schemaPath !== $.Fragment) {
         unregisteredIdentifiers.set(
           schemaPath,
           isSchema ? 'non-resource' : 'unread',

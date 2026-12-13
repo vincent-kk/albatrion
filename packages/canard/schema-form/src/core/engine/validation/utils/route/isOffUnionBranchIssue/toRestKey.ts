@@ -1,4 +1,7 @@
-import { formatSegment } from '@/schema-form/helpers/jsonPointer';
+import {
+  JSONPointer as $,
+  formatSegment,
+} from '@/schema-form/helpers/jsonPointer';
 
 /**
  * Key decoded location segments so that two segment lists get the same key exactly when they are equal.
@@ -14,6 +17,7 @@ export const toRestKey = (
 ): string => {
   let key = '';
   for (let index = start; index < end; index++)
-    key += (index > start ? '/' : '') + formatSegment(segments[index]);
+    key +=
+      (index > start ? $.Separator : $.Root) + formatSegment(segments[index]);
   return key;
 };

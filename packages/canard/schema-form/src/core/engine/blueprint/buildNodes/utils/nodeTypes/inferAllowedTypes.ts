@@ -5,7 +5,10 @@ import { isArray } from '@winglet/common-utils/filter';
 import type { Optional } from '@aileron/declare';
 
 import { BIT_MASK_NONE } from '@/schema-form/constants/bitmask';
-import { JSONPointer, appendSegment } from '@/schema-form/helpers/jsonPointer';
+import {
+  JSONPointer as $,
+  appendSegment,
+} from '@/schema-form/helpers/jsonPointer';
 
 import { FormErrorCode } from '../../../../../../errors';
 import {
@@ -159,7 +162,7 @@ export const inferAllowedTypes = (
     return inferred;
   }
   if (!hasUngatedBranch && !isBranch) {
-    if (schemaPath !== JSONPointer.Fragment)
+    if (schemaPath !== $.Fragment)
       for (const part of parts) {
         const structural = inferStructureTypes(part.schema);
         if (structural) return structural;
