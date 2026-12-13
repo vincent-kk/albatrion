@@ -1,16 +1,8 @@
 import { CHARGE_BUDGET } from '../chargeBudget';
-import { createLineage } from '../createLineage';
-import { createSlot } from '../createSlot';
-import { fieldBudgetPath } from '../fieldBudgetPath';
-import { isRecord } from '../isRecord';
-import { listFields } from '../listFields';
 import type { Projection } from '../project';
 import type { SolveContext, SolveRegisters, Solved } from '../solve';
-import { solveLayout } from '../solveLayout';
-import {
-  type MaterializationRequest,
-  chargeMaterialization,
-} from '../solveLayout/chargeMaterialization';
+import { installFreeExpansions } from '../solveLayout/installFreeExpansions';
+import { settleCandidateLayout } from '../solveLayout/settleCandidateLayout';
 import type {
   BudgetLedger,
   Field,
@@ -22,7 +14,17 @@ import type {
 import type { OpeningSource } from './openingSource';
 import { bindCandidate } from './solveOccurrenceLayout/bindCandidate';
 import type { CandidatePosition } from './solveOccurrenceLayout/candidatePosition';
+import { installMaterializationFrontier } from './solveOccurrenceLayout/installMaterializationFrontier';
 import { openProjectedBranches } from './solveOccurrenceLayout/openProjectedBranches';
+import { readMaterializationFrontier } from './solveOccurrenceLayout/readMaterializationFrontier';
+
+/** Counters supplied when resuming a Solve that already spent charges. */
+interface SolveContinuation {
+  /** Extent charges already spent by each array occurrence. */
+  expansions: Map<number, number>;
+  /** Loop and tuple registers already evaluated by this Solve. */
+  registers: SolveRegisters;
+}
 
 /**
  * Discover admitted lifetimes and materialize their recursive descendants.
@@ -36,6 +38,7 @@ import { openProjectedBranches } from './solveOccurrenceLayout/openProjectedBran
  * @param positions - Operation-local candidates indexed by aligned occurrence.
  * @param callerSupplied - Payload assigned by the caller before the first Solve.
  * @param openings - Operation-local storage of distributed terminal inputs.
+ * @param continuation - Charges and registers from an already started Solve.
  * @returns Settled shape or the first exhausted expansion.
  */
 export function solveOccurrenceLayout(
@@ -49,10 +52,11 @@ export function solveOccurrenceLayout(
   positions: WeakMap<Slot, CandidatePosition>,
   callerSupplied = new WeakMap<Slot, Value>(),
   openings?: Map<number, OpeningSource>,
+  continuation?: SolveContinuation,
 ): Solved {
   const replacements = new Map<number, number>();
-  const expansions = new Map<number, number>();
-  const registers: SolveRegisters = {
+  const expansions = continuation?.expansions ?? new Map<number, number>();
+  const registers: SolveRegisters = continuation?.registers ?? {
     loopBudget: new Map(),
     tupleEvaluations: new Map(),
   };
@@ -83,18 +87,19 @@ export function solveOccurrenceLayout(
         }
       : context;
   for (;;) {
-    const result = solveLayout(
+    const { fields, result, pending } = settleCandidateLayout(
       template,
       root,
       solveContext,
-      allocate,
-      lineage,
-      counts,
       expansions,
       registers,
     );
     if (result.error) return result;
-    const fields = listFields(template, root);
+    const free = pending.filter(({ demand }) => !demand);
+    if (free.length > 0) {
+      installFreeExpansions(fields[0], free, allocate, lineage, expansions);
+      continue;
+    }
     const replaced = new Set<number>();
     for (const field of fields) {
       const { slot, parent } = field;
@@ -147,58 +152,21 @@ export function solveOccurrenceLayout(
     }
     if (replaced.size > 0) continue;
     if (openBranches?.(fields, result.projection)) continue;
-    const pending: Field[] = [];
-    const demands: (MaterializationRequest & { field: Field })[] = [];
-    for (const field of fields) {
-      const { path, slot, parent } = field;
-      const { bySlot, closingChildren, closingOutputs } = result.projection;
-      const reading = bySlot.get(slot.id) ?? closingChildren.get(slot.id);
-      if (
-        !('pendingChildren' in slot) ||
-        (reading?.strategy !== 'branch' && !closingOutputs.has(slot.id))
-      )
-        continue;
-      const demand = result.projection.shapeDemands.get(slot.id);
-      const supplied = isRecord(slot.raw) || Array.isArray(slot.raw);
-      if (!supplied && !demand) continue;
-      pending.push(field);
-      if (!supplied && demand)
-        demands.push({
-          field,
-          owner: parent ?? field,
-          declaration: demand.declaration,
-          materialized: {
-            path,
-            address: fieldBudgetPath(field),
-            schemaPath: demand.schemaPath,
-          },
-        });
-    }
-    if (pending.length === 0) return result;
-    const charge = chargeMaterialization(demands, counts, lineage);
-    if (charge.error) return { ...result, error: charge.error };
-    if (demands.length)
-      context.trace?.({
-        kind: 'materialize',
-        paths: demands.map(({ materialized }) => materialized.path),
-      });
-    const charged = new Map(
-      Array.from(charge.accepted, ([request, spent]) => [
-        request.field,
-        spent.lineage,
-      ]),
+    const frontier = readMaterializationFrontier(
+      fields[0],
+      result.projection,
+      pending,
     );
-    for (const field of pending) {
-      const { slot, template, parent } = field;
-      const birth =
-        charged.get(field) ?? createLineage([slot.lineage, lineage]);
-      if (charged.has(field)) slot.lineage = birth;
-      const ancestors = new Set<string>();
-      for (let owner = parent; owner; owner = owner.parent) {
-        const key = owner.template.recursionKey;
-        if (key !== undefined) ancestors.add(key);
-      }
-      createSlot(template, allocate, birth, slot, ancestors);
-    }
+    if (frontier.length === 0) return result;
+    const error = installMaterializationFrontier(
+      frontier,
+      counts,
+      lineage,
+      allocate,
+      context.trace,
+    );
+    if (error) return { ...result, error };
+    for (const { field, count } of pending)
+      expansions.set(field.slot.id, count);
   }
 }

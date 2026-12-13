@@ -28,11 +28,12 @@ export const commit: Commit = (input, storeCommit) => {
   );
   const memory = new StoreOverlay(input.memory);
   const clearedInteractions = evaluateInteraction(input, memory, evaluations);
-  const { fields, context, output } = input.solved;
+  const { fields, context, output, rootJSONSchema } = input.solved;
   const baseline = {
     fields,
     context,
     output,
+    rootJSONSchema,
     ...(input.solved.instancesBySlot && {
       instancesBySlot: input.solved.instancesBySlot,
     }),

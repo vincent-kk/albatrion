@@ -123,4 +123,23 @@ describe('gate binding oracle', () => {
     });
     expect(result.mismatches.map(({ step }) => step)).toEqual([]);
   });
+
+  it('publishes a retained empty item when it moves before a non-empty item', () => {
+    const result = runOracleCase({
+      schema: {
+        type: 'object',
+        properties: {
+          t: { type: 'string' },
+          arr: { type: 'array', items: { type: 'string' } },
+        },
+        if: { required: ['t'] },
+        then: {
+          properties: { arr: { options: { omitTrailingEmpty: true } } },
+        },
+      },
+      load: { t: 'selected', arr: ['a', ''] },
+      steps: [{ kind: 'swap', path: '/arr' }],
+    });
+    expect(result).toEqual({ mismatches: [], thrown: [] });
+  });
 });

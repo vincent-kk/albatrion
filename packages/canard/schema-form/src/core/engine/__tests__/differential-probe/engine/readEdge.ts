@@ -23,6 +23,7 @@ export function readEdge(
   const liveness = new Set<string>();
   const membership = new Set<string>();
   const movement = new Set<FieldNode>();
+  const replacements = new Map<string, readonly ['departure', 'entry']>();
   for (const event of engine.deliveries) {
     const left = before.get(event.path);
     const right = after.get(event.path);
@@ -35,11 +36,12 @@ export function readEdge(
     )
       types.add(event.path);
     if (event.type & FieldNodeEventType.UpdatePath) movement.add(event.node);
-    if (event.children) {
+    if (event.children !== undefined) {
+      const children = event.children ?? [];
       const previous = left?.children ?? [];
       for (const removed of previous)
-        if (!event.children.includes(removed)) membership.add(removed);
-      for (const child of event.children)
+        if (!children.includes(removed)) membership.add(removed);
+      for (const child of children)
         if (
           !previous.includes(child) ||
           before.get(child)?.node !== after.get(child)?.node
@@ -61,7 +63,10 @@ export function readEdge(
       right &&
       left.node !== right.node &&
       (structural || movement.has(left.node) || movement.has(right.node));
-    if (replaced && !same(left.types, right.types)) types.add(path);
+    if (replaced) {
+      replacements.set(path, ['departure', 'entry']);
+      if (!same(left.types, right.types)) types.add(path);
+    }
     if (
       (liveness.has(path) || replaced || movement.has(left.node)) &&
       (!same(left.value, right?.value) ||
@@ -72,5 +77,5 @@ export function readEdge(
     )
       value.add(path);
   }
-  return { values: value, types, liveness };
+  return { values: value, types, liveness, replacements };
 }

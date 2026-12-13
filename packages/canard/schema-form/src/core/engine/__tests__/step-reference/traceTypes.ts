@@ -20,6 +20,20 @@ export interface Emission {
   value: Value;
 }
 
+/** One call of a flag expression at its host. */
+export interface FlagCall {
+  /** Host pointer the expression is resolved from. */
+  path: string;
+  /** Host lifetime. */
+  instance: number;
+  /** Authored location of the expression. */
+  schemaPath: string;
+  /** Values read at the expression's paths. */
+  inputs: readonly Value[];
+  /** The result, or absent when the call threw. */
+  value?: boolean;
+}
+
 /** Evidence gathered at an actual Solve, default selection, or reaction layer. */
 export type TraceEvent =
   | {
@@ -37,6 +51,12 @@ export type TraceEvent =
       influences: readonly Influence[];
       /** Reads of evaluated gates that can change an output projection. */
       gateInfluences: readonly Influence[];
+    }
+  | {
+      /** Flag expressions called in one layout of a Solve whose layout binds any. */
+      kind: 'flags';
+      /** Calls in evaluation order; a reused result makes no call. */
+      calls: readonly FlagCall[];
     }
   | {
       /** Recursive places admitted by a declaration in the current discovery layer. */

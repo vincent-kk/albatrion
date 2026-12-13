@@ -1,6 +1,7 @@
 import { getItemEntries } from '../../../blueprint';
 import type { BlueprintNode } from '../../../blueprint';
 import type { FieldSource } from '../../types/sourceState';
+import { readFixedPrefixLength } from './readFixedPrefixLength';
 import { sourceSlot } from './sourceSlot';
 
 /**
@@ -35,7 +36,7 @@ export function collectSourceSubtree(
       });
     const length = Math.max(
       source.itemBindingCount ?? source.array?.length ?? 0,
-      node.prefixItems?.length ?? 0,
+      readFixedPrefixLength([node]),
     );
     for (let index = 0; index < length; index++)
       for (const { node: child } of getItemEntries(node, index))

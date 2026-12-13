@@ -102,30 +102,6 @@ export const exitFieldNodeChain = <Self extends FieldNodeRecord<Self>>(
       }
       warnings.clear();
     }
-    const guardRecords = runtime.guardFailureRecords;
-
-    if (guardRecords?.size) {
-      for (const [key, record] of guardRecords) {
-        let hasGuardFailureOccurrence = false;
-        for (
-          let index = 0, count = occurrences.length;
-          index < count;
-          index++
-        ) {
-          const item = occurrences[index];
-
-          if (item.kind === 'record' && item.record === record) {
-            hasGuardFailureOccurrence = true;
-            break;
-          }
-        }
-        if (!hasGuardFailureOccurrence) {
-          pending.push(record);
-        }
-        (runtime.reportedGuardFailures ??= new Set()).add(key);
-      }
-      guardRecords.clear();
-    }
     const changed = !sameModelValue(
       runtime.chainInitialOutputValue,
       root.__outputValue__,
@@ -240,7 +216,6 @@ export const exitFieldNodeChain = <Self extends FieldNodeRecord<Self>>(
         pending,
         occurrences,
         runtime.chainOrigin ?? 'write',
-        runtime.reportedGuardFailures,
       );
       handlerErrors = deliverChainRecords(
         runtime,

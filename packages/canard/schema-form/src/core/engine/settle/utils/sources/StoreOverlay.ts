@@ -1,3 +1,6 @@
+/** Every unwritten layer has the same empty journal. */
+const EMPTY_EDITS: ReadonlyMap<never, never> = new Map<never, never>();
+
 /**
  * Pending semantic edits over a fixed earlier installation.
  * @typeParam Key - Stable key owned by the mounted form
@@ -7,7 +10,7 @@ export class StoreOverlay<Key, Value> implements ReadonlyMap<Key, Value> {
   /** Prior immutable version for the duration of this overlay. */
   private readonly __base__: ReadonlyMap<Key, Value>;
   /** Working values and tombstones for reached keys only. */
-  private readonly __edits__: Map<Key, Value | undefined>;
+  private __edits__: Map<Key, Value | undefined> | undefined;
 
   /**
    * Open a local version without copying untouched records.
@@ -15,7 +18,11 @@ export class StoreOverlay<Key, Value> implements ReadonlyMap<Key, Value> {
    */
   constructor(base: ReadonlyMap<Key, Value>) {
     this.__base__ = base;
-    this.__edits__ = new Map();
+  }
+
+  /** Edits belonging to this layer, readable while its writer is suspended. */
+  get edits(): ReadonlyMap<Key, Value | undefined> {
+    return this.__edits__ ?? EMPTY_EDITS;
   }
 
   /** Number of keys in this observation. */
@@ -29,7 +36,7 @@ export class StoreOverlay<Key, Value> implements ReadonlyMap<Key, Value> {
    * @returns Value in this observation or absence
    */
   get(key: Key): Value | undefined {
-    return this.__edits__.has(key) ? this.__edits__.get(key) : this.__base__.get(key);
+    return this.__edits__?.has(key) ? this.__edits__.get(key) : this.__base__.get(key);
   }
 
   /**
@@ -38,7 +45,7 @@ export class StoreOverlay<Key, Value> implements ReadonlyMap<Key, Value> {
    * @returns True when the current version contains the key
    */
   has(key: Key): boolean {
-    return this.__edits__.has(key)
+    return this.__edits__?.has(key)
       ? this.__edits__.get(key) !== undefined
       : this.__base__.has(key);
   }
@@ -49,7 +56,7 @@ export class StoreOverlay<Key, Value> implements ReadonlyMap<Key, Value> {
    * @param value - Complete replacement or tombstone
    */
   set(key: Key, value: Value | undefined): void {
-    this.__edits__.set(key, value);
+    (this.__edits__ ??= new Map()).set(key, value);
   }
 
   /**
@@ -57,7 +64,7 @@ export class StoreOverlay<Key, Value> implements ReadonlyMap<Key, Value> {
    * @param install - Writer for the destination configuration
    */
   flush(install: (key: Key, value: Value | undefined) => void): void {
-    for (const [key, value] of this.__edits__) install(key, value);
+    for (const [key, value] of this.edits) install(key, value);
   }
 
   /**
@@ -123,7 +130,7 @@ export class StoreOverlay<Key, Value> implements ReadonlyMap<Key, Value> {
    * @returns The snapshot with this layer's edits
    */
   private __apply__(current: Map<Key, Value>): Map<Key, Value> {
-    for (const [key, value] of this.__edits__) {
+    for (const [key, value] of this.edits) {
       if (value === undefined) current.delete(key);
       else current.set(key, value);
     }

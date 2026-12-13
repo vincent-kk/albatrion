@@ -19,6 +19,10 @@
 
 로드 원본 조회는 조작의 재설정과 게시의 기본값 읽기가 같은 위치 대응을 적용하도록 공용 읽기 구획에서 담당합니다.
 
+핸들러와 이탈 resolver의 맥락도 공용 읽기 구획(`utils/readings/readHandlerContext`)이 한 함수로 만듭니다. 주입 핸들러는 발화하는 해에서, resolver는 직전 성공 확정의 기준에서 읽으며, 키 순서는 계산 모델의 순서(`context` 마지막)입니다. 기준은 루트의 효과 스키마(`rootJSONSchema`)를 함께 담고, 첫 확정 전의 빈 기준에만 없습니다. 반응과 확정이 각자 맥락을 만들면 같은 필드의 맥락이 소비자마다 다른 해를 가리킵니다.
+
+읽기를 다시 게시할지 정하는 비교는 이를 쓰는 Solve의 뷰 구획(`solve/utils/view/compareFieldReading`)에 있습니다. `compareFieldReading`은 `FieldReading`의 멤버마다 규칙을 둡니다. 소비자가 받거나 부모의 조립 값이 담을 수 있는 모델 값(`value`, `output`, `localOutput`, `layoutSource`, `terminalSource.value`, `settings.default.value`, `departure.inactiveValue`)은 내용이 아니라 정체성으로 비교합니다. 내용이 같은 더 오래된 객체를 유지하면, 부모의 새 값은 새로 조립한 객체를 담는데 자식은 앞선 객체를 내주어 [직전 커밋 기준의 참조](#settle-reference-revival--직전-커밋-기준의-참조)가 어긋납니다.
+
 ### 정착 한 번의 흐름
 
 공개 쓰기·로드·배열 동사·맥락 교체·reset은 모두 entries를 거쳐 operation의 같은 조작으로 정착합니다. 마운트나 배열 편집을 위한 별도 경로를 두지 않으므로 같은 원본은 진입 종류와 무관하게 같은 읽기를 냅니다. 열린 배치 안에서도 각 호출은 즉시 확정하고 게시합니다. 사건의 배달과 진입 사슬은 [write](../write/DETAIL.md), 검증 판정과 예약은 [validation](../validation/DETAIL.md)과 [validationScheduling](../validationScheduling/DETAIL.md)이 소유합니다.
@@ -42,6 +46,8 @@
 조작은 작업 시작과 확정에서 원본과 기준 필드를 열거하고, 게시는 이 경계에서 바뀐 레코드와 감시 색인이 찾은 감시자만 비교합니다. 영향 범위를 더 좁히는 최적화는 모델과의 비교가 통과한 뒤 측정에 근거해 추가합니다. 근거 없이 넣은 지름길은 같은 원본에서 이력에 따라 다른 읽기를 고르는 위험을 다시 만듭니다.
 
 ## API Contracts
+
+[정착 체크포인트](../assets/MODEL.md#settlement)의 슬롯 색인은 이미 같은 설치 원본을 가리키는 항목을 그대로 공유합니다.
 
 슬롯의 전략은 그 자리에 활성인 필드의 해, 같은 원본 소유자의 마지막 활성 커밋, 작성 선언으로 확정된 단말 순으로 읽습니다. 셋이 없으면 작성 경로를 사용합니다. 비활성 후보는 표를 행사하지 않으며 전체 원본의 보존, 로드 보호와 자식 주소 해석은 이 규칙을 공유합니다.
 
@@ -186,6 +192,10 @@ visible·readOnly·fields 선언과 if/then 게이트는 해당 아이템에만 
 ### settle-array-writes — 배열 교체와 로드
 
 전체 배열 쓰기는 자리·키·상호작용 상태를 유지하고 새 꼬리만 채우며, 로드 reset은 살아남은 아이템 정체성을 유지합니다.
+
+### settle-tuple-place-lifetime — 배열 편집과 고정 자리의 수명
+
+튜플을 직접 쓰거나, 조상의 전체 쓰기로 교체하거나, 배열 동사로 편집할 때 입력 노드의 수명은 [계산 모델의 배열 멤버십 규칙](../assets/MODEL.md#objects)을 따릅니다. 아이템 멤버십과 고정 자리를 구별해야 데이터가 없던 입력을 다시 마운트하지 않습니다.
 
 ### settle-array-empty-item-null — 호출자 로드의 null 아이템
 

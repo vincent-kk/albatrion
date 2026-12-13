@@ -195,6 +195,113 @@ describe('blueprint fragment ownership and strategies', () => {
       }),
     );
   });
+  it('rejects a virtual group named like a real property of its object', () => {
+    expect(() =>
+      blueprint({
+        type: 'object',
+        properties: {
+          holder: {
+            type: 'object',
+            properties: {
+              x: { type: 'string' },
+              a: { type: 'number' },
+              b: { type: 'string' },
+            },
+            options: { virtual: { x: { fields: ['a', 'b'] } } },
+          },
+        },
+      }),
+    ).toThrow(
+      expect.objectContaining({
+        code: FormErrorCode.VirtualNameConflict,
+        message: expect.stringMatching(/"x".*\/holder/),
+        details: expect.objectContaining({
+          schemaPath: '#/properties/holder/options/virtual/x',
+          name: 'x',
+          path: '/holder',
+        }),
+      }),
+    );
+  });
+  it.each([
+    [
+      'an allOf fragment declares the property',
+      {
+        properties: { a: { type: 'number' }, b: { type: 'string' } },
+        allOf: [{ properties: { x: { type: 'string' } } }],
+        options: { virtual: { x: { fields: ['a', 'b'] } } },
+      },
+    ],
+    [
+      'an allOf fragment declares the group',
+      {
+        properties: {
+          x: { type: 'string' },
+          a: { type: 'number' },
+          b: { type: 'string' },
+        },
+        allOf: [{ options: { virtual: { x: { fields: ['a', 'b'] } } } }],
+      },
+    ],
+    [
+      'a conditioned fragment declares the property',
+      {
+        properties: {
+          open: { type: 'boolean' },
+          a: { type: 'number' },
+          b: { type: 'string' },
+        },
+        if: { properties: { open: { const: true } } },
+        then: { properties: { x: { type: 'string' } } },
+        options: { virtual: { x: { fields: ['a', 'b'] } } },
+      },
+    ],
+    [
+      'a oneOf alternative declares the property',
+      {
+        properties: { a: { type: 'number' }, b: { type: 'string' } },
+        oneOf: [
+          { properties: { x: { type: 'string' } } },
+          { properties: { y: { type: 'string' } } },
+        ],
+        options: { virtual: { x: { fields: ['a', 'b'] } } },
+      },
+    ],
+    [
+      'the group is named like one of its own fields',
+      {
+        properties: { a: { type: 'number' }, b: { type: 'string' } },
+        options: { virtual: { a: { fields: ['a', 'b'] } } },
+      },
+    ],
+  ])('rejects the same collision when %s', (_, schema) => {
+    expect(() => blueprint({ type: 'object', ...schema })).toThrow(
+      expect.objectContaining({ code: FormErrorCode.VirtualNameConflict }),
+    );
+  });
+  it('mounts a group named like a property of another object or by a unique name', () => {
+    const root = blueprint({
+      type: 'object',
+      properties: {
+        a: { type: 'number' },
+        b: { type: 'string' },
+        nested: { type: 'object', properties: { x: { type: 'string' } } },
+        left: {
+          type: 'object',
+          properties: { a: { type: 'number' }, b: { type: 'string' } },
+          options: { virtual: { y: { fields: ['a', 'b'] } } },
+        },
+        right: { type: 'object', properties: { y: { type: 'string' } } },
+      },
+      options: { virtual: { x: { fields: ['a', 'b'] } } },
+    }).root;
+    const group = root.childEntries.find((edge) => edge.name === 'x')!.node;
+    expect(group).toMatchObject({ kind: 'virtual', fields: ['a', 'b'] });
+    const left = root.childEntries.find((edge) => edge.name === 'left')!.node;
+    expect(
+      left.childEntries.find((edge) => edge.name === 'y')!.node,
+    ).toMatchObject({ kind: 'virtual', fields: ['a', 'b'] });
+  });
 
   it('preserves fragment controls as direct-child rules without merging them onto the host', () => {
     const root = blueprint({

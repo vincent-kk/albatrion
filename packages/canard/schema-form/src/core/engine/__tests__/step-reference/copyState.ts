@@ -18,6 +18,7 @@ export function copyState(state: State): State {
     failedReadings,
     loadSnapshot,
     arrayOrigins,
+    flagRegister,
     ...metadata
   } = state;
   return {
@@ -26,6 +27,7 @@ export function copyState(state: State): State {
     memory: copyMemory(memory),
     committed: copyReadings(committed),
     ...(failedReadings && { failedReadings: copyReadings(failedReadings) }),
+    ...(flagRegister && { flagRegister: new Map(flagRegister) }),
     loadSnapshot: copyWriteInput(loadSnapshot),
     ...(arrayOrigins && {
       arrayOrigins: new Map(

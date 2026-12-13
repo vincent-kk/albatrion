@@ -1,19 +1,18 @@
 import { FormErrorCode, SchemaFormError } from '@/schema-form/errors';
 
-import type { InstanceId } from '../../../types/address';
 import type {
   ApplyFiringWrites,
   InjectFiring,
   InjectReturns,
   RunReaction,
 } from '../../../types/reactions';
-import type { FieldReading } from '../../../types/solvedState';
+import type { SolvedBaseline } from '../../../types/solvedState';
 import { invokeInject } from './invokeInject';
 
 /**
  * Invoke every already charged handler, then apply the returns in merge order.
  * @param firing - Ordered attached rules approved for this layer.
- * @param fields - Immutable field readings shared by the layer.
+ * @param view - Sealed view the layer fires on; each handler's context is read from it.
  * @param run - Optional mounted guard around an individual invocation.
  * @param apply - Capability that admits and installs a single firing's writes.
  * @returns Every normalized entry and one outcome per evaluation.
@@ -21,26 +20,30 @@ import { invokeInject } from './invokeInject';
  */
 export function invokeInjectLayer(
   firing: readonly InjectFiring[],
-  fields: ReadonlyMap<InstanceId, FieldReading>,
+  view: SolvedBaseline,
   run?: RunReaction,
   apply?: ApplyFiringWrites,
 ): InjectReturns {
   const writes: InjectReturns['writes'][number][] = [];
   const evaluations: InjectReturns['evaluations'][number][] = [];
-  const refusedWrites: NonNullable<InjectReturns['refusedWrites']>[number][] =
-    [];
   const invoked = firing.map((attachment) => {
-    const invoke = () =>
-      invokeInject(attachment, fields.get(attachment.rule.instance)?.output);
+    const field = view.fields.get(attachment.rule.instance);
+    if (!field)
+      throw new Error(
+        `Missing handler occurrence at ${attachment.context.dataPath}`,
+      );
+    const invoke = () => invokeInject(attachment, field, view);
     return {
       attachment,
-      ...(run ? run(invoke) : { result: invoke(), refusedPath: undefined }),
+      occurrence: field.path,
+      ...(run
+        ? run(invoke, attachment.rule)
+        : { result: invoke(), refusedPath: undefined }),
     };
   });
-  for (const { attachment, result, refusedPath } of invoked) {
+  for (const { attachment, occurrence, result, refusedPath } of invoked) {
     const { rule, context } = attachment;
     if (refusedPath !== undefined) {
-      refusedWrites.push({ rule, path: refusedPath });
       evaluations.push(result.evaluation);
       continue;
     }
@@ -48,11 +51,14 @@ export function invokeInjectLayer(
       (result.writes.length > 0
         ? apply?.(result.writes, rule, result.refusal)
         : undefined) ?? result.refusal;
+    const { preorder: id, order } = attachment;
     if (missing instanceof SchemaFormError) {
       const { path, expected, received } = missing.details;
       writes.push(...result.writes);
       evaluations.push({
         ...result.evaluation,
+        reportingDeclaration: { id, order },
+        occurrence,
         error: new SchemaFormError(
           FormErrorCode.InvalidVirtualNodeValues,
           missing.message,
@@ -71,6 +77,8 @@ export function invokeInjectLayer(
     if (missing) {
       evaluations.push({
         ...result.evaluation,
+        reportingDeclaration: { id, order },
+        occurrence,
         error: new SchemaFormError(
           FormErrorCode.InjectTargetMissing,
           `Injection target missing at ${rule.schemaPath}`,
@@ -90,6 +98,5 @@ export function invokeInjectLayer(
   return {
     writes,
     evaluations,
-    ...(refusedWrites.length > 0 && { refusedWrites }),
   };
 }

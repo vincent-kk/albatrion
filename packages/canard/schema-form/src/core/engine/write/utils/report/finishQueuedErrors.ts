@@ -18,11 +18,7 @@ import { deliverChainRecords } from './deliverChainRecords';
 export const finishQueuedErrors = (
   runtime: Pick<
     FieldNodeRuntime<unknown>,
-    | 'errorReporter'
-    | 'isReportingErrors'
-    | 'reportedGuardFailures'
-    | 'chainErrors'
-    | 'enclosingChain'
+    'errorReporter' | 'isReportingErrors' | 'chainErrors' | 'enclosingChain'
   >,
   errors: readonly unknown[],
   occurrences: NonNullable<FieldNodeRuntime<unknown>['chainOccurrences']>,
@@ -31,12 +27,7 @@ export const finishQueuedErrors = (
 ): void => {
   const original = bundleChainErrors(errors);
   const pending: PendingFormErrorRecord[] = [];
-  collectChainRecords(
-    pending,
-    occurrences,
-    origin,
-    runtime.reportedGuardFailures,
-  );
+  collectChainRecords(pending, occurrences, origin);
   let handlerErrors: unknown[];
   try {
     handlerErrors = deliverChainRecords(

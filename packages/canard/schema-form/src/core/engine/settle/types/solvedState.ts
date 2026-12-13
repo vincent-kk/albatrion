@@ -34,6 +34,17 @@ export type HandlerContext = Omit<
   readonly context: FormContext;
 };
 
+/**
+ * Own coordinates of one occurrence: the part of a handler context that depends on nothing but
+ * the occurrence. The rest is read from a sealed view when a handler or resolver asks
+ * (`readHandlerContext`), so a reading never holds a copy of its parent, its root or the form
+ * context.
+ */
+export type ReadingCoordinates = Pick<
+  HandlerContext,
+  'dataPath' | 'schemaPath' | 'jsonSchema'
+>;
+
 /** One attached authored handler with its declaration order and snapped argument metadata. */
 export interface InjectAttachment {
   /** Instance and authored declaration that identify this firing. */
@@ -46,8 +57,8 @@ export interface InjectAttachment {
   readonly arrayPositions: readonly number[];
   /** Synchronous pure handler. Pass an isolated snapshot of every data argument. */
   readonly handler: (value: ModelValue, context: HandlerContext) => unknown;
-  /** Value metadata, schema and form context from the same solved state. */
-  readonly context: HandlerContext;
+  /** Own coordinates of the attached field; the handler's context is read from the firing view. */
+  readonly context: ReadingCoordinates;
 }
 
 /** Compiled predicate and the reads needed to evaluate it from its bound frame. */
@@ -68,6 +79,8 @@ export interface DepartureSettings {
   readonly inactiveValue?: unknown;
   /** Authored replacement key when its selected contribution differs from the setting anchor. */
   readonly inactiveValueDeclaration?: DeclarationKey;
+  /** Authored position shared by the departure policy and its resolver clauses. */
+  readonly reportingDeclaration: Pick<PropertyDeclaration, 'id' | 'order'>;
 }
 
 /**
@@ -175,8 +188,8 @@ export interface FieldReading {
   readonly injectDeclarations: readonly DeclarationKey[];
   /** Last selected settings with explicit presence, needed only while live. */
   readonly departure: DepartureSettings;
-  /** Schema and value metadata required if this lifetime departs. */
-  readonly context: HandlerContext;
+  /** Own address and schema of this occurrence; the handler context is read from a view by key. */
+  readonly context: ReadingCoordinates;
 }
 
 /** Frozen public readings. Missing lifetime entries are inactive, even at a reused address. */
@@ -193,9 +206,14 @@ export interface PublishedReadings {
 /** Previous successful commit or the completed solution a layer last read. */
 export interface SolvedBaseline extends PublishedReadings {
   /** Lookup of a reading by aligned storage slot, including before instance installation. */
-  readonly instancesBySlot?: ReadonlyMap<string, InstanceId>;
+  readonly instancesBySlot?: Pick<ReadonlyMap<string, InstanceId>, 'get'>;
   /** Form context at this boundary, including the context of a field that later leaves. */
   readonly context: FormContext;
+  /**
+   * Effective schema of the root occurrence, read by every handler context of this view. Absent
+   * only where the view has no reading: the empty baseline before the first commit.
+   */
+  readonly rootJSONSchema?: HandlerContext['rootJSONSchema'];
 }
 
 /** A default selected for a live place, subject to candidacy and readiness checks. */
@@ -295,8 +313,10 @@ export interface SolvedView extends SolvedBaseline {
     readonly rule: RuleInstance;
     /** Literal predicate or callable compiled expression with bound read syntax. */
     readonly predicate: boolean | BlueprintExpression;
-    /** Final occurrence location and context used to bind the predicate's reads. */
-    readonly context: HandlerContext;
+    /** Authored contribution supplying this predicate. */
+    readonly reportingDeclaration: Pick<PropertyDeclaration, 'id' | 'order'>;
+    /** Final occurrence location used to bind the predicate's reads. */
+    readonly context: ReadingCoordinates;
     /** Owner pointer the reads resolve from when an owner or a fragment declared the predicate for this field. */
     readonly host?: string;
   }[];

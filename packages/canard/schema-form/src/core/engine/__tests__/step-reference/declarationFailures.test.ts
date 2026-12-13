@@ -101,6 +101,48 @@ it('turns an undecided direct gate off when its first evaluation throws', () => 
   ]);
 });
 
+it('reports a still-throwing gate after an unrelated write', () => {
+  const schema: Schema = {
+    type: 'object',
+    properties: {
+      gate: { type: 'string' },
+      branch: {
+        type: 'string',
+        controls: { active: '@.permit(../gate)' },
+      },
+      unrelated: { type: 'number' },
+    },
+  };
+  const cause = new Error('gate failure');
+  const loaded = step(schema, undefined, {
+    kind: 'load',
+    value: { gate: 'fail', branch: 'held', unrelated: 0 },
+    context: {
+      permit: (value: unknown) => {
+        if (value === 'fail') throw cause;
+        return true;
+      },
+    },
+  });
+  const written = step(schema, loaded.state, { path: '/unrelated', value: 1 });
+  const report = expect.objectContaining({
+    kind: 'gate',
+    path: '/branch',
+    schemaPath: '#/properties/branch/controls/active',
+    cause,
+  });
+  expect(loaded.failures).toEqual([report]);
+  expect(written.failures).toEqual([report]);
+  expect(written.readings.get('/branch')).toMatchObject({
+    isLive: false,
+    keptSource: 'held',
+  });
+  expect(written.readings.get('')?.output).toEqual({
+    gate: 'fail',
+    unrelated: 1,
+  });
+});
+
 it('keeps a failed formula and drops a failed callback while successful declarations decide', () => {
   const schema: Schema = {
     type: 'object',

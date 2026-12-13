@@ -1,38 +1,48 @@
 import type { Equation } from '../../types/equation';
-import type { EquationFact } from '../../types/equationFact';
+import type { EquationFact, EquationOccurrence } from '../../types/equationFact';
 import type { LoopCharge } from '../../types/loopCharge';
 import type { ProjectedField } from '../../types/projectedField';
-import type { ProjectionState } from '../../types/projectionState';
+import type { LayoutProjectionState } from '../../types/projectionState';
 import { hasOpaqueAncestor } from '../projection/hasOpaqueAncestor';
-import { projectField } from '../projection/projectField';
+import { discardProjectionRecipe } from '../projection/discardProjectionRecipe';
+import { repairProjection } from '../projection/repairProjection';
+import { renewProjectionVersion } from '../projection/renewProjectionVersion';
 import { applyEquation } from './applyEquation';
 import { chargeLoopEvaluation } from './chargeLoopEvaluation';
 import { readEquationInputs } from './readEquationInputs';
+import { readEquationOccurrence } from './readEquationOccurrence';
 
 /**
- * Run an acyclic declaration once or sweep an authored loop to stability.
+ * Run an acyclic declaration once or sweep an authored loop to stability. A changed register is
+ * repaired into the projection at its targets, except a flag's: no field is projected from a flag.
  * @param state - Registers of the current layout; writes are rolled back on a partial sweep
  * @param root - Projection supplied by completed predecessor components
  * @param members - Equations in declaration order
  * @param budget - Changed-input charges, present for a loop component
- * @returns Last complete sweep, attempt facts and the exhaustion flag
+ * @returns Last complete sweep, attempt facts, the occurrences withdrawn by a member that applied to
+ * nothing (an attempt that selected no target, or every target inside a live terminal), and the
+ * exhaustion flag
  */
 export const settleComponent = (
-  state: ProjectionState,
+  state: LayoutProjectionState,
   root: ProjectedField,
   members: readonly Equation[],
   budget?: Map<string, LoopCharge>,
 ): {
   root: ProjectedField;
   facts: ReadonlyMap<string, EquationFact>;
+  withdrawn: ReadonlyMap<string, EquationOccurrence>;
   exhausted: boolean;
 } => {
   let projected = root;
   const facts = new Map<string, EquationFact>();
+  const withdrawn = new Map<string, EquationOccurrence>();
   for (;;) {
     const complete = projected;
-    const gates = budget && new Map(state.decisions);
-    const formulas = budget && new Map(state.computed);
+    if (budget) {
+      state.decisions.beginSweep();
+      state.computed.beginSweep();
+    }
     let changed = false;
     for (const member of members) {
       const { key } = member.rule;
@@ -42,9 +52,14 @@ export const settleComponent = (
           hasOpaqueAncestor(projected, target),
         )
       ) {
-        if (member.kind === 'gate' && state.decisions.get(key) !== undefined) {
-          state.decisions.delete(key);
-          changed = true;
+        facts.delete(key);
+        withdrawn.set(key, readEquationOccurrence(member));
+        if (member.kind !== 'derived') {
+          if (state.decisions.get(key) !== undefined) {
+            state.decisions.delete(key);
+            if (member.kind === 'gate') discardProjectionRecipe(state, projected);
+            changed = true;
+          } else state.decisions.writeCandidate(key, undefined);
         }
         continue;
       }
@@ -56,30 +71,36 @@ export const settleComponent = (
           readEquationInputs(state, member, projected),
         )
       ) {
-        if (gates) replaceRegisters(state.decisions, gates);
-        if (formulas) replaceRegisters(state.computed, formulas);
-        return { root: complete, facts, exhausted: true };
+        state.decisions.finishSweep(true);
+        state.computed.finishSweep(true);
+        return { root: complete, facts, withdrawn, exhausted: true };
       }
       const evaluation = applyEquation(state, member, projected);
-      if (evaluation.fact) facts.set(key, evaluation.fact);
+      if (evaluation.fact) {
+        facts.set(key, evaluation.fact);
+        withdrawn.delete(key);
+      } else if (evaluation.withdrawn) {
+        facts.delete(key);
+        withdrawn.set(key, evaluation.withdrawn);
+      }
       if (!evaluation.changed) continue;
-      projected = projectField(state, state.input.blueprint.root, []);
       changed = true;
+      if (member.kind === 'flag') continue;
+      const renewed = evaluation.preservesProjection
+        ? renewProjectionVersion(state, projected)
+        : undefined;
+      projected = renewed ?? repairProjection(state, projected, {
+        targets: member.targets,
+        decision: member.kind === 'gate' ? key : undefined,
+        ...(member.kind === 'gate' && !member.hasUnlistedProjectionTargets &&
+          { hasCompleteDecisionTargets: true }),
+      });
+    }
+    if (budget) {
+      state.decisions.finishSweep(false);
+      state.computed.finishSweep(false);
     }
     if (!budget || !changed)
-      return { root: projected, facts, exhausted: false };
+      return { root: projected, facts, withdrawn, exhausted: false };
   }
 };
-
-/**
- * Restore registers from the start of a partially attempted loop sweep.
- * @param target - Private calculation-local register map
- * @param snapshot - Registers left by the previous complete sweep
- */
-function replaceRegisters<Value>(
-  target: Map<string, Value>,
-  snapshot: ReadonlyMap<string, Value>,
-): void {
-  target.clear();
-  for (const [key, value] of snapshot) target.set(key, value);
-}

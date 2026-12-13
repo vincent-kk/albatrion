@@ -1,23 +1,28 @@
 import { clone } from '@winglet/common-utils/object';
 
-import { FormErrorCode } from '@/schema-form/errors';
-
-import { observeEdge } from '../../step-reference/observeEdge';
+import type { readReferenceBudgets } from '../../fixtures/readReferenceBudgets';
+import { readReferenceEdge } from '../../fixtures/readReferenceEdge';
+import { readUnreportedExit } from '../../fixtures/readUnreportedExit';
 import { readReferenceInactiveSources } from '../../step-reference/readReferenceInactiveSources';
 import { same } from '../../step-reference/same';
-import type { Result, State } from '../../step-reference/types';
+import type { MemberReport, Result, State } from '../../step-reference/types';
 import type { createEngine } from '../engine/createEngine';
 import { readDiagnostics } from '../engine/readDiagnostics';
 import { readEdge } from '../engine/readEdge';
+import { readEngineBudgets } from '../engine/readEngineBudgets';
+import { readMemberReportOrder as readEngineReportOrder } from '../engine/readMemberReportOrder';
 import type { readPaths } from '../engine/readPaths';
 import type { runBoundary } from '../engine/runBoundary';
+import { readMemberReportOrder as readReferenceReportOrder } from '../reference/readMemberReportOrder';
+import type { readReferenceDiagnostics } from '../reference/readReferenceDiagnostics';
+import { readReferenceReplacements } from '../reference/readReferenceReplacements';
 import type {
   BatchMemberReading,
+  DepartureCall,
   Difference,
   ProbeForm,
   ProbeOperation,
 } from '../types';
-import { normalizeBudgetMembers } from './normalizeBudgetMembers';
 import { valueDifferences } from './valueDifferences';
 
 /**
@@ -25,13 +30,17 @@ import { valueDifferences } from './valueDifferences';
  * @param index - Boundary index in the operation log.
  * @param kind - Public operation kind, absent for an addressed write.
  * @param engine - Mounted engine and observers.
- * @param engineBoundary - Engine batch reads and throwable.
+ * @param engineBoundary - Engine batch member readings.
  * @param before - Subscribable engine occurrences at operation entry.
  * @param after - Engine paths after delivery.
  * @param previous - Previous reference commit.
  * @param result - Current reference result.
+ * @param reportMembers - Reference diagnostics grouped by the member that emitted them.
  * @param intermediate - Reference output and misfit read across batch member boundaries.
  * @param handlerCounts - Actual handler invocations grouped by addressed path.
+ * @param diagnostics - Independently ordered reference failure records.
+ * @param budgets - Reference phases and authored participants in member order.
+ * @param departures - Ordered resolver invocations from both replays.
  * @param form - Form requesting identity observations.
  * @returns Observed differences, including named failures.
  */
@@ -44,8 +53,15 @@ export function compareBoundary(
   after: ReturnType<typeof readPaths>,
   previous: State | undefined,
   result: Result,
+  reportMembers: readonly (readonly MemberReport[])[],
   intermediate: readonly BatchMemberReading[],
   handlerCounts: Readonly<Record<string, number>>,
+  diagnostics: ReturnType<typeof readReferenceDiagnostics>,
+  budgets: ReturnType<typeof readReferenceBudgets>,
+  departures: {
+    engine: readonly DepartureCall[];
+    reference: readonly DepartureCall[];
+  },
   form: Pick<ProbeForm, 'identityPaths'>,
 ): Difference[] {
   // The reference allocates fresh bookkeeping IDs on a root load.
@@ -131,36 +147,22 @@ export function compareBoundary(
       }
     }
   }
-  const diagnostics = [
-    ...(result.errors ?? (result.error ? [result.error] : [])).map(
-      ({ members }) => ({
-        kind: 'budget',
-        members: normalizeBudgetMembers(members),
-      }),
-    ),
-    ...(result.failures ?? []).map(({ path, schemaPath }) => ({
-      kind: 'declaration',
-      members: [{ path, schemaPath }],
-    })),
-  ];
-  const previousReadings = compareIdentity
-    ? (previous?.failedReadings ?? previous?.committed)
-    : undefined;
-  for (const [path, reading] of result.readings) {
-    if (!reading.isLive || !reading.hasTypeConflict) continue;
-    const prior = previousReadings?.get(path);
-    if (prior?.hasTypeConflict && prior.instance === reading.instance) continue;
-    diagnostics.push({
-      kind: FormErrorCode.SharedNodeConflict,
-      members: [{ path, schemaPath: reading.typeConflictSchemaPath }],
-    });
-  }
+  const actualDiagnostics = readDiagnostics(engine.reports);
+  compare('failure', '', actualDiagnostics, diagnostics);
   compare(
-    'failure',
+    'transport',
     '',
-    readDiagnostics(engine.reports, engineBoundary.error),
-    diagnostics,
+    readUnreportedExit(engineBoundary.exit, actualDiagnostics),
+    undefined,
   );
+  compare('budget', '', readEngineBudgets(engine.reports), budgets);
+  compare(
+    'member report order',
+    '',
+    engineBoundary.reportMembers.map(readEngineReportOrder),
+    reportMembers.map(readReferenceReportOrder),
+  );
+  compare('departure order', '', departures.engine, departures.reference);
   const calls = new Map<string, number>();
   for (const { path } of result.calls)
     calls.set(path, (calls.get(path) ?? 0) + 1);
@@ -180,23 +182,20 @@ export function compareBoundary(
         committed.output,
       ]);
   }
-  const expectedEdge = observeEdge(previous, result);
+  const expectedEdge = readReferenceEdge(previous, result);
   const subscribable = new Set(before.keys());
   if (index === 0) subscribable.add('');
   for (const channel of ['values', 'types', 'liveness'] as const) {
-    if (index === 0 && channel === 'liveness') continue;
-    const observed = actualEdge[channel];
-    const expected = expectedEdge[channel].filter((path) =>
-      channel !== 'liveness' ? subscribable.has(path) : path !== '',
+    const observed = new Set(
+      [...actualEdge[channel]].filter((path) =>
+        channel === 'liveness'
+          ? index !== 0 && path !== ''
+          : subscribable.has(path),
+      ),
     );
+    const expected = new Set(expectedEdge[channel]);
     for (const path of new Set([...observed, ...expected]))
-      if ((channel === 'liveness' && path !== '') || subscribable.has(path))
-        compare(
-          'edge ' + channel,
-          path,
-          observed.has(path),
-          expected.includes(path),
-        );
+      compare('edge ' + channel, path, observed.has(path), expected.has(path));
   }
   compare(
     'onChange count',
@@ -204,15 +203,26 @@ export function compareBoundary(
     engine.changes.length,
     expectedEdge.onChangeCount,
   );
-  if (engine.changes.length === 1 && expectedEdge.onChangeCount)
-    differences.push(
-      ...valueDifferences(
-        index,
-        'onChange value',
-        '',
-        engine.changes[0],
-        referenceOutput,
-      ),
+  const replacements = readReferenceReplacements(
+    previous,
+    result,
+    !compareIdentity,
+  );
+  for (const path of new Set([
+    ...actualEdge.replacements.keys(),
+    ...replacements.keys(),
+  ]))
+    compare(
+      'edge replacement',
+      path,
+      actualEdge.replacements.get(path),
+      replacements.get(path),
     );
+  compare(
+    'onChange value',
+    '',
+    engine.changes,
+    expectedEdge.onChangeCount ? [referenceOutput] : [],
+  );
   return differences;
 }

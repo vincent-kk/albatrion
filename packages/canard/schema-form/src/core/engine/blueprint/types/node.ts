@@ -138,6 +138,14 @@ export type StrategyCapability =
   | { readonly kind: 'branch' | 'switchable' }
   | { readonly kind: 'terminal'; readonly requiresSoleLayout?: true };
 
+/** One typed schema address in an opaque stored value. */
+export interface StoredSourceAddress {
+  /** Some derived declaration targets this address. */
+  readonly isDerived: boolean;
+  /** Resolve a literal property or numeric position through static schema edges. */
+  child(part: string | number): StoredSourceAddress | undefined;
+}
+
 /** A schema-location template, shared rather than expanded through recursive references. */
 export interface BlueprintNode {
   /** Root-local template identity. */
@@ -166,6 +174,8 @@ export interface BlueprintNode {
   readonly childEntries: readonly BlueprintChildEntry[];
   /** Construct descendant templates when a recursive occurrence reaches this node. */
   readonly materializeChildren?: () => void;
+  /** Static source-only shape of a terminal template with authored descendants. */
+  readonly readOpaqueSourceLayout?: () => StoredSourceAddress;
   /** At least one named property binds multiple candidate templates. */
   readonly hasPropertyCandidates?: boolean;
   /** A reachable host, including this one, binds multiple slot candidates. */

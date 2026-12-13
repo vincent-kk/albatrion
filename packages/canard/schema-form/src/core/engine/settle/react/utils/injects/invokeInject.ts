@@ -2,13 +2,14 @@ import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
 
 import { FormErrorCode, SchemaFormError } from '@/schema-form/errors';
 
-import type { ModelValue } from '../../../types/modelData';
 import type {
   InjectFiring,
   InjectReturns,
   InjectionRefusal,
 } from '../../../types/reactions';
 import type { DeclarationEvaluation } from '../../../types/settlementFailure';
+import type { FieldReading, SolvedBaseline } from '../../../types/solvedState';
+import { readHandlerContext } from '../../../utils/readings/readHandlerContext';
 import { copyCallerInput } from '../../../utils/writes/copyCallerInput';
 import { isolateHandlerContext } from './isolateHandlerContext';
 import { normalizeInjectWrites } from './normalizeInjectWrites';
@@ -25,21 +26,25 @@ interface InjectEvaluation {
 
 /**
  * Run one handler against private data and attribute an exception to its rule.
- * @param attachment - Charged declaration with shared context and destination candidates.
- * @param value - Published reading of the attached field, possibly absent.
+ * @param attachment - Charged declaration with its own coordinates and destination candidates.
+ * @param field - Published reading and typed address of the attached field.
+ * @param view - Sealed view the handler fires on, which supplies its context.
  * @returns All entries from this call or one failure outcome and no entries.
  */
 export function invokeInject(
   attachment: InjectFiring,
-  value: ModelValue,
+  field: Pick<FieldReading, 'output' | 'path'>,
+  view: SolvedBaseline,
 ): InjectEvaluation {
   const { context, handler, rule, inputTemplate, inputState } = attachment;
   const { instance, declaration, schemaPath } = rule;
   const evaluation = { instance, declaration };
+  // Read outside the handler's error scope: a broken view invariant is the engine's failure.
+  const handlerContext = readHandlerContext(view, instance);
   try {
     const returned = handler(
-      copyCallerInput(value),
-      isolateHandlerContext(context),
+      copyCallerInput(field.output),
+      isolateHandlerContext(handlerContext),
     );
     const { writes, rejectedAddress } = normalizeInjectWrites(
       returned,
@@ -61,6 +66,11 @@ export function invokeInject(
       writes: EMPTY_ARRAY,
       evaluation: {
         ...evaluation,
+        reportingDeclaration: {
+          id: attachment.preorder,
+          order: attachment.order,
+        },
+        occurrence: field.path,
         error: new SchemaFormError(
           FormErrorCode.ExpressionThrew,
           `Derive expression failed at ${schemaPath}`,

@@ -20,4 +20,5 @@ export const JSONSchemaErrorSpecific = {
   ChildrenTargetNotFound: 'CHILDREN_TARGET_NOT_FOUND',
   TerminalOptionUnsupported: 'TERMINAL_OPTION_UNSUPPORTED',
   InvalidControlShape: 'INVALID_CONTROL_SHAPE',
+  VirtualNameConflict: 'VIRTUAL_NAME_CONFLICT',
 } as const;

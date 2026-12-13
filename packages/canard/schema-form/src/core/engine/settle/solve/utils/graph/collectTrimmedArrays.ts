@@ -1,6 +1,6 @@
-import { isPlainObject } from '@winglet/common-utils/filter';
-
 import type { ProjectedField } from '../../types/projectedField';
+import { hasTrailingMask } from '../projection/discovery/hasTrailingMask';
+import { visitDiscoveryFrontier } from '../projection/discovery/visitDiscoveryFrontier';
 
 /**
  * Find arrays that can mask positions using their selected trailing projection.
@@ -11,19 +11,7 @@ export const collectTrimmedArrays = (
   root: ProjectedField,
 ): readonly string[] => {
   const hosts = new Set<string>();
-  const pending = [root];
-  for (const field of pending) {
-    pending.push(...field.children);
-    if (!field.types.includes('array')) continue;
-    if (
-      field.declarations.some(
-        ({ schema }) =>
-          typeof schema === 'object' &&
-          isPlainObject(schema.options) &&
-          schema.options.omitTrailingEmpty === true,
-      )
-    )
-      hosts.add(field.pointer);
-  }
+  for (const field of visitDiscoveryFrontier(root, 'trimmed'))
+    if (hasTrailingMask(field)) hosts.add(field.pointer);
   return [...hosts];
 };

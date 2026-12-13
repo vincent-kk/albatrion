@@ -1,7 +1,7 @@
 import { isArray } from '@winglet/common-utils/filter';
 
 import { FormErrorCode } from '@/schema-form/errors';
-import type { FormErrorRecord } from '@/schema-form/errors';
+import type { PendingFormErrorRecord } from '@/schema-form/errors';
 
 import { isRecord } from '../../step-reference/isRecord';
 import { normalizeBudgetMembers } from '../comparison/normalizeBudgetMembers';
@@ -9,22 +9,17 @@ import { normalizeBudgetMembers } from '../comparison/normalizeBudgetMembers';
 /**
  * Identify failures and their addressed declarations from the engine's public records.
  * @param reports - Issues delivered during the current chain.
- * @param error - Synchronous throwable, if one escaped the binding.
  * @returns Ordered named failures with vocabulary normalized to the reference.
  */
-export function readDiagnostics(
-  reports: readonly FormErrorRecord[],
-  error: unknown,
-) {
-  const issues = reports
+export function readDiagnostics(reports: readonly PendingFormErrorRecord[]) {
+  return reports
     .filter(({ level }) => level === 'error')
     .map(({ code, path, schemaPath, details }) => ({
-      kind:
-        code === FormErrorCode.BudgetExceeded
-          ? 'budget'
-          : code === FormErrorCode.ExpressionThrew
-            ? 'declaration'
-            : code,
+      kind: code === FormErrorCode.BudgetExceeded ? 'budget' : code,
+      ...(code === FormErrorCode.InjectTargetMissing && {
+        cause: details?.cause,
+        sourcePath: details?.sourcePath,
+      }),
       members:
         code === FormErrorCode.BudgetExceeded &&
         details?.cause === 'lineage' &&
@@ -54,14 +49,4 @@ export function readDiagnostics(
                 },
               ],
     }));
-  if (issues.length || error === undefined) return issues;
-  return [
-    {
-      kind:
-        error instanceof Error
-          ? error.name + ': ' + error.message
-          : String(error),
-      members: [],
-    },
-  ];
 }

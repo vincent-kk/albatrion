@@ -6,7 +6,7 @@ import {
 import { resolveDependencyPath } from '../../../../utils/paths/resolveDependencyPath';
 import type {
   CommitExpression,
-  HandlerContext,
+  ReadingCoordinates,
   SolvedBaseline,
 } from '../../../types/solvedState';
 import { readOutput } from '../../../utils/readings/readOutput';
@@ -21,7 +21,7 @@ import { readOutput } from '../../../utils/readings/readOutput';
  */
 export function evaluateCommitPredicate(
   expression: CommitExpression,
-  context: HandlerContext,
+  context: Pick<ReadingCoordinates, 'dataPath'>,
   observation: SolvedBaseline,
   host: string = context.dataPath,
 ): boolean {

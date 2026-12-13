@@ -93,6 +93,12 @@ type SettlementReport =
       readonly path: string;
     }
   | {
+      /** An operation input contained cyclic data. */
+      readonly kind: 'valueRefused';
+      /** Destination of the refused input. */
+      readonly path: string;
+    }
+  | {
       /** A departure resolver tried to invoke a public write. */
       readonly kind: 'resolverWriteRefused';
       /** First refused write's canonical address. */
@@ -138,8 +144,6 @@ export type SettlementOutcome =
       readonly published: PublishedReadings;
       /** Surviving failures in report order, with the terminating budget error when present. */
       readonly reports: readonly SettlementReport[];
-      /** Cyclic input addresses awaiting this operation's development reports. */
-      readonly refusedValuePaths?: readonly string[];
       /** Cleared live identities for comparison after the enclosing batch. */
       readonly clearedInteractions: readonly InstanceId[];
       /** Array verb's synchronous return, when this entry has one. */

@@ -42,6 +42,7 @@ import {
   copyWriteInput,
 } from './settleInput/copyWriteInput';
 import { createFailureTracker } from './settleInput/createFailureTracker';
+import { locateFailure } from './settleInput/createFailureTracker/locateFailure';
 import { expandVirtualWrite } from './settleInput/expandVirtualWrite';
 import { finishInteractionCommit } from './settleInput/finishInteractionCommit';
 import { hasTerminalAncestor } from './settleInput/hasTerminalAncestor';
@@ -202,7 +203,13 @@ export function settleInput(
     ? copyMemory(baseline.memory)
     : { keys: new Map(), marks: new Set() };
   const calls: Call[] = [];
-  const failureTracker = createFailureTracker();
+  const failureTracker = createFailureTracker((failure, target) => {
+    const fields = listFields(
+      template,
+      failure.kind === 'inactive' && baseline ? baseline.sources : sources,
+    );
+    return locateFailure(fields, failure, target);
+  });
   const { recordFailure, clearFailure } = failureTracker;
   const counts: BudgetLedger = new Map();
   const refusedDefaults = new Set<number>();
@@ -295,6 +302,7 @@ export function settleInput(
       shuffle,
       undecidedDirectStartsLive: switches.undecidedDirectStartsLive,
       trace,
+      flagRegister: new Map(baseline?.flagRegister),
     },
   };
 
@@ -469,6 +477,8 @@ export function settleInput(
       departureSettings: baseline?.departureSettings,
       failedReadings: first.projection.readings,
       context,
+      // A failed Solve publishes no solution, so the register stays the last completed Solve's (D140).
+      ...(baseline?.flagRegister && { flagRegister: baseline.flagRegister }),
       loadSnapshot,
       arrayOrigins: initialWrites
         ? arrayOrigins
@@ -503,6 +513,7 @@ export function settleInput(
     ),
     departureSettings: readDepartureSettings(work.fields, first.projection),
     context,
+    ...(first.flagEntries && { flagRegister: first.flagEntries }),
     loadSnapshot,
     arrayOrigins: initialWrites
       ? arrayOrigins
@@ -679,6 +690,7 @@ export function settleInput(
     ),
     departureSettings: readDepartureSettings(work.fields, last.projection),
     context,
+    ...(last.flagEntries && { flagRegister: last.flagEntries }),
     loadSnapshot,
     arrayOrigins: initialWrites
       ? arrayOrigins

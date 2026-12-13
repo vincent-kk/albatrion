@@ -1,9 +1,11 @@
 import { getValue } from '@winglet/json/pointer';
 
+import { indexReferenceSlots } from '../../../../fixtures/indexReferenceSlots';
+import { readReferenceMarks } from '../../../../fixtures/readReferenceMarks';
+import { listFields } from '../../../listFields';
 import { readReferenceInactiveSources } from '../../../readReferenceInactiveSources';
 import type { Result, Template } from '../../../types';
 import { readReferenceAttachments } from './readReferenceAttachments';
-import { readReferenceMarks } from './readReferenceMarks';
 import { readStrategyMetadata } from './readStrategyMetadata';
 import type { StrategyMetadataPath } from './types';
 
@@ -12,6 +14,7 @@ import type { StrategyMetadataPath } from './types';
  * @param result - Independent reference operation result.
  * @param prior - Reference instance-to-address relationships from the preceding reading.
  * @param template - Independent compilation of the same authored schema.
+ * @param previousMarks - Default readings of the reference's last successful baseline.
  * @param metadataPaths - Addresses with a comparable selected schema in both mounts.
  * @returns Comparable path rows and the current reference-only identity map.
  */
@@ -19,12 +22,16 @@ export function readReferenceStrategy(
   result: Result,
   prior: ReadonlyMap<number, string>,
   template: Template,
+  previousMarks: ReadonlyMap<number, boolean>,
   metadataPaths: readonly StrategyMetadataPath[] = [],
 ) {
   const identities = new Map(prior);
   const observations = new Map<string, Record<string, unknown>>();
-  const marked = readReferenceMarks(result.state);
-  const attachments = readReferenceAttachments(template, result.state);
+  const fields = listFields(template, result.state.sources);
+  const marks = result.state.failedReadings
+    ? previousMarks
+    : readReferenceMarks(result.state, indexReferenceSlots(fields));
+  const attachments = readReferenceAttachments(fields);
   const output = result.readings.get('')?.output;
   const inactive = readReferenceInactiveSources(result.readings);
   const committedRecords = result.state.failedReadings
@@ -34,6 +41,11 @@ export function readReferenceStrategy(
           .map(({ instance }) => instance),
       )
     : undefined;
+  const committedPaths = new Map(
+    [...result.state.committed]
+      .filter(([, reading]) => reading.isLive)
+      .map(([path, reading]) => [reading.instance, path]),
+  );
   const children = new Map<string, string[]>();
   for (const [path, reading] of result.readings) {
     if (!reading.isLive || path === '') continue;
@@ -56,6 +68,10 @@ export function readReferenceStrategy(
       continue;
     }
     identities.set(reading.instance, path);
+    const committedPath = committedPaths.get(reading.instance);
+    const mark = marks.get(reading.instance);
+    if (committedPath !== undefined && mark === undefined)
+      throw new Error('Missing committed reference mark at ' + path);
     observations.set(path, {
       isLive: true,
       nodeType: reading.nodeType,
@@ -63,9 +79,13 @@ export function readReferenceStrategy(
       strategy: reading.strategy,
       ...readStrategyMetadata(
         path,
-        result.state.committedCallbacks?.schemas.get(path)?.jsonSchema,
+        committedPath === undefined
+          ? undefined
+          : result.state.committedCallbacks?.schemas.get(committedPath)
+              ?.jsonSchema,
         metadataPaths,
       ),
+      // The real parent carries these constituents in the child-list comparison.
       children:
         reading.nodeType === 'virtual'
           ? undefined
@@ -82,7 +102,7 @@ export function readReferenceStrategy(
           throw new Error('Missing reference handler declaration ' + id);
         return path;
       }),
-      hasTakenDefault: marked.has(reading.instance),
+      hasTakenDefault: mark ?? false,
     });
   }
   const cleared = new Set(result.interactionResets);
@@ -93,5 +113,5 @@ export function readReferenceStrategy(
       .map(([path]) => path)
       .sort(),
   });
-  return { identities, observations };
+  return { identities, observations, marks };
 }

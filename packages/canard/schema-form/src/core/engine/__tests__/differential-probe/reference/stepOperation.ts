@@ -1,34 +1,34 @@
-import { ajvConditionProvider } from '../../step-reference/ajvConditionProvider';
 import { step } from '../../step-reference/step';
-import type { State, Switches } from '../../step-reference/types';
+import type { MemberReport, State, Switches } from '../../step-reference/types';
 import type { BatchMemberReading, ProbeForm, ProbeOperation } from '../types';
 import { referenceAction } from './referenceAction';
-
-/** Synchronous schema predicate compiler reused across the replay corpus. */
-const conditionProvider = ajvConditionProvider();
 
 /**
  * Run an operation and capture the published outputs after each batch member.
  * @param form - Authored declarations.
  * @param previous - Prior reference commit, absent for the initial load.
  * @param operation - Shared public operation or saved-output request.
- * @param saved - Engine's saved output when a reload is requested.
- * @param options - Policy and mounted inactive resolvers for this run.
+ * @param switches - Predicate provider, policy and inactive resolvers for this run.
+ * @param beginObservation - Reset callback observations before the authoritative replay.
  * @returns Reference commit and in-batch outputs.
  */
 export function stepOperation(
   form: ProbeForm,
   previous: State | undefined,
   operation: ProbeOperation,
-  saved: unknown,
-  options: Switches,
+  switches: Switches,
+  beginObservation?: () => void,
 ) {
-  const switches = { ...options, conditionProvider };
+  const reportMembers: (readonly MemberReport[])[] = [];
+  const record = (reports: readonly MemberReport[]) => {
+    reportMembers.push(reports);
+  };
   if ('kind' in operation && operation.kind === 'batch') {
     const writes = operation.writes.map(referenceAction);
     // The interpreter's batch retains failures from each member. Replaying its
     // pure operations also exposes the published state at every call boundary.
     const intermediate: BatchMemberReading[] = [];
+    const members: { result: ReturnType<typeof step>; previous?: State }[] = [];
     let cursor = previous;
     for (const write of writes) {
       const next = step(form.schema, cursor, write, switches);
@@ -42,19 +42,54 @@ export function stepOperation(
           ])
           .sort(),
       });
+      members.push({ result: next, previous: cursor });
       cursor = next.state;
     }
+    beginObservation?.();
+    const result = step(
+      form.schema,
+      previous,
+      { kind: 'batch', writes },
+      switches,
+      0,
+      undefined,
+      record,
+    );
     return {
-      result: step(form.schema, previous, { kind: 'batch', writes }, switches),
+      result,
+      reportMembers,
       intermediate,
+      members,
     };
   }
   const action =
     'kind' in operation && operation.kind === 'reload-output'
-      ? ({ kind: 'load', value: saved } satisfies ProbeOperation)
+      ? ({
+          kind: 'load',
+          value: (previous?.failedReadings ?? previous?.committed)?.get('')
+            ?.output,
+        } satisfies ProbeOperation)
       : operation;
+  beginObservation?.();
+  const result = step(
+    form.schema,
+    previous,
+    referenceAction(action),
+    switches,
+    0,
+    undefined,
+    record,
+  );
   return {
-    result: step(form.schema, previous, referenceAction(action), switches),
+    result,
+    reportMembers,
     intermediate: [],
+    members: [
+      {
+        result,
+        previous:
+          'kind' in action && action.kind === 'load' ? undefined : previous,
+      },
+    ],
   };
 }

@@ -52,6 +52,7 @@ describe('public diagnostic code strings, order and severity', () => {
       'JSON_SCHEMA_ERROR.INVALID_CONTROL_SHAPE',
       'VALIDATION_ERROR.SCHEMA_VALIDATION_FAILED',
       'JSON_SCHEMA_ERROR.RESERVED_PROPERTY_NAME',
+      'JSON_SCHEMA_ERROR.VIRTUAL_NAME_CONFLICT',
     ]);
   });
 

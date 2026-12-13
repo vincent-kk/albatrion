@@ -121,8 +121,25 @@ export function compileFacets(
         break;
       case 'visible':
       case 'readOnly':
-      case 'disabled':
+      case 'disabled': {
+        if (value === undefined) break;
+        const schemaPath = append(controlsPath, key);
+        if (typeof value !== 'boolean' && typeof value !== 'string')
+          throw new OutsideReferenceError(key);
+        result.flags = [
+          ...(result.flags ?? []),
+          typeof value === 'boolean'
+            ? { key, schemaPath, hostClimb: 0, value }
+            : {
+                key,
+                schemaPath,
+                hostClimb: 0,
+                order: next(),
+                expression: { ...compileExpression(value, key), schemaPath },
+              },
+        ];
         break;
+      }
       default:
         throw new OutsideReferenceError(key);
     }

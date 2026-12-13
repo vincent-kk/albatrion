@@ -1,10 +1,12 @@
 import type { SolveInput, SolveResult } from '../../../types/solve';
+import type { SolveJournalDraft } from '../../types/projectionState';
 import { createLineage } from '../../../utils/budget/createLineage';
 import { LOOP_EVALUATION_LIMIT } from '../../constants/loopEvaluationLimit';
-import { collectDerivedAdvances } from '../view/collectDerivedAdvances';
 import { collectEquationEvaluations } from '../view/collectEquationEvaluations';
 import { collectExhaustedMembers } from '../view/collectExhaustedMembers';
 import { collectSolvedView } from '../view/collectSolvedView';
+import { CheckpointReadings } from '../view/CheckpointReadings';
+import { layoutDrafts } from '../view/layoutDrafts';
 import { settleEquations } from './settleEquations';
 
 /**
@@ -25,8 +27,15 @@ export const calculateSolution = (
           requested.provenance.map(({ inheritedCounts }) => inheritedCounts),
         ),
       };
-  const solution = settleEquations(input, reverseIndependent);
-  const { root, outcomes, computed, exhausted, arrayFailure, lineageFailure } =
+  const journal: SolveJournalDraft = {
+    computed: new Set(),
+    registerTargets: new Set(),
+    entered: new Set(),
+    departed: new Set(),
+    moved: new Set(),
+  };
+  const solution = settleEquations(input, reverseIndependent, journal);
+  const { root, outcomes, exhausted, arrayFailure, lineageFailure } =
     solution;
   const {
     view,
@@ -34,12 +43,9 @@ export const calculateSolution = (
     nextInstance,
     instancesByPath,
     instancesBySlot,
-    flagEvaluations,
+    derivedAdvance,
   } = collectSolvedView(input, solution);
-  const evaluations = [
-    ...collectEquationEvaluations(outcomes, instancesByPath, root),
-    ...flagEvaluations,
-  ];
+  const evaluations = collectEquationEvaluations(outcomes, instancesByPath, root);
   if (lineageFailure) {
     return {
       kind: 'budget',
@@ -92,6 +98,8 @@ export const calculateSolution = (
       },
     };
   }
+  if (view.fields instanceof CheckpointReadings)
+    layoutDrafts.get(solution)?.selectReadings?.(view.fields);
   return {
     kind: 'solved',
     view,
@@ -99,11 +107,7 @@ export const calculateSolution = (
     nextInstance,
     budgetLayer: solution.budgetLayer ?? input.budgetLayer ?? 0,
     evaluations,
-    derivedAdvance: collectDerivedAdvances(
-      input,
-      root,
-      computed,
-      instancesBySlot,
-    ),
+    derivedAdvance,
+    journal,
   };
 };

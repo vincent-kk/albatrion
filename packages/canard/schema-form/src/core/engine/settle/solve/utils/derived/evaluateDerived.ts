@@ -1,3 +1,5 @@
+import { EMPTY_OBJECT } from '@winglet/common-utils/constant';
+
 import { FormErrorCode, SchemaFormError } from '@/schema-form/errors';
 import {
   PointerOperator,
@@ -8,7 +10,6 @@ import {
 import { fillProtectedValue } from '../../../utils/loadProtection/fillProtectedValue';
 import { isLoadScope } from '../../../utils/loadProtection/isLoadScope';
 import { readProtectedValue } from '../../../utils/loadProtection/readProtectedValue';
-import { readOutput } from '../../../utils/readings/readOutput';
 import { sameModelValue } from '../../../utils/readings/sameModelValue';
 import {
   CYCLIC_INPUT,
@@ -20,6 +21,7 @@ import type { ProjectedField } from '../../types/projectedField';
 import type { ProjectionState } from '../../types/projectionState';
 import { findProjectedField } from '../projection/findProjectedField';
 import { readProjectedProtectionTypes } from '../projection/readProjectedProtectionTypes';
+import { readProjectionOutput } from '../projection/readProjectionOutput';
 import { isAtOrBelow } from '../selection/isAtOrBelow';
 import { evaluateTupleElement } from './evaluateTupleElement';
 
@@ -45,18 +47,23 @@ export const evaluateDerived = (
   const read = (path: string): unknown =>
     readPointerSegment(path, 0) === PointerOperator.Context
       ? input.context
-      : readOutput(root.output, path);
-  const key = {
-    declaration: rule.expression.schemaPath,
-    inputs: rule.reads.map(read),
-  };
+      : readProjectionOutput(root, path);
   const instance = field.source.instance;
+  const prior = instance === undefined ? undefined : input.memory.get(instance)?.derivedKey;
+  const declaration = rule.expression.schemaPath;
+  const inputs = rule.reads.map(read);
+  const key =
+    prior?.declaration === declaration &&
+    prior.inputs.length === inputs.length &&
+    inputs.every((value, index) => Object.is(value, prior.inputs[index]))
+      ? prior
+      : { declaration, inputs };
   const { strategy } = field;
   const held = { key, value: field.held, isFormula: false, strategy };
   const stale =
     instance === undefined ||
     !input.previouslyLiveInstances.has(instance) ||
-    !sameModelValue(input.memory.get(instance)?.derivedKey, key) ||
+    !sameModelValue(prior, key) ||
     input.invalidatedAncestors.some((path) => {
       const pointer = path.reduce<string>(appendSegment, '');
       return pointer !== field.pointer && isAtOrBelow(pointer, field.pointer);
@@ -108,9 +115,13 @@ export const evaluateDerived = (
             readTypes,
           ).value
         : proposal;
-    return value !== undefined
-      ? { key, value, isFormula: true, evaluation: {}, strategy }
-      : { ...held, evaluation: {} };
+    return {
+      key,
+      value: value === undefined ? held.value : value,
+      isFormula: value !== undefined,
+      strategy,
+      evaluation: EMPTY_OBJECT,
+    };
   } catch (cause) {
     return {
       ...held,

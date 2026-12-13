@@ -8,7 +8,7 @@ import { solve } from '../solve';
 import type { InstanceId } from '../types/address';
 import type { ChargeLedger } from '../types/budget';
 import type { CommitInput } from '../types/commit';
-import type { FieldMemory } from '../types/fieldMemory';
+import type { DerivedKey } from '../types/fieldMemory';
 import type {
   AutomaticWriteKind,
   SettlementInput,
@@ -36,20 +36,27 @@ import { createWriteBirths } from '../utils/budget/createWriteBirths';
 import { createProtectionTypeReader } from '../utils/loadProtection/createProtectionTypeReader';
 import { isLoadScope } from '../utils/loadProtection/isLoadScope';
 import { sameModelValue } from '../utils/readings/sameModelValue';
+import { SlotBindings } from '../utils/sources/SlotBindings';
 import { StoreOverlay } from '../utils/sources/StoreOverlay';
 import { sourceSlot } from '../utils/sources/sourceSlot';
 import { CYCLIC_INPUT } from '../utils/writes/copyCallerInput';
 import { readArrayResult } from './utils/arrays/readArrayResult';
 import { MapKeys } from './utils/budget/MapKeys';
 import { chargeLineage } from './utils/budget/chargeLineage';
+import { compareDeclarationFailures } from './utils/budget/compareDeclarationFailures';
 import { readBudgetParticipants } from './utils/budget/readBudgetParticipants';
 import { readCausalLineage } from './utils/budget/readCausalLineage';
 import { readRecursiveShapeError } from './utils/budget/readRecursiveShapeError';
 import { recordEvaluations } from './utils/budget/recordEvaluations';
 import type { FailedEvaluation } from './utils/budget/recordEvaluations';
 import { runGuardedCallback } from './utils/budget/runGuardedCallback';
+import {
+  type FirstCheckpoint,
+  captureFirstCheckpoint,
+} from './utils/checkpoint/captureFirstCheckpoint';
 import { establishSolve } from './utils/checkpoint/establishSolve';
 import { keepDefaultMark } from './utils/checkpoint/keepDefaultMark';
+import { openCanonicalBindings } from './utils/checkpoint/openCanonicalBindings';
 import { isAutomaticDisabled } from './utils/inputs/isAutomaticDisabled';
 import { prepareOperation } from './utils/inputs/prepareOperation';
 import { readDetachedOutcome } from './utils/inputs/readDetachedOutcome';
@@ -90,6 +97,7 @@ export function operation(
   }
   const detached = readDetachedOutcome(state, input);
   if (detached) return detached;
+  const baselineAtEntry = state.baseline;
   const prepared = prepareOperation(state, input);
   const { baseline, context, loadSnapshot, option } = prepared;
   const automaticOff = isAutomaticDisabled(
@@ -120,12 +128,16 @@ export function operation(
     layer: 0,
   };
   const inheritedLineage = new Map<InstanceId, LineageCounts>();
-  const failures = new Map<string, FailedEvaluation>();
-  const refusedValuePaths =
-    prepared.refusedValuePath === undefined ? [] : [prepared.refusedValuePath];
+  const failures = new Map<string, FailedEvaluation | undefined>();
+  const warnings: Extract<
+    SettlementOutcome,
+    { kind: 'settled' }
+  >['reports'][number][] = [];
   const refuseValue = (path: string) => {
-    refusedValuePaths.push(path);
+    warnings.push({ kind: 'valueRefused', path });
   };
+  if (prepared.refusedValuePath !== undefined)
+    refuseValue(prepared.refusedValuePath);
   const refusedDeclarations = new Set<string>();
   const refusedDefaults = new Set<InstanceId>();
   const recordRefusals = (evaluations: readonly DeclarationEvaluation[]) => {
@@ -137,10 +149,6 @@ export function operation(
       refuseValue(refusedValuePath);
     }
   };
-  const warnings: Extract<
-    SettlementOutcome,
-    { kind: 'settled' }
-  >['reports'][number][] = [];
   const marks = new Set<InstanceId>();
   for (const { instance } of callerSources.values())
     if (instance !== undefined && callerMemory.get(instance)?.hasTakenDefault)
@@ -232,8 +240,7 @@ export function operation(
       kind: 'settled',
       checkpoint: 'final',
       published: state.diagnostic ?? state.baseline,
-      reports: [],
-      ...(refusedValuePaths.length && { refusedValuePaths }),
+      reports: warnings,
       clearedInteractions: [],
       arrayResult: readArrayResult(state, prepared),
       ...(addressedWrites.size || emission
@@ -241,16 +248,18 @@ export function operation(
         : undefined),
     };
 
-  let first:
-    | {
-        readonly sources: StoreOverlay<string, FieldSource>;
-        readonly memory: StoreOverlay<InstanceId, FieldMemory>;
-        readonly completed: ReadonlySet<InstanceId>;
-        readonly view: SolvedView;
-        readonly nextInstance: InstanceId;
-        readonly openings?: ReadonlyMap<string, StrategyOpening>;
-      }
-    | undefined;
+  const canonicalBindings = openCanonicalBindings(state, callerMemory);
+  let sourceEdits = callerSources.edits;
+  let keyEdits = canonicalBindings.keyEdits;
+  const checkpointBaseline =
+    canonicalBindings.hasInstalledCheckpoint && state.baseline === baselineAtEntry
+      ? baseline
+      : undefined;
+  /** Record only a changed comparison key for a successor Solve. */
+  const recordKeyEdit = (instance: InstanceId, key: DerivedKey | undefined) => {
+    (keyEdits ??= new Map()).set(instance, key);
+  };
+  let first: FirstCheckpoint | undefined;
   let budget: BudgetFailure | undefined;
   let budgetPhase: 'solve' | 'default' | 'inject' | 'materialize' = 'solve';
   let diagnostic:
@@ -279,6 +288,15 @@ export function operation(
       blueprint: state.blueprint,
       context,
       sources,
+      canonicalBindings: {
+        owner: canonicalBindings.owner,
+        edits: sourceEdits,
+        installedEdits: !current ? canonicalBindings.installedEdits : undefined,
+        registerProjectionUndo: canonicalBindings.registerProjectionUndo,
+        keyEdits,
+        previous: current ?? checkpointBaseline,
+        isModeChanged: current === undefined && canonicalBindings.previousMode !== automaticOff,
+      },
       callerSources,
       candidates,
       memory,
@@ -304,6 +322,7 @@ export function operation(
       disableAutomaticWrites: automaticOff,
       predicate: state.predicate,
     });
+    keyEdits = undefined;
     recordEvaluations(failures, result.evaluations);
     recordRefusals(result.evaluations);
     if (result.kind === 'budget') {
@@ -319,16 +338,26 @@ export function operation(
     );
     isCallerDepthRefused = !first && recursiveError !== undefined;
     const checkpointPaths = first ? reactionPaths : writtenPaths;
+    const advances = new StoreOverlay(sources);
+    for (const { instance, key } of result.derivedAdvance)
+      if (!sameModelValue(memory.get(instance)?.derivedKey, key, true))
+        recordKeyEdit(instance, key);
     establishSolve(
       state,
       result,
-      sources,
+      advances,
       memory,
       chargeLedger,
       inheritedLineage,
       candidates,
       (path) => checkpointPaths.add(joinPointer(path.map(String))),
     );
+    const slots = result.view.instancesBySlot;
+    advances.flush((slot, source) => {
+      sources.set(slot, source);
+      if (slots instanceof SlotBindings) slots.installSource(slot, source);
+    });
+    sourceEdits = advances.edits;
     current = result.view;
     for (const opening of current.strategyOpenings ?? [])
       strategyOpenings.set(opening.source.slot, opening);
@@ -337,18 +366,16 @@ export function operation(
     previous = current;
     for (const instance of current.fields.keys()) completed.add(instance);
     if (!first) {
+      canonicalBindings.captureFirstProjection();
       callerProvenance = provenance;
-      first = {
+      ({ first, sources, memory, completed } = captureFirstCheckpoint({
         sources,
         memory,
         completed,
         view: current,
         nextInstance,
-        ...(strategyOpenings.size && { openings: new Map(strategyOpenings) }),
-      };
-      sources = new StoreOverlay(sources);
-      memory = new StoreOverlay(memory);
-      completed = new Set(completed);
+        openings: strategyOpenings,
+      }));
     }
     if (recursiveError) break;
     if (automaticOff) {
@@ -375,6 +402,15 @@ export function operation(
       readProtectionTypes,
       refuseValue,
     } satisfies WriteStep;
+    /** Carry the installed advances and winning reaction writes into the next Solve. */
+    const installReactionSources = () => {
+      const journal = advances.edits.size === 0 ? step.sources : advances;
+      step.sources.flush((slot, source) => {
+        sources.set(slot, source);
+        if (journal === advances) advances.set(slot, source);
+      });
+      sourceEdits = journal.edits;
+    };
     const pending = selectDefault(current, baseline, marks, workingLoad);
     if (pending) {
       const { origin } = pending;
@@ -384,8 +420,10 @@ export function operation(
         marks.add(origin.rule.instance);
         keepDefaultMark(memory, origin.rule.instance);
         const held = memory.get(origin.rule.instance);
-        if (held?.derivedKey !== undefined)
+        if (held?.derivedKey !== undefined) {
           memory.set(origin.rule.instance, { ...held, derivedKey: undefined });
+          recordKeyEdit(origin.rule.instance, undefined);
+        }
         continue;
       }
       applyStepWrite(step, pending, createLineage([]));
@@ -400,7 +438,7 @@ export function operation(
           budgetPhase = 'default';
           break;
         }
-        step.sources.flush((slot, source) => sources.set(slot, source));
+        installReactionSources();
         const charged = readCausalLineage(
           lineage,
           inheritedLineage,
@@ -470,10 +508,12 @@ export function operation(
       break;
     }
     const returned = layer.collectWrites(
-      (invoke) => {
+      (invoke, rule) => {
         let refusedPath: string | undefined;
         const result = runGuardedCallback(state, invoke, (path) => {
-          refusedPath ??= path;
+          if (refusedPath !== undefined) return;
+          refusedPath = path;
+          warnings.push({ kind: 'handlerWriteRefused', rule, path });
         });
         return { result, refusedPath };
       },
@@ -485,11 +525,9 @@ export function operation(
           refusal,
         ),
     );
-    for (const refusal of returned.refusedWrites ?? [])
-      warnings.push({ kind: 'handlerWriteRefused', ...refusal });
-    recordEvaluations(failures, returned.evaluations);
+    recordEvaluations(failures, returned.evaluations, current.fields);
     if (writes.length === 0) break;
-    step.sources.flush((slot, source) => sources.set(slot, source));
+    installReactionSources();
     if (inputInstance !== undefined)
       foreignReactionWrites = collectForeignReactionWrites(
         writes,
@@ -523,6 +561,7 @@ export function operation(
         nextInstance,
         openings: strategyOpenings,
       };
+  if (budget && first) canonicalBindings.useFirstProjection();
   let originalLayout =
     input.kind === 'write' ||
     input.kind === 'update' ||
@@ -554,6 +593,7 @@ export function operation(
             runGuardedCallback(state, invoke, (path) => {
               warnings.push({ kind: 'resolverWriteRefused', path });
             }),
+          refuseValue,
           loadScopes:
             chosen.view.loadProtection?.scopes ?? prepared.load?.scopes ?? [],
           disableAutomaticWrites: automaticOff,
@@ -580,7 +620,10 @@ export function operation(
             loadSnapshot,
             originalLayout,
             services,
+            recordInstalledSource: canonicalBindings.recordInstalledSource,
           });
+          if (changes.kind === 'solved')
+            canonicalBindings.keep(automaticOff, !budget);
         },
       )
     : commit(
@@ -601,7 +644,9 @@ export function operation(
             loadSnapshot,
             originalLayout,
             services,
+            recordInstalledSource: canonicalBindings.recordDiagnosticSource,
           });
+          canonicalBindings.keep(automaticOff, false, true);
         },
       );
   recordEvaluations(failures, result.evaluations);
@@ -609,10 +654,10 @@ export function operation(
   const reports: Extract<
     SettlementOutcome,
     { kind: 'settled' }
-  >['reports'][number][] = [...failures.values()].map((evaluation) => ({
-    kind: 'declaration',
-    evaluation,
-  }));
+  >['reports'][number][] = [...failures.values()]
+    .filter((evaluation) => evaluation !== undefined)
+    .sort(compareDeclarationFailures)
+    .map((evaluation) => ({ kind: 'declaration', evaluation }));
   if (budget)
     reports.push({
       kind: 'budget',
@@ -637,7 +682,6 @@ export function operation(
     kind: 'settled',
     checkpoint,
     reports: [...warnings, ...reports],
-    ...(refusedValuePaths.length && { refusedValuePaths }),
     published: result.published,
     clearedInteractions: result.clearedInteractions,
     arrayResult: readArrayResult(state, prepared),

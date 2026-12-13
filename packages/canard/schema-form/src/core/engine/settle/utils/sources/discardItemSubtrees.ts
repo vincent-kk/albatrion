@@ -2,11 +2,13 @@ import type { BlueprintNode } from '../../../blueprint';
 import type { SourceInstall } from '../../types/sourceInstall';
 import type { FieldSource } from '../../types/sourceState';
 import { discardSourceSubtree } from './discardSourceSubtree';
+import { isEmptyFixedPlace } from './isEmptyFixedPlace';
+import { readFixedPrefixLength } from './readFixedPrefixLength';
 import { readStorageEntries } from './readStorageEntries';
 import { sourceSlot } from './sourceSlot';
 
 /**
- * Discard item sources beyond the replacement's extent, including fixed positions.
+ * Discard replaced item subtrees while preserving fixed places outside the installed extent.
  * @param context - Working store receiving the removals
  * @param layouts - Array templates whose item entries own the subtrees
  * @param previous - Source as installed before this write
@@ -20,11 +22,11 @@ export function discardItemSubtrees(
   kept: number,
   keepInactive = false,
 ): void {
-  const length = layouts.reduce(
-    (length, { prefixItems }) => Math.max(length, prefixItems?.length ?? 0),
-    previous.itemBindingCount ?? previous.array?.length ?? 0,
-  );
+  const extent = previous.array?.length ?? 0;
+  const fixed = readFixedPrefixLength(layouts);
+  const length = Math.max(fixed, previous.itemBindingCount ?? extent);
   for (let index = kept; index < length; index++) {
+    if (isEmptyFixedPlace(index, fixed, extent)) continue;
     const children = readStorageEntries(layouts, index).map(({ node }) => node);
     for (const node of children) {
       const slot = sourceSlot(

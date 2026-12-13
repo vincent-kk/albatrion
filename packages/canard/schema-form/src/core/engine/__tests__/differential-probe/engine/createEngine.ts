@@ -21,7 +21,7 @@ export interface EngineDelivery {
   /** Public event bits. */
   type: number;
   /** Child membership reported by this notification, if any. */
-  children?: readonly string[];
+  children?: readonly string[] | null;
   /** Public local value and output while an UpdateValue listener runs. */
   reading?: readonly [unknown, unknown];
 }
@@ -29,9 +29,10 @@ export interface EngineDelivery {
 /**
  * Build the Form binding with public observers before mount.
  * @param form - Authored form and initial context.
+ * @param withValidator - Whether the mount supplies a schema predicate
  * @returns The public root and its delivery log.
  */
-export function createEngine(form: ProbeForm) {
+export function createEngine(form: ProbeForm, withValidator = true) {
   const reports: FormErrorRecord[] = [];
   const changes: unknown[] = [];
   const deliveries: EngineDelivery[] = [];
@@ -48,7 +49,7 @@ export function createEngine(form: ProbeForm) {
         report: (record) => reports.push(record),
       },
     },
-    createTestValidator(),
+    withValidator ? createTestValidator() : undefined,
   );
   return {
     root,
@@ -66,7 +67,7 @@ export function createEngine(form: ProbeForm) {
             path: node.path,
             type,
             ...(type & FieldNodeEventType.UpdateChildren && {
-              children: node.children?.map(({ path }) => path) ?? [],
+              children: node.children?.map(({ path }) => path) ?? null,
             }),
             ...(type & FieldNodeEventType.UpdateValue && {
               reading: [clone(node.value), clone(node.outputValue)],

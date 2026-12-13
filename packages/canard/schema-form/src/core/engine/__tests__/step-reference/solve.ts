@@ -1,7 +1,8 @@
 import { atOrBelow } from './atOrBelow';
 import { CHARGE_BUDGET } from './chargeBudget';
 import { components } from './components';
-import { declarations } from './declarations';
+import { decisionFactsAgree } from './decisionFactsAgree';
+import { type Equation, equations } from './equations';
 import type { initialSources } from './initialSources';
 import { keptSource } from './keptSource';
 import { project } from './project';
@@ -15,21 +16,29 @@ import type {
 import { readAddress } from './readAddress';
 import { readFormOutput } from './readFormOutput';
 import { readProjection } from './readProjection';
+import { readStoredCondition } from './readStoredCondition';
 import { same } from './same';
 import {
   CYCLIC_WRITE_INPUT,
   copyWriteInput,
 } from './settleInput/copyWriteInput';
+import type { CompletedLoop } from './solve/CompletedLoop';
+import { consumedFacts } from './solve/consumedFacts';
 import {
   type TupleEvaluations,
   evaluateTupleElement,
 } from './solve/evaluateTupleElement';
 import { isConstantAdmission } from './solve/isConstantAdmission';
+import { occurrenceIdentity } from './solve/occurrenceIdentity';
+import { publishFlags } from './solve/publishFlags';
+import { sameConsumedFact } from './solve/sameConsumedFact';
 import { solveFacts } from './solveFacts';
-import type { TraceListener } from './traceTypes';
+import type { FlagCall, TraceListener } from './traceTypes';
 import type {
   DeclarationFailure,
   Field,
+  FlagControl,
+  FlagEntry,
   FormContext,
   Key,
   Reading,
@@ -87,6 +96,8 @@ export interface SolveContext {
   ) => boolean;
   /** Optional observation of the actual Solve graph and effects. */
   trace?: TraceListener;
+  /** Successful flag results of this operation and the last published Solve, reused when their facts agree. */
+  flagRegister?: Map<string, FlagEntry>;
 }
 
 /** Last distinct input tuple and spent evaluations of a loop member in this Solve. */
@@ -98,6 +109,8 @@ export interface SolveRegisters {
   loopBudget: LoopBudget;
   /** Virtual tuple evaluations across visited layouts. */
   tupleEvaluations: TupleEvaluations;
+  /** Completed sweeps in the preceding layout of this Solve. */
+  completedLoops?: CompletedLoop[];
 }
 
 /** Provisional results and the final fixed-point observation. */
@@ -107,13 +120,15 @@ export interface Solved {
   /** Reading and selection projection at the stopping point. */
   projection: Projection;
   /** Bound declaration equations in authored order. */
-  rules: ReturnType<typeof declarations>;
+  rules: ReturnType<typeof equations>;
   /** Direct Solve predecessors indexed by equation ordinal. */
   edges: ReturnType<typeof components>['edges'];
   /** Whether a loop input opened a branch that needs another layout pass. */
   needsLayout?: true;
   /** Members of the exhausted Solve loop, when applicable. */
   error?: Result['error'];
+  /** Successful flag results evaluated or reused in this layout, keyed like the register. */
+  flagEntries?: Map<string, FlagEntry>;
 }
 
 /**
@@ -126,9 +141,15 @@ export interface Solved {
 export function solve(
   fields: Field[],
   context: SolveContext,
-  { loopBudget: budget, tupleEvaluations }: SolveRegisters,
+  registers: SolveRegisters,
 ): Solved {
-  const rules = declarations(fields);
+  const { loopBudget: budget, tupleEvaluations, completedLoops } = registers;
+  const completed: CompletedLoop[] = [];
+  registers.completedLoops = completed;
+  const rules = equations(fields);
+  const flagResults = new Map<number, Map<FlagControl, boolean>>();
+  const flagEntries = new Map<string, FlagEntry>();
+  const flagCalls: FlagCall[] = [];
   const effects: Effects = {
     gates: new Map(),
     computed: new Map(),
@@ -150,24 +171,37 @@ export function solve(
   ) {
     for (const ordinal of context.shuffle(rules.map((_, index) => index)))
       effects.gates.set(ordinal, evaluateGate(rules[ordinal], []));
-    const result = {
+    const result = finish({
       effects,
       projection: project(fields, effects, context.closing),
       rules,
       edges: rules.map(() => []),
-    };
+    });
     context.trace?.(solveFacts(rules, [], [], result));
     return result;
   }
   let projection = project(fields, effects, context.closing);
 
-  const { graph, edges } = components(
+  const { graph, edges, hasTrailingScopes } = components(
     rules,
     fields,
     context.automatic === 'off' ? undefined : context.loadInitial?.covers,
     context.automatic === 'off' ? undefined : context.loadInitial?.hasValue,
   );
   const remaining = new Set(graph.keys());
+  const hasLoops = graph.some(({ isLoop }) => isLoop);
+  const identities = hasLoops ? rules.map(occurrenceIdentity) : [];
+  const topologies = graph.map(({ isLoop, members }) =>
+    isLoop
+      ? members.map((index) => [
+          identities[index],
+          edges[index].map((predecessor) => identities[predecessor]),
+        ])
+      : [],
+  );
+  for (const loop of completedLoops ?? [])
+    if (topologies.some((topology) => sameConsumedFact(loop.topology, topology)))
+      completed.push(loop);
   const blocked = new Set<number>();
   const failed: number[] = [];
   const swept: number[] = [];
@@ -199,11 +233,38 @@ export function solve(
         component.members.flatMap((index) => rules[index].reads),
       )
     )
-      return { effects, projection, rules, edges, needsLayout: true };
+      return finish({ effects, projection, rules, edges, needsLayout: true });
+    const topology = topologies[next];
+    const inputs = component.members.map((index) =>
+      consumedFacts(rules[index], fields, projection, context, read, hasTrailingScopes),
+    );
+    const preceding = completed.findIndex((loop) =>
+      sameConsumedFact(loop.topology, topology),
+    );
+    const previous = completed[preceding];
+    if (previous && sameConsumedFact(previous.inputs, inputs)) {
+      for (const [position, ordinal] of component.members.entries()) {
+        const { gates, computed } = previous.registers[position];
+        if (gates) effects.gates.set(ordinal, gates);
+        if (computed) effects.computed.set(ordinal, computed);
+      }
+      projection = project(fields, effects, context.closing);
+      continue;
+    }
+    if (preceding >= 0) completed.splice(preceding, 1);
     if (context.trace) swept.push(...component.members);
     if (!sweep(component.members)) {
       blocked.add(next);
       failed.push(...component.members);
+    } else {
+      completed.push({
+        topology,
+        inputs,
+        registers: component.members.map((index) => ({
+          gates: effects.gates.get(index),
+          computed: effects.computed.get(index),
+        })),
+      });
     }
   }
   if (failed.length > 0) {
@@ -214,19 +275,88 @@ export function solve(
         instance: rules[index].field.slot.instance,
         declaration: rules[index].order,
       }));
-    const result: Solved = {
+    const result = finish({
       effects,
       projection,
       rules,
       edges,
       error: { kind: 'solve', members },
-    };
+    });
     context.trace?.(solveFacts(rules, graph, swept, result));
     return result;
   }
-  const result = { effects, projection, rules, edges };
+  const result = finish({ effects, projection, rules, edges });
   context.trace?.(solveFacts(rules, graph, swept, result));
   return result;
+
+  /**
+   * Publish the flags of the final projection, report the flag calls and attach the reusable results.
+   * @param solved - Result of this layout.
+   * @returns The same result with its flag entries.
+   */
+  function finish(solved: Solved): Solved {
+    publishFlags(solved.projection, fields, flagResults);
+    if (context.trace && rules.some(({ kind }) => kind === 'flag'))
+      context.trace({ kind: 'flags', calls: flagCalls });
+    return flagEntries.size > 0 ? { ...solved, flagEntries } : solved;
+  }
+
+  /**
+   * Evaluate a flag equation where a field that selects it is live, or reuse its successful result.
+   * @param rule - Flag equation at its host.
+   * @returns Always false: a flag changes no register another declaration reads.
+   */
+  function evaluateFlag(rule: Extract<Equation, { kind: 'flag' }>): false {
+    const selecting = rule.targets.filter(
+      ({ field, control }) =>
+        projection.bySlot.get(field.slot.id)?.isLive === true &&
+        projection.selected.get(field.slot.id)?.flags?.includes(control),
+    );
+    if (selecting.length === 0) return false;
+    const { field: host, schemaPath, expression } = rule;
+    const inputs = rule.reads.map((path) => read(path, host));
+    const facts = [host.path, rule.reads, inputs];
+    const key = host.slot.instance + '\0' + schemaPath;
+    let entry = context.flagRegister?.get(key);
+    if (!entry || !decisionFactsAgree(entry.facts, facts)) {
+      try {
+        entry = { facts, value: Boolean(expression.run(inputs)) };
+        flagCalls.push({
+          path: host.path,
+          instance: host.slot.instance,
+          schemaPath,
+          inputs,
+          value: entry.value,
+        });
+        context.clearFailure?.(host.slot.instance, schemaPath);
+        context.flagRegister?.set(key, entry);
+      } catch (cause) {
+        flagCalls.push({
+          path: host.path,
+          instance: host.slot.instance,
+          schemaPath,
+          inputs,
+        });
+        context.flagRegister?.delete(key);
+        context.recordFailure?.({
+          kind: 'flag',
+          path: host.path,
+          instance: host.slot.instance,
+          declaration: rule.order,
+          schemaPath,
+          cause,
+        });
+        return false;
+      }
+    }
+    flagEntries.set(key, entry);
+    for (const { field, control } of rule.targets) {
+      let byControl = flagResults.get(field.slot.id);
+      if (!byControl) flagResults.set(field.slot.id, (byControl = new Map()));
+      byControl.set(control, entry.value);
+    }
+    return false;
+  }
 
   /**
    * Sweep one authored loop, rolling back any partially completed sweep at failure.
@@ -261,6 +391,7 @@ export function solve(
    */
   function evaluate(index: number, isLoop: boolean): boolean | 'exhausted' {
     const rule = rules[index];
+    if (rule.kind === 'flag') return evaluateFlag(rule);
     const { field } = rule;
     const target = rule.kind === 'gate' ? rule.branches[0][0]?.field : field;
     for (let owner = target?.parent; owner; owner = owner.parent) {
@@ -278,7 +409,9 @@ export function solve(
       const rawField =
         rule.kind === 'gate' ? rule.rawConditionInputs.get(index) : undefined;
       return rawField
-        ? projection.raw.get(rawField.slot.id)
+        ? rule.kind === 'gate' && rule.storedConditionInputs?.includes(index)
+          ? readStoredCondition(rawField, projection)
+          : projection.raw.get(rawField.slot.id)
         : read(path, target);
     });
     if (rule.kind === 'gate') {
@@ -498,22 +631,31 @@ export function solve(
   }
 
   /**
-   * Charge the first evaluation and every change of a loop member's input tuple.
+   * Charge the first tuple in this Solve and each change from the latest charged tuple.
    * @param index - Identity in the running loop.
    * @param inputs - Complete state read by this member.
    * @returns Whether this is its 65th charged evaluation.
    */
   function exceeded(index: number, inputs: Value[]): boolean {
-    const rule = rules[index];
-    const target =
-      rule.kind === 'gate'
-        ? (rule.branches[0][0]?.field ?? rule.field)
-        : rule.field;
-    const key = target.slot.id + ':' + rule.order;
+    const key = loopChargeKey(index);
     const previous = budget.get(key);
     if (previous && same(previous.inputs, inputs)) return false;
     const count = (previous?.count ?? 0) + 1;
     budget.set(key, { inputs, count });
     return count > CHARGE_BUDGET;
+  }
+
+  /**
+   * Identify the charge coordinate of a bound declaration.
+   * @param index - Ordinal of the current declaration occurrence.
+   * @returns Slot and authored declaration for this Solve.
+   */
+  function loopChargeKey(index: number): string {
+    const rule = rules[index];
+    const target =
+      rule.kind === 'gate'
+        ? (rule.branches[0][0]?.field ?? rule.field)
+        : rule.field;
+    return target.slot.id + ':' + rule.order;
   }
 }

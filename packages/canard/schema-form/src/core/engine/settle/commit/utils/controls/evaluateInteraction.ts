@@ -28,6 +28,7 @@ export function evaluateInteraction(
     predicate,
     context,
     host,
+    reportingDeclaration,
   } of input.solved.resetInteraction) {
     const { instance, declaration, schemaPath } = rule;
     const reading = input.solved.fields.get(instance);
@@ -55,6 +56,8 @@ export function evaluateInteraction(
       evaluations.push({
         instance,
         declaration,
+        reportingDeclaration,
+        occurrence: reading.path,
         error: new SchemaFormError(
           FormErrorCode.ExpressionThrew,
           `Reset interaction expression failed at ${schemaPath}`,

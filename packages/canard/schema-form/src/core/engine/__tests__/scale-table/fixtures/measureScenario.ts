@@ -15,8 +15,33 @@ export function measureScenario(
 ): WorkCounts | 'over the time cap' {
   const counts: WorkCounts = {
     solves: 0,
+    discoveryLayouts: 0,
+    maxDiscoveryLayoutsPerSolve: 0,
+    solvedViewFieldVisits: 0,
+    maxSolvedViewFieldVisitsPerSolve: 0,
+    componentsEvaluated: 0,
+    componentsSubstituted: 0,
+    componentEntriesVisited: 0,
+    maxComponentEntriesVisitedPerSolve: 0,
+    maxProjectedNodesVisitedPerSolve: 0,
+    projectedNodesVisited: 0,
+    registersChanged: 0,
+    maxFieldsBoundPerSolve: 0,
+    unreachedRestarts: 0,
+    liveCertificates: 0,
+    loopBindingVisits: 0,
     equationEvaluations: 0,
     sourceLookups: 0,
+    wholeRootReprojections: 0,
+    projectionRepairs: 0,
+    coldProjectionBindings: 0,
+    projectionKeysCopied: 0,
+    observedRootVersions: 0,
+    dependencyPairTests: 0,
+    graphRowsVisited: 0,
+    equationsEnumerated: 0,
+    dependencyRegistrations: 0,
+    dependencyWriterLookups: 0,
     publicationIndexVisits: 0,
     publicationFieldVisits: 0,
     publicationVisits: 0,
@@ -50,6 +75,9 @@ export function measureScenario(
   } finally {
     measurement.current = undefined;
     measurement.isSolving = false;
+    measurement.isSettlingComponent = false;
+    measurement.isMeasuringLoop = false;
+    measurement.isBindingInitialProjection = false;
     measurement.isReadingSource = false;
   }
 }

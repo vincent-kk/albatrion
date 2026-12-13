@@ -4,6 +4,9 @@ import {
 } from '../../../../blueprint';
 import type { FieldAdmission } from '../../types/projectedField';
 import type { ProjectionState } from '../../types/projectionState';
+import { readSelectedControl } from '../selection/readSelectedControl';
+import { readSelectedDefault } from '../selection/readSelectedDefault';
+import { readSelectedOptions } from '../selection/readSelectedOptions';
 import { readSelectedTypes } from '../selection/readSelectedTypes';
 import { readSolvedTypeSchema } from '../selection/readSolvedTypeSchema';
 import { readStaticAddressTypes } from '../selection/readStaticAddressTypes';
@@ -11,6 +14,7 @@ import type { prepareFieldProjection } from './prepareFieldProjection';
 import { readSelectedStrategy } from './readSelectedStrategy';
 import { mergeBoundDeclarations } from './utils/mergeBoundDeclarations';
 import { readAuthoredFallbackRow } from './utils/readAuthoredFallbackRow';
+import { readReferenceHolderPath } from './utils/readReferenceHolderPath';
 
 /** Selection and source binding contributed by one blueprint edge. */
 type FieldProjection = ReturnType<typeof prepareFieldProjection>;
@@ -83,19 +87,30 @@ export function solveFieldProjection(
   const admission: FieldAdmission = isLive
     ? { isLive: true, strategy: readSelectedStrategy(template, schemaFacets) }
     : { isLive: false };
+  const effective = readSolvedTypeSchema(
+    anchor.template, merged, types, schemaFacets, fallback !== undefined,
+  );
+  const choices = readSelectedOptions(facets);
+  const derivedChoice = template.kind === 'virtual' ? undefined : readSelectedControl(facets, 'derived');
+  const defaultRule = template.kind === 'virtual' ? undefined : readSelectedDefault(facets);
+  const defaultTarget = defaultRule && declarations.find(({ role }) => role === 'declaration');
+  const shapeKeys = projections.flatMap(({ entry, template }) => {
+    const holder = readReferenceHolderPath(state.input.blueprint.schema, template, entry);
+    return holder === undefined ? [] : [holder];
+  });
   return {
     ...chosen,
     template,
     declarations,
     selected,
     facets,
-    effective: readSolvedTypeSchema(
-      anchor.template,
-      merged,
-      types,
-      schemaFacets,
-      fallback !== undefined,
-    ),
+    effective,
+    choices,
+    derivedChoice,
+    defaultRule,
+    defaultTarget,
+    templates,
+    shapeKeys,
     ...admission,
     types,
     hasTypeConflict,

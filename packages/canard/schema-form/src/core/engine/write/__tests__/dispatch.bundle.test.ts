@@ -193,7 +193,6 @@ describe('chain failure bundles', () => {
         { kind: 'error', error: second },
       ],
       'load',
-      undefined,
     );
     expect(stored.error).toBe(first);
     expect(stored.details).toBe(first.details);
@@ -202,7 +201,6 @@ describe('chain failure bundles', () => {
       pending,
       [{ kind: 'error', error: third }],
       'load',
-      undefined,
     );
     expect(stored.error).toBe(third);
     expect(stored.details).toBe(third.details);

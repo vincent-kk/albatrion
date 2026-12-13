@@ -1,4 +1,4 @@
-import type { FieldPath } from '../../../types/address';
+import type { FieldPath, InstanceId } from '../../../types/address';
 import type { ModelValue } from '../../../types/modelData';
 import type {
   FieldReading,
@@ -9,7 +9,10 @@ import type {
 import { makeReactionView } from './makeReactionView';
 
 /**
- * Attach ordered test handlers to one live field in one immutable observation.
+ * Attach ordered test handlers to one live field in one immutable observation. The view holds a
+ * parent reading and the root members, so the handler context read from it carries the context's
+ * parent and root values and schemas; a `null` parent schema leaves the field without a parent,
+ * as at the root, so the context's parent value and schema read `null`.
  * @param output - Published reading supplied to each handler.
  * @param handlers - Authored callbacks stored in their declaration order.
  * @param overrides - Optional metadata channels shared by the layer.
@@ -64,13 +67,37 @@ export function makeInjectionView(
     output,
     flags: { visible: true, readOnly: false, disabled: false },
     injectDeclarations: injects.map(({ rule }) => rule.declaration),
-    departure: { hasOwnSetting: false, declaration: 'source' },
+    departure: {
+      hasOwnSetting: false,
+      declaration: 'source',
+      reportingDeclaration: { id: 0, order: [] },
+    },
+    parent: context.parentJSONSchema === null ? undefined : 0,
     context,
   };
+  const fields = new Map<InstanceId, FieldReading>();
+  if (context.parentJSONSchema !== null)
+    fields.set(0, {
+      ...reading,
+      instance: 0,
+      parent: undefined,
+      path: [],
+      rank: [],
+      value: context.parentValue,
+      output: context.parentValue,
+      injectDeclarations: [],
+      context: {
+        dataPath: '',
+        schemaPath: '#',
+        jsonSchema: context.parentJSONSchema,
+      },
+    });
+  fields.set(1, reading);
   return makeReactionView({
     output: context.rootValue,
     context: context.context,
-    fields: new Map([[1, reading]]),
+    rootJSONSchema: context.rootJSONSchema,
+    fields,
     injects,
   });
 }

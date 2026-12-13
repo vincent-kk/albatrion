@@ -1,8 +1,17 @@
 import { OutsideReferenceError } from './OutsideReferenceError';
 import { copyState } from './copyState';
+import { memberReports } from './memberReports';
 import { settleInput } from './settleInput';
 import type { TraceListener } from './traceTypes';
-import type { Call, Operation, Result, Schema, State, Switches } from './types';
+import type {
+  Call,
+  MemberReport,
+  Operation,
+  Result,
+  Schema,
+  State,
+  Switches,
+} from './types';
 
 /**
  * Interpret one operation using only the authored schema and the explicit commit state.
@@ -12,6 +21,7 @@ import type { Call, Operation, Result, Schema, State, Switches } from './types';
  * @param switches - Interpretation options for this operation.
  * @param seed - Permutes only compatible Solve work and rule collection.
  * @param trace - Optional observation of the settled effects and reaction layers.
+ * @param report - Optional observer of each member's diagnostics in delivery order.
  * @returns Committed view and state, the handler log, and any budget error.
  */
 export function step(
@@ -21,9 +31,20 @@ export function step(
   switches: Switches = {},
   seed = 0,
   trace?: TraceListener,
+  report?: (reports: readonly MemberReport[]) => void,
 ): Result {
-  if (!('kind' in operation) || operation.kind !== 'batch')
-    return settleInput(schema, previous, operation, switches, seed, trace);
+  if (!('kind' in operation) || operation.kind !== 'batch') {
+    const result = settleInput(
+      schema,
+      previous,
+      operation,
+      switches,
+      seed,
+      trace,
+    );
+    report?.(memberReports(result));
+    return result;
+  }
   const calls: Call[] = [];
   const errors: NonNullable<Result['error']>[] = [];
   const failures: NonNullable<Result['failures']> = [];
@@ -47,6 +68,7 @@ export function step(
     );
     result = next;
     calls.push(...next.calls);
+    report?.(memberReports(next));
     if (next.error) errors.push(next.error);
     if (next.failures) failures.push(...next.failures);
     if (next.warnings) warnings.push(...next.warnings);

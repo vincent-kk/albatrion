@@ -5,6 +5,7 @@ import type { FieldNode } from '@/schema-form/core/surface';
 import { defaultPlacements } from '../../step-reference/defaultPlacements';
 import { liveRuleSchema } from '../../step-reference/liveRuleSchema';
 import type { ProbeForm } from '../types';
+import { orderForms } from './orderForms';
 
 /** Number used as a field in focused forms. */
 const number = { type: 'number' };
@@ -21,6 +22,7 @@ const boolean = { type: 'boolean' };
 export function settlementForms(seed: number): ProbeForm[] {
   let engine: FieldNode | undefined;
   return [
+    ...orderForms(seed),
     {
       name: 'batch-reads-and-reverses',
       schema: {

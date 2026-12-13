@@ -9,7 +9,7 @@ import type { CausalOrigin, LineageCounts } from './budget';
 import type { DerivedKey, MemoryByInstance } from './fieldMemory';
 import type { FormContext, ModelData, ModelValue } from './modelData';
 import type { BudgetFailure, DeclarationEvaluation } from './settlementFailure';
-import type { PublishedReadings, SolvedView } from './solvedState';
+import type { PublishedReadings, SolvedBaseline, SolvedView } from './solvedState';
 import type { FieldReading } from './solvedState';
 import type { SourceCandidates, SourceTransition } from './sourceCandidate';
 import type {
@@ -40,6 +40,33 @@ export interface DerivedAdvance {
 }
 
 /**
+ * The occurrences one Solve computed or changed, each named by the canonical pointer of its
+ * projected field. `computed` and `registerTargets` are unions over every layout and sweep of the
+ * Solve, a superset of the net change that a reader visiting each named occurrence may rely on.
+ * Membership is the journal; iteration order follows the computation and carries no meaning, so a
+ * reader orders the members by its own key.
+ */
+export interface SolveJournal {
+  /**
+   * Occurrences whose projected field was computed in this Solve, in any of its layouts: bound
+   * by the projector, refreshed by a branch repair, or reassembled from a reopened container row.
+   * A field backed by its checkpoint row without recomputation is absent.
+   */
+  readonly computed: ReadonlySet<string>;
+  /**
+   * Targets of the gate and formula registers that changed at an evaluation in any layout of
+   * this Solve, including a register that changed back later in the Solve.
+   */
+  readonly registerTargets: ReadonlySet<string>;
+  /** Live occurrences whose lifetime the preceding row directory did not hold. */
+  readonly entered: ReadonlySet<string>;
+  /** Lifetimes live in the preceding row directory and absent now, by their preceding pointer. */
+  readonly departed: ReadonlySet<string>;
+  /** Lifetimes live in both whose publication position holds another lifetime than before. */
+  readonly moved: ReadonlySet<string>;
+}
+
+/**
  * Complete calculation or budget diagnostic, with evaluation outcomes in occurrence order.
  * The operation compares completed solutions using their published readings.
  */
@@ -55,6 +82,12 @@ export type SolveResult = Readonly<{
         readonly view: SolvedView;
         /** Effective formula results and memory advances for the completed solution. */
         readonly derivedAdvance: readonly DerivedAdvance[];
+        /**
+         * The occurrences this Solve computed and the directory and register changes it made.
+         * The product's Solve always returns it; only a comparison solver that the schedule
+         * judges substitute for `solve` (the frozen copy) keeps no journal and leaves it out.
+         */
+        readonly journal?: SolveJournal;
         /** Ordered lineage changes. A recursive demand is charged before its resulting creation. */
         readonly lineageAdvances: readonly (
           | {
@@ -116,6 +149,23 @@ export interface SolveInput {
    * can read frozen sources lazily over records. Solve uses keyed reads.
    */
   readonly sources: ReadonlyMap<string, FieldSource>;
+  /** Current source changes and the stable mount-local owner of reusable bindings. */
+  readonly canonicalBindings?: {
+    /** Live mount key, replaced when its working solution is abandoned. */
+    readonly owner: object;
+    /** Completed readings of the preceding checkpoint. */
+    readonly previous?: SolvedBaseline;
+    /** New comparison keys or tombstones since the preceding Solve. */
+    readonly keyEdits?: ReadonlyMap<InstanceId, DerivedKey | undefined>;
+    /** Whether the current effective mode differs from the preceding checkpoint. */
+    readonly isModeChanged?: boolean;
+    /** Latest source edit per changed slot since the previous binding pass. */
+    readonly edits: ReadonlyMap<string, FieldSource | undefined>;
+    /** Departures and source advances installed after the preceding Solve. */
+    readonly installedEdits?: ReadonlyMap<string, FieldSource | undefined>;
+    /** Keep the selectable relation and inverse index edits for checkpoint recovery. */
+    readonly registerProjectionUndo?: (restore: () => void, undoIndices?: () => void) => void;
+  };
   /** Caller checkpoint, used to restore an occurrence that finishes inactive. */
   readonly callerSources?: ReadonlyMap<string, FieldSource>;
   /** Displaced working sources, scoped to the operation. */

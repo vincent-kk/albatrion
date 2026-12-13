@@ -2,6 +2,7 @@ import type { FieldPath } from '../../../types/address';
 import type { SourceEditor } from '../../../types/sourceInstall';
 import type { FieldSource } from '../../../types/sourceState';
 import { isWithinPath } from '../../../utils/readings/isWithinPath';
+import { isEmptyFixedPlace } from '../../../utils/sources/isEmptyFixedPlace';
 import { sourceSlot } from '../../../utils/sources/sourceSlot';
 
 /** A position's destination and the template identities admitted there. */
@@ -13,15 +14,19 @@ export interface ArraySourceMove {
 }
 
 /**
- * Move a list position's source and every retained fold while preserving instance ownership.
+ * Move surviving members with their source folds and keep untouched empty fixed places.
  * @param sources - Working version scoped to the caller step
  * @param host - List source before applying changed positions
  * @param positions - Old to new indices for survivors
+ * @param fixedPrefixLength - Bound of the authored fixed positions
+ * @param extent - Greater of the extents before and after the edit
  */
 export function moveArraySources(
   sources: SourceEditor,
   host: FieldSource,
   positions: ReadonlyMap<number, ArraySourceMove>,
+  fixedPrefixLength: number,
+  extent: number,
 ): void {
   const prefix = host.path.length;
   const originals = [...sources.values()]
@@ -39,7 +44,12 @@ export function moveArraySources(
     const position = source.path[prefix];
     if (typeof position !== 'number') continue;
     const move = positions.get(position);
-    if (move?.index === position) continue;
+    if (
+      move?.index === position ||
+      (move === undefined &&
+        isEmptyFixedPlace(position, fixedPrefixLength, extent))
+    )
+      continue;
     sources.set(source.slot, undefined);
     if (
       move === undefined ||

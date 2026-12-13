@@ -9,6 +9,7 @@ import type { SourceMerge } from '../../types/sourceMerge';
 import type { FieldSource } from '../../types/sourceState';
 import { isPlainValueObject } from '../readings/isPlainValueObject';
 import { readObjectInputKeys } from '../writes/readObjectInputKeys';
+import { appendArrayEntry } from './appendArrayEntry';
 import { collectSourceSubtree } from './collectSourceSubtree';
 import { discardItemSubtrees } from './discardItemSubtrees';
 import { discardSourceSubtree } from './discardSourceSubtree';
@@ -16,6 +17,7 @@ import { findTemplate } from './findTemplate';
 import { groupNamedStorageEntries } from './groupNamedStorageEntries';
 import { installTerminalSource } from './installTerminalSource';
 import { planOmittedObjectSource } from './planOmittedObjectSource';
+import { readFixedPrefixLength } from './readFixedPrefixLength';
 import { readInstallLayouts } from './readInstallLayouts';
 import { readSlotStrategy } from './readSlotStrategy';
 import { readSourceAt } from './readSourceAt';
@@ -172,7 +174,7 @@ export function installRawSource(
       : context;
   if (installsNamedChildren)
     for (const [name, entries] of groupNamedStorageEntries(branches)) {
-      const path: FieldPath = [...source.path, name];
+      const path: FieldPath = appendArrayEntry(source.path, name);
       const node =
         isObject || isArrayValue
           ? findTemplate(
@@ -235,15 +237,14 @@ export function installRawSource(
   if (isArrayValue && rawExtras) {
     const whole: SourceInstall =
       mode === 'merge' ? { ...context, mode: 'replace' } : context;
-    const fixed = branches.reduce(
-      (length, { prefixItems }) => Math.max(length, prefixItems?.length ?? 0),
-      0,
+    const installedLength = Math.max(
+      readFixedPrefixLength(branches),
+      value.length,
     );
-    const installedLength = Math.max(fixed, value.length);
     if (!context.isDeparture)
       discardItemSubtrees(context, branches, source, value.length);
     for (let index = 0; index < installedLength; index++) {
-      const path = [...source.path, index];
+      const path = appendArrayEntry(source.path, index);
       const entries = readStorageEntries(branches, index);
       const item = findTemplate(
         template,

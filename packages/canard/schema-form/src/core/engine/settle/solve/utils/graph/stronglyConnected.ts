@@ -52,7 +52,7 @@ export const stronglyConnected = (
         component.push(writer);
         if (writer === member) break;
       }
-      components.push(component.sort((a, b) => a - b));
+      components.push(component.sort((a, b) => a - b).slice());
     }
   }
   return components;

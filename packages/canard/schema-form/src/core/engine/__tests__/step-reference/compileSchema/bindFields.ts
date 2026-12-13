@@ -48,7 +48,8 @@ export function bindFields(
       'controls',
     );
     const values = schemaRecord(entry.controls ?? {}, 'controls');
-    validateChildControls(values);
+    const { visible, readOnly, disabled, ...childControls } = values;
+    validateChildControls(childControls);
     if (!Array.isArray(entry.targets))
       throw new OutsideReferenceError('targets');
     for (const name of entry.targets) {

@@ -1,12 +1,6 @@
-import type { Optional } from '@aileron/declare';
-
 import type { FormErrorOrigin } from '@/schema-form/errors';
 
-import {
-  FormErrorCode,
-  JSONSchemaError,
-  SchemaFormError,
-} from '../../../../../errors';
+import { JSONSchemaError, SchemaFormError } from '../../../../../errors';
 import type { PendingFormErrorRecord } from '../../../../../errors';
 import type { FieldNodeRuntime } from '../../../record';
 import { createFormErrorRecord } from './createFormErrorRecord';
@@ -17,14 +11,12 @@ import { readFormErrorCode } from './readFormErrorCode';
  * @param pending - Records to extend or update before delivery
  * @param occurrences - Recorded and thrown occurrences collected by the chain
  * @param origin - Operation owning unlabelled failures in this collection
- * @param reported - Guard schema paths already recorded by this form instance
  * @returns Nothing; updates pending records in place
  */
 export const collectChainRecords = (
   pending: PendingFormErrorRecord[],
   occurrences: NonNullable<FieldNodeRuntime<unknown>['chainOccurrences']>,
   origin: FormErrorOrigin,
-  reported: Optional<ReadonlySet<string>>,
 ): void => {
   const created = new Set<PendingFormErrorRecord>();
   const merged = new Set<PendingFormErrorRecord>();
@@ -51,13 +43,6 @@ export const collectChainRecords = (
       existing.origin ??= origin;
       continue;
     }
-    if (
-      error instanceof SchemaFormError &&
-      readFormErrorCode(error) === FormErrorCode.GuardFailed &&
-      typeof error.details.schemaPath === 'string' &&
-      reported?.has(error.details.schemaPath)
-    )
-      continue;
     const record = createFormErrorRecord(
       true,
       readFormErrorCode(error),

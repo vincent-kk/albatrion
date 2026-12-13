@@ -10,11 +10,11 @@ import type { Equation } from '../../types/equation';
  */
 export const collectExhaustedMembers = (
   equations: readonly Equation[],
-  instances: ReadonlyMap<string, InstanceId>,
+  instances: Pick<ReadonlyMap<string, InstanceId>, 'get'>,
 ): Extract<BudgetFailure, { kind: 'loop' }>['members'] =>
   equations.flatMap((equation) => {
     const pointer =
-      equation.kind === 'gate' ? equation.rule.host : equation.rule.pointer;
+      equation.kind === 'derived' ? equation.rule.pointer : equation.rule.host;
     const schemaPath =
       equation.kind === 'gate'
         ? equation.rule.gate.schemaPath

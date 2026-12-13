@@ -76,6 +76,8 @@ export type CommitInput =
        * @returns Its ordinary return value after refusing any public write
        */
       readonly runResolver?: <Result>(resolver: () => Result) => Result;
+      /** Record a cyclic resolver result in this operation's warning sequence. */
+      readonly refuseValue?: (path: string) => void;
       /** Scope of any load for this commit. */
       readonly loadScopes: readonly FieldPath[];
       /** Effective input option controlling departure replacements. */

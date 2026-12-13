@@ -268,6 +268,12 @@ export default [
     },
   },
   {
+    // Tests and benchmarks run under Vitest and tsx, never Vite HMR: the component and
+    // value export mix that react-refresh flags is no fast-refresh hazard there.
+    files: ['src/**/__tests__/**/*.tsx', 'src/**/__benchmarks__/**/*.tsx'],
+    rules: { 'react-refresh/only-export-components': 'off' },
+  },
+  {
     files: ['src/__tests__/fixtures/nodeFromJSONSchema.ts'],
     rules: {
       '@typescript-eslint/consistent-type-assertions': [

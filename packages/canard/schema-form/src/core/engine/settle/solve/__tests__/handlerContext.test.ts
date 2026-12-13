@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 
 import { play } from '../../../__tests__/step-reference/play';
+import { readHandlerContext } from '../../utils/readings/readHandlerContext';
 import { solve } from '../solve';
 import { makeSolveInput } from './makeSolveInput';
 
@@ -47,7 +48,8 @@ it('binds the field address and complete handler metadata independently of the r
   expect(attachment?.rule.schemaPath).toBe(
     '#/properties/box/properties/read/controls/injectTo',
   );
-  expect(attachment?.context).toEqual(contexts[0]);
+  if (!attachment) throw new Error('Expected the attachment of /box/read');
+  expect(readHandlerContext(result.view, attachment.rule.instance)).toEqual(contexts[0]);
 });
 
 it('publishes the options of every selected declaration merged into the handler schema, as the reference does', () => {

@@ -2,6 +2,7 @@ import { writeFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 
 import { generateCorpus } from './corpus/generateCorpus';
+import { orderForms } from './corpus/orderForms';
 import { structureForms } from './corpus/structureForms';
 import {
   differenceRegistry,
@@ -51,6 +52,13 @@ it('typing gate reload agrees with the reference', () => {
   expect(result.observations).toStrictEqual([]);
 });
 
+it.each(orderForms(1))('compares $name against the reference', (form) => {
+  const result = summarizeProbe([form]);
+  expect(result.operations).toBe(2);
+  expect(result.rejections).toStrictEqual([]);
+  expect(result.observations).toStrictEqual([]);
+});
+
 it(
   pinnedTitle,
   async () => {
@@ -58,7 +66,7 @@ it(
     const summary = replay(false, boundaryFile);
     const report = process.env.SCHEMA_FORM_PROBE_REPORT;
     if (report) writeFileSync(report, stringify(summary));
-    expect(summary).toMatchObject({ forms: 83, operations: 276 });
+    expect(summary).toMatchObject({ forms: 86, operations: 282 });
     expect(
       summary.observations.filter(
         ({ classification }) => classification === 'unregistered',
@@ -97,7 +105,7 @@ it.runIf(process.env.SCHEMA_FORM_PROBE_RANGE === 'wide')(
     const summary = replay(true, boundaryFile);
     const report = process.env.SCHEMA_FORM_PROBE_WIDE_REPORT;
     if (report) writeFileSync(report, stringify(summary));
-    expect(summary).toMatchObject({ forms: 158, operations: 702 });
+    expect(summary).toMatchObject({ forms: 161, operations: 708 });
     expect(
       summary.observations.filter(
         ({ classification }) => classification === 'unregistered',

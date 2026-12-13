@@ -11,6 +11,11 @@ vi.mock('../../../../settle/solve', async (importOriginal) => {
     const counts = measurement.current;
     if (!counts) return actual.solve(input);
     counts.solves++;
+    const bindings = counts.coldProjectionBindings;
+    const layouts = counts.discoveryLayouts;
+    const solvedFields = counts.solvedViewFieldVisits;
+    const projectedNodes = counts.projectedNodesVisited;
+    const componentEntries = counts.componentEntriesVisited;
     measurement.isSolving = true;
     try {
       return actual.solve({
@@ -20,6 +25,26 @@ vi.mock('../../../../settle/solve', async (importOriginal) => {
           input.callerSources && observeSourceLookups(input.callerSources),
       });
     } finally {
+      counts.maxDiscoveryLayoutsPerSolve = Math.max(
+        counts.maxDiscoveryLayoutsPerSolve,
+        counts.discoveryLayouts - layouts,
+      );
+      counts.maxSolvedViewFieldVisitsPerSolve = Math.max(
+        counts.maxSolvedViewFieldVisitsPerSolve,
+        counts.solvedViewFieldVisits - solvedFields,
+      );
+      counts.maxFieldsBoundPerSolve = Math.max(
+        counts.maxFieldsBoundPerSolve,
+        counts.coldProjectionBindings - bindings,
+      );
+      counts.maxProjectedNodesVisitedPerSolve = Math.max(
+        counts.maxProjectedNodesVisitedPerSolve,
+        counts.projectedNodesVisited - projectedNodes,
+      );
+      counts.maxComponentEntriesVisitedPerSolve = Math.max(
+        counts.maxComponentEntriesVisitedPerSolve,
+        counts.componentEntriesVisited - componentEntries,
+      );
       measurement.isSolving = false;
     }
   };
@@ -34,6 +59,8 @@ vi.mock(
         typeof import('../../../../settle/solve/utils/source/bindSelectedSource')
       >();
     const bindSelectedSource: typeof actual.bindSelectedSource = (...args) => {
+      if (measurement.current && measurement.isBindingInitialProjection)
+        measurement.current.coldProjectionBindings++;
       const binding = actual.bindSelectedSource(...args);
       if (!measurement.isSolving || binding.sources === args[4]) return binding;
       return { ...binding, sources: observeSourceLookups(binding.sources) };
@@ -80,15 +107,32 @@ vi.mock(
       >();
     const evaluateCondition: typeof actual.evaluateCondition = (...args) => {
       const result = actual.evaluateCondition(...args);
-      const { expression, gate } = args[1];
+      const [, { expression, gate }, , , requireProof] = args;
       if (
         measurement.current &&
         result &&
+        !requireProof &&
         (!expression || gate.kind === 'if' || gate.kind === 'discriminator')
       )
         measurement.current.equationEvaluations++;
       return result;
     };
     return { ...actual, evaluateCondition };
+  },
+);
+
+vi.mock(
+  '../../../../settle/solve/utils/view/takeProjectedReading',
+  async (importOriginal) => {
+    const actual = await importOriginal<{
+      takeProjectedReading: <Frame>(pending: Frame[]) => Frame | undefined;
+    }>();
+    const takeProjectedReading: typeof actual.takeProjectedReading = (pending) => {
+      const field = actual.takeProjectedReading(pending);
+      if (field !== undefined && measurement.current)
+        measurement.current.solvedViewFieldVisits++;
+      return field;
+    };
+    return { ...actual, takeProjectedReading };
   },
 );

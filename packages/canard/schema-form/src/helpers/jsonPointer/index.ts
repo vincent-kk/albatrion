@@ -21,6 +21,7 @@ export { resolvePointer } from './utils/resolvePointer';
 export { resolveWriteSegments } from './utils/resolveWriteSegments';
 export { readPointerSegment } from './utils/readPointerSegment';
 export { readFormattedPointerSegment } from './utils/readFormattedPointerSegment';
+export { readParentPointerEnd } from './utils/readParentPointerEnd';
 export { readFormattedNameSegment } from './utils/readFormattedNameSegment';
 export { getChildPointer } from './utils/getChildPointer';
 export { rebasePointer } from './utils/rebasePointer';

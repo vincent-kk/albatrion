@@ -128,6 +128,8 @@ export const collectDeclarations = (
       location = target.schemaPath;
     }
   }
+  const declarationId = context.declarationId;
+  const isDeclaration = input.role === 'declaration';
   const fragment: MutableFragment = {
     id: context.fragments.length,
     hostPath: path,
@@ -136,9 +138,9 @@ export const collectDeclarations = (
     context: input.context,
     order: input.order.slice(),
     gates,
-    declares: [],
-    overlays: [],
-    inheritedOverlays: [],
+    declares: isDeclaration ? [declarationId] : [],
+    overlays: isDeclaration ? [] : [declarationId],
+    inheritedOverlays: input.isInherited ? [declarationId] : [],
     children: [],
   };
   context.fragments.push(fragment);
@@ -180,10 +182,6 @@ export const collectDeclarations = (
     Object.freeze(declaration.order);
     Object.freeze(declaration.gates);
   }
-  fragment[input.role === 'declaration' ? 'declares' : 'overlays'].push(
-    declaration.id,
-  );
-  if (input.isInherited) fragment.inheritedOverlays.push(declaration.id);
   result.push(declaration);
   const owner = ownerId ?? declaration.id;
   if (!context.capabilities.isBranchless) {

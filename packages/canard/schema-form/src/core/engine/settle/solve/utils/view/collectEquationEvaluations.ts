@@ -2,6 +2,7 @@ import type { InstanceId } from '../../../types/address';
 import type { DeclarationEvaluation } from '../../../types/settlementFailure';
 import type { EquationFact } from '../../types/equationFact';
 import type { ProjectedField } from '../../types/projectedField';
+import { findReportingField } from './collectEquationEvaluations/findReportingField';
 
 /**
  * Attach canonical owning lifetimes to evaluated declarations.
@@ -12,34 +13,42 @@ import type { ProjectedField } from '../../types/projectedField';
  */
 export const collectEquationEvaluations = (
   outcomes: readonly EquationFact[],
-  instances: ReadonlyMap<string, InstanceId>,
+  instances: Pick<ReadonlyMap<string, InstanceId>, 'get'>,
   root: ProjectedField,
 ): DeclarationEvaluation[] => {
-  const targets = new Map<string, ProjectedField>();
-  const pending = [root];
-  for (const field of pending) {
-    pending.push(...field.children);
-    if (field.isLive || !targets.has(field.pointer))
-      targets.set(field.pointer, field);
-  }
-  return outcomes.flatMap(
-    ({ pointer, declaration, target, error, refusedValuePath }) => {
+  return outcomes.flatMap<DeclarationEvaluation>(
+    ({
+      pointer,
+      declaration,
+      reportingDeclaration,
+      target,
+      error,
+      refusedValuePath,
+    }) => {
       const instance = instances.get(pointer);
       if (instance === undefined) return [];
-      const field = target === undefined ? undefined : targets.get(target);
+      const field = target === undefined ? undefined : findReportingField(root, target);
+      const evaluation = {
+        instance,
+        declaration,
+        ...(refusedValuePath !== undefined && { refusedValuePath }),
+        ...(field && {
+          target: {
+            path: field.source.path,
+            slot: field.source.slot,
+            instance: instances.get(field.pointer),
+          },
+        }),
+      };
+      if (!error) return [{ ...evaluation, error }];
+      const host = findReportingField(root, pointer);
+      if (!host) throw new Error(`Missing equation occurrence at ${pointer}`);
       return [
         {
-          instance,
-          declaration,
+          ...evaluation,
           error,
-          ...(refusedValuePath !== undefined && { refusedValuePath }),
-          ...(field && {
-            target: {
-              path: field.source.path,
-              slot: field.source.slot,
-              instance: instances.get(field.pointer),
-            },
-          }),
+          reportingDeclaration,
+          occurrence: host.source.path,
         },
       ];
     },

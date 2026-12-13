@@ -9,8 +9,11 @@ import type { ProjectionParent } from '../../types/projectionParent';
 import type { ProjectionState } from '../../types/projectionState';
 import { readChildControlDeclarations } from '../selection/readChildControlDeclarations';
 import { readVirtualMemberDeclarations } from '../selection/readVirtualMemberDeclarations';
+import { OWN_DECLARATION } from '../selection/declarationBinding';
 import { selectDeclarations } from '../selection/selectDeclarations';
 import { readFieldSource } from '../source/readFieldSource';
+import { readCheckpointSource } from './prepareFieldProjection/readCheckpointSource';
+import { bindOwnDeclaration } from './prepareFieldProjection/bindOwnDeclaration';
 
 /**
  * Bind an occurrence and select its declarations without interpreting its source or visiting children.
@@ -20,6 +23,7 @@ import { readFieldSource } from '../source/readFieldSource';
  * @param parent - Owning field and its declaration frame when present
  * @param supplied - Unsplit source carried by the parent
  * @param entry - Referring edge with occurrence-specific bindings
+ * @param sources - Sources of an installed route or the edge’s own source store
  * @returns The source binding, eligible contributions and the route's admission
  */
 export function prepareFieldProjection(
@@ -29,15 +33,24 @@ export function prepareFieldProjection(
   parent?: ProjectionParent,
   supplied?: ModelValue,
   entry?: BlueprintChildEntry,
+  sources = parent?.sources,
 ) {
-  const bound = readFieldSource(
-    state.input,
-    template,
-    path,
-    parent?.source,
-    supplied,
-    parent?.sources,
-  );
+  const slot = state.input.resolveSourceSlot(path, template.id, parent?.source.slot);
+  const checkpointSource =
+    parent && sources === state.input.sources
+      ? readCheckpointSource(state.input, slot)
+      : undefined;
+  const { source: bound, installed } = checkpointSource
+    ? { source: checkpointSource, installed: checkpointSource }
+    : readFieldSource(
+        state.input,
+        slot,
+        template,
+        path,
+        parent?.source,
+        supplied,
+        sources,
+      );
   const name = path.at(-1);
   const pointer =
     name === undefined ? '' : appendSegment(parent?.pointer ?? '', name);
@@ -58,30 +71,23 @@ export function prepareFieldProjection(
           parent.itemEdge ?? 'property',
         )
       : EMPTY_ARRAY;
-  const declarations = [
-    ...own.map((declaration) => ({
-      ...declaration,
-      ownTypes: declaration.ownTypes,
-      ...(declaration.strategyVote !== undefined && {
-        strategyVote: declaration.strategyVote,
-      }),
-      ...(declaration.isDeclaredInFragment && {
-        isDeclaredInFragment: declaration.isDeclaredInFragment,
-      }),
-      ...(typeAnchor !== undefined && { typeAnchor }),
+  const declarations = own.map((authored) => {
+    const declaration = bindOwnDeclaration(authored, gateFrame, typeAnchor);
+    if (state.candidate) Object.defineProperty(declaration, OWN_DECLARATION, {
+      value: { authored, pointer, gateParent: gateFrame.parent, typeAnchor },
+    });
+    return declaration;
+  });
+  for (const control of controls) declarations.push(control);
+  if (parent?.groups?.length && typeof name === 'string')
+    for (const member of readVirtualMemberDeclarations(
+      parent.groups,
+      parent,
+      own,
+      name,
       gateFrame,
-    })),
-    ...controls,
-    ...(parent?.groups?.length && typeof name === 'string'
-      ? readVirtualMemberDeclarations(
-          parent.groups,
-          parent,
-          own,
-          name,
-          gateFrame,
-        )
-      : EMPTY_ARRAY),
-  ];
+    ))
+      declarations.push(member);
   const selected = selectDeclarations(state, declarations, pointer);
   const isAdmitted = parent?.isLive ?? true;
   const isLive =
@@ -91,6 +97,8 @@ export function prepareFieldProjection(
     template,
     entry,
     bound,
+    installedSource: !sources || sources === state.input.sources ? installed : undefined,
+    isSourceReused: checkpointSource !== undefined,
     name,
     pointer,
     gateFrame,

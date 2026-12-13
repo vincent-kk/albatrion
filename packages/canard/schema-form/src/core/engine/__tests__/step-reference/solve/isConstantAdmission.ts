@@ -1,4 +1,4 @@
-import type { Declaration } from '../declarations';
+import type { Equation } from '../equations';
 
 /**
  * Check whether evaluating an admission can omit all intermediate projections.
@@ -6,8 +6,8 @@ import type { Declaration } from '../declarations';
  * @returns Whether it reads no solved outputs and preserves strategy and kinds.
  */
 export function isConstantAdmission(
-  rule: Declaration,
-): rule is Extract<Declaration, { kind: 'gate' }> {
+  rule: Equation,
+): rule is Extract<Equation, { kind: 'gate' }> {
   return (
     rule.kind === 'gate' &&
     rule.reads.length === 0 &&

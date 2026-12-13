@@ -3,6 +3,9 @@ import type { SchemaFormError } from '@/schema-form/errors';
 import type { PropertyDeclaration } from '../../../blueprint';
 import type { DeclarationKey } from '../../types/address';
 
+/** The identity of an occurrence's outcome: one outcome per occurrence and exact type target. */
+export type EquationOccurrence = Pick<EquationFact, 'pointer' | 'declaration' | 'target'>;
+
 /** Latest attempted evaluation of one authored occurrence in this calculation. */
 export interface EquationFact {
   /** Authored target sequence used to order emitted facts. */

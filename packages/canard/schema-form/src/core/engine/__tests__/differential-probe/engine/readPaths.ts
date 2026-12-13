@@ -27,9 +27,16 @@ export function readPaths(
     if (!node.isActive) continue;
     const solved = checkpoint.get(node.path);
     if (!solved) throw new Error('Missing published reading at ' + node.path);
+    const children = node.children ?? [];
+    const inactive = children.find((child) => !child.isActive);
+    if (inactive)
+      throw new Error('Published inactive child at ' + inactive.path);
+    const prior = paths.get(node.path);
+    if (prior && prior.node !== node)
+      throw new Error('Duplicate live path at ' + node.path);
     paths.set(node.path, {
       node,
-      children: node.children?.map(({ path }) => path) ?? [],
+      children: children.map(({ path }) => path),
       types: solved.types,
       output: clone(node.outputValue),
       value: clone(node.value),

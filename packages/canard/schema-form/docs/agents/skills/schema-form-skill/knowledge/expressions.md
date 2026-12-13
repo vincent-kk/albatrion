@@ -13,6 +13,8 @@ conditionalField: {
 
 Conditions, formulas and watches read the published output, including surviving array placeholders. An omitted path reads as `undefined`. A condition that selects the type of a live field reads the stored value when it directly references that same field. When the same condition applies to a different field, the reference reads the published output.
 
+When an `if` checks the whole field to choose its type, it ignores any field with a `derived` rule on any branch, including values you enter or load there. For example, `minProperties` skips a manually entered nickname even when its rule is inactive. A rule on the host or one of its ancestors makes the entire host unread. A derived array is unread along with its length. A derived item leaves its position empty and preserves the array length. Use `required` or `properties` to name a property when the condition needs to read it by name.
+
 | Reference   | Meaning                                                                                                      |
 | ----------- | ------------------------------------------------------------------------------------------------------------ |
 | `../field`  | Sibling (relative to the current node's parent)                                                              |

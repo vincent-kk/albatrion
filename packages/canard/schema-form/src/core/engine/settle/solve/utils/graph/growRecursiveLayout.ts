@@ -15,6 +15,8 @@ import type {
   RefusedRecursiveDemand,
 } from '../../types/recursiveDemand';
 import { inheritLineage } from '../source/inheritLineage';
+import { visitDiscoveryFrontier } from '../projection/discovery/visitDiscoveryFrontier';
+import type { CandidateProjection } from '../projection/candidate/rows/CandidateProjection';
 
 /** Enclosing binding and ancestry available to a new projected place. */
 interface BudgetOwner {
@@ -32,6 +34,7 @@ interface BudgetOwner {
  * @param root - Most recent complete projection.
  * @param discovered - Places already admitted in this Solve.
  * @param ledger - Provisional path and volume charges for this Solve.
+ * @param candidate - Candidate routes that must be rebound on the next discovery layout
  * @returns Whether layout grows or the whole layer is refused.
  */
 export function growRecursiveLayout(
@@ -39,6 +42,7 @@ export function growRecursiveLayout(
   root: ProjectedField,
   discovered: Map<string, RecursiveAdmission>,
   ledger: ChargeLedger<ChargeIdentity>,
+  candidate?: CandidateProjection,
 ): { changed: boolean; exhausted?: readonly RefusedRecursiveDemand[] } {
   const owners = new Map<string, BudgetOwner>();
   const requests = new Map<
@@ -48,11 +52,7 @@ export function growRecursiveLayout(
       demand: RecursiveDemand;
     }
   >();
-  const pending = [root];
-  for (const field of pending) {
-    pending.push(
-      ...(field.isClosing ? (field.equationChildren ?? []) : field.children),
-    );
+  for (const field of visitDiscoveryFrontier(root, 'recursive')) {
     const { source } = field;
     const parent =
       source.parentSlot === undefined
@@ -92,7 +92,9 @@ export function growRecursiveLayout(
         ...(origin !== undefined && { origin }),
       })),
     };
-  for (const [request, charge] of result.charges)
+  for (const [request, charge] of result.charges) {
     discovered.set(request.slot, { ...request.demand, ...charge });
+    candidate?.mark(request.demand.path, true);
+  }
   return { changed: true };
 }

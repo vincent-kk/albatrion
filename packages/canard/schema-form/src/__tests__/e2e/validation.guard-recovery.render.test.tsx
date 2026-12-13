@@ -74,6 +74,7 @@ it.each([ValidationMode.OnChange, ValidationMode.None, ValidationMode.OnRequest]
     expect(() => act(() => ref.current?.reset())).toThrow(
       expect.objectContaining({ code: FormErrorCode.GuardFailed }),
     );
+    await act(async () => {});
     if (mode !== ValidationMode.OnRequest) await flush();
 
     if (mode === ValidationMode.OnChange) {

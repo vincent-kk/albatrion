@@ -5,6 +5,7 @@ import type { ModelValue } from '../../../types/modelData';
 import type { PreparedOperation } from '../../../types/preparedOperation';
 import type { SettlementState } from '../../../types/settlementState';
 import type { SourceEditor } from '../../../types/sourceInstall';
+import { readFixedPrefixLength } from '../../../utils/sources/readFixedPrefixLength';
 import { readInstalledSource } from '../../../utils/sources/readInstalledSource';
 import { readPositionBinding } from '../../../utils/sources/readPositionBinding';
 import { readStorageEntries } from '../../../utils/sources/readStorageEntries';
@@ -17,7 +18,7 @@ import { moveArraySources } from './moveArraySources';
 import { readArrayItemValue } from './readArrayItemValue';
 
 /**
- * Stage an array edit, keeping lifetimes only at destinations that admit their templates.
+ * Stage an array edit, keeping untouched fixed places and moving members to compatible templates.
  * @param state - Prior caller-visible state, load data and positional alignment
  * @param sources - Source edits in the caller checkpoint
  * @param binding - Array host with an admitted branch template
@@ -108,7 +109,13 @@ export function applyListEdit(
       writes.push(callerWrite({ path: target }, value, option));
     else rawExtras.push({ index, value });
   }
-  moveArraySources(sources, source, mapping);
+  moveArraySources(
+    sources,
+    source,
+    mapping,
+    readFixedPrefixLength(layouts),
+    Math.max(length, positions.length),
+  );
   sources.set(
     source.slot,
     withOwnSource(

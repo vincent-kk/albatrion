@@ -9,17 +9,23 @@ import { applyAction } from '../../../../differential-probe/engine/applyAction';
 import { createEngine } from '../../../../differential-probe/engine/createEngine';
 import { readPaths } from '../../../../differential-probe/engine/readPaths';
 import { spySettlement } from '../../../../differential-probe/engine/spySettlement';
+import { observeBoundaryExit } from '../../../../fixtures/observeBoundaryExit';
+import { readEngineSettlement } from '../../../../fixtures/readEngineSettlement';
+import { readUnreportedExit } from '../../../../fixtures/readUnreportedExit';
 import { compareHandlerCounts } from './compareHandlerCounts';
 import { compareStrategyObservations } from './compareStrategyObservations';
 import { isStrategyBatch } from './isStrategyBatch';
+import { readClosingStrategyCalls } from './readClosingStrategyCalls';
 import { readEngineStrategy } from './readEngineStrategy';
 import { readEngineWarnings } from './readEngineWarnings';
 import { readPublishedInteractionResets } from './readPublishedInteractionResets';
 import { readStrategyDelivery } from './readStrategyDelivery';
 import { replayReferenceStrategy } from './replayReferenceStrategy';
+import { sumHandlerCounts } from './sumHandlerCounts';
 import type {
   PublishedInteractionOutcome,
   StrategyDifference,
+  StrategyHandlerCall,
   StrategyHistory,
 } from './types';
 
@@ -52,9 +58,16 @@ vi.mock('../../../../../settle/publish', async (importOriginal) => {
 /**
  * Compare production with the complete reference history and collect exact differences.
  * @param form - Shared authored input, with the expected boundary count pinned.
+ * @param onExit - Optional engine-only observation of synchronous binding transport.
  * @returns Differences and the number of reference and engine boundaries actually observed.
  */
-export function compareStrategyHistory(form: StrategyHistory) {
+export function compareStrategyHistory(
+  form: StrategyHistory,
+  onExit?: (
+    label: string,
+    exit: ReturnType<typeof observeBoundaryExit>,
+  ) => void,
+) {
   const reference = replayReferenceStrategy(form);
   const referenceCount = reference.reduce(
     (count, { steps, operation }) =>
@@ -103,9 +116,12 @@ export function compareStrategyHistory(form: StrategyHistory) {
   try {
     for (const [
       index,
-      { operation, entry, steps, final, delivered },
+      { operation, entry, steps, final, delivered, callArguments, budget },
     ] of reference.entries()) {
       const before = index === 0 ? new Map() : readPaths(engine.root);
+      const beforeDiagnostic =
+        index !== 0 &&
+        readEngineSettlement(engine.root).isDiagnostic;
       const entryIdentities = identities;
       const entryEpochs = interactionEpochs;
       outcomes.length = 0;
@@ -121,93 +137,119 @@ export function compareStrategyHistory(form: StrategyHistory) {
         ' ' +
         ('kind' in operation ? operation.kind : 'write') +
         ('path' in operation ? ' ' + operation.path : '');
-      let error: unknown;
+      let exit: ReturnType<typeof observeBoundaryExit>;
       if (isBatch) {
-        engine.root.batch(() => {
-          for (const [prefix, action] of operation.writes.entries()) {
+        const counts: Readonly<Record<string, number>>[] = [];
+        const args: StrategyHandlerCall[] = [];
+        exit = observeBoundaryExit(() =>
+          engine.root.batch(() => {
+            for (const [prefix, action] of operation.writes.entries()) {
+              spies.begin();
+              const publicationCount = outcomes.length;
+              const occurrenceCount =
+                readFieldNodeRuntime(engine.root).chainOccurrences?.length ?? 0;
+              applyAction(engine.root, action);
+              const reports =
+                readFieldNodeRuntime(engine.root)
+                  .chainOccurrences?.slice(occurrenceCount)
+                  .flatMap((item) =>
+                    item.kind === 'record' ? [item.record] : [],
+                  ) ?? [];
+              const actual = readEngineStrategy(
+                engine.root,
+                identities,
+                interactionEpochs,
+                readPublishedInteractionResets(
+                  outcomes.slice(publicationCount),
+                ),
+                form.metadataPaths,
+              );
+              identities = actual.identities;
+              interactionEpochs = actual.interactionEpochs;
+              const expected = steps[prefix];
+              const memberCounts = spies.read().handlers;
+              const memberArguments = form.takeCalls?.() ?? [];
+              counts.push(memberCounts);
+              args.push(...memberArguments);
+              const member =
+                label +
+                ' member ' +
+                (prefix + 1) +
+                ('kind' in action ? ' ' + action.kind : ' write') +
+                ('path' in action ? ' ' + action.path : '');
+              differences.push(
+                ...compareStrategyObservations(
+                  form.name,
+                  member,
+                  actual.observations,
+                  expected.observations,
+                ),
+                ...compareHandlerCounts(
+                  form.name,
+                  member,
+                  memberCounts,
+                  expected.result,
+                ),
+                ...compareStrategyObservations(
+                  form.name,
+                  member,
+                  new Map([
+                    [
+                      '',
+                      {
+                        deliveries: [
+                          engine.deliveries.length,
+                          engine.changes.length,
+                          engine.reports.length,
+                        ],
+                        callArguments: memberArguments,
+                        warnings: readEngineWarnings(reports),
+                      },
+                    ],
+                  ]),
+                  new Map([
+                    [
+                      '',
+                      {
+                        deliveries: [0, 0, 0],
+                        callArguments: expected.callArguments,
+                        warnings: expected.warnings,
+                      },
+                    ],
+                  ]),
+                ),
+              );
+              comparedCount++;
+            }
             spies.begin();
-            const publicationCount = outcomes.length;
-            const occurrenceCount =
-              readFieldNodeRuntime(engine.root).chainOccurrences?.length ?? 0;
-            applyAction(engine.root, action);
-            const reports =
-              readFieldNodeRuntime(engine.root)
-                .chainOccurrences?.slice(occurrenceCount)
-                .flatMap((item) =>
-                  item.kind === 'record' ? [item.record] : [],
-                ) ?? [];
-            const actual = readEngineStrategy(
-              engine.root,
-              identities,
-              interactionEpochs,
-              readPublishedInteractionResets(outcomes.slice(publicationCount)),
-              form.metadataPaths,
-            );
-            identities = actual.identities;
-            interactionEpochs = actual.interactionEpochs;
-            const expected = steps[prefix];
-            const member =
-              label +
-              ' member ' +
-              (prefix + 1) +
-              ('kind' in action ? ' ' + action.kind : ' write') +
-              ('path' in action ? ' ' + action.path : '');
-            differences.push(
-              ...compareStrategyObservations(
-                form.name,
-                member,
-                actual.observations,
-                expected.observations,
-              ),
-              ...compareHandlerCounts(
-                form.name,
-                member,
-                spies.read().handlers,
-                expected.result,
-              ),
-              ...compareStrategyObservations(
-                form.name,
-                member,
-                new Map([
-                  [
-                    '',
-                    {
-                      deliveries: [
-                        engine.deliveries.length,
-                        engine.changes.length,
-                        engine.reports.length,
-                      ],
-                      callArguments: form.takeCalls?.() ?? [],
-                      warnings: readEngineWarnings(reports),
-                    },
-                  ],
-                ]),
-                new Map([
-                  [
-                    '',
-                    {
-                      deliveries: [0, 0, 0],
-                      callArguments: expected.callArguments,
-                      warnings: expected.warnings,
-                    },
-                  ],
-                ]),
-              ),
-            );
-            comparedCount++;
-          }
-        });
+          }),
+        );
+        onExit?.(label, exit);
+        const closing = readClosingStrategyCalls(spies, form.takeCalls);
+        differences.push(
+          ...compareHandlerCounts(
+            form.name,
+            label,
+            sumHandlerCounts([...counts, closing.counts]),
+            final,
+          ),
+          ...compareStrategyObservations(
+            form.name,
+            label,
+            new Map([['', { callArguments: [...args, ...closing.args] }]]),
+            new Map([['', { callArguments }]]),
+          ),
+        );
       } else {
         spies.begin();
-        try {
+        exit = observeBoundaryExit(() => {
           if (index === 0)
             mountFieldNode(engine.root, undefined, undefined, {
               deferValidation: true,
             });
           else applyAction(engine.root, operation);
-        } catch (cause) {
-          error = cause;
-        }
+        });
+        onExit?.(label, exit);
         differences.push(
           ...compareHandlerCounts(
             form.name,
@@ -249,20 +291,28 @@ export function compareStrategyHistory(form: StrategyHistory) {
         after.paths,
         entry,
         final,
-        error,
+        steps,
+        budget,
+        !beforeDiagnostic &&
+          !readEngineSettlement(engine.root).isDiagnostic,
+        index === 0,
+        'kind' in operation &&
+          (operation.kind === 'load' || operation.kind === 'form-reset'),
       );
       const warnings = readEngineWarnings(engine.reports);
+      const transport = readUnreportedExit(exit, delivery.engine.diagnostics);
       differences.push(
         ...compareStrategyObservations(
           form.name,
           label + ' delivery',
-          new Map([['', { ...delivery.engine, warnings }]]),
+          new Map([['', { ...delivery.engine, warnings, transport }]]),
           new Map([
             [
               '',
               {
                 ...delivery.reference,
                 warnings: steps.flatMap((member) => member.warnings),
+                transport: undefined,
               },
             ],
           ]),

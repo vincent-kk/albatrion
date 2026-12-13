@@ -175,6 +175,9 @@ export function compileSchema(
       properties: new Map(),
       gates: [],
       declarations,
+      ...(declarations.some(({ schema, fragment }) =>
+        !fragment && schemaRecord(schema.controls ?? {}, 'controls').derived !== undefined,
+      ) && { hasDerivedTarget: true }),
       staticNodeTypes: readAuthoredKinds(
         inputs,
         declarations,
@@ -337,7 +340,6 @@ export function compileSchema(
       !runtime.some(({ strategyStatement }) => strategyStatement === 'branch')
     ) {
       template.isTerminal = true;
-      return template;
     }
     const scope = recurring
       ? {
@@ -509,8 +511,6 @@ export function compileSchema(
       for (const { name, view } of virtualViews)
         template.properties.set(name, view);
       if (tuple.size) {
-        if (template.properties.size)
-          throw new OutsideReferenceError('prefixItems');
         template.prefixItems = [...tuple]
           .sort(([a], [b]) => a - b)
           .map(([index, inputs]) => {
@@ -605,6 +605,11 @@ export function compileSchema(
             paths: unset.paths.map((path) => rebaseRead(path, 1)),
           };
         }
+        if (entry.controlGroup && facets.flags)
+          facets.flags = facets.flags.map((control) => ({
+            ...control,
+            hostClimb: 1,
+          }));
         if (entry.controlGroup && facets.interactionRules)
           facets.interactionRules = facets.interactionRules.map((rule) => ({
             ...rule,

@@ -18,6 +18,8 @@ export interface BoundGate {
   readonly reads: readonly string[];
   /** Exact type target, when this condition runs against the target's raw source. */
   readonly rawTarget?: string;
+  /** Whether the raw target is read through the static descendant filter. */
+  readonly readsStoredHost?: true;
   /** Complete named read proof, when a schema predicate only needs these properties. */
   readonly ifNames?: readonly string[];
   /** Selected declaration that establishes the gate's authored rank. */

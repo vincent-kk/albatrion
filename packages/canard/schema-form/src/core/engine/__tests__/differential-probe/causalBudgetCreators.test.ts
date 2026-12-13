@@ -67,13 +67,13 @@ it.each([
       true,
       undefined,
     );
-    expect(load.error).toBeUndefined();
+    expect(load.exit).toStrictEqual({ threw: false });
 
     const actual = runBoundary(engine, form.write, false, undefined);
     const { result } = observeCausalBudget(form);
-    expect(Boolean(actual.error)).toBe(Boolean(result.error));
+    expect(actual.exit.threw).toBe(Boolean(result.error));
     expect(engine.root.outputValue).toEqual(result.readings.get('')?.output);
-    expect(readDiagnostics(engine.reports, actual.error)).toEqual(
+    expect(readDiagnostics(engine.reports)).toEqual(
       result.error
         ? [
             {

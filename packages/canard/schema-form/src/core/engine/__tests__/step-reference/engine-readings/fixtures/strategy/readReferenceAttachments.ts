@@ -1,18 +1,15 @@
-import { listFields } from '../../../listFields';
-import type { State, Template } from '../../../types';
+import type { Field } from '../../../types';
 
 /**
  * Resolve reference handler ordinals to their authored declaration paths.
- * @param template - Independent compilation of the same authored schema.
- * @param state - Reference state supplying the bound and retained occurrences.
+ * @param fields - Bound and retained occurrences in the reference layout.
  * @returns Authored declaration paths by local handler ordinal.
  */
 export function readReferenceAttachments(
-  template: Template,
-  state: State,
+  fields: readonly Field[],
 ): ReadonlyMap<number, string> {
   const paths = new Map<number, string>();
-  for (const { template: bound } of listFields(template, state.sources)) {
+  for (const { template: bound } of fields) {
     for (const handler of bound.base.handlers ?? [])
       paths.set(handler.order, handler.schemaPath);
     for (const gate of bound.gates)

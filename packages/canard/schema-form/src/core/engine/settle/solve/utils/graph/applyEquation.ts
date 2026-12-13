@@ -1,75 +1,95 @@
-import { sameModelValue } from '../../../utils/readings/sameModelValue';
-import type { DerivedResult } from '../../types/derivedResult';
 import type { Equation } from '../../types/equation';
-import type { EquationFact } from '../../types/equationFact';
+import type { EquationFact, EquationOccurrence } from '../../types/equationFact';
 import type { ProjectedField } from '../../types/projectedField';
-import type { ProjectionState } from '../../types/projectionState';
+import type { LayoutProjectionState } from '../../types/projectionState';
 import { evaluateDerived } from '../derived/evaluateDerived';
-import { evaluateCondition } from '../selection/evaluateCondition';
+import { evaluateFlag } from '../flags/evaluateFlag';
+import { type ConditionOutcome, evaluateCondition } from '../selection/evaluateCondition';
+import { sameComputation } from './applyEquation/sameComputation';
+import { readEquationOccurrence } from './readEquationOccurrence';
 
 /**
  * Evaluate one equation and replace the local register it owns.
  * @param state - Current input and writable calculation-local registers
- * @param equation - Bound condition or formula whose inputs are ready
+ * @param equation - Bound condition, formula or flag whose inputs are ready
  * @param root - Publication left by prior evaluations
- * @returns Whether a register changed and this attempt's occurrence fact, when evaluated
+ * @returns Whether a register changed, and this attempt's occurrence fact when evaluated, or the
+ * occurrence it withdraws when the equation applies to nothing in this projection (a gate not
+ * admitted, a formula not selected, a flag no live field selects)
  */
 export const applyEquation = (
-  state: ProjectionState,
+  state: LayoutProjectionState,
   equation: Equation,
   root: ProjectedField,
-): { changed: boolean; fact?: EquationFact } => {
-  if (equation.kind === 'gate') {
+): {
+  changed: boolean;
+  preservesProjection?: boolean;
+  fact?: EquationFact;
+  withdrawn?: EquationOccurrence;
+} => {
+  if (equation.kind !== 'derived') {
     const { rule } = equation;
-    const outcome = evaluateCondition(state, rule, root);
-    const changed = state.decisions.get(rule.key) !== outcome?.value;
-    if (changed) state.decisions.set(rule.key, outcome?.value);
-    return {
-      changed,
-      fact: outcome && {
-        reportingDeclaration: equation.reportingDeclaration,
-        pointer: rule.host,
-        declaration: rule.gate.schemaPath,
-        target: rule.rawTarget,
-        error: outcome.error,
-      },
-    };
+    const { decisions } = state;
+    const previous = decisions.readCandidate(rule.key);
+    let outcome: ConditionOutcome | undefined;
+    let fact: EquationFact | undefined;
+    let withdrawn: EquationOccurrence | undefined;
+    const occurrence = readEquationOccurrence(equation);
+    if (equation.kind === 'gate') {
+      outcome = evaluateCondition(state, equation.rule, root, previous);
+      fact = outcome && {
+        reportingDeclaration: equation.reportingDeclaration, ...occurrence, error: outcome.error,
+      };
+    } else {
+      const flag = evaluateFlag(state, equation, root, previous);
+      outcome = flag;
+      fact = flag && { reportingDeclaration: flag.declaration, ...occurrence, error: flag.error };
+    }
+    if (!outcome) withdrawn = occurrence;
+    const changed = decisions.get(rule.key) !== outcome?.value;
+    if (changed && previous?.proof && previous.proof === outcome?.proof)
+      decisions.reuse(rule.key, previous, false);
+    else if (changed)
+      decisions.replace(rule.key, (order) => ({
+        value: outcome?.value, order, proof: outcome?.proof,
+        ...(outcome?.hasFreshInputs && { hasFreshInputs: true }),
+      }));
+    else if (previous?.proof !== outcome?.proof)
+      decisions.writeCandidate(rule.key, outcome?.proof || decisions.has(rule.key)
+        ? { value: outcome?.value, order: previous?.order ?? 0, proof: outcome?.proof,
+            ...(outcome?.hasFreshInputs && { hasFreshInputs: true }) }
+        : undefined);
+    return { changed, fact, withdrawn };
   }
   const { rule } = equation;
   const result = evaluateDerived(state, rule, root);
-  if (!result) return { changed: false };
   const current = state.computed.get(rule.source.slot);
+  if (!result) {
+    const changed = current?.key.declaration === rule.expression.schemaPath &&
+      state.computed.delete(rule.source.slot);
+    return { changed, withdrawn: readEquationOccurrence(equation) };
+  }
   const changed = !sameComputation(current, result);
-  state.computed.set(rule.source.slot, result);
+  const preceding = state.computed.readCandidate(rule.source.slot);
+  if (preceding?.value.key === result.key && sameComputation(preceding.value, result) &&
+    Object.is(preceding.value.value, result.value) && preceding.value.evaluation === result.evaluation)
+    state.computed.reuse(rule.source.slot, preceding, false);
+  else state.computed.set(rule.source.slot, result);
   return {
     changed,
+    preservesProjection: changed &&
+      current !== undefined &&
+      current.strategy === result.strategy &&
+      current.isFormula === result.isFormula &&
+      current.isInitialHold === result.isInitialHold &&
+      current.key.declaration === result.key.declaration &&
+      (result.value === null || (typeof result.value !== 'object' && typeof result.value !== 'function')) &&
+      Object.is(current.value, result.value),
     fact: result.evaluation && {
       reportingDeclaration: rule.declaration,
-      pointer: rule.reportPointer,
-      declaration: rule.expression.schemaPath,
+      ...readEquationOccurrence(equation),
       error: result.evaluation.error,
       refusedValuePath: result.evaluation.refusedValuePath,
     },
   };
 };
-
-/**
- * Check register convergence separately from the diagnostic cause object.
- * @param previous - Previously selected formula result, if evaluated
- * @param result - Most recent evaluation or held reading
- * @returns Whether the register supplies the same key, source and error status
- */
-function sameComputation(
-  previous: DerivedResult | undefined,
-  result: DerivedResult,
-): boolean {
-  return (
-    previous !== undefined &&
-    previous.strategy === result.strategy &&
-    previous.isFormula === result.isFormula &&
-    previous.isInitialHold === result.isInitialHold &&
-    Boolean(previous.evaluation?.error) === Boolean(result.evaluation?.error) &&
-    sameModelValue(previous.key, result.key) &&
-    sameModelValue(previous.value, result.value)
-  );
-}

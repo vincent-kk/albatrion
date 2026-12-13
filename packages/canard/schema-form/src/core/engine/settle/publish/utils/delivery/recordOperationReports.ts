@@ -13,6 +13,7 @@ import { SETTLEMENT_BUDGET } from '../../../utils/budget/settlementBudget';
 import { comparePosition } from '../../../utils/order/comparePosition';
 import { appendPublicationFailure } from './appendPublicationFailure';
 import type { TypeConflict } from './readTypeConflicts';
+import { queueWholeValueWarning } from '../warnings/queueWholeValueWarning';
 
 /**
  * Preserve the operation's scoped failure reports through the public error chain.
@@ -39,6 +40,10 @@ export function recordOperationReports<Self extends FieldNodeRecord<Self>>(
     }
   };
   for (const [index, report] of reports.entries()) {
+    if (report.kind === 'valueRefused') {
+      queueWholeValueWarning(runtime, report.path);
+      continue;
+    }
     if (report.kind === 'declaration') {
       const rank = readRank(report.evaluation.instance);
       if (rank) appendConflictsBefore(rank);

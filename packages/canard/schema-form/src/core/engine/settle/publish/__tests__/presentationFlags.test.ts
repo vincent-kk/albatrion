@@ -20,7 +20,9 @@ vi.mock('../../solve', async (importOriginal) => {
   };
 });
 
-it('evaluates a flag expression once per solution and never while publishing', () => {
+// Under decisions.md "Flags are computed only when what they read changed": the later
+// Solves of the write read an unchanged `kind`, so only the first calls the flag.
+it('evaluates a flag expression only in the Solve whose read changed and never while publishing', () => {
   const schema = {
     type: 'object',
     properties: {
@@ -51,7 +53,7 @@ it('evaluates a flag expression once per solution and never while publishing', (
   dispatchSetValue(kind, 'on');
   expect(root.__childrenByName__?.extra?.__value__).toBe('filled');
   expect(solutions.count).toBeGreaterThan(1);
-  expect(calls).toEqual({ inSolve: solutions.count, elsewhere: 0 });
+  expect(calls).toEqual({ inSolve: 1, elsewhere: 0 });
   expect(flagged.isVisible).toBe(true);
   dispatchSetValue(kind, 'hidden');
   expect(flagged.isVisible).toBe(false);

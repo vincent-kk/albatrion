@@ -94,6 +94,8 @@ export const FormErrorCode = {
   SchemaValidationFailed: `${FormErrorGroup.Validation}.${ValidationErrorSpecific.SchemaValidationFailed}`,
   /** Class: JSONSchemaError; when: a property name is exactly `%2A`, `%2E`, `%2E%2E`, or `%40` and cannot round-trip through a form pointer. */
   ReservedPropertyName: `${FormErrorGroup.JsonSchema}.${JSONSchemaErrorSpecific.ReservedPropertyName}`,
+  /** Class: JSONSchemaError; when: a virtual group has the name of a real property of its object. */
+  VirtualNameConflict: `${FormErrorGroup.JsonSchema}.${JSONSchemaErrorSpecific.VirtualNameConflict}`,
 } as const;
 
 /** Closed union of the error code values. */

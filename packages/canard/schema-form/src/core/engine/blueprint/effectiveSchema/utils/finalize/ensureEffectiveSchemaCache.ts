@@ -11,6 +11,7 @@ import type { BlueprintNode } from '../../../types/node';
 
 /**
  * Create a memo partition when its error or renderer policy is first encountered.
+ * Initial and later partitions keep the same append order and reuse existing memo arrays.
  * @param memo - Weak node map owned by the caller or merger module.
  * @param node - Identity whose authored declarations remain immutable.
  * @param options - Static/runtime mode and atomic predicate identity.
@@ -26,14 +27,16 @@ export const ensureEffectiveSchemaCache = (
     memo === undefined
       ? getHostDerived<'effectiveSchemaMemo', EffectiveSchemaCacheEntry[]>(node)
       : undefined;
-  const entries = memo?.get(node) ?? record?.effectiveSchemaMemo ?? [];
-  const found = entries.find(
+  const entries = memo?.get(node) ?? record?.effectiveSchemaMemo;
+  const found = entries?.find(
     (entry) => entry.mode === mode && entry.isAtomic === options.isAtomic,
   );
   if (found) return found.schemas;
   const schemas = new Map<string, EffectiveSchema>();
-  entries.push({ mode, isAtomic: options.isAtomic, schemas });
-  if (memo) memo.set(node, entries);
-  else if (record) record.effectiveSchemaMemo = entries;
+  const partition = { mode, isAtomic: options.isAtomic, schemas };
+  const partitions = entries ?? [partition];
+  entries?.push(partition);
+  if (memo) memo.set(node, partitions);
+  else if (record) record.effectiveSchemaMemo = partitions;
   return schemas;
 };

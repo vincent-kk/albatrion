@@ -1,6 +1,5 @@
 import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
 import { isArray } from '@winglet/common-utils/filter';
-import { hasOwnProperty } from '@winglet/common-utils/lib';
 
 import type { BlueprintChildEntry, BlueprintNode } from '../../../../blueprint';
 import type { FieldPath } from '../../../types/address';
@@ -9,30 +8,62 @@ import { isLoadScope } from '../../../utils/loadProtection/isLoadScope';
 import { isSuppliedDepthAdmitted } from '../../../utils/loadProtection/suppliedRecursiveDepth';
 import { isMisfitSource } from '../../../utils/readings/isMisfitSource';
 import { isPlainValueObject } from '../../../utils/readings/isPlainValueObject';
+import { appendArrayEntry } from '../../../utils/sources/appendArrayEntry';
 import { readSlotStrategy } from '../../../utils/sources/readSlotStrategy';
 import { readSplitContainerLayout } from '../../../utils/sources/readSplitContainerLayout';
-import type { ProjectedField } from '../../types/projectedField';
+import type {
+  ProjectedField,
+  UnboundProjectedField,
+} from '../../types/projectedField';
 import type { ProjectionParent } from '../../types/projectionParent';
 import type { ProjectionState } from '../../types/projectionState';
-import { readSelectedControl } from '../selection/readSelectedControl';
-import { readSelectedDefault } from '../selection/readSelectedDefault';
-import { readSelectedOptions } from '../selection/readSelectedOptions';
 import { bindSelectedSource } from '../source/bindSelectedSource';
-import { readSelectedSourceValue } from '../source/readSelectedSourceValue';
-import { readTerminalReplacement } from '../source/readTerminalReplacement';
 import { wasSupplied } from '../source/wasSupplied';
-import { assembleArray } from './assembleArray';
-import { assembleObject } from './assembleObject';
+import type { CandidateReach } from './candidate/rows/CandidateProjection';
+import type { CandidateChildBindings } from './candidate/children/candidateBranch';
+import { readDeclarationBinding } from '../selection/declarationBinding';
+import { replayCandidateChildren } from './candidate/children/replayCandidateChildren';
+import { readCheckpointBranch } from './candidate/children/readCheckpointBranch';
+import { readCheckpointRoutes } from './candidate/children/readCheckpointRoutes';
+import { ChildFrontier } from './discovery/childFrontier';
+import { assembleFieldProjection } from './assembleFieldProjection';
 import { interpretValue } from './interpretValue';
 import { prepareFieldProjection } from './prepareFieldProjection';
 import { projectValue } from './projectValue';
+import type { ChildContribution, ChildRoute } from './recipes/projectionRecipe';
+import { BranchContributions } from './recipes/BranchContributions';
+import { installedRouteSources } from './recipes/installedRouteSources';
+import { indexReplayChildren } from './recipes/indexReplayChildren';
+import { patchReplayChildren } from './recipes/patchReplayChildren';
+import { isRequiredChild } from './projectField/isRequiredChild';
+import { readRequiredNames } from './utils/readRequiredNames';
+import { readProjectionGateKeys } from './projectField/readProjectionGateKeys';
+import { ensureProjectionRecipes } from './recipes/ensureProjectionRecipes';
+import { readProjectionStrategy } from './projectField/readProjectionStrategy';
 import { readRecursiveDemand } from './readRecursiveDemand';
-import { readVirtualTuples } from './readVirtualTuples';
 import { solveFieldProjection } from './solveFieldProjection';
 import { bindProjectedSchema } from './utils/bindProjectedSchema';
 import { groupChildProjections } from './utils/groupChildProjections';
 import { hasInstalledChildren } from './utils/hasInstalledChildren';
-import { readReferenceHolderPath } from './utils/readReferenceHolderPath';
+import { projectChild } from './utils/projectChild';
+import { readChildSuppliedValue } from './utils/readChildSuppliedValue';
+
+/** A group without equation repair has no positions to renew. */
+const EMPTY_REPLAY_POSITIONS: ReadonlySet<number> = new Set();
+
+/** Root geometry has no referring ancestors. */
+const EMPTY_ANCESTORS: ReadonlySet<string> = new Set();
+
+/** An invalidated grouping renews each of its descendant binding positions. */
+const ALL_CHILDREN: CandidateReach = { all: true };
+
+/** The exact checkpoint edge being projected, carrying its own typed frontier. */
+interface ProjectionPosition {
+  /** Position in the enclosing contribution range. */
+  readonly ordinal: number | undefined;
+  /** Binding edits below this position. */
+  readonly reach: CandidateReach | undefined;
+}
 
 /**
  * Read a field and assemble its children without modifying any store slot.
@@ -43,6 +74,7 @@ import { readReferenceHolderPath } from './utils/readReferenceHolderPath';
  * @param supplied - Unsplit source carried by the parent
  * @param entry - Referring property binding when the template has edge-specific declaration data
  * @param prepared - One solved selection for the address, including alternative routes to its children
+ * @param position - Child ordinal and its own typed reach, absent at the root
  * @returns The field's local and published readings
  */
 export const projectField = (
@@ -62,10 +94,13 @@ export const projectField = (
       entry,
     ),
   ]),
+  position?: ProjectionPosition,
 ): ProjectedField => {
   const {
     template,
     bound,
+    installedSource,
+    isSourceReused,
     name,
     pointer,
     gateFrame,
@@ -77,31 +112,24 @@ export const projectField = (
     types,
     layouts,
     strategy,
+    choices,
+    derivedChoice,
+    defaultRule,
+    defaultTarget,
+    templates,
+    shapeKeys,
   } = prepared;
   const { input } = state;
-  const { source, sources, transition } = bindSelectedSource(
-    input,
-    bound,
-    template,
-    admitsField,
-    parent?.sources ?? input.sources,
-  );
+  const layoutSources = parent?.sources ?? input.sources;
+  const { source, sources, transition } =
+    isSourceReused && admitsField && bound.nodeType === template.kind
+      ? { source: bound, sources: layoutSources }
+      : bindSelectedSource(input, bound, template, admitsField, layoutSources);
   const isLive =
     admitsField && !(transition && state.exhaustedGateTargets?.has(pointer));
   const sourceInput = sources === input.sources ? input : { ...input, sources };
-  const requiredNames =
-    typeof effective.schema === 'object' && isArray(effective.schema.required)
-      ? effective.schema.required
-      : undefined;
-  const choices = readSelectedOptions(facets);
-  const derivedChoice =
-    template.kind === 'virtual'
-      ? undefined
-      : readSelectedControl(facets, 'derived');
-  const defaultRule =
-    template.kind === 'virtual' ? undefined : readSelectedDefault(facets);
-  const defaultTarget =
-    defaultRule && declarations.find(({ role }) => role === 'declaration');
+  const usesInstalledSources = sources === input.sources;
+  const alternateSources = usesInstalledSources ? undefined : sources;
   const computed = state.computed.get(source.slot);
   const applied =
     isLive &&
@@ -118,46 +146,31 @@ export const projectField = (
         }
       : undefined
     : parent?.origin;
-  const templates = layouts.map((layout) => layout.template);
   const hasSplitLayout =
     readSplitContainerLayout(template, path, parent?.host, templates) !==
     undefined;
-  const isOpaque = strategy === 'terminal' && isLive;
-  const priorOpening = input.strategyOpenings?.get(source.slot);
-  const keptStrategy = readSlotStrategy(source);
-  const hasSplitSource = source.storage === 'split';
-  const opens =
-    !priorOpening &&
-    strategy === 'branch' &&
-    isLive &&
-    keptStrategy === 'terminal' &&
-    !hasSplitSource;
-  const replacement =
-    isOpaque && (keptStrategy === 'branch' || hasSplitSource || priorOpening)
-      ? readTerminalReplacement(input.provenance, path)
-      : undefined;
-  const previousTerminal =
-    isOpaque && !transition && hasSplitSource
-      ? input.terminalSources?.get(source.slot)
-      : undefined;
-  const terminalInput =
-    replacement ??
-    previousTerminal ??
-    (isOpaque && priorOpening && hasSplitSource
-      ? { value: priorOpening.source.value }
-      : undefined);
-  const isClosing = isOpaque && keptStrategy === 'branch' && !terminalInput;
-  const composesClosure = isClosing || parent?.composesClosure === true;
-  const held = terminalInput
-    ? terminalInput.value
-    : readSelectedSourceValue(
-        sourceInput,
-        source,
-        template,
-        hasSplitLayout ? types : [],
-        isLive && strategy === 'terminal' && !isClosing,
-        templates,
-      );
+  const {
+    isOpaque,
+    isClosing,
+    composesClosure,
+    hasSplitSource,
+    opens,
+    priorOpening,
+    terminalInput,
+    readHeld,
+  } = readProjectionStrategy({
+    input: sourceInput,
+    source,
+    path,
+    types: hasSplitLayout ? types : EMPTY_ARRAY,
+    templates,
+    strategy,
+    isLive,
+    transition,
+    composesParentClosure: parent?.composesClosure === true,
+    alternateSources,
+  });
+  const held = readHeld(state);
   const isSuppliedByFormula =
     applied !== undefined || parent?.origin !== undefined;
   const raw =
@@ -205,21 +218,14 @@ export const projectField = (
   const hasSuppliedShape =
     (types.includes('object') && isPlainValueObject(suppliedValue)) ||
     (types.includes('array') && isArray(suppliedValue));
-  // A property shape repeats when its referring holder repeats, as the model compiles a reference per holder.
-  const shapeKeys = layouts.flatMap(({ entry, template }) => {
-    const holder = readReferenceHolderPath(
-      input.blueprint.schema,
-      template,
-      entry,
-    );
-    return holder === undefined ? [] : [holder];
-  });
   const isRecursive = shapeKeys.some((key) => parent?.ancestors.has(key));
+  const isProvidedRecursivePlace =
+    isRecursive && accepted !== undefined && wasSupplied(state.input.provenance, path);
   const isDeferred =
     isRecursive &&
     !hasSuppliedShape &&
     !state.recursivePositions.has(source.slot) &&
-    !(accepted !== undefined && wasSupplied(state.input.provenance, path));
+    !isProvidedRecursivePlace;
   const demand =
     isDeferred && isLive && (isObjectBranch || isArrayBranch)
       ? readRecursiveDemand(source, selected, origin, parent?.declarations)
@@ -233,8 +239,6 @@ export const projectField = (
       isObjectBranch ? 'object' : 'array',
       boundLength,
     );
-  const ancestors = new Set(parent?.ancestors);
-  for (const key of shapeKeys) ancestors.add(key);
   const rank = parent?.rank ?? EMPTY_ARRAY;
   const hasLatentBranch =
     isOpaque &&
@@ -247,141 +251,152 @@ export const projectField = (
     template.kind !== 'virtual' &&
     (!isDeferred || canReuseChildren) &&
     isSuppliedDepthAdmitted(path.length + 1);
-  const { named, items, load }: ReturnType<typeof groupChildProjections> =
-    discoverChildren
-      ? groupChildProjections(
-          layouts,
-          {
-            source,
-            pointer,
-            origin,
-            ancestors,
-            gateFrame,
-            sources,
-            requiredNames: isObjectBranch ? requiredNames : undefined,
-            rank,
-            ...(composesClosure && { composesClosure: true }),
-            openingLoad: priorOpening?.load ?? parent?.openingLoad,
-          },
-          {
-            template: isLive ? template.id : source.template,
-            isObjectBranch,
-            isArrayBranch,
-            boundLength,
-            requestedLength,
-            ...(opens &&
-              !isLoadScope(input.load, path) && {
-                opening: { value: accepted },
-              }),
-          },
-        )
-      : { named: new Map(), items: new Map(), load: undefined };
-  const children: ProjectedField[] = [];
-  for (const [childName, routes] of named) {
-    const childPath = [...path, childName];
-    const value =
-      object && hasOwnProperty(object, childName)
-        ? object[childName]
-        : undefined;
-    const solved = solveFieldProjection(
-      state,
-      routes.map(({ entry, parent }) =>
-        prepareFieldProjection(
-          state,
-          entry.node,
-          childPath,
-          parent,
-          value,
-          entry,
-        ),
-      ),
-    );
-    const childParent = {
-      ...routes[0].parent,
-      openingLoad: load ?? routes[0].parent.openingLoad,
-      rank: [...rank, children.length],
-    };
-    children.push(
-      projectField(
-        state,
-        solved.template,
-        childPath,
-        childParent,
-        value,
-        solved.entry,
-        solved,
-      ),
-    );
-  }
-  for (const [position, routes] of items) {
-    const value = array?.[position];
-    const itemPath = [...path, position];
-    const solved = solveFieldProjection(
-      state,
-      routes.map(({ entry, parent }) =>
-        prepareFieldProjection(
-          state,
-          entry.node,
-          itemPath,
-          parent,
-          value,
-          entry,
-        ),
-      ),
-    );
-    const itemParent = {
-      ...routes[0].parent,
-      openingLoad: load ?? routes[0].parent.openingLoad,
-      rank: [...rank, named.size + position],
-    };
-    children.push(
-      projectField(
-        state,
-        solved.template,
-        itemPath,
-        itemParent,
-        value,
-        solved.entry,
-        solved,
-      ),
-    );
-  }
-  const branchValue = isObjectBranch
-    ? assembleObject(
-        layouts.flatMap(({ template }) => template.childEntries),
-        children,
-        choices.propertyOrder,
-        object,
-        composesClosure,
-      )
-    : isArrayBranch
-      ? assembleArray(array, children, composesClosure, retainedCount)
-      : accepted;
-  const terminalSource =
-    isOpaque && (isClosing || terminalInput || hasSplitSource)
-      ? { value: isClosing ? branchValue : raw }
-      : undefined;
-  const value = terminalSource
-    ? interpretValue(terminalSource.value, types)
-    : branchValue;
-  const output = isLive
-    ? projectValue(value, choices, path.length === 0)
+  const candidate = state.candidate;
+  const checkpointPosition = state.checkpoint?.reserve(source.slot);
+  const parentAncestors = parent?.ancestors ?? EMPTY_ANCESTORS;
+  const ancestors = discoverChildren
+    ? shapeKeys.some((key) => !parentAncestors.has(key))
+      ? new Set([...parentAncestors, ...shapeKeys])
+      : parentAncestors
     : undefined;
+  const childBindings: CandidateChildBindings | undefined = ancestors ? {
+    layouts,
+    owner: {
+      source,
+      pointer,
+      origin,
+      ancestors,
+      gateFrame,
+      requiredNames: readRequiredNames(effective, isObjectBranch),
+      rank,
+      ...(composesClosure && { composesClosure: true }),
+      openingLoad: priorOpening?.load ?? parent?.openingLoad,
+    },
+    shape: {
+      template: isLive ? template.id : source.template,
+      isObjectBranch,
+      isArrayBranch,
+      boundLength,
+      requestedLength,
+      ...(opens && !isLoadScope(input.load, path) && {
+        opening: { value: accepted },
+      }),
+    },
+  } : undefined;
+  const reach = position ? position.reach : state.candidateReach;
+  const previousPages = state.projectionPages ?? state.checkpoint?.predecessor;
+  const previousAddress = state.projectionPages?.slots.get(source.slot);
+  const previousRow = checkpointPosition?.predecessor ??
+    (previousAddress === undefined ? undefined : previousPages?.rows.read(previousAddress));
+  const pageBranch = !reach?.all && previousPages && previousRow && childBindings
+    ? readCheckpointBranch(state, previousPages, previousRow, previousRow.group?.branch, childBindings, object, array, projectField)
+    : undefined;
+  const predecessorBranch = pageBranch?.branch;
+  const reused = childBindings && predecessorBranch
+    ? replayCandidateChildren(state, predecessorBranch, childBindings, object, array, sources, projectField, reach)
+    : undefined;
+  const replayedPages = reused && pageBranch ? {
+    range: pageBranch.range,
+    changed: reused.changed,
+    contributions: reused.branch.contributions,
+  } : undefined;
+  const grouped = childBindings && !reused
+    ? groupChildProjections(
+        layouts,
+        { ...childBindings.owner, sources: usesInstalledSources ? installedRouteSources : sources },
+        childBindings.shape,
+      )
+    : undefined;
+  const load = reused?.branch.load ?? grouped?.load;
+  const routes: ChildRoute[] = [];
+  if (grouped) {
+    for (const [childName, bindings] of grouped.named)
+      routes.push({
+        ordinal: routes.length,
+        path: appendArrayEntry(path, childName),
+        rank: appendArrayEntry(rank, routes.length),
+        bindings,
+        ...(sources === input.sources && { usesInstalledSources: true }),
+      });
+    for (const [position, bindings] of grouped.items)
+      routes.push({
+        ordinal: routes.length,
+        path: appendArrayEntry(path, position),
+        rank: appendArrayEntry(rank, grouped.named.size + position),
+        bindings,
+        ...(sources === input.sources && { usesInstalledSources: true }),
+      });
+  }
+  const placed = routes.length && (!isOpaque || hasLatentBranch || isClosing)
+    ? state.checkpoint?.openChildRange(routes.length, isOpaque
+        ? checkpointPosition?.predecessor?.equationChildren
+        : checkpointPosition?.predecessor?.publicChildren)
+    : undefined;
+  let childrenAtRoutes: readonly ChildContribution[] = EMPTY_ARRAY;
+  if (routes.length) {
+    const children: ChildContribution[] = [];
+    for (let ordinal = 0; ordinal < routes.length; ordinal++) {
+      const route = routes[ordinal];
+      const childInput = readChildSuppliedValue(route.path.at(-1), object, array);
+      const field = projectChild(state, route, childInput, load, projectField, candidate ? ALL_CHILDREN : undefined);
+      children.push({ route, supplied: childInput, field });
+      if (placed) state.checkpoint?.recordChild(placed.start + ordinal, field, isObjectBranch);
+    }
+    childrenAtRoutes = children;
+  }
+  const transfersTerminal = isOpaque && (isClosing || terminalInput || hasSplitSource);
+  const contributions = reused?.branch.contributions ??
+    (isObjectBranch || isArrayBranch || transfersTerminal || childrenAtRoutes.length || object || array
+      ? BranchContributions.from(childrenAtRoutes, isObjectBranch)
+      : undefined);
+  const childCount = contributions?.length ?? 0;
+  const recipes = candidate?.recipes ?? ensureProjectionRecipes(state.computed);
+  const objectEntries = isObjectBranch
+    ? reused?.branch.objectEntries ?? layouts.flatMap(({ template }) => template.childEntries)
+    : EMPTY_ARRAY;
+  const pageRoutes = replayedPages && reused ? readCheckpointRoutes(reused.branch, choices.propertyOrder) : undefined;
+  const assemblySettings: Parameters<typeof assembleFieldProjection>[1] = {
+    objectRoutes: pageRoutes?.objectRoutes,
+    arrayRoutes: pageRoutes?.arrayRoutes,
+    shape: isObjectBranch
+      ? {
+          kind: 'object',
+          input: object,
+          entries: objectEntries,
+        }
+      : isArrayBranch
+        ? { kind: 'array', input: array, retainedCount }
+        : { kind: 'value', value: accepted },
+    choices,
+    isLive,
+    pointer,
+    isOpaque,
+    indexesLoadChildren:
+      input.load !== undefined &&
+      !isOpaque &&
+      input.blueprint.capabilities.hasDerive,
+    composesClosure,
+    ...(transfersTerminal && {
+      terminal: { kind: isClosing ? 'closing' : 'retained', raw, types },
+    }),
+  };
+  const assembly = contributions && assembleFieldProjection(contributions, assemblySettings);
+  const terminalSource = assembly?.terminalSource;
   const arrayTemplate = layouts.find(
     ({ isLive, template }) =>
       isLive &&
       (template.item !== undefined || template.prefixItems !== undefined),
   )?.template.id;
-  return bindProjectedSchema({
+  const facts: UnboundProjectedField = {
     pointer,
     template,
     inactiveKind: layouts[0].template.kind,
     ...(isLive && prepared.isLive
       ? { isLive: true, strategy: prepared.strategy }
       : { isLive: false }),
-    ...((hasLatentBranch || isClosing) &&
-      children.length > 0 && {
-        equationChildren: children,
+    ...(assembly && (hasLatentBranch || isClosing) &&
+      childCount > 0 && {
+        equationChildren: assembly.children,
       }),
     ...(isClosing && { isClosing: true }),
     ...(terminalSource && { terminalSource }),
@@ -389,7 +404,7 @@ export const projectField = (
       opening: { source, load: load ?? { scopes: [], anchors: [] } },
     }),
     ...(parent?.openingLoad && { openingLoad: parent.openingLoad }),
-    ...(composesClosure && { closureValue: value }),
+    ...(composesClosure && { closureValue: assembly ? assembly.value : accepted }),
     hasChildLayout: hasBranch && !isOpaque,
     canEditArray:
       types.includes('array') &&
@@ -411,10 +426,7 @@ export const projectField = (
         : undefined,
     isDormantLayout: layouts.every((layout) => layout.isDormantLayout),
     rank,
-    isRequired:
-      template.kind !== 'virtual' &&
-      name !== undefined &&
-      parent?.requiredNames?.includes(name) === true,
+    isRequired: isRequiredChild(template, name, parent?.requiredNames),
     declarations,
     selected,
     facets,
@@ -424,6 +436,7 @@ export const projectField = (
         ? { rule: defaultRule, target: defaultTarget }
         : undefined,
     source,
+    ...(alternateSources && { candidateSources: alternateSources }),
     types,
     hasTypeConflict: prepared.hasTypeConflict,
     effective,
@@ -442,25 +455,108 @@ export const projectField = (
       ),
     held: terminalSource ? terminalSource.value : held,
     schemaPath: template.schemaPath,
-    ...(input.load &&
-      !isOpaque &&
-      input.blueprint.capabilities.hasDerive &&
-      children.length && {
-        loadChildren: new Map(
-          children.flatMap((child) => {
-            const token = child.source.path.at(-1);
-            return token === undefined || child.template.kind === 'virtual'
-              ? []
-              : [[token, child] as const];
-          }),
-        ),
-      }),
-    children: isOpaque
-      ? EMPTY_ARRAY
-      : isObjectBranch
-        ? readVirtualTuples(children)
-        : children,
-    value,
-    output,
-  });
+    ...(assembly?.loadChildren && { loadChildren: assembly.loadChildren }),
+    children: EMPTY_ARRAY,
+    value: assembly ? undefined : accepted,
+    output: !assembly && isLive ? projectValue(accepted, choices, pointer === '') : undefined,
+  };
+  const projected = bindProjectedSchema(facts, assembly);
+  state.journal?.computed.add(pointer);
+  const { isBranchless, hasDerive } = input.blueprint.capabilities;
+  const canRepair = (hasDerive || !isBranchless) && isLive && !isOpaque && !isDeferred &&
+    !isSuppliedByFormula && !transition && !opens && !composesClosure &&
+    (isObjectBranch || isArrayBranch);
+  const replayChildren = canRepair && contributions
+    ? reused && pageBranch
+      ? patchReplayChildren(pageBranch.range.branch.replayChildren, contributions, reused.changed, recipes)
+      : indexReplayChildren(childrenAtRoutes, recipes)
+    : EMPTY_REPLAY_POSITIONS;
+  const hasLatent = !!facts.equationChildren;
+  const priorProof = replayedPages?.range.branch;
+  const frontier = contributions
+    ? (contributions.has(ChildFrontier.Array) ? ChildFrontier.Array : 0) |
+      (contributions.has(ChildFrontier.Recursive) ? ChildFrontier.Recursive : 0) |
+      (contributions.has(ChildFrontier.Trimmed) ? ChildFrontier.Trimmed : 0) |
+      (contributions.has(ChildFrontier.Default) ? ChildFrontier.Default : 0) |
+      (contributions.has(ChildFrontier.Loaded) ? ChildFrontier.Loaded : 0) |
+      (contributions.has(ChildFrontier.VirtualTuple) ? ChildFrontier.VirtualTuple : 0)
+    : 0;
+  const hasTransientInputs = !usesInstalledSources || isSuppliedByFormula || !!transition ||
+    !!priorOpening || !!terminalInput || !!parent?.openingLoad || isClosing ||
+    composesClosure || isProvidedRecursivePlace;
+  const branchProof = checkpointPosition && childBindings && childCount
+    ? priorProof && priorProof.ancestors === childBindings.owner.ancestors &&
+        priorProof.replayChildren === replayChildren && priorProof.frontier === frontier &&
+        priorProof.hasTransientInputs === hasTransientInputs
+      ? priorProof
+      : {
+          layouts: layouts.map(({ template, isLive, declarations }) =>
+            ({ template, isLive, declarations: declarations.map(readDeclarationBinding) })),
+          shape: childBindings.shape,
+          requiredNames: childBindings.owner.requiredNames,
+          ancestors: childBindings.owner.ancestors,
+          replayChildren,
+          frontier,
+          hasTransientInputs,
+        }
+    : undefined;
+  if (checkpointPosition)
+    state.checkpoint?.record(projected, installedSource, {
+      placed,
+      children: placed ? undefined : childrenAtRoutes,
+      isOpaque,
+      hasLatent,
+      position: checkpointPosition,
+      branch: branchProof,
+      replayed: replayedPages,
+      ordinal: position?.ordinal ?? -1,
+    });
+  if (previousPages && checkpointPosition && state.checkpoint &&
+    !state.checkpoint.hasSameGeometry(projected, checkpointPosition, replayedPages !== undefined))
+    candidate?.markGeometryEdit();
+  if (isBranchless && !hasDerive) return projected;
+  const gateKeys = () =>
+    isBranchless
+      ? undefined
+      : readProjectionGateKeys(
+          state,
+          pointer,
+          layouts.map(({ declarations }) => declarations),
+        );
+  if (canRepair && assembly && contributions)
+    recipes.set(projected, {
+      gateKeys: gateKeys(),
+      branch: {
+        facts,
+        contributions,
+        entries: assembly.entries,
+        objectRoutes: assembly.object?.routes,
+        arrayRoutes: assembly.arrayRoutes,
+        loadRoutes: assembly.loadRoutes,
+        objectInput: object,
+        replayChildren,
+        choices,
+        readHeld,
+        kind: isObjectBranch ? 'object' : 'array',
+        inputLength: array?.length,
+        retainedCount,
+        load,
+      },
+    });
+  if (
+    childCount === 0 &&
+    !hasLatentBranch &&
+    !isObjectBranch &&
+    !isArrayBranch &&
+    !opens &&
+    !terminalSource &&
+    !transition &&
+    (held === null || (typeof held !== 'object' && typeof held !== 'function')) &&
+    (raw === null || (typeof raw !== 'object' && typeof raw !== 'function'))
+  )
+    recipes.set(projected, {
+      gateKeys: gateKeys(),
+      isStableLeaf: true,
+    });
+  return projected;
 };

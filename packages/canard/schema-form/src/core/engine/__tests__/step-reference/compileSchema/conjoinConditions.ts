@@ -13,10 +13,12 @@ export function conjoinConditions(
   depth: number,
 ): Expression {
   const paths: string[] = [];
+  const wholeHostInputs: number[] = [];
   const predicates = bind(conditions);
   return {
     schemaPath: conditions.at(-1)?.schemaPath,
     paths,
+    wholeHostInputs,
     run: (values, evaluate) => predicates.every((run) => run(values, evaluate)),
   };
 
@@ -35,6 +37,8 @@ export function conjoinConditions(
       const offset = paths.length;
       for (const path of clause.expression.paths)
         paths.push(rebaseRead(path, depth - clause.depth));
+      if (clause.kind === 'if' && clause.expression.wholeHostInputs)
+        wholeHostInputs.push(offset);
       const end = paths.length;
       const prerequisite = clause.appliesWhen && bind(clause.appliesWhen);
       return (values, evaluate) => {

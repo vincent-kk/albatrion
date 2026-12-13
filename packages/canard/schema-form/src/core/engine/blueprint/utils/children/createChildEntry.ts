@@ -21,7 +21,7 @@ export const createChildEntry = (
   hostPath: string,
   schemaPath: string,
 ): BlueprintChildEntry => {
-  const declarations: PropertyDeclaration[] = [];
+  const declarations = new Array<PropertyDeclaration>(child.declarations.length);
   for (let index = 0; index < child.declarations.length; index++) {
     const declaration = child.declarations[index];
     const binding = {
@@ -42,7 +42,7 @@ export const createChildEntry = (
       Object.freeze(binding.gates);
       Object.freeze(binding);
     }
-    declarations.push(binding);
+    declarations[index] = binding;
   }
   const entry = { name, node: child, hostPath, declarations };
   if (process.env.NODE_ENV !== 'production') {

@@ -66,6 +66,7 @@ export const bindGate = (
     expression,
     reads,
     rawTarget,
+    ...(gate.kind === 'if' && ifNames === undefined && rawTarget === host && { readsStoredHost: true as const }),
     ifNames,
     declaration,
     prerequisites,

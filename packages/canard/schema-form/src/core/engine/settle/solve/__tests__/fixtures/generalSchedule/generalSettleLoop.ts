@@ -1,0 +1,69 @@
+import { sameModelValue } from '../../../../utils/readings/sameModelValue';
+import type { Equation } from '../frozenSolve/types/equation';
+import type { LayoutLoops } from './generalLayoutLoops';
+import type { LoopCharge } from '../../../types/loopCharge';
+import type { ProjectedField } from '../../../types/projectedField';
+import type { ProjectionState } from '../../../types/projectionState';
+import { projectField } from '../frozenSolve/utils/projection/projectField';
+import { settleComponent } from '../frozenSolve/utils/graph/settleComponent';
+import { generalReadLoopFacts } from './generalReadLoopFacts';
+
+/**
+ * Complete one loop after its predecessors, using only evidence from the adjacent layout.
+ * @param state - Current canonical registers and fixed Solve inputs
+ * @param root - Canonical projection with predecessor registers already applied
+ * @param members - Ordered equations of this loop
+ * @param topology - Stable occurrence keys and direct incoming edges of those members
+ * @param layout - Provisional bound tree including every alternative
+ * @param trimmed - Potentially trimming arrays in this layout
+ * @param loops - Completed loops of the preceding and current layouts
+ * @param budget - Counts already spent in this Solve
+ * @returns The completed or diagnostic projection and new evaluation facts
+ */
+export function generalSettleLoop(
+  state: ProjectionState,
+  root: ProjectedField,
+  members: readonly Equation[],
+  topology: readonly unknown[],
+  layout: ProjectedField,
+  trimmed: readonly string[],
+  loops: LayoutLoops,
+  budget: Map<string, LoopCharge>,
+): ReturnType<typeof settleComponent> {
+  const inputs = members.map((member) =>
+    generalReadLoopFacts(state, member, root, layout, trimmed),
+  );
+  const previous = loops.previous.find((entry) =>
+    sameModelValue(entry.topology, topology, true),
+  );
+  if (previous && sameModelValue(previous.inputs, inputs, true)) {
+    for (const [index, member] of members.entries()) {
+      const { decision, computed } = previous.registers[index];
+      if (member.kind === 'gate' && decision !== undefined)
+        state.decisions.set(member.rule.key, decision);
+      if (member.kind === 'derived' && computed)
+        state.computed.set(member.rule.source.slot, computed);
+    }
+    loops.completed.push(previous);
+    return {
+      root: projectField(state, state.input.blueprint.root, []),
+      facts: new Map(),
+      exhausted: false,
+    };
+  }
+  const result = settleComponent(state, root, members, budget);
+  if (!result.exhausted)
+    loops.completed.push({
+      topology,
+      inputs,
+      registers: members.map((member) => {
+        if (member.kind === 'gate')
+          return { decision: state.decisions.get(member.rule.key) };
+        const computed = state.computed.get(member.rule.source.slot);
+        return computed?.key.declaration === member.rule.expression.schemaPath
+          ? { computed }
+          : {};
+      }),
+    });
+  return result;
+}

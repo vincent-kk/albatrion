@@ -1,6 +1,6 @@
 import type { DerivedResult } from './derivedResult';
 import type { Equation } from './equation';
-import type { EquationFact } from './equationFact';
+import type { EquationFact, EquationOccurrence } from './equationFact';
 import type { ProjectedField } from './projectedField';
 import type {
   RecursiveAdmission,
@@ -31,4 +31,12 @@ export interface EquationResult {
   readonly lineageFailure?: readonly RefusedRecursiveDemand[];
   /** Members of components that did not stabilize. */
   readonly exhausted: readonly Equation[];
+}
+
+/** Production layout result that exposes a compact immutable graph to readiness. */
+export interface LayoutEquationResult extends EquationResult {
+  /** Occurrences this layout reached and found applying to nothing; an earlier outcome of theirs does not stand. */
+  readonly withdrawn: readonly EquationOccurrence[];
+  /** Graph data used independently of working registers and the projection. */
+  readonly defaultGraph: Pick<EquationResult, 'equations' | 'edges' | 'trimmed'>;
 }
