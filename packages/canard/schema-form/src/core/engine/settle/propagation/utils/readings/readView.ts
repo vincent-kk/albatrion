@@ -1,3 +1,5 @@
+import { EMPTY_STRING } from '@/schema-form/constants/textDelimiters';
+
 import { ARRAY, OBJECT } from '../../constants/occurrenceKinds';
 import type { Form } from '../../types/form';
 import { isEmptyOutput } from '../values/isEmptyOutput';
@@ -15,6 +17,6 @@ export function readView(form: Form, id: number, value: unknown): unknown {
   if (up < 0 || value === undefined) return value;
   const kind = form.kind[up];
   if (kind === OBJECT) return isEmptyOutput(value) ? undefined : value;
-  if (kind === ARRAY) return value === '' ? null : value;
+  if (kind === ARRAY) return value === EMPTY_STRING ? null : value;
   return value;
 }

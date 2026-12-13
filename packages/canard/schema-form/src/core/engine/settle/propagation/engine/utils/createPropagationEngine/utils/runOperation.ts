@@ -1,4 +1,12 @@
 import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
+import {
+  INTERACTION_RESET_SCOPE_FORM,
+  LOAD_SCOPE_FORM_RESET,
+  OPERATION_KIND_ARRAY,
+  OPERATION_KIND_CONTEXT,
+  OPERATION_KIND_LOAD,
+  OPERATION_KIND_RESET,
+} from '@/schema-form/core/engine/settle/constants/operation';
 
 import type {
   OperationInput,
@@ -18,6 +26,10 @@ import {
 import type { EngineState } from '../../../../types/engineState';
 import type { OperationScope } from '../../../../types/operationScope';
 import type { VerbEffect } from '../../../../types/verbEffect';
+import {
+  ENTERING_KIND_ARRIVAL,
+  ENTERING_KIND_RELOAD,
+} from '../../../constants/operationScope';
 import { appendOperationReports } from './appendOperationReports';
 import { collectChanged } from './collectChanged';
 import { admitSubtree } from './lifetimes/admitSubtree';
@@ -62,7 +74,7 @@ export function runOperation(
   const manual = services.disableAutomaticWrites;
   state.compiled.failures.causes = undefined;
   const form = state.form;
-  if (!form || (form.operation === 0 && input.kind === 'load'))
+  if (!form || (form.operation === 0 && input.kind === OPERATION_KIND_LOAD))
     return mountForm(state, input, manual);
   form.unsetOnInactive = services.unsetOnInactive;
   state.childLayouts?.clear();
@@ -79,11 +91,11 @@ export function runOperation(
   let loadScope = -1;
   let isWrite = false;
   let commits = false;
-  if (input.kind === 'load') {
+  if (input.kind === OPERATION_KIND_LOAD) {
     savePreviousOriginals(form);
     if (input.context !== undefined) state.context = input.context;
-    if (input.scope === 'formReset')
-      interactionResets = { scope: 'form', refs: listSubtreeRefs(state, 0) };
+    if (input.scope === LOAD_SCOPE_FORM_RESET)
+      interactionResets = { scope: INTERACTION_RESET_SCOPE_FORM, refs: listSubtreeRefs(state, 0) };
     load(
       form,
       input.value,
@@ -92,11 +104,11 @@ export function runOperation(
     );
     loadScope = 0;
     departures = diffLifetimes(state, form, 0, began);
-  } else if (input.kind === 'context') {
+  } else if (input.kind === OPERATION_KIND_CONTEXT) {
     state.context = input.value;
     setContext(form, { [$.Context]: input.value }, manual);
     commits = form.operation !== before;
-  } else if (input.kind === 'reset') {
+  } else if (input.kind === OPERATION_KIND_RESET) {
     savePreviousOriginals(form);
     interactionResets = {
       scope: 'subtree',
@@ -105,7 +117,7 @@ export function runOperation(
     resetSubtree(form, target, manual);
     loadScope = target;
     departures = diffLifetimes(state, form, target, began);
-  } else if (input.kind === 'array') {
+  } else if (input.kind === OPERATION_KIND_ARRAY) {
     isWrite = true;
     verb = runArrayVerb(state, form, input, target, manual, touches, began);
     departures = verb.departures;
@@ -147,9 +159,9 @@ export function runOperation(
   return {
     candidates: orderByLayout(form, began, changed),
     entering: isArrival
-      ? 'arrival'
-      : input.kind === 'load'
-        ? 'reload'
+      ? ENTERING_KIND_ARRIVAL
+      : input.kind === OPERATION_KIND_LOAD
+        ? ENTERING_KIND_RELOAD
         : undefined,
     loadScope,
     target: target < 0 ? 0 : target,

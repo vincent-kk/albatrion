@@ -1,3 +1,5 @@
+import { FORM_ERROR_ORIGIN_VALIDATE } from '@/schema-form/constants/formError';
+
 import { FieldNodeEventType, queueNonSettleEvent } from '../../../record';
 import type { FieldNodeRecord } from '../../../record';
 import type { ValidationIssue } from '../../../validation';
@@ -40,5 +42,5 @@ export const deliverValidationWave = <Self extends FieldNodeRecord<Self>>(
       issues,
     );
   runtime.hasValidationListChanged = undefined;
-  flushQueuedEvents(node.rootNode, false, 'validate');
+  flushQueuedEvents(node.rootNode, false, FORM_ERROR_ORIGIN_VALIDATE);
 };

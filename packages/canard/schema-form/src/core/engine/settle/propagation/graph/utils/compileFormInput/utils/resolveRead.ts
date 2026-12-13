@@ -1,6 +1,13 @@
+import {
+  READ_INPUT_CLIMB_STEPS_KEY,
+  READ_INPUT_FROM_ROOT_KEY,
+} from '@/schema-form/core/engine/settle/propagation/constants/admission';
+
 import type { ReadInput } from '../../../../../types/engineContract/formInput';
 import { ARRAY } from '../../../../constants/occurrenceKinds';
 import type { CompileUnit } from '../../../../types/compileUnit';
+import { REFUSAL_DEPENDENCY } from '../../../constants/compileRefusal';
+import { READ_INPUT_CONTEXT_KEY } from '../../../constants/gateCondition';
 import { bindOuterRead } from './resolveRead/utils/bindOuterRead';
 import { bindRecursiveRead } from './resolveRead/utils/bindRecursiveRead';
 import { readDeclaredLeaf } from './resolveRead/utils/readDeclaredLeaf';
@@ -31,18 +38,18 @@ export function resolveRead(
 ): number | string {
   let at = host;
   let owner = unit;
-  const isAbsolute = 'context' in read || 'fromRoot' in read;
+  const isAbsolute = READ_INPUT_CONTEXT_KEY in read || READ_INPUT_FROM_ROOT_KEY in read;
   if (isAbsolute) {
     while (owner.parent) owner = owner.parent;
-    at = 'context' in read ? contextSlot : 0;
+    at = READ_INPUT_CONTEXT_KEY in read ? contextSlot : 0;
   }
-  if ('context' in read)
+  if (READ_INPUT_CONTEXT_KEY in read)
     return owner === unit ? at : bindOuterRead(unit, owner, at, true);
-  if ('climbSteps' in read) [owner, at] = climb(unit, read.climbSteps, host);
+  if (READ_INPUT_CLIMB_STEPS_KEY in read) [owner, at] = climb(unit, read.climbSteps, host);
   const steps = read.steps;
   for (let stepIndex = 0; stepIndex < steps.length; stepIndex++) {
     const step = steps[stepIndex];
-    if (at < 0) return 'dependency';
+    if (at < 0) return REFUSAL_DEPENDENCY;
     if (
       !readGate &&
       owner.graph.propertyRegions?.has(at) &&
@@ -56,9 +63,9 @@ export function resolveRead(
     at = child;
   }
   if (at >= 0 && readGate) at = owner.graph.ownGate[at];
-  if (at < 0) return 'dependency';
+  if (at < 0) return REFUSAL_DEPENDENCY;
   if (owner === unit) return at;
-  if (unit.ungatedReferences && 'climbSteps' in read)
+  if (unit.ungatedReferences && READ_INPUT_CLIMB_STEPS_KEY in read)
     return bindRecursiveRead(unit.graph, { host, read });
   return bindOuterRead(unit, owner, at, isAbsolute);
 }

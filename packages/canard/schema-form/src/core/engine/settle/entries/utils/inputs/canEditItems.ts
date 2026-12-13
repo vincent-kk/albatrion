@@ -1,3 +1,8 @@
+import {
+  SCHEMA_TYPE_ARRAY,
+  SCHEMA_TYPE_OBJECT,
+} from '@/schema-form/constants/jsonSchemaTypes';
+
 import type { Reading } from '../../../types/engineContract/formEngine';
 
 /**
@@ -8,5 +13,5 @@ import type { Reading } from '../../../types/engineContract/formEngine';
  * @returns Whether the verb runs; false refuses it with the form unchanged.
  */
 export function canEditItems(reading: Reading): boolean {
-  return reading.kinds.includes('array') && (reading.childRefs !== null || !reading.kinds.includes('object'));
+  return reading.kinds.includes(SCHEMA_TYPE_ARRAY) && (reading.childRefs !== null || !reading.kinds.includes(SCHEMA_TYPE_OBJECT));
 }

@@ -1,3 +1,5 @@
+import { EMPTY_STRING } from '@/schema-form/constants/textDelimiters';
+
 /** Decimal radix node; lengths keep numeric order separate from lexical order. */
 interface NumericNode {
   children: Map<string, NumericNode>;
@@ -52,10 +54,10 @@ export class NumericPathIndex {
 
   /** Visit only slots at or above the new array length. */
   *tail(count: number): IterableIterator<string> {
-    const lower = '' + count;
+    const lower = EMPTY_STRING + count;
     for (const [length, root] of this.lengths) {
       if (length < lower.length) continue;
-      const pending = [{ node: root, prefix: '' }];
+      const pending = [{ node: root, prefix: EMPTY_STRING }];
       while (pending.length) {
         const { node, prefix } = pending.pop()!;
         if (node.path !== undefined) yield node.path;

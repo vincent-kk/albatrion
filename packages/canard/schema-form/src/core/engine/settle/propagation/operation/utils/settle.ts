@@ -1,3 +1,7 @@
+import {
+  OPERATION_REPORT_BUDGET,
+} from '@/schema-form/core/engine/settle/constants/outcome';
+
 import { markReportSource } from '../../utils/reports/markReportSource';
 import { selectCheckpoint } from '../../commit';
 import { react } from '../../react';
@@ -47,7 +51,7 @@ export function settle(form: Form, loadScope?: readonly number[]) {
     }
   }
   if (form.error !== null) {
-    markReportSource(form, 'budget');
+    markReportSource(form, OPERATION_REPORT_BUDGET);
     selectCheckpoint(form, firstFailed, firstMark, firstLength);
     restoreInjectionObservations(form, firstFailed ? undefined : observations);
   }

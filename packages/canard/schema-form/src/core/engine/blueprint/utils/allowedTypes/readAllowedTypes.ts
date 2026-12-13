@@ -2,6 +2,16 @@ import { isArray } from '@winglet/common-utils/filter';
 
 import type { Optional } from '@aileron/declare';
 
+import {
+  SCHEMA_TYPE_ARRAY,
+  SCHEMA_TYPE_BOOLEAN,
+  SCHEMA_TYPE_INTEGER,
+  SCHEMA_TYPE_NULL,
+  SCHEMA_TYPE_NUMBER,
+  SCHEMA_TYPE_OBJECT,
+  SCHEMA_TYPE_STRING,
+} from '@/schema-form/constants/jsonSchemaTypes';
+
 import { FormErrorCode } from '../../../../../errors';
 import { unionAllowedTypes } from '../../../utils/nodeIdentity/unionAllowedTypes';
 import type { BlueprintOptions } from '../../types/blueprint';
@@ -34,19 +44,19 @@ export const readAllowedTypes = (
       options,
     );
   const result = [...values];
-  if (schema.nullable === true && !result.includes('null')) result.push('null');
+  if (schema.nullable === true && !result.includes(SCHEMA_TYPE_NULL)) result.push(SCHEMA_TYPE_NULL);
   return unionAllowedTypes([result]);
 };
 
 /** Explicit JSON Schema type names accepted by the form grammar. */
 const TYPE_NAMES: readonly unknown[] = [
-  'string',
-  'number',
-  'integer',
-  'boolean',
-  'null',
-  'object',
-  'array',
+  SCHEMA_TYPE_STRING,
+  SCHEMA_TYPE_NUMBER,
+  SCHEMA_TYPE_INTEGER,
+  SCHEMA_TYPE_BOOLEAN,
+  SCHEMA_TYPE_NULL,
+  SCHEMA_TYPE_OBJECT,
+  SCHEMA_TYPE_ARRAY,
 ];
 
 /**

@@ -1,5 +1,9 @@
 import { isPlainObject } from '@winglet/common-utils/filter';
 
+import {
+  DECLARATION_SCOPE_FRAGMENT,
+} from '@/schema-form/core/engine/constants/declaration';
+
 import type { ReferenceContext } from '../../../types/analysis';
 import type { BlueprintNode, StoredSourceAddress } from '../../../types/node';
 import { createReferenceResolver } from '../references/createReferenceResolver';
@@ -26,7 +30,7 @@ export function createOpaqueSourceLayout(
   let root: StoredSourceAddress | undefined;
   return () => (root ??= buildOpaqueSourceAddress(
     host.declarations.flatMap(({ schema, schemaPath, scope }) =>
-      isPlainObject(schema) ? [{ schema, path: schemaPath, isFragment: scope === 'fragment' }] : [],
+      isPlainObject(schema) ? [{ schema, path: schemaPath, isFragment: scope === DECLARATION_SCOPE_FRAGMENT }] : [],
     ),
     analysis,
   ));

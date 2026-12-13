@@ -1,3 +1,7 @@
+import {
+  WRITE_MODE_MERGE,
+} from '@/schema-form/core/engine/settle/constants/operation';
+
 import type { Form } from '../../../types/form';
 import { copyDeclaredInput } from './copyInput/copyDeclaredInput';
 
@@ -21,5 +25,5 @@ export function copyInput(
   mode: 'write' | 'merge' = 'write',
 ): unknown {
   if (value === null || typeof value !== 'object') return value;
-  return copyDeclaredInput(form.template[id], form.local[id], value, path, mode === 'merge');
+  return copyDeclaredInput(form.template[id], form.local[id], value, path, mode === WRITE_MODE_MERGE);
 }

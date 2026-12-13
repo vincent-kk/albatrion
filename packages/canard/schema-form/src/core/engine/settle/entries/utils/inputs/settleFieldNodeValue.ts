@@ -1,6 +1,13 @@
+import {
+  OPERATION_KIND_UPDATE,
+  WRITE_MODE_MERGE,
+  WRITE_ORIGIN_INPUT,
+} from '@/schema-form/core/engine/settle/constants/operation';
+
 import type { FieldNodeInputLifetime, FieldNodeRecord } from '../../../../record';
 import { FieldNodeWriteKind } from '../../../../types/value';
 import type { WriteOption } from '../../../../types/value';
+import type { OperationInput } from '../../../types/engineContract/formEngine';
 import { readEngineBinding } from '../state/readEngineBinding';
 import { runEngineOperation } from '../state/runEngineOperation';
 import { isAutomaticOff } from './isAutomaticOff';
@@ -25,17 +32,18 @@ export function settleFieldNodeValue<Self extends FieldNodeRecord<Self>>(node: S
   const state = readEngineBinding(node.rootNode);
   const target = state.binding.refs.get(node);
   if (target === undefined) return;
-  const mode: 'merge' | 'replace' = isMergeWrite(option) ? 'merge' : 'replace';
+  const mode: 'merge' | 'replace' = isMergeWrite(option) ? WRITE_MODE_MERGE : 'replace';
   const root = node.rootNode;
-  const origin = kind === FieldNodeWriteKind.Input ? 'input' as const : 'call' as const;
-  const operation = typeof input === 'function'
-    ? { kind: 'update' as const, target, update: (value: unknown): unknown => {
+  const origin: 'input' | 'call' =
+    kind === FieldNodeWriteKind.Input ? WRITE_ORIGIN_INPUT : 'call';
+  const operation: OperationInput = typeof input === 'function'
+    ? { kind: OPERATION_KIND_UPDATE, target, update: (value: unknown): unknown => {
       const wasDisposed = root.isDisposed;
       const result: unknown = input(value);
       if (!wasDisposed && root.isDisposed) throw RETIRED_UPDATER;
       return result;
     }, mode, origin }
-    : { kind: 'write' as const, target, value: input, mode, origin };
+    : { kind: 'write', target, value: input, mode, origin };
   try {
     runEngineOperation(state, node, operation, kind, isAutomaticOff(option, root), lifetime);
   } catch (error) {

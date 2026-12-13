@@ -1,3 +1,7 @@
+import {
+  EDGE_KIND_PROPERTY,
+} from '@/schema-form/core/engine/constants/edgeKind';
+
 import type { EdgeInput } from '../../../../../types/engineContract/formInput';
 import { readBindingDeclaration } from './readBindingDeclaration';
 
@@ -32,7 +36,7 @@ export function readFormAdmissionFeatures(root: EdgeInput): FormAdmissionFeature
     if (active.has(binding)) {
       features.hasReference = true;
       features.hasRecursiveReference = true;
-      if (edge.kind === 'property') features.recursiveProperties.add(declaration);
+      if (edge.kind === EDGE_KIND_PROPERTY) features.recursiveProperties.add(declaration);
       return;
     }
     if (visited.has(edge)) return;

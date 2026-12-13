@@ -1,3 +1,7 @@
+import {
+  ARRAY_METHOD_UPDATE,
+} from '@/schema-form/core/engine/constants/arrayMethod';
+
 import type { FieldNodeRecord } from '../../../record';
 import { settleFieldNodeItems } from '../../../settle';
 import { captureChainError } from '../chain/captureChainError';
@@ -21,7 +25,7 @@ export const dispatchUpdate = <Self extends FieldNodeRecord<Self>>(
   if (refuseDetachedWrite(node)) return;
   if (!enterFieldNodeChain(node)) return;
   try {
-    return settleFieldNodeItems(node, { kind: 'update', index, value });
+    return settleFieldNodeItems(node, { kind: ARRAY_METHOD_UPDATE, index, value });
   } catch (error) {
     if (node.rootNode.runtime.batchDepth) throw error;
     captureChainError(node.rootNode.runtime, error);

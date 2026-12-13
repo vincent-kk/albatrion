@@ -1,3 +1,9 @@
+import {
+  OPERATION_REPORT_VALUE_REFUSED,
+  OUTCOME_BOUNDARY_NONE,
+  OUTCOME_KIND_SETTLED,
+} from '@/schema-form/core/engine/settle/constants/outcome';
+
 import type { FieldNodeInputLifetime, FieldNodeRecord } from '../../../../record';
 import type { FieldNodeWriteKind } from '../../../../types/value';
 import type { FormEngine, OperationInput } from '../../../types/engineContract/formEngine';
@@ -21,8 +27,8 @@ import { openOutcomeScope } from './utils/openOutcomeScope';
  * @throws The operation's unclaimed failures; Error for an outcome kind outside the compiled scope
  */
 export function publishOperationOutcome<Self extends FieldNodeRecord<Self>>(target: Self, engine: FormEngine, input: OperationInput, outcome: OperationOutcome, binding: RecordBinding<Self>, kind: FieldNodeWriteKind, lifetime?: FieldNodeInputLifetime): void {
-  if (outcome.kind !== 'settled') throw new Error(`unsupported: outcome ${outcome.kind}`);
+  if (outcome.kind !== OUTCOME_KIND_SETTLED) throw new Error(`unsupported: outcome ${outcome.kind}`);
   const scope = openOutcomeScope(target, engine, input, outcome, binding, kind, lifetime);
-  const isUnchanged = outcome.boundary === 'none' && outcome.reports.every(({ kind: report }) => report === 'valueRefused');
+  const isUnchanged = outcome.boundary === OUTCOME_BOUNDARY_NONE && outcome.reports.every(({ kind: report }) => report === OPERATION_REPORT_VALUE_REFUSED);
   for (const step of isUnchanged ? UNCHANGED_OUTCOME_STEPS : OUTCOME_STEPS) step.publish(scope);
 }

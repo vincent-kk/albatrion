@@ -1,5 +1,9 @@
 import { isArray } from '@winglet/common-utils/filter';
 
+import {
+  DESCRIPTOR_VALUE_KEY,
+} from '@/schema-form/core/engine/settle/constants/conditions';
+
 import type { BlueprintNode } from '../../../blueprint';
 import type { FieldPath } from '../../types/address';
 import type { ModelLeaf, ModelValue } from '../../types/modelData';
@@ -90,7 +94,7 @@ export function copyCallerInput(
     const descriptor = Object.getOwnPropertyDescriptor(frame.source, key);
     if (!descriptor) continue;
     const read =
-      'value' in descriptor
+      DESCRIPTOR_VALUE_KEY in descriptor
         ? descriptor.value
         : descriptor.get?.call(frame.source);
     const list = isArray(frame.copy);

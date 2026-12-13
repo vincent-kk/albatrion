@@ -1,3 +1,11 @@
+import { FORM_ERROR_LEVEL_WARNING } from '@/schema-form/constants/formError';
+
+import { GATE_KIND_IF } from '@/schema-form/core/constants/gateKind';
+
+import {
+  CHAIN_OCCURRENCE_RECORD,
+} from '@/schema-form/core/engine/constants/chain';
+
 import { FormWarningCode } from '../../../../../errors';
 import type { PendingFormErrorRecord } from '../../../../../errors';
 import type { FieldNodeRecord } from '../../../record';
@@ -25,11 +33,11 @@ export const queueConditionalSchemaWarning = <
     return;
   const gate = runtime.blueprint.fragments
     .flatMap(({ gates }) => gates)
-    .find(({ kind }) => kind === 'if');
+    .find(({ kind }) => kind === GATE_KIND_IF);
   if (!gate) return;
   (runtime.warningKeys ??= new Set()).add(code);
   const record: PendingFormErrorRecord = {
-    level: 'warning',
+    level: FORM_ERROR_LEVEL_WARNING,
     code,
     message: 'Conditional schema is inactive without a validator',
     schemaPath: gate.schemaPath,
@@ -37,5 +45,5 @@ export const queueConditionalSchemaWarning = <
   const records: PendingWarningRecords = (runtime.pendingWarningRecords ??=
     new Map());
   records.set(code, record);
-  runtime.chainOccurrences?.push({ kind: 'record', record });
+  runtime.chainOccurrences?.push({ kind: CHAIN_OCCURRENCE_RECORD, record });
 };

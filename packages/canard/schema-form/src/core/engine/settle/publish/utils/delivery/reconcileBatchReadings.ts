@@ -1,3 +1,5 @@
+import { NODE_TYPE_VIRTUAL } from '@/schema-form/constants/fieldNodeTypes';
+
 import { FieldNodeEventType } from '../../../../record';
 import type { FieldNodeRecord, Publication } from '../../../../record';
 import { getLoadValue } from '../readings/getLoadValue';
@@ -31,7 +33,7 @@ export function reconcileBatchReadings<Self extends FieldNodeRecord<Self>>(
     if (
       node.isDetached ||
       node.__isDeliveryInitialized__ ||
-      node.behavior.type === 'virtual'
+      node.behavior.type === NODE_TYPE_VIRTUAL
     )
       continue;
     const previous = getLoadValue(

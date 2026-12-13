@@ -1,3 +1,5 @@
+import { CONTROL_KEY } from '@/schema-form/core/engine/constants/controlKey';
+
 import { K_ARRAY, K_NULL, K_OBJECT } from '../../../../../utils/kinds/kindBits';
 
 import { LEAF } from '../../../../constants/occurrenceKinds';
@@ -35,7 +37,7 @@ export function bindInjectionDeclarations(root: Graph, facts: ReadonlyMap<Graph,
     const site = rules.get(local) ?? [];
     if (!site.length) rules.set(local, site);
     const callback = contribution.injectTo!;
-    site.push({ rank, callback, declaration: { schemaPath: callback.schemaPath, kind: 'injectTo' } });
+    site.push({ rank, callback, declaration: { schemaPath: callback.schemaPath, kind: CONTROL_KEY.injectTo } });
   });
   if (sites.length) {
     root.injectionFacts = facts;

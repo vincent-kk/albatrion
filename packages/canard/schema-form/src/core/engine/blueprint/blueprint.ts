@@ -1,4 +1,8 @@
 import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
+import {
+  DECLARATION_CONTEXT_CONJUNCTION,
+  DECLARATION_ROLE_DECLARATION,
+} from '@/schema-form/core/engine/constants/declaration';
 
 import { buildNodes } from './buildNodes';
 import { collectBlueprintWarnings } from './collectBlueprintWarnings';
@@ -64,8 +68,8 @@ export const blueprint = (
       {
         schema,
         schemaPath: $.Fragment,
-        context: 'conjunction',
-        role: 'declaration',
+        context: DECLARATION_CONTEXT_CONJUNCTION,
+        role: DECLARATION_ROLE_DECLARATION,
         gates: [],
         order: [],
       },

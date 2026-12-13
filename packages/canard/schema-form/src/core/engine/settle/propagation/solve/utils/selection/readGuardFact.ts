@@ -1,3 +1,7 @@
+import {
+  GUARD_CONDITION_KEY,
+} from '@/schema-form/core/engine/settle/constants/conditions';
+
 import { OBJECT } from '../../../constants/occurrenceKinds';
 import { findLiveTwin } from '../../../utils/selections/findLiveTwin';
 import { isRecord } from '../../../utils/values/isRecord';
@@ -20,7 +24,7 @@ export function readGuardFact(form: Form, instance: readonly number[], read: num
   if (gate.storedHost) return readStoredGuardHost(form, instance[gate.host], gate.storedHost);
   if (read >= 0) return readGateFact(form, instance[read], gate.rawTarget === read);
   const { condition } = gate.input;
-  if (!('guarded' in condition) || !condition.names) return undefined;
+  if (!(GUARD_CONDITION_KEY in condition) || !condition.names) return undefined;
   const host = findLiveTwin(form, instance[gate.host]);
   if (form.kind[host] !== OBJECT) return undefined;
   const source = form.stored[form.slot[host]];

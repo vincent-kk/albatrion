@@ -1,5 +1,6 @@
 import type { BlueprintGateEdge } from '../../../../blueprint';
 import type { HostInput } from '../../../types/engineContract/formInput';
+import { VIRTUAL_MEMBER_GATE_EDGE } from '../../constants/gateEdge';
 
 /**
  * Turn the frame edges from a target up to a rule's host into a climb over occurrences. A `virtual-member`
@@ -16,7 +17,7 @@ export function readHost(
   let climbSteps = 0;
   for (let index = 0; index < hostEdges.length; index++) {
     climbSteps++;
-    if (hostEdges[index] !== 'virtual-member') continue;
+    if (hostEdges[index] !== VIRTUAL_MEMBER_GATE_EDGE) continue;
     if (index === hostEdges.length - 1) {
       if (group === undefined)
         throw new Error('A gate hosted at a virtual group needs the group name');

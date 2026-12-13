@@ -1,7 +1,17 @@
+import {
+  OUTCOME_BOUNDARY_NONE,
+  OUTCOME_KIND_SETTLED,
+  WRITER_KIND_CALLER,
+} from '@/schema-form/core/engine/settle/constants/outcome';
+
 import type { OccurrenceRef } from '../../../../../../types/engineContract/formEngine';
 import type { MisfitNotice, Report, SettledOutcome, SourceChange } from '../../../../../../types/engineContract/operationOutcome';
 import { EMPTY_LIST } from '../../../../../constants/empty';
 import type { OperationScope } from '../../../../../types/operationScope';
+import {
+  ENTERING_KIND_ARRIVAL,
+  ENTERING_KIND_RELOAD,
+} from '../../../../constants/operationScope';
 
 /**
  * Put one operation's collected lists in the settled outcome's shape (contract `SettledOutcome`): the entering lifetimes are
@@ -32,10 +42,10 @@ export function composeSettledOutcome(
   const isNone = !entering.length && !arrivals.length && !scope.departures.length && !scope.relocations.length && !readingChanges.length
     && !sourceChanges.length && !inactiveChanges.length && !scope.commits && !scope.interactionResets;
   return {
-    kind: 'settled', boundary: isNone ? 'none' : 'final', interactionResets: scope.interactionResets,
-    departures: scope.departures, suspensions: EMPTY_LIST, arrivals: scope.entering === 'arrival' ? entering : arrivals, resumptions: EMPTY_LIST,
-    reloads: scope.entering === 'reload' ? entering : EMPTY_LIST, relocations: scope.relocations, readingChanges, inactiveChanges, sourceChanges,
-    interactionClears: EMPTY_LIST, misfitNotices, touches: isNone ? scope.touches.filter(({ writer }) => writer === 'caller') : scope.touches, reports, emission: scope.emission,
+    kind: OUTCOME_KIND_SETTLED, boundary: isNone ? OUTCOME_BOUNDARY_NONE : 'final', interactionResets: scope.interactionResets,
+    departures: scope.departures, suspensions: EMPTY_LIST, arrivals: scope.entering === ENTERING_KIND_ARRIVAL ? entering : arrivals, resumptions: EMPTY_LIST,
+    reloads: scope.entering === ENTERING_KIND_RELOAD ? entering : EMPTY_LIST, relocations: scope.relocations, readingChanges, inactiveChanges, sourceChanges,
+    interactionClears: EMPTY_LIST, misfitNotices, touches: isNone ? scope.touches.filter(({ writer }) => writer === WRITER_KIND_CALLER) : scope.touches, reports, emission: scope.emission,
     verbResult: scope.verbResult,
   };
 }

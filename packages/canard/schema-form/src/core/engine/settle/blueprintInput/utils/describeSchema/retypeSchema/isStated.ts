@@ -1,3 +1,5 @@
+import { SCHEMA_TYPE_NULL } from '@/schema-form/constants/jsonSchemaTypes';
+
 import type { SchemaTypeName } from '../../../../../blueprint';
 import { sameList } from './sameList';
 
@@ -22,7 +24,7 @@ export function isStated(
   sameType: boolean,
   usesStaticKinds: boolean,
 ): boolean {
-  const sameNullable = nullable === (schema.nullable === true || schema.type === 'null');
+  const sameNullable = nullable === (schema.nullable === true || schema.type === SCHEMA_TYPE_NULL);
   return inline ? schema.nullable === undefined && Array.isArray(schema.type) && sameList(schema.type, kinds)
     : sameType && sameNullable && (!usesStaticKinds || nullable || schema.nullable === undefined);
 }

@@ -2,7 +2,16 @@ import { primitiveArrayEqual } from '@winglet/common-utils/array';
 import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
 import { isArray } from '@winglet/common-utils/filter';
 
+import {
+  FIELD_RECORD_RUNTIME,
+} from '@/schema-form/core/engine/constants/fieldRecordProperty';
+import {
+  VALIDATION_DESTINATION_UNBOUND,
+} from '@/schema-form/core/engine/constants/validationDestination';
+
 import type { FieldNodeRecord } from '../../../record';
+import { FALSE_SCHEMA_KEYWORD } from '../../constants/schemaRouting';
+import { VALIDATION_DESTINATION_MISSING_FINAL } from '../../constants/validationDestination';
 import type { ValidationIssue } from '../../types/issue';
 import { createUnionBranchActivity } from './createUnionBranchActivity';
 import { createValidationScope } from './createValidationScope';
@@ -24,7 +33,7 @@ const isOwnedNode = <Self extends FieldNodeRecord<Self>>(
 ): candidate is Self =>
   candidate !== null &&
   typeof candidate === 'object' &&
-  Reflect.get(candidate, 'runtime') === runtime;
+  Reflect.get(candidate, FIELD_RECORD_RUNTIME) === runtime;
 
 /**
  * Replace displayed validator issues across the requested subtrees in one pass.
@@ -57,7 +66,7 @@ export const routeValidationIssues = <Self extends FieldNodeRecord<Self>>(
     const issue = issues[index];
     const path = issue.dataPath;
     const includeMissingFinalChild =
-      issue.keyword === 'false schema' && issue.rejectedKey === undefined;
+      issue.keyword === FALSE_SCHEMA_KEYWORD && issue.rejectedKey === undefined;
     const destinations = includeMissingFinalChild
       ? (falseSchemaNodesByPath ??= new Map())
       : nodesByPath;
@@ -78,11 +87,12 @@ export const routeValidationIssues = <Self extends FieldNodeRecord<Self>>(
         node,
         runtime.blueprint,
         isActive,
-        destination.kind === 'unbound' || destination.kind === 'missing-final',
+        destination.kind === VALIDATION_DESTINATION_UNBOUND ||
+        destination.kind === VALIDATION_DESTINATION_MISSING_FINAL,
       )
     )
       continue;
-    if (destination.kind === 'unbound') {
+    if (destination.kind === VALIDATION_DESTINATION_UNBOUND) {
       if (!inScope(node)) continue;
       const groups = (unboundGroups ??= new Map());
       const previous = groups.get(node);

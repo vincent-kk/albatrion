@@ -2,6 +2,9 @@ import {
   JSONPointer as $,
   resolvePointer,
 } from '@/schema-form/helpers/jsonPointer';
+import {
+  UNREGISTERED_IDENTIFIER_UNREAD,
+} from '@/schema-form/core/engine/blueprint/buildNodes/constants/schemaResource';
 
 import type { SchemaResourceIndex } from '../../../../types/references';
 
@@ -27,7 +30,8 @@ export const findUnregisteredIdentifier = (
     prefix !== $.Fragment && prefix !== $.Root;
     prefix = resolvePointer(prefix, $.Parent)
   ) {
-    if (unregisteredIdentifiers.get(prefix) === 'unread') return prefix;
+    if (unregisteredIdentifiers.get(prefix) === UNREGISTERED_IDENTIFIER_UNREAD)
+      return prefix;
     if (prefix === resourcePath) break;
   }
   return undefined;

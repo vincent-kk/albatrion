@@ -1,3 +1,7 @@
+import {
+  OPERATION_KIND_CONTEXT,
+} from '@/schema-form/core/engine/settle/constants/operation';
+
 import type { FieldNodeRecord } from '../../../../record';
 import { FieldNodeWriteKind, WriteOption } from '../../../../types/value';
 import { readEngineBinding } from '../state/readEngineBinding';
@@ -10,5 +14,5 @@ import { isAutomaticOff } from './isAutomaticOff';
  * @param context - The new context.
  */
 export function settleFieldNodeContext<Self extends FieldNodeRecord<Self>>(root: Self, context: Readonly<Record<string, unknown>>): void {
-  runEngineOperation(readEngineBinding(root), root, { kind: 'context', value: context }, FieldNodeWriteKind.Automatic, isAutomaticOff(WriteOption.Overwrite, root));
+  runEngineOperation(readEngineBinding(root), root, { kind: OPERATION_KIND_CONTEXT, value: context }, FieldNodeWriteKind.Automatic, isAutomaticOff(WriteOption.Overwrite, root));
 }

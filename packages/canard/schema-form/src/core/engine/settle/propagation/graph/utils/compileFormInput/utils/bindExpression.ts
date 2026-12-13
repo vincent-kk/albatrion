@@ -1,3 +1,7 @@
+import {
+  FAILURE_SUBJECT_GATE,
+} from '@/schema-form/core/engine/settle/propagation/constants/reportSource';
+
 import type { CompileUnit } from '../../../../types/compileUnit';
 import type { ExpressionSite } from '../../../../types/compiledForm';
 import { resolveRead } from './resolveRead';
@@ -35,7 +39,7 @@ export function bindExpression(
   const { expression } = site;
   graph.formula[occurrence] = (view: unknown[]) => {
     for (let readIndex = 0; readIndex < reads.length; readIndex++) args[readIndex] = view[reads[readIndex]];
-    if (site.subject === 'gate') return expression.evaluate(args);
+    if (site.subject === FAILURE_SUBJECT_GATE) return expression.evaluate(args);
     try {
       const value = expression.evaluate(args);
       failures.causes?.delete(occurrence);

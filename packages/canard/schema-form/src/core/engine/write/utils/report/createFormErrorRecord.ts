@@ -1,6 +1,15 @@
 import type { Fn, OmitPartial, Optional } from '@aileron/declare';
 
 import {
+  FORM_ERROR_LEVEL_ERROR,
+  FORM_ERROR_LEVEL_WARNING,
+  FORM_ERROR_ORIGIN_LOAD,
+} from '@/schema-form/constants/formError';
+import {
+  ERROR_CODE_SEPARATOR,
+} from '@/schema-form/core/engine/constants/errorFormatting';
+
+import {
   JSONSchemaError,
   isFormErrorCode,
   isFormWarningCode,
@@ -66,12 +75,12 @@ export function createFormErrorRecord(
 ): Optional<PendingFormErrorRecord> {
   if (!consumed) return undefined;
   if (typeof code === 'string') {
-    if ((levelOrError !== 'error' && levelOrError !== 'warning') || !format)
+    if ((levelOrError !== FORM_ERROR_LEVEL_ERROR && levelOrError !== FORM_ERROR_LEVEL_WARNING) || !format)
       return undefined;
     return { level: levelOrError, code, message: format(), ...fields };
   }
   const known =
-    code.level === 'error'
+    code.level === FORM_ERROR_LEVEL_ERROR
       ? isFormErrorCode(code.code)
       : isFormWarningCode(code.code);
   if (!known) return undefined;
@@ -79,22 +88,22 @@ export function createFormErrorRecord(
   const message =
     error instanceof Error
       ? error.message
-      : code.code.slice(code.code.indexOf('.') + 1) + ' at ' + code.schemaPath;
+      : code.code.slice(code.code.indexOf(ERROR_CODE_SEPARATOR) + 1) + ' at ' + code.schemaPath;
   const details =
     error instanceof JSONSchemaError ? error.details : { ...code.details };
-  if (code.level === 'error')
+  if (code.level === FORM_ERROR_LEVEL_ERROR)
     return {
-      level: 'error',
+      level: FORM_ERROR_LEVEL_ERROR,
       code: code.code,
       message,
       schemaPath: code.schemaPath,
       details,
       error,
-      origin: 'load',
+      origin: FORM_ERROR_ORIGIN_LOAD,
     };
   return {
-    level: 'warning',
-    origin: 'load',
+    level: FORM_ERROR_LEVEL_WARNING,
+    origin: FORM_ERROR_ORIGIN_LOAD,
     code: code.code,
     message,
     schemaPath: code.schemaPath,

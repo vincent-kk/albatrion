@@ -1,3 +1,18 @@
+import {
+  NODE_STRATEGY_BRANCH,
+  NODE_STRATEGY_TERMINAL,
+} from '@/schema-form/constants/fieldNodeStrategies';
+
+import {
+  NODE_TYPE_UNION,
+  NODE_TYPE_VIRTUAL,
+} from '@/schema-form/constants/fieldNodeTypes';
+
+import {
+  DECLARATION_CONTEXT_CONJUNCTION,
+  DECLARATION_ROLE_DECLARATION,
+} from '@/schema-form/core/engine/constants/declaration';
+
 import { hasBranchLayout } from '../../../../utils/nodeIdentity/hasBranchLayout';
 import { readStrategyVote } from '../../../../utils/nodeIdentity/readStrategyVote';
 import type { BlueprintNode, StrategyCapability } from '../../../types/node';
@@ -24,13 +39,13 @@ const SWITCHABLE = Object.freeze({
 export function readStrategyCapability(
   row: Pick<BlueprintNode, 'kind' | 'hasUnionLayoutChildren' | 'declarations'>,
 ): StrategyCapability {
-  if (row.kind === 'virtual') return BRANCH;
+  if (row.kind === NODE_TYPE_VIRTUAL) return BRANCH;
   if (!hasBranchLayout(row.kind, row.hasUnionLayoutChildren))
-    return row.kind === 'union' ? SOLE_TERMINAL : TERMINAL;
+    return row.kind === NODE_TYPE_UNION ? SOLE_TERMINAL : TERMINAL;
   const eligible = row.declarations.filter(
     ({ isValidationOnly }) => !isValidationOnly,
   );
-  if (!eligible.some(({ strategyVote }) => strategyVote === 'terminal'))
+  if (!eligible.some(({ strategyVote }) => strategyVote === NODE_STRATEGY_TERMINAL))
     return BRANCH;
 
   const evidence = eligible.flatMap((declaration) => {
@@ -38,13 +53,13 @@ export function readStrategyCapability(
     return gates ? [{ declaration, gates }] : [];
   });
   const shapes = evidence.filter(
-    ({ declaration }) => declaration.role === 'declaration',
+    ({ declaration }) => declaration.role === DECLARATION_ROLE_DECLARATION,
   );
   const voters = evidence.filter(
     ({ declaration }) =>
       declaration.strategyVote !== undefined &&
-      (declaration.context === 'conjunction' ||
-        declaration.role === 'declaration'),
+      (declaration.context === DECLARATION_CONTEXT_CONJUNCTION ||
+        declaration.role === DECLARATION_ROLE_DECLARATION),
   );
 
   let canBeTerminal = false;
@@ -54,17 +69,17 @@ export function readStrategyCapability(
     const applicable = voters.filter(
       (vote) =>
         allowsTogether(shape.gates, vote.gates) &&
-        (vote.declaration.context === 'conjunction' ||
+        (vote.declaration.context === DECLARATION_CONTEXT_CONJUNCTION ||
           (vote === shape &&
             !shapes.some(
               (other) => other !== shape && implies(shape.gates, other.gates),
             ))),
     );
     const vetoes = applicable.filter(
-      ({ declaration }) => declaration.strategyVote === 'branch',
+      ({ declaration }) => declaration.strategyVote === NODE_STRATEGY_BRANCH,
     );
     const terminals = applicable.filter(
-      ({ declaration }) => declaration.strategyVote === 'terminal',
+      ({ declaration }) => declaration.strategyVote === NODE_STRATEGY_TERMINAL,
     );
     for (const terminal of terminals) {
       const selectedGates = new Map([...shape.gates, ...terminal.gates]);
@@ -75,7 +90,7 @@ export function readStrategyCapability(
         readStrategyVote([
           terminal.declaration,
           ...forced.map(({ declaration }) => declaration),
-        ]) === 'terminal'
+        ]) === NODE_STRATEGY_TERMINAL
       )
         canBeTerminal = true;
     }
@@ -84,7 +99,7 @@ export function readStrategyCapability(
     );
     const isGuaranteed =
       guaranteed.some(
-        ({ declaration }) => declaration.context === 'conjunction',
+        ({ declaration }) => declaration.context === DECLARATION_CONTEXT_CONJUNCTION,
       ) ||
       (guaranteed.includes(shape) &&
         !shapes.some(
@@ -94,7 +109,7 @@ export function readStrategyCapability(
     requiresSoleLayout ||=
       isGuaranteed &&
       guaranteed.every(
-        ({ declaration }) => declaration.context !== 'conjunction',
+        ({ declaration }) => declaration.context !== DECLARATION_CONTEXT_CONJUNCTION,
       );
     canBeBranch ||= !isGuaranteed || vetoes.length > 0;
     if (canBeTerminal && canBeBranch) return SWITCHABLE;

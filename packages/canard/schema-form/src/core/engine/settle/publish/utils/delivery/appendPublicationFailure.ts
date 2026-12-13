@@ -1,3 +1,7 @@
+import {
+  CHAIN_OCCURRENCE_ERROR,
+} from '@/schema-form/core/engine/constants/chain';
+
 import type { SchemaFormError } from '../../../../../../errors';
 import type { FieldNodeRecord } from '../../../../record';
 import type { Publication } from '../../../../record';
@@ -31,5 +35,5 @@ export const appendPublicationFailure = <Self extends FieldNodeRecord<Self>>(
   if (!runtime.entryDepth) return;
   runtime.chainErrors?.push(failure);
   if (runtime.errorReporter?.hasConsumer())
-    runtime.chainOccurrences?.push({ kind: 'error', error: failure });
+    runtime.chainOccurrences?.push({ kind: CHAIN_OCCURRENCE_ERROR, error: failure });
 };

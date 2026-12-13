@@ -4,6 +4,17 @@ import { hasOwnProperty } from '@winglet/common-utils/lib';
 
 import type { Optional } from '@aileron/declare';
 
+import {
+  SCHEMA_TYPE_BOOLEAN,
+  SCHEMA_TYPE_NULL,
+  SCHEMA_TYPE_NUMBER,
+  SCHEMA_TYPE_STRING,
+} from '@/schema-form/constants/jsonSchemaTypes';
+import {
+  SCHEMA_KEYWORD_CONST,
+  SCHEMA_KEYWORD_ENUM,
+} from '@/schema-form/core/engine/constants/schemaKeywords';
+
 import type { BlueprintSchema, SchemaTypeName } from '../../../types/schema';
 
 /** Authored failure detail held until the whole address has been checked. */
@@ -35,11 +46,11 @@ export const inferLiteralTypes = (
   let hasLiteral = false;
   for (const part of parts) {
     if (typeof part.schema === 'boolean') continue;
-    if (hasOwnProperty(part.schema, 'const')) {
+    if (hasOwnProperty(part.schema, SCHEMA_KEYWORD_CONST)) {
       values.push(part.schema.const);
       hasLiteral = true;
     }
-    if (hasOwnProperty(part.schema, 'enum')) {
+    if (hasOwnProperty(part.schema, SCHEMA_KEYWORD_ENUM)) {
       hasLiteral = true;
       if (!isArray(part.schema.enum))
         return noKind(
@@ -52,12 +63,12 @@ export const inferLiteralTypes = (
   if (!hasLiteral) return undefined;
   const types: SchemaTypeName[] = [];
   for (const value of values) {
-    const type = value === null ? 'null' : typeof value;
+    const type = value === null ? SCHEMA_TYPE_NULL : typeof value;
     if (
-      type !== 'string' &&
-      type !== 'number' &&
-      type !== 'boolean' &&
-      type !== 'null'
+      type !== SCHEMA_TYPE_STRING &&
+      type !== SCHEMA_TYPE_NUMBER &&
+      type !== SCHEMA_TYPE_BOOLEAN &&
+      type !== SCHEMA_TYPE_NULL
     )
       return noKind(
         schemaPath,
@@ -66,11 +77,11 @@ export const inferLiteralTypes = (
     if (!types.includes(type)) types.push(type);
   }
   if (
-    filterArray(types, (type) => type !== 'null').length === 1 &&
+    filterArray(types, (type) => type !== SCHEMA_TYPE_NULL).length === 1 &&
     types.length > 0
   )
     return types;
-  if (types.length === 1 && types[0] === 'null') return types;
+  if (types.length === 1 && types[0] === SCHEMA_TYPE_NULL) return types;
   return noKind(
     schemaPath,
     'Specify type explicitly for mixed or empty literals.',

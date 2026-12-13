@@ -3,6 +3,8 @@ import { type ChangeEvent, useState } from 'react';
 
 import { useHandle } from '@winglet/react-utils/hook';
 
+import { EMPTY_STRING } from '@/schema-form/constants/textDelimiters';
+
 import { readArrayItemTitleId } from '../../utils/readArrayItemTitleId';
 import { readNativeTextValue } from '../../utils/readNativeTextValue';
 import type { FieldInputDateFormatProps } from './type';
@@ -56,12 +58,12 @@ export const FieldInputDateFormat = ({
       aria-labelledby={readArrayItemTitleId(node, labelId)}
       aria-invalid={misfit || undefined}
       min={minimum}
-      value={isControlled ? (value ?? '') : undefined}
+      value={isControlled ? (value ?? EMPTY_STRING) : undefined}
       defaultValue={isControlled ? undefined : (defaultValue ?? undefined)}
       onChange={handleChange}
       onBlur={(event) => {
         if (event.target.validity.badInput)
-          event.target.value = value == null ? '' : String(value);
+          event.target.value = value == null ? EMPTY_STRING : String(value);
       }}
       style={style}
       className={className}

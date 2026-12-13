@@ -5,6 +5,30 @@ import {
   appendSegment,
   readFormattedPointerSegment,
 } from '@/schema-form/helpers/jsonPointer';
+import { EMPTY_STRING } from '@/schema-form/constants/textDelimiters';
+import { GATE_KIND_IF } from '@/schema-form/core/constants/gateKind';
+import {
+  EVIDENCE_KEY_IS_DECLARED_IN_FRAGMENT,
+  EVIDENCE_KEY_OWN_TYPES,
+} from '@/schema-form/core/engine/blueprint/constants/declarationEvidence';
+import { CONTROL_KEY } from '@/schema-form/core/engine/constants/controlKey';
+import {
+  DECLARATION_CONTEXT_CONJUNCTION,
+  DECLARATION_CONTEXT_DECLARATION,
+  DECLARATION_ROLE_DECLARATION,
+  DECLARATION_ROLE_OVERLAY,
+  DECLARATION_SCOPE_FRAGMENT,
+  DECLARATION_SCOPE_NODE,
+} from '@/schema-form/core/engine/constants/declaration';
+import { SCHEMA_GROUP } from '@/schema-form/core/engine/constants/schemaGroup';
+import {
+  SCHEMA_KEYWORD_ALL_OF,
+  SCHEMA_KEYWORD_ANY_OF,
+  SCHEMA_KEYWORD_ELSE,
+  SCHEMA_KEYWORD_IF,
+  SCHEMA_KEYWORD_ONE_OF,
+  SCHEMA_KEYWORD_THEN,
+} from '@/schema-form/core/engine/constants/schemaKeywords';
 
 import { REFERENCE_SETTING_PRIORITY } from '../../../../utils/selection/referenceSettingPriority';
 import type {
@@ -32,11 +56,11 @@ type DeclarationOwners = Map<number, number>;
 
 /** Keyword ranks form the authored total order, independent of object insertion order. */
 const FRAGMENT_KEYWORDS = [
-  ['allOf', 1],
-  ['then', 2],
-  ['else', 2],
-  ['oneOf', 3],
-  ['anyOf', 4],
+  [SCHEMA_KEYWORD_ALL_OF, 1],
+  [SCHEMA_KEYWORD_THEN, 2],
+  [SCHEMA_KEYWORD_ELSE, 2],
+  [SCHEMA_KEYWORD_ONE_OF, 3],
+  [SCHEMA_KEYWORD_ANY_OF, 4],
 ] as const;
 
 /**
@@ -81,17 +105,17 @@ export const collectDeclarations = (
       : undefined);
   if (!context.isPublished) {
     collectSchemaCapabilities(context, input.schema);
-    if (input.gates.length || input.context === 'declaration')
+    if (input.gates.length || input.context === DECLARATION_CONTEXT_DECLARATION)
       context.capabilities.isBranchless = false;
   }
   const gates: BlueprintGate[] = input.gates.slice();
   if (schema.controls?.active !== undefined) {
     gates.push(
       createBlueprintGate({
-        kind: 'active',
+        kind: CONTROL_KEY.active,
         schemaPath: appendSegment(
-          appendSegment(input.schemaPath, 'controls'),
-          'active',
+          appendSegment(input.schemaPath, SCHEMA_GROUP.controls),
+          CONTROL_KEY.active,
         ),
         condition: schema.controls.active,
       }),
@@ -115,10 +139,10 @@ export const collectDeclarations = (
       if (targetSchema.controls?.active !== undefined)
         gates.push(
           createBlueprintGate({
-            kind: 'active',
+            kind: CONTROL_KEY.active,
             schemaPath: appendSegment(
-              appendSegment(target.schemaPath, 'controls'),
-              'active',
+              appendSegment(target.schemaPath, SCHEMA_GROUP.controls),
+              CONTROL_KEY.active,
             ),
             condition: targetSchema.controls.active,
           }),
@@ -135,7 +159,7 @@ export const collectDeclarations = (
       ? { holder: input.schemaPath, rank: input.order, referenceDepth: 0 }
       : undefined);
   const declarationId = context.declarationId;
-  const isDeclaration = input.role === 'declaration';
+  const isDeclaration = input.role === DECLARATION_ROLE_DECLARATION;
   const fragment: MutableFragment = {
     id: context.fragments.length,
     hostPath: path,
@@ -157,13 +181,13 @@ export const collectDeclarations = (
   });
   const declaration: PropertyDeclaration = {
     id: context.declarationId++,
-    name: readFormattedPointerSegment(path, -1) ?? '',
+    name: readFormattedPointerSegment(path, -1) ?? EMPTY_STRING,
     path,
     schemaPath: input.schemaPath,
     schema: input.schema,
     fragmentId: fragment.id,
     role: input.role,
-    scope: input.isFragment ? 'fragment' : 'node',
+    scope: input.isFragment ? DECLARATION_SCOPE_FRAGMENT : DECLARATION_SCOPE_NODE,
     isValidationOnly: false,
     ...(input.isAdmissionOnly && { isAdmissionOnly: true }),
     context: input.context,
@@ -173,11 +197,11 @@ export const collectDeclarations = (
     ...(priority && { [REFERENCE_SETTING_PRIORITY]: priority }),
   };
   if (ownTypes !== undefined)
-    Object.defineProperty(declaration, 'ownTypes', {
+    Object.defineProperty(declaration, EVIDENCE_KEY_OWN_TYPES, {
       value: Object.freeze(ownTypes),
     });
   if (input.isDeclaredInFragment)
-    Object.defineProperty(declaration, 'isDeclaredInFragment', { value: true });
+    Object.defineProperty(declaration, EVIDENCE_KEY_IS_DECLARED_IN_FRAGMENT, { value: true });
   if (schema.controls?.fields !== undefined) context.hasChildTargets = true;
   if (process.env.NODE_ENV !== 'production') {
     Object.freeze(fragment.order);
@@ -220,7 +244,7 @@ export const collectDeclarations = (
         ...target,
         gates,
         fragment,
-        role: 'overlay',
+        role: DECLARATION_ROLE_OVERLAY,
         referencePriority: priority && {
           ...priority,
           referenceDepth: priority.referenceDepth + 1,
@@ -238,10 +262,10 @@ export const collectDeclarations = (
     keywordIndex++
   ) {
     const [keyword, rank] = FRAGMENT_KEYWORDS[keywordIndex];
-    if ((keyword === 'then' || keyword === 'else') && schema.if === undefined)
+    if ((keyword === SCHEMA_KEYWORD_THEN || keyword === SCHEMA_KEYWORD_ELSE) && schema.if === undefined)
       continue;
     const values =
-      keyword === 'then' || keyword === 'else'
+      keyword === SCHEMA_KEYWORD_THEN || keyword === SCHEMA_KEYWORD_ELSE
         ? [schema[keyword]]
         : schema[keyword];
     if (!isArray(values)) continue;
@@ -249,7 +273,7 @@ export const collectDeclarations = (
       const child = values[index];
       if (child === undefined || child === false) continue;
       const childPath =
-        keyword === 'then' || keyword === 'else'
+        keyword === SCHEMA_KEYWORD_THEN || keyword === SCHEMA_KEYWORD_ELSE
           ? appendSegment(input.schemaPath, keyword)
           : appendSegment(appendSegment(input.schemaPath, keyword), index);
       const nestedGates = [...gates];
@@ -257,38 +281,38 @@ export const collectDeclarations = (
       if (discriminator)
         nestedGates.push(
           createBlueprintGate({
-            kind: 'discriminator',
+            kind: CONTROL_KEY.discriminator,
             schemaPath: childPath,
             condition: discriminator,
           }),
         );
-      if (keyword === 'then' || keyword === 'else')
+      if (keyword === SCHEMA_KEYWORD_THEN || keyword === SCHEMA_KEYWORD_ELSE)
         nestedGates.push(
           createBlueprintGate({
-            kind: 'if',
-            schemaPath: appendSegment(input.schemaPath, 'if'),
+            kind: GATE_KIND_IF,
+            schemaPath: appendSegment(input.schemaPath, SCHEMA_KEYWORD_IF),
             condition: schema.if,
-            isNegated: keyword === 'else',
+            isNegated: keyword === SCHEMA_KEYWORD_ELSE,
           }),
         );
-      const branch = keyword === 'oneOf' || keyword === 'anyOf';
+      const branch = keyword === SCHEMA_KEYWORD_ONE_OF || keyword === SCHEMA_KEYWORD_ANY_OF;
       const active = readSchemaObject(child).controls?.active;
       const declarationOnly =
-        input.context === 'declaration' ||
+        input.context === DECLARATION_CONTEXT_DECLARATION ||
         (branch && active === undefined && discriminator === undefined);
       collectDeclarations(
         context,
         {
           schema: child,
           schemaPath: childPath,
-          role: 'overlay',
+          role: DECLARATION_ROLE_OVERLAY,
           gates: nestedGates,
-          context: declarationOnly ? 'declaration' : 'conjunction',
-          order: [...input.order, rank, keyword === 'else' ? 1 : index],
+          context: declarationOnly ? DECLARATION_CONTEXT_DECLARATION : DECLARATION_CONTEXT_CONJUNCTION,
+          order: [...input.order, rank, keyword === SCHEMA_KEYWORD_ELSE ? 1 : index],
           ...(priority && {
             referencePriority: {
               ...priority,
-              rank: [...priority.rank, rank, keyword === 'else' ? 1 : index],
+              rank: [...priority.rank, rank, keyword === SCHEMA_KEYWORD_ELSE ? 1 : index],
               referenceDepth: 0,
             },
           }),

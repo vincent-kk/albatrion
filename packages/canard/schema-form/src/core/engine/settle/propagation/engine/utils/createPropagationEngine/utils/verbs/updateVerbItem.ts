@@ -1,3 +1,8 @@
+import {
+  OPERATION_REPORT_VALUE_REFUSED,
+  WRITER_KIND_CALLER,
+} from '@/schema-form/core/engine/settle/constants/outcome';
+
 import type { Touch } from '../../../../../../types/engineContract/operationOutcome';
 import { EMPTY_LIST } from '../../../../../constants/empty';
 import { readExtent } from '../../../../../utils/readings/readExtent';
@@ -32,7 +37,7 @@ export function updateVerbItem(state: EngineState, form: Form, array: number, in
   const item = resolveLiveItem(form, items[index]);
   write(form, item, value, manual);
   const departures = diffLifetimes(state, form, item, candidates);
-  if (form.refusedInput) (form.inputReports ??= []).push({ kind: 'valueRefused', path: formatPath([...segments, index]) });
-  else touches.push({ segments: [...segments, index], isWhole: true, writer: 'caller' });
+  if (form.refusedInput) (form.inputReports ??= []).push({ kind: OPERATION_REPORT_VALUE_REFUSED, path: formatPath([...segments, index]) });
+  else touches.push({ segments: [...segments, index], isWhole: true, writer: WRITER_KIND_CALLER });
   return { departures, relocations: EMPTY_LIST, addressed: [item], verbResult: { value: readVerbItem(form, form.items[array]![index]) } };
 }

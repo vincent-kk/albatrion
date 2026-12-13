@@ -1,3 +1,7 @@
+import {
+  NODE_STRATEGY_TERMINAL,
+} from '@/schema-form/constants/fieldNodeStrategies';
+
 import type { FieldNodeRecord, Publication } from '../../../../../../record';
 import type { Reading } from '../../../../../types/engineContract/formEngine';
 import { collectNonJsonPaths } from '../../../warnings/collectNonJsonPaths';
@@ -13,7 +17,7 @@ import { queueWholeValueWarning } from '../../../warnings/queueWholeValueWarning
  * @param delivery - The publication being assembled, after the source-changes step filled `changedSource`.
  */
 export function queueNonJsonWarning<Self extends FieldNodeRecord<Self>>(node: Self, { strategy, source }: Reading, delivery: Publication<Self>): void {
-  if (strategy !== 'terminal' || source === null || typeof source !== 'object' || !delivery.changedSource.has(node.path) || process.env.NODE_ENV === 'production') return;
+  if (strategy !== NODE_STRATEGY_TERMINAL || source === null || typeof source !== 'object' || !delivery.changedSource.has(node.path) || process.env.NODE_ENV === 'production') return;
   const innerPaths = collectNonJsonPaths(source, node.path);
   if (innerPaths.length) queueWholeValueWarning(delivery.root.runtime, node.path, innerPaths);
 }

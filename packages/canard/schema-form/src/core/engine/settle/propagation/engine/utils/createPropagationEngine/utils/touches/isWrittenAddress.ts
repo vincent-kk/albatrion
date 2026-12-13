@@ -1,3 +1,7 @@
+import {
+  WRITER_KIND_CALLER,
+} from '@/schema-form/core/engine/settle/constants/outcome';
+
 import type { Touch } from '../../../../../../types/engineContract/operationOutcome';
 
 /**
@@ -10,7 +14,7 @@ import type { Touch } from '../../../../../../types/engineContract/operationOutc
  */
 export function isWrittenAddress(touches: readonly Touch[], segments: readonly (string | number)[]): boolean {
   for (const { segments: at, isWhole, writer } of touches) {
-    if (writer !== 'caller' || at.length > segments.length || (!isWhole && at.length !== segments.length)) continue;
+    if (writer !== WRITER_KIND_CALLER || at.length > segments.length || (!isWhole && at.length !== segments.length)) continue;
     let index = 0;
     while (index < at.length && String(at[index]) === String(segments[index])) index++;
     if (index === at.length) return true;

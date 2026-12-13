@@ -1,3 +1,5 @@
+import { CONTROL_KEY } from '@/schema-form/core/engine/constants/controlKey';
+
 import type { BlueprintGate } from '../../../../types/node';
 import { describeGate } from '../../gates/describeGate';
 
@@ -13,7 +15,7 @@ export function readStrategyGates(
   for (const gate of gates) {
     const [kind, location, negated, edges, prerequisites] = describeGate(gate);
     if (
-      gate.kind === 'active' &&
+      gate.kind === CONTROL_KEY.active &&
       typeof gate.condition === 'boolean' &&
       !prerequisites
     ) {

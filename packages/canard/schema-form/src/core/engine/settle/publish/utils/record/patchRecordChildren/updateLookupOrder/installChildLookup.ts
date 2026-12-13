@@ -1,3 +1,5 @@
+import { NODE_TYPE_VIRTUAL } from '@/schema-form/constants/fieldNodeTypes';
+
 import type { FieldNodeRecord } from '../../../../../../record';
 import { childLookupSnapshots } from '../childLookupSnapshots';
 import type { ChildLookupSnapshot, ChildLookupState } from '../childLookupSnapshots';
@@ -18,7 +20,7 @@ export function installChildLookup<Self extends FieldNodeRecord<Self>>(
     get() {
       if (state.lookup !== undefined) return state.lookup;
       const snapshot = state.snapshot!;
-      const target = { __proto__: null, positions: snapshot.positions, values: snapshot.values, keys: snapshot.keys, virtual: node.behavior.type === 'virtual' };
+      const target = { __proto__: null, positions: snapshot.positions, values: snapshot.values, keys: snapshot.keys, virtual: node.behavior.type === NODE_TYPE_VIRTUAL };
       return state.lookup = new Proxy(target, handler);
     },
     set(value: object | null) {

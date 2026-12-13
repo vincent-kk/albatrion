@@ -1,3 +1,7 @@
+import {
+  FIELD_RECORD_RUNTIME,
+} from '@/schema-form/core/engine/constants/fieldRecordProperty';
+
 import { FieldNodeEventType, queueNonSettleEvent } from '../../../../record';
 import type { FieldNodeRecord } from '../../../../record';
 import { readFieldNodeUnboundErrors } from '../../../../validation';
@@ -55,4 +59,4 @@ const isTreeNode = <Self extends FieldNodeRecord<Self>>(
 ): candidate is Self =>
   candidate !== null &&
   typeof candidate === 'object' &&
-  Reflect.get(candidate, 'runtime') === runtime;
+  Reflect.get(candidate, FIELD_RECORD_RUNTIME) === runtime;

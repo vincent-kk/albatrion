@@ -1,5 +1,7 @@
 import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
 
+import { CONTROL_KEY } from '@/schema-form/core/engine/constants/controlKey';
+
 import type { BlueprintGate } from '../../../../blueprint';
 import type { GateInput } from '../../../types/engineContract/formInput';
 import type { BuildScope } from '../../types/buildScope';
@@ -51,5 +53,5 @@ export function describeGates(
  * @returns Whether the gate is `active: true`, not negated, with no owner conditions
  */
 function isUnconditional(gate: BlueprintGate): boolean {
-  return gate.kind === 'active' && gate.condition === true && gate.isNegated !== true && gate.appliesWhen === undefined;
+  return gate.kind === CONTROL_KEY.active && gate.condition === true && gate.isNegated !== true && gate.appliesWhen === undefined;
 }

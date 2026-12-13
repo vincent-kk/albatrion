@@ -1,3 +1,10 @@
+import {
+  EDGE_KIND_ITEM,
+  EDGE_KIND_PREFIX,
+} from '@/schema-form/core/engine/constants/edgeKind';
+
+import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
+
 import { readEntry, readRow } from '../../../../blueprintInput';
 import type { FieldNodeRecord, Publication } from '../../../../../record';
 import type { OccurrenceRef, Reading } from '../../../../types/engineContract/formEngine';
@@ -21,7 +28,7 @@ import { placeLifetimeRecord } from './placeLifetimeRecord';
  * @throws Error when an arriving lifetime's parent has no record or its edge has no child entry
  */
 export function bindLifetimeRecord<Self extends FieldNodeRecord<Self>>(binding: RecordBinding<Self>, ref: OccurrenceRef, reading: Reading, delivery: Publication<Self>): Self {
-  const isItem = reading.edge.kind === 'item' || reading.edge.kind === 'prefix';
+  const isItem = reading.edge.kind === EDGE_KIND_ITEM || reading.edge.kind === EDGE_KIND_PREFIX;
   const position = reading.segments[reading.segments.length - 1];
   let node = binding.records.get(ref);
   if (!node && reading.parentRef === undefined && reading.segments.length === 0) {
@@ -31,7 +38,7 @@ export function bindLifetimeRecord<Self extends FieldNodeRecord<Self>>(binding: 
   } else if (!node) {
     const parent = reading.parentRef === undefined ? undefined : binding.records.get(reading.parentRef);
     const entry = readEntry(reading.edge, isItem ? Number(position) : undefined);
-    if (!parent || !entry) throw new Error(`No parent record or child entry for an arriving lifetime at /${reading.segments.join('/')}`);
+    if (!parent || !entry) throw new Error(`No parent record or child entry for an arriving lifetime at /${reading.segments.join($.Separator)}`);
     node = createPublishedChild(parent, entry);
     if (node.name !== String(position)) placeLifetimeRecord(node, reading.segments, parent, false, delivery);
     binding.records.set(ref, node);

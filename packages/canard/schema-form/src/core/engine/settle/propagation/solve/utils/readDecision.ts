@@ -1,3 +1,5 @@
+import { CONTROL_KEY } from '@/schema-form/core/engine/constants/controlKey';
+
 import { FLAG } from '../../constants/occurrenceKinds';
 import { THREW } from '../../constants/threw';
 import type { Form } from '../../types/form';
@@ -15,6 +17,6 @@ export function readDecision(form: Form, occurrence: number, raw: unknown): bool
   if (raw !== THREW) return raw === true;
   const template = form.template[occurrence];
   const localIndex = form.local[occurrence];
-  if (template.flagNames?.has(localIndex)) return template.flagNames.get(localIndex) === "visible";
+  if (template.flagNames?.has(localIndex)) return template.flagNames.get(localIndex) === CONTROL_KEY.visible;
   return form.kind[occurrence] === FLAG && template.flagOf[template.owner[localIndex]] === localIndex;
 }

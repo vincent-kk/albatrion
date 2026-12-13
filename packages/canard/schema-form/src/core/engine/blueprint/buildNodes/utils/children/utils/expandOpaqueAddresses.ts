@@ -1,6 +1,13 @@
 import { isArray, isPlainObject } from '@winglet/common-utils/filter';
 
 import { appendSegment } from '@/schema-form/helpers/jsonPointer';
+import {
+  SCHEMA_KEYWORD_ALL_OF,
+  SCHEMA_KEYWORD_ANY_OF,
+  SCHEMA_KEYWORD_ELSE,
+  SCHEMA_KEYWORD_ONE_OF,
+  SCHEMA_KEYWORD_THEN,
+} from '@/schema-form/core/engine/constants/schemaKeywords';
 
 import type {
   OpaqueLocation,
@@ -8,7 +15,7 @@ import type {
 } from './opaqueSourceAddress';
 
 /** Structural keywords contributing declarations at the same data address. */
-const alternatives = ['allOf', 'anyOf', 'oneOf'] as const;
+const alternatives = [SCHEMA_KEYWORD_ALL_OF, SCHEMA_KEYWORD_ANY_OF, SCHEMA_KEYWORD_ONE_OF] as const;
 
 /**
  * Append same-address declarations in authored traversal order.
@@ -54,7 +61,7 @@ export function expandOpaqueAddresses(
             declarations,
           );
   }
-  for (const keyword of ['then', 'else'] as const) {
+  for (const keyword of [SCHEMA_KEYWORD_THEN, SCHEMA_KEYWORD_ELSE] as const) {
     const branch = schema[keyword];
     if (isPlainObject(branch))
       expandOpaqueAddresses(

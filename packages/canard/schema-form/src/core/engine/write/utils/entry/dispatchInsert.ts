@@ -1,3 +1,7 @@
+import {
+  ARRAY_METHOD_INSERT,
+} from '@/schema-form/core/engine/constants/arrayMethod';
+
 import type { FieldNodeRecord } from '../../../record';
 import { settleFieldNodeItems, readArrayLength } from '../../../settle';
 import { captureChainError } from '../chain/captureChainError';
@@ -21,7 +25,7 @@ export const dispatchInsert = <Self extends FieldNodeRecord<Self>>(
   if (refuseDetachedWrite(node)) return readArrayLength(node);
   if (!enterFieldNodeChain(node)) return readArrayLength(node);
   try {
-    const length = settleFieldNodeItems(node, { kind: 'insert', index, value });
+    const length = settleFieldNodeItems(node, { kind: ARRAY_METHOD_INSERT, index, value });
     if (typeof length === 'number') return length;
   } catch (error) {
     if (node.rootNode.runtime.batchDepth) throw error;

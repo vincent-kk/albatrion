@@ -1,3 +1,11 @@
+import { NODE_TYPE_UNION } from '@/schema-form/constants/fieldNodeTypes';
+
+import {
+  SCHEMA_TYPE_INTEGER,
+  SCHEMA_TYPE_NULL,
+  SCHEMA_TYPE_NUMBER,
+} from '@/schema-form/constants/jsonSchemaTypes';
+
 import type { TYPE_MASK } from './foldAllowedTypes';
 
 /** A JSON kind accepted by the engine. */
@@ -13,12 +21,12 @@ export function readNodeType(types: readonly TypeName[]): {
   schemaType: TypeName | readonly TypeName[];
   isNullable: boolean;
 } {
-  const nonNull = types.filter((type) => type !== 'null');
-  const scalar = nonNull[0] ?? 'null';
+  const nonNull = types.filter((type) => type !== SCHEMA_TYPE_NULL);
+  const scalar = nonNull[0] ?? SCHEMA_TYPE_NULL;
   return {
     kind:
-      nonNull.length > 1 ? 'union' : scalar === 'integer' ? 'number' : scalar,
+      nonNull.length > 1 ? NODE_TYPE_UNION : scalar === SCHEMA_TYPE_INTEGER ? SCHEMA_TYPE_NUMBER : scalar,
     schemaType: nonNull.length > 1 ? Object.freeze(nonNull) : scalar,
-    isNullable: types.includes('null'),
+    isNullable: types.includes(SCHEMA_TYPE_NULL),
   };
 }

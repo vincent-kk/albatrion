@@ -1,3 +1,7 @@
+import {
+  NODE_STRATEGY_BRANCH,
+} from '@/schema-form/constants/fieldNodeStrategies';
+
 import { FieldNodeEventType } from '../../../../record';
 import type { FieldNodeRecord, Publication } from '../../../../record';
 import { sameModelValue } from '../../../utils/readings/sameModelValue';
@@ -23,7 +27,7 @@ export function queueValueEvent<Self extends FieldNodeRecord<Self>>(
   ) => void,
   silent: boolean,
 ): void {
-  const isBranch = node.behavior.strategy === 'branch';
+  const isBranch = node.behavior.strategy === NODE_STRATEGY_BRANCH;
   const source = context.sourceKinds.get(node.path);
   if (!node.__isDeliveryInitialized__) {
     if (!context.changedNodes.has(node)) return;

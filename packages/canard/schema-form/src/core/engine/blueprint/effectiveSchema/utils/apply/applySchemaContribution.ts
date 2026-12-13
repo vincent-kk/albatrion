@@ -1,5 +1,32 @@
 import { isArray } from '@winglet/common-utils/filter';
 
+import {
+  SCHEMA_KEYWORD_MAX_ITEMS,
+  SCHEMA_KEYWORD_MAX_PROPERTIES,
+  SCHEMA_KEYWORD_MIN_ITEMS,
+  SCHEMA_KEYWORD_MIN_PROPERTIES,
+  SCHEMA_KEYWORD_NULLABLE,
+} from '@/schema-form/core/engine/blueprint/effectiveSchema/constants/schemaKeywords';
+import {
+  DECLARATION_SCOPE_NODE,
+} from '@/schema-form/core/engine/constants/declaration';
+import {
+  SCHEMA_KEYWORD_ALL_OF,
+  SCHEMA_KEYWORD_CONST,
+  SCHEMA_KEYWORD_ENUM,
+  SCHEMA_KEYWORD_EXCLUSIVE_MAXIMUM,
+  SCHEMA_KEYWORD_EXCLUSIVE_MINIMUM,
+  SCHEMA_KEYWORD_MAX_LENGTH,
+  SCHEMA_KEYWORD_MAXIMUM,
+  SCHEMA_KEYWORD_MIN_LENGTH,
+  SCHEMA_KEYWORD_MINIMUM,
+  SCHEMA_KEYWORD_MULTIPLE_OF,
+  SCHEMA_KEYWORD_PATTERN,
+  SCHEMA_KEYWORD_READ_ONLY,
+  SCHEMA_KEYWORD_REQUIRED,
+  SCHEMA_KEYWORD_TYPE,
+} from '@/schema-form/core/engine/constants/schemaKeywords';
+
 import { SCHEMA_GROUP } from '../../../../constants/schemaGroup';
 import { ownedSchemaValues } from '../../../../utils/cache/valueMemos';
 import type { EffectiveSchemaOptions } from '../../../types/effectiveSchema';
@@ -12,19 +39,19 @@ import { applyTypeContribution } from './applyTypeContribution';
 
 /** Constraint names owned by keyword-specific intersection policies. */
 const CONSTRAINT_KEYS = [
-  'enum',
-  'const',
-  'multipleOf',
-  'minimum',
-  'maximum',
-  'exclusiveMinimum',
-  'exclusiveMaximum',
-  'minLength',
-  'maxLength',
-  'minItems',
-  'maxItems',
-  'minProperties',
-  'maxProperties',
+  SCHEMA_KEYWORD_ENUM,
+  SCHEMA_KEYWORD_CONST,
+  SCHEMA_KEYWORD_MULTIPLE_OF,
+  SCHEMA_KEYWORD_MINIMUM,
+  SCHEMA_KEYWORD_MAXIMUM,
+  SCHEMA_KEYWORD_EXCLUSIVE_MINIMUM,
+  SCHEMA_KEYWORD_EXCLUSIVE_MAXIMUM,
+  SCHEMA_KEYWORD_MIN_LENGTH,
+  SCHEMA_KEYWORD_MAX_LENGTH,
+  SCHEMA_KEYWORD_MIN_ITEMS,
+  SCHEMA_KEYWORD_MAX_ITEMS,
+  SCHEMA_KEYWORD_MIN_PROPERTIES,
+  SCHEMA_KEYWORD_MAX_PROPERTIES,
 ];
 
 /**
@@ -47,8 +74,8 @@ export const applySchemaContribution = (
   for (const key of Object.keys(schema)) {
     const value = schema[key];
     if (
-      key === 'type' ||
-      key === 'nullable' ||
+      key === SCHEMA_KEYWORD_TYPE ||
+      key === SCHEMA_KEYWORD_NULLABLE ||
       CONSTRAINT_KEYS.indexOf(key) !== -1
     )
       continue;
@@ -57,10 +84,10 @@ export const applySchemaContribution = (
       if (
         key !== SCHEMA_GROUP.options &&
         key !== SCHEMA_GROUP.controls &&
-        key !== 'readOnly' &&
-        key !== 'required' &&
-        key !== 'pattern' &&
-        key !== 'allOf'
+        key !== SCHEMA_KEYWORD_READ_ONLY &&
+        key !== SCHEMA_KEYWORD_REQUIRED &&
+        key !== SCHEMA_KEYWORD_PATTERN &&
+        key !== SCHEMA_KEYWORD_ALL_OF
       )
         delete state.schema[key];
       continue;
@@ -72,10 +99,10 @@ export const applySchemaContribution = (
         options.isAtomic,
       );
     else if (key === SCHEMA_GROUP.controls) {
-      if (declaration.scope === 'node') applyControlHints(state.schema, value);
-    } else if (key === 'readOnly')
+      if (declaration.scope === DECLARATION_SCOPE_NODE) applyControlHints(state.schema, value);
+    } else if (key === SCHEMA_KEYWORD_READ_ONLY)
       state.schema.readOnly = state.schema.readOnly === true || value === true;
-    else if (key === 'required' && isArray(value)) {
+    else if (key === SCHEMA_KEYWORD_REQUIRED && isArray(value)) {
       const earlier = isArray(state.schema.required)
         ? state.schema.required
         : [];
@@ -87,9 +114,9 @@ export const applySchemaContribution = (
       }
       state.schema.required = required;
       ownedSchemaValues.add(state.schema.required);
-    } else if (key === 'pattern' && typeof value === 'string') {
+    } else if (key === SCHEMA_KEYWORD_PATTERN && typeof value === 'string') {
       if (state.patterns.indexOf(value) === -1) state.patterns.push(value);
-    } else if (key === 'allOf' && isArray(value)) {
+    } else if (key === SCHEMA_KEYWORD_ALL_OF && isArray(value)) {
       state.schema.allOf = [
         ...(isArray(state.schema.allOf) ? state.schema.allOf : []),
         ...value,

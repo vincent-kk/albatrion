@@ -1,3 +1,16 @@
+import {
+  GUARD_CONDITION_KEY,
+} from '@/schema-form/core/engine/settle/constants/conditions';
+
+import {
+  FAILURE_SUBJECT_GUARD,
+  OPERATION_REPORT_FAILURE,
+} from '@/schema-form/core/engine/settle/constants/outcome';
+
+import {
+  FAILURE_SUBJECT_GATE,
+} from '@/schema-form/core/engine/settle/propagation/constants/reportSource';
+
 import type { Report } from '../../../../../../types/engineContract/operationOutcome';
 import type { EngineState } from '../../../../../types/engineState';
 import type { Form } from '../../../../../types/form';
@@ -17,6 +30,6 @@ export function readGateFailure(state: EngineState, form: Form, owner: number, i
   const gate = form.template[id].boundGates?.get(form.local[id]);
   const schemaPath = gate?.input.schemaPath ?? readFacts(state, form, owner).selections[0].gates.at(-1)!.schemaPath;
   const target = gate && gate.rawTarget >= 0 ? readFailureAddress(state, form, form.instanceMap[id][gate.rawTarget]) : undefined;
-  const subject = gate && 'guarded' in gate.input.condition ? 'guard' : 'gate';
-  return { kind: 'failure', subject, cause, schemaPath, host: readFailureAddress(state, form, owner), target };
+  const subject = gate && GUARD_CONDITION_KEY in gate.input.condition ? FAILURE_SUBJECT_GUARD : FAILURE_SUBJECT_GATE;
+  return { kind: OPERATION_REPORT_FAILURE, subject, cause, schemaPath, host: readFailureAddress(state, form, owner), target };
 }

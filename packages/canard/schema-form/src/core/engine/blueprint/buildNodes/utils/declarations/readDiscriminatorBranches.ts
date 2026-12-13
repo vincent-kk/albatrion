@@ -12,6 +12,22 @@ import {
   EMPTY_INTERSECTION,
   intersectEnum,
 } from '@/schema-form/helpers/schemaIntersection';
+import {
+  SCHEMA_TYPE_ARRAY,
+  SCHEMA_TYPE_INTEGER,
+  SCHEMA_TYPE_NULL,
+  SCHEMA_TYPE_OBJECT,
+} from '@/schema-form/constants/jsonSchemaTypes';
+import {
+  DISCRIMINATOR_UNREACHABLE_KIND,
+} from '@/schema-form/core/engine/blueprint/constants/declarationEvidence';
+import { CONTROL_KEY } from '@/schema-form/core/engine/constants/controlKey';
+import {
+  SCHEMA_KEYWORD_ANY_OF,
+  SCHEMA_KEYWORD_CONST,
+  SCHEMA_KEYWORD_ONE_OF,
+  SCHEMA_KEYWORD_PROPERTIES,
+} from '@/schema-form/core/engine/constants/schemaKeywords';
 
 import { SCHEMA_GROUP } from '../../../../constants/schemaGroup';
 import {
@@ -29,7 +45,7 @@ import { inferAllowedTypes } from '../nodeTypes/inferAllowedTypes';
 import { collectStaticSchemas } from '../references/collectStaticSchemas';
 
 /** Union keywords whose branches are checked for a shared discriminator. */
-const UNION_KEYWORDS: readonly ('oneOf' | 'anyOf')[] = ['oneOf', 'anyOf'];
+const UNION_KEYWORDS: readonly ('oneOf' | 'anyOf')[] = [SCHEMA_KEYWORD_ONE_OF, SCHEMA_KEYWORD_ANY_OF];
 
 /**
  * Read explicit discriminator tags from each branch's static conjunction.
@@ -58,11 +74,11 @@ export const readDiscriminatorBranches = (
       FormErrorCode.InvalidControlShape,
       appendSegment(
         appendSegment(schemaPath, SCHEMA_GROUP.controls),
-        'discriminator',
+        CONTROL_KEY.discriminator,
       ),
       {
         group: SCHEMA_GROUP.controls,
-        key: 'discriminator',
+        key: CONTROL_KEY.discriminator,
         expected: RESERVED_SCHEMA_KEYS.controls.discriminator.shallow,
       },
       context.options,
@@ -78,7 +94,7 @@ export const readDiscriminatorBranches = (
     const property = readSchemaObject(part.schema).properties?.[propertyName];
     if (property === undefined) continue;
     const propertyPath = appendSegment(
-      appendSegment(part.schemaPath, 'properties'),
+      appendSegment(part.schemaPath, SCHEMA_KEYWORD_PROPERTIES),
       propertyName,
     );
     for (const tag of collectStaticSchemas(context, property, propertyPath))
@@ -123,7 +139,7 @@ export const readDiscriminatorBranches = (
         ) {
           const type = branchTypeNames[index];
 
-          if (!(type === 'null')) {
+          if (!(type === SCHEMA_TYPE_NULL)) {
             allMatch = false;
             break;
           }
@@ -143,7 +159,7 @@ export const readDiscriminatorBranches = (
         ];
         if (property === undefined) continue;
         const propertyPath = appendSegment(
-          appendSegment(part.schemaPath, 'properties'),
+          appendSegment(part.schemaPath, SCHEMA_KEYWORD_PROPERTIES),
           propertyName,
         );
         tagProperties.push({ schema: property, schemaPath: propertyPath });
@@ -155,7 +171,7 @@ export const readDiscriminatorBranches = (
           const record = readSchemaObject(tag.schema);
           const restrictions = [
             record.enum,
-            hasOwnProperty(record, 'const') ? [record.const] : undefined,
+            hasOwnProperty(record, SCHEMA_KEYWORD_CONST) ? [record.const] : undefined,
           ];
           for (const restriction of restrictions) {
             if (!isArray(restriction)) continue;
@@ -194,7 +210,7 @@ export const readDiscriminatorBranches = (
         return throwBlueprintError(
           FormErrorCode.DiscriminatorMismatch,
           branchPath,
-          { propertyName, reason: 'kind' },
+          { propertyName, reason: DISCRIMINATOR_UNREACHABLE_KIND },
           context.options,
         );
       let hasOverlappingTag = false;
@@ -226,7 +242,7 @@ export const readDiscriminatorBranches = (
           break;
         }
       }
-      if (keyword === 'oneOf' && hasOverlappingTag) {
+      if (keyword === SCHEMA_KEYWORD_ONE_OF && hasOverlappingTag) {
         return throwBlueprintError(
           FormErrorCode.DiscriminatorMismatch,
           branchPath,
@@ -249,14 +265,14 @@ export const readDiscriminatorBranches = (
                     BIT_MASK_NONE) ||
                   !values.some((value) =>
                     value === null
-                      ? hostTagTypes.includes('null')
+                      ? hostTagTypes.includes(SCHEMA_TYPE_NULL)
                       : hostTagTypes.some((type) =>
-                          type === 'integer'
+                          type === SCHEMA_TYPE_INTEGER
                             ? typeof value === 'number' &&
                               Number.isInteger(value)
-                            : type === 'array'
+                            : type === SCHEMA_TYPE_ARRAY
                               ? isArray(value)
-                              : type === 'object'
+                              : type === SCHEMA_TYPE_OBJECT
                                 ? typeof value === 'object' && !isArray(value)
                                 : typeof value === type,
                         ),

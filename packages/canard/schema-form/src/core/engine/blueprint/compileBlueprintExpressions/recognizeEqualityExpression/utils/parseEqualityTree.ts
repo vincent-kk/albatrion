@@ -1,5 +1,16 @@
 import type { Optional } from '@aileron/declare';
 
+import {
+  EXPRESSION_CLOSE_PARENTHESIS,
+} from '@/schema-form/core/engine/blueprint/constants/expressionSyntax';
+import {
+  EQUALITY_OPEN_PARENTHESIS,
+  EQUALITY_OPERATOR_LOGICAL_OR,
+  EQUALITY_OPERATOR_STRICT_EQUALS,
+  EQUALITY_TOKEN_LITERAL,
+  EQUALITY_TOKEN_REFERENCE,
+} from '@/schema-form/core/engine/blueprint/compileBlueprintExpressions/recognizeEqualityExpression/constants/equalityTokens';
+
 import type { EqualityToken, EqualityTree } from './types';
 
 /**
@@ -14,30 +25,33 @@ export const parseEqualityTree = (
   const operators: ('===' | '||' | '(')[] = [];
   let expectsPrimary = true;
   for (const token of tokens) {
-    if (token.kind === 'reference' || token.kind === 'literal') {
+    if (
+      token.kind === EQUALITY_TOKEN_REFERENCE ||
+      token.kind === EQUALITY_TOKEN_LITERAL
+    ) {
       if (!expectsPrimary) return;
       values.push(token);
       expectsPrimary = false;
-    } else if (token.kind === '(') {
+    } else if (token.kind === EQUALITY_OPEN_PARENTHESIS) {
       if (!expectsPrimary) return;
-      operators.push('(');
+      operators.push(EQUALITY_OPEN_PARENTHESIS);
     } else {
       if (expectsPrimary) return;
       while (
         operators.length &&
-        operators[operators.length - 1] !== '(' &&
-        (token.kind === ')' ||
-          token.kind === '||' ||
-          operators[operators.length - 1] === '===')
+        operators[operators.length - 1] !== EQUALITY_OPEN_PARENTHESIS &&
+        (token.kind === EXPRESSION_CLOSE_PARENTHESIS ||
+          token.kind === EQUALITY_OPERATOR_LOGICAL_OR ||
+          operators[operators.length - 1] === EQUALITY_OPERATOR_STRICT_EQUALS)
       ) {
         const operator = operators.pop()!;
         const right = values.pop();
         const left = values.pop();
-        if (!left || !right || operator === '(') return;
+        if (!left || !right || operator === EQUALITY_OPEN_PARENTHESIS) return;
         values.push({ kind: operator, left, right });
       }
-      if (token.kind === ')') {
-        if (operators.pop() !== '(') return;
+      if (token.kind === EXPRESSION_CLOSE_PARENTHESIS) {
+        if (operators.pop() !== EQUALITY_OPEN_PARENTHESIS) return;
       } else {
         operators.push(token.kind);
         expectsPrimary = true;
@@ -49,7 +63,7 @@ export const parseEqualityTree = (
     const operator = operators.pop()!;
     const right = values.pop();
     const left = values.pop();
-    if (operator === '(' || !left || !right) return;
+    if (operator === EQUALITY_OPEN_PARENTHESIS || !left || !right) return;
     values.push({ kind: operator, left, right });
   }
   return values.length === 1 ? values[0] : undefined;

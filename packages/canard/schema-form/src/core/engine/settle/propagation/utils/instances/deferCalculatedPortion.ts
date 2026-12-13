@@ -1,5 +1,10 @@
 import { isArray } from '@winglet/common-utils/filter';
 
+import {
+  SCHEMA_TYPE_ARRAY,
+  SCHEMA_TYPE_OBJECT,
+} from '@/schema-form/constants/jsonSchemaTypes';
+
 import { ARRAY } from '../../constants/occurrenceKinds';
 import type { Form } from '../../types/form';
 import { hasRegionAncestor } from './hasRegionAncestor';
@@ -18,11 +23,11 @@ export function deferCalculatedPortion(form: Form, id: number, value: unknown): 
   if (!state || !install || install.id === id) return false;
   const { authority } = install;
   if (form.kind[id] === ARRAY && isArray(value)) {
-    (state.layoutProposals ??= new Map()).set(id, { kind: 'array', value, authority });
+    (state.layoutProposals ??= new Map()).set(id, { kind: SCHEMA_TYPE_ARRAY, value, authority });
     return true;
   }
   const region = form.template[id].propertyRegions?.get(form.local[id]);
   if (!region || !isRecord(value) || !hasRegionAncestor(form, form.parent[id], region)) return false;
-  (state.layoutProposals ??= new Map()).set(id, { kind: 'object', value, authority });
+  (state.layoutProposals ??= new Map()).set(id, { kind: SCHEMA_TYPE_OBJECT, value, authority });
   return true;
 }

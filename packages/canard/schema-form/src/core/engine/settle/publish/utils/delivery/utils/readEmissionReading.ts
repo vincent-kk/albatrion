@@ -1,6 +1,11 @@
 import { isArray } from '@winglet/common-utils/filter';
 import { hasOwnProperty } from '@winglet/common-utils/lib';
 
+import {
+  NODE_STRATEGY_BRANCH,
+} from '@/schema-form/constants/fieldNodeStrategies';
+import { NODE_TYPE_VIRTUAL } from '@/schema-form/constants/fieldNodeTypes';
+
 import { readAcceptedValue } from '../../../../../behaviors';
 import type { FieldNodeRecord } from '../../../../../record';
 import type { FormEngine } from '../../../../types/engineContract/formEngine';
@@ -20,15 +25,15 @@ export function readEmissionReading<Self extends FieldNodeRecord<Self>>(node: Se
   const ref = binding.refs.get(node);
   const reading = ref === undefined ? undefined : engine.read(ref);
   if (!reading) return emission;
-  const virtual = node.behavior.type === 'virtual';
+  const virtual = node.behavior.type === NODE_TYPE_VIRTUAL;
   const accepted = virtual ? emission : readAcceptedValue(emission, reading.kinds);
   const children = node.__childrenByName__;
-  if (reading.strategy !== 'branch' || !children || (!isArray(accepted) && !isPlainValueObject(accepted))) return accepted;
+  if (reading.strategy !== NODE_STRATEGY_BRANCH || !children || (!isArray(accepted) && !isPlainValueObject(accepted))) return accepted;
   const members = virtual ? node.blueprintNode.fields : undefined;
   let shown = accepted;
   for (const key of Object.keys(accepted)) {
     const name = virtual ? (String(Number(key)) === key ? members?.[Number(key)] : undefined) : key;
-    if (name === undefined || !hasOwnProperty(children, name) || children[name].behavior.type === 'virtual') continue;
+    if (name === undefined || !hasOwnProperty(children, name) || children[name].behavior.type === NODE_TYPE_VIRTUAL) continue;
     const raw: unknown = Reflect.get(accepted, key);
     const value = readEmissionReading(children[name], raw, engine, binding);
     if (Object.is(raw, value)) continue;

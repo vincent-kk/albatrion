@@ -3,6 +3,11 @@ import { isArray } from '@winglet/common-utils/filter';
 import type { Optional } from '@aileron/declare';
 
 import { appendSegment } from '@/schema-form/helpers/jsonPointer';
+import {
+  SCHEMA_KEYWORD_ADDITIONAL_ITEMS,
+  SCHEMA_KEYWORD_ITEMS,
+  SCHEMA_KEYWORD_PREFIX_ITEMS,
+} from '@/schema-form/core/engine/constants/schemaKeywords';
 
 import type { BlueprintNode } from '../../types/node';
 
@@ -32,13 +37,13 @@ export const getItemSchemaPath = (
       if (isArray(schema.prefixItems) && index < schema.prefixItems.length) {
         child = schema.prefixItems[index];
         path = appendSegment(
-          appendSegment(declaration.schemaPath, 'prefixItems'),
+          appendSegment(declaration.schemaPath, SCHEMA_KEYWORD_PREFIX_ITEMS),
           index,
         );
       } else if (isArray(schema.items) && index < schema.items.length) {
         child = schema.items[index];
         path = appendSegment(
-          appendSegment(declaration.schemaPath, 'items'),
+          appendSegment(declaration.schemaPath, SCHEMA_KEYWORD_ITEMS),
           index,
         );
       }
@@ -49,7 +54,7 @@ export const getItemSchemaPath = (
         !isArray(schema.items)
       ) {
         child = schema.items;
-        path = appendSegment(declaration.schemaPath, 'items');
+        path = appendSegment(declaration.schemaPath, SCHEMA_KEYWORD_ITEMS);
       }
       if (
         isArray(schema.items) &&
@@ -59,7 +64,7 @@ export const getItemSchemaPath = (
         !isArray(schema.additionalItems)
       ) {
         child = schema.additionalItems;
-        path = appendSegment(declaration.schemaPath, 'additionalItems');
+        path = appendSegment(declaration.schemaPath, SCHEMA_KEYWORD_ADDITIONAL_ITEMS);
       }
     }
     if (!path) continue;

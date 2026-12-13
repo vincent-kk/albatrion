@@ -1,5 +1,9 @@
 import { parsePointerSegments } from '@/schema-form/helpers/jsonPointer';
+import {
+  SCHEMA_KEYWORD_REQUIRED,
+} from '@/schema-form/core/engine/constants/schemaKeywords';
 
+import { FALSE_SCHEMA_KEYWORD } from '../../../constants/schemaRouting';
 import type { ValidationIssue } from '../../../types/issue';
 
 /**
@@ -24,8 +28,8 @@ export const readEvaluatedLocations = (
     if (typeof segment !== 'string') return null;
     tokens.push(segment);
   }
-  if (keyword === 'required') tokens.pop();
-  else if (keyword === 'false schema' && issue.rejectedKey !== undefined)
+  if (keyword === SCHEMA_KEYWORD_REQUIRED) tokens.pop();
+  else if (keyword === FALSE_SCHEMA_KEYWORD && issue.rejectedKey !== undefined)
     return [tokens, [...tokens, issue.rejectedKey]];
   return [tokens];
 };

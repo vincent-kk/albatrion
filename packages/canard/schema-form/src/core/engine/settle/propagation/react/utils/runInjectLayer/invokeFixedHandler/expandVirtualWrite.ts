@@ -1,7 +1,12 @@
+import {
+  OPERATION_REPORT_VIRTUAL_VALUES,
+} from '@/schema-form/core/engine/settle/constants/outcome';
+
 import type { Report } from '../../../../../types/engineContract/operationOutcome';
 import { CYCLIC } from '../../../../constants/cyclic';
 import type { InjectionWrite } from '../../../../types/injectionState';
 import { formatReactionPath } from '../../../../utils/address/formatReactionPath';
+import { EXPECTED_REACTION_WRITE_VALUE_MESSAGE } from '../../../constants/errorMessages';
 import { readInjectionInput } from '../readInjectionInput';
 import type { InputField } from '../readInjectionInput/utils/readInjectionInputKeys';
 
@@ -19,7 +24,7 @@ export function expandVirtualWrite(
   const names = graph.members[local]!;
   if (!Array.isArray(write.value) || write.value.length !== names.length)
     return {
-      kind: 'virtualValues', host, schemaPath: write.origin.schemaPath, expectedLength: names.length,
+      kind: OPERATION_REPORT_VIRTUAL_VALUES, host, schemaPath: write.origin.schemaPath, expectedLength: names.length,
       received: write.value, sourcePath: formatReactionPath(write.path),
     };
   const entries: InjectionWrite[] = [];
@@ -28,7 +33,7 @@ export function expandVirtualWrite(
     if (supplied === undefined) continue;
     const member = graph.childByKey[graph.parent[local]]!.get(name)![0];
     const value = readInjectionInput(supplied, [graph, member]);
-    if (value === CYCLIC) throw new TypeError('Expected a reaction write value');
+    if (value === CYCLIC) throw new TypeError(EXPECTED_REACTION_WRITE_VALUE_MESSAGE);
     entries.push({ ...write, path: [...write.path.slice(0, -1), name], value });
   }
   return entries;

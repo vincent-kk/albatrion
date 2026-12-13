@@ -1,7 +1,18 @@
 import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
 
+import {
+  NODE_STRATEGY_BRANCH,
+} from '@/schema-form/constants/fieldNodeStrategies';
+import {
+  FIELD_RECORD_IS_ACTIVE,
+} from '@/schema-form/core/engine/constants/fieldRecordProperty';
+
 import { captureFieldNodeChange } from '../../../../../record';
 import type { FieldNodeRecord, Publication } from '../../../../../record';
+import {
+  FIELD_RECORD_OUTPUT_VALUE,
+  FIELD_RECORD_VALUE,
+} from '../../../constants/fieldRecordProperty';
 import { publishRecordChildren } from '../../record/publishRecordChildren';
 
 /**
@@ -10,10 +21,10 @@ import { publishRecordChildren } from '../../record/publishRecordChildren';
  * @param delivery - Publication receiving changes to the root's readable fields.
  */
 export function publishInactiveRoot<Self extends FieldNodeRecord<Self>>(root: Self, delivery: Publication<Self>): void {
-  root.isActive = captureFieldNodeChange(root, 'isActive', false);
-  root.__value__ = captureFieldNodeChange(root, '__value__', undefined);
-  root.__outputValue__ = captureFieldNodeChange(root, '__outputValue__', undefined);
+  root.isActive = captureFieldNodeChange(root, FIELD_RECORD_IS_ACTIVE, false);
+  root.__value__ = captureFieldNodeChange(root, FIELD_RECORD_VALUE, undefined);
+  root.__outputValue__ = captureFieldNodeChange(root, FIELD_RECORD_OUTPUT_VALUE, undefined);
   root.__inactiveValues__ = EMPTY_ARRAY;
-  publishRecordChildren(root, EMPTY_ARRAY, delivery, root.behavior.strategy === 'branch');
+  publishRecordChildren(root, EMPTY_ARRAY, delivery, root.behavior.strategy === NODE_STRATEGY_BRANCH);
   if (root.__deliveryChanges__) delivery.changedNodes.add(root);
 }

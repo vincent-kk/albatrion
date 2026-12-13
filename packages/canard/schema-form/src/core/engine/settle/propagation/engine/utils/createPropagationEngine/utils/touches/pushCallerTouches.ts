@@ -1,3 +1,7 @@
+import {
+  WRITER_KIND_CALLER,
+} from '@/schema-form/core/engine/settle/constants/outcome';
+
 import type { Touch } from '../../../../../../types/engineContract/operationOutcome';
 import { isRecord } from '../../../../../utils/values/isRecord';
 
@@ -14,9 +18,9 @@ import { isRecord } from '../../../../../utils/values/isRecord';
  */
 export function pushCallerTouches(touches: Touch[], segments: readonly (string | number)[], value: unknown, isMerge: boolean): void {
   if (!isMerge || !isRecord(value)) {
-    touches.push({ segments, isWhole: true, writer: 'caller' });
+    touches.push({ segments, isWhole: true, writer: WRITER_KIND_CALLER });
     return;
   }
-  touches.push({ segments, isWhole: false, writer: 'caller' });
+  touches.push({ segments, isWhole: false, writer: WRITER_KIND_CALLER });
   for (const key of Object.keys(value)) pushCallerTouches(touches, [...segments, key], value[key], true);
 }

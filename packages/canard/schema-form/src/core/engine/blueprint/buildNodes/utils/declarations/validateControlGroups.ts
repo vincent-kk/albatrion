@@ -5,6 +5,8 @@ import {
   RESERVED_CONTROL_KEYS,
 } from '@/schema-form/constants/reservedSchemaKeys';
 import { appendSegment } from '@/schema-form/helpers/jsonPointer';
+import { SCHEMA_TYPE_OBJECT } from '@/schema-form/constants/jsonSchemaTypes';
+import { CONTROL_KEY } from '@/schema-form/core/engine/constants/controlKey';
 
 import { FormErrorCode } from '../../../../../../errors';
 import { SCHEMA_GROUP } from '../../../../constants/schemaGroup';
@@ -39,7 +41,7 @@ export const validateControlGroups = (
       throwBlueprintError(
         FormErrorCode.InvalidControlShape,
         appendSegment(schemaPath, group),
-        { group, key: group, expected: 'object' },
+        { group, key: group, expected: SCHEMA_TYPE_OBJECT },
         context.options,
       );
     for (const key of Object.keys(controls)) {
@@ -69,7 +71,7 @@ export const validateControlGroups = (
       const path = appendSegment(
         appendSegment(
           appendSegment(schemaPath, SCHEMA_GROUP.controls),
-          'fields',
+          CONTROL_KEY.fields,
         ),
         index,
       );
@@ -112,7 +114,7 @@ export const validateControlGroups = (
           path,
           {
             group: SCHEMA_GROUP.controls,
-            key: 'fields',
+            key: CONTROL_KEY.fields,
             expected: '{ targets: string[], controls? }',
           },
           context.options,

@@ -1,3 +1,16 @@
+import {
+  BUDGET_PHASE_MATERIALIZE,
+  OPERATION_REPORT_BUDGET,
+} from '@/schema-form/core/engine/settle/constants/outcome';
+
+import {
+  ADMISSION_REFUSED_KEY,
+} from '@/schema-form/core/engine/settle/propagation/constants/admission';
+
+import {
+  BUDGET_CAUSE_LINEAGE,
+} from '@/schema-form/core/engine/settle/propagation/constants/reportSource';
+
 import type { Form } from '../../types/form';
 import { formatReactionPath } from '../../utils/address/formatReactionPath';
 import { readRefusedParticipants } from '../../utils/budget/readRefusedParticipants';
@@ -29,9 +42,9 @@ export function flushLayoutProposals(form: Form): boolean {
   }
   const requests = pending.flatMap(({ requests }) => requests);
   const admission = admitReactionLayer(state.ledger, requests, form.layer++);
-  if ('refused' in admission) {
+  if (ADMISSION_REFUSED_KEY in admission) {
     const participants = readRefusedParticipants(admission.refused, formatReactionPath);
-    state.budget = { kind: 'budget', phase: 'materialize', cause: 'lineage', participants };
+    state.budget = { kind: OPERATION_REPORT_BUDGET, phase: BUDGET_PHASE_MATERIALIZE, cause: BUDGET_CAUSE_LINEAGE, participants };
     form.error = participants;
     queueRefusedLayouts(form);
     return false;

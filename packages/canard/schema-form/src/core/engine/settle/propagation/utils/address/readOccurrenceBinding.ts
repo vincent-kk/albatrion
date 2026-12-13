@@ -1,3 +1,8 @@
+import {
+  READ_INPUT_CLIMB_STEPS_KEY,
+  READ_INPUT_FROM_ROOT_KEY,
+} from '@/schema-form/core/engine/settle/propagation/constants/admission';
+
 import { ARRAY } from '../../constants/occurrenceKinds';
 import type { Form } from '../../types/form';
 import type { RecursiveRead } from '../../types/recursiveRead';
@@ -10,8 +15,8 @@ import type { RecursiveRead } from '../../types/recursiveRead';
  * @returns The addressed occurrence or absence, and the occurrence to watch for its arrival.
  */
 export function readOccurrenceBinding(form: Form, map: readonly number[], { host, read }: RecursiveRead): { target?: number; anchor: number } {
-  let at = 'fromRoot' in read ? 0 : map[host];
-  if ('climbSteps' in read)
+  let at = READ_INPUT_FROM_ROOT_KEY in read ? 0 : map[host];
+  if (READ_INPUT_CLIMB_STEPS_KEY in read)
     for (let left = read.climbSteps; left > 0 && form.parent[at] >= 0; left--) at = form.parent[at];
   for (const step of read.steps) {
     const child = readBoundChild(form, at, step);

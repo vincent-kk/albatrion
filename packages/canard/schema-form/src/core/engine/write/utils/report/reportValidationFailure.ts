@@ -1,3 +1,8 @@
+import {
+  FORM_ERROR_LEVEL_ERROR,
+  FORM_ERROR_ORIGIN_VALIDATE,
+} from '@/schema-form/constants/formError';
+
 import { SchemaFormError } from '../../../../../errors';
 import type { FieldNodeRuntime } from '../../../record';
 import { flushFieldNodeSettings } from '../chain/flushFieldNodeSettings';
@@ -27,14 +32,14 @@ export const reportValidationFailure = (
     runtime.isReportingErrors = true;
     try {
       runtime.errorReporter.report({
-        level: 'error',
+        level: FORM_ERROR_LEVEL_ERROR,
         code: readFormErrorCode(failure),
         message: failure instanceof Error ? failure.message : String(failure),
         ...(failure instanceof SchemaFormError
           ? { details: failure.details }
           : {}),
         error: failure,
-        origin: 'validate',
+        origin: FORM_ERROR_ORIGIN_VALIDATE,
       });
     } catch (reporterFailure) {
       reportOwnerlessFailure(reporterFailure);

@@ -1,6 +1,7 @@
 import type { Report } from '../../../../../types/engineContract/operationOutcome';
 import { CYCLIC } from '../../../../constants/cyclic';
 import type { InjectionWrite } from '../../../../types/injectionState';
+import { EXPECTED_REACTION_WRITE_VALUE_MESSAGE } from '../../../constants/errorMessages';
 import { readInjectionInput } from '../readInjectionInput';
 import { expandVirtualWrite } from './expandVirtualWrite';
 import type { ValidatedEntry } from './readValidatedReturn';
@@ -28,7 +29,7 @@ export function collectValidatedWrites(
       else shapeFailure = expanded;
     } else {
       const copied = readInjectionInput(value, field);
-      if (copied === CYCLIC) throw new TypeError('Expected a reaction write value');
+      if (copied === CYCLIC) throw new TypeError(EXPECTED_REACTION_WRITE_VALUE_MESSAGE);
       writes.push({ ...origin, path, value: copied });
     }
   }

@@ -1,5 +1,17 @@
 import { isPlainObject } from '@winglet/common-utils/filter';
 
+import {
+  NODE_STRATEGY_BRANCH,
+  NODE_STRATEGY_TERMINAL,
+} from '@/schema-form/constants/fieldNodeStrategies';
+import {
+  SCHEMA_TYPE_ARRAY,
+  SCHEMA_TYPE_OBJECT,
+} from '@/schema-form/constants/jsonSchemaTypes';
+import {
+  EVIDENCE_KEY_STRATEGY_VOTE,
+} from '@/schema-form/core/engine/blueprint/constants/declarationEvidence';
+
 import type { AnalysisContext } from '../../../types/analysis';
 import type { PropertyDeclaration } from '../../../types/node';
 import type { SchemaTypeName } from '../../../types/schema';
@@ -19,18 +31,18 @@ export function recordStrategyVote(
 ): void {
   if (declaration.isAdmissionOnly) return;
   const kinds = declaration.ownTypes ?? allowed;
-  if (!kinds.includes('object') && !kinds.includes('array')) return;
+  if (!kinds.includes(SCHEMA_TYPE_OBJECT) && !kinds.includes(SCHEMA_TYPE_ARRAY)) return;
   const renderer = readDeclarationTerminalVerdict(context, declaration);
   const options = readSchemaObject(declaration.schema).options;
   const explicit = isPlainObject(options) ? options.terminal : undefined;
   const vote =
     explicit === false
-      ? 'branch'
+      ? NODE_STRATEGY_BRANCH
       : explicit === true || renderer === true
-        ? 'terminal'
+        ? NODE_STRATEGY_TERMINAL
         : undefined;
   if (vote !== undefined)
-    Object.defineProperty(declaration, 'strategyVote', {
+    Object.defineProperty(declaration, EVIDENCE_KEY_STRATEGY_VOTE, {
       value: vote,
     });
 }

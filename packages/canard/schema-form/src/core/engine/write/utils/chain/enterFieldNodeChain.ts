@@ -1,3 +1,5 @@
+import { FORM_ERROR_ORIGIN_WRITE } from '@/schema-form/constants/formError';
+
 import { advanceFieldNodeRevealSequence } from '../../../record';
 import type { FieldNodeRecord } from '../../../record';
 import { assertFieldNodeWritable } from '../../../settle';
@@ -17,7 +19,7 @@ import { startFieldNodeChain } from './startFieldNodeChain';
  */
 export const enterFieldNodeChain = <Self extends FieldNodeRecord<Self>>(
   node: Self,
-  origin: 'load' | 'write' = 'write',
+  origin: 'load' | 'write' = FORM_ERROR_ORIGIN_WRITE,
 ): boolean => {
   if (node.rootNode.runtime.refuseSettlementCallbackWrite?.(node.path))
     return false;

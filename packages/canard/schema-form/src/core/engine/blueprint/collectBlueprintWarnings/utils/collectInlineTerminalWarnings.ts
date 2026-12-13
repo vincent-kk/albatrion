@@ -8,6 +8,17 @@ import type { Fn } from '@aileron/declare';
 
 import { RESERVED_OPTION_KEYS } from '@/schema-form/constants/reservedSchemaKeys';
 import { appendSegment } from '@/schema-form/helpers/jsonPointer';
+import { FORM_ERROR_LEVEL_WARNING } from '@/schema-form/constants/formError';
+import {
+  DECLARATION_ROLE_DECLARATION,
+} from '@/schema-form/core/engine/constants/declaration';
+import {
+  SCHEMA_KEYWORD_ALL_OF,
+  SCHEMA_KEYWORD_ANY_OF,
+  SCHEMA_KEYWORD_ELSE,
+  SCHEMA_KEYWORD_ONE_OF,
+  SCHEMA_KEYWORD_THEN,
+} from '@/schema-form/core/engine/constants/schemaKeywords';
 
 import { FormWarningCode } from '../../../../../errors';
 import { SCHEMA_GROUP } from '../../../constants/schemaGroup';
@@ -25,7 +36,7 @@ import { readSchemaObject } from '../../utils/analyze/readSchemaObject';
 const FORM_GROUP_KEYS = Object.values(SCHEMA_GROUP);
 
 /** Composition lists whose fragments can vote at their host's address. */
-const SAME_ADDRESS_LISTS = new Set(['allOf', 'oneOf', 'anyOf']);
+const SAME_ADDRESS_LISTS = new Set([SCHEMA_KEYWORD_ALL_OF, SCHEMA_KEYWORD_ONE_OF, SCHEMA_KEYWORD_ANY_OF]);
 
 /**
  * Find ignored form groups below a terminal without following reference targets.
@@ -45,7 +56,7 @@ export const collectInlineTerminalWarnings = (
   }[] = mapArray(
     filterArray(
       node.declarations,
-      (declaration) => declaration.role === 'declaration',
+      (declaration) => declaration.role === DECLARATION_ROLE_DECLARATION,
     ),
     ({ schema, schemaPath }) => ({
       schema,
@@ -142,7 +153,7 @@ export const collectInlineTerminalWarnings = (
           pending.push({
             schema: child,
             schemaPath: appendSegment(entry.schemaPath, keyword),
-            isRoot: entry.isRoot && (keyword === 'then' || keyword === 'else'),
+            isRoot: entry.isRoot && (keyword === SCHEMA_KEYWORD_THEN || keyword === SCHEMA_KEYWORD_ELSE),
             ancestors,
           });
       }
@@ -151,7 +162,7 @@ export const collectInlineTerminalWarnings = (
   if (keys.length)
     emit({
       code: FormWarningCode.TerminalSubtreeKeyIgnoredForForm,
-      level: 'warning',
+      level: FORM_ERROR_LEVEL_WARNING,
       schemaPath: node.schemaPath,
       details: {
         keys:

@@ -1,3 +1,10 @@
+import {
+  ARRAY_METHOD_INSERT,
+  ARRAY_METHOD_PUSH,
+  ARRAY_METHOD_REMOVE,
+  ARRAY_METHOD_UPDATE,
+} from '@/schema-form/core/engine/constants/arrayMethod';
+
 import type { OperationInput } from '../../../../../../types/engineContract/formEngine';
 import type { Touch } from '../../../../../../types/engineContract/operationOutcome';
 import { ARRAY } from '../../../../../constants/occurrenceKinds';
@@ -29,8 +36,8 @@ export function runArrayVerb(state: EngineState, form: Form, input: Extract<Oper
   if (form.kind[array] !== ARRAY) throw new Error('internal: an array verb at a field whose kinds exclude array');
   const { verb } = input;
   const segments = readSegments(state, form, array);
-  if (verb.kind === 'push') return insertVerbItem(state, form, array, readExtent(form, array), verb.value, segments, touches, candidates);
-  if (verb.kind === 'insert') return insertVerbItem(state, form, array, verb.index, verb.value, segments, touches, candidates);
-  if (verb.kind === 'update') return updateVerbItem(state, form, array, verb.index, verb.value, manual, segments, touches, candidates);
-  return removeVerbItems(state, form, array, verb.kind, verb.kind === 'remove' ? verb.index : -1, segments, touches, candidates);
+  if (verb.kind === ARRAY_METHOD_PUSH) return insertVerbItem(state, form, array, readExtent(form, array), verb.value, segments, touches, candidates);
+  if (verb.kind === ARRAY_METHOD_INSERT) return insertVerbItem(state, form, array, verb.index, verb.value, segments, touches, candidates);
+  if (verb.kind === ARRAY_METHOD_UPDATE) return updateVerbItem(state, form, array, verb.index, verb.value, manual, segments, touches, candidates);
+  return removeVerbItems(state, form, array, verb.kind, verb.kind === ARRAY_METHOD_REMOVE ? verb.index : -1, segments, touches, candidates);
 }

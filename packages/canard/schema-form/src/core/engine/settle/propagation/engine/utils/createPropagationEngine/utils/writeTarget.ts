@@ -1,3 +1,13 @@
+import {
+  OPERATION_KIND_UPDATE,
+  WRITE_MODE_MERGE,
+  WRITE_ORIGIN_INPUT,
+} from '@/schema-form/core/engine/settle/constants/operation';
+
+import {
+  OPERATION_REPORT_VALUE_REFUSED,
+} from '@/schema-form/core/engine/settle/constants/outcome';
+
 import type { OperationInput } from '../../../../../types/engineContract/formEngine';
 import type { Touch } from '../../../../../types/engineContract/operationOutcome';
 import { merge, write } from '../../../../operation';
@@ -25,13 +35,13 @@ import { pushCallerTouches } from './touches/pushCallerTouches';
  */
 export function writeTarget(state: EngineState, form: Form, input: Extract<OperationInput, { kind: 'write' | 'update' }>, target: number, manual: boolean,
   touches: Touch[]): OperationScope['emission'] {
-  const value = input.kind === 'update' ? input.update(form.published[target]) : input.value;
+  const value = input.kind === OPERATION_KIND_UPDATE ? input.update(form.published[target]) : input.value;
   let written = value;
-  if (input.mode === 'merge') written = merge(form, target, value, manual);
+  if (input.mode === WRITE_MODE_MERGE) written = merge(form, target, value, manual);
   else write(form, target, value, manual);
   const segments = readSegments(state, form, target);
-  if (form.refusedInput) (form.inputReports ??= []).push({ kind: 'valueRefused', path: formatPath(segments) });
-  else pushCallerTouches(touches, segments, written, input.mode === 'merge');
-  if (input.origin !== 'input') return undefined;
-  return { value: input.mode === 'merge' ? collectSource(form, target) : value };
+  if (form.refusedInput) (form.inputReports ??= []).push({ kind: OPERATION_REPORT_VALUE_REFUSED, path: formatPath(segments) });
+  else pushCallerTouches(touches, segments, written, input.mode === WRITE_MODE_MERGE);
+  if (input.origin !== WRITE_ORIGIN_INPUT) return undefined;
+  return { value: input.mode === WRITE_MODE_MERGE ? collectSource(form, target) : value };
 }

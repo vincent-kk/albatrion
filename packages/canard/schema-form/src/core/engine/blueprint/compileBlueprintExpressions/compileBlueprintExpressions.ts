@@ -1,6 +1,8 @@
 import { isArray } from '@winglet/common-utils/filter';
 
 import { appendSegment } from '@/schema-form/helpers/jsonPointer';
+import { CONTROL_KEY } from '@/schema-form/core/engine/constants/controlKey';
+import { SCHEMA_GROUP } from '@/schema-form/core/engine/constants/schemaGroup';
 
 import { FormErrorCode } from '../../../../errors';
 import type { AnalysisContext } from '../types/analysis';
@@ -51,16 +53,16 @@ export const compileBlueprintExpressions = (
         if (!groupControls) continue;
         const groupPath =
           groupIndex < 0
-            ? appendSegment(declaration.schemaPath, 'controls')
+            ? appendSegment(declaration.schemaPath, SCHEMA_GROUP.controls)
             : appendSegment(
                 appendSegment(
                   appendSegment(
-                    appendSegment(declaration.schemaPath, 'controls'),
-                    'fields',
+                    appendSegment(declaration.schemaPath, SCHEMA_GROUP.controls),
+                    CONTROL_KEY.fields,
                   ),
                   groupIndex,
                 ),
-                'controls',
+                SCHEMA_GROUP.controls,
               );
         const watch = groupControls.watch;
         if (watch !== undefined) {
@@ -69,7 +71,7 @@ export const compileBlueprintExpressions = (
             validateBlueprintDependency(
               context,
               paths[path],
-              appendSegment(groupPath, 'watch'),
+              appendSegment(groupPath, CONTROL_KEY.watch),
             );
         }
         for (
@@ -93,7 +95,7 @@ export const compileBlueprintExpressions = (
                 : undefined;
             evaluate = equality
               ? createEqualityEvaluator(equality.literals)
-              : key === 'derived'
+              : key === CONTROL_KEY.derived
                 ? createDynamicFunction(manager, key, source, false, prepared)
                 : createDynamicFunction(manager, key, source, true, prepared);
           } catch (cause) {
@@ -116,11 +118,11 @@ export const compileBlueprintExpressions = (
             schemaPath,
             dependencies,
             evaluate,
-            ...(key === 'active' && equality ? { equality } : {}),
+            ...(key === CONTROL_KEY.active && equality ? { equality } : {}),
           };
           Object.defineProperty(compiled, 'hasCompleteReads', {
             value:
-              (context.capabilities.hasDerive || key === 'active') &&
+              (context.capabilities.hasDerive || key === CONTROL_KEY.active) &&
               hasCompleteExpressionReads(source),
           });
           if (process.env.NODE_ENV !== 'production') {

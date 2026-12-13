@@ -1,6 +1,10 @@
 import { isPlainObject } from '@winglet/common-utils/filter';
 
 import { readFieldNodeGuard } from '@/schema-form/core/engine/validation';
+import { GATE_KIND_IF } from '@/schema-form/core/constants/gateKind';
+import {
+  GUARD_CONDITION_KEY,
+} from '@/schema-form/core/engine/settle/constants/conditions';
 
 import type { Blueprint, BlueprintGate } from '../../../blueprint';
 import type { MountServices } from '../../types/engineContract/formInput';
@@ -21,12 +25,12 @@ export function buildGuard(
   let indexedFragments = 0;
 
   return (gate, value) => {
-    if (!('guarded' in gate.condition)) return undefined;
+    if (!(GUARD_CONDITION_KEY in gate.condition)) return undefined;
     // Recursive templates append fragments as their child layouts are reached.
     const fragments = blueprint.fragments;
     for (; indexedFragments < fragments.length; indexedFragments++)
       for (const authored of fragments[indexedFragments].gates)
-        if (authored.kind === 'if') conditions.set(authored.schemaPath, authored);
+        if (authored.kind === GATE_KIND_IF) conditions.set(authored.schemaPath, authored);
     const authored = conditions.get(gate.schemaPath);
     if (!authored) return undefined;
     if (typeof authored.condition !== 'boolean' && !isPlainObject(authored.condition))

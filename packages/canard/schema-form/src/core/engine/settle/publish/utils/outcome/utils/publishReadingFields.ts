@@ -1,7 +1,16 @@
+import {
+  FIELD_RECORD_IS_ACTIVE,
+  FIELD_RECORD_IS_VISIBLE,
+} from '@/schema-form/core/engine/constants/fieldRecordProperty';
+
 import { captureFieldNodeChange, FieldNodeEventType, markFieldNodeEvent } from '../../../../../record';
 import type { FieldNodeRecord, Publication } from '../../../../../record';
 import type { Reading } from '../../../../types/engineContract/formEngine';
 import type { RecordBinding } from '../../../../types/recordBinding';
+import {
+  FIELD_RECORD_OUTPUT_VALUE,
+  FIELD_RECORD_VALUE,
+} from '../../../constants/fieldRecordProperty';
 import { publishSchemaFields } from './publishReadingFields/publishSchemaFields';
 
 /**
@@ -20,16 +29,16 @@ import { publishSchemaFields } from './publishReadingFields/publishSchemaFields'
  */
 export function publishReadingFields<Self extends FieldNodeRecord<Self>>(node: Self, reading: Reading, previous: Reading | undefined, isEntering: boolean, binding: RecordBinding<Self>, delivery: Publication<Self>): void {
   publishSchemaFields(node, reading, previous, binding);
-  if (isEntering) node.isActive = captureFieldNodeChange(node, 'isActive', true);
-  if (!Object.is(previous ? previous.value : node.__value__, reading.value)) node.__value__ = captureFieldNodeChange(node, '__value__', reading.value);
+  if (isEntering) node.isActive = captureFieldNodeChange(node, FIELD_RECORD_IS_ACTIVE, true);
+  if (!Object.is(previous ? previous.value : node.__value__, reading.value)) node.__value__ = captureFieldNodeChange(node, FIELD_RECORD_VALUE, reading.value);
   if (!Object.is(previous ? previous.output : node.__outputValue__, reading.output))
-    node.__outputValue__ = captureFieldNodeChange(node, '__outputValue__', reading.output);
+    node.__outputValue__ = captureFieldNodeChange(node, FIELD_RECORD_OUTPUT_VALUE, reading.output);
   if (!Object.is(previous ? previous.source : node.source, reading.source) || (previous ? previous.extras : node.extras) !== reading.extras) {
     node.source = reading.source;
     node.extras = reading.extras;
   }
   node.__itemCount__ = reading.itemCount;
-  if (previous?.isVisible !== reading.isVisible) node.isVisible = captureFieldNodeChange(node, 'isVisible', reading.isVisible);
+  if (previous?.isVisible !== reading.isVisible) node.isVisible = captureFieldNodeChange(node, FIELD_RECORD_IS_VISIBLE, reading.isVisible);
   if (previous?.isReadOnly !== reading.isReadOnly) node.isReadOnly = captureFieldNodeChange(node, 'isReadOnly', reading.isReadOnly);
   if (previous?.isDisabled !== reading.isDisabled) node.isDisabled = captureFieldNodeChange(node, 'isDisabled', reading.isDisabled);
   const requiredChanged = node.isRequired !== reading.isRequired;

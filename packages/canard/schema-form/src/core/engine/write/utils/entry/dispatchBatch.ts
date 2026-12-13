@@ -1,5 +1,7 @@
 import type { Fn } from '@aileron/declare';
 
+import { FORM_ERROR_ORIGIN_WRITE } from '@/schema-form/constants/formError';
+
 import type { FieldNodeRecord } from '../../../record';
 import { publishSettlementEvents } from '../../../settle';
 import { captureChainError } from '../chain/captureChainError';
@@ -19,7 +21,7 @@ import { resolveFieldNodeChainRoot } from '../chain/resolveFieldNodeChainRoot';
 export const dispatchBatch = <Self extends FieldNodeRecord<Self>>(
   node: Self,
   callback: Fn,
-  origin: 'load' | 'write' = 'write',
+  origin: 'load' | 'write' = FORM_ERROR_ORIGIN_WRITE,
 ): void => {
   if (!enterFieldNodeChain(node, origin)) return;
   const runtime = node.rootNode.runtime;

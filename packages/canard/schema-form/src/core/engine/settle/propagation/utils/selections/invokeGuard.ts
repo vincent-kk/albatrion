@@ -1,3 +1,7 @@
+import {
+  GUARD_CONDITION_KEY,
+} from '@/schema-form/core/engine/settle/constants/conditions';
+
 import type { GateInput } from '../../../types/engineContract/formInput';
 import type { Form } from '../../types/form';
 
@@ -9,7 +13,7 @@ import type { Form } from '../../types/form';
  * @returns Its decision, or undefined when no validator applies. Validator failures propagate to the caller.
  */
 export function invokeGuard(guard: Form['guard'], gate: GateInput, reads: readonly unknown[]): boolean | undefined {
-  if (!('guarded' in gate.condition)) return undefined;
+  if (!(GUARD_CONDITION_KEY in gate.condition)) return undefined;
   const { names } = gate.condition;
   const value = names === undefined ? reads[0] : Object.fromEntries(names.flatMap((name, index) =>
     reads[index] === undefined ? [] : [[name, reads[index]]]));

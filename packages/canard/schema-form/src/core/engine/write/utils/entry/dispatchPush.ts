@@ -1,3 +1,5 @@
+import { ARRAY_METHOD_PUSH } from '@/schema-form/core/engine/constants/arrayMethod';
+
 import type { FieldNodeRecord } from '../../../record';
 import { settleFieldNodeItems, readArrayLength } from '../../../settle';
 import { captureChainError } from '../chain/captureChainError';
@@ -19,7 +21,7 @@ export const dispatchPush = <Self extends FieldNodeRecord<Self>>(
   if (refuseDetachedWrite(node)) return readArrayLength(node);
   if (!enterFieldNodeChain(node)) return readArrayLength(node);
   try {
-    const length = settleFieldNodeItems(node, { kind: 'push', value });
+    const length = settleFieldNodeItems(node, { kind: ARRAY_METHOD_PUSH, value });
     if (typeof length === 'number') return length;
   } catch (error) {
     if (node.rootNode.runtime.batchDepth) throw error;

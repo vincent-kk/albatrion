@@ -1,3 +1,5 @@
+import { NODE_TYPE_VIRTUAL } from '@/schema-form/constants/fieldNodeTypes';
+
 import type { FieldNodeRecord } from '../../../../record';
 import { sameValue } from '../../../../utils/compute/sameValue';
 import { verifyTrace } from '../../../../utils/trace/verifyTrace';
@@ -17,7 +19,7 @@ export const readFieldNodeIsDivergent = <Self extends FieldNodeRecord<Self>>(
   if (!baseline || node.isDetached) return false;
   let segments = node.__divergenceSegments__;
   if (!segments || !Object.is(node.path, node.__divergencePath__)) {
-    if (node.behavior.type === 'virtual') {
+    if (node.behavior.type === NODE_TYPE_VIRTUAL) {
       if (!node.__parent__) return false;
       const current = getLoadValue(
         node.rootNode.__outputValue__,

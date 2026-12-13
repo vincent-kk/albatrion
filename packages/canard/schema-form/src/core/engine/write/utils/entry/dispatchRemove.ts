@@ -1,3 +1,7 @@
+import {
+  ARRAY_METHOD_REMOVE,
+} from '@/schema-form/core/engine/constants/arrayMethod';
+
 import type { FieldNodeRecord } from '../../../record';
 import { settleFieldNodeItems } from '../../../settle';
 import { captureChainError } from '../chain/captureChainError';
@@ -19,7 +23,7 @@ export const dispatchRemove = <Self extends FieldNodeRecord<Self>>(
   if (refuseDetachedWrite(node)) return;
   if (!enterFieldNodeChain(node)) return;
   try {
-    return settleFieldNodeItems(node, { kind: 'remove', index });
+    return settleFieldNodeItems(node, { kind: ARRAY_METHOD_REMOVE, index });
   } catch (error) {
     if (node.rootNode.runtime.batchDepth) throw error;
     captureChainError(node.rootNode.runtime, error);

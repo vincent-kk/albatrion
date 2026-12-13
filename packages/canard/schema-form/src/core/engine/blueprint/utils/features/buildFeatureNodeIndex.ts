@@ -1,3 +1,7 @@
+import {
+  DECLARATION_SCOPE_NODE,
+} from '@/schema-form/core/engine/constants/declaration';
+
 import { CONTROL_KEY } from '../../../constants/controlKey';
 import { readValidatedControls } from '../../../utils/controls/readValidatedControls';
 import type { Blueprint } from '../../types/blueprint';
@@ -32,7 +36,7 @@ export const buildFeatureNodeIndex = (
 
 function declaresWatch(declarations: readonly PropertyDeclaration[]): boolean {
   return declarations.some(({ isValidationOnly, scope, schema }) => {
-    if (isValidationOnly || scope !== 'node' || typeof schema !== 'object')
+    if (isValidationOnly || scope !== DECLARATION_SCOPE_NODE || typeof schema !== 'object')
       return false;
     const controls = readValidatedControls(schema);
     return controls !== undefined && Reflect.get(controls, CONTROL_KEY.watch) !== undefined;

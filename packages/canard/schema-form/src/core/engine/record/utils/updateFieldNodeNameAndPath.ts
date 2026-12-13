@@ -5,6 +5,9 @@ import {
   appendFormattedSegment,
   formatSegment,
 } from '@/schema-form/helpers/jsonPointer';
+import {
+  FIELD_RECORD_PATH,
+} from '@/schema-form/core/engine/constants/fieldRecordProperty';
 
 import type { FieldNodeRecord } from '../types/record';
 import { captureFieldNodeChange } from './captureFieldNodeChange';
@@ -22,7 +25,7 @@ export const updateFieldNodeNameAndPath = <
   node.escapedName = formatSegment(name);
   node.path = captureFieldNodeChange(
     node,
-    'path',
+    FIELD_RECORD_PATH,
     parent === null
       ? $.Root
       : appendFormattedSegment(parent.path, node.escapedName),

@@ -2,6 +2,8 @@ import { isArray } from '@winglet/common-utils/filter';
 
 import type { Optional } from '@aileron/declare';
 
+import { SCHEMA_TYPE_NULL } from '@/schema-form/constants/jsonSchemaTypes';
+
 import type {
   EffectiveSchema,
   EffectiveSchemaOptions,
@@ -45,8 +47,8 @@ export const mergeSchemaContributions = (
     hasConflictingConst: false,
     hasConflictingType: false,
     allowedTypes:
-      staticTypes && node.isNullable && staticTypes.indexOf('null') === -1
-        ? [...staticTypes, 'null']
+      staticTypes && node.isNullable && staticTypes.indexOf(SCHEMA_TYPE_NULL) === -1
+        ? [...staticTypes, SCHEMA_TYPE_NULL]
         : staticTypes,
   };
   for (let index = 0; index < declarations.length; index++) {

@@ -1,3 +1,8 @@
+import {
+  FIELD_RECORD_RUNTIME,
+} from '@/schema-form/core/engine/constants/fieldRecordProperty';
+
+import { FIELD_RECORD_ROOT_NODE } from '../../constants/fieldRecordProperty';
 import type { FieldNodeRuntime } from '../../../record';
 
 /** Only collector and reporter ownership participate in failure unwinding. */
@@ -49,8 +54,8 @@ const isAdoptedReporterOwner = (
 ): value is { runtime: AbortRuntime } =>
   value !== null &&
   typeof value === 'object' &&
-  'runtime' in value &&
-  'rootNode' in value;
+  FIELD_RECORD_RUNTIME in value &&
+  FIELD_RECORD_ROOT_NODE in value;
 
 /** Restore reporters on their current owners after cleanup, preserving explicit replacements. */
 export const restoreChainReporters = (failure: ChainAbort): void => {

@@ -1,3 +1,10 @@
+import {
+  NODE_STRATEGY_BRANCH,
+  NODE_STRATEGY_TERMINAL,
+} from '@/schema-form/constants/fieldNodeStrategies';
+
+import { EMPTY_STRING } from '@/schema-form/constants/textDelimiters';
+
 import type { EdgeInput } from '../../../../../../types/engineContract/formInput';
 import { NT_ARRAY, NT_OBJECT } from '../../../../../constants/nodeTypes';
 import { ARRAY, LEAF, OBJECT } from '../../../../../constants/occurrenceKinds';
@@ -19,7 +26,7 @@ export function addTwin(
     unit.graph,
     kind,
     pointer,
-    parent < 0 ? '' : String(edge.name),
+    parent < 0 ? EMPTY_STRING : String(edge.name),
     parent,
     segments.length,
   );
@@ -30,7 +37,7 @@ export function addTwin(
     selections: edge.contributions,
     facets: [],
     kinds: edge.shape.kinds,
-    strategy: kind === LEAF ? 'terminal' : 'branch',
+    strategy: kind === LEAF ? NODE_STRATEGY_TERMINAL : NODE_STRATEGY_BRANCH,
     segments: Object.freeze(segments),
     isRequired: required?.includes(String(edge.name)) === true,
     flags: Object.freeze({ visible: true, readOnly: false, disabled: false }),

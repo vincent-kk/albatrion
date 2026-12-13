@@ -1,3 +1,8 @@
+import {
+  OPERATION_REPORT_VALUE_REFUSED,
+  WRITER_KIND_CALLER,
+} from '@/schema-form/core/engine/settle/constants/outcome';
+
 import type { SettledOutcome, Touch } from '../../../../../../types/engineContract/operationOutcome';
 import { EMPTY_LIST } from '../../../../../constants/empty';
 import { insertItem } from '../../../../../operation';
@@ -39,12 +44,12 @@ export function insertVerbItem(state: EngineState, form: Form, array: number, in
   const relocations = listRelocations(state, refs.slice(0, count - index), moved);
   const id = insertItem(form, array, index, value);
   if (id === null) {
-    if (!form.recursiveInputRefusal) (form.inputReports ??= []).push({ kind: 'valueRefused', path: formatPath([...segments, index]) });
+    if (!form.recursiveInputRefusal) (form.inputReports ??= []).push({ kind: OPERATION_REPORT_VALUE_REFUSED, path: formatPath([...segments, index]) });
     return { departures: EMPTY_LIST, relocations: EMPTY_LIST, addressed: EMPTY_LIST, verbResult: { value: count } };
   }
   const departures: SettledOutcome['departures'][number][] = [];
   const kept = settleShiftedItems(state, form, array, index, refs, relocations, departures, candidates);
   for (const item of moved) if (form.live[item]) candidates.push(item);
-  touches.push({ segments, isWhole: false, writer: 'caller' }, { segments: [...segments, index], isWhole: true, writer: 'caller' });
+  touches.push({ segments, isWhole: false, writer: WRITER_KIND_CALLER }, { segments: [...segments, index], isWhole: true, writer: WRITER_KIND_CALLER });
   return { departures, relocations: kept, addressed: [id], verbResult: { value: readExtent(form, array) } };
 }

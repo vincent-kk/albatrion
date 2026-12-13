@@ -1,3 +1,9 @@
+import { CONTROL_KEY } from '@/schema-form/core/engine/constants/controlKey';
+
+import {
+  INACTIVE_VALUE_PROPERTY,
+} from '@/schema-form/core/engine/settle/propagation/constants/admission';
+
 import type { ContributionInput } from '../../../types/engineContract/formInput';
 import type { SelectedFacts, SelectionContribution } from '../../types/selection';
 import { orderContributionSettings } from './orderContributionSettings';
@@ -24,10 +30,10 @@ export function readSelectedRules(selected: readonly SelectionContribution[], fa
   const rules = selected.length > 1 ? orderContributionSettings(selected, ({ input }) => input) : selected;
   for (const { input, derived: bound } of rules) {
     if (!facets.has(input)) continue;
-    if ('derived' in input) derived = bound;
+    if (CONTROL_KEY.derived in input) derived = bound;
     if (input.default) fallback = input.default.value;
-    if ('unsetOnInactive' in input) unset = typeof input.unsetOnInactive === 'boolean' ? input.unsetOnInactive : undefined;
-    if ('inactiveValue' in input) inactiveValue = input.inactiveValue && 'value' in input.inactiveValue ? input.inactiveValue.value : undefined;
+    if (CONTROL_KEY.unsetOnInactive in input) unset = typeof input.unsetOnInactive === 'boolean' ? input.unsetOnInactive : undefined;
+    if (CONTROL_KEY.inactiveValue in input) inactiveValue = input.inactiveValue && INACTIVE_VALUE_PROPERTY in input.inactiveValue ? input.inactiveValue.value : undefined;
   }
   return {
     flagCells: Object.freeze(flagCells), derived, default: fallback,

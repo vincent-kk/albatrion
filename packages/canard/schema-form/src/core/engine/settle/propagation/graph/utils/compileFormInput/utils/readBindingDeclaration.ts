@@ -1,3 +1,7 @@
+import {
+  DECLARATION_ROLE_DECLARATION,
+} from '@/schema-form/core/engine/constants/declaration';
+
 import type { EdgeInput } from '../../../../../types/engineContract/formInput';
 
 /**
@@ -6,5 +10,5 @@ import type { EdgeInput } from '../../../../../types/engineContract/formInput';
  * @returns The root-relative authored address.
  */
 export function readBindingDeclaration(edge: EdgeInput): string {
-  return edge.holder ?? edge.contributions.find(({ role }) => role === 'declaration')?.schemaPath ?? edge.shape.schemaPath;
+  return edge.holder ?? edge.contributions.find(({ role }) => role === DECLARATION_ROLE_DECLARATION)?.schemaPath ?? edge.shape.schemaPath;
 }

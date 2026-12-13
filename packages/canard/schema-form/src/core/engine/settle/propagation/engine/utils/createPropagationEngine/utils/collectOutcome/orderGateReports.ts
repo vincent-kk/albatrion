@@ -1,4 +1,10 @@
 import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
+import {
+  OPERATION_REPORT_BUDGET,
+  OPERATION_REPORT_FAILURE,
+  OPERATION_REPORT_RECURSIVE_SHAPE,
+  OPERATION_REPORT_TYPE_CONFLICT,
+} from '@/schema-form/core/engine/settle/constants/outcome';
 
 import type { Report } from '../../../../../../types/engineContract/operationOutcome';
 import { EMPTY_LIST } from '../../../../../constants/empty';
@@ -24,25 +30,25 @@ export function orderGateReports(
   if (!conflicts && (reports.length < 2 || !state.compiled.graph.contractGates))
     return reports;
   const declarations: Declaration[] = reports.filter(
-    (report): report is Failure => report.kind === 'failure',
+    (report): report is Failure => report.kind === OPERATION_REPORT_FAILURE,
   );
   if (conflicts) declarations.push(...conflicts);
   declarations.sort((left, right) => compareDeclarations(state, left, right));
   const warnings = reports.filter(
     (report) =>
-      report.kind !== 'failure' &&
-      report.kind !== 'budget' &&
-      report.kind !== 'recursiveShape',
+      report.kind !== OPERATION_REPORT_FAILURE &&
+      report.kind !== OPERATION_REPORT_BUDGET &&
+      report.kind !== OPERATION_REPORT_RECURSIVE_SHAPE,
   );
   const errors = reports.filter(
-    (report) => report.kind === 'budget' || report.kind === 'recursiveShape',
+    (report) => report.kind === OPERATION_REPORT_BUDGET || report.kind === OPERATION_REPORT_RECURSIVE_SHAPE,
   );
   return [...warnings, ...declarations, ...errors];
 }
 
 /** Use the authored clause's declaration, falling back to the reporting host's declaration. */
 function declarationOf(state: EngineState, report: Declaration) {
-  if (report.kind === 'typeConflict')
+  if (report.kind === OPERATION_REPORT_TYPE_CONFLICT)
     return state.readings[report.ref]!.conflict!;
   const { contributions } = report.host.edge;
   return (
@@ -65,8 +71,8 @@ function compareDeclarations(
     declarationOf(state, right),
   );
   if (order) return order;
-  const leftRef = left.kind === 'typeConflict' ? left.ref : left.host.ref;
-  const rightRef = right.kind === 'typeConflict' ? right.ref : right.host.ref;
+  const leftRef = left.kind === OPERATION_REPORT_TYPE_CONFLICT ? left.ref : left.host.ref;
+  const rightRef = right.kind === OPERATION_REPORT_TYPE_CONFLICT ? right.ref : right.host.ref;
   const path = compareReactionPaths(
     state.readings[leftRef ?? -1]?.segments ?? [],
     state.readings[rightRef ?? -1]?.segments ?? [],

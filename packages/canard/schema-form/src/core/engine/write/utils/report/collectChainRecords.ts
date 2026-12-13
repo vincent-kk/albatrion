@@ -1,4 +1,8 @@
 import type { FormErrorOrigin } from '@/schema-form/errors';
+import { FORM_ERROR_LEVEL_ERROR } from '@/schema-form/constants/formError';
+import {
+  CHAIN_OCCURRENCE_RECORD,
+} from '@/schema-form/core/engine/constants/chain';
 
 import { JSONSchemaError, SchemaFormError } from '../../../../../errors';
 import type { PendingFormErrorRecord } from '../../../../../errors';
@@ -21,7 +25,7 @@ export const collectChainRecords = (
   const created = new Set<PendingFormErrorRecord>();
   const merged = new Set<PendingFormErrorRecord>();
   for (const occurrence of occurrences) {
-    if (occurrence.kind === 'record') {
+    if (occurrence.kind === CHAIN_OCCURRENCE_RECORD) {
       pending.push(occurrence.record);
       continue;
     }
@@ -29,7 +33,7 @@ export const collectChainRecords = (
     const existing = pending.find(
       (record) =>
         !created.has(record) &&
-        record.level === 'error' &&
+        record.level === FORM_ERROR_LEVEL_ERROR &&
         record.code === readFormErrorCode(error) &&
         error instanceof SchemaFormError &&
         record.schemaPath === error.details.schemaPath,
@@ -46,7 +50,7 @@ export const collectChainRecords = (
     const record = createFormErrorRecord(
       true,
       readFormErrorCode(error),
-      'error',
+      FORM_ERROR_LEVEL_ERROR,
       () => (error instanceof Error ? error.message : String(error)),
       {
         error,

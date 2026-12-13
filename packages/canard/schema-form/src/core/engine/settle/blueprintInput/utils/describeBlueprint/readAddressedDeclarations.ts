@@ -1,5 +1,12 @@
 import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
 
+import {
+  DECLARATION_CONTEXT_CONJUNCTION,
+  DECLARATION_ROLE_OVERLAY,
+  DECLARATION_SCOPE_FRAGMENT,
+  DECLARATION_SCOPE_NODE,
+} from '@/schema-form/core/engine/constants/declaration';
+
 import type {
   BlueprintGateEdge,
   PropertyDeclaration,
@@ -29,12 +36,12 @@ export function readAddressedDeclarations(
     (additions ??= []).push(Object.freeze({
       ...owner, name: target.name, path: target.path, schemaPath, schema: Object.freeze({ controls }),
       gates: descendGates(extra ? [...owner.gates, extra] : owner.gates, edge),
-      role: 'overlay' as const, context: 'conjunction' as const, scope: 'node' as const,
+      role: DECLARATION_ROLE_OVERLAY, context: DECLARATION_CONTEXT_CONJUNCTION, scope: DECLARATION_SCOPE_NODE,
     }));
   for (const owner of parentOwn) {
     const { schema } = owner;
     if (owner.isValidationOnly || typeof schema !== 'object' || !isPlainValueObject(schema.controls)) continue;
-    if (owner.scope === 'fragment' && declaresChild(schema, name)) {
+    if (owner.scope === DECLARATION_SCOPE_FRAGMENT && declaresChild(schema, name)) {
       const { active: _active, fields: _fields, discriminator: _discriminator, ...controls } = schema.controls;
       if (Object.keys(controls).length > 0) bind(owner, owner.schemaPath, controls);
     }

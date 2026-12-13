@@ -1,7 +1,16 @@
 import { isArray } from '@winglet/common-utils/filter';
 import { hasOwnProperty } from '@winglet/common-utils/lib';
 
+import { EMPTY_STRING } from '@/schema-form/constants/textDelimiters';
+import {
+  SCHEMA_KEYWORD_ITEMS,
+} from '@/schema-form/core/engine/constants/schemaKeywords';
+
 import type { BlueprintSchema } from '../../../../blueprint';
+import {
+  SCHEMA_STEP_ARGUMENT_NAME,
+  SCHEMA_STEP_ARGUMENT_NONE,
+} from '../../../constants/schemaRouting';
 import { isSchemaValue } from './isSchemaValue';
 import type { ReadingBase, RestPositions } from './routeIndex';
 import { SCHEMA_STEPS } from './schemaSteps';
@@ -40,16 +49,16 @@ export const indexRestPositions = (
             pending.push([child, [...path, ...segments], lineage]);
         };
         if (
-          rule.argument === 'none' ||
-          (rule.argument === 'items' && !isArray(value))
+          rule.argument === SCHEMA_STEP_ARGUMENT_NONE ||
+          (rule.argument === SCHEMA_KEYWORD_ITEMS && !isArray(value))
         )
           push(value, [keyword]);
-        else if (rule.argument === 'name') {
+        else if (rule.argument === SCHEMA_STEP_ARGUMENT_NAME) {
           if (value !== null && typeof value === 'object' && !isArray(value))
             for (const [name, child] of Object.entries(value))
               push(child, [keyword, name]);
         } else if (isArray(value))
-          value.forEach((child, index) => push(child, [keyword, '' + index]));
+          value.forEach((child, index) => push(child, [keyword, EMPTY_STRING + index]));
       }
     }
   }

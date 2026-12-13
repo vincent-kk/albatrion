@@ -4,6 +4,10 @@ import { K_ARRAY, K_OBJECT } from '../../../../../../../utils/kinds/kindBits';
 import { ARRAY, CELL, LEAF } from '../../../../../../constants/occurrenceKinds';
 import type { CompileUnit } from '../../../../../../types/compileUnit';
 import type { Graph } from '../../../../../../types/graph';
+import {
+  REFUSAL_POSITION_CONTAINER,
+  REFUSAL_POSITION_FEEDS_ITEMS,
+} from '../../../../../constants/compileRefusal';
 import { addOccurrence } from '../../addOccurrence';
 
 /**
@@ -30,7 +34,7 @@ export function resolvePosition(
   from: number,
 ): number | string {
   if (owner !== unit) return 'position-reader-inside';
-  if (unit.parent !== null) return 'position-feeds-items';
+  if (unit.parent !== null) return REFUSAL_POSITION_FEEDS_ITEMS;
   const positions: number[] = [];
   const names: string[][] = [];
   const templates: Graph[] = [];
@@ -42,12 +46,12 @@ export function resolvePosition(
       stepKey >= 0 && enclosingGraph.kind[at] === ARRAY
         ? (enclosingGraph.prefix[at]?.[stepKey] ?? enclosingGraph.template[at])
         : null;
-    if (template === null) return 'position-container';
+    if (template === null) return REFUSAL_POSITION_CONTAINER;
     const pi: string[] = [];
     at = 0;
     for (; stepIndex < steps.length && template.kind[at] !== ARRAY; stepIndex++) {
       const found = template.childByKey[at]?.get(String(steps[stepIndex]));
-      if (found?.length !== 1) return 'position-container';
+      if (found?.length !== 1) return REFUSAL_POSITION_CONTAINER;
       at = found[0];
       pi.push(String(steps[stepIndex]));
     }
@@ -57,7 +61,7 @@ export function resolvePosition(
     enclosingGraph = template;
   }
   if (enclosingGraph.kind[at] !== LEAF || (enclosingGraph.accept[at] & (K_OBJECT | K_ARRAY)) !== 0)
-    return 'position-container';
+    return REFUSAL_POSITION_CONTAINER;
   return readCell(unit, array, steps.slice(from), {
     array,
     positions,

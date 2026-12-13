@@ -1,3 +1,13 @@
+import {
+  SCHEMA_TYPE_BOOLEAN,
+  SCHEMA_TYPE_NUMBER,
+} from '@/schema-form/constants/jsonSchemaTypes';
+
+import {
+  BOOLEAN_STRING_FALSE,
+  BOOLEAN_STRING_TRUE,
+} from '@/schema-form/core/engine/constants/booleanString';
+
 import { K_BOOLEAN, K_NUMBER, K_STRING } from '../../../utils/kinds/kindBits';
 import { isAccepted } from './isAccepted';
 
@@ -17,11 +27,11 @@ export function readAs(mask: number, value: unknown): unknown {
   const valueType = typeof value;
   if (
     (mask & K_STRING) !== 0 &&
-    ((valueType === 'number' && Number.isFinite(value)) || valueType === 'boolean')
+    ((valueType === SCHEMA_TYPE_NUMBER && Number.isFinite(value)) || valueType === SCHEMA_TYPE_BOOLEAN)
   )
     return String(value);
   if ((mask & K_NUMBER) !== 0) {
-    if (valueType === 'boolean') return value ? 1 : 0;
+    if (valueType === SCHEMA_TYPE_BOOLEAN) return value ? 1 : 0;
     if (typeof value === 'string') {
       let parsedValue: unknown;
       try {
@@ -38,8 +48,8 @@ export function readAs(mask: number, value: unknown): unknown {
     }
   }
   if ((mask & K_BOOLEAN) !== 0) {
-    if (value === 'true') return true;
-    if (value === 'false') return false;
+    if (value === BOOLEAN_STRING_TRUE) return true;
+    if (value === BOOLEAN_STRING_FALSE) return false;
     if (value === 1) return true;
     if (value === 0) return false;
   }

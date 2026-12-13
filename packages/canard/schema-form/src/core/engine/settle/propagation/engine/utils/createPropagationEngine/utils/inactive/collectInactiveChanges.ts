@@ -2,6 +2,7 @@ import type { OccurrenceRef } from '../../../../../../types/engineContract/formE
 import type { EngineState } from '../../../../../types/engineState';
 import type { Form } from '../../../../../types/form';
 import type { OperationScope } from '../../../../../types/operationScope';
+import { ENTERING_KIND_ARRIVAL } from '../../../../constants/operationScope';
 import { orderByLayout } from '../lifetimes/orderByLayout';
 import { readRef } from '../lifetimes/readRef';
 import { readInactiveWork } from './readInactiveWork';
@@ -30,7 +31,7 @@ export function collectInactiveChanges(state: EngineState, form: Form, scope: Op
     if (next?.entries !== previous?.entries && state.readings[ref]) changed.add(owner);
   }
   const rootRef = state.refOf[0];
-  if (changed.has(0) || scope.entering === 'arrival' ||
+  if (changed.has(0) || scope.entering === ENTERING_KIND_ARRIVAL ||
       scope.candidates[0] === 0 && (!state.readings[rootRef] || !form.live[0])) {
     const root = inactive.owners.get(rootRef);
     inactive.entriesByPath = new Map(root?.entries.map((entry) => [entry.path, entry]));

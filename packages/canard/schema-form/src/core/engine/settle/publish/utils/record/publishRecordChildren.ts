@@ -1,5 +1,8 @@
+import { NODE_TYPE_VIRTUAL } from '@/schema-form/constants/fieldNodeTypes';
+
 import { captureFieldNodeChange } from '../../../../record';
 import type { FieldNodeRecord, Publication } from '../../../../record';
+import { FIELD_RECORD_CHILDREN } from '../../constants/fieldRecordProperty';
 import { recordChildOrders } from './publishRecordChildren/recordChildOrders';
 import { settleChildBaseline } from './publishRecordChildren/settleChildBaseline';
 
@@ -18,20 +21,20 @@ export function publishRecordChildren<Self extends FieldNodeRecord<Self>>(
     if (children === null) return;
     recordChildOrders.delete(node);
     node.__childrenByName__ = null;
-    node.children = captureFieldNodeChange(node, 'children', null);
+    node.children = captureFieldNodeChange(node, FIELD_RECORD_CHILDREN, null);
     delivery.changedNodes.add(node);
     return;
   }
   const byName: Record<string, Self> = Object.create(null);
   for (const member of members) byName[member.name] = member;
-  const ordered = node.behavior.type === 'virtual' ? members : Object.values(byName);
+  const ordered = node.behavior.type === NODE_TYPE_VIRTUAL ? members : Object.values(byName);
   if (children && children.length === ordered.length && sameChildren(children, previous, ordered)) {
     recordChildOrders.set(node, ordered);
     return;
   }
   node.__childrenByName__ = byName;
   recordChildOrders.set(node, ordered);
-  node.children = captureFieldNodeChange(node, 'children', [...ordered]);
+  node.children = captureFieldNodeChange(node, FIELD_RECORD_CHILDREN, [...ordered]);
   settleChildBaseline(node);
   delivery.changedNodes.add(node);
 }

@@ -1,3 +1,5 @@
+import { GATE_KIND_IF } from '@/schema-form/core/constants/gateKind';
+
 import { toStandardSchemaPointer } from './toStandardSchemaPointer';
 
 import type { Blueprint, BlueprintGate } from '../../../blueprint';
@@ -27,7 +29,7 @@ export const compileEntryGuards = (
         gates.push(...declaration.gates);
   }
   for (const gate of gates) {
-    if (gate.kind !== 'if') continue;
+    if (gate.kind !== GATE_KIND_IF) continue;
     const pointer = toStandardSchemaPointer(gate.schemaPath);
     if (entry.guards.has(pointer)) continue;
     try {

@@ -1,3 +1,8 @@
+import {
+  SCHEMA_TYPE_INTEGER,
+  SCHEMA_TYPE_NUMBER,
+} from '@/schema-form/constants/jsonSchemaTypes';
+
 import type { SolvedKinds } from '../../../../types/fieldKinds';
 import type { ContributionInput, Kind } from '../../../../../types/engineContract/formInput';
 
@@ -29,6 +34,6 @@ function intersectKinds(left: readonly Kind[], right: readonly Kind[]): Kind[] {
   const met: Kind[] = [];
   for (const kind of left)
     if (right.includes(kind)) met.push(kind);
-    else if (kind === 'number' && right.includes('integer') || kind === 'integer' && right.includes('number')) met.push('integer');
+    else if (kind === SCHEMA_TYPE_NUMBER && right.includes(SCHEMA_TYPE_INTEGER) || kind === SCHEMA_TYPE_INTEGER && right.includes(SCHEMA_TYPE_NUMBER)) met.push(SCHEMA_TYPE_INTEGER);
   return met;
 }

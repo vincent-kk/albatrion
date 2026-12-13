@@ -1,3 +1,7 @@
+import {
+  ARRAY_METHOD_REMOVE,
+} from '@/schema-form/core/engine/constants/arrayMethod';
+
 import { commit } from '../../../commit';
 import { ARRAY } from '../../../constants/occurrenceKinds';
 import type { Form } from '../../../types/form';
@@ -27,7 +31,7 @@ import { journalWrite } from '../../../utils/journal/journalWrite';
 export function removeItem(form: Form, array: number, index: number) {
   form.verbRefusal = null;
   if (form.kind[array] !== ARRAY)
-    return editTerminalList(form, array, 'remove', (list) =>
+    return editTerminalList(form, array, ARRAY_METHOD_REMOVE, (list) =>
       index >= 0 && index < list.length
         ? list.filter((_, innerIndex) => innerIndex !== index)
         : null,

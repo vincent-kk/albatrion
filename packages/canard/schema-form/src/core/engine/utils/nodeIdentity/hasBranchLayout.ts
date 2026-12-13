@@ -1,3 +1,10 @@
+import { NODE_TYPE_UNION } from '@/schema-form/constants/fieldNodeTypes';
+
+import {
+  SCHEMA_TYPE_ARRAY,
+  SCHEMA_TYPE_OBJECT,
+} from '@/schema-form/constants/jsonSchemaTypes';
+
 /**
  * Determine whether a deciding row is a data container with a branch interpretation.
  * @param kind - Kind of the deciding row
@@ -9,8 +16,8 @@ export function hasBranchLayout(
   hasUnionLayoutChildren: boolean | undefined,
 ): boolean {
   return (
-    kind === 'object' ||
-    kind === 'array' ||
-    (kind === 'union' && hasUnionLayoutChildren === true)
+    kind === SCHEMA_TYPE_OBJECT ||
+    kind === SCHEMA_TYPE_ARRAY ||
+    (kind === NODE_TYPE_UNION && hasUnionLayoutChildren === true)
   );
 }

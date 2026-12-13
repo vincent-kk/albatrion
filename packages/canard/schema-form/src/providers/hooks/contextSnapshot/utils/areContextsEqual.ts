@@ -2,6 +2,11 @@ import { isPlainObject } from '@winglet/common-utils/filter';
 import { hasOwnProperty } from '@winglet/common-utils/lib';
 import { equals } from '@winglet/common-utils/object';
 
+import {
+  COLLECTION_SIZE_PROPERTY,
+  ERROR_MESSAGE_PROPERTY,
+  ERROR_NAME_PROPERTY,
+} from '../../../constants/builtinProperties';
 import { hasBuiltinSlots } from './hasBuiltinSlots';
 
 /** Own non-enumerable error state: the ES2022 `cause` and AggregateError `errors`. */
@@ -62,7 +67,8 @@ export const areContextsEqual = (left: unknown, right: unknown): boolean => {
       )
         return false;
       for (let index = left.length - 1; index >= 0; index--)
-        if (left[index] !== right[index]) pending.push(left[index], right[index]);
+        if (left[index] !== right[index])
+          pending.push(left[index], right[index]);
       continue;
     }
     const prototype = Object.getPrototypeOf(left);
@@ -88,7 +94,10 @@ export const areContextsEqual = (left: unknown, right: unknown): boolean => {
     if (!hasBuiltinSlots(left, tag) || !hasBuiltinSlots(right, tag))
       return false;
     if (tag === '[object Map]') {
-      if (Reflect.get(left, 'size') !== Reflect.get(right, 'size'))
+      if (
+        Reflect.get(left, COLLECTION_SIZE_PROPERTY) !==
+        Reflect.get(right, COLLECTION_SIZE_PROPERTY)
+      )
         return false;
       for (const [key, value] of Map.prototype.entries.call(left)) {
         if (!Map.prototype.has.call(right, key)) return false;
@@ -108,8 +117,10 @@ export const areContextsEqual = (left: unknown, right: unknown): boolean => {
       if (keys.length !== Object.keys(right).length) return false;
       if (tag === '[object Error]') {
         if (
-          Reflect.get(left, 'name') !== Reflect.get(right, 'name') ||
-          Reflect.get(left, 'message') !== Reflect.get(right, 'message')
+          Reflect.get(left, ERROR_NAME_PROPERTY) !==
+            Reflect.get(right, ERROR_NAME_PROPERTY) ||
+          Reflect.get(left, ERROR_MESSAGE_PROPERTY) !==
+            Reflect.get(right, ERROR_MESSAGE_PROPERTY)
         )
           return false;
         for (const slot of ERROR_SLOTS) {
@@ -121,7 +132,11 @@ export const areContextsEqual = (left: unknown, right: unknown): boolean => {
       } else if (tag === '[object Number]') {
         const leftValue = Number.prototype.valueOf.call(left),
           rightValue = Number.prototype.valueOf.call(right);
-        if (leftValue !== rightValue && (leftValue === leftValue || rightValue === rightValue)) return false;
+        if (
+          leftValue !== rightValue &&
+          (leftValue === leftValue || rightValue === rightValue)
+        )
+          return false;
       } else if (tag === '[object String]') {
         if (
           String.prototype.valueOf.call(left) !==

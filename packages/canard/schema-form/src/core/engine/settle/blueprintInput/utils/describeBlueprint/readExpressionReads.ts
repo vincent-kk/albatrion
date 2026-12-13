@@ -1,4 +1,6 @@
 import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
+import { TILDE_ESCAPE_PREFIX } from '@/schema-form/constants/pointerEscape';
+import { EMPTY_STRING } from '@/schema-form/constants/textDelimiters';
 
 import type { ReadInput } from '../../../types/engineContract/formInput';
 
@@ -21,9 +23,9 @@ export function readExpressionReads(
  */
 function readExpressionRead(path: string): ReadInput {
   const segments = path
-    .replace(/^#/, '')
+    .replace(/^#/, $.Root)
     .split($.Separator)
-    .map((segment) => segment.replace(/~1/g, $.Separator).replace(/~0/g, '~'));
+    .map((segment) => segment.replace(/~1/g, $.Separator).replace(/~0/g, TILDE_ESCAPE_PREFIX));
   if (segments[0] === $.Context) return { context: true };
   if (path.startsWith($.Separator) || path.startsWith($.Fragment))
     return { fromRoot: true, steps: segments.slice(1).filter(Boolean) };
@@ -40,6 +42,6 @@ function readRelativeRead(segments: readonly string[]): ReadInput {
   const steps: string[] = [];
   for (const segment of segments)
     if (segment === $.Parent) steps.length ? steps.pop() : climbSteps++;
-    else if (segment !== $.Current && segment !== '') steps.push(segment);
+    else if (segment !== $.Current && segment !== EMPTY_STRING) steps.push(segment);
   return { climbSteps, steps };
 }

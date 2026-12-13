@@ -9,6 +9,13 @@ import {
   JSONPointer as $,
   appendSegment,
 } from '@/schema-form/helpers/jsonPointer';
+import {
+  UNDETERMINED_SLOT_TYPE_GUIDANCE,
+} from '@/schema-form/core/engine/blueprint/buildNodes/constants/typeInferenceGuidance';
+import {
+  SCHEMA_KEYWORD_ANY_OF,
+  SCHEMA_KEYWORD_ONE_OF,
+} from '@/schema-form/core/engine/constants/schemaKeywords';
 
 import { FormErrorCode } from '../../../../../../errors';
 import {
@@ -26,7 +33,7 @@ import { type UnusableLiteral, inferLiteralTypes } from './inferLiteralTypes';
 import { inferStructureTypes } from './inferStructureTypes';
 
 /** Authored disjunctions examined in S3 order without per-call allocation. */
-const BRANCH_KEYWORDS = ['oneOf', 'anyOf'] as const;
+const BRANCH_KEYWORDS = [SCHEMA_KEYWORD_ONE_OF, SCHEMA_KEYWORD_ANY_OF] as const;
 
 /** Container kinds, which cannot share a node with any other kind. */
 const CONTAINER_KIND_MASK = TYPE_MASK.object | TYPE_MASK.array;
@@ -175,8 +182,7 @@ export const inferAllowedTypes = (
     FormErrorCode.UnknownJsonSchema,
     schemaPath,
     {
-      guidance:
-        'Specify type explicitly; no nonempty branch union or primitive literal determines this slot.',
+      guidance: UNDETERMINED_SLOT_TYPE_GUIDANCE,
     },
     context.options,
   );

@@ -1,5 +1,7 @@
 import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
 
+import { NODE_TYPE_VIRTUAL } from '@/schema-form/constants/fieldNodeTypes';
+
 import type { FieldNodeRecord } from '../../../../record';
 import {
   readFieldNodeErrors,
@@ -35,12 +37,12 @@ export const captureDetachedFieldNodeReads = <
     isMisfit: runtime.misfitPaths.has(node.path),
     misfits: runtime.misfitsMemo?.get(node.path)?.paths ?? EMPTY_ARRAY,
     defaultValue:
-      node.behavior.type === 'virtual'
+      node.behavior.type === NODE_TYPE_VIRTUAL
         ? readFieldNodeDefaultValue(node)
         : load
           ? load.value
           : readFieldNodeDefaultValue(node),
-    ...(node.behavior.type === 'virtual'
+    ...(node.behavior.type === NODE_TYPE_VIRTUAL
       ? { inactiveValues: readFieldNodeInactiveValues(node) }
       : undefined),
     isVisible: node.isVisible,

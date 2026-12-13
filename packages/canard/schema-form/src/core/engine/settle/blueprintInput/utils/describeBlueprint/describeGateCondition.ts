@@ -1,4 +1,6 @@
 import { collectIfGateReadNames } from '@/schema-form/core/engine/settle/utils/collectIfGateReadNames';
+import { GATE_KIND_IF } from '@/schema-form/core/constants/gateKind';
+import { CONTROL_KEY } from '@/schema-form/core/engine/constants/controlKey';
 
 import type { BlueprintGate } from '../../../../blueprint';
 import type { GateConditionInput } from '../../../types/engineContract/formInput';
@@ -17,13 +19,13 @@ export function describeGateCondition(
   scope: BuildScope,
   gate: BlueprintGate,
 ): GateConditionInput {
-  if (gate.kind === 'discriminator')
+  if (gate.kind === CONTROL_KEY.discriminator)
     return Object.freeze({
       property: gate.condition.propertyName,
       values: gate.condition.values,
       unreachable: gate.condition.isKindUnreachable === true,
     });
-  if (gate.kind === 'if') {
+  if (gate.kind === GATE_KIND_IF) {
     const names: string[] = [];
     const hasKnownReads = collectIfGateReadNames(gate.condition, names, false);
     return Object.freeze({ guarded: true as const, ...(hasKnownReads && { names: Object.freeze(names) }) });

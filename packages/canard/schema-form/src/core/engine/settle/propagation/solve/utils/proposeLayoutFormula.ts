@@ -1,5 +1,10 @@
 import { isArray } from '@winglet/common-utils/filter';
 
+import {
+  SCHEMA_TYPE_ARRAY,
+  SCHEMA_TYPE_OBJECT,
+} from '@/schema-form/constants/jsonSchemaTypes';
+
 import { ARRAY, OBJECT } from '../../constants/occurrenceKinds';
 import type { Form } from '../../types/form';
 import { isDeepSame } from '../../utils/values/isDeepSame';
@@ -28,7 +33,7 @@ export function proposeLayoutFormula(form: Form, id: number): void {
     rank: graph.layoutFormulaRanks!.get(coordinate)!,
   };
   if (form.kind[id] === ARRAY && isArray(value))
-    (state.layoutProposals ??= new Map()).set(id, { kind: 'array', value, authority });
+    (state.layoutProposals ??= new Map()).set(id, { kind: SCHEMA_TYPE_ARRAY, value, authority });
   if (form.kind[id] === OBJECT && isRecord(value))
-    (state.layoutProposals ??= new Map()).set(id, { kind: 'object', value, authority });
+    (state.layoutProposals ??= new Map()).set(id, { kind: SCHEMA_TYPE_OBJECT, value, authority });
 }

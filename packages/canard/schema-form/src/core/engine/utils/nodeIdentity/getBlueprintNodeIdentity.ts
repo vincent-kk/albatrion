@@ -1,3 +1,5 @@
+import { NODE_TYPE_UNION } from '@/schema-form/constants/fieldNodeTypes';
+
 import { foldAllowedTypes } from './foldAllowedTypes';
 
 /** Schema-type representation shared with the folding helper's input contract. */
@@ -13,6 +15,6 @@ export const getBlueprintNodeIdentity = (node: {
   readonly kind: string;
   readonly schemaType?: FoldTypes;
 }): string => {
-  if (node.kind !== 'union') return node.kind;
+  if (node.kind !== NODE_TYPE_UNION) return node.kind;
   return 'union:' + foldAllowedTypes(node.schemaType);
 };

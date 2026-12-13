@@ -1,5 +1,9 @@
 import type { Optional } from '@aileron/declare';
 
+import {
+  EFFECTIVE_SCHEMA_MODE_RUNTIME,
+} from '@/schema-form/core/constants/effectiveSchemaMode';
+
 import { getHostDerived } from '../../../../utils/cache/derivedRecords';
 import type {
   EffectiveSchema,
@@ -22,7 +26,7 @@ export const ensureEffectiveSchemaCache = (
   node: BlueprintNode,
   options: EffectiveSchemaOptions,
 ): Map<string, EffectiveSchema> => {
-  const mode = options.mode ?? 'runtime';
+  const mode = options.mode ?? EFFECTIVE_SCHEMA_MODE_RUNTIME;
   const record =
     memo === undefined
       ? getHostDerived<'effectiveSchemaMemo', EffectiveSchemaCacheEntry[]>(node)

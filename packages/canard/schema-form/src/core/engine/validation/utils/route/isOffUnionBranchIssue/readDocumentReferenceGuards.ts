@@ -2,6 +2,9 @@ import {
   JSONPointer as $,
   appendSegment,
 } from '@/schema-form/helpers/jsonPointer';
+import {
+  SCHEMA_KEYWORD_REFERENCE,
+} from '@/schema-form/core/engine/constants/schemaKeywords';
 
 import type {
   BlueprintSchema,
@@ -47,7 +50,7 @@ export const readDocumentReferenceGuards = (
     )
       return null;
     if (!scanned.has(pointer)) {
-      const reference: unknown = Reflect.get(value, '$ref');
+      const reference: unknown = Reflect.get(value, SCHEMA_KEYWORD_REFERENCE);
       if (typeof reference === 'string') {
         const target = resolve(reference, pointer);
         if (target?.hasIntermediateReference) return null;

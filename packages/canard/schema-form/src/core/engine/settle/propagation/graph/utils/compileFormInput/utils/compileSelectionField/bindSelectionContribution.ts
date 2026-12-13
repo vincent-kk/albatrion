@@ -1,4 +1,5 @@
 import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
+import { CONTROL_KEY } from '@/schema-form/core/engine/constants/controlKey';
 
 import type {
   ContributionInput,
@@ -12,12 +13,13 @@ import type {
   BoundControl,
   SelectionContribution,
 } from '../../../../../types/selection';
+import { FAILURE_SUBJECT_FLAG } from '../../../../constants/failureSubject';
 import { addOccurrence } from '../addOccurrence';
 import { bindExpression } from '../bindExpression';
 import { resolveRead } from '../resolveRead';
 import { bindSelectionGate } from './bindSelectionGate';
 
-const flagsByName = ['visible', 'readOnly', 'disabled'] as const;
+const flagsByName = [CONTROL_KEY.visible, CONTROL_KEY.readOnly, CONTROL_KEY.disabled] as const;
 
 /**
  * Bind the contribution's conditions, formula and flags in its template.
@@ -64,7 +66,7 @@ export function bindSelectionContribution(
     const refusal = bindExpression(
       unit,
       flag,
-      { field, subject: 'flag', expression },
+      { field, subject: FAILURE_SUBJECT_FLAG, expression },
       name,
       context,
     );
@@ -93,7 +95,7 @@ function bindControl(
   return {
     expression,
     reads,
-    declaration: { schemaPath: expression.schemaPath, kind: 'derived' },
+    declaration: { schemaPath: expression.schemaPath, kind: CONTROL_KEY.derived },
   };
 }
 

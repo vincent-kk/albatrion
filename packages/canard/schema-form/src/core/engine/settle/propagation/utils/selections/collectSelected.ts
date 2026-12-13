@@ -1,3 +1,7 @@
+import {
+  KEY_JOIN_SEPARATOR,
+} from '@/schema-form/core/engine/constants/cacheKey';
+
 import type { Form } from '../../types/form';
 import type { SelectionContribution, SelectionPlan } from '../../types/selection';
 import { matchesGate } from './matchesGate';
@@ -21,5 +25,5 @@ export function collectSelected(form: Form, id: number, plan: SelectionPlan, rea
       indices.push(contributionIndex);
     }
   }
-  return [indices.join(','), chosen];
+  return [indices.join(KEY_JOIN_SEPARATOR), chosen];
 }

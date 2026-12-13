@@ -1,4 +1,6 @@
 import type { GateInput } from '../../../../../types/engineContract/formInput';
+import { REFUSAL_GATE } from '../../../constants/compileRefusal';
+import { CONDITION_EXPRESSION_KEY } from '../../../constants/gateCondition';
 
 /**
  * Check that each selected condition and prerequisite has a resolvable host and read set.
@@ -7,6 +9,6 @@ import type { GateInput } from '../../../../../types/engineContract/formInput';
  */
 export function readSelectionGateFeature(gates: readonly GateInput[]): string | undefined {
   return gates.some((gate) => gate.host.group !== undefined ||
-    ('expression' in gate.condition && !gate.condition.expression.exhaustive) ||
-    readSelectionGateFeature(gate.prerequisites) !== undefined) ? 'gate' : undefined;
+    (CONDITION_EXPRESSION_KEY in gate.condition && !gate.condition.expression.exhaustive) ||
+    readSelectionGateFeature(gate.prerequisites) !== undefined) ? REFUSAL_GATE : undefined;
 }

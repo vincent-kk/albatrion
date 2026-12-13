@@ -1,5 +1,10 @@
 import type { Optional } from '@aileron/declare';
 
+import {
+  SCHEMA_TYPE_INTEGER,
+  SCHEMA_TYPE_NUMBER,
+} from '@/schema-form/constants/jsonSchemaTypes';
+
 import type { SchemaTypeName } from '../../types/schema';
 
 /**
@@ -18,10 +23,10 @@ export const intersectAllowedTypes = (
   for (const type of left) {
     const matched = right.includes(type)
       ? type
-      : type === 'number' && right.includes('integer')
-        ? 'integer'
-        : type === 'integer' && right.includes('number')
-          ? 'integer'
+      : type === SCHEMA_TYPE_NUMBER && right.includes(SCHEMA_TYPE_INTEGER)
+        ? SCHEMA_TYPE_INTEGER
+        : type === SCHEMA_TYPE_INTEGER && right.includes(SCHEMA_TYPE_NUMBER)
+          ? SCHEMA_TYPE_INTEGER
           : undefined;
     if (matched && !result.includes(matched)) result.push(matched);
   }

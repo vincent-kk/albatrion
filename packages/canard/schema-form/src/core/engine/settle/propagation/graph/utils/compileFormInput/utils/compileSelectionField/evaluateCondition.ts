@@ -1,5 +1,10 @@
 import { isDeepSame } from '../../../../../utils/values/isDeepSame';
 import type { GateInput } from '../../../../../../types/engineContract/formInput';
+import {
+  CONDITION_EXPRESSION_KEY,
+  CONDITION_LITERAL_KEY,
+  CONDITION_PROPERTY_KEY,
+} from '../../../../constants/gateCondition';
 
 /**
  * Compute the boolean decision of a non-validator condition.
@@ -8,8 +13,8 @@ import type { GateInput } from '../../../../../../types/engineContract/formInput
  * @returns Whether the gate passes before its binding applies polarity.
  */
 export function evaluateCondition({ condition }: GateInput, reads: readonly unknown[]): boolean {
-  if ('expression' in condition) return Boolean(condition.expression.evaluate(reads));
-  if ('literal' in condition) return condition.literal;
-  if ('property' in condition) return !condition.unreachable && condition.values.some((value) => isDeepSame(value, reads[0]));
+  if (CONDITION_EXPRESSION_KEY in condition) return Boolean(condition.expression.evaluate(reads));
+  if (CONDITION_LITERAL_KEY in condition) return condition.literal;
+  if (CONDITION_PROPERTY_KEY in condition) return !condition.unreachable && condition.values.some((value) => isDeepSame(value, reads[0]));
   return false;
 }

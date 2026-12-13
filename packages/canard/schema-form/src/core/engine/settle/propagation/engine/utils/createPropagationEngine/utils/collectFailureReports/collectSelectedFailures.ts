@@ -1,3 +1,9 @@
+import { CONTROL_KEY } from '@/schema-form/core/engine/constants/controlKey';
+
+import {
+  OPERATION_REPORT_FAILURE,
+} from '@/schema-form/core/engine/settle/constants/outcome';
+
 import type { Report } from '../../../../../../types/engineContract/operationOutcome';
 import type { EngineState } from '../../../../../types/engineState';
 import { orderByLayout } from '../lifetimes/orderByLayout';
@@ -16,7 +22,7 @@ export function collectSelectedFailures(state: EngineState): Extract<Report, { k
   for (const id of ordered) {
     const host = readFailureAddress(state, form, id);
     for (const [expression, cause] of form.selectedFailures.get(id)!)
-      reports.push({ kind: 'failure', subject: 'derived', host, schemaPath: expression.schemaPath, cause });
+      reports.push({ kind: OPERATION_REPORT_FAILURE, subject: CONTROL_KEY.derived, host, schemaPath: expression.schemaPath, cause });
   }
   return reports;
 }

@@ -1,7 +1,16 @@
 import { isArray } from '@winglet/common-utils/filter';
 import { hasOwnProperty } from '@winglet/common-utils/lib';
 
+import {
+  SCHEMA_KEYWORD_ITEMS,
+} from '@/schema-form/core/engine/constants/schemaKeywords';
+
 import type { BlueprintSchema } from '../../../../blueprint';
+import {
+  SCHEMA_STEP_ARGUMENT_NAME,
+  SCHEMA_STEP_ARGUMENT_NONE,
+  STEP_CHILD_KIND_CHILD,
+} from '../../../constants/schemaRouting';
 import { isSchemaValue } from './isSchemaValue';
 import type { SchemaStepRule } from './schemaSteps';
 
@@ -39,12 +48,12 @@ export const readStepChild = (
     return MISSING;
   const value: unknown = Reflect.get(object, keyword);
   if (
-    rule.argument === 'none' ||
-    (rule.argument === 'items' && !isArray(value))
+    rule.argument === SCHEMA_STEP_ARGUMENT_NONE ||
+    (rule.argument === SCHEMA_KEYWORD_ITEMS && !isArray(value))
   )
     return toChild(value, undefined);
   if (next === undefined) return MISSING;
-  if (rule.argument === 'name') {
+  if (rule.argument === SCHEMA_STEP_ARGUMENT_NAME) {
     if (value === null || typeof value !== 'object' || isArray(value))
       return MISSING;
     if (!hasOwnProperty(value, next)) return MISSING;
@@ -64,4 +73,6 @@ const MISSING: StepChild = { kind: 'missing' };
  * @returns The child, or missing when the value is not a boolean or a non-array object.
  */
 const toChild = (value: unknown, argument: string | undefined): StepChild =>
-  isSchemaValue(value) ? { kind: 'child', schema: value, argument } : MISSING;
+  isSchemaValue(value)
+    ? { kind: STEP_CHILD_KIND_CHILD, schema: value, argument }
+    : MISSING;

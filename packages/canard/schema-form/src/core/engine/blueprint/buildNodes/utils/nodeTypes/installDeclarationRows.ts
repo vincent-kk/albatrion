@@ -1,5 +1,11 @@
 import { stableEquals } from '@winglet/common-utils/object';
 
+import { NODE_TYPE_UNION } from '@/schema-form/constants/fieldNodeTypes';
+import {
+  NODE_PROPERTY_HAS_UNION_LAYOUT_CHILDREN,
+  NODE_PROPERTY_STRATEGY_CAPABILITY,
+} from '@/schema-form/core/engine/blueprint/buildNodes/constants/nodeProperties';
+
 import { readNodeType } from '../../../../utils/nodeIdentity/readNodeType';
 import type { AnalysisContext, MutableNode } from '../../../types/analysis';
 import type { BlueprintNode } from '../../../types/node';
@@ -25,7 +31,7 @@ export function installDeclarationRows(
     if (isValidationOnly || ownTypes === undefined) continue;
     const row = readNodeType(ownTypes);
     const hasUnionLayoutChildren =
-      row.kind === 'union'
+      row.kind === NODE_TYPE_UNION
         ? hasUnionChildren(ownTypes, node.declarations, declaration)
         : undefined;
     if (
@@ -36,7 +42,7 @@ export function installDeclarationRows(
     )
       continue;
     const bindsChildren =
-      row.kind === 'union' && hasUnionChildren(ownTypes, node.declarations);
+      row.kind === NODE_TYPE_UNION && hasUnionChildren(ownTypes, node.declarations);
     if (row.kind !== node.kind || bindsChildren !== bindsUnionChildren)
       validateIntrinsicTerminalOptions(
         context,
@@ -51,8 +57,10 @@ export function installDeclarationRows(
         declarations: node.declarations,
       }),
     });
-    Object.defineProperty(variant, 'strategyCapability', { enumerable: false });
-    Object.defineProperty(variant, 'hasUnionLayoutChildren', {
+    Object.defineProperty(variant, NODE_PROPERTY_STRATEGY_CAPABILITY, {
+      enumerable: false,
+    });
+    Object.defineProperty(variant, NODE_PROPERTY_HAS_UNION_LAYOUT_CHILDREN, {
       value: hasUnionLayoutChildren,
     });
     (rows ??= new Map()).set(id, Object.freeze(variant));

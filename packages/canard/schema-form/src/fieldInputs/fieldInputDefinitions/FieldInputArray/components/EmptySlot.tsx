@@ -3,6 +3,9 @@ import { type CSSProperties, type ChangeEvent, memo } from 'react';
 
 import type { Fn } from '@aileron/declare';
 
+import { EMPTY_STRING } from '@/schema-form/constants/textDelimiters';
+
+import { SLOT_KIND_FILL } from '../constants/arraySlot';
 import type { SlotKind } from '../utils/readSlotKind';
 
 /** One empty array row laid out horizontally. */
@@ -28,7 +31,7 @@ export const EmptySlot = memo(function EmptySlot({
   disabled?: boolean;
   onWrite: Fn<[index: number, value: unknown]>;
 }): ReactElement {
-  if (kind === 'fill')
+  if (kind === SLOT_KIND_FILL)
     return (
       <div style={FLEX_ROW_STYLE}>
         <button
@@ -61,6 +64,6 @@ export const EmptySlot = memo(function EmptySlot({
 const readSlotInput = (kind: SlotKind, input: HTMLInputElement) => {
   if (kind === 'checkbox') return input.checked;
   if (kind === 'text') return input.value || undefined;
-  const number = input.value.trim() === '' ? NaN : Number(input.value);
+  const number = input.value.trim() === EMPTY_STRING ? NaN : Number(input.value);
   return Number.isFinite(number) ? number : undefined;
 };

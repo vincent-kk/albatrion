@@ -1,3 +1,8 @@
+import {
+  DECLARATION_CONTEXT_CONJUNCTION,
+  DECLARATION_ROLE_DECLARATION,
+} from '@/schema-form/core/engine/constants/declaration';
+
 import type { PropertyDeclaration } from '../../../types/node';
 
 /**
@@ -11,12 +16,12 @@ export const selectFacetDeclarations = <
   eligible: readonly Declaration[],
 ): readonly Declaration[] => {
   const shapes = eligible.filter(
-    ({ role, isAdmissionOnly }) => role === 'declaration' && !isAdmissionOnly,
+    ({ role, isAdmissionOnly }) => role === DECLARATION_ROLE_DECLARATION && !isAdmissionOnly,
   );
   const sole = shapes.length === 1 ? shapes[0] : undefined;
   return eligible.filter(
     (declaration) =>
       !declaration.isAdmissionOnly &&
-      (declaration.context === 'conjunction' || declaration === sole),
+      (declaration.context === DECLARATION_CONTEXT_CONJUNCTION || declaration === sole),
   );
 };

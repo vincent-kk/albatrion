@@ -1,3 +1,7 @@
+import {
+  WRITE_MODE_MERGE,
+} from '@/schema-form/core/engine/settle/constants/operation';
+
 import { CYCLIC } from '../../../constants/cyclic';
 import { OBJECT } from '../../../constants/occurrenceKinds';
 import type { Form } from '../../../types/form';
@@ -24,7 +28,7 @@ import { write } from './write';
  * are taken from it (`pushCallerTouches`); `CYCLIC` when the patch was refused. Never mutated here.
  */
 export function merge(form: Form, id: number, patch: unknown, manual = false): unknown {
-  const copied = copyInput(form, id, patch, [], 'merge');
+  const copied = copyInput(form, id, patch, [], WRITE_MODE_MERGE);
   form.refusedInput = copied === CYCLIC;
   if (form.refusedInput) return copied;
   patch = copied;

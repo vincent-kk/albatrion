@@ -1,3 +1,11 @@
+import { NEW_LINE } from '@/schema-form/constants/textDelimiters';
+
+import {
+  EXPRESSION_ASTERISK,
+  EXPRESSION_BACKSLASH,
+  EXPRESSION_SLASH,
+} from '@/schema-form/core/engine/blueprint/constants/expressionSyntax';
+
 import { JSON_POINTER_PATH_STICKY_REGEX } from './regex';
 
 /** Flags a regular expression literal may carry. */
@@ -22,11 +30,11 @@ export const readSlashToken = (
   isAfterValue: boolean,
 ): number | string => {
   const next = expression[index + 1];
-  if (next === '/') {
-    const end = expression.indexOf('\n', index);
+  if (next === EXPRESSION_SLASH) {
+    const end = expression.indexOf(NEW_LINE, index);
     return end < 0 ? expression.length : end;
   }
-  if (next === '*') {
+  if (next === EXPRESSION_ASTERISK) {
     const end = expression.indexOf('*/', index + 2);
     return end < 0 ? expression.length : end + 2;
   }
@@ -36,15 +44,15 @@ export const readSlashToken = (
   let hasRegexSyntax = false;
   for (; close < expression.length; close++) {
     const char = expression[close];
-    if (char === '\n') return -1;
-    if (char === '\\') {
+    if (char === NEW_LINE) return -1;
+    if (char === EXPRESSION_BACKSLASH) {
       hasRegexSyntax = true;
       close++;
     } else if (char === '[') {
       hasRegexSyntax = true;
       isInClass = true;
     } else if (char === ']') isInClass = false;
-    else if (char === '/' && !isInClass) break;
+    else if (char === EXPRESSION_SLASH && !isInClass) break;
   }
   if (close >= expression.length) return -1;
   let end = close + 1;

@@ -1,4 +1,5 @@
 import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
+import { CONTROL_KEY } from '@/schema-form/core/engine/constants/controlKey';
 
 import type {
   ContributionInput,
@@ -12,12 +13,13 @@ import type {
   FieldFacts,
   FlagCells,
 } from '../../../../types/compiledForm';
+import { FAILURE_SUBJECT_FLAG } from '../../../constants/failureSubject';
 import { addOccurrence } from './addOccurrence';
 import { bindExpression } from './bindExpression';
 import { bindProjectionOptions } from './bindProjectionOptions';
 import { bindValueRules } from './bindValueRules';
 
-const FLAG_NAMES = ['visible', 'readOnly', 'disabled'] as const;
+const FLAG_NAMES = [CONTROL_KEY.visible, CONTROL_KEY.readOnly, CONTROL_KEY.disabled] as const;
 
 /** The flag occurrences of a field with no flag expression, shared by every such field. */
 const NO_FLAG_CELLS: FlagCells = Object.freeze({
@@ -54,8 +56,8 @@ export function bindFieldRules(
     bindExpression(
       unit,
       id,
-      { field: id, subject: 'derived', expression: derived },
-      'derived',
+      { field: id, subject: CONTROL_KEY.derived, expression: derived },
+      CONTROL_KEY.derived,
       contextSlot,
     );
   if (refusal) return refusal;
@@ -66,11 +68,11 @@ export function bindFieldRules(
     if (expression === undefined) continue;
     const flag = addOccurrence(graph, FLAG, graph.pointer[id], $.Root, -1, 0);
     graph.owner[flag] = id;
-    if (name === 'visible') graph.flagOf[id] = flag;
+    if (name === CONTROL_KEY.visible) graph.flagOf[id] = flag;
     const flagRefusal = bindExpression(
       unit,
       flag,
-      { field: id, subject: 'flag', expression },
+      { field: id, subject: FAILURE_SUBJECT_FLAG, expression },
       name,
       contextSlot,
     );

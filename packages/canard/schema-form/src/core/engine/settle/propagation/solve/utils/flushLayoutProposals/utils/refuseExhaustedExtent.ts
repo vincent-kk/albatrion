@@ -1,3 +1,13 @@
+import { SCHEMA_TYPE_ARRAY } from '@/schema-form/constants/jsonSchemaTypes';
+
+import {
+  OPERATION_REPORT_BUDGET,
+} from '@/schema-form/core/engine/settle/constants/outcome';
+
+import {
+  BUDGET_PHASE_SOLVE,
+} from '@/schema-form/core/engine/settle/propagation/constants/reportSource';
+
 import { LOOP_BUDGET } from '../../../../constants/loopBudget';
 import type { Form } from '../../../../types/form';
 import { formatReactionPath } from '../../../../utils/address/formatReactionPath';
@@ -14,13 +24,13 @@ import { queueRefusedLayouts } from './queueRefusedLayouts';
  */
 export function refuseExhaustedExtent(form: Form, pending: readonly PendingLayout[]): boolean {
   const state = form.injections!;
-  const exhausted = pending.find(({ id, proposal }) => proposal.kind === 'array'
+  const exhausted = pending.find(({ id, proposal }) => proposal.kind === SCHEMA_TYPE_ARRAY
     && proposal.value.length > form.items[id]!.length && (state.extentChanges?.get(id) ?? 0) >= LOOP_BUDGET);
   if (!exhausted) return false;
   const authority = exhausted.proposal.authority;
   const path = formatReactionPath(readTypedPath(form, authority.field));
   const participants = assembleBudgetParticipants([[path, authority]]);
-  state.budget = { kind: 'budget', phase: 'solve', cause: 'arrayExpansion', participants };
+  state.budget = { kind: OPERATION_REPORT_BUDGET, phase: BUDGET_PHASE_SOLVE, cause: 'arrayExpansion', participants };
   form.error = participants;
   queueRefusedLayouts(form);
   return true;

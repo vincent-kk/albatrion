@@ -2,6 +2,9 @@ import { isArray } from '@winglet/common-utils/filter';
 
 import type { Optional } from '@aileron/declare';
 
+import { NODE_TYPE_VIRTUAL } from '@/schema-form/constants/fieldNodeTypes';
+import { SCHEMA_TYPE_NULL } from '@/schema-form/constants/jsonSchemaTypes';
+
 import { ownedSchemaValues } from '../../../../utils/cache/valueMemos';
 import type { EffectiveSchema } from '../../../types/effectiveSchema';
 import type { BlueprintNode } from '../../../types/node';
@@ -40,7 +43,7 @@ export const finalizeEffectiveSchema = (
   if (state.allowedTypes) {
     types = [];
     for (const type of state.allowedTypes)
-      if (type !== 'null') types.push(type);
+      if (type !== SCHEMA_TYPE_NULL) types.push(type);
   }
   const staticTypes = isArray(node.schemaType)
     ? node.schemaType
@@ -57,19 +60,19 @@ export const finalizeEffectiveSchema = (
   const orderedType =
     preserveSelectedOrder &&
     !state.hasConflictingType &&
-    state.allowedTypes?.includes('null') &&
-    state.allowedTypes.at(-1) !== 'null'
+    state.allowedTypes?.includes(SCHEMA_TYPE_NULL) &&
+    state.allowedTypes.at(-1) !== SCHEMA_TYPE_NULL
       ? state.allowedTypes
       : undefined;
   schema.type =
-    node.kind === 'virtual'
-      ? 'virtual'
+    node.kind === NODE_TYPE_VIRTUAL
+      ? NODE_TYPE_VIRTUAL
       : orderedType !== undefined
         ? orderedType
         : state.hasConflictingType || unchanged || types === undefined
           ? node.schemaType
           : types?.length === 0
-            ? 'null'
+            ? SCHEMA_TYPE_NULL
             : types;
   if (schema.type === types && types !== undefined)
     ownedSchemaValues.add(types);
@@ -77,8 +80,8 @@ export const finalizeEffectiveSchema = (
     ownedSchemaValues.add(orderedType);
   if (state.hasConflictingType) {
     if (node.isNullable) schema.nullable = true;
-  } else if (node.isNullable || state.allowedTypes?.includes('null'))
-    schema.nullable = state.allowedTypes?.includes('null') ?? node.isNullable;
+  } else if (node.isNullable || state.allowedTypes?.includes(SCHEMA_TYPE_NULL))
+    schema.nullable = state.allowedTypes?.includes(SCHEMA_TYPE_NULL) ?? node.isNullable;
   if (state.hasConflictingConst) {
     schema.enum = [];
     ownedSchemaValues.add(schema.enum);

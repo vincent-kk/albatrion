@@ -1,4 +1,5 @@
 import type { Graph } from '../../../../types/graph';
+import { REFUSAL_LOOP } from '../../../constants/compileRefusal';
 import { RankingRefusal } from '../../compileFormInput/utils/RankingRefusal';
 import { markReachable } from '../../markReachable';
 
@@ -27,7 +28,7 @@ export function collectOuterMembers(
   const fwd = markReachable([arrayOccurrence], (occurrence) => into[occurrence], graph.count);
   for (const lateOccurrence of lateReads)
     if (!fwd[lateOccurrence])
-      throw new RankingRefusal('loop', `a template read of a late occurrence at ${graph.pointer[lateOccurrence]}`,
+      throw new RankingRefusal(REFUSAL_LOOP, `a template read of a late occurrence at ${graph.pointer[lateOccurrence]}`,
       );
   const back = markReachable(
     lateReads,

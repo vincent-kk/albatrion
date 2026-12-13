@@ -1,5 +1,18 @@
 import type { Optional } from '@aileron/declare';
 
+import { EMPTY_STRING } from '@/schema-form/constants/textDelimiters';
+import {
+  DECIMAL_DIGIT_END,
+  DECIMAL_DIGIT_START,
+  HEXADECIMAL_DIGITS,
+} from '@/schema-form/core/engine/blueprint/compileBlueprintExpressions/recognizeEqualityExpression/constants/characterClasses';
+import {
+  NUMERIC_DECIMAL_POINT,
+  NUMERIC_NEGATIVE_SIGN,
+  RADIX_HEX_PREFIX,
+  RADIX_OCTAL_PREFIX,
+} from '@/schema-form/core/engine/blueprint/compileBlueprintExpressions/recognizeEqualityExpression/constants/numberSyntax';
+
 import type { EqualityLiteralRead } from './types';
 
 /**
@@ -13,19 +26,25 @@ export const readEqualityNumber = (
   start: number,
 ): Optional<EqualityLiteralRead> => {
   let index = start;
-  const negative = source[index] === '-';
+  const negative = source[index] === NUMERIC_NEGATIVE_SIGN;
   if (negative) {
     index++;
-    while (index < source.length && source[index].trim() === '') index++;
+    while (index < source.length && source[index].trim() === EMPTY_STRING) index++;
   }
   const numberStart = index;
   const prefix = source[index + 1]?.toLowerCase();
   if (
-    source[index] === '0' &&
-    (prefix === 'x' || prefix === 'o' || prefix === 'b')
+    source[index] === DECIMAL_DIGIT_START &&
+    (prefix === RADIX_HEX_PREFIX ||
+      prefix === RADIX_OCTAL_PREFIX ||
+      prefix === 'b')
   ) {
     const digits =
-      prefix === 'x' ? '0123456789abcdef' : prefix === 'o' ? '01234567' : '01';
+      prefix === RADIX_HEX_PREFIX
+        ? HEXADECIMAL_DIGITS
+        : prefix === RADIX_OCTAL_PREFIX
+          ? '01234567'
+          : '01';
     index += 2;
     const digitStart = index;
     while (
@@ -35,24 +54,44 @@ export const readEqualityNumber = (
       index++;
     if (index === digitStart) return;
   } else {
-    if (source[index] === '0') {
+    if (source[index] === DECIMAL_DIGIT_START) {
       index++;
-      if (source[index] >= '0' && source[index] <= '9') return;
+      if (
+        source[index] >= DECIMAL_DIGIT_START &&
+        source[index] <= DECIMAL_DIGIT_END
+      )
+        return;
     } else {
-      while (source[index] >= '0' && source[index] <= '9') index++;
+      while (
+        source[index] >= DECIMAL_DIGIT_START &&
+        source[index] <= DECIMAL_DIGIT_END
+      )
+        index++;
     }
     const integerEnd = index;
-    if (source[index] === '.') {
+    if (source[index] === NUMERIC_DECIMAL_POINT) {
       index++;
       const decimalStart = index;
-      while (source[index] >= '0' && source[index] <= '9') index++;
+      while (
+        source[index] >= DECIMAL_DIGIT_START &&
+        source[index] <= DECIMAL_DIGIT_END
+      )
+        index++;
       if (integerEnd === numberStart && decimalStart === index) return;
     } else if (integerEnd === numberStart) return;
     if (source[index] === 'e' || source[index] === 'E') {
       index++;
-      if (source[index] === '+' || source[index] === '-') index++;
+      if (
+        source[index] === '+' ||
+        source[index] === NUMERIC_NEGATIVE_SIGN
+      )
+        index++;
       const exponentStart = index;
-      while (source[index] >= '0' && source[index] <= '9') index++;
+      while (
+        source[index] >= DECIMAL_DIGIT_START &&
+        source[index] <= DECIMAL_DIGIT_END
+      )
+        index++;
       if (exponentStart === index) return;
     }
   }

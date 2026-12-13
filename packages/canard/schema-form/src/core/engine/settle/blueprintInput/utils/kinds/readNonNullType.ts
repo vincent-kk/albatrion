@@ -1,3 +1,5 @@
+import { SCHEMA_TYPE_NULL } from '@/schema-form/constants/jsonSchemaTypes';
+
 import type { SchemaTypeName } from '../../../../blueprint';
 
 /**
@@ -7,5 +9,5 @@ import type { SchemaTypeName } from '../../../../blueprint';
  * @returns The kind name, `null`, or the frozen list
  */
 export function readNonNullType(nonNull: SchemaTypeName[]): SchemaTypeName | readonly SchemaTypeName[] {
-  return nonNull.length === 0 ? 'null' : nonNull.length === 1 ? nonNull[0] : Object.freeze(nonNull);
+  return nonNull.length === 0 ? SCHEMA_TYPE_NULL : nonNull.length === 1 ? nonNull[0] : Object.freeze(nonNull);
 }

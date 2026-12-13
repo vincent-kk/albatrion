@@ -1,5 +1,28 @@
 import { isArray } from '@winglet/common-utils/filter';
 
+import {
+  NODE_STRATEGY_TERMINAL,
+} from '@/schema-form/constants/fieldNodeStrategies';
+import { NODE_TYPE_UNION } from '@/schema-form/constants/fieldNodeTypes';
+import {
+  SCHEMA_TYPE_ARRAY,
+  SCHEMA_TYPE_OBJECT,
+} from '@/schema-form/constants/jsonSchemaTypes';
+import {
+  EFFECTIVE_SCHEMA_MODE_STATIC,
+} from '@/schema-form/core/engine/blueprint/constants/effectiveSchemaMode';
+import {
+  NODE_PROPERTY_HAS_UNION_LAYOUT_CHILDREN,
+  NODE_PROPERTY_STRATEGY_CAPABILITY,
+} from '@/schema-form/core/engine/blueprint/buildNodes/constants/nodeProperties';
+import {
+  DECLARATION_CONTEXT_CONJUNCTION,
+  DECLARATION_CONTEXT_DECLARATION,
+  DECLARATION_ROLE_DECLARATION,
+  DECLARATION_SCOPE_FRAGMENT,
+  DECLARATION_SCOPE_NODE,
+} from '@/schema-form/core/engine/constants/declaration';
+
 import { getHostDerived } from '../../utils/cache/derivedRecords';
 import { readNodeType } from '../../utils/nodeIdentity/readNodeType';
 import { mergeSchemaContributions } from '../effectiveSchema';
@@ -24,8 +47,8 @@ import { getTemplateKey } from './utils/references/getTemplateKey';
 
 /** A terminal union can still store an opaque object or array. */
 function hasOpaqueUnion(node: MutableNode): boolean {
-  return node.kind === 'union' && isArray(node.schemaType) &&
-    (node.schemaType.includes('object') || node.schemaType.includes('array'));
+  return node.kind === NODE_TYPE_UNION && isArray(node.schemaType) &&
+    (node.schemaType.includes(SCHEMA_TYPE_OBJECT) || node.schemaType.includes(SCHEMA_TYPE_ARRAY));
 }
 
 /** Static construction has no active gated declaration IDs. */
@@ -65,7 +88,7 @@ export const buildNodes = (
     const group = groups[index];
     const { kind, schemaType, isNullable } = readNodeType(group.allowed);
     const bindUnionChildren =
-      kind === 'union' && hasUnionChildren(group.allowed, group.declarations);
+      kind === NODE_TYPE_UNION && hasUnionChildren(group.allowed, group.declarations);
     const ownedDeclarations = new Array<PropertyDeclaration>(
       group.declarations.length,
     );
@@ -74,10 +97,10 @@ export const buildNodes = (
       const declaration = group.declarations[item];
       recordStrategyVote(context, declaration, group.allowed);
       const owned =
-        declaration.scope === 'fragment' &&
-        declaration.context === 'declaration' &&
-        kind !== 'object' &&
-        kind !== 'array' &&
+        declaration.scope === DECLARATION_SCOPE_FRAGMENT &&
+        declaration.context === DECLARATION_CONTEXT_DECLARATION &&
+        kind !== SCHEMA_TYPE_OBJECT &&
+        kind !== SCHEMA_TYPE_ARRAY &&
         !bindUnionChildren
           ? {
               ...declaration,
@@ -95,7 +118,7 @@ export const buildNodes = (
         }
       }
       ownedDeclarations[item] = owned;
-      if (owned.context === 'conjunction') conjunctions.push(owned);
+      if (owned.context === DECLARATION_CONTEXT_CONJUNCTION) conjunctions.push(owned);
     }
     validateIntrinsicTerminalOptions(
       context,
@@ -121,12 +144,14 @@ export const buildNodes = (
           : ownedDeclarations,
       childEntries: [],
     };
-    Object.defineProperty(node, 'strategyCapability', { enumerable: false });
+    Object.defineProperty(node, NODE_PROPERTY_STRATEGY_CAPABILITY, {
+      enumerable: false,
+    });
     Object.defineProperty(node, 'authoredTypes', {
       value: Object.freeze(group.allowed),
     });
-    if (kind === 'union')
-      Object.defineProperty(node, 'hasUnionLayoutChildren', {
+    if (kind === NODE_TYPE_UNION)
+      Object.defineProperty(node, NODE_PROPERTY_HAS_UNION_LAYOUT_CHILDREN, {
         value: bindUnionChildren,
       });
     installDeclarationRows(context, node, bindUnionChildren);
@@ -139,7 +164,7 @@ export const buildNodes = (
         conjunctions,
       ),
       {
-        mode: 'static',
+        mode: EFFECTIVE_SCHEMA_MODE_STATIC,
         isAtomic: context.options.isAtomic,
         collect: context.options.collect,
       },
@@ -154,9 +179,9 @@ export const buildNodes = (
       const declaration = ownedDeclarations[0];
       const schema = declaration.schema;
       if (
-        declaration.context === 'conjunction' &&
-        declaration.role === 'declaration' &&
-        declaration.scope === 'node' &&
+        declaration.context === DECLARATION_CONTEXT_CONJUNCTION &&
+        declaration.role === DECLARATION_ROLE_DECLARATION &&
+        declaration.scope === DECLARATION_SCOPE_NODE &&
         !declaration.isValidationOnly &&
         (typeof schema === 'boolean' ||
           (schema.nullable === undefined &&
@@ -173,8 +198,8 @@ export const buildNodes = (
   const ancestry = recurring ? new Map(constructing) : constructing;
   if (!recurring) ancestry.set(shape, nodes);
   for (const node of nodes) {
-    if (node.strategyCapability.kind === 'terminal') {
-      if (node.kind === 'object' || node.kind === 'array' || hasOpaqueUnion(node))
+    if (node.strategyCapability.kind === NODE_STRATEGY_TERMINAL) {
+      if (node.kind === SCHEMA_TYPE_OBJECT || node.kind === SCHEMA_TYPE_ARRAY || hasOpaqueUnion(node))
         Object.defineProperty(node, 'readOpaqueSourceLayout', {
           value: createOpaqueSourceLayout(context, node),
         });

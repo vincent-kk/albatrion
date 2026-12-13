@@ -4,6 +4,17 @@ import type { ArrayOperation, FieldNodeRecord } from '../../../../record';
 import { FieldNodeWriteKind, WriteOption } from '../../../../types/value';
 import type { Reading } from '../../../types/engineContract/formEngine';
 import { CYCLIC_INPUT, copyCallerInput } from '@/schema-form/core/engine/settle/utils/writes/copyCallerInput';
+import { SCHEMA_TYPE_ARRAY } from '@/schema-form/constants/jsonSchemaTypes';
+import {
+  ARRAY_METHOD_INSERT,
+  ARRAY_METHOD_PUSH,
+} from '@/schema-form/core/engine/constants/arrayMethod';
+import {
+  OPERATION_KIND_ARRAY,
+} from '@/schema-form/core/engine/settle/constants/operation';
+import {
+  OUTCOME_KIND_SETTLED,
+} from '@/schema-form/core/engine/settle/constants/outcome';
 import { readEngineBinding } from '../state/readEngineBinding';
 import { runEngineOperation } from '../state/runEngineOperation';
 import { canEditItems } from './canEditItems';
@@ -33,17 +44,17 @@ export function settleFieldNodeItems<Self extends FieldNodeRecord<Self>>(node: S
   const target = state.binding.refs.get(node);
   const reading = target === undefined ? undefined : state.engine.read(target);
   if (target === undefined || (!reading && target !== state.engine.rootRef))
-    return edit.kind === 'push' || edit.kind === 'insert' ? readArrayLength(node) : undefined;
-  if (reading ? !canEditItems(reading) : node.behavior.type !== 'array') return rejectArrayOperation(node, edit);
+    return edit.kind === ARRAY_METHOD_PUSH || edit.kind === ARRAY_METHOD_INSERT ? readArrayLength(node) : undefined;
+  if (reading ? !canEditItems(reading) : node.behavior.type !== SCHEMA_TYPE_ARRAY) return rejectArrayOperation(node, edit);
   const verb = copyVerbPayload(edit, reading?.itemCount ?? 0, reading?.segments ?? [], root);
-  const outcome = runEngineOperation(state, node, { kind: 'array', target, verb }, FieldNodeWriteKind.CallerReplace, isAutomaticOff(WriteOption.Overwrite, root));
-  return outcome.kind === 'settled' ? outcome.verbResult?.value : undefined;
+  const outcome = runEngineOperation(state, node, { kind: OPERATION_KIND_ARRAY, target, verb }, FieldNodeWriteKind.CallerReplace, isAutomaticOff(WriteOption.Overwrite, root));
+  return outcome.kind === OUTCOME_KIND_SETTLED ? outcome.verbResult?.value : undefined;
 }
 
 /** Copy a verb's value once against the item template at its position (product `planArrayWrites.ts:35-53`). */
 function copyVerbPayload<Self extends FieldNodeRecord<Self>>(edit: ArrayOperation, itemCount: number, segments: Reading['segments'], root: Self): ArrayOperation {
   if (!('value' in edit)) return edit;
-  const index = edit.kind === 'push' ? itemCount : edit.index;
+  const index = edit.kind === ARRAY_METHOD_PUSH ? itemCount : edit.index;
   const isPosition = Number.isInteger(index) && index >= 0 && index <= itemCount;
   const value = isPosition ? copyCallerInput(edit.value, root.runtime.blueprint.root, [...segments, index]) : copyCallerInput(edit.value);
   return value === CYCLIC_INPUT ? edit : { ...edit, value };

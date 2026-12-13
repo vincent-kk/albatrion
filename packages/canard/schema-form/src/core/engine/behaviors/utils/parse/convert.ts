@@ -1,3 +1,15 @@
+import {
+  SCHEMA_TYPE_BOOLEAN,
+  SCHEMA_TYPE_INTEGER,
+  SCHEMA_TYPE_NUMBER,
+  SCHEMA_TYPE_STRING,
+} from '@/schema-form/constants/jsonSchemaTypes';
+
+import {
+  BOOLEAN_STRING_FALSE,
+  BOOLEAN_STRING_TRUE,
+} from '@/schema-form/core/engine/constants/booleanString';
+
 import type { SchemaTypeName } from '../../../blueprint';
 import { parseNumber } from './utils/number/parseNumber';
 
@@ -13,24 +25,24 @@ export const convert = <Value>(
 ): Value | string | number | boolean => {
   switch (typeof value) {
     case 'boolean':
-      if (acceptsKind(types, 'string')) return String(value);
-      if (acceptsKind(types, 'number') || acceptsKind(types, 'integer'))
+      if (acceptsKind(types, SCHEMA_TYPE_STRING)) return String(value);
+      if (acceptsKind(types, SCHEMA_TYPE_NUMBER) || acceptsKind(types, SCHEMA_TYPE_INTEGER))
         return Number(value);
       return value;
     case 'number':
-      if (Number.isFinite(value) && acceptsKind(types, 'string'))
+      if (Number.isFinite(value) && acceptsKind(types, SCHEMA_TYPE_STRING))
         return String(value);
-      if (acceptsKind(types, 'boolean')) {
+      if (acceptsKind(types, SCHEMA_TYPE_BOOLEAN)) {
         if (value === 1) return true;
         if (value === 0) return false;
       }
       return value;
     case 'string':
-      if (acceptsKind(types, 'boolean')) {
-        if (value === 'true') return true;
-        if (value === 'false') return false;
+      if (acceptsKind(types, SCHEMA_TYPE_BOOLEAN)) {
+        if (value === BOOLEAN_STRING_TRUE) return true;
+        if (value === BOOLEAN_STRING_FALSE) return false;
       }
-      if (acceptsKind(types, 'number') || acceptsKind(types, 'integer'))
+      if (acceptsKind(types, SCHEMA_TYPE_NUMBER) || acceptsKind(types, SCHEMA_TYPE_INTEGER))
         return parseNumber(value) ?? value;
       return value;
     default:

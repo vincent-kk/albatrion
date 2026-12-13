@@ -1,7 +1,10 @@
+import { NODE_TYPE_VIRTUAL } from '@/schema-form/constants/fieldNodeTypes';
+
 import { captureFieldNodeChange } from '../../../../record';
 import type { FieldNodeRecord, Publication } from '../../../../record';
 import type { ChildRefLayout } from '../../../utils/readings/childRefEdits';
 import type { RecordBinding } from '../../../types/recordBinding';
+import { FIELD_RECORD_CHILDREN } from '../../constants/fieldRecordProperty';
 import { copyChildLookup } from './patchRecordChildren/copyChildLookup';
 import { findChildInsertion } from './patchRecordChildren/findChildInsertion';
 import { writeChildLookup } from './patchRecordChildren/writeChildLookup';
@@ -37,7 +40,7 @@ export function patchRecordChildren<Self extends FieldNodeRecord<Self>>(
   }
   for (const edit of edits) {
     if (edit.before !== undefined) continue;
-    const at = findChildInsertion(children, edit, layout, binding, node.behavior.type === 'virtual');
+    const at = findChildInsertion(children, edit, layout, binding, node.behavior.type === NODE_TYPE_VIRTUAL);
     const child = binding.records.get(edit.after!)!;
     writeChildLookup(lookup, edit.key, child);
     lookup.keys.splice(at, 0, edit.key);
@@ -45,7 +48,7 @@ export function patchRecordChildren<Self extends FieldNodeRecord<Self>>(
   }
   updateLookupOrder(node, lookup);
   recordChildOrders.set(node, children);
-  node.children = captureFieldNodeChange(node, 'children', [...children]);
+  node.children = captureFieldNodeChange(node, FIELD_RECORD_CHILDREN, [...children]);
   settleChildBaseline(node, retired, previous);
   delivery.changedNodes.add(node);
 }

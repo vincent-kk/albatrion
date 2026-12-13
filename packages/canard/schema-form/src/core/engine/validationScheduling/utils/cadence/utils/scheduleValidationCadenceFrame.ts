@@ -2,6 +2,10 @@ import { scheduleCancelableMacrotask } from '@winglet/common-utils/scheduler';
 
 import type { Fn } from '@aileron/declare';
 
+import {
+  CADENCE_PHASE_IDLE,
+  CADENCE_PHASE_WATCH,
+} from '../../../constants/cadenceState';
 import type { ValidationCadenceState } from '../../../types/validationCadence';
 import { canScheduleValidationFrame } from '../../frames/canScheduleValidationFrame';
 import { queueValidationFrame } from '../../frames/queueValidationFrame';
@@ -15,8 +19,8 @@ export const scheduleValidationCadenceFrame = (
   onRun: Fn<[fallback: boolean]>,
 ): void => {
   if (!canScheduleValidationFrame()) {
-    if (state.phase === 'watch' && !state.isRequested) {
-      state.phase = 'idle';
+    if (state.phase === CADENCE_PHASE_WATCH && !state.isRequested) {
+      state.phase = CADENCE_PHASE_IDLE;
       return;
     }
     state.cancelPending = scheduleCancelableMacrotask(() => onRun(true));
@@ -24,7 +28,8 @@ export const scheduleValidationCadenceFrame = (
   }
   state.cancelPending = queueValidationFrame(onFrame, () => {
     state.cancelPending = undefined;
-    if (state.phase === 'watch' && !state.isRequested) state.phase = 'idle';
+    if (state.phase === CADENCE_PHASE_WATCH && !state.isRequested)
+      state.phase = CADENCE_PHASE_IDLE;
     else onRun(true);
   });
 };

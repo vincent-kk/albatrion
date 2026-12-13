@@ -1,3 +1,8 @@
+import {
+  DECLARATION_CONTEXT_DECLARATION,
+  DECLARATION_SCOPE_FRAGMENT,
+} from '@/schema-form/core/engine/constants/declaration';
+
 /** Authored flags that can rule out type evidence before selection. */
 type FacetSource = {
   /** Whether this contribution governs a node or a declaration fragment. */
@@ -19,4 +24,4 @@ export const isTypelessDeclaration = ({
   isAdmissionOnly,
 }: FacetSource): boolean =>
   isAdmissionOnly === true ||
-  (context === 'declaration' && scope === 'fragment');
+  (context === DECLARATION_CONTEXT_DECLARATION && scope === DECLARATION_SCOPE_FRAGMENT);

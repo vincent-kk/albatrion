@@ -1,3 +1,10 @@
+import { NODE_TYPE_VIRTUAL } from '@/schema-form/constants/fieldNodeTypes';
+
+import {
+  DECLARATION_CONTEXT_CONJUNCTION,
+  DECLARATION_ROLE_DECLARATION,
+} from '@/schema-form/core/engine/constants/declaration';
+
 import type { ContributionInput, EdgeInput, LayoutInput } from '../../../types/engineContract/formInput';
 import type { BuildScope, ChildBinding } from '../../types/buildScope';
 import { edgeSources } from '../sources/edgeSources';
@@ -27,7 +34,7 @@ export function describeEdge(
   readLayout: (child: ChildBinding) => LayoutInput,
 ): EdgeInput {
   const { node, own } = child;
-  const typeAnchor = own.find(({ role, context, gates }) => role === 'declaration' && context === 'conjunction' && gates.length === 0)?.ownTypes;
+  const typeAnchor = own.find(({ role, context, gates }) => role === DECLARATION_ROLE_DECLARATION && context === DECLARATION_CONTEXT_CONJUNCTION && gates.length === 0)?.ownTypes;
   const contributions = own
     .filter(({ isValidationOnly }) => !isValidationOnly)
     .map((declaration) => describeContribution(scope, declaration, {
@@ -42,7 +49,7 @@ export function describeEdge(
     kind: child.kind,
     shape: describeShape(node),
     contributions: Object.freeze(contributions),
-    ...(node.kind === 'virtual' && node.fields && { members: node.fields }),
+    ...(node.kind === NODE_TYPE_VIRTUAL && node.fields && { members: node.fields }),
     ...(holder !== undefined && { holder }),
     layout: () => (layout ??= readLayout(child)),
   });

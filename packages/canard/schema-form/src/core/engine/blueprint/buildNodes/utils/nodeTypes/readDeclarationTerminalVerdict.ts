@@ -1,5 +1,10 @@
 import type { Optional } from '@aileron/declare';
 
+import {
+  SCHEMA_TYPE_ARRAY,
+  SCHEMA_TYPE_OBJECT,
+} from '@/schema-form/constants/jsonSchemaTypes';
+
 import type { AnalysisContext } from '../../../types/analysis';
 import type { PropertyDeclaration } from '../../../types/node';
 
@@ -17,7 +22,7 @@ export function readDeclarationTerminalVerdict(
   const types = declaration.ownTypes;
   if (
     !predicate ||
-    (types && !types.includes('object') && !types.includes('array'))
+    (types && !types.includes(SCHEMA_TYPE_OBJECT) && !types.includes(SCHEMA_TYPE_ARRAY))
   )
     return undefined;
   const verdicts = (context.terminalVerdicts ??= new Map());

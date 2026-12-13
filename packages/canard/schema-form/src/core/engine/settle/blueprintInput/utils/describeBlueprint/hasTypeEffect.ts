@@ -1,3 +1,8 @@
+import {
+  SCHEMA_TYPE_INTEGER,
+  SCHEMA_TYPE_NUMBER,
+} from '@/schema-form/constants/jsonSchemaTypes';
+
 import type { BlueprintSchema, SchemaTypeName } from '../../../../blueprint';
 
 /**
@@ -21,7 +26,7 @@ export function hasTypeEffect(
     (typeAnchor?.some(
       (type) =>
         !ownTypes.includes(type) &&
-        (type !== 'integer' || !ownTypes.includes('number')),
+        (type !== SCHEMA_TYPE_INTEGER || !ownTypes.includes(SCHEMA_TYPE_NUMBER)),
     ) ??
       true)
   );

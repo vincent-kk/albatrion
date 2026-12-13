@@ -1,3 +1,5 @@
+import { EMPTY_STRING } from '@/schema-form/constants/textDelimiters';
+
 import type { Form } from '../../types/form';
 import type { SelectedFacts, SelectionPlan } from '../../types/selection';
 import { collectSelected } from './collectSelected';
@@ -13,7 +15,7 @@ import { collectSelected } from './collectSelected';
 export function settleSelectedFacts(form: Form, id: number, plan: SelectionPlan, readGate?: (id: number) => unknown): SelectedFacts {
   const map = form.instanceMap[id];
   const graph = form.template[id];
-  let key = '';
+  let key = EMPTY_STRING;
   for (const gate of graph.reads[form.local[id]]) {
     const decision = readGate ? readGate(map[gate]) : form.solved[map[gate]];
     key += decision === true ? 't' : decision === false ? 'f' : 'u';

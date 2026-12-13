@@ -1,3 +1,5 @@
+import { CONTROL_KEY } from '@/schema-form/core/engine/constants/controlKey';
+
 import type {
   ContributionInput,
   ExpressionInput,
@@ -6,6 +8,11 @@ import { ARRAY, LEAF, OBJECT } from '../../../../constants/occurrenceKinds';
 import type { CompileUnit } from '../../../../types/compileUnit';
 import type { FieldDraft } from '../../../../types/compiledForm';
 import { orderContributionSettings } from '../../../../utils/selections/orderContributionSettings';
+import {
+  REFUSAL_CONTAINER_DEFAULT,
+  REFUSAL_DERIVED_CONTAINER,
+  REFUSAL_DERIVED_WITH_DEFAULT,
+} from '../../../constants/compileRefusal';
 
 /**
  * Select and install the value rules of a compiled field (MODEL 112).
@@ -38,10 +45,10 @@ export function bindValueRules(
   const isLeaf = graph.kind[id] === LEAF;
   const defaultValue = fallback?.default?.value;
   if (defaultValue !== undefined && !isLeaf && !unit.ungatedReferences)
-    return 'containerDefault';
-  if (defaultValue !== undefined && derived) return 'derivedWithDefault';
+    return REFUSAL_CONTAINER_DEFAULT;
+  if (defaultValue !== undefined && derived) return REFUSAL_DERIVED_WITH_DEFAULT;
   if (derived && !isLeaf && !bindLayoutFormula(unit, id, formula!))
-    return 'derivedContainer';
+    return REFUSAL_DERIVED_CONTAINER;
   if (defaultValue !== undefined) {
     graph.defaults[id] = defaultValue;
     (graph.defaultFields ??= new Set()).add(id);
@@ -49,7 +56,7 @@ export function bindValueRules(
       (graph.defaultDeclarations ??= new Map()).set(id, {
         schemaPath:
           fallback!.default!.schemaPath ?? `${fallback!.schemaPath}/default`,
-        kind: 'default',
+        kind: CONTROL_KEY.default,
       });
   }
   return derived;

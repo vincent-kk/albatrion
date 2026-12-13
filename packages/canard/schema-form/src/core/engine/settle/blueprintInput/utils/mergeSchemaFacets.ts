@@ -1,6 +1,13 @@
+import { SCHEMA_TYPE_NULL } from '@/schema-form/constants/jsonSchemaTypes';
+
+import {
+  EFFECTIVE_SCHEMA_MODE_RUNTIME,
+} from '@/schema-form/core/constants/effectiveSchemaMode';
+
 import { mergeEffectiveSchema } from '../../../blueprint';
 import type { Blueprint, BlueprintNode } from '../../../blueprint';
 import type { ContributionInput } from '../../types/engineContract/formInput';
+import { CONTRIBUTION_NOT_DESCRIBED_MESSAGE } from '../constants/errorMessages';
 import type { MergedFacets } from './sources/edgeSources';
 import { contributionSources } from './sources/contributionSources';
 import { selectSchemaFacets } from './selectSchemaFacets';
@@ -27,13 +34,13 @@ export function mergeSchemaFacets(
   const facets = selectSchemaFacets(selections);
   const declarations = facets.map((facet) => {
     const declaration = contributionSources.get(facet)?.declaration;
-    if (!declaration) throw new Error('A contribution was not described by describeBlueprint');
+    if (!declaration) throw new Error(CONTRIBUTION_NOT_DESCRIBED_MESSAGE);
     return declaration;
   });
   const typed = facets.find(({ kinds }) => kinds !== undefined);
   return {
-    merged: mergeEffectiveSchema(node, [], { mode: 'runtime', isAtomic }, undefined, isConstant ? undefined : declarations),
-    hasInlineNull: declarations.some(({ schema }) => typeof schema === 'object' && Array.isArray(schema.type) && schema.type.includes('null')),
+    merged: mergeEffectiveSchema(node, [], { mode: EFFECTIVE_SCHEMA_MODE_RUNTIME, isAtomic }, undefined, isConstant ? undefined : declarations),
+    hasInlineNull: declarations.some(({ schema }) => typeof schema === 'object' && Array.isArray(schema.type) && schema.type.includes(SCHEMA_TYPE_NULL)),
     usesStaticKinds: typed === undefined,
     ...(typed && { typed }),
   };

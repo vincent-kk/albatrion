@@ -1,3 +1,5 @@
+import { NODE_TYPE_VIRTUAL } from '@/schema-form/constants/fieldNodeTypes';
+
 import type { BlueprintChildEntry, PropertyDeclaration } from '../../../../blueprint';
 import type { GroupMembership } from '../../types/buildScope';
 import { readAddressedDeclarations } from './readAddressedDeclarations';
@@ -14,8 +16,8 @@ export function indexGroupMembers(entries: readonly BlueprintChildEntry[], paren
   const members = new Map<string, GroupMembership[]>();
   for (const entry of entries) {
     const { node, declarations, name } = entry;
-    if (node.kind !== 'virtual' || !node.fields || !declarations[0]) continue;
-    const addressed = readAddressedDeclarations(parentOwn, declarations[0], name, 'virtual');
+    if (node.kind !== NODE_TYPE_VIRTUAL || !node.fields || !declarations[0]) continue;
+    const addressed = readAddressedDeclarations(parentOwn, declarations[0], name, NODE_TYPE_VIRTUAL);
     node.fields.forEach((member, index) => {
       const listed = members.get(member) ?? [];
       if (listed.at(-1)?.entry !== entry) listed.push({ entry, index, addressed });

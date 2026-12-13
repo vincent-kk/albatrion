@@ -1,4 +1,13 @@
 import type { FieldInputProps } from '@/schema-form/types';
+import {
+  SCHEMA_TYPE_BOOLEAN,
+  SCHEMA_TYPE_INTEGER,
+  SCHEMA_TYPE_NULL,
+  SCHEMA_TYPE_NUMBER,
+  SCHEMA_TYPE_STRING,
+} from '@/schema-form/constants/jsonSchemaTypes';
+
+import { SLOT_KIND_FILL } from '../constants/arraySlot';
 
 /** Native control an empty slot draws: a typed input, or a fill button for anything a single input cannot hold. */
 export type SlotKind = 'text' | 'number' | 'checkbox' | 'fill';
@@ -18,9 +27,10 @@ export const readSlotKind = (
   const schema =
     itemSchema ?? jsonSchema.prefixItems?.[index] ?? jsonSchema.items;
   if (!schema || typeof schema !== 'object' || schema.enum || schema.format)
-    return 'fill';
-  const type = [schema.type].flat().find((item) => item !== 'null');
-  if (type === 'string') return 'text';
-  if (type === 'number' || type === 'integer') return 'number';
-  return type === 'boolean' ? 'checkbox' : 'fill';
+    return SLOT_KIND_FILL;
+  const type = [schema.type].flat().find((item) => item !== SCHEMA_TYPE_NULL);
+  if (type === SCHEMA_TYPE_STRING) return 'text';
+  if (type === SCHEMA_TYPE_NUMBER || type === SCHEMA_TYPE_INTEGER)
+    return 'number';
+  return type === SCHEMA_TYPE_BOOLEAN ? 'checkbox' : SLOT_KIND_FILL;
 };

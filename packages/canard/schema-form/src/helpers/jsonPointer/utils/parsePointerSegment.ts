@@ -1,5 +1,13 @@
 import { unescapeSegment } from '@winglet/json/pointer-escape';
 
+import {
+  ESCAPED_CONTEXT_SEGMENT,
+  ESCAPED_CURRENT_SEGMENT,
+  ESCAPED_PARENT_SEGMENT,
+  ESCAPED_WILDCARD_SEGMENT,
+  TILDE_ESCAPE_PREFIX,
+} from '@/schema-form/constants/pointerEscape';
+
 import { JSONPointer as $ } from '../constants/JSONPointer';
 import {
   PointerOperator,
@@ -21,15 +29,15 @@ export const parsePointerSegment = (token: string): PointerSegment => {
       return PointerOperator.Current;
     case $.Context:
       return PointerOperator.Context;
-    case '%2A':
+    case ESCAPED_WILDCARD_SEGMENT:
       return $.Wildcard;
-    case '%2E%2E':
+    case ESCAPED_PARENT_SEGMENT:
       return $.Parent;
-    case '%2E':
+    case ESCAPED_CURRENT_SEGMENT:
       return $.Current;
-    case '%40':
+    case ESCAPED_CONTEXT_SEGMENT:
       return $.Context;
     default:
-      return token.indexOf('~') !== -1 ? unescapeSegment(token) : token;
+      return token.indexOf(TILDE_ESCAPE_PREFIX) !== -1 ? unescapeSegment(token) : token;
   }
 };

@@ -1,6 +1,12 @@
 import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
 
 import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
+import { NODE_TYPE_VIRTUAL } from '@/schema-form/constants/fieldNodeTypes';
+import {
+  EDGE_KIND_ITEM,
+  EDGE_KIND_PREFIX,
+  EDGE_KIND_PROPERTY,
+} from '@/schema-form/core/engine/constants/edgeKind';
 
 import type { BlueprintNode, BlueprintGateEdge } from '../../../../blueprint';
 import type { ContributionInput, EdgeInput, LayoutInput } from '../../../types/engineContract/formInput';
@@ -26,7 +32,7 @@ import { readAddressedDeclarations } from './readAddressedDeclarations';
  */
 export function describeLayout(scope: BuildScope, owner: ChildBinding): LayoutInput {
   const { node } = owner;
-  if (node.kind === 'virtual') return Object.freeze({ properties: EMPTY_ARRAY, prefix: EMPTY_ARRAY });
+  if (node.kind === NODE_TYPE_VIRTUAL) return Object.freeze({ properties: EMPTY_ARRAY, prefix: EMPTY_ARRAY });
   const held = scope.layouts.get(owner.own);
   if (held) return held;
   node.materializeChildren?.();
@@ -37,15 +43,15 @@ export function describeLayout(scope: BuildScope, owner: ChildBinding): LayoutIn
     const declarations = target ? readAddressedDeclarations(parent.own, target, child.name, edge) : EMPTY_ARRAY;
     const controls = declarations.length === 0 ? EMPTY_ARRAY : declarations.map((declaration) =>
       describeContribution(scope, declaration, { node: child.node, host: { climbSteps: 1 }, perTarget: declaration.ownTypes !== undefined, isOwn: false }));
-    const members = edge === 'property' ? describeMemberContributions(scope, parent, child) : EMPTY_ARRAY;
+    const members = edge === EDGE_KIND_PROPERTY ? describeMemberContributions(scope, parent, child) : EMPTY_ARRAY;
     return members.length === 0 ? controls : [...controls, ...members];
   };
   const byName = node.hasPropertyCandidates === true || hasVirtualEntry(node.childEntries)
     ? new Map<string, readonly ContributionInput[]>() : undefined;
   const properties = node.childEntries.map((entry) => {
-    const child: ChildBinding = { name: entry.name, kind: entry.node.kind === 'virtual' ? 'virtual' : 'property', node: entry.node, entry, own: entry.declarations };
+    const child: ChildBinding = { name: entry.name, kind: entry.node.kind === NODE_TYPE_VIRTUAL ? NODE_TYPE_VIRTUAL : EDGE_KIND_PROPERTY, node: entry.node, entry, own: entry.declarations };
     const shared = byName?.get(entry.name);
-    const addressed = shared ?? addressedTo(child, 'property');
+    const addressed = shared ?? addressedTo(child, EDGE_KIND_PROPERTY);
     if (!shared) byName?.set(entry.name, addressed);
     return describeEdge(scope, child, addressed, readLayout);
   });
@@ -60,9 +66,9 @@ export function describeLayout(scope: BuildScope, owner: ChildBinding): LayoutIn
     });
   };
   const prefix = (node.prefixItems ?? []).map((first, position) =>
-    Object.freeze(bindPosition(node.prefixItemCandidates?.[position] ?? [first], position, position, 'prefix')));
+    Object.freeze(bindPosition(node.prefixItemCandidates?.[position] ?? [first], position, position, EDGE_KIND_PREFIX)));
   const tail = node.itemCandidates ?? (node.item ? [node.item] : undefined);
-  const items = tail && bindPosition(tail, $.Wildcard, prefix.length, 'item');
+  const items = tail && bindPosition(tail, $.Wildcard, prefix.length, EDGE_KIND_ITEM);
   const layout: LayoutInput = Object.freeze({
     properties: Object.freeze(properties),
     prefix: Object.freeze(prefix),
@@ -78,6 +84,6 @@ export function describeLayout(scope: BuildScope, owner: ChildBinding): LayoutIn
  * @returns Whether some entry binds a virtual group
  */
 function hasVirtualEntry(entries: BlueprintNode['childEntries']): boolean {
-  for (const entry of entries) if (entry.node.kind === 'virtual') return true;
+  for (const entry of entries) if (entry.node.kind === NODE_TYPE_VIRTUAL) return true;
   return false;
 }

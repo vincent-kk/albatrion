@@ -1,3 +1,7 @@
+import {
+  DECLARATION_ROLE_DECLARATION,
+} from '@/schema-form/core/engine/constants/declaration';
+
 import { EMPTY_LIST } from '../../../constants/empty';
 import type { Graph } from '../../../types/graph';
 import type { SelectionContribution, SelectionPlan } from '../../../types/selection';
@@ -28,7 +32,7 @@ export function readWaitingGateChain(graph: Graph, id: number) {
 
 /** Locate contributions that can change liveness, an accepted kind or the derived value. */
 function affectsWaitingRead(plan: SelectionPlan, { input }: SelectionContribution): boolean {
-  return plan.affectsLiveness && input.role === 'declaration'
+  return plan.affectsLiveness && input.role === DECLARATION_ROLE_DECLARATION
     || input.kinds?.explicit === true && !input.admissionOnly
     || input.derived !== undefined;
 }

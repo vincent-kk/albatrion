@@ -5,6 +5,19 @@ import {
   JSONPointer as $,
   appendSegment,
 } from '@/schema-form/helpers/jsonPointer';
+import {
+  SCHEMA_KEYWORD_SCHEMA,
+} from '@/schema-form/core/engine/blueprint/constants/schemaKeywords';
+import {
+  KEYWORD_POSITION_CHILDREN,
+  KEYWORD_POSITION_SCHEMA,
+  UNREGISTERED_IDENTIFIER_UNREAD,
+} from '@/schema-form/core/engine/blueprint/buildNodes/constants/schemaResource';
+import {
+  SCHEMA_KEYWORD_CONST,
+  SCHEMA_KEYWORD_DEFAULT,
+  SCHEMA_KEYWORD_ENUM,
+} from '@/schema-form/core/engine/constants/schemaKeywords';
 
 import {
   SCHEMA_LIST_KEYWORDS,
@@ -75,7 +88,7 @@ export const getResourceIndex = (
             schemaPath: root.schemaPath,
             resource: root,
             dialect: rootDialect,
-            keywordPosition: 'schema',
+            keywordPosition: KEYWORD_POSITION_SCHEMA,
           },
         ]
       : [];
@@ -90,10 +103,10 @@ export const getResourceIndex = (
     let { dialect, resource } = entry;
     if (
       isSchema &&
-      entry.keywordPosition === 'schema' &&
+      entry.keywordPosition === KEYWORD_POSITION_SCHEMA &&
       schemaPath !== $.Fragment
     ) {
-      const declared: unknown = Reflect.get(value, '$schema');
+      const declared: unknown = Reflect.get(value, SCHEMA_KEYWORD_SCHEMA);
       if (typeof declared === 'string') dialect = declared;
     }
     const identifier: unknown = Reflect.get(value, identifierKey);
@@ -119,7 +132,7 @@ export const getResourceIndex = (
         };
         const previous = resources.get(candidate.uri);
         if (previous?.schemaPath === $.Fragment) {
-          unregisteredIdentifiers.set(schemaPath, 'unread');
+          unregisteredIdentifiers.set(schemaPath, UNREGISTERED_IDENTIFIER_UNREAD);
         } else {
           resource = candidate;
           if (previous && !stableEquals(previous.schema, value)) {
@@ -137,7 +150,7 @@ export const getResourceIndex = (
       } else if (schemaPath !== $.Fragment) {
         unregisteredIdentifiers.set(
           schemaPath,
-          isSchema ? 'non-resource' : 'unread',
+          isSchema ? 'non-resource' : UNREGISTERED_IDENTIFIER_UNREAD,
         );
       }
     }
@@ -147,12 +160,15 @@ export const getResourceIndex = (
       if (child !== null && typeof child === 'object') {
         const isMap = isSchema && SCHEMA_MAP_KEYWORDS.includes(key);
         let keywordPosition: DocumentEntry['keywordPosition'];
-        if (entry.keywordPosition === 'children') keywordPosition = 'schema';
-        else if (entry.keywordPosition === 'schema') {
+        if (entry.keywordPosition === KEYWORD_POSITION_CHILDREN)
+          keywordPosition = KEYWORD_POSITION_SCHEMA;
+        else if (entry.keywordPosition === KEYWORD_POSITION_SCHEMA) {
           if (SCHEMA_SINGLE_KEYWORDS.includes(key))
-            keywordPosition = isArray(child) ? 'children' : 'schema';
+            keywordPosition = isArray(child)
+              ? KEYWORD_POSITION_CHILDREN
+              : KEYWORD_POSITION_SCHEMA;
           else if (isArray(child) ? SCHEMA_LIST_KEYWORDS.includes(key) : isMap)
-            keywordPosition = 'children';
+            keywordPosition = KEYWORD_POSITION_CHILDREN;
         }
         pending.push({
           value: child,
@@ -181,4 +197,7 @@ export const getResourceIndex = (
  * @returns Whether its subtree can contain identifiers but cannot register them.
  */
 const isDataKeyword = (key: string) =>
-  key === 'enum' || key === 'const' || key === 'default' || key === 'examples';
+  key === SCHEMA_KEYWORD_ENUM ||
+  key === SCHEMA_KEYWORD_CONST ||
+  key === SCHEMA_KEYWORD_DEFAULT ||
+  key === 'examples';

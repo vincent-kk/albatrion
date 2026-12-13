@@ -3,6 +3,8 @@ import { map } from '@winglet/common-utils/array';
 import type { Dictionary } from '@aileron/declare';
 
 import { appendSegment } from '@/schema-form/helpers/jsonPointer';
+import { CONTROL_KEY } from '@/schema-form/core/engine/constants/controlKey';
+import { SCHEMA_GROUP } from '@/schema-form/core/engine/constants/schemaGroup';
 
 import type { BlueprintGate, PropertyDeclaration } from '../../../types/node';
 import { readSchemaObject } from '../../../utils/analyze/readSchemaObject';
@@ -19,8 +21,8 @@ export function collectFieldActiveGates(
   const groups = readSchemaObject(owner.schema).controls?.fields;
   if (!groups?.length) return;
   const path = appendSegment(
-    appendSegment(owner.schemaPath, 'controls'),
-    'fields',
+    appendSegment(owner.schemaPath, SCHEMA_GROUP.controls),
+    CONTROL_KEY.fields,
   );
   return Object.freeze(
     map(
@@ -29,10 +31,10 @@ export function collectFieldActiveGates(
         controls?.active === undefined
           ? undefined
           : createBlueprintGate({
-              kind: 'active',
+              kind: CONTROL_KEY.active,
               schemaPath: appendSegment(
-                appendSegment(appendSegment(path, index), 'controls'),
-                'active',
+                appendSegment(appendSegment(path, index), SCHEMA_GROUP.controls),
+                CONTROL_KEY.active,
               ),
               condition: controls.active,
               ...(owner.gates.length ? { appliesWhen: owner.gates } : {}),

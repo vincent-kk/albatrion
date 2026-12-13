@@ -1,3 +1,9 @@
+import {
+  EVIDENCE_KEY_IS_DECLARED_IN_FRAGMENT,
+  EVIDENCE_KEY_OWN_TYPES,
+  EVIDENCE_KEY_STRATEGY_VOTE,
+} from '@/schema-form/core/engine/blueprint/constants/declarationEvidence';
+
 import type { PropertyDeclaration } from '../../types/node';
 
 /**
@@ -11,9 +17,9 @@ export function copyDeclarationEvidence(
 ): void {
   const { ownTypes, strategyVote, isDeclaredInFragment } = source;
   if (ownTypes !== undefined)
-    Object.defineProperty(target, 'ownTypes', { value: ownTypes });
+    Object.defineProperty(target, EVIDENCE_KEY_OWN_TYPES, { value: ownTypes });
   if (strategyVote !== undefined)
-    Object.defineProperty(target, 'strategyVote', { value: strategyVote });
+    Object.defineProperty(target, EVIDENCE_KEY_STRATEGY_VOTE, { value: strategyVote });
   if (isDeclaredInFragment)
-    Object.defineProperty(target, 'isDeclaredInFragment', { value: true });
+    Object.defineProperty(target, EVIDENCE_KEY_IS_DECLARED_IN_FRAGMENT, { value: true });
 }

@@ -1,3 +1,11 @@
+import {
+  WRITER_KIND_CALLER,
+} from '@/schema-form/core/engine/settle/constants/outcome';
+
+import {
+  ARRAY_VERB_CLEAR,
+} from '@/schema-form/core/engine/settle/propagation/constants/arrayVerb';
+
 import type { SettledOutcome, Touch } from '../../../../../../types/engineContract/operationOutcome';
 import { EMPTY_LIST } from '../../../../../constants/empty';
 import { clearItems, removeItem } from '../../../../../operation';
@@ -32,10 +40,10 @@ export function removeVerbItems(state: EngineState, form: Form, array: number, k
   segments: readonly (string | number)[], touches: Touch[], candidates: number[]): VerbEffect {
   const items = form.items[array]!;
   const count = readExtent(form, array);
-  const from = kind === 'clear' ? 0 : kind === 'pop' ? count - 1 : index;
-  const to = kind === 'clear' ? count : from + 1;
+  const from = kind === ARRAY_VERB_CLEAR ? 0 : kind === 'pop' ? count - 1 : index;
+  const to = kind === ARRAY_VERB_CLEAR ? count : from + 1;
   if (!count || !Number.isInteger(from) || from < 0 || from >= count) return { departures: EMPTY_LIST, relocations: EMPTY_LIST, addressed: EMPTY_LIST, verbResult: undefined };
-  const verbResult = kind === 'clear' ? undefined : { value: readVerbItem(form, items[from]) };
+  const verbResult = kind === ARRAY_VERB_CLEAR ? undefined : { value: readVerbItem(form, items[from]) };
   const departures: SettledOutcome['departures'][number][] = [];
   const refs = items.slice(from, count).map((item) => readRef(state, form, resolveLiveItem(form, item)));
   const removed = to - from;
@@ -43,10 +51,10 @@ export function removeVerbItems(state: EngineState, form: Form, array: number, k
   const surviving = refs.slice(removed);
   const moved: number[] = [];
   const relocations = listRelocations(state, surviving, moved);
-  if (kind === 'clear') clearItems(form, array);
+  if (kind === ARRAY_VERB_CLEAR) clearItems(form, array);
   else removeItem(form, array, from);
   const kept = settleShiftedItems(state, form, array, from, surviving, relocations, departures, candidates);
   for (const item of moved) if (form.live[item]) candidates.push(item);
-  touches.push({ segments, isWhole: false, writer: 'caller' });
+  touches.push({ segments, isWhole: false, writer: WRITER_KIND_CALLER });
   return { departures, relocations: kept, addressed: EMPTY_LIST, verbResult };
 }

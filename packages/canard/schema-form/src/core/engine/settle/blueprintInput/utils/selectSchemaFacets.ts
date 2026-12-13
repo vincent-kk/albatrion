@@ -1,3 +1,8 @@
+import {
+  DECLARATION_CONTEXT_CONJUNCTION,
+  DECLARATION_ROLE_DECLARATION,
+} from '@/schema-form/core/engine/constants/declaration';
+
 import type { ContributionInput } from '../../types/engineContract/formInput';
 
 /**
@@ -9,13 +14,13 @@ import type { ContributionInput } from '../../types/engineContract/formInput';
 export function selectSchemaFacets(
   selections: readonly ContributionInput[],
 ): ContributionInput[] {
-  const shapes = selections.filter(({ role, admissionOnly }) => role === 'declaration' && !admissionOnly);
+  const shapes = selections.filter(({ role, admissionOnly }) => role === DECLARATION_ROLE_DECLARATION && !admissionOnly);
   const sole = shapes.length === 1 ? shapes[0] : undefined;
   return selections.filter(
     (selection) =>
       selection.host.climbSteps === 0 &&
       selection.host.group === undefined &&
       !selection.admissionOnly &&
-      (selection.declarationContext === 'conjunction' || selection === sole),
+      (selection.declarationContext === DECLARATION_CONTEXT_CONJUNCTION || selection === sole),
   );
 }

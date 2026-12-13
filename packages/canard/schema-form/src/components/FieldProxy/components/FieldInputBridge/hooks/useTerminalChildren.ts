@@ -12,6 +12,18 @@ import {
 import type { FieldNode } from '@/schema-form/core';
 import { FormWarningCode } from '@/schema-form/errors';
 import { useFormErrorContext } from '@/schema-form/providers/FormErrorContext';
+import { ARRAY_LENGTH_PROPERTY } from '@/schema-form/constants/arrayProperty';
+import {
+  NODE_STRATEGY_TERMINAL,
+} from '@/schema-form/constants/fieldNodeStrategies';
+import {
+  FORM_ERROR_LEVEL_WARNING,
+  FORM_ERROR_ORIGIN_RENDER,
+} from '@/schema-form/constants/formError';
+import {
+  SCHEMA_TYPE_ARRAY,
+  SCHEMA_TYPE_OBJECT,
+} from '@/schema-form/constants/jsonSchemaTypes';
 
 import type { ChildField } from '../type';
 
@@ -51,8 +63,8 @@ export const useTerminalChildren = (node: FieldNode): TerminalChildren => {
   const { strategy, type } = node;
   const detectableType =
     process.env.NODE_ENV !== 'production' &&
-    strategy === 'terminal' &&
-    (type === 'object' || type === 'array')
+    strategy === NODE_STRATEGY_TERMINAL &&
+    (type === SCHEMA_TYPE_OBJECT || type === SCHEMA_TYPE_ARRAY)
       ? type
       : null;
   const subscribe = useCallback(
@@ -79,9 +91,9 @@ export const useTerminalChildren = (node: FieldNode): TerminalChildren => {
         accessed &= CLEAR_ACCESSED_MASK;
       }
       if (
-        node.strategy === 'terminal' &&
+        node.strategy === NODE_STRATEGY_TERMINAL &&
         !(accessed & ACCESSED) &&
-        (key === 'length' ||
+        (key === ARRAY_LENGTH_PROPERTY ||
           key === Symbol.iterator ||
           (typeof key === 'string' && NUMERIC_KEY.test(key)))
       ) {
@@ -92,8 +104,8 @@ export const useTerminalChildren = (node: FieldNode): TerminalChildren => {
             if (reporter.root !== node.rootNode) return;
             reporter.reportInLoad(
               {
-                level: 'warning',
-                origin: 'render',
+                level: FORM_ERROR_LEVEL_WARNING,
+                origin: FORM_ERROR_ORIGIN_RENDER,
                 code: FormWarningCode.ChildFieldsReadOnTerminal,
                 message: 'Terminal inputs have no child fields',
                 path: node.path,
@@ -109,8 +121,8 @@ export const useTerminalChildren = (node: FieldNode): TerminalChildren => {
       accessed |= COMMITTED;
       if (accessed & ACCESSED)
         reporter.report({
-          level: 'warning',
-          origin: 'render',
+          level: FORM_ERROR_LEVEL_WARNING,
+          origin: FORM_ERROR_ORIGIN_RENDER,
           code: FormWarningCode.ChildFieldsReadOnTerminal,
           message: 'Terminal inputs have no child fields',
           path: node.path,

@@ -1,5 +1,7 @@
 import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
 
+import { NODE_TYPE_VIRTUAL } from '@/schema-form/constants/fieldNodeTypes';
+
 import { resolveVirtualStorageTargets } from './resolveVirtualStorageTargets';
 import type { StorageTarget } from './resolveVirtualStorageTargets';
 
@@ -23,7 +25,7 @@ export const resolveStorageTargets = <
 >(
   node: Node,
 ): readonly StorageTarget<Node>[] | undefined => {
-  if (node.behavior.type !== 'virtual') return undefined;
+  if (node.behavior.type !== NODE_TYPE_VIRTUAL) return undefined;
   const parent = node.__parent__;
   if (!parent) return EMPTY_ARRAY;
   return resolveVirtualStorageTargets(

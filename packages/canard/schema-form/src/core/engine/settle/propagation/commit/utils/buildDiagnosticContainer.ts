@@ -1,3 +1,5 @@
+import { SCHEMA_TYPE_ARRAY } from '@/schema-form/constants/jsonSchemaTypes';
+
 import type { Form } from '../../types/form';
 import { buildOutput } from '../../utils/readings/buildOutput';
 import { copyValue } from '../../utils/values/copyValue';
@@ -11,5 +13,5 @@ import { copyValue } from '../../utils/values/copyValue';
 export function buildDiagnosticContainer(form: Form, id: number): unknown {
   (form.diagnosticOutputs ??= new Map()).set(id, form.solved[id]);
   const proposal = form.injections?.layoutProposals?.get(id);
-  return proposal?.kind === 'array' ? copyValue(proposal.value) : buildOutput(form, id);
+  return proposal?.kind === SCHEMA_TYPE_ARRAY ? copyValue(proposal.value) : buildOutput(form, id);
 }

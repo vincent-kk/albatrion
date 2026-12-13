@@ -1,4 +1,19 @@
+import { CONTROL_KEY } from '@/schema-form/core/engine/constants/controlKey';
+
+import {
+  GUARD_CONDITION_KEY,
+} from '@/schema-form/core/engine/settle/constants/conditions';
+
+import {
+  FAILURE_SUBJECT_GUARD,
+} from '@/schema-form/core/engine/settle/constants/outcome';
+
 import type { GateInput } from '../../../../../../types/engineContract/formInput';
+import {
+  CONDITION_EXPRESSION_KEY,
+  CONDITION_LITERAL_KEY,
+  CONDITION_PROPERTY_KEY,
+} from '../../../../constants/gateCondition';
 
 /**
  * Identify a condition by its authored address, condition shape, resolved host and raw target.
@@ -9,6 +24,6 @@ import type { GateInput } from '../../../../../../types/engineContract/formInput
  */
 export function gateIdentity(gate: GateInput, host: number, rawTarget: number): string {
   const { condition, schemaPath } = gate;
-  const shape = 'expression' in condition ? 'expression' : 'property' in condition ? 'discriminator' : 'guarded' in condition ? 'guard' : 'literal';
+  const shape = CONDITION_EXPRESSION_KEY in condition ? CONDITION_EXPRESSION_KEY : CONDITION_PROPERTY_KEY in condition ? CONTROL_KEY.discriminator : GUARD_CONDITION_KEY in condition ? FAILURE_SUBJECT_GUARD : CONDITION_LITERAL_KEY;
   return JSON.stringify([schemaPath, shape, host, rawTarget]);
 }

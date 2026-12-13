@@ -1,6 +1,10 @@
 import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
 import { isArray } from '@winglet/common-utils/filter';
 
+import {
+  PATH_INDEX_MODE_PATH,
+} from '@/schema-form/core/engine/constants/cacheKey';
+
 /**
  * Decode a key once when it enters a managed store.
  * @param key - Native store key in the selected identity format
@@ -11,7 +15,7 @@ export const getStoreKeyPaths = (
   key: string,
   mode: 'path' | 'pair' | 'rule',
 ): readonly string[] => {
-  if (mode === 'path') return [key];
+  if (mode === PATH_INDEX_MODE_PATH) return [key];
   const parts: unknown = JSON.parse(key);
   if (!isArray(parts) || typeof parts[0] !== 'string') return EMPTY_ARRAY;
   return mode === 'rule' &&

@@ -1,3 +1,7 @@
+import {
+  DECLARATION_ROLE_DECLARATION,
+} from '@/schema-form/core/engine/constants/declaration';
+
 import { KIND_BITS } from '../../../../../../utils/kinds/kindBits';
 import type { ContributionInput } from '../../../../../../types/engineContract/formInput';
 import type { Graph } from '../../../../../types/graph';
@@ -23,7 +27,7 @@ export function readSelectedFacts(graph: Graph, plan: Pick<SelectionPlan, 'facts
   const only = plan.candidates.length === 1 ? plan.candidates[0] : undefined;
   const selections = only?.contributions.length === selected.length ? only.contributions : Object.freeze(selected.map(({ input }) => input));
   const facets = selectFacets(selections);
-  const leading = plan.candidates.find((candidate) => selected.some(({ input, edge }) => edge === candidate && input.role === 'declaration'));
+  const leading = plan.candidates.find((candidate) => selected.some(({ input, edge }) => edge === candidate && input.role === DECLARATION_ROLE_DECLARATION));
   const typed = facets.find((facet) => facet.kinds !== undefined);
   const type = readSelectedType(typed?.kinds?.names ?? plan.kinds);
   const field = leading ? plan.twins.find((id) => graph.ntype[id] === type) ?? -1 : -1;

@@ -1,3 +1,7 @@
+import {
+  WRITER_KIND_OWN_REACTION,
+} from '@/schema-form/core/engine/settle/constants/outcome';
+
 import type { Touch } from '../../../../../../types/engineContract/operationOutcome';
 import type { Form } from '../../../../../types/form';
 import { formatPath } from '../formatPath';
@@ -14,7 +18,7 @@ export function appendInjectionTouches(form: Form, target: number, touches: Touc
   if (!injections?.applied.length) return;
   const paths = injections.touchPaths = new Set<string>();
   for (const { path, owner } of injections.applied) {
-    touches.push({ segments: path, isWhole: true, writer: owner === target ? 'ownReaction' : 'foreignReaction' });
+    touches.push({ segments: path, isWhole: true, writer: owner === target ? WRITER_KIND_OWN_REACTION : 'foreignReaction' });
     paths.add(formatPath(path));
   }
 }

@@ -1,5 +1,9 @@
 import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
 
+import {
+  VALIDATION_DESTINATION_UNBOUND,
+} from '@/schema-form/core/engine/constants/validationDestination';
+
 import type { FieldNodeRecord } from '../../../record';
 import {
   type ValidationIssue,
@@ -46,8 +50,8 @@ export const dispatchApplyFormErrors = <Self extends FieldNodeRecord<Self>>(
     const destination = findDestination(issue.dataPath);
     if (!destination) continue;
     const { kind, node } = destination;
-    if (kind !== 'unbound' && node === root) continue;
-    const groups = kind === 'unbound' ? (unbound ??= new Map()) : own;
+    if (kind !== VALIDATION_DESTINATION_UNBOUND && node === root) continue;
+    const groups = kind === VALIDATION_DESTINATION_UNBOUND ? (unbound ??= new Map()) : own;
     const group = groups.get(node);
     if (group) group.push(issue);
     else groups.set(node, [issue]);
@@ -65,7 +69,7 @@ export const dispatchApplyFormErrors = <Self extends FieldNodeRecord<Self>>(
       } else {
         for (const issue of previous) {
           const destination = findDestination(issue.dataPath);
-          if (destination && destination.kind !== 'unbound') {
+          if (destination && destination.kind !== VALIDATION_DESTINATION_UNBOUND) {
             const { node } = destination;
             if (node !== root && !own.has(node))
               dispatchSetExternalErrors(node, EMPTY_ARRAY);

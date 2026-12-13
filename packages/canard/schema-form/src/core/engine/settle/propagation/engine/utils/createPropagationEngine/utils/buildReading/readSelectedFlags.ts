@@ -1,3 +1,5 @@
+import { CONTROL_KEY } from '@/schema-form/core/engine/constants/controlKey';
+
 import type { FieldFacts } from '../../../../../types/compiledForm';
 import type { Form } from '../../../../../types/form';
 
@@ -8,9 +10,9 @@ export function readSelectedFlags(form: Form, map: number[], flags: FieldFacts['
   for (const cell of cells) {
     const name = names?.get(cell);
     const decision = form.solved[map[cell]];
-    if (name === 'visible' && decision === false) visible = false;
-    if (name === 'readOnly' && decision === true) readOnly = true;
-    if (name === 'disabled' && decision === true) disabled = true;
+    if (name === CONTROL_KEY.visible && decision === false) visible = false;
+    if (name === CONTROL_KEY.readOnly && decision === true) readOnly = true;
+    if (name === CONTROL_KEY.disabled && decision === true) disabled = true;
   }
   return { isVisible: visible, isReadOnly: readOnly, isDisabled: disabled, isRequired };
 }

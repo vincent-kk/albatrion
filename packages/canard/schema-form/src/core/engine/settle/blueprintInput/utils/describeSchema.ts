@@ -1,5 +1,6 @@
 import type { EffectiveSchema } from '../../../blueprint';
 import type { SchemaSite } from '../../types/engineContract/formEngine';
+import { EDGE_NOT_DESCRIBED_MESSAGE } from '../constants/errorMessages';
 import { retypeSchema } from './describeSchema/retypeSchema';
 import { contributionSources } from './sources/contributionSources';
 import { edgeSources } from './sources/edgeSources';
@@ -15,7 +16,7 @@ import { mergeSchemaFacets } from './mergeSchemaFacets';
  */
 export function describeSchema(site: SchemaSite): EffectiveSchema {
   const source = edgeSources.get(site.edge);
-  if (!source) throw new Error('An edge was not described by describeBlueprint');
+  if (!source) throw new Error(EDGE_NOT_DESCRIBED_MESSAGE);
   const constant = site.selections === site.edge.contributions ? source.facets : undefined;
   const { merged, hasInlineNull, usesStaticKinds } = constant ?? mergeSchemaFacets(source.node, source.blueprint.isAtomic, site.selections, false);
   const conflict = site.conflict && contributionSources.get(site.conflict)?.declaration.id;

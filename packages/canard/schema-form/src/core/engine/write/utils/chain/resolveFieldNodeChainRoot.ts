@@ -1,3 +1,8 @@
+import {
+  FIELD_RECORD_RUNTIME,
+} from '@/schema-form/core/engine/constants/fieldRecordProperty';
+
+import { FIELD_RECORD_ROOT_NODE } from '../../constants/fieldRecordProperty';
 import type { FieldNodeRecord } from '../../../record';
 
 /**
@@ -10,8 +15,8 @@ const isFieldNodeChainRoot = <Self extends FieldNodeRecord<Self>>(
 ): value is Self =>
   value !== null &&
   typeof value === 'object' &&
-  'runtime' in value &&
-  'rootNode' in value;
+  FIELD_RECORD_RUNTIME in value &&
+  FIELD_RECORD_ROOT_NODE in value;
 
 /**
  * Follow a rebuilt root to the current owner of an open entry.

@@ -1,3 +1,11 @@
+import {
+  FIELD_RECORD_STATE,
+} from '@/schema-form/core/engine/constants/fieldRecordProperty';
+
+import {
+  INTERACTION_RESET_SCOPE_FORM,
+} from '@/schema-form/core/engine/settle/constants/operation';
+
 import { captureFieldNodeChange } from '../../../../../record';
 import type { FieldNodeRecord, Publication } from '../../../../../record';
 import type { SettledOutcome } from '../../../../types/engineContract/operationOutcome';
@@ -16,9 +24,9 @@ export function resetInteractionRecords<Self extends FieldNodeRecord<Self>>(bind
   for (const ref of resets.refs) {
     const node = binding.records.get(ref);
     if (!node) continue;
-    if (resets.scope === 'form') clearFieldNodeMemos(node);
+    if (resets.scope === INTERACTION_RESET_SCOPE_FORM) clearFieldNodeMemos(node);
     node.__interactionEpoch__ += 1;
-    node.__state__ = captureFieldNodeChange(node, '__state__', {});
+    node.__state__ = captureFieldNodeChange(node, FIELD_RECORD_STATE, {});
     delivery.changedNodes.add(node);
     (delivery.resetNodes ??= new Set()).add(node);
   }

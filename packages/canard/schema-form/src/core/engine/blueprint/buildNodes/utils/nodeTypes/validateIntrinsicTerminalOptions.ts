@@ -1,5 +1,11 @@
 import { isPlainObject } from '@winglet/common-utils/filter';
 
+import { NODE_TYPE_VIRTUAL } from '@/schema-form/constants/fieldNodeTypes';
+import {
+  DECLARATION_CONTEXT_CONJUNCTION,
+  DECLARATION_ROLE_DECLARATION,
+} from '@/schema-form/core/engine/constants/declaration';
+
 import { FormErrorCode } from '../../../../../../errors';
 import { hasBranchLayout } from '../../../../utils/nodeIdentity/hasBranchLayout';
 import type { AnalysisContext } from '../../../types/analysis';
@@ -23,14 +29,14 @@ export function validateIntrinsicTerminalOptions(
   bindsUnionChildren = false,
 ): void {
   if (hasBranchLayout(kind, bindsUnionChildren)) return;
-  const terminal = kind !== 'virtual';
+  const terminal = kind !== NODE_TYPE_VIRTUAL;
   const hasSoleShape =
-    declarations.filter(({ role }) => role === 'declaration').length === 1;
+    declarations.filter(({ role }) => role === DECLARATION_ROLE_DECLARATION).length === 1;
   for (const declaration of declarations) {
     if (
       declaration.isValidationOnly ||
-      (declaration.context !== 'conjunction' &&
-        !(hasSoleShape && declaration.role === 'declaration'))
+      (declaration.context !== DECLARATION_CONTEXT_CONJUNCTION &&
+        !(hasSoleShape && declaration.role === DECLARATION_ROLE_DECLARATION))
     )
       continue;
     const options = readSchemaObject(declaration.schema).options;

@@ -1,5 +1,10 @@
 import { map as mapArray } from '@winglet/common-utils/array';
 
+import {
+  SCHEMA_TYPE_INTEGER,
+  SCHEMA_TYPE_NUMBER,
+} from '@/schema-form/constants/jsonSchemaTypes';
+
 import type { TYPE_MASK } from './foldAllowedTypes';
 
 /** A JSON kind accepted by the engine. */
@@ -18,9 +23,9 @@ export const unionAllowedTypes = (
   const result: TypeName[] = [];
   for (const set of sets)
     for (const type of set) {
-      if (type === 'integer' && result.includes('number')) continue;
-      if (type === 'number' && result.includes('integer')) {
-        result[result.indexOf('integer')] = 'number';
+      if (type === SCHEMA_TYPE_INTEGER && result.includes(SCHEMA_TYPE_NUMBER)) continue;
+      if (type === SCHEMA_TYPE_NUMBER && result.includes(SCHEMA_TYPE_INTEGER)) {
+        result[result.indexOf(SCHEMA_TYPE_INTEGER)] = SCHEMA_TYPE_NUMBER;
         continue;
       }
       if (!result.includes(type)) result.push(type);

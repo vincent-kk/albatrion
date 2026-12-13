@@ -1,4 +1,8 @@
 import { isDescendantPath } from '@/schema-form/helpers/jsonPointer';
+import {
+  SCHEMA_TYPE_ARRAY,
+  SCHEMA_TYPE_OBJECT,
+} from '@/schema-form/constants/jsonSchemaTypes';
 
 import { foldAllowedTypes } from '../../../../utils/nodeIdentity/foldAllowedTypes';
 import type { PropertyDeclaration } from '../../../types/node';
@@ -26,8 +30,8 @@ export function hasUnionChildren(
             (ownTypes !== undefined &&
               foldAllowedTypes(ownTypes) === fold)))) &&
       typeof schema !== 'boolean' &&
-      ((types.includes('object') && schema.properties !== undefined) ||
-        (types.includes('array') &&
+      ((types.includes(SCHEMA_TYPE_OBJECT) && schema.properties !== undefined) ||
+        (types.includes(SCHEMA_TYPE_ARRAY) &&
           (schema.items !== undefined || schema.prefixItems !== undefined))),
   );
 }

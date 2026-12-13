@@ -2,6 +2,10 @@ import { scheduleCancelableMacrotask } from '@winglet/common-utils/scheduler';
 
 import type { Fn } from '@aileron/declare';
 
+import {
+  CADENCE_PHASE_FALLBACK,
+  CADENCE_PHASE_IDLE,
+} from '../../../constants/cadenceState';
 import type { ValidationCadenceState } from '../../../types/validationCadence';
 import { canScheduleValidationFrame } from '../../frames/canScheduleValidationFrame';
 import { scheduleAfterValidationFrame } from '../../frames/scheduleAfterValidationFrame';
@@ -16,11 +20,11 @@ export const requestValidationCadence = (
   if (state.isCancelled) return;
   state.isRequested = true;
   if (!canScheduleValidationFrame()) {
-    if (state.phase === 'fallback') return;
+    if (state.phase === CADENCE_PHASE_FALLBACK) return;
     state.cancelPending?.();
-    state.phase = 'fallback';
+    state.phase = CADENCE_PHASE_FALLBACK;
     state.cancelPending = scheduleCancelableMacrotask(() => onRun(true));
-  } else if (state.phase === 'idle') {
+  } else if (state.phase === CADENCE_PHASE_IDLE) {
     state.phase = 'leading';
     state.cancelPending = scheduleAfterValidationFrame((fallback) =>
       onRun(fallback),

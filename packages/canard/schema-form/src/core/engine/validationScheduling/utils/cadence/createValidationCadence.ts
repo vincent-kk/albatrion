@@ -1,5 +1,6 @@
 import type { Fn } from '@aileron/declare';
 
+import { CADENCE_PHASE_IDLE } from '../../constants/cadenceState';
 import type {
   ValidationCadence,
   ValidationCadenceState,
@@ -22,7 +23,7 @@ export const createValidationCadence = (
   const state: ValidationCadenceState = {
     run,
     now,
-    phase: 'idle',
+    phase: CADENCE_PHASE_IDLE,
     isRequested: false,
     isCancelled: false,
   };

@@ -1,3 +1,8 @@
+import {
+  OPERATION_KIND_LOAD,
+  OPERATION_KIND_RESET,
+} from '@/schema-form/core/engine/settle/constants/operation';
+
 import type { FieldNodeInputLifetime, FieldNodeRecord } from '../../../../../record';
 import { recordInputEmission } from '../../../../../record';
 import type { FieldNodeWriteKind } from '../../../../../types/value';
@@ -22,6 +27,6 @@ export function openOutcomeScope<Self extends FieldNodeRecord<Self>>(target: Sel
   binding: OutcomeScope<Self>['binding'], kind: FieldNodeWriteKind, lifetime: FieldNodeInputLifetime | undefined): OutcomeScope<Self> {
   if (outcome.emission) recordInputEmission(target, outcome.emission.value, lifetime);
   const delivery = createRecordDelivery(target, kind);
-  if (input.kind === 'load' || input.kind === 'reset') delivery.loadScopes.add(target);
+  if (input.kind === OPERATION_KIND_LOAD || input.kind === OPERATION_KIND_RESET) delivery.loadScopes.add(target);
   return { target, engine, input, outcome, binding, kind, lifetime, delivery, retired: [], published: { nodes: [], readings: [], relinked: [] }, commitNumber: 0 };
 }

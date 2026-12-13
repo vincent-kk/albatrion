@@ -8,6 +8,11 @@
  * @module
  */
 import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
+import {
+  EXPRESSION_CLOSE_PARENTHESIS,
+  REGEX_ALTERNATION,
+  REGULAR_EXPRESSION_GLOBAL_FLAG,
+} from '@/schema-form/core/engine/blueprint/constants/expressionSyntax';
 
 /** JS identifier chars for boundary detection */
 const IDENTIFIER_CHARS = 'a-zA-Z0-9_';
@@ -86,20 +91,20 @@ export const JSON_POINTER_PATH_REGEX = new RegExp(
     `(?:` +
     // Patterns 1–2: ../, #/ or ./ with optional path
     `(?:${PARENT_REFERENCES}|${FRAGMENT_OR_CURRENT_PREFIX}\\${$.Separator})${OPTIONAL_PATH}` +
-    `|` +
+    REGEX_ALTERNATION +
     // Pattern 3: /path (requires path, lone / is division)
     `\\${$.Separator}${MULTI_LEVEL_PATH}` +
-    `|` +
+    REGEX_ALTERNATION +
     // Pattern 4: @ standalone
     `\\${$.Context}${FOLLOWED_BY_VALID_JS_TOKEN}` +
-    `|` +
+    REGEX_ALTERNATION +
     // Pattern 5: (/) → captures / only
     `(?<=\\()\\${$.Separator}(?=\\))` +
-    `|` +
+    REGEX_ALTERNATION +
     // Pattern 6: # standalone
     `\\${$.Fragment}${FOLLOWED_BY_VALID_JS_TOKEN}` +
-    `)`,
-  'g',
+    EXPRESSION_CLOSE_PARENTHESIS,
+  REGULAR_EXPRESSION_GLOBAL_FLAG,
 );
 
 /**

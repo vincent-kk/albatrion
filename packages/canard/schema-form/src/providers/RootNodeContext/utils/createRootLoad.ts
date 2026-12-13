@@ -6,6 +6,7 @@ import {
   isRenderAtomic,
   isRenderTerminal,
 } from '@/schema-form/helpers/schemaIdentity';
+import { FORM_ERROR_ORIGIN_LOAD } from '@/schema-form/constants/formError';
 
 import type { RootLoad, RootLoadProps } from '../type';
 import { applyFormErrors } from './applyFormErrors';
@@ -75,7 +76,7 @@ export const createRootLoad = (
   }
   if (mount && load.root && props.errors?.length)
     try {
-      applyFormErrors(load.root, props.errors, undefined, 'load');
+      applyFormErrors(load.root, props.errors, undefined, FORM_ERROR_ORIGIN_LOAD);
     } catch (error) {
       load.error ??= error;
     }

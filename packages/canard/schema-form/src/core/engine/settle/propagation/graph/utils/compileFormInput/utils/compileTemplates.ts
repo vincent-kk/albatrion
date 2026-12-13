@@ -1,5 +1,6 @@
 import { K_OBJECT } from '../../../../../utils/kinds/kindBits';
 import type { CompileUnit, PendingArray } from '../../../../types/compileUnit';
+import { REFUSAL_SEVERAL_BINDINGS } from '../../../constants/compileRefusal';
 import { compileItemTemplate } from './compileItemTemplate';
 import { compilePropertyRegion } from './compilePropertyRegion';
 import { readItemCandidates } from './compileTemplates/readItemCandidates';
@@ -32,7 +33,7 @@ export function compileTemplates(
     (layout.items.length !== 1 ||
       layout.prefix.some((candidates) => candidates.length !== 1))
   )
-    return 'severalBindings';
+    return REFUSAL_SEVERAL_BINDINGS;
   const prefix: CompileUnit[] = [];
   for (const candidates of layout.prefix) {
     const feature = compileItemTemplate(

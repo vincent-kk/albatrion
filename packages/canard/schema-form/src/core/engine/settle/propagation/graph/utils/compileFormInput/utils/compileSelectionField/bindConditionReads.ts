@@ -1,5 +1,14 @@
+import {
+  GUARD_CONDITION_KEY,
+} from '@/schema-form/core/engine/settle/constants/conditions';
+
 import type { CompileUnit } from '../../../../../types/compileUnit';
 import type { GateInput, ReadInput } from '../../../../../../types/engineContract/formInput';
+import { REFUSAL_DEPENDENCY } from '../../../../constants/compileRefusal';
+import {
+  CONDITION_EXPRESSION_KEY,
+  CONDITION_PROPERTY_KEY,
+} from '../../../../constants/gateCondition';
 import { resolveRead } from '../resolveRead';
 
 /**
@@ -15,7 +24,7 @@ export function bindConditionReads(unit: CompileUnit, { condition }: GateInput, 
   const reads: number[] = [];
   for (const read of resolved) {
     if (typeof read === 'number') reads.push(read);
-    else if ('guarded' in condition && read === 'dependency') reads.push(-1);
+    else if (GUARD_CONDITION_KEY in condition && read === REFUSAL_DEPENDENCY) reads.push(-1);
     else return read;
   }
   return reads;
@@ -23,9 +32,9 @@ export function bindConditionReads(unit: CompileUnit, { condition }: GateInput, 
 
 /** Return the read tuple of the authored condition. */
 function conditionInputs(condition: GateInput['condition']): readonly ReadInput[] {
-  if ('expression' in condition) return condition.expression.reads;
-  if ('property' in condition) return [{ climbSteps: 0, steps: [condition.property] }];
-  if ('guarded' in condition) return (condition.names ?? [undefined]).map((name) =>
+  if (CONDITION_EXPRESSION_KEY in condition) return condition.expression.reads;
+  if (CONDITION_PROPERTY_KEY in condition) return [{ climbSteps: 0, steps: [condition.property] }];
+  if (GUARD_CONDITION_KEY in condition) return (condition.names ?? [undefined]).map((name) =>
     ({ climbSteps: 0, steps: name === undefined ? [] : [name] }));
   return [];
 }

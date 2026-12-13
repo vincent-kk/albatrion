@@ -6,6 +6,16 @@ import {
   parseStandardPointer,
   rebasePointer,
 } from '@/schema-form/helpers/jsonPointer';
+import { EMPTY_STRING } from '@/schema-form/constants/textDelimiters';
+import {
+  NON_SCHEMA_REFERENCE_MESSAGE,
+  REFERENCE_FAILURE_TARGET_RESOURCE,
+} from '@/schema-form/core/engine/blueprint/buildNodes/constants/referenceDiagnostics';
+import {
+  SCHEMA_KEYWORD_ID,
+  SCHEMA_KEYWORD_LEGACY_ID,
+  SCHEMA_KEYWORD_REFERENCE,
+} from '@/schema-form/core/engine/constants/schemaKeywords';
 
 import { FormErrorCode } from '../../../../../../errors';
 import { readSchemaIdentifierKeyword } from '../../../../utils/schema/readSchemaIdentifierKeyword';
@@ -45,7 +55,7 @@ export const resolveReference = (
   let schema: unknown = context.schema;
   let resourcePath: string | undefined;
   let hasIntermediateReference = false;
-  if (reference === '')
+  if (reference === EMPTY_STRING)
     return throwBlueprintError(
       FormErrorCode.UnknownJsonSchema,
       schemaPath,
@@ -75,7 +85,7 @@ export const resolveReference = (
       return throwInvalidReference(context, reference, schemaPath, cause);
     }
     fragment = uri.hash || $.Fragment;
-    uri.hash = '';
+    uri.hash = EMPTY_STRING;
     const resource = index.resources.get(uri.href);
     if (!resource)
       return throwInvalidReference(
@@ -83,7 +93,7 @@ export const resolveReference = (
         reference,
         schemaPath,
         new Error('The resource is outside the authored document.'),
-        'resource',
+        REFERENCE_FAILURE_TARGET_RESOURCE,
       );
     const uriAmbiguity = findAmbiguousIdentifier(index, resource);
     if (uriAmbiguity) return throwAmbiguousIdentifier(context, uriAmbiguity);
@@ -112,8 +122,8 @@ export const resolveReference = (
         step + 1 < names.length &&
         schema !== null &&
         typeof schema === 'object' &&
-        hasOwnProperty(schema, '$ref') &&
-        typeof Reflect.get(schema, '$ref') === 'string'
+        hasOwnProperty(schema, SCHEMA_KEYWORD_REFERENCE) &&
+        typeof Reflect.get(schema, SCHEMA_KEYWORD_REFERENCE) === 'string'
       )
         hasIntermediateReference = true;
     }
@@ -148,12 +158,12 @@ export const resolveReference = (
         context,
         reference,
         schemaPath,
-        new Error('The reference must identify a schema.'),
+        new Error(NON_SCHEMA_REFERENCE_MESSAGE),
       );
     return throwBlueprintError(
       FormErrorCode.UnknownJsonSchema,
       schemaPath,
-      { reference, guidance: 'The reference must identify a schema.' },
+      { reference, guidance: NON_SCHEMA_REFERENCE_MESSAGE },
       context.options,
     );
   }
@@ -202,13 +212,13 @@ const throwInvalidReference = (
   target: 'pointer' | 'resource' = 'pointer',
 ): never => {
   let guidance = 'The reference must be a valid local schema pointer.';
-  if (target === 'resource') {
+  if (target === REFERENCE_FAILURE_TARGET_RESOURCE) {
     const dialect =
       typeof context.schema === 'object' ? context.schema.$schema : undefined;
     const key = readSchemaIdentifierKeyword(
       typeof dialect === 'string' ? dialect : undefined,
     );
-    const unreadKey = key === 'id' ? '$id' : 'id';
+    const unreadKey = key === SCHEMA_KEYWORD_LEGACY_ID ? SCHEMA_KEYWORD_ID : SCHEMA_KEYWORD_LEGACY_ID;
     guidance = `The reference must identify a resource in the authored document. The root schema's dialect selects '${key}' as the identifier key, so '${unreadKey}' does not identify a resource in this document.`;
   }
   return throwBlueprintError(

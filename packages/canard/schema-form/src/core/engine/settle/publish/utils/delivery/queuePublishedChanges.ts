@@ -3,6 +3,12 @@ import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
 import type { Fn, Optional } from '@aileron/declare';
 
 import { BIT_MASK_NONE } from '@/schema-form/constants/bitmask';
+import {
+  NODE_STRATEGY_BRANCH,
+} from '@/schema-form/constants/fieldNodeStrategies';
+import {
+  FIELD_RECORD_RUNTIME,
+} from '@/schema-form/core/engine/constants/fieldRecordProperty';
 
 import { getFeatureNodeIndex } from '../../../../blueprint';
 import {
@@ -66,7 +72,7 @@ export const queuePublishedChanges = <Self extends FieldNodeRecord<Self>>(
     const isTreeNode = (value: unknown): value is Self =>
       value !== null &&
       typeof value === 'object' &&
-      Reflect.get(value, 'runtime') === runtime;
+      Reflect.get(value, FIELD_RECORD_RUNTIME) === runtime;
     let silentMask = BIT_MASK_NONE;
     const markSilent = (_node: Self, bit: FieldNodeEventType): void => {
       silentMask |= bit;
@@ -176,7 +182,7 @@ export const queuePublishedChanges = <Self extends FieldNodeRecord<Self>>(
         if (screen?.unheld)
           for (const emission of screen.unheld)
             releaseHeldInputEmission(runtime.heldInputEmissions, emission);
-        if (node.behavior.strategy === 'branch')
+        if (node.behavior.strategy === NODE_STRATEGY_BRANCH)
           engineRefreshRevisions.set(
             node,
             (engineRefreshRevisions.get(node) ?? 0) + 1,

@@ -1,5 +1,10 @@
 import type { EdgeInput, Kind } from '../../../../../types/engineContract/formInput';
 import type { CompileUnit } from '../../../../types/compileUnit';
+import {
+  REFUSAL_GATE,
+  REFUSAL_SEVERAL_BINDINGS,
+  REFUSAL_TYPE_CONFLICT,
+} from '../../../constants/compileRefusal';
 import { readUnsupportedGate } from './readUnsupportedGate';
 
 /**
@@ -11,9 +16,9 @@ import { readUnsupportedGate } from './readUnsupportedGate';
  * @returns The first refusal name, or undefined for a supported field.
  */
 export function readGatedFieldFeature(unit: CompileUnit, edge: EdgeInput, parent: number, kinds: readonly Kind[]): string | undefined {
-  if (edge.contributions.length !== 1) return 'severalBindings';
-  if (kinds.length !== 1) return 'typeConflict';
+  if (edge.contributions.length !== 1) return REFUSAL_SEVERAL_BINDINGS;
+  if (kinds.length !== 1) return REFUSAL_TYPE_CONFLICT;
   const declaration = edge.contributions[0];
-  if (readUnsupportedGate(unit, parent, declaration)) return 'gate';
+  if (readUnsupportedGate(unit, parent, declaration)) return REFUSAL_GATE;
   return undefined;
 }

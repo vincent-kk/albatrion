@@ -1,5 +1,13 @@
 import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
 
+import { CONTROL_KEY } from '@/schema-form/core/engine/constants/controlKey';
+import {
+  DECLARATION_CONTEXT_CONJUNCTION,
+  DECLARATION_ROLE_OVERLAY,
+  DECLARATION_SCOPE_NODE,
+} from '@/schema-form/core/engine/constants/declaration';
+
+import { VIRTUAL_MEMBER_GATE_EDGE } from '../../constants/gateEdge';
 import type { PropertyDeclaration } from '../../../../blueprint';
 import type { ContributionInput } from '../../../types/engineContract/formInput';
 import { isPlainValueObject } from '../../../utils/readings/isPlainValueObject';
@@ -40,8 +48,8 @@ export function describeMemberContributions(
       if (!member) continue;
       const bound: PropertyDeclaration = Object.freeze({
         ...declaration, name: target.name, path: target.path, schema: Object.freeze({ controls: member }),
-        gates: descendGates(declaration.gates, 'virtual-member'),
-        role: 'overlay' as const, context: 'conjunction' as const, scope: 'node' as const,
+        gates: descendGates(declaration.gates, VIRTUAL_MEMBER_GATE_EDGE),
+        role: DECLARATION_ROLE_OVERLAY, context: DECLARATION_CONTEXT_CONJUNCTION, scope: DECLARATION_SCOPE_NODE,
       });
       additions.push(describeContribution(scope, bound, {
         node: child.node,
@@ -68,7 +76,7 @@ function readMemberControls(declaration: PropertyDeclaration, index: number): Re
   const controls = typeof schema === 'object' ? schema.controls : undefined;
   if (typeof controls !== 'object' || controls === null || Array.isArray(controls)) return undefined;
   const member: Record<string, unknown> = {};
-  if ('default' in controls) member.default = Array.isArray(controls.default) ? controls.default[index] : undefined;
-  if ('derived' in controls) member.derived = controls.derived;
+  if (CONTROL_KEY.default in controls) member.default = Array.isArray(controls.default) ? controls.default[index] : undefined;
+  if (CONTROL_KEY.derived in controls) member.derived = controls.derived;
   return Object.keys(member).length > 0 ? member : undefined;
 }

@@ -1,5 +1,15 @@
 import { isArray } from '@winglet/common-utils/filter';
 
+import {
+  SCHEMA_TYPE_ARRAY,
+  SCHEMA_TYPE_BOOLEAN,
+  SCHEMA_TYPE_INTEGER,
+  SCHEMA_TYPE_NULL,
+  SCHEMA_TYPE_NUMBER,
+  SCHEMA_TYPE_OBJECT,
+  SCHEMA_TYPE_STRING,
+} from '@/schema-form/constants/jsonSchemaTypes';
+
 import type { SchemaTypeName } from '../../../blueprint';
 
 /**
@@ -13,20 +23,20 @@ export const isMember = (
   kind: SchemaTypeName,
 ): boolean => {
   switch (kind) {
-    case 'string':
+    case SCHEMA_TYPE_STRING:
       return typeof value === 'string';
-    case 'number':
-    case 'integer':
+    case SCHEMA_TYPE_NUMBER:
+    case SCHEMA_TYPE_INTEGER:
       return typeof value === 'number' && Number.isFinite(value);
-    case 'null':
+    case SCHEMA_TYPE_NULL:
       return value === null;
-    case 'boolean':
+    case SCHEMA_TYPE_BOOLEAN:
       return typeof value === 'boolean';
-    case 'object':
-    case 'array':
+    case SCHEMA_TYPE_OBJECT:
+    case SCHEMA_TYPE_ARRAY:
       try {
         const array = isArray(value);
-        return kind === 'array'
+        return kind === SCHEMA_TYPE_ARRAY
           ? array
           : value !== null && typeof value === 'object' && !array;
       } catch {

@@ -1,5 +1,6 @@
 import { ARRAY, FLAG } from '../../../../constants/occurrenceKinds';
 import type { Graph } from '../../../../types/graph';
+import { REFUSAL_LOOP } from '../../../constants/compileRefusal';
 import { RankingRefusal } from '../../compileFormInput/utils/RankingRefusal';
 
 /**
@@ -20,8 +21,8 @@ export function refuseCrossLoopMembers(
 ): void {
   for (const innerMember of innerMembers)
     if (template.kind[innerMember] === FLAG || template.kind[innerMember] === ARRAY || template.loopOf[innerMember] >= 0)
-      throw new RankingRefusal('loop', `a cross-region loop through ${template.pointer[innerMember]}`);
+      throw new RankingRefusal(REFUSAL_LOOP, `a cross-region loop through ${template.pointer[innerMember]}`);
   for (const outerMember of outerMembers)
     if (graph.kind[outerMember] === FLAG || graph.loopOf[outerMember] >= 0 || graph.xmember[outerMember] !== null)
-      throw new RankingRefusal('loop', `a cross-region loop through ${graph.pointer[outerMember]}`);
+      throw new RankingRefusal(REFUSAL_LOOP, `a cross-region loop through ${graph.pointer[outerMember]}`);
 }

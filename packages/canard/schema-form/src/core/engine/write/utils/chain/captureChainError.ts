@@ -1,3 +1,7 @@
+import {
+  CHAIN_OCCURRENCE_ERROR,
+} from '@/schema-form/core/engine/constants/chain';
+
 import type { FieldNodeRuntime } from '../../../record';
 import { abortFieldNodeChain, readChainAbort } from './chainAbort';
 
@@ -20,5 +24,5 @@ export const captureChainError = <Self>(
     throw abortFieldNodeChain(runtime, failure).error;
   }
   runtime.chainErrors?.push(error);
-  if (shouldRecord) runtime.chainOccurrences?.push({ kind: 'error', error });
+  if (shouldRecord) runtime.chainOccurrences?.push({ kind: CHAIN_OCCURRENCE_ERROR, error });
 };

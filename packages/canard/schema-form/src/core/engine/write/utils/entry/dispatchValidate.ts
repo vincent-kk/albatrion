@@ -1,6 +1,11 @@
 import type { Nullable } from '@aileron/declare';
 
 import {
+  FORM_ERROR_LEVEL_ERROR,
+  FORM_ERROR_ORIGIN_VALIDATE,
+} from '@/schema-form/constants/formError';
+
+import {
   FormErrorCode,
   JSONSchemaError,
   SchemaFormError,
@@ -81,12 +86,12 @@ export const dispatchValidate = async <Self extends FieldNodeRecord<Self>>(
       const record = createFormErrorRecord(
         true,
         readFormErrorCode(failure),
-        'error',
+        FORM_ERROR_LEVEL_ERROR,
         () => (failure instanceof Error ? failure.message : String(failure)),
         {
           error: failure,
           ...(details ? { details } : {}),
-          origin: 'validate',
+          origin: FORM_ERROR_ORIGIN_VALIDATE,
         },
       );
       const handlerErrors = deliverChainRecords(
@@ -94,7 +99,7 @@ export const dispatchValidate = async <Self extends FieldNodeRecord<Self>>(
         record ? [record] : [],
         failure,
         true,
-        'validate',
+        FORM_ERROR_ORIGIN_VALIDATE,
       );
       if (handlerErrors.length)
         throw bundleChainErrors([failure, ...handlerErrors]);

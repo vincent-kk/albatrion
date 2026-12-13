@@ -7,6 +7,19 @@ import {
   appendFormattedSegment,
   formatSegment,
 } from '@/schema-form/helpers/jsonPointer';
+import {
+  NODE_STRATEGY_BRANCH,
+  NODE_STRATEGY_TERMINAL,
+} from '@/schema-form/constants/fieldNodeStrategies';
+import {
+  FORM_ERROR_LEVEL_WARNING,
+  FORM_ERROR_ORIGIN_LOAD,
+} from '@/schema-form/constants/formError';
+import { EMPTY_STRING } from '@/schema-form/constants/textDelimiters';
+import {
+  EFFECTIVE_SCHEMA_MODE_RUNTIME,
+} from '@/schema-form/core/constants/effectiveSchemaMode';
+import { GATE_KIND_IF } from '@/schema-form/core/constants/gateKind';
 
 import { FormWarningCode } from '../../../errors';
 import type { PendingFormErrorRecord } from '../../../errors';
@@ -29,6 +42,7 @@ import {
   readValidationEntry,
   selectBehavior,
 } from '../../engine';
+import { BLUEPRINT_CHILD_ENTRY_NODE_KEY } from '../constants/fieldNodeBinding';
 import { FieldNode as RuntimeFieldNode } from '../runtime/FieldNode';
 import type {
   ArrayNode,
@@ -104,15 +118,15 @@ const createFieldNode = (
   parent: Nullable<RuntimeFieldNode>,
   runtime: FieldNodeRuntime<RuntimeFieldNode>,
 ): RuntimeFieldNode => {
-  const template = 'node' in entry ? entry.node : entry;
-  const name = 'node' in entry ? entry.name : '';
+  const template = BLUEPRINT_CHILD_ENTRY_NODE_KEY in entry ? entry.node : entry;
+  const name = BLUEPRINT_CHILD_ENTRY_NODE_KEY in entry ? entry.name : EMPTY_STRING;
   const escapedName = formatSegment(name);
   const path = parent
     ? appendFormattedSegment(parent.path, escapedName)
     : $.Root;
   const depth = parent ? parent.depth + 1 : 0;
-  const canBranch = template.strategyCapability.kind !== 'terminal';
-  const strategy = canBranch ? 'branch' : 'terminal';
+  const canBranch = template.strategyCapability.kind !== NODE_STRATEGY_TERMINAL;
+  const strategy = canBranch ? NODE_STRATEGY_BRANCH : NODE_STRATEGY_TERMINAL;
   const row = selectBehavior(template, strategy);
   if (!row)
     throw new Error(`Missing behavior for ${template.kind}/${strategy}`);
@@ -129,7 +143,7 @@ const createFieldNode = (
     canBranch ? {} : null,
     canBranch ? [] : null,
     mergeEffectiveSchema(template, NO_ACTIVE_DECLARATION_IDS, {
-      mode: 'runtime',
+      mode: EFFECTIVE_SCHEMA_MODE_RUNTIME,
       isAtomic: runtime.blueprint?.isAtomic,
     }),
     {},
@@ -182,7 +196,7 @@ export function fieldNodeFactory(
           JSON.stringify([
             record.code,
             diagnostic.schemaPath,
-            diagnostic.details.keyword ?? diagnostic.details.propertyName ?? '',
+            diagnostic.details.keyword ?? diagnostic.details.propertyName ?? EMPTY_STRING,
           ]),
           record,
         );
@@ -196,17 +210,17 @@ export function fieldNodeFactory(
     typeof authoredSchema === 'object' &&
     typeof authoredSchema.$schema === 'string' &&
     validator.dialect !== authoredSchema.$schema &&
-    validator.dialect.replace(/#$/, '') !==
-      authoredSchema.$schema.replace(/#$/, '')
+    validator.dialect.replace(/#$/, EMPTY_STRING) !==
+      authoredSchema.$schema.replace(/#$/, EMPTY_STRING)
   ) {
     const record = createFormErrorRecord(
       true,
       FormWarningCode.DialectMismatch,
-      'warning',
+      FORM_ERROR_LEVEL_WARNING,
       () =>
         `Validator dialect ${validator.dialect} differs from schema ${authoredSchema.$schema}`,
       {
-        origin: 'load',
+        origin: FORM_ERROR_ORIGIN_LOAD,
         schemaPath: '#/$schema',
         details: {
           dialect: validator.dialect,
@@ -228,11 +242,11 @@ export function fieldNodeFactory(
     analysis.nodes.some(
       (node) =>
         node.declarations.some((declaration) =>
-          declaration.gates.some((gate) => gate.kind === 'if'),
+          declaration.gates.some((gate) => gate.kind === GATE_KIND_IF),
         ) ||
         node.childEntries.some((child) =>
           child.declarations.some((declaration) =>
-            declaration.gates.some((gate) => gate.kind === 'if'),
+            declaration.gates.some((gate) => gate.kind === GATE_KIND_IF),
           ),
         ),
     )

@@ -1,5 +1,13 @@
 import { markReportSource } from '../../../utils/reports/markReportSource';
 import { copyCallerInput } from '@/schema-form/core/engine/settle/utils/writes/copyCallerInput';
+import {
+  FAILURE_SUBJECT_HANDLER,
+  OPERATION_REPORT_FAILURE,
+  OPERATION_REPORT_INJECT_TARGET,
+} from '@/schema-form/core/engine/settle/constants/outcome';
+import {
+  REPORT_SOURCE_INJECTION,
+} from '@/schema-form/core/engine/settle/propagation/constants/reportSource';
 
 import type { Report } from '../../../../types/engineContract/operationOutcome';
 import type { Form } from '../../../types/form';
@@ -34,20 +42,20 @@ export function invokeFixedHandler(form: Form, request: ReactionRequest, rule: I
     const returned = rule.callback.handle(value, site);
     const validated = readValidatedReturn(form, request.path, returned);
     if (typeof validated === 'string') {
-      if (guarded.refusedPath === undefined) report = { kind: 'injectTarget', host, schemaPath, targetPath: validated };
+      if (guarded.refusedPath === undefined) report = { kind: OPERATION_REPORT_INJECT_TARGET, host, schemaPath, targetPath: validated };
     } else if (guarded.refusedPath === undefined) {
       const collected = collectValidatedWrites(validated, host, { owner: request.owner, ancestry, origin: { sourcePath: host.path, schemaPath } });
       writes = collected.writes;
       report = collected.shapeFailure;
     }
   } catch (cause) {
-    report = { kind: 'failure', subject: 'handler', host, schemaPath, cause };
+    report = { kind: OPERATION_REPORT_FAILURE, subject: FAILURE_SUBJECT_HANDLER, host, schemaPath, cause };
   } finally {
     state.activeHandler = undefined;
   }
   if (report) {
     (state.failures ??= new Map()).set(key, { owner: request.owner, rule, report, path: request.path });
-    markReportSource(form, 'injection');
+    markReportSource(form, REPORT_SOURCE_INJECTION);
   } else state.failures?.delete(key);
   return writes;
 }

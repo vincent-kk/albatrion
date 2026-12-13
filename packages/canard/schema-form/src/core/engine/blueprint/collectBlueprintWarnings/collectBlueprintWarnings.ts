@@ -3,6 +3,36 @@ import { isArray } from '@winglet/common-utils/filter';
 import type { Dictionary } from '@aileron/declare';
 
 import { appendSegment } from '@/schema-form/helpers/jsonPointer';
+import {
+  NODE_STRATEGY_TERMINAL,
+} from '@/schema-form/constants/fieldNodeStrategies';
+import {
+  NODE_TYPE_UNION,
+  NODE_TYPE_VIRTUAL,
+} from '@/schema-form/constants/fieldNodeTypes';
+import { FORM_ERROR_LEVEL_WARNING } from '@/schema-form/constants/formError';
+import {
+  SCHEMA_TYPE_ARRAY,
+  SCHEMA_TYPE_INTEGER,
+  SCHEMA_TYPE_NULL,
+  SCHEMA_TYPE_OBJECT,
+} from '@/schema-form/constants/jsonSchemaTypes';
+import { EMPTY_STRING } from '@/schema-form/constants/textDelimiters';
+import {
+  DISCRIMINATOR_UNREACHABLE_KIND,
+} from '@/schema-form/core/engine/blueprint/constants/declarationEvidence';
+import { CONTROL_KEY } from '@/schema-form/core/engine/constants/controlKey';
+import { SCHEMA_GROUP } from '@/schema-form/core/engine/constants/schemaGroup';
+import {
+  SCHEMA_KEYWORD_CONTAINS,
+  SCHEMA_KEYWORD_DEPENDENCIES,
+  SCHEMA_KEYWORD_DEPENDENT_REQUIRED,
+  SCHEMA_KEYWORD_DEPENDENT_SCHEMAS,
+  SCHEMA_KEYWORD_IF,
+  SCHEMA_KEYWORD_NOT,
+  SCHEMA_KEYWORD_UNEVALUATED_ITEMS,
+  SCHEMA_KEYWORD_UNEVALUATED_PROPERTIES,
+} from '@/schema-form/core/engine/constants/schemaKeywords';
 
 import { FormWarningCode } from '../../../../errors';
 import { readValidatedControls } from '../../utils/controls/readValidatedControls';
@@ -17,17 +47,17 @@ import { collectInlineTerminalWarnings } from './utils/collectInlineTerminalWarn
 import { getWarningBranchFragmentIds } from './utils/getWarningBranchFragmentIds';
 
 /** Dependency keywords the form ignores on any declaration. */
-const IGNORED_DEPENDENCY_KEYWORDS = ['dependentSchemas', 'dependencies'];
+const IGNORED_DEPENDENCY_KEYWORDS = [SCHEMA_KEYWORD_DEPENDENT_SCHEMAS, SCHEMA_KEYWORD_DEPENDENCIES];
 
 /** Keywords the form ignores inside an `allOf` branch. */
 const ALL_OF_IGNORED_KEYWORDS = [
-  'not',
-  'dependencies',
-  'dependentRequired',
-  'dependentSchemas',
-  'unevaluatedProperties',
-  'unevaluatedItems',
-  'contains',
+  SCHEMA_KEYWORD_NOT,
+  SCHEMA_KEYWORD_DEPENDENCIES,
+  SCHEMA_KEYWORD_DEPENDENT_REQUIRED,
+  SCHEMA_KEYWORD_DEPENDENT_SCHEMAS,
+  SCHEMA_KEYWORD_UNEVALUATED_PROPERTIES,
+  SCHEMA_KEYWORD_UNEVALUATED_ITEMS,
+  SCHEMA_KEYWORD_CONTAINS,
 ];
 
 /**
@@ -44,7 +74,7 @@ export const collectBlueprintWarnings = (
   const branches = getWarningBranchFragmentIds(blueprint);
   const seen = new Set<string>();
   const emit = (diagnostic: BlueprintDiagnostic): void => {
-    const key = `${diagnostic.code}:${diagnostic.schemaPath}:${diagnostic.details.keyword ?? ''}`;
+    const key = `${diagnostic.code}:${diagnostic.schemaPath}:${diagnostic.details.keyword ?? EMPTY_STRING}`;
     if (seen.has(key)) return;
     seen.add(key);
     collect(
@@ -55,7 +85,7 @@ export const collectBlueprintWarnings = (
   };
   for (const node of blueprint.nodes) {
     if (
-      node.strategyCapability.kind === 'terminal' &&
+      node.strategyCapability.kind === NODE_STRATEGY_TERMINAL &&
       !(
         node.childEntries.length ||
         node.prefixItems ||
@@ -69,32 +99,32 @@ export const collectBlueprintWarnings = (
       const propertyName = schema.controls?.discriminator;
       if (propertyName !== undefined && propertyName.length) {
         const reason =
-          node.kind !== 'object' && node.kind !== 'virtual'
+          node.kind !== SCHEMA_TYPE_OBJECT && node.kind !== NODE_TYPE_VIRTUAL
             ? 'host'
             : !isArray(schema.oneOf) && !isArray(schema.anyOf)
-              ? 'union'
+              ? NODE_TYPE_UNION
               : undefined;
         if (reason)
           emit({
             code: FormWarningCode.DiscriminatorIgnoredForForm,
-            level: 'warning',
+            level: FORM_ERROR_LEVEL_WARNING,
             schemaPath: appendSegment(
-              appendSegment(declaration.schemaPath, 'controls'),
-              'discriminator',
+              appendSegment(declaration.schemaPath, SCHEMA_GROUP.controls),
+              CONTROL_KEY.discriminator,
             ),
             details: { propertyName, reason },
           });
       }
       if (
         schema.if !== undefined &&
-        node.kind !== 'object' &&
-        node.kind !== 'virtual' &&
-        (!isArray(node.schemaType) || !node.schemaType.includes('object'))
+        node.kind !== SCHEMA_TYPE_OBJECT &&
+        node.kind !== NODE_TYPE_VIRTUAL &&
+        (!isArray(node.schemaType) || !node.schemaType.includes(SCHEMA_TYPE_OBJECT))
       )
         emit({
           code: FormWarningCode.IfOnNonObjectHost,
-          level: 'warning',
-          schemaPath: appendSegment(declaration.schemaPath, 'if'),
+          level: FORM_ERROR_LEVEL_WARNING,
+          schemaPath: appendSegment(declaration.schemaPath, SCHEMA_KEYWORD_IF),
           details: { kind: node.kind },
         });
       collectInactiveValueWarnings(
@@ -108,7 +138,7 @@ export const collectBlueprintWarnings = (
       ): void =>
         emit({
           code,
-          level: 'warning',
+          level: FORM_ERROR_LEVEL_WARNING,
           schemaPath: declaration.schemaPath,
           details,
         });
@@ -124,8 +154,8 @@ export const collectBlueprintWarnings = (
               keyword,
             });
       if (
-        node.kind === 'object' &&
-        node.strategyCapability.kind !== 'terminal' &&
+        node.kind === SCHEMA_TYPE_OBJECT &&
+        node.strategyCapability.kind !== NODE_STRATEGY_TERMINAL &&
         (schema.readOnly !== undefined ||
           schema.controls?.readOnly !== undefined ||
           schema.controls?.disabled !== undefined)
@@ -135,27 +165,29 @@ export const collectBlueprintWarnings = (
         if (schema.if !== undefined && schema.else !== false)
           warning(FormWarningCode.IfWithoutElseFalse);
         if (
-          (schema.type === 'null' ||
+          (schema.type === SCHEMA_TYPE_NULL ||
             (isArray(schema.type) &&
               schema.type.length === 1 &&
-              schema.type[0] === 'null')) &&
+              schema.type[0] === SCHEMA_TYPE_NULL)) &&
           (schema.properties !== undefined ||
             schema.controls?.active !== undefined)
         )
           warning(FormWarningCode.NullBranchIgnoredForForm);
       }
-      if (node.strategyCapability.kind === 'terminal') continue;
+      if (node.strategyCapability.kind === NODE_STRATEGY_TERMINAL) continue;
       for (const gate of declaration.gates) {
-        if (gate.kind !== 'discriminator') continue;
+        if (gate.kind !== CONTROL_KEY.discriminator) continue;
         const descriptor = gate.condition;
         if (descriptor.isKindUnreachable || descriptor.values.length === 0) {
           emit({
             code: FormWarningCode.DiscriminatorBranchUnreachable,
-            level: 'warning',
+            level: FORM_ERROR_LEVEL_WARNING,
             schemaPath: gate.schemaPath,
             details: {
               propertyName: descriptor.propertyName,
-              reason: descriptor.isKindUnreachable ? 'kind' : 'empty',
+              reason: descriptor.isKindUnreachable
+                ? DISCRIMINATOR_UNREACHABLE_KIND
+                : 'empty',
             },
           });
           continue;
@@ -182,11 +214,11 @@ export const collectBlueprintWarnings = (
               ? !tag.isNullable
               : !allowed.includes(
                   isArray(value)
-                    ? 'array'
+                    ? SCHEMA_TYPE_ARRAY
                     : typeof value === 'number' &&
                         Number.isInteger(value) &&
-                        allowed.includes('integer')
-                      ? 'integer'
+                        allowed.includes(SCHEMA_TYPE_INTEGER)
+                      ? SCHEMA_TYPE_INTEGER
                       : typeof value,
                 )
           ) {
@@ -198,9 +230,9 @@ export const collectBlueprintWarnings = (
         if (hasInvalidDiscriminatorTag) {
           emit({
             code: FormWarningCode.DiscriminatorBranchUnreachable,
-            level: 'warning',
+            level: FORM_ERROR_LEVEL_WARNING,
             schemaPath: gate.schemaPath,
-            details: { propertyName: descriptor.propertyName, reason: 'kind' },
+            details: { propertyName: descriptor.propertyName, reason: DISCRIMINATOR_UNREACHABLE_KIND },
           });
         }
       }

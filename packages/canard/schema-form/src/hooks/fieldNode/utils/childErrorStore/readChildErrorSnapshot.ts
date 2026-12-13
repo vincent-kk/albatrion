@@ -1,6 +1,7 @@
 import { map as mapArray } from '@winglet/common-utils/array';
 
 import type { FieldNode } from '@/schema-form/core';
+import { COLON_DELIMITER } from '@/schema-form/constants/textDelimiters';
 
 import { CHILD_ERROR_EVENTS } from './childErrorEvents';
 
@@ -12,4 +13,4 @@ import { CHILD_ERROR_EVENTS } from './childErrorEvents';
 export const readChildErrorSnapshot = (node: FieldNode): string =>
   mapArray([node, ...(node.children ?? [])], (child) =>
     child.revision(CHILD_ERROR_EVENTS),
-  ).join(':');
+  ).join(COLON_DELIMITER);

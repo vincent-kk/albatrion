@@ -1,3 +1,12 @@
+import {
+  FORM_ERROR_LEVEL_WARNING,
+  FORM_ERROR_ORIGIN_WRITE,
+} from '@/schema-form/constants/formError';
+
+import {
+  INACTIVE_RESOLVER_WRITE_MESSAGE,
+} from '@/schema-form/core/engine/constants/errorFormatting';
+
 import { FormWarningCode } from '../../../../../errors';
 import type { FieldNodeRecord } from '../../../record';
 import { deliverChainRecords } from './deliverChainRecords';
@@ -11,7 +20,7 @@ import { deliverChainRecords } from './deliverChainRecords';
  */
 export const refuseInactiveResolverWrite = <Self extends FieldNodeRecord<Self>>(
   node: Self,
-  origin: 'load' | 'write' = 'write',
+  origin: 'load' | 'write' = FORM_ERROR_ORIGIN_WRITE,
 ): boolean => {
   if (!node.runtime.isResolvingInactiveValue) return false;
   if (node.runtime.isReportingErrors) return true;
@@ -20,9 +29,9 @@ export const refuseInactiveResolverWrite = <Self extends FieldNodeRecord<Self>>(
       node.runtime,
       [
         {
-          level: 'warning',
+          level: FORM_ERROR_LEVEL_WARNING,
           code: FormWarningCode.WriteInInactiveResolver,
-          message: 'A write inside an inactive value resolver has no effect',
+          message: INACTIVE_RESOLVER_WRITE_MESSAGE,
           path: node.path,
           details: { path: node.path },
         },

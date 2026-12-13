@@ -1,3 +1,5 @@
+import { SCHEMA_TYPE_NULL } from '@/schema-form/constants/jsonSchemaTypes';
+
 import type { SchemaTypeName } from '../../../../../blueprint';
 import { sameList } from './sameList';
 
@@ -10,5 +12,5 @@ import { sameList } from './sameList';
  */
 export function isSameType(type: unknown, nonNull: readonly SchemaTypeName[]): boolean {
   return Array.isArray(type) ? sameList(type, nonNull)
-    : nonNull.length === 0 ? type === 'null' : nonNull.length === 1 && type === nonNull[0];
+    : nonNull.length === 0 ? type === SCHEMA_TYPE_NULL : nonNull.length === 1 && type === nonNull[0];
 }

@@ -4,6 +4,9 @@ import {
   joinPointerWithPrefixOf,
   parsePointerSegments,
 } from '@/schema-form/helpers/jsonPointer';
+import {
+  SCHEMA_KEYWORD_ONE_OF,
+} from '@/schema-form/core/engine/constants/schemaKeywords';
 
 import type { PropertyDeclaration } from '../../../../blueprint';
 import type { ContributionInput } from '../../../types/engineContract/formInput';
@@ -20,7 +23,7 @@ export function readGatedBranch(
   const segments = parsePointerSegments(declaration.schemaPath);
   for (let index = segments.length - 2; index >= 0; index--) {
     const name = segments[index + 1];
-    if (segments[index] !== 'oneOf' || typeof name !== 'string' || !/^\d+$/.test(name))
+    if (segments[index] !== SCHEMA_KEYWORD_ONE_OF || typeof name !== 'string' || !/^\d+$/.test(name))
       continue;
     const schemaPath = joinPointerWithPrefixOf(declaration.schemaPath, segments.slice(0, index + 1));
     const branch = appendSegment(schemaPath, name);

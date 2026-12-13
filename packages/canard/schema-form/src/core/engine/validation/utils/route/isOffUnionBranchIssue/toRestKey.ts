@@ -2,6 +2,7 @@ import {
   JSONPointer as $,
   formatSegment,
 } from '@/schema-form/helpers/jsonPointer';
+import { EMPTY_STRING } from '@/schema-form/constants/textDelimiters';
 
 /**
  * Key decoded location segments so that two segment lists get the same key exactly when they are equal.
@@ -15,7 +16,7 @@ export const toRestKey = (
   start = 0,
   end = segments.length,
 ): string => {
-  let key = '';
+  let key = EMPTY_STRING;
   for (let index = start; index < end; index++)
     key +=
       (index > start ? $.Separator : $.Root) + formatSegment(segments[index]);

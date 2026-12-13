@@ -4,6 +4,9 @@ import {
   JSONPointer as $,
   resolvePointer,
 } from '@/schema-form/helpers/jsonPointer';
+import {
+  PATH_INDEX_MODE_PATH,
+} from '@/schema-form/core/engine/constants/cacheKey';
 
 import type { FieldNodeRecord, FieldNodeRuntime } from '../../../../../record';
 import { PathKeyedMap } from '../../../../../utils/pathIndex/PathKeyedMap';
@@ -22,7 +25,7 @@ export function indexMisfitPaths<Self extends FieldNodeRecord<Self>>(
 ): void {
   const memo =
     runtime.misfitsMemo ??
-    new PathKeyedMap<{ commit: number; paths: readonly string[] }>('path');
+    new PathKeyedMap<{ commit: number; paths: readonly string[] }>(PATH_INDEX_MODE_PATH);
   runtime.misfitsMemo = memo;
   const built = runtime.misfitsMemoBuild;
   const paths = runtime.misfitPaths;

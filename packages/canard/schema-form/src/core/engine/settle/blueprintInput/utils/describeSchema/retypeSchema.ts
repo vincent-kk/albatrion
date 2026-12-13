@@ -1,3 +1,11 @@
+import { NODE_TYPE_VIRTUAL } from '@/schema-form/constants/fieldNodeTypes';
+
+import { SCHEMA_TYPE_NULL } from '@/schema-form/constants/jsonSchemaTypes';
+
+import {
+  KEY_JOIN_SEPARATOR,
+} from '@/schema-form/core/engine/constants/cacheKey';
+
 import type { EffectiveSchema, SchemaTypeName } from '../../../../blueprint';
 import { readNonNullType } from '../kinds/readNonNullType';
 import { isSameType } from './retypeSchema/isSameType';
@@ -24,13 +32,13 @@ export function retypeSchema(
   usesStaticKinds: boolean,
 ): EffectiveSchema {
   const { schema } = merged;
-  if (typeof schema === 'boolean' || schema.type === 'virtual') return merged;
-  const nonNull = kinds.filter((kind) => kind !== 'null');
-  const nullable = kinds.includes('null');
+  if (typeof schema === 'boolean' || schema.type === NODE_TYPE_VIRTUAL) return merged;
+  const nonNull = kinds.filter((kind) => kind !== SCHEMA_TYPE_NULL);
+  const nullable = kinds.includes(SCHEMA_TYPE_NULL);
   const inline = nullable && !merged.hasTypeConflict && hasInlineNull;
   const sameType = isSameType(schema.type, nonNull);
   if (isStated(schema, kinds, nullable, inline, sameType, usesStaticKinds)) return merged;
-  const key = (inline ? 'inline:' : 'split:') + kinds.join(',');
+  const key = (inline ? 'inline:' : 'split:') + kinds.join(KEY_JOIN_SEPARATOR);
   let variants = retyped.get(merged);
   if (!variants) retyped.set(merged, (variants = new Map()));
   const held = variants.get(key);
@@ -39,7 +47,7 @@ export function retypeSchema(
   const type = inline ? Object.freeze([...kinds]) : sameType ? schema.type : readNonNullType(nonNull);
   const envelope: EffectiveSchema = Object.freeze({
     ...merged,
-    schema: Object.freeze({ ...facets, type, ...(!inline && nullable && type !== 'null' && { nullable: true }) }),
+    schema: Object.freeze({ ...facets, type, ...(!inline && nullable && type !== SCHEMA_TYPE_NULL && { nullable: true }) }),
   });
   variants.set(key, envelope);
   return envelope;

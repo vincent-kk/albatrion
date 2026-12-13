@@ -5,6 +5,15 @@ import {
 
 import type { Optional } from '@aileron/declare';
 
+import {
+  UNDETERMINED_SLOT_TYPE_GUIDANCE,
+} from '@/schema-form/core/engine/blueprint/buildNodes/constants/typeInferenceGuidance';
+import {
+  DECLARATION_CONTEXT_CONJUNCTION,
+  DECLARATION_CONTEXT_DECLARATION,
+  DECLARATION_ROLE_DECLARATION,
+} from '@/schema-form/core/engine/constants/declaration';
+
 import { FormErrorCode } from '../../../../../../errors';
 import { foldAllowedTypes } from '../../../../utils/nodeIdentity/foldAllowedTypes';
 import { unionAllowedTypes } from '../../../../utils/nodeIdentity/unionAllowedTypes';
@@ -35,7 +44,7 @@ export const resolveNodeTypes = (
     : filterArray(
         declarations,
         (declaration) =>
-          declaration.context === 'conjunction' && !declaration.gates.length,
+          declaration.context === DECLARATION_CONTEXT_CONJUNCTION && !declaration.gates.length,
       );
   /** Reuse each declaration's kind evidence across the static and dynamic paths. */
   let inferred:
@@ -66,7 +75,7 @@ export const resolveNodeTypes = (
       {
         guidance:
           unusableLiteral?.guidance ??
-          'Specify type explicitly; no nonempty branch union or primitive literal determines this slot.',
+          UNDETERMINED_SLOT_TYPE_GUIDANCE,
       },
       context.options,
     );
@@ -74,7 +83,7 @@ export const resolveNodeTypes = (
   for (let index = 0, count = fixed.length; index < count; index++) {
     const declaration = fixed[index];
 
-    if (declaration.role === 'declaration') {
+    if (declaration.role === DECLARATION_ROLE_DECLARATION) {
       staticOwner = true;
       break;
     }
@@ -104,7 +113,7 @@ export const resolveNodeTypes = (
         readKinds(fixed[0]) ??
         unionAllowedTypes(
           declarations.flatMap((declaration) => {
-            if (declaration.role !== 'declaration') return [];
+            if (declaration.role !== DECLARATION_ROLE_DECLARATION) return [];
             const kinds = readKinds(declaration);
             return kinds ? [kinds] : [];
           }),
@@ -115,9 +124,9 @@ export const resolveNodeTypes = (
     const mask = foldAllowedTypes(allowed);
     for (const declaration of declarations) {
       if (
-        declaration.context !== 'declaration' ||
+        declaration.context !== DECLARATION_CONTEXT_DECLARATION ||
         declaration.gates.length ||
-        declaration.role !== 'declaration'
+        declaration.role !== DECLARATION_ROLE_DECLARATION
       )
         continue;
       const types = readKinds(declaration);
@@ -142,7 +151,7 @@ export const resolveNodeTypes = (
   const owners = context.declarationOwners;
   let ungatedMask: Optional<number>;
   for (const declaration of declarations) {
-    if (declaration.role !== 'declaration') continue;
+    if (declaration.role !== DECLARATION_ROLE_DECLARATION) continue;
     const allowed = readKinds(declaration);
     if (!allowed?.length) {
       typelessOwners.push(declaration.id);

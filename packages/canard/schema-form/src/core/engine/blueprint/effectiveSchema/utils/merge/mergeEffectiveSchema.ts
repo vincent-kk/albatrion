@@ -1,5 +1,13 @@
 import { map as mapArray } from '@winglet/common-utils/array';
 
+import { COLON_DELIMITER } from '@/schema-form/constants/textDelimiters';
+import {
+  EFFECTIVE_SCHEMA_MODE_RUNTIME,
+} from '@/schema-form/core/constants/effectiveSchemaMode';
+import {
+  KEY_JOIN_SEPARATOR,
+} from '@/schema-form/core/engine/constants/cacheKey';
+
 import { getHostDerived } from '../../../../utils/cache/derivedRecords';
 import { sameValue } from '../../../../utils/compute/sameValue';
 import type {
@@ -35,7 +43,7 @@ export const mergeEffectiveSchema = (
 ): EffectiveSchema => {
   const defaultNoActive =
     activeDeclarationIds.length === 0 &&
-    (options.mode === undefined || options.mode === 'runtime') &&
+    (options.mode === undefined || options.mode === EFFECTIVE_SCHEMA_MODE_RUNTIME) &&
     options.isAtomic === undefined &&
     options.collect === undefined &&
     memo === undefined &&
@@ -52,18 +60,20 @@ export const mergeEffectiveSchema = (
   const schemas = ensureEffectiveSchemaCache(memo, node, options);
   const key =
     selectedDeclarations === undefined
-      ? mapArray(declarations, ({ id }) => id).join(',')
+      ? mapArray(declarations, ({ id }) => id).join(KEY_JOIN_SEPARATOR)
       : 'selected:' +
         mapArray(declarations, ({ id, ownTypes }) =>
-          ownTypes === undefined ? String(id) : id + ':' + ownTypes.join('|'),
-        ).join(',');
+          ownTypes === undefined
+            ? String(id)
+            : id + COLON_DELIMITER + ownTypes.join('|'),
+        ).join(KEY_JOIN_SEPARATOR);
   const cached = schemas.get(key);
   if (cached !== undefined) return cached;
   if (
     memo === undefined &&
     options.collect === undefined &&
     options.isAtomic === undefined &&
-    (options.mode === undefined || options.mode === 'runtime') &&
+    (options.mode === undefined || options.mode === EFFECTIVE_SCHEMA_MODE_RUNTIME) &&
     selectedDeclarations === undefined &&
     node.declarations.length === 1 &&
     node.declarations[0].gates.length === 0

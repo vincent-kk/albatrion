@@ -2,7 +2,19 @@ import { isArray, isPlainObject } from '@winglet/common-utils/filter';
 
 import type { Dictionary } from '@aileron/declare';
 
-import { appendSegment } from '@/schema-form/helpers/jsonPointer';
+import { appendSegment, JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
+import {
+  NODE_STRATEGY_BRANCH,
+} from '@/schema-form/constants/fieldNodeStrategies';
+import { NODE_TYPE_VIRTUAL } from '@/schema-form/constants/fieldNodeTypes';
+import {
+  NODE_PROPERTY_STRATEGY_CAPABILITY,
+} from '@/schema-form/core/engine/blueprint/buildNodes/constants/nodeProperties';
+import { CONTROL_KEY } from '@/schema-form/core/engine/constants/controlKey';
+import {
+  DECLARATION_ROLE_DECLARATION,
+} from '@/schema-form/core/engine/constants/declaration';
+import { SCHEMA_GROUP } from '@/schema-form/core/engine/constants/schemaGroup';
 
 import { FormErrorCode } from '../../../../../../errors';
 import type {
@@ -52,8 +64,8 @@ export const populateVirtualNodes = (
       const schema = readSchemaObject(value as Dictionary<unknown>);
       const schemaPath = appendSegment(
         appendSegment(
-          appendSegment(declaration.schemaPath, 'options'),
-          'virtual',
+          appendSegment(declaration.schemaPath, SCHEMA_GROUP.options),
+          NODE_TYPE_VIRTUAL,
         ),
         name,
       );
@@ -99,7 +111,7 @@ export const populateVirtualNodes = (
       for (const field of fields) {
         let hasRealProperty = false;
         for (const edge of host.childEntries) {
-          if (edge.name === field && edge.node.kind !== 'virtual') {
+          if (edge.name === field && edge.node.kind !== NODE_TYPE_VIRTUAL) {
             hasRealProperty = true;
             break;
           }
@@ -114,14 +126,14 @@ export const populateVirtualNodes = (
         }
       }
       for (const edge of host.childEntries) {
-        if (edge.name !== name || edge.node.kind === 'virtual') continue;
+        if (edge.name !== name || edge.node.kind === NODE_TYPE_VIRTUAL) continue;
         throwBlueprintError(
           FormErrorCode.VirtualNameConflict,
           schemaPath,
           {
             name,
             path: host.path,
-            guidance: `Virtual group "${name}" has the name of a real property of the object at ${host.path || '/'}; rename the group.`,
+            guidance: `Virtual group "${name}" has the name of a real property of the object at ${host.path || $.Separator}; rename the group.`,
           },
           context.options,
         );
@@ -135,10 +147,10 @@ export const populateVirtualNodes = (
       )
         throwBlueprintError(
           FormErrorCode.InvalidControlShape,
-          appendSegment(appendSegment(schemaPath, 'controls'), 'default'),
+          appendSegment(appendSegment(schemaPath, SCHEMA_GROUP.controls), CONTROL_KEY.default),
           {
-            group: 'controls',
-            key: 'default',
+            group: SCHEMA_GROUP.controls,
+            key: CONTROL_KEY.default,
             expected: `array of ${fields.length}`,
           },
           context.options,
@@ -164,13 +176,13 @@ export const populateVirtualNodes = (
         schema,
         schemaPath,
         context: declaration.context,
-        gates: descendGateHosts(declaration.gates, 'virtual'),
+        gates: descendGateHosts(declaration.gates, NODE_TYPE_VIRTUAL),
         order: [
           ...declaration.order,
           0,
           host.childEntries.length + groups.size,
         ],
-        role: 'declaration',
+        role: DECLARATION_ROLE_DECLARATION,
         fragment: context.fragments[declaration.fragmentId],
       };
       const declarations = collectDeclarations(
@@ -206,15 +218,15 @@ export const populateVirtualNodes = (
         );
       }
     }
-    validateIntrinsicTerminalOptions(context, 'virtual', group.declarations);
+    validateIntrinsicTerminalOptions(context, NODE_TYPE_VIRTUAL, group.declarations);
     const node: MutableNode = {
       id: context.nodes.length,
       path: appendSegment(host.path, name),
       schemaPath: group.declarations[0].schemaPath,
-      kind: 'virtual',
+      kind: NODE_TYPE_VIRTUAL,
       schemaType: undefined,
       isNullable: false,
-      strategyCapability: { kind: 'branch' },
+      strategyCapability: { kind: NODE_STRATEGY_BRANCH },
       declarations:
         process.env.NODE_ENV !== 'production'
           ? Object.freeze(group.declarations)
@@ -222,7 +234,9 @@ export const populateVirtualNodes = (
       childEntries,
       fields: group.fields,
     };
-    Object.defineProperty(node, 'strategyCapability', { enumerable: false });
+    Object.defineProperty(node, NODE_PROPERTY_STRATEGY_CAPABILITY, {
+      enumerable: false,
+    });
     context.nodes.push(node);
     host.childEntries.push(
       createChildEntry(node, name, node.path, node.schemaPath),

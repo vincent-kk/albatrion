@@ -1,8 +1,17 @@
 import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
+import { CONTROL_KEY } from '@/schema-form/core/engine/constants/controlKey';
+import {
+  INACTIVE_VALUE_PROPERTY,
+} from '@/schema-form/core/engine/settle/propagation/constants/admission';
+import {
+  FAILURE_SUBJECT_GATE,
+} from '@/schema-form/core/engine/settle/propagation/constants/reportSource';
 
 import { GATE } from '../../../../constants/occurrenceKinds';
 import type { CompileUnit } from '../../../../types/compileUnit';
 import type { FieldDraft } from '../../../../types/compiledForm';
+import { REFUSAL_GATE } from '../../../constants/compileRefusal';
+import { CONDITION_EXPRESSION_KEY } from '../../../constants/gateCondition';
 import { addOccurrence } from './addOccurrence';
 import { bindExpression } from './bindExpression';
 import { gateIdentity } from './compileSelectionField/gateIdentity';
@@ -28,7 +37,7 @@ export function bindDirectGate(
   const replacement = contribution.inactiveValue;
   if (
     replacement &&
-    'value' in replacement &&
+    INACTIVE_VALUE_PROPERTY in replacement &&
     replacement.value !== undefined
   ) {
     graph.hasInactiveValue[id] = true;
@@ -37,7 +46,7 @@ export function bindDirectGate(
   if (typeof contribution.unsetOnInactive === 'boolean')
     graph.unset[id] = contribution.unsetOnInactive;
   const definition = readDirectGate(contribution);
-  if (!definition || !('expression' in definition.condition)) return undefined;
+  if (!definition || !(CONDITION_EXPRESSION_KEY in definition.condition)) return undefined;
   const expression = definition.condition.expression;
   const gate = addOccurrence(graph, GATE, graph.pointer[id], $.Root, -1, 0);
   graph.owner[gate] = id;
@@ -59,13 +68,13 @@ export function bindDirectGate(
   const ancestors = prerequisites.filter(
     (at): at is number => typeof at === 'number',
   );
-  if (ancestors.length !== prerequisites.length) return 'gate';
+  if (ancestors.length !== prerequisites.length) return REFUSAL_GATE;
   if (ancestors.length) graph.gatePrerequisites!.set(gate, ancestors);
   return bindExpression(
     unit,
     gate,
-    { field: id, subject: 'gate', expression },
-    'active',
+    { field: id, subject: FAILURE_SUBJECT_GATE, expression },
+    CONTROL_KEY.active,
     contextSlot,
     ancestors,
   );

@@ -1,4 +1,10 @@
 import { isDescendantPath, joinPointer } from '@/schema-form/helpers/jsonPointer';
+import {
+  ARRAY_METHOD_UPDATE,
+} from '@/schema-form/core/engine/constants/arrayMethod';
+import {
+  OPERATION_KIND_ARRAY,
+} from '@/schema-form/core/engine/settle/constants/operation';
 
 import type { FieldNodeRecord } from '../../../../../record';
 import type { OutcomeScope } from '../../../types/outcomeScope';
@@ -15,7 +21,7 @@ import { rekeyHeldIssues } from '../utils/rekeyHeldIssues';
  */
 export function relocateHeldIssues<Self extends FieldNodeRecord<Self>>(scope: OutcomeScope<Self>): void {
   const { input, outcome, binding, retired, target } = scope;
-  if (input.kind !== 'array' || input.verb.kind === 'update') return;
+  if (input.kind !== OPERATION_KIND_ARRAY || input.verb.kind === ARRAY_METHOD_UPDATE) return;
   if (!outcome.relocations.length && !retired.length) return;
   const root = target.rootNode;
   if (!root.runtime.routedValidationErrors?.length) return;

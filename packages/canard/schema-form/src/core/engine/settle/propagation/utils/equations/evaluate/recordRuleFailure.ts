@@ -1,3 +1,7 @@
+import {
+  OPERATION_REPORT_FAILURE,
+} from '@/schema-form/core/engine/settle/constants/outcome';
+
 import { THREW } from '../../../constants/threw';
 import type { Form } from '../../../types/form';
 import { markReportSource } from '../../reports/markReportSource';
@@ -12,7 +16,7 @@ import { markReportSource } from '../../reports/markReportSource';
  */
 export function recordRuleFailure(form: Form, id: number, cause: unknown, isContractGate: boolean): typeof THREW {
   if (isContractGate) (form.gateFailures ??= new Map()).set(id, cause);
-  if (isContractGate || form.template[id] === form.graph) markReportSource(form, 'failure');
+  if (isContractGate || form.template[id] === form.graph) markReportSource(form, OPERATION_REPORT_FAILURE);
   if (form.instrument) form.instrument.throws++;
   return THREW;
 }

@@ -4,6 +4,7 @@ import { type ChangeEvent, type ComponentPropsWithRef, useMemo } from 'react';
 import { useHandle } from '@winglet/react-utils/hook';
 
 import type { FieldInputProps } from '@/schema-form/types';
+import { EMPTY_STRING } from '@/schema-form/constants/textDelimiters';
 
 import { readArrayItemTitleId } from '../../utils/readArrayItemTitleId';
 import { readNativeTextValue } from '../../utils/readNativeTextValue';
@@ -45,7 +46,7 @@ export const FieldInputString = ({
       readOnly={readOnly}
       disabled={disabled}
       placeholder={placeholder}
-      value={isControlled ? (value ?? '') : undefined}
+      value={isControlled ? (value ?? EMPTY_STRING) : undefined}
       defaultValue={isControlled ? undefined : (defaultValue ?? undefined)}
       onChange={handleChange}
       style={style}

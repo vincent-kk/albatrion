@@ -1,3 +1,7 @@
+import {
+  OPERATION_REPORT_FAILURE,
+} from '@/schema-form/core/engine/settle/constants/outcome';
+
 import type { Report } from '../../../../../types/engineContract/operationOutcome';
 import type { EngineState } from '../../../../types/engineState';
 import { collectSelectedFailures } from './collectFailureReports/collectSelectedFailures';
@@ -20,7 +24,7 @@ export function collectFailureReports(state: EngineState): DeclarationFailure[] 
     const site = sites.get(occurrence)!;
     const facts = state.compiled.fields[site.field];
     const host = { path: formatPath(facts.segments), edge: facts.edge, ref: toOccurrenceRef(site.field) };
-    return { kind: 'failure', subject: site.subject, host, schemaPath: site.expression.schemaPath, cause: causes!.get(occurrence) };
+    return { kind: OPERATION_REPORT_FAILURE, subject: site.subject, host, schemaPath: site.expression.schemaPath, cause: causes!.get(occurrence) };
   });
   const failures = reports.concat(collectGateFailureReports(state));
   if (state.form?.selectedFailures?.size) failures.push(...collectSelectedFailures(state));

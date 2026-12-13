@@ -1,8 +1,10 @@
+import { COLLECTION_SIZE_PROPERTY } from '../../../constants/builtinProperties';
+
 /** `Map.prototype.size` getter; throws for a receiver without Map state. */
-const readMapSize = takeGetter(Map.prototype, 'size');
+const readMapSize = takeGetter(Map.prototype, COLLECTION_SIZE_PROPERTY);
 
 /** `Set.prototype.size` getter; throws for a receiver without Set state. */
-const readSetSize = takeGetter(Set.prototype, 'size');
+const readSetSize = takeGetter(Set.prototype, COLLECTION_SIZE_PROPERTY);
 
 /** `RegExp.prototype.source` getter; throws for a receiver without RegExp state. */
 const readRegExpSource = takeGetter(RegExp.prototype, 'source');

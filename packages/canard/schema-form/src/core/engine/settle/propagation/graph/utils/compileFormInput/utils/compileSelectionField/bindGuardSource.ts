@@ -1,3 +1,7 @@
+import {
+  GUARD_CONDITION_KEY,
+} from '@/schema-form/core/engine/settle/constants/conditions';
+
 import type {
   EdgeInput,
   GateInput,
@@ -22,7 +26,7 @@ export function bindGuardSource(
   reads: readonly number[],
   id: number,
 ): readonly EdgeInput[] | undefined {
-  if (!('guarded' in condition)) return undefined;
+  if (!(GUARD_CONDITION_KEY in condition)) return undefined;
   const { graph } = unit;
   const slot = graph.slot[host];
   if (condition.names !== undefined) {

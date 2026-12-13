@@ -1,5 +1,6 @@
 import type { BlueprintNode } from '../../../blueprint';
 import type { SchemaSite } from '../../types/engineContract/formEngine';
+import { EDGE_NOT_DESCRIBED_MESSAGE } from '../constants/errorMessages';
 import { contributionSources } from './sources/contributionSources';
 import { edgeSources } from './sources/edgeSources';
 import { readFallbackRow } from './readRow/readFallbackRow';
@@ -15,7 +16,7 @@ import { selectSchemaFacets } from './selectSchemaFacets';
  */
 export function readRow(site: SchemaSite): BlueprintNode {
   const anchor = edgeSources.get(site.edge);
-  if (!anchor) throw new Error('An edge was not described by describeBlueprint');
+  if (!anchor) throw new Error(EDGE_NOT_DESCRIBED_MESSAGE);
   const constant = site.selections === site.edge.contributions ? anchor.facets : undefined;
   const typed = constant ? constant.typed : selectSchemaFacets(site.selections).find(({ kinds }) => kinds !== undefined);
   const source = typed && contributionSources.get(typed);

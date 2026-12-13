@@ -1,3 +1,7 @@
+import {
+  VALIDATION_DESTINATION_OWN,
+} from '@/schema-form/core/engine/constants/validationDestination';
+
 import { find } from '../../../../navigation';
 import type { FieldNodeRecord } from '../../../../record';
 import {
@@ -18,5 +22,5 @@ export const resolveExternalErrorDestination = <
   path: string,
 ): ValidationIssueDestination<Self> | null => {
   const node = find(root, path);
-  return node ? { kind: 'own', node } : walkValidationIssuePath(root, path);
+  return node ? { kind: VALIDATION_DESTINATION_OWN, node } : walkValidationIssuePath(root, path);
 };

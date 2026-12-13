@@ -1,8 +1,12 @@
 import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
+import {
+  NODE_STRATEGY_BRANCH,
+} from '@/schema-form/constants/fieldNodeStrategies';
 
 import type { EdgeInput } from '../../../../../types/engineContract/formInput';
 import { VIRTUAL } from '../../../../constants/occurrenceKinds';
 import type { CompileUnit } from '../../../../types/compileUnit';
+import { REFUSAL_VIRTUAL_GROUP } from '../../../constants/compileRefusal';
 import { addOccurrence } from './addOccurrence';
 import { readBindingFeature } from './readBindingFeature';
 import { readStaticFlags } from './readStaticFlags';
@@ -20,7 +24,7 @@ export function compileVirtualField(
   parent: number,
 ): string | undefined {
   if (!unit.fixedInjections || parent < 0 || !edge.members)
-    return 'virtualGroup';
+    return REFUSAL_VIRTUAL_GROUP;
   const feature = readBindingFeature(unit, edge, parent, false);
   if (feature) return feature;
   if (
@@ -28,7 +32,7 @@ export function compileVirtualField(
       ({ default: value, derived, injectTo }) => value || derived || injectTo,
     )
   )
-    return 'virtualGroup';
+    return REFUSAL_VIRTUAL_GROUP;
   const { graph, drafts } = unit;
   const key = String(edge.name);
   const segments = Object.freeze([...drafts[parent].segments, key]);
@@ -52,7 +56,7 @@ export function compileVirtualField(
     selections: facets,
     facets,
     kinds: edge.shape.kinds,
-    strategy: 'branch',
+    strategy: NODE_STRATEGY_BRANCH,
     segments,
     isRequired: false,
     flags: readStaticFlags(facets),

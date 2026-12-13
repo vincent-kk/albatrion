@@ -1,3 +1,15 @@
+import {
+  OPERATION_REPORT_BUDGET,
+} from '@/schema-form/core/engine/settle/constants/outcome';
+
+import {
+  ADMISSION_REFUSED_KEY,
+} from '@/schema-form/core/engine/settle/propagation/constants/admission';
+
+import {
+  BUDGET_CAUSE_LINEAGE,
+} from '@/schema-form/core/engine/settle/propagation/constants/reportSource';
+
 import type { BudgetDeclaration } from '../../../../types/budgetParticipant';
 import type { Form } from '../../../../types/form';
 import { formatReactionPath } from '../../../../utils/address/formatReactionPath';
@@ -22,10 +34,10 @@ export function installChargedDefault(form: Form, id: number, value: unknown, de
   const sourcePath = formatReactionPath(path);
   const request = { owner: id, path, ...declaration, rank: 0, inherited: state.ancestry.get(id) };
   const admission = admitReactionLayer(state.ledger, [request], form.layer++);
-  if ('refused' in admission) {
+  if (ADMISSION_REFUSED_KEY in admission) {
     const participants = readRefusedParticipants(admission.refused, formatReactionPath);
     form.error = participants;
-    state.budget = { kind: 'budget', phase: 'default', cause: 'lineage', participants };
+    state.budget = { kind: OPERATION_REPORT_BUDGET, phase: 'default', cause: BUDGET_CAUSE_LINEAGE, participants };
     throw new BudgetError();
   }
   const charge = admission.charges[0];

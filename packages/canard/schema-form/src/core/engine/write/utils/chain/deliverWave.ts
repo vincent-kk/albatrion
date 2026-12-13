@@ -1,5 +1,9 @@
 import type { Fn } from '@aileron/declare';
 
+import {
+  FIELD_RECORD_RUNTIME,
+} from '@/schema-form/core/engine/constants/fieldRecordProperty';
+
 import type { FieldNodeDelivery, FieldNodeRecord } from '../../../record';
 import { prepareFieldNodeValidation } from '../../../validation';
 import { captureChainError } from './captureChainError';
@@ -18,7 +22,7 @@ const isWaveNode = <Self extends FieldNodeRecord<Self>>(
 ): value is Self =>
   value !== null &&
   typeof value === 'object' &&
-  Reflect.get(value, 'runtime') === runtime;
+  Reflect.get(value, FIELD_RECORD_RUNTIME) === runtime;
 
 /**
  * Deliver one fixed pending set while isolating each subscriber failure.

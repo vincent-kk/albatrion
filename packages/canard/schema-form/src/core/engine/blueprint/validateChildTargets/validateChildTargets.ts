@@ -1,4 +1,9 @@
 import { appendSegment } from '@/schema-form/helpers/jsonPointer';
+import {
+  NODE_STRATEGY_TERMINAL,
+} from '@/schema-form/constants/fieldNodeStrategies';
+import { CONTROL_KEY } from '@/schema-form/core/engine/constants/controlKey';
+import { SCHEMA_GROUP } from '@/schema-form/core/engine/constants/schemaGroup';
 
 import { FormErrorCode } from '../../../../errors';
 import type { AnalysisContext } from '../types/analysis';
@@ -26,7 +31,7 @@ export const validateChildTargets = (context: AnalysisContext): void => {
           const entry: { targets: string[] } = controlFields[index];
 
           for (const target of entry.targets) {
-            let hasMissingTarget = node.strategyCapability.kind === 'terminal';
+            let hasMissingTarget = node.strategyCapability.kind === NODE_STRATEGY_TERMINAL;
             if (!hasMissingTarget) {
               let hasNamedChild = false;
               for (const edge of node.childEntries) {
@@ -42,8 +47,8 @@ export const validateChildTargets = (context: AnalysisContext): void => {
                 FormErrorCode.ChildrenTargetNotFound,
                 appendSegment(
                   appendSegment(
-                    appendSegment(declaration.schemaPath, 'controls'),
-                    'fields',
+                    appendSegment(declaration.schemaPath, SCHEMA_GROUP.controls),
+                    CONTROL_KEY.fields,
                   ),
                   index,
                 ),

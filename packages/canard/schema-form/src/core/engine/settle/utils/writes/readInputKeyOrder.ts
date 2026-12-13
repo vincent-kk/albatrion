@@ -1,5 +1,11 @@
 import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
 
+import { ARRAY_LENGTH_PROPERTY } from '@/schema-form/constants/arrayProperty';
+import {
+  NODE_STRATEGY_TERMINAL,
+} from '@/schema-form/constants/fieldNodeStrategies';
+import { NODE_TYPE_VIRTUAL } from '@/schema-form/constants/fieldNodeTypes';
+
 import { getItemEntries } from '../../../blueprint';
 import type { BlueprintNode } from '../../../blueprint';
 import type { NodeStrategy } from '../../../types/strategy';
@@ -26,11 +32,11 @@ export function readInputKeyOrder(
       ...readObjectInputKeys(
         value,
         templates ?? EMPTY_ARRAY,
-        strategy === 'terminal',
+        strategy === NODE_STRATEGY_TERMINAL,
       ),
     ];
   const own = Object.getOwnPropertyNames(value).filter(
-    (key) => key !== 'length',
+    (key) => key !== ARRAY_LENGTH_PROPERTY,
   );
   return own.map(
     (key) =>
@@ -53,7 +59,7 @@ function readItemTemplates(
   template: BlueprintNode,
   index: number,
 ): readonly BlueprintNode[] {
-  if (template.kind !== 'virtual')
+  if (template.kind !== NODE_TYPE_VIRTUAL)
     return template.item || template.prefixItems || template.materializeChildren
       ? getItemEntries(template, index).map(({ node }) => node)
       : EMPTY_ARRAY;

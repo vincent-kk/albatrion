@@ -1,3 +1,11 @@
+import {
+  OPERATION_REPORT_RECURSIVE_SHAPE,
+} from '@/schema-form/core/engine/settle/constants/outcome';
+
+import {
+  REPORT_SOURCE_RECURSIVE,
+} from '@/schema-form/core/engine/settle/propagation/constants/reportSource';
+
 import { markReportSource } from '../../../utils/reports/markReportSource';
 import { commit } from '../../../commit';
 import type { Form } from '../../../types/form';
@@ -28,8 +36,8 @@ export function resetSubtree(form: Form, id: number, manual?: boolean, context?:
   beginOperation(form);
   if (context) installContext(form, context);
   if (loadRefusal !== undefined) {
-    form.recursiveInputRefusal = { kind: 'recursiveShape', path: loadRefusal };
-    markReportSource(form, 'recursive');
+    form.recursiveInputRefusal = { kind: OPERATION_REPORT_RECURSIVE_SHAPE, path: loadRefusal };
+    markReportSource(form, REPORT_SOURCE_RECURSIVE);
   }
   if (manual !== undefined) form.manual = manual;
   form.loading = true;

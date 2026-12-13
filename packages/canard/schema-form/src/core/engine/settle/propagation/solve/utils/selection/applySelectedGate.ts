@@ -1,3 +1,7 @@
+import {
+  GUARD_CONDITION_KEY,
+} from '@/schema-form/core/engine/settle/constants/conditions';
+
 import { THREW } from '../../../constants/threw';
 import type { Form } from '../../../types/form';
 import type { BoundGate } from '../../../types/selection';
@@ -27,7 +31,7 @@ export function applySelectedGate(form: Form, id: number, gate: BoundGate): void
   }
   const graph = form.template[id];
   const coordinate = form.local[id];
-  const isGuard = 'guarded' in gate.input.condition;
+  const isGuard = GUARD_CONDITION_KEY in gate.input.condition;
   const consumed = isGuard ? gate.reads.map((read, index) => readGuardFact(form, instance, read, index, gate)) : graph.readConsumed![coordinate](form, id, graph, coordinate);
   if (!isStale(form, id, consumed)) {
     verify(form, id);

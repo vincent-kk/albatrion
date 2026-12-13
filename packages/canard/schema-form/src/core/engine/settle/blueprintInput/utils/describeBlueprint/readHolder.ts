@@ -1,4 +1,8 @@
 import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
+import { TILDE_ESCAPE_PREFIX } from '@/schema-form/constants/pointerEscape';
+import {
+  SCHEMA_KEYWORD_REFERENCE,
+} from '@/schema-form/core/engine/constants/schemaKeywords';
 
 import type {
   BlueprintSchema,
@@ -31,10 +35,10 @@ export function readHolder(
     return undefined;
   let authored: unknown = root;
   for (const name of first.schemaPath
-    .replace(/^#/, '')
+    .replace(/^#/, $.Root)
     .split($.Separator)
     .slice(1)) {
-    const segment = name.replace(/~1/g, $.Separator).replace(/~0/g, '~');
+    const segment = name.replace(/~1/g, $.Separator).replace(/~0/g, TILDE_ESCAPE_PREFIX);
     if (
       typeof authored !== 'object' ||
       authored === null ||
@@ -45,7 +49,7 @@ export function readHolder(
   }
   return typeof authored === 'object' &&
     authored !== null &&
-    typeof Reflect.get(authored, '$ref') === 'string'
+    typeof Reflect.get(authored, SCHEMA_KEYWORD_REFERENCE) === 'string'
     ? first.schemaPath
     : undefined;
 }

@@ -1,3 +1,5 @@
+import { EMPTY_STRING } from '@/schema-form/constants/textDelimiters';
+
 import { isEmptyObject } from './isEmptyObject';
 import { isRecord } from './isRecord';
 
@@ -7,7 +9,7 @@ import { isRecord } from './isRecord';
  * @param value - A solved output value.
  */
 export function isEmptyOutput(value: unknown): boolean {
-  if (value === '') return true;
+  if (value === EMPTY_STRING) return true;
   if (value === null || typeof value !== 'object') return false;
   if (Array.isArray(value)) return value.length === 0;
   return isRecord(value) && isEmptyObject(value);

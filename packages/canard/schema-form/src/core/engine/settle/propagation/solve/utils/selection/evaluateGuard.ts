@@ -1,3 +1,11 @@
+import {
+  GUARD_CONDITION_KEY,
+} from '@/schema-form/core/engine/settle/constants/conditions';
+
+import {
+  OPERATION_REPORT_FAILURE,
+} from '@/schema-form/core/engine/settle/constants/outcome';
+
 import { markReportSource } from '../../../utils/reports/markReportSource';
 import type { GateInput } from '../../../../types/engineContract/formInput';
 import { invokeGuard } from '../../../utils/selections/invokeGuard';
@@ -13,7 +21,7 @@ import type { Form } from '../../../types/form';
  * @returns True, false, undefined for neither branch, or THREW for neither with a diagnostic.
  */
 export function evaluateGuard(form: Form, id: number, gate: GateInput, reads: readonly unknown[]): boolean | undefined | typeof THREW {
-  if (!('guarded' in gate.condition)) return undefined;
+  if (!(GUARD_CONDITION_KEY in gate.condition)) return undefined;
   try {
     const decision = invokeGuard(form.guard, gate, reads);
     form.gateFailures?.delete(id);
@@ -21,7 +29,7 @@ export function evaluateGuard(form: Form, id: number, gate: GateInput, reads: re
   } catch (cause) {
     if (form.graph.contractGates) {
       (form.gateFailures ??= new Map()).set(id, cause);
-      markReportSource(form, 'failure');
+      markReportSource(form, OPERATION_REPORT_FAILURE);
     }
     if (form.instrument) form.instrument.throws++;
     return THREW;

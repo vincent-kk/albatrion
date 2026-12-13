@@ -1,4 +1,10 @@
+import {
+  FORM_ERROR_LEVEL_WARNING,
+  FORM_ERROR_ORIGIN_VALIDATE,
+} from '@/schema-form/constants/formError';
+
 import { FormWarningCode } from '../../../../../errors';
+import { VALIDATOR_MISSING_WARNING_MESSAGE } from '../../constants/validationWarning';
 import type { FieldNodeRecord } from '../../../record';
 import { reportOwnerlessFailure } from './reportOwnerlessFailure';
 
@@ -20,10 +26,10 @@ export const reportMissingValidator = <Self extends FieldNodeRecord<Self>>(
   (runtime.warningKeys ??= new Set()).add(FormWarningCode.ValidatorMissing);
   try {
     runtime.errorReporter.report({
-      level: 'warning',
+      level: FORM_ERROR_LEVEL_WARNING,
       code: FormWarningCode.ValidatorMissing,
-      message: 'Validation is disabled because no validator was selected',
-      origin: 'validate',
+      message: VALIDATOR_MISSING_WARNING_MESSAGE,
+      origin: FORM_ERROR_ORIGIN_VALIDATE,
     });
   } catch (failure) {
     reportOwnerlessFailure(failure);

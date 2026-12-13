@@ -2,6 +2,9 @@ import {
   appendSegment,
   isReservedPercentName,
 } from '@/schema-form/helpers/jsonPointer';
+import {
+  SCHEMA_KEYWORD_PROPERTIES,
+} from '@/schema-form/core/engine/constants/schemaKeywords';
 
 import { FormErrorCode } from '../../../../../../errors';
 import type { AnalysisContext } from '../../../types/analysis';
@@ -23,7 +26,7 @@ export const assertAddressableName = (
   if (!isReservedPercentName(name)) return;
   throwBlueprintError(
     FormErrorCode.ReservedPropertyName,
-    appendSegment(appendSegment(declarationSchemaPath, 'properties'), name),
+    appendSegment(appendSegment(declarationSchemaPath, SCHEMA_KEYWORD_PROPERTIES), name),
     {
       property: name,
       guidance: `Property name "${name}" is not supported: its path reads back as a reserved operator name. Rename the property.`,

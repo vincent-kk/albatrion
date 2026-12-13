@@ -1,3 +1,5 @@
+import { EMPTY_STRING } from '@/schema-form/constants/textDelimiters';
+
 import { replaceExpressionPaths } from '../../../utils/expressions/replaceExpressionPaths';
 import type { PathManager } from '../../getPathManager';
 
@@ -19,4 +21,4 @@ export const substituteDependencyPaths = (
     return 'dependencies[' + pathManager.findIndex(path) + ']';
   })
     .trim()
-    .replace(TRAILING_SEMICOLON, '');
+    .replace(TRAILING_SEMICOLON, EMPTY_STRING);

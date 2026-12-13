@@ -9,6 +9,7 @@ import {
   reloadFieldNodeForm,
 } from '@/schema-form/core';
 import { isSameSchema } from '@/schema-form/helpers/schemaIdentity';
+import { FORM_ERROR_ORIGIN_LOAD } from '@/schema-form/constants/formError';
 
 import { reportFailureToHost } from '../../FormErrorContext';
 import type { RootLoad, RootLoadProps } from '../type';
@@ -75,7 +76,7 @@ export const resetRootLoad = (
   }
   const next = createRootLoad(props, previous.reporter, false);
   if (!next.root) {
-    previous.reporter?.capture(next.error, 'load');
+    previous.reporter?.capture(next.error, FORM_ERROR_ORIGIN_LOAD);
     return previous;
   }
   next.isPrepared = true;
@@ -87,7 +88,7 @@ export const resetRootLoad = (
     mountFieldNode(replacement, clone(props.defaultValue), loadOption, {
       deferValidation: true,
     });
-    applyFormErrors(replacement, props.errors, undefined, 'load');
+    applyFormErrors(replacement, props.errors, undefined, FORM_ERROR_ORIGIN_LOAD);
   };
   try {
     batchFieldNodeLoad(root ?? replacement, load);
@@ -116,7 +117,7 @@ export const resetRootLoad = (
   if (!previous.isPrepared && !previous.isReported) {
     previous.isReported = true;
     if (previous.error) {
-      previous.reporter?.capture(previous.error, 'load');
+      previous.reporter?.capture(previous.error, FORM_ERROR_ORIGIN_LOAD);
       reportFailureToHost(previous.error);
     }
   }

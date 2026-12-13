@@ -1,6 +1,12 @@
 import { isArray } from '@winglet/common-utils/filter';
 
 import type { ReservedShallowType } from '@/schema-form/constants/reservedSchemaKeys';
+import {
+  SCHEMA_TYPE_ARRAY,
+  SCHEMA_TYPE_BOOLEAN,
+  SCHEMA_TYPE_OBJECT,
+  SCHEMA_TYPE_STRING,
+} from '@/schema-form/constants/jsonSchemaTypes';
 
 import { isStringList } from './isStringList';
 
@@ -17,19 +23,19 @@ export const matchesReservedShallowType = (
   switch (shape) {
     case 'unknown':
       return true;
-    case 'boolean':
+    case SCHEMA_TYPE_BOOLEAN:
       return typeof value === 'boolean';
     case 'boolean | string':
       return typeof value === 'boolean' || typeof value === 'string';
-    case 'string':
+    case SCHEMA_TYPE_STRING:
       return typeof value === 'string';
     case 'string[]':
       return isStringList(value);
     case 'string | string[]':
       return typeof value === 'string' || isStringList(value);
-    case 'array':
+    case SCHEMA_TYPE_ARRAY:
       return isArray(value);
-    case 'object':
+    case SCHEMA_TYPE_OBJECT:
       return value !== null && typeof value === 'object' && !isArray(value);
     case 'function':
       return typeof value === 'function';

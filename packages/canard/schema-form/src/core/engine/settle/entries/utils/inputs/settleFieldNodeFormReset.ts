@@ -1,3 +1,8 @@
+import {
+  LOAD_SCOPE_FORM_RESET,
+  OPERATION_KIND_LOAD,
+} from '@/schema-form/core/engine/settle/constants/operation';
+
 import type { FieldNodeRecord } from '../../../../record';
 import { FieldNodeWriteKind } from '../../../../types/value';
 import { readEngineBinding } from '../state/readEngineBinding';
@@ -11,5 +16,5 @@ import { isAutomaticOff } from './isAutomaticOff';
  * @param option - The call's write option bits.
  */
 export function settleFieldNodeFormReset<Self extends FieldNodeRecord<Self>>(root: Self, value: unknown, option: unknown): void {
-  runEngineOperation(readEngineBinding(root), root, { kind: 'load', scope: 'formReset', value }, FieldNodeWriteKind.Load, isAutomaticOff(option, root));
+  runEngineOperation(readEngineBinding(root), root, { kind: OPERATION_KIND_LOAD, scope: LOAD_SCOPE_FORM_RESET, value }, FieldNodeWriteKind.Load, isAutomaticOff(option, root));
 }

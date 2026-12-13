@@ -7,6 +7,12 @@ import type { CompiledForm, FieldFacts } from '../../../../types/compiledForm';
 import type { Graph } from '../../../../types/graph';
 import { bindWaitingGates } from '../../bindWaitingGates';
 import { finalize } from '../../finalize';
+import {
+  REFUSAL_CONTROLS_INJECT_TO,
+  REFUSAL_GATE,
+  REFUSAL_LOOP,
+  REFUSAL_RECURSIVE_REFERENCE,
+} from '../../../constants/compileRefusal';
 import { RankingRefusal } from './RankingRefusal';
 import { addOccurrence } from './addOccurrence';
 import { bindGateArgumentReads } from './bindGateArgumentReads';
@@ -88,7 +94,7 @@ export function compileRoot(
           !graph.boundGates?.size && graph.ownGate.every((gate) => gate < 0),
       )
     )
-      return 'gate';
+      return REFUSAL_GATE;
     if (
       units.some(
         ({ graph }) =>
@@ -96,7 +102,7 @@ export function compileRoot(
           graph.xmember.some((member) => member !== null),
       )
     )
-      return 'loop';
+      return REFUSAL_LOOP;
     bindGateArgumentReads(units);
     bindWaitingGates(root.graph);
   }
@@ -107,8 +113,8 @@ export function compileRoot(
     ) &&
     !ungatedReferences
   )
-    return 'controls.injectTo';
-  if (ungatedReferences && hasUnsupportedReferenceRules(units)) return 'ref';
+    return REFUSAL_CONTROLS_INJECT_TO;
+  if (ungatedReferences && hasUnsupportedReferenceRules(units)) return REFUSAL_RECURSIVE_REFERENCE;
   if (ungatedReferences)
     rankLayoutFormulas(units, (left, right) =>
       input.compareContributions(left, right),

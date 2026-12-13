@@ -1,3 +1,13 @@
+import { EMPTY_STRING } from '@/schema-form/constants/textDelimiters';
+
+import {
+  KEY_JOIN_SEPARATOR,
+} from '@/schema-form/core/engine/constants/cacheKey';
+
+import {
+  DECLARATION_ROLE_DECLARATION,
+} from '@/schema-form/core/engine/constants/declaration';
+
 import type { EdgeInput } from '../../../../../../types/engineContract/formInput';
 import { SELECTION } from '../../../../../constants/occurrenceKinds';
 import type { CompileUnit } from '../../../../../types/compileUnit';
@@ -38,17 +48,17 @@ export function bindSelectionPlan(
   const initial = resolve(
     contributions
       .flatMap(({ gates }, index) => (gates.length ? [] : [index]))
-      .join(','),
+      .join(KEY_JOIN_SEPARATOR),
     fixed,
   );
   const conditional = fixed.length !== contributions.length;
   const occurrence = conditional
-    ? addOccurrence(graph, SELECTION, graph.pointer[field], '', -1, graph.depth[field])
+    ? addOccurrence(graph, SELECTION, graph.pointer[field], EMPTY_STRING, -1, graph.depth[field])
     : -1;
   const affectsLiveness =
     conditional &&
     (twins.length > 1 ||
-      !fixed.some(({ input }) => input.role === 'declaration'));
+      !fixed.some(({ input }) => input.role === DECLARATION_ROLE_DECLARATION));
   const affectsOutput =
     affectsLiveness ||
     contributions.some(

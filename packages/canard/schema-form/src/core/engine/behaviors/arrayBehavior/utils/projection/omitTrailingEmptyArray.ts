@@ -1,5 +1,7 @@
 import { isEmptyArray, isEmptyPlainObject } from '@winglet/common-utils/filter';
 
+import { EMPTY_STRING } from '@/schema-form/constants/textDelimiters';
+
 import { trimmedArrays } from '../../../../utils/cache/valueMemos';
 
 /**
@@ -8,7 +10,7 @@ import { trimmedArrays } from '../../../../utils/cache/valueMemos';
  * @returns Whether the item is null, undefined, '', an empty array or a plain object without own keys
  */
 const isEmptyItem = (item: unknown): boolean =>
-  item == null || item === '' || isEmptyArray(item) || isEmptyPlainObject(item);
+  item == null || item === EMPTY_STRING || isEmptyArray(item) || isEmptyPlainObject(item);
 
 /**
  * Trim the trailing run of empty items without mutation, with one rule for branch and terminal arrays.

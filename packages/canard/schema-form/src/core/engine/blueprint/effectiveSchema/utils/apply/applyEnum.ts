@@ -5,6 +5,9 @@ import {
   EMPTY_INTERSECTION,
   intersectEnum,
 } from '@/schema-form/helpers/schemaIntersection';
+import {
+  EFFECTIVE_SCHEMA_MODE_STATIC,
+} from '@/schema-form/core/engine/blueprint/constants/effectiveSchemaMode';
 
 import { ownedSchemaValues } from '../../../../utils/cache/valueMemos';
 import type { EffectiveSchemaOptions } from '../../../types/effectiveSchema';
@@ -30,7 +33,7 @@ export const applyEnum = (
     true,
   );
   if (intersection === EMPTY_INTERSECTION) {
-    if (options.mode === 'static')
+    if (options.mode === EFFECTIVE_SCHEMA_MODE_STATIC)
       throwBlueprintError(
         FormErrorCode.EmptyEnumIntersection,
         schemaPath,

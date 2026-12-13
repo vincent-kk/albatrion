@@ -1,3 +1,12 @@
+import {
+  FORM_ERROR_LEVEL_WARNING,
+  FORM_ERROR_ORIGIN_WRITE,
+} from '@/schema-form/constants/formError';
+
+import {
+  CHAIN_OCCURRENCE_RECORD,
+} from '@/schema-form/core/engine/constants/chain';
+
 import { FormWarningCode } from '../../../../../errors';
 import type { PendingFormErrorRecord } from '../../../../../errors';
 import type { FieldNodeRecord } from '../../../record';
@@ -19,16 +28,16 @@ export const refuseDetachedWrite = <Self extends FieldNodeRecord<Self>>(
   if (refuseInactiveResolverWrite(node)) return true;
   if (process.env.NODE_ENV !== 'production') {
     const record: PendingFormErrorRecord = {
-      level: 'warning',
+      level: FORM_ERROR_LEVEL_WARNING,
       code: FormWarningCode.DetachedNodeWrite,
       message: 'A write through a detached node reference has no effect',
       path: node.path,
       details: { path: node.path },
-      origin: 'write',
+      origin: FORM_ERROR_ORIGIN_WRITE,
     };
     if (runtime.chainOccurrences)
-      runtime.chainOccurrences.push({ kind: 'record', record });
-    else deliverChainRecords(runtime, [record], undefined, false, 'write');
+      runtime.chainOccurrences.push({ kind: CHAIN_OCCURRENCE_RECORD, record });
+    else deliverChainRecords(runtime, [record], undefined, false, FORM_ERROR_ORIGIN_WRITE);
   }
   return true;
 };

@@ -1,9 +1,17 @@
+import {
+  MISFIT_ORIGIN_WRITE,
+  OPERATION_REPORT_TYPE_CONFLICT,
+  SOURCE_ATTRIBUTION_ADDRESSED,
+  SOURCE_ATTRIBUTION_AUTOMATIC,
+} from '@/schema-form/core/engine/settle/constants/outcome';
+
 import type { OccurrenceRef, Reading } from '../../../../../types/engineContract/formEngine';
 import type { MisfitNotice, Report, SettledOutcome, SourceChange } from '../../../../../types/engineContract/operationOutcome';
 import type { EngineState } from '../../../../types/engineState';
 import type { Form } from '../../../../types/form';
 import type { OperationScope } from '../../../../types/operationScope';
 import { EMPTY_LIST } from '../../../../constants/empty';
+import { ENTERING_KIND_ARRIVAL } from '../../../constants/operationScope';
 import { buildReading } from './buildReading';
 import { composeSettledOutcome } from './collectOutcome/composeSettledOutcome';
 import { orderGateReports } from './collectOutcome/orderGateReports';
@@ -50,18 +58,18 @@ export function collectOutcome(state: EngineState, form: Form, scope: OperationS
   for (const id of scope.candidates) {
     if (!form.live[id]) continue;
     const ref = toOccurrenceRef(readRef(state, form, id));
-    const previous = scope.entering === 'arrival' ? undefined : state.readings[ref];
+    const previous = scope.entering === ENTERING_KIND_ARRIVAL ? undefined : state.readings[ref];
     const reading = buildReading(state, form, id, ref);
     state.readings[ref] = reading;
     if (reading.hasTypeConflict) (conflicts ??= []).push({
-      kind: 'typeConflict', ref, schemaPath: reading.conflict?.schemaPath, isNew: !previous?.hasTypeConflict,
+      kind: OPERATION_REPORT_TYPE_CONFLICT, ref, schemaPath: reading.conflict?.schemaPath, isNew: !previous?.hasTypeConflict,
     });
     if (previous) {
       if (scope.entering) (entering ??= []).push(ref);
       // A distinct reading at the same address already failed the full identity check in buildReading.
       if (previous !== reading && (previous.segments === reading.segments || !isSameReading(previous, reading)))
         (readingChanges ??= []).push(ref);
-    } else if (scope.entering === 'arrival') (entering ??= []).push(ref);
+    } else if (scope.entering === ENTERING_KIND_ARRIVAL) (entering ??= []).push(ref);
     else (arrivals ??= []).push(ref);
     if (!Object.is(previous?.source, reading.source) || previous?.extras !== reading.extras)
       (sourceChanges ??= []).push(attributeSource(state, form, id, scope, ref, reading.segments));
@@ -75,13 +83,13 @@ export function collectOutcome(state: EngineState, form: Form, scope: OperationS
 
 function attributeSource(state: EngineState, form: Form, id: number, scope: OperationScope, ref: OccurrenceRef, segments: Reading['segments']): SourceChange {
   const touchPaths = form.injections?.touchPaths;
-  if (touchPaths && coversInjectionSource(touchPaths, segments)) return { ref, attribution: 'automatic' };
-  for (let at = id; at >= 0; at = form.parent[at]) if (isDefaultFill(form, at)) return { ref, attribution: 'automatic' };
-  if (id === scope.target || scope.addressed.includes(id)) return { ref, attribution: 'addressed' };
-  return readFacts(state, form, id).isDerived ? { ref, attribution: 'automatic' } : { ref };
+  if (touchPaths && coversInjectionSource(touchPaths, segments)) return { ref, attribution: SOURCE_ATTRIBUTION_AUTOMATIC };
+  for (let at = id; at >= 0; at = form.parent[at]) if (isDefaultFill(form, at)) return { ref, attribution: SOURCE_ATTRIBUTION_AUTOMATIC };
+  if (id === scope.target || scope.addressed.includes(id)) return { ref, attribution: SOURCE_ATTRIBUTION_ADDRESSED };
+  return readFacts(state, form, id).isDerived ? { ref, attribution: SOURCE_ATTRIBUTION_AUTOMATIC } : { ref };
 }
 
 function readMisfitOrigin(form: Form, id: number, scope: OperationScope, inScope: boolean, segments: Reading['segments']): MisfitNotice['origin'] {
   const isWritten = isWrittenAddress(scope.touches, segments);
-  return isWritten && isDefaultFill(form, id) ? 'fill' : inScope ? 'load' : isWritten ? 'write' : 'gate';
+  return isWritten && isDefaultFill(form, id) ? 'fill' : inScope ? 'load' : isWritten ? MISFIT_ORIGIN_WRITE : 'gate';
 }

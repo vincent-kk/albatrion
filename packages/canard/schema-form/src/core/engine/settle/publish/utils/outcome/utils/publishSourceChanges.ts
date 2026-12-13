@@ -1,3 +1,8 @@
+import {
+  SOURCE_ATTRIBUTION_ADDRESSED,
+  SOURCE_ATTRIBUTION_AUTOMATIC,
+} from '@/schema-form/core/engine/settle/constants/outcome';
+
 import type { FieldNodeRecord, Publication } from '../../../../../record';
 import { FieldNodeWriteKind } from '../../../../../types/value';
 import type { SourceChange } from '../../../../types/engineContract/operationOutcome';
@@ -18,7 +23,7 @@ export function publishSourceChanges<Self extends FieldNodeRecord<Self>>(binding
     if (!node) continue;
     delivery.changedSource.add(node.path);
     delivery.changedNodes.add(node);
-    if (attribution === 'addressed') delivery.sourceKinds.set(node.path, kind);
-    else if (attribution === 'automatic') delivery.sourceKinds.set(node.path, FieldNodeWriteKind.Automatic);
+    if (attribution === SOURCE_ATTRIBUTION_ADDRESSED) delivery.sourceKinds.set(node.path, kind);
+    else if (attribution === SOURCE_ATTRIBUTION_AUTOMATIC) delivery.sourceKinds.set(node.path, FieldNodeWriteKind.Automatic);
   }
 }

@@ -1,3 +1,7 @@
+import {
+  DESCRIPTOR_VALUE_KEY,
+} from '@/schema-form/core/engine/settle/constants/conditions';
+
 import { CYCLIC } from '../../../constants/cyclic';
 import { isContainer } from '../../../utils/values/isContainer';
 import { readInjectionInputKeys } from './readInjectionInput/utils/readInjectionInputKeys';
@@ -38,7 +42,7 @@ export function readInjectionInput(value: unknown, field: InputField): unknown {
     const [key, declaration] = next.value;
     const descriptor = Object.getOwnPropertyDescriptor(source, key);
     if (!descriptor) continue;
-    const child: unknown = 'value' in descriptor ? descriptor.value : descriptor.get?.call(source);
+    const child: unknown = DESCRIPTOR_VALUE_KEY in descriptor ? descriptor.value : descriptor.get?.call(source);
     const isChildContainer = isContainer(child);
     if (isChildContainer && active.has(child)) return CYCLIC;
     Object.defineProperty(copy, key, {

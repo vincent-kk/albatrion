@@ -1,5 +1,15 @@
+import {
+  FORM_ERROR_LEVEL_WARNING,
+  FORM_ERROR_ORIGIN_LOAD,
+} from '@/schema-form/constants/formError';
+
+import {
+  CHAIN_OCCURRENCE_RECORD,
+} from '@/schema-form/core/engine/constants/chain';
+
 import { FormWarningCode } from '../../../../../errors';
 import type { PendingFormErrorRecord } from '../../../../../errors';
+import { VALIDATOR_MISSING_WARNING_MESSAGE } from '../../constants/validationWarning';
 import type { FieldNodeRecord } from '../../../record';
 import { settleFieldNodeMount } from '../../../settle';
 import { ValidationMode } from '../../../types/state';
@@ -32,7 +42,7 @@ export const dispatchMount = <Self extends FieldNodeRecord<Self>>(
   option: WriteOption = WriteOption.Overwrite,
   settings: { deferValidation?: boolean } = NO_MOUNT_SETTINGS,
 ): void => {
-  if (!enterFieldNodeChain(root, 'load')) return;
+  if (!enterFieldNodeChain(root, FORM_ERROR_ORIGIN_LOAD)) return;
   clearWarningKeys(root.runtime);
   root.runtime.isValidationUnavailable = false;
   root.runtime.isValidationCompileReported = false;
@@ -63,14 +73,14 @@ export const dispatchMount = <Self extends FieldNodeRecord<Self>>(
           FormWarningCode.ValidatorMissing,
         );
         const record: PendingFormErrorRecord = {
-          level: 'warning',
+          level: FORM_ERROR_LEVEL_WARNING,
           code: FormWarningCode.ValidatorMissing,
-          message: 'Validation is disabled because no validator was selected',
+          message: VALIDATOR_MISSING_WARNING_MESSAGE,
         };
         const records: PendingWarningRecords =
           (runtime.pendingWarningRecords ??= new Map());
         records.set(FormWarningCode.ValidatorMissing, record);
-        runtime.chainOccurrences?.push({ kind: 'record', record });
+        runtime.chainOccurrences?.push({ kind: CHAIN_OCCURRENCE_RECORD, record });
       }
       queueConditionalSchemaWarning(root);
     }

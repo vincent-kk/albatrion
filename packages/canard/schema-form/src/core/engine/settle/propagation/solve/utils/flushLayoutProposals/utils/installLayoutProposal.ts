@@ -1,3 +1,5 @@
+import { SCHEMA_TYPE_ARRAY } from '@/schema-form/constants/jsonSchemaTypes';
+
 import type { Form } from '../../../../types/form';
 import type { LayoutProposal } from '../../../../types/layoutProposal';
 import type { ReactionAncestry } from '../../../../types/reactionLineage';
@@ -13,7 +15,7 @@ import { fundSolveBirths } from '../../../../utils/budget/fundSolveBirths';
  */
 export function installLayoutProposal(form: Form, id: number, proposal: LayoutProposal, ancestry: ReactionAncestry | undefined, charged = false): void {
   const state = form.injections!;
-  if (proposal.kind === 'array') {
+  if (proposal.kind === SCHEMA_TYPE_ARRAY) {
     state.arrays.add(id);
     if (proposal.value.length > form.items[id]!.length) {
       const changes = state.extentChanges ??= new Map();

@@ -1,3 +1,5 @@
+import { EMPTY_STRING } from '@/schema-form/constants/textDelimiters';
+
 import { FormErrorCode } from '../../../../../../../errors';
 import type { ReferenceContext } from '../../../../types/analysis';
 import { throwBlueprintError } from '../../../../utils/diagnostics/throwBlueprintError';
@@ -22,7 +24,7 @@ export const resolveResourceIdentifier = (
       throw new Error(
         'A schema resource identifier cannot contain a non-empty fragment.',
       );
-    return uri.href.replace(/#$/, '');
+    return uri.href.replace(/#$/, EMPTY_STRING);
   } catch (cause) {
     return throwBlueprintError(
       FormErrorCode.UnknownJsonSchema,

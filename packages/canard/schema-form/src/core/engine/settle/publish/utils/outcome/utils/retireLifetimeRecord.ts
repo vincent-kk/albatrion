@@ -1,3 +1,7 @@
+import {
+  FIELD_RECORD_IS_ACTIVE,
+} from '@/schema-form/core/engine/constants/fieldRecordProperty';
+
 import { captureFieldNodeChange } from '../../../../../record';
 import type { FieldNodeRecord, Publication } from '../../../../../record';
 import { captureDetachedFieldNodeReads } from '../../record/captureDetachedFieldNodeReads';
@@ -17,5 +21,5 @@ export function retireLifetimeRecord<Self extends FieldNodeRecord<Self>>(node: S
   }
   node.runtime.misfitPaths.delete(node.path);
   node.isDetached = true;
-  node.isActive = captureFieldNodeChange(node, 'isActive', false);
+  node.isActive = captureFieldNodeChange(node, FIELD_RECORD_IS_ACTIVE, false);
 }

@@ -1,4 +1,10 @@
 import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
+import {
+  NODE_STRATEGY_BRANCH,
+  NODE_STRATEGY_TERMINAL,
+} from '@/schema-form/constants/fieldNodeStrategies';
+import { NODE_TYPE_VIRTUAL } from '@/schema-form/constants/fieldNodeTypes';
+import { EMPTY_STRING } from '@/schema-form/constants/textDelimiters';
 
 import type { EdgeInput } from '../../../../../types/engineContract/formInput';
 import {
@@ -21,6 +27,7 @@ import {
 import { ARRAY, LEAF, OBJECT } from '../../../../constants/occurrenceKinds';
 import type { CompileUnit, PendingArray } from '../../../../types/compileUnit';
 import type { StaticFlags } from '../../../../types/staticFlags';
+import { REFUSAL_TYPE_CONFLICT } from '../../../constants/compileRefusal';
 import { addOccurrence } from './addOccurrence';
 import { compileFieldLayout } from './compileFieldLayout';
 import { compileSelectionField } from './compileSelectionField';
@@ -83,7 +90,7 @@ export function compileField(
       compileField,
     );
   const { graph, drafts } = unit;
-  if (edge.kind === 'virtual') return compileVirtualField(unit, edge, parent);
+  if (edge.kind === NODE_TYPE_VIRTUAL) return compileVirtualField(unit, edge, parent);
   const isPropertyShell =
     parent >= 0 &&
     unit.recursiveProperties?.has(readBindingDeclaration(edge)) === true;
@@ -91,7 +98,7 @@ export function compileField(
   if (feature) return feature;
   const facets = selectFacets(edge.contributions);
   const solved = solveKinds(facets, edge.shape.kinds);
-  if (solved.conflict) return 'typeConflict';
+  if (solved.conflict) return REFUSAL_TYPE_CONFLICT;
   const bits = readKindBits(solved.kinds, unit.fixedInjections);
   if (typeof bits === 'string') return bits;
   const gatedFeature = unit.directGates
@@ -112,7 +119,7 @@ export function compileField(
     graph,
     kind,
     pointer,
-    parent < 0 && !unit.isPropertyRegion ? '' : String(edge.name),
+    parent < 0 && !unit.isPropertyRegion ? EMPTY_STRING : String(edge.name),
     parent,
     segments.length,
   );
@@ -129,7 +136,7 @@ export function compileField(
     selections: edge.contributions,
     facets,
     kinds: solved.kinds,
-    strategy: kind === LEAF ? 'terminal' : 'branch',
+    strategy: kind === LEAF ? NODE_STRATEGY_TERMINAL : NODE_STRATEGY_BRANCH,
     segments: Object.freeze(segments),
     isRequired: required?.includes(String(edge.name)) === true,
     flags,

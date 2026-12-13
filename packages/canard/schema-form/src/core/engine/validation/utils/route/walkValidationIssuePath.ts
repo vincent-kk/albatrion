@@ -1,11 +1,18 @@
 import { hasOwnProperty } from '@winglet/common-utils/lib';
 
 import { parsePointer } from '@/schema-form/helpers/jsonPointer';
+import { NODE_TYPE_VIRTUAL } from '@/schema-form/constants/fieldNodeTypes';
+import { SCHEMA_TYPE_ARRAY } from '@/schema-form/constants/jsonSchemaTypes';
+import {
+  VALIDATION_DESTINATION_OWN,
+  VALIDATION_DESTINATION_UNBOUND,
+} from '@/schema-form/core/engine/constants/validationDestination';
 
 import type { BlueprintNode } from '../../../blueprint';
 import { getDeclaredChildNames } from '../../../blueprint';
 import type { FieldNodeRecord } from '../../../record';
 import { isCanonicalArrayIndex } from '../../../utils/paths/isCanonicalArrayIndex';
+import { VALIDATION_DESTINATION_MISSING_FINAL } from '../../constants/validationDestination';
 
 /** Live ownership selected before validator-specific hiding and rejected-key attribution. */
 export type ValidationIssueDestination<Self> = {
@@ -27,14 +34,14 @@ export const walkValidationIssuePath = <Self extends FieldNodeRecord<Self>>(
   path: string,
   includeMissingFinalChild = false,
 ): ValidationIssueDestination<Self> | null => {
-  if (!path) return { kind: 'own', node: root };
+  if (!path) return { kind: VALIDATION_DESTINATION_OWN, node: root };
   const parsed = parsePointer(path);
   if (!parsed.isAbsolute) return null;
   let node = root;
   const { segments } = parsed;
   for (let index = 0; index < segments.length; index++) {
     const key = segments[index];
-    if (typeof key !== 'string' || node.behavior.type === 'virtual')
+    if (typeof key !== 'string' || node.behavior.type === NODE_TYPE_VIRTUAL)
       return null;
     const children = node.__childrenByName__;
     if (children === null) return { kind: 'terminal', node };
@@ -43,14 +50,14 @@ export const walkValidationIssuePath = <Self extends FieldNodeRecord<Self>>(
       : undefined;
     if (!child) {
       if (includeMissingFinalChild && index === segments.length - 1)
-        return { kind: 'missing-final', node };
+        return { kind: VALIDATION_DESTINATION_MISSING_FINAL, node };
       return definesChild(node.blueprintNode, key)
         ? null
-        : { kind: 'unbound', node };
+        : { kind: VALIDATION_DESTINATION_UNBOUND, node };
     }
     node = child;
   }
-  return { kind: 'own', node };
+  return { kind: VALIDATION_DESTINATION_OWN, node };
 };
 
 /**
@@ -60,7 +67,7 @@ export const walkValidationIssuePath = <Self extends FieldNodeRecord<Self>>(
  * @returns Whether the blueprint can build a child at this segment.
  */
 const definesChild = (template: BlueprintNode, key: string): boolean => {
-  if (template.kind !== 'array')
+  if (template.kind !== SCHEMA_TYPE_ARRAY)
     return getDeclaredChildNames(template).has(key);
   if (!isCanonicalArrayIndex(key)) return false;
   template.materializeChildren?.();

@@ -1,18 +1,40 @@
 import { isArray } from '@winglet/common-utils/filter';
 
+import { SCHEMA_TYPE_OBJECT } from '@/schema-form/constants/jsonSchemaTypes';
+import {
+  SCHEMA_KEYWORD_ALL_OF,
+  SCHEMA_KEYWORD_ANY_OF,
+  SCHEMA_KEYWORD_CONST,
+  SCHEMA_KEYWORD_DEPENDENT_REQUIRED,
+  SCHEMA_KEYWORD_ENUM,
+  SCHEMA_KEYWORD_EXCLUSIVE_MAXIMUM,
+  SCHEMA_KEYWORD_EXCLUSIVE_MINIMUM,
+  SCHEMA_KEYWORD_MAX_LENGTH,
+  SCHEMA_KEYWORD_MAXIMUM,
+  SCHEMA_KEYWORD_MIN_LENGTH,
+  SCHEMA_KEYWORD_MINIMUM,
+  SCHEMA_KEYWORD_MULTIPLE_OF,
+  SCHEMA_KEYWORD_NOT,
+  SCHEMA_KEYWORD_ONE_OF,
+  SCHEMA_KEYWORD_PATTERN,
+  SCHEMA_KEYWORD_PROPERTIES,
+  SCHEMA_KEYWORD_REQUIRED,
+  SCHEMA_KEYWORD_TYPE,
+} from '@/schema-form/core/engine/constants/schemaKeywords';
+
 /** Value constraints inspect only the property value passed to their validator. */
 const VALUE_KEYWORDS = [
-  'type',
-  'const',
-  'enum',
-  'minimum',
-  'maximum',
-  'exclusiveMinimum',
-  'exclusiveMaximum',
-  'multipleOf',
-  'minLength',
-  'maxLength',
-  'pattern',
+  SCHEMA_KEYWORD_TYPE,
+  SCHEMA_KEYWORD_CONST,
+  SCHEMA_KEYWORD_ENUM,
+  SCHEMA_KEYWORD_MINIMUM,
+  SCHEMA_KEYWORD_MAXIMUM,
+  SCHEMA_KEYWORD_EXCLUSIVE_MINIMUM,
+  SCHEMA_KEYWORD_EXCLUSIVE_MAXIMUM,
+  SCHEMA_KEYWORD_MULTIPLE_OF,
+  SCHEMA_KEYWORD_MIN_LENGTH,
+  SCHEMA_KEYWORD_MAX_LENGTH,
+  SCHEMA_KEYWORD_PATTERN,
 ];
 
 /**
@@ -30,7 +52,7 @@ export const collectIfGateReadNames = (
   if (typeof schema === 'boolean') return true;
   if (!schema || typeof schema !== 'object' || isArray(schema)) return false;
   for (const [key, value] of Object.entries(schema)) {
-    if (key === 'allOf' || key === 'anyOf' || key === 'oneOf') {
+    if (key === SCHEMA_KEYWORD_ALL_OF || key === SCHEMA_KEYWORD_ANY_OF || key === SCHEMA_KEYWORD_ONE_OF) {
       if (!isArray(value)) return false;
       for (let index = 0, count = value.length; index < count; index++)
         if (
@@ -38,25 +60,25 @@ export const collectIfGateReadNames = (
           !collectIfGateReadNames(value[index], names, property)
         )
           return false;
-    } else if (key === 'not') {
+    } else if (key === SCHEMA_KEYWORD_NOT) {
       if (!collectIfGateReadNames(value, names, property)) return false;
     } else if (property && VALUE_KEYWORDS.indexOf(key) !== -1) continue;
-    else if (key === 'type') {
-      if (value !== 'object') return false;
-    } else if (key === 'properties') {
+    else if (key === SCHEMA_KEYWORD_TYPE) {
+      if (value !== SCHEMA_TYPE_OBJECT) return false;
+    } else if (key === SCHEMA_KEYWORD_PROPERTIES) {
       if (!value || typeof value !== 'object' || isArray(value)) return false;
       for (const [name, condition] of Object.entries(value)) {
         if (!collectIfGateReadNames(condition, names, true)) return false;
         if (!property && names.indexOf(name) === -1) names.push(name);
       }
-    } else if (key === 'required') {
+    } else if (key === SCHEMA_KEYWORD_REQUIRED) {
       if (!isArray(value)) return false;
       for (let index = 0, count = value.length; index < count; index++)
         if (index in value && typeof value[index] !== 'string') return false;
       if (!property)
         for (const name of value)
           if (names.indexOf(name) === -1) names.push(name);
-    } else if (key === 'dependentRequired') {
+    } else if (key === SCHEMA_KEYWORD_DEPENDENT_REQUIRED) {
       if (!value || typeof value !== 'object' || isArray(value)) return false;
       for (const [name, required] of Object.entries(value)) {
         if (!isArray(required)) return false;

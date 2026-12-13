@@ -3,6 +3,10 @@ import type { Form } from '../../types/form';
 import { markChanged } from '../../utils/cells/markChanged';
 import { enqueueReaders } from '../../utils/queue/enqueueReaders';
 import { isSameFact } from '../../utils/values/isSameFact';
+import {
+  SWEEP_STATUS_EXHAUSTED,
+  SWEEP_STATUS_UNCHANGED,
+} from '../constants/loopSweep';
 import type { LoopCharges } from './chargeTuple';
 import { findComponent } from './findComponent';
 import { carryUnverified } from './runLoop/carryUnverified';
@@ -59,12 +63,12 @@ export function runLoop(form: Form, occurrence: number) {
       stale,
       raws,
     );
-    if (swept === 'exhausted') {
+    if (swept === SWEEP_STATUS_EXHAUSTED) {
       exhausted = true;
       break;
     }
     complete = ids.map((id) => form.solved[id]);
-    if (swept === 'unchanged') break;
+    if (swept === SWEEP_STATUS_UNCHANGED) break;
     if (form.instrument) form.instrument.repeats++;
   }
   if (exhausted) restoreComplete(form, ids, complete, charges.declarations, isBox, dirty);

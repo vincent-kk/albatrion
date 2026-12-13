@@ -1,3 +1,9 @@
+import {
+  FIELD_RECORD_IS_ACTIVE,
+  FIELD_RECORD_IS_VISIBLE,
+  FIELD_RECORD_STATE,
+} from '@/schema-form/core/engine/constants/fieldRecordProperty';
+
 import { FieldNodeEventType } from '../constants/FieldNodeEventType';
 import type { FieldNodeRecord } from '../types/record';
 import { readControlledPropertyBits } from './readControlledPropertyBits';
@@ -39,7 +45,7 @@ export const captureFieldNodeChange = <
     node.isDetached
   )
     return value;
-  if (field === '__state__' || field === 'isActive' || field === 'isVisible')
+  if (field === FIELD_RECORD_STATE || field === FIELD_RECORD_IS_ACTIVE || field === FIELD_RECORD_IS_VISIBLE)
     recordFieldNodeRevealBaseline(node);
   const bit = CHANGE_BITS[field];
   if (!(node.__deliveryChanges__ & bit)) {

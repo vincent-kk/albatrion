@@ -1,4 +1,5 @@
 import type { Graph } from '../../types/graph';
+import { REFUSAL_LOOP } from '../constants/compileRefusal';
 import { RankingRefusal } from './compileFormInput/utils/RankingRefusal';
 import { collectCellReach } from './collectCellReach';
 import { collectDependencies } from './collectDependencies';
@@ -34,7 +35,7 @@ export function finalize(
 ): void {
   if (active.has(graph)) {
     if (rootProduced)
-      throw new RankingRefusal('loop', 'a container read over a recursive template');
+      throw new RankingRefusal(REFUSAL_LOOP, 'a container read over a recursive template');
     return;
   }
   if (complete.has(graph)) return;
@@ -73,6 +74,6 @@ function refuseLatePrefixes(graph: Graph, prefixes: readonly Graph[], late: read
   for (const prefixGraph of prefixes)
     for (const externalOccurrence of prefixGraph.externals)
       if (externalOccurrence < graph.count && late[externalOccurrence])
-        throw new RankingRefusal('loop', `a prefix template read of a late occurrence at ${graph.pointer[externalOccurrence]}`,
+        throw new RankingRefusal(REFUSAL_LOOP, `a prefix template read of a late occurrence at ${graph.pointer[externalOccurrence]}`,
         );
 }

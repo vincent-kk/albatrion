@@ -1,3 +1,14 @@
+import { NODE_TYPE_UNION } from '@/schema-form/constants/fieldNodeTypes';
+
+import {
+  SCHEMA_TYPE_ARRAY,
+  SCHEMA_TYPE_OBJECT,
+} from '@/schema-form/constants/jsonSchemaTypes';
+
+import {
+  DECLARATION_SCOPE_NODE,
+} from '@/schema-form/core/engine/constants/declaration';
+
 import { REFERENCE_SETTING_PRIORITY } from '../../../../utils/selection/referenceSettingPriority';
 import type { BlueprintNode, PropertyDeclaration } from '../../../../blueprint';
 import type {
@@ -44,7 +55,7 @@ export function describeContribution(
   const { schema, ownTypes, strategyVote } = declaration;
   const referencePriority = declaration[REFERENCE_SETTING_PRIORITY];
   const row = binding.node.declarationRows?.get(declaration.id) ?? binding.node;
-  const facets = readControlFacets(scope, schema, declaration.schemaPath, declaration.scope === 'node', binding.source);
+  const facets = readControlFacets(scope, schema, declaration.schemaPath, declaration.scope === DECLARATION_SCOPE_NODE, binding.source);
   const gatedBranch = readGatedBranch(declaration);
   const contribution: ContributionInput = Object.freeze({
     schemaPath: declaration.schemaPath,
@@ -61,7 +72,7 @@ export function describeContribution(
       kinds: Object.freeze({
         names: ownTypes,
         explicit: typeof schema === 'object' && schema.type !== undefined,
-        branchable: row.kind === 'object' || row.kind === 'array' || (row.kind === 'union' && row.hasUnionLayoutChildren === true),
+        branchable: row.kind === SCHEMA_TYPE_OBJECT || row.kind === SCHEMA_TYPE_ARRAY || (row.kind === NODE_TYPE_UNION && row.hasUnionLayoutChildren === true),
       }),
     }),
     ...(schema === false && { forbidding: true }),

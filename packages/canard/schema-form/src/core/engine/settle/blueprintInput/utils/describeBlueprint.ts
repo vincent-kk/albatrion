@@ -1,3 +1,9 @@
+import { EMPTY_STRING } from '@/schema-form/constants/textDelimiters';
+
+import {
+  EDGE_KIND_PROPERTY,
+} from '@/schema-form/core/engine/constants/edgeKind';
+
 import type { Blueprint } from '../../../blueprint';
 import type { FormInput } from '../../types/engineContract/formInput';
 import type { BuildScope, ChildBinding } from '../types/buildScope';
@@ -24,7 +30,7 @@ export function describeBlueprint(blueprint: Blueprint): FormInput {
     expressionInputs: new Map(),
     layouts: new WeakMap(),
   };
-  const root: ChildBinding = { name: '', kind: 'property', node: blueprint.root, own: blueprint.root.declarations };
+  const root: ChildBinding = { name: EMPTY_STRING, kind: EDGE_KIND_PROPERTY, node: blueprint.root, own: blueprint.root.declarations };
   const input: FormInput = Object.freeze({
     root: describeEdge(scope, root, [], (child) => describeLayout(scope, child)),
     compareContributions: compareAuthoredOrder,

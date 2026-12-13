@@ -1,3 +1,15 @@
+import { NODE_TYPE_VIRTUAL } from '@/schema-form/constants/fieldNodeTypes';
+
+import {
+  SCHEMA_TYPE_ARRAY,
+  SCHEMA_TYPE_BOOLEAN,
+  SCHEMA_TYPE_INTEGER,
+  SCHEMA_TYPE_NULL,
+  SCHEMA_TYPE_NUMBER,
+  SCHEMA_TYPE_OBJECT,
+  SCHEMA_TYPE_STRING,
+} from '@/schema-form/constants/jsonSchemaTypes';
+
 import type { BlueprintNode, StoredSourceAddress } from '../../../../blueprint';
 import type {
   Kind,
@@ -6,7 +18,7 @@ import type {
 } from '../../../types/engineContract/formInput';
 
 /** Every kind; a virtual group's address accepts any. */
-const ALL_KINDS: readonly Kind[] = Object.freeze(['object', 'array', 'string', 'number', 'integer', 'boolean', 'null']);
+const ALL_KINDS: readonly Kind[] = Object.freeze([SCHEMA_TYPE_OBJECT, SCHEMA_TYPE_ARRAY, SCHEMA_TYPE_STRING, SCHEMA_TYPE_NUMBER, SCHEMA_TYPE_INTEGER, SCHEMA_TYPE_BOOLEAN, SCHEMA_TYPE_NULL]);
 
 /** One shape per template; templates belong to one blueprint, so the cache needs no blueprint key. */
 const shapes = new WeakMap<BlueprintNode, ShapeInput>();
@@ -21,8 +33,8 @@ export function describeShape(node: BlueprintNode): ShapeInput {
   const held = shapes.get(node);
   if (held) return held;
   const row = node.schemaType === undefined ? [] : typeof node.schemaType === 'string' ? [node.schemaType] : node.schemaType;
-  const kinds = node.kind === 'virtual' ? ALL_KINDS
-    : node.authoredTypes ?? (node.isNullable && !row.includes('null') ? [...row, 'null' as const] : row);
+  const kinds = node.kind === NODE_TYPE_VIRTUAL ? ALL_KINDS
+    : node.authoredTypes ?? (node.isNullable && !row.includes(SCHEMA_TYPE_NULL) ? [...row, SCHEMA_TYPE_NULL] : row);
   const readLayout = node.readOpaqueSourceLayout;
   const shape: ShapeInput = Object.freeze({
     schemaPath: node.schemaPath,

@@ -1,5 +1,10 @@
 import { hasOwnProperty } from '@winglet/common-utils/lib';
 
+import { CONTROL_KEY } from '@/schema-form/core/engine/constants/controlKey';
+import {
+  SCHEMA_KEYWORD_DEFAULT,
+} from '@/schema-form/core/engine/constants/schemaKeywords';
+
 import type { BlueprintSchema } from '../../../../blueprint';
 import type { CallbackSite } from '../../../types/engineContract/formEngine';
 import type { ContributionInput } from '../../../types/engineContract/formInput';
@@ -40,34 +45,34 @@ export function readControlFacets(
   const controls = isNodeScope ? own : {};
   const authored = source ?? own;
   const options = isPlainValueObject(schema.options) ? schema.options : {};
-  const derived = readControl(scope, controls, authored, schemaPath, 'derived');
+  const derived = readControl(scope, controls, authored, schemaPath, CONTROL_KEY.derived);
   const inactiveValue = controls.inactiveValue;
   const injectTo = controls.injectTo;
   const watch = controls.watch;
   const flags = {
-    visible: readControl(scope, controls, authored, schemaPath, 'visible'),
-    readOnly: readControl(scope, controls, authored, schemaPath, 'readOnly'),
-    disabled: readControl(scope, controls, authored, schemaPath, 'disabled'),
+    visible: readControl(scope, controls, authored, schemaPath, CONTROL_KEY.visible),
+    readOnly: readControl(scope, controls, authored, schemaPath, CONTROL_KEY.readOnly),
+    disabled: readControl(scope, controls, authored, schemaPath, CONTROL_KEY.disabled),
   };
   return {
     ...(schema.readOnly === true && { readOnly: true }),
     ...(Object.values(flags).some((flag) => flag !== undefined) && { flags }),
-    ...('default' in controls ? { default: { value: controls.default, schemaPath: `${schemaPath}/controls/default` } }
-      : 'default' in schema ? { default: { value: schema.default } } : {}),
+    ...(CONTROL_KEY.default in controls ? { default: { value: controls.default, schemaPath: `${schemaPath}/controls/default` } }
+      : SCHEMA_KEYWORD_DEFAULT in schema ? { default: { value: schema.default } } : {}),
     ...(typeof derived === 'object' ? { derived: { expression: derived } }
-      : hasOwnProperty(controls, 'derived') ? { derived: undefined } : {}),
-    ...('inactiveValue' in controls && {
+      : hasOwnProperty(controls, CONTROL_KEY.derived) ? { derived: undefined } : {}),
+    ...(CONTROL_KEY.inactiveValue in controls && {
       inactiveValue: typeof inactiveValue === 'function'
         ? { resolve: (output: unknown, site: unknown) => inactiveValue(output, site) }
         : { value: inactiveValue },
     }),
-    ...('unsetOnInactive' in controls && { unsetOnInactive: readControl(scope, controls, authored, schemaPath, 'unsetOnInactive') }),
+    ...(CONTROL_KEY.unsetOnInactive in controls && { unsetOnInactive: readControl(scope, controls, authored, schemaPath, CONTROL_KEY.unsetOnInactive) }),
     ...(typeof options.omitEmpty === 'boolean' && { omitEmpty: options.omitEmpty }),
     ...(typeof options.omitTrailingEmpty === 'boolean' && { omitTrailingEmpty: options.omitTrailingEmpty }),
     ...(Array.isArray(options.propertyOrder) && { propertyOrder: options.propertyOrder }),
     ...(Array.isArray(schema.required) && { required: schema.required }),
     ...(watch !== undefined && { watch: readExpressionReads(new Array<unknown>().concat(watch).map(String)) }),
-    ...('resetInteraction' in controls && { resetInteraction: readControl(scope, controls, authored, schemaPath, 'resetInteraction') }),
+    ...(CONTROL_KEY.resetInteraction in controls && { resetInteraction: readControl(scope, controls, authored, schemaPath, CONTROL_KEY.resetInteraction) }),
     ...(typeof injectTo === 'function' && {
       injectTo: {
         schemaPath: `${schemaPath}/controls/injectTo`,

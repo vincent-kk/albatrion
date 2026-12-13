@@ -1,3 +1,13 @@
+import {
+  FAILURE_SUBJECT_HANDLER,
+  FAILURE_SUBJECT_RESOLVER,
+  OPERATION_REPORT_WRITE_REFUSED,
+} from '@/schema-form/core/engine/settle/constants/outcome';
+
+import {
+  REPORT_SOURCE_INJECTION,
+} from '@/schema-form/core/engine/settle/propagation/constants/reportSource';
+
 import { markReportSource } from '../../../../utils/reports/markReportSource';
 import type { EngineState } from '../../../../types/engineState';
 
@@ -9,7 +19,7 @@ import type { EngineState } from '../../../../types/engineState';
  */
 export function refuseCallbackWrite(state: EngineState, path: string): boolean {
   if (state.resolvingForm) {
-    (state.resolvingForm.inputReports ??= []).push({ kind: 'writeRefused', writer: 'resolver', path });
+    (state.resolvingForm.inputReports ??= []).push({ kind: OPERATION_REPORT_WRITE_REFUSED, writer: FAILURE_SUBJECT_RESOLVER, path });
     return true;
   }
   const form = state.form;
@@ -18,8 +28,8 @@ export function refuseCallbackWrite(state: EngineState, path: string): boolean {
   if (!form || !reactions || !handler) return false;
   if (handler.refusedPath === undefined) {
     handler.refusedPath = path;
-    markReportSource(form, 'injection');
-    (reactions.warnings ??= []).push({ kind: 'writeRefused', writer: 'handler', path, schemaPath: handler.rule.callback.schemaPath });
+    markReportSource(form, REPORT_SOURCE_INJECTION);
+    (reactions.warnings ??= []).push({ kind: OPERATION_REPORT_WRITE_REFUSED, writer: FAILURE_SUBJECT_HANDLER, path, schemaPath: handler.rule.callback.schemaPath });
   }
   return true;
 }

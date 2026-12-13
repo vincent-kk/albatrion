@@ -1,3 +1,11 @@
+import {
+  FIELD_RECORD_RUNTIME,
+} from '@/schema-form/core/engine/constants/fieldRecordProperty';
+
+import {
+  VALIDATION_DESTINATION_UNBOUND,
+} from '@/schema-form/core/engine/constants/validationDestination';
+
 import { FieldNodeEventType, queueNonSettleEvent } from '../../../../record';
 import type { FieldNodeRecord } from '../../../../record';
 import type { ValidationIssue } from '../../../../validation';
@@ -97,7 +105,7 @@ export const rebuildRootExternalErrors = <Self extends FieldNodeRecord<Self>>(
     if (node === undefined) {
       const destination = resolveExternalErrorDestination(root, path);
       node =
-        destination && destination.kind !== 'unbound' ? destination.node : null;
+        destination && destination.kind !== VALIDATION_DESTINATION_UNBOUND ? destination.node : null;
       resolved.set(path, node);
     }
     return node !== null && changedNodes.has(node);
@@ -116,4 +124,4 @@ const isPendingNode = <Self extends FieldNodeRecord<Self>>(
 ): candidate is Self =>
   candidate !== null &&
   typeof candidate === 'object' &&
-  Reflect.get(candidate, 'runtime') === runtime;
+  Reflect.get(candidate, FIELD_RECORD_RUNTIME) === runtime;

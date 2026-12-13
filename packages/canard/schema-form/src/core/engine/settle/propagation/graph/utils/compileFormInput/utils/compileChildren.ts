@@ -1,6 +1,14 @@
+import { NODE_TYPE_VIRTUAL } from '@/schema-form/constants/fieldNodeTypes';
+
+import { SCHEMA_TYPE_ARRAY } from '@/schema-form/constants/jsonSchemaTypes';
+
 import type { EdgeInput } from '../../../../../types/engineContract/formInput';
 import { K_ARRAY } from '../../../../../utils/kinds/kindBits';
 import type { CompileUnit, PendingArray } from '../../../../types/compileUnit';
+import {
+  REFUSAL_SEVERAL_BINDINGS,
+  REFUSAL_VIRTUAL_GROUP,
+} from '../../../constants/compileRefusal';
 
 /**
  * Compile the children of an object field in layout order (MODEL 84: one field per address). Refuses an array layout
@@ -35,7 +43,7 @@ export function compileChildren(
     (unit.graph.accept[id] & K_ARRAY) === 0 &&
     layouts.some((layout) => layout.prefix.length || layout.items)
   )
-    return 'array';
+    return SCHEMA_TYPE_ARRAY;
   const byName = new Map<string, EdgeInput[]>();
   for (const layout of layouts)
     for (const child of layout.properties) {
@@ -46,12 +54,12 @@ export function compileChildren(
       } else byName.set(key, [child]);
     }
   for (const candidates of byName.values()) {
-    if (!unit.directGates && candidates.length > 1) return 'severalBindings';
+    if (!unit.directGates && candidates.length > 1) return REFUSAL_SEVERAL_BINDINGS;
     if (
-      candidates[0].kind === 'virtual' &&
+      candidates[0].kind === NODE_TYPE_VIRTUAL &&
       required?.includes(String(candidates[0].name))
     )
-      return 'virtualGroup';
+      return REFUSAL_VIRTUAL_GROUP;
     const feature = compileChild(
       unit,
       candidates[0],
@@ -67,7 +75,7 @@ export function compileChildren(
     for (const name of graph.members[group]!) {
       const member = graph.childByKey[id]!.get(name)?.[0];
       if (member === undefined || graph.members[member] !== null)
-        return 'virtualGroup';
+        return REFUSAL_VIRTUAL_GROUP;
       graph.memberGroups[member].push(group);
     }
   }

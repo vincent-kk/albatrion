@@ -1,10 +1,16 @@
+import {
+  SCHEMA_KEYWORD_ALL_OF,
+  SCHEMA_KEYWORD_ANY_OF,
+  SCHEMA_KEYWORD_ONE_OF,
+} from '@/schema-form/core/engine/constants/schemaKeywords';
+
 import type { Blueprint } from '../../types/blueprint';
 import { endsWithBranchIndex } from './endsWithBranchIndex';
 
 /** Direct branch syntax determines which warning eligibility follows a reference overlay. */
-const UNION_KEYWORDS = ['oneOf', 'anyOf'];
+const UNION_KEYWORDS = [SCHEMA_KEYWORD_ONE_OF, SCHEMA_KEYWORD_ANY_OF];
 /** Conjunctive branches carry unsupported-keyword warnings. */
-const ALL_OF_KEYWORDS = ['allOf'];
+const ALL_OF_KEYWORDS = [SCHEMA_KEYWORD_ALL_OF];
 
 /**
  * Index warning scopes in one fragment traversal without crossing into child hosts.

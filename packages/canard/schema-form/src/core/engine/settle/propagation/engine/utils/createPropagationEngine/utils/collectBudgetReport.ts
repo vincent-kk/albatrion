@@ -1,3 +1,12 @@
+import {
+  BUDGET_CAUSE_LOOP,
+  OPERATION_REPORT_BUDGET,
+} from '@/schema-form/core/engine/settle/constants/outcome';
+
+import {
+  BUDGET_PHASE_SOLVE,
+} from '@/schema-form/core/engine/settle/propagation/constants/reportSource';
+
 import type { Report } from '../../../../../types/engineContract/operationOutcome';
 import { LOOP_BUDGET } from '../../../../constants/loopBudget';
 import type { Form } from '../../../../types/form';
@@ -12,5 +21,5 @@ import type { Form } from '../../../../types/form';
 export function collectBudgetReport(form: Form): Report | undefined {
   if (form.injections?.budget) return form.injections.budget;
   if (!form.error) return undefined;
-  return { kind: 'budget', phase: 'solve', cause: 'loop', iterations: LOOP_BUDGET, participants: form.error };
+  return { kind: OPERATION_REPORT_BUDGET, phase: BUDGET_PHASE_SOLVE, cause: BUDGET_CAUSE_LOOP, iterations: LOOP_BUDGET, participants: form.error };
 }

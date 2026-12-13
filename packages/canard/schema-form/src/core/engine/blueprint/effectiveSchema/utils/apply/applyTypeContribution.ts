@@ -1,3 +1,7 @@
+import {
+  EFFECTIVE_SCHEMA_MODE_STATIC,
+} from '@/schema-form/core/engine/blueprint/constants/effectiveSchemaMode';
+
 import { FormErrorCode } from '../../../../../../errors';
 import type { EffectiveSchemaOptions } from '../../../types/effectiveSchema';
 import type { PropertyDeclaration } from '../../../types/node';
@@ -33,7 +37,7 @@ export const applyTypeContribution = (
     : ownTypes;
   state.allowedTypes = intersectAllowedTypes(state.allowedTypes, types);
   if (state.allowedTypes?.length !== 0) return;
-  if (hasStaticTypeAnchor && options.mode === 'static')
+  if (hasStaticTypeAnchor && options.mode === EFFECTIVE_SCHEMA_MODE_STATIC)
     throwBlueprintError(
       FormErrorCode.AllOfTypeRedefinition,
       schemaPath,

@@ -2,6 +2,11 @@ import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
 
 import type { ModelValue } from '@/schema-form/core/engine/settle/types/modelData';
 import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
+import {
+  OPERATION_KIND_ARRAY,
+  OPERATION_KIND_LOAD,
+  OPERATION_KIND_RESET,
+} from '@/schema-form/core/engine/settle/constants/operation';
 
 import type {
   FormEngine,
@@ -22,6 +27,7 @@ import { allocateForm } from '../../operation';
 import type { EngineState } from '../../types/engineState';
 import type { UnsupportedForm } from '../../types/unsupportedForm';
 import { copyLoadData } from '../../utils/values/copyLoadData';
+import { OPERATION_INPUT_TARGET_KEY } from '../constants/operationScope';
 import { collectOutcome } from './createPropagationEngine/utils/collectOutcome';
 import { readLifetimeOriginal } from './createPropagationEngine/utils/lifetimes/readLifetimeOriginal';
 import { readStoredItem } from './createPropagationEngine/utils/readStoredItem';
@@ -97,11 +103,11 @@ export function createPropagationEngine(
     ): OperationOutcome {
       // A reset needs a form state: as the reference interpreter, a reset before any operation throws and changes nothing
       // (the class of the `unsupported` refusal; the engine declares no class for a caller's contract break).
-      if (operation.kind === 'reset' && !state.form?.operation)
+      if (operation.kind === OPERATION_KIND_RESET && !state.form?.operation)
         throw new Error('reset: no form state');
       // A first operation that is not a load runs on the state before the first operation, whose load data is the
       // configured snapshot, copied once as a load copies it (product attachRecordSettlement.ts:20-22); a first load mounts.
-      if (!state.form && operation.kind !== 'load') {
+      if (!state.form && operation.kind !== OPERATION_KIND_LOAD) {
         state.form = allocateForm(
           state.compiled.graph,
           { [$.Context]: state.context },
@@ -112,10 +118,10 @@ export function createPropagationEngine(
       }
       if (state.form?.firstSolveCheckpoint) restoreRecursiveCheckpoint(state);
       const target =
-        'target' in operation
-          ? readTarget(state, operation.target, operation.kind === 'array')
+        OPERATION_INPUT_TARGET_KEY in operation
+          ? readTarget(state, operation.target, operation.kind === OPERATION_KIND_ARRAY)
           : -1;
-      if ('target' in operation && target < 0)
+      if (OPERATION_INPUT_TARGET_KEY in operation && target < 0)
         return {
           kind: 'refused',
           ref: toOccurrenceRef(

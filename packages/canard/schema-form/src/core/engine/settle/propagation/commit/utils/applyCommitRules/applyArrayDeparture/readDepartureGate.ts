@@ -1,3 +1,7 @@
+import {
+  GUARD_CONDITION_KEY,
+} from '@/schema-form/core/engine/settle/constants/conditions';
+
 import type { Form } from '../../../../types/form';
 import { isWithin } from '../../../../utils/address/isWithin';
 import { invokeGuard } from '../../../../utils/selections/invokeGuard';
@@ -26,7 +30,7 @@ export function readDepartureGate(form: Form, member: number, id: number, decisi
   try {
     if (bound?.prerequisites.some((gate) => !matchesGate(form, instance, gate, readGate)))
       decision = undefined;
-    else if (bound && 'guarded' in bound.input.condition)
+    else if (bound && GUARD_CONDITION_KEY in bound.input.condition)
       decision = invokeGuard(form.guard, bound.input, bound.reads.map(readFact));
     else if (!graph.gatePrerequisites?.get(local)?.some((read) => readFact(read) !== true)) {
       const view: unknown[] = [];

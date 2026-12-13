@@ -1,6 +1,50 @@
 import { isPlainObject } from '@winglet/common-utils/filter';
 import { hasOwnProperty } from '@winglet/common-utils/lib';
 
+import {
+  SCHEMA_KEYWORD_SCHEMA,
+} from '@/schema-form/core/engine/blueprint/constants/schemaKeywords';
+import {
+  SCHEMA_KEYWORD_MAX_ITEMS,
+  SCHEMA_KEYWORD_MAX_PROPERTIES,
+  SCHEMA_KEYWORD_MIN_ITEMS,
+  SCHEMA_KEYWORD_MIN_PROPERTIES,
+  SCHEMA_KEYWORD_NULLABLE,
+} from '@/schema-form/core/engine/blueprint/effectiveSchema/constants/schemaKeywords';
+import { CONTROL_KEY } from '@/schema-form/core/engine/constants/controlKey';
+import {
+  DECLARATION_SCOPE_NODE,
+} from '@/schema-form/core/engine/constants/declaration';
+import { SCHEMA_GROUP } from '@/schema-form/core/engine/constants/schemaGroup';
+import {
+  SCHEMA_KEYWORD_ADDITIONAL_ITEMS,
+  SCHEMA_KEYWORD_ALL_OF,
+  SCHEMA_KEYWORD_ANY_OF,
+  SCHEMA_KEYWORD_CONST,
+  SCHEMA_KEYWORD_ELSE,
+  SCHEMA_KEYWORD_ENUM,
+  SCHEMA_KEYWORD_EXCLUSIVE_MAXIMUM,
+  SCHEMA_KEYWORD_EXCLUSIVE_MINIMUM,
+  SCHEMA_KEYWORD_ID,
+  SCHEMA_KEYWORD_IF,
+  SCHEMA_KEYWORD_ITEMS,
+  SCHEMA_KEYWORD_LEGACY_ID,
+  SCHEMA_KEYWORD_MAX_LENGTH,
+  SCHEMA_KEYWORD_MAXIMUM,
+  SCHEMA_KEYWORD_MIN_LENGTH,
+  SCHEMA_KEYWORD_MINIMUM,
+  SCHEMA_KEYWORD_MULTIPLE_OF,
+  SCHEMA_KEYWORD_ONE_OF,
+  SCHEMA_KEYWORD_PATTERN,
+  SCHEMA_KEYWORD_PREFIX_ITEMS,
+  SCHEMA_KEYWORD_PROPERTIES,
+  SCHEMA_KEYWORD_READ_ONLY,
+  SCHEMA_KEYWORD_REFERENCE,
+  SCHEMA_KEYWORD_REQUIRED,
+  SCHEMA_KEYWORD_THEN,
+  SCHEMA_KEYWORD_TYPE,
+} from '@/schema-form/core/engine/constants/schemaKeywords';
+
 import { ownedSchemaValues } from '../../../../utils/cache/valueMemos';
 import type { PropertyDeclaration } from '../../../types/node';
 import type { EffectiveSchemaFields } from '../../types/state';
@@ -10,17 +54,46 @@ type Schema = Record<string, unknown>;
 
 /** Schema attributes governed by structure, conjunction, or a separate rule. */
 const structural = new Set([
-  '$ref', '$defs', 'definitions', '$schema', '$id', 'id', 'type', 'nullable',
-  'properties', 'items', 'prefixItems', 'additionalItems', 'allOf', 'anyOf',
-  'oneOf', 'if', 'then', 'else', 'required', 'readOnly', 'pattern',
-  'multipleOf', 'enum', 'const', 'minimum', 'maximum', 'exclusiveMinimum', 'exclusiveMaximum', 'minLength', 'maxLength',
-  'minItems', 'maxItems', 'minProperties', 'maxProperties',
+  SCHEMA_KEYWORD_REFERENCE,
+  '$defs',
+  'definitions',
+  SCHEMA_KEYWORD_SCHEMA,
+  SCHEMA_KEYWORD_ID,
+  SCHEMA_KEYWORD_LEGACY_ID,
+  SCHEMA_KEYWORD_TYPE,
+  SCHEMA_KEYWORD_NULLABLE,
+  SCHEMA_KEYWORD_PROPERTIES,
+  SCHEMA_KEYWORD_ITEMS,
+  SCHEMA_KEYWORD_PREFIX_ITEMS,
+  SCHEMA_KEYWORD_ADDITIONAL_ITEMS,
+  SCHEMA_KEYWORD_ALL_OF,
+  SCHEMA_KEYWORD_ANY_OF,
+  SCHEMA_KEYWORD_ONE_OF,
+  SCHEMA_KEYWORD_IF,
+  SCHEMA_KEYWORD_THEN,
+  SCHEMA_KEYWORD_ELSE,
+  SCHEMA_KEYWORD_REQUIRED,
+  SCHEMA_KEYWORD_READ_ONLY,
+  SCHEMA_KEYWORD_PATTERN,
+  SCHEMA_KEYWORD_MULTIPLE_OF,
+  SCHEMA_KEYWORD_ENUM,
+  SCHEMA_KEYWORD_CONST,
+  SCHEMA_KEYWORD_MINIMUM,
+  SCHEMA_KEYWORD_MAXIMUM,
+  SCHEMA_KEYWORD_EXCLUSIVE_MINIMUM,
+  SCHEMA_KEYWORD_EXCLUSIVE_MAXIMUM,
+  SCHEMA_KEYWORD_MIN_LENGTH,
+  SCHEMA_KEYWORD_MAX_LENGTH,
+  SCHEMA_KEYWORD_MIN_ITEMS,
+  SCHEMA_KEYWORD_MAX_ITEMS,
+  SCHEMA_KEYWORD_MIN_PROPERTIES,
+  SCHEMA_KEYWORD_MAX_PROPERTIES,
 ]);
 
 /** Control attributes governed by accumulation or a separate rule. */
 const excludedControls = new Set<string>();
 /** Groups merged independently from their enclosing schema. */
-const hintGroups = new Set(['controls', 'options', 'presentation']);
+const hintGroups = new Set([SCHEMA_GROUP.controls, SCHEMA_GROUP.options, SCHEMA_GROUP.presentation]);
 /** Options governed by independent rules. */
 const excludedOptions = new Set(['terminal', 'virtual']);
 /** Presentation keys have no competing reduction. */
@@ -41,17 +114,17 @@ export function applyReferenceSettingHints(
   const before = authored.flatMap(declaration => typeof declaration.schema === 'object' ? [declaration.schema] : []);
   const after = ordered.flatMap(declaration => typeof declaration.schema === 'object' ? [declaration.schema] : []);
   applyChangedKeys(current, before, after, structural, hintGroups);
-  for (const group of ['controls', 'options', 'presentation'] as const) {
+  for (const group of [SCHEMA_GROUP.controls, SCHEMA_GROUP.options, SCHEMA_GROUP.presentation] as const) {
     const original = current[group];
     const changed = isPlainObject<Schema>(original) ? { ...original } : {};
     const sources = (declarations: readonly PropertyDeclaration[]) => declarations.flatMap(({ schema, scope }) => {
       if (typeof schema !== 'object' || !isPlainObject<Schema>(schema[group])) return [];
-      if (group !== 'controls') return [schema[group]];
-      return scope === 'node' && hasOwnProperty(schema[group], 'default') ? [{ default: schema[group].default }] : [];
+      if (group !== SCHEMA_GROUP.controls) return [schema[group]];
+      return scope === DECLARATION_SCOPE_NODE && hasOwnProperty(schema[group], CONTROL_KEY.default) ? [{ default: schema[group].default }] : [];
     });
-    const excluded = group === 'controls' ? excludedControls : group === 'options' ? excludedOptions : excludedPresentation;
-    if (applyChangedKeys(changed, sources(authored), sources(ordered), excluded, undefined, group === 'options')) {
-      if (group === 'controls' && !Object.keys(changed).length) delete current.controls;
+    const excluded = group === SCHEMA_GROUP.controls ? excludedControls : group === SCHEMA_GROUP.options ? excludedOptions : excludedPresentation;
+    if (applyChangedKeys(changed, sources(authored), sources(ordered), excluded, undefined, group === SCHEMA_GROUP.options)) {
+      if (group === SCHEMA_GROUP.controls && !Object.keys(changed).length) delete current.controls;
       else {
         ownedSchemaValues.add(changed);
         Object.assign(current, { [group]: changed });

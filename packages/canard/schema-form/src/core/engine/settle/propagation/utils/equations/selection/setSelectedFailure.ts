@@ -1,3 +1,7 @@
+import {
+  OPERATION_REPORT_FAILURE,
+} from '@/schema-form/core/engine/settle/constants/outcome';
+
 import { markReportSource } from '../../reports/markReportSource';
 import type { ExpressionInput } from '../../../../types/engineContract/formInput';
 import type { Form } from '../../../types/form';
@@ -20,5 +24,5 @@ export function setSelectedFailure(form: Form, id: number, expression: Expressio
   const entries = existing ?? new Map();
   entries.set(expression, result.cause);
   (form.selectedFailures ??= new Map()).set(id, entries);
-  markReportSource(form, 'failure');
+  markReportSource(form, OPERATION_REPORT_FAILURE);
 }

@@ -1,10 +1,23 @@
+import {
+  NODE_STRATEGY_TERMINAL,
+} from '@/schema-form/constants/fieldNodeStrategies';
+import {
+  STRATEGY_CAPABILITY_SWITCHABLE,
+} from '@/schema-form/core/engine/blueprint/buildNodes/constants/strategyCapability';
+
+import {
+  DECLARATION_CONTEXT_CONJUNCTION,
+  DECLARATION_CONTEXT_DECLARATION,
+  DECLARATION_ROLE_OVERLAY,
+} from '@/schema-form/core/engine/constants/declaration';
+
 import { isTypelessDeclaration } from '../../../../utils/nodeIdentity/isTypelessDeclaration';
 import type { BlueprintNode, StrategyCapability } from '../../../types/node';
 import { readStrategyGates } from './readStrategyCapability/readStrategyGates';
 
 /** A template can offer more than one behavior when a different type row is selected. */
 const SWITCHABLE = Object.freeze({
-  kind: 'switchable',
+  kind: STRATEGY_CAPABILITY_SWITCHABLE,
 } satisfies StrategyCapability);
 
 /**
@@ -25,7 +38,7 @@ export function readTemplateStrategyCapability(
       declaration.isValidationOnly ||
       declaration.ownTypes === undefined ||
       isTypelessDeclaration(declaration) ||
-      (declaration.context === 'declaration' && declaration.role === 'overlay')
+      (declaration.context === DECLARATION_CONTEXT_DECLARATION && declaration.role === DECLARATION_ROLE_OVERLAY)
     )
       continue;
     const gates = readStrategyGates(declaration.gates);
@@ -39,8 +52,8 @@ export function readTemplateStrategyCapability(
     const capability =
       rows.get(declaration.id)?.strategyCapability ?? strategyCapability;
     range = combine(range, capability);
-    if (range.kind === 'switchable') return range;
-    if (declaration.context === 'conjunction') {
+    if (range.kind === STRATEGY_CAPABILITY_SWITCHABLE) return range;
+    if (declaration.context === DECLARATION_CONTEXT_CONJUNCTION) {
       if (gates.size === 0) return range;
       prior.push(gates);
     }
@@ -55,5 +68,5 @@ function combine(
 ): StrategyCapability {
   if (!left) return right;
   if (left.kind !== right.kind) return SWITCHABLE;
-  return left.kind === 'terminal' && left.requiresSoleLayout ? left : right;
+  return left.kind === NODE_STRATEGY_TERMINAL && left.requiresSoleLayout ? left : right;
 }

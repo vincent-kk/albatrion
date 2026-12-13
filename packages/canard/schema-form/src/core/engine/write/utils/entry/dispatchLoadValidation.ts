@@ -1,4 +1,7 @@
 import { BIT_MASK_NONE } from '@/schema-form/constants/bitmask';
+import {
+  VALIDATION_FAILURE_CODE_KEY,
+} from '@/schema-form/core/engine/constants/validationDestination';
 
 import { FormErrorCode } from '../../../../../errors';
 import type { FieldNodeRecord } from '../../../record';
@@ -41,7 +44,7 @@ export const dispatchLoadValidation = <Self extends FieldNodeRecord<Self>>(
     if (
       failure !== null &&
       typeof failure === 'object' &&
-      'code' in failure &&
+      VALIDATION_FAILURE_CODE_KEY in failure &&
       failure.code === FormErrorCode.ValidatorCompileFailed
     )
       failValidationCompile(root, failure);

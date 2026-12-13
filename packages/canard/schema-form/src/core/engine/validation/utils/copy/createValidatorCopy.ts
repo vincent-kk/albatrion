@@ -2,6 +2,8 @@ import { isArray } from '@winglet/common-utils/filter';
 
 import type { Dictionary } from '@aileron/declare';
 
+import { SCHEMA_TYPE_ARRAY } from '@/schema-form/constants/jsonSchemaTypes';
+
 import type { BlueprintSchema } from '../../../blueprint';
 import { SCHEMA_GROUP } from '../../../constants/schemaGroup';
 import {
@@ -9,6 +11,11 @@ import {
   SCHEMA_MAP_KEYWORDS,
   SCHEMA_SINGLE_KEYWORDS,
 } from '../../../constants/schemaKeywords';
+import {
+  VALIDATOR_COPY_KIND_DATA,
+  VALIDATOR_COPY_KIND_MAP,
+  VALIDATOR_COPY_KIND_SCHEMA,
+} from '../../constants/validatorCopy';
 
 /** Form groups are excluded together without maintaining a second vocabulary. */
 const FORM_GROUP_KEYS: readonly string[] = Object.values(SCHEMA_GROUP);
@@ -42,26 +49,31 @@ export const createValidatorCopy = (
     source: object;
     target: object;
     kind: 'schema' | 'map' | 'array' | 'data';
-  }[] = [{ source: authored, target: copy, kind: 'schema' }];
+  }[] = [{ source: authored, target: copy, kind: VALIDATOR_COPY_KIND_SCHEMA }];
   while (pending.length) {
     const current = pending.pop();
     if (!current) continue;
     for (const [key, value] of Object.entries(current.source)) {
-      if (current.kind === 'schema' && FORM_GROUP_KEYS.includes(key)) continue;
+      if (
+        current.kind === VALIDATOR_COPY_KIND_SCHEMA &&
+        FORM_GROUP_KEYS.includes(key)
+      )
+        continue;
       const childKind =
-        current.kind === 'schema'
+        current.kind === VALIDATOR_COPY_KIND_SCHEMA
           ? SCHEMA_KEYS.has(key)
             ? isArray(value)
-              ? 'array'
-              : 'schema'
+              ? SCHEMA_TYPE_ARRAY
+              : VALIDATOR_COPY_KIND_SCHEMA
             : SCHEMA_MAP_KEYS.has(key)
-              ? 'map'
+              ? VALIDATOR_COPY_KIND_MAP
               : SCHEMA_ARRAY_KEYS.has(key)
-                ? 'array'
-                : 'data'
-          : current.kind === 'map' || current.kind === 'array'
-            ? 'schema'
-            : 'data';
+                ? SCHEMA_TYPE_ARRAY
+                : VALIDATOR_COPY_KIND_DATA
+          : current.kind === VALIDATOR_COPY_KIND_MAP ||
+              current.kind === SCHEMA_TYPE_ARRAY
+            ? VALIDATOR_COPY_KIND_SCHEMA
+            : VALIDATOR_COPY_KIND_DATA;
       if (value === null || typeof value !== 'object') {
         Object.defineProperty(current.target, key, {
           value,

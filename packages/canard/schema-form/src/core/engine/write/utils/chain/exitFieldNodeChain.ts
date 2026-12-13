@@ -1,5 +1,10 @@
 import { isArray } from '@winglet/common-utils/filter';
 
+import { FORM_ERROR_ORIGIN_WRITE } from '@/schema-form/constants/formError';
+import {
+  CHAIN_OCCURRENCE_RECORD,
+} from '@/schema-form/core/engine/constants/chain';
+
 import { SchemaFormError } from '../../../../../errors';
 import { FormErrorCode } from '../../../../../errors';
 import type { PendingFormErrorRecord } from '../../../../../errors';
@@ -63,7 +68,7 @@ export const exitFieldNodeChain = <Self extends FieldNodeRecord<Self>>(
     flushQueuedEvents(
       resolveFieldNodeChainRoot(root, passed),
       true,
-      runtime.chainOrigin ?? 'write',
+      runtime.chainOrigin ?? FORM_ERROR_ORIGIN_WRITE,
     );
     root = resolveFieldNodeChainRoot(root, passed);
     runtime = root.runtime;
@@ -80,7 +85,7 @@ export const exitFieldNodeChain = <Self extends FieldNodeRecord<Self>>(
         ) {
           const item = occurrences[index];
 
-          if (item.kind === 'record' && item.record === record) {
+          if (item.kind === CHAIN_OCCURRENCE_RECORD && item.record === record) {
             hasWarningOccurrence = true;
             break;
           }
@@ -202,7 +207,7 @@ export const exitFieldNodeChain = <Self extends FieldNodeRecord<Self>>(
   if (enclosing) {
     enclosing.errors.push(...errors);
     for (const record of pending)
-      enclosing.occurrences.push({ kind: 'record', record });
+      enclosing.occurrences.push({ kind: CHAIN_OCCURRENCE_RECORD, record });
     enclosing.occurrences.push(...occurrences);
     return;
   }
@@ -215,14 +220,14 @@ export const exitFieldNodeChain = <Self extends FieldNodeRecord<Self>>(
       collectChainRecords(
         pending,
         occurrences,
-        runtime.chainOrigin ?? 'write',
+        runtime.chainOrigin ?? FORM_ERROR_ORIGIN_WRITE,
       );
       handlerErrors = deliverChainRecords(
         runtime,
         pending,
         original,
         true,
-        runtime.chainOrigin ?? 'write',
+        runtime.chainOrigin ?? FORM_ERROR_ORIGIN_WRITE,
       );
     } catch (error) {
       reportingFailure = abortFieldNodeChain(runtime, error, errors);

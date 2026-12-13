@@ -6,8 +6,19 @@ import { useHandle } from '@winglet/react-utils/hook';
 
 import { interpretFieldNodeDraft } from '@/schema-form/core';
 import type { FieldInputProps } from '@/schema-form/types';
+import {
+  SCHEMA_TYPE_BOOLEAN,
+  SCHEMA_TYPE_INTEGER,
+  SCHEMA_TYPE_NUMBER,
+  SCHEMA_TYPE_STRING,
+} from '@/schema-form/constants/jsonSchemaTypes';
+import { EMPTY_STRING } from '@/schema-form/constants/textDelimiters';
 
 import { FieldInputString } from '../../FieldInputString';
+import {
+  UNION_DRAFT_STATE_NONE,
+  UNION_DRAFT_STATE_PENDING,
+} from '../constants/unionDraft';
 import { readUnionDisplay } from '../utils/readUnionDisplay';
 
 /** Wrap the string fallback with a local draft interpreted only against live union types. */
@@ -39,10 +50,10 @@ export const UnionDraft = (props: FieldInputProps): ReactElement => {
       const kind = effectiveTypes[index];
 
       if (
-        kind === 'string' ||
-        kind === 'number' ||
-        kind === 'integer' ||
-        kind === 'boolean'
+        kind === SCHEMA_TYPE_STRING ||
+        kind === SCHEMA_TYPE_NUMBER ||
+        kind === SCHEMA_TYPE_INTEGER ||
+        kind === SCHEMA_TYPE_BOOLEAN
       ) {
         editable = true;
         break;
@@ -51,14 +62,16 @@ export const UnionDraft = (props: FieldInputProps): ReactElement => {
   }
 
   const [text, setText] = useState(display.text);
-  const draft = useRef<'none' | 'pending' | 'sent'>('none');
+  const draft = useRef<
+    typeof UNION_DRAFT_STATE_NONE | typeof UNION_DRAFT_STATE_PENDING | 'sent'
+  >(UNION_DRAFT_STATE_NONE);
   const composing = useRef(false);
   const editDraft = useHandle((next: string) => {
     setText(next);
-    draft.current = 'pending';
+    draft.current = UNION_DRAFT_STATE_PENDING;
     if (composing.current || !editable || props.readOnly || props.disabled)
       return;
-    const source = next === '' ? undefined : next;
+    const source = next === EMPTY_STRING ? undefined : next;
     if (!interpretFieldNodeDraft(node, source).isMember) return;
     draft.current = 'sent';
     props.onChange(source);
@@ -67,7 +80,7 @@ export const UnionDraft = (props: FieldInputProps): ReactElement => {
     editDraft(event.target.value),
   );
   useEffect(() => {
-    if (draft.current === 'none') setText(display.text);
+    if (draft.current === UNION_DRAFT_STATE_NONE) setText(display.text);
   }, [display.text]);
   const invalid = misfit || display.invalid;
   return (
@@ -88,8 +101,9 @@ export const UnionDraft = (props: FieldInputProps): ReactElement => {
           editDraft(event.currentTarget.value);
         },
         onBlur: () => {
-          if (composing.current || draft.current !== 'pending') return;
-          draft.current = 'none';
+          if (composing.current || draft.current !== UNION_DRAFT_STATE_PENDING)
+            return;
+          draft.current = UNION_DRAFT_STATE_NONE;
           setText(readUnionDisplay(node.value, nullable).text);
         },
       }}

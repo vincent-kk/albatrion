@@ -1,3 +1,7 @@
+import {
+  ARRAY_METHOD_INSERT,
+} from '@/schema-form/core/engine/constants/arrayMethod';
+
 import { commit } from '../../../commit';
 import { CYCLIC } from '../../../constants/cyclic';
 import { ARRAY } from '../../../constants/occurrenceKinds';
@@ -40,7 +44,7 @@ export function insertItem(
 ): number | null {
   form.verbRefusal = null;
   if (form.kind[array] !== ARRAY) {
-    editTerminalList(form, array, 'insert', (list) =>
+    editTerminalList(form, array, ARRAY_METHOD_INSERT, (list) =>
       index >= 0 && index <= list.length
         ? [...list.slice(0, index), value, ...list.slice(index)]
         : null,

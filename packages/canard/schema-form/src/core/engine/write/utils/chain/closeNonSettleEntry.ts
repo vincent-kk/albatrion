@@ -1,3 +1,5 @@
+import { FORM_ERROR_ORIGIN_WRITE } from '@/schema-form/constants/formError';
+
 import type { FieldNodeRecord } from '../../../record';
 import { flushQueuedEvents } from './flushQueuedEvents';
 import { openVisitBatch } from './openVisitBatch';
@@ -16,7 +18,7 @@ export const closeNonSettleEntry = <Self extends FieldNodeRecord<Self>>(
   const runtime = node.rootNode.runtime;
   if (runtime.entryDepth) return;
   if (!runtime.visitDepth)
-    return flushQueuedEvents(node.rootNode, true, 'write');
-  startFieldNodeChain(node.rootNode, 'write');
+    return flushQueuedEvents(node.rootNode, true, FORM_ERROR_ORIGIN_WRITE);
+  startFieldNodeChain(node.rootNode, FORM_ERROR_ORIGIN_WRITE);
   openVisitBatch(node);
 };

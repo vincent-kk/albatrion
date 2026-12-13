@@ -1,3 +1,10 @@
+import {
+  EQUALITY_OPERATOR_LOGICAL_OR,
+  EQUALITY_OPERATOR_STRICT_EQUALS,
+  EQUALITY_TOKEN_LITERAL,
+  EQUALITY_TOKEN_REFERENCE,
+} from '@/schema-form/core/engine/blueprint/compileBlueprintExpressions/recognizeEqualityExpression/constants/equalityTokens';
+
 import type {
   BlueprintExpression,
   EqualityLiteral,
@@ -49,12 +56,18 @@ export const recognizeEqualityExpression = (
   const literals: EqualityLiteral[] = [];
   while (pending.length) {
     const node = pending.pop()!;
-    if (node.kind === '||') {
+    if (node.kind === EQUALITY_OPERATOR_LOGICAL_OR) {
       pending.push(node.right, node.left);
-    } else if (node.kind === '===') {
-      if (node.left.kind === 'reference' && node.right.kind === 'literal')
+    } else if (node.kind === EQUALITY_OPERATOR_STRICT_EQUALS) {
+      if (
+        node.left.kind === EQUALITY_TOKEN_REFERENCE &&
+        node.right.kind === EQUALITY_TOKEN_LITERAL
+      )
         literals.push(node.right.value);
-      else if (node.right.kind === 'reference' && node.left.kind === 'literal')
+      else if (
+        node.right.kind === EQUALITY_TOKEN_REFERENCE &&
+        node.left.kind === EQUALITY_TOKEN_LITERAL
+      )
         literals.push(node.left.value);
       else return;
     } else return;

@@ -3,6 +3,8 @@ import { hasOwnProperty } from '@winglet/common-utils/lib';
 import type { Fn } from '@aileron/declare';
 
 import { appendSegment } from '@/schema-form/helpers/jsonPointer';
+import { FORM_ERROR_LEVEL_WARNING } from '@/schema-form/constants/formError';
+import { SCHEMA_GROUP } from '@/schema-form/core/engine/constants/schemaGroup';
 
 import { FormWarningCode } from '../../../../../errors';
 import { CONTROL_KEY } from '../../../constants/controlKey';
@@ -24,12 +26,12 @@ export const collectInactiveValueWarnings = (
   if (!controls) return;
   if (
     hasOwnProperty(controls, CONTROL_KEY.inactiveValue) &&
-    Reflect.get(controls, 'unsetOnInactive') === true
+    Reflect.get(controls, CONTROL_KEY.unsetOnInactive) === true
   )
     emit({
       code: FormWarningCode.InactiveValueWithUnsetOnInactive,
-      level: 'warning',
-      schemaPath: appendSegment(schemaPath, 'controls'),
+      level: FORM_ERROR_LEVEL_WARNING,
+      schemaPath: appendSegment(schemaPath, SCHEMA_GROUP.controls),
       details: {},
     });
   const fields = controls.fields;
@@ -40,7 +42,7 @@ export const collectInactiveValueWarnings = (
     collectInactiveValueWarnings(
       field.controls,
       appendSegment(
-        appendSegment(appendSegment(schemaPath, 'controls'), 'fields'),
+        appendSegment(appendSegment(schemaPath, SCHEMA_GROUP.controls), CONTROL_KEY.fields),
         index,
       ),
       emit,

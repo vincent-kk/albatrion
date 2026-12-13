@@ -1,3 +1,7 @@
+import {
+  FIELD_RECORD_RUNTIME,
+} from '@/schema-form/core/engine/constants/fieldRecordProperty';
+
 import { FormErrorCode, SchemaFormError } from '../../../../../errors';
 import { FieldNodeRevisionLedger } from '../../../record';
 import type { FieldNodeDelivery, FieldNodeRecord } from '../../../record';
@@ -24,7 +28,7 @@ const isQueuedNode = <Self extends FieldNodeRecord<Self>>(
 ): candidate is Self =>
   candidate !== null &&
   typeof candidate === 'object' &&
-  Reflect.get(candidate, 'runtime') === runtime &&
+  Reflect.get(candidate, FIELD_RECORD_RUNTIME) === runtime &&
   Reflect.get(candidate, 'isDetached') === false;
 
 /**

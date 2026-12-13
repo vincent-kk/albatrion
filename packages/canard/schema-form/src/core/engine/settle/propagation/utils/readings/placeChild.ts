@@ -1,3 +1,5 @@
+import { EMPTY_STRING } from '@/schema-form/constants/textDelimiters';
+
 import { ARRAY, VIRTUAL } from '../../constants/occurrenceKinds';
 import type { Form } from '../../types/form';
 import { isEmptyOutput } from '../values/isEmptyOutput';
@@ -16,6 +18,6 @@ export function placeChild(form: Form, child: number, read?: (child: number) => 
   if (form.kind[child] === VIRTUAL) return undefined;
   const childValue = read ? read(child) : form.solved[child];
   if (form.kind[form.parent[child]] === ARRAY)
-    return childValue !== undefined && childValue !== '' ? childValue : readPlaceholder(form.template[child].ntype[form.local[child]]);
-  return childValue === '' || (typeof childValue === 'object' && childValue !== null && isEmptyOutput(childValue)) ? undefined : childValue;
+    return childValue !== undefined && childValue !== EMPTY_STRING ? childValue : readPlaceholder(form.template[child].ntype[form.local[child]]);
+  return childValue === EMPTY_STRING || (typeof childValue === 'object' && childValue !== null && isEmptyOutput(childValue)) ? undefined : childValue;
 }

@@ -1,4 +1,7 @@
 import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
+import {
+  OPERATION_KIND_LOAD,
+} from '@/schema-form/core/engine/settle/constants/operation';
 
 import type { OperationInput } from '../../../../../types/engineContract/formEngine';
 import type { Touch } from '../../../../../types/engineContract/operationOutcome';
@@ -6,6 +9,7 @@ import { EMPTY_LIST } from '../../../../constants/empty';
 import { createForm } from '../../../../operation';
 import type { EngineState } from '../../../../types/engineState';
 import type { OperationScope } from '../../../../types/operationScope';
+import { ENTERING_KIND_ARRIVAL } from '../../../constants/operationScope';
 import { appendOperationReports } from './appendOperationReports';
 import { admitSubtree } from './lifetimes/admitSubtree';
 import { appendInjectionTouches } from './touches/appendInjectionTouches';
@@ -25,7 +29,7 @@ export function mountForm(
   input: OperationInput,
   manual: boolean,
 ): OperationScope {
-  if (input.kind !== 'load')
+  if (input.kind !== OPERATION_KIND_LOAD)
     throw new Error(
       'unsupported: a first operation with no state (the engine allocates one)',
     );
@@ -47,7 +51,7 @@ export function mountForm(
   appendInjectionTouches(form, -1, touches);
   return {
     candidates: admitted,
-    entering: 'arrival',
+    entering: ENTERING_KIND_ARRIVAL,
     loadScope: 0,
     target: 0,
     isWrite: false,

@@ -1,4 +1,9 @@
 import { FormErrorCode, SchemaFormError } from '@/schema-form/errors';
+import {
+  BUDGET_CAUSE_LOOP,
+  BUDGET_PHASE_MATERIALIZE,
+  OPERATION_REPORT_BUDGET,
+} from '@/schema-form/core/engine/settle/constants/outcome';
 
 import type { FieldNodeRecord, Publication } from '../../../../../record';
 import type { Report } from '../../../../types/engineContract/operationOutcome';
@@ -15,11 +20,11 @@ export function publishBudgetFailure<Self extends FieldNodeRecord<Self>>(report:
   const { participants, phase, cause } = report;
   const path = delivery.target.path;
   const declarations = participants.map(({ kind, ...declaration }) => declaration);
-  const details = { path, phase, cause, members: phase === 'materialize' ? declarations : declarations.map(({ path: at }) => ({ path: at })),
-    declarations, ...(cause === 'loop' && {
+  const details = { path, phase, cause, members: phase === BUDGET_PHASE_MATERIALIZE ? declarations : declarations.map(({ path: at }) => ({ path: at })),
+    declarations, ...(cause === BUDGET_CAUSE_LOOP && {
       participants: participants.map(({ kind, path: at, schemaPath }) => ({ kind, path: at, schemaPath })),
     }) };
-  appendPublicationFailure(delivery, new SchemaFormError(FormErrorCode.BudgetExceeded, `Settlement budget exceeded at ${path}`, details), 'budget');
+  appendPublicationFailure(delivery, new SchemaFormError(FormErrorCode.BudgetExceeded, `Settlement budget exceeded at ${path}`, details), OPERATION_REPORT_BUDGET);
   delivery.exceededBudget = phase;
   if (report.iterations !== undefined) delivery.iterations = report.iterations;
 }

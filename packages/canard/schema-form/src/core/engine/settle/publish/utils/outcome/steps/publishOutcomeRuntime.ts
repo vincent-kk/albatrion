@@ -1,3 +1,8 @@
+import {
+  LOAD_SCOPE_MOUNT,
+  OPERATION_KIND_LOAD,
+} from '@/schema-form/core/engine/settle/constants/operation';
+
 import type { FieldNodeRecord } from '../../../../../record';
 import type { OutcomeScope } from '../../../types/outcomeScope';
 import { publishInactiveRoot } from '../utils/publishInactiveRoot';
@@ -9,7 +14,7 @@ import { publishRuntimeFacts } from '../utils/publishRuntimeFacts';
  * @param scope - The outcome's publication scope; `commitNumber` is set.
  */
 export function publishOutcomeRuntime<Self extends FieldNodeRecord<Self>>(scope: OutcomeScope<Self>): void {
-  if (scope.input.kind === 'load' && scope.input.scope === 'mount' && scope.outcome.arrivals.length === 0 && !scope.engine.read(scope.engine.rootRef))
+  if (scope.input.kind === OPERATION_KIND_LOAD && scope.input.scope === LOAD_SCOPE_MOUNT && scope.outcome.arrivals.length === 0 && !scope.engine.read(scope.engine.rootRef))
     publishInactiveRoot(scope.delivery.root, scope.delivery);
   scope.commitNumber = publishRuntimeFacts(scope.target.rootNode, scope.engine.context, scope.delivery);
 }

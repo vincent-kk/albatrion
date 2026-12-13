@@ -1,4 +1,18 @@
 import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
+import {
+  CLOSE_BRACE,
+  EMPTY_STRING,
+  OPEN_BRACE,
+} from '@/schema-form/constants/textDelimiters';
+import {
+  EXPRESSION_ASTERISK,
+  EXPRESSION_BACKSLASH,
+  EXPRESSION_BACKTICK,
+  EXPRESSION_DOUBLE_QUOTE,
+  EXPRESSION_PROPERTY_ACCESS_DOT,
+  EXPRESSION_SINGLE_QUOTE,
+  EXPRESSION_SLASH,
+} from '@/schema-form/core/engine/blueprint/constants/expressionSyntax';
 
 import { readSlashToken } from './readSlashToken';
 import { JSON_POINTER_PATH_STICKY_REGEX } from './regex';
@@ -30,48 +44,54 @@ export const replaceExpressionPaths = (
   replace: (path: string) => string,
 ): string => {
   const braces: number[] = [];
-  let output = '';
+  let output = EMPTY_STRING;
   let copied = 0;
-  let quote = '';
+  let quote = EMPTY_STRING;
   let isAfterValue = false;
   for (let index = 0; index < expression.length; index++) {
     const char = expression[index];
     if (quote) {
-      if (char === '\\') index++;
+      if (char === EXPRESSION_BACKSLASH) index++;
       else if (char === quote) {
-        quote = '';
+        quote = EMPTY_STRING;
         isAfterValue = true;
       } else if (
-        quote === '`' &&
+        quote === EXPRESSION_BACKTICK &&
         char === '$' &&
-        expression[index + 1] === '{'
+        expression[index + 1] === OPEN_BRACE
       ) {
         braces.push(0);
-        quote = '';
+        quote = EMPTY_STRING;
         isAfterValue = false;
         index++;
       }
       continue;
     }
-    if (char === '"' || char === "'" || char === '`') quote = char;
-    else if (braces.length && char === '{') {
+    if (
+      char === EXPRESSION_DOUBLE_QUOTE ||
+      char === EXPRESSION_SINGLE_QUOTE ||
+      char === EXPRESSION_BACKTICK
+    )
+      quote = char;
+    else if (braces.length && char === OPEN_BRACE) {
       braces[braces.length - 1]++;
       isAfterValue = false;
     } else if (
       braces.length &&
-      char === '}' &&
+      char === CLOSE_BRACE &&
       braces[braces.length - 1] === 0
     ) {
       braces.pop();
-      quote = '`';
+      quote = EXPRESSION_BACKTICK;
     } else {
       let path: string | undefined;
-      if (char === '/') {
+      if (char === EXPRESSION_SLASH) {
         const token = readSlashToken(expression, index, isAfterValue);
         if (typeof token === 'string') path = token;
         else if (token >= 0) {
           const next = expression[index + 1];
-          if (next !== '/' && next !== '*') isAfterValue = true;
+          if (next !== EXPRESSION_SLASH && next !== EXPRESSION_ASTERISK)
+            isAfterValue = true;
           index = token - 1;
           continue;
         }
@@ -95,7 +115,7 @@ export const replaceExpressionPaths = (
           continue;
         }
       }
-      if (braces.length && char === '}') braces[braces.length - 1]--;
+      if (braces.length && char === CLOSE_BRACE) braces[braces.length - 1]--;
       if (!WHITESPACE.test(char)) {
         if (IDENTIFIER_FLAGS[expression.charCodeAt(index)] & 2) {
           const start = index;
@@ -110,7 +130,7 @@ export const replaceExpressionPaths = (
             let previous = start - 1;
             while (previous >= 0 && WHITESPACE.test(expression[previous]))
               previous--;
-            isAfterValue = expression[previous] === '.';
+            isAfterValue = expression[previous] === EXPRESSION_PROPERTY_ACCESS_DOT;
           }
         } else isAfterValue = VALUE_END.test(char);
       }
@@ -127,7 +147,7 @@ export const replaceExpressionPaths = (
 const cutAtOpenBrace = (path: string): string => {
   let depth = 0;
   for (let index = 0; index < path.length; index++)
-    if (path[index] === '{') depth++;
-    else if (path[index] === '}' && depth-- === 0) return path.slice(0, index);
+    if (path[index] === OPEN_BRACE) depth++;
+    else if (path[index] === CLOSE_BRACE && depth-- === 0) return path.slice(0, index);
   return path;
 };

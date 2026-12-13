@@ -6,6 +6,7 @@ import { useHandle } from '@winglet/react-utils/hook';
 import type { Nullable } from '@aileron/declare';
 
 import type { FieldInputProps } from '@/schema-form/types';
+import { EMPTY_STRING } from '@/schema-form/constants/textDelimiters';
 
 import { readArrayItemTitleId } from '../../utils/readArrayItemTitleId';
 import { useBadInputHold } from './hooks/useBadInputHold';
@@ -39,7 +40,7 @@ export const FieldInputNumber = ({
     }
     releaseBadInput();
     onChange(
-      event.target.value === '' ? undefined : event.target.valueAsNumber,
+      event.target.value === EMPTY_STRING ? undefined : event.target.valueAsNumber,
     );
   });
   return (
@@ -59,7 +60,7 @@ export const FieldInputNumber = ({
             typeof value === 'number' &&
             Number.isFinite(value)
             ? value
-            : ''
+            : EMPTY_STRING
           : undefined
       }
       defaultValue={
@@ -76,8 +77,8 @@ export const FieldInputNumber = ({
           event.target.value =
             value == null ||
             (typeof value === 'number' && !Number.isFinite(value))
-              ? ''
-              : '' + value;
+              ? EMPTY_STRING
+              : EMPTY_STRING + value;
       }}
       style={style}
       className={className}

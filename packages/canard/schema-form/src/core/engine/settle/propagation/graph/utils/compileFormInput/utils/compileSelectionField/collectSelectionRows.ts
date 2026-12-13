@@ -1,6 +1,18 @@
+import { NODE_TYPE_VIRTUAL } from '@/schema-form/constants/fieldNodeTypes';
+
+import {
+  DECLARATION_CONTEXT_CONJUNCTION,
+  DECLARATION_ROLE_DECLARATION,
+} from '@/schema-form/core/engine/constants/declaration';
+
 import type { CompileUnit } from '../../../../../types/compileUnit';
 import type { ContributionInput, EdgeInput, Kind } from '../../../../../../types/engineContract/formInput';
 import { readSelectedType } from '../../../../../utils/selections/readSelectedType';
+import {
+  REFUSAL_NO_TYPE,
+  REFUSAL_RECURSIVE_REFERENCE,
+  REFUSAL_VIRTUAL_GROUP,
+} from '../../../../constants/compileRefusal';
 import { isReferenceEdge } from '../isReferenceEdge';
 import { readContributionFeature } from '../readContributionFeature';
 import { readKindBits } from '../readKindBits';
@@ -8,8 +20,8 @@ import { readKindBits } from '../readKindBits';
 /** Collect each reachable node type with the first candidate supplying its structural layout. */
 export function collectSelectionRows(unit: CompileUnit, edges: readonly EdgeInput[], parent: number, coordinates: Map<number, EdgeInput[]>): string | undefined {
   for (const edge of edges) {
-    if (edge.kind === 'virtual') return 'virtualGroup';
-    if (isReferenceEdge(unit, parent, edge)) return 'ref';
+    if (edge.kind === NODE_TYPE_VIRTUAL) return REFUSAL_VIRTUAL_GROUP;
+    if (isReferenceEdge(unit, parent, edge)) return REFUSAL_RECURSIVE_REFERENCE;
     const kinds: (readonly Kind[])[] = [];
     for (const contribution of edge.contributions) {
       const refusal = readContributionFeature(contribution, true, false, false, true);
@@ -26,13 +38,13 @@ export function collectSelectionRows(unit: CompileUnit, edges: readonly EdgeInpu
       coordinates.set(type, candidates);
     }
   }
-  return coordinates.size ? undefined : 'noType';
+  return coordinates.size ? undefined : REFUSAL_NO_TYPE;
 }
 
 /** Static kinds can win when a declaration supplies no typed conjunction along its own gate path. */
 function needsStaticKinds(contributions: readonly ContributionInput[]): boolean {
-  return contributions.some((choice) => choice.role === 'declaration' &&
-    !contributions.some((facet) => facet.kinds !== undefined && facet.declarationContext === 'conjunction' &&
+  return contributions.some((choice) => choice.role === DECLARATION_ROLE_DECLARATION &&
+    !contributions.some((facet) => facet.kinds !== undefined && facet.declarationContext === DECLARATION_CONTEXT_CONJUNCTION &&
       !facet.admissionOnly && facet.gates.every((gate) => choice.gates.some((other) =>
         other.schemaPath === gate.schemaPath && other.negated === gate.negated))));
 }

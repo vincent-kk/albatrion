@@ -7,6 +7,12 @@ import {
 
 import type { Blueprint, SchemaFragment } from '../../../blueprint';
 import type { FieldNodeRecord } from '../../../record';
+import {
+  BRANCH_ACTIVITY_OFF,
+  BRANCH_ACTIVITY_UNKNOWN,
+  FALSE_SCHEMA_KEYWORD,
+  READING_WALK_KIND_WALKED,
+} from '../../constants/schemaRouting';
 import type { ValidationIssue } from '../../types/issue';
 import { isReadingOff } from './isOffUnionBranchIssue/isReadingOff';
 import { readEvaluatedLocations } from './isOffUnionBranchIssue/readEvaluatedLocations';
@@ -62,7 +68,7 @@ export const isOffUnionBranchIssue = <Self extends FieldNodeRecord<Self>>(
   if (!candidates) return false;
   const index = readRouteIndex(blueprint);
   const restBases =
-    (keyword === 'false schema'
+    (keyword === FALSE_SCHEMA_KEYWORD
       ? index.positions.falseEnds.get(
           toRestKey(location, 0, location.length - 1),
         )
@@ -77,7 +83,7 @@ export const isOffUnionBranchIssue = <Self extends FieldNodeRecord<Self>>(
         tokens,
         keyword,
       );
-      if (walk.kind !== 'walked') return walk.kind;
+      if (walk.kind !== READING_WALK_KIND_WALKED) return walk.kind;
       return isReadingOff(
         base,
         walk.steps,
@@ -88,20 +94,20 @@ export const isOffUnionBranchIssue = <Self extends FieldNodeRecord<Self>>(
         isActive,
         isMissingChild ? node : null,
       )
-        ? 'off'
-        : 'unknown';
+        ? BRANCH_ACTIVITY_OFF
+        : BRANCH_ACTIVITY_UNKNOWN;
     };
     for (let start = 1; start <= location.length; start++)
       for (const base of index.chains.get(toRestKey(location, 0, start)) ??
         EMPTY_ARRAY) {
         const verdict = judge(base, start);
-        if (verdict === 'unknown') return false;
-        if (verdict === 'off') isRead = true;
+        if (verdict === BRANCH_ACTIVITY_UNKNOWN) return false;
+        if (verdict === BRANCH_ACTIVITY_OFF) isRead = true;
       }
     for (const base of restBases) {
       const verdict = judge(base, 0);
-      if (verdict === 'unknown') return false;
-      if (verdict === 'off') isRead = true;
+      if (verdict === BRANCH_ACTIVITY_UNKNOWN) return false;
+      if (verdict === BRANCH_ACTIVITY_OFF) isRead = true;
       else if (!base.isRootWithoutReference) break;
     }
   }

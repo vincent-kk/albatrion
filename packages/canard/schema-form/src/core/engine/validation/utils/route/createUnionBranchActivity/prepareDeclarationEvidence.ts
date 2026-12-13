@@ -2,6 +2,7 @@ import {
   JSONPointer as $,
   resolvePointer,
 } from '@/schema-form/helpers/jsonPointer';
+import { CONTROL_KEY } from '@/schema-form/core/engine/constants/controlKey';
 
 import type { Blueprint, PropertyDeclaration } from '../../../../blueprint';
 
@@ -36,7 +37,7 @@ export const prepareDeclarationEvidence = (
       bindings.push({
         distance: gate.hostEdges.length,
         schemaPath:
-          gate.kind === 'active'
+          gate.kind === CONTROL_KEY.active
             ? resolvePointer(
                 resolvePointer(gate.schemaPath, $.Parent),
                 $.Parent,

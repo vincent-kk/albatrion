@@ -2,6 +2,10 @@ import {
   FormWarningCode,
   type PendingFormErrorRecord,
 } from '@/schema-form/errors';
+import { FORM_ERROR_LEVEL_WARNING } from '@/schema-form/constants/formError';
+import {
+  CHAIN_OCCURRENCE_RECORD,
+} from '@/schema-form/core/engine/constants/chain';
 
 import {
   type FieldNodeRuntime,
@@ -22,14 +26,14 @@ export function queueWholeValueWarning<Self>(
   if (process.env.NODE_ENV === 'production') return;
   const code = FormWarningCode.NonJsonWholeValue;
   const record: PendingFormErrorRecord = {
-    level: 'warning',
+    level: FORM_ERROR_LEVEL_WARNING,
     code,
     path,
     message: `Whole value at ${path} contains non-JSON data`,
     details: { path, innerPaths },
   };
   if (runtime.chainOccurrences) {
-    runtime.chainOccurrences.push({ kind: 'record', record });
+    runtime.chainOccurrences.push({ kind: CHAIN_OCCURRENCE_RECORD, record });
     return;
   }
   const pending = runtime.pendingWarningRecords;

@@ -1,4 +1,5 @@
 import type { ContributionInput } from '../../types/engineContract/formInput';
+import { CONTRIBUTION_NOT_DESCRIBED_MESSAGE } from '../constants/errorMessages';
 import { contributionSources } from './sources/contributionSources';
 
 /**
@@ -13,7 +14,7 @@ export function readDeclarationIds(
 ): readonly number[] {
   return selections.map((selection) => {
     const source = contributionSources.get(selection);
-    if (!source) throw new Error('A contribution was not described by describeBlueprint');
+    if (!source) throw new Error(CONTRIBUTION_NOT_DESCRIBED_MESSAGE);
     return source.declaration.id;
   });
 }

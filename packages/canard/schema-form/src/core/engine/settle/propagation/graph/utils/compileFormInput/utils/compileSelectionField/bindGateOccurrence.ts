@@ -1,9 +1,16 @@
 import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
+import { GATE_KIND_IF } from '@/schema-form/core/constants/gateKind';
+import { CONTROL_KEY } from '@/schema-form/core/engine/constants/controlKey';
+import {
+  GUARD_CONDITION_KEY,
+} from '@/schema-form/core/engine/settle/constants/conditions';
 
 import type { GateInput } from '../../../../../../types/engineContract/formInput';
 import { GATE } from '../../../../../constants/occurrenceKinds';
 import type { CompileUnit } from '../../../../../types/compileUnit';
 import type { GateCoordinate } from '../../../../../types/selection';
+import { REFUSAL_DEPENDENCY } from '../../../../constants/compileRefusal';
+import { CONDITION_PROPERTY_KEY } from '../../../../constants/gateCondition';
 import { addOccurrence } from '../addOccurrence';
 import { bindConditionReads } from './bindConditionReads';
 import { bindGuardSource } from './bindGuardSource';
@@ -20,7 +27,7 @@ export function bindGateOccurrence(
   context: number,
 ): [CompileUnit, number] | string {
   const located = resolveGateHost(unit, field, definition.host.climbSteps);
-  if (!located) return 'dependency';
+  if (!located) return REFUSAL_DEPENDENCY;
   const [owner, host] = located;
   const reads = bindConditionReads(owner, definition, host, context);
   if (typeof reads === 'string') return reads;
@@ -94,10 +101,10 @@ export function bindGateOccurrence(
 /** The condition input retains the authored gate kind through its discriminant. */
 function describeGateDeclaration({ schemaPath, condition }: GateInput) {
   const kind =
-    'guarded' in condition
-      ? 'if'
-      : 'property' in condition
-        ? 'discriminator'
-        : 'active';
+    GUARD_CONDITION_KEY in condition
+      ? GATE_KIND_IF
+      : CONDITION_PROPERTY_KEY in condition
+        ? CONTROL_KEY.discriminator
+        : CONTROL_KEY.active;
   return { schemaPath, kind };
 }

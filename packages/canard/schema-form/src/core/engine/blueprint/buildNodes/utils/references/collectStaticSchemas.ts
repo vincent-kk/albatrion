@@ -2,6 +2,9 @@ import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
 import { isArray } from '@winglet/common-utils/filter';
 
 import { appendSegment } from '@/schema-form/helpers/jsonPointer';
+import {
+  SCHEMA_KEYWORD_ALL_OF,
+} from '@/schema-form/core/engine/constants/schemaKeywords';
 
 import type { AnalysisContext } from '../../../types/analysis';
 import type { BlueprintSchema } from '../../../types/schema';
@@ -56,7 +59,7 @@ export const collectStaticSchemas = (
           ...collectStaticSchemas(
             context,
             part,
-            appendSegment(appendSegment(schemaPath, 'allOf'), index),
+            appendSegment(appendSegment(schemaPath, SCHEMA_KEYWORD_ALL_OF), index),
             stack,
             cycle,
           ),

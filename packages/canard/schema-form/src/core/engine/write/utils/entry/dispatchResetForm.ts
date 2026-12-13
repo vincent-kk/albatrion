@@ -1,3 +1,5 @@
+import { FORM_ERROR_ORIGIN_LOAD } from '@/schema-form/constants/formError';
+
 import type { FieldNodeRecord } from '../../../record';
 import { settleFieldNodeFormReset } from '../../../settle';
 import { WriteOption } from '../../../types/value';
@@ -25,7 +27,7 @@ export const dispatchResetForm = <Self extends FieldNodeRecord<Self>>(
   option: WriteOption = WriteOption.Overwrite,
   settings: { deferValidation?: boolean } = NO_RESET_SETTINGS,
 ): void => {
-  if (!enterFieldNodeChain(root, 'load')) return;
+  if (!enterFieldNodeChain(root, FORM_ERROR_ORIGIN_LOAD)) return;
   clearWarningKeys(root.runtime);
   root.runtime.isValidationUnavailable = false;
   root.runtime.isValidationCompileReported = false;

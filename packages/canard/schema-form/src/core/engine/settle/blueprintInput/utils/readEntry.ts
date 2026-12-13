@@ -1,6 +1,7 @@
 import { getItemEntries } from '../../../blueprint';
 import type { BlueprintChildEntry } from '../../../blueprint';
 import type { EdgeInput } from '../../types/engineContract/formInput';
+import { EDGE_NOT_DESCRIBED_MESSAGE } from '../constants/errorMessages';
 import { edgeSources } from './sources/edgeSources';
 
 /**
@@ -19,7 +20,7 @@ import { edgeSources } from './sources/edgeSources';
  */
 export function readEntry(edge: EdgeInput, position?: number): BlueprintChildEntry | undefined {
   const source = edgeSources.get(edge);
-  if (!source) throw new Error('An edge was not described by describeBlueprint');
+  if (!source) throw new Error(EDGE_NOT_DESCRIBED_MESSAGE);
   const { host, node } = source;
   if (!host) return source.entry;
   if (position === undefined || !Number.isInteger(position) || position < 0) throw new Error('An item or prefix edge needs a position');

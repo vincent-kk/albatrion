@@ -1,6 +1,13 @@
 import { isArray, isPlainObject } from '@winglet/common-utils/filter';
 import { hasOwnProperty } from '@winglet/common-utils/lib';
 
+import {
+  SCHEMA_KEYWORD_ADDITIONAL_ITEMS,
+  SCHEMA_KEYWORD_ITEMS,
+  SCHEMA_KEYWORD_PREFIX_ITEMS,
+  SCHEMA_KEYWORD_PROPERTIES,
+} from '@/schema-form/core/engine/constants/schemaKeywords';
+
 /** Authored location of a structural child, relative to its owner. */
 interface StoredChildEdge {
   /** Schema found at the structural keyword. */
@@ -24,7 +31,7 @@ export function readStoredChildEdge(
   if (typeof part === 'string') {
     const { properties } = schema;
     if (isPlainObject(properties) && hasOwnProperty(properties, part))
-      return { schema: properties[part], keyword: 'properties', key: part };
+      return { schema: properties[part], keyword: SCHEMA_KEYWORD_PROPERTIES, key: part };
     return;
   }
   const legacy = schema.prefixItems === undefined && isArray(schema.items);
@@ -33,11 +40,11 @@ export function readStoredChildEdge(
     return part in prefix
       ? {
           schema: prefix[part],
-          keyword: legacy ? 'items' : 'prefixItems',
+          keyword: legacy ? SCHEMA_KEYWORD_ITEMS : SCHEMA_KEYWORD_PREFIX_ITEMS,
           key: part,
         }
       : undefined;
-  const keyword = legacy ? 'additionalItems' : 'items';
+  const keyword = legacy ? SCHEMA_KEYWORD_ADDITIONAL_ITEMS : SCHEMA_KEYWORD_ITEMS;
   const tail = schema[keyword];
   return isPlainObject(tail) ? { schema: tail, keyword } : undefined;
 }

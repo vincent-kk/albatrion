@@ -1,4 +1,9 @@
 import { appendSegment } from '@/schema-form/helpers/jsonPointer';
+import {
+  FAILURE_SUBJECT_RESOLVER,
+  OPERATION_REPORT_FAILURE,
+  OPERATION_REPORT_VALUE_REFUSED,
+} from '@/schema-form/core/engine/settle/constants/outcome';
 import type { CallbackSite, ResolverInput } from '../../../../../../types/engineContract/formEngine';
 import type { Form } from '../../../../../types/form';
 import { CYCLIC } from '../../../../../constants/cyclic';
@@ -28,10 +33,10 @@ export function resolveDeparture(state: EngineState, form: Form, ref: number, re
     try {
       state.resolvingForm = form;
       const value = copyOnEntry(resolver.resolve(copyValue(self.output), site), [], true);
-      if (value === CYCLIC) (form.inputReports ??= []).push({ kind: 'valueRefused', path });
+      if (value === CYCLIC) (form.inputReports ??= []).push({ kind: OPERATION_REPORT_VALUE_REFUSED, path });
       else if (value !== undefined) replacement = value;
     } catch (cause) {
-      (form.inputReports ??= []).push({ kind: 'failure', subject: 'resolver', host, schemaPath, cause });
+      (form.inputReports ??= []).push({ kind: OPERATION_REPORT_FAILURE, subject: FAILURE_SUBJECT_RESOLVER, host, schemaPath, cause });
     } finally {
       state.resolvingForm = undefined;
     }

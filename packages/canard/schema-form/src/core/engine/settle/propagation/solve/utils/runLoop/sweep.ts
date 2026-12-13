@@ -2,6 +2,10 @@ import { GATE } from '../../../constants/occurrenceKinds';
 import { THREW } from '../../../constants/threw';
 import type { Form } from '../../../types/form';
 import { isSameFact } from '../../../utils/values/isSameFact';
+import {
+  SWEEP_STATUS_EXHAUSTED,
+  SWEEP_STATUS_UNCHANGED,
+} from '../../constants/loopSweep';
 import { chargeTuple, type LoopCharges } from '../chargeTuple';
 import { decide } from '../decide';
 import { isStale } from '../isStale';
@@ -56,7 +60,7 @@ export function sweep(
     const graph = form.template[id];
     const coordinate = form.local[id];
     const consumed = graph.readConsumed![coordinate](form, id, graph, coordinate);
-    if (!chargeTuple(form, id, charges, idsIndex, consumed)) return 'exhausted';
+    if (!chargeTuple(form, id, charges, idsIndex, consumed)) return SWEEP_STATUS_EXHAUSTED;
     facts[idsIndex] = consumed;
     stale[idsIndex] = isStale(form, id, consumed);
     if (gate) {
@@ -73,5 +77,5 @@ export function sweep(
       changed = true;
     }
   }
-  return changed ? 'changed' : 'unchanged';
+  return changed ? 'changed' : SWEEP_STATUS_UNCHANGED;
 }

@@ -11,6 +11,23 @@ import {
   intersectMultipleOf,
   validateRange,
 } from '@/schema-form/helpers/schemaIntersection';
+import {
+  EFFECTIVE_SCHEMA_MODE_STATIC,
+} from '@/schema-form/core/engine/blueprint/constants/effectiveSchemaMode';
+import {
+  SCHEMA_KEYWORD_MAX_ITEMS,
+  SCHEMA_KEYWORD_MAX_PROPERTIES,
+  SCHEMA_KEYWORD_MIN_ITEMS,
+  SCHEMA_KEYWORD_MIN_PROPERTIES,
+} from '@/schema-form/core/engine/blueprint/effectiveSchema/constants/schemaKeywords';
+import {
+  SCHEMA_KEYWORD_EXCLUSIVE_MAXIMUM,
+  SCHEMA_KEYWORD_EXCLUSIVE_MINIMUM,
+  SCHEMA_KEYWORD_MAX_LENGTH,
+  SCHEMA_KEYWORD_MAXIMUM,
+  SCHEMA_KEYWORD_MIN_LENGTH,
+  SCHEMA_KEYWORD_MINIMUM,
+} from '@/schema-form/core/engine/constants/schemaKeywords';
 
 import { ownedSchemaValues } from '../../../../utils/cache/valueMemos';
 import type { EffectiveSchemaOptions } from '../../../types/effectiveSchema';
@@ -20,17 +37,17 @@ import { applyEnum } from './applyEnum';
 
 /** Bound keyword paired with its boolean exclusive counterpart. */
 const BOUND_KEYWORD_PAIRS = [
-  ['minimum', 'exclusiveMinimum'],
-  ['maximum', 'exclusiveMaximum'],
+  [SCHEMA_KEYWORD_MINIMUM, SCHEMA_KEYWORD_EXCLUSIVE_MINIMUM],
+  [SCHEMA_KEYWORD_MAXIMUM, SCHEMA_KEYWORD_EXCLUSIVE_MAXIMUM],
 ] as const;
 
 /** Paired monotone bounds; each pair is checked independently, never across keywords. */
 const RANGES = [
-  ['minimum', 'maximum'],
-  ['exclusiveMinimum', 'exclusiveMaximum'],
-  ['minLength', 'maxLength'],
-  ['minItems', 'maxItems'],
-  ['minProperties', 'maxProperties'],
+  [SCHEMA_KEYWORD_MINIMUM, SCHEMA_KEYWORD_MAXIMUM],
+  [SCHEMA_KEYWORD_EXCLUSIVE_MINIMUM, SCHEMA_KEYWORD_EXCLUSIVE_MAXIMUM],
+  [SCHEMA_KEYWORD_MIN_LENGTH, SCHEMA_KEYWORD_MAX_LENGTH],
+  [SCHEMA_KEYWORD_MIN_ITEMS, SCHEMA_KEYWORD_MAX_ITEMS],
+  [SCHEMA_KEYWORD_MIN_PROPERTIES, SCHEMA_KEYWORD_MAX_PROPERTIES],
 ] as const;
 
 /**
@@ -75,7 +92,7 @@ export const applyConstraintKeywords = (
     if (minimum !== undefined) target[lower] = minimum;
     if (maximum !== undefined) target[upper] = maximum;
     if (
-      options.mode === 'static' &&
+      options.mode === EFFECTIVE_SCHEMA_MODE_STATIC &&
       crossing &&
       validateRange(minimum, maximum) === EMPTY_INTERSECTION
     )
@@ -94,7 +111,7 @@ export const applyConstraintKeywords = (
   applyEnum(target, source.enum, schemaPath, options);
   const constant = intersectConst(target.const, source.const);
   if (constant === EMPTY_INTERSECTION) {
-    if (options.mode === 'static')
+    if (options.mode === EFFECTIVE_SCHEMA_MODE_STATIC)
       throwBlueprintError(
         FormErrorCode.ConflictingConstValues,
         schemaPath,

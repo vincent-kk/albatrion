@@ -13,6 +13,7 @@ import type {
   FieldInputTestFn,
   FieldInputTestObject,
 } from '@/schema-form/types';
+import { SCHEMA_TYPE_INTEGER } from '@/schema-form/constants/jsonSchemaTypes';
 
 import type { NormalizedFieldInputDefinition } from '../type';
 import { withFieldInputErrorBoundary } from './withFieldInputErrorBoundary';
@@ -59,7 +60,7 @@ export const normalizeFieldInputDefinitions = (
       const types: readonly unknown[] = isArray(test.type)
         ? test.type
         : [test.type];
-      if (types.includes('integer')) invalid.push('type:integer');
+      if (types.includes(SCHEMA_TYPE_INTEGER)) invalid.push('type:integer');
       if (invalid.length && process.env.NODE_ENV !== 'production')
         console.warn(FormWarningCode.FieldInputTestInvalid, {
           definition,

@@ -1,3 +1,5 @@
+import { NODE_TYPE_VIRTUAL } from '@/schema-form/constants/fieldNodeTypes';
+
 import type { FieldNodeRecord } from '../../../../record';
 import { readMountedLoadOriginal } from './readMountedLoadOriginal';
 import { readVirtualDefaultValue } from './readVirtualDefaultValue';
@@ -12,6 +14,6 @@ export const readFieldNodeDefaultValue = <Self extends FieldNodeRecord<Self>>(
   node: Self,
 ): unknown => {
   if (node.isDetached) return node.__detachedReads__?.defaultValue;
-  if (node.behavior.type === 'virtual') return readVirtualDefaultValue(node);
+  if (node.behavior.type === NODE_TYPE_VIRTUAL) return readVirtualDefaultValue(node);
   return readMountedLoadOriginal(node);
 };

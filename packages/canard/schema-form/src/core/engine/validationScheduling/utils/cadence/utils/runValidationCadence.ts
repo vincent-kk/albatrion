@@ -1,5 +1,9 @@
 import type { Fn } from '@aileron/declare';
 
+import {
+  CADENCE_PHASE_IDLE,
+  CADENCE_PHASE_WATCH,
+} from '../../../constants/cadenceState';
 import type { ValidationCadenceState } from '../../../types/validationCadence';
 import { scheduleValidationCadenceFrame } from './scheduleValidationCadenceFrame';
 
@@ -19,11 +23,11 @@ export const runValidationCadence = (
   state.cancelPending = undefined;
   const startedAt = state.now();
   state.isRequested = false;
-  state.phase = fallback ? 'idle' : 'watch';
+  state.phase = fallback ? CADENCE_PHASE_IDLE : CADENCE_PHASE_WATCH;
   try {
     if (state.run()) state.lastRun = startedAt;
   } finally {
-    if (!state.isCancelled && state.phase === 'watch')
+    if (!state.isCancelled && state.phase === CADENCE_PHASE_WATCH)
       scheduleValidationCadenceFrame(state, onFrame, onRun);
   }
 };

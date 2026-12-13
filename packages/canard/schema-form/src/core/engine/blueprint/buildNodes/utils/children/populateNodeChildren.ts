@@ -11,6 +11,29 @@ import {
   parsePointerSegments,
   rebasePointer,
 } from '@/schema-form/helpers/jsonPointer';
+import {
+  SCHEMA_TYPE_ARRAY,
+  SCHEMA_TYPE_NULL,
+  SCHEMA_TYPE_OBJECT,
+} from '@/schema-form/constants/jsonSchemaTypes';
+import { CONTROL_KEY } from '@/schema-form/core/engine/constants/controlKey';
+import {
+  DECLARATION_CONTEXT_CONJUNCTION,
+  DECLARATION_CONTEXT_DECLARATION,
+  DECLARATION_ROLE_DECLARATION,
+  DECLARATION_SCOPE_FRAGMENT,
+} from '@/schema-form/core/engine/constants/declaration';
+import {
+  EDGE_KIND_ITEM,
+  EDGE_KIND_PREFIX,
+  EDGE_KIND_PROPERTY,
+} from '@/schema-form/core/engine/constants/edgeKind';
+import {
+  SCHEMA_KEYWORD_ADDITIONAL_ITEMS,
+  SCHEMA_KEYWORD_ITEMS,
+  SCHEMA_KEYWORD_PREFIX_ITEMS,
+  SCHEMA_KEYWORD_PROPERTIES,
+} from '@/schema-form/core/engine/constants/schemaKeywords';
 
 import { FormErrorCode } from '../../../../../../errors';
 import type {
@@ -44,26 +67,26 @@ export const populateNodeChildren = (
     MutableNode[]
   >,
 ): void => {
-  if (node.kind === 'object' && node.declarations.length === 1) {
+  if (node.kind === SCHEMA_TYPE_OBJECT && node.declarations.length === 1) {
     const declaration = node.declarations[0];
     const priority = declaration[REFERENCE_SETTING_PRIORITY];
     const schema = readSchemaObject(declaration.schema);
     if (
-      declaration.context === 'conjunction' &&
+      declaration.context === DECLARATION_CONTEXT_CONJUNCTION &&
       declaration.gates.length === 0 &&
       !schema.controls?.fields?.length &&
       schema.properties &&
       typeof schema.properties === 'object'
     ) {
-      const base = {
+      const base: Pick<SchemaInput, 'context' | 'gates' | 'fragment' | 'role'> = {
         context: declaration.context,
         gates: declaration.gates,
         fragment: context.fragments[declaration.fragmentId],
-        role: 'declaration' as const,
+        role: DECLARATION_ROLE_DECLARATION,
       };
       const propertiesPath = appendSegment(
         declaration.schemaPath,
-        'properties',
+        SCHEMA_KEYWORD_PROPERTIES,
       );
       const properties = Object.entries(schema.properties);
       for (let index = 0; index < properties.length; index++) {
@@ -75,7 +98,7 @@ export const populateNodeChildren = (
           gates: base.gates,
           fragment: base.fragment,
           role: base.role,
-          ...(declaration.scope === 'fragment' && {
+          ...(declaration.scope === DECLARATION_SCOPE_FRAGMENT && {
             isDeclaredInFragment: true,
           }),
           schema: child,
@@ -97,8 +120,8 @@ export const populateNodeChildren = (
   }
   const unionKinds = isArray(node.schemaType) ? node.schemaType : [];
   const bindProperties =
-    node.kind === 'object' || unionKinds.includes('object');
-  const bindItems = node.kind === 'array' || unionKinds.includes('array');
+    node.kind === SCHEMA_TYPE_OBJECT || unionKinds.includes(SCHEMA_TYPE_OBJECT);
+  const bindItems = node.kind === SCHEMA_TYPE_ARRAY || unionKinds.includes(SCHEMA_TYPE_ARRAY);
   const properties = new Map<string, { path: string; inputs: SchemaInput[] }>();
   const itemInputs: SchemaInput[] = [];
   const tuples = new Map<number, SchemaInput[]>();
@@ -116,17 +139,17 @@ export const populateNodeChildren = (
     const priority = declaration[REFERENCE_SETTING_PRIORITY];
     const schema = readSchemaObject(declaration.schema);
     if (
-      schema.type === 'null' ||
+      schema.type === SCHEMA_TYPE_NULL ||
       (isArray(schema.type) &&
         schema.type.length === 1 &&
-        schema.type[0] === 'null')
+        schema.type[0] === SCHEMA_TYPE_NULL)
     )
       continue;
-    const base = {
+    const base: Pick<SchemaInput, 'context' | 'gates' | 'fragment' | 'role'> = {
       context: declaration.context,
       gates: declaration.gates,
       fragment: context.fragments[declaration.fragmentId],
-      role: 'declaration' as const,
+      role: DECLARATION_ROLE_DECLARATION,
     };
 
     if (
@@ -147,14 +170,14 @@ export const populateNodeChildren = (
         const path = existing?.path ?? appendSegment(node.path, name);
         const input: SchemaInput = {
           ...base,
-          ...(declaration.scope === 'fragment' && {
+          ...(declaration.scope === DECLARATION_SCOPE_FRAGMENT && {
             isDeclaredInFragment: true,
           }),
           schema: child,
           schemaPath: rebasePointer(
             path,
             node.path,
-            appendSegment(declaration.schemaPath, 'properties'),
+            appendSegment(declaration.schemaPath, SCHEMA_KEYWORD_PROPERTIES),
           ),
           order: [...declaration.order, 0, index],
           ...priority && inheritReferencePriority(priority, 0),
@@ -166,13 +189,13 @@ export const populateNodeChildren = (
         input.gates = gates;
         const discriminatorIndex = input.gates.findIndex(
           (gate) =>
-            gate.kind === 'discriminator' &&
+            gate.kind === CONTROL_KEY.discriminator &&
             gate.hostEdges.length === 0 &&
             gate.condition.propertyName === name,
         );
         const discriminator = input.gates[discriminatorIndex];
         if (
-          discriminator?.kind === 'discriminator' &&
+          discriminator?.kind === CONTROL_KEY.discriminator &&
           discriminator.condition.canLift === false
         )
           continue;
@@ -180,16 +203,16 @@ export const populateNodeChildren = (
         if (!existing) properties.set(name, entry);
         entry.inputs.push({
           ...input,
-          gates: descendGateHosts(input.gates, 'property'),
+          gates: descendGateHosts(input.gates, EDGE_KIND_PROPERTY),
         });
         if (discriminatorIndex >= 0)
           entry.inputs.push({
             ...input,
             gates: descendGateHosts(
               input.gates.slice(0, discriminatorIndex),
-              'property',
+              EDGE_KIND_PROPERTY,
             ),
-            context: 'declaration',
+            context: DECLARATION_CONTEXT_DECLARATION,
             isAdmissionOnly: true,
           });
       }
@@ -216,14 +239,14 @@ export const populateNodeChildren = (
           schemaPath: appendSegment(
             appendSegment(
               declaration.schemaPath,
-              schema.prefixItems ? 'prefixItems' : 'items',
+              schema.prefixItems ? SCHEMA_KEYWORD_PREFIX_ITEMS : SCHEMA_KEYWORD_ITEMS,
             ),
             index,
           ),
           order: [...declaration.order, 0, index],
           ...priority && inheritReferencePriority(priority, index),
         };
-        input.gates = descendGateHosts(input.gates, 'prefix');
+        input.gates = descendGateHosts(input.gates, EDGE_KIND_PREFIX);
         const existing = tuples.get(index);
         if (existing) existing.push(input);
         else tuples.set(index, [input]);
@@ -244,13 +267,13 @@ export const populateNodeChildren = (
       const input: SchemaInput = {
         ...base,
         schema: schema.items,
-        schemaPath: appendSegment(declaration.schemaPath, 'items'),
+        schemaPath: appendSegment(declaration.schemaPath, SCHEMA_KEYWORD_ITEMS),
         order: [...declaration.order, 0, 0],
         ...priority && inheritReferencePriority(priority, 0),
       };
       itemInputs.push({
         ...input,
-        gates: descendGateHosts(input.gates, 'item'),
+        gates: descendGateHosts(input.gates, EDGE_KIND_ITEM),
       });
       tailInputs.push({ firstIndex: tuple?.length ?? 0, input });
     }
@@ -266,13 +289,13 @@ export const populateNodeChildren = (
       const input: SchemaInput = {
         ...base,
         schema: additionalItems,
-        schemaPath: appendSegment(declaration.schemaPath, 'additionalItems'),
+        schemaPath: appendSegment(declaration.schemaPath, SCHEMA_KEYWORD_ADDITIONAL_ITEMS),
         order: [...declaration.order, 0, schema.items.length],
         ...priority && inheritReferencePriority(priority, schema.items.length),
       };
       itemInputs.push({
         ...input,
-        gates: descendGateHosts(input.gates, 'item'),
+        gates: descendGateHosts(input.gates, EDGE_KIND_ITEM),
       });
       tailInputs.push({ firstIndex: schema.items.length, input });
     }
@@ -282,7 +305,7 @@ export const populateNodeChildren = (
       if (index >= firstIndex)
         inputs.push({
           ...input,
-          gates: descendGateHosts(input.gates, 'prefix'),
+          gates: descendGateHosts(input.gates, EDGE_KIND_PREFIX),
         });
   for (const [name, entry] of properties) {
     const { inputs, path } = entry;

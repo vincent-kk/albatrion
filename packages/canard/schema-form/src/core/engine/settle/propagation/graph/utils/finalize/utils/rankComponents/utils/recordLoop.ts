@@ -1,5 +1,6 @@
 import { GATE, LEAF } from '../../../../../../constants/occurrenceKinds';
 import type { Graph } from '../../../../../../types/graph';
+import { REFUSAL_LOOP } from '../../../../../constants/compileRefusal';
 import { RankingRefusal } from '../../../../compileFormInput/utils/RankingRefusal';
 
 /**
@@ -14,7 +15,7 @@ export function recordLoop(graph: Graph, members: number[]): void {
   // MODEL 222: derived fields and gates are run as loop members; a flag or a container in a loop is not built.
   for (const member of members)
     if (graph.kind[member] !== LEAF && graph.kind[member] !== GATE)
-      throw new RankingRefusal('loop', `loop through a flag or container at ${graph.pointer[member]}`);
+      throw new RankingRefusal(REFUSAL_LOOP, `loop through a flag or container at ${graph.pointer[member]}`);
   members.sort((left, right) => left - right);
   const loop = graph.loops.push(members) - 1;
   for (const member of members) graph.loopOf[member] = loop;

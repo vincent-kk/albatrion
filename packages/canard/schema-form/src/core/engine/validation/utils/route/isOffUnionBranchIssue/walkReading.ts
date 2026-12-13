@@ -1,8 +1,16 @@
 import { hasOwnProperty } from '@winglet/common-utils/lib';
 
 import { appendSegment } from '@/schema-form/helpers/jsonPointer';
+import {
+  SCHEMA_KEYWORD_PROPERTIES,
+} from '@/schema-form/core/engine/constants/schemaKeywords';
 
 import type { BlueprintSchema } from '../../../../blueprint';
+import {
+  FALSE_SCHEMA_KEYWORD,
+  READING_WALK_KIND_WALKED,
+  STEP_CHILD_KIND_CHILD,
+} from '../../../constants/schemaRouting';
 import { readStepChild } from './readStepChild';
 import type { ReadingBase } from './routeIndex';
 import { SCHEMA_STEPS, type SchemaStepRule } from './schemaSteps';
@@ -59,7 +67,7 @@ export const walkReading = (
     const rule = SCHEMA_STEPS.get(rest[index]);
     if (!rule) return IMPOSSIBLE;
     const child = readStepChild(object, rest[index], rule, rest[index + 1]);
-    if (child.kind !== 'child') return IMPOSSIBLE;
+    if (child.kind !== STEP_CHILD_KIND_CHILD) return IMPOSSIBLE;
     steps.push({
       rule,
       keyword: rest[index],
@@ -76,7 +84,7 @@ export const walkReading = (
     object = child.schema;
   }
   if (
-    keyword === 'false schema'
+    keyword === FALSE_SCHEMA_KEYWORD
       ? object !== false
       : typeof object !== 'object' || !hasOwnProperty(object, keyword)
   )
@@ -86,11 +94,11 @@ export const walkReading = (
     return IMPOSSIBLE;
   for (const step of steps)
     if (
-      step.keyword === 'properties' &&
+      step.keyword === SCHEMA_KEYWORD_PROPERTIES &&
       tokens[hostDepth + step.moves] !== step.argument
     )
       return IMPOSSIBLE;
-  return { kind: 'walked', steps, hostDepth };
+  return { kind: READING_WALK_KIND_WALKED, steps, hostDepth };
 };
 
 /** Shared verdict of an impossible reading. */

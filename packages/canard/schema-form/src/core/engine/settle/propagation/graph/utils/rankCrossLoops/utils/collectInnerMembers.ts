@@ -1,4 +1,5 @@
 import type { Graph } from '../../../../types/graph';
+import { REFUSAL_LOOP } from '../../../constants/compileRefusal';
 import { RankingRefusal } from '../../compileFormInput/utils/RankingRefusal';
 import { collectDependencies } from '../../collectDependencies';
 import { isRelationNode } from '../../isRelationNode';
@@ -43,7 +44,7 @@ export function collectInnerMembers(
   for (let templateOccurrence = 0; templateOccurrence < graph.count; templateOccurrence++) {
     if (!forwardReachable[templateOccurrence]) continue;
     if (!backwardReachable[templateOccurrence])
-      throw new RankingRefusal('loop', `a reader of a cross-region loop outside it at ${graph.pointer[templateOccurrence]}`,
+      throw new RankingRefusal(REFUSAL_LOOP, `a reader of a cross-region loop outside it at ${graph.pointer[templateOccurrence]}`,
       );
     innerMembers.push(templateOccurrence);
   }

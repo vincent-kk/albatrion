@@ -1,3 +1,4 @@
+import { CADENCE_PHASE_IDLE } from '../../../constants/cadenceState';
 import type { ValidationCadenceState } from '../../../types/validationCadence';
 
 /** Permanently cancel a cadence and every pending host handle it owns.
@@ -9,5 +10,5 @@ export const cancelValidationCadence = (
   state.isCancelled = true;
   state.cancelPending?.();
   state.cancelPending = undefined;
-  state.phase = 'idle';
+  state.phase = CADENCE_PHASE_IDLE;
 };

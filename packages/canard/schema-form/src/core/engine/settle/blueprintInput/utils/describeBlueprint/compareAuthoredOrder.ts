@@ -1,3 +1,4 @@
+import { CONTRIBUTION_NOT_DESCRIBED_MESSAGE } from '../../constants/errorMessages';
 import type { ContributionInput } from '../../../types/engineContract/formInput';
 import { contributionSources } from '../sources/contributionSources';
 
@@ -15,7 +16,7 @@ export function compareAuthoredOrder(
 ): number {
   const leftDeclaration = contributionSources.get(left)?.declaration;
   const rightDeclaration = contributionSources.get(right)?.declaration;
-  if (!leftDeclaration || !rightDeclaration) throw new Error('A contribution was not described by describeBlueprint');
+  if (!leftDeclaration || !rightDeclaration) throw new Error(CONTRIBUTION_NOT_DESCRIBED_MESSAGE);
   const length = Math.min(leftDeclaration.order.length, rightDeclaration.order.length);
   for (let index = 0; index < length; index++) {
     const difference = leftDeclaration.order[index] - rightDeclaration.order[index];

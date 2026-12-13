@@ -1,5 +1,6 @@
 import { CELL } from '../../constants/occurrenceKinds';
 import type { Graph } from '../../types/graph';
+import { REFUSAL_POSITION_FEEDS_ITEMS } from '../constants/compileRefusal';
 import { RankingRefusal } from './compileFormInput/utils/RankingRefusal';
 import { collectRelationReaders } from './collectRelationReaders';
 import { markReachable } from './markReachable';
@@ -23,7 +24,7 @@ export function collectCellReach(graph: Graph, deps: (id: number) => number[], i
     const reach = markReachable([occurrence], (occurrence) => into[occurrence], graph.count);
     for (const itemTemplate of [...graph.template, ...graph.prefix.flat()])
       for (const externalOccurrence of itemTemplate?.externals ?? [])
-        if (externalOccurrence < graph.count && reach[externalOccurrence]) throw new RankingRefusal('position-feeds-items', `position-feeds-items at ${graph.pointer[externalOccurrence]}`);
+        if (externalOccurrence < graph.count && reach[externalOccurrence]) throw new RankingRefusal(REFUSAL_POSITION_FEEDS_ITEMS, `position-feeds-items at ${graph.pointer[externalOccurrence]}`);
     cells.push([occurrence, reach]);
   }
   return cells;

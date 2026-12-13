@@ -1,3 +1,5 @@
+import { SCHEMA_TYPE_ARRAY } from '@/schema-form/constants/jsonSchemaTypes';
+
 import type { Form } from '../../../../types/form';
 import type { LayoutProposal } from '../../../../types/layoutProposal';
 import type { BoundReactionRequest } from '../../../../types/reactionLineage';
@@ -18,9 +20,9 @@ import { readArrayRequests } from './readArrayRequests';
 export function readPendingLayouts(form: Form, proposals: ReadonlyMap<number, LayoutProposal>): PendingLayout[] {
   const state = form.injections!;
   return [...proposals].filter(([id]) => form.live[id]).map(([id, proposal]) => {
-    const owner = proposal.kind === 'array' ? id : Math.max(0, form.parent[id]);
+    const owner = proposal.kind === SCHEMA_TYPE_ARRAY ? id : Math.max(0, form.parent[id]);
     const inherited = joinReactionAncestry(state.ancestry.get(owner), state.solveAncestry);
-    const requests = proposal.kind === 'array'
+    const requests = proposal.kind === SCHEMA_TYPE_ARRAY
       ? readArrayRequests(form, id, proposal.value.length, inherited, proposal.authority)
       : readPropertyRequests(form, id, owner, proposal, inherited);
     return { id, proposal, inherited, requests, layout: readRecursiveLayoutKey(form, id) };

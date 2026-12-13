@@ -1,4 +1,10 @@
 import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
+import {
+  REGULAR_EXPRESSION_GLOBAL_FLAG,
+} from '@/schema-form/core/engine/blueprint/constants/expressionSyntax';
+import {
+  SYNTAX_PLACEHOLDER_ZERO,
+} from '@/schema-form/core/engine/blueprint/compileBlueprintExpressions/constants/expressionReadPattern';
 
 import { replaceExpressionPaths } from '../../utils/expressions/replaceExpressionPaths';
 
@@ -9,7 +15,7 @@ const CONTEXT_READ = '\u0000';
 const PATH_READ = '\u0001';
 
 /** Global matcher for every PATH_READ sentinel still in the stripped expression. */
-const PATH_READ_PATTERN = new RegExp(PATH_READ, 'g');
+const PATH_READ_PATTERN = new RegExp(PATH_READ, REGULAR_EXPRESSION_GLOBAL_FLAG);
 
 /** A single- or double-quoted string literal with escapes. */
 const STRING_LITERAL = String.raw`"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'`;
@@ -46,9 +52,9 @@ export const hasCompleteExpressionReads = (source: string): boolean => {
   const expression = replaceExpressionPaths(source, (read) =>
     read === $.Context ? CONTEXT_READ : PATH_READ,
   )
-    .replace(CONTEXT_OR_STRING, '0')
-    .replace(PATH_READ_PATTERN, '0')
-    .replace(KEYWORD_LITERAL, '0');
+    .replace(CONTEXT_OR_STRING, SYNTAX_PLACEHOLDER_ZERO)
+    .replace(PATH_READ_PATTERN, SYNTAX_PLACEHOLDER_ZERO)
+    .replace(KEYWORD_LITERAL, SYNTAX_PLACEHOLDER_ZERO);
   return (
     !FORBIDDEN_EXPRESSION_SYNTAX.test(expression) &&
     ALLOWED_EXPRESSION_CHARACTERS.test(expression)

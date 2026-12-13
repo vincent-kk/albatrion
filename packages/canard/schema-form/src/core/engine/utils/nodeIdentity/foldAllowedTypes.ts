@@ -9,6 +9,7 @@ import {
   BIT_FLAG_05,
   BIT_MASK_NONE,
 } from '@/schema-form/constants/bitmask';
+import { SCHEMA_TYPE_NULL } from '@/schema-form/constants/jsonSchemaTypes';
 
 /**
  * Encode a kind set independently of integer restrictions and nullable decoration.
@@ -23,7 +24,7 @@ export const foldAllowedTypes = (
   let mask = BIT_MASK_NONE;
   for (let index = 0, count = types.length; index < count; index++) {
     const type = types[index];
-    if (type !== 'null') mask |= TYPE_MASK[type];
+    if (type !== SCHEMA_TYPE_NULL) mask |= TYPE_MASK[type];
   }
   return mask || TYPE_MASK.null;
 };

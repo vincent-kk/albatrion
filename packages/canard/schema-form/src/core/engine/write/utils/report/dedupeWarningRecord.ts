@@ -1,5 +1,7 @@
 import type { Fn, OmitPartial, Optional } from '@aileron/declare';
 
+import { FORM_ERROR_LEVEL_WARNING } from '@/schema-form/constants/formError';
+
 import type {
   FormRecordCode,
   PendingFormErrorRecord,
@@ -27,5 +29,5 @@ export const dedupeWarningRecord = (
   const key = JSON.stringify([code, location, discriminator]);
   if (keys.has(key)) return undefined;
   keys.add(key);
-  return createFormErrorRecord(true, code, 'warning', format, fields);
+  return createFormErrorRecord(true, code, FORM_ERROR_LEVEL_WARNING, format, fields);
 };

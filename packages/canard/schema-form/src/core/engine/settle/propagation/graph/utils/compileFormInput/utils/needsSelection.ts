@@ -1,5 +1,11 @@
+import {
+  DECLARATION_CONTEXT_CONJUNCTION,
+  DECLARATION_ROLE_DECLARATION,
+} from '@/schema-form/core/engine/constants/declaration';
+
 import type { EdgeInput } from '../../../../../types/engineContract/formInput';
 import type { CompileUnit } from '../../../../types/compileUnit';
+import { CONDITION_EXPRESSION_KEY } from '../../../constants/gateCondition';
 import { readUnsupportedGate } from './readUnsupportedGate';
 
 /**
@@ -22,10 +28,10 @@ export function needsSelection(
       (contribution) =>
         contribution.inFragment ||
         contribution.admissionOnly ||
-        contribution.role !== 'declaration' ||
-        contribution.declarationContext !== 'conjunction' ||
+        contribution.role !== DECLARATION_ROLE_DECLARATION ||
+        contribution.declarationContext !== DECLARATION_CONTEXT_CONJUNCTION ||
         contribution.gates.some(
-          ({ condition }) => !('expression' in condition),
+          ({ condition }) => !(CONDITION_EXPRESSION_KEY in condition),
         ) ||
         (hasSelectedAncestor(unit, parent) &&
           readUnsupportedGate(unit, parent, contribution)),

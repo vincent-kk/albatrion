@@ -1,3 +1,7 @@
+import {
+  OPERATION_KIND_RESET,
+} from '@/schema-form/core/engine/settle/constants/operation';
+
 import type { FieldNodeRecord } from '../../../../record';
 import { FieldNodeWriteKind } from '../../../../types/value';
 import { readEngineBinding } from '../state/readEngineBinding';
@@ -15,5 +19,5 @@ export function settleFieldNodeSubtreeReset<Self extends FieldNodeRecord<Self>>(
   const state = readEngineBinding(node.rootNode);
   const ref = state.binding.refs.get(node);
   if (ref === undefined || !state.engine.read(state.engine.rootRef)) return;
-  runEngineOperation(state, node, { kind: 'reset', target: ref }, FieldNodeWriteKind.Load, isAutomaticOff(option, node.rootNode));
+  runEngineOperation(state, node, { kind: OPERATION_KIND_RESET, target: ref }, FieldNodeWriteKind.Load, isAutomaticOff(option, node.rootNode));
 }

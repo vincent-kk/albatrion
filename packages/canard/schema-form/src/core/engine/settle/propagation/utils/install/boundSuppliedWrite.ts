@@ -1,3 +1,11 @@
+import {
+  OPERATION_REPORT_RECURSIVE_SHAPE,
+} from '@/schema-form/core/engine/settle/constants/outcome';
+
+import {
+  REPORT_SOURCE_RECURSIVE,
+} from '@/schema-form/core/engine/settle/propagation/constants/reportSource';
+
 import type { Form } from '../../types/form';
 import { formatReactionPath } from '../address/formatReactionPath';
 import { readTypedPath } from '../address/readTypedPath';
@@ -15,8 +23,8 @@ import { boundRecursiveInput } from './boundRecursiveInput';
 export function boundSuppliedWrite(form: Form, id: number, value: unknown, origin?: { sourcePath: string; schemaPath: string }): unknown {
   const part = boundRecursiveInput(form.template[id], form.local[id], form.depth[id], value);
   if (part.refused !== undefined && !form.recursiveInputRefusal) {
-    form.recursiveInputRefusal = { kind: 'recursiveShape', path: formatReactionPath([...readTypedPath(form, id), ...part.refused]), ...origin };
-    markReportSource(form, 'recursive');
+    form.recursiveInputRefusal = { kind: OPERATION_REPORT_RECURSIVE_SHAPE, path: formatReactionPath([...readTypedPath(form, id), ...part.refused]), ...origin };
+    markReportSource(form, REPORT_SOURCE_RECURSIVE);
   }
   return part.value;
 }

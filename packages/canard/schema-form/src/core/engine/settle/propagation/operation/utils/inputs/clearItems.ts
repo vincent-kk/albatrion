@@ -1,3 +1,7 @@
+import {
+  ARRAY_VERB_CLEAR,
+} from '@/schema-form/core/engine/settle/propagation/constants/arrayVerb';
+
 import { ARRAY } from '../../../constants/occurrenceKinds';
 import type { Form } from '../../../types/form';
 import { readExtent } from '../../../utils/readings/readExtent';
@@ -18,7 +22,7 @@ import { write } from './write';
 export function clearItems(form: Form, id: number) {
   form.verbRefusal = null;
   if (form.kind[id] !== ARRAY)
-    return editTerminalList(form, id, 'clear', (list) =>
+    return editTerminalList(form, id, ARRAY_VERB_CLEAR, (list) =>
       list.length ? [] : undefined,
     );
   if (readExtent(form, id) === 0) return;

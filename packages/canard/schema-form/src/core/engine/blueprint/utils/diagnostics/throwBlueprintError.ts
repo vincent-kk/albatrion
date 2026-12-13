@@ -3,6 +3,10 @@ import type { Dictionary } from '@aileron/declare';
 import { JSONSchemaError } from '@/schema-form/errors';
 import type { JSONSchemaErrorCode } from '@/schema-form/errors';
 import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
+import { FORM_ERROR_LEVEL_ERROR } from '@/schema-form/constants/formError';
+import {
+  ERROR_CODE_SEPARATOR,
+} from '@/schema-form/core/engine/constants/errorFormatting';
 
 import type { BlueprintOptions } from '../../types/blueprint';
 
@@ -25,10 +29,10 @@ export const throwBlueprintError: (
   details: Dictionary<unknown> = {},
   options?: Pick<BlueprintOptions, 'collect'>,
 ): never => {
-  options?.collect?.({ code, level: 'error', schemaPath, details });
+  options?.collect?.({ code, level: FORM_ERROR_LEVEL_ERROR, schemaPath, details });
   throw new JSONSchemaError(
     code,
-    `${details.refusal ?? code.slice(code.indexOf('.') + 1)} at ${schemaPath || $.Fragment}; ${details.guidance ?? 'check the authored schema'}`,
+    `${details.refusal ?? code.slice(code.indexOf(ERROR_CODE_SEPARATOR) + 1)} at ${schemaPath || $.Fragment}; ${details.guidance ?? 'check the authored schema'}`,
     { schemaPath, ...details },
   );
 };

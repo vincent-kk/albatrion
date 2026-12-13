@@ -1,3 +1,15 @@
+import {
+  OPERATION_REPORT_BUDGET,
+} from '@/schema-form/core/engine/settle/constants/outcome';
+
+import {
+  ADMISSION_REFUSED_KEY,
+} from '@/schema-form/core/engine/settle/propagation/constants/admission';
+
+import {
+  BUDGET_CAUSE_LINEAGE,
+} from '@/schema-form/core/engine/settle/propagation/constants/reportSource';
+
 import type { Form } from '../../types/form';
 import type { InjectionRule } from '../../types/injectionState';
 import type { BoundReactionRequest } from '../../types/reactionLineage';
@@ -56,10 +68,10 @@ export function runFixedInjectLayer(form: Form, propagate: (form: Form) => void)
     compareLayoutKeys(left.layout, right.layout),
   );
   const admission = admitReactionLayer(state.ledger, firing, layer);
-  if ('refused' in admission) {
+  if (ADMISSION_REFUSED_KEY in admission) {
     const participants = readRefusedParticipants(admission.refused, formatReactionPath);
     form.error = participants;
-    state.budget = { kind: 'budget', phase: 'inject', cause: 'lineage', iterations: 64, participants };
+    state.budget = { kind: OPERATION_REPORT_BUDGET, phase: 'inject', cause: BUDGET_CAUSE_LINEAGE, iterations: 64, participants };
     throw new BudgetError();
   }
   const writes = firing.flatMap((request, index) => invokeFixedHandler(form, request, request.rule, admission.charges[index], output));

@@ -1,4 +1,4 @@
-import { resolveWriteSegments } from '@/schema-form/helpers/jsonPointer';
+import { JSONPointer as $, resolveWriteSegments } from '@/schema-form/helpers/jsonPointer';
 
 import type { Form } from '../../../types/form';
 import type { ReactionPath } from '../../../types/reactionLineage';
@@ -15,6 +15,6 @@ import type { InjectionTarget } from './followInjectionPath';
  * @returns The typed address and its declaration, or undefined for an operator or undeclared step.
  */
 export function validateFixedTarget(form: Form, from: ReactionPath, address: string): InjectionTarget | undefined {
-  const names = address === '' ? from.map(String) : resolveWriteSegments(formatReactionPath(from), address);
+  const names = address === $.Root ? from.map(String) : resolveWriteSegments(formatReactionPath(from), address);
   return names && followInjectionPath(form, names);
 }

@@ -1,6 +1,12 @@
 import { isArray } from '@winglet/common-utils/filter';
 
 import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
+import {
+  CHAIN_OCCURRENCE_RECORD,
+} from '@/schema-form/core/engine/constants/chain';
+import {
+  FIELD_RECORD_PATH,
+} from '@/schema-form/core/engine/constants/fieldRecordProperty';
 
 import { FormWarningCode } from '../../../../../errors';
 import type { PendingFormErrorRecord } from '../../../../../errors';
@@ -66,7 +72,7 @@ export const adoptFieldNodeChain = <Self extends FieldNodeRecord<Self>>(
     if (
       node !== null &&
       typeof node === 'object' &&
-      'path' in node &&
+      FIELD_RECORD_PATH in node &&
       typeof node.path === 'string'
     )
       next.adoptedExternalErrors.set(node.path, errors);
@@ -109,7 +115,7 @@ export const adoptFieldNodeChain = <Self extends FieldNodeRecord<Self>>(
           const records: PendingWarningRecords = (next.pendingWarningRecords ??=
             new Map());
           records.set(JSON.stringify([code, $.Root]), record);
-          next.chainOccurrences?.push({ kind: 'record', record });
+          next.chainOccurrences?.push({ kind: CHAIN_OCCURRENCE_RECORD, record });
         }
       }
     }
