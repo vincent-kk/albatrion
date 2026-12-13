@@ -1,0 +1,26 @@
+import type { BlueprintChildEntry, PropertyDeclaration } from '../../../../blueprint';
+import type { GroupMembership } from '../../types/buildScope';
+import { readAddressedDeclarations } from './readAddressedDeclarations';
+
+/**
+ * Index a parent's virtual groups by member name, once per parent declaration list (the builder reads it per child, so
+ * describing a layout stays linear in its children plus their groups): each group with a declaration lists each of
+ * its members at the member's first position, in the parent's entry order.
+ * @param entries - The parent template's child entries.
+ * @param parentOwn - The parent's own declarations; their controls addressed to a group are read here.
+ * @returns The memberships of each member name.
+ */
+export function indexGroupMembers(entries: readonly BlueprintChildEntry[], parentOwn: readonly PropertyDeclaration[]): ReadonlyMap<string, readonly GroupMembership[]> {
+  const members = new Map<string, GroupMembership[]>();
+  for (const entry of entries) {
+    const { node, declarations, name } = entry;
+    if (node.kind !== 'virtual' || !node.fields || !declarations[0]) continue;
+    const addressed = readAddressedDeclarations(parentOwn, declarations[0], name, 'virtual');
+    node.fields.forEach((member, index) => {
+      const listed = members.get(member) ?? [];
+      if (listed.at(-1)?.entry !== entry) listed.push({ entry, index, addressed });
+      members.set(member, listed);
+    });
+  }
+  return members;
+}

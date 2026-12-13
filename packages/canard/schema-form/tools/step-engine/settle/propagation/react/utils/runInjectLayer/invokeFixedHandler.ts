@@ -1,0 +1,53 @@
+import { markReportSource } from '../../../utils/reports/markReportSource';
+import { copyCallerInput } from '@/schema-form/core/engine/settle/utils/writes/copyCallerInput';
+
+import type { Report } from '../../../../types/engineContract/operationOutcome';
+import type { Form } from '../../../types/form';
+import type { InjectionRule, InjectionState, InjectionWrite } from '../../../types/injectionState';
+import type { ReactionAncestry, ReactionRequest } from '../../../types/reactionLineage';
+import { readAtPath } from '../../../utils/address/readAtPath';
+import { collectValidatedWrites } from './invokeFixedHandler/collectValidatedWrites';
+import { readValidatedReturn } from './invokeFixedHandler/readValidatedReturn';
+import { readInjectionSite } from './readInjectionSite';
+
+/**
+ * Invoke a charged handler and validate its whole return against the frozen layer (MODEL 268).
+ * @param form - The completed solution and operation report sink.
+ * @param request - The approved firing.
+ * @param rule - The firing's callback.
+ * @param ancestry - The admitted charge that the effective entries will carry.
+ * @param output - The immutable layer output.
+ * @returns The ordered writes, or an empty list when the return is refused.
+ */
+export function invokeFixedHandler(form: Form, request: ReactionRequest, rule: InjectionRule, ancestry: ReactionAncestry, output: unknown): InjectionWrite[] {
+  const state = form.injections!;
+  const site = readInjectionSite(form, request, output);
+  const host = { path: site.path, edge: site.self.edge };
+  const key = `${request.owner}:${rule.rank}`;
+  const schemaPath = request.schemaPath;
+  const guarded: NonNullable<InjectionState['activeHandler']> = { rule };
+  state.activeHandler = guarded;
+  let writes: InjectionWrite[] = [];
+  let report: Extract<Report, { kind: 'failure' | 'injectTarget' | 'virtualValues' }> | undefined;
+  try {
+    const value = copyCallerInput(readAtPath(output, request.path));
+    const returned = rule.callback.handle(value, site);
+    const validated = readValidatedReturn(form, request.path, returned);
+    if (typeof validated === 'string') {
+      if (guarded.refusedPath === undefined) report = { kind: 'injectTarget', host, schemaPath, targetPath: validated };
+    } else if (guarded.refusedPath === undefined) {
+      const collected = collectValidatedWrites(validated, host, { owner: request.owner, ancestry, origin: { sourcePath: host.path, schemaPath } });
+      writes = collected.writes;
+      report = collected.shapeFailure;
+    }
+  } catch (cause) {
+    report = { kind: 'failure', subject: 'handler', host, schemaPath, cause };
+  } finally {
+    state.activeHandler = undefined;
+  }
+  if (report) {
+    (state.failures ??= new Map()).set(key, { owner: request.owner, rule, report, path: request.path });
+    markReportSource(form, 'injection');
+  } else state.failures?.delete(key);
+  return writes;
+}

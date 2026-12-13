@@ -1,0 +1,17 @@
+import type { Form } from '../../../types/form';
+import type { SelectedFacts } from '../../../types/selection';
+import { setFlagAttachment } from '../../../utils/selections/setFlagAttachment';
+
+/**
+ * Attach or forget flag rules as a selection changes.
+ * @param form - The mounted form and active journal.
+ * @param instance - Coordinates of the form or item instance.
+ * @param previous - Facts before the selector changed.
+ * @param next - Facts after the selector changed.
+ */
+export function updateSelectedFlags(form: Form, instance: number[], previous: SelectedFacts, next: SelectedFacts): void {
+  for (const flag of previous.flagCells) if (!next.flagCells.includes(flag))
+    setFlagAttachment(form, instance[flag], false);
+  for (const flag of next.flagCells) if (!previous.flagCells.includes(flag))
+    setFlagAttachment(form, instance[flag], true);
+}

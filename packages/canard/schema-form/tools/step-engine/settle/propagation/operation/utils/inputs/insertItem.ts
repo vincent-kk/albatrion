@@ -1,0 +1,91 @@
+import { commit } from '../../../commit';
+import { CYCLIC } from '../../../constants/cyclic';
+import { ARRAY } from '../../../constants/occurrenceKinds';
+import type { Form } from '../../../types/form';
+import { markChanged } from '../../../utils/cells/markChanged';
+import { setStored } from '../../../utils/cells/setStored';
+import { refuseUnsupported } from '../../../utils/errors/refuseUnsupported';
+import { createContainers } from '../../../utils/install/createContainers';
+import { shiftTemplates } from '../../../utils/install/shiftTemplates';
+import { createItem } from '../../../utils/instances/createItem';
+import { retireItem } from '../../../utils/instances/retireItem';
+import { setMembers } from '../../../utils/instances/setMembers';
+import { notifyItems } from '../../../utils/positions/notifyItems';
+import { relive } from '../../../utils/presence/relive';
+import { copyOnEntry } from '../../../utils/values/copyOnEntry';
+import { settle } from '../settle';
+import { beginOperation } from '../writes/beginOperation';
+import { editBareArray } from '../writes/editBareArray';
+import { editTerminalList } from '../writes/editTerminalList';
+import { journalWrite } from '../../../utils/journal/journalWrite';
+import { boundSuppliedItem } from '../../../utils/install/boundSuppliedItem';
+
+/**
+ * Insert an item into a list field at `index`: at a branch array a fresh item instance enters as one operation that
+ * is settled and committed, and the other items keep theirs; a bare array or a terminal field edits its stored list.
+ * @param form - The mounted form; resets `form.verbRefusal`, which a refused verb sets again, and at a branch array sets
+ *   `form.refusedInput` to whether the value was refused as cyclic (MODEL 65; then nothing changes).
+ * @param array - A live array occurrence, or a terminal field that accepts arrays.
+ * @param index - An index inside the extent, `0..length` (the end included).
+ * @param value - The item as the caller supplied it, copied on entry by the installation.
+ * @returns The new item's occurrence at a branch array; `null` when the list is bare, the field is terminal or the
+ *   value was refused.
+ * @throws "unsupported: insert index ..." via refuseUnsupported when `index` is outside the extent.
+ */
+export function insertItem(
+  form: Form,
+  array: number,
+  index: number,
+  value: unknown,
+): number | null {
+  form.verbRefusal = null;
+  if (form.kind[array] !== ARRAY) {
+    editTerminalList(form, array, 'insert', (list) =>
+      index >= 0 && index <= list.length
+        ? [...list.slice(0, index), value, ...list.slice(index)]
+        : null,
+    );
+    return null;
+  }
+  if (form.tmpl[array].template[form.local[array]] === null) {
+    editBareArray(form, array, index, true, value);
+    return null;
+  }
+  const list = form.items[array]!;
+  const count = form.members[array];
+  if (!(index >= 0 && index <= count))
+    refuseUnsupported(`insert index ${index}`);
+  // MODEL 65: a value holding a container that is its own ancestor refuses the whole input; nothing changes.
+  const copied = copyOnEntry(value, []);
+  form.refusedInput = copied === CYCLIC;
+  if (form.refusedInput) return null;
+  beginOperation(form);
+  const part = boundSuppliedItem(form, array, index, copied);
+  if (!part.admits) return null;
+  journalWrite(form, form.items, array, list.slice());
+  setMembers(form, array, count + 1);
+  const id = createItem(form, array, part.value, part.value === copied ? value : part.value, index);
+  // MODEL 84: every install that sets a slot's own source, an array verb included, "replaces that one thing and
+  // leaves no envelope of another kind"; so an array whose own source is not an array gets an array source here, and
+  // its object ancestors get containers as for a write below them (MODEL 279).
+  if (!Array.isArray(form.stored[form.slot[array]])) {
+    createContainers(form, array);
+    setStored(form, form.slot[array], []);
+  }
+  // MODEL 86: the vacated prefix place the edit shifts a value into starts a fresh instance there.
+  if (count < list.length) retireItem(form, list.splice(count, 1)[0]);
+  list.splice(index, 0, id);
+  notifyItems(form, array, index, count + 1);
+  // Renumber the items from the edit point; the old positions are journaled for undo.
+  for (let k = index; k < list.length; k++) {
+    journalWrite(form, form.pos, list[k], form.pos[list[k]]);
+    form.pos[list[k]] = k;
+  }
+  markChanged(form, array);
+  form.installMark = form.journalKind.length;
+  relive(form, id);
+  shiftTemplates(form, array, index + 1);
+  settle(form);
+  commit(form);
+  return id;
+}
