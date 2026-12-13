@@ -1,0 +1,268 @@
+owner	declaring_file	line	field	class	rule_or_reason
+Form	settle/propagation/types/form.ts	17	reportSources	operation scratch	M98,226–238,320–345
+Form	settle/propagation/types/form.ts	19	inputReports	operation scratch	M98,226–238,320–345
+Form	settle/propagation/types/form.ts	21	diagnosticOutputs	operation scratch	M98,226–238,320–345
+Form	settle/propagation/types/form.ts	23	firstSolveCheckpoint	rule state	M95–98,345
+Form	settle/propagation/types/form.ts	23	firstSolveCheckpoint.mark	rule state	M95–98,345
+Form	settle/propagation/types/form.ts	23	firstSolveCheckpoint.length	rule state	M95–98,345
+Form	settle/propagation/types/form.ts	23	firstSolveCheckpoint.flips	rule state	M95–98,345
+Form	settle/propagation/types/form.ts	23	firstSolveCheckpoint.arrays	rule state	M95–98,345
+Form	settle/propagation/types/form.ts	25	restoredArrays	operation scratch	M98,226–238,320–345
+Form	settle/propagation/types/form.ts	27	recursiveInputRefusal	operation scratch	M98,226–238,320–345
+Form	settle/propagation/types/form.ts	29	injections	operation scratch	M98,226–238,320–345
+Form	settle/propagation/types/form.ts	31	graph	instance structure	M88–96
+Form	settle/propagation/types/form.ts	33	markSource	instance structure	M88–96
+Form	settle/propagation/types/form.ts	35	instrument	instance structure	M88–96
+Form	settle/propagation/types/occurrenceTable.ts	12	tmpl	instance structure	M82–86,93,212–218
+Form	settle/propagation/types/occurrenceTable.ts	14	local	instance structure	M82–86,93,212–218
+Form	settle/propagation/types/occurrenceTable.ts	16	inst	instance structure	M82–86,93,212–218
+Form	settle/propagation/types/occurrenceTable.ts	18	rank	instance structure	M82–86,93,212–218
+Form	settle/propagation/types/occurrenceTable.ts	20	selectionAt	instance structure	M82–86,93,212–218
+Form	settle/propagation/types/occurrenceTable.ts	22	placeChild	instance structure	M82–86,93,212–218
+Form	settle/propagation/types/occurrenceTable.ts	24	readView	instance structure	M82–86,93,212–218
+Form	settle/propagation/types/occurrenceTable.ts	26	installValue	instance structure	M82–86,93,212–218
+Form	settle/propagation/types/occurrenceTable.ts	28	readAccepted	instance structure	M82–86,93,212–218
+Form	settle/propagation/types/occurrenceTable.ts	30	acceptAt	instance structure	M82–86,93,212–218
+Form	settle/propagation/types/occurrenceTable.ts	32	formulaAt	instance structure	M82–86,93,212–218
+Form	settle/propagation/types/occurrenceTable.ts	34	parent	instance structure	M82–86,93,212–218
+Form	settle/propagation/types/occurrenceTable.ts	36	depth	instance structure	M82–86,93,212–218
+Form	settle/propagation/types/occurrenceTable.ts	38	kind	instance structure	M82–86,93,212–218
+Form	settle/propagation/types/occurrenceTable.ts	40	slot	instance structure	M82–86,93,212–218
+Form	settle/propagation/types/occurrenceTable.ts	42	holder	instance structure	M82–86,93,212–218
+Form	settle/propagation/types/occurrenceTable.ts	44	stored	rule state	M84,93–98,123–151,202,245,266,287,387–397,411
+Form	settle/propagation/types/occurrenceTable.ts	46	solved	rule state	M84,93–98,123–151,202,245,266,287,387–397,411
+Form	settle/propagation/types/occurrenceTable.ts	48	published	rule state	M84,93–98,123–151,202,245,266,287,387–397,411
+Form	settle/propagation/types/occurrenceTable.ts	50	live	rule state	M84,93–98,123–151,202,245,266,287,387–397,411
+Form	settle/propagation/types/occurrenceTable.ts	52	changedAt	stamp	M98,202–208,228,245,434
+Form	settle/propagation/types/occurrenceTable.ts	54	queuedAt	de-duplication mark	M98,202–208,228,266,434
+Form	settle/propagation/types/occurrenceTable.ts	56	builtAt	stamp	M98,202–208,228,245,434
+Form	settle/propagation/types/occurrenceTable.ts	58	listedAt	de-duplication mark	M98,202–208,228,266,434
+Form	settle/propagation/types/occurrenceTable.ts	60	forcedAt	stamp	M98,202–208,228,245,434
+Form	settle/propagation/types/occurrenceTable.ts	66	appearedAt	stamp	M98,202–208,228,245,434
+Form	settle/propagation/types/occurrenceTable.ts	71	markedAt	rule state	M84,93–98,123–151,202,245,266,287,387–397,411
+Form	settle/propagation/types/occurrenceTable.ts	73	nodes	instance structure	M82–86,93,212–218
+Form	settle/propagation/types/occurrenceTable.ts	75	listeners	instance structure	M82–86,93,212–218
+Form	settle/propagation/types/occurrenceTable.ts	77	items	instance structure	M82–86,93,212–218
+Form	settle/propagation/types/occurrenceTable.ts	83	members	instance structure	M82–86,93,212–218
+Form	settle/propagation/types/occurrenceTable.ts	90	itemsAt	stamp	M98,202–208,228,245,434
+Form	settle/propagation/types/occurrenceTable.ts	92	extReaders	instance structure	M82–86,93,212–218
+Form	settle/propagation/types/occurrenceTable.ts	97	watch	instance structure	M82–86,93,212–218
+Form	settle/propagation/types/occurrenceTable.ts	99	chain	instance structure	M82–86,93,212–218
+Form	settle/propagation/types/occurrenceTable.ts	101	rebindLevel	operation scratch	M98,162,212–218,351
+Form	settle/propagation/types/occurrenceTable.ts	103	key	rule state	M84,93–98,123–151,202,245,266,287,387–397,411
+Form	settle/propagation/types/occurrenceTable.ts	105	loopRunAt	stamp	M98,202–208,228,245,434
+Form	settle/propagation/types/occurrenceTable.ts	107	verifiedAt	stamp	M98,202–208,228,245,434
+Form	settle/propagation/types/occurrenceTable.ts	109	flipOp	stamp	M98,202–208,228,245,434
+Form	settle/propagation/types/occurrenceTable.ts	111	baseFlipAt	stamp	M98,202–208,228,245,434
+Form	settle/propagation/types/occurrenceTable.ts	113	wasLive	rule state	M84,93–98,123–151,202,245,266,287,387–397,411
+Form	settle/propagation/types/occurrenceTable.ts	115	inLAt	stamp	M98,202–208,228,245,434
+Form	settle/propagation/types/occurrenceTable.ts	120	original	rule state	M84,93–98,123–151,202,245,266,287,387–397,411
+Form	settle/propagation/types/occurrenceTable.ts	122	seenValue	rule state	M84,93–98,123–151,202,245,266,287,387–397,411
+Form	settle/propagation/types/occurrenceTable.ts	124	seenLive	rule state	M84,93–98,123–151,202,245,266,287,387–397,411
+Form	settle/propagation/types/occurrenceTable.ts	126	touchedAt	de-duplication mark	M98,202–208,228,266,434
+Form	settle/propagation/types/occurrenceTable.ts	128	firedCount	rule state	M84,93–98,123–151,202,245,266,287,387–397,411
+Form	settle/propagation/types/occurrenceTable.ts	130	firedOp	stamp	M98,202–208,228,245,434
+Form	settle/propagation/types/occurrenceTable.ts	132	initialHeld	rule state	M84,93–98,123–151,202,245,266,287,387–397,411
+Form	settle/propagation/types/occurrenceTable.ts	134	sourceAt	stamp	M98,202–208,228,245,434
+Form	settle/propagation/types/occurrenceTable.ts	136	gen	instance structure	M82–86,93,212–218
+Form	settle/propagation/types/occurrenceTable.ts	138	pos	instance structure	M82–86,93,212–218
+Form	settle/propagation/types/occurrenceTable.ts	140	extrasSrc	de-duplication mark	M98,202–208,228,266,434
+Form	settle/propagation/types/occurrenceTable.ts	142	extrasList	rule state	M84,93–98,123–151,202,245,266,287,387–397,411
+Form	settle/propagation/types/occurrenceTable.ts	144	holderOp	stamp	M98,202–208,228,245,434
+Form	settle/propagation/types/occurrenceTable.ts	146	holderEntry	operation scratch	M98,162,212–218,351
+Form	settle/propagation/types/occurrenceTable.ts	154	twin	rule state	M84,93–98,123–151,202,245,266,287,387–397,411
+Form	settle/propagation/types/formLevelState.ts	14	readingCandidates	operation scratch	M98,226–238,245,266,320–356,385–434
+Form	settle/propagation/types/formLevelState.ts	16	exitAtBase	rule state	M92,95–98,228,345,356,387,411
+Form	settle/propagation/types/formLevelState.ts	18	selectionTopoAt	stamp	M202–224
+Form	settle/propagation/types/formLevelState.ts	20	loadInitial	operation scratch	M98,226–238,245,266,320–356,385–434
+Form	settle/propagation/types/formLevelState.ts	22	selectedFailures	operation scratch	M98,226–238,245,266,320–356,385–434
+Form	settle/propagation/types/formLevelState.ts	24	detachedRules	operation scratch	M98,226–238,245,266,320–356,385–434
+Form	settle/propagation/types/formLevelState.ts	26	rebinds	operation scratch	M98,226–238,245,266,320–356,385–434
+Form	settle/propagation/types/formLevelState.ts	28	pending	rule state	M92,95–98,228,345,356,387,411
+Form	settle/propagation/types/formLevelState.ts	30	error	operation scratch	M98,226–238,245,266,320–356,385–434
+Form	settle/propagation/types/formLevelState.ts	32	baselineOp	rule state	M92,95–98,228,345,356,387,411
+Form	settle/propagation/types/formLevelState.ts	34	flipped	operation scratch	M98,226–238,245,266,320–356,385–434
+Form	settle/propagation/types/formLevelState.ts	36	solveFlips	operation scratch	M98,226–238,245,266,320–356,385–434
+Form	settle/propagation/types/formLevelState.ts	38	installMark	operation scratch	M98,226–238,245,266,320–356,385–434
+Form	settle/propagation/types/formLevelState.ts	40	loadData	rule state	M92,95–98,228,345,356,387,411
+Form	settle/propagation/types/formLevelState.ts	42	previousOriginals	operation scratch	M98,226–238,245,266,320–356,385–434
+Form	settle/propagation/types/formLevelState.ts	42	previousOriginals.loadData	rule state	M92,95–98,228,345,356,387,411
+Form	settle/propagation/types/formLevelState.ts	42	previousOriginals.items	operation scratch	M98,226–238,245,266,320–356,385–434
+Form	settle/propagation/types/formLevelState.ts	44	vacated	operation scratch	M98,226–238,245,266,320–356,385–434
+Form	settle/propagation/types/formLevelState.ts	46	clearing	operation scratch	M98,226–238,245,266,320–356,385–434
+Form	settle/propagation/types/formLevelState.ts	48	manual	operation scratch	M98,226–238,245,266,320–356,385–434
+Form	settle/propagation/types/formLevelState.ts	50	unsetOnInactive	operation scratch	M98,226–238,245,266,320–356,385–434
+Form	settle/propagation/types/formLevelState.ts	52	guard	instance structure	M88–94
+Form	settle/propagation/types/formLevelState.ts	54	batchDepth	operation scratch	M98,226–238,245,266,320–356,385–434
+Form	settle/propagation/types/formLevelState.ts	56	batchBefore	operation scratch	M98,226–238,245,266,320–356,385–434
+Form	settle/propagation/types/formLevelState.ts	63	journalKind	operation scratch	M98,226–238,245,266,320–356,385–434
+Form	settle/propagation/types/formLevelState.ts	65	journalColumn	operation scratch	M98,226–238,245,266,320–356,385–434
+Form	settle/propagation/types/formLevelState.ts	67	journalAt	operation scratch	M98,226–238,245,266,320–356,385–434
+Form	settle/propagation/types/formLevelState.ts	69	journalBefore	operation scratch	M98,226–238,245,266,320–356,385–434
+Form	settle/propagation/types/formLevelState.ts	71	journalUndo	operation scratch	M98,226–238,245,266,320–356,385–434
+Form	settle/propagation/types/formLevelState.ts	73	ruleTouched	operation scratch	M98,226–238,245,266,320–356,385–434
+Form	settle/propagation/types/formLevelState.ts	75	layer	operation scratch	M98,226–238,245,266,320–356,385–434
+Form	settle/propagation/types/formLevelState.ts	77	protectedSlots	rule state	M92,95–98,228,345,356,387,411
+Form	settle/propagation/types/formLevelState.ts	79	revision	stamp	M202–224
+Form	settle/propagation/types/formLevelState.ts	81	operation	stamp	M202–224
+Form	settle/propagation/types/formLevelState.ts	83	loading	operation scratch	M98,226–238,245,266,320–356,385–434
+Form	settle/propagation/types/formLevelState.ts	85	heap	operation scratch	M98,226–238,245,266,320–356,385–434
+Form	settle/propagation/types/formLevelState.ts	87	changed	operation scratch	M98,226–238,245,266,320–356,385–434
+Form	settle/propagation/types/formLevelState.ts	89	appeared	operation scratch	M98,226–238,245,266,320–356,385–434
+Form	settle/propagation/types/formLevelState.ts	91	supplied	operation scratch	M98,226–238,245,266,320–356,385–434
+Form	settle/propagation/types/formLevelState.ts	93	buckets	operation scratch	M98,226–238,245,266,320–356,385–434
+Form	settle/propagation/types/formLevelState.ts	99	kids	operation scratch	M98,226–238,245,266,320–356,385–434
+Form	settle/propagation/types/formLevelState.ts	101	sourceTouched	operation scratch	M98,226–238,245,266,320–356,385–434
+Form	settle/propagation/types/formLevelState.ts	103	sourceBefore	operation scratch	M98,226–238,245,266,320–356,385–434
+Form	settle/propagation/types/formLevelState.ts	105	lastNotify	operation scratch	M98,226–238,245,266,320–356,385–434
+Form	settle/propagation/types/formLevelState.ts	107	committedFlips	operation scratch	M98,226–238,245,266,320–356,385–434
+Form	settle/propagation/types/formLevelState.ts	109	departureCallbacks	operation scratch	M98,226–238,245,266,320–356,385–434
+Form	settle/propagation/types/formLevelState.ts	111	gateFailures	operation scratch	M98,226–238,245,266,320–356,385–434
+Form	settle/propagation/types/formLevelState.ts	113	freeRanges	instance structure	M88–94
+Form	settle/propagation/types/formLevelState.ts	115	retiredNow	operation scratch	M98,226–238,245,266,320–356,385–434
+Form	settle/propagation/types/formLevelState.ts	117	bareCopies	de-duplication mark	D67
+Form	settle/propagation/types/formLevelState.ts	119	asides	operation scratch	M98,226–238,245,266,320–356,385–434
+Form	settle/propagation/types/formLevelState.ts	121	diagnostic	operation scratch	M98,226–238,245,266,320–356,385–434
+Form	settle/propagation/types/formLevelState.ts	123	refusedInput	operation scratch	M98,226–238,245,266,320–356,385–434
+Form	settle/propagation/types/formLevelState.ts	125	verbRefusal	operation scratch	M98,226–238,245,266,320–356,385–434
+Graph	settle/propagation/types/graph.ts	17	selections	instance structure	M67–93,108–116,154–172,212–218,243–270,356
+Graph	settle/propagation/types/graph.ts	19	boundGates	instance structure	M67–93,108–116,154–172,212–218,243–270,356
+Graph	settle/propagation/types/graph.ts	21	expressionSites	instance structure	M67–93,108–116,154–172,212–218,243–270,356
+Graph	settle/propagation/types/graph.ts	23	gateArgumentReads	instance structure	M67–93,108–116,154–172,212–218,243–270,356
+Graph	settle/propagation/types/graph.ts	25	waitingGates	instance structure	M67–93,108–116,154–172,212–218,243–270,356
+Graph	settle/propagation/types/graph.ts	27	hasOuterWaitingGates	de-duplication mark	M162,208,248–251
+Graph	settle/propagation/types/graph.ts	29	hasWaitingGates	de-duplication mark	M162,208,248–251
+Graph	settle/propagation/types/graph.ts	31	rawReaders	instance structure	M67–93,108–116,154–172,212–218,243–270,356
+Graph	settle/propagation/types/graph.ts	33	storedHostReaders	instance structure	M67–93,108–116,154–172,212–218,243–270,356
+Graph	settle/propagation/types/graph.ts	35	hasStoredHostReaders	de-duplication mark	M162,208,248–251
+Graph	settle/propagation/types/graph.ts	37	markSource	instance structure	M67–93,108–116,154–172,212–218,243–270,356
+Graph	settle/propagation/types/graph.ts	39	flagNames	instance structure	M67–93,108–116,154–172,212–218,243–270,356
+Graph	settle/propagation/types/graph.ts	41	selectedRules	instance structure	M67–93,108–116,154–172,212–218,243–270,356
+Graph	settle/propagation/types/graph.ts	43	count	instance structure	M67–93,108–116,154–172,212–218,243–270,356
+Graph	settle/propagation/types/graph.ts	45	pointer	instance structure	M67–93,108–116,154–172,212–218,243–270,356
+Graph	settle/propagation/types/graph.ts	47	parent	instance structure	M67–93,108–116,154–172,212–218,243–270,356
+Graph	settle/propagation/types/graph.ts	49	key	instance structure	M67–93,108–116,154–172,212–218,243–270,356
+Graph	settle/propagation/types/graph.ts	51	kind	instance structure	M67–93,108–116,154–172,212–218,243–270,356
+Graph	settle/propagation/types/graph.ts	53	depth	instance structure	M67–93,108–116,154–172,212–218,243–270,356
+Graph	settle/propagation/types/graph.ts	55	children	instance structure	M67–93,108–116,154–172,212–218,243–270,356
+Graph	settle/propagation/types/graph.ts	57	slot	instance structure	M67–93,108–116,154–172,212–218,243–270,356
+Graph	settle/propagation/types/graph.ts	59	childByKey	instance structure	M67–93,108–116,154–172,212–218,243–270,356
+Graph	settle/propagation/types/graph.ts	61	copyObject	instance structure	M67–93,108–116,154–172,212–218,243–270,356
+Graph	settle/propagation/types/graph.ts	63	copyArrayAt	instance structure	M67–93,108–116,154–172,212–218,243–270,356
+Graph	settle/propagation/types/graph.ts	65	placeChild	instance structure	M67–93,108–116,154–172,212–218,243–270,356
+Graph	settle/propagation/types/graph.ts	67	placeResolvedChild	instance structure	M67–93,108–116,154–172,212–218,243–270,356
+Graph	settle/propagation/types/graph.ts	69	readView	instance structure	M67–93,108–116,154–172,212–218,243–270,356
+Graph	settle/propagation/types/graph.ts	71	installValue	instance structure	M67–93,108–116,154–172,212–218,243–270,356
+Graph	settle/propagation/types/graph.ts	73	readAccepted	instance structure	M67–93,108–116,154–172,212–218,243–270,356
+Graph	settle/propagation/types/graph.ts	75	byPointer	instance structure	M67–93,108–116,154–172,212–218,243–270,356
+Graph	settle/propagation/types/graph.ts	77	defaults	instance structure	M67–93,108–116,154–172,212–218,243–270,356
+Graph	settle/propagation/types/graph.ts	79	defaultFields	instance structure	M67–93,108–116,154–172,212–218,243–270,356
+Graph	settle/propagation/types/graph.ts	81	groupDefault	instance structure	M67–93,108–116,154–172,212–218,243–270,356
+Graph	settle/propagation/types/graph.ts	83	formula	instance structure	M67–93,108–116,154–172,212–218,243–270,356
+Graph	settle/propagation/types/graph.ts	85	reads	instance structure	M67–93,108–116,154–172,212–218,243–270,356
+Graph	settle/propagation/types/graph.ts	87	readers	instance structure	M67–93,108–116,154–172,212–218,243–270,356
+Graph	settle/propagation/types/graph.ts	89	readConsumed	instance structure	M67–93,108–116,154–172,212–218,243–270,356
+Graph	settle/propagation/types/graph.ts	91	evaluate	instance structure	M67–93,108–116,154–172,212–218,243–270,356
+Graph	settle/propagation/types/graph.ts	93	rank	instance structure	M67–93,108–116,154–172,212–218,243–270,356
+Graph	settle/propagation/types/graph.ts	95	flagOf	instance structure	M67–93,108–116,154–172,212–218,243–270,356
+Graph	settle/propagation/types/graph.ts	97	owner	instance structure	M67–93,108–116,154–172,212–218,243–270,356
+Graph	settle/propagation/types/graph.ts	99	ownGate	instance structure	M67–93,108–116,154–172,212–218,243–270,356
+Graph	settle/propagation/types/graph.ts	101	branchGates	instance structure	M67–93,108–116,154–172,212–218,243–270,356
+Graph	settle/propagation/types/graph.ts	103	gated	instance structure	M67–93,108–116,154–172,212–218,243–270,356
+Graph	settle/propagation/types/graph.ts	105	contextSlots	instance structure	M67–93,108–116,154–172,212–218,243–270,356
+Graph	settle/propagation/types/graph.ts	107	level	instance structure	M67–93,108–116,154–172,212–218,243–270,356
+Graph	settle/propagation/types/graph.ts	109	template	instance structure	M67–93,108–116,154–172,212–218,243–270,356
+Graph	settle/propagation/types/graph.ts	111	externals	instance structure	M67–93,108–116,154–172,212–218,243–270,356
+Graph	settle/propagation/types/graph.ts	113	view	instance structure	M67–93,108–116,154–172,212–218,243–270,356
+Graph	settle/propagation/types/graph.ts	115	loopOf	instance structure	M67–93,108–116,154–172,212–218,243–270,356
+Graph	settle/propagation/types/graph.ts	117	loops	instance structure	M67–93,108–116,154–172,212–218,243–270,356
+Graph	settle/propagation/types/graph.ts	119	twinsBefore	instance structure	M67–93,108–116,154–172,212–218,243–270,356
+Graph	settle/propagation/types/graph.ts	121	twinsAfter	instance structure	M67–93,108–116,154–172,212–218,243–270,356
+Graph	settle/propagation/types/graph.ts	123	members	instance structure	M67–93,108–116,154–172,212–218,243–270,356
+Graph	settle/propagation/types/graph.ts	125	groups	instance structure	M67–93,108–116,154–172,212–218,243–270,356
+Graph	settle/propagation/types/graph.ts	127	unset	instance structure	M67–93,108–116,154–172,212–218,243–270,356
+Graph	settle/propagation/types/graph.ts	129	inactiveValue	instance structure	M67–93,108–116,154–172,212–218,243–270,356
+Graph	settle/propagation/types/graph.ts	131	hasInactiveValue	instance structure	M67–93,108–116,154–172,212–218,243–270,356
+Graph	settle/propagation/types/graph.ts	133	accept	instance structure	M67–93,108–116,154–172,212–218,243–270,356
+Graph	settle/propagation/types/graph.ts	135	ntype	instance structure	M67–93,108–116,154–172,212–218,243–270,356
+Graph	settle/propagation/types/graph.ts	137	inject	instance structure	M67–93,108–116,154–172,212–218,243–270,356
+Graph	settle/propagation/types/graph.ts	139	produced	instance structure	M67–93,108–116,154–172,212–218,243–270,356
+Graph	settle/propagation/types/graph.ts	141	memberGroups	instance structure	M67–93,108–116,154–172,212–218,243–270,356
+Graph	settle/propagation/types/graph.ts	143	prefix	instance structure	M67–93,108–116,154–172,212–218,243–270,356
+Graph	settle/propagation/types/graph.ts	145	xmember	instance structure	M67–93,108–116,154–172,212–218,243–270,356
+Graph	settle/propagation/types/graph.ts	147	position	instance structure	M67–93,108–116,154–172,212–218,243–270,356
+Graph	settle/propagation/types/graphAdmission.ts	9	propertyRegions	instance structure	M82–86,108–116,140–151,154–172,212–218,245–270,285–314
+Graph	settle/propagation/types/graphAdmission.ts	11	rootExternals	instance structure	M82–86,108–116,140–151,154–172,212–218,245–270,285–314
+Graph	settle/propagation/types/graphAdmission.ts	13	recursiveReads	instance structure	M82–86,108–116,140–151,154–172,212–218,245–270,285–314
+Graph	settle/propagation/types/graphAdmission.ts	15	layoutFormulas	instance structure	M82–86,108–116,140–151,154–172,212–218,245–270,285–314
+Graph	settle/propagation/types/graphAdmission.ts	17	layoutFormulaRanks	instance structure	M82–86,108–116,140–151,154–172,212–218,245–270,285–314
+Graph	settle/propagation/types/graphAdmission.ts	19	hasContainerInjections	de-duplication mark	M82–86,140–151,266
+Graph	settle/propagation/types/graphAdmission.ts	21	hasSourceDependentLayout	de-duplication mark	M82–86,140–151,266
+Graph	settle/propagation/types/graphAdmission.ts	23	sourceRoutes	instance structure	M82–86,108–116,140–151,154–172,212–218,245–270,285–314
+Graph	settle/propagation/types/graphAdmission.ts	24	sourceRoutes.isMixed	instance structure	M82–86,108–116,140–151,154–172,212–218,245–270,285–314
+Graph	settle/propagation/types/graphAdmission.ts	25	sourceRoutes.admitsChild	instance structure	M82–86,108–116,140–151,154–172,212–218,245–270,285–314
+Graph	settle/propagation/types/graphAdmission.ts	28	trimmedOutputs	instance structure	M82–86,108–116,140–151,154–172,212–218,245–270,285–314
+Graph	settle/propagation/types/graphAdmission.ts	30	hasMaskedInjections	de-duplication mark	M82–86,140–151,266
+Graph	settle/propagation/types/graphAdmission.ts	32	injectionReach	instance structure	M82–86,108–116,140–151,154–172,212–218,245–270,285–314
+Graph	settle/propagation/types/graphAdmission.ts	34	defaultSchemaPaths	instance structure	M82–86,108–116,140–151,154–172,212–218,245–270,285–314
+Graph	settle/propagation/types/graphAdmission.ts	36	hasRecursiveLayout	de-duplication mark	M82–86,140–151,266
+Graph	settle/propagation/types/graphAdmission.ts	38	injectionFacts	instance structure	M82–86,108–116,140–151,154–172,212–218,245–270,285–314
+Graph	settle/propagation/types/graphAdmission.ts	40	injectionRules	instance structure	M82–86,108–116,140–151,154–172,212–218,245–270,285–314
+Graph	settle/propagation/types/graphAdmission.ts	42	contractGates	UNNAMED	NONE; whole-form admission leaks into runtime
+Graph	settle/propagation/types/graphAdmission.ts	44	gatePrerequisites	instance structure	M82–86,108–116,140–151,154–172,212–218,245–270,285–314
+EngineState	settle/propagation/types/engineState.ts	14	compiled	instance structure	M88–94
+EngineState	settle/propagation/types/engineState.ts	16	form	instance structure	M88–94
+EngineState	settle/propagation/types/engineState.ts	18	guard	instance structure	M88–94
+EngineState	settle/propagation/types/engineState.ts	21	childLayouts	operation scratch	M98,356,434
+EngineState	settle/propagation/types/engineState.ts	23	inactive	rule state	D68,D75,D77
+EngineState	settle/propagation/types/engineState.ts	24	readings	rule state	M91,95–97,383,434
+EngineState	settle/propagation/types/engineState.ts	26	context	rule state	M91,95–97,383,434
+EngineState	settle/propagation/types/engineState.ts	28	resolvingForm	operation scratch	M98,356,434
+EngineState	settle/propagation/types/engineState.ts	30	sourcePairs	de-duplication mark	D23,D67
+EngineState	settle/propagation/types/engineState.ts	32	assembled	de-duplication mark	D23,D67
+EngineState	settle/propagation/types/engineState.ts	34	staleSources	de-duplication mark	D23,D67
+EngineState	settle/propagation/types/engineState.ts	36	interactions	rule state	M91,95–97,383,434
+EngineState	settle/propagation/types/engineState.ts	38	refOf	instance structure	M88–94
+EngineState	settle/propagation/types/engineState.ts	40	refGen	stamp	M84,93
+EngineState	settle/propagation/types/engineState.ts	42	idOf	instance structure	M88–94
+EngineState	settle/propagation/types/engineState.ts	44	nextRef	instance structure	M88–94
+OperationScope	settle/propagation/types/operationScope.ts	6	candidates	operation scratch	M84–86,98,329–337,349–356,383–434; D69,D71,D73
+OperationScope	settle/propagation/types/operationScope.ts	8	entering	operation scratch	M84–86,98,329–337,349–356,383–434; D69,D71,D73
+OperationScope	settle/propagation/types/operationScope.ts	10	loadScope	operation scratch	M84–86,98,329–337,349–356,383–434; D69,D71,D73
+OperationScope	settle/propagation/types/operationScope.ts	12	target	operation scratch	M84–86,98,329–337,349–356,383–434; D69,D71,D73
+OperationScope	settle/propagation/types/operationScope.ts	14	isWrite	operation scratch	M84–86,98,329–337,349–356,383–434; D69,D71,D73
+OperationScope	settle/propagation/types/operationScope.ts	16	commits	operation scratch	M84–86,98,329–337,349–356,383–434; D69,D71,D73
+OperationScope	settle/propagation/types/operationScope.ts	18	interactionResets	operation scratch	M84–86,98,329–337,349–356,383–434; D69,D71,D73
+OperationScope	settle/propagation/types/operationScope.ts	20	touches	operation scratch	M84–86,98,329–337,349–356,383–434; D69,D71,D73
+OperationScope	settle/propagation/types/operationScope.ts	22	reports	operation scratch	M84–86,98,329–337,349–356,383–434; D69,D71,D73
+OperationScope	settle/propagation/types/operationScope.ts	24	emission	operation scratch	M84–86,98,329–337,349–356,383–434; D69,D71,D73
+OperationScope	settle/propagation/types/operationScope.ts	24	emission.value	operation scratch	M84–86,98,329–337,349–356,383–434; D69,D71,D73
+OperationScope	settle/propagation/types/operationScope.ts	26	departures	operation scratch	M84–86,98,329–337,349–356,383–434; D69,D71,D73
+OperationScope	settle/propagation/types/operationScope.ts	28	relocations	operation scratch	M84–86,98,329–337,349–356,383–434; D69,D71,D73
+OperationScope	settle/propagation/types/operationScope.ts	30	addressed	operation scratch	M84–86,98,329–337,349–356,383–434; D69,D71,D73
+OperationScope	settle/propagation/types/operationScope.ts	32	verbResult	operation scratch	M84–86,98,329–337,349–356,383–434; D69,D71,D73
+OperationScope	settle/propagation/types/operationScope.ts	32	verbResult.value	operation scratch	M84–86,98,329–337,349–356,383–434; D69,D71,D73
+Form.injections	settle/propagation/types/injectionState.ts	31	ledger	rule state	M285–314
+Form.injections	settle/propagation/types/injectionState.ts	33	ancestry	rule state	M285–314
+Form.injections	settle/propagation/types/injectionState.ts	35	births	rule state	M285–314
+Form.injections	settle/propagation/types/injectionState.ts	37	writeAncestry	rule state	M285–314
+Form.injections	settle/propagation/types/injectionState.ts	39	solveAncestry	rule state	M285–314
+Form.injections	settle/propagation/types/injectionState.ts	41	layoutProposals	operation scratch	M98,226–238,264–283,320–345,387–397,432–434
+Form.injections	settle/propagation/types/injectionState.ts	43	installingLayout	operation scratch	M98,226–238,264–283,320–345,387–397,432–434
+Form.injections	settle/propagation/types/injectionState.ts	43	installingLayout.id	operation scratch	M98,226–238,264–283,320–345,387–397,432–434
+Form.injections	settle/propagation/types/injectionState.ts	43	installingLayout.authority	operation scratch	M98,226–238,264–283,320–345,387–397,432–434
+Form.injections	settle/propagation/types/injectionState.ts	45	extentChanges	rule state	M285–314
+Form.injections	settle/propagation/types/injectionState.ts	47	regions	operation scratch	M98,226–238,264–283,320–345,387–397,432–434
+Form.injections	settle/propagation/types/injectionState.ts	49	dirty	operation scratch	M98,226–238,264–283,320–345,387–397,432–434
+Form.injections	settle/propagation/types/injectionState.ts	51	output	operation scratch	M98,226–238,264–283,320–345,387–397,432–434
+Form.injections	settle/propagation/types/injectionState.ts	53	arrays	operation scratch	M98,226–238,264–283,320–345,387–397,432–434
+Form.injections	settle/propagation/types/injectionState.ts	55	loadedContainers	operation scratch	M98,226–238,264–283,320–345,387–397,432–434
+Form.injections	settle/propagation/types/injectionState.ts	57	loadScope	operation scratch	M98,226–238,264–283,320–345,387–397,432–434
+Form.injections	settle/propagation/types/injectionState.ts	59	applied	operation scratch	M98,226–238,264–283,320–345,387–397,432–434
+Form.injections	settle/propagation/types/injectionState.ts	61	touchPaths	operation scratch	M98,226–238,264–283,320–345,387–397,432–434
+Form.injections	settle/propagation/types/injectionState.ts	63	failures	operation scratch	M98,226–238,264–283,320–345,387–397,432–434
+Form.injections	settle/propagation/types/injectionState.ts	65	warnings	operation scratch	M98,226–238,264–283,320–345,387–397,432–434
+Form.injections	settle/propagation/types/injectionState.ts	67	activeHandler	operation scratch	M98,226–238,264–283,320–345,387–397,432–434
+Form.injections	settle/propagation/types/injectionState.ts	67	activeHandler.rule	operation scratch	M98,226–238,264–283,320–345,387–397,432–434
+Form.injections	settle/propagation/types/injectionState.ts	67	activeHandler.refusedPath	operation scratch	M98,226–238,264–283,320–345,387–397,432–434
+Form.injections	settle/propagation/types/injectionState.ts	69	budget	operation scratch	M98,226–238,264–283,320–345,387–397,432–434
