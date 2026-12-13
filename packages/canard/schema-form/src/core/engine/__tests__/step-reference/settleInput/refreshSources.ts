@@ -1,5 +1,6 @@
 import { keptSource } from '../keptSource';
 import { listFields } from '../listFields';
+import { publishReferenceInactiveSources } from '../readReferenceInactiveSources';
 import type { Reading, State, Value } from '../types';
 
 /**
@@ -17,9 +18,8 @@ export function refreshSources(
   prune = true,
   staged?: ReadonlyMap<number, Value>,
 ): void {
-  const sources = new Map(
-    listFields(template, root).map(({ slot }) => [slot.instance, slot]),
-  );
+  const fields = listFields(template, root);
+  const sources = new Map(fields.map(({ slot }) => [slot.instance, slot]));
   for (const [path, reading] of readings) {
     const slot = sources.get(reading.instance);
     if (slot)
@@ -33,4 +33,6 @@ export function refreshSources(
     else if (prune) readings.delete(path);
     else reading.keptSource = undefined;
   }
+  // DEFINITION.md LISTING projects committed storage without changing the Solve's raw source.
+  publishReferenceInactiveSources(fields, readings);
 }

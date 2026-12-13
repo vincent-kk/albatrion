@@ -46,11 +46,7 @@ export const buildNodes = (
 ): MutableNode[] => {
   const { key, shape } = getTemplateKey(context, inputs);
   const cached = context.templates.get(key);
-  if (cached) {
-    if (cached.some((node) => node.path !== path))
-      context.hasTemplateAliases = true;
-    return cached;
-  }
+  if (cached) return cached;
   const recurring = constructing.get(shape);
   const declarations: PropertyDeclaration[] = [];
   for (let index = 0; index < inputs.length; index++) {
@@ -174,7 +170,6 @@ export const buildNodes = (
     nodes.push(node);
   }
   context.templates.set(key, nodes);
-  if (recurring) context.hasTemplateAliases = true;
   const ancestry = recurring ? new Map(constructing) : constructing;
   if (!recurring) ancestry.set(shape, nodes);
   for (const node of nodes) {
@@ -192,14 +187,7 @@ export const buildNodes = (
     };
     if (recurring) {
       deferNodeChildren(context, node, populate);
-      if (context.isPublished) {
-        if (recurring.some((item) => item.hasCandidateDescendants))
-          node.hasCandidateDescendants = true;
-        if (recurring.some((item) => item.hasKeepDescendants))
-          node.hasKeepDescendants = true;
-        if (recurring.some((item) => item.hasInactiveValue))
-          node.hasInactiveValue = true;
-      } else context.recursiveShapes.set(node, recurring);
+      if (!context.isPublished) context.hasRecursiveShapes = true;
     } else populate(node);
   }
   if (!recurring) ancestry.delete(shape);

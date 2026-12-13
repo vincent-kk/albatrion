@@ -2,6 +2,8 @@
 
 This document defines what the settlement engine computes from a public write to the commit and the delivery that follows it. Read it before deciding whether a new feature or a changed behavior fits the engine and which guarantee it costs. The executable form of this model is the reference interpreter in `__tests__/step-reference/`; tests are cited by their file name in that directory. A difference between this document, the reference and the engine is a defect.
 
+Construction compiles one settlement engine for each root. Forms outside the compiled scope raise a `JSONSchemaError` with `details.refusal` before a root is exposed. The model and the independent reference also describe features whose construction is currently refused.
+
 Examples use the schema notation of this package: `controls: { active, visible, readOnly, disabled, derived, watch, injectTo, inactiveValue, unsetOnInactive, resetInteraction, fields }`, `options: { virtual, omitEmpty, omitTrailingEmpty, propertyOrder, terminal, trim }`, `default`, `type`, `allOf` fragments with `if`/`then` or `controls.active`. Paths in a field's expression are relative to the field (`../a` is a sibling); paths in a fragment's condition are relative to the host (`./a`); an expression is resolved from the place where it is written: a field's own expression from the field, and an expression of a fragment or of a `fields` entry from the declaring host or owner, for every control alike (`derived`, `unsetOnInactive` and `resetInteraction` included) and also when the control is evaluated separately for each field it applies to; a relative read stops climbing at the root and resolves its remaining steps there; `@` is the form context.
 
 <!-- MODEL:principle -->
@@ -44,15 +46,11 @@ A state-type effect is a function of the working state; `Solve` computes all of 
 
 What cannot be written as a derivation or a reaction, the engine does not take.
 
-The code keeps the same roles, and each role imports in one direction only: `write → settle → { solve, react, commit }`. `solve` and `react` do not import each other, and `commit` imports neither.
-
-| Directory        | Role                                                                           | What it may change                                                                                                   |
-| ---------------- | ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
-| `settle/`        | the operation: applies writes, alternates the loop, counts budgets, rolls back | the sources `S`; the only place that applies caller writes, reaction writes and the derived results `solve` returns  |
-| `settle/solve/`  | derivation: conditions, types, union reading, `derived`, output                | the solved readings it memoizes; each candidate reads the source admitted by its identity and the operation's writes |
-| `settle/react/`  | reactions: the next default, one `injectTo` layer                              | nothing; it returns writes in merge order                                                                            |
-| `settle/commit/` | commit rules, storing `M` and `x₀`                                             | `M`, `x₀` and the sources the commit rules name                                                                      |
-| `write/`         | entry, batches, delivery, validation request, `onChange`                       | nothing in `σ`; the only exit for outside effects                                                                    |
+Product operations enter through `settle/entries/` and committed effects leave
+through `settle/publish/`. Within `settle/propagation/`, operation owns the
+journal and the order of work. Solve derives readings, react requests writes,
+and commit stores the confirmed readings and retained sources. Solve and react
+do not import each other.
 
 <!-- MODEL:objects -->
 

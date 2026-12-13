@@ -1,3 +1,5 @@
+import { readRetiredObservation } from '@/schema-form/core/__tests__/fixtures/readRetiredObservation';
+
 import { expect, it } from 'vitest';
 
 import { getStaticChoices } from '../utils/options/getStaticChoices';
@@ -36,8 +38,8 @@ it('preserves validated booleans and string order, copies arrays, and reuses the
     trim: true,
     propertyOrder,
   });
-  expect(choices.propertyOrder).not.toBe(propertyOrder);
-  expect(Object.isFrozen(choices.propertyOrder)).toBe(true);
+  expect(readRetiredObservation(choices, 'propertyOrder')).not.toBe(propertyOrder);
+  expect(Object.isFrozen(readRetiredObservation(choices, 'propertyOrder'))).toBe(true);
   expect(getStaticChoices(effective)).toBe(choices);
   expect(
     getStaticChoices({

@@ -28,10 +28,8 @@ export function editArray(
   if (!isArrayTemplate(array.template))
     throw new OutsideReferenceError(operation.kind);
   const { prefixItems, items: tail } = array.template;
-  const previousCount = Math.max(
-    array.slot.itemCount ?? 0,
-    array.slot.retainedItemCount ?? 0,
-  );
+  // decisions.md: “The length of an array is the array's”.
+  const previousCount = array.slot.itemCount ?? 0;
   const index = operation.kind === 'push' ? previousCount : operation.index;
   if (
     !Number.isInteger(index) ||

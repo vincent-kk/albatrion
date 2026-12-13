@@ -4,6 +4,8 @@
 
 정착의 계산 규칙과 증명은 [계산 모델](assets/MODEL.md)이 소유합니다. 그 문서에서 시험 경로는 엔진 루트를 기준으로 읽습니다.
 
+지원 범위는 [정착 구성 계약](settle/DETAIL.md)이 정합니다. 스키마 분석이 끝난 뒤 루트마다 엔진을 준비하여 첫 쓰기의 종류에 따라 준비 시점이 달라지지 않게 합니다.
+
 기준 해석기는 배열 자리의 첫 후보가 참조일 때 작성 리소스에서 참조를 해석한 종류로 비활성 자리 표시자를 정합니다. [계산 모델](assets/MODEL.md)의 Templates와 Output을 같은 읽기에 적용하므로, 후보가 벗겨진 참조 홀더만 남아 객체와 배열을 잎으로 처리하지 않습니다.
 
 NODE-016·045. 의존은 청사진·레코드·순수 동작과 탐색·검증·파생·정착·쓰기 방향으로 흐릅니다. 검증 결과는 주입된 콜백으로 되돌리며 타입 import로도 역방향 결합을 만들지 않습니다. surface는 engine 진입점을 사용하고 자식은 형제의 진입점을 직접 사용합니다. 여러 자식이 공유하는 순수 보조는 이 경계에 두고 자식의 구현 형을 가져오지 않도록 필요한 칸만 구조적으로 받습니다.
@@ -100,7 +102,7 @@ AuthoredSchema의 options는 알려진 옵션 형에 소비자 Options 제네릭
   - `utils/paths/__tests__/pointerSyntaxCache.test.ts`: 런타임 문법 캐시의 적중이 `utils/parsePointerSegments`를 다시 부르지 않음을 센다.
   - `blueprint/__tests__/blueprint.owned-inline-path-work.test.ts`: 자식 생산자의 이름 이스케이프 횟수를 `utils/formatSegment` 감싸기로 센다.
 
-- 차등 프로브의 `__tests__/differential-probe/engine/spySettlement.ts`는 settle의 내부 함수 셋(`solve/utils/selection/evaluateCondition`, `solve/utils/derived/evaluateDerived`, `react/utils/injects/invokeInject`)을 `vi.spyOn`으로 감싸 실제 값을 돌려주면서 연산마다 선언 평가 수와 핸들러 호출 경로를 센다. 세 함수는 settle index로 나가지 않으므로 프로브가 내부 파일을 직접 import합니다.
+- 차등 프로브는 함수 평가와 고정 경로 주입의 실제 호출을 감쌉니다. 계측은 관측에 필요한 작성 좌표만 읽으며 원래 연산의 결과를 돌려줍니다.
 
 ## Acceptance Criteria
 
@@ -193,9 +195,11 @@ AuthoredSchema의 options는 알려진 옵션 형에 소비자 Options 제네릭
 - **Direct import**: `allowed`
 - **Reason**: 배치 구성원의 술어 초기화 수명은 공개 사건에 담기지 않습니다. 비교 어댑터의 Vitest 모의 모듈은 실제 게시에 인수를 전달하면서 확정 결과를 기록합니다.
 
-### `settle/`·`write/`·`blueprint/` 내부 모듈 — 규모 표와 변경 집합 판정의 감싸기
+### `settle/propagation/` — 정착 연산과 발생 수 계측
 
-`__tests__/scale-table/`과 `__tests__/changed-set/`의 시험 파일은 자식 fractal의 내부 모듈(Solve, 투영, 그래프, 게시, 확정, 전달의 함수들)을 `vi.mock`으로 감싸 실제 결과를 그대로 돌려주면서 연산마다 일의 양, 계산된 투영, 판독과 전달 순서를 기록합니다. 이 관측은 공개 사건이나 각 fractal의 index로 나가지 않으므로 두 디렉터리만 내부 파일을 직접 import하며, 감싸기는 결과를 바꾸지 않고 공개 수출을 넓히지 않습니다. 변경 집합 판정은 probe를 `vi.hoisted`로 설치하므로 import 정렬이 감싸기보다 엔진을 먼저 불러오지 못합니다.
+- **Consumers**: `settle/__tests__/fixtures/engineObservers.ts`, `__tests__/field-count/installFieldCount.ts`
+- **Direct import**: `allowed`
+- **Reason**: 독립 비교는 연산 전후의 결과를 보고, 발생 수 기록은 Solve 경계를 방문합니다. 두 관측을 공개 노드 사건에서 복원하면 거부와 중간 형상이 사라집니다.
 
 ## Last Updated
 

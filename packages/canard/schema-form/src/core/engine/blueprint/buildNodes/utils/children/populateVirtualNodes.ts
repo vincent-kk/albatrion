@@ -171,8 +171,6 @@ export const populateVirtualNodes = (
           host.childEntries.length + groups.size,
         ],
         role: 'declaration',
-        isInherited: declaration.isInherited,
-        hostPath: host.path,
         fragment: context.fragments[declaration.fragmentId],
       };
       const declarations = collectDeclarations(
@@ -227,7 +225,7 @@ export const populateVirtualNodes = (
     Object.defineProperty(node, 'strategyCapability', { enumerable: false });
     context.nodes.push(node);
     host.childEntries.push(
-      createChildEntry(node, name, node.path, host.path, node.schemaPath),
+      createChildEntry(node, name, node.path, node.schemaPath),
     );
   }
 };

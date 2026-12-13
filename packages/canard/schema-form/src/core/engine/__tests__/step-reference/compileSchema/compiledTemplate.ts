@@ -1,4 +1,4 @@
-import type { Expression, Schema, Template, TupleElement } from '../types';
+import type { Expression, ReferenceSettingPriority, Schema, Template, TupleElement } from '../types';
 
 /** One condition with the depth of the occurrence that supplies its view. */
 export interface ScopedCondition {
@@ -26,6 +26,8 @@ export interface SchemaDeclaration {
   schemaPath: string;
   /** Keyword/index vector shared by controls at this authored position. */
   rank: number[];
+  /** Single-valued setting precedence within a reference scope. */
+  referencePriority?: ReferenceSettingPriority;
   /** Conditions on this declaration, including ancestors. */
   conditions: readonly ScopedCondition[];
   /** Non-field controls supplied by a group that addresses this child. */

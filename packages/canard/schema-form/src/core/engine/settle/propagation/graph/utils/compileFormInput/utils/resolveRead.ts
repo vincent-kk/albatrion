@@ -1,0 +1,58 @@
+import { ARRAY } from '../../../../constants/occurrenceKinds';
+import type { CompileUnit } from '../../../../types/compileUnit';
+import type { ReadInput } from '../../../../../types/engineContract/formInput';
+import { readLayoutStep } from './resolveRead/utils/readLayoutStep';
+import { resolvePosition } from './resolveRead/utils/resolvePosition';
+import { readDeclaredLeaf } from './resolveRead/utils/readDeclaredLeaf';
+import { bindOuterRead } from './resolveRead/utils/bindOuterRead';
+import { bindRecursiveRead } from './resolveRead/utils/bindRecursiveRead';
+
+/**
+ * Resolve one argument of an expression to the local index it reads in the host's unit: the context occurrence, or the
+ * field reached from the root (`fromRoot`) or from the host by climbing `climbSteps` parents and descending `steps`
+ * names. A climb above a template's root reaches its array in the enclosing unit. A field of an enclosing unit is read
+ * as an external of each unit between (MODEL "Templates": local index `count + e` stands for `externals[e]`); the host
+ * unit's own count is not final while its rules bind, so its external is the placeholder `-(e + 2)`. From the first
+ * position step on, the address is read through a position cell (`resolvePosition`, rule P1a).
+ * @param unit - The host's unit; its graph's `externals` and those of the units between grow.
+ * @param read - The argument.
+ * @param host - The occurrence the rule evaluates at.
+ * @param contextSlot - The occurrence of the whole form context in the form's unit.
+ * @param readGate - Resolve the reached field's own decision instead of its output.
+ * @returns The local index or placeholder (a position cell's for an address with a position step), or a refusal name:
+ *   `dependency` when the address before its first position step holds no field, or a name of class P1a's test.
+ */
+export function resolveRead(unit: CompileUnit, read: ReadInput, host: number, contextSlot: number, readGate = false): number | string {
+  let at = host;
+  let owner = unit;
+  const isAbsolute = 'context' in read || 'fromRoot' in read;
+  if (isAbsolute) {
+    while (owner.parent) owner = owner.parent;
+    at = 'context' in read ? contextSlot : 0;
+  }
+  if ('context' in read) return owner === unit ? at : bindOuterRead(unit, owner, at, true);
+  if ('climbSteps' in read) [owner, at] = climb(unit, read.climbSteps, host);
+  const steps = read.steps;
+  for (let i = 0; i < steps.length; i++) {
+    const step = steps[i];
+    if (at < 0) return 'dependency';
+    if (!readGate && owner.g.propertyRegions?.has(at) && readDeclaredLeaf(owner.g, at, steps.slice(i)))
+      return bindRecursiveRead(unit.g, { host, read });
+    // A step at an array is a position (`FormInput` may spell it as a string, as describeBlueprint does).
+    const [parent, child] = readLayoutStep(owner.g, at, step);
+    if (parent >= 0 && owner.g.kind[parent] === ARRAY) return resolvePosition(unit, owner, parent, steps, i);
+    at = child;
+  }
+  if (at >= 0 && readGate) at = owner.g.ownGate[at];
+  if (at < 0) return 'dependency';
+  if (owner === unit) return at;
+  if (unit.ungatedReferences && 'climbSteps' in read) return bindRecursiveRead(unit.g, { host, read });
+  return bindOuterRead(unit, owner, at, isAbsolute);
+}
+
+/** Climb from the authored host across static region boundaries. */
+function climb(owner: CompileUnit, steps: number, host: number): [CompileUnit, number] {
+  let at = host;
+  for (let i = 0; i < steps && at >= 0; i++) [owner, at] = owner.g.parent[at] < 0 && owner.parent ? [owner.parent, owner.array] : [owner, owner.g.parent[at]];
+  return [owner, at];
+}

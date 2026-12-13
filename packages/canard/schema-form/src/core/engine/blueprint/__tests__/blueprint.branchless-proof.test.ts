@@ -1,3 +1,5 @@
+import { readRetiredObservation } from '@/schema-form/core/__tests__/fixtures/readRetiredObservation';
+
 import { describe, expect, it } from 'vitest';
 
 import { blueprint } from '../blueprint';
@@ -122,16 +124,16 @@ describe('branchless declaration reach and independent capabilities', () => {
       hasDependencies: true,
     });
     const index = getFeatureNodeIndex(result);
-    expect(index.stateKeyNodes.has(result.root.childEntries[0].node.id)).toBe(
+    expect(readRetiredObservation(index, 'stateKeyNodes').has(result.root.childEntries[0].node.id)).toBe(
       true,
     );
-    expect(index.stateKeyNodes.has(result.root.childEntries[1].node.id)).toBe(
+    expect(readRetiredObservation(index, 'stateKeyNodes').has(result.root.childEntries[1].node.id)).toBe(
       true,
     );
     expect(index.watchNodes.has(result.root.childEntries[0].node.id)).toBe(
       true,
     );
-    expect(result.dependencies['/b']).toHaveLength(1);
+    expect(readRetiredObservation(result, 'dependencies')['/b']).toHaveLength(1);
     expect(getFeatureNodeIndex(result)).toBe(index);
   });
 
@@ -140,11 +142,11 @@ describe('branchless declaration reach and independent capabilities', () => {
     const second = blueprint({ type: 'number' });
     const index = getFeatureNodeIndex(first);
     expect(getFeatureNodeIndex(second)).toBe(index);
-    expect(Reflect.get(index.stateKeyNodes, 'add')).toBeUndefined();
-    expect(Reflect.get(index.stateKeyChildren, 'set')).toBeUndefined();
+    expect(Reflect.get(readRetiredObservation(index, 'stateKeyNodes'), 'add')).toBeUndefined();
+    expect(Reflect.get(readRetiredObservation(index, 'stateKeyChildren'), 'set')).toBeUndefined();
     expect(Object.isFrozen(index)).toBe(true);
     expect(first.expressions).not.toBe(second.expressions);
-    expect(first.dependencies).not.toBe(second.dependencies);
-    expect(Object.isFrozen(first.dependencies)).toBe(true);
+    expect(readRetiredObservation(first, 'dependencies')).not.toBe(readRetiredObservation(second, 'dependencies'));
+    expect(Object.isFrozen(readRetiredObservation(first, 'dependencies'))).toBe(true);
   });
 });

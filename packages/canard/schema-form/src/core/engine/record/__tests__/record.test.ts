@@ -26,12 +26,7 @@ const makeRecord = (): FieldNodeRecord<PathNode> => {
   const blueprintNode = analysis.root;
   return {
     __behavior__: {
-      interpret: (input) => input,
-      assemble: (_node, children) => children,
-      project: (_node, value) => value,
       finishInput: () => undefined,
-      declareChildren: (node) => node.blueprintNode.childEntries,
-      arrange: () => ({ kind: 'noop' }),
       type: 'object',
       strategy: 'branch',
     },
@@ -65,9 +60,7 @@ const makeRecord = (): FieldNodeRecord<PathNode> => {
     schemaType: blueprintNode.schemaType,
     __childrenByName__: {},
     children: [],
-    __itemKey__: null,
     __itemCount__: 0,
-    __nextItemKey__: 0,
     source: undefined,
     extras: undefined,
     isActive: true,

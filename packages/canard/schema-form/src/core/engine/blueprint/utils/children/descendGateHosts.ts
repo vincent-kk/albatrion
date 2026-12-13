@@ -14,7 +14,6 @@ export function descendGateHosts(
   return gates.map((gate) =>
     Object.freeze({
       ...gate,
-      evaluationReads: Object.freeze([...gate.evaluationReads]),
       hostEdges: Object.freeze([edge, ...gate.hostEdges]),
       ...(gate.appliesWhen && {
         appliesWhen: Object.freeze(descendGateHosts(gate.appliesWhen, edge)),

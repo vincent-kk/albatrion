@@ -60,8 +60,8 @@ export function bindCandidate(
     );
   supplied.delete(slot);
   Object.assign(slot, {
+    // decisions.md: “The length of an array is the array's”.
     itemCount: undefined,
-    retainedItemCount: undefined,
     itemChildren: undefined,
     lastStrategy: undefined,
     isOpaque: undefined,

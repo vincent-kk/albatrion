@@ -43,7 +43,7 @@ export const captureOwnedInlineObservables = (
       schema: analysis.schema,
       capabilities: analysis.capabilities,
       isAtomic: analysis.isAtomic,
-      isTerminal: analysis.isTerminal,
+      isTerminal: Reflect.get(analysis, 'isTerminal'),
       diagnostics,
     };
   } catch (cause) {

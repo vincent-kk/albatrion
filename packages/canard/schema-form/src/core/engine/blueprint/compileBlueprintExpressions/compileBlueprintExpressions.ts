@@ -16,11 +16,11 @@ import { getPathManager } from './getPathManager';
 import { recognizeEqualityExpression } from './recognizeEqualityExpression';
 import { createEqualityEvaluator } from './utils/createEqualityEvaluator';
 import { hasCompleteExpressionReads } from './utils/hasCompleteExpressionReads';
-import { registerBlueprintDependency } from './utils/registerBlueprintDependency';
+import { validateBlueprintDependency } from './utils/validateBlueprintDependency';
 
 /**
  * Compile authored control expressions while preserving relative dependency paths.
- * @param context - Completed graph and invocation-owned dependency index
+ * @param context - Completed graph and invocation-owned diagnostic options
  * @returns Owned compiled descriptors, frozen in development; no expression is executed
  */
 export const compileBlueprintExpressions = (
@@ -66,10 +66,9 @@ export const compileBlueprintExpressions = (
         if (watch !== undefined) {
           const paths = isArray(watch) ? watch : [watch];
           for (let path = 0; path < paths.length; path++)
-            registerBlueprintDependency(
+            validateBlueprintDependency(
               context,
               paths[path],
-              declaration,
               appendSegment(groupPath, 'watch'),
             );
         }
@@ -108,17 +107,13 @@ export const compileBlueprintExpressions = (
           if (!evaluate) continue;
           const dependencies = [...manager.get()];
           for (let path = 0; path < dependencies.length; path++)
-            registerBlueprintDependency(
+            validateBlueprintDependency(
               context,
               dependencies[path],
-              declaration,
               schemaPath,
             );
           const compiled: BlueprintExpression = {
-            declarationId: declaration.id,
             schemaPath,
-            hostPath: declaration.path,
-            key,
             dependencies,
             evaluate,
             ...(key === 'active' && equality ? { equality } : {}),
@@ -137,8 +132,6 @@ export const compileBlueprintExpressions = (
       }
     }
   }
-  if (process.env.NODE_ENV !== 'production' && context.dependencies)
-    for (const ids of Object.values(context.dependencies)) Object.freeze(ids);
   return process.env.NODE_ENV !== 'production'
     ? Object.freeze(expressions)
     : expressions;

@@ -1,0 +1,54 @@
+import { isArray } from '@winglet/common-utils/filter';
+import { EMPTY_LIST } from '../../../../../constants/empty';
+import { ARRAY, OBJECT } from '../../../../../constants/occurrenceKinds';
+import type { Form } from '../../../../../types/form';
+import { setStored } from '../../../../../utils/cells/setStored';
+import { createItem } from '../../../../../utils/instances/createItem';
+import { installInitial } from '../../../../../utils/instances/installInitial';
+import { setMembers } from '../../../../../utils/instances/setMembers';
+import { readPrefixLength } from '../../../../../utils/readings/readPrefixLength';
+import { copyValue } from '../../../../../utils/values/copyValue';
+import { isRecord } from '../../../../../utils/values/isRecord';
+import { readOwnKey } from '../../../../../utils/values/readOwnKey';
+import { isEligible } from '../../../../../utils/presence/isEligible';
+
+
+type InstallMember = (form: Form, array: number, index: number, portion: unknown, readGate: (id: number) => unknown) => number;
+
+/**
+ * Install a reached field in a newly supplied member using its departure policy.
+ * @param form - The form with the preceding publications and the new member.
+ * @param id - The field to judge in its hypothetical empty member.
+ * @param portion - The relative portion supplied by the enclosing departure.
+ * @param readGate - The decisions with the new member inputs absent.
+ * @param atItem - Whether this field is a new position receiving its own supplied portion.
+ * @param installMember - The allocator for a reached array, which activates each new member after installation.
+ */
+export function installReached(form: Form, id: number, portion: unknown, readGate: (id: number) => unknown, atItem: boolean, installMember: InstallMember): void {
+  const template = form.tmpl[id];
+  const local = form.local[id];
+  if (!isEligible(form, template, local, form.inst[id], readGate)) {
+    installInitial(form, id, undefined, false);
+    return;
+  }
+  const unset = template.unset[local];
+  const source = atItem ? portion : unset === true ? undefined
+    : template.hasInactiveValue[local] ? template.inactiveValue[local]
+    : unset === false ? undefined : portion;
+  setStored(form, form.slot[id], copyValue(source));
+  if (form.kind[id] === OBJECT) {
+    const fields = form.inst[id];
+    const record = isRecord(source) ? source : undefined;
+    for (const child of template.children[local])
+      installReached(form, fields[child], record && readOwnKey(record, template.key[child]), readGate, false, installMember);
+  } else if (form.kind[id] === ARRAY) {
+    const items = form.items[id]!;
+    const data = isArray(source) ? source : EMPTY_LIST;
+    setMembers(form, id, data.length);
+    for (let index = 0; index < data.length; index++)
+      items.push(installMember(form, id, index, data[index], readGate));
+    const prefix = readPrefixLength(form, id);
+    for (let index = data.length; index < prefix; index++)
+      items.push(createItem(form, id, undefined, undefined, index));
+  }
+}

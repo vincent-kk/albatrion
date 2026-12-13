@@ -1,12 +1,20 @@
 import { FieldNodeEventType, queueNonSettleEvent } from '../../../../record';
 import type { FieldNodeRecord } from '../../../../record';
 import { readFieldNodeUnboundErrors } from '../../../../validation';
-import type { ValidationIssueMoves } from './rekeyValidationIssuePaths';
+
+/** Owners whose held issue lists changed when the array shape changed. */
+export interface ValidationIssueMoves<Self> {
+  /** Own-list keys, which may include stale occurrences. */
+  readonly own: ReadonlySet<unknown>;
+  /** Live owners of rewritten unbound validator issues. */
+  readonly unbound?: ReadonlySet<Self>;
+}
+
 
 /**
  * Announce held validator issues that an array move rewrote, so `onValidate` and error readers see the new paths.
  * @param root - Live form root owning the rewritten stores
- * @param owners - Held-list owners from `rekeyValidationIssuePaths`; keys of other trees are skipped
+ * @param owners - Held-list owners from settlement; keys of other trees are skipped
  * @returns Nothing; unbound, own and global error events join the next non-settlement wave
  */
 export const queueValidationIssueMoves = <Self extends FieldNodeRecord<Self>>(

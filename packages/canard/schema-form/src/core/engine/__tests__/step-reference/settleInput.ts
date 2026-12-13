@@ -24,7 +24,6 @@ import { listFields } from './listFields';
 import { permutation } from './permutation';
 import { pointer } from './pointer';
 import { project } from './project';
-import { pruneCapacity } from './pruneCapacity';
 import { readOriginAddress } from './readOriginAddress';
 import { readResetValue } from './readResetValue';
 import { replaceOwnSource } from './replaceOwnSource';
@@ -263,6 +262,7 @@ export function settleInput(
       .map(({ slot }) => [
         slot.id,
         {
+          // decisions.md: “The length of an array is the array's”.
           count: slot.itemCount,
           instance: startByInstance.get(slot.instance)?.isLive
             ? slot.instance
@@ -362,10 +362,8 @@ export function settleInput(
         { path, method },
       );
     }
-    const extent = Math.max(
-      array.slot.itemCount ?? 0,
-      array.slot.retainedItemCount ?? 0,
-    );
+    // decisions.md: “The length of an array is the array's”.
+    const extent = array.slot.itemCount ?? 0;
     const inserted =
       operation.kind === 'push' || operation.kind === 'insert'
         ? copyWriteInput(
@@ -653,6 +651,17 @@ export function settleInput(
     if (last.error) return fallback(last.error);
   }
 
+  // decisions.md: “The length of an array is the array's”. Reset originals
+  // follow the intersection of the membership before and after departure.
+  const departureExtents = new Map(
+    work.fields
+      .filter(({ template }) => isArrayTemplate(template))
+      .map((field) => [
+        field,
+        field.slot.itemCount ??
+          (Array.isArray(field.slot.raw) ? field.slot.raw.length : 0),
+      ]),
+  );
   const departedArrays = retire(
     work.fields,
     last.projection,
@@ -666,16 +675,30 @@ export function settleInput(
     switches,
     recordFailure,
   );
-  for (const array of departedArrays)
-    alignArrayOrigins(arrayOrigins, loadSnapshot, array, []);
-  pruneCapacity(listFields(template, sources));
+  for (const array of departedArrays) {
+    const { slot } = array;
+    const length =
+      slot.itemCount ?? (Array.isArray(slot.raw) ? slot.raw.length : 0);
+    const previousLength = departureExtents.get(array) ?? 0;
+    alignArrayOrigins(
+      arrayOrigins,
+      loadSnapshot,
+      array,
+      Array.from({ length }, (_, index) =>
+        index < previousLength ? index : undefined,
+      ),
+    );
+  }
   clearLineages(sources);
   const committed = last.projection.readings;
-  for (const [path, reading] of project(
-    listFields(template, sources),
-    last.effects,
-  ).readings)
-    if (!committed.has(path)) committed.set(path, reading);
+  const fields = listFields(template, sources);
+  const committedSlots = new Set(fields.map(({ slot }) => slot.instance));
+  for (const [path, reading] of project(fields, last.effects).readings) {
+    const previous = committed.get(path);
+    // DEFINITION.md TRANSITION 3: a reused address can contain a fresh member.
+    if (!previous || !committedSlots.has(previous.instance))
+      committed.set(path, reading);
+  }
   refreshSources(template, sources, committed);
   const state = {
     ...(terminalMount && { terminalMount }),

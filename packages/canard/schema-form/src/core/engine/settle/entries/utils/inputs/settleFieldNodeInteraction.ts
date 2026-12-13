@@ -1,20 +1,23 @@
 import type { FieldNodeRecord } from '../../../../record';
+import { FieldNodeState } from '../../../../types/state';
 import type { NodeStateFlags } from '../../../../types/state';
-import { commitInteractionPatch } from '../../../commit';
-import { publishInteractionPatch } from '../../../publish';
-import { attachRecordSettlement } from '../state/attachRecordSettlement';
+import { publishInteractionState } from '../../../publish';
+import { readEngineBinding } from '../state/readEngineBinding';
 
 /**
- * Commit an explicit interaction patch and display it without solving the form.
- * @param node - Mounted or prepared public record.
- * @param patch - Flags to set, or absence to clear them.
+ * Store and publish an interaction patch (MODEL 383): the engine stores the Edited and Touched pair of the record's
+ * lifetime and the publisher applies the patch with that pair; no patch clears the record's interaction state. A flag
+ * the patch holds follows its truthiness, and an absent, undefined or null flag keeps the stored one (product
+ * commitInteractionPatch.ts:22-23, `patch[flag] ?? previous`).
+ * @param node - The record.
+ * @param patch - The interaction patch.
  */
-export function settleFieldNodeInteraction<Self extends FieldNodeRecord<Self>>(
-  node: Self,
-  patch?: NodeStateFlags,
-): void {
-  const record = attachRecordSettlement(node.rootNode);
-  const instance = record.instances.get(node);
-  const memory = instance === undefined ? undefined : commitInteractionPatch(record.state, instance, patch);
-  publishInteractionPatch(node, memory, patch);
+export function settleFieldNodeInteraction<Self extends FieldNodeRecord<Self>>(node: Self, patch?: NodeStateFlags): void {
+  const { engine, binding } = readEngineBinding(node.rootNode);
+  const ref = binding.refs.get(node);
+  const pair = ref === undefined ? undefined : engine.setInteraction(ref, patch && {
+    ...(patch[FieldNodeState.Edited] != null && { isEdited: Boolean(patch[FieldNodeState.Edited]) }),
+    ...(patch[FieldNodeState.Touched] != null && { isTouched: Boolean(patch[FieldNodeState.Touched]) }),
+  });
+  publishInteractionState(node, pair, patch);
 }

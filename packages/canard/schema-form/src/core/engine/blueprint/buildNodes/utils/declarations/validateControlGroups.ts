@@ -1,5 +1,4 @@
 import { isArray } from '@winglet/common-utils/filter';
-import { hasOwnProperty } from '@winglet/common-utils/lib';
 
 import {
   CHILD_CONTROL_KEYS,
@@ -8,7 +7,6 @@ import {
 import { appendSegment } from '@/schema-form/helpers/jsonPointer';
 
 import { FormErrorCode } from '../../../../../../errors';
-import { CONTROL_KEY } from '../../../../constants/controlKey';
 import { SCHEMA_GROUP } from '../../../../constants/schemaGroup';
 import type { AnalysisContext } from '../../../types/analysis';
 import type { BlueprintSchema } from '../../../types/schema';
@@ -62,8 +60,6 @@ export const validateControlGroups = (
     for (const key of RESERVED_CONTROL_KEYS)
       validateControlValue(context, key, controls[key], schemaPath);
   }
-  if (controls && hasOwnProperty(controls, CONTROL_KEY.inactiveValue))
-    context.hasInactiveValues = true;
   if (controls?.fields !== undefined) {
     const controlFields = controls.fields;
     for (let index = 0, limit = controlFields.length; index < limit; index++) {

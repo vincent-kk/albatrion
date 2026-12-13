@@ -80,7 +80,6 @@ export type CommittedDeclarationKey = {
 };
 
 /** Key of a `controls.fields` entry or fragment `controls`. */
-export type ChildControlKey = keyof ChildSchemaControls;
 
 /**
  * Controls of a node schema: the child keys plus declarations and cross-node injection.

@@ -100,8 +100,6 @@ export interface FieldNodeInputEmission<Self> {
 export interface FieldNodeRuntime<Self> extends FieldNodeRootRuntimeState {
   /** Opaque mounted semantic state; its settlement owner interprets the record. */
   settlementState?: object;
-  /** Committed records hidden by a diagnostic, indexed by mount-local instance. */
-  suspendedRecords?: Map<number, Self>;
   /**
    * Reject a public write during an authored settlement callback.
    * @param path - Canonical path of the attempted entry

@@ -50,22 +50,20 @@ export function resizeArrayOrigins(
     )
       continue;
     const previous = previousArrays.get(slot.id);
+    // MODEL 86, 411 and decisions.md (“Reset”, “The length of an array is the array's”):
+    // installed membership bounds the surviving originals even while the array is hidden.
     const count = slot.itemCount;
     if (count === undefined && previous?.count === undefined) continue;
-    const reading = readings.get(path);
-    if (
-      count !== undefined &&
-      (!reading?.isLive || reading.instance !== slot.instance)
-    )
-      continue;
     const startsOver =
       previous !== undefined &&
       (previous.count === undefined ||
         (previous.instance !== undefined &&
           previous.instance !== slot.instance));
     if (count === previous?.count && !startsOver) continue;
+    // A moved descendant can have a fresh slot id with its original alignment already transferred.
+    const previousCount = startsOver ? 0 : previous?.count ?? count ?? 0;
     const positions = Array.from({ length: count ?? 0 }, (_, index) =>
-      startsOver ? undefined : index,
+      index < previousCount ? index : undefined,
     );
     alignArrayOrigins(next, data, field, positions);
   }

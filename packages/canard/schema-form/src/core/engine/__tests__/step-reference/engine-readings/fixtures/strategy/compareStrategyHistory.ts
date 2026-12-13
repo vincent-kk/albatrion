@@ -12,6 +12,8 @@ import { spySettlement } from '../../../../differential-probe/engine/spySettleme
 import { observeBoundaryExit } from '../../../../fixtures/observeBoundaryExit';
 import { readEngineSettlement } from '../../../../fixtures/readEngineSettlement';
 import { readUnreportedExit } from '../../../../fixtures/readUnreportedExit';
+import type { publishOperationOutcome } from '../../../../../settle/publish/utils/outcome/publishOperationOutcome';
+import { listLiveReadings } from '../../../../../settle/__tests__/fixtures/listLiveReadings';
 import { compareHandlerCounts } from './compareHandlerCounts';
 import { compareStrategyObservations } from './compareStrategyObservations';
 import { isStrategyBatch } from './isStrategyBatch';
@@ -30,14 +32,7 @@ import type {
 } from './types';
 
 /** The publishing function's inputs needed by the transparent test wrapper. */
-type Publish = (
-  target: unknown,
-  state: unknown,
-  instances: unknown,
-  before: unknown,
-  outcome: PublishedInteractionOutcome,
-  ...delivery: unknown[]
-) => void;
+type Publish = typeof publishOperationOutcome;
 
 /** Active history capture for the hoisted publication mock. */
 const capture = vi.hoisted(
@@ -45,12 +40,22 @@ const capture = vi.hoisted(
 );
 
 vi.mock('../../../../../settle/publish', async (importOriginal) => {
-  const actual = await importOriginal<{ publishRecordOutcome: Publish }>();
+  const actual = await importOriginal<{ publishOperationOutcome: Publish }>();
   return {
     ...actual,
-    publishRecordOutcome: (...args: Parameters<Publish>) => {
-      capture.outcomes?.push(args[4]);
-      return actual.publishRecordOutcome(...args);
+    publishOperationOutcome: (...args: Parameters<Publish>) => {
+      const [, engine, , outcome] = args;
+      if (outcome.kind === 'settled' && capture.outcomes)
+        capture.outcomes.push({
+          clearedInteractions: outcome.interactionClears.map(({ ref }) => ref),
+          published: {
+            fields: new Map(listLiveReadings(engine).map(({ ref, path }) => [
+              ref,
+              { context: { dataPath: path } },
+            ])),
+          },
+        });
+      return actual.publishOperationOutcome(...args);
     },
   };
 });
@@ -78,7 +83,7 @@ export function compareStrategyHistory(
   try {
     engine = createEngine(form);
   } catch (error) {
-    if (!isJSONSchemaError(error)) throw error;
+    if (!isJSONSchemaError(error) || typeof error.details.refusal === 'string') throw error;
     return {
       referenceCount,
       comparedCount: 1,

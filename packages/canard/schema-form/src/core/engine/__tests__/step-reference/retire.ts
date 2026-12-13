@@ -54,11 +54,8 @@ export function retire(
     if (
       slot.raw === undefined &&
       field.itemIndex !== undefined &&
-      field.itemIndex <
-        Math.max(
-          field.parent?.slot.itemCount ?? 0,
-          field.parent?.slot.retainedItemCount ?? 0,
-        ) &&
+      // decisions.md: “The length of an array is the array's”.
+      field.itemIndex < (field.parent?.slot.itemCount ?? 0) &&
       isArrayLeaf(reading.types)
     )
       replaceOwnSource(slot, null);

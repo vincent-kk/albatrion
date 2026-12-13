@@ -34,6 +34,7 @@ export function controlGroup(
     schema: { controls },
     schemaPath,
     rank: owner.rank,
+    ...(owner.referencePriority && { referencePriority: owner.referencePriority }),
     conditions: gates,
     controlGroup: true,
   };

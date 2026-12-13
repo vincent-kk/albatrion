@@ -1,3 +1,5 @@
+import { readRetiredObservation } from '@/schema-form/core/__tests__/fixtures/readRetiredObservation';
+
 import { expect, it, vi } from 'vitest';
 
 import { createDispatchTree } from '../../__tests__/fixtures/createDispatchTree';
@@ -35,8 +37,8 @@ it.each([
     const values = new Array<string>(slots).fill('kept');
     dispatchMount(root, { open: true, list: values });
     const list = getDispatchNode(root, 'list');
-    expect(root.blueprintNode.hasCandidateDescendants).toBe(true);
-    expect(list.blueprintNode.hasCandidateDescendants === true).toBe(false);
+    expect(readRetiredObservation(root.blueprintNode, 'hasCandidateDescendants')).toBe(true);
+    expect(readRetiredObservation(list.blueprintNode, 'hasCandidateDescendants') === true).toBe(false);
     const open = getDispatchNode(root, 'open');
     runtime.disableAutomaticWrites = true;
     const filter = vi.spyOn(Array.prototype, 'filter');
@@ -84,7 +86,7 @@ it.each([{ slots: 1 }, { slots: 32 }])(
     const values = new Array<string>(slots).fill('kept');
     dispatchMount(root, { open: true, list: values });
     const list = getDispatchNode(root, 'list');
-    expect(list.blueprintNode.hasCandidateDescendants).toBe(true);
+    expect(readRetiredObservation(list.blueprintNode, 'hasCandidateDescendants')).toBe(true);
     const open = getDispatchNode(root, 'open');
     runtime.disableAutomaticWrites = true;
     dispatchSetValue(open, false);

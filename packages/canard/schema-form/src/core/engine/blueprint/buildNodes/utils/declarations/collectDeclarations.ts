@@ -6,6 +6,7 @@ import {
   readFormattedPointerSegment,
 } from '@/schema-form/helpers/jsonPointer';
 
+import { REFERENCE_SETTING_PRIORITY } from '../../../../utils/selection/referenceSettingPriority';
 import type {
   AnalysisContext,
   MutableFragment,
@@ -128,6 +129,11 @@ export const collectDeclarations = (
       location = target.schemaPath;
     }
   }
+  const priority =
+    input.referencePriority ??
+    (referenceTarget && Object.getOwnPropertyNames(schema).length > 1
+      ? { holder: input.schemaPath, rank: input.order, referenceDepth: 0 }
+      : undefined);
   const declarationId = context.declarationId;
   const isDeclaration = input.role === 'declaration';
   const fragment: MutableFragment = {
@@ -135,12 +141,10 @@ export const collectDeclarations = (
     hostPath: path,
     schemaPath: input.schemaPath,
     schema: input.schema,
-    context: input.context,
     order: input.order.slice(),
     gates,
     declares: isDeclaration ? [declarationId] : [],
     overlays: isDeclaration ? [] : [declarationId],
-    inheritedOverlays: input.isInherited ? [declarationId] : [],
     children: [],
   };
   context.fragments.push(fragment);
@@ -166,8 +170,7 @@ export const collectDeclarations = (
     gates: fragment.gates.slice(),
     ...(childActiveGates === undefined ? {} : { childActiveGates }),
     order: fragment.order.slice(),
-    isInherited: input.isInherited,
-    hostPath: input.hostPath,
+    ...(priority && { [REFERENCE_SETTING_PRIORITY]: priority }),
   };
   if (ownTypes !== undefined)
     Object.defineProperty(declaration, 'ownTypes', {
@@ -218,7 +221,10 @@ export const collectDeclarations = (
         gates,
         fragment,
         role: 'overlay',
-        isInherited: true,
+        referencePriority: priority && {
+          ...priority,
+          referenceDepth: priority.referenceDepth + 1,
+        },
       },
       path,
       stack,
@@ -279,8 +285,13 @@ export const collectDeclarations = (
           gates: nestedGates,
           context: declarationOnly ? 'declaration' : 'conjunction',
           order: [...input.order, rank, keyword === 'else' ? 1 : index],
-          isInherited: input.isInherited,
-          hostPath: path,
+          ...(priority && {
+            referencePriority: {
+              ...priority,
+              rank: [...priority.rank, rank, keyword === 'else' ? 1 : index],
+              referenceDepth: 0,
+            },
+          }),
           fragment,
           isFragment: true,
         },

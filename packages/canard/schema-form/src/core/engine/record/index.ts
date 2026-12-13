@@ -2,14 +2,11 @@ export type { FieldNodeRecord, FieldNodeDelivery } from './types/record';
 export type {
   Behavior,
   ArrayOperation,
-  ArrayArrangePlan,
-  UnionSpec,
 } from './types/behavior';
 export type {
   FieldNodeRuntime,
   FieldNodeInputEmission,
   FieldNodeInputLifetime,
-  SettlementFailureCause,
   MisfitRecord,
 } from './types/runtime';
 export { EMPTY_REVISION_LEDGER } from './constants/emptyRevisionLedger';
@@ -28,7 +25,6 @@ export { markFieldNodeEvent } from './utils/markFieldNodeEvent';
 export { indexFieldNodeWarning } from './utils/indexFieldNodeWarning';
 export { updateFieldNodeNameAndPath } from './utils/updateFieldNodeNameAndPath';
 export { patchFieldNodeInteractionState } from './utils/patchFieldNodeInteractionState';
-export { shallowPatch } from './utils/shallowPatch';
 export { accumulateGlobalStateDeltas } from './utils/accumulateGlobalStateDeltas';
 export { publishGlobalStateDeltas } from './utils/publishGlobalStateDeltas';
 export { queueNonSettleEvent } from './utils/queueNonSettleEvent';

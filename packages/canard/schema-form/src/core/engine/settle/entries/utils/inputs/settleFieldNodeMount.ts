@@ -1,22 +1,16 @@
 import type { FieldNodeRecord } from '../../../../record';
-import type { WriteOption } from '../../../../types/value';
 import { FieldNodeWriteKind } from '../../../../types/value';
-import { runRecordOperation } from './runRecordOperation';
+import { readEngineBinding } from '../state/readEngineBinding';
+import { runEngineOperation } from '../state/runEngineOperation';
+import { isAutomaticOff } from './isAutomaticOff';
 
 /**
- * Load one freshly mounted form through the operation and its load plan.
- * @param root - Public root receiving initial input
- * @param value - Raw load snapshot provided by the caller
- * @param option - Automatic-write mode of this load
+ * Load a prepared root with the mount's automatic-write option.
+ * @param root - The root record.
+ * @param value - The load data.
+ * @param option - The call's write option bits.
  */
-export function settleFieldNodeMount<Self extends FieldNodeRecord<Self>>(
-  root: Self,
-  value: unknown,
-  option: WriteOption,
-): void {
-  runRecordOperation(
-    root,
-    { kind: 'load', scope: 'mount', value, option },
-    FieldNodeWriteKind.Load,
-  );
+export function settleFieldNodeMount<Self extends FieldNodeRecord<Self>>(root: Self, value: unknown, option: unknown): void {
+  const state = readEngineBinding(root);
+  runEngineOperation(state, root, { kind: 'load', scope: 'mount', value, context: root.runtime.context }, FieldNodeWriteKind.Load, isAutomaticOff(option, root));
 }

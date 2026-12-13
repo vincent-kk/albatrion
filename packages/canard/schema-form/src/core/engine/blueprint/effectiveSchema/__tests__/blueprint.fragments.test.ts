@@ -1,3 +1,5 @@
+import { readRetiredObservation } from '@/schema-form/core/__tests__/fixtures/readRetiredObservation';
+
 import { describe, expect, it, vi } from 'vitest';
 
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
@@ -67,7 +69,7 @@ describe('blueprint fragment ownership and strategies', () => {
     expect(
       root.childEntries.map((edge) => [
         edge.name,
-        edge.hostPath,
+        readRetiredObservation(edge, 'hostPath'),
         edge.declarations[0].path,
       ]),
     ).toEqual([
@@ -85,12 +87,12 @@ describe('blueprint fragment ownership and strategies', () => {
       properties: { a: { $ref: '#/$defs/scalar', minimum: 2 } },
     });
     const overlay = result.root.childEntries[0].node.declarations.find(
-      (declaration) => declaration.isInherited,
+      (declaration) => readRetiredObservation(declaration, 'isInherited'),
     )!;
-    expect(result.fragments[overlay.fragmentId].inheritedOverlays).toContain(
+    expect(readRetiredObservation(result.fragments[overlay.fragmentId], 'inheritedOverlays')).toContain(
       overlay.id,
     );
-    expect(overlay.hostPath).toBe('');
+    expect(readRetiredObservation(overlay, 'hostPath')).toBe('');
   });
   it('does not consult renderer strategy for fixed primitive rows', () => {
     const isTerminal = vi.fn(() => false);

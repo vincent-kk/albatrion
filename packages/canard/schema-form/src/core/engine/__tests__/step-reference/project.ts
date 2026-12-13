@@ -3,7 +3,8 @@ import { hasOwnProperty } from '@winglet/common-utils/lib';
 import { append } from './append';
 import { arrayItemTemplate } from './arrayItemTemplate';
 import { canonicalValue } from './canonicalValue';
-import { conjoinSelectedConstraints } from './conjoinSelectedConstraints';
+import { orderReferenceSettings } from './compileSchema/collectSchemaDeclarations';
+import { applyReferenceMetadata, conjoinSelectedConstraints } from './conjoinSelectedConstraints';
 import { hasUnionLayoutChildren } from './hasUnionLayoutChildren';
 import { isArrayTemplate } from './isArrayTemplate';
 import { isMisfitSource } from './isMisfitSource';
@@ -140,6 +141,7 @@ export function project(
   closing?: ClosingInputs,
 ): Projection {
   const selected = new Map<number, Facets>();
+  const settingContributions = new Map<number, [number, Facets][]>();
   const schemaContributions = new Map<number, [number, Schema][]>();
   const terminalStatements = new Set<number>();
   const branchStatements = new Set<number>();
@@ -152,21 +154,24 @@ export function project(
   const lives = new Map<number, boolean>();
   const admissions = new Map<number, MaterializationDemand>();
   const gates = [...effects.gates].sort(([left], [right]) => left - right);
+  let referenceTargets: Set<number> | undefined;
   const shapeCounts = new Map<number, number>();
   for (const { slot, template } of fields)
     if (template.isBase && template.base.scope !== 'admission-only')
       shapeCounts.set(slot.id, 1);
   for (const [, contributions] of gates)
-    for (const { instance, facets } of contributions)
+    for (const { instance, facets } of contributions) {
       if (facets.scope === 'shape' || facets.scope === 'sole-shape')
         shapeCounts.set(instance, (shapeCounts.get(instance) ?? 0) + 1);
+      if (facets.referencePriority) (referenceTargets ??= new Set()).add(instance);
+    }
   for (const field of fields) {
     const { base: authoredBase, baseOrder, schemaPath } = field.template;
     const hasBaseFacets = suppliesFacets(
       authoredBase.scope,
       shapeCounts.get(field.slot.id) ?? 0,
     );
-    const { scope: _scope, ...base } = hasBaseFacets
+    const { scope: _scope, referencePriority: _referencePriority, ...base } = hasBaseFacets
       ? authoredBase
       : { schema: {}, scope: undefined };
     selected.set(field.slot.id, {
@@ -174,6 +179,7 @@ export function project(
         hasBaseFacets && { schema: field.template.schema }),
       ...base,
     });
+    if (hasBaseFacets && referenceTargets?.has(field.slot.id)) settingContributions.set(field.slot.id, [[baseOrder ?? -1, authoredBase]]);
     if (base.strategyStatement === 'terminal')
       terminalStatements.add(field.slot.id);
     if (base.strategyStatement === 'branch')
@@ -207,6 +213,11 @@ export function project(
         continue;
       const target = selected.get(instance);
       if (target) {
+        if (referenceTargets?.has(instance)) {
+          const candidates = settingContributions.get(instance);
+          if (candidates) candidates.push([order, facets]);
+          else settingContributions.set(instance, [[order, facets]]);
+        }
         const {
           handlers,
           interactionRules,
@@ -216,6 +227,7 @@ export function project(
           typeSchemaPath,
           strategyStatement,
           scope: _scope,
+          referencePriority: _referencePriority,
           ...settings
         } = facets;
         if (strategyStatement === 'terminal') terminalStatements.add(instance);
@@ -283,6 +295,24 @@ export function project(
         if (flags) target.flags = [...(target.flags ?? []), ...flags];
       }
     }
+  }
+  for (const [instance, candidates] of settingContributions) {
+    if (!candidates.some(([, facets]) => facets.referencePriority !== undefined)) continue;
+    const authored = candidates.sort(([left], [right]) => left - right);
+    const ordered = orderReferenceSettings(authored, ([, facets]) => facets.referencePriority);
+    const target = selected.get(instance);
+    if (!target || ordered === authored) continue;
+    for (const [, facets] of ordered) {
+      const { scope, strategyStatement, types, typeSchemaPath, nullable, schema,
+        watch, flags, handlers, interactionRules, referencePriority, ...settings } = facets;
+      Object.assign(target, settings);
+    }
+    if (target.schema)
+      target.schema = applyReferenceMetadata(
+        target.schema,
+        authored.flatMap(([, { schema }]) => schema ? [schema] : []),
+        ordered.flatMap(([, { schema }]) => schema ? [schema] : []),
+      );
   }
   for (const [instance, contributions] of schemaContributions) {
     const facets = selected.get(instance);
@@ -474,13 +504,8 @@ export function project(
         : admissions.get(id);
     if (isLive && readsBranch && demand)
       projection.shapeDemands.set(id, demand);
-    const retainedCount =
-      !derived && !inherited && (input === undefined || array !== undefined)
-        ? (field.slot.retainedItemCount ?? 0)
-        : 0;
-    const count = acceptsArray
-      ? Math.max(array?.length ?? 0, retainedCount)
-      : 0;
+    // decisions.md: “The length of an array is the array's”.
+    const count = acceptsArray ? (array?.length ?? 0) : 0;
     if (isLive && readsItems) projection.arraySizes.set(id, count);
     const reading: Reading = {
       instance: field.slot.instance,

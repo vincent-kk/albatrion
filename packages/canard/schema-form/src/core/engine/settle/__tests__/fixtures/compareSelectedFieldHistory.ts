@@ -1,37 +1,43 @@
-import { step } from '../../../__tests__/step-reference/step';
-import type {
-  Result,
-  Schema,
-  Settlement,
-} from '../../../__tests__/step-reference/types';
-import { blueprint } from '../../../blueprint';
-import { createSettlementState, operation } from '../../operation';
-import type { SettlementState } from '../../types/settlementState';
-import { compareSettlementReading } from './compareSettlementReading';
-import { operationInput } from './operationInput';
+import { mountFieldNode } from '@/schema-form/core/surface';
+import { FormErrorCode, SchemaFormError } from '@/schema-form/errors';
 
-/**
- * Settle and compare each prefix of an authored history with independent source stores.
- * @param schema - Form given to both interpreters
- * @param operations - Mount followed by addressed operations
- * @returns Engine state after all boundaries agree
- */
+import { applyAction } from '../../../__tests__/differential-probe/engine/applyAction';
+import type { Schema, Settlement } from '../../../__tests__/step-reference/types';
+import { buildFieldNodeTree } from '../../../../surface/utils/binding/buildFieldNodeTree';
+import { runOnStepReference } from './runOnStepReference';
+
+/** Compare each dispatched operation with the independent reference. */
 export function compareSelectedFieldHistory(
   schema: Schema,
   operations: readonly Settlement[],
-): SettlementState {
-  const state = createSettlementState(blueprint(schema), {
-    disableAutomaticWrites: false,
-    unsetOnInactive: false,
+) {
+  const [first, ...writes] = operations;
+  if (!first || !('kind' in first) || first.kind !== 'load')
+    throw new Error('Expected a load before the observed history');
+  return runOnStepReference(schema, () => {
+    const root = buildFieldNodeTree({
+      jsonSchema: schema,
+      defaultValue: first.value,
+      context: first.context,
+      disableAutomaticWrites: first.disableAutomaticWrites,
+    });
+    observeCommittedReading(() => mountFieldNode(root));
+    for (const input of writes)
+      observeCommittedReading(() => applyAction(root, input));
+    return root;
   });
-  let reference: Result | undefined;
-  for (const input of operations) {
-    reference = step(schema, reference?.state, input);
-    compareSettlementReading(
-      state,
-      operation(state, operationInput(input)),
-      reference,
-    );
+}
+
+/**
+ * Continue the history after the delivery of a type conflict already seen by the reference follower.
+ * @param operate - Mount or write that publishes one settled reading.
+ * @throws Any error other than the committed type-conflict report.
+ */
+function observeCommittedReading(operate: () => void): void {
+  try {
+    operate();
+  } catch (error) {
+    if (!(error instanceof SchemaFormError) || error.code !== FormErrorCode.SharedNodeConflict)
+      throw error;
   }
-  return state;
 }

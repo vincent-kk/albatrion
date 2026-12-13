@@ -1,3 +1,5 @@
+import { readRetiredObservation } from '@/schema-form/core/__tests__/fixtures/readRetiredObservation';
+
 import { expect, it } from 'vitest';
 
 import { createDispatchTree } from '../../__tests__/fixtures/createDispatchTree';
@@ -28,7 +30,7 @@ it.each(['items', 'prefixItems'] as const)(
     });
     dispatchMount(root, { open: false, list: [] });
     dispatchSetValue(root, { open: false, list: ['7'] });
-    expect(root.blueprintNode.hasCandidateDescendants).toBeUndefined();
+    expect(readRetiredObservation(root.blueprintNode, 'hasCandidateDescendants')).toBeUndefined();
     const latent = readRetainedSlotSource(root, '/list', 'array');
     expect(latent).toEqual(['7']);
     expect(readInactiveValuesAt(root, '')).toEqual([

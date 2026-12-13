@@ -1,6 +1,7 @@
 import { runInNewContext } from 'node:vm';
 
 import { type WorkCounts, measurement } from './counts/counts';
+import { unavailableWorkCounts } from './counts/unavailableWorkCounts';
 import { prepareScenario } from './scenarios/prepareScenario';
 import type { Scenario } from './scenarios/types';
 import { sourceEngine } from './sourceEngine';
@@ -55,6 +56,9 @@ export function measureScenario(
     const run = prepareScenario(scenario, sourceEngine, () => {
       if (measurement.current) counts.deliveries++;
     });
+    if (unavailableWorkCounts.size)
+      throw new Error('Settlement observation unavailable: v1 scale counters ' +
+        [...unavailableWorkCounts].join(', '));
     measurement.current = counts;
     run();
   };

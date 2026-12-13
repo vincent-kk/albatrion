@@ -1,3 +1,5 @@
+import { readRetiredObservation } from '@/schema-form/core/__tests__/fixtures/readRetiredObservation';
+
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -111,7 +113,7 @@ describe('array path movement', () => {
       WriteOption.Overwrite,
     );
     const host = root.__childrenByName__!.items;
-    const removedKey = host.children![0].__itemKey__;
+    const removedKey = readRetiredObservation(host.children![0], '__itemKey__');
     expect(settleFieldNodeItems(host, { kind: 'pop' })).toBe('spent');
     let caught: unknown;
     try {
@@ -129,13 +131,13 @@ describe('array path movement', () => {
       throw new Error('Missing budget failure');
     expect(caught.code).toBe('SCHEMA_FORM_ERROR.BUDGET_EXCEEDED');
     expect(root.__childrenByName__!.a.__value__).toBe(0);
-    const spent = host.__nextItemKey__;
+    const spent = readRetiredObservation(host, '__nextItemKey__');
     expect(spent).toBeGreaterThan(0);
     root.runtime.disableAutomaticWrites = true;
     settleFieldNodeItems(host, { kind: 'push', value: 'caller' });
-    expect(host.children![0].__itemKey__).toBe(spent);
-    expect(host.children![0].__itemKey__).not.toBe(removedKey);
-    expect(host.__nextItemKey__).toBeGreaterThan(spent);
+    expect(readRetiredObservation(host.children![0], '__itemKey__')).toBe(spent);
+    expect(readRetiredObservation(host.children![0], '__itemKey__')).not.toBe(removedKey);
+    expect(readRetiredObservation(host, '__nextItemKey__')).toBeGreaterThan(spent);
   });
 
   it('58C-01 GOAL-073 commits no item key that a default allocated inside a settlement ending in a budget error', () => {
@@ -182,11 +184,11 @@ describe('array path movement', () => {
     expect(root.__childrenByName__!.a.__value__).toBe(0);
     const host = root.__childrenByName__!.items;
     expect(host.__value__).toEqual([]);
-    expect(host.__nextItemKey__).toBe(0);
+    expect(readRetiredObservation(host, '__nextItemKey__')).toBe(0);
     root.runtime.disableAutomaticWrites = true;
     settleFieldNodeItems(host, { kind: 'push', value: 'caller' });
     expect(host.__value__).toEqual(['caller']);
-    expect(host.children![0].__itemKey__).toBe(0);
-    expect(host.__nextItemKey__).toBe(1);
+    expect(readRetiredObservation(host.children![0], '__itemKey__')).toBe(0);
+    expect(readRetiredObservation(host, '__nextItemKey__')).toBe(1);
   });
 });

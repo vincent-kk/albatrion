@@ -68,12 +68,8 @@ export class FieldNode implements FieldNodeRecord<FieldNode> {
   __parent__: Nullable<FieldNode>;
   /** Direct children of the last committed shape, keyed by name. */
   __childrenByName__: Nullable<Dictionary<FieldNode>>;
-  /** Creation-order nonce of an array item; null on nodes that are not array items. */
-  __itemKey__: Nullable<number>;
   /** Number of positions an array host holds, including positions without a template. */
   __itemCount__: number;
-  /** Next creation-order nonce this array host hands out. */
-  __nextItemKey__: number;
 
   /** Backing field for `value`, written directly by the engine. */
   __value__: unknown;
@@ -96,12 +92,6 @@ export class FieldNode implements FieldNodeRecord<FieldNode> {
   __virtualDefaultValue__: Optional<readonly unknown[]>;
   /** Last watch values read for this node with their commit, reused while unchanged; initialized on every kind so all nodes share one layout. */
   __watchValues__: FieldNodeRecord<FieldNode>['__watchValues__'];
-  /** Shape an object branch proved at its last full assembly; initialized on every kind so all nodes share one layout. */
-  __objectShape__: FieldNodeRecord<FieldNode>['__objectShape__'];
-  /** Shape an array branch proved at its last assembly; initialized on every kind so all nodes share one layout. */
-  __arrayShape__: FieldNodeRecord<FieldNode>['__arrayShape__'];
-  /** Item entries an array branch declared for its last item count; initialized on every kind so all nodes share one layout. */
-  __childEntries__: FieldNodeRecord<FieldNode>['__childEntries__'];
   /** Committed declaration key reused while this occurrence's path and kind stay equal. */
   __declarationKey__: FieldNodeRecord<FieldNode>['__declarationKey__'];
   /** Committed declaration selection owned by this record. */
@@ -204,9 +194,7 @@ export class FieldNode implements FieldNodeRecord<FieldNode> {
   ) {
     this.__parent__ = parent;
     this.__childrenByName__ = childrenByName;
-    this.__itemKey__ = null;
     this.__itemCount__ = 0;
-    this.__nextItemKey__ = 0;
     this.__value__ = undefined;
     this.__outputValue__ = undefined;
     this.__schema__ = schema;
@@ -217,9 +205,6 @@ export class FieldNode implements FieldNodeRecord<FieldNode> {
     this.__isDivergent__ = false;
     this.__virtualDefaultValue__ = undefined;
     this.__watchValues__ = undefined;
-    this.__objectShape__ = undefined;
-    this.__arrayShape__ = undefined;
-    this.__childEntries__ = undefined;
     this.__declarationKey__ = undefined;
     this.__selectedDeclarationIds__ = undefined;
     this.__watchValuesWitness__ = undefined;

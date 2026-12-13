@@ -14,8 +14,8 @@ export function restoreSource(
   source: Slot,
   original: Slot | undefined,
 ): void {
+  // decisions.md: “The length of an array is the array's”.
   replaceOwnSource(source, original?.raw, original?.itemCount);
-  source.retainedItemCount = original?.retainedItemCount;
   source.nodeType = original?.nodeType;
   if (!isArrayTemplate(template)) return;
   const items = arraySlots(source);

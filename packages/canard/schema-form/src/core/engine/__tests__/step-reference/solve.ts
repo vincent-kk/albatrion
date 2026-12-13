@@ -82,6 +82,12 @@ export interface SolveContext {
   shuffle: <T>(elements: readonly T[]) => T[];
   /** Whether a direct gate without a contribution starts live. */
   undecidedDirectStartsLive?: boolean;
+  /** Frozen commit and empty members for the departure admission Solve. */
+  departureObservation?: {
+    output: Value;
+    emptySlots: ReadonlySet<number>;
+    emptyMembers: readonly string[];
+  };
   /**
    * Install branch sources a loop needs before reading and charging its next tuple.
    * @param fields - Current layout to expand.
@@ -146,7 +152,12 @@ export function solve(
   const { loopBudget: budget, tupleEvaluations, completedLoops } = registers;
   const completed: CompletedLoop[] = [];
   registers.completedLoops = completed;
-  const rules = equations(fields);
+  // decisions.md: “The length of an array is the array's”. A departure
+  // admission reads committed inputs; formulas and flags cannot add new data.
+  const equationsAtLayout = equations(fields);
+  const rules = context.departureObservation
+    ? equationsAtLayout.filter(({ kind }) => kind === 'gate')
+    : equationsAtLayout;
   const flagResults = new Map<number, Map<FlagControl, boolean>>();
   const flagEntries = new Map<string, FlagEntry>();
   const flagCalls: FlagCall[] = [];
@@ -200,7 +211,9 @@ export function solve(
       : [],
   );
   for (const loop of completedLoops ?? [])
-    if (topologies.some((topology) => sameConsumedFact(loop.topology, topology)))
+    if (
+      topologies.some((topology) => sameConsumedFact(loop.topology, topology))
+    )
       completed.push(loop);
   const blocked = new Set<number>();
   const failed: number[] = [];
@@ -236,7 +249,14 @@ export function solve(
       return finish({ effects, projection, rules, edges, needsLayout: true });
     const topology = topologies[next];
     const inputs = component.members.map((index) =>
-      consumedFacts(rules[index], fields, projection, context, read, hasTrailingScopes),
+      consumedFacts(
+        rules[index],
+        fields,
+        projection,
+        context,
+        read,
+        hasTrailingScopes,
+      ),
     );
     const preceding = completed.findIndex((loop) =>
       sameConsumedFact(loop.topology, topology),
@@ -408,6 +428,11 @@ export function solve(
     const inputs = rule.reads.map((path, index) => {
       const rawField =
         rule.kind === 'gate' ? rule.rawConditionInputs.get(index) : undefined;
+      if (
+        rawField &&
+        context.departureObservation?.emptySlots.has(rawField.slot.id)
+      )
+        return undefined;
       return rawField
         ? rule.kind === 'gate' && rule.storedConditionInputs?.includes(index)
           ? readStoredCondition(rawField, projection)
@@ -618,6 +643,14 @@ export function solve(
    */
   function read(path: string, target: Field | undefined): Value {
     if (path === '@') return context.context;
+    // decisions.md: “The length of an array is the array's”. The replaced
+    // portions are absent while reading the new member's departure controls.
+    if (context.departureObservation) {
+      const { output, emptyMembers } = context.departureObservation;
+      return emptyMembers.some((member) => atOrBelow(member, path))
+        ? undefined
+        : readFormOutput(output, path);
+    }
     for (let owner = target?.parent; owner; owner = owner.parent)
       if (
         atOrBelow(owner.path, path) &&

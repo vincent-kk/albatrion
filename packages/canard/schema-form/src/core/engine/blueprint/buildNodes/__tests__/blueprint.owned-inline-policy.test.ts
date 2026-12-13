@@ -1,3 +1,5 @@
+import { readRetiredObservation } from '@/schema-form/core/__tests__/fixtures/readRetiredObservation';
+
 // filid:contract owned-inline-public
 // filid:contract owned-inline-memberships
 import { createElement } from 'react';
@@ -309,8 +311,8 @@ describe('owned-inline ownership and protection', () => {
     for (const value of [
       parent,
       gate,
-      parent.evaluationReads,
-      gate.evaluationReads,
+      readRetiredObservation(parent, 'evaluationReads'),
+      readRetiredObservation(gate, 'evaluationReads'),
       gate.appliesWhen,
     ])
       expect(Object.isFrozen(value)).toBe(true);
@@ -320,10 +322,10 @@ describe('owned-inline ownership and protection', () => {
     expect(getFeatureNodeIndex(first)).toBe(getFeatureNodeIndex(second));
     expect(Object.isFrozen(getFeatureNodeIndex(first))).toBe(true);
     for (const key of ['expressions', 'dependencies'] as const) {
-      expect(first[key]).not.toBe(second[key]);
-      expect(Object.isFrozen(first[key])).toBe(DEVELOPMENT);
+      expect(readRetiredObservation(first, key)).not.toBe(readRetiredObservation(second, key));
+      expect(Object.isFrozen(readRetiredObservation(first, key))).toBe(DEVELOPMENT);
     }
-    expect(Object.getPrototypeOf(first.dependencies)).toBe(null);
+    expect(Object.getPrototypeOf(readRetiredObservation(first, 'dependencies'))).toBe(null);
   });
 
   it('owns false envelopes per node and preserves same-node memo identity', () => {

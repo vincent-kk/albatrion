@@ -28,7 +28,7 @@ export const throwBlueprintError: (
   options?.collect?.({ code, level: 'error', schemaPath, details });
   throw new JSONSchemaError(
     code,
-    `${code.slice(code.indexOf('.') + 1)} at ${schemaPath || $.Fragment}; ${details.guidance ?? 'check the authored schema'}`,
+    `${details.refusal ?? code.slice(code.indexOf('.') + 1)} at ${schemaPath || $.Fragment}; ${details.guidance ?? 'check the authored schema'}`,
     { schemaPath, ...details },
   );
 };

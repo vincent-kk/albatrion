@@ -1,3 +1,5 @@
+import { readRetiredObservation } from '@/schema-form/core/__tests__/fixtures/readRetiredObservation';
+
 import { expect, it, vi } from 'vitest';
 
 import { getStaticChoices } from '../getStaticChoices';
@@ -29,7 +31,7 @@ it('links optionless effective schemas to one frozen default while keeping each 
     propertyOrder: [],
   });
   expect(Object.isFrozen(left)).toBe(true);
-  expect(Object.isFrozen(left?.propertyOrder)).toBe(true);
+  expect(Object.isFrozen(readRetiredObservation(left, 'propertyOrder'))).toBe(true);
 });
 
 it('keeps options and validated propertyOrder independent from the default and authored arrays', () => {
@@ -53,8 +55,8 @@ it('keeps options and validated propertyOrder independent from the default and a
     trim: true,
     propertyOrder: ['second', 'first'],
   });
-  expect(result.propertyOrder).not.toBe(keys);
-  expect(Object.isFrozen(result.propertyOrder)).toBe(true);
+  expect(readRetiredObservation(result, 'propertyOrder')).not.toBe(keys);
+  expect(Object.isFrozen(readRetiredObservation(result, 'propertyOrder'))).toBe(true);
   expect(Object.isFrozen(keys)).toBe(false);
   expect(getStaticChoices(effective)).toBe(result);
   expect(getStaticChoices({ schema: true, hasTypeConflict: false })).not.toBe(

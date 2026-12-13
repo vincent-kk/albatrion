@@ -1,6 +1,6 @@
 import type { FieldNodeRecord, Publication } from '../../../../record';
 import { republishStrategyIssues } from '../validation/republishStrategyIssues';
-import { compareDeliveryEmissions } from './compareDeliveryEmissions';
+import { compareEngineEmissions } from './compareEngineEmissions';
 import { queuePublishedChanges } from './queuePublishedChanges';
 
 /**
@@ -17,5 +17,5 @@ export const queuePublishedDelivery = <Self extends FieldNodeRecord<Self>>(
       if (node.isDetached || before === node.behavior.strategy)
         previousStrategies.delete(node);
   }
-  queuePublishedChanges(context, compareDeliveryEmissions(context));
+  queuePublishedChanges(context, compareEngineEmissions(context));
 };

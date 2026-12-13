@@ -1,3 +1,5 @@
+import { readRetiredObservation } from '@/schema-form/core/__tests__/fixtures/readRetiredObservation';
+
 import { expect, vi } from 'vitest';
 
 import type { BlueprintSchema } from '@/schema-form/core/engine/blueprint';
@@ -71,7 +73,7 @@ export const compareArraySplice = (
       const host = select(root);
       const children = host.children;
       const formerChildren = [...(children ?? [])];
-      const formerKeys = formerChildren.map((child) => child.__itemKey__);
+      const formerKeys = formerChildren.map((child) => readRetiredObservation(child, '__itemKey__'));
       const value = host.__value__;
       const formerValue = slotsOf(value);
       const outputValue = host.__outputValue__;
@@ -105,7 +107,7 @@ export const compareArraySplice = (
         departed: observeDetachedReads(formerChildren),
         positions: formerChildren.map((child, position) => ({
           at: current.children?.indexOf(child) ?? -1,
-          key: child.__itemKey__ === formerKeys[position],
+          key: readRetiredObservation(child, '__itemKey__') === formerKeys[position],
           name: child.name,
           path: child.path,
           parent: child.__parent__ === current,

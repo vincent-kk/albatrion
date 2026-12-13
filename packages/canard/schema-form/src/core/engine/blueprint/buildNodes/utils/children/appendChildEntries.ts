@@ -20,6 +20,6 @@ export const appendChildEntries = (
   if (children.length > 1) node.hasPropertyCandidates = true;
   for (const child of children)
     node.childEntries.push(
-      createChildEntry(child, name, path, node.path, schemaPath),
+      createChildEntry(child, name, path, schemaPath),
     );
 };

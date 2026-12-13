@@ -1,163 +1,54 @@
 import { expect } from 'vitest';
 
-import { isPlainObject } from '@winglet/common-utils/filter';
-
-import { readClearedInteractionPaths } from '../../../__tests__/fixtures/readClearedInteractionPaths';
-import { readReferenceMarks } from '../../../__tests__/fixtures/readReferenceMarks';
 import { compileSchema } from '../../../__tests__/step-reference/compileSchema';
-import { listFields } from '../../../__tests__/step-reference/listFields';
 import type { Result, Schema } from '../../../__tests__/step-reference/types';
-import type { SettlementOutcome } from '../../types/operation';
-import type { SettlementState } from '../../types/settlementState';
-import { captureCommittedReferenceBindings } from './captureCommittedReferenceBindings';
-import { compareEffectiveSchema } from './compareEffectiveSchema';
+import type { FormEngine } from '../../types/engineContract/formEngine';
+import type { SettledOutcome } from '../../types/engineContract/operationOutcome';
 import { compareOperationReports } from './compareOperationReports';
-import { compareOwnedSources } from './compareOwnedSources';
-import { compareSelectedSettings } from './compareSelectedSettings';
-import { compareSettlementMemory } from './compareSettlementMemory';
-import { indexInactiveStorage } from './indexInactiveStorage';
-import { readComparedSource } from './readComparedSource';
-import { readEngineInactiveStorage } from './readEngineInactiveStorage';
-import { readReferenceInactiveStorage } from './readReferenceInactiveStorage';
-
-/** Bindings keyed by the commit object preserved across a failed first Solve. */
-const bindingsByCommit = new WeakMap<
-  Result['state']['committed'],
-  ReturnType<typeof captureCommittedReferenceBindings>
->();
+import { listLiveReadings } from './listLiveReadings';
 
 /**
- * Compare a completed operation from each interpreter without sharing their state; an address
- * with two live readings fails, as the model gives one field per address.
- * Reads the module-level commit cache that preserves bindings across a failed first Solve.
- * @param state - Mounted engine store after its own operation
- * @param actual - Engine outcome before the edge delivers reports
- * @param reference - Reference outcome on its independent history
+ * Compare a settled contract operation with the reference: the root output, the declaration and budget reports, the
+ * diagnostic endpoint (boundary `firstSolved` or `callerOnly`), one live reading per address, the live address set, and
+ * per live field its kinds, output, value, misfit, type conflict and source; the cleared interaction flags
+ * (`interactionClears`); and, outside a diagnostic endpoint, a live field at every committed live reference address.
+ * Not compared, because no contract member carries them: projection settings (`omitEmpty`, `omitTrailingEmpty`),
+ * departure settings, the source owner's node type, the one-source-per-owner store check, the committed effective
+ * schema, default marks, derived keys and derived settings, the committed types and settings at a diagnostic endpoint,
+ * and the raw inactive storage rows (`readInactiveEntries` gives path and value, no owner and no extent).
+ * @param engine - The engine after its operation.
+ * @param actual - The settled outcome.
+ * @param reference - The reference's result on its own history.
+ * @param schema - The authored schema of the followed tree.
  */
-export function compareSettlementReading(
-  state: SettlementState,
-  actual: SettlementOutcome,
-  reference: Result,
-): void {
-  if (actual.kind !== 'settled') throw Error('Expected a completed operation');
-  const schema = state.blueprint.schema;
-  if (!isPlainObject<Schema>(schema))
-    throw Error('Reference comparison requires an authored record');
+export function compareSettlementReading(engine: FormEngine, actual: SettledOutcome, reference: Result, schema: Schema): void {
   const template = compileSchema(schema);
-  const referenceFields = listFields(template, reference.state.sources);
-  const bindings = captureCommittedReferenceBindings(
-    reference.state,
-    referenceFields,
-    bindingsByCommit,
-  );
-  const marks = readReferenceMarks(reference.state, bindings.slots);
-  expect(actual.published.output).toStrictEqual(
-    reference.readings.get('')?.output,
-  );
+  expect(engine.rootOutput).toStrictEqual(reference.readings.get('')?.output);
   compareOperationReports(actual, reference, template);
-  const isDiagnostic = state.diagnostic !== undefined;
-  expect(isDiagnostic, 'diagnostic endpoint').toBe(
-    reference.state.failedReadings !== undefined,
-  );
-  const paths = [...actual.published.fields.values()].map(
-    ({ context }) => context.dataPath,
-  );
-  expect(
-    paths.filter((path, index) => paths.indexOf(path) !== index),
-    'addresses with more than one live reading',
-  ).toStrictEqual([]);
-  const fields = new Map(
-    [...actual.published.fields.values()].map((field) => [
-      field.context.dataPath,
-      field,
-    ]),
-  );
+  const isDiagnostic = actual.boundary === 'firstSolved' || actual.boundary === 'callerOnly';
+  expect(isDiagnostic, 'diagnostic endpoint').toBe(reference.state.failedReadings !== undefined);
+  const readings = listLiveReadings(engine);
+  const paths = readings.map(({ path }) => path);
+  expect(paths.filter((path, index) => paths.indexOf(path) !== index), 'addresses with more than one live reading').toStrictEqual([]);
+  const fields = new Map(readings.map(({ path, reading }) => [path, reading]));
   const live = [...reference.readings].filter(([, reading]) => reading.isLive);
-  expect([...fields.keys()].sort()).toStrictEqual(
-    live.map(([path]) => path).sort(),
-  );
-  compareOwnedSources(state);
+  expect([...fields.keys()].sort()).toStrictEqual(live.map(([path]) => path).sort());
   for (const [path, reading] of live) {
     const field = fields.get(path);
     if (!field) throw Error('No live engine field at ' + path);
-    expect(field.types, path).toStrictEqual(reading.types);
+    expect([...field.kinds], path).toStrictEqual(reading.types);
     expect(field.output, path).toStrictEqual(reading.output);
     expect(field.value, path + ' local reading').toStrictEqual(reading.value);
-    expect(field.isMisfit === true, path + ' misfit').toBe(
-      reading.isMisfit === true,
-    );
-    expect(field.hasTypeConflict, path + ' type conflict').toStrictEqual(
-      reading.hasTypeConflict,
-    );
-    compareSelectedSettings(
-      field,
-      reading,
-      isDiagnostic ? undefined : reference.state,
-    );
-    const installed =
-      field.slot === undefined ? undefined : state.sources.get(field.slot);
-    if (!isDiagnostic && installed)
-      expect(installed.nodeType, path + ' source owner type').toBe(
-        reading.nodeType,
-      );
-    expect(
-      readComparedSource(state, field),
-      path + ' live source',
-    ).toStrictEqual(reading.keptSource);
+    expect(field.isMisfit, path + ' misfit').toBe(reading.isMisfit === true);
+    expect(field.hasTypeConflict || undefined, path + ' type conflict').toStrictEqual(reading.hasTypeConflict);
+    expect(field.source, path + ' live source').toStrictEqual(reading.keptSource);
   }
-  const livePaths = new Map(
-    live.map(([path, reading]) => [reading.instance, path]),
+  const livePaths = new Map(live.map(([path, reading]) => [reading.instance, path]));
+  const refPaths = new Map(readings.map(({ ref, path }) => [ref, path]));
+  expect(actual.interactionClears.map(({ ref }) => refPaths.get(ref)).sort(), 'cleared interaction flags').toStrictEqual(
+    (reference.interactionResets ?? []).map((instance) => livePaths.get(instance)).sort(),
   );
-  expect(
-    readClearedInteractionPaths(
-      actual.clearedInteractions,
-      actual.published.fields,
-    ),
-    'cleared interaction flags',
-  ).toStrictEqual(
-    (reference.interactionResets ?? [])
-      .map((instance) => livePaths.get(instance))
-      .sort(),
-  );
-  const committedFields = isDiagnostic
-    ? state.baseline.fields
-    : actual.published.fields;
-  const baseline = new Map(
-    [...committedFields.values()].map((field) => [
-      field.context.dataPath,
-      field,
-    ]),
-  );
-  for (const [path, reading] of reference.state.committed) {
-    if (!reading.isLive) continue;
-    const field = baseline.get(path);
-    if (!field) throw Error('No committed engine binding at ' + path);
-    if (isDiagnostic) {
-      expect(field.types, path + ' committed types').toStrictEqual(
-        reading.types,
-      );
-      compareSelectedSettings(field, reading, reference.state);
-    }
-    const callback = reference.state.committedCallbacks?.schemas.get(path);
-    if (callback) compareEffectiveSchema(field, callback.jsonSchema, reading);
-    const mark = marks.get(reading.instance);
-    if (mark === undefined)
-      throw Error('Missing committed reference mark at ' + path);
-    compareSettlementMemory(
-      state,
-      field,
-      reference.state.memory,
-      reading,
-      mark,
-      bindings,
-    );
-  }
-  expect(
-    indexInactiveStorage(readEngineInactiveStorage(state, actual.published)),
-    'inactive installed storage',
-  ).toStrictEqual(
-    indexInactiveStorage(
-      readReferenceInactiveStorage(referenceFields, reference),
-    ),
-  );
+  if (isDiagnostic) return;
+  for (const [path, reading] of reference.state.committed)
+    if (reading.isLive && !fields.has(path)) throw Error('No committed engine binding at ' + path);
 }

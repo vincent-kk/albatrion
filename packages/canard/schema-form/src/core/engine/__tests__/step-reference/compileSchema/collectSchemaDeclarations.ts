@@ -5,7 +5,7 @@ import { append } from '../append';
 import type { ConditionProvider } from '../compileCondition';
 import { compileExpression } from '../compileExpression';
 import { same } from '../same';
-import type { Value } from '../types';
+import type { ReferenceSettingPriority, Value } from '../types';
 import type { SchemaDeclaration } from './compiledTemplate';
 import { conditionExpression } from './conditionExpression';
 import type { localReferences } from './localReferences';
@@ -101,7 +101,10 @@ export function collectSchemaDeclarations(
           expression: compileExpression(controls.active, 'active'),
         });
     }
-  const current = { ...input, conditions };
+  const priority = input.referencePriority ?? (references[0] && Object.getOwnPropertyNames(schema).length > 1
+    ? { holder: schemaPath, rank, referenceDepth: 0 }
+    : undefined);
+  const current = { ...input, conditions, ...(priority && { referencePriority: priority }) };
   const stack = [...visiting, schemaPath];
   const result: SchemaDeclaration[] = [current];
   if (references[0])
@@ -112,6 +115,7 @@ export function collectSchemaDeclarations(
           schema: references[0].schema,
           schemaPath: references[0].schemaPath,
           reference: true,
+          referencePriority: priority && { ...priority, referenceDepth: priority.referenceDepth + 1 },
         },
         depth,
         resolve,
@@ -129,6 +133,9 @@ export function collectSchemaDeclarations(
             schema: schemaRecord(fragment, 'allOf'),
             schemaPath: append(append(schemaPath, 'allOf'), String(index)),
             rank: [...rank, 1, index],
+            ...(priority && {
+              referencePriority: { ...priority, rank: [...priority.rank, 1, index], referenceDepth: 0 },
+            }),
             conditions: current.conditions,
             fragment: true,
             declarationOnly: current.declarationOnly,
@@ -152,6 +159,9 @@ export function collectSchemaDeclarations(
             schema: schemaRecord(branch, keyword),
             schemaPath: append(schemaPath, keyword),
             rank: [...rank, 2, index],
+            ...(priority && {
+              referencePriority: { ...priority, rank: [...priority.rank, 2, index], referenceDepth: 0 },
+            }),
             conditions: [
               ...current.conditions,
               {
@@ -231,6 +241,9 @@ export function collectSchemaDeclarations(
             schema,
             schemaPath,
             rank: [...rank, rankValue, index],
+            ...(priority && {
+              referencePriority: { ...priority, rank: [...priority.rank, rankValue, index], referenceDepth: 0 },
+            }),
             conditions: [...current.conditions, ...guard],
             fragment: true,
             declarationOnly:
@@ -250,4 +263,39 @@ export function collectSchemaDeclarations(
     }
   }
   return result;
+}
+
+/**
+ * Order only single-valued suppliers within each reference chain.
+ * @param authored - Selected suppliers in established declaration order.
+ * @param priorityOf - The reference scope, aligned rank, and depth of a supplier.
+ * @returns The original list unless the reference policy changes its ordering.
+ */
+export function orderReferenceSettings<Supplier>(
+  authored: readonly Supplier[],
+  priorityOf: (supplier: Supplier) => ReferenceSettingPriority | undefined,
+): readonly Supplier[] {
+  if (authored.length < 2) return authored;
+  let groups: Map<string, { index: number; depth: number }[]> | undefined;
+  for (let index = 0; index < authored.length; index++) {
+    const priority = priorityOf(authored[index]);
+    if (!priority) continue;
+    groups ??= new Map();
+    const key = JSON.stringify([priority.holder, priority.rank]);
+    const group = groups.get(key);
+    const entry = { index, depth: priority.referenceDepth };
+    if (group) group.push(entry);
+    else groups.set(key, [entry]);
+  }
+  let ordered: Supplier[] | undefined;
+  for (const group of groups?.values() ?? []) {
+    if (!group.some(({ depth }) => depth !== group[0].depth)) continue;
+    const sorted = group.slice().sort((left, right) => right.depth - left.depth);
+    for (let index = 0; index < group.length; index++) {
+      const source = sorted[index].index;
+      const destination = group[index].index;
+      if (source !== destination) (ordered ??= authored.slice())[destination] = authored[source];
+    }
+  }
+  return ordered ?? authored;
 }

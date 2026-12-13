@@ -40,7 +40,6 @@ export const getItemEntries = (
       node,
       name,
       path,
-      template.path,
       getItemSchemaPath(template, index, node),
     ),
   );

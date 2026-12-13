@@ -1,21 +1,19 @@
 import type { FieldNodeRecord } from '../../../../record';
-import type { WriteOption } from '../../../../types/value';
 import { FieldNodeWriteKind } from '../../../../types/value';
-import { readHeldWriteTarget } from './readHeldWriteTarget';
-import { runRecordOperation } from './runRecordOperation';
+import { readEngineBinding } from '../state/readEngineBinding';
+import { runEngineOperation } from '../state/runEngineOperation';
+import { isAutomaticOff } from './isAutomaticOff';
 
 /**
- * Reset a live subtree from its load original; the operation refuses a retired scope.
- * @param node - Scope selected by the public reset boundary, addressed by its lifetime
- * @param option - Automatic-write mode of this scoped load
+ * Reset a record's subtree to its load originals (MODEL 411). The reset requires a live record and a committed
+ * root reading.
+ * @param node - The record whose subtree resets.
+ * @param option - The call's write option bits; its automatic-write override, else the form default, holds the
+ * reset's automatic writes (`isAutomaticOff`).
  */
-export function settleFieldNodeSubtreeReset<Self extends FieldNodeRecord<Self>>(
-  node: Self,
-  option: WriteOption,
-): void {
-  runRecordOperation(
-    node,
-    { kind: 'reset', target: readHeldWriteTarget(node), option },
-    FieldNodeWriteKind.Load,
-  );
+export function settleFieldNodeSubtreeReset<Self extends FieldNodeRecord<Self>>(node: Self, option: unknown): void {
+  const state = readEngineBinding(node.rootNode);
+  const ref = state.binding.refs.get(node);
+  if (ref === undefined || !state.engine.read(state.engine.rootRef)) return;
+  runEngineOperation(state, node, { kind: 'reset', target: ref }, FieldNodeWriteKind.Load, isAutomaticOff(option, node.rootNode));
 }

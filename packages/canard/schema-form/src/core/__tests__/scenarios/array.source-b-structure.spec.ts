@@ -1,3 +1,5 @@
+import { readRetiredObservation } from '@/schema-form/core/__tests__/fixtures/readRetiredObservation';
+
 import { describe, expect, it } from 'vitest';
 
 import { arrayScenarios } from '@aileron/schema-form-scenarios';
@@ -35,7 +37,7 @@ describe('array structure after direct type selection', () => {
     expect(host?.extras).toBeUndefined();
     expect(host.value).toEqual(['filled']);
     expect(host.outputValue).toEqual(['filled']);
-    expect(host?.__nextItemKey__).toBeGreaterThan(0);
+    expect(readRetiredObservation(host, '__nextItemKey__')).toBeGreaterThan(0);
     expect(records.filter((record) => record.level === 'error')).toEqual([]);
   });
 });

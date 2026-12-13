@@ -23,9 +23,14 @@ export function pendingDefaults(
     const isLoading = loadCovers?.(field.path);
     const reading = solved.projection.bySlot.get(field.slot.id);
     const computed = solved.projection.computed.get(field.slot.id);
+    // DEFINITION.md TRANSITION 2: a closing branch has already composed its
+    // revival payload, which is the source tested for an appearance default.
+    const { base, closingOutputs, terminalSources } = solved.projection;
     const value = computed
       ? computed.value
-      : solved.projection.base.get(field.slot.id);
+      : closingOutputs.has(field.slot.id)
+        ? terminalSources.get(field.slot.id)
+        : base.get(field.slot.id);
     return (
       (!acceptsSource(value, reading?.types) ||
         (isLoading && (isRecord(value) || Array.isArray(value)))) &&

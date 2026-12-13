@@ -17,8 +17,6 @@ const createContext = (
     hasExpressions: false,
     hasDerive: false,
     hasWatch: false,
-    hasState: false,
-    hasDependencies: false,
   },
   schema: {},
   options,
@@ -28,8 +26,6 @@ const createContext = (
   declarationOwners: undefined,
   templates: new Map(),
   constructing: new Map(),
-  recursiveShapes: new Map(),
-  dependencies: undefined,
 });
 
 it('guards each resolved value once with the existing schema acceptance and diagnostics', () => {

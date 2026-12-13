@@ -1,69 +1,43 @@
-import type {
-  FieldNodeInputLifetime,
-  FieldNodeRecord,
-} from '../../../../record';
-import type { FieldNodeWriteKind, WriteOption } from '../../../../types/value';
-import type { SettlementInput } from '../../../types/operation';
-import { callerWrite } from '../../../utils/writes/callerWrite';
-import { copyCallerInput } from '../../../utils/writes/copyCallerInput';
-import { attachRecordSettlement } from '../state/attachRecordSettlement';
-import { readHeldWriteTarget } from './readHeldWriteTarget';
-import { runRecordOperation } from './runRecordOperation';
+import type { FieldNodeInputLifetime, FieldNodeRecord } from '../../../../record';
+import { FieldNodeWriteKind } from '../../../../types/value';
+import type { WriteOption } from '../../../../types/value';
+import { readEngineBinding } from '../state/readEngineBinding';
+import { runEngineOperation } from '../state/runEngineOperation';
+import { isAutomaticOff } from './isAutomaticOff';
+import { isMergeWrite } from './isMergeWrite';
 
-/** Unwind an updater before its retired form can normalize or publish the result. */
+/** Unwinds an updater whose root was disposed while it ran, before the engine writes its result. */
 const RETIRED_UPDATER = Symbol('retired updater');
 
 /**
- * Apply one value or call an updater with the record's published local value.
- * @param node - Record the caller holds; the operation refuses it when its lifetime is not live
- * @param input - Caller value or updater supplied at the entry
- * @param option - Write mode and automatic-write options
- * @param kind - Original transport used by delivery
- * @param lifetime - Mounted input associated with an input-origin write
- * @returns Nothing. A result from a root retired during the updater is silently discarded.
+ * Write a record's value (MODEL 63, 65, 278, 337): a function input is an updater of the published value, any other
+ * input a write; a merge option merges, any other replaces. A held record whose lifetime ended does nothing. An
+ * updater whose root is disposed while it runs has no result: disposal is a fact of the records, which only the entry
+ * sees, so the entry unwinds before the engine writes (the product's rule, settle/entries/utils/inputs/
+ * settleFieldNodeValue.ts:43-48 at the base commit).
+ * @param node - The record written.
+ * @param input - The value or updater.
+ * @param option - The call's write option bits.
+ * @param kind - The call's write kind; `Input` marks an input element's emission.
+ * @param lifetime - The input lifetime of an input emission.
  */
-export function settleFieldNodeValue<Self extends FieldNodeRecord<Self>>(
-  node: Self,
-  input: unknown,
-  option: WriteOption,
-  kind: FieldNodeWriteKind,
-  lifetime?: FieldNodeInputLifetime,
-): void {
+export function settleFieldNodeValue<Self extends FieldNodeRecord<Self>>(node: Self, input: unknown, option: WriteOption, kind: FieldNodeWriteKind, lifetime?: FieldNodeInputLifetime): void {
+  const state = readEngineBinding(node.rootNode);
+  const target = state.binding.refs.get(node);
+  if (target === undefined) return;
+  const mode: 'merge' | 'replace' = isMergeWrite(option) ? 'merge' : 'replace';
   const root = node.rootNode;
-  const target = readHeldWriteTarget(node);
-  const { state } = attachRecordSettlement(root);
-  const path =
-    'instance' in target
-      ? state.baseline.fields.get(target.instance)?.path
-      : undefined;
-  const normalized: SettlementInput =
-    typeof input === 'function'
-      ? {
-          kind: 'update',
-          target,
-          update: () => {
-            const wasDisposed = root.isDisposed;
-            const result: unknown = input(node.__value__);
-            if (!wasDisposed && root.isDisposed) throw RETIRED_UPDATER;
-            return result;
-          },
-          option,
-        }
-      : {
-          kind: 'write',
-          write: callerWrite(
-            target,
-            copyCallerInput(
-              input,
-              path ? state.blueprint.root : node.blueprintNode,
-              path,
-              path && state,
-            ),
-            option,
-          ),
-        };
+  const origin = kind === FieldNodeWriteKind.Input ? 'input' as const : 'call' as const;
+  const operation = typeof input === 'function'
+    ? { kind: 'update' as const, target, update: (value: unknown): unknown => {
+      const wasDisposed = root.isDisposed;
+      const result: unknown = input(value);
+      if (!wasDisposed && root.isDisposed) throw RETIRED_UPDATER;
+      return result;
+    }, mode, origin }
+    : { kind: 'write' as const, target, value: input, mode, origin };
   try {
-    runRecordOperation(node, normalized, kind, lifetime);
+    runEngineOperation(state, node, operation, kind, isAutomaticOff(option, root), lifetime);
   } catch (error) {
     if (error !== RETIRED_UPDATER) throw error;
   }

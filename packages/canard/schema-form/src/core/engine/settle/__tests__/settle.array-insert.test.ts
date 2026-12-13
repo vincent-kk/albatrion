@@ -1,3 +1,5 @@
+import { readRetiredObservation } from '@/schema-form/core/__tests__/fixtures/readRetiredObservation';
+
 import { describe, expect, it } from 'vitest';
 
 import type { TestFieldNode } from '@/schema-form/core/__tests__/fixtures/testFieldNode';
@@ -31,7 +33,7 @@ import { writeSettlementFixture as writeFieldNode } from '../../__tests__/fixtur
 const itemsOf = (run: ArrayWriteRun) =>
   (run.root.children ?? []).map((item) => ({
     item,
-    key: item.__itemKey__,
+    key: readRetiredObservation(item, '__itemKey__'),
     name: item.name,
     path: item.path,
   }));

@@ -1,3 +1,5 @@
+import { readRetiredObservation } from '@/schema-form/core/__tests__/fixtures/readRetiredObservation';
+
 import { describe, expect, it } from 'vitest';
 
 import { blueprint } from '../blueprint';
@@ -82,6 +84,6 @@ describe('expression paths inside string literals', () => {
   it('keeps gate evaluation reads to the paths outside string literals', () => {
     const result = compile('../source === "a /b" || "@" === ../source');
     const gate = result.root.childEntries[1].declarations[0].gates[0];
-    expect(gate.evaluationReads).toEqual([1, 1]);
+    expect(readRetiredObservation(gate, 'evaluationReads')).toEqual([1, 1]);
   });
 });

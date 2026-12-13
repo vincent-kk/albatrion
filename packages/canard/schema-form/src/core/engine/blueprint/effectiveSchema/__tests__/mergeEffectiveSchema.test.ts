@@ -13,7 +13,6 @@ const gate: BlueprintGate = {
   kind: 'active',
   condition: './enabled',
   hostEdges: [],
-  evaluationReads: [],
   schemaPath: '#/oneOf/0/controls/active',
 };
 

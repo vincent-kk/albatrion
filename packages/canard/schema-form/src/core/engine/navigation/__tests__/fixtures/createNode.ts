@@ -42,12 +42,7 @@ export const createNode = (
   const escapedName = name.replace(/~/g, '~0').replace(/\//g, '~1');
   const node: TestNode = {
     __behavior__: {
-      interpret: (input) => input,
-      assemble: (_record, children) => children,
-      project: (_record, value) => value,
       finishInput: () => undefined,
-      declareChildren: (record) => record.blueprintNode.childEntries,
-      arrange: () => ({ kind: 'noop' }),
       type: 'object',
       strategy,
     },
@@ -70,9 +65,7 @@ export const createNode = (
     schemaType: template.schemaType,
     __childrenByName__: strategy === 'branch' ? {} : null,
     children: strategy === 'branch' ? [] : null,
-    __itemKey__: null,
     __itemCount__: 0,
-    __nextItemKey__: 0,
     source: undefined,
     extras: undefined,
     isActive: true,

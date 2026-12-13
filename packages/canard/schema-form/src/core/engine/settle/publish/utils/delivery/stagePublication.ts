@@ -1,26 +1,16 @@
 import type { FieldNodeRecord, Publication } from '../../../../record';
-import type { InputScreenMember } from '../../types/inputScreen';
-import { inputScreenMembers } from './inputScreenMembers';
 import { publishOperationDiagnostics } from './publishOperationDiagnostics';
 import { queuePublishedDelivery } from './queuePublishedDelivery';
 
 /**
  * Collect a member's changes while node records retain the first captured values.
  * @param member - Completed publication to deliver or merge into the open batch.
- * @param screen - Write scopes and readings this member contributes to the screen decision.
  */
 export function stagePublication<Self extends FieldNodeRecord<Self>>(
   member: Publication<Self>,
-  screen?: InputScreenMember,
 ): void {
   const runtime = member.root.runtime;
   const edge = runtime.pendingPublication;
-  if (screen) {
-    const delivery = runtime.batchDepth && edge ? edge : member;
-    const members = inputScreenMembers.get(delivery);
-    if (members) members.push(screen);
-    else inputScreenMembers.set(delivery, [screen]);
-  }
   if (!runtime.batchDepth) {
     publishOperationDiagnostics(member);
     queuePublishedDelivery(member);

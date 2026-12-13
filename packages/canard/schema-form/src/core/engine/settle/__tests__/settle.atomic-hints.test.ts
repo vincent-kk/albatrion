@@ -1,3 +1,5 @@
+import { readRetiredObservation } from '@/schema-form/core/__tests__/fixtures/readRetiredObservation';
+
 import { describe, expect, it } from 'vitest';
 
 import { hasOwnProperty } from '@winglet/common-utils/lib';
@@ -101,7 +103,7 @@ describe('runtime hint atomicity', () => {
     const options = { isAtomic, isTerminal, cache };
     const analysis = blueprint(schema, options);
     expect(analysis.isAtomic).toBe(isAtomic);
-    expect(analysis.isTerminal).toBe(isTerminal);
+    expect(readRetiredObservation(analysis, 'isTerminal')).toBe(isTerminal);
     expect(blueprint(schema, options)).toBe(analysis);
     expect(blueprint(schema, { cache })).not.toBe(analysis);
   });

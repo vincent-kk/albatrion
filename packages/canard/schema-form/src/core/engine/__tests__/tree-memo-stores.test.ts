@@ -1,3 +1,5 @@
+import { readRetiredObservation } from '@/schema-form/core/__tests__/fixtures/readRetiredObservation';
+
 import { expect, it } from 'vitest';
 
 import {
@@ -35,9 +37,9 @@ it('keeps count and shape memos independent for two trees sharing one blueprint'
   );
   const left = first.__childrenByName__!.values;
   const right = second.__childrenByName__!.values;
-  const selected = left.behavior.declareChildren(left);
-  right.behavior.declareChildren(right);
-  expect(left.behavior.declareChildren(left)).toBe(selected);
+  const selected = readRetiredObservation(left.behavior, 'declareChildren')(left);
+  readRetiredObservation(right.behavior, 'declareChildren')(right);
+  expect(readRetiredObservation(left.behavior, 'declareChildren')(left)).toBe(selected);
   expect(first.__value__).toEqual({ values: ['a'], sibling: 'x' });
   expect(second.__value__).toEqual({ values: ['b', 'c'], sibling: 'y' });
 });

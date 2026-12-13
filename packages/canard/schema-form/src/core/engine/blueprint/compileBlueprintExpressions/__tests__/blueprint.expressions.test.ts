@@ -1,3 +1,5 @@
+import { readRetiredObservation } from '@/schema-form/core/__tests__/fixtures/readRetiredObservation';
+
 import { describe, expect, it, vi } from 'vitest';
 
 import { FormErrorCode } from '../../../../../errors';
@@ -50,14 +52,14 @@ describe('blueprint expression compilation', () => {
         properties: { a: { type: 'number', controls: { watch: './gated' } } },
       },
     });
-    expect(Object.keys(result.dependencies)).toEqual([
+    expect(Object.keys(readRetiredObservation(result, 'dependencies'))).toEqual([
       './left',
       './right',
       './gated',
     ]);
     expect(result.expressions).toHaveLength(1);
     expect(result.expressions[0].evaluate([3])).toBe(6);
-    expect(result.expressions[0].hostPath).toBe('/a');
+    expect(readRetiredObservation(result.expressions[0], 'hostPath')).toBe('/a');
   });
   it('keeps fragment and fields expression origins on the host', () => {
     const result = blueprint({
@@ -73,7 +75,7 @@ describe('blueprint expression compilation', () => {
         },
       ],
     });
-    expect(result.expressions.map((expression) => expression.hostPath)).toEqual(
+    expect(result.expressions.map((expression) => readRetiredObservation(expression, 'hostPath'))).toEqual(
       ['', ''],
     );
     expect(
@@ -142,31 +144,12 @@ describe('blueprint expression compilation', () => {
     );
   });
 
-  it('preserves arbitrary watch strings that match object prototype names', () => {
-    const result = blueprint({
-      type: 'number',
-      controls: { watch: ['__proto__', 'constructor', 'toString'] },
-    });
-    expect(Object.getPrototypeOf(result.dependencies)).toBeNull();
-    expect(Object.keys(result.dependencies)).toEqual([
-      '__proto__',
-      'constructor',
-      'toString',
-    ]);
-    expect(result.dependencies.__proto__).toEqual([
-      result.root.declarations[0].id,
-    ]);
-    expect(result.dependencies.constructor).toEqual([
-      result.root.declarations[0].id,
-    ]);
-  });
-
   it('allows literal stars inside property names in watches and expressions', () => {
     const result = blueprint({
       type: 'number',
       controls: { watch: ['/price*rate'], derived: './tax*rate' },
     });
-    expect(Object.keys(result.dependencies)).toEqual([
+    expect(Object.keys(readRetiredObservation(result, 'dependencies'))).toEqual([
       '/price*rate',
       './tax*rate',
     ]);

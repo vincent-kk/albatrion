@@ -54,6 +54,7 @@ export {
   readFieldNodeRefreshCause,
 } from './record';
 export {
+  attachEngineBinding,
   readFieldNodeDefaultValue,
   readFieldNodeIsDivergent,
   readFieldNodeInactiveValues,

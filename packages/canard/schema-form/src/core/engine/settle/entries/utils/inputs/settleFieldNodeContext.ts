@@ -1,20 +1,14 @@
-import type { Dictionary } from '@aileron/declare';
 import type { FieldNodeRecord } from '../../../../record';
 import { FieldNodeWriteKind, WriteOption } from '../../../../types/value';
-import { runRecordOperation } from './runRecordOperation';
+import { readEngineBinding } from '../state/readEngineBinding';
+import { runEngineOperation } from '../state/runEngineOperation';
+import { isAutomaticOff } from './isAutomaticOff';
 
 /**
- * Replace the form context through the same committed boundary as value writes; the operation leaves an equal context without a trace.
- * @param root - Form record whose context is supplied to authored declarations
- * @param context - Merged context supplied by the binding
+ * Change the form context (MODEL 98, 337), automatic writes following the form default.
+ * @param root - The root record.
+ * @param context - The new context.
  */
-export function settleFieldNodeContext<Self extends FieldNodeRecord<Self>>(
-  root: Self,
-  context: Readonly<Dictionary<unknown>>,
-): void {
-  runRecordOperation(
-    root,
-    { kind: 'context', context, option: WriteOption.Overwrite },
-    FieldNodeWriteKind.Automatic,
-  );
+export function settleFieldNodeContext<Self extends FieldNodeRecord<Self>>(root: Self, context: Readonly<Record<string, unknown>>): void {
+  runEngineOperation(readEngineBinding(root), root, { kind: 'context', value: context }, FieldNodeWriteKind.Automatic, isAutomaticOff(WriteOption.Overwrite, root));
 }

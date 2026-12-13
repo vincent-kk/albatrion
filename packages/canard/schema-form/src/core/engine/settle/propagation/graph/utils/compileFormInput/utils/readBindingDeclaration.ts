@@ -1,0 +1,10 @@
+import type { EdgeInput } from '../../../../../types/engineContract/formInput';
+
+/**
+ * Identify a binding by the declaration that supplies it, including a rebound holder (MODEL 287).
+ * @param edge - The authored property or item edge.
+ * @returns The root-relative authored address.
+ */
+export function readBindingDeclaration(edge: EdgeInput): string {
+  return edge.holder ?? edge.contributions.find(({ role }) => role === 'declaration')?.schemaPath ?? edge.shape.schemaPath;
+}

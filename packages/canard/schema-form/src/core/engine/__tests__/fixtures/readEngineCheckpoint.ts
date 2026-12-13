@@ -11,9 +11,8 @@ import { readEngineSettlement } from './readEngineSettlement';
  * @returns Observations indexed by published data address.
  */
 export function readEngineCheckpoint(root: FieldNode) {
-  const { baselineFields, publishedFields, memory } =
-    readEngineSettlement(root);
-  const entries = [...publishedFields].map(([instance, field]) => {
+  const { publishedFields } = readEngineSettlement(root);
+  const entries = [...publishedFields].map(([, field]) => {
     if (
       !isRecord(field) ||
       !isRecord(field.context) ||
@@ -22,17 +21,15 @@ export function readEngineCheckpoint(root: FieldNode) {
       !isArray(field.types)
     )
       throw new Error('Expected a published field reading');
-    const mark = memory.get(instance);
     return [
       field.context.dataPath,
       {
         output: field.output,
         types: field.types,
         attachments: field.injectDeclarations,
-        hasTakenDefault:
-          baselineFields.has(instance) &&
-          isRecord(mark) &&
-          mark.hasTakenDefault === true,
+        get hasTakenDefault(): boolean {
+          throw new Error('Settlement observation unavailable: committed default mark');
+        },
       },
     ] as const;
   });

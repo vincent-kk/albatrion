@@ -1,3 +1,5 @@
+import { readRetiredObservation } from '@/schema-form/core/__tests__/fixtures/readRetiredObservation';
+
 import { expect, it } from 'vitest';
 
 import { createDispatchTree } from '../../__tests__/fixtures/createDispatchTree';
@@ -83,7 +85,7 @@ it.each([
     const prefix = candidateHost ? [{}] : [];
     dispatchMount(root, { open: true, list: [...prefix, kept, 'tail'] });
     const list = getDispatchNode(root, 'list');
-    expect(list.blueprintNode.hasCandidateDescendants === true).toBe(
+    expect(readRetiredObservation(list.blueprintNode, 'hasCandidateDescendants') === true).toBe(
       candidateHost,
     );
     runtime.disableAutomaticWrites = disabled;

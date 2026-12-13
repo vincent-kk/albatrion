@@ -1,7 +1,4 @@
-import {
-  DERIVE_CONTROL_KEYS,
-  STATE_CONTROL_KEYS,
-} from '@/schema-form/constants/reservedSchemaKeys';
+import { DERIVE_CONTROL_KEYS } from '@/schema-form/constants/reservedSchemaKeys';
 
 import type { AnalysisContext } from '../../../types/analysis';
 import type { BlueprintSchema } from '../../../types/schema';
@@ -28,7 +25,6 @@ export const collectSchemaCapabilities = (
     record.else !== undefined
   )
     capabilities.isBranchless = false;
-  if (record.readOnly !== undefined) capabilities.hasState = true;
   const controls = record.controls;
   if (!controls) return;
   const fields = controls.fields;
@@ -37,11 +33,6 @@ export const collectSchemaCapabilities = (
     if (!group) continue;
     if (group.active !== undefined) capabilities.isBranchless = false;
     if (group.watch !== undefined) capabilities.hasWatch = true;
-    for (let key = 0; key < STATE_CONTROL_KEYS.length; key++)
-      if (group[STATE_CONTROL_KEYS[key]] !== undefined) {
-        capabilities.hasState = true;
-        break;
-      }
     for (let key = 0; key < DERIVE_CONTROL_KEYS.length; key++)
       if (group[DERIVE_CONTROL_KEYS[key]] !== undefined) {
         capabilities.hasDerive = true;

@@ -1,3 +1,5 @@
+import { readRetiredObservation } from '@/schema-form/core/__tests__/fixtures/readRetiredObservation';
+
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { BlueprintSchema } from '@/schema-form/core/engine/blueprint';
@@ -169,12 +171,12 @@ describe('NODE-051 identity on the splice path', () => {
     );
     const children = run.root.children!;
     expect(children[0]).toBe(run.before[0]);
-    expect(children[0].__itemKey__).toBe(run.keys[0]);
+    expect(readRetiredObservation(children[0], '__itemKey__')).toBe(run.keys[0]);
     expect(run.before).not.toContain(children[1]);
-    expect(run.keys).not.toContain(children[1].__itemKey__);
+    expect(run.keys).not.toContain(readRetiredObservation(children[1], '__itemKey__'));
     for (let index = 1; index < run.before.length; index++) {
       expect(children[index + 1]).toBe(run.before[index]);
-      expect(children[index + 1].__itemKey__).toBe(run.keys[index]);
+      expect(readRetiredObservation(children[index + 1], '__itemKey__')).toBe(run.keys[index]);
       expect(children[index + 1].name).toBe('' + (index + 1));
       expect(children[index + 1].path).toBe('/' + (index + 1));
       expect(children[index + 1].__parent__).toBe(run.root);
@@ -189,7 +191,7 @@ describe('NODE-051 identity on the splice path', () => {
     expect(removed.before[1].isDetached).toBe(true);
     for (let index = 2; index < removed.before.length; index++) {
       expect(rest[index - 1]).toBe(removed.before[index]);
-      expect(rest[index - 1].__itemKey__).toBe(removed.keys[index]);
+      expect(readRetiredObservation(rest[index - 1], '__itemKey__')).toBe(removed.keys[index]);
       expect(rest[index - 1].path).toBe('/' + (index - 1));
     }
   });

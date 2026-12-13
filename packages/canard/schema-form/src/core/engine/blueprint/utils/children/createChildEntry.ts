@@ -10,7 +10,6 @@ import { copyDeclarationEvidence } from '../declarations/copyDeclarationEvidence
  * @param child - Template the edge reaches, possibly shared with other edges
  * @param name - Named or positional address segment of the edge
  * @param path - Edge address in the host's coordinates
- * @param hostPath - Host template path
  * @param schemaPath - Authored position replacing the template's own declaration location
  * @returns Frozen-in-development edge and binding declarations
  */
@@ -18,7 +17,6 @@ export const createChildEntry = (
   child: BlueprintNode,
   name: string,
   path: string,
-  hostPath: string,
   schemaPath: string,
 ): BlueprintChildEntry => {
   const declarations = new Array<PropertyDeclaration>(child.declarations.length);
@@ -29,7 +27,6 @@ export const createChildEntry = (
       order: [...declaration.order],
       name,
       path,
-      hostPath,
       schemaPath:
         declaration.schemaPath === child.schemaPath
           ? schemaPath
@@ -44,7 +41,7 @@ export const createChildEntry = (
     }
     declarations[index] = binding;
   }
-  const entry = { name, node: child, hostPath, declarations };
+  const entry = { name, node: child, declarations };
   if (process.env.NODE_ENV !== 'production') {
     Object.freeze(declarations);
     Object.freeze(entry);

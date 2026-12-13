@@ -7,3 +7,4 @@ export { settleFieldNodeValue } from './utils/inputs/settleFieldNodeValue';
 export { assertFieldNodeWritable } from './utils/inputs/assertFieldNodeWritable';
 export { isMergeWrite } from './utils/inputs/isMergeWrite';
 export { settleFieldNodeInteraction } from './utils/inputs/settleFieldNodeInteraction';
+export { attachEngineBinding } from './utils/state/attachEngineBinding';

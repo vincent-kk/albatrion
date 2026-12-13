@@ -1,0 +1,41 @@
+import type { OccurrenceRef } from '../../../../../../types/engineContract/formEngine';
+import type { MisfitNotice, Report, SettledOutcome, SourceChange } from '../../../../../../types/engineContract/operationOutcome';
+import { EMPTY_LIST } from '../../../../../constants/empty';
+import type { OperationScope } from '../../../../../types/operationScope';
+
+/**
+ * Put one operation's collected lists in the settled outcome's shape (contract `SettledOutcome`): the entering lifetimes are
+ * arrivals for a mount and reloads for a whole load, and lifetimes that began otherwise are arrivals; the boundary is
+ * `none` when nothing entered, began, ended or moved, no reading or source changed, nothing was committed and no
+ * interaction was reset, else `final`. The lists the compiled scope never fills are empty. Every member is present (an
+ * absent optional one is undefined): one literal shape, no conditional spread.
+ * @param scope - What the operation did.
+ * @param entering - Lifetimes that entered, in new-layout order.
+ * @param arrivals - Lifetimes that began outside a mount, in new-layout order.
+ * @param readingChanges - Lifetimes whose reading object changed.
+ * @param sourceChanges - Attributed source changes.
+ * @param inactiveChanges - Continuing owners whose ordered entries changed.
+ * @param misfitNotices - Misfit readings to notice.
+ * @param reports - The operation reports in delivery order.
+ * @returns The settled outcome; the given lists are used as they are.
+ */
+export function composeSettledOutcome(
+  scope: OperationScope,
+  entering: readonly OccurrenceRef[] = EMPTY_LIST,
+  arrivals: readonly OccurrenceRef[] = EMPTY_LIST,
+  readingChanges: readonly OccurrenceRef[] = EMPTY_LIST,
+  sourceChanges: readonly SourceChange[] = EMPTY_LIST,
+  misfitNotices: readonly MisfitNotice[] = EMPTY_LIST,
+  inactiveChanges: readonly OccurrenceRef[],
+  reports: readonly Report[],
+): SettledOutcome {
+  const isNone = !entering.length && !arrivals.length && !scope.departures.length && !scope.relocations.length && !readingChanges.length
+    && !sourceChanges.length && !inactiveChanges.length && !scope.commits && !scope.interactionResets;
+  return {
+    kind: 'settled', boundary: isNone ? 'none' : 'final', interactionResets: scope.interactionResets,
+    departures: scope.departures, suspensions: EMPTY_LIST, arrivals: scope.entering === 'arrival' ? entering : arrivals, resumptions: EMPTY_LIST,
+    reloads: scope.entering === 'reload' ? entering : EMPTY_LIST, relocations: scope.relocations, readingChanges, inactiveChanges, sourceChanges,
+    interactionClears: EMPTY_LIST, misfitNotices, touches: isNone ? scope.touches.filter(({ writer }) => writer === 'caller') : scope.touches, reports, emission: scope.emission,
+    verbResult: scope.verbResult,
+  };
+}

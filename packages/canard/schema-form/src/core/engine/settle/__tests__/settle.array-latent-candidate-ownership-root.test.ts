@@ -1,3 +1,5 @@
+import { readRetiredObservation } from '@/schema-form/core/__tests__/fixtures/readRetiredObservation';
+
 import { describe, expect, it } from 'vitest';
 
 import { createDispatchTree } from '../../__tests__/fixtures/createDispatchTree';
@@ -137,7 +139,7 @@ describe('moving tuple slot-root candidate sources', () => {
       false,
     );
     if (mode === 'single')
-      expect(list.blueprintNode.hasCandidateDescendants).toBeUndefined();
+      expect(readRetiredObservation(list.blueprintNode, 'hasCandidateDescendants')).toBeUndefined();
     const events: FieldNodeDelivery[] = [];
     subscribeFieldNode(root, (event) => events.push(event));
     const movedPath = `/list/${destination}`;

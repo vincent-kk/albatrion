@@ -1,38 +1,57 @@
-import { readFieldNodeRuntime } from '@/schema-form/__tests__/helpers/readFieldNodeRuntime';
 import type { FieldNode } from '@/schema-form/core/surface';
 
-import { isRecord } from '../step-reference/isRecord';
+import type { FormEngine } from '../../settle/types/engineContract/formEngine';
+import { observeEngineOperations } from '../../settle/__tests__/fixtures/engineObservers';
+import { listLiveReadings } from '../../settle/__tests__/fixtures/listLiveReadings';
+import type { TestFieldNode } from '../../../__tests__/fixtures/testFieldNode';
+import { isTestFieldNode } from '../../../__tests__/fixtures/testFieldNode';
+import { readBoundEngine } from '../../settle/utils/binding/readBoundEngine';
 
-/**
- * Read the maps exposed by the mounted engine's opaque settlement state.
- * @param root - A field whose root has already settled.
- * @returns The successful and published field maps, instance bindings and committed memory.
- */
+/** Captures the last successful reading map separately from diagnostic publication. */
+const checkpoints = new WeakMap<FormEngine, ReturnType<typeof readFields>>();
+const diagnostics = new WeakSet<FormEngine>();
+
+observeEngineOperations((engine) => (outcome) => {
+  if (outcome.kind !== 'settled' || outcome.boundary === 'none') return;
+  if (outcome.boundary === 'final') {
+    checkpoints.set(engine, readFields(engine));
+    diagnostics.delete(engine);
+  } else diagnostics.add(engine);
+});
+
+/** Read the mappings and checkpoints available to the native observation fixture. */
 export function readEngineSettlement(root: FieldNode) {
-  const record = readFieldNodeRuntime(root).settlementState;
-  if (!record || !('state' in record) || !isRecord(record.state))
-    throw new Error('Expected a mounted settlement record');
-  const { baseline, diagnostic, memory } = record.state;
-  if (!(memory instanceof Map))
-    throw new Error('Expected committed field memory');
-  if (!('instances' in record) || !(record.instances instanceof WeakMap))
-    throw new Error('Expected mounted instance bindings');
-  const committedMemory: ReadonlyMap<unknown, unknown> = memory;
-  const instances: Pick<WeakMap<object, unknown>, 'get'> = record.instances;
-  const baselineFields = readFields(baseline);
+  if (!isTestFieldNode(root)) throw new Error('Expected a field node record');
+  const state = readBoundEngine<TestFieldNode>(root);
+  if (!state) throw new Error('Expected a settlement binding');
+  const { engine, binding } = state;
+  const instances: Pick<WeakMap<object, unknown>, 'get'> = binding.refs;
+  const publishedFields = readFields(engine);
+  const isDiagnostic = diagnostics.has(engine);
   return {
-    baselineFields,
-    publishedFields:
-      diagnostic === undefined ? baselineFields : readFields(diagnostic),
-    isDiagnostic: diagnostic !== undefined,
-    memory: committedMemory,
     instances,
+    baselineFields: isDiagnostic
+      ? checkpoints.get(engine) ?? new Map()
+      : publishedFields,
+    publishedFields,
+    isDiagnostic,
+    get memory(): ReadonlyMap<unknown, unknown> {
+      throw new Error('Settlement observation unavailable: committed field memory');
+    },
   };
 }
 
-/** Narrow a completed checkpoint to the field entries its consumers read. */
-function readFields(view: unknown): ReadonlyMap<unknown, unknown> {
-  if (!isRecord(view) || !(view.fields instanceof Map))
-    throw new Error('Expected a completed checkpoint');
-  return view.fields;
+/** Index published reads by native lifetime. */
+function readFields(engine: FormEngine): ReadonlyMap<unknown, unknown> {
+  return new Map(listLiveReadings(engine).map(({ ref, path, reading }) => [
+    ref,
+    {
+      output: reading.output,
+      types: reading.kinds,
+      context: { dataPath: path },
+      injectDeclarations: reading.selections.flatMap(
+        ({ injectTo }) => injectTo ? [injectTo.schemaPath] : [],
+      ),
+    },
+  ]));
 }

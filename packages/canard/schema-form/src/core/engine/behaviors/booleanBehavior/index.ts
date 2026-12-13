@@ -1,1 +1,1 @@
-export { booleanBehavior, booleanItemLeafBehavior } from './booleanBehavior';
+export { booleanBehavior } from './booleanBehavior';

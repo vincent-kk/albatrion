@@ -3,7 +3,6 @@ import type { Dictionary, Nullable, Optional } from '@aileron/declare';
 import type { PointerSegment } from '@/schema-form/helpers/jsonPointer';
 
 import type {
-  BlueprintChildEntry,
   BlueprintNode,
   BlueprintSchema,
   BlueprintSchemaType,
@@ -78,12 +77,8 @@ export interface FieldNodeRecord<Self> {
   children: Nullable<readonly Self[]>;
   /** Frozen materialization for this reference's committed inactive sources. */
   __inactiveValues__?: readonly { path: string; value: unknown }[];
-  /** Creation-order nonce for an array item, absent on other nodes. */
-  __itemKey__: Nullable<number>;
   /** Number of array host positions, including positions without templates. */
   __itemCount__: number;
-  /** Next creation-order nonce owned by an array host. */
-  __nextItemKey__: number;
   /** Interpreted terminal source or a branch's non-plain source. */
   source: unknown;
   /** Undeclared object keys retained in their incoming own-key order. */
@@ -122,33 +117,6 @@ export interface FieldNodeRecord<Self> {
    * departing snapshot's values.
    */
   __watchValues__?: { commit: number; values: readonly unknown[] };
-  /**
-   * Shape an object branch proved at its last full assembly; a later value-only patch reuses it while the
-   * child array, effective schema and extras keep these identities. Cleared by a form reset and by disposal.
-   */
-  __objectShape__?: {
-    children: readonly Self[];
-    schema: EffectiveSchema;
-    extras: unknown;
-    /** Own keys of the assembled value in their assembled order. */
-    names: readonly string[];
-  };
-  /**
-   * Shape an array branch proved at its last assembly; an unchanged-shape write patches only recalculated
-   * slots while every recorded identity and the item count still match. Cleared by a form reset and by disposal.
-   */
-  __arrayShape__?: {
-    children: readonly Self[];
-    schema: EffectiveSchema;
-    extras: unknown;
-    source: unknown;
-    itemCount: number;
-  };
-  /**
-   * Templated item entries an array branch declared for `count` positions, reused while its item count
-   * stays `count`. Cleared by a form reset and by disposal.
-   */
-  __childEntries__?: { count: number; result: readonly BlueprintChildEntry[] };
   /**
    * Committed declaration key built from this occurrence's path and fold-inclusive kind, reused while both
    * stay equal. Cleared by a form reset and by disposal.

@@ -8,10 +8,13 @@ import type {
 } from '../../../types/effectiveSchema';
 import type { BlueprintNode, PropertyDeclaration } from '../../../types/node';
 import type { SchemaTypeName } from '../../../types/schema';
+import { REFERENCE_SETTING_PRIORITY } from '../../../../utils/selection/referenceSettingPriority';
+import { orderReferenceSettings } from '../../../../utils/selection/orderReferenceSettings';
 import type { EffectiveSchemaState } from '../../types/state';
 import { applySchemaContribution } from '../apply/applySchemaContribution';
 import { finalizeEffectiveSchema } from '../finalize/finalizeEffectiveSchema';
 import { freezeEffectiveSchema } from '../finalize/freezeEffectiveSchema';
+import { applyReferenceSettingHints } from './applyReferenceSettingHints';
 import { mergeSingleStaticContribution } from './mergeSingleStaticContribution';
 
 /**
@@ -52,6 +55,10 @@ export const mergeSchemaContributions = (
       return freezeEffectiveSchema({ schema: false, hasTypeConflict: false });
     if (declaration.schema === true) continue;
     applySchemaContribution(state, declaration, options, hasStaticTypeAnchor);
+  }
+  if (declarations.length > 1) {
+    const ordered = orderReferenceSettings(declarations, declaration => declaration[REFERENCE_SETTING_PRIORITY]);
+    if (ordered !== declarations) applyReferenceSettingHints(state.schema, declarations, ordered);
   }
   return finalizeEffectiveSchema(state, node, !hasStaticTypeAnchor);
 };

@@ -5,11 +5,10 @@ import {
   parsePointerSegments,
 } from '@/schema-form/helpers/jsonPointer';
 
-import { PublishedLoadData } from './PublishedLoadData';
 
 /**
  * Read one node's immutable load source from the root snapshot.
- * @param snapshot - Load data with any alignment captured for a retired read
+ * @param snapshot - Configured load snapshot
  * @param path - Absolute JSON Pointer of the node
  * @param segments - Optional prepared syntax for repeated reads
  * @returns The exact retained source reference, or undefined when absent
@@ -20,10 +19,6 @@ export const getLoadValue = (
   segments?: readonly PointerSegment[],
 ): unknown => {
   const tokens = path ? segments ?? parsePointerSegments(path) : [];
-  if (snapshot instanceof PublishedLoadData)
-    return tokens.every((token) => typeof token === 'string')
-      ? snapshot.read(path, tokens)
-      : undefined;
   let value = snapshot;
   for (const name of tokens) {
     if (value === null || typeof value !== 'object') return undefined;

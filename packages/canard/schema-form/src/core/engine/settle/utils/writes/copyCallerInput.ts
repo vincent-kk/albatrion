@@ -2,12 +2,8 @@ import { isArray } from '@winglet/common-utils/filter';
 
 import type { BlueprintNode } from '../../../blueprint';
 import type { FieldPath } from '../../types/address';
-import type { InputCopyState } from '../../types/inputCopyState';
 import type { ModelLeaf, ModelValue } from '../../types/modelData';
-import type { FieldSource } from '../../types/sourceState';
 import { isPlainValueObject } from '../readings/isPlainValueObject';
-import { readSlotStrategy } from '../sources/readSlotStrategy';
-import { readSourceAt } from '../sources/readSourceAt';
 import { readInputKeyOrder } from './readInputKeyOrder';
 import { readInputTemplates } from './readInputTemplates';
 
@@ -22,8 +18,6 @@ interface CopyFrame {
   readonly copy: object;
   /** Keys in the order the write recognizes them, each with all its child templates. */
   readonly keys: ReturnType<typeof readInputKeyOrder>;
-  /** Address supplying child slots when this input is split. */
-  readonly binding?: FieldSource;
   /** Next key to read. */
   index: number;
 }
@@ -43,7 +37,6 @@ function isModelLeaf(value: unknown): value is ModelLeaf {
  * @param value - Raw value at an engine input boundary
  * @param template - Template for the address, or the root when a path is supplied
  * @param path - Typed address or decoded pointer names relative to the template; every authored candidate orders declared keys
- * @param state - Starting solution and installed sources for this write, if available
  * @returns A copy of plain objects and arrays with each key read once (see `readInputKeyOrder`),
  * enumerable object keys, and array enumerability and holes kept. Leaves are returned as given.
  * A recognized back edge returns `CYCLIC_INPUT` for the whole proposal.
@@ -53,14 +46,12 @@ export function copyCallerInput(
   value: unknown,
   template?: BlueprintNode,
   path?: FieldPath | { readonly segments: readonly string[] },
-  state?: InputCopyState,
 ): ModelValue {
   const active = new Set<object>();
   const frames: CopyFrame[] = [];
   const enter = (
     input: unknown,
     templates: readonly BlueprintNode[] | undefined,
-    source: FieldSource | undefined,
   ): ModelValue => {
     if (isModelLeaf(input)) return input;
     const list = isArray(input);
@@ -69,13 +60,10 @@ export function copyCallerInput(
     const copy: ModelValue[] | Record<string, ModelValue> = list
       ? new Array<ModelValue>(input.length)
       : {};
-    const strategy =
-      source && state && readSlotStrategy(source, state.baseline, templates);
     frames.push({
       source: input,
-      binding: strategy === 'terminal' ? undefined : source,
       copy,
-      keys: readInputKeyOrder(input, list, templates, strategy),
+      keys: readInputKeyOrder(input, list, templates),
       index: 0,
     });
     return copy;
@@ -87,10 +75,9 @@ export function copyCallerInput(
           template,
           fromPointer ? path.segments : (path ?? []),
           fromPointer,
-          state,
         )
       : undefined;
-  const result = enter(value, input?.templates, input?.source);
+  const result = enter(value, input);
   if (result === CYCLIC_INPUT) return result;
   while (frames.length > 0) {
     const frame = frames[frames.length - 1];
@@ -107,21 +94,7 @@ export function copyCallerInput(
         ? descriptor.value
         : descriptor.get?.call(frame.source);
     const list = isArray(frame.copy);
-    const parent = frame.binding;
-    const child =
-      parent &&
-      state &&
-      candidates?.[0] &&
-      read !== null &&
-      typeof read === 'object'
-        ? readSourceAt(
-            state.sources,
-            candidates[0],
-            [...parent.path, list ? Number(key) : key],
-            parent,
-          )
-        : undefined;
-    const copied = enter(read, candidates, child);
+    const copied = enter(read, candidates);
     if (copied === CYCLIC_INPUT) return copied;
     Object.defineProperty(frame.copy, key, {
       value: copied,

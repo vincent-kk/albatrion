@@ -5,8 +5,6 @@ import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'path';
 import { defineConfig } from 'vitest/config';
 
-import { verificationSiteProbe } from './src/core/engine/__tests__/site-probe/verificationSiteProbe';
-import { solveTwinGraph } from './src/core/engine/__tests__/solve-twin/solveTwinGraph';
 import { bundleTests, renderTests } from './vitest.projectFiles';
 import { selectTestGroup } from './vitest.testGroups';
 
@@ -18,6 +16,9 @@ const resolvePackage = createRequire(import.meta.url).resolve;
  * Set up in the unit and render projects when SCHEMA_FORM_FIELD_COUNT_LOG names a file: records the
  * largest field count of each test file and test (see the file's head).
  */
+const SETTLEMENT_OBSERVER_SETUP =
+  'src/core/engine/settle/__tests__/fixtures/engineObservers.ts';
+
 const FIELD_COUNT_SETUP =
   'src/core/engine/__tests__/field-count/installFieldCount.ts';
 
@@ -54,21 +55,6 @@ export default defineConfig({
     projects: [
       {
         extends: true,
-        // SCHEMA_FORM_SOLVE_TWIN=observe compares every Solve with the same Solve computed with
-        // nothing kept; see src/core/engine/__tests__/solve-twin/installSolveTwin.ts.
-        // SCHEMA_FORM_SITE_PROBE=count counts and forces the reuse decisions listed in
-        // src/core/engine/__tests__/site-probe/verificationSites.ts.
-        ...((process.env.SCHEMA_FORM_SOLVE_TWIN ||
-          process.env.SCHEMA_FORM_SITE_PROBE) && {
-          plugins: [
-            ...(process.env.SCHEMA_FORM_SOLVE_TWIN
-              ? [solveTwinGraph(resolve(__dirname, 'src'))]
-              : []),
-            ...(process.env.SCHEMA_FORM_SITE_PROBE
-              ? [verificationSiteProbe(resolve(__dirname, 'src'))]
-              : []),
-          ],
-        }),
         test: {
           name: 'unit',
           environment: 'node',
@@ -79,21 +65,10 @@ export default defineConfig({
             ],
             exclude: [...renderTests, ...bundleTests],
           }),
-          ...((process.env.SCHEMA_FORM_SOLVE_TWIN ||
-            process.env.SCHEMA_FORM_SITE_PROBE ||
-            process.env.SCHEMA_FORM_FIELD_COUNT_LOG) && {
-            setupFiles: [
-              ...(process.env.SCHEMA_FORM_SITE_PROBE
-                ? ['src/core/engine/__tests__/site-probe/installSiteProbe.ts']
-                : []),
-              ...(process.env.SCHEMA_FORM_SOLVE_TWIN
-                ? ['src/core/engine/__tests__/solve-twin/installSolveTwin.ts']
-                : []),
-              ...(process.env.SCHEMA_FORM_FIELD_COUNT_LOG
-                ? [FIELD_COUNT_SETUP]
-                : []),
-            ],
-          }),
+          setupFiles: [
+            SETTLEMENT_OBSERVER_SETUP,
+            ...(process.env.SCHEMA_FORM_FIELD_COUNT_LOG ? [FIELD_COUNT_SETUP] : []),
+          ],
         },
       },
       {
@@ -103,9 +78,10 @@ export default defineConfig({
           environment: 'jsdom',
           ...selectTestGroup(TEST_GROUP, { include: renderTests }),
           provide: { reactMajor: '19' },
-          ...(process.env.SCHEMA_FORM_FIELD_COUNT_LOG && {
-            setupFiles: [FIELD_COUNT_SETUP],
-          }),
+          setupFiles: [
+            SETTLEMENT_OBSERVER_SETUP,
+            ...(process.env.SCHEMA_FORM_FIELD_COUNT_LOG ? [FIELD_COUNT_SETUP] : []),
+          ],
         },
       },
       {

@@ -135,7 +135,14 @@ export function writeSource(
       child = items.get(name);
     } else if (named) {
       if (!isRecord(slot.raw)) {
-        retainOutOfExtentItems(slot, path, context.before);
+        // decisions.md: “The length of an array is the array's”.
+        if (slot.itemChildren)
+          clearArrayMembership(
+            slot,
+            template,
+            context.allocate,
+            context.lineage,
+          );
         replaceOwnSource(slot, {});
       }
       child = slot.children.get(name);
@@ -220,13 +227,8 @@ function replace(
         else omit(child, schema, target, context);
       }
     } else if (!Array.isArray(value)) {
-      if (
-        !context.defaultMode &&
-        !context.preserveChildSources &&
-        (Array.isArray(previousValue) || context.replacesOpaqueMembership)
-      )
-        clearArrayMembership(slot, template, context.allocate, context.lineage);
-      else retainOutOfExtentItems(slot, path, context.before, true);
+      // decisions.md: “The length of an array is the array's”.
+      clearArrayMembership(slot, template, context.allocate, context.lineage);
     }
   }
   if (
@@ -242,9 +244,9 @@ function replace(
       const previousExtent = slot.itemCount ?? 0;
       const raw: Value[] = [];
       replaceOwnSource(slot, raw, value.length);
-      const next = new Map<string, Slot>(
-        context.preserveChildSources ? items : undefined,
-      );
+      // decisions.md: “The length of an array is the array's”. The map
+      // holds the new extent and fixed schema reservations only.
+      const next = new Map<string, Slot>();
       const itemContext = context.isMerge
         ? { ...context, isMerge: false }
         : context;
@@ -257,12 +259,13 @@ function replace(
         const name = String(index);
         const target = append(path, name);
         const existing =
-          index < value.length ||
-          index >= previousExtent ||
-          context.defaultMode ||
-          context.preserveChildSources
-            ? items.get(name)
-            : undefined;
+          index < previousExtent && index >= value.length
+            ? undefined
+            : context.preserveChildSources &&
+                index >= previousExtent &&
+                index < value.length
+              ? undefined
+              : items.get(name);
         const child =
           existing ??
           createSlot(
@@ -273,7 +276,12 @@ function replace(
             undefined,
             'children',
           );
-        if (context.preserveChildSources && existing) continue;
+        // decisions.md: “The length of an array is the array's”. Keep
+        // continuing members for the departure walk; install fresh data whole.
+        if (context.preserveChildSources && existing) {
+          next.set(name, existing);
+          continue;
+        }
         const childContext = context.preserveChildSources
           ? { ...itemContext, preserveChildSources: undefined }
           : itemContext;
@@ -286,11 +294,7 @@ function replace(
       if (slot.itemChildren) slot.itemChildren = next;
       else slot.children = next;
     } else {
-      if (
-        !slot.itemChildren &&
-        !context.preserveChildSources &&
-        !context.defaultMode
-      )
+      if (!slot.itemChildren)
         clearArrayMembership(slot, template, context.allocate, context.lineage);
       replaceOwnSource(
         slot,
@@ -389,7 +393,6 @@ function omit(
     const original = context.layer?.get(slot.id);
     if (original) {
       replaceOwnSource(slot, original.raw, original.itemCount);
-      slot.retainedItemCount = original.retainedItemCount;
       if (isArrayTemplate(template)) {
         slot.children = original.children;
         slot.itemChildren = original.itemChildren;
@@ -407,27 +410,6 @@ function omit(
     const schema = arrayItemTemplate(template, Number(name));
     if (schema) omit(child, schema, append(path, name), context);
   }
-}
-
-/**
- * Protect installed child slots when the ancestor's own array extent is replaced.
- * @param slot - Mixed container that can retain positions below another own kind.
- * @param path - Current pointer of the container.
- * @param before - Readings used to tell whether the positions are inactive.
- * @param keepLive - Whether this write delegates live children to departure.
- */
-function retainOutOfExtentItems(
-  slot: Slot,
-  path: string,
-  before: ReadonlyMap<string, Reading>,
-  keepLive = false,
-): void {
-  for (const [key, item] of slot.itemChildren ?? [])
-    if (
-      Number(key) < (slot.itemCount ?? 0) &&
-      (keepLive || !before.get(append(path, key))?.isLive)
-    )
-      item.isRetainedItem = true;
 }
 
 /**

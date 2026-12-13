@@ -1,4 +1,5 @@
-import type { Dictionary, Optional } from '@aileron/declare';
+import type { ReferenceSettingPriority } from '../../utils/selection/referenceSettingPriority';
+import type { Optional } from '@aileron/declare';
 
 import type { Blueprint, BlueprintOptions } from './blueprint';
 import type {
@@ -21,11 +22,10 @@ export type MutableNode = {
 /** Writable fragment ownership lists during one analysis. */
 export type MutableFragment = Omit<
   SchemaFragment,
-  'declares' | 'overlays' | 'inheritedOverlays' | 'children'
+  'declares' | 'overlays' | 'children'
 > & {
   declares: number[];
   overlays: number[];
-  inheritedOverlays: number[];
   children: number[];
 };
 /** One authored schema contribution before fragment expansion. */
@@ -35,9 +35,9 @@ export interface SchemaInput {
   context: PropertyDeclaration['context'];
   gates: readonly BlueprintGate[];
   order: readonly number[];
+  /** Precedence carried to this field through a reference scope. */
+  referencePriority?: ReferenceSettingPriority;
   role: PropertyDeclaration['role'];
-  isInherited: boolean;
-  hostPath: string;
   fragment?: MutableFragment;
   isFragment?: boolean;
   /** The owning declaration that supplies this property is a fragment. */
@@ -56,12 +56,6 @@ export interface AnalysisContext {
   resourceIndex?: SchemaResourceIndex;
   /** Monotonic declaration evidence requiring child-target validation; never published. */
   hasChildTargets: boolean;
-  /** Authored inactiveValue presence; absent graphs skip resolver metadata preparation. */
-  hasInactiveValues?: true;
-  /** A template is bound at more than its first data path. */
-  hasTemplateAliases?: boolean;
-  /** A branch array has a terminal item or tuple candidate that its static declaration keeps from null. */
-  hasLeafItems?: boolean;
   /** Monotonic feature evidence collected together with authored declarations. */
   capabilities: { -readonly [Key in keyof Blueprint['capabilities']]: boolean };
   schema: BlueprintSchema;
@@ -74,11 +68,10 @@ export interface AnalysisContext {
   declarationOwners: Optional<Map<number, number>>;
   templates: Map<string, MutableNode[]>;
   constructing: Map<string, MutableNode[]>;
-  /** Recurring shapes used for static metadata without expanding their descendants. */
-  recursiveShapes: Map<MutableNode, readonly MutableNode[]>;
+  /** Recursive children may append templates after publication. */
+  hasRecursiveShapes?: true;
   /** True after the cold graph and its static diagnostics have been published. */
   isPublished?: true;
   /** Authored branch locations converted into explicit discriminator gates. */
   discriminatorBranches?: Set<string>;
-  dependencies: Optional<Dictionary<number[]>>;
 }

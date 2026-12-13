@@ -1,3 +1,5 @@
+import { readRetiredObservation } from '@/schema-form/core/__tests__/fixtures/readRetiredObservation';
+
 import { vi } from 'vitest';
 
 import type { BlueprintSchema } from '@/schema-form/core/engine/blueprint';
@@ -65,7 +67,7 @@ export const runArrayWrite = (
   root.runtime.onChange = onChange;
   delivered.clear();
   const before = [...(root.children ?? [])];
-  const keys = before.map((item) => item.__itemKey__);
+  const keys = before.map((item) => readRetiredObservation(item, '__itemKey__'));
   const snapshot = readFieldNodeDefaultValue(root);
   const result = write(root);
   return {

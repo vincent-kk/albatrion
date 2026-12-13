@@ -149,8 +149,20 @@ export interface Handler {
   run: (value: Value, context: HandlerContext) => Value;
 }
 
+/** Position of a single-valued setting inside a plain reference chain. */
+export interface ReferenceSettingPriority {
+  /** Authored position at which the first reference in the chain is used. */
+  holder: string;
+  /** Structural rank with named-property positions aligned at this field. */
+  rank: readonly number[];
+  /** Reference hops since entering the current fragment. */
+  referenceDepth: number;
+}
+
 /** The facets a base schema or an active allOf branch contributes. */
 export interface Facets {
+  /** Single-valued setting precedence within a reference scope. */
+  referencePriority?: ReferenceSettingPriority;
   /** How selection admits this declaration's authored facets at its address. */
   scope?: 'shape' | 'sole-shape' | 'sole-overlay' | 'admission-only';
   /** Terminal intent stated by this declaration, absent when it abstains. */
@@ -300,12 +312,9 @@ export interface Slot {
   isOpaque?: true;
   /** Own raw value or a container's presence and opaque extras. */
   raw: Value;
-  /** Source array length, separate from trial slots created by Solve. */
+  /** Own length of a split array, including its empty positions. */
+  // decisions.md: “The length of an array is the array's”.
   itemCount?: number;
-  /** Positions admitted for retained items after a departure changed the own source. */
-  retainedItemCount?: number;
-  /** An inactive item retained independently of the parent's installed extent. */
-  isRetainedItem?: true;
   /** Inside an object by key, inside an array by current position. */
   children: Map<string, Slot>;
   /** Positional sources when this slot also has named property declarations. */

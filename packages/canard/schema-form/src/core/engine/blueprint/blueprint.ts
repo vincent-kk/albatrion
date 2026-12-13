@@ -11,9 +11,6 @@ import type {
 } from './types/blueprint';
 import type { BlueprintSchema } from './types/schema';
 import { replayBlueprintDiagnostics } from './utils/diagnostics/replayBlueprintDiagnostics';
-import { markCandidateDescendants } from './utils/features/markCandidateDescendants';
-import { markInactiveValueNodes } from './utils/features/markInactiveValueNodes';
-import { markKeepDescendants } from './utils/features/markKeepDescendants';
 import { validateChildTargets } from './validateChildTargets';
 
 /** Shared options for a build without injected predicates, collector, or cache. */
@@ -51,8 +48,6 @@ export const blueprint = (
       hasExpressions: false,
       hasDerive: false,
       hasWatch: false,
-      hasState: false,
-      hasDependencies: false,
     },
     schema,
     options,
@@ -62,8 +57,6 @@ export const blueprint = (
     declarationOwners: undefined,
     templates: new Map(),
     constructing: new Map(),
-    recursiveShapes: new Map(),
-    dependencies: undefined,
   };
   const [root] = buildNodes(
     context,
@@ -75,24 +68,11 @@ export const blueprint = (
         role: 'declaration',
         gates: [],
         order: [],
-        isInherited: false,
-        hostPath: $.Root,
       },
     ],
     $.Root,
   );
   if (context.hasChildTargets) validateChildTargets(context);
-  markCandidateDescendants(context.nodes);
-  markKeepDescendants(context.nodes);
-  if (context.hasInactiveValues) markInactiveValueNodes(context.nodes);
-  for (const [node, shape] of context.recursiveShapes) {
-    if (shape.some((item) => item.hasCandidateDescendants))
-      node.hasCandidateDescendants = true;
-    if (shape.some((item) => item.hasKeepDescendants))
-      node.hasKeepDescendants = true;
-    if (shape.some((item) => item.hasInactiveValue))
-      node.hasInactiveValue = true;
-  }
   const expressions =
     context.capabilities.hasExpressions || context.capabilities.hasWatch
       ? compileBlueprintExpressions(context)
@@ -109,30 +89,19 @@ export const blueprint = (
       const fragment = context.fragments[index];
       Object.freeze(fragment.declares);
       Object.freeze(fragment.overlays);
-      Object.freeze(fragment.inheritedOverlays);
       Object.freeze(fragment.children);
       Object.freeze(fragment);
     }
-  Object.defineProperty(context.capabilities, 'hasAliasedDependencies', {
-    value:
-      context.hasTemplateAliases === true &&
-      context.capabilities.hasDependencies,
-  });
-  Object.defineProperty(context.capabilities, 'hasLeafItems', {
-    value: context.hasLeafItems === true,
-  });
   const result: Blueprint = {
     capabilities: context.capabilities,
     isAtomic: options.isAtomic,
-    isTerminal: options.isTerminal,
     schema,
     root,
     nodes: context.nodes,
     fragments: context.fragments,
-    dependencies: context.dependencies ?? Object.create(null),
     expressions,
   };
-  if (context.recursiveShapes.size)
+  if (context.hasRecursiveShapes)
     Object.defineProperties(result, {
       nodes: { enumerable: true, get: () => context.nodes },
       fragments: { enumerable: true, get: () => context.fragments },
@@ -143,11 +112,10 @@ export const blueprint = (
     });
   if (process.env.NODE_ENV !== 'production') {
     Object.freeze(context.capabilities);
-    if (context.recursiveShapes.size === 0) {
+    if (!context.hasRecursiveShapes) {
       Object.freeze(context.nodes);
       Object.freeze(context.fragments);
     }
-    Object.freeze(result.dependencies);
     if (!context.capabilities.hasExpressions && !context.capabilities.hasWatch)
       Object.freeze(expressions);
     Object.freeze(result);

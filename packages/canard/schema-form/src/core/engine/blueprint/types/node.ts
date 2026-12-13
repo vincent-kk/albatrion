@@ -1,3 +1,5 @@
+import type { ReferenceSettingPriority } from '../../utils/selection/referenceSettingPriority';
+import type { REFERENCE_SETTING_PRIORITY } from '../../utils/selection/referenceSettingPriority';
 import type { Optional } from '@aileron/declare';
 
 import type { NodeStrategy } from '../../types/strategy';
@@ -22,8 +24,6 @@ interface BlueprintGateBase {
   readonly schemaPath: string;
   /** Ordered edges from the target frame up to the frame supplying the host. */
   readonly hostEdges: readonly BlueprintGateEdge[];
-  /** Absolute read paths or relative parent-climb counts; context reads are excluded. */
-  readonly evaluationReads: readonly (string | number)[];
   /** Select the complementary if branch without executing it. */
   readonly isNegated?: boolean;
   /** A `controls.fields` rule applies only while its owning declaration is active. */
@@ -101,10 +101,8 @@ export interface PropertyDeclaration {
   readonly childActiveGates?: readonly (BlueprintGate | undefined)[];
   /** Lexicographic keyword-rank/index path, independent of object key order. */
   readonly order: readonly number[];
-  /** True for overlays inherited from a referring host. */
-  readonly isInherited: boolean;
-  /** Referring host owning inherited overlays, including reused reference templates. */
-  readonly hostPath: string;
+  /** Precedence for a single-valued setting within a reference chain. */
+  readonly [REFERENCE_SETTING_PRIORITY]?: ReferenceSettingPriority;
 }
 
 /** A finite authored fragment with its declaration and overlay ownership. */
@@ -117,8 +115,6 @@ export interface SchemaFragment {
   readonly schemaPath: string;
   /** Authored fragment object. */
   readonly schema: BlueprintSchema;
-  /** Conjunctive overlay or declaration-only branch. */
-  readonly context: PropertyDeclaration['context'];
   /** Total-order keyword rank and position path. */
   readonly order: readonly number[];
   /** Conditions inherited from outer fragments and local active controls. */
@@ -127,8 +123,6 @@ export interface SchemaFragment {
   readonly declares: readonly number[];
   /** Constraint-only declaration IDs contributed by this fragment. */
   readonly overlays: readonly number[];
-  /** Inherited overlay IDs whose owner remains hostPath. */
-  readonly inheritedOverlays: readonly number[];
   /** Nested fragment IDs; references never recursively copy the target graph. */
   readonly children: readonly number[];
 }
@@ -178,12 +172,6 @@ export interface BlueprintNode {
   readonly readOpaqueSourceLayout?: () => StoredSourceAddress;
   /** At least one named property binds multiple candidate templates. */
   readonly hasPropertyCandidates?: boolean;
-  /** A reachable host, including this one, binds multiple slot candidates. */
-  readonly hasCandidateDescendants?: boolean;
-  /** A template strictly below this one, or a control addressing its children, declares a possible explicit `unsetOnInactive` keep. */
-  readonly hasKeepDescendants?: boolean;
-  /** Some own or parent-addressed declaration can provide a retained exit value. */
-  readonly hasInactiveValue?: boolean;
   /**
    * First repeated item candidate, retained for single-candidate consumers.
    * First candidate; paths that distinguish folds use the candidate list (itemCandidates / prefixItemCandidates / getItemEntries).
@@ -210,6 +198,4 @@ export interface BlueprintChildEntry {
   readonly node: BlueprintNode;
   /** Referring host's authored contributions aligned with the template's declarations, with the gates entering through a property or virtual edge. */
   readonly declarations: readonly PropertyDeclaration[];
-  /** Referring data host; relative template paths are rebound at this edge. */
-  readonly hostPath: string;
 }

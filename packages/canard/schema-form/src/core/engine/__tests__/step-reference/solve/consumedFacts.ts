@@ -68,7 +68,8 @@ export function consumedFacts(
         field.itemIndex,
         field.template.schemaPath,
         ...(exposesSource
-          ? [slot.raw, slot.itemCount, slot.retainedItemCount, slot.isOpaque]
+          ? // decisions.md: “The length of an array is the array's”.
+            [slot.raw, slot.itemCount, slot.isOpaque]
           : []),
         ...(readsExtent ? [reading?.output !== undefined] : []),
         ...(readsContent
@@ -85,9 +86,13 @@ export function consumedFacts(
           path,
           raw.slot.id,
           raw.slot.instance,
-          ...(rule.kind === 'gate' && rule.storedConditionInputs?.includes(index)
+          ...(rule.kind === 'gate' &&
+          rule.storedConditionInputs?.includes(index)
             ? [readStoredCondition(raw, projection)]
-            : [projection.raw.get(raw.slot.id), projection.computed.get(raw.slot.id)?.key.declaration]),
+            : [
+                projection.raw.get(raw.slot.id),
+                projection.computed.get(raw.slot.id)?.key.declaration,
+              ]),
         ]
       : [path, read(path, target)];
   });

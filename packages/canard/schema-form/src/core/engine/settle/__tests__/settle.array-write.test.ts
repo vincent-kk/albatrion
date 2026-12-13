@@ -1,3 +1,5 @@
+import { readRetiredObservation } from '@/schema-form/core/__tests__/fixtures/readRetiredObservation';
+
 import { describe, expect, it } from 'vitest';
 
 import { makeFieldNodeTree } from '@/schema-form/core/__tests__/makeFieldNodeTree';
@@ -40,7 +42,7 @@ describe('array settlement writes', () => {
       touched: true,
       edited: true,
     });
-    expect(root.children!.map((item) => item.__itemKey__)).toEqual([0, 1, 2]);
+    expect(root.children!.map((item) => readRetiredObservation(item, '__itemKey__'))).toEqual([0, 1, 2]);
     expect(root.__value__).toEqual(['x', 'y', 'z']);
   });
 
@@ -202,7 +204,7 @@ describe('array settlement writes', () => {
       FieldNodeWriteKind.CallerReplace,
       WriteOption.Overwrite,
     );
-    expect(root.children![0].__itemKey__).toBeGreaterThan(old.__itemKey__!);
+    expect(readRetiredObservation(root.children![0], '__itemKey__')).toBeGreaterThan(readRetiredObservation(old, '__itemKey__')!);
   });
 
   it('WRITE-090 blocks non-load descendant fills below wrong-kind array source', () => {

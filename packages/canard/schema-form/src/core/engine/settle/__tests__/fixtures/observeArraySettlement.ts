@@ -1,3 +1,5 @@
+import { readRetiredObservation } from '@/schema-form/core/__tests__/fixtures/readRetiredObservation';
+
 import type { PlainNode } from '../../../__tests__/fixtures/createPlainNode';
 import { readFieldNodeInactiveValues } from '../../publish';
 import { collectRetainedSlotSources } from './collectRetainedSlotSources';
@@ -15,9 +17,9 @@ export const observeArraySettlement = (root: PlainNode): unknown => {
     nodes.push({
       path: node.path,
       name: node.name,
-      key: node.__itemKey__,
+      key: readRetiredObservation(node, '__itemKey__'),
       count: node.__itemCount__,
-      nextKey: node.__nextItemKey__,
+      nextKey: readRetiredObservation(node, '__nextItemKey__'),
       source: node.source,
       extras: node.extras,
       value: node.__value__,

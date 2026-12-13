@@ -5,6 +5,7 @@ import type {
   BlueprintSchema,
 } from '@/schema-form/core/engine/blueprint';
 import { blueprint } from '@/schema-form/core/engine/blueprint';
+import { attachEngineBinding } from '@/schema-form/core/engine';
 import type { FieldNodeRuntime } from '@/schema-form/core/engine/record';
 import { PathKeyedSet } from '@/schema-form/core/engine/utils/pathIndex/PathKeyedSet';
 import type { Validator } from '@/schema-form/core/engine/validation';
@@ -42,8 +43,10 @@ export const createTestTree = (
     misfitPaths: new PathKeyedSet(),
   };
   beforeRoot(analysis);
+  const root = createPlainNode(analysis.root, null, runtime, visits);
+  attachEngineBinding(root);
   return {
-    root: createPlainNode(analysis.root, null, runtime, visits),
+    root,
     blueprint: analysis,
     visits,
   };

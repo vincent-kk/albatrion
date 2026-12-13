@@ -1,5 +1,4 @@
 import { getBlueprintDerived } from '../../../utils/cache/derivedRecords';
-import { emptyReadonlyMap } from '../../../utils/emptyReadonlyMap';
 import { emptyReadonlySet } from '../../../utils/emptyReadonlySet';
 import type {
   Blueprint,
@@ -11,10 +10,6 @@ import { buildFeatureNodeIndex } from './buildFeatureNodeIndex';
 
 /** No mutable memberships are published for independently proven absent features. */
 const EMPTY_INDEX: BlueprintFeatureNodeIndex = Object.freeze({
-  derivedNodes: emptyReadonlySet,
-  getDerivedChildren: () => emptyReadonlySet,
-  stateKeyNodes: emptyReadonlySet,
-  stateKeyChildren: emptyReadonlyMap,
   watchNodes: emptyReadonlySet,
 });
 
@@ -26,9 +21,7 @@ const EMPTY_INDEX: BlueprintFeatureNodeIndex = Object.freeze({
 export const getFeatureNodeIndex = (
   blueprint: Blueprint,
 ): BlueprintFeatureNodeIndex => {
-  if (!blueprint.capabilities.hasState && !blueprint.capabilities.hasWatch &&
-    !blueprint.capabilities.hasDerive)
-    return EMPTY_INDEX;
+  if (!blueprint.capabilities.hasWatch) return EMPTY_INDEX;
   const record = getBlueprintDerived<
     'featureNodeIndex',
     { count: number; index: ReturnType<typeof buildFeatureNodeIndex> }

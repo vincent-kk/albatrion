@@ -137,14 +137,12 @@ describe('cold blueprint child declaration binding', () => {
           kind: 'active',
           schemaPath: 'a,b',
           hostEdges: [],
-          evaluationReads: [],
           condition: true,
         };
         const gate: BlueprintGate = {
           kind: 'if',
           schemaPath: '#/quote"\\\n\ud800',
           hostEdges: [],
-          evaluationReads: [],
           condition: {},
           isNegated: true,
           appliesWhen: [owner, { ...owner, schemaPath: 'c' }],

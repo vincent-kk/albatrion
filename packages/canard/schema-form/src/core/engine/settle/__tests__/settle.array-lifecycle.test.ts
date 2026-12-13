@@ -1,3 +1,5 @@
+import { readRetiredObservation } from '@/schema-form/core/__tests__/fixtures/readRetiredObservation';
+
 import { describe, expect, it, vi } from 'vitest';
 
 import { makeFieldNodeTree } from '@/schema-form/core/__tests__/makeFieldNodeTree';
@@ -333,7 +335,7 @@ describe('array settlement lifecycle', () => {
     expect(root.__childrenByName__?.items?.children).toEqual([
       expect.objectContaining({ path: '/items/0', source: 'filled' }),
     ]);
-    expect(root.__childrenByName__?.items?.__nextItemKey__).toBeGreaterThan(0);
+    expect(readRetiredObservation(root.__childrenByName__?.items, '__nextItemKey__')).toBeGreaterThan(0);
   });
 
   it('35C-05 keeps existing item references through automatic array growth', () => {
@@ -401,7 +403,7 @@ describe('array settlement lifecycle', () => {
     ]);
     expect(host.children![0]).toBe(first);
     expect(host.extras).toEqual(['tail']);
-    expect(host.__nextItemKey__).toBeGreaterThan(first.__itemKey__! + 1);
+    expect(readRetiredObservation(host, '__nextItemKey__')).toBeGreaterThan(readRetiredObservation(first, '__itemKey__')! + 1);
     expect(tuple.children![0]).toBe(tupleFirst);
     expect(tuple.__itemCount__).toBe(2);
     expect(tuple.extras).not.toBe(previousExtras);

@@ -21,6 +21,7 @@ import type {
 } from '../../engine';
 import {
   PathKeyedSet,
+  attachEngineBinding,
   collectBlueprintWarnings,
   compileEntryGuards,
   createFormErrorRecord,
@@ -66,7 +67,6 @@ export type FieldNodeRuntimeSeed = PartialBy<
     FieldNodeRuntime<unknown>,
     | 'blueprint'
     | 'nodeFactory'
-    | 'suspendedRecords'
     | 'chainRoot'
     | 'inputEmissions'
     | 'heldInputEmissions'
@@ -103,7 +103,6 @@ const createFieldNode = (
   entry: BlueprintChildEntry | BlueprintNode,
   parent: Nullable<RuntimeFieldNode>,
   runtime: FieldNodeRuntime<RuntimeFieldNode>,
-  isArrayItem = false,
 ): RuntimeFieldNode => {
   const template = 'node' in entry ? entry.node : entry;
   const name = 'node' in entry ? entry.name : '';
@@ -114,7 +113,7 @@ const createFieldNode = (
   const depth = parent ? parent.depth + 1 : 0;
   const canBranch = template.strategyCapability.kind !== 'terminal';
   const strategy = canBranch ? 'branch' : 'terminal';
-  const row = selectBehavior(template, isArrayItem, strategy);
+  const row = selectBehavior(template, strategy);
   if (!row)
     throw new Error(`Missing behavior for ${template.kind}/${strategy}`);
   const behavior: Behavior<RuntimeFieldNode> = row;
@@ -243,9 +242,7 @@ export function fieldNodeFactory(
       validator,
       analysis,
     );
-  return createFieldNode(
-    analysis.root,
-    null,
-    runtime,
-  ) satisfies RuntimeArrayVerbs;
+  const root = createFieldNode(analysis.root, null, runtime) satisfies RuntimeArrayVerbs;
+  attachEngineBinding(root);
+  return root;
 }

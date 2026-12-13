@@ -1,6 +1,6 @@
 import type { FieldNodeRecord, Publication } from '../../../../record';
 import { hasChangedEndpointValue } from '../readings/hasChangedEndpointValue';
-import type { DeliveryInputScreen } from './compareDeliveryEmissions';
+import type { DeliveryInputScreen } from '../../types/deliveryInputScreen';
 
 /**
  * Decide refresh once for a live field using reset scope and the reading shown by its input.

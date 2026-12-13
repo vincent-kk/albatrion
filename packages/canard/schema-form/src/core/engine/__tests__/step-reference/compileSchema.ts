@@ -1,3 +1,4 @@
+import { suppliesReferenceMetadata } from './conjoinSelectedConstraints';
 import { hasOwnProperty } from '@winglet/common-utils/lib';
 
 import { OutsideReferenceError } from './OutsideReferenceError';
@@ -300,6 +301,8 @@ export function compileSchema(
             template.base.schema = entry.hasPotentialFacets
               ? template.schema
               : entry.schema;
+            if (entry.referencePriority && suppliesReferenceMetadata(entry.schema))
+              template.base.referencePriority = entry.referencePriority;
             if (entry.scope) template.base.scope = entry.scope;
             if (entry.strategyStatement)
               template.base.strategyStatement = entry.strategyStatement;
@@ -455,6 +458,12 @@ export function compileSchema(
               0,
               tail && Array.isArray(items) ? items.length : 0,
             ],
+            ...(declaration.referencePriority && {
+              referencePriority: {
+                ...declaration.referencePriority,
+                rank: [...declaration.referencePriority.rank, 0, tail && Array.isArray(items) ? items.length : 0],
+              },
+            }),
             conditions: declaration.conditions,
             declarationOnly: declaration.declarationOnly,
           });
@@ -625,6 +634,8 @@ export function compileSchema(
               !Object.keys(schema).some((name) => name !== 'controls')))
         )
           return;
+        if (entry.referencePriority && suppliesReferenceMetadata(schema))
+          facets.referencePriority = entry.referencePriority;
         if (entry.virtualGroupGate !== undefined) {
           const members = (target.virtualMemberFacets ??= new Map());
           members.set(entry.virtualGroupGate, facets);
@@ -675,6 +686,12 @@ function childInput(
     schema: child === false ? {} : schemaRecord(child, keyword),
     schemaPath: append(append(owner.schemaPath, keyword), key),
     rank: [...owner.rank, 0, index],
+    ...(owner.referencePriority && {
+      referencePriority: {
+        ...owner.referencePriority,
+        rank: [...owner.referencePriority.rank, 0, keyword === 'properties' ? 0 : index],
+      },
+    }),
     conditions: owner.conditions,
     declarationOnly: owner.declarationOnly,
   };

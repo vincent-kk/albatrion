@@ -1,1 +1,1 @@
-export { numberBehavior, numberItemLeafBehavior } from './numberBehavior';
+export { numberBehavior } from './numberBehavior';

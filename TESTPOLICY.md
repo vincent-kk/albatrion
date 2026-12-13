@@ -26,7 +26,7 @@ A budget refusal shown on a form of fewer than 64 fields (for example a loop tha
 
 ## How the field count is checked
 
-A test-only recorder counts the fields of every form a test mounts or solves: every engine Solve passes through `calculateSolution`, and the reference interpreter passes through its `step`. Setting `SCHEMA_FORM_FIELD_COUNT_LOG=<file>` registers `src/core/engine/__tests__/field-count/installFieldCount.ts` as a setup file of the unit and render projects; it appends, per test file, the largest field count of the file and of each test, and the tests whose Solve stopped at a budget. A behavior file whose largest count is 64 or more, a workload file outside 64 to 256, or a scaling file at 256 or fewer that is not a width table is a placement error. The recorder sees no form that a test builds without a Solve (a mocked node, a direct call of a helper); such a file is placed by reading.
+A test-only recorder counts the fields of every form a test mounts or solves: the native recorder counts live field occurrences at the `propagate` Solve boundary, and the reference interpreter passes through its `step`. Setting `SCHEMA_FORM_FIELD_COUNT_LOG=<file>` registers `src/core/engine/__tests__/field-count/installFieldCount.ts` as a setup file of the unit and render projects; it appends, per test file, the largest field count of the file and of each test, and the tests whose Solve stopped at a budget. A behavior file whose largest count is 64 or more, a workload file outside 64 to 256, or a scaling file at 256 or fewer that is not a width table is a placement error. The recorder sees no form that a test builds without a Solve (a mocked node, a direct call of a helper); such a file is placed by reading.
 
 ## Commands
 

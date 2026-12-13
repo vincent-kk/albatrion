@@ -29,7 +29,7 @@ import { getWatchDeliveryPaths } from '../readings/getWatchDeliveryPaths';
 import { isSameDeliveryValue } from '../readings/isSameDeliveryValue';
 import { readFieldNodeWatchValues } from '../readings/readFieldNodeWatchValues';
 import { collectGlobalStateDeltas } from './collectGlobalStateDeltas';
-import type { DeliveryInputScreen } from './compareDeliveryEmissions';
+import type { DeliveryInputScreen } from '../../types/deliveryInputScreen';
 import { releaseHeldInputEmission } from './releaseHeldInputEmission';
 import { shouldRequestInputRefresh } from './shouldRequestInputRefresh';
 

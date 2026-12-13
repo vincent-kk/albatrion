@@ -84,9 +84,9 @@ function stateOf(
   const view = (node: TestPublicFieldNode) => ({
     path: node.path,
     name: node.name,
-    key: node.__itemKey__,
+    key: Reflect.get(node, '__itemKey__'),
     count: node.__itemCount__,
-    nextKey: node.__nextItemKey__,
+    nextKey: Reflect.get(node, '__nextItemKey__'),
     parent: node.__parent__,
     root: node.rootNode,
     source: node.source,

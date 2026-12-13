@@ -50,8 +50,6 @@ vi.mock(
           capabilities.hasExpressions = true;
           capabilities.hasDerive = true;
           capabilities.hasWatch = true;
-          capabilities.hasState = true;
-          capabilities.hasDependencies = true;
         }
       },
     };

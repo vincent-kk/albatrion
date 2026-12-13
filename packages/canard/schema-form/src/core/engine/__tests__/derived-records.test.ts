@@ -1,3 +1,5 @@
+import { readRetiredObservation } from '@/schema-form/core/__tests__/fixtures/readRetiredObservation';
+
 import { expect, it } from 'vitest';
 
 import { blueprint, getFeatureNodeIndex } from '../blueprint';
@@ -15,7 +17,7 @@ it('keeps compiler creation facts outside enumerable blueprint observables', () 
     },
   });
   const expression = analysis.expressions.find(
-    (item) => item.key === 'derived',
+    (item) => readRetiredObservation(item, 'key') === 'derived',
   )!;
   expect(Object.keys(expression)).not.toContain('hasCompleteReads');
   expect(Reflect.get(expression, 'hasCompleteReads')).toBe(true);
@@ -41,7 +43,7 @@ it('fills only the requested blueprint slot and reuses its builder result', () =
   const record = getBlueprintDerived(analysis);
   expect(Object.keys(record)).toEqual([]);
   const index = getFeatureNodeIndex(analysis);
-  expect(index.stateKeyNodes).toEqual(
+  expect(readRetiredObservation(index, 'stateKeyNodes')).toEqual(
     new Set([analysis.root.childEntries[0].node.id]),
   );
   expect(Object.keys(record)).toEqual(['featureNodeIndex']);

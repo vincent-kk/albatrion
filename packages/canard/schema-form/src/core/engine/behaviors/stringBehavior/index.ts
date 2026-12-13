@@ -1,1 +1,1 @@
-export { stringBehavior, stringItemLeafBehavior } from './stringBehavior';
+export { stringBehavior } from './stringBehavior';

@@ -1,4 +1,5 @@
-export { publishRecordOutcome } from './utils/delivery/publishRecordOutcome';
+export { publishOperationOutcome } from './utils/outcome/publishOperationOutcome';
+export { publishInteractionState } from './utils/outcome/publishInteractionState';
 export { publishSettlementEvents } from './utils/delivery/publishSettlementEvents';
 export { disposeFieldNodeTree } from './utils/record/disposeFieldNodeTree';
 export { readArrayLength } from './utils/readings/readArrayLength';
@@ -8,4 +9,3 @@ export { readFieldNodeInactiveValues } from './utils/readings/readFieldNodeInact
 export { readFieldNodeIsMisfit } from './utils/readings/readFieldNodeIsMisfit';
 export { readFieldNodeMisfits } from './utils/readings/readFieldNodeMisfits';
 export { readFieldNodeWatchValues } from './utils/readings/readFieldNodeWatchValues';
-export { publishInteractionPatch } from './utils/record/publishInteractionPatch';

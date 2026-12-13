@@ -1,19 +1,25 @@
-import { SettlementRecord } from '../../utils/modelState/SettlementRecord';
-import type { ReadFormState } from './formState';
-import { snapshotSettlement } from './snapshotSettlement';
+import type { FieldNodeRecord } from '../../../record';
+import { readBoundEngine } from '../../utils/binding/readBoundEngine';
+import { listLiveReadings } from './listLiveReadings';
 
 /**
- * Read the mounted root's complete semantic state, separate from delivery and validation.
- * @param root - Record whose settlement is mounted
- * @returns Detached canonical replay data for its last public boundary
+ * Read the engine's load data and published form state at the current boundary.
+ * @param root - A record of a prepared form.
+ * @returns The observable boundary and the load source.
  */
-export const readFormState: ReadFormState = (root) => {
-  const settlement = root.rootNode.runtime.settlementState;
-  if (!(settlement instanceof SettlementRecord))
-    throw Error('The root has no mounted settlement state');
-  const state = {
-    ...settlement.state,
-    memory: new Map(settlement.state.memory),
+export function readFormState<Self extends FieldNodeRecord<Self>>(root: Self) {
+  const engine = readBoundEngine(root)?.engine;
+  if (!engine) throw new Error('Expected a settlement binding');
+  return {
+    context: engine.context,
+    loadSnapshot: engine.read(engine.rootRef)
+      ? engine.readOriginal(engine.rootRef)
+      : root.runtime.loadSnapshot,
+    output: engine.rootOutput,
+    readings: listLiveReadings(engine),
+    inactive: engine.readInactiveEntries(engine.rootRef),
+    get memory(): readonly { value: { derivedKey?: { inputs: readonly unknown[] } } }[] {
+      throw new Error('Settlement observation unavailable: committed field memory');
+    },
   };
-  return snapshotSettlement(state);
-};
+}

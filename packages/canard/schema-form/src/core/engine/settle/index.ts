@@ -1,5 +1,6 @@
 export {
   assertFieldNodeWritable,
+  attachEngineBinding,
   isMergeWrite,
   settleFieldNodeContext,
   settleFieldNodeFormReset,

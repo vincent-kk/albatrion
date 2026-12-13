@@ -1,7 +1,6 @@
 import type { FieldNode } from '@/schema-form/core/surface';
 
 import type {
-  FormContext,
   InactiveResolver,
   Schema,
   Settlement,
@@ -28,7 +27,7 @@ export interface ProbeForm {
   /** Initial data used at mount. */
   data: unknown;
   /** Initial form context, including fixture callbacks. */
-  context?: FormContext;
+  context?: Readonly<Record<string, unknown>>;
   /** Ordered operations after mount. */
   operations?: readonly ProbeOperation[];
   /** Addresses whose lifetime is observable across consecutive live boundaries. */

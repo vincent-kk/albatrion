@@ -12,6 +12,6 @@ export function replaceOwnSource(
   extent?: number,
 ): void {
   slot.raw = value;
+  // decisions.md: “The length of an array is the array's”.
   slot.itemCount = Array.isArray(value) ? extent : undefined;
-  delete slot.retainedItemCount;
 }

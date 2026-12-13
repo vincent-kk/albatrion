@@ -1,3 +1,5 @@
+import { readRetiredObservation } from '@/schema-form/core/__tests__/fixtures/readRetiredObservation';
+
 import { expect, it } from 'vitest';
 
 import { blueprint } from '../blueprint';
@@ -37,7 +39,7 @@ it('applies the same fragment, fields and virtual bindings to split and opaque c
     options: { terminal: true },
     properties: { payload: { ...schema, options: { virtual } } },
   });
-  const targets = getFeatureNodeIndex(split).getDerivedChildren(split.root);
+  const targets = readRetiredObservation(getFeatureNodeIndex(split), 'getDerivedChildren')(split.root);
   const layout = terminal.root.readOpaqueSourceLayout?.().child('payload');
   expect(layout).toBeDefined();
   for (const name of ['fragment', 'addressed', 'pairMember', 'directMember']) {

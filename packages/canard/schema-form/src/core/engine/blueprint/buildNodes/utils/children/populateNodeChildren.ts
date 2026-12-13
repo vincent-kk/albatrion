@@ -1,7 +1,8 @@
+import { REFERENCE_SETTING_PRIORITY } from '../../../../utils/selection/referenceSettingPriority';
 import { map as mapArray } from '@winglet/common-utils/array';
 import { isArray } from '@winglet/common-utils/filter';
 
-import type { Dictionary, Fn } from '@aileron/declare';
+import type { Fn } from '@aileron/declare';
 
 import {
   PointerOperator,
@@ -17,13 +18,13 @@ import type {
   MutableNode,
   SchemaInput,
 } from '../../../types/analysis';
+import type { PropertyDeclaration } from '../../../types/node';
 import { readSchemaObject } from '../../../utils/analyze/readSchemaObject';
 import { descendGateHosts } from '../../../utils/children/descendGateHosts';
 import { throwBlueprintError } from '../../../utils/diagnostics/throwBlueprintError';
 import { appendGate } from '../gates/appendGate';
 import { appendChildEntries } from './appendChildEntries';
 import { assertAddressableName } from './assertAddressableName';
-import { hasLeafTemplate } from './hasLeafTemplate';
 import { populateVirtualNodes } from './populateVirtualNodes';
 
 /**
@@ -45,6 +46,7 @@ export const populateNodeChildren = (
 ): void => {
   if (node.kind === 'object' && node.declarations.length === 1) {
     const declaration = node.declarations[0];
+    const priority = declaration[REFERENCE_SETTING_PRIORITY];
     const schema = readSchemaObject(declaration.schema);
     if (
       declaration.context === 'conjunction' &&
@@ -56,8 +58,6 @@ export const populateNodeChildren = (
       const base = {
         context: declaration.context,
         gates: declaration.gates,
-        isInherited: declaration.isInherited,
-        hostPath: node.path,
         fragment: context.fragments[declaration.fragmentId],
         role: 'declaration' as const,
       };
@@ -73,8 +73,6 @@ export const populateNodeChildren = (
         const input: SchemaInput = {
           context: base.context,
           gates: base.gates,
-          isInherited: base.isInherited,
-          hostPath: base.hostPath,
           fragment: base.fragment,
           role: base.role,
           ...(declaration.scope === 'fragment' && {
@@ -83,6 +81,7 @@ export const populateNodeChildren = (
           schema: child,
           schemaPath: rebasePointer(path, node.path, propertiesPath),
           order: [...declaration.order, 0, index],
+          ...priority && inheritReferencePriority(priority, 0),
         };
         appendChildEntries(
           node,
@@ -108,12 +107,13 @@ export const populateNodeChildren = (
     mapArray(
       readSchemaObject(owner.schema).controls?.fields ?? [],
       (
-        entry: { targets: string[]; controls?: Dictionary<unknown> },
+        entry: { targets: string[] },
         index: number,
       ) => ({ entry, gate: owner.childActiveGates?.[index] }),
     ),
   );
   for (const declaration of node.declarations) {
+    const priority = declaration[REFERENCE_SETTING_PRIORITY];
     const schema = readSchemaObject(declaration.schema);
     if (
       schema.type === 'null' ||
@@ -125,8 +125,6 @@ export const populateNodeChildren = (
     const base = {
       context: declaration.context,
       gates: declaration.gates,
-      isInherited: declaration.isInherited,
-      hostPath: node.path,
       fragment: context.fragments[declaration.fragmentId],
       role: 'declaration' as const,
     };
@@ -159,6 +157,7 @@ export const populateNodeChildren = (
             appendSegment(declaration.schemaPath, 'properties'),
           ),
           order: [...declaration.order, 0, index],
+          ...priority && inheritReferencePriority(priority, 0),
         };
         const gates = [...input.gates];
         for (const { entry, gate } of fieldControls)
@@ -222,6 +221,7 @@ export const populateNodeChildren = (
             index,
           ),
           order: [...declaration.order, 0, index],
+          ...priority && inheritReferencePriority(priority, index),
         };
         input.gates = descendGateHosts(input.gates, 'prefix');
         const existing = tuples.get(index);
@@ -246,6 +246,7 @@ export const populateNodeChildren = (
         schema: schema.items,
         schemaPath: appendSegment(declaration.schemaPath, 'items'),
         order: [...declaration.order, 0, 0],
+        ...priority && inheritReferencePriority(priority, 0),
       };
       itemInputs.push({
         ...input,
@@ -267,6 +268,7 @@ export const populateNodeChildren = (
         schema: additionalItems,
         schemaPath: appendSegment(declaration.schemaPath, 'additionalItems'),
         order: [...declaration.order, 0, schema.items.length],
+        ...priority && inheritReferencePriority(priority, schema.items.length),
       };
       itemInputs.push({
         ...input,
@@ -294,8 +296,6 @@ export const populateNodeChildren = (
     ]);
     const candidates = build(context, itemInputs, itemPath);
     node.item = candidates[0];
-    if (!context.hasLeafItems)
-      context.hasLeafItems = hasLeafTemplate(candidates);
     if (candidates.length > 1) node.itemCandidates = candidates;
   }
 
@@ -305,9 +305,6 @@ export const populateNodeChildren = (
       build(context, inputs, appendSegment(node.path, index)),
     );
     node.prefixItems = mapArray(candidates, (items) => items[0]);
-    for (let index = 0; index < candidates.length; index++)
-      if (!context.hasLeafItems)
-        context.hasLeafItems = hasLeafTemplate(candidates[index]);
     let hasPrefixCandidates = false;
     for (let index = 0, count = candidates.length; index < count; index++) {
       const items = candidates[index];
@@ -330,3 +327,16 @@ export const populateNodeChildren = (
   }
   if (bindProperties) populateVirtualNodes(context, node);
 };
+
+/**
+ * Extend the setting rank without letting unrelated sibling indices rank a property.
+ * @param declaration - Owner of the child's authored setting.
+ * @param index - Zero for a named property, otherwise the tuple or item rank index.
+ * @returns An optional setting priority for the child input.
+ */
+function inheritReferencePriority(
+  referencePriority: NonNullable<PropertyDeclaration[typeof REFERENCE_SETTING_PRIORITY]>,
+  index: number,
+): Pick<SchemaInput, 'referencePriority'> {
+  return { referencePriority: { ...referencePriority, rank: [...referencePriority.rank, 0, index] } };
+}
