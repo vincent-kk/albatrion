@@ -1,0 +1,190 @@
+diff-arr produced=1170 injected=0 seed=1: arrays=1 ops=300 disagreeingStates=0 sanity={"inserted":41,"removed":24,"pushed":16,"popped":17,"extentWrites":22,"nestedVerbs":54,"leafInItem":51,"outsideWri … nodeDisagreementsByKind={}
+diff-arr produced=700 injected=0 seed=2: arrays=2 ops=300 disagreeingStates=0 sanity={"inserted":57,"removed":25,"pushed":18,"popped":12,"extentWrites":20,"nestedVerbs":68,"leafInItem":41,"outsideWrit … nodeDisagreementsByKind={}
+diff-arr produced=693 injected=0 seed=3: arrays=2 ops=300 disagreeingStates=0 sanity={"inserted":53,"removed":19,"pushed":12,"popped":8,"extentWrites":31,"nestedVerbs":52,"leafInItem":42,"outsideWrite … nodeDisagreementsByKind={}
+diff-arr produced=656 injected=0 seed=4: arrays=2 ops=300 disagreeingStates=0 sanity={"inserted":41,"removed":18,"pushed":25,"popped":10,"extentWrites":29,"nestedVerbs":55,"leafInItem":48,"outsideWrit … nodeDisagreementsByKind={}
+diff-arr produced=766 injected=0 seed=5: arrays=2 ops=300 disagreeingStates=0 sanity={"inserted":46,"removed":21,"pushed":10,"popped":14,"extentWrites":24,"nestedVerbs":53,"leafInItem":43,"outsideWrit … nodeDisagreementsByKind={}
+diff-arr produced=1191 injected=0 seed=6: arrays=1 ops=300 disagreeingStates=0 sanity={"inserted":46,"removed":15,"pushed":15,"popped":10,"extentWrites":33,"nestedVerbs":49,"leafInItem":41,"outsideWri … nodeDisagreementsByKind={}
+diff-arr produced=894 injected=0 seed=7: arrays=2 ops=300 disagreeingStates=0 sanity={"inserted":65,"removed":24,"pushed":16,"popped":15,"extentWrites":25,"nestedVerbs":67,"leafInItem":36,"outsideWrit … nodeDisagreementsByKind={}
+diff-arr produced=1315 injected=0 seed=8: arrays=1 ops=300 disagreeingStates=0 sanity={"inserted":54,"removed":21,"pushed":17,"popped":4,"extentWrites":30,"nestedVerbs":50,"leafInItem":55,"outsideWrit … nodeDisagreementsByKind={}
+diff-types styles=if+if+gate departures=0 restores=0 mismatchWrites=40 ifs seed=1: fields=30 objects=7 ops=300 disagreeingStates=0 sanity(existenceFlips=1469, absentNodeReadings=3563) nodeDisagreementsByKind={}
+diff-types styles=if+gate departures=0 restores=0 mismatchWrites=26 ifs seed=2: fields=22 objects=5 ops=300 disagreeingStates=0 sanity(existenceFlips=1162, absentNodeReadings=2937) nodeDisagreementsByKind={}
+diff-types styles=if+gate+gate departures=0 restores=0 mismatchWrites=37 ifs seed=3: fields=30 objects=7 ops=300 disagreeingStates=0 sanity(existenceFlips=1809, absentNodeReadings=4538) nodeDisagreementsByKind={}
+diff-types styles=if+if+gate+gate+if+if departures=0 restores=0 mismatchWrites=39 ifs seed=4: fields=60 objects=13 ops=300 disagreeingStates=0 sanity(existenceFlips=1412, absentNodeReadings=14126) nodeDisagreementsByKind={}
+diff-types styles=if+if+gate+if departures=0 restores=0 mismatchWrites=38 ifs seed=5: fields=33 objects=9 ops=300 disagreeingStates=0 sanity(existenceFlips=1439, absentNodeReadings=5173) nodeDisagreementsByKind={}
+diff-types styles=if+if departures=0 restores=0 mismatchWrites=36 ifs seed=6: fields=19 objects=5 ops=300 disagreeingStates=0 sanity(existenceFlips=961, absentNodeReadings=1797) nodeDisagreementsByKind={}
+diff-types styles=if+if+if departures=0 restores=0 mismatchWrites=28 ifs seed=7: fields=28 objects=7 ops=300 disagreeingStates=0 sanity(existenceFlips=1216, absentNodeReadings=3816) nodeDisagreementsByKind={}
+diff-types styles=if+gate+gate+if+if+gate departures=0 restores=0 mismatchWrites=50 ifs seed=8: fields=64 objects=13 ops=300 disagreeingStates=0 sanity(existenceFlips=865, absentNodeReadings=17232) nodeDisagreementsByKind={}
+diff-tuple seed=1 legacy=false objectTail=true ops=300 disagreeingStates=0 sanity={"positionWrite":30,"wholeTuple":41,"insertTail":38,"insertIntoPrefix":25,"removeTail":16,"push":15,"outside":38,"root
+diff-tuple seed=2 legacy=true objectTail=true ops=300 disagreeingStates=0 sanity={"removeShiftsPrefix":18,"outside":37,"root":34,"push":22,"wholeTuple":33,"pop":9,"positionWrite":34,"insertTail":23,"r
+diff-tuple seed=3 legacy=false objectTail=false ops=300 disagreeingStates=0 sanity={"positionWrite":19,"push":23,"removeShiftsPrefix":21,"root":26,"insertTail":26,"insertIntoPrefix":48,"removeTail":12
+diff-tuple seed=4 legacy=true objectTail=false ops=300 disagreeingStates=0 sanity={"push":22,"insertIntoPrefix":30,"outside":24,"positionWrite":21,"removeTail":17,"root":49,"wholeTuple":41,"removeShif
+diff-tuple seed=5 legacy=false objectTail=true ops=300 disagreeingStates=0 sanity={"removeTail":16,"insertTail":25,"wholeTuple":50,"root":35,"positionWrite":25,"insertIntoPrefix":33,"push":26,"removeS
+diff-tuple seed=6 legacy=true objectTail=true ops=300 disagreeingStates=0 sanity={"pop":12,"wholeTuple":43,"root":24,"insertIntoPrefix":37,"removeTail":13,"insertTail":30,"removeShiftsPrefix":14,"outs
+diff-tuple seed=7 legacy=false objectTail=false ops=300 disagreeingStates=0 sanity={"pop":12,"removeShiftsPrefix":24,"wholeTuple":48,"insertIntoPrefix":33,"positionWrite":26,"insertTail":28,"push":21,
+diff-tuple seed=8 legacy=true objectTail=false ops=300 disagreeingStates=0 sanity={"insertIntoPrefix":36,"insertTail":31,"positionWrite":18,"wholeTuple":46,"removeTail":18,"outside":28,"root":25,"push
+wait sanity waited=0
+diff-types styles= departures=0 restores=0 mismatchWrites=65 wait seed=1: fields=40 objects=11 ops=300 disagreeingStates=0 sanity(existenceFlips=110, absentNodeReadings=4433) nodeDisagreementsByKind={}
+wait sanity waited=0
+diff-types styles= departures=0 restores=0 mismatchWrites=82 wait seed=2: fields=40 objects=11 ops=300 disagreeingStates=0 sanity(existenceFlips=112, absentNodeReadings=7920) nodeDisagreementsByKind={}
+wait sanity waited=0
+diff-types styles= departures=0 restores=0 mismatchWrites=77 wait seed=3: fields=40 objects=11 ops=300 disagreeingStates=0 sanity(existenceFlips=34, absentNodeReadings=3449) nodeDisagreementsByKind={}
+wait sanity waited=0
+diff-types styles= departures=0 restores=0 mismatchWrites=85 wait seed=4: fields=40 objects=11 ops=300 disagreeingStates=0 sanity(existenceFlips=0, absentNodeReadings=9632) nodeDisagreementsByKind={}
+wait sanity waited=5
+diff-types styles= departures=0 restores=0 mismatchWrites=77 wait seed=5: fields=40 objects=11 ops=300 disagreeingStates=0 sanity(existenceFlips=26, absentNodeReadings=9147) nodeDisagreementsByKind={}
+wait sanity waited=7
+diff-types styles= departures=0 restores=0 mismatchWrites=76 wait seed=6: fields=40 objects=11 ops=300 disagreeingStates=0 sanity(existenceFlips=318, absentNodeReadings=5714) nodeDisagreementsByKind={}
+wait sanity waited=6
+diff-types styles= departures=0 restores=1 mismatchWrites=72 wait seed=7: fields=40 objects=11 ops=300 disagreeingStates=0 sanity(existenceFlips=194, absentNodeReadings=9274) nodeDisagreementsByKind={}
+wait sanity waited=0
+diff-types styles= departures=0 restores=0 mismatchWrites=80 wait seed=8: fields=40 objects=11 ops=300 disagreeingStates=0 sanity(existenceFlips=117, absentNodeReadings=7024) nodeDisagreementsByKind={}
+corpus-defaults agree=14 differ=0 unsupported=38 reasons={"Error: unsupported: pointer /arr/0":1,"Error: unsupported: ungated shapes of different types at /p":6 … Error: unsupported: type undefined at /b":3,"Error: unsupported: type undefined at /x":1,"Error: unsupported: derived with default at /f":1,"Error: unsupported: derived with default at /p":2,"Error: unsupported: type undefined at /target":2,"Error: unsupported: type undefined at /other":2,"Error: unsupported: children on a non-container type at /box":4,"Error: unsupported: derived or default on a container at /rows":2,"Error: unsupported: ungated shapes of different types at /box/p":2,"Error: unsupported: derived with default at /n":2,"Error: unsupported: ungated shapes of different types at /n":2,"Error: unsupported: type undefined at /text":2,"Error: unsupported: differing declarations of one type at /n":2,"Error: unsupported: type undefined at /rows":2,"Error: unsupported: control readOnly at /a":2}
+virtual gdef sanity groups=3 groupDefaultsApplied=1 throws=0
+diff-types styles= departures=0 restores=0 mismatchWrites=26 virtual seed=1: fields=43 objects=11 ops=300 disagreeingStates=0 sanity(existenceFlips=70, absentNodeReadings=8800) nodeDisagreementsByKind={}
+virtual gdef sanity groups=3 groupDefaultsApplied=0 throws=0
+diff-types styles= departures=0 restores=0 mismatchWrites=45 virtual seed=2: fields=43 objects=11 ops=300 disagreeingStates=0 sanity(existenceFlips=171, absentNodeReadings=2886) nodeDisagreementsByKind={}
+virtual gdef sanity groups=3 groupDefaultsApplied=1 throws=0
+diff-types styles= departures=0 restores=0 mismatchWrites=32 virtual seed=3: fields=43 objects=11 ops=300 disagreeingStates=0 sanity(existenceFlips=62, absentNodeReadings=1310) nodeDisagreementsByKind={}
+virtual gdef sanity groups=3 groupDefaultsApplied=2 throws=0
+diff-types styles= departures=0 restores=0 mismatchWrites=32 virtual seed=4: fields=43 objects=11 ops=300 disagreeingStates=0 sanity(existenceFlips=134, absentNodeReadings=2984) nodeDisagreementsByKind={}
+virtual gdef sanity groups=3 groupDefaultsApplied=1 throws=0
+diff-types styles= departures=0 restores=0 mismatchWrites=33 virtual seed=5: fields=43 objects=11 ops=300 disagreeingStates=0 sanity(existenceFlips=87, absentNodeReadings=9566) nodeDisagreementsByKind={}
+virtual gdef sanity groups=3 groupDefaultsApplied=23 throws=0
+diff-types styles= departures=0 restores=0 mismatchWrites=37 virtual seed=6: fields=43 objects=11 ops=300 disagreeingStates=0 sanity(existenceFlips=229, absentNodeReadings=6519) nodeDisagreementsByKind={}
+virtual gdef sanity groups=3 groupDefaultsApplied=3 throws=0
+diff-types styles= departures=0 restores=0 mismatchWrites=29 virtual seed=7: fields=43 objects=11 ops=300 disagreeingStates=0 sanity(existenceFlips=113, absentNodeReadings=3959) nodeDisagreementsByKind={}
+virtual gdef sanity groups=3 groupDefaultsApplied=3 throws=0
+diff-types styles= departures=0 restores=0 mismatchWrites=36 virtual seed=8: fields=43 objects=11 ops=300 disagreeingStates=0 sanity(existenceFlips=192, absentNodeReadings=1567) nodeDisagreementsByKind={}
+virtual gdef sanity groups=3 groupDefaultsApplied=0 throws=374
+diff-types styles= departures=0 restores=0 mismatchWrites=28 virtual seed=1: fields=45 objects=11 ops=300 disagreeingStates=0 sanity(existenceFlips=295, absentNodeReadings=8764) nodeDisagreementsByKind={}
+virtual gdef sanity groups=3 groupDefaultsApplied=0 throws=913
+diff-types styles= departures=0 restores=1 mismatchWrites=37 virtual seed=2: fields=45 objects=11 ops=300 disagreeingStates=0 sanity(existenceFlips=120, absentNodeReadings=4185) nodeDisagreementsByKind={}
+virtual gdef sanity groups=2 groupDefaultsApplied=0 throws=496
+diff-types styles= departures=0 restores=0 mismatchWrites=35 virtual seed=3: fields=43 objects=11 ops=300 disagreeingStates=0 sanity(existenceFlips=65, absentNodeReadings=1464) nodeDisagreementsByKind={}
+virtual gdef sanity groups=3 groupDefaultsApplied=0 throws=0
+diff-types styles= departures=0 restores=0 mismatchWrites=35 virtual seed=4: fields=43 objects=11 ops=300 disagreeingStates=0 sanity(existenceFlips=211, absentNodeReadings=3553) nodeDisagreementsByKind={}
+virtual gdef sanity groups=3 groupDefaultsApplied=0 throws=498
+diff-types styles= departures=0 restores=0 mismatchWrites=27 virtual seed=5: fields=45 objects=11 ops=300 disagreeingStates=0 sanity(existenceFlips=90, absentNodeReadings=10219) nodeDisagreementsByKind={}
+virtual gdef sanity groups=3 groupDefaultsApplied=0 throws=531
+diff-types styles= departures=0 restores=0 mismatchWrites=30 virtual seed=6: fields=45 objects=11 ops=300 disagreeingStates=0 sanity(existenceFlips=244, absentNodeReadings=6377) nodeDisagreementsByKind={}
+virtual gdef sanity groups=3 groupDefaultsApplied=0 throws=496
+diff-types styles= departures=0 restores=0 mismatchWrites=28 virtual seed=7: fields=46 objects=11 ops=300 disagreeingStates=0 sanity(existenceFlips=154, absentNodeReadings=4479) nodeDisagreementsByKind={}
+virtual gdef sanity groups=3 groupDefaultsApplied=0 throws=721
+diff-types styles= departures=0 restores=0 mismatchWrites=30 virtual seed=8: fields=45 objects=11 ops=300 disagreeingStates=0 sanity(existenceFlips=144, absentNodeReadings=1761) nodeDisagreementsByKind={}
+diff-cyc gated=0 seed=1: loops=3 ops=300 disagreeingStates=0 compared=3 skipped=298 refErrorOps=207 byKind={}
+diff-cyc gated=0 seed=2: loops=2+2+4 ops=300 disagreeingStates=0 compared=42 skipped=259 refErrorOps=13 byKind={}
+diff-cyc gated=0 seed=3: loops=4 ops=300 disagreeingStates=0 compared=301 skipped=0 refErrorOps=0 byKind={}
+diff-cyc gated=0 seed=4: loops=3+4 ops=300 disagreeingStates=0 compared=301 skipped=0 refErrorOps=0 byKind={}
+diff-cyc gated=0 seed=5: loops=2 ops=300 disagreeingStates=0 compared=28 skipped=273 refErrorOps=8 byKind={}
+diff-cyc gated=0 seed=6: loops=4+4 ops=300 disagreeingStates=0 compared=115 skipped=186 refErrorOps=4 byKind={}
+diff-cyc gated=0 seed=7: loops=3+2+3 ops=300 disagreeingStates=0 compared=301 skipped=0 refErrorOps=0 byKind={}
+diff-cyc gated=0 seed=8: loops=2+4 ops=300 disagreeingStates=0 compared=20 skipped=281 refErrorOps=118 byKind={}
+diff-cyc gated=0 seed=1: loops=3 ops=300 disagreeingStates=0 compared=301 skipped=0 refErrorOps=0 byKind={}
+diff-cyc gated=0 seed=2: loops=2+2+4 ops=300 disagreeingStates=0 compared=301 skipped=0 refErrorOps=0 byKind={}
+diff-cyc gated=0 seed=3: loops=4 ops=300 disagreeingStates=0 compared=301 skipped=0 refErrorOps=0 byKind={}
+diff-cyc gated=0 seed=4: loops=3+4 ops=300 disagreeingStates=0 compared=301 skipped=0 refErrorOps=0 byKind={}
+diff-cyc gated=0 seed=5: loops=2 ops=300 disagreeingStates=0 compared=301 skipped=0 refErrorOps=0 byKind={}
+diff-cyc gated=0 seed=6: loops=4+4 ops=300 disagreeingStates=0 compared=301 skipped=0 refErrorOps=0 byKind={}
+diff-cyc gated=0 seed=7: loops=3+2+3 ops=300 disagreeingStates=0 compared=301 skipped=0 refErrorOps=0 byKind={}
+diff-cyc gated=0 seed=8: loops=2+4 ops=300 disagreeingStates=0 compared=301 skipped=0 refErrorOps=0 byKind={}
+diff-inj seed=1: ops=300 budgetErrorStates=0 disagreeingStates=0 sanity={"rules":5,"leafWrites":208,"wholeWrites":92,"injectionsApplied":275} byKind={}
+diff-inj seed=2: ops=300 budgetErrorStates=0 disagreeingStates=0 sanity={"rules":5,"leafWrites":211,"wholeWrites":89,"injectionsApplied":422} byKind={}
+diff-inj seed=3: ops=300 budgetErrorStates=0 disagreeingStates=0 sanity={"rules":5,"leafWrites":211,"wholeWrites":89,"injectionsApplied":336} byKind={}
+diff-inj stopped after a budget error at op 1
+diff-inj seed=4: ops=300 budgetErrorStates=2 disagreeingStates=0 sanity={"rules":9,"leafWrites":1,"wholeWrites":1,"injectionsApplied":877} byKind={}
+diff-inj seed=5: ops=300 budgetErrorStates=0 disagreeingStates=0 sanity={"rules":6,"leafWrites":195,"wholeWrites":105,"injectionsApplied":493} byKind={}
+diff-inj stopped after a budget error at op 2
+diff-inj seed=6: ops=300 budgetErrorStates=1 disagreeingStates=0 sanity={"rules":6,"leafWrites":2,"wholeWrites":1,"injectionsApplied":386} byKind={}
+diff-inj stopped after a budget error at op 3
+diff-inj seed=7: ops=300 budgetErrorStates=1 disagreeingStates=0 sanity={"rules":5,"leafWrites":3,"wholeWrites":1,"injectionsApplied":71} byKind={}
+diff-inj seed=8: ops=300 budgetErrorStates=0 disagreeingStates=0 sanity={"rules":7,"leafWrites":207,"wholeWrites":93,"injectionsApplied":480} byKind={}
+diff-inj stopped after a budget error at op 0
+diff-inj seed=9: ops=300 budgetErrorStates=1 disagreeingStates=0 sanity={"rules":7,"leafWrites":1,"wholeWrites":0,"injectionsApplied":193} byKind={}
+diff-inj seed=10: ops=300 budgetErrorStates=0 disagreeingStates=0 sanity={"rules":11,"leafWrites":197,"wholeWrites":103,"injectionsApplied":2206} byKind={}
+diff-inj seed=11: ops=300 budgetErrorStates=0 disagreeingStates=0 sanity={"rules":9,"leafWrites":218,"wholeWrites":82,"injectionsApplied":1052} byKind={}
+diff-inj seed=12: ops=300 budgetErrorStates=0 disagreeingStates=0 sanity={"rules":6,"leafWrites":226,"wholeWrites":74,"injectionsApplied":484} byKind={}
+diff-bare seed=1 ops=300 disagreeingStates=0 sanity={"nestedRaw":311,"ops":246}
+diff-bare seed=2 ops=300 disagreeingStates=0 sanity={"nestedRaw":333,"ops":259}
+diff-bare seed=3 ops=300 disagreeingStates=0 sanity={"ops":241,"nestedRaw":244}
+diff-bare seed=4 ops=300 disagreeingStates=0 sanity={"nestedRaw":283,"ops":239}
+diff-bare seed=5 ops=300 disagreeingStates=0 sanity={"nestedRaw":228,"ops":222}
+diff-bare seed=6 ops=300 disagreeingStates=0 sanity={"ops":246,"nestedRaw":223}
+diff-bare seed=7 ops=300 disagreeingStates=0 sanity={"ops":243,"nestedRaw":243}
+diff-bare seed=8 ops=300 disagreeingStates=0 sanity={"nestedRaw":215,"ops":230}
+== xloop
+probe
+{"total":4,"items":[{"price":1,"percent":25},{"price":3,"percent":75}]}
+{"total":8,"items":[{"price":1,"percent":12.5},{"price":7,"percent":87.5}]}
+{"total":10,"items":[{"price":1,"percent":10},{"price":7,"percent":70},{"price":2,"percent":20}]}
+{"total":9,"items":[{"price":7,"percent":77.77777777777777},{"price":2,"percent":22.22222222222222}]} err=null
+reference
+{"items":[{"percent":25,"price":1},{"percent":75,"price":3}],"total":4}
+{"items":[{"percent":12.5,"price":1},{"percent":87.5,"price":7}],"total":8}
+{"items":[{"percent":10,"price":1},{"percent":70,"price":7},{"percent":20,"price":2}],"total":10}
+{"items":[{"percent":77.77777777777777,"price":7},{"percent":22.22222222222222,"price":2}],"total":9} err=null
+== xloop2
+probe ../price + ../../../total
+{"items":[{"price":1,"percent":5},{"price":3,"percent":7}],"total":4}
+{"items":[{"price":1,"percent":5},{"price":3,"percent":7}],"total":10} err=["/items/0/percent","/items/1/percent","/total"]
+{"items":[{"price":2,"percent":7},{"price":3,"percent":8}],"total":5} err=null
+reference ../price + ../../../total
+{"items":[{"percent":5,"price":1},{"percent":7,"price":3}],"total":4}
+{"items":[{"percent":5,"price":1},{"percent":7,"price":3}],"total":10} err=["/items/0/percent","/items/1/percent","/total"]
+{"items":[{"percent":7,"price":2},{"percent":8,"price":3}],"total":5} err=null
+probe ../../../total === 0 ? 0 : ../price * 100 / ../../../total
+{"items":[{"price":1,"percent":25},{"price":3,"percent":75}],"total":4}
+{"items":[{"price":1,"percent":25},{"price":3,"percent":75}],"total":10} err=["/items/0/percent","/items/1/percent","/total"]
+{"items":[{"price":2,"percent":40},{"price":3,"percent":60}],"total":5} err=null
+reference ../../../total === 0 ? 0 : ../price * 100 / ../../../total
+{"items":[{"percent":25,"price":1},{"percent":75,"price":3}],"total":4}
+{"items":[{"percent":25,"price":1},{"percent":75,"price":3}],"total":10} err=["/items/0/percent","/items/1/percent","/total"]
+{"items":[{"percent":40,"price":2},{"percent":60,"price":3}],"total":5} err=null
+== shared-holder
+probe
+{"on":1,"h":{"sel":0,"shared":5}}
+{"on":0}
+{"on":0}
+{"on":1,"h":{"sel":1}}
+reference
+{"h":{"sel":0,"shared":5},"on":1}
+{"on":0}
+{"on":0}
+{"h":{"sel":1},"on":1}
+== tuple-red
+object probe: {"t":[1,"a",{"k":-3,"j":-2},{"k":9}]} | insert2 {"t":[1,"a",{},{"k":-3,"j":-2},{"k":9}]} | remove0 {"t":[null,"true",{"k":-3,"j":-2},{"k":9}]} | insert0 null {"t":[null,"a",{},{"k":-3,"j":-2},{"k":9}]}
+object reference: {"t":[1,"a",{"j":-2,"k":-3},{"k":9}]} | insert2 {"t":[1,"a",{},{"j":-2,"k":-3},{"k":9}]} | remove0 {"t":[null,"true",{"j":-2,"k":-3},{"k":9}]} | insert0 null {"t":[null,"a",{},{"j":-2,"k":-3},{"k":9}]}
+boolean probe: {"t":[1,"a",{"k":-3,"j":-2},true]} | insert2 {"t":[1,"a",{},null,true]} | remove0 {"t":[null,"true",{"k":-3,"j":-2},true]} | insert0 null {"t":[null,"a",{},null,true]}
+boolean reference: {"t":[1,"a",{"j":-2,"k":-3},true]} | insert2 {"t":[1,"a",{},null,true]} | remove0 {"t":[null,"true",{"j":-2,"k":-3},true]} | insert0 null {"t":[null,"a",{},null,true]}
+== group
+probe
+  load {"on":true,"src":[1,2],"rec":1,"a":5,"b":2,"c":1} pair=[5,2] fired=[null] listener=0
+  src<-[3] {"on":true,"src":[3],"rec":1,"a":5,"b":2,"c":1} pair=[5,2] fired=[null] listener=0
+  src<-[7,8] {"on":true,"src":[7,8],"rec":1,"a":7,"b":8,"c":1} pair=[7,8] fired=[null] listener=1
+  c<-2 {"on":true,"src":[7,8],"rec":1,"a":7,"b":8,"c":2} pair=[7,8] fired=[null] listener=1
+  on<-false {"on":false,"src":[7,8],"rec":1,"a":7,"b":70,"c":2} pair="absent" fired=[null] listener=2
+  a<-4 {"on":false,"src":[7,8],"rec":1,"a":4,"b":40,"c":2} pair="absent" fired=[null] listener=2
+  on<-true {"on":true,"src":[7,8],"rec":2,"a":7,"b":8,"c":2} pair=[7,8] fired=[null,null] listener=3
+reference
+  load {"a":5,"b":2,"c":1,"on":true,"rec":1,"src":[1,2]} pair=[5,2] fired=[null] listener=0
+  src<-[3] {"a":5,"b":2,"c":1,"on":true,"rec":1,"src":[3]} pair=[5,2] fired=[null] listener=0
+  src<-[7,8] {"a":7,"b":8,"c":1,"on":true,"rec":1,"src":[7,8]} pair=[7,8] fired=[null] listener=0
+  c<-2 {"a":7,"b":8,"c":2,"on":true,"rec":1,"src":[7,8]} pair=[7,8] fired=[null] listener=0
+  on<-false {"a":7,"b":70,"c":2,"on":false,"rec":1,"src":[7,8]} pair="absent" fired=[null] listener=0
+  a<-4 {"a":4,"b":40,"c":2,"on":false,"rec":1,"src":[7,8]} pair="absent" fired=[null] listener=0
+  on<-true {"a":7,"b":8,"c":2,"on":true,"rec":2,"src":[7,8]} pair=[7,8] fired=[null,null] listener=0
+== inj-budget
+probe: {"c":1,"d":2} err=null | c<-5 {"c":5,"d":10} err=null | a<-0 {"a":0,"c":5,"d":10} err=["/a"] | c<-6 {"a":0,"c":6,"d":12} err=null
+reference: {"c":1,"d":2} err=null | c<-5 {"c":5,"d":10} err=null | a<-0 {"a":0,"c":5,"d":10} err=["/a"] | c<-6 {"a":0,"c":6,"d":12} err=null
+== bare
+probe
+  {"arr":[1,"x",{"a":1},[2],null,""],"n":6} find0="none"
+  scalar {"n":6}
+  [7] {"arr":[7],"n":1}
+  inner {"arr":[7],"n":1,"box":{"inner":[[1],{}]}}
+  root {}
+reference
+  {"arr":[1,"x",{"a":1},[2],null,""],"n":6} find0="none"
+  scalar {"n":6}
+  [7] {"arr":[7],"n":1}
+  inner {"arr":[7],"box":{"inner":[[1],{}]},"n":1}
+  root {}

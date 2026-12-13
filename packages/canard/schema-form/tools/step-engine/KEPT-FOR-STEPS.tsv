@@ -1,0 +1,11 @@
+file	step	why
+research/solve-twin/baseline-mocked.json	00/05	판정 도구가 읽는 고정 비교 입력입니다.
+research/solve-twin/notJudged.py	00/05	Solve-twin 비교의 당시 재현 도구와 판정기입니다.
+research/solve-twin/run-twin.sh	00/05	Solve-twin 비교의 당시 재현 도구와 판정기입니다.
+research/solve-twin/summarize.py	00/05	Solve-twin 비교의 당시 재현 도구와 판정기입니다.
+research/step-inputs/admission-one/summarize.py	02	단계 입력 보고서가 이 판 또는 경로를 인용합니다. 재현에는 당시 의존성이나 제품 구현이 필요할 수 있습니다.
+research/step-inputs/core-m1/p6/router.mts	01	단계 입력 보고서가 이 판 또는 경로를 인용합니다. 재현에는 당시 의존성이나 제품 구현이 필요할 수 있습니다.
+research/step-inputs/core-m1/p6/router.mts	02	단계 입력 보고서가 이 판 또는 경로를 인용합니다. 재현에는 당시 의존성이나 제품 구현이 필요할 수 있습니다.
+research/step-inputs/cyc-open/trace.mts	01	단계 입력 보고서가 이 판 또는 경로를 인용합니다. 재현에는 당시 의존성이나 제품 구현이 필요할 수 있습니다.
+research/step-inputs/settle/propagation/solve/utils/runLoop.ts	01	단계 입력 보고서가 이 판 또는 경로를 인용합니다. 재현에는 당시 의존성이나 제품 구현이 필요할 수 있습니다.
+research/step-inputs/settle/propagation/solve/utils/runLoop.ts	04	단계 입력 보고서가 이 판 또는 경로를 인용합니다. 재현에는 당시 의존성이나 제품 구현이 필요할 수 있습니다.

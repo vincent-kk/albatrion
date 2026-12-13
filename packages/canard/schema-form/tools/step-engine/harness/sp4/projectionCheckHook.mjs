@@ -1,0 +1,36 @@
+import assert from 'node:assert/strict';
+
+const project = new URL('../../../../src/core/engine/settle/propagation/', import.meta.url).href;
+const check = new URL('./checkFullProjections.mts', import.meta.url).href;
+const mutation = process.env.SP4_MUTATION;
+
+function replace(source, pattern, replacement) {
+  assert.match(source, pattern, 'Projection check could not find its source anchor');
+  return source.replace(pattern, replacement);
+}
+
+export async function load(url, context, next) {
+  const result = await next(url, context);
+  if (!url.startsWith(project) || result.format !== 'module' || !result.source) return result;
+  const source = typeof result.source === 'string' ? result.source : Buffer.from(result.source).toString();
+  if (url.endsWith('/createPropagationEngine.ts')) {
+    const hooked = replace(source, /const outcome=collectOutcome\(state,state\.form,scope\);/,
+      'globalThis.sp4CheckFullOutput(state,state.form);$&globalThis.sp4CheckFullChildRefs(state,state.form);');
+    return { ...result, source: `import ${JSON.stringify(check)};\n${hooked}` };
+  }
+  if (url.endsWith('/linkOutcomeChildren.ts')) {
+    return { ...result, source: replace(source, /function linkOutcomeChildren\(scope\)\{([\s\S]*?)\}__name\(linkOutcomeChildren/,
+      'function linkOutcomeChildren(scope){try{$1}finally{globalThis.sp4CheckRecordLinks(scope)}}__name(linkOutcomeChildren') };
+  }
+  if (mutation === 'append-returning-key' && url.endsWith('/patchTwin.ts'))
+    return { ...result, source: replace(source, /Object\.defineProperty\(twin,key,\{value,[^}]*\}\)/, '(value!==undefined&&delete twin[key],$&)') };
+  if (mutation === 'drop-child-edits' && url.endsWith('/patchChildRefs.ts'))
+    return { ...result, source: replace(source, /function patchChildRefs\([^)]*\)\{/, '$&return previous;') };
+  if (mutation === 'forget-child-lookup-order' && url.endsWith('/updateLookupOrder.ts'))
+    return { ...result, source: replace(source, /listOwnKeys\(target\.keys,target\.virtual\)/, 'listOwnKeys([...target.positions.keys()],target.virtual)') };
+  if (mutation === 'reuse-child-lookup-values' && url.endsWith('/copyChildLookup.ts'))
+    return { ...result, source: replace(source, /values:snapshot\.values\.slice\(\)/, 'values:snapshot.values') };
+  if (mutation === 'reuse-child-lookup-keys' && url.endsWith('/copyChildLookup.ts'))
+    return { ...result, source: replace(source, /keys:snapshot\.keys\.slice\(\)/, 'keys:snapshot.keys') };
+  return result;
+}

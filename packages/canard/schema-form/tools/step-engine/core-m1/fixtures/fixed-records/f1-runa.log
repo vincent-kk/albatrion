@@ -1,0 +1,16 @@
+trace-b seed=1 fields=42 leaves=34 objects=9 lines=301 identityChecks=3365 identityMismatches=0 mergeReused=273 mergeMismatches=0 keyFast=301 keyMismatches=0 []
+compare-b b1-core.jsonl lines=301 compared=258860 disagreements=0 {} keyOrderOnly=0
+trace-b seed=2 fields=45 leaves=36 objects=10 lines=301 identityChecks=3018 identityMismatches=0 mergeReused=294 mergeMismatches=0 keyFast=322 keyMismatches=0 []
+compare-b b2-core.jsonl lines=301 compared=276920 disagreements=0 {} keyOrderOnly=0
+trace-b seed=3 fields=72 leaves=58 objects=15 lines=301 identityChecks=4312 identityMismatches=0 mergeReused=483 mergeMismatches=0 keyFast=511 keyMismatches=0 []
+compare-b b3-core.jsonl lines=301 compared=439460 disagreements=0 {} keyOrderOnly=0
+trace-b seed=4 fields=80 leaves=65 objects=16 lines=301 identityChecks=3162 identityMismatches=0 mergeReused=476 mergeMismatches=0 keyFast=567 keyMismatches=0 []
+compare-b b4-core.jsonl lines=301 compared=487620 disagreements=0 {} keyOrderOnly=0
+trace-b seed=5 fields=44 leaves=33 objects=12 lines=301 identityChecks=2562 identityMismatches=0 mergeReused=294 mergeMismatches=0 keyFast=315 keyMismatches=0 []
+compare-b b5-core.jsonl lines=301 compared=270900 disagreements=0 {} keyOrderOnly=0
+trace-b seed=6 fields=77 leaves=64 objects=14 lines=301 identityChecks=3290 identityMismatches=0 mergeReused=483 mergeMismatches=0 keyFast=546 keyMismatches=0 []
+compare-b b6-core.jsonl lines=301 compared=469560 disagreements=0 {} keyOrderOnly=0
+trace-b seed=7 fields=71 leaves=56 objects=16 lines=301 identityChecks=3740 identityMismatches=0 mergeReused=427 mergeMismatches=0 keyFast=504 keyMismatches=0 []
+compare-b b7-core.jsonl lines=301 compared=433440 disagreements=0 {} keyOrderOnly=0
+trace-b seed=8 fields=45 leaves=34 objects=12 lines=301 identityChecks=3946 identityMismatches=0 mergeReused=287 mergeMismatches=0 keyFast=322 keyMismatches=0 []
+compare-b b8-core.jsonl lines=301 compared=276920 disagreements=0 {} keyOrderOnly=0

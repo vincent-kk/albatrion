@@ -1,0 +1,4 @@
+{
+  "extends": "./tsconfig.json",
+  "files": ["settle/propagation/react/utils/fillWaitingDefaults/fillWaitingDefaults.ts", "settle/propagation/solve/utils/propagate.ts", "settle/propagation/utils/queue/popLowestRank.ts"]
+}
