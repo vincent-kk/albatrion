@@ -1,3 +1,5 @@
+import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
+
 import type {
   ContributionInput,
   EdgeInput,
@@ -48,7 +50,14 @@ export function bindSelectionContribution(
   for (const name of flagsByName) {
     const expression = input.flags?.[name];
     if (!isFlagExpression(expression)) continue;
-    const flag = addOccurrence(graph, FLAG, graph.pointer[field], '', -1, 0);
+    const flag = addOccurrence(
+      graph,
+      FLAG,
+      graph.pointer[field],
+      $.Root,
+      -1,
+      0,
+    );
     graph.owner[flag] = field;
     (graph.flagNames ??= new Map()).set(flag, name);
     (graph.selectedRules ??= new Set()).add(flag);

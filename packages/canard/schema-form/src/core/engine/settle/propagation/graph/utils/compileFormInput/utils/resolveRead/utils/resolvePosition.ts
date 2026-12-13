@@ -1,3 +1,5 @@
+import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
+
 import { K_ARRAY, K_OBJECT } from '../../../../../../../utils/kinds/kindBits';
 import { ARRAY, CELL, LEAF } from '../../../../../../constants/occurrenceKinds';
 import type { CompileUnit } from '../../../../../../types/compileUnit';
@@ -89,7 +91,7 @@ function readCell(
     unit.graph,
     CELL,
     `${unit.graph.pointer[array]}${JSON.stringify(rest)}`,
-    '',
+    $.Root,
     -1,
     0,
   );

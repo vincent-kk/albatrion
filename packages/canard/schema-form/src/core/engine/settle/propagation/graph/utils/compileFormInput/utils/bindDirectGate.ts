@@ -1,3 +1,5 @@
+import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
+
 import { GATE } from '../../../../constants/occurrenceKinds';
 import type { CompileUnit } from '../../../../types/compileUnit';
 import type { FieldDraft } from '../../../../types/compiledForm';
@@ -37,7 +39,7 @@ export function bindDirectGate(
   const definition = readDirectGate(contribution);
   if (!definition || !('expression' in definition.condition)) return undefined;
   const expression = definition.condition.expression;
-  const gate = addOccurrence(graph, GATE, graph.pointer[id], '', -1, 0);
+  const gate = addOccurrence(graph, GATE, graph.pointer[id], $.Root, -1, 0);
   graph.owner[gate] = id;
   graph.ownGate[id] = gate;
   graph.gated[gate].push(id);

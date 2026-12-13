@@ -121,7 +121,7 @@ export function createPropagationEngine(
           ref: toOccurrenceRef(
             typeof operation.target === 'number' ? operation.target : 0,
           ),
-          path: '',
+          path: $.Root,
         };
       const form = state.form;
       if (form && operationServices.resolvers.length)

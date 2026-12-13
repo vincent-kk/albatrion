@@ -1,4 +1,7 @@
-import { appendSegment } from '@/schema-form/helpers/jsonPointer';
+import {
+  JSONPointer as $,
+  appendSegment,
+} from '@/schema-form/helpers/jsonPointer';
 
 /**
  * Format an address as a product JSON pointer, including literal reserved segments; the root is ''.
@@ -6,7 +9,7 @@ import { appendSegment } from '@/schema-form/helpers/jsonPointer';
  * @returns The pointer.
  */
 export function formatPath(segments: readonly (string | number)[]): string {
-  let path = '';
+  let path: string = $.Root;
   for (const segment of segments) path = appendSegment(path, segment);
   return path;
 }

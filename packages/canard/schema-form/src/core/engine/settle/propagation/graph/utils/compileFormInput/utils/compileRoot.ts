@@ -56,7 +56,14 @@ export function compileRoot(
   for (let i = 0; feature === undefined && i < pending.length; i++)
     feature = compileTemplates(pending[i], units, pending);
   if (feature !== undefined) return feature;
-  const contextSlot = addOccurrence(root.graph, CONTEXT, '', $.Context, -1, 0);
+  const contextSlot = addOccurrence(
+    root.graph,
+    CONTEXT,
+    $.Root,
+    $.Context,
+    -1,
+    0,
+  );
   root.graph.contextSlots.push([$.Context, contextSlot]);
   const facts = new Map<Graph, readonly FieldFacts[]>();
   const arraysBelow = new Map<Graph, readonly boolean[]>();
@@ -85,7 +92,8 @@ export function compileRoot(
     if (
       units.some(
         ({ graph }) =>
-          graph.loops.length > 0 || graph.xmember.some((member) => member !== null),
+          graph.loops.length > 0 ||
+          graph.xmember.some((member) => member !== null),
       )
     )
       return 'loop';

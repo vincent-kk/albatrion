@@ -211,7 +211,7 @@ const isReadDifferently = (reference: string): boolean => {
   if (reference[0] !== $.Fragment) return false;
   try {
     const segments = parseStandardPointer(reference);
-    return segments[segments.length - 1] === '';
+    return segments[segments.length - 1] === $.Root;
   } catch {
     return false;
   }

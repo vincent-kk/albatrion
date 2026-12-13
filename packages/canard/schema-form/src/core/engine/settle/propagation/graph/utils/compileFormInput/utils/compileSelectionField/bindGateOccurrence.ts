@@ -1,3 +1,5 @@
+import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
+
 import type { GateInput } from '../../../../../../types/engineContract/formInput';
 import { GATE } from '../../../../../constants/occurrenceKinds';
 import type { CompileUnit } from '../../../../../types/compileUnit';
@@ -42,7 +44,7 @@ export function bindGateOccurrence(
     owner.graph,
     GATE,
     owner.graph.pointer[host],
-    '',
+    $.Root,
     -1,
     0,
   );

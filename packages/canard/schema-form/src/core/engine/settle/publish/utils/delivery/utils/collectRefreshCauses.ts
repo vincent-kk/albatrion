@@ -1,7 +1,16 @@
-import { isDescendantPath } from '@/schema-form/helpers/jsonPointer';
+import {
+  JSONPointer as $,
+  isDescendantPath,
+} from '@/schema-form/helpers/jsonPointer';
 
-import type { FieldNodeInputLifetime, FieldNodeRecord } from '../../../../../record';
-import type { FormEngine, OccurrenceRef } from '../../../../types/engineContract/formEngine';
+import type {
+  FieldNodeInputLifetime,
+  FieldNodeRecord,
+} from '../../../../../record';
+import type {
+  FormEngine,
+  OccurrenceRef,
+} from '../../../../types/engineContract/formEngine';
 import type { RecordBinding } from '../../../../types/recordBinding';
 import type { RefreshMember } from '../../../types/refreshMember';
 
@@ -17,8 +26,12 @@ import type { RefreshMember } from '../../../types/refreshMember';
  * @param candidates - Lifetimes with an emission to examine.
  * @returns Each touched candidate's cause; an untouched candidate is absent.
  */
-export function collectRefreshCauses<Self extends FieldNodeRecord<Self>>(engine: FormEngine, binding: RecordBinding<Self>, members: readonly RefreshMember[],
-  candidates: Iterable<OccurrenceRef>): Map<OccurrenceRef, FieldNodeInputLifetime | null> {
+export function collectRefreshCauses<Self extends FieldNodeRecord<Self>>(
+  engine: FormEngine,
+  binding: RecordBinding<Self>,
+  members: readonly RefreshMember[],
+  candidates: Iterable<OccurrenceRef>,
+): Map<OccurrenceRef, FieldNodeInputLifetime | null> {
   const pending = new Set(candidates);
   const causes = new Map<OccurrenceRef, FieldNodeInputLifetime | null>();
   const holders = new Set<OccurrenceRef>();
@@ -26,9 +39,12 @@ export function collectRefreshCauses<Self extends FieldNodeRecord<Self>>(engine:
     const { callerWrites, foreignWrites, emitter, changed } = members[index];
     collectHolders(engine, changed, holders);
     for (const ref of pending) {
-      const path = binding.records.get(ref)?.path ?? '';
+      const path = binding.records.get(ref)?.path ?? $.Root;
       if (!holders.has(ref) && !isAddressed(path, callerWrites)) continue;
-      const cause = emitter?.ref === ref && !isAddressed(path, foreignWrites) ? emitter.lifetime : null;
+      const cause =
+        emitter?.ref === ref && !isAddressed(path, foreignWrites)
+          ? emitter.lifetime
+          : null;
       const later = causes.get(ref);
       const combined = later === undefined || later === cause ? cause : null;
       causes.set(ref, combined);
@@ -45,12 +61,31 @@ export function collectRefreshCauses<Self extends FieldNodeRecord<Self>>(engine:
  * @param changed - The member's changed lifetimes.
  * @param holders - The set to clear and fill.
  */
-function collectHolders(engine: FormEngine, changed: ReadonlySet<OccurrenceRef>, holders: Set<OccurrenceRef>): void {
+function collectHolders(
+  engine: FormEngine,
+  changed: ReadonlySet<OccurrenceRef>,
+  holders: Set<OccurrenceRef>,
+): void {
   holders.clear();
-  for (const ref of changed) for (let at: OccurrenceRef | undefined = ref; at !== undefined && !holders.has(at); at = engine.read(at)?.parentRef) holders.add(at);
+  for (const ref of changed)
+    for (
+      let at: OccurrenceRef | undefined = ref;
+      at !== undefined && !holders.has(at);
+      at = engine.read(at)?.parentRef
+    )
+      holders.add(at);
 }
 
-function isAddressed(path: string, writes: ReadonlyMap<string, boolean>): boolean {
-  for (const [written, isWhole] of writes) if (written === path || isDescendantPath(written, path) || (isWhole && isDescendantPath(path, written))) return true;
+function isAddressed(
+  path: string,
+  writes: ReadonlyMap<string, boolean>,
+): boolean {
+  for (const [written, isWhole] of writes)
+    if (
+      written === path ||
+      isDescendantPath(written, path) ||
+      (isWhole && isDescendantPath(path, written))
+    )
+      return true;
   return false;
 }

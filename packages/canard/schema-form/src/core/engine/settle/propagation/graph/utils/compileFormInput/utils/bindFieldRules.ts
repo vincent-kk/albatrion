@@ -1,3 +1,5 @@
+import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
+
 import type {
   ContributionInput,
   ExpressionInput,
@@ -62,7 +64,7 @@ export function bindFieldRules(
     const expression = readFlagExpression(draft.facets, name);
     if (expression === null) return 'severalFlagExpressions';
     if (expression === undefined) continue;
-    const flag = addOccurrence(graph, FLAG, graph.pointer[id], '', -1, 0);
+    const flag = addOccurrence(graph, FLAG, graph.pointer[id], $.Root, -1, 0);
     graph.owner[flag] = id;
     if (name === 'visible') graph.flagOf[id] = flag;
     const flagRefusal = bindExpression(

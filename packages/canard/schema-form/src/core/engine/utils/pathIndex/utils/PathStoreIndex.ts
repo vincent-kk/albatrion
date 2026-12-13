@@ -132,7 +132,7 @@ export class PathStoreIndex {
     }
     for (let i = missing.length - 1; i >= 0; i--) {
       const current = missing[i];
-      const segment = readPointerSegment(current, -1) ?? '';
+      const segment = readPointerSegment(current, -1) ?? $.Root;
       if (typeof segment !== 'string')
         throw new TypeError('Expected a named store path');
       const prefix: PathPrefix = {

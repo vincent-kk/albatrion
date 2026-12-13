@@ -1,9 +1,9 @@
 import type { BudgetDeclaration } from './budgetParticipant';
-import type { BoundGate, SelectionPlan } from './selection';
-
+import type { XLoop as LoopOf } from './crossRegionLoop';
+import type { Form } from './form';
 import type { GraphAdmission } from './graphAdmission';
 import type { PositionAddress as PositionAddressOf } from './positionAddress';
-import type { XLoop as LoopOf } from './crossRegionLoop';
+import type { BoundGate, SelectionPlan } from './selection';
 
 /** The address of a position cell across graph boundaries. */
 export type PositionAddress = PositionAddressOf<Graph>;
@@ -18,11 +18,20 @@ export interface Graph extends GraphAdmission<Graph> {
   /** Conditions bound by authored identity and host. */
   boundGates?: Map<number, BoundGate>;
   /** Attached equation coordinates. A bound reader returns null for a cell with no authored rule to charge. */
-  equationDeclarations?: Map<number, (form: import('./form').Form, id: number) => BudgetDeclaration | null>;
+  equationDeclarations?: Map<
+    number,
+    (form: Form, id: number) => BudgetDeclaration | null
+  >;
   /** Arguments needing a resolved owner or a raw source, keyed by the consuming equation and read coordinate. */
   gateArgumentReads?: Map<number, ReadonlyMap<number, boolean>>;
   /** Waiting gates within this template, nearest field first. The default list adds only the target's own default gates. */
-  waitingGates?: Map<number, { readonly read: readonly number[]; readonly withDefault: readonly number[] }>;
+  waitingGates?: Map<
+    number,
+    {
+      readonly read: readonly number[];
+      readonly withDefault: readonly number[];
+    }
+  >;
   /** Waiting gates exist above this item template's boundary. */
   hasOuterWaitingGates?: boolean;
   /** At least one gate in the compiled root can participate in the default waiting relation. */
@@ -34,9 +43,9 @@ export interface Graph extends GraphAdmission<Graph> {
   /** Whether any template needs to wake whole-host guards on descendant writes. */
   hasStoredHostReaders?: boolean;
   /** Source writer selected for the mounted root's reader declarations. */
-  markSource?: (form: import('./form').Form, slot: number) => void;
+  markSource?: (form: Form, slot: number) => void;
   /** Names of dynamically selected flag occurrences. */
-  flagNames?: Map<number, "visible" | "readOnly" | "disabled">;
+  flagNames?: Map<number, 'visible' | 'readOnly' | 'disabled'>;
   /** Queued formulas and presentation rules whose attachment a selection decides. */
   selectedRules?: Set<number>;
   /** Number of occurrences of the template, its own only (externals come after). */
@@ -58,17 +67,32 @@ export interface Graph extends GraphAdmission<Graph> {
   /** Occurrences of each child name; several only for names declared by branches with different node types. */
   childByKey: (Map<string, number[]> | null)[];
   /** Named input routes and their ordered own-key snapshots by declaring coordinate. */
-  copyObject?: ({ readonly named: ReadonlyMap<string, number[]>; readonly order: readonly string[] } | undefined)[];
+  copyObject?: (
+    | {
+        readonly named: ReadonlyMap<string, number[]>;
+        readonly order: readonly string[];
+      }
+    | undefined
+  )[];
   /** Array input route for each coordinate, or -1 when no layout declares one. */
   copyArrayAt?: number[];
   /** Output placement selected by the declared layout at each coordinate. */
-  placeChild?: ((form: import('./form').Form, id: number, read?: (id: number) => unknown) => unknown)[];
+  placeChild?: ((
+    form: Form,
+    id: number,
+    read?: (id: number) => unknown,
+  ) => unknown)[];
   /** Output placement of a layout after its selection has been resolved. */
   placeResolvedChild?: Graph['placeChild'];
   /** Path view selected by the projection declared at each coordinate. */
-  readView?: ((form: import('./form').Form, id: number, value: unknown) => unknown)[];
+  readView?: ((form: Form, id: number, value: unknown) => unknown)[];
   /** Source installation selected for each compiled storage layout. */
-  installValue?: ((form: import('./form').Form, id: number, value: unknown, whole: boolean) => void)[];
+  installValue?: ((
+    form: Form,
+    id: number,
+    value: unknown,
+    whole: boolean,
+  ) => void)[];
   /** Acceptance reader for each compiled value field. */
   readAccepted?: Graph['readView'];
   /** Occurrences declared at each schema pointer. */
@@ -86,9 +110,20 @@ export interface Graph extends GraphAdmission<Graph> {
   /** Occurrences that read each occurrence. */
   readers: number[][];
   /** Argument readers selected for each compiled equation. */
-  readConsumed?: ((form: import('./form').Form, id: number, graph: Graph, local: number) => unknown[])[];
+  readConsumed?: ((
+    form: Form,
+    id: number,
+    graph: Graph,
+    local: number,
+  ) => unknown[])[];
   /** Evaluation rule selected for each compiled equation. */
-  evaluate?: ((form: import('./form').Form, id: number, consumed: unknown[], graph: Graph, local: number) => unknown)[];
+  evaluate?: ((
+    form: Form,
+    id: number,
+    consumed: unknown[],
+    graph: Graph,
+    local: number,
+  ) => unknown)[];
   /** Propagation rank of each occurrence. */
   rank: number[];
   /** Visible flag of each field (-1 when none). */
