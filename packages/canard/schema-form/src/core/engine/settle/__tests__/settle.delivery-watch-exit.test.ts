@@ -11,30 +11,9 @@ import {
 import type { DispatchTestNode } from '../../__tests__/fixtures/createDispatchTree';
 import { compareWatchExitDeliveries } from './fixtures/compareWatchExitDeliveries';
 import type { WatchExitObservation } from './fixtures/compareWatchExitDeliveries';
+import { deliveredPathsFor, watchDeliveries, unrelated } from './fixtures/settle.delivery-watch-exit.setup';
 
 afterEach(() => vi.restoreAllMocks());
-
-/**
- * List the paths whose listeners received one event bit in one step.
- * @param observation - One step of the candidate history
- * @param bit - Event bit to select
- * @returns Paths in listener order
- */
-const deliveredPathsFor = (
-  observation: WatchExitObservation,
-  bit: FieldNodeEventType,
-): string[] =>
-  observation.delivered.flatMap(({ path, type }) =>
-    type & bit ? [path] : [],
-  );
-
-/**
- * List the paths that received the controlled-properties bit in one step.
- * @param observation - One step of the candidate history
- * @returns Marked paths in call order
- */
-const watchDeliveries = (observation: WatchExitObservation): string[] =>
-  deliveredPathsFor(observation, FieldNodeEventType.UpdateControlledProperties);
 
 /**
  * List the paths that received the path bit in one step, the rekeyed records.
@@ -43,21 +22,6 @@ const watchDeliveries = (observation: WatchExitObservation): string[] =>
  */
 const movedPaths = (observation: WatchExitObservation): string[] =>
   deliveredPathsFor(observation, FieldNodeEventType.UpdatePath).sort();
-
-/**
- * Build N unrelated watchers reading the anchor.
- * @param count - Watcher count
- * @returns Declarations keyed `u0`..`u(count-1)`
- */
-const unrelated = (count: number): Record<string, BlueprintSchema> => {
-  const properties: Record<string, BlueprintSchema> = {};
-  for (let index = 0; index < count; index++)
-    properties[`u${index}`] = {
-      type: 'number',
-      controls: { watch: ['../anchor'] },
-    };
-  return properties;
-};
 
 // filid:contract settle-delivery-watch-exit
 describe('L2 (c) EVENT-064 exits look up the watch index', () => {
@@ -185,29 +149,6 @@ describe('L2 (c) EVENT-064 exits look up the watch index', () => {
       ],
     );
     expect(history.map(watchDeliveries)).toEqual([['/w'], ['/w']]);
-  });
-
-  it('re-reads on exit only the dependent watchers, whether 10 or 1,000 others exist', () => {
-    const scene = (count: number) =>
-      compareWatchExitDeliveries(
-        {
-          type: 'object',
-          properties: {
-            flag: { type: 'boolean' },
-            anchor: { type: 'number' },
-            g: { type: 'number', controls: { active: '../flag' } },
-            wg: { type: 'number', controls: { watch: ['../g'] } },
-            ...unrelated(count),
-          },
-        },
-        { flag: true, anchor: 0, g: 1 },
-        [{ path: '/flag', value: false }],
-      )[0];
-    for (const count of [10, 1_000]) {
-      const observation = scene(count);
-      expect(observation.reread).toEqual(['/wg']);
-      expect(watchDeliveries(observation)).toEqual(['/wg']);
-    }
   });
 
   // The gate reads an array position, so one array verb both closes it and moves the items.

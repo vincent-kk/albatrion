@@ -22,11 +22,14 @@ Run these commands from `packages/canard/schema-form`. From the repository root,
 yarn build             # Build ESM/CJS bundles, verify build flags, generate declarations and agent hashes, then typecheck
 yarn build:types       # Type declarations only
 yarn build:hashes      # Regenerate only the docs/agents/** hash manifest
-yarn test              # Vitest tests
+yarn test              # Vitest tests, every group
+yarn test:behavior     # One test group: behavior, workload, scaling or limits
 yarn workspace @canard/schema-form test --run --project render # All React 19 render tests
 yarn lint              # ESLint
 yarn storybook         # Storybook dev (port 6006)
 ```
+
+Test files are grouped by purpose in their file names (`name.workload.test.ts`, `name.scaling.test.ts`, `name.limits.test.ts`; no group word is behavior). Where a new test goes and which group runs when is in the repository's [`TESTPOLICY.md`](../../../TESTPOLICY.md).
 
 Coverage requires a provider package such as `@vitest/coverage-v8`, which is not installed.
 

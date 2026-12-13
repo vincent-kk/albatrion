@@ -1,0 +1,108 @@
+// Properties P1 to P5 of design-flags-as-readers section 5 (b), under decisions.md "Flags are
+// computed only when what they read changed", over corpus K, the flag scenes (X1 to X7, F6 and the
+// proof review's scenes) and a generated corpus of flag forms covering every read kind of section
+// 2. P1 and P2 compare with judge W's frozen walk, which evaluates every flag at every live field
+// on the same solution; a Solve that ends in a budget error is compared with the reference
+// interpreter (a blocked flag contributes nothing, D137). P3's expected calls come from the
+// reference interpreter, or are derived from the form (a write that no declaration reads). The
+// reference compares a flag's readings by content and tells the signs of zero apart; the engine
+// compares a decision's consumed facts by identity (decisions.md, flags), so it may call a flag more
+// often, never less, and only where a flag reads an object: P3 is exact for every other form and
+// pins the excess of the object kind.
+import { describe, expect, it, vi } from 'vitest';
+
+import { createCorpus } from './fixtures/corpus/createCorpus';
+import type { CorpusScene } from './fixtures/corpus/types';
+import { createFlagReadingScenes } from './fixtures/flags/createFlagReadingScenes';
+import { createFlagReviewScenes } from './fixtures/flags/createFlagReviewScenes';
+import { generateFlagForms } from './fixtures/flags/properties/generateFlagForms';
+import {
+  type BlockedExpectation,
+  observeFlagProperties,
+  type PropertyRecord,
+} from './fixtures/flags/properties/observeFlagProperties';
+import { playReference } from './fixtures/flags/properties/playReference';
+import { toCorpusScene } from './fixtures/flags/properties/toCorpusScene';
+
+// Hoisted above every import, so the engine mocks install before any engine module loads.
+await vi.hoisted(() => import('./fixtures/fullWalk/installFullWalkProbe'));
+
+/** Number of generated forms and the seed of the generator. */
+const GENERATED = { count: 52, seed: 20261209 };
+
+/** Every flag field of a blocked Solve reads as no flag: the reference's X4 and P4 (`flagEquations.test.ts`). */
+const NOTHING: BlockedExpectation = { flags: new Map(), failures: [] };
+
+/** The reference's blocked Solves of the flag scenes, by scene and operation ordinal (0 = the load). */
+const FLAG_SCENES_BLOCKED: Readonly<Record<string, Readonly<Record<number, BlockedExpectation>>>> = {
+  'X4 blocked': { 1: NOTHING, 2: NOTHING },
+  'P4 a loop exhausted at load': { 0: NOTHING },
+};
+
+const flagScenes: readonly CorpusScene[] = [
+  ...Object.values(createFlagReadingScenes()),
+  ...Object.values(createFlagReviewScenes()),
+];
+
+const forms = generateFlagForms(GENERATED.count, GENERATED.seed);
+const references = new Map(forms.map((form) => [form.name, playReference(form)]));
+
+/** One recorded run per scene: the group it belongs to and its properties. */
+const runs = new Map<string, Promise<PropertyRecord>>();
+
+/** Run every scene of the three corpora once; later tests reuse the records. */
+const observeAll = async () => {
+  const records: [group: string, name: string, record: PropertyRecord][] = [];
+  for (const scene of createCorpus())
+    records.push(['K', scene.name, await observeOnce(scene)]);
+  for (const scene of flagScenes)
+    records.push([
+      'flag scenes',
+      scene.name,
+      await observeOnce(scene, {
+        blocked: (ordinal) => FLAG_SCENES_BLOCKED[scene.name]?.[ordinal],
+      }),
+    ]);
+  for (const form of forms) {
+    const log: string[] = [];
+    const steps = references.get(form.name)!;
+    records.push([
+      'generated',
+      form.name,
+      await observeOnce(toCorpusScene(form, log), {
+        blocked: (ordinal) => (steps[ordinal].isBudget ? { flags: steps[ordinal].flags, failures: steps[ordinal].flagFailures } : undefined),
+        twins: { sites: form.flags, log },
+      }),
+    ]);
+  }
+  return records;
+};
+
+/** Observe one scene once. */
+const observeOnce = (
+  scene: CorpusScene,
+  options?: Parameters<typeof observeFlagProperties>[1],
+) => {
+  let run = runs.get(scene.name);
+  if (!run) runs.set(scene.name, (run = observeFlagProperties(scene, options)));
+  return run;
+};
+
+let all: ReturnType<typeof observeAll> | undefined;
+
+/** Violations of one property over the three corpora, as `<group> <scene>: <line>`. */
+const violations = async (property: 'p1' | 'p2' | 'p4' | 'p5') =>
+  (await (all ??= observeAll())).flatMap(([group, name, record]) =>
+    record[property].map((line) => `${group} ${name}: ${line}`),
+  );
+
+describe('flag properties against the full evaluation (design-flags-as-readers 5 (b))', () => {
+
+  it('P1: in every successful Solve each live field has the flags of the full evaluation, and in a Solve that ends in a budget error the reference\'s', async () => {
+    expect(await violations('p1')).toEqual([]);
+  });
+
+  it('P2: the failing flag occurrences of every Solve are those of the full evaluation, and the reference\'s in a Solve that ends in a budget error', async () => {
+    expect(await violations('p2')).toEqual([]);
+  });
+});

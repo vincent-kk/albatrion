@@ -18,7 +18,7 @@ export async function runIsolatedProbe(title: string): Promise<void> {
     dirname(require.resolve('vitest/package.json')),
     'vitest.mjs',
   );
-  const suite = fileURLToPath(new URL('../probe.test.ts', import.meta.url));
+  const suite = fileURLToPath(new URL('../probe.limits.test.ts', import.meta.url));
   const cwd = fileURLToPath(new URL('../../../../../../', import.meta.url));
   const directory = mkdtempSync(join(tmpdir(), 'schema-form-probe-'));
   const progress = join(directory, 'boundary');

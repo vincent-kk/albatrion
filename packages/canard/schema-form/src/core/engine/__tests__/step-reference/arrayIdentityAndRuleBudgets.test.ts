@@ -100,63 +100,6 @@ it('generated same-declaration descendants exhaust lineage', () => {
   expect(result.readings.get('/arr')?.output).toEqual([0]);
 });
 
-it('65 already-created item rules have separate budgets', () => {
-  const schema = {
-    type: 'object',
-    properties: {
-      arr: {
-        items: {
-          properties: {
-            v: {
-              type: JSON_VALUE_TYPES,
-              controls: { injectTo: 'v => ({"../echo": v})' },
-            },
-            echo: { type: JSON_VALUE_TYPES },
-          },
-        },
-      },
-    },
-  };
-  const result = play(
-    schema,
-    { arr: Array.from({ length: 65 }, () => ({ v: -1 })) },
-    { path: '/arr', value: Array.from({ length: 65 }, (_, v) => ({ v })) },
-  );
-  expect(result.error).toBeUndefined();
-  expect(result.calls).toHaveLength(65);
-  expect(result.readings.get('/arr/64/echo')?.output).toBe(64);
-});
-
-it('a 69-step cursor still spends one rule instance budget', () => {
-  const schema = {
-    type: 'object',
-    properties: {
-      idx: {
-        type: JSON_VALUE_TYPES,
-        default: 0,
-        controls: {
-          injectTo:
-            'i => i < 69 ? ({["../r" + i]: true, "../idx": i + 1}) : ({})',
-        },
-      },
-      ...Object.fromEntries(
-        Array.from({ length: 69 }, (_, index) => [
-          'r' + index,
-          { type: JSON_VALUE_TYPES },
-        ]),
-      ),
-    },
-  };
-  const loaded = play(schema, {});
-  expect(loaded.error).toBeUndefined();
-  expect(loaded.calls.map(({ value }) => value)).toEqual([0]);
-  expect(loaded.readings.get('')?.output).toEqual({ idx: 0, r0: true });
-  const result = step(schema, loaded.state, { path: '/idx', value: 1 });
-  expect(result.error?.members.map(({ path }) => path)).toEqual(['/idx']);
-  expect(result.calls).toHaveLength(64);
-  expect(result.readings.get('')?.output).toEqual({ idx: 1, r0: true });
-});
-
 it('two rules that repeatedly change each other exhaust a rule budget', () => {
   const schema = {
     type: 'object',

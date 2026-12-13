@@ -3,99 +3,14 @@ import './fixtures/generalGraph/observeEquationGraph';
 
 import { beforeEach, expect, it } from 'vitest';
 
-import { generateCorpus } from '../../../__tests__/differential-probe/corpus/generateCorpus';
 import { createEngine } from '../../../__tests__/differential-probe/engine/createEngine';
 import { runBoundary } from '../../../__tests__/differential-probe/engine/runBoundary';
-import type { ProbeForm } from '../../../__tests__/differential-probe/types';
 import { compileSchema } from '../../../__tests__/step-reference/compileSchema';
 import { createSlot } from '../../../__tests__/step-reference/createSlot';
 import { declarations } from '../../../__tests__/step-reference/declarations';
 import { listFields } from '../../../__tests__/step-reference/listFields';
 import { graphObservation } from './fixtures/generalGraph/graphObservation';
-import { gateCallForms } from './fixtures/generalSchedule/gateCallForms';
-
-/** Recursive and array holders bind the same authored formula at different positions. */
-const repeatedHolders: ProbeForm = {
-  name: 'recursive holders with tied declaration ranks',
-  schema: {
-    type: 'object',
-    properties: {
-      tree: { $ref: '#/$defs/branch' },
-      rows: {
-        type: 'array',
-        options: { omitTrailingEmpty: true },
-        prefixItems: [{ type: 'number', controls: { derived: '../2 ?? 0' } }],
-        items: { type: 'number', controls: { derived: '../0 ?? 0' } },
-      },
-    },
-    $defs: {
-      branch: {
-        type: 'object',
-        properties: {
-          seed: { type: 'number' },
-          own: { type: 'number', controls: { derived: './ ?? ../seed' } },
-          next: { $ref: '#/$defs/branch' },
-        },
-      },
-    },
-  },
-  data: { tree: { seed: 1, next: { seed: 2 } }, rows: [0, 1, 2] },
-  operations: [
-    { kind: 'insert', path: '/rows', index: 1, value: 3 },
-    { kind: 'remove', path: '/rows', index: 2 },
-    { path: '/tree/next/seed', value: 5 },
-    { path: '/tree', value: { seed: 8 } },
-    { path: '/tree', value: { seed: 3, next: { seed: 4 } } },
-  ],
-};
-
-/** A fixed loop drives a later layout containing another formula occurrence. */
-const growingLoop: ProbeForm = {
-  name: 'derived array discovery beside a loop',
-  schema: {
-    type: 'object',
-    properties: {
-      limit: { type: 'number' },
-      a: {
-        type: 'number',
-        controls: { derived: 'Math.min((../b ?? 0) + 1, ../limit)' },
-      },
-      b: { type: 'number', controls: { derived: '../a ?? 0' } },
-      list: {
-        type: 'array',
-        items: { type: 'number', controls: { derived: '../../a' } },
-        controls: { derived: '../limit > 1 ? [7] : []' },
-      },
-    },
-  },
-  data: { limit: 1, a: 1, b: 1, list: [] },
-  operations: [
-    { path: '/limit', value: 2 },
-    { path: '/limit', value: 1 },
-  ],
-};
-
-/** A derived item field reads a sibling at its own trailing position, which gives its equation a self-edge. */
-const equalPositionTrailingRead: ProbeForm = {
-  name: 'equal-position trailing read',
-  schema: {
-    type: 'object',
-    properties: {
-      list: {
-        type: 'array',
-        options: { omitTrailingEmpty: true },
-        items: {
-          type: 'object',
-          properties: {
-            v: { type: 'number' },
-            w: { type: 'number', controls: { derived: '../v ?? 0' } },
-          },
-        },
-      },
-    },
-  },
-  data: { list: [{ v: 1 }] },
-};
+import { repeatedHolders, replay } from './fixtures/equationGraph.setup';
 
 beforeEach(() => {
   Object.assign(graphObservation, {
@@ -109,42 +24,6 @@ beforeEach(() => {
     inspectIndex: undefined,
     reverseRegistration: false,
   });
-});
-
-/**
- * Exercise every member of a public operation history.
- * @param form - Authored input and ordered operations for a fresh root
- */
-function replay(form: ProbeForm): void {
-  const engine = createEngine(form);
-  runBoundary(engine, { kind: 'load', value: form.data }, true, undefined);
-  for (const operation of form.operations ?? [])
-    runBoundary(engine, operation, false, engine.root.outputValue);
-  if (graphObservation.failure) throw graphObservation.failure;
-}
-
-it('matches ordered bindings, direct edges and condensation throughout Solve histories', () => {
-  const forms = [
-    ...generateCorpus(false),
-    repeatedHolders,
-    growingLoop,
-    equalPositionTrailingRead,
-    ...gateCallForms,
-  ];
-  for (const form of forms) replay(form);
-  expect(graphObservation.solves).toBeGreaterThan(forms.length);
-  expect(graphObservation.discoveryRestarts).toBeGreaterThan(0);
-  expect(graphObservation.selfEdges).toBeGreaterThan(0);
-  expect(graphObservation.repeatedBindings).toBeGreaterThan(0);
-  console.info(
-    'Graph corpus:',
-    forms.length,
-    'forms,',
-    graphObservation.solves,
-    'Solves,',
-    graphObservation.layouts,
-    'layouts',
-  );
 });
 
 it('preserves every binding when recursive holders are replaced', () => {

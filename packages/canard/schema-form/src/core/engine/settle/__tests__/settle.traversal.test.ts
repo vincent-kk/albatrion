@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
 import { createDispatchTree } from '../../__tests__/fixtures/createDispatchTree';
-import { FieldNodeEventType } from '../../record';
 import { FieldNodeWriteKind } from '../../types/value';
 import { dispatchMount, dispatchSetValue } from '../../write';
 import { countOperationVisits } from './fixtures/countOperationVisits';
@@ -45,26 +44,5 @@ describe('settlement traversal', () => {
     expect(root.__outputValue__).toEqual({ flag: false, field49: 'changed' });
     // Gate repair shares the installed bindings and reads only the written source.
     expect(observed).toEqual({ sourceReads: 1, recordVisits: 52 });
-  });
-
-  it('SETTLE-047 publishes the full shape for a whole write and keeps an untouched sibling revision', () => {
-    const { root } = createDispatchTree({
-      type: 'object',
-      properties: {
-        left: { type: 'object', properties: fields },
-        right: { type: 'object', properties: fields },
-      },
-    });
-    dispatchMount(root, { left: {}, right: {} });
-    const { left, right } = root.__childrenByName__ ?? {};
-    if (!left || !right) throw Error('Expected both branches');
-    const revision = right.__revisionLedger__[FieldNodeEventType.UpdateValue];
-    const observed = countOperationVisits(() =>
-      dispatchSetValue(left, { field0: 'changed' }),
-    );
-    expect(right.__revisionLedger__[FieldNodeEventType.UpdateValue]).toBe(
-      revision,
-    );
-    expect(observed).toEqual({ sourceReads: 1, recordVisits: 103 });
   });
 });

@@ -13,33 +13,9 @@ import { gateCallForms } from './fixtures/generalSchedule/gateCallForms';
 import { heldLoopDiscovery } from './fixtures/generalSchedule/heldLoopDiscovery';
 import { heldLoopRestart } from './fixtures/generalSchedule/heldLoopRestart';
 import { replaySchedule } from './fixtures/generalSchedule/replaySchedule';
-import { readSemanticTrace } from './fixtures/generalSchedule/readSemanticTrace';
 import { shapeCoverage } from './fixtures/generalSchedule/shapeCoverage';
 import { scheduleObservation } from './fixtures/generalSchedule/scheduleObservation';
-
-/** Two solutions are stable, and each Solve must choose the canonical one. */
-const mutuallyGating: ProbeForm = {
-  name: 'two stable answers and an unrelated write',
-  schema: {
-    type: 'object',
-    properties: {
-      a: { type: 'number', controls: { active: '../b !== 1' } },
-      b: { type: 'number', controls: { active: '../a !== 1' } },
-      other: { type: 'number' },
-    },
-  },
-  data: { a: 1, b: 1, other: 0 },
-  operations: [
-    { path: '/other', value: 9 },
-    {
-      kind: 'batch',
-      writes: [
-        { path: '', value: { a: 0, b: 1, other: 0 } },
-        { path: '', value: { a: 1, b: 1, other: 0 } },
-      ],
-    },
-  ],
-};
+import { mutuallyGating } from './fixtures/scheduleEquivalence.setup';
 
 it.each([false, true])(
   'preserves the general calculation while reusing proven gate calls in reverse order %s',
@@ -89,67 +65,6 @@ it('keeps the context-derived child out of the self-typing if and in a published
         expect(layout.edges[ordinal]).not.toContain(ordinal);
   }
   expect(published.calls).toContainEqual(['guard', '/if', { derived: 2 }]);
-});
-
-it.each([false, true])('matches the frozen schedule at every discovered layout and commit in reverse order %s', (reverse) => {
-  const forms = [
-    ...generateCorpus(true),
-    mutuallyGating,
-    createDiscoveryRing(20),
-    createDiscoveryRing(33),
-    heldLoopDiscovery,
-  ];
-  const corpus = [
-    ...forms.map((form) => ({ classes: ['existing corpus'], form })),
-    ...shapeCoverage,
-    ...gateCallForms.map((form) => ({ classes: ['gate call evidence'], form })),
-  ];
-  const workByClass = new Map<
-    string,
-    { substituted: number; restarted: number; sourceBindings: number; relations: number; maxProjectedNodes: number }
-  >();
-  let solves = 0;
-  let layouts = 0;
-  for (const { classes, form } of corpus) {
-    const withValidator = !('withoutValidator' in form && form.withoutValidator);
-    const general = replaySchedule(form, 'frozen', reverse, withValidator);
-    const oracle = replaySchedule(form, 'oracle', reverse, withValidator);
-    const cold = replaySchedule(form, 'cold', reverse, withValidator);
-    const full = replaySchedule(form, 'full', reverse, withValidator);
-    const current = replaySchedule(form, 'retained', reverse, withValidator);
-    expect(readSemanticTrace(current), form.name).toEqual(readSemanticTrace(general));
-    expect(readSemanticTrace(cold), form.name + ' without a checkpoint').toEqual(readSemanticTrace(general));
-    expect(readSemanticTrace(full), form.name + ' with full marking').toEqual(readSemanticTrace(general));
-    expect(full.calls, form.name + ' all-marked calls').toEqual(oracle.calls);
-    expect(current.calls, form.name + ' actual calls').toEqual(oracle.calls);
-    solves += current.solves;
-    layouts += current.layouts.length;
-    const work = scheduleObservation.work;
-    for (const shape of classes) {
-      const total = workByClass.get(shape) ?? {
-        substituted: 0,
-        restarted: 0,
-        sourceBindings: 0,
-        relations: 0,
-        maxProjectedNodes: 0,
-      };
-      total.substituted += work.substituted + work.omitted;
-      total.restarted += work.restarted;
-      total.sourceBindings += work.sourceBindingsSubstituted;
-      total.relations += work.relationsSubstituted;
-      total.maxProjectedNodes = Math.max(total.maxProjectedNodes, work.maxProjectedNodes);
-      workByClass.set(shape, total);
-    }
-  }
-  expect(solves).toBeGreaterThan(corpus.length);
-  expect(layouts).toBeGreaterThan(solves);
-  for (const [shape, work] of workByClass) {
-    expect(work.sourceBindings, shape).toBeGreaterThan(0);
-    expect(work.relations, shape).toBeGreaterThan(0);
-    expect(work.substituted, shape).toBeGreaterThan(0);
-  }
-  console.info('Schedule corpus:', corpus.length, 'forms,', solves, 'Solves,', layouts, 'layouts');
-  console.info('Schedule work by shape:', JSON.stringify([...workByClass]));
 });
 
 it('keeps the canonical charges when an already held loop skips physical sweeps', () => {

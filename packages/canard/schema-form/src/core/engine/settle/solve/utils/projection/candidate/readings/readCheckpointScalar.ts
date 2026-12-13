@@ -7,11 +7,11 @@ import { indexDefaultCapture } from '../../discovery/indexDefaultCapture';
 import { interpretValue } from '../../interpretValue';
 import { projectValue } from '../../projectValue';
 import type { CheckpointRow } from '../rows/CheckpointRow';
-import { OCCURRENCE_TYPE_SHIFT, OccurrenceFlag } from '../rows/CheckpointRow';
-import { encodeOccurrenceTypes } from '../rows/encodeOccurrenceTypes';
+import { OccurrenceFlag } from '../rows/CheckpointRow';
 import { CheckpointScalarProjection } from './CheckpointScalarProjection';
 import { readCheckpointBindings } from '../rows/readCheckpointBindings';
 import { isCurrentCheckpointSource } from '../sources/isCurrentCheckpointSource';
+import { verifyTrace } from '../../../../../../utils/trace/verifyTrace';
 
 /**
  * Borrow selected reading channels whose undecided geometry and source tokens agree.
@@ -29,8 +29,7 @@ export function readCheckpointScalar(
   if (!(row.flags & OccurrenceFlag.ScalarReading) || row.flags & OccurrenceFlag.RequiresProjection ||
     !source || !reading ||
     !reading.settings || !reading.effectiveSchema ||
-    !isCurrentCheckpointSource(state.input, source) ||
-    reading.strategy !== 'terminal' || row.flags >> OCCURRENCE_TYPE_SHIFT !== encodeOccurrenceTypes(reading.types))
+    !isCurrentCheckpointSource(state.input, source))
     return undefined;
   const authored = entry?.declarations ?? template.declarations;
   const selected = reading.selectedDeclarationIds;
@@ -38,25 +37,20 @@ export function readCheckpointScalar(
   const declarations = row.flags & OccurrenceFlag.AllDeclarations
     ? undefined : readCheckpointBindings(row).map(expandDeclarationBinding);
   const chosen = declarations && selectDeclarations(state, declarations, pointer);
-  if (!selected || selected.length !== (chosen?.length ?? row.bindings?.length ?? authored.length) ||
-    !selected.every((id, ordinal) => {
-      const binding = row.bindings?.[ordinal];
-      return id === (chosen
-        ? chosen[ordinal]?.id
-        : binding ? 'authored' in binding ? binding.authored.id : binding.id : authored[ordinal]?.id);
-    }))
-    return undefined;
+  const ids = chosen ? chosen.map(({ id }) => id)
+    : row.bindings ? row.bindings.map((binding) => 'authored' in binding ? binding.authored.id : binding.id)
+      : authored.map(({ id }) => id);
+  if (!verifyTrace(selected, ids)) return undefined;
   const value = interpretValue(source.value, reading.types);
   const output = projectValue(value, reading.settings.projection, pointer === '');
-  if (!Object.is(value, reading.value) || !Object.is(output, reading.localOutput))
-    return undefined;
+  if (!verifyTrace([reading.value, reading.localOutput], [value, output])) return undefined;
   const computed = state.computed.get(source.slot);
   const projected = new CheckpointScalarProjection(
     row, reading, source, reading.effectiveSchema, value, output, chosen, declarations,
   );
   if (computed?.strategy === 'terminal' &&
     computed.key.declaration === projected.derivedChoice?.schemaPath) {
-    if (!Object.is(source.value, computed.value) || computed.isFormula) return undefined;
+    if (!verifyTrace([source.value, false], [computed.value, computed.isFormula === true])) return undefined;
     return projected.withFormulaSupply();
   }
   if (channels & (ChildFrontier.Default | ChildFrontier.Loaded))

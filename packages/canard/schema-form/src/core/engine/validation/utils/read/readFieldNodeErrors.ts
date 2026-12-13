@@ -3,6 +3,7 @@ import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
 import type { Optional } from '@aileron/declare';
 
 import type { FieldNodeRecord } from '../../../record';
+import { verifyTrace } from '../../../utils/trace/verifyTrace';
 import type { ValidationIssue } from '../../types/issue';
 
 /** Annotates the lazily created `combinedErrors`; an argument-less `new Map()` would be `Map<any, any>`. */
@@ -50,8 +51,8 @@ export const readFieldNodeErrors = <Self extends FieldNodeRecord<Self>>(
   if (!isIssues(validation)) return external;
   const cached = runtime.combinedErrors?.get(node);
   if (
-    cached?.external === external &&
-    cached.validation === validation &&
+    cached &&
+    verifyTrace([cached.external, cached.validation], [external, validation]) &&
     isIssues(cached.errors)
   )
     return cached.errors;

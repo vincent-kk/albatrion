@@ -1,7 +1,6 @@
 import { writeSettlementFixture as writeFieldNode } from '../../__tests__/fixtures/writeSettlementFixture';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
-import type { BlueprintSchema } from '@/schema-form/core/engine/blueprint';
 import {
   FieldNodeWriteKind,
   WriteOption,
@@ -105,44 +104,6 @@ describe('derive rule locality', () => {
     expect(root.__childrenByName__?.H?.__childrenByName__?.x?.source).toBe(
       'manual',
     );
-  });
-
-  it('SETTLE-017 leaf commit parses no unrelated derived baselines', () => {
-    const parseCount = (size: number): number => {
-      const properties: Record<string, BlueprintSchema> = {
-        changed: { type: 'string' },
-        source: { type: 'string' },
-      };
-      for (let index = 0; index < size; index++)
-        properties[`target${index}`] = {
-          type: 'string',
-          controls: {
-            derived: '../source',
-          },
-        };
-      const { root } = createTestTree({ type: 'object', properties });
-      loadFieldNodeAtMount(
-        root,
-        { source: 'A', changed: 'A' },
-        WriteOption.Overwrite,
-      );
-      const parse = vi.spyOn(JSON, 'parse');
-      try {
-        writeFieldNode(
-          root.__childrenByName__!.changed,
-          'B',
-          FieldNodeWriteKind.Input,
-          WriteOption.Overwrite,
-        );
-        return parse.mock.calls.length;
-      } finally {
-        parse.mockRestore();
-      }
-    };
-    const small = parseCount(64);
-    const large = parseCount(640);
-    expect(small).toBe(0);
-    expect(large).toBe(small);
   });
 
   it('SETTLE-047 leaves an unrelated branch unread on a leaf input', () => {

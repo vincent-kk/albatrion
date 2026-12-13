@@ -30,9 +30,6 @@ import { CheckpointRows } from '../../settle/solve/utils/projection/candidate/ro
 import { readPublicChildCount } from '../../settle/solve/utils/projection/utils/readPublicChildCount';
 import { BranchContributions } from '../../settle/solve/utils/projection/recipes/BranchContributions';
 import { PageContributions } from '../../settle/solve/utils/projection/recipes/PageContributions';
-import { prepareScenario } from '../scale-table/fixtures/scenarios/prepareScenario';
-import { scenarios } from '../scale-table/fixtures/scenarios/scenarios';
-import { sourceEngine } from '../scale-table/fixtures/sourceEngine';
 import { createFailureScenes } from './fixtures/claims/createFailureScenes';
 import { createNotLiveScenes } from './fixtures/claims/createNotLiveScenes';
 import { createPresenceScenes } from './fixtures/claims/createPresenceScenes';
@@ -44,7 +41,6 @@ import type { CorpusScene } from './fixtures/corpus/types';
 import { createFindingScenes } from './fixtures/fullWalk/createFindingScenes';
 import { createOtherFamilyScenes } from './fixtures/fullWalk/createOtherFamilyScenes';
 import { createViewScenes } from './fixtures/fullWalk/createViewScenes';
-import { dumpObserved } from './fixtures/fullWalk/observeSceneFacts';
 
 /** The counts of one measured operation. */
 interface CloseCounts {
@@ -301,133 +297,6 @@ for (const contributions of [BranchContributions.prototype, PageContributions.pr
   };
 }
 
-const SIZES = [64, 256, 1024] as const;
-
-/** Measured counts per scenario and size. */
-const PRESENT_COUNTS: Readonly<Record<string, Record<number, CloseCounts>>> = {
-  'leaf-write': {
-    64: { solves: 1, closeAsked: 14, closeProbes: 13, closeComparisons: 97, closeScanned: 0, liveOrderWrites: 0, routeLookups: 1, journalIndexNodes: 14, outputChildrenRead: 78, walkChildrenRead: 0, closeChildrenRead: 0, publications: 0, loadEntries: 0, routeIndexes: 0, indexObjectRoutes: 0, rankReversals: 0 },
-    256: { solves: 1, closeAsked: 14, closeProbes: 13, closeComparisons: 97, closeScanned: 0, liveOrderWrites: 0, routeLookups: 1, journalIndexNodes: 14, outputChildrenRead: 270, walkChildrenRead: 0, closeChildrenRead: 0, publications: 0, loadEntries: 0, routeIndexes: 0, indexObjectRoutes: 0, rankReversals: 0 },
-    1024: { solves: 1, closeAsked: 14, closeProbes: 13, closeComparisons: 97, closeScanned: 0, liveOrderWrites: 0, routeLookups: 1, journalIndexNodes: 14, outputChildrenRead: 1038, walkChildrenRead: 0, closeChildrenRead: 0, publications: 0, loadEntries: 0, routeIndexes: 0, indexObjectRoutes: 0, rankReversals: 0 },
-  },
-  'loop-discovery': {
-    64: { solves: 1, closeAsked: 5, closeProbes: 5, closeComparisons: 16, closeScanned: 72, liveOrderWrites: 65, routeLookups: 4, journalIndexNodes: 6, outputChildrenRead: 69, walkChildrenRead: 0, closeChildrenRead: 0, publications: 1, loadEntries: 0, routeIndexes: 0, indexObjectRoutes: 0, rankReversals: 0 },
-    256: { solves: 1, closeAsked: 5, closeProbes: 5, closeComparisons: 16, closeScanned: 264, liveOrderWrites: 257, routeLookups: 4, journalIndexNodes: 6, outputChildrenRead: 261, walkChildrenRead: 0, closeChildrenRead: 0, publications: 1, loadEntries: 0, routeIndexes: 0, indexObjectRoutes: 0, rankReversals: 0 },
-    1024: { solves: 1, closeAsked: 5, closeProbes: 5, closeComparisons: 16, closeScanned: 1032, liveOrderWrites: 1025, routeLookups: 4, journalIndexNodes: 6, outputChildrenRead: 1029, walkChildrenRead: 0, closeChildrenRead: 0, publications: 1, loadEntries: 0, routeIndexes: 0, indexObjectRoutes: 0, rankReversals: 0 },
-  },
-  'object-write': {
-    64: { solves: 1, closeAsked: 67, closeProbes: 67, closeComparisons: 198, closeScanned: 0, liveOrderWrites: 0, routeLookups: 0, journalIndexNodes: 67, outputChildrenRead: 66, walkChildrenRead: 0, closeChildrenRead: 0, publications: 0, loadEntries: 0, routeIndexes: 0, indexObjectRoutes: 0, rankReversals: 0 },
-    256: { solves: 1, closeAsked: 259, closeProbes: 259, closeComparisons: 774, closeScanned: 0, liveOrderWrites: 0, routeLookups: 0, journalIndexNodes: 259, outputChildrenRead: 258, walkChildrenRead: 0, closeChildrenRead: 0, publications: 0, loadEntries: 0, routeIndexes: 0, indexObjectRoutes: 0, rankReversals: 0 },
-    1024: { solves: 1, closeAsked: 1027, closeProbes: 1027, closeComparisons: 3078, closeScanned: 0, liveOrderWrites: 0, routeLookups: 0, journalIndexNodes: 1027, outputChildrenRead: 1026, walkChildrenRead: 0, closeChildrenRead: 0, publications: 0, loadEntries: 0, routeIndexes: 0, indexObjectRoutes: 0, rankReversals: 0 },
-  },
-  load: {
-    64: { solves: 1, closeAsked: 0, closeProbes: 0, closeComparisons: 0, closeScanned: 0, liveOrderWrites: 256, routeLookups: 0, journalIndexNodes: 0, outputChildrenRead: 255, walkChildrenRead: 0, closeChildrenRead: 0, publications: 256, loadEntries: 256, routeIndexes: 0, indexObjectRoutes: 64, rankReversals: 0 },
-    256: { solves: 1, closeAsked: 0, closeProbes: 0, closeComparisons: 0, closeScanned: 0, liveOrderWrites: 1024, routeLookups: 0, journalIndexNodes: 0, outputChildrenRead: 1023, walkChildrenRead: 0, closeChildrenRead: 0, publications: 1024, loadEntries: 1024, routeIndexes: 0, indexObjectRoutes: 256, rankReversals: 0 },
-    1024: { solves: 1, closeAsked: 0, closeProbes: 0, closeComparisons: 0, closeScanned: 0, liveOrderWrites: 4096, routeLookups: 0, journalIndexNodes: 0, outputChildrenRead: 4095, walkChildrenRead: 0, closeChildrenRead: 0, publications: 4096, loadEntries: 4096, routeIndexes: 0, indexObjectRoutes: 1024, rankReversals: 0 },
-  },
-  'load-defaults': {
-    64: { solves: 65, closeAsked: 2144, closeProbes: 2081, closeComparisons: 4746, closeScanned: 0, liveOrderWrites: 65, routeLookups: 2016, journalIndexNodes: 2144, outputChildrenRead: 4160, walkChildrenRead: 0, closeChildrenRead: 0, publications: 65, loadEntries: 2209, routeIndexes: 0, indexObjectRoutes: 0, rankReversals: 0 },
-    256: { solves: 257, closeAsked: 33152, closeProbes: 32897, closeComparisons: 69132, closeScanned: 0, liveOrderWrites: 257, routeLookups: 32640, journalIndexNodes: 33152, outputChildrenRead: 65792, walkChildrenRead: 0, closeChildrenRead: 0, publications: 257, loadEntries: 33409, routeIndexes: 0, indexObjectRoutes: 0, rankReversals: 0 },
-    1024: { solves: 1025, closeAsked: 525824, closeProbes: 524801, closeComparisons: 1067022, closeScanned: 0, liveOrderWrites: 1025, routeLookups: 523776, journalIndexNodes: 525824, outputChildrenRead: 1049600, walkChildrenRead: 0, closeChildrenRead: 0, publications: 1025, loadEntries: 526849, routeIndexes: 0, indexObjectRoutes: 0, rankReversals: 0 },
-  },
-  'array-front-insert': {
-    64: { solves: 1, closeAsked: 18, closeProbes: 18, closeComparisons: 54, closeScanned: 100, liveOrderWrites: 81, routeLookups: 1, journalIndexNodes: 19, outputChildrenRead: 82, walkChildrenRead: 0, closeChildrenRead: 0, publications: 17, loadEntries: 0, routeIndexes: 0, indexObjectRoutes: 0, rankReversals: 0 },
-    256: { solves: 1, closeAsked: 18, closeProbes: 18, closeComparisons: 54, closeScanned: 292, liveOrderWrites: 273, routeLookups: 1, journalIndexNodes: 19, outputChildrenRead: 274, walkChildrenRead: 0, closeChildrenRead: 0, publications: 17, loadEntries: 0, routeIndexes: 0, indexObjectRoutes: 0, rankReversals: 0 },
-    1024: { solves: 1, closeAsked: 18, closeProbes: 18, closeComparisons: 54, closeScanned: 1060, liveOrderWrites: 1041, routeLookups: 1, journalIndexNodes: 19, outputChildrenRead: 1042, walkChildrenRead: 0, closeChildrenRead: 0, publications: 17, loadEntries: 0, routeIndexes: 0, indexObjectRoutes: 0, rankReversals: 0 },
-  },
-  'context-change': {
-    64: { solves: 1, closeAsked: 2, closeProbes: 1, closeComparisons: 3, closeScanned: 0, liveOrderWrites: 0, routeLookups: 1, journalIndexNodes: 2, outputChildrenRead: 65, walkChildrenRead: 0, closeChildrenRead: 0, publications: 0, loadEntries: 0, routeIndexes: 0, indexObjectRoutes: 0, rankReversals: 0 },
-    256: { solves: 1, closeAsked: 2, closeProbes: 1, closeComparisons: 3, closeScanned: 0, liveOrderWrites: 0, routeLookups: 1, journalIndexNodes: 2, outputChildrenRead: 257, walkChildrenRead: 0, closeChildrenRead: 0, publications: 0, loadEntries: 0, routeIndexes: 0, indexObjectRoutes: 0, rankReversals: 0 },
-    1024: { solves: 1, closeAsked: 2, closeProbes: 1, closeComparisons: 3, closeScanned: 0, liveOrderWrites: 0, routeLookups: 1, journalIndexNodes: 2, outputChildrenRead: 1025, walkChildrenRead: 0, closeChildrenRead: 0, publications: 0, loadEntries: 0, routeIndexes: 0, indexObjectRoutes: 0, rankReversals: 0 },
-  },
-  'subtree-reset': {
-    64: { solves: 1, closeAsked: 18, closeProbes: 17, closeComparisons: 51, closeScanned: 0, liveOrderWrites: 0, routeLookups: 1, journalIndexNodes: 18, outputChildrenRead: 81, walkChildrenRead: 0, closeChildrenRead: 0, publications: 0, loadEntries: 18, routeIndexes: 0, indexObjectRoutes: 0, rankReversals: 0 },
-    256: { solves: 1, closeAsked: 18, closeProbes: 17, closeComparisons: 51, closeScanned: 0, liveOrderWrites: 0, routeLookups: 1, journalIndexNodes: 18, outputChildrenRead: 273, walkChildrenRead: 0, closeChildrenRead: 0, publications: 0, loadEntries: 18, routeIndexes: 0, indexObjectRoutes: 0, rankReversals: 0 },
-    1024: { solves: 1, closeAsked: 18, closeProbes: 17, closeComparisons: 51, closeScanned: 0, liveOrderWrites: 0, routeLookups: 1, journalIndexNodes: 18, outputChildrenRead: 1041, walkChildrenRead: 0, closeChildrenRead: 0, publications: 0, loadEntries: 18, routeIndexes: 0, indexObjectRoutes: 0, rankReversals: 0 },
-  },
-  'batch-write': {
-    64: { solves: 64, closeAsked: 128, closeProbes: 64, closeComparisons: 713, closeScanned: 0, liveOrderWrites: 0, routeLookups: 64, journalIndexNodes: 128, outputChildrenRead: 4096, walkChildrenRead: 0, closeChildrenRead: 0, publications: 0, loadEntries: 0, routeIndexes: 0, indexObjectRoutes: 0, rankReversals: 0 },
-    256: { solves: 256, closeAsked: 512, closeProbes: 256, closeComparisons: 3851, closeScanned: 0, liveOrderWrites: 0, routeLookups: 256, journalIndexNodes: 512, outputChildrenRead: 65536, walkChildrenRead: 0, closeChildrenRead: 0, publications: 0, loadEntries: 0, routeIndexes: 0, indexObjectRoutes: 0, rankReversals: 0 },
-    1024: { solves: 1024, closeAsked: 2048, closeProbes: 1024, closeComparisons: 19469, closeScanned: 0, liveOrderWrites: 0, routeLookups: 1024, journalIndexNodes: 2048, outputChildrenRead: 1048576, walkChildrenRead: 0, closeChildrenRead: 0, publications: 0, loadEntries: 0, routeIndexes: 0, indexObjectRoutes: 0, rankReversals: 0 },
-  },
-  commit: {
-    64: { solves: 1, closeAsked: 2, closeProbes: 1, closeComparisons: 3, closeScanned: 0, liveOrderWrites: 0, routeLookups: 1, journalIndexNodes: 2, outputChildrenRead: 64, walkChildrenRead: 0, closeChildrenRead: 0, publications: 0, loadEntries: 0, routeIndexes: 0, indexObjectRoutes: 0, rankReversals: 0 },
-    256: { solves: 1, closeAsked: 2, closeProbes: 1, closeComparisons: 3, closeScanned: 0, liveOrderWrites: 0, routeLookups: 1, journalIndexNodes: 2, outputChildrenRead: 256, walkChildrenRead: 0, closeChildrenRead: 0, publications: 0, loadEntries: 0, routeIndexes: 0, indexObjectRoutes: 0, rankReversals: 0 },
-    1024: { solves: 1, closeAsked: 2, closeProbes: 1, closeComparisons: 3, closeScanned: 0, liveOrderWrites: 0, routeLookups: 1, journalIndexNodes: 2, outputChildrenRead: 1024, walkChildrenRead: 0, closeChildrenRead: 0, publications: 0, loadEntries: 0, routeIndexes: 0, indexObjectRoutes: 0, rankReversals: 0 },
-  },
-  delivery: {
-    64: { solves: 1, closeAsked: 2, closeProbes: 1, closeComparisons: 3, closeScanned: 0, liveOrderWrites: 0, routeLookups: 1, journalIndexNodes: 2, outputChildrenRead: 81, walkChildrenRead: 0, closeChildrenRead: 0, publications: 0, loadEntries: 0, routeIndexes: 0, indexObjectRoutes: 0, rankReversals: 0 },
-    256: { solves: 1, closeAsked: 2, closeProbes: 1, closeComparisons: 3, closeScanned: 0, liveOrderWrites: 0, routeLookups: 1, journalIndexNodes: 2, outputChildrenRead: 273, walkChildrenRead: 0, closeChildrenRead: 0, publications: 0, loadEntries: 0, routeIndexes: 0, indexObjectRoutes: 0, rankReversals: 0 },
-    1024: { solves: 1, closeAsked: 2, closeProbes: 1, closeComparisons: 3, closeScanned: 0, liveOrderWrites: 0, routeLookups: 1, journalIndexNodes: 2, outputChildrenRead: 1041, walkChildrenRead: 0, closeChildrenRead: 0, publications: 0, loadEntries: 0, routeIndexes: 0, indexObjectRoutes: 0, rankReversals: 0 },
-  },
-};
-
-/**
- * Measure one scenario at one size.
- * @param createScenario - Scale scenario factory
- * @param size - Scenario width
- * @returns The counts of its measured operation
- */
-function measureClose(
-  createScenario: (typeof scenarios)[keyof typeof scenarios],
-  size: number,
-): CloseCounts {
-  const counts: CloseCounts = {
-    solves: 0,
-    closeAsked: 0,
-    closeProbes: 0,
-    closeComparisons: 0,
-    closeScanned: 0,
-    liveOrderWrites: 0,
-    routeLookups: 0,
-    journalIndexNodes: 0,
-    outputChildrenRead: 0,
-    walkChildrenRead: 0,
-    closeChildrenRead: 0,
-    publications: 0,
-    loadEntries: 0,
-    routeIndexes: 0,
-    indexObjectRoutes: 0,
-    rankReversals: 0,
-  };
-  try {
-    const run = prepareScenario(createScenario(size), sourceEngine);
-    probe.counts = counts;
-    run();
-  } finally {
-    probe.counts = undefined;
-  }
-  return counts;
-}
-
-describe('closeAsked: the driver and the asked close per measured scale operation', () => {
-  it.each(Object.entries(scenarios))('%s', (name, createScenario) => {
-    const observed: Record<number, CloseCounts> = {};
-    for (const size of SIZES) {
-      const counts = measureClose(createScenario, size);
-      expect(counts.closeChildrenRead).toBe(0);
-      expect(counts.routeIndexes).toBe(0);
-      observed[size] = counts;
-    }
-    dumpObserved(name, observed);
-    expect(observed).toEqual(PRESENT_COUNTS[name]);
-  }, 120_000);
-});
-
-describe('the child count the routing reads', () => {
-  it('counts the root\'s children on a leaf write at 1,024 before its output builds any child list', () => {
-    const countFirst = { count: 0, childrenRead: 0 };
-    try {
-      const run = prepareScenario(scenarios['leaf-write'](1024), sourceEngine);
-      probe.countFirst = countFirst;
-      run();
-    } finally {
-      probe.countFirst = undefined;
-    }
-    expect(countFirst).toEqual({ count: 1026, childrenRead: 0 });
-  });
-});
-
 describe('rankReversals: the walk reaches the occurrences the close searches below in rank order', () => {
   const families: Readonly<Record<string, () => readonly CorpusScene[]>> = {
     K: createCorpus,
@@ -440,7 +309,7 @@ describe('rankReversals: the walk reaches the occurrences the close searches bel
     ruleReading: () => Object.values(createRuleReadingScenes()),
     presence: () => Object.values(createPresenceScenes()),
   };
-  it.each(Object.keys(families))('family %s', async (family) => {
+  it.each(Object.keys(families).filter((family) => !['K', 'presence'].includes(family)))('family %s', async (family) => {
     const reversals: string[] = [];
     probe.reversals = reversals;
     probe.pairs = 0;

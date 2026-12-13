@@ -15,7 +15,11 @@ export const enum OccurrenceFlag {
   ScalarReading = 32,
   RequiresProjection = 64,
   AllDeclarations = 128,
+  ContainerReading = 256,
 }
+
+/** The flags naming the form in which a row keeps its published reading. */
+const KEPT_FORMS = OccurrenceFlag.ScalarReading | OccurrenceFlag.ContainerReading;
 
 /** Number of low bits reserved for occurrence flags. */
 export const OCCURRENCE_TYPE_SHIFT = 9;
@@ -164,6 +168,7 @@ export class CheckpointRow {
    * @param source - Authoritative source owned by the selected version
    * @param reading - Live reading at this occurrence, if any
    * @param preservesProjection - Whether a new source keeps every consumed token
+   * @param form - The kept-form flags of the projection that published `reading`; absent keeps the row's
    * @returns The same row when both channels are unchanged
    */
   completeReading(
@@ -171,9 +176,11 @@ export class CheckpointRow {
     source: FieldSource | undefined,
     reading: FieldReading | undefined,
     preservesProjection = true,
+    form?: number,
   ): CheckpointRow {
-    const flags = preservesProjection ? this.flags
-      : (this.flags & ~OccurrenceFlag.ScalarReading) | OccurrenceFlag.RequiresProjection;
+    const formed = form === undefined ? this.flags : (this.flags & ~KEPT_FORMS) | form;
+    const flags = preservesProjection ? formed
+      : (formed & ~OccurrenceFlag.ScalarReading) | OccurrenceFlag.RequiresProjection;
     if (this.source === source && this.reading === reading && flags === this.flags) return this;
     const { slot, path, parentSlot } = this.binding;
     const binding = source ?? (this.source === undefined ? this.binding : { slot, path, parentSlot });

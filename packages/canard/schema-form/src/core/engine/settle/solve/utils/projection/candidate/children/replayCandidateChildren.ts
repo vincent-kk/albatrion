@@ -9,6 +9,7 @@ import { readChildSuppliedValue } from '../../utils/readChildSuppliedValue';
 import type { ChildContribution } from '../../recipes/projectionRecipe';
 import type { CandidateReach } from '../rows/CandidateProjection';
 import type { CandidateBranch, CandidateChildBindings } from './candidateBranch';
+import { verifyTrace } from '../../../../../../utils/trace/verifyTrace';
 
 /**
  * Reproject edited children of a branch with the same inherited binding channels.
@@ -34,21 +35,21 @@ export function replayCandidateChildren(
 ): { branch: CandidateBranch; changed: readonly number[] } | undefined {
   if (
     reach?.all ||
-    !before.usesInstalledSources || sources !== state.input.sources
+    !verifyTrace([true, state.input.sources], [before.usesInstalledSources, sources])
   ) return undefined;
 
   const tokens = new Set(reach?.children?.keys());
-  if (before.object !== object) {
+  if (!verifyTrace([before.object], [object])) {
     const previous = before.object;
     for (const token of Object.keys(previous ?? {}))
       if (!object || !hasOwnProperty(object, token) ||
-        !Object.is(previous?.[token], object[token])) tokens.add(token);
+        !verifyTrace([previous?.[token]], [object[token]])) tokens.add(token);
     for (const token of Object.keys(object ?? {}))
       if (!previous || !hasOwnProperty(previous, token)) tokens.add(token);
   }
-  const arraySupplyChanged = before.array !== array &&
+  const arraySupplyChanged = !verifyTrace([before.array], [array]) &&
     (bindings.owner.source.storage !== 'split' ||
-      before.owner.source.array !== bindings.owner.source.array);
+      !verifyTrace([before.owner.source.array], [bindings.owner.source.array]));
   if (arraySupplyChanged && Array.isArray(before.array))
     for (const token of before.array.keys()) tokens.add(token);
   if (arraySupplyChanged && array)

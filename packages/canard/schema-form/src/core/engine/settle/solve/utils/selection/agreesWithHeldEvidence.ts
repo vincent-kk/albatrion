@@ -1,3 +1,4 @@
+import { verifyTrace } from '../../../../utils/trace/verifyTrace';
 import type { GateProof } from '../../types/checkpointRegister';
 import { GateProofField } from '../../types/checkpointRegister';
 import type { ProjectionState } from '../../types/projectionState';
@@ -18,10 +19,13 @@ export function agreesWithHeldEvidence(
   held: GateProof | undefined,
   proof: GateProof,
 ): held is GateProof {
-  if (!held || held.length !== proof.length) return false;
-  const instance = held[GateProofField.HostInstance] ?? readSelectedHostLifetime(
+  if (!held) return false;
+  if (held[GateProofField.HostInstance] != null) return verifyTrace(held, proof);
+  const instance = readSelectedHostLifetime(
     state.layoutRelation?.candidate?.pages, held[GateProofField.HostSlot], held[GateProofField.HostTemplate],
   );
-  return proof.every((fact, index) =>
-    Object.is(fact, index === GateProofField.HostInstance ? instance : held[index]));
+  return verifyTrace(
+    held.map((fact, index) => (index === GateProofField.HostInstance ? instance : fact)),
+    proof,
+  );
 }

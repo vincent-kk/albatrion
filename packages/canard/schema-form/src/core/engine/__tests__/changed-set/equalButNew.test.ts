@@ -4,73 +4,22 @@
 // reviewer's value pairs and scenes 7.8 and 7.9 pin published identities, events and gate calls.
 import { describe, expect, it, vi } from 'vitest';
 
-import { createCorpus } from './fixtures/corpus/createCorpus';
-import type { CorpusScene } from './fixtures/corpus/types';
 import { createEqualityScenes } from './fixtures/equality/createEqualityScenes';
 import { isSameProducedValue } from './fixtures/equality/isSameProducedValue';
-import {
-  type EqualButNewObservation,
-  observeEqualButNew,
-} from './fixtures/equality/observeEqualButNew';
 import { runEqualityScene } from './fixtures/equality/runEqualityScene';
+import { isScaleScene } from './fixtures/corpus/isScaleScene';
+import { UNRECORDED, corpus, observe } from './fixtures/equalButNew.setup';
 
 // Hoisted above every import, so the engine mocks install before any engine module loads.
 await vi.hoisted(() => import('./fixtures/probe/installEngineProbe'));
 
-/** Scene 1's identity-only changes outside the record (row-backed split), judged strictly. */
-const UNRECORDED: Readonly<Record<string, readonly string[]>> = {
-  'scene 3 subtree reset': [
-    '3 /other <- 1 solve 1 /scope value strictly equal',
-    '3 /other <- 1 solve 1 /scope output strictly equal',
-    '3 /other <- 1 solve 1 /scope localOutput strictly equal',
-  ],
-  'scene 5 flags and a reset predicate in authored order c, a, b': [
-    '1 /u <- "unrelated" solve 1 /o value strictly equal',
-    '1 /u <- "unrelated" solve 1 /o output strictly equal',
-    '1 /u <- "unrelated" solve 1 /o localOutput strictly equal',
-    '2 context change solve 1 /o value strictly equal',
-    '2 context change solve 1 /o output strictly equal',
-    '2 context change solve 1 /o localOutput strictly equal',
-  ],
-};
-
-const corpus = createCorpus();
-const observations = new Map<string, Promise<EqualButNewObservation>>();
-
-/** Run one scene once; later tests reuse its observation. */
-const observe = (scene: CorpusScene) => {
-  let observation = observations.get(scene.name);
-  if (!observation) {
-    observation = observeEqualButNew(scene);
-    observations.set(scene.name, observation);
-  }
-  return observation;
-};
-
 describe('new model values outside the record under the strict producing equality', () => {
-  for (const scene of corpus)
+  for (const scene of corpus.filter((scene) => !isScaleScene(scene)))
     it(`every unrecorded new model value is strictly equal in ${scene.name}`, async () => {
       expect((await observe(scene)).unrecorded).toEqual(
         UNRECORDED[scene.name] ?? [],
       );
     });
-});
-
-it('counts the recorded new model values the strict equality would hand on', async () => {
-  const counts: Record<string, string> = {};
-  for (const scene of corpus) {
-    const { recordedEqual, recordedChanged } = await observe(scene);
-    if (recordedEqual)
-      counts[scene.name] = `${recordedEqual} equal, ${recordedChanged} changed`;
-  }
-  expect(counts).toEqual({
-    'facts s2a-alt derived reads ../t': '3 equal, 12 changed',
-    'facts s2c branch closes to terminal and reopens': '12 equal, 43 changed',
-    'facts x7 the same gate hosted outside': '3 equal, 24 changed',
-    'scale context-change': '3 equal, 0 changed',
-    'scene 5 flags and a reset predicate in authored order c, a, b':
-      '3 equal, 6 changed',
-  });
 });
 
 describe('the strict comparator on the reviewer value pairs', () => {

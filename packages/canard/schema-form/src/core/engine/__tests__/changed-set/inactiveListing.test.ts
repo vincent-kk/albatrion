@@ -7,18 +7,14 @@ import { createCorpus } from './fixtures/corpus/createCorpus';
 import { mountForm } from './fixtures/corpus/mountForm';
 import { requireAt } from './fixtures/corpus/writeAt';
 import { observeInactiveSources } from './fixtures/inactive/observeInactiveSources';
+import { isScaleScene } from './fixtures/corpus/isScaleScene';
+import { STORED_NOT_LIVE } from './fixtures/inactiveListing.setup';
 
 // Hoisted above every import, so the engine mocks install before any engine module loads.
 await vi.hoisted(() => import('./fixtures/probe/installEngineProbe'));
 
-/** Operations that leave stored sources which are not live, with their count, by scene. */
-const STORED_NOT_LIVE: Readonly<Record<string, readonly string[]>> = {
-  'facts x7 the gate on the defaulted child': ['load: 1', '2 /p/x <- 0: 1'],
-  'scene 2 middle property gated off and on': ['1 /on <- false: 1'],
-};
-
 describe('stored sources that are not live after each operation', () => {
-  for (const scene of createCorpus())
+  for (const scene of createCorpus().filter((scene) => !isScaleScene(scene)))
     it(`${scene.name.startsWith('scale ') ? 'none on the scale row' : 'pins the count in'} ${scene.name}`, async () => {
       expect(await observeInactiveSources(scene)).toEqual(
         STORED_NOT_LIVE[scene.name] ?? [],

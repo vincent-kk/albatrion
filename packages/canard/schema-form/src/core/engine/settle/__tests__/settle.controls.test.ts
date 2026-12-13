@@ -167,51 +167,6 @@ describe('settled controls', () => {
     expect(root.__childrenByName__?.child?.isVisible).toBe(true);
   });
 
-  it('state keys visit no fragment children for an unrelated leaf write', () => {
-    const allOf = Array.from({ length: 64 }, (_, index) => ({
-      controls: { visible: true },
-      properties: { [`fragment${index}`]: { type: 'string' as const } },
-    }));
-    const { root } = createTestTree({
-      type: 'object',
-      properties: {
-        unrelated: { type: 'string' },
-      },
-      allOf,
-    });
-    loadFieldNodeAtMount(
-      root,
-      {
-        unrelated: 'a',
-        ...Object.fromEntries(
-          allOf.map((_, index) => [`fragment${index}`, 'value']),
-        ),
-      },
-      WriteOption.Overwrite,
-    );
-    let publishedChildren = 0;
-    for (let index = 0; index < allOf.length; index += 1) {
-      const child = root.__childrenByName__?.[`fragment${index}`];
-      expect(child).toBeDefined();
-      let visible = child!.isVisible;
-      Object.defineProperty(child, 'visible', {
-        configurable: true,
-        get: () => visible,
-        set: (value: boolean) => {
-          publishedChildren += 1;
-          visible = value;
-        },
-      });
-    }
-    writeFieldNode(
-      root.__childrenByName__!.unrelated,
-      'b',
-      FieldNodeWriteKind.CallerReplace,
-      WriteOption.Overwrite,
-    );
-    expect(publishedChildren).toBe(0);
-  });
-
   it('CONTROLS-042 fragment scope reaches only directly declared children', () => {
     const { root } = createTestTree({
       type: 'object',

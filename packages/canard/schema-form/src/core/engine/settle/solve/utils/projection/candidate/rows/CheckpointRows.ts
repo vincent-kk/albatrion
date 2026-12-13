@@ -17,6 +17,10 @@ import type { FormulaCell, GateCell } from '../../../../types/checkpointRegister
 import type { ChildContribution } from '../../recipes/projectionRecipe';
 import { readDeclarationBinding } from '../../../selection/declarationBinding';
 import { encodeOccurrenceTypes } from './encodeOccurrenceTypes';
+import { isContainerRowForm } from './isContainerRowForm';
+import { isScalarRowForm } from './isScalarRowForm';
+import { sameCheckpointRow } from './sameCheckpointRow';
+import { keepEqualResult } from '../../../../../../utils/trace/keepEqualResult';
 import { CheckpointRow, OCCURRENCE_TYPE_SHIFT, OccurrenceFlag } from './CheckpointRow';
 import type { CheckpointChildRange, CheckpointRange, GroupedCheckpointRange } from './CheckpointRow';
 import { readCheckpointBindings } from './readCheckpointBindings';
@@ -219,23 +223,8 @@ export class CheckpointRows {
         return 'authored' in binding && authored[ordinal] === binding.authored;
       });
     const hasLatent = routes?.hasLatent ?? field.equationChildren !== undefined;
-    const canBorrowScalar = !!source && field.isLive && !field.hasChildLayout && !hasLatent &&
-      !field.isClosing && !field.terminalSource && !field.origin && !field.transition &&
-      !field.opening && !field.openingLoad && !field.recursion &&
-      source.storage === 'whole' &&
-      (source.value === null || (typeof source.value !== 'object' && typeof source.value !== 'function')) &&
-      Object.is(source.value, field.held) && Object.is(source.value, field.raw);
     const allSelected = field.selected.length === field.declarations.length &&
       field.selected.every((declaration, ordinal) => declaration === field.declarations[ordinal]);
-    const flags =
-      (field.isLive ? OccurrenceFlag.Live : 0) |
-      (hasLatent ? OccurrenceFlag.AlternateChildren : 0) |
-      (field.isClosing ? OccurrenceFlag.Closing : 0) |
-      (field.isDormantLayout ? OccurrenceFlag.Dormant : 0) |
-      (field.isSuppliedByFormula ? OccurrenceFlag.FormulaSupply : 0) |
-      (canBorrowScalar ? OccurrenceFlag.ScalarReading : 0) |
-      (allSelected ? OccurrenceFlag.AllDeclarations : 0) |
-      (encodeOccurrenceTypes(field.types) << OCCURRENCE_TYPE_SHIFT);
     const routedChildren = routes?.children?.map(({ field }) => field);
     const publicChildren = routes ? (routes.isOpaque ? undefined : routedChildren) : field.children;
     const equationChildren = routes ? (routes.hasLatent ? routedChildren : undefined) : field.equationChildren;
@@ -250,6 +239,16 @@ export class CheckpointRows {
     const equationRange = routes?.hasLatent && sharedRange
       ? sharedRange
       : this.__recordChildren__(equationChildren, previousRow?.equationChildren, branch, publishesTuples);
+    const flags =
+      (field.isLive ? OccurrenceFlag.Live : 0) |
+      (hasLatent ? OccurrenceFlag.AlternateChildren : 0) |
+      (field.isClosing ? OccurrenceFlag.Closing : 0) |
+      (field.isDormantLayout ? OccurrenceFlag.Dormant : 0) |
+      (field.isSuppliedByFormula ? OccurrenceFlag.FormulaSupply : 0) |
+      (isScalarRowForm(field, source, hasLatent) ? OccurrenceFlag.ScalarReading : 0) |
+      ((previousRow?.flags ?? 0) & OccurrenceFlag.ContainerReading) |
+      (allSelected ? OccurrenceFlag.AllDeclarations : 0) |
+      (encodeOccurrenceTypes(field.types) << OCCURRENCE_TYPE_SHIFT);
     if (previousRow && (previousRow.publicChildren || previousRow.equationChildren) &&
       !replayed && this.__previous__) {
       const keep = new Set<number>();
@@ -262,21 +261,16 @@ export class CheckpointRows {
       this.__visitRange__(previousRow.publicChildren, selected.children, discard);
       this.__visitRange__(previousRow.equationChildren, selected.children, discard);
     }
-    if (previousRow && previousRow.source === source && source !== undefined &&
-      previousRow.template === field.template &&
-      previousRow.entry === field.entry && previousRow.ordinal === ordinal &&
-      previousRow.publicChildren === publicRange && previousRow.equationChildren === equationRange &&
-      previousRow.flags === flags &&
-      previousRow.alternate === alternate && sameBinding &&
-      previousRow.bindings === undefined) return address;
     const working = this.__rows__.read(address);
-    this.__rows__.write(address, new CheckpointRow(
+    const computed = new CheckpointRow(
       source ?? { slot, path: field.source.path, parentSlot }, field.template, field.entry, undefined, ordinal,
       sameBinding ? undefined : declarations.map(readDeclarationBinding),
       publicRange,
       equationRange,
       flags, working?.relation ?? 0, working?.registers, alternate, this.__rows__.cellOwner,
-    ));
+    );
+    const kept = keepEqualResult(previousRow, computed, sameCheckpointRow);
+    if (kept === computed) this.__rows__.write(address, computed);
     return address;
   }
 
@@ -361,6 +355,8 @@ export class CheckpointRows {
       this.__live__.write(reading.instance, address);
     const published = row.completeReading(
       this.__rows__.cellOwner, source, reading, sameCheckpointSource(row, source),
+      (row.flags & OccurrenceFlag.ScalarReading) |
+        (isContainerRowForm(field, row) ? OccurrenceFlag.ContainerReading : 0),
     );
     if (published !== row) this.__rows__.write(address, published);
     this.bindings.releaseProvisional(field.source.slot, reading.instance);

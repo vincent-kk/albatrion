@@ -43,7 +43,7 @@ const testMilliseconds = {
   "src/core/engine/settle/__tests__/settle.delivery-watch-index.test.ts": 500,
   "src/core/engine/settle/__tests__/settle.gate-predicate.test.ts": 700,
   "src/core/engine/settle/__tests__/settle.host-static-partition.test.ts": 700,
-  "src/core/engine/settle/__tests__/settle.latent-scaling.test.ts": 800,
+  "src/core/engine/settle/__tests__/settle.latent.scaling.test.ts": 800,
   "src/core/engine/settle/__tests__/settle.presence-counts.test.ts": 19900,
   "src/core/engine/settle/__tests__/settle.presence-readers.test.ts": 1400,
   "src/core/engine/settle/__tests__/settle.reference-preservation.test.ts": 1300,

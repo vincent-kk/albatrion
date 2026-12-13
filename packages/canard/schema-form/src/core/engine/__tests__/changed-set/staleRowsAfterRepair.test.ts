@@ -8,106 +8,15 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import type { AuthoredSchema } from '../../types/jsonSchema';
-import type { FieldReading } from '../../settle/types/solvedState';
-import { createCorpus } from './fixtures/corpus/createCorpus';
 import { mountForm } from './fixtures/corpus/mountForm';
-import type { CorpusScene, CorpusStep } from './fixtures/corpus/types';
+import type { CorpusStep } from './fixtures/corpus/types';
 import { writeAt } from './fixtures/corpus/writeAt';
-import { observeFullWalk } from './fixtures/fullWalk/observeFullWalk';
 import { dumpObserved } from './fixtures/fullWalk/observeSceneFacts';
-import { staleRowsProbe } from './fixtures/staleRows/staleRowsProbe';
+import { observeScene } from './fixtures/staleRowsAfterRepair.setup';
 
 // Hoisted above every import, so the engine mocks install before any engine module loads.
 await vi.hoisted(() => import('./fixtures/fullWalk/installFullWalkProbe'));
 await vi.hoisted(() => import('./fixtures/staleRows/installStaleRowsProbe'));
-
-/** One published reading without lifetimes, so a fresh load can be compared with it. */
-const readPublished = (fields: ReadonlyMap<number, FieldReading>) =>
-  [...fields.values()].map((reading) => ({
-    path: reading.path.join('/'),
-    strategy: reading.strategy,
-    value: reading.value,
-    output: reading.output,
-    flags: reading.flags,
-    types: reading.types,
-    selected: reading.selectedDeclarationIds,
-  }));
-
-/** What one scene showed: the Solves where the premise held, each with its verdicts. */
-interface SceneRecord {
-  /** Repairs without a checkpoint that changed a live container's public children. */
-  repairsChangingChildren: number;
-  /** Containers served from the preceding rows. */
-  served: number;
-  /** Solves where a container a repair changed was later served from the rows. */
-  premiseSolves: number;
-  /** Premise Solves compared with a fresh load (the last Solve of its step, when a mount is given). */
-  freshCompared: number;
-  premise: string[];
-  freshDifferences: string[];
-  walkDifferences: string[];
-}
-
-/**
- * Run one scene and judge every Solve where a container changed by a repair is later served from
- * the rows: against a fresh load of the data after its step, and against the frozen full walk.
- */
-async function observeScene(scene: CorpusScene, mount?: (data: unknown) => ReturnType<CorpusScene['mount']>): Promise<SceneRecord> {
-  const record: SceneRecord = { repairsChangingChildren: 0, served: 0, premiseSolves: 0, freshCompared: 0, premise: [], freshDifferences: [], walkDifferences: [] };
-  const changedAt = new Map<string, string>();
-  const premiseSolves: { label: string; published: ReturnType<typeof readPublished>; step: string }[] = [];
-  const values = new Map<string, unknown>();
-  const lastSolveOfStep = new Map<string, string>();
-  staleRowsProbe.reset();
-  const { differences } = await observeFullWalk(scene, {
-    inspect: (call, label) => {
-      lastSolveOfStep.set(label.replace(/ solve \d+$/, ''), label);
-      const { repairs, served } = staleRowsProbe.take();
-      let holds = false;
-      for (const container of served) {
-        record.served++;
-        const changed = changedAt.get(container.pointer);
-        if (changed !== undefined) {
-          holds = true;
-          record.premise.push(
-            `${label}: ${container.pointer || '/'} served from rows, changed by a repair in ${changed}; ` +
-            `served children [${container.children().join(', ')}]`,
-          );
-        }
-      }
-      for (const repair of repairs) {
-        if (repair.checkpoint) continue;
-        for (const pointer of new Set([...repair.before.keys(), ...repair.after.keys()])) {
-          const before = repair.before.get(pointer);
-          const after = repair.after.get(pointer);
-          if (!after?.isLive || before?.children === after.children) continue;
-          record.repairsChangingChildren++;
-          changedAt.set(pointer, label);
-          record.premise.push(`${label}: repair changed ${pointer || '/'} [${before?.children ?? 'absent'}] -> [${after.children}]`);
-        }
-      }
-      if (holds) record.premiseSolves++;
-      if (holds) premiseSolves.push({ label, published: readPublished(call.product!.view.fields), step: label.replace(/ solve \d+$/, '') });
-    },
-    afterStep: (root, step) => values.set(step, structuredClone(root.value)),
-  });
-  record.walkDifferences.push(...differences.filter((line) => premiseSolves.some(({ label }) => line.startsWith(`${label} `))));
-  for (const { label, published, step } of premiseSolves) {
-    const lastOfStep = lastSolveOfStep.get(step) === label;
-    if (!mount || !lastOfStep || !values.has(step)) continue;
-    record.freshCompared++;
-    const data = values.get(step);
-    let fresh: ReturnType<typeof readPublished> | undefined;
-    await observeFullWalk(
-      { name: `${scene.name} fresh`, mount: () => mount(data), steps: [] },
-      { inspect: (call) => { fresh = readPublished(call.product!.view.fields); } },
-    );
-    staleRowsProbe.take();
-    if (JSON.stringify(fresh) !== JSON.stringify(published))
-      record.freshDifferences.push(`${label} data ${JSON.stringify(data)}: published ${JSON.stringify(published)} fresh ${JSON.stringify(fresh)}`);
-  }
-  return record;
-}
 
 const box = (allOf: AuthoredSchema[], extra: Record<string, AuthoredSchema> = {}): AuthoredSchema => ({
   type: 'object',
@@ -224,29 +133,5 @@ describe('A251: a container served from rows after a repair, against a fresh loa
       .toEqual(PREMISE_PINS[name]);
     expect(record.freshDifferences).toEqual([]);
     expect(record.walkDifferences).toEqual([]);
-  });
-
-  it('corpus K: how often the premise holds, and the verdicts there', async () => {
-    const totals = { scenes: 0, repairsChangingChildren: 0, served: 0, premiseSolves: 0, premiseScenes: [] as string[], freshDifferences: [] as string[], walkDifferences: [] as string[] };
-    for (const scene of createCorpus()) {
-      totals.scenes++;
-      const record = await observeScene(scene);
-      totals.repairsChangingChildren += record.repairsChangingChildren;
-      totals.served += record.served;
-      totals.premiseSolves += record.premiseSolves;
-      if (record.premise.some((line) => line.includes('served from rows'))) totals.premiseScenes.push(scene.name);
-      totals.walkDifferences.push(...record.walkDifferences.map((line) => `${scene.name} ${line}`));
-    }
-    dumpObserved('a251 corpus', totals);
-    expect({ scenes: totals.scenes, premiseSolves: totals.premiseSolves, premiseScenes: totals.premiseScenes }).toEqual({
-      scenes: 41,
-      premiseSolves: 3,
-      premiseScenes: [
-        'facts s2c branch closes to terminal and reopens',
-        'facts x7 the gate on the defaulted child',
-        'scene 2 middle property gated off and on',
-      ],
-    });
-    expect(totals.walkDifferences).toEqual([]);
   });
 });

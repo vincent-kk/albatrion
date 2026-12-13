@@ -1,13 +1,14 @@
 import { isArray } from '@winglet/common-utils/filter';
 
-import { sameModelValue } from '../../../utils/readings/sameModelValue';
+import { verifyTrace } from '../../../../utils/trace/verifyTrace';
 import type { TupleElement } from '../../types/boundDeclaration';
 import type { BoundDerived } from '../../types/boundDerived';
 import type { ProjectionState } from '../../types/projectionState';
 
 /**
  * Read one member's value from its virtual group's `derived`, evaluating the expression once
- * per Solve for the same inputs, however many members take an element of its result.
+ * per Solve while its arguments are the same objects or primitives, however many members take an
+ * element of its result.
  * @param state - Solve-local registers holding the group's latest evaluation
  * @param rule - The member's binding of the group's formula, read from the group's address
  * @param element - The member's position and the group's member count
@@ -23,7 +24,7 @@ export const evaluateTupleElement = (
 ): unknown => {
   const key = JSON.stringify([groupPointer, rule.expression.schemaPath]);
   let evaluation = state.tupleEvaluations.get(key);
-  if (!evaluation || !sameModelValue(evaluation.inputs, inputs)) {
+  if (!evaluation || !verifyTrace(evaluation.inputs, inputs)) {
     try {
       evaluation = {
         inputs,

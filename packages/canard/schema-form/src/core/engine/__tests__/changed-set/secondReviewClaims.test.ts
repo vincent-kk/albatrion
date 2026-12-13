@@ -1,26 +1,21 @@
 // The claims of the second review of the one-rule design (H1, M2, M4, M5, M7, H2), each pinned on
 // what the present code does, with judge W's comparison in every Solve except M7's measurement, which
-// counts like viewVisits.test.ts (the measured operation only, no frozen walk; W runs on the same
+// counts like viewVisits.scaling.test.ts (the measured operation only, no frozen walk; W runs on the same
 // scale scenarios at 64 inside K).
 import { describe, expect, it, vi } from 'vitest';
 
-import { prepareScenario } from '../scale-table/fixtures/scenarios/prepareScenario';
-import { scenarios } from '../scale-table/fixtures/scenarios/scenarios';
-import { sourceEngine } from '../scale-table/fixtures/sourceEngine';
-import { armClaimsProbe, disarmClaimsProbe } from './fixtures/claims/claimsProbe';
-import { catchingThrow, createFailureScenes, thrown } from './fixtures/claims/createFailureScenes';
+import { catchingThrow, thrown } from './fixtures/claims/createFailureScenes';
 import { PROVER_FACTS } from './fixtures/claims/proverPins';
 import { SECOND_REVIEW_FACTS } from './fixtures/claims/secondReviewPins';
-import { createCorpus } from './fixtures/corpus/createCorpus';
 import { mountForm } from './fixtures/corpus/mountForm';
 import type { CorpusScene } from './fixtures/corpus/types';
 import { writeAt } from './fixtures/corpus/writeAt';
 import { createViewScenes } from './fixtures/fullWalk/createViewScenes';
-import { disarmFullWalkProbe, fullWalkProbe, type ViewCall } from './fixtures/fullWalk/fullWalkProbe';
+import { type ViewCall } from './fixtures/fullWalk/fullWalkProbe';
 import { observeFullWalk } from './fixtures/fullWalk/observeFullWalk';
 import { dumpObserved } from './fixtures/fullWalk/observeSceneFacts';
 import { readPointer } from './fixtures/journal/observeJournal';
-import { engineProbe } from './fixtures/probe/engineProbe';
+import { observeSolves, countIterations } from './fixtures/secondReviewClaims.setup';
 
 // Hoisted above every import, so the engine mocks install before any engine module loads.
 await vi.hoisted(() => import('./fixtures/fullWalk/installFullWalkProbe'));
@@ -69,59 +64,6 @@ const H1_SCENES: Readonly<Record<string, CorpusScene>> = {
   },
 };
 
-/** H2: a form without any gate or formula. */
-const plainForm: CorpusScene = {
-  name: 'H2 a form without gates or formulas',
-  mount: () =>
-    mountForm(
-      { type: 'object', properties: { a: { type: 'string' }, list: { type: 'array', items: { type: 'number' } } } },
-      { a: '', list: [1] },
-    ),
-  steps: [writeAt('/a', 'x'), writeAt('/list', [1, 2]), writeAt('/a', 'y')],
-};
-
-/** One Solve's journal at view start, its view call, and what the Solve returned and seeded. */
-interface ObservedSolve {
-  readonly label: string;
-  readonly call: ViewCall;
-  readonly named: ReadonlySet<string>;
-  readonly seeds: string[];
-  evaluations?: readonly { instance: number; declaration: string; hasError: boolean }[];
-  flagHosts?: readonly string[];
-}
-
-/** Run a scene with W, the engine probe and the claims probe; return each Solve's record. */
-async function observeSolves(scene: CorpusScene): Promise<{ solves: ObservedSolve[]; differences: string[] }> {
-  const lists = armClaimsProbe();
-  const solves: ObservedSolve[] = [];
-  let named: ReadonlySet<string> = new Set();
-  engineProbe.onSolve = ({ result, flagHosts }) => {
-    const last = solves[solves.length - 1];
-    if (!last) return;
-    last.evaluations = result.evaluations.map(({ instance, declaration, error }) => ({
-      instance,
-      declaration: String(declaration),
-      hasError: error !== undefined,
-    }));
-    last.flagHosts = [...flagHosts];
-  };
-  try {
-    const { differences } = await observeFullWalk(scene, {
-      onViewStart: (call) => {
-        void call.solution.root.output;
-        named = new Set([...(call.journal?.computed ?? []), ...(call.journal?.registerTargets ?? [])]);
-      },
-      inspect: (call, label) => {
-        solves.push({ label, call, named, seeds: lists.seeds.splice(0) });
-      },
-    });
-    return { solves, differences };
-  } finally {
-    engineProbe.onSolve = undefined;
-    disarmClaimsProbe();
-  }
-}
-
 /** The pointer of each lifetime of a Solve's view and of its preceding view. */
 const pointerOf = (call: ViewCall, instance: number) => {
   const reading = call.product!.view.fields.get(instance) ?? call.input.canonicalBindings?.previous?.fields.get(instance);
@@ -152,25 +94,6 @@ describe('H1 instancesByPath at a host the journal does not name', () => {
     dumpObserved(`H1 ${name}`, facts);
     expect(facts).toEqual(SECOND_REVIEW_FACTS[`H1 ${name}`]);
   });
-
-  it('on K: the pointers the outcome and flag readers look up in instancesByPath that the journal does not name, per Solve', async () => {
-    const lines: string[] = [];
-    let solvesSeen = 0;
-    for (const scene of createCorpus()) {
-      const { solves, differences } = await observeSolves(scene);
-      expect(differences).toEqual([]);
-      for (const { label, call, named, flagHosts } of solves) {
-        solvesSeen++;
-        if (!call.input.canonicalBindings?.previous) continue;
-        const outcomes = [...new Set(call.solution.outcomes.map(({ pointer }) => pointer))].filter((pointer) => !named.has(pointer));
-        const flags = [...new Set(flagHosts ?? [])].filter((pointer) => !named.has(pointer));
-        if (outcomes.length || flags.length)
-          lines.push(`${scene.name} ${label}: outcomes ${outcomes.join(',') || '-'}; flag hosts ${flags.join(',') || '-'}`);
-      }
-    }
-    dumpObserved('H1 K', { solvesSeen, lines });
-    expect({ solvesSeen, lines }).toEqual(SECOND_REVIEW_FACTS['H1 K']);
-  });
 });
 
 describe('M2 a held register cell read through the register prefix', () => {
@@ -186,81 +109,6 @@ describe('M2 a held register cell read through the register prefix', () => {
   });
 });
 
-describe('M4 and M5 on K', () => {
-  it('M4: entries of the emitted lists and not live slot bindings at occurrences the journal does not name, counted per list per Solve', async () => {
-    const lines: string[] = [];
-    for (const scene of createCorpus()) {
-      const { solves, differences } = await observeSolves(scene);
-      expect(differences).toEqual([]);
-      for (const { label, call, named } of solves) {
-        if (!call.input.canonicalBindings?.previous) continue;
-        const { view, instancesBySlot } = call.product!;
-        const lists: Record<string, string[]> = {
-          injects: view.injects.map(({ context }) => context.dataPath),
-          resetInteraction: view.resetInteraction.map(({ context }) => context.dataPath),
-          terminalSources: [...(view.terminalSources?.keys() ?? [])],
-          loadTypes: [...(view.loadTypes?.keys() ?? [])],
-          loadStrategies: [...(view.loadStrategies?.keys() ?? [])],
-          notLiveSlots: call.frames
-            .filter(({ isLive, slot }) => !isLive && instancesBySlot.get(slot) !== undefined)
-            .map(({ pointer }) => pointer),
-        };
-        const counts = Object.entries(lists)
-          .map(([list, pointers]) => [list, pointers.filter((pointer) => !named.has(pointer)).length] as const)
-          .filter(([, count]) => count > 0);
-        if (counts.length)
-          lines.push(`${scene.name} ${label}: ${counts.map(([list, count]) => `${list} ${count}`).join(', ')}`);
-      }
-    }
-    dumpObserved('M4', lines);
-    expect(lines).toEqual(SECOND_REVIEW_FACTS.M4);
-  });
-
-  it('M5: every Solve whose canonicalBindings.previous is undefined while previouslyLiveInstances is not empty, on K and the failing scenes, with its step', async () => {
-    const { failure, transientFailure } = createFailureScenes();
-    const lines: string[] = [];
-    thrown.length = 0;
-    for (const scene of [...createCorpus(), failure, transientFailure]) {
-      const { solves, differences } = await observeSolves(scene);
-      expect(differences).toEqual([]);
-      for (const { label, call } of solves)
-        if (!call.input.canonicalBindings?.previous && call.input.previouslyLiveInstances.size > 0)
-          lines.push(`${scene.name} ${label}: previously live ${call.input.previouslyLiveInstances.size}, load ${call.input.load !== undefined}`);
-    }
-    const facts = { lines, thrown: [...thrown] };
-    dumpObserved('M5', facts);
-    expect(facts).toEqual(SECOND_REVIEW_FACTS.M5);
-  });
-});
-
-/**
- * Count, while the product walk runs, each iteration of a Set and the keys it yields, through an
- * own iterator that shadows the prototype's until the view returns.
- * @param set - The Solve input's previouslyLiveInstances
- * @param counts - Receives the runs and the keys
- */
-function countIterations(set: ReadonlySet<number>, counts: { runs: number; keys: number }): void {
-  const iterate = Reflect.get(Object.getPrototypeOf(set), Symbol.iterator) as (this: ReadonlySet<number>) => Iterator<number>;
-  Object.defineProperty(set, Symbol.iterator, {
-    configurable: true,
-    value(this: ReadonlySet<number>) {
-      const iterator = iterate.call(this);
-      if (!fullWalkProbe.frames) return iterator;
-      counts.runs++;
-      return {
-        next: () => {
-          const step = iterator.next();
-          if (!step.done) counts.keys++;
-          return step;
-        },
-        [Symbol.iterator]() {
-          return this;
-        },
-      };
-    },
-  });
-}
-
 describe('M7 the loop over previouslyLiveInstances after the walk', () => {
   it('sees the loop where it must run: two gated fields with derived keys leave in one Solve (N5)', async () => {
     const counts = { runs: 0, keys: 0 };
@@ -275,61 +123,6 @@ describe('M7 the loop over previouslyLiveInstances after the walk', () => {
     dumpObserved('M7 N5', counts);
     expect(counts).toEqual(SECOND_REVIEW_FACTS['M7 N5']);
     expect(counts.runs).toBeGreaterThan(0);
-  });
-
-  it('counts, per measured scale operation at 64, 256 and 1,024, the Solves, the loop runs and the keys it iterates', () => {
-    const observed: Record<string, Record<number, { solves: number; runs: number; keys: number; previouslyLive: number }>> = {};
-    for (const [name, createScenario] of Object.entries(scenarios))
-      for (const size of [64, 256, 1024]) {
-        const counts = { solves: 0, runs: 0, keys: 0, previouslyLive: 0 };
-        let isMeasuring = false;
-        fullWalkProbe.runsFrozenWalk = false;
-        fullWalkProbe.onViewStart = ({ input }) => {
-          if (!isMeasuring) return;
-          counts.solves++;
-          counts.previouslyLive += input.previouslyLiveInstances.size;
-          countIterations(input.previouslyLiveInstances, counts);
-        };
-        fullWalkProbe.onView = ({ input }) => {
-          Reflect.deleteProperty(input.previouslyLiveInstances, Symbol.iterator);
-        };
-        try {
-          const run = prepareScenario(createScenario(size), sourceEngine);
-          isMeasuring = true;
-          run();
-        } finally {
-          disarmFullWalkProbe();
-        }
-        (observed[name] ??= {})[size] = counts;
-      }
-    dumpObserved('M7', observed);
-    expect(observed).toEqual(SECOND_REVIEW_FACTS.M7);
-  }, 300_000);
-});
-
-describe('H2 the reader seeding test', () => {
-  it('on K and a form without gates or formulas: in which Solves it is reached and what it answers, against the Solves where one of its conditions holds', async () => {
-    const lines: string[] = [];
-    const classes: Record<string, number> = {};
-    for (const scene of [...createCorpus(), plainForm]) {
-      const { solves, differences } = await observeSolves(scene);
-      expect(differences).toEqual([]);
-      for (const { label, call, seeds } of solves) {
-        const { input } = call;
-        const conditions = [
-          !input.canonicalBindings?.previous && 'no previous',
-          input.canonicalBindings?.isModeChanged && 'mode change',
-          input.strategyOpenings?.size && 'openings',
-          input.terminalSources?.size && 'terminal sources',
-        ].filter(Boolean);
-        const key = `${seeds.length > 0 ? 'reached' : 'not reached'}, ${conditions.length ? 'a condition holds' : 'no condition'}`;
-        classes[key] = (classes[key] ?? 0) + 1;
-        if (scene === plainForm || (conditions.length > 0) !== seeds.includes('nothing held'))
-          lines.push(`${scene.name} ${label}: calls ${seeds.join(',') || 'none'}; conditions ${conditions.join(',') || 'none'}`);
-      }
-    }
-    dumpObserved('H2', { classes, lines });
-    expect({ classes, lines }).toEqual(SECOND_REVIEW_FACTS.H2);
   });
 });
 

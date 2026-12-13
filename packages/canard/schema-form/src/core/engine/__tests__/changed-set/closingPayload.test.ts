@@ -7,7 +7,6 @@
 // wraps the view's one keep decision, `compareFieldReading`, wherever a held reading exists.
 import { describe, expect, it, vi } from 'vitest';
 
-import { createCorpus } from './fixtures/corpus/createCorpus';
 import { mountForm } from './fixtures/corpus/mountForm';
 import type { CorpusScene } from './fixtures/corpus/types';
 import { requireAt, writeAt } from './fixtures/corpus/writeAt';
@@ -17,10 +16,9 @@ import {
   createKeptReadingScenes,
 } from './fixtures/terminal/createKeptReadingScenes';
 import { createTerminalScenes } from './fixtures/terminal/createTerminalScenes';
-import {
-  type TerminalObservation,
-  observeTerminal,
-} from './fixtures/terminal/observeTerminal';
+import { observeTerminal } from './fixtures/terminal/observeTerminal';
+import { isScaleScene } from './fixtures/corpus/isScaleScene';
+import { corpus, observe } from './fixtures/closingPayload.setup';
 
 // Hoisted above every import, so the engine mocks install before any engine module loads.
 await vi.hoisted(() => import('./fixtures/probe/installEngineProbe'));
@@ -101,36 +99,14 @@ vi.mock(
   },
 );
 
-/** Entries compared over corpus K, pinned so that a shrinking corpus is visible. */
-const ENTRIES_COMPARED = 2;
-
 /** Name of the facts scene whose host closes to terminal. */
 const S2C = 'facts s2c branch closes to terminal and reopens';
 
-const corpus = createCorpus();
-const observations = new Map<string, Promise<TerminalObservation>>();
-
-/** Run one scene once, sampling `/c`; later tests reuse its observation. */
-const observe = (scene: CorpusScene) => {
-  let observation = observations.get(scene.name);
-  if (!observation) {
-    observation = observeTerminal(scene, { sampled: ['/c'] });
-    observations.set(scene.name, observation);
-  }
-  return observation;
-};
-
 describe('the view map of staged payloads against the live readings', () => {
-  for (const scene of [...corpus, ...createTerminalScenes()])
+  for (const scene of [...corpus, ...createTerminalScenes()].filter((scene) => !isScaleScene(scene)))
     it(`terminalSources equals the readings' payloads by slot in ${scene.name}`, async () => {
       expect((await observe(scene)).differences).toEqual([]);
     });
-});
-
-it('compares the staged payloads of every Solve of the corpus', async () => {
-  let entries = 0;
-  for (const scene of corpus) entries += (await observe(scene)).entries;
-  expect(entries).toBe(ENTRIES_COMPARED);
 });
 
 it('finds the committed s2c readings equal to a fresh Solve once terminalSource is set aside', async () => {

@@ -98,33 +98,6 @@ describe('first loads publish their outputs, checked against the reference', () 
     },
   );
 
-  it.each([2, 3])(
-    'fills default-free branches down to their leaf defaults at depth %i',
-    (depth) => {
-      const nested = (level: number): BlueprintSchema =>
-        level === 0
-          ? { type: 'string', default: 'filled' }
-          : {
-              type: 'object',
-              properties: Object.fromEntries(
-                Array.from({ length: 4 }, (_, index) => [
-                  `f${index}`,
-                  nested(level - 1),
-                ]),
-              ),
-            };
-      const schema = nested(depth);
-      runOnStepReference(schema, () => {
-        const { root } = createTestTree(schema);
-        settleFieldNodeMount(root, undefined, WriteOption.Overwrite);
-        let value = root.__outputValue__;
-        for (let level = 0; level < depth; level++)
-          value = Reflect.get(value as object, 'f0');
-        expect(value).toBe('filled');
-      });
-    },
-  );
-
   it('static-first load captures the final filled output as the baseline', () => {
     const schema: BlueprintSchema = {
       type: 'object',

@@ -1,15 +1,9 @@
 import { expect, it } from 'vitest';
 
 import { JSON_VALUE_TYPES } from './fixtures/jsonValueTypes';
-import { play } from './play';
 import { step } from './step';
-import type { HandlerContext, Operation, Result, Schema } from './types';
-
-/** Item template shared by the independent default and growth cases. */
-const item = {
-  type: 'object',
-  properties: { x: { type: 'number', default: 1 } },
-};
+import type { Operation, Result, Schema } from './types';
+import { item } from './fixtures/defaultBudget.setup';
 
 /** Self-reading array grows after every item has received its default. */
 const appendRow =
@@ -151,89 +145,3 @@ it.each(growth)(
     expect(defaults).toBe(64);
   },
 );
-
-it('charges 80 loaded siblings independently', () => {
-  const schema = {
-    type: 'object',
-    properties: { rows: { type: 'array', items: item } },
-  };
-  const loaded = play(schema, { rows: Array.from({ length: 80 }, () => ({})) });
-  expect(loaded.error).toBeUndefined();
-  expect(loaded.readings.get('/rows')?.output).toEqual(
-    Array.from({ length: 80 }, () => ({ x: 1 })),
-  );
-});
-
-it('charges 200 siblings from one reaction independently', () => {
-  const schema = {
-    type: 'object',
-    properties: {
-      go: {
-        type: JSON_VALUE_TYPES,
-        controls: {
-          injectTo:
-            'v => v === true ? ({ "/rows": Array.from({ length: 200 }, () => ({})) }) : ({})',
-        },
-      },
-      rows: { type: 'array', items: item },
-    },
-  };
-  const written = play(schema, { rows: [] }, { path: '/go', value: true });
-  expect(written.error).toBeUndefined();
-  expect(written.readings.get('/rows')?.output).toEqual(
-    Array.from({ length: 200 }, () => ({ x: 1 })),
-  );
-});
-
-it('continues the lineage through dormant slots with newly admitted lifetimes', () => {
-  const schema: Schema = {
-    type: 'object',
-    properties: {
-      idx: { type: JSON_VALUE_TYPES },
-      rows: {
-        items: {
-          properties: {
-            i: { type: JSON_VALUE_TYPES },
-            x: {
-              type: JSON_VALUE_TYPES,
-              controls: {
-                active: '../i === ../../../idx',
-                injectTo: (value: unknown, context: HandlerContext) =>
-                  value === 1
-                    ? { '/idx': Number(context.dataPath.split('/')[2]) + 1 }
-                    : undefined,
-              },
-            },
-          },
-        },
-      },
-    },
-  };
-  const rows = Array.from({ length: 66 }, (_, i) => ({ i, x: 1 }));
-  const written = play(schema, { idx: -1, rows }, { path: '/idx', value: 0 });
-  expect(written.calls).toHaveLength(64);
-  expect(written.error?.kind).toBe('inject');
-  expect(written.error?.members.map(({ path }) => path)).toEqual([
-    '/rows/64/x',
-  ]);
-  expect(written.readings.get('/idx')?.output).toBe(0);
-});
-
-it('charges 200 siblings from one caller write independently', () => {
-  const schema = {
-    type: 'object',
-    properties: { rows: { type: 'array', items: item } },
-  };
-  const written = play(
-    schema,
-    { rows: [] },
-    {
-      path: '/rows',
-      value: Array.from({ length: 200 }, () => ({})),
-    },
-  );
-  expect(written.error).toBeUndefined();
-  expect(written.readings.get('/rows')?.output).toEqual(
-    Array.from({ length: 200 }, () => ({ x: 1 })),
-  );
-});
