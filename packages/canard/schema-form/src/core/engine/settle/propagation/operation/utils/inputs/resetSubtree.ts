@@ -41,7 +41,7 @@ export function resetSubtree(form: Form, id: number, manual?: boolean, context?:
   primeResetScope(form, scope);
   settle(form, form.graph.contractGates ? scope : undefined);
   commit(form, id);
-  for (const x of scope) form.initialHeld[x] = false;
+  for (const occurrence of scope) form.initialHeld[occurrence] = false;
   form.loading = false;
   if (manual !== undefined) form.manual = false;
   form.protectedSlots.clear();

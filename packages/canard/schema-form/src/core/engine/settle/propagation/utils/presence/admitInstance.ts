@@ -23,13 +23,13 @@ export function admitInstance(form: Form, id: number) {
     form.holderOp[at] >= form.baselineOp
       ? form.holderEntry[at]
       : form.holder[at];
-  const ntype = form.tmpl[id].ntype[form.local[id]];
+  const ntype = form.template[id].ntype[form.local[id]];
   const before = form.holder[at];
   setHolder(form, at, ntype);
   if (held < 0 || held === ntype) return takeBackAside(form, at);
-  const graph = form.tmpl[id];
+  const graph = form.template[id];
   const local = form.local[id];
-  const mu = form.inst[id];
+  const mu = form.instanceMap[id];
   const list = [...(graph.twinsBefore[local] ?? []), local, ...(graph.twinsAfter[local] ?? [])];
   const aside: Aside = { at, entering: id, entry: held, slots: [at], sources: [form.stored[at]], holders: [before] };
   for (const other of list)

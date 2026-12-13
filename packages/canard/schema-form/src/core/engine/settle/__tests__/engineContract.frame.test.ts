@@ -24,18 +24,18 @@ const SCHEMA = {
 const VALUES: readonly unknown[] = [0, 2, 5, 'x', null, true, undefined, { z: 1 }, 2.5];
 
 function nextRandom(seed: number): () => number {
-  let s = seed;
-  return () => ((s = (s * 1103515245 + 12345) % 2147483648) / 2147483648);
+  let state = seed;
+  return () => ((state = (state * 1103515245 + 12345) % 2147483648) / 2147483648);
 }
 
 function streamOperation(engine: FormEngine, random: () => number): OperationInput {
   const refs = [...takeSnapshot(engine).keys()];
   const target = refs[Math.floor(random() * refs.length)] as OccurrenceRef;
   const value = VALUES[Math.floor(random() * VALUES.length)];
-  const r = random();
-  if (r < 0.5) return { kind: 'write', target, value, mode: random() < 0.8 ? 'replace' : 'merge', origin: 'call' };
-  if (r < 0.7) return { kind: 'context', value: { ro: random() < 0.5 } };
-  if (r < 0.85) return { kind: 'reset', target };
+  const randomValue = random();
+  if (randomValue < 0.5) return { kind: 'write', target, value, mode: random() < 0.8 ? 'replace' : 'merge', origin: 'call' };
+  if (randomValue < 0.7) return { kind: 'context', value: { ro: random() < 0.5 } };
+  if (randomValue < 0.85) return { kind: 'reset', target };
   return { kind: 'load', scope: random() < 0.5 ? 'mount' : 'formReset', value: { a: value, d: { e: false } } };
 }
 

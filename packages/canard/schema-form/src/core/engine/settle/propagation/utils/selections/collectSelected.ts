@@ -11,14 +11,14 @@ import { matchesGate } from './matchesGate';
  * @returns The selected coordinates and the contributions at them.
  */
 export function collectSelected(form: Form, id: number, plan: SelectionPlan, readGate?: (id: number) => unknown): [string, SelectionContribution[]] {
-  const instance = form.inst[id];
+  const instance = form.instanceMap[id];
   const indices: number[] = [];
   const chosen: SelectionContribution[] = [];
-  for (let i = 0; i < plan.contributions.length; i++) {
-    const contribution = plan.contributions[i];
+  for (let contributionIndex = 0; contributionIndex < plan.contributions.length; contributionIndex++) {
+    const contribution = plan.contributions[contributionIndex];
     if (contribution.gates.every((gate) => matchesGate(form, instance, gate, readGate))) {
       chosen.push(contribution);
-      indices.push(i);
+      indices.push(contributionIndex);
     }
   }
   return [indices.join(','), chosen];

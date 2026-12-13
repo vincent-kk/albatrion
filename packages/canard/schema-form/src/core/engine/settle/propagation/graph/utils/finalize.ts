@@ -46,14 +46,14 @@ export function finalize(
     if (graph.template[id] !== null)
       finalize(graph.template[id]!, graph.produced[id], active, complete);
   for (let id = 0; id < graph.count; id++)
-    for (const P of graph.prefix[id] ?? []) finalize(P, graph.produced[id], active, complete);
+    for (const prefixGraph of graph.prefix[id] ?? []) finalize(prefixGraph, graph.produced[id], active, complete);
   for (const [id, region] of graph.propertyRegions ?? []) finalize(region, graph.produced[id], active, complete);
   for (let id = 0; id < graph.count; id++) graph.readers.push([]);
   for (let id = 0; id < graph.count; id++)
-    for (const r of graph.reads[id]) if (r < graph.count)
-      for (const reader of readTwinCoordinates(graph, r)) graph.readers[reader].push(id);
+    for (const readOccurrence of graph.reads[id]) if (readOccurrence < graph.count)
+      for (const reader of readTwinCoordinates(graph, readOccurrence)) graph.readers[reader].push(id);
   const deps = (id: number) => collectDependencies(graph, id);
-  const isNode = (r: number) => isRelationNode(graph, r);
+  const isNode = (occurrence: number) => isRelationNode(graph, occurrence);
   // Late: ranked after the enclosed regions (a produced array, or anything that depends on one).
   const late = new Array<boolean>(graph.count).fill(false);
   rankComponents(graph, late, deps, isNode);
@@ -61,7 +61,7 @@ export function finalize(
   // An item template reading a late occurrence that depends on its own array closes a cross-region loop.
   rankCrossLoops(graph, late, deps, isNode);
   raiseCellRanks(graph, cells);
-  const prefixes = graph.prefix.flatMap((p) => p ?? []);
+  const prefixes = graph.prefix.flatMap((prefixTemplates) => prefixTemplates ?? []);
   // A prefix template reading a late occurrence would order across the region boundary, as a list does: unsupported.
   refuseLatePrefixes(graph, prefixes, late);
   active.delete(graph);
@@ -70,9 +70,9 @@ export function finalize(
 
 /** Refuse a prefix whose external would be evaluated after entering its array. */
 function refuseLatePrefixes(graph: Graph, prefixes: readonly Graph[], late: readonly boolean[]): void {
-  for (const P of prefixes)
-    for (const e of P.externals)
-      if (e < graph.count && late[e])
-        throw new RankingRefusal('loop', `a prefix template read of a late occurrence at ${graph.pointer[e]}`,
+  for (const prefixGraph of prefixes)
+    for (const externalOccurrence of prefixGraph.externals)
+      if (externalOccurrence < graph.count && late[externalOccurrence])
+        throw new RankingRefusal('loop', `a prefix template read of a late occurrence at ${graph.pointer[externalOccurrence]}`,
         );
 }

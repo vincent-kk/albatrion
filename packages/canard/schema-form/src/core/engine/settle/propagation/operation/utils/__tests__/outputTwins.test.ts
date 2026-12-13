@@ -59,8 +59,8 @@ const VALUES: readonly unknown[] = [undefined, 0, 2, 3, '', 'x', null, true, { a
 const PATCHES: readonly unknown[] = [{ e: false }, { zz: 1 }, { zz: undefined }, { h: { i: '' } }, { k: 'x', extra: [1] }, { a: 3 }, { x: 0 }];
 
 function nextRandom(seed: number): () => number {
-  let s = seed;
-  return () => ((s = (s * 1103515245 + 12345) % 2147483648) / 2147483648);
+  let state = seed;
+  return () => ((state = (state * 1103515245 + 12345) % 2147483648) / 2147483648);
 }
 
 function pick<T>(list: readonly T[], random: () => number): T {
@@ -77,11 +77,11 @@ function operateArray(form: Form, array: number, isTuple: boolean, random: () =>
   const value = pick(VALUES, random);
   const count = form.members[array];
   const index = Math.floor(random() * (count + 1));
-  const r = random();
-  if (r < 0.3) insertItem(form, array, count, value);
-  else if (r < 0.45 && !isTuple) insertItem(form, array, index, value);
-  else if (r < 0.6 && !isTuple && count > 0) removeItem(form, array, Math.min(index, count - 1));
-  else if (r < 0.7 && !isTuple) clearItems(form, array);
+  const randomValue = random();
+  if (randomValue < 0.3) insertItem(form, array, count, value);
+  else if (randomValue < 0.45 && !isTuple) insertItem(form, array, index, value);
+  else if (randomValue < 0.6 && !isTuple && count > 0) removeItem(form, array, Math.min(index, count - 1));
+  else if (randomValue < 0.7 && !isTuple) clearItems(form, array);
   else if (count > (isTuple ? 1 : 0)) write(form, form.items[array]![Math.max(Math.min(index, count - 1), isTuple ? 1 : 0)], value);
 }
 
@@ -91,11 +91,11 @@ function operate(form: Form, tuple: number, random: () => number): void {
   const inTuple = (id: number) => id === tuple || form.parent[id] === tuple;
   const fields = listLive(form, (id) => id > 0 && form.kind[id] <= ARRAY && !inTuple(id));
   const arrays = listLive(form, (id) => form.kind[id] === ARRAY);
-  const r = random();
-  if (r < 0.3) write(form, pick(fields, random), pick(VALUES, random));
-  else if (r < 0.42) merge(form, pick(listLive(form, (id) => form.kind[id] === OBJECT), random), pick(PATCHES, random));
-  else if (r < 0.5) resetSubtree(form, pick(fields, random));
-  else if (r < 0.55) setContext(form, { '@': { ro: random() < 0.5 } });
+  const randomValue = random();
+  if (randomValue < 0.3) write(form, pick(fields, random), pick(VALUES, random));
+  else if (randomValue < 0.42) merge(form, pick(listLive(form, (id) => form.kind[id] === OBJECT), random), pick(PATCHES, random));
+  else if (randomValue < 0.5) resetSubtree(form, pick(fields, random));
+  else if (randomValue < 0.55) setContext(form, { '@': { ro: random() < 0.5 } });
   else if (arrays.length > 0) {
     const array = pick(arrays, random);
     operateArray(form, array, array === tuple, random);
@@ -103,10 +103,10 @@ function operate(form: Form, tuple: number, random: () => number): void {
 }
 
 /** `out(p)` of the current state, with the slot's cached undeclared keys left as the engine had them. */
-function readFull(form: Form, p: number): unknown {
-  const at = form.slot[p];
+function readFull(form: Form, occurrence: number): unknown {
+  const at = form.slot[occurrence];
   const [source, extras] = [form.extrasSrc[at], form.extrasList[at]];
-  const out = buildOutput(form, p);
+  const out = buildOutput(form, occurrence);
   form.extrasSrc[at] = source;
   form.extrasList[at] = extras;
   return out;
@@ -115,15 +115,15 @@ function readFull(form: Form, p: number): unknown {
 /** E1 and E2 over every live container; returns the number of twins checked. */
 function expectTwins(form: Form, when: string): number {
   let twins = 0;
-  for (let p = 0; p < form.kind.length; p++) {
-    if (!form.live[p] || (form.kind[p] !== OBJECT && form.kind[p] !== ARRAY)) continue;
-    const full = readFull(form, p);
-    assert.ok(isSameOutput(form.solved[p], full), `${when}: E2 at ${p}: ${JSON.stringify(form.solved[p])} vs ${JSON.stringify(full)}`);
-    const twin = form.twin[p];
+  for (let kindIndex = 0; kindIndex < form.kind.length; kindIndex++) {
+    if (!form.live[kindIndex] || (form.kind[kindIndex] !== OBJECT && form.kind[kindIndex] !== ARRAY)) continue;
+    const full = readFull(form, kindIndex);
+    assert.ok(isSameOutput(form.solved[kindIndex], full), `${when}: E2 at ${kindIndex}: ${JSON.stringify(form.solved[kindIndex])} vs ${JSON.stringify(full)}`);
+    const twin = form.twin[kindIndex];
     if (twin === null) continue;
     twins++;
-    assert.ok(isSameOutput(twin, full), `${when}: E1 at ${p}: twin ${JSON.stringify(twin)} vs ${JSON.stringify(full)}`);
-    assert.notEqual(twin, form.solved[p], `${when}: E1 at ${p}: the twin is the published object`);
+    assert.ok(isSameOutput(twin, full), `${when}: E1 at ${kindIndex}: twin ${JSON.stringify(twin)} vs ${JSON.stringify(full)}`);
+    assert.notEqual(twin, form.solved[kindIndex], `${when}: E1 at ${kindIndex}: the twin is the published object`);
   }
   return twins;
 }
@@ -148,7 +148,7 @@ for (const [name, schema, data] of FORMS)
       twins += expectTwins(form, `seed ${seed} after the mount`);
       const random = nextRandom(seed);
       for (let step = 0; step < OPERATIONS; step++) {
-        operate(form, tuple === -1 ? -1 : form.inst[0][tuple], random);
+        operate(form, tuple === -1 ? -1 : form.instanceMap[0][tuple], random);
         operations++;
         twins += expectTwins(form, `seed ${seed} after operation ${step}`);
       }

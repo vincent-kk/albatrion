@@ -27,25 +27,25 @@ export function relive(form: Form, id: number) {
   const parent = form.parent[id];
   const expanded = form.graph.hasRecursiveLayout && (parent < 0 || form.live[parent])
     && expandPropertyRegion(form, id, form.stored[form.slot[id]]);
-  const T = form.tmpl[id];
-  const l = form.local[id];
-  const m = form.inst[id];
-  const on = isLiveAt(form, T, l, m, form.parent[id]);
-  const after = T.twinsAfter[l];
+  const template = form.template[id];
+  const localIndex = form.local[id];
+  const instanceMap = form.instanceMap[id];
+  const on = isLiveAt(form, template, localIndex, instanceMap, form.parent[id]);
+  const after = template.twinsAfter[localIndex];
   if (on === form.live[id]) {
-    if (on && expanded) reliveChildren(form, T.children[l], m);
-    if (after !== null) reliveChildren(form, after, m);
+    if (on && expanded) reliveChildren(form, template.children[localIndex], instanceMap);
+    if (after !== null) reliveChildren(form, after, instanceMap);
     return;
   }
   recordFlip(form, id, on);
-  if (T.injectionRules?.has(l)) markRuleTouched(form, id);
+  if (template.injectionRules?.has(localIndex)) markRuleTouched(form, id);
   const kind = form.kind[id];
   const appears = admitLive(form, id, on);
-  if (T.flagNames) reliveSelectedFlags(form, id, on);
-  if (T.rawReaders) enqueueRawReaders(form, form.slot[id]);
-  if (after !== null) reliveChildren(form, after, m);
+  if (template.flagNames) reliveSelectedFlags(form, id, on);
+  if (template.rawReaders) enqueueRawReaders(form, form.slot[id]);
+  if (after !== null) reliveChildren(form, after, instanceMap);
   if (kind === LEAF) return rereadLeaf(form, id, on, appears);
-  if (!on && !T.produced[l]) {
+  if (!on && !template.produced[localIndex]) {
     journalWrite(form, form.solved, id, form.solved[id]);
     form.solved[id] = undefined;
   }
@@ -54,10 +54,10 @@ export function relive(form: Form, id: number) {
     for (const item of form.items[id]!) relive(form, item);
     return;
   }
-  const children = T.children[l];
-  reliveChildren(form, children, m);
-  const groups = T.groups[l];
-  for (let i = 0; i < groups.length; i++) reliveGroup(form, m[groups[i]]);
+  const children = template.children[localIndex];
+  reliveChildren(form, children, instanceMap);
+  const groups = template.groups[localIndex];
+  for (let groupIndex = 0; groupIndex < groups.length; groupIndex++) reliveGroup(form, instanceMap[groups[groupIndex]]);
 }
 
 /** Recompute each child newly reached by its parent's liveness. */

@@ -8,11 +8,11 @@ import {
 } from '../../write';
 
 const inline = (schema: any, root: any = schema): any => {
-  if (Array.isArray(schema)) return schema.map((s) => inline(s, root));
+  if (Array.isArray(schema)) return schema.map((definition) => inline(definition, root));
   if (schema === null || typeof schema !== 'object') return schema;
   if (typeof schema.$ref === 'string') {
     let target = root;
-    for (const n of schema.$ref.slice(2).split('/')) target = target[n];
+    for (const segment of schema.$ref.slice(2).split('/')) target = target[segment];
     const { $ref, ...rest } = schema;
     return inline({ ...inline(target, root), ...rest }, root);
   }
@@ -24,14 +24,14 @@ const inline = (schema: any, root: any = schema): any => {
   return out;
 };
 
-const withQ = (Q: any, properties: any) => ({
+const withDefinition = (Q: any, properties: any) => ({
   type: 'object',
   properties,
   $defs: { Q },
 });
 
 const twoDepths = (Q: any) =>
-  withQ(Q, {
+  withDefinition(Q, {
     flag: { type: 'boolean', default: false },
     x: { $ref: '#/$defs/Q' },
     g: {
@@ -44,13 +44,13 @@ const twoDepths = (Q: any) =>
   });
 
 describe('context reads: which controls follow a context change at the second referrer', () => {
-  const runContext = async (Q: any, extra?: any) => {
-    const base = twoDepths(Q);
+  const runContext = async (definitionSchema: any, extra?: any) => {
+    const base = twoDepths(definitionSchema);
     const schema = extra
       ? { ...base, properties: { ...base.properties, extra } }
       : base;
-    const read = (s: any) => {
-      const { root } = createDispatchTree(s);
+    const read = (innerSchema: any) => {
+      const { root } = createDispatchTree(innerSchema);
       setContext(root, { on: false });
       dispatchMount(root, {});
       const state = () => ({
@@ -79,25 +79,25 @@ describe('context reads: which controls follow a context change at the second re
   });
 
   it('C2 visible reading context', async () => {
-    const r = await runContext(field({ visible: '@.on === true' }));
-    expect(r.ref).toEqual(r.inline);
+    const result = await runContext(field({ visible: '@.on === true' }));
+    expect(result.ref).toEqual(result.inline);
   });
 
   it('C3 readOnly reading context', async () => {
-    const r = await runContext(field({ readOnly: '@.on === true' }));
-    expect(r.ref).toEqual(r.inline);
+    const result = await runContext(field({ readOnly: '@.on === true' }));
+    expect(result.ref).toEqual(result.inline);
   });
 
   it('C4 active reading context with an unrelated path-reading visible control', async () => {
-    const r = await runContext(field({ active: '@.on === true' }), {
+    const result = await runContext(field({ active: '@.on === true' }), {
       type: 'string',
       controls: { visible: '../flag === true' },
     });
-    expect(r.ref).toEqual(r.inline);
+    expect(result.ref).toEqual(result.inline);
   });
 
   it('C5 derived reading context', async () => {
-    const r = await runContext(field({ derived: '(@).on ? "yes" : "no"' }));
-    expect(r.ref).toEqual(r.inline);
+    const result = await runContext(field({ derived: '(@).on ? "yes" : "no"' }));
+    expect(result.ref).toEqual(result.inline);
   });
 });

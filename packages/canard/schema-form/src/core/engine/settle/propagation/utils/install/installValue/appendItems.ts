@@ -18,8 +18,8 @@ export function appendItems(
   next: readonly unknown[],
   places: number,
 ) {
-  for (let i = list.length; i < places; i++) {
-    const item = createItem(form, array, next[i], undefined, i);
+  for (let index = list.length; index < places; index++) {
+    const item = createItem(form, array, next[index], undefined, index);
     form.pos[item] = list.push(item) - 1;
     relive(form, item);
   }

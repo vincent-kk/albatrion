@@ -11,28 +11,28 @@ import { readCachedExtras } from '../../../utils/readings/readCachedExtras';
  * is missing; an array kid that is not the item at its position.
  * @param form - The form at commit; reads `stored`, `extrasSrc`, `members`, `items`, `pos`, `parent`, `kind` and the
  *   kids' declared placement.
- * @param p - A live container that keeps a twin (`refreshTwin`).
+ * @param occurrence - A live container that keeps a twin (`refreshTwin`).
  * @param twin - Its kept twin: an array for an array container, a plain object for an object container.
- * @param kids - The occurrences through which `listRebuilds` reached `p` in this commit.
+ * @param childOccurrences - The occurrences through which `listRebuilds` reached `p` in this commit.
  * @returns True when the twin is built again with `buildOutput`.
  */
 export function needsFullBuild(
   form: Form,
-  p: number,
+  occurrence: number,
   twin: Record<string, unknown> | unknown[],
-  kids: readonly number[],
+  childOccurrences: readonly number[],
 ): boolean {
   if (Array.isArray(twin)) {
-    if (twin.length !== form.members[p]) return true;
-  } else if (readCachedExtras(form, p, form.slot[p]) === undefined) return true;
-  for (let i = 0; i < kids.length; i++) if (isReshaping(form, p, twin, kids[i])) return true;
+    if (twin.length !== form.members[occurrence]) return true;
+  } else if (readCachedExtras(form, occurrence, form.slot[occurrence]) === undefined) return true;
+  for (let childIndex = 0; childIndex < childOccurrences.length; childIndex++) if (isReshaping(form, occurrence, twin, childOccurrences[childIndex])) return true;
   return false;
 }
 
 /** Tell whether the changed occurrence has lost the place the twin reserves for it. */
-function isReshaping(form: Form, p: number, twin: Record<string, unknown> | unknown[], k: number): boolean {
-  const kind = form.kind[k];
-  if (form.parent[k] !== p || (kind !== LEAF && kind !== OBJECT && kind !== ARRAY)) return true;
-  if (Array.isArray(twin)) return form.items[p]![form.pos[form.slot[k]]] !== form.slot[k];
-  return !hasOwnProperty(twin, form.tmpl[k].key[form.local[k]]);
+function isReshaping(form: Form, left: number, twin: Record<string, unknown> | unknown[], right: number): boolean {
+  const kind = form.kind[right];
+  if (form.parent[right] !== left || (kind !== LEAF && kind !== OBJECT && kind !== ARRAY)) return true;
+  if (Array.isArray(twin)) return form.items[left]![form.pos[form.slot[right]]] !== form.slot[right];
+  return !hasOwnProperty(twin, form.template[right].key[form.local[right]]);
 }

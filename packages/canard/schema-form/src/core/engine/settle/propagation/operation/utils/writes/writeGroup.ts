@@ -20,7 +20,7 @@ export function writeGroup(
   value: unknown,
   manual: boolean,
 ) {
-  const names = form.tmpl[id].members[form.local[id]]!;
+  const names = form.template[id].members[form.local[id]]!;
   if (
     value !== undefined &&
     !(Array.isArray(value) && value.length === names.length)
@@ -28,16 +28,16 @@ export function writeGroup(
     return;
   }
   const up = form.parent[id];
-  const T = form.tmpl[up];
-  const m = form.inst[up];
+  const template = form.template[up];
+  const instanceMap = form.instanceMap[up];
   const writes: [number, unknown][] = [];
-  for (let i = 0; i < names.length; i++) {
-    let target = findLiveChild(form, up, names[i]);
-    if (target < 0) target = m[T.childByKey[form.local[up]]!.get(names[i])![0]];
-    const v = value === undefined ? undefined : value[i];
-    if (isDeepSame(v, readOutput(form, target)) && !isMisfit(form, target))
+  for (let nameIndex = 0; nameIndex < names.length; nameIndex++) {
+    let target = findLiveChild(form, up, names[nameIndex]);
+    if (target < 0) target = instanceMap[template.childByKey[form.local[up]]!.get(names[nameIndex])![0]];
+    const itemValue = value === undefined ? undefined : value[nameIndex];
+    if (isDeepSame(itemValue, readOutput(form, target)) && !isMisfit(form, target))
       continue;
-    writes.push([target, v]);
+    writes.push([target, itemValue]);
   }
   runWrites(form, writes, manual);
 }

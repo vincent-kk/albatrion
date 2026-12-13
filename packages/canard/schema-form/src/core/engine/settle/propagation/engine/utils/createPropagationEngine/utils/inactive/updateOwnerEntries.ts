@@ -23,7 +23,7 @@ export function updateOwnerEntries(
   const entries: InactiveEntry[] = [];
   for (const child of orderByLayout(form, [], new Set(blocks.keys())))
     for (const entry of blocks.get(child)!) entries.push(entry);
-  if (previous && entries.length === previous.entries.length && entries.every((entry, i) => entry === previous.entries[i]))
+  if (previous && entries.length === previous.entries.length && entries.every((entry, index) => entry === previous.entries[index]))
     return previous;
   return { blocks, entries: Object.freeze(entries) };
 }

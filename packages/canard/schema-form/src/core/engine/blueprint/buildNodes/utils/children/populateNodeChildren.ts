@@ -300,7 +300,7 @@ export const populateNodeChildren = (
   }
 
   if (tuples.size) {
-    const positions = [...tuples].sort(([a], [b]) => a - b);
+    const positions = [...tuples].sort(([left], [right]) => left - right);
     const candidates = mapArray(positions, ([index, inputs]) =>
       build(context, inputs, appendSegment(node.path, index)),
     );

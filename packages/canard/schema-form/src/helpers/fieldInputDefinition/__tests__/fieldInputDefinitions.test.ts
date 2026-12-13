@@ -64,17 +64,17 @@ describe('normalizeFieldInputDefinitions', () => {
 
   describe('FieldInputTestFn을 사용한 정의', () => {
     test('함수형 테스트는 그대로 유지', () => {
-      const testFn = (hint: FieldInputHint) => hint.type === 'string';
+      const fieldInputTest = (hint: FieldInputHint) => hint.type === 'string';
       const definitions: FieldInputDefinition[] = [
         {
-          test: testFn,
+          test: fieldInputTest,
           Component: TestStringComponent,
         },
       ];
 
       const result = normalizeFieldInputDefinitions(definitions);
       expect(result).toHaveLength(1);
-      expect(result[0].test).toBe(testFn);
+      expect(result[0].test).toBe(fieldInputTest);
       expect(result[0].Component).toBeDefined();
     });
   });
@@ -162,14 +162,14 @@ describe('fieldInputTestFnFactory (fieldInputTestObject를 통한 간접 테스�
       ];
 
       const normalized = normalizeFieldInputDefinitions(definitions);
-      const testFn = normalized[0].test;
+      const fieldInputTest = normalized[0].test;
 
       // 배열에 포함된 타입들
-      expect(testFn(createTestHint({ type: 'string' }))).toBe(true);
-      expect(testFn(createTestHint({ type: 'number' }))).toBe(true);
+      expect(fieldInputTest(createTestHint({ type: 'string' }))).toBe(true);
+      expect(fieldInputTest(createTestHint({ type: 'number' }))).toBe(true);
 
       // 배열에 포함되지 않은 타입
-      expect(testFn(createTestHint({ type: 'boolean' }))).toBe(false);
+      expect(fieldInputTest(createTestHint({ type: 'boolean' }))).toBe(false);
     });
   });
 
@@ -202,11 +202,11 @@ describe('fieldInputTestFnFactory (fieldInputTestObject를 통한 간접 테스�
       ];
 
       const normalized = normalizeFieldInputDefinitions(definitions);
-      const testFn = normalized[0].test;
+      const fieldInputTest = normalized[0].test;
 
-      expect(testFn(createTestHint({ format: 'email' }))).toBe(true);
-      expect(testFn(createTestHint({ format: 'password' }))).toBe(true);
-      expect(testFn(createTestHint({ format: 'url' }))).toBe(false);
+      expect(fieldInputTest(createTestHint({ format: 'email' }))).toBe(true);
+      expect(fieldInputTest(createTestHint({ format: 'password' }))).toBe(true);
+      expect(fieldInputTest(createTestHint({ format: 'url' }))).toBe(false);
     });
 
     test('undefined format 값 처리', () => {
@@ -215,13 +215,13 @@ describe('fieldInputTestFnFactory (fieldInputTestObject를 통한 간접 테스�
       ];
 
       const normalized = normalizeFieldInputDefinitions(definitions);
-      const testFn = normalized[0].test;
+      const fieldInputTest = normalized[0].test;
 
       // format이 undefined인 경우
-      expect(testFn(createTestHint({ format: undefined }))).toBe(true);
+      expect(fieldInputTest(createTestHint({ format: undefined }))).toBe(true);
 
       // format이 다른 값인 경우
-      expect(testFn(createTestHint({ format: 'email' }))).toBe(false);
+      expect(fieldInputTest(createTestHint({ format: 'email' }))).toBe(false);
     });
 
     test('format이 없는 hint에서 undefined와 매칭', () => {
@@ -230,12 +230,12 @@ describe('fieldInputTestFnFactory (fieldInputTestObject를 통한 간접 테스�
       ];
 
       const normalized = normalizeFieldInputDefinitions(definitions);
-      const testFn = normalized[0].test;
+      const fieldInputTest = normalized[0].test;
 
       const hintWithoutFormat = createTestHint();
       delete (hintWithoutFormat as any).format;
 
-      expect(testFn(hintWithoutFormat)).toBe(true);
+      expect(fieldInputTest(hintWithoutFormat)).toBe(true);
     });
   });
 
@@ -266,11 +266,11 @@ describe('fieldInputTestFnFactory (fieldInputTestObject를 통한 간접 테스�
       ];
 
       const normalized = normalizeFieldInputDefinitions(definitions);
-      const testFn = normalized[0].test;
+      const fieldInputTest = normalized[0].test;
 
-      expect(testFn(createTestHint({ path: '/user/name' }))).toBe(true);
-      expect(testFn(createTestHint({ path: '/user/email' }))).toBe(true);
-      expect(testFn(createTestHint({ path: '/user/age' }))).toBe(false);
+      expect(fieldInputTest(createTestHint({ path: '/user/name' }))).toBe(true);
+      expect(fieldInputTest(createTestHint({ path: '/user/email' }))).toBe(true);
+      expect(fieldInputTest(createTestHint({ path: '/user/age' }))).toBe(false);
     });
   });
 
@@ -300,15 +300,15 @@ describe('fieldInputTestFnFactory (fieldInputTestObject를 통한 간접 테스�
       ];
 
       const normalized = normalizeFieldInputDefinitions(definitions);
-      const testFn = normalized[0].test;
+      const fieldInputTest = normalized[0].test;
 
       // nullable이 true인 경우
-      expect(testFn(createTestHint({ type: 'string', nullable: true }))).toBe(
+      expect(fieldInputTest(createTestHint({ type: 'string', nullable: true }))).toBe(
         true,
       );
 
       // nullable이 false인 경우
-      expect(testFn(createTestHint({ type: 'string', nullable: false }))).toBe(
+      expect(fieldInputTest(createTestHint({ type: 'string', nullable: false }))).toBe(
         true,
       );
     });
@@ -435,7 +435,7 @@ describe('fieldInputTestFnFactory (fieldInputTestObject를 통한 간접 테스�
       ];
 
       const normalized = normalizeFieldInputDefinitions(definitions);
-      const testFn = normalized[0].test;
+      const fieldInputTest = normalized[0].test;
 
       // 모든 조건 만족 (nullable: true)
       const validHint = createTestHint({
@@ -444,7 +444,7 @@ describe('fieldInputTestFnFactory (fieldInputTestObject를 통한 간접 테스�
         path: '/user/email',
         nullable: true,
       });
-      expect(testFn(validHint)).toBe(true);
+      expect(fieldInputTest(validHint)).toBe(true);
 
       // nullable만 다름
       const invalidNullableHint = createTestHint({
@@ -453,7 +453,7 @@ describe('fieldInputTestFnFactory (fieldInputTestObject를 통한 간접 테스�
         path: '/user/email',
         nullable: false,
       });
-      expect(testFn(invalidNullableHint)).toBe(false);
+      expect(fieldInputTest(invalidNullableHint)).toBe(false);
     });
   });
 
@@ -484,11 +484,11 @@ describe('fieldInputTestFnFactory (fieldInputTestObject를 통한 간접 테스�
       ];
 
       const normalized = normalizeFieldInputDefinitions(definitions);
-      const testFn = normalized[0].test;
+      const fieldInputTest = normalized[0].test;
 
-      expect(testFn(createTestHint({ inputType: 'textarea' }))).toBe(true);
-      expect(testFn(createTestHint({ inputType: 'select' }))).toBe(true);
-      expect(testFn(createTestHint({ inputType: 'input' }))).toBe(false);
+      expect(fieldInputTest(createTestHint({ inputType: 'textarea' }))).toBe(true);
+      expect(fieldInputTest(createTestHint({ inputType: 'select' }))).toBe(true);
+      expect(fieldInputTest(createTestHint({ inputType: 'input' }))).toBe(false);
     });
   });
 
@@ -506,7 +506,7 @@ describe('fieldInputTestFnFactory (fieldInputTestObject를 통한 간접 테스�
       ];
 
       const normalized = normalizeFieldInputDefinitions(definitions);
-      const testFn = normalized[0].test;
+      const fieldInputTest = normalized[0].test;
 
       // 모든 조건 만족
       const validHint = createTestHint({
@@ -514,7 +514,7 @@ describe('fieldInputTestFnFactory (fieldInputTestObject를 통한 간접 테스�
         format: 'email',
         path: '/user/email',
       });
-      expect(testFn(validHint)).toBe(true);
+      expect(fieldInputTest(validHint)).toBe(true);
 
       // type이 다름
       const invalidTypeHint = createTestHint({
@@ -522,7 +522,7 @@ describe('fieldInputTestFnFactory (fieldInputTestObject를 통한 간접 테스�
         format: 'email',
         path: '/user/email',
       });
-      expect(testFn(invalidTypeHint)).toBe(false);
+      expect(fieldInputTest(invalidTypeHint)).toBe(false);
 
       // format이 다름
       const invalidFormatHint = createTestHint({
@@ -530,7 +530,7 @@ describe('fieldInputTestFnFactory (fieldInputTestObject를 통한 간접 테스�
         format: 'password',
         path: '/user/email',
       });
-      expect(testFn(invalidFormatHint)).toBe(false);
+      expect(fieldInputTest(invalidFormatHint)).toBe(false);
 
       // path가 다름
       const invalidPathHint = createTestHint({
@@ -538,7 +538,7 @@ describe('fieldInputTestFnFactory (fieldInputTestObject를 통한 간접 테스�
         format: 'email',
         path: '/user/name',
       });
-      expect(testFn(invalidPathHint)).toBe(false);
+      expect(fieldInputTest(invalidPathHint)).toBe(false);
     });
 
     test('배열과 단일 값이 혼합된 복합 조건', () => {
@@ -554,11 +554,11 @@ describe('fieldInputTestFnFactory (fieldInputTestObject를 통한 간접 테스�
       ];
 
       const normalized = normalizeFieldInputDefinitions(definitions);
-      const testFn = normalized[0].test;
+      const fieldInputTest = normalized[0].test;
 
       // 유효한 조합들
       expect(
-        testFn(
+        fieldInputTest(
           createTestHint({
             type: 'string',
             format: 'email',
@@ -568,7 +568,7 @@ describe('fieldInputTestFnFactory (fieldInputTestObject를 통한 간접 테스�
       ).toBe(true);
 
       expect(
-        testFn(
+        fieldInputTest(
           createTestHint({
             type: 'number',
             format: 'email',
@@ -579,7 +579,7 @@ describe('fieldInputTestFnFactory (fieldInputTestObject를 통한 간접 테스�
 
       // 잘못된 조합
       expect(
-        testFn(
+        fieldInputTest(
           createTestHint({
             type: 'string',
             format: 'password', // format이 맞지 않음
@@ -589,7 +589,7 @@ describe('fieldInputTestFnFactory (fieldInputTestObject를 통한 간접 테스�
       ).toBe(false);
 
       expect(
-        testFn(
+        fieldInputTest(
           createTestHint({
             type: 'boolean', // type이 배열에 없음
             format: 'email',
@@ -728,10 +728,10 @@ describe('fieldInputTestFnFactory (fieldInputTestObject를 통한 간접 테스�
       ];
 
       const normalized = normalizeFieldInputDefinitions(definitions);
-      const testFn = normalized[0].test;
+      const fieldInputTest = normalized[0].test;
 
       const hintWithUndefinedFormat = createTestHint({ format: undefined });
-      expect(testFn(hintWithUndefinedFormat)).toBe(true);
+      expect(fieldInputTest(hintWithUndefinedFormat)).toBe(true);
     });
 
     test('배열에 undefined가 있는 조건', () => {
@@ -743,11 +743,11 @@ describe('fieldInputTestFnFactory (fieldInputTestObject를 통한 간접 테스�
       ];
 
       const normalized = normalizeFieldInputDefinitions(definitions);
-      const testFn = normalized[0].test;
+      const fieldInputTest = normalized[0].test;
 
-      expect(testFn(createTestHint({ format: undefined }))).toBe(true);
-      expect(testFn(createTestHint({ format: 'email' }))).toBe(true);
-      expect(testFn(createTestHint({ format: 'password' }))).toBe(false);
+      expect(fieldInputTest(createTestHint({ format: undefined }))).toBe(true);
+      expect(fieldInputTest(createTestHint({ format: 'email' }))).toBe(true);
+      expect(fieldInputTest(createTestHint({ format: 'password' }))).toBe(false);
     });
 
     test('다양한 타입의 undefined 배열 조건', () => {
@@ -809,12 +809,12 @@ describe('fieldInputTestFnFactory (fieldInputTestObject를 통한 간접 테스�
       ];
 
       const normalized = normalizeFieldInputDefinitions(definitions);
-      const testFn = normalized[0].test;
+      const fieldInputTest = normalized[0].test;
 
       // 빈 객체는 모든 hint에 대해 true를 반환해야 함
-      expect(testFn(createTestHint())).toBe(true);
-      expect(testFn(createTestHint({ type: 'number' }))).toBe(true);
-      expect(testFn(createTestHint({ format: 'email' }))).toBe(true);
+      expect(fieldInputTest(createTestHint())).toBe(true);
+      expect(fieldInputTest(createTestHint({ type: 'number' }))).toBe(true);
+      expect(fieldInputTest(createTestHint({ format: 'email' }))).toBe(true);
     });
   });
 });

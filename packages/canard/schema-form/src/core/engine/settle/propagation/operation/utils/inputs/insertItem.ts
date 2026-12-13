@@ -47,7 +47,7 @@ export function insertItem(
     );
     return null;
   }
-  if (form.tmpl[array].template[form.local[array]] === null) {
+  if (form.template[array].template[form.local[array]] === null) {
     editBareArray(form, array, index, true, value);
     return null;
   }
@@ -77,9 +77,9 @@ export function insertItem(
   list.splice(index, 0, id);
   notifyItems(form, array, index, count + 1);
   // Renumber the items from the edit point; the old positions are journaled for undo.
-  for (let k = index; k < list.length; k++) {
-    journalWrite(form, form.pos, list[k], form.pos[list[k]]);
-    form.pos[list[k]] = k;
+  for (let listIndex = index; listIndex < list.length; listIndex++) {
+    journalWrite(form, form.pos, list[listIndex], form.pos[list[listIndex]]);
+    form.pos[list[listIndex]] = listIndex;
   }
   markChanged(form, array);
   form.installMark = form.journalKind.length;

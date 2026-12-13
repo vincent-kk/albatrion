@@ -16,10 +16,10 @@ export function readFieldOutput(form: Form, id: number): unknown {
   const parent = form.parent[id];
   if (form.kind[parent] === ARRAY) {
     const value = form.published[parent];
-    const list = form.tmpl[parent].trimmedOutputs?.get(form.local[parent])?.(value) ?? value;
+    const list = form.template[parent].trimmedOutputs?.get(form.local[parent])?.(value) ?? value;
     if (Array.isArray(list)) return list[form.pos[form.slot[id]]];
   }
   const local = form.published[id];
-  const value = form.tmpl[id].trimmedOutputs?.get(form.local[id])?.(local) ?? local;
+  const value = form.template[id].trimmedOutputs?.get(form.local[id])?.(local) ?? local;
   return id !== 0 && isEmptyOutput(value) ? undefined : value;
 }

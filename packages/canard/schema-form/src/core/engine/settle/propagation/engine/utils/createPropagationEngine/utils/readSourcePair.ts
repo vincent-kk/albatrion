@@ -37,7 +37,7 @@ export function readSourcePair(state: EngineState, form: Form, id: number, ref: 
   const extras: Record<string, unknown> = {};
   const cached = readCachedExtras(form, object, at);
   if (cached === undefined) {
-    const named = form.tmpl[object].childByKey[form.local[object]]!;
+    const named = form.template[object].childByKey[form.local[object]]!;
     for (const key of Object.keys(stored)) if (isExtraKey(named, stored, key)) setOwnKey(extras, key, stored[key]);
   } else if (cached !== null) {
     for (const [key] of cached) setOwnKey(extras, key, stored[key]);
@@ -51,5 +51,5 @@ export function readSourcePair(state: EngineState, form: Form, id: number, ref: 
 function isSameEntries(held: Readonly<Record<string, unknown>>, next: Record<string, unknown>): boolean {
   const keys = Object.keys(held);
   const nextKeys = Object.keys(next);
-  return keys.length === nextKeys.length && keys.every((key, i) => key === nextKeys[i] && isDeepSame(held[key], next[key]));
+  return keys.length === nextKeys.length && keys.every((key, index) => key === nextKeys[index] && isDeepSame(held[key], next[key]));
 }

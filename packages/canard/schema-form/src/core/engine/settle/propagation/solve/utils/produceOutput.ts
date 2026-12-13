@@ -23,5 +23,5 @@ export function produceOutput(form: Form, id: number, rev: number) {
   if (form.instrument) form.instrument.producedChanges++;
   enqueueReaders(form, id);
   const up = form.parent[id];
-  if (up >= 0 && form.tmpl[up].produced[form.local[up]]) enqueue(form, up);
+  if (up >= 0 && form.template[up].produced[form.local[up]]) enqueue(form, up);
 }

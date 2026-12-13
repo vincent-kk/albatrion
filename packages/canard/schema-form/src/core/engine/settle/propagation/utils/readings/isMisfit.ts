@@ -10,13 +10,13 @@ import { readEmptyItemPlaceholder } from './readEmptyItemPlaceholder';
  *   itself, MODEL 140), an array an array source and a leaf a source it can read as one of its accepted kinds.
  */
 export function isMisfit(form: Form, id: number): boolean {
-  const v = form.stored[form.slot[id]];
-  if (!form.live[id] || v === undefined) return false;
+  const storedValue = form.stored[form.slot[id]];
+  if (!form.live[id] || storedValue === undefined) return false;
   const kind = form.kind[id];
   if (kind !== LEAF) {
-    const mismatchesRoute = kind === OBJECT ? v === null || typeof v !== 'object' || Array.isArray(v) : !Array.isArray(v);
-    return mismatchesRoute && form.readAccepted[id](form, id, v) === undefined;
+    const mismatchesRoute = kind === OBJECT ? storedValue === null || typeof storedValue !== 'object' || Array.isArray(storedValue) : !Array.isArray(storedValue);
+    return mismatchesRoute && form.readAccepted[id](form, id, storedValue) === undefined;
   }
-  if (v === null && readEmptyItemPlaceholder(form, id, false) === null) return false;
-  return form.readAccepted[id](form, id, v) === undefined;
+  if (storedValue === null && readEmptyItemPlaceholder(form, id, false) === null) return false;
+  return form.readAccepted[id](form, id, storedValue) === undefined;
 }

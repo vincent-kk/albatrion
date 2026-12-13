@@ -15,10 +15,10 @@ export function markProduced(
   rootProduced: boolean,
 ): void {
   for (let id = 0; id < graph.count; id++) {
-    const k = graph.kind[id];
+    const occurrenceKind = graph.kind[id];
     const up = graph.parent[id];
     graph.produced.push(
-      (k === OBJECT || k === ARRAY) &&
+      (occurrenceKind === OBJECT || occurrenceKind === ARRAY) &&
         (read[id] || (up >= 0 ? graph.produced[up] : id === 0 && rootProduced)),
     );
   }

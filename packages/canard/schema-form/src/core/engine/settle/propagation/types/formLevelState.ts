@@ -94,7 +94,7 @@ export interface FormLevelState {
    * `refreshTwin` and emptied by `rebuildOutputs` when it drains the container; each emptied list is kept for the next
    * commit. Kind: operation scratch.
    */
-  readonly kids: number[][];
+  readonly childOccurrences: number[][];
   /** The slots whose stored source the current operation set, in order of first touch (cleared by the caller before each operation). Kind: operation scratch. */
   readonly sourceTouched: number[];
   /** The stored source of each touched slot at its first touch, parallel to `sourceTouched`. Kind: operation scratch. */

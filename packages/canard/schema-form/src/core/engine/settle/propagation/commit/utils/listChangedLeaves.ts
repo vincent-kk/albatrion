@@ -19,16 +19,16 @@ export function listChangedLeaves(
   count: number,
 ): number[] {
   const notify: number[] = [];
-  for (let i = 0; i < count; i++) {
-    const id = changed[i];
+  for (let index = 0; index < count; index++) {
+    const id = changed[index];
     if (form.kind[id] === OBJECT || form.kind[id] === ARRAY) continue;
     if (form.kind[id] === FLAG) notify.push(id);
     else if (!isSame(form.published[id], form.solved[id])) {
-      const v = form.solved[id];
+      const solvedValue = form.solved[id];
       if (
-        v !== null &&
-        typeof v === 'object' &&
-        isSameOutput(form.published[id], v)
+        solvedValue !== null &&
+        typeof solvedValue === 'object' &&
+        isSameOutput(form.published[id], solvedValue)
       )
         form.solved[id] = form.published[id];
       else notify.push(id);

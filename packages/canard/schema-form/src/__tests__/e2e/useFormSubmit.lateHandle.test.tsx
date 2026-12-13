@@ -14,8 +14,8 @@ afterEach(cleanup);
 
 const deferred = () => {
   let resolve!: () => void;
-  const promise = new Promise<void>((r) => {
-    resolve = r;
+  const promise = new Promise<void>((innerResolve) => {
+    resolve = innerResolve;
   });
   return { promise, resolve };
 };
@@ -64,7 +64,7 @@ it('useFormSubmit pending tracks the Form after it remounts with a new key', asy
   let bump!: () => void;
   const Host = () => {
     const [key, setKey] = useState(0);
-    bump = () => setKey((k) => k + 1);
+    bump = () => setKey((previousKey) => previousKey + 1);
     const { pending } = useFormSubmit(ref);
     return (
       <>

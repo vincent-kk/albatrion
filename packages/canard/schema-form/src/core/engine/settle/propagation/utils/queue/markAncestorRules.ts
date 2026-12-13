@@ -8,5 +8,5 @@ import { markRuleTouched } from './markRuleTouched';
  */
 export function markAncestorRules(form: Form, id: number): void {
   for (let at = id; at >= 0; at = form.parent[at])
-    if (form.tmpl[at].injectionRules?.has(form.local[at])) markRuleTouched(form, at);
+    if (form.template[at].injectionRules?.has(form.local[at])) markRuleTouched(form, at);
 }

@@ -9,8 +9,8 @@ import type { FillState } from '../../types/fillState';
  */
 export function popReadyDefault(state: FillState): number {
   while (state.ready.length) {
-    const v = popLowestRank(state.ready, state.order);
-    if (state.candidate[v] && state.count[state.group[v]] === 0) return v;
+    const equation = popLowestRank(state.ready, state.order);
+    if (state.candidate[equation] && state.count[state.group[equation]] === 0) return equation;
   }
   return -1;
 }

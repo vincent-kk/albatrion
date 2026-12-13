@@ -46,11 +46,11 @@ export const areContextsEqual = (left: unknown, right: unknown): boolean => {
       if (pairs.length === 64) {
         pairIndex = new Map();
         for (let index = 0; index < pairs.length; index += 2) {
-          const a = pairs[index];
-          const b = pairs[index + 1];
-          const rights = pairIndex.get(a);
-          if (rights) rights.add(b);
-          else pairIndex.set(a, new Set([b]));
+          const leftEntry = pairs[index];
+          const rightEntry = pairs[index + 1];
+          const rights = pairIndex.get(leftEntry);
+          if (rights) rights.add(rightEntry);
+          else pairIndex.set(leftEntry, new Set([rightEntry]));
         }
       }
     }
@@ -61,8 +61,8 @@ export const areContextsEqual = (left: unknown, right: unknown): boolean => {
         left.length !== right.length
       )
         return false;
-      for (let i = left.length - 1; i >= 0; i--)
-        if (left[i] !== right[i]) pending.push(left[i], right[i]);
+      for (let index = left.length - 1; index >= 0; index--)
+        if (left[index] !== right[index]) pending.push(left[index], right[index]);
       continue;
     }
     const prototype = Object.getPrototypeOf(left);
@@ -77,9 +77,9 @@ export const areContextsEqual = (left: unknown, right: unknown): boolean => {
       if (keys.length !== Object.keys(right).length) return false;
       for (const key of keys) {
         if (!Object.prototype.hasOwnProperty.call(right, key)) return false;
-        const a = Reflect.get(left, key);
-        const b = Reflect.get(right, key);
-        if (a !== b) pending.push(a, b);
+        const innerKey = Reflect.get(left, key);
+        const nextKey = Reflect.get(right, key);
+        if (innerKey !== nextKey) pending.push(innerKey, nextKey);
       }
       continue;
     }
@@ -119,9 +119,9 @@ export const areContextsEqual = (left: unknown, right: unknown): boolean => {
             pending.push(Reflect.get(left, slot), Reflect.get(right, slot));
         }
       } else if (tag === '[object Number]') {
-        const a = Number.prototype.valueOf.call(left),
-          b = Number.prototype.valueOf.call(right);
-        if (a !== b && (a === a || b === b)) return false;
+        const leftValue = Number.prototype.valueOf.call(left),
+          rightValue = Number.prototype.valueOf.call(right);
+        if (leftValue !== rightValue && (leftValue === leftValue || rightValue === rightValue)) return false;
       } else if (tag === '[object String]') {
         if (
           String.prototype.valueOf.call(left) !==

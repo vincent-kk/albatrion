@@ -16,7 +16,7 @@ export function readPath(form: Form, id: number): string {
     parts.push(
       form.kind[up] === ARRAY
         ? String(form.pos[form.slot[at]])
-        : form.tmpl[at].key[form.local[at]],
+        : form.template[at].key[form.local[at]],
     );
   }
   return parts.length

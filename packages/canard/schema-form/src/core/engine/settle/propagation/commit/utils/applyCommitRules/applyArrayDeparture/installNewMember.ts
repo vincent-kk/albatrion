@@ -18,6 +18,6 @@ export function installNewMember(form: Form, array: number, index: number, porti
   const item = map[0];
   const decisions = new Map<number, unknown>();
   installReached(form, item, portion, readGate ?? ((id) => readDepartureGate(form, item, id, decisions)), true, installNewMember);
-  activate(form, form.tmpl[item], map);
+  activate(form, form.template[item], map);
   return item;
 }

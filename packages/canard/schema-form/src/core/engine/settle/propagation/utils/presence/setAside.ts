@@ -27,14 +27,14 @@ export function setAside(
     form.markSource(form, at);
     form.stored[at] = undefined;
   }
-  const selected = form.tmpl[aside.entering].selections?.has(form.local[aside.entering]);
+  const selected = form.template[aside.entering].selections?.has(form.local[aside.entering]);
   if (form.kind[id] === ARRAY && selected) return setAsideItems(form, id, aside);
   if (form.kind[id] !== OBJECT) return;
-  const T = form.tmpl[id];
-  const m = form.inst[id];
-  const children = T.children[form.local[id]];
-  for (let i = 0; i < children.length; i++) {
-    const child = m[children[i]];
+  const template = form.template[id];
+  const instanceMap = form.instanceMap[id];
+  const children = template.children[form.local[id]];
+  for (let childIndex = 0; childIndex < children.length; childIndex++) {
+    const child = instanceMap[children[childIndex]];
     const slot = form.slot[child];
     aside.slots.push(slot);
     aside.sources.push(form.stored[slot]);

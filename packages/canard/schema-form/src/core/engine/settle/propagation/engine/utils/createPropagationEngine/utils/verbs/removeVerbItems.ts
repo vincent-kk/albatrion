@@ -39,7 +39,7 @@ export function removeVerbItems(state: EngineState, form: Form, array: number, k
   const departures: SettledOutcome['departures'][number][] = [];
   const refs = items.slice(from, count).map((item) => readRef(state, form, resolveLiveItem(form, item)));
   const removed = to - from;
-  for (let k = 0; k < removed; k++) listDepartures(state, form, refs[k], departures);
+  for (let innerIndex = 0; innerIndex < removed; innerIndex++) listDepartures(state, form, refs[innerIndex], departures);
   const surviving = refs.slice(removed);
   const moved: number[] = [];
   const relocations = listRelocations(state, surviving, moved);

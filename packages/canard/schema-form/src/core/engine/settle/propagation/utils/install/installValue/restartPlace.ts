@@ -10,19 +10,19 @@ import { relive } from '../../presence/relive';
  * @param form - The mounted form; retires and creates items and appends to `vacated`.
  * @param array - The array occurrence id.
  * @param list - The array's item list; its entry at `i` is replaced.
- * @param i - The vacated place, at or beyond the member count and below the prefix length.
+ * @param index - The vacated place, at or beyond the member count and below the prefix length.
  */
 export function restartPlace(
   form: Form,
   array: number,
   list: number[],
-  i: number,
+  index: number,
 ) {
-  const original = form.original[list[i]];
-  retireItem(form, list[i]);
-  list[i] = createItem(form, array, undefined, undefined, i);
-  form.original[list[i]] = original;
-  form.vacated.push(list[i]);
-  form.pos[list[i]] = i;
-  relive(form, list[i]);
+  const original = form.original[list[index]];
+  retireItem(form, list[index]);
+  list[index] = createItem(form, array, undefined, undefined, index);
+  form.original[list[index]] = original;
+  form.vacated.push(list[index]);
+  form.pos[list[index]] = index;
+  relive(form, list[index]);
 }

@@ -9,11 +9,11 @@ import type { ReactionPath } from '../../types/reactionLineage';
 export function compareReactionPaths(left: ReactionPath, right: ReactionPath): number {
   const length = Math.min(left.length, right.length);
   for (let index = 0; index < length; index++) {
-    const a = left[index];
-    const b = right[index];
-    if (a === b) continue;
-    if (typeof a !== typeof b) return typeof a === 'number' ? -1 : 1;
-    return a < b ? -1 : 1;
+    const leftStep = left[index];
+    const rightStep = right[index];
+    if (leftStep === rightStep) continue;
+    if (typeof leftStep !== typeof rightStep) return typeof leftStep === 'number' ? -1 : 1;
+    return leftStep < rightStep ? -1 : 1;
   }
   return left.length - right.length;
 }

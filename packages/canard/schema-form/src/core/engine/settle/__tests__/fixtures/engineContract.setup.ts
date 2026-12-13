@@ -36,9 +36,9 @@ export function isEqualReading(left: Reading, right: Reading): boolean {
   const keys = new Set([...Object.keys(left), ...Object.keys(right)]);
   keys.delete('segments');
   for (const key of keys) {
-    const a = (left as unknown as Record<string, unknown>)[key];
-    const b = (right as unknown as Record<string, unknown>)[key];
-    if (key === 'edge' || key === 'selections' || key === 'conflict' || key === 'typedEdge' ? a !== b : !isEqualValue(a, b)) return false;
+    const innerKey = (left as unknown as Record<string, unknown>)[key];
+    const nextKey = (right as unknown as Record<string, unknown>)[key];
+    if (key === 'edge' || key === 'selections' || key === 'conflict' || key === 'typedEdge' ? innerKey !== nextKey : !isEqualValue(innerKey, nextKey)) return false;
   }
   return true;
 }

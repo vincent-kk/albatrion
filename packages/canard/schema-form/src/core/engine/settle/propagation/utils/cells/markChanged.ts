@@ -15,7 +15,7 @@ export function markChanged(form: Form, id: number) {
   if (form.graph.hasContainerInjections) markAncestorRules(form, id);
   listChanged(form, id);
   // A produced container's output is decided at its rank; its readers see a change only if it differs.
-  if (form.tmpl[id].produced[form.local[id]]) {
+  if (form.template[id].produced[form.local[id]]) {
     enqueue(form, id);
     return;
   }
@@ -24,5 +24,5 @@ export function markChanged(form: Form, id: number) {
     form.changedAt[id] = form.revision;
   }
   const up = form.parent[id];
-  if (up >= 0 && form.tmpl[up].produced[form.local[up]]) enqueue(form, up);
+  if (up >= 0 && form.template[up].produced[form.local[up]]) enqueue(form, up);
 }

@@ -11,10 +11,10 @@ import type { Form } from '../../../../../types/form';
 export function pushGates(form: Form, stack: number[] | null, field: number, includeDefault = false): number[] | null {
   let id = field;
   while (id >= 0) {
-    const graph = form.tmpl[id];
+    const graph = form.template[id];
     const plan = graph.waitingGates?.get(form.local[id]);
     const gates = id === field && includeDefault ? plan?.withDefault : plan?.read;
-    const map = form.inst[id];
+    const map = form.instanceMap[id];
     if (gates) for (const gate of gates) (stack ??= []).push(map[gate]);
     if (!graph.hasOuterWaitingGates || form.parent[id] < 0) break;
     id = form.parent[map[0]];

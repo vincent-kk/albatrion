@@ -12,7 +12,7 @@ import { retireUnionItems } from './retireUnionItems';
  * @returns The route that receives the load.
  */
 export function prepareInitialRoute(form: Form, id: number, value: unknown): number {
-  const kind = readInstallKind(form.tmpl[id], form.local[id], value);
+  const kind = readInstallKind(form.template[id], form.local[id], value);
   if (form.kind[id] !== kind) {
     if (kind === OBJECT) retireUnionItems(form, id);
     setWorkingContainerRoute(form, id, kind);

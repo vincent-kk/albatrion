@@ -25,8 +25,8 @@ export function copyDeclaredInput(graph: Graph, local: number, value: unknown, p
   const copy: Record<string, unknown> = {};
   const { named, order } = layout;
   const keys = readDeclaredKeySnapshot(value, named, order);
-  for (let i = 0; i < keys.length; i++) {
-    const key = keys[i];
+  for (let keyIndex = 0; keyIndex < keys.length; keyIndex++) {
+    const key = keys[keyIndex];
     const read = value[key];
     const item = read !== null && typeof read === 'object'
       ? copyChild(graph, named.get(key)?.[0], read, path, merge)

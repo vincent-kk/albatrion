@@ -11,7 +11,7 @@ export function compareMergeKeys(left: MergeKey, right: MergeKey): number {
   return compareLists(left[0], right[0]) || compareLists(left[1], right[1]);
 }
 
-function compareLists(u: readonly number[], v: readonly number[]): number {
-  for (let i = 0; i < Math.min(u.length, v.length); i++) if (u[i] !== v[i]) return u[i] - v[i];
-  return u.length - v.length;
+function compareLists(left: readonly number[], right: readonly number[]): number {
+  for (let index = 0; index < Math.min(left.length, right.length); index++) if (left[index] !== right[index]) return left[index] - right[index];
+  return left.length - right.length;
 }

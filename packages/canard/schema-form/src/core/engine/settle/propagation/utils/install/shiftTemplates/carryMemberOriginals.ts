@@ -8,8 +8,8 @@ import type { Form } from '../../../types/form';
  * @param entering - Its occurrence under the destination template.
  */
 export function carryMemberOriginals(form: Form, previous: number, entering: number): void {
-  const old = form.tmpl[previous];
-  const next = form.tmpl[entering];
+  const old = form.template[previous];
+  const next = form.template[entering];
   const from = form.local[previous];
   const to = form.local[entering];
   if (old.ntype[from] !== next.ntype[to]) return;
@@ -20,8 +20,8 @@ export function carryMemberOriginals(form: Form, previous: number, entering: num
     const limit = Math.min(form.members[previous], form.members[entering]);
     for (let index = 0; index < limit; index++) carryMemberOriginals(form, before[index], after[index]);
   } else if (form.kind[entering] === OBJECT) {
-    const before = form.inst[previous];
-    const after = form.inst[entering];
+    const before = form.instanceMap[previous];
+    const after = form.instanceMap[entering];
     for (const child of next.children[to]) {
       const oldChild = old.childByKey[from]!.get(next.key[child])?.[0];
       if (oldChild !== undefined) carryMemberOriginals(form, before[oldChild], after[child]);

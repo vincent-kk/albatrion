@@ -10,6 +10,6 @@ import { readLayoutCoordinate } from './readLayoutCoordinate';
  */
 export function findLayoutTwin(form: Form, id: number, kind: number): number {
   if (form.kind[id] === kind) return id;
-  const choice = readLayoutCoordinate(form.tmpl[id], form.local[id], kind);
-  return choice < 0 ? -1 : form.inst[id][choice];
+  const choice = readLayoutCoordinate(form.template[id], form.local[id], kind);
+  return choice < 0 ? -1 : form.instanceMap[id][choice];
 }

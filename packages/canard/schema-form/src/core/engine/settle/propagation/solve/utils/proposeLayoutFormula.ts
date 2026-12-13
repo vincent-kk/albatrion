@@ -14,7 +14,7 @@ import { store } from './store';
  */
 export function proposeLayoutFormula(form: Form, id: number): void {
   if (!form.live[id]) return;
-  const graph = form.tmpl[id];
+  const graph = form.template[id];
   const coordinate = form.local[id];
   const consumed = graph.readConsumed![coordinate](form, id, graph, coordinate);
   if (!isStale(form, id, consumed)) return;

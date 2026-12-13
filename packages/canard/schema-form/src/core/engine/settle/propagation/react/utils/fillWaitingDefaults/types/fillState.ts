@@ -10,7 +10,7 @@ export interface FillState {
   /** Field -> its position in `fields`. Kind: rule state of the fill, held for the operation. */
   readonly at: Map<number, number>;
   /** The unfilled fields of P. Kind: rule state of the fill, held for the operation. */
-  readonly inP: Set<number>;
+  readonly unfilledFields: Set<number>;
   /** The fields each field of P waits on; no entry for a field that waits on none. Kind: rule state of the fill, held for the operation. */
   readonly direct: Map<number, readonly number[]>;
   /** The fields of P that wait on each field. Kind: rule state of the fill, held for the operation. */
@@ -24,7 +24,7 @@ export interface FillState {
   /** Per group: the end of its positions in `memberAt`; they start at the previous group's end (0 for group 0). Kind: rule state of the fill, held for the operation. */
   readonly memberEnd: Int32Array;
   /** Per group: the distinct other groups that wait on it by one edge; undefined while there is none. Kind: rule state of the fill, held for the operation. */
-  readonly pred: (number[] | undefined)[];
+  readonly predecessorGroups: (number[] | undefined)[];
   /** Per group: the number of its candidates. Kind: rule state of the fill, held for the operation. */
   readonly has: Int32Array;
   /** Per group: 1 when it holds a candidate or one of its direct successor groups is active. Kind: rule state of the fill, held for the operation. */

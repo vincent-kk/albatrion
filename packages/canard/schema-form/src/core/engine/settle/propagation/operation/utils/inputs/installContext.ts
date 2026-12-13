@@ -12,9 +12,9 @@ import { isDeepSame } from '../../../utils/values/isDeepSame';
 export function installContext(form: Form, context: Readonly<Record<string, unknown>>): void {
   const rev = form.revision;
   const slots = form.graph.contextSlots;
-  for (let i = 0; i < slots.length; i++) {
-    const slot = slots[i][1];
-    const value = context[slots[i][0]];
+  for (let slotIndex = 0; slotIndex < slots.length; slotIndex++) {
+    const slot = slots[slotIndex][1];
+    const value = context[slots[slotIndex][0]];
     // MODEL 63, 203: a context value compares structurally, so an equal new context object changes nothing.
     if (isDeepSame(form.solved[slot], value)) continue;
     journalWrite(form, form.stored, slot, form.stored[slot]);

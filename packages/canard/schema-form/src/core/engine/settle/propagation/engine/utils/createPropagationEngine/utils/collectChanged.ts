@@ -14,20 +14,20 @@ import { isSame } from '../../../../utils/values/isSame';
 export function collectChanged(form: Form): Set<number> {
   const seen = new Set(form.readingCandidates);
   for (const at of form.lastNotify) {
-    const id = form.kind[at] === FLAG ? form.inst[at][form.tmpl[at].owner[form.local[at]]] : at;
+    const id = form.kind[at] === FLAG ? form.instanceMap[at][form.template[at].owner[form.local[at]]] : at;
     if (isField(form.kind[id])) seen.add(id);
   }
   const touched = form.sourceTouched;
-  for (let i = 0; i < touched.length; i++) {
-    const slot = touched[i];
-    const before = form.sourceBefore[i];
+  for (let touchedIndex = 0; touchedIndex < touched.length; touchedIndex++) {
+    const slot = touched[touchedIndex];
+    const before = form.sourceBefore[touchedIndex];
     const now = form.stored[slot];
     if (!isSame(now, before) && isField(form.kind[slot])) seen.add(slot);
   }
   if (!form.graph.contractGates) return seen;
   const readings = new Set<number>();
   for (const id of seen) {
-    const live = form.tmpl[id].selections?.has(form.local[id]) ? findLiveTwin(form, id) : id;
+    const live = form.template[id].selections?.has(form.local[id]) ? findLiveTwin(form, id) : id;
     readings.add(live < 0 ? id : live);
   }
   return readings;

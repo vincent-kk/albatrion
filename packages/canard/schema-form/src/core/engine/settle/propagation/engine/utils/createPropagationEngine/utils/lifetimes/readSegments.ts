@@ -15,8 +15,8 @@ import { readTypedPath } from '../../../../../utils/address/readTypedPath';
  */
 export function readSegments(state: EngineState, form: Form, id: number): readonly (string | number)[] {
   const own = readFacts(state, form, id).segments;
-  if (form.tmpl[id] === form.graph) return own;
-  const root = form.inst[id][0];
+  if (form.template[id] === form.graph) return own;
+  const root = form.instanceMap[id][0];
   const array = form.parent[root];
   if (form.kind[array] !== ARRAY) return readTypedPath(form, id);
   return [...readSegments(state, form, array), form.pos[root], ...own];

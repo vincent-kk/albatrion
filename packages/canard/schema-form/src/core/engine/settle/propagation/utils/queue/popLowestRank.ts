@@ -11,13 +11,13 @@ export function popLowestRank(heap: number[], rank: ArrayLike<number>): number {
   if (heap.length) {
     let at = 0;
     for (;;) {
-      const l = 2 * at + 1;
-      if (l >= heap.length) break;
-      const c =
-        l + 1 < heap.length && rank[heap[l + 1]] < rank[heap[l]] ? l + 1 : l;
-      if (rank[heap[c]] >= rank[last]) break;
-      heap[at] = heap[c];
-      at = c;
+      const leftChild = 2 * at + 1;
+      if (leftChild >= heap.length) break;
+      const childIndex =
+        leftChild + 1 < heap.length && rank[heap[leftChild + 1]] < rank[heap[leftChild]] ? leftChild + 1 : leftChild;
+      if (rank[heap[childIndex]] >= rank[last]) break;
+      heap[at] = heap[childIndex];
+      at = childIndex;
     }
     heap[at] = last;
   }

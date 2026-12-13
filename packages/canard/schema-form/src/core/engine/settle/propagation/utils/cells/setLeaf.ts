@@ -21,7 +21,7 @@ export function setLeaf(form: Form, id: number, value: unknown) {
   const quiet = isSameFact(readView(form, id, form.solved[id]), readView(form, id, value));
   journalWrite(form, form.solved, id, form.solved[id]);
   form.solved[id] = value;
-  const template = form.tmpl[id];
+  const template = form.template[id];
   const local = form.local[id];
   if (template.injectionRules?.has(local)) markRuleTouched(form, id);
   if (quiet) {

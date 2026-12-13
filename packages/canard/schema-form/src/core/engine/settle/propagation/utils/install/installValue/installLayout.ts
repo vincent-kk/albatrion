@@ -16,7 +16,7 @@ import { installObjectValue } from './installObjectValue';
 export function installLayout(form: Form, id: number, value: unknown, whole: boolean): void {
   const current = form.kind[id];
   if (current !== LEAF && form.injections?.installingLayout && deferCalculatedPortion(form, id, value)) return;
-  const graph = form.tmpl[id];
+  const graph = form.template[id];
   const local = form.local[id];
   const hasSelection = form.selectionAt[id] !== undefined;
   if (value !== undefined) form.supplied.add(form.slot[id]);

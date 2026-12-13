@@ -17,8 +17,8 @@ describe('createDynamicFunction', () => {
       const pathManager = getPathManager();
       try {
         createDynamicFunction(pathManager, 'myField', '{ invalid syntax }}}');
-      } catch (e: any) {
-        expect(e.message).toContain('myField');
+      } catch (caughtError: any) {
+        expect(caughtError.message).toContain('myField');
       }
     });
 
@@ -26,8 +26,8 @@ describe('createDynamicFunction', () => {
       const pathManager = getPathManager();
       try {
         createDynamicFunction(pathManager, 'test', 'const const = 1');
-      } catch (e: any) {
-        expect(e.message).toContain('const const = 1');
+      } catch (caughtError: any) {
+        expect(caughtError.message).toContain('const const = 1');
       }
     });
   });

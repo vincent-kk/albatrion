@@ -12,11 +12,11 @@ import type { FillState } from '../types/fillState';
  */
 export function countWaitingPrecedence(form: Form, state: FillState, pick: number, instrument: Instrument): void {
   const { fields, candidate } = state;
-  for (let v = 0; v < fields.length; v++)
+  for (let fieldIndex = 0; fieldIndex < fields.length; fieldIndex++)
     if (
-      candidate[v] &&
-      v !== pick &&
-      compareMergeOrder(form, fields[v], fields[pick]) < 0
+      candidate[fieldIndex] &&
+      fieldIndex !== pick &&
+      compareMergeOrder(form, fields[fieldIndex], fields[pick]) < 0
     )
       instrument.waited++;
 }

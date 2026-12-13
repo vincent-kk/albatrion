@@ -14,8 +14,8 @@ export function collectGateFailureReports(state: EngineState): Extract<Report, {
   if (!form || !failures?.size) return [];
   const byOwner = new Map<number, number[]>();
   for (const gate of failures.keys()) {
-    const graph = form.tmpl[gate];
-    const owner = form.inst[gate][graph.owner[form.local[gate]]];
+    const graph = form.template[gate];
+    const owner = form.instanceMap[gate][graph.owner[form.local[gate]]];
     const list = byOwner.get(owner) ?? [];
     list.push(gate);
     byOwner.set(owner, list);

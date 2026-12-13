@@ -29,8 +29,8 @@ export function followInjectionPath(form: Form, names: readonly string[], altern
     if (occurrence !== undefined) {
       if (typeof coordinate === 'number') occurrence = form.items[occurrence]?.[coordinate];
       else {
-        const child = form.tmpl[occurrence].childByKey[form.local[occurrence]]?.get(coordinate)?.[0];
-        occurrence = child === undefined ? undefined : form.inst[occurrence][child];
+        const child = form.template[occurrence].childByKey[form.local[occurrence]]?.get(coordinate)?.[0];
+        occurrence = child === undefined ? undefined : form.instanceMap[occurrence][child];
       }
     }
     path.push(coordinate);

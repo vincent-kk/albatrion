@@ -40,19 +40,19 @@ export function resolveRead(
     return owner === unit ? at : bindOuterRead(unit, owner, at, true);
   if ('climbSteps' in read) [owner, at] = climb(unit, read.climbSteps, host);
   const steps = read.steps;
-  for (let i = 0; i < steps.length; i++) {
-    const step = steps[i];
+  for (let stepIndex = 0; stepIndex < steps.length; stepIndex++) {
+    const step = steps[stepIndex];
     if (at < 0) return 'dependency';
     if (
       !readGate &&
       owner.graph.propertyRegions?.has(at) &&
-      readDeclaredLeaf(owner.graph, at, steps.slice(i))
+      readDeclaredLeaf(owner.graph, at, steps.slice(stepIndex))
     )
       return bindRecursiveRead(unit.graph, { host, read });
     // A step at an array is a position (`FormInput` may spell it as a string, as describeBlueprint does).
     const [parent, child] = readLayoutStep(owner.graph, at, step);
     if (parent >= 0 && owner.graph.kind[parent] === ARRAY)
-      return resolvePosition(unit, owner, parent, steps, i);
+      return resolvePosition(unit, owner, parent, steps, stepIndex);
     at = child;
   }
   if (at >= 0 && readGate) at = owner.graph.ownGate[at];
@@ -70,7 +70,7 @@ function climb(
   host: number,
 ): [CompileUnit, number] {
   let at = host;
-  for (let i = 0; i < steps && at >= 0; i++)
+  for (let index = 0; index < steps && at >= 0; index++)
     [owner, at] =
       owner.graph.parent[at] < 0 && owner.parent
         ? [owner.parent, owner.array]

@@ -12,7 +12,7 @@ export function resolveGateHost(
   field: number,
   steps: number,
 ): [CompileUnit, number] | undefined {
-  for (let i = 0; i < steps; i++) {
+  for (let index = 0; index < steps; index++) {
     const parent = unit.graph.parent[field];
     if (parent >= 0) field = parent;
     else if (unit.parent) [unit, field] = [unit.parent, unit.array];

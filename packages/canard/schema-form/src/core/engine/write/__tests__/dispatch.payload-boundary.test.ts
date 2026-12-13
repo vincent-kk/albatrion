@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { createTestValidator } from '@/schema-form/core/__tests__/fixtures/createTestValidator';
 import { createDispatchTree } from '@/schema-form/core/engine/__tests__/fixtures/createDispatchTree';
 import type { DispatchTestNode } from '@/schema-form/core/engine/__tests__/fixtures/createDispatchTree';
-import { FieldNodeEventType as E } from '@/schema-form/core/engine/record';
+import { FieldNodeEventType } from '@/schema-form/core/engine/record';
 import type { FieldNodeDelivery } from '@/schema-form/core/engine/record';
 import { writeSettlementFixture as writeFieldNode } from '../../__tests__/fixtures/writeSettlementFixture';
 import {
@@ -29,7 +29,7 @@ const commit = (node: DispatchTestNode, value: unknown) =>
   );
 
 /** Observe the public value payload without depending on pending envelope layout. */
-const value = (event: FieldNodeDelivery) => event.payload?.[E.UpdateValue];
+const value = (event: FieldNodeDelivery) => event.payload?.[FieldNodeEventType.UpdateValue];
 
 // Regression characterization: the same assertions run against the archived baseline.
 describe('payload boundary differential characterization', () => {
@@ -69,19 +69,19 @@ describe('payload boundary differential characterization', () => {
   it('02 merges two committed values into one wave without merging revisions', () => {
     const { root, runtime } = createDispatchTree({ type: 'string' });
     dispatchSetValue(root, 'A');
-    const revision = readFieldNodeRevision(root, E.UpdateValue);
+    const revision = readFieldNodeRevision(root, FieldNodeEventType.UpdateValue);
     const number = runtime.commitNumber ?? 0;
     const events: FieldNodeDelivery[] = [];
     subscribeFieldNode(root, (event) => events.push(event));
     commit(root, 'B');
     commit(root, 'C');
-    expect(readFieldNodeRevision(root, E.UpdateValue)).toBe(revision + 2);
+    expect(readFieldNodeRevision(root, FieldNodeEventType.UpdateValue)).toBe(revision + 2);
     expect(runtime.commitNumber).toBe(number + 2);
     expect(events).toHaveLength(0);
     runDeliveryWaves(root);
     expect(events).toHaveLength(1);
     expect(value(events[0])).toEqual({ previous: 'A', current: 'C' });
-    expect(events[0].options?.[E.UpdateValue]).toEqual({
+    expect(events[0].options?.[FieldNodeEventType.UpdateValue]).toEqual({
       source: FieldNodeWriteKind.CallerReplace,
     });
   });
@@ -95,7 +95,7 @@ describe('payload boundary differential characterization', () => {
     commit(root, 'A');
     runDeliveryWaves(root);
     expect(events).toHaveLength(1);
-    expect(events[0].type & E.UpdateValue).toBe(E.UpdateValue);
+    expect(events[0].type & FieldNodeEventType.UpdateValue).toBe(FieldNodeEventType.UpdateValue);
     expect(value(events[0])).toEqual({ previous: 'A', current: 'A' });
   });
 
@@ -130,26 +130,26 @@ describe('payload boundary differential characterization', () => {
   it('05 advances only committed bits independently of subscriptions', () => {
     const { root } = createDispatchTree({ type: 'string' });
     dispatchSetValue(root, 'A');
-    const valueRevision = readFieldNodeRevision(root, E.UpdateValue);
-    const stateRevision = readFieldNodeRevision(root, E.UpdateState);
-    const pathRevision = readFieldNodeRevision(root, E.UpdatePath);
+    const valueRevision = readFieldNodeRevision(root, FieldNodeEventType.UpdateValue);
+    const stateRevision = readFieldNodeRevision(root, FieldNodeEventType.UpdateState);
+    const pathRevision = readFieldNodeRevision(root, FieldNodeEventType.UpdatePath);
     const ledger = root.__revisionLedger__;
     dispatchSetValue(root, 'B');
-    expect(readFieldNodeRevision(root, E.UpdateValue)).toBe(valueRevision + 1);
-    expect(readFieldNodeRevision(root, E.UpdateState)).toBe(stateRevision);
-    expect(readFieldNodeRevision(root, E.UpdatePath)).toBe(pathRevision);
-    for (let bit = 1; bit <= E.UpdateDiagnostics; bit <<= 1)
-      expect(root.__revisionLedger__[bit] ?? 0, E[bit]).toBe(
+    expect(readFieldNodeRevision(root, FieldNodeEventType.UpdateValue)).toBe(valueRevision + 1);
+    expect(readFieldNodeRevision(root, FieldNodeEventType.UpdateState)).toBe(stateRevision);
+    expect(readFieldNodeRevision(root, FieldNodeEventType.UpdatePath)).toBe(pathRevision);
+    for (let bit = 1; bit <= FieldNodeEventType.UpdateDiagnostics; bit <<= 1)
+      expect(root.__revisionLedger__[bit] ?? 0, FieldNodeEventType[bit]).toBe(
         (ledger[bit] ?? 0) +
-          (bit === E.UpdateValue || bit === E.RequestRefresh ? 1 : 0),
+          (bit === FieldNodeEventType.UpdateValue || bit === FieldNodeEventType.RequestRefresh ? 1 : 0),
       );
     const subscribedLedger = root.__revisionLedger__;
     subscribeFieldNode(root, () => {});
     dispatchSetValue(root, 'C');
-    for (let bit = 1; bit <= E.UpdateDiagnostics; bit <<= 1)
-      expect(root.__revisionLedger__[bit] ?? 0, E[bit]).toBe(
+    for (let bit = 1; bit <= FieldNodeEventType.UpdateDiagnostics; bit <<= 1)
+      expect(root.__revisionLedger__[bit] ?? 0, FieldNodeEventType[bit]).toBe(
         (subscribedLedger[bit] ?? 0) +
-          (bit === E.UpdateValue || bit === E.RequestRefresh ? 1 : 0),
+          (bit === FieldNodeEventType.UpdateValue || bit === FieldNodeEventType.RequestRefresh ? 1 : 0),
       );
 
     const array = createDispatchTree({
@@ -161,11 +161,11 @@ describe('payload boundary differential characterization', () => {
     const pathEvents: FieldNodeDelivery[] = [];
     subscribeFieldNode(item, (event) => pathEvents.push(event));
     dispatchRemove(array, 0);
-    expect(pathEvents[0].payload?.[E.UpdatePath]).toEqual({
+    expect(pathEvents[0].payload?.[FieldNodeEventType.UpdatePath]).toEqual({
       previous: '/1',
       current: '/0',
     });
-    expect(Object.isFrozen(pathEvents[0].payload?.[E.UpdatePath])).toBe(true);
+    expect(Object.isFrozen(pathEvents[0].payload?.[FieldNodeEventType.UpdatePath])).toBe(true);
   });
 
   it('06 preserves previous/current value references and shares one event among listeners', () => {
@@ -241,7 +241,7 @@ describe('payload boundary differential characterization', () => {
     const events: FieldNodeDelivery[] = [];
     subscribeFieldNode(child, (event) => events.push(event));
     dispatchSetValue(getDispatchChild(conditional, 'enabled'), true);
-    const payload = events[0].payload?.[E.UpdateJsonSchema];
+    const payload = events[0].payload?.[FieldNodeEventType.UpdateJsonSchema];
     expect(payload).toEqual({ previous, current: child.__schema__.schema });
     expect(Object.isFrozen(payload)).toBe(true);
   });
@@ -253,16 +253,16 @@ describe('payload boundary differential characterization', () => {
     const failure = new Error('listener');
     runtime.onStateChange = () => seen.push('state-complete');
     subscribeFieldNode(root, (event) => {
-      if (event.type & E.UpdateValue) {
+      if (event.type & FieldNodeEventType.UpdateValue) {
         seen.push('value');
         dispatchSetState(root, { edited: true });
         throw failure;
       }
-      if (event.type & E.UpdateState) seen.push('state');
-      if (event.type & E.UpdateGlobalState) seen.push('global');
+      if (event.type & FieldNodeEventType.UpdateState) seen.push('state');
+      if (event.type & FieldNodeEventType.UpdateGlobalState) seen.push('global');
     });
     subscribeFieldNode(root, (event) => {
-      if (event.type & E.UpdateValue) seen.push('second-value');
+      if (event.type & FieldNodeEventType.UpdateValue) seen.push('second-value');
     });
     expect(() => dispatchSetValue(root, 'B')).toThrow(failure);
     expect(seen).toEqual([
@@ -278,12 +278,12 @@ describe('payload boundary differential characterization', () => {
   it('09 detects the read/subscribe gap without replay or baseline overwrite', () => {
     const { root } = createDispatchTree({ type: 'string' });
     dispatchSetValue(root, 'A');
-    const before = readFieldNodeRevision(root, E.UpdateValue);
+    const before = readFieldNodeRevision(root, FieldNodeEventType.UpdateValue);
     commit(root, 'B');
     const events: FieldNodeDelivery[] = [];
     subscribeFieldNode(root, (event) => events.push(event));
     expect(events).toHaveLength(0);
-    expect(readFieldNodeRevision(root, E.UpdateValue)).toBe(before + 1);
+    expect(readFieldNodeRevision(root, FieldNodeEventType.UpdateValue)).toBe(before + 1);
     runDeliveryWaves(root);
     expect(value(events[0])).toEqual({ previous: 'A', current: 'B' });
   });

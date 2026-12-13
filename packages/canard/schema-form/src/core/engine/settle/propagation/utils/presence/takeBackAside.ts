@@ -12,11 +12,11 @@ import { journalCall } from '../journal/journalCall';
  * @param at - an address slot.
  */
 export function takeBackAside(form: Form, at: number) {
-  for (let k = form.asides.length - 1; k >= 0; k--) {
-    const aside = form.asides[k];
+  for (let index = form.asides.length - 1; index >= 0; index--) {
+    const aside = form.asides[index];
     if (aside.at !== at) continue;
     restoreAside(form, aside, false);
-    form.asides.splice(k, 1);
-    journalCall(form, ASIDE, () => form.asides.splice(k, 0, aside));
+    form.asides.splice(index, 1);
+    journalCall(form, ASIDE, () => form.asides.splice(index, 0, aside));
   }
 }

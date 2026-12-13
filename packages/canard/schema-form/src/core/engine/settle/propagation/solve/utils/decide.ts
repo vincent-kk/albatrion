@@ -9,21 +9,21 @@ import { journalWrite } from '../../utils/journal/journalWrite';
  * change relives the fields it gates at once, since their layout follows the decision (MODEL Selection).
  * Journals `solved` and `changedAt` and stamps `changedAt` with the current revision.
  * @param form - The mounted form.
- * @param d - A flag or gate occurrence.
+ * @param occurrence - A flag or gate occurrence.
  * @param result - The decision just computed.
  * @returns Whether the decision changed.
  */
-export function decide(form: Form, d: number, result: boolean): boolean {
-  if (result === form.solved[d]) return false;
-  journalWrite(form, form.solved, d, form.solved[d]);
-  journalWrite(form, form.changedAt, d, form.changedAt[d]);
-  form.solved[d] = result;
-  form.changedAt[d] = form.revision;
-  if (form.kind[d] === FLAG) markChanged(form, d);
+export function decide(form: Form, occurrence: number, result: boolean): boolean {
+  if (result === form.solved[occurrence]) return false;
+  journalWrite(form, form.solved, occurrence, form.solved[occurrence]);
+  journalWrite(form, form.changedAt, occurrence, form.changedAt[occurrence]);
+  form.solved[occurrence] = result;
+  form.changedAt[occurrence] = form.revision;
+  if (form.kind[occurrence] === FLAG) markChanged(form, occurrence);
   else {
-    const T = form.tmpl[d];
-    const m = form.inst[d];
-    for (const field of T.gated[form.local[d]]) relive(form, m[field]);
+    const template = form.template[occurrence];
+    const instanceMap = form.instanceMap[occurrence];
+    for (const field of template.gated[form.local[occurrence]]) relive(form, instanceMap[field]);
   }
   return true;
 }

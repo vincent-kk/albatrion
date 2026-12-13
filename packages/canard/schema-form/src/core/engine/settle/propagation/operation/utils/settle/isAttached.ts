@@ -10,14 +10,14 @@ import { findLiveChild } from '../../../utils/address/findLiveChild';
  */
 export function isAttached(form: Form, id: number): boolean {
   for (
-    let r = form.inst[id][0];
-    form.parent[r] >= 0;
-    r = form.inst[form.parent[r]][0]
+    let instanceMap = form.instanceMap[id][0];
+    form.parent[instanceMap] >= 0;
+    instanceMap = form.instanceMap[form.parent[instanceMap]][0]
   ) {
-    const parent = form.parent[r];
+    const parent = form.parent[instanceMap];
     if (form.kind[parent] === ARRAY) {
-      if (form.items[parent]?.[form.pos[r]] !== r) return false;
-    } else if (findLiveChild(form, parent, form.tmpl[r].key[0]) !== r) return false;
+      if (form.items[parent]?.[form.pos[instanceMap]] !== instanceMap) return false;
+    } else if (findLiveChild(form, parent, form.template[instanceMap].key[0]) !== instanceMap) return false;
   }
   return true;
 }

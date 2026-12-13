@@ -30,8 +30,8 @@ describe('createDynamicFunction', () => {
 
     it('should create a function for valid expression', () => {
       const pathManager = getPathManager();
-      const fn = createDynamicFunction(pathManager, 'test', 'true');
-      expect(fn).toBeInstanceOf(Function);
+      const dynamicFunction = createDynamicFunction(pathManager, 'test', 'true');
+      expect(dynamicFunction).toBeInstanceOf(Function);
     });
   });
 });

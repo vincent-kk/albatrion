@@ -13,7 +13,7 @@ import type { Form } from '../../types/form';
 export function readEmptyItemPlaceholder(form: Form, id: number, memberOnly = true): null | undefined {
   const up = form.parent[id];
   if (up < 0 || form.kind[up] !== ARRAY) return undefined;
-  const graph = form.tmpl[id];
+  const graph = form.template[id];
   const local = form.local[id];
   const accept = graph.selections?.has(local) ? readSelection(form, id)?.accept : undefined;
   if ((accept ?? graph.accept[local]) & (K_NULL | K_OBJECT | K_ARRAY)) return undefined;

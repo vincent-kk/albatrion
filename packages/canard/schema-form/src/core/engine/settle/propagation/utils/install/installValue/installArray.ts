@@ -20,10 +20,10 @@ import { restartPlace } from './restartPlace';
  * @param whole - Whether the item installations supply complete sources.
  */
 export function installArray(form: Form, id: number, value: unknown, whole: boolean): void {
-  const T = form.tmpl[id];
-  const l = form.local[id];
+  const template = form.template[id];
+  const localIndex = form.local[id];
   const at = form.slot[id];
-  if (T.template[l] === null) {
+  if (template.template[localIndex] === null) {
     setStored(form, at, value);
     markChanged(form, id);
     return;
@@ -44,11 +44,11 @@ export function installArray(form: Form, id: number, value: unknown, whole: bool
   const extent = old !== next.length || list.length !== places;
   setMembers(form, id, next.length);
   while (list.length > places) retireItem(form, list.pop()!);
-  for (let i = 0; i < list.length; i++)
-    if (i < next.length || i >= old) {
-      const child = resolveLiveItem(form, list[i]);
-      form.installValue[child](form, child, next[i], whole);
-    } else restartPlace(form, id, list, i);
+  for (let listIndex = 0; listIndex < list.length; listIndex++)
+    if (listIndex < next.length || listIndex >= old) {
+      const child = resolveLiveItem(form, list[listIndex]);
+      form.installValue[child](form, child, next[listIndex], whole);
+    } else restartPlace(form, id, list, listIndex);
   appendItems(form, id, list, next, places);
   notifyItems(form, id, 0, Math.max(before.length, list.length), before);
   if (extent || hadNullSource !== hasNullContainerSource(form, id)) markChanged(form, id);

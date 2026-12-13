@@ -13,7 +13,7 @@ export function readAddress(form: Form, segments: readonly (string | number)[]):
       if (at >= 0) at = resolveLiveItem(form, at);
     }
     else {
-      const child = form.inst[at][form.tmpl[at].childByKey[form.local[at]]?.get(String(step))?.[0] ?? -1] ?? -1;
+      const child = form.instanceMap[at][form.template[at].childByKey[form.local[at]]?.get(String(step))?.[0] ?? -1] ?? -1;
       const live = child >= 0 ? findLiveTwin(form, child) : -1;
       at = live < 0 ? child : live;
     }

@@ -9,7 +9,7 @@ import { readItemTemplate } from './readItemTemplate';
  * @param form - The mounted form; allocates the instance and writes its `pos`.
  * @param array - An array occurrence id whose item template exists at `position`.
  * @param position - The index the item will take in the array.
- * @returns The instance map of the new item; its root is entry 0 and its template is `form.tmpl` of the root.
+ * @returns The instance map of the new item; its root is entry 0 and its template is `form.template` of the root.
  */
 export function instantiateItem(
   form: Form,
@@ -19,7 +19,7 @@ export function instantiateItem(
   const map = instantiate(
     form,
     readItemTemplate(form, array, position),
-    form.inst[array],
+    form.instanceMap[array],
     array,
     form.depth[array] + 1,
   );

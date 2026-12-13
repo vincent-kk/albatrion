@@ -136,30 +136,30 @@ it('lets a selected property overlay with a terminal statement decide over an ab
     [overlay('./a', { options: { terminal: true } })],
   );
   const calls: boolean[] = [];
-  for (const a of [false, true]) {
+  for (const enabled of [false, true]) {
     const result = step(schema, undefined, {
       kind: 'load',
-      value: { a, b: false, p: rawObject },
+      value: { a: enabled, b: false, p: rawObject },
       context: {
         admitChild: () => {
-          calls.push(a);
+          calls.push(enabled);
           return true;
         },
       },
     });
-    const value = a ? rawObject : composedObject;
+    const value = enabled ? rawObject : composedObject;
     expectField(
       result,
       '/p',
       {
-        strategy: a ? 'terminal' : 'branch',
+        strategy: enabled ? 'terminal' : 'branch',
         nodeType: 'object',
         value,
         output: value,
       },
-      a ? {} : { x: 2 },
+      enabled ? {} : { x: 2 },
     );
-    expect(result.readings.get('')?.output).toEqual({ a, b: false, p: value });
+    expect(result.readings.get('')?.output).toEqual({ a: enabled, b: false, p: value });
   }
   expect(calls).toContain(false);
   expect(calls).not.toContain(true);
@@ -228,7 +228,7 @@ it('combines explicit and editor statements in either order and lets an explicit
       expectNamed(
         named(
           undefined,
-          pair.map((p) => overlay('./a', p)),
+          pair.map((member) => overlay('./a', member)),
         ),
         true,
         false,

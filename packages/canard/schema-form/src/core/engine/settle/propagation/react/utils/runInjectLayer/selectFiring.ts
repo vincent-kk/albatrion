@@ -14,8 +14,8 @@ import { sortIndicesByMergeOrder } from '../sortIndicesByMergeOrder';
 export function selectFiring(form: Form, published: (id: number) => unknown): number[] {
   const touched = [...new Set(form.ruleTouched)];
   const firing: number[] = [];
-  for (const i of sortIndicesByMergeOrder(form, touched)) {
-    const id = touched[i];
+  for (const mergeIndex of sortIndicesByMergeOrder(form, touched)) {
+    const id = touched[mergeIndex];
     const value = published(id);
     if (
       form.live[id] &&

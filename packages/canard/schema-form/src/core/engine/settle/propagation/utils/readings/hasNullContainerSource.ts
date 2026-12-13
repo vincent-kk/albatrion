@@ -8,5 +8,5 @@ import type { Form } from '../../types/form';
  * @returns Whether the field is a container with an accepted null source.
  */
 export function hasNullContainerSource(form: Form, id: number): boolean {
-  return form.stored[form.slot[id]] === null && acceptsNullContainer(form.tmpl[id], form.local[id]);
+  return form.stored[form.slot[id]] === null && acceptsNullContainer(form.template[id], form.local[id]);
 }

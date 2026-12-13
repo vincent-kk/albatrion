@@ -13,7 +13,7 @@ import { markRuleTouched } from '../../../../utils/queue/markRuleTouched';
  * @param value - Its current local value.
  */
 export function markProjectionInterval(form: Form, id: number, previous: unknown, value: unknown): void {
-  if (!form.tmpl[id].trimmedOutputs?.has(form.local[id]) || form.kind[id] !== ARRAY || !Array.isArray(previous) || !Array.isArray(value)) return;
+  if (!form.template[id].trimmedOutputs?.has(form.local[id]) || form.kind[id] !== ARRAY || !Array.isArray(previous) || !Array.isArray(value)) return;
   const before = omitTrailingEmptyArray(previous).length;
   const after = omitTrailingEmptyArray(value).length;
   const items = form.items[id]!;
@@ -25,10 +25,10 @@ export function markProjectionInterval(form: Form, id: number, previous: unknown
 
 /** Reach handlers only through live subtrees that can contain a subscription. */
 function markProjectedRules(form: Form, id: number): void {
-  const graph = form.tmpl[id];
+  const graph = form.template[id];
   const local = form.local[id];
   if (!form.live[id] || !graph.injectionReach?.has(local)) return;
   if (graph.injectionRules?.has(local)) markRuleTouched(form, id);
   if (form.kind[id] === ARRAY) for (const child of form.items[id]!) markProjectedRules(form, child);
-  else for (const child of graph.children[local]) markProjectedRules(form, form.inst[id][child]);
+  else for (const child of graph.children[local]) markProjectedRules(form, form.instanceMap[id][child]);
 }

@@ -10,21 +10,21 @@ import { setCandidate } from './readiness/setCandidate';
  * Removes a filled field from P by contraction: each edge into it is replaced by the members first met through it,
  * which keeps reachability among the remaining fields, so the groups and the group graph stay as built.
  * @param form - The mounted form; read for the search through the field.
- * @param state - The fill's state; the field's flag, `inP`, `direct` and `into` change.
- * @param v - The filled field's position.
+ * @param state - The fill's state; the field's flag, `unfilledFields`, `direct` and `into` change.
+ * @param position - The filled field's position.
  */
-export function removeFilled(form: Form, state: FillState, v: number) {
-  const { inP, direct, into } = state;
-  const id = state.fields[v];
-  setCandidate(state, v, false);
-  inP.delete(id);
+export function removeFilled(form: Form, state: FillState, position: number) {
+  const { unfilledFields, direct, into } = state;
+  const id = state.fields[position];
+  setCandidate(state, position, false);
+  unfilledFields.delete(id);
   const predecessors = into.get(id);
-  const through = predecessors?.size ? reachMembers(form, inP, collectGateStart(form, id, false), id) : EMPTY_LIST;
-  for (const p of predecessors ?? EMPTY_LIST) {
-    if (!inP.has(p)) continue;
-    const next = (direct.get(p) ?? EMPTY_LIST).filter((q) => q !== id);
-    for (const r of through) if (r !== p && !next.includes(r)) next.push(r);
-    linkWaits(direct, into, p, next);
+  const through = predecessors?.size ? reachMembers(form, unfilledFields, collectGateStart(form, id, false), id) : EMPTY_LIST;
+  for (const predecessor of predecessors ?? EMPTY_LIST) {
+    if (!unfilledFields.has(predecessor)) continue;
+    const next = (direct.get(predecessor) ?? EMPTY_LIST).filter((waitedField) => waitedField !== id);
+    for (const dependency of through) if (dependency !== predecessor && !next.includes(dependency)) next.push(dependency);
+    linkWaits(direct, into, predecessor, next);
   }
   into.delete(id);
   direct.delete(id);

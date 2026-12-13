@@ -33,7 +33,7 @@ export function summarizeProbe(
   const rejections: { form: string; reason: string }[] = [];
   const observations: Observation[] = [];
   let operations = 0;
-  let maxEvaluations = { count: 0, declaration: '', operation: 0, form: '' };
+  let maximumEvaluations = { count: 0, declaration: '', operation: 0, form: '' };
   try {
     for (const form of forms) {
       const run = runForm(form, spies, reportBoundary);
@@ -50,8 +50,8 @@ export function summarizeProbe(
         });
       for (const [operation, { evaluations }] of run.work.entries()) {
         for (const [declaration, count] of Object.entries(evaluations))
-          if (count > maxEvaluations.count)
-            maxEvaluations = { count, declaration, operation, form: form.name };
+          if (count > maximumEvaluations.count)
+            maximumEvaluations = { count, declaration, operation, form: form.name };
       }
     }
   } finally {
@@ -99,7 +99,7 @@ export function summarizeProbe(
     histogram,
     byClass,
     outside,
-    maxEvaluations,
+    maxEvaluations: maximumEvaluations,
     engineDefects,
     decided: deliberateClasses.reduce(
       (total, name) => total + (byClass[name] ?? 0),

@@ -62,7 +62,7 @@ describe('validation issue paths after array moves without revalidation', () => 
     await root.validate();
     root.find('/arr').insert(1, { n: 'zz' });
     expect(dump(root).global).toEqual(['/arr/2/n']);
-    expect(root.find('/arr/2/n').errors.map((e: any) => e.dataPath)).toEqual([
+    expect(root.find('/arr/2/n').errors.map((error: any) => error.dataPath)).toEqual([
       '/arr/2/n',
     ]);
   });

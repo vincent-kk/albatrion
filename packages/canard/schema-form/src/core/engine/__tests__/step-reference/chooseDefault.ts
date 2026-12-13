@@ -68,9 +68,9 @@ export function chooseDefault(
         }),
     )
     .sort(
-      (a, b) =>
-        a.template.order - b.template.order ||
-        comparePosition(a.position, b.position),
+      (left, right) =>
+        left.template.order - right.template.order ||
+        comparePosition(left.position, right.position),
     );
   return {
     field: ready[0],

@@ -11,7 +11,7 @@ import type { Form } from '../../../types/form';
  */
 export function installInitialTwinRoots(form: Form, id: number, value: unknown, withOriginal: boolean,
   install: (form: Form, field: number, value: unknown, withOriginal: boolean) => void): void {
-  const map = form.inst[id];
+  const map = form.instanceMap[id];
   if (id !== map[0] || form.kind[form.parent[id]] !== ARRAY) return;
-  for (const twin of form.tmpl[id].twinsAfter[0] ?? []) install(form, map[twin], value, withOriginal);
+  for (const twin of form.template[id].twinsAfter[0] ?? []) install(form, map[twin], value, withOriginal);
 }

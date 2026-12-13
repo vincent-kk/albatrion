@@ -12,10 +12,10 @@ import { RankingRefusal } from '../../../../compileFormInput/utils/RankingRefusa
  */
 export function recordLoop(graph: Graph, members: number[]): void {
   // MODEL 222: derived fields and gates are run as loop members; a flag or a container in a loop is not built.
-  for (const x of members)
-    if (graph.kind[x] !== LEAF && graph.kind[x] !== GATE)
-      throw new RankingRefusal('loop', `loop through a flag or container at ${graph.pointer[x]}`);
-  members.sort((a, b) => a - b);
+  for (const member of members)
+    if (graph.kind[member] !== LEAF && graph.kind[member] !== GATE)
+      throw new RankingRefusal('loop', `loop through a flag or container at ${graph.pointer[member]}`);
+  members.sort((left, right) => left - right);
   const loop = graph.loops.push(members) - 1;
-  for (const x of members) graph.loopOf[x] = loop;
+  for (const member of members) graph.loopOf[member] = loop;
 }

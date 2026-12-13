@@ -17,7 +17,7 @@ export function admitLive(form: Form, id: number, on: boolean): boolean {
     if (appears) {
       journalWrite(form, form.appearedAt, id, form.appearedAt[id]);
       form.appearedAt[id] = form.operation;
-      if (form.tmpl[id].defaultFields?.has(form.local[id])) form.appeared.push(id);
+      if (form.template[id].defaultFields?.has(form.local[id])) form.appeared.push(id);
     }
     admitInstance(form, id);
   }

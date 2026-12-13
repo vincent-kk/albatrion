@@ -12,36 +12,36 @@ import { refreshTwin } from './refreshTwin';
  * that changed (`refreshTwin`) and publishes a copy of it; any other is built with `buildOutput`. A produced container
  * whose output equals its published one keeps the published object.
  * @param form - The mounted form at commit. Drains `buckets` (filled by `listRebuilds`), emptying each bucket and each
- * drained container's `kids`; reads `live`, `published` and the produced marks; sets `solved` and `twin` of each live
+ * drained container's `childOccurrences`; reads `live`, `published` and the produced marks; sets `solved` and `twin` of each live
  * listed container.
  * @param notify - The occurrences to publish; this function appends to it.
  */
 export function rebuildOutputs(form: Form, notify: number[]) {
   const buckets = form.buckets;
-  for (let d = buckets.length - 1; d >= 0; d--) {
-    const bucket = buckets[d];
+  for (let index = buckets.length - 1; index >= 0; index--) {
+    const bucket = buckets[index];
     if (bucket === undefined) continue;
-    for (let i = 0; i < bucket.length; i++) {
-      const id = bucket[i];
+    for (let bucketIndex = 0; bucketIndex < bucket.length; bucketIndex++) {
+      const id = bucket[bucketIndex];
       if (form.live[id] && form.diagnostic && form.graph.hasRecursiveLayout) {
         form.solved[id] = buildDiagnosticContainer(form, id);
       } else if (form.live[id]) {
-        const t = refreshTwin(form, id, form.kids[id]);
-        if (typeof t === 'boolean') {
-          if (t) form.solved[id] = copyTwin(form.twin[id]!);
+        const twin = refreshTwin(form, id, form.childOccurrences[id]);
+        if (typeof twin === 'boolean') {
+          if (twin) form.solved[id] = copyTwin(form.twin[id]!);
         } else {
-          const out = t ?? buildOutput(form, id);
-          if (!isSameOutput(form.solved[id], out)) form.solved[id] = t === null ? out : copyTwin(t);
+          const out = twin ?? buildOutput(form, id);
+          if (!isSameOutput(form.solved[id], out)) form.solved[id] = twin === null ? out : copyTwin(twin);
         }
         if (
-          form.tmpl[id].produced[form.local[id]] &&
+          form.template[id].produced[form.local[id]] &&
           form.solved[id] !== form.published[id] &&
           isSameOutput(form.published[id], form.solved[id])
         )
           form.solved[id] = form.published[id];
       }
       if (form.published[id] !== form.solved[id]) notify.push(id);
-      form.kids[id].length = 0;
+      form.childOccurrences[id].length = 0;
     }
     bucket.length = 0;
   }

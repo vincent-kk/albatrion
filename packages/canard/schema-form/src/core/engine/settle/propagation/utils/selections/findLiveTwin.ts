@@ -10,6 +10,6 @@ import { readSelection } from './readSelection';
 export function findLiveTwin(form: Form, id: number): number {
   if (form.live[id]) return id;
   const choice = readSelection(form, id);
-  const twin = choice && choice.field >= 0 ? form.inst[id][choice.field] : -1;
+  const twin = choice && choice.field >= 0 ? form.instanceMap[id][choice.field] : -1;
   return form.live[twin] ? twin : -1;
 }

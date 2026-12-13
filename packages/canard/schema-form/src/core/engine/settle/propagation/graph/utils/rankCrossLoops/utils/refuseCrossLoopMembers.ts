@@ -7,21 +7,21 @@ import { RankingRefusal } from '../../compileFormInput/utils/RankingRefusal';
  * flag or an array of the template, a flag of the enclosing graph, a member of an ordinary loop, or an enclosing
  * occurrence already in another cross-region loop. The template side is checked first.
  * @param graph - The enclosing graph.
- * @param G - The enclosing side of the loop (see `collectOuterMembers`).
- * @param T - The item template.
- * @param Y - The template side of the loop (see `collectInnerMembers`).
+ * @param outerMembers - The enclosing side of the loop (see `collectOuterMembers`).
+ * @param template - The item template.
+ * @param innerMembers - The template side of the loop (see `collectInnerMembers`).
  * @throws "unsupported: a cross-region loop through ..." via refuseUnsupported at the first such member.
  */
 export function refuseCrossLoopMembers(
   graph: Graph,
-  G: readonly number[],
-  T: Graph,
-  Y: readonly number[],
+  outerMembers: readonly number[],
+  template: Graph,
+  innerMembers: readonly number[],
 ): void {
-  for (const y of Y)
-    if (T.kind[y] === FLAG || T.kind[y] === ARRAY || T.loopOf[y] >= 0)
-      throw new RankingRefusal('loop', `a cross-region loop through ${T.pointer[y]}`);
-  for (const x of G)
-    if (graph.kind[x] === FLAG || graph.loopOf[x] >= 0 || graph.xmember[x] !== null)
-      throw new RankingRefusal('loop', `a cross-region loop through ${graph.pointer[x]}`);
+  for (const innerMember of innerMembers)
+    if (template.kind[innerMember] === FLAG || template.kind[innerMember] === ARRAY || template.loopOf[innerMember] >= 0)
+      throw new RankingRefusal('loop', `a cross-region loop through ${template.pointer[innerMember]}`);
+  for (const outerMember of outerMembers)
+    if (graph.kind[outerMember] === FLAG || graph.loopOf[outerMember] >= 0 || graph.xmember[outerMember] !== null)
+      throw new RankingRefusal('loop', `a cross-region loop through ${graph.pointer[outerMember]}`);
 }

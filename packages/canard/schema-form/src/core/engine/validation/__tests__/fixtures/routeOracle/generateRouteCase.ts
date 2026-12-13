@@ -61,7 +61,7 @@ const OBJECT_UNTRACKED = [
 const ARRAY_UNTRACKED = ['contains', 'unevaluatedItems'];
 
 /** Most nested instance depth a generated union host or recursion reaches. */
-const MAX_DEPTH = 3;
+const MaximumDEPTH = 3;
 
 /**
  * Generate a small schema and a load value from a seed, combining unions, references and
@@ -267,7 +267,7 @@ export const generateRouteCase = (
     for (const member of members) properties[member] = { type: 'string' };
     if (hasTags) properties.tags = { type: 'array', items: { type: 'string' } };
     const inner: Dictionary<Part> = { ...extra };
-    if (depth < MAX_DEPTH && chance(odds.union * 0.5)) {
+    if (depth < MaximumDEPTH && chance(odds.union * 0.5)) {
       const name = random.pick(
         ['inner', 'items', 'oneOf'].filter(
           (key) => !members.includes(key) && !(key in extra),
@@ -332,7 +332,7 @@ export const generateRouteCase = (
         items: chance(0.3) ? { $ref: defPointer(alias2(name)) } : self,
       },
       make: (level) =>
-        level >= MAX_DEPTH || chance(0.3)
+        level >= MaximumDEPTH || chance(0.3)
           ? []
           : [(makers.get(name) ?? (() => ({})))(level + 1)],
     };
@@ -370,7 +370,7 @@ export const generateRouteCase = (
   };
   const member = (depth: number, pointer: string): Part => {
     const roll = random.next();
-    if (roll < odds.shape * 0.5 || depth >= MAX_DEPTH)
+    if (roll < odds.shape * 0.5 || depth >= MaximumDEPTH)
       return host(depth, pointer);
     if (roll < 0.45)
       return referenced(chance(0.4) ? recursiveDef(depth) : hostDef(depth));
@@ -424,7 +424,7 @@ export const generateRouteCase = (
   }
   const value = root.make(0);
   if (wrapped.self && chance(0.5))
-    Reflect.set(Object(value), 'self', [root.make(MAX_DEPTH)]);
+    Reflect.set(Object(value), 'self', [root.make(MaximumDEPTH)]);
   const schema = { ...root.schema, ...(defCount ? { [defsKey]: defs } : {}) };
   addKeywordNamedDefinition(seed, schema, defsKey);
   return {

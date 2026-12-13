@@ -158,17 +158,17 @@ it.each([
           : '/list/0/0';
     expect(readRetainedSlotSource(root, path)).toBe(7);
     expect(root.__outputValue__).toEqual({ open: false, a: false, b: false });
-    for (const b of [bFirst, !bFirst]) {
-      dispatchSetValue(getDispatchNode(root, b ? 'a' : 'b'), false);
-      dispatchSetValue(getDispatchNode(root, b ? 'b' : 'a'), true);
+    for (const enabled of [bFirst, !bFirst]) {
+      dispatchSetValue(getDispatchNode(root, enabled ? 'a' : 'b'), false);
+      dispatchSetValue(getDispatchNode(root, enabled ? 'b' : 'a'), true);
       dispatchSetValue(getDispatchNode(root, 'open'), true);
-      const shown = b ? '7' : 7;
-      const item = b === bFirst ? shown : null;
+      const shown = enabled ? '7' : 7;
+      const item = enabled === bFirst ? shown : null;
       const expected =
         layout === 'direct'
           ? [item]
           : layout === 'object'
-            ? [b === bFirst ? { v: shown } : {}]
+            ? [enabled === bFirst ? { v: shown } : {}]
             : [[item]];
       expect(getDispatchNode(root, 'list').__outputValue__).toEqual(expected);
       expect(hasRetainedSlotOwnSource(root, path)).toBe(false);

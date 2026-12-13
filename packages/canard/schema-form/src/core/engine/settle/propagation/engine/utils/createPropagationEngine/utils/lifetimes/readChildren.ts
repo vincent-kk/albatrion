@@ -14,7 +14,7 @@ export function readChildren(form: Form, id: number): readonly number[] {
     const children = form.items[id] ?? [];
     return children.map((child) => resolveLiveItem(form, child));
   }
-  if (form.tmpl[id] === form.graph) return form.graph.children[id];
-  const map = form.inst[id];
-  return form.tmpl[id].children[form.local[id]].map((local) => map[local]);
+  if (form.template[id] === form.graph) return form.graph.children[id];
+  const map = form.instanceMap[id];
+  return form.template[id].children[form.local[id]].map((local) => map[local]);
 }

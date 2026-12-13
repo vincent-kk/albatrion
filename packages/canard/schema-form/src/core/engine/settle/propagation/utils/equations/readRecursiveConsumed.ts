@@ -17,7 +17,7 @@ import { updateSubscriptions } from './readRecursiveConsumed/utils/updateSubscri
  */
 export function readRecursiveConsumed(bindings: ReadonlyMap<number, RecursiveRead>, form: Form, id: number, template: Graph, local: number): unknown[] {
   const reads = template.reads[local];
-  const map = form.inst[id];
+  const map = form.instanceMap[id];
   const before = readAnchors(reads, map, template.count);
   let moved = false;
   const values = reads.map((index) => {

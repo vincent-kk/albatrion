@@ -10,11 +10,11 @@ import { readMergeKey } from './mergeOrder/readMergeKey';
  * @returns A new list of the indices 0..ids.length-1.
  */
 export function sortIndicesByMergeOrder(form: Form, ids: readonly number[]): number[] {
-  const keys = ids.map((id) => form.tmpl[id] === form.graph ? null : readMergeKey(form, id));
-  return ids.map((_, i) => i).sort((a, b) => {
-    const left = keys[a];
-    const right = keys[b];
-    if (left === null && right === null) return ids[a] - ids[b];
-    return compareMergeKeys(left ?? [[ids[a]], []], right ?? [[ids[b]], []]);
+  const keys = ids.map((id) => form.template[id] === form.graph ? null : readMergeKey(form, id));
+  return ids.map((_, index) => index).sort((innerLeft, innerRight) => {
+    const left = keys[innerLeft];
+    const right = keys[innerRight];
+    if (left === null && right === null) return ids[innerLeft] - ids[innerRight];
+    return compareMergeKeys(left ?? [[ids[innerLeft]], []], right ?? [[ids[innerRight]], []]);
   });
 }

@@ -13,14 +13,14 @@ import { truncateJournal } from './truncateJournal';
 export function rollback(form: Form, mark: number, length: number) {
   const kinds = form.journalKind;
   let undoLength = form.journalUndo.length;
-  for (let i = kinds.length - 1; i >= mark; i--) {
-    replayEntry(form, i);
-    if (kinds[i] !== WRITE) undoLength = form.journalAt[i];
+  for (let index = kinds.length - 1; index >= mark; index--) {
+    replayEntry(form, index);
+    if (kinds[index] !== WRITE) undoLength = form.journalAt[index];
   }
   truncateJournal(form, mark, undoLength);
-  const w = length;
+  const initialOccurrenceCount = length;
   if (form.changed.length) {
-    const keep = form.changed.filter((id) => id < w);
+    const keep = form.changed.filter((id) => id < initialOccurrenceCount);
     form.changed.length = 0;
     for (const id of keep) form.changed.push(id);
   }
@@ -29,9 +29,9 @@ export function rollback(form: Form, mark: number, length: number) {
     form.holderEntry,
     form.gen,
     form.pos,
-    form.tmpl,
+    form.template,
     form.local,
-    form.inst,
+    form.instanceMap,
     form.rank,
     form.selectionAt,
     form.placeChild,
@@ -83,7 +83,7 @@ export function rollback(form: Form, mark: number, length: number) {
     form.extrasList,
     form.sourceAt,
   ])
-    if (column.length > w) column.length = w;
+    if (column.length > initialOccurrenceCount) column.length = initialOccurrenceCount;
   form.heap.length = 0;
   form.appeared.length = 0;
   form.ruleTouched.length = 0;

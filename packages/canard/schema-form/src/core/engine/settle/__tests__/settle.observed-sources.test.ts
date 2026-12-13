@@ -14,10 +14,10 @@ it.each([
   { name: 'plain gate on p', reverse: false, recover: false, loopOnP: false },
 ])(
   'compares the installed terminal source after an independent Solve failure ($name)',
-  ({ reverse, recover, loopOnP }) => {
+  ({ reverse, recover, loopOnP: isLoopOnField }) => {
     const p = {
       controls: {
-        active: loopOnP ? './force || (./loop && ./p/x === 2)' : './force',
+        active: isLoopOnField ? './force || (./loop && ./p/x === 2)' : './force',
       },
       properties: { p: { options: { terminal: true } } },
     };

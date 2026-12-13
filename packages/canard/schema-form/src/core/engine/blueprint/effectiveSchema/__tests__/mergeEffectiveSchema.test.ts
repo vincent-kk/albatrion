@@ -166,7 +166,7 @@ describe('mergeEffectiveSchema', () => {
         () =>
           mergeEffectiveSchema(createEffectiveFieldNode([left, right]), [], {
             mode: 'static',
-            collect: (d) => diagnostics.push(d),
+            collect: (diagnostic) => diagnostics.push(diagnostic),
           }).schema,
       ).toThrow(expect.objectContaining({ code }));
       expect(diagnostics).toContainEqual(

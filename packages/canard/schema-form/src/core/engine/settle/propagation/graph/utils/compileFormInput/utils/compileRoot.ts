@@ -53,8 +53,8 @@ export function compileRoot(
   const units = [root];
   const pending: PendingArray[] = [];
   let feature = compileField(root, input.root, -1, undefined, pending);
-  for (let i = 0; feature === undefined && i < pending.length; i++)
-    feature = compileTemplates(pending[i], units, pending);
+  for (let pendingIndex = 0; feature === undefined && pendingIndex < pending.length; pendingIndex++)
+    feature = compileTemplates(pending[pendingIndex], units, pending);
   if (feature !== undefined) return feature;
   const contextSlot = addOccurrence(
     root.graph,

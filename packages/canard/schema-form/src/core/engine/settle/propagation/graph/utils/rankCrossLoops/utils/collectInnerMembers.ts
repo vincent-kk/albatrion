@@ -5,47 +5,47 @@ import { isRelationNode } from '../../isRelationNode';
 import { markReachable } from '../../markReachable';
 
 /**
- * The template side Y of one cross-region loop (MODEL 222, "Order of evaluation and loops": a component with more
- * than one member is a loop): the occurrences of the item template `T` reached from its direct reads of G that lead
- * back to the template's root.
- * @param T - The item template, ranked by its own pass.
+ * The inner members of one cross-region loop (MODEL 222, "Order of evaluation and loops": a component with more
+ * than one member is a loop): the occurrences of the item template reached from its direct reads of the outer
+ * members that lead back to the template's root.
+ * @param graph - The item template, ranked by its own pass.
  * @param outerCount - The occurrence count of the enclosing graph; an external below it is an enclosing occurrence.
- * @param inG - Per occurrence of the enclosing graph, 1 for a member of G.
- * @returns The members of Y in id order.
+ * @param outerMembership - Per occurrence of the enclosing graph, 1 for an outer member.
+ * @returns The inner members in id order.
  * @throws "unsupported: a reader of a cross-region loop outside it ..." via refuseUnsupported when an occurrence
- * reached from G does not lead back to the root.
+ * reached from the outer members does not lead back to the root.
  */
 export function collectInnerMembers(
-  T: Graph,
+  graph: Graph,
   outerCount: number,
-  inG: Uint8Array,
+  outerMembership: Uint8Array,
 ): number[] {
-  const tDeps = (y: number) =>
-    collectDependencies(T, y).filter((r) => isRelationNode(T, r));
-  const tReaders = Array.from({ length: T.count }, (): number[] => []);
-  for (let y = 0; y < T.count; y++)
-    if (isRelationNode(T, y)) for (const r of tDeps(y)) tReaders[r].push(y);
+  const relationDependencies = (templateOccurrence: number) =>
+    collectDependencies(graph, templateOccurrence).filter((relationOccurrence) => isRelationNode(graph, relationOccurrence));
+  const relationReaders = Array.from({ length: graph.count }, (): number[] => []);
+  for (let templateOccurrence = 0; templateOccurrence < graph.count; templateOccurrence++)
+    if (isRelationNode(graph, templateOccurrence)) for (const relationOccurrence of relationDependencies(templateOccurrence)) relationReaders[relationOccurrence].push(templateOccurrence);
   const direct: number[] = [];
-  for (let y = 0; y < T.count; y++)
+  for (let templateOccurrence = 0; templateOccurrence < graph.count; templateOccurrence++)
     if (
-      isRelationNode(T, y) &&
-      T.reads[y].some(
-        (r) =>
-          r >= T.count &&
-          T.externals[r - T.count] < outerCount &&
-          inG[T.externals[r - T.count]],
+      isRelationNode(graph, templateOccurrence) &&
+      graph.reads[templateOccurrence].some(
+        (readOccurrence) =>
+          readOccurrence >= graph.count &&
+          graph.externals[readOccurrence - graph.count] < outerCount &&
+          outerMembership[graph.externals[readOccurrence - graph.count]],
       )
     )
-      direct.push(y);
-  const fwdT = markReachable(direct, (y) => tReaders[y], T.count);
-  const backT = markReachable([0], tDeps, T.count);
-  const Y: number[] = [];
-  for (let y = 0; y < T.count; y++) {
-    if (!fwdT[y]) continue;
-    if (!backT[y])
-      throw new RankingRefusal('loop', `a reader of a cross-region loop outside it at ${T.pointer[y]}`,
+      direct.push(templateOccurrence);
+  const forwardReachable = markReachable(direct, (templateOccurrence) => relationReaders[templateOccurrence], graph.count);
+  const backwardReachable = markReachable([0], relationDependencies, graph.count);
+  const innerMembers: number[] = [];
+  for (let templateOccurrence = 0; templateOccurrence < graph.count; templateOccurrence++) {
+    if (!forwardReachable[templateOccurrence]) continue;
+    if (!backwardReachable[templateOccurrence])
+      throw new RankingRefusal('loop', `a reader of a cross-region loop outside it at ${graph.pointer[templateOccurrence]}`,
       );
-    Y.push(y);
+    innerMembers.push(templateOccurrence);
   }
-  return Y;
+  return innerMembers;
 }

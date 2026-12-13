@@ -8,9 +8,9 @@ import { enqueue } from '../queue/enqueue';
  */
 export function enqueueStoredHostReaders(form: Form, slot: number): void {
   for (let field = slot; field >= 0; field = form.parent[field]) {
-    const graph = form.tmpl[field];
+    const graph = form.template[field];
     const readers = graph.storedHostReaders?.get(graph.slot[form.local[field]]);
-    const instance = form.inst[field];
+    const instance = form.instanceMap[field];
     if (readers) for (const local of readers) enqueue(form, instance[local]);
   }
 }

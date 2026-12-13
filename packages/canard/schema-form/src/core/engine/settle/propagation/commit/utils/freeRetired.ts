@@ -8,10 +8,11 @@ import type { Form } from '../../types/form';
  */
 export function freeRetired(form: Form) {
   const retired = form.retiredNow;
-  for (let i = 0; i < retired.length; i++) {
-    let free = form.freeRanges.get(retired[i][0]);
-    if (free === undefined) form.freeRanges.set(retired[i][0], (free = []));
-    free.push(retired[i][1]);
+  for (let retiredIndex = 0; retiredIndex < retired.length; retiredIndex++) {
+    let free = form.freeRanges.get(retired[retiredIndex][0]);
+    if (free === undefined)
+      form.freeRanges.set(retired[retiredIndex][0], (free = []));
+    free.push(retired[retiredIndex][1]);
   }
   retired.length = 0;
 }

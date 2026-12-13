@@ -21,7 +21,7 @@ export function patchProjection(form: Form, previous: unknown, reached: Set<numb
   if (!isRecord(previous)) return undefined;
   const result = { ...previous };
   for (const child of reached) {
-    const key = form.tmpl[child].key[form.local[child]];
+    const key = form.template[child].key[form.local[child]];
     const value = place(form, child);
     if (value === undefined) delete result[key];
     else if (hasOwnProperty(previous, key)) setOwnKey(result, key, value);

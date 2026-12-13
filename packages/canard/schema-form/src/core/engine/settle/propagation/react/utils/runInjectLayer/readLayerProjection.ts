@@ -31,7 +31,7 @@ export function readLayerProjection(form: Form): unknown {
     return value;
   };
   const value = read(0);
-  const root = form.tmpl[0].trimmedOutputs?.get(form.local[0])?.(value) ?? value;
+  const root = form.template[0].trimmedOutputs?.get(form.local[0])?.(value) ?? value;
   dirty.clear();
   return root;
 }

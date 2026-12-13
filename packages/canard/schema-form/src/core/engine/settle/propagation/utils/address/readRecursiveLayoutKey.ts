@@ -13,8 +13,8 @@ export function readRecursiveLayoutKey(form: Form, id: number): number[] {
     const up = form.parent[at];
     if (form.kind[up] === ARRAY) key.push(form.pos[at]);
     else {
-      const name = form.tmpl[at].key[form.local[at]];
-      key.push(form.tmpl[up].childByKey[form.local[up]]?.get(name)?.[0] ?? form.local[at]);
+      const name = form.template[at].key[form.local[at]];
+      key.push(form.template[up].childByKey[form.local[up]]?.get(name)?.[0] ?? form.local[at]);
     }
   }
   return key.reverse();

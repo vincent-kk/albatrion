@@ -10,12 +10,12 @@ import type { Graph } from '../../types/graph';
  * @param cells - [cell, reach] per position cell of `graph` (see `collectCellReach`).
  */
 export function raiseCellRanks(graph: Graph, cells: readonly [number, Uint8Array][]): void {
-  for (const [c, reach] of cells) {
+  for (const [cell, reach] of cells) {
     let need = (127 - graph.level) * LEVEL_SPAN;
-    for (const T of graph.position[c]!.templates)
-      for (const r of T.rank) if (r + 1 > need) need = r + 1;
-    const delta = need - graph.rank[c];
+    for (const itemTemplate of graph.position[cell]!.templates)
+      for (const templateRank of itemTemplate.rank) if (templateRank + 1 > need) need = templateRank + 1;
+    const delta = need - graph.rank[cell];
     if (delta <= 0) continue;
-    for (let x = 0; x < graph.count; x++) if (reach[x]) graph.rank[x] += delta;
+    for (let occurrence = 0; occurrence < graph.count; occurrence++) if (reach[occurrence]) graph.rank[occurrence] += delta;
   }
 }

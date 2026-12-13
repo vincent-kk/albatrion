@@ -10,7 +10,7 @@ import { readSelection } from '../../../utils/selections/readSelection';
  */
 export function readExit(form: Form, id: number): SelectedExit {
   if (id < 0) return { unset: form.unsetOnInactive, inactiveValue: undefined };
-  const graph = form.tmpl[id];
+  const graph = form.template[id];
   const local = form.local[id];
   if (graph.selections?.has(local)) {
     const selected = form.exitAtBase?.get(id) ?? readSelection(form, id)?.exit;

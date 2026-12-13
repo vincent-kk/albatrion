@@ -34,17 +34,17 @@ export const createChainForm = (kind: ChainKind, length: number): ChainForm => {
   if (kind === 'gate')
     return {
       schema: objectOf(
-        links.map((k) => [
-          `g${k}`,
-          k === 0
+        links.map((link) => [
+          `g${link}`,
+          link === 0
             ? { type: 'string' }
             : {
                 type: 'string',
-                controls: { active: `../g${k - 1} !== undefined` },
+                controls: { active: `../g${link - 1} !== undefined` },
               },
         ]),
       ),
-      load: Object.fromEntries(links.map((k) => [`g${k}`, 'v'])),
+      load: Object.fromEntries(links.map((link) => [`g${link}`, 'v'])),
       last: `/g${length}`,
       settled: 'v',
     };
@@ -52,16 +52,16 @@ export const createChainForm = (kind: ChainKind, length: number): ChainForm => {
     return {
       schema: {
         ...objectOf(
-          links.map((k) => [
-            `d${k}`,
-            k === 0 ? { type: 'string', default: 'v' } : { type: 'string' },
+          links.map((link) => [
+            `d${link}`,
+            link === 0 ? { type: 'string', default: 'v' } : { type: 'string' },
           ]),
         ),
         allOf: links
-          .filter((k) => k > 0)
-          .map((k) => ({
-            controls: { active: `./d${k - 1} === 'v'` },
-            properties: { [`d${k}`]: { default: 'v' } },
+          .filter((link) => link > 0)
+          .map((key) => ({
+            controls: { active: `./d${key - 1} === 'v'` },
+            properties: { [`d${key}`]: { default: 'v' } },
           })),
       },
       load: {},
@@ -71,11 +71,11 @@ export const createChainForm = (kind: ChainKind, length: number): ChainForm => {
   if (kind === 'derived')
     return {
       schema: objectOf(
-        links.map((k) => [
-          `f${k}`,
-          k === 0
+        links.map((link) => [
+          `f${link}`,
+          link === 0
             ? { type: 'number' }
-            : { type: 'number', controls: { derived: `../f${k - 1} + 1` } },
+            : { type: 'number', controls: { derived: `../f${link - 1} + 1` } },
         ]),
       ),
       load: { f0: 1 },
@@ -85,15 +85,15 @@ export const createChainForm = (kind: ChainKind, length: number): ChainForm => {
   return {
     schema: objectOf([
       ...links
-        .filter((k) => k > 0)
-        .flatMap((k): [string, AuthoredSchema][] => [
-          [`q${k}`, { type: 'string', controls: { derived: `../p${k}` } }],
+        .filter((link) => link > 0)
+        .flatMap((key): [string, AuthoredSchema][] => [
+          [`q${key}`, { type: 'string', controls: { derived: `../p${key}` } }],
           [
-            `p${k}`,
+            `p${key}`,
             {
               type: 'string',
               default: 'v',
-              controls: { active: `../q${k - 1} !== undefined` },
+              controls: { active: `../q${key - 1} !== undefined` },
             },
           ],
         ]),

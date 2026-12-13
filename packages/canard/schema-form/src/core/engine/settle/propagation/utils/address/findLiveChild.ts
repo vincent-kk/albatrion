@@ -9,10 +9,10 @@ import type { Form } from '../../types/form';
  * @returns The child's occurrence id, or -1 when the name is undeclared or no child of that name is live.
  */
 export function findLiveChild(form: Form, id: number, key: string): number {
-  const list = form.tmpl[id].childByKey[form.local[id]]!.get(key);
+  const list = form.template[id].childByKey[form.local[id]]!.get(key);
   if (list === undefined) return -1;
-  const m = form.inst[id];
-  for (let i = 0; i < list.length; i++)
-    if (form.live[m[list[i]]]) return m[list[i]];
+  const instanceMap = form.instanceMap[id];
+  for (let listIndex = 0; listIndex < list.length; listIndex++)
+    if (form.live[instanceMap[list[listIndex]]]) return instanceMap[list[listIndex]];
   return -1;
 }

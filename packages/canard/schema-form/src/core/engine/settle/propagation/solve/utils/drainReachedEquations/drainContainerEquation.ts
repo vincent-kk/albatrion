@@ -9,7 +9,7 @@ import { proposeLayoutFormula } from '../proposeLayoutFormula';
  * @param revision - The current Solve revision.
  */
 export function drainContainerEquation(form: Form, id: number, revision: number): void {
-  const template = form.tmpl[id];
+  const template = form.template[id];
   const local = form.local[id];
   const isCalculated = template.layoutFormulas?.has(local);
   if (isCalculated) proposeLayoutFormula(form, id);

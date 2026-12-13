@@ -7,11 +7,11 @@ import { enqueue } from '../queue/enqueue';
  * @param slot - The source's mounted slot.
  */
 export function enqueueRawReaders(form: Form, slot: number): void {
-  const graph = form.tmpl[slot];
+  const graph = form.template[slot];
   const readers = graph?.rawReaders?.get(form.local[slot]);
-  const instance = form.inst[slot];
+  const instance = form.instanceMap[slot];
   if (readers) for (const local of readers) {
     const id = instance[local];
-    if (form.inst[id] === instance) enqueue(form, id);
+    if (form.instanceMap[id] === instance) enqueue(form, id);
   }
 }

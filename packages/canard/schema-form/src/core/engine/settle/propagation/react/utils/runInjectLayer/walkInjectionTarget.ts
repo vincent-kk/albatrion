@@ -23,19 +23,19 @@ export function walkInjectionTarget(form: Form, path: ReactionPath, supply: bool
     }
     if (typeof step === 'number') {
       const initial = form.injections!.loadedContainers.get(id);
-      if (Array.isArray(initial) && step >= Math.max(initial.length, form.tmpl[id].prefix[form.local[id]]?.length ?? 0)) return undefined;
+      if (Array.isArray(initial) && step >= Math.max(initial.length, form.template[id].prefix[form.local[id]]?.length ?? 0)) return undefined;
       if (supply) extendInjectionArray(form, id, step);
       const member = form.items[id]?.[step];
       if (member === undefined) return undefined;
       id = member;
     } else {
       if (supply && form.graph.hasRecursiveLayout && expandPropertyRegion(form, id, {})) {
-        const bound = form.inst[id];
-        for (const child of form.tmpl[id].children[form.local[id]]) relive(form, bound[child]);
+        const bound = form.instanceMap[id];
+        for (const child of form.template[id].children[form.local[id]]) relive(form, bound[child]);
       }
-      const child = form.tmpl[id].childByKey[form.local[id]]?.get(step)?.[0];
+      const child = form.template[id].childByKey[form.local[id]]?.get(step)?.[0];
       if (child === undefined) return undefined;
-      id = form.inst[id][child];
+      id = form.instanceMap[id][child];
     }
   }
   return id;

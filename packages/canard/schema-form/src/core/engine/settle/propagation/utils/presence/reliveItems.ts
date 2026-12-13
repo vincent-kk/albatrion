@@ -13,7 +13,7 @@ import { relive } from './relive';
 export function reliveItems(form: Form, id: number) {
   const kind = form.kind[id];
   if (kind === ARRAY) {
-    if (form.tmpl[id].template[form.local[id]] === null) return;
+    if (form.template[id].template[form.local[id]] === null) return;
     for (const item of form.items[id]!) {
       relive(form, item);
       reliveItems(form, resolveLiveItem(form, item));
@@ -21,9 +21,9 @@ export function reliveItems(form: Form, id: number) {
     return;
   }
   if (kind !== OBJECT) return;
-  const m = form.inst[id];
-  for (const c of form.tmpl[id].children[form.local[id]]) {
-    if (form.graph.hasRecursiveLayout && !form.live[m[c]]) relive(form, m[c]);
-    reliveItems(form, m[c]);
+  const instanceMap = form.instanceMap[id];
+  for (const childOccurrence of form.template[id].children[form.local[id]]) {
+    if (form.graph.hasRecursiveLayout && !form.live[instanceMap[childOccurrence]]) relive(form, instanceMap[childOccurrence]);
+    reliveItems(form, instanceMap[childOccurrence]);
   }
 }

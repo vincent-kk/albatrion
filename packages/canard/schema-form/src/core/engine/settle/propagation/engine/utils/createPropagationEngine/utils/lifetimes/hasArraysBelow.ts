@@ -9,5 +9,5 @@ import type { Form } from '../../../../../types/form';
  * @param id - A field occurrence.
  */
 export function hasArraysBelow(state: EngineState, form: Form, id: number): boolean {
-  return state.compiled.arraysBelow.get(form.tmpl[id])![form.local[id]];
+  return state.compiled.arraysBelow.get(form.template[id])![form.local[id]];
 }

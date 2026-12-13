@@ -7,14 +7,14 @@ import type { Form } from '../../types/form';
  * @param notify - The occurrences to publish, in publication order.
  */
 export function publishNotices(form: Form, notify: readonly number[]) {
-  for (let i = 0; i < notify.length; i++) {
-    const id = notify[i];
+  for (let notifyIndex = 0; notifyIndex < notify.length; notifyIndex++) {
+    const id = notify[notifyIndex];
     const flag = form.kind[id] === FLAG;
     if (!flag) form.published[id] = form.solved[id];
     const list =
       form.listeners[
-        flag ? form.inst[id][form.tmpl[id].owner[form.local[id]]] : id
+        flag ? form.instanceMap[id][form.template[id].owner[form.local[id]]] : id
       ];
-    if (list) for (let j = 0; j < list.length; j++) list[j]();
+    if (list) for (let listIndex = 0; listIndex < list.length; listIndex++) list[listIndex]();
   }
 }

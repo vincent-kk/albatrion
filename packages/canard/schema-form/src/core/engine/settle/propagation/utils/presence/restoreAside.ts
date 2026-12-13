@@ -15,10 +15,10 @@ import { journalWrite } from '../journal/journalWrite';
  */
 export function restoreAside(form: Form, aside: Aside, own: boolean) {
   const { slots, sources, holders } = aside;
-  for (let i = slots.length - 1; i >= 0; i--) {
-    const slot = slots[i];
-    if (!isSame(form.stored[slot], sources[i])) setStored(form, slot, sources[i]);
-    if (i > 0 || own) setHolder(form, slot, holders[i]);
+  for (let index = slots.length - 1; index >= 0; index--) {
+    const slot = slots[index];
+    if (!isSame(form.stored[slot], sources[index])) setStored(form, slot, sources[index]);
+    if (index > 0 || own) setHolder(form, slot, holders[index]);
   }
   for (const [id, items, count] of aside.arrays ?? []) {
     journalWrite(form, form.items, id, form.items[id]);

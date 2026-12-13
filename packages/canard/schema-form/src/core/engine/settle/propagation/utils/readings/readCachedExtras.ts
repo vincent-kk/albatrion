@@ -9,7 +9,7 @@ import type { Form } from '../../types/form';
  */
 export function readCachedExtras(form: Form, id: number, at: number) {
   const cached = form.extrasSrc[at];
-  if (cached && cached[0] === form.stored[at] && cached[1] === form.tmpl[id].childByKey[form.local[id]])
+  if (cached && cached[0] === form.stored[at] && cached[1] === form.template[id].childByKey[form.local[id]])
     return form.extrasList[at];
   return undefined;
 }

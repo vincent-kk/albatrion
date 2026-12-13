@@ -38,7 +38,7 @@ export function findDepartureOwner(
     path.push(
       form.kind[up] === ARRAY
         ? String(form.pos[form.slot[owner]])
-        : form.tmpl[owner].key[form.local[owner]],
+        : form.template[owner].key[form.local[owner]],
     );
     owner = up;
   }

@@ -394,7 +394,7 @@ it('an inactive oneOf branch issue skips node assignment but stays in getErrors(
   );
   for (const issue of offBranch) expect(nodeIssues).not.toContain(issue);
   expect(
-    (ref.current!.findNode('/shared')?.errors ?? []).map((i) => i.keyword),
+    (ref.current!.findNode('/shared')?.errors ?? []).map((error) => error.keyword),
   ).toEqual(['minLength']);
 
   let rejection: unknown;

@@ -36,13 +36,13 @@ type Root = ReturnType<typeof nodeFromJSONSchema>;
 
 /** Run the same calls in sequence or in one batch, then report the stored and retained state. */
 const observe = (
-  yOn: boolean,
+  isConstituentGateOn: boolean,
   calls: readonly ((root: Root) => void)[],
   batched: boolean,
 ) => {
   const root = nodeFromJSONSchema({
     jsonSchema: schema,
-    defaultValue: { yOn, object: { x: 'x0', y: 'y0', nested: { p: 'p0' } } },
+    defaultValue: { yOn: isConstituentGateOn, object: { x: 'x0', y: 'y0', nested: { p: 'p0' } } },
     validationMode: ValidationMode.None,
   });
   const write = () => {
@@ -67,12 +67,12 @@ it.each([
   ['writes a nested object', true, [{ nested: { p: 'n' } }]],
 ])(
   'a declarative object write that %s applies the same in a batch and in sequence',
-  (_, yOn, [written]) => {
+  (_, isConstituentGateOn, [written]) => {
     const calls = [
       set('/other', true),
       set('/source', JSON.stringify(written)),
     ];
-    expect(observe(yOn, calls, true)).toEqual(observe(yOn, calls, false));
+    expect(observe(isConstituentGateOn, calls, true)).toEqual(observe(isConstituentGateOn, calls, false));
   },
 );
 

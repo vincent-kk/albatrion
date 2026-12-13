@@ -62,9 +62,9 @@ const INITIAL = {
   list: ['l0'],
 };
 
-const create = (on: boolean, y?: Record<string, unknown>) =>
+const create = (on: boolean, record?: Record<string, unknown>) =>
   nodeFromJSONSchema({
-    jsonSchema: createSchema(y),
+    jsonSchema: createSchema(record),
     defaultValue: { on, other: false, object: INITIAL },
     validationMode: ValidationMode.None,
   });
@@ -96,9 +96,9 @@ const runCalls = (
   calls: readonly Call[],
   batched: boolean,
   on: boolean,
-  y?: Record<string, unknown>,
+  record?: Record<string, unknown>,
 ) => {
-  const root = create(on, y);
+  const root = create(on, record);
   const apply = () => {
     for (const call of calls) call(root);
   };

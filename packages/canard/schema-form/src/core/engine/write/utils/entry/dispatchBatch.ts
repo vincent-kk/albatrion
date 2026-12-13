@@ -12,20 +12,20 @@ import { resolveFieldNodeChainRoot } from '../chain/resolveFieldNodeChainRoot';
  * Group synchronous caller writes into one outer delivery boundary.
  * Members settle immediately and the outer entry delivers the resulting edge.
  * @param node - Any occurrence in the tree being batched
- * @param fn - Synchronous calls to execute, including nested batches
+ * @param callback - Synchronous calls to execute, including nested batches
  * @param origin - Internal load binding override; public batches use write
  * @returns Nothing; a thrown callback is rethrown after completed members are delivered
  */
 export const dispatchBatch = <Self extends FieldNodeRecord<Self>>(
   node: Self,
-  fn: Fn,
+  callback: Fn,
   origin: 'load' | 'write' = 'write',
 ): void => {
   if (!enterFieldNodeChain(node, origin)) return;
   const runtime = node.rootNode.runtime;
   runtime.batchDepth = (runtime.batchDepth ?? 0) + 1;
   try {
-    fn();
+    callback();
   } catch (error) {
     const activeRuntime = resolveFieldNodeChainRoot(node.rootNode).runtime;
     if ((activeRuntime.batchDepth ?? 0) > 1) throw error;

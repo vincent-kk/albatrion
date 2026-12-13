@@ -30,7 +30,7 @@ export function editTerminalList(
   const kind = form.kind[id];
   const mask =
     kind === LEAF
-      ? form.tmpl[id].accept[form.local[id]]
+      ? form.template[id].accept[form.local[id]]
       : kind === OBJECT
         ? K_OBJECT
         : -1;

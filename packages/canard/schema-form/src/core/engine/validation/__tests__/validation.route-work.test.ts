@@ -10,8 +10,8 @@ import { createRoutingTree } from './fixtures/createRoutingTree';
 
 it('builds active IDs and resolves each issue once for one merged validation run', async () => {
   const properties = Object.fromEntries(
-    Array.from({ length: 6 }, (_, i): [string, BlueprintSchema] => [
-      'p' + i,
+    Array.from({ length: 6 }, (_, index): [string, BlueprintSchema] => [
+      'p' + index,
       { type: 'string', controls: { active: 'true' } },
     ]),
   );

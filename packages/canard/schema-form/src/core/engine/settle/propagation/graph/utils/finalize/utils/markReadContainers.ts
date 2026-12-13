@@ -11,13 +11,13 @@ import type { Graph } from '../../../../types/graph';
 export function markReadContainers(graph: Graph): boolean[] {
   const read = new Array<boolean>(graph.count).fill(false);
   for (let id = 0; id < graph.count; id++)
-    for (const r of graph.reads[id]) if (r < graph.count && r !== graph.boundGates?.get(id)?.rawTarget)
-      for (const twin of readTwinCoordinates(graph, r)) read[twin] = true;
-  for (const T of graph.template)
-    if (T !== null)
-      for (const e of T.externals) if (e < graph.count) for (const twin of readTwinCoordinates(graph, e)) read[twin] = true;
+    for (const readOccurrence of graph.reads[id]) if (readOccurrence < graph.count && readOccurrence !== graph.boundGates?.get(id)?.rawTarget)
+      for (const twin of readTwinCoordinates(graph, readOccurrence)) read[twin] = true;
+  for (const itemTemplate of graph.template)
+    if (itemTemplate !== null)
+      for (const externalOccurrence of itemTemplate.externals) if (externalOccurrence < graph.count) for (const twin of readTwinCoordinates(graph, externalOccurrence)) read[twin] = true;
   for (const pre of graph.prefix)
-    for (const T of pre ?? [])
-      for (const e of T.externals) if (e < graph.count) for (const twin of readTwinCoordinates(graph, e)) read[twin] = true;
+    for (const itemTemplate of pre ?? [])
+      for (const externalOccurrence of itemTemplate.externals) if (externalOccurrence < graph.count) for (const twin of readTwinCoordinates(graph, externalOccurrence)) read[twin] = true;
   return read;
 }

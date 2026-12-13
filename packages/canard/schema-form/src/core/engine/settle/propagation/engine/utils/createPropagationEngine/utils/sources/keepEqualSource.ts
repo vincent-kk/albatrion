@@ -11,6 +11,6 @@ import { isDeepSame } from '../../../../../utils/values/isDeepSame';
 export function keepEqualSource(before: unknown, stored: unknown): unknown {
   if (before === stored || !Array.isArray(before) || !Array.isArray(stored)) return before !== stored && isDeepSame(before, stored) ? before : stored;
   if (before.length !== stored.length) return stored;
-  for (let i = 0; i < stored.length; i++) if (!Object.is(before[i], stored[i]) && !isDeepSame(before[i], stored[i])) return stored;
+  for (let storedIndex = 0; storedIndex < stored.length; storedIndex++) if (!Object.is(before[storedIndex], stored[storedIndex]) && !isDeepSame(before[storedIndex], stored[storedIndex])) return stored;
   return before;
 }

@@ -7,12 +7,12 @@ import type { Graph } from '../../types/graph';
  *
  * @param form - the mounted form; read only.
  * @param array - an array occurrence id with an item template.
- * @param i - a position in the array, zero based.
+ * @param index - a position in the array, zero based.
  * @returns the template graph an item at `i` is an instance of.
  */
-export function readItemTemplate(form: Form, array: number, i: number): Graph {
-  const pre = form.tmpl[array].prefix[form.local[array]];
-  return pre !== null && i < pre.length
-    ? pre[i]
-    : form.tmpl[array].template[form.local[array]]!;
+export function readItemTemplate(form: Form, array: number, index: number): Graph {
+  const pre = form.template[array].prefix[form.local[array]];
+  return pre !== null && index < pre.length
+    ? pre[index]
+    : form.template[array].template[form.local[array]]!;
 }

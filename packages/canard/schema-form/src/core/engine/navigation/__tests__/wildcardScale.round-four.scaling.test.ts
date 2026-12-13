@@ -17,7 +17,7 @@ it('four times as many wildcard matches costs less than eight times the CPU', ()
       root.findNodes('/*/name');
       const cpu = process.cpuUsage(start);
       return cpu.user + cpu.system;
-    }).sort((a, b) => a - b);
+    }).sort((left, right) => left - right);
     return samples[2];
   };
   const small = measure(5000),

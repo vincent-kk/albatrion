@@ -24,6 +24,6 @@ export function readOccurrenceBinding(form: Form, map: readonly number[], { host
 /** Read one existing child binding, including a reserved field. */
 function readBoundChild(form: Form, at: number, step: string | number): number | undefined {
   if (form.kind[at] === ARRAY) return form.items[at]?.[Number(step)];
-  const local = form.tmpl[at].childByKey[form.local[at]]?.get(String(step))?.[0];
-  return local === undefined ? undefined : form.inst[at][local];
+  const local = form.template[at].childByKey[form.local[at]]?.get(String(step))?.[0];
+  return local === undefined ? undefined : form.instanceMap[at][local];
 }

@@ -42,10 +42,10 @@ export class NumericPathIndex {
       parents.push(child);
     }
     delete parents[parents.length - 1].path;
-    for (let i = segment.length - 1; i >= 0; i--) {
-      const child = parents[i + 1];
+    for (let index = segment.length - 1; index >= 0; index--) {
+      const child = parents[index + 1];
       if (child.path !== undefined || child.children.size) break;
-      parents[i].children.delete(segment[i]);
+      parents[index].children.delete(segment[index]);
     }
     if (root.children.size === 0) this.lengths.delete(segment.length);
   }

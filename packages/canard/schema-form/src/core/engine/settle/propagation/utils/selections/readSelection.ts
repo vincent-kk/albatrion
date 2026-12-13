@@ -12,7 +12,7 @@ import type { SelectedFacts } from '../../types/selection';
 export function readSelection(form: Form, id: number, readGate?: (id: number) => unknown): SelectedFacts | undefined {
   const plan = form.selectionAt[id];
   if (!plan) return undefined;
-  const selector = form.inst[id][plan.occurrence];
+  const selector = form.instanceMap[id][plan.occurrence];
   if (readGate && plan.occurrence >= 0) return settleSelectedFacts(form, selector, plan, readGate);
   const value = form.solved[selector];
   return isSelectedFacts(value) ? value : plan.initial;

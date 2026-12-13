@@ -10,14 +10,14 @@ import type { Graph } from '../../../../types/graph';
  */
 export function mountCoordinateColumns(form: Form, graph: Graph, map: readonly number[], first: number): void {
   const { selections, placeChild, readView, installValue, readAccepted, accept, formula } = graph;
-  for (let i = first; i < graph.count; i++) {
-    const id = map[i];
-    form.selectionAt[id] = selections?.get(i);
-    form.placeChild[id] = placeChild![i];
-    form.readView[id] = readView![i];
-    form.installValue[id] = installValue![i];
-    form.readAccepted[id] = readAccepted![i];
-    form.acceptAt[id] = accept[i];
-    form.formulaAt[id] = formula[i];
+  for (let occurrence = first; occurrence < graph.count; occurrence++) {
+    const id = map[occurrence];
+    form.selectionAt[id] = selections?.get(occurrence);
+    form.placeChild[id] = placeChild![occurrence];
+    form.readView[id] = readView![occurrence];
+    form.installValue[id] = installValue![occurrence];
+    form.readAccepted[id] = readAccepted![occurrence];
+    form.acceptAt[id] = accept[occurrence];
+    form.formulaAt[id] = formula[occurrence];
   }
 }

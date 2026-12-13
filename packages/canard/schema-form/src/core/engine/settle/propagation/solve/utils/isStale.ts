@@ -11,17 +11,17 @@ import { tuplesAgree } from './tuplesAgree';
  * evaluation, a decision that threw, an inactive field), or the facts do not agree with its key: by `Object.is` for a
  * gate or a flag (MODEL 220), by `isSame` for a derived field (MODEL 202, `(d, c) ≠ K(p)`).
  * @param form - The mounted form; its `forcedAt`, `key` and `kind` are read.
- * @param d - A derived field, flag, gate or loop member.
- * @param c - The facts `d` consumes now, in read order.
+ * @param left - A derived field, flag, gate or loop member.
+ * @param right - The facts `d` consumes now, in read order.
  * @returns True when `d` must be evaluated again.
  */
-export function isStale(form: Form, d: number, c: unknown[]): boolean {
-  if (form.forcedAt[d] === form.revision) return true;
-  const key = form.key[d];
-  const isDecision = form.kind[d] === GATE || form.kind[d] === FLAG;
-  const graph = form.tmpl[d];
-  const l = form.local[d];
-  if (isDecision && (graph.boundGates?.has(l) || graph.flagNames?.has(l)))
-    return key === undefined || !tuplesAgree(c, key, (a, b) => isDeepSame(a, b, isSameFact));
-  return key === undefined || !tuplesAgree(c, key, isDecision ? isSameFact : isSame);
+export function isStale(form: Form, left: number, right: unknown[]): boolean {
+  if (form.forcedAt[left] === form.revision) return true;
+  const key = form.key[left];
+  const isDecision = form.kind[left] === GATE || form.kind[left] === FLAG;
+  const graph = form.template[left];
+  const localIndex = form.local[left];
+  if (isDecision && (graph.boundGates?.has(localIndex) || graph.flagNames?.has(localIndex)))
+    return key === undefined || !tuplesAgree(right, key, (left, right) => isDeepSame(left, right, isSameFact));
+  return key === undefined || !tuplesAgree(right, key, isDecision ? isSameFact : isSame);
 }

@@ -20,19 +20,19 @@ import { collectSource } from '../readings/collectSource';
  * @param from - the first position affected by the edit.
  */
 export function shiftTemplates(form: Form, array: number, from: number) {
-  if (form.tmpl[array].prefix[form.local[array]] === null) return;
+  if (form.template[array].prefix[form.local[array]] === null) return;
   const list = form.items[array]!;
-  for (let i = from; i < list.length; i++) {
-    const old = list[i];
-    if (form.tmpl[old] === readItemTemplate(form, array, i)) continue;
+  for (let listIndex = from; listIndex < list.length; listIndex++) {
+    const old = list[listIndex];
+    if (form.template[old] === readItemTemplate(form, array, listIndex)) continue;
     const moved = form.graph.contractGates ? copyValue(readKeptValue(form, old)) : collectSource(form, old);
     retireItem(form, old);
-    const id = createItem(form, array, moved, undefined, i);
+    const id = createItem(form, array, moved, undefined, listIndex);
     if (form.graph.contractGates) carryMemberOriginals(form, old, id);
     else form.original[id] = form.original[old];
-    list[i] = id;
-    notifyItems(form, array, i, i + 1);
-    form.pos[id] = i;
+    list[listIndex] = id;
+    notifyItems(form, array, listIndex, listIndex + 1);
+    form.pos[id] = listIndex;
     relive(form, id);
   }
 }

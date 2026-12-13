@@ -11,5 +11,5 @@ import type { Form } from '../../types/form';
  */
 export function isStoredWhole(form: Form, id: number): boolean {
   const kind = form.kind[id];
-  return kind === LEAF || (kind === ARRAY && form.tmpl[id].template[form.local[id]] === null);
+  return kind === LEAF || (kind === ARRAY && form.template[id].template[form.local[id]] === null);
 }

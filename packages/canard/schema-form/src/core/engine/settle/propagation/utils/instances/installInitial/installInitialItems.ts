@@ -20,7 +20,7 @@ import type { Form } from '../../../types/form';
 export function installInitialItems(form: Form, id: number, value: unknown, withOriginal: boolean,
   install: (form: Form, id: number, value: unknown, withOriginal: boolean) => void): void {
   // A non-array source is rejected and admits no items (MODEL line 110); a bare array has none.
-  if (form.tmpl[id].template[form.local[id]] === null) return;
+  if (form.template[id].template[form.local[id]] === null) return;
   const next = Array.isArray(value) ? value : EMPTY_LIST;
   // MODEL 387, 411: an item at a position the data keeps stays with its identity and takes that position's
   // original; positions past the data end retire unless they are prefix places (MODEL 86, 397), which keep their
@@ -31,20 +31,20 @@ export function installInitialItems(form: Form, id: number, value: unknown, with
   const places = Math.max(next.length, readPrefixLength(form, id));
   setMembers(form, id, next.length);
   while (list.length > places) retireItem(form, list.pop()!);
-  for (let i = 0; i < list.length; i++) {
-    install(form, list[i], next[i], withOriginal);
-    const member = list[i];
+  for (let listIndex = 0; listIndex < list.length; listIndex++) {
+    install(form, list[listIndex], next[listIndex], withOriginal);
+    const member = list[listIndex];
     form.previousOriginals?.items.set(member, form.original[member]);
-    form.original[member] = withOriginal ? copyLoadData(next[i]) : undefined;
+    form.original[member] = withOriginal ? copyLoadData(next[listIndex]) : undefined;
   }
   // A missing item is created as `createItem` creates one; the steps are spelled out here because createItem calls
   // this function, and importing it back would close a file cycle.
-  for (let i = list.length; i < places; i++) {
-    const original = withOriginal ? next[i] : undefined;
-    const map = instantiateItem(form, id, i);
-    install(form, map[0], next[i], original !== undefined);
+  for (let index = list.length; index < places; index++) {
+    const original = withOriginal ? next[index] : undefined;
+    const map = instantiateItem(form, id, index);
+    install(form, map[0], next[index], original !== undefined);
     form.original[map[0]] = copyLoadData(original);
-    activate(form, form.tmpl[map[0]], map);
+    activate(form, form.template[map[0]], map);
     form.pos[map[0]] = list.push(map[0]) - 1;
   }
   notifyItems(form, id, 0, Math.max(length, list.length), before);

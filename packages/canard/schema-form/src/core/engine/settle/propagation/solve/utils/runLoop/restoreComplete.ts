@@ -30,11 +30,11 @@ export function restoreComplete(
     const declaration = declarations[index];
     return declaration === undefined ? [] : readLoopParticipant(form, id, declaration);
   });
-  for (let i = 0; i < ids.length; i++) {
-    if (form.kind[ids[i]] === GATE) decide(form, ids[i], complete[i] === true);
-    else if (!isSameFact(form.solved[ids[i]], complete[i])) {
-      form.solved[ids[i]] = complete[i];
-      markBoxesUp(form, isBox, dirty, ids[i]);
+  for (let idsIndex = 0; idsIndex < ids.length; idsIndex++) {
+    if (form.kind[ids[idsIndex]] === GATE) decide(form, ids[idsIndex], complete[idsIndex] === true);
+    else if (!isSameFact(form.solved[ids[idsIndex]], complete[idsIndex])) {
+      form.solved[ids[idsIndex]] = complete[idsIndex];
+      markBoxesUp(form, isBox, dirty, ids[idsIndex]);
     }
   }
   form.error = assembleBudgetParticipants(participants, form.error ?? undefined);

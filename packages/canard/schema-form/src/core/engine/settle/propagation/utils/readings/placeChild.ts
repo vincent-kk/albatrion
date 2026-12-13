@@ -14,8 +14,8 @@ import { readPlaceholder } from '../values/readPlaceholder';
  */
 export function placeChild(form: Form, child: number, read?: (child: number) => unknown): unknown {
   if (form.kind[child] === VIRTUAL) return undefined;
-  const v = read ? read(child) : form.solved[child];
+  const childValue = read ? read(child) : form.solved[child];
   if (form.kind[form.parent[child]] === ARRAY)
-    return v !== undefined && v !== '' ? v : readPlaceholder(form.tmpl[child].ntype[form.local[child]]);
-  return v === '' || (typeof v === 'object' && v !== null && isEmptyOutput(v)) ? undefined : v;
+    return childValue !== undefined && childValue !== '' ? childValue : readPlaceholder(form.template[child].ntype[form.local[child]]);
+  return childValue === '' || (typeof childValue === 'object' && childValue !== null && isEmptyOutput(childValue)) ? undefined : childValue;
 }

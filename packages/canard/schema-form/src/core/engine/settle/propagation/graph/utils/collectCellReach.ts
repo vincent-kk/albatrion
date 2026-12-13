@@ -14,17 +14,17 @@ import { markReachable } from './markReachable';
  * @returns [cell, reach] per position cell of `graph`, the reach marking the cell and every occurrence ranked after it.
  * @throws "unsupported: position-feeds-items ..." via refuseUnsupported when a template reads an occurrence of a reach.
  */
-export function collectCellReach(graph: Graph, deps: (id: number) => number[], isNode: (r: number) => boolean): [number, Uint8Array][] {
+export function collectCellReach(graph: Graph, deps: (id: number) => number[], isNode: (occurrence: number) => boolean): [number, Uint8Array][] {
   const cells: [number, Uint8Array][] = [];
   let readersOf: number[][] | null = null;
-  for (let c = 0; c < graph.count; c++) {
-    if (graph.kind[c] !== CELL) continue;
+  for (let occurrence = 0; occurrence < graph.count; occurrence++) {
+    if (graph.kind[occurrence] !== CELL) continue;
     const into = (readersOf ??= collectRelationReaders(graph, deps, isNode));
-    const reach = markReachable([c], (x) => into[x], graph.count);
-    for (const T of [...graph.template, ...graph.prefix.flat()])
-      for (const e of T?.externals ?? [])
-        if (e < graph.count && reach[e]) throw new RankingRefusal('position-feeds-items', `position-feeds-items at ${graph.pointer[e]}`);
-    cells.push([c, reach]);
+    const reach = markReachable([occurrence], (occurrence) => into[occurrence], graph.count);
+    for (const itemTemplate of [...graph.template, ...graph.prefix.flat()])
+      for (const externalOccurrence of itemTemplate?.externals ?? [])
+        if (externalOccurrence < graph.count && reach[externalOccurrence]) throw new RankingRefusal('position-feeds-items', `position-feeds-items at ${graph.pointer[externalOccurrence]}`);
+    cells.push([occurrence, reach]);
   }
   return cells;
 }

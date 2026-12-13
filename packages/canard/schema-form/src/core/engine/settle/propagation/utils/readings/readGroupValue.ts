@@ -9,8 +9,8 @@ import { findLiveChild } from '../address/findLiveChild';
  */
 export function readGroupValue(form: Form, id: number): unknown[] {
   const up = form.parent[id];
-  return form.tmpl[id].members[form.local[id]]!.map((name) => {
-    const c = findLiveChild(form, up, name);
-    return c < 0 ? undefined : form.published[c];
+  return form.template[id].members[form.local[id]]!.map((name) => {
+    const liveChild = findLiveChild(form, up, name);
+    return liveChild < 0 ? undefined : form.published[liveChild];
   });
 }

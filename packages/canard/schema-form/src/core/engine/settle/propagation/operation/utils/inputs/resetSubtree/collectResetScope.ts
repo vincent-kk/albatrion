@@ -11,16 +11,16 @@ import { resolveLiveItem } from '../../../../utils/selections/resolveLiveItem';
 export function collectResetScope(form: Form, id: number): number[] {
   const scope: number[] = [];
   // The scope is collected after the load, so it holds the items the original data recreated.
-  const collect = (x: number) => {
-    scope.push(x);
-    if (form.kind[x] === ARRAY) {
-      if (form.tmpl[x].template[form.local[x]] !== null)
-        for (const item of form.items[x]!) collect(resolveLiveItem(form, item));
+  const collect = (occurrence: number) => {
+    scope.push(occurrence);
+    if (form.kind[occurrence] === ARRAY) {
+      if (form.template[occurrence].template[form.local[occurrence]] !== null)
+        for (const item of form.items[occurrence]!) collect(resolveLiveItem(form, item));
       return;
     }
-    if (form.kind[x] !== OBJECT) return;
-    const m = form.inst[x];
-    for (const c of form.tmpl[x].children[form.local[x]]) collect(m[c]);
+    if (form.kind[occurrence] !== OBJECT) return;
+    const instanceMap = form.instanceMap[occurrence];
+    for (const childOccurrence of form.template[occurrence].children[form.local[occurrence]]) collect(instanceMap[childOccurrence]);
   };
   collect(id);
   return scope;

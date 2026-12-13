@@ -16,6 +16,6 @@ import type { ParticipantCoordinates } from '../../../utils/budget/assembleBudge
 export function readLoopParticipant(form: Form, id: number, declaration: BudgetDeclaration): readonly ParticipantCoordinates[] {
   const isGate = form.kind[id] === GATE;
   if (!isGate && !form.live[id]) return [];
-  const host = isGate ? form.inst[id][form.tmpl[id].owner[form.local[id]]] : id;
+  const host = isGate ? form.instanceMap[id][form.template[id].owner[form.local[id]]] : id;
   return [[formatReactionPath(readTypedPath(form, host)), declaration]];
 }

@@ -20,17 +20,17 @@ export function placeComponent(
   rank: number,
   late: boolean[],
   deps: (id: number) => number[],
-  isNode: (r: number) => boolean,
+  isNode: (occurrence: number) => boolean,
 ): void {
   let behind = false;
-  for (const x of members) {
-    if (isBehind(graph, x)) behind = true;
-    for (const r of deps(x)) if (isNode(r) && late[r]) behind = true;
+  for (const member of members) {
+    if (isBehind(graph, member)) behind = true;
+    for (const dependency of deps(member)) if (isNode(dependency) && late[dependency]) behind = true;
   }
-  for (const x of members) {
-    graph.rank[x] = behind
+  for (const member of members) {
+    graph.rank[member] = behind
       ? (127 - graph.level) * LEVEL_SPAN + rank
       : graph.level * LEVEL_SPAN + rank;
-    late[x] = behind;
+    late[member] = behind;
   }
 }

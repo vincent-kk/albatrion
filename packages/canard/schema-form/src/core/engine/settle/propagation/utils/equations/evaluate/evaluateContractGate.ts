@@ -6,7 +6,7 @@ import { recordRuleFailure } from './recordRuleFailure';
 export function evaluateContractGate(prerequisites: readonly number[], form: Form, id: number, consumed: unknown[], graph: Graph, local: number): unknown {
   const { view } = graph;
   const reads = graph.reads[local];
-  for (let i = 0; i < reads.length; i++) view[reads[i]] = consumed[i];
+  for (let readIndex = 0; readIndex < reads.length; readIndex++) view[reads[readIndex]] = consumed[readIndex];
   for (const required of prerequisites) if (view[required] !== true) return false;
   try {
     const value = graph.formula[local]!(view);

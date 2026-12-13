@@ -8,8 +8,8 @@ import type { Form } from '../../types/form';
  */
 export function readExternalTargets(form: Form, read: number): readonly number[] {
   const local = form.local[read];
-  const plan = form.tmpl[read].selections?.get(local);
+  const plan = form.template[read].selections?.get(local);
   if (!plan || plan.occurrence === local) return [read];
-  const map = form.inst[read];
+  const map = form.instanceMap[read];
   return plan.twins.map((twin) => map[twin]);
 }

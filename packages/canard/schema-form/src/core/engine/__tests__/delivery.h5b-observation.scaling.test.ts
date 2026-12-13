@@ -29,9 +29,9 @@ it.each([100, 1000])(
   (count) => {
     const properties: Record<string, BlueprintSchema> = {};
     const input: Record<string, number> = {};
-    for (let i = 0; i < count; i++) {
-      properties['k' + i] = { type: 'number' };
-      input['k' + i] = i;
+    for (let index = 0; index < count; index++) {
+      properties['k' + index] = { type: 'number' };
+      input['k' + index] = index;
     }
     const { root } = createDispatchTree({ type: 'object', properties });
     const marks = vi.spyOn(records, 'markFieldNodeEvent');

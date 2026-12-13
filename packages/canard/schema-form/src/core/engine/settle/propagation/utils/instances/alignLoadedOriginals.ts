@@ -15,7 +15,7 @@ import { copyLoadData } from '../values/copyLoadData';
  */
 export function alignLoadedOriginals(form: Form, id: number): void {
   if (form.kind[id] === ARRAY) {
-    if (form.tmpl[id].template[form.local[id]] === null) return;
+    if (form.template[id].template[form.local[id]] === null) return;
     const data = readOriginal(form, id);
     for (const [index, item] of form.items[id]!.entries()) {
       journalWrite(form, form.original, item, form.original[item]);
@@ -25,6 +25,6 @@ export function alignLoadedOriginals(form: Form, id: number): void {
     return;
   }
   if (form.kind[id] !== OBJECT) return;
-  const m = form.inst[id];
-  for (const child of form.tmpl[id].children[form.local[id]]) alignLoadedOriginals(form, m[child]);
+  const instanceMap = form.instanceMap[id];
+  for (const child of form.template[id].children[form.local[id]]) alignLoadedOriginals(form, instanceMap[child]);
 }

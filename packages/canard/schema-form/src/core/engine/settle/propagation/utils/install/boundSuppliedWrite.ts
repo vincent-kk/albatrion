@@ -13,7 +13,7 @@ import { boundRecursiveInput } from './boundRecursiveInput';
  * @returns The admitted portion.
  */
 export function boundSuppliedWrite(form: Form, id: number, value: unknown, origin?: { sourcePath: string; schemaPath: string }): unknown {
-  const part = boundRecursiveInput(form.tmpl[id], form.local[id], form.depth[id], value);
+  const part = boundRecursiveInput(form.template[id], form.local[id], form.depth[id], value);
   if (part.refused !== undefined && !form.recursiveInputRefusal) {
     form.recursiveInputRefusal = { kind: 'recursiveShape', path: formatReactionPath([...readTypedPath(form, id), ...part.refused]), ...origin };
     markReportSource(form, 'recursive');

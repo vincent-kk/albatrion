@@ -21,7 +21,7 @@ export function indexInactiveStorage(rows: readonly InactiveStorageRow[]) {
     [...groups].map(([route, peers]) => [
       route,
       peers
-        .sort((a, b) => a.owner.localeCompare(b.owner))
+        .sort((left, right) => left.owner.localeCompare(right.owner))
         .map(({ owner, value, extent }) => ({
           value,
           ...(extent !== undefined && { extent }),

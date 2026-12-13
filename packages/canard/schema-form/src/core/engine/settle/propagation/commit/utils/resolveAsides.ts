@@ -10,12 +10,12 @@ import { retireAsideItems } from './resolveAsides/retireAsideItems';
  */
 export function resolveAsides(form: Form) {
   const asides = form.asides;
-  for (let k = asides.length - 1; k >= 0; k--) {
-    const aside = asides[k];
+  for (let index = asides.length - 1; index >= 0; index--) {
+    const aside = asides[index];
     const id = aside.entering;
-    const graph = form.tmpl[id];
+    const graph = form.template[id];
     const local = form.local[id];
-    const mu = form.inst[id];
+    const mu = form.instanceMap[id];
     const list = [...(graph.twinsBefore[local] ?? []), local, ...(graph.twinsAfter[local] ?? [])];
     let other = false;
     for (const twin of list)

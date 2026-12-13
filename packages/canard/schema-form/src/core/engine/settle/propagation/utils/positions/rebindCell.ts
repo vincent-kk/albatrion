@@ -11,40 +11,40 @@ import { journalWrite } from '../journal/journalWrite';
  * created: nothing is bound yet and level 1 registers too. Every change is journaled.
  * @param form - The form; changes `watch`, `extReaders`, `chain` and the queue.
  * @param cell - A position cell occurrence.
- * @param j - The lowest level whose membership changed, 0..m.
+ * @param innerIndex - The lowest level whose membership changed, 0..m.
  */
-export function rebindCell(form: Form, cell: number, j: number): void {
-  const address = form.tmpl[cell].position[form.local[cell]]!;
+export function rebindCell(form: Form, cell: number, innerIndex: number): void {
+  const address = form.template[cell].position[form.local[cell]]!;
   const { positions, steps } = address;
-  const m = positions.length;
-  const first = form.inst[cell][address.array];
-  const old = form.chain[cell] ?? new Array<number>(m).fill(-1);
+  const positionCount = positions.length;
+  const first = form.instanceMap[cell][address.array];
+  const old = form.chain[cell] ?? new Array<number>(positionCount).fill(-1);
   const counts = form.instrument?.positions;
   const mark = form.journalKind.length;
-  for (let i = j + 1; i <= m; i++) {
-    const array = i === 1 ? first : old[i - 2];
-    if (array >= 0) toggleWatch(form, array, positions[i - 1], cell, i, false);
+  for (let index = innerIndex + 1; index <= positionCount; index++) {
+    const array = index === 1 ? first : old[index - 2];
+    if (array >= 0) toggleWatch(form, array, positions[index - 1], cell, index, false);
   }
-  if (old[m - 1] >= 0) toggleReader(form, old[m - 1], cell, false);
+  if (old[positionCount - 1] >= 0) toggleReader(form, old[positionCount - 1], cell, false);
   const next = old.slice();
-  let array = j <= 1 ? first : old[j - 2];
-  for (let i = Math.max(j, 1); i <= m; i++) {
-    if (array >= 0 && i > j) toggleWatch(form, array, positions[i - 1], cell, i, true);
-    const item = array >= 0 ? form.items[array]?.[positions[i - 1]] : undefined;
-    if (counts && array >= 0) (counts.arraySteps++, (counts.stringSteps += steps[i - 1].length));
-    array = next[i - 1] = item === undefined ? -1 : descend(form, item, steps[i - 1]);
+  let array = innerIndex <= 1 ? first : old[innerIndex - 2];
+  for (let index = Math.max(innerIndex, 1); index <= positionCount; index++) {
+    if (array >= 0 && index > innerIndex) toggleWatch(form, array, positions[index - 1], cell, index, true);
+    const item = array >= 0 ? form.items[array]?.[positions[index - 1]] : undefined;
+    if (counts && array >= 0) (counts.arraySteps++, (counts.stringSteps += steps[index - 1].length));
+    array = next[index - 1] = item === undefined ? -1 : descend(form, item, steps[index - 1]);
   }
   journalWrite(form, form.chain, cell, form.chain[cell]);
   form.chain[cell] = next;
-  if (next[m - 1] >= 0) toggleReader(form, next[m - 1], cell, true);
+  if (next[positionCount - 1] >= 0) toggleReader(form, next[positionCount - 1], cell, true);
   if (counts) (counts.rebinds++, (counts.rebindJournal += form.journalKind.length - mark));
   enqueue(form, cell);
 }
 
 /** The occurrence at the names `pi` inside the item instance `item`, -1 when one is not declared there. */
 function descend(form: Form, item: number, pi: readonly string[]): number {
-  const T = form.tmpl[item];
+  const template = form.template[item];
   let at = form.local[item];
-  for (let s = 0; s < pi.length && at >= 0; s++) at = T.childByKey[at]?.get(pi[s])?.[0] ?? -1;
-  return at < 0 ? -1 : form.inst[item][at];
+  for (let piIndex = 0; piIndex < pi.length && at >= 0; piIndex++) at = template.childByKey[at]?.get(pi[piIndex])?.[0] ?? -1;
+  return at < 0 ? -1 : form.instanceMap[item][at];
 }

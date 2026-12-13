@@ -244,8 +244,8 @@ it('uses the first missing token and checks canonical array indices', () => {
     },
     defaultValue: { arr: [] },
   });
-  const arr = root.__childrenByName__?.arr;
-  assert.isDefined(arr);
+  const arrayNode = root.__childrenByName__?.arr;
+  assert.isDefined(arrayNode);
   const issues = [
     { dataPath: '/a/extra', message: 'below an absent field' },
     { dataPath: '/arr/0', message: 'absent item' },
@@ -255,8 +255,8 @@ it('uses the first missing token and checks canonical array indices', () => {
   routeValidationIssues([root], issues);
   expect(root.runtime.globalErrors).toBe(issues);
   expect(root.unboundErrors).toEqual([]);
-  expect(arr.unboundErrors).toEqual(issues.slice(2));
-  expect(readFieldNodeErrors(arr)).toEqual([]);
+  expect(arrayNode.unboundErrors).toEqual(issues.slice(2));
+  expect(readFieldNodeErrors(arrayNode)).toEqual([]);
 });
 
 it('changes a unbound issue list only when its owner is within the validation scope', () => {
@@ -267,18 +267,18 @@ it('changes a unbound issue list only when its owner is within the validation sc
     },
     defaultValue: { arr: [], sibling: 1 },
   });
-  const arr = root.__childrenByName__?.arr;
+  const arrayNode = root.__childrenByName__?.arr;
   const sibling = root.__childrenByName__?.sibling;
-  assert.isDefined(arr);
+  assert.isDefined(arrayNode);
   assert.isDefined(sibling);
   const issue = { dataPath: '/arr/unknown', message: 'unbound' };
-  routeValidationIssues([arr], [issue]);
-  const delivered = arr.unboundErrors;
+  routeValidationIssues([arrayNode], [issue]);
+  const delivered = arrayNode.unboundErrors;
   expect(delivered).toEqual([issue]);
   routeValidationIssues([sibling], []);
-  expect(arr.unboundErrors).toBe(delivered);
-  routeValidationIssues([arr], []);
-  expect(arr.unboundErrors).toBe(root.unboundErrors);
+  expect(arrayNode.unboundErrors).toBe(delivered);
+  routeValidationIssues([arrayNode], []);
+  expect(arrayNode.unboundErrors).toBe(root.unboundErrors);
 });
 
 it.each(validators)(

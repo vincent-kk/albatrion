@@ -16,9 +16,9 @@ export function readDepartureSource(form: Form, owner: number, path: readonly st
   const exit = readExit(form, owner);
   if (exit.unset === true) return undefined;
   let value = replacements?.has(owner) ? replacements.get(owner) : exit.inactiveValue;
-  for (let i = path.length - 1; i >= 0; i--) {
-    if (isArray(value)) value = value[Number(path[i])];
-    else if (isRecord(value)) value = readOwnKey(value, path[i]);
+  for (let index = path.length - 1; index >= 0; index--) {
+    if (isArray(value)) value = value[Number(path[index])];
+    else if (isRecord(value)) value = readOwnKey(value, path[index]);
     else return undefined;
   }
   return value;

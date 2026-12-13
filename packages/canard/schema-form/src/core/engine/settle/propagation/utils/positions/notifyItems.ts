@@ -22,13 +22,13 @@ export function notifyItems(form: Form, array: number, from: number, to: number,
     for (const occurrence of form.extReaders[array]) enqueue(form, occurrence);
   const watch = form.watch[array];
   if (watch === undefined || to <= from) return;
-  const keys = to - from <= watch.size ? Array.from({ length: to - from }, (_, i) => from + i) : [...watch.keys()];
+  const keys = to - from <= watch.size ? Array.from({ length: to - from }, (_, index) => from + index) : [...watch.keys()];
   const items = form.items[array]!;
-  for (const k of keys) {
+  for (const key of keys) {
     if (form.instrument?.positions) form.instrument.positions.watchLookups++;
-    if (k < from || k >= to) continue;
-    const cells = watch.get(k);
-    if (cells === undefined || (before !== undefined && before[k] === items[k])) continue;
-    for (let i = 0; i < cells.length; i += 2) markRebind(form, cells[i], cells[i + 1]);
+    if (key < from || key >= to) continue;
+    const cells = watch.get(key);
+    if (cells === undefined || (before !== undefined && before[key] === items[key])) continue;
+    for (let cellIndex = 0; cellIndex < cells.length; cellIndex += 2) markRebind(form, cells[cellIndex], cells[cellIndex + 1]);
   }
 }

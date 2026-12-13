@@ -7,5 +7,5 @@ import type { Form } from '../../types/form';
  * @returns The prefix length; 0 for a list without a prefix.
  */
 export function readPrefixLength(form: Form, array: number): number {
-  return form.tmpl[array].prefix[form.local[array]]?.length ?? 0;
+  return form.template[array].prefix[form.local[array]]?.length ?? 0;
 }

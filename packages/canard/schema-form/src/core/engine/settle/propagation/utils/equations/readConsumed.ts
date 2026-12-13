@@ -12,8 +12,8 @@ import { readOutput } from '../readings/readOutput';
  */
 export function readConsumed(form: Form, id: number, graph: Graph, local: number): unknown[] {
   const reads = graph.reads[local];
-  const instance = form.inst[id];
+  const instance = form.instanceMap[id];
   const consumed = new Array<unknown>(reads.length);
-  for (let i = 0; i < reads.length; i++) consumed[i] = readOutput(form, instance[reads[i]]);
+  for (let readIndex = 0; readIndex < reads.length; readIndex++) consumed[readIndex] = readOutput(form, instance[reads[readIndex]]);
   return consumed;
 }

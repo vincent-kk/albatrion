@@ -130,8 +130,8 @@ export class PathStoreIndex {
       cursor = resolvePointer(cursor, $.Parent);
       parent = this.prefixes.get(cursor);
     }
-    for (let i = missing.length - 1; i >= 0; i--) {
-      const current = missing[i];
+    for (let index = missing.length - 1; index >= 0; index--) {
+      const current = missing[index];
       const segment = readPointerSegment(current, -1) ?? $.Root;
       if (typeof segment !== 'string')
         throw new TypeError('Expected a named store path');

@@ -17,30 +17,30 @@ type Twin = Record<string, unknown> | unknown[];
  * is set at its key or position, an object omitting an absent one as `buildOutput` does.
  * @param form - The form at commit (or at the first publication); reads the container's columns and its kids' solved
  *   values; sets `twin[p]`, which it may edit in place, and, through `buildOutput`, the cached undeclared keys.
- * @param p - A container occurrence (object or array).
- * @param kids - The occurrences through which `listRebuilds` reached `p` in this commit; null builds the twin in full.
+ * @param occurrence - A container occurrence (object or array).
+ * @param childOccurrences - The occurrences through which `listRebuilds` reached `p` in this commit; null builds the twin in full.
  * @returns A fully built twin (null when none is kept), or whether a patch changed any placed value.
  */
 export function refreshTwin(
   form: Form,
-  p: number,
-  kids: readonly number[] | null,
+  occurrence: number,
+  childOccurrences: readonly number[] | null,
 ): Twin | null | boolean {
-  if (!form.live[p] || !keepsTwin(form, p)) return (form.twin[p] = null);
-  const twin = form.twin[p];
-  if (kids === null || twin === null || needsFullBuild(form, p, twin, kids)) {
-    const out = buildOutput(form, p, undefined, true);
-    return (form.twin[p] = Array.isArray(out) || isRecord(out) ? out : null);
+  if (!form.live[occurrence] || !keepsTwin(form, occurrence)) return (form.twin[occurrence] = null);
+  const twin = form.twin[occurrence];
+  if (childOccurrences === null || twin === null || needsFullBuild(form, occurrence, twin, childOccurrences)) {
+    const out = buildOutput(form, occurrence, undefined, true);
+    return (form.twin[occurrence] = Array.isArray(out) || isRecord(out) ? out : null);
   }
-  return patchTwin(form, twin, kids);
+  return patchTwin(form, twin, childOccurrences);
 }
 
 /** Tell whether a container keeps a twin: an array with an item template, or an object not read as a non-plain stored object. */
-function keepsTwin(form: Form, p: number): boolean {
-  const stored = form.stored[form.slot[p]];
-  if (stored === null && acceptsNullContainer(form.tmpl[p], form.local[p])) return false;
-  if (form.kind[p] === ARRAY) return form.tmpl[p].template[form.local[p]] !== null;
-  if (form.kind[p] !== OBJECT) return false;
+function keepsTwin(form: Form, occurrence: number): boolean {
+  const stored = form.stored[form.slot[occurrence]];
+  if (stored === null && acceptsNullContainer(form.template[occurrence], form.local[occurrence])) return false;
+  if (form.kind[occurrence] === ARRAY) return form.template[occurrence].template[form.local[occurrence]] !== null;
+  if (form.kind[occurrence] !== OBJECT) return false;
   return typeof stored !== 'object' || stored === null || Array.isArray(stored) || isRecord(stored);
 }
 

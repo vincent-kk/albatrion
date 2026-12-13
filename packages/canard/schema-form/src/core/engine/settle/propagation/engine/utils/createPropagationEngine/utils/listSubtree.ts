@@ -10,6 +10,6 @@ import { readChildren } from './lifetimes/readChildren';
  */
 export function listSubtree(form: Form, top: number): number[] {
   const out = [top];
-  for (let i = 0; i < out.length; i++) for (const child of readChildren(form, out[i])) if (form.live[child]) out.push(child);
+  for (let outIndex = 0; outIndex < out.length; outIndex++) for (const child of readChildren(form, out[outIndex])) if (form.live[child]) out.push(child);
   return out;
 }

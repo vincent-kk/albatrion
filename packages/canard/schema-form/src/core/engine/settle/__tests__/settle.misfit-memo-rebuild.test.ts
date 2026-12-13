@@ -62,16 +62,16 @@ describe('L2 (b) VALUE-037 the misfit memo is rebuilt only when the misfit set c
       },
     });
     dispatchMount(root, { m: 1, arr: [1, 'bad', 3] }, WriteOption.Overwrite);
-    const arr = () => find(root, '/arr')!;
+    const arrayNode = () => find(root, '/arr')!;
     const steps: [string, boolean | undefined, () => void][] = [
       ['misfit added', true, () => write(root, '/m', 'x')],
       ['misfit removed', true, () => write(root, '/m', 2)],
-      ['moved by remove', true, () => dispatchRemove(arr(), 0)],
-      ['moved by insert', true, () => dispatchInsert(arr(), 0, 5)],
+      ['moved by remove', true, () => dispatchRemove(arrayNode(), 0)],
+      ['moved by insert', true, () => dispatchInsert(arrayNode(), 0, 5)],
       ['misfit added beside', true, () => write(root, '/m', 'y')],
       ['unchanged', false, () => write(root, '/arr/2', 4)],
       ['item misfit removed', true, () => write(root, '/arr/1', 9)],
-      ['cleared beside a misfit', undefined, () => dispatchClear(arr())],
+      ['cleared beside a misfit', undefined, () => dispatchClear(arrayNode())],
       ['unchanged after clear', false, () => write(root, '/arr', [])],
     ];
     expect(memoRows(root)).toEqual(freshRows(root.runtime.misfitPaths));

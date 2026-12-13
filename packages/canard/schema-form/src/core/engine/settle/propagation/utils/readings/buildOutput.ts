@@ -28,44 +28,44 @@ export function buildOutput(form: Form, id: number, read?: (child: number) => un
   if (hasNullContainerSource(form, id)) return null;
   if (
     form.kind[id] === ARRAY &&
-    form.tmpl[id].template[form.local[id]] === null
+    form.template[id].template[form.local[id]] === null
   ) {
     // A bare array publishes a copy of its source's positions; an element already published keeps its copy.
-    const v = form.stored[form.slot[id]];
-    if (!Array.isArray(v)) return [];
-    const out = new Array(v.length);
-    for (let i = 0; i < v.length; i++) out[i] = typeof v[i] === 'object' && v[i] !== null ? readBareCopy(form.bareCopies, v[i]) : v[i];
+    const storedValue = form.stored[form.slot[id]];
+    if (!Array.isArray(storedValue)) return [];
+    const out = new Array(storedValue.length);
+    for (let index = 0; index < storedValue.length; index++) out[index] = typeof storedValue[index] === 'object' && storedValue[index] !== null ? readBareCopy(form.bareCopies, storedValue[index]) : storedValue[index];
     return out;
   }
   const placeChild = form.placeChild;
   if (form.kind[id] === ARRAY) {
     const list = form.items[id]!;
     const out = new Array(form.members[id]);
-    for (let i = 0; i < out.length; i++) {
-      const child = list[i];
-      out[i] = placeChild[child](form, child, read);
+    for (let outIndex = 0; outIndex < out.length; outIndex++) {
+      const child = list[outIndex];
+      out[outIndex] = placeChild[child](form, child, read);
     }
     return out;
   }
   const at = form.slot[id];
   const stored = form.stored[at];
   if (stored !== null && typeof stored === 'object' && !Array.isArray(stored) && !isPlainValueObject(stored)) return stored;
-  const T = form.tmpl[id];
-  const m = form.inst[id];
+  const template = form.template[id];
+  const instanceMap = form.instanceMap[id];
   const out: Record<string, unknown> = {};
   // Declared children lead in authored order. Undeclared keys follow in stored order.
   if (readCachedExtras(form, id, at) === undefined) readExtras(form, id, at);
-  const children = T.children[form.local[id]];
-  for (let i = 0; i < children.length; i++) {
-    const child = m[children[i]];
+  const children = template.children[form.local[id]];
+  for (let childIndex = 0; childIndex < children.length; childIndex++) {
+    const child = instanceMap[children[childIndex]];
     const value = placeChild[child](form, child, read);
-    const key = T.key[children[i]];
+    const key = template.key[children[childIndex]];
     if (value !== undefined) setOwnKey(out, key, value);
     else if (reserve && !hasOwnProperty(out, key)) reserveOutputKey(form, id, child, out, key);
   }
   const extras = form.extrasList[at];
   if (extras !== null)
-    for (let i = 0; i < extras.length; i++) setOwnKey(out, extras[i][0], extras[i][1]);
+    for (let extraIndex = 0; extraIndex < extras.length; extraIndex++) setOwnKey(out, extras[extraIndex][0], extras[extraIndex][1]);
   return out;
 }
 
@@ -78,7 +78,7 @@ export function buildOutput(form: Form, id: number, read?: (child: number) => un
  * @param key - A name whose reserved place would precede later keys.
  */
 function reserveOutputKey(form: Form, id: number, child: number, output: Record<string, unknown>, key: string): void {
-  const positions = form.tmpl[id].childByKey[form.local[id]]?.get(key);
+  const positions = form.template[id].childByKey[form.local[id]]?.get(key);
   if (positions && positions.length > 1 && form.placeChild[child] !== placeSelectedChild) return;
   Object.defineProperty(output, key, { value: undefined, writable: true, configurable: true });
 }

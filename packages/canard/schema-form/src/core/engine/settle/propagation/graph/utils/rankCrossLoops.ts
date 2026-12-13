@@ -6,10 +6,10 @@ import { refuseCrossLoopMembers } from './rankCrossLoops/utils/refuseCrossLoopMe
 
 /**
  * Finds the cross-region loops between `graph` and its direct item templates and gives the members of each loop one
- * rank. A loop is the set G of `graph` occurrences and the set Y of the template's occurrences that lie on a path from
+ * rank. A loop is the outer members of `graph` and the inner members of the template that lie on a path from
  * the array through the template's reads of a late occurrence back to that occurrence.
- * Each loop is recorded as an `XLoop` in `xmember` of every member of G and Y, and the ranks of both sets are set
- * to the highest rank in G.
+ * Each loop is recorded as an `XLoop` in `xmember` of every member, and the ranks of both sets are set
+ * to the highest rank among the outer members.
  * @param graph - A graph whose ranks, loops and `xmember` are already set by its own ranking pass.
  * @param late - Per occurrence, whether it is ranked after the enclosed regions.
  * @param deps - Dependencies of an occurrence of `graph` (see `collectDependencies`).
@@ -22,26 +22,26 @@ export function rankCrossLoops(
   graph: Graph,
   late: boolean[],
   deps: (id: number) => number[],
-  isNode: (r: number) => boolean,
+  isNode: (occurrence: number) => boolean,
 ): boolean {
   let found = false;
   let readersOf: number[][] | null = null;
-  for (let a = 0; a < graph.count; a++) {
-    const T = graph.template[a];
-    if (T === null) continue;
-    const lateReads = T.externals.filter((e) => e < graph.count && late[e]);
+  for (let arrayOccurrence = 0; arrayOccurrence < graph.count; arrayOccurrence++) {
+    const template = graph.template[arrayOccurrence];
+    if (template === null) continue;
+    const lateReads = template.externals.filter((externalOccurrence) => externalOccurrence < graph.count && late[externalOccurrence]);
     if (!lateReads.length) continue;
     const into = (readersOf ??= collectRelationReaders(graph, deps, isNode));
-    const G = collectOuterMembers(graph, a, lateReads, into, deps, isNode);
-    const inG = new Uint8Array(graph.count);
-    for (const x of G) inG[x] = 1;
-    const Y = collectInnerMembers(T, graph.count, inG);
-    refuseCrossLoopMembers(graph, G, T, Y);
-    let R = -1;
-    for (const x of G) if (graph.rank[x] > R) R = graph.rank[x];
-    const loop: XLoop = { g: graph, array: a, G, T, Y };
-    for (const x of G) ((graph.rank[x] = R), (graph.xmember[x] = loop));
-    for (const y of Y) ((T.rank[y] = R), (T.xmember[y] = loop));
+    const outerMembers = collectOuterMembers(graph, arrayOccurrence, lateReads, into, deps, isNode);
+    const outerMembership = new Uint8Array(graph.count);
+    for (const outerMember of outerMembers) outerMembership[outerMember] = 1;
+    const innerMembers = collectInnerMembers(template, graph.count, outerMembership);
+    refuseCrossLoopMembers(graph, outerMembers, template, innerMembers);
+    let highestRank = -1;
+    for (const outerMember of outerMembers) if (graph.rank[outerMember] > highestRank) highestRank = graph.rank[outerMember];
+    const loop: XLoop = { graph, array: arrayOccurrence, outerMembers, template, innerMembers };
+    for (const outerMember of outerMembers) ((graph.rank[outerMember] = highestRank), (graph.xmember[outerMember] = loop));
+    for (const innerMember of innerMembers) ((template.rank[innerMember] = highestRank), (template.xmember[innerMember] = loop));
     found = true;
   }
   return found;

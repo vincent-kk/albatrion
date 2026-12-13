@@ -18,10 +18,10 @@ export function publishBoxes(
   boxBefore: unknown[],
   rev: number,
 ) {
-  for (let i = 0; i < boxes.length; i++) {
-    const id = boxes[i];
+  for (let boxeIndex = 0; boxeIndex < boxes.length; boxeIndex++) {
+    const id = boxes[boxeIndex];
     const out = form.solved[id];
-    const was = boxBefore[i];
+    const was = boxBefore[boxeIndex];
     if (out === undefined ? was === undefined : isSameOutput(was, out)) {
       form.solved[id] = was;
       continue;
@@ -30,6 +30,6 @@ export function publishBoxes(
     if (form.instrument) form.instrument.producedChanges++;
     enqueueReaders(form, id);
     const up = form.parent[id];
-    if (up >= 0 && form.tmpl[up].produced[form.local[up]]) enqueue(form, up);
+    if (up >= 0 && form.template[up].produced[form.local[up]]) enqueue(form, up);
   }
 }

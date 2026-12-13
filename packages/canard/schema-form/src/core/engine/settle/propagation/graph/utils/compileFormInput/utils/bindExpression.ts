@@ -34,7 +34,7 @@ export function bindExpression(
   const args = new Array<unknown>(reads.length);
   const { expression } = site;
   graph.formula[occurrence] = (view: unknown[]) => {
-    for (let i = 0; i < reads.length; i++) args[i] = view[reads[i]];
+    for (let readIndex = 0; readIndex < reads.length; readIndex++) args[readIndex] = view[reads[readIndex]];
     if (site.subject === 'gate') return expression.evaluate(args);
     try {
       const value = expression.evaluate(args);

@@ -16,12 +16,12 @@ import { hasRegionAncestor } from './hasRegionAncestor';
  * @returns True when the existing lifetime acquired children.
  */
 export function expandPropertyRegion(form: Form, id: number, supplied: unknown): boolean {
-  const template = form.tmpl[id];
+  const template = form.template[id];
   const region = template.propertyRegions?.get(form.local[id]);
   if (!region || form.depth[id] >= SUPPLIED_RECURSIVE_DEPTH) return false;
   const parent = form.parent[id];
   if (!isRecord(supplied) && hasRegionAncestor(form, parent, region)) return false;
-  const map = instantiate(form, region, form.inst[parent], parent, form.depth[id], id);
+  const map = instantiate(form, region, form.instanceMap[parent], parent, form.depth[id], id);
   enqueueReaders(form, id);
   switchRegion(form, id, region, map);
   activate(form, region, map);

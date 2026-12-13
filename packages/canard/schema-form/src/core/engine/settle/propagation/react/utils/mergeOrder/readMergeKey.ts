@@ -15,7 +15,7 @@ export function readMergeKey(form: Form, id: number): MergeKey {
   const positions: number[] = [];
   for (let at = id; ; ) {
     declaration.push(form.local[at]);
-    const item = form.inst[at][0];
+    const item = form.instanceMap[at][0];
     const array = form.parent[item];
     if (array < 0) break;
     positions.push(form.pos[item]);

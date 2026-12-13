@@ -203,10 +203,10 @@ it('a listener that writes again starts another delivery, so one setValue no lon
 const ArrayInput: FC<FieldInputProps<any[]>> = ({ node, ChildFields }) => (
   <div>
     <button onClick={() => (node as ArrayNode).push()}>Add</button>
-    {ChildFields.map((Child, i) => (
-      <div key={i}>
+    {ChildFields.map((Child, index) => (
+      <div key={index}>
         <Child />
-        <button onClick={() => (node as ArrayNode).remove(i)}>Remove</button>
+        <button onClick={() => (node as ArrayNode).remove(index)}>Remove</button>
       </div>
     ))}
   </div>

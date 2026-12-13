@@ -29,13 +29,13 @@ export function installInitial(
 ) {
   const current = form.kind[id];
   if (current !== LEAF && form.injections?.installingLayout && deferCalculatedPortion(form, id, value)) return;
-  const T = form.tmpl[id];
+  const template = form.template[id];
   const local = form.local[id];
-  const kind = current !== LEAF && T.sourceRoutes?.get(local)?.isMixed ? prepareInitialRoute(form, id, value) : current;
-  if (T.selections?.has(local)) installInitialTwinRoots(form, id, value, withOriginal, installInitial);
+  const kind = current !== LEAF && template.sourceRoutes?.get(local)?.isMixed ? prepareInitialRoute(form, id, value) : current;
+  if (template.selections?.has(local)) installInitialTwinRoots(form, id, value, withOriginal, installInitial);
   form.markSource(form, form.slot[id]);
   if (form.loadInitial) recordLoadInitial(form, form.slot[id], value);
-  if (form.loading && T.selections && value !== undefined) form.supplied.add(form.slot[id]);
+  if (form.loading && template.selections && value !== undefined) form.supplied.add(form.slot[id]);
   form.stored[form.slot[id]] = value;
   if (form.injections && form.loading) rememberLoadedContainer(form, id, value);
   if (kind === LEAF) {

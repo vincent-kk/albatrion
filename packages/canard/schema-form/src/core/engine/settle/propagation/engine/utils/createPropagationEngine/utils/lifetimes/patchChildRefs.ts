@@ -29,7 +29,7 @@ export function patchChildRefs(state: EngineState, form: Form, parent: number, p
     if (before === after) continue;
     if (after === undefined) refs.splice(index, 1);
     else refs.splice(index, before === undefined ? 0 : 1, after);
-    const key = order === form.pos ? String(position) : form.tmpl[slot].key[form.local[slot]];
+    const key = order === form.pos ? String(position) : form.template[slot].key[form.local[slot]];
     edits.push({ key, before, after, position });
   }
   if (!edits.length) return previous;

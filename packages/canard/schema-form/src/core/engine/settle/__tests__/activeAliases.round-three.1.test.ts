@@ -7,11 +7,11 @@ const tree = (jsonSchema: any, defaultValue?: any) =>
 
 /** Inline every local `$ref` (non-recursive schemas only). */
 const inline = (schema: any, root: any = schema): any => {
-  if (Array.isArray(schema)) return schema.map((s) => inline(s, root));
+  if (Array.isArray(schema)) return schema.map((definition) => inline(definition, root));
   if (schema === null || typeof schema !== 'object') return schema;
   if (typeof schema.$ref === 'string') {
     let target = root;
-    for (const n of schema.$ref.slice(2).split('/')) target = target[n];
+    for (const segment of schema.$ref.slice(2).split('/')) target = target[segment];
     const { $ref, ...rest } = schema;
     return inline({ ...inline(target, root), ...rest }, root);
   }
@@ -33,7 +33,7 @@ const run = (schema: any, load: any, steps: ((root: any) => void)[]) => {
   return seen;
 };
 
-const withQ = (Q: any, properties: any) => ({
+const withDefinition = (Q: any, properties: any) => ({
   type: 'object',
   properties,
   $defs: { Q },
@@ -49,7 +49,7 @@ const fieldsGate = (key: string, expression: string) => ({
 });
 
 const twoDepths = (Q: any) =>
-  withQ(Q, {
+  withDefinition(Q, {
     flag: { type: 'boolean', default: false },
     x: { $ref: '#/$defs/Q' },
     g: {
@@ -62,7 +62,7 @@ const twoDepths = (Q: any) =>
   });
 
 const sameDepth = (Q: any) =>
-  withQ(Q, {
+  withDefinition(Q, {
     g1: {
       type: 'object',
       properties: {
@@ -114,8 +114,8 @@ describe('fields-entry gate in a template that reads outside the template', () =
 
   it('O5 fields visible with an outer path', () => {
     const schema = twoDepths(fieldsGate('visible', '../flag === true'));
-    const read = (s: any) => {
-      const root = tree(s, {});
+    const read = (innerSchema: any) => {
+      const root = tree(innerSchema, {});
       const before = [
         root.find('/x/t')!.isVisible,
         root.find('/g/y/t')!.isVisible,
@@ -132,8 +132,8 @@ describe('fields-entry gate in a template that reads outside the template', () =
 
   it('O6 fields readOnly with an outer path', () => {
     const schema = twoDepths(fieldsGate('readOnly', '../flag === true'));
-    const read = (s: any) => {
-      const root = tree(s, {});
+    const read = (innerSchema: any) => {
+      const root = tree(innerSchema, {});
       const before = [
         root.find('/x/t')!.isReadOnly,
         root.find('/g/y/t')!.isReadOnly,
@@ -179,7 +179,7 @@ describe('fields-entry gate in a template that reads outside the template', () =
 
   it('O11 array items whose template reads the array owner', () => {
     const Q = fieldsGate('active', '../../flag === true');
-    const schema = withQ(Q, {
+    const schema = withDefinition(Q, {
       g1: {
         type: 'object',
         properties: {

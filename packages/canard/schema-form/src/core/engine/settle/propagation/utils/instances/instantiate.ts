@@ -14,7 +14,7 @@ import { initializeOccurrences } from './instantiate/utils/initializeOccurrences
  * one exists; the range take and the external-reader registrations are journaled so an abort undoes them.
  *
  * @param form - the mounted form; its columns grow or are overwritten for the new range.
- * @param T - the template graph to instantiate.
+ * @param graph - the template graph to instantiate.
  * @param enclosing - the enclosing instance's map, used to resolve `T.externals`; null for the form itself.
  * @param up - the parent occurrence of the instance root (an array for an item, -1 for the form).
  * @param depth0 - the nesting depth of the instance root's parent level, added to each template depth.
@@ -23,30 +23,30 @@ import { initializeOccurrences } from './instantiate/utils/initializeOccurrences
  */
 export function instantiate(
   form: Form,
-  T: Graph,
+  graph: Graph,
   enclosing: number[] | null,
   up: number,
   depth0: number,
   heldRoot?: number,
 ): number[] {
   // A range freed by an earlier operation's retirement is taken first; the take is undone on abort.
-  const free = form.freeRanges.get(T);
+  const free = form.freeRanges.get(graph);
   const reused = free !== undefined && free.length > 0;
   const base = reused ? free!.pop()! : form.stored.length;
   if (reused) journalCall(form, UNDO, () => free!.push(base));
-  const c = T.count;
-  const map = new Array<number>(c + T.externals.length);
+  const templateCount = graph.count;
+  const map = new Array<number>(templateCount + graph.externals.length);
   const prefix = heldRoot === undefined ? 0 : 1;
   if (heldRoot !== undefined) map[0] = heldRoot;
-  for (let i = prefix; i < c; i++) map[i] = base + i - prefix;
-  for (let e = 0; e < T.externals.length; e++)
-    if (T.externals[e] >= 0) map[c + e] = T.rootExternals?.get(e) ?? enclosing![T.externals[e]];
-  if (enclosing !== null) mountCoordinateColumns(form, T, map, prefix);
-  initializeOccurrences(form, T, map, prefix, up, depth0, reused);
-  for (const [external, binding] of T.recursiveReads ?? [])
-    map[c + external] = readOccurrenceBinding(form, map, binding).anchor;
+  for (let index = prefix; index < templateCount; index++) map[index] = base + index - prefix;
+  for (let externalIndex = 0; externalIndex < graph.externals.length; externalIndex++)
+    if (graph.externals[externalIndex] >= 0) map[templateCount + externalIndex] = graph.rootExternals?.get(externalIndex) ?? enclosing![graph.externals[externalIndex]];
+  if (enclosing !== null) mountCoordinateColumns(form, graph, map, prefix);
+  initializeOccurrences(form, graph, map, prefix, up, depth0, reused);
+  for (const [external, binding] of graph.recursiveReads ?? [])
+    map[templateCount + external] = readOccurrenceBinding(form, map, binding).anchor;
   // Rule P1a: a position cell is created unbound and enqueued by its first rebind, at the next flush.
-  markCreatedCells(form, T, map);
-  registerExternalReaders(form, T, map);
+  markCreatedCells(form, graph, map);
+  registerExternalReaders(form, graph, map);
   return map;
 }

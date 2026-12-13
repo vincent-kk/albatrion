@@ -78,86 +78,86 @@ const fixture = (
 };
 
 it('applies Form policy changes without replacing nodes, input, values or interaction state', () => {
-  const f = fixture(ErrorVisibility.Never);
+  const mountedFixture = fixture(ErrorVisibility.Never);
   act(() => {
-    f.ref.current!.setValue({ a: 'edited' });
-    f.ref.current!.findNode('/a')!.setState({ [FieldNodeState.Edited]: true });
+    mountedFixture.ref.current!.setValue({ a: 'edited' });
+    mountedFixture.ref.current!.findNode('/a')!.setState({ [FieldNodeState.Edited]: true });
   });
-  const state = f.ref.current!.findNode('/a')!.state;
-  const input = f.view.container.querySelector('input');
-  expect(f.visible()).toBe(false);
-  f.form(ErrorVisibility.Always);
-  expect(f.visible()).toBe(true);
-  f.form(ErrorVisibility.Never);
-  expect(f.visible()).toBe(false);
-  expect(f.ref.current!.node).toBe(f.root);
-  expect(f.view.container.querySelector('input')).toBe(input);
-  expect(f.ref.current!.getValue()).toEqual({ a: 'edited' });
-  expect(f.ref.current!.findNode('/a')!.state).toBe(state);
+  const state = mountedFixture.ref.current!.findNode('/a')!.state;
+  const input = mountedFixture.view.container.querySelector('input');
+  expect(mountedFixture.visible()).toBe(false);
+  mountedFixture.form(ErrorVisibility.Always);
+  expect(mountedFixture.visible()).toBe(true);
+  mountedFixture.form(ErrorVisibility.Never);
+  expect(mountedFixture.visible()).toBe(false);
+  expect(mountedFixture.ref.current!.node).toBe(mountedFixture.root);
+  expect(mountedFixture.view.container.querySelector('input')).toBe(input);
+  expect(mountedFixture.ref.current!.getValue()).toEqual({ a: 'edited' });
+  expect(mountedFixture.ref.current!.findNode('/a')!.state).toBe(state);
 });
 
 it('applies inherited FormProvider changes without remounting', () => {
-  const f = fixture(undefined, ErrorVisibility.Never);
-  f.provider(ErrorVisibility.Always);
-  expect(f.visible()).toBe(true);
-  f.provider(ErrorVisibility.Never);
-  expect(f.visible()).toBe(false);
-  expect(f.ref.current!.node).toBe(f.root);
-  expect(f.view.container.querySelector('input')).toBe(f.input);
+  const mountedFixture = fixture(undefined, ErrorVisibility.Never);
+  mountedFixture.provider(ErrorVisibility.Always);
+  expect(mountedFixture.visible()).toBe(true);
+  mountedFixture.provider(ErrorVisibility.Never);
+  expect(mountedFixture.visible()).toBe(false);
+  expect(mountedFixture.ref.current!.node).toBe(mountedFixture.root);
+  expect(mountedFixture.view.container.querySelector('input')).toBe(mountedFixture.input);
 });
 
 it('reveal and reset use the latest base without validation or node-state writes', () => {
-  const f = fixture(ErrorVisibility.Never);
-  const validate = vi.spyOn(f.root, 'validate');
-  const retained = f.ref.current!;
+  const mountedFixture = fixture(ErrorVisibility.Never);
+  const validate = vi.spyOn(mountedFixture.root, 'validate');
+  const retained = mountedFixture.ref.current!;
   act(() => retained.revealErrors());
-  expect(f.visible()).toBe(true);
+  expect(mountedFixture.visible()).toBe(true);
   act(() => retained.resetErrorVisibility());
-  expect(f.visible()).toBe(false);
-  f.form(ErrorVisibility.AfterTouch);
+  expect(mountedFixture.visible()).toBe(false);
+  mountedFixture.form(ErrorVisibility.AfterTouch);
   act(() => retained.revealErrors());
-  expect(f.visible()).toBe(true);
+  expect(mountedFixture.visible()).toBe(true);
   act(() => retained.resetErrorVisibility());
-  expect(f.visible()).toBe(false);
-  f.form(ErrorVisibility.Always);
+  expect(mountedFixture.visible()).toBe(false);
+  mountedFixture.form(ErrorVisibility.Always);
   act(() => retained.revealErrors());
   act(() => retained.resetErrorVisibility());
-  expect(f.visible()).toBe(true);
+  expect(mountedFixture.visible()).toBe(true);
   expect(validate).not.toHaveBeenCalled();
-  expect(f.onStateChange).not.toHaveBeenCalled();
-  expect(f.ref.current!.getErrors()).toEqual(errors);
+  expect(mountedFixture.onStateChange).not.toHaveBeenCalled();
+  expect(mountedFixture.ref.current!.getErrors()).toEqual(errors);
 });
 
 it('same-value rerenders keep reveal; a committed base change clears it', () => {
-  const f = fixture(ErrorVisibility.Never);
-  act(() => f.ref.current!.revealErrors());
-  f.form(ErrorVisibility.Never);
-  expect(f.visible()).toBe(true);
-  f.form(ErrorVisibility.AfterTouch);
-  expect(f.visible()).toBe(false);
+  const mountedFixture = fixture(ErrorVisibility.Never);
+  act(() => mountedFixture.ref.current!.revealErrors());
+  mountedFixture.form(ErrorVisibility.Never);
+  expect(mountedFixture.visible()).toBe(true);
+  mountedFixture.form(ErrorVisibility.AfterTouch);
+  expect(mountedFixture.visible()).toBe(false);
 });
 
 it('A to B to A cannot revive an earlier Form reveal', () => {
-  const f = fixture(ErrorVisibility.Never);
-  act(() => f.ref.current!.revealErrors());
-  f.form(ErrorVisibility.AfterEdit);
-  expect(f.visible()).toBe(false);
-  f.form(ErrorVisibility.Never);
-  expect(f.visible()).toBe(false);
+  const mountedFixture = fixture(ErrorVisibility.Never);
+  act(() => mountedFixture.ref.current!.revealErrors());
+  mountedFixture.form(ErrorVisibility.AfterEdit);
+  expect(mountedFixture.visible()).toBe(false);
+  mountedFixture.form(ErrorVisibility.Never);
+  expect(mountedFixture.visible()).toBe(false);
 });
 
 it('a masked Provider change keeps reveal until the effective base changes', () => {
-  const f = fixture(ErrorVisibility.Never, ErrorVisibility.AfterEdit);
-  act(() => f.ref.current!.revealErrors());
-  f.provider(ErrorVisibility.AfterTouch);
-  expect(f.visible()).toBe(true);
-  f.form(undefined);
-  expect(f.visible()).toBe(false);
+  const mountedFixture = fixture(ErrorVisibility.Never, ErrorVisibility.AfterEdit);
+  act(() => mountedFixture.ref.current!.revealErrors());
+  mountedFixture.provider(ErrorVisibility.AfterTouch);
+  expect(mountedFixture.visible()).toBe(true);
+  mountedFixture.form(undefined);
+  expect(mountedFixture.visible()).toBe(false);
 });
 
 it('node false beats Form reveal; undefined inherits without clearing interaction flags', () => {
-  const f = fixture(ErrorVisibility.Never);
-  const node = f.ref.current!.findNode('/a')!;
+  const mountedFixture = fixture(ErrorVisibility.Never);
+  const node = mountedFixture.ref.current!.findNode('/a')!;
   act(() =>
     node.setState({
       [FieldNodeState.ErrorVisibility]: false,
@@ -165,26 +165,26 @@ it('node false beats Form reveal; undefined inherits without clearing interactio
       [FieldNodeState.Touched]: true,
     }),
   );
-  act(() => f.ref.current!.revealErrors());
-  expect(f.visible()).toBe(false);
+  act(() => mountedFixture.ref.current!.revealErrors());
+  expect(mountedFixture.visible()).toBe(false);
   act(() => node.setState({ [FieldNodeState.ErrorVisibility]: undefined }));
-  expect(f.visible()).toBe(true);
+  expect(mountedFixture.visible()).toBe(true);
   expect(node.isEdited).toBe(true);
   expect(node.isTouched).toBe(true);
-  act(() => f.ref.current!.resetErrorVisibility());
-  expect(f.visible()).toBe(false);
+  act(() => mountedFixture.ref.current!.resetErrorVisibility());
+  expect(mountedFixture.visible()).toBe(false);
   act(() => node.setState({ [FieldNodeState.ErrorVisibility]: true }));
-  expect(f.visible()).toBe(true);
+  expect(mountedFixture.visible()).toBe(true);
 });
 
 it('reset and rebuild clear the Form reveal', () => {
-  const f = fixture(ErrorVisibility.Never);
-  act(() => f.ref.current!.revealErrors());
-  act(() => f.ref.current!.reset());
-  expect(f.visible()).toBe(false);
-  act(() => f.ref.current!.revealErrors());
-  act(() => f.ref.current!.rebuild());
-  expect(f.visible()).toBe(false);
+  const mountedFixture = fixture(ErrorVisibility.Never);
+  act(() => mountedFixture.ref.current!.revealErrors());
+  act(() => mountedFixture.ref.current!.reset());
+  expect(mountedFixture.visible()).toBe(false);
+  act(() => mountedFixture.ref.current!.revealErrors());
+  act(() => mountedFixture.ref.current!.rebuild());
+  expect(mountedFixture.visible()).toBe(false);
 });
 
 it('a newly committed base never renders with the old reveal', () => {

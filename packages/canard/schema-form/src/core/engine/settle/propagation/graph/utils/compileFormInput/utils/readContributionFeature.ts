@@ -14,23 +14,23 @@ import { readContributionOptions } from './readContributionOptions';
  * @returns The feature's short name, or undefined when the contribution is inside the scope.
  */
 export function readContributionFeature(contribution: ContributionInput, directGates: boolean, fixedInjections = false, referenceFacets = false, selections = false): string | undefined {
-  const c = contribution;
-  if ((c.gates.length || (fixedInjections && c.authoredGate)) && !directGates) return 'gate';
-  if (c.host.climbSteps !== 0 || c.host.group !== undefined) return 'addressedControl';
-  const structural = selections ? readSelectionGateFeature(c.gates) : readDirectFeature(c, referenceFacets);
+  const innerContribution = contribution;
+  if ((innerContribution.gates.length || (fixedInjections && innerContribution.authoredGate)) && !directGates) return 'gate';
+  if (innerContribution.host.climbSteps !== 0 || innerContribution.host.group !== undefined) return 'addressedControl';
+  const structural = selections ? readSelectionGateFeature(innerContribution.gates) : readDirectFeature(innerContribution, referenceFacets);
   if (structural) return structural;
-  if (c.forbidding) return 'forbidding';
-  if (c.strategy === 'terminal') return 'options.terminal';
-  if (c.injectTo && !fixedInjections) return 'controls.injectTo';
-  return readContributionOptions(c, directGates, fixedInjections);
+  if (innerContribution.forbidding) return 'forbidding';
+  if (innerContribution.strategy === 'terminal') return 'options.terminal';
+  if (innerContribution.injectTo && !fixedInjections) return 'controls.injectTo';
+  return readContributionOptions(innerContribution, directGates, fixedInjections);
 }
 
 /** The first selection vocabulary not carried by a fixed declaration. */
-function readDirectFeature(c: ContributionInput, referenceFacets: boolean): string | undefined {
-  if (c.role !== "declaration" && !referenceFacets) return "overlay";
-  if (c.inFragment) return "fragment";
-  if (c.declarationContext !== "conjunction") return "declarationContext";
-  if (c.admissionOnly) return "admissionOnly";
+function readDirectFeature(contributionInput: ContributionInput, referenceFacets: boolean): string | undefined {
+  if (contributionInput.role !== "declaration" && !referenceFacets) return "overlay";
+  if (contributionInput.inFragment) return "fragment";
+  if (contributionInput.declarationContext !== "conjunction") return "declarationContext";
+  if (contributionInput.admissionOnly) return "admissionOnly";
   return undefined;
 }
 

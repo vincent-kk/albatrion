@@ -14,9 +14,9 @@ import { readPriorCell } from './readDepartureGate/readPriorCell';
  * @returns The gate decision, or undefined when a selected condition contributes neither polarity.
  */
 export function readDepartureGate(form: Form, member: number, id: number, decisions: Map<number, unknown>): unknown {
-  const graph = form.tmpl[id];
+  const graph = form.template[id];
   const local = form.local[id];
-  const instance = form.inst[id];
+  const instance = form.instanceMap[id];
   if (!isWithin(form, instance[0], member)) return readPriorCell(form, form.solved, id);
   if (decisions.has(id)) return decisions.get(id);
   const readGate = (gate: number) => readDepartureGate(form, member, gate, decisions);

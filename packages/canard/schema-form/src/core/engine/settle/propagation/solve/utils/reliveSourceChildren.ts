@@ -9,13 +9,13 @@ import { relive } from '../../utils/presence/relive';
 export function reliveSourceChildren(form: Form): void {
   for (const id of form.injections!.dirty) {
     if (!form.live[id] || (form.kind[id] !== OBJECT && form.kind[id] !== ARRAY)) continue;
-    const template = form.tmpl[id];
+    const template = form.template[id];
     const local = form.local[id];
     const routes = template.sourceRoutes?.get(local);
     if (!routes) continue;
     const { isMixed } = routes;
     if (form.kind[id] === OBJECT || isMixed)
-      for (const child of template.children[local]) relive(form, form.inst[id][child]);
+      for (const child of template.children[local]) relive(form, form.instanceMap[id][child]);
     if (form.kind[id] === ARRAY || isMixed)
       for (const child of form.items[id]!) relive(form, child);
   }

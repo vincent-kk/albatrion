@@ -9,8 +9,8 @@ import { isAttached } from './isAttached';
  */
 export function enqueuePending(form: Form) {
   const list = form.pending.splice(0);
-  const n = form.stored.length;
-  for (const p of list)
-    if (p < n && form.queuedAt[p] > form.verifiedAt[p] && isAttached(form, p))
-      enqueue(form, p);
+  const storedCount = form.stored.length;
+  for (const occurrence of list)
+    if (occurrence < storedCount && form.queuedAt[occurrence] > form.verifiedAt[occurrence] && isAttached(form, occurrence))
+      enqueue(form, occurrence);
 }

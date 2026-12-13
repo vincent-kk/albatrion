@@ -8,29 +8,29 @@ describe('createDynamicFunction', () => {
   describe('block expressions', () => {
     it('should execute simple block expression', () => {
       const pathManager = getPathManager();
-      const fn = createDynamicFunction(pathManager, 'test', '{ return true; }');
-      expect(fn?.([])).toBe(true);
+      const dynamicFunction = createDynamicFunction(pathManager, 'test', '{ return true; }');
+      expect(dynamicFunction?.([])).toBe(true);
     });
 
     it('should execute block with variable declaration', () => {
       const pathManager = getPathManager();
-      const fn = createDynamicFunction(
+      const dynamicFunction = createDynamicFunction(
         pathManager,
         'test',
         '{ const x = 10; return x * 2; }',
       );
-      expect(fn?.([])).toBe(20);
+      expect(dynamicFunction?.([])).toBe(20);
     });
 
     it('should execute block with if-else', () => {
       const pathManager = getPathManager();
-      const fn = createDynamicFunction(
+      const dynamicFunction = createDynamicFunction(
         pathManager,
         'test',
         '{ if (dependencies[0]) return "yes"; return "no"; }',
       );
-      expect(fn?.([true])).toBe('yes');
-      expect(fn?.([false])).toBe('no');
+      expect(dynamicFunction?.([true])).toBe('yes');
+      expect(dynamicFunction?.([false])).toBe('no');
     });
 
     it('should execute block with JSON pointer dependencies', () => {
@@ -38,30 +38,30 @@ describe('createDynamicFunction', () => {
       // Note: /price and /quantity are matched by the regex and transformed
       // The regex matches the full path including any trailing characters that
       // are part of the path, but semicolons are not part of paths
-      const fn = createDynamicFunction(
+      const dynamicFunction = createDynamicFunction(
         pathManager,
         'test',
         '{ const val = dependencies[0] * dependencies[1]; return val; }',
       );
-      expect(fn?.([10, 5])).toBe(50);
+      expect(dynamicFunction?.([10, 5])).toBe(50);
     });
 
     it('should execute block with early return', () => {
       const pathManager = getPathManager();
-      const fn = createDynamicFunction(
+      const dynamicFunction = createDynamicFunction(
         pathManager,
         'test',
         '{ if (!dependencies[0]) return null; return dependencies[0].toUpperCase(); }',
       );
-      expect(fn?.([null])).toBe(null);
-      expect(fn?.(['hello'])).toBe('HELLO');
+      expect(dynamicFunction?.([null])).toBe(null);
+      expect(dynamicFunction?.(['hello'])).toBe('HELLO');
     });
 
     it('should execute complex block with multiple statements', () => {
       const pathManager = getPathManager();
       // Use dependencies array directly to avoid regex path matching issues
       // In real usage, paths like ../price would work correctly
-      const fn = createDynamicFunction(
+      const dynamicFunction = createDynamicFunction(
         pathManager,
         'test',
         `{
@@ -72,8 +72,8 @@ describe('createDynamicFunction', () => {
           return subtotal - (subtotal * discount / 100);
         }`,
       );
-      expect(fn?.([100, 2, 10])).toBe(180);
-      expect(fn?.([100, 2, 0])).toBe(200);
+      expect(dynamicFunction?.([100, 2, 10])).toBe(180);
+      expect(dynamicFunction?.([100, 2, 0])).toBe(200);
     });
   });
 });

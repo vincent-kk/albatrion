@@ -74,11 +74,11 @@ function repr(value: unknown, ancestors: unknown[] = []): string {
   if (ancestors.includes(value)) return '[cycle]';
   const next = [...ancestors, value];
   if (Array.isArray(value))
-    return '[' + value.map((v) => repr(v, next)).join(',') + ']';
+    return '[' + value.map((item) => repr(item, next)).join(',') + ']';
   return (
     '{' +
     Object.keys(value)
-      .map((k) => k + ':' + repr(Reflect.get(value, k), next))
+      .map((key) => key + ':' + repr(Reflect.get(value, key), next))
       .join(',') +
     '}'
   );

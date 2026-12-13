@@ -17,13 +17,13 @@ export function readOriginal(form: Form, id: number, previous = false): ModelVal
   const keys: string[] = [];
   let at = id;
   while (form.parent[at] >= 0 && form.kind[form.parent[at]] !== ARRAY) {
-    keys.push(form.tmpl[at].key[form.local[at]]);
+    keys.push(form.template[at].key[form.local[at]]);
     at = form.parent[at];
   }
-  if (form.tmpl[at].selections?.has(form.local[at])) at = form.slot[at];
+  if (form.template[at].selections?.has(form.local[at])) at = form.slot[at];
   const snapshot = previous ? form.previousOriginals : undefined;
   let base = form.parent[at] < 0 ? (snapshot ? snapshot.loadData : form.loadData)
     : snapshot?.items.has(at) ? snapshot.items.get(at) : form.original[at];
-  for (let k = keys.length - 1; k >= 0; k--) base = isPlainValueObject(base) ? readOwnKey(base, keys[k]) : undefined;
+  for (let index = keys.length - 1; index >= 0; index--) base = isPlainValueObject(base) ? readOwnKey(base, keys[index]) : undefined;
   return base;
 }

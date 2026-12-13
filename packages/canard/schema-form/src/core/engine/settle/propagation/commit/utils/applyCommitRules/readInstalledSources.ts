@@ -11,7 +11,7 @@ export function readInstalledSources(form: Form): Map<number, unknown> {
   const first = new Map<number, unknown>();
   const columns = form.journalColumn;
   const at = form.journalAt;
-  for (let k = form.installMark; k < columns.length; k++)
-    if (columns[k] === form.stored && !first.has(at[k])) first.set(at[k], form.journalBefore[k]);
+  for (let columnIndex = form.installMark; columnIndex < columns.length; columnIndex++)
+    if (columns[columnIndex] === form.stored && !first.has(at[columnIndex])) first.set(at[columnIndex], form.journalBefore[columnIndex]);
   return first;
 }

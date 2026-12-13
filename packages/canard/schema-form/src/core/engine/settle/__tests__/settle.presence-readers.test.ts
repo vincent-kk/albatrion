@@ -43,11 +43,11 @@ describe('presence readers', () => {
         };
         for (const start of ['on', 'off']) {
           const root = mountPresenceTree(schema, { h: { t: start, c: 'x' } });
-          for (const t of [start === 'on' ? 'off' : 'on', start]) {
-            dispatchSetValue(getDispatchNode(root, 'h', 't'), t);
+          for (const presence of [start === 'on' ? 'off' : 'on', start]) {
+            dispatchSetValue(getDispatchNode(root, 'h', 't'), presence);
             expect(observePresenceTree(root)).toEqual(
               observePresenceTree(
-                mountPresenceTree(schema, { h: { t, c: 'x' } }),
+                mountPresenceTree(schema, { h: { t: presence, c: 'x' } }),
               ),
             );
           }
@@ -109,7 +109,7 @@ describe('presence readers', () => {
             : { h: { t, c: 'x' } };
       for (const start of ['on', 'off']) {
         const root = mountPresenceTree(schema, value(start));
-        for (const t of [start === 'on' ? 'off' : 'on', start]) {
+        for (const presence of [start === 'on' ? 'off' : 'on', start]) {
           dispatchSetValue(
             getDispatchNode(
               root,
@@ -119,12 +119,12 @@ describe('presence readers', () => {
                   ? ['list', '0', 't']
                   : ['h', 't']),
             ),
-            t,
+            presence,
           );
-          const input = value(t);
+          const input = value(presence);
           let fresh = mountPresenceTree(schema, input);
           if (shape === 'derived') {
-            const history = t === 'off' || start === 'on' ? 'x' : 'Z';
+            const history = presence === 'off' || start === 'on' ? 'x' : 'Z';
             expect(getDispatchNode(fresh, 'z').__outputValue__).toBe('Z');
             expect(getDispatchNode(root, 'z').__outputValue__).toBe(history);
             fresh = mountPresenceTree(schema, { ...input, z: history });
@@ -170,10 +170,10 @@ describe('presence readers', () => {
         h: { t, c: 'C', n: 'N', d: 'D', e: 'E', f: 'F' },
       });
       const root = mountPresenceTree(schema, value('off'));
-      for (const t of ['on', 'off', 'on']) {
-        dispatchSetValue(getDispatchNode(root, 'h', 't'), t);
+      for (const presence of ['on', 'off', 'on']) {
+        dispatchSetValue(getDispatchNode(root, 'h', 't'), presence);
         expect(observePresenceTree(root)).toEqual(
-          observePresenceTree(mountPresenceTree(schema, value(t))),
+          observePresenceTree(mountPresenceTree(schema, value(presence))),
         );
       }
     }
@@ -182,10 +182,10 @@ describe('presence readers', () => {
   it('state-key ancestor readers evaluate the final emitted tree', () => {
     const value = (k: number) => ({ k, h: { p: 'P' } });
     const root = mountPresenceTree(presenceStateSchema, value(1));
-    for (const k of [2, 1]) {
-      dispatchSetValue(getDispatchNode(root, 'k'), k);
+    for (const key of [2, 1]) {
+      dispatchSetValue(getDispatchNode(root, 'k'), key);
       expect(observePresenceTree(root)).toEqual(
-        observePresenceTree(mountPresenceTree(presenceStateSchema, value(k))),
+        observePresenceTree(mountPresenceTree(presenceStateSchema, value(key))),
       );
     }
   });

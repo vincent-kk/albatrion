@@ -11,5 +11,5 @@ import type { Form } from '../../../../../types/form';
  * @returns The field's facts; an item field's `segments` are relative to its item's root.
  */
 export function readFacts(state: EngineState, form: Form, id: number): FieldFacts {
-  return state.compiled.facts.get(form.tmpl[id])![form.local[id]];
+  return state.compiled.facts.get(form.template[id])![form.local[id]];
 }

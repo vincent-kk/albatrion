@@ -44,7 +44,7 @@ export function applyCommitRules(form: Form, loadScope: number) {
       continue;
     }
     // A departure without retention: another node type holds the slot now (MODEL line 84), so no setting applies.
-    if (form.holder[at] !== form.tmpl[id].ntype[form.local[id]]) continue;
+    if (form.holder[at] !== form.template[id].ntype[form.local[id]]) continue;
     if (hasContractGates && !isRetainedPosition(form, id)) continue;
     if (form.manual) continue;
     const source = resolveDepartureSource(form, id, base, replacements);
@@ -62,7 +62,7 @@ export function applyCommitRules(form: Form, loadScope: number) {
  */
 function orderCommitFlips(form: Form): readonly number[] {
   const flipped = form.flipped;
-  flipped.sort(form.graph.contractGates ? (a, b) => form.depth[a] - form.depth[b] || a - b : (a, b) => a - b);
+  flipped.sort(form.graph.contractGates ? (left, right) => form.depth[left] - form.depth[right] || left - right : (left, right) => left - right);
   return form.departureCallbacks?.order(flipped) ?? flipped;
 }
 

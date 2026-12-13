@@ -93,8 +93,8 @@ const ENGINE_NAME_ORIGIN = (() => {
       continue;
     const origin = resolveImport(entry, statement.moduleSpecifier.text);
     if (!origin) continue;
-    for (const e of statement.exportClause.elements)
-      origins.set(e.name.text, origin);
+    for (const exportSpecifier of statement.exportClause.elements)
+      origins.set(exportSpecifier.name.text, origin);
   }
   return origins;
 })();

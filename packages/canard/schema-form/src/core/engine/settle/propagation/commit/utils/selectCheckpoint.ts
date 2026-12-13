@@ -25,15 +25,15 @@ export function selectCheckpoint(
   if (!firstFailed) return rollback(form, firstMark, firstLength);
   const kinds = form.journalKind;
   const columns = form.journalColumn;
-  for (let i = kinds.length - 1; i >= form.installMark; i--) {
-    const column = columns[i];
+  for (let index = kinds.length - 1; index >= form.installMark; index--) {
+    const column = columns[index];
     if (
-      kinds[i] === SOURCE ||
-      kinds[i] === ASIDE ||
+      kinds[index] === SOURCE ||
+      kinds[index] === ASIDE ||
       column === form.stored ||
       column === form.key ||
       column === form.verifiedAt
     )
-      replayEntry(form, i);
+      replayEntry(form, index);
   }
 }

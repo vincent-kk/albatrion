@@ -12,7 +12,7 @@ import { markReportSource } from '../../reports/markReportSource';
  */
 export function recordRuleFailure(form: Form, id: number, cause: unknown, isContractGate: boolean): typeof THREW {
   if (isContractGate) (form.gateFailures ??= new Map()).set(id, cause);
-  if (isContractGate || form.tmpl[id] === form.graph) markReportSource(form, 'failure');
+  if (isContractGate || form.template[id] === form.graph) markReportSource(form, 'failure');
   if (form.instrument) form.instrument.throws++;
   return THREW;
 }

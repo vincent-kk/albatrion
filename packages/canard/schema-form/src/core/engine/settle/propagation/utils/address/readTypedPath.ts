@@ -11,7 +11,7 @@ export function readTypedPath(form: Form, id: number): (string | number)[] {
   const steps: (string | number)[] = [];
   for (let at = id; form.parent[at] >= 0; at = form.parent[at]) {
     const parent = form.parent[at];
-    const step = form.kind[parent] === ARRAY ? form.pos[at] : form.tmpl[at].key[form.local[at]];
+    const step = form.kind[parent] === ARRAY ? form.pos[at] : form.template[at].key[form.local[at]];
     steps.push(step);
   }
   return steps.reverse();

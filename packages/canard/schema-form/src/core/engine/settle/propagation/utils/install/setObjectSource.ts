@@ -16,7 +16,7 @@ export function setObjectSource(form: Form, id: number, value: unknown, hasChang
   const slot = form.slot[id];
   const before = form.stored[slot];
   setStored(form, slot, value);
-  const nullChanged = (before === null) !== (value === null) && acceptsNullContainer(form.tmpl[id], form.local[id]);
+  const nullChanged = (before === null) !== (value === null) && acceptsNullContainer(form.template[id], form.local[id]);
   if (form.live[id] && (nullChanged || hasChangedExtras || (before !== value && (isOpaqueObject(before) || isOpaqueObject(value)))))
     markChanged(form, id);
 }

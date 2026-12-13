@@ -16,42 +16,42 @@ import { sortIndicesByMergeOrder } from '../../sortIndicesByMergeOrder';
  * @returns The new state; it replaces the previous one.
  */
 export function buildFillState(form: Form, fields: number[]): FillState {
-  const n = fields.length;
+  const fieldCount = fields.length;
   const at = new Map<number, number>();
-  const inP = new Set<number>();
-  for (let v = 0; v < n; v++) (at.set(fields[v], v), inP.add(fields[v]));
+  const unfilledFields = new Set<number>();
+  for (let index = 0; index < fieldCount; index++) (at.set(fields[index], index), unfilledFields.add(fields[index]));
   const direct = new Map<number, readonly number[]>();
   const into = new Map<number, Set<number>>();
   if (form.graph.hasWaitingGates)
-    for (const p of fields)
-      linkWaits(direct, into, p, reachMembers(form, inP, collectGateStart(form, p, true), p));
-  const order = new Int32Array(n);
+    for (const field of fields)
+      linkWaits(direct, into, field, reachMembers(form, unfilledFields, collectGateStart(form, field, true), field));
+  const order = new Int32Array(fieldCount);
   const sorted = sortIndicesByMergeOrder(form, fields);
-  for (let k = 0; k < n; k++) order[sorted[k]] = k;
+  for (let index = 0; index < fieldCount; index++) order[sorted[index]] = index;
   const candidate = fields.map((id) => readCandidacy(form, id));
   const state: FillState = {
     fields,
     at,
-    inP,
+    unfilledFields,
     direct,
     into,
     candidate,
-    group: new Int32Array(n).fill(-1),
-    memberAt: new Int32Array(n),
-    memberEnd: new Int32Array(n),
-    pred: [],
-    has: new Int32Array(n),
-    active: new Uint8Array(n),
-    count: new Int32Array(n),
+    group: new Int32Array(fieldCount).fill(-1),
+    memberAt: new Int32Array(fieldCount),
+    memberEnd: new Int32Array(fieldCount),
+    predecessorGroups: [],
+    has: new Int32Array(fieldCount),
+    active: new Uint8Array(fieldCount),
+    count: new Int32Array(fieldCount),
     order,
     ready: [],
-    seenAt: new Int32Array(n),
+    seenAt: new Int32Array(fieldCount),
     candidates: candidate.filter(Boolean).length,
     walk: 0,
   };
   groupWaits(
     state,
-    fields.map((p) => direct.get(p)?.map((q) => at.get(q)!) ?? EMPTY_LIST),
+    fields.map((field) => direct.get(field)?.map((waitedField) => at.get(waitedField)!) ?? EMPTY_LIST),
   );
   return state;
 }

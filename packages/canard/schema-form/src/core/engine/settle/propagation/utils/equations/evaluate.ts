@@ -9,23 +9,23 @@ import type { Form } from '../../types/form';
  * whatever f returns, so a throw is still reported (MODEL 208: it "advances its key when no evaluation threw"; the
  * product's evaluateDerived.ts:94-121). A throw is counted in `instrument`.
  * @param form - The mounted form; its stored source is read.
- * @param d - A derived field, flag or gate occurrence.
- * @param c - The facts `d` consumes, in read order (see `readConsumed`).
- * @param T - The compiled template owning the field.
- * @param l - The field coordinate in that template.
+ * @param id - A derived field, flag or gate occurrence.
+ * @param consumed - The facts `id` consumes, in read order (see `readConsumed`).
+ * @param graph - The compiled template owning the field.
+ * @param local - The field coordinate in that template.
  * @returns The raw result, or THREW when the expression threw (MODEL 208).
  */
-export function evaluate(form: Form, d: number, c: unknown[], T: Graph, l: number): unknown {
-  const held = form.stored[form.slot[d]];
+export function evaluate(form: Form, id: number, consumed: unknown[], graph: Graph, local: number): unknown {
+  const held = form.stored[form.slot[id]];
   if (form.manual) return held;
-  const isProtected = form.loading && form.initialHeld[d];
-  const reads = T.reads[l];
-  const view = T.view;
-  for (let i = 0; i < reads.length; i++) view[reads[i]] = c[i];
+  const isProtected = form.loading && form.initialHeld[id];
+  const reads = graph.reads[local];
+  const view = graph.view;
+  for (let readIndex = 0; readIndex < reads.length; readIndex++) view[reads[readIndex]] = consumed[readIndex];
   try {
-    const value = T.formula[l]!(view);
+    const value = graph.formula[local]!(view);
     return value === undefined || isProtected ? held : value;
   } catch (cause) {
-    return recordRuleFailure(form, d, cause, false);
+    return recordRuleFailure(form, id, cause, false);
   }
 }

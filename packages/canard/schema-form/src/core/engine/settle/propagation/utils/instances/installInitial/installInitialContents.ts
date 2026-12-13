@@ -23,9 +23,9 @@ export function installInitialContents(form: Form, id: number, value: unknown, k
   // A non-object at an object field is rejected and admits the same children as an absent source (line 110).
   const record = isRecord(value) ? value : undefined;
   if (form.graph.hasRecursiveLayout) expandPropertyRegion(form, id, record);
-  const T = form.tmpl[id];
+  const template = form.template[id];
   const local = form.local[id];
-  const m = form.inst[id];
-  for (const child of T.children[local])
-    install(form, m[child], record && readOwnKey(record, T.key[child]), withOriginal);
+  const instanceMap = form.instanceMap[id];
+  for (const child of template.children[local])
+    install(form, instanceMap[child], record && readOwnKey(record, template.key[child]), withOriginal);
 }

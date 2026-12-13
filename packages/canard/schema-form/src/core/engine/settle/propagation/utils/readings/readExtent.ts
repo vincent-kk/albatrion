@@ -7,8 +7,8 @@ import type { Form } from '../../types/form';
  * @param array - An array occurrence id.
  */
 export function readExtent(form: Form, array: number): number {
-  if (form.tmpl[array].template[form.local[array]] !== null)
+  if (form.template[array].template[form.local[array]] !== null)
     return form.members[array];
-  const v = form.stored[form.slot[array]];
-  return Array.isArray(v) ? v.length : 0;
+  const storedValue = form.stored[form.slot[array]];
+  return Array.isArray(storedValue) ? storedValue.length : 0;
 }

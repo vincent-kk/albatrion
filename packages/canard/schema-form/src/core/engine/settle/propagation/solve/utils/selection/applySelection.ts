@@ -17,8 +17,8 @@ import { storeExitBaseline } from './storeExitBaseline';
  * @param id - The mounted selection occurrence.
  */
 export function applySelection(form: Form, id: number): void {
-  const plan = form.tmpl[id].selections!.get(form.local[id])!;
-  const instance = form.inst[id];
+  const plan = form.template[id].selections!.get(form.local[id])!;
+  const instance = form.instanceMap[id];
   const before = readSelection(form, instance[plan.twins[0]]) ?? plan.initial;
   const after = settleSelectedFacts(form, id, plan);
   verify(form, id);

@@ -22,12 +22,12 @@ const ARRAY_SCHEMA = {
 const VALUES: readonly unknown[] = [undefined, 3, { a: 2 }, { a: 4, sub: [1, 2] }, [1], 'x'];
 
 function nextRandom(seed: number): () => number {
-  let s = seed;
-  return () => ((s = (s * 1103515245 + 12345) % 2147483648) / 2147483648);
+  let state = seed;
+  return () => ((state = (state * 1103515245 + 12345) % 2147483648) / 2147483648);
 }
 
 const sameSegments = (left: readonly unknown[] | undefined, right: readonly unknown[]): boolean =>
-  !!left && left.length === right.length && left.every((segment, i) => segment === right[i]);
+  !!left && left.length === right.length && left.every((segment, index) => segment === right[index]);
 
 /** Relocations and departures: a relocation is live on both sides with its previous address; a moved lifetime is listed; a departure was live before; an arrival is in no other list. */
 function expectMoves(before: Snapshot, after: Snapshot, outcome: SettledOutcome): void {
@@ -48,13 +48,13 @@ function streamOperation(engine: FormEngine, random: () => number): OperationInp
   const value = VALUES[Math.floor(random() * VALUES.length)];
   const index = Math.floor(random() * (reading.itemCount + 2)) - 1;
   const isTuple = reading.segments[0] === 'tags';
-  const r = random();
-  if (r < 0.2) return { kind: 'array', target, verb: { kind: 'push', value } };
-  if (r < 0.3 && !isTuple) return { kind: 'array', target, verb: { kind: 'insert', index, value } };
-  if (r < 0.45 && !isTuple) return { kind: 'array', target, verb: { kind: 'remove', index } };
-  if (r < 0.5 && !isTuple) return { kind: 'array', target, verb: { kind: 'pop' } };
-  if (r < 0.55 && !isTuple) return { kind: 'array', target, verb: { kind: 'clear' } };
-  if (r < 0.7) return { kind: 'array', target, verb: { kind: 'update', index: isTuple ? Math.max(index, 1) : index, value } };
+  const randomValue = random();
+  if (randomValue < 0.2) return { kind: 'array', target, verb: { kind: 'push', value } };
+  if (randomValue < 0.3 && !isTuple) return { kind: 'array', target, verb: { kind: 'insert', index, value } };
+  if (randomValue < 0.45 && !isTuple) return { kind: 'array', target, verb: { kind: 'remove', index } };
+  if (randomValue < 0.5 && !isTuple) return { kind: 'array', target, verb: { kind: 'pop' } };
+  if (randomValue < 0.55 && !isTuple) return { kind: 'array', target, verb: { kind: 'clear' } };
+  if (randomValue < 0.7) return { kind: 'array', target, verb: { kind: 'update', index: isTuple ? Math.max(index, 1) : index, value } };
   // A write that vacates a prefix place of `tags` is refused by the core (checkPrefix.ts, Q6): listed in the report.
   const refs = [...snapshot].filter(([, each]) => each.segments.length > 0 && (each.segments[0] !== 'tags' || each.segments.length > 2)).map(([ref]) => ref);
   return { kind: 'write', target: refs[Math.floor(random() * refs.length)], value, mode: 'replace', origin: 'call' };

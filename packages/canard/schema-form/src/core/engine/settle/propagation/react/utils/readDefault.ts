@@ -8,11 +8,11 @@ import type { Form } from '../../types/form';
  * @returns The default value, or undefined when the field has none.
  */
 export function readDefault(form: Form, id: number): unknown {
-  const T = form.tmpl[id];
-  const l = form.local[id];
-  if (T.selections?.has(l)) return readSelection(form, id)?.default;
-  const gd = T.groupDefault[l];
-  if (gd !== null && (gd[0] < 0 || form.solved[form.inst[id][gd[0]]] === true))
+  const template = form.template[id];
+  const localIndex = form.local[id];
+  if (template.selections?.has(localIndex)) return readSelection(form, id)?.default;
+  const gd = template.groupDefault[localIndex];
+  if (gd !== null && (gd[0] < 0 || form.solved[form.instanceMap[id][gd[0]]] === true))
     return gd[1];
-  return T.defaults[l];
+  return template.defaults[localIndex];
 }

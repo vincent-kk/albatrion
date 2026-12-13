@@ -96,7 +96,7 @@ export function compileSchema(
   /** Assign every newly materialized declaration in authored order. */
   function assignDeclarations(): void {
     const pending = numbered.splice(0);
-    pending.sort((a, b) => comparePosition(a.rank, b.rank));
+    pending.sort((left, right) => comparePosition(left.rank, right.rank));
     for (const { assign } of pending) assign();
   }
 
@@ -521,7 +521,7 @@ export function compileSchema(
         template.properties.set(name, view);
       if (tuple.size) {
         template.prefixItems = [...tuple]
-          .sort(([a], [b]) => a - b)
+          .sort(([left], [right]) => left - right)
           .map(([index, inputs]) => {
             for (const { firstIndex, inputs: declared } of tailInputs)
               if (index >= firstIndex) inputs.push(...declared);

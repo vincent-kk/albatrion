@@ -12,8 +12,8 @@ import { readOwnKey } from '../../values/readOwnKey';
  * @param clearOmitted - Whether the supplied input replaces a live leaf's payload.
  */
 export function installTwinChildren(form: Form, object: number, value: unknown, clearOmitted: boolean): void {
-  const graph = form.tmpl[object];
-  const instance = form.inst[object];
+  const graph = form.template[object];
+  const instance = form.instanceMap[object];
   const record = isRecord(value) ? value : EMPTY;
   for (const [name, children] of graph.childByKey[form.local[object]]!) {
     if (!hasOwnProperty(record, name) && !clearOmitted) continue;

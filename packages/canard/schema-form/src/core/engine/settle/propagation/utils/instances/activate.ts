@@ -8,17 +8,17 @@ import { enqueue } from '../queue/enqueue';
  * the next propagation.
  *
  * @param form - the mounted form; reads load state, writes `initialHeld` and `forcedAt` and enqueues occurrences.
- * @param T - the template the instance was made from.
+ * @param graph - the template the instance was made from.
  * @param map - the instance's map from template local index to occurrence id, as returned by `instantiate`.
  */
-export function activate(form: Form, T: Graph, map: number[]) {
-  for (let i = 0; i < T.count; i++) {
-    if (!T.formula[i] && T.kind[i] !== SELECTION) continue;
-    const id = map[i];
+export function activate(form: Form, graph: Graph, map: number[]) {
+  for (let templateOccurrence = 0; templateOccurrence < graph.count; templateOccurrence++) {
+    if (!graph.formula[templateOccurrence] && graph.kind[templateOccurrence] !== SELECTION) continue;
+    const id = map[templateOccurrence];
     if (
       form.loading &&
       !form.injections?.writeAncestry &&
-      T.kind[i] === LEAF &&
+      graph.kind[templateOccurrence] === LEAF &&
       form.readAccepted[id](form, id, form.stored[form.slot[id]]) !== undefined
     )
       form.initialHeld[id] = true;

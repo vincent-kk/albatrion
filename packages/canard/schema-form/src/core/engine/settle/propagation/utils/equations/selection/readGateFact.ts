@@ -10,7 +10,7 @@ import { findLiveTwin } from '../../selections/findLiveTwin';
  * @returns The live address's raw or solved value.
  */
 export function readGateFact(form: Form, id: number, raw: boolean): unknown {
-  const graph = form.tmpl[id];
+  const graph = form.template[id];
   const field = graph.selections?.has(form.local[id]) ? findLiveTwin(form, id) : id;
   if (field < 0) return undefined;
   if (raw) return form.live[field] ? form.stored[form.slot[field]] : undefined;

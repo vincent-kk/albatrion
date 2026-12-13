@@ -8,14 +8,14 @@ import type { ContributionInput } from '../../../../../types/engineContract/form
  * @returns The first unsupported option, if any.
  */
 export function readContributionOptions(contribution: ContributionInput, directGates: boolean, fixedInjections: boolean): string | undefined {
-  const c = contribution;
-  if (c.watch) return 'controls.watch';
-  if (c.inactiveValue && (!directGates || !('value' in c.inactiveValue))) return 'controls.inactiveValue';
-  if (c.unsetOnInactive !== undefined && (!directGates || typeof c.unsetOnInactive !== 'boolean')) return 'controls.unsetOnInactive';
-  if (c.resetInteraction !== undefined) return 'controls.resetInteraction';
-  if (c.omitEmpty !== undefined && (!fixedInjections || c.omitEmpty === false)) return 'options.omitEmpty';
-  if (c.omitTrailingEmpty !== undefined && (!fixedInjections || c.omitTrailingEmpty === false)) return 'options.omitTrailingEmpty';
-  if (c.propertyOrder) return 'options.propertyOrder';
-  if (c.derived?.element) return 'virtualGroup';
+  const innerContribution = contribution;
+  if (innerContribution.watch) return 'controls.watch';
+  if (innerContribution.inactiveValue && (!directGates || !('value' in innerContribution.inactiveValue))) return 'controls.inactiveValue';
+  if (innerContribution.unsetOnInactive !== undefined && (!directGates || typeof innerContribution.unsetOnInactive !== 'boolean')) return 'controls.unsetOnInactive';
+  if (innerContribution.resetInteraction !== undefined) return 'controls.resetInteraction';
+  if (innerContribution.omitEmpty !== undefined && (!fixedInjections || innerContribution.omitEmpty === false)) return 'options.omitEmpty';
+  if (innerContribution.omitTrailingEmpty !== undefined && (!fixedInjections || innerContribution.omitTrailingEmpty === false)) return 'options.omitTrailingEmpty';
+  if (innerContribution.propertyOrder) return 'options.propertyOrder';
+  if (innerContribution.derived?.element) return 'virtualGroup';
   return undefined;
 }

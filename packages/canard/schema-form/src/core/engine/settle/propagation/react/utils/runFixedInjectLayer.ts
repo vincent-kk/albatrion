@@ -47,7 +47,7 @@ export function runFixedInjectLayer(form: Form, propagate: (form: Form) => void)
     const path = paths.get(owner)!;
     const positions = path.filter((step): step is number => typeof step === 'number');
     const layout = readRecursiveLayoutKey(form, owner);
-    for (const rule of form.tmpl[owner].injectionRules!.get(form.local[owner])!)
+    for (const rule of form.template[owner].injectionRules!.get(form.local[owner])!)
       firing.push({ owner, rule, ...rule.declaration, rank: rule.rank, path, positions, layout, inherited: state.ancestry.get(owner) });
   }
   firing.sort((left, right) =>

@@ -7,14 +7,14 @@ import type { Form } from '../../types/form';
  * turns off what it gates, and a flag contributes nothing, so its field's flag keeps the value it has with no expression
  * (`visible` true, `readOnly` and `disabled` false; settle.controls-context.test.ts:53 on the product).
  * @param form - The mounted form; read only.
- * @param d - A flag or gate occurrence.
+ * @param occurrence - A flag or gate occurrence.
  * @param raw - The result of `evaluate`, or THREW.
  * @returns The decision to publish.
  */
-export function readDecision(form: Form, d: number, raw: unknown): boolean {
+export function readDecision(form: Form, occurrence: number, raw: unknown): boolean {
   if (raw !== THREW) return raw === true;
-  const T = form.tmpl[d];
-  const l = form.local[d];
-  if (T.flagNames?.has(l)) return T.flagNames.get(l) === "visible";
-  return form.kind[d] === FLAG && T.flagOf[T.owner[l]] === l;
+  const template = form.template[occurrence];
+  const localIndex = form.local[occurrence];
+  if (template.flagNames?.has(localIndex)) return template.flagNames.get(localIndex) === "visible";
+  return form.kind[occurrence] === FLAG && template.flagOf[template.owner[localIndex]] === localIndex;
 }

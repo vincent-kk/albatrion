@@ -14,7 +14,7 @@ import { readAtPath } from '../../../utils/address/readAtPath';
 export function readInjectionSite(form: Form, request: ReactionRequest, output: unknown): CallbackSite {
   const parent = form.parent[request.owner];
   const parentValue = parent < 0 ? null : readAtPath(output, request.path.slice(0, -1));
-  const { edge, selections, kinds } = form.graph.injectionFacts!.get(form.tmpl[request.owner])![form.local[request.owner]];
+  const { edge, selections, kinds } = form.graph.injectionFacts!.get(form.template[request.owner])![form.local[request.owner]];
   return {
     path: formatReactionPath(request.path), schemaPath: request.schemaPath,
     self: { edge, selections, kinds, hasTypeConflict: false },
@@ -33,6 +33,6 @@ export function readInjectionSite(form: Form, request: ReactionRequest, output: 
  * @returns The selected schema site.
  */
 function readSchemaSite(form: Form, id: number): SchemaSite {
-  const { edge, selections, kinds } = form.graph.injectionFacts!.get(form.tmpl[id])![form.local[id]];
+  const { edge, selections, kinds } = form.graph.injectionFacts!.get(form.template[id])![form.local[id]];
   return { edge, selections, kinds, hasTypeConflict: false };
 }

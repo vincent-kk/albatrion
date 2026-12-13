@@ -14,9 +14,9 @@ import { readFailureAddress } from './readFailureAddress';
  * @returns One failure report, with a target only for a raw target read.
  */
 export function readGateFailure(state: EngineState, form: Form, owner: number, id: number, cause: unknown): Extract<Report, { kind: 'failure' }> {
-  const gate = form.tmpl[id].boundGates?.get(form.local[id]);
+  const gate = form.template[id].boundGates?.get(form.local[id]);
   const schemaPath = gate?.input.schemaPath ?? readFacts(state, form, owner).selections[0].gates.at(-1)!.schemaPath;
-  const target = gate && gate.rawTarget >= 0 ? readFailureAddress(state, form, form.inst[id][gate.rawTarget]) : undefined;
+  const target = gate && gate.rawTarget >= 0 ? readFailureAddress(state, form, form.instanceMap[id][gate.rawTarget]) : undefined;
   const subject = gate && 'guarded' in gate.input.condition ? 'guard' : 'gate';
   return { kind: 'failure', subject, cause, schemaPath, host: readFailureAddress(state, form, owner), target };
 }

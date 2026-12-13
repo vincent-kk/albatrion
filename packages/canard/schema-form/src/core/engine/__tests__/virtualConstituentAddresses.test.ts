@@ -108,8 +108,8 @@ describe('a declarative write to a virtual group distributes like the constituen
   });
 
   /** Write the source while the gates hold, then open both gates. */
-  const observe = (writer: Writer, bOn: boolean, groupOn: boolean) => {
-    const root = create(schema(writer), { bOn, groupOn });
+  const observe = (writer: Writer, isStringConstituentOn: boolean, groupOn: boolean) => {
+    const root = create(schema(writer), { bOn: isStringConstituentOn, groupOn });
     root.find('/src')!.setValue('s1');
     const retained = root.inactiveValues.map(({ path, value }) => ({
       path,
@@ -130,10 +130,10 @@ describe('a declarative write to a virtual group distributes like the constituen
     ['group derived', false, true],
   ] as const)(
     '%s with b active %s and group active %s',
-    (writer, bOn, groupOn) => {
-      const constituent = observe('constituent injectTo', bOn, groupOn);
-      expect(observe(writer, bOn, groupOn)).toEqual(
-        writer === 'group derived' && !bOn
+    (writer, isStringConstituentOn, groupOn) => {
+      const constituent = observe('constituent injectTo', isStringConstituentOn, groupOn);
+      expect(observe(writer, isStringConstituentOn, groupOn)).toEqual(
+        writer === 'group derived' && !isStringConstituentOn
           ? { ...constituent, retained: [] }
           : constituent,
       );

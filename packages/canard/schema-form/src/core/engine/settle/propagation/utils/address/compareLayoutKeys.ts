@@ -5,6 +5,6 @@
  * @returns Negative when the first occurrence precedes the second.
  */
 export function compareLayoutKeys(left: readonly number[], right: readonly number[]): number {
-  for (let i = 0; i < left.length && i < right.length; i++) if (left[i] !== right[i]) return left[i] - right[i];
+  for (let leftIndex = 0; leftIndex < left.length && leftIndex < right.length; leftIndex++) if (left[leftIndex] !== right[leftIndex]) return left[leftIndex] - right[leftIndex];
   return left.length - right.length;
 }

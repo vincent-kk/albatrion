@@ -7,21 +7,21 @@ import { pushByRank } from '../../../../../utils/queue/pushByRank';
  * the count of each direct predecessor group by one and continues only through the predecessors that flip in turn;
  * a predecessor whose count reaches 0 pushes its candidates as ready.
  * @param state - The fill's state; `active`, `count` and `ready` change.
- * @param g - The group whose candidate count changed.
+ * @param groupIndex - The group whose candidate count changed.
  */
-export function propagateActive(state: FillState, g: number) {
-  const { has, active, count, pred, memberAt, memberEnd, candidate } = state;
+export function propagateActive(state: FillState, groupIndex: number) {
+  const { has, active, count, predecessorGroups, memberAt, memberEnd, candidate } = state;
   let stack: number[] | undefined;
-  for (let h: number | undefined = g; h !== undefined; h = stack?.pop()) {
-    const now = has[h] > 0 || count[h] > 0 ? 1 : 0;
-    if (now === active[h]) continue;
-    active[h] = now;
-    for (const p of pred[h] ?? EMPTY_LIST) {
-      count[p] += now ? 1 : -1;
-      if (count[p] === 0)
-        for (let k = p > 0 ? memberEnd[p - 1] : 0; k < memberEnd[p]; k++)
-          if (candidate[memberAt[k]]) pushByRank(state.ready, state.order, memberAt[k]);
-      (stack ??= []).push(p);
+  for (let currentGroup: number | undefined = groupIndex; currentGroup !== undefined; currentGroup = stack?.pop()) {
+    const now = has[currentGroup] > 0 || count[currentGroup] > 0 ? 1 : 0;
+    if (now === active[currentGroup]) continue;
+    active[currentGroup] = now;
+    for (const predecessorGroup of predecessorGroups[currentGroup] ?? EMPTY_LIST) {
+      count[predecessorGroup] += now ? 1 : -1;
+      if (count[predecessorGroup] === 0)
+        for (let index = predecessorGroup > 0 ? memberEnd[predecessorGroup - 1] : 0; index < memberEnd[predecessorGroup]; index++)
+          if (candidate[memberAt[index]]) pushByRank(state.ready, state.order, memberAt[index]);
+      (stack ??= []).push(predecessorGroup);
     }
   }
 }

@@ -524,7 +524,7 @@ export function project(
       output: undefined,
       keptSource: installed,
       handlers: isLive
-        ? facets.handlers?.map(({ order }) => order).sort((a, b) => a - b)
+        ? facets.handlers?.map(({ order }) => order).sort((left, right) => left - right)
         : undefined,
     };
     if (inClosure) projection.closingChildren.set(id, reading);

@@ -37,38 +37,38 @@ export function sweep(
   raws: unknown[],
 ): 'exhausted' | 'changed' | 'unchanged' {
   let changed = false;
-  for (let i = 0; i < ids.length; i++) {
-    const id = ids[i];
+  for (let idsIndex = 0; idsIndex < ids.length; idsIndex++) {
+    const id = ids[idsIndex];
     const gate = form.kind[id] === GATE;
     if (!gate && !form.live[id]) {
-      facts[i] = undefined;
+      facts[idsIndex] = undefined;
       continue;
     }
     if (dirty.size) {
-      const reads = form.tmpl[id].reads[form.local[id]];
-      const m = form.inst[id];
-      for (let j = 0; j < reads.length; j++)
-        if (dirty.has(m[reads[j]])) {
+      const reads = form.template[id].reads[form.local[id]];
+      const instanceMap = form.instanceMap[id];
+      for (let readIndex = 0; readIndex < reads.length; readIndex++)
+        if (dirty.has(instanceMap[reads[readIndex]])) {
           rebuildBoxes(form, dirty);
           break;
         }
     }
-    const graph = form.tmpl[id];
+    const graph = form.template[id];
     const coordinate = form.local[id];
-    const c = graph.readConsumed![coordinate](form, id, graph, coordinate);
-    if (!chargeTuple(form, id, charges, i, c)) return 'exhausted';
-    facts[i] = c;
-    stale[i] = isStale(form, id, c);
+    const consumed = graph.readConsumed![coordinate](form, id, graph, coordinate);
+    if (!chargeTuple(form, id, charges, idsIndex, consumed)) return 'exhausted';
+    facts[idsIndex] = consumed;
+    stale[idsIndex] = isStale(form, id, consumed);
     if (gate) {
-      raws[i] = stale[i] ? graph.evaluate![coordinate](form, id, c, graph, coordinate) : before[i];
-      if (decide(form, id, raws[i] === true)) changed = true;
+      raws[idsIndex] = stale[idsIndex] ? graph.evaluate![coordinate](form, id, consumed, graph, coordinate) : before[idsIndex];
+      if (decide(form, id, raws[idsIndex] === true)) changed = true;
       continue;
     }
     const held = form.stored[form.slot[id]];
-    raws[i] = stale[i] ? graph.evaluate![coordinate](form, id, c, graph, coordinate) : held;
-    const v = form.readAccepted[id](form, id, raws[i] === THREW ? held : raws[i]);
-    if (!isSameFact(v, form.solved[id])) {
-      form.solved[id] = v;
+    raws[idsIndex] = stale[idsIndex] ? graph.evaluate![coordinate](form, id, consumed, graph, coordinate) : held;
+    const acceptedValue = form.readAccepted[id](form, id, raws[idsIndex] === THREW ? held : raws[idsIndex]);
+    if (!isSameFact(acceptedValue, form.solved[id])) {
+      form.solved[id] = acceptedValue;
       markBoxesUp(form, isBox, dirty, id);
       changed = true;
     }

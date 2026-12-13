@@ -4,7 +4,7 @@ import type { Form } from '../../../../../types/form';
 /** Join selected flag results with their static values (MODEL 116). */
 export function readSelectedFlags(form: Form, map: number[], flags: FieldFacts['flags'], cells: readonly number[], isRequired: boolean) {
   let { visible, readOnly, disabled } = flags;
-  const names = form.tmpl[map[0]].flagNames;
+  const names = form.template[map[0]].flagNames;
   for (const cell of cells) {
     const name = names?.get(cell);
     const decision = form.solved[map[cell]];

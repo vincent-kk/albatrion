@@ -28,6 +28,6 @@ export function readArrayRequests(form: Form, id: number, length: number, inheri
 /** Collect the template bindings on the current path once for the proposed positions. */
 function readAncestorTemplates(form: Form, id: number): Set<Graph> {
   const templates = new Set<Graph>();
-  for (let owner = id; owner >= 0; owner = form.parent[owner]) templates.add(form.tmpl[owner]);
+  for (let owner = id; owner >= 0; owner = form.parent[owner]) templates.add(form.template[owner]);
   return templates;
 }

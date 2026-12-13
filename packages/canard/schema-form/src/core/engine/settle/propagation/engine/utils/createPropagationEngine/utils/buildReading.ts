@@ -37,10 +37,10 @@ import { toOccurrenceRef } from './toOccurrenceRef';
  */
 export function buildReading(state: EngineState, form: Form, id: number, ref: number): Reading {
   const facts = readFacts(state, form, id);
-  const selected = form.tmpl[id].selections?.has(form.local[id]) ? readSelection(form, id) : undefined;
+  const selected = form.template[id].selections?.has(form.local[id]) ? readSelection(form, id) : undefined;
   const value = form.published[id];
   // An installed item list shows its members' sources. A rejected record takes the ordinary own-source path.
-  const [source, extras] = form.kind[id] === ARRAY && Array.isArray(form.stored[form.slot[id]]) && form.tmpl[id].template[form.local[id]] !== null
+  const [source, extras] = form.kind[id] === ARRAY && Array.isArray(form.stored[form.slot[id]]) && form.template[id].template[form.local[id]] !== null
     ? [readAssembledSource(state, form, id), undefined] : readSourcePair(state, form, id, ref);
   const previous = state.readings[ref];
   const groups = selected?.activeGatedBranches;
@@ -64,5 +64,5 @@ export function buildReading(state: EngineState, form: Form, id: number, ref: nu
 
 function keepSegments(previous: readonly (string | number)[] | undefined, next: readonly (string | number)[]): readonly (string | number)[] {
   if (!previous || previous === next) return next;
-  return previous.length === next.length && previous.every((segment, i) => segment === next[i]) ? previous : Object.freeze(next);
+  return previous.length === next.length && previous.every((segment, index) => segment === next[index]) ? previous : Object.freeze(next);
 }

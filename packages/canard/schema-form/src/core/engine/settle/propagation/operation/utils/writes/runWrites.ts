@@ -31,20 +31,20 @@ export function runWrites(
   if (writes.length === 0) return;
   beginOperation(form);
   form.manual = manual;
-  for (const [target, v, extraKey] of writes) {
+  for (const [target, value, extraKey] of writes) {
     if (extraKey === undefined) {
-      installAt(form, target, v, form.kind[target] !== LEAF);
+      installAt(form, target, value, form.kind[target] !== LEAF);
       continue;
     }
     // MODEL 278: overlay one undeclared key of the object's stored source; `undefined` removes it.
     createContainers(form, target);
     const at = form.slot[target];
-    let next = v;
+    let next = value;
     if (extraKey !== null) {
       const stored = form.stored[at];
       const record: Record<string, unknown> = isRecord(stored) ? { ...stored } : {};
-      if (v === undefined) delete record[extraKey];
-      else setOwnKey(record, extraKey, copyValue(v));
+      if (value === undefined) delete record[extraKey];
+      else setOwnKey(record, extraKey, copyValue(value));
       next = record;
     }
     setStored(form, at, next);

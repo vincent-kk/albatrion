@@ -11,8 +11,8 @@ import { collectSelected } from './collectSelected';
  * @returns The fact record for the decisions currently attached to the selector.
  */
 export function settleSelectedFacts(form: Form, id: number, plan: SelectionPlan, readGate?: (id: number) => unknown): SelectedFacts {
-  const map = form.inst[id];
-  const graph = form.tmpl[id];
+  const map = form.instanceMap[id];
+  const graph = form.template[id];
   let key = '';
   for (const gate of graph.reads[form.local[id]]) {
     const decision = readGate ? readGate(map[gate]) : form.solved[map[gate]];

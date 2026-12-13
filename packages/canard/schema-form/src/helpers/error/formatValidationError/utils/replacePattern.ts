@@ -8,8 +8,8 @@ export const replacePattern = (
   let message = errorMessage;
   if (details && typeof details === 'object') {
     const keys = Object.keys(details);
-    for (let i = 0, k = keys[0], l = keys.length; i < l; i++, k = keys[i])
-      message = message.replace('{' + k + '}', () => '' + details[k]);
+    for (let index = 0, innerIndex = keys[0], nextIndex = keys.length; index < nextIndex; index++, innerIndex = keys[index])
+      message = message.replace('{' + innerIndex + '}', () => '' + details[innerIndex]);
   }
   message = message.replace('{value}', () => '' + value);
   return message;

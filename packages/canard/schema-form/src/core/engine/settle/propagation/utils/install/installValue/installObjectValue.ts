@@ -19,20 +19,20 @@ import { setObjectSource } from '../setObjectSource';
  */
 export function installObjectValue(form: Form, id: number, value: unknown, whole: boolean, expanded: boolean): void {
   const at = form.slot[id];
-  const T = form.tmpl[id];
-  const l = form.local[id];
+  const template = form.template[id];
+  const localIndex = form.local[id];
   // The address slot takes the value as written; a non-object names none of the descendants (line 280).
   const record = isRecord(value) ? value : EMPTY;
-  setObjectSource(form, id, value, hasExtras(form.extrasList[at], T.childByKey[l]!, record));
-  const m = form.inst[id];
-  for (const [name, list] of T.childByKey[l]!) {
-    if (form.kind[m[list[0]]] === VIRTUAL) continue;
+  setObjectSource(form, id, value, hasExtras(form.extrasList[at], template.childByKey[localIndex]!, record));
+  const instanceMap = form.instanceMap[id];
+  for (const [name, list] of template.childByKey[localIndex]!) {
+    if (form.kind[instanceMap[list[0]]] === VIRTUAL) continue;
     const supplied = readOwnKey(record, name);
-    if (supplied !== undefined || (form.graph.contractGates && hasOwnProperty(record, name)) || hasLiveChild(form, m, list))
-      for (let i = 0; i < list.length; i++) {
-        const child = m[list[i]];
+    if (supplied !== undefined || (form.graph.contractGates && hasOwnProperty(record, name)) || hasLiveChild(form, instanceMap, list))
+      for (let listIndex = 0; listIndex < list.length; listIndex++) {
+        const child = instanceMap[list[listIndex]];
         form.installValue[child](form, child, supplied, whole);
       }
   }
-  if (expanded && form.live[id]) for (const child of T.children[l]) relive(form, m[child]);
+  if (expanded && form.live[id]) for (const child of template.children[localIndex]) relive(form, instanceMap[child]);
 }

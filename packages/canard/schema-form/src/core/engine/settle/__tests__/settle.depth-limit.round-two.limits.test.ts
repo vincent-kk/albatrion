@@ -10,7 +10,7 @@ interface RecursiveValue {
 }
 const nested = (depth: number): RecursiveValue => {
   let value: RecursiveValue = { v: 'leaf' };
-  for (let i = 0; i < depth; i++) value = { v: String(i), kids: [value] };
+  for (let depthIndex = 0; depthIndex < depth; depthIndex++) value = { v: String(depthIndex), kids: [value] };
   return value;
 };
 describe('round-2 schema-form 5: bounded recursive caller values', () => {

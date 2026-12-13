@@ -1,13 +1,13 @@
-/** A loop across an array boundary: G in the enclosing graph g, Y in the item template T of array A. */
+/** A loop across an array boundary: outer members in the enclosing graph, inner members in the item template of the array. */
 export interface XLoop<T> {
   /** The enclosing graph holding the loop's outer members. */
-  g: T;
-  /** The array occurrence in `g` whose item template holds the inner members. */
+  graph: T;
+  /** The array occurrence in `graph` whose item template holds the inner members. */
   array: number;
-  /** The loop's members in `g`, as local indices. */
-  G: number[];
+  /** The loop's members in `graph`, as local indices. */
+  outerMembers: number[];
   /** The item template of `array`. */
-  T: T;
-  /** The loop's members in `T`, as local indices. */
-  Y: number[];
+  template: T;
+  /** The loop's members in `template`, as local indices. */
+  innerMembers: number[];
 }

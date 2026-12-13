@@ -38,9 +38,9 @@ export function publishRecordChildren<Self extends FieldNodeRecord<Self>>(
 
 /** Compare order, identity and key lookup without invoking a callback per member. */
 function sameChildren<Self extends FieldNodeRecord<Self>>(children: readonly Self[], previous: Record<string, Self> | null, ordered: readonly Self[]): boolean {
-  for (let i = 0; i < ordered.length; i++) {
-    const member = ordered[i];
-    if (children[i] !== member || previous?.[member.name] !== member) return false;
+  for (let orderedIndex = 0; orderedIndex < ordered.length; orderedIndex++) {
+    const member = ordered[orderedIndex];
+    if (children[orderedIndex] !== member || previous?.[member.name] !== member) return false;
   }
   return true;
 }

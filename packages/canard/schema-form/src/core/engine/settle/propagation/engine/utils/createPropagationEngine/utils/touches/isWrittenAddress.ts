@@ -11,9 +11,9 @@ import type { Touch } from '../../../../../../types/engineContract/operationOutc
 export function isWrittenAddress(touches: readonly Touch[], segments: readonly (string | number)[]): boolean {
   for (const { segments: at, isWhole, writer } of touches) {
     if (writer !== 'caller' || at.length > segments.length || (!isWhole && at.length !== segments.length)) continue;
-    let i = 0;
-    while (i < at.length && String(at[i]) === String(segments[i])) i++;
-    if (i === at.length) return true;
+    let index = 0;
+    while (index < at.length && String(at[index]) === String(segments[index])) index++;
+    if (index === at.length) return true;
   }
   return false;
 }

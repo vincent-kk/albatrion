@@ -34,8 +34,8 @@ export function settleShiftedItems(state: EngineState, form: Form, array: number
     listDepartures(state, form, ref, departures);
   }
   const list = form.items[array]!;
-  for (let k = from; k < list.length; k++) {
-    const live = resolveLiveItem(form, list[k]);
+  for (let listIndex = from; listIndex < list.length; listIndex++) {
+    const live = resolveLiveItem(form, list[listIndex]);
     if (readRef(state, form, live) < 0) admitSubtree(state, form, live, candidates);
   }
   return ended.size ? relocations.filter(({ ref }) => !ended.has(ref)) : relocations;

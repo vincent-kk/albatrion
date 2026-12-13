@@ -56,7 +56,7 @@ describe('round7 dispatch and notification ports', () => {
     a.subscribe(() => {
       b.setValue(`derived:${a.value}`);
     });
-    for (let i = 1; i <= 30; i += 1) a.setValue(`v${i}`);
+    for (let index = 1; index <= 30; index += 1) a.setValue(`v${index}`);
     expect(root.outputValue).toEqual({ a: 'v30', b: 'derived:v30' });
     expect(root.diagnostics.status).toBe('stable');
     const { root: feedbackRoot } = makeFieldNodeTree({ type: 'string' });
@@ -169,7 +169,7 @@ describe('round7 dispatch and notification ports', () => {
       deliveries += 1;
       b.setValue(`derived:${a.value}`);
     });
-    for (let i = 1; i <= 30; i += 1) a.setValue(`v${i}`);
+    for (let index = 1; index <= 30; index += 1) a.setValue(`v${index}`);
     expect(deliveries).toBe(30);
     expect(b.value).toBe('derived:v30');
   });

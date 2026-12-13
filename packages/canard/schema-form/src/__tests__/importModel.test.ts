@@ -293,8 +293,8 @@ it('keeps U outside D7, D and S1 import-model edges at zero', () => {
       .map((file) => dirname(file)),
   ]);
   const violations: ImportViolation[] = [];
-  let totalU = 0;
-  let exemptU = 0;
+  let totalUpward = 0;
+  let exemptUpward = 0;
   const revealRuntimeBridges: string[] = [];
   for (const importer of files.filter((file) => /\.tsx?$/.test(file))) {
     for (const { specifier, line } of readImports(importer)) {
@@ -318,9 +318,9 @@ it('keeps U outside D7, D and S1 import-model edges at zero', () => {
         continue;
       }
       if (verdict === 'U') {
-        totalU++;
+        totalUpward++;
         if (/^__tests__\/(e2e|scenarios|migration|agents-examples)\//.test(importerPath)) {
-          exemptU++;
+          exemptUpward++;
           continue;
         }
       }
@@ -342,7 +342,7 @@ it('keeps U outside D7, D and S1 import-model edges at zero', () => {
       `${edge.importer}:${edge.line} -> ${edge.target} [${edge.verdict}]`,
   );
   const message = [
-    `Import model: U=${totalU} (D7=${exemptU}, asserted=${counts.U}), D=${counts.D}, S1=${counts.S1}`,
+    `Import model: U=${totalUpward} (D7=${exemptUpward}, asserted=${counts.U}), D=${counts.D}, S1=${counts.S1}`,
     ...edges.sort(),
   ].join('\n');
   expect(

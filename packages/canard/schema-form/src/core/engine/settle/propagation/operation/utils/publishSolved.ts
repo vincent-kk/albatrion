@@ -17,8 +17,8 @@ export function publishSolved(form: Form) {
   for (let id = form.stored.length - 1; id >= 0; id--)
     if ((form.kind[id] === OBJECT || form.kind[id] === ARRAY) && form.live[id] && form.builtAt[id] !== form.operation) {
       refreshTwin(form, id, null);
-      const t = form.twin[id];
-      form.solved[id] = t === null ? buildOutput(form, id) : copyTwin(t);
+      const twin = form.twin[id];
+      form.solved[id] = twin === null ? buildOutput(form, id) : copyTwin(twin);
     }
   for (let id = 0; id < form.stored.length; id++)
     form.published[id] = form.solved[id];

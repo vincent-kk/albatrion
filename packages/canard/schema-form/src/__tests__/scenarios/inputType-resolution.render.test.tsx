@@ -48,12 +48,12 @@ const makeInput =
       id={props.path}
       data-variant={variant}
       defaultValue={props.value?.toString() ?? ''}
-      onChange={(e) => props.onChange?.(e.target.value)}
+      onChange={(event) => props.onChange?.(event.target.value)}
     />
   );
 
 const variantOf = (
-  form: { field: (p: string) => HTMLElement | null },
+  form: { field: (innerPath: string) => HTMLElement | null },
   path: string,
 ): string | null => form.field(path)?.getAttribute('data-variant') ?? null;
 
@@ -336,7 +336,7 @@ describe('inputType-resolution — FieldRenderer (ReactNode)', () => {
 
     // Tree: a minLength error exists for the node.
     const errors = form.getErrors();
-    expect(errors.some((e) => e.dataPath === '/code')).toBe(true);
+    expect(errors.some((error) => error.dataPath === '/code')).toBe(true);
     expect(form.node('/code')?.errors.length).toBeGreaterThan(0);
 
     // DOM: the error message is rendered inside the field's wrapper as <em>.

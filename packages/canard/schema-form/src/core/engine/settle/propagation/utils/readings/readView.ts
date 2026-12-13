@@ -7,14 +7,14 @@ import { isEmptyOutput } from '../values/isEmptyOutput';
  * object, `null` in place of `''` under an array.
  * @param form - The form; reads the parent's kind.
  * @param id - An occurrence id.
- * @param v - The field's local reading, such as its solved value.
+ * @param value - The field's local reading, such as its solved value.
  * @returns The reading unchanged for the root and under other parents.
  */
-export function readView(form: Form, id: number, v: unknown): unknown {
+export function readView(form: Form, id: number, value: unknown): unknown {
   const up = form.parent[id];
-  if (up < 0 || v === undefined) return v;
+  if (up < 0 || value === undefined) return value;
   const kind = form.kind[up];
-  if (kind === OBJECT) return isEmptyOutput(v) ? undefined : v;
-  if (kind === ARRAY) return v === '' ? null : v;
-  return v;
+  if (kind === OBJECT) return isEmptyOutput(value) ? undefined : value;
+  if (kind === ARRAY) return value === '' ? null : value;
+  return value;
 }

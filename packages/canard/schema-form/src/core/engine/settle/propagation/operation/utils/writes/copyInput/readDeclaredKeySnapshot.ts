@@ -9,10 +9,10 @@ import { hasOwnProperty } from '@winglet/common-utils/lib';
  */
 export function readDeclaredKeySnapshot(source: object, declared: ReadonlyMap<string, unknown>, order: readonly string[]): string[] {
   const keys: string[] = [];
-  for (let i = 0; i < order.length; i++)
-    if (hasOwnProperty(source, order[i])) keys.push(order[i]);
+  for (let orderIndex = 0; orderIndex < order.length; orderIndex++)
+    if (hasOwnProperty(source, order[orderIndex])) keys.push(order[orderIndex]);
   const enumerable = Object.keys(source);
-  for (let i = 0; i < enumerable.length; i++)
-    if (!declared.has(enumerable[i])) keys.push(enumerable[i]);
+  for (let enumerableIndex = 0; enumerableIndex < enumerable.length; enumerableIndex++)
+    if (!declared.has(enumerable[enumerableIndex])) keys.push(enumerable[enumerableIndex]);
   return keys;
 }

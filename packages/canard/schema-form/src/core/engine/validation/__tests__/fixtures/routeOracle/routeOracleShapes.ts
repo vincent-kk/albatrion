@@ -94,12 +94,12 @@ export const routeOracleShapes: readonly RouteOracleShape[] = [
   {
     name: 'property oneOf',
     schema: () => ({ type: 'object', properties: { u: union() } }),
-    value: (s) => ({ u: item('x', s) }),
+    value: (schema) => ({ u: item('x', schema) }),
   },
   {
     name: 'items oneOf',
     schema: () => ({ type: 'array', items: union() }),
-    value: (s) => [item('x', s), item('y', s)],
+    value: (schema) => [item('x', schema), item('y', schema)],
   },
   {
     name: '$ref to $defs',
@@ -108,7 +108,7 @@ export const routeOracleShapes: readonly RouteOracleShape[] = [
       properties: { u: { $ref: '#/$defs/item' } },
       $defs: { item: union() },
     }),
-    value: (s) => ({ u: item('y', s) }),
+    value: (schema) => ({ u: item('y', schema) }),
   },
   {
     name: '$ref to definitions',
@@ -117,7 +117,7 @@ export const routeOracleShapes: readonly RouteOracleShape[] = [
       properties: { u: { $ref: '#/definitions/item' } },
       definitions: { item: union() },
     }),
-    value: (s) => ({ u: item('y', s) }),
+    value: (schema) => ({ u: item('y', schema) }),
   },
   {
     name: 'one target at two properties',
@@ -126,7 +126,7 @@ export const routeOracleShapes: readonly RouteOracleShape[] = [
       properties: { u: { $ref: '#/$defs/item' }, w: { $ref: '#/$defs/item' } },
       $defs: { item: union() },
     }),
-    value: (s) => ({ u: item('x', s), w: item('y', s) }),
+    value: (schema) => ({ u: item('x', schema), w: item('y', schema) }),
   },
   {
     name: '$ref target holding a $ref',
@@ -138,7 +138,7 @@ export const routeOracleShapes: readonly RouteOracleShape[] = [
         tag: { type: 'string' },
       },
     }),
-    value: (s) => ({ u: item('y', s, { tag: 't' }) }),
+    value: (schema) => ({ u: item('y', schema, { tag: 't' }) }),
   },
   {
     name: 'alias chain',
@@ -151,7 +151,7 @@ export const routeOracleShapes: readonly RouteOracleShape[] = [
         item: union(),
       },
     }),
-    value: (s) => ({ u: item('x', s) }),
+    value: (schema) => ({ u: item('x', schema) }),
   },
   {
     name: 'alias chain to a recursive definition',
@@ -163,7 +163,7 @@ export const routeOracleShapes: readonly RouteOracleShape[] = [
         node: union({ next: { type: 'array', items: { $ref: '#/$defs/a' } } }),
       },
     }),
-    value: (s) => ({ u: item('x', s, { next: [item('y', s, { next: [] })] }) }),
+    value: (schema) => ({ u: item('x', schema, { next: [item('y', schema, { next: [] })] }) }),
   },
   {
     name: 'recursive object to depth 3',
@@ -176,9 +176,9 @@ export const routeOracleShapes: readonly RouteOracleShape[] = [
         }),
       },
     }),
-    value: (s) => ({
-      u: item('x', s, {
-        next: [item('y', s, { next: [item('x', s, { next: [] })] })],
+    value: (schema) => ({
+      u: item('x', schema, {
+        next: [item('y', schema, { next: [item('x', schema, { next: [] })] })],
       }),
     }),
   },
@@ -192,9 +192,9 @@ export const routeOracleShapes: readonly RouteOracleShape[] = [
         }),
       },
     }),
-    value: (s) =>
-      item('x', s, {
-        next: [item('y', s, { next: [item('x', s, { next: [] })] })],
+    value: (schema) =>
+      item('x', schema, {
+        next: [item('y', schema, { next: [item('x', schema, { next: [] })] })],
       }),
   },
   {
@@ -208,10 +208,10 @@ export const routeOracleShapes: readonly RouteOracleShape[] = [
         }),
       },
     }),
-    value: (s) => [
-      item('x', s, {
+    value: (schema) => [
+      item('x', schema, {
         children: [
-          item('y', s, { children: [item('x', s, { children: [] })] }),
+          item('y', schema, { children: [item('x', schema, { children: [] })] }),
         ],
       }),
     ],
@@ -227,8 +227,8 @@ export const routeOracleShapes: readonly RouteOracleShape[] = [
         }),
       },
     }),
-    value: (s) => ({
-      list: [item('y', s, { children: [item('x', s, { children: [] })] })],
+    value: (schema) => ({
+      list: [item('y', schema, { children: [item('x', schema, { children: [] })] })],
     }),
   },
   {
@@ -239,7 +239,7 @@ export const routeOracleShapes: readonly RouteOracleShape[] = [
       items: [union(), { $ref: '#/$defs/item' }],
       $defs: { item: union() },
     }),
-    value: (s) => [item('x', s), item('y', s)],
+    value: (schema) => [item('x', schema), item('y', schema)],
   },
   {
     name: 'tuple positions',
@@ -249,7 +249,7 @@ export const routeOracleShapes: readonly RouteOracleShape[] = [
       items: [{ type: 'string' }, union(), { $ref: '#/$defs/item' }],
       $defs: { item: union() },
     }),
-    value: (s) => ['t', item('y', s), item('x', s)],
+    value: (schema) => ['t', item('y', schema), item('x', schema)],
   },
   {
     name: 'prefixItems inline and $ref',
@@ -259,7 +259,7 @@ export const routeOracleShapes: readonly RouteOracleShape[] = [
       prefixItems: [union(), { $ref: '#/$defs/item' }],
       $defs: { item: union() },
     }),
-    value: (s) => [item('x', s), item('y', s)],
+    value: (schema) => [item('x', schema), item('y', schema)],
   },
   {
     name: 'prefixItems positions',
@@ -269,7 +269,7 @@ export const routeOracleShapes: readonly RouteOracleShape[] = [
       prefixItems: [{ type: 'string' }, union(), { $ref: '#/$defs/item' }],
       $defs: { item: union() },
     }),
-    value: (s) => ['t', item('y', s), item('x', s)],
+    value: (schema) => ['t', item('y', schema), item('x', schema)],
   },
   {
     name: 'recursive prefixItems to depth 3',
@@ -283,10 +283,10 @@ export const routeOracleShapes: readonly RouteOracleShape[] = [
         }),
       },
     }),
-    value: (s) => [
-      item('x', s, {
+    value: (schema) => [
+      item('x', schema, {
         children: [
-          item('y', s, { children: [item('x', s, { children: [] })] }),
+          item('y', schema, { children: [item('x', schema, { children: [] })] }),
         ],
       }),
     ],
@@ -310,7 +310,7 @@ export const routeOracleShapes: readonly RouteOracleShape[] = [
         },
       },
     }),
-    value: (s) => ({ u: item('x', s, { next: [item('y', s)] }) }),
+    value: (schema) => ({ u: item('x', schema, { next: [item('y', schema)] }) }),
   },
   {
     name: 'recursive branch value through $ref',
@@ -345,7 +345,7 @@ export const routeOracleShapes: readonly RouteOracleShape[] = [
         y: { type: 'string', pattern: '^y' },
       },
     }),
-    value: (s) => ({ u: item('x', s, { next: [item('y', s)] }) }),
+    value: (schema) => ({ u: item('x', schema, { next: [item('y', schema)] }) }),
   },
   {
     name: 'one definition in a selected and an unselected branch',
@@ -374,7 +374,7 @@ export const routeOracleShapes: readonly RouteOracleShape[] = [
       },
       $defs: { rule: { type: 'string', minLength: 3 } },
     }),
-    value: (s) => ({ u: item('x', s) }),
+    value: (schema) => ({ u: item('x', schema) }),
   },
   {
     name: 'recursive required additionalProperties and not',
@@ -409,8 +409,8 @@ export const routeOracleShapes: readonly RouteOracleShape[] = [
         },
       },
     }),
-    value: (s) => [
-      item('x', s, { next: [item('y', s, { next: [], extra: 1, nope: 1 })] }),
+    value: (schema) => [
+      item('x', schema, { next: [item('y', schema, { next: [], extra: 1, nope: 1 })] }),
     ],
   },
   {
@@ -423,15 +423,15 @@ export const routeOracleShapes: readonly RouteOracleShape[] = [
         }),
       },
     }),
-    value: (s) =>
-      item('y', s, {
-        child: [item('x', s, { child: [item('y', s, { child: [] })] })],
+    value: (schema) =>
+      item('y', schema, {
+        child: [item('x', schema, { child: [item('y', schema, { child: [] })] })],
       }),
   },
   {
     name: 'root oneOf beside inline item oneOf',
     schema: () => union({ list: { type: 'array', items: union() } }),
-    value: (s) => item('y', s, { list: [item('x', s), item('y', s)] }),
+    value: (schema) => item('y', schema, { list: [item('x', schema), item('y', schema)] }),
   },
   {
     name: 'inline oneOf inside a branch',
@@ -458,7 +458,7 @@ export const routeOracleShapes: readonly RouteOracleShape[] = [
         },
       },
     }),
-    value: (s) => ({ u: item('x', s, { inner: item('y', s) }) }),
+    value: (schema) => ({ u: item('x', schema, { inner: item('y', schema) }) }),
   },
   {
     name: 'oneOf beside $ref and inside its target',
@@ -467,7 +467,7 @@ export const routeOracleShapes: readonly RouteOracleShape[] = [
       properties: { u: { $ref: '#/$defs/item', ...union() } },
       $defs: { item: union() },
     }),
-    value: (s) => ({ u: item('x', s) }),
+    value: (schema) => ({ u: item('x', schema) }),
   },
   {
     name: 'inline $ref ending in allOf index',
@@ -476,7 +476,7 @@ export const routeOracleShapes: readonly RouteOracleShape[] = [
       properties: { u: { $ref: '#/$defs/wrap/allOf/0' } },
       $defs: { wrap: { allOf: [union()] } },
     }),
-    value: (s) => ({ u: item('y', s) }),
+    value: (schema) => ({ u: item('y', schema) }),
   },
   {
     name: 'oneOf under dependentSchemas',
@@ -495,7 +495,7 @@ export const routeOracleShapes: readonly RouteOracleShape[] = [
         },
       },
     }),
-    value: (s) => ({ u: item('x', s, { flag: true }) }),
+    value: (schema) => ({ u: item('x', schema, { flag: true }) }),
   },
   {
     name: 'host oneOf beside oneOf under dependentSchemas',
@@ -525,8 +525,8 @@ export const routeOracleShapes: readonly RouteOracleShape[] = [
         },
       },
     }),
-    value: (s) => ({
-      u: item('y', s, { flag: true, note: TEXT.y[s] }),
+    value: (schema) => ({
+      u: item('y', schema, { flag: true, note: TEXT.y[schema] }),
     }),
   },
   {
@@ -547,7 +547,7 @@ export const routeOracleShapes: readonly RouteOracleShape[] = [
         },
       },
     }),
-    value: (s) => ({ u: item('x', s) }),
+    value: (schema) => ({ u: item('x', schema) }),
   },
   {
     name: 'oneOf inside a oneOf branch at one host',
@@ -572,6 +572,6 @@ export const routeOracleShapes: readonly RouteOracleShape[] = [
         },
       },
     }),
-    value: (s) => ({ u: item('x', s) }),
+    value: (schema) => ({ u: item('x', schema) }),
   },
 ];

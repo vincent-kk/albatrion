@@ -216,7 +216,7 @@ function stronglyConnected(edges: number[][]): number[][] {
       group.push(edge);
       if (edge === member) break;
     }
-    result.push(group.sort((a, b) => a - b));
+    result.push(group.sort((left, right) => left - right));
   }
 
   for (const member of edges.keys())

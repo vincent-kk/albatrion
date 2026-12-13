@@ -11,9 +11,9 @@ describe('JSON 키 유효성 및 표현식 파싱 테스트', () => {
   const isValidJSONKey = (key: string): boolean => {
     try {
       // JSON.stringify를 사용해서 키를 올바르게 이스케이프 처리
-      const obj: any = {};
-      obj[key] = 'test';
-      const jsonString = JSON.stringify(obj);
+      const objectValue: any = {};
+      objectValue[key] = 'test';
+      const jsonString = JSON.stringify(objectValue);
       const parsed = JSON.parse(jsonString);
       return parsed[key] === 'test';
     } catch {
@@ -80,9 +80,9 @@ describe('JSON 키 유효성 및 표현식 파싱 테스트', () => {
         expect(isValidJSONKey(key)).toBe(true);
 
         // 실제 JSON 객체로도 테스트
-        const obj: any = {};
-        obj[key] = 'value';
-        const jsonString = JSON.stringify(obj);
+        const objectValue: any = {};
+        objectValue[key] = 'value';
+        const jsonString = JSON.stringify(objectValue);
         const parsed = JSON.parse(jsonString);
         expect(parsed[key]).toBe('value');
       });
@@ -104,9 +104,9 @@ describe('JSON 키 유효성 및 표현식 파싱 테스트', () => {
       unicodeKeys.forEach((key) => {
         expect(isValidJSONKey(key)).toBe(true);
 
-        const obj: any = {};
-        obj[key] = 'value';
-        const jsonString = JSON.stringify(obj);
+        const objectValue: any = {};
+        objectValue[key] = 'value';
+        const jsonString = JSON.stringify(objectValue);
         const parsed = JSON.parse(jsonString);
         expect(parsed[key]).toBe('value');
       });
@@ -136,9 +136,9 @@ describe('JSON 키 유효성 및 표현식 파싱 테스트', () => {
       extremeKeys.forEach((key) => {
         expect(isValidJSONKey(key)).toBe(true);
 
-        const obj: any = {};
-        obj[key] = 'value';
-        const jsonString = JSON.stringify(obj);
+        const objectValue: any = {};
+        objectValue[key] = 'value';
+        const jsonString = JSON.stringify(objectValue);
         const parsed = JSON.parse(jsonString);
         expect(parsed[key]).toBe('value');
       });
@@ -156,9 +156,9 @@ describe('JSON 키 유효성 및 표현식 파싱 테스트', () => {
 
       needsEscape.forEach((key) => {
         // JSON.stringify가 자동으로 이스케이프 처리
-        const obj: any = {};
-        obj[key] = 'value';
-        const jsonString = JSON.stringify(obj);
+        const objectValue: any = {};
+        objectValue[key] = 'value';
+        const jsonString = JSON.stringify(objectValue);
         const parsed = JSON.parse(jsonString);
         expect(parsed[key]).toBe('value');
       });

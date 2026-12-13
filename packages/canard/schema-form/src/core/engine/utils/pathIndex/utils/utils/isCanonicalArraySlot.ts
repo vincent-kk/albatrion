@@ -10,8 +10,8 @@ export const isCanonicalArraySlot = (segment: string): boolean => {
     (segment.length > 1 && segment.charCodeAt(0) === 48)
   )
     return false;
-  for (let i = 0; i < segment.length; i++) {
-    const digit = segment.charCodeAt(i);
+  for (let segmentIndex = 0; segmentIndex < segment.length; segmentIndex++) {
+    const digit = segment.charCodeAt(segmentIndex);
     if (digit < 48 || digit > 57) return false;
   }
   return Number.isSafeInteger(Number(segment));

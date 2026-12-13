@@ -16,7 +16,7 @@ export function rankComponents(
   graph: Graph,
   late: boolean[],
   deps: (id: number) => number[],
-  isNode: (r: number) => boolean,
+  isNode: (occurrence: number) => boolean,
 ): void {
   graph.rank = new Array(graph.count).fill(-1);
   graph.loopOf = new Array(graph.count).fill(-1);
@@ -31,22 +31,22 @@ export function rankComponents(
     stack.push(id);
     onStack[id] = 1;
     let self = false;
-    for (const r of deps(id)) {
-      if (!isNode(r)) continue;
-      if (r === id) self = true;
-      if (index[r] < 0) {
-        strong(r);
-        low[id] = Math.min(low[id], low[r]);
-      } else if (onStack[r]) low[id] = Math.min(low[id], index[r]);
+    for (const dependency of deps(id)) {
+      if (!isNode(dependency)) continue;
+      if (dependency === id) self = true;
+      if (index[dependency] < 0) {
+        strong(dependency);
+        low[id] = Math.min(low[id], low[dependency]);
+      } else if (onStack[dependency]) low[id] = Math.min(low[id], index[dependency]);
     }
     if (low[id] !== index[id]) return;
     const members: number[] = [];
-    let m: number;
+    let stackedMember: number;
     do {
-      m = stack.pop()!;
-      onStack[m] = 0;
-      members.push(m);
-    } while (m !== id);
+      stackedMember = stack.pop()!;
+      onStack[stackedMember] = 0;
+      members.push(stackedMember);
+    } while (stackedMember !== id);
     placeComponent(graph, members, next++, late, deps, isNode);
     if (members.length === 1 && !self) return;
     recordLoop(graph, members);

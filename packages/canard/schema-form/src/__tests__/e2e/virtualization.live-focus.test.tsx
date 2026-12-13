@@ -56,7 +56,7 @@ describe.each([false, true])(
         expect(listener).toBeDefined();
         expect(
           removed.mock.calls.filter(
-            ([event, fn]) => event === type && fn === listener,
+            ([event, innerListener]) => event === type && innerListener === listener,
           ),
         ).toHaveLength(1);
       }
@@ -84,7 +84,7 @@ describe.each([false, true])(
         expect(listener).toBeDefined();
         expect(
           removed.mock.calls.filter(
-            ([event, fn]) => event === type && fn === listener,
+            ([event, innerListener]) => event === type && innerListener === listener,
           ),
         ).toHaveLength(1);
       }

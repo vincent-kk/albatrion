@@ -18,12 +18,12 @@ import { overlayRecord } from './overlayRecord';
  * @param writes - The ordered writes to append before starting the operation.
  */
 export function collectMergeWrites(form: Form, id: number, patch: Record<string, unknown>, writes: FieldWrite[]): void {
-  if (form.tmpl[id].propertyRegions?.has(form.local[id])) {
+  if (form.template[id].propertyRegions?.has(form.local[id])) {
     writes.push([id, overlayRecord(undefined, patch)]);
     return;
   }
   const hasGates = form.graph.contractGates;
-  const named = form.tmpl[id].childByKey[form.local[id]]!;
+  const named = form.template[id].childByKey[form.local[id]]!;
   const stored = form.stored[form.slot[id]];
   const own = isRecord(stored) ? stored : undefined;
   if (hasGates && !own && needsObjectSource(form, id)) writes.push([id, EMPTY, null]);
@@ -37,7 +37,7 @@ export function collectMergeWrites(form: Form, id: number, patch: Record<string,
       continue;
     }
     const liveChild = findLiveChild(form, id, key);
-    const child = liveChild < 0 ? form.inst[id][ids[0]] : liveChild;
+    const child = liveChild < 0 ? form.instanceMap[id][ids[0]] : liveChild;
     if (isRecord(portion) && form.kind[child] === OBJECT) collectMergeWrites(form, child, portion, writes);
     else {
       const before = hasGates && liveChild < 0 ? form.stored[form.slot[child]] : readOutput(form, child);

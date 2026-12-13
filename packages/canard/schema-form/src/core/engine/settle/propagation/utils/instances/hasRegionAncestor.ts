@@ -10,6 +10,6 @@ import type { Graph } from '../../types/graph';
  */
 export function hasRegionAncestor(form: Form, ancestor: number, region: Graph): boolean {
   for (let at = ancestor; at >= 0; at = form.parent[at])
-    if (form.tmpl[at] === region) return true;
+    if (form.template[at] === region) return true;
   return false;
 }

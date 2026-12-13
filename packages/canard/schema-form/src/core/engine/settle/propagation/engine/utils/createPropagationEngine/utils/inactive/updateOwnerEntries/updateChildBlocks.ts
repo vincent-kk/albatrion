@@ -21,7 +21,7 @@ export function updateChildBlocks(
   for (const child of children) {
     const before = blocks.get(child) ?? EMPTY_ARRAY;
     const block = readBlock(state, form, owner, child);
-    if (before === block || (before.length === block.length && before.every((entry, i) => entry === block[i]))) continue;
+    if (before === block || (before.length === block.length && before.every((entry, index) => entry === block[index]))) continue;
     changed = true;
     if (block.length) blocks.set(child, block);
     else blocks.delete(child);

@@ -16,12 +16,12 @@ export function collectWaiting(state: FillState, id: number): readonly number[] 
   for (let at: number | undefined = id; at !== undefined; at = stack?.pop()) {
     const waiters = state.into.get(at);
     if (waiters === undefined) continue;
-    for (const p of waiters) {
-      const v = state.at.get(p)!;
-      if (state.seenAt[v] === stamp || !state.inP.has(p)) continue;
-      state.seenAt[v] = stamp;
-      (out ??= []).push(v);
-      (stack ??= []).push(p);
+    for (const field of waiters) {
+      const position = state.at.get(field)!;
+      if (state.seenAt[position] === stamp || !state.unfilledFields.has(field)) continue;
+      state.seenAt[position] = stamp;
+      (out ??= []).push(position);
+      (stack ??= []).push(field);
     }
   }
   return out ?? EMPTY_LIST;

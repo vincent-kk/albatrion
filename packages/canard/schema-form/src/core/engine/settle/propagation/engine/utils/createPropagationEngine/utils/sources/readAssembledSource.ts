@@ -35,14 +35,14 @@ export function readAssembledSource(state: EngineState, form: Form, id: number):
   if (kind === ARRAY && Array.isArray(stored)) {
     const items = form.items[id]!;
     const list = new Array<unknown>(form.members[id]);
-    for (let i = 0; i < list.length; i++) list[i] = readAssembledSource(state, form, items[i]);
+    for (let listIndex = 0; listIndex < list.length; listIndex++) list[listIndex] = readAssembledSource(state, form, items[listIndex]);
     next = list;
   }
   else if (kind !== ARRAY && isRecord(stored)) {
     const out: Record<string, unknown> = { ...readSourcePair(state, form, id, ref)[1] };
-    const byKey = form.tmpl[id].childByKey[form.local[id]]!;
+    const byKey = form.template[id].childByKey[form.local[id]]!;
     for (const [name, list] of byKey) {
-      const child = pickLive(form, form.inst[id], list);
+      const child = pickLive(form, form.instanceMap[id], list);
       const value = form.kind[child] === VIRTUAL ? undefined : readAssembledSource(state, form, child);
       if (value !== undefined) setOwnKey(out, name, value);
     }
@@ -59,6 +59,6 @@ export function readAssembledSource(state: EngineState, form: Form, id: number):
 /** The live occurrence among a name's alternative children, else the first. */
 function pickLive(form: Form, map: number[], list: readonly number[]): number {
   let child = map[list[0]];
-  for (const x of list) if (form.live[map[x]]) child = map[x];
+  for (const occurrence of list) if (form.live[map[occurrence]]) child = map[occurrence];
   return child;
 }

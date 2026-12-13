@@ -17,7 +17,7 @@ import { evaluateGuard } from './evaluateGuard';
  * @param gate - The compiled condition with attachment prerequisites.
  */
 export function applySelectedGate(form: Form, id: number, gate: BoundGate): void {
-  const instance = form.inst[id];
+  const instance = form.instanceMap[id];
   if (!gate.prerequisites.every((coordinate) => matchesGate(form, instance, coordinate))) {
     if (form.key[id] !== undefined) journalWrite(form, form.key, id, form.key[id]);
     form.key[id] = undefined;
@@ -25,7 +25,7 @@ export function applySelectedGate(form: Form, id: number, gate: BoundGate): void
     verify(form, id);
     return;
   }
-  const graph = form.tmpl[id];
+  const graph = form.template[id];
   const coordinate = form.local[id];
   const isGuard = 'guarded' in gate.input.condition;
   const consumed = isGuard ? gate.reads.map((read, index) => readGuardFact(form, instance, read, index, gate)) : graph.readConsumed![coordinate](form, id, graph, coordinate);

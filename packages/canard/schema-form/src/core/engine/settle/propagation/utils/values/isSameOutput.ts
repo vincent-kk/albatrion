@@ -16,14 +16,14 @@ export function isSameOutput(kept: unknown, next: unknown): boolean {
   if (isSame(kept, next)) return true;
   if (Array.isArray(kept) && Array.isArray(next)) {
     if (kept.length !== next.length) return false;
-    for (let i = 0; i < kept.length; i++) if (!isSameOutput(kept[i], next[i])) return false;
+    for (let keptIndex = 0; keptIndex < kept.length; keptIndex++) if (!isSameOutput(kept[keptIndex], next[keptIndex])) return false;
     return true;
   }
   if (!isPlainValueObject(kept) || !isPlainValueObject(next)) return false;
   const keys = Object.keys(kept);
   const nextKeys = Object.keys(next);
   if (keys.length !== nextKeys.length) return false;
-  for (let i = 0; i < keys.length; i++)
-    if (keys[i] !== nextKeys[i] || !isSameOutput(kept[keys[i]], next[keys[i]])) return false;
+  for (let keyIndex = 0; keyIndex < keys.length; keyIndex++)
+    if (keys[keyIndex] !== nextKeys[keyIndex] || !isSameOutput(kept[keys[keyIndex]], next[keys[keyIndex]])) return false;
   return true;
 }

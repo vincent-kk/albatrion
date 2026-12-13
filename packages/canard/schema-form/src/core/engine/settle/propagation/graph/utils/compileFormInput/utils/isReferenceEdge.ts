@@ -16,14 +16,14 @@ export function isReferenceEdge(
 ): boolean {
   if (edge.holder !== undefined && !unit.ungatedReferences) return true;
   for (
-    let u: CompileUnit | null = unit, p = parent;
-    u !== null;
-    p = u.array, u = u.parent
+    let index: CompileUnit | null = unit, parentOccurrence = parent;
+    index !== null;
+    parentOccurrence = index.array, index = index.parent
   )
-    for (let a = p; a >= 0; a = u.graph.parent[a]) {
-      const ancestor = u.drafts[a].edge;
+    for (let innerIndex = parentOccurrence; innerIndex >= 0; innerIndex = index.graph.parent[innerIndex]) {
+      const ancestor = index.drafts[innerIndex].edge;
       if (ancestor.shape === edge.shape && ancestor.layout() === edge.layout())
-        return !unit.ungatedReferences || u === unit;
+        return !unit.ungatedReferences || index === unit;
     }
   return false;
 }

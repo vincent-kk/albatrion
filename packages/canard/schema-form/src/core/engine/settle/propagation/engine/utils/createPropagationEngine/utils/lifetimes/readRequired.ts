@@ -14,8 +14,8 @@ export function readRequired(state: EngineState, form: Form, id: number, fallbac
   if (!form.graph.hasRecursiveLayout || form.local[id] !== 0) return fallback;
   const parent = form.parent[id];
   if (form.kind[parent] !== OBJECT) return fallback;
-  const owner = form.tmpl[parent];
-  const name = form.tmpl[id].key[0];
+  const owner = form.template[parent];
+  const name = form.template[id].key[0];
   const local = owner.childByKey[form.local[parent]]?.get(name)?.[0];
   return local === undefined ? fallback : state.compiled.facts.get(owner)![local].isRequired;
 }

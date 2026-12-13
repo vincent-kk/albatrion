@@ -8,26 +8,26 @@ import { isSame } from './isSame';
  * objects by their keys, an array never equal to an object, and any other object (a Date, a URLSearchParams) an opaque
  * leaf compared by identity; leaves by `same`. A key counts only when both hold it as their own (product
  * sameModelValue.ts:38), so an own key named after an inherited member is not matched by that member.
- * @param a - A value.
- * @param b - The value to compare with.
+ * @param left - A value.
+ * @param right - The value to compare with.
  * @param same - The leaf comparison: `isSame` for a write's equality (the default), `isSameFact` for staleness.
  * @returns True when the two are structurally equal.
  */
-export function isDeepSame(a: unknown, b: unknown, same: (a: unknown, b: unknown) => boolean = isSame): boolean {
-  if (same(a, b)) return true;
+export function isDeepSame(left: unknown, right: unknown, same: (left: unknown, right: unknown) => boolean = isSame): boolean {
+  if (same(left, right)) return true;
   if (
-    a === null ||
-    b === null ||
-    typeof a !== 'object' ||
-    typeof b !== 'object'
+    left === null ||
+    right === null ||
+    typeof left !== 'object' ||
+    typeof right !== 'object'
   )
     return false;
-  if (Array.isArray(a) !== Array.isArray(b)) return false;
-  if (!isContainer(a) || !isContainer(b)) return false;
-  const ka = Object.keys(a);
-  if (ka.length !== Object.keys(b).length) return false;
-  for (const k of ka)
-    if (!hasOwnProperty(b, k) || !isDeepSame(a[k], b[k], same))
+  if (Array.isArray(left) !== Array.isArray(right)) return false;
+  if (!isContainer(left) || !isContainer(right)) return false;
+  const ka = Object.keys(left);
+  if (ka.length !== Object.keys(right).length) return false;
+  for (const key of ka)
+    if (!hasOwnProperty(right, key) || !isDeepSame(left[key], right[key], same))
       return false;
   return true;
 }

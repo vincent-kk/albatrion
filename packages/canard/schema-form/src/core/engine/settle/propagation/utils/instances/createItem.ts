@@ -25,6 +25,6 @@ export function createItem(
   // (MODEL 411): items nested in a slot created without original data have none either.
   installInitial(form, map[0], value, original !== undefined);
   form.original[map[0]] = copyLoadData(original);
-  activate(form, form.tmpl[map[0]], map);
+  activate(form, form.template[map[0]], map);
   return map[0];
 }

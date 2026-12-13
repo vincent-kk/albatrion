@@ -46,7 +46,7 @@ export function readReferenceDeclarations(
       target,
       template.declarations
         .slice()
-        .sort((a, b) => comparePosition(a.rank, b.rank))
+        .sort((left, right) => comparePosition(left.rank, right.rank))
         .map((entry) => ({
           source: entry.schemaPath,
           kind: entry.controlGroup

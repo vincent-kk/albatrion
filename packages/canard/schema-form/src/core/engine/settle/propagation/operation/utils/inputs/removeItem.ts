@@ -29,10 +29,10 @@ export function removeItem(form: Form, array: number, index: number) {
   if (form.kind[array] !== ARRAY)
     return editTerminalList(form, array, 'remove', (list) =>
       index >= 0 && index < list.length
-        ? list.filter((_, k) => k !== index)
+        ? list.filter((_, innerIndex) => innerIndex !== index)
         : null,
     );
-  if (form.tmpl[array].template[form.local[array]] === null)
+  if (form.template[array].template[form.local[array]] === null)
     return editBareArray(form, array, index, false, undefined);
   const list = form.items[array]!;
   const count = form.members[array];
@@ -49,9 +49,9 @@ export function removeItem(form: Form, array: number, index: number) {
       : -1;
   if (place >= 0) list.splice(count - 1, 0, place);
   notifyItems(form, array, index, count);
-  for (let k = index; k < list.length; k++) {
-    journalWrite(form, form.pos, list[k], form.pos[list[k]]);
-    form.pos[list[k]] = k;
+  for (let listIndex = index; listIndex < list.length; listIndex++) {
+    journalWrite(form, form.pos, list[listIndex], form.pos[list[listIndex]]);
+    form.pos[list[listIndex]] = listIndex;
   }
   markChanged(form, array);
   if (place >= 0) relive(form, place);

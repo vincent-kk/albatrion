@@ -67,7 +67,7 @@ export const normalizeFieldInputDefinitions = (
         });
     }
     const normalized = {
-      test: isFunction(test) ? test : fieldInputTestFnFactory(test),
+      test: isFunction(test) ? test : fieldInputTestFunctionFactory(test),
       Component: withFieldInputErrorBoundary(Component),
       controlled: typeof controlled === 'boolean' ? controlled : undefined,
     };
@@ -77,7 +77,7 @@ export const normalizeFieldInputDefinitions = (
   return result;
 };
 
-const fieldInputTestFnFactory = (
+const fieldInputTestFunctionFactory = (
   test: FieldInputTestObject,
 ): FieldInputTestFn => {
   const keys: (typeof testKeys)[number][] = [];

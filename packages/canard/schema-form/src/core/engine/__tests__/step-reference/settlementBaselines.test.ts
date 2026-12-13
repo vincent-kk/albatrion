@@ -352,14 +352,14 @@ it('a failed first Solve preserves the successful comparison baseline', () => {
     value: { go: false, p: '42', rate: 1 },
   });
   const s1 = step(schema, s0.state, { path: '/manual', value: 999 });
-  const sErr = step(schema, s1.state, { path: '/go', value: true });
-  const sRevert = step(schema, sErr.state, { path: '/go', value: false });
-  expect(sErr.error?.kind).toBe('solve');
-  expect(sErr.readings.get('/manual')?.isLive).toBe(false);
-  expect(sErr.readings.get('/go')?.keptSource).toBe(true);
-  expect(sErr.state.committed).toEqual(s1.state.committed);
+  const sError = step(schema, s1.state, { path: '/go', value: true });
+  const sRevert = step(schema, sError.state, { path: '/go', value: false });
+  expect(sError.error?.kind).toBe('solve');
+  expect(sError.readings.get('/manual')?.isLive).toBe(false);
+  expect(sError.readings.get('/go')?.keptSource).toBe(true);
+  expect(sError.state.committed).toEqual(s1.state.committed);
   expect(sRevert.readings.get('/manual')?.output).toBe(999);
-  const rewritten = step(schema, sErr.state, { path: '/p', value: 42 });
+  const rewritten = step(schema, sError.state, { path: '/p', value: 42 });
   expect(rewritten.error?.kind).toBe('solve');
   expect(rewritten.readings.get('/p')?.keptSource).toBe(42);
 });
@@ -368,14 +368,14 @@ it('drops an equal whole write before invalidating its derived descendants', () 
   const one: Schema = {
     type: 'number',
     controls: {
-      injectTo: (v: unknown) =>
-        v ? { '../box': { a: 2, c: 999 } } : undefined,
+      injectTo: (value: unknown) =>
+        value ? { '../box': { a: 2, c: 999 } } : undefined,
     },
   };
   const two: Schema = {
     type: 'number',
     controls: {
-      injectTo: (v: unknown) => (v ? { '../box/a': 2 } : undefined),
+      injectTo: (value: unknown) => (value ? { '../box/a': 2 } : undefined),
     },
   };
   const box: Schema = {
@@ -415,14 +415,14 @@ it('later whole writes compare against newly written gated items', () => {
       one: {
         type: 'number',
         controls: {
-          injectTo: (v: unknown) =>
-            v ? { '../arr': [{ x: 10, y: 1 }] } : undefined,
+          injectTo: (value: unknown) =>
+            value ? { '../arr': [{ x: 10, y: 1 }] } : undefined,
         },
       },
       two: {
         type: 'number',
         controls: {
-          injectTo: (v: unknown) => (v ? { '../arr': [{ y: 1 }] } : undefined),
+          injectTo: (value: unknown) => (value ? { '../arr': [{ y: 1 }] } : undefined),
         },
       },
       arr: {

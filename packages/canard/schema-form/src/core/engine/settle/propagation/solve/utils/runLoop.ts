@@ -25,10 +25,10 @@ import { verify } from './verify';
  * Journals the members' `solved` and `changedAt`, keys and stamps through `store` and `verify`, marks changed
  * members for the commit, queues their readers, and adds unverified live members to `pending`.
  * @param form - The mounted form.
- * @param d - A derived field or gate taken off the queue that belongs to a loop (`loopOf` or `xmember` set).
+ * @param occurrence - A derived field or gate taken off the queue that belongs to a loop (`loopOf` or `xmember` set).
  */
-export function runLoop(form: Form, d: number) {
-  const { at: runKey, ids, boxes } = findComponent(form, d);
+export function runLoop(form: Form, occurrence: number) {
+  const { at: runKey, ids, boxes } = findComponent(form, occurrence);
   const rev = form.revision;
   if (form.loopRunAt[runKey] === rev) return;
   form.loopRunAt[runKey] = rev;
@@ -69,18 +69,18 @@ export function runLoop(form: Form, d: number) {
   }
   if (exhausted) restoreComplete(form, ids, complete, charges.declarations, isBox, dirty);
   else
-    for (let i = 0; i < ids.length; i++)
-      if (facts[i] !== undefined) {
-        if (stale[i]) store(form, ids[i], facts[i]!, raws[i]);
-        else verify(form, ids[i]);
+    for (let idsIndex = 0; idsIndex < ids.length; idsIndex++)
+      if (facts[idsIndex] !== undefined) {
+        if (stale[idsIndex]) store(form, ids[idsIndex], facts[idsIndex]!, raws[idsIndex]);
+        else verify(form, ids[idsIndex]);
       }
   carryUnverified(form, ids, rev);
   for (const id of boxes) dirty.add(id);
   rebuildBoxes(form, dirty);
   publishBoxes(form, boxes, boxBefore, rev);
-  for (let i = 0; i < ids.length; i++) {
-    const id = ids[i];
-    if (isSameFact(before[i], form.solved[id])) continue;
+  for (let idsIndex = 0; idsIndex < ids.length; idsIndex++) {
+    const id = ids[idsIndex];
+    if (isSameFact(before[idsIndex], form.solved[id])) continue;
     if (form.kind[id] !== GATE) markChanged(form, id);
     if (!exhausted) enqueueReaders(form, id);
   }

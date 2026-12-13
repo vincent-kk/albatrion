@@ -14,12 +14,12 @@ import { readPriorCell } from './readPriorCell';
 export function readDepartureFact(form: Form, member: number, id: number | undefined, readGate: (id: number) => unknown): unknown {
   if (id === undefined) return undefined;
   if (form.kind[id] === GATE) return readGate(id);
-  if (isWithin(form, form.inst[id][0], member)) return undefined;
-  const graph = form.tmpl[id];
+  if (isWithin(form, form.instanceMap[id][0], member)) return undefined;
+  const graph = form.template[id];
   const plan = graph.selections?.get(form.local[id]);
   if (!plan) return form.readView[id](form, id, form.published[id]);
-  const field = plan.twins.find((twin) => readPriorCell(form, form.live, form.inst[id][twin]));
+  const field = plan.twins.find((twin) => readPriorCell(form, form.live, form.instanceMap[id][twin]));
   if (field === undefined) return undefined;
-  const selected = form.inst[id][field];
+  const selected = form.instanceMap[id][field];
   return form.readView[selected](form, selected, form.published[selected]);
 }

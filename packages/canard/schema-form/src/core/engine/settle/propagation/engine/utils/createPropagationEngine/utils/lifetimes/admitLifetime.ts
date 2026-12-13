@@ -11,7 +11,7 @@ import { toOccurrenceRef } from '../toOccurrenceRef';
  * @returns The new ref.
  */
 export function admitLifetime(state: EngineState, form: Form, id: number): number {
-  const ref = toOccurrenceRef(form.tmpl[id] === form.graph && state.refOf[id] === undefined ? id : state.nextRef++);
+  const ref = toOccurrenceRef(form.template[id] === form.graph && state.refOf[id] === undefined ? id : state.nextRef++);
   state.refOf[id] = ref;
   state.refGen[id] = form.gen[id];
   state.idOf[ref] = id;

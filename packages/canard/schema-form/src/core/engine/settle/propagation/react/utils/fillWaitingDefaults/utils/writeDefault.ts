@@ -21,12 +21,12 @@ export function writeDefault(
   form.revision++;
   if (
     form.instrument &&
-    form.tmpl[id].groupDefault[form.local[id]] !== null &&
-    readDefault(form, id) !== form.tmpl[id].defaults[form.local[id]]
+    form.template[id].groupDefault[form.local[id]] !== null &&
+    readDefault(form, id) !== form.template[id].defaults[form.local[id]]
   )
     form.instrument.groupDefaults++;
   const value = readDefault(form, id);
-  const declaration = form.tmpl[id].defaultDeclarations?.get(form.local[id]);
+  const declaration = form.template[id].defaultDeclarations?.get(form.local[id]);
   if (declaration && form.injections) installChargedDefault(form, id, value, declaration);
   else installAt(form, id, value, false);
   if (form.loadInitial) recordLoadInitial(form, form.slot[id], value);

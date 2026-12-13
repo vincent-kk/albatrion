@@ -20,9 +20,9 @@ export function stampWriteBirths(form: Form, id: number, value: unknown, ancestr
       if (position in value) stampWriteBirths(form, child, value[position], ancestry);
     });
   } else if (isRecord(value)) {
-    for (const [key, list] of form.tmpl[id].childByKey[form.local[id]] ?? []) {
+    for (const [key, list] of form.template[id].childByKey[form.local[id]] ?? []) {
       const supplied = readOwnKey(value, key);
-      if (supplied !== undefined) stampWriteBirths(form, form.inst[id][list[0]], supplied, ancestry);
+      if (supplied !== undefined) stampWriteBirths(form, form.instanceMap[id][list[0]], supplied, ancestry);
     }
   }
 }

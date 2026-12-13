@@ -113,7 +113,7 @@ it('matches sequential caller histories across write pairs, activity and ancesto
                   value: root.value,
                   retained: root.inactiveValues
                     .slice()
-                    .sort((a, b) => a.path.localeCompare(b.path)),
+                    .sort((left, right) => left.path.localeCompare(right.path)),
                 };
               };
               const expected = run(false);

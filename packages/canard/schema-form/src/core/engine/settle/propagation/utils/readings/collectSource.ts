@@ -28,24 +28,24 @@ export function collectSource(form: Form, id: number, emptyItem?: unknown): unkn
   if (kind === ARRAY) {
     const items = form.items[id]!;
     const out = new Array<unknown>(form.members[id]);
-    for (let i = 0; i < out.length; i++) out[i] = collectSource(form, items[i], emptyItem);
+    for (let outIndex = 0; outIndex < out.length; outIndex++) out[outIndex] = collectSource(form, items[outIndex], emptyItem);
     return out;
   }
   const base = form.stored[at];
   if (base !== undefined && !isRecord(base)) return copyValue(base);
-  const T = form.tmpl[id];
-  const byKey = T.childByKey[form.local[id]]!;
+  const template = form.template[id];
+  const byKey = template.childByKey[form.local[id]]!;
   const out: Record<string, unknown> = {};
   if (isRecord(base))
-    for (const k of Object.keys(base))
-      if (isExtraKey(byKey, base, k)) setOwnKey(out, k, copyValue(base[k]));
-  const m = form.inst[id];
+    for (const key of Object.keys(base))
+      if (isExtraKey(byKey, base, key)) setOwnKey(out, key, copyValue(base[key]));
+  const instanceMap = form.instanceMap[id];
   for (const [name, list] of byKey) {
-    if (form.kind[m[list[0]]] === VIRTUAL) continue;
-    let c = m[list[0]];
-    for (const x of list) if (form.live[m[x]]) c = m[x];
-    const v = collectSource(form, c, emptyItem);
-    if (v !== undefined) setOwnKey(out, name, v);
+    if (form.kind[instanceMap[list[0]]] === VIRTUAL) continue;
+    let candidateChild = instanceMap[list[0]];
+    for (const occurrence of list) if (form.live[instanceMap[occurrence]]) candidateChild = instanceMap[occurrence];
+    const sourceValue = collectSource(form, candidateChild, emptyItem);
+    if (sourceValue !== undefined) setOwnKey(out, name, sourceValue);
   }
   return base === undefined && isEmptyObject(out) ? undefined : out;
 }

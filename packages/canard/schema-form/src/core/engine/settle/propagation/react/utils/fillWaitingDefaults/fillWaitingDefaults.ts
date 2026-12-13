@@ -57,8 +57,8 @@ export function fillWaitingDefaults(
         ),
       );
     } else if (state !== null)
-      for (const v of waiting)
-        setCandidate(state, v, readCandidacy(form, state.fields[v]));
+      for (const waitingField of waiting)
+        setCandidate(state, waitingField, readCandidacy(form, state.fields[waitingField]));
     if (state === null || state.candidates === 0) return;
     const pick = popReadyDefault(state);
     if (pick < 0) refuseUnsupported('no ready default candidate');

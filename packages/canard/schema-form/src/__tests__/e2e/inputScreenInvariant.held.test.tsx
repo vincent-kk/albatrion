@@ -165,9 +165,9 @@ it.each(['echo', 'hold', 'other'] as const)(
   'keeps the element and selection when the parent chooses to %s',
   (response) => {
     const { input } = mount(response);
-    const a = input();
-    type(a, 'draft');
-    expectKept(input(), a, 'draft');
+    const innerInput = input();
+    type(innerInput, 'draft');
+    expectKept(input(), innerInput, 'draft');
   },
 );
 
@@ -175,9 +175,9 @@ it.each(['reject', 'transform'] as const)(
   'refreshes the input when the parent chooses to %s',
   (response) => {
     const { input } = mount(response);
-    const a = input();
-    type(a, 'draft');
-    expectRefreshed(input(), a, response === 'reject' ? 'old' : 'NEW');
+    const innerInput = input();
+    type(innerInput, 'draft');
+    expectRefreshed(input(), innerInput, response === 'reject' ? 'old' : 'NEW');
   },
 );
 
@@ -214,12 +214,12 @@ it('keeps the other held input when applying only one child by merge', () => {
 
 it('replaces the remembered emission on the next edit', () => {
   const { input, root } = mount();
-  const a = input();
-  type(a, 'first');
-  expectKept(input(), a, 'first');
-  type(a, 'latest');
+  const innerInput = input();
+  type(innerInput, 'first');
+  expectKept(input(), innerInput, 'first');
+  type(innerInput, 'latest');
   act(() => root.setValue({ a: 'first' }, SetValueOption.Merge));
-  expectRefreshed(input(), a, 'first');
+  expectRefreshed(input(), innerInput, 'first');
 });
 
 it('forgets a held emission when the input unmounts', () => {
@@ -241,11 +241,11 @@ it('forgets a held emission when the input unmounts', () => {
 
 it('refreshes a held child after an equal whole write of its ancestor', () => {
   const { input, root } = mount();
-  const a = input();
-  type(a, 'draft');
-  expectKept(input(), a, 'draft');
+  const innerInput = input();
+  type(innerInput, 'draft');
+  expectKept(input(), innerInput, 'draft');
   act(() => root.setValue({ a: 'old', b: 'second', other: 'old' }));
-  expectRefreshed(input(), a, 'old');
+  expectRefreshed(input(), innerInput, 'old');
 });
 
 it.each(['separate', 'batch'] as const)(
@@ -275,12 +275,12 @@ it.each(['draft', 'formula'] as const)(
   'compares the held screen with %s written by a formula',
   (value) => {
     const { input, root } = mount('hold', true);
-    const a = input();
-    type(a, 'draft');
-    expectKept(input(), a, 'draft');
+    const innerInput = input();
+    type(innerInput, 'draft');
+    expectKept(input(), innerInput, 'draft');
     act(() => root.setValue({ other: value }, SetValueOption.Merge));
-    if (value === 'draft') expectKept(input(), a, 'draft');
-    else expectRefreshed(input(), a, 'formula');
+    if (value === 'draft') expectKept(input(), innerInput, 'draft');
+    else expectRefreshed(input(), innerInput, 'formula');
   },
 );
 

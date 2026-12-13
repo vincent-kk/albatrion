@@ -12,7 +12,7 @@ export function collectGateChain(graph: Graph, id: number): number[] {
     const plan = graph.selections?.get(at);
     if (plan?.affectsLiveness) out.push(plan.occurrence);
     if (graph.ownGate[at] >= 0) out.push(graph.ownGate[at]);
-    for (const b of graph.branchGates[at] ?? []) out.push(b);
+    for (const branchGate of graph.branchGates[at] ?? []) out.push(branchGate);
   }
   return out;
 }

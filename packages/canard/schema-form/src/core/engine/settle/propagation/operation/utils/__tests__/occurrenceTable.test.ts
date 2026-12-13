@@ -37,8 +37,8 @@ const ARRAY_SCHEMA = {
 const VALUES: readonly unknown[] = [undefined, 3, { a: 2 }, { a: 4, sub: [1, 2] }, [1], 'x'];
 
 function nextRandom(seed: number): () => number {
-  let s = seed;
-  return () => ((s = (s * 1103515245 + 12345) % 2147483648) / 2147483648);
+  let state = seed;
+  return () => ((state = (state * 1103515245 + 12345) % 2147483648) / 2147483648);
 }
 
 /** The live occurrences that pass `keep`. */
@@ -59,13 +59,13 @@ function operate(form: Form, tags: number, random: () => number): void {
   const count = form.members[array];
   const index = Math.floor(random() * (count + 1));
   const isTuple = array === tags;
-  const r = random();
-  if (r < 0.2) insertItem(form, array, count, value);
-  else if (r < 0.3 && !isTuple) insertItem(form, array, index, value);
-  else if (r < 0.45 && !isTuple && count > 0) removeItem(form, array, Math.min(index, count - 1));
-  else if (r < 0.5 && !isTuple && count > 0) removeItem(form, array, count - 1);
-  else if (r < 0.55 && !isTuple) clearItems(form, array);
-  else if (r < 0.7 && count > (isTuple ? 1 : 0)) write(form, form.items[array]![Math.max(Math.min(index, count - 1), isTuple ? 1 : 0)], value);
+  const randomValue = random();
+  if (randomValue < 0.2) insertItem(form, array, count, value);
+  else if (randomValue < 0.3 && !isTuple) insertItem(form, array, index, value);
+  else if (randomValue < 0.45 && !isTuple && count > 0) removeItem(form, array, Math.min(index, count - 1));
+  else if (randomValue < 0.5 && !isTuple && count > 0) removeItem(form, array, count - 1);
+  else if (randomValue < 0.55 && !isTuple) clearItems(form, array);
+  else if (randomValue < 0.7 && count > (isTuple ? 1 : 0)) write(form, form.items[array]![Math.max(Math.min(index, count - 1), isTuple ? 1 : 0)], value);
   else {
     const fields = listLive(form, (id) => id > 0 && form.kind[id] <= ARRAY && id !== tags && form.parent[id] !== tags);
     write(form, fields[Math.floor(random() * fields.length)], value);
@@ -90,7 +90,7 @@ test('every occurrence column instantiate fills has the length of kind', () => {
   const compiled = compileFormInput(describeBlueprint(blueprint(ARRAY_SCHEMA)));
   assert.ok(typeof compiled !== 'string', 'the schema is in the compiled scope');
   const form = createForm(compiled.graph, { rows: [{ a: 1 }, { sub: [1] }], tags: ['x', 1] }, { '@': {} });
-  const tags = form.inst[0][compiled.graph.childByKey[0]?.get('tags')?.[0] ?? -1];
+  const tags = form.instanceMap[0][compiled.graph.childByKey[0]?.get('tags')?.[0] ?? -1];
   assert.equal(form.kind[tags], ARRAY);
   expectTable(form, 'after the mount');
   const random = nextRandom(1);

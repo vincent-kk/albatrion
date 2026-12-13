@@ -9,8 +9,8 @@ import { rebindCell } from './rebindCell';
  */
 export function flushRebinds(form: Form): void {
   const list = form.rebinds;
-  for (let i = 0; i < list.length; i++) {
-    const cell = list[i];
+  for (let listIndex = 0; listIndex < list.length; listIndex++) {
+    const cell = list[listIndex];
     rebindCell(form, cell, form.rebindLevel[cell]);
     form.rebindLevel[cell] = Infinity;
   }

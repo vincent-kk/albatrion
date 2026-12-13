@@ -198,7 +198,7 @@ describe('unconditional normalization and conservative fallback', () => {
       warnings.push(diagnostic);
     expect(blueprint(schema, { cache, collect })).toBe(first);
     blueprint(schema, { cache, collect });
-    expect(warnings.map((d) => d.details.keyword)).toEqual([
+    expect(warnings.map((error) => error.details.keyword)).toEqual([
       'dependentSchemas',
       'dependencies',
     ]);

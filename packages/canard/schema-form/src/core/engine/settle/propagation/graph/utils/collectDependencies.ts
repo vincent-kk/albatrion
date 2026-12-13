@@ -14,23 +14,23 @@ import { collectGateChain } from './collectGateChain';
  * @returns Local occurrence ids, possibly with repeats, in discovery order.
  */
 export function collectDependencies(graph: Graph, id: number): number[] {
-  const local = graph.reads[id].filter((r) => r < graph.count);
+  const local = graph.reads[id].filter((readOccurrence) => readOccurrence < graph.count);
   const out: number[] = [];
   const gate = graph.boundGates?.get(id);
   const raw = gate?.rawTarget;
-  for (const r of local) {
-    if (r !== raw || (graph.formula[r] && !gate?.storedHost)) out.push(...readTwinCoordinates(graph, r));
-    out.push(...collectGateChain(graph, r));
-    const selection = graph.selections?.get(r);
-    if (r !== raw && selection?.affectsOutput && r !== selection.occurrence) out.push(selection.occurrence);
+  for (const dependency of local) {
+    if (dependency !== raw || (graph.formula[dependency] && !gate?.storedHost)) out.push(...readTwinCoordinates(graph, dependency));
+    out.push(...collectGateChain(graph, dependency));
+    const selection = graph.selections?.get(dependency);
+    if (dependency !== raw && selection?.affectsOutput && dependency !== selection.occurrence) out.push(selection.occurrence);
   }
   if (gate) collectGuardDependencies(graph, gate, out);
   readSelectionDependencies(graph, id, out);
   if (graph.kind[id] === LEAF) out.push(...collectGateChain(graph, id));
   if (graph.produced[id]) {
     out.push(...collectGateChain(graph, id));
-    for (const c of graph.children[id])
-      if (graph.kind[c] !== VIRTUAL) out.push(c, ...collectGateChain(graph, c));
+    for (const childOccurrence of graph.children[id])
+      if (graph.kind[childOccurrence] !== VIRTUAL) out.push(childOccurrence, ...collectGateChain(graph, childOccurrence));
   }
   return out;
 }

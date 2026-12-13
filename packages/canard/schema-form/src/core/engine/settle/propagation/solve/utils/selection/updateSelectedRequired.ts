@@ -9,7 +9,7 @@ import { findLiveChild } from '../../../utils/address/findLiveChild';
  * @param next - Names currently required.
  */
 export function updateSelectedRequired(form: Form, owner: number, previous: readonly string[], next: readonly string[]): void {
-  if (previous === next || !form.tmpl[owner].childByKey[form.local[owner]]) return;
+  if (previous === next || !form.template[owner].childByKey[form.local[owner]]) return;
   for (const name of new Set([...previous, ...next])) {
     if (previous.includes(name) === next.includes(name)) continue;
     const child = findLiveChild(form, owner, name);

@@ -20,22 +20,22 @@ export function publishGroups(
   notify: number[],
 ) {
   let groups: number[] | null = null;
-  for (let i = 0; i < count; i++)
-    if (form.kind[changed[i]] === VIRTUAL) (groups ??= []).push(changed[i]);
-  for (let i = 0; i < notify.length; i++) {
-    const id = notify[i];
-    const mg = form.tmpl[id].memberGroups[form.local[id]];
+  for (let index = 0; index < count; index++)
+    if (form.kind[changed[index]] === VIRTUAL) (groups ??= []).push(changed[index]);
+  for (let notifyIndex = 0; notifyIndex < notify.length; notifyIndex++) {
+    const id = notify[notifyIndex];
+    const mg = form.template[id].memberGroups[form.local[id]];
     if (mg !== undefined)
-      for (let k = 0; k < mg.length; k++)
-        (groups ??= []).push(form.inst[id][mg[k]]);
+      for (let mgIndex = 0; mgIndex < mg.length; mgIndex++)
+        (groups ??= []).push(form.instanceMap[id][mg[mgIndex]]);
   }
   if (groups !== null)
-    for (const v of new Set(groups)) {
-      const tuple = form.live[v] ? readGroupValue(form, v) : undefined;
-      if (isSameOutput(form.published[v], tuple)) continue;
-      form.published[v] = tuple;
-      if (form.injections) notify.push(v);
-      const list = form.listeners[v];
-      if (list) for (let j = 0; j < list.length; j++) list[j]();
+    for (const group of new Set(groups)) {
+      const tuple = form.live[group] ? readGroupValue(form, group) : undefined;
+      if (isSameOutput(form.published[group], tuple)) continue;
+      form.published[group] = tuple;
+      if (form.injections) notify.push(group);
+      const list = form.listeners[group];
+      if (list) for (let listIndex = 0; listIndex < list.length; listIndex++) list[listIndex]();
     }
 }

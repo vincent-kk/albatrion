@@ -244,19 +244,19 @@ describe('defaults around a null item position', () => {
   });
 
   it.each([
-    ['root.resetSubtree()', (t: Tree) => t.root.resetSubtree()],
-    ["at('/list/1').resetSubtree()", (t: Tree) => t.at('/list/1').resetSubtree()],
+    ['root.resetSubtree()', (tree: Tree) => tree.root.resetSubtree()],
+    ["at('/list/1').resetSubtree()", (tree: Tree) => tree.at('/list/1').resetSubtree()],
   ])(
     'refills an emptied array item with its default on %s',
     (_scope, reset) => {
-      const t = mountPublicTree(
+      const tree = mountPublicTree(
         { type: 'object', properties: { list: { type: 'array', items } } },
         { list: ['x', undefined] },
       );
-      t.at('/list/1').setValue(null);
-      reset(t);
-      expect(t.root.outputValue).toEqual({ list: ['x', 'D'] });
-      expect(t.at('/list/1').source).toBe('D');
+      tree.at('/list/1').setValue(null);
+      reset(tree);
+      expect(tree.root.outputValue).toEqual({ list: ['x', 'D'] });
+      expect(tree.at('/list/1').source).toBe('D');
     },
   );
 });

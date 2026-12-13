@@ -13,13 +13,13 @@ export function compareAuthoredOrder(
   left: ContributionInput,
   right: ContributionInput,
 ): number {
-  const a = contributionSources.get(left)?.declaration;
-  const b = contributionSources.get(right)?.declaration;
-  if (!a || !b) throw new Error('A contribution was not described by describeBlueprint');
-  const length = Math.min(a.order.length, b.order.length);
+  const leftDeclaration = contributionSources.get(left)?.declaration;
+  const rightDeclaration = contributionSources.get(right)?.declaration;
+  if (!leftDeclaration || !rightDeclaration) throw new Error('A contribution was not described by describeBlueprint');
+  const length = Math.min(leftDeclaration.order.length, rightDeclaration.order.length);
   for (let index = 0; index < length; index++) {
-    const difference = a.order[index] - b.order[index];
+    const difference = leftDeclaration.order[index] - rightDeclaration.order[index];
     if (difference) return difference;
   }
-  return a.order.length - b.order.length || a.id - b.id;
+  return leftDeclaration.order.length - rightDeclaration.order.length || leftDeclaration.id - rightDeclaration.id;
 }

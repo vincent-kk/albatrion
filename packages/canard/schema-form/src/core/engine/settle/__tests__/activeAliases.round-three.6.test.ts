@@ -7,11 +7,11 @@ import {
 } from '../../write';
 
 const inline = (schema: any, root: any = schema): any => {
-  if (Array.isArray(schema)) return schema.map((s) => inline(s, root));
+  if (Array.isArray(schema)) return schema.map((definition) => inline(definition, root));
   if (schema === null || typeof schema !== 'object') return schema;
   if (typeof schema.$ref === 'string') {
     let target = root;
-    for (const n of schema.$ref.slice(2).split('/')) target = target[n];
+    for (const segment of schema.$ref.slice(2).split('/')) target = target[segment];
     const { $ref, ...rest } = schema;
     return inline({ ...inline(target, root), ...rest }, root);
   }
@@ -23,14 +23,14 @@ const inline = (schema: any, root: any = schema): any => {
   return out;
 };
 
-const withQ = (Q: any, properties: any) => ({
+const withDefinition = (Q: any, properties: any) => ({
   type: 'object',
   properties,
   $defs: { Q },
 });
 
 const twoDepths = (Q: any) =>
-  withQ(Q, {
+  withDefinition(Q, {
     flag: { type: 'boolean', default: false },
     x: { $ref: '#/$defs/Q' },
     g: {
@@ -44,7 +44,7 @@ const twoDepths = (Q: any) =>
 
 describe('context reads in a reused active-only template', () => {
   it('C1 both referrers follow a context change', async () => {
-    const Q = {
+    const definition = {
       type: 'object',
       properties: {
         a: { type: 'string', default: 'v' },
@@ -55,9 +55,9 @@ describe('context reads in a reused active-only template', () => {
         },
       },
     };
-    const schema = twoDepths(Q);
-    const read = (s: any) => {
-      const { root } = createDispatchTree(s);
+    const schema = twoDepths(definition);
+    const read = (innerSchema: any) => {
+      const { root } = createDispatchTree(innerSchema);
       setContext(root, { on: false });
       dispatchMount(root, {});
       const before = root.__outputValue__;

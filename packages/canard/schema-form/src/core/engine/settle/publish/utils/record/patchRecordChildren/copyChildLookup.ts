@@ -15,9 +15,9 @@ export function copyChildLookup<Self extends FieldNodeRecord<Self>>(node: Self, 
   const positions = new Map<string, number>();
   const values = [...children];
   const keys = new Array<string>(values.length);
-  for (let i = 0; i < values.length; i++) {
-    const key = keys[i] = values[i].name;
-    positions.set(key, i);
+  for (let valueIndex = 0; valueIndex < values.length; valueIndex++) {
+    const key = keys[valueIndex] = values[valueIndex].name;
+    positions.set(key, valueIndex);
   }
   return { positions, values, keys };
 }

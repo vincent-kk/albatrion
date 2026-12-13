@@ -29,7 +29,7 @@ export function readPendingLayouts(form: Form, proposals: ReadonlyMap<number, La
 
 /** Build the materialization charge for one formula-supplied repeated property. */
 function readPropertyRequests(form: Form, id: number, owner: number, proposal: LayoutProposal, inherited: PendingLayout['inherited']): BoundReactionRequest[] {
-  const region = form.tmpl[id].propertyRegions?.get(form.local[id]);
+  const region = form.template[id].propertyRegions?.get(form.local[id]);
   if (!region || !hasRegionAncestor(form, form.parent[id], region)) return [];
   const { schemaPath, kind, rank } = proposal.authority;
   return [{ owner, ownerPath: readTypedPath(form, owner), path: readTypedPath(form, id), schemaPath, kind, rank, inherited }];

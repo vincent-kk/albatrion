@@ -8,6 +8,6 @@ import type { Form } from '../../types/form';
  * @param aside - a record of `form.asides`; an absent record is ignored.
  */
 export function dropAside(form: Form, aside: Aside) {
-  const i = form.asides.indexOf(aside);
-  if (i >= 0) form.asides.splice(i, 1);
+  const foundIndex = form.asides.indexOf(aside);
+  if (foundIndex >= 0) form.asides.splice(foundIndex, 1);
 }

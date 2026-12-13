@@ -58,13 +58,13 @@ it('loads an array hole of a literal default with an extra own property as null'
 });
 
 it('loads a non-enumerable index of a literal array default as null', () => {
-  const arr: unknown[] = [];
-  Object.defineProperty(arr, '0', {
+  const arrayValue: unknown[] = [];
+  Object.defineProperty(arrayValue, '0', {
     value: undefined,
     enumerable: false,
     configurable: true,
   });
-  const tree = mountPublicTree(listDefault(arr, { items: { type: 'string' } }));
+  const tree = mountPublicTree(listDefault(arrayValue, { items: { type: 'string' } }));
   expect(tree.at('/list/0').source).toBeNull();
 });
 

@@ -21,7 +21,7 @@ export function deferCalculatedPortion(form: Form, id: number, value: unknown): 
     (state.layoutProposals ??= new Map()).set(id, { kind: 'array', value, authority });
     return true;
   }
-  const region = form.tmpl[id].propertyRegions?.get(form.local[id]);
+  const region = form.template[id].propertyRegions?.get(form.local[id]);
   if (!region || !isRecord(value) || !hasRegionAncestor(form, form.parent[id], region)) return false;
   (state.layoutProposals ??= new Map()).set(id, { kind: 'object', value, authority });
   return true;

@@ -4,9 +4,9 @@ import { journalWrite } from '../../journal/journalWrite';
 
 /** Rebind a shell's compiled coordinate without changing its source or lifetime. */
 export function switchRegion(form: Form, id: number, region: Graph, map: number[]): void {
-  journalWrite(form, form.tmpl, id, form.tmpl[id]);
+  journalWrite(form, form.template, id, form.template[id]);
   journalWrite(form, form.local, id, form.local[id]);
-  journalWrite(form, form.inst, id, form.inst[id]);
+  journalWrite(form, form.instanceMap, id, form.instanceMap[id]);
   journalWrite(form, form.rank, id, form.rank[id]);
   journalWrite(form, form.selectionAt, id, form.selectionAt[id]);
   journalWrite(form, form.placeChild, id, form.placeChild[id]);
@@ -22,8 +22,8 @@ export function switchRegion(form: Form, id: number, region: Graph, map: number[
   form.selectionAt[id] = region.selections?.get(0);
   form.placeChild[id] = region.placeChild![0];
   form.readView[id] = region.readView![0];
-  form.tmpl[id] = region;
+  form.template[id] = region;
   form.local[id] = 0;
-  form.inst[id] = map;
+  form.instanceMap[id] = map;
   form.rank[id] = region.rank[0];
 }

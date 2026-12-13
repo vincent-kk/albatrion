@@ -20,8 +20,8 @@ export interface LoopCharges {
  * @param form - The form supplying the declaration currently bound to this occurrence.
  * @param id - The member's occurrence.
  * @param charges - Updated when this tuple reaches a charge boundary.
- * @param i - The member's index in the run.
- * @param c - The facts the member consumes now, in read order.
+ * @param left - The member's index in the run.
+ * @param right - The facts the member consumes now, in read order.
  * @returns False when this charge exceeds the loop budget (the run exhausts), true otherwise.
  * @throws When an equation did not bind a declaration coordinate or explicitly declare it has no authored rule.
  */
@@ -29,19 +29,19 @@ export function chargeTuple(
   form: Form,
   id: number,
   { tuples, counts, declarations }: LoopCharges,
-  i: number,
-  c: unknown[],
+  left: number,
+  right: unknown[],
 ): boolean {
-  const graph = form.tmpl[id];
+  const graph = form.template[id];
   const local = form.local[id];
   const declaration = graph.equationDeclarations?.get(local)?.(form, id);
   if (declaration === null) return true;
   if (!declaration?.schemaPath || !declaration.kind)
     throw new Error('Loop charge has no bound declaration at ' + JSON.stringify(graph.pointer[local]));
-  if (declarations[i] === declaration && tuples[i] !== undefined && tuplesAgree(c, tuples[i]!, isSame))
+  if (declarations[left] === declaration && tuples[left] !== undefined && tuplesAgree(right, tuples[left]!, isSame))
     return true;
-  declarations[i] = declaration;
-  if (++counts[i] > LOOP_BUDGET) return false;
-  tuples[i] = c;
+  declarations[left] = declaration;
+  if (++counts[left] > LOOP_BUDGET) return false;
+  tuples[left] = right;
   return true;
 }

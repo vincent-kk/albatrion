@@ -22,7 +22,7 @@ export function createContainers(form: Form, id: number) {
       const slot = form.slot[at];
       const position = form.pos[slot];
       if (position < form.members[up] || form.items[up]?.[position] !== slot) return;
-      for (let k = form.members[up]; k < position; k++) setStored(form, form.slot[form.items[up]![k]], null);
+      for (let index = form.members[up]; index < position; index++) setStored(form, form.slot[form.items[up]![index]], null);
       setMembers(form, up, position + 1);
       markChanged(form, up);
       if (!Array.isArray(form.stored[form.slot[up]])) setStored(form, form.slot[up], []);

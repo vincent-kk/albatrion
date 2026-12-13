@@ -10,7 +10,7 @@ import { buildOutput } from '../../../utils/readings/buildOutput';
  * @param dirty - The marked containers; emptied.
  */
 export function rebuildBoxes(form: Form, dirty: Set<number>) {
-  const list = [...dirty].sort((p, q) => form.depth[q] - form.depth[p]);
+  const list = [...dirty].sort((left, right) => form.depth[right] - form.depth[left]);
   for (const id of list)
     form.solved[id] = form.live[id] ? buildOutput(form, id) : undefined;
   dirty.clear();

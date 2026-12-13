@@ -23,7 +23,7 @@ export function appearAgainstBaseline(form: Form) {
       continue;
     journalWrite(form, form.appearedAt, id, form.appearedAt[id]);
     form.appearedAt[id] = op;
-    const graph = form.tmpl[id];
+    const graph = form.template[id];
     const local = form.local[id];
     if (graph.defaultFields?.has(local)) form.appeared.push(id);
     if (form.kind[id] === LEAF && graph.formula[local]) {

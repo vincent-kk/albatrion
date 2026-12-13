@@ -13,13 +13,13 @@ import { isExtraKey } from './isExtraKey';
  */
 export function readExtras(form: Form, id: number, at: number) {
   const src = form.stored[at];
-  const declared = form.tmpl[id].childByKey[form.local[id]]!;
+  const declared = form.template[id].childByKey[form.local[id]]!;
   form.extrasSrc[at] = [src, declared];
   let list: [string, unknown][] | null = null;
   if (isRecord(src)) {
-    for (const k of Object.keys(src))
-      if (isExtraKey(declared, src, k))
-        (list ??= []).push([k, copyValue(src[k])]);
+    for (const key of Object.keys(src))
+      if (isExtraKey(declared, src, key))
+        (list ??= []).push([key, copyValue(src[key])]);
   }
   form.extrasList[at] = list;
   if (form.instrument && list !== null) form.instrument.extrasSeen++;

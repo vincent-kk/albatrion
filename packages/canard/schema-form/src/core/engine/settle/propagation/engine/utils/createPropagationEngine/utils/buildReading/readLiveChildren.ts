@@ -21,6 +21,6 @@ export function readLiveChildren(state: EngineState, form: Form, id: number, pre
   const refs: OccurrenceRef[] = [];
   for (const child of readChildren(form, id)) if (form.live[child] && state.refGen[child] === form.gen[child]) refs.push(state.refOf[child]);
   let isSame = previous?.length === refs.length;
-  for (let i = 0; isSame && i < refs.length; i++) isSame = previous![i] === refs[i];
+  for (let refIndex = 0; isSame && refIndex < refs.length; refIndex++) isSame = previous![refIndex] === refs[refIndex];
   return isSame ? previous! : Object.freeze(refs);
 }

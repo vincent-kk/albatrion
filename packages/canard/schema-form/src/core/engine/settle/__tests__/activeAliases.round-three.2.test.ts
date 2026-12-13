@@ -7,11 +7,11 @@ const tree = (jsonSchema: any, defaultValue?: any) =>
 
 /** Inline every local `$ref` (non-recursive schemas only). */
 const inline = (schema: any, root: any = schema): any => {
-  if (Array.isArray(schema)) return schema.map((s) => inline(s, root));
+  if (Array.isArray(schema)) return schema.map((definition) => inline(definition, root));
   if (schema === null || typeof schema !== 'object') return schema;
   if (typeof schema.$ref === 'string') {
     let target = root;
-    for (const n of schema.$ref.slice(2).split('/')) target = target[n];
+    for (const segment of schema.$ref.slice(2).split('/')) target = target[segment];
     const { $ref, ...rest } = schema;
     return inline({ ...inline(target, root), ...rest }, root);
   }
@@ -33,7 +33,7 @@ const run = (schema: any, load: any, steps: ((root: any) => void)[]) => {
   return seen;
 };
 
-const withQ = (Q: any, properties: any) => ({
+const withDefinition = (Q: any, properties: any) => ({
   type: 'object',
   properties,
   $defs: { Q },
@@ -49,7 +49,7 @@ const fieldsGate = (key: string, expression: string) => ({
 });
 
 const twoDepths = (Q: any) =>
-  withQ(Q, {
+  withDefinition(Q, {
     flag: { type: 'boolean', default: false },
     x: { $ref: '#/$defs/Q' },
     g: {
@@ -92,7 +92,7 @@ describe('diagnostic: does an unrelated state or derive control change the outco
   });
 
   it('D3 O4 plus an unrelated visible control', () => {
-    const Q = {
+    const definition = {
       type: 'object',
       properties: {
         a: { type: 'string', default: 'v' },
@@ -103,7 +103,7 @@ describe('diagnostic: does an unrelated state or derive control change the outco
         },
       },
     };
-    const schema = withExtra(twoDepths(Q), {
+    const schema = withExtra(twoDepths(definition), {
       type: 'string',
       controls: { visible: '../flag === true' },
     });

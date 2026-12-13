@@ -14,12 +14,12 @@ import { setOwnKey } from '../../../../../utils/values/setOwnKey';
  */
 export function protectInjectionObject(form: Form, target: number, value: unknown, loaded: Record<string, unknown> | undefined,
   protect: (form: Form, child: number | undefined, value: unknown, initial?: unknown) => unknown): unknown {
-  const named = form.tmpl[target].childByKey[form.local[target]]!;
+  const named = form.template[target].childByKey[form.local[target]]!;
   const proposed = isRecord(value) ? value : undefined;
   let result = loaded ? { ...loaded } : undefined;
   for (const [key, [local]] of named) {
     const next = proposed && readOwnKey(proposed, key);
-    const held = protect(form, form.inst[target][local], next, loaded && readOwnKey(loaded, key));
+    const held = protect(form, form.instanceMap[target][local], next, loaded && readOwnKey(loaded, key));
     if (held === next && !loaded) continue;
     result ??= { ...proposed };
     if (held !== undefined) setOwnKey(result, key, held);

@@ -34,29 +34,29 @@ export function resolvePosition(
   const positions: number[] = [];
   const names: string[][] = [];
   const templates: Graph[] = [];
-  let G = unit.graph;
+  let enclosingGraph = unit.graph;
   let at = array;
-  for (let i = from; i < steps.length; ) {
-    const k = readPosition(steps[i++]);
-    const T =
-      k >= 0 && G.kind[at] === ARRAY
-        ? (G.prefix[at]?.[k] ?? G.template[at])
+  for (let stepIndex = from; stepIndex < steps.length; ) {
+    const stepKey = readPosition(steps[stepIndex++]);
+    const template =
+      stepKey >= 0 && enclosingGraph.kind[at] === ARRAY
+        ? (enclosingGraph.prefix[at]?.[stepKey] ?? enclosingGraph.template[at])
         : null;
-    if (T === null) return 'position-container';
+    if (template === null) return 'position-container';
     const pi: string[] = [];
     at = 0;
-    for (; i < steps.length && T.kind[at] !== ARRAY; i++) {
-      const found = T.childByKey[at]?.get(String(steps[i]));
+    for (; stepIndex < steps.length && template.kind[at] !== ARRAY; stepIndex++) {
+      const found = template.childByKey[at]?.get(String(steps[stepIndex]));
       if (found?.length !== 1) return 'position-container';
       at = found[0];
-      pi.push(String(steps[i]));
+      pi.push(String(steps[stepIndex]));
     }
-    positions.push(k);
+    positions.push(stepKey);
     names.push(pi);
-    templates.push(T);
-    G = T;
+    templates.push(template);
+    enclosingGraph = template;
   }
-  if (G.kind[at] !== LEAF || (G.accept[at] & (K_OBJECT | K_ARRAY)) !== 0)
+  if (enclosingGraph.kind[at] !== LEAF || (enclosingGraph.accept[at] & (K_OBJECT | K_ARRAY)) !== 0)
     return 'position-container';
   return readCell(unit, array, steps.slice(from), {
     array,
@@ -68,13 +68,13 @@ export function resolvePosition(
 
 /** A position step as a number (a canonical index string included), -1 when it is not one. */
 function readPosition(step: string | number): number {
-  const k =
+  const valueType =
     typeof step === 'number'
       ? step
       : /^(0|[1-9]\d*)$/.test(step)
         ? Number(step)
         : -1;
-  return Number.isSafeInteger(k) && k >= 0 ? k : -1;
+  return Number.isSafeInteger(valueType) && valueType >= 0 ? valueType : -1;
 }
 
 /** The cell of an address in the unit's graph, created on its first read. */

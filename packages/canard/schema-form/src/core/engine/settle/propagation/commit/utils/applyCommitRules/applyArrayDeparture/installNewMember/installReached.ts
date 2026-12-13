@@ -25,9 +25,9 @@ type InstallMember = (form: Form, array: number, index: number, portion: unknown
  * @param installMember - The allocator for a reached array, which activates each new member after installation.
  */
 export function installReached(form: Form, id: number, portion: unknown, readGate: (id: number) => unknown, atItem: boolean, installMember: InstallMember): void {
-  const template = form.tmpl[id];
+  const template = form.template[id];
   const local = form.local[id];
-  if (!isEligible(form, template, local, form.inst[id], readGate)) {
+  if (!isEligible(form, template, local, form.instanceMap[id], readGate)) {
     installInitial(form, id, undefined, false);
     return;
   }
@@ -37,7 +37,7 @@ export function installReached(form: Form, id: number, portion: unknown, readGat
     : unset === false ? undefined : portion;
   setStored(form, form.slot[id], copyValue(source));
   if (form.kind[id] === OBJECT) {
-    const fields = form.inst[id];
+    const fields = form.instanceMap[id];
     const record = isRecord(source) ? source : undefined;
     for (const child of template.children[local])
       installReached(form, fields[child], record && readOwnKey(record, template.key[child]), readGate, false, installMember);

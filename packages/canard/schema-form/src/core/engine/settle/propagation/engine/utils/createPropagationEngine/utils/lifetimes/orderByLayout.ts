@@ -19,7 +19,7 @@ import { readRecursiveLayoutKey } from '../../../../../utils/address/readRecursi
 export function orderByLayout(form: Form, run: readonly number[], changed: Set<number>): number[] {
   for (const id of run) changed.delete(id);
   const rest = [...changed];
-  if (rest.every((id) => form.tmpl[id] === form.graph)) {
+  if (rest.every((id) => form.template[id] === form.graph)) {
     rest.sort((left, right) => left - right);
     if (!run.length) return rest;
   }
@@ -27,13 +27,13 @@ export function orderByLayout(form: Form, run: readonly number[], changed: Set<n
   keyed.sort((left, right) => compareLayoutKeys(left[0], right[0]));
   if (!run.length) return keyed.map((entry) => entry[1]);
   const out: number[] = [];
-  let i = 0;
+  let index = 0;
   for (const id of run) {
-    const key = i < keyed.length ? readLayoutKey(form, id) : undefined;
-    while (key && i < keyed.length && compareLayoutKeys(keyed[i][0], key) < 0) out.push(keyed[i++][1]);
+    const key = index < keyed.length ? readLayoutKey(form, id) : undefined;
+    while (key && index < keyed.length && compareLayoutKeys(keyed[index][0], key) < 0) out.push(keyed[index++][1]);
     out.push(id);
   }
-  while (i < keyed.length) out.push(keyed[i++][1]);
+  while (index < keyed.length) out.push(keyed[index++][1]);
   return out;
 }
 
@@ -42,7 +42,7 @@ function readLayoutKey(form: Form, id: number): number[] {
   if (form.graph.hasRecursiveLayout) return readRecursiveLayoutKey(form, id);
   const key: number[] = [];
   let at = id;
-  for (; form.tmpl[at] !== form.graph; at = form.parent[form.inst[at][0]]) key.push(form.local[at], form.pos[form.inst[at][0]]);
+  for (; form.template[at] !== form.graph; at = form.parent[form.instanceMap[at][0]]) key.push(form.local[at], form.pos[form.instanceMap[at][0]]);
   key.push(at);
   return key.reverse();
 }

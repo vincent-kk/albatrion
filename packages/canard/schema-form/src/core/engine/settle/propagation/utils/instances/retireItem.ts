@@ -15,16 +15,16 @@ import { readExternalTargets } from './readExternalTargets';
  * @param property - Whether this region shares its root with an enclosing template.
  */
 export function retireItem(form: Form, item: number, property = false) {
-  const map = form.inst[item];
-  const T = form.tmpl[item];
+  const map = form.instanceMap[item];
+  const template = form.template[item];
   if (form.injections) {
     const previous = form.retiredNow.length;
     journalCall(form, UNDO, () => { form.retiredNow.length = previous; });
   }
-  if (!property || T.count > 1) form.retiredNow.push([T, map[property ? 1 : 0]]);
-  for (let i = 0; i < T.count; i++) {
-    const id = map[i];
-    if (form.tmpl[id] !== T) {
+  if (!property || template.count > 1) form.retiredNow.push([template, map[property ? 1 : 0]]);
+  for (let templateOccurrence = 0; templateOccurrence < template.count; templateOccurrence++) {
+    const id = map[templateOccurrence];
+    if (form.template[id] !== template) {
       retireItem(form, id, true);
       continue;
     }
@@ -34,9 +34,9 @@ export function retireItem(form: Form, item: number, property = false) {
     journalWrite(form, form.solved, id, form.solved[id]);
     form.live[id] = false;
     form.solved[id] = undefined;
-    if (T.formula[i] || T.kind[i] === SELECTION)
-      for (const k of T.reads[i])
-        if (k >= T.count) for (const target of readExternalTargets(form, map[k])) {
+    if (template.formula[templateOccurrence] || template.kind[templateOccurrence] === SELECTION)
+      for (const readOccurrence of template.reads[templateOccurrence])
+        if (readOccurrence >= template.count) for (const target of readExternalTargets(form, map[readOccurrence])) {
           const set = form.extReaders[target]!;
           set.delete(id);
           journalCall(form, UNDO, () => set.add(id));

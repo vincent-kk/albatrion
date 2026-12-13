@@ -7,7 +7,7 @@ import { markReachable } from '../../markReachable';
  * than one member is a loop): the occurrences of `graph` on a path from the array through its readers to a late
  * occurrence its item template reads.
  * @param graph - The enclosing graph, ranked by its own pass.
- * @param a - The array occurrence whose item template reads late occurrences.
+ * @param arrayOccurrence - The array occurrence whose item template reads late occurrences.
  * @param lateReads - The late occurrences of `graph` the template reads, in its externals order.
  * @param into - Per occurrence of `graph`, its readers in the ranking relation (see `collectRelationReaders`).
  * @param deps - Dependencies of an occurrence of `graph` (see `collectDependencies`).
@@ -18,23 +18,23 @@ import { markReachable } from '../../markReachable';
  */
 export function collectOuterMembers(
   graph: Graph,
-  a: number,
+  arrayOccurrence: number,
   lateReads: number[],
   into: readonly number[][],
   deps: (id: number) => number[],
-  isNode: (r: number) => boolean,
+  isNode: (occurrence: number) => boolean,
 ): number[] {
-  const fwd = markReachable([a], (x) => into[x], graph.count);
-  for (const e of lateReads)
-    if (!fwd[e])
-      throw new RankingRefusal('loop', `a template read of a late occurrence at ${graph.pointer[e]}`,
+  const fwd = markReachable([arrayOccurrence], (occurrence) => into[occurrence], graph.count);
+  for (const lateOccurrence of lateReads)
+    if (!fwd[lateOccurrence])
+      throw new RankingRefusal('loop', `a template read of a late occurrence at ${graph.pointer[lateOccurrence]}`,
       );
   const back = markReachable(
     lateReads,
-    (x) => deps(x).filter(isNode),
+    (occurrence) => deps(occurrence).filter(isNode),
     graph.count,
   );
-  const G: number[] = [];
-  for (let x = 0; x < graph.count; x++) if (fwd[x] && back[x]) G.push(x);
-  return G;
+  const outerMembers: number[] = [];
+  for (let occurrence = 0; occurrence < graph.count; occurrence++) if (fwd[occurrence] && back[occurrence]) outerMembers.push(occurrence);
+  return outerMembers;
 }

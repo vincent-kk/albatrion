@@ -2,19 +2,19 @@
  * Marks the occurrences reachable from a start set by following `next`, the start set included.
  * @param from - Start occurrences.
  * @param next - The occurrences one edge after a given occurrence.
- * @param n - The occurrence count of the graph.
+ * @param count - The occurrence count of the graph.
  * @returns A membership array of length `n`: 1 for a reached occurrence, else 0.
  */
 export function markReachable(
   from: number[],
-  next: (x: number) => number[],
-  n: number,
+  next: (occurrence: number) => number[],
+  count: number,
 ): Uint8Array {
-  const seen = new Uint8Array(n);
+  const seen = new Uint8Array(count);
   const stack = [...from];
-  for (const f of from) seen[f] = 1;
+  for (const startOccurrence of from) seen[startOccurrence] = 1;
   while (stack.length)
-    for (const y of next(stack.pop()!))
-      if (!seen[y]) (stack.push(y), (seen[y] = 1));
+    for (const nextOccurrence of next(stack.pop()!))
+      if (!seen[nextOccurrence]) (stack.push(nextOccurrence), (seen[nextOccurrence] = 1));
   return seen;
 }

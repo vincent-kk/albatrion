@@ -19,7 +19,7 @@ export function rereadLeaf(
   appears: boolean,
 ) {
   if (!on) return setLeaf(form, id, undefined);
-  const graph = form.tmpl[id];
+  const graph = form.template[id];
   const local = form.local[id];
   if (graph.formula[local] && (!graph.selections?.has(local) || hasActiveFormula(form, id))) {
     if (appears) form.forcedAt[id] = form.revision;

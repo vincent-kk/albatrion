@@ -12,8 +12,8 @@ import { readSelection } from '../../../utils/selections/readSelection';
  */
 export function isSelectedRule(form: Form, id: number): boolean {
   if (form.kind[id] === LEAF) return hasActiveFormula(form, id);
-  const graph = form.tmpl[id];
+  const graph = form.template[id];
   const local = form.local[id];
-  const owner = findLiveTwin(form, form.inst[id][graph.owner[local]]);
+  const owner = findLiveTwin(form, form.instanceMap[id][graph.owner[local]]);
   return owner >= 0 && readSelection(form, owner)?.flagCells.includes(local) === true;
 }

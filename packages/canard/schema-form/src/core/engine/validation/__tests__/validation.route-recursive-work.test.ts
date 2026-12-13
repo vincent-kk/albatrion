@@ -14,9 +14,9 @@ it.each(['outer-first', 'inner-first'] as const)(
   'routes each live declaration to its own branch after kind writes and a push with %s errors',
   (order) => {
     let value: unknown;
-    for (let i = 4; i >= 0; i--)
+    for (let index = 4; index >= 0; index--)
       value = {
-        kind: i % 2 ? 'y' : 'x',
+        kind: index % 2 ? 'y' : 'x',
         value: 'a',
         children: value ? [value] : [],
       };
@@ -52,10 +52,10 @@ it.each(['outer-first', 'inner-first'] as const)(
         schemaPath: `#/$defs/item/oneOf/${branch}/properties/value/minLength`,
       })),
     );
-    issues.sort((a, b) =>
+    issues.sort((left, right) =>
       order === 'outer-first'
-        ? a.dataPath.length - b.dataPath.length
-        : b.dataPath.length - a.dataPath.length,
+        ? left.dataPath.length - right.dataPath.length
+        : right.dataPath.length - left.dataPath.length,
     );
     routeValidationIssues([root], issues);
     for (const field of fields) {

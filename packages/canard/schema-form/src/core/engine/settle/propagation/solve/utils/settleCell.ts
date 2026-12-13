@@ -13,9 +13,9 @@ import { journalWrite } from '../../utils/journal/journalWrite';
  * @param rev - The current revision.
  */
 export function settleCell(form: Form, cell: number, rev: number): void {
-  const address = form.tmpl[cell].position[form.local[cell]]!;
-  const q = form.chain[cell]?.[address.positions.length - 1] ?? -1;
-  const value = q >= 0 && form.live[form.inst[cell][address.array]] ? form.placeChild[q](form, q) : undefined;
+  const address = form.template[cell].position[form.local[cell]]!;
+  const chainLink = form.chain[cell]?.[address.positions.length - 1] ?? -1;
+  const value = chainLink >= 0 && form.live[form.instanceMap[cell][address.array]] ? form.placeChild[chainLink](form, chainLink) : undefined;
   if (form.instrument?.positions) form.instrument.positions.cellEvaluations++;
   journalWrite(form, form.verifiedAt, cell, form.verifiedAt[cell]);
   form.verifiedAt[cell] = rev;

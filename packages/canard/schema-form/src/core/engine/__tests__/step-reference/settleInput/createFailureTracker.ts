@@ -63,21 +63,21 @@ export function createFailureTracker(
       const ordered = [...failures.values()]
         .filter((entry) => entry !== undefined)
         .sort(
-          (a, b) =>
-            a.failure.declaration - b.failure.declaration ||
+          (left, right) =>
+            left.failure.declaration - right.failure.declaration ||
             compareBudgetPaths(
-              a.location.occurrence ?? [],
-              b.location.occurrence ?? [],
+              left.location.occurrence ?? [],
+              right.location.occurrence ?? [],
             ) ||
-            Number(a.location.target !== undefined) -
-              Number(b.location.target !== undefined) ||
+            Number(left.location.target !== undefined) -
+              Number(right.location.target !== undefined) ||
             compareBudgetPaths(
-              a.location.target ?? [],
-              b.location.target ?? [],
+              left.location.target ?? [],
+              right.location.target ?? [],
             ) ||
             compareBudgetPaths(
-              schemaPathTokens(a.failure.schemaPath),
-              schemaPathTokens(b.failure.schemaPath),
+              schemaPathTokens(left.failure.schemaPath),
+              schemaPathTokens(right.failure.schemaPath),
             ),
         )
         .map(({ failure }) => failure);

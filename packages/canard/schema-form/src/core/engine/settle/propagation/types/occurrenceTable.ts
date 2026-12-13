@@ -9,11 +9,11 @@ import type { Graph } from './graph';
  */
 export interface OccurrenceTable {
   /** Template graph of each occurrence. Kind: instance structure. */
-  readonly tmpl: Graph[];
+  readonly template: Graph[];
   /** Local index of each occurrence in its template. Kind: instance structure. */
   readonly local: number[];
   /** Instance map of each occurrence: local index to occurrence id, externals after the template's own count. Kind: instance structure. */
-  readonly inst: number[][];
+  readonly instanceMap: number[][];
   /** Propagation rank of each occurrence, from its template. Kind: instance structure. */
   readonly rank: number[];
   /** Mounted coordinates holding a compiled selection plan. */
@@ -154,9 +154,9 @@ export interface OccurrenceTable {
 
 /** Every column of `OccurrenceTable`, in declaration order; the occurrence-table test checks their lengths. */
 export const OCCURRENCE_COLUMNS = [
-  'tmpl',
+  'template',
   'local',
-  'inst',
+  'instanceMap',
   'rank',
   'selectionAt',
   'placeChild',

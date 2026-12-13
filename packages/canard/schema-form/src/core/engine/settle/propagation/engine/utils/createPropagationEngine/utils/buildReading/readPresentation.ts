@@ -16,11 +16,11 @@ import { readSelection } from '../../../../../utils/selections/readSelection';
  */
 export function readPresentation(form: Form, id: number, facts: FieldFacts, selected: SelectedFacts | undefined, required: boolean):
   Pick<Reading, 'isVisible' | 'isReadOnly' | 'isDisabled' | 'isRequired'> {
-  const map = form.inst[id];
+  const map = form.instanceMap[id];
   const flags = selected?.flags ?? facts.flags;
   const parent = form.parent[id];
-  const named = parent >= 0 && form.tmpl[parent].selections?.has(form.local[parent]) ? readSelection(form, parent)?.requiredNames : undefined;
-  const isRequired = named?.includes(form.tmpl[id].key[form.local[id]]) ?? required;
+  const named = parent >= 0 && form.template[parent].selections?.has(form.local[parent]) ? readSelection(form, parent)?.requiredNames : undefined;
+  const isRequired = named?.includes(form.template[id].key[form.local[id]]) ?? required;
   if (!selected) {
     const cells = facts.flagCells;
     return {

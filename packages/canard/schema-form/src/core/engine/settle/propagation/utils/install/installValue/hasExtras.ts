@@ -13,7 +13,7 @@ export function hasExtras(
 ): boolean {
   let extra = extrasList !== null;
   if (!extra)
-    for (const k in record)
-      if (!childByKey.has(k) && record[k] !== undefined) extra = true;
+    for (const key in record)
+      if (!childByKey.has(key) && record[key] !== undefined) extra = true;
   return extra;
 }

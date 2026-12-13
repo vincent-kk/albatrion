@@ -8,7 +8,7 @@ import { copyDeclaredInput } from './copyInput/copyDeclaredInput';
  * clears their sources and omits them from the object (MODEL 63, 280).
  * @param form - The mounted form; read only (the template decides which keys are declared).
  * @param id - The occurrence the value is addressed to; its layout and alternatives guide recognition of nested keys.
- * @param v - A value as the caller supplied it; never mutated.
+ * @param value - A value as the caller supplied it; never mutated.
  * @param path - The containers being copied above `v`, used to detect a cycle; pass a fresh `[]` at the top.
  * @param mode - Merge preserves named clears, including nested plain data patches on the gated path.
  * @returns The copy, or `CYCLIC` when `v` contains a container that is its own ancestor.
@@ -16,10 +16,10 @@ import { copyDeclaredInput } from './copyInput/copyDeclaredInput';
 export function copyInput(
   form: Form,
   id: number,
-  v: unknown,
+  value: unknown,
   path: object[],
   mode: 'write' | 'merge' = 'write',
 ): unknown {
-  if (v === null || typeof v !== 'object') return v;
-  return copyDeclaredInput(form.tmpl[id], form.local[id], v, path, mode === 'merge');
+  if (value === null || typeof value !== 'object') return value;
+  return copyDeclaredInput(form.template[id], form.local[id], value, path, mode === 'merge');
 }
