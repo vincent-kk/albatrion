@@ -1,29 +1,51 @@
 import { replaceExpressionPaths } from '../../utils/expressions/replaceExpressionPaths';
 
-/** A single- or double-quoted string literal with escapes. */
-const STRING_LITERAL = /"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'/g;
+/** Sentinel written for an extracted `@` until its static member chain is removed. */
+const CONTEXT_READ = '\u0000';
 
-/** Replacement standing for any read, so the proof sees a literal. */
-const READ_PLACEHOLDER = () => '0';
+/** Sentinel written for every extracted path other than `@`. */
+const PATH_READ = '\u0001';
+
+/** Global matcher for every PATH_READ sentinel still in the stripped expression. */
+const PATH_READ_PATTERN = new RegExp(PATH_READ, 'g');
+
+/** A single- or double-quoted string literal with escapes. */
+const STRING_LITERAL = String.raw`"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'`;
+
+/** A property name after a dot or optional chain. */
+const NAME = String.raw`[$_\p{ID_Start}][$\u200c\u200d\p{ID_Continue}]*`;
+
+/** A string, keyword or numeric property key written directly in brackets. */
+const KEY = String.raw`(?:${STRING_LITERAL}|true|false|null|undefined|(?:0[xX][\da-fA-F]+|0[bB][01]+|0[oO][0-7]+|(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?))`;
+
+/** Replace only extracted context references and their static member chains, skipping quoted text. */
+const CONTEXT_OR_STRING = new RegExp(
+  String.raw`${STRING_LITERAL}|\u0000(?:\s*(?:(?:\?\.|\.)\s*${NAME}|(?:\?\.\s*)?\[\s*${KEY}\s*\]))*`,
+  'gu',
+);
 
 /** A `true`, `false`, `null` or `undefined` keyword literal. */
 const KEYWORD_LITERAL = /\b(?:true|false|null|undefined)\b/g;
 
 /** A call, increment or decrement, comment marker or assignment. */
 const FORBIDDEN_EXPRESSION_SYNTAX =
-  /(?:[\d.)]\s*\(|\+\+|--|\/\/|\/\*|(^|[^=!<>])=([^=]|$))/;
+  /(?:[\d.)]\s*\(|\+\+|--|\/\/|\/\*|[<>]{2,3}=|(^|[^=!<>])=([^=]|$))/;
 
 /** Text made only of characters an admitted expression may keep after literal removal. */
 const ALLOWED_EXPRESSION_CHARACTERS = /^[\s\d.()+\-*/%<>=!&|?:~]*$/;
 
 /**
- * Admit only literal/path/operator expressions whose entire reads are extracted.
+ * Admit literal/operator expressions with extracted paths and static context reads.
  * @param source - Authored expression, never executed by this proof
- * @returns False for calls, blocks, ambient names, comments or dynamic access
+ * @returns False for calls, blocks, ambient names, comments, assignments or dynamic access
  */
 export const hasCompleteExpressionReads = (source: string): boolean => {
-  const expression = replaceExpressionPaths(source, READ_PLACEHOLDER)
-    .replace(STRING_LITERAL, '0')
+  if (source.includes(CONTEXT_READ) || source.includes(PATH_READ)) return false;
+  const expression = replaceExpressionPaths(source, (read) =>
+    read === '@' ? CONTEXT_READ : PATH_READ,
+  )
+    .replace(CONTEXT_OR_STRING, '0')
+    .replace(PATH_READ_PATTERN, '0')
     .replace(KEYWORD_LITERAL, '0');
   return (
     !FORBIDDEN_EXPRESSION_SYNTAX.test(expression) &&
