@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { AbortError } from '@/common-utils/errors/AbortError';
 import { TimeoutError } from '@/common-utils/errors/TimeoutError';
 
-import { delay } from '../delay';
+import { delay } from '../../delay/delay';
 import { withTimeout } from '../withTimeout';
 
 describe('withTimeout', () => {

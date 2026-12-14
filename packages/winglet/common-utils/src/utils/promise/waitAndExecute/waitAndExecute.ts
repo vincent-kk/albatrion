@@ -1,6 +1,6 @@
 import type { Fn } from '@aileron/declare';
 
-import { delay } from './delay';
+import { delay } from '../delay';
 
 /**
  * Waits for a specified delay, then executes a function and returns its result.

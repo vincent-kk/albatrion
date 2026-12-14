@@ -2,8 +2,8 @@ import type { AsyncFn } from '@aileron/declare';
 
 import { AbortError } from '@/common-utils/errors/AbortError';
 
-import type { DelayOptions } from './delay';
-import { timeout } from './timeout';
+import type { DelayOptions } from '../delay';
+import { timeout } from '../timeout';
 
 /**
  * Wraps an async function with a timeout, rejecting if execution exceeds the specified duration.
