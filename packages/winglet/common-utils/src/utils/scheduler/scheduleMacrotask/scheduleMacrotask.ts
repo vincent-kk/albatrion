@@ -1,6 +1,6 @@
 import type { Fn } from '@aileron/declare';
 
-import { clearImmediate, setImmediate } from './MessageChannelScheduler';
+import { clearImmediate, setImmediate } from '../MessageChannelScheduler';
 
 /**
  * Type definition for macrotask scheduling functions
