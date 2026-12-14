@@ -1,4 +1,4 @@
-import { normalizeForeignBytes } from './utils/murmur3/normalizeForeignBytes';
+import { normalizeForeignBytes } from './utils/normalizeForeignBytes';
 
 /**
  * [Murmur3](https://en.wikipedia.org/wiki/MurmurHash) - A fast 32-bit hash algorithm optimized for browser environments
