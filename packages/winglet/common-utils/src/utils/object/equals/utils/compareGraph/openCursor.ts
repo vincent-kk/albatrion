@@ -10,6 +10,7 @@ import { isPlainObject } from '@/common-utils/utils/filter/isPlainObject';
 
 import { countRetainedKeys } from '../countRetainedKeys';
 import { equalsBuiltin } from '../equalsBuiltin';
+import { type KeyCursor, advanceKeys } from './advanceKeys';
 
 /** A position in an array, own-key list, or native map iterator. */
 export type Cursor =
@@ -20,13 +21,7 @@ export type Cursor =
       index: number;
       length: number;
     }
-  | {
-      kind: 'keys';
-      left: object;
-      right: object;
-      index: number;
-      keys: PropertyKey[];
-    }
+  | KeyCursor
   | {
       kind: 'map';
       entries: IterableIterator<[unknown, unknown]>;
@@ -84,7 +79,7 @@ export function openCursor(
   const matchesCount = omits
     ? countRetainedKeys(keys, omits) === countRetainedKeys(rightKeys, omits)
     : keys.length === rightKeys.length;
-  return matchesCount && { kind: 'keys', left, right, index: 0, keys };
+  return matchesCount && advanceKeys(left, right, keys, omits, 0);
 }
 
 /**
