@@ -1,0 +1,1 @@
+export { useLazyConstant } from './useLazyConstant';
