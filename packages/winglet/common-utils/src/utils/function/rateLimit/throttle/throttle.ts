@@ -1,7 +1,7 @@
 import type { Fn } from '@aileron/declare';
 
-import { FunctionContext } from './helpers/FunctionContext';
-import type { ExecutionOptions } from './helpers/type';
+import { FunctionContext } from '../FunctionContext';
+import type { ExecutionOptions } from '../helpers/type';
 
 /**
  * Interface for a throttled function
