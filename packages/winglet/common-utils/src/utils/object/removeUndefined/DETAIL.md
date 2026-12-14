@@ -1,30 +1,23 @@
-# removeUndefined contract
+# removeUndefined 계약
 
 ## Requirements
 
-- `removeUndefined`는 `prototype-free dictionary`의 `null` 프로토타입을 유지하여 없는 키가 상속된 멤버로 바뀌지 않게 한다.
-- `removeUndefined`는 예약 키(`__proto__`)를 자기 데이터 속성으로 복사하고 중첩 결과의 프로토타입을 바꾸지 않는다.
-- 입력 구조를 변형하지 않으며 `null`·`0`·`false`·`''` 등 `undefined` 이외의 값은 보존한다.
+플레인 레코드의 undefined 값을 제거한다. 예약 키를 데이터 속성으로 써서 상속된 setter가 실행되거나 중첩 결과의 프로토타입이 바뀌는 일을 막는다.
 
 ## API Contracts
 
-- `removeUndefined(input)`:
-  - 배열이면 각 원소에 재귀 적용한 뒤 `undefined`가 아닌 결과만 새 배열에 담아 압축한다(인덱스가 이동하며 희소 슬롯도 제거된다).
-  - `isPlainObject`면 입력 프로토타입(`Object.prototype` 또는 `null`)을 유지한 새 객체를 만들고 `Object.keys` 키에 대해 재귀 결과가 `undefined`가 아닌 항목만 저장한다(`__proto__`는 `setDataProperty` 경유). 심볼 속성은 처리하지 않는다.
-  - 그 외 값(원시값, `Date`, `RegExp`, 사용자 클래스 인스턴스 등)은 그대로 반환한다.
-  - 재귀 호출을 사용하므로 순환 참조가 있는 입력은 지원하지 않는다.
+- `arrays: 'compact'`는 기본값이며 재귀 처리한 결과에서 undefined와 일반 hole을 제거한다.
+- `arrays: 'preserve'`는 길이, hole과 명시적인 undefined를 유지하면서 배열 내부를 복사한다.
+- `arrays: 'retain'`은 배열 원소를 읽지 않고 배열 참조를 반환한다.
+- `objectPrototype: 'preserve'`는 기본값이며 null 프로토타입을 유지한다. `'ordinary'`는 모든 복사 레코드의 프로토타입을 Object.prototype으로 정규화한다.
+- 모든 모드에서 레코드의 열거 가능한 문자열 키만 처리하며 불투명 객체와 함수는 참조를 유지한다. 순환 참조는 지원하지 않는다.
 
 ## Acceptance Criteria
 
-### removeUndefined — 이 문서의 요구와 API 계약
+### removal-modes — 제거 및 복사 정책
 
-- `removeUndefined`는 `prototype-free dictionary`의 `null` 프로토타입을 유지하여 없는 키가 상속된 멤버로 바뀌지 않게 한다.
-- `removeUndefined`는 예약 키(`__proto__`)를 자기 데이터 속성으로 복사하고 중첩 결과의 프로토타입을 바꾸지 않는다.
-- 입력 구조를 변형하지 않으며 `null`·`0`·`false`·`''` 등 `undefined` 이외의 값은 보존한다.
-- `removeUndefined(input)`:
+- 기본 모드, 두 배열 복사 정책 및 프로토타입 선택은 중첩 레코드에도 적용된다. 예약 키는 모두 own 데이터로 복사한다.
 
 ## Last Updated
 
-2026-12-14 — Acceptance Criteria를 이 문서의 Requirements와 API Contracts에서 적었다.
-
-배열 압축, `null` 프로토타입·예약 키 보존 또는 순회 대상 타입 범위가 바뀔 때 갱신합니다.
+배열·프로토타입 정책 또는 순회 범위가 바뀌면 갱신한다.
