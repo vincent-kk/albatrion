@@ -76,7 +76,7 @@ export {
   hasOwnProperty,
   hasBuiltinSlots,
   isSameValueZero,
-  MinHeap,
+  Heap,
   RankedIndexHeap,
   getRandomBoolean,
   getRandomNumber,

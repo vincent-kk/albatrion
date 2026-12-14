@@ -7,5 +7,5 @@ export { hasOwnProperty } from './hasOwnProperty';
 export { getRandomBoolean, getRandomNumber, getRandomString } from './random';
 export { hasBuiltinSlots } from './hasBuiltinSlots';
 export { isSameValueZero } from './isSameValueZero';
-export { MinHeap } from './MinHeap';
+export { Heap } from './Heap';
 export { RankedIndexHeap } from './RankedIndexHeap';

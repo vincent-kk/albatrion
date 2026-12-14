@@ -1,5 +1,5 @@
-/** A binary min-heap that keeps the parent or last entry in place on ties. */
-export class MinHeap<T> {
+/** A binary heap ordered by a comparator. Ties keep the parent or last entry in place. */
+export class Heap<T> {
   /** Internal heap; parents are ordered before their children. */
   private readonly __entries__: T[];
 
@@ -8,7 +8,9 @@ export class MinHeap<T> {
 
   /**
    * Creates a heap by restoring heap order from the last parent to the root.
-   * @param comparator - Ordering function. It must provide a consistent order and never return NaN.
+   * @param comparator - Return a negative number to put the left entry first,
+   *   a positive number to put the right entry first, or zero for a tie.
+   *   The order must be consistent and the result must never be NaN.
    * @param values - Initial entries, copied from the iterable in linear time. Omit to start empty.
    */
   constructor(comparator: (left: T, right: T) => number, values?: Iterable<T>) {
@@ -29,7 +31,7 @@ export class MinHeap<T> {
     return this.__entries__.length === 0;
   }
 
-  /** Returns the minimum entry without removing it, or undefined when empty. */
+  /** Returns the first entry in comparator order without removing it, or undefined when empty. */
   peek(): T | undefined {
     return this.__entries__[0];
   }
@@ -57,15 +59,15 @@ export class MinHeap<T> {
     entries[index] = value;
   }
 
-  /** Removes the minimum entry, or returns undefined when the heap is empty. */
+  /** Removes the first entry in comparator order, or returns undefined when the heap is empty. */
   pop(): T | undefined {
     const entries = this.__entries__;
     if (entries.length === 0) return undefined;
 
-    const minimum = entries[0];
+    const first = entries[0];
     const last = entries.pop()!;
     if (entries.length > 0) this.__siftDown__(0, last);
-    return minimum;
+    return first;
   }
 
   /** Removes all entries and keeps the heap ready for reuse with the same comparator. */
