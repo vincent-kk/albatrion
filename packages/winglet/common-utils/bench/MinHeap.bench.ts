@@ -1,6 +1,6 @@
 import { bench, describe } from 'vitest';
 
-import { MinHeap } from '@/common-utils';
+import { MinHeap, RankedIndexHeap } from '@/common-utils';
 
 // Frozen reference from schema-form's settle/propagation/utils/queue.
 /**
@@ -73,6 +73,16 @@ for (const initialSize of [10_000, 256]) {
 
     bench('MinHeap', () => {
       const heap = new MinHeap<number>(compare);
+      for (let index = 0; index < initialSize; index++) heap.push(index);
+      for (let index = initialSize; index < ranks.length; index++) {
+        heap.pop();
+        heap.push(index);
+      }
+      while (heap.size) heap.pop();
+    });
+
+    bench('RankedIndexHeap', () => {
+      const heap = new RankedIndexHeap(ranks);
       for (let index = 0; index < initialSize; index++) heap.push(index);
       for (let index = initialSize; index < ranks.length; index++) {
         heap.pop();

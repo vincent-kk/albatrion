@@ -8,3 +8,4 @@ export { getRandomBoolean, getRandomNumber, getRandomString } from './random';
 export { hasBuiltinSlots } from './hasBuiltinSlots';
 export { isSameValueZero } from './isSameValueZero';
 export { MinHeap } from './MinHeap';
+export { RankedIndexHeap } from './RankedIndexHeap';
