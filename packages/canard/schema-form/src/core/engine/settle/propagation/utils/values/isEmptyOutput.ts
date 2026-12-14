@@ -1,7 +1,6 @@
-import { EMPTY_STRING } from '@/schema-form/constants/textDelimiters';
+import { isEmptyObject, isPlainObject } from '@winglet/common-utils/filter';
 
-import { isEmptyObject } from './isEmptyObject';
-import { isRecord } from './isRecord';
+import { EMPTY_STRING } from '@/schema-form/constants/textDelimiters';
 
 /**
  * Tell whether an output is empty: `''` or an empty array or plain object, which `omitEmpty` leaves out of its
@@ -12,5 +11,5 @@ export function isEmptyOutput(value: unknown): boolean {
   if (value === EMPTY_STRING) return true;
   if (value === null || typeof value !== 'object') return false;
   if (Array.isArray(value)) return value.length === 0;
-  return isRecord(value) && isEmptyObject(value);
+  return isPlainObject(value) && isEmptyObject(value);
 }

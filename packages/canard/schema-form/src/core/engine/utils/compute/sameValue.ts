@@ -1,4 +1,4 @@
-import { isArray } from '@winglet/common-utils/filter';
+import { isArray, isPlainObject } from '@winglet/common-utils/filter';
 
 /**
  * Compare nested JSON-like values while retaining equal references without descent.
@@ -23,14 +23,12 @@ export const sameValue = (left: unknown, right: unknown): boolean => {
       if (!sameValue(left[index], right[index])) return false;
     return true;
   }
-  if (!isArray(left)) {
-    const prototype = Object.getPrototypeOf(left);
-    if (
-      prototype !== Object.getPrototypeOf(right) ||
-      (prototype !== Object.prototype && prototype !== null)
-    )
-      return false;
-  }
+  if (
+    !isPlainObject(left) ||
+    !isPlainObject(right) ||
+    Object.getPrototypeOf(left) !== Object.getPrototypeOf(right)
+  )
+    return false;
   const leftKeys = Object.keys(left);
   const rightKeys = Object.keys(right);
   if (leftKeys.length !== rightKeys.length) return false;

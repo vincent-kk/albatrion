@@ -1,6 +1,8 @@
+import { removeUndefined } from '@winglet/common-utils/object';
+
+import { COPY_REMOVE_UNDEFINED_OPTIONS } from '../../../../../constants/copyRemoveUndefinedOptions';
 import type { Form } from '../../../../../types/form';
 import { readKeptValue } from '../../../../../utils/readings/readKeptValue';
-import { copyValue } from '../../../../../utils/values/copyValue';
 import { readFieldOutput } from '../readFieldOutput';
 
 /**
@@ -12,7 +14,7 @@ import { readFieldOutput } from '../readFieldOutput';
 export function readVerbItem(form: Form, item: number): unknown {
   if (form.graph.contractGates && !form.live[item]) {
     const retained = readKeptValue(form, item);
-    if (retained !== undefined) return copyValue(retained);
+    if (retained !== undefined) return removeUndefined(retained, COPY_REMOVE_UNDEFINED_OPTIONS);
   }
   return readFieldOutput(form, item);
 }

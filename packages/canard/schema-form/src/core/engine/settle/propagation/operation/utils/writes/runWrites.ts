@@ -1,3 +1,7 @@
+import { isPlainObject } from '@winglet/common-utils/filter';
+import { removeUndefined, setDataProperty } from '@winglet/common-utils/object';
+
+import { COPY_REMOVE_UNDEFINED_OPTIONS } from '../../../constants/copyRemoveUndefinedOptions';
 import { commit } from '../../../commit';
 import { LEAF } from '../../../constants/occurrenceKinds';
 import type { Form } from '../../../types/form';
@@ -5,11 +9,8 @@ import { markChanged } from '../../../utils/cells/markChanged';
 import { setStored } from '../../../utils/cells/setStored';
 import { createContainers } from '../../../utils/install/createContainers';
 import { installAt } from '../../../utils/install/installAt';
-import { copyValue } from '../../../utils/values/copyValue';
-import { isRecord } from '../../../utils/values/isRecord';
 import { settle } from '../settle';
 import { beginOperation } from './beginOperation';
-import { setOwnKey } from '../../../utils/values/setOwnKey';
 
 /** An ordered change to a field, its own source (null key), or one of its undeclared keys. */
 export type FieldWrite = [target: number, value: unknown, extraKey?: string | null];
@@ -42,9 +43,9 @@ export function runWrites(
     let next = value;
     if (extraKey !== null) {
       const stored = form.stored[at];
-      const record: Record<string, unknown> = isRecord(stored) ? { ...stored } : {};
+      const record: Record<string, unknown> = isPlainObject(stored) ? { ...stored } : {};
       if (value === undefined) delete record[extraKey];
-      else setOwnKey(record, extraKey, copyValue(value));
+      else setDataProperty(record, extraKey, removeUndefined(value, COPY_REMOVE_UNDEFINED_OPTIONS));
       next = record;
     }
     setStored(form, at, next);

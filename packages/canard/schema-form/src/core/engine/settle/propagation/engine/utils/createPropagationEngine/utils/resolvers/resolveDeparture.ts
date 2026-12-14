@@ -1,15 +1,18 @@
+import { removeUndefined } from '@winglet/common-utils/object';
+
 import { appendSegment } from '@/schema-form/helpers/jsonPointer';
 import {
   FAILURE_SUBJECT_RESOLVER,
   OPERATION_REPORT_FAILURE,
   OPERATION_REPORT_VALUE_REFUSED,
 } from '@/schema-form/core/engine/settle/constants/outcome';
+
+import { COPY_REMOVE_UNDEFINED_OPTIONS } from '../../../../../constants/copyRemoveUndefinedOptions';
 import type { CallbackSite, ResolverInput } from '../../../../../../types/engineContract/formEngine';
 import type { Form } from '../../../../../types/form';
 import { CYCLIC } from '../../../../../constants/cyclic';
 import type { EngineState } from '../../../../../types/engineState';
 import { copyOnEntry } from '../../../../../utils/values/copyOnEntry';
-import { copyValue } from '../../../../../utils/values/copyValue';
 import { formatPath } from '../formatPath';
 
 /**
@@ -32,7 +35,7 @@ export function resolveDeparture(state: EngineState, form: Form, ref: number, re
     const site: CallbackSite = { self, parent, path, schemaPath };
     try {
       state.resolvingForm = form;
-      const value = copyOnEntry(resolver.resolve(copyValue(self.output), site), [], true);
+      const value = copyOnEntry(resolver.resolve(removeUndefined(self.output, COPY_REMOVE_UNDEFINED_OPTIONS), site), [], true);
       if (value === CYCLIC) (form.inputReports ??= []).push({ kind: OPERATION_REPORT_VALUE_REFUSED, path });
       else if (value !== undefined) replacement = value;
     } catch (cause) {

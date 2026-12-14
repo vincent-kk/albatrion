@@ -1,4 +1,5 @@
 import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
+import { isPlainObject } from '@winglet/common-utils/filter';
 
 import { CONTROL_KEY } from '@/schema-form/core/engine/constants/controlKey';
 import {
@@ -10,7 +11,6 @@ import {
 import { VIRTUAL_MEMBER_GATE_EDGE } from '../../constants/gateEdge';
 import type { PropertyDeclaration } from '../../../../blueprint';
 import type { ContributionInput } from '../../../types/engineContract/formInput';
-import { isPlainValueObject } from '../../../utils/readings/isPlainValueObject';
 import type { BuildScope, ChildBinding, ParentBinding } from '../../types/buildScope';
 import { describeContribution } from './describeContribution';
 import { descendGates } from './descendGates';
@@ -57,7 +57,7 @@ export function describeMemberContributions(
         group,
         perTarget: declaration.ownTypes !== undefined,
         isOwn: false,
-        source: typeof declaration.schema === 'object' && isPlainValueObject(declaration.schema.controls) ? declaration.schema.controls : undefined,
+        source: typeof declaration.schema === 'object' && isPlainObject(declaration.schema.controls) ? declaration.schema.controls : undefined,
         element: { index, length: node.fields?.length ?? 0 },
       }));
     }

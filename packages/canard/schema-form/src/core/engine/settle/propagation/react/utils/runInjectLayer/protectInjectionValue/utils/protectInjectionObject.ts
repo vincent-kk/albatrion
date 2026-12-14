@@ -1,7 +1,7 @@
+import { isPlainObject } from '@winglet/common-utils/filter';
+import { getOwnProperty, setDataProperty } from '@winglet/common-utils/object';
+
 import type { Form } from '../../../../../types/form';
-import { isRecord } from '../../../../../utils/values/isRecord';
-import { readOwnKey } from '../../../../../utils/values/readOwnKey';
-import { setOwnKey } from '../../../../../utils/values/setOwnKey';
 
 /**
  * Preserve initial object keys and protect initialized descendants even above a reset scope.
@@ -15,14 +15,14 @@ import { setOwnKey } from '../../../../../utils/values/setOwnKey';
 export function protectInjectionObject(form: Form, target: number, value: unknown, loaded: Record<string, unknown> | undefined,
   protect: (form: Form, child: number | undefined, value: unknown, initial?: unknown) => unknown): unknown {
   const named = form.template[target].childByKey[form.local[target]]!;
-  const proposed = isRecord(value) ? value : undefined;
+  const proposed = isPlainObject(value) ? value : undefined;
   let result = loaded ? { ...loaded } : undefined;
   for (const [key, [local]] of named) {
-    const next = proposed && readOwnKey(proposed, key);
-    const held = protect(form, form.instanceMap[target][local], next, loaded && readOwnKey(loaded, key));
+    const next = proposed && getOwnProperty(proposed, key);
+    const held = protect(form, form.instanceMap[target][local], next, loaded && getOwnProperty(loaded, key));
     if (held === next && !loaded) continue;
     result ??= { ...proposed };
-    if (held !== undefined) setOwnKey(result, key, held);
+    if (held !== undefined) setDataProperty(result, key, held);
     else delete result[key];
   }
   return result ?? value;

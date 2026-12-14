@@ -1,3 +1,6 @@
+import { isPlainObject } from '@winglet/common-utils/filter';
+import { getOwnProperty } from '@winglet/common-utils/object';
+
 import { EMPTY } from '../../../../constants/empty';
 import { OBJECT } from '../../../../constants/occurrenceKinds';
 import type { Form } from '../../../../types/form';
@@ -5,8 +8,6 @@ import { findLiveChild } from '../../../../utils/address/findLiveChild';
 import { isMisfit } from '../../../../utils/readings/isMisfit';
 import { readOutput } from '../../../../utils/readings/readOutput';
 import { isDeepSame } from '../../../../utils/values/isDeepSame';
-import { isRecord } from '../../../../utils/values/isRecord';
-import { readOwnKey } from '../../../../utils/values/readOwnKey';
 import type { FieldWrite } from '../../writes/runWrites';
 import { overlayRecord } from './overlayRecord';
 
@@ -25,23 +26,23 @@ export function collectMergeWrites(form: Form, id: number, patch: Record<string,
   const hasGates = form.graph.contractGates;
   const named = form.template[id].childByKey[form.local[id]]!;
   const stored = form.stored[form.slot[id]];
-  const own = isRecord(stored) ? stored : undefined;
+  const own = isPlainObject(stored) ? stored : undefined;
   if (hasGates && !own && needsObjectSource(form, id)) writes.push([id, EMPTY, null]);
   for (const key of Object.keys(patch)) {
     const portion = patch[key];
     const ids = named.get(key);
     if (!ids) {
-      const before = own && readOwnKey(own, key);
-      const value = hasGates && isRecord(portion) ? overlayRecord(before, portion) : portion;
+      const before = own && getOwnProperty(own, key);
+      const value = hasGates && isPlainObject(portion) ? overlayRecord(before, portion) : portion;
       if (!isDeepSame(value, before)) writes.push([id, value, key]);
       continue;
     }
     const liveChild = findLiveChild(form, id, key);
     const child = liveChild < 0 ? form.instanceMap[id][ids[0]] : liveChild;
-    if (isRecord(portion) && form.kind[child] === OBJECT) collectMergeWrites(form, child, portion, writes);
+    if (isPlainObject(portion) && form.kind[child] === OBJECT) collectMergeWrites(form, child, portion, writes);
     else {
       const before = hasGates && liveChild < 0 ? form.stored[form.slot[child]] : readOutput(form, child);
-      const value = isRecord(portion) ? overlayRecord(hasGates ? before : undefined, portion) : portion;
+      const value = isPlainObject(portion) ? overlayRecord(hasGates ? before : undefined, portion) : portion;
       if (!isDeepSame(value, before) || isMisfit(form, child)) writes.push([child, value]);
     }
   }

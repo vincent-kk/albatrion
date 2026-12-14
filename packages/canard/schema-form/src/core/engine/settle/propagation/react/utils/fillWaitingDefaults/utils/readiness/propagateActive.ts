@@ -1,6 +1,5 @@
 import { EMPTY_LIST } from '../../../../../constants/empty';
 import type { FillState } from '../../types/fillState';
-import { pushByRank } from '../../../../../utils/queue/pushByRank';
 
 /**
  * Settles a group's activity after its candidate count changed: active(g) = has(g) > 0 or count(g) > 0. A flip moves
@@ -20,7 +19,7 @@ export function propagateActive(state: FillState, groupIndex: number) {
       count[predecessorGroup] += now ? 1 : -1;
       if (count[predecessorGroup] === 0)
         for (let index = predecessorGroup > 0 ? memberEnd[predecessorGroup - 1] : 0; index < memberEnd[predecessorGroup]; index++)
-          if (candidate[memberAt[index]]) pushByRank(state.ready, state.order, memberAt[index]);
+          if (candidate[memberAt[index]]) state.ready.push(memberAt[index]);
       (stack ??= []).push(predecessorGroup);
     }
   }

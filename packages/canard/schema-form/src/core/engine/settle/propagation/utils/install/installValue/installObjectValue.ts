@@ -1,10 +1,11 @@
+import { isPlainObject } from '@winglet/common-utils/filter';
 import { hasOwnProperty } from '@winglet/common-utils/lib';
+import { getOwnProperty } from '@winglet/common-utils/object';
+
 import { EMPTY } from '../../../constants/empty';
 import { VIRTUAL } from '../../../constants/occurrenceKinds';
 import type { Form } from '../../../types/form';
 import { relive } from '../../presence/relive';
-import { isRecord } from '../../values/isRecord';
-import { readOwnKey } from '../../values/readOwnKey';
 import { hasExtras } from './hasExtras';
 import { hasLiveChild } from './hasLiveChild';
 import { setObjectSource } from '../setObjectSource';
@@ -22,12 +23,12 @@ export function installObjectValue(form: Form, id: number, value: unknown, whole
   const template = form.template[id];
   const localIndex = form.local[id];
   // The address slot takes the value as written; a non-object names none of the descendants (line 280).
-  const record = isRecord(value) ? value : EMPTY;
+  const record = isPlainObject(value) ? value : EMPTY;
   setObjectSource(form, id, value, hasExtras(form.extrasList[at], template.childByKey[localIndex]!, record));
   const instanceMap = form.instanceMap[id];
   for (const [name, list] of template.childByKey[localIndex]!) {
     if (form.kind[instanceMap[list[0]]] === VIRTUAL) continue;
-    const supplied = readOwnKey(record, name);
+    const supplied = getOwnProperty(record, name);
     if (supplied !== undefined || (form.graph.contractGates && hasOwnProperty(record, name)) || hasLiveChild(form, instanceMap, list))
       for (let listIndex = 0; listIndex < list.length; listIndex++) {
         const child = instanceMap[list[listIndex]];

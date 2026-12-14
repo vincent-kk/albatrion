@@ -1,4 +1,3 @@
-import { popLowestRank } from '../../../../../utils/queue/popLowestRank';
 import type { FillState } from '../../types/fillState';
 
 /**
@@ -8,8 +7,8 @@ import type { FillState } from '../../types/fillState';
  * @returns The candidate's position, or -1 when no candidate is ready.
  */
 export function popReadyDefault(state: FillState): number {
-  while (state.ready.length) {
-    const equation = popLowestRank(state.ready, state.order);
+  while (!state.ready.isEmpty()) {
+    const equation = state.ready.pop()!;
     if (state.candidate[equation] && state.count[state.group[equation]] === 0) return equation;
   }
   return -1;

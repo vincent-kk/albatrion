@@ -1,4 +1,4 @@
-import { isArray } from '@winglet/common-utils/filter';
+import { isArray, isPlainObject } from '@winglet/common-utils/filter';
 
 import {
   DESCRIPTOR_VALUE_KEY,
@@ -7,7 +7,6 @@ import {
 import type { BlueprintNode } from '../../../blueprint';
 import type { FieldPath } from '../../types/address';
 import type { ModelLeaf, ModelValue } from '../../types/modelData';
-import { isPlainValueObject } from '../readings/isPlainValueObject';
 import { readInputKeyOrder } from './readInputKeyOrder';
 import { readInputTemplates } from './readInputTemplates';
 
@@ -32,7 +31,7 @@ interface CopyFrame {
  * @returns Whether the value is outside the two traversed container kinds
  */
 function isModelLeaf(value: unknown): value is ModelLeaf {
-  return !isArray(value) && !isPlainValueObject(value);
+  return !isArray(value) && !isPlainObject(value);
 }
 
 /**

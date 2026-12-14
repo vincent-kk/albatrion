@@ -1,8 +1,10 @@
+import { removeUndefined } from '@winglet/common-utils/object';
+
 import { SCHEMA_TYPE_ARRAY } from '@/schema-form/constants/jsonSchemaTypes';
 
+import { COPY_REMOVE_UNDEFINED_OPTIONS } from '../../constants/copyRemoveUndefinedOptions';
 import type { Form } from '../../types/form';
 import { buildOutput } from '../../utils/readings/buildOutput';
-import { copyValue } from '../../utils/values/copyValue';
 
 /**
  * Publish the last complete candidate sweep while retaining the working container reading (MODEL 95–98, 345).
@@ -13,5 +15,5 @@ import { copyValue } from '../../utils/values/copyValue';
 export function buildDiagnosticContainer(form: Form, id: number): unknown {
   (form.diagnosticOutputs ??= new Map()).set(id, form.solved[id]);
   const proposal = form.injections?.layoutProposals?.get(id);
-  return proposal?.kind === SCHEMA_TYPE_ARRAY ? copyValue(proposal.value) : buildOutput(form, id);
+  return proposal?.kind === SCHEMA_TYPE_ARRAY ? removeUndefined(proposal.value, COPY_REMOVE_UNDEFINED_OPTIONS) : buildOutput(form, id);
 }

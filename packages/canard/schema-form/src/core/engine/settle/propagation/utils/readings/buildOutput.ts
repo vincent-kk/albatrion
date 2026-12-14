@@ -1,15 +1,14 @@
+import { isPlainObject } from '@winglet/common-utils/filter';
 import { hasOwnProperty } from '@winglet/common-utils/lib';
+import { removeUndefined, setDataProperty } from '@winglet/common-utils/object';
 
-import { isPlainValueObject } from '@/schema-form/core/engine/settle/utils/readings/isPlainValueObject';
-
+import { COPY_REMOVE_UNDEFINED_OPTIONS } from '../../constants/copyRemoveUndefinedOptions';
 import { ARRAY } from '../../constants/occurrenceKinds';
 import type { Form } from '../../types/form';
 import { hasNullContainerSource } from './hasNullContainerSource';
 import { placeSelectedChild } from './placeChild/placeSelectedChild';
-import { copyValue } from '../values/copyValue';
 import { readCachedExtras } from './readCachedExtras';
 import { readExtras } from './readExtras';
-import { setOwnKey } from '../values/setOwnKey';
 
 /**
  * Build a container's output from the value each live child places in it (`placeChild`). An array with no item template publishes a
@@ -49,7 +48,7 @@ export function buildOutput(form: Form, id: number, read?: (child: number) => un
   }
   const at = form.slot[id];
   const stored = form.stored[at];
-  if (stored !== null && typeof stored === 'object' && !Array.isArray(stored) && !isPlainValueObject(stored)) return stored;
+  if (stored !== null && typeof stored === 'object' && !Array.isArray(stored) && !isPlainObject(stored)) return stored;
   const template = form.template[id];
   const instanceMap = form.instanceMap[id];
   const out: Record<string, unknown> = {};
@@ -60,12 +59,12 @@ export function buildOutput(form: Form, id: number, read?: (child: number) => un
     const child = instanceMap[children[childIndex]];
     const value = placeChild[child](form, child, read);
     const key = template.key[children[childIndex]];
-    if (value !== undefined) setOwnKey(out, key, value);
+    if (value !== undefined) setDataProperty(out, key, value);
     else if (reserve && !hasOwnProperty(out, key)) reserveOutputKey(form, id, child, out, key);
   }
   const extras = form.extrasList[at];
   if (extras !== null)
-    for (let extraIndex = 0; extraIndex < extras.length; extraIndex++) setOwnKey(out, extras[extraIndex][0], extras[extraIndex][1]);
+    for (let extraIndex = 0; extraIndex < extras.length; extraIndex++) setDataProperty(out, extras[extraIndex][0], extras[extraIndex][1]);
   return out;
 }
 
@@ -86,6 +85,6 @@ function reserveOutputKey(form: Form, id: number, child: number, output: Record<
 /** The published copy of one stored element, made on first use. */
 function readBareCopy(copies: WeakMap<object, unknown>, element: object): unknown {
   let copy = copies.get(element);
-  if (copy === undefined) copies.set(element, (copy = copyValue(element)));
+  if (copy === undefined) copies.set(element, (copy = removeUndefined(element, COPY_REMOVE_UNDEFINED_OPTIONS)));
   return copy;
 }

@@ -1,10 +1,12 @@
+import { removeUndefined } from '@winglet/common-utils/object';
+
+import { COPY_REMOVE_UNDEFINED_OPTIONS } from '../../constants/copyRemoveUndefinedOptions';
 import { installInitialContents } from './installInitial/installInitialContents';
 import { LEAF } from '../../constants/occurrenceKinds';
 import type { Form } from '../../types/form';
 import { recordLoadInitial } from '../selections/recordLoadInitial';
 import { prepareInitialRoute } from './prepareInitialRoute';
 import { deferCalculatedPortion } from './deferCalculatedPortion';
-import { copyValue } from '../values/copyValue';
 import { fillEmptyItem } from './fillEmptyItem';
 import { rememberLoadedContainer } from './rememberLoadedContainer';
 import { installInitialTwinRoots } from './installInitial/installInitialTwinRoots';
@@ -39,7 +41,7 @@ export function installInitial(
   form.stored[form.slot[id]] = value;
   if (form.injections && form.loading) rememberLoadedContainer(form, id, value);
   if (kind === LEAF) {
-    form.stored[form.slot[id]] = copyValue(fillEmptyItem(form, id, value));
+    form.stored[form.slot[id]] = removeUndefined(fillEmptyItem(form, id, value), COPY_REMOVE_UNDEFINED_OPTIONS);
     if (form.loading && !form.injections?.writeAncestry && form.readAccepted[id](form, id, value) !== undefined)
       form.protectedSlots.add(form.slot[id]);
     return;

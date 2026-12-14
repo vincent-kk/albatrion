@@ -1,6 +1,7 @@
+import { setDataProperty } from '@winglet/common-utils/object';
+
 import { CYCLIC } from '../../constants/cyclic';
 import { isContainer } from './isContainer';
-import { setOwnKey } from './setOwnKey';
 
 /**
  * Copy a caller's value on entry in one pass (MODEL 63, 65): recognized keys of arrays and plain objects, each own
@@ -36,7 +37,7 @@ export function copyOnEntry(value: unknown, path: object[], keepUndefined = fals
       if (read === undefined && !keepUndefined) continue;
       const item = copyOnEntry(read, path, keepUndefined);
       if (item === CYCLIC) return CYCLIC;
-      setOwnKey(copy, key, item);
+      setDataProperty(copy, key, item);
     }
     out = copy;
   }

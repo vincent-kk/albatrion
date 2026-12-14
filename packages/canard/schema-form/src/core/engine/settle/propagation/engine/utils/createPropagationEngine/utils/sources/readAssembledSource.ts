@@ -1,13 +1,14 @@
+import { isPlainObject } from '@winglet/common-utils/filter';
+import { setDataProperty } from '@winglet/common-utils/object';
+
 import { ARRAY, VIRTUAL } from '../../../../../constants/occurrenceKinds';
 import type { EngineState } from '../../../../../types/engineState';
 import type { Form } from '../../../../../types/form';
 import { isStoredWhole } from '../../../../../utils/readings/isStoredWhole';
-import { isRecord } from '../../../../../utils/values/isRecord';
 import { readRef } from '../lifetimes/readRef';
 import { readSourcePair } from '../readSourcePair';
 import { keepEqualSource } from './keepEqualSource';
 import { readRawSource } from './readRawSource';
-import { setOwnKey } from '../../../../../utils/values/setOwnKey';
 
 /**
  * Read the source a field holds as part of an array with an item template (MODEL 126 "the installed array", 401-402;
@@ -38,13 +39,13 @@ export function readAssembledSource(state: EngineState, form: Form, id: number):
     for (let listIndex = 0; listIndex < list.length; listIndex++) list[listIndex] = readAssembledSource(state, form, items[listIndex]);
     next = list;
   }
-  else if (kind !== ARRAY && isRecord(stored)) {
+  else if (kind !== ARRAY && isPlainObject(stored)) {
     const out: Record<string, unknown> = { ...readSourcePair(state, form, id, ref)[1] };
     const byKey = form.template[id].childByKey[form.local[id]]!;
     for (const [name, list] of byKey) {
       const child = pickLive(form, form.instanceMap[id], list);
       const value = form.kind[child] === VIRTUAL ? undefined : readAssembledSource(state, form, child);
-      if (value !== undefined) setOwnKey(out, name, value);
+      if (value !== undefined) setDataProperty(out, name, value);
     }
     next = out;
   }

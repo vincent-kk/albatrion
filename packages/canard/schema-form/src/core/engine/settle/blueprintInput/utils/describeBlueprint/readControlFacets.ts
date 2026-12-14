@@ -1,3 +1,4 @@
+import { isPlainObject } from '@winglet/common-utils/filter';
 import { hasOwnProperty } from '@winglet/common-utils/lib';
 
 import { CONTROL_KEY } from '@/schema-form/core/engine/constants/controlKey';
@@ -8,7 +9,6 @@ import {
 import type { BlueprintSchema } from '../../../../blueprint';
 import type { CallbackSite } from '../../../types/engineContract/formEngine';
 import type { ContributionInput } from '../../../types/engineContract/formInput';
-import { isPlainValueObject } from '../../../utils/readings/isPlainValueObject';
 import type { BuildScope } from '../../types/buildScope';
 import { readControl } from './readControlFacets/readControl';
 import { readInjectionContext } from './readControlFacets/readInjectionContext';
@@ -41,10 +41,10 @@ export function readControlFacets(
   source?: Readonly<Record<string, unknown>>,
 ): ControlFacets {
   if (typeof schema !== 'object') return {};
-  const own: Readonly<Record<string, unknown>> = isPlainValueObject(schema.controls) ? schema.controls : {};
+  const own: Readonly<Record<string, unknown>> = isPlainObject(schema.controls) ? schema.controls : {};
   const controls = isNodeScope ? own : {};
   const authored = source ?? own;
-  const options = isPlainValueObject(schema.options) ? schema.options : {};
+  const options = isPlainObject(schema.options) ? schema.options : {};
   const derived = readControl(scope, controls, authored, schemaPath, CONTROL_KEY.derived);
   const inactiveValue = controls.inactiveValue;
   const injectTo = controls.injectTo;

@@ -1,6 +1,8 @@
+import { isPlainObject } from '@winglet/common-utils/filter';
+import { removeUndefined } from '@winglet/common-utils/object';
+
+import { COPY_REMOVE_UNDEFINED_OPTIONS } from '../../constants/copyRemoveUndefinedOptions';
 import type { Form } from '../../types/form';
-import { copyValue } from '../values/copyValue';
-import { isRecord } from '../values/isRecord';
 import { isExtraKey } from './isExtraKey';
 
 /**
@@ -16,10 +18,10 @@ export function readExtras(form: Form, id: number, at: number) {
   const declared = form.template[id].childByKey[form.local[id]]!;
   form.extrasSrc[at] = [src, declared];
   let list: [string, unknown][] | null = null;
-  if (isRecord(src)) {
+  if (isPlainObject(src)) {
     for (const key of Object.keys(src))
       if (isExtraKey(declared, src, key))
-        (list ??= []).push([key, copyValue(src[key])]);
+        (list ??= []).push([key, removeUndefined(src[key], COPY_REMOVE_UNDEFINED_OPTIONS)]);
   }
   form.extrasList[at] = list;
   if (form.instrument && list !== null) form.instrument.extrasSeen++;

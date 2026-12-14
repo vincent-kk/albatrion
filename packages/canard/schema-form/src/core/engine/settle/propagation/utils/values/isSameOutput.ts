@@ -1,6 +1,5 @@
-import { isPlainValueObject } from '@/schema-form/core/engine/settle/utils/readings/isPlainValueObject';
-
-import { isSame } from './isSame';
+import { isPlainObject } from '@winglet/common-utils/filter';
+import { isSameValueZero } from '@winglet/common-utils/lib';
 
 /**
  * Tell whether a kept output may stand for a new one, the one equality for reusing a previous output object or array
@@ -13,13 +12,13 @@ import { isSame } from './isSame';
  * @returns True when `kept` equals `next` in values, key order and key set.
  */
 export function isSameOutput(kept: unknown, next: unknown): boolean {
-  if (isSame(kept, next)) return true;
+  if (isSameValueZero(kept, next)) return true;
   if (Array.isArray(kept) && Array.isArray(next)) {
     if (kept.length !== next.length) return false;
     for (let keptIndex = 0; keptIndex < kept.length; keptIndex++) if (!isSameOutput(kept[keptIndex], next[keptIndex])) return false;
     return true;
   }
-  if (!isPlainValueObject(kept) || !isPlainValueObject(next)) return false;
+  if (!isPlainObject(kept) || !isPlainObject(next)) return false;
   const keys = Object.keys(kept);
   const nextKeys = Object.keys(next);
   if (keys.length !== nextKeys.length) return false;

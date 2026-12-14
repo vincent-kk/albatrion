@@ -1,8 +1,10 @@
+import { isPlainObject } from '@winglet/common-utils/filter';
+import { getOwnProperty } from '@winglet/common-utils/object';
+
 import type { ModelValue } from '@/schema-form/core/engine/settle/types/modelData';
-import { isPlainValueObject } from '@/schema-form/core/engine/settle/utils/readings/isPlainValueObject';
+
 import { ARRAY } from '../../constants/occurrenceKinds';
 import type { Form } from '../../types/form';
-import { readOwnKey } from '../values/readOwnKey';
 
 /**
  * Read the original portion of an occurrence's slot (MODEL line 411): the value found by its keys below the
@@ -24,6 +26,6 @@ export function readOriginal(form: Form, id: number, previous = false): ModelVal
   const snapshot = previous ? form.previousOriginals : undefined;
   let base = form.parent[at] < 0 ? (snapshot ? snapshot.loadData : form.loadData)
     : snapshot?.items.has(at) ? snapshot.items.get(at) : form.original[at];
-  for (let index = keys.length - 1; index >= 0; index--) base = isPlainValueObject(base) ? readOwnKey(base, keys[index]) : undefined;
+  for (let index = keys.length - 1; index >= 0; index--) base = isPlainObject<Readonly<Record<string, ModelValue>>>(base) ? getOwnProperty(base, keys[index]) : undefined;
   return base;
 }

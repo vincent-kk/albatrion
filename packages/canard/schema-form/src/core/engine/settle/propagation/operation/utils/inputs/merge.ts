@@ -1,12 +1,14 @@
+import { isPlainObject } from '@winglet/common-utils/filter';
+import { removeUndefined } from '@winglet/common-utils/object';
+
 import {
   WRITE_MODE_MERGE,
 } from '@/schema-form/core/engine/settle/constants/operation';
 
+import { MERGE_REMOVE_UNDEFINED_OPTIONS } from '../../../constants/mergeRemoveUndefinedOptions';
 import { CYCLIC } from '../../../constants/cyclic';
 import { OBJECT } from '../../../constants/occurrenceKinds';
 import type { Form } from '../../../types/form';
-import { dropUndefined } from '../../../utils/values/dropUndefined';
-import { isRecord } from '../../../utils/values/isRecord';
 import { copyInput } from '../writes/copyInput';
 import { type FieldWrite, runWrites } from '../writes/runWrites';
 import { collectMergeWrites } from './merge/collectMergeWrites';
@@ -32,11 +34,11 @@ export function merge(form: Form, id: number, patch: unknown, manual = false): u
   form.refusedInput = copied === CYCLIC;
   if (form.refusedInput) return copied;
   patch = copied;
-  if (!isRecord(patch) || form.kind[id] !== OBJECT || form.operation === 0) {
+  if (!isPlainObject(patch) || form.kind[id] !== OBJECT || form.operation === 0) {
     write(
       form,
       id,
-      isRecord(patch) ? dropUndefined(patch) : patch,
+      isPlainObject(patch) ? removeUndefined(patch, MERGE_REMOVE_UNDEFINED_OPTIONS) : patch,
       manual,
     );
     return copied;

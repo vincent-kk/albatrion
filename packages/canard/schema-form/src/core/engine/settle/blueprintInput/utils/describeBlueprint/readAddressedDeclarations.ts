@@ -1,4 +1,5 @@
 import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
+import { isPlainObject } from '@winglet/common-utils/filter';
 
 import {
   DECLARATION_CONTEXT_CONJUNCTION,
@@ -11,7 +12,6 @@ import type {
   BlueprintGateEdge,
   PropertyDeclaration,
 } from '../../../../blueprint';
-import { isPlainValueObject } from '../../../utils/readings/isPlainValueObject';
 import { descendGates } from './descendGates';
 
 /**
@@ -40,7 +40,7 @@ export function readAddressedDeclarations(
     }));
   for (const owner of parentOwn) {
     const { schema } = owner;
-    if (owner.isValidationOnly || typeof schema !== 'object' || !isPlainValueObject(schema.controls)) continue;
+    if (owner.isValidationOnly || typeof schema !== 'object' || !isPlainObject(schema.controls)) continue;
     if (owner.scope === DECLARATION_SCOPE_FRAGMENT && declaresChild(schema, name)) {
       const { active: _active, fields: _fields, discriminator: _discriminator, ...controls } = schema.controls;
       if (Object.keys(controls).length > 0) bind(owner, owner.schemaPath, controls);
@@ -48,7 +48,7 @@ export function readAddressedDeclarations(
     const { fields } = schema.controls;
     if (typeof name !== 'string' || !Array.isArray(fields)) continue;
     fields.forEach((group: unknown, index) => {
-      if (isPlainValueObject(group) && Array.isArray(group.targets) && group.targets.includes(name) && isPlainValueObject(group.controls))
+      if (isPlainObject(group) && Array.isArray(group.targets) && group.targets.includes(name) && isPlainObject(group.controls))
         bind(owner, `${owner.schemaPath}/controls/fields/${index}`, group.controls, owner.childActiveGates?.[index]);
     });
   }
@@ -64,8 +64,8 @@ export function readAddressedDeclarations(
  */
 function declaresChild(schema: Readonly<Record<string, unknown>>, name: string | number): boolean {
   const { properties, prefixItems, items, additionalItems } = schema;
-  if (typeof name === 'string') return isPlainValueObject(properties) && Object.prototype.hasOwnProperty.call(properties, name);
-  if (Array.isArray(prefixItems)) return name < prefixItems.length || isPlainValueObject(items);
-  if (Array.isArray(items)) return name < items.length || isPlainValueObject(additionalItems);
-  return isPlainValueObject(items);
+  if (typeof name === 'string') return isPlainObject(properties) && Object.prototype.hasOwnProperty.call(properties, name);
+  if (Array.isArray(prefixItems)) return name < prefixItems.length || isPlainObject(items);
+  if (Array.isArray(items)) return name < items.length || isPlainObject(additionalItems);
+  return isPlainObject(items);
 }

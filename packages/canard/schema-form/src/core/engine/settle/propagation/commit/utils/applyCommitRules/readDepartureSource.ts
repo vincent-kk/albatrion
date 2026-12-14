@@ -1,8 +1,8 @@
+import { isArray, isPlainObject } from '@winglet/common-utils/filter';
+import { getOwnProperty } from '@winglet/common-utils/object';
+
 import { readExit } from './readExit';
-import { isArray } from '@winglet/common-utils/filter';
 import type { Form } from '../../../types/form';
-import { isRecord } from '../../../utils/values/isRecord';
-import { readOwnKey } from '../../../utils/values/readOwnKey';
 
 /**
  * Read a departing field's inherited portion without installing it.
@@ -18,7 +18,7 @@ export function readDepartureSource(form: Form, owner: number, path: readonly st
   let value = replacements?.has(owner) ? replacements.get(owner) : exit.inactiveValue;
   for (let index = path.length - 1; index >= 0; index--) {
     if (isArray(value)) value = value[Number(path[index])];
-    else if (isRecord(value)) value = readOwnKey(value, path[index]);
+    else if (isPlainObject(value)) value = getOwnProperty(value, path[index]);
     else return undefined;
   }
   return value;

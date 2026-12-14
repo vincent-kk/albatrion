@@ -1,9 +1,10 @@
+import { isPlainObject } from '@winglet/common-utils/filter';
+import { setDataProperty } from '@winglet/common-utils/object';
+
 import { CYCLIC } from '../../../../constants/cyclic';
 import type { Graph } from '../../../../types/graph';
 import { copyOnEntry } from '../../../../utils/values/copyOnEntry';
-import { isRecord } from '../../../../utils/values/isRecord';
 import { readDeclaredKeySnapshot } from './readDeclaredKeySnapshot';
-import { setOwnKey } from '../../../../utils/values/setOwnKey';
 import { copyDeclaredArray } from './copyDeclaredArray';
 
 /**
@@ -19,7 +20,7 @@ export function copyDeclaredInput(graph: Graph, local: number, value: unknown, p
   if (Array.isArray(value)) return copyDeclaredArray(graph, local, value, path, merge, copyDeclaredInput);
   const layout = graph.copyObject![local];
   if (!layout) return copyOnEntry(value, path, true);
-  if (!isRecord(value)) return value;
+  if (!isPlainObject(value)) return value;
   if (path.includes(value)) return CYCLIC;
   path.push(value);
   const copy: Record<string, unknown> = {};
@@ -32,7 +33,7 @@ export function copyDeclaredInput(graph: Graph, local: number, value: unknown, p
       ? copyChild(graph, named.get(key)?.[0], read, path, merge)
       : read;
     if (item === CYCLIC) return CYCLIC;
-    setOwnKey(copy, key, item);
+    setDataProperty(copy, key, item);
   }
   path.pop();
   return copy;

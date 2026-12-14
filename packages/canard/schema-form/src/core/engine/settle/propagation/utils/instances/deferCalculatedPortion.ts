@@ -1,4 +1,4 @@
-import { isArray } from '@winglet/common-utils/filter';
+import { isArray, isPlainObject } from '@winglet/common-utils/filter';
 
 import {
   SCHEMA_TYPE_ARRAY,
@@ -8,7 +8,6 @@ import {
 import { ARRAY } from '../../constants/occurrenceKinds';
 import type { Form } from '../../types/form';
 import { hasRegionAncestor } from './hasRegionAncestor';
-import { isRecord } from '../values/isRecord';
 
 /**
  * Leave calculated nested containers for the next completed discovery round (MODEL 287, 304).
@@ -27,7 +26,7 @@ export function deferCalculatedPortion(form: Form, id: number, value: unknown): 
     return true;
   }
   const region = form.template[id].propertyRegions?.get(form.local[id]);
-  if (!region || !isRecord(value) || !hasRegionAncestor(form, form.parent[id], region)) return false;
+  if (!region || !isPlainObject(value) || !hasRegionAncestor(form, form.parent[id], region)) return false;
   (state.layoutProposals ??= new Map()).set(id, { kind: SCHEMA_TYPE_OBJECT, value, authority });
   return true;
 }

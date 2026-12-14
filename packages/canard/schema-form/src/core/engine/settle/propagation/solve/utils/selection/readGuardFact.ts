@@ -1,11 +1,12 @@
+import { isPlainObject } from '@winglet/common-utils/filter';
+import { getOwnProperty } from '@winglet/common-utils/object';
+
 import {
   GUARD_CONDITION_KEY,
 } from '@/schema-form/core/engine/settle/constants/conditions';
 
 import { OBJECT } from '../../../constants/occurrenceKinds';
 import { findLiveTwin } from '../../../utils/selections/findLiveTwin';
-import { isRecord } from '../../../utils/values/isRecord';
-import { readOwnKey } from '../../../utils/values/readOwnKey';
 import { readStoredGuardHost } from './readGuardFact/readStoredGuardHost';
 import type { BoundGate } from '../../../types/selection';
 import type { Form } from '../../../types/form';
@@ -28,5 +29,5 @@ export function readGuardFact(form: Form, instance: readonly number[], read: num
   const host = findLiveTwin(form, instance[gate.host]);
   if (form.kind[host] !== OBJECT) return undefined;
   const source = form.stored[form.slot[host]];
-  return isRecord(source) ? readOwnKey(source, condition.names[index]) : undefined;
+  return isPlainObject(source) ? getOwnProperty(source, condition.names[index]) : undefined;
 }

@@ -1,3 +1,5 @@
+import { RankedIndexHeap } from '@winglet/common-utils/lib';
+
 import { EMPTY_LIST } from '../../../../constants/empty';
 import type { Form } from '../../../../types/form';
 import type { FillState } from '../types/fillState';
@@ -43,8 +45,7 @@ export function buildFillState(form: Form, fields: number[]): FillState {
     has: new Int32Array(fieldCount),
     active: new Uint8Array(fieldCount),
     count: new Int32Array(fieldCount),
-    order,
-    ready: [],
+    ready: new RankedIndexHeap(order),
     seenAt: new Int32Array(fieldCount),
     candidates: candidate.filter(Boolean).length,
     walk: 0,

@@ -1,9 +1,11 @@
+import { removeUndefined } from '@winglet/common-utils/object';
+
+import { COPY_REMOVE_UNDEFINED_OPTIONS } from '../../../constants/copyRemoveUndefinedOptions';
 import { commit } from '../../../commit';
 import type { Form } from '../../../types/form';
 import { markChanged } from '../../../utils/cells/markChanged';
 import { setStored } from '../../../utils/cells/setStored';
 import { refuseUnsupported } from '../../../utils/errors/refuseUnsupported';
-import { copyValue } from '../../../utils/values/copyValue';
 import { settle } from '../settle';
 import { beginOperation } from './beginOperation';
 
@@ -30,7 +32,7 @@ export function editBareArray(
   if (!(index >= 0 && index <= raw.length - (inserting ? 0 : 1)))
     refuseUnsupported(`bare array edit index ${index}`);
   beginOperation(form);
-  if (inserting) raw.splice(index, 0, copyValue(value));
+  if (inserting) raw.splice(index, 0, removeUndefined(value, COPY_REMOVE_UNDEFINED_OPTIONS));
   else raw.splice(index, 1);
   setStored(form, at, raw);
   markChanged(form, array);

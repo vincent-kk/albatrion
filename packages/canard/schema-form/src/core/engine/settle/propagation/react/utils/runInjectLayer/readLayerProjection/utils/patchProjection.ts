@@ -1,8 +1,8 @@
+import { isPlainObject } from '@winglet/common-utils/filter';
 import { hasOwnProperty } from '@winglet/common-utils/lib';
+import { setDataProperty } from '@winglet/common-utils/object';
 
 import type { Form } from '../../../../../types/form';
-import { isRecord } from '../../../../../utils/values/isRecord';
-import { setOwnKey } from '../../../../../utils/values/setOwnKey';
 
 /**
  * Copy and patch a continuing branch, leaving insertion to the layout-ordered builder.
@@ -18,13 +18,13 @@ export function patchProjection(form: Form, previous: unknown, reached: Set<numb
     for (const child of reached) result[form.pos[child]] = place(form, child);
     return result;
   }
-  if (!isRecord(previous)) return undefined;
+  if (!isPlainObject(previous)) return undefined;
   const result = { ...previous };
   for (const child of reached) {
     const key = form.template[child].key[form.local[child]];
     const value = place(form, child);
     if (value === undefined) delete result[key];
-    else if (hasOwnProperty(previous, key)) setOwnKey(result, key, value);
+    else if (hasOwnProperty(previous, key)) setDataProperty(result, key, value);
     else return undefined;
   }
   return result;

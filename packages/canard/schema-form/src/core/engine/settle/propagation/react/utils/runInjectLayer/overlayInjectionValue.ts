@@ -1,7 +1,7 @@
+import { isPlainObject } from '@winglet/common-utils/filter';
+import { getOwnProperty, setDataProperty } from '@winglet/common-utils/object';
+
 import type { ReactionPath } from '../../../types/reactionLineage';
-import { isRecord } from '../../../utils/values/isRecord';
-import { readOwnKey } from '../../../utils/values/readOwnKey';
-import { setOwnKey } from '../../../utils/values/setOwnKey';
 
 /**
  * Overlay an effective write on the layer's output without changing the observed solution (MODEL 274).
@@ -22,8 +22,8 @@ export function overlayInjectionValue(root: unknown, path: ReactionPath, next: u
     array[step] = overlayInjectionValue(array[step], path, next, owned, depth + 1);
     return array;
   }
-  const record = isRecord(root) ? owned.has(root) ? root : { ...root } : {};
+  const record = isPlainObject(root) ? owned.has(root) ? root : { ...root } : {};
   owned.add(record);
-  setOwnKey(record, step, overlayInjectionValue(readOwnKey(record, step), path, next, owned, depth + 1));
+  setDataProperty(record, step, overlayInjectionValue(getOwnProperty(record, step), path, next, owned, depth + 1));
   return record;
 }

@@ -5,7 +5,7 @@ import { isDeepSame } from '../../utils/values/isDeepSame';
  * occurrence: element-wise equal content (containers by keys, leaves by `same`).
  * @param left - Facts read now, in read order.
  * @param right - A kept key or a latest charged tuple.
- * @param same - The leaf agreement: `isSameFact` (`Object.is`) for a decision's key (MODEL 220), `isSame` for a
+ * @param same - The leaf agreement: `Object.is` for a decision's key (MODEL 220), `isSameValueZero` for a
  *   derived field's key (MODEL 202) and a loop charge (MODEL 224).
  * @returns True when both have the same length and every pair of elements is deeply equal.
  */

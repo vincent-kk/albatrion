@@ -1,7 +1,8 @@
+import { isSameValueZero } from '@winglet/common-utils/lib';
+
 import type { Aside } from '../../types/aside';
 import type { Form } from '../../types/form';
 import { setStored } from '../cells/setStored';
-import { isSame } from '../values/isSame';
 import { setHolder } from './setHolder';
 import { setMembers } from '../instances/setMembers';
 import { journalWrite } from '../journal/journalWrite';
@@ -17,7 +18,7 @@ export function restoreAside(form: Form, aside: Aside, own: boolean) {
   const { slots, sources, holders } = aside;
   for (let index = slots.length - 1; index >= 0; index--) {
     const slot = slots[index];
-    if (!isSame(form.stored[slot], sources[index])) setStored(form, slot, sources[index]);
+    if (!isSameValueZero(form.stored[slot], sources[index])) setStored(form, slot, sources[index]);
     if (index > 0 || own) setHolder(form, slot, holders[index]);
   }
   for (const [id, items, count] of aside.arrays ?? []) {

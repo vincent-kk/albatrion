@@ -1,3 +1,6 @@
+import { isPlainObject } from '@winglet/common-utils/filter';
+import { setDataProperty } from '@winglet/common-utils/object';
+
 import { LEAF, OBJECT } from '../../../../constants/occurrenceKinds';
 import { findLayoutTwin } from '../../../../utils/selections/findLayoutTwin';
 import type { EngineState } from '../../../../types/engineState';
@@ -5,10 +8,8 @@ import type { Form } from '../../../../types/form';
 import { isExtraKey } from '../../../../utils/readings/isExtraKey';
 import { readCachedExtras } from '../../../../utils/readings/readCachedExtras';
 import { isDeepSame } from '../../../../utils/values/isDeepSame';
-import { isRecord } from '../../../../utils/values/isRecord';
 import { keepEqualSource } from './sources/keepEqualSource';
 import { readRawSource } from './sources/readRawSource';
-import { setOwnKey } from '../../../../utils/values/setOwnKey';
 
 /**
  * Read the stored value a field shows as its source and its extras (MODEL 126, 93): a leaf, or an object whose slot
@@ -29,7 +30,7 @@ export function readSourcePair(state: EngineState, form: Form, id: number, ref: 
   const source = form.stored[at];
   const stored = source === undefined ? readRawSource(form, id) : source;
   const kind = form.kind[id];
-  if (kind === LEAF || !isRecord(stored)) return [keepEqualSource(state.readings[ref]?.source, stored), undefined];
+  if (kind === LEAF || !isPlainObject(stored)) return [keepEqualSource(state.readings[ref]?.source, stored), undefined];
   const object = kind === OBJECT ? id : findLayoutTwin(form, id, OBJECT);
   if (object < 0) return [keepEqualSource(state.readings[ref]?.source, stored), undefined];
   const held = state.sourcePairs[ref];
@@ -38,11 +39,11 @@ export function readSourcePair(state: EngineState, form: Form, id: number, ref: 
   const cached = readCachedExtras(form, object, at);
   if (cached === undefined) {
     const named = form.template[object].childByKey[form.local[object]]!;
-    for (const key of Object.keys(stored)) if (isExtraKey(named, stored, key)) setOwnKey(extras, key, stored[key]);
+    for (const key of Object.keys(stored)) if (isExtraKey(named, stored, key)) setDataProperty(extras, key, stored[key]);
   } else if (cached !== null) {
-    for (const [key] of cached) setOwnKey(extras, key, stored[key]);
+    for (const [key] of cached) setDataProperty(extras, key, stored[key]);
   }
-  const kept = held && isRecord(held[1]) && isSameEntries(held[1], extras) ? held[1] : extras;
+  const kept = held && isPlainObject(held[1]) && isSameEntries(held[1], extras) ? held[1] : extras;
   const pair: readonly [Readonly<Record<string, unknown>>, Readonly<Record<string, unknown>> | undefined] = [kept, Object.keys(kept).length ? kept : undefined];
   if (ref >= 0) state.sourcePairs[ref] = [stored, pair[0], pair[1]];
   return pair;

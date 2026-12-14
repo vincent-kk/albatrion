@@ -1,8 +1,7 @@
-import { isArray } from '@winglet/common-utils/filter';
+import { isArray, isPlainObject } from '@winglet/common-utils/filter';
+import { setDataProperty } from '@winglet/common-utils/object';
 
 import type { EdgeInput, StoredLayoutInput } from '../../../../../types/engineContract/formInput';
-import { isRecord } from '../../../../utils/values/isRecord';
-import { setOwnKey } from '../../../../utils/values/setOwnKey';
 
 /**
  * Filter every possible derived address out of the raw guard view (MODEL 156).
@@ -20,7 +19,7 @@ export function filterStoredGuardView(source: unknown, edges: readonly EdgeInput
   const child = (value: unknown, step: string | number, routes: readonly EdgeInput[]) =>
     filterStoredGuardView(value, routes, opaque.flatMap((layout) => layout.descend(step) ?? []));
   if (isArray(source)) return source.map((value, index) => child(value, index, layouts.flatMap(({ prefix, items }) => prefix[index] ?? items ?? [])));
-  if (!isRecord(source)) return source;
+  if (!isPlainObject(source)) return source;
   const routesByName = new Map<string | number, EdgeInput[]>();
   for (const { properties } of layouts) for (const edge of properties) {
     const routes = routesByName.get(edge.name) ?? [];
@@ -30,7 +29,7 @@ export function filterStoredGuardView(source: unknown, edges: readonly EdgeInput
   const view: Record<string, unknown> = {};
   for (const [name, value] of Object.entries(source)) {
     const part = child(value, name, routesByName.get(name) ?? []);
-    if (part !== undefined) setOwnKey(view, name, part);
+    if (part !== undefined) setDataProperty(view, name, part);
   }
   return view;
 }

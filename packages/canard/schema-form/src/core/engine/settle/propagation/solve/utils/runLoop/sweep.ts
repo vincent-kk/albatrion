@@ -1,7 +1,6 @@
 import { GATE } from '../../../constants/occurrenceKinds';
 import { THREW } from '../../../constants/threw';
 import type { Form } from '../../../types/form';
-import { isSameFact } from '../../../utils/values/isSameFact';
 import {
   SWEEP_STATUS_EXHAUSTED,
   SWEEP_STATUS_UNCHANGED,
@@ -71,7 +70,7 @@ export function sweep(
     const held = form.stored[form.slot[id]];
     raws[idsIndex] = stale[idsIndex] ? graph.evaluate![coordinate](form, id, consumed, graph, coordinate) : held;
     const acceptedValue = form.readAccepted[id](form, id, raws[idsIndex] === THREW ? held : raws[idsIndex]);
-    if (!isSameFact(acceptedValue, form.solved[id])) {
+    if (!Object.is(acceptedValue, form.solved[id])) {
       form.solved[id] = acceptedValue;
       markBoxesUp(form, isBox, dirty, id);
       changed = true;

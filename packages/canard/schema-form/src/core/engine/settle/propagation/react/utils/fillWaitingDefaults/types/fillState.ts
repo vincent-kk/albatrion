@@ -1,3 +1,5 @@
+import type { RankedIndexHeap } from '@winglet/common-utils/lib';
+
 /**
  * The waiting relation of one default fill and the readiness read from it (MODEL 251-253), held by
  * `fillWaitingDefaults` for one operation. Built when P grows; between two growths each fill removes its field by
@@ -31,10 +33,8 @@ export interface FillState {
   readonly active: Uint8Array;
   /** Per group: the number of its active direct successor groups; its candidates are ready at 0. Kind: rule state of the fill, held for the operation. */
   readonly count: Int32Array;
-  /** Per position: its place among the fields of P in merge order. Kind: rule state of the fill, held for the operation. */
-  readonly order: Int32Array;
-  /** Candidates pushed when they became ready, a binary min-heap of positions keyed by `order`, validated when popped. Kind: rule state of the fill, held for the operation. */
-  readonly ready: number[];
+  /** Candidates pushed when they became ready, a binary min-heap of positions keyed by merge order, validated when popped. Kind: rule state of the fill, held for the operation. */
+  readonly ready: RankedIndexHeap;
   /** Per position: the stamp of the last predecessor walk that met it. Kind: operation scratch. */
   readonly seenAt: Int32Array;
   /** The number of candidates. Kind: rule state of the fill, held for the operation. */

@@ -1,6 +1,8 @@
+import { removeUndefined } from '@winglet/common-utils/object';
+
+import { COPY_REMOVE_UNDEFINED_OPTIONS } from '../../../constants/copyRemoveUndefinedOptions';
 import type { Form } from '../../../types/form';
 import { setStored } from '../../../utils/cells/setStored';
-import { copyValue } from '../../../utils/values/copyValue';
 
 /**
  * Apply a departure setting to a departing field's slot (MODEL 356, commit rule 2): `unsetOnInactive: true` clears the
@@ -15,6 +17,6 @@ export function applyDeparture(
   value: unknown,
 ) {
   if (form.instrument) form.instrument.departures++;
-  setStored(form, at, copyValue(value));
+  setStored(form, at, removeUndefined(value, COPY_REMOVE_UNDEFINED_OPTIONS));
 }
 

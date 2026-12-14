@@ -3,7 +3,6 @@ import type { Form } from '../../types/form';
 import { setLeaf } from '../../utils/cells/setLeaf';
 import { flushRebinds } from '../../utils/positions/flushRebinds';
 import { enqueueReaders } from '../../utils/queue/enqueueReaders';
-import { popLowestRank } from '../../utils/queue/popLowestRank';
 import { decide } from './decide';
 import { isStale } from './isStale';
 import { drainContainerEquation } from './drainReachedEquations/drainContainerEquation';
@@ -31,8 +30,8 @@ export function drainReachedEquations(form: Form) {
   const rev = form.revision;
   // Rule P1a, the flush point: every input phase and every reaction passes here before the heap is popped.
   flushRebinds(form);
-  while (form.heap.length) {
-    const equation = popLowestRank(form.heap, form.rank);
+  while (!form.heap.isEmpty()) {
+    const equation = form.heap.pop()!;
     const kind = form.kind[equation];
     const reconcile = STRUCTURAL_EQUATIONS[kind];
     if (reconcile) {

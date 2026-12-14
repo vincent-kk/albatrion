@@ -1,6 +1,7 @@
+import { isPlainObject } from '@winglet/common-utils/filter';
+import { setDataProperty } from '@winglet/common-utils/object';
+
 import type { ModelLeaf, ModelValue } from '@/schema-form/core/engine/settle/types/modelData';
-import { isRecord } from './isRecord';
-import { setOwnKey } from './setOwnKey';
 
 /**
  * Copy load data as the original the form keeps (MODEL 407: "The original remains the supplied load data"): plain
@@ -11,13 +12,13 @@ import { setOwnKey } from './setOwnKey';
  */
 export function copyLoadData(innerValue: unknown): ModelValue {
   if (Array.isArray(innerValue)) return innerValue.map((item: unknown) => copyLoadData(item));
-  if (!isRecord(innerValue)) return isModelLeaf(innerValue) ? innerValue : undefined;
+  if (!isPlainObject(innerValue)) return isModelLeaf(innerValue) ? innerValue : undefined;
   const out: Record<string, ModelValue> = {};
-  for (const [key, value] of Object.entries(innerValue)) setOwnKey(out, key, copyLoadData(value));
+  for (const [key, value] of Object.entries(innerValue)) setDataProperty(out, key, copyLoadData(value));
   return out;
 }
 
 /** Whether a value is neither an array nor a plain object: it has no model children and is kept by identity. */
 function isModelLeaf(value: unknown): value is ModelLeaf {
-  return !Array.isArray(value) && !isRecord(value);
+  return !Array.isArray(value) && !isPlainObject(value);
 }

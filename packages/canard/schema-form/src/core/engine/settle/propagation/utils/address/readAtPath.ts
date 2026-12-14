@@ -1,6 +1,7 @@
+import { getOwnProperty } from '@winglet/common-utils/object';
+
 import type { ReactionPath } from '../../types/reactionLineage';
 import { isContainer } from '../values/isContainer';
-import { readOwnKey } from '../values/readOwnKey';
 
 /**
  * Read exactly what a root output exposes at a typed path.
@@ -11,7 +12,7 @@ import { readOwnKey } from '../values/readOwnKey';
 export function readAtPath(root: unknown, path: ReactionPath): unknown {
   for (const step of path) {
     if (!isContainer(root) || Array.isArray(root) !== (typeof step === 'number')) return undefined;
-    root = readOwnKey(root, String(step));
+    root = getOwnProperty(root, String(step));
   }
   return root;
 }

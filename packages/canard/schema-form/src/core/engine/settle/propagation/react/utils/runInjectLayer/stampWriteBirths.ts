@@ -1,7 +1,8 @@
+import { isPlainObject } from '@winglet/common-utils/filter';
+import { getOwnProperty } from '@winglet/common-utils/object';
+
 import type { Form } from '../../../types/form';
 import type { ReactionAncestry } from '../../../types/reactionLineage';
-import { isRecord } from '../../../utils/values/isRecord';
-import { readOwnKey } from '../../../utils/values/readOwnKey';
 
 /**
  * Stamp the addressed place and any supplied declared descendants created by this write (MODEL 289).
@@ -19,9 +20,9 @@ export function stampWriteBirths(form: Form, id: number, value: unknown, ancestr
     form.items[id]!.forEach((child, position) => {
       if (position in value) stampWriteBirths(form, child, value[position], ancestry);
     });
-  } else if (isRecord(value)) {
+  } else if (isPlainObject(value)) {
     for (const [key, list] of form.template[id].childByKey[form.local[id]] ?? []) {
-      const supplied = readOwnKey(value, key);
+      const supplied = getOwnProperty(value, key);
       if (supplied !== undefined) stampWriteBirths(form, form.instanceMap[id][list[0]], supplied, ancestry);
     }
   }

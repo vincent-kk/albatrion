@@ -1,4 +1,4 @@
-import { isArray } from '@winglet/common-utils/filter';
+import { isArray, isPlainObject } from '@winglet/common-utils/filter';
 import { hasOwnProperty } from '@winglet/common-utils/lib';
 
 import {
@@ -10,7 +10,6 @@ import { readAcceptedValue } from '../../../../../behaviors';
 import type { FieldNodeRecord } from '../../../../../record';
 import type { FormEngine } from '../../../../types/engineContract/formEngine';
 import type { RecordBinding } from '../../../../types/recordBinding';
-import { isPlainValueObject } from '../../../../utils/readings/isPlainValueObject';
 
 /**
  * Read an input's emission as its field would show it under the current readings (the shown reading): a non-group field accepts the emission by its reading's `kinds`; a branch reads each named entry through
@@ -28,7 +27,7 @@ export function readEmissionReading<Self extends FieldNodeRecord<Self>>(node: Se
   const virtual = node.behavior.type === NODE_TYPE_VIRTUAL;
   const accepted = virtual ? emission : readAcceptedValue(emission, reading.kinds);
   const children = node.__childrenByName__;
-  if (reading.strategy !== NODE_STRATEGY_BRANCH || !children || (!isArray(accepted) && !isPlainValueObject(accepted))) return accepted;
+  if (reading.strategy !== NODE_STRATEGY_BRANCH || !children || (!isArray(accepted) && !isPlainObject(accepted))) return accepted;
   const members = virtual ? node.blueprintNode.fields : undefined;
   let shown = accepted;
   for (const key of Object.keys(accepted)) {

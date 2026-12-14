@@ -1,7 +1,8 @@
+import { isPlainObject } from '@winglet/common-utils/filter';
+import { getOwnProperty } from '@winglet/common-utils/object';
+
 import { ARRAY } from '../../../constants/occurrenceKinds';
 import type { Form } from '../../../types/form';
-import { isRecord } from '../../values/isRecord';
-import { readOwnKey } from '../../values/readOwnKey';
 import { expandPropertyRegion } from '../expandPropertyRegion';
 import { installInitialItems } from './installInitialItems';
 
@@ -21,11 +22,11 @@ export function installInitialContents(form: Form, id: number, value: unknown, k
     return;
   }
   // A non-object at an object field is rejected and admits the same children as an absent source (line 110).
-  const record = isRecord(value) ? value : undefined;
+  const record = isPlainObject(value) ? value : undefined;
   if (form.graph.hasRecursiveLayout) expandPropertyRegion(form, id, record);
   const template = form.template[id];
   const local = form.local[id];
   const instanceMap = form.instanceMap[id];
   for (const child of template.children[local])
-    install(form, instanceMap[child], record && readOwnKey(record, template.key[child]), withOriginal);
+    install(form, instanceMap[child], record && getOwnProperty(record, template.key[child]), withOriginal);
 }

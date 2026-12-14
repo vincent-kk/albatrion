@@ -1,8 +1,9 @@
+import { isPlainObject } from '@winglet/common-utils/filter';
 import { hasOwnProperty } from '@winglet/common-utils/lib';
+import { getOwnProperty } from '@winglet/common-utils/object';
+
 import type { Form } from '../../../types/form';
 import { EMPTY } from '../../../constants/empty';
-import { isRecord } from '../../values/isRecord';
-import { readOwnKey } from '../../values/readOwnKey';
 
 /**
  * Install the named portions accessible to an object twin during a write to its leaf twin.
@@ -14,10 +15,10 @@ import { readOwnKey } from '../../values/readOwnKey';
 export function installTwinChildren(form: Form, object: number, value: unknown, clearOmitted: boolean): void {
   const graph = form.template[object];
   const instance = form.instanceMap[object];
-  const record = isRecord(value) ? value : EMPTY;
+  const record = isPlainObject(value) ? value : EMPTY;
   for (const [name, children] of graph.childByKey[form.local[object]]!) {
     if (!hasOwnProperty(record, name) && !clearOmitted) continue;
-    const portion = readOwnKey(record, name);
+    const portion = getOwnProperty(record, name);
     for (const child of children) {
       const id = instance[child];
       form.installValue[id](form, id, portion, true);

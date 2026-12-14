@@ -1,7 +1,8 @@
+import { isSameValueZero } from '@winglet/common-utils/lib';
+
 import { LOOP_BUDGET } from '../../constants/loopBudget';
 import type { BudgetDeclaration } from '../../types/budgetParticipant';
 import type { Form } from '../../types/form';
-import { isSame } from '../../utils/values/isSame';
 import { tuplesAgree } from './tuplesAgree';
 
 /** A run's retained counts, comparison tuples and declarations at its charge boundary. */
@@ -38,7 +39,7 @@ export function chargeTuple(
   if (declaration === null) return true;
   if (!declaration?.schemaPath || !declaration.kind)
     throw new Error('Loop charge has no bound declaration at ' + JSON.stringify(graph.pointer[local]));
-  if (declarations[left] === declaration && tuples[left] !== undefined && tuplesAgree(right, tuples[left]!, isSame))
+  if (declarations[left] === declaration && tuples[left] !== undefined && tuplesAgree(right, tuples[left]!, isSameValueZero))
     return true;
   declarations[left] = declaration;
   if (++counts[left] > LOOP_BUDGET) return false;

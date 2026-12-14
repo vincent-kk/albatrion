@@ -1,10 +1,12 @@
+import { isSameValueZero } from '@winglet/common-utils/lib';
+import { removeUndefined } from '@winglet/common-utils/object';
+
+import { COPY_REMOVE_UNDEFINED_OPTIONS } from '../../../constants/copyRemoveUndefinedOptions';
 import type { Form } from '../../../types/form';
 import { setLeaf } from '../../cells/setLeaf';
 import { setStored } from '../../cells/setStored';
 import { fillEmptyItem } from '../../instances/fillEmptyItem';
 import { enqueue } from '../../queue/enqueue';
-import { copyValue } from '../../values/copyValue';
-import { isSame } from '../../values/isSame';
 
 /**
  * Installs a value into a leaf's stored source. A whole write to a derived leaf makes the written value its held source
@@ -23,7 +25,7 @@ export function installLeaf(
 ) {
   const at = form.slot[id];
   if (holdsFormula) {
-    if (!isSame(form.stored[at], value)) setStored(form, at, copyValue(value));
+    if (!isSameValueZero(form.stored[at], value)) setStored(form, at, removeUndefined(value, COPY_REMOVE_UNDEFINED_OPTIONS));
     if (form.live[id]) {
       form.forcedAt[id] = form.revision;
       enqueue(form, id);
@@ -31,6 +33,6 @@ export function installLeaf(
     return;
   }
   const filled = fillEmptyItem(form, id, value);
-  if (!isSame(form.stored[at], filled)) setStored(form, at, copyValue(filled));
+  if (!isSameValueZero(form.stored[at], filled)) setStored(form, at, removeUndefined(filled, COPY_REMOVE_UNDEFINED_OPTIONS));
   if (form.live[id]) setLeaf(form, id, form.readAccepted[id](form, id, form.stored[at]));
 }

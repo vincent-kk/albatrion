@@ -1,9 +1,10 @@
+import { isPlainObject } from '@winglet/common-utils/filter';
+
 import {
   WRITER_KIND_CALLER,
 } from '@/schema-form/core/engine/settle/constants/outcome';
 
 import type { Touch } from '../../../../../../types/engineContract/operationOutcome';
-import { isRecord } from '../../../../../utils/values/isRecord';
 
 /**
  * Append the exact addresses a caller's write touched (contract `SettledOutcome.touches`: "Addresses written, exact";
@@ -17,7 +18,7 @@ import { isRecord } from '../../../../../utils/values/isRecord';
  * @param isMerge - Whether the write names keys only (`merge`).
  */
 export function pushCallerTouches(touches: Touch[], segments: readonly (string | number)[], value: unknown, isMerge: boolean): void {
-  if (!isMerge || !isRecord(value)) {
+  if (!isMerge || !isPlainObject(value)) {
     touches.push({ segments, isWhole: true, writer: WRITER_KIND_CALLER });
     return;
   }

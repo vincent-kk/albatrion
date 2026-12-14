@@ -1,3 +1,6 @@
+import { removeUndefined } from '@winglet/common-utils/object';
+
+import { COPY_REMOVE_UNDEFINED_OPTIONS } from '../../constants/copyRemoveUndefinedOptions';
 import type { Form } from '../../types/form';
 import { createItem } from '../instances/createItem';
 import { readItemTemplate } from '../instances/readItemTemplate';
@@ -5,7 +8,6 @@ import { retireItem } from '../instances/retireItem';
 import { notifyItems } from '../positions/notifyItems';
 import { relive } from '../presence/relive';
 import { readKeptValue } from '../readings/readKeptValue';
-import { copyValue } from '../values/copyValue';
 import { carryMemberOriginals } from './shiftTemplates/carryMemberOriginals';
 import { collectSource } from '../readings/collectSource';
 
@@ -25,7 +27,7 @@ export function shiftTemplates(form: Form, array: number, from: number) {
   for (let listIndex = from; listIndex < list.length; listIndex++) {
     const old = list[listIndex];
     if (form.template[old] === readItemTemplate(form, array, listIndex)) continue;
-    const moved = form.graph.contractGates ? copyValue(readKeptValue(form, old)) : collectSource(form, old);
+    const moved = form.graph.contractGates ? removeUndefined(readKeptValue(form, old), COPY_REMOVE_UNDEFINED_OPTIONS) : collectSource(form, old);
     retireItem(form, old);
     const id = createItem(form, array, moved, undefined, listIndex);
     if (form.graph.contractGates) carryMemberOriginals(form, old, id);

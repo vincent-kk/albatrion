@@ -1,6 +1,7 @@
+import { isPlainObject } from '@winglet/common-utils/filter';
+
 import type { Form } from '../../../../types/form';
 import { ARRAY, OBJECT } from '../../../../constants/occurrenceKinds';
-import { isRecord } from '../../../../utils/values/isRecord';
 import { readDefault } from '../../readDefault';
 
 /**
@@ -12,7 +13,7 @@ import { readDefault } from '../../readDefault';
 export function readCandidacy(form: Form, id: number): boolean {
   const source = form.stored[form.slot[id]];
   if (form.graph.hasRecursiveLayout) {
-    if (form.kind[id] === OBJECT && isRecord(source)) return false;
+    if (form.kind[id] === OBJECT && isPlainObject(source)) return false;
     if (form.kind[id] === ARRAY && Array.isArray(source)) return false;
   }
   return (

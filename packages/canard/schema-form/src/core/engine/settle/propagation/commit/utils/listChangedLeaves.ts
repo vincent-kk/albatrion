@@ -1,6 +1,7 @@
+import { isSameValueZero } from '@winglet/common-utils/lib';
+
 import { ARRAY, FLAG, OBJECT } from '../../constants/occurrenceKinds';
 import type { Form } from '../../types/form';
-import { isSame } from '../../utils/values/isSame';
 import { isSameOutput } from '../../utils/values/isSameOutput';
 
 /**
@@ -23,7 +24,7 @@ export function listChangedLeaves(
     const id = changed[index];
     if (form.kind[id] === OBJECT || form.kind[id] === ARRAY) continue;
     if (form.kind[id] === FLAG) notify.push(id);
-    else if (!isSame(form.published[id], form.solved[id])) {
+    else if (!isSameValueZero(form.published[id], form.solved[id])) {
       const solvedValue = form.solved[id];
       if (
         solvedValue !== null &&

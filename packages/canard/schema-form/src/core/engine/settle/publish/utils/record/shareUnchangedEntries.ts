@@ -1,8 +1,7 @@
-import { isArray } from '@winglet/common-utils/filter';
+import { isArray, isPlainObject } from '@winglet/common-utils/filter';
 import { hasOwnProperty } from '@winglet/common-utils/lib';
 
 import { sameValue } from '../../../../utils/compute/sameValue';
-import { isPlainValueObject } from '../../../utils/readings/isPlainValueObject';
 
 /**
  * Keep the previously published object for every part of a value that did not change.
@@ -25,7 +24,7 @@ export function shareUnchangedEntries(
     });
     return isShared ? items : next;
   }
-  if (!isPlainValueObject(previous) || !isPlainValueObject(next)) return next;
+  if (!isPlainObject(previous) || !isPlainObject(next)) return next;
   let isShared = false;
   const entries = {};
   for (const key of Object.keys(next)) {

@@ -1,5 +1,4 @@
 import type { FillState } from '../../types/fillState';
-import { pushByRank } from '../../../../../utils/queue/pushByRank';
 
 /**
  * Groups the waiting relation into its strongly connected parts and reads readiness from the group graph, once per
@@ -53,7 +52,7 @@ export function groupWaits(state: FillState, edges: readonly (readonly number[])
       }
     active[groupIndex] = has[groupIndex] > 0 || count[groupIndex] > 0 ? 1 : 0;
     if (count[groupIndex] === 0)
-      for (let innerIndex = first; innerIndex < filled; innerIndex++) if (candidate[memberAt[innerIndex]]) pushByRank(state.ready, state.order, memberAt[innerIndex]);
+      for (let innerIndex = first; innerIndex < filled; innerIndex++) if (candidate[memberAt[innerIndex]]) state.ready.push(memberAt[innerIndex]);
   };
   for (let innerIndex = 0; innerIndex < edgeCount; innerIndex++) if (index[innerIndex] < 0) strong(innerIndex);
 }

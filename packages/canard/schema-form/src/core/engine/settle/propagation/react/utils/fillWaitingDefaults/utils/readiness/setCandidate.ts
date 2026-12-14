@@ -1,6 +1,5 @@
 import type { FillState } from '../../types/fillState';
 import { propagateActive } from './propagateActive';
-import { pushByRank } from '../../../../../utils/queue/pushByRank';
 
 /**
  * Sets a position's candidate flag and carries the change to its group's count, the activity of the groups that
@@ -15,6 +14,6 @@ export function setCandidate(state: FillState, position: number, flag: boolean) 
   state.candidate[position] = flag;
   state.candidates += flag ? 1 : -1;
   state.has[groupIndex] += flag ? 1 : -1;
-  if (flag && state.count[groupIndex] === 0) pushByRank(state.ready, state.order, position);
+  if (flag && state.count[groupIndex] === 0) state.ready.push(position);
   propagateActive(state, groupIndex);
 }

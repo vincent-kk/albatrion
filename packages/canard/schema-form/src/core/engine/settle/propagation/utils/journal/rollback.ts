@@ -84,7 +84,7 @@ export function rollback(form: Form, mark: number, length: number) {
     form.sourceAt,
   ])
     if (column.length > initialOccurrenceCount) column.length = initialOccurrenceCount;
-  form.heap.length = 0;
+  form.heap.clear();
   form.appeared.length = 0;
   form.ruleTouched.length = 0;
   form.solveFlips.length = 0;

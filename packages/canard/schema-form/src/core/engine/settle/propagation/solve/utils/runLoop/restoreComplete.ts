@@ -2,7 +2,6 @@ import { GATE } from '../../../constants/occurrenceKinds';
 import type { BudgetDeclaration } from '../../../types/budgetParticipant';
 import type { Form } from '../../../types/form';
 import { assembleBudgetParticipants } from '../../../utils/budget/assembleBudgetParticipants';
-import { isSameFact } from '../../../utils/values/isSameFact';
 import { decide } from '../decide';
 import { markBoxesUp } from './markBoxesUp';
 import { readLoopParticipant } from './readLoopParticipant';
@@ -32,7 +31,7 @@ export function restoreComplete(
   });
   for (let idsIndex = 0; idsIndex < ids.length; idsIndex++) {
     if (form.kind[ids[idsIndex]] === GATE) decide(form, ids[idsIndex], complete[idsIndex] === true);
-    else if (!isSameFact(form.solved[ids[idsIndex]], complete[idsIndex])) {
+    else if (!Object.is(form.solved[ids[idsIndex]], complete[idsIndex])) {
       form.solved[ids[idsIndex]] = complete[idsIndex];
       markBoxesUp(form, isBox, dirty, ids[idsIndex]);
     }

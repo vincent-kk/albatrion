@@ -1,3 +1,5 @@
+import type { RankedIndexHeap } from '@winglet/common-utils/lib';
+
 import type { MountServices } from '../../types/engineContract/formInput';
 import type { ModelValue } from '@/schema-form/core/engine/settle/types/modelData';
 import type { BudgetParticipant } from './budgetParticipant';
@@ -80,7 +82,7 @@ export interface FormLevelState {
   /** Load scope (MODEL line 391): a derived field with a supplied initial value holds it. Kind: operation scratch. */
   loading: boolean;
   /** The queue: occurrences ordered by rank. Kind: operation scratch. */
-  readonly heap: number[];
+  readonly heap: RankedIndexHeap;
   /** Occurrences listed for the commit's rebuild and notification. Kind: operation scratch. */
   readonly changed: number[];
   /** Appeared fields whose declarations can supply a default. Kind: operation scratch. */

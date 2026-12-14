@@ -1,10 +1,10 @@
-import { isArray } from '@winglet/common-utils/filter';
+import { isArray, isPlainObject } from '@winglet/common-utils/filter';
+import { setDataProperty } from '@winglet/common-utils/object';
+
 import { ARRAY, OBJECT } from '../../constants/occurrenceKinds';
 import type { Form } from '../../types/form';
 import { findLayoutTwin } from '../selections/findLayoutTwin';
 import { isExtraKey } from './isExtraKey';
-import { isRecord } from '../values/isRecord';
-import { setOwnKey } from '../values/setOwnKey';
 
 /**
  * Fold stored portions independently of liveness and accepted output. Only the installed array source
@@ -32,11 +32,11 @@ export function readKeptValue(form: Form, id: number): unknown {
   const value: Record<string, unknown> = {};
   for (const [name, children] of graph.childByKey[local]!) {
     const portion = readKeptValue(form, form.instanceMap[id][children[0]]);
-    if (portion !== undefined) setOwnKey(value, name, portion);
+    if (portion !== undefined) setDataProperty(value, name, portion);
   }
-  if (isRecord(source)) {
+  if (isPlainObject(source)) {
     for (const key of Object.keys(source))
-      if (isExtraKey(graph.childByKey[local]!, source, key)) setOwnKey(value, key, source[key]);
+      if (isExtraKey(graph.childByKey[local]!, source, key)) setDataProperty(value, key, source[key]);
     return value;
   }
   return Object.keys(value).length ? value : source;

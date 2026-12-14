@@ -1,3 +1,5 @@
+import { runInNewContext } from 'node:vm';
+
 import { expect, it } from 'vitest';
 
 import { play } from './play';
@@ -76,12 +78,35 @@ it('copies repeated siblings and preserves leaf identities', () => {
 });
 
 it('does not traverse the interior of an opaque leaf across successive writes', () => {
-  const prototype: object = Object.create(null);
-  const leaf: object = Object.create(prototype);
+  const leaf = { [Symbol.toStringTag]: 'Opaque' };
   Object.defineProperty(leaf, 'self', { value: leaf, enumerable: true });
   const result = play(schema, { field: { leaf } }, { path: '/keep', value: 1 });
   const payload = result.readings.get('/field')?.output;
   if (!payload || typeof payload !== 'object')
     throw new Error('Expected a payload');
   expect(Reflect.get(payload, 'leaf')).toBe(leaf);
+});
+
+it('loads a foreign plain object as copied data and keeps a tagged leaf by identity', () => {
+  const foreign: unknown = runInNewContext('({ n: 1 })');
+  const tagged = { n: 2, [Symbol.toStringTag]: 'Opaque' };
+  const result = play(schema, { field: { foreign, tagged } });
+  const payload = result.readings.get('/field')?.output;
+  if (!payload || typeof payload !== 'object')
+    throw new Error('Expected a payload');
+  expect(Reflect.get(payload, 'foreign')).toEqual({ n: 1 });
+  expect(Reflect.get(payload, 'foreign')).not.toBe(foreign);
+  expect(Reflect.get(payload, 'tagged')).toBe(tagged);
+});
+
+it('copies the own keys of an object one step below a null prototype', () => {
+  const record: object = Object.create(Object.create(null), {
+    n: { value: 1, enumerable: true },
+  });
+  const result = play(schema, { field: { record } });
+  const payload = result.readings.get('/field')?.output;
+  if (!payload || typeof payload !== 'object')
+    throw new Error('Expected a payload');
+  expect(Reflect.get(payload, 'record')).toEqual({ n: 1 });
+  expect(Reflect.get(payload, 'record')).not.toBe(record);
 });

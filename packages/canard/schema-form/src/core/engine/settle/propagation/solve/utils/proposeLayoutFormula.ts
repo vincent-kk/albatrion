@@ -1,4 +1,4 @@
-import { isArray } from '@winglet/common-utils/filter';
+import { isArray, isPlainObject } from '@winglet/common-utils/filter';
 
 import {
   SCHEMA_TYPE_ARRAY,
@@ -8,7 +8,6 @@ import {
 import { ARRAY, OBJECT } from '../../constants/occurrenceKinds';
 import type { Form } from '../../types/form';
 import { isDeepSame } from '../../utils/values/isDeepSame';
-import { isRecord } from '../../utils/values/isRecord';
 import { isStale } from './isStale';
 import { store } from './store';
 
@@ -34,6 +33,6 @@ export function proposeLayoutFormula(form: Form, id: number): void {
   };
   if (form.kind[id] === ARRAY && isArray(value))
     (state.layoutProposals ??= new Map()).set(id, { kind: SCHEMA_TYPE_ARRAY, value, authority });
-  if (form.kind[id] === OBJECT && isRecord(value))
+  if (form.kind[id] === OBJECT && isPlainObject(value))
     (state.layoutProposals ??= new Map()).set(id, { kind: SCHEMA_TYPE_OBJECT, value, authority });
 }

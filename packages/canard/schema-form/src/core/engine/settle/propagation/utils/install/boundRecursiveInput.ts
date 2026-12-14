@@ -1,12 +1,10 @@
-import { isArray } from '@winglet/common-utils/filter';
+import { isArray, isPlainObject } from '@winglet/common-utils/filter';
+import { getOwnProperty, setDataProperty } from '@winglet/common-utils/object';
 
 import { ARRAY, OBJECT } from '../../constants/occurrenceKinds';
 import { SUPPLIED_RECURSIVE_DEPTH } from '../../constants/suppliedRecursiveDepth';
 import type { Graph } from '../../types/graph';
 import type { ReactionPath } from '../../types/reactionLineage';
-import { isRecord } from '../values/isRecord';
-import { readOwnKey } from '../values/readOwnKey';
-import { setOwnKey } from '../values/setOwnKey';
 import { boundList } from './boundRecursiveInput/utils/boundList';
 
 /** The original input or its admitted prefix, with the first removed relative address. */
@@ -26,16 +24,16 @@ export function boundRecursiveInput(graph: Graph, local: number, depth: number, 
   const region = graph.propertyRegions?.get(local);
   if (region) return boundRecursiveInput(region, 0, depth, value);
   if (graph.kind[local] === ARRAY && isArray(value)) return boundList(boundRecursiveInput, graph, local, depth, value);
-  if (graph.kind[local] !== OBJECT || !isRecord(value)) return { value };
+  if (graph.kind[local] !== OBJECT || !isPlainObject(value)) return { value };
   let bounded: Record<string, unknown> | undefined;
   let refused: ReactionPath | undefined;
   for (const [name, [child]] of graph.childByKey[local]!) {
-    const part = boundRecursiveInput(graph, child, depth + 1, readOwnKey(value, name));
+    const part = boundRecursiveInput(graph, child, depth + 1, getOwnProperty(value, name));
     if (part.refused === undefined) continue;
     refused ??= [name, ...part.refused];
     bounded ??= { ...value };
     if (part.value === undefined) delete bounded[name];
-    else setOwnKey(bounded, name, part.value);
+    else setDataProperty(bounded, name, part.value);
   }
   return { value: bounded ?? value, refused };
 }

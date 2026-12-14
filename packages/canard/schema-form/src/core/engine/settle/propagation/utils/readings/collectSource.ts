@@ -1,12 +1,12 @@
+import { isEmptyObject, isPlainObject } from '@winglet/common-utils/filter';
+import { removeUndefined, setDataProperty } from '@winglet/common-utils/object';
+
+import { COPY_REMOVE_UNDEFINED_OPTIONS } from '../../constants/copyRemoveUndefinedOptions';
 import { ARRAY, VIRTUAL } from '../../constants/occurrenceKinds';
 import type { Form } from '../../types/form';
-import { copyValue } from '../values/copyValue';
-import { isEmptyObject } from '../values/isEmptyObject';
-import { isRecord } from '../values/isRecord';
 import { isExtraKey } from './isExtraKey';
 import { isMisfit } from './isMisfit';
 import { isStoredWhole } from './isStoredWhole';
-import { setOwnKey } from '../values/setOwnKey';
 
 /**
  * Collect the source an instance carries when it moves: its own stored source merged with its descendants'; a leaf or
@@ -24,7 +24,7 @@ export function collectSource(form: Form, id: number, emptyItem?: unknown): unkn
   const at = form.slot[id];
   const kind = form.kind[id];
   if (emptyItem !== undefined && isEmptyItem(form, id)) return emptyItem;
-  if (isStoredWhole(form, id)) return copyValue(form.stored[at]);
+  if (isStoredWhole(form, id)) return removeUndefined(form.stored[at], COPY_REMOVE_UNDEFINED_OPTIONS);
   if (kind === ARRAY) {
     const items = form.items[id]!;
     const out = new Array<unknown>(form.members[id]);
@@ -32,20 +32,20 @@ export function collectSource(form: Form, id: number, emptyItem?: unknown): unkn
     return out;
   }
   const base = form.stored[at];
-  if (base !== undefined && !isRecord(base)) return copyValue(base);
+  if (base !== undefined && !isPlainObject(base)) return removeUndefined(base, COPY_REMOVE_UNDEFINED_OPTIONS);
   const template = form.template[id];
   const byKey = template.childByKey[form.local[id]]!;
   const out: Record<string, unknown> = {};
-  if (isRecord(base))
+  if (isPlainObject(base))
     for (const key of Object.keys(base))
-      if (isExtraKey(byKey, base, key)) setOwnKey(out, key, copyValue(base[key]));
+      if (isExtraKey(byKey, base, key)) setDataProperty(out, key, removeUndefined(base[key], COPY_REMOVE_UNDEFINED_OPTIONS));
   const instanceMap = form.instanceMap[id];
   for (const [name, list] of byKey) {
     if (form.kind[instanceMap[list[0]]] === VIRTUAL) continue;
     let candidateChild = instanceMap[list[0]];
     for (const occurrence of list) if (form.live[instanceMap[occurrence]]) candidateChild = instanceMap[occurrence];
     const sourceValue = collectSource(form, candidateChild, emptyItem);
-    if (sourceValue !== undefined) setOwnKey(out, name, sourceValue);
+    if (sourceValue !== undefined) setDataProperty(out, name, sourceValue);
   }
   return base === undefined && isEmptyObject(out) ? undefined : out;
 }

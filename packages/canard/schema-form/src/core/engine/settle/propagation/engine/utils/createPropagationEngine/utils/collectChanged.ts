@@ -1,7 +1,8 @@
+import { isSameValueZero } from '@winglet/common-utils/lib';
+
 import { ARRAY, FLAG, LEAF, OBJECT, VIRTUAL } from '../../../../constants/occurrenceKinds';
 import type { Form } from '../../../../types/form';
 import { findLiveTwin } from '../../../../utils/selections/findLiveTwin';
-import { isSame } from '../../../../utils/values/isSame';
 
 /**
  * Collect the fields whose reading the last operation may have changed, from the computing part's own lists: the
@@ -22,7 +23,7 @@ export function collectChanged(form: Form): Set<number> {
     const slot = touched[touchedIndex];
     const before = form.sourceBefore[touchedIndex];
     const now = form.stored[slot];
-    if (!isSame(now, before) && isField(form.kind[slot])) seen.add(slot);
+    if (!isSameValueZero(now, before) && isField(form.kind[slot])) seen.add(slot);
   }
   if (!form.graph.contractGates) return seen;
   const readings = new Set<number>();

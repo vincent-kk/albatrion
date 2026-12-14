@@ -1,9 +1,10 @@
+import { isPlainObject } from '@winglet/common-utils/filter';
+
 import { ARRAY, OBJECT } from '../../constants/occurrenceKinds';
 import type { Form } from '../../types/form';
 import { markChanged } from '../cells/markChanged';
 import { setStored } from '../cells/setStored';
 import { setMembers } from '../instances/setMembers';
-import { isRecord } from '../values/isRecord';
 import { setObjectSource } from './setObjectSource';
 
 /**
@@ -30,6 +31,6 @@ export function createContainers(form: Form, id: number) {
     }
     if (form.kind[up] !== OBJECT) return;
     const slot = form.slot[up];
-    if (!isRecord(form.stored[slot])) setObjectSource(form, up, {});
+    if (!isPlainObject(form.stored[slot])) setObjectSource(form, up, {});
   }
 }

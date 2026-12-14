@@ -1,8 +1,9 @@
+import { isPlainObject } from '@winglet/common-utils/filter';
+
 import type { Form } from '../../types/form';
 import { markChanged } from '../cells/markChanged';
 import { acceptsNullContainer } from '../readings/acceptsNullContainer';
 import { setStored } from '../cells/setStored';
-import { isRecord } from '../values/isRecord';
 
 /**
  * Store an object's source and mark it changed when its extras or whole reading change. An accepted non-plain
@@ -27,5 +28,5 @@ export function setObjectSource(form: Form, id: number, value: unknown, hasChang
  * @returns True for a non-plain object other than an array.
  */
 function isOpaqueObject(value: unknown): boolean {
-  return value !== null && typeof value === 'object' && !Array.isArray(value) && !isRecord(value);
+  return value !== null && typeof value === 'object' && !Array.isArray(value) && !isPlainObject(value);
 }

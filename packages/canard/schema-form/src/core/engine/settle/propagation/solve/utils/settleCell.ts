@@ -1,6 +1,5 @@
 import type { Form } from '../../types/form';
 import { enqueueReaders } from '../../utils/queue/enqueueReaders';
-import { isSameFact } from '../../utils/values/isSameFact';
 import { journalWrite } from '../../utils/journal/journalWrite';
 
 /**
@@ -19,7 +18,7 @@ export function settleCell(form: Form, cell: number, rev: number): void {
   if (form.instrument?.positions) form.instrument.positions.cellEvaluations++;
   journalWrite(form, form.verifiedAt, cell, form.verifiedAt[cell]);
   form.verifiedAt[cell] = rev;
-  if (isSameFact(form.solved[cell], value)) return;
+  if (Object.is(form.solved[cell], value)) return;
   journalWrite(form, form.solved, cell, form.solved[cell]);
   journalWrite(form, form.changedAt, cell, form.changedAt[cell]);
   form.solved[cell] = value;

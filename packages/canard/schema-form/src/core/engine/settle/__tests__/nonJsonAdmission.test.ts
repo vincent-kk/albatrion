@@ -1,3 +1,5 @@
+import { runInNewContext } from 'node:vm';
+
 import { expect, it, vi } from 'vitest';
 
 import { getObjectKeys } from '@winglet/common-utils/object';
@@ -370,8 +372,7 @@ it('copies repeated siblings without inspecting ignored or opaque edges', () => 
     undefined,
     { hasConsumer: () => true, report },
   );
-  const opaquePrototype = Object.create(null);
-  const opaque = Object.create(opaquePrototype);
+  const opaque = { [Symbol.toStringTag]: 'Opaque' };
   Object.defineProperty(opaque, 'self', { value: opaque, enumerable: true });
   const value = { a: shared, b: shared, opaque };
   Object.defineProperty(value, 'ignored', { value });
@@ -392,4 +393,17 @@ it('copies repeated siblings without inspecting ignored or opaque edges', () => 
       ([{ code }]) => code === FormWarningCode.NonJsonWholeValue,
     ),
   ).toEqual([]);
+});
+
+it('publishes a copied foreign record and the original tagged leaf', () => {
+  const foreign: unknown = runInNewContext('({ n: 1 })');
+  const tagged = { n: 2, [Symbol.toStringTag]: 'Opaque' };
+  const { root } = createDispatchTree({ type: 'object' });
+  dispatchMount(root, { foreign, tagged });
+  const output: unknown = root.__outputValue__;
+  if (!output || typeof output !== 'object')
+    throw new Error('Expected object data');
+  expect(Reflect.get(output, 'foreign')).toEqual({ n: 1 });
+  expect(Reflect.get(output, 'foreign')).not.toBe(foreign);
+  expect(Reflect.get(output, 'tagged')).toBe(tagged);
 });

@@ -2,7 +2,6 @@ import { GATE } from '../../constants/occurrenceKinds';
 import type { Form } from '../../types/form';
 import { markChanged } from '../../utils/cells/markChanged';
 import { enqueueReaders } from '../../utils/queue/enqueueReaders';
-import { isSameFact } from '../../utils/values/isSameFact';
 import {
   SWEEP_STATUS_EXHAUSTED,
   SWEEP_STATUS_UNCHANGED,
@@ -84,7 +83,7 @@ export function runLoop(form: Form, occurrence: number) {
   publishBoxes(form, boxes, boxBefore, rev);
   for (let idsIndex = 0; idsIndex < ids.length; idsIndex++) {
     const id = ids[idsIndex];
-    if (isSameFact(before[idsIndex], form.solved[id])) continue;
+    if (Object.is(before[idsIndex], form.solved[id])) continue;
     if (form.kind[id] !== GATE) markChanged(form, id);
     if (!exhausted) enqueueReaders(form, id);
   }

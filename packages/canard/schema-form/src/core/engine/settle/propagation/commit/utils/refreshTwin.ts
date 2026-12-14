@@ -1,8 +1,9 @@
+import { isPlainObject } from '@winglet/common-utils/filter';
+
 import { ARRAY, OBJECT } from '../../constants/occurrenceKinds';
 import type { Form } from '../../types/form';
 import { acceptsNullContainer } from '../../utils/readings/acceptsNullContainer';
 import { buildOutput } from '../../utils/readings/buildOutput';
-import { isRecord } from '../../utils/values/isRecord';
 import { needsFullBuild } from './refreshTwin/needsFullBuild';
 import { patchTwin } from './refreshTwin/patchTwin';
 
@@ -30,7 +31,7 @@ export function refreshTwin(
   const twin = form.twin[occurrence];
   if (childOccurrences === null || twin === null || needsFullBuild(form, occurrence, twin, childOccurrences)) {
     const out = buildOutput(form, occurrence, undefined, true);
-    return (form.twin[occurrence] = Array.isArray(out) || isRecord(out) ? out : null);
+    return (form.twin[occurrence] = Array.isArray(out) || isPlainObject(out) ? out : null);
   }
   return patchTwin(form, twin, childOccurrences);
 }
@@ -41,6 +42,6 @@ function keepsTwin(form: Form, occurrence: number): boolean {
   if (stored === null && acceptsNullContainer(form.template[occurrence], form.local[occurrence])) return false;
   if (form.kind[occurrence] === ARRAY) return form.template[occurrence].template[form.local[occurrence]] !== null;
   if (form.kind[occurrence] !== OBJECT) return false;
-  return typeof stored !== 'object' || stored === null || Array.isArray(stored) || isRecord(stored);
+  return typeof stored !== 'object' || stored === null || Array.isArray(stored) || isPlainObject(stored);
 }
 

@@ -1,8 +1,9 @@
+import { isPlainObject } from '@winglet/common-utils/filter';
+
 import { SUPPLIED_RECURSIVE_DEPTH } from '../../constants/suppliedRecursiveDepth';
 import type { Form } from '../../types/form';
 import { listChanged } from '../cells/listChanged';
 import { enqueueReaders } from '../queue/enqueueReaders';
-import { isRecord } from '../values/isRecord';
 import { activate } from './activate';
 import { instantiate } from './instantiate';
 import { switchRegion } from './expandPropertyRegion/switchRegion';
@@ -20,7 +21,7 @@ export function expandPropertyRegion(form: Form, id: number, supplied: unknown):
   const region = template.propertyRegions?.get(form.local[id]);
   if (!region || form.depth[id] >= SUPPLIED_RECURSIVE_DEPTH) return false;
   const parent = form.parent[id];
-  if (!isRecord(supplied) && hasRegionAncestor(form, parent, region)) return false;
+  if (!isPlainObject(supplied) && hasRegionAncestor(form, parent, region)) return false;
   const map = instantiate(form, region, form.instanceMap[parent], parent, form.depth[id], id);
   enqueueReaders(form, id);
   switchRegion(form, id, region, map);

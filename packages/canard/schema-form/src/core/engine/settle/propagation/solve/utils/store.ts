@@ -2,7 +2,6 @@ import { LEAF } from '../../constants/occurrenceKinds';
 import { THREW } from '../../constants/threw';
 import type { Form } from '../../types/form';
 import { setStored } from '../../utils/cells/setStored';
-import { isSameFact } from '../../utils/values/isSameFact';
 import { verify } from './verify';
 import { journalWrite } from '../../utils/journal/journalWrite';
 
@@ -28,5 +27,5 @@ export function store(form: Form, occurrence: number, consumed: unknown[], raw: 
   verify(form, occurrence);
   if (form.kind[occurrence] !== LEAF) return;
   const at = form.slot[occurrence];
-  if (!isSameFact(raw, form.stored[at])) setStored(form, at, raw);
+  if (!Object.is(raw, form.stored[at])) setStored(form, at, raw);
 }

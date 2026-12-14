@@ -1,3 +1,5 @@
+import { RankedIndexHeap } from '@winglet/common-utils/lib';
+
 import type { MountServices } from '../../../types/engineContract/formInput';
 import { EMPTY_LIST } from '../../constants/empty';
 import type { Form } from '../../types/form';
@@ -26,11 +28,12 @@ export function allocateForm(
   instrument?: Instrument,
   guard?: MountServices['guard'],
 ): Form {
+  const rank: number[] = [];
   const form: Form = {
     graph, instrument, guard, markSource: graph.markSource!,
     diagnosticOutputs: undefined, firstSolveCheckpoint: undefined, restoredArrays: undefined,
     recursiveInputRefusal: undefined, injections: undefined, inputReports: undefined, reportSources: undefined,
-    template: [], local: [], instanceMap: [], rank: [], selectionAt: new Array(graph.count),
+    template: [], local: [], instanceMap: [], rank, selectionAt: new Array(graph.count),
     placeChild: graph.placeChild!.slice(), readView: graph.readView!.slice(),
     installValue: graph.installValue!.slice(), readAccepted: graph.readAccepted!.slice(),
     acceptAt: graph.accept.slice(), formulaAt: graph.formula.slice(),
@@ -68,7 +71,7 @@ export function allocateForm(
     protectedSlots: new Set<number>(),
     revision: 0, operation: 0,
     loading: false,
-    heap: [], changed: [], appeared: [],
+    heap: new RankedIndexHeap(rank), changed: [], appeared: [],
     supplied: new Set<number>(),
     buckets: [], childOccurrences: [],
     sourceTouched: [], sourceBefore: [],
@@ -91,8 +94,8 @@ export function allocateForm(
     form.stored[slot] = form.solved[slot] = context?.[name];
   activate(form, graph, map);
   relive(form, 0);
-  form.pending.push(...form.heap);
-  form.heap.length = 0;
+  form.pending.push(...form.heap.toArray());
+  form.heap.clear();
   truncateJournal(form, 0, 0);
   return form;
 }

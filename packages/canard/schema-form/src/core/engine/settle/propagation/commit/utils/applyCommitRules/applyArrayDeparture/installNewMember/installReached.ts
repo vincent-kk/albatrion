@@ -1,4 +1,7 @@
-import { isArray } from '@winglet/common-utils/filter';
+import { isArray, isPlainObject } from '@winglet/common-utils/filter';
+import { getOwnProperty, removeUndefined } from '@winglet/common-utils/object';
+
+import { COPY_REMOVE_UNDEFINED_OPTIONS } from '../../../../../constants/copyRemoveUndefinedOptions';
 import { EMPTY_LIST } from '../../../../../constants/empty';
 import { ARRAY, OBJECT } from '../../../../../constants/occurrenceKinds';
 import type { Form } from '../../../../../types/form';
@@ -7,11 +10,7 @@ import { createItem } from '../../../../../utils/instances/createItem';
 import { installInitial } from '../../../../../utils/instances/installInitial';
 import { setMembers } from '../../../../../utils/instances/setMembers';
 import { readPrefixLength } from '../../../../../utils/readings/readPrefixLength';
-import { copyValue } from '../../../../../utils/values/copyValue';
-import { isRecord } from '../../../../../utils/values/isRecord';
-import { readOwnKey } from '../../../../../utils/values/readOwnKey';
 import { isEligible } from '../../../../../utils/presence/isEligible';
-
 
 type InstallMember = (form: Form, array: number, index: number, portion: unknown, readGate: (id: number) => unknown) => number;
 
@@ -35,12 +34,12 @@ export function installReached(form: Form, id: number, portion: unknown, readGat
   const source = atItem ? portion : unset === true ? undefined
     : template.hasInactiveValue[local] ? template.inactiveValue[local]
     : unset === false ? undefined : portion;
-  setStored(form, form.slot[id], copyValue(source));
+  setStored(form, form.slot[id], removeUndefined(source, COPY_REMOVE_UNDEFINED_OPTIONS));
   if (form.kind[id] === OBJECT) {
     const fields = form.instanceMap[id];
-    const record = isRecord(source) ? source : undefined;
+    const record = isPlainObject(source) ? source : undefined;
     for (const child of template.children[local])
-      installReached(form, fields[child], record && readOwnKey(record, template.key[child]), readGate, false, installMember);
+      installReached(form, fields[child], record && getOwnProperty(record, template.key[child]), readGate, false, installMember);
   } else if (form.kind[id] === ARRAY) {
     const items = form.items[id]!;
     const data = isArray(source) ? source : EMPTY_LIST;

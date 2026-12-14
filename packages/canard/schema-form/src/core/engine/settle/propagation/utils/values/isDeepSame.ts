@@ -1,7 +1,6 @@
-import { hasOwnProperty } from '@winglet/common-utils/lib';
+import { hasOwnProperty, isSameValueZero } from '@winglet/common-utils/lib';
 
 import { isContainer } from './isContainer';
-import { isSame } from './isSame';
 
 /**
  * Tell whether two values are structurally equal (MODEL 63; the product's sameModelValue.ts:22-41): arrays and plain
@@ -10,11 +9,15 @@ import { isSame } from './isSame';
  * sameModelValue.ts:38), so an own key named after an inherited member is not matched by that member.
  * @param left - A value.
  * @param right - The value to compare with.
- * @param same - The leaf comparison: `isSame` for a write's equality (the default), `isSameFact` for staleness.
+ * @param isSame - The leaf comparison: `isSameValueZero` for a write's equality (the default), `Object.is` for staleness.
  * @returns True when the two are structurally equal.
  */
-export function isDeepSame(left: unknown, right: unknown, same: (left: unknown, right: unknown) => boolean = isSame): boolean {
-  if (same(left, right)) return true;
+export function isDeepSame(
+  left: unknown,
+  right: unknown,
+  isSame: (left: unknown, right: unknown) => boolean = isSameValueZero,
+): boolean {
+  if (isSame(left, right)) return true;
   if (
     left === null ||
     right === null ||
@@ -27,7 +30,10 @@ export function isDeepSame(left: unknown, right: unknown, same: (left: unknown, 
   const ka = Object.keys(left);
   if (ka.length !== Object.keys(right).length) return false;
   for (const key of ka)
-    if (!hasOwnProperty(right, key) || !isDeepSame(left[key], right[key], same))
+    if (
+      !hasOwnProperty(right, key) ||
+      !isDeepSame(left[key], right[key], isSame)
+    )
       return false;
   return true;
 }

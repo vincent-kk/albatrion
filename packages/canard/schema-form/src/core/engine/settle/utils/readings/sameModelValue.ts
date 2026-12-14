@@ -1,7 +1,5 @@
-import { isArray } from '@winglet/common-utils/filter';
+import { isArray, isPlainObject } from '@winglet/common-utils/filter';
 import { hasOwnProperty } from '@winglet/common-utils/lib';
-
-import { isPlainValueObject } from './isPlainValueObject';
 
 /**
  * Compare model values by content and opaque values by their identity.
@@ -26,7 +24,7 @@ export function sameModelValue(
           return false;
         pending.push([before[index], after[index]]);
       }
-    } else if (isPlainValueObject(before) && isPlainValueObject(after)) {
+    } else if (isPlainObject(before) && isPlainObject(after)) {
       const keys = Reflect.ownKeys(before);
       const afterKeys = Reflect.ownKeys(after);
       if (
