@@ -1,13 +1,18 @@
 import { useRef } from 'react';
 
-import { useSnapshotValue } from '../useSnapshotValue';
+import { type SnapshotComparator, useSnapshotValue } from '../useSnapshotValue';
 
 /**
- * Creates a stable object reference that only changes when the object's contents actually change through deep comparison.
+ * Reuses the last committed snapshot when the input compares equal.
  *
- * This hook performs deep equality comparison to detect genuine content changes versus
- * reference changes, returning the same object reference when contents are identical.
- * It's essential for breaking the "new object every render" pattern that breaks memoization.
+ * The default comparator is `equals` from `@winglet/common-utils`. A custom
+ * comparator can define equality for the input. An input that is already the
+ * committed snapshot bypasses the comparison.
+ *
+ * @remarks The first comparison that commits captures `omit` and `comparator`
+ * together. Later arguments are ignored. Keep the comparator pure and its
+ * captured values stable. Leave any supplied `Set` unchanged. Suspended or
+ * abandoned renders leave the committed snapshot and policy intact.
  *
  * ### Core Problem it Solves
  * React components often create new objects on every render:
@@ -176,8 +181,9 @@ import { useSnapshotValue } from '../useSnapshotValue';
  *
  * @typeParam Input - The type of the object to snapshot (can be undefined)
  * @param input - The object to create a deep-compared snapshot of
- * @param omit - Properties to exclude from deep comparison (as Set or Array)
- * @returns A stable reference that only changes when object contents actually change
+ * @param omit - Keys passed to the comparator as a Set. The default comparator excludes them.
+ * @param comparator - Pure function returning true to retain the previous snapshot. A custom comparator decides how to apply the supplied keys.
+ * @returns The snapshot for the current render.
  *
  * @see useSnapshotReference - When you need the ref object instead of direct value access
  * @see useRestProperties - For shallow comparison of flat objects (better performance)
@@ -185,7 +191,8 @@ import { useSnapshotValue } from '../useSnapshotValue';
 export const useSnapshot = <Input extends object | undefined>(
   input: Input,
   omit?: Set<keyof Input> | Array<keyof Input>,
+  comparator?: SnapshotComparator<Input>,
 ) => {
   const snapshotRef = useRef(input);
-  return useSnapshotValue(snapshotRef, input, omit);
+  return useSnapshotValue(snapshotRef, input, omit, comparator);
 };

@@ -1,15 +1,14 @@
 import { useRef } from 'react';
 
-import { useSnapshotValue } from '../useSnapshotValue';
+import { type SnapshotComparator, useSnapshotValue } from '../useSnapshotValue';
 
 /**
- * Creates a ref holding a deep-compared snapshot whose `current` changes only when
- * the input's contents actually change.
+ * Creates a stable ref whose `current` holds the last committed snapshot.
  *
  * The ref object itself is referentially stable for the component's entire lifetime,
  * so it can sit in a dependency array without ever invalidating it. `current` is
- * replaced only when the new input differs from the stored snapshot under deep
- * comparison; a fresh reference carrying identical contents is discarded.
+ * replaced when an input that compares unequal commits. The default comparator
+ * is `equals` from `@winglet/common-utils`.
  *
  * ### When to Use vs useSnapshot
  * - **useSnapshotReference**: a stable ref for imperative access — timers, event
@@ -17,15 +16,13 @@ import { useSnapshotValue } from '../useSnapshotValue';
  * - **useSnapshot**: direct value access; the common case
  *
  * ### Comparison Cost
- * The deep comparison runs at most once per distinct `input` reference: repeating a render
- * with the same reference is skipped outright. A caller that rebuilds the object on every
- * render therefore pays one comparison per render, which is inherent to the question being
- * asked; a caller that keeps the reference stable pays nothing after the first.
+ * An input that is already the committed snapshot bypasses the comparison.
  *
  * @remarks Snapshot and comparison caches publish only at commit. Suspended render
  * attempts cannot change imperative readers or the next committed comparison.
- * `omit` is captured on the first committed comparison of a new input reference.
- * Keep it fixed for the component lifetime.
+ * The first committed comparison captures `omit` and `comparator` together.
+ * Later arguments are ignored. Keep the comparator pure and its captured
+ * values stable. Leave any supplied `Set` unchanged.
  *
  * @example
  * ```tsx
@@ -42,8 +39,9 @@ import { useSnapshotValue } from '../useSnapshotValue';
  *
  * @typeParam Input - The type of the object to track (may be `undefined`)
  * @param input - The object to track with deep comparison
- * @param omit - Properties excluded from the comparison, captured once at the first comparison
- * @returns A stable ref whose `current` updates only on real content changes
+ * @param omit - Keys passed to the comparator as a Set. The default comparator excludes them.
+ * @param comparator - Pure function returning true to retain the previous snapshot. A custom comparator decides how to apply the supplied keys.
+ * @returns A stable ref that publishes changed snapshots during commit.
  *
  * @see useSnapshot - Direct value access without the ref wrapper
  * @see useReference - An always-current ref with no comparison
@@ -51,8 +49,9 @@ import { useSnapshotValue } from '../useSnapshotValue';
 export const useSnapshotReference = <Input extends object | undefined>(
   input: Input,
   omit?: Set<keyof Input> | Array<keyof Input>,
+  comparator?: SnapshotComparator<Input>,
 ) => {
   const snapshotRef = useRef(input);
-  useSnapshotValue(snapshotRef, input, omit);
+  useSnapshotValue(snapshotRef, input, omit, comparator);
   return snapshotRef;
 };
