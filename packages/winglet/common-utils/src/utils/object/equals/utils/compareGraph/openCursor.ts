@@ -1,4 +1,9 @@
-import { ARRAY_TAG, ERROR_TAG, MAP_TAG, OBJECT_TAG } from '@/common-utils/constant/typeTag';
+import {
+  ARRAY_TAG,
+  ERROR_TAG,
+  MAP_TAG,
+  OBJECT_TAG,
+} from '@/common-utils/constant/typeTag';
 import { getTypeTag } from '@/common-utils/libs/getTypeTag';
 import { hasOwnProperty } from '@/common-utils/libs/hasOwnProperty';
 import { isPlainObject } from '@/common-utils/utils/filter/isPlainObject';
@@ -8,9 +13,25 @@ import { equalsBuiltin } from '../equalsBuiltin';
 
 /** A position in an array, own-key list, or native map iterator. */
 export type Cursor =
-  | { kind: 'array'; left: unknown[]; right: unknown[]; index: number; length: number }
-  | { kind: 'keys'; left: object; right: object; index: number; keys: PropertyKey[] }
-  | { kind: 'map'; entries: IterableIterator<[unknown, unknown]>; right: Map<unknown, unknown> };
+  | {
+      kind: 'array';
+      left: unknown[];
+      right: unknown[];
+      index: number;
+      length: number;
+    }
+  | {
+      kind: 'keys';
+      left: object;
+      right: object;
+      index: number;
+      keys: PropertyKey[];
+    }
+  | {
+      kind: 'map';
+      entries: IterableIterator<[unknown, unknown]>;
+      right: Map<unknown, unknown>;
+    };
 
 /** Intrinsic Map iterator factory, independent of receiver overrides. */
 const mapEntries = Map.prototype.entries;
@@ -23,7 +44,12 @@ const mapEntries = Map.prototype.entries;
  * @param stable - Whether to use the extended key and view policies.
  * @returns A final verdict or a cursor for the remaining values.
  */
-export function openCursor(left: object, right: object, omits: Set<PropertyKey> | null, stable: boolean): Cursor | boolean {
+export function openCursor(
+  left: object,
+  right: object,
+  omits: Set<PropertyKey> | null,
+  stable: boolean,
+): Cursor | boolean {
   if (Array.isArray(left)) {
     if (!Array.isArray(right) || left.length !== right.length) return false;
     if (
@@ -37,19 +63,24 @@ export function openCursor(left: object, right: object, omits: Set<PropertyKey> 
 
   const tag = getTypeTag(left);
   if (tag !== getTypeTag(right)) return false;
-  let comparedIndexCount = 0;
+  let keys: PropertyKey[];
+  let rightKeys: PropertyKey[];
   if (tag === OBJECT_TAG) {
     if (!isPlainObject(left) || !isPlainObject(right)) return false;
+    keys = stable ? Reflect.ownKeys(left) : Object.keys(left);
+    rightKeys = stable ? Reflect.ownKeys(right) : Object.keys(right);
   } else {
     const state = equalsBuiltin(left, right, tag, stable);
     if (typeof state === 'boolean') return state;
-    if (typeof state === 'number') comparedIndexCount = state;
     if (tag === MAP_TAG)
-      return { kind: 'map', entries: mapEntries.call(left as Map<unknown, unknown>), right: right as Map<unknown, unknown> };
+      return {
+        kind: 'map',
+        entries: mapEntries.call(left as Map<unknown, unknown>),
+        right: right as Map<unknown, unknown>,
+      };
+    keys = readBuiltinKeys(left, tag, stable, state ?? 0);
+    rightKeys = readBuiltinKeys(right, tag, stable, state ?? 0);
   }
-
-  const keys = readKeys(left, tag, stable, comparedIndexCount);
-  const rightKeys = readKeys(right, tag, stable, comparedIndexCount);
   const matchesCount = omits
     ? countRetainedKeys(keys, omits) === countRetainedKeys(rightKeys, omits)
     : keys.length === rightKeys.length;
@@ -64,7 +95,7 @@ export function openCursor(left: object, right: object, omits: Set<PropertyKey> 
  * @param comparedIndexCount - Leading enumerable typed-array indices already compared.
  * @returns Remaining keys, including own Error slots when present.
  */
-function readKeys(
+function readBuiltinKeys(
   value: object,
   tag: string,
   stable: boolean,

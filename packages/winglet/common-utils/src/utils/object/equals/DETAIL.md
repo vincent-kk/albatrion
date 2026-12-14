@@ -7,6 +7,7 @@
 ## API Contracts
 
 - `equals`는 배열 길이와 인덱스 값 및 plain 객체의 own enumerable 문자열 키를 비교한다. 배열의 hole과 명시적 undefined는 같다. `stableEquals`는 인덱스 존재와 비열거·심볼 own 키도 관찰한다.
+- 루트 쌍은 별도로 기억하고 하위 객체 쌍을 만나면 방문 기록을 만든다. 얕은 순환과 형제 간 공유에서도 getter를 다시 읽지 않도록 방문 기록은 비교가 끝날 때까지 유지한다.
 - 두 정책의 커서는 객체 키와 Map 값 등 모든 그래프 간선에서 첫 불일치 뒤의 값을 읽지 않는다. 사용자 getter와 Proxy의 예외는 전파한다.
 - Map의 키와 Set의 구성원은 SameValueZero로 찾고, Map 값은 선택한 정책으로 비교한다. 컬렉션의 override는 내장 상태를 바꾸지 않는다.
 - 일반 비교는 Error의 name·message와 own cause·errors를 관찰한다. 두 슬롯은 열거 여부와 관계없이 읽으며 부재는 own undefined와 다르다. 안정 비교는 own 키 정책으로 stack 및 같은 슬롯을 관찰한다.
