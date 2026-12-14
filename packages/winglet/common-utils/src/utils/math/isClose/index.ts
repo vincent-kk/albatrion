@@ -1,0 +1,1 @@
+export { isClose } from './isClose';

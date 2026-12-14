@@ -1,0 +1,1 @@
+export { cacheMapFactory } from './cacheMapFactory';

@@ -1,0 +1,1 @@
+export { isRegex } from './isRegex';
