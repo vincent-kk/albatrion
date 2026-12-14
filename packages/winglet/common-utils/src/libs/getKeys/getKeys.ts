@@ -1,4 +1,4 @@
-import { hasOwnProperty } from './hasOwnProperty';
+import { hasOwnProperty } from '../hasOwnProperty';
 
 /**
  * Extracts keys from arrays, objects, and other values with enhanced type safety.

@@ -7,13 +7,13 @@
 ## Conventions
 
 - 공개 subpath는 `@winglet/common-utils/lib`(단수)다 — 디렉터리명 `libs`(복수)와 다르다.
-- 각 파일은 상태를 캡슐화한 팩토리(`cacheMapFactory` 등) 또는 순수 프리미티브 함수 중 하나다.
+- 각 하위 fractal은 상태를 캡슐화한 팩토리(`cacheMapFactory` 등) 또는 순수 프리미티브 유틸리티 중 하나다.
 
 ## Boundaries
 
 ### Always do
 
-- 새 유틸리티가 기존 7개 중 어느 것과도 공유할 개념이 없으면 새 파일로 flat하게 추가한다
+- 새 유틸리티가 기존 7개 하위 fractal 중 어느 것과도 공유할 개념이 없으면 독립 하위 fractal 디렉터리로 추가한다
 - 캐시·카운터 팩토리가 반환하는 메서드 시그니처를 바꾸는 변경은 DETAIL.md를 먼저 갱신한다
 
 ### Ask first

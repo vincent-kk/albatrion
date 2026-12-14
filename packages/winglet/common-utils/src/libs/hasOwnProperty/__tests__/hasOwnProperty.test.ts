@@ -1,4 +1,4 @@
-// packages/winglet/common-utils/src/libs/__tests__/hasOwnProperty.test.ts
+// packages/winglet/common-utils/src/libs/hasOwnProperty/__tests__/hasOwnProperty.test.ts
 import { describe, expect, it } from 'vitest';
 
 import { hasOwnProperty } from '../hasOwnProperty';
