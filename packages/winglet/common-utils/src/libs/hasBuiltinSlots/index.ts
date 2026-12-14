@@ -1,0 +1,1 @@
+export { hasBuiltinSlots } from './hasBuiltinSlots';
