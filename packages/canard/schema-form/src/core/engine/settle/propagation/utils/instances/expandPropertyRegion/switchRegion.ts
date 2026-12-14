@@ -1,3 +1,5 @@
+import { RankedIndexHeap } from '@winglet/common-utils/lib';
+
 import type { Form } from '../../../types/form';
 import type { Graph } from '../../../types/graph';
 import { journalWrite } from '../../journal/journalWrite';
@@ -25,5 +27,14 @@ export function switchRegion(form: Form, id: number, region: Graph, map: number[
   form.template[id] = region;
   form.local[id] = 0;
   form.instanceMap[id] = map;
-  form.rank[id] = region.rank[0];
+  const rank = region.rank[0];
+  const queuedOccurrences =
+    form.rank[id] !== rank && form.queuedAt[id] === form.revision
+      ? form.heap.toArray()
+      : undefined;
+  const shouldRebuildHeap = queuedOccurrences?.includes(id) === true;
+  if (shouldRebuildHeap) form.heap.clear();
+  form.rank[id] = rank;
+  if (shouldRebuildHeap)
+    form.heap = new RankedIndexHeap(form.rank, queuedOccurrences);
 }

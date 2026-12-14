@@ -82,7 +82,7 @@ export interface FormLevelState {
   /** Load scope (MODEL line 391): a derived field with a supplied initial value holds it. Kind: operation scratch. */
   loading: boolean;
   /** The queue: occurrences ordered by rank. Kind: operation scratch. */
-  readonly heap: RankedIndexHeap;
+  heap: RankedIndexHeap;
   /** Occurrences listed for the commit's rebuild and notification. Kind: operation scratch. */
   readonly changed: number[];
   /** Appeared fields whose declarations can supply a default. Kind: operation scratch. */
