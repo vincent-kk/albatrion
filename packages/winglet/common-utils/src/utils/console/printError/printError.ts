@@ -1,6 +1,6 @@
-import { createConsoleArguments } from './utils/createConsoleArguments';
+import { createConsoleArguments } from '../createConsoleArguments';
 
-import type { PrintConsoleOptions } from './type';
+import type { PrintConsoleOptions } from '../type';
 
 /**
  * Print an error message to the console
