@@ -15,7 +15,10 @@ it('keeps one construction site for each identifier lineage', () => {
   for (const file of sourceFiles(root)) {
     const source = readFileSync(file, 'utf8');
     for (const line of source.split('\n')) {
-      if (/(?:formId|scope)\s*\+\s*['"]:['"]|\$\{(?:formId|scope)\}:/.test(line)) base.push(relative(root, file));
+      const constructions = line.match(
+        /\b(?:formId|scope)\s*\+\s*(?:['"]:['"]|COLON_DELIMITER\b)|\$\{(?:formId|scope)\}:|\$\{(?:formId|scope)\}\$\{COLON_DELIMITER\}/g,
+      );
+      constructions?.forEach(() => base.push(relative(root, file)));
       if (/['"]~(?:input|label)['"]/.test(line)) derived.push(relative(root, file));
     }
   }

@@ -93,12 +93,12 @@ Each `push()` delivers its own events, so a loop of N pushes notifies subscriber
 
 ```typescript
 // ❌ notifies 100 times
-for (let i = 0; i < 100; i++) arrayNode.push(createItem(i));
+for (let index = 0; index < 100; index++) arrayNode.push(createItem(index));
 
 // ✅ notifies once per affected node
 formRef.current
   ?.findNode('/items')
-  ?.setValue(Array.from({ length: 100 }, (_, i) => createItem(i)));
+  ?.setValue(Array.from({ length: 100 }, (_, index) => createItem(index)));
 ```
 
 A parent `Overwrite`, functional updater or `SetValueOption.Merge` preserves retained sources for children already inactive under `controls.active` or an unselected `oneOf` arm. The updater receives the current value without those children or live siblings whose sources fail acceptance. Spreading that value keeps any undeclared keys it contains. A whole write that omits a live sibling clears its unread source, and a whole write that omits an undeclared key removes it. A merge preserves both when the patch omits them.
@@ -124,10 +124,10 @@ A custom array `FieldInput` renders children through `ChildFields` — omitting 
 const ArrayInput: FC<FieldInputProps<any[]>> = ({ node, ChildFields }) => (
   <div>
     <button onClick={() => (node as ArrayNode).push()}>Add</button>
-    {ChildFields.map((Child, i) => (
-      <div key={i}>
+    {ChildFields.map((Child, index) => (
+      <div key={index}>
         <Child />
-        <button onClick={() => (node as ArrayNode).remove(i)}>Remove</button>
+        <button onClick={() => (node as ArrayNode).remove(index)}>Remove</button>
       </div>
     ))}
   </div>

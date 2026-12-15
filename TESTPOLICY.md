@@ -12,6 +12,8 @@ A group word immediately before `.test` sets a file's group wherever it lives. A
 | workload | `name.workload.test.ts(x)` | A form of 64 to 256 fields, a case that spends up to a limit, a sweep that replays the whole operation history of at least 100 generated seeds against the reference step, or recursive reference growth through its first refusal. |
 | scaling | `name.scaling.test.ts(x)` | A form of more than 256 fields or a scenario that runs over several widths to measure its trend. |
 
+`workload` and `scaling` files get 120 seconds per test in every Vitest project so suite load does not cut short the slow cases. Unmarked files keep their project defaults of 5 seconds for Node and jsdom and 15 seconds for the Storybook browser. The shorter behavior limit exposes cases that have grown slow enough to move to a marked file.
+
 Behavior runs after each edit and stays fast. Workload and scaling cost more and run at fixed points. A value checked only in a slow group is checked too rarely, so behavior keeps every function and every correct value. A cheap refusal on a small form belongs in behavior when it shows the boundary without spending the budget to get there.
 
 ## Placing a new test

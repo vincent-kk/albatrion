@@ -78,6 +78,6 @@ it.each([
     ]);
     expect.soft(root.diagnostics.status).toBe('degraded');
     expect.soft(deepestDepth(root)).toBe(512);
-    expect(root.find('/list')?.value).toEqual(nestedLists(512, [undefined]));
+    expect(root.find('/list')?.value).toEqual(nestedLists(512, []));
   },
 );

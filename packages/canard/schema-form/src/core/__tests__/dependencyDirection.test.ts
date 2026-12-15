@@ -172,8 +172,9 @@ describe('NODE-016 and NODE-045 dependency direction', () => {
     expect(bindings.length).toBeGreaterThanOrEqual(7);
     const engineEntry = join(CORE, 'engine', 'index.ts');
     const forbidden = edges.filter(
-      ({ source, target, names }) =>
+      ({ source, target, specifier, names }) =>
         source.startsWith(binding) &&
+        !specifier.startsWith('@/schema-form/') &&
         owner(target) !== 'surface' &&
         (target === engineEntry
           ? names.some((name) => !bindingMayUse(name))

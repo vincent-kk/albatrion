@@ -58,8 +58,8 @@ A의 다섯 항목을 Orca 작업자로 한 번에 하나씩, 번호 순서대�
 | 1 | 테스트 구동 규칙(Work 1) | astra 계획, sol 적용 | `H1`, `H1b`, `H1c` | 끝남(`e6eb2b102`) |
 | 1a | `28C-03` 진단과 문맥 수리 | hydrogen | `H3`, `H3b` | 끝남(`8629a33b8`). `yarn test:engine` 종료 코드 0 |
 | 1b | 속도 측정 도구(Work 3의 도구) | astra 설계, sol 구현 | `H2`, `H2b` | 끝남(`27765cc31`). 임시 측정 한 번(`d4c2b10ca`) |
-| 2 | 분기점: 전체 실행과 기대 실패 목록 확정(Work 2) | sol | `briefs/H4-branch-point-codex-sol.md` · `H4-BRANCH-POINT.md` | 끝남. 전체 대조는 미등록 실패 5건으로 빨강(아래) |
-| 3 | 정식 속도 기준선(Work 3) | sol(속도 도구를 만든 작업자를 이어 씀) | `H2b`의 후속 | 대기 |
+| 2 | 분기점: 전체 실행과 기대 실패 목록 확정(Work 2) | sol | `briefs/H4-branch-point-codex-sol.md` · `H4-BRANCH-POINT.md` | 끝남(`ac95af62c`). 미등록 실패 5건은 `H5-BRANCH-POINT-CLOSED.md`에서 닫혀 전체 대조와 `yarn test:engine`이 종료 코드 0 |
+| 3 | 정식 속도 기준선(Work 3) | sol(속도 도구를 만든 작업자를 이어 씀) | `briefs/H2c-speed-baseline.md` · `H2b-SPEED-BUILD.md`의 Formal baseline, `speed-summaries/` | 끝남(`dedbd894d`) |
 | 4 | 판정 기준을 결정에 맞추기(Work 4) | hydrogen | 미작성 | 대기 |
 | 5 | 이 단계 소유의 실패 395행(Work 5) | astra가 가르고 sol이 적용 | 미작성 | 대기 |
 | 6 | 걷어낼 것(Work 7) | sol | 미작성 | 대기 |

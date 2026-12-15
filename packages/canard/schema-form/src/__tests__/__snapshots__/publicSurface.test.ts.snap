@@ -71,7 +71,7 @@ InferJSONSchema	type	RolledInferJSONSchema<Value, Options>
 InferValueType	type	InferValueType<T>
 InjectToHandler	type	InjectToHandler<Value, ParentValue, RootValue, Context>
 InputRendererProps	type	InputRendererProps
-JSONPointer	value+type	{ readonly Root: ""; readonly Fragment: "#"; readonly Separator: "/"; readonly Parent: ".."; readonly Current: "."; readonly Wildcard: "*"; readonly Index: "*"; readonly Context: "@"; }
+JSONPointer	value+type	{ readonly Root: ""; readonly Fragment: "#"; readonly Separator: "/"; readonly Parent: ".."; readonly Current: "."; readonly Wildcard: "*"; readonly Context: "@"; }
 JSONSchema	type	JSONSchema<Options>
 LabelRendererProps	type	LabelRendererProps
 NonNullableArraySchema	type	Roll<NonNullableArraySchema<Options>>

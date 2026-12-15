@@ -52,6 +52,7 @@ export default defineConfig({
   },
   test: {
     globals: true,
+    setupFiles: ['./vitest.groupTimeout.setup.ts'],
     projects: [
       {
         extends: true,
