@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 export const packagePath = 'packages/canard/schema-form';
 /** Resolve the checkout from this file independently of the caller's cwd. */
 export const repository = fileURLToPath(
-  new URL('../../../../../', import.meta.url),
+  new URL('../../../../../../', import.meta.url),
 );
 /** Keep extracted checkouts, caches, and unpublished records outside the repository. */
 export const cache = resolve(homedir(), 'Library/Caches/albatrion-speed/v1');

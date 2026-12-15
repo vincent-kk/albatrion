@@ -20,7 +20,7 @@ export function assertCleanInputs() {
       '--untracked-files=all',
       '--',
       '.',
-      ':(exclude)' + packagePath + '/bench/speed/**',
+      ':(exclude)' + packagePath + '/tools/benchmarks/speed/**',
       ':(exclude,glob)' +
         packagePath +
         '/agents-workflow/steps/*/records/speed-summaries/**',

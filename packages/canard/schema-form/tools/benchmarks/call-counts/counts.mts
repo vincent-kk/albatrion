@@ -6,12 +6,12 @@ import { fileURLToPath as localPath } from 'node:url';
 import { writeFileSync } from 'node:fs';
 import { Session } from 'node:inspector/promises';
 
-const PKG = localPath(new URL('../../../../..', import.meta.url));
-const P = localPath(new URL('../..', import.meta.url));
+const PKG = localPath(new URL('../../..', import.meta.url));
+const P = localPath(new URL('../../step-engine/core-m1', import.meta.url));
 const { scenarios } = await import(`${PKG}/src/core/engine/__tests__/scale-table/fixtures/scenarios/scenarios.ts`);
-Object.assign(scenarios, (await import(localPath(new URL('../../costScenarios.mts', import.meta.url)))).costScenarios);
+Object.assign(scenarios, (await import(localPath(new URL('../../step-engine/core-m1/costScenarios.mts', import.meta.url)))).costScenarios);
 // Payment 2, unit AH: the array verb scenarios (`arr-<verb>-m<m>-s<F0>`).
-Object.assign(scenarios, (await import(localPath(new URL('../../../harness/arrayScenarios.mts', import.meta.url)))).arrayScenarios);
+Object.assign(scenarios, (await import(localPath(new URL('../../step-engine/harness/arrayScenarios.mts', import.meta.url)))).arrayScenarios);
 const { prepareScenario } = await import(`${PKG}/src/core/engine/__tests__/scale-table/fixtures/scenarios/prepareScenario.ts`);
 const [scenario, sizesText, out, variant, enginePath] = process.argv.slice(2);
 // Optional fourth argument: `uncached` (the probe variant that compiles the schema on every create) or `source`: the
@@ -19,7 +19,7 @@ const [scenario, sizesText, out, variant, enginePath] = process.argv.slice(2);
 // (engine, publisher, entries; the symlinked core-m1/propagation resolves there) and in the product publish functions.
 const probeEngine = variant === 'source' ? (await import(`${P}/../harness/nativeSourceArm.mts`)).nativeSourceArm('core').engine
   : (await import(enginePath ?? `${P}/engine.ts`))[variant === 'uncached' ? 'probeEngineUncached' : 'probeEngine'];
-const counted = (url: string) => url.includes('/core-m1/') || url.startsWith(new URL('../../../settle/', import.meta.url).href) || url.includes('/src/core/engine/settle/publish/');
+const counted = (url: string) => url.includes('/core-m1/') || url.startsWith(new URL('../../step-engine/settle/', import.meta.url).href) || url.includes('/src/core/engine/settle/publish/');
 const session = new Session();
 session.connect();
 await session.post('Profiler.enable');
