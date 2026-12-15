@@ -16,6 +16,7 @@ import {
   scheduleFieldNodeRevealDrop,
   settleFieldNodeValidation,
 } from '../../../validation';
+import { FEEDBACK_LIMIT } from '../../constants/feedbackLimit';
 import { rebuildRootExternalErrors } from '../entry/utils/rebuildRootExternalErrors';
 import { bundleChainErrors } from '../report/bundleChainErrors';
 import { collectChainRecords } from '../report/collectChainRecords';
@@ -138,10 +139,10 @@ export const exitFieldNodeChain = <Self extends FieldNodeRecord<Self>>(
       runtime.chainOccurrences = occurrences;
     }
     if (changed && runtime.onChange) {
-      if ((runtime.onChangeBudget ?? 0) >= 25) {
+      if ((runtime.onChangeBudget ?? 0) >= FEEDBACK_LIMIT) {
         const error = new SchemaFormError(
           FormErrorCode.FeedbackLimitExceeded,
-          'onChange nesting exceeded 25 callbacks',
+          `onChange nesting exceeded ${FEEDBACK_LIMIT} callbacks`,
         );
         captureChainError(resolveFieldNodeChainRoot(root).runtime, error);
       } else {

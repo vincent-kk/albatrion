@@ -6,6 +6,7 @@ import { FormErrorCode, SchemaFormError } from '../../../../../errors';
 import { FieldNodeRevisionLedger } from '../../../record';
 import type { FieldNodeDelivery, FieldNodeRecord } from '../../../record';
 import { settleFieldNodeValidation } from '../../../validation';
+import { FEEDBACK_LIMIT } from '../../constants/feedbackLimit';
 import { rebuildRootExternalErrors } from '../entry/utils/rebuildRootExternalErrors';
 import { finishQueuedErrors } from '../report/finishQueuedErrors';
 import { captureChainError } from './captureChainError';
@@ -89,7 +90,7 @@ export const flushQueuedEvents = <Self extends FieldNodeRecord<Self>>(
       }
       if (runtime.queuedNonSettleEvents?.size) {
         waves += 1;
-        if (waves > 25) {
+        if (waves > FEEDBACK_LIMIT) {
           for (const node of runtime.queuedNonSettleEvents)
             node.__pendingNonSettleDelivery__ = undefined;
           runtime.queuedNonSettleEvents = undefined;
@@ -98,7 +99,7 @@ export const flushQueuedEvents = <Self extends FieldNodeRecord<Self>>(
               runtime,
               new SchemaFormError(
                 FormErrorCode.FeedbackLimitExceeded,
-                'Non-settlement feedback exceeded 25 waves',
+                `Non-settlement feedback exceeded ${FEEDBACK_LIMIT} waves`,
               ),
             );
           budgetReported = true;

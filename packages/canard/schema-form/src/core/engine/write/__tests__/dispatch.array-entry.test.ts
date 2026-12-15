@@ -67,7 +67,7 @@ describe('array entry integration', () => {
     dispatchSetValue(root, [1, 2]);
     const commit = runtime.commitNumber;
     runtime.entryDepth = 1;
-    runtime.feedbackBudget = 25;
+    runtime.feedbackBudget = 32;
     runtime.currentListener = () => {};
     expect(dispatchPush(root, 3)).toBe(2);
     expect(dispatchPop(root)).toBeUndefined();
@@ -294,7 +294,7 @@ describe('array entry integration', () => {
     expect(root.__value__).toEqual([1, 9, 2]);
     const commit = runtime.commitNumber;
     runtime.entryDepth = 1;
-    runtime.feedbackBudget = 25;
+    runtime.feedbackBudget = 32;
     runtime.currentListener = () => {};
     expect(dispatchInsert(root, 0, 7)).toBe(3);
     expect(runtime.commitNumber).toBe(commit);

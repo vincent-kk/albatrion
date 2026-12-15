@@ -187,7 +187,7 @@ describe('selfcheck-v5 notification ports', () => {
     expect(refreshed).toEqual(['/a']);
   });
 
-  it('selfcheck-v5.mjs:765 EVENT-020 ends feedback after 25 waves', () => {
+  it('selfcheck-v5.mjs:765 EVENT-020 ends feedback after 32 waves', () => {
     const { root, leaf } = nestedTree();
     let feedback = 0;
     leaf.subscribe(() => {
@@ -198,8 +198,8 @@ describe('selfcheck-v5 notification ports', () => {
         code: 'SCHEMA_FORM_ERROR.FEEDBACK_LIMIT_EXCEEDED',
       }),
     );
-    expect(feedback).toBe(26);
-    expect(leaf.value).toBe('p24');
+    expect(feedback).toBe(33);
+    expect(leaf.value).toBe('p31');
     expect(root.diagnostics.status).toBe('stable');
   });
 });

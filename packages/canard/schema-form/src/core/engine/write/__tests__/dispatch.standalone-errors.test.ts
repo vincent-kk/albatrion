@@ -285,7 +285,7 @@ describe('standalone wave failures', () => {
     });
   });
 
-  it('EVENT-034 ERROR-023 records the 26th onChange failure once', () => {
+  it('EVENT-034 ERROR-023 records the 33rd onChange failure once', () => {
     const report = vi.fn();
     const { root, runtime } = createDispatchTree(
       { type: 'number' },

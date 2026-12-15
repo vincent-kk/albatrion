@@ -435,7 +435,7 @@ The edge compares the published readings at the first and last public boundary o
 
 Compare the live identity as well as the path: record listeners observe departure and entry for distinct endpoint instances at one address, and value and output listeners compare their respective endpoint readings.
 
-Listeners read published states only. A listener's write starts a new settlement after the commit, inside the same chain. When feedback finishes, the edge compares the initial and final root output and, if it changed, delivers one `onChange` and requests validation in the configured mode. Feedback is bounded by 25 waves and `onChange` nesting by 25 calls, independently of the budget inside a settlement. Explicit validation, closing the delivery boundary, callback scheduling, payload packing and diagnostic transport are outside the settlement.
+Listeners read published states only. A listener's write starts a new settlement after the commit, inside the same chain. When feedback finishes, the edge compares the initial and final root output and, if it changed, delivers one `onChange` and requests validation in the configured mode. Feedback is bounded by 32 waves and `onChange` nesting by 32 calls, independently of the budget inside a settlement. Explicit validation, closing the delivery boundary, callback scheduling, payload packing and diagnostic transport are outside the settlement.
 
 At publication, a terminal field whose object source changed during this operation reports `NON_JSON_WHOLE_VALUE` in development if that source holds non-JSON data, with no report on an equal write or unchanged source and no memory of previous reports.
 

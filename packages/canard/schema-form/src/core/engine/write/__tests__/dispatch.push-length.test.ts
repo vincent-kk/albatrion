@@ -17,7 +17,7 @@ describe('push returns the array length after the call', () => {
     );
     const calls: { returned: unknown; length: number }[] = [];
     subscribeFieldNode(root, () => {
-      if (calls.length >= 30) return;
+      if (calls.length >= 40) return;
       const before = root.__itemCount__;
       calls.push({ returned: dispatchPush(root, 0), length: before });
     });

@@ -29,10 +29,10 @@ describe('dispatcher budgets', () => {
     let deliveries = 0;
     subscribeFieldNode(root, () => {
       deliveries += 1;
-      if (deliveries <= 26) dispatchSetValue(root, deliveries);
+      if (deliveries <= 33) dispatchSetValue(root, deliveries);
     });
     expect(() => dispatchSetValue(root, 0)).toThrow();
-    expect(root.__outputValue__).toBeGreaterThanOrEqual(25);
+    expect(root.__outputValue__).toBeGreaterThanOrEqual(32);
     expect(runtime.diagnostics.status).toBe('stable');
   });
 
@@ -50,28 +50,28 @@ describe('dispatcher budgets', () => {
     expect(observed.length).toBe(feedbackCalls);
   });
 
-  it('EVENT-008 refuses the 26th feedback write without notifying and accepts the next caller write', () => {
+  it('EVENT-008 refuses the 33rd feedback write without notifying and accepts the next caller write', () => {
     const { root, runtime } = createDispatchTree({ type: 'string' });
     const observed: unknown[] = [];
     let feedbackCalls = 0;
     let feedbackEnabled = true;
     subscribeFieldNode(root, () => {
       observed.push(root.__outputValue__);
-      if (feedbackEnabled && feedbackCalls < 26)
+      if (feedbackEnabled && feedbackCalls < 33)
         dispatchSetValue(root, `p${feedbackCalls++}`);
     });
 
     expect(() => dispatchSetValue(root, 'go')).toThrow();
-    expect(feedbackCalls).toBe(26);
-    expect(root.__outputValue__).toBe('p24');
-    expect(observed).toHaveLength(26);
-    expect(observed.at(-1)).toBe('p24');
+    expect(feedbackCalls).toBe(33);
+    expect(root.__outputValue__).toBe('p31');
+    expect(observed).toHaveLength(33);
+    expect(observed.at(-1)).toBe('p31');
     expect(runtime.entryDepth).toBe(0);
 
     feedbackEnabled = false;
     dispatchSetValue(root, 'caller');
     expect(root.__outputValue__).toBe('caller');
-    expect(observed).toHaveLength(27);
+    expect(observed).toHaveLength(34);
     expect(runtime.entryDepth).toBe(0);
   });
 
@@ -82,7 +82,7 @@ describe('dispatcher budgets', () => {
     const observed: unknown[] = [];
     subscribeFieldNode(root, () => {
       observed.push(root.__outputValue__);
-      if (feedbackCalls < 25) dispatchSetValue(root, `p${feedbackCalls++}`);
+      if (feedbackCalls < 32) dispatchSetValue(root, `p${feedbackCalls++}`);
       else
         dispatchBatch(root, () => {
           batchRan = true;
@@ -92,8 +92,8 @@ describe('dispatcher budgets', () => {
 
     expect(() => dispatchSetValue(root, 'go')).toThrow();
     expect(batchRan).toBe(false);
-    expect(root.__outputValue__).toBe('p24');
-    expect(observed).toHaveLength(26);
+    expect(root.__outputValue__).toBe('p31');
+    expect(observed).toHaveLength(33);
     expect(runtime.entryDepth).toBe(0);
     expect(runtime.batchDepth ?? 0).toBe(0);
   });
@@ -108,7 +108,7 @@ describe('dispatcher budgets', () => {
     subscribeFieldNode(root, (event) => {
       observed.push(event.type);
       if (!(event.type & FieldNodeEventType.UpdateValue)) return;
-      if (feedbackCalls < 25) {
+      if (feedbackCalls < 32) {
         dispatchSetValue(root, `p${feedbackCalls++}`);
         return;
       }
@@ -124,13 +124,32 @@ describe('dispatcher budgets', () => {
     expect(root.__state__[FieldNodeState.Touched]).toBe(true);
     expect(root.__state__[FieldNodeState.Edited]).toBeUndefined();
     expect(runtime.nodeErrors?.get(root)).toBe(issues);
-    expect(observed).toHaveLength(26);
+    expect(observed).toHaveLength(33);
     expect(readFieldNodeRevision(root, FieldNodeEventType.UpdateState)).toBe(1);
     expect(readFieldNodeRevision(root, FieldNodeEventType.UpdateError)).toBe(1);
     expect(readFieldNodeRevision(root, FieldNodeEventType.RequestFocus)).toBe(
       0,
     );
     expect(runtime.entryDepth).toBe(0);
+  });
+
+  it('EVENT-020 ends standalone state feedback after 32 waves', () => {
+    const { root } = createDispatchTree({ type: 'string' });
+    let deliveries = 0;
+    subscribeFieldNode(root, (event) => {
+      if (!(event.type & FieldNodeEventType.UpdateState)) return;
+      deliveries += 1;
+      if (deliveries < 40)
+        dispatchSetState(root, {
+          [FieldNodeState.Touched]: deliveries % 2 === 0,
+        });
+    });
+    expect(() =>
+      dispatchSetState(root, { [FieldNodeState.Touched]: true }),
+    ).toThrowError(
+      expect.objectContaining({ code: FormErrorCode.FeedbackLimitExceeded }),
+    );
+    expect(deliveries).toBe(32);
   });
 
   it('EVENT-034 limits onChange nesting while retaining the last commit', () => {
@@ -141,8 +160,8 @@ describe('dispatcher budgets', () => {
       dispatchSetValue(root, changes);
     };
     expect(() => dispatchSetValue(root, 0)).toThrow();
-    expect(changes).toBe(25);
-    expect(root.__outputValue__).toBe(25);
+    expect(changes).toBe(32);
+    expect(root.__outputValue__).toBe(32);
   });
 
   it('CONTROLS-079 refuses a callback write without starting nested feedback', () => {
