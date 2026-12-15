@@ -18,7 +18,7 @@ export function attachEngineBinding<Self extends FieldNodeRecord<Self>>(
   const runtime = root.runtime;
   const engine = createPropagationEngine(describeBlueprint(runtime.blueprint), {
     initialData: runtime.loadSnapshot,
-    context: runtime.context,
+    readContext: () => runtime.context,
     guard: buildGuard(runtime.blueprint, runtime.validator),
   });
   if ('unsupported' in engine)

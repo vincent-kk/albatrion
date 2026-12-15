@@ -1,7 +1,10 @@
 import { expect, it, vi } from 'vitest';
 
 import { createDispatchTree } from '../../__tests__/fixtures/createDispatchTree';
+import { createTestTree } from '../../__tests__/fixtures/createTestTree';
+import { FieldNodeWriteKind, WriteOption } from '../../types/value';
 import { dispatchMount, dispatchSetValue } from '../../write';
+import { settleFieldNodeValue } from '../entries';
 import { readFormState } from './fixtures/readFormState';
 
 it('passes the local value to an updater and drops an equal published write', () => {
@@ -105,4 +108,26 @@ it('handler public writes are refused on the public value entry', () => {
       schemaPath: '#/properties/source/controls/injectTo',
     }),
   );
+});
+
+it('allocates the form with the runtime context current at a first value write', () => {
+  const { root } = createTestTree({
+    type: 'object',
+    properties: {
+      flag: {
+        type: 'boolean',
+        controls: { readOnly: '@.locked === true' },
+      },
+    },
+  });
+  const assigned = { locked: true };
+  root.runtime.context = assigned;
+  settleFieldNodeValue(
+    root,
+    { flag: true },
+    WriteOption.Overwrite,
+    FieldNodeWriteKind.CallerReplace,
+  );
+  expect(root.runtime.context).toBe(assigned);
+  expect(root.__childrenByName__?.flag?.isReadOnly).toBe(true);
 });

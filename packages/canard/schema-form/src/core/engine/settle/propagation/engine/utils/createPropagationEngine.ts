@@ -69,7 +69,7 @@ export function createPropagationEngine(
     sourcePairs: [],
     assembled: [],
     staleSources: new Set(),
-    context: services.context,
+    context: undefined,
     interactions: new Map(),
     childLayouts:
       compiled.graph.contractGates || compiled.graph.hasSourceDependentLayout
@@ -105,16 +105,21 @@ export function createPropagationEngine(
       // (the class of the `unsupported` refusal; the engine declares no class for a caller's contract break).
       if (operation.kind === OPERATION_KIND_RESET && !state.form?.operation)
         throw new Error('reset: no form state');
-      // A first operation that is not a load runs on the state before the first operation, whose load data is the
-      // configured snapshot, copied once as a load copies it (product attachRecordSettlement.ts:20-22); a first load mounts.
-      if (!state.form && operation.kind !== OPERATION_KIND_LOAD) {
-        state.form = allocateForm(
-          state.compiled.graph,
-          { [$.Context]: state.context },
-          undefined,
-          state.guard,
-        );
-        state.form.loadData = copyLoadData(services.initialData);
+      // A first operation allocates the form with the runtime's current context and configured load data (product
+      // attachRecordSettlement.ts:20-22); a first load mounts through `mountForm`, any other kind allocates here.
+      if (!state.form) {
+        state.context = services.readContext
+          ? services.readContext()
+          : services.context;
+        if (operation.kind !== OPERATION_KIND_LOAD) {
+          state.form = allocateForm(
+            state.compiled.graph,
+            { [$.Context]: state.context },
+            undefined,
+            state.guard,
+          );
+          state.form.loadData = copyLoadData(services.initialData);
+        }
       }
       if (state.form?.firstSolveCheckpoint) restoreRecursiveCheckpoint(state);
       const target =

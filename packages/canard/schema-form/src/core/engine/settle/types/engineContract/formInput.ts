@@ -31,8 +31,10 @@ export interface FormInput {
 export interface MountServices {
   /** Initial data, already copied. */
   readonly initialData: unknown;
-  /** Initial form context. */
-  readonly context: unknown;
+  /** Initial form context when `readContext` is not supplied. */
+  readonly context?: unknown;
+  /** Read the runtime's current context once when the form is allocated. */
+  readContext?(): unknown;
   /**
    * Decide a validator-backed condition. A throw is reported as a guard failure.
    * @param gate - A gate whose condition is `guarded`
