@@ -28,7 +28,7 @@ GB8의 조합 지원과 체크포인트 사례를 이어받습니다. 재귀 경
 
 ## 결정이 필요한 사항
 
-실제 폼에 소비자가 관찰하는 차이가 있을 때 Vincent에게 결정을 요청합니다. 이 단계에서 체크포인트에 도달하면 [순환 예산 초과 장면](../../behavior/OPEN-QUESTIONS.md#what-survives-a-loop-budget-error)을 사용합니다.
+실제 폼에 소비자가 관찰하는 차이가 있을 때 Vincent에게 결정을 요청합니다. 이 단계에서 체크포인트에 도달하면 [순환 예산 초과 장면](../../behavior/DECISIONS.md#what-survives-a-loop-budget-error)을 사용합니다.
 
 <a id="inputs"></a>
 
