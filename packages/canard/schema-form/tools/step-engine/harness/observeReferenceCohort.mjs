@@ -14,7 +14,7 @@ registerHooks({
     const result = next(url, context);
     if (url !== frontier && url !== defaults && url !== injections) return result;
     const source = typeof result.source === 'string' ? result.source : Buffer.from(result.source).toString();
-    const rejection = /if\s*\(\s*['"]refused['"]\s*in\s+admission\s*\)\s*\{/g;
+    const rejection = /if\s*\(\s*ADMISSION_REFUSED_KEY\s+in\s+admission\s*\)\s*\{/g;
     if ([...source.matchAll(rejection)].length !== 1) throw new Error('Expected the one refused layer exit');
     const observed = source.replace(rejection, '$& globalThis[Symbol.for("referenceCohortRefusal")]?.(admission.refused, form);');
     if (url === injections) return { ...result, source: observed };
