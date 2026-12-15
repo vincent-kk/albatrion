@@ -1,10 +1,12 @@
 // CLI entry: show changes in measurements sharing the same pinned denominator and protocol.
+import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 import { parseArgs } from 'node:util';
 
 import { readJson } from './io.mjs';
 import { validateRecord } from './validate.mjs';
+import { parseSummary } from './writeSummary.mjs';
 
 /** Compare the union of keys without dividing incompatible or invalid observations. */
 export function compareRecords(previous, next) {
@@ -74,10 +76,16 @@ if (
   const { values } = parseArgs({
     options: { old: { type: 'string' }, new: { type: 'string' } },
   });
-  const old = readJson(values.old);
-  const next = readJson(values.new);
-  const isOldValid = validateRecord(old);
-  const isNewValid = validateRecord(next);
+  const summaries = values.old.endsWith('.tsv');
+  if (summaries !== values.new.endsWith('.tsv'))
+    throw new Error('Compare two summaries or two raw records');
+  const read = summaries
+    ? (path) => parseSummary(readFileSync(path, 'utf8'))
+    : readJson;
+  const old = read(values.old);
+  const next = read(values.new);
+  const isOldValid = summaries ? old.isValid : validateRecord(old);
+  const isNewValid = summaries ? next.isValid : validateRecord(next);
   const rows = compareRecords(old, next);
   for (const row of rows) console.log(JSON.stringify(row));
   const disqualifiers = new Set([

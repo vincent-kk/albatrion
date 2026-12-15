@@ -4,29 +4,33 @@ import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
 import { arch, cpus, platform, release, totalmem } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, join } from 'node:path';
 import { setTimeout } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
+import { assertCleanInputs, readEvidence } from './buildEvidence.mjs';
 import { describeCell, selectCells } from './catalog.mjs';
 import { digest, readJson } from './io.mjs';
-import { cache, repository } from './paths.mjs';
+import { cache, packagePath, repository } from './paths.mjs';
 import { protocol } from './protocol.mjs';
 import { measureCell } from './sampling.mjs';
 import { controlPasses } from './summarize.mjs';
 import { countResults, summarizeControls } from './validate.mjs';
 import { readArtifact } from './verifyArtifact.mjs';
 import { writeRecord } from './writeRecord.mjs';
+import { writeSummary } from './writeSummary.mjs';
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
   options: {
     arms: { type: 'string' },
+    candidate: { type: 'string' },
     cell: { type: 'string', multiple: true },
     diagnostic: { type: 'boolean' },
     provisional: { type: 'string' },
     evidence: { type: 'string' },
+    'evidence-commit': { type: 'string' },
     output: { type: 'string' },
     'output-directory': { type: 'string' },
     step: { type: 'string', default: '00-floor' },
@@ -35,31 +39,24 @@ const { values, positionals } = parseArgs({
 const mode = positionals[0] ?? 'focus';
 assert.ok(positionals.length <= 1);
 assert.ok(!(values.output && values['output-directory']));
+assert.match(values.step, /^\d{2}-[a-z0-9-]+$/);
 const requested = values.cell ?? [];
 const selected = selectCells(mode, requested);
 const startedUtc = new Date().toISOString();
 const git = (...args) =>
   execFileSync('git', args, { cwd: repository }).toString().trimEnd();
 const head = git('rev-parse', '--verify', 'HEAD^{commit}');
+const candidate = values.candidate ?? head;
+assert.match(candidate, /^[a-f0-9]{40}$/);
+if (candidate !== head) git('merge-base', '--is-ancestor', candidate, head);
 let evidence = null;
 if (values.provisional) {
   assert.equal(mode, 'standard', 'A provisional sweep uses standard mode');
   assert.ok(!values.diagnostic && !values.evidence);
 }
 if (!values.diagnostic && !values.provisional && mode !== 'focus') {
-  assert.equal(
-    git('status', '--porcelain', '--untracked-files=normal'),
-    '',
-    'Formal measurement requires a clean checkout',
-  );
-  assert.ok(values.evidence, 'Formal measurement requires Work 2 evidence');
-  const path = resolve(values.evidence);
-  const bytes = readFileSync(path);
-  assert.ok(
-    bytes.includes(Buffer.from(head)),
-    'Work 2 evidence must identify the measured commit',
-  );
-  evidence = { path, hash: digest(bytes), commit: head };
+  assertCleanInputs();
+  evidence = readEvidence(values.evidence, candidate, values['evidence-commit']);
 }
 
 const manifest = values.arms ?? join(cache, 'arms.json');
@@ -69,7 +66,7 @@ if (!values.arms)
     [
       fileURLToPath(new URL('./prepare.mjs', import.meta.url)),
       '--candidate',
-      head,
+      candidate,
       ...(!evidence ? ['--diagnostic'] : []),
     ],
     { stdio: 'inherit' },
@@ -91,7 +88,7 @@ const arms = Object.fromEntries(
 );
 assert.equal(arms.base.input.commit, protocol.references.base[1]);
 const commit = arms.candidate.input.commit;
-if (!values.diagnostic) assert.equal(commit, head);
+if (!values.diagnostic || values.candidate) assert.equal(commit, candidate);
 assert.equal(arms.base.ajvVersion, arms.candidate.ajvVersion);
 if (arms.base.input.commit !== arms.candidate.input.commit)
   assert.notEqual(
@@ -222,8 +219,33 @@ const name =
   '-' +
   runId +
   '.json';
-const path = values.output ?? join(values['output-directory'] ?? join(cache, 'records'), name);
+const root = join(repository, packagePath);
+const path =
+  values.output ??
+  join(
+    values['output-directory'] ?? join(root, 'tools/step-engine/out/speed'),
+    name,
+  );
+const summaryName =
+  endedUtc.replace(/[:.]/g, '-') +
+  '-' +
+  commit.slice(0, 12) +
+  '-' +
+  mode +
+  '.tsv';
+const summaryPath = join(dirname(path), summaryName);
+const retainedPath = evidence
+  ? join(
+      root,
+      'agents-workflow/steps',
+      values.step,
+      'records/speed-summaries',
+      summaryName,
+    )
+  : null;
 writeRecord(path, record);
+writeSummary(summaryPath, record);
+if (retainedPath) writeSummary(retainedPath, record);
 console.log(
   JSON.stringify({
     wallMs,
@@ -232,6 +254,8 @@ console.log(
     totals,
     isValid,
     path,
+    summaryPath,
+    retainedPath,
   }),
 );
 if (!isValid) process.exitCode = 1;

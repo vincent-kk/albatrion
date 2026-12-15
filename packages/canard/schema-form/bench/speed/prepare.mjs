@@ -13,6 +13,7 @@ import {
 import { delimiter, dirname, join } from 'node:path';
 import { parseArgs } from 'node:util';
 
+import { assertCleanInputs } from './buildEvidence.mjs';
 import { digest } from './io.mjs';
 import { cache, repository } from './paths.mjs';
 import { protocol } from './protocol.mjs';
@@ -181,12 +182,7 @@ const { values } = parseArgs({
   },
 });
 assert.equal(values.reference, 'base');
-if (!values.diagnostic)
-  assert.equal(
-    git('status', '--porcelain', '--untracked-files=normal'),
-    '',
-    'A formal candidate requires a clean checkout',
-  );
+if (!values.diagnostic) assertCleanInputs();
 mkdirSync(cache, { recursive: true });
 const [baseRef, baseCommit] = protocol.references.base;
 const arms = {
