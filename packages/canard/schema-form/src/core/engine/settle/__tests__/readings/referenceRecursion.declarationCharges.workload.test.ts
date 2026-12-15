@@ -1,6 +1,6 @@
 import { vi } from 'vitest';
 
-import '../../../__tests__/step-reference/referenceTemplates.limits.test';
+import '../../../__tests__/step-reference/referenceTemplates.declarationCharges.workload.test';
 
 vi.mock('../../../__tests__/step-reference/step', async (importOriginal) => {
   const { compareStep } = await import('./reference/compareStep');

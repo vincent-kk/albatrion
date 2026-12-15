@@ -23,13 +23,16 @@ yarn build             # Build ESM/CJS bundles, verify build flags, generate dec
 yarn build:types       # Type declarations only
 yarn build:hashes      # Regenerate only the docs/agents/** hash manifest
 yarn test              # Vitest tests, every group
-yarn test:behavior     # One test group: behavior, workload, scaling or limits
+yarn test:engine      # Unmarked engine unit tests with expected-failure checking
+yarn test:behavior    # Unmarked files, including Storybook
+yarn test:workload    # Workload files
+yarn test:scaling     # Scaling files
 yarn workspace @canard/schema-form test --run --project render # All React 19 render tests
 yarn lint              # ESLint
 yarn storybook         # Storybook dev (port 6006)
 ```
 
-Test files are grouped by purpose in their file names (`name.workload.test.ts`, `name.scaling.test.ts`, `name.limits.test.ts`; no group word is behavior). Where a new test goes and which group runs when is in the repository's [`TESTPOLICY.md`](../../../TESTPOLICY.md).
+Test files are grouped by purpose in their file names (`name.workload.test.ts`, `name.scaling.test.ts`; no group word is behavior). Where a new test goes and which group runs when is in the repository's [`TESTPOLICY.md`](../../../TESTPOLICY.md).
 
 Coverage requires a provider package such as `@vitest/coverage-v8`, which is not installed.
 

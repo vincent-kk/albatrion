@@ -2,17 +2,10 @@ import { expect, it } from 'vitest';
 
 import { copyState } from './copyState';
 import { JSON_VALUE_TYPES } from './fixtures/jsonValueTypes';
-import { generateForm } from './generateForm';
+import { wholeState } from './fixtures/stateReplay.setup';
 import { play } from './play';
-import { selectGeneratedSeeds } from './selectGeneratedSeeds';
 import { step } from './step';
-import type {
-  HandlerContext,
-  Operation,
-  Schema,
-  State,
-  Switches,
-} from './types';
+import type { HandlerContext, Operation, Schema } from './types';
 
 it('replays both discriminator transitions at each batch prefix', () => {
   const field = {
@@ -372,86 +365,6 @@ it('switches a host fragment in both directions and leaves the snapshot unchange
   const edited = step(schema, opened.state, { path: '/p/0', value: 'changed' });
   const reset = step(schema, edited.state, { kind: 'reset', path: '/p/0' });
   expect(reset.readings.get('/p/0')?.value).toBe('B');
-});
-
-/**
- * Read the whole state, including the last readings retained for failure recovery.
- * @param schema - Ordered declarations and their options.
- * @param switches - Execution policy supplied by the caller.
- * @param state - Effective persistent input to the next operation.
- * @returns Observable whole state before the next operation.
- */
-function wholeState(schema: Schema, switches: Switches, state: State) {
-  return {
-    schema,
-    switches,
-    context: state.failedReadings
-      ? {
-          requested: state.context,
-          committed: state.committedCallbacks?.context,
-        }
-      : state.context,
-    load: state.loadSnapshot,
-    arrayOrigins: state.arrayOrigins,
-    sources: state.sources,
-    memory: { ...state.memory, failedReadings: state.failedReadings },
-    commit: state.committed,
-    callbackSchemas: state.committedCallbacks?.schemas,
-    nextInstance: state.nextInstance,
-  };
-}
-
-it.each([
-  0, 25, 50, 75, 100, 125, 150, 175, 200, 225, 250, 275, 300, 325, 350, 375,
-])('replays equal whole states for forms beginning at %i', (start) => {
-  const seeds = selectGeneratedSeeds(
-    start,
-    Math.min(start + 25, 380),
-    (seed) => [
-      ...generateForm(seed).features,
-      seed % 2 === 1
-        ? 'undecided gates start live'
-        : 'undecided gates start inactive',
-    ],
-  );
-  for (const seed of seeds) {
-    const { schema, operations } = generateForm(seed);
-    const otherSchema = { type: 'object', ...schema };
-    const switches = { undecidedDirectStartsLive: seed % 2 === 1 };
-    const otherSwitches = { ...switches };
-    let left: State | undefined;
-    let right = step(
-      otherSchema,
-      undefined,
-      {
-        kind: 'load',
-        value: {},
-        context: { prior: seed + 1 },
-      },
-      otherSwitches,
-    ).state;
-    for (const [index, { operation }] of operations.entries()) {
-      const message = 'form ' + seed + ', operation ' + index;
-      if (left)
-        expect(wholeState(schema, switches, left), message).toEqual(
-          wholeState(otherSchema, otherSwitches, right),
-        );
-      const input =
-        'kind' in operation && operation.kind === 'load'
-          ? { ...operation, context: { epoch: seed } }
-          : operation;
-      const result = step(schema, left, input, switches);
-      const replay = step(
-        otherSchema,
-        structuredClone(right),
-        structuredClone(input),
-        otherSwitches,
-      );
-      expect(replay, message).toEqual(result);
-      left = result.state;
-      right = replay.state;
-    }
-  }
 });
 
 it('equal current values and sources still reset to their respective last loads', () => {

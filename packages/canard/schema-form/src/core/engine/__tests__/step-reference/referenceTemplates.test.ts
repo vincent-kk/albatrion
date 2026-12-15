@@ -1,8 +1,6 @@
 import { expect, it } from 'vitest';
 
 import { play } from './play';
-import { catalogue } from './scene-comparison/catalogue';
-import { classifyScene } from './scene-comparison/classifyScene';
 
 it('keeps dependency reads local to each occurrence of an aliased definition', () => {
   const schema = {
@@ -53,15 +51,4 @@ it('reuses a recursive declaration while materializing the supplied depth', () =
     next: { value: 2, next: { value: 0 } },
   });
   expect(result.readings.get('/next/next/next')?.isLive).toBe(false);
-});
-
-it('bounds recursive shape growth through one inherited default declaration', () => {
-  const entry = catalogue.find(
-    ({ line }) => line === 'budget/recursive-default-expansion-exhausts-budget',
-  );
-  if (!entry) throw new Error('Missing recursive defaults scene');
-  expect(classifyScene(entry, 'sequential').comparison.readings).toMatchObject({
-    budget: 'default',
-    thrown: ['load default'],
-  });
 });
