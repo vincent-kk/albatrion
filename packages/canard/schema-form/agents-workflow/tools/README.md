@@ -56,6 +56,8 @@
 
 ## 경과 시간
 
+다른 작업 없이 현재 커밋과 재구축 전 고정 태그의 엔진 번들을 비교합니다. 작업 중에는 `yarn workspace @canard/schema-form bench:speed:focus --cell leaf-write=256`을 실행합니다. 같은 명령의 스크립트 이름을 `bench:speed:standard` 또는 `bench:speed:full`로 바꾸면 64·256·1,024 또는 64·256·1,024·4,096 너비를 검사합니다. 정식 기록에는 깨끗한 커밋에서 완료한 Work 2의 근거를 `--evidence <file>`로 넘깁니다. 후보·기준은 커밋에서 아카이브해 외부 캐시에서 빌드하며, 실행 결과의 경로가 마지막 줄에 나옵니다. 두 기록은 패키지에서 `node bench/speed/compare.mjs --old <record> --new <record>`로 대조합니다.
+
 다른 작업 없이 번들끼리 비교합니다. 과거 `zsh "$C/harness/h2h.sh" label`은 배열 도입 전 번들의 고정 자료와 18개 항목을 대조했습니다. `scenario=size`로 항목을 고를 수 있습니다. 짝별 시간, 비율, 1.10 판정과 항목별 JSON 및 로그를 남깁니다. 최종 세 번은 합계 11분입니다. 항목 안에서 두 비교군이 프로세스를 공유하므로 준비 순서의 영향 가능성이 있으며 확인은 남았습니다. 재구축 전 기준 비교는 태그에서 빌드한 번들과 `rund.sh` 또는 교대 실행 벤치마크를 사용합니다. [속도 단계](../steps/05-speed/README.md)
 
 <a id="quality"></a>
