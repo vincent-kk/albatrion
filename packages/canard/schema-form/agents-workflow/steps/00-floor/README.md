@@ -17,9 +17,9 @@
 
 - 작업 가지는 `v2/step-00-baseline`입니다. 적용 커밋 일곱 개(`8929574d1` 위)와 풀 리퀘스트 764(`46f578f52`) 위에 있습니다. 커밋과 작업자 규칙은 [진행 기록](records/A-PROGRESS.md)에 있습니다.
 - 엔진은 `src/core/engine/settle/` 아래에 있고, 점화식v1의 계산부(`settle/solve`, `operation`, `react`, `commit`)는 지워졌습니다. 받지 못하는 폼은 폼을 만들 때 `JSONSchemaError`(코드 `UnknownJsonSchema`, `details.refusal`에 거부 이름)를 던집니다.
-- 실행으로 확인한 것: `standingChecks.sh --without-baselines` 40개 전부 통과(`7f0d3a678`). `yarn test:engine`은 엔진 unit behavior 903개 파일과 6,039개 사례를 실행합니다. 기대 실패 대조에서 `28C-03` 한 건이 미등록 실패입니다. [적용 기록](records/H1c-APPLY.md)
-- 옮긴 뒤의 최종 상태에서 돌리지 않은 것: 패키지 전체 테스트, 장면 판정(옮길 때의 값은 장면 2,146개와 끝점 7,512개에서 차이 0, 거부 400 / 11 / 4), `build`와 `build:verify:types`, 속도.
-- 기대 실패 목록(`tools/step-engine/lists/failing-tests.tsv`)은 3,579행입니다. 거부 이름이 붙은 미구현이 3,118행(`REFUSED` 2,665, `REFUSED-INDIRECT` 453), 이 단계 소유가 395행, 적용 전부터 실패하던 `BASELINE`이 66행(단계 06)입니다. 한 번의 실행 기록이고 그 뒤 코드가 바뀌었으므로 2번에서 다시 확정합니다.
+- 실행으로 확인한 것([닫힌 분기점](records/H5-BRANCH-POINT-CLOSED.md)): 다섯 프로젝트의 전체 실행을 기대 실패 목록과 대조하면 양쪽 방향 모두 차이가 없고(`check-failing-set` 종료 코드 0), `yarn test:engine`도 종료 코드 0입니다. `standingChecks.sh --without-baselines` 40개 통과, 장면 판정은 장면 2,146개와 끝점 7,512개에서 차이 0(거부 400 / 11 / 4), `build`와 `build:verify:types`, 린트, 타입 검사 통과입니다. 목록 밖의 실패는 깨뜨린 것이고, 목록에 있던 사례의 통과는 되살아난 것입니다.
+- 속도 기준선은 기준엔진 대비로 측정되어 있습니다. [측정 기록](records/H2b-SPEED-BUILD.md)과 `records/speed-summaries/`.
+- 기대 실패 목록(`tools/step-engine/lists/failing-tests.tsv`)은 3,500행입니다. 거부 이름이 붙은 미구현이 3,086행(`REFUSED` 2,651, `REFUSED-INDIRECT` 435)이고 단계별로 01이 1,154행, 02가 395행, 03이 1,537행입니다. 이 단계 소유가 386행, 적용 전부터 실패하던 `BASELINE`이 28행(단계 06)입니다.
 
 ## Work (위에서부터)
 
@@ -61,12 +61,12 @@
 
 ### 4. 판정 기준을 결정에 맞추기
 
-- 결정이 남긴 수정: `engineDiagnostics.scaling.test.tsx`의 기대값 8개를 `[]`로 고치고 두 목록을 고칩니다.
-- 참조 인터프리터 두 곳을 고칩니다. 정지된 루트의 초기화(실패 중에는 루트가 없는 상태를 게시)와 순환에 다시 들어온 구성원의 시작값(호출자가 쓴 값에서 시작)입니다. 둘 다 장면을 `step-reference`의 테스트로 먼저 써서 지금의 답으로 실패하는 것을 본 뒤 고치고, `step-reference` 전체와 장면 판정을 다시 돌립니다. 첫째의 후보 위치는 `settleInput.ts`의 실패 분기와 `settleInput/publishSuspendedReadings.ts`이고, "초기화 대상이 살아 있는가"를 마지막 완료 Solve로 판단하는 부분은 그대로 둡니다. 둘째는 `cyc-open/REPORT.md`의 축소 사례 두 개와 `quote`/`heldPrice` 장면을 쓰고 연산 90 사례를 따로 확인합니다.
-- 모델 문서에 문장 셋을 보탭니다. 재사용한 순환의 예산 이월, 재시작 뒤 완료한 순회가 없을 때, 순환 구성원의 시작값입니다.
-- [결정 목록](../../behavior/DECISIONS.md)을 원문 `archive/task/decisions.md`와 한 줄씩 대조합니다. 옮기며 결정이 뭉개진 곳이 한 건 발견된 적이 있습니다. 서로 다른 줄은 Vincent에게 묻습니다.
+- 끝난 것: `engineDiagnostics.scaling.test.tsx`의 기대값 8개는 결정대로 `[]`이고 두 목록도 맞춰져 있습니다.
+- 이 단계에서 하지 않는 것(Vincent): 모델 문서는 이 단계에서 고치지 않습니다. 참조 인터프리터의 두 수리(정지된 루트의 초기화, 순환에 다시 들어온 구성원의 시작값)는 모델 문장과 함께 가야 하므로 같이 미룹니다. 그때까지 참조 인터프리터는 이 두 곳에서 [결정](../../behavior/DECISIONS.md)과 다릅니다. 엔진은 두 장면의 폼을 아직 받지 않으므로(`gate` 거부) 지금 비교에 걸리는 테스트는 없습니다.
+- 미룬 작업의 상태: 수리와 장면 테스트, 모델 문구 초안은 로컬 가지 `wip/step-00-judge-outstanding-invalidations`에 보관되어 있고 받아들여지지 않았습니다. 경과와 근거는 [H6-JUDGE.md](records/H6-JUDGE.md), 모델에서 찾은 빈틈과 독립 검토의 판정은 [H7-MODEL-REVIEW.md](records/H7-MODEL-REVIEW.md)에 있습니다. 모델은 Vincent가 따로 봅니다.
+- 남은 것: [결정 목록](../../behavior/DECISIONS.md)을 원문 `archive/task/decisions.md`와 한 줄씩 대조합니다. 옮기며 결정이 뭉개진 곳이 한 건 발견된 적이 있습니다. 서로 다른 줄은 Vincent에게 묻습니다.
 
-### 5. 이 단계 소유의 실패 395행
+### 5. 이 단계 소유의 실패 386행
 
 전부 옮기지 않고 먼저 가릅니다.
 
@@ -74,9 +74,7 @@
 |---|---|---|
 | `OBSERVATION` | 284 | 점화식v1의 내부 표식과 계측을 읽던 테스트입니다. 공개 값을 확인하는 것은 공개 진입점으로 다시 쓰고, 연산량을 단언하는 것은 탐침으로 남기며, 지워진 내부만 읽던 것은 무엇을 잃는지 적고 지웁니다. 표본을 읽어 비율을 먼저 봅니다. |
 | `DECIDED` | 95 | 정해진 동작 변경입니다. `tools/step-engine/judge-lists/decided-changes.tsv`의 줄에 맞춰 기대값을 고칩니다. |
-| `DEFECT` | 8 | 4번의 기대값 8개입니다. |
 | `STRUCTURE` | 7 | 없어진 옛 폴더 경로를 여는 테스트입니다. 지금 구조로 고칩니다. |
-| `TIMEOUT` | 1 | 부하 없이 다시 돌려 확인합니다. |
 
 ### 6. 구조와 이름 (Vincent)
 
@@ -97,6 +95,7 @@
 
 ## 다른 단계로 넘기는 것
 
+- 01: 참조 인터프리터의 두 수리와 그에 딸린 모델 문장. 엔진이 조건이 걸린 루트와 순환 재진입을 받기 시작하는 단계이므로, 그 전에 모델에 대한 Vincent의 판단이 필요합니다. [H7-MODEL-REVIEW.md](records/H7-MODEL-REVIEW.md)가 짚은 것: 첫 계산이 실패한 연산의 전체 쓰기 무효화가 사라지는 것, 상태 목록에 이전 성공 시점의 문맥이 없는 것, 커밋 없는 실패의 전달 규칙, 실패 뒤 같은 값 쓰기의 판정 기준, 그리고 참조 인터프리터의 결함 셋(실패 뒤 전체 로드가 기준을 비움, 하위 초기화가 키를 미리 지움, 실패한 삽입 뒤 참조 쓰기의 대상).
 - 05: 비교 기준 묶음(`STEP_ENGINE_BR9`)이 필요한 상시 검사 셋(`retiredInstructions`, `retiredInstructionsWide`, `perFieldVisitors`)과 속도의 세부 분석. 그 묶음은 지금 `src/`에 없는 실험 코드를 포함합니다.
 - 06: changeset, 소비자 문서, 모델 문서와 모듈 문서와 패키지 `CLAUDE.md`가 점화식v2 단독 상태를 말하는지의 확인, `BASELINE` 66행.
 - 01~06 단계 문서는 이 단계의 결정 전에 쓰였습니다. 각 단계를 시작할 때 다시 봅니다.
