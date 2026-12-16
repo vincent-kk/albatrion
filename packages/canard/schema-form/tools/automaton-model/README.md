@@ -1,5 +1,7 @@
 # Automaton model
 
+**This model is frozen and will be removed.** The mathematical model is made in [wave-recurrence-model](../../../../../../wave-recurrence-model/README-ko_kr.md), which starts over and imports nothing from here. Until its removal this one serves only to look for counterexamples.
+
 The definition of the settlement engine, written so that it can be computed and proved. Every rule is to follow from the axioms or be a named policy that does not break them. Until it covers the whole engine, the engine keeps citing [MODEL.md](../../src/core/engine/assets/MODEL.md).
 
 - [AXIOMS-ko_kr.md](AXIOMS-ko_kr.md) holds the hypotheses, the policies chosen beside them and what has been built on them.
