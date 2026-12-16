@@ -9,7 +9,7 @@ const { createTestValidator } = await import(core + '/__tests__/fixtures/createT
 const validator = createTestValidator();
 const widths = [64, 256, 1024];
 const counts: Record<number, number[]> = {};
-const settle = new URL('../settle/', import.meta.url).href;
+const settle = new URL('../../../src/core/engine/settle/', import.meta.url).href;
 const coverage = new Session();
 coverage.connect();
 await coverage.post('Profiler.enable');
@@ -50,7 +50,7 @@ for (const flips of [4, 64]) {
     await coverage.post('Profiler.takePreciseCoverage');
     root.find('/tag').setValue('else');
     const { result } = await coverage.post('Profiler.takePreciseCoverage');
-    row.push(result.filter(({ url }) => url.startsWith(settle) || url.includes('/src/core/engine/settle/publish/') || !url)
+    row.push(result.filter(({ url }) => url.startsWith(settle) || !url)
       .flatMap(({ functions }) => functions).reduce((sum, fn) => sum + fn.ranges[0].count, 0));
     assert.equal(root.children.length, width + 1);
     assert.notEqual(root.find('/x0'), former);

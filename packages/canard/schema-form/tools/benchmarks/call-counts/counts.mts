@@ -15,11 +15,11 @@ Object.assign(scenarios, (await import(localPath(new URL('../../step-engine/harn
 const { prepareScenario } = await import(`${PKG}/src/core/engine/__tests__/scale-table/fixtures/scenarios/prepareScenario.ts`);
 const [scenario, sizesText, out, variant, enginePath] = process.argv.slice(2);
 // Optional fourth argument: `uncached` (the probe variant that compiles the schema on every create) or `source`: the
-// product source through the register hook (harness/register-direct.mjs: the contract path), counted in pay-1b/settle
-// (engine, publisher, entries; the symlinked core-m1/propagation resolves there) and in the product publish functions.
+// product source through the register hook (harness/register-direct.mjs: the contract path), counted in
+// `src/core/engine/settle`.
 const probeEngine = variant === 'source' ? (await import(`${P}/../harness/nativeSourceArm.mts`)).nativeSourceArm('core').engine
   : (await import(enginePath ?? `${P}/engine.ts`))[variant === 'uncached' ? 'probeEngineUncached' : 'probeEngine'];
-const counted = (url: string) => url.includes('/core-m1/') || url.startsWith(new URL('../../step-engine/settle/', import.meta.url).href) || url.includes('/src/core/engine/settle/publish/');
+const counted = (url: string) => url.includes('/core-m1/') || url.includes('/src/core/engine/settle/');
 const session = new Session();
 session.connect();
 await session.post('Profiler.enable');
