@@ -15,15 +15,7 @@ import {
   NODE_PROPERTY_HAS_UNION_LAYOUT_CHILDREN,
   NODE_PROPERTY_STRATEGY_CAPABILITY,
 } from '@/schema-form/core/engine/processes/compile/buildNodes/constants/nodeProperties';
-import {
-  DECLARATION_CONTEXT_CONJUNCTION,
-  DECLARATION_CONTEXT_DECLARATION,
-  DECLARATION_ROLE_DECLARATION,
-  DECLARATION_SCOPE_FRAGMENT,
-  DECLARATION_SCOPE_NODE,
-} from '@/schema-form/core/engine/foundations/constants/declaration';
 
-import { getHostDerived } from '../../../foundations/utils/cache/derivedRecords';
 import { readNodeType } from '../../../foundations/utils/nodeIdentity/readNodeType';
 import {
   mergeSchemaContributions,
@@ -42,10 +34,11 @@ import { collectDeclarations } from './utils/declarations/collectDeclarations';
 import { hasUnionChildren } from './utils/nodeTypes/hasUnionChildren';
 import { installDeclarationRows } from './utils/nodeTypes/installDeclarationRows';
 import { readStrategyCapability } from './utils/nodeTypes/readStrategyCapability';
-import { recordStrategyVote } from './utils/nodeTypes/recordStrategyVote';
 import { resolveNodeTypes } from './utils/nodeTypes/resolveNodeTypes';
 import { validateIntrinsicTerminalOptions } from './utils/nodeTypes/validateIntrinsicTerminalOptions';
 import { getTemplateKey } from './utils/references/getTemplateKey';
+import { ownDeclarations } from './utils/declarations/ownDeclarations';
+import { retainDefaultSchema } from './utils/declarations/retainDefaultSchema';
 
 /** A terminal union can still store an opaque object or array. */
 function hasOpaqueUnion(node: MutableNode): boolean {
@@ -91,37 +84,13 @@ export const buildNodes = (
     const { kind, schemaType, isNullable } = readNodeType(group.allowed);
     const bindUnionChildren =
       kind === NODE_TYPE_UNION && hasUnionChildren(group.allowed, group.declarations);
-    const ownedDeclarations = new Array<PropertyDeclaration>(
-      group.declarations.length,
-    );
-    const conjunctions = [];
-    for (let item = 0; item < group.declarations.length; item++) {
-      const declaration = group.declarations[item];
-      recordStrategyVote(context, declaration, group.allowed);
-      const owned =
-        declaration.scope === DECLARATION_SCOPE_FRAGMENT &&
-        declaration.context === DECLARATION_CONTEXT_DECLARATION &&
-        kind !== SCHEMA_TYPE_OBJECT &&
+    const { ownedDeclarations, conjunctions } = ownDeclarations(
+      context,
+      group,
+      kind !== SCHEMA_TYPE_OBJECT &&
         kind !== SCHEMA_TYPE_ARRAY &&
-        !bindUnionChildren
-          ? {
-              ...declaration,
-              gates: [...declaration.gates],
-              order: [...declaration.order],
-              isValidationOnly: true,
-            }
-          : declaration;
-      if (process.env.NODE_ENV !== 'production') {
-        Object.freeze(declaration);
-        if (owned !== declaration) {
-          Object.freeze(owned.order);
-          Object.freeze(owned.gates);
-          Object.freeze(owned);
-        }
-      }
-      ownedDeclarations[item] = owned;
-      if (owned.context === DECLARATION_CONTEXT_CONJUNCTION) conjunctions.push(owned);
-    }
+        !bindUnionChildren,
+    );
     validateIntrinsicTerminalOptions(
       context,
       kind,
@@ -171,29 +140,7 @@ export const buildNodes = (
         collect: context.options.collect,
       },
     );
-    if (
-      ownedDeclarations.length === 1 &&
-      ownedDeclarations[0].gates.length === 0 &&
-      !node.isNullable &&
-      context.options.isAtomic === undefined &&
-      context.options.collect === undefined
-    ) {
-      const declaration = ownedDeclarations[0];
-      const schema = declaration.schema;
-      if (
-        declaration.context === DECLARATION_CONTEXT_CONJUNCTION &&
-        declaration.role === DECLARATION_ROLE_DECLARATION &&
-        declaration.scope === DECLARATION_SCOPE_NODE &&
-        !declaration.isValidationOnly &&
-        (typeof schema === 'boolean' ||
-          (schema.nullable === undefined &&
-            schema.pattern === undefined &&
-            !isArray(schema.type)))
-      )
-        getHostDerived<'defaultEffectiveSchema', typeof effective>(
-          node,
-        ).defaultEffectiveSchema = effective;
-    }
+    retainDefaultSchema(context, node, effective);
     nodes.push(node);
   }
   context.templates.set(key, nodes);

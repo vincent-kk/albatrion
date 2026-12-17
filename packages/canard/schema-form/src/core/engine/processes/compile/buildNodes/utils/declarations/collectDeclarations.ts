@@ -1,48 +1,28 @@
 import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
 import { isArray } from '@winglet/common-utils/filter';
 
-import {
-  appendSegment,
-  readFormattedPointerSegment,
-} from '@/schema-form/helpers/jsonPointer';
-import { EMPTY_STRING } from '@/schema-form/constants/textDelimiters';
-import { GATE_KIND_IF } from '@/schema-form/core/constants/gateKind';
-import {
-  EVIDENCE_KEY_IS_DECLARED_IN_FRAGMENT,
-  EVIDENCE_KEY_OWN_TYPES,
-} from '@/schema-form/core/engine/foundations/constants/declarationEvidence';
+import { appendSegment } from '@/schema-form/helpers/jsonPointer';
 import { CONTROL_KEY } from '@/schema-form/core/engine/foundations/constants/controlKey';
 import {
-  DECLARATION_CONTEXT_CONJUNCTION,
   DECLARATION_CONTEXT_DECLARATION,
-  DECLARATION_ROLE_DECLARATION,
   DECLARATION_ROLE_OVERLAY,
-  DECLARATION_SCOPE_FRAGMENT,
-  DECLARATION_SCOPE_NODE,
 } from '@/schema-form/core/engine/foundations/constants/declaration';
 import { SCHEMA_GROUP } from '@/schema-form/core/engine/foundations/constants/schemaGroup';
 import {
   SCHEMA_KEYWORD_ALL_OF,
   SCHEMA_KEYWORD_ANY_OF,
   SCHEMA_KEYWORD_ELSE,
-  SCHEMA_KEYWORD_IF,
   SCHEMA_KEYWORD_ONE_OF,
   SCHEMA_KEYWORD_THEN,
 } from '@/schema-form/core/engine/foundations/constants/schemaKeywords';
 
-import { REFERENCE_SETTING_PRIORITY } from '../../../../../foundations/utils/selection/referenceSettingPriority';
-import type {
-  AnalysisContext,
-  MutableFragment,
-  SchemaInput,
-} from '../../../types/analysis';
+import type { AnalysisContext, SchemaInput } from '../../../types/analysis';
 import type {
   BlueprintGate,
   PropertyDeclaration,
 } from '../../../../../structures/blueprint';
 import { readAllowedTypes } from '../../../utils/allowedTypes/readAllowedTypes';
 import { readSchemaObject } from '../../../utils/analyze/readSchemaObject';
-import { collectFieldActiveGates } from '../gates/collectFieldActiveGates';
 import { createBlueprintGate } from '../gates/createBlueprintGate';
 import { inferLiteralTypes } from '../nodeTypes/inferLiteralTypes';
 import { inferStructureTypes } from '../nodeTypes/inferStructureTypes';
@@ -54,6 +34,8 @@ import { validateControlGroups } from './validateControlGroups';
 import { validatePresentation } from './validatePresentation';
 import { validateSchemaOptions } from './validateSchemaOptions';
 import { collectReferenceGates } from './utils/collectReferenceGates';
+import { createDeclaration } from './collectDeclarations/createDeclaration';
+import { createFragmentInput } from './collectDeclarations/createFragmentInput';
 
 /** Annotates the lazily created `declarationOwners`; an argument-less `new Map()` would be `Map<any, any>`. */
 type DeclarationOwners = Map<number, number>;
@@ -134,57 +116,15 @@ export const collectDeclarations = (
     (referenceTarget && Object.getOwnPropertyNames(schema).length > 1
       ? { holder: input.schemaPath, rank: input.order, referenceDepth: 0 }
       : undefined);
-  const declarationId = context.declarationId;
-  const isDeclaration = input.role === DECLARATION_ROLE_DECLARATION;
-  const fragment: MutableFragment = {
-    id: context.fragments.length,
-    hostPath: path,
-    schemaPath: input.schemaPath,
-    schema: input.schema,
-    order: input.order.slice(),
-    gates,
-    declares: isDeclaration ? [declarationId] : [],
-    overlays: isDeclaration ? [] : [declarationId],
-    children: [],
-  };
-  context.fragments.push(fragment);
-  if (input.fragment && !context.isPublished)
-    input.fragment.children.push(fragment.id);
-  const childActiveGates = collectFieldActiveGates({
-    schema: input.schema,
-    schemaPath: input.schemaPath,
-    gates,
-  });
-  const declaration: PropertyDeclaration = {
-    id: context.declarationId++,
-    name: readFormattedPointerSegment(path, -1) ?? EMPTY_STRING,
+  const { declaration, fragment } = createDeclaration(
+    context,
+    input,
     path,
-    schemaPath: input.schemaPath,
-    schema: input.schema,
-    fragmentId: fragment.id,
-    role: input.role,
-    scope: input.isFragment ? DECLARATION_SCOPE_FRAGMENT : DECLARATION_SCOPE_NODE,
-    isValidationOnly: false,
-    ...(input.isAdmissionOnly && { isAdmissionOnly: true }),
-    context: input.context,
-    gates: fragment.gates.slice(),
-    ...(childActiveGates === undefined ? {} : { childActiveGates }),
-    order: fragment.order.slice(),
-    ...(priority && { [REFERENCE_SETTING_PRIORITY]: priority }),
-  };
-  if (ownTypes !== undefined)
-    Object.defineProperty(declaration, EVIDENCE_KEY_OWN_TYPES, {
-      value: Object.freeze(ownTypes),
-    });
-  if (input.isDeclaredInFragment)
-    Object.defineProperty(declaration, EVIDENCE_KEY_IS_DECLARED_IN_FRAGMENT, { value: true });
+    gates,
+    priority,
+    ownTypes,
+  );
   if (schema.controls?.fields !== undefined) context.hasChildTargets = true;
-  if (process.env.NODE_ENV !== 'production') {
-    Object.freeze(fragment.order);
-    Object.freeze(fragment.gates);
-    Object.freeze(declaration.order);
-    Object.freeze(declaration.gates);
-  }
   result.push(declaration);
   const owner = ownerId ?? declaration.id;
   if (!context.capabilities.isBranchless) {
@@ -252,49 +192,20 @@ export const collectDeclarations = (
         keyword === SCHEMA_KEYWORD_THEN || keyword === SCHEMA_KEYWORD_ELSE
           ? appendSegment(input.schemaPath, keyword)
           : appendSegment(appendSegment(input.schemaPath, keyword), index);
-      const nestedGates = [...gates];
-      const discriminator = discriminators?.get(childPath);
-      if (discriminator)
-        nestedGates.push(
-          createBlueprintGate({
-            kind: CONTROL_KEY.discriminator,
-            schemaPath: childPath,
-            condition: discriminator,
-          }),
-        );
-      if (keyword === SCHEMA_KEYWORD_THEN || keyword === SCHEMA_KEYWORD_ELSE)
-        nestedGates.push(
-          createBlueprintGate({
-            kind: GATE_KIND_IF,
-            schemaPath: appendSegment(input.schemaPath, SCHEMA_KEYWORD_IF),
-            condition: schema.if,
-            isNegated: keyword === SCHEMA_KEYWORD_ELSE,
-          }),
-        );
-      const branch = keyword === SCHEMA_KEYWORD_ONE_OF || keyword === SCHEMA_KEYWORD_ANY_OF;
-      const active = readSchemaObject(child).controls?.active;
-      const declarationOnly =
-        input.context === DECLARATION_CONTEXT_DECLARATION ||
-        (branch && active === undefined && discriminator === undefined);
       collectDeclarations(
         context,
-        {
-          schema: child,
-          schemaPath: childPath,
-          role: DECLARATION_ROLE_OVERLAY,
-          gates: nestedGates,
-          context: declarationOnly ? DECLARATION_CONTEXT_DECLARATION : DECLARATION_CONTEXT_CONJUNCTION,
-          order: [...input.order, rank, keyword === SCHEMA_KEYWORD_ELSE ? 1 : index],
-          ...(priority && {
-            referencePriority: {
-              ...priority,
-              rank: [...priority.rank, rank, keyword === SCHEMA_KEYWORD_ELSE ? 1 : index],
-              referenceDepth: 0,
-            },
-          }),
-          fragment,
-          isFragment: true,
-        },
+        createFragmentInput(
+          input,
+          { gates, priority, fragment, condition: schema.if },
+          {
+            schema: child,
+            schemaPath: childPath,
+            keyword,
+            rank,
+            index,
+            discriminator: discriminators?.get(childPath),
+          },
+        ),
         path,
         stack,
         owner,

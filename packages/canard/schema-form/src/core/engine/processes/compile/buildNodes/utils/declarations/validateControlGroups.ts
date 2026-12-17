@@ -15,6 +15,7 @@ import type { BlueprintSchema } from '../../../../../structures/blueprint';
 import { readSchemaObject } from '../../../utils/analyze/readSchemaObject';
 import { throwBlueprintError } from '../../../utils/diagnostics/throwBlueprintError';
 import { validateControlValue } from './validateControlValue';
+import { isControlFieldsEntry } from './validateControlGroups/isControlFieldsEntry';
 
 /**
  * Validate the closed executable controls namespace at an authored position.
@@ -34,7 +35,7 @@ export const validateControlGroups = (
   const controls = record.controls;
   if (controls !== undefined) {
     const group = SCHEMA_GROUP.controls;
-    const allowed: readonly (typeof RESERVED_CONTROL_KEYS)[number][] = fragment
+    const allowed: readonly string[] = fragment
       ? CHILD_CONTROL_KEYS
       : RESERVED_CONTROL_KEYS;
     if (!controls || typeof controls !== 'object' || isArray(controls))
@@ -45,13 +46,7 @@ export const validateControlGroups = (
         context.options,
       );
     for (const key of Object.keys(controls)) {
-      let isAllowed = false;
-      for (let index = 0; index < allowed.length; index++)
-        if (allowed[index] === key) {
-          isAllowed = true;
-          break;
-        }
-      if (!isAllowed)
+      if (!allowed.includes(key))
         throwBlueprintError(
           FormErrorCode.UnknownGroupKey,
           appendSegment(appendSegment(schemaPath, group), key),
@@ -75,40 +70,7 @@ export const validateControlGroups = (
         ),
         index,
       );
-      let hasInvalidFieldEntry = !entry || typeof entry !== 'object';
-      if (!hasInvalidFieldEntry) {
-        const entryKeys = Object.keys(entry);
-        for (let index = 0, count = entryKeys.length; index < count; index++) {
-          const key = entryKeys[index];
-
-          if (key !== 'targets' && key !== SCHEMA_GROUP.controls) {
-            hasInvalidFieldEntry = true;
-            break;
-          }
-        }
-      }
-      let hasInvalidFieldTargets =
-        hasInvalidFieldEntry || !isArray(entry.targets);
-      if (!hasInvalidFieldTargets) {
-        const fieldTargets = entry.targets;
-        for (
-          let index = 0, count = fieldTargets.length;
-          index < count;
-          index++
-        ) {
-          if (!(index in fieldTargets)) {
-            continue;
-          }
-
-          const name: unknown = fieldTargets[index];
-
-          if (typeof name !== 'string') {
-            hasInvalidFieldTargets = true;
-            break;
-          }
-        }
-      }
-      if (hasInvalidFieldTargets) {
+      if (!isControlFieldsEntry(entry)) {
         throwBlueprintError(
           FormErrorCode.InvalidControlShape,
           path,

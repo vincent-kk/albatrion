@@ -13,6 +13,8 @@ import type {
 } from '../../../../../structures/blueprint';
 import type { EffectiveSchemaState } from '../../types/state';
 import { freezeEffectiveSchema } from './freezeEffectiveSchema';
+import { sameList } from '../../../../../foundations/utils/compute/sameList';
+import { applyPatterns } from './finalizeEffectiveSchema/applyPatterns';
 
 /**
  * Serialize accumulated hints without emitting an invalid empty type array.
@@ -28,19 +30,7 @@ export const finalizeEffectiveSchema = (
   preserveSelectedOrder: boolean,
 ): EffectiveSchema => {
   const schema = state.schema;
-  if (state.patterns.length) {
-    schema.pattern = state.patterns[0];
-    if (state.patterns.length > 1) {
-      const clauses = [...(isArray(schema.allOf) ? schema.allOf : [])];
-      for (let index = 1; index < state.patterns.length; index++) {
-        const clause = { pattern: state.patterns[index] };
-        ownedSchemaValues.add(clause);
-        clauses.push(clause);
-      }
-      schema.allOf = clauses;
-      ownedSchemaValues.add(clauses);
-    }
-  }
+  if (state.patterns.length) applyPatterns(schema, state.patterns);
   let types: Optional<SchemaTypeName[]>;
   if (state.allowedTypes) {
     types = [];
@@ -50,15 +40,7 @@ export const finalizeEffectiveSchema = (
   const staticTypes = isArray(node.schemaType)
     ? node.schemaType
     : [node.schemaType];
-  let unchanged = false;
-  if (types?.length === staticTypes.length) {
-    unchanged = true;
-    for (let index = 0; index < types.length; index++)
-      if (types[index] !== staticTypes[index]) {
-        unchanged = false;
-        break;
-      }
-  }
+  const unchanged = types !== undefined && sameList(types, staticTypes);
   const orderedType =
     preserveSelectedOrder &&
     !state.hasConflictingType &&

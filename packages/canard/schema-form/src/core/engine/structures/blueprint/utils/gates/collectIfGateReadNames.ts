@@ -69,29 +69,35 @@ export const collectIfGateReadNames = (
       if (!value || typeof value !== 'object' || isArray(value)) return false;
       for (const [name, condition] of Object.entries(value)) {
         if (!collectIfGateReadNames(condition, names, true)) return false;
-        if (!property && names.indexOf(name) === -1) names.push(name);
+        if (!property) addNames(names, [name]);
       }
     } else if (key === SCHEMA_KEYWORD_REQUIRED) {
-      if (!isArray(value)) return false;
-      for (let index = 0, count = value.length; index < count; index++)
-        if (index in value && typeof value[index] !== 'string') return false;
-      if (!property)
-        for (const name of value)
-          if (names.indexOf(name) === -1) names.push(name);
+      if (!isNameList(value)) return false;
+      if (!property) addNames(names, value);
     } else if (key === SCHEMA_KEYWORD_DEPENDENT_REQUIRED) {
       if (!value || typeof value !== 'object' || isArray(value)) return false;
       for (const [name, required] of Object.entries(value)) {
-        if (!isArray(required)) return false;
-        for (let index = 0, count = required.length; index < count; index++)
-          if (index in required && typeof required[index] !== 'string')
-            return false;
-        if (!property) {
-          if (names.indexOf(name) === -1) names.push(name);
-          for (const entry of required)
-            if (names.indexOf(entry) === -1) names.push(entry);
-        }
+        if (!isNameList(required)) return false;
+        if (!property) addNames(names, [name, ...required]);
       }
     } else return false;
   }
   return true;
+};
+
+/**
+ * Tell whether an authored value lists property names; array holes are passed over.
+ * @param value - Value of `required`, or of one `dependentRequired` entry
+ * @returns Whether it is an array without any other kind of entry
+ */
+const isNameList = (value: unknown): value is string[] =>
+  isArray(value) && value.every((name) => typeof name === 'string');
+
+/**
+ * Add names to the accumulated list, each once, in the order they are read.
+ * @param names - List to extend
+ * @param added - Names read by one keyword
+ */
+const addNames = (names: string[], added: readonly string[]): void => {
+  for (const name of added) if (!names.includes(name)) names.push(name);
 };

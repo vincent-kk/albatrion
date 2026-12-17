@@ -9,7 +9,6 @@ import {
   SCHEMA_KEYWORD_SCHEMA,
 } from '@/schema-form/core/engine/processes/compile/constants/schemaKeywords';
 import {
-  KEYWORD_POSITION_CHILDREN,
   KEYWORD_POSITION_SCHEMA,
   UNREGISTERED_IDENTIFIER_UNREAD,
 } from '@/schema-form/core/engine/processes/compile/buildNodes/constants/schemaResource';
@@ -19,11 +18,7 @@ import {
   SCHEMA_KEYWORD_ENUM,
 } from '@/schema-form/core/engine/foundations/constants/schemaKeywords';
 
-import {
-  SCHEMA_LIST_KEYWORDS,
-  SCHEMA_MAP_KEYWORDS,
-  SCHEMA_SINGLE_KEYWORDS,
-} from '../../../../../../foundations/constants/schemaKeywords';
+import { SCHEMA_MAP_KEYWORDS } from '../../../../../../foundations/constants/schemaKeywords';
 import { readSchemaIdentifierKeyword } from '../../../../../../foundations/utils/schema/readSchemaIdentifierKeyword';
 import type { ReferenceContext } from '../../../../types/analysis';
 import type {
@@ -33,6 +28,7 @@ import type {
 } from '../../../../../../structures/blueprint';
 import { isBlueprintSchema } from '../isBlueprintSchema';
 import { resolveResourceIdentifier } from './resolveResourceIdentifier';
+import { readKeywordPosition } from './getResourceIndex/readKeywordPosition';
 
 /** A document object and the lexical state inherited from its enclosing object. */
 interface DocumentEntry {
@@ -159,17 +155,6 @@ export const getResourceIndex = (
     for (const [key, child] of Object.entries(value))
       if (child !== null && typeof child === 'object') {
         const isMap = isSchema && SCHEMA_MAP_KEYWORDS.includes(key);
-        let keywordPosition: DocumentEntry['keywordPosition'];
-        if (entry.keywordPosition === KEYWORD_POSITION_CHILDREN)
-          keywordPosition = KEYWORD_POSITION_SCHEMA;
-        else if (entry.keywordPosition === KEYWORD_POSITION_SCHEMA) {
-          if (SCHEMA_SINGLE_KEYWORDS.includes(key))
-            keywordPosition = isArray(child)
-              ? KEYWORD_POSITION_CHILDREN
-              : KEYWORD_POSITION_SCHEMA;
-          else if (isArray(child) ? SCHEMA_LIST_KEYWORDS.includes(key) : isMap)
-            keywordPosition = KEYWORD_POSITION_CHILDREN;
-        }
         pending.push({
           value: child,
           schemaPath: appendSegment(schemaPath, key),
@@ -177,7 +162,12 @@ export const getResourceIndex = (
           dialect,
           isMap,
           isData: isData || (isSchema && isDataKeyword(key)),
-          keywordPosition,
+          keywordPosition: readKeywordPosition(
+            entry.keywordPosition,
+            key,
+            isArray(child),
+            isMap,
+          ),
         });
       }
   }

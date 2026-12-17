@@ -1,5 +1,4 @@
 import { isArray } from '@winglet/common-utils/filter';
-import { hasOwnProperty } from '@winglet/common-utils/lib';
 
 import type { Optional } from '@aileron/declare';
 
@@ -7,10 +6,6 @@ import { BIT_MASK_NONE } from '@/schema-form/constants/bitmask';
 import { RESERVED_SCHEMA_KEYS } from '@/schema-form/constants/reservedSchemaKeys';
 import { FormErrorCode } from '@/schema-form/errors';
 import { appendSegment } from '@/schema-form/helpers/jsonPointer';
-import {
-  EMPTY_INTERSECTION,
-  intersectEnum,
-} from '@/schema-form/helpers/schemaIntersection';
 import { SCHEMA_TYPE_NULL } from '@/schema-form/constants/jsonSchemaTypes';
 import {
   DISCRIMINATOR_UNREACHABLE_KIND,
@@ -18,9 +13,7 @@ import {
 import { CONTROL_KEY } from '@/schema-form/core/engine/foundations/constants/controlKey';
 import {
   SCHEMA_KEYWORD_ANY_OF,
-  SCHEMA_KEYWORD_CONST,
   SCHEMA_KEYWORD_ONE_OF,
-  SCHEMA_KEYWORD_PROPERTIES,
 } from '@/schema-form/core/engine/foundations/constants/schemaKeywords';
 
 import { SCHEMA_GROUP } from '../../../../../foundations/constants/schemaGroup';
@@ -37,10 +30,11 @@ import { intersectAllowedTypes } from '../../../utils/allowedTypes/intersectAllo
 import { readAllowedTypes } from '../../../utils/allowedTypes/readAllowedTypes';
 import { readSchemaObject } from '../../../utils/analyze/readSchemaObject';
 import { throwBlueprintError } from '../../../utils/diagnostics/throwBlueprintError';
-import { inferAllowedTypes } from '../nodeTypes/inferAllowedTypes';
 import { collectStaticSchemas } from '../references/collectStaticSchemas';
 import { hasSharedTag } from './utils/hasSharedTag';
 import { isTagOfTypes } from './utils/isTagOfTypes';
+import { readHostTypes } from './readDiscriminatorBranches/readHostTypes';
+import { readBranchTag } from './readDiscriminatorBranches/readBranchTag';
 
 /** Union keywords whose branches are checked for a shared discriminator. */
 const UNION_KEYWORDS: readonly ('oneOf' | 'anyOf')[] = [SCHEMA_KEYWORD_ONE_OF, SCHEMA_KEYWORD_ANY_OF];
@@ -81,26 +75,11 @@ export const readDiscriminatorBranches = (
       },
       context.options,
     );
-  const hostParts = collectStaticSchemas(context, schema, schemaPath);
-  let hostTypes: ReturnType<typeof readAllowedTypes>;
-  let hostTagTypes: ReturnType<typeof readAllowedTypes>;
-  for (const part of hostParts) {
-    hostTypes = intersectAllowedTypes(
-      hostTypes,
-      readAllowedTypes(part.schema, part.schemaPath, context.options),
-    );
-    const property = readSchemaObject(part.schema).properties?.[propertyName];
-    if (property === undefined) continue;
-    const propertyPath = appendSegment(
-      appendSegment(part.schemaPath, SCHEMA_KEYWORD_PROPERTIES),
-      propertyName,
-    );
-    for (const tag of collectStaticSchemas(context, property, propertyPath))
-      hostTagTypes = intersectAllowedTypes(
-        hostTagTypes,
-        readAllowedTypes(tag.schema, tag.schemaPath, context.options),
-      );
-  }
+  const { hostTypes, hostTagTypes } = readHostTypes(
+    context,
+    collectStaticSchemas(context, schema, schemaPath),
+    propertyName,
+  );
   if (
     hostTypes !== undefined &&
     foldAllowedTypes(hostTypes) !== TYPE_MASK.object
@@ -125,78 +104,10 @@ export const readDiscriminatorBranches = (
           branchTypes,
           readAllowedTypes(part.schema, part.schemaPath, context.options),
         );
-      let allMatch: Optional<boolean> = undefined;
-
-      const branchTypeNames = branchTypes;
-      if (branchTypeNames != null) {
-        allMatch = true;
-        for (
-          let index = 0, count = branchTypeNames.length;
-          index < count;
-          index++
-        ) {
-          const type = branchTypeNames[index];
-
-          if (!(type === SCHEMA_TYPE_NULL)) {
-            allMatch = false;
-            break;
-          }
-        }
-      }
-
-      if (allMatch) {
-        continue;
-      }
-      let values: Optional<readonly unknown[]>;
-      let tagTypes: ReturnType<typeof readAllowedTypes>;
-      const tagProperties: { schema: BlueprintSchema; schemaPath: string }[] =
-        [];
-      for (const part of parts) {
-        const property = readSchemaObject(part.schema).properties?.[
-          propertyName
-        ];
-        if (property === undefined) continue;
-        const propertyPath = appendSegment(
-          appendSegment(part.schemaPath, SCHEMA_KEYWORD_PROPERTIES),
-          propertyName,
-        );
-        tagProperties.push({ schema: property, schemaPath: propertyPath });
-        for (const tag of collectStaticSchemas(
-          context,
-          property,
-          propertyPath,
-        )) {
-          const record = readSchemaObject(tag.schema);
-          const restrictions = [
-            record.enum,
-            hasOwnProperty(record, SCHEMA_KEYWORD_CONST) ? [record.const] : undefined,
-          ];
-          for (const restriction of restrictions) {
-            if (!isArray(restriction)) continue;
-            const intersection = intersectEnum(values, restriction, true);
-            values = intersection === EMPTY_INTERSECTION ? [] : intersection;
-          }
-        }
-      }
-      if (values === undefined) continue;
-      for (const property of tagProperties) {
-        if (values.length) {
-          tagTypes = intersectAllowedTypes(
-            tagTypes,
-            inferAllowedTypes(context, property.schema, property.schemaPath),
-          );
-        } else {
-          for (const tag of collectStaticSchemas(
-            context,
-            property.schema,
-            property.schemaPath,
-          ))
-            tagTypes = intersectAllowedTypes(
-              tagTypes,
-              readAllowedTypes(tag.schema, tag.schemaPath, context.options),
-            );
-        }
-      }
+      if (branchTypes?.every((type) => type === SCHEMA_TYPE_NULL)) continue;
+      const tag = readBranchTag(context, parts, propertyName);
+      if (tag === undefined) continue;
+      const { values, tagTypes } = tag;
       const mask =
         tagTypes === undefined ? undefined : foldAllowedTypes(tagTypes);
       if (

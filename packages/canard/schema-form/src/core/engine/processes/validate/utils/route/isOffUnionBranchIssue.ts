@@ -1,6 +1,5 @@
 import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
 
-
 import type { Blueprint, SchemaFragment } from '../../../../structures/blueprint';
 import type { FieldNodeRecord } from '../../../../structures/record';
 import {
@@ -58,6 +57,7 @@ export const isOffUnionBranchIssue = <Self extends FieldNodeRecord<Self>>(
         )
       : index.positions.keywords.get(toRestKey(location))) ?? EMPTY_ARRAY;
   location.pop();
+  const evidence = { index, fragments: blueprint.fragments, isActive };
   let isRead = false;
   for (const tokens of candidates) {
     const judge = (base: ReadingBase, start: number) => {
@@ -70,12 +70,9 @@ export const isOffUnionBranchIssue = <Self extends FieldNodeRecord<Self>>(
       if (walk.kind !== READING_WALK_KIND_WALKED) return walk.kind;
       return isReadingOff(
         base,
-        walk.steps,
-        walk.hostDepth,
+        walk,
         (depth) => readHostAt(node, tokens, depth),
-        index,
-        blueprint.fragments,
-        isActive,
+        evidence,
         isMissingChild ? node : null,
       )
         ? BRANCH_ACTIVITY_OFF
