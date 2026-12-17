@@ -1,5 +1,6 @@
 import type { ReferenceSettingPriority } from '../../../../../foundations/utils/selection/referenceSettingPriority';
 
+import type { AuthoredContribution } from './authoredFacts';
 import type { ExpressionInput, HostInput, ReadInput } from './expressionInput';
 import type { FlagsInput, InactiveValueInput } from './fieldFacetsInput';
 import type { GateInput } from './gateInput';
@@ -8,6 +9,8 @@ import type { CallbackSite } from './calculator';
 
 /** One authored contribution bound to the edge that carries it. List order on an edge is the model's total order. */
 export interface ContributionInput {
+  /** The declaration behind the contribution; no part of the calculation reads it. */
+  readonly authored: AuthoredContribution;
   /** The author's address; for a `fields` entry `.../controls/fields/<i>`, for another child-addressed control the address before `controls`. */
   readonly schemaPath: string;
   /** Single-valued setting precedence when a reference chain authored this contribution. */

@@ -5,7 +5,7 @@ import { requireBaseline } from '../paths.mjs';
 const routeBaseline = requireBaseline('GATES_ROUTE_BASELINE');
 const H=localPath(new URL('..', import.meta.url));
 const {blueprint}=await import(packageRoot+'/src/core/engine/processes/compile/index.ts');
-const {buildGraphInput}=await import(packageRoot+'/src/core/engine/processes/calculate/processes/blueprintInput/index.ts');
+const {buildGraphInput}=await import(packageRoot+'/src/core/engine/processes/calculate/processes/prepare/utils/buildGraphInput.ts');
 const gen=await import(H+'/judge/scenes.mjs');
 const actual=JSON.parse(readFileSync(process.argv[2] ?? (H + '/out/scenes-gates.json'),'utf8'));
 const routes=actual.admission.scenes;

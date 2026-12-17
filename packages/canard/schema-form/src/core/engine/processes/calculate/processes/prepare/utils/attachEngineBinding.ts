@@ -3,7 +3,8 @@ import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
 
 import { throwBlueprintError } from '../../../../compile';
 import type { FieldNodeRecord } from '../../../../../structures/record';
-import { buildGuard, buildGraphInput } from '../../blueprintInput';
+import { buildGraphInput } from './buildGraphInput';
+import { buildGuard } from './buildGuard';
 import { createCalculator } from './createCalculator';
 import type { EngineBinding } from '../../../structures/binding/types/engineBinding';
 

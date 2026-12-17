@@ -1,3 +1,4 @@
+import type { AuthoredEdge } from './authoredFacts';
 import type { ContributionInput } from './contributionInput';
 import type { Kind } from './kindInput';
 
@@ -30,6 +31,8 @@ export interface StoredLayoutInput {
 
 /** One binding of a child under a host. Several edges with one name are candidates for one address, in fold order. */
 export interface EdgeInput {
+  /** The template behind the edge; no part of the calculation reads it. */
+  readonly authored: AuthoredEdge;
   /** Property name, item position, or group name. */
   readonly name: string | number;
   /** How the edge joins host and child. */

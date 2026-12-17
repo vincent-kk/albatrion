@@ -147,7 +147,7 @@ it('keeps the calculator free of records and its steps reached only from operati
   const records = [
     join(sourceRoot, 'core/engine/structures/record'),
     join(settle, 'structures/binding'),
-    ...['prepare', 'translate', 'reflect', 'blueprintInput'].map((name) => join(settle, 'processes', name)),
+    ...['prepare', 'translate', 'reflect'].map((name) => join(settle, 'processes', name)),
   ];
   const closed = [
     calculator,

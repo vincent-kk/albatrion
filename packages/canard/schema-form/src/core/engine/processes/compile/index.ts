@@ -1,7 +1,11 @@
 export { blueprint } from './blueprint';
 export { createReferenceResolver } from './buildNodes';
 export { collectBlueprintWarnings } from './collectBlueprintWarnings';
-export { mergeEffectiveSchema } from './effectiveSchema';
+export {
+  mergeEffectiveSchema,
+  mergeSelectedSchema,
+  retypeSchema,
+} from './effectiveSchema';
 export type { GroupMembership } from './types/groupMembership';
 export { descendGateHosts } from './utils/children/descendGateHosts';
 export { indexGroupMembers } from './utils/children/indexGroupMembers';

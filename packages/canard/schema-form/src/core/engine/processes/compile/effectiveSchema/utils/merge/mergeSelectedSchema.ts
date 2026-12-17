@@ -1,0 +1,38 @@
+import { SCHEMA_TYPE_NULL } from '@/schema-form/constants/jsonSchemaTypes';
+import {
+  EFFECTIVE_SCHEMA_MODE_RUNTIME,
+} from '@/schema-form/core/constants/effectiveSchemaMode';
+
+import { selectFacetDeclarations } from '../../../../../structures/blueprint';
+import type {
+  Blueprint,
+  BlueprintNode,
+  PropertyDeclaration,
+  SelectedSchema,
+} from '../../../../../structures/blueprint';
+import { mergeEffectiveSchema } from './mergeEffectiveSchema';
+
+/**
+ * Merge the schema facets among a field's selected declarations on its template, which holds each result. The whole
+ * ungated list of a template is the set merged when its node is created, so it is asked for without a selection and
+ * answers with the template's static merge where one exists; any other selection is passed as selected declarations.
+ * @param node - The field's template.
+ * @param isAtomic - The blueprint's renderer atomic-value predicate.
+ * @param selected - The field's own selected declarations in total order, without controls other fields address to it.
+ * @param isConstant - Whether `selected` is every declaration of a field without gates.
+ * @returns The merge with the facts `retypeSchema` and the behavior row read.
+ */
+export function mergeSelectedSchema(
+  node: BlueprintNode,
+  isAtomic: Blueprint['isAtomic'],
+  selected: readonly PropertyDeclaration[],
+  isConstant: boolean,
+): SelectedSchema {
+  const facets = selectFacetDeclarations(selected);
+  const typed = facets.find(({ ownTypes }) => ownTypes !== undefined);
+  return {
+    merged: mergeEffectiveSchema(node, [], { mode: EFFECTIVE_SCHEMA_MODE_RUNTIME, isAtomic }, undefined, isConstant ? undefined : facets),
+    hasInlineNull: facets.some(({ schema }) => typeof schema === 'object' && Array.isArray(schema.type) && schema.type.includes(SCHEMA_TYPE_NULL)),
+    ...(typed && { typed }),
+  };
+}

@@ -3,7 +3,7 @@ import { strict as assert } from 'node:assert';
 import {
   createCalculator,
 } from '../../../src/core/engine/processes/calculate/processes/prepare/utils/createCalculator';
-import { buildGraphInput } from '../../../src/core/engine/processes/calculate/processes/blueprintInput/index.ts';
+import { buildGraphInput } from '../../../src/core/engine/processes/calculate/processes/prepare/utils/buildGraphInput.ts';
 
 const source = packageRoot + '/src/core/surface/utils/binding';
 const { buildFieldNodeTree } = await import(source + '/buildFieldNodeTree.ts');

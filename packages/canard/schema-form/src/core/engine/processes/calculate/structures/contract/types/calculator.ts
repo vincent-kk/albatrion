@@ -36,7 +36,7 @@ export type Target =
       readonly segments: readonly (string | number)[];
     };
 
-/** The schema facts of one occurrence. Input to the product functions `describeSchema` and `readRow`. */
+/** The schema facts of one occurrence. Input to the product functions `readEffectiveSchema` and `readRow`. */
 export interface SchemaSite {
   /** The first live candidate edge at the address, which anchors the schema merge. A candidate is live when it has a selected declaration. */
   readonly edge: EdgeInput;

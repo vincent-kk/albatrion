@@ -283,6 +283,34 @@ describe('NODE-016 and NODE-045 dependency direction', () => {
     ).toEqual([]);
   });
 
+  it('keeps the calculation from reading the authored blueprint behind its input', () => {
+    const calculate = join(CORE, 'engine', 'processes', 'calculate');
+    const builder = join(calculate, 'processes', 'prepare', 'utils', 'buildGraphInput');
+    const groups = ['structures/graph', 'structures/state', 'processes/settle', 'processes/translate', 'processes/prepare']
+      .map((name) => sourceFiles(join(calculate, name)).filter((file) => !file.startsWith(builder)));
+    for (const group of groups) expect(group.length).toBeGreaterThan(0);
+    const reads = groups.flat().flatMap((file) => {
+      const syntax = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true);
+      const found: string[] = [];
+      const visit = (node: ts.Node): void => {
+        const name =
+          ts.isPropertyAccessExpression(node) ? node.name
+          : ts.isElementAccessExpression(node) ? node.argumentExpression
+          : ts.isBindingElement(node) && ts.isObjectBindingPattern(node.parent) ? (node.propertyName ?? node.name)
+          : undefined;
+        if (name && (ts.isIdentifier(name) || ts.isStringLiteralLike(name)) && name.text === 'authored')
+          found.push(`${relative(CORE, file)}:${syntax.getLineAndCharacterOfPosition(node.getStart()).line + 1}`);
+        ts.forEachChild(node, visit);
+      };
+      visit(syntax);
+      const readers = importsIn(file)
+        .filter(({ target }) => /\/(?:readOwnDeclarations|authoredFacts)\.ts$/.test(target.split(sep).join('/')))
+        .map(({ specifier }) => `${relative(CORE, file)} -> ${specifier}`);
+      return [...found, ...readers];
+    });
+    expect(reads).toEqual([]);
+  });
+
   it('crosses sibling fractals only through their index.ts entry points', () => {
     const direct = edges.filter(({ source, target }) => {
       const from = owner(source);

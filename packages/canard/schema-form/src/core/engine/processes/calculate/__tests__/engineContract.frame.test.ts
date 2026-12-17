@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { test } from 'vitest';
 
 import { blueprint } from '../../compile';
-import { buildGraphInput } from '../processes/blueprintInput';
+import { buildGraphInput } from '../processes/prepare/utils/buildGraphInput';
 import {
   createCalculator,
 } from '../processes/prepare/utils/createCalculator';

@@ -1,6 +1,6 @@
 import { packageRoot } from '../paths.mjs';
 import { workload } from '../core-m1/p5/trace-gate-workload.mts';
-import { buildGraphInput } from '../../../src/core/engine/processes/calculate/processes/blueprintInput/index.ts';
+import { buildGraphInput } from '../../../src/core/engine/processes/calculate/processes/prepare/utils/buildGraphInput.ts';
 import { compileRoot } from '../../../src/core/engine/processes/calculate/processes/prepare/utils/compileGraph/utils/compileRoot.ts';
 const { blueprint } = await import(packageRoot + '/src/core/engine/processes/compile/index.ts');
 

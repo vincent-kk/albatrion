@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { test } from 'vitest';
 
 import { blueprint } from '../../../../../../compile';
-import { buildGraphInput } from '../../../../blueprintInput';
+import { buildGraphInput } from '../../../../prepare/utils/buildGraphInput';
 import { ARRAY } from '../../../../../structures/graph/constants/occurrenceKinds';
 import { compileGraph } from '../../../../prepare/utils/compileGraph';
 import type { State } from '../../../../../structures/state/types/state';
