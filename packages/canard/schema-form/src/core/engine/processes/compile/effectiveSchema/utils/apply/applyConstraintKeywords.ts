@@ -30,9 +30,7 @@ import {
 } from '@/schema-form/core/engine/foundations/constants/schemaKeywords';
 
 import { ownedSchemaValues } from '../../../../../foundations/utils/cache/valueMemos';
-import type {
-  EffectiveSchemaOptions,
-} from '../../../../../structures/blueprint';
+import type { EffectiveSchemaOptions } from '../../types/options';
 import { throwBlueprintError } from '../../../utils/diagnostics/throwBlueprintError';
 import type { EffectiveSchemaState } from '../../types/state';
 import { applyEnum } from './applyEnum';

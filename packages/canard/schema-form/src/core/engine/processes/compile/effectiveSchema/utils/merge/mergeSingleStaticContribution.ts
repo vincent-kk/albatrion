@@ -40,9 +40,9 @@ import { ownedSchemaValues } from '../../../../../foundations/utils/cache/valueM
 import type {
   BlueprintNode,
   EffectiveSchema,
-  EffectiveSchemaOptions,
   PropertyDeclaration,
 } from '../../../../../structures/blueprint';
+import type { EffectiveSchemaOptions } from '../../types/options';
 import type { EffectiveSchemaFields } from '../../types/state';
 import { applyControlHints } from '../apply/applyControlHints';
 import { freezeEffectiveSchema } from '../finalize/freezeEffectiveSchema';

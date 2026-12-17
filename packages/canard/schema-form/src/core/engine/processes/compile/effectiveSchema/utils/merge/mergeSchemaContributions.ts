@@ -7,10 +7,10 @@ import { SCHEMA_TYPE_NULL } from '@/schema-form/constants/jsonSchemaTypes';
 import type {
   BlueprintNode,
   EffectiveSchema,
-  EffectiveSchemaOptions,
   PropertyDeclaration,
   SchemaTypeName,
 } from '../../../../../structures/blueprint';
+import type { EffectiveSchemaOptions } from '../../types/options';
 import { REFERENCE_SETTING_PRIORITY } from '../../../../../foundations/utils/selection/referenceSettingPriority';
 import { orderReferenceSettings } from '../../../../../foundations/utils/selection/orderReferenceSettings';
 import type { EffectiveSchemaState } from '../../types/state';

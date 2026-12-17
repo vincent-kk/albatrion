@@ -1,13 +1,5 @@
-export { collectOutcome, readStoredItem } from './collect';
-export {
-  allocateForm,
-  collectDepartureCallbacks,
-  readTarget,
-  refuseCallbackWrite,
-  restoreRecursiveCheckpoint,
-  runOperation,
-} from './operation';
-export { OPERATION_INPUT_TARGET_KEY } from './constants/operationScope';
+export { readStoredItem } from './collect';
+export { operateForm, refuseCallbackWrite } from './operation';
 export { markSource } from './utils/cells/markSource';
 export { markGatedSource } from './utils/cells/markSource/markGatedSource';
 export { evaluate } from './utils/equations/evaluate';

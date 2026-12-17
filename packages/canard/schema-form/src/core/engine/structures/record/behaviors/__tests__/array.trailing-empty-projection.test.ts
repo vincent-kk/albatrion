@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { omitTrailingEmptyArray } from '../../../../../foundations/utils/projection/omitTrailingEmptyArray';
+import { omitTrailingEmptyArray } from '../../../../foundations/utils/projection/omitTrailingEmptyArray';
 
 // filid:contract array-projection
 describe('trailing empty projection', () => {

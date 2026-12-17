@@ -29,10 +29,8 @@ import {
 
 import { SCHEMA_GROUP } from '../../../../../foundations/constants/schemaGroup';
 import { ownedSchemaValues } from '../../../../../foundations/utils/cache/valueMemos';
-import type {
-  EffectiveSchemaOptions,
-  PropertyDeclaration,
-} from '../../../../../structures/blueprint';
+import type { PropertyDeclaration } from '../../../../../structures/blueprint';
+import type { EffectiveSchemaOptions } from '../../types/options';
 import type { EffectiveSchemaState } from '../../types/state';
 import { mergeHintGroup } from '../merge/mergeHintGroup';
 import { applyConstraintKeywords } from './applyConstraintKeywords';

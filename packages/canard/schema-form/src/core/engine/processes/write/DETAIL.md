@@ -94,7 +94,7 @@ core는 React의 렌더·이펙트 실행을 식별하지 않습니다. 사슬�
 
 ### WRITE-083 — 입력 완료의 자동 쓰기는 입력 변경의 부수 효과를 갖지 않습니다
 
-입력 변경 채널은 값·외부 오류 지움·edited 표시를 한 batch에 묶습니다. 입력 완료는 행의 `finishInput` 결과가 다를 때 자동 쓰기만 하며 오류 지움·edited 표시를 하지 않습니다. 두 채널을 합치면 자동 trim이 사용자 편집처럼 검증 표시를 지웁니다. 문자열을 자르는 판단은 [stringBehavior](../../structures/record/behaviors/stringBehavior/DETAIL.md)에 둡니다.
+입력 변경 채널은 값·외부 오류 지움·edited 표시를 한 batch에 묶습니다. 입력 완료는 행의 `finishInput` 결과가 다를 때 자동 쓰기만 하며 오류 지움·edited 표시를 하지 않습니다. 두 채널을 합치면 자동 trim이 사용자 편집처럼 검증 표시를 지웁니다. 문자열을 자르는 판단은 [behaviors](../../structures/record/behaviors/DETAIL.md)에 둡니다.
 
 ### WRITE-100 — 이전 입력의 옵션으로 다음 포커스 아웃을 억제하지 않습니다
 

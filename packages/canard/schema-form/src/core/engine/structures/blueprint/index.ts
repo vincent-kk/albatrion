@@ -32,9 +32,4 @@ export type {
   BlueprintSchemaType,
   SchemaTypeName,
 } from './types/schema';
-export type {
-  EffectiveSchema,
-  EffectiveSchemaCacheEntry,
-  EffectiveSchemaMemo,
-  EffectiveSchemaOptions,
-} from './types/effectiveSchema';
+export type { EffectiveSchema } from './types/effectiveSchema';

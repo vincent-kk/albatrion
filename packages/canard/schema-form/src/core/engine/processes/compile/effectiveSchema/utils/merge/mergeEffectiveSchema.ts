@@ -13,10 +13,12 @@ import { sameValue } from '../../../../../foundations/utils/compute/sameValue';
 import type {
   BlueprintNode,
   EffectiveSchema,
-  EffectiveSchemaMemo,
-  EffectiveSchemaOptions,
   PropertyDeclaration,
 } from '../../../../../structures/blueprint';
+import type {
+  EffectiveSchemaMemo,
+  EffectiveSchemaOptions,
+} from '../../types/options';
 import { ensureEffectiveSchemaCache } from '../finalize/ensureEffectiveSchemaCache';
 import { mergeSchemaContributions } from './mergeSchemaContributions';
 import { selectEffectiveDeclarations } from './selectEffectiveDeclarations';

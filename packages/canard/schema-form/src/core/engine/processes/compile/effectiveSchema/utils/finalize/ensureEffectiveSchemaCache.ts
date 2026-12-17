@@ -8,10 +8,12 @@ import { getHostDerived } from '../../../../../foundations/utils/cache/derivedRe
 import type {
   BlueprintNode,
   EffectiveSchema,
+} from '../../../../../structures/blueprint';
+import type {
   EffectiveSchemaCacheEntry,
   EffectiveSchemaMemo,
   EffectiveSchemaOptions,
-} from '../../../../../structures/blueprint';
+} from '../../types/options';
 
 /**
  * Create a memo partition when its error or renderer policy is first encountered.

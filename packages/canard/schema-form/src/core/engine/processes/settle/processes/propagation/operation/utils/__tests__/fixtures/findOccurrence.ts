@@ -1,9 +1,9 @@
 import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
 
-import { ARRAY, OBJECT } from '../../../graph/constants/occurrenceKinds';
-import type { Form } from '../../types/form';
-import { resolveLiveItem } from '../selections/resolveLiveItem';
-import { findLiveChild } from './findLiveChild';
+import { ARRAY, OBJECT } from '../../../../../../structures/graph/constants/occurrenceKinds';
+import type { Form } from '../../../../../../structures/state/types/form';
+import { resolveLiveItem } from '../../../../../../structures/state/utils/selections/resolveLiveItem';
+import { findLiveChild } from '../../../../../../structures/state/utils/address/findLiveChild';
 
 /**
  * Resolve an absolute pointer to a live field by walking object keys and array indices from the root.

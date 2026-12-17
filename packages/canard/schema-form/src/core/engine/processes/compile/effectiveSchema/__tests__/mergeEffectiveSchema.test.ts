@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { FormErrorCode } from '@/schema-form/errors';
 
 import { createEffectiveFieldNode } from '../../__tests__/fixtures/createEffectiveFieldNode';
-import type { EffectiveSchemaMemo } from '../../../../structures/blueprint';
+import type { EffectiveSchemaMemo } from '../types/options';
 import type { BlueprintGate } from '../../../../structures/blueprint';
 import type { BlueprintSchema } from '../../../../structures/blueprint';
 import { mergeEffectiveSchema } from '../utils/merge/mergeEffectiveSchema';

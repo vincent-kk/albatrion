@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs';
 
 const project = new URL('../../../../src/core/engine/processes/settle/processes/', import.meta.url);
 for (const target of [
-  'graph/utils/createPropagationEngine.ts',
+  'propagation/operation/utils/operateForm.ts',
   'publish/utils/outcome/steps/linkOutcomeChildren.ts',
   'propagation/commit/utils/refreshTwin/patchTwin.ts',
   'propagation/utils/lifetimes/patchChildRefs.ts',
@@ -23,7 +23,7 @@ export async function load(url, context, next) {
   const result = await next(url, context);
   if (!url.startsWith(project.href) || result.format !== 'module' || !result.source) return result;
   const source = typeof result.source === 'string' ? result.source : Buffer.from(result.source).toString();
-  if (url.endsWith('/createPropagationEngine.ts')) {
+  if (url.endsWith('/operateForm.ts')) {
     const hooked = replace(source, /const outcome=collectOutcome\(state,state\.form,scope\);/,
       'globalThis.sp4CheckFullOutput(state,state.form);$&globalThis.sp4CheckFullChildRefs(state,state.form);');
     return { ...result, source: `import ${JSON.stringify(check)};\n${hooked}` };

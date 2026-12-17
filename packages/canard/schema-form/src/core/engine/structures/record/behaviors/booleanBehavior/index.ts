@@ -1,1 +1,0 @@
-export { booleanBehavior } from './booleanBehavior';

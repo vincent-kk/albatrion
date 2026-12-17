@@ -22,7 +22,7 @@ import { resetSubtree } from '../inputs/resetSubtree';
 import { setContext } from '../inputs/setContext';
 import { write } from '../inputs/write';
 import type { Form } from '../../../../../structures/state/types/form';
-import { findOccurrence } from '../../../../../structures/state/utils/address/findOccurrence';
+import { findOccurrence } from './fixtures/findOccurrence';
 import { buildOutput } from '../../../../../structures/state/utils/readings/buildOutput';
 import { isSameOutput } from '../../../../../structures/state/utils/values/isSameOutput';
 

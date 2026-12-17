@@ -1,1 +1,0 @@
-export { stringBehavior } from './stringBehavior';

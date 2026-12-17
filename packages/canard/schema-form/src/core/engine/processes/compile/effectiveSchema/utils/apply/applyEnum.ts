@@ -10,9 +10,7 @@ import {
 } from '@/schema-form/core/engine/processes/compile/constants/effectiveSchemaMode';
 
 import { ownedSchemaValues } from '../../../../../foundations/utils/cache/valueMemos';
-import type {
-  EffectiveSchemaOptions,
-} from '../../../../../structures/blueprint';
+import type { EffectiveSchemaOptions } from '../../types/options';
 import { throwBlueprintError } from '../../../utils/diagnostics/throwBlueprintError';
 import type { EffectiveSchemaFields } from '../../types/state';
 

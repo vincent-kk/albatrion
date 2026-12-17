@@ -1,12 +1,8 @@
 import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
 
-import type { ModelValue } from '@/schema-form/core/engine/processes/settle/structures/contract/types/modelData';
-import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
-import {
-  OPERATION_KIND_ARRAY,
-  OPERATION_KIND_LOAD,
-  OPERATION_KIND_RESET,
-} from '@/schema-form/core/engine/processes/settle/structures/contract/constants/operation';
+import type {
+  ModelValue,
+} from '@/schema-form/core/engine/processes/settle/structures/contract/types/modelData';
 
 import type {
   FormEngine,
@@ -21,24 +17,19 @@ import type {
   FormInput,
   MountServices,
 } from '../../../structures/contract/types/formInput';
-import type { OperationOutcome } from '../../../structures/contract/types/operationOutcome';
+import type {
+  OperationOutcome,
+} from '../../../structures/contract/types/operationOutcome';
 import { compileFormInput } from './compileFormInput';
-import {
-  allocateForm,
-  collectDepartureCallbacks,
-  collectOutcome,
-  OPERATION_INPUT_TARGET_KEY,
-  readLifetimeOriginal,
-  readStoredItem,
-  readTarget,
-  refuseCallbackWrite,
-  restoreRecursiveCheckpoint,
-  runOperation,
-  toOccurrenceRef,
-} from '../../propagation';
 import type { EngineState } from '../../../structures/state/types/engineState';
 import type { UnsupportedForm } from '../types/unsupportedForm';
-import { copyLoadData } from '../../../structures/state/utils/values/copyLoadData';
+import {
+  operateForm,
+  readLifetimeOriginal,
+  readStoredItem,
+  refuseCallbackWrite,
+  toOccurrenceRef,
+} from '../../propagation';
 
 const ROOT_REF = toOccurrenceRef(0);
 
@@ -99,62 +90,11 @@ export function createPropagationEngine(
     get context() {
       return state.context;
     },
-    operate(
+    operate: (
       operation: OperationInput,
       operationServices: OperationServices,
-    ): OperationOutcome {
-      // A reset needs a form state: as the reference interpreter, a reset before any operation throws and changes nothing
-      // (the class of the `unsupported` refusal; the engine declares no class for a caller's contract break).
-      if (operation.kind === OPERATION_KIND_RESET && !state.form?.operation)
-        throw new Error('reset: no form state');
-      // A first operation allocates the form with the runtime's current context and configured load data (product
-      // attachRecordSettlement.ts:20-22); a first load mounts through `mountForm`, any other kind allocates here.
-      if (!state.form) {
-        state.context = services.readContext
-          ? services.readContext()
-          : services.context;
-        if (operation.kind !== OPERATION_KIND_LOAD) {
-          state.form = allocateForm(
-            state.compiled.graph,
-            { [$.Context]: state.context },
-            undefined,
-            state.guard,
-          );
-          state.form.loadData = copyLoadData(services.initialData);
-        }
-      }
-      if (state.form?.firstSolveCheckpoint) restoreRecursiveCheckpoint(state);
-      const target =
-        OPERATION_INPUT_TARGET_KEY in operation
-          ? readTarget(state, operation.target, operation.kind === OPERATION_KIND_ARRAY)
-          : -1;
-      if (OPERATION_INPUT_TARGET_KEY in operation && target < 0)
-        return {
-          kind: 'refused',
-          ref: toOccurrenceRef(
-            typeof operation.target === 'number' ? operation.target : 0,
-          ),
-          path: $.Root,
-        };
-      const form = state.form;
-      if (form && operationServices.resolvers.length)
-        form.departureCallbacks = collectDepartureCallbacks(
-          state,
-          form,
-          operationServices.resolvers,
-        );
-      let scope;
-      try {
-        scope = runOperation(state, operation, operationServices, target);
-      } finally {
-        if (form) form.departureCallbacks = undefined;
-      }
-      const outcome = collectOutcome(state, state.form!, scope);
-      if (state.form!.previousOriginals)
-        state.form!.previousOriginals = undefined;
-      state.form!.injections = undefined;
-      return outcome;
-    },
+    ): OperationOutcome =>
+      operateForm(state, services, operation, operationServices),
     read: (ref: OccurrenceRef): Reading | undefined => state.readings[ref],
     readInactiveEntries: (ref: OccurrenceRef): readonly InactiveEntry[] =>
       state.inactive?.owners.get(ref)?.entries ?? EMPTY_ARRAY,

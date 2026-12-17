@@ -3,10 +3,8 @@ import {
 } from '@/schema-form/core/engine/processes/compile/constants/effectiveSchemaMode';
 
 import { FormErrorCode } from '../../../../../../../errors';
-import type {
-  EffectiveSchemaOptions,
-  PropertyDeclaration,
-} from '../../../../../structures/blueprint';
+import type { PropertyDeclaration } from '../../../../../structures/blueprint';
+import type { EffectiveSchemaOptions } from '../../types/options';
 import { intersectAllowedTypes } from '../../../utils/allowedTypes/intersectAllowedTypes';
 import { readAllowedTypes } from '../../../utils/allowedTypes/readAllowedTypes';
 import { throwBlueprintError } from '../../../utils/diagnostics/throwBlueprintError';

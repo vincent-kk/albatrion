@@ -2,13 +2,6 @@ import { readRetiredObservation } from '@/schema-form/core/__tests__/fixtures/re
 
 import { describe, expect, it } from 'vitest';
 
-import { booleanBehavior } from '@/schema-form/core/engine/structures/record/behaviors/booleanBehavior';
-import { nullBehavior } from '@/schema-form/core/engine/structures/record/behaviors/nullBehavior';
-import { numberBehavior } from '@/schema-form/core/engine/structures/record/behaviors/numberBehavior';
-import { objectBehavior } from '@/schema-form/core/engine/structures/record/behaviors/objectBehavior';
-import { stringBehavior } from '@/schema-form/core/engine/structures/record/behaviors/stringBehavior';
-import { unionBehavior } from '@/schema-form/core/engine/structures/record/behaviors/unionBehavior';
-import { virtualBehavior } from '@/schema-form/core/engine/structures/record/behaviors/virtualBehavior';
 import type {
   BlueprintNode,
 } from '@/schema-form/core/engine/structures/blueprint';
@@ -26,6 +19,16 @@ import { PathKeyedSet } from '@/schema-form/core/engine/foundations/utils/pathIn
 
 import { BEHAVIORS } from '../behaviors';
 import { getStaticChoices } from '../utils/options/getStaticChoices';
+
+const {
+  string: { terminal: stringBehavior },
+  number: { terminal: numberBehavior },
+  boolean: { terminal: booleanBehavior },
+  null: { terminal: nullBehavior },
+  union: { terminal: unionBehavior },
+  virtual: { branch: virtualBehavior },
+  object: objectBehavior,
+} = BEHAVIORS;
 
 /** Stable analyzed object template for calculation-only row fixtures. */
 const OBJECT_ANALYSIS = blueprint({
@@ -118,7 +121,10 @@ describe('behavior rows', () => {
     const present: string[] = [];
     for (const type of types)
       for (const strategy of strategies) {
-        const row = Object.entries(BEHAVIORS).find(
+        const row = Object.entries<{
+          readonly branch?: Behavior;
+          readonly terminal?: Behavior;
+        }>(BEHAVIORS).find(
           ([kind]) => kind === type,
         )?.[1];
         const selected = strategy === 'branch' ? row?.branch : row?.terminal;

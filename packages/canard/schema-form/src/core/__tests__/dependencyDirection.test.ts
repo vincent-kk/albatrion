@@ -16,17 +16,6 @@ const FRACTALS = [
   'engine/processes/write',
   'surface',
 ];
-const BEHAVIOR_KINDS = [
-  'stringBehavior',
-  'numberBehavior',
-  'booleanBehavior',
-  'nullBehavior',
-  'objectBehavior',
-  'arrayBehavior',
-  'virtualBehavior',
-  'unionBehavior',
-];
-const BEHAVIORS = join(CORE, 'engine', 'structures', 'record', 'behaviors');
 const ORDER: Readonly<Record<string, number>> = {
   'engine/processes/validation/utils/validationScheduling': 0,
   'engine/structures/blueprint': 0,
@@ -161,12 +150,6 @@ const owner = (file: string): string | null => {
   return FRACTALS.find((name) => path.startsWith(name + sep)) ?? null;
 };
 
-/** Kind modules are child fractals; the root behavior table consumes their entries. */
-const behaviorKind = (file: string): string | null => {
-  const first = relative(BEHAVIORS, file).split(sep)[0];
-  return BEHAVIOR_KINDS.includes(first) ? first : null;
-};
-
 const files = FRACTALS.flatMap((name) => sourceFiles(join(CORE, name)));
 const edges = files.flatMap(importsIn);
 
@@ -284,13 +267,7 @@ describe('NODE-016 and NODE-045 dependency direction', () => {
       const from = owner(source);
       const to = owner(target);
       if (!from || !to) return false;
-      if (from !== to) return target !== join(CORE, to, 'index.ts');
-      const targetKind = behaviorKind(target);
-      return (
-        targetKind !== null &&
-        behaviorKind(source) !== targetKind &&
-        target !== join(BEHAVIORS, targetKind, 'index.ts')
-      );
+      return from !== to && target !== join(CORE, to, 'index.ts');
     });
     expect(
       direct.map(

@@ -4,7 +4,7 @@ import { FormWarningCode } from '@/schema-form/errors';
 
 import { blueprint } from '../../blueprint';
 import type { BlueprintDiagnostic } from '../../../../structures/blueprint';
-import type { EffectiveSchemaMemo } from '../../../../structures/blueprint';
+import type { EffectiveSchemaMemo } from '../types/options';
 import type { BlueprintSchema } from '../../../../structures/blueprint';
 import { mergeEffectiveSchema } from '../utils/merge/mergeEffectiveSchema';
 import type { mergeSchemaContributions } from '../utils/merge/mergeSchemaContributions';
