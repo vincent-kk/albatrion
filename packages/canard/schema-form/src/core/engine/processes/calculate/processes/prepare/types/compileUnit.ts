@@ -1,13 +1,13 @@
 import type {
   EdgeInput,
-  FormInput,
-} from '../../../structures/contract/types/formInput';
-import type { FailureSink, FieldDraft } from '../../../structures/graph/types/compiledForm';
+  GraphInput,
+} from '../../../structures/contract/types/graphInput';
+import type { FailureSink, FieldDraft } from '../../../structures/graph/types/compiledGraph';
 import type { Graph } from '../../../structures/graph/types/graph';
 import type { GateCoordinate } from '../../../structures/graph/types/selection';
 
 /**
- * One graph being compiled from `FormInput`: the form's graph or an item template, with the enclosing unit a read
+ * One graph being compiled from `GraphInput`: the form's graph or an item template, with the enclosing unit a read
  * leaves it through. Units are bound outermost first, so an enclosing unit's occurrence count is final when an
  * enclosed one reads through it.
  */
@@ -15,7 +15,7 @@ export interface CompileUnit {
   /** Whether this whole-root compilation admits direct gates and literal exit settings. */
   readonly directGates: boolean;
   /** Compare contributions of different candidate edges. */
-  readonly compareContributions: FormInput['compareContributions'];
+  readonly compareContributions: GraphInput['compareContributions'];
   /** Selected addresses and their candidate edges, indexed by first twin. */
   selectionCandidates?: Map<number, readonly EdgeInput[]>;
   /** Conditions already bound in this graph, by authored id. */

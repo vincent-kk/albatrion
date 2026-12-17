@@ -2,7 +2,7 @@ import type {
   ContributionInput,
   EdgeInput,
   Kind,
-} from '../../../../../structures/contract/types/formInput';
+} from '../../../../../structures/contract/types/graphInput';
 
 /**
  * The strategy rule. A virtual group is a branch. Otherwise the votes count only when the deciding kinds can hold

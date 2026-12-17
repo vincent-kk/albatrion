@@ -6,8 +6,8 @@ import assert from 'node:assert/strict';
 import { test } from 'vitest';
 
 import { blueprint } from '../../../../compile';
-import type { EdgeInput } from '../../../structures/contract/types/formInput';
-import { describeBlueprint } from '../utils/describeBlueprint';
+import type { EdgeInput } from '../../../structures/contract/types/graphInput';
+import { buildGraphInput } from '../utils/buildGraphInput';
 import { readEntry } from '../utils/readEntry';
 
 const SCHEMA = {
@@ -25,7 +25,7 @@ function childEdge(parent: EdgeInput, name: string): EdgeInput {
 }
 
 test('the root edge binds no entry and a property edge binds its own whatever the position', () => {
-  const root = describeBlueprint(blueprint(SCHEMA)).root;
+  const root = buildGraphInput(blueprint(SCHEMA)).root;
   assert.equal(readEntry(root), undefined);
   const rows = childEdge(root, 'rows');
   const entry = readEntry(rows);
@@ -34,7 +34,7 @@ test('the root edge binds no entry and a property edge binds its own whatever th
 });
 
 test('an item edge binds the entry of the requested position, the same object on every read', () => {
-  const rows = childEdge(describeBlueprint(blueprint(SCHEMA)).root, 'rows');
+  const rows = childEdge(buildGraphInput(blueprint(SCHEMA)).root, 'rows');
   const item = rows.layout().items?.[0];
   assert.ok(item);
   assert.throws(() => readEntry(item), /needs a position/);
@@ -50,7 +50,7 @@ test('an item edge binds the entry of the requested position, the same object on
 });
 
 test('a prefix edge binds its position and the tail edge binds the positions after the prefix', () => {
-  const pair = childEdge(describeBlueprint(blueprint(SCHEMA)).root, 'pair');
+  const pair = childEdge(buildGraphInput(blueprint(SCHEMA)).root, 'pair');
   const { prefix, items } = pair.layout();
   const second = readEntry(prefix[1][0], 1);
   assert.equal(second?.name, '1');

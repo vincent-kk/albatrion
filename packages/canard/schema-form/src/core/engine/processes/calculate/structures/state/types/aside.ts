@@ -1,4 +1,4 @@
-/** Record of a kept subtree set aside at an address slot by the admission of another node type (see `Form.asides`). */
+/** Record of a kept subtree set aside at an address slot by the admission of another node type (see `State.asides`). */
 export interface Aside {
   /** Address slot the admission happened at. */
   at: number;

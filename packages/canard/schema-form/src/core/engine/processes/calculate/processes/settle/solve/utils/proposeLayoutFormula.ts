@@ -6,33 +6,33 @@ import {
 } from '@/schema-form/constants/jsonSchemaTypes';
 
 import { ARRAY, OBJECT } from '../../../../structures/graph/constants/occurrenceKinds';
-import type { Form } from '../../../../structures/state/types/form';
+import type { State } from '../../../../structures/state/types/state';
 import { isDeepSame } from '../../../../structures/state/utils/values/isDeepSame';
 import { isStale } from './isStale';
 import { store } from './store';
 
 /**
  * Advance a calculated container's equation and expose its proposal at the next layout boundary (MODEL 304).
- * @param form - Working solution.
+ * @param state - Working solution.
  * @param id - Live container whose formula was reached.
  */
-export function proposeLayoutFormula(form: Form, id: number): void {
-  if (!form.live[id]) return;
-  const graph = form.template[id];
-  const coordinate = form.local[id];
-  const consumed = graph.readConsumed![coordinate](form, id, graph, coordinate);
-  if (!isStale(form, id, consumed)) return;
-  const value = graph.evaluate![coordinate](form, id, consumed, graph, coordinate);
-  store(form, id, consumed, value);
-  const state = form.injections!;
-  if (isDeepSame(value, form.stored[form.slot[id]])) return;
+export function proposeLayoutFormula(state: State, id: number): void {
+  if (!state.live[id]) return;
+  const graph = state.template[id];
+  const coordinate = state.local[id];
+  const consumed = graph.readConsumed![coordinate](state, id, graph, coordinate);
+  if (!isStale(state, id, consumed)) return;
+  const value = graph.evaluate![coordinate](state, id, consumed, graph, coordinate);
+  store(state, id, consumed, value);
+  const injectionState = state.injections!;
+  if (isDeepSame(value, state.stored[state.slot[id]])) return;
   const authority = {
     field: id,
-    ...graph.equationDeclarations!.get(coordinate)!(form, id)!,
+    ...graph.equationDeclarations!.get(coordinate)!(state, id)!,
     rank: graph.layoutFormulaRanks!.get(coordinate)!,
   };
-  if (form.kind[id] === ARRAY && isArray(value))
-    (state.layoutProposals ??= new Map()).set(id, { kind: SCHEMA_TYPE_ARRAY, value, authority });
-  if (form.kind[id] === OBJECT && isPlainObject(value))
-    (state.layoutProposals ??= new Map()).set(id, { kind: SCHEMA_TYPE_OBJECT, value, authority });
+  if (state.kind[id] === ARRAY && isArray(value))
+    (injectionState.layoutProposals ??= new Map()).set(id, { kind: SCHEMA_TYPE_ARRAY, value, authority });
+  if (state.kind[id] === OBJECT && isPlainObject(value))
+    (injectionState.layoutProposals ??= new Map()).set(id, { kind: SCHEMA_TYPE_OBJECT, value, authority });
 }

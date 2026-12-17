@@ -7,17 +7,17 @@ import { listPreviousSubtree } from './listPreviousSubtree';
  * List the lifetimes an insertion or a removal moves (MODEL 86: survivors move with their sources; positions change,
  * refs never do): every given item and every lifetime below it, with the address its last reading shows. Read before
  * the operation; each moved occurrence also becomes a candidate, so its reading takes the new address.
- * @param state - The engine state; reads the readings of the last boundary.
+ * @param engineState - The engine state; reads the readings of the last boundary.
  * @param refs - The preceding refs of the moved item roots in position order, with -1 for absent items.
  * @param candidates - Gains the moved occurrences.
  * @returns The relocations.
  */
-export function listRelocations(state: EngineState, refs: readonly number[], candidates: number[]): SettledOutcome['relocations'][number][] {
+export function listRelocations(engineState: EngineState, refs: readonly number[], candidates: number[]): SettledOutcome['relocations'][number][] {
   const relocations: SettledOutcome['relocations'][number][] = [];
-  for (const root of refs) for (const ref of listPreviousSubtree(state, root, [])) {
-    const id = state.idOf[ref];
+  for (const root of refs) for (const ref of listPreviousSubtree(engineState, root, [])) {
+    const id = engineState.idOf[ref];
     if (id < 0) continue;
-    relocations.push({ ref: toOccurrenceRef(ref), previousSegments: state.readings[ref]!.segments });
+    relocations.push({ ref: toOccurrenceRef(ref), previousSegments: engineState.readings[ref]!.segments });
     candidates.push(id);
   }
   return relocations;

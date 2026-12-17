@@ -11,17 +11,17 @@ import { readFailureAddress } from './readFailureAddress';
 
 /**
  * Collect runtime failures of selected formula identities in field layout order.
- * @param state - The mounted form and its lifetime refs.
+ * @param engineState - The mounted state and its lifetime refs.
  * @returns Each formula failure still recorded at the boundary.
  */
-export function collectSelectedFailures(state: EngineState): Extract<Report, { kind: 'failure' }>[] {
-  const form = state.form;
-  if (!form?.selectedFailures?.size) return [];
+export function collectSelectedFailures(engineState: EngineState): Extract<Report, { kind: 'failure' }>[] {
+  const state = engineState.state;
+  if (!state?.selectedFailures?.size) return [];
   const reports: Extract<Report, { kind: 'failure' }>[] = [];
-  const ordered = orderByLayout(form, [], new Set(form.selectedFailures.keys()));
+  const ordered = orderByLayout(state, [], new Set(state.selectedFailures.keys()));
   for (const id of ordered) {
-    const host = readFailureAddress(state, form, id);
-    for (const [expression, cause] of form.selectedFailures.get(id)!)
+    const host = readFailureAddress(engineState, state, id);
+    for (const [expression, cause] of state.selectedFailures.get(id)!)
       reports.push({ kind: OPERATION_REPORT_FAILURE, subject: CONTROL_KEY.derived, host, schemaPath: expression.schemaPath, cause });
   }
   return reports;

@@ -1,4 +1,4 @@
-import type { OccurrenceRef } from '../../types/formEngine';
+import type { OccurrenceRef } from '../../types/calculator';
 
 /** Changed links of a published child list, in the order they were applied to its preceding list. */
 export interface ChildRefEdit {

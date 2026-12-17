@@ -1,6 +1,6 @@
 import type { FieldNodeInputLifetime, FieldNodeRecord, Publication } from '../../../../../structures/record';
 import type { FieldNodeWriteKind } from '../../../../../foundations/types/value';
-import type { FormEngine, OperationInput } from '../../../structures/contract/types/formEngine';
+import type { Calculator, OperationInput } from '../../../structures/contract/types/calculator';
 import type { SettledOutcome } from '../../../structures/contract/types/operationOutcome';
 import type { PublishedLifetimes } from './publishedLifetimes';
 import type { RecordBinding } from '../../../structures/binding/types/recordBinding';
@@ -13,7 +13,7 @@ export interface OutcomeScope<Self extends FieldNodeRecord<Self>> {
   /** The record the call addressed (the root for a load or a context change). Kind: operation scratch. */
   readonly target: Self;
   /** The root's engine, at the outcome's boundary. Kind: operation scratch. */
-  readonly engine: FormEngine;
+  readonly engine: Calculator;
   /** The operation the outcome answers. Kind: operation scratch. */
   readonly input: OperationInput;
   /** The outcome being published. Kind: operation scratch. */

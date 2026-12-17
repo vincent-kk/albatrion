@@ -8,9 +8,9 @@ import type {
   FieldNodeRecord,
 } from '../../../../../../../structures/record';
 import type {
-  FormEngine,
+  Calculator,
   OccurrenceRef,
-} from '../../../../../structures/contract/types/formEngine';
+} from '../../../../../structures/contract/types/calculator';
 import type { RecordBinding } from '../../../../../structures/binding/types/recordBinding';
 import type { RefreshMember } from '../../../types/refreshMember';
 
@@ -27,7 +27,7 @@ import type { RefreshMember } from '../../../types/refreshMember';
  * @returns Each touched candidate's cause; an untouched candidate is absent.
  */
 export function collectRefreshCauses<Self extends FieldNodeRecord<Self>>(
-  engine: FormEngine,
+  engine: Calculator,
   binding: RecordBinding<Self>,
   members: readonly RefreshMember[],
   candidates: Iterable<OccurrenceRef>,
@@ -62,7 +62,7 @@ export function collectRefreshCauses<Self extends FieldNodeRecord<Self>>(
  * @param holders - The set to clear and fill.
  */
 function collectHolders(
-  engine: FormEngine,
+  engine: Calculator,
   changed: ReadonlySet<OccurrenceRef>,
   holders: Set<OccurrenceRef>,
 ): void {

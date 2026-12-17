@@ -1,17 +1,17 @@
-import type { Form } from '../../../../structures/state/types/form';
+import type { State } from '../../../../structures/state/types/state';
 import { enqueue } from '../queue/enqueue';
 
 /**
  * Wake exact type-selecting reads of a changed source or admission.
- * @param form - The active form operation.
+ * @param state - The active state operation.
  * @param slot - The source's mounted slot.
  */
-export function enqueueRawReaders(form: Form, slot: number): void {
-  const graph = form.template[slot];
-  const readers = graph?.rawReaders?.get(form.local[slot]);
-  const instance = form.instanceMap[slot];
+export function enqueueRawReaders(state: State, slot: number): void {
+  const graph = state.template[slot];
+  const readers = graph?.rawReaders?.get(state.local[slot]);
+  const instance = state.instanceMap[slot];
   if (readers) for (const local of readers) {
     const id = instance[local];
-    if (form.instanceMap[id] === instance) enqueue(form, id);
+    if (state.instanceMap[id] === instance) enqueue(state, id);
   }
 }

@@ -7,7 +7,7 @@ import { sameList } from './sameList';
 
 /**
  * Tell whether a merged schema's keywords already say the solved kinds (contract member `SchemaSite.kinds`,
- * processes/calculate/structures/contract/types/formEngine.ts:48), so the merge is kept: inline, an array `type` equal to the kinds and
+ * processes/calculate/structures/contract/types/calculator.ts:48), so the merge is kept: inline, an array `type` equal to the kinds and
  * no `nullable`; split, the same non-null `type`, the same nullability, and no stray `nullable` on a merge built from
  * the static kinds.
  * @param schema - The merged schema, not a boolean

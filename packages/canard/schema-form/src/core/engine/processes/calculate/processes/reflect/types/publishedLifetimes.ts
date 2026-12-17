@@ -1,5 +1,5 @@
 import type { FieldNodeRecord } from '../../../../../structures/record';
-import type { Reading } from '../../../structures/contract/types/formEngine';
+import type { Reading } from '../../../structures/contract/types/calculator';
 
 /** The lifetimes one outcome published, in the order their readings were installed; filled by `publishLifetimeReadings`. */
 export interface PublishedLifetimes<Self extends FieldNodeRecord<Self>> {

@@ -1,5 +1,5 @@
 import type { FieldNodeRecord } from '../../../../../../../structures/record';
-import type { OccurrenceRef } from '../../../../../structures/contract/types/formEngine';
+import type { OccurrenceRef } from '../../../../../structures/contract/types/calculator';
 import type { OutcomeScope } from '../../../types/outcomeScope';
 import { placeLifetimeRecord } from '../utils/placeLifetimeRecord';
 

@@ -7,7 +7,7 @@ import {
 } from '@/schema-form/core/engine/processes/calculate/structures/contract/constants/conditions';
 
 import type { Blueprint, BlueprintGate } from '../../../../../structures/blueprint';
-import type { MountServices } from '../../../structures/contract/types/formInput';
+import type { MountServices } from '../../../structures/contract/types/graphInput';
 
 /**
  * Bind the product's guard compiler to one authored blueprint and validator.

@@ -1,10 +1,10 @@
 import { packageRoot } from '../paths.mjs';
 import { strict as assert } from 'node:assert';
 
-import { describeBlueprint } from '../../../src/core/engine/processes/calculate/processes/blueprintInput/index.ts';
+import { buildGraphInput } from '../../../src/core/engine/processes/calculate/processes/blueprintInput/index.ts';
 import {
-  createPropagationEngine,
-} from '../../../src/core/engine/processes/calculate/processes/prepare/utils/createPropagationEngine';
+  createCalculator,
+} from '../../../src/core/engine/processes/calculate/processes/prepare/utils/createCalculator';
 
 const surface = packageRoot + '/src/core/surface/utils/binding';
 const { buildFieldNodeTree } = await import(surface + '/buildFieldNodeTree.ts');
@@ -19,7 +19,7 @@ const group = (active, properties) => ({ controls: { active }, properties });
 
 function open(schema, value, guard) {
   const { runtime } = buildFieldNodeTree({ jsonSchema: schema, validationMode: 0 });
-  const engine = createPropagationEngine(describeBlueprint(runtime.blueprint), { initialData: value, context: {}, guard });
+  const engine = createCalculator(buildGraphInput(runtime.blueprint), { initialData: value, context: {}, guard });
   assert.ok(!('unsupported' in engine), 'BR4 witness must take the contract path');
   const mount = engine.operate({ kind: 'load', scope: 'mount', value }, services);
   return { engine, mount };

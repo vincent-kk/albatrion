@@ -4,41 +4,41 @@ import { setLeaf } from '../../../../utils/cells/setLeaf';
 import { enqueue } from '../../../../utils/queue/enqueue';
 import { markRuleTouched } from '../../../../utils/queue/markRuleTouched';
 import { hasActiveFormula } from '../../../../../../structures/state/utils/selections/hasActiveFormula';
-import type { Form } from '../../../../../../structures/state/types/form';
+import type { State } from '../../../../../../structures/state/types/state';
 
 /**
  * Record reset appearances and protect accepted derived initial sources before the first Solve.
- * @param form - The installed form in load mode.
+ * @param state - The installed form in load mode.
  * @param scope - The reset fields and their installed positions, in traversal order.
  */
-export function primeResetScope(form: Form, scope: readonly number[]): void {
-  const op = form.operation;
+export function primeResetScope(state: State, scope: readonly number[]): void {
+  const op = state.operation;
   for (const occurrence of scope) {
-    const innerOccurrence = form.template[occurrence];
-    const localIndex = form.local[occurrence];
+    const innerOccurrence = state.template[occurrence];
+    const localIndex = state.local[occurrence];
     // MODEL 391: the load filter protects a supplied initial value at every derived field of the scope, also one that
     // becomes live only during the load.
-    if (form.kind[occurrence] === LEAF && innerOccurrence.formula[localIndex])
-      form.initialHeld[occurrence] =
-        form.readAccepted[occurrence](form, occurrence, form.stored[form.slot[occurrence]]) !== undefined;
-    if (!form.live[occurrence]) continue;
+    if (state.kind[occurrence] === LEAF && innerOccurrence.formula[localIndex])
+      state.initialHeld[occurrence] =
+        state.readAccepted[occurrence](state, occurrence, state.stored[state.slot[occurrence]]) !== undefined;
+    if (!state.live[occurrence]) continue;
     // A recreated item already appeared in reliveItems.
-    if (form.appearedAt[occurrence] !== op) {
-      form.appearedAt[occurrence] = op;
-      if (innerOccurrence.defaultFields?.has(localIndex)) form.appeared.push(occurrence);
+    if (state.appearedAt[occurrence] !== op) {
+      state.appearedAt[occurrence] = op;
+      if (innerOccurrence.defaultFields?.has(localIndex)) state.appeared.push(occurrence);
     }
     if (innerOccurrence.injectionRules?.has(localIndex)) {
-      if (form.injections) form.injections.loadScope.add(occurrence);
-      else form.seenLive[occurrence] = false;
-      markRuleTouched(form, occurrence);
+      if (state.injections) state.injections.loadScope.add(occurrence);
+      else state.seenLive[occurrence] = false;
+      markRuleTouched(state, occurrence);
     }
-    if (form.kind[occurrence] !== LEAF) {
-      markChanged(form, occurrence);
+    if (state.kind[occurrence] !== LEAF) {
+      markChanged(state, occurrence);
       continue;
     }
-    if (innerOccurrence.formula[localIndex] && (!innerOccurrence.selections?.has(localIndex) || hasActiveFormula(form, occurrence))) {
-      form.forcedAt[occurrence] = form.revision;
-      enqueue(form, occurrence);
-    } else setLeaf(form, occurrence, form.readAccepted[occurrence](form, occurrence, form.stored[form.slot[occurrence]]));
+    if (innerOccurrence.formula[localIndex] && (!innerOccurrence.selections?.has(localIndex) || hasActiveFormula(state, occurrence))) {
+      state.forcedAt[occurrence] = state.revision;
+      enqueue(state, occurrence);
+    } else setLeaf(state, occurrence, state.readAccepted[occurrence](state, occurrence, state.stored[state.slot[occurrence]]));
   }
 }

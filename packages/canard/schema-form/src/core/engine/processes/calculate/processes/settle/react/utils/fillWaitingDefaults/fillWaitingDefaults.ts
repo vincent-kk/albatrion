@@ -1,5 +1,5 @@
 import { EMPTY_LIST } from '../../../../../structures/state/constants/empty';
-import type { Form } from '../../../../../structures/state/types/form';
+import type { State } from '../../../../../structures/state/types/state';
 import { refuseUnsupported } from '../../../utils/errors/refuseUnsupported';
 import { countWaitingPrecedence } from './utils/countWaitingPrecedence';
 import type { FillState } from './types/fillState';
@@ -22,23 +22,23 @@ import { journalWrite } from '../../../utils/journal/journalWrite';
  * recomputes candidacy for that field's transitive predecessors only (`FillState`).
  * Marks each filled field in `markedAt` (journaled) and writes its default (`writeDefault`); no write is made when
  * automatic writes are off.
- * @param form - The mounted form; its appeared fields, stored values and liveness are read.
+ * @param state - The mounted state; its appeared fields, stored values and liveness are read.
  * @param op - The current operation counter; only fields that appeared and were not marked in it are in P.
  * @param propagate - The Solve step run after each written default.
  * @throws "unsupported: no ready default candidate" via refuseUnsupported when every candidate waits on another;
  * BudgetError when a Solve after a default exhausts a loop.
  */
 export function fillWaitingDefaults(
-  form: Form,
+  state: State,
   op: number,
-  propagate: (form: Form) => void,
+  propagate: (state: State) => void,
 ) {
-  const appeared = form.appeared;
+  const appeared = state.appeared;
   if (appeared.length === 0) return;
   const pending: number[] = [];
   const index = new Set<number>();
   let taken = 0;
-  let state: FillState | null = null;
+  let fillState: FillState | null = null;
   let builtAt = -1;
   let waiting: readonly number[] = EMPTY_LIST;
   for (;;) {
@@ -48,30 +48,30 @@ export function fillWaitingDefaults(
       if (!index.has(id))
         (index.add(id), pending.push(id), (grew = true));
     }
-    if (grew || (form.selectionTopoAt ?? -1) > builtAt) {
-      builtAt = form.revision;
-      state = buildFillState(
-        form,
+    if (grew || (state.selectionTopoAt ?? -1) > builtAt) {
+      builtAt = state.revision;
+      fillState = buildFillState(
+        state,
         pending.filter(
-          (id) => form.markedAt[id] !== op && form.appearedAt[id] === op,
+          (id) => state.markedAt[id] !== op && state.appearedAt[id] === op,
         ),
       );
-    } else if (state !== null)
+    } else if (fillState !== null)
       for (const waitingField of waiting)
-        setCandidate(state, waitingField, readCandidacy(form, state.fields[waitingField]));
-    if (state === null || state.candidates === 0) return;
-    const pick = popReadyDefault(state);
+        setCandidate(fillState, waitingField, readCandidacy(state, fillState.fields[waitingField]));
+    if (fillState === null || fillState.candidates === 0) return;
+    const pick = popReadyDefault(fillState);
     if (pick < 0) refuseUnsupported('no ready default candidate');
-    const { fields } = state;
-    if (form.instrument)
-      countWaitingPrecedence(form, state, pick, form.instrument);
+    const { fields } = fillState;
+    if (state.instrument)
+      countWaitingPrecedence(state, fillState, pick, state.instrument);
     const id = fields[pick];
-    journalWrite(form, form.markedAt, id, form.markedAt[id]);
-    form.markedAt[id] = op;
-    waiting = collectWaiting(state, id);
-    removeFilled(form, state, pick);
-    if (form.manual) continue;
-    writeDefault(form, id, propagate);
-    if (form.recursiveInputRefusal) return;
+    journalWrite(state, state.markedAt, id, state.markedAt[id]);
+    state.markedAt[id] = op;
+    waiting = collectWaiting(fillState, id);
+    removeFilled(state, fillState, pick);
+    if (state.manual) continue;
+    writeDefault(state, id, propagate);
+    if (state.recursiveInputRefusal) return;
   }
 }

@@ -1,13 +1,13 @@
-import type { Form } from '../../../../../../structures/state/types/form';
+import type { State } from '../../../../../../structures/state/types/state';
 import { markChanged } from '../../../../utils/cells/markChanged';
 
 /**
  * Publish the refused calculated projections and keep their supplying equations reachable (MODEL 304, 345).
- * @param form - The working form retaining the last completed candidate sweep.
+ * @param state - The working state retaining the last completed candidate sweep.
  */
-export function queueRefusedLayouts(form: Form): void {
-  for (const [id, { authority }] of form.injections!.layoutProposals!) {
-    form.pending.push(authority.field);
-    markChanged(form, id);
+export function queueRefusedLayouts(state: State): void {
+  for (const [id, { authority }] of state.injections!.layoutProposals!) {
+    state.pending.push(authority.field);
+    markChanged(state, id);
   }
 }

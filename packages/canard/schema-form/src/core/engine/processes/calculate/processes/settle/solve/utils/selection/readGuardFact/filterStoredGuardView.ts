@@ -1,7 +1,7 @@
 import { isArray, isPlainObject } from '@winglet/common-utils/filter';
 import { setDataProperty } from '@winglet/common-utils/object';
 
-import type { EdgeInput, StoredLayoutInput } from '../../../../../../structures/contract/types/formInput';
+import type { EdgeInput, StoredLayoutInput } from '../../../../../../structures/contract/types/graphInput';
 
 /**
  * Filter every possible derived address out of the raw guard view (MODEL 156).

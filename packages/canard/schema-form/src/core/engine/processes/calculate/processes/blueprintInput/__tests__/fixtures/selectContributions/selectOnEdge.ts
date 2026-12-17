@@ -2,7 +2,7 @@ import type {
   ContributionInput,
   EdgeInput,
   GateInput,
-} from '../../../../../structures/contract/types/formInput';
+} from '../../../../../structures/contract/types/graphInput';
 
 /**
  * Select the contributions of one candidate edge whose gates all hold. A gate holds when its prerequisites hold and

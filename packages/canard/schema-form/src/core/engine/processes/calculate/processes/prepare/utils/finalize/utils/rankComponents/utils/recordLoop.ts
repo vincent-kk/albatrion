@@ -1,7 +1,7 @@
 import { GATE, LEAF } from '../../../../../../../structures/graph/constants/occurrenceKinds';
 import type { Graph } from '../../../../../../../structures/graph/types/graph';
 import { REFUSAL_LOOP } from '../../../../../constants/compileRefusal';
-import { RankingRefusal } from '../../../../compileFormInput/utils/RankingRefusal';
+import { RankingRefusal } from '../../../../compileGraph/utils/RankingRefusal';
 
 /**
  * Records one loop of `graph`: a component with more than one member, or a self-edge (MODEL 222, "Order of evaluation and

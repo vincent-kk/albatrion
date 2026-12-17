@@ -7,7 +7,7 @@ import {
 import type { FieldNodeInputLifetime, FieldNodeRecord } from '../../../../../../structures/record';
 import { FieldNodeWriteKind } from '../../../../../../foundations/types/value';
 import type { WriteOption } from '../../../../../../foundations/types/value';
-import type { OperationInput } from '../../../../structures/contract/types/formEngine';
+import type { OperationInput } from '../../../../structures/contract/types/calculator';
 import { readEngineBinding } from '../state/readEngineBinding';
 import { runEngineOperation } from '../state/runEngineOperation';
 import { isAutomaticOff } from './isAutomaticOff';

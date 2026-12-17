@@ -1,6 +1,6 @@
 import { K_ARRAY, K_OBJECT } from '../../../../../structures/contract/utils/kinds/kindBits';
 import { LEAF, OBJECT } from '../../../../../structures/graph/constants/occurrenceKinds';
-import type { Form } from '../../../../../structures/state/types/form';
+import type { State } from '../../../../../structures/state/types/state';
 import { refuseUnsupported } from '../../../utils/errors/refuseUnsupported';
 import { write } from '../inputs/write';
 
@@ -11,7 +11,7 @@ import { write } from '../inputs/write';
  * its selected kinds include `array` and exclude `object`"; MODEL 40: "A terminal array membership verb writes its
  * whole value and leaves the slot's original data intact". The whole value is the field's list reading (an absent or
  * rejected source reads absent: the empty list) with the edit applied, written as a caller's whole write.
- * @param form - The mounted form; sets `form.verbRefusal` to 'ARRAY_METHOD_ON_NON_ARRAY' when the kinds exclude
+ * @param state - The mounted state; sets `state.verbRefusal` to 'ARRAY_METHOD_ON_NON_ARRAY' when the kinds exclude
  * `array`, and otherwise changes it through `write`.
  * @param id - A live leaf or object occurrence.
  * @param what - The verb's name ('insert', 'remove', 'clear'), used in the refusal messages.
@@ -21,29 +21,29 @@ import { write } from '../inputs/write';
  * kinds, or `edit` returns `null`.
  */
 export function editTerminalList(
-  form: Form,
+  state: State,
   id: number,
   what: string,
   edit: (list: unknown[]) => unknown[] | null | undefined,
 ): void {
-  if (!form.live[id]) refuseUnsupported(`${what} at a field that is not live`);
-  const kind = form.kind[id];
+  if (!state.live[id]) refuseUnsupported(`${what} at a field that is not live`);
+  const kind = state.kind[id];
   const mask =
     kind === LEAF
-      ? form.template[id].accept[form.local[id]]
+      ? state.template[id].accept[state.local[id]]
       : kind === OBJECT
         ? K_OBJECT
         : -1;
   if (mask === -1) refuseUnsupported(`${what} at a virtual group`);
   if ((mask & K_ARRAY) === 0) {
-    form.verbRefusal = 'ARRAY_METHOD_ON_NON_ARRAY';
+    state.verbRefusal = 'ARRAY_METHOD_ON_NON_ARRAY';
     return;
   }
   if ((mask & K_OBJECT) !== 0)
     refuseUnsupported(`${what} at a terminal field whose kinds include object`);
-  const reading = form.readAccepted[id](form, id, form.stored[form.slot[id]]);
+  const reading = state.readAccepted[id](state, id, state.stored[state.slot[id]]);
   const next = edit(Array.isArray(reading) ? reading.slice() : []);
   if (next === null) refuseUnsupported(`${what} index outside the extent`);
   if (next === undefined) return;
-  write(form, id, next);
+  write(state, id, next);
 }

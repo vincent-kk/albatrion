@@ -1,5 +1,5 @@
 import { EMPTY_LIST } from '../../../../../structures/state/constants/empty';
-import type { Form } from '../../../../../structures/state/types/form';
+import type { State } from '../../../../../structures/state/types/state';
 import { hasNullContainerSource } from '../../../../../structures/state/utils/readings/hasNullContainerSource';
 import { markChanged } from '../../cells/markChanged';
 import { setStored } from '../../cells/setStored';
@@ -14,42 +14,42 @@ import { restartPlace } from './restartPlace';
 
 /**
  * Install an array source and align its members by position (MODEL 86, 397).
- * @param form - The mounted form and operation journal.
+ * @param state - The mounted state and operation journal.
  * @param id - The array occurrence receiving the source.
  * @param value - Its supplied value.
  * @param whole - Whether the item installations supply complete sources.
  */
-export function installArray(form: Form, id: number, value: unknown, whole: boolean): void {
-  const template = form.template[id];
-  const localIndex = form.local[id];
-  const at = form.slot[id];
+export function installArray(state: State, id: number, value: unknown, whole: boolean): void {
+  const template = state.template[id];
+  const localIndex = state.local[id];
+  const at = state.slot[id];
   if (template.template[localIndex] === null) {
-    setStored(form, at, value);
-    markChanged(form, id);
+    setStored(state, at, value);
+    markChanged(state, id);
     return;
   }
-  const hadNullSource = hasNullContainerSource(form, id);
-  const before = form.items[id]!.slice();
-  journalWrite(form, form.stored, at, form.stored[at]);
-  journalWrite(form, form.items, id, before);
-  form.markSource(form, at);
-  form.stored[at] = value;
-  const list = form.items[id]!;
+  const hadNullSource = hasNullContainerSource(state, id);
+  const before = state.items[id]!.slice();
+  journalWrite(state, state.stored, at, state.stored[at]);
+  journalWrite(state, state.items, id, before);
+  state.markSource(state, at);
+  state.stored[at] = value;
+  const list = state.items[id]!;
   const next = Array.isArray(value) ? value : EMPTY_LIST;
   // MODEL 86, 397: every prefix place keeps an instance; a member the write truncates ends and its place starts a
   // fresh one; a place already vacated keeps its instance. The extent changes when the member count or the number
   // of instances does.
-  const places = Math.max(next.length, readPrefixLength(form, id));
-  const old = form.members[id];
+  const places = Math.max(next.length, readPrefixLength(state, id));
+  const old = state.members[id];
   const extent = old !== next.length || list.length !== places;
-  setMembers(form, id, next.length);
-  while (list.length > places) retireItem(form, list.pop()!);
+  setMembers(state, id, next.length);
+  while (list.length > places) retireItem(state, list.pop()!);
   for (let listIndex = 0; listIndex < list.length; listIndex++)
     if (listIndex < next.length || listIndex >= old) {
-      const child = resolveLiveItem(form, list[listIndex]);
-      form.installValue[child](form, child, next[listIndex], whole);
-    } else restartPlace(form, id, list, listIndex);
-  appendItems(form, id, list, next, places);
-  notifyItems(form, id, 0, Math.max(before.length, list.length), before);
-  if (extent || hadNullSource !== hasNullContainerSource(form, id)) markChanged(form, id);
+      const child = resolveLiveItem(state, list[listIndex]);
+      state.installValue[child](state, child, next[listIndex], whole);
+    } else restartPlace(state, id, list, listIndex);
+  appendItems(state, id, list, next, places);
+  notifyItems(state, id, 0, Math.max(before.length, list.length), before);
+  if (extent || hadNullSource !== hasNullContainerSource(state, id)) markChanged(state, id);
 }

@@ -6,9 +6,9 @@ import { test } from 'vitest';
 
 import { blueprint } from '../../../../compile';
 import type { BlueprintNode } from '../../../../../structures/blueprint';
-import type { SchemaSite } from '../../../structures/contract/types/formEngine';
-import type { EdgeInput, Kind } from '../../../structures/contract/types/formInput';
-import { describeBlueprint } from '../utils/describeBlueprint';
+import type { SchemaSite } from '../../../structures/contract/types/calculator';
+import type { EdgeInput, Kind } from '../../../structures/contract/types/graphInput';
+import { buildGraphInput } from '../utils/buildGraphInput';
 import { describeSchema } from '../utils/describeSchema';
 import { readRow } from '../utils/readRow';
 
@@ -39,7 +39,7 @@ function templateOf(root: BlueprintNode, name: string): BlueprintNode {
 
 test('an item edge reads its template row and its merged schema', () => {
   const analysis = blueprint(SCHEMA);
-  const rows = describeBlueprint(analysis).root.layout().properties.find(({ name }) => name === 'rows');
+  const rows = buildGraphInput(analysis).root.layout().properties.find(({ name }) => name === 'rows');
   const item = rows?.layout().items?.[0];
   assert.ok(item);
   assert.equal(item.kind, 'item');
@@ -52,7 +52,7 @@ test('an item edge reads its template row and its merged schema', () => {
 
 test('a prefix edge reads its own position template and the tail edge the repeated one', () => {
   const analysis = blueprint(SCHEMA);
-  const pair = describeBlueprint(analysis).root.layout().properties.find(({ name }) => name === 'pair');
+  const pair = buildGraphInput(analysis).root.layout().properties.find(({ name }) => name === 'pair');
   const layout = pair?.layout();
   assert.ok(layout);
   const template = templateOf(analysis.root, 'pair');
@@ -72,7 +72,7 @@ test('a prefix edge reads its own position template and the tail edge the repeat
 
 test('an item and a property with one subschema read the same row facts and schema for the same solved kinds', () => {
   const shape = { type: 'object', properties: { a: { type: 'string', minLength: 2 } } };
-  const root = describeBlueprint(blueprint({ type: 'object', properties: { one: shape, rows: { type: 'array', items: shape } } })).root;
+  const root = buildGraphInput(blueprint({ type: 'object', properties: { one: shape, rows: { type: 'array', items: shape } } })).root;
   const [one, rows] = ['one', 'rows'].map((name) => root.layout().properties.find((edge) => edge.name === name));
   const item = rows?.layout().items?.[0];
   assert.ok(one && item);

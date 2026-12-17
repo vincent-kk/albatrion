@@ -1,4 +1,4 @@
-import type { Form } from '../../../../structures/state/types/form';
+import type { State } from '../../../../structures/state/types/state';
 import { copyLoadData } from '../../../../structures/state/utils/values/copyLoadData';
 import { activate } from './activate';
 import { installInitial } from './installInitial';
@@ -7,7 +7,7 @@ import { instantiateItem } from './instantiateItem';
 /**
  * Create a fresh item instance of an array, holding its supplied source and original data; it is not yet live.
  *
- * @param form - the mounted form; allocates the instance, stores its sources and queues its derived occurrences.
+ * @param state - the mounted form; allocates the instance, stores its sources and queues its derived occurrences.
  * @param array - an array occurrence id whose item template exists at `position`.
  * @param value - the source the item takes.
  * @param original - the value that created the item, or undefined when a whole write or template shift did.
@@ -15,16 +15,16 @@ import { instantiateItem } from './instantiateItem';
  * @returns the occurrence id of the new item root.
  */
 export function createItem(
-  form: Form,
+  state: State,
   array: number,
   value: unknown,
   original: unknown,
   position: number,
 ): number {
-  const map = instantiateItem(form, array, position);
+  const map = instantiateItem(state, array, position);
   // (MODEL 411): items nested in a slot created without original data have none either.
-  installInitial(form, map[0], value, original !== undefined);
-  form.original[map[0]] = copyLoadData(original);
-  activate(form, form.template[map[0]], map);
+  installInitial(state, map[0], value, original !== undefined);
+  state.original[map[0]] = copyLoadData(original);
+  activate(state, state.template[map[0]], map);
   return map[0];
 }

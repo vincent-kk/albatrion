@@ -1,5 +1,5 @@
 import type { FieldNodeRecord } from '../../../../../../../structures/record';
-import type { OccurrenceRef } from '../../../../../structures/contract/types/formEngine';
+import type { OccurrenceRef } from '../../../../../structures/contract/types/calculator';
 import { childRefEdits } from '../../../../../structures/contract/utils/readings/childRefEdits';
 import type { OutcomeScope } from '../../../types/outcomeScope';
 import { patchRecordChildren } from '../../record/patchRecordChildren';

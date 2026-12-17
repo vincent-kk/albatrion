@@ -5,7 +5,7 @@ import {
 
 import { captureFieldNodeChange, FieldNodeEventType, markFieldNodeEvent } from '../../../../../../../structures/record';
 import type { FieldNodeRecord, Publication } from '../../../../../../../structures/record';
-import type { Reading } from '../../../../../structures/contract/types/formEngine';
+import type { Reading } from '../../../../../structures/contract/types/calculator';
 import type { RecordBinding } from '../../../../../structures/binding/types/recordBinding';
 import {
   FIELD_RECORD_OUTPUT_VALUE,

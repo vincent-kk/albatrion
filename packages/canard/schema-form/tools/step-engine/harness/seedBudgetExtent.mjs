@@ -12,12 +12,12 @@ registerHooks({
     if (url !== target) return loaded;
     const source = typeof loaded.source === 'string'
       ? loaded.source : Buffer.from(loaded.source).toString();
-    const anchor = /const state\s*=\s*form\.injections!?;/g;
+    const anchor = /const injectionState\s*=\s*state\.injections!?;/g;
     if ([...source.matchAll(anchor)].length !== 1)
       throw new Error('Expected one native array extent budget ledger');
     return {
       ...loaded,
-      source: source.replace(anchor, '$& if (globalThis[Symbol.for("budgetExtentSeed")]) (state.extentChanges ??= new Map()).set(0, 64);'),
+      source: source.replace(anchor, '$& if (globalThis[Symbol.for("budgetExtentSeed")]) (injectionState.extentChanges ??= new Map()).set(0, 64);'),
     };
   },
 });

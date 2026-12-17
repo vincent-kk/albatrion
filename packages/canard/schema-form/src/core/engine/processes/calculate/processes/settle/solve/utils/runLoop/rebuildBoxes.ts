@@ -1,4 +1,4 @@
-import type { Form } from '../../../../../structures/state/types/form';
+import type { State } from '../../../../../structures/state/types/state';
 import { buildOutput } from '../../../../../structures/state/utils/readings/buildOutput';
 
 /**
@@ -6,12 +6,12 @@ import { buildOutput } from '../../../../../structures/state/utils/readings/buil
  * children (MODEL 222: a container produced inside the component is rebuilt before a member reads it; MODEL 140, the
  * output of a container is OUT(c)). Allocates one sorted copy of `dirty` per call (at most the component's containers);
  * the depth order is not kept elsewhere, and the sort keeps the marking order between containers of equal depth.
- * @param form - The mounted form; writes `solved` of each marked container (undefined when the container is not live).
+ * @param state - The mounted state; writes `solved` of each marked container (undefined when the container is not live).
  * @param dirty - The marked containers; emptied.
  */
-export function rebuildBoxes(form: Form, dirty: Set<number>) {
-  const list = [...dirty].sort((left, right) => form.depth[right] - form.depth[left]);
+export function rebuildBoxes(state: State, dirty: Set<number>) {
+  const list = [...dirty].sort((left, right) => state.depth[right] - state.depth[left]);
   for (const id of list)
-    form.solved[id] = form.live[id] ? buildOutput(form, id) : undefined;
+    state.solved[id] = state.live[id] ? buildOutput(state, id) : undefined;
   dirty.clear();
 }

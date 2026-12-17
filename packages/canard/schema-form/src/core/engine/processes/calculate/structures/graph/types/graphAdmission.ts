@@ -1,5 +1,5 @@
-import type { SchemaSite } from '../../contract/types/formEngine';
-import type { ContributionInput } from '../../contract/types/formInput';
+import type { SchemaSite } from '../../contract/types/calculator';
+import type { ContributionInput } from '../../contract/types/graphInput';
 import type { BudgetDeclaration } from '../../state/types/budgetParticipant';
 import type { InjectionRule } from '../../state/types/injectionState';
 import type { RecursiveRead } from './recursiveRead';

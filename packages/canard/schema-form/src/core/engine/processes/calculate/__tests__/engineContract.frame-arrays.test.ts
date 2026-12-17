@@ -5,11 +5,11 @@ import assert from 'node:assert/strict';
 import { test } from 'vitest';
 
 import { blueprint } from '../../compile';
-import { describeBlueprint } from '../processes/blueprintInput';
+import { buildGraphInput } from '../processes/blueprintInput';
 import {
-  createPropagationEngine,
-} from '../processes/prepare/utils/createPropagationEngine';
-import type { FormEngine, OperationInput } from '../structures/contract/types/formEngine';
+  createCalculator,
+} from '../processes/prepare/utils/createCalculator';
+import type { Calculator, OperationInput } from '../structures/contract/types/calculator';
 import type { OperationOutcome, SettledOutcome } from '../structures/contract/types/operationOutcome';
 import { expectFrame, takeSnapshot, type Snapshot } from './fixtures/engineContract.setup';
 
@@ -43,7 +43,7 @@ function expectMoves(before: Snapshot, after: Snapshot, outcome: SettledOutcome)
   for (const ref of before.keys()) if (!after.has(ref)) assert.ok(outcome.departures.some((entry) => entry.ref === ref), `lifetime ${ref} ended unlisted`);
 }
 
-function streamOperation(engine: FormEngine, random: () => number): OperationInput {
+function streamOperation(engine: Calculator, random: () => number): OperationInput {
   const snapshot = takeSnapshot(engine);
   const arrays = [...snapshot].filter(([, reading]) => reading.kinds.includes('array'));
   const [target, reading] = arrays[Math.floor(random() * arrays.length)];
@@ -65,7 +65,7 @@ function streamOperation(engine: FormEngine, random: () => number): OperationInp
 test('every outcome of an array-form stream holds the frame invariants', () => {
   const services = { disableAutomaticWrites: false, unsetOnInactive: false, resolvers: [] };
   for (let seed = 1; seed <= 8; seed++) {
-    const engine = createPropagationEngine(describeBlueprint(blueprint(ARRAY_SCHEMA)), { initialData: undefined, context: {} });
+    const engine = createCalculator(buildGraphInput(blueprint(ARRAY_SCHEMA)), { initialData: undefined, context: {} });
     assert.ok(!('unsupported' in engine), 'the schema is in the compiled scope');
     const random = nextRandom(seed);
     let before = takeSnapshot(engine);

@@ -17,7 +17,7 @@ import { publishRecordChildren } from '../../record/publishRecordChildren';
 
 /**
  * Publish an absent root lifetime on the public form handle.
- * @param root - The form root that remains addressable for context changes and loads.
+ * @param root - The root record that remains addressable for context changes and loads.
  * @param delivery - Publication receiving changes to the root's readable fields.
  */
 export function publishInactiveRoot<Self extends FieldNodeRecord<Self>>(root: Self, delivery: Publication<Self>): void {

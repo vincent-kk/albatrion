@@ -1,5 +1,5 @@
 import type { FieldNodeRecord, Publication } from '../../../../../../../structures/record';
-import type { FormEngine } from '../../../../../structures/contract/types/formEngine';
+import type { Calculator } from '../../../../../structures/contract/types/calculator';
 import type { SettledOutcome } from '../../../../../structures/contract/types/operationOutcome';
 import type { PublishedLifetimes } from '../../../types/publishedLifetimes';
 import type { RecordBinding } from '../../../../../structures/binding/types/recordBinding';
@@ -16,7 +16,7 @@ import { installLifetimeReading } from './publishLifetimeReadings/installLifetim
  * @param delivery - The publication being assembled.
  * @returns The published records and readings by index, and the indexes whose child list changed.
  */
-export function publishLifetimeReadings<Self extends FieldNodeRecord<Self>>(engine: FormEngine, outcome: SettledOutcome, binding: RecordBinding<Self>, delivery: Publication<Self>): PublishedLifetimes<Self> {
+export function publishLifetimeReadings<Self extends FieldNodeRecord<Self>>(engine: Calculator, outcome: SettledOutcome, binding: RecordBinding<Self>, delivery: Publication<Self>): PublishedLifetimes<Self> {
   const published: PublishedLifetimes<Self> = { nodes: [], readings: [], relinked: [] };
   for (const ref of outcome.arrivals) installLifetimeReading(engine, ref, true, binding, delivery, published);
   for (const ref of outcome.reloads) installLifetimeReading(engine, ref, true, binding, delivery, published);

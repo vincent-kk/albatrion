@@ -5,7 +5,7 @@ import {
 import { commit } from '../../../commit';
 import { CYCLIC } from '../../../../../structures/state/constants/cyclic';
 import { ARRAY } from '../../../../../structures/graph/constants/occurrenceKinds';
-import type { Form } from '../../../../../structures/state/types/form';
+import type { State } from '../../../../../structures/state/types/state';
 import { markChanged } from '../../../utils/cells/markChanged';
 import { setStored } from '../../../utils/cells/setStored';
 import { refuseUnsupported } from '../../../utils/errors/refuseUnsupported';
@@ -27,8 +27,8 @@ import { boundSuppliedItem } from '../../../utils/install/boundSuppliedItem';
 /**
  * Insert an item into a list field at `index`: at a branch array a fresh item instance enters as one operation that
  * is settled and committed, and the other items keep theirs; a bare array or a terminal field edits its stored list.
- * @param form - The mounted form; resets `form.verbRefusal`, which a refused verb sets again, and at a branch array sets
- *   `form.refusedInput` to whether the value was refused as cyclic (MODEL 65; then nothing changes).
+ * @param state - The mounted state; resets `state.verbRefusal`, which a refused verb sets again, and at a branch array sets
+ *   `state.refusedInput` to whether the value was refused as cyclic (MODEL 65; then nothing changes).
  * @param array - A live array occurrence, or a terminal field that accepts arrays.
  * @param index - An index inside the extent, `0..length` (the end included).
  * @param value - The item as the caller supplied it, copied on entry by the installation.
@@ -37,59 +37,59 @@ import { boundSuppliedItem } from '../../../utils/install/boundSuppliedItem';
  * @throws "unsupported: insert index ..." via refuseUnsupported when `index` is outside the extent.
  */
 export function insertItem(
-  form: Form,
+  state: State,
   array: number,
   index: number,
   value: unknown,
 ): number | null {
-  form.verbRefusal = null;
-  if (form.kind[array] !== ARRAY) {
-    editTerminalList(form, array, ARRAY_METHOD_INSERT, (list) =>
+  state.verbRefusal = null;
+  if (state.kind[array] !== ARRAY) {
+    editTerminalList(state, array, ARRAY_METHOD_INSERT, (list) =>
       index >= 0 && index <= list.length
         ? [...list.slice(0, index), value, ...list.slice(index)]
         : null,
     );
     return null;
   }
-  if (form.template[array].template[form.local[array]] === null) {
-    editBareArray(form, array, index, true, value);
+  if (state.template[array].template[state.local[array]] === null) {
+    editBareArray(state, array, index, true, value);
     return null;
   }
-  const list = form.items[array]!;
-  const count = form.members[array];
+  const list = state.items[array]!;
+  const count = state.members[array];
   if (!(index >= 0 && index <= count))
     refuseUnsupported(`insert index ${index}`);
   // MODEL 65: a value holding a container that is its own ancestor refuses the whole input; nothing changes.
   const copied = copyOnEntry(value, []);
-  form.refusedInput = copied === CYCLIC;
-  if (form.refusedInput) return null;
-  beginOperation(form);
-  const part = boundSuppliedItem(form, array, index, copied);
+  state.refusedInput = copied === CYCLIC;
+  if (state.refusedInput) return null;
+  beginOperation(state);
+  const part = boundSuppliedItem(state, array, index, copied);
   if (!part.admits) return null;
-  journalWrite(form, form.items, array, list.slice());
-  setMembers(form, array, count + 1);
-  const id = createItem(form, array, part.value, part.value === copied ? value : part.value, index);
+  journalWrite(state, state.items, array, list.slice());
+  setMembers(state, array, count + 1);
+  const id = createItem(state, array, part.value, part.value === copied ? value : part.value, index);
   // MODEL 84: every install that sets a slot's own source, an array verb included, "replaces that one thing and
   // leaves no envelope of another kind"; so an array whose own source is not an array gets an array source here, and
   // its object ancestors get containers as for a write below them (MODEL 279).
-  if (!Array.isArray(form.stored[form.slot[array]])) {
-    createContainers(form, array);
-    setStored(form, form.slot[array], []);
+  if (!Array.isArray(state.stored[state.slot[array]])) {
+    createContainers(state, array);
+    setStored(state, state.slot[array], []);
   }
   // MODEL 86: the vacated prefix place the edit shifts a value into starts a fresh instance there.
-  if (count < list.length) retireItem(form, list.splice(count, 1)[0]);
+  if (count < list.length) retireItem(state, list.splice(count, 1)[0]);
   list.splice(index, 0, id);
-  notifyItems(form, array, index, count + 1);
+  notifyItems(state, array, index, count + 1);
   // Renumber the items from the edit point; the old positions are journaled for undo.
   for (let listIndex = index; listIndex < list.length; listIndex++) {
-    journalWrite(form, form.pos, list[listIndex], form.pos[list[listIndex]]);
-    form.pos[list[listIndex]] = listIndex;
+    journalWrite(state, state.pos, list[listIndex], state.pos[list[listIndex]]);
+    state.pos[list[listIndex]] = listIndex;
   }
-  markChanged(form, array);
-  form.installMark = form.journalKind.length;
-  relive(form, id);
-  shiftTemplates(form, array, index + 1);
-  settle(form);
-  commit(form);
+  markChanged(state, array);
+  state.installMark = state.journalKind.length;
+  relive(state, id);
+  shiftTemplates(state, array, index + 1);
+  settle(state);
+  commit(state);
   return id;
 }

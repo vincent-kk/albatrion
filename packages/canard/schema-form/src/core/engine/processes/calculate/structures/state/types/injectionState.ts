@@ -1,5 +1,5 @@
 import type { BudgetDeclaration } from './budgetParticipant';
-import type { ContributionInput } from '../../contract/types/formInput';
+import type { ContributionInput } from '../../contract/types/graphInput';
 import type { Report } from '../../contract/types/operationOutcome';
 import type { ReactionAncestry, ReactionLedger, ReactionPath } from './reactionLineage';
 import type { LayoutAuthority, LayoutProposal } from './layoutProposal';

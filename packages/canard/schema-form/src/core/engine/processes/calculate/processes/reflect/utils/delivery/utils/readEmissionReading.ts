@@ -10,7 +10,7 @@ import {
   readAcceptedValue,
 } from '../../../../../../../foundations/utils/parse/readAcceptedValue';
 import type { FieldNodeRecord } from '../../../../../../../structures/record';
-import type { FormEngine } from '../../../../../structures/contract/types/formEngine';
+import type { Calculator } from '../../../../../structures/contract/types/calculator';
 import type { RecordBinding } from '../../../../../structures/binding/types/recordBinding';
 
 /**
@@ -22,7 +22,7 @@ import type { RecordBinding } from '../../../../../structures/binding/types/reco
  * @param binding - The root's records by lifetime.
  * @returns The reading the emission shows.
  */
-export function readEmissionReading<Self extends FieldNodeRecord<Self>>(node: Self, emission: unknown, engine: FormEngine, binding: RecordBinding<Self>): unknown {
+export function readEmissionReading<Self extends FieldNodeRecord<Self>>(node: Self, emission: unknown, engine: Calculator, binding: RecordBinding<Self>): unknown {
   const ref = binding.refs.get(node);
   const reading = ref === undefined ? undefined : engine.read(ref);
   if (!reading) return emission;

@@ -4,7 +4,7 @@ import { setDataProperty } from '@winglet/common-utils/object';
 import { LEAF, OBJECT } from '../../../../structures/graph/constants/occurrenceKinds';
 import { findLayoutTwin } from '../../../../structures/state/utils/selections/findLayoutTwin';
 import type { EngineState } from '../../../../structures/state/types/engineState';
-import type { Form } from '../../../../structures/state/types/form';
+import type { State } from '../../../../structures/state/types/state';
 import { isExtraKey } from '../../../../structures/state/utils/readings/isExtraKey';
 import { readCachedExtras } from '../../../../structures/state/utils/readings/readCachedExtras';
 import { isDeepSame } from '../../../../structures/state/utils/values/isDeepSame';
@@ -19,33 +19,33 @@ import { readRawSource } from './sources/readRawSource';
  * whose entries equal the held ones in order and content returns the held pair, and a slot value equal in content to
  * the previous source returns that source (the identity promise of contract `Reading`: a member is a new object exactly when
  * it differs).
- * @param state - The engine state; keeps the last pair per lifetime.
- * @param form - The core state.
+ * @param engineState - The engine state; keeps the last pair per lifetime.
+ * @param state - The core state.
  * @param id - A field occurrence.
  * @param ref - The lifetime it holds.
  * @returns The source and the extras.
  */
-export function readSourcePair(state: EngineState, form: Form, id: number, ref: number): readonly [unknown, Readonly<Record<string, unknown>> | undefined] {
-  const at = form.slot[id];
-  const source = form.stored[at];
-  const stored = source === undefined ? readRawSource(form, id) : source;
-  const kind = form.kind[id];
-  if (kind === LEAF || !isPlainObject(stored)) return [keepEqualSource(state.readings[ref]?.source, stored), undefined];
-  const object = kind === OBJECT ? id : findLayoutTwin(form, id, OBJECT);
-  if (object < 0) return [keepEqualSource(state.readings[ref]?.source, stored), undefined];
-  const held = state.sourcePairs[ref];
+export function readSourcePair(engineState: EngineState, state: State, id: number, ref: number): readonly [unknown, Readonly<Record<string, unknown>> | undefined] {
+  const at = state.slot[id];
+  const source = state.stored[at];
+  const stored = source === undefined ? readRawSource(state, id) : source;
+  const kind = state.kind[id];
+  if (kind === LEAF || !isPlainObject(stored)) return [keepEqualSource(engineState.readings[ref]?.source, stored), undefined];
+  const object = kind === OBJECT ? id : findLayoutTwin(state, id, OBJECT);
+  if (object < 0) return [keepEqualSource(engineState.readings[ref]?.source, stored), undefined];
+  const held = engineState.sourcePairs[ref];
   if (held?.[0] === stored) return [held[1], held[2]];
   const extras: Record<string, unknown> = {};
-  const cached = readCachedExtras(form, object, at);
+  const cached = readCachedExtras(state, object, at);
   if (cached === undefined) {
-    const named = form.template[object].childByKey[form.local[object]]!;
+    const named = state.template[object].childByKey[state.local[object]]!;
     for (const key of Object.keys(stored)) if (isExtraKey(named, stored, key)) setDataProperty(extras, key, stored[key]);
   } else if (cached !== null) {
     for (const [key] of cached) setDataProperty(extras, key, stored[key]);
   }
   const kept = held && isPlainObject(held[1]) && isSameEntries(held[1], extras) ? held[1] : extras;
   const pair: readonly [Readonly<Record<string, unknown>>, Readonly<Record<string, unknown>> | undefined] = [kept, Object.keys(kept).length ? kept : undefined];
-  if (ref >= 0) state.sourcePairs[ref] = [stored, pair[0], pair[1]];
+  if (ref >= 0) engineState.sourcePairs[ref] = [stored, pair[0], pair[1]];
   return pair;
 }
 

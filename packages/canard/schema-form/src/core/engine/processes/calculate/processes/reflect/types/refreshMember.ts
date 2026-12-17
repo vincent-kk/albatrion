@@ -1,5 +1,5 @@
 import type { FieldNodeInputLifetime } from '../../../../../structures/record';
-import type { OccurrenceRef } from '../../../structures/contract/types/formEngine';
+import type { OccurrenceRef } from '../../../structures/contract/types/calculator';
 
 /**
  * What one settled outcome contributes to the input refresh decision (the product's RequestRefresh, fed by

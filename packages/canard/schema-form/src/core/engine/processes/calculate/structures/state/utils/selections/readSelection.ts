@@ -1,20 +1,20 @@
-import type { Form } from '../../types/form';
-import { settleSelectedFacts } from './settleSelectedFacts';
+import type { State } from '../../types/state';
+import { resolveSelection } from './resolveSelection';
 import type { SelectedFacts } from '../../../graph/types/selection';
 
 /**
  * Read the canonical solved facts at an address, through any of its twins.
- * @param form - The mounted form and its current Solve.
+ * @param state - The mounted state and its current Solve.
  * @param id - A local field's mounted occurrence id.
  * @param readGate - The decision reader for an empty member at departure.
  * @returns The current selection facts, or undefined before the selector ran or at a fixed field.
  */
-export function readSelection(form: Form, id: number, readGate?: (id: number) => unknown): SelectedFacts | undefined {
-  const plan = form.selectionAt[id];
+export function readSelection(state: State, id: number, readGate?: (id: number) => unknown): SelectedFacts | undefined {
+  const plan = state.selectionAt[id];
   if (!plan) return undefined;
-  const selector = form.instanceMap[id][plan.occurrence];
-  if (readGate && plan.occurrence >= 0) return settleSelectedFacts(form, selector, plan, readGate);
-  const value = form.solved[selector];
+  const selector = state.instanceMap[id][plan.occurrence];
+  if (readGate && plan.occurrence >= 0) return resolveSelection(state, selector, plan, readGate);
+  const value = state.solved[selector];
   return isSelectedFacts(value) ? value : plan.initial;
 }
 

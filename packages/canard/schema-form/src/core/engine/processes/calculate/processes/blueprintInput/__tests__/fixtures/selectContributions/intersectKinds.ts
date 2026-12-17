@@ -1,4 +1,4 @@
-import type { Kind } from '../../../../../structures/contract/types/formInput';
+import type { Kind } from '../../../../../structures/contract/types/graphInput';
 
 /**
  * Intersect two kind lists in the order of the established list; `number` and `integer` meet in `integer`.

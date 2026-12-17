@@ -1,20 +1,20 @@
-import type { ResolverInput } from '../../../../../structures/contract/types/formEngine';
+import type { ResolverInput } from '../../../../../structures/contract/types/calculator';
 import type { DepartureCallbacks } from '../../../../../structures/state/types/departureCallbacks';
 import type { EngineState } from '../../../../../structures/state/types/engineState';
-import type { Form } from '../../../../../structures/state/types/form';
+import type { State } from '../../../../../structures/state/types/state';
 import { orderPreviousLayout } from '../../../utils/lifetimes/orderPreviousLayout';
 import { readRef } from '../../../utils/lifetimes/readRef';
 import { resolveDeparture } from './resolveDeparture';
 
 /**
  * Bind registered resolvers to the preceding lifetimes and the operation's report sink.
- * @param state - The mounted engine with previous readings.
- * @param form - The operation's core form.
+ * @param engineState - The mounted engine with previous readings.
+ * @param state - The operation's core state.
  * @param registrations - Ordered resolver services supplied by the caller.
  * @returns Services used by commit for eligible departures, or absence when none were registered.
  */
 export function collectDepartureCallbacks(
-  state: EngineState, form: Form, registrations: readonly ResolverInput[],
+  engineState: EngineState, state: State, registrations: readonly ResolverInput[],
 ): DepartureCallbacks | undefined {
   if (registrations.length === 0) return undefined;
   const byRef = new Map<number, ResolverInput[]>();
@@ -24,11 +24,11 @@ export function collectDepartureCallbacks(
     else byRef.set(registration.ref, [registration]);
   }
   return {
-    order: (ids) => orderPreviousLayout(state, ids, (id) => readRef(state, form, id)),
+    order: (ids) => orderPreviousLayout(engineState, ids, (id) => readRef(engineState, state, id)),
     resolve: (id) => {
-      const ref = readRef(state, form, id);
+      const ref = readRef(engineState, state, id);
       const resolvers = byRef.get(ref);
-      return resolvers && resolveDeparture(state, form, ref, resolvers);
+      return resolvers && resolveDeparture(engineState, state, ref, resolvers);
     },
   };
 }

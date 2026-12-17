@@ -1,6 +1,6 @@
 import { SCHEMA_TYPE_ARRAY } from '@/schema-form/constants/jsonSchemaTypes';
 
-import type { Form } from '../../../../../../structures/state/types/form';
+import type { State } from '../../../../../../structures/state/types/state';
 import type { LayoutProposal } from '../../../../../../structures/state/types/layoutProposal';
 import type { BoundReactionRequest } from '../../../../../../structures/state/types/reactionLineage';
 import { compareLayoutKeys } from '../../../../../../structures/state/utils/address/compareLayoutKeys';
@@ -13,26 +13,26 @@ import { readArrayRequests } from './readArrayRequests';
 
 /**
  * Read all free and charged layouts from the completed sweep (MODEL 289, 304).
- * @param form - The reached working bindings.
+ * @param state - The reached working bindings.
  * @param proposals - Calculated containers for this discovery boundary.
  * @returns Requests attached to their proposals, in prospective layout order.
  */
-export function readPendingLayouts(form: Form, proposals: ReadonlyMap<number, LayoutProposal>): PendingLayout[] {
-  const state = form.injections!;
-  return [...proposals].filter(([id]) => form.live[id]).map(([id, proposal]) => {
-    const owner = proposal.kind === SCHEMA_TYPE_ARRAY ? id : Math.max(0, form.parent[id]);
-    const inherited = joinReactionAncestry(state.ancestry.get(owner), state.solveAncestry);
+export function readPendingLayouts(state: State, proposals: ReadonlyMap<number, LayoutProposal>): PendingLayout[] {
+  const injectionState = state.injections!;
+  return [...proposals].filter(([id]) => state.live[id]).map(([id, proposal]) => {
+    const owner = proposal.kind === SCHEMA_TYPE_ARRAY ? id : Math.max(0, state.parent[id]);
+    const inherited = joinReactionAncestry(injectionState.ancestry.get(owner), injectionState.solveAncestry);
     const requests = proposal.kind === SCHEMA_TYPE_ARRAY
-      ? readArrayRequests(form, id, proposal.value.length, inherited, proposal.authority)
-      : readPropertyRequests(form, id, owner, proposal, inherited);
-    return { id, proposal, inherited, requests, layout: readRecursiveLayoutKey(form, id) };
+      ? readArrayRequests(state, id, proposal.value.length, inherited, proposal.authority)
+      : readPropertyRequests(state, id, owner, proposal, inherited);
+    return { id, proposal, inherited, requests, layout: readRecursiveLayoutKey(state, id) };
   }).sort((left, right) => compareLayoutKeys(left.layout, right.layout));
 }
 
 /** Build the materialization charge for one formula-supplied repeated property. */
-function readPropertyRequests(form: Form, id: number, owner: number, proposal: LayoutProposal, inherited: PendingLayout['inherited']): BoundReactionRequest[] {
-  const region = form.template[id].propertyRegions?.get(form.local[id]);
-  if (!region || !hasRegionAncestor(form, form.parent[id], region)) return [];
+function readPropertyRequests(state: State, id: number, owner: number, proposal: LayoutProposal, inherited: PendingLayout['inherited']): BoundReactionRequest[] {
+  const region = state.template[id].propertyRegions?.get(state.local[id]);
+  if (!region || !hasRegionAncestor(state, state.parent[id], region)) return [];
   const { schemaPath, kind, rank } = proposal.authority;
-  return [{ owner, ownerPath: readTypedPath(form, owner), path: readTypedPath(form, id), schemaPath, kind, rank, inherited }];
+  return [{ owner, ownerPath: readTypedPath(state, owner), path: readTypedPath(state, id), schemaPath, kind, rank, inherited }];
 }

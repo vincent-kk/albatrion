@@ -1,15 +1,15 @@
-import type { Form } from '../../../../../structures/state/types/form';
+import type { State } from '../../../../../structures/state/types/state';
 import type { Graph } from '../../../../../structures/graph/types/graph';
 import { recordRuleFailure } from './recordRuleFailure';
 
 /** Evaluate a compiled boolean expression on the facts read in this Solve. */
-export function evaluateDecision(form: Form, id: number, consumed: unknown[], graph: Graph, local: number): unknown {
+export function evaluateDecision(state: State, id: number, consumed: unknown[], graph: Graph, local: number): unknown {
   const { view } = graph;
   const reads = graph.reads[local];
   for (let readIndex = 0; readIndex < reads.length; readIndex++) view[reads[readIndex]] = consumed[readIndex];
   try {
     return !!graph.formula[local]!(view);
   } catch (cause) {
-    return recordRuleFailure(form, id, cause, false);
+    return recordRuleFailure(state, id, cause, false);
   }
 }

@@ -4,7 +4,7 @@ import {
   WRITER_KIND_CALLER,
 } from '@/schema-form/core/engine/processes/calculate/structures/contract/constants/outcome';
 
-import type { OccurrenceRef } from '../../../../../structures/contract/types/formEngine';
+import type { OccurrenceRef } from '../../../../../structures/contract/types/calculator';
 import type { MisfitNotice, Report, SettledOutcome, SourceChange } from '../../../../../structures/contract/types/operationOutcome';
 import { EMPTY_LIST } from '../../../../../structures/state/constants/empty';
 import type { OperationScope } from '../../../../../structures/state/types/operationScope';

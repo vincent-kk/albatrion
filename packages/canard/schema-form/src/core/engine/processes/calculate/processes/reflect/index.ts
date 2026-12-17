@@ -1,5 +1,5 @@
-export { publishOperationOutcome } from './utils/outcome/publishOperationOutcome';
-export { publishInteractionState } from './utils/outcome/publishInteractionState';
+export { reflectOutcome } from './utils/outcome/reflectOutcome';
+export { reflectInteraction } from './utils/outcome/reflectInteraction';
 export { publishSettlementEvents } from './utils/delivery/publishSettlementEvents';
 export { disposeFieldNodeTree } from './utils/record/disposeFieldNodeTree';
 export { readArrayLength } from './utils/readings/readArrayLength';

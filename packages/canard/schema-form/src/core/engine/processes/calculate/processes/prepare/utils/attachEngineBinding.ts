@@ -3,8 +3,8 @@ import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
 
 import { throwBlueprintError } from '../../../../compile';
 import type { FieldNodeRecord } from '../../../../../structures/record';
-import { buildGuard, describeBlueprint } from '../../blueprintInput';
-import { createPropagationEngine } from './createPropagationEngine';
+import { buildGuard, buildGraphInput } from '../../blueprintInput';
+import { createCalculator } from './createCalculator';
 import type { EngineBinding } from '../../../structures/binding/types/engineBinding';
 
 /**
@@ -16,7 +16,7 @@ export function attachEngineBinding<Self extends FieldNodeRecord<Self>>(
   root: Self,
 ): void {
   const runtime = root.runtime;
-  const engine = createPropagationEngine(describeBlueprint(runtime.blueprint), {
+  const engine = createCalculator(buildGraphInput(runtime.blueprint), {
     initialData: runtime.loadSnapshot,
     readContext: () => runtime.context,
     guard: buildGuard(runtime.blueprint, runtime.validator),

@@ -1,5 +1,5 @@
 import { joinPointer } from '../../../../../../helpers/jsonPointer';
-import type { FormEngine, OccurrenceRef, Reading } from '../../structures/contract/types/formEngine';
+import type { Calculator, OccurrenceRef, Reading } from '../../structures/contract/types/calculator';
 
 /** One live lifetime with its data address. */
 export interface LiveReading {
@@ -16,7 +16,7 @@ export interface LiveReading {
  * @param engine - The engine after its operation.
  * @returns The live readings; empty when the root has no reading
  */
-export function listLiveReadings(engine: FormEngine): LiveReading[] {
+export function listLiveReadings(engine: Calculator): LiveReading[] {
   const live: LiveReading[] = [];
   const visit = (ref: OccurrenceRef) => {
     const reading = engine.read(ref);

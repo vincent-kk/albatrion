@@ -1,10 +1,10 @@
 import type {
   ContributionInput,
   EdgeInput,
-  FormInput,
+  GraphInput,
   GateInput,
   Kind,
-} from '../../../../structures/contract/types/formInput';
+} from '../../../../structures/contract/types/graphInput';
 import { selectOnEdge } from './selectContributions/selectOnEdge';
 import { solveKinds } from './selectContributions/solveKinds';
 import { solveStrategy } from './selectContributions/solveStrategy';
@@ -49,7 +49,7 @@ export interface ReferenceSelection {
  * @returns The selection
  */
 export function selectContributions(
-  form: FormInput,
+  form: GraphInput,
   candidates: readonly CandidateEdge[],
   readGateValue: (gate: GateInput) => boolean | undefined,
 ): ReferenceSelection {

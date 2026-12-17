@@ -1,4 +1,4 @@
-import type { ContributionInput } from '../../../contract/types/formInput';
+import type { ContributionInput } from '../../../contract/types/graphInput';
 
 /**
  * Read the optional reference precedence only for consumers choosing single-valued rules.

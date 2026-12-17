@@ -3,7 +3,7 @@ import {
 } from '@/schema-form/constants/fieldNodeStrategies';
 
 import type { FieldNodeRecord, Publication } from '../../../../../../../../structures/record';
-import type { Reading } from '../../../../../../structures/contract/types/formEngine';
+import type { Reading } from '../../../../../../structures/contract/types/calculator';
 import { collectNonJsonPaths } from '../../../warnings/collectNonJsonPaths';
 import { queueWholeValueWarning } from '../../../warnings/queueWholeValueWarning';
 

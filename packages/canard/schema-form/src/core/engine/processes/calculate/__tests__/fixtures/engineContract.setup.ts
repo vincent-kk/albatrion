@@ -2,14 +2,14 @@
 // contract's types alone. Nothing here imports the computing part or the publisher.
 import assert from 'node:assert/strict';
 
-import type { FormEngine, OccurrenceRef, Reading } from '../../structures/contract/types/formEngine';
+import type { Calculator, OccurrenceRef, Reading } from '../../structures/contract/types/calculator';
 import type { SettledOutcome } from '../../structures/contract/types/operationOutcome';
 
 /** Every live lifetime's reading, walked from the root through `childRefs`. */
 export type Snapshot = ReadonlyMap<OccurrenceRef, Reading>;
 
 /** Walk the live lifetimes of an engine at its last boundary. */
-export function takeSnapshot(engine: FormEngine): Snapshot {
+export function takeSnapshot(engine: Calculator): Snapshot {
   const out = new Map<OccurrenceRef, Reading>();
   const pending = [engine.rootRef];
   for (let ref = pending.pop(); ref !== undefined; ref = pending.pop()) {

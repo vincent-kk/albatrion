@@ -1,6 +1,6 @@
 import { isPlainObject } from '@winglet/common-utils/filter';
 
-import type { Form } from '../../../../structures/state/types/form';
+import type { State } from '../../../../structures/state/types/state';
 import { markChanged } from '../cells/markChanged';
 import { acceptsNullContainer } from '../../../../structures/state/utils/readings/acceptsNullContainer';
 import { setStored } from '../cells/setStored';
@@ -8,18 +8,18 @@ import { setStored } from '../cells/setStored';
 /**
  * Store an object's source and mark it changed when its extras or whole reading change. An accepted non-plain
  * object reads as itself (MODEL 140), so installing or replacing one requires a rebuild even if no child changes.
- * @param form - The mounted form; journals the source and marks the live object for recomputation and commit.
+ * @param state - The mounted state; journals the source and marks the live object for recomputation and commit.
  * @param id - The occurrence receiving the object source.
  * @param value - The source to store.
  * @param hasChangedExtras - Whether the write replaces the object's undeclared keys.
  */
-export function setObjectSource(form: Form, id: number, value: unknown, hasChangedExtras = false): void {
-  const slot = form.slot[id];
-  const before = form.stored[slot];
-  setStored(form, slot, value);
-  const nullChanged = (before === null) !== (value === null) && acceptsNullContainer(form.template[id], form.local[id]);
-  if (form.live[id] && (nullChanged || hasChangedExtras || (before !== value && (isOpaqueObject(before) || isOpaqueObject(value)))))
-    markChanged(form, id);
+export function setObjectSource(state: State, id: number, value: unknown, hasChangedExtras = false): void {
+  const slot = state.slot[id];
+  const before = state.stored[slot];
+  setStored(state, slot, value);
+  const nullChanged = (before === null) !== (value === null) && acceptsNullContainer(state.template[id], state.local[id]);
+  if (state.live[id] && (nullChanged || hasChangedExtras || (before !== value && (isOpaqueObject(before) || isOpaqueObject(value)))))
+    markChanged(state, id);
 }
 
 /**

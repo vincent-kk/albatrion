@@ -1,7 +1,7 @@
 import type { EffectiveSchema } from '../../../../../structures/blueprint';
 import type { FieldNodeRecord } from '../../../../../structures/record';
-import type { OccurrenceRef, Reading } from '../../contract/types/formEngine';
-import type { ContributionInput } from '../../contract/types/formInput';
+import type { OccurrenceRef, Reading } from '../../contract/types/calculator';
+import type { ContributionInput } from '../../contract/types/graphInput';
 
 /** The records of one root served by a contract engine, and the publisher's memos of product lookups. */
 export interface RecordBinding<Self extends FieldNodeRecord<Self>> {
@@ -19,7 +19,7 @@ export interface RecordBinding<Self extends FieldNodeRecord<Self>> {
   }>;
   /**
    * The reading each record last installed, compared by identity with the next one (`Reading`'s identity promise in
-   * `FormEngine`). Kind: rule state.
+   * `Calculator`). Kind: rule state.
    */
   readonly readings: Map<OccurrenceRef, Reading>;
 }

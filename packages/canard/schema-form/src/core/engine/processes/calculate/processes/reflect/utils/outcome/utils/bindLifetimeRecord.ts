@@ -7,7 +7,7 @@ import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
 
 import { readEntry, readRow } from '../../../../blueprintInput';
 import type { FieldNodeRecord, Publication } from '../../../../../../../structures/record';
-import type { OccurrenceRef, Reading } from '../../../../../structures/contract/types/formEngine';
+import type { OccurrenceRef, Reading } from '../../../../../structures/contract/types/calculator';
 import type { RecordBinding } from '../../../../../structures/binding/types/recordBinding';
 import { bindSelectedTemplate } from '../../record/bindSelectedTemplate';
 import { createPublishedChild } from '../../record/createPublishedChild';

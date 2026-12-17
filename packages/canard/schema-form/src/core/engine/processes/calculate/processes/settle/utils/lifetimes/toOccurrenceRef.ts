@@ -1,4 +1,4 @@
-import type { OccurrenceRef } from '../../../../structures/contract/types/formEngine';
+import type { OccurrenceRef } from '../../../../structures/contract/types/calculator';
 
 /**
  * Name an occurrence as the lifetime it is: in the compiled scope (no array, no gate) every field occurrence is one

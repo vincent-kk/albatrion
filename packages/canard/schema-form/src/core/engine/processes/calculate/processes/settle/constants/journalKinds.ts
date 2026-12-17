@@ -1,7 +1,7 @@
-/** Journal entry kind (`Form.journalKind`) of a column write: undone by putting the earlier value back. */
+/** Journal entry kind (`State.journalKind`) of a column write: undone by putting the earlier value back. */
 export const WRITE = 0;
 
-/** Journal entry kind of an entry that restores by calling its function (`Form.journalUndo`). */
+/** Journal entry kind of an entry that restores by calling its function (`State.journalUndo`). */
 export const UNDO = 1;
 
 /** Journal entry kind of `markSource`'s undo: a source change (MODEL 345 undoes these for a failed first Solve). */

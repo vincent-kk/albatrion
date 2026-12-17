@@ -1,6 +1,6 @@
 import { ARRAY } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { EngineState } from '../../../../../structures/state/types/engineState';
-import type { Form } from '../../../../../structures/state/types/form';
+import type { State } from '../../../../../structures/state/types/state';
 import { hasArraysBelow } from '../../../utils/lifetimes/hasArraysBelow';
 import { readRef } from '../../../utils/lifetimes/readRef';
 
@@ -12,18 +12,18 @@ import { readRef } from '../../../utils/lifetimes/readRef';
  * and one that only moved keeps its own (its source and memory move with it, MODEL 86), so neither is a start. Nothing
  * is marked in a form whose compiled graph holds no array (a static mark). Cost: the changed fields plus one step per
  * ancestor first reached.
- * @param state - The engine state; gains stale refs in `staleSources`.
- * @param form - The core state after the operation.
+ * @param engineState - The engine state; gains stale refs in `staleSources`.
+ * @param state - The core state after the operation.
  * @param changed - The fields whose reading may have changed; gains the ancestor arrays.
  */
-export function markSourceAncestors(state: EngineState, form: Form, changed: Set<number>): void {
-  if (!hasArraysBelow(state, form, 0)) return;
+export function markSourceAncestors(engineState: EngineState, state: State, changed: Set<number>): void {
+  if (!hasArraysBelow(engineState, state, 0)) return;
   const seen = new Set<number>();
   for (const start of [...changed])
-    for (let at = start; at >= 0 && !seen.has(at); at = form.parent[at]) {
+    for (let at = start; at >= 0 && !seen.has(at); at = state.parent[at]) {
       seen.add(at);
-      const ref = readRef(state, form, at);
-      if (ref >= 0 && state.assembled[ref] !== undefined) state.staleSources.add(ref);
-      if (at !== start && form.kind[at] === ARRAY) changed.add(at);
+      const ref = readRef(engineState, state, at);
+      if (ref >= 0 && engineState.assembled[ref] !== undefined) engineState.staleSources.add(ref);
+      if (at !== start && state.kind[at] === ARRAY) changed.add(at);
     }
 }

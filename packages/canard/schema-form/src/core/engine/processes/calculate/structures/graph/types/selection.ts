@@ -1,6 +1,6 @@
 import type { BudgetDeclaration } from '../../state/types/budgetParticipant';
-import type { ContributionInput, EdgeInput, ExpressionInput, GateInput, Kind } from '../../contract/types/formInput';
-import type { SchemaSite } from '../../contract/types/formEngine';
+import type { ContributionInput, EdgeInput, ExpressionInput, GateInput, Kind } from '../../contract/types/graphInput';
+import type { SchemaSite } from '../../contract/types/calculator';
 import type { StaticFlags } from './staticFlags';
 
 /** An attached condition and the polarity required by a contribution or a dependent condition. */

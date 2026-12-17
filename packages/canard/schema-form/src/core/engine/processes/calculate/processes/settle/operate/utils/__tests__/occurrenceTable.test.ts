@@ -1,17 +1,17 @@
 // The occurrence table stays a table: after the mount and after each of 200 operations of a seeded array-verb stream
 // (the verbs, values and schema of processes/calculate/__tests__/engineContract.frame-arrays.test.ts, run on the core's inputs,
 // since this fractal does not import `engine`), every column `instantiate` gives an entry per new occurrence has the
-// length of `form.kind`. Run: node --import tsx --test <this file> (from the schema-form package directory).
+// length of `state.kind`. Run: node --import tsx --test <this file> (from the schema-form package directory).
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 
 import { blueprint } from '../../../../../../compile';
-import { describeBlueprint } from '../../../../blueprintInput';
+import { buildGraphInput } from '../../../../blueprintInput';
 import { ARRAY } from '../../../../../structures/graph/constants/occurrenceKinds';
-import { compileFormInput } from '../../../../prepare/utils/compileFormInput';
-import type { Form } from '../../../../../structures/state/types/form';
+import { compileGraph } from '../../../../prepare/utils/compileGraph';
+import type { State } from '../../../../../structures/state/types/state';
 import { OCCURRENCE_COLUMNS, type OccurrenceTable } from '../../../../../structures/state/types/occurrenceTable';
-import { createForm } from '../createForm';
+import { createState } from '../createState';
 import { clearItems } from '../inputs/clearItems';
 import { insertItem } from '../inputs/insertItem';
 import { removeItem } from '../inputs/removeItem';
@@ -42,8 +42,8 @@ function nextRandom(seed: number): () => number {
 }
 
 /** The live occurrences that pass `keep`. */
-function listLive(form: Form, keep: (id: number) => boolean): number[] {
-  return form.kind.flatMap((_, id) => (form.live[id] && keep(id) ? [id] : []));
+function listLive(state: State, keep: (id: number) => boolean): number[] {
+  return state.kind.flatMap((_, id) => (state.live[id] && keep(id) ? [id] : []));
 }
 
 /**
@@ -51,55 +51,55 @@ function listLive(form: Form, keep: (id: number) => boolean): number[] {
  * update of an item, else a write to a live field; the tuple `tags` takes only push and update past its prefix, and
  * no write reaches `tags` or its places.
  */
-function operate(form: Form, tags: number, random: () => number): void {
-  form.sourceTouched.length = form.sourceBefore.length = 0;
-  const arrays = listLive(form, (id) => form.kind[id] === ARRAY);
+function operate(state: State, tags: number, random: () => number): void {
+  state.sourceTouched.length = state.sourceBefore.length = 0;
+  const arrays = listLive(state, (id) => state.kind[id] === ARRAY);
   const array = arrays[Math.floor(random() * arrays.length)];
   const value = VALUES[Math.floor(random() * VALUES.length)];
-  const count = form.members[array];
+  const count = state.members[array];
   const index = Math.floor(random() * (count + 1));
   const isTuple = array === tags;
   const randomValue = random();
-  if (randomValue < 0.2) insertItem(form, array, count, value);
-  else if (randomValue < 0.3 && !isTuple) insertItem(form, array, index, value);
-  else if (randomValue < 0.45 && !isTuple && count > 0) removeItem(form, array, Math.min(index, count - 1));
-  else if (randomValue < 0.5 && !isTuple && count > 0) removeItem(form, array, count - 1);
-  else if (randomValue < 0.55 && !isTuple) clearItems(form, array);
-  else if (randomValue < 0.7 && count > (isTuple ? 1 : 0)) write(form, form.items[array]![Math.max(Math.min(index, count - 1), isTuple ? 1 : 0)], value);
+  if (randomValue < 0.2) insertItem(state, array, count, value);
+  else if (randomValue < 0.3 && !isTuple) insertItem(state, array, index, value);
+  else if (randomValue < 0.45 && !isTuple && count > 0) removeItem(state, array, Math.min(index, count - 1));
+  else if (randomValue < 0.5 && !isTuple && count > 0) removeItem(state, array, count - 1);
+  else if (randomValue < 0.55 && !isTuple) clearItems(state, array);
+  else if (randomValue < 0.7 && count > (isTuple ? 1 : 0)) write(state, state.items[array]![Math.max(Math.min(index, count - 1), isTuple ? 1 : 0)], value);
   else {
-    const fields = listLive(form, (id) => id > 0 && form.kind[id] <= ARRAY && id !== tags && form.parent[id] !== tags);
-    write(form, fields[Math.floor(random() * fields.length)], value);
+    const fields = listLive(state, (id) => id > 0 && state.kind[id] <= ARRAY && id !== tags && state.parent[id] !== tags);
+    write(state, fields[Math.floor(random() * fields.length)], value);
   }
 }
 
-function expectTable(form: Form, when: string): void {
-  for (const column of COMPARED) assert.equal(form[column].length, form.kind.length, `${when}: column ${column}`);
+function expectTable(state: State, when: string): void {
+  for (const column of COMPARED) assert.equal(state[column].length, state.kind.length, `${when}: column ${column}`);
 }
 
 test('the column list names every column of the table, each once, and the form holds each', () => {
   assert.ok(isListComplete);
   assert.equal(new Set(OCCURRENCE_COLUMNS).size, OCCURRENCE_COLUMNS.length);
   assert.equal(COMPARED.length, OCCURRENCE_COLUMNS.length - 2);
-  const compiled = compileFormInput(describeBlueprint(blueprint(ARRAY_SCHEMA)));
+  const compiled = compileGraph(buildGraphInput(blueprint(ARRAY_SCHEMA)));
   assert.ok(typeof compiled !== 'string');
-  const form = createForm(compiled.graph, undefined, { '@': {} });
-  for (const column of OCCURRENCE_COLUMNS) assert.ok(Array.isArray(form[column]), `column ${column}`);
+  const state = createState(compiled.graph, undefined, { '@': {} });
+  for (const column of OCCURRENCE_COLUMNS) assert.ok(Array.isArray(state[column]), `column ${column}`);
 });
 
 test('every occurrence column instantiate fills has the length of kind', () => {
-  const compiled = compileFormInput(describeBlueprint(blueprint(ARRAY_SCHEMA)));
+  const compiled = compileGraph(buildGraphInput(blueprint(ARRAY_SCHEMA)));
   assert.ok(typeof compiled !== 'string', 'the schema is in the compiled scope');
-  const form = createForm(compiled.graph, { rows: [{ a: 1 }, { sub: [1] }], tags: ['x', 1] }, { '@': {} });
-  const tags = form.instanceMap[0][compiled.graph.childByKey[0]?.get('tags')?.[0] ?? -1];
-  assert.equal(form.kind[tags], ARRAY);
-  expectTable(form, 'after the mount');
+  const state = createState(compiled.graph, { rows: [{ a: 1 }, { sub: [1] }], tags: ['x', 1] }, { '@': {} });
+  const tags = state.instanceMap[0][compiled.graph.childByKey[0]?.get('tags')?.[0] ?? -1];
+  assert.equal(state.kind[tags], ARRAY);
+  expectTable(state, 'after the mount');
   const random = nextRandom(1);
   let created = 0;
   for (let step = 0; step < 200; step++) {
-    const before = form.kind.length;
-    operate(form, tags, random);
-    created += form.kind.length - before;
-    expectTable(form, `after operation ${step}`);
+    const before = state.kind.length;
+    operate(state, tags, random);
+    created += state.kind.length - before;
+    expectTable(state, `after operation ${step}`);
   }
   assert.ok(created > 0, 'the stream instantiated items');
 });

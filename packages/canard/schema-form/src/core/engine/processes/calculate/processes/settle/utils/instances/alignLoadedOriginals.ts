@@ -1,5 +1,5 @@
 import { ARRAY, OBJECT } from '../../../../structures/graph/constants/occurrenceKinds';
-import type { Form } from '../../../../structures/state/types/form';
+import type { State } from '../../../../structures/state/types/state';
 import { journalWrite } from '../journal/journalWrite';
 import { readOriginal } from '../../../../structures/state/utils/readings/readOriginal';
 import { copyLoadData } from '../../../../structures/state/utils/values/copyLoadData';
@@ -10,21 +10,21 @@ import { copyLoadData } from '../../../../structures/state/utils/values/copyLoad
  * item at index i reads the load data's item i at its address (readMountedLoadOriginal.ts:31-34), whatever created it
  * in that operation (a whole write, a push, an insert). Outer items are aligned before the items inside them, so an
  * inner item reads its portion below the original its outer item has just taken. Each change is journaled.
- * @param form - The form at the end of its first operation; writes `original` of every item root in the subtree.
+ * @param state - The state at the end of its first operation; writes `original` of every item root in the subtree.
  * @param id - The occurrence whose subtree is aligned; the root (0) for the whole form.
  */
-export function alignLoadedOriginals(form: Form, id: number): void {
-  if (form.kind[id] === ARRAY) {
-    if (form.template[id].template[form.local[id]] === null) return;
-    const data = readOriginal(form, id);
-    for (const [index, item] of form.items[id]!.entries()) {
-      journalWrite(form, form.original, item, form.original[item]);
-      form.original[item] = copyLoadData(Array.isArray(data) ? data[index] : undefined);
-      alignLoadedOriginals(form, item);
+export function alignLoadedOriginals(state: State, id: number): void {
+  if (state.kind[id] === ARRAY) {
+    if (state.template[id].template[state.local[id]] === null) return;
+    const data = readOriginal(state, id);
+    for (const [index, item] of state.items[id]!.entries()) {
+      journalWrite(state, state.original, item, state.original[item]);
+      state.original[item] = copyLoadData(Array.isArray(data) ? data[index] : undefined);
+      alignLoadedOriginals(state, item);
     }
     return;
   }
-  if (form.kind[id] !== OBJECT) return;
-  const instanceMap = form.instanceMap[id];
-  for (const child of form.template[id].children[form.local[id]]) alignLoadedOriginals(form, instanceMap[child]);
+  if (state.kind[id] !== OBJECT) return;
+  const instanceMap = state.instanceMap[id];
+  for (const child of state.template[id].children[state.local[id]]) alignLoadedOriginals(state, instanceMap[child]);
 }

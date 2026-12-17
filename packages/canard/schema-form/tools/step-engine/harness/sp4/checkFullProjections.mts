@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { ARRAY, OBJECT } from '../../../../src/core/engine/processes/calculate/structures/graph/constants/occurrenceKinds.ts';
 import { readChildren } from '../../../../src/core/engine/processes/calculate/processes/settle/utils/lifetimes/readChildren.ts';
 import type { EngineState } from '../../../../src/core/engine/processes/calculate/structures/state/types/engineState.ts';
-import type { Form } from '../../../../src/core/engine/processes/calculate/structures/state/types/form.ts';
+import type { State } from '../../../../src/core/engine/processes/calculate/structures/state/types/state.ts';
 import { buildOutput } from '../../../../src/core/engine/processes/calculate/structures/state/utils/readings/buildOutput.ts';
 import { isSameOutput } from '../../../../src/core/engine/processes/calculate/structures/state/utils/values/isSameOutput.ts';
 import { childRefEdits } from '../../../../src/core/engine/processes/calculate/structures/contract/utils/readings/childRefEdits.ts';
@@ -20,39 +20,39 @@ const previousRecords = new WeakMap<object, {
   valueCopy: unknown;
 }>();
 
-function checkFullOutput(state: EngineState, form: Form): void {
+function checkFullOutput(engineState: EngineState, state: State): void {
   ++boundaries;
   const rebuilt = new Map<number, unknown>();
-  const scratch = { ...form, extrasSrc: [...form.extrasSrc], extrasList: [...form.extrasList], bareCopies: new WeakMap() };
+  const scratch = { ...state, extrasSrc: [...state.extrasSrc], extrasList: [...state.extrasList], bareCopies: new WeakMap() };
   const read = (id: number): unknown => {
-    if (!form.live[id]) return form.solved[id];
+    if (!state.live[id]) return state.solved[id];
     if (!rebuilt.has(id))
-      rebuilt.set(id, form.kind[id] === OBJECT || form.kind[id] === ARRAY ? buildOutput(scratch, id, read) : form.solved[id]);
+      rebuilt.set(id, state.kind[id] === OBJECT || state.kind[id] === ARRAY ? buildOutput(scratch, id, read) : state.solved[id]);
     return rebuilt.get(id);
   };
-  for (let id = 0; id < form.kind.length; ++id) {
-    if (!form.live[id] || (form.kind[id] !== OBJECT && form.kind[id] !== ARRAY)) continue;
+  for (let id = 0; id < state.kind.length; ++id) {
+    if (!state.live[id] || (state.kind[id] !== OBJECT && state.kind[id] !== ARRAY)) continue;
     const full = read(id);
-    assert.ok(isSameOutput(form.published[id], full), `output differs: ${id} ${JSON.stringify(form.published[id])} != ${JSON.stringify(full)}`);
+    assert.ok(isSameOutput(state.published[id], full), `output differs: ${id} ${JSON.stringify(state.published[id])} != ${JSON.stringify(full)}`);
     ++outputs;
-    const previous = state.readings[state.refOf[id]];
-    if (previous && form.builtAt[id] !== form.operation) {
-      assert.strictEqual(form.published[id], previous.value, `untouched value identity differs: ${id}`);
+    const previous = engineState.readings[engineState.refOf[id]];
+    if (previous && state.builtAt[id] !== state.operation) {
+      assert.strictEqual(state.published[id], previous.value, `untouched value identity differs: ${id}`);
       ++untouchedOutputs;
     }
   }
 }
 
-function checkFullChildRefs(state: EngineState, form: Form): void {
-  const previous = previousRefs.get(state);
+function checkFullChildRefs(engineState: EngineState, state: State): void {
+  const previous = previousRefs.get(engineState);
   const current = new Map<number, readonly number[]>();
-  for (let id = 0; id < form.kind.length; ++id) {
-    if (!form.live[id] || state.refGen[id] !== form.gen[id]) continue;
-    const ref = state.refOf[id];
-    const refs = state.readings[ref]?.childRefs;
+  for (let id = 0; id < state.kind.length; ++id) {
+    if (!state.live[id] || engineState.refGen[id] !== state.gen[id]) continue;
+    const ref = engineState.refOf[id];
+    const refs = engineState.readings[ref]?.childRefs;
     if (!refs) continue;
-    const full = readChildren(form, id).filter((child) => form.live[child] && state.refGen[child] === form.gen[child])
-      .map((child) => state.refOf[child]);
+    const full = readChildren(state, id).filter((child) => state.live[child] && engineState.refGen[child] === state.gen[child])
+      .map((child) => engineState.refOf[child]);
     assert.deepStrictEqual(refs, full, `child references differ: ${id}`);
     const before = previous?.get(ref);
     if (before?.length === full.length && before.every((child, index) => child === full[index])) {
@@ -62,7 +62,7 @@ function checkFullChildRefs(state: EngineState, form: Form): void {
     current.set(ref, refs);
     ++childLists;
   }
-  previousRefs.set(state, current);
+  previousRefs.set(engineState, current);
 }
 
 function checkRecordLinks(scope): void {

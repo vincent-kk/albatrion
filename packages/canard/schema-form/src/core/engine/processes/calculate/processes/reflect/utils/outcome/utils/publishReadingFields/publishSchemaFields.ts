@@ -1,7 +1,7 @@
 import { describeSchema, readDeclarationIds } from '../../../../../blueprintInput';
 import { captureFieldNodeChange } from '../../../../../../../../structures/record';
 import type { FieldNodeRecord } from '../../../../../../../../structures/record';
-import type { Reading } from '../../../../../../structures/contract/types/formEngine';
+import type { Reading } from '../../../../../../structures/contract/types/calculator';
 import type { RecordBinding } from '../../../../../../structures/binding/types/recordBinding';
 import { isSameEffectiveSchema } from '../../../record/isSameEffectiveSchema';
 

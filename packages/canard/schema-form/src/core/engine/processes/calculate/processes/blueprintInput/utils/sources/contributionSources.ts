@@ -2,7 +2,7 @@ import type {
   BlueprintNode,
   PropertyDeclaration,
 } from '../../../../../../structures/blueprint';
-import type { ContributionInput } from '../../../../structures/contract/types/formInput';
+import type { ContributionInput } from '../../../../structures/contract/types/graphInput';
 
 /** The authored facts behind one contribution, kept beside the contract for the product functions. */
 export interface ContributionSource {
@@ -12,7 +12,7 @@ export interface ContributionSource {
   readonly node: BlueprintNode;
 }
 
-/** Authored facts by contribution; filled by `describeBlueprint`, read by `readDeclarationIds`, `readRow` and `describeSchema`. */
+/** Authored facts by contribution; filled by `buildGraphInput`, read by `readDeclarationIds`, `readRow` and `describeSchema`. */
 export const contributionSources = new WeakMap<
   ContributionInput,
   ContributionSource

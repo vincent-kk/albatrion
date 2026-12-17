@@ -1,4 +1,4 @@
-import type { Form } from '../../../../../../structures/state/types/form';
+import type { State } from '../../../../../../structures/state/types/state';
 import { recordLoadInitial } from '../../../../utils/selections/recordLoadInitial';
 import { installAt } from '../../../../utils/install/installAt';
 import { readDefault } from '../../readDefault';
@@ -8,33 +8,33 @@ import { installChargedDefault } from './installChargedDefault';
 /**
  * Writes a marked field's selected default and solves again (MODEL 253): installs it in a new revision, protects the
  * filled slot during a load, and counts a group element for the instrument.
- * @param form - The mounted form; the default is installed (journaled) and `protectedSlots` may grow.
+ * @param state - The mounted state; the default is installed (journaled) and `protectedSlots` may grow.
  * @param id - The field just marked.
  * @param propagate - The Solve step.
  * @throws BudgetError when the Solve exhausts a loop.
  */
 export function writeDefault(
-  form: Form,
+  state: State,
   id: number,
-  propagate: (form: Form) => void,
+  propagate: (state: State) => void,
 ) {
-  form.revision++;
+  state.revision++;
   if (
-    form.instrument &&
-    form.template[id].groupDefault[form.local[id]] !== null &&
-    readDefault(form, id) !== form.template[id].defaults[form.local[id]]
+    state.instrument &&
+    state.template[id].groupDefault[state.local[id]] !== null &&
+    readDefault(state, id) !== state.template[id].defaults[state.local[id]]
   )
-    form.instrument.groupDefaults++;
-  const value = readDefault(form, id);
-  const declaration = form.template[id].defaultDeclarations?.get(form.local[id]);
-  if (declaration && form.injections) installChargedDefault(form, id, value, declaration);
-  else installAt(form, id, value, false);
-  if (form.loadInitial) recordLoadInitial(form, form.slot[id], value);
+    state.instrument.groupDefaults++;
+  const value = readDefault(state, id);
+  const declaration = state.template[id].defaultDeclarations?.get(state.local[id]);
+  if (declaration && state.injections) installChargedDefault(state, id, value, declaration);
+  else installAt(state, id, value, false);
+  if (state.loadInitial) recordLoadInitial(state, state.slot[id], value);
   if (
-    form.loading &&
-    form.readAccepted[id](form, id, form.stored[form.slot[id]]) !== undefined
+    state.loading &&
+    state.readAccepted[id](state, id, state.stored[state.slot[id]]) !== undefined
   )
-    form.protectedSlots.add(form.slot[id]);
-  solveAgain(form, propagate);
-  if (form.injections) form.injections.solveAncestry = undefined;
+    state.protectedSlots.add(state.slot[id]);
+  solveAgain(state, propagate);
+  if (state.injections) state.injections.solveAncestry = undefined;
 }

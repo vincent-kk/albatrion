@@ -1,6 +1,6 @@
 import type { Report } from '../../../../../structures/contract/types/operationOutcome';
 import type { EngineState } from '../../../../../structures/state/types/engineState';
-import type { Form } from '../../../../../structures/state/types/form';
+import type { State } from '../../../../../structures/state/types/state';
 import { findLiveTwin } from '../../../../../structures/state/utils/selections/findLiveTwin';
 import { readSelection } from '../../../../../structures/state/utils/selections/readSelection';
 import { formatPath } from '../../../utils/lifetimes/formatPath';
@@ -12,15 +12,15 @@ type Address = Extract<Report, { kind: 'failure' }>['host'];
 
 /**
  * Resolve the report address through its live candidate when present, otherwise through its layout.
- * @param state - The engine with the committed lifetime refs.
- * @param form - The committed form.
+ * @param engineState - The engine with the committed lifetime refs.
+ * @param state - The committed state.
  * @param id - A representative occurrence of the failing rule's address.
  * @returns The declared address and the reference when the field is live.
  */
-export function readFailureAddress(state: EngineState, form: Form, id: number): Address {
-  const live = findLiveTwin(form, id);
+export function readFailureAddress(engineState: EngineState, state: State, id: number): Address {
+  const live = findLiveTwin(state, id);
   const at = live < 0 ? id : live;
-  const ref = live >= 0 ? readRef(state, form, at) : -1;
-  const edge = readSelection(form, at)?.edge ?? readFacts(state, form, at).edge;
-  return { path: formatPath(readSegments(state, form, at)), edge, ref: ref >= 0 ? state.refOf[at] : undefined };
+  const ref = live >= 0 ? readRef(engineState, state, at) : -1;
+  const edge = readSelection(state, at)?.edge ?? readFacts(engineState, state, at).edge;
+  return { path: formatPath(readSegments(engineState, state, at)), edge, ref: ref >= 0 ? engineState.refOf[at] : undefined };
 }

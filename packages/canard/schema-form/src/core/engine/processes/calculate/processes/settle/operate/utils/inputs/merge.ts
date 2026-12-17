@@ -8,7 +8,7 @@ import {
 import { MERGE_REMOVE_UNDEFINED_OPTIONS } from '../../constants/mergeRemoveUndefinedOptions';
 import { CYCLIC } from '../../../../../structures/state/constants/cyclic';
 import { OBJECT } from '../../../../../structures/graph/constants/occurrenceKinds';
-import type { Form } from '../../../../../structures/state/types/form';
+import type { State } from '../../../../../structures/state/types/state';
 import { copyInput } from '../writes/copyInput';
 import { type FieldWrite, runWrites } from '../writes/runWrites';
 import { collectMergeWrites } from './merge/collectMergeWrites';
@@ -21,7 +21,7 @@ import { write } from './write';
  * the stored extras of its object. The writes form one operation in key order, each dropped when equal to the working
  * value and not misfit (MODEL 276). Before the form's first operation no field has a reading, so the patch overlays
  * absent data, which contributes no keys (MODEL 278): the merge is a whole write of the patch without its `undefined` keys.
- * @param form - The form; sets `form.refusedInput` to whether the patch was refused as cyclic (then no
+ * @param state - The state; sets `state.refusedInput` to whether the patch was refused as cyclic (then no
  * operation runs).
  * @param id - A live occurrence; a non-object occurrence takes the patch as a whole write.
  * @param patch - A value as the caller supplied it, copied on entry here, keeping keys supplied as `undefined`.
@@ -29,14 +29,14 @@ import { write } from './write';
  * @returns The patch as copied on entry, the one read of the caller's value (MODEL 63, 65), so the caller's touches
  * are taken from it (`pushCallerTouches`); `CYCLIC` when the patch was refused. Never mutated here.
  */
-export function merge(form: Form, id: number, patch: unknown, manual = false): unknown {
-  const copied = copyInput(form, id, patch, [], WRITE_MODE_MERGE);
-  form.refusedInput = copied === CYCLIC;
-  if (form.refusedInput) return copied;
+export function merge(state: State, id: number, patch: unknown, manual = false): unknown {
+  const copied = copyInput(state, id, patch, [], WRITE_MODE_MERGE);
+  state.refusedInput = copied === CYCLIC;
+  if (state.refusedInput) return copied;
   patch = copied;
-  if (!isPlainObject(patch) || form.kind[id] !== OBJECT || form.operation === 0) {
+  if (!isPlainObject(patch) || state.kind[id] !== OBJECT || state.operation === 0) {
     write(
-      form,
+      state,
       id,
       isPlainObject(patch) ? removeUndefined(patch, MERGE_REMOVE_UNDEFINED_OPTIONS) : patch,
       manual,
@@ -44,7 +44,7 @@ export function merge(form: Form, id: number, patch: unknown, manual = false): u
     return copied;
   }
   const writes: FieldWrite[] = [];
-  collectMergeWrites(form, id, patch, writes);
-  runWrites(form, writes, manual);
+  collectMergeWrites(state, id, patch, writes);
+  runWrites(state, writes, manual);
   return copied;
 }

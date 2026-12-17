@@ -1,4 +1,4 @@
-import type { Kind } from '../../types/formInput';
+import type { Kind } from '../../types/graphInput';
 
 /** Bit of the kind `string` in a kind set; the `K_*` bits are disjoint and combine by bitwise or. */
 export const K_STRING = 1;

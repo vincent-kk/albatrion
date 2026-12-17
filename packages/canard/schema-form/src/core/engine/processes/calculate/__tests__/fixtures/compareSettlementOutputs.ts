@@ -1,7 +1,7 @@
 import { expect } from 'vitest';
 
 import type { Result } from '../../../../__tests__/step-reference/types';
-import type { FormEngine } from '../../structures/contract/types/formEngine';
+import type { Calculator } from '../../structures/contract/types/calculator';
 import { listLiveReadings } from './listLiveReadings';
 
 /**
@@ -10,7 +10,7 @@ import { listLiveReadings } from './listLiveReadings';
  * @param engine - The engine after its operation.
  * @param reference - The reference's result on its own history.
  */
-export function compareSettlementOutputs(engine: FormEngine, reference: Result): void {
+export function compareSettlementOutputs(engine: Calculator, reference: Result): void {
   expect(engine.rootOutput).toStrictEqual(reference.readings.get('')?.output);
   const fields = new Map(listLiveReadings(engine).map(({ path, reading }) => [path, reading]));
   const live = [...reference.readings].filter(([, reading]) => reading.isLive);

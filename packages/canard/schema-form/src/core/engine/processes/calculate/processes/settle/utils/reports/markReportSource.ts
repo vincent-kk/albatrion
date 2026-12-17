@@ -1,10 +1,10 @@
-import type { Form, ReportSource } from '../../../../structures/state/types/form';
+import type { State, ReportSource } from '../../../../structures/state/types/state';
 
 /**
  * Schedule a report source when it records an entry.
- * @param form - The form whose current operation will drain the source.
+ * @param state - The state whose current operation will drain the source.
  * @param source - The source of the new entry.
  */
-export function markReportSource(form: Form, source: ReportSource): void {
-  (form.reportSources ??= new Set()).add(source);
+export function markReportSource(state: State, source: ReportSource): void {
+  (state.reportSources ??= new Set()).add(source);
 }

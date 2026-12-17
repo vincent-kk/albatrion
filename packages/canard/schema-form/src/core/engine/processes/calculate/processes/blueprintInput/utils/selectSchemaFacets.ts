@@ -3,7 +3,7 @@ import {
   DECLARATION_ROLE_DECLARATION,
 } from '@/schema-form/core/engine/foundations/constants/declaration';
 
-import type { ContributionInput } from '../../../structures/contract/types/formInput';
+import type { ContributionInput } from '../../../structures/contract/types/graphInput';
 
 /**
  * Select the contributions whose schemas merge into the field's own schema: the field's own declarations that are

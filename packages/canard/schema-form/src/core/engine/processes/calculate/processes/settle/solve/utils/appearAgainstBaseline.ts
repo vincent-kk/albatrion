@@ -1,5 +1,5 @@
 import { LEAF } from '../../../../structures/graph/constants/occurrenceKinds';
-import type { Form } from '../../../../structures/state/types/form';
+import type { State } from '../../../../structures/state/types/state';
 import { enqueue } from '../../utils/queue/enqueue';
 import { journalWrite } from '../../utils/journal/journalWrite';
 
@@ -9,26 +9,26 @@ import { journalWrite } from '../../utils/journal/journalWrite';
  * this operation unless it already did.
  * Journals `appearedAt`, adds default candidates to `appeared`, and for a derived field forces its next evaluation
  * (`forcedAt`) and queues it.
- * @param form - The mounted form; its carried `flipped` list, `wasLive` and `baseFlipAt` are read.
+ * @param state - The mounted state; its carried `flipped` list, `wasLive` and `baseFlipAt` are read.
  */
-export function appearAgainstBaseline(form: Form) {
-  const op = form.operation;
-  for (const id of form.flipped) {
+export function appearAgainstBaseline(state: State) {
+  const op = state.operation;
+  for (const id of state.flipped) {
     if (
-      form.baseFlipAt[id] === op ||
-      !form.live[id] ||
-      form.wasLive[id] ||
-      form.appearedAt[id] === op
+      state.baseFlipAt[id] === op ||
+      !state.live[id] ||
+      state.wasLive[id] ||
+      state.appearedAt[id] === op
     )
       continue;
-    journalWrite(form, form.appearedAt, id, form.appearedAt[id]);
-    form.appearedAt[id] = op;
-    const graph = form.template[id];
-    const local = form.local[id];
-    if (graph.defaultFields?.has(local)) form.appeared.push(id);
-    if (form.kind[id] === LEAF && graph.formula[local]) {
-      form.forcedAt[id] = form.revision;
-      enqueue(form, id);
+    journalWrite(state, state.appearedAt, id, state.appearedAt[id]);
+    state.appearedAt[id] = op;
+    const graph = state.template[id];
+    const local = state.local[id];
+    if (graph.defaultFields?.has(local)) state.appeared.push(id);
+    if (state.kind[id] === LEAF && graph.formula[local]) {
+      state.forcedAt[id] = state.revision;
+      enqueue(state, id);
     }
   }
 }

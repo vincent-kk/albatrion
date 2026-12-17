@@ -1,6 +1,6 @@
 import { EMPTY_LIST } from '../../../structures/state/constants/empty';
 import { LEAF } from '../../../structures/graph/constants/occurrenceKinds';
-import type { Form } from '../../../structures/state/types/form';
+import type { State } from '../../../structures/state/types/state';
 import { readEmptyItemPlaceholder } from '../../../structures/state/utils/readings/readEmptyItemPlaceholder';
 import { setStored } from '../utils/cells/setStored';
 import { applyCommitRules } from './utils/applyCommitRules';
@@ -16,34 +16,34 @@ import { resolveAsides } from './utils/resolveAsides';
  * Commit the operation that has just settled: free the instances it retired, resolve set-aside subtrees, apply the
  * commit rules, rebuild the output of every live ancestor of a changed occurrence (deepest first, keeping an equal
  * output's published object), publish the new values and call the listeners of the nodes whose published value changed.
- * @param form - The mounted form after `settle`. Reads `changed`, `asides`, `flipped` and `retiredNow`; changes
+ * @param state - The mounted state after `settle`. Reads `changed`, `asides`, `flipped` and `retiredNow`; changes
  * `solved`, `published`, `freeRanges`, `lastNotify`; clears the per-operation lists it
  * consumes (`retiredNow`, `asides`, `flipped`).
  * @param loadScope - The root of an initialized subtree, or -1 for an ordinary operation.
  */
-export function commit(form: Form, loadScope = -1) {
-  if (!form.graph.contractGates && !form.firstSolveCheckpoint) freeRetired(form);
-  if (form.asides.length) resolveAsides(form);
-  applyCommitRules(form, loadScope);
+export function commit(state: State, loadScope = -1) {
+  if (!state.graph.contractGates && !state.firstSolveCheckpoint) freeRetired(state);
+  if (state.asides.length) resolveAsides(state);
+  applyCommitRules(state, loadScope);
   // An admitted empty scalar position retains its null source if it later departs.
-  if (form.graph.contractGates && !form.diagnostic) {
-    for (const changed of [form.sourceTouched, form.committedFlips ?? EMPTY_LIST])
+  if (state.graph.contractGates && !state.diagnostic) {
+    for (const changed of [state.sourceTouched, state.committedFlips ?? EMPTY_LIST])
       for (const id of changed) {
-        const slot = form.slot[id];
-        if (form.pos[slot] < 0 || form.stored[slot] !== undefined || !form.live[id] || form.kind[id] !== LEAF) continue;
-        const placeholder = readEmptyItemPlaceholder(form, id);
-        if (placeholder !== undefined) setStored(form, slot, placeholder);
+        const slot = state.slot[id];
+        if (state.pos[slot] < 0 || state.stored[slot] !== undefined || !state.live[id] || state.kind[id] !== LEAF) continue;
+        const placeholder = readEmptyItemPlaceholder(state, id);
+        if (placeholder !== undefined) setStored(state, slot, placeholder);
       }
   }
-  if (form.graph.contractGates) freeRetired(form);
-  form.lastNotify = EMPTY_LIST;
-  const changed = form.changed;
+  if (state.graph.contractGates) freeRetired(state);
+  state.lastNotify = EMPTY_LIST;
+  const changed = state.changed;
   if (!changed.length) return;
   const count = changed.length;
-  listRebuilds(form, changed, count, form.operation);
-  const notify = listChangedLeaves(form, changed, count);
-  rebuildOutputs(form, notify);
-  form.lastNotify = notify;
-  publishNotices(form, notify);
-  publishGroups(form, changed, count, notify);
+  listRebuilds(state, changed, count, state.operation);
+  const notify = listChangedLeaves(state, changed, count);
+  rebuildOutputs(state, notify);
+  state.lastNotify = notify;
+  publishNotices(state, notify);
+  publishGroups(state, changed, count, notify);
 }

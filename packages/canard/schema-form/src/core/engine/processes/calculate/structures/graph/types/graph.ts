@@ -1,6 +1,6 @@
 import type { BudgetDeclaration } from '../../state/types/budgetParticipant';
 import type { XLoop as LoopOf } from './crossRegionLoop';
-import type { Form } from '../../state/types/form';
+import type { State } from '../../state/types/state';
 import type { GraphAdmission } from './graphAdmission';
 import type { PositionAddress as PositionAddressOf } from './positionAddress';
 import type { BoundGate, SelectionPlan } from './selection';
@@ -20,7 +20,7 @@ export interface Graph extends GraphAdmission<Graph> {
   /** Attached equation coordinates. A bound reader returns null for a cell with no authored rule to charge. */
   equationDeclarations?: Map<
     number,
-    (form: Form, id: number) => BudgetDeclaration | null
+    (state: State, id: number) => BudgetDeclaration | null
   >;
   /** Arguments needing a resolved owner or a raw source, keyed by the consuming equation and read coordinate. */
   gateArgumentReads?: Map<number, ReadonlyMap<number, boolean>>;
@@ -43,7 +43,7 @@ export interface Graph extends GraphAdmission<Graph> {
   /** Whether any template needs to wake whole-host guards on descendant writes. */
   hasStoredHostReaders?: boolean;
   /** Source writer selected for the mounted root's reader declarations. */
-  markSource?: (form: Form, slot: number) => void;
+  markSource?: (state: State, slot: number) => void;
   /** Names of dynamically selected flag occurrences. */
   flagNames?: Map<number, 'visible' | 'readOnly' | 'disabled'>;
   /** Queued formulas and presentation rules whose attachment a selection decides. */
@@ -78,17 +78,17 @@ export interface Graph extends GraphAdmission<Graph> {
   copyArrayAt?: number[];
   /** Output placement selected by the declared layout at each coordinate. */
   placeChild?: ((
-    form: Form,
+    state: State,
     id: number,
     read?: (id: number) => unknown,
   ) => unknown)[];
   /** Output placement of a layout after its selection has been resolved. */
   placeResolvedChild?: Graph['placeChild'];
   /** Path view selected by the projection declared at each coordinate. */
-  readView?: ((form: Form, id: number, value: unknown) => unknown)[];
+  readView?: ((state: State, id: number, value: unknown) => unknown)[];
   /** Source installation selected for each compiled storage layout. */
   installValue?: ((
-    form: Form,
+    state: State,
     id: number,
     value: unknown,
     whole: boolean,
@@ -111,14 +111,14 @@ export interface Graph extends GraphAdmission<Graph> {
   readers: number[][];
   /** Argument readers selected for each compiled equation. */
   readConsumed?: ((
-    form: Form,
+    state: State,
     id: number,
     graph: Graph,
     local: number,
   ) => unknown[])[];
   /** Evaluation rule selected for each compiled equation. */
   evaluate?: ((
-    form: Form,
+    state: State,
     id: number,
     consumed: unknown[],
     graph: Graph,

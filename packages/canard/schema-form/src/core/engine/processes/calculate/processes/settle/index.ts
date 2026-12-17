@@ -1,5 +1,5 @@
 export { readStoredItem } from './collect';
-export { operateForm, refuseCallbackWrite } from './operate';
+export { operate, refuseCallbackWrite } from './operate';
 export { markSource } from './utils/cells/markSource';
 export { markGatedSource } from './utils/cells/markSource/markGatedSource';
 export { evaluate } from './utils/equations/evaluate';

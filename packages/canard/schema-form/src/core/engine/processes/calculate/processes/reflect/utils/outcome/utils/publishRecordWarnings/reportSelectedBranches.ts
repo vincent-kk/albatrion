@@ -6,7 +6,7 @@ import {
 
 import { indexFieldNodeWarning } from '../../../../../../../../structures/record';
 import type { FieldNodeRecord, Publication } from '../../../../../../../../structures/record';
-import type { Reading } from '../../../../../../structures/contract/types/formEngine';
+import type { Reading } from '../../../../../../structures/contract/types/calculator';
 
 /**
  * Report each multiple-active oneOf once for this live record path and authored group.

@@ -2,7 +2,7 @@ import { isSameValueZero } from '@winglet/common-utils/lib';
 
 import { LOOP_BUDGET } from '../../constants/loopBudget';
 import type { BudgetDeclaration } from '../../../../structures/state/types/budgetParticipant';
-import type { Form } from '../../../../structures/state/types/form';
+import type { State } from '../../../../structures/state/types/state';
 import { tuplesAgree } from './tuplesAgree';
 
 /** A run's retained counts, comparison tuples and declarations at its charge boundary. */
@@ -18,7 +18,7 @@ export interface LoopCharges {
 /**
  * Charges a loop member for the facts it consumed (MODEL 224): its first tuple in the run and each tuple that does
  * not agree with its latest charged binding and tuple. A restart keeps counts and charged tuples.
- * @param form - The form supplying the declaration currently bound to this occurrence.
+ * @param state - The state supplying the declaration currently bound to this occurrence.
  * @param id - The member's occurrence.
  * @param charges - Updated when this tuple reaches a charge boundary.
  * @param left - The member's index in the run.
@@ -27,15 +27,15 @@ export interface LoopCharges {
  * @throws When an equation did not bind a declaration coordinate or explicitly declare it has no authored rule.
  */
 export function chargeTuple(
-  form: Form,
+  state: State,
   id: number,
   { tuples, counts, declarations }: LoopCharges,
   left: number,
   right: unknown[],
 ): boolean {
-  const graph = form.template[id];
-  const local = form.local[id];
-  const declaration = graph.equationDeclarations?.get(local)?.(form, id);
+  const graph = state.template[id];
+  const local = state.local[id];
+  const declaration = graph.equationDeclarations?.get(local)?.(state, id);
   if (declaration === null) return true;
   if (!declaration?.schemaPath || !declaration.kind)
     throw new Error('Loop charge has no bound declaration at ' + JSON.stringify(graph.pointer[local]));

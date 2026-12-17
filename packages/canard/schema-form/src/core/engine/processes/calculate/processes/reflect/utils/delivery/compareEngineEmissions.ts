@@ -9,13 +9,13 @@ import { collectRefreshCauses } from './utils/collectRefreshCauses';
 import { readEmissionReading } from './utils/readEmissionReading';
 import { takeRefreshMembers } from './utils/takeRefreshMembers';
 
-/** Comparison token for a position with no stored value (`FormEngine.readStored`'s `emptyItem`). */
+/** Comparison token for a position with no stored value (`Calculator.readStored`'s `emptyItem`). */
 const EMPTY_ITEM = Object.freeze({ emptyItem: true });
 
 /**
  * Decide the input screens of one delivery of a root served by a contract engine (the product's RequestRefresh
  * decision, fed by `OperationOutcome.touches` and `relocations` through the staged refresh members, and by
- * `FormEngine.readStored`): each live lifetime with a current or held emission is touched when a member of the delivery
+ * `Calculator.readStored`): each live lifetime with a current or held emission is touched when a member of the delivery
  * touched it, with the member's cause; an emission equal to the stored value needs nothing; a touched one whose shown
  * reading differs from the record's value asks a refresh. An emission that differs from what is stored stays held
  * until a later delivery shows it or its lifetime ends.

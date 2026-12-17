@@ -1,6 +1,6 @@
 import type { FieldNodeRecord, MisfitRecord, Publication } from '../../../../../../../structures/record';
 import type { FieldNodeWriteKind } from '../../../../../../../foundations/types/value';
-import type { FormEngine, OccurrenceRef } from '../../../../../structures/contract/types/formEngine';
+import type { Calculator, OccurrenceRef } from '../../../../../structures/contract/types/calculator';
 import type { MisfitNotice } from '../../../../../structures/contract/types/operationOutcome';
 import type { PublishedLifetimes } from '../../../types/publishedLifetimes';
 import type { RecordBinding } from '../../../../../structures/binding/types/recordBinding';
@@ -21,7 +21,7 @@ import { queueNonJsonWarning } from './publishRecordWarnings/queueNonJsonWarning
  * @param delivery - The publication being assembled.
  * @returns The MISFIT warnings, in the order they were published.
  */
-export function publishRecordWarnings<Self extends FieldNodeRecord<Self>>(binding: RecordBinding<Self>, published: PublishedLifetimes<Self>, engine: FormEngine,
+export function publishRecordWarnings<Self extends FieldNodeRecord<Self>>(binding: RecordBinding<Self>, published: PublishedLifetimes<Self>, engine: Calculator,
   notices: readonly MisfitNotice[], kind: FieldNodeWriteKind, delivery: Publication<Self>): MisfitRecord[] {
   const runtime = delivery.root.runtime;
   let pending: Map<OccurrenceRef, MisfitNotice> | undefined;

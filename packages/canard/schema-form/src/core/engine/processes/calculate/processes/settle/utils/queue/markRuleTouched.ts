@@ -1,12 +1,12 @@
-import type { Form } from '../../../../structures/state/types/form';
+import type { State } from '../../../../structures/state/types/state';
 
 /**
  * Record a rule field whose reading or attachment changed, once per injection layer.
- * @param form - The form; appends to `ruleTouched` and stamps `touchedAt` with the current layer.
+ * @param state - The state; appends to `ruleTouched` and stamps `touchedAt` with the current layer.
  * @param id - A rule field's occurrence id.
  */
-export function markRuleTouched(form: Form, id: number) {
-  if (form.touchedAt[id] === form.layer) return;
-  form.touchedAt[id] = form.layer;
-  form.ruleTouched.push(id);
+export function markRuleTouched(state: State, id: number) {
+  if (state.touchedAt[id] === state.layer) return;
+  state.touchedAt[id] = state.layer;
+  state.ruleTouched.push(id);
 }

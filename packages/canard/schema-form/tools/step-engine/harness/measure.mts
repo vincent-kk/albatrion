@@ -5,7 +5,7 @@ import { requireBaseline } from '../paths.mjs';
 const routeBaseline = requireBaseline('GATES_ROUTE_BASELINE');
 const H=localPath(new URL('..', import.meta.url));
 const {blueprint}=await import(packageRoot+'/src/core/engine/processes/compile/index.ts');
-const {describeBlueprint}=await import(packageRoot+'/src/core/engine/processes/calculate/processes/blueprintInput/index.ts');
+const {buildGraphInput}=await import(packageRoot+'/src/core/engine/processes/calculate/processes/blueprintInput/index.ts');
 const gen=await import(H+'/judge/scenes.mjs');
 const actual=JSON.parse(readFileSync(process.argv[2] ?? (H + '/out/scenes-gates.json'),'utf8'));
 const routes=actual.admission.scenes;
@@ -21,7 +21,7 @@ for(const name of ['scenes','witnesses','boundaries','reduced','revisions','inte
  const k=enc([s.schema,s.ops]);if(seen.has(k))continue;seen.add(k);
  const schemaKey=enc(s.schema); let t=templates.get(schemaKey);
  if(!t){
- const f=describeBlueprint(blueprint(s.schema));const edges=[];
+ const f=buildGraphInput(blueprint(s.schema));const edges=[];
  function walk(e,p){const path=p+'/'+e.name;edges.push([path,e.shape.kinds,e.contributions.map(c=>({ctx:c.declarationContext,role:c.role,k:c.kinds?.names,a:c.admissionOnly,g:c.gates.map(g=>[g.schemaPath,g.negated,Object.keys(g.condition)]),term:c.strategy,inj:!!c.injectTo,def:!!c.default}))]);const l=e.layout();for(const ch of [...l.properties,...l.prefix.flat(),...(l.items??[])])walk(ch,path);}
  walk(f.root,''); t={sample:[s.family,s.id],edges}; templates.set(schemaKey,t);
  }

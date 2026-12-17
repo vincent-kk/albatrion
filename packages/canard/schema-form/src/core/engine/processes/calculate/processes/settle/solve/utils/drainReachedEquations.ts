@@ -1,5 +1,5 @@
 import { ARRAY, CELL, FLAG, LEAF, OBJECT, SELECTION } from '../../../../structures/graph/constants/occurrenceKinds';
-import type { Form } from '../../../../structures/state/types/form';
+import type { State } from '../../../../structures/state/types/state';
 import { setLeaf } from '../../utils/cells/setLeaf';
 import { flushRebinds } from '../../utils/positions/flushRebinds';
 import { enqueueReaders } from '../../utils/queue/enqueueReaders';
@@ -18,7 +18,7 @@ import { isSelectedRule } from './selection/isSelectedRule';
 import { forgetDetachedKeys } from './selection/forgetDetachedKeys';
 
 /** Structural equations reconcile their own reached layout or binding before evaluating ordinary rules. */
-const STRUCTURAL_EQUATIONS: Readonly<Partial<Record<number, (form: Form, id: number, revision: number) => void>>> = {
+const STRUCTURAL_EQUATIONS: Readonly<Partial<Record<number, (state: State, id: number, revision: number) => void>>> = {
   [OBJECT]: drainContainerEquation,
   [ARRAY]: drainContainerEquation,
   [CELL]: settleCell,
@@ -26,47 +26,47 @@ const STRUCTURAL_EQUATIONS: Readonly<Partial<Record<number, (form: Form, id: num
 };
 
 /** Finish the dirty equations of the current layout before admitting its recursive requests. */
-export function drainReachedEquations(form: Form) {
-  const rev = form.revision;
+export function drainReachedEquations(state: State) {
+  const rev = state.revision;
   // Rule P1a, the flush point: every input phase and every reaction passes here before the heap is popped.
-  flushRebinds(form);
-  while (!form.heap.isEmpty()) {
-    const equation = form.heap.pop()!;
-    const kind = form.kind[equation];
+  flushRebinds(state);
+  while (!state.heap.isEmpty()) {
+    const equation = state.heap.pop()!;
+    const kind = state.kind[equation];
     const reconcile = STRUCTURAL_EQUATIONS[kind];
     if (reconcile) {
-      reconcile(form, equation, rev);
+      reconcile(state, equation, rev);
       continue;
     }
-    const template = form.template[equation];
-    const localIndex = form.local[equation];
-    if (kind === LEAF && !form.live[equation]) continue;
-    if (template.selectedRules?.has(localIndex) && !isSelectedRule(form, equation)) continue;
+    const template = state.template[equation];
+    const localIndex = state.local[equation];
+    if (kind === LEAF && !state.live[equation]) continue;
+    if (template.selectedRules?.has(localIndex) && !isSelectedRule(state, equation)) continue;
     const gate = template.boundGates?.get(localIndex);
     if (gate) {
-      applySelectedGate(form, equation, gate);
+      applySelectedGate(state, equation, gate);
       continue;
     }
     if (template.xmember[localIndex] !== null || template.loopOf[localIndex] >= 0) {
-      runLoop(form, equation);
+      runLoop(state, equation);
       continue;
     }
-    const consumed = template.readConsumed![localIndex](form, equation, template, localIndex);
-    if (!isStale(form, equation, consumed)) {
-      verify(form, equation);
+    const consumed = template.readConsumed![localIndex](state, equation, template, localIndex);
+    if (!isStale(state, equation, consumed)) {
+      verify(state, equation);
       continue;
     }
-    const raw = template.evaluate![localIndex](form, equation, consumed, template, localIndex);
-    store(form, equation, consumed, raw);
-    if (form.verifiedAt[equation] !== rev) form.pending.push(equation);
+    const raw = template.evaluate![localIndex](state, equation, consumed, template, localIndex);
+    store(state, equation, consumed, raw);
+    if (state.verifiedAt[equation] !== rev) state.pending.push(equation);
     if (kind === LEAF) {
-      setLeaf(form, equation, form.readAccepted[equation](form, equation, form.stored[form.slot[equation]]));
+      setLeaf(state, equation, state.readAccepted[equation](state, equation, state.stored[state.slot[equation]]));
       continue;
     }
-    if (!decide(form, equation, readDecision(form, equation, raw)) || kind === FLAG) continue;
+    if (!decide(state, equation, readDecision(state, equation, raw)) || kind === FLAG) continue;
     // A member formula reads its group's active gate as a value (attachment makes it stale).
-    if (template.readers[localIndex].length || form.extReaders[equation]?.size) enqueueReaders(form, equation);
+    if (template.readers[localIndex].length || state.extReaders[equation]?.size) enqueueReaders(state, equation);
   }
-  if (form.solveFlips.length) settleFlipKeys(form);
-  if (form.detachedRules?.size) forgetDetachedKeys(form);
+  if (state.solveFlips.length) settleFlipKeys(state);
+  if (state.detachedRules?.size) forgetDetachedKeys(state);
 }

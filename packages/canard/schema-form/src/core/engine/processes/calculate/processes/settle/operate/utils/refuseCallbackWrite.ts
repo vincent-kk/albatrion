@@ -13,22 +13,22 @@ import type { EngineState } from '../../../../structures/state/types/engineState
 
 /**
  * Buffer a refused synchronous write for the callback currently executing.
- * @param state - The engine state holding the active resolver or injection layer.
+ * @param engineState - The engine state holding the active resolver or injection layer.
  * @param path - The address requested by the callback.
  * @returns Whether a callback owns the write attempt and prevents it.
  */
-export function refuseCallbackWrite(state: EngineState, path: string): boolean {
-  if (state.resolvingForm) {
-    (state.resolvingForm.inputReports ??= []).push({ kind: OPERATION_REPORT_WRITE_REFUSED, writer: FAILURE_SUBJECT_RESOLVER, path });
+export function refuseCallbackWrite(engineState: EngineState, path: string): boolean {
+  if (engineState.resolvingState) {
+    (engineState.resolvingState.inputReports ??= []).push({ kind: OPERATION_REPORT_WRITE_REFUSED, writer: FAILURE_SUBJECT_RESOLVER, path });
     return true;
   }
-  const form = state.form;
-  const reactions = form?.injections;
+  const state = engineState.state;
+  const reactions = state?.injections;
   const handler = reactions?.activeHandler;
-  if (!form || !reactions || !handler) return false;
+  if (!state || !reactions || !handler) return false;
   if (handler.refusedPath === undefined) {
     handler.refusedPath = path;
-    markReportSource(form, REPORT_SOURCE_INJECTION);
+    markReportSource(state, REPORT_SOURCE_INJECTION);
     (reactions.warnings ??= []).push({ kind: OPERATION_REPORT_WRITE_REFUSED, writer: FAILURE_SUBJECT_HANDLER, path, schemaPath: handler.rule.callback.schemaPath });
   }
   return true;

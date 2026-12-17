@@ -1,6 +1,6 @@
 import { getItemEntries } from '../../../../../structures/blueprint';
 import type { BlueprintChildEntry } from '../../../../../structures/blueprint';
-import type { EdgeInput } from '../../../structures/contract/types/formInput';
+import type { EdgeInput } from '../../../structures/contract/types/graphInput';
 import { EDGE_NOT_DESCRIBED_MESSAGE } from '../constants/errorMessages';
 import { edgeSources } from './sources/edgeSources';
 
@@ -12,10 +12,10 @@ import { edgeSources } from './sources/edgeSources';
  * `String(position)`, path per position), which keeps it on the array template, so a position costs one allocation per
  * candidate the first time any reader asks for it and a lookup after; what is kept is bounded by the positions ever
  * requested on that template.
- * @param edge - An edge described by `describeBlueprint`.
+ * @param edge - An edge described by `buildGraphInput`.
  * @param position - The lifetime's position (the last segment of its address); read only for item and prefix edges.
  * @returns The child entry; undefined for the root edge.
- * @throws Error when the edge was not described by `describeBlueprint`, or when an item or prefix edge gets no
+ * @throws Error when the edge was not described by `buildGraphInput`, or when an item or prefix edge gets no
  * nonnegative integer position
  */
 export function readEntry(edge: EdgeInput, position?: number): BlueprintChildEntry | undefined {

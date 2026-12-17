@@ -3,7 +3,7 @@ import {
   SCHEMA_TYPE_OBJECT,
 } from '@/schema-form/constants/jsonSchemaTypes';
 
-import type { Reading } from '../../../../structures/contract/types/formEngine';
+import type { Reading } from '../../../../structures/contract/types/calculator';
 
 /**
  * Tell whether an array verb may edit a live field (code ARRAY_METHOD_ON_NON_ARRAY, decided before `operate` from

@@ -1,5 +1,5 @@
 export { buildGuard } from './utils/buildGuard';
-export { describeBlueprint } from './utils/describeBlueprint';
+export { buildGraphInput } from './utils/buildGraphInput';
 export { describeSchema } from './utils/describeSchema';
 export { readRow } from './utils/readRow';
 export { readDeclarationIds } from './utils/readDeclarationIds';

@@ -1,5 +1,5 @@
 import type { FieldNodeRecord } from '../../../../../../structures/record';
-import type { OccurrenceRef, ResolverInput } from '../../../../structures/contract/types/formEngine';
+import type { OccurrenceRef, ResolverInput } from '../../../../structures/contract/types/calculator';
 import type { EngineBinding } from '../../../../structures/binding/types/engineBinding';
 import { readResolverContext } from './readResolverContext';
 

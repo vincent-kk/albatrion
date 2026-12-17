@@ -1,15 +1,15 @@
-import type { Form } from '../../../../../structures/state/types/form';
+import type { State } from '../../../../../structures/state/types/state';
 import { markChanged } from '../../../utils/cells/markChanged';
 
 /**
  * Restore working container readings before the next operation after a failed first Solve (MODEL 345).
- * @param form - The form with the preceding operation's separate diagnostic publication.
+ * @param state - The state with the preceding operation's separate diagnostic publication.
  */
-export function restoreDiagnosticContainers(form: Form): void {
-  for (const [id, value] of form.diagnosticOutputs ?? []) {
-    form.solved[id] = value;
-    form.twin[id] = null;
-    markChanged(form, id);
+export function restoreDiagnosticContainers(state: State): void {
+  for (const [id, value] of state.diagnosticOutputs ?? []) {
+    state.solved[id] = value;
+    state.twin[id] = null;
+    markChanged(state, id);
   }
-  form.diagnosticOutputs = undefined;
+  state.diagnosticOutputs = undefined;
 }

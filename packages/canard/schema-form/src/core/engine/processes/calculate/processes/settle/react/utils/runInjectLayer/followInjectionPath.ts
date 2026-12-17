@@ -1,5 +1,5 @@
 import { ARRAY, OBJECT } from '../../../../../structures/graph/constants/occurrenceKinds';
-import type { Form } from '../../../../../structures/state/types/form';
+import type { State } from '../../../../../structures/state/types/state';
 import type { ReactionPath } from '../../../../../structures/state/types/reactionLineage';
 import { readInjectionStep } from './followInjectionPath/readInjectionStep';
 import type { InputField } from './readInjectionInput/utils/readInjectionInputKeys';
@@ -9,28 +9,28 @@ export type InjectionTarget = { readonly path: ReactionPath; readonly field: Inp
 
 /**
  * Follow a normalized address through the declared layout of the current container routes (MODEL 268, 279).
- * @param form - The completed Solve during validation, or the working sources during application.
+ * @param state - The completed Solve during validation, or the working sources during application.
  * @param names - Root-relative decoded names.
  * @param alternate - The typed route already validated in the frozen layout, when installing.
  * @returns The routed address, including a future declared place, or absence if no route declares the step.
  */
-export function followInjectionPath(form: Form, names: readonly string[], alternate?: ReactionPath): InjectionTarget | undefined {
+export function followInjectionPath(state: State, names: readonly string[], alternate?: ReactionPath): InjectionTarget | undefined {
   const path: (string | number)[] = [];
-  let field: InputField = [form.graph, 0];
+  let field: InputField = [state.graph, 0];
   let occurrence: number | undefined = 0;
   for (const [index, name] of names.entries()) {
     const [template, local] = field;
-    const kind: number = occurrence === undefined ? template.kind[local] : form.kind[occurrence];
+    const kind: number = occurrence === undefined ? template.kind[local] : state.kind[occurrence];
     const fallback = alternate?.[index];
     const step: ReturnType<typeof readInjectionStep> = readInjectionStep(field, kind, name) ??
       (fallback === undefined ? undefined : readInjectionStep(field, typeof fallback === 'number' ? ARRAY : OBJECT, name));
     if (!step) return undefined;
     const [coordinate, next] = step;
     if (occurrence !== undefined) {
-      if (typeof coordinate === 'number') occurrence = form.items[occurrence]?.[coordinate];
+      if (typeof coordinate === 'number') occurrence = state.items[occurrence]?.[coordinate];
       else {
-        const child = form.template[occurrence].childByKey[form.local[occurrence]]?.get(coordinate)?.[0];
-        occurrence = child === undefined ? undefined : form.instanceMap[occurrence][child];
+        const child = state.template[occurrence].childByKey[state.local[occurrence]]?.get(coordinate)?.[0];
+        occurrence = child === undefined ? undefined : state.instanceMap[occurrence][child];
       }
     }
     path.push(coordinate);

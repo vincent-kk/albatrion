@@ -2,8 +2,8 @@
  * What one operation published: the lists a publisher installs without reading the engine's state.
  * @module
  */
-import type { InteractionPair, OccurrenceRef } from './formEngine';
-import type { EdgeInput } from './formInput';
+import type { InteractionPair, OccurrenceRef } from './calculator';
+import type { EdgeInput } from './graphInput';
 import type { ModelValue } from '@/schema-form/core/engine/processes/calculate/structures/contract/types/modelData';
 
 /** An address that may hold no live field. */
@@ -76,11 +76,11 @@ export interface SettledOutcome {
    * advances when this is not `none` or `reports` holds anything other than `valueRefused`.
    */
   readonly boundary: 'none' | 'final' | 'firstSolved' | 'callerOnly';
-  /** Lifetimes whose interaction state a reset invalidates; `form` also drops shape memos. Absent at `callerOnly`. */
+  /** Lifetimes whose interaction state a reset invalidates; `state` also drops shape memos. Absent at `callerOnly`. */
   readonly interactionResets?: {
     /** The reset's reach. */
     readonly scope: 'subtree' | 'form';
-    /** The scope's subtree in the previous layout, breadth-first; for `form`, then every kept lifetime. */
+    /** The scope's subtree in the previous layout, breadth-first; for `state`, then every kept lifetime. */
     readonly refs: readonly OccurrenceRef[];
   };
   /**

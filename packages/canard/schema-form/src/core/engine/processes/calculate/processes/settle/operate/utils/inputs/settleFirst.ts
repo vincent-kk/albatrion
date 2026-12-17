@@ -1,4 +1,4 @@
-import type { Form } from '../../../../../structures/state/types/form';
+import type { State } from '../../../../../structures/state/types/state';
 import { alignLoadedOriginals } from '../../../utils/instances/alignLoadedOriginals';
 import { publishSolved } from '../publishSolved';
 
@@ -8,10 +8,10 @@ import { publishSolved } from '../publishSolved';
  * a first input that installed nothing leaves no trace and is not closed here, see `runOperation`). Every item takes
  * the portion of the load data at its position as its original (`alignLoadedOriginals`), and the whole solved state is
  * published, since nothing was published before (`publishSolved`).
- * @param form - The form after its first input, `form.operation` above 0; its `loadData` is the configured snapshot
+ * @param state - The state after its first input, `state.operation` above 0; its `loadData` is the configured snapshot
  *   or the data a first load supplied.
  */
-export function settleFirst(form: Form) {
-  alignLoadedOriginals(form, 0);
-  publishSolved(form);
+export function settleFirst(state: State) {
+  alignLoadedOriginals(state, 0);
+  publishSolved(state);
 }

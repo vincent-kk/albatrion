@@ -1,4 +1,4 @@
-import type { InactiveEntry } from '../../contract/types/formEngine';
+import type { InactiveEntry } from '../../contract/types/calculator';
 
 /** One live owner's projection of the nonempty inactive blocks contributed by its immediate children. */
 export interface InactiveOwner {

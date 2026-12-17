@@ -1,5 +1,5 @@
-import type { ContributionInput } from '../../../contract/types/formInput';
-import type { SchemaSite } from '../../../contract/types/formEngine';
+import type { ContributionInput } from '../../../contract/types/graphInput';
+import type { SchemaSite } from '../../../contract/types/calculator';
 
 /**
  * Find oneOf groups with several selected internally gated branches.

@@ -9,9 +9,9 @@ import type {
   EdgeInput,
   ExpressionInput,
   LayoutInput,
-} from '../../../structures/contract/types/formInput';
+} from '../../../structures/contract/types/graphInput';
 
-/** State of one `describeBlueprint` call: the blueprint and the caches that keep its input graph finite. */
+/** State of one `buildGraphInput` call: the blueprint and the caches that keep its input graph finite. */
 export interface BuildScope {
   /** The described blueprint. */
   readonly blueprint: Blueprint;

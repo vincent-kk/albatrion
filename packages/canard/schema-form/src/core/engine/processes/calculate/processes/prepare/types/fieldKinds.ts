@@ -1,4 +1,4 @@
-import type { ContributionInput, Kind } from '../../../structures/contract/types/formInput';
+import type { ContributionInput, Kind } from '../../../structures/contract/types/graphInput';
 
 /** Kinds of a field and the contribution that first emptied their intersection. */
 export interface SolvedKinds {

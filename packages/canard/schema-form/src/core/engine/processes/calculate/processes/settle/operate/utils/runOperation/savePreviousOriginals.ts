@@ -1,10 +1,10 @@
-import type { Form } from '../../../../../structures/state/types/form';
+import type { State } from '../../../../../structures/state/types/state';
 
 /**
  * Hold the source of preceding originals while a load or reset installs its data.
- * @param form - The committed form before the next load.
+ * @param state - The committed state before the next load.
  */
-export function savePreviousOriginals(form: Form): void {
-  if (!form.graph.contractGates) return;
-  form.previousOriginals = { loadData: form.loadData, items: new Map() };
+export function savePreviousOriginals(state: State): void {
+  if (!state.graph.contractGates) return;
+  state.previousOriginals = { loadData: state.loadData, items: new Map() };
 }

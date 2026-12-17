@@ -9,9 +9,9 @@ const { scenarios } = await import(fixtures + 'scenarios.ts');
 const [bundle, output] = process.argv.slice(2);
 let source = readFileSync(bundle, 'utf8');
 const probes = [
-  ['const map = instantiate(form, graph, null, -1, 0);', 'globalThis.recordReceiver("form-allocation", form);'],
-  ['function collectOutcome(state, form, scope) {', 'globalThis.recordReceiver("form", form); globalThis.recordReceiver("scope", scope);'],
-  ['const reading = buildReading(state, form, id, ref);', 'globalThis.recordReceiver("reading", reading);'],
+  ['const map = instantiate(state, graph, null, -1, 0);', 'globalThis.recordReceiver("state-allocation", state);'],
+  ['function collectOutcome(engineState, state, scope) {', 'globalThis.recordReceiver("state", state); globalThis.recordReceiver("scope", scope);'],
+  ['const reading = buildReading(engineState, state, id, ref);', 'globalThis.recordReceiver("reading", reading);'],
 ];
 for (const [anchor, probe] of probes) {
   const offset = source.indexOf(anchor);
@@ -27,7 +27,7 @@ const printMap = new Function('receiver', '%DebugPrint(receiver);');
 let phase = '';
 Object.assign(globalThis, {
   recordReceiver(kind: string, receiver: object) {
-    if (phase === 'mount' ? kind !== 'form-allocation' : phase !== 'operate') return;
+    if (phase === 'mount' ? kind !== 'state-allocation' : phase !== 'operate') return;
     console.log('MAP', kind);
     printMap(receiver);
   },

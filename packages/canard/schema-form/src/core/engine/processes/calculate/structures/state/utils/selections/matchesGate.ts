@@ -1,15 +1,15 @@
-import type { Form } from '../../types/form';
+import type { State } from '../../types/state';
 import type { GateCoordinate } from '../../../graph/types/selection';
 
 /**
  * Test whether an attached decision passes its required polarity.
- * @param form - The form with current gate decisions.
+ * @param state - The state with current gate decisions.
  * @param instance - Local and external occurrences of the reading unit.
  * @param coordinate - The required decision and polarity.
  * @param readGate - The decision reader for an empty member at departure.
  * @returns True for a known decision of the required polarity.
  */
-export function matchesGate(form: Form, instance: readonly number[], coordinate: GateCoordinate, readGate?: (id: number) => unknown): boolean {
+export function matchesGate(state: State, instance: readonly number[], coordinate: GateCoordinate, readGate?: (id: number) => unknown): boolean {
   const id = instance[coordinate.occurrence];
-  return (readGate ? readGate(id) : form.solved[id]) === !coordinate.negated;
+  return (readGate ? readGate(id) : state.solved[id]) === !coordinate.negated;
 }

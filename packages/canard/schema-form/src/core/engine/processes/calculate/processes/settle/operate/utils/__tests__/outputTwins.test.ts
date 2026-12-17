@@ -10,10 +10,10 @@ import assert from 'node:assert/strict';
 import { test } from 'vitest';
 
 import { blueprint } from '../../../../../../compile';
-import { describeBlueprint } from '../../../../blueprintInput';
+import { buildGraphInput } from '../../../../blueprintInput';
 import { ARRAY, OBJECT } from '../../../../../structures/graph/constants/occurrenceKinds';
-import { compileFormInput } from '../../../../prepare/utils/compileFormInput';
-import { createForm } from '../createForm';
+import { compileGraph } from '../../../../prepare/utils/compileGraph';
+import { createState } from '../createState';
 import { clearItems } from '../inputs/clearItems';
 import { insertItem } from '../inputs/insertItem';
 import { merge } from '../inputs/merge';
@@ -21,7 +21,7 @@ import { removeItem } from '../inputs/removeItem';
 import { resetSubtree } from '../inputs/resetSubtree';
 import { setContext } from '../inputs/setContext';
 import { write } from '../inputs/write';
-import type { Form } from '../../../../../structures/state/types/form';
+import type { State } from '../../../../../structures/state/types/state';
 import { findOccurrence } from './fixtures/findOccurrence';
 import { buildOutput } from '../../../../../structures/state/utils/readings/buildOutput';
 import { isSameOutput } from '../../../../../structures/state/utils/values/isSameOutput';
@@ -68,62 +68,62 @@ function pick<T>(list: readonly T[], random: () => number): T {
 }
 
 /** The live occurrences that pass `keep`. */
-function listLive(form: Form, keep: (id: number) => boolean): number[] {
-  return form.kind.flatMap((_, id) => (form.live[id] && keep(id) ? [id] : []));
+function listLive(state: State, keep: (id: number) => boolean): number[] {
+  return state.kind.flatMap((_, id) => (state.live[id] && keep(id) ? [id] : []));
 }
 
 /** One array verb, as the occurrence-table stream draws it: the tuple `tags` (`tuple`) takes only push and update past its prefix. */
-function operateArray(form: Form, array: number, isTuple: boolean, random: () => number): void {
+function operateArray(state: State, array: number, isTuple: boolean, random: () => number): void {
   const value = pick(VALUES, random);
-  const count = form.members[array];
+  const count = state.members[array];
   const index = Math.floor(random() * (count + 1));
   const randomValue = random();
-  if (randomValue < 0.3) insertItem(form, array, count, value);
-  else if (randomValue < 0.45 && !isTuple) insertItem(form, array, index, value);
-  else if (randomValue < 0.6 && !isTuple && count > 0) removeItem(form, array, Math.min(index, count - 1));
-  else if (randomValue < 0.7 && !isTuple) clearItems(form, array);
-  else if (count > (isTuple ? 1 : 0)) write(form, form.items[array]![Math.max(Math.min(index, count - 1), isTuple ? 1 : 0)], value);
+  if (randomValue < 0.3) insertItem(state, array, count, value);
+  else if (randomValue < 0.45 && !isTuple) insertItem(state, array, index, value);
+  else if (randomValue < 0.6 && !isTuple && count > 0) removeItem(state, array, Math.min(index, count - 1));
+  else if (randomValue < 0.7 && !isTuple) clearItems(state, array);
+  else if (count > (isTuple ? 1 : 0)) write(state, state.items[array]![Math.max(Math.min(index, count - 1), isTuple ? 1 : 0)], value);
 }
 
 /** One operation of the stream: a write to a live field, a merge into a live object, a reset, a context change, or an array verb. */
-function operate(form: Form, tuple: number, random: () => number): void {
-  form.sourceTouched.length = form.sourceBefore.length = 0;
-  const inTuple = (id: number) => id === tuple || form.parent[id] === tuple;
-  const fields = listLive(form, (id) => id > 0 && form.kind[id] <= ARRAY && !inTuple(id));
-  const arrays = listLive(form, (id) => form.kind[id] === ARRAY);
+function operate(state: State, tuple: number, random: () => number): void {
+  state.sourceTouched.length = state.sourceBefore.length = 0;
+  const inTuple = (id: number) => id === tuple || state.parent[id] === tuple;
+  const fields = listLive(state, (id) => id > 0 && state.kind[id] <= ARRAY && !inTuple(id));
+  const arrays = listLive(state, (id) => state.kind[id] === ARRAY);
   const randomValue = random();
-  if (randomValue < 0.3) write(form, pick(fields, random), pick(VALUES, random));
-  else if (randomValue < 0.42) merge(form, pick(listLive(form, (id) => form.kind[id] === OBJECT), random), pick(PATCHES, random));
-  else if (randomValue < 0.5) resetSubtree(form, pick(fields, random));
-  else if (randomValue < 0.55) setContext(form, { '@': { ro: random() < 0.5 } });
+  if (randomValue < 0.3) write(state, pick(fields, random), pick(VALUES, random));
+  else if (randomValue < 0.42) merge(state, pick(listLive(state, (id) => state.kind[id] === OBJECT), random), pick(PATCHES, random));
+  else if (randomValue < 0.5) resetSubtree(state, pick(fields, random));
+  else if (randomValue < 0.55) setContext(state, { '@': { ro: random() < 0.5 } });
   else if (arrays.length > 0) {
     const array = pick(arrays, random);
-    operateArray(form, array, array === tuple, random);
-  } else write(form, pick(fields, random), pick(VALUES, random));
+    operateArray(state, array, array === tuple, random);
+  } else write(state, pick(fields, random), pick(VALUES, random));
 }
 
 /** `out(p)` of the current state, with the slot's cached undeclared keys left as the engine had them. */
-function readFull(form: Form, occurrence: number): unknown {
-  const at = form.slot[occurrence];
-  const [source, extras] = [form.extrasSrc[at], form.extrasList[at]];
-  const out = buildOutput(form, occurrence);
-  form.extrasSrc[at] = source;
-  form.extrasList[at] = extras;
+function readFull(state: State, occurrence: number): unknown {
+  const at = state.slot[occurrence];
+  const [source, extras] = [state.extrasSrc[at], state.extrasList[at]];
+  const out = buildOutput(state, occurrence);
+  state.extrasSrc[at] = source;
+  state.extrasList[at] = extras;
   return out;
 }
 
 /** E1 and E2 over every live container; returns the number of twins checked. */
-function expectTwins(form: Form, when: string): number {
+function expectTwins(state: State, when: string): number {
   let twins = 0;
-  for (let kindIndex = 0; kindIndex < form.kind.length; kindIndex++) {
-    if (!form.live[kindIndex] || (form.kind[kindIndex] !== OBJECT && form.kind[kindIndex] !== ARRAY)) continue;
-    const full = readFull(form, kindIndex);
-    assert.ok(isSameOutput(form.solved[kindIndex], full), `${when}: E2 at ${kindIndex}: ${JSON.stringify(form.solved[kindIndex])} vs ${JSON.stringify(full)}`);
-    const twin = form.twin[kindIndex];
+  for (let kindIndex = 0; kindIndex < state.kind.length; kindIndex++) {
+    if (!state.live[kindIndex] || (state.kind[kindIndex] !== OBJECT && state.kind[kindIndex] !== ARRAY)) continue;
+    const full = readFull(state, kindIndex);
+    assert.ok(isSameOutput(state.solved[kindIndex], full), `${when}: E2 at ${kindIndex}: ${JSON.stringify(state.solved[kindIndex])} vs ${JSON.stringify(full)}`);
+    const twin = state.twin[kindIndex];
     if (twin === null) continue;
     twins++;
     assert.ok(isSameOutput(twin, full), `${when}: E1 at ${kindIndex}: twin ${JSON.stringify(twin)} vs ${JSON.stringify(full)}`);
-    assert.notEqual(twin, form.solved[kindIndex], `${when}: E1 at ${kindIndex}: the twin is the published object`);
+    assert.notEqual(twin, state.solved[kindIndex], `${when}: E1 at ${kindIndex}: the twin is the published object`);
   }
   return twins;
 }
@@ -138,19 +138,19 @@ const OPERATIONS = 200;
 
 for (const [name, schema, data] of FORMS)
   test(`every live container's twin and solved output equal out(p) after each operation: ${name}`, () => {
-    const compiled = compileFormInput(describeBlueprint(blueprint(schema)));
+    const compiled = compileGraph(buildGraphInput(blueprint(schema)));
     assert.ok(typeof compiled !== 'string', 'the schema is in the compiled scope');
     const tuple = form0Tuple(compiled.graph);
     let operations = 0;
     let twins = 0;
     for (let seed = 1; seed <= SEEDS; seed++) {
-      const form = createForm(compiled.graph, data, { '@': {} });
-      twins += expectTwins(form, `seed ${seed} after the mount`);
+      const state = createState(compiled.graph, data, { '@': {} });
+      twins += expectTwins(state, `seed ${seed} after the mount`);
       const random = nextRandom(seed);
       for (let step = 0; step < OPERATIONS; step++) {
-        operate(form, tuple === -1 ? -1 : form.instanceMap[0][tuple], random);
+        operate(state, tuple === -1 ? -1 : state.instanceMap[0][tuple], random);
         operations++;
-        twins += expectTwins(form, `seed ${seed} after operation ${step}`);
+        twins += expectTwins(state, `seed ${seed} after operation ${step}`);
       }
     }
     assert.equal(operations, SEEDS * OPERATIONS);
@@ -163,16 +163,16 @@ function form0Tuple(graph: { childByKey: readonly (Map<string, number[]> | null)
 }
 
 test('rebuilds the solved object when a whole write installs an opaque source', () => {
-  const compiled = compileFormInput(describeBlueprint(blueprint(PLAIN_SCHEMA)));
+  const compiled = compileGraph(buildGraphInput(blueprint(PLAIN_SCHEMA)));
   assert.ok(typeof compiled !== 'string');
-  const form = createForm(compiled.graph, {}, { '@': {} });
-  const h = findOccurrence(form, '/g/h');
+  const state = createState(compiled.graph, {}, { '@': {} });
+  const h = findOccurrence(state, '/g/h');
   assert.ok(h !== null);
   const date = new Date(0);
-  write(form, h, date);
-  assert.strictEqual(readFull(form, h), date);
-  assert.strictEqual(form.solved[h], date);
-  expectTwins(form, 'after writing the date');
+  write(state, h, date);
+  assert.strictEqual(readFull(state, h), date);
+  assert.strictEqual(state.solved[h], date);
+  expectTwins(state, 'after writing the date');
 });
 
 const EDITED_SNAPSHOT_SCHEMA = {
@@ -199,18 +199,18 @@ for (const { name, initial, edit, writeValue, expected, isChanged } of [
   },
 ]) {
   test(name, () => {
-    const compiled = compileFormInput(describeBlueprint(blueprint(EDITED_SNAPSHOT_SCHEMA)));
+    const compiled = compileGraph(buildGraphInput(blueprint(EDITED_SNAPSHOT_SCHEMA)));
     assert.ok(typeof compiled !== 'string');
-    const form = createForm(compiled.graph, initial, { '@': {} });
-    const child = findOccurrence(form, '/a');
+    const state = createState(compiled.graph, initial, { '@': {} });
+    const child = findOccurrence(state, '/a');
     assert.ok(child !== null);
     let notices = 0;
-    form.listeners[0] = [() => { notices++; }];
-    const previous = form.published[0] as Record<string, unknown>;
+    state.listeners[0] = [() => { notices++; }];
+    const previous = state.published[0] as Record<string, unknown>;
     Object.assign(previous, edit);
-    write(form, child, writeValue);
-    assert.deepEqual(form.published[0], expected);
-    assert.equal(form.published[0] !== previous, isChanged);
+    write(state, child, writeValue);
+    assert.deepEqual(state.published[0], expected);
+    assert.equal(state.published[0] !== previous, isChanged);
     assert.equal(notices, isChanged ? 1 : 0);
   });
 }

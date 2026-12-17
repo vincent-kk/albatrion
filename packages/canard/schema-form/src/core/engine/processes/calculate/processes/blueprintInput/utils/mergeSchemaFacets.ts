@@ -6,7 +6,7 @@ import {
 
 import { mergeEffectiveSchema } from '../../../../compile';
 import type { Blueprint, BlueprintNode } from '../../../../../structures/blueprint';
-import type { ContributionInput } from '../../../structures/contract/types/formInput';
+import type { ContributionInput } from '../../../structures/contract/types/graphInput';
 import { CONTRIBUTION_NOT_DESCRIBED_MESSAGE } from '../constants/errorMessages';
 import type { MergedFacets } from './sources/edgeSources';
 import { contributionSources } from './sources/contributionSources';
@@ -23,7 +23,7 @@ import { selectSchemaFacets } from './selectSchemaFacets';
  * @param selections - Selected contributions in total order
  * @param isConstant - Whether the selection is every contribution of an edge without gates
  * @returns The merged envelope with the facts its retyping and its behavior row read
- * @throws Error when a contribution was not described by `describeBlueprint`
+ * @throws Error when a contribution was not described by `buildGraphInput`
  */
 export function mergeSchemaFacets(
   node: BlueprintNode,

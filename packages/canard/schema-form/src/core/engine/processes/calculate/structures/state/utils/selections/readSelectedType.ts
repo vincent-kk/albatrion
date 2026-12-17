@@ -1,4 +1,4 @@
-import type { Kind } from '../../../contract/types/formInput';
+import type { Kind } from '../../../contract/types/graphInput';
 import { K_ARRAY, K_BOOLEAN, K_NULL, K_NUMBER, K_OBJECT, K_STRING, KIND_BITS } from '../../../contract/utils/kinds/kindBits';
 import { NT_ARRAY, NT_BOOLEAN, NT_NULL, NT_NUMBER, NT_OBJECT, NT_STRING } from '../../../graph/constants/nodeTypes';
 

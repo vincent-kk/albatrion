@@ -1,5 +1,5 @@
 import type { BlueprintNode } from '../../../../../structures/blueprint';
-import type { SchemaSite } from '../../../structures/contract/types/formEngine';
+import type { SchemaSite } from '../../../structures/contract/types/calculator';
 import { EDGE_NOT_DESCRIBED_MESSAGE } from '../constants/errorMessages';
 import { contributionSources } from './sources/contributionSources';
 import { edgeSources } from './sources/edgeSources';
@@ -12,7 +12,7 @@ import { selectSchemaFacets } from './selectSchemaFacets';
  * anchor edge's own contribution list and the edge carries merged facets, their typed facet is the one found once.
  * @param site - The field's schema facts
  * @returns The row; a retyped row is a new object that inherits the anchor
- * @throws Error when the site's objects were not described by `describeBlueprint`
+ * @throws Error when the site's objects were not described by `buildGraphInput`
  */
 export function readRow(site: SchemaSite): BlueprintNode {
   const anchor = edgeSources.get(site.edge);

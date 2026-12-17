@@ -1,6 +1,6 @@
 import { GATE } from '../../../../../structures/graph/constants/occurrenceKinds';
 import { THREW } from '../../../constants/threw';
-import type { Form } from '../../../../../structures/state/types/form';
+import type { State } from '../../../../../structures/state/types/state';
 import {
   SWEEP_STATUS_EXHAUSTED,
   SWEEP_STATUS_UNCHANGED,
@@ -16,7 +16,7 @@ import { rebuildBoxes } from './rebuildBoxes';
  * staleness test and evaluation of propagation; a marked container the member reads is rebuilt first. A kept gate
  * decision is the one the run started from and a throw contributes nothing (MODEL 228); a derived field that throws
  * keeps its held value. The member's tuple is charged against the loop budget (MODEL 224).
- * @param form - The mounted form; writes `solved` of the changed derived fields and, through `decide`, the gates.
+ * @param state - The mounted state; writes `solved` of the changed derived fields and, through `decide`, the gates.
  * @param ids - The component's members in sweep order.
  * @param before - Each member's `solved` when the run started, by index of `ids`.
  * @param isBox - The component's produced containers.
@@ -29,7 +29,7 @@ import { rebuildBoxes } from './rebuildBoxes';
  * decision or a derived field's value changed, otherwise `unchanged`.
  */
 export function sweep(
-  form: Form,
+  state: State,
   ids: number[],
   before: unknown[],
   isBox: Set<number>,
@@ -42,37 +42,37 @@ export function sweep(
   let changed = false;
   for (let idsIndex = 0; idsIndex < ids.length; idsIndex++) {
     const id = ids[idsIndex];
-    const gate = form.kind[id] === GATE;
-    if (!gate && !form.live[id]) {
+    const gate = state.kind[id] === GATE;
+    if (!gate && !state.live[id]) {
       facts[idsIndex] = undefined;
       continue;
     }
     if (dirty.size) {
-      const reads = form.template[id].reads[form.local[id]];
-      const instanceMap = form.instanceMap[id];
+      const reads = state.template[id].reads[state.local[id]];
+      const instanceMap = state.instanceMap[id];
       for (let readIndex = 0; readIndex < reads.length; readIndex++)
         if (dirty.has(instanceMap[reads[readIndex]])) {
-          rebuildBoxes(form, dirty);
+          rebuildBoxes(state, dirty);
           break;
         }
     }
-    const graph = form.template[id];
-    const coordinate = form.local[id];
-    const consumed = graph.readConsumed![coordinate](form, id, graph, coordinate);
-    if (!chargeTuple(form, id, charges, idsIndex, consumed)) return SWEEP_STATUS_EXHAUSTED;
+    const graph = state.template[id];
+    const coordinate = state.local[id];
+    const consumed = graph.readConsumed![coordinate](state, id, graph, coordinate);
+    if (!chargeTuple(state, id, charges, idsIndex, consumed)) return SWEEP_STATUS_EXHAUSTED;
     facts[idsIndex] = consumed;
-    stale[idsIndex] = isStale(form, id, consumed);
+    stale[idsIndex] = isStale(state, id, consumed);
     if (gate) {
-      raws[idsIndex] = stale[idsIndex] ? graph.evaluate![coordinate](form, id, consumed, graph, coordinate) : before[idsIndex];
-      if (decide(form, id, raws[idsIndex] === true)) changed = true;
+      raws[idsIndex] = stale[idsIndex] ? graph.evaluate![coordinate](state, id, consumed, graph, coordinate) : before[idsIndex];
+      if (decide(state, id, raws[idsIndex] === true)) changed = true;
       continue;
     }
-    const held = form.stored[form.slot[id]];
-    raws[idsIndex] = stale[idsIndex] ? graph.evaluate![coordinate](form, id, consumed, graph, coordinate) : held;
-    const acceptedValue = form.readAccepted[id](form, id, raws[idsIndex] === THREW ? held : raws[idsIndex]);
-    if (!Object.is(acceptedValue, form.solved[id])) {
-      form.solved[id] = acceptedValue;
-      markBoxesUp(form, isBox, dirty, id);
+    const held = state.stored[state.slot[id]];
+    raws[idsIndex] = stale[idsIndex] ? graph.evaluate![coordinate](state, id, consumed, graph, coordinate) : held;
+    const acceptedValue = state.readAccepted[id](state, id, raws[idsIndex] === THREW ? held : raws[idsIndex]);
+    if (!Object.is(acceptedValue, state.solved[id])) {
+      state.solved[id] = acceptedValue;
+      markBoxesUp(state, isBox, dirty, id);
       changed = true;
     }
   }

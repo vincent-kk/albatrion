@@ -1,5 +1,5 @@
 import type { EffectiveSchema } from '../../../../../structures/blueprint';
-import type { SchemaSite } from '../../../structures/contract/types/formEngine';
+import type { SchemaSite } from '../../../structures/contract/types/calculator';
 import { EDGE_NOT_DESCRIBED_MESSAGE } from '../constants/errorMessages';
 import { retypeSchema } from './describeSchema/retypeSchema';
 import { contributionSources } from './sources/contributionSources';
@@ -8,11 +8,11 @@ import { mergeSchemaFacets } from './mergeSchemaFacets';
 
 /**
  * State the effective schema of a live field: when the selection is the anchor edge's own contribution list and that
- * edge carries its merged facets from `describeBlueprint` (no contribution has a gate), those; otherwise the merge of
+ * edge carries its merged facets from `buildGraphInput` (no contribution has a gate), those; otherwise the merge of
  * the site's selection. Then the solved kinds in its `type`. The type conflict is the site's, not decided again.
  * @param site - The field's schema facts
  * @returns The effective schema, with the site's conflict facts
- * @throws Error when the site's objects were not described by `describeBlueprint`
+ * @throws Error when the site's objects were not described by `buildGraphInput`
  */
 export function describeSchema(site: SchemaSite): EffectiveSchema {
   const source = edgeSources.get(site.edge);

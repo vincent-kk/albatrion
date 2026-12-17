@@ -1,7 +1,7 @@
 import { removeUndefined } from '@winglet/common-utils/object';
 
 import { COPY_REMOVE_UNDEFINED_OPTIONS } from '../../../../structures/state/constants/copyRemoveUndefinedOptions';
-import type { Form } from '../../../../structures/state/types/form';
+import type { State } from '../../../../structures/state/types/state';
 import { createItem } from '../instances/createItem';
 import { readItemTemplate } from '../instances/readItemTemplate';
 import { retireItem } from '../instances/retireItem';
@@ -17,24 +17,24 @@ import { collectSource } from '../../../../structures/state/utils/readings/colle
  * (the original moves with the value, as it does for an item that keeps its instance; product: load ['q','w'],
  * insert(1, -3) gives /a1/2 the original "w"). Only tuples with a prefix can need this.
  *
- * @param form - the mounted form; retires and creates items, journaled, and revives the new ones.
+ * @param state - the mounted form; retires and creates items, journaled, and revives the new ones.
  * @param array - a live array occurrence id.
  * @param from - the first position affected by the edit.
  */
-export function shiftTemplates(form: Form, array: number, from: number) {
-  if (form.template[array].prefix[form.local[array]] === null) return;
-  const list = form.items[array]!;
+export function shiftTemplates(state: State, array: number, from: number) {
+  if (state.template[array].prefix[state.local[array]] === null) return;
+  const list = state.items[array]!;
   for (let listIndex = from; listIndex < list.length; listIndex++) {
     const old = list[listIndex];
-    if (form.template[old] === readItemTemplate(form, array, listIndex)) continue;
-    const moved = form.graph.contractGates ? removeUndefined(readKeptValue(form, old), COPY_REMOVE_UNDEFINED_OPTIONS) : collectSource(form, old);
-    retireItem(form, old);
-    const id = createItem(form, array, moved, undefined, listIndex);
-    if (form.graph.contractGates) carryMemberOriginals(form, old, id);
-    else form.original[id] = form.original[old];
+    if (state.template[old] === readItemTemplate(state, array, listIndex)) continue;
+    const moved = state.graph.contractGates ? removeUndefined(readKeptValue(state, old), COPY_REMOVE_UNDEFINED_OPTIONS) : collectSource(state, old);
+    retireItem(state, old);
+    const id = createItem(state, array, moved, undefined, listIndex);
+    if (state.graph.contractGates) carryMemberOriginals(state, old, id);
+    else state.original[id] = state.original[old];
     list[listIndex] = id;
-    notifyItems(form, array, listIndex, listIndex + 1);
-    form.pos[id] = listIndex;
-    relive(form, id);
+    notifyItems(state, array, listIndex, listIndex + 1);
+    state.pos[id] = listIndex;
+    relive(state, id);
   }
 }

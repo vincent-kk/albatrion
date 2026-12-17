@@ -4,7 +4,7 @@ import type {
   BlueprintNode,
   EffectiveSchema,
 } from '../../../../../../structures/blueprint';
-import type { ContributionInput, EdgeInput } from '../../../../structures/contract/types/formInput';
+import type { ContributionInput, EdgeInput } from '../../../../structures/contract/types/graphInput';
 
 /** The merged schema facets of one selection and the two facts the retyping reads. */
 export interface MergedFacets {
@@ -36,5 +36,5 @@ export interface EdgeSource {
   readonly facets?: MergedFacets;
 }
 
-/** Template and blueprint by edge; filled by `describeBlueprint`, read by `readRow`, `describeSchema` and `readEntry`. */
+/** Template and blueprint by edge; filled by `buildGraphInput`, read by `readRow`, `describeSchema` and `readEntry`. */
 export const edgeSources = new WeakMap<EdgeInput, EdgeSource>();

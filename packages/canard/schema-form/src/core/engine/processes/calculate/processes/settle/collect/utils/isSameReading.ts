@@ -1,4 +1,4 @@
-import type { Reading } from '../../../../structures/contract/types/formEngine';
+import type { Reading } from '../../../../structures/contract/types/calculator';
 
 /**
  * Tell whether two readings of one lifetime hold every member but `segments` by identity (`Object.is`; the identity promise of contract `Reading`).

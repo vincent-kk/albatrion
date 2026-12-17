@@ -9,7 +9,7 @@ import {
 } from '@/schema-form/core/engine/processes/calculate/structures/contract/constants/outcome';
 import { indexFieldNodeWarning } from '../../../../../../../../structures/record';
 import type { FieldNodeRecord, MisfitRecord } from '../../../../../../../../structures/record';
-import type { FormEngine } from '../../../../../../structures/contract/types/formEngine';
+import type { Calculator } from '../../../../../../structures/contract/types/calculator';
 import type { MisfitNotice } from '../../../../../../structures/contract/types/operationOutcome';
 import type { FieldNodeWriteKind } from '../../../../../../../../foundations/types/value';
 import type { RecordBinding } from '../../../../../../structures/binding/types/recordBinding';
@@ -25,7 +25,7 @@ import { receivedType } from '../../../warnings/receivedType';
  * @param runtime - The root's runtime; its commit number names the warning.
  * @returns The warning; undefined when the lifetime has no record, no reading or no JSON type.
  */
-export function createMisfitWarning<Self extends FieldNodeRecord<Self>>(notice: MisfitNotice, binding: RecordBinding<Self>, engine: FormEngine, kind: FieldNodeWriteKind,
+export function createMisfitWarning<Self extends FieldNodeRecord<Self>>(notice: MisfitNotice, binding: RecordBinding<Self>, engine: Calculator, kind: FieldNodeWriteKind,
   runtime: Self['runtime']): MisfitRecord | undefined {
   const node = binding.records.get(notice.ref);
   const reading = engine.read(notice.ref);

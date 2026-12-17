@@ -1,4 +1,4 @@
-import type { Reading } from '../../../../../structures/contract/types/formEngine';
+import type { Reading } from '../../../../../structures/contract/types/calculator';
 
 /**
  * Preserve a reading's accepted-kinds array when its contents agree with the preceding boundary.

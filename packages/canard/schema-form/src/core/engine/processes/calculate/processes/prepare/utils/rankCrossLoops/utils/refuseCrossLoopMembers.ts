@@ -1,10 +1,10 @@
 import { ARRAY, FLAG } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { Graph } from '../../../../../structures/graph/types/graph';
 import { REFUSAL_LOOP } from '../../../constants/compileRefusal';
-import { RankingRefusal } from '../../compileFormInput/utils/RankingRefusal';
+import { RankingRefusal } from '../../compileGraph/utils/RankingRefusal';
 
 /**
- * Refuses a cross-region loop the compiled scope does not build (`compileFormInput` returns `loop`): one through a
+ * Refuses a cross-region loop the compiled scope does not build (`compileGraph` returns `loop`): one through a
  * flag or an array of the template, a flag of the enclosing graph, a member of an ordinary loop, or an enclosing
  * occurrence already in another cross-region loop. The template side is checked first.
  * @param graph - The enclosing graph.

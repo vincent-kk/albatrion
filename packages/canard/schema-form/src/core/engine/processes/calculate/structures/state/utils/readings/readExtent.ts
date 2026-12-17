@@ -1,14 +1,14 @@
-import type { Form } from '../../types/form';
+import type { State } from '../../types/state';
 
 /**
- * Count the positions of an array: its member count (`Form.members`; vacated prefix places are not positions of its
+ * Count the positions of an array: its member count (`State.members`; vacated prefix places are not positions of its
  * value), or for a bare array (no item template) its source's length.
- * @param form - The form; reads `members` or the stored source.
+ * @param state - The state; reads `members` or the stored source.
  * @param array - An array occurrence id.
  */
-export function readExtent(form: Form, array: number): number {
-  if (form.template[array].template[form.local[array]] !== null)
-    return form.members[array];
-  const storedValue = form.stored[form.slot[array]];
+export function readExtent(state: State, array: number): number {
+  if (state.template[array].template[state.local[array]] !== null)
+    return state.members[array];
+  const storedValue = state.stored[state.slot[array]];
   return Array.isArray(storedValue) ? storedValue.length : 0;
 }

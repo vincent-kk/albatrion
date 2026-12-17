@@ -17,23 +17,23 @@ type Declaration = Conflict | Failure;
 
 /**
  * Order the surviving declaration reports together, between operation warnings and the settlement error (MODEL 432).
- * @param state - The engine's committed readings and authored declaration comparator.
+ * @param engineState - The engine's committed readings and authored declaration comparator.
  * @param reports - Warnings and failures already collected for this operation.
  * @param conflicts - The declaration conflicts found at the published readings.
  * @returns Reports in delivery order.
  */
 export function orderGateReports(
-  state: EngineState,
+  engineState: EngineState,
   reports: readonly Report[] = EMPTY_LIST,
   conflicts?: readonly Conflict[],
 ): readonly Report[] {
-  if (!conflicts && (reports.length < 2 || !state.compiled.graph.contractGates))
+  if (!conflicts && (reports.length < 2 || !engineState.compiled.graph.contractGates))
     return reports;
   const declarations: Declaration[] = reports.filter(
     (report): report is Failure => report.kind === OPERATION_REPORT_FAILURE,
   );
   if (conflicts) declarations.push(...conflicts);
-  declarations.sort((left, right) => compareDeclarations(state, left, right));
+  declarations.sort((left, right) => compareDeclarations(engineState, left, right));
   const warnings = reports.filter(
     (report) =>
       report.kind !== OPERATION_REPORT_FAILURE &&
@@ -47,9 +47,9 @@ export function orderGateReports(
 }
 
 /** Use the authored clause's declaration, falling back to the reporting host's declaration. */
-function declarationOf(state: EngineState, report: Declaration) {
+function declarationOf(engineState: EngineState, report: Declaration) {
   if (report.kind === OPERATION_REPORT_TYPE_CONFLICT)
-    return state.readings[report.ref]!.conflict!;
+    return engineState.readings[report.ref]!.conflict!;
   const { contributions } = report.host.edge;
   return (
     contributions.find(
@@ -62,20 +62,20 @@ function declarationOf(state: EngineState, report: Declaration) {
 
 /** Order occurrences of a declaration by typed layout address, then authored clause. */
 function compareDeclarations(
-  state: EngineState,
+  engineState: EngineState,
   left: Declaration,
   right: Declaration,
 ): number {
-  const order = state.compiled.compareContributions(
-    declarationOf(state, left),
-    declarationOf(state, right),
+  const order = engineState.compiled.compareContributions(
+    declarationOf(engineState, left),
+    declarationOf(engineState, right),
   );
   if (order) return order;
   const leftRef = left.kind === OPERATION_REPORT_TYPE_CONFLICT ? left.ref : left.host.ref;
   const rightRef = right.kind === OPERATION_REPORT_TYPE_CONFLICT ? right.ref : right.host.ref;
   const path = compareReactionPaths(
-    state.readings[leftRef ?? -1]?.segments ?? [],
-    state.readings[rightRef ?? -1]?.segments ?? [],
+    engineState.readings[leftRef ?? -1]?.segments ?? [],
+    engineState.readings[rightRef ?? -1]?.segments ?? [],
   );
   if (path || left.schemaPath === right.schemaPath) return path;
   return (left.schemaPath ?? $.Root) < (right.schemaPath ?? $.Root) ? -1 : 1;

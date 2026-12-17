@@ -1,5 +1,5 @@
 import type { FieldNodeInputEmission, FieldNodeInputLifetime, FieldNodeRecord, Publication } from '../../../../../../../structures/record';
-import type { FormEngine, OccurrenceRef } from '../../../../../structures/contract/types/formEngine';
+import type { Calculator, OccurrenceRef } from '../../../../../structures/contract/types/calculator';
 import type { RecordBinding } from '../../../../../structures/binding/types/recordBinding';
 import { releaseHeldInputEmission } from '../releaseHeldInputEmission';
 
@@ -14,7 +14,7 @@ import { releaseHeldInputEmission } from '../releaseHeldInputEmission';
  * @param held - The emissions held from earlier deliveries; entries are released here.
  * @returns The emissions of each live lifetime, in screening order.
  */
-export function collectEmissionCandidates<Self extends FieldNodeRecord<Self>>(context: Publication<Self>, engine: FormEngine, binding: RecordBinding<Self>,
+export function collectEmissionCandidates<Self extends FieldNodeRecord<Self>>(context: Publication<Self>, engine: Calculator, binding: RecordBinding<Self>,
   inputEmissions: readonly FieldNodeInputEmission<Self>[] | undefined,
   held: Map<Self | FieldNodeInputLifetime, FieldNodeInputEmission<Self>> | undefined): Map<OccurrenceRef, FieldNodeInputEmission<Self>[]> {
   const last = new Map<Self | FieldNodeInputLifetime, FieldNodeInputEmission<Self>>();

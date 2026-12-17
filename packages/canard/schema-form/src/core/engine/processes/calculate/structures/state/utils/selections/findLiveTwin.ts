@@ -1,15 +1,15 @@
-import type { Form } from '../../types/form';
+import type { State } from '../../types/state';
 import { readSelection } from './readSelection';
 
 /**
  * Resolve a selected address to the occurrence reading it now.
- * @param form - The mounted form.
+ * @param state - The mounted state.
  * @param id - A representative field at the address.
  * @returns The currently live twin, or -1 while the address is inactive.
  */
-export function findLiveTwin(form: Form, id: number): number {
-  if (form.live[id]) return id;
-  const choice = readSelection(form, id);
-  const twin = choice && choice.field >= 0 ? form.instanceMap[id][choice.field] : -1;
-  return form.live[twin] ? twin : -1;
+export function findLiveTwin(state: State, id: number): number {
+  if (state.live[id]) return id;
+  const choice = readSelection(state, id);
+  const twin = choice && choice.field >= 0 ? state.instanceMap[id][choice.field] : -1;
+  return state.live[twin] ? twin : -1;
 }

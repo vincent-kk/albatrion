@@ -3,7 +3,7 @@ import { setDataProperty } from '@winglet/common-utils/object';
 
 import { ARRAY, VIRTUAL } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { EngineState } from '../../../../../structures/state/types/engineState';
-import type { Form } from '../../../../../structures/state/types/form';
+import type { State } from '../../../../../structures/state/types/state';
 import { isStoredWhole } from '../../../../../structures/state/utils/readings/isStoredWhole';
 import { readRef } from '../../../utils/lifetimes/readRef';
 import { readSourcePair } from '../readSourcePair';
@@ -19,47 +19,47 @@ import { readRawSource } from './readRawSource';
  * branch address holds object presence). A container keeps
  * its assembled source by ref until `markSourceAncestors` marks it stale; a reassembled one equal in content to the previous
  * one returns the previous object (`keepEqualSource`), so an unchanged item keeps its entry by identity.
- * @param state - The engine state; reads and refreshes `assembled` and `staleSources`.
- * @param form - The core state; read only.
+ * @param engineState - The engine state; reads and refreshes `assembled` and `staleSources`.
+ * @param state - The core state; read only.
  * @param id - A live field occurrence that holds a lifetime.
  * @returns The assembled source, the same object while nothing below changed.
  */
-export function readAssembledSource(state: EngineState, form: Form, id: number): unknown {
-  const source = form.stored[form.slot[id]];
-  const stored = source === undefined ? readRawSource(form, id) : source;
-  const kind = form.kind[id];
-  if (isStoredWhole(form, id)) return stored;
-  const ref = readRef(state, form, id);
-  const held = ref >= 0 ? state.assembled[ref] : undefined;
-  if (held !== undefined && !state.staleSources.has(ref)) return held[0];
+export function readAssembledSource(engineState: EngineState, state: State, id: number): unknown {
+  const source = state.stored[state.slot[id]];
+  const stored = source === undefined ? readRawSource(state, id) : source;
+  const kind = state.kind[id];
+  if (isStoredWhole(state, id)) return stored;
+  const ref = readRef(engineState, state, id);
+  const held = ref >= 0 ? engineState.assembled[ref] : undefined;
+  if (held !== undefined && !engineState.staleSources.has(ref)) return held[0];
   let next: unknown = stored;
   if (kind === ARRAY && Array.isArray(stored)) {
-    const items = form.items[id]!;
-    const list = new Array<unknown>(form.members[id]);
-    for (let listIndex = 0; listIndex < list.length; listIndex++) list[listIndex] = readAssembledSource(state, form, items[listIndex]);
+    const items = state.items[id]!;
+    const list = new Array<unknown>(state.members[id]);
+    for (let listIndex = 0; listIndex < list.length; listIndex++) list[listIndex] = readAssembledSource(engineState, state, items[listIndex]);
     next = list;
   }
   else if (kind !== ARRAY && isPlainObject(stored)) {
-    const out: Record<string, unknown> = { ...readSourcePair(state, form, id, ref)[1] };
-    const byKey = form.template[id].childByKey[form.local[id]]!;
+    const out: Record<string, unknown> = { ...readSourcePair(engineState, state, id, ref)[1] };
+    const byKey = state.template[id].childByKey[state.local[id]]!;
     for (const [name, list] of byKey) {
-      const child = pickLive(form, form.instanceMap[id], list);
-      const value = form.kind[child] === VIRTUAL ? undefined : readAssembledSource(state, form, child);
+      const child = pickLive(state, state.instanceMap[id], list);
+      const value = state.kind[child] === VIRTUAL ? undefined : readAssembledSource(engineState, state, child);
       if (value !== undefined) setDataProperty(out, name, value);
     }
     next = out;
   }
   const kept = held !== undefined ? keepEqualSource(held[0], next) : next;
   if (ref >= 0) {
-    state.assembled[ref] = [kept];
-    state.staleSources.delete(ref);
+    engineState.assembled[ref] = [kept];
+    engineState.staleSources.delete(ref);
   }
   return kept;
 }
 
 /** The live occurrence among a name's alternative children, else the first. */
-function pickLive(form: Form, map: number[], list: readonly number[]): number {
+function pickLive(state: State, map: number[], list: readonly number[]): number {
   let child = map[list[0]];
-  for (const occurrence of list) if (form.live[map[occurrence]]) child = map[occurrence];
+  for (const occurrence of list) if (state.live[map[occurrence]]) child = map[occurrence];
   return child;
 }

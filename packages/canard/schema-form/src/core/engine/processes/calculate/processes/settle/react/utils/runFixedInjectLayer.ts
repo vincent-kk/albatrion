@@ -10,7 +10,7 @@ import {
   BUDGET_CAUSE_LINEAGE,
 } from '@/schema-form/core/engine/processes/calculate/structures/state/constants/reportSource';
 
-import type { Form } from '../../../../structures/state/types/form';
+import type { State } from '../../../../structures/state/types/state';
 import type { InjectionRule } from '../../../../structures/state/types/injectionState';
 import type { BoundReactionRequest } from '../../../../structures/state/types/reactionLineage';
 import { compareLayoutKeys } from '../../../../structures/state/utils/address/compareLayoutKeys';
@@ -39,45 +39,45 @@ type Firing = BoundReactionRequest & {
 
 /**
  * Advance the observation, admit one fixed-route injection layer, invoke it and install its writes.
- * @param form - The form at the injection barrier.
+ * @param state - The state at the injection barrier.
  * @param propagate - The following Solve, required only after effective writes.
  * @returns True when another default and injection barrier is needed.
  */
-export function runFixedInjectLayer(form: Form, propagate: (form: Form) => void): boolean {
-  const state = form.injections!;
-  const output = readLayerProjection(form);
+export function runFixedInjectLayer(state: State, propagate: (state: State) => void): boolean {
+  const injectionState = state.injections!;
+  const output = readLayerProjection(state);
   const paths = new Map<number, ReturnType<typeof readTypedPath>>();
-  const owners = selectFiring(form, (id) => {
-    const path = readTypedPath(form, id);
+  const owners = selectFiring(state, (id) => {
+    const path = readTypedPath(state, id);
     paths.set(id, path);
     return readAtPath(output, path);
   });
-  const layer = form.layer++;
-  if (form.manual || !owners.length) return false;
+  const layer = state.layer++;
+  if (state.manual || !owners.length) return false;
   const firing: Firing[] = [];
   for (const owner of owners) {
     const path = paths.get(owner)!;
     const positions = path.filter((step): step is number => typeof step === 'number');
-    const layout = readRecursiveLayoutKey(form, owner);
-    for (const rule of form.template[owner].injectionRules!.get(form.local[owner])!)
-      firing.push({ owner, rule, ...rule.declaration, rank: rule.rank, path, positions, layout, inherited: state.ancestry.get(owner) });
+    const layout = readRecursiveLayoutKey(state, owner);
+    for (const rule of state.template[owner].injectionRules!.get(state.local[owner])!)
+      firing.push({ owner, rule, ...rule.declaration, rank: rule.rank, path, positions, layout, inherited: injectionState.ancestry.get(owner) });
   }
   firing.sort((left, right) =>
     left.rank - right.rank ||
     compareLayoutKeys(left.positions, right.positions) ||
     compareLayoutKeys(left.layout, right.layout),
   );
-  const admission = admitReactionLayer(state.ledger, firing, layer);
+  const admission = admitReactionLayer(injectionState.ledger, firing, layer);
   if (ADMISSION_REFUSED_KEY in admission) {
     const participants = readRefusedParticipants(admission.refused, formatReactionPath);
-    form.error = participants;
-    state.budget = { kind: OPERATION_REPORT_BUDGET, phase: 'inject', cause: BUDGET_CAUSE_LINEAGE, iterations: 64, participants };
+    state.error = participants;
+    injectionState.budget = { kind: OPERATION_REPORT_BUDGET, phase: 'inject', cause: BUDGET_CAUSE_LINEAGE, iterations: 64, participants };
     throw new BudgetError();
   }
-  const writes = firing.flatMap((request, index) => invokeFixedHandler(form, request, request.rule, admission.charges[index], output));
-  form.revision++;
-  if (!applyFixedWrites(form, output, writes)) return false;
-  solveAgain(form, propagate);
-  state.solveAncestry = undefined;
-  return !form.recursiveInputRefusal;
+  const writes = firing.flatMap((request, index) => invokeFixedHandler(state, request, request.rule, admission.charges[index], output));
+  state.revision++;
+  if (!applyFixedWrites(state, output, writes)) return false;
+  solveAgain(state, propagate);
+  injectionState.solveAncestry = undefined;
+  return !state.recursiveInputRefusal;
 }

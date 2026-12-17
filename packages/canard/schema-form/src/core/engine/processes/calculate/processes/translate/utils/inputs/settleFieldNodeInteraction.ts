@@ -1,7 +1,7 @@
 import type { FieldNodeRecord } from '../../../../../../structures/record';
 import { FieldNodeState } from '../../../../../../foundations/types/state';
 import type { NodeStateFlags } from '../../../../../../foundations/types/state';
-import { publishInteractionState } from '../../../reflect';
+import { reflectInteraction } from '../../../reflect';
 import { readEngineBinding } from '../state/readEngineBinding';
 
 /**
@@ -19,5 +19,5 @@ export function settleFieldNodeInteraction<Self extends FieldNodeRecord<Self>>(n
     ...(patch[FieldNodeState.Edited] != null && { isEdited: Boolean(patch[FieldNodeState.Edited]) }),
     ...(patch[FieldNodeState.Touched] != null && { isTouched: Boolean(patch[FieldNodeState.Touched]) }),
   });
-  publishInteractionState(node, pair, patch);
+  reflectInteraction(node, pair, patch);
 }

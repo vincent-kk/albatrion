@@ -1,13 +1,13 @@
-import type { ContributionInput } from '../../../structures/contract/types/formInput';
+import type { ContributionInput } from '../../../structures/contract/types/graphInput';
 import { CONTRIBUTION_NOT_DESCRIBED_MESSAGE } from '../constants/errorMessages';
 import { contributionSources } from './sources/contributionSources';
 
 /**
  * Read the authored identities of selected contributions, as the record's selected declaration identities: a
  * control or group element reads its author's identity.
- * @param selections - Contributions described by `describeBlueprint`, in total order
+ * @param selections - Contributions described by `buildGraphInput`, in total order
  * @returns One identity per contribution, in the same order
- * @throws Error when a contribution was not described by `describeBlueprint`
+ * @throws Error when a contribution was not described by `buildGraphInput`
  */
 export function readDeclarationIds(
   selections: readonly ContributionInput[],

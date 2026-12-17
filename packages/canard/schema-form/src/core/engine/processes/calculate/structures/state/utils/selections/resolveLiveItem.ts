@@ -1,14 +1,14 @@
-import type { Form } from '../../types/form';
+import type { State } from '../../types/state';
 import { findLiveTwin } from './findLiveTwin';
 
 /**
  * Return the live field of a position or address, retaining its representative while inactive.
- * @param form - The mounted form.
+ * @param state - The mounted state.
  * @param id - An occurrence sharing the address.
  * @returns The live twin or the address's representative.
  */
-export function resolveLiveItem(form: Form, id: number): number {
-  if (!form.selectionAt[id]) return id;
-  const live = findLiveTwin(form, id);
-  return live < 0 ? form.slot[id] : live;
+export function resolveLiveItem(state: State, id: number): number {
+  if (!state.selectionAt[id]) return id;
+  const live = findLiveTwin(state, id);
+  return live < 0 ? state.slot[id] : live;
 }

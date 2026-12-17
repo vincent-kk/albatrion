@@ -2,7 +2,7 @@ import { rejectArrayOperation } from './rejectArrayOperation';
 import { readArrayLength } from '@/schema-form/core/engine/processes/calculate/processes/reflect';
 import type { ArrayOperation, FieldNodeRecord } from '../../../../../../structures/record';
 import { FieldNodeWriteKind, WriteOption } from '../../../../../../foundations/types/value';
-import type { Reading } from '../../../../structures/contract/types/formEngine';
+import type { Reading } from '../../../../structures/contract/types/calculator';
 import { CYCLIC_INPUT, copyCallerInput } from '@/schema-form/core/engine/processes/calculate/structures/contract/utils/writes/copyCallerInput';
 import { SCHEMA_TYPE_ARRAY } from '@/schema-form/constants/jsonSchemaTypes';
 import {

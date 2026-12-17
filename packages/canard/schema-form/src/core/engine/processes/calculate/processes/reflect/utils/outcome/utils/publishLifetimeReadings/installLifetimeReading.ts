@@ -1,7 +1,7 @@
 import { readRow } from '../../../../../blueprintInput';
 import { bindSelectedTemplate } from '../../../record/bindSelectedTemplate';
 import type { FieldNodeRecord, Publication } from '../../../../../../../../structures/record';
-import type { FormEngine, OccurrenceRef } from '../../../../../../structures/contract/types/formEngine';
+import type { Calculator, OccurrenceRef } from '../../../../../../structures/contract/types/calculator';
 import type { PublishedLifetimes } from '../../../../types/publishedLifetimes';
 import type { RecordBinding } from '../../../../../../structures/binding/types/recordBinding';
 import { bindLifetimeRecord } from '../bindLifetimeRecord';
@@ -19,7 +19,7 @@ import { publishReadingFields } from '../publishReadingFields';
  * @param delivery - The publication being assembled.
  * @param published - The lifetimes published so far; gains this one.
  */
-export function installLifetimeReading<Self extends FieldNodeRecord<Self>>(engine: FormEngine, ref: OccurrenceRef, isEntering: boolean, binding: RecordBinding<Self>,
+export function installLifetimeReading<Self extends FieldNodeRecord<Self>>(engine: Calculator, ref: OccurrenceRef, isEntering: boolean, binding: RecordBinding<Self>,
   delivery: Publication<Self>, published: PublishedLifetimes<Self>): void {
   const reading = engine.read(ref)!;
   const previous = binding.readings.get(ref);

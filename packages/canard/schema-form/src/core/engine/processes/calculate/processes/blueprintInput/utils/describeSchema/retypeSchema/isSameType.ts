@@ -7,7 +7,7 @@ import { sameList } from './sameList';
 
 /**
  * Tell whether a merged `type` already names the non-null solved kinds (contract member `SchemaSite.kinds`,
- * processes/calculate/structures/contract/types/formEngine.ts:48): a list entry for entry, `null` for none, the name for one.
+ * processes/calculate/structures/contract/types/calculator.ts:48): a list entry for entry, `null` for none, the name for one.
  * @param type - The merged schema's `type` keyword
  * @param nonNull - The solved kinds without `null`
  * @returns Whether the keyword states exactly these kinds in this order

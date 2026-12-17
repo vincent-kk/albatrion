@@ -70,8 +70,8 @@ export function check(id, schema, operations, predict) {
       if (paths.length) materialized.push(paths.toSorted());
     };
     globalThis[Symbol.for('referenceCohortDefault')] = (path) => writes.push(path);
-    globalThis[Symbol.for('referenceCohortRefusal')] = (members, form) => {
-      actualOwners = members.map(({ request }) => formatReactionPath(readTypedPath(form, request.owner)));
+    globalThis[Symbol.for('referenceCohortRefusal')] = (members, state) => {
+      actualOwners = members.map(({ request }) => formatReactionPath(readTypedPath(state, request.owner)));
     };
     let thrown;
     try {

@@ -2,7 +2,7 @@ import type {
   ContributionInput,
   EdgeInput,
   Kind,
-} from '../../../../../structures/contract/types/formInput';
+} from '../../../../../structures/contract/types/graphInput';
 import { intersectKinds } from './intersectKinds';
 
 /** The solved kinds of a field and the type conflict. */

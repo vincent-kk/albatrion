@@ -4,12 +4,12 @@ import type { FillState } from '../../types/fillState';
  * Groups the waiting relation into its strongly connected parts and reads readiness from the group graph, once per
  * growth of P. Tarjan completes a group after every group it reaches, so a group's active direct successors are known
  * when it completes; candidates of a group with none are pushed as ready.
- * @param state - A fill state whose relation and candidate flags are built and whose group columns are empty;
+ * @param fillState - A fill state whose relation and candidate flags are built and whose group columns are empty;
  * `group`, `memberAt`, `memberEnd`, `predecessorGroups`, `has`, `active`, `count` and `ready` are filled.
  * @param edges - For each position, the positions it waits on.
  */
-export function groupWaits(state: FillState, edges: readonly (readonly number[])[]) {
-  const { group, memberAt, memberEnd, predecessorGroups, has, active, count, candidate } = state;
+export function groupWaits(fillState: FillState, edges: readonly (readonly number[])[]) {
+  const { group, memberAt, memberEnd, predecessorGroups, has, active, count, candidate } = fillState;
   const edgeCount = edges.length;
   const index = new Int32Array(edgeCount).fill(-1);
   const low = new Int32Array(edgeCount);
@@ -52,7 +52,7 @@ export function groupWaits(state: FillState, edges: readonly (readonly number[])
       }
     active[groupIndex] = has[groupIndex] > 0 || count[groupIndex] > 0 ? 1 : 0;
     if (count[groupIndex] === 0)
-      for (let innerIndex = first; innerIndex < filled; innerIndex++) if (candidate[memberAt[innerIndex]]) state.ready.push(memberAt[innerIndex]);
+      for (let innerIndex = first; innerIndex < filled; innerIndex++) if (candidate[memberAt[innerIndex]]) fillState.ready.push(memberAt[innerIndex]);
   };
   for (let innerIndex = 0; innerIndex < edgeCount; innerIndex++) if (index[innerIndex] < 0) strong(innerIndex);
 }

@@ -11,7 +11,7 @@ import { EMPTY_LIST } from '../../../../../structures/state/constants/empty';
 import { clearItems } from '../inputs/clearItems';
 import { removeItem } from '../inputs/removeItem';
 import type { EngineState } from '../../../../../structures/state/types/engineState';
-import type { Form } from '../../../../../structures/state/types/form';
+import type { State } from '../../../../../structures/state/types/state';
 import type { VerbEffect } from '../../types/verbEffect';
 import { readExtent } from '../../../../../structures/state/utils/readings/readExtent';
 import { listDepartures } from '../../../utils/lifetimes/listDepartures';
@@ -27,8 +27,8 @@ import { settleShiftedItems } from './settleShiftedItems';
  * with their originals), the items after them move up with their lifetimes (one that enters another template's position ends and a fresh
  * instance begins there, `settleShiftedItems`), the array is touched as a list edit, and a
  * pop or a remove answers the removed item's value read before the edit.
- * @param state - The engine state; reads the last readings.
- * @param form - The core state.
+ * @param engineState - The engine state; reads the last readings.
+ * @param state - The core state.
  * @param array - The live array occurrence.
  * @param kind - The verb.
  * @param index - The position for a remove; ignored otherwise.
@@ -37,25 +37,25 @@ import { settleShiftedItems } from './settleShiftedItems';
  * @param candidates - Gains the moved occurrences.
  * @returns What the verb did.
  */
-export function removeVerbItems(state: EngineState, form: Form, array: number, kind: 'pop' | 'remove' | 'clear', index: number,
+export function removeVerbItems(engineState: EngineState, state: State, array: number, kind: 'pop' | 'remove' | 'clear', index: number,
   segments: readonly (string | number)[], touches: Touch[], candidates: number[]): VerbEffect {
-  const items = form.items[array]!;
-  const count = readExtent(form, array);
+  const items = state.items[array]!;
+  const count = readExtent(state, array);
   const from = kind === ARRAY_VERB_CLEAR ? 0 : kind === 'pop' ? count - 1 : index;
   const to = kind === ARRAY_VERB_CLEAR ? count : from + 1;
   if (!count || !Number.isInteger(from) || from < 0 || from >= count) return { departures: EMPTY_LIST, relocations: EMPTY_LIST, addressed: EMPTY_LIST, verbResult: undefined };
-  const verbResult = kind === ARRAY_VERB_CLEAR ? undefined : { value: readVerbItem(form, items[from]) };
+  const verbResult = kind === ARRAY_VERB_CLEAR ? undefined : { value: readVerbItem(state, items[from]) };
   const departures: SettledOutcome['departures'][number][] = [];
-  const refs = items.slice(from, count).map((item) => readRef(state, form, resolveLiveItem(form, item)));
+  const refs = items.slice(from, count).map((item) => readRef(engineState, state, resolveLiveItem(state, item)));
   const removed = to - from;
-  for (let innerIndex = 0; innerIndex < removed; innerIndex++) listDepartures(state, form, refs[innerIndex], departures);
+  for (let innerIndex = 0; innerIndex < removed; innerIndex++) listDepartures(engineState, state, refs[innerIndex], departures);
   const surviving = refs.slice(removed);
   const moved: number[] = [];
-  const relocations = listRelocations(state, surviving, moved);
-  if (kind === ARRAY_VERB_CLEAR) clearItems(form, array);
-  else removeItem(form, array, from);
-  const kept = settleShiftedItems(state, form, array, from, surviving, relocations, departures, candidates);
-  for (const item of moved) if (form.live[item]) candidates.push(item);
+  const relocations = listRelocations(engineState, surviving, moved);
+  if (kind === ARRAY_VERB_CLEAR) clearItems(state, array);
+  else removeItem(state, array, from);
+  const kept = settleShiftedItems(engineState, state, array, from, surviving, relocations, departures, candidates);
+  for (const item of moved) if (state.live[item]) candidates.push(item);
   touches.push({ segments, isWhole: false, writer: WRITER_KIND_CALLER });
   return { departures, relocations: kept, addressed: EMPTY_LIST, verbResult };
 }

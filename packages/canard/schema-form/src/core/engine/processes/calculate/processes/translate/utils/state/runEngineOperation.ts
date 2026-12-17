@@ -1,7 +1,7 @@
 import type { FieldNodeInputLifetime, FieldNodeRecord } from '../../../../../../structures/record';
 import type { FieldNodeWriteKind } from '../../../../../../foundations/types/value';
-import { publishOperationOutcome } from '../../../reflect';
-import type { OperationInput } from '../../../../structures/contract/types/formEngine';
+import { reflectOutcome } from '../../../reflect';
+import type { OperationInput } from '../../../../structures/contract/types/calculator';
 import type { OperationOutcome } from '../../../../structures/contract/types/operationOutcome';
 import type { EngineBinding } from '../../../../structures/binding/types/engineBinding';
 import { readRegisteredResolvers } from './readRegisteredResolvers';
@@ -9,7 +9,7 @@ import { readRegisteredResolvers } from './readRegisteredResolvers';
 /**
  * Run one operation on a root's engine and publish its outcome. The runtime's `loadSnapshot` is left as the caller
  * configured it (the product sets it only at buildFieldNodeTree.ts:45); a record's load original is read from the
- * engine (`FormEngine.readOriginal`), not from that slot.
+ * engine (`Calculator.readOriginal`), not from that slot.
  * @param state - The root's binding.
  * @param target - The record the call addressed (the root for a load or a context change).
  * @param input - The operation.
@@ -23,6 +23,6 @@ export function runEngineOperation<Self extends FieldNodeRecord<Self>>(state: En
   const runtime = target.rootNode.runtime;
   const resolvers = runtime.inactiveListeners?.size ? readRegisteredResolvers(state, target.rootNode) : [];
   const outcome = engine.operate(input, { disableAutomaticWrites, unsetOnInactive: runtime.unsetOnInactive === true, resolvers });
-  publishOperationOutcome(target, engine, input, outcome, state.binding, kind, lifetime);
+  reflectOutcome(target, engine, input, outcome, state.binding, kind, lifetime);
   return outcome;
 }

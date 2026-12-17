@@ -1,4 +1,4 @@
-import type { Form } from '../../../../structures/state/types/form';
+import type { State } from '../../../../structures/state/types/state';
 import { boundSuppliedWrite } from './boundSuppliedWrite';
 import { createContainers } from './createContainers';
 
@@ -7,7 +7,7 @@ import { createContainers } from './createContainers';
  * (MODEL 84): every ancestor slot whose stored source is not a plain object takes a fresh empty object, then the
  * value goes into the stored sources. A derived evaluation is not an install and creates no containers.
  *
- * @param form - the mounted form; writes stored sources, journaled, and may create or retire items.
+ * @param state - the mounted form; writes stored sources, journaled, and may create or retire items.
  * @param id - the occurrence id written.
  * @param value - the value to install; undefined clears the source.
  * @param whole - true for a whole write, which sets the keys it names, clears the sources of live descendants it
@@ -16,13 +16,13 @@ import { createContainers } from './createContainers';
  * @param origin - The supplying reaction's address and declaration, when applicable.
  */
 export function installAt(
-  form: Form,
+  state: State,
   id: number,
   value: unknown,
   whole: boolean,
   origin?: { sourcePath: string; schemaPath: string },
 ) {
-  createContainers(form, id);
-  const supplied = form.graph.hasRecursiveLayout ? boundSuppliedWrite(form, id, value, origin) : value;
-  form.installValue[id](form, id, supplied, whole);
+  createContainers(state, id);
+  const supplied = state.graph.hasRecursiveLayout ? boundSuppliedWrite(state, id, value, origin) : value;
+  state.installValue[id](state, id, supplied, whole);
 }

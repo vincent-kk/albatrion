@@ -24,7 +24,7 @@ Not flags, so outside rules 5 to 7: a field that boxes one boolean whose meaning
 
 9. **A variable, parameter, destructured binding, catch binding and loop variable is written in full words, and so is an internal field that abbreviates what it holds.** A reader and a text search recover the meaning from the name alone. Abbreviations, truncations and single letters are not names (`idx`, `cb`, `ctx`, `e`, `i`, `el`, `prev`, `val`, `fn`, `tmpl`). The part of speech is the one the member rules give: a noun for a value, `is` or `should` for a state boolean.
 
-   The default name of a value is its type in camel case (`graph` for `Graph`, `form` for `Form`). When that name is already bound, the value takes its role (`template` for the item template beside `graph`). An internal field takes the same full word (`tmpl` is `template`, `inst` is `instanceMap`).
+   The default name of a value is its type in camel case (`graph` for `Graph`, `state` for `State`). When that name is already bound, the value takes its role (`template` for the item template beside `graph`). An internal field takes the same full word (`tmpl` is `template`, `inst` is `instanceMap`).
 
    The two operands of a binary operation, a comparison or a sort comparator are `left` and `right`, the names mathematics gives the two sides. The terms of a polynomial take their mathematical names (`constantTerm`, `linearCoefficient`, `quadraticCoefficient`).
 

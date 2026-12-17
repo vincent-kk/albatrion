@@ -6,27 +6,27 @@ import {
 } from '@/schema-form/constants/jsonSchemaTypes';
 
 import { ARRAY } from '../../../../structures/graph/constants/occurrenceKinds';
-import type { Form } from '../../../../structures/state/types/form';
+import type { State } from '../../../../structures/state/types/state';
 import { hasRegionAncestor } from './hasRegionAncestor';
 
 /**
  * Leave calculated nested containers for the next completed discovery round (MODEL 287, 304).
- * @param form - The working layout and currently installing formula authority.
+ * @param state - The working layout and currently installing formula authority.
  * @param id - The reached source binding.
  * @param value - The inherited calculated portion.
  * @returns Whether installation must await the layout frontier.
  */
-export function deferCalculatedPortion(form: Form, id: number, value: unknown): boolean {
-  const state = form.injections;
-  const install = state?.installingLayout;
-  if (!state || !install || install.id === id) return false;
+export function deferCalculatedPortion(state: State, id: number, value: unknown): boolean {
+  const injectionState = state.injections;
+  const install = injectionState?.installingLayout;
+  if (!injectionState || !install || install.id === id) return false;
   const { authority } = install;
-  if (form.kind[id] === ARRAY && isArray(value)) {
-    (state.layoutProposals ??= new Map()).set(id, { kind: SCHEMA_TYPE_ARRAY, value, authority });
+  if (state.kind[id] === ARRAY && isArray(value)) {
+    (injectionState.layoutProposals ??= new Map()).set(id, { kind: SCHEMA_TYPE_ARRAY, value, authority });
     return true;
   }
-  const region = form.template[id].propertyRegions?.get(form.local[id]);
-  if (!region || !isPlainObject(value) || !hasRegionAncestor(form, form.parent[id], region)) return false;
-  (state.layoutProposals ??= new Map()).set(id, { kind: SCHEMA_TYPE_OBJECT, value, authority });
+  const region = state.template[id].propertyRegions?.get(state.local[id]);
+  if (!region || !isPlainObject(value) || !hasRegionAncestor(state, state.parent[id], region)) return false;
+  (injectionState.layoutProposals ??= new Map()).set(id, { kind: SCHEMA_TYPE_OBJECT, value, authority });
   return true;
 }

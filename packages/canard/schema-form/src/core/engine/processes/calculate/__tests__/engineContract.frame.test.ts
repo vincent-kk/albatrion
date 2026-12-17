@@ -1,15 +1,15 @@
 // Contract suite, first cases (plan-3 section 6, corrections 8 and 9): the frame invariants of every outcome over a
-// seeded stream of plain-form operations. Imports the contract types, describeBlueprint and the engine factory through
+// seeded stream of plain-form operations. Imports the contract types, buildGraphInput and the engine factory through
 // entry points. Run: node --import tsx --test <this file> (from the schema-form package directory).
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 
 import { blueprint } from '../../compile';
-import { describeBlueprint } from '../processes/blueprintInput';
+import { buildGraphInput } from '../processes/blueprintInput';
 import {
-  createPropagationEngine,
-} from '../processes/prepare/utils/createPropagationEngine';
-import type { FormEngine, OccurrenceRef, OperationInput } from '../structures/contract/types/formEngine';
+  createCalculator,
+} from '../processes/prepare/utils/createCalculator';
+import type { Calculator, OccurrenceRef, OperationInput } from '../structures/contract/types/calculator';
 import type { OperationOutcome } from '../structures/contract/types/operationOutcome';
 import { expectFrame, takeSnapshot } from './fixtures/engineContract.setup';
 
@@ -30,7 +30,7 @@ function nextRandom(seed: number): () => number {
   return () => ((state = (state * 1103515245 + 12345) % 2147483648) / 2147483648);
 }
 
-function streamOperation(engine: FormEngine, random: () => number): OperationInput {
+function streamOperation(engine: Calculator, random: () => number): OperationInput {
   const refs = [...takeSnapshot(engine).keys()];
   const target = refs[Math.floor(random() * refs.length)] as OccurrenceRef;
   const value = VALUES[Math.floor(random() * VALUES.length)];
@@ -44,7 +44,7 @@ function streamOperation(engine: FormEngine, random: () => number): OperationInp
 test('every outcome of a plain-form stream holds the frame invariants', () => {
   const services = { disableAutomaticWrites: false, unsetOnInactive: false, resolvers: [] };
   for (let seed = 1; seed <= 8; seed++) {
-    const engine = createPropagationEngine(describeBlueprint(blueprint(SCHEMA)), { initialData: undefined, context: {} });
+    const engine = createCalculator(buildGraphInput(blueprint(SCHEMA)), { initialData: undefined, context: {} });
     assert.ok(!('unsupported' in engine), 'the schema is a plain form');
     const random = nextRandom(seed);
     let before = takeSnapshot(engine);

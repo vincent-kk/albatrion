@@ -45,8 +45,8 @@ export function generateCorpus(expanded: boolean): ProbeForm[] {
     ...contextForms(),
   ];
   for (const seed of seeds) {
-    const form = generateForm(seed, expanded && seed % 3 === 2);
-    const [first, ...rest] = form.operations;
+    const state = generateForm(seed, expanded && seed % 3 === 2);
+    const [first, ...rest] = state.operations;
     if (
       !first ||
       !('kind' in first.operation) ||
@@ -55,7 +55,7 @@ export function generateCorpus(expanded: boolean): ProbeForm[] {
       throw new Error('Generated form must begin with a load: ' + seed);
     const probe: ProbeForm = {
       name: 'generated-' + seed,
-      schema: annotateGeneratedSchema(form.schema),
+      schema: annotateGeneratedSchema(state.schema),
       data: first.operation.value,
       context: first.operation.context,
       operations: rest.map(({ operation }) => operation),

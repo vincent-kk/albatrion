@@ -2,7 +2,7 @@ import { expect } from 'vitest';
 
 import { compileSchema } from '../../../../__tests__/step-reference/compileSchema';
 import type { Result, Schema } from '../../../../__tests__/step-reference/types';
-import type { FormEngine } from '../../structures/contract/types/formEngine';
+import type { Calculator } from '../../structures/contract/types/calculator';
 import type { SettledOutcome } from '../../structures/contract/types/operationOutcome';
 import { compareOperationReports } from './compareOperationReports';
 import { listLiveReadings } from './listLiveReadings';
@@ -21,7 +21,7 @@ import { listLiveReadings } from './listLiveReadings';
  * @param reference - The reference's result on its own history.
  * @param schema - The authored schema of the followed tree.
  */
-export function compareSettlementReading(engine: FormEngine, actual: SettledOutcome, reference: Result, schema: Schema): void {
+export function compareSettlementReading(engine: Calculator, actual: SettledOutcome, reference: Result, schema: Schema): void {
   const template = compileSchema(schema);
   expect(engine.rootOutput).toStrictEqual(reference.readings.get('')?.output);
   compareOperationReports(actual, reference, template);

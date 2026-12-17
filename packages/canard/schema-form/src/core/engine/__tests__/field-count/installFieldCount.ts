@@ -15,7 +15,7 @@ vi.mock('../../processes/calculate/processes/settle/solve/utils/propagate', asyn
   const actual = await original<typeof import('../../processes/calculate/processes/settle/solve/utils/propagate')>();
   return {
     propagate: (...args: Parameters<typeof actual.propagate>) => {
-      const [form] = args;
+      const [state] = args;
       const test = expect.getState().currentTestName ?? '';
       try {
         return actual.propagate(...args);
@@ -24,9 +24,9 @@ vi.mock('../../processes/calculate/processes/settle/solve/utils/propagate', asyn
         throw error;
       } finally {
         let count = 0;
-        for (let id = 0; id < form.kind.length; id++) {
-          const kind = form.kind[id];
-          if (form.live[id] && ((kind >= OBJECT && kind <= ARRAY) || kind === VIRTUAL))
+        for (let id = 0; id < state.kind.length; id++) {
+          const kind = state.kind[id];
+          if (state.live[id] && ((kind >= OBJECT && kind <= ARRAY) || kind === VIRTUAL))
             count++;
         }
         largest.set(test, Math.max(largest.get(test) ?? 0, count));

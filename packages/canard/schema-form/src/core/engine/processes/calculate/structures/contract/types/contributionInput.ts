@@ -4,7 +4,7 @@ import type { ExpressionInput, HostInput, ReadInput } from './expressionInput';
 import type { FlagsInput, InactiveValueInput } from './fieldFacetsInput';
 import type { GateInput } from './gateInput';
 import type { KindsInput } from './kindInput';
-import type { CallbackSite } from './formEngine';
+import type { CallbackSite } from './calculator';
 
 /** One authored contribution bound to the edge that carries it. List order on an edge is the model's total order. */
 export interface ContributionInput {

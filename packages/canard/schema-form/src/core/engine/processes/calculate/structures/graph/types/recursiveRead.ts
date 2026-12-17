@@ -1,4 +1,4 @@
-import type { ReadInput } from '../../contract/types/formInput';
+import type { ReadInput } from '../../contract/types/graphInput';
 
 /** An authored argument whose binding traverses a recursive region. */
 export interface RecursiveRead {

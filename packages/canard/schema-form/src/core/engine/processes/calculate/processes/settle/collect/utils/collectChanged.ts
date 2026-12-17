@@ -1,7 +1,7 @@
 import { isSameValueZero } from '@winglet/common-utils/lib';
 
 import { ARRAY, FLAG, LEAF, OBJECT, VIRTUAL } from '../../../../structures/graph/constants/occurrenceKinds';
-import type { Form } from '../../../../structures/state/types/form';
+import type { State } from '../../../../structures/state/types/state';
 import { findLiveTwin } from '../../../../structures/state/utils/selections/findLiveTwin';
 
 /**
@@ -9,26 +9,26 @@ import { findLiveTwin } from '../../../../structures/state/utils/selections/find
  * occurrences its commit published (a flag stands for its field, found through its template) and the slots whose
  * stored source differs from the value at their first touch (a slot is the first field occurrence at its address).
  * Cost follows those lists.
- * @param form - The core state after the operation.
+ * @param state - The core state after the operation.
  * @returns Changed occurrences in first-reach order, using the live twin at each selected address.
  */
-export function collectChanged(form: Form): Set<number> {
-  const seen = new Set(form.readingCandidates);
-  for (const at of form.lastNotify) {
-    const id = form.kind[at] === FLAG ? form.instanceMap[at][form.template[at].owner[form.local[at]]] : at;
-    if (isField(form.kind[id])) seen.add(id);
+export function collectChanged(state: State): Set<number> {
+  const seen = new Set(state.readingCandidates);
+  for (const at of state.lastNotify) {
+    const id = state.kind[at] === FLAG ? state.instanceMap[at][state.template[at].owner[state.local[at]]] : at;
+    if (isField(state.kind[id])) seen.add(id);
   }
-  const touched = form.sourceTouched;
+  const touched = state.sourceTouched;
   for (let touchedIndex = 0; touchedIndex < touched.length; touchedIndex++) {
     const slot = touched[touchedIndex];
-    const before = form.sourceBefore[touchedIndex];
-    const now = form.stored[slot];
-    if (!isSameValueZero(now, before) && isField(form.kind[slot])) seen.add(slot);
+    const before = state.sourceBefore[touchedIndex];
+    const now = state.stored[slot];
+    if (!isSameValueZero(now, before) && isField(state.kind[slot])) seen.add(slot);
   }
-  if (!form.graph.contractGates) return seen;
+  if (!state.graph.contractGates) return seen;
   const readings = new Set<number>();
   for (const id of seen) {
-    const live = form.template[id].selections?.has(form.local[id]) ? findLiveTwin(form, id) : id;
+    const live = state.template[id].selections?.has(state.local[id]) ? findLiveTwin(state, id) : id;
     readings.add(live < 0 ? id : live);
   }
   return readings;

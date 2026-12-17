@@ -6,7 +6,7 @@ import {
 import type { FieldNodeInputLifetime, FieldNodeRecord } from '../../../../../../../structures/record';
 import { recordInputEmission } from '../../../../../../../structures/record';
 import type { FieldNodeWriteKind } from '../../../../../../../foundations/types/value';
-import type { FormEngine, OperationInput } from '../../../../../structures/contract/types/formEngine';
+import type { Calculator, OperationInput } from '../../../../../structures/contract/types/calculator';
 import type { SettledOutcome } from '../../../../../structures/contract/types/operationOutcome';
 import type { OutcomeScope } from '../../../types/outcomeScope';
 import { createRecordDelivery } from '../../delivery/createRecordDelivery';
@@ -23,7 +23,7 @@ import { createRecordDelivery } from '../../delivery/createRecordDelivery';
  * @param lifetime - The input lifetime of an input-origin write or update.
  * @returns The scope every step of the table reads.
  */
-export function openOutcomeScope<Self extends FieldNodeRecord<Self>>(target: Self, engine: FormEngine, input: OperationInput, outcome: SettledOutcome,
+export function openOutcomeScope<Self extends FieldNodeRecord<Self>>(target: Self, engine: Calculator, input: OperationInput, outcome: SettledOutcome,
   binding: OutcomeScope<Self>['binding'], kind: FieldNodeWriteKind, lifetime: FieldNodeInputLifetime | undefined): OutcomeScope<Self> {
   if (outcome.emission) recordInputEmission(target, outcome.emission.value, lifetime);
   const delivery = createRecordDelivery(target, kind);

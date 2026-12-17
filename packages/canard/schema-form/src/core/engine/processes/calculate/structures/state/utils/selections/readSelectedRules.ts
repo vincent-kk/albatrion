@@ -4,7 +4,7 @@ import {
   INACTIVE_VALUE_PROPERTY,
 } from '@/schema-form/core/engine/processes/calculate/structures/graph/constants/admission';
 
-import type { ContributionInput } from '../../../contract/types/formInput';
+import type { ContributionInput } from '../../../contract/types/graphInput';
 import type { SelectedFacts, SelectionContribution } from '../../../graph/types/selection';
 import { orderContributionSettings } from './orderContributionSettings';
 

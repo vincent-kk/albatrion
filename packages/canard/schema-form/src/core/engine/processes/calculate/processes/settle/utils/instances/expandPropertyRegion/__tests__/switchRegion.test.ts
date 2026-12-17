@@ -10,21 +10,21 @@ const queueFronts = vi.hoisted(
 
 vi.mock('../switchRegion', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../switchRegion')>();
-  const switchRegion: typeof actual.switchRegion = (form, id, region, map) => {
+  const switchRegion: typeof actual.switchRegion = (state, id, region, map) => {
     const hasQueuedRankChange =
-      form.rank[id] !== region.rank[0] && form.heap.toArray().includes(id);
-    actual.switchRegion(form, id, region, map);
-    if (!hasQueuedRankChange || form.heap.size < 2) return;
+      state.rank[id] !== region.rank[0] && state.heap.toArray().includes(id);
+    actual.switchRegion(state, id, region, map);
+    if (!hasQueuedRankChange || state.heap.size < 2) return;
 
-    const entries = form.heap.toArray();
+    const entries = state.heap.toArray();
     const minimum = entries.reduce((lowest, entry) =>
-      form.rank[entry] < form.rank[lowest] ? entry : lowest,
+      state.rank[entry] < state.rank[lowest] ? entry : lowest,
     );
-    const first = form.heap.peek();
+    const first = state.heap.peek();
     queueFronts.push({
       first:
-        first === undefined ? undefined : form.template[first].key[form.local[first]],
-      minimum: form.template[minimum].key[form.local[minimum]],
+        first === undefined ? undefined : state.template[first].key[state.local[first]],
+      minimum: state.template[minimum].key[state.local[minimum]],
     });
   };
   return { switchRegion };

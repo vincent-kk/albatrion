@@ -1,7 +1,7 @@
-import type { Reading } from '../../../../structures/contract/types/formEngine';
+import type { Reading } from '../../../../structures/contract/types/calculator';
 import { ARRAY, LEAF } from '../../../../structures/graph/constants/occurrenceKinds';
 import type { EngineState } from '../../../../structures/state/types/engineState';
-import type { Form } from '../../../../structures/state/types/form';
+import type { State } from '../../../../structures/state/types/state';
 import { readSelection } from '../../../../structures/state/utils/selections/readSelection';
 import { isDeepSame } from '../../../../structures/state/utils/values/isDeepSame';
 import { readPresentation } from './buildReading/readPresentation';
@@ -26,38 +26,38 @@ import { toOccurrenceRef } from '../../utils/lifetimes/toOccurrenceRef';
  * stored source and extras (MODEL 126), its flags (the static part joined with each flag expression's solved value,
  * MODEL 38), its required and misfit marks, an array's extent as `itemCount`, and its live children in layout
  * order (an array's items in position order, MODEL 86). Rebuild a child list when a direct child lifetime changes or
- * an array's membership changes (`Form.itemsAt`), and retain the previous list when its refs still agree. The previous address is kept when
+ * an array's membership changes (`State.itemsAt`), and retain the previous list when its refs still agree. The previous address is kept when
  * equal in content. The previous reading itself is returned when every member is the same (the identity promise
  * of contract `Reading`: a reading is a new object exactly when it differs).
- * @param state - The engine state; reads the compiled facts, the refs and the previous reading.
- * @param form - The core state of the mounted form.
+ * @param engineState - The engine state; reads the compiled facts, the refs and the previous reading.
+ * @param state - The core state of the mounted form.
  * @param id - A live field occurrence.
  * @param ref - The lifetime it holds.
  * @returns A frozen reading; never mutated afterwards.
  */
-export function buildReading(state: EngineState, form: Form, id: number, ref: number): Reading {
-  const facts = readFacts(state, form, id);
-  const selected = form.template[id].selections?.has(form.local[id]) ? readSelection(form, id) : undefined;
-  const value = form.published[id];
+export function buildReading(engineState: EngineState, state: State, id: number, ref: number): Reading {
+  const facts = readFacts(engineState, state, id);
+  const selected = state.template[id].selections?.has(state.local[id]) ? readSelection(state, id) : undefined;
+  const value = state.published[id];
   // An installed item list shows its members' sources. A rejected record takes the ordinary own-source path.
-  const [source, extras] = form.kind[id] === ARRAY && Array.isArray(form.stored[form.slot[id]]) && form.template[id].template[form.local[id]] !== null
-    ? [readAssembledSource(state, form, id), undefined] : readSourcePair(state, form, id, ref);
-  const previous = state.readings[ref];
+  const [source, extras] = state.kind[id] === ARRAY && Array.isArray(state.stored[state.slot[id]]) && state.template[id].template[state.local[id]] !== null
+    ? [readAssembledSource(engineState, state, id), undefined] : readSourcePair(engineState, state, id, ref);
+  const previous = engineState.readings[ref];
   const groups = selected?.activeGatedBranches;
   const kinds = selected?.kinds ?? facts.kinds;
-  const childRefs = form.kind[id] === LEAF ? null : readLiveChildren(state, form, id, previous?.childRefs);
-  const segments = keepSegments(previous?.segments, readSegments(state, form, id));
+  const childRefs = state.kind[id] === LEAF ? null : readLiveChildren(engineState, state, id, previous?.childRefs);
+  const segments = keepSegments(previous?.segments, readSegments(engineState, state, id));
   const { isVisible, isReadOnly, isDisabled, isRequired } = readPresentation(
-    form, id, facts, selected, form.graph.hasRecursiveLayout ? readRequired(state, form, id, facts.isRequired) : facts.isRequired,
+    state, id, facts, selected, state.graph.hasRecursiveLayout ? readRequired(engineState, state, id, facts.isRequired) : facts.isRequired,
   );
   const reading: Reading = {
     edge: selected?.edge ?? facts.edge, typedEdge: selected?.typedEdge, selections: selected?.selections ?? facts.selections,
     kinds: previous && previous.kinds !== kinds ? readKinds(previous.kinds, kinds) : kinds, hasTypeConflict: selected?.hasTypeConflict ?? false,
     conflict: selected?.conflict, activeGatedBranches: groups && isDeepSame(previous?.activeGatedBranches, groups) ? previous?.activeGatedBranches : groups,
-    segments, parentRef: id === 0 ? undefined : toOccurrenceRef(readRef(state, form, form.parent[id])), strategy: facts.strategy,
-    value, output: readFieldOutput(form, id), source, extras, itemCount: form.kind[id] === ARRAY ? readExtent(form, id) : 0,
+    segments, parentRef: id === 0 ? undefined : toOccurrenceRef(readRef(engineState, state, state.parent[id])), strategy: facts.strategy,
+    value, output: readFieldOutput(state, id), source, extras, itemCount: state.kind[id] === ARRAY ? readExtent(state, id) : 0,
     isVisible, isReadOnly, isDisabled, isRequired,
-    isMisfit: isMisfit(form, id), childRefs,
+    isMisfit: isMisfit(state, id), childRefs,
   };
   return previous && previous.segments === segments && isSameReading(previous, reading) ? previous : Object.freeze(reading);
 }

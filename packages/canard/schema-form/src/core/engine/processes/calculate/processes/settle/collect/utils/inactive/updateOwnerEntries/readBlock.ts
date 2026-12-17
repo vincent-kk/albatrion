@@ -7,19 +7,19 @@ import { readKeptValue } from '../../../../../../structures/state/utils/readings
 import { formatPath } from '../../../../utils/lifetimes/formatPath';
 import { readRef } from '../../../../utils/lifetimes/readRef';
 import { readSegments } from '../../../../utils/lifetimes/readSegments';
-import type { InactiveEntry } from '../../../../../../structures/contract/types/formEngine';
+import type { InactiveEntry } from '../../../../../../structures/contract/types/calculator';
 import type { EngineState } from '../../../../../../structures/state/types/engineState';
-import type { Form } from '../../../../../../structures/state/types/form';
+import type { State } from '../../../../../../structures/state/types/state';
 
 /** Read a live child's list or one outer inactive entry for its whole kept value. */
-export function readBlock(state: EngineState, form: Form, owner: number, child: number): readonly InactiveEntry[] {
-  const inactive = state.inactive!;
-  if (form.kind[owner] === ARRAY && (form.pos[child] >= form.members[owner] || form.items[owner]?.[form.pos[child]] !== child)) return EMPTY_ARRAY;
-  const live = findLiveTwin(form, child);
-  if (live >= 0) return inactive.owners.get(readRef(state, form, live))?.entries ?? EMPTY_ARRAY;
-  const value = readKeptValue(form, child);
+export function readBlock(engineState: EngineState, state: State, owner: number, child: number): readonly InactiveEntry[] {
+  const inactive = engineState.inactive!;
+  if (state.kind[owner] === ARRAY && (state.pos[child] >= state.members[owner] || state.items[owner]?.[state.pos[child]] !== child)) return EMPTY_ARRAY;
+  const live = findLiveTwin(state, child);
+  if (live >= 0) return inactive.owners.get(readRef(engineState, state, live))?.entries ?? EMPTY_ARRAY;
+  const value = readKeptValue(state, child);
   if (value === undefined) return EMPTY_ARRAY;
-  const path = formatPath(readSegments(state, form, child));
+  const path = formatPath(readSegments(engineState, state, child));
   const held = inactive.entriesByPath.get(path);
   return [held && isSameOutput(held.value, value) ? held : Object.freeze({ path, value: freezeValueCopy(value) })];
 }

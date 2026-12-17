@@ -1,4 +1,4 @@
-import type { Form } from '../../../../structures/state/types/form';
+import type { State } from '../../../../structures/state/types/state';
 import { compareLayoutKeys } from '../../../../structures/state/utils/address/compareLayoutKeys';
 import { readRecursiveLayoutKey } from '../../../../structures/state/utils/address/readRecursiveLayoutKey';
 
@@ -11,25 +11,25 @@ import { readRecursiveLayoutKey } from '../../../../structures/state/utils/addre
  * array's place, its item's position and its local preorder inside the item, which agrees on the form's own fields.
  * Cost: one layout key per other field, read before the sort, and one per field of `run` while other fields remain to
  * place; a comparison allocates nothing.
- * @param form - The core state.
+ * @param state - The core state.
  * @param run - Occurrences in layout order.
  * @param changed - Other changed occurrences; those in `run` are dropped from it.
  * @returns The candidates.
  */
-export function orderByLayout(form: Form, run: readonly number[], changed: Set<number>): number[] {
+export function orderByLayout(state: State, run: readonly number[], changed: Set<number>): number[] {
   for (const id of run) changed.delete(id);
   const rest = [...changed];
-  if (rest.every((id) => form.template[id] === form.graph)) {
+  if (rest.every((id) => state.template[id] === state.graph)) {
     rest.sort((left, right) => left - right);
     if (!run.length) return rest;
   }
-  const keyed = rest.map((id): readonly [number[], number] => [readLayoutKey(form, id), id]);
+  const keyed = rest.map((id): readonly [number[], number] => [readLayoutKey(state, id), id]);
   keyed.sort((left, right) => compareLayoutKeys(left[0], right[0]));
   if (!run.length) return keyed.map((entry) => entry[1]);
   const out: number[] = [];
   let index = 0;
   for (const id of run) {
-    const key = index < keyed.length ? readLayoutKey(form, id) : undefined;
+    const key = index < keyed.length ? readLayoutKey(state, id) : undefined;
     while (key && index < keyed.length && compareLayoutKeys(keyed[index][0], key) < 0) out.push(keyed[index++][1]);
     out.push(id);
   }
@@ -38,11 +38,11 @@ export function orderByLayout(form: Form, run: readonly number[], changed: Set<n
 }
 
 /** The layout key of an occurrence: from the root, an own-graph id, then per enclosing item its position and local index. */
-function readLayoutKey(form: Form, id: number): number[] {
-  if (form.graph.hasRecursiveLayout) return readRecursiveLayoutKey(form, id);
+function readLayoutKey(state: State, id: number): number[] {
+  if (state.graph.hasRecursiveLayout) return readRecursiveLayoutKey(state, id);
   const key: number[] = [];
   let at = id;
-  for (; form.template[at] !== form.graph; at = form.parent[form.instanceMap[at][0]]) key.push(form.local[at], form.pos[form.instanceMap[at][0]]);
+  for (; state.template[at] !== state.graph; at = state.parent[state.instanceMap[at][0]]) key.push(state.local[at], state.pos[state.instanceMap[at][0]]);
   key.push(at);
   return key.reverse();
 }

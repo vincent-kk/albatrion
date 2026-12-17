@@ -1,7 +1,7 @@
 import { CELL } from '../../../structures/graph/constants/occurrenceKinds';
 import type { Graph } from '../../../structures/graph/types/graph';
 import { REFUSAL_POSITION_FEEDS_ITEMS } from '../constants/compileRefusal';
-import { RankingRefusal } from './compileFormInput/utils/RankingRefusal';
+import { RankingRefusal } from './compileGraph/utils/RankingRefusal';
 import { collectRelationReaders } from './collectRelationReaders';
 import { markReachable } from './markReachable';
 

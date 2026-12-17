@@ -8,7 +8,7 @@ import {
 } from '@/schema-form/core/engine/processes/calculate/structures/contract/constants/outcome';
 
 import type { FieldNodeInputLifetime, FieldNodeRecord, Publication } from '../../../../../../../structures/record';
-import type { FormEngine, OccurrenceRef, OperationInput } from '../../../../../structures/contract/types/formEngine';
+import type { Calculator, OccurrenceRef, OperationInput } from '../../../../../structures/contract/types/calculator';
 import type { SettledOutcome } from '../../../../../structures/contract/types/operationOutcome';
 import type { RecordBinding } from '../../../../../structures/binding/types/recordBinding';
 import { refreshMembers } from '../../delivery/refreshMembers';
@@ -27,7 +27,7 @@ import { refreshMembers } from '../../delivery/refreshMembers';
  * @param binding - The root's binding, still holding the previously installed readings.
  * @param lifetime - The input lifetime of an input-origin operation (contract `write` and `update` members, `origin`).
  */
-export function stageRefreshMember<Self extends FieldNodeRecord<Self>>(delivery: Publication<Self>, engine: FormEngine, input: OperationInput,
+export function stageRefreshMember<Self extends FieldNodeRecord<Self>>(delivery: Publication<Self>, engine: Calculator, input: OperationInput,
   outcome: SettledOutcome, binding: RecordBinding<Self>, lifetime?: FieldNodeInputLifetime): void {
   const runtime = delivery.root.runtime;
   if (!runtime.batchDepth && !runtime.inputEmissions?.length && !runtime.heldInputEmissions?.size) return;

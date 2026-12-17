@@ -4,7 +4,7 @@ import { OutsideReferenceError } from '../../../../__tests__/step-reference/Outs
 import { step } from '../../../../__tests__/step-reference/step';
 import type { Result, Schema, State, Switches } from '../../../../__tests__/step-reference/types';
 import { copyPlainData } from './copyPlainData';
-import type { FormEngine } from '../../structures/contract/types/formEngine';
+import type { Calculator } from '../../structures/contract/types/calculator';
 import type { SettledOutcome } from '../../structures/contract/types/operationOutcome';
 import { compareSettlementOutputs } from './compareSettlementOutputs';
 import { compareSettlementReading } from './compareSettlementReading';
@@ -19,7 +19,7 @@ export interface StepReferenceFollower {
   restore(): void;
 }
 
-type ContractComparison = (engine: FormEngine, actual: SettledOutcome, reference: Result) => void;
+type ContractComparison = (engine: Calculator, actual: SettledOutcome, reference: Result) => void;
 
 /**
  * Follow every operation of the new engine's roots while active, as the product's follower follows the product's.

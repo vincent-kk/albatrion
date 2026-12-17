@@ -1,6 +1,6 @@
 import type { Graph } from '../../../../../structures/graph/types/graph';
 import { REFUSAL_LOOP } from '../../../constants/compileRefusal';
-import { RankingRefusal } from '../../compileFormInput/utils/RankingRefusal';
+import { RankingRefusal } from '../../compileGraph/utils/RankingRefusal';
 import { collectDependencies } from '../../collectDependencies';
 import { isRelationNode } from '../../isRelationNode';
 import { markReachable } from '../../markReachable';

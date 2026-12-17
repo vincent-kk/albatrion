@@ -1,5 +1,5 @@
 import { UNDO } from '../../constants/journalKinds';
-import type { Form } from '../../../../structures/state/types/form';
+import type { State } from '../../../../structures/state/types/state';
 import type { Graph } from '../../../../structures/graph/types/graph';
 import { markCreatedCells } from '../positions/markCreatedCells';
 import { journalCall } from '../journal/journalCall';
@@ -13,7 +13,7 @@ import { initializeOccurrences } from './instantiate/utils/initializeOccurrences
  * Allocate one instance of a template graph and reset every column of its occurrences, reusing a freed range when
  * one exists; the range take and the external-reader registrations are journaled so an abort undoes them.
  *
- * @param form - the mounted form; its columns grow or are overwritten for the new range.
+ * @param state - the mounted form; its columns grow or are overwritten for the new range.
  * @param graph - the template graph to instantiate.
  * @param enclosing - the enclosing instance's map, used to resolve `T.externals`; null for the form itself.
  * @param up - the parent occurrence of the instance root (an array for an item, -1 for the form).
@@ -22,7 +22,7 @@ import { initializeOccurrences } from './instantiate/utils/initializeOccurrences
  * @returns the instance map: local index to occurrence id, with externals after the template's own count.
  */
 export function instantiate(
-  form: Form,
+  state: State,
   graph: Graph,
   enclosing: number[] | null,
   up: number,
@@ -30,10 +30,10 @@ export function instantiate(
   heldRoot?: number,
 ): number[] {
   // A range freed by an earlier operation's retirement is taken first; the take is undone on abort.
-  const free = form.freeRanges.get(graph);
+  const free = state.freeRanges.get(graph);
   const reused = free !== undefined && free.length > 0;
-  const base = reused ? free!.pop()! : form.stored.length;
-  if (reused) journalCall(form, UNDO, () => free!.push(base));
+  const base = reused ? free!.pop()! : state.stored.length;
+  if (reused) journalCall(state, UNDO, () => free!.push(base));
   const templateCount = graph.count;
   const map = new Array<number>(templateCount + graph.externals.length);
   const prefix = heldRoot === undefined ? 0 : 1;
@@ -41,12 +41,12 @@ export function instantiate(
   for (let index = prefix; index < templateCount; index++) map[index] = base + index - prefix;
   for (let externalIndex = 0; externalIndex < graph.externals.length; externalIndex++)
     if (graph.externals[externalIndex] >= 0) map[templateCount + externalIndex] = graph.rootExternals?.get(externalIndex) ?? enclosing![graph.externals[externalIndex]];
-  if (enclosing !== null) mountCoordinateColumns(form, graph, map, prefix);
-  initializeOccurrences(form, graph, map, prefix, up, depth0, reused);
+  if (enclosing !== null) mountCoordinateColumns(state, graph, map, prefix);
+  initializeOccurrences(state, graph, map, prefix, up, depth0, reused);
   for (const [external, binding] of graph.recursiveReads ?? [])
-    map[templateCount + external] = readOccurrenceBinding(form, map, binding).anchor;
+    map[templateCount + external] = readOccurrenceBinding(state, map, binding).anchor;
   // Rule P1a: a position cell is created unbound and enqueued by its first rebind, at the next flush.
-  markCreatedCells(form, graph, map);
-  registerExternalReaders(form, graph, map);
+  markCreatedCells(state, graph, map);
+  registerExternalReaders(state, graph, map);
   return map;
 }
