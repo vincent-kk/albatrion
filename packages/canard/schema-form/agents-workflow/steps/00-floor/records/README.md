@@ -4,6 +4,7 @@
 
 | 기록 | 남겨 둔 이유 |
 | --- | --- |
+| [FAILURE-TRIAGE.md](FAILURE-TRIAGE.md) · [failure-triage.tsv](failure-triage.tsv) | 이 단계가 맡은 실패 382행을 닫는 방법입니다. |
 | [WORK-ITEM-COVERAGE.md](WORK-ITEM-COVERAGE.md) | 01~05 단계가 기능을 열기 전에 채울 테스트의 빈틈입니다. |
 | [H2b-SPEED-BUILD.md](H2b-SPEED-BUILD.md) · [speed-summaries/](speed-summaries/) | 이후 측정과 비교할 속도 기준선입니다. |
 | [H6-JUDGE.md](H6-JUDGE.md) · [H7-MODEL-REVIEW.md](H7-MODEL-REVIEW.md) | 미룬 참조 인터프리터 수리와 모델에서 찾은 빈틈입니다. |
