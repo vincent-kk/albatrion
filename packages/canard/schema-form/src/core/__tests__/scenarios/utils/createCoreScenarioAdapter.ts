@@ -1,3 +1,5 @@
+import { readRetiredObservation } from '@/schema-form/core/__tests__/fixtures/readRetiredObservation';
+
 import { expect } from 'vitest';
 
 import type {
@@ -6,11 +8,8 @@ import type {
 } from '@aileron/schema-form-scenarios';
 
 import type { BlueprintSchema } from '@/schema-form/core/engine';
-import {
-  PathKeyedSet,
-  blueprint,
-  loadFieldNodeAtMount,
-} from '@/schema-form/core/engine';
+import { PathKeyedSet, blueprint } from '@/schema-form/core/engine';
+import { settleFieldNodeMount as loadFieldNodeAtMount } from '@/schema-form/core/engine/processes/calculate';
 import { SetValueOption, fieldNodeFactory } from '@/schema-form/core/surface';
 
 import { createTestValidator } from '../../fixtures/createTestValidator';
@@ -56,7 +55,7 @@ export function createCoreScenarioAdapter(
         const node = root.find(path);
         if (!node || !isTestFieldNode(node))
           throw new Error(`Scenario identity source missing at ${path}`);
-        priorNodes.set(path, { node, itemKey: node.__itemKey__ });
+        priorNodes.set(path, { node, itemKey: readRetiredObservation(node, '__itemKey__') });
       }
       actionResult = executeCoreScenarioStep(root, scenario, step);
     },
@@ -71,7 +70,7 @@ export function createCoreScenarioAdapter(
         const current = root.find(path);
         expect(root.find(path), `identity ${path}`).toBe(prior?.node);
         expect(
-          isTestFieldNode(current) ? current.__itemKey__ : undefined,
+          isTestFieldNode(current) ? readRetiredObservation(current, '__itemKey__') : undefined,
           `item key ${path}`,
         ).toBe(prior?.itemKey);
       }

@@ -58,6 +58,8 @@ registerPlugin(plugin);
 - **적용 조건**: `type`이 `"array"`이고 `inputType`이 `"checkbox"`이며, `items.type`이 `"string"`이고 `enum` 값이 존재하는 경우
 - **추가 사항**: 각 체크박스 옵션에 대한 커스텀 라벨 지원
 
+체크박스 그룹은 읽을 수 있는 항목의 선택을 표시합니다. 읽을 수 없는 문자열 항목의 위치가 출력 필터를 거쳐 남으면 폼 출력에 `null`로 나타납니다.
+
 ### **[`FieldInputStringSwitch.tsx`](./src/fieldInputs/FieldInputStringSwitch.tsx)**
 
 - **역할**: 두 개의 string 값 사이를 Switch로 토글

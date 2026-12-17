@@ -18,7 +18,7 @@ FormProvider의 pluginScope는 string 또는 symbol로 선택한 독립 등록�
 
 중복 지문은 속성 순서를 정렬하되 함수의 참조 정체성을 유지하고 매번 다시 계산합니다. 플러그인을 깊은 불변으로 가정하거나 결과를 캐시하면 같은 객체의 수정은 놓치고 다른 closure를 합칠 수 있으므로, immutable 지문 캐시로 바꾸지 않습니다.
 
-검증기 사본·가드·해제의 실행 의미는 [validation](../../core/engine/validation/DETAIL.md)의 계약을 따릅니다. 방언과 검증 라이브러리별 등록 격리는 해당 플러그인 구현의 책임이며, 이 등록소가 검증기를 내장하거나 bind를 대신 호출하지 않습니다.
+검증기 사본·가드·해제의 실행 의미는 [validation](../../core/engine/processes/validate/DETAIL.md)의 계약을 따릅니다. 방언과 검증 라이브러리별 등록 격리는 해당 플러그인 구현의 책임이며, 이 등록소가 검증기를 내장하거나 bind를 대신 호출하지 않습니다.
 
 검증 콜백을 공통 함수형 별칭으로 표현해도 동기 가드와 비동기 전체 검증의 반환 의미를 유지합니다. 형 표기를 이유로 동기 가드를 Promise로 감싸거나 오류 전달 경계를 바꾸지 않습니다.
 
@@ -36,7 +36,7 @@ Form의 validatorFactory는 compile·compileGuard를 가진 검증기 객체입�
 
 ### VALIDATE-042 — 미등록 여부는 최종 선택 결과로 판단합니다
 
-플러그인이 없다는 이유만으로 검증기 부재를 보고하지 않습니다. 속성이나 Provider가 제공한 검증기도 포함해 선택한 결과가 없어야 부재이며, 경고와 조건 비활성의 실행 처리는 [validation](../../core/engine/validation/DETAIL.md)이 소유합니다.
+플러그인이 없다는 이유만으로 검증기 부재를 보고하지 않습니다. 속성이나 Provider가 제공한 검증기도 포함해 선택한 결과가 없어야 부재이며, 경고와 조건 비활성의 실행 처리는 [validation](../../core/engine/processes/validate/DETAIL.md)이 소유합니다.
 
 ### VALIDATE-044 — 선택은 바인딩에서 끝내고 core에는 결과만 넘깁니다
 
@@ -46,19 +46,19 @@ Form의 validatorFactory는 compile·compileGuard를 가진 검증기 객체입�
 
 ### plugin-compile-order — 컴파일 순서가 등록 소유권을 정하지 않습니다
 
-검증기 객체는 전체 검증을 준비하기 전에도 같은 사본으로 가드를 컴파일하고 해제할 수 있어야 합니다. compile은 오류 목록 또는 null을 반환하는 검증 함수를, compileGuard는 동기 boolean 함수를 제공하며, 방언 선언과 release는 선택 계약입니다. 가드 캐시와 사본 수명은 [validation의 VALIDATE-019·048](../../core/engine/validation/DETAIL.md)이 소유하고 플러그인은 자기 등록만 관리합니다. 전체 컴파일을 등록의 필수 선행 조건으로 삼으면 검증을 요청하지 않은 폼의 조건까지 멈춥니다.
+검증기 객체는 전체 검증을 준비하기 전에도 같은 사본으로 가드를 컴파일하고 해제할 수 있어야 합니다. compile은 오류 목록 또는 null을 반환하는 검증 함수를, compileGuard는 동기 boolean 함수를 제공하며, 방언 선언과 release는 선택 계약입니다. 가드 캐시와 사본 수명은 [validation의 VALIDATE-019·048](../../core/engine/processes/validate/DETAIL.md)이 소유하고 플러그인은 자기 등록만 관리합니다. 전체 컴파일을 등록의 필수 선행 조건으로 삼으면 검증을 요청하지 않은 폼의 조건까지 멈춥니다.
 
 ### plugin-guard-parity — 가드 전용 경로도 같은 판정 의미를 유지합니다
 
-설정 동치와 동적 범위의 보장 조건은 [validation의 VALIDATE-033·047](../../core/engine/validation/DETAIL.md)을 따릅니다. 플러그인은 지원 방언·format·사용자 키워드와 지원하지 않는 동기 가드 문맥을 명시하여, 구현별 한계를 core가 별도 판정기로 메우지 않게 합니다. AJV의 버전별 인스턴스 복제·메타 스키마 예외는 각 플러그인의 CLAUDE.md가 소유합니다.
+설정 동치와 동적 범위의 보장 조건은 [validation의 VALIDATE-033·047](../../core/engine/processes/validate/DETAIL.md)을 따릅니다. 플러그인은 지원 방언·format·사용자 키워드와 지원하지 않는 동기 가드 문맥을 명시하여, 구현별 한계를 core가 별도 판정기로 메우지 않게 합니다. AJV의 버전별 인스턴스 복제·메타 스키마 예외는 각 플러그인의 CLAUDE.md가 소유합니다.
 
 ### plugin-registration-isolation — 등록 실패가 다른 살아 있는 루트를 훼손하지 않습니다
 
-같은 루트 또는 안쪽 자원 식별자가 겹쳐도 두 루트의 전체 검증·가드는 각각 자기 문맥을 사용하고, 한쪽 해제 뒤 다른 쪽의 늦은 가드 컴파일도 유지합니다. 등록을 격리할 수 없거나 컴파일이 실패하면 소비자의 기존 등록과 별칭을 보존하고 실패를 전달합니다. 정상적인 같은 식별자 공존에 새 오류 코드를 붙이지 않습니다. core의 실패 분류·재시도는 [validation의 ERROR-201](../../core/engine/validation/DETAIL.md)이 소유하며, 플러그인의 롤백은 실패한 준비가 후속 폼의 참조 해석을 오염시키지 않기 위한 계약입니다.
+같은 루트 또는 안쪽 자원 식별자가 겹쳐도 두 루트의 전체 검증·가드는 각각 자기 문맥을 사용하고, 한쪽 해제 뒤 다른 쪽의 늦은 가드 컴파일도 유지합니다. 등록을 격리할 수 없거나 컴파일이 실패하면 소비자의 기존 등록과 별칭을 보존하고 실패를 전달합니다. 정상적인 같은 식별자 공존에 새 오류 코드를 붙이지 않습니다. core의 실패 분류·재시도는 [validation의 ERROR-201](../../core/engine/processes/validate/DETAIL.md)이 소유하며, 플러그인의 롤백은 실패한 준비가 후속 폼의 참조 해석을 오염시키지 않기 위한 계약입니다.
 
 ### plugin-input-immutability — 검증기의 값 수정으로 형 해석을 대신하지 않습니다
 
-참조로 받는 값·스키마의 불변 계약과 사용자 정의 변경 키워드의 소비자 책임은 [validation의 VALIDATE-050](../../core/engine/validation/DETAIL.md)을 따릅니다. 플러그인은 지원하는 설정 경로에서 알려진 값 변경 옵션을 즉시 거부하고 거부된 바인딩으로 현재 인스턴스를 교체하지 않습니다. union의 편집 해석과 misfit은 폼의 계약이므로, 플러그인 설정으로 값을 고쳐 이 둘을 일치시키거나 검증마다 값 복사를 추가하지 않습니다. AJV8의 union 로그 설정은 판정 정책과 구별합니다.
+참조로 받는 값·스키마의 불변 계약과 사용자 정의 변경 키워드의 소비자 책임은 [validation의 VALIDATE-050](../../core/engine/processes/validate/DETAIL.md)을 따릅니다. 플러그인은 지원하는 설정 경로에서 알려진 값 변경 옵션을 즉시 거부하고 거부된 바인딩으로 현재 인스턴스를 교체하지 않습니다. union의 편집 해석과 misfit은 폼의 계약이므로, 플러그인 설정으로 값을 고쳐 이 둘을 일치시키거나 검증마다 값 복사를 추가하지 않습니다. AJV8의 union 로그 설정은 판정 정책과 구별합니다.
 
 ### SURFACE-065 — 플러그인 구성은 캐시 무효화 대상이 아닙니다
 

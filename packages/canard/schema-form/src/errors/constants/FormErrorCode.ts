@@ -36,7 +36,7 @@ export const FormErrorCode = {
   DiscriminatorMismatch: `${FormErrorGroup.JsonSchema}.${JSONSchemaErrorSpecific.DiscriminatorMismatch}`,
   /** Class: JSONSchemaError; when: static and ungated branch node kinds conflict. */
   SharedNodeKindConflict: `${FormErrorGroup.JsonSchema}.${JSONSchemaErrorSpecific.SharedNodeKindConflict}`,
-  /** Class: JSONSchemaError; when: declarations disagree on a node's terminal strategy. */
+  /** @deprecated Historical code retained for compatibility. Declaration votes can differ. */
   TerminalStrategyMismatch: `${FormErrorGroup.JsonSchema}.${JSONSchemaErrorSpecific.TerminalStrategyMismatch}`,
   /** Class: SchemaFormError; when: active declarations cannot share one node kind. */
   SharedNodeConflict: `${FormErrorGroup.SchemaForm}.${SchemaFormErrorSpecific.SharedNodeConflict}`,
@@ -78,8 +78,6 @@ export const FormErrorCode = {
   InvalidVirtualNodeValues: `${FormErrorGroup.SchemaForm}.${SchemaFormErrorSpecific.InvalidVirtualNodeValues}`,
   /** Class: SchemaFormError; when: an array-only command is called on another node kind. */
   ArrayMethodOnNonArray: `${FormErrorGroup.SchemaForm}.${SchemaFormErrorSpecific.ArrayMethodOnNonArray}`,
-  /** Class: JSONSchemaError; when: schema analysis finds an unbounded recursive shape. */
-  RecursiveShapeUnbounded: `${FormErrorGroup.JsonSchema}.${JSONSchemaErrorSpecific.RecursiveShapeUnbounded}`,
   /** Class: SchemaFormError; when: recursive shape expansion exceeds the settlement budget. */
   RecursiveShapeDiverged: `${FormErrorGroup.SchemaForm}.${SchemaFormErrorSpecific.RecursiveShapeDiverged}`,
   /** Class: JSONSchemaError; when: declarations disagree on virtual fields. */
@@ -96,6 +94,8 @@ export const FormErrorCode = {
   SchemaValidationFailed: `${FormErrorGroup.Validation}.${ValidationErrorSpecific.SchemaValidationFailed}`,
   /** Class: JSONSchemaError; when: a property name is exactly `%2A`, `%2E`, `%2E%2E`, or `%40` and cannot round-trip through a form pointer. */
   ReservedPropertyName: `${FormErrorGroup.JsonSchema}.${JSONSchemaErrorSpecific.ReservedPropertyName}`,
+  /** Class: JSONSchemaError; when: a virtual group has the name of a real property of its object. */
+  VirtualNameConflict: `${FormErrorGroup.JsonSchema}.${JSONSchemaErrorSpecific.VirtualNameConflict}`,
 } as const;
 
 /** Closed union of the error code values. */

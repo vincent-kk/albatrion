@@ -1,0 +1,164 @@
+scenario commit n=64: disagreements/pointers (value and isVisible) before=0/65 after=0/65
+scenario commit n=256: disagreements/pointers (value and isVisible) before=0/257 after=0/257
+scenario leaf-write n=64: disagreements/pointers (value and isVisible) before=0/79 after=0/79
+scenario leaf-write n=256: disagreements/pointers (value and isVisible) before=0/271 after=0/271
+scenario object-write n=64: disagreements/pointers (value and isVisible) before=0/67 after=0/67
+scenario object-write n=256: disagreements/pointers (value and isVisible) before=0/259 after=0/259
+scenario load-defaults n=64: disagreements/pointers (value and isVisible) before=0/65 after=0/65
+scenario load-defaults n=256: disagreements/pointers (value and isVisible) before=0/257 after=0/257
+scenario context-change n=64: disagreements/pointers (value and isVisible) before=0/66 after=0/66
+scenario context-change n=256: disagreements/pointers (value and isVisible) before=0/258 after=0/258
+scenario array-front-insert n=64: disagreements/pointers (value and isVisible) before=0/82 after=0/83
+scenario array-front-insert n=256: disagreements/pointers (value and isVisible) before=0/274 after=0/275
+scenario active-toggle n=64: disagreements/pointers (value and isVisible) before=0/67 after=0/67
+scenario active-toggle n=256: disagreements/pointers (value and isVisible) before=0/259 after=0/259
+scenario branch-switch n=64: disagreements/pointers (value and isVisible) before=0/75 after=0/75
+scenario branch-switch n=256: disagreements/pointers (value and isVisible) before=0/267 after=0/267
+scenario object-item-insert n=64: disagreements/pointers (value and isVisible) before=0/98 after=0/99
+scenario object-item-insert n=256: disagreements/pointers (value and isVisible) before=0/290 after=0/291
+scenario object-item-remove n=64: disagreements/pointers (value and isVisible) before=0/98 after=0/97
+scenario object-item-remove n=256: disagreements/pointers (value and isVisible) before=0/290 after=0/289
+scenario cycle-write n=64: disagreements/pointers (value and isVisible) before=0/69 after=0/69
+scenario cycle-write n=256: disagreements/pointers (value and isVisible) before=0/261 after=0/261
+scenario inject-write n=64: disagreements/pointers (value and isVisible) before=0/67 after=0/67
+scenario inject-write n=256: disagreements/pointers (value and isVisible) before=0/259 after=0/259
+differential seed=1: fields=40 derived=10 objects=11 ops=0 rootDisagreements=0 (only-empty-object-omission=0) identityViolations=0 nodeDisagreeingStates=0
+differential seed=1: fields=40 derived=10 objects=11 ops=300 rootDisagreements=0 (only-empty-object-omission=0) identityViolations=0 nodeDisagreeingStates=0
+differential seed=2: fields=40 derived=9 objects=11 ops=300 rootDisagreements=0 (only-empty-object-omission=0) identityViolations=0 nodeDisagreeingStates=0
+differential seed=3: fields=40 derived=17 objects=11 ops=300 rootDisagreements=0 (only-empty-object-omission=0) identityViolations=0 nodeDisagreeingStates=0
+differential seed=4: fields=40 derived=16 objects=11 ops=300 rootDisagreements=0 (only-empty-object-omission=0) identityViolations=0 nodeDisagreeingStates=0
+differential seed=5: fields=40 derived=18 objects=11 ops=300 rootDisagreements=0 (only-empty-object-omission=0) identityViolations=0 nodeDisagreeingStates=0
+differential seed=6: fields=40 derived=12 objects=11 ops=300 rootDisagreements=0 (only-empty-object-omission=0) identityViolations=0 nodeDisagreeingStates=0
+differential seed=7: fields=40 derived=14 objects=11 ops=300 rootDisagreements=0 (only-empty-object-omission=0) identityViolations=0 nodeDisagreeingStates=0
+differential seed=8: fields=40 derived=12 objects=11 ops=300 rootDisagreements=0 (only-empty-object-omission=0) identityViolations=0 nodeDisagreeingStates=0
+diff2 presence seed=1: fields=40 objects=11 ops=300 disagreeingStates=0 sanity(existenceFlips=532, absentNodeReadings=5317) nodeDisagreementsByKind={}
+diff2 presence seed=2: fields=40 objects=11 ops=300 disagreeingStates=0 sanity(existenceFlips=119, absentNodeReadings=979) nodeDisagreementsByKind={}
+diff2 presence seed=3: fields=40 objects=11 ops=300 disagreeingStates=0 sanity(existenceFlips=104, absentNodeReadings=766) nodeDisagreementsByKind={}
+diff2 presence seed=4: fields=40 objects=11 ops=300 disagreeingStates=0 sanity(existenceFlips=194, absentNodeReadings=2164) nodeDisagreementsByKind={}
+diff2 presence seed=5: fields=40 objects=11 ops=300 disagreeingStates=0 sanity(existenceFlips=501, absentNodeReadings=6674) nodeDisagreementsByKind={}
+diff2 presence seed=6: fields=40 objects=11 ops=300 disagreeingStates=0 sanity(existenceFlips=634, absentNodeReadings=6600) nodeDisagreementsByKind={}
+diff2 presence seed=7: fields=40 objects=11 ops=300 disagreeingStates=0 sanity(existenceFlips=367, absentNodeReadings=2370) nodeDisagreementsByKind={}
+diff2 presence seed=8: fields=40 objects=11 ops=300 disagreeingStates=0 sanity(existenceFlips=139, absentNodeReadings=1056) nodeDisagreementsByKind={}
+diff2 union seed=1: fields=64 objects=11 ops=300 disagreeingStates=0 sanity(existenceFlips=1314, absentNodeReadings=16420) nodeDisagreementsByKind={}
+diff2 union seed=2: fields=91 objects=15 ops=300 disagreeingStates=0 sanity(existenceFlips=1209, absentNodeReadings=25625) nodeDisagreementsByKind={}
+diff2 union seed=3: fields=37 objects=7 ops=300 disagreeingStates=0 sanity(existenceFlips=1397, absentNodeReadings=7676) nodeDisagreementsByKind={}
+diff2 union seed=4: fields=44 objects=9 ops=300 disagreeingStates=0 sanity(existenceFlips=1230, absentNodeReadings=9900) nodeDisagreementsByKind={}
+diff2 union seed=5: fields=87 objects=17 ops=300 disagreeingStates=0 sanity(existenceFlips=865, absentNodeReadings=25024) nodeDisagreementsByKind={}
+diff2 union seed=6: fields=19 objects=5 ops=300 disagreeingStates=0 sanity(existenceFlips=1138, absentNodeReadings=2481) nodeDisagreementsByKind={}
+diff2 union seed=7: fields=82 objects=15 ops=300 disagreeingStates=0 sanity(existenceFlips=1198, absentNodeReadings=22768) nodeDisagreementsByKind={}
+diff2 union seed=8: fields=83 objects=17 ops=300 disagreeingStates=0 sanity(existenceFlips=1106, absentNodeReadings=23698) nodeDisagreementsByKind={}
+diff-arr produced=0 injected=0 seed=1: arrays=1 ops=300 disagreeingStates=0 sanity={"inserted":37,"removed":26,"pushed":17,"popped":12,"extentWrites":26,"nestedVerbs":45,"leafInItem":47,"outsideWrites":51,"wholeWrites":33} nodeDisagreementsByKind={}
+diff-arr produced=0 injected=0 seed=2: arrays=2 ops=300 disagreeingStates=0 sanity={"inserted":52,"removed":29,"pushed":15,"popped":13,"extentWrites":19,"nestedVerbs":61,"leafInItem":42,"outsideWrites":44,"wholeWrites":36} nodeDisagreementsByKind={}
+diff-arr produced=0 injected=0 seed=3: arrays=2 ops=300 disagreeingStates=0 sanity={"inserted":52,"removed":26,"pushed":16,"popped":11,"extentWrites":32,"nestedVerbs":66,"leafInItem":37,"outsideWrites":37,"wholeWrites":27} nodeDisagreementsByKind={}
+diff-arr produced=0 injected=0 seed=4: arrays=2 ops=300 disagreeingStates=0 sanity={"inserted":45,"removed":20,"pushed":25,"popped":10,"extentWrites":29,"nestedVerbs":62,"leafInItem":42,"outsideWrites":42,"wholeWrites":40} nodeDisagreementsByKind={}
+diff-arr produced=0 injected=0 seed=5: arrays=2 ops=300 disagreeingStates=0 sanity={"inserted":40,"removed":17,"pushed":15,"popped":12,"extentWrites":28,"nestedVerbs":43,"leafInItem":43,"outsideWrites":50,"wholeWrites":41} nodeDisagreementsByKind={}
+diff-arr produced=0 injected=0 seed=6: arrays=1 ops=300 disagreeingStates=0 sanity={"inserted":40,"removed":16,"pushed":18,"popped":10,"extentWrites":30,"nestedVerbs":46,"leafInItem":45,"outsideWrites":47,"wholeWrites":31} nodeDisagreementsByKind={}
+diff-arr produced=0 injected=0 seed=7: arrays=2 ops=300 disagreeingStates=0 sanity={"inserted":52,"removed":31,"pushed":20,"popped":12,"extentWrites":24,"nestedVerbs":65,"leafInItem":32,"outsideWrites":54,"wholeWrites":30} nodeDisagreementsByKind={}
+diff-arr produced=0 injected=0 seed=8: arrays=1 ops=300 disagreeingStates=0 sanity={"inserted":52,"removed":28,"pushed":19,"popped":4,"extentWrites":29,"nestedVerbs":56,"leafInItem":47,"outsideWrites":52,"wholeWrites":21} nodeDisagreementsByKind={}
+diff-cyc gated=0 seed=1: loops=3 ops=300 disagreeingStates=0 compared=3 skipped=298 refErrorOps=207 sanity={"exhaustedOps":1,"repeats":21161,"sourceWrites":175,"memberWrites":14,"wholeWrites":111,"converging":0} byKind={}
+diff-cyc gated=0 seed=2: loops=2+2+4 ops=300 disagreeingStates=0 compared=42 skipped=259 refErrorOps=13 sanity={"exhaustedOps":1,"repeats":1217,"sourceWrites":173,"memberWrites":10,"wholeWrites":117,"converging":3} byKind={}
+diff-cyc gated=0 seed=3: loops=4 ops=300 disagreeingStates=0 compared=301 skipped=0 refErrorOps=0 sanity={"exhaustedOps":0,"repeats":146,"sourceWrites":182,"memberWrites":14,"wholeWrites":104,"converging":1} byKind={}
+diff-cyc gated=0 seed=4: loops=3+4 ops=300 disagreeingStates=0 compared=301 skipped=0 refErrorOps=0 sanity={"exhaustedOps":0,"repeats":235,"sourceWrites":185,"memberWrites":13,"wholeWrites":102,"converging":1} byKind={}
+diff-cyc gated=0 seed=5: loops=2 ops=300 disagreeingStates=0 compared=28 skipped=273 refErrorOps=8 sanity={"exhaustedOps":1,"repeats":631,"sourceWrites":184,"memberWrites":12,"wholeWrites":104,"converging":1} byKind={}
+diff-cyc gated=0 seed=6: loops=4+4 ops=300 disagreeingStates=0 compared=115 skipped=186 refErrorOps=4 sanity={"exhaustedOps":1,"repeats":543,"sourceWrites":182,"memberWrites":11,"wholeWrites":107,"converging":2} byKind={}
+diff-cyc gated=0 seed=7: loops=3+2+3 ops=300 disagreeingStates=0 compared=301 skipped=0 refErrorOps=0 sanity={"exhaustedOps":0,"repeats":223,"sourceWrites":165,"memberWrites":19,"wholeWrites":116,"converging":1} byKind={}
+diff-cyc gated=0 seed=8: loops=2+4 ops=300 disagreeingStates=0 compared=20 skipped=281 refErrorOps=118 sanity={"exhaustedOps":1,"repeats":8995,"sourceWrites":191,"memberWrites":17,"wholeWrites":92,"converging":1} byKind={}
+diff-inj seed=1: ops=300 budgetErrorStates=0 disagreeingStates=0 sanity={"rules":5,"leafWrites":203,"wholeWrites":97,"injectionsApplied":278} byKind={} rules=[["/o0/o2/f2","0:../f14:/o0/o2/f14:1"],["/o1/f3","0:../../f4:/o1/f7:2"],["/o0/f6","2:../../o1/o3/f11:/
+diff-inj seed=2: ops=300 budgetErrorStates=0 disagreeingStates=0 sanity={"rules":5,"leafWrites":206,"wholeWrites":94,"injectionsApplied":383} byKind={} rules=[["/o2/f0","0:../../f12:/f12:3"],["/f1","2:../f12:/f7:2"],["/o1/f3","1:../f10:/o1/f8:1"],["/o1/f4","1:
+diff-inj seed=3: ops=300 budgetErrorStates=0 disagreeingStates=0 sanity={"rules":5,"leafWrites":206,"wholeWrites":94,"injectionsApplied":587} byKind={} rules=[["/o0/f0","2:../f14:/f4:1"],["/o0/o2/f2","2:../../o3/f11:/o0/f0:2"],["/o0/o2/f9","0:../../o3/f11:/o0/
+diff-inj seed=4: ops=300 budgetErrorStates=0 disagreeingStates=0 sanity={"rules":8,"leafWrites":197,"wholeWrites":103,"injectionsApplied":996} byKind={} rules=[["/f0","3:../f15:/f15:3"],["/o0/o2/f1","0:../f6:/o0/f11:2"],["/o0/f3","3:../f11:/o0/f11:3"],["/o0/o1
+diff-inj seed=5: ops=300 budgetErrorStates=0 disagreeingStates=0 sanity={"rules":6,"leafWrites":195,"wholeWrites":105,"injectionsApplied":657} byKind={} rules=[["/o2/f0","0:../f9:/f10:1"],["/o2/o3/f5","1:../../../f15:/o2/f0:2"],["/f7","3:../f10:/f10:2"],["/o2/
+diff-inj seed=6: ops=300 budgetErrorStates=0 disagreeingStates=0 sanity={"rules":6,"leafWrites":203,"wholeWrites":97,"injectionsApplied":736} byKind={} rules=[["/o0/o3/f2","1:../../f0:/o0/f0:2"],["/o0/o3/f5","3:../../../f1:/o0/o3/f15:2"],["/o0/o3/f7","3:../../
+diff-inj seed=7: ops=300 budgetErrorStates=0 disagreeingStates=0 sanity={"rules":5,"leafWrites":212,"wholeWrites":88,"injectionsApplied":460} byKind={} rules=[["/o0/o3/f5","1:../f15:/f4:2"],["/o0/o3/f6","0:../f15:/f3:3"],["/o0/o2/f10","2:../../f2:/f4:1"],["/o0
+diff-inj seed=8: ops=300 budgetErrorStates=0 disagreeingStates=0 sanity={"rules":7,"leafWrites":209,"wholeWrites":91,"injectionsApplied":464} byKind={} rules=[["/o2/f1","0:../f14:/o2/f2:3"],["/o2/f2","0:../f15:/o2/f15:2"],["/o1/f6","0:../f8:/o2/o3/f3:1"],["/o0
+diff-types styles=gate+gate+gate+gate+gate departures=0 restores=0 mismatchWrites=39 readingTypes={"object":1230,"number":1173,"undefined":1543,"string":509,"boolean":78,"null":32,"array":1} presence union seed=1: fields=64 objects=11 ops=300 disagreeingStates=0 sanity(existenceFlips=1106, absentNodeReadings=16504) nodeDisagreementsByKind={}
+diff-types styles=gate+gate+gate+gate+gate+gate+gate departures=0 restores=0 mismatchWrites=39 readingTypes={"object":1138,"string":259,"number":760,"boolean":196,"undefined":1608,"array":2} presence union seed=2: fields=91 objects=15 ops=300 disagreeingStates=0 sanity(existenceFlips=1144, absentNodeReadings=25836) nodeDisagreementsByKind={}
+diff-types styles=gate+gate+gate departures=0 restores=0 mismatchWrites=40 readingTypes={"object":1282,"string":710,"number":1164,"undefined":1581,"null":11,"boolean":32,"array":9} presence union seed=3: fields=37 objects=7 ops=300 disagreeingStates=0 sanity(existenceFlips=1311, absentNodeReadings=7552) nodeDisagreementsByKind={}
+diff-types styles=gate+gate+gate+gate departures=0 restores=0 mismatchWrites=37 readingTypes={"object":1374,"string":852,"number":1022,"undefined":1596,"boolean":169,"array":24,"null":4} presence union seed=4: fields=44 objects=9 ops=300 disagreeingStates=0 sanity(existenceFlips=1428, absentNodeReadings=9708) nodeDisagreementsByKind={}
+diff-types styles=gate+gate+gate+gate+gate+gate+gate+gate departures=0 restores=0 mismatchWrites=36 readingTypes={"object":1141,"undefined":1591,"string":572,"number":596,"array":10,"boolean":12} presence union seed=5: fields=87 objects=17 ops=300 disagreeingStates=0 sanity(existenceFlips=858, absentNodeReadings=24974) nodeDisagreementsByKind={}
+diff-types styles=gate+gate departures=0 restores=0 mismatchWrites=49 readingTypes={"object":1171,"undefined":1819,"number":912,"string":173,"boolean":75,"null":4} presence union seed=6: fields=19 objects=5 ops=300 disagreeingStates=0 sanity(existenceFlips=1067, absentNodeReadings=2468) nodeDisagreementsByKind={}
+diff-types styles=gate+gate+gate+gate+gate+gate+gate departures=0 restores=0 mismatchWrites=41 readingTypes={"object":1230,"undefined":1887,"string":340,"number":915,"boolean":106,"null":13,"array":10} presence union seed=7: fields=82 objects=15 ops=300 disagreeingStates=0 sanity(existenceFlips=1448, absentNodeReadings=22589) nodeDisagreementsByKind={}
+diff-types styles=gate+gate+gate+gate+gate+gate+gate+gate departures=0 restores=0 mismatchWrites=45 readingTypes={"object":1166,"number":573,"undefined":1358,"string":826,"boolean":37} presence union seed=8: fields=83 objects=17 ops=300 disagreeingStates=0 sanity(existenceFlips=1094, absentNodeReadings=23732) nodeDisagreementsByKind={}
+diff-types styles= departures=35 restores=0 mismatchWrites=67 readingTypes={"object":1673,"undefined":5614,"string":420,"number":187,"boolean":17,"null":12,"array":2} departure seed=1: fields=40 objects=11 ops=300 disagreeingStates=0 sanity(existenceFlips=163, absentNodeReadings=7426) nodeDisagreementsByKind={}
+diff-types styles= departures=27 restores=0 mismatchWrites=72 readingTypes={"object":2602,"number":1474,"undefined":5115,"boolean":312,"string":1522,"null":88} departure seed=2: fields=40 objects=11 ops=300 disagreeingStates=0 sanity(existenceFlips=185, absentNodeReadings=4238) nodeDisagreementsByKind={}
+diff-types styles= departures=6 restores=0 mismatchWrites=78 readingTypes={"object":3359,"number":2399,"undefined":6309,"string":1659,"null":160,"boolean":95,"array":32} departure seed=3: fields=40 objects=11 ops=300 disagreeingStates=0 sanity(existenceFlips=52, absentNodeReadings=1338) nodeDisagreementsByKind={}
+diff-types styles= departures=24 restores=0 mismatchWrites=85 readingTypes={"object":3188,"string":2081,"undefined":6017,"number":902,"boolean":327,"null":53,"array":47} departure seed=4: fields=40 objects=11 ops=300 disagreeingStates=0 sanity(existenceFlips=173, absentNodeReadings=2736) nodeDisagreementsByKind={}
+diff-types styles= departures=9 restores=0 mismatchWrites=78 readingTypes={"object":1513,"string":181,"number":184,"boolean":116,"undefined":4388,"array":2,"null":3} departure seed=5: fields=40 objects=11 ops=300 disagreeingStates=0 sanity(existenceFlips=88, absentNodeReadings=8964) nodeDisagreementsByKind={}
+diff-types styles= departures=21 restores=0 mismatchWrites=69 readingTypes={"object":2635,"undefined":5277,"number":175,"boolean":386,"string":604,"null":20,"array":33} departure seed=6: fields=40 objects=11 ops=300 disagreeingStates=0 sanity(existenceFlips=225, absentNodeReadings=6221) nodeDisagreementsByKind={}
+diff-types styles= departures=47 restores=0 mismatchWrites=90 readingTypes={"object":2937,"undefined":5410,"number":1487,"string":1812,"boolean":89,"null":63} departure seed=7: fields=40 objects=11 ops=300 disagreeingStates=0 sanity(existenceFlips=147, absentNodeReadings=3553) nodeDisagreementsByKind={}
+diff-types styles= departures=27 restores=0 mismatchWrites=89 readingTypes={"object":3359,"undefined":6609,"string":2113,"number":1715,"boolean":126,"null":22,"array":13} departure seed=8: fields=40 objects=11 ops=300 disagreeingStates=0 sanity(existenceFlips=163, absentNodeReadings=1394) nodeDisagreementsByKind={}
+diff-types styles=gate+disc+allOf+gate departures=123 restores=0 mismatchWrites=30 readingTypes={"object":1170,"number":699,"undefined":1694,"string":879,"boolean":181,"array":10,"null":4} select seed=1: fields=50 objects=9 ops=300 disagreeingStates=0 sanity(existenceFlips=1515, absentNodeReadings=11918) nodeDisagreementsByKind={}
+diff-types styles=gate+overlap+allOf+overlap+allOf+gate+gate+disc departures=98 restores=0 mismatchWrites=50 readingTypes={"object":1572,"undefined":4440,"number":1357,"null":39,"string":615,"boolean":31,"array":40} select seed=2: fields=101 objects=17 ops=300 disagreeingStates=0 sanity(existenceFlips=1293, absentNodeReadings=25 … nodeDisagreementsByKind={}
+diff-types styles=gate+allOf+gate+overlap+overlap+gate departures=248 restores=0 mismatchWrites=37 readingTypes={"object":1237,"string":651,"number":823,"undefined":2024,"boolean":9,"null":4,"array":6} select seed=3: fields=76 objects=13 ops=300 disagreeingStates=0 sanity(existenceFlips=1540, absentNodeReadings=20229) nodeDisagreementsByKind={}
+diff-types styles=gate+disc+overlap+overlap+gate+gate+gate+allOf departures=198 restores=0 mismatchWrites=43 readingTypes={"object":1452,"number":1367,"undefined":2918,"string":453,"boolean":47,"null":20,"array":9} select seed=4: fields=94 objects=17 ops=300 disagreeingStates=0 sanity(existenceFlips=1375, absentNodeReadings=2473 … nodeDisagreementsByKind={}
+diff-types styles=gate+allOf+disc+allOf+overlap+overlap+disc departures=168 restores=0 mismatchWrites=35 readingTypes={"object":1328,"number":1516,"undefined":3505,"boolean":76,"string":1190,"null":6,"array":1} select seed=5: fields=89 objects=15 ops=300 disagreeingStates=0 sanity(existenceFlips=1620, absentNodeReadings=21575) nodeDisagreementsByKind={}
+diff-types styles=gate+disc+overlap+overlap+overlap+allOf+allOf departures=118 restores=0 mismatchWrites=34 readingTypes={"object":1088,"undefined":1579,"number":644,"string":595,"boolean":75,"array":12,"null":10} select seed=6: fields=79 objects=15 ops=300 disagreeingStates=0 sanity(existenceFlips=1273, absentNodeReadings=22184 … nodeDisagreementsByKind={}
+diff-types styles=gate+gate+allOf+gate+overlap+allOf+allOf+gate departures=112 restores=0 mismatchWrites=44 readingTypes={"object":1771,"undefined":4083,"number":1481,"string":847,"boolean":108,"array":9,"null":1} select seed=7: fields=98 objects=17 ops=300 disagreeingStates=0 sanity(existenceFlips=1130, absentNodeReadings=23907 … nodeDisagreementsByKind={}
+diff-types styles=gate+overlap+overlap+disc departures=100 restores=0 mismatchWrites=43 readingTypes={"object":1249,"string":806,"number":709,"undefined":2286,"boolean":49,"array":31,"null":24} select seed=8: fields=38 objects=9 ops=300 disagreeingStates=0 sanity(existenceFlips=1258, absentNodeReadings=7789) nodeDisagreementsByKind={}
+edge sanity={"batches":28,"manual":35,"resets":35,"deliveryBad":0,"notified":1168}
+diff-types styles= departures=38 restores=0 mismatchWrites=0 readingTypes={"object":1774,"undefined":5567,"string":617,"number":270,"boolean":11,"null":12,"array":6} edge seed=1: fields=40 objects=11 ops=300 disagreeingStates=0 sanity(existenceFlips=236, absentNodeReadings=7094) nodeDisagreementsByKind={}
+edge sanity={"batches":37,"manual":32,"resets":59,"deliveryBad":0,"notified":1581}
+diff-types styles= departures=18 restores=0 mismatchWrites=0 readingTypes={"object":2755,"number":1494,"undefined":5069,"boolean":391,"string":1452,"null":89} edge seed=2: fields=40 objects=11 ops=300 disagreeingStates=0 sanity(existenceFlips=152, absentNodeReadings=4101) nodeDisagreementsByKind={}
+edge sanity={"batches":30,"manual":36,"resets":38,"deliveryBad":0,"notified":2443}
+diff-types styles= departures=10 restores=0 mismatchWrites=0 readingTypes={"object":3352,"number":2503,"undefined":6379,"string":1609,"null":124,"boolean":128,"array":16} edge seed=3: fields=40 objects=11 ops=300 disagreeingStates=0 sanity(existenceFlips=68, absentNodeReadings=1240) nodeDisagreementsByKind={}
+edge sanity={"batches":46,"manual":23,"resets":45,"deliveryBad":0,"notified":2292}
+diff-types styles= departures=30 restores=0 mismatchWrites=0 readingTypes={"object":3154,"string":2351,"undefined":5299,"number":1088,"boolean":337,"array":82,"null":27} edge seed=4: fields=40 objects=11 ops=300 disagreeingStates=0 sanity(existenceFlips=174, absentNodeReadings=3013) nodeDisagreementsByKind={}
+edge sanity={"batches":25,"manual":25,"resets":46,"deliveryBad":0,"notified":1368}
+diff-types styles= departures=8 restores=0 mismatchWrites=0 readingTypes={"object":1513,"string":266,"number":284,"boolean":187,"undefined":4163,"null":5} edge seed=5: fields=40 objects=11 ops=300 disagreeingStates=0 sanity(existenceFlips=124, absentNodeReadings=8933) nodeDisagreementsByKind={}
+edge sanity={"batches":26,"manual":34,"resets":42,"deliveryBad":0,"notified":1761}
+diff-types styles= departures=26 restores=0 mismatchWrites=0 readingTypes={"object":2589,"undefined":4778,"number":319,"boolean":368,"string":833,"array":34,"null":4} edge seed=6: fields=40 objects=11 ops=300 disagreeingStates=0 sanity(existenceFlips=263, absentNodeReadings=6426) nodeDisagreementsByKind={}
+edge sanity={"batches":37,"manual":32,"resets":47,"deliveryBad":0,"notified":2087}
+diff-types styles= departures=100 restores=0 mismatchWrites=0 readingTypes={"object":2888,"undefined":5292,"number":1393,"string":1863,"boolean":246,"null":53} edge seed=7: fields=40 objects=11 ops=300 disagreeingStates=0 sanity(existenceFlips=231, absentNodeReadings=3616) nodeDisagreementsByKind={}
+edge sanity={"batches":25,"manual":43,"resets":41,"deliveryBad":0,"notified":2015}
+diff-types styles= departures=31 restores=0 mismatchWrites=0 readingTypes={"object":3368,"undefined":6459,"string":2233,"number":1679,"boolean":149,"null":32,"array":20} edge seed=8: fields=40 objects=11 ops=300 disagreeingStates=0 sanity(existenceFlips=213, absentNodeReadings=1411) nodeDisagreementsByKind={}
+diff-rec seed=1: ops=300 disagreeingStates=0 sanity={"leafWrites":105,"nodeWrites":25,"kidsWrites":25,"inserted":69,"removed":19,"pushed":44,"popped":9,"maxDepth":11}
+diff-rec seed=2: ops=300 disagreeingStates=0 sanity={"leafWrites":107,"nodeWrites":27,"kidsWrites":26,"inserted":68,"removed":13,"pushed":45,"popped":8,"maxDepth":12}
+diff-rec seed=3: ops=300 disagreeingStates=0 sanity={"leafWrites":106,"nodeWrites":43,"kidsWrites":33,"inserted":59,"removed":15,"pushed":34,"popped":4,"maxDepth":11}
+diff-rec seed=4: ops=300 disagreeingStates=0 sanity={"leafWrites":101,"nodeWrites":47,"kidsWrites":26,"inserted":57,"removed":15,"pushed":39,"popped":6,"maxDepth":10}
+diff-rec seed=5: ops=300 disagreeingStates=0 sanity={"leafWrites":103,"nodeWrites":32,"kidsWrites":32,"inserted":50,"removed":25,"pushed":40,"popped":7,"maxDepth":9}
+diff-rec seed=6: ops=300 disagreeingStates=0 sanity={"leafWrites":95,"nodeWrites":24,"kidsWrites":29,"inserted":63,"removed":21,"pushed":48,"popped":11,"maxDepth":10}
+diff-rec seed=7: ops=300 disagreeingStates=0 sanity={"leafWrites":114,"nodeWrites":24,"kidsWrites":32,"inserted":66,"removed":22,"pushed":26,"popped":9,"maxDepth":9}
+diff-rec seed=8: ops=300 disagreeingStates=0 sanity={"leafWrites":116,"nodeWrites":25,"kidsWrites":34,"inserted":61,"removed":11,"pushed":39,"popped":8,"maxDepth":9}
+scenario subtree-reset n=64: disagreements/pointers (value and isVisible) before=0/82 after=0/82
+scenario subtree-reset n=256: disagreements/pointers (value and isVisible) before=0/274 after=0/274
+scenario batch-write n=64: disagreements/pointers (value and isVisible) before=0/65 after=0/65
+scenario batch-write n=256: disagreements/pointers (value and isVisible) before=0/257 after=0/257
+scenario type-misfit-write n=64: disagreements/pointers (value and isVisible) before=0/67 after=0/67
+scenario type-misfit-write n=256: disagreements/pointers (value and isVisible) before=0/259 after=0/259
+scenario departure-toggle n=64: disagreements/pointers (value and isVisible) before=0/67 after=0/67
+scenario departure-toggle n=256: disagreements/pointers (value and isVisible) before=0/259 after=0/259
+scenario load n=64: disagreements/pointers (value and isVisible) before=0/6 after=0/6
+scenario load n=256: disagreements/pointers (value and isVisible) before=0/6 after=0/6
+differential seed=1: fields=40 derived=10 objects=11 ops=0 rootDisagreements=0 (only-empty-object-omission=0) identityViolations=0 nodeDisagreeingStates=0
+virtual groups=3 sanity={"groupWrites":76,"refusedShapes":10,"clears":9}
+virtual gdef sanity groups=3 groupDefaultsApplied=0 throws=0
+diff-types styles= departures=0 restores=0 mismatchWrites=22 readingTypes={"object":1636,"undefined":5473,"number":202,"string":689,"array":301,"null":30,"boolean":97} virtual seed=1: fields=43 objects=11 ops=300 disagreeingStates=0 sanity(existenceFlips=296, absentNodeReadings=8729) nodeDisagreementsByKind={}
+virtual groups=3 sanity={"groupWrites":64,"refusedShapes":7,"clears":10}
+virtual gdef sanity groups=3 groupDefaultsApplied=0 throws=0
+diff-types styles= departures=0 restores=0 mismatchWrites=31 readingTypes={"object":3007,"string":2810,"undefined":5620,"number":1644,"null":9,"array":997,"boolean":193} virtual seed=2: fields=43 objects=11 ops=300 disagreeingStates=0 sanity(existenceFlips=304, absentNodeReadings=2877) nodeDisagreementsByKind={}
+virtual groups=3 sanity={"groupWrites":61,"refusedShapes":12,"clears":4}
+virtual gdef sanity groups=3 groupDefaultsApplied=0 throws=0
+diff-types styles= departures=0 restores=0 mismatchWrites=36 readingTypes={"object":3322,"undefined":6988,"boolean":441,"number":1580,"string":2568,"array":930,"null":71} virtual seed=3: fields=43 objects=11 ops=300 disagreeingStates=0 sanity(existenceFlips=68, absentNodeReadings=1257) nodeDisagreementsByKind={}
+virtual groups=3 sanity={"groupWrites":72,"refusedShapes":10,"clears":12}
+virtual gdef sanity groups=3 groupDefaultsApplied=0 throws=0
+diff-types styles= departures=0 restores=0 mismatchWrites=29 readingTypes={"object":3213,"number":1030,"undefined":6452,"string":2352,"boolean":161,"array":939,"null":26} virtual seed=4: fields=43 objects=11 ops=300 disagreeingStates=0 sanity(existenceFlips=182, absentNodeReadings=2984) nodeDisagreementsByKind={}
+virtual groups=3 sanity={"groupWrites":59,"refusedShapes":8,"clears":11}
+virtual gdef sanity groups=3 groupDefaultsApplied=0 throws=0
+diff-types styles= departures=0 restores=0 mismatchWrites=47 readingTypes={"object":1510,"undefined":4164,"string":697,"null":8,"number":455,"boolean":61,"array":614} virtual seed=5: fields=43 objects=11 ops=300 disagreeingStates=0 sanity(existenceFlips=37, absentNodeReadings=9648) nodeDisagreementsByKind={}
+virtual groups=3 sanity={"groupWrites":60,"refusedShapes":6,"clears":10}
+virtual gdef sanity groups=3 groupDefaultsApplied=0 throws=0
+diff-types styles= departures=0 restores=0 mismatchWrites=31 readingTypes={"object":2679,"string":1606,"undefined":5074,"number":675,"array":916,"boolean":47,"null":17} virtual seed=6: fields=43 objects=11 ops=300 disagreeingStates=0 sanity(existenceFlips=291, absentNodeReadings=6143) nodeDisagreementsByKind={}
+virtual groups=3 sanity={"groupWrites":63,"refusedShapes":7,"clears":7}
+virtual gdef sanity groups=3 groupDefaultsApplied=0 throws=0
+diff-types styles= departures=0 restores=0 mismatchWrites=34 readingTypes={"object":2744,"undefined":5917,"string":1851,"boolean":510,"number":802,"array":689,"null":68} virtual seed=7: fields=43 objects=11 ops=300 disagreeingStates=0 sanity(existenceFlips=113, absentNodeReadings=4576) nodeDisagreementsByKind={}
+virtual groups=3 sanity={"groupWrites":67,"refusedShapes":12,"clears":7}
+virtual gdef sanity groups=3 groupDefaultsApplied=0 throws=0
+diff-types styles= departures=0 restores=0 mismatchWrites=33 readingTypes={"object":3374,"string":3317,"number":1379,"undefined":6786,"array":961,"boolean":156,"null":37} virtual seed=8: fields=43 objects=11 ops=300 disagreeingStates=0 sanity(existenceFlips=141, absentNodeReadings=1147) nodeDisagreementsByKind={}
+diff-arr produced=0 injected=100 seed=1: arrays=2 ops=300 disagreeingStates=0 sanity={"inserted":46,"removed":22,"pushed":18,"popped":10,"extentWrites":32,"nestedVerbs":38,"leafInItem":47,"outsideWrites":42,"wholeWrites":29} nodeDisagreementsByKind={}
+diff-arr produced=0 injected=151 seed=2: arrays=2 ops=300 disagreeingStates=0 sanity={"inserted":55,"removed":27,"pushed":16,"popped":13,"extentWrites":17,"nestedVerbs":65,"leafInItem":44,"outsideWrites":39,"wholeWrites":35} nodeDisagreementsByKind={}
+diff-arr produced=0 injected=165 seed=3: arrays=2 ops=300 disagreeingStates=0 sanity={"inserted":46,"removed":18,"pushed":11,"popped":8,"extentWrites":30,"nestedVerbs":42,"leafInItem":46,"outsideWrites":59,"wholeWrites":27} nodeDisagreementsByKind={}
+diff-arr produced=0 injected=172 seed=4: arrays=2 ops=300 disagreeingStates=0 sanity={"inserted":44,"removed":19,"pushed":25,"popped":10,"extentWrites":29,"nestedVerbs":61,"leafInItem":44,"outsideWrites":42,"wholeWrites":40} nodeDisagreementsByKind={}
+diff-arr produced=0 injected=175 seed=5: arrays=2 ops=300 disagreeingStates=0 sanity={"inserted":43,"removed":18,"pushed":14,"popped":13,"extentWrites":29,"nestedVerbs":43,"leafInItem":43,"outsideWrites":50,"wholeWrites":40} nodeDisagreementsByKind={}
+diff-arr produced=0 injected=159 seed=6: arrays=2 ops=300 disagreeingStates=0 sanity={"inserted":51,"removed":19,"pushed":20,"popped":10,"extentWrites":24,"nestedVerbs":56,"leafInItem":40,"outsideWrites":50,"wholeWrites":35} nodeDisagreementsByKind={}
+diff-arr produced=0 injected=124 seed=7: arrays=2 ops=300 disagreeingStates=0 sanity={"inserted":41,"removed":26,"pushed":29,"popped":11,"extentWrites":26,"nestedVerbs":51,"leafInItem":42,"outsideWrites":46,"wholeWrites":25} nodeDisagreementsByKind={}
+diff-arr produced=0 injected=56 seed=8: arrays=2 ops=300 disagreeingStates=0 sanity={"inserted":46,"removed":30,"pushed":21,"popped":13,"extentWrites":33,"nestedVerbs":61,"leafInItem":34,"outsideWrites":50,"wholeWrites":24} nodeDisagreementsByKind={}

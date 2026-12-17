@@ -1,8 +1,8 @@
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
 
-import type { AuthoredSchema } from '../../types/jsonSchema';
-import { ValidationMode } from '../../types/state';
-import { WriteOption } from '../../types/value';
+import type { AuthoredSchema } from '../../foundations/types/jsonSchema';
+import { ValidationMode } from '../../foundations/types/state';
+import { WriteOption } from '../../foundations/types/value';
 import { getRetainedModelSource } from './retainedSourceModel/getRetainedModelSource';
 import { getRetainedModelSteps } from './retainedSourceModel/getRetainedModelSteps';
 import { nameModelEffects } from './retainedSourceModel/nameModelEffects';

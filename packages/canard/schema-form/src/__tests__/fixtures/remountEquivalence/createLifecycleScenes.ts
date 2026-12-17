@@ -43,25 +43,6 @@ export function createLifecycleScenes(): RemountScene[] {
       initial: { source: 'source' },
       value: 'manual',
     },
-    {
-      id: 'unset',
-      target: 'cleared',
-      fresh: undefined,
-      clause: 'CONTROLS-028/SETTLE-046',
-      reads: ['/on'],
-      schema: {
-        type: 'object',
-        properties: {
-          on: { type: 'boolean' },
-          cleared: {
-            type: 'string',
-            controls: { unsetValue: '../on === true' },
-          },
-        },
-      },
-      initial: { on: true },
-      value: 'manual',
-    },
   ];
   return rows.map((row) => {
     const entries: ObservationMask[] = [

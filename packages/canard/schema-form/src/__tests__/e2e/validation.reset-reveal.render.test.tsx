@@ -32,7 +32,7 @@ it.each([false, true])(
       <input
         aria-label="a"
         value={value ?? ''}
-        onChange={(e) => onChange(e.target.value)}
+        onChange={(event) => onChange(event.target.value)}
       />
     );
     const Branch = ({ ChildFields }: FieldInputProps) => (
@@ -91,7 +91,7 @@ it.each([false, true])(
               : issues;
           },
         }}
-        formatError={(e) => e.message ?? null}
+        formatError={(error) => error.message ?? null}
       />,
     );
     await settleValidation(() => ref.current?.node);

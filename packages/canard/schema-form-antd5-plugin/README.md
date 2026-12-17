@@ -74,6 +74,8 @@ This plugin provides the following Ant Design components:
 - **Applied when**: `type` is `"array"`, `inputType` is `"checkbox"`, `items.type` is `"string"`, and `enum` values exist
 - **Additional features**: Support for custom labels for each checkbox option
 
+The group shows choices for readable items. An unread string item whose position survives output trimming appears as `null` in the form output.
+
 ### **[`FieldInputStringSwitch.tsx`](./src/fieldInputs/FieldInputStringSwitch.tsx)**
 
 - **Role**: Toggle between two string values using a Switch
@@ -141,6 +143,8 @@ URI scheme parsing follows RFC 3986 section 3.1: every syntactically valid schem
 - **Additional features**: Automatic single/multiple selection detection, support for custom labels per option
 
 Multiple Select matches the displayed label and the original enum value, ignoring case and canonical Unicode spelling. For example, an NFD query matches an NFC label.
+
+Multiple Select shows an unread string-array item as a `null` tag, matching the empty position in the form output. Changing the selection emits the displayed array and replaces the unread source at that position with `null`.
 
 ### **[`FieldInputArray.tsx`](./src/fieldInputs/FieldInputArray.tsx)**
 

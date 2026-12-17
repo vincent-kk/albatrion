@@ -22,11 +22,17 @@ Run these commands from `packages/canard/schema-form`. From the repository root,
 yarn build             # Build ESM/CJS bundles, verify build flags, generate declarations and agent hashes, then typecheck
 yarn build:types       # Type declarations only
 yarn build:hashes      # Regenerate only the docs/agents/** hash manifest
-yarn test              # Vitest tests
+yarn test              # Vitest tests, every group
+yarn test:engine      # Unmarked engine unit tests with expected-failure checking
+yarn test:behavior    # Unmarked files, including Storybook
+yarn test:workload    # Workload files
+yarn test:scaling     # Scaling files
 yarn workspace @canard/schema-form test --run --project render # All React 19 render tests
 yarn lint              # ESLint
 yarn storybook         # Storybook dev (port 6006)
 ```
+
+Test files are grouped by purpose in their file names (`name.workload.test.ts`, `name.scaling.test.ts`; no group word is behavior). Where a new test goes and which group runs when is in the repository's [`TESTPOLICY.md`](../../../TESTPOLICY.md).
 
 Coverage requires a provider package such as `@vitest/coverage-v8`, which is not installed.
 
@@ -52,8 +58,9 @@ npx -p @slats/agents-assets-sync inject-agents-settings --package=@canard/schema
 ### Node System
 
 - **`FieldNode` is the single runtime class** (`src/core/surface/runtime/FieldNode.ts`). Node kinds are public discriminated union types distinguished by `type`, rather than separate classes (`src/core/surface/type.ts`).
-- **Terminal**: `StringNode`, `NumberNode`, `BooleanNode`, `NullNode`, `UnionNode` (`type` holds several kinds)
-- **Branch**: `ObjectNode`, `ArrayNode`, `VirtualNode` (sibling fields grouped with `options.virtual`). An `object` or `array` is terminal when `options.terminal: true`. The schema determines this once; it does not change during execution.
+- **Always terminal**: `StringNode`, `NumberNode`, `BooleanNode`, `NullNode`.
+- **Selected strategy**: `ObjectNode`, `ArrayNode`, and unions with container routes use the vote of their selected declarations. A terminal vote with no explicit branch vote gives one whole-value input. Gates can change the vote while the field keeps its node type and handle. Use the current strategy guard when reading children.
+- **Always branch**: `VirtualNode` groups sibling fields through `options.virtual`.
 - **Discrimination**: Use guards such as `isStringNode` and `node.strategy` (`'branch'` | `'terminal'`).
 - Node creation: `<Form>` creates and mounts the tree from `jsonSchema` and `defaultValue`. External access uses `FormHandle.node`, `findNode`, `findNodes`, the `node` in the `children` function, and the FieldInput `node` prop. Direct tree creation is not public (tests and benchmarks use `src/__tests__/fixtures/nodeFromJSONSchema.ts`).
 
@@ -77,7 +84,7 @@ User-injected render surfaces (FieldRenderer/FieldInput and virtualization Place
 - `node.outputValue` — Value refined by schema options. `FormHandle.getValue`/`submit`, root output value, and parent-side hydration snapshots read this value. `ArrayNode` applies `options.omitTrailingEmpty` trimming here (`omitEmpty` applies only to the parent propagation path).
 - `node.validate()` / `node.errors`
 - `node.subscribe()` — Subscribes to node events (returns a cleanup function). Events delivered before subscription are not replayed; state mirrors use the `onSubscribe` catch-up in `useFieldNodeSubscribe`.
-- `node.revision(mask?)` — Monotonic revision of delivered event batches (counted regardless of listeners to detect gaps for late subscribers; `useFieldNodeTracker` uses it as the useSyncExternalStore snapshot)
+- `node.revision(mask?)` — Monotonic sum of the selected event counters, each incremented once per delivery carrying its bit even without listeners (`useFieldNodeTracker` uses the revision as its useSyncExternalStore snapshot to detect gaps)
 - `virtualization` prop — deferred mounting for large forms. The node tree stays complete; branches at `threshold` defer children beyond `eagerCount` behind `[data-path][data-deferred]` placeholders until intersection, idle backfill, or Focus/Select reveals them once. `useChildFields` bakes gates and `VirtualizationManager` coordinates them. Style placeholders with `[data-deferred]` CSS or `Placeholder`; `estimateHeight` owns reserved space. SSR renders every field and hydrates unchanged; only branches and children added after hydration are gated. Hydration itself schedules no extra branch render, including custom branch inputs containing Suspense in React 18 and 19.
 
 ### FieldInput Priority (High → Low)
@@ -110,7 +117,7 @@ For control value types and examples, use the [schema reference](https://vincent
 Applies the root `Module Contract Principles` to this package.
 
 - `src/index.ts` is the only public surface (`exports` has `"."` alone) and lists every export by name. Docs, README and agent skills show only names reachable from it. Adding a name is a contract change: enumerate the built `dist/index.d.ts` and compare before merging.
-- Standard fractal shape: the root holds `INTENT.md`, `DETAIL.md`, `index.ts` and at most one implementation file named after the fractal (`components/Form/Form.tsx`). Child fractals sit under a role compartment (`components/Form/components/FormCore/`, `components/FieldProxy/components/FieldInputBridge/`), each with `index.ts`, its documents, and its own `components/`·`utils/` for helpers only it uses. Types live in a `types/` compartment split by concern (`src/core/engine/record/types/`), not in a root `type.ts`. Compartments are organs: no `index.ts` inside them, files are imported directly (`src/constants/bitmask`, not `src/constants`). Inside one organ, entry functions follow their siblings' shape: all files or all directories, never a mix.
+- Standard fractal shape: the root holds `INTENT.md`, `DETAIL.md`, `index.ts` and at most one implementation file named after the fractal (`components/Form/Form.tsx`). Child fractals sit under a role compartment (`components/Form/components/FormCore/`, `components/FieldProxy/components/FieldInputBridge/`), each with `index.ts`, its documents, and its own `components/`·`utils/` for helpers only it uses. Types live in a `types/` compartment split by concern (`src/core/engine/structures/record/types/`), not in a root `type.ts`. Compartments are organs: no `index.ts` inside them, files are imported directly (`src/constants/bitmask`, not `src/constants`). Inside one organ, entry functions follow their siblings' shape: all files or all directories, never a mix.
 - A fractal named after a role (`hooks`, `types`) keeps its files in topic compartments, never in a compartment that repeats the role name (`src/hooks/fieldNode/`·`src/hooks/form/`, `src/types/schema/`·`field/`·`error/`·`rolled/`; never `hooks/hooks/` or `types/types/`). Helpers extracted from a function go into a topic compartment beside their siblings, not into a directory named after the function with its own `utils/` (no `analyze/populateNodeChildren/utils/`). `src/hooks` stays a fractal because it composes `core`, `providers` and `components`; an organ may not import its owner's child fractals (model B1, guarded by `src/__tests__/importModel.test.ts`).
 - Tests live in each fractal's `__tests__/` and import that fractal's internal files directly (`../runtime/FieldNode`, not `..` or `@/schema-form/core`). A test that needs another fractal's internals moves into that fractal; a fixture shared by two fractals sits in the `__tests__/fixtures/` of their lowest common fractal. `src/__tests__/e2e`, `scenarios`, `migration` and `agents-examples` are external consumers and import the root `index.ts`. A parent-level test that must reach a child fractal's internals (for example through `vi.mock`) is declared in the parent's `DETAIL.md` (see `src/core/engine/DETAIL.md`).
 - Benchmarks live inside the nearest fractal's `__benchmarks__/` and import internals directly. `bench/distEngine/` loads built workspace bundles and installed 0.16.x bundles for diagnostic and version comparisons. `bench/` and `stories/` are ignored by filid, so reviewers check those imports by hand. A bench never justifies adding a name to an `index.ts`.
@@ -121,7 +128,6 @@ Applies the root `Module Contract Principles` to this package.
 Vitest uses five projects: `unit` runs TypeScript core tests in Node, `render`
 runs React tests and DOM-dependent TypeScript tests in jsdom, and `storybook`
 runs portable stories through addon-vitest in headless Chromium, `react18` repeats the render project on React 18, and `production` checks the built bundles. Run `yarn test --run --project <name>` to select a project.
-The dedicated `verify-unit` and `verify-render` projects live in `vitest.verify.config.ts`, so `yarn test --project verify-unit` matches nothing; they run shadow wheel, verify table, and derive shadow checks via `yarn workspace @canard/schema-form test:verify --run`; default `unit`, `render`, and `react18` projects exercise the shipped skip/table configuration with derive shadow disabled.
 
 - `src/__tests__/renderForm.tsx` remains the legacy Form regression harness.
   It observes both DOM (`data-path`, input values, deferred placeholders) and

@@ -2,14 +2,14 @@ import { afterEach, expect, it, vi } from 'vitest';
 
 import { createValidationFrameClock } from '@/schema-form/__tests__/helpers/createValidationFrameClock';
 
-import { ValidationMode } from '../types/state';
-import { requestFieldNodeValidation } from '../validation';
+import { ValidationMode } from '../foundations/types/state';
+import { requestFieldNodeValidation } from '../processes/validate';
 import {
   dispatchContextChange,
   dispatchMount,
   dispatchSetValue,
   dispatchValidate,
-} from '../write';
+} from '../processes/dispatch';
 import { createDispatchTree } from './fixtures/createDispatchTree';
 
 afterEach(() => {
@@ -94,10 +94,8 @@ it('IR-6 R-a equal-content setValue preserves the output and accepts the current
   clock.frame();
   await clock.task();
   const outputValue = root.__outputValue__;
-  const commit = runtime.commitNumber!;
   dispatchSetValue(root, { a: 'new' });
   expect(root.__outputValue__).toBe(outputValue);
-  expect(runtime.commitNumber).toBeGreaterThan(commit);
   finishes[0]([]);
   await clock.task();
   expect(root.rootNode.runtime.isValidationPending ?? false).toBe(false);

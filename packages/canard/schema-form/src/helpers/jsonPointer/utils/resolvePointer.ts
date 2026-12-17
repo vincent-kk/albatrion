@@ -7,6 +7,9 @@ import { joinPointer } from './joinPointer';
 import { parsePointer } from './parsePointer';
 import { parsePointerSegments } from './parsePointerSegments';
 
+/** Segment prefix matching a `.` or `..` relative operator inside a pointer. */
+const CURRENT_SEGMENT_PREFIX = `${$.Separator}${$.Current}`;
+
 /**
  * Resolve an authored dependency or reference address against its host node.
  * @param basePath - Canonical address of the host node; the empty string is the root.
@@ -21,8 +24,12 @@ export const resolvePointer = (basePath: string, pointer: string): string => {
     return end > 0 ? basePath.slice(0, end) : $.Root;
   }
   if (pointer === $.Current) return basePath;
-  if (pointer[0] === $.Separator && !pointer.includes('/.')) return pointer;
-  if (pointer.startsWith(FragmentPrefix) && !pointer.includes('/.'))
+  if (pointer[0] === $.Separator && !pointer.includes(CURRENT_SEGMENT_PREFIX))
+    return pointer;
+  if (
+    pointer.startsWith(FragmentPrefix) &&
+    !pointer.includes(CURRENT_SEGMENT_PREFIX)
+  )
     return pointer.slice(1);
   const parsed = parsePointer(pointer);
   const resolved: PointerSegment[] = parsed.isAbsolute
@@ -33,7 +40,7 @@ export const resolvePointer = (basePath: string, pointer: string): string => {
     if (segment === PointerOperator.Parent) resolved.pop();
     else if (segment !== PointerOperator.Current) {
       if (
-        segment === '' &&
+        segment === $.Root &&
         index === parsed.segments.length - 1 &&
         index > 0 &&
         typeof parsed.segments[index - 1] !== 'string'

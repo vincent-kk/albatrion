@@ -6,6 +6,7 @@ import { afterEach, expect, inject, it, vi } from 'vitest';
 
 import {
   Form,
+  FormErrorCode,
   type FormHandle,
   FormWarningCode,
   ValidationMode,
@@ -59,6 +60,9 @@ it('IR-7 T4 validator replacement before first show flushes each load once and s
   const schema = {
     type: 'number',
     $schema: 'http://json-schema.org/draft-07/schema#',
+    controls: {
+      injectTo: (value: unknown) => (value === 9 ? { '/missing': 1 } : {}),
+    },
   } as const;
   const first = {
     dialect: 'https://json-schema.org/draft/2020-12/schema',
@@ -93,7 +97,24 @@ it('IR-7 T4 validator replacement before first show flushes each load once and s
     FormWarningCode.DialectMismatch,
     FormWarningCode.DialectMismatch,
   ]);
+  const handle = ref.current!;
   onDiagnosticsChange.mockClear();
-  act(() => ref.current?.reset());
-  expect(onDiagnosticsChange).toHaveBeenCalledTimes(1);
+  act(() => handle.reset());
+  expect(onDiagnosticsChange).not.toHaveBeenCalled();
+
+  act(() => {
+    expect(() => handle.setValue(9)).toThrow(
+      expect.objectContaining({ code: FormErrorCode.InjectTargetMissing }),
+    );
+  });
+  expect(handle.node?.diagnostics.status).toBe('degraded');
+  expect(onDiagnosticsChange).toHaveBeenCalledExactlyOnceWith(
+    handle.node?.diagnostics,
+  );
+
+  onDiagnosticsChange.mockClear();
+  act(() => handle.reset());
+  expect(onDiagnosticsChange).toHaveBeenCalledExactlyOnceWith({
+    status: 'stable',
+  });
 });

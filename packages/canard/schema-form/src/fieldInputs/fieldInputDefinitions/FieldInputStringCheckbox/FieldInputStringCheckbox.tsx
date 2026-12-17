@@ -8,6 +8,7 @@ import { useHandle } from '@winglet/react-utils/hook';
 import type { Nullable } from '@aileron/declare';
 
 import type { FieldInputPropsWithSchema } from '@/schema-form/types';
+import { EMPTY_STRING } from '@/schema-form/constants/textDelimiters';
 
 import type { CheckboxLabelsContext, StringCheckboxJSONSchema } from './type';
 
@@ -35,7 +36,7 @@ export const FieldInputStringCheckbox = ({
     () =>
       jsonSchema.items?.enum
         ? map(jsonSchema.items.enum, (rawValue) => {
-            const value = '' + rawValue;
+            const value = EMPTY_STRING + rawValue;
             return {
               value,
               rawValue,

@@ -237,7 +237,7 @@ it('TEST-020 ownerless sink uses console when ErrorEvent is unavailable', async 
   await waitFor(() => expect(form.sinkErrors()).toContain(error));
 });
 
-it('TEST-020 mount derive budget errors retain a visible form', async () => {
+it('TEST-020 mounting with both derived values supplied avoids a budget error', async () => {
   form = await renderForm(
     {
       type: 'object',
@@ -249,15 +249,14 @@ it('TEST-020 mount derive budget errors retain a visible form', async () => {
     { defaultValue: { left: 0, right: 0 } },
   );
   expect(form.handle.node?.diagnostics).toMatchObject({
-    status: 'degraded',
-    cause: 'budget',
+    status: 'stable',
   });
   expect(form.exists('/left')).toBe(true);
   expect(
     form
       .errorRecords()
       .some(({ code }) => code === 'SCHEMA_FORM_ERROR.BUDGET_EXCEEDED'),
-  ).toBe(true);
+  ).toBe(false);
 });
 
 it('TEST-020 mount injection-target errors retain a visible form', async () => {

@@ -1,16 +1,38 @@
 import type { FormScenario } from '../types';
 
-/** WRITE-099 budget fallback commits Source B and reports degradation. */
-export const nonconvergentFeedbackScenario = {
-  name: 'union.feedback-nonconvergent',
+/** Direct type selection reads its own admitted raw input. */
+export const directFeedbackScenario = {
+  name: 'union.feedback-direct-selector',
   schema: { type: 'object', properties: {
     a: { type: ['string', 'boolean'] },
   }, allOf: [
     { controls: { active: './a === "0"' }, properties: { a: { type: 'boolean' } } },
     { controls: { active: './a !== "0"' }, properties: { a: { type: 'string' } } },
   ] },
-  steps: [{ action: 'setValue', path: '', value: { a: 0 },
-    expect: { values: { '/a': 0 }, outputValue: { a: 0 },
-      diagnostics: { status: 'degraded', cause: 'budget',
-        exceededBudget: 'transition' } } }],
+  steps: [
+    { action: 'setValue', path: '', value: { a: 0 }, expect: {
+      values: { '/a': '0' }, outputValue: { a: '0' },
+      diagnostics: { status: 'stable' },
+    } },
+  ],
+} satisfies FormScenario;
+
+/** Selecting through a derived copy can exhaust the loop budget. */
+export const indirectFeedbackScenario = {
+  name: 'union.feedback-indirect-nonconvergent',
+  schema: {
+    ...directFeedbackScenario.schema,
+    properties: {
+      ...directFeedbackScenario.schema.properties,
+      copy: { type: ['string', 'boolean'], controls: { derived: '../a' } },
+    },
+    allOf: [
+      { controls: { active: './copy === "0"' }, properties: { a: { type: 'boolean' } } },
+      { controls: { active: './copy !== "0"' }, properties: { a: { type: 'string' } } },
+    ],
+  },
+  steps: [{ action: 'setValue', path: '', value: { a: 0 }, expect: {
+    values: { '/a': '0', '/copy': false }, outputValue: { a: '0', copy: false },
+    diagnostics: { status: 'degraded', cause: 'budget' },
+  } }],
 } satisfies FormScenario;

@@ -3,8 +3,8 @@ import { expect, it } from 'vitest';
 
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
 
-import { ValidationMode } from '../types/state';
-import { WriteOption } from '../types/value';
+import { ValidationMode } from '../foundations/types/state';
+import { WriteOption } from '../foundations/types/value';
 import { hasSameOrderedKeys } from './fixtures/hasSameOrderedKeys';
 import { reviewCallerSchema } from './fixtures/reviewCallerSchema';
 import { reviewCallerWrites } from './fixtures/reviewCallerWrites';
@@ -86,7 +86,9 @@ it('matches sequential caller histories across write pairs, activity and ancesto
                     host &&
                     (ancestorName === 'null' || ancestorName === 'scalar')
                   )
-                    expect(host.outputValue).toBe(ancestor);
+                    expect(host.outputValue).toBe(
+                      ancestor === null ? null : undefined,
+                    );
                 }
                 if (activity === 'retained' && ancestorName === 'object')
                   expect(root.inactiveValues.length).toBeGreaterThan(0);
@@ -111,7 +113,7 @@ it('matches sequential caller histories across write pairs, activity and ancesto
                   value: root.value,
                   retained: root.inactiveValues
                     .slice()
-                    .sort((a, b) => a.path.localeCompare(b.path)),
+                    .sort((left, right) => left.path.localeCompare(right.path)),
                 };
               };
               const expected = run(false);

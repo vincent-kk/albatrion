@@ -42,7 +42,6 @@ const expectResting = (...trees: Tree[]): void => {
       'chainErrors',
       'chainOccurrences',
       'enclosingChain',
-      'batchWrites',
       'chainRoot',
       'chainOrigin',
       'currentListener',
@@ -301,7 +300,7 @@ describe('adoption from a form callback or a nested chain', () => {
     expectResting(previous, next);
   });
 
-  it('an adoption inside nested onChange calls keeps the 25-call limit', () => {
+  it('an adoption inside nested onChange calls keeps the 32-call limit', () => {
     const reported: unknown[] = [];
     const previous = createTree(reported);
     const next = createTree(reported);
@@ -324,7 +323,7 @@ describe('adoption from a form callback or a nested chain', () => {
     } catch (error) {
       thrown = error;
     }
-    expect(calls).toBe(25);
+    expect(calls).toBe(32);
     expect(Reflect.get(Object(thrown), 'code')).toBe(
       FormErrorCode.FeedbackLimitExceeded,
     );
@@ -373,7 +372,7 @@ describe('two adoptions in a row', () => {
 });
 
 describe('adoption limits', () => {
-  it('a listener loop that moves to the new root keeps one 25-wave feedback budget', () => {
+  it('a listener loop that moves to the new root keeps one 32-wave feedback budget', () => {
     const previous = createTree();
     const next = createTree();
     let calls = 0;
@@ -403,7 +402,7 @@ describe('adoption limits', () => {
     expect(Reflect.get(Object(thrown), 'code')).toBe(
       FormErrorCode.FeedbackLimitExceeded,
     );
-    expect(calls).toBeLessThanOrEqual(26);
+    expect(calls).toBeLessThanOrEqual(33);
     expectResting(previous, next);
   });
 

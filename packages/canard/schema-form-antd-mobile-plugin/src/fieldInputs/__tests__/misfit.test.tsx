@@ -133,7 +133,9 @@ it.each([
     expect(invalid()).toBeNull();
     act(() => ref.current!.setValue(bad as never));
     expect(control()).not.toBeNull();
-    expect(ref.current!.getValue()).toEqual(bad);
+    expect(ref.current!.getValue()).toEqual(
+      jsonSchema.type === 'array' ? [] : undefined,
+    );
     expect(invalid()).not.toBeNull();
     act(() => ref.current!.setValue(good as never));
     expect(control()).not.toBeNull();
@@ -156,7 +158,7 @@ it.each([
     [1, 3],
   ],
 ] as MisfitCase[])(
-  '%s keeps the input and node value without marking the array parent',
+  '%s keeps an empty item position without marking the array parent',
   (_, definition, jsonSchema, bad) => {
     const ref = createRef<FormHandle>();
     const { container } = render(
@@ -170,7 +172,10 @@ it.each([
     );
     const slider = () => container.querySelector('.adm-slider');
     expect(slider()).not.toBeNull();
-    expect(ref.current!.getValue()).toEqual(bad);
+    expect(ref.current!.getValue()).toEqual([1, null]);
+    expect(container.querySelector(INVALID_CONTROL)).toBeNull();
+    act(() => ref.current!.setValue([1, 3]));
+    expect(ref.current!.getValue()).toEqual([1, 3]);
     expect(container.querySelector(INVALID_CONTROL)).toBeNull();
   },
 );
@@ -188,7 +193,7 @@ it.each([
     ['a'],
   ],
 ] as MisfitCase[])(
-  '%s shows the valid selection and keeps the node value without throwing',
+  '%s shows the valid selection with an empty item position',
   (_, definition, jsonSchema, bad) => {
     const ref = createRef<FormHandle>();
     const { container } = render(
@@ -204,11 +209,11 @@ it.each([
       'input[type="checkbox"]',
     );
     expect(inputs).toHaveLength(2);
-    expect(Array.from(inputs, (input) => input.checked)).toEqual([
-      true,
-      false,
-    ]);
-    expect(ref.current!.getValue()).toEqual(bad);
+    expect(Array.from(inputs, (input) => input.checked)).toEqual([true, false]);
+    expect(ref.current!.getValue()).toEqual(['a', null]);
+    expect(container.querySelector(INVALID_CONTROL)).toBeNull();
+    act(() => ref.current!.setValue(['a']));
+    expect(ref.current!.getValue()).toEqual(['a']);
     expect(container.querySelector(INVALID_CONTROL)).toBeNull();
   },
 );

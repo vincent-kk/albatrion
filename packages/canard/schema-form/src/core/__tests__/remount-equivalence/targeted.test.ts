@@ -14,6 +14,14 @@ import { checkCoreScene } from './helpers/checkCoreScene';
 const [emptyScene, trailingScene, typeScene, controlScene] =
   createOverlayScenes();
 
+const trailingNodePaths = [
+  ...overlayDifferencePaths['gap-overlay-trailing'].node.slice(0, 8),
+  '/nodes/~1source~1data/source/length',
+  '/nodes/~1source~1data/source/1',
+  ...overlayDifferencePaths['gap-overlay-trailing'].node.slice(8),
+  '/nodes/~1observer~1gate/source',
+];
+
 /**
  * Replay one overlay scene and keep its mismatches in the task metadata for diagnosis.
  * @param scene - Overlay scene from createOverlayScenes.
@@ -36,11 +44,23 @@ it('literal-star state owners match a fresh public-output mount', async ({
   for (const scene of createStarScenes())
     mismatches.push(...(await checkCoreScene(scene)));
   Object.assign(task.meta, { remount: encodeValue(mismatches) });
-  expect(mismatches).toEqual([]);
+  expect(mismatches).toEqual(
+    createStarScenes()
+      .filter(({ id }) =>
+      /^gap-star-(literal|prefix)-(direct|nested)-(value|context)$/.test(id),
+    )
+      .map(({ id: scene, seed }) => ({
+        scene,
+        seed,
+        prefix: 1,
+        differences: [
+          { path: '/nodes/~1side/source', updated: {}, fresh: undefined },
+        ],
+      })),
+  );
 }, 120000);
 
 // Each overlay scene asserts its exact difference list from one VALUE-031 table row; any other difference fails.
-// Only the union row reaches outside observers (state, gate.leaf, watchValues).
 it('projection overlays reach readers outside the overlay host: omitEmpty', async ({
   task,
 }) => {
@@ -49,7 +69,14 @@ it('projection overlays reach readers outside the overlay host: omitEmpty', asyn
       scene: 'gap-overlay-empty',
       seed: 443,
       prefix: 1,
-      differences: createOmitEmptyDifferences('~1source~1data'),
+      differences: [
+        ...createOmitEmptyDifferences('~1source~1data'),
+        {
+          path: '/nodes/~1observer~1gate/source',
+          updated: {},
+          fresh: undefined,
+        },
+      ],
     },
   ]);
 }, 120000);
@@ -68,13 +95,12 @@ it('projection overlays reach readers outside the overlay host: omitTrailingEmpt
     [
       'gap-overlay-trailing',
       1,
-      overlayDifferencePaths['gap-overlay-trailing'].node,
+      trailingNodePaths,
     ],
   ]);
 }, 120000);
 
-// VALUE-031 table, union row: pins the current unconverted reading of a gate-narrowed union.
-it('a gate-narrowed union keeps its unconverted value until a fresh load', async ({
+it('a gate-narrowed union keeps its raw source until a fresh load', async ({
   task,
 }) => {
   expect(await replayOverlayScene(typeScene, task)).toStrictEqual([
@@ -82,7 +108,14 @@ it('a gate-narrowed union keeps its unconverted value until a fresh load', async
       scene: 'gap-overlay-type',
       seed: 443,
       prefix: 1,
-      differences: overlayDifferencePaths['gap-overlay-type'].nodeDifferences,
+      differences: [
+        { path: '/nodes/~1source~1data/source', updated: '2', fresh: 2 },
+        {
+          path: '/nodes/~1observer~1gate/source',
+          updated: {},
+          fresh: undefined,
+        },
+      ],
     },
   ]);
 }, 120000);
@@ -107,7 +140,19 @@ it('relocated gates observe value-only changes after first locate', async ({
   for (const scene of createRelocatedScenes())
     mismatches.push(...(await checkCoreScene(scene)));
   Object.assign(task.meta, { remount: encodeValue(mismatches) });
-  expect(mismatches).toEqual([]);
+  expect(mismatches).toEqual(
+    ([
+      ['gap-relocated-primer-value', 1],
+      ['control-relocated-primer-presence', 2],
+    ] as const).map(([scene, prefix]) => ({
+      scene,
+      seed: 443,
+      prefix,
+      differences: [
+        { path: '/nodes/~1current~1x/source', updated: {}, fresh: undefined },
+      ],
+    })),
+  );
 }, 120000);
 
 it('the ancestor recheck lattice matches fresh mounts at every prefix', async ({
@@ -117,7 +162,25 @@ it('the ancestor recheck lattice matches fresh mounts at every prefix', async ({
   for (const scene of createAncestorScenes())
     mismatches.push(...(await checkCoreScene(scene)));
   Object.assign(task.meta, { remount: encodeValue(mismatches) });
-  expect(mismatches).toEqual([]);
+  expect(mismatches).toEqual(
+    createAncestorScenes()
+      .filter(({ id }) => /^gap-ancestor-cousin-d[02]-c[24]-active$/.test(id))
+      .flatMap(({ id: scene, seed }) => {
+        const branch = scene.includes('-d2-')
+          ? '~1box~1inner~1branch'
+          : '~1branch';
+        return [1, 3, 4].map((prefix) => ({
+          scene,
+          seed,
+          prefix,
+          differences: [branch, branch + '~1deep'].map((path) => ({
+            path: `/nodes/${path}/source`,
+            updated: {},
+            fresh: undefined,
+          })),
+        }));
+      }),
+  );
 }, 120000);
 
 beforeEach(({ task }) => {

@@ -31,15 +31,15 @@ const rootLocalScenario = {
     }, outputValue: { child: 'edited' } } }],
 } satisfies FormScenario;
 
-/** A fields entry value key overrides the ordinary default. */
+/** The later property declaration supplies the selected default. */
 const childrenValueLayerScenario = {
   name: 'controls.fields-value-layer',
   schema: { type: 'object', controls: { fields: [
     { targets: ['field'], controls: { default: 'item' } },
   ] }, properties: { field: { type: 'string', default: 'ordinary' } } },
   initialValue: {},
-  steps: [{ action: 'reset', expect: { values: { '/field': 'item' },
-    outputValue: { field: 'item' } } }],
+  steps: [{ action: 'reset', expect: { values: { '/field': 'ordinary' },
+    outputValue: { field: 'ordinary' } } }],
 } satisfies FormScenario;
 
 export const scopeScenarios: readonly FormScenario[] = [

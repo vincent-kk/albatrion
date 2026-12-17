@@ -189,7 +189,7 @@ describe('MessageChannelScheduler', () => {
       }
 
       // scheduleMacrotask latency (depends on the current environment)
-      const { scheduleMacrotask } = await import('../../scheduleMacrotask');
+      const { scheduleMacrotask } = await import('../../scheduleMacrotask/scheduleMacrotask');
       for (let i = 0; i < iterations; i++) {
         await new Promise<void>((resolve) => {
           const start = performance.now();

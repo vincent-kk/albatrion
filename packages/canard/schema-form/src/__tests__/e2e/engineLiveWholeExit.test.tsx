@@ -91,7 +91,7 @@ it.each([false, true])(
     root.batch(() => root.find('/source')!.setValue(true));
     expect(root.find('/o')).toBeNull();
     expect(root.inactiveValues).toEqual([
-      { path: '/o/y', value: nameLast ? 'latest' : 'y0' },
+      ...(nameLast ? [{ path: '/o/y', value: 'latest' }] : []),
       { path: '/o/z', value: 'mid' },
     ]);
   },

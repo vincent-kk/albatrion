@@ -29,9 +29,9 @@ it('covers the declared schema dimensions, public writes and independent pairs',
   ).toEqual([]);
   expect(
     requiredPairs.filter(
-      ([a, b]) =>
+      ([left, right]) =>
         !coverage.some(
-          (features) => features.includes(a) && features.includes(b),
+          (features) => features.includes(left) && features.includes(right),
         ),
     ),
   ).toEqual([]);
@@ -47,9 +47,9 @@ it('selects a deterministic screen sample that retains every required pair', () 
   const coverage = selected.map(inspectSceneFeatures);
   expect(
     requiredPairs.filter(
-      ([a, b]) =>
+      ([left, right]) =>
         !coverage.some(
-          (features) => features.includes(a) && features.includes(b),
+          (features) => features.includes(left) && features.includes(right),
         ),
     ),
   ).toEqual([]);

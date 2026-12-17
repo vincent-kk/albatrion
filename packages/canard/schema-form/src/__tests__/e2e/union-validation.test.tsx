@@ -126,7 +126,7 @@ describe('VALIDATE-010 / VALIDATE-036 split render disposition', () => {
     }
   });
 
-  it('LANDING-207 ungated recursive object variants report RECURSIVE_SHAPE_UNBOUNDED with fallback DOM', async () => {
+  it('LANDING-207 accepts ungated recursive object variants and renders the levels the schema admits', async () => {
     const schema: JSONSchema = {
       $defs: {
         node: {
@@ -140,11 +140,10 @@ describe('VALIDATE-010 / VALIDATE-036 split render disposition', () => {
     };
     const form = await renderForm(schema);
     try {
-      expect(form.errorRecords().map(({ code }) => code)).toContain(
-        'JSON_SCHEMA_ERROR.RECURSIVE_SHAPE_UNBOUNDED',
-      );
-      expect(form.container.textContent).toContain('Unable to load form.');
-      expect(form.renderedPaths()).toEqual([]);
+      expect(form.errorRecords().map(({ code }) => code)).toEqual([]);
+      expect(form.container.textContent).not.toContain('Unable to load form.');
+      // The reference admits the same levels: the repeated holder stays deferred until data or a gate demands it.
+      expect(form.renderedPaths()).toEqual(['', '/next', '/next/next']);
     } finally {
       form.unmount();
     }

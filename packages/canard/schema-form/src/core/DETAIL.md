@@ -6,7 +6,7 @@
 
 GOAL-008·031·088·REACT-001·CONTROLS-075. core는 런타임과 타입에서 React·app/plugin을 가져오지 않습니다. 렌더러의 표현 값은 불투명하게 전달하고 호스트가 전략·원자 판정 술어와 선택한 검증기를 주입합니다. 렌더 시점이나 등록소의 전역 상태가 같은 스키마의 실행 의미를 바꾸지 않게 하기 위한 경계입니다. presentation의 구체 형은 바인딩이 정의하며 전역 모듈 확장을 쓰지 않아 서로 다른 바인딩이 한 프로그램의 스키마 형을 덮어쓰지 않게 합니다.
 
-CONTROLS-076. 인라인 컴포넌트를 담은 스키마를 직렬화하는 장치를 제공하지 않습니다. 직렬화가 필요하면 작성 데이터와 입력 정의·맵의 결합을 바인딩에서 분리합니다. 검증 사본의 제거 규칙은 [validation](engine/validation/DETAIL.md), 렌더러·ref의 정체성 비교는 [schemaIdentity](../helpers/schemaIdentity/DETAIL.md)가 소유합니다. 직렬화로 참조 정체성을 복원할 수 있다고 약속하지 않습니다.
+CONTROLS-076. 인라인 컴포넌트를 담은 스키마를 직렬화하는 장치를 제공하지 않습니다. 직렬화가 필요하면 작성 데이터와 입력 정의·맵의 결합을 바인딩에서 분리합니다. 검증 사본의 제거 규칙은 [validation](engine/processes/validate/DETAIL.md), 렌더러·ref의 정체성 비교는 [schemaIdentity](../helpers/schemaIdentity/DETAIL.md)가 소유합니다. 직렬화로 참조 정체성을 복원할 수 있다고 약속하지 않습니다.
 
 ERROR-160. core는 렌더 중 쓰기를 감지하지 않습니다. React 렌더·이펙트 수명과 그 경고는 바인딩의 책임이며 동기 사슬 밖의 순환을 엔진 예산이 막는다고 보장하지 않습니다.
 
@@ -31,10 +31,6 @@ NODE-016·045·LANDING-067·083·084·087. core는 [engine](engine/DETAIL.md)과
 ### factory-single-path — 같은 생성 경계
 
 Form과 코어 시나리오는 같은 surface 생성·마운트 계약을 사용합니다. 종류별 런타임 상속이나 시험 전용 제품 생성 경로를 추가하지 않습니다.
-
-### observation-identity-portability — 수명 관측의 누락 검출
-
-실제 규칙 저장소 소실과 잘못된 occurrence 결속을 거부하고 올바른 retained 수명은 허용합니다. 관측 실패를 빈 graph나 경로 재추정으로 바꾸지 않습니다.
 
 ### scenario-runner — 실행기 소유와 사례의 정직한 집계
 

@@ -43,11 +43,13 @@ In StrictMode (development) React double-renders and may invoke the factory twic
 | Value read inside a timer, interval, or long-lived effect is stale    | `useReference(value)` → a ref updated every render                 |
 | Callback identity must never change, but must call the latest committed handler | `useHandle(fn)`                                                    |
 | Flat object prop defeats `React.memo`                                 | `useRestProperties(props)` — shallow comparison                    |
-| Nested object prop defeats `React.memo`                               | `useSnapshot(obj, omit?)` — deep comparison, optional key omission |
+| Nested object prop defeats `React.memo`                               | `useSnapshot` — deep comparison by default or a custom comparator   |
 
 `useSnapshotReference` exposes the last committed snapshot through `.current` for imperative callbacks. During an update render, `.current` still holds the previous commit. Use `useSnapshot` for values read during render.
 
-**`useSnapshot`'s `omit` set is captured on the first render and never re-read.** A dynamically computed omit list silently keeps using its initial value for the component's whole life, so keys omitted later still take part in the comparison. Pass a constant.
+Both snapshot hooks capture `omit` and `comparator` together when the first render that actually compares inputs commits. An identical reference skips comparison, and a suspended render leaves the policy unset if no comparison has committed. Later arguments are ignored. Leave a supplied `Set` unchanged and keep any values captured by the comparator stable for the component's lifetime.
+
+A pure comparator passed as the third argument returns `true` to keep the committed reference. It receives the original inputs and the optional omit keys as a `Set`, and decides how to apply those keys. A two-parameter comparator ignores the key set. The default `equals` from `@winglet/common-utils` compares class instances and unreadable built-ins by reference and terminates on cyclic graphs.
 
 **`useReference` writes to its ref during render**, not from an effect, so the current value is readable immediately — including by code that runs before the commit. It tracks the latest attempted render, so a discarded render can change it. Use `useHandle` when a callback must follow the committed UI.
 

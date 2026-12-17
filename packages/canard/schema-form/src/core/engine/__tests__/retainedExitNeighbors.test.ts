@@ -2,9 +2,9 @@ import { expect, it } from 'vitest';
 
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
 
-import type { AuthoredSchema } from '../types/jsonSchema';
-import { ValidationMode } from '../types/state';
-import { WriteOption } from '../types/value';
+import type { AuthoredSchema } from '../foundations/types/jsonSchema';
+import { ValidationMode } from '../foundations/types/state';
+import { WriteOption } from '../foundations/types/value';
 
 const schema: AuthoredSchema = {
   type: 'object',
@@ -52,7 +52,7 @@ it.each([null, 'scalar'])(
   (replacement) => {
     const root = createRoot();
     root.find('/o')!.setValue(replacement);
-    expect(root.find('/o')!.outputValue).toBe(replacement);
+    expect(root.find('/o')!.outputValue).toBe(undefined);
     root.setValue({ o: { y: 'later' } }, WriteOption.Merge);
     expect(root.find('/o')!.value).toEqual({ y: 'later' });
   },

@@ -2,4 +2,4 @@
 "@canard/schema-form": patch
 ---
 
-The packaged arrays knowledge file now states that saving `getValue()` and loading it again does not bring back what `omitTrailingEmpty` and `omitEmpty` left out of the output: trimmed trailing items do not return as rows, and a field whose `''` was dropped loads with `node.value` `undefined`, or with its `default` when it has one. Apart from such a default, the output itself is the same.
+The arrays guide explains which data saving and loading `getValue()` can lose. Items trimmed by `omitTrailingEmpty` are absent from the saved input. A field whose empty string was omitted can take its default on reload, as can a saved empty array position. Use the original input separately if you need values omitted by the form's output rules.

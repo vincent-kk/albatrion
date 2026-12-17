@@ -76,11 +76,11 @@ describe('derive — TEST-011 / TEST-023 shared screen runner', () => {
     await run('derive.parent-array-injection');
   });
 
-  it('LANDING-166 input-triggered injection preserves a null ancestor while updating its child', async () => {
-    await run('derive.injection-preserves-null-ancestor');
+  it('LANDING-166 input-triggered injection creates the object above its target', async () => {
+    await run('derive.injection-promotes-null-ancestor');
   });
 
-  it('LANDING-139 derived values below null update the DOM without promoting the parent', async () => {
+  it('LANDING-139 a derived child stays absent beneath its null parent', async () => {
     await run('derive.derived-preserves-null-ancestor');
   });
 });

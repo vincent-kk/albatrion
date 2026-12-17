@@ -24,8 +24,13 @@ it('marks a wrong-typed radio value until a valid value is written', () => {
     />,
   );
   expect(view.getByRole('group').getAttribute('aria-invalid')).toBe('true');
-  expect(ref.current!.getValue()).toEqual(value);
+  expect(view.queryByRole('radio', { checked: true })).toBeNull();
+  expect(ref.current!.getValue()).toEqual(undefined);
   act(() => ref.current!.setValue('M'));
   expect(view.getByRole('group').hasAttribute('aria-invalid')).toBe(false);
+  expect(view.getByRole('radio', { checked: true })).toHaveProperty(
+    'value',
+    'M',
+  );
   expect(ref.current!.getValue()).toBe('M');
 });

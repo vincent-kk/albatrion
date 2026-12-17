@@ -1,0 +1,37 @@
+---
+title: 'SnapshotComparator'
+sidebar_label: 'SnapshotComparator'
+---
+<!-- sync-winglet-docs:auto -->
+
+import WingletPlayground from '@site/src/components/WingletPlayground';
+
+# SnapshotComparator
+
+Decides whether to reuse a committed snapshot. Keep the comparison pure and
+its behavior stable after the first committed comparison.
+
+## Import
+
+```typescript
+import type { SnapshotComparator } from '@winglet/react-utils/hook';
+import type { SnapshotComparator } from '@winglet/react-utils';
+```
+
+## Signature
+
+```typescript
+export type SnapshotComparator<Input extends object | undefined> = (left: Input, right: Input, omit?: Set<keyof Input>) => boolean
+```
+
+## Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `left` | `-` | The last committed snapshot. |
+| `right` | `-` | The current render's input. |
+| `omit` | `-` | The keys supplied by the caller, if any. The comparator decides which keys to exclude and must leave the set unchanged. |
+
+## Returns
+
+`true` to reuse the committed snapshot or `false` to use the input.

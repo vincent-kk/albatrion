@@ -19,6 +19,7 @@ describe('FieldNode PR-2 surface', () => {
       'isBooleanNode',
       'isBranchNode',
       'isFieldNode',
+      'isFieldNodeDetached',
       'isNumberNode',
       'isObjectNode',
       'isStringNode',

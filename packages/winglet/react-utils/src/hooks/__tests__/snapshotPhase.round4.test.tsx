@@ -10,9 +10,9 @@ import * as React from 'react';
 import { act, render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import { useSnapshot } from '../useSnapshot';
-import { useSnapshotReference } from '../useSnapshotReference';
-import { useCommitEffect } from '../utils/useCommitEffect';
+import { useSnapshot } from '../useSnapshot/useSnapshot';
+import { useSnapshotReference } from '../useSnapshotReference/useSnapshotReference';
+import { useCommitEffect } from '../useCommitEffect/useCommitEffect';
 
 describe('round-4 snapshot commit phase', () => {
   it('publishes in useInsertionEffect before layout, including a child reader', async () => {

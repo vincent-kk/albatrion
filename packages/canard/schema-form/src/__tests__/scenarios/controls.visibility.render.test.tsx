@@ -210,7 +210,7 @@ describe('GAP-10 enum discriminator switches the visible field', () => {
     expect(form.exists('/releaseDate')).toBe(true);
 
     const paths = form.renderedPaths();
-    expect(paths.filter((p) => p === '/releaseDate')).toHaveLength(1);
+    expect(paths.filter((path) => path === '/releaseDate')).toHaveLength(1);
     expect(paths).not.toContain('/openingDate');
   });
 });

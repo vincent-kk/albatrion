@@ -38,6 +38,93 @@ function readCompilerOptions(): ts.CompilerOptions {
   return { ...parsed.options, noEmit: true };
 }
 
+/** Closing bracket for each opening bracket the type printer emits. */
+const CLOSING: Readonly<Record<string, string>> = {
+  '(': ')',
+  '[': ']',
+  '{': '}',
+  '<': '>',
+};
+
+/**
+ * Rewrites printed type text so that the members of every union appear in sorted order.
+ * TypeScript prints union members in type creation order, which changes when unrelated code creates a member type first.
+ * String literal types are kept whole, so a ` | ` inside one never splits a member.
+ * @param text - Type text from `typeToString`, with balanced brackets.
+ * @returns The same type text whose union members, at every nesting level, are sorted.
+ */
+function sortUnionMembers(text: string): string {
+  let index = 0;
+  const readLevel = (close: string | undefined): string => {
+    let output = '';
+    let members: string[] = [];
+    let member = '';
+    const flush = () => {
+      members.push(member);
+      const leading = members[0].match(/^\s*/)?.[0] ?? '';
+      const trailing = member.match(/\s*$/)?.[0] ?? '';
+      output +=
+        members.length === 1
+          ? member
+          : leading +
+            members
+              .map((value) => value.trim())
+              .sort()
+              .join(' | ') +
+            trailing;
+      members = [];
+      member = '';
+    };
+    while (index < text.length) {
+      if (text.startsWith('=>', index)) {
+        flush();
+        output += '=>';
+        index += 2;
+        continue;
+      }
+      const character = text[index];
+      if (character === '"' || character === "'" || character === '`') {
+        member += character;
+        index += 1;
+        while (index < text.length && text[index] !== character) {
+          if (text[index] === '\\' && index + 1 < text.length) {
+            member += text[index];
+            index += 1;
+          }
+          member += text[index];
+          index += 1;
+        }
+        if (index < text.length) {
+          member += character;
+          index += 1;
+        }
+        continue;
+      }
+      if (character === close) break;
+      const closing = CLOSING[character];
+      if (closing) {
+        index += 1;
+        member += character + readLevel(closing) + closing;
+        index += 1;
+      } else if (text.startsWith(' | ', index)) {
+        members.push(member);
+        member = '';
+        index += 3;
+      } else if (character === ';' || character === ',' || character === ':') {
+        flush();
+        output += character;
+        index += 1;
+      } else {
+        member += character;
+        index += 1;
+      }
+    }
+    flush();
+    return output;
+  };
+  return readLevel(undefined);
+}
+
 /**
  * Describes a root export using its resolved symbol and path-independent type text.
  * @param exported - Symbol enumerated from the package entry module.
@@ -67,7 +154,7 @@ function describeExport(
     undefined,
     ts.TypeFormatFlags.NoTruncation,
   );
-  return `${exported.getName()}\t${kind}\t${typeText}`;
+  return `${exported.getName()}\t${kind}\t${sortUnionMembers(typeText)}`;
 }
 
 it('preserves the 101-name package public surface', () => {
@@ -84,6 +171,23 @@ it('preserves the 101-name package public surface', () => {
     .sort();
   expect(lines).toHaveLength(101);
   expect(lines.join('\n')).toMatchSnapshot();
+}, 60000);
+
+it('keeps a string literal type whole when ordering union members', () => {
+  expect(sortUnionMembers('number | "alpha | omega"')).not.toBe(
+    sortUnionMembers('"alpha | number | omega"'),
+  );
+  expect(sortUnionMembers('"alpha | number | omega"')).toBe(
+    '"alpha | number | omega"',
+  );
+  expect(sortUnionMembers('b | a')).toBe(sortUnionMembers('a | b'));
+  expect(sortUnionMembers("'it\\'s | x' | a")).toBe(
+    sortUnionMembers("a | 'it\\'s | x'"),
+  );
+  expect(sortUnionMembers("'it\\'s | x' | a")).toContain("'it\\'s | x'");
+  expect(sortUnionMembers('{ k: "x | y" | number; }')).toBe(
+    sortUnionMembers('{ k: number | "x | y"; }'),
+  );
 }, 60000);
 
 it('SURFACE-063 adds rebuild with the reset option contract to FormHandle', () => {

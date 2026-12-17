@@ -6,19 +6,25 @@ import { dirname, resolve } from 'path';
 import { defineConfig } from 'vitest/config';
 
 import { bundleTests, renderTests } from './vitest.projectFiles';
+import { selectTestGroup } from './vitest.testGroups';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
-/** Shadow setup contracts and stored full-visitation histories run only in the vitest.verify.config.ts projects. */
-const verifyOnlyTests = [
-  'src/core/engine/settle/__tests__/settle.derive-shadow-setup.test.ts',
-  'src/core/engine/settle/__tests__/settle.gate-selection-preparation-invariants.test.ts',
-  'src/core/engine/settle/__tests__/settle.gate-table-characterization.test.ts',
-  'src/core/engine/settle/__tests__/settle.gate-table-key-order.test.ts',
-  'src/core/engine/settle/__tests__/settle.gate-table-wheel-characterization.test.ts',
-];
-
 const resolvePackage = createRequire(import.meta.url).resolve;
+
+/**
+ * Set up in the unit and render projects when SCHEMA_FORM_FIELD_COUNT_LOG names a file: records the
+ * largest field count of each test file and test (see the file's head).
+ */
+const SETTLEMENT_OBSERVER_SETUP =
+  'src/core/engine/processes/calculate/__tests__/fixtures/engineObservers.ts';
+
+const FIELD_COUNT_SETUP =
+  'src/core/engine/__tests__/field-count/installFieldCount.ts';
+
+/** The test group the package.json test:<group> scripts select; unset runs every group. */
+const TEST_GROUP = process.env.SCHEMA_FORM_TEST_GROUP;
+
 const react18Aliases = [
   'react/jsx-runtime',
   'react/jsx-dev-runtime',
@@ -46,32 +52,37 @@ export default defineConfig({
   },
   test: {
     globals: true,
+    setupFiles: ['./vitest.groupTimeout.setup.ts'],
     projects: [
       {
         extends: true,
         test: {
           name: 'unit',
-          setupFiles: [
-            'src/core/engine/settle/__tests__/setupShippedGateEvaluation.ts',
-          ],
           environment: 'node',
-          include: [
-            'src/**/*.{spec,test}.ts',
-            'stories/components/panels/utils/__tests__/*.test.ts',
+          ...selectTestGroup(TEST_GROUP, {
+            include: [
+              'src/**/*.{spec,test}.ts',
+              'stories/components/panels/utils/__tests__/*.test.ts',
+            ],
+            exclude: [...renderTests, ...bundleTests],
+          }),
+          setupFiles: [
+            SETTLEMENT_OBSERVER_SETUP,
+            ...(process.env.SCHEMA_FORM_FIELD_COUNT_LOG ? [FIELD_COUNT_SETUP] : []),
           ],
-          exclude: [...renderTests, ...verifyOnlyTests, ...bundleTests],
         },
       },
       {
         extends: true,
         test: {
           name: 'render',
-          setupFiles: [
-            'src/core/engine/settle/__tests__/setupShippedGateEvaluation.ts',
-          ],
           environment: 'jsdom',
-          include: renderTests,
+          ...selectTestGroup(TEST_GROUP, { include: renderTests }),
           provide: { reactMajor: '19' },
+          setupFiles: [
+            SETTLEMENT_OBSERVER_SETUP,
+            ...(process.env.SCHEMA_FORM_FIELD_COUNT_LOG ? [FIELD_COUNT_SETUP] : []),
+          ],
         },
       },
       {
@@ -104,11 +115,8 @@ export default defineConfig({
         },
         test: {
           name: 'react18',
-          setupFiles: [
-            'src/core/engine/settle/__tests__/setupShippedGateEvaluation.ts',
-          ],
           environment: 'jsdom',
-          include: renderTests,
+          ...selectTestGroup(TEST_GROUP, { include: renderTests }),
           provide: { reactMajor: '18' },
           server: {
             deps: {
@@ -148,29 +156,36 @@ export default defineConfig({
         test: {
           name: 'production',
           environment: 'jsdom',
-          include: [
-            'src/core/engine/blueprint/**/__tests__/*.owned-inline*.test.{ts,tsx}',
-            ...bundleTests,
-          ],
+          ...selectTestGroup(TEST_GROUP, {
+            include: [
+              'src/core/engine/processes/compile/**/__tests__/*.owned-inline*.test.{ts,tsx}',
+              ...bundleTests,
+            ],
+          }),
           provide: { reactMajor: '19' },
         },
       },
-      {
-        extends: true,
-        plugins: [
-          storybookTest({ configDir: resolve(__dirname, '.storybook') }),
-        ],
-        test: {
-          name: 'storybook',
-          browser: {
-            enabled: true,
-            headless: true,
-            provider: playwright(),
-            instances: [{ browser: 'chromium' }],
-          },
-          setupFiles: ['.storybook/vitest.setup.ts'],
-        },
-      },
+      // Stories are behavior tests: a named group leaves the storybook project out.
+      ...(TEST_GROUP && TEST_GROUP !== 'behavior'
+        ? []
+        : [
+            {
+              extends: true,
+              plugins: [
+                storybookTest({ configDir: resolve(__dirname, '.storybook') }),
+              ],
+              test: {
+                name: 'storybook',
+                browser: {
+                  enabled: true,
+                  headless: true,
+                  provider: playwright(),
+                  instances: [{ browser: 'chromium' }],
+                },
+                setupFiles: ['.storybook/vitest.setup.ts'],
+              },
+            },
+          ]),
     ],
     coverage: {
       reporter: ['text', 'json', 'html'],

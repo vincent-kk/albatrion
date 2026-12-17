@@ -92,6 +92,8 @@ Use the supplied `Input` in a custom renderer when you need input-write interact
 
 `FieldInputProps` supplies `jsonSchema`, `node`, `type`, `schemaType`, `misfit`, `name`, `path`, `inputId`, `labelId`, `getInputId`, the optional `focusRef`, `nullable`, `required`, `readOnly`, `disabled`, `watchValues`, `defaultValue`, `value`, `onChange`, `onFileAttach`, `ChildFields`, `context`, and presentation props. `name` is the leaf name and `path` the data pointer; put `inputId` on the focusable control ([control identifiers](#control-identifiers-and-author-responsibility)). Empty input publishes undefined; null is published only deliberately. Honor resolved input locks and [accessible naming](./schema-reference#accessibility).
 
+The `value` prop is the [field's current reading](./core-concepts#shape-value-validation). A non-string editor that accepts text should keep its draft in the input and call `onChange` with an accepted value or `undefined`. For example, a numeric editor can keep `1.` and `-` in its text while emitting numbers or an explicit clear. Read `misfit` on every render. The form delivers changes to that prop even if `value` is unchanged, so a memoized input must compare it independently.
+
 The node prop is required in both FieldInputProps and FieldRendererProps.
 
 `ChildFields` contains components with key/path/field metadata; use `FieldInputProps['ChildFields'][number]` when you need their type. `ChildFieldProps` allows per-child overrides including `FieldRenderer`. A FieldInput does not receive a built-in `FieldRenderer` prop; choose the renderer on Form, Form.Field, or child components instead.
@@ -149,7 +151,7 @@ const hybridSchema: JSONSchema = {
 };
 ```
 
-The overridden child callback receives the evaluated value, never an updater function. Store `input` directly; the parent's own `onChange` can still receive an updater. An inline `presentation.FieldInput` makes an object or array terminal unless its schema sets `options.terminal: false`.
+The overridden child callback receives the evaluated value, never an updater function. Store `input` directly; the parent's own `onChange` can still receive an updater. For an inline `presentation.FieldInput` that renders children, set `options.terminal: false` on the same declaration.
 
 If the parent commits synchronously and the child's final value is exactly what it emitted, the typing child's DOM and focus are preserved. Primitive values compare by value; objects and arrays must retain the same reference. Sibling children use the current parent callback.
 
@@ -188,7 +190,7 @@ export function Application() {
 
 ## Node values, state, and array operations {#nodes}
 
-Read node identity/tree through `type`, `strategy`, `schemaType`, `jsonSchema`, `path`, `name`, `escapedName`, `depth`, `rootNode`, `parentNode`, and `children`. Terminals have null children. `value` is the interpreted value; `outputValue` is emitted JSON; `source`, `extras`, and `inactiveValues` describe retained input. `isRequired`, `isNullable`, `isActive`, `isVisible`, `isPresent`, `isReadOnly`, `isDisabled`, `isMisfit`, `misfits`, `watchValues`, `context`, and `diagnostics` describe the current node. `isPresent` means active and visible, independent of disabled state.
+Read node identity/tree through `type`, `strategy`, `schemaType`, `jsonSchema`, `path`, `name`, `escapedName`, `depth`, `rootNode`, `parentNode`, and `children`. Terminals have null children. `value` is the [current field reading](./core-concepts#shape-value-validation), and `outputValue` applies the output rules. `source`, `extras`, and `inactiveValues` describe retained data. `isRequired`, `isNullable`, `isActive`, `isVisible`, `isPresent`, `isReadOnly`, `isDisabled`, `isMisfit`, `misfits`, `watchValues`, `context`, and `diagnostics` describe the current node. `isPresent` means active and visible, independent of disabled state.
 
 The root's parentNode is null. A missing `find()` result is null; `findNodes()` returns [] when nothing matches.
 
@@ -241,6 +243,8 @@ While the form is hidden, React detaches its ref, so `formRef.current` is null. 
 | `@`          | Context expression token, not a queryable node; find returns null / findNodes returns [] |
 
 In controls, `@.prop` and optional chaining read the live form context. A branch expression's `./` addresses host children; an ordinary node expression uses `../` to reach siblings through its parent. Calculate depth from the expression's origin. Text inside string literals, comments and regular expression literals is not read as a path; in a template literal only `${…}` placeholders are code. Only whitespace and a parenthesis always end a path, and most other characters written directly after it are read as part of it: `../items.length`, `../list[0]` and `../count>5` each read a property of that literal name and yield `undefined`. Put a space after the path, or parenthesize it before a property access, an index or a call: `(../items)?.length`, `(../list)[0]`, `(../limits)[(../tier)]`; an array item is also a path, `../items/1`. A comma written directly after a path is read as part of it, and a slash written directly after a closing parenthesis and before a name or a number starts an absolute path: `Math.max(../a, ../b)` and `(../price)/100` fail to compile, and `Math.max(../a,../b)` reads the single path `../a,../b` without an error. Leave a space on both sides of a comma or a division slash: `Math.max(../a , ../b)`, `(../price) / 100`. A regular expression literal that also reads as an absolute path is read as that path, so `/foo/.test(../name)` reads the path `/foo/.test`; write `new RegExp('foo').test(../name)` instead. Prefer block comments: a line comment at the end of a boolean control fails to compile, and one at the start of a `derived` expression makes it return `undefined`.
+
+Conditions, formulas and watches read paths in the published output. Use `undefined` checks for omitted paths and remember that a surviving array position can publish a placeholder. A condition deciding a field's type reads that live field's stored value when it references the field directly. The same reference reads the output when the condition is applied to another field.
 
 Segments exactly `*`, `..`, `.`, or `@` are operators first. Escape literal names as `%2A`, `%2E%2E`, `%2E`, `%40`. Other percent text remains literal; other segments decode only `~1` and `~0`. A leading `#` alone is the fragment prefix; internal `#` is an ordinary name. The literal property names `%2A`, `%2E`, `%2E%2E`, `%40` themselves cannot round-trip and are rejected with ReservedPropertyName.
 

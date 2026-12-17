@@ -1,0 +1,96 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`static middle remove and insert through the splice path match the general path > alternates splices with push, a leaf edit and a reset 1`] = `
+{
+  "digest": {
+    "length": 87731,
+    "sha256": "b8bfdcbdb26dab5d55d66d22cac6877164aae0d57f598a59450cc730aa78b387",
+  },
+  "probes": {
+    "counts": {
+      "history": 6,
+      "reference": 2,
+    },
+    "final": "[{"name":"z","fill":7},{"name":"a","fill":7},{"name":"b","fill":7},{"name":"c","fill":7}]",
+    "first": {
+      "reference": "{"compared":7,"outside":"[undefined]"}",
+    },
+  },
+}
+`;
+
+exports[`static middle remove and insert through the splice path match the general path > inserts number items, undefined and -0 at 0, 1, N/2 and N-2, leaves N to push, and declines after a misfit NaN 1`] = `
+{
+  "digest": {
+    "length": 37839,
+    "sha256": "e10687b7bf1a414cf3c0ce12878d57fe5116d0d5376dc26b800f6a0d06861f0d",
+  },
+  "probes": {
+    "counts": {
+      "history": 7,
+      "reference": 2,
+    },
+    "final": "[0,1,null,null,1,"[-0]",2,5,3,4,9]",
+    "first": {
+      "reference": "{"compared":8,"outside":"[undefined]"}",
+    },
+  },
+}
+`;
+
+exports[`static middle remove and insert through the splice path match the general path > keeps the removed node detached with frozen reads and ignores its later write 1`] = `
+{
+  "digest": {
+    "length": 31719,
+    "sha256": "99e6fdd3bee1145f1c18721c44cd3b837a743345584f82bf677a0943e58128d4",
+  },
+  "probes": {
+    "counts": {
+      "history": 5,
+      "reference": 2,
+    },
+    "final": "[{"name":"z","fill":7},{"name":"a","fill":7}]",
+    "first": {
+      "reference": "{"compared":4,"outside":"[undefined]"}",
+    },
+  },
+}
+`;
+
+exports[`static middle remove and insert through the splice path match the general path > moves nested object items with their descendants and fills an inserted item default 1`] = `
+{
+  "digest": {
+    "length": 163988,
+    "sha256": "b793d707048aee5a5baeb284d479fbd1de80c90b7b7e0d3c95fec184b10699d8",
+  },
+  "probes": {
+    "counts": {
+      "history": 6,
+      "reference": 2,
+    },
+    "final": "[{"name":"n0","fill":7,"nested":[0,1],"inner":{"deep":"d0"}},{"name":"n2","fill":7,"nested":[2,3],"inner":{"deep":"d2"}},{"fill":7},{"name":"n3","fill":7,"neste… (276 characters)",
+    "first": {
+      "reference": "{"compared":7,"outside":"[undefined]"}",
+    },
+  },
+}
+`;
+
+exports[`static middle remove and insert through the splice path match the general path > removes number items at 0, 1, N/2 and N-2, then leaves N-1 to pop 1`] = `
+{
+  "digest": {
+    "length": 25014,
+    "sha256": "d0f06743c287ac643216c1970bf7128423f84b0a7b90ebb8520a0e7847c6824e",
+  },
+  "probes": {
+    "counts": {
+      "history": 5,
+      "reference": 2,
+    },
+    "final": "[1,3,4,5,7]",
+    "first": {
+      "reference": "{"compared":6,"outside":"[undefined]"}",
+    },
+  },
+}
+`;

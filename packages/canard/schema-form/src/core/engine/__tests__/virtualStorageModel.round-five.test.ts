@@ -2,8 +2,8 @@ import { expect, it } from 'vitest';
 
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
 
-import { ValidationMode } from '../types/state';
-import { WriteOption } from '../types/value';
+import { ValidationMode } from '../foundations/types/state';
+import { WriteOption } from '../foundations/types/value';
 import { createSeedSampler } from './fixtures/createSeedSampler';
 
 /*
@@ -13,7 +13,7 @@ import { createSeedSampler } from './fixtures/createSeedSampler';
  * The test fails unless all 22 operations and the actual group arities from zero to six are reached.
  */
 const SEED_CLASSES = [0, 1, 2, 3, 4, 5].flatMap((count) =>
-  [false, true].map((yOn) => `${count}:${yOn}`),
+  [false, true].map((isConstituentGateOn) => `${count}:${isConstituentGateOn}`),
 );
 
 const sampler = createSeedSampler(3000, SEED_CLASSES, 50);
@@ -43,7 +43,7 @@ it(`virtual operations follow the reference model in sequential and batched hist
       random(2) === 1 ? { x: 'x0', y: 'y0' } : { x: 'x0' };
     const initialYOn = random(2) === 1;
     if (!sampler.accept(`${count}:${initialYOn}`)) continue;
-    let yOn = initialYOn;
+    let isConstituentGateOn = initialYOn;
     let groupOn = true;
     let source: string | undefined;
     const fields = [...names, 'object'];
@@ -220,7 +220,7 @@ it(`virtual operations follow the reference model in sequential and batched hist
             root.find('/source')!.setValue(encodeTuple(step, tuple));
           else if (operation === 20)
             root.find('/object/y')?.setValue(`y${step}`);
-          else if (operation === 21) root.find('/yOn')!.setValue(!yOn);
+          else if (operation === 21) root.find('/yOn')!.setValue(!isConstituentGateOn);
           else if (group) expect(group.outputValue).toBeUndefined();
         };
         if (mode)
@@ -260,18 +260,18 @@ it(`virtual operations follow the reference model in sequential and batched hist
       } else if (operation === 16) directObject.setValue(undefined);
       else if (operation === 17) direct.resetSubtree();
       else if (operation === 20) direct.find('/object/y')?.setValue(`y${step}`);
-      else if (operation === 21) direct.find('/yOn')!.setValue(!yOn);
+      else if (operation === 21) direct.find('/yOn')!.setValue(!isConstituentGateOn);
       if (operation === 17) {
-        yOn = initialYOn;
+        isConstituentGateOn = initialYOn;
         groupOn = true;
         source = undefined;
       } else if (operation === 19) source = encodeTuple(step, tuple);
       else if (operation === 18) groupOn = !groupOn;
-      else if (operation === 21) yOn = !yOn;
+      else if (operation === 21) isConstituentGateOn = !isConstituentGateOn;
       if (operation === 0 && count) active[index] = nextActive;
       else if (operation === 1 || operation === 7 || operation === 19) {
         for (let slot = 0; slot < count; slot++)
-          if (active[slot] || slots[slot] !== undefined)
+          if (slots[slot] !== undefined || (operation !== 19 && active[slot]))
             stored[slot] = slots[slot];
       } else if (operation === 2) stored.splice(0, stored.length, ...initial);
       else if (operation === 5 && count) active[index] = false;
@@ -287,7 +287,7 @@ it(`virtual operations follow the reference model in sequential and batched hist
       const expected: Record<string, unknown> = {
         outside: true,
         groupOn,
-        yOn,
+        yOn: isConstituentGateOn,
         object: direct.value?.object,
       };
       if (expected.object === undefined) delete expected.object;

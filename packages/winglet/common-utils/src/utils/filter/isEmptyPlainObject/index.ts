@@ -1,0 +1,1 @@
+export { isEmptyPlainObject } from './isEmptyPlainObject';

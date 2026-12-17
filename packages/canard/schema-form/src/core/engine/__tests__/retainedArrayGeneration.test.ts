@@ -2,8 +2,8 @@ import { expect, it } from 'vitest';
 
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
 
-import { ValidationMode } from '../types/state';
-import { WriteOption } from '../types/value';
+import { ValidationMode } from '../foundations/types/state';
+import { WriteOption } from '../foundations/types/value';
 
 it('does not bring a retired candidate into a newly grown array position', () => {
   const root = nodeFromJSONSchema({
@@ -54,7 +54,7 @@ it('does not bring a retired candidate into a newly grown array position', () =>
   const old = root.find('/o/list/0')!;
   root.find('/kind')!.setValue('text');
   root.find('/kind')!.setValue('number');
-  expect(root.find('/o/list/0')!.value).toBe(7);
+  expect(root.find('/o/list/0')!.value).toBeUndefined();
   root.find('/kind')!.setValue('text');
   root.find('/start')!.setValue(true);
   expect(root.inactiveValues).toContainEqual({
@@ -66,6 +66,7 @@ it('does not bring a retired candidate into a newly grown array position', () =>
     value: 7,
   });
   root.setValue({ on: true, kind: 'number' }, WriteOption.Merge);
-  expect(root.find('/o/list/0')!.value).toBeUndefined();
+  expect(root.find('/o/list/0')!.source).toBe('latest');
+  expect(root.find('/o/list/0')!.value).toBe(undefined);
   expect(old.value).toBe(7);
 });

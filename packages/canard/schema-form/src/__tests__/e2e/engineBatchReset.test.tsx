@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest';
 
-import { isArrayNode } from '../../index';
+import { FormWarningCode, isArrayNode } from '../../index';
 import { SetValueOption } from '../../index';
 import { mountEngineForm } from './fixtures/mountEngineForm';
 
@@ -78,7 +78,7 @@ it('refuses a subtree reset whose earlier writes make the field inactive and kee
     const settled = {
       value: root.value,
       retained: root.inactiveValues,
-      errors: onError.mock.calls.length,
+      codes: onError.mock.calls.map(([record]) => record.code),
     };
     root.find('/on')!.setValue(true);
     return { ...settled, reactivated: root.value };
@@ -86,7 +86,7 @@ it('refuses a subtree reset whose earlier writes make the field inactive and kee
   expect(run(true)).toEqual({
     value: { on: false },
     retained: [{ path: '/o/x', value: 'inside' }],
-    errors: 0,
+    codes: [FormWarningCode.DetachedNodeWrite],
     reactivated: { on: true, o: { x: 'inside' } },
   });
   expect(run(true)).toEqual(run(false));
@@ -114,13 +114,13 @@ it('refuses a subtree reset whose earlier writes remove the array item', () => {
     return {
       value: root.value,
       isActive: item.isActive,
-      errors: onError.mock.calls.length,
+      codes: onError.mock.calls.map(([record]) => record.code),
     };
   };
   expect(run(true)).toEqual({
     value: { list: ['a'] },
     isActive: false,
-    errors: 0,
+    codes: [FormWarningCode.DetachedNodeWrite],
   });
   expect(run(true)).toEqual(run(false));
 });

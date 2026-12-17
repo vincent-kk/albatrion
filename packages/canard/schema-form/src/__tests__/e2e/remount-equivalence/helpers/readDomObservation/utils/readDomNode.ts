@@ -32,7 +32,7 @@ export function readDomNode(node: Node, ids: readonly string[]): unknown {
         )
         .join(' '),
     ])
-    .sort(([a], [b]) => a.localeCompare(b));
+    .sort(([left], [right]) => left.localeCompare(right));
   const live =
     node instanceof HTMLInputElement
       ? {

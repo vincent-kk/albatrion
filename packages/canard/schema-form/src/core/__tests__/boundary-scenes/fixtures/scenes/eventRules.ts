@@ -1,6 +1,6 @@
 import { ABSENT, type BoundaryScene } from '../types';
 
-/** Event rules: `injectTo` and `unsetValue` evaluated on a state the settlement does not end in. */
+/** Event rules: injections and conditional clears evaluated on a state the settlement does not end in. */
 export const eventRuleScenes: readonly BoundaryScene[] = [
   {
     id: 'event-rules/same-value-reset-fires-once',
@@ -38,17 +38,8 @@ export const eventRuleScenes: readonly BoundaryScene[] = [
     steps: [{ reset: '/other' }],
     probes: ['log', 'value /mark', 'refresh /osum'],
     modes: ['sequential'],
-    state: 'known',
+    state: 'expected',
     expected: { log: [2], 'value /mark': undefined, 'refresh /osum': false },
-    difference:
-      'the reset to the same value fires the rule again with the raw string before the typed value',
-    known: {
-      sequential: {
-        log: ['2', 2],
-        'value /mark': 'saw-string',
-        'refresh /osum': true,
-      },
-    },
   },
   {
     id: 'event-rules/inject-from-a-middle-pass-node',
@@ -73,27 +64,21 @@ export const eventRuleScenes: readonly BoundaryScene[] = [
     steps: [{ set: '/a', value: 1 }],
     probes: ['value /x', 'value /log'],
     modes: ['sequential', 'fresh'],
-    state: 'known',
+    state: 'expected',
     expected: { 'value /x': ABSENT, 'value /log': undefined },
-    difference:
-      'x fires its injectTo although it exists only in a middle pass of the settlement',
-    known: {
-      sequential: { 'value /x': ABSENT, 'value /log': 'x-was-here' },
-      fresh: { 'value /x': ABSENT, 'value /log': 'x-was-here' },
-    },
   },
   {
     id: 'event-rules/unset-on-stale-derived',
     origin:
-      'critique A2: an unsetValue fires on the stale value of a derived field',
+      'A conditional clear reads another field after its formula is solved',
     schema: {
       type: 'object',
       properties: {
         a: { type: 'number' },
         d: { type: 'number', controls: { derived: '0 - ../a' } },
         keep: {
-          type: 'string',
-          controls: { unsetValue: '../a > 0 && ../d > 0' },
+          type: ['string', 'null'],
+          controls: { derived: '../a > 0 && ../d > 0 ? null : undefined' },
         },
       },
     },
@@ -101,13 +86,8 @@ export const eventRuleScenes: readonly BoundaryScene[] = [
     steps: [{ set: '/a', value: 1 }],
     probes: ['value /d', 'value /keep'],
     modes: ['sequential', 'fresh'],
-    state: 'known',
+    state: 'expected',
     expected: { 'value /d': -1, 'value /keep': 'saved' },
-    difference: 'the unsetValue fires on the stale value of d and clears keep',
-    known: {
-      sequential: { 'value /d': -1, 'value /keep': undefined },
-      fresh: { 'value /d': -1, 'value /keep': undefined },
-    },
   },
   {
     id: 'event-rules/inject-from-a-revived-node',
@@ -138,27 +118,22 @@ export const eventRuleScenes: readonly BoundaryScene[] = [
     ],
     probes: ['value /x', 'value /log', 'log'],
     modes: ['sequential'],
-    state: 'known',
+    state: 'expected',
     expected: { 'value /x': 'v', 'value /log': '', log: [] },
-    difference:
-      'x leaves and returns within one settlement and fires its injectTo as a new node',
-    known: {
-      sequential: { 'value /x': 'v', 'value /log': 'fired:v', log: ['v'] },
-    },
   },
   {
     id: 'event-rules/inject-source-cleared-in-same-settlement',
     origin:
-      'settlement evaluation E2a: an unsetValue clears the source of an injectTo in the same settlement',
+      'An injection reads a source cleared by a formula in the same operation',
     schema: {
       type: 'object',
       properties: {
         s: {
-          type: 'string',
+          type: ['string', 'null'],
           controls: {
-            unsetValue: '../s === "bad"',
+            derived: '../s === "bad" || ../s === null ? null : undefined',
             injectTo: (value: unknown) => ({
-              '../mirror': value === undefined ? 'none' : value,
+              '../mirror': value == null ? 'none' : value,
             }),
           },
         },
@@ -170,6 +145,6 @@ export const eventRuleScenes: readonly BoundaryScene[] = [
     probes: ['value /s', 'value /mirror'],
     modes: ['sequential', 'fresh'],
     state: 'expected',
-    expected: { 'value /s': undefined, 'value /mirror': 'none' },
+    expected: { 'value /s': null, 'value /mirror': 'none' },
   },
 ];

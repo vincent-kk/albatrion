@@ -1,4 +1,4 @@
-// Imported by vite.config.ts and vitest.verify.config.ts; these globs decide which Vitest project runs a test file.
+// Imported by vite.config.ts; these globs decide which Vitest project runs a test file.
 
 /** DOM-backed product tests run in the render projects. */
 export const renderTests = [

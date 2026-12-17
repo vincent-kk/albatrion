@@ -1,0 +1,57 @@
+import {
+  DECLARATION_CONTEXT_CONJUNCTION,
+  DECLARATION_CONTEXT_DECLARATION,
+  DECLARATION_SCOPE_FRAGMENT,
+} from '@/schema-form/core/engine/foundations/constants/declaration';
+
+import type { AnalysisContext } from '../../../types/analysis';
+import type { PropertyDeclaration } from '../../../../../structures/blueprint';
+import { recordStrategyVote } from '../nodeTypes/recordStrategyVote';
+import type { resolveNodeTypes } from '../nodeTypes/resolveNodeTypes';
+
+/**
+ * Take one kind's contributions into its template, recording what each says about the node's strategy.
+ * @param context - Construction state that records the votes
+ * @param group - Contributions sharing the template's kinds
+ * @param isLeaf - Whether the template binds no children, so a union branch's declaration only validates it
+ * @returns The template's declarations, frozen in development, and those of them that always apply or are gated
+ */
+export const ownDeclarations = (
+  context: AnalysisContext,
+  group: ReturnType<typeof resolveNodeTypes>[number],
+  isLeaf: boolean,
+): {
+  ownedDeclarations: PropertyDeclaration[];
+  conjunctions: PropertyDeclaration[];
+} => {
+  const ownedDeclarations = new Array<PropertyDeclaration>(
+    group.declarations.length,
+  );
+  const conjunctions: PropertyDeclaration[] = [];
+  for (let item = 0; item < group.declarations.length; item++) {
+    const declaration = group.declarations[item];
+    recordStrategyVote(context, declaration, group.allowed);
+    const owned =
+      declaration.scope === DECLARATION_SCOPE_FRAGMENT &&
+      declaration.context === DECLARATION_CONTEXT_DECLARATION &&
+      isLeaf
+        ? {
+            ...declaration,
+            gates: [...declaration.gates],
+            order: [...declaration.order],
+            isValidationOnly: true,
+          }
+        : declaration;
+    if (process.env.NODE_ENV !== 'production') {
+      Object.freeze(declaration);
+      if (owned !== declaration) {
+        Object.freeze(owned.order);
+        Object.freeze(owned.gates);
+        Object.freeze(owned);
+      }
+    }
+    ownedDeclarations[item] = owned;
+    if (owned.context === DECLARATION_CONTEXT_CONJUNCTION) conjunctions.push(owned);
+  }
+  return { ownedDeclarations, conjunctions };
+};

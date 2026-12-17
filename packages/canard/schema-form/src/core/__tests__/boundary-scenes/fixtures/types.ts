@@ -67,7 +67,8 @@ export type SceneStep =
  * `log` (values the schema callbacks received after the load), `updater` (values `append` updaters received),
  * `thrown` (`<where> <code or message>` of thrown errors), `reports` (`<level> <code> <origin>` of every
  * delivered record), `status` and `budget` (the root diagnostics), `names <path>` (whether the details of the last
- * thrown error name the path).
+ * thrown error name the path), `iterations` (the root diagnostics' passes of an exceeded budget),
+ * `participants` (the authored declarations and node paths named in the last budget error).
  */
 export interface BoundarySceneBase {
   /** Stable `<area>/<what-it-guards>`; never reused for another scene. */
@@ -75,7 +76,9 @@ export interface BoundarySceneBase {
   /** What reported the scene, in one line. */
   origin: string;
   /** The authored schema; a function receives the log that the `log` probe reads. */
-  schema: BlueprintSchema | ((log: (value: unknown) => void) => BlueprintSchema);
+  schema:
+    | BlueprintSchema
+    | ((log: (value: unknown) => void) => BlueprintSchema);
   /** The load snapshot of the mount. */
   load: unknown;
   /** The form context at the mount. */
@@ -98,9 +101,8 @@ export interface BoundarySceneBase {
  * A boundary scene: a place where two features meet and a wrong result was once observed.
  * Exactly one state applies:
  * - `expected`: the correct result; every mode must read `expected`.
- * - `known`: the engine gives another result today, a defect or a current contract an accepted design changes;
- *   every mode must read its `known` entry exactly, which differs from `expected`, and `difference` names the
- *   difference. The change that removes the difference turns the scene into `expected`.
+ * - `known`: each mode pins its readings explicitly while some differ from the common target;
+ *   `difference` names the remaining distinction. Removing it turns the scene into `expected`.
  * - `open`: the correct result is not decided; every mode must read its `pinned` entry exactly.
  * The ledger test lists the ids of each state, so a change of state shows in review.
  */
@@ -113,11 +115,11 @@ export type BoundaryScene = BoundarySceneBase &
         expected: Observation;
       }
     | {
-        /** Marks the scene as differing today: every mode reads its `known` entry. */
+        /** Every mode reads its `known` entry exactly. */
         state: 'known';
         /** The correct readings, keyed by probe token. */
         expected: Observation;
-        /** The exact readings of each mode today. */
+        /** The exact readings pinned for each mode. */
         known: ModeObservations;
         /** One sentence naming how the readings differ from `expected`. */
         difference: string;

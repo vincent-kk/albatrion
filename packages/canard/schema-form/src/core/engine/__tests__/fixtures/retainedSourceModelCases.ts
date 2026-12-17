@@ -18,7 +18,7 @@ export type Source = string | readonly (string | undefined)[];
 export type Event =
   | { kind: 'name'; channel: Channel; value: Source }
   | { kind: 'fill'; channel: Channel }
-  | { kind: 'resize'; length: number; items?: readonly (string | undefined)[] }
+  | { kind: 'resize'; items?: readonly (string | undefined)[] }
   | { kind: 'close'; policy: Policy; resolved: Source };
 
 export interface Case {

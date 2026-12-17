@@ -96,6 +96,8 @@ import 구문을 수정해 주세요:
 - **적용 조건**: `type`이 `"array"`이고 `inputType`이 `"checkbox"`이며, `items.type`이 `"string"`이고 `enum` 값이 존재하는 경우
 - **추가 사항**: 각 체크박스 옵션에 대한 커스텀 라벨 지원
 
+체크박스 그룹은 읽을 수 있는 항목의 선택을 표시합니다. 읽을 수 없는 문자열 항목의 위치가 출력 필터를 거쳐 남으면 폼 출력에 `null`로 나타납니다.
+
 ### **[`FieldInputStringSwitch.tsx`](./src/fieldInputs/FieldInputStringSwitch.tsx)**
 
 - **역할**: 두 개의 string 값 사이를 Switch로 토글
@@ -163,6 +165,8 @@ URI 스킴은 RFC 3986 3.1절의 문법으로 구분합니다. 목록에 없는 
 - **추가 사항**: 단일/다중 선택 자동 감지, 옵션별 커스텀 라벨 지원
 
 다중 Select 검색은 표시 레이블과 원래 enum 값을 대소문자와 유니코드 정규화 형식의 차이 없이 찾습니다. 예를 들어 NFD 검색어로 NFC 레이블을 찾을 수 있습니다.
+
+다중 Select는 읽을 수 없는 문자열 배열 항목을 폼 출력의 빈 자리에 해당하는 `null` 태그로 표시합니다. 선택을 바꾸면 표시된 배열을 내보내고 해당 자리에 있던 읽을 수 없는 값을 `null`로 교체합니다.
 
 ### **[`FieldInputArray.tsx`](./src/fieldInputs/FieldInputArray.tsx)**
 

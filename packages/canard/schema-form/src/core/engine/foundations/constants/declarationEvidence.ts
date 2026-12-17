@@ -1,0 +1,11 @@
+/** Non-enumerable declaration property recording whether the declaration originates in a fragment. */
+export const EVIDENCE_KEY_IS_DECLARED_IN_FRAGMENT = 'isDeclaredInFragment';
+
+/** Non-enumerable declaration property storing the declaration's own JSON Schema types. */
+export const EVIDENCE_KEY_OWN_TYPES = 'ownTypes';
+
+/** Non-enumerable declaration property storing the declaration's node strategy vote. */
+export const EVIDENCE_KEY_STRATEGY_VOTE = 'strategyVote';
+
+/** Discriminator branch unreachable reason indicating incompatible branch tag kinds. */
+export const DISCRIMINATOR_UNREACHABLE_KIND = 'kind';

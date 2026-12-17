@@ -19,20 +19,20 @@ it('shares a blueprint across two mounts of the same schema object', () => {
     type: 'object' as const,
     properties: { value: { type: 'string' as const } },
   };
-  const a = createRef<FormHandle>();
-  const b = createRef<FormHandle>();
+  const formHandle = createRef<FormHandle>();
+  const innerFormHandle = createRef<FormHandle>();
   render(
     <>
-      <Form ref={a} jsonSchema={schema}>
+      <Form ref={formHandle} jsonSchema={schema}>
         <span />
       </Form>
-      <Form ref={b} jsonSchema={schema}>
+      <Form ref={innerFormHandle} jsonSchema={schema}>
         <span />
       </Form>
     </>,
   );
-  expect(a.current!.node).not.toBe(b.current!.node);
-  expect(analysis(a.current!)).toBe(analysis(b.current!));
+  expect(formHandle.current!.node).not.toBe(innerFormHandle.current!.node);
+  expect(analysis(formHandle.current!)).toBe(analysis(innerFormHandle.current!));
 });
 
 it('delivers blueprint warnings to both forms sharing the authored object', () => {
@@ -58,15 +58,15 @@ it('delivers blueprint warnings to both forms sharing the authored object', () =
 });
 
 it('does not share structurally equal authored objects', () => {
-  const a = createRef<FormHandle>();
-  const b = createRef<FormHandle>();
+  const formHandle = createRef<FormHandle>();
+  const innerFormHandle = createRef<FormHandle>();
   render(
     <>
-      <Form ref={a} jsonSchema={{ type: 'string' }} />
-      <Form ref={b} jsonSchema={{ type: 'string' }} />
+      <Form ref={formHandle} jsonSchema={{ type: 'string' }} />
+      <Form ref={innerFormHandle} jsonSchema={{ type: 'string' }} />
     </>,
   );
-  expect(analysis(a.current!)).not.toBe(analysis(b.current!));
+  expect(analysis(formHandle.current!)).not.toBe(analysis(innerFormHandle.current!));
 });
 
 it('rebuilds only its own tree while another form reset preserves the old blueprint', () => {
@@ -74,58 +74,64 @@ it('rebuilds only its own tree while another form reset preserves the old bluepr
     type: 'object' as const,
     properties: { value: { type: 'string' as const } },
   };
-  const a = createRef<FormHandle>();
-  const b = createRef<FormHandle>();
+  const formHandle = createRef<FormHandle>();
+  const innerFormHandle = createRef<FormHandle>();
   render(
     <>
-      <Form ref={a} jsonSchema={schema}>
+      <Form ref={formHandle} jsonSchema={schema}>
         <span />
       </Form>
-      <Form ref={b} jsonSchema={schema}>
+      <Form ref={innerFormHandle} jsonSchema={schema}>
         <span />
       </Form>
     </>,
   );
-  const old = analysis(a.current!);
-  const otherRoot = b.current!.node;
-  act(() => a.current!.rebuild());
-  expect(analysis(a.current!)).not.toBe(old);
-  expect(analysis(b.current!)).toBe(old);
-  act(() => b.current!.reset());
-  expect(b.current!.node).toBe(otherRoot);
-  expect(analysis(b.current!)).toBe(old);
-  act(() => b.current!.rebuild());
-  expect(b.current!.node).not.toBe(otherRoot);
-  expect(analysis(b.current!)).not.toBe(old);
+  const old = analysis(formHandle.current!);
+  const otherRoot = innerFormHandle.current!.node;
+  act(() => formHandle.current!.rebuild());
+  expect(analysis(formHandle.current!)).not.toBe(old);
+  expect(analysis(innerFormHandle.current!)).toBe(old);
+  act(() => innerFormHandle.current!.reset());
+  expect(innerFormHandle.current!.node).toBe(otherRoot);
+  expect(analysis(innerFormHandle.current!)).toBe(old);
+  act(() => innerFormHandle.current!.rebuild());
+  expect(innerFormHandle.current!.node).not.toBe(otherRoot);
+  expect(analysis(innerFormHandle.current!)).not.toBe(old);
 });
 
-it('forwards automatic-write overrides through rebuild reset semantics', () => {
-  const ref = createRef<FormHandle>();
-  const schema = {
-    type: 'object' as const,
-    properties: {
-      source: { type: 'number' as const, default: 2 },
-      target: {
-        type: 'number' as const,
-        default: 0,
-        controls: { derived: '../source * 2' },
+it.each([undefined, 0])(
+  'forwards the rebuild override while protecting a supplied target (%s)',
+  (savedTarget) => {
+    const ref = createRef<FormHandle>();
+    const data = {
+      source: 2,
+      ...(savedTarget !== undefined && { target: savedTarget }),
+    };
+    const schema = {
+      type: 'object' as const,
+      properties: {
+        source: { type: 'number' as const, default: 2 },
+        target: {
+          type: 'number' as const,
+            controls: { derived: '../source * 2' },
+        },
       },
-    },
-  };
-  render(
-    <Form
-      ref={ref}
-      jsonSchema={schema}
-      defaultValue={{ source: 2, target: 0 }}
-      disableAutomaticWrites
-    >
-      <span />
-    </Form>,
-  );
-  expect(ref.current!.getValue()).toEqual({ source: 2, target: 0 });
-  act(() => ref.current!.rebuild(SetValueOption.EnableAutomaticWrites));
-  expect(ref.current!.getValue()).toEqual({ source: 2, target: 4 });
-});
+    };
+    render(
+      <Form
+        ref={ref}
+        jsonSchema={schema}
+        defaultValue={data}
+        disableAutomaticWrites
+      >
+        <span />
+      </Form>,
+    );
+    expect(ref.current!.getValue()).toEqual(data);
+    act(() => ref.current!.rebuild(SetValueOption.EnableAutomaticWrites));
+    expect(ref.current!.getValue()).toEqual({ source: 2, target: savedTarget ?? 4 });
+  },
+);
 
 it('rebuild observes an explicit mutation of the same authored schema object', () => {
   const schema = {

@@ -2,9 +2,9 @@ import { expect, it } from 'vitest';
 
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
 
-import type { AuthoredSchema } from '../types/jsonSchema';
-import { ValidationMode } from '../types/state';
-import { WriteOption } from '../types/value';
+import type { AuthoredSchema } from '../foundations/types/jsonSchema';
+import { ValidationMode } from '../foundations/types/state';
+import { WriteOption } from '../foundations/types/value';
 
 /*
  * Settle DETAIL WRITE-079: overlapping declarative winners apply from the lowest rank up, so the
@@ -138,7 +138,7 @@ it.each([
 );
 
 it.each([false, true] as const)(
-  'overlapping aliases keep their own addressed writes (WRITE-079, reverse caller order=%s)',
+  'settles overlapping aliases in caller order (reverse=%s)',
   (reverse) => {
     const root = nodeFromJSONSchema({
       jsonSchema: {
@@ -180,7 +180,9 @@ it.each([false, true] as const)(
       for (const [path, value] of reverse ? [...callers].reverse() : callers)
         root.find(path)!.setValue(value);
     });
-    expect(root.find('/box')!.value).toEqual({ nested: { p: 'newp' } });
+    expect(root.find('/box')!.value).toEqual(
+      reverse ? {} : { nested: { p: 'newp' } },
+    );
     expect(root.inactiveValues).toEqual([
       { path: '/box/nested/q', value: 'retq' },
     ]);

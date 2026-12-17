@@ -295,11 +295,15 @@ it.each([false, true])(
         ref.current!.reset();
       });
       act(() => {
-        expect(() => old.setValue({ value: 'next' })).not.toThrow();
+        expect(() => old.setValue({ value: 'next' })).toThrow(
+          expect.objectContaining({ code: FormErrorCode.GuardFailed }),
+        );
       });
     } else
       act(() => {
-        expect(() => ref.current!.reset()).not.toThrow();
+        expect(() => ref.current!.reset()).toThrow(
+          expect.objectContaining({ code: FormErrorCode.GuardFailed }),
+        );
       });
     expectRecords(onError, [
       { code: FormWarningCode.AllOfKeywordIgnoredForForm, origin: 'load' },

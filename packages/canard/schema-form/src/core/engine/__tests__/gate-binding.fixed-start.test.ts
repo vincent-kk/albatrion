@@ -4,7 +4,7 @@ import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSO
 import { createTestValidator } from '@/schema-form/core/__tests__/fixtures/createTestValidator';
 
 import { isArrayNode } from '../../surface';
-import { ValidationMode } from '../types/state';
+import { ValidationMode } from '../foundations/types/state';
 
 /*
  * A host wheel starts every reset child from its fixed start schema: round 0

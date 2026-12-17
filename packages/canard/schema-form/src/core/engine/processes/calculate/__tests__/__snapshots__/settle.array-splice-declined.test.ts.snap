@@ -1,0 +1,324 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`splice admission declines and the general path settles > a batch and a visit walk 1`] = `
+{
+  "digest": {
+    "length": 9176,
+    "sha256": "1a59a1d9fd096e5a69bfbc9393bbbd332b7b700a50f7cbd228acbfafd5c913c1",
+  },
+  "probes": {
+    "counts": {
+      "history": 3,
+      "reference": 2,
+    },
+    "final": "[2,3,4]",
+    "first": {
+      "reference": "{"compared":4,"outside":"[undefined]"}",
+    },
+  },
+}
+`;
+
+exports[`splice admission declines and the general path settles > a detached array write is inert and the next live operation is admitted 1`] = `
+{
+  "digest": {
+    "length": 18239,
+    "sha256": "521e58a7ef28df69f39c938dcd37b7b5f92cb8c3eed36bbccb1753a7d832f23c",
+  },
+  "probes": {
+    "counts": {
+      "history": 6,
+      "reference": 2,
+    },
+    "final": "[[0],[1,2]]",
+    "first": {
+      "reference": "{"compared":4,"outside":"[undefined]"}",
+    },
+  },
+}
+`;
+
+exports[`splice admission declines and the general path settles > a tail that fails the check declines before application and the same call commits once on the general path 1`] = `
+{
+  "digest": {
+    "length": 5430,
+    "sha256": "2f5f8c2764a73bd6ba153d2a1c9eed3868fd4b9b25136a0a79be150886af872d",
+  },
+  "probes": {
+    "counts": {
+      "history": 2,
+      "reference": 2,
+    },
+    "final": "[3,4]",
+    "first": {
+      "reference": "{"compared":3,"outside":"[undefined]"}",
+    },
+  },
+}
+`;
+
+exports[`splice admission declines and the general path settles > an array inside a anyOf branch schema 1`] = `
+{
+  "digest": {
+    "length": 16678,
+    "sha256": "3b75d8076a8e35af49e46a45d76954db959fa9ee2e8e59b7d8bad3a369eb592b",
+  },
+  "probes": {
+    "counts": {
+      "history": 4,
+      "reference": 2,
+    },
+    "final": "[8,20,30,40]",
+    "first": {
+      "reference": "{"compared":5,"outside":"[undefined]"}",
+    },
+  },
+}
+`;
+
+exports[`splice admission declines and the general path settles > an array inside a if then branch schema 1`] = `
+{
+  "digest": {
+    "length": 17196,
+    "sha256": "c617d12350c0305e28c76b0c9c88b4775209f31bcb2adde5794f51a2fa3969df",
+  },
+  "probes": {
+    "counts": {
+      "history": 4,
+      "reference": 2,
+    },
+    "final": "[8,200,300,400]",
+    "first": {
+      "reference": "{"compared":5,"outside":"[undefined]"}",
+    },
+  },
+}
+`;
+
+exports[`splice admission declines and the general path settles > an array inside a oneOf branch schema 1`] = `
+{
+  "digest": {
+    "length": 18736,
+    "sha256": "9b20c611dc7c9ebf3e068f91d0e69a10b89fed87f2e453e5af958dc7dd529dd4",
+  },
+  "probes": {
+    "counts": {
+      "history": 4,
+      "reference": 2,
+    },
+    "final": "[8,2,3,4]",
+    "first": {
+      "reference": "{"compared":5,"outside":"[undefined]"}",
+    },
+  },
+}
+`;
+
+exports[`splice admission declines and the general path settles > derive 1`] = `
+{
+  "digest": {
+    "length": 28087,
+    "sha256": "0fbbd2f5ed8293e1cbeafe874f07a6d3ba39867700ab2cfb62ad5e909803429b",
+  },
+  "probes": {
+    "counts": {
+      "history": 4,
+      "reference": 2,
+    },
+    "final": "[{"key":9,"field":10},{"key":2,"field":3},{"key":3,"field":4}]",
+    "first": {
+      "reference": "{"compared":5,"outside":"[undefined]"}",
+    },
+  },
+}
+`;
+
+exports[`splice admission declines and the general path settles > expression 1`] = `
+{
+  "digest": {
+    "length": 27182,
+    "sha256": "b1438e3ccb19c58da01495b9a164f822a45d1796fea3906e6217329f80f5dac2",
+  },
+  "probes": {
+    "counts": {
+      "history": 4,
+      "reference": 2,
+    },
+    "final": "[{"flag":true},{},{"flag":false}]",
+    "first": {
+      "reference": "{"compared":5,"outside":"[undefined]"}",
+    },
+  },
+}
+`;
+
+exports[`splice admission declines and the general path settles > gate 1`] = `
+{
+  "digest": {
+    "length": 26654,
+    "sha256": "581c12bd092be165e61995364f43ba367c51001dda74edd2cc3ee93292e1f995",
+  },
+  "probes": {
+    "counts": {
+      "history": 4,
+      "reference": 2,
+    },
+    "final": "[{"flag":true,"field":9},{"flag":true},{"flag":false}]",
+    "first": {
+      "reference": "{"compared":5,"outside":"[undefined]"}",
+    },
+  },
+}
+`;
+
+exports[`splice admission declines and the general path settles > injectTo 1`] = `
+{
+  "digest": {
+    "length": 28116,
+    "sha256": "db1a0c515d0687e8693c97085e5fa0a8c92017662722b75afc94cf7baafdd115",
+  },
+  "probes": {
+    "counts": {
+      "history": 4,
+      "reference": 2,
+    },
+    "final": "[{"key":9,"field":9},{"key":2,"field":2},{"key":3,"field":3}]",
+    "first": {
+      "reference": "{"compared":5,"outside":"[undefined]"}",
+    },
+  },
+}
+`;
+
+exports[`splice admission declines and the general path settles > keeps the last position on the pop and append paths and the out-of-range positions as no-ops 1`] = `
+{
+  "digest": {
+    "length": 21109,
+    "sha256": "8a323b10031ef2ef943577cd3016af87494791c987d33ff5ab73845a29392656",
+  },
+  "probes": {
+    "counts": {
+      "history": 9,
+      "reference": 2,
+    },
+    "final": "[2,4]",
+    "first": {
+      "reference": "{"compared":10,"outside":"[undefined]"}",
+    },
+  },
+}
+`;
+
+exports[`splice admission declines and the general path settles > omitTrailingEmpty 1`] = `
+{
+  "digest": {
+    "length": 10442,
+    "sha256": "707cb15ad0a3dc6a984230f2ea38aa4a11aedd13e2b1ad4b9af7c8d76d619a82",
+  },
+  "probes": {
+    "counts": {
+      "history": 4,
+      "reference": 2,
+    },
+    "final": "[4,2]",
+    "first": {
+      "reference": "{"compared":5,"outside":"[undefined]"}",
+    },
+  },
+}
+`;
+
+exports[`splice admission declines and the general path settles > state 1`] = `
+{
+  "digest": {
+    "length": 26784,
+    "sha256": "827c383a973c37c6d0f1e6f20cbd879d818d87161f952447b775dc1c70ec6408",
+  },
+  "probes": {
+    "counts": {
+      "history": 4,
+      "reference": 2,
+    },
+    "final": "[{"key":9},{"key":2},{"key":3}]",
+    "first": {
+      "reference": "{"compared":5,"outside":"[undefined]"}",
+    },
+  },
+}
+`;
+
+exports[`splice admission declines and the general path settles > terminal array 1`] = `
+{
+  "digest": {
+    "length": 4432,
+    "sha256": "1b914d2617e08d8c1f9d7c47d1af39f19e1595ba8674540bffaffe2b739422a2",
+  },
+  "probes": {
+    "counts": {
+      "history": 4,
+      "reference": 2,
+    },
+    "final": "[4,2,3]",
+    "first": {
+      "reference": "{"compared":5,"outside":"[undefined]"}",
+    },
+  },
+}
+`;
+
+exports[`splice admission declines and the general path settles > tuple position 1`] = `
+{
+  "digest": {
+    "length": 14103,
+    "sha256": "a9a0ea411be27972424eaf2980dfb5990c539d8caf07ac63346c2e30b7bb189e",
+  },
+  "probes": {
+    "counts": {
+      "history": 4,
+      "reference": 2,
+    },
+    "final": "["true",1,true,false]",
+    "first": {
+      "reference": "{"compared":5,"outside":"[undefined]"}",
+    },
+  },
+}
+`;
+
+exports[`splice admission declines and the general path settles > untemplated position and extras 1`] = `
+{
+  "digest": {
+    "length": 7158,
+    "sha256": "9e97977cae0fa262482b219351cf04df70edb3af3f5185cda17079c8fbb90142",
+  },
+  "probes": {
+    "counts": {
+      "history": 4,
+      "reference": 2,
+    },
+    "final": "["z","x","y"]",
+    "first": {
+      "reference": "{"compared":5,"outside":"[undefined]"}",
+    },
+  },
+}
+`;
+
+exports[`splice admission declines and the general path settles > watch 1`] = `
+{
+  "digest": {
+    "length": 27134,
+    "sha256": "ddc94d814dc5257a7a51292a839e5b14aea6b6b5dc62bb428a4f0385184d4fa8",
+  },
+  "probes": {
+    "counts": {
+      "history": 4,
+      "reference": 2,
+    },
+    "final": "[{"key":9},{"key":2},{"key":3}]",
+    "first": {
+      "reference": "{"compared":5,"outside":"[undefined]"}",
+    },
+  },
+}
+`;

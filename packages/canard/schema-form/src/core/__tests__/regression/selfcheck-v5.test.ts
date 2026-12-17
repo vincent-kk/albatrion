@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
+import { mountFieldNode } from '@/schema-form/core/surface';
+
 import { makeFieldNodeTree } from '../makeFieldNodeTree';
 
 // filid:contract factory-single-path
@@ -95,7 +97,7 @@ describe('selfcheck-v5 PR-2 regression', () => {
       },
     }).root;
 
-  it('selfcheck-v5.mjs:318 replaces a null host and revives only new child data', () => {
+  it('keeps a held child writable after a rejected null replaces its host', () => {
     const { root } = makeFieldNodeTree({
       type: 'object',
       properties: {
@@ -106,32 +108,33 @@ describe('selfcheck-v5 PR-2 regression', () => {
     root.setValue({ note: 'typed', keep: 'K1' });
     const note = root.find('/note');
     root.setValue(null);
-    expect(root.outputValue).toBeNull();
+    expect(root.outputValue).toEqual({});
     note?.setValue('Z');
     expect(root.outputValue).toEqual({ note: 'Z' });
     expect(root.find('/keep')?.source).toBeUndefined();
   });
 
-  it('selfcheck-v5.mjs:328 leaves children unfilled under null while a later partial write restores the host', () => {
-    const { root } = makeFieldNodeTree(
-      {
-        type: 'object',
-        properties: {
-          a: { type: 'string' },
-        },
-        allOf: [
-          {
-            controls: { active: './a === undefined' },
-            properties: {
-              d: { type: 'string', default: 'D' },
-            },
-          },
-        ],
+  it('selfcheck-v5.mjs:328 admits a child after loading and resetting a rejected null host', () => {
+    const { root } = makeFieldNodeTree({
+      type: 'object',
+      properties: {
+        a: { type: 'string' },
       },
-      { snapshot: null },
-    );
+      allOf: [
+        {
+          controls: { active: './a === undefined' },
+          properties: {
+            d: { type: 'string', default: 'D' },
+          },
+        },
+      ],
+    });
+    mountFieldNode(root, null);
     root.resetSubtree();
-    expect(root.find('/d')?.source).toBeUndefined();
+    expect(root.find('/d')?.source).toBe('D');
+    expect(root.find('/a')).toEqual(
+      expect.objectContaining({ source: undefined }),
+    );
     root.find('/a')?.setValue('A');
     expect(root.outputValue).toEqual({ a: 'A' });
   });
@@ -160,11 +163,8 @@ describe('selfcheck-v5 PR-2 regression', () => {
   });
 
   for (const [name, value] of [
-    [
-      'selfcheck-v5.mjs:405 wrong string host recovers on child write',
-      'broken',
-    ],
-    ['selfcheck-v5.mjs:405 wrong array host recovers on child write', []],
+    ['keeps a held child writable after a rejected string replaces its host', 'broken'],
+    ['keeps a held child writable after a rejected array replaces its host', []],
   ] as const) {
     it(name, () => {
       const { root } = makeFieldNodeTree({
@@ -177,7 +177,7 @@ describe('selfcheck-v5 PR-2 regression', () => {
       root.setValue({ keep: 'OLD' });
       const note = root.find('/note');
       root.setValue(value);
-      expect(root.outputValue).toEqual(value);
+      expect(root.outputValue).toEqual({});
       note?.setValue('Z');
       expect(root.outputValue).toEqual({ note: 'Z' });
     });
@@ -285,7 +285,7 @@ describe('selfcheck-v5 PR-2 regression', () => {
     expect(JSON.stringify(root.outputValue)).toBe('{"a":"va","z":2,"y":1}');
   });
 
-  it('selfcheck-v5.mjs:569 WRITE-096 clears children below a non-load null', () => {
+  it('selfcheck-v5.mjs:569 WRITE-096 exposes no children under a null write', () => {
     const root = nullHost();
     root.setValue({ target: { note: 'typed', reason: 'edited' } });
     root.setValue({ target: null });
@@ -293,7 +293,7 @@ describe('selfcheck-v5 PR-2 regression', () => {
     expect(root.find('/target')?.source).toBeNull();
     expect(
       root.find('/target')?.children?.map((child) => child.source),
-    ).toEqual([undefined, undefined]);
+    ).toEqual([]);
   });
 
   it('selfcheck-v5.mjs:606 does not leak values from the object replaced by null', () => {

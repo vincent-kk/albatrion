@@ -1,3 +1,6 @@
+export type { FieldNodeInputLifetime } from './engine';
+export { readFieldNodeRefreshCause } from './engine';
+
 export {
   applyFieldNodeFormErrors,
   batchFieldNodeLoad,
@@ -22,6 +25,7 @@ export {
   adoptFieldNodeTree,
   relayFieldNodeInput,
   writeFieldNodeInput,
+  isFieldNodeDetached,
   finishFieldNodeInput,
   readFieldNodeInteractionEpoch,
   startFieldNodeLoadValidation,

@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 
 import { mountEngineForm } from './fixtures/mountEngineForm';
 
-it('re-evaluates derive and unset when a gate removes their dependency', () => {
+it('re-evaluates a derived value and clears a field when their dependency leaves', () => {
   const root = mountEngineForm({
     jsonSchema: {
       type: 'object',
@@ -13,19 +13,26 @@ it('re-evaluates derive and unset when a gate removes their dependency', () => {
           type: 'string',
           controls: { derived: '(/dependency) ?? "missing"' },
         },
-        unset: {
+        cleared: {
           type: 'string',
-          controls: { unsetValue: '/dependency === undefined' },
+          controls: {
+            active: '/dependency !== undefined',
+            unsetOnInactive: true,
+          },
         },
       },
     },
-    defaultValue: { on: true, dependency: 'original', unset: 'load' },
+    defaultValue: { on: true, dependency: 'original', cleared: 'load' },
   });
   expect(root.find('/derived')!.value).toBe('original');
   root.find('/on')!.setValue(false);
   expect(root.find('/dependency')).toBeNull();
   expect(root.find('/derived')!.value).toBe('missing');
-  expect(root.find('/unset')!.value).toBeUndefined();
+  expect(root.find('/cleared')).toBeNull();
+  root.find('/on')!.setValue(true);
+  const cleared = root.find('/cleared');
+  expect(cleared).not.toBeNull();
+  expect(cleared?.value).toBeUndefined();
 });
 
 it('keeps the watch snapshot until a watched reference or scalar changes', () => {

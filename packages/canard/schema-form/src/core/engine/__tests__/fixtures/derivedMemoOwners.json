@@ -1,10 +1,10 @@
 [
   "blueprint/effectiveSchema/constants/defaults.ts",
-  "blueprint/effectiveSchema/utils/merge/mergeEffectiveSchema.ts",
+  "processes/compile/effectiveSchema/utils/merge/mergeEffectiveSchema.ts",
   "blueprint/utils/features/DeriveConvergenceTargets.ts",
   "blueprint/utils/features/HostStaticPartition.ts",
-  "blueprint/utils/features/getFeatureNodeIndex.ts",
-  "blueprint/utils/itemEntry/getItemEntries.ts",
+  "structures/blueprint/utils/features/getFeatureNodeIndex.ts",
+  "structures/blueprint/utils/itemEntry/getItemEntries.ts",
   "derive/evaluateDeriveRound/utils/rank/getDeriveChildEntry.ts",
   "derive/utils/rules/getDeriveRuleTable.ts",
   "derive/utils/rules/getWatchPaths.ts",

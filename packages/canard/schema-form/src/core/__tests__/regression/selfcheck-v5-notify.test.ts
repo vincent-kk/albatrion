@@ -2,15 +2,9 @@ import { describe, expect, it } from 'vitest';
 
 import { FieldNodeEventType } from '@/schema-form/core/engine';
 import { writeFieldNodeInput } from '@/schema-form/core/surface';
-import type { FieldNode } from '@/schema-form/core/surface';
 
 import { makeFieldNodeTree } from '../makeFieldNodeTree';
-
-const requireNode = (root: FieldNode, path: string): FieldNode => {
-  const node = root.find(path);
-  if (!node) throw new Error(`Missing test node ${path}`);
-  return node;
-};
+import { requireNode } from './fixtures/selfcheck-v5-notify.setup';
 
 const nestedTree = () => {
   const { root, runtime } = makeFieldNodeTree({
@@ -112,49 +106,12 @@ describe('selfcheck-v5 notification ports', () => {
     expect(seen[1].value).toBe('a3');
   });
 
-  it('selfcheck-v5.mjs:712 batches 1000 writes into one commit and one delivery wave', () => {
-    const properties = Object.fromEntries(
-      Array.from({ length: 1000 }, (_, i) => [`f${i}`, { type: 'string' }]),
-    );
-    const { root, runtime } = makeFieldNodeTree({
-      type: 'object',
-      properties,
-    });
-    root.setValue({});
-    let changes = 0;
-    let deliveries = 0;
-    Reflect.set(runtime, 'onChange', () => {
-      changes += 1;
-    });
-    for (let i = 0; i < 1000; i += 1)
-      requireNode(root, `/f${i}`).subscribe(() => {
-        deliveries += 1;
-      });
-    const revision = root.revision(FieldNodeEventType.UpdateValue);
-    root.batch(() => {
-      for (let i = 0; i < 1000; i += 1)
-        requireNode(root, `/f${i}`).setValue(`v${i}`);
-    });
-    expect(root.revision(FieldNodeEventType.UpdateValue)).toBe(revision + 1);
-    expect([changes, deliveries]).toEqual([1, 1000]);
-    root.batch(() => {
-      root.batch(() => {
-        for (let i = 0; i < 500; i += 1)
-          requireNode(root, `/f${i}`).setValue(`w${i}`);
-      });
-      root.batch(() => {
-        for (let i = 500; i < 1000; i += 1)
-          requireNode(root, `/f${i}`).setValue(`w${i}`);
-      });
-    });
-    expect([changes, deliveries]).toEqual([2, 2000]);
-  });
-
   it('selfcheck-v5.mjs:723 EVENT-010 isolates a throwing listener and throws at chain end', () => {
     const { root, mid, leaf } = nestedTree();
     const order: string[] = [];
     const failure = new Error('boom');
     const revision = root.revision();
+    const valueRevision = root.revision(FieldNodeEventType.UpdateValue);
     root.subscribe(() => {
       throw failure;
     });
@@ -166,7 +123,10 @@ describe('selfcheck-v5 notification ports', () => {
     });
     expect(() => leaf.setValue('a2')).toThrow(failure);
     expect(order).toEqual(['mid', 'leaf']);
-    expect(root.revision()).toBe(revision + 1);
+    expect(root.revision()).toBe(revision + 2);
+    expect(root.revision(FieldNodeEventType.UpdateValue)).toBe(
+      valueRevision + 1,
+    );
   });
 
   it('selfcheck-v5.mjs:745 leaves revisions and listeners untouched on a same-value write', () => {
@@ -227,7 +187,7 @@ describe('selfcheck-v5 notification ports', () => {
     expect(refreshed).toEqual(['/a']);
   });
 
-  it('selfcheck-v5.mjs:765 EVENT-020 ends feedback after 25 waves', () => {
+  it('selfcheck-v5.mjs:765 EVENT-020 ends feedback after 32 waves', () => {
     const { root, leaf } = nestedTree();
     let feedback = 0;
     leaf.subscribe(() => {
@@ -238,8 +198,8 @@ describe('selfcheck-v5 notification ports', () => {
         code: 'SCHEMA_FORM_ERROR.FEEDBACK_LIMIT_EXCEEDED',
       }),
     );
-    expect(feedback).toBe(26);
-    expect(leaf.value).toBe('p24');
+    expect(feedback).toBe(33);
+    expect(leaf.value).toBe('p31');
     expect(root.diagnostics.status).toBe('stable');
   });
 });

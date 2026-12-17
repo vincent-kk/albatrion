@@ -67,7 +67,7 @@ describe('features — values shared screen runner (TEST-025)', () => {
     await run(valuesFeatureScenarios, 'values.primitive-inputs');
   });
 
-  it('LANDING-208 enum, numeric enum, and typeless const keep their kind and report violations', async () => {
+  it('LANDING-208 enum and const constraints report violations and preserve the declared types', async () => {
     await run(valuesFeatureScenarios, 'values.literal-and-format');
   });
 

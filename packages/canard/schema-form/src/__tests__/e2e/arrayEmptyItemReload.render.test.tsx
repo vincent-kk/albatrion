@@ -122,7 +122,7 @@ it('gives the reloaded empty row the same value and misfit props as the pushed r
   expect(received.get('/list/1')).toEqual(pushed);
 });
 
-it('keeps an item cleared by typing empty without its default when re-entering through a gate', async () => {
+it('shows the default when an item cleared by typing re-enters through a gate', async () => {
   const gatedList: JSONSchema = {
     type: 'object',
     properties: {
@@ -140,6 +140,8 @@ it('keeps an item cleared by typing empty without its default when re-entering t
   const user = userEvent.setup();
   const live = await mountForm(gatedList, { flag: true, list: ['x', 'y'] });
   await user.clear(secondRow(live.view).input);
+  expect(secondRow(live.view).input.value).toBe('');
+  expect(live.handle().getValue()).toEqual({ flag: true, list: ['x', null] });
   const flagInput = live.view.container.querySelector(
     '[data-path="/flag"] input[type="checkbox"]',
   );
@@ -148,6 +150,6 @@ it('keeps an item cleared by typing empty without its default when re-entering t
   await user.click(flagInput);
   await user.click(flagInput);
 
-  expect(secondRow(live.view).input.value).toBe('');
-  expect(live.handle().getValue()).toEqual({ flag: true, list: ['x', null] });
+  expect(secondRow(live.view).input.value).toBe('D');
+  expect(live.handle().getValue()).toEqual({ flag: true, list: ['x', 'D'] });
 });

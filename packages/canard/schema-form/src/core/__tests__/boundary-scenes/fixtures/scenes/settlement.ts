@@ -1,6 +1,5 @@
-import { FormErrorCode } from '@/schema-form/errors';
-
 import { ABSENT, type BoundaryScene } from '../types';
+import { grandchildGateFailureScenes } from '../utils/grandchildGateFailureScenes';
 
 /** Settlement intermediate state: a gate or rule that reads a value before the settlement computed it. */
 export const settlementScenes: readonly BoundaryScene[] = [
@@ -14,7 +13,7 @@ export const settlementScenes: readonly BoundaryScene[] = [
         u0: { type: ['string', 'number'] },
         u1: { type: ['integer', 'boolean'] },
         d1: {
-          type: ['string', 'number', 'boolean'],
+          type: ['string', 'number', 'boolean', 'null'],
           controls: { derived: '../u0 + 1' },
         },
       },
@@ -30,7 +29,7 @@ export const settlementScenes: readonly BoundaryScene[] = [
     probes: ['value /u1', 'types /u1'],
     modes: ['sequential', 'fresh'],
     state: 'expected',
-    expected: { 'value /u1': 1, 'types /u1': ['integer', 'boolean'] },
+    expected: { 'value /u1': true, 'types /u1': ['boolean'] },
   },
   {
     id: 'settlement/stale-derived-satisfies-gate-on-write',
@@ -82,14 +81,8 @@ export const settlementScenes: readonly BoundaryScene[] = [
     steps: [],
     probes: ['value /u', 'value /g'],
     modes: ['sequential', 'fresh'],
-    state: 'known',
+    state: 'expected',
     expected: { 'value /u': 1, 'value /g': 5 },
-    difference:
-      'the load converts 1 to true under the list the unfilled g selects and keeps it (WRITE-098), so a fresh load of the result keeps true too',
-    known: {
-      sequential: { 'value /u': true, 'value /g': 5 },
-      fresh: { 'value /u': true, 'value /g': 5 },
-    },
   },
   {
     id: 'settlement/gate-reads-later-gated-sibling-as-absent',
@@ -226,17 +219,17 @@ export const settlementScenes: readonly BoundaryScene[] = [
   {
     id: 'settlement/value-rule-write-to-middle-pass-node',
     origin:
-      'acceptance line "middle-pass write": an unsetValue fires on a node present only in a middle pass',
+      'A conditional clear targets a field that exits during the operation',
     schema: {
       type: 'object',
       properties: {
         a: { type: 'number' },
         d: { type: 'number', controls: { derived: '0 - ../a' } },
         t: {
-          type: 'string',
+          type: ['string', 'null'],
           controls: {
             active: '!(../a > 0 && ../d < 0)',
-            unsetValue: '../a > 0',
+            derived: '../a > 0 ? null : undefined',
           },
         },
       },
@@ -249,22 +242,12 @@ export const settlementScenes: readonly BoundaryScene[] = [
     ],
     probes: ['value /t', 'inactive /t'],
     modes: ['sequential'],
-    state: 'known',
+    state: 'expected',
     expected: {
       'written: value /t': ABSENT,
       'written: inactive /t': ['7'],
       'value /t': '7',
       'inactive /t': [],
-    },
-    difference:
-      'the unsetValue fires on t while the stale d still keeps it present, so the retained 7 is lost',
-    known: {
-      sequential: {
-        'written: value /t': ABSENT,
-        'written: inactive /t': [],
-        'value /t': undefined,
-        'inactive /t': [],
-      },
     },
   },
   {
@@ -293,22 +276,12 @@ export const settlementScenes: readonly BoundaryScene[] = [
     ],
     probes: ['value /t', 'inactive /t'],
     modes: ['sequential'],
-    state: 'known',
+    state: 'expected',
     expected: {
       'written: value /t': ABSENT,
       'written: inactive /t': ['7'],
       'value /t': '7',
       'inactive /t': [],
-    },
-    difference:
-      'the derived write on t in the middle pass is retained when t exits, so t returns with it instead of 7',
-    known: {
-      sequential: {
-        'written: value /t': ABSENT,
-        'written: inactive /t': ['from-derived'],
-        'value /t': 'from-derived',
-        'inactive /t': [],
-      },
     },
   },
   {
@@ -477,55 +450,35 @@ export const settlementScenes: readonly BoundaryScene[] = [
     state: 'expected',
     expected: { 'value /f': 'B', 'value /sub/x': 'y', status: 'stable' },
   },
+  ...grandchildGateFailureScenes,
   {
-    id: 'settlement/root-gate-throws-on-a-grandchild-a-later-sibling-admits',
+    id: 'settlement/derived-reevaluates-successfully-after-a-default',
     origin:
-      'gate decided-again recheck M-b: a root gate calls a context function that throws while the grandchild it reads is not yet admitted by a later sibling',
+      'A derived expression can throw before a default fills and succeed when it runs again.',
     schema: {
       type: 'object',
       properties: {
-        f: { type: 'string' },
-        sub: {
-          type: 'object',
-          properties: {
-            x: { type: 'string', controls: { active: '../../b === 1' } },
-          },
-        },
-        b: { type: 'number' },
+        a: { type: 'string', controls: { derived: '@.value((../b), (../a))' } },
+        b: { type: 'string', default: 'B' },
       },
-      allOf: [
-        {
-          controls: { active: '@.t(./sub/x)' },
-          properties: { f: { default: 'B' } },
-        },
-      ],
     },
     context: {
-      t: (value: unknown) => {
-        if (value === undefined) throw new Error('t needs a value');
-        return value === 'y';
+      value: (input: unknown) => {
+        if (input === undefined) throw new Error('b is required');
+        return input;
       },
     },
-    load: { sub: { x: 'y' }, b: 1 },
+    load: {},
     steps: [],
-    probes: ['value /f', 'value /sub/x', 'thrown', 'status'],
+    probes: ['thrown', 'reports', 'status', 'value /a', 'value /b'],
     modes: ['sequential'],
-    state: 'known',
+    state: 'expected',
     expected: {
-      'value /f': 'B',
-      'value /sub/x': 'y',
       thrown: [],
+      reports: [],
       status: 'stable',
-    },
-    difference:
-      'the root gate throws while sub/x is absent and that failure stays after the gate is decided again on y, so this declaration order throws EXPRESSION_THREW and degrades while b declared before sub settles without a failure',
-    known: {
-      sequential: {
-        'value /f': 'B',
-        'value /sub/x': 'y',
-        thrown: [`load ${FormErrorCode.ExpressionThrew}`],
-        status: 'degraded',
-      },
+      'value /a': 'B',
+      'value /b': 'B',
     },
   },
 ];

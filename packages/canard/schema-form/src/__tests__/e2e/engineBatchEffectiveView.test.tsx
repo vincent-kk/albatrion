@@ -3,7 +3,7 @@ import { expect, it } from 'vitest';
 import { mountEngineForm } from './fixtures/mountEngineForm';
 
 it.each(['items', 'prefixItems'] as const)(
-  'uses the default %s candidate when a batch updater reads an uncreated slot',
+  'reads the active %s type after an earlier batch write',
   (keyword) => {
     const root = mountEngineForm({
       jsonSchema: {
@@ -35,7 +35,7 @@ it.each(['items', 'prefixItems'] as const)(
       defaultValue: { a: false, b: true, list: [] },
     });
     const list = root.find('/list')!;
-    expect(list.find('./0')).toBeNull();
+    expect(list.find('./0') === null).toBe(keyword === 'items');
     const seen: unknown[] = [];
     root.batch(() => {
       list.setValue([12]);
@@ -44,7 +44,7 @@ it.each(['items', 'prefixItems'] as const)(
         return [13];
       });
     });
-    expect(seen).toEqual([['12']]);
+    expect(seen).toEqual([[12]]);
     expect(root.find('/list/0')!.value).toBe(13);
   },
 );

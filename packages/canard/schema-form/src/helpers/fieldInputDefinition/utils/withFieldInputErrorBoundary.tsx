@@ -45,6 +45,7 @@ export const withFieldInputErrorBoundary = (
       return () => {
         // Deletion visits this adapter before the raw input's layout cleanup.
         inputSelection.active = false;
+        inputSelection.releaseHeldEmission?.();
       };
     }, [inputSelection]);
     return (

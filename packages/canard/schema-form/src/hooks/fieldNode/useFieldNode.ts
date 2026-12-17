@@ -7,7 +7,7 @@ import type { Fn, Nullable } from '@aileron/declare';
 import { type FieldNode, isFieldNode } from '@/schema-form/core';
 import { useRootNodeContext } from '@/schema-form/providers';
 
-import { subscribeFieldNodePath } from '../utils/fieldNodePath/subscribeFieldNodePath';
+import { subscribeFieldNodePath } from './utils/fieldNodePath/subscribeFieldNodePath';
 
 /**
  * Resolve node inputs directly and follow the structure traversed by path inputs.

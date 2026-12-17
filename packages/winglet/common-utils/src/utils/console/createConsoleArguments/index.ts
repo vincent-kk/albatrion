@@ -1,0 +1,1 @@
+export { createConsoleArguments } from './createConsoleArguments';

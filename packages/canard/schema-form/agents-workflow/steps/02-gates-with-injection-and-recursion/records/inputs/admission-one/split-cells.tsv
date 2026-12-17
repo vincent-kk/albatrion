@@ -1,0 +1,68 @@
+Name	Refusing modes	Serving modes	Witness	Form
+array	P,G,R,GR	IR	logs/witnesses-v2-matrix.jsonl:18	object-array union
+array	P,G,R,GR	I,IR	logs/witnesses-v2-matrix.jsonl:19	object-array union target
+containerDefault	P,G,I,GI	R	logs/witnesses-v2-matrix.jsonl:41	container default without reference
+controls.inactiveValue	P,I,IR,R	G,GR,GIR	logs/contract-cells-v3-matrix.jsonl:14	literal inactive gate capability
+controls.injectTo	I	IR	logs/witnesses-v2-matrix.jsonl:18	object-array union
+controls.injectTo	GI	G,GR,GIR	logs/contract-cells-v3-matrix.jsonl:14	literal inactive gate capability
+controls.injectTo	P,G,R,GR	I,IR	logs/witnesses-v2-matrix.jsonl:22	virtual group target
+controls.injectTo	GI	G,GR,GIR	logs/contract-cells-v3-matrix.jsonl:15	literal unset gate capability
+controls.injectTo	GI	G,GR,GIR	logs/contract-cells-v3-matrix.jsonl:13	recognized selected facet
+controls.injectTo	G,GR	GI,GIR	logs/witnesses-v2-matrix.jsonl:4	gate plus ordinary fixed handler
+controls.injectTo	GR	GIR	logs/witnesses-v2-matrix.jsonl:44	same reference with selected handler elsewhere
+controls.injectTo	GI	G,GR,GIR	logs/witnesses-v2-matrix.jsonl:3	direct gate
+controls.injectTo	GI	GIR	logs/probe-tests-matrix.jsonl:70	keeps a virtual group and resolves its member to the entering record
+controls.injectTo	I	IR	logs/witnesses-v2-matrix.jsonl:16	nullable array
+controls.injectTo	I	IR	logs/witnesses-v2-matrix.jsonl:13	nullable object
+controls.injectTo	I	IR	logs/probe-tests-matrix.jsonl:62	splice admission declines and the general path settles > omitTrailingEmpty
+controls.injectTo	GI	G,GR,GIR	logs/witnesses-v2-matrix.jsonl:43	gate contribution overlay
+controls.injectTo	R,GR	IR	logs/witnesses-v2-matrix.jsonl:8	recursive item reference plus injection
+controls.injectTo	I	P,IR,R	logs/witnesses-v2-matrix.jsonl:1	plain
+controls.injectTo	I	P,IR,R	logs/probe-tests-matrix.jsonl:237	keeps the pooled evidence of a const beside an empty or null-only enum
+controls.injectTo	GI	G,GR,GIR	logs/contract-cells-v3-matrix.jsonl:7	severalBindings
+controls.injectTo	I	IR	logs/witnesses-v2-matrix.jsonl:21	virtual group
+controls.unsetOnInactive	P,I,IR,R	G,GR,GIR	logs/contract-cells-v3-matrix.jsonl:15	literal unset gate capability
+fragment	P,I,IR,R	G,GR,GIR	logs/contract-cells-v3-matrix.jsonl:13	recognized selected facet
+gate	GR,GIR	R	logs/witnesses-v2-matrix.jsonl:41	container default without reference
+gate	GI,GIR	I,IR	logs/witnesses-v2-matrix.jsonl:22	virtual group target
+gate	P,I,IR,R	GI,GIR	logs/witnesses-v2-matrix.jsonl:4	gate plus ordinary fixed handler
+gate	P,I,IR,R	GIR	logs/witnesses-v2-matrix.jsonl:44	same reference with selected handler elsewhere
+gate	P,I,IR,R	GR,GIR	logs/witnesses-v2-matrix.jsonl:7	gate plus recursive item reference
+gate	P,I,IR,R	G,GR,GIR	logs/witnesses-v2-matrix.jsonl:3	direct gate
+gate	P,I,IR,R	GIR	logs/probe-tests-matrix.jsonl:70	keeps a virtual group and resolves its member to the entering record
+gate	GR,GIR	IR,R	logs/gb-matrix.jsonl:16	loop/no-gate-array-length
+gate	GI,GIR	I,IR	logs/witnesses-v2-matrix.jsonl:24	explicit omission
+gate	GI,GIR	IR	logs/probe-tests-matrix.jsonl:62	splice admission declines and the general path settles > omitTrailingEmpty
+gate	GI,GIR	I,IR	logs/witnesses-v2-matrix.jsonl:26	trailing omission
+gate	IR,R	GR,GIR	logs/judge-matrix.jsonl:2244	reference-sibling/G2-d
+gate	GIR	IR	logs/witnesses-v2-matrix.jsonl:8	recursive item reference plus injection
+gate	GR,GIR	IR,R	logs/witnesses-v2-matrix.jsonl:6	recursive item reference
+gate	G,GI,GR,GIR	P,IR,R	logs/witnesses-v2-matrix.jsonl:1	plain
+gate	G,I,IR,GI,GR,GIR	P,R	logs/witnesses-v2-matrix.jsonl:2	authored literal true gate
+gate	GI,GIR	IR	logs/witnesses-v2-matrix.jsonl:21	virtual group
+loop	P,G,I,GI	IR,R	logs/gb-matrix.jsonl:16	loop/no-gate-array-length
+nullableArray	P,G,R,GR	IR	logs/witnesses-v2-matrix.jsonl:16	nullable array
+nullableArray	P,G,R,GR	I,IR	logs/witnesses-v2-matrix.jsonl:17	nullable array target
+nullableObject	P,G,R,GR	IR	logs/witnesses-v2-matrix.jsonl:13	nullable object
+nullableObject	P,G,R,GR	I,IR	logs/witnesses-v2-matrix.jsonl:14	nullable object target
+options.omitEmpty	P,G,R,GR	I,IR	logs/witnesses-v2-matrix.jsonl:24	explicit omission
+options.omitTrailingEmpty	P,G,R,GR	IR	logs/probe-tests-matrix.jsonl:62	splice admission declines and the general path settles > omitTrailingEmpty
+options.omitTrailingEmpty	P,G,R,GR	I,IR	logs/witnesses-v2-matrix.jsonl:26	trailing omission
+overlay	P,I,IR,R	G,GR,GIR	logs/witnesses-v2-matrix.jsonl:43	gate contribution overlay
+ref	IR	R	logs/witnesses-v2-matrix.jsonl:41	container default without reference
+ref	G,GI	GIR	logs/witnesses-v2-matrix.jsonl:44	same reference with selected handler elsewhere
+ref	G,GI	GR,GIR	logs/witnesses-v2-matrix.jsonl:7	gate plus recursive item reference
+ref	P,G,I,GI	GR,GIR	logs/judge-matrix.jsonl:2244	reference-sibling/G2-d
+ref	P,G,I,GI	IR	logs/witnesses-v2-matrix.jsonl:8	recursive item reference plus injection
+ref	P,G,I,GI	IR,R	logs/witnesses-v2-matrix.jsonl:6	recursive item reference
+ref	P,G,I,GI,GR,GIR	IR,R	logs/witnesses-v2-matrix.jsonl:9	recursive property reference
+severalBindings	P,I,IR,R	G,GR,GIR	logs/contract-cells-v3-matrix.jsonl:7	severalBindings
+typeConflict	GI,GIR	IR	logs/witnesses-v2-matrix.jsonl:18	object-array union
+typeConflict	GI,GIR	I,IR	logs/witnesses-v2-matrix.jsonl:19	object-array union target
+typeConflict	GI,GIR	IR	logs/witnesses-v2-matrix.jsonl:16	nullable array
+typeConflict	GI,GIR	I,IR	logs/witnesses-v2-matrix.jsonl:17	nullable array target
+typeConflict	GI,GIR	IR	logs/witnesses-v2-matrix.jsonl:13	nullable object
+typeConflict	GI,GIR	I,IR	logs/witnesses-v2-matrix.jsonl:14	nullable object target
+typeConflict	G,GI,GR,GIR	P,IR,R	logs/probe-tests-matrix.jsonl:237	keeps the pooled evidence of a const beside an empty or null-only enum
+virtualGroup	G,GR	GIR	logs/probe-tests-matrix.jsonl:70	keeps a virtual group and resolves its member to the entering record
+virtualGroup	P,G,R,GR	IR	logs/witnesses-v2-matrix.jsonl:21	virtual group

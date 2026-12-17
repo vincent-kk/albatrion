@@ -45,8 +45,8 @@ const selectReadOnlySchema = {
   },
 } satisfies JSONSchema;
 
-const isReadOnly = (el: Element | null): boolean =>
-  !!el && (el as HTMLInputElement).readOnly === true;
+const isReadOnly = (element: Element | null): boolean =>
+  !!element && (element as HTMLInputElement).readOnly === true;
 
 // ---------------------------------------------------------------------------
 
@@ -228,7 +228,7 @@ describe('GAP-10 convergence under repeated sibling flips', () => {
   it('keeps DOM and tree in sync across many toggles with no infinite loop', async () => {
     const form = await renderForm(computedSchema);
 
-    for (let i = 0; i < 4; i++) await form.toggle('/prepared');
+    for (let index = 0; index < 4; index++) await form.toggle('/prepared');
 
     // Even number of toggles -> prepared back to false -> name readOnly again.
     expect(form.getValue()?.prepared).toBe(false);
@@ -241,7 +241,7 @@ describe('GAP-10 convergence under repeated sibling flips', () => {
 
     expect(form.caughtErrors()).toEqual([]);
     expect(
-      form.caughtErrors().some((e) => e.includes('INFINITE_LOOP_DETECTED')),
+      form.caughtErrors().some((errorText) => errorText.includes('INFINITE_LOOP_DETECTED')),
     ).toBe(false);
   });
 });

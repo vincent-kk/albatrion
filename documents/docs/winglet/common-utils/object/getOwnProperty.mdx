@@ -1,0 +1,35 @@
+---
+title: 'getOwnProperty'
+sidebar_label: 'getOwnProperty'
+---
+<!-- sync-winglet-docs:auto -->
+
+import WingletPlayground from '@site/src/components/WingletPlayground';
+
+# getOwnProperty
+
+Reads a property only when it belongs to the receiver.
+
+## Import
+
+```typescript
+import { getOwnProperty } from '@winglet/common-utils/object';
+import { getOwnProperty } from '@winglet/common-utils';
+```
+
+## Signature
+
+```typescript
+function getOwnProperty<T extends object, K extends keyof T>(target: T, key: K): T[K] | undefined
+```
+
+## Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `target` | `-` | Object on which to check ownership. |
+| `key` | `-` | String, numeric, or symbol key. |
+
+## Returns
+
+The value of the own property, or undefined when absent.

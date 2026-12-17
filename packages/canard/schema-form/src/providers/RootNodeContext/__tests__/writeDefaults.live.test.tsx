@@ -56,11 +56,11 @@ it.each([false, true])(
       ),
     );
     const root = ref.current!.node;
-    expect(ref.current!.getValue()).toEqual({ source: 'seed', target: 'seed' });
+    expect(ref.current!.getValue()).toEqual({ source: 'seed', target: 'raw' });
     armed = true;
     act(() => ref.current!.findNode('/source')!.setValue('outer'));
     expect(ref.current!.node).toBe(root);
-    expect(afterReset).toEqual({ source: 'seed', target: 'seed' });
+    expect(afterReset).toEqual({ source: 'seed', target: 'raw' });
     expect(ref.current!.getValue()).toEqual({
       source: 'last-in-outer',
       target: 'last-in-outer',

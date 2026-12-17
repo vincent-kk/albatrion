@@ -1,11 +1,11 @@
 import type { BoundaryScene } from '../types';
 
-/** Child consistency: a branch whose selected schema changes keeps children chosen under the old one. */
+/** Child consistency when a gate changes selected schema metadata below it. */
 export const childConsistencyScenes: readonly BoundaryScene[] = [
   {
     id: 'child-consistency/if-turned-off-two-levels-up',
     origin:
-      'acceptance line C: an if without else turns off and its declaration two levels down stays',
+      'acceptance line C: an if without else turns off and its constraint two levels down disappears',
     schema: {
       type: 'object',
       properties: {
@@ -39,7 +39,7 @@ export const childConsistencyScenes: readonly BoundaryScene[] = [
   {
     id: 'child-consistency/omit-empty-two-levels-below-gate',
     origin:
-      'gate binding known limit, a condition reading an output its own branch changes: a gate keeps its own branch through an omitEmpty option it turns off two levels below it',
+      'a gate reading its own output removes a nested omitEmpty option when the last value is cleared',
     schema: {
       type: 'object',
       properties: {
@@ -61,23 +61,12 @@ export const childConsistencyScenes: readonly BoundaryScene[] = [
     steps: [{ note: 'load' }, { set: '/o/p/x', value: undefined }],
     probes: ['schema.options /o/p', 'value /o'],
     modes: ['sequential', 'fresh'],
-    state: 'known',
+    state: 'expected',
     expected: {
       'load: schema.options /o/p': { omitEmpty: false },
       'load: value /o': { p: { x: 'a' } },
       'schema.options /o/p': undefined,
       'value /o': {},
-    },
-    difference:
-      'after /o/p empties, the live form keeps then, so /o/p keeps omitEmpty false and /o keeps an empty p, while a fresh load of the same sources selects else',
-    known: {
-      sequential: {
-        'load: schema.options /o/p': { omitEmpty: false },
-        'load: value /o': { p: { x: 'a' } },
-        'schema.options /o/p': { omitEmpty: false },
-        'value /o': { p: {} },
-      },
-      fresh: { 'schema.options /o/p': undefined, 'value /o': {} },
     },
   },
 ];

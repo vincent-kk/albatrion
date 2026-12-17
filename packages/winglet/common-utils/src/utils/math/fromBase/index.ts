@@ -1,0 +1,1 @@
+export { fromBase } from './fromBase';

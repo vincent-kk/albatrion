@@ -57,4 +57,10 @@ const RUN_READERS: Record<string, (run: SceneRun) => unknown> = {
     run.reports.map(({ level, code, origin }) => `${level} ${code} ${origin}`),
   status: (run) => run.root.diagnostics.status,
   budget: (run) => run.root.diagnostics.exceededBudget,
+  iterations: (run) => Reflect.get(run.root.diagnostics, 'iterations'),
+  participants: (run) =>
+    Reflect.get(
+      Object(Reflect.get(Object(run.lastError), 'details')),
+      'participants',
+    ),
 };

@@ -23,15 +23,11 @@ import type {
   mountFieldNode,
   writeFieldNodeInput,
 } from '../../src/core';
-import type {
-  PathKeyedMap,
-  PathKeyedSet,
-  loadFieldNodeAtMount,
-} from '../../src/core/engine';
-import type { BEHAVIORS } from '../../src/core/engine/behaviors';
-import type { getControlLayers } from '../../src/core/engine/settle/utils/controls/getControlLayers';
-import type { getGateRegistry } from '../../src/core/engine/settle/utils/gates/getGateRegistry';
-import type { sameValue } from '../../src/core/engine/utils/compute/sameValue';
+import type { PathKeyedSet } from '../../src/core/engine';
+import type { BEHAVIORS } from '../../src/core/engine/structures/record/behaviors/behaviors';
+import type { settleFieldNodeMount as loadFieldNodeAtMount } from '../../src/core/engine/processes/calculate';
+import type { PathKeyedMap } from '../../src/core/engine/foundations/utils/pathIndex/PathKeyedMap';
+import type { sameValue } from '../../src/core/engine/foundations/utils/compute/sameValue';
 
 type DistEngine = {
   blueprint: typeof blueprint;
@@ -40,8 +36,6 @@ type DistEngine = {
   BEHAVIORS: typeof BEHAVIORS;
   PathKeyedMap: typeof PathKeyedMap;
   PathKeyedSet: typeof PathKeyedSet;
-  getGateRegistry: typeof getGateRegistry;
-  getControlLayers: typeof getControlLayers;
   sameValue: typeof sameValue;
   buildFieldNodeTree: typeof buildFieldNodeTree;
   mountFieldNode: typeof mountFieldNode;
@@ -68,9 +62,6 @@ const internalNames = [
   'BEHAVIORS',
   'PathKeyedMap',
   'PathKeyedSet',
-  'getGateRegistry',
-  'getControlLayers',
-  'selectChildren',
   'sameValue',
   'mountFieldNode',
   'buildFieldNodeTree',

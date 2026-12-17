@@ -4,12 +4,12 @@ import { createLifecycleScenes } from '@/schema-form/__tests__/fixtures/remountE
 
 import { checkCoreScene } from './helpers/checkCoreScene';
 
-for (const kind of ['derived', 'inject', 'unset'])
-  it(`asserts the exact ${kind} reload difference without masking other channels`, async () => {
+for (const kind of ['derived', 'inject'])
+  it(`preserves the saved ${kind} value on fresh mount`, async () => {
     const scene = createLifecycleScenes().find(
       ({ id }) => id === `lifecycle-${kind}`,
     )!;
-    expect(await checkCoreScene(scene)).toEqual([]);
+    expect(await checkCoreScene({ ...scene, masks: [] })).toEqual([]);
   });
 
 beforeEach(({ task }) => {

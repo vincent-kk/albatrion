@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { debounce } from '../debounce';
-import { throttle } from '../throttle';
+import { debounce } from '../debounce/debounce';
+import { throttle } from '../throttle/throttle';
 
 /**
  * 오래 사는 AbortSignal 을 공유하면 abort 가 실제로 일어나기 전까지 리스너가 남아

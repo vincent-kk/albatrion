@@ -1,6 +1,6 @@
 import type { FormScenario } from '../types';
 
-/** Clearing an array cuts all item and snapshot slots. */
+/** Clearing retires every item and preserves the array's loaded default. */
 export const clearSlotsScenario = {
   name: 'array.clear-slots',
   description: 'TEST-018 NODE-051 WRITE-095 VALUE-034: clear leaves an empty root array.',
@@ -8,6 +8,6 @@ export const clearSlotsScenario = {
   initialValue: ['a', 'b'],
   steps: [{ action: 'clear', path: '', expect: {
     result: undefined, shape: { '/0': 'absent', '/1': 'absent' },
-    defaultValues: { '': [] }, values: { '': [] }, outputValue: [],
+    defaultValues: { '': ['a', 'b'] }, values: { '': [] }, outputValue: [],
   } }],
 } satisfies FormScenario;

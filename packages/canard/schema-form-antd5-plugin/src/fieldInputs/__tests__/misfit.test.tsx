@@ -136,21 +136,21 @@ it.each([
     FieldInputDateRangeDefinition,
     { type: 'array', format: 'date-range', items: { type: 'string' } },
     'ab',
-    [],
+    ['2024-01-01', '2024-01-02'],
   ],
   [
     'MonthRange',
     FieldInputMonthRangeDefinition,
     { type: 'array', format: 'month-range', items: { type: 'string' } },
     'ab',
-    [],
+    ['2024-01', '2024-02'],
   ],
   [
     'TimeRange',
     FieldInputTimeRangeDefinition,
     { type: 'array', format: 'time-range', items: { type: 'string' } },
     'ab',
-    [],
+    ['10:00:00+00:00', '11:00:00+00:00'],
   ],
   [
     'String with an uncoercible object',
@@ -190,13 +190,14 @@ it.each([
 ] as MisfitCase[])(
   '%s marks a misfit value in the DOM and clears it for a valid one',
   (name, definition, jsonSchema, bad, good) => {
+    const initial = name.endsWith('Range') ? [] : good;
     const ref = createRef<FormHandle>();
-    const { container } = render(
+    const { container, getAllByRole } = render(
       <Form
         ref={ref}
         fieldInputDefinitions={[definition]}
         jsonSchema={jsonSchema}
-        defaultValue={good as never}
+        defaultValue={initial as never}
         onError={() => {}}
       />,
     );
@@ -220,12 +221,26 @@ it.each([
         'input, textarea, [role="switch"], [role="slider"]',
       );
     expect(control()).not.toBeNull();
-    expect(ref.current!.getValue()).toEqual(good);
+    expect(ref.current!.getValue()).toEqual(initial);
     expect(invalid()).toBeNull();
     if (supportsErrorStatus) expect(errorStatus()).toBeNull();
+    const dateRangeInput =
+      name === 'DateRange' ? getAllByRole('textbox')[0] : undefined;
+    const previousReading = ref.current!.node!.value;
+    if (dateRangeInput) {
+      act(() => dateRangeInput.focus());
+      expect(document.activeElement).toBe(dateRangeInput);
+    }
     act(() => ref.current!.setValue(bad as never));
+    if (dateRangeInput) {
+      expect(ref.current!.node!.value).toBe(previousReading);
+      expect(getAllByRole('textbox')[0]).toBe(dateRangeInput);
+      expect(document.activeElement).toBe(dateRangeInput);
+    }
     expect(control()).not.toBeNull();
-    expect(ref.current!.getValue()).toEqual(bad);
+    expect(ref.current!.getValue()).toEqual(
+      jsonSchema.type === 'array' ? [] : undefined,
+    );
     expect(invalid()).not.toBeNull();
     if (supportsErrorStatus) expect(errorStatus()).not.toBeNull();
     act(() => ref.current!.setValue(good as never));
@@ -256,7 +271,7 @@ it.each([
     ['a'],
   ],
 ] as MisfitCase[])(
-  '%s keeps the input and node value without marking the array parent',
+  '%s keeps an empty item position without marking the array parent',
   (_, definition, jsonSchema, bad, good) => {
     const ref = createRef<FormHandle>();
     const { container } = render(
@@ -273,7 +288,7 @@ it.each([
     expect(ref.current!.getValue()).toEqual(good);
     act(() => ref.current!.setValue(bad as never));
     expect(control()).not.toBeNull();
-    expect(ref.current!.getValue()).toEqual(bad);
+    expect(ref.current!.getValue()).toEqual(['a', null]);
     expect(
       container.querySelector('input:checked, .ant-select-selection-item'),
     ).not.toBeNull();
@@ -298,7 +313,9 @@ it('Uri renders an object value without throwing and shows the error status', ()
   );
   const input = container.querySelector('input[type="text"]');
   expect(input).not.toBeNull();
+  expect(ref.current!.getValue()).toBeUndefined();
   expect(container.querySelector('.ant-input-status-error')).not.toBeNull();
   act(() => ref.current!.setValue('https://a.b'));
+  expect(ref.current!.getValue()).toBe('https://a.b');
   expect(container.querySelector('.ant-input-status-error')).toBeNull();
 });

@@ -14,12 +14,12 @@ afterEach(() => {
 });
 
 it('shares a boundary type per renderer across fields and A to B to A', () => {
-  const A = ({ Input }: FieldRendererProps) => <Input />;
-  const B = ({ Input }: FieldRendererProps) => <Input />;
-  const first = getRendererBoundary(A);
-  expect(getRendererBoundary(A)).toBe(first);
-  expect(getRendererBoundary(B)).not.toBe(first);
-  expect(getRendererBoundary(A)).toBe(first);
+  const input = ({ Input }: FieldRendererProps) => <Input />;
+  const innerInput = ({ Input }: FieldRendererProps) => <Input />;
+  const first = getRendererBoundary(input);
+  expect(getRendererBoundary(input)).toBe(first);
+  expect(getRendererBoundary(innerInput)).not.toBe(first);
+  expect(getRendererBoundary(input)).toBe(first);
 });
 
 it('creates one boundary class for fields sharing a renderer through Form', () => {
@@ -49,11 +49,11 @@ it('creates one boundary class for fields sharing a renderer through Form', () =
 it('recovers A after B without retaining failed instance state', () => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
   let fails = true;
-  const A = ({ path, Input }: FieldRendererProps) => {
+  const caughtError = ({ path, Input }: FieldRendererProps) => {
     if (path === '/bad' && fails) throw new Error('renderer failed');
     return <Input />;
   };
-  const B = ({ Input }: FieldRendererProps) => <Input />;
+  const input = ({ Input }: FieldRendererProps) => <Input />;
   const props = {
     jsonSchema: {
       type: 'object' as const,
@@ -64,13 +64,13 @@ it('recovers A after B without retaining failed instance state', () => {
     },
     onError: vi.fn(),
   };
-  const view = render(<Form {...props} FieldRenderer={A} />);
+  const view = render(<Form {...props} FieldRenderer={caughtError} />);
   expect(view.container.querySelector('input[name="bad"]')).toBeNull();
   expect(view.container.querySelector('input[name="good"]')).not.toBeNull();
-  view.rerender(<Form {...props} FieldRenderer={B} />);
+  view.rerender(<Form {...props} FieldRenderer={input} />);
   expect(view.container.querySelector('input[name="bad"]')).not.toBeNull();
   fails = false;
-  view.rerender(<Form {...props} FieldRenderer={A} />);
+  view.rerender(<Form {...props} FieldRenderer={caughtError} />);
   expect(view.container.querySelector('input[name="bad"]')).not.toBeNull();
 });
 

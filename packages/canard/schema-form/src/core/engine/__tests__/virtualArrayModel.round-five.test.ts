@@ -3,7 +3,7 @@ import { expect, it } from 'vitest';
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
 
 import { isArrayNode } from '../../surface';
-import { ValidationMode } from '../types/state';
+import { ValidationMode } from '../foundations/types/state';
 import { createSeedSampler } from './fixtures/createSeedSampler';
 
 /*

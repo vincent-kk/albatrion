@@ -2,4 +2,4 @@
 "@canard/schema-form": patch
 ---
 
-Report `RECURSIVE_SHAPE_DIVERGED` when expanding a value would create a node more than 256 levels below the root, rather than overflowing the JavaScript call stack. Keep recursive values within this depth; a field is one level below the object or array that holds it.
+When loading or writing a recursive value, or supplying it through `injectTo` or a default, the form keeps data through depth 512 and reports `RECURSIVE_SHAPE_DIVERGED` at that operation if the value goes deeper. Reports for injections and defaults identify the field and schema declaration that supplied the value. The operation ends at that report: rules and defaults it had not yet applied are skipped and are not carried over to a later operation. Activating a hidden part of the retained value later creates fields up to that depth without a second report. Recursive fields opened by a formula are subject to the declaration's materialization budget.

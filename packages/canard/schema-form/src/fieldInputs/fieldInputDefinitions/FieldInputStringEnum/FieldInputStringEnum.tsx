@@ -11,6 +11,7 @@ import type {
   FieldInputPropsWithSchema,
   StringSchema,
 } from '@/schema-form/types';
+import { EMPTY_STRING } from '@/schema-form/constants/textDelimiters';
 
 import { readArrayItemTitleId } from '../../utils/readArrayItemTitleId';
 import { readEnumOptionValue } from '../../utils/readEnumOptionValue';
@@ -41,7 +42,7 @@ export const FieldInputStringEnum = ({
     () =>
       jsonSchema.enum
         ? map(jsonSchema.enum, (rawValue) => {
-            const value = '' + rawValue;
+            const value = EMPTY_STRING + rawValue;
             return {
               value,
               rawValue,
@@ -52,13 +53,13 @@ export const FieldInputStringEnum = ({
     [context, jsonSchema, alias],
   );
   const initialValue = useMemo(() => {
-    if (defaultValue === undefined) return '';
-    if (defaultValue === null) return '' + null;
+    if (defaultValue === undefined) return EMPTY_STRING;
+    if (defaultValue === null) return EMPTY_STRING + null;
     return defaultValue;
   }, [defaultValue]);
   let outOfDomainValue: Optional<string>;
   if (defaultValue === undefined) {
-    outOfDomainValue = '';
+    outOfDomainValue = EMPTY_STRING;
   } else {
     let matches = defaultValue !== null;
     if (matches) {
@@ -66,14 +67,14 @@ export const FieldInputStringEnum = ({
       for (let index = 0, count = enumOptions.length; index < count; index++) {
         const option = enumOptions[index];
 
-        if (option.value === '' + defaultValue) {
+        if (option.value === EMPTY_STRING + defaultValue) {
           hasMatchingOption = true;
           break;
         }
       }
       matches = !hasMatchingOption;
     }
-    outOfDomainValue = matches ? '' + defaultValue : undefined;
+    outOfDomainValue = matches ? EMPTY_STRING + defaultValue : undefined;
   }
 
   const handleChange = useHandle((event: ChangeEvent<HTMLSelectElement>) => {

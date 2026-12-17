@@ -56,8 +56,12 @@ it('remounts an undeclared input for derived and caller writes', async () => {
   const afterDerived = form.field('/a');
 
   await form.setValue({ source: 'derived', a: 'set' });
+  expect(form.field('/a')).toBe(afterDerived);
+  expect(form.value('/a')).toBe('derived');
 
+  await form.setValue({ source: 'set' });
   expect(form.field('/a')).not.toBe(afterDerived);
+  expect(form.value('/a')).toBe('set');
 });
 
 it('keeps a controlled input mounted across setValue, reset, refresh and derived writes', async () => {
