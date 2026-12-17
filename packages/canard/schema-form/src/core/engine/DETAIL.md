@@ -201,6 +201,12 @@ AuthoredSchema의 options는 알려진 옵션 형에 소비자 Options 제네릭
 - **Direct import**: `allowed`
 - **Reason**: 독립 비교는 연산 전후의 결과를 보고, 발생 수 기록은 Solve 경계를 방문합니다. 두 관측을 공개 노드 사건에서 복원하면 거부와 중간 형상이 사라집니다.
 
+### `processes/calculate/processes/prepare/` — 계산기 입력을 만드는 함수와 속성 선택 규칙
+
+- **Consumers**: `processes/calculate/__tests__/engineContract.frame.test.ts`, `processes/calculate/__tests__/engineContract.frame-arrays.test.ts`, `processes/calculate/__tests__/facetSelection.test.ts`, `processes/calculate/processes/reflect/__tests__/positionSites.test.ts`, `processes/calculate/processes/reflect/__tests__/readEntry.test.ts`, `processes/calculate/processes/settle/operate/utils/__tests__/occurrenceTable.test.ts`, `processes/calculate/processes/settle/operate/utils/__tests__/outputTwins.test.ts`
+- **Direct import**: `allowed`
+- **Reason**: 이 시험들은 청사진에서 만든 계산기 입력이 있어야 자기 모듈을 검증할 수 있고, `facetSelection`은 계산기의 선택 규칙을 청사진의 규칙과 비교합니다. `buildGraphInput`과 `selectFacets`는 `prepare` 밖에 제품 사용자가 없으므로 시험을 위해 진입점을 넓히지 않습니다.
+
 ## Last Updated
 
 공통 값 동등성·파생 수명·의존 경계·공유 보조의 비용이나 통합 검증 경계가 바뀔 때 갱신합니다.

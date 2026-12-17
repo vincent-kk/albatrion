@@ -9,7 +9,7 @@ import type { CallbackSite } from './calculator';
 
 /** One authored contribution bound to the edge that carries it. List order on an edge is the model's total order. */
 export interface ContributionInput {
-  /** The declaration behind the contribution; no part of the calculation reads it. */
+  /** The declaration behind the contribution; the calculation never reads it itself. */
   readonly authored: AuthoredContribution;
   /** The author's address; for a `fields` entry `.../controls/fields/<i>`, for another child-addressed control the address before `controls`. */
   readonly schemaPath: string;

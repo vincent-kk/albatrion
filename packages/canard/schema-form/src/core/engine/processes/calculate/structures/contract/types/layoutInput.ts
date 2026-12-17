@@ -31,7 +31,7 @@ export interface StoredLayoutInput {
 
 /** One binding of a child under a host. Several edges with one name are candidates for one address, in fold order. */
 export interface EdgeInput {
-  /** The template behind the edge; no part of the calculation reads it. */
+  /** The template behind the edge; the calculation never reads it itself. */
   readonly authored: AuthoredEdge;
   /** Property name, item position, or group name. */
   readonly name: string | number;

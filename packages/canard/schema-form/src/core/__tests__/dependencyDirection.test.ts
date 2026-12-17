@@ -285,9 +285,10 @@ describe('NODE-016 and NODE-045 dependency direction', () => {
 
   it('keeps the calculation from reading the authored blueprint behind its input', () => {
     const calculate = join(CORE, 'engine', 'processes', 'calculate');
-    const builder = join(calculate, 'processes', 'prepare', 'utils', 'buildGraphInput');
+    // attachEngineBinding hands the builder's result to the calculator, so it alone in prepare imports the builder.
+    const builders = ['buildGraphInput', 'attachEngineBinding'].map((name) => join(calculate, 'processes', 'prepare', 'utils', name));
     const groups = ['structures/graph', 'structures/state', 'processes/settle', 'processes/translate', 'processes/prepare']
-      .map((name) => sourceFiles(join(calculate, name)).filter((file) => !file.startsWith(builder)));
+      .map((name) => sourceFiles(join(calculate, name)).filter((file) => !builders.some((builder) => file.startsWith(builder))));
     for (const group of groups) expect(group.length).toBeGreaterThan(0);
     const reads = groups.flat().flatMap((file) => {
       const syntax = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true);
@@ -298,13 +299,18 @@ describe('NODE-016 and NODE-045 dependency direction', () => {
           : ts.isElementAccessExpression(node) ? node.argumentExpression
           : ts.isBindingElement(node) && ts.isObjectBindingPattern(node.parent) ? (node.propertyName ?? node.name)
           : undefined;
-        if (name && (ts.isIdentifier(name) || ts.isStringLiteralLike(name)) && name.text === 'authored')
+        const key = name && ts.isComputedPropertyName(name) ? name.expression : name;
+        if (key && (ts.isIdentifier(key) || ts.isStringLiteralLike(key)) && key.text === 'authored')
           found.push(`${relative(CORE, file)}:${syntax.getLineAndCharacterOfPosition(node.getStart()).line + 1}`);
         ts.forEachChild(node, visit);
       };
       visit(syntax);
       const readers = importsIn(file)
-        .filter(({ target }) => /\/(?:readOwnDeclarations|authoredFacts)\.ts$/.test(target.split(sep).join('/')))
+        .filter(({ target, names }) => {
+          const path = target.split(sep).join('/');
+          return /\/(?:readOwnDeclarations|authoredFacts)\.ts$|\/reflect\/utils\/schema\/|\/prepare\/utils\/buildGraphInput(?:\/|\.ts$)/.test(path)
+            || (path.endsWith('/reflect/index.ts') && names.some((name) => name === 'readEffectiveSchema' || name === '*'));
+        })
         .map(({ specifier }) => `${relative(CORE, file)} -> ${specifier}`);
       return [...found, ...readers];
     });

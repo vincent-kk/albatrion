@@ -1,3 +1,5 @@
+import { isArray } from '@winglet/common-utils/filter';
+
 import { SCHEMA_TYPE_NULL } from '@/schema-form/constants/jsonSchemaTypes';
 import {
   EFFECTIVE_SCHEMA_MODE_RUNTIME,
@@ -32,7 +34,7 @@ export function mergeSelectedSchema(
   const typed = facets.find(({ ownTypes }) => ownTypes !== undefined);
   return {
     merged: mergeEffectiveSchema(node, [], { mode: EFFECTIVE_SCHEMA_MODE_RUNTIME, isAtomic }, undefined, isConstant ? undefined : facets),
-    hasInlineNull: facets.some(({ schema }) => typeof schema === 'object' && Array.isArray(schema.type) && schema.type.includes(SCHEMA_TYPE_NULL)),
+    hasInlineNull: facets.some(({ schema }) => typeof schema === 'object' && isArray(schema.type) && schema.type.includes(SCHEMA_TYPE_NULL)),
     ...(typed && { typed }),
   };
 }

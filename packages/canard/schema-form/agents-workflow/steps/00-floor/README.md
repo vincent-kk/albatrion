@@ -78,11 +78,10 @@
 
 ### 6. 구조와 이름 (Vincent)
 
-구조, 컨벤션, 논리를 풀어내는 방식과 효율은 01 이후 단계가 그 위에 쌓이기 전에 이 단계에서 바로잡습니다. 미루면 뒤 단계의 코드가 지금 모양을 따라 더 어긋납니다. 진행된 것은 상수 분리(`8e581f931`, `37f99bb95`, `7eecb834f`), 범용 코드를 winglet으로 분리(`1da9800ca`, `aa3563773`과 winglet 쪽 커밋들), 이름 정리(`ce97158f3`, `fa3f99711`)와 일부 프로퍼티 수정입니다. 무엇을 언제 고칠지는 Vincent가 정합니다. 확정된 폴더 구조와 이름, 적용 순서와 진행은 [엔진 폴더 배치](ENGINE-LAYOUT.md)에 있습니다. 구조를 먼저 바꾸고, 모델에 따른 동작 변경은 모델링을 마친 뒤에 합니다. 구조와 별개로 다룰 [값 변환 규칙의 차이](records/VALUE-CONVERSION-DIFFERENCE.md)도 있습니다. 적용 때 적어 둔 항목은 다음과 같습니다.
+구조, 컨벤션, 논리를 풀어내는 방식과 효율은 01 이후 단계가 그 위에 쌓이기 전에 이 단계에서 바로잡습니다. 미루면 뒤 단계의 코드가 지금 모양을 따라 더 어긋납니다. 진행된 것은 상수 분리(`8e581f931`, `37f99bb95`, `7eecb834f`), 범용 코드를 winglet으로 분리(`1da9800ca`, `aa3563773`과 winglet 쪽 커밋들), 이름 정리(`ce97158f3`, `fa3f99711`)와 일부 프로퍼티 수정입니다. 무엇을 언제 고칠지는 Vincent가 정합니다. 확정된 폴더 구조와 이름, 적용 순서와 진행은 [엔진 폴더 배치](ENGINE-LAYOUT.md)에 있습니다. 구조를 먼저 바꾸고, 모델에 따른 동작 변경은 모델링을 마친 뒤에 합니다. 구조와 별개로 다룰 [값 변환 규칙의 차이](records/VALUE-CONVERSION-DIFFERENCE.md)와, 결과가 달라 합치지 않은 [청사진 함수 두 쌍](records/BLUEPRINT-INPUT-DIFFERENCES.md)도 있습니다. 적용 때 적어 둔 항목은 다음과 같습니다.
 
-1. `processes/calculate/processes/blueprintInput`(1,451줄)은 설계도를 엔진 입력으로 다시 적는 한 겹입니다. 저장소 밖에서 격리해 짓느라 생겼습니다.
-2. `processes/calculate/processes/settle/assets/ARRAYS.md`는 계산부 내부 문서가 아니라 동작 원칙이고, 같은 내용이 모델 문서와 결정 기록에도 있습니다.
-3. 소스 글자를 찾아 관측 코드를 끼워 넣는 도구는 이름이나 상수를 바꾸면 자리를 잃습니다(`observeReferenceCohort.mjs`가 `7eecb834f`로 한 번 깨졌습니다). 정리 커밋 뒤에는 `standingChecks.sh`를 돌립니다.
+1. `processes/calculate/processes/settle/assets/ARRAYS.md`는 계산부 내부 문서가 아니라 동작 원칙이고, 같은 내용이 모델 문서와 결정 기록에도 있습니다.
+2. 소스 글자를 찾아 관측 코드를 끼워 넣는 도구는 이름이나 상수를 바꾸면 자리를 잃습니다(`observeReferenceCohort.mjs`가 `7eecb834f`로 한 번 깨졌습니다). 정리 커밋 뒤에는 `standingChecks.sh`를 돌립니다.
 
 ### 7. 걷어낼 것
 

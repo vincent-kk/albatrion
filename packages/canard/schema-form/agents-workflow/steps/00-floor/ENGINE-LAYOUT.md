@@ -75,8 +75,9 @@ calculate/
 
 | 옮기기 전 | 지금 | 이유 |
 | --- | --- | --- |
-| `blueprintInput`의 `buildGraphInput`과 `buildGuard` | 적용 순서 5번에서 `prepare` | 폼을 만들 때 한 번 호출합니다. |
-| `blueprintInput`의 `readRow`, `readEntry`, `readDeclarationIds`, `describeSchema` | 적용 순서 5번에서 `reflect` | 조작의 결과를 노드에 반영할 때만 씁니다. 계산기의 타입을 사용하므로 최상위 `structures/blueprint`에는 둘 수 없습니다. |
+| `blueprintInput`의 `buildGraphInput`과 `buildGuard` | `prepare` | 폼을 만들 때 한 번 호출합니다. |
+| `blueprintInput`의 `readRow`, `readEntry`, `readDeclarationIds`, `readEffectiveSchema` | `reflect` | 조작의 결과를 노드에 반영할 때 씁니다. 계산기의 타입을 사용하므로 최상위 `structures/blueprint`에는 둘 수 없습니다. 주입 콜백에 넘길 스키마에도 쓰므로 `prepare`가 `index.ts`로 골라 넣습니다. |
+| `blueprintInput`에서 작성된 선언만 다루던 함수 | 읽기만 하면 최상위 `structures/blueprint`, 새 선언이나 조건을 만들면 `processes/compile` | 계산기가 아니라 작성된 선언의 뜻을 다룹니다. 지금은 `prepare`만 쓰는 함수도 있지만 청사진의 규칙을 한곳에서 읽도록 Vincent가 정했습니다. |
 | `propagation/graph` | `prepare` | 선언을 계산 그래프로 컴파일합니다. |
 | `entries` | `translate` | 노드와 값을 계산기의 번호와 조작으로 바꿉니다. 계산기를 만드는 `attachEngineBinding`은 `prepare`로 갑니다. |
 | `propagation/operation` | `settle/operate` | 조작의 원본 설치와 단계의 순서를 맡습니다. |
@@ -149,6 +150,8 @@ calculate/
 - **`calculate/structures`는 `index.ts`가 없는 공용 폴더입니다.** `calculate` 안의 모듈이 필요한 파일을 직접 가져옵니다. 모듈로 만들면 타입과 읽기 함수 수십 개를 `index.ts`에 나열해야 합니다. `calculate` 밖에서는 가져오지 않습니다.
 - **`structures`는 `processes`를 가져오지 않습니다.** 공용 폴더가 그것을 쓰는 모듈을 다시 가져오면 순환이 생깁니다.
 - **`prepare`는 `settle`을 `index.ts`로 가져오고, `settle`은 `prepare`를 가져오지 않습니다.** 그래프를 컴파일할 때 `installValue`, `markSource`, `evaluate`처럼 나중에 실행할 함수를 골라 그래프에 넣습니다. 고르는 코드는 사용자로 세지 않으므로 이 함수들은 실행하는 `settle`에 두고, 필요한 이름만 `settle/index.ts`가 내보냅니다. 현재 기준으로 12개입니다.
+- **계산기의 입력은 `authored`로 청사진을 가리키지만, 정착과 그래프 컴파일은 그것을 직접 읽지 않습니다.** 읽는 곳은 입력을 만드는 `buildGraphInput`과 결과를 노드에 반영하는 `reflect`입니다. `dependencyDirection.test.ts`가 검사합니다. 같은 이유로 스키마에 기여할 선언을 고르는 규칙은 청사진의 `selectFacetDeclarations`와 계산기의 `selectFacets` 두 곳에 있으며, `facetSelection.test.ts`가 둘이 같은 결과를 내는지 비교합니다.
+- **`prepare`는 `reflect`를 가져오고, `reflect`는 `prepare`를 가져오지 않습니다.**
 
 MVC로 나누는 방법은 택하지 않습니다. 화면이 엔진 밖에 있어 View가 비고, `settle`과 `validation`은 Model과 Control 어느 쪽으로도 볼 수 있습니다.
 
@@ -159,8 +162,8 @@ MVC로 나누는 방법은 택하지 않습니다. 화면이 엔진 밖에 있�
 1. **파일을 옮깁니다. (적용함)** 새 폴더로 옮기되 모듈의 이름은 그대로 둡니다. 다만 `blueprint`는 자료와 분석으로 나뉘므로 분석 쪽은 바로 `compile`이 됩니다.
 2. **파일을 나눕니다. (적용함)** 두 가지 일을 하는 파일만 나눕니다. 길기만 한 파일은 나누지 않습니다.
 3. **디렉토리 이름을 바꿉니다. (적용함)** `write`, `validation`, `settle`을 먼저 바꾸고 안쪽의 `graph`, `entries`, `propagation`, `publish`, `operation`을 바꿉니다. 바깥쪽 `settle`이 먼저 `calculate`가 되어야 안쪽 `propagation`이 `settle`이라는 이름을 쓸 수 있습니다.
-4. **함수와 타입의 이름을 바꿉니다.** [엔진 안에서 `form`을 쓰지 않는 이름](#엔진-안에서-form을-쓰지-않습니다)은 적용했습니다. 새 폴더와 어긋난 나머지 내부 이름은 남아 있습니다. `engine/index.ts`의 공개 이름은 유지합니다.
-5. **블루프린트와 `blueprintInput`을 다시 짭니다.** 설계를 먼저 정합니다. 그때까지 `blueprintInput`은 `calculate/processes`에 그대로 둡니다.
+4. **함수와 타입의 이름을 바꿉니다. (적용함)** [엔진 안에서 `form`을 쓰지 않는 이름](#엔진-안에서-form을-쓰지-않습니다)과 새 폴더에 맞춘 이름을 적용했습니다. `engine/index.ts`의 공개 이름은 유지합니다.
+5. **블루프린트와 `blueprintInput`을 다시 짭니다. (적용함)** `blueprintInput`을 없앴습니다. 청사진 쪽과 겹치던 구현은 같은 입력으로 비교해 결과가 같은 것만 합쳤고, 다른 두 쌍은 [비교 기록](records/BLUEPRINT-INPUT-DIFFERENCES.md)에 남겼습니다. `compile`에서는 두 가지 일을 하던 파일만 나눴습니다.
 6. **모델에 맞춰 동작을 바꿉니다.** 모델은 이 저장소 밖의 `wave-recurrence-model`에서 만들며, 진행은 [앞으로 할 일](../../../../../../../wave-recurrence-model/docs/NEXT-ko_kr.md)에서 확인합니다. 바뀌는 기대값마다 근거가 되는 모델의 규칙을 적습니다.
 
 모델링을 하는 동안 `src/core/engine`에 큰 기능을 더하지 않습니다. 모델과 맞지 않으면 다시 써야 합니다.
@@ -187,7 +190,7 @@ MVC로 나누는 방법은 택하지 않습니다. 화면이 엔진 밖에 있�
 | 내용 | 둔 곳 | 정한 근거 |
 | --- | --- | --- |
 | 청사진의 타입, `getItemEntries`, `getDeclaredChildNames`, `getFeatureNodeIndex`와 그 보조 | `structures/blueprint` | 읽은 결과를 캐시하는 것은 읽기입니다. 자리 항목을 만드는 `createChildEntry`는 분석과 읽기가 함께 씁니다. |
-| `mergeEffectiveSchema`, `createReferenceResolver`, `throwBlueprintError` | `processes/compile` | 분석의 일이며 다른 모듈은 `index.ts`로 사용합니다. |
+| `mergeEffectiveSchema`, `mergeSelectedSchema`, `retypeSchema`, `createReferenceResolver`, `throwBlueprintError` | `processes/compile` | 분석의 일이며 다른 모듈은 `index.ts`로 사용합니다. |
 | `resolveStorageTargets` | `structures/record` | 가져오기는 없지만 노드의 모양을 읽습니다. |
 | `ValidationCadence` 타입 | `foundations/types` | 레코드와 검증이 함께 씁니다. |
 | `validationScheduling` | `validation/utils` 안 | 검증의 보조 함수가 사용합니다. 공용 폴더는 소유자의 자식 모듈을 가져올 수 없으므로, 모듈 바로 아래가 아니라 그 폴더 안에 둡니다. |

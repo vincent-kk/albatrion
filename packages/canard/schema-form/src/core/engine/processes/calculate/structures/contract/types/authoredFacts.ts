@@ -1,6 +1,7 @@
 /**
  * The blueprint behind the calculator's input, read when a result returns to the blueprint's terms.
- * The calculation itself never reads these members; `core/__tests__/dependencyDirection.test.ts` checks it.
+ * The calculation never reads these members itself; `core/__tests__/dependencyDirection.test.ts` checks it. Two
+ * functions the input carries read them on its behalf: `GraphInput.compareContributions` and the injection handler.
  * @module
  */
 import type {
