@@ -11,8 +11,8 @@ import {
 import type {
   BlueprintGateEdge,
   PropertyDeclaration,
-} from '../../../../../../structures/blueprint';
-import { descendGates } from './descendGates';
+} from '../../../../structures/blueprint';
+import { descendGateHosts } from './descendGateHosts';
 
 /**
  * Bind the controls a parent's own declarations address to one child, as declarations of the child: a fragment's
@@ -35,7 +35,7 @@ export function readAddressedDeclarations(
   const bind = (owner: PropertyDeclaration, schemaPath: string, controls: object, extra?: PropertyDeclaration['gates'][number]) =>
     (additions ??= []).push(Object.freeze({
       ...owner, name: target.name, path: target.path, schemaPath, schema: Object.freeze({ controls }),
-      gates: descendGates(extra ? [...owner.gates, extra] : owner.gates, edge),
+      gates: descendGateHosts(extra ? [...owner.gates, extra] : owner.gates, edge),
       role: DECLARATION_ROLE_OVERLAY, context: DECLARATION_CONTEXT_CONJUNCTION, scope: DECLARATION_SCOPE_NODE,
     }));
   for (const owner of parentOwn) {

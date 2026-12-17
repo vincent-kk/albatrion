@@ -7,16 +7,10 @@ import {
   NODE_TYPE_VIRTUAL,
 } from '@/schema-form/constants/fieldNodeTypes';
 
-import {
-  SCHEMA_TYPE_INTEGER,
-  SCHEMA_TYPE_NULL,
-  SCHEMA_TYPE_NUMBER,
-} from '@/schema-form/constants/jsonSchemaTypes';
-
 import type { BlueprintNode } from '../../../../../../structures/blueprint';
 import type { SchemaTypeName } from '../../../../../../foundations/types/schemaType';
-import { KIND_BITS } from '../../../../structures/contract/utils/kinds/kindBits';
-import { readNonNullType } from '../kinds/readNonNullType';
+import { foldAllowedTypes } from '../../../../../../foundations/utils/nodeIdentity/foldAllowedTypes';
+import { readNodeType } from '../../../../../../foundations/utils/nodeIdentity/readNodeType';
 
 /**
  * Retype the anchor's row to the solved kinds when they differ from the row's: the row kind is the single
@@ -28,28 +22,12 @@ import { readNonNullType } from '../kinds/readNonNullType';
  */
 export function readFallbackRow(anchor: BlueprintNode, kinds: readonly SchemaTypeName[]): BlueprintNode {
   if (anchor.kind === NODE_TYPE_VIRTUAL) return anchor;
-  const nonNull = kinds.filter((kind) => kind !== SCHEMA_TYPE_NULL);
-  const scalar = nonNull[0] ?? SCHEMA_TYPE_NULL;
-  const kind = nonNull.length > 1 ? NODE_TYPE_UNION : scalar === SCHEMA_TYPE_INTEGER ? SCHEMA_TYPE_NUMBER : scalar;
-  const schemaType = readNonNullType(nonNull);
-  const isNullable = kinds.includes(SCHEMA_TYPE_NULL);
-  if (foldKinds(schemaType) === foldKinds(anchor.schemaType) && isNullable === anchor.isNullable) return anchor;
+  const { kind, schemaType, isNullable } = readNodeType(kinds);
+  if (foldAllowedTypes(schemaType) === foldAllowedTypes(anchor.schemaType) && isNullable === anchor.isNullable) return anchor;
   return Object.freeze(Object.create(anchor, {
     kind: { value: kind },
     schemaType: { value: schemaType },
     strategyCapability: { value: kind !== NODE_TYPE_UNION || anchor.hasUnionLayoutChildren ? anchor.strategyCapability : { kind: NODE_STRATEGY_TERMINAL, requiresSoleLayout: true } },
     isNullable: { value: isNullable },
   }));
-}
-
-/**
- * Fold a row's kinds to a bit set, ignoring `null` unless it is the only kind.
- * @param kinds - A row kind, a list of kinds, or none
- * @returns The bit set
- */
-function foldKinds(kinds: SchemaTypeName | readonly SchemaTypeName[] | undefined): number {
-  if (kinds === undefined) return KIND_BITS.null;
-  if (typeof kinds === 'string') return KIND_BITS[kinds];
-  const mask = kinds.reduce((bits, kind) => (kind === SCHEMA_TYPE_NULL ? bits : bits | KIND_BITS[kind]), 0);
-  return mask || KIND_BITS.null;
 }

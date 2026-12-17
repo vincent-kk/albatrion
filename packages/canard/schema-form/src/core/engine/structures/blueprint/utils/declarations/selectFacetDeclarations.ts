@@ -3,7 +3,7 @@ import {
   DECLARATION_ROLE_DECLARATION,
 } from '@/schema-form/core/engine/foundations/constants/declaration';
 
-import type { PropertyDeclaration } from '../../../../../structures/blueprint';
+import type { PropertyDeclaration } from '../../types/node';
 
 /**
  * Keep the declarations that supply facets at one address after gate selection.

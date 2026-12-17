@@ -8,8 +8,7 @@ import {
   SCHEMA_KEYWORD_ONE_OF,
 } from '@/schema-form/core/engine/foundations/constants/schemaKeywords';
 
-import type { PropertyDeclaration } from '../../../../../../structures/blueprint';
-import type { ContributionInput } from '../../../../structures/contract/types/graphInput';
+import type { PropertyDeclaration } from '../../types/node';
 
 /**
  * Read the branch membership that contributes to the product's active-gated-branch warning.
@@ -18,7 +17,7 @@ import type { ContributionInput } from '../../../../structures/contract/types/gr
  */
 export function readGatedBranch(
   declaration: PropertyDeclaration,
-): ContributionInput['gatedBranch'] {
+): { readonly schemaPath: string; readonly position: number } | undefined {
   if (declaration.gates.length === 0) return undefined;
   const segments = parsePointerSegments(declaration.schemaPath);
   for (let index = segments.length - 2; index >= 0; index--) {

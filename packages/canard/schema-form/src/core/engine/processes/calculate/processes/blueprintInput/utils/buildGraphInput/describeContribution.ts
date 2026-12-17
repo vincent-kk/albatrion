@@ -10,6 +10,7 @@ import {
 } from '@/schema-form/core/engine/foundations/constants/declaration';
 
 import { REFERENCE_SETTING_PRIORITY } from '../../../../../../foundations/utils/selection/referenceSettingPriority';
+import { readGatedBranch } from '../../../../../../structures/blueprint';
 import type {
   BlueprintNode,
   PropertyDeclaration,
@@ -22,7 +23,6 @@ import type { BuildScope } from '../../types/buildScope';
 import { contributionSources } from '../sources/contributionSources';
 import { describeGates } from './describeGates';
 import { readControlFacets } from './readControlFacets';
-import { readGatedBranch } from './readGatedBranch';
 
 /** How one declaration binds to the edge that carries it. */
 export interface ContributionBinding {

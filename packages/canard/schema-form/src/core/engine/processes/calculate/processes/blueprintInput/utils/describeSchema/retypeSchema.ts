@@ -8,7 +8,7 @@ import {
 
 import type { EffectiveSchema } from '../../../../../../structures/blueprint';
 import type { SchemaTypeName } from '../../../../../../foundations/types/schemaType';
-import { readNonNullType } from '../kinds/readNonNullType';
+import { readNodeType } from '../../../../../../foundations/utils/nodeIdentity/readNodeType';
 import { isSameType } from './retypeSchema/isSameType';
 import { isStated } from './retypeSchema/isStated';
 
@@ -45,7 +45,7 @@ export function retypeSchema(
   const held = variants.get(key);
   if (held) return held;
   const { nullable: _nullable, ...facets } = schema;
-  const type = inline ? Object.freeze([...kinds]) : sameType ? schema.type : readNonNullType(nonNull);
+  const type = inline ? Object.freeze([...kinds]) : sameType ? schema.type : readNodeType(nonNull).schemaType;
   const envelope: EffectiveSchema = Object.freeze({
     ...merged,
     schema: Object.freeze({ ...facets, type, ...(!inline && nullable && type !== SCHEMA_TYPE_NULL && { nullable: true }) }),

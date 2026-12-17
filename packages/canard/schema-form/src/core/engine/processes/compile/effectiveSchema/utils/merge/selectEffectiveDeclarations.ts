@@ -1,10 +1,8 @@
-import { minLite } from '@winglet/common-utils/math';
-
+import { compareDeclarations, selectFacetDeclarations } from '../../../../../structures/blueprint';
 import type {
   BlueprintNode,
   PropertyDeclaration,
 } from '../../../../../structures/blueprint';
-import { selectFacetDeclarations } from './selectFacetDeclarations';
 
 /**
  * Select effective contributions without executing their gate descriptions.
@@ -35,21 +33,3 @@ export const selectEffectiveDeclarations = (
   );
   return [...selectFacetDeclarations(eligible)].sort(compareDeclarations);
 };
-
-/**
- * Compare keyword/index paths independently of object insertion order.
- * @param left - Earlier candidate in the sort comparison.
- * @param right - Later candidate in the sort comparison.
- * @returns Signed ordering, using declaration IDs only for equal paths.
- */
-function compareDeclarations(
-  left: PropertyDeclaration,
-  right: PropertyDeclaration,
-): number {
-  const length = minLite(left.order.length, right.order.length);
-  for (let index = 0; index < length; index++) {
-    const difference = left.order[index] - right.order[index];
-    if (difference) return difference;
-  }
-  return left.order.length - right.order.length || left.id - right.id;
-}

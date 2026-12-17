@@ -5,6 +5,7 @@ import {
   DECLARATION_ROLE_DECLARATION,
 } from '@/schema-form/core/engine/foundations/constants/declaration';
 
+import { hasTypeEffect, readHolder } from '../../../../../../structures/blueprint';
 import type { ContributionInput, EdgeInput, LayoutInput } from '../../../../structures/contract/types/graphInput';
 import type { BuildScope, ChildBinding } from '../../types/buildScope';
 import { edgeSources } from '../sources/edgeSources';
@@ -12,8 +13,6 @@ import { mergeSchemaFacets } from '../mergeSchemaFacets';
 import { compareAuthoredOrder } from './compareAuthoredOrder';
 import { describeContribution } from './describeContribution';
 import { describeShape } from './describeShape';
-import { hasTypeEffect } from './hasTypeEffect';
-import { readHolder } from './readHolder';
 
 /**
  * Describe the edge that binds a child under its parent. The caller describes it once per pair (child entry or item

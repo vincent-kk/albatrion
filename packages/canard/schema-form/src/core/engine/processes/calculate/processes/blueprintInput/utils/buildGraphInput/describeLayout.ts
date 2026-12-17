@@ -8,6 +8,7 @@ import {
   EDGE_KIND_PROPERTY,
 } from '@/schema-form/core/engine/foundations/constants/edgeKind';
 
+import { indexGroupMembers, readAddressedDeclarations } from '../../../../../compile';
 import type {
   BlueprintNode,
   BlueprintGateEdge,
@@ -17,8 +18,6 @@ import type { BuildScope, ChildBinding, ParentBinding } from '../../types/buildS
 import { describeContribution } from './describeContribution';
 import { describeEdge } from './describeEdge';
 import { describeMemberContributions } from './describeMemberContributions';
-import { indexGroupMembers } from './indexGroupMembers';
-import { readAddressedDeclarations } from './readAddressedDeclarations';
 
 /**
  * Describe the children of an occurrence bound through one edge: its named children and virtual groups, its tuple

@@ -3,8 +3,8 @@ import {
   SCHEMA_TYPE_NUMBER,
 } from '@/schema-form/constants/jsonSchemaTypes';
 
-import type { BlueprintSchema } from '../../../../../../structures/blueprint';
-import type { SchemaTypeName } from '../../../../../../foundations/types/schemaType';
+import type { BlueprintSchema } from '../../types/schema';
+import type { SchemaTypeName } from '../../../../foundations/types/schemaType';
 
 /**
  * Decide whether a contribution can change its target's kinds, which makes a gate that reads the target a gate

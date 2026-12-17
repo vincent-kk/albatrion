@@ -4,10 +4,8 @@ import {
   SCHEMA_KEYWORD_REFERENCE,
 } from '@/schema-form/core/engine/foundations/constants/schemaKeywords';
 
-import type {
-  BlueprintSchema,
-  PropertyDeclaration,
-} from '../../../../../../structures/blueprint';
+import type { PropertyDeclaration } from '../../types/node';
+import type { BlueprintSchema } from '../../types/schema';
 
 /**
  * Find the authored address of the `$ref` an edge enters through: the first own declaration whose schema holds a

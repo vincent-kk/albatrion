@@ -5,6 +5,7 @@ import type {
   BlueprintNode,
   PropertyDeclaration,
 } from '../../../../../structures/blueprint';
+import type { GroupMembership } from '../../../../compile';
 import type {
   EdgeInput,
   ExpressionInput,
@@ -51,14 +52,4 @@ export interface ParentBinding {
   readonly own: readonly PropertyDeclaration[];
   /** The parent's virtual groups by member name, indexed once per parent declaration list. */
   readonly members: ReadonlyMap<string, readonly GroupMembership[]>;
-}
-
-/** One virtual group a member belongs to, with what the group's sources supply to every member. */
-export interface GroupMembership {
-  /** The group's child entry under the parent. */
-  readonly entry: BlueprintChildEntry;
-  /** The member's first position in the group's fields. */
-  readonly index: number;
-  /** The parent's controls addressed to the group, read once per group. */
-  readonly addressed: readonly PropertyDeclaration[];
 }

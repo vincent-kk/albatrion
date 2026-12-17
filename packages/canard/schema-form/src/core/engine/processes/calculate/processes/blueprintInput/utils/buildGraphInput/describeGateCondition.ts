@@ -1,7 +1,7 @@
-import { collectIfGateReadNames } from '@/schema-form/core/engine/processes/calculate/processes/blueprintInput/utils/buildGraphInput/collectIfGateReadNames';
 import { GATE_KIND_IF } from '@/schema-form/core/constants/gateKind';
 import { CONTROL_KEY } from '@/schema-form/core/engine/foundations/constants/controlKey';
 
+import { collectIfGateReadNames } from '../../../../../../structures/blueprint';
 import type { BlueprintGate } from '../../../../../../structures/blueprint';
 import type { GateConditionInput } from '../../../../structures/contract/types/graphInput';
 import type { BuildScope } from '../../types/buildScope';

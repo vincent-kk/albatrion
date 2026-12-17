@@ -3,8 +3,8 @@ import { NODE_TYPE_VIRTUAL } from '@/schema-form/constants/fieldNodeTypes';
 import type {
   BlueprintChildEntry,
   PropertyDeclaration,
-} from '../../../../../../structures/blueprint';
-import type { GroupMembership } from '../../types/buildScope';
+} from '../../../../structures/blueprint';
+import type { GroupMembership } from '../../types/groupMembership';
 import { readAddressedDeclarations } from './readAddressedDeclarations';
 
 /**

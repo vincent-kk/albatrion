@@ -8,12 +8,12 @@ import {
   DECLARATION_SCOPE_NODE,
 } from '@/schema-form/core/engine/foundations/constants/declaration';
 
+import { descendGateHosts } from '../../../../../compile';
 import { VIRTUAL_MEMBER_GATE_EDGE } from '../../constants/gateEdge';
 import type { PropertyDeclaration } from '../../../../../../structures/blueprint';
 import type { ContributionInput } from '../../../../structures/contract/types/graphInput';
 import type { BuildScope, ChildBinding, ParentBinding } from '../../types/buildScope';
 import { describeContribution } from './describeContribution';
-import { descendGates } from './descendGates';
 
 /**
  * Describe what the parent's virtual groups declare for one member, as contributions of the member: a group's
@@ -48,7 +48,7 @@ export function describeMemberContributions(
       if (!member) continue;
       const bound: PropertyDeclaration = Object.freeze({
         ...declaration, name: target.name, path: target.path, schema: Object.freeze({ controls: member }),
-        gates: descendGates(declaration.gates, VIRTUAL_MEMBER_GATE_EDGE),
+        gates: descendGateHosts(declaration.gates, VIRTUAL_MEMBER_GATE_EDGE),
         role: DECLARATION_ROLE_OVERLAY, context: DECLARATION_CONTEXT_CONJUNCTION, scope: DECLARATION_SCOPE_NODE,
       });
       additions.push(describeContribution(scope, bound, {
