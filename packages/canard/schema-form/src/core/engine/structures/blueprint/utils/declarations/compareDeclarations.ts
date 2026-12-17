@@ -1,5 +1,4 @@
-import { minLite } from '@winglet/common-utils/math';
-
+import { compareNumberLists } from '../../../../foundations/utils/compute/compareNumberLists';
 import type { PropertyDeclaration } from '../../types/node';
 
 /**
@@ -13,10 +12,5 @@ export function compareDeclarations(
   left: PropertyDeclaration,
   right: PropertyDeclaration,
 ): number {
-  const length = minLite(left.order.length, right.order.length);
-  for (let index = 0; index < length; index++) {
-    const difference = left.order[index] - right.order[index];
-    if (difference) return difference;
-  }
-  return left.order.length - right.order.length || left.id - right.id;
+  return compareNumberLists(left.order, right.order) || left.id - right.id;
 }

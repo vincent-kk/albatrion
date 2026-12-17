@@ -1,9 +1,9 @@
 import { SCHEMA_TYPE_NULL } from '@/schema-form/constants/jsonSchemaTypes';
 
+import { sameList } from '../../../../../../foundations/utils/compute/sameList';
 import type {
   SchemaTypeName,
 } from '../../../../../../foundations/types/schemaType';
-import { sameList } from './sameList';
 
 /**
  * Tell whether a merged schema's keywords already say the solved kinds, so the merge is kept: inline, an array `type` equal to the kinds and

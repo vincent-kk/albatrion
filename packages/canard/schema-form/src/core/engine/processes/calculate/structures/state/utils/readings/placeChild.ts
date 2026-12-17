@@ -2,7 +2,7 @@ import { EMPTY_STRING } from '@/schema-form/constants/textDelimiters';
 
 import { ARRAY, VIRTUAL } from '../../../graph/constants/occurrenceKinds';
 import type { State } from '../../types/state';
-import { isEmptyOutput } from '../values/isEmptyOutput';
+import { isEmptyOutput } from '../../../../../../foundations/utils/projection/isEmptyOutput';
 import { readPlaceholder } from '../values/readPlaceholder';
 
 /**
@@ -19,5 +19,5 @@ export function placeChild(state: State, child: number, read?: (child: number) =
   const childValue = read ? read(child) : state.solved[child];
   if (state.kind[state.parent[child]] === ARRAY)
     return childValue !== undefined && childValue !== EMPTY_STRING ? childValue : readPlaceholder(state.template[child].ntype[state.local[child]]);
-  return childValue === EMPTY_STRING || (typeof childValue === 'object' && childValue !== null && isEmptyOutput(childValue)) ? undefined : childValue;
+  return isEmptyOutput(childValue) ? undefined : childValue;
 }

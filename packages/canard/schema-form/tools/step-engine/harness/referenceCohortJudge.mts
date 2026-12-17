@@ -3,7 +3,7 @@ import { packageRoot } from '../paths.mjs';
 import { join } from 'node:path';
 import { isDeepStrictEqual as equal } from 'node:util';
 import { readTypedPath } from '../../../src/core/engine/processes/calculate/structures/state/utils/address/readTypedPath.ts';
-import { formatReactionPath } from '../../../src/core/engine/processes/calculate/structures/state/utils/address/formatReactionPath.ts';
+import { formatPath } from '../../../src/core/engine/processes/calculate/structures/state/utils/address/formatPath.ts';
 
 const src = join(packageRoot, 'src/core');
 const { step } = await import(src + '/engine/__tests__/step-reference/step.ts');
@@ -71,7 +71,7 @@ export function check(id, schema, operations, predict) {
     };
     globalThis[Symbol.for('referenceCohortDefault')] = (path) => writes.push(path);
     globalThis[Symbol.for('referenceCohortRefusal')] = (members, state) => {
-      actualOwners = members.map(({ request }) => formatReactionPath(readTypedPath(state, request.owner)));
+      actualOwners = members.map(({ request }) => formatPath(readTypedPath(state, request.owner)));
     };
     let thrown;
     try {

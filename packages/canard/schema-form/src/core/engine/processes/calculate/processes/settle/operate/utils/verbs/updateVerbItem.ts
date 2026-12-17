@@ -11,7 +11,7 @@ import { write } from '../inputs/write';
 import type { EngineState } from '../../../../../structures/state/types/engineState';
 import type { State } from '../../../../../structures/state/types/state';
 import type { VerbEffect } from '../../types/verbEffect';
-import { formatPath } from '../../../utils/lifetimes/formatPath';
+import { formatPath } from '../../../../../structures/state/utils/address/formatPath';
 import { diffLifetimes } from '../../../utils/lifetimes/diffLifetimes';
 import { readVerbItem } from './readVerbItem';
 

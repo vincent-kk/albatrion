@@ -7,7 +7,7 @@ import {
 } from '@/schema-form/core/engine/processes/calculate/structures/state/constants/reportSource';
 
 import type { State } from '../../../../structures/state/types/state';
-import { formatReactionPath } from '../../../../structures/state/utils/address/formatReactionPath';
+import { formatPath } from '../../../../structures/state/utils/address/formatPath';
 import { readTypedPath } from '../../../../structures/state/utils/address/readTypedPath';
 import { markReportSource } from '../reports/markReportSource';
 import { boundRecursiveInput } from './boundRecursiveInput';
@@ -23,7 +23,7 @@ import { boundRecursiveInput } from './boundRecursiveInput';
 export function boundSuppliedWrite(state: State, id: number, value: unknown, origin?: { sourcePath: string; schemaPath: string }): unknown {
   const part = boundRecursiveInput(state.template[id], state.local[id], state.depth[id], value);
   if (part.refused !== undefined && !state.recursiveInputRefusal) {
-    state.recursiveInputRefusal = { kind: OPERATION_REPORT_RECURSIVE_SHAPE, path: formatReactionPath([...readTypedPath(state, id), ...part.refused]), ...origin };
+    state.recursiveInputRefusal = { kind: OPERATION_REPORT_RECURSIVE_SHAPE, path: formatPath([...readTypedPath(state, id), ...part.refused]), ...origin };
     markReportSource(state, REPORT_SOURCE_RECURSIVE);
   }
   return part.value;

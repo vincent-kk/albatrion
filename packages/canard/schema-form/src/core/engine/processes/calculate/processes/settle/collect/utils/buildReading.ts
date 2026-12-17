@@ -1,5 +1,6 @@
 import type { Reading } from '../../../../structures/contract/types/calculator';
 import { ARRAY, LEAF } from '../../../../structures/graph/constants/occurrenceKinds';
+import { sameList } from '../../../../../../foundations/utils/compute/sameList';
 import type { EngineState } from '../../../../structures/state/types/engineState';
 import type { State } from '../../../../structures/state/types/state';
 import { readSelection } from '../../../../structures/state/utils/selections/readSelection';
@@ -64,5 +65,5 @@ export function buildReading(engineState: EngineState, state: State, id: number,
 
 function keepSegments(previous: readonly (string | number)[] | undefined, next: readonly (string | number)[]): readonly (string | number)[] {
   if (!previous || previous === next) return next;
-  return previous.length === next.length && previous.every((segment, index) => segment === next[index]) ? previous : Object.freeze(next);
+  return sameList(previous, next) ? previous : Object.freeze(next);
 }

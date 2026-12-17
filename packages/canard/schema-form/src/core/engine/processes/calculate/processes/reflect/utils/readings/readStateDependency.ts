@@ -1,11 +1,10 @@
-import { hasOwnProperty } from '@winglet/common-utils/lib';
-
 import type { Dictionary, Optional } from '@aileron/declare';
 
 import { PointerOperator } from '@/schema-form/helpers/jsonPointer';
 
 import type { FieldNodeRecord } from '../../../../../../structures/record';
 import { getStateDependencyPlan } from './getStateDependencyPlan';
+import { readOwnPath } from './readOwnPath';
 
 /** Output value and context retained before a settlement changes the live tree. */
 export interface OutputValueSnapshot {
@@ -45,12 +44,8 @@ export const readStateDependency = <Self extends FieldNodeRecord<Self>>(
       absentContext ??
       {}
     );
-  let value: unknown = snapshot ? snapshot.outputValue : root.__outputValue__;
-  for (const name of segments) {
-    if (value === null || typeof value !== 'object') return undefined;
-    if (typeof name !== 'string') return undefined;
-    if (!hasOwnProperty(value, name)) return undefined;
-    value = Reflect.get(value, name);
-  }
-  return value;
+  return readOwnPath(
+    snapshot ? snapshot.outputValue : root.__outputValue__,
+    segments,
+  );
 };

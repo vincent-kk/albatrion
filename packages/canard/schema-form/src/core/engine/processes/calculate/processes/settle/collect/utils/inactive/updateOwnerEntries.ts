@@ -1,4 +1,5 @@
 import type { InactiveEntry } from '../../../../../structures/contract/types/calculator';
+import { sameList } from '../../../../../../../foundations/utils/compute/sameList';
 import type { EngineState } from '../../../../../structures/state/types/engineState';
 import type { State } from '../../../../../structures/state/types/state';
 import type { InactiveOwner } from '../../../../../structures/state/types/inactiveState';
@@ -23,7 +24,7 @@ export function updateOwnerEntries(
   const entries: InactiveEntry[] = [];
   for (const child of orderByLayout(state, [], new Set(blocks.keys())))
     for (const entry of blocks.get(child)!) entries.push(entry);
-  if (previous && entries.length === previous.entries.length && entries.every((entry, index) => entry === previous.entries[index]))
+  if (previous && sameList(entries, previous.entries))
     return previous;
   return { blocks, entries: Object.freeze(entries) };
 }

@@ -7,7 +7,7 @@ import type {
 import { ARRAY, LEAF, OBJECT } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { CompileUnit } from '../../../types/compileUnit';
 import type { FieldDraft } from '../../../../../structures/graph/types/compiledGraph';
-import { orderContributionSettings } from '../../../../../structures/state/utils/selections/orderContributionSettings';
+import { orderReferenceSettings } from '../../../../../../../foundations/utils/selection/orderReferenceSettings';
 import {
   REFUSAL_CONTAINER_DEFAULT,
   REFUSAL_DERIVED_CONTAINER,
@@ -32,7 +32,7 @@ export function bindValueRules(
   let formula: ContributionInput | undefined;
   const facets =
     unit.ungatedReferences && draft.facets.length > 1
-      ? orderContributionSettings(draft.facets, (input) => input)
+      ? orderReferenceSettings(draft.facets, (input) => input.referencePriority)
       : draft.facets;
   for (const facet of facets) {
     if (facet.default) fallback = facet;

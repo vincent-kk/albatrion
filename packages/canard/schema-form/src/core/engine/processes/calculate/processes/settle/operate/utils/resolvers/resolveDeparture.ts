@@ -13,7 +13,7 @@ import type { State } from '../../../../../structures/state/types/state';
 import { CYCLIC } from '../../../../../structures/state/constants/cyclic';
 import type { EngineState } from '../../../../../structures/state/types/engineState';
 import { copyOnEntry } from '../../../../../structures/state/utils/values/copyOnEntry';
-import { formatPath } from '../../../utils/lifetimes/formatPath';
+import { formatPath } from '../../../../../structures/state/utils/address/formatPath';
 
 /**
  * Resolve a departing lifetime from its preceding publication and collect failures in invocation order.

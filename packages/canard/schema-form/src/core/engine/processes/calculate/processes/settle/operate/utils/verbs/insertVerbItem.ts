@@ -10,7 +10,7 @@ import type { EngineState } from '../../../../../structures/state/types/engineSt
 import type { State } from '../../../../../structures/state/types/state';
 import type { VerbEffect } from '../../types/verbEffect';
 import { readExtent } from '../../../../../structures/state/utils/readings/readExtent';
-import { formatPath } from '../../../utils/lifetimes/formatPath';
+import { formatPath } from '../../../../../structures/state/utils/address/formatPath';
 import { listRelocations } from '../../../utils/lifetimes/listRelocations';
 import { resolveLiveItem } from '../../../../../structures/state/utils/selections/resolveLiveItem';
 import { readRef } from '../../../utils/lifetimes/readRef';

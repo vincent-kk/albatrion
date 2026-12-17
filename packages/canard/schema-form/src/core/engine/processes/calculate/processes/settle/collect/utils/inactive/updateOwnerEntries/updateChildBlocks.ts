@@ -1,5 +1,6 @@
 import { readBlock } from './readBlock';
 import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
+import { sameList } from '../../../../../../../../foundations/utils/compute/sameList';
 import type { InactiveEntry } from '../../../../../../structures/contract/types/calculator';
 import type { EngineState } from '../../../../../../structures/state/types/engineState';
 import type { State } from '../../../../../../structures/state/types/state';
@@ -21,7 +22,7 @@ export function updateChildBlocks(
   for (const child of children) {
     const before = blocks.get(child) ?? EMPTY_ARRAY;
     const block = readBlock(engineState, state, owner, child);
-    if (before === block || (before.length === block.length && before.every((entry, index) => entry === block[index]))) continue;
+    if (before === block || sameList(before, block)) continue;
     changed = true;
     if (block.length) blocks.set(child, block);
     else blocks.delete(child);

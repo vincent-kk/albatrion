@@ -1,6 +1,6 @@
 import { ARRAY, VIRTUAL } from '../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../structures/state/types/state';
-import { isEmptyOutput } from '../../../../structures/state/utils/values/isEmptyOutput';
+import { isEmptyOutput } from '../../../../../../foundations/utils/projection/isEmptyOutput';
 
 /**
  * Read a field's output as it appears in its parent's published output (MODEL 140; the product's `outputValue`): an

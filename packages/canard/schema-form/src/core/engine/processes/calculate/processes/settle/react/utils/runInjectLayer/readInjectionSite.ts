@@ -1,7 +1,7 @@
 import type { CallbackSite, SchemaSite } from '../../../../../structures/contract/types/calculator';
 import type { State } from '../../../../../structures/state/types/state';
 import type { ReactionRequest } from '../../../../../structures/state/types/reactionLineage';
-import { formatReactionPath } from '../../../../../structures/state/utils/address/formatReactionPath';
+import { formatPath } from '../../../../../structures/state/utils/address/formatPath';
 import { readAtPath } from '../../../../../structures/state/utils/address/readAtPath';
 
 /**
@@ -16,7 +16,7 @@ export function readInjectionSite(state: State, request: ReactionRequest, output
   const parentValue = parent < 0 ? null : readAtPath(output, request.path.slice(0, -1));
   const { edge, selections, kinds } = state.graph.injectionFacts!.get(state.template[request.owner])![state.local[request.owner]];
   return {
-    path: formatReactionPath(request.path), schemaPath: request.schemaPath,
+    path: formatPath(request.path), schemaPath: request.schemaPath,
     self: { edge, selections, kinds, hasTypeConflict: false },
     parent: parent < 0 ? undefined : readSchemaSite(state, parent),
     injectionView: {

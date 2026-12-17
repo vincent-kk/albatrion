@@ -12,7 +12,7 @@ import {
 } from '@/schema-form/core/engine/processes/calculate/structures/state/constants/reportSource';
 
 import type { State } from '../../../../structures/state/types/state';
-import { formatReactionPath } from '../../../../structures/state/utils/address/formatReactionPath';
+import { formatPath } from '../../../../structures/state/utils/address/formatPath';
 import { readRefusedParticipants } from '../../utils/budget/readRefusedParticipants';
 import { admitReactionLayer } from '../../utils/budget/admitReactionLayer';
 import { installLayoutProposal } from './flushLayoutProposals/utils/installLayoutProposal';
@@ -43,7 +43,7 @@ export function flushLayoutProposals(state: State): boolean {
   const requests = pending.flatMap(({ requests }) => requests);
   const admission = admitReactionLayer(injectionState.ledger, requests, state.layer++);
   if (ADMISSION_REFUSED_KEY in admission) {
-    const participants = readRefusedParticipants(admission.refused, formatReactionPath);
+    const participants = readRefusedParticipants(admission.refused, formatPath);
     injectionState.budget = { kind: OPERATION_REPORT_BUDGET, phase: BUDGET_PHASE_MATERIALIZE, cause: BUDGET_CAUSE_LINEAGE, participants };
     state.error = participants;
     queueRefusedLayouts(state);

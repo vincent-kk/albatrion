@@ -26,7 +26,7 @@ registerHooks({
     const anchor = url === frontier ? /\breturn\s+true(?=\s*[;}])/g : /fundSolveBirths\(state,\s*charge\)/g;
     if ([...source.matchAll(anchor)].length !== 1) throw new Error('Expected the one admitted frontier exit');
     const hook = url === frontier
-      ? 'globalThis[Symbol.for("referenceCohortFrontier")]?.(requests.map(({path}) => formatReactionPath(path))); return true;'
+      ? 'globalThis[Symbol.for("referenceCohortFrontier")]?.(requests.map(({path}) => formatPath(path))); return true;'
       : 'fundSolveBirths(state, charge); globalThis[Symbol.for("referenceCohortDefault")]?.(sourcePath)';
     return { ...result, source: observed.replace(anchor, hook) };
   },

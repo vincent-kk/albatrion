@@ -1,6 +1,6 @@
 import type { State } from '../../../../../structures/state/types/state';
 import { boundRecursiveInput } from '../../../utils/install/boundRecursiveInput';
-import { formatReactionPath } from '../../../../../structures/state/utils/address/formatReactionPath';
+import { formatPath } from '../../../../../structures/state/utils/address/formatPath';
 import { copyLoadData } from '../../../../../structures/state/utils/values/copyLoadData';
 import { resetSubtree } from './resetSubtree';
 
@@ -23,7 +23,7 @@ export function load(state: State, value: unknown, manual: boolean, context?: Re
   // MODEL "Automatic writes off": the load's own override holds formulas, defaults and injections (as a write).
   state.manual = manual;
   try {
-    resetSubtree(state, 0, undefined, context, prefix.refused && formatReactionPath(prefix.refused));
+    resetSubtree(state, 0, undefined, context, prefix.refused && formatPath(prefix.refused));
   } finally {
     state.manual = false;
   }

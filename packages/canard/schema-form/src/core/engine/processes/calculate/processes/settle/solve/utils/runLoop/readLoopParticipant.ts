@@ -1,7 +1,7 @@
 import { GATE } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { BudgetDeclaration } from '../../../../../structures/state/types/budgetParticipant';
 import type { State } from '../../../../../structures/state/types/state';
-import { formatReactionPath } from '../../../../../structures/state/utils/address/formatReactionPath';
+import { formatPath } from '../../../../../structures/state/utils/address/formatPath';
 import { readTypedPath } from '../../../../../structures/state/utils/address/readTypedPath';
 import type { ParticipantCoordinates } from '../../../utils/budget/assembleBudgetParticipants';
 
@@ -17,5 +17,5 @@ export function readLoopParticipant(state: State, id: number, declaration: Budge
   const isGate = state.kind[id] === GATE;
   if (!isGate && !state.live[id]) return [];
   const host = isGate ? state.instanceMap[id][state.template[id].owner[state.local[id]]] : id;
-  return [[formatReactionPath(readTypedPath(state, host)), declaration]];
+  return [[formatPath(readTypedPath(state, host)), declaration]];
 }

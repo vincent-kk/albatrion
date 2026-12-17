@@ -1,5 +1,5 @@
 import type { State } from '../../../../structures/state/types/state';
-import { compareLayoutKeys } from '../../../../structures/state/utils/address/compareLayoutKeys';
+import { compareNumberLists } from '../../../../../../foundations/utils/compute/compareNumberLists';
 import { readRecursiveLayoutKey } from '../../../../structures/state/utils/address/readRecursiveLayoutKey';
 
 /**
@@ -24,13 +24,13 @@ export function orderByLayout(state: State, run: readonly number[], changed: Set
     if (!run.length) return rest;
   }
   const keyed = rest.map((id): readonly [number[], number] => [readLayoutKey(state, id), id]);
-  keyed.sort((left, right) => compareLayoutKeys(left[0], right[0]));
+  keyed.sort((left, right) => compareNumberLists(left[0], right[0]));
   if (!run.length) return keyed.map((entry) => entry[1]);
   const out: number[] = [];
   let index = 0;
   for (const id of run) {
     const key = index < keyed.length ? readLayoutKey(state, id) : undefined;
-    while (key && index < keyed.length && compareLayoutKeys(keyed[index][0], key) < 0) out.push(keyed[index++][1]);
+    while (key && index < keyed.length && compareNumberLists(keyed[index][0], key) < 0) out.push(keyed[index++][1]);
     out.push(id);
   }
   while (index < keyed.length) out.push(keyed[index++][1]);

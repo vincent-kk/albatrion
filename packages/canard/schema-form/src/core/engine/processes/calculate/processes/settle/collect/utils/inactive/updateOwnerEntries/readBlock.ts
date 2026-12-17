@@ -4,7 +4,7 @@ import { freezeValueCopy } from '../../../../../../structures/state/utils/values
 import { isSameOutput } from '../../../../../../structures/state/utils/values/isSameOutput';
 import { findLiveTwin } from '../../../../../../structures/state/utils/selections/findLiveTwin';
 import { readKeptValue } from '../../../../../../structures/state/utils/readings/readKeptValue';
-import { formatPath } from '../../../../utils/lifetimes/formatPath';
+import { formatPath } from '../../../../../../structures/state/utils/address/formatPath';
 import { readRef } from '../../../../utils/lifetimes/readRef';
 import { readSegments } from '../../../../utils/lifetimes/readSegments';
 import type { InactiveEntry } from '../../../../../../structures/contract/types/calculator';

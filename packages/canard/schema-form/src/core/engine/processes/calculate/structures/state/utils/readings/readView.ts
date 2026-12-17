@@ -2,7 +2,7 @@ import { EMPTY_STRING } from '@/schema-form/constants/textDelimiters';
 
 import { ARRAY, OBJECT } from '../../../graph/constants/occurrenceKinds';
 import type { State } from '../../types/state';
-import { isEmptyOutput } from '../values/isEmptyOutput';
+import { isEmptyOutput } from '../../../../../../foundations/utils/projection/isEmptyOutput';
 
 /**
  * Show a local reading as it appears at the field's path in the output: omitted (undefined) when empty under an

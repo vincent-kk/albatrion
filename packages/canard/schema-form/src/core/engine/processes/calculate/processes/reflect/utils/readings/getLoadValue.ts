@@ -1,10 +1,9 @@
-import { hasOwnProperty } from '@winglet/common-utils/lib';
-
 import {
   type PointerSegment,
   parsePointerSegments,
 } from '@/schema-form/helpers/jsonPointer';
 
+import { readOwnPath } from './readOwnPath';
 
 /**
  * Read one node's immutable load source from the root snapshot.
@@ -17,13 +16,5 @@ export const getLoadValue = (
   snapshot: unknown,
   path: string,
   segments?: readonly PointerSegment[],
-): unknown => {
-  const tokens = path ? segments ?? parsePointerSegments(path) : [];
-  let value = snapshot;
-  for (const name of tokens) {
-    if (value === null || typeof value !== 'object') return undefined;
-    if (typeof name !== 'string' || !hasOwnProperty(value, name)) return undefined;
-    value = Reflect.get(value, name);
-  }
-  return value;
-};
+): unknown =>
+  path ? readOwnPath(snapshot, segments ?? parsePointerSegments(path)) : snapshot;

@@ -1,5 +1,5 @@
 import type { EngineState } from '../../../../structures/state/types/engineState';
-import { compareLayoutKeys } from '../../../../structures/state/utils/address/compareLayoutKeys';
+import { compareNumberLists } from '../../../../../../foundations/utils/compute/compareNumberLists';
 import { toOccurrenceRef } from './toOccurrenceRef';
 
 /**
@@ -11,7 +11,7 @@ import { toOccurrenceRef } from './toOccurrenceRef';
  */
 export function orderPreviousLayout<Item>(engineState: EngineState, items: readonly Item[], readRef: (item: Item) => number): Item[] {
   const keyed = items.map((item) => ({ item, key: previousLayoutKey(engineState, readRef(item)) }));
-  return keyed.sort((left, right) => compareLayoutKeys(left.key, right.key)).map(({ item }) => item);
+  return keyed.sort((left, right) => compareNumberLists(left.key, right.key)).map(({ item }) => item);
 }
 
 /**

@@ -5,7 +5,7 @@ import {
 import type { Report } from '../../../../../../structures/contract/types/operationOutcome';
 import { CYCLIC } from '../../../../../../structures/state/constants/cyclic';
 import type { InjectionWrite } from '../../../../../../structures/state/types/injectionState';
-import { formatReactionPath } from '../../../../../../structures/state/utils/address/formatReactionPath';
+import { formatPath } from '../../../../../../structures/state/utils/address/formatPath';
 import { EXPECTED_REACTION_WRITE_VALUE_MESSAGE } from '../../../constants/errorMessages';
 import { readInjectionInput } from '../readInjectionInput';
 import type { InputField } from '../readInjectionInput/utils/readInjectionInputKeys';
@@ -25,7 +25,7 @@ export function expandVirtualWrite(
   if (!Array.isArray(write.value) || write.value.length !== names.length)
     return {
       kind: OPERATION_REPORT_VIRTUAL_VALUES, host, schemaPath: write.origin.schemaPath, expectedLength: names.length,
-      received: write.value, sourcePath: formatReactionPath(write.path),
+      received: write.value, sourcePath: formatPath(write.path),
     };
   const entries: InjectionWrite[] = [];
   for (const [index, name] of names.entries()) {

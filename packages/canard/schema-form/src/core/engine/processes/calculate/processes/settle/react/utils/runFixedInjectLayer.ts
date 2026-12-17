@@ -13,12 +13,12 @@ import {
 import type { State } from '../../../../structures/state/types/state';
 import type { InjectionRule } from '../../../../structures/state/types/injectionState';
 import type { BoundReactionRequest } from '../../../../structures/state/types/reactionLineage';
-import { compareLayoutKeys } from '../../../../structures/state/utils/address/compareLayoutKeys';
+import { compareNumberLists } from '../../../../../../foundations/utils/compute/compareNumberLists';
 import { readAtPath } from '../../../../structures/state/utils/address/readAtPath';
 import { readRecursiveLayoutKey } from '../../../../structures/state/utils/address/readRecursiveLayoutKey';
 import { readTypedPath } from '../../../../structures/state/utils/address/readTypedPath';
 import { admitReactionLayer } from '../../utils/budget/admitReactionLayer';
-import { formatReactionPath } from '../../../../structures/state/utils/address/formatReactionPath';
+import { formatPath } from '../../../../structures/state/utils/address/formatPath';
 import { readRefusedParticipants } from '../../utils/budget/readRefusedParticipants';
 import { BudgetError } from '../../utils/errors/BudgetError';
 import { applyFixedWrites } from './runInjectLayer/applyFixedWrites';
@@ -64,12 +64,12 @@ export function runFixedInjectLayer(state: State, propagate: (state: State) => v
   }
   firing.sort((left, right) =>
     left.rank - right.rank ||
-    compareLayoutKeys(left.positions, right.positions) ||
-    compareLayoutKeys(left.layout, right.layout),
+    compareNumberLists(left.positions, right.positions) ||
+    compareNumberLists(left.layout, right.layout),
   );
   const admission = admitReactionLayer(injectionState.ledger, firing, layer);
   if (ADMISSION_REFUSED_KEY in admission) {
-    const participants = readRefusedParticipants(admission.refused, formatReactionPath);
+    const participants = readRefusedParticipants(admission.refused, formatPath);
     state.error = participants;
     injectionState.budget = { kind: OPERATION_REPORT_BUDGET, phase: 'inject', cause: BUDGET_CAUSE_LINEAGE, iterations: 64, participants };
     throw new BudgetError();

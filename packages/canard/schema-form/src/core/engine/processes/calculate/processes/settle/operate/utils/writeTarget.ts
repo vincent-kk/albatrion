@@ -16,7 +16,7 @@ import type { EngineState } from '../../../../structures/state/types/engineState
 import type { State } from '../../../../structures/state/types/state';
 import type { OperationScope } from '../../../../structures/state/types/operationScope';
 import { collectSource } from '../../../../structures/state/utils/readings/collectSource';
-import { formatPath } from '../../utils/lifetimes/formatPath';
+import { formatPath } from '../../../../structures/state/utils/address/formatPath';
 import { readSegments } from '../../utils/lifetimes/readSegments';
 import { pushCallerTouches } from '../../utils/touches/pushCallerTouches';
 

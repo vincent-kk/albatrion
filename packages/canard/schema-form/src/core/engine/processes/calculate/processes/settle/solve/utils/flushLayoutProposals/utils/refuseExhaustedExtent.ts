@@ -10,7 +10,7 @@ import {
 
 import { LOOP_BUDGET } from '../../../../constants/loopBudget';
 import type { State } from '../../../../../../structures/state/types/state';
-import { formatReactionPath } from '../../../../../../structures/state/utils/address/formatReactionPath';
+import { formatPath } from '../../../../../../structures/state/utils/address/formatPath';
 import { readTypedPath } from '../../../../../../structures/state/utils/address/readTypedPath';
 import { assembleBudgetParticipants } from '../../../../utils/budget/assembleBudgetParticipants';
 import type { PendingLayout } from '../types/pendingLayout';
@@ -28,7 +28,7 @@ export function refuseExhaustedExtent(state: State, pending: readonly PendingLay
     && proposal.value.length > state.items[id]!.length && (injectionState.extentChanges?.get(id) ?? 0) >= LOOP_BUDGET);
   if (!exhausted) return false;
   const authority = exhausted.proposal.authority;
-  const path = formatReactionPath(readTypedPath(state, authority.field));
+  const path = formatPath(readTypedPath(state, authority.field));
   const participants = assembleBudgetParticipants([[path, authority]]);
   injectionState.budget = { kind: OPERATION_REPORT_BUDGET, phase: BUDGET_PHASE_SOLVE, cause: 'arrayExpansion', participants };
   state.error = participants;

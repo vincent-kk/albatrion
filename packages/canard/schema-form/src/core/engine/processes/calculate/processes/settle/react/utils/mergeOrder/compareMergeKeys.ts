@@ -1,3 +1,4 @@
+import { compareNumberLists } from '../../../../../../../foundations/utils/compute/compareNumberLists';
 import type { MergeKey } from './readMergeKey';
 
 /**
@@ -8,10 +9,5 @@ import type { MergeKey } from './readMergeKey';
  * @returns Negative when `left` merges first, positive when `right` does, 0 when neither does. Allocates nothing.
  */
 export function compareMergeKeys(left: MergeKey, right: MergeKey): number {
-  return compareLists(left[0], right[0]) || compareLists(left[1], right[1]);
-}
-
-function compareLists(left: readonly number[], right: readonly number[]): number {
-  for (let index = 0; index < Math.min(left.length, right.length); index++) if (left[index] !== right[index]) return left[index] - right[index];
-  return left.length - right.length;
+  return compareNumberLists(left[0], right[0]) || compareNumberLists(left[1], right[1]);
 }

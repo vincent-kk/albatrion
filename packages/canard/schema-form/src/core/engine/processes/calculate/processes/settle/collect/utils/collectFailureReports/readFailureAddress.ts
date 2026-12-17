@@ -3,7 +3,7 @@ import type { EngineState } from '../../../../../structures/state/types/engineSt
 import type { State } from '../../../../../structures/state/types/state';
 import { findLiveTwin } from '../../../../../structures/state/utils/selections/findLiveTwin';
 import { readSelection } from '../../../../../structures/state/utils/selections/readSelection';
-import { formatPath } from '../../../utils/lifetimes/formatPath';
+import { formatPath } from '../../../../../structures/state/utils/address/formatPath';
 import { readFacts } from '../../../utils/lifetimes/readFacts';
 import { readRef } from '../../../utils/lifetimes/readRef';
 import { readSegments } from '../../../utils/lifetimes/readSegments';

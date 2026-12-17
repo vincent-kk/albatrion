@@ -1,4 +1,4 @@
-import { isArray, isPlainObject } from '@winglet/common-utils/filter';
+import { isArray } from '@winglet/common-utils/filter';
 
 import {
   DESCRIPTOR_VALUE_KEY,
@@ -6,7 +6,8 @@ import {
 
 import type { BlueprintNode } from '../../../../../../structures/blueprint';
 import type { FieldPath } from '../../types/address';
-import type { ModelLeaf, ModelValue } from '../../types/modelData';
+import type { ModelValue } from '../../types/modelData';
+import { isModelLeaf } from './isModelLeaf';
 import { readInputKeyOrder } from './readInputKeyOrder';
 import { readInputTemplates } from './readInputTemplates';
 
@@ -23,15 +24,6 @@ interface CopyFrame {
   readonly keys: ReturnType<typeof readInputKeyOrder>;
   /** Next key to read. */
   index: number;
-}
-
-/**
- * Identify data that has no model children and is kept by identity.
- * @param value - Value presented at the input boundary
- * @returns Whether the value is outside the two traversed container kinds
- */
-function isModelLeaf(value: unknown): value is ModelLeaf {
-  return !isArray(value) && !isPlainObject(value);
 }
 
 /**

@@ -1,7 +1,8 @@
 import { isPlainObject } from '@winglet/common-utils/filter';
 import { setDataProperty } from '@winglet/common-utils/object';
 
-import type { ModelLeaf, ModelValue } from '@/schema-form/core/engine/processes/calculate/structures/contract/types/modelData';
+import type { ModelValue } from '../../../contract/types/modelData';
+import { isModelLeaf } from '../../../contract/utils/writes/isModelLeaf';
 
 /**
  * Copy load data as the original the form keeps (MODEL 407: "The original remains the supplied load data"): plain
@@ -16,9 +17,4 @@ export function copyLoadData(innerValue: unknown): ModelValue {
   const out: Record<string, ModelValue> = {};
   for (const [key, value] of Object.entries(innerValue)) setDataProperty(out, key, copyLoadData(value));
   return out;
-}
-
-/** Whether a value is neither an array nor a plain object: it has no model children and is kept by identity. */
-function isModelLeaf(value: unknown): value is ModelLeaf {
-  return !Array.isArray(value) && !isPlainObject(value);
 }

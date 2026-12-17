@@ -1,9 +1,9 @@
 import { SCHEMA_TYPE_NULL } from '@/schema-form/constants/jsonSchemaTypes';
 
+import { sameList } from '../../../../../../foundations/utils/compute/sameList';
 import type {
   SchemaTypeName,
 } from '../../../../../../foundations/types/schemaType';
-import { sameList } from './sameList';
 
 /**
  * Tell whether a merged `type` already names the non-null solved kinds: a list entry for entry, `null` for none, the name for one.

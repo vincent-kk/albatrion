@@ -1,3 +1,4 @@
+import { sameList } from '../../../../../../../foundations/utils/compute/sameList';
 import type { Reading } from '../../../../../structures/contract/types/calculator';
 
 /**
@@ -7,5 +8,5 @@ import type { Reading } from '../../../../../structures/contract/types/calculato
  * @returns The unchanged array by identity, or the current array.
  */
 export function readKinds(previous: Reading['kinds'], current: Reading['kinds']): Reading['kinds'] {
-  return previous.length === current.length && previous.every((kind, index) => current[index] === kind) ? previous : current;
+  return sameList(previous, current) ? previous : current;
 }

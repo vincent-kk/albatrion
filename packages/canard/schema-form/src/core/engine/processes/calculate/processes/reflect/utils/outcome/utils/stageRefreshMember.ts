@@ -1,4 +1,3 @@
-import { joinPointer } from '@/schema-form/helpers/jsonPointer';
 import {
   WRITE_ORIGIN_INPUT,
 } from '@/schema-form/core/engine/processes/calculate/structures/contract/constants/operation';
@@ -7,6 +6,7 @@ import {
   WRITER_KIND_OWN_REACTION,
 } from '@/schema-form/core/engine/processes/calculate/structures/contract/constants/outcome';
 
+import { formatPath } from '../../../../../structures/state/utils/address/formatPath';
 import type { FieldNodeInputLifetime, FieldNodeRecord, Publication } from '../../../../../../../structures/record';
 import type { Calculator, OccurrenceRef, OperationInput } from '../../../../../structures/contract/types/calculator';
 import type { SettledOutcome } from '../../../../../structures/contract/types/operationOutcome';
@@ -34,7 +34,7 @@ export function stageRefreshMember<Self extends FieldNodeRecord<Self>>(delivery:
   const callerWrites = new Map<string, boolean>();
   const foreignWrites = new Map<string, boolean>();
   for (const { segments, isWhole, writer } of outcome.touches)
-    if (writer !== WRITER_KIND_OWN_REACTION) (writer === WRITER_KIND_CALLER ? callerWrites : foreignWrites).set(joinPointer(segments.map(String)), isWhole);
+    if (writer !== WRITER_KIND_OWN_REACTION) (writer === WRITER_KIND_CALLER ? callerWrites : foreignWrites).set(formatPath(segments), isWhole);
   const changed = new Set<OccurrenceRef>([...outcome.arrivals, ...outcome.reloads, ...outcome.sourceChanges.map(({ ref }) => ref)]);
   for (const ref of outcome.readingChanges) if (!Object.is(binding.readings.get(ref)?.value, engine.read(ref)?.value)) changed.add(ref);
   const emitter = 'origin' in input && input.origin === WRITE_ORIGIN_INPUT && lifetime && typeof input.target === 'number' ? { ref: input.target, lifetime } : undefined;

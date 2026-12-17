@@ -12,7 +12,7 @@ import {
 
 import type { BudgetDeclaration } from '../../../../../../structures/state/types/budgetParticipant';
 import type { State } from '../../../../../../structures/state/types/state';
-import { formatReactionPath } from '../../../../../../structures/state/utils/address/formatReactionPath';
+import { formatPath } from '../../../../../../structures/state/utils/address/formatPath';
 import { readTypedPath } from '../../../../../../structures/state/utils/address/readTypedPath';
 import { admitReactionLayer } from '../../../../utils/budget/admitReactionLayer';
 import { readRefusedParticipants } from '../../../../utils/budget/readRefusedParticipants';
@@ -31,11 +31,11 @@ import { installAt } from '../../../../utils/install/installAt';
 export function installChargedDefault(state: State, id: number, value: unknown, declaration: BudgetDeclaration): void {
   const injectionState = state.injections!;
   const path = readTypedPath(state, id);
-  const sourcePath = formatReactionPath(path);
+  const sourcePath = formatPath(path);
   const request = { owner: id, path, ...declaration, rank: 0, inherited: injectionState.ancestry.get(id) };
   const admission = admitReactionLayer(injectionState.ledger, [request], state.layer++);
   if (ADMISSION_REFUSED_KEY in admission) {
-    const participants = readRefusedParticipants(admission.refused, formatReactionPath);
+    const participants = readRefusedParticipants(admission.refused, formatPath);
     state.error = participants;
     injectionState.budget = { kind: OPERATION_REPORT_BUDGET, phase: 'default', cause: BUDGET_CAUSE_LINEAGE, participants };
     throw new BudgetError();

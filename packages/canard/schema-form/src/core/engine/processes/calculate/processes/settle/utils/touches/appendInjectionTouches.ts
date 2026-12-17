@@ -4,7 +4,7 @@ import {
 
 import type { Touch } from '../../../../structures/contract/types/operationOutcome';
 import type { State } from '../../../../structures/state/types/state';
-import { formatPath } from '../lifetimes/formatPath';
+import { formatPath } from '../../../../structures/state/utils/address/formatPath';
 
 /**
  * Include each surviving handler write in delivery order, identifying whether the addressed field fired it.

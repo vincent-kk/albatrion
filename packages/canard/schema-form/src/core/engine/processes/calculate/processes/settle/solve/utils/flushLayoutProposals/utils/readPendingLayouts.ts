@@ -3,7 +3,7 @@ import { SCHEMA_TYPE_ARRAY } from '@/schema-form/constants/jsonSchemaTypes';
 import type { State } from '../../../../../../structures/state/types/state';
 import type { LayoutProposal } from '../../../../../../structures/state/types/layoutProposal';
 import type { BoundReactionRequest } from '../../../../../../structures/state/types/reactionLineage';
-import { compareLayoutKeys } from '../../../../../../structures/state/utils/address/compareLayoutKeys';
+import { compareNumberLists } from '../../../../../../../../foundations/utils/compute/compareNumberLists';
 import { readRecursiveLayoutKey } from '../../../../../../structures/state/utils/address/readRecursiveLayoutKey';
 import { readTypedPath } from '../../../../../../structures/state/utils/address/readTypedPath';
 import { joinReactionAncestry } from '../../../../utils/budget/joinReactionAncestry';
@@ -26,7 +26,7 @@ export function readPendingLayouts(state: State, proposals: ReadonlyMap<number, 
       ? readArrayRequests(state, id, proposal.value.length, inherited, proposal.authority)
       : readPropertyRequests(state, id, owner, proposal, inherited);
     return { id, proposal, inherited, requests, layout: readRecursiveLayoutKey(state, id) };
-  }).sort((left, right) => compareLayoutKeys(left.layout, right.layout));
+  }).sort((left, right) => compareNumberLists(left.layout, right.layout));
 }
 
 /** Build the materialization charge for one formula-supplied repeated property. */

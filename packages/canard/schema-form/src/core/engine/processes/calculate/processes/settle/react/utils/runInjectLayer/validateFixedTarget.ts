@@ -2,7 +2,7 @@ import { JSONPointer as $, resolveWriteSegments } from '@/schema-form/helpers/js
 
 import type { State } from '../../../../../structures/state/types/state';
 import type { ReactionPath } from '../../../../../structures/state/types/reactionLineage';
-import { formatReactionPath } from '../../../../../structures/state/utils/address/formatReactionPath';
+import { formatPath } from '../../../../../structures/state/utils/address/formatPath';
 import { followInjectionPath } from './followInjectionPath';
 import type { InjectionTarget } from './followInjectionPath';
 
@@ -15,6 +15,6 @@ import type { InjectionTarget } from './followInjectionPath';
  * @returns The typed address and its declaration, or undefined for an operator or undeclared step.
  */
 export function validateFixedTarget(state: State, from: ReactionPath, address: string): InjectionTarget | undefined {
-  const names = address === $.Root ? from.map(String) : resolveWriteSegments(formatReactionPath(from), address);
+  const names = address === $.Root ? from.map(String) : resolveWriteSegments(formatPath(from), address);
   return names && followInjectionPath(state, names);
 }

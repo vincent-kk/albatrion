@@ -1,6 +1,6 @@
 import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
 
-import { formatPath } from '../../../utils/lifetimes/formatPath';
+import { formatPath } from '../../../../../structures/state/utils/address/formatPath';
 
 /**
  * Tell whether a handler installed a source at this address or at an enclosing address.

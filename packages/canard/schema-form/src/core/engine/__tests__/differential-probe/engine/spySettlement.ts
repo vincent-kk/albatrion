@@ -1,7 +1,7 @@
 import { vi } from 'vitest';
 
 import * as injection from '../../../processes/calculate/processes/settle/react/utils/runInjectLayer/invokeFixedHandler';
-import { formatReactionPath } from '../../../processes/calculate/structures/state/utils/address/formatReactionPath';
+import { formatPath } from '../../../processes/calculate/structures/state/utils/address/formatPath';
 import * as equations from '../../../processes/calculate/processes/settle/utils/equations/evaluate';
 
 /** Observe declaration evaluations and handler invocations during the native operation. */
@@ -22,7 +22,7 @@ export function spySettlement() {
   });
   const inject = vi.spyOn(injection, 'invokeFixedHandler').mockImplementation((...args) => {
     const [, request, declaration] = args;
-    record(handlers, formatReactionPath(request.path));
+    record(handlers, formatPath(request.path));
     record(evaluations, declaration.declaration.schemaPath);
     return invoke(...args);
   });

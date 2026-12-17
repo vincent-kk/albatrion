@@ -1,5 +1,5 @@
-import { joinPointer } from '@/schema-form/helpers/jsonPointer';
 
+import { formatPath } from '../../../../../structures/state/utils/address/formatPath';
 import type { FieldNodeRecord } from '../../../../../../../structures/record';
 import type { OutcomeScope } from '../../../types/outcomeScope';
 import { refreshMembers } from '../../delivery/refreshMembers';
@@ -17,7 +17,7 @@ export function relocateRefreshMembers<Self extends FieldNodeRecord<Self>>(scope
   if (!relocations.length || !runtime.batchDepth) return;
   const moves = new Map<string, string>();
   for (const { ref, previousSegments } of relocations)
-    moves.set(joinPointer(previousSegments.map(String)), joinPointer(scope.engine.read(ref)!.segments.map(String)));
+    moves.set(formatPath(previousSegments), formatPath(scope.engine.read(ref)!.segments));
   for (const key of [runtime, runtime.pendingPublication]) {
     const members = key && refreshMembers.get(key);
     if (members) for (let index = 0; index < members.length; index++) {

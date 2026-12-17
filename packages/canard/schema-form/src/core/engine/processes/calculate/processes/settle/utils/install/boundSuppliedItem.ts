@@ -9,7 +9,7 @@ import {
 import { markReportSource } from '../reports/markReportSource';
 import { SUPPLIED_RECURSIVE_DEPTH } from '../../constants/suppliedRecursiveDepth';
 import type { State } from '../../../../structures/state/types/state';
-import { formatReactionPath } from '../../../../structures/state/utils/address/formatReactionPath';
+import { formatPath } from '../../../../structures/state/utils/address/formatPath';
 import { readTypedPath } from '../../../../structures/state/utils/address/readTypedPath';
 import { readItemTemplate } from '../instances/readItemTemplate';
 import { boundRecursiveInput } from './boundRecursiveInput';
@@ -28,7 +28,7 @@ export function boundSuppliedItem(state: State, array: number, index: number, va
   const admits = depth <= SUPPLIED_RECURSIVE_DEPTH;
   const part = admits ? boundRecursiveInput(readItemTemplate(state, array, index), 0, depth, value) : { value: undefined, refused: [] };
   if (part.refused !== undefined) {
-    state.recursiveInputRefusal = { kind: OPERATION_REPORT_RECURSIVE_SHAPE, path: formatReactionPath([...readTypedPath(state, array), index, ...part.refused]) };
+    state.recursiveInputRefusal = { kind: OPERATION_REPORT_RECURSIVE_SHAPE, path: formatPath([...readTypedPath(state, array), index, ...part.refused]) };
     markReportSource(state, REPORT_SOURCE_RECURSIVE);
   }
   return { admits, value: part.value };

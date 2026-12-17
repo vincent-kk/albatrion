@@ -6,7 +6,7 @@ import type { Report } from '../../../../structures/contract/types/operationOutc
 import type { EngineState } from '../../../../structures/state/types/engineState';
 import { collectSelectedFailures } from './collectFailureReports/collectSelectedFailures';
 import { collectGateFailureReports } from './collectFailureReports/collectGateFailureReports';
-import { formatPath } from '../../utils/lifetimes/formatPath';
+import { formatPath } from '../../../../structures/state/utils/address/formatPath';
 import { toOccurrenceRef } from '../../utils/lifetimes/toOccurrenceRef';
 
 type DeclarationFailure = Extract<Report, { kind: 'failure' }>;

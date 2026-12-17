@@ -1,4 +1,4 @@
-import { isDescendantPath, joinPointer } from '@/schema-form/helpers/jsonPointer';
+import { isDescendantPath } from '@/schema-form/helpers/jsonPointer';
 import {
   ARRAY_METHOD_UPDATE,
 } from '@/schema-form/core/engine/foundations/constants/arrayMethod';
@@ -6,6 +6,7 @@ import {
   OPERATION_KIND_ARRAY,
 } from '@/schema-form/core/engine/processes/calculate/structures/contract/constants/operation';
 
+import { formatPath } from '../../../../../structures/state/utils/address/formatPath';
 import type { FieldNodeRecord } from '../../../../../../../structures/record';
 import type { OutcomeScope } from '../../../types/outcomeScope';
 import { queueValidationIssueMoves } from '../../validation/queueValidationIssueMoves';
@@ -30,7 +31,7 @@ export function relocateHeldIssues<Self extends FieldNodeRecord<Self>>(scope: Ou
   for (const { ref, previousSegments } of outcome.relocations) {
     const node = binding.records.get(ref);
     if (!node) continue;
-    changes.set(joinPointer(previousSegments.map(String)), node.path);
+    changes.set(formatPath(previousSegments), node.path);
     inside.push(node);
   }
   for (const node of retired) {

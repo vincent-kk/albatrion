@@ -6,7 +6,7 @@ import {
 
 import type { ContributionInput } from '../../../contract/types/graphInput';
 import type { SelectedFacts, SelectionContribution } from '../../../graph/types/selection';
-import { orderContributionSettings } from './orderContributionSettings';
+import { orderReferenceSettings } from '../../../../../../foundations/utils/selection/orderReferenceSettings';
 
 /**
  * Read the rule settings of the selected facets (MODEL 112, 114, 116).
@@ -27,7 +27,7 @@ export function readSelectedRules(selected: readonly SelectionContribution[], fa
     for (const name of input.required ?? []) required.add(name);
     flagCells.push(...flags);
   }
-  const rules = selected.length > 1 ? orderContributionSettings(selected, ({ input }) => input) : selected;
+  const rules = selected.length > 1 ? orderReferenceSettings(selected, ({ input }) => input.referencePriority) : selected;
   for (const { input, derived: bound } of rules) {
     if (!facets.has(input)) continue;
     if (CONTROL_KEY.derived in input) derived = bound;
