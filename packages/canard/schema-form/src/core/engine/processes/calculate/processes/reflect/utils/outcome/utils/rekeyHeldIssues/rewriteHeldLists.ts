@@ -1,4 +1,4 @@
-import type { FieldNodeRecord } from '../../../../../../../../structures/record';
+import type { FieldNodeRecord, IssueRuntime } from '../../../../../../../../structures/record';
 import { replaceHeldIssues } from './replaceHeldIssues';
 
 /** The owners whose held lists an array verb rewrote, in the shape `queueValidationIssueMoves` announces. */
@@ -14,7 +14,7 @@ export type HeldIssueMoves<Self> = { readonly own: Set<unknown>; unbound?: Set<S
  * @returns How many held entries of this owner were moved issues.
  */
 export function rewriteHeldLists<Self extends FieldNodeRecord<Self>>(
-  runtime: Self['runtime'],
+  runtime: IssueRuntime<Self>,
   owner: Self,
   replacements: ReadonlyMap<unknown, { readonly dataPath: string } | null>,
   moves: HeldIssueMoves<Self>,

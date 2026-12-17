@@ -1,7 +1,7 @@
 import { FORM_ERROR_ORIGIN_WRITE } from '@/schema-form/constants/formError';
 
 import type { PendingFormErrorRecord } from '../../../../../../../errors';
-import type { FieldNodeRuntime } from '../../../../../structures/record';
+import type { ChainOccurrence, FieldNodeRuntime } from '../../../../../structures/record';
 import { bundleChainErrors } from '../../report/bundleChainErrors';
 import { collectChainRecords } from '../../report/collectChainRecords';
 import { deliverChainRecords } from '../../report/deliverChainRecords';
@@ -19,7 +19,7 @@ import { flushFieldNodeSettings } from '../flushFieldNodeSettings';
 export const deliverChainOutcome = <Self>(
   runtime: FieldNodeRuntime<Self>,
   errors: unknown[],
-  occurrences: NonNullable<FieldNodeRuntime<Self>['chainOccurrences']>,
+  occurrences: readonly ChainOccurrence[],
   pending: PendingFormErrorRecord[],
 ): void => {
   let original: unknown;

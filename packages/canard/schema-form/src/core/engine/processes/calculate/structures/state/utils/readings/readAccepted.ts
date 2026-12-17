@@ -8,6 +8,6 @@ import { readAs } from '../values/readAs';
  * @param value - The source to read.
  * @returns The accepted reading, or undefined when none exists (see `readAs`).
  */
-export function readAccepted(state: State, id: number, value: unknown): unknown {
+export function readAccepted(state: Pick<State, 'acceptAt'>, id: number, value: unknown): unknown {
   return readAs(state.acceptAt[id], value);
 }

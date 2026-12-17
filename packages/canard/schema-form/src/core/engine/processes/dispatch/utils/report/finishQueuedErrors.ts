@@ -2,7 +2,7 @@ import type {
   FormErrorOrigin,
   PendingFormErrorRecord,
 } from '../../../../../../errors';
-import type { FieldNodeRuntime } from '../../../../structures/record';
+import type { ChainOccurrence, FieldNodeRuntime } from '../../../../structures/record';
 import { abortFieldNodeChain } from '../chain/chainAbort';
 import { bundleChainErrors } from './bundleChainErrors';
 import { collectChainRecords } from './collectChainRecords';
@@ -23,7 +23,7 @@ export const finishQueuedErrors = (
     'errorReporter' | 'isReportingErrors' | 'chainErrors' | 'enclosingChain'
   >,
   errors: readonly unknown[],
-  occurrences: NonNullable<FieldNodeRuntime<unknown>['chainOccurrences']>,
+  occurrences: readonly ChainOccurrence[],
   caller: boolean,
   origin: FormErrorOrigin,
 ): void => {

@@ -7,7 +7,7 @@ import type { State } from '../../types/state';
  * @param ancestor - The occurrence that may hold it.
  * @returns Whether the occurrence is at or below the ancestor.
  */
-export function isWithin(state: State, id: number, ancestor: number): boolean {
+export function isWithin(state: Pick<State, 'parent'>, id: number, ancestor: number): boolean {
   for (let at = id; at >= 0; at = state.parent[at]) if (at === ancestor) return true;
   return false;
 }

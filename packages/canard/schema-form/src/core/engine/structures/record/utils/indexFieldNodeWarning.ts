@@ -4,7 +4,7 @@ import {
 } from '@/schema-form/helpers/jsonPointer';
 
 import type { PendingFormErrorRecord } from '../../../../../errors';
-import type { FieldNodeRuntime } from '../types/runtime';
+import type { WarningRuntime } from '../types/runtime';
 
 /** Annotates the lazily created `pendingWarningRecords`; an argument-less `new Map()` would be `Map<any, any>`. */
 type PendingWarningRecords = Map<string, PendingFormErrorRecord>;
@@ -20,8 +20,8 @@ type WarningKeysByPath = Map<string, Set<string>>;
  * @param remove - Delete the key from both stores and every ancestor index
  * @returns Nothing; costs O(path depth), allocating only for indexed warnings
  */
-export const indexFieldNodeWarning = <Self>(
-  runtime: FieldNodeRuntime<Self>,
+export const indexFieldNodeWarning = (
+  runtime: WarningRuntime,
   key: string,
   path?: string,
   record?: PendingFormErrorRecord,

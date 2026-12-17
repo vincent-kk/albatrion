@@ -8,7 +8,7 @@ import {
   PATH_INDEX_MODE_PATH,
 } from '@/schema-form/core/engine/foundations/constants/cacheKey';
 
-import type { FieldNodeRecord, FieldNodeRuntime } from '../../../../../../../structures/record';
+import type { FieldNodeRecord, MisfitRuntime } from '../../../../../../../structures/record';
 import { PathKeyedMap } from '../../../../../../../foundations/utils/pathIndex/PathKeyedMap';
 
 /**
@@ -20,7 +20,7 @@ import { PathKeyedMap } from '../../../../../../../foundations/utils/pathIndex/P
  * @param commit - The commit number of the publication.
  */
 export function indexMisfitPaths<Self extends FieldNodeRecord<Self>>(
-  runtime: FieldNodeRuntime<Self>,
+  runtime: MisfitRuntime,
   commit: number,
 ): void {
   const memo =

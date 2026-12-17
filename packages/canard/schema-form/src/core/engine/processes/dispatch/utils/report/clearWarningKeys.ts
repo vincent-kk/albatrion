@@ -1,7 +1,7 @@
 import { isArray } from '@winglet/common-utils/filter';
 
 import { indexFieldNodeWarning } from '../../../../structures/record';
-import type { FieldNodeRuntime } from '../../../../structures/record';
+import type { WarningRuntime } from '../../../../structures/record';
 
 /**
  * Start a new form warning lifetime while retaining undelivered occurrences.
@@ -9,9 +9,7 @@ import type { FieldNodeRuntime } from '../../../../structures/record';
  * @returns Nothing; pending data warnings keep their current-key path index
  * @remarks O(pending warnings × path depth), only at form-level loads.
  */
-export const clearWarningKeys = <Self>(
-  runtime: FieldNodeRuntime<Self>,
-): void => {
+export const clearWarningKeys = (runtime: WarningRuntime): void => {
   runtime.warningKeys?.clear();
   runtime.warningKeysByPath?.clear();
   for (const [key, record] of runtime.pendingWarningRecords ?? []) {

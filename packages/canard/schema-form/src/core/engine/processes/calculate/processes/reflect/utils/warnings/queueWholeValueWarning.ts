@@ -7,10 +7,8 @@ import {
   CHAIN_OCCURRENCE_RECORD,
 } from '@/schema-form/core/engine/foundations/constants/chain';
 
-import {
-  type FieldNodeRuntime,
-  indexFieldNodeWarning,
-} from '../../../../../../structures/record';
+import { indexFieldNodeWarning } from '../../../../../../structures/record';
+import type { ChainRuntime, WarningRuntime } from '../../../../../../structures/record';
 
 /**
  * Enqueue one development diagnostic until its owning chain delivers reports.
@@ -18,8 +16,8 @@ import {
  * @param path - Destination of the refused or retained value.
  * @param innerPaths - Nested places that cannot be represented, or the refused input itself.
  */
-export function queueWholeValueWarning<Self>(
-  runtime: FieldNodeRuntime<Self>,
+export function queueWholeValueWarning(
+  runtime: WarningRuntime & Pick<ChainRuntime<unknown>, 'chainOccurrences'>,
   path: string,
   innerPaths: string[] = [path],
 ): void {

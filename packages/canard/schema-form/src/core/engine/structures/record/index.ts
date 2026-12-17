@@ -4,10 +4,15 @@ export type {
   ArrayOperation,
 } from './types/behavior';
 export type {
+  ChainOccurrence,
+  ChainRuntime,
   FieldNodeRuntime,
   FieldNodeInputEmission,
   FieldNodeInputLifetime,
+  IssueRuntime,
   MisfitRecord,
+  MisfitRuntime,
+  WarningRuntime,
 } from './types/runtime';
 export { EMPTY_REVISION_LEDGER } from './constants/emptyRevisionLedger';
 export { FieldNodeRevisionLedger } from './utils/FieldNodeRevisionLedger';

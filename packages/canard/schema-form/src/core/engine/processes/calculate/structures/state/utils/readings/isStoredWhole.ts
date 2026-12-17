@@ -9,7 +9,7 @@ import type { State } from '../../types/state';
  * @param id - An occurrence id.
  * @returns True for a leaf or an untemplated array.
  */
-export function isStoredWhole(state: State, id: number): boolean {
+export function isStoredWhole(state: Pick<State, 'kind' | 'template' | 'local'>, id: number): boolean {
   const kind = state.kind[id];
   return kind === LEAF || (kind === ARRAY && state.template[id].template[state.local[id]] === null);
 }

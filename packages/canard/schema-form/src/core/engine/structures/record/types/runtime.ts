@@ -52,9 +52,12 @@ interface FieldNodeRootRuntimeState {
   loadSnapshot: unknown;
   /** Final root output of the last root load commit; an absent box means no load committed. */
   loadBaseline?: { readonly value: unknown };
-  /** Current paths whose source values miss their effective types. */
-  misfitPaths: PathKeyedSet;
 }
+
+/** One reportable event of a chain, kept in the order it happened. */
+export type ChainOccurrence =
+  | { kind: 'error'; error: unknown }
+  | { kind: 'record'; record: PendingFormErrorRecord };
 
 /** Structured warning emitted when a committed source value misses its effective type. */
 export interface MisfitRecord {
@@ -98,22 +101,69 @@ export interface FieldNodeInputEmission<Self> {
   lifetime?: FieldNodeInputLifetime;
 }
 
-/** Minimal per-tree slots consumed by the first settlement engine. */
-export interface FieldNodeRuntime<Self> extends FieldNodeRootRuntimeState {
-  /** Opaque mounted semantic state; its settlement owner interprets the record. */
-  settlementState?: object;
+/** The open write chain: how entries nest, what the chain collected and how far listeners may still feed back. */
+export interface ChainRuntime<Self> {
+  /** Public entry depth consumed by the later dispatcher. */
+  entryDepth?: number;
+  /** Number of active nested batch callbacks. */
+  batchDepth?: number;
+  /** Number of active nested `visitSubtree` walks on this tree. */
+  visitDepth?: number;
+  /** Entry whose write opened the batch held open until the outermost walk ends. */
+  visitBatchEntry?: Self;
+  /** Root that owns an entry, which can change during a rebuilt reset. */
+  chainRoot?: Self;
+  /** Replacement root used to finish a rebuilt open entry. */
+  adoptedRoot?: unknown;
+  /** Emitted root reference observed before this entry. */
+  chainInitialOutputValue?: unknown;
+  /** Outermost chain or standalone verdict-wave operation, cleared after delivery. */
+  chainOrigin?: 'load' | 'write' | 'validate';
+  /** Failures retained in occurrence order until the chain finishes. */
+  chainErrors?: unknown[];
+  /** Error and warning occurrences in their actual chain order. */
+  chainOccurrences?: ChainOccurrence[];
   /**
-   * Reject a public write during an authored settlement callback.
-   * @param path - Canonical path of the attempted entry
-   * @returns True when the callback records and refuses this write
+   * Stack of enclosing chains' failure collections, innermost first; `outer` links the next.
+   * A nested entry pushes on enter and pops on exit, so each failure is recorded once at its chain head.
    */
-  refuseSettlementCallbackWrite?: (path: string) => boolean;
-  /** Number of current-shape nodes with a truthy value for each state key. */
-  globalStateCounts: Map<string, number>;
-  /** Stable aggregate of keys whose count is positive. */
-  globalState: Readonly<Dictionary<true>>;
+  enclosingChain?: {
+    readonly errors: unknown[];
+    readonly occurrences: ChainOccurrence[];
+    readonly outer?: ChainRuntime<Self>['enclosingChain'];
+  };
+  /** True only while this form invokes its error reporter. */
+  isReportingErrors?: boolean;
+  /** Subscriber currently producing a delivery callback. */
+  currentListener?: Fn<[event: FieldNodeDelivery]>;
+  /** Feedback waves already produced by the current outer entry. */
+  feedbackBudget?: number;
+  /** Feedback producers already stopped at this chain's wave budget. */
+  feedbackBlockedListeners?: Set<Fn<[event: FieldNodeDelivery]>>;
+  /** Whether this chain already recorded its feedback limit failure. */
+  isFeedbackLimitReported?: boolean;
+  /** Current nested onChange callback count. */
+  onChangeBudget?: number;
+  /** Whether interaction flags changed since the last outer delivery. */
+  hasStateChanged?: boolean;
+}
+
+/** Events waiting for delivery, who receives them, and what the last delivery already showed. */
+interface DeliveryRuntime<Self> {
   /** Pending events consumed by the later dispatcher. */
   deliveries?: Set<Self>;
+  /** Non-settlement events coalesced independently from commit deliveries. */
+  queuedNonSettleEvents?: Set<Self>;
+  /** Whether a non-settlement wave is draining, preventing listener reentry. */
+  isFlushingQueuedEvents?: boolean;
+  /** First captured public readings and accumulated changes in an open batch. */
+  pendingPublication?: Publication<Self>;
+  /** Per-node subscribers, allocated only for a subscribed tree. */
+  listeners?: Map<unknown, Set<Fn<[event: FieldNodeDelivery]>>>;
+  /** Instance-bound exit resolvers; allocated only for registered nodes. */
+  inactiveListeners?: Map<unknown, Set<InactiveValueResolver<unknown>>>;
+  /** True only while a synchronous exit resolver is executing. */
+  isResolvingInactiveValue?: boolean;
   /** Nodes with revision bits marked before the commit visitor reaches them. */
   revisionNodes?: Set<Self>;
   /** Once publicly read, this tree permanently retains delivery payloads. */
@@ -131,56 +181,6 @@ export interface FieldNodeRuntime<Self> extends FieldNodeRootRuntimeState {
   deliveredDiagnostics?: FieldNodeDiagnostics;
   /** Context reference last observed by delivery marking. */
   deliveredContext?: Readonly<Dictionary<unknown>>;
-  /** Public entry depth consumed by the later dispatcher. */
-  entryDepth?: number;
-  /** Feedback waves already produced by the current outer entry. */
-  feedbackBudget?: number;
-  /** Current nested onChange callback count. */
-  onChangeBudget?: number;
-  /** Root that owns an entry, which can change during a rebuilt reset. */
-  chainRoot?: Self;
-  /** Replacement root used to finish a rebuilt open entry. */
-  adoptedRoot?: unknown;
-  /** Emitted root reference observed before this entry. */
-  chainInitialOutputValue?: unknown;
-  /** Failures retained in occurrence order until the chain finishes. */
-  chainErrors?: unknown[];
-  /** Outermost chain or standalone verdict-wave operation, cleared after delivery. */
-  chainOrigin?: 'load' | 'write' | 'validate';
-  /** Error and warning occurrences in their actual chain order. */
-  chainOccurrences?: (
-    | { kind: 'error'; error: unknown }
-    | { kind: 'record'; record: PendingFormErrorRecord }
-  )[];
-  /**
-   * Stack of enclosing chains' failure collections, innermost first; `outer` links the next.
-   * A nested entry pushes on enter and pops on exit, so each failure is recorded once at its chain head.
-   */
-  enclosingChain?: {
-    readonly errors: unknown[];
-    readonly occurrences: NonNullable<
-      FieldNodeRuntime<Self>['chainOccurrences']
-    >;
-    readonly outer?: FieldNodeRuntime<Self>['enclosingChain'];
-  };
-  /** True only while this form invokes its error reporter. */
-  isReportingErrors?: boolean;
-  /** Schema locations supplied by a binding after reference-only reset rebuilding. */
-  rebuiltReferenceSchemaPaths?: readonly string[];
-  /** Per-node subscribers, allocated only for a subscribed tree. */
-  listeners?: Map<unknown, Set<Fn<[event: FieldNodeDelivery]>>>;
-  /** Instance-bound exit resolvers; allocated only for registered nodes. */
-  inactiveListeners?: Map<unknown, Set<InactiveValueResolver<unknown>>>;
-  /** True only while a synchronous exit resolver is executing. */
-  isResolvingInactiveValue?: boolean;
-  /** Subscriber currently producing a delivery callback. */
-  currentListener?: Fn<[event: FieldNodeDelivery]>;
-  /** Feedback producers already stopped at this chain's wave budget. */
-  feedbackBlockedListeners?: Set<Fn<[event: FieldNodeDelivery]>>;
-  /** Whether this chain already recorded its feedback limit failure. */
-  isFeedbackLimitReported?: boolean;
-  /** Number of active nested batch callbacks. */
-  batchDepth?: number;
   /** Ordered input emissions, cleared when the outer delivery closes. */
   inputEmissions?: FieldNodeInputEmission<Self>[];
   /** Unapplied emissions retained by publication alone, indexed by the mounted binding or the headless record. */
@@ -188,52 +188,80 @@ export interface FieldNodeRuntime<Self> extends FieldNodeRootRuntimeState {
     FieldNodeInputLifetime | Self,
     FieldNodeInputEmission<Self>
   >;
-  /** First captured public readings and accumulated changes in an open batch. */
-  pendingPublication?: Publication<Self>;
-  /** Number of active nested `visitSubtree` walks on this tree. */
-  visitDepth?: number;
-  /** Entry whose write opened the batch held open until the outermost walk ends. */
-  visitBatchEntry?: Self;
-  /** Load defers validation until the binding's slot. */
-  shouldDeferLoadValidation?: boolean;
-  /** External errors awaiting the replacement tree's first committed shape. */
-  adoptedExternalErrors?: Map<string, readonly { dataPath: string }[]>;
-  /** Reset scopes requiring validation even with an unchanged root output value. */
-  validationTargets?: Set<Self>;
-  /** Non-settlement events coalesced independently from commit deliveries. */
-  queuedNonSettleEvents?: Set<Self>;
-  /** Whether a non-settlement wave is draining, preventing listener reentry. */
-  isFlushingQueuedEvents?: boolean;
-  /** Whether interaction flags changed since the last outer delivery. */
-  hasStateChanged?: boolean;
-  /** Warning identities already reported for this tree. */
-  warningKeys?: Set<string>;
-  /** Warnings held until the public entry commits and finishes delivery. */
-  pendingWarningRecords?: Map<string, PendingFormErrorRecord>;
-  /** Data-path ancestor to warning keys, for change-proportional moves/pruning. */
-  warningKeysByPath?: Map<string, Set<string>>;
-  /** Host observer for structured failures and warnings. */
-  errorReporter?: FormErrorReporter;
+}
+
+/** When the form is validated, and which request, run and result are current. */
+interface ValidationRuntime<Self> {
   /** Selected validation engine, narrowed by the validation layer. */
   validator?: unknown;
-  /** Latest binding settings, deferred until the outer engine chain finishes. */
-  applyPendingSettings?: Fn;
+  /** Form validation trigger policy. */
+  validationMode?: ValidationMode;
   /** Effective trigger lifetime, independent of root-load and value commits. */
   validationEpoch?: number;
   /** Request stamp at the latest activation; only a subsequent full request replaces its verdict. */
   validationActivationStamp?: number;
-  /** Form validation trigger policy. */
-  validationMode?: ValidationMode;
-  /** Host callback after a completed entry changes the emitted root value. */
-  onChange?: Fn<[value: unknown]>;
-  /** Host callback after an entry changes interaction flags. */
-  onStateChange?: Fn;
   /** Most recent validation request/result version. */
   validationStamp?: number;
   /** Request stamp at the current load start; also identifies the load generation. */
   validationLoadStamp?: number;
   /** Stamp of the latest queued write-triggered request. */
   validationRequestStamp?: number;
+  /** Stamp owned by the active chain's pre-delivery pending record. */
+  validationPendingEntryStamp?: number;
+  /** A write-triggered verdict is still pending. */
+  isValidationPending?: boolean;
+  /** Reset scopes requiring validation even with an unchanged root output value. */
+  validationTargets?: Set<Self>;
+  /** Subtree scopes merged into the next cadence-selected validation run. */
+  validationPendingTargets?: Set<Self>;
+  /** Newest started cadence or root run still owing target routing; handed to its successor before supersession. */
+  activeValidationRun?: { stamp: number; targets: ReadonlySet<Self> };
+  /** Lazily owned domain-free automatic timing lifetime, cancelled on root disposal. */
+  validationCadence?: ValidationCadence;
+  /** Latest domain callback selected by the cadence without inspecting its contents. */
+  runValidation?: Fn<[], boolean>;
+  /** Load defers validation until the binding's slot. */
+  shouldDeferLoadValidation?: boolean;
+  /** True after this load discovers that whole-schema compilation failed. */
+  isValidationUnavailable?: boolean;
+  /** Whether this load has reported its one whole-schema compilation failure. */
+  isValidationCompileReported?: boolean;
+  /** Dispatcher-owned path for asynchronous execution and delivery failures. */
+  reportValidationFailure?: Fn<[failure: unknown]>;
+  /** Most recent result and its commit number. */
+  validationResult?: {
+    readonly commit: number;
+    readonly issues: readonly unknown[];
+  };
+  /** True after a routing replaced the routed list, until the validation wave publishes it. */
+  hasValidationListChanged?: boolean;
+}
+
+/** Earlier eligibility to show errors, kept until validation catches up with the change. */
+interface RevealRuntime<Self> {
+  /** Only occurrences that currently hold a reveal baseline. */
+  revealBaselineNodes?: Set<FieldNodeRecord<Self>>;
+  /** Committed Form policy and its unreleased prior committed values with their generations. */
+  revealPolicy?: {
+    value: unknown;
+    entries: { readonly value: unknown; readonly generation: number }[];
+  };
+  /** Public outer write/walk identity used to coalesce node snapshots. */
+  revealWriteSequence?: number;
+  /** Monotone generation shared by every node and policy history append. */
+  revealBaselineGeneration?: number;
+  /** Monotone notification snapshot for every eligibility-history release. */
+  revealReleaseVersion?: number;
+  /** Internal display listeners notified, from a copy, after every release. */
+  revealReleaseListeners?: Set<Fn>;
+  /** A nonpending record owes a one-shot post-paint drop. */
+  isRevealDropOwed?: boolean;
+  /** Identity invalidates an obsolete drop without changing the timing slot contract. */
+  revealDropTask?: object;
+}
+
+/** Validator and external issues by the node that shows them, with the form-level lists. */
+export interface IssueRuntime<Self> {
   /** Root external issues followed by the ordered whole-schema validator issues. */
   globalErrors?: readonly { dataPath: string }[];
   /** Latest ordered validator issues, including ownerless and hidden issues. */
@@ -246,61 +274,18 @@ export interface FieldNodeRuntime<Self> extends FieldNodeRootRuntimeState {
   unboundValidationErrors?: Map<Self, readonly { dataPath: string }[]>;
   /** Owners whose validator portion of the unbound list changed before its delivery wave. */
   unboundValidationChangedNodes?: Set<Self>;
+  /** External issues keyed by live node. */
+  nodeErrors?: Map<unknown, readonly { dataPath: string }[]>;
+  /** Own-error lists last delivered by the Form prop, keyed by their original recipients. */
+  formExternalErrorGroups?: Map<Self, readonly { dataPath: string }[]>;
+  /** Non-root nodes whose external issues changed since the last root rebuild; rebuilt once at exit or before the next delivery wave. */
+  pendingExternalErrorNodes?: Set<unknown>;
+  /** Issue references each non-root node last contributed to the root list; adoption fills it from the handed-over lists. */
+  externalContributions?: Map<unknown, readonly { dataPath: string }[]>;
   /** Form-prop issues below undefined child positions, keyed by their live owning node. */
   unboundExternalErrors?: Map<Self, readonly { dataPath: string }[]>;
-  /** Stable merged unbound lists for owners that have both kinds of issues. */
-  combinedUnboundErrors?: Map<
-    Self,
-    {
-      readonly external: readonly { dataPath: string }[];
-      readonly validation: readonly { dataPath: string }[];
-      readonly errors: readonly { dataPath: string }[];
-    }
-  >;
-  /** True after this load discovers that whole-schema compilation failed. */
-  isValidationUnavailable?: boolean;
-  /** Whether this load has reported its one whole-schema compilation failure. */
-  isValidationCompileReported?: boolean;
-  /** Dispatcher-owned path for asynchronous execution and delivery failures. */
-  reportValidationFailure?: Fn<[failure: unknown]>;
-  /** Lazily owned domain-free automatic timing lifetime, cancelled on root disposal. */
-  validationCadence?: ValidationCadence;
-  /** Latest domain callback selected by the cadence without inspecting its contents. */
-  runValidation?: Fn<[], boolean>;
-  /** A write-triggered verdict is still pending. */
-  isValidationPending?: boolean;
-  /** Only occurrences that currently hold a reveal baseline. */
-  revealBaselineNodes?: Set<FieldNodeRecord<Self>>;
-  /** Committed Form policy and its unreleased prior committed values with their generations. */
-  revealPolicy?: {
-    value: unknown;
-    entries: { readonly value: unknown; readonly generation: number }[];
-  };
-  /** Public outer write/walk identity used to coalesce node snapshots. */
-  revealWriteSequence?: number;
-  /** Monotone notification snapshot for every eligibility-history release. */
-  revealReleaseVersion?: number;
-  /** Monotone generation shared by every node and policy history append. */
-  revealBaselineGeneration?: number;
-  /** A nonpending record owes a one-shot post-paint drop. */
-  isRevealDropOwed?: boolean;
-  /** Identity invalidates an obsolete drop without changing the timing slot contract. */
-  revealDropTask?: object;
-  /** Stamp owned by the active chain's pre-delivery pending record. */
-  validationPendingEntryStamp?: number;
-  /** Internal display listeners notified, from a copy, after every release. */
-  revealReleaseListeners?: Set<Fn>;
-  /** Subtree scopes merged into the next cadence-selected validation run. */
-  validationPendingTargets?: Set<Self>;
-  /** Newest started cadence or root run still owing target routing; handed to its successor before supersession. */
-  activeValidationRun?: { stamp: number; targets: ReadonlySet<Self> };
-  /** True after a routing replaced the routed list, until the validation wave publishes it. */
-  hasValidationListChanged?: boolean;
-  /** Most recent result and its commit number. */
-  validationResult?: {
-    readonly commit: number;
-    readonly issues: readonly unknown[];
-  };
+  /** External errors awaiting the replacement tree's first committed shape. */
+  adoptedExternalErrors?: Map<string, readonly { dataPath: string }[]>;
   /** Stable merged reads of validator and external issues. */
   combinedErrors?: Map<
     unknown,
@@ -310,26 +295,51 @@ export interface FieldNodeRuntime<Self> extends FieldNodeRootRuntimeState {
       readonly errors: readonly unknown[];
     }
   >;
-  /** External issues keyed by live node. */
-  nodeErrors?: Map<unknown, readonly { dataPath: string }[]>;
-  /** Own-error lists last delivered by the Form prop, keyed by their original recipients. */
-  formExternalErrorGroups?: Map<Self, readonly { dataPath: string }[]>;
-  /** Non-root nodes whose external issues changed since the last root rebuild; rebuilt once at exit or before the next delivery wave. */
-  pendingExternalErrorNodes?: Set<unknown>;
-  /** Issue references each non-root node last contributed to the root list; adoption fills it from the handed-over lists. */
-  externalContributions?: Map<unknown, readonly { dataPath: string }[]>;
+  /** Stable merged unbound lists for owners that have both kinds of issues. */
+  combinedUnboundErrors?: Map<
+    Self,
+    {
+      readonly external: readonly { dataPath: string }[];
+      readonly validation: readonly { dataPath: string }[];
+      readonly errors: readonly { dataPath: string }[];
+    }
+  >;
+}
+
+/** Warnings reported once per load, and the observer that receives them. */
+export interface WarningRuntime {
+  /** Host observer for structured failures and warnings. */
+  errorReporter?: FormErrorReporter;
+  /** Warning identities already reported for this tree. */
+  warningKeys?: Set<string>;
+  /** Data-path ancestor to warning keys, for change-proportional moves/pruning. */
+  warningKeysByPath?: Map<string, Set<string>>;
+  /** Warnings held until the public entry commits and finishes delivery. */
+  pendingWarningRecords?: Map<string, PendingFormErrorRecord>;
+  /** Schema locations supplied by a binding after reference-only reset rebuilding. */
+  rebuiltReferenceSchemaPaths?: readonly string[];
+}
+
+/** What the binding configures: its callbacks, its context and the defaults of a write. */
+interface SettingsRuntime {
   /** Form context shared by every occurrence and expression in this tree; the factory supplies an empty object when none is given. */
   context: Readonly<Dictionary<unknown>>;
+  /** Host callback after a completed entry changes the emitted root value. */
+  onChange?: Fn<[value: unknown]>;
+  /** Host callback after an entry changes interaction flags. */
+  onStateChange?: Fn;
   /** Form default for automatic writes, overridden by a call's explicit bits. */
   disableAutomaticWrites?: boolean;
   /** Form default for clearing source when a node leaves the shape. */
   unsetOnInactive?: boolean;
-  /** Last committed active declarations keyed by the occurrence path and kind. */
-  committedDeclarationIds?: PathKeyedMap<readonly number[]>;
-  /** Required real analysis shared by this tree and its settlement engine. */
-  blueprint: Blueprint;
-  /** Number of completed synchronous settlement calls. */
-  commitNumber?: number;
+  /** Latest binding settings, deferred until the outer engine chain finishes. */
+  applyPendingSettings?: Fn;
+}
+
+/** Source values that miss their effective types. */
+export interface MisfitRuntime {
+  /** Current paths whose source values miss their effective types. */
+  misfitPaths: PathKeyedSet;
   /** Newly lit misfit records in the last committed batch. */
   misfitRecords?: readonly MisfitRecord[];
   /** Subtree misfit path lists, each row stamped with the commit that built it. */
@@ -340,17 +350,49 @@ export interface FieldNodeRuntime<Self> extends FieldNodeRootRuntimeState {
   /** Memo, its size and the misfit set's mutation count right after the last memo build. */
   misfitsMemoBuild?: {
     /** Memo instance the build filled. */
-    readonly memo: NonNullable<FieldNodeRuntime<Self>['misfitsMemo']>;
+    readonly memo: NonNullable<MisfitRuntime['misfitsMemo']>;
     /** Row count the build left. */
     readonly size: number;
     /** `misfitPaths.mutationCount` the build read. */
     readonly mutationCount: number;
   };
+}
+
+/** Everything one tree shares between its records: each owner's part, with the tree's blueprint, state and node creator. */
+export interface FieldNodeRuntime<Self>
+  extends FieldNodeRootRuntimeState,
+    ChainRuntime<Self>,
+    DeliveryRuntime<Self>,
+    ValidationRuntime<Self>,
+    RevealRuntime<Self>,
+    IssueRuntime<Self>,
+    WarningRuntime,
+    SettingsRuntime,
+    MisfitRuntime {
+  /** Opaque mounted semantic state; its settlement owner interprets the record. */
+  settlementState?: object;
+  /**
+   * Reject a public write during an authored settlement callback.
+   * @param path - Canonical path of the attempted entry
+   * @returns True when the callback records and refuses this write
+   */
+  refuseSettlementCallbackWrite?: (path: string) => boolean;
+  /** Number of current-shape nodes with a truthy value for each state key. */
+  globalStateCounts: Map<string, number>;
+  /** Stable aggregate of keys whose count is positive. */
+  globalState: Readonly<Dictionary<true>>;
+  /** Last committed active declarations keyed by the occurrence path and kind. */
+  committedDeclarationIds?: PathKeyedMap<readonly number[]>;
+  /** Required real analysis shared by this tree and its settlement engine. */
+  blueprint: Blueprint;
+  /** Number of completed synchronous settlement calls. */
+  commitNumber?: number;
   /** Published diagnostics of the last completed operation. */
   diagnostics: FieldNodeDiagnostics;
   /** Single node creator used throughout this tree. */
   nodeFactory: FieldNodeFactory<Self>;
 }
+
 
 /** First failure that degraded a settlement, independent of a later budget exhaustion. */
 export type SettlementFailureCause =

@@ -12,7 +12,7 @@ import { isEmptyOutput } from '../../../../../../foundations/utils/projection/is
  * @param value - The field's local reading, such as its solved value.
  * @returns The reading unchanged for the root and under other parents.
  */
-export function readView(state: State, id: number, value: unknown): unknown {
+export function readView(state: Pick<State, 'parent' | 'kind'>, id: number, value: unknown): unknown {
   const up = state.parent[id];
   if (up < 0 || value === undefined) return value;
   const kind = state.kind[up];

@@ -3,7 +3,7 @@ import {
 } from '@/schema-form/core/engine/foundations/constants/chain';
 
 import type { PendingFormErrorRecord } from '../../../../../errors';
-import type { FieldNodeRuntime } from '../types/runtime';
+import type { ChainRuntime, WarningRuntime } from '../types/runtime';
 import { indexFieldNodeWarning } from './indexFieldNodeWarning';
 
 /**
@@ -15,8 +15,8 @@ import { indexFieldNodeWarning } from './indexFieldNodeWarning';
  * @param path - Data path the warning is indexed under; absent for schema- and form-level warnings
  * @returns Nothing
  */
-export const queueWarningRecord = <Self>(
-  runtime: FieldNodeRuntime<Self>,
+export const queueWarningRecord = (
+  runtime: WarningRuntime & Pick<ChainRuntime<unknown>, 'chainOccurrences'>,
   key: string,
   record: PendingFormErrorRecord,
   path?: string,

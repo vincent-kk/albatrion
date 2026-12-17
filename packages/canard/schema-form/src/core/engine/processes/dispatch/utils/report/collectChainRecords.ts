@@ -6,7 +6,7 @@ import {
 
 import { JSONSchemaError, SchemaFormError } from '../../../../../../errors';
 import type { PendingFormErrorRecord } from '../../../../../../errors';
-import type { FieldNodeRuntime } from '../../../../structures/record';
+import type { ChainOccurrence } from '../../../../structures/record';
 import { createFormErrorRecord } from './createFormErrorRecord';
 import { readFormErrorCode } from './readFormErrorCode';
 
@@ -19,7 +19,7 @@ import { readFormErrorCode } from './readFormErrorCode';
  */
 export const collectChainRecords = (
   pending: PendingFormErrorRecord[],
-  occurrences: NonNullable<FieldNodeRuntime<unknown>['chainOccurrences']>,
+  occurrences: readonly ChainOccurrence[],
   origin: FormErrorOrigin,
 ): void => {
   const created = new Set<PendingFormErrorRecord>();

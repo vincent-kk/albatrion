@@ -1,4 +1,4 @@
-import type { FieldNodeRecord } from '../../../../../../structures/record';
+import type { FieldNodeRecord, IssueRuntime } from '../../../../../../structures/record';
 import type { ValidationIssue } from '../../../../../validate';
 
 /** What the changed nodes put into and take out of the root's external list. */
@@ -19,7 +19,7 @@ interface ContributionChanges<Self> {
  * @returns The issues placed and retired, by reference
  */
 export const collectContributionChanges = <Self extends FieldNodeRecord<Self>>(
-  runtime: Self['runtime'],
+  runtime: Pick<IssueRuntime<Self>, 'nodeErrors'>,
   nodes: readonly Self[],
   contributions: Map<unknown, readonly { dataPath: string }[]>,
 ): ContributionChanges<Self> => {

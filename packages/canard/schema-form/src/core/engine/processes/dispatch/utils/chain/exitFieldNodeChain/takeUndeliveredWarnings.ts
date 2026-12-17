@@ -1,3 +1,4 @@
+import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
 import { isArray } from '@winglet/common-utils/filter';
 
 import {
@@ -6,7 +7,7 @@ import {
 
 import type { PendingFormErrorRecord } from '../../../../../../../errors';
 import { indexFieldNodeWarning } from '../../../../../structures/record';
-import type { FieldNodeRuntime } from '../../../../../structures/record';
+import type { ChainOccurrence, WarningRuntime } from '../../../../../structures/record';
 
 /**
  * Empty the tree's pending warnings at the end of a chain, and forget the path index of each warning whose key a later
@@ -15,13 +16,13 @@ import type { FieldNodeRuntime } from '../../../../../structures/record';
  * @param occurrences - Occurrences of the ending chain, which already carry the warnings raised during it
  * @returns The pending warnings no occurrence carries, in the order they were kept
  */
-export const takeUndeliveredWarnings = <Self>(
-  runtime: FieldNodeRuntime<Self>,
-  occurrences: NonNullable<FieldNodeRuntime<Self>['chainOccurrences']>,
-): PendingFormErrorRecord[] => {
-  const undelivered: PendingFormErrorRecord[] = [];
+export const takeUndeliveredWarnings = (
+  runtime: WarningRuntime,
+  occurrences: readonly ChainOccurrence[],
+): readonly PendingFormErrorRecord[] => {
   const warnings = runtime.pendingWarningRecords;
-  if (!warnings?.size) return undelivered;
+  if (!warnings?.size) return EMPTY_ARRAY;
+  const undelivered: PendingFormErrorRecord[] = [];
   for (const [key, record] of warnings) {
     if (
       !occurrences.some(

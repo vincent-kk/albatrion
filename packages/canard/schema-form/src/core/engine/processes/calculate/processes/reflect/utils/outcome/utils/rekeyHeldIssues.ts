@@ -4,7 +4,7 @@ import {
   resolvePointer,
 } from '@/schema-form/helpers/jsonPointer';
 
-import type { FieldNodeRecord } from '../../../../../../../structures/record';
+import type { FieldNodeRecord, IssueRuntime } from '../../../../../../../structures/record';
 import { replaceHeldIssues } from './rekeyHeldIssues/replaceHeldIssues';
 import { type HeldIssueMoves, rewriteHeldLists } from './rekeyHeldIssues/rewriteHeldLists';
 
@@ -21,7 +21,7 @@ import { type HeldIssueMoves, rewriteHeldLists } from './rekeyHeldIssues/rewrite
  * @returns The owners whose own or unbound lists changed, or undefined when no issue moved.
  */
 export function rekeyHeldIssues<Self extends FieldNodeRecord<Self>>(
-  runtime: Self['runtime'],
+  runtime: IssueRuntime<Self>,
   array: Self,
   changes: ReadonlyMap<string, string | undefined>,
   inside: readonly Self[],
