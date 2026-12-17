@@ -1,8 +1,8 @@
 import { packageRoot } from '../paths.mjs';
 import { workload } from '../core-m1/p5/trace-gate-workload.mts';
-import { describeBlueprint } from '../../../src/core/engine/settle/blueprintInput/index.ts';
-import { compileRoot } from '../../../src/core/engine/settle/propagation/graph/utils/compileFormInput/utils/compileRoot.ts';
-const { blueprint } = await import(packageRoot + '/src/core/engine/blueprint/index.ts');
+import { describeBlueprint } from '../../../src/core/engine/processes/settle/processes/blueprintInput/index.ts';
+import { compileRoot } from '../../../src/core/engine/processes/settle/processes/graph/utils/compileFormInput/utils/compileRoot.ts';
+const { blueprint } = await import(packageRoot + '/src/core/engine/processes/compile/index.ts');
 
 for (const seed of [1, 2, 3, 5, 7]) {
   const { schema } = workload(seed);

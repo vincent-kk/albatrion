@@ -1,4 +1,6 @@
-import type { BlueprintSchema } from '@/schema-form/core/engine/blueprint';
+import type {
+  BlueprintSchema,
+} from '@/schema-form/core/engine/structures/blueprint';
 
 /** A condition that attaches calculations to two fields that are already live. */
 export const liveRuleSchema = {

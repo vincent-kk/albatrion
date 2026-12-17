@@ -3,8 +3,8 @@ import { captureBlueprintObservables } from '@/schema-form/core/__tests__/fixtur
 import {
   type BlueprintDiagnostic,
   type BlueprintSchema,
-  blueprint,
-} from '@/schema-form/core/engine/blueprint';
+} from '@/schema-form/core/engine/structures/blueprint';
+import { blueprint } from '@/schema-form/core/engine/processes/compile';
 
 // @ts-expect-error The existing generator corpus is JavaScript without declarations.
 import { corpus } from './fixtures/generatorSchemaCorpus.mjs';
@@ -12,7 +12,7 @@ import { type CollectSchemaCapabilities } from './fixtures/blueprint.branchless-
 
 const generic = vi.hoisted(() => ({ enabled: false }));
 vi.mock(
-  '../blueprint/buildNodes/utils/declarations/collectSchemaCapabilities',
+  '../processes/compile/buildNodes/utils/declarations/collectSchemaCapabilities',
   async (original) => {
     const actual = await original<{
       collectSchemaCapabilities: CollectSchemaCapabilities;

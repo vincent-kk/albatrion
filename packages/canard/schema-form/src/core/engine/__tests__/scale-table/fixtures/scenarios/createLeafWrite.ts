@@ -1,4 +1,4 @@
-import type { AuthoredSchema } from '../../../../types/jsonSchema';
+import type { AuthoredSchema } from '../../../../foundations/types/jsonSchema';
 import { createFlatSchema } from './createFlatSchema';
 import { createFlatValue } from './createFlatValue';
 import { requireNode } from './requireNode';

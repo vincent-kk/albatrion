@@ -140,54 +140,38 @@ function readImports(file: string): { specifier: string; line: number }[] {
   return imports;
 }
 
-it('keeps the settlement roles and the published path on the role modules, their shared foundations and contracts', () => {
-  const engine = join(sourceRoot, 'core/engine');
-  const settle = join(engine, 'settle');
-  const implementation = ['entries', 'operation', 'solve', 'react', 'commit', 'publish'];
-  const foundations = [
-    'budget',
-    'loadProtection',
-    'modelState',
-    'order',
-    'readings',
-    'sources',
-    'writes',
-  ].map((topic) => join(settle, 'utils', topic));
-  const contracts = join(settle, 'types');
-  const retiredContracts = new Set(['settlement.ts', 'slots.ts', 'writeRange.ts']);
-  const owners = implementation.map((name) => join(settle, name));
-  const retired = (file: string) => {
-    if (isWithin(file, join(engine, 'derive'))) return true;
-    if (!isWithin(file, settle)) return false;
-    if (file === join(settle, 'index.ts')) return false;
-    if (file === join(settle, 'utils', 'collectIfGateReadNames.ts')) return false;
-    if (isWithin(file, contracts)) return retiredContracts.has(basename(file));
-    return ![...owners, ...foundations].some((owner) => isWithin(file, owner));
-  };
+it('keeps the calculator free of records and its steps reached only from operation', () => {
+  const settle = join(sourceRoot, 'core/engine/processes/settle');
+  const calculator = join(settle, 'processes/propagation');
+  const steps = ['solve', 'react', 'commit', 'collect'].map((name) => join(calculator, name));
+  const records = [
+    join(sourceRoot, 'core/engine/structures/record'),
+    join(settle, 'structures/binding'),
+    ...['graph', 'entries', 'publish', 'blueprintInput'].map((name) => join(settle, 'processes', name)),
+  ];
+  const closed = [
+    calculator,
+    ...['contract', 'graph', 'state'].map((topic) => join(settle, 'structures', topic)),
+  ];
   const violations: string[] = [];
-  for (const owner of owners) {
-    for (const file of walkFiles(owner)) {
-      if (!/\.tsx?$/.test(file) || file.split(sep).includes('__tests__')) continue;
+  for (const owner of closed) {
+    const files = walkFiles(owner).filter(
+      (file) => /\.tsx?$/.test(file) && !file.split(sep).includes('__tests__'),
+    );
+    expect(files.length, relative(sourceRoot, owner)).toBeGreaterThan(0);
+    for (const file of files)
       for (const { specifier, line } of readImports(file)) {
         const target = resolveImport(specifier, file);
         if (!target) continue;
-        const connectsOperationAndPublish =
-          (owner === join(settle, 'operation') && isWithin(target, join(settle, 'publish'))) ||
-          (owner === join(settle, 'publish') && isWithin(target, join(settle, 'operation')));
-        if (retired(target) || connectsOperationAndPublish)
+        const step = steps.find((directory) => isWithin(target, directory));
+        const isOutsideCaller =
+          step !== undefined &&
+          !isWithin(file, step) &&
+          !isWithin(file, join(calculator, 'operation')) &&
+          file !== join(calculator, 'index.ts');
+        if (records.some((directory) => isWithin(target, directory)) || isOutsideCaller)
           violations.push(`${relative(sourceRoot, file)}:${line} -> ${relative(sourceRoot, target)}`);
       }
-    }
-  }
-  const entry = join(sourceRoot, 'index.ts');
-  const reachable = new Set([entry]);
-  for (const file of reachable) {
-    if (!/\.tsx?$/.test(file)) continue;
-    if (retired(file)) violations.push(`Public entry reaches ${relative(sourceRoot, file)}`);
-    for (const { specifier } of readImports(file)) {
-      const target = resolveImport(specifier, file);
-      if (target && isWithin(target, sourceRoot)) reachable.add(target);
-    }
   }
   expect(violations).toEqual([]);
 }, 60000);
@@ -225,18 +209,18 @@ function readLimitLiterals(file: string): string[] {
 it('declares the settlement budget, origin volume budget and supplied recursive depth once, and every other limit in settle and write reads them', () => {
   const engine = join(sourceRoot, 'core/engine');
   const homes = new Map([
-    [join(engine, 'settle/utils/budget/settlementBudget.ts'), 'SETTLEMENT_BUDGET'],
+    [join(engine, 'processes/settle/utils/budget/settlementBudget.ts'), 'SETTLEMENT_BUDGET'],
     [
-      join(engine, 'settle/utils/budget/originVolumeBudget.ts'),
+      join(engine, 'processes/settle/utils/budget/originVolumeBudget.ts'),
       'ORIGIN_VOLUME_BUDGET',
     ],
     [
-      join(engine, 'settle/utils/loadProtection/suppliedRecursiveDepth.ts'),
+      join(engine, 'processes/settle/utils/loadProtection/suppliedRecursiveDepth.ts'),
       'SUPPLIED_RECURSIVE_DEPTH',
     ],
   ]);
   const literals: string[] = [];
-  for (const directory of [join(engine, 'settle'), join(engine, 'write')])
+  for (const directory of [join(engine, 'processes/settle'), join(engine, 'processes/write')])
     for (const file of walkFiles(directory)) {
       const parts = file.split(sep);
       if (
@@ -312,7 +296,7 @@ it('keeps U outside D7, D and S1 import-model edges at zero', () => {
           targetPath === 'core/surface/runtime/requireRuntimeFieldNode.ts') ||
           (importerPath ===
             '__tests__/helpers/releaseFieldNodeRevealHistory.ts' &&
-            targetPath === 'core/engine/validation/index.ts'))
+            targetPath === 'core/engine/processes/validation/index.ts'))
       ) {
         revealRuntimeBridges.push(importerPath + ' -> ' + targetPath);
         continue;
@@ -350,7 +334,7 @@ it('keeps U outside D7, D and S1 import-model edges at zero', () => {
     'exact named reveal verification bridges',
   ).toEqual([
     '__tests__/helpers/readFieldNodeRuntime.ts -> core/surface/runtime/requireRuntimeFieldNode.ts',
-    '__tests__/helpers/releaseFieldNodeRevealHistory.ts -> core/engine/validation/index.ts',
+    '__tests__/helpers/releaseFieldNodeRevealHistory.ts -> core/engine/processes/validation/index.ts',
     '__tests__/helpers/releaseFieldNodeRevealHistory.ts -> core/surface/runtime/requireRuntimeFieldNode.ts',
   ]);
   console.info(
@@ -449,14 +433,14 @@ function readEvaluationEdges(file: string): {
 
 it('keeps publication and entries free of declaration evaluation and entries free of liveness judgment', () => {
   const engine = join(sourceRoot, 'core/engine');
-  const settle = join(engine, 'settle');
+  const settle = join(engine, 'processes/settle');
   const evaluators = [
-    join(settle, 'solve', 'utils'),
-    join(engine, 'blueprint', 'compileBlueprintExpressions'),
-    join(engine, 'utils', 'controls', 'getControlExpression.ts'),
+    join(settle, 'processes', 'propagation'),
+    join(engine, 'processes', 'compile', 'compileBlueprintExpressions'),
+    join(engine, 'foundations', 'utils', 'controls', 'getControlExpression.ts'),
   ];
   const violations: string[] = [];
-  for (const owner of ['publish', 'entries'].map((name) => join(settle, name)))
+  for (const owner of ['publish', 'entries'].map((name) => join(settle, 'processes', name)))
     for (const file of walkFiles(owner)) {
       if (!/\.tsx?$/.test(file) || file.split(sep).includes('__tests__')) continue;
       const { values, evaluateCalls } = readEvaluationEdges(file);
@@ -466,7 +450,7 @@ it('keeps publication and entries free of declaration evaluation and entries fre
           violations.push(`${relative(sourceRoot, file)}:${line} -> ${relative(sourceRoot, target)}`);
       }
       for (const line of evaluateCalls) violations.push(`${relative(sourceRoot, file)}:${line} calls evaluate`);
-      if (owner === join(settle, 'entries') && /\.isDetached\b/.test(readFileSync(file, 'utf8')))
+      if (owner === join(settle, 'processes', 'entries') && /\.isDetached\b/.test(readFileSync(file, 'utf8')))
         violations.push(`${relative(sourceRoot, file)} judges liveness instead of the operation`);
     }
   expect(violations).toEqual([]);

@@ -1,15 +1,15 @@
-import { selectBehavior } from '@/schema-form/core/engine/behaviors';
-import { mergeEffectiveSchema } from '@/schema-form/core/engine/blueprint';
+import { selectBehavior } from '@/schema-form/core/engine/structures/record';
+import { mergeEffectiveSchema } from '@/schema-form/core/engine/processes/compile';
 import type {
   BlueprintChildEntry,
   BlueprintNode,
-} from '@/schema-form/core/engine/blueprint';
-import { EMPTY_REVISION_LEDGER } from '@/schema-form/core/engine/record';
+} from '@/schema-form/core/engine/structures/blueprint';
+import { EMPTY_REVISION_LEDGER } from '@/schema-form/core/engine/structures/record';
 import type {
   Behavior,
   FieldNodeRecord,
   FieldNodeRuntime,
-} from '@/schema-form/core/engine/record';
+} from '@/schema-form/core/engine/structures/record';
 
 /** Plain record used by settlement tests, without the later FieldNode class. */
 export interface PlainNode extends FieldNodeRecord<PlainNode> {}

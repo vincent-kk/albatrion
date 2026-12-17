@@ -161,7 +161,10 @@
       }
     ],
     "organNames": [
-      "fieldInputDefinitions"
+      "fieldInputDefinitions",
+      "foundations",
+      "processes",
+      "structures"
     ],
     "entryPointOverrides": {
       "ecmascript": [

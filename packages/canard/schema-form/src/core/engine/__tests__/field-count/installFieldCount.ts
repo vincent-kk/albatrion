@@ -2,8 +2,8 @@
 import { appendFileSync } from 'node:fs';
 import { afterAll, expect, vi } from 'vitest';
 
-import { ARRAY, OBJECT, VIRTUAL } from '../../settle/propagation/constants/occurrenceKinds';
-import { BudgetError } from '../../settle/propagation/utils/errors/BudgetError';
+import { ARRAY, OBJECT, VIRTUAL } from '../../processes/settle/structures/graph/constants/occurrenceKinds';
+import { BudgetError } from '../../processes/settle/processes/propagation/utils/errors/BudgetError';
 
 const log = process.env.SCHEMA_FORM_FIELD_COUNT_LOG;
 if (!log) throw new Error('SCHEMA_FORM_FIELD_COUNT_LOG must name the log file');
@@ -11,8 +11,8 @@ if (!log) throw new Error('SCHEMA_FORM_FIELD_COUNT_LOG must name the log file');
 const largest = vi.hoisted(() => new Map<string, number>());
 const budgeted = vi.hoisted(() => new Set<string>());
 
-vi.mock('../../settle/propagation/solve/utils/propagate', async (original) => {
-  const actual = await original<typeof import('../../settle/propagation/solve/utils/propagate')>();
+vi.mock('../../processes/settle/processes/propagation/solve/utils/propagate', async (original) => {
+  const actual = await original<typeof import('../../processes/settle/processes/propagation/solve/utils/propagate')>();
   return {
     propagate: (...args: Parameters<typeof actual.propagate>) => {
       const [form] = args;

@@ -14,7 +14,7 @@ const copyMarker = mode === '--product'
   ? 'Settlement engine is not bound'
   : 'unsupported: a settlement state of another engine';
 const bundle = readFileSync(path, 'utf8');
-const entry = readFileSync(resolve(copy, 'settle/entries/utils/state/readEngineBinding.ts'), 'utf8');
+const entry = readFileSync(resolve(copy, 'processes/settle/processes/entries/utils/state/readEngineBinding.ts'), 'utf8');
 if (!entry.includes(copyMarker) || !bundle.includes(copyMarker))
   throw new Error('The expected source copy did not contribute its engine binding.');
 if (bundle.includes(productMarker))

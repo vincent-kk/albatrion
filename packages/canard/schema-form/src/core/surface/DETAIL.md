@@ -6,11 +6,11 @@
 
 ## API Contracts
 
-아직 결속되지 않은 레코드는 분기가 가능한 청사진의 자식 저장 공간을 준비합니다. 활성 레코드의 행동 전략을 선택하는 기준은 [정착의 게시 계약](../engine/settle/publish/DETAIL.md)입니다.
+아직 결속되지 않은 레코드는 분기가 가능한 청사진의 자식 저장 공간을 준비합니다. 활성 레코드의 행동 전략을 선택하는 기준은 [정착의 게시 계약](../engine/processes/settle/processes/publish/DETAIL.md)입니다.
 
 방언 불일치 경고는 식별자 끝의 빈 # 유무를 동등하게 취급합니다. 실제 방언 차이의 경고는 유지하며 일반 URI 정규화나 방언 간 호환 판정으로 넓히지 않습니다.
 
-공개 읽기·명령의 선언은 [공개 노드 형](type.ts)이 정본입니다. [쓰기 계약](../engine/write/DETAIL.md), [값·슬롯 계약](../engine/settle/DETAIL.md), [검증 계약](../engine/validation/DETAIL.md)을 재정의하지 않습니다. `source` 같은 런타임 레코드 접근자가 존재한다는 사실은 패키지 공개 형에 대한 약속이 아닙니다.
+공개 읽기·명령의 선언은 [공개 노드 형](type.ts)이 정본입니다. [쓰기 계약](../engine/processes/write/DETAIL.md), [값·슬롯 계약](../engine/processes/settle/DETAIL.md), [검증 계약](../engine/processes/validation/DETAIL.md)을 재정의하지 않습니다. `source` 같은 런타임 레코드 접근자가 존재한다는 사실은 패키지 공개 형에 대한 약속이 아닙니다.
 
 ### NODE-010 — 공개 노드와 바인딩의 분리
 
@@ -32,7 +32,7 @@
 
 ### surface-unbound-errors — 필드에 연결되지 않은 오류 읽기와 알림
 
-`unboundErrors`는 [검증 계약](../engine/validation/DETAIL.md#validate-043--첫-미마운트-위치의-정의-여부로-오류를-배정합니다)에 따라 배정된 외부 오류와 검증기 오류를 이 순서대로 돌려주는 읽기 전용 목록입니다. 목록의 항목이 같은 동안 참조를 재사용하고 비어 있으면 공용 빈 목록을 돌려줍니다. 목록이 바뀔 때 `UpdateUnboundError` 사건을 발행합니다. 이 목록은 노드 자신의 `errors`와 독립적이며 전체 오류 목록과 검증 판정은 그대로 유지합니다.
+`unboundErrors`는 [검증 계약](../engine/processes/validation/DETAIL.md#validate-043--첫-미마운트-위치의-정의-여부로-오류를-배정합니다)에 따라 배정된 외부 오류와 검증기 오류를 이 순서대로 돌려주는 읽기 전용 목록입니다. 목록의 항목이 같은 동안 참조를 재사용하고 비어 있으면 공용 빈 목록을 돌려줍니다. 목록이 바뀔 때 `UpdateUnboundError` 사건을 발행합니다. 이 목록은 노드 자신의 `errors`와 독립적이며 전체 오류 목록과 검증 판정은 그대로 유지합니다.
 
 ### surface-members — 겉면의 단일 책임
 
@@ -40,7 +40,7 @@ NODE-010·SURFACE-005·SURFACE-034·SURFACE-058. 멤버 계약 시험과 공개 
 
 ### surface-types — 판별과 참조
 
-NODE-015·NODE-041·NODE-046·NODE-049·NODE-050·NODE-057·NODE-058·NODE-059. `type`은 노드 종류이고 `schemaType`은 정적 선언으로 계산한 JSON 허용 종류를 보존합니다. integer 노드는 number 종류이며 virtual에는 JSON 종류가 없어 `schemaType`이 undefined입니다. 정적 목록과 게이트가 좁힌 유효 `jsonSchema.type`을 같은 것으로 취급하지 않습니다. isNullable·schemaType·blueprintNode는 선택된 템플릿에서 읽습니다. 이름 있는 주소의 같은 수명은 선택된 대안의 동작 행과 템플릿에 다시 묶이며, 레코드 신원을 공유합니다([publish](../engine/settle/publish/DETAIL.md)). 같은 청사진 칸의 schemaType 목록은 동결 참조를 공유합니다. null은 isNullable로 분리하고 number와 함께 있는 integer는 허용 집합 계산에서 흡수될 수 있으므로 저자의 type 배열을 그대로 복사한 필드로 해석하지 않습니다.
+NODE-015·NODE-041·NODE-046·NODE-049·NODE-050·NODE-057·NODE-058·NODE-059. `type`은 노드 종류이고 `schemaType`은 정적 선언으로 계산한 JSON 허용 종류를 보존합니다. integer 노드는 number 종류이며 virtual에는 JSON 종류가 없어 `schemaType`이 undefined입니다. 정적 목록과 게이트가 좁힌 유효 `jsonSchema.type`을 같은 것으로 취급하지 않습니다. isNullable·schemaType·blueprintNode는 선택된 템플릿에서 읽습니다. 이름 있는 주소의 같은 수명은 선택된 대안의 동작 행과 템플릿에 다시 묶이며, 레코드 신원을 공유합니다([publish](../engine/processes/settle/processes/publish/DETAIL.md)). 같은 청사진 칸의 schemaType 목록은 동결 참조를 공유합니다. null은 isNullable로 분리하고 number와 함께 있는 integer는 허용 집합 계산에서 흡수될 수 있으므로 저자의 type 배열을 그대로 복사한 필드로 해석하지 않습니다.
 
 `UnionNode<Types, Nullable>`는 `strategy`로 활성 자식 목록을 갖는 분기와 `children`이 null인 말단을 구별합니다. 값의 종류가 바뀌면 분기의 자식 목록이 달라지며 `type`은 `union`입니다. 두 전략 모두 `isMisfit`로 읽기를 좁히며 false는 유효 목록과 isNullable에 맞는 종류라는 뜻이지 검증 통과가 아닙니다. 알려지지 않은 값을 읽을 수 있어도 쓰기 허용 형을 unknown으로 넓히지 않습니다. 일반 React 입력 props와 노드 전용 `FieldNodeInputProps`는 서로 다른 형이며 [입력 형 계약](../../types/DETAIL.md)을 따릅니다. 정적 추론은 참조·게이트·복합 연언의 실행 결과를 추측하지 않습니다.
 
@@ -52,7 +52,7 @@ NODE-044·NODE-066. 떼어진 참조는 마지막 노드별 값·상태·오류�
 
 살아 있는 가상 그룹의 resetSubtree는 비활성 구성원까지 각자의 저장 주소에서 로드 스냅숏을 읽어 초기화하므로 재활성화 때 로드 값이 보입니다. 떼어진 가상 그룹 또는 구성원 자체 참조의 resetSubtree는 비활성 원본을 바꾸지 않는 무동작입니다. 가상 튜플과 저장 주소의 상태 모형은 [engine 계약](../engine/DETAIL.md#virtual-storage-model--가상-튜플과-저장-주소의-상태-모형)을 따릅니다.
 
-비활성과 미선언을 탐색 반환값으로 구분하지 않는 이유는 [navigation](../engine/navigation/DETAIL.md)의 부재 계약에 따릅니다. 이 무동작 규칙을 폐기된 노드의 모든 상태·오류·요청 진입에 일반화하지 않습니다. 각 진입의 검사 순서는 쓰기 계약이 정합니다.
+비활성과 미선언을 탐색 반환값으로 구분하지 않는 이유는 [navigation](../engine/structures/record/navigation/DETAIL.md)의 부재 계약에 따릅니다. 이 무동작 규칙을 폐기된 노드의 모든 상태·오류·요청 진입에 일반화하지 않습니다. 각 진입의 검사 순서는 쓰기 계약이 정합니다.
 
 ### surface-slot-new-instance — 슬롯 복제의 새 수명
 
@@ -64,7 +64,7 @@ NODE-044. 같은 경로가 살아나도 옛 구독은 새 노드로 이전하지
 
 ### surface-slot-interaction-epoch — 상호작용과 오류의 새 수명
 
-새 인스턴스에는 옛 상호작용·오류·배달 이력을 복제하지 않습니다. `onInactive` 등록도 인스턴스 수명이므로 재등록하며, 해제 함수의 반복 호출이 나중 등록을 지우지 않아야 합니다. 보존값 결정은 [슬롯 계약](../engine/settle/DETAIL.md)이 소유합니다.
+새 인스턴스에는 옛 상호작용·오류·배달 이력을 복제하지 않습니다. `onInactive` 등록도 인스턴스 수명이므로 재등록하며, 해제 함수의 반복 호출이 나중 등록을 지우지 않아야 합니다. 보존값 결정은 [슬롯 계약](../engine/processes/settle/DETAIL.md)이 소유합니다.
 
 ### surface-slot-array-keys — 복제된 배열의 신원
 
@@ -80,7 +80,7 @@ NODE-044. 같은 경로가 살아나도 옛 구독은 새 노드로 이전하지
 
 ### NODE-067 — 상호작용과 출력 차이
 
-`isEdited`·`isTouched`는 상호작용 기록이고 `isDivergent`는 현재 출력의 기준 차이입니다. 값을 원래대로 돌려도 상호작용 기록은 지워지지 않으므로 둘을 같은 dirty 개념으로 합치지 않습니다. 노드 boolean의 `is` 이름과 React props·Hint의 `required`·`misfit` 이름은 각 경계의 어휘를 유지합니다. 비교 기준·배열 위치·비용은 [VALUE-044](../engine/settle/DETAIL.md)가 소유하며 React 재구독 조건은 [hooks](../../hooks/DETAIL.md)가 소유합니다.
+`isEdited`·`isTouched`는 상호작용 기록이고 `isDivergent`는 현재 출력의 기준 차이입니다. 값을 원래대로 돌려도 상호작용 기록은 지워지지 않으므로 둘을 같은 dirty 개념으로 합치지 않습니다. 노드 boolean의 `is` 이름과 React props·Hint의 `required`·`misfit` 이름은 각 경계의 어휘를 유지합니다. 비교 기준·배열 위치·비용은 [VALUE-044](../engine/processes/settle/DETAIL.md)가 소유하며 React 재구독 조건은 [hooks](../../hooks/DETAIL.md)가 소유합니다.
 
 ### surface-visit — 하위 트리 방문
 

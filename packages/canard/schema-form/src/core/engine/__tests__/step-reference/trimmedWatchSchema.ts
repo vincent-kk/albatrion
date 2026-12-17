@@ -1,4 +1,6 @@
-import type { BlueprintSchema } from '@/schema-form/core/engine/blueprint';
+import type {
+  BlueprintSchema,
+} from '@/schema-form/core/engine/structures/blueprint';
 
 /** A formula that watches a trailing position its array may hide. */
 export const trimmedWatchSchema = {

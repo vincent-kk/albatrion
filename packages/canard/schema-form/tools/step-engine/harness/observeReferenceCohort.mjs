@@ -1,9 +1,14 @@
+import { existsSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 
 const judge = new URL('./referenceCohortJudge.mts', import.meta.url).href;
-const frontier = new URL('../../../src/core/engine/settle/propagation/solve/utils/flushLayoutProposals.ts', import.meta.url).href;
-const defaults = new URL('../../../src/core/engine/settle/propagation/react/utils/fillWaitingDefaults/utils/installChargedDefault.ts', import.meta.url).href;
-const injections = new URL('../../../src/core/engine/settle/propagation/react/utils/runFixedInjectLayer.ts', import.meta.url).href;
+const frontier = new URL('../../../src/core/engine/processes/settle/processes/propagation/solve/utils/flushLayoutProposals.ts', import.meta.url).href;
+const defaults = new URL('../../../src/core/engine/processes/settle/processes/propagation/react/utils/fillWaitingDefaults/utils/installChargedDefault.ts', import.meta.url).href;
+const injections = new URL('../../../src/core/engine/processes/settle/processes/propagation/react/utils/runFixedInjectLayer.ts', import.meta.url).href;
+
+for (const path of [frontier, defaults, injections])
+  if (!existsSync(new URL(path))) throw new Error(`The probe lost its target ${path}`);
+
 registerHooks({
   resolve(specifier, context, next) {
     if (specifier === './judge.mts' && context.parentURL?.includes('/rec-' + 'search/check'))

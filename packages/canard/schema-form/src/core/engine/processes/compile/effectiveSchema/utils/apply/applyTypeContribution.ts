@@ -1,0 +1,53 @@
+import {
+  EFFECTIVE_SCHEMA_MODE_STATIC,
+} from '@/schema-form/core/engine/processes/compile/constants/effectiveSchemaMode';
+
+import { FormErrorCode } from '../../../../../../../errors';
+import type {
+  EffectiveSchemaOptions,
+  PropertyDeclaration,
+} from '../../../../../structures/blueprint';
+import { intersectAllowedTypes } from '../../../utils/allowedTypes/intersectAllowedTypes';
+import { readAllowedTypes } from '../../../utils/allowedTypes/readAllowedTypes';
+import { throwBlueprintError } from '../../../utils/diagnostics/throwBlueprintError';
+import type { EffectiveSchemaState } from '../../types/state';
+
+/**
+ * Intersect accepted types and record the contributor that empties a solved type list.
+ * @param state - Private accumulation state carrying the current restriction.
+ * @param declaration - Current authored declaration and its inferred types.
+ * @param options - Static/runtime error policy and collector.
+ * @param hasStaticTypeAnchor - Whether analysis already supplied the starting restriction.
+ * @returns Nothing; runtime emptiness is recorded for later hint serialization.
+ */
+export const applyTypeContribution = (
+  state: EffectiveSchemaState,
+  declaration: PropertyDeclaration,
+  options: EffectiveSchemaOptions,
+  hasStaticTypeAnchor: boolean,
+): void => {
+  const { schema, schemaPath, ownTypes } = declaration;
+  if (typeof schema === 'boolean') return;
+  if (
+    !hasStaticTypeAnchor &&
+    state.allowedTypes !== undefined &&
+    schema.type === undefined
+  )
+    return;
+  const types = hasStaticTypeAnchor
+    ? readAllowedTypes(schema, schemaPath, options)
+    : ownTypes;
+  state.allowedTypes = intersectAllowedTypes(state.allowedTypes, types);
+  if (state.allowedTypes?.length !== 0) return;
+  if (hasStaticTypeAnchor && options.mode === EFFECTIVE_SCHEMA_MODE_STATIC)
+    throwBlueprintError(
+      FormErrorCode.AllOfTypeRedefinition,
+      schemaPath,
+      {
+        guidance: 'Static type declarations must have a nonempty intersection.',
+      },
+      options,
+    );
+  state.hasConflictingType = true;
+  if (!hasStaticTypeAnchor) state.typeConflictDeclaration ??= declaration.id;
+};

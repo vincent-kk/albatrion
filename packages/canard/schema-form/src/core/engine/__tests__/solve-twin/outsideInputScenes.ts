@@ -18,13 +18,13 @@ export interface OutsideInputScene {
  */
 export const OUTSIDE_INPUT_SCENES: readonly OutsideInputScene[] = [
   {
-    file: 'src/core/engine/settle/__tests__/settle.pending-exit-key.test.ts',
+    file: 'src/core/engine/processes/settle/__tests__/settle.pending-exit-key.test.ts',
     line: 111,
     text: 'return !armed;',
     clause: 'the context gate reads the test variable `armed`, set after the load without an operation',
   },
   {
-    file: 'src/core/engine/settle/__tests__/settle.write-failures-and-deliveries.test.ts',
+    file: 'src/core/engine/processes/settle/__tests__/settle.write-failures-and-deliveries.test.ts',
     line: 163,
     text: 'return !armed;',
     clause: 'the context gate reads the test variable `armed`, set after the load without an operation',

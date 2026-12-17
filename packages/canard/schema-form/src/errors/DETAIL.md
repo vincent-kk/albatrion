@@ -4,7 +4,7 @@
 
 폼의 약속이 깨진 사건, 약속은 지켜지지만 의도가 의심되는 사건, 사용자 입력에 대한 판정을 구별합니다. 입력을 고쳐 해결할 문제와 폼·검증기·소비자 코드의 실패를 같은 목록으로 보내면 소비자가 복구 방법을 잘못 선택하기 때문입니다.
 
-이 모듈은 분류·공개 코드·오류 객체와 기록 형을 소유합니다. [쓰기의 보고 계약](../core/engine/write/DETAIL.md)이 기록 생성·전달·묶음·재진입을, [루트 로드 계약](../providers/RootNodeContext/DETAIL.md)이 마운트와 교체를, [렌더 보고 계약](../providers/FormErrorContext/DETAIL.md)이 경계의 보고와 중복 억제를 소유합니다. 이곳에 그 실행 정책을 다시 구현하지 않습니다.
+이 모듈은 분류·공개 코드·오류 객체와 기록 형을 소유합니다. [쓰기의 보고 계약](../core/engine/processes/write/DETAIL.md)이 기록 생성·전달·묶음·재진입을, [루트 로드 계약](../providers/RootNodeContext/DETAIL.md)이 마운트와 교체를, [렌더 보고 계약](../providers/FormErrorContext/DETAIL.md)이 경계의 보고와 중복 억제를 소유합니다. 이곳에 그 실행 정책을 다시 구현하지 않습니다.
 
 ## API Contracts
 
@@ -13,7 +13,7 @@
 - `FieldInputMap`은 `^`로 시작한 입력 맵 정규식의 컴파일 실패를 나타내는 치명적 구성 오류입니다. 폼은 fallback을 유지하며 확정 로드에서 `level: error`·`origin: load`로 한 번 보고합니다. 사용자 입력 컴포넌트 자체의 throw는 원래 오류에 같은 코드가 있어도 `RenderFailed`·`render`로 격리합니다.
 공개 코드의 정본은 `FormErrorCode`와 `FormWarningCode`입니다. 내부 그룹·specific 표와 그룹별 파생 표는 클래스 구성과 코드 일관성 검사를 위한 것이며 별도 공개 코드 체계가 아닙니다. 클래스의 `code`·`group`·`specific`·`name`과 기록의 코드는 같은 분류를 가리켜야, 소비자가 객체와 기록을 서로 다른 사건으로 해석하지 않습니다.
 
-`FormErrorReporter`는 React를 모르는 core와 관찰자를 연결하는 데이터 경계입니다. 소비자 유무를 묻는 기능은 기록·경고의 불필요한 비용을 피하기 위한 것이며 오류를 무시해도 된다는 허가가 아닙니다. 실제 비용·환경 예외는 [쓰기의 보고 계약](../core/engine/write/DETAIL.md)을 따릅니다.
+`FormErrorReporter`는 React를 모르는 core와 관찰자를 연결하는 데이터 경계입니다. 소비자 유무를 묻는 기능은 기록·경고의 불필요한 비용을 피하기 위한 것이며 오류를 무시해도 된다는 허가가 아닙니다. 실제 비용·환경 예외는 [쓰기의 보고 계약](../core/engine/processes/write/DETAIL.md)을 따릅니다.
 
 ## Acceptance Criteria
 
@@ -27,7 +27,7 @@
 
 ### ERROR-017 — 기록은 발생의 맥락을 보존합니다
 
-`FormErrorRecord`는 발생 사건의 기록이며 현재 오류 목록이나 해결 알림이 아닙니다. 전달된 기록의 필수 `origin`은 발생을 만든 연산을 뜻하며, 오류가 밖으로 드러난 경로를 뜻하지 않습니다. 내부 대기 기록만 origin을 미룰 수 있고 전달 전에는 확정해야, 중첩 쓰기와 비동기 검증을 전달 통로로 잘못 분류하지 않습니다. 연산의 귀속과 중첩 규칙은 [쓰기 계약](../core/engine/write/DETAIL.md)을 따릅니다.
+`FormErrorRecord`는 발생 사건의 기록이며 현재 오류 목록이나 해결 알림이 아닙니다. 전달된 기록의 필수 `origin`은 발생을 만든 연산을 뜻하며, 오류가 밖으로 드러난 경로를 뜻하지 않습니다. 내부 대기 기록만 origin을 미룰 수 있고 전달 전에는 확정해야, 중첩 쓰기와 비동기 검증을 전달 통로로 잘못 분류하지 않습니다. 연산의 귀속과 중첩 규칙은 [쓰기 계약](../core/engine/processes/write/DETAIL.md)을 따릅니다.
 
 노드 사건의 `path`는 데이터 주소, `schemaPath`는 작성 위치입니다. 자동 주입의 대상 없음·가상 쓰기 모양 오류에서 `details.sourcePath`는 쓰기를 낸 선언 노드의 데이터 주소이고 `path`는 대상 주소로 남습니다. 같은 대상에 실패한 서로 다른 선언을 구별하려는 칸이므로, 호출자 쓰기의 모양 오류에는 붙이지 않습니다.
 
@@ -43,15 +43,15 @@
 
 ### ERROR-198 — 발생하지 않는 진단을 공개 약속으로 만들지 않습니다
 
-`INJECT_TARGET_NOT_FOUND`를 정적 오류로 두지 않습니다. 주입 대상의 존재는 동적으로 판단하므로 실패는 `InjectTargetMissing`으로 표현합니다. 같은 식별자를 가진 루트 자체에도 별도 오류·경고 코드를 만들지 않고 실제 등록 실패의 부류를 사용합니다. 원인이 같다는 이유로 기존 실패 부류를 늘리면 소비자가 처리할 코드만 늘고 복구 의미는 흐려지기 때문입니다. 조건의 공허한 참을 별도 경고로 만들지 않는 경계는 [검증 계약](../core/engine/validation/DETAIL.md)을 따릅니다.
+`INJECT_TARGET_NOT_FOUND`를 정적 오류로 두지 않습니다. 주입 대상의 존재는 동적으로 판단하므로 실패는 `InjectTargetMissing`으로 표현합니다. 같은 식별자를 가진 루트 자체에도 별도 오류·경고 코드를 만들지 않고 실제 등록 실패의 부류를 사용합니다. 원인이 같다는 이유로 기존 실패 부류를 늘리면 소비자가 처리할 코드만 늘고 복구 의미는 흐려지기 때문입니다. 조건의 공허한 참을 별도 경고로 만들지 않는 경계는 [검증 계약](../core/engine/processes/validation/DETAIL.md)을 따릅니다.
 
 ### ERROR-201 — reason은 별도 코드가 아닌 닫힌 원인 정보입니다
 
-코드별로 정한 reason만 허용하고, 이름을 정하지 않은 일반 실패에 임의의 reason을 넣지 않습니다. `duplicateSchemaId`는 전체 컴파일 실패와 가드 실패의 상세이며 새 오류 코드가 아닙니다. 중복 등록의 판정·재시도·오분류 한계는 [검증 계약](../core/engine/validation/DETAIL.md)이 소유합니다. 플러그인의 bind 거부는 폼 밖의 코드 계약으로, 같은 `code`·`group`을 가져도 이 모듈의 `UnhandledError` 인스턴스라고 가정하지 않습니다.
+코드별로 정한 reason만 허용하고, 이름을 정하지 않은 일반 실패에 임의의 reason을 넣지 않습니다. `duplicateSchemaId`는 전체 컴파일 실패와 가드 실패의 상세이며 새 오류 코드가 아닙니다. 중복 등록의 판정·재시도·오분류 한계는 [검증 계약](../core/engine/processes/validation/DETAIL.md)이 소유합니다. 플러그인의 bind 거부는 폼 밖의 코드 계약으로, 같은 `code`·`group`을 가져도 이 모듈의 `UnhandledError` 인스턴스라고 가정하지 않습니다.
 
 ### ERROR-203 — 판별 진단은 계약 위반과 무효 선언을 구별합니다
 
-`DiscriminatorMismatch`의 reason은 `missing`·`kind`·`overlap`이며 선언별 독립 키를 오류로 만드는 `key`는 없습니다. 무시되는 선언과 도달할 수 없는 분기는 각각 `DiscriminatorIgnoredForForm`과 `DiscriminatorBranchUnreachable`의 경고로 구별합니다. 이 세 진단의 상세는 propertyName과 reason으로 제한하고 태그 값 목록을 덧붙이지 않습니다. 형상 결정을 막지 않는 선언까지 오류로 승격하거나 공개 상세를 임의로 넓히지 않기 위한 경계입니다. 발생 조건은 [청사진 선언 계약](../core/engine/blueprint/buildNodes/DETAIL.md)과 [경고 수집 계약](../core/engine/blueprint/collectBlueprintWarnings/DETAIL.md)을 따릅니다.
+`DiscriminatorMismatch`의 reason은 `missing`·`kind`·`overlap`이며 선언별 독립 키를 오류로 만드는 `key`는 없습니다. 무시되는 선언과 도달할 수 없는 분기는 각각 `DiscriminatorIgnoredForForm`과 `DiscriminatorBranchUnreachable`의 경고로 구별합니다. 이 세 진단의 상세는 propertyName과 reason으로 제한하고 태그 값 목록을 덧붙이지 않습니다. 형상 결정을 막지 않는 선언까지 오류로 승격하거나 공개 상세를 임의로 넓히지 않기 위한 경계입니다. 발생 조건은 [청사진 선언 계약](../core/engine/processes/compile/buildNodes/DETAIL.md)과 [경고 수집 계약](../core/engine/processes/compile/collectBlueprintWarnings/DETAIL.md)을 따릅니다.
 
 `IfOnNonObjectHost`의 상세는 kind만 가지며 reason을 만들지 않습니다. 경고를 추가했다는 이유로 기존 원인 합집합까지 넓히지 않습니다.
 

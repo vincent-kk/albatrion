@@ -13,7 +13,7 @@ const coverage = new Session();
 coverage.connect();
 await coverage.post('Profiler.enable');
 await coverage.post('Profiler.startPreciseCoverage', { callCount: true, detailed: false });
-const settle = new URL('../../../src/core/engine/settle/', import.meta.url).href;
+const settle = new URL('../../../src/core/engine/processes/settle/', import.meta.url).href;
 
 for (const width of widths) {
   let fired = 0;

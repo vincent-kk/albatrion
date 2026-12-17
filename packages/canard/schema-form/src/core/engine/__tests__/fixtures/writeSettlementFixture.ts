@@ -1,7 +1,7 @@
-import type { FieldNodeRecord } from '../../record';
-import { settleFieldNodeMount, settleFieldNodeValue } from '../../settle';
-import type { WriteOption } from '../../types/value';
-import { FieldNodeWriteKind } from '../../types/value';
+import type { FieldNodeRecord } from '../../structures/record';
+import { settleFieldNodeMount, settleFieldNodeValue } from '../../processes/settle';
+import type { WriteOption } from '../../foundations/types/value';
+import { FieldNodeWriteKind } from '../../foundations/types/value';
 
 /**
  * Drive a direct settlement in tests that inspect the installed record.

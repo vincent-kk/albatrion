@@ -1,4 +1,4 @@
-import type { PropertyDeclaration } from '../../../blueprint';
+import type { PropertyDeclaration } from '../../../structures/blueprint';
 import { append } from '../append';
 import { isRecord } from '../isRecord';
 import type { Schema } from '../types';

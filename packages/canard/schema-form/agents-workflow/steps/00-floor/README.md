@@ -16,7 +16,7 @@
 ## 현재 상태
 
 - 작업 가지는 `v2/step-00-baseline`입니다. 적용 커밋 일곱 개(`8929574d1` 위)와 풀 리퀘스트 764(`46f578f52`) 위에 있습니다. 커밋과 작업자 규칙은 [진행 기록](records/A-PROGRESS.md)에 있습니다.
-- 엔진은 `src/core/engine/settle/` 아래에 있고, 점화식v1의 계산부(`settle/solve`, `operation`, `react`, `commit`)는 지워졌습니다. 받지 못하는 폼은 폼을 만들 때 `JSONSchemaError`(코드 `UnknownJsonSchema`, `details.refusal`에 거부 이름)를 던집니다.
+- 엔진의 계산부는 `src/core/engine/processes/settle/` 아래에 있고, 점화식v1의 계산부(`settle/solve`, `operation`, `react`, `commit`)는 지워졌습니다. 받지 못하는 폼은 폼을 만들 때 `JSONSchemaError`(코드 `UnknownJsonSchema`, `details.refusal`에 거부 이름)를 던집니다.
 - 실행으로 확인한 것([닫힌 분기점](records/H5-BRANCH-POINT-CLOSED.md)): 다섯 프로젝트의 전체 실행을 기대 실패 목록과 대조하면 양쪽 방향 모두 차이가 없고(`check-failing-set` 종료 코드 0), `yarn test:engine`도 종료 코드 0입니다. `standingChecks.sh --without-baselines` 40개 통과, 장면 판정은 장면 2,146개와 끝점 7,512개에서 차이 0(거부 400 / 11 / 4), `build`와 `build:verify:types`, 린트, 타입 검사 통과입니다. 목록 밖의 실패는 깨뜨린 것이고, 목록에 있던 사례의 통과는 되살아난 것입니다.
 - 속도 기준선은 기준엔진 대비로 측정되어 있습니다. [측정 기록](records/H2b-SPEED-BUILD.md)과 `records/speed-summaries/`.
 - 기대 실패 목록(`tools/step-engine/lists/failing-tests.tsv`)은 3,500행입니다. 거부 이름이 붙은 미구현이 3,086행(`REFUSED` 2,651, `REFUSED-INDIRECT` 435)이고 단계별로 01이 1,154행, 02가 395행, 03이 1,537행입니다. 이 단계 소유가 386행, 적용 전부터 실패하던 `BASELINE`이 28행(단계 06)입니다.
@@ -78,16 +78,14 @@
 
 ### 6. 구조와 이름 (Vincent)
 
-구조, 컨벤션, 논리를 풀어내는 방식과 효율은 01 이후 단계가 그 위에 쌓이기 전에 이 단계에서 바로잡습니다. 미루면 뒤 단계의 코드가 지금 모양을 따라 더 어긋납니다. 진행된 것은 상수 분리(`8e581f931`, `37f99bb95`, `7eecb834f`), 범용 코드를 winglet으로 분리(`1da9800ca`, `aa3563773`과 winglet 쪽 커밋들), 이름 정리(`ce97158f3`, `fa3f99711`)와 일부 프로퍼티 수정입니다. 무엇을 언제 고칠지는 Vincent가 정합니다. 확정된 폴더 구조와 이름, 적용 순서는 [엔진 폴더 배치](ENGINE-LAYOUT.md)에 있으며, Lean 모델링을 마친 뒤 모델에 따른 코드 변경과 함께 적용합니다. 구조와 별개로 다룰 [값 변환 규칙의 차이](records/VALUE-CONVERSION-DIFFERENCE.md)도 있습니다. 적용 때 적어 둔 항목은 다음과 같습니다.
+구조, 컨벤션, 논리를 풀어내는 방식과 효율은 01 이후 단계가 그 위에 쌓이기 전에 이 단계에서 바로잡습니다. 미루면 뒤 단계의 코드가 지금 모양을 따라 더 어긋납니다. 진행된 것은 상수 분리(`8e581f931`, `37f99bb95`, `7eecb834f`), 범용 코드를 winglet으로 분리(`1da9800ca`, `aa3563773`과 winglet 쪽 커밋들), 이름 정리(`ce97158f3`, `fa3f99711`)와 일부 프로퍼티 수정입니다. 무엇을 언제 고칠지는 Vincent가 정합니다. 확정된 폴더 구조와 이름, 적용 순서와 진행은 [엔진 폴더 배치](ENGINE-LAYOUT.md)에 있습니다. 구조를 먼저 바꾸고, 모델에 따른 동작 변경은 모델링을 마친 뒤에 합니다. 구조와 별개로 다룰 [값 변환 규칙의 차이](records/VALUE-CONVERSION-DIFFERENCE.md)도 있습니다. 적용 때 적어 둔 항목은 다음과 같습니다.
 
-1. `core/engine > settle > propagation > engine`: 안쪽 `engine` 폴더는 조립 함수 하나(`createPropagationEngine`)뿐인데 계산 단계들 옆에 놓여 있습니다.
-2. `settle/blueprintInput`(1,451줄)은 설계도를 엔진 입력으로 다시 적는 한 겹입니다. 저장소 밖에서 격리해 짓느라 생겼습니다.
-3. `settle/propagation/assets/ARRAYS.md`는 계산부 내부 문서가 아니라 동작 원칙이고, 같은 내용이 모델 문서와 결정 기록에도 있습니다.
-4. 소스 글자를 찾아 관측 코드를 끼워 넣는 도구는 이름이나 상수를 바꾸면 자리를 잃습니다(`observeReferenceCohort.mjs`가 `7eecb834f`로 한 번 깨졌습니다). 정리 커밋 뒤에는 `standingChecks.sh`를 돌립니다.
+1. `processes/settle/processes/blueprintInput`(1,451줄)은 설계도를 엔진 입력으로 다시 적는 한 겹입니다. 저장소 밖에서 격리해 짓느라 생겼습니다.
+2. `processes/settle/processes/propagation/assets/ARRAYS.md`는 계산부 내부 문서가 아니라 동작 원칙이고, 같은 내용이 모델 문서와 결정 기록에도 있습니다.
+3. 소스 글자를 찾아 관측 코드를 끼워 넣는 도구는 이름이나 상수를 바꾸면 자리를 잃습니다(`observeReferenceCohort.mjs`가 `7eecb834f`로 한 번 깨졌습니다). 정리 커밋 뒤에는 `standingChecks.sh`를 돌립니다.
 
 ### 7. 걷어낼 것
 
-- 적용 전 엔진 사본 `tools/step-engine/settle`(`6821bcbb2`, 파일 734개)은 2번의 장면 판정이 깨끗하면 지웁니다. 이 사본으로 테스트를 돌리는 수단은 되살리지 않습니다. 그 수단이 필요했던 상시 검사 4개의 원인이 풀렸습니다([원인 보고](records/A1-CAUSE.md)).
 - `tools/step-engine/`의 나머지는 Goal의 네 가지에 쓰이는 파일만 남깁니다. 판정 명령과 측정 명령에서 닿는 파일을 대조한 뒤 `core-m1`, `harness`, `research`의 닿지 않는 파일을 지웁니다.
 - 지운 점화식v1 내부 테스트 702개(`records/removed.tsv`)는 표본을 뽑아 공개 동작 검사가 옮겨졌는지 확인합니다. 빠진 공개 동작이 나오면 되살릴 범위를 Vincent에게 묻습니다.
 - 적용 때의 결함 수리 가운데 제품 동작을 바꾼 `readControlFacets.ts`의 `derived: undefined` 규칙을 검수합니다.

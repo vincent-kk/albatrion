@@ -25,10 +25,10 @@ beforeAll(async () => {
       JSON.stringify(path.join(core, 'surface/index.ts')) +
       ';',
     'export {dispatchSetValue,dispatchPush,dispatchInsert,dispatchRemove,dispatchPop,dispatchClear,dispatchUpdate,dispatchBatch,subscribeFieldNode} from ' +
-      JSON.stringify(path.join(core, 'engine/write/index.ts')) +
+      JSON.stringify(path.join(core, 'engine/processes/write/index.ts')) +
       ';',
     'export {getItemEntries} from ' +
-      JSON.stringify(path.join(core, 'engine/blueprint/index.ts')) +
+      JSON.stringify(path.join(core, 'engine/structures/blueprint/index.ts')) +
       ';',
   ].join('\n');
   const bundle = await rolldown({

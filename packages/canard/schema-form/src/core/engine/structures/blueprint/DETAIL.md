@@ -1,0 +1,33 @@
+# blueprint 자료 계약
+
+## Requirements
+
+분석의 허용 범위, 정적 오류와 증거의 의미는 [compile 계약](../../processes/compile/DETAIL.md)이 정합니다. 이 모듈은 그 결과의 형과 읽기만 제공하여, 청사진을 읽는 모듈이 분석 코드에 의존하지 않게 합니다.
+
+## API Contracts
+
+자리 항목과 감시 색인은 처음 요청할 때 만들고 형판이나 청사진의 수명 동안 다시 사용합니다. 재귀 형판이 늘어나면 감시 색인은 새로 생긴 형판만 더 읽습니다. 자식 간선을 만드는 함수와 선언 증거를 옮기는 함수는 분석과 자리 읽기가 함께 사용합니다. 두 곳이 다른 방법으로 간선을 만들면 같은 선언의 증거가 자리에 따라 사라집니다.
+
+## Acceptance Criteria
+
+### blueprint-readers — 읽기가 청사진의 뜻을 바꾸지 않습니다
+
+읽기는 작성 순서, 선언 번호와 조건의 상대 위치를 그대로 전합니다. 자리 항목의 정체성은 [array-slots](../../processes/compile/DETAIL.md#array-slots--배열-자리-항목의-정체성)를 따릅니다.
+
+## Boundary Exemptions
+
+### `types/` — 분석 결과의 형
+
+- **Consumers**: `entry-point`
+- **Direct import**: `not allowed`
+- **Reason**: 분석하는 모듈과 결과를 읽는 모듈이 같은 형을 사용하도록 형의 정본을 이곳에 두고 이름으로 내보냅니다.
+
+### `utils/` — 형판에 딸린 읽기
+
+- **Consumers**: `entry-point`
+- **Direct import**: `not allowed`
+- **Reason**: 자리 항목과 감시 색인은 완성된 형판의 메모이므로 청사진에 두며, 다른 모듈은 진입점으로만 접근합니다.
+
+## Last Updated
+
+청사진의 형이나 읽기 함수의 계약이 바뀔 때 갱신합니다.

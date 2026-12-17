@@ -18,7 +18,7 @@ Form.ErrorMessage는 바깥 span 없이 묶인 ErrorMessage를 항상 그립니�
 
 ### REACT-031 — 잔여 키 오류는 호스트에 표시합니다
 
-rejectedKey 오류를 잔여 키 전용 UI나 존재하지 않는 자식 필드로 옮기지 않고 검증이 배정한 호스트 오류로 표시합니다. not.required도 이 조각에서 재배정하지 않습니다. 배정은 [validation](../../../../core/engine/validation/DETAIL.md), 기본 문구·중복·false schema 번역 확장은 [formatValidationError](../../../../helpers/error/formatValidationError/DETAIL.md)의 계약입니다. 표현을 바꾸려고 판정이나 오류 경로를 바꾸는 일을 막습니다(REACT-026).
+rejectedKey 오류를 잔여 키 전용 UI나 존재하지 않는 자식 필드로 옮기지 않고 검증이 배정한 호스트 오류로 표시합니다. not.required도 이 조각에서 재배정하지 않습니다. 배정은 [validation](../../../../core/engine/processes/validation/DETAIL.md), 기본 문구·중복·false schema 번역 확장은 [formatValidationError](../../../../helpers/error/formatValidationError/DETAIL.md)의 계약입니다. 표현을 바꾸려고 판정이나 오류 경로를 바꾸는 일을 막습니다(REACT-026).
 
 ## Boundary Exemptions
 

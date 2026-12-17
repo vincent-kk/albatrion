@@ -1,10 +1,10 @@
-import { getItemEntries } from '../../../blueprint';
+import { getItemEntries } from '../../../structures/blueprint';
 import type {
   Blueprint,
   BlueprintGate,
   BlueprintNode,
   PropertyDeclaration,
-} from '../../../blueprint';
+} from '../../../structures/blueprint';
 import { append } from '../append';
 import { comparePosition } from '../comparePosition';
 import { isRecord } from '../isRecord';

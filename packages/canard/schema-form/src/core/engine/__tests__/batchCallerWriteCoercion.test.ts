@@ -2,8 +2,8 @@ import { expect, it } from 'vitest';
 
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
 
-import { ValidationMode } from '../types/state';
-import { WriteOption } from '../types/value';
+import { ValidationMode } from '../foundations/types/state';
+import { WriteOption } from '../foundations/types/value';
 
 it('an updater observes the coerced caller value across an intervening Merge (EVENT-061)', () => {
   const observe = (batched: boolean) => {

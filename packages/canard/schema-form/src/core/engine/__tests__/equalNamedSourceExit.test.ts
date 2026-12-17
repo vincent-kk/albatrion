@@ -2,7 +2,7 @@ import { expect, it, vi } from 'vitest';
 
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
 
-import { ValidationMode } from '../types/state';
+import { ValidationMode } from '../foundations/types/state';
 
 it('clears a live child omitted by a whole injection before its parent leaves', () => {
   const root = nodeFromJSONSchema({

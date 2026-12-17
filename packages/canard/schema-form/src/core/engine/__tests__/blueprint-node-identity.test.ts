@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { getBlueprintNodeIdentity } from '../utils/nodeIdentity/getBlueprintNodeIdentity';
+import { getBlueprintNodeIdentity } from '../foundations/utils/nodeIdentity/getBlueprintNodeIdentity';
 
 // Regression records for the shared identity token, including unchanged scalar keys.
 describe('blueprint fold identity tokens', () => {

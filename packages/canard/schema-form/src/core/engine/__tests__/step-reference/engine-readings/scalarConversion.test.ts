@@ -1,6 +1,8 @@
 import { expect, it } from 'vitest';
 
-import { readAcceptedValue } from '../../../behaviors';
+import {
+  readAcceptedValue,
+} from '../../../foundations/utils/parse/readAcceptedValue';
 import { readInput } from '../readInput';
 import {
   scalarKinds,

@@ -1,6 +1,16 @@
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 
-const project = new URL('../../../../src/core/engine/settle/propagation/', import.meta.url).href;
+const project = new URL('../../../../src/core/engine/processes/settle/processes/', import.meta.url);
+for (const target of [
+  'graph/utils/createPropagationEngine.ts',
+  'publish/utils/outcome/steps/linkOutcomeChildren.ts',
+  'propagation/commit/utils/refreshTwin/patchTwin.ts',
+  'propagation/utils/lifetimes/patchChildRefs.ts',
+  'publish/utils/record/patchRecordChildren/updateLookupOrder.ts',
+  'publish/utils/record/patchRecordChildren/copyChildLookup.ts',
+])
+  assert.ok(existsSync(new URL(target, project)), `Projection check lost its target ${target}`);
 const check = new URL('./checkFullProjections.mts', import.meta.url).href;
 const mutation = process.env.SP4_MUTATION;
 
@@ -11,7 +21,7 @@ function replace(source, pattern, replacement) {
 
 export async function load(url, context, next) {
   const result = await next(url, context);
-  if (!url.startsWith(project) || result.format !== 'module' || !result.source) return result;
+  if (!url.startsWith(project.href) || result.format !== 'module' || !result.source) return result;
   const source = typeof result.source === 'string' ? result.source : Buffer.from(result.source).toString();
   if (url.endsWith('/createPropagationEngine.ts')) {
     const hooked = replace(source, /const outcome=collectOutcome\(state,state\.form,scope\);/,

@@ -9,7 +9,7 @@ const { createTestValidator } = await import(core + '/__tests__/fixtures/createT
 const validator = createTestValidator();
 const widths = [64, 256, 1024];
 const counts: Record<number, number[]> = {};
-const settle = new URL('../../../src/core/engine/settle/', import.meta.url).href;
+const settle = new URL('../../../src/core/engine/processes/settle/', import.meta.url).href;
 const coverage = new Session();
 coverage.connect();
 await coverage.post('Profiler.enable');

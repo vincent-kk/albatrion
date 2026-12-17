@@ -1,4 +1,4 @@
-import type { AuthoredSchema } from '../../../../types/jsonSchema';
+import type { AuthoredSchema } from '../../../../foundations/types/jsonSchema';
 
 /** Public node methods shared by the generations, with optional capabilities. */
 export interface ScenarioNode {

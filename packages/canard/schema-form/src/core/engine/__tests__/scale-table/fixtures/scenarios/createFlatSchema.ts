@@ -1,4 +1,4 @@
-import type { AuthoredSchema } from '../../../../types/jsonSchema';
+import type { AuthoredSchema } from '../../../../foundations/types/jsonSchema';
 
 /**
  * Build a flat branch for the width, defaults, and listener sweeps.

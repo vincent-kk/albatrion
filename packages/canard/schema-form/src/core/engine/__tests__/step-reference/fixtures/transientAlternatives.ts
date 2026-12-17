@@ -1,4 +1,4 @@
-import type { BlueprintSchema } from '../../../blueprint';
+import type { BlueprintSchema } from '../../../structures/blueprint';
 import { itemFolds } from '../itemFolds';
 
 /**

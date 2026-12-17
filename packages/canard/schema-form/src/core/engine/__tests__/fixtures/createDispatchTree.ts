@@ -1,14 +1,16 @@
-import type { BlueprintSchema } from '@/schema-form/core/engine/blueprint';
-import { blueprint } from '@/schema-form/core/engine/blueprint';
-import type { FieldNodeRecord } from '@/schema-form/core/engine/record';
+import type {
+  BlueprintSchema,
+} from '@/schema-form/core/engine/structures/blueprint';
+import { blueprint } from '@/schema-form/core/engine/processes/compile';
+import type { FieldNodeRecord } from '@/schema-form/core/engine/structures/record';
 import type {
   ValidationIssue,
   Validator,
-} from '@/schema-form/core/engine/validation';
+} from '@/schema-form/core/engine/processes/validation';
 import { fieldNodeFactory } from '@/schema-form/core/surface';
 import type { FormErrorReporter } from '@/schema-form/errors';
 
-import { PathKeyedSet } from '../../utils/pathIndex/PathKeyedSet';
+import { PathKeyedSet } from '../../foundations/utils/pathIndex/PathKeyedSet';
 
 /** Test view of the record created by the public tree factory. */
 export interface DispatchTestNode extends FieldNodeRecord<DispatchTestNode> {

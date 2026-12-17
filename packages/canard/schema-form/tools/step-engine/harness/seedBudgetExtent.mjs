@@ -1,6 +1,10 @@
+import { existsSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 
-const target = new URL('../../../src/core/engine/settle/propagation/solve/utils/flushLayoutProposals/utils/refuseExhaustedExtent.ts', import.meta.url).href;
+const target = new URL('../../../src/core/engine/processes/settle/processes/propagation/solve/utils/flushLayoutProposals/utils/refuseExhaustedExtent.ts', import.meta.url).href;
+
+for (const path of [target])
+  if (!existsSync(new URL(path))) throw new Error(`The probe lost its target ${path}`);
 
 registerHooks({
   load(url, context, next) {

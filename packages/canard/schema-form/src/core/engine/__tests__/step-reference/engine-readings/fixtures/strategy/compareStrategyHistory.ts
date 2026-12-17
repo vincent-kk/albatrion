@@ -12,8 +12,8 @@ import { spySettlement } from '../../../../differential-probe/engine/spySettleme
 import { observeBoundaryExit } from '../../../../fixtures/observeBoundaryExit';
 import { readEngineSettlement } from '../../../../fixtures/readEngineSettlement';
 import { readUnreportedExit } from '../../../../fixtures/readUnreportedExit';
-import type { publishOperationOutcome } from '../../../../../settle/publish/utils/outcome/publishOperationOutcome';
-import { listLiveReadings } from '../../../../../settle/__tests__/fixtures/listLiveReadings';
+import type { publishOperationOutcome } from '../../../../../processes/settle/processes/publish/utils/outcome/publishOperationOutcome';
+import { listLiveReadings } from '../../../../../processes/settle/__tests__/fixtures/listLiveReadings';
 import { compareHandlerCounts } from './compareHandlerCounts';
 import { compareStrategyObservations } from './compareStrategyObservations';
 import { isStrategyBatch } from './isStrategyBatch';
@@ -39,7 +39,7 @@ const capture = vi.hoisted(
   (): { outcomes?: PublishedInteractionOutcome[] } => ({}),
 );
 
-vi.mock('../../../../../settle/publish', async (importOriginal) => {
+vi.mock('../../../../../processes/settle/processes/publish', async (importOriginal) => {
   const actual = await importOriginal<{ publishOperationOutcome: Publish }>();
   return {
     ...actual,

@@ -2,14 +2,14 @@ import { afterEach, expect, it, vi } from 'vitest';
 
 import { createValidationFrameClock } from '@/schema-form/__tests__/helpers/createValidationFrameClock';
 
-import { ValidationMode } from '../types/state';
-import { requestFieldNodeValidation } from '../validation';
+import { ValidationMode } from '../foundations/types/state';
+import { requestFieldNodeValidation } from '../processes/validation';
 import {
   adoptFieldNodeChain,
   dispatchMount,
   dispatchSetValue,
   dispatchValidate,
-} from '../write';
+} from '../processes/write';
 import { createDispatchTree } from './fixtures/createDispatchTree';
 
 afterEach(() => {

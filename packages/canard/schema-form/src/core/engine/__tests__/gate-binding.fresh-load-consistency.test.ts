@@ -5,7 +5,7 @@ import { createTestValidator } from '@/schema-form/core/__tests__/fixtures/creat
 import { FormErrorCode } from '@/schema-form/errors';
 
 import { type ArrayNode, isArrayNode } from '../../surface';
-import { ValidationMode } from '../types/state';
+import { ValidationMode } from '../foundations/types/state';
 
 /*
  * Deep gate scenes and array scenes whose items move in the settlement of a gate flip. Every

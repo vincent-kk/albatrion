@@ -1,6 +1,6 @@
 # 엔진 폴더 배치
 
-`src/core/engine`의 최상위 폴더와 `settle` 내부를 자료, 일, 기초 재료로 나누는 배치입니다. Vincent가 배치와 이름을 확정했으며 소스에는 아직 적용하지 않았습니다. Lean 모델링을 마친 뒤 이 단계에서 모델에 따른 코드 변경과 함께 적용하고, 01 단계는 그다음에 시작합니다.
+`src/core/engine`의 최상위 폴더와 `settle` 내부를 자료, 일, 기초 재료로 나누는 배치입니다. Vincent가 배치와 이름을 확정했습니다. 모델링이 오래 걸리고 동작이 바뀔 수 있으므로, 지금의 테스트가 유효할 때 구조부터 바꿉니다. 모델에 따른 동작 변경은 모델링을 마친 뒤에 합니다. 어디까지 적용했는지는 [적용 순서](#적용-순서)에 있습니다.
 
 ## 풀려는 문제
 
@@ -153,21 +153,20 @@ MVC로 나누는 방법은 택하지 않습니다. 화면이 엔진 밖에 있�
 
 ## 적용 순서
 
-계산기 내부는 모델에 맞춰 바뀌므로 구조만 먼저 정리하면 같은 코드를 두 번 고칩니다. 그래서 한 시기에 모두 하되 아래 순서로 나누어 커밋합니다.
+동작과 기대값을 바꾸지 않는 1~5번을 먼저 하고, 모델에 따른 동작 변경은 6번에서 합니다. 동작이 바뀌기 전에는 결과가 같은지만 확인하면 되지만, 둘을 섞으면 실패가 이동 때문인지 모델 때문인지 구별할 수 없습니다. `settle` 안의 단계는 모델이 확정되면 다시 나뉠 수 있습니다.
 
-1. **모델링을 마칩니다.** 모델은 이 저장소 밖의 `wave-recurrence-model`에서 만들며, 진행은 [앞으로 할 일](../../../../../../../wave-recurrence-model/docs/NEXT-ko_kr.md)에서 확인합니다.
-2. **이 문서를 완성된 모델과 대조합니다.** `settle` 안의 단계와 이름은 모델의 용어에 맞춰 바꿀 수 있습니다. 모델은 계산, 기본값, 주입을 파동으로 나눕니다.
-3. **폴더를 옮기고 `Form`을 `State`로 바꿉니다.** 동작과 기대값은 그대로 두고, 전체 테스트가 옮기기 전과 같은지 확인합니다. 이름은 폴더를 옮긴 다음 [별도의 커밋](#form을-state로-바꾸는-순서)으로 바꿉니다.
-4. **모델에 맞춰 동작을 바꿉니다.** 바뀌는 기대값마다 근거가 되는 모델의 규칙을 적습니다. 현재 엔진과 다른 장면은 [차이 목록](../../../tools/automaton-model/DIFFERENCES-ko_kr.md)에 있습니다.
-5. **함수를 나누고 나머지 이름을 정리합니다.** [함수별 구분법](#함수별-구분법)을 사용합니다. 4번에서 사라진 코드는 정리하지 않아도 됩니다.
+1. **파일을 옮깁니다. (적용함)** 새 폴더로 옮기되 모듈의 이름은 그대로 둡니다. 다만 `blueprint`는 자료와 분석으로 나뉘므로 분석 쪽은 바로 `compile`이 됩니다.
+2. **파일을 나눕니다.** 두 가지 일을 하는 파일만 나눕니다. 길기만 한 파일은 나누지 않습니다.
+3. **디렉토리 이름을 바꿉니다.** `write`, `validation`, `settle`을 먼저 바꾸고 안쪽의 `graph`, `entries`, `propagation`, `publish`, `operation`을 바꿉니다. 바깥쪽 `settle`이 먼저 `calculate`가 되어야 안쪽 `propagation`이 `settle`이라는 이름을 쓸 수 있습니다.
+4. **함수와 타입의 이름을 바꿉니다.** [`Form`을 `State`로](#form을-state로-바꾸는-순서) 바꾸고, 새 폴더와 어긋난 내부 이름을 맞춥니다. `engine/index.ts`의 공개 이름은 유지합니다.
+5. **블루프린트와 `blueprintInput`을 다시 짭니다.** 설계를 먼저 정합니다. 그때까지 `blueprintInput`은 `calculate/processes`에 그대로 둡니다.
+6. **모델에 맞춰 동작을 바꿉니다.** 모델은 이 저장소 밖의 `wave-recurrence-model`에서 만들며, 진행은 [앞으로 할 일](../../../../../../../wave-recurrence-model/docs/NEXT-ko_kr.md)에서 확인합니다. 바뀌는 기대값마다 근거가 되는 모델의 규칙을 적습니다.
 
-3번과 4번을 섞지 않습니다. 동작이 바뀌기 전에는 결과가 같은지만 확인하면 되지만, 섞으면 실패가 이동 때문인지 모델 때문인지 구별할 수 없습니다.
-
-모델링을 하는 동안 `src/core/engine`에 큰 기능을 더하지 않습니다. 옛 구조로 쌓인 코드는 옮길 양을 늘리고 모델과 맞지 않으면 다시 써야 합니다.
+모델링을 하는 동안 `src/core/engine`에 큰 기능을 더하지 않습니다. 모델과 맞지 않으면 다시 써야 합니다.
 
 ### `Form`을 `State`로 바꾸는 순서
 
-4번에서 모델의 용어로 새 코드를 쓰기 때문에 이름은 그 전에 바꿉니다. 계산기 안에는 `state`라는 변수가 이미 다른 자료를 가리키는 곳이 있습니다. 이 변수들을 먼저 비우지 않으면 한 함수에 `state`가 둘이 되고, `const state = form.injections`는 자기 자신을 읽는 `const state = state.injections`가 됩니다. 그래서 아래 순서로 나누어 커밋하고, 커밋마다 타입 검사와 전체 테스트를 실행합니다.
+모델의 용어로 새 코드를 쓰기 전에 이름을 바꿉니다. 계산기 안에는 `state`라는 변수가 이미 다른 자료를 가리키는 곳이 있습니다. 이 변수들을 먼저 비우지 않으면 한 함수에 `state`가 둘이 되고, `const state = form.injections`는 자기 자신을 읽는 `const state = state.injections`가 됩니다. 그래서 아래 순서로 나누어 커밋하고, 커밋마다 타입 검사와 전체 테스트를 실행합니다.
 
 1. **이미 있는 `state` 변수를 타입에 맞는 이름으로 바꿉니다.**
 
@@ -186,26 +185,30 @@ MVC로 나누는 방법은 택하지 않습니다. 화면이 엔진 밖에 있�
 - `FormLevelState`는 필드별 상태와 구분되는 폼 전체의 상태를 뜻합니다.
 - `entries`와 `publish`의 `state` 변수는 `Form`을 다루지 않는 함수에 있어 충돌하지 않습니다.
 
-## 적용할 때 함께 처리할 일
+## 이동하면서 정한 것
 
-- `tools/step-engine/settle`의 적용 전 엔진 사본은 폴더를 옮기기 전에 지웁니다. `tools/benchmarks/call-counts/counts.mts`가 이 경로를 참조하므로 먼저 확인합니다.
-- 기대 실패 목록(`steps/*/records/failing-tests.tsv`)은 파일 경로를 열쇠로 씁니다. 테스트를 옮기는 커밋에서 경로 열도 함께 바꿉니다. 바꾸지 않으면 옮긴 사례가 모두 새 실패로 보입니다.
-- `settle/INTENT.md`에서 `behaviors`를 가리키는 문장을 새 위치에 맞춥니다. 종류별 표는 이미 종류별 계산 행의 소유를 적고 있는 `record`로 가므로 `settle`이 종류별 행 구현을 가져오지 않는다는 조항은 그대로 지킵니다.
-- `record`가 `validationScheduling`의 `ValidationCadence` 타입을 가져옵니다. 이 타입을 먼저 `record`나 `foundations/types`로 옮겨야 `structures`가 `processes`에 의존하지 않습니다.
-- 엔진 밖에서는 `selectBehavior`, `readAcceptedValue`와 `scheduleValidationSlot`도 사용합니다. `selectBehavior`는 `record`, `scheduleValidationSlot`은 `validate`의 `index.ts`가 내보내고, `readAcceptedValue`는 `engine/index.ts`가 `foundations`에서 바로 내보냅니다. `engine/index.ts`의 공개 이름은 그대로 유지합니다.
-- `eslint.config.js`와 `vite.config.ts`에는 엔진 하위 폴더 경로가 적혀 있습니다. 경로가 어긋나면 규칙과 테스트 선택이 오류 없이 빠질 수 있으므로 함께 고치고, 적용 범위가 그대로인지 확인합니다.
-- `tools/step-engine`과 `tools/benchmarks`도 엔진 내부 경로를 참조하므로 함께 고칩니다.
-- `tools/step-engine/harness`의 `sp4/projectionCheckHook.mjs`, `observeReferenceCohort.mjs`, `seedBudgetExtent.mjs`와 `shapeCheck.mts`는 엔진 소스를 문자열로 찾아 검사 코드를 끼워 넣으므로 타입 검사가 어긋남을 잡지 못합니다. 앞의 세 파일은 대상 파일의 경로가 어긋나면 오류 없이 검사를 건너뜁니다. 폴더를 옮기는 커밋에서 경로를, 이름을 바꾸는 커밋에서 찾는 문자열과 끼워 넣는 코드의 `form`, `state`를 함께 고치고, 검사 코드가 실제로 실행되는지 확인합니다.
+표에 없던 위치는 [함수별 구분법](#함수별-구분법)으로 정했습니다.
+
+| 내용 | 둔 곳 | 정한 근거 |
+| --- | --- | --- |
+| 청사진의 타입, `getItemEntries`, `getDeclaredChildNames`, `getFeatureNodeIndex`와 그 보조 | `structures/blueprint` | 읽은 결과를 캐시하는 것은 읽기입니다. 자리 항목을 만드는 `createChildEntry`는 분석과 읽기가 함께 씁니다. |
+| `mergeEffectiveSchema`, `createReferenceResolver`, `throwBlueprintError` | `processes/compile` | 분석의 일이며 다른 모듈은 `index.ts`로 사용합니다. |
+| `resolveStorageTargets` | `structures/record` | 가져오기는 없지만 노드의 모양을 읽습니다. |
+| `ValidationCadence` 타입 | `foundations/types` | 레코드와 검증이 함께 씁니다. |
+| `validationScheduling` | `validation/utils` 안 | 검증의 보조 함수가 사용합니다. 공용 폴더는 소유자의 자식 모듈을 가져올 수 없으므로, 모듈 바로 아래가 아니라 그 폴더 안에 둡니다. |
+| `recordBinding`, `engineBinding`, `readBoundEngine` | `calculate/structures/binding` | 계산기와 레코드를 잇는 자료입니다. 레코드를 모르는 `contract`, `graph`, `state`와 섞지 않습니다. |
+| 상수 | 쓰는 범위에 따라 `structures`의 각 자료, 한 단계만 쓰면 그 단계 | 자료의 종류를 나타내는 상수만 자료 옆에 둡니다. |
+| `settleSelectedFacts`, `collectSelected`, `matchesGate` | `structures/state` | 이름과 달리 선택 결과를 읽어 캐시하기만 합니다. 상태를 바꾸는 나머지 `selections`는 `settle/utils`에 있습니다. |
+| `lifetimes`, `touches`, `toOccurrenceRef`, `formatPath` | `settle/utils` | `operate`와 `collect`가 함께 씁니다. |
+| `sources`, `inactive` | `settle/collect` | 결과를 정리할 때만 씁니다. |
+| `verbs`, `resolvers`, `readTarget`, `mountForm` | `settle/operate` | 조작을 진행할 때만 씁니다. |
+
+최상위 `utils`에는 사용하는 모듈이 하나뿐인 함수가 남아 있습니다. 표가 폴더 전체를 `foundations`로 정했으므로 이동에서는 나누지 않았습니다.
+
+## 남은 단계에서 함께 처리할 일
+
+- 기대 실패 목록(`tools/step-engine/lists/failing-tests.tsv`)은 파일 경로를 열쇠로 씁니다. 테스트를 옮기는 커밋에서 경로 열도 함께 바꿉니다.
+- 경로를 문자열로 적은 곳은 타입 검사가 어긋남을 잡지 못합니다. `eslint.config.js`, `vite.config.ts`, `tools/`, CI의 `partitionSchemaFormUnitFiles.mjs`, `dependencyDirection.test.ts`, `importModel.test.ts`와, 소스를 묶어 불러오는 `itemlessDeclarationsSource.ts`, `observationIdentity/__tests__/capture.test.ts`가 그렇습니다.
+- `tools/step-engine/harness`의 `sp4/projectionCheckHook.mjs`, `observeReferenceCohort.mjs`, `seedBudgetExtent.mjs`와 `shapeCheck.mts`는 엔진 소스를 문자열로 찾아 검사 코드를 끼워 넣습니다. 앞의 세 파일은 대상 파일이 없으면 실패합니다. 이름을 바꾸는 커밋에서 찾는 문자열과 끼워 넣는 코드의 `form`, `state`를 함께 고치고, 검사 코드가 실제로 실행되는지 확인합니다.
 - [이름 규칙](../../../../../../NAMING_CONVENTIONS.md)이 변수 이름의 예로 `Form`과 `form`을 들고 있으므로, 타입 이름을 바꾸는 커밋에서 예시도 바꿉니다.
-- `.filid/config.json`의 `structure.organNames`에 `structures`, `processes`, `foundations`를 추가합니다. 기본 공용 폴더 이름이 아니므로 등록한 뒤 filid 검사로 분류를 확인합니다.
-
-## 적용하면서 정할 것
-
-아래 항목은 미리 정하지 않습니다. 옮기는 시점에 [함수별 구분법](#함수별-구분법)으로 하나씩 정하고 결과를 이 문서의 표에 더합니다.
-
-- `blueprint`의 함수를 읽기와 만들기로 하나씩 분류해야 합니다. `getDeclaredChildNames`, `getItemEntries`와 `getFeatureNodeIndex`는 `settle` 등이 쓰는 읽기 함수 후보입니다. `mergeEffectiveSchema`, `createReferenceResolver`와 `throwBlueprintError`는 엔진의 다른 모듈도 사용하므로 위치를 따로 판단합니다.
-- `propagation/engine`의 나머지 폴더(`lifetimes`, `sources`, `inactive`, `touches`, `resolvers`)는 `settle`로 갑니다. 조작의 진행과 결과 정리가 함께 쓰는 것이 있으므로 `operate`, `collect`, `utils` 중 어디에 둘지 파일별로 정해야 합니다.
-- `propagation/utils`의 읽기와 변경 구분은 파일 이름과 가져오기 관계로 판단했습니다. 옮기기 전에 함수별로 확인해야 합니다.
-- `settle`의 `constants`와 `utils`, `engineContract` 밖의 `types`는 위치를 정하지 않았습니다.
-- 최상위 `utils`에는 `resolveStorageTargets`처럼 가져오기 없이 노드의 모양을 읽는 함수가 있습니다. `foundations`의 조건에 맞는지 함수별로 확인하고, 맞지 않으면 `structures`로 옮깁니다.
-- `blueprintInput`의 `readRow`, `readEntry`, `readDeclarationIds`와 `describeSchema`는 `publish`가 조작 중에 사용합니다. 최상위 `structures/blueprint`로 올릴 후보입니다.
+- `tools/benchmarks/call-counts/counts.mts`는 없는 파일 `core-m1/engine.ts`를 불러와 실행되지 않습니다. 이 배치와 무관한 문제이므로 따로 고칩니다.

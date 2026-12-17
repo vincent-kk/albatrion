@@ -1,11 +1,11 @@
 import type { FieldNode } from '@/schema-form/core/surface';
 
-import type { FormEngine } from '../../settle/types/engineContract/formEngine';
-import { observeEngineOperations } from '../../settle/__tests__/fixtures/engineObservers';
-import { listLiveReadings } from '../../settle/__tests__/fixtures/listLiveReadings';
+import type { FormEngine } from '../../processes/settle/structures/contract/types/formEngine';
+import { observeEngineOperations } from '../../processes/settle/__tests__/fixtures/engineObservers';
+import { listLiveReadings } from '../../processes/settle/__tests__/fixtures/listLiveReadings';
 import type { TestFieldNode } from '../../../__tests__/fixtures/testFieldNode';
 import { isTestFieldNode } from '../../../__tests__/fixtures/testFieldNode';
-import { readBoundEngine } from '../../settle/utils/binding/readBoundEngine';
+import { readBoundEngine } from '../../processes/settle/structures/binding/utils/readBoundEngine';
 
 /** Captures the last successful reading map separately from diagnostic publication. */
 const checkpoints = new WeakMap<FormEngine, ReturnType<typeof readFields>>();

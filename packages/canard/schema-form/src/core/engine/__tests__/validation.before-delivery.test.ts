@@ -2,9 +2,9 @@ import { afterEach, expect, it, vi } from 'vitest';
 
 import { createValidationFrameClock } from '@/schema-form/__tests__/helpers/createValidationFrameClock';
 
-import { type FieldNodeDelivery, FieldNodeEventType } from '../record';
-import { ValidationMode } from '../types/state';
-import { dispatchMount, dispatchSetValue } from '../write';
+import { type FieldNodeDelivery, FieldNodeEventType } from '../structures/record';
+import { ValidationMode } from '../foundations/types/state';
+import { dispatchMount, dispatchSetValue } from '../processes/write';
 import { createDispatchTree } from './fixtures/createDispatchTree';
 
 afterEach(() => {

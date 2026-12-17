@@ -1,0 +1,30 @@
+import { readBlock } from './readBlock';
+import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
+import type { InactiveEntry } from '../../../../../../structures/contract/types/formEngine';
+import type { EngineState } from '../../../../../../structures/state/types/engineState';
+import type { Form } from '../../../../../../structures/state/types/form';
+
+/**
+ * Update only affected blocks whose ordered entry references changed.
+ * @param state - The engine with the already updated descendants' projections.
+ * @param form - The committed layout and stored data.
+ * @param owner - The live container receiving the child blocks.
+ * @param children - The direct children whose contribution may differ.
+ * @param blocks - The owner's nonempty blocks, replaced or removed when changed.
+ * @returns Whether any block changed.
+ */
+export function updateChildBlocks(
+  state: EngineState, form: Form, owner: number, children: ReadonlySet<number>,
+  blocks: Map<number, readonly InactiveEntry[]>,
+): boolean {
+  let changed = false;
+  for (const child of children) {
+    const before = blocks.get(child) ?? EMPTY_ARRAY;
+    const block = readBlock(state, form, owner, child);
+    if (before === block || (before.length === block.length && before.every((entry, index) => entry === block[index]))) continue;
+    changed = true;
+    if (block.length) blocks.set(child, block);
+    else blocks.delete(child);
+  }
+  return changed;
+}

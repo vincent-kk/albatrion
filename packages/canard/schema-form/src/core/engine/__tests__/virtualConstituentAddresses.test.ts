@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
 
 import { isArrayNode } from '../../surface';
-import type { AuthoredSchema } from '../types/jsonSchema';
-import { ValidationMode } from '../types/state';
+import type { AuthoredSchema } from '../foundations/types/jsonSchema';
+import { ValidationMode } from '../foundations/types/state';
 
 const create = (jsonSchema: AuthoredSchema, defaultValue: object) =>
   nodeFromJSONSchema({

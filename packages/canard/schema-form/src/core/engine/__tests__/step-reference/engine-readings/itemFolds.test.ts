@@ -1,8 +1,8 @@
 import { expect, it } from 'vitest';
 
 import { writeSettlementFixture as writeFieldNode } from '../../fixtures/writeSettlementFixture';
-import { settleFieldNodeMount as loadFieldNodeAtMount } from '../../../settle';
-import { FieldNodeWriteKind, WriteOption } from '../../../types/value';
+import { settleFieldNodeMount as loadFieldNodeAtMount } from '../../../processes/settle';
+import { FieldNodeWriteKind, WriteOption } from '../../../foundations/types/value';
 import { createTestTree } from '../../fixtures/createTestTree';
 import { itemFolds } from '../itemFolds';
 

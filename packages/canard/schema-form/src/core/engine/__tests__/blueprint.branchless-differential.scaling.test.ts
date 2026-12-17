@@ -3,8 +3,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
 import { captureBranchlessNodeTree } from '@/schema-form/core/__tests__/fixtures/captureBranchlessNodeTree';
-import type { AuthoredSchema } from '@/schema-form/core/engine/types/jsonSchema';
-import { ValidationMode } from '@/schema-form/core/engine/types/state';
+import type { AuthoredSchema } from '@/schema-form/core/engine/foundations/types/jsonSchema';
+import { ValidationMode } from '@/schema-form/core/engine/foundations/types/state';
 import { type CollectSchemaCapabilities } from './fixtures/blueprint.branchless-differential.setup';
 
 /**
@@ -34,7 +34,7 @@ const { applyInteraction } = await import(interactionPath);
 
 const generic = vi.hoisted(() => ({ enabled: false }));
 vi.mock(
-  '../blueprint/buildNodes/utils/declarations/collectSchemaCapabilities',
+  '../processes/compile/buildNodes/utils/declarations/collectSchemaCapabilities',
   async (original) => {
     const actual = await original<{
       collectSchemaCapabilities: CollectSchemaCapabilities;

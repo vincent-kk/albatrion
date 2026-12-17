@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest';
 import {
   settleFieldNodeMount as loadFieldNodeAtMount,
   settleFieldNodeFormReset as resetFieldNodeForm,
-} from '../settle';
-import { FieldNodeWriteKind, WriteOption } from '../types/value';
+} from '../processes/settle';
+import { FieldNodeWriteKind, WriteOption } from '../foundations/types/value';
 import { createTestTree } from './fixtures/createTestTree';
 import { writeSettlementFixture as writeFieldNode } from './fixtures/writeSettlementFixture';
 

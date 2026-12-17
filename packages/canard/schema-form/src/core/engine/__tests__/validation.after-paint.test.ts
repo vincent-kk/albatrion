@@ -1,15 +1,15 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { FieldNodeEventType } from '../record';
-import { ValidationMode } from '../types/state';
-import type { ValidationIssue } from '../validation';
+import { FieldNodeEventType } from '../structures/record';
+import { ValidationMode } from '../foundations/types/state';
+import type { ValidationIssue } from '../processes/validation';
 import {
   adoptFieldNodeChain,
   dispatchMount,
   dispatchSetValue,
   dispatchValidate,
   subscribeFieldNode,
-} from '../write';
+} from '../processes/write';
 import { createDispatchTree } from './fixtures/createDispatchTree';
 
 /** Two sibling targets distinguish subtree routing from a whole-form verdict. */

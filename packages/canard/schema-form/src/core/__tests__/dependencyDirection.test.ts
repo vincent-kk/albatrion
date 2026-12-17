@@ -7,14 +7,13 @@ import { describe, expect, it } from 'vitest';
 /** Loaded by the unit suite; every non-test source edge is checked on each run. */
 const CORE = fileURLToPath(new URL('..', import.meta.url));
 const FRACTALS = [
-  'engine/validationScheduling',
-  'engine/blueprint',
-  'engine/record',
-  'engine/behaviors',
-  'engine/navigation',
-  'engine/validation',
-  'engine/settle',
-  'engine/write',
+  'engine/processes/validation/utils/validationScheduling',
+  'engine/structures/blueprint',
+  'engine/structures/record',
+  'engine/processes/compile',
+  'engine/processes/validation',
+  'engine/processes/settle',
+  'engine/processes/write',
   'surface',
 ];
 const BEHAVIOR_KINDS = [
@@ -27,15 +26,15 @@ const BEHAVIOR_KINDS = [
   'virtualBehavior',
   'unionBehavior',
 ];
+const BEHAVIORS = join(CORE, 'engine', 'structures', 'record', 'behaviors');
 const ORDER: Readonly<Record<string, number>> = {
-  'engine/validationScheduling': 0,
-  'engine/blueprint': 0,
-  'engine/record': 1,
-  'engine/behaviors': 2,
-  'engine/navigation': 2,
-  'engine/validation': 3,
-  'engine/settle': 5,
-  'engine/write': 6,
+  'engine/processes/validation/utils/validationScheduling': 0,
+  'engine/structures/blueprint': 0,
+  'engine/structures/record': 1,
+  'engine/processes/compile': 2,
+  'engine/processes/validation': 3,
+  'engine/processes/settle': 5,
+  'engine/processes/write': 6,
   surface: 7,
 };
 
@@ -104,8 +103,15 @@ const bindingMayUse = (name: string): boolean => {
   const origin = ENGINE_NAME_ORIGIN.get(name);
   if (!origin) return false;
   return (
-    origin.startsWith(join(CORE, 'engine', 'types') + sep) ||
-    ['blueprint', 'behaviors', 'write', 'record', 'validation'].some(
+    origin.startsWith(join(CORE, 'engine', 'foundations', 'types') + sep) ||
+    origin === join(CORE, 'engine', 'foundations', 'utils', 'parse', 'readAcceptedValue.ts') ||
+    [
+      'structures/blueprint',
+      'structures/record',
+      'processes/compile',
+      'processes/write',
+      'processes/validation',
+    ].some(
       (entry) => origin === join(CORE, 'engine', entry, 'index.ts'),
     )
   );
@@ -157,8 +163,7 @@ const owner = (file: string): string | null => {
 
 /** Kind modules are child fractals; the root behavior table consumes their entries. */
 const behaviorKind = (file: string): string | null => {
-  if (owner(file) !== 'engine/behaviors') return null;
-  const first = relative(join(CORE, 'engine', 'behaviors'), file).split(sep)[0];
+  const first = relative(BEHAVIORS, file).split(sep)[0];
   return BEHAVIOR_KINDS.includes(first) ? first : null;
 };
 
@@ -178,7 +183,7 @@ describe('NODE-016 and NODE-045 dependency direction', () => {
         owner(target) !== 'surface' &&
         (target === engineEntry
           ? names.some((name) => !bindingMayUse(name))
-          : !target.startsWith(join(CORE, 'engine', 'types') + sep) &&
+          : !target.startsWith(join(CORE, 'engine', 'foundations', 'types') + sep) &&
             !target.startsWith(join(CORE, '..', 'types') + sep) &&
             target !== join(CORE, '..', 'errors', 'index.ts') &&
             target !== '@winglet/common-utils/filter' &&
@@ -191,10 +196,10 @@ describe('NODE-016 and NODE-045 dependency direction', () => {
     for (const name of FRACTALS)
       expect(files.some((file) => owner(file) === name)).toBe(true);
     for (const nested of [
-      'engine/record/types/runtime.ts',
+      'engine/structures/record/types/runtime.ts',
       'surface/utils/guards.ts',
-      'engine/settle/commit/utils/state/closeSettlement.ts',
-      'engine/behaviors/utils/parse/utils/number/parseNumber.ts',
+      'engine/processes/settle/processes/propagation/commit/utils/selectCheckpoint.ts',
+      'engine/structures/record/behaviors/utils/options/getStaticChoices.ts',
     ])
       expect(files).toContain(join(CORE, ...nested.split('/')));
     expect(files).not.toContainEqual(expect.stringContaining('__tests__'));
@@ -230,8 +235,24 @@ describe('NODE-016 and NODE-045 dependency direction', () => {
     ).toEqual([]);
   });
 
+  it('keeps engine dependencies flowing from processes through structures to foundations', () => {
+    const areas = ['foundations', 'structures', 'processes'];
+    const area = (file: string) =>
+      areas.indexOf(relative(join(CORE, 'engine'), file).split(sep)[0]);
+    const placed = sourceFiles(join(CORE, 'engine'))
+      .flatMap(importsIn)
+      .filter(({ source, target }) => area(source) >= 0 && area(target) >= 0);
+    for (const index of areas.keys())
+      expect(placed.some(({ source }) => area(source) === index)).toBe(true);
+    expect(
+      placed
+        .filter(({ source, target }) => area(source) < area(target))
+        .map(({ source, specifier }) => `${relative(CORE, source)} -> ${specifier}`),
+    ).toEqual([]);
+  });
+
   it('keeps the timing policy independent of validation-domain modules', () => {
-    const timing = 'engine/validationScheduling';
+    const timing = 'engine/processes/validation/utils/validationScheduling';
     expect(files.some((file) => owner(file) === timing)).toBe(true);
     expect(
       edges.filter(
@@ -246,8 +267,8 @@ describe('NODE-016 and NODE-045 dependency direction', () => {
   it('blocks record imports of settle, surface, write, validation, and app/plugin', () => {
     const forbidden = edges.filter(
       ({ source, target, specifier }) =>
-        owner(source) === 'engine/record' &&
-        /(?:^|\/)(?:settle|FieldNode|dispatch|write|surface|validation)(?:\/|$)|(?:^|\/)app\/plugin(?:\/|$)/.test(
+        owner(source) === 'engine/structures/record' &&
+        /(?:^|\/)(?:processes|settle|FieldNode|dispatch|write|surface|validation)(?:\/|$)|(?:^|\/)app\/plugin(?:\/|$)/.test(
           `${target} ${specifier}`,
         ),
     );
@@ -268,7 +289,7 @@ describe('NODE-016 and NODE-045 dependency direction', () => {
       return (
         targetKind !== null &&
         behaviorKind(source) !== targetKind &&
-        target !== join(CORE, 'engine', 'behaviors', targetKind, 'index.ts')
+        target !== join(BEHAVIORS, targetKind, 'index.ts')
       );
     });
     expect(
@@ -314,11 +335,11 @@ describe('NODE-016 and NODE-045 dependency direction', () => {
 
   it('keeps shared controls interpretation independent of settle orchestration types', () => {
     const controlsRoot =
-      join(CORE, 'engine', 'settle', 'utils', 'controls') + sep;
+      join(CORE, 'engine', 'processes', 'settle', 'utils', 'controls') + sep;
     const direct = edges.filter(
       ({ source, target }) =>
         source.startsWith(controlsRoot) &&
-        target === join(CORE, 'engine', 'settle', 'type.ts'),
+        target === join(CORE, 'engine', 'processes', 'settle', 'type.ts'),
     );
     expect(
       direct.map(
