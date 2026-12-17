@@ -164,6 +164,8 @@ MVC로 나누는 방법은 택하지 않습니다. 화면이 엔진 밖에 있�
 3. **디렉토리 이름을 바꿉니다. (적용함)** `write`, `validation`, `settle`을 먼저 바꾸고 안쪽의 `graph`, `entries`, `propagation`, `publish`, `operation`을 바꿉니다. 바깥쪽 `settle`이 먼저 `calculate`가 되어야 안쪽 `propagation`이 `settle`이라는 이름을 쓸 수 있습니다.
 4. **함수와 타입의 이름을 바꿉니다. (적용함)** [엔진 안에서 `form`을 쓰지 않는 이름](#엔진-안에서-form을-쓰지-않습니다)과 새 폴더에 맞춘 이름을 적용했습니다. `engine/index.ts`의 공개 이름은 유지합니다.
 5. **블루프린트와 `blueprintInput`을 다시 짭니다. (적용함)** `blueprintInput`을 없앴습니다. 청사진 쪽과 겹치던 구현은 같은 입력으로 비교해 결과가 같은 것만 합쳤고, 다른 두 쌍은 [비교 기록](records/BLUEPRINT-INPUT-DIFFERENCES.md)에 남겼습니다. `compile`에서는 두 가지 일을 하던 파일만 나눴습니다.
+
+   배치를 마친 뒤 엔진 전체에서 같은 규칙을 되풀이한 코드를 모으고, 서로 다른 일이 섞인 함수와 런타임 형을 나눴습니다. 합치지 않은 구현과 나누지 않은 함수는 [기록](records/ENGINE-DUPLICATES.md)에서 이유를 확인합니다.
 6. **모델에 맞춰 동작을 바꿉니다.** 모델은 이 저장소 밖의 `wave-recurrence-model`에서 만들며, 진행은 [앞으로 할 일](../../../../../../../wave-recurrence-model/docs/NEXT-ko_kr.md)에서 확인합니다. 바뀌는 기대값마다 근거가 되는 모델의 규칙을 적습니다.
 
 모델링을 하는 동안 `src/core/engine`에 큰 기능을 더하지 않습니다. 모델과 맞지 않으면 다시 써야 합니다.
