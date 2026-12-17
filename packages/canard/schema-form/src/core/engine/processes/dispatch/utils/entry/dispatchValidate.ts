@@ -1,15 +1,6 @@
 import type { Nullable } from '@aileron/declare';
 
-import {
-  FORM_ERROR_LEVEL_ERROR,
-  FORM_ERROR_ORIGIN_VALIDATE,
-} from '@/schema-form/constants/formError';
-
-import {
-  FormErrorCode,
-  JSONSchemaError,
-  SchemaFormError,
-} from '../../../../../../errors';
+import { FormErrorCode, SchemaFormError } from '../../../../../../errors';
 import type { FieldNodeRecord } from '../../../../structures/record';
 import { ValidationMode } from '../../../../foundations/types/state';
 import { isAutomaticValidation } from '../../../../foundations/utils/validationMode/isAutomaticValidation';
@@ -27,10 +18,7 @@ import {
 import { deliverValidationWave } from '../chain/deliverValidationWave';
 import { flushFieldNodeSettings } from '../chain/flushFieldNodeSettings';
 import { requestFieldNodeValidationWave } from '../chain/requestFieldNodeValidationWave';
-import { bundleChainErrors } from '../report/bundleChainErrors';
-import { createFormErrorRecord } from '../report/createFormErrorRecord';
-import { deliverChainRecords } from '../report/deliverChainRecords';
-import { readFormErrorCode } from '../report/readFormErrorCode';
+import { deliverValidationFailure } from '../report/deliverValidationFailure';
 
 /**
  * Revalidate the current emitted snapshot on explicit request.
@@ -79,32 +67,7 @@ export const dispatchValidate = async <Self extends FieldNodeRecord<Self>>(
       throw failure;
     const firstReport = !compileFailure || !runtime.isValidationCompileReported;
     if (compileFailure) runtime.isValidationCompileReported = true;
-    if (firstReport && runtime.errorReporter?.hasConsumer()) {
-      const details =
-        failure instanceof SchemaFormError || failure instanceof JSONSchemaError
-          ? failure.details
-          : undefined;
-      const record = createFormErrorRecord(
-        true,
-        readFormErrorCode(failure),
-        FORM_ERROR_LEVEL_ERROR,
-        () => (failure instanceof Error ? failure.message : String(failure)),
-        {
-          error: failure,
-          ...(details ? { details } : {}),
-          origin: FORM_ERROR_ORIGIN_VALIDATE,
-        },
-      );
-      const handlerErrors = deliverChainRecords(
-        runtime,
-        record ? [record] : [],
-        failure,
-        true,
-        FORM_ERROR_ORIGIN_VALIDATE,
-      );
-      if (handlerErrors.length)
-        throw bundleChainErrors([failure, ...handlerErrors]);
-    }
+    if (firstReport) deliverValidationFailure(runtime, failure);
     throw failure;
   } finally {
     if (running && runtime.activeValidationRun === running)

@@ -1,5 +1,3 @@
-import { primitiveArrayEqual } from '@winglet/common-utils/array';
-import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
 import { isArray } from '@winglet/common-utils/filter';
 
 import {
@@ -8,18 +6,15 @@ import {
 
 import { isTreeRecord } from '../../../../structures/record';
 import type { FieldNodeRecord } from '../../../../structures/record';
-import { FALSE_SCHEMA_KEYWORD } from '../../constants/schemaRouting';
 import { VALIDATION_DESTINATION_MISSING_FINAL } from '../../constants/validationDestination';
 import type { ValidationIssue } from '../../types/issue';
 import { createUnionBranchActivity } from './createUnionBranchActivity';
 import { createValidationScope } from './createValidationScope';
 import { isOffUnionBranchIssue } from './isOffUnionBranchIssue';
 import { replaceScopedUnboundValidationIssues } from './replaceScopedUnboundValidationIssues';
+import { collectRoutedChanges } from './routeValidationIssues/collectRoutedChanges';
+import { createIssueDestinationReader } from './routeValidationIssues/createIssueDestinationReader';
 import { updateFieldNodeGlobalErrors } from './updateFieldNodeGlobalErrors';
-import {
-  type ValidationIssueDestination,
-  walkValidationIssuePath,
-} from './walkValidationIssuePath';
 
 /** Annotates the lazily created `validationErrors`; an argument-less `new Map()` would be `Map<any, any>`. */
 type ValidationErrors = Map<unknown, readonly unknown[]>;
@@ -42,32 +37,14 @@ export const routeValidationIssues = <Self extends FieldNodeRecord<Self>>(
   const before: ValidationErrors = runtime.validationErrors ?? new Map();
   const next = new Map<unknown, readonly unknown[]>(before);
   const isActive = createUnionBranchActivity(root);
-  const nodesByPath = new Map<
-    string,
-    ValidationIssueDestination<Self> | null
-  >();
-  let falseSchemaNodesByPath: typeof nodesByPath | undefined;
+  const findDestination = createIssueDestinationReader(root);
   let unboundGroups: Map<Self, ValidationIssue[]> | undefined;
   const inScope = createValidationScope(scopes);
   for (const node of before.keys())
     if (isTreeRecord<Self>(node, runtime) && inScope(node)) next.delete(node);
   for (let index = 0; index < issues.length; index++) {
     const issue = issues[index];
-    const path = issue.dataPath;
-    const includeMissingFinalChild =
-      issue.keyword === FALSE_SCHEMA_KEYWORD && issue.rejectedKey === undefined;
-    const destinations = includeMissingFinalChild
-      ? (falseSchemaNodesByPath ??= new Map())
-      : nodesByPath;
-    let destination = destinations.get(path);
-    if (destination === undefined) {
-      destination = walkValidationIssuePath(
-        root,
-        path,
-        includeMissingFinalChild,
-      );
-      destinations.set(path, destination);
-    }
+    const destination = findDestination(issue);
     if (!destination) continue;
     let { node } = destination;
     if (
@@ -99,18 +76,7 @@ export const routeValidationIssues = <Self extends FieldNodeRecord<Self>>(
     if (isArray(previous)) previous.push(issue);
     else next.set(node, [issue]);
   }
-  const changed = new Set<Self>();
-  const candidates = new Set(before.keys());
-  for (const node of next.keys()) candidates.add(node);
-  for (const node of candidates) {
-    if (!isTreeRecord<Self>(node, runtime) || !inScope(node)) continue;
-    const current = node;
-    const oldIssues = before.get(node) ?? EMPTY_ARRAY;
-    const newIssues = next.get(node) ?? EMPTY_ARRAY;
-    if (primitiveArrayEqual(oldIssues, newIssues)) {
-      if (newIssues.length) next.set(node, oldIssues);
-    } else changed.add(current);
-  }
+  const changed = collectRoutedChanges<Self>(runtime, before, next, inScope);
   runtime.validationErrors = next;
   replaceScopedUnboundValidationIssues(root, unboundGroups, inScope);
   if (runtime.validationChangedNodes)

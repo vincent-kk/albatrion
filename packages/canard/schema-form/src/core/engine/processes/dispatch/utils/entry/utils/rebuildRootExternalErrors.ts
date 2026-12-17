@@ -1,12 +1,9 @@
-import {
-  VALIDATION_DESTINATION_UNBOUND,
-} from '@/schema-form/core/engine/foundations/constants/validationDestination';
-
 import { FieldNodeEventType, queueNonSettleEvent, isTreeRecord } from '../../../../../structures/record';
 import type { FieldNodeRecord } from '../../../../../structures/record';
 import type { ValidationIssue } from '../../../../validate';
 import { publishRootExternalErrors } from './publishRootExternalErrors';
-import { resolveExternalErrorDestination } from './resolveExternalErrorDestination';
+import { collectContributionChanges } from './rebuildRootExternalErrors/collectContributionChanges';
+import { createChangedOwnerCheck } from './rebuildRootExternalErrors/createChangedOwnerCheck';
 
 /** Annotates the lazily created `externalContributions`; an argument-less `new Map()` would be `Map<any, any>`. */
 type ExternalContributions = Map<unknown, readonly { dataPath: string }[]>;
@@ -40,23 +37,12 @@ export const rebuildRootExternalErrors = <Self extends FieldNodeRecord<Self>>(
   if (!nodes.length) return;
   const contributions: ExternalContributions =
     (runtime.externalContributions ??= new Map());
-  const placed = new Set<ValidationIssue>();
-  const retired = new Set<ValidationIssue>();
-  const changedNodes = new Set<Self>();
-  for (let index = 0; index < nodes.length; index++) {
-    const node = nodes[index];
-    const previous = contributions.get(node);
-    if (previous)
-      for (let at = 0; at < previous.length; at++) retired.add(previous[at]);
-    if (node.isDetached) {
-      contributions.delete(node);
-      continue;
-    }
-    changedNodes.add(node);
-    const list = runtime.nodeErrors?.get(node);
-    if (list) for (let at = 0; at < list.length; at++) placed.add(list[at]);
-  }
-  const resolved = new Map<string, Self | null>();
+  const { placed, retired, changedNodes } = collectContributionChanges(
+    runtime,
+    nodes,
+    contributions,
+  );
+  const belongsToChangedNode = createChangedOwnerCheck(root, changedNodes);
   const current = runtime.nodeErrors?.get(root) ?? NO_ISSUES;
   const present = new Set<ValidationIssue>();
   const next: ValidationIssue[] = [];
@@ -90,20 +76,4 @@ export const rebuildRootExternalErrors = <Self extends FieldNodeRecord<Self>>(
   } else runtime.nodeErrors?.delete(root);
   publishRootExternalErrors(root);
   queueNonSettleEvent(root, FieldNodeEventType.UpdateError, next);
-
-  /**
-   * Check the own-error destination once per distinct root-list path.
-   * @param path - Original data path kept by the root list.
-   * @returns Whether a changed node owns the error at that path.
-   */
-  function belongsToChangedNode(path: string): boolean {
-    let node = resolved.get(path);
-    if (node === undefined) {
-      const destination = resolveExternalErrorDestination(root, path);
-      node =
-        destination && destination.kind !== VALIDATION_DESTINATION_UNBOUND ? destination.node : null;
-      resolved.set(path, node);
-    }
-    return node !== null && changedNodes.has(node);
-  }
 };

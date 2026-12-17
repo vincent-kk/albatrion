@@ -1,17 +1,10 @@
-import { isArray } from '@winglet/common-utils/filter';
-
-import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
-import {
-  FIELD_RECORD_PATH,
-} from '@/schema-form/core/engine/foundations/constants/fieldRecordProperty';
-
-import { FormWarningCode } from '../../../../../../errors';
 import type { FieldNodeRecord } from '../../../../structures/record';
-import { indexFieldNodeWarning, queueWarningRecord } from '../../../../structures/record';
 import { assertFieldNodeWritable, disposeFieldNodeTree } from '../../../calculate';
 import { rebuildRootExternalErrors } from '../entry/utils/rebuildRootExternalErrors';
-import { dedupeWarningRecord } from '../report/dedupeWarningRecord';
-import { readReferenceOnlySchemaPaths } from '../report/readReferenceOnlySchemaPaths';
+import { adoptPendingWarnings } from './adoptFieldNodeChain/adoptPendingWarnings';
+import { reportRebuiltReferences } from './adoptFieldNodeChain/reportRebuiltReferences';
+import { retireChainState } from './adoptFieldNodeChain/retireChainState';
+import { transferChainState } from './adoptFieldNodeChain/transferChainState';
 import { captureChainError } from './captureChainError';
 import { abortFieldNodeChain } from './chainAbort';
 import { restoreAdoptedExternalErrors } from './restoreAdoptedExternalErrors';
@@ -38,37 +31,7 @@ export const adoptFieldNodeChain = <Self extends FieldNodeRecord<Self>>(
   }
   const previous = previousRoot.runtime;
   const next = nextRoot.runtime;
-  next.entryDepth = previous.entryDepth;
-  next.chainRoot = nextRoot;
-  next.chainInitialOutputValue = previous.chainInitialOutputValue;
-  next.chainErrors = previous.chainErrors;
-  next.chainOrigin = previous.chainOrigin;
-  next.chainOccurrences = previous.chainOccurrences;
-  next.enclosingChain = previous.enclosingChain;
-  next.errorReporter ??= previous.errorReporter;
-  next.feedbackBudget = previous.feedbackBudget;
-  next.feedbackBlockedListeners = previous.feedbackBlockedListeners;
-  next.isFeedbackLimitReported = previous.isFeedbackLimitReported;
-  next.currentListener = previous.currentListener;
-  next.onChangeBudget = previous.onChangeBudget;
-  next.batchDepth = previous.batchDepth;
-  next.visitDepth = previous.visitDepth;
-  next.visitBatchEntry = previous.visitBatchEntry;
-  next.validationTargets = previous.validationTargets?.size
-    ? new Set([nextRoot])
-    : undefined;
-  next.deliveries = previous.deliveries;
-  next.queuedNonSettleEvents = previous.queuedNonSettleEvents;
-  next.hasStateChanged = previous.hasStateChanged;
-  next.adoptedExternalErrors = new Map(previous.adoptedExternalErrors);
-  for (const [node, errors] of previous.nodeErrors ?? [])
-    if (
-      node !== null &&
-      typeof node === 'object' &&
-      FIELD_RECORD_PATH in node &&
-      typeof node.path === 'string'
-    )
-      next.adoptedExternalErrors.set(node.path, errors);
+  transferChainState(previousRoot, nextRoot);
   try {
     if (aggregationFailure) captureChainError(next, aggregationFailure.error);
     try {
@@ -76,56 +39,13 @@ export const adoptFieldNodeChain = <Self extends FieldNodeRecord<Self>>(
     } catch (error) {
       captureChainError(next, error);
     }
-    if (previous.pendingWarningRecords)
-      for (const [key, record] of previous.pendingWarningRecords) {
-        const parts: unknown =
-          record.path === undefined ? undefined : JSON.parse(key);
-        indexFieldNodeWarning(
-          next,
-          key,
-          isArray(parts) && typeof parts[1] === 'string' ? parts[1] : undefined,
-          record,
-        );
-      }
-    if (next.errorReporter?.hasConsumer()) {
-      const paths =
-        next.rebuiltReferenceSchemaPaths ??
-        readReferenceOnlySchemaPaths(
-          previous.blueprint?.schema,
-          next.blueprint?.schema,
-        );
-      if (paths.length) {
-        const code = FormWarningCode.ResetRebuiltByReference;
-        const record = dedupeWarningRecord(
-          (next.warningKeys ??= new Set()),
-          code,
-          $.Root,
-          $.Root,
-          () => 'Form reset rebuilt the schema by reference',
-          { details: { schemaPaths: paths } },
-        );
-        if (record)
-          queueWarningRecord(next, JSON.stringify([code, $.Root]), record);
-      }
-    }
+    adoptPendingWarnings(previous, next);
+    reportRebuiltReferences(previous, next);
     next.rebuiltReferenceSchemaPaths = undefined;
   } catch (error) {
     throw abortFieldNodeChain(next, error).error;
   } finally {
-    previous.adoptedRoot = nextRoot;
-    previous.entryDepth = 0;
-    previous.batchDepth = 0;
-    previous.pendingPublication = undefined;
-    if (previous.inputEmissions !== undefined) previous.inputEmissions = undefined;
-    previous.visitDepth = 0;
-    previous.visitBatchEntry = undefined;
-    previous.deliveries = undefined;
-    previous.queuedNonSettleEvents = undefined;
-    previous.hasStateChanged = undefined;
-    previous.chainOccurrences = undefined;
-    previous.enclosingChain = undefined;
-    previous.pendingWarningRecords = undefined;
-    previous.warningKeysByPath = undefined;
+    retireChainState(previous, nextRoot);
     disposeFieldNodeTree(previousRoot);
   }
 };

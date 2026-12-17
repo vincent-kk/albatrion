@@ -1,6 +1,4 @@
-import { FormErrorCode, SchemaFormError } from '../../../../../../errors';
-import { FieldNodeRevisionLedger, isTreeRecord } from '../../../../structures/record';
-import type { FieldNodeDelivery, FieldNodeRecord } from '../../../../structures/record';
+import type { FieldNodeRecord } from '../../../../structures/record';
 import { settleFieldNodeValidation } from '../../../validate';
 import { FEEDBACK_LIMIT } from '../../constants/feedbackLimit';
 import { rebuildRootExternalErrors } from '../entry/utils/rebuildRootExternalErrors';
@@ -10,20 +8,10 @@ import { readChainAbort, restoreChainReporters } from './chainAbort';
 import { deliverWave } from './deliverWave';
 import { discardFieldNodeChainWork } from './discardFieldNodeChainWork';
 import { flushFieldNodeSettings } from './flushFieldNodeSettings';
+import { discardExhaustedWave } from './flushQueuedEvents/discardExhaustedWave';
+import { takeQueuedDeliveries } from './flushQueuedEvents/takeQueuedDeliveries';
 import { resolveFieldNodeChainRoot } from './resolveFieldNodeChainRoot';
 import { runDeliveryWaves } from './runDeliveryWaves';
-
-/**
- * Accept only live records from this runtime for revision accounting.
- * @param candidate - Key held by the pending event table
- * @param runtime - Runtime that owns the pending wave
- * @returns Whether the key is a live node of this tree
- */
-const isQueuedNode = <Self extends FieldNodeRecord<Self>>(
-  candidate: unknown,
-  runtime: Self['runtime'],
-): candidate is Self =>
-  isTreeRecord<Self>(candidate, runtime) && candidate.isDetached === false;
 
 /**
  * Deliver merged non-settlement bits in waves after committed events; a non-root
@@ -84,35 +72,11 @@ export const flushQueuedEvents = <Self extends FieldNodeRecord<Self>>(
       if (runtime.queuedNonSettleEvents?.size) {
         waves += 1;
         if (waves > FEEDBACK_LIMIT) {
-          for (const node of runtime.queuedNonSettleEvents)
-            node.__pendingNonSettleDelivery__ = undefined;
-          runtime.queuedNonSettleEvents = undefined;
-          if (!budgetReported)
-            captureChainError(
-              runtime,
-              new SchemaFormError(
-                FormErrorCode.FeedbackLimitExceeded,
-                `Non-settlement feedback exceeded ${FEEDBACK_LIMIT} waves`,
-              ),
-            );
+          discardExhaustedWave<Self>(runtime, budgetReported);
           budgetReported = true;
           continue;
         }
-        const pending: [Self, FieldNodeDelivery][] = [];
-        for (const candidate of runtime.queuedNonSettleEvents) {
-          const delivery = candidate.__pendingNonSettleDelivery__;
-          candidate.__pendingNonSettleDelivery__ = undefined;
-          if (!delivery) continue;
-          if (!isQueuedNode<Self>(candidate, runtime)) continue;
-          const node = candidate;
-          pending.push([node, delivery]);
-          node.__revisionLedger__ = new FieldNodeRevisionLedger(
-            node.__revisionLedger__,
-            delivery.type,
-          );
-        }
-        runtime.queuedNonSettleEvents = undefined;
-        deliverWave(active, pending);
+        deliverWave(active, takeQueuedDeliveries<Self>(runtime));
         continue;
       }
       runtime.hasStateChanged = false;

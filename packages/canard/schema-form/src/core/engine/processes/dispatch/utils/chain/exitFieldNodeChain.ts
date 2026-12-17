@@ -1,25 +1,15 @@
-import { isArray } from '@winglet/common-utils/filter';
-
 import { FORM_ERROR_ORIGIN_WRITE } from '@/schema-form/constants/formError';
 import {
   CHAIN_OCCURRENCE_RECORD,
 } from '@/schema-form/core/engine/foundations/constants/chain';
 
-import { FormErrorCode, SchemaFormError } from '../../../../../../errors';
 import type { PendingFormErrorRecord } from '../../../../../../errors';
 import type { FieldNodeRecord } from '../../../../structures/record';
-import { indexFieldNodeWarning } from '../../../../structures/record';
 import { publishSettlementEvents, sameModelValue } from '../../../calculate';
 import {
-  prepareFieldNodeValidation,
-  scheduleFieldNodeRevealDrop,
   settleFieldNodeValidation,
 } from '../../../validate';
-import { FEEDBACK_LIMIT } from '../../constants/feedbackLimit';
 import { rebuildRootExternalErrors } from '../entry/utils/rebuildRootExternalErrors';
-import { bundleChainErrors } from '../report/bundleChainErrors';
-import { collectChainRecords } from '../report/collectChainRecords';
-import { deliverChainRecords } from '../report/deliverChainRecords';
 import { captureChainError } from './captureChainError';
 import {
   abortFieldNodeChain,
@@ -27,9 +17,13 @@ import {
   restoreChainReporters,
 } from './chainAbort';
 import { discardFieldNodeChainWork } from './discardFieldNodeChainWork';
+import { deliverChainOutcome } from './exitFieldNodeChain/deliverChainOutcome';
+import { notifyOutputChange } from './exitFieldNodeChain/notifyOutputChange';
+import { notifyStateChange } from './exitFieldNodeChain/notifyStateChange';
+import { requestChainValidation } from './exitFieldNodeChain/requestChainValidation';
+import { takeUndeliveredWarnings } from './exitFieldNodeChain/takeUndeliveredWarnings';
 import { flushFieldNodeSettings } from './flushFieldNodeSettings';
 import { flushQueuedEvents } from './flushQueuedEvents';
-import { requestFieldNodeValidationWave } from './requestFieldNodeValidationWave';
 import { resolveFieldNodeChainRoot } from './resolveFieldNodeChainRoot';
 import { runDeliveryWaves } from './runDeliveryWaves';
 
@@ -73,93 +67,23 @@ export const exitFieldNodeChain = <Self extends FieldNodeRecord<Self>>(
     root = resolveFieldNodeChainRoot(root, passed);
     runtime = root.runtime;
     occurrences = runtime.chainOccurrences ?? [];
-    const warnings = runtime.pendingWarningRecords;
-
-    if (warnings?.size) {
-      for (const [key, record] of warnings) {
-        let hasWarningOccurrence = false;
-        for (
-          let index = 0, count = occurrences.length;
-          index < count;
-          index++
-        ) {
-          const item = occurrences[index];
-
-          if (item.kind === CHAIN_OCCURRENCE_RECORD && item.record === record) {
-            hasWarningOccurrence = true;
-            break;
-          }
-        }
-        if (!hasWarningOccurrence) {
-          pending.push(record);
-        }
-        if (!runtime.warningKeys?.has(key)) {
-          const parts: unknown = JSON.parse(key.startsWith('[') ? key : 'null');
-          const path = isArray(parts) ? parts[1] : undefined;
-          indexFieldNodeWarning(
-            runtime,
-            key,
-            typeof path === 'string' ? path : undefined,
-            undefined,
-            true,
-          );
-        }
-      }
-      warnings.clear();
-    }
+    pending.push(...takeUndeliveredWarnings(runtime, occurrences));
     const changed = !sameModelValue(
       runtime.chainInitialOutputValue,
       root.__outputValue__,
     );
-    const requests = runtime.validationTargets;
-    if (prepareFieldNodeValidation(root, changed)) {
-      if (changed && !requests?.has(root)) requestFieldNodeValidationWave(root);
-      for (const target of requests ?? [])
-        requestFieldNodeValidationWave(target);
-    } else if (runtime.validationPendingEntryStamp !== undefined) {
-      settleFieldNodeValidation(root, runtime.validationPendingEntryStamp);
-    }
-    scheduleFieldNodeRevealDrop(root);
-    runtime.validationPendingEntryStamp = undefined;
-    runtime.validationTargets = undefined;
-    runtime.shouldDeferLoadValidation = undefined;
+    requestChainValidation(root, changed);
     runtime.entryDepth = 0;
     errors = runtime.chainErrors ?? [];
     if (runtime.hasStateChanged) {
-      runtime.hasStateChanged = false;
-      try {
-        runtime.onStateChange?.();
-      } catch (error) {
-        captureChainError(resolveFieldNodeChainRoot(root).runtime, error);
-      }
-      root = resolveFieldNodeChainRoot(root, passed);
+      root = notifyStateChange(root, passed);
       runtime = root.runtime;
       runtime.chainErrors = errors;
       runtime.chainOccurrences = occurrences;
     }
-    if (changed && runtime.onChange) {
-      if ((runtime.onChangeBudget ?? 0) >= FEEDBACK_LIMIT) {
-        const error = new SchemaFormError(
-          FormErrorCode.FeedbackLimitExceeded,
-          `onChange nesting exceeded ${FEEDBACK_LIMIT} callbacks`,
-        );
-        captureChainError(resolveFieldNodeChainRoot(root).runtime, error);
-      } else {
-        runtime.onChangeBudget = (runtime.onChangeBudget ?? 0) + 1;
-        try {
-          runtime.onChange(root.__outputValue__);
-        } catch (error) {
-          captureChainError(resolveFieldNodeChainRoot(root).runtime, error);
-        } finally {
-          const raised = new Set<Self['runtime']>();
-          root = resolveFieldNodeChainRoot(root, raised);
-          runtime = root.runtime;
-          for (const owner of raised) {
-            owner.onChangeBudget = (owner.onChangeBudget ?? 1) - 1;
-            passed.add(owner);
-          }
-        }
-      }
+    if (changed) {
+      root = notifyOutputChange(root, passed);
+      runtime = root.runtime;
     }
     const postCallbackAbort = readChainAbort(errors);
     if (postCallbackAbort) throw postCallbackAbort.error;
@@ -211,42 +135,5 @@ export const exitFieldNodeChain = <Self extends FieldNodeRecord<Self>>(
     enclosing.occurrences.push(...occurrences);
     return;
   }
-  let original: unknown;
-  let handlerErrors: unknown[];
-  let reportingFailure: ReturnType<typeof readChainAbort>;
-  try {
-    try {
-      original = bundleChainErrors(errors);
-      collectChainRecords(
-        pending,
-        occurrences,
-        runtime.chainOrigin ?? FORM_ERROR_ORIGIN_WRITE,
-      );
-      handlerErrors = deliverChainRecords(
-        runtime,
-        pending,
-        original,
-        true,
-        runtime.chainOrigin ?? FORM_ERROR_ORIGIN_WRITE,
-      );
-    } catch (error) {
-      reportingFailure = abortFieldNodeChain(runtime, error, errors);
-      throw reportingFailure.error;
-    } finally {
-      runtime.chainOrigin = undefined;
-    }
-    const exposed = !errors.length
-      ? bundleChainErrors(handlerErrors)
-      : handlerErrors.length
-        ? bundleChainErrors([original, ...handlerErrors])
-        : original;
-    if (!errors.length && !handlerErrors.length) return;
-    throw exposed;
-  } finally {
-    try {
-      flushFieldNodeSettings(runtime, reportingFailure);
-    } finally {
-      if (reportingFailure) restoreChainReporters(reportingFailure);
-    }
-  }
+  deliverChainOutcome(runtime, errors, occurrences, pending);
 };

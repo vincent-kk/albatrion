@@ -1,14 +1,9 @@
-import {
-  VALIDATION_FAILURE_CODE_KEY,
-} from '@/schema-form/core/engine/foundations/constants/validationDestination';
-
-import { FormErrorCode } from '../../../../../../errors';
 import type { FieldNodeRecord } from '../../../../structures/record';
 import { ValidationMode } from '../../../../foundations/types/state';
 import { isAutomaticValidation } from '../../../../foundations/utils/validationMode/isAutomaticValidation';
 import {
   assertValidationRootReady,
-  failValidationCompile,
+  failAutomaticValidation,
   hasFieldNodeValidationRequest,
   isFieldNodeValidationCurrent,
   isFieldNodeValidationLifetimeCurrent,
@@ -41,14 +36,7 @@ export const dispatchLoadValidation = <Self extends FieldNodeRecord<Self>>(
     if (!assertValidationRootReady(root)) return false;
   } catch (failure) {
     if (!isFieldNodeValidationLifetimeCurrent(root, epoch)) return false;
-    if (
-      failure !== null &&
-      typeof failure === 'object' &&
-      VALIDATION_FAILURE_CODE_KEY in failure &&
-      failure.code === FormErrorCode.ValidatorCompileFailed
-    )
-      failValidationCompile(root, failure);
-    else runtime.reportValidationFailure?.(failure);
+    failAutomaticValidation(root, failure);
     return false;
   }
   return (

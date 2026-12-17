@@ -1,22 +1,13 @@
-import { isArray } from '@winglet/common-utils/filter';
-
-import {
-  JSONPointer as $,
-  appendSegment,
-  parseStandardPointer,
-} from '@/schema-form/helpers/jsonPointer';
+import { JSONPointer as $, parseStandardPointer } from '@/schema-form/helpers/jsonPointer';
 
 import {
   type Blueprint,
   type BlueprintSchema,
 } from '../../../../../structures/blueprint';
 import { createReferenceResolver } from '../../../../compile';
-import {
-  SCHEMA_LIST_KEYWORDS,
-  SCHEMA_MAP_KEYWORDS,
-  SCHEMA_SINGLE_KEYWORDS,
-} from '../../../../../foundations/constants/schemaKeywords';
 import type { ApplicationEdge } from './indexReferenceApplications';
+import { followReference } from './collectReferenceChains/followReference';
+import { visitSubschemas } from './collectReferenceChains/visitSubschemas';
 import { isSchemaValue } from './isSchemaValue';
 import { readDocumentReferenceGuards } from './readDocumentReferenceGuards';
 import type { ReadingBase } from './routeIndex';
@@ -91,24 +82,8 @@ export const collectReferenceChains = (
     objectsByPointer.set(pointer, schema);
     const reference: unknown = schema.$ref;
     if (typeof reference === 'string') {
-      if (isReadDifferently(reference)) return null;
-      const chain: ReadingBase[] = [];
-      let target = resolve(reference, pointer);
-      while (target) {
-        const { schemaPath } = target;
-        if (target.hasIntermediateReference) return null;
-        if (chain.some((link) => link.pointer === schemaPath)) break;
-        chain.push({
-          schema: target.schema,
-          pointer: target.schemaPath,
-          isRootWithoutReference: false,
-        });
-        const next: unknown =
-          typeof target.schema === 'object' ? target.schema.$ref : undefined;
-        if (typeof next !== 'string') break;
-        target = resolve(next, target.schemaPath);
-      }
-      if (!target) return null;
+      const chain = followReference(reference, pointer, resolve);
+      if (!chain) return null;
       const first = chain[0]?.schema;
       if (typeof first === 'object')
         applicationEdges.push({
@@ -143,36 +118,7 @@ export const collectReferenceChains = (
         lineage,
       ]);
     };
-    for (const keyword of SCHEMA_SINGLE_KEYWORDS) {
-      const value: unknown = schema[keyword];
-      const path = appendSegment(pointer, keyword);
-      if (isArray(value))
-        value.forEach((child, index) =>
-          add(child, appendSegment(path, index), keyword),
-        );
-      else add(value, path, keyword);
-    }
-    for (const keyword of SCHEMA_LIST_KEYWORDS) {
-      const value: unknown = schema[keyword];
-      if (isArray(value))
-        value.forEach((child, index) =>
-          add(
-            child,
-            appendSegment(appendSegment(pointer, keyword), index),
-            keyword,
-          ),
-        );
-    }
-    for (const keyword of SCHEMA_MAP_KEYWORDS) {
-      const value: unknown = schema[keyword];
-      if (value && typeof value === 'object' && !isArray(value))
-        for (const [name, child] of Object.entries(value))
-          add(
-            child,
-            appendSegment(appendSegment(pointer, keyword), name),
-            keyword,
-          );
-    }
+    visitSubschemas(schema, pointer, add);
   }
   const safetyRoots = readDocumentReferenceGuards(root, scanned, resolve);
   return (
@@ -196,23 +142,5 @@ const readReferenceKey = (reference: string): string | null => {
     return toRestKey(parseStandardPointer(reference));
   } catch {
     return null;
-  }
-};
-
-/**
- * Report whether a written reference is one the validators and the form's resolver read
- * differently: a pointer whose last token is empty, which the form resolves to the member named
- * by the empty string, AJV 6 and 7 read `#/` as the root, AJV 6 reads `#/a/` as `#/a`, and AJV 8
- * refuses `#/`.
- * @param reference - The `$ref` string as authored.
- * @returns True when the reference is a `#`-rooted pointer whose last token is empty.
- */
-const isReadDifferently = (reference: string): boolean => {
-  if (reference[0] !== $.Fragment) return false;
-  try {
-    const segments = parseStandardPointer(reference);
-    return segments[segments.length - 1] === $.Root;
-  } catch {
-    return false;
   }
 };

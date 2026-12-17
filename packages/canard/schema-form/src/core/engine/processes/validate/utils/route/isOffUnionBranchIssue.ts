@@ -1,9 +1,5 @@
 import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
 
-import {
-  JSONPointer as $,
-  parsePointerSegments,
-} from '@/schema-form/helpers/jsonPointer';
 
 import type { Blueprint, SchemaFragment } from '../../../../structures/blueprint';
 import type { FieldNodeRecord } from '../../../../structures/record';
@@ -16,14 +12,12 @@ import {
 import type { ValidationIssue } from '../../types/issue';
 import { isReadingOff } from './isOffUnionBranchIssue/isReadingOff';
 import { readEvaluatedLocations } from './isOffUnionBranchIssue/readEvaluatedLocations';
+import { readIssueLocation } from './isOffUnionBranchIssue/readIssueLocation';
 import { readHostAt } from './isOffUnionBranchIssue/readHostAt';
 import { readRouteIndex } from './isOffUnionBranchIssue/readRouteIndex';
 import type { ReadingBase } from './isOffUnionBranchIssue/routeIndex';
 import { toRestKey } from './isOffUnionBranchIssue/toRestKey';
 import { walkReading } from './isOffUnionBranchIssue/walkReading';
-
-/** Prefix of an authored fragment-rooted JSON Pointer. */
-const FRAGMENT_PREFIX = `${$.Fragment}${$.Separator}`;
 
 /**
  * Decide whether an issue exists only because of schema the form did not select. The issue's
@@ -51,19 +45,9 @@ export const isOffUnionBranchIssue = <Self extends FieldNodeRecord<Self>>(
   isActive: (fragment: SchemaFragment, host: Self) => boolean,
   isMissingChild = false,
 ): boolean => {
-  const schemaPath = issue.schemaPath;
-  if (!schemaPath?.startsWith(FRAGMENT_PREFIX)) return false;
-  const location: string[] = [];
-  for (const segment of parsePointerSegments(schemaPath)) {
-    if (typeof segment !== 'string') return false;
-    location.push(segment);
-  }
+  const location = readIssueLocation(issue);
+  if (!location) return false;
   const keyword = location[location.length - 1];
-  if (
-    keyword === undefined ||
-    (issue.keyword !== undefined && keyword !== issue.keyword)
-  )
-    return false;
   const candidates = readEvaluatedLocations(issue, keyword);
   if (!candidates) return false;
   const index = readRouteIndex(blueprint);
