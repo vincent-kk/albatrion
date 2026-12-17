@@ -1,4 +1,4 @@
-// Loaded by Vitest; beforeAll builds one source graph of the tree, write and blueprint entries.
+// Loaded by Vitest; beforeAll builds one source graph of the tree, dispatch and blueprint entries.
 import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import path from 'node:path';
@@ -25,7 +25,7 @@ beforeAll(async () => {
       JSON.stringify(path.join(core, 'surface/index.ts')) +
       ';',
     'export {dispatchSetValue,dispatchPush,dispatchInsert,dispatchRemove,dispatchPop,dispatchClear,dispatchUpdate,dispatchBatch,subscribeFieldNode} from ' +
-      JSON.stringify(path.join(core, 'engine/processes/write/index.ts')) +
+      JSON.stringify(path.join(core, 'engine/processes/dispatch/index.ts')) +
       ';',
     'export {getItemEntries} from ' +
       JSON.stringify(path.join(core, 'engine/structures/blueprint/index.ts')) +

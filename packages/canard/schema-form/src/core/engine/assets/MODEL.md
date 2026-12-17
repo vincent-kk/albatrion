@@ -46,8 +46,8 @@ A state-type effect is a function of the working state; `Solve` computes all of 
 
 What cannot be written as a derivation or a reaction, the engine does not take.
 
-Product operations enter through `processes/settle/processes/entries/` and committed effects leave
-through `processes/settle/processes/publish/`. Within `processes/settle/processes/propagation/`, operation owns the
+Product operations enter through `processes/calculate/processes/translate/` and committed effects leave
+through `processes/calculate/processes/reflect/`. Within `processes/calculate/processes/settle/`, operation owns the
 journal and the order of work. Solve derives readings, react requests writes,
 and commit stores the confirmed readings and retained sources. Solve and react
 do not import each other.

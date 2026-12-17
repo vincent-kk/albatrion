@@ -1,10 +1,10 @@
 import { packageRoot } from '../paths.mjs';
 import { strict as assert } from 'node:assert';
 
-import { describeBlueprint } from '../../../src/core/engine/processes/settle/processes/blueprintInput/index.ts';
+import { describeBlueprint } from '../../../src/core/engine/processes/calculate/processes/blueprintInput/index.ts';
 import {
   createPropagationEngine,
-} from '../../../src/core/engine/processes/settle/processes/graph/utils/createPropagationEngine';
+} from '../../../src/core/engine/processes/calculate/processes/prepare/utils/createPropagationEngine';
 
 const core = packageRoot + '/src/core';
 const { buildFieldNodeTree } = await import(core + '/surface/utils/binding/buildFieldNodeTree.ts');

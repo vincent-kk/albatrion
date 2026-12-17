@@ -1,8 +1,8 @@
 import { vi } from 'vitest';
 
-import * as injection from '../../../processes/settle/processes/propagation/react/utils/runInjectLayer/invokeFixedHandler';
-import { formatReactionPath } from '../../../processes/settle/structures/state/utils/address/formatReactionPath';
-import * as equations from '../../../processes/settle/processes/propagation/utils/equations/evaluate';
+import * as injection from '../../../processes/calculate/processes/settle/react/utils/runInjectLayer/invokeFixedHandler';
+import { formatReactionPath } from '../../../processes/calculate/structures/state/utils/address/formatReactionPath';
+import * as equations from '../../../processes/calculate/processes/settle/utils/equations/evaluate';
 
 /** Observe declaration evaluations and handler invocations during the native operation. */
 export function spySettlement() {

@@ -9,7 +9,7 @@ import type {
 
 import type { BlueprintSchema } from '@/schema-form/core/engine';
 import { PathKeyedSet, blueprint } from '@/schema-form/core/engine';
-import { settleFieldNodeMount as loadFieldNodeAtMount } from '@/schema-form/core/engine/processes/settle';
+import { settleFieldNodeMount as loadFieldNodeAtMount } from '@/schema-form/core/engine/processes/calculate';
 import { SetValueOption, fieldNodeFactory } from '@/schema-form/core/surface';
 
 import { createTestValidator } from '../../fixtures/createTestValidator';

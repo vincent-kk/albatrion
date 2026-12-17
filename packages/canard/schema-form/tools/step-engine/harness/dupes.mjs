@@ -13,13 +13,13 @@ for (const file of [...added, ...product]) {
   for (let i = 0; i + W <= lines.length; i++) {
     const key = lines.slice(i, i + W).join('\n');
     const at = windows.get(key) ?? [];
-    at.push(`${file.replace(/.*\/(settle|engine)\//, '$1/')}:${i}`);
+    at.push(`${file.replace(/.*\/(calculate|engine)\//, '$1/')}:${i}`);
     windows.set(key, at);
   }
 }
 let count = 0;
 for (const [key, at] of windows) if (at.length > 1 && at.some((x) => !x.startsWith('engine/') || true)) {
-  const inAdded = at.filter((x) => x.startsWith('settle/'));
+  const inAdded = at.filter((x) => x.startsWith('calculate/'));
   if (!inAdded.length) continue;
   count++;
   console.log(`DUP x${at.length}: ${at.join(', ')}\n  ${key.split('\n')[0].slice(0, 100)}`);

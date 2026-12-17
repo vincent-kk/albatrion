@@ -34,7 +34,7 @@
 
 ### cache-ownership — 다른 수명의 상태를 도메인에 합치지 않습니다
 
-검증 자원은 참조 계수·해제 대기·실패 메모를 갱신하므로 값 불변·resolve 멱등 도메인에 맞지 않으며 [validation](../../core/engine/processes/validation/DETAIL.md)이 소유합니다. 플러그인 구성은 재계산할 메모가 아니므로 [plugin](../plugin/DETAIL.md)에 남깁니다.
+검증 자원은 참조 계수·해제 대기·실패 메모를 갱신하므로 값 불변·resolve 멱등 도메인에 맞지 않으며 [validation](../../core/engine/processes/validate/DETAIL.md)이 소유합니다. 플러그인 구성은 재계산할 메모가 아니므로 [plugin](../plugin/DETAIL.md)에 남깁니다.
 
 엔진 파생·값 메모·모드의 배치는 [engine](../../core/engine/DETAIL.md), 트리 수명 메모의 보유·초기화는 [record](../../core/engine/structures/record/DETAIL.md)가 소유합니다. 이 도메인의 clear를 서로 다른 수명의 전역 초기화로 확대하지 않습니다.
 

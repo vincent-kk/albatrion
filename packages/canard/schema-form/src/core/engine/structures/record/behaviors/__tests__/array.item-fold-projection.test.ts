@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 
 import { createTestTree } from '../../../../__tests__/fixtures/createTestTree';
 import { writeSettlementFixture as writeFieldNode } from '../../../../__tests__/fixtures/writeSettlementFixture';
-import { settleFieldNodeMount as loadFieldNodeAtMount } from '../../../../processes/settle';
+import { settleFieldNodeMount as loadFieldNodeAtMount } from '../../../../processes/calculate';
 import { FieldNodeWriteKind, WriteOption } from '../../../../foundations/types/value';
 
 it.each(['items', 'prefixItems'] satisfies readonly (

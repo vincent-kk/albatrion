@@ -3,13 +3,13 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { createValidationFrameClock } from '@/schema-form/__tests__/helpers/createValidationFrameClock';
 
 import { ValidationMode } from '../foundations/types/state';
-import { requestFieldNodeValidation } from '../processes/validation';
+import { requestFieldNodeValidation } from '../processes/validate';
 import {
   dispatchContextChange,
   dispatchMount,
   dispatchSetValue,
   dispatchValidate,
-} from '../processes/write';
+} from '../processes/dispatch';
 import { createDispatchTree } from './fixtures/createDispatchTree';
 
 afterEach(() => {

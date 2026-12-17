@@ -10,7 +10,7 @@ let over = [];
 for (const file of files) {
   const text = readFileSync(file, 'utf8');
   const sf = ts.createSourceFile(file, text, ts.ScriptTarget.ES2022, true);
-  const name = file.replace(/.*\/settle\//, 'settle/');
+  const name = file.replace(/.*\/calculate\//, 'calculate/');
   const isTypeFile = /\/types\/|index\.ts$/.test(file);
   let exportsValue = 0, exportsType = 0; const helpers = [];
   for (const st of sf.statements) {

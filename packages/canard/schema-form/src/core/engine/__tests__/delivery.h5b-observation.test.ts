@@ -8,7 +8,7 @@ import {
   dispatchSetValue,
   readFieldNodeRevision,
   subscribeFieldNode,
-} from '../processes/write';
+} from '../processes/dispatch';
 import { createDispatchTree } from './fixtures/createDispatchTree';
 
 const counts = vi.hoisted(() => ({ constructors: 0 }));

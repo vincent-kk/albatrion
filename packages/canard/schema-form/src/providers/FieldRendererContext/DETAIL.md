@@ -28,7 +28,7 @@ Form·FormProvider의 렌더러·formatError 교체를 현재 화면에 적용�
 
 ### error-release-history — release 사이의 적격성
 
-OnChange 오류는 현재 live 조건을 만족하고 마지막 release 이후 모든 노드 상태·presence·committed 정책 조합에서도 적격일 때 표시합니다. 잠깐이라도 부적격이면 다음 release까지 보류하고 숨김은 즉시 반영합니다. 상태와 정책을 세대 순서로 합쳐 검사하므로 같은 React batch에서 화면에 나오지 않은 중간 조합도 판정에 포함됩니다. 엔진의 batch·walk 기록 압축, pending 해제·조용한 drop·명시적 root 판정·폐기의 release 수명은 [validation](../../core/engine/processes/validation/DETAIL.md)과 [record](../../core/engine/structures/record/DETAIL.md)가 소유합니다. 화면 뒤 예약 간격은 [validationScheduling](../../core/engine/processes/validation/utils/validationScheduling/DETAIL.md)을 따릅니다.
+OnChange 오류는 현재 live 조건을 만족하고 마지막 release 이후 모든 노드 상태·presence·committed 정책 조합에서도 적격일 때 표시합니다. 잠깐이라도 부적격이면 다음 release까지 보류하고 숨김은 즉시 반영합니다. 상태와 정책을 세대 순서로 합쳐 검사하므로 같은 React batch에서 화면에 나오지 않은 중간 조합도 판정에 포함됩니다. 엔진의 batch·walk 기록 압축, pending 해제·조용한 drop·명시적 root 판정·폐기의 release 수명은 [validation](../../core/engine/processes/validate/DETAIL.md)과 [record](../../core/engine/structures/record/DETAIL.md)가 소유합니다. 화면 뒤 예약 간격은 [validationScheduling](../../core/engine/processes/validate/utils/validationScheduling/DETAIL.md)을 따릅니다.
 
 표시 중이지만 보류된 후보만 같은 render의 release version을 읽고 passive subscriber를 붙입니다. 구독 뒤 version 차이를 따라잡아 render와 effect 사이의 release 및 Activity 재연결을 놓치지 않습니다. 표시를 위한 layout effect나 React 내부 표시 저장소를 추가하지 않습니다. 비후보는 release 구독·이력 읽기 비용을 내지 않으며 aggregate hook은 후보 version+1과 비후보 0을 사용합니다. 첫 release 전 version 0과 후보 종료 0이 같아 React가 필요한 재렌더를 버리는 일을 막기 위해서입니다.
 

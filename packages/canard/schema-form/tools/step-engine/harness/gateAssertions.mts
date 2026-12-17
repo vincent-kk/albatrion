@@ -3,9 +3,9 @@ import { packageRoot } from '../paths.mjs';
 import { strict as assert } from 'node:assert';
 import {
   createPropagationEngine,
-} from '../../../src/core/engine/processes/settle/processes/graph/utils/createPropagationEngine';
-import { describeBlueprint } from '../../../src/core/engine/processes/settle/processes/blueprintInput/index.ts';
-import { settleFieldNodeItems } from '../../../src/core/engine/processes/settle/processes/entries/index.ts';
+} from '../../../src/core/engine/processes/calculate/processes/prepare/utils/createPropagationEngine';
+import { describeBlueprint } from '../../../src/core/engine/processes/calculate/processes/blueprintInput/index.ts';
+import { settleFieldNodeItems } from '../../../src/core/engine/processes/calculate/processes/translate/index.ts';
 
 const source = packageRoot + '/src/core/surface/utils/binding';
 const { buildFieldNodeTree } = await import(source + '/buildFieldNodeTree.ts');

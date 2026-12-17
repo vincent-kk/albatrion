@@ -2,7 +2,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 
 import type { BlueprintSchema } from '../structures/blueprint';
 import * as records from '../structures/record';
-import { dispatchMount, readFieldNodeRevision } from '../processes/write';
+import { dispatchMount, readFieldNodeRevision } from '../processes/dispatch';
 import { createDispatchTree } from './fixtures/createDispatchTree';
 
 const counts = vi.hoisted(() => ({ constructors: 0 }));

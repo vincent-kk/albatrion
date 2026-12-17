@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 
-const project = new URL('../../../../src/core/engine/processes/settle/processes/', import.meta.url);
+const project = new URL('../../../../src/core/engine/processes/calculate/processes/', import.meta.url);
 for (const target of [
-  'propagation/operation/utils/operateForm.ts',
-  'publish/utils/outcome/steps/linkOutcomeChildren.ts',
-  'propagation/commit/utils/refreshTwin/patchTwin.ts',
-  'propagation/utils/lifetimes/patchChildRefs.ts',
-  'publish/utils/record/patchRecordChildren/updateLookupOrder.ts',
-  'publish/utils/record/patchRecordChildren/copyChildLookup.ts',
+  'settle/operate/utils/operateForm.ts',
+  'reflect/utils/outcome/steps/linkOutcomeChildren.ts',
+  'settle/commit/utils/refreshTwin/patchTwin.ts',
+  'settle/utils/lifetimes/patchChildRefs.ts',
+  'reflect/utils/record/patchRecordChildren/updateLookupOrder.ts',
+  'reflect/utils/record/patchRecordChildren/copyChildLookup.ts',
 ])
   assert.ok(existsSync(new URL(target, project)), `Projection check lost its target ${target}`);
 const check = new URL('./checkFullProjections.mts', import.meta.url).href;

@@ -17,7 +17,7 @@ const resolvePackage = createRequire(import.meta.url).resolve;
  * largest field count of each test file and test (see the file's head).
  */
 const SETTLEMENT_OBSERVER_SETUP =
-  'src/core/engine/processes/settle/__tests__/fixtures/engineObservers.ts';
+  'src/core/engine/processes/calculate/__tests__/fixtures/engineObservers.ts';
 
 const FIELD_COUNT_SETUP =
   'src/core/engine/__tests__/field-count/installFieldCount.ts';

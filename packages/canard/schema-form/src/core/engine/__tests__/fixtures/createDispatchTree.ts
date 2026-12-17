@@ -6,7 +6,7 @@ import type { FieldNodeRecord } from '@/schema-form/core/engine/structures/recor
 import type {
   ValidationIssue,
   Validator,
-} from '@/schema-form/core/engine/processes/validation';
+} from '@/schema-form/core/engine/processes/validate';
 import { fieldNodeFactory } from '@/schema-form/core/surface';
 import type { FormErrorReporter } from '@/schema-form/errors';
 

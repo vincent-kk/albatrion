@@ -96,7 +96,7 @@ for (const kind of ['gate', 'oneOf', 'leaf-write']) for (const width of [64, 256
     verify();
     const calls = {};
     for (const script of result) {
-      if (!(script.url.includes('/core-m1/') || script.url.includes('/settle/') ||
+      if (!(script.url.includes('/core-m1/') || script.url.includes('/settle/') || script.url.includes('/calculate/') ||
             script.url.includes('/packages/canard/schema-form/src/core/') || script.url === '')) continue;
       const formula = script.url === '' ? (await session.post('Debugger.getScriptSource', { scriptId: script.scriptId })).scriptSource : undefined;
       for (const fn of script.functions) {

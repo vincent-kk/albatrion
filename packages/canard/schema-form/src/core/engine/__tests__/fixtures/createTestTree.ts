@@ -5,10 +5,10 @@ import type {
   BlueprintSchema,
 } from '@/schema-form/core/engine/structures/blueprint';
 import { blueprint } from '@/schema-form/core/engine/processes/compile';
-import { attachEngineBinding } from '@/schema-form/core/engine/processes/settle';
+import { attachEngineBinding } from '@/schema-form/core/engine/processes/calculate';
 import type { FieldNodeRuntime } from '@/schema-form/core/engine/structures/record';
 import { PathKeyedSet } from '@/schema-form/core/engine/foundations/utils/pathIndex/PathKeyedSet';
-import type { Validator } from '@/schema-form/core/engine/processes/validation';
+import type { Validator } from '@/schema-form/core/engine/processes/validate';
 
 import type { PlainNode } from './createPlainNode';
 import { createPlainNode } from './createPlainNode';

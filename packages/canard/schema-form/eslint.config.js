@@ -56,14 +56,14 @@ export default [
   {
     files: [
       'src/core/engine/structures/record/**/*.ts',
-      'src/core/engine/processes/settle/**/*.ts',
+      'src/core/engine/processes/calculate/**/*.ts',
       'src/core/engine/foundations/utils/compute/**/*.ts',
       'src/core/engine/foundations/utils/paths/**/*.ts',
       'src/core/engine/foundations/utils/controls/**/*.ts',
       'src/core/engine/foundations/utils/parse/**/*.ts',
       'src/core/engine/foundations/utils/projection/**/*.ts',
-      'src/core/engine/processes/write/**',
-      'src/core/engine/processes/validation/**',
+      'src/core/engine/processes/dispatch/**',
+      'src/core/engine/processes/validate/**',
       'src/core/surface/**/*.ts',
     ],
     ignores: ['**/__tests__/**'],
@@ -79,6 +79,7 @@ export default [
     files: [
       'src/core/engine/processes/compile/**/*.ts',
       'src/core/engine/structures/blueprint/**/*.ts',
+      'src/core/engine/foundations/constants/declarationEvidence.ts',
     ],
     ignores: ['**/__tests__/**'],
     rules: {

@@ -16,7 +16,7 @@ FormProvider의 pluginScope는 string 또는 symbol로 선택한 독립 등록�
 
 입력은 공통 resolver가 생성한 식별자를 받으며 path 자체는 JSON Pointer를 유지합니다. getInputId의 참조는 Form scope와 현재 node.path가 같을 때 유지하여 값·오류 갱신이 추가 컨트롤의 식별자 수명을 바꾸지 않게 합니다. 입력과 Frame의 name은 선택된 입력이나 presentation.inputType과 무관하게 항상 노드의 말단 이름을 전달합니다. 라디오 입력은 전달된 inputId를 각 선택지의 native name으로 사용하여 한 Form의 동명 말단과 서로 다른 Form의 그룹을 구별합니다. 입력 선택 힌트만으로 name의 의미를 바꾸면 일반 문자열 폴백과 사용자 입력의 라벨에 scoped 주소가 노출되므로 바인딩은 native 라디오 그룹 이름을 대신 결정하지 않습니다.
 
-자식을 아직 그린 적 없는 비제어 입력은 엔진의 새로 고침 요청을 받으면 새 defaultValue로 다시 마운트합니다. 제어 입력은 같은 DOM에서 아래 조합 규칙에 따라 value를 받습니다. 엔진은 [게시의 입력 표시 규칙](../../../../core/engine/processes/settle/processes/publish/DETAIL.md#입력-표시의-일치)에 따라 리셋 범위와 달라진 화면 읽기를 판정합니다.
+자식을 아직 그린 적 없는 비제어 입력은 엔진의 새로 고침 요청을 받으면 새 defaultValue로 다시 마운트합니다. 제어 입력은 같은 DOM에서 아래 조합 규칙에 따라 value를 받습니다. 엔진은 [게시의 입력 표시 규칙](../../../../core/engine/processes/calculate/processes/reflect/DETAIL.md#입력-표시의-일치)에 따라 리셋 범위와 달라진 화면 읽기를 판정합니다.
 
 선택된 입력 아래에서 자식 프록시가 처음 렌더된 사실은 소유 기록에 남습니다. 자식이 숨거나 layout 연결이 끊겨도 기록을 유지하고, 엔진의 새로 고침 요청에서는 부모 입력을 유지합니다. 노드·전략·선택된 컴포넌트·Frame type·실제 제어 모드가 바뀌면 새 기록을 시작합니다. 틀 내부가 컨테이너를 교체해 새 자식이 연결되지 않은 경우에도 새 기록을 시작합니다. 컨테이너 callback ref는 React 18·19에서 자식 layout effect 뒤의 연결 수로 이를 판정합니다. Activity의 효과 해제는 컨테이너 교체로 세지 않습니다.
 
@@ -40,7 +40,7 @@ CONTROLS-081·REACT-032. presentation의 입력 props는 표현 payload로 전�
 
 ### REACT-011 — 한 입력의 한 진입
 
-`onChange`와 `onFileAttach`는 바인딩이 소유하여 레이아웃 덮어쓰기가 값 저장·상호작용·파일 등록을 우회하지 못하게 합니다. 중계 콜백은 하이브리드 부모의 Child와 렌더러의 Input에서만 받습니다. 분리된 레코드의 늦은 값 콜백은 엔진의 [쓰기 거절 경계](../../../../core/engine/processes/write/DETAIL.md)로 전달하여 개발 보고를 남기며, 중계나 갱신자는 실행하지 않습니다.
+`onChange`와 `onFileAttach`는 바인딩이 소유하여 레이아웃 덮어쓰기가 값 저장·상호작용·파일 등록을 우회하지 못하게 합니다. 중계 콜백은 하이브리드 부모의 Child와 렌더러의 Input에서만 받습니다. 분리된 레코드의 늦은 값 콜백은 엔진의 [쓰기 거절 경계](../../../../core/engine/processes/dispatch/DETAIL.md)로 전달하여 개발 보고를 남기며, 중계나 갱신자는 실행하지 않습니다.
 
 입력 값 쓰기는 내부 입력 출처 통로를 사용하여 타이핑이 자기 입력을 Refresh하지 않게 합니다. 기본 통로는 값·외부 오류 지움·Edited를 하나의 입력 진입으로 처리합니다. 하이브리드 부모의 `<Child onChange>` 또는 렌더러의 `<Input onChange>`가 중계 콜백을 제공하면 브리지는 입력 중계 통로에 callback을 전달하여 값 기록과 외부 오류 지움·Edited를 같은 배치로 처리합니다. 사슬 끝 실패가 이미 표시한 상호작용을 빠뜨리지 않게 하기 위한 규칙입니다. 공개 SetValueOption에 입력 출처 비트를 더하지 않습니다.
 

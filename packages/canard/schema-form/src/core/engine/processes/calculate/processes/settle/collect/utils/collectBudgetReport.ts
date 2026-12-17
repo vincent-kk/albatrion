@@ -1,0 +1,25 @@
+import {
+  BUDGET_CAUSE_LOOP,
+  OPERATION_REPORT_BUDGET,
+} from '@/schema-form/core/engine/processes/calculate/structures/contract/constants/outcome';
+
+import {
+  BUDGET_PHASE_SOLVE,
+} from '@/schema-form/core/engine/processes/calculate/structures/state/constants/reportSource';
+
+import type { Report } from '../../../../structures/contract/types/operationOutcome';
+import { LOOP_BUDGET } from '../../constants/loopBudget';
+import type { Form } from '../../../../structures/state/types/form';
+
+/**
+ * Read the budget error of the operation (MODEL 224, 345 "The error is reported either way"): when a loop exhausted
+ * its budget, one `budget` report of phase `solve` and cause `loop` names each exhausted member's address with the
+ * authored address of its formula.
+ * @param form - The core state after the operation.
+ * @returns The report, or undefined when no loop exhausted.
+ */
+export function collectBudgetReport(form: Form): Report | undefined {
+  if (form.injections?.budget) return form.injections.budget;
+  if (!form.error) return undefined;
+  return { kind: OPERATION_REPORT_BUDGET, phase: BUDGET_PHASE_SOLVE, cause: BUDGET_CAUSE_LOOP, iterations: LOOP_BUDGET, participants: form.error };
+}

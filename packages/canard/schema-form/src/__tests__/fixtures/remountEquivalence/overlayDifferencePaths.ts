@@ -140,7 +140,7 @@ const unionNodeDifferences: readonly ObservationDifference[] = [
  * channels both runners compare, `screen` the FormHandle and DOM channels the render runner
  * compares after them; the union scene also carries `nodeDifferences`, its node paths with values.
  * Copied from the runners' mismatch output; the reasons are the rows of the VALUE-031 round-trip
- * table in `src/core/engine/processes/settle/DETAIL.md`.
+ * table in `src/core/engine/processes/calculate/DETAIL.md`.
  */
 export const overlayDifferencePaths = {
   /** omitTrailingEmpty: the live array keeps its trailing item node, a fresh load has one item. */

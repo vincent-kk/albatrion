@@ -2,7 +2,7 @@ import { expect, it, vi } from 'vitest';
 
 import { createTestValidator } from '@/schema-form/core/__tests__/fixtures/createTestValidator';
 
-import { dispatchMount, dispatchValidate, subscribeFieldNode } from '../processes/write';
+import { dispatchMount, dispatchValidate, subscribeFieldNode } from '../processes/dispatch';
 import { createTestTree } from './fixtures/createTestTree';
 
 // filid:contract deferred-load-validation

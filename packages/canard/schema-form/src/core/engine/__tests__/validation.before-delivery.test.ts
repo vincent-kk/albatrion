@@ -4,7 +4,7 @@ import { createValidationFrameClock } from '@/schema-form/__tests__/helpers/crea
 
 import { type FieldNodeDelivery, FieldNodeEventType } from '../structures/record';
 import { ValidationMode } from '../foundations/types/state';
-import { dispatchMount, dispatchSetValue } from '../processes/write';
+import { dispatchMount, dispatchSetValue } from '../processes/dispatch';
 import { createDispatchTree } from './fixtures/createDispatchTree';
 
 afterEach(() => {

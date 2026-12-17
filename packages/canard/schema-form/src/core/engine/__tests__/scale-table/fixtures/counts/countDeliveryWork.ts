@@ -4,11 +4,11 @@ import { vi } from 'vitest';
 import { measurement } from './counts';
 
 vi.mock(
-  '../../../../processes/settle/processes/publish/utils/events/queueValueEvent',
+  '../../../../processes/calculate/processes/reflect/utils/events/queueValueEvent',
   async (importOriginal) => {
     const actual =
       await importOriginal<
-        typeof import('../../../../processes/settle/processes/publish/utils/events/queueValueEvent')
+        typeof import('../../../../processes/calculate/processes/reflect/utils/events/queueValueEvent')
       >();
     const queueValueEvent: typeof actual.queueValueEvent = (...args) => {
       if (measurement.current) measurement.current.deliveryQueueVisits++;
@@ -18,10 +18,10 @@ vi.mock(
   },
 );
 
-vi.mock('../../../../processes/write/utils/chain/deliverWave', async (importOriginal) => {
+vi.mock('../../../../processes/dispatch/utils/chain/deliverWave', async (importOriginal) => {
   const actual =
     await importOriginal<
-      typeof import('../../../../processes/write/utils/chain/deliverWave')
+      typeof import('../../../../processes/dispatch/utils/chain/deliverWave')
     >();
   const deliverWave: typeof actual.deliverWave = (root, pending) => {
     if (measurement.current)
@@ -32,11 +32,11 @@ vi.mock('../../../../processes/write/utils/chain/deliverWave', async (importOrig
 });
 
 vi.mock(
-  '../../../../processes/write/utils/chain/utils/compareDocumentOrder',
+  '../../../../processes/dispatch/utils/chain/utils/compareDocumentOrder',
   async (importOriginal) => {
     const actual =
       await importOriginal<
-        typeof import('../../../../processes/write/utils/chain/utils/compareDocumentOrder')
+        typeof import('../../../../processes/dispatch/utils/chain/utils/compareDocumentOrder')
       >();
     const compareDocumentOrder: typeof actual.compareDocumentOrder = (
       left,

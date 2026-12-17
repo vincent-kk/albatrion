@@ -7,23 +7,24 @@ import { describe, expect, it } from 'vitest';
 /** Loaded by the unit suite; every non-test source edge is checked on each run. */
 const CORE = fileURLToPath(new URL('..', import.meta.url));
 const FRACTALS = [
-  'engine/processes/validation/utils/validationScheduling',
+  'engine/processes/validate/utils/validationScheduling',
   'engine/structures/blueprint',
   'engine/structures/record',
   'engine/processes/compile',
-  'engine/processes/validation',
-  'engine/processes/settle',
-  'engine/processes/write',
+  'engine/processes/validate',
+  'engine/processes/calculate',
+  'engine/processes/dispatch',
   'surface',
 ];
+/** An owner imports only lower numbers, so owners sharing a number never import each other. */
 const ORDER: Readonly<Record<string, number>> = {
-  'engine/processes/validation/utils/validationScheduling': 0,
+  'engine/processes/validate/utils/validationScheduling': 1,
   'engine/structures/blueprint': 0,
   'engine/structures/record': 1,
-  'engine/processes/compile': 2,
-  'engine/processes/validation': 3,
-  'engine/processes/settle': 5,
-  'engine/processes/write': 6,
+  'engine/processes/compile': 1,
+  'engine/processes/validate': 3,
+  'engine/processes/calculate': 5,
+  'engine/processes/dispatch': 6,
   surface: 7,
 };
 
@@ -98,8 +99,8 @@ const bindingMayUse = (name: string): boolean => {
       'structures/blueprint',
       'structures/record',
       'processes/compile',
-      'processes/write',
-      'processes/validation',
+      'processes/dispatch',
+      'processes/validate',
     ].some(
       (entry) => origin === join(CORE, 'engine', entry, 'index.ts'),
     )
@@ -181,7 +182,7 @@ describe('NODE-016 and NODE-045 dependency direction', () => {
     for (const nested of [
       'engine/structures/record/types/runtime.ts',
       'surface/utils/guards.ts',
-      'engine/processes/settle/processes/propagation/commit/utils/selectCheckpoint.ts',
+      'engine/processes/calculate/processes/settle/commit/utils/selectCheckpoint.ts',
       'engine/structures/record/behaviors/utils/options/getStaticChoices.ts',
     ])
       expect(files).toContain(join(CORE, ...nested.split('/')));
@@ -235,7 +236,7 @@ describe('NODE-016 and NODE-045 dependency direction', () => {
   });
 
   it('keeps the timing policy independent of validation-domain modules', () => {
-    const timing = 'engine/processes/validation/utils/validationScheduling';
+    const timing = 'engine/processes/validate/utils/validationScheduling';
     expect(files.some((file) => owner(file) === timing)).toBe(true);
     expect(
       edges.filter(
@@ -251,7 +252,7 @@ describe('NODE-016 and NODE-045 dependency direction', () => {
     const forbidden = edges.filter(
       ({ source, target, specifier }) =>
         owner(source) === 'engine/structures/record' &&
-        /(?:^|\/)(?:processes|settle|FieldNode|dispatch|write|surface|validation)(?:\/|$)|(?:^|\/)app\/plugin(?:\/|$)/.test(
+        /(?:^|\/)(?:processes|settle|FieldNode|dispatch|write|surface|validation|validate|calculate)(?:\/|$)|(?:^|\/)app\/plugin(?:\/|$)/.test(
           `${target} ${specifier}`,
         ),
     );
@@ -259,6 +260,26 @@ describe('NODE-016 and NODE-045 dependency direction', () => {
       forbidden.map(
         ({ source, specifier }) => `${relative(CORE, source)} -> ${specifier}`,
       ),
+    ).toEqual([]);
+  });
+
+  it('keeps the record independent of the rows and the navigation it publishes', () => {
+    const record = join(CORE, 'engine', 'structures', 'record');
+    const part = (file: string) =>
+      ['behaviors', 'navigation'].find((name) =>
+        file.startsWith(join(record, name) + sep),
+      ) ?? null;
+    const published = edges.filter(
+      ({ source, target }) =>
+        owner(source) === 'engine/structures/record' &&
+        part(target) !== null &&
+        part(source) !== part(target),
+    );
+    expect(published.length).toBeGreaterThan(0);
+    expect(
+      published
+        .filter(({ source }) => source !== join(record, 'index.ts'))
+        .map(({ source, specifier }) => `${relative(CORE, source)} -> ${specifier}`),
     ).toEqual([]);
   });
 
@@ -312,11 +333,11 @@ describe('NODE-016 and NODE-045 dependency direction', () => {
 
   it('keeps shared controls interpretation independent of settle orchestration types', () => {
     const controlsRoot =
-      join(CORE, 'engine', 'processes', 'settle', 'utils', 'controls') + sep;
+      join(CORE, 'engine', 'processes', 'calculate', 'utils', 'controls') + sep;
     const direct = edges.filter(
       ({ source, target }) =>
         source.startsWith(controlsRoot) &&
-        target === join(CORE, 'engine', 'processes', 'settle', 'type.ts'),
+        target === join(CORE, 'engine', 'processes', 'calculate', 'type.ts'),
     );
     expect(
       direct.map(

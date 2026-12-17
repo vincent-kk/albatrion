@@ -2,8 +2,8 @@ import { readRefusal } from '../judge/readRefusal.mts';
 import { packageRoot } from '../paths.mjs';
 import { join } from 'node:path';
 import { isDeepStrictEqual as equal } from 'node:util';
-import { readTypedPath } from '../../../src/core/engine/processes/settle/structures/state/utils/address/readTypedPath.ts';
-import { formatReactionPath } from '../../../src/core/engine/processes/settle/structures/state/utils/address/formatReactionPath.ts';
+import { readTypedPath } from '../../../src/core/engine/processes/calculate/structures/state/utils/address/readTypedPath.ts';
+import { formatReactionPath } from '../../../src/core/engine/processes/calculate/structures/state/utils/address/formatReactionPath.ts';
 
 const src = join(packageRoot, 'src/core');
 const { step } = await import(src + '/engine/__tests__/step-reference/step.ts');

@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { createValidationFrameClock } from '@/schema-form/__tests__/helpers/createValidationFrameClock';
 
 import { ValidationMode } from '../foundations/types/state';
-import { subscribeFieldNodeRevealReleased } from '../processes/validation';
+import { subscribeFieldNodeRevealReleased } from '../processes/validate';
 import {
   adoptFieldNodeChain,
   dispatchContextChange,
@@ -11,7 +11,7 @@ import {
   dispatchResetForm,
   dispatchSetValue,
   dispatchValidate,
-} from '../processes/write';
+} from '../processes/dispatch';
 import { createDispatchTree } from './fixtures/createDispatchTree';
 
 afterEach(() => {

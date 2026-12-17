@@ -10,7 +10,7 @@ cd "$STEP_PACKAGE_ROOT" || exit 1
 
 files=()
 while IFS= read -r -d '' file; do files+=("$file"); done < <(
-  find "$STEP_PACKAGE_ROOT/src/core/engine/processes/settle" -name '*.ts' -not -path '*/__tests__/*' -print0
+  find "$STEP_PACKAGE_ROOT/src/core/engine/processes/calculate" -name '*.ts' -not -path '*/__tests__/*' -print0
 )
 printf '%s\n' "${(@o)files}" > "$output/files.txt"
 started=$SECONDS
@@ -21,8 +21,8 @@ node "$tool/harness/measure.mjs" "${files[@]}" > "$output/measure.txt" 2>&1
 grep -i 'over' "$output/measure.txt" | tail -3
 node "$tool/harness/dupes.mjs" "${files[@]}" > "$output/dupes.txt" 2>&1
 tail -2 "$output/dupes.txt"
-node "$tool/harness/imports.mjs" "$STEP_PACKAGE_ROOT/src/core/engine/processes/settle/processes/propagation" > "$output/imports.txt" 2>&1
+node "$tool/harness/imports.mjs" "$STEP_PACKAGE_ROOT/src/core/engine/processes/calculate/processes/settle" > "$output/imports.txt" 2>&1
 printf 'imports exit %s, %s violation lines\n' "$?" "$(grep -ci violation "$output/imports.txt")"
 tail -2 "$output/imports.txt"
-python3 "$tool/scripts/model_cites.py" "$STEP_PACKAGE_ROOT/src/core/engine/processes/settle" "$STEP_PACKAGE_ROOT/src/core/engine/assets/MODEL.md" > "$output/cites.txt" 2>&1
+python3 "$tool/scripts/model_cites.py" "$STEP_PACKAGE_ROOT/src/core/engine/processes/calculate" "$STEP_PACKAGE_ROOT/src/core/engine/assets/MODEL.md" > "$output/cites.txt" 2>&1
 tail -1 "$output/cites.txt"

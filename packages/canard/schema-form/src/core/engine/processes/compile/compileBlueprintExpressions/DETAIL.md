@@ -6,7 +6,7 @@
 
 ## API Contracts
 
-문자열의 컴파일은 [createDynamicFunction](createDynamicFunction/DETAIL.md), 의존 순서와 fragment 정규화는 [getPathManager](getPathManager/DETAIL.md), 제한된 동등식 증거는 [recognizeEqualityExpression](recognizeEqualityExpression/DETAIL.md)이 각각 소유합니다. 실제 방출 값·맥락 읽기와 발생별 상대 경로 결합은 [settle](../../settle/DETAIL.md)에 둡니다.
+문자열의 컴파일은 [createDynamicFunction](createDynamicFunction/DETAIL.md), 의존 순서와 fragment 정규화는 [getPathManager](getPathManager/DETAIL.md), 제한된 동등식 증거는 [recognizeEqualityExpression](recognizeEqualityExpression/DETAIL.md)이 각각 소유합니다. 실제 방출 값·맥락 읽기와 발생별 상대 경로 결합은 [calculate](../../calculate/DETAIL.md)에 둡니다.
 
 ## Acceptance Criteria
 

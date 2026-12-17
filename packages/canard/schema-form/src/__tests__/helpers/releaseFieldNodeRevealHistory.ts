@@ -1,5 +1,5 @@
 import type { FieldNode } from '../../core';
-import { releaseFieldNodeRevealHistory as releaseHistory } from '../../core/engine/processes/validation';
+import { releaseFieldNodeRevealHistory as releaseHistory } from '../../core/engine/processes/validate';
 import { requireRuntimeFieldNode } from '../../core/surface/runtime/requireRuntimeFieldNode';
 
 /** Release the existing root history when a verification fixture holds only a public node.

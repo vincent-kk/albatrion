@@ -25,7 +25,7 @@ import type {
 } from '../../src/core';
 import type { PathKeyedSet } from '../../src/core/engine';
 import type { BEHAVIORS } from '../../src/core/engine/structures/record/behaviors/behaviors';
-import type { settleFieldNodeMount as loadFieldNodeAtMount } from '../../src/core/engine/processes/settle';
+import type { settleFieldNodeMount as loadFieldNodeAtMount } from '../../src/core/engine/processes/calculate';
 import type { PathKeyedMap } from '../../src/core/engine/foundations/utils/pathIndex/PathKeyedMap';
 import type { sameValue } from '../../src/core/engine/foundations/utils/compute/sameValue';
 

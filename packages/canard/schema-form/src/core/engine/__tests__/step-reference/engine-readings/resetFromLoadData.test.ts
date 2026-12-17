@@ -8,7 +8,7 @@ import {
 } from '@/schema-form/core/surface';
 import type { JSONSchema } from '@/schema-form/types';
 
-import { runOnStepReference } from '../../../processes/settle/__tests__/fixtures/runOnStepReference';
+import { runOnStepReference } from '../../../processes/calculate/__tests__/fixtures/runOnStepReference';
 import { FieldNodeState } from '../../../foundations/types/state';
 import { expectResetScope } from './fixtures/expectResetScope';
 

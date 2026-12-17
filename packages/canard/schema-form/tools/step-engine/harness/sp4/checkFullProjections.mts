@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 
-import { ARRAY, OBJECT } from '../../../../src/core/engine/processes/settle/structures/graph/constants/occurrenceKinds.ts';
-import { readChildren } from '../../../../src/core/engine/processes/settle/processes/propagation/utils/lifetimes/readChildren.ts';
-import type { EngineState } from '../../../../src/core/engine/processes/settle/structures/state/types/engineState.ts';
-import type { Form } from '../../../../src/core/engine/processes/settle/structures/state/types/form.ts';
-import { buildOutput } from '../../../../src/core/engine/processes/settle/structures/state/utils/readings/buildOutput.ts';
-import { isSameOutput } from '../../../../src/core/engine/processes/settle/structures/state/utils/values/isSameOutput.ts';
-import { childRefEdits } from '../../../../src/core/engine/processes/settle/structures/contract/utils/readings/childRefEdits.ts';
+import { ARRAY, OBJECT } from '../../../../src/core/engine/processes/calculate/structures/graph/constants/occurrenceKinds.ts';
+import { readChildren } from '../../../../src/core/engine/processes/calculate/processes/settle/utils/lifetimes/readChildren.ts';
+import type { EngineState } from '../../../../src/core/engine/processes/calculate/structures/state/types/engineState.ts';
+import type { Form } from '../../../../src/core/engine/processes/calculate/structures/state/types/form.ts';
+import { buildOutput } from '../../../../src/core/engine/processes/calculate/structures/state/utils/readings/buildOutput.ts';
+import { isSameOutput } from '../../../../src/core/engine/processes/calculate/structures/state/utils/values/isSameOutput.ts';
+import { childRefEdits } from '../../../../src/core/engine/processes/calculate/structures/contract/utils/readings/childRefEdits.ts';
 
 let boundaries = 0, outputs = 0, untouchedOutputs = 0, childLists = 0, recordLists = 0, edits = 0;
 let untouchedChildLists = 0, untouchedRecordLists = 0;

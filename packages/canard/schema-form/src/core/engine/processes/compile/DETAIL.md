@@ -2,7 +2,7 @@
 
 ## Requirements
 
-작성 스키마를 변경하지 않고 유한한 선언 그래프와 정적 증거를 준비합니다. 값·활성 집합·검증 결과를 분석에 섞으면 같은 청사진을 사용하는 폼 사이에 상태가 새므로, 발생별 평가와 보존은 [settle](../settle/DETAIL.md)이 소유합니다.
+작성 스키마를 변경하지 않고 유한한 선언 그래프와 정적 증거를 준비합니다. 값·활성 집합·검증 결과를 분석에 섞으면 같은 청사진을 사용하는 폼 사이에 상태가 새므로, 발생별 평가와 보존은 [calculate](../calculate/DETAIL.md)이 소유합니다.
 
 ## API Contracts
 
@@ -28,7 +28,7 @@ union은 한 칸에 허용 병합 형을 제공합니다. 컨테이너 종류를
 
 ### CONTROLS-001 — 예약 그룹은 의미로 나눕니다
 
-controls는 때에 따라 값·형상을 바꾸는 규칙과 정책, options는 정적 설정, presentation은 표현을 소유합니다. 읽는 계층만으로 그룹을 정하면 discriminator 같은 정적 준비를 하는 제어 선언이 잘못 배치됩니다. controls는 닫힌 실행 언어이며 options와 presentation의 확장 정책은 buildNodes 계약에서 정합니다. 구체적인 허용 범위는 buildNodes의 CONTROLS-016을 따릅니다. 검증기 사본의 예약 그룹 제거는 [validation](../validation/DETAIL.md)이 소유합니다.
+controls는 때에 따라 값·형상을 바꾸는 규칙과 정책, options는 정적 설정, presentation은 표현을 소유합니다. 읽는 계층만으로 그룹을 정하면 discriminator 같은 정적 준비를 하는 제어 선언이 잘못 배치됩니다. controls는 닫힌 실행 언어이며 options와 presentation의 확장 정책은 buildNodes 계약에서 정합니다. 구체적인 허용 범위는 buildNodes의 CONTROLS-016을 따릅니다. 검증기 사본의 예약 그룹 제거는 [validate](../validate/DETAIL.md)이 소유합니다.
 
 ### FRAGMENT-019 — 검증상의 금지는 삭제 명령이 아닙니다
 
@@ -142,7 +142,7 @@ buildNodes의 BLUEPRINT-017·FRAGMENT-048을 따릅니다. 모양 오류가 무�
 
 ### recursion — 참조 순환의 유한 분석
 
-재귀 스키마는 순환을 끊는 게이트·배열 아이템·terminal의 유무와 상관없이 유한한 청사진 그래프로 분석하며, 분석은 재귀 형상을 거절하지 않습니다. 배열 아이템과 객체 프로퍼티의 역참조는 상대 조건이 같은 형판을 공유하며, 다른 상대 조건이 필요한 역간선은 지연합니다. 잘못된 참조 URI는 작성 경로와 원인을 담아 보고합니다. 재귀는 `MODEL.md`의 Templates 문장대로 공급된 입력이나 선택된 선언이 요구할 때만 펼쳐지고, 계속 요구하는 선언은 계보 예산이, 깊이 512을 넘는 공급 입력은 `RECURSIVE_SHAPE_DIVERGED`가 [settle](../settle/DETAIL.md)에서 보고합니다. 분석에 정적 형상 검사를 두지 않습니다. 그 검사는 모델이 받아들이는 유한한 재귀 데이터를 가진 폼까지 거절하고, 같은 반복을 예산과 두 기제로 판단하게 만듭니다.
+재귀 스키마는 순환을 끊는 게이트·배열 아이템·terminal의 유무와 상관없이 유한한 청사진 그래프로 분석하며, 분석은 재귀 형상을 거절하지 않습니다. 배열 아이템과 객체 프로퍼티의 역참조는 상대 조건이 같은 형판을 공유하며, 다른 상대 조건이 필요한 역간선은 지연합니다. 잘못된 참조 URI는 작성 경로와 원인을 담아 보고합니다. 재귀는 `MODEL.md`의 Templates 문장대로 공급된 입력이나 선택된 선언이 요구할 때만 펼쳐지고, 계속 요구하는 선언은 계보 예산이, 깊이 512을 넘는 공급 입력은 `RECURSIVE_SHAPE_DIVERGED`가 [calculate](../calculate/DETAIL.md)에서 보고합니다. 분석에 정적 형상 검사를 두지 않습니다. 그 검사는 모델이 받아들이는 유한한 재귀 데이터를 가진 폼까지 거절하고, 같은 반복을 예산과 두 기제로 판단하게 만듭니다.
 
 ## Last Updated
 

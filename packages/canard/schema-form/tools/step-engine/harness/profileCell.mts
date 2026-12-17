@@ -27,10 +27,10 @@ session.connect();
 await session.post('Profiler.enable');
 const OWN = new URL('../', import.meta.url).href;
 const group = (url: string) =>
-  url.includes(`${OWN}processes/settle/processes/propagation/`) ? 'engine' : url.includes(`${OWN}processes/settle/processes/publish/`) ? 'publisher'
-    : url.includes(`${OWN}processes/settle/processes/entries/`) ? 'entries' : url.includes(`${OWN}processes/settle/processes/blueprintInput/`) ? 'blueprintInput'
+  url.includes(`${OWN}processes/calculate/processes/settle/`) ? 'engine' : url.includes(`${OWN}processes/calculate/processes/reflect/`) ? 'publisher'
+    : url.includes(`${OWN}processes/calculate/processes/translate/`) ? 'entries' : url.includes(`${OWN}processes/calculate/processes/blueprintInput/`) ? 'blueprintInput'
     : url.includes(`${OWN}core-m1/p5/replaced/`) ? 'replacedCopies' : url.includes(`${OWN}core-m1/p5/`) ? 'oldEdge'
-    : url.includes('/src/core/engine/processes/settle/processes/publish/') ? 'productPublish' : url.includes('/src/core/engine/') ? 'productEngine'
+    : url.includes('/src/core/engine/processes/calculate/processes/reflect/') ? 'productPublish' : url.includes('/src/core/engine/') ? 'productEngine'
     : url.includes('/schema-form/src/') ? 'productOther' : url.includes('alternating-bundles') ? 'bundle' : url === '' ? 'formula' : 'other';
 let spent = 0;
 const by = new Map<string, number>();

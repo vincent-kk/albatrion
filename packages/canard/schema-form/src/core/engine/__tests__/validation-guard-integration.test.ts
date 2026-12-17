@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createTestValidator } from '@/schema-form/core/__tests__/fixtures/createTestValidator';
-import type { Validator } from '@/schema-form/core/engine/processes/validation';
+import type { Validator } from '@/schema-form/core/engine/processes/validate';
 import {
   dispatchMount,
   dispatchSetValue,
-} from '@/schema-form/core/engine/processes/write';
+} from '@/schema-form/core/engine/processes/dispatch';
 
 import { ValidationMode } from '../foundations/types/state';
 import { createDispatchTree } from './fixtures/createDispatchTree';
