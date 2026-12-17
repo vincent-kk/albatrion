@@ -16,7 +16,7 @@
 
 ## 통과 조건
 
-[이 단계의 실패 테스트 목록](records/failing-tests.md)과 모든 단계의 목록에 배정된 항목이 통과해야 합니다.
+[기대 실패 목록](../../../tools/step-engine/lists/failing-tests.tsv)에 남은 행이 없어야 합니다. 이 단계가 맡은 `BASELINE` 행은 기준 브랜치에서도 같은 제목으로 실패하던 것입니다. 원인을 확인하고 통합 전에 처리 결과를 기록합니다.
 
 - [경계 검사와 통과표](../../tools/README.md#boundary-run)에서 값, 순서, 동일성, 보고서 검사가 모두 통과하고 기준 대비 신규 기능 실패와 거리가 0입니다. 승인한 차이는 정확한 단언으로 검증합니다. 각 작업 명제의 실행 검사는 변이를 적용했을 때 실패해야 합니다.
 - [시드 검사](../../tools/README.md#random-seeds)와 [참조 비교](../../tools/README.md#reference-differentials)에서 전체 생성기의 신규 차이는 0입니다. 남은 거부가 있다면 예외를 승인한 결정이 있어야 합니다. 새 엔진 하나만 실행하는지 확인합니다.
@@ -34,4 +34,4 @@
 ## 입력 자료
 
 - 통합 규칙 원본 · 완료 기준 원본 · [결정 원본](../../archive/task/decisions.md) · [모델 보완 기록](../../archive/task/model-sentences-owed.md) · [기록 폴더](records/)
-- [전반부 통과표](records/inputs/gates-sp4s/out/sp4s-pass-final.txt)는 출발점입니다. 통합 판단에는 브랜치의 최종 실행을 사용합니다.
+- [전반부 통과표](../05-speed/records/inputs/gates-sp4s/out/sp4s-pass-final.txt)는 출발점입니다. 통합 판단에는 브랜치의 최종 실행을 사용합니다.

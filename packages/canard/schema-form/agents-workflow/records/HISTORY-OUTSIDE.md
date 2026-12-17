@@ -1552,5 +1552,5 @@ SP4S-report.md
 
 
 
-인계 · [결정 원본](../archive/task/decisions.md) · 나중에 추가한 결정 · [문서 출처](DOCUMENT-SOURCES.tsv) · [실행 자료 보존 판정](REMOVABLE.md)
+인계 · [결정 원본](../archive/task/decisions.md) · 나중에 추가한 결정
 

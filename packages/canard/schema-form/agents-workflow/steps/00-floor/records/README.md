@@ -1,27 +1,19 @@
 # 단계 기록
 
-이 단계의 보고서, 표와 실행 기록을 여기에 보관합니다. 보존한 입력은 `inputs/`에서 확인합니다.
+남은 작업이 쓰는 기록만 둡니다. 작업이 끝나면 그 기록을 지웁니다. 지운 기록은 커밋 `2d07bf00b`에서 볼 수 있습니다.
 
-## 바뀐 커밋 번호
+| 기록 | 남겨 둔 이유 |
+| --- | --- |
+| [WORK-ITEM-COVERAGE.md](WORK-ITEM-COVERAGE.md) | 01~05 단계가 기능을 열기 전에 채울 테스트의 빈틈입니다. |
+| [H2b-SPEED-BUILD.md](H2b-SPEED-BUILD.md) · [speed-summaries/](speed-summaries/) | 이후 측정과 비교할 속도 기준선입니다. |
+| [H6-JUDGE.md](H6-JUDGE.md) · [H7-MODEL-REVIEW.md](H7-MODEL-REVIEW.md) | 미룬 참조 인터프리터 수리와 모델에서 찾은 빈틈입니다. |
+| [DEFECTS-REPORT.md](DEFECTS-REPORT.md) | 검수가 남은 `derived: undefined` 규칙의 근거입니다. |
+| [removed.tsv](removed.tsv) · [changed-in-place.tsv](changed-in-place.tsv) | 지운 테스트의 표본 확인에 씁니다. |
+| [VALUE-CONVERSION-DIFFERENCE.md](VALUE-CONVERSION-DIFFERENCE.md) · [BLUEPRINT-INPUT-DIFFERENCES.md](BLUEPRINT-INPUT-DIFFERENCES.md) | 어느 동작이 맞는지 정하지 않은 차이입니다. |
+| [ENGINE-DUPLICATES.md](ENGINE-DUPLICATES.md) | 합치거나 나누지 않은 엔진 코드와 그 이유입니다. |
 
-이 폴더의 기록은 작성할 때의 커밋 번호를 근거로 적습니다. 잘게 나뉜 커밋을 주제별로 묶으면서 아래 번호가 바뀌었습니다. 기록의 본문은 고치지 않았으므로, 옛 번호가 나오면 이 표에서 그 변경이 들어 있는 커밋을 찾습니다.
+이 단계의 실패 목록은 [기대 실패 목록](../../../../tools/step-engine/lists/failing-tests.tsv)에서 단계가 `00`인 행입니다.
 
-"같은 파일"은 두 커밋의 파일 전체가 같다는 뜻입니다. 나머지는 묶음 안에 뒤따른 변경까지 들어 있으므로, 측정했던 때의 파일을 그대로 보려면 옛 커밋이 필요합니다. 옛 커밋은 `backup/v2-step-00-baseline` 브랜치에 있습니다.
+## 고치지 않기로 한 한계
 
-| 옛 번호 | 지금 번호 | 같은 파일 |
-| --- | --- | --- |
-| `b4f80fd93` | `1734b0310` | 아니요 |
-| `e6eb2b102` | `7ff5c268c` | 아니요 |
-| `639873ae3` | `3dc4f51e5` | 아니요 |
-| `2e264a943` | `3dc4f51e5` | 아니요 |
-| `27765cc31` | `3dc4f51e5` | 아니요 |
-| `d4c2b10ca` | `3dc4f51e5` | 예 |
-| `8629a33b8` | `976dc1c85` | 예 |
-| `0f4ca7d1e` | `4eb30fec7` | 아니요 |
-| `aacd9bf73` | `4eb30fec7` | 아니요 |
-| `ac95af62c` | `4eb30fec7` | 아니요 |
-| `9b5ceab7e` | `4eb30fec7` | 아니요 |
-| `dedbd894d` | `4eb30fec7` | 예 |
-| `d3d944570` | `6b7f57518` | 예 |
-| `c9ce3857d` | `eb72edd98` | 아니요 |
-| `1ab7a0ceb` | `eb72edd98` | 아니요 |
+`hasCompleteExpressionReads`는 원본에서 물려받은 두 한계를 그대로 둡니다. `@?.5`처럼 문법에 맞지 않는 식을 완전하다고 판정하지만, 제품에서는 그 전에 컴파일이 실패합니다. `1_000 + @.a`와 템플릿 문자열처럼 유효한 식은 완전하지 않다고 판정합니다.

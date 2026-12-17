@@ -15,9 +15,9 @@
 
 ## 현재 상태
 
-- 작업 가지는 `v2/step-00-baseline`입니다. 적용 커밋 일곱 개(`8929574d1` 위)와 풀 리퀘스트 764(`46f578f52`) 위에 있습니다. 커밋과 작업자 규칙은 [진행 기록](records/A-PROGRESS.md)에 있습니다.
+- 작업 가지는 `1.0.0/step-wave-model`이고, 이 단계에서 지금까지 한 일은 풀 리퀘스트 765(`2d07bf00b`)로 합쳐져 있습니다. 끝난 작업의 보고서와 지시서는 저장소에서 지웠으며 그 커밋에서 볼 수 있습니다.
 - 엔진의 계산부는 `src/core/engine/processes/calculate/` 아래에 있고, 점화식v1의 계산부(`settle/solve`, `operation`, `react`, `commit`)는 지워졌습니다. 받지 못하는 폼은 폼을 만들 때 `JSONSchemaError`(코드 `UnknownJsonSchema`, `details.refusal`에 거부 이름)를 던집니다.
-- 실행으로 확인한 것([닫힌 분기점](records/H5-BRANCH-POINT-CLOSED.md)): 다섯 프로젝트의 전체 실행을 기대 실패 목록과 대조하면 양쪽 방향 모두 차이가 없고(`check-failing-set` 종료 코드 0), `yarn test:engine`도 종료 코드 0입니다. `standingChecks.sh --without-baselines` 40개 통과, 장면 판정은 장면 2,146개와 끝점 7,512개에서 차이 0(거부 400 / 11 / 4), `build`와 `build:verify:types`, 린트, 타입 검사 통과입니다. 목록 밖의 실패는 깨뜨린 것이고, 목록에 있던 사례의 통과는 되살아난 것입니다.
+- 분기점에서 실행으로 확인한 것: 다섯 프로젝트의 전체 실행을 기대 실패 목록과 대조하면 양쪽 방향 모두 차이가 없고(`check-failing-set` 종료 코드 0), `yarn test:engine`도 종료 코드 0입니다. `standingChecks.sh --without-baselines` 40개 통과, 장면 판정은 장면 2,146개와 끝점 7,512개에서 차이 0(거부 400 / 11 / 4), `build`와 `build:verify:types`, 린트, 타입 검사 통과입니다. 목록 밖의 실패는 깨뜨린 것이고, 목록에 있던 사례의 통과는 되살아난 것입니다.
 - 속도 기준선은 기준엔진 대비로 측정되어 있습니다. [측정 기록](records/H2b-SPEED-BUILD.md)과 `records/speed-summaries/`.
 - 기대 실패 목록(`tools/step-engine/lists/failing-tests.tsv`)은 3,496행입니다. 거부 이름이 붙은 미구현이 3,086행(`REFUSED` 2,651, `REFUSED-INDIRECT` 435)이고 단계별로 01이 1,154행, 02가 395행, 03이 1,537행입니다. 이 단계 소유가 382행, 적용 전부터 실패하던 `BASELINE`이 28행(단계 06)입니다.
 
@@ -31,11 +31,11 @@
 
 - 묶음은 셋입니다. 표시 없는 파일(매 편집), `workload`(조각 커밋), `scaling`(합류와 속도 측정 전)입니다. 한도까지 소진하는 느린 사례는 `workload`에 속합니다.
 - 느린 파일에만 이름 표시를 붙입니다. 엔진 파일 아홉 개에서 생성 시드 100개 이상의 연산 이력을 참조와 대조하거나 재귀 참조의 확장을 첫 거부까지 전개하는 사례를 `workload`에 둡니다. 새 테스트는 표시가 없으면 매 편집 실행에 자동으로 들어갑니다.
-- 매 편집에는 `yarn test:engine`으로 표시 없는 엔진 unit 파일 전부를 실행합니다. 기대 실패 목록과 양방향으로 대조한 결과는 하나의 종료 코드로 읽습니다. 실행 시간과 한 줄 결함 검증은 [적용 기록](records/H1c-APPLY.md)에 있습니다.
+- 매 편집에는 `yarn test:engine`으로 표시 없는 엔진 unit 파일 전부를 실행합니다. 기대 실패 목록과 양방향으로 대조한 결과는 하나의 종료 코드로 읽습니다.
 - 그 시간은 파일 사이에 모듈을 공유해서 얻습니다. `vi.mock` 계열을 쓰거나 엔진 관찰자를 연결하는 파일만 따로 격리해 돌리고, 판단할 수 없는 파일과 새 파일은 격리 쪽에 둡니다. 공유 실행의 결과가 완전 격리와 하나라도 다르면 그 경계를 격리하고, 맞출 수 없으면 느리더라도 완전 격리로 돌아갑니다. 조각 커밋에서는 완전 격리로 돌립니다.
 - 느린 아홉 파일에 섞여 있는 작은 단일 동작의 값 검사는 표시 없는 파일로 먼저 옮겨, 옮긴 뒤에도 매 편집 실행이 그 값을 봅니다.
 
-파일 배치와 실행 시점은 [테스트 정책](../../../../../../TESTPOLICY.md)을 따릅니다. 01~05 단계의 작업 항목마다 어느 테스트가 그 동작을 지켜보는지는 [추가 측정](records/H1b-FAST-LEVEL-FOLLOWUP.md)의 표에 있고, 표의 빈틈은 해당 단계가 기능을 열기 전에 채웁니다.
+파일 배치와 실행 시점은 [테스트 정책](../../../../../../TESTPOLICY.md)을 따릅니다. 01~05 단계의 작업 항목마다 어느 테스트가 그 동작을 지켜보는지는 [작업 항목별 테스트 근거](records/WORK-ITEM-COVERAGE.md)에 있고, 표의 빈틈은 해당 단계가 기능을 열기 전에 채웁니다.
 
 ### 2. 분기점: 전체 실행과 기대 실패 목록 확정
 
@@ -57,7 +57,7 @@
 - 측정 코드와 실행 방법을 저장소에 남겨, 기능이 더해질 때마다 같은 코드로 같은 항목을 다시 잽니다. 결과는 실행마다 같은 형식의 기록으로 남깁니다.
 - 기존 측정 코드(`tools/step-engine/`의 명령어 수와 시간 측정, `bench/distEngine/`)를 참고하되, 더 효율적이거나 다른 지표가 필요하면 새로 씁니다.
 - 비교 대상은 태그에서 지은 기준엔진 번들입니다. 기준엔진 태그와 점화식v1 태그는 둘 다 원격에 있습니다. 필요 없어지면 Vincent가 지웁니다.
-- 측정의 설계는 지시서 `records/briefs/H2-speed-design-codex-astra.md`, 설계 문서 `records/H2-SPEED-DESIGN.md`입니다.
+- 측정의 실행 방법은 [도구 안내](../../tools/README.md), 설계와 결과는 [측정 기록](records/H2b-SPEED-BUILD.md)에 있습니다.
 
 ### 4. 판정 기준을 결정에 맞추기
 
@@ -87,14 +87,14 @@
 
 - `tools/step-engine/`의 나머지는 Goal의 네 가지에 쓰이는 파일만 남깁니다. 판정 명령과 측정 명령에서 닿는 파일을 대조한 뒤 `core-m1`, `harness`, `research`의 닿지 않는 파일을 지웁니다.
 - 지운 점화식v1 내부 테스트 702개(`records/removed.tsv`)는 표본을 뽑아 공개 동작 검사가 옮겨졌는지 확인합니다. 빠진 공개 동작이 나오면 되살릴 범위를 Vincent에게 묻습니다.
-- 적용 때의 결함 수리 가운데 제품 동작을 바꾼 `readControlFacets.ts`의 `derived: undefined` 규칙을 검수합니다.
+- 적용 때의 결함 수리 가운데 제품 동작을 바꾼 `readControlFacets.ts`의 `derived: undefined` 규칙을 검수합니다. 근거는 [결함 수리 보고](records/DEFECTS-REPORT.md)의 B 항목입니다.
 - 이전 작업 기록과 단위 보고서의 숫자 가운데 근거 원본이 지워진 838건은 판단에 쓰지 않습니다. 필요한 숫자는 그때 다시 잽니다.
 
 ## 다른 단계로 넘기는 것
 
 - 01: 참조 인터프리터의 두 수리와 그에 딸린 모델 문장. 엔진이 조건이 걸린 루트와 순환 재진입을 받기 시작하는 단계이므로, 그 전에 모델에 대한 Vincent의 판단이 필요합니다. [H7-MODEL-REVIEW.md](records/H7-MODEL-REVIEW.md)가 짚은 것: 첫 계산이 실패한 연산의 전체 쓰기 무효화가 사라지는 것, 상태 목록에 이전 성공 시점의 문맥이 없는 것, 커밋 없는 실패의 전달 규칙, 실패 뒤 같은 값 쓰기의 판정 기준, 그리고 참조 인터프리터의 결함 셋(실패 뒤 전체 로드가 기준을 비움, 하위 초기화가 키를 미리 지움, 실패한 삽입 뒤 참조 쓰기의 대상).
 - 05: 비교 기준 묶음(`STEP_ENGINE_BR9`)이 필요한 상시 검사 셋(`retiredInstructions`, `retiredInstructionsWide`, `perFieldVisitors`)과 속도의 세부 분석. 그 묶음은 지금 `src/`에 없는 실험 코드를 포함합니다.
-- 06: changeset, 소비자 문서, 모델 문서와 모듈 문서와 패키지 `CLAUDE.md`가 점화식v2 단독 상태를 말하는지의 확인, `BASELINE` 66행.
+- 06: changeset, 소비자 문서, 모델 문서와 모듈 문서와 패키지 `CLAUDE.md`가 점화식v2 단독 상태를 말하는지의 확인, `BASELINE` 28행.
 - 01~06 단계 문서는 이 단계의 결정 전에 쓰였습니다. 각 단계를 시작할 때 다시 봅니다.
 
 ## Gates
@@ -106,9 +106,16 @@
 - 속도가 기준엔진 대비 비율로 기록되어 있고, 같은 측정을 다시 돌리는 방법이 저장소에 있습니다.
 - 참조 인터프리터가 결정 목록의 장면과 같은 답을 냅니다.
 
+## 작업자 규칙
+
+Vincent가 정한 것입니다. 그 밖의 위임 방법은 [위임](../../method/DELEGATION.md)을 따릅니다.
+
+- Claude는 작업자로 쓰지 않습니다. 조정자 세션은 지시서 작성, 보고서 검토와 커밋만 합니다.
+- 작업은 한 번에 하나씩 진행하고, 작업자와 무거운 실행을 겹쳐 돌리지 않습니다.
+- 작업자는 커밋하지 않고 조정자가 검토한 뒤 원인별로 커밋합니다. 푸시는 Vincent가 말할 때만 합니다.
+- 종류가 다른 일은 새 작업자에게 맡깁니다.
+
 ## Inputs
 
-- [진행 기록과 작업자 규칙](records/A-PROGRESS.md) · [결정 목록](../../behavior/DECISIONS.md)
-- [테스트 측정](records/H1-FAST-LEVEL.md) · [추가 측정](records/H1b-FAST-LEVEL-FOLLOWUP.md) · 지시서 `records/briefs/`
-- [적용 보고](records/CUT-REPORT.md) · [배치 보고](records/LAYOUT-REPORT.md) · [검수표](records/VERIFY.md) · [원인 미상 535건의 분류](records/TRIAGE-OTHER.md) · [결함 수리 보고](records/DEFECTS-REPORT.md)
-- [지운 경로](records/removed.tsv) · [내용만 바꾼 파일](records/changed-in-place.tsv) · [점화식v1 잔재](records/v1-leftovers.tsv) · [이 단계의 실패 목록](records/failing-tests.md)
+- [결정 목록](../../behavior/DECISIONS.md) · [기록 목록](records/README.md) · [기대 실패 목록](../../../tools/step-engine/lists/failing-tests.tsv)
+- [지운 경로](records/removed.tsv) · [내용만 바꾼 파일](records/changed-in-place.tsv)

@@ -39,19 +39,19 @@
 | [tools/LOCATIONS.md](tools/LOCATIONS.md) | 패키지 도구 트리와 태그 기준 자료 설정을 확인합니다. |
 | [steps/README.md](steps/README.md) | 작업 순서와 단계별 기록 원칙을 확인합니다. |
 | [00 바닥 다지기](steps/00-floor/README.md) | 12-13의 적용이 남긴 미해결 항목 전부입니다. 여기부터 읽습니다. |
-| [00 기록](steps/00-floor/records/README.md) · 입력 · [실패](steps/00-floor/records/failing-tests.md) | 적용 보고, 검수표, 지운 경로와 실패 목록입니다. |
+| [00 기록](steps/00-floor/records/README.md) | 남은 작업이 쓰는 기록과 남겨 둔 이유입니다. |
 | [00 엔진 폴더 배치](steps/00-floor/ENGINE-LAYOUT.md) | 확정된 엔진 폴더 구조, 함수별 구분법과 적용 순서를 확인합니다. |
 | [01 조건 후반부](steps/01-gates-second-half/README.md) | 조건 후반부 작업 8개를 진행합니다. |
-| [01 기록](steps/01-gates-second-half/records/README.md) · [입력](steps/01-gates-second-half/records/inputs/) · [실패](steps/01-gates-second-half/records/failing-tests.md) | 조건 후반부 분할, 거부 조사와 순환을 확인합니다. |
+| [01 기록](steps/01-gates-second-half/records/README.md) · [입력](steps/01-gates-second-half/records/inputs/) | 조건 후반부 분할, 거부 조사와 순환을 확인합니다. |
 | [02 조건부 주입과 재귀](steps/02-gates-with-injection-and-recursion/README.md) | 조건, 주입과 재귀가 함께 있는 폼을 지원합니다. |
-| [02 기록](steps/02-gates-with-injection-and-recursion/records/README.md) · [입력](steps/02-gates-with-injection-and-recursion/records/inputs/) · [실패](steps/02-gates-with-injection-and-recursion/records/failing-tests.md) | 지원 판정 조합표, 모드 조사와 실패 목록을 확인합니다. |
+| [02 기록](steps/02-gates-with-injection-and-recursion/records/README.md) · [입력](steps/02-gates-with-injection-and-recursion/records/inputs/) | 지원 판정 조합표, 모드 조사를 확인합니다. |
 | [03 나머지 기능](steps/03-remaining-features/README.md) | 아직 거부하는 나머지 기능을 지원합니다. |
-| [03 기록](steps/03-remaining-features/records/README.md) · [입력](steps/03-remaining-features/records/inputs/) · [실패](steps/03-remaining-features/records/failing-tests.md) | 나머지 기능과 가상 그룹의 증거를 확인합니다. |
+| [03 기록](steps/03-remaining-features/records/README.md) · [입력](steps/03-remaining-features/records/inputs/) | 나머지 기능과 가상 그룹의 증거를 확인합니다. |
 | [04 코드 품질](steps/04-code-quality/README.md) | Vincent의 별도 작업에 필요한 완료 기준을 확인합니다. |
-| [04 기록](steps/04-code-quality/records/README.md) · [입력](steps/04-code-quality/records/inputs/) · [실패](steps/04-code-quality/records/failing-tests.md) | 분기, 필드와 구조 검토 자료를 확인합니다. |
+| [04 기록](steps/04-code-quality/records/README.md) · [입력](steps/04-code-quality/records/inputs/) | 분기, 필드와 구조 검토 자료를 확인합니다. |
 | [05 속도](steps/05-speed/README.md) | 증가율, 고정 비용, 실행 시간과 메모리를 확인합니다. |
-| [05 기록](steps/05-speed/records/README.md) · [입력](steps/05-speed/records/inputs/) · [실패](steps/05-speed/records/failing-tests.md) | 명령어, 경과 시간, 복사, 일반 로드와 최종 통과표를 확인합니다. |
+| [05 기록](steps/05-speed/records/README.md) · [입력](steps/05-speed/records/inputs/) | 명령어, 경과 시간, 복사, 일반 로드와 최종 통과표를 확인합니다. |
 | [06 통합](steps/06-landing/README.md) | 전체 브랜치를 검증하고 풀 리퀘스트 716으로 통합합니다. |
-| [06 기록](steps/06-landing/records/README.md) · [입력](steps/06-landing/records/inputs/) · [실패](steps/06-landing/records/failing-tests.md) | 시작 경계의 통과표와 최종 브랜치 증거를 확인합니다. |
+| [06 기록](steps/06-landing/records/README.md) | 최종 브랜치 증거를 보관합니다. |
 | [records/README.md](records/README.md) | 전반부 공용 보고서, 시간과 최종 통과표를 찾습니다. |
 | [archive/](archive/) | 보존한 원본의 [정제 안내](archive/SANITIZED.md)를 읽습니다. |

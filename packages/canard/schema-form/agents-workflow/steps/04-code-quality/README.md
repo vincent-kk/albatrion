@@ -12,7 +12,7 @@ Vincent는 “야 때려쳐 코드품질 따로 한다. 집어치우고, 기능�
 
 ## 통과 조건
 
-[이 단계의 실패 테스트 목록](records/failing-tests.md)에 배정한 항목이 있으면 모두 통과해야 합니다.
+[기대 실패 목록](../../../tools/step-engine/lists/failing-tests.tsv)에서 단계가 `04`인 행이 있으면 모두 통과해야 합니다.
 
 - 과거 조사에서 위치 1,616곳 중 규칙을 확인할 수 없는 분기가 238개였습니다. 기능 분기 186개와 모양 분기 52개입니다. 남는 모든 분기는 규칙을 가리켜야 합니다.
 - 두 번째 검토는 다시 작성할 부분 11곳과 조건절 수정의 원인을 적습니다. 첫 검토는 근원에서 고친 12건, 조건절로 고친 6건, 결정이 반복된 그룹 12개를 셌습니다. 두 번째 검토는 새로 중복한 결정의 그룹 8개를 기록합니다. 남아 있는 수정은 원인에서 규칙을 따르고, 결정은 정의 하나로 구현해야 합니다. BR9 이후 조건절 수정의 새 총계는 없습니다.
@@ -30,5 +30,5 @@ Vincent는 “야 때려쳐 코드품질 따로 한다. 집어치우고, 기능�
 ## 입력 자료
 
 - [두 번째 품질 검사](records/inputs/quality-gate-2/REPORT.md) · [분기 1부](records/inputs/quality-gate-2/branches.tsv) · [분기 2부](records/inputs/quality-gate-2/branches-part-2.tsv) · [필드](records/inputs/quality-gate-2/fields.tsv)
-- [지원 판정 연구](../02-gates-with-injection-and-recursion/records/inputs/admission-one/REPORT.md) · [첫 구조 검토](records/inputs/accretion-review/REPORT.md) · [예산 보고 수정](records/inputs/gates-br9/BR9-report.md)
+- [지원 판정 연구](../02-gates-with-injection-and-recursion/records/inputs/admission-one/REPORT.md) · [첫 구조 검토](records/inputs/accretion-review/REPORT.md) · [예산 보고 수정](../../records/gates-br9/BR9-report.md)
 - 인계 · [결정 원본](../../archive/task/decisions.md) · [기록 폴더](records/)
