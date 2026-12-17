@@ -1,4 +1,3 @@
-import { BIT_MASK_NONE } from '@/schema-form/constants/bitmask';
 import {
   VALIDATION_FAILURE_CODE_KEY,
 } from '@/schema-form/core/engine/foundations/constants/validationDestination';
@@ -6,6 +5,7 @@ import {
 import { FormErrorCode } from '../../../../../../errors';
 import type { FieldNodeRecord } from '../../../../structures/record';
 import { ValidationMode } from '../../../../foundations/types/state';
+import { isAutomaticValidation } from '../../../../foundations/utils/validationMode/isAutomaticValidation';
 import {
   assertValidationRootReady,
   failValidationCompile,
@@ -53,9 +53,7 @@ export const dispatchLoadValidation = <Self extends FieldNodeRecord<Self>>(
   }
   return (
     isFieldNodeValidationCurrent(root, load, epoch, stamp, commit) &&
-    ((runtime.validationMode ?? ValidationMode.None) &
-      ValidationMode.OnChange) !==
-      BIT_MASK_NONE &&
+    isAutomaticValidation(runtime.validationMode) &&
     !hasFieldNodeValidationRequest(root)
   );
 };

@@ -2,16 +2,12 @@ import { isArray } from '@winglet/common-utils/filter';
 
 import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
 import {
-  CHAIN_OCCURRENCE_RECORD,
-} from '@/schema-form/core/engine/foundations/constants/chain';
-import {
   FIELD_RECORD_PATH,
 } from '@/schema-form/core/engine/foundations/constants/fieldRecordProperty';
 
 import { FormWarningCode } from '../../../../../../errors';
-import type { PendingFormErrorRecord } from '../../../../../../errors';
 import type { FieldNodeRecord } from '../../../../structures/record';
-import { indexFieldNodeWarning } from '../../../../structures/record';
+import { indexFieldNodeWarning, queueWarningRecord } from '../../../../structures/record';
 import { assertFieldNodeWritable, disposeFieldNodeTree } from '../../../calculate';
 import { rebuildRootExternalErrors } from '../entry/utils/rebuildRootExternalErrors';
 import { dedupeWarningRecord } from '../report/dedupeWarningRecord';
@@ -19,9 +15,6 @@ import { readReferenceOnlySchemaPaths } from '../report/readReferenceOnlySchemaP
 import { captureChainError } from './captureChainError';
 import { abortFieldNodeChain } from './chainAbort';
 import { restoreAdoptedExternalErrors } from './restoreAdoptedExternalErrors';
-
-/** Annotates the lazily created `pendingWarningRecords`; an argument-less `new Map()` would be `Map<any, any>`. */
-type PendingWarningRecords = Map<string, PendingFormErrorRecord>;
 
 /**
  * Transfer an open entry to a rebuilt root before its outer call completes.
@@ -111,12 +104,8 @@ export const adoptFieldNodeChain = <Self extends FieldNodeRecord<Self>>(
           () => 'Form reset rebuilt the schema by reference',
           { details: { schemaPaths: paths } },
         );
-        if (record) {
-          const records: PendingWarningRecords = (next.pendingWarningRecords ??=
-            new Map());
-          records.set(JSON.stringify([code, $.Root]), record);
-          next.chainOccurrences?.push({ kind: CHAIN_OCCURRENCE_RECORD, record });
-        }
+        if (record)
+          queueWarningRecord(next, JSON.stringify([code, $.Root]), record);
       }
     }
     next.rebuiltReferenceSchemaPaths = undefined;

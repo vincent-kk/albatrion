@@ -2,12 +2,9 @@ import { readEffectiveSchema } from '../../../schema/readEffectiveSchema';
 import { FormWarningCode } from '@/schema-form/errors';
 import { FORM_ERROR_LEVEL_WARNING } from '@/schema-form/constants/formError';
 import {
-  CHAIN_OCCURRENCE_RECORD,
-} from '@/schema-form/core/engine/foundations/constants/chain';
-import {
   MISFIT_ORIGIN_WRITE,
 } from '@/schema-form/core/engine/processes/calculate/structures/contract/constants/outcome';
-import { indexFieldNodeWarning } from '../../../../../../../../structures/record';
+import { queueWarningRecord } from '../../../../../../../../structures/record';
 import type { FieldNodeRecord, MisfitRecord } from '../../../../../../../../structures/record';
 import type { Calculator } from '../../../../../../structures/contract/types/calculator';
 import type { MisfitNotice } from '../../../../../../structures/contract/types/operationOutcome';
@@ -39,8 +36,7 @@ export function createMisfitWarning<Self extends FieldNodeRecord<Self>>(notice: 
     const commit = runtime.commitNumber ?? 0;
     const record = { level: FORM_ERROR_LEVEL_WARNING, code: FormWarningCode.Misfit, path: node.path, message: `Value does not fit the schema type at ${node.path} (commit ${commit})`,
       details: { path: node.path, expected: warning.expected, received: warning.received, reason: warning.reason, source: warning.source } } as const;
-    indexFieldNodeWarning(runtime, JSON.stringify([FormWarningCode.Misfit, node.path, commit]), node.path, record);
-    runtime.chainOccurrences?.push({ kind: CHAIN_OCCURRENCE_RECORD, record });
+    queueWarningRecord(runtime, JSON.stringify([FormWarningCode.Misfit, node.path, commit]), record, node.path);
   }
   return warning;
 }

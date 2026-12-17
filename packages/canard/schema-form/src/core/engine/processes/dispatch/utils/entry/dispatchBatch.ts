@@ -3,11 +3,9 @@ import type { Fn } from '@aileron/declare';
 import { FORM_ERROR_ORIGIN_WRITE } from '@/schema-form/constants/formError';
 
 import type { FieldNodeRecord } from '../../../../structures/record';
-import { publishSettlementEvents } from '../../../calculate';
 import { captureChainError } from '../chain/captureChainError';
 import { enterFieldNodeChain } from '../chain/enterFieldNodeChain';
-import { exitFailedFieldNodeChain } from '../chain/exitFailedFieldNodeChain';
-import { exitFieldNodeChain } from '../chain/exitFieldNodeChain';
+import { closeFieldNodeBatch } from '../chain/closeFieldNodeBatch';
 import { resolveFieldNodeChainRoot } from '../chain/resolveFieldNodeChainRoot';
 
 /**
@@ -33,14 +31,6 @@ export const dispatchBatch = <Self extends FieldNodeRecord<Self>>(
     if ((activeRuntime.batchDepth ?? 0) > 1) throw error;
     captureChainError(activeRuntime, error);
   } finally {
-    const activeRoot = resolveFieldNodeChainRoot(node.rootNode);
-    const activeRuntime = activeRoot.runtime;
-    activeRuntime.batchDepth = (activeRuntime.batchDepth ?? 1) - 1;
-    try {
-      if (!activeRuntime.batchDepth) publishSettlementEvents(activeRoot);
-    } catch (error) {
-      exitFailedFieldNodeChain(node, error);
-    }
-    exitFieldNodeChain(node);
+    closeFieldNodeBatch(resolveFieldNodeChainRoot(node.rootNode), node);
   }
 };

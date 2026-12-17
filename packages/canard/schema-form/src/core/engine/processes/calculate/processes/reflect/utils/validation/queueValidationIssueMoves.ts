@@ -1,8 +1,4 @@
-import {
-  FIELD_RECORD_RUNTIME,
-} from '@/schema-form/core/engine/foundations/constants/fieldRecordProperty';
-
-import { FieldNodeEventType, queueNonSettleEvent } from '../../../../../../structures/record';
+import { FieldNodeEventType, queueNonSettleEvent, isTreeRecord } from '../../../../../../structures/record';
 import type { FieldNodeRecord } from '../../../../../../structures/record';
 import { readFieldNodeUnboundErrors } from '../../../../../validate';
 
@@ -13,7 +9,6 @@ export interface ValidationIssueMoves<Self> {
   /** Live owners of rewritten unbound validator issues. */
   readonly unbound?: ReadonlySet<Self>;
 }
-
 
 /**
  * Announce held validator issues that an array move rewrote, so `onValidate` and error readers see the new paths.
@@ -27,7 +22,7 @@ export const queueValidationIssueMoves = <Self extends FieldNodeRecord<Self>>(
 ): void => {
   const runtime = root.runtime;
   for (const owner of owners.own)
-    if (isTreeNode<Self>(owner, runtime))
+    if (isTreeRecord<Self>(owner, runtime))
       queueNonSettleEvent(
         owner,
         FieldNodeEventType.UpdateError,
@@ -46,17 +41,3 @@ export const queueValidationIssueMoves = <Self extends FieldNodeRecord<Self>>(
     runtime.globalErrors ?? [],
   );
 };
-
-/**
- * Narrow a held-list key to a record of this tree without an unchecked assertion.
- * @param candidate - Key of `runtime.validationErrors`
- * @param runtime - Runtime of the tree being announced
- * @returns Whether the key is a record owned by this runtime
- */
-const isTreeNode = <Self extends FieldNodeRecord<Self>>(
-  candidate: unknown,
-  runtime: Self['runtime'],
-): candidate is Self =>
-  candidate !== null &&
-  typeof candidate === 'object' &&
-  Reflect.get(candidate, FIELD_RECORD_RUNTIME) === runtime;

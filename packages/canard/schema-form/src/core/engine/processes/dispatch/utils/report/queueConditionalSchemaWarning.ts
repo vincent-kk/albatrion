@@ -2,16 +2,11 @@ import { FORM_ERROR_LEVEL_WARNING } from '@/schema-form/constants/formError';
 
 import { GATE_KIND_IF } from '@/schema-form/core/constants/gateKind';
 
-import {
-  CHAIN_OCCURRENCE_RECORD,
-} from '@/schema-form/core/engine/foundations/constants/chain';
 
 import { FormWarningCode } from '../../../../../../errors';
 import type { PendingFormErrorRecord } from '../../../../../../errors';
+import { queueWarningRecord } from '../../../../structures/record';
 import type { FieldNodeRecord } from '../../../../structures/record';
-
-/** Annotates the lazily created `pendingWarningRecords`; an argument-less `new Map()` would be `Map<any, any>`. */
-type PendingWarningRecords = Map<string, PendingFormErrorRecord>;
 
 /**
  * Queue the once-per-load warning that the schema's `if` conditions select no branch without a validator.
@@ -42,8 +37,5 @@ export const queueConditionalSchemaWarning = <
     message: 'Conditional schema is inactive without a validator',
     schemaPath: gate.schemaPath,
   };
-  const records: PendingWarningRecords = (runtime.pendingWarningRecords ??=
-    new Map());
-  records.set(code, record);
-  runtime.chainOccurrences?.push({ kind: CHAIN_OCCURRENCE_RECORD, record });
+  queueWarningRecord(runtime, code, record);
 };

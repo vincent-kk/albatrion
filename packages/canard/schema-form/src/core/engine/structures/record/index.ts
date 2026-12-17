@@ -23,11 +23,13 @@ export { FieldNodeRequestType } from './constants/FieldNodeRequestType';
 export { readControlledPropertyBits } from './utils/readControlledPropertyBits';
 export { markFieldNodeEvent } from './utils/markFieldNodeEvent';
 export { indexFieldNodeWarning } from './utils/indexFieldNodeWarning';
+export { isTreeRecord } from './utils/isTreeRecord';
 export { updateFieldNodeNameAndPath } from './utils/updateFieldNodeNameAndPath';
 export { patchFieldNodeInteractionState } from './utils/patchFieldNodeInteractionState';
 export { accumulateGlobalStateDeltas } from './utils/accumulateGlobalStateDeltas';
 export { publishGlobalStateDeltas } from './utils/publishGlobalStateDeltas';
 export { queueNonSettleEvent } from './utils/queueNonSettleEvent';
+export { queueWarningRecord } from './utils/queueWarningRecord';
 
 export { captureFieldNodeChange } from './utils/captureFieldNodeChange';
 export { captureControlledPropertyBaseline } from './utils/captureControlledPropertyBaseline';

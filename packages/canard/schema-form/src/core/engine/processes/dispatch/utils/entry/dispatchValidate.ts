@@ -12,6 +12,7 @@ import {
 } from '../../../../../../errors';
 import type { FieldNodeRecord } from '../../../../structures/record';
 import { ValidationMode } from '../../../../foundations/types/state';
+import { isAutomaticValidation } from '../../../../foundations/utils/validationMode/isAutomaticValidation';
 import type { ValidationIssue } from '../../../validate';
 import {
   isFieldNodeValidationCurrent,
@@ -124,10 +125,7 @@ export const dispatchValidate = async <Self extends FieldNodeRecord<Self>>(
   );
   if (commit === undefined) {
     if (node === node.rootNode) {
-      if (
-        (runtime.validationMode ?? ValidationMode.None) &
-        ValidationMode.OnChange
-      )
+      if (isAutomaticValidation(runtime.validationMode))
         requestFieldNodeValidationWave(node);
       else settleFieldNodeValidation(node, stamp);
     }

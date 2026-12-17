@@ -95,8 +95,6 @@ export interface Graph extends GraphAdmission<Graph> {
   ) => void)[];
   /** Acceptance reader for each compiled value field. */
   readAccepted?: Graph['readView'];
-  /** Occurrences declared at each schema pointer. */
-  byPointer: Map<string, number[]>;
   /** Declared default of each occurrence (undefined when none). */
   defaults: unknown[];
   /** Fields with a potential default, null when indexed and empty, or absent before indexing a raw layout. */

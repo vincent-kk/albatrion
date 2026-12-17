@@ -1,29 +1,20 @@
-import {
-  FORM_ERROR_LEVEL_WARNING,
-  FORM_ERROR_ORIGIN_LOAD,
-} from '@/schema-form/constants/formError';
+import { FORM_ERROR_LEVEL_WARNING } from '@/schema-form/constants/formError';
 
-import {
-  CHAIN_OCCURRENCE_RECORD,
-} from '@/schema-form/core/engine/foundations/constants/chain';
 
 import { FormWarningCode } from '../../../../../../errors';
 import type { PendingFormErrorRecord } from '../../../../../../errors';
 import { VALIDATOR_MISSING_WARNING_MESSAGE } from '../../constants/validationWarning';
+import { queueWarningRecord } from '../../../../structures/record';
 import type { FieldNodeRecord } from '../../../../structures/record';
 import { settleFieldNodeMount } from '../../../calculate';
 import { ValidationMode } from '../../../../foundations/types/state';
 import { WriteOption } from '../../../../foundations/types/value';
 import { captureChainError } from '../chain/captureChainError';
-import { enterFieldNodeChain } from '../chain/enterFieldNodeChain';
 import { exitFailedFieldNodeChain } from '../chain/exitFailedFieldNodeChain';
 import { exitFieldNodeChain } from '../chain/exitFieldNodeChain';
 import { restoreAdoptedExternalErrors } from '../chain/restoreAdoptedExternalErrors';
-import { clearWarningKeys } from '../report/clearWarningKeys';
 import { queueConditionalSchemaWarning } from '../report/queueConditionalSchemaWarning';
-
-/** Annotates the lazily created `pendingWarningRecords`; an argument-less `new Map()` would be `Map<any, any>`. */
-type PendingWarningRecords = Map<string, PendingFormErrorRecord>;
+import { startFieldNodeLoad } from './utils/startFieldNodeLoad';
 
 /** Shared mount settings for a load that validates immediately. */
 const NO_MOUNT_SETTINGS: { deferValidation?: boolean } = {};
@@ -42,14 +33,7 @@ export const dispatchMount = <Self extends FieldNodeRecord<Self>>(
   option: WriteOption = WriteOption.Overwrite,
   settings: { deferValidation?: boolean } = NO_MOUNT_SETTINGS,
 ): void => {
-  if (!enterFieldNodeChain(root, FORM_ERROR_ORIGIN_LOAD)) return;
-  clearWarningKeys(root.runtime);
-  root.runtime.isValidationUnavailable = false;
-  root.runtime.isValidationCompileReported = false;
-  root.runtime.validationStamp = (root.runtime.validationStamp ?? 0) + 1;
-  root.runtime.shouldDeferLoadValidation = settings.deferValidation === true;
-  if (!settings.deferValidation)
-    (root.runtime.validationTargets ??= new Set()).add(root);
+  if (!startFieldNodeLoad(root, settings)) return;
   try {
     try {
       settleFieldNodeMount(root, value, option);
@@ -77,10 +61,7 @@ export const dispatchMount = <Self extends FieldNodeRecord<Self>>(
           code: FormWarningCode.ValidatorMissing,
           message: VALIDATOR_MISSING_WARNING_MESSAGE,
         };
-        const records: PendingWarningRecords =
-          (runtime.pendingWarningRecords ??= new Map());
-        records.set(FormWarningCode.ValidatorMissing, record);
-        runtime.chainOccurrences?.push({ kind: CHAIN_OCCURRENCE_RECORD, record });
+        queueWarningRecord(runtime, FormWarningCode.ValidatorMissing, record);
       }
       queueConditionalSchemaWarning(root);
     }

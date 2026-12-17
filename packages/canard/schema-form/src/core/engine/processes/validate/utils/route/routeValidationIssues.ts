@@ -3,12 +3,10 @@ import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
 import { isArray } from '@winglet/common-utils/filter';
 
 import {
-  FIELD_RECORD_RUNTIME,
-} from '@/schema-form/core/engine/foundations/constants/fieldRecordProperty';
-import {
   VALIDATION_DESTINATION_UNBOUND,
 } from '@/schema-form/core/engine/foundations/constants/validationDestination';
 
+import { isTreeRecord } from '../../../../structures/record';
 import type { FieldNodeRecord } from '../../../../structures/record';
 import { FALSE_SCHEMA_KEYWORD } from '../../constants/schemaRouting';
 import { VALIDATION_DESTINATION_MISSING_FINAL } from '../../constants/validationDestination';
@@ -25,15 +23,6 @@ import {
 
 /** Annotates the lazily created `validationErrors`; an argument-less `new Map()` would be `Map<any, any>`. */
 type ValidationErrors = Map<unknown, readonly unknown[]>;
-
-/** Identify a record owned by this tree without an unchecked type assertion. */
-const isOwnedNode = <Self extends FieldNodeRecord<Self>>(
-  candidate: unknown,
-  runtime: Self['runtime'],
-): candidate is Self =>
-  candidate !== null &&
-  typeof candidate === 'object' &&
-  Reflect.get(candidate, FIELD_RECORD_RUNTIME) === runtime;
 
 /**
  * Replace displayed validator issues across the requested subtrees in one pass.
@@ -61,7 +50,7 @@ export const routeValidationIssues = <Self extends FieldNodeRecord<Self>>(
   let unboundGroups: Map<Self, ValidationIssue[]> | undefined;
   const inScope = createValidationScope(scopes);
   for (const node of before.keys())
-    if (isOwnedNode<Self>(node, runtime) && inScope(node)) next.delete(node);
+    if (isTreeRecord<Self>(node, runtime) && inScope(node)) next.delete(node);
   for (let index = 0; index < issues.length; index++) {
     const issue = issues[index];
     const path = issue.dataPath;
@@ -114,7 +103,7 @@ export const routeValidationIssues = <Self extends FieldNodeRecord<Self>>(
   const candidates = new Set(before.keys());
   for (const node of next.keys()) candidates.add(node);
   for (const node of candidates) {
-    if (!isOwnedNode<Self>(node, runtime) || !inScope(node)) continue;
+    if (!isTreeRecord<Self>(node, runtime) || !inScope(node)) continue;
     const current = node;
     const oldIssues = before.get(node) ?? EMPTY_ARRAY;
     const newIssues = next.get(node) ?? EMPTY_ARRAY;

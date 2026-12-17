@@ -2,10 +2,8 @@ import { FormErrorCode, SchemaFormError } from '../../../../../../errors';
 import type { FieldNodeInputLifetime, FieldNodeRecord } from '../../../../structures/record';
 import { isMergeWrite, settleFieldNodeValue } from '../../../calculate';
 import { FieldNodeWriteKind, WriteOption } from '../../../../foundations/types/value';
-import { captureChainError } from '../chain/captureChainError';
-import { enterFieldNodeChain } from '../chain/enterFieldNodeChain';
-import { exitFieldNodeChain } from '../chain/exitFieldNodeChain';
 import { refuseDetachedWrite } from '../report/refuseDetachedWrite';
+import { runFieldNodeWrite } from './utils/runFieldNodeWrite';
 
 /**
  * Settle a public value write at the call site.
@@ -30,8 +28,7 @@ export const dispatchSetValue = <Self extends FieldNodeRecord<Self>>(
     (node.isDisposed || node.rootNode.isDisposed)
   )
     return;
-  if (!enterFieldNodeChain(node)) return;
-  try {
+  runFieldNodeWrite(node, () => {
     if (option & WriteOption.Overwrite && option & WriteOption.Merge)
       throw new SchemaFormError(
         FormErrorCode.InvalidWriteOption,
@@ -48,10 +45,5 @@ export const dispatchSetValue = <Self extends FieldNodeRecord<Self>>(
           : FieldNodeWriteKind.CallerReplace),
       lifetime,
     );
-  } catch (error) {
-    if (node.rootNode.runtime.batchDepth) throw error;
-    captureChainError(node.rootNode.runtime, error);
-  } finally {
-    exitFieldNodeChain(node);
-  }
+  });
 };

@@ -5,10 +5,8 @@ import {
   visitFieldNodes,
 } from '../../../../structures/record';
 import type { FieldNodeRecord } from '../../../../structures/record';
-import { publishSettlementEvents } from '../../../calculate';
 import { captureChainError } from '../chain/captureChainError';
-import { exitFailedFieldNodeChain } from '../chain/exitFailedFieldNodeChain';
-import { exitFieldNodeChain } from '../chain/exitFieldNodeChain';
+import { closeFieldNodeBatch } from '../chain/closeFieldNodeBatch';
 import { resolveFieldNodeChainRoot } from '../chain/resolveFieldNodeChainRoot';
 
 /**
@@ -46,13 +44,7 @@ export const dispatchVisitSubtree = <Self extends FieldNodeRecord<Self>>(
       : activeRuntime.visitBatchEntry;
     if (entry !== undefined) {
       activeRuntime.visitBatchEntry = undefined;
-      activeRuntime.batchDepth = (activeRuntime.batchDepth ?? 1) - 1;
-      try {
-        if (!activeRuntime.batchDepth) publishSettlementEvents(activeRoot);
-      } catch (error) {
-        exitFailedFieldNodeChain(entry, error);
-      }
-      exitFieldNodeChain(entry);
+      closeFieldNodeBatch(activeRoot, entry);
     }
   }
 };

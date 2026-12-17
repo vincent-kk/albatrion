@@ -1,17 +1,5 @@
-import {
-  accumulateGlobalStateDeltas,
-  advanceFieldNodeRevealSequence,
-  FieldNodeEventType,
-  publishGlobalStateDeltas,
-  queueNonSettleEvent,
-  visitFieldNodes,
-} from '../../../../structures/record';
 import type { FieldNodeRecord } from '../../../../structures/record';
-import { assertFieldNodeWritable, settleFieldNodeInteraction } from '../../../calculate';
-import { scheduleFieldNodeRevealDrop } from '../../../validate';
-import { closeNonSettleEntry } from '../chain/closeNonSettleEntry';
-import { refuseListenerFeedback } from '../chain/refuseListenerFeedback';
-import { assertNotInDelivery } from '../report/assertNotInDelivery';
+import { writeSubtreeState } from './utils/writeSubtreeState';
 
 /**
  * Clear interaction flags on every live occurrence in a subtree.
@@ -20,41 +8,4 @@ import { assertNotInDelivery } from '../report/assertNotInDelivery';
  */
 export const dispatchClearSubtreeState = <Self extends FieldNodeRecord<Self>>(
   node: Self,
-): void => {
-  if (node.rootNode.runtime.refuseSettlementCallbackWrite?.(node.path)) return;
-  assertFieldNodeWritable(node);
-  if (node.isDetached) return;
-  const runtime = node.rootNode.runtime;
-  assertNotInDelivery(runtime);
-  if (refuseListenerFeedback(runtime)) return;
-  advanceFieldNodeRevealSequence(node);
-  const deltas = new Map<string, number>();
-  visitFieldNodes(node, (current) => {
-    if (current.isDetached) return false;
-    const previous = current.__state__;
-    settleFieldNodeInteraction(current);
-    if (previous !== current.__state__) {
-      // The open batch edge counts a settled state change from its first state.
-      if (!(current.__deliveryChanges__ & FieldNodeEventType.UpdateState))
-        accumulateGlobalStateDeltas(
-          deltas,
-          previous,
-          current.__state__,
-          previous,
-        );
-      runtime.hasStateChanged = true;
-      queueNonSettleEvent(
-        current,
-        FieldNodeEventType.UpdateState,
-        current.__state__,
-      );
-    }
-    return true;
-  });
-  publishGlobalStateDeltas(node.rootNode, deltas);
-  try {
-    closeNonSettleEntry(node);
-  } finally {
-    if (!runtime.entryDepth) scheduleFieldNodeRevealDrop(node);
-  }
-};
+): void => writeSubtreeState(node, (previous) => previous);

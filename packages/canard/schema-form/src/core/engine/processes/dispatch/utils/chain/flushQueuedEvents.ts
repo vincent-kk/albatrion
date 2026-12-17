@@ -1,9 +1,5 @@
-import {
-  FIELD_RECORD_RUNTIME,
-} from '@/schema-form/core/engine/foundations/constants/fieldRecordProperty';
-
 import { FormErrorCode, SchemaFormError } from '../../../../../../errors';
-import { FieldNodeRevisionLedger } from '../../../../structures/record';
+import { FieldNodeRevisionLedger, isTreeRecord } from '../../../../structures/record';
 import type { FieldNodeDelivery, FieldNodeRecord } from '../../../../structures/record';
 import { settleFieldNodeValidation } from '../../../validate';
 import { FEEDBACK_LIMIT } from '../../constants/feedbackLimit';
@@ -27,10 +23,7 @@ const isQueuedNode = <Self extends FieldNodeRecord<Self>>(
   candidate: unknown,
   runtime: Self['runtime'],
 ): candidate is Self =>
-  candidate !== null &&
-  typeof candidate === 'object' &&
-  Reflect.get(candidate, FIELD_RECORD_RUNTIME) === runtime &&
-  Reflect.get(candidate, 'isDetached') === false;
+  isTreeRecord<Self>(candidate, runtime) && candidate.isDetached === false;
 
 /**
  * Deliver merged non-settlement bits in waves after committed events; a non-root

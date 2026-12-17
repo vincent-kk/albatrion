@@ -28,7 +28,6 @@ export function compileSelectionField(
   const twins = [...coordinates].map(([type, edges]) =>
     addTwin(unit, type, edges[0], parent, segments, pointer, required),
   );
-  graph.byPointer.set(pointer, twins);
   if (parent >= 0) graph.childByKey[parent]!.set(String(edges[0].name), twins);
   const first = twins[0];
   (unit.selectionCandidates ??= new Map()).set(first, edges);

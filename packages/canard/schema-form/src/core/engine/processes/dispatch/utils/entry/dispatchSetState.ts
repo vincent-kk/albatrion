@@ -6,12 +6,10 @@ import {
   queueNonSettleEvent,
 } from '../../../../structures/record';
 import type { FieldNodeRecord } from '../../../../structures/record';
-import { assertFieldNodeWritable, settleFieldNodeInteraction } from '../../../calculate';
+import { settleFieldNodeInteraction } from '../../../calculate';
 import type { NodeStateFlags } from '../../../../foundations/types/state';
-import { scheduleFieldNodeRevealDrop } from '../../../validate';
-import { closeNonSettleEntry } from '../chain/closeNonSettleEntry';
-import { refuseListenerFeedback } from '../chain/refuseListenerFeedback';
-import { assertNotInDelivery } from '../report/assertNotInDelivery';
+import { enterNonSettleEntry } from '../chain/enterNonSettleEntry';
+import { closeStateEntry } from './utils/closeStateEntry';
 
 /**
  * Patch a live occurrence's interaction flags without settling its source.
@@ -24,11 +22,8 @@ export const dispatchSetState = <Self extends FieldNodeRecord<Self>>(
   state: NodeStateFlags,
 ): void => {
   if (node.rootNode.runtime.refuseSettlementCallbackWrite?.(node.path)) return;
-  assertFieldNodeWritable(node);
-  if (node.isDetached) return;
+  if (!enterNonSettleEntry(node)) return;
   const runtime = node.rootNode.runtime;
-  assertNotInDelivery(runtime);
-  if (refuseListenerFeedback(runtime)) return;
   advanceFieldNodeRevealSequence(node);
   const previous = node.__state__;
   settleFieldNodeInteraction(node, state);
@@ -41,9 +36,5 @@ export const dispatchSetState = <Self extends FieldNodeRecord<Self>>(
   }
   runtime.hasStateChanged = true;
   queueNonSettleEvent(node, FieldNodeEventType.UpdateState, node.__state__);
-  try {
-    closeNonSettleEntry(node);
-  } finally {
-    if (!runtime.entryDepth) scheduleFieldNodeRevealDrop(node);
-  }
+  closeStateEntry(node);
 };

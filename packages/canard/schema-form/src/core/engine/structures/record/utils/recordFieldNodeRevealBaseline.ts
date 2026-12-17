@@ -1,4 +1,4 @@
-import { ValidationMode } from '../../../foundations/types/state';
+import { isAutomaticValidation } from '../../../foundations/utils/validationMode/isAutomaticValidation';
 import type { FieldNodeRecord } from '../types/record';
 
 /** Append the pre-change eligibility once per public write sequence.
@@ -8,9 +8,7 @@ export const recordFieldNodeRevealBaseline = <Self>(
   node: FieldNodeRecord<Self>,
 ): void => {
   const runtime = node.runtime;
-  if (
-    !((runtime.validationMode ?? ValidationMode.None) & ValidationMode.OnChange)
-  )
+  if (!isAutomaticValidation(runtime.validationMode))
     return;
   const entries = (node.__revealBaseline__ ??= { entries: [] }).entries;
   const sequence = runtime.revealWriteSequence ?? 0;

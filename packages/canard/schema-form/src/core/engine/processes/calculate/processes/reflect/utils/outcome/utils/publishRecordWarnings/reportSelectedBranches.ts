@@ -1,10 +1,7 @@
 import { FormWarningCode } from '@/schema-form/errors';
 import { FORM_ERROR_LEVEL_WARNING } from '@/schema-form/constants/formError';
-import {
-  CHAIN_OCCURRENCE_RECORD,
-} from '@/schema-form/core/engine/foundations/constants/chain';
 
-import { indexFieldNodeWarning } from '../../../../../../../../structures/record';
+import { queueWarningRecord } from '../../../../../../../../structures/record';
 import type { FieldNodeRecord, Publication } from '../../../../../../../../structures/record';
 import type { Reading } from '../../../../../../structures/contract/types/calculator';
 
@@ -28,7 +25,6 @@ export function reportSelectedBranches<Self extends FieldNodeRecord<Self>>(node:
       message: 'Multiple gated oneOf branches are active at ' + schemaPath,
       details: { branches },
     } as const;
-    indexFieldNodeWarning(runtime, key, node.path, record);
-    runtime.chainOccurrences?.push({ kind: CHAIN_OCCURRENCE_RECORD, record });
+    queueWarningRecord(runtime, key, record, node.path);
   }
 }

@@ -4,10 +4,8 @@ import {
 
 import type { FieldNodeRecord } from '../../../../structures/record';
 import { settleFieldNodeItems } from '../../../calculate';
-import { captureChainError } from '../chain/captureChainError';
-import { enterFieldNodeChain } from '../chain/enterFieldNodeChain';
-import { exitFieldNodeChain } from '../chain/exitFieldNodeChain';
 import { refuseDetachedWrite } from '../report/refuseDetachedWrite';
+import { runFieldNodeWrite } from './utils/runFieldNodeWrite';
 
 /**
  * Update an array within the public entry chain; refused feedback does no work.
@@ -23,14 +21,7 @@ export const dispatchUpdate = <Self extends FieldNodeRecord<Self>>(
   value: unknown,
 ): unknown => {
   if (refuseDetachedWrite(node)) return;
-  if (!enterFieldNodeChain(node)) return;
-  try {
-    return settleFieldNodeItems(node, { kind: ARRAY_METHOD_UPDATE, index, value });
-  } catch (error) {
-    if (node.rootNode.runtime.batchDepth) throw error;
-    captureChainError(node.rootNode.runtime, error);
-  } finally {
-    exitFieldNodeChain(node);
-  }
-  return undefined;
+  return runFieldNodeWrite(node, () =>
+    settleFieldNodeItems(node, { kind: ARRAY_METHOD_UPDATE, index, value }),
+  );
 };

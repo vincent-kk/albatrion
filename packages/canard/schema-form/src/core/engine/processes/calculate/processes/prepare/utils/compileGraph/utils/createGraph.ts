@@ -8,7 +8,7 @@ import type { Graph } from '../../../../../structures/graph/types/graph';
 export function createGraph(): Graph {
   return {
     count: 0, pointer: [], parent: [], key: [], kind: [], depth: [], children: [], slot: [],
-    childByKey: [], byPointer: new Map(), defaults: [], defaultFields: null, groupDefault: [], formula: [], reads: [], readers: [],
+    childByKey: [], defaults: [], defaultFields: null, groupDefault: [], formula: [], reads: [], readers: [],
     copyObject: undefined, copyArrayAt: undefined,
     placeChild: undefined, placeResolvedChild: undefined, readView: undefined, installValue: undefined, readAccepted: undefined,
     markSource, gatePrerequisites: new Map(), readConsumed: undefined, evaluate: undefined,

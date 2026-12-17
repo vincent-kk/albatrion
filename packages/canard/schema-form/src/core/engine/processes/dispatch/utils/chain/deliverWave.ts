@@ -1,28 +1,11 @@
 import type { Fn } from '@aileron/declare';
 
-import {
-  FIELD_RECORD_RUNTIME,
-} from '@/schema-form/core/engine/foundations/constants/fieldRecordProperty';
-
+import { isTreeRecord } from '../../../../structures/record';
 import type { FieldNodeDelivery, FieldNodeRecord } from '../../../../structures/record';
 import { prepareFieldNodeValidation } from '../../../validate';
 import { captureChainError } from './captureChainError';
 import { resolveFieldNodeChainRoot } from './resolveFieldNodeChainRoot';
 import { compareDocumentOrder } from './utils/compareDocumentOrder';
-
-/**
- * Check that a pending key belongs to this tree's record shape.
- * @param value - Candidate key from the shared event table
- * @param runtime - Runtime that owns the wave
- * @returns Whether the key can be delivered as this tree's node
- */
-const isWaveNode = <Self extends FieldNodeRecord<Self>>(
-  value: unknown,
-  runtime: Self['runtime'],
-): value is Self =>
-  value !== null &&
-  typeof value === 'object' &&
-  Reflect.get(value, FIELD_RECORD_RUNTIME) === runtime;
 
 /**
  * Deliver one fixed pending set while isolating each subscriber failure.
@@ -41,7 +24,7 @@ export const deliverWave = <Self extends FieldNodeRecord<Self>>(
     listeners: Fn<[event: FieldNodeDelivery]>[];
   }[] = [];
   for (const [candidate, event] of pending) {
-    if (!isWaveNode<Self>(candidate, runtime)) continue;
+    if (!isTreeRecord<Self>(candidate, runtime)) continue;
     const listeners = runtime.listeners?.get(candidate);
     if (listeners?.size)
       fixed.push({ node: candidate, event, listeners: [...listeners] });

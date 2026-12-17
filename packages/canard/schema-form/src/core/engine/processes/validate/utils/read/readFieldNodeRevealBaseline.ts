@@ -1,5 +1,5 @@
 import type { FieldNodeRecord } from '../../../../structures/record';
-import { ValidationMode } from '../../../../foundations/types/state';
+import { isAutomaticValidation } from '../../../../foundations/utils/validationMode/isAutomaticValidation';
 
 /** Read a node's unreleased eligibility history.
  * @param node - Occurrence sharing the current root runtime.
@@ -7,7 +7,6 @@ import { ValidationMode } from '../../../../foundations/types/state';
 export const readFieldNodeRevealBaseline = <Self extends FieldNodeRecord<Self>>(
   node: Self,
 ) =>
-  (node.rootNode.runtime.validationMode ?? ValidationMode.None) &
-  ValidationMode.OnChange
+  isAutomaticValidation(node.rootNode.runtime.validationMode)
     ? node.__revealBaseline__
     : undefined;

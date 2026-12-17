@@ -123,7 +123,6 @@ export function compileField(
     parent,
     segments.length,
   );
-  graph.byPointer.set(pointer, [id]);
   graph.ntype[id] = NODE_TYPES[rest] ?? NT_UNION;
   graph.accept[id] = kind === LEAF || unit.fixedInjections ? mask : 0;
   if (parent >= 0) {

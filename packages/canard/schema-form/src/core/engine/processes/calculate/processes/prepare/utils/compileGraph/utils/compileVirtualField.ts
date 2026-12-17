@@ -48,7 +48,6 @@ export function compileVirtualField(
   graph.children[parent].push(id);
   graph.groups[parent].push(id);
   graph.childByKey[parent]!.set(key, [id]);
-  graph.byPointer.set(pointer, [id]);
   graph.members[id] = [...edge.members];
   const facets = edge.contributions;
   drafts[id] = Object.freeze({

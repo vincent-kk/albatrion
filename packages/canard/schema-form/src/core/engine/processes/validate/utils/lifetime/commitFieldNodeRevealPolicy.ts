@@ -1,5 +1,5 @@
 import type { FieldNodeRecord } from '../../../../structures/record';
-import { ValidationMode } from '../../../../foundations/types/state';
+import { isAutomaticValidation } from '../../../../foundations/utils/validationMode/isAutomaticValidation';
 import { scheduleFieldNodeRevealDrop } from './scheduleFieldNodeRevealDrop';
 
 /** Commit a rendered Form policy after React accepts its root and context.
@@ -14,7 +14,7 @@ export const commitFieldNodeRevealPolicy = <Self extends FieldNodeRecord<Self>>(
   const runtime = root.runtime;
   if (
     root.isDisposed ||
-    !((runtime.validationMode ?? ValidationMode.None) & ValidationMode.OnChange)
+    !isAutomaticValidation(runtime.validationMode)
   )
     return;
   const policy = runtime.revealPolicy;

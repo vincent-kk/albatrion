@@ -2,7 +2,7 @@ import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
 
 import { FieldNodeEventType, queueNonSettleEvent } from '../../../../../structures/record';
 import type { FieldNodeRecord } from '../../../../../structures/record';
-import { ValidationMode } from '../../../../../foundations/types/state';
+import { isAutomaticValidation } from '../../../../../foundations/utils/validationMode/isAutomaticValidation';
 import {
   routeValidationIssues,
   settleFieldNodeValidation,
@@ -46,9 +46,7 @@ export const clearFieldNodeFormErrors = <Self extends FieldNodeRecord<Self>>(
   runtime.adoptedExternalErrors = undefined;
   runtime.validationResult = undefined;
   runtime.hasValidationListChanged = undefined;
-  if (
-    !((runtime.validationMode ?? ValidationMode.None) & ValidationMode.OnChange)
-  ) {
+  if (!isAutomaticValidation(runtime.validationMode)) {
     runtime.validationStamp = (runtime.validationStamp ?? 0) + 1;
     settleFieldNodeValidation(root);
   }

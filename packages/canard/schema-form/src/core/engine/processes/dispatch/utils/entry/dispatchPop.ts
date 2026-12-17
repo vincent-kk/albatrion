@@ -1,9 +1,7 @@
 import type { ArrayOperation, FieldNodeRecord } from '../../../../structures/record';
 import { settleFieldNodeItems } from '../../../calculate';
-import { captureChainError } from '../chain/captureChainError';
-import { enterFieldNodeChain } from '../chain/enterFieldNodeChain';
-import { exitFieldNodeChain } from '../chain/exitFieldNodeChain';
 import { refuseDetachedWrite } from '../report/refuseDetachedWrite';
+import { runFieldNodeWrite } from './utils/runFieldNodeWrite';
 
 /** Array operation that removes the last item of the array. */
 const POP_OPERATION: ArrayOperation = { kind: 'pop' };
@@ -18,14 +16,7 @@ export const dispatchPop = <Self extends FieldNodeRecord<Self>>(
   node: Self,
 ): unknown => {
   if (refuseDetachedWrite(node)) return;
-  if (!enterFieldNodeChain(node)) return;
-  try {
-    return settleFieldNodeItems(node, POP_OPERATION);
-  } catch (error) {
-    if (node.rootNode.runtime.batchDepth) throw error;
-    captureChainError(node.rootNode.runtime, error);
-  } finally {
-    exitFieldNodeChain(node);
-  }
-  return undefined;
+  return runFieldNodeWrite(node, () =>
+    settleFieldNodeItems(node, POP_OPERATION),
+  );
 };

@@ -1,5 +1,5 @@
 import type { FieldNodeRecord } from '../../../../structures/record';
-import { ValidationMode } from '../../../../foundations/types/state';
+import { isAutomaticValidation } from '../../../../foundations/utils/validationMode/isAutomaticValidation';
 import { sameValueZero } from '../../../../foundations/utils/compute/sameValueZero';
 
 /** Record a forthcoming verdict before public callbacks; only a false-to-true hold owns the entry stamp.
@@ -14,9 +14,7 @@ export const prepareFieldNodeValidation = <Self extends FieldNodeRecord<Self>>(
   if (
     !runtime.entryDepth ||
     runtime.shouldDeferLoadValidation ||
-    !(
-      (runtime.validationMode ?? ValidationMode.None) & ValidationMode.OnChange
-    ) ||
+    !isAutomaticValidation(runtime.validationMode) ||
     runtime.isValidationUnavailable ||
     (!(
       hasOutputChanged ??

@@ -4,10 +4,8 @@ import {
 
 import type { FieldNodeRecord } from '../../../../structures/record';
 import { settleFieldNodeItems, readArrayLength } from '../../../calculate';
-import { captureChainError } from '../chain/captureChainError';
-import { enterFieldNodeChain } from '../chain/enterFieldNodeChain';
-import { exitFieldNodeChain } from '../chain/exitFieldNodeChain';
 import { refuseDetachedWrite } from '../report/refuseDetachedWrite';
+import { runFieldNodeWrite } from './utils/runFieldNodeWrite';
 
 /**
  * Insert into an array within the public entry chain; refused feedback does no work.
@@ -23,15 +21,8 @@ export const dispatchInsert = <Self extends FieldNodeRecord<Self>>(
   value?: unknown,
 ): number => {
   if (refuseDetachedWrite(node)) return readArrayLength(node);
-  if (!enterFieldNodeChain(node)) return readArrayLength(node);
-  try {
-    const length = settleFieldNodeItems(node, { kind: ARRAY_METHOD_INSERT, index, value });
-    if (typeof length === 'number') return length;
-  } catch (error) {
-    if (node.rootNode.runtime.batchDepth) throw error;
-    captureChainError(node.rootNode.runtime, error);
-  } finally {
-    exitFieldNodeChain(node);
-  }
-  return readArrayLength(node);
+  const length = runFieldNodeWrite(node, () =>
+    settleFieldNodeItems(node, { kind: ARRAY_METHOD_INSERT, index, value }),
+  );
+  return typeof length === 'number' ? length : readArrayLength(node);
 };

@@ -1,5 +1,6 @@
 import type { FieldNodeRecord } from '../../../../structures/record';
 import { ValidationMode } from '../../../../foundations/types/state';
+import { isAutomaticValidation } from '../../../../foundations/utils/validationMode/isAutomaticValidation';
 import { commitFieldNodeRevealPolicy } from './commitFieldNodeRevealPolicy';
 import { dropFieldNodeRevealBaselines } from './dropFieldNodeRevealBaselines';
 
@@ -46,6 +47,6 @@ export const transitionFieldNodeValidation = <
 const effectiveMode = (mode: ValidationMode | undefined): number =>
   mode === ValidationMode.None
     ? 0
-    : (mode ?? ValidationMode.None) & ValidationMode.OnChange
+    : isAutomaticValidation(mode)
       ? 2
       : 1;

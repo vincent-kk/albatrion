@@ -1,12 +1,8 @@
 import {
-  FIELD_RECORD_RUNTIME,
-} from '@/schema-form/core/engine/foundations/constants/fieldRecordProperty';
-
-import {
   VALIDATION_DESTINATION_UNBOUND,
 } from '@/schema-form/core/engine/foundations/constants/validationDestination';
 
-import { FieldNodeEventType, queueNonSettleEvent } from '../../../../../structures/record';
+import { FieldNodeEventType, queueNonSettleEvent, isTreeRecord } from '../../../../../structures/record';
 import type { FieldNodeRecord } from '../../../../../structures/record';
 import type { ValidationIssue } from '../../../../validate';
 import { publishRootExternalErrors } from './publishRootExternalErrors';
@@ -40,7 +36,7 @@ export const rebuildRootExternalErrors = <Self extends FieldNodeRecord<Self>>(
   runtime.pendingExternalErrorNodes = undefined;
   const nodes: Self[] = [];
   for (const candidate of pending)
-    if (isPendingNode<Self>(candidate, runtime)) nodes.push(candidate);
+    if (isTreeRecord<Self>(candidate, runtime)) nodes.push(candidate);
   if (!nodes.length) return;
   const contributions: ExternalContributions =
     (runtime.externalContributions ??= new Map());
@@ -111,17 +107,3 @@ export const rebuildRootExternalErrors = <Self extends FieldNodeRecord<Self>>(
     return node !== null && changedNodes.has(node);
   }
 };
-
-/**
- * Accept only records of this tree from the pending set.
- * @param candidate - Key held by the pending set
- * @param runtime - Runtime that owns the pending set
- * @returns Whether the key is a node of this tree; a detached one only retires its contribution
- */
-const isPendingNode = <Self extends FieldNodeRecord<Self>>(
-  candidate: unknown,
-  runtime: Self['runtime'],
-): candidate is Self =>
-  candidate !== null &&
-  typeof candidate === 'object' &&
-  Reflect.get(candidate, FIELD_RECORD_RUNTIME) === runtime;

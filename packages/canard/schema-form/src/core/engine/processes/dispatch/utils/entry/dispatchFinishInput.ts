@@ -1,9 +1,7 @@
 import type { FieldNodeRecord } from '../../../../structures/record';
 import { settleFieldNodeValue } from '../../../calculate';
 import { FieldNodeWriteKind, WriteOption } from '../../../../foundations/types/value';
-import { captureChainError } from '../chain/captureChainError';
-import { enterFieldNodeChain } from '../chain/enterFieldNodeChain';
-import { exitFieldNodeChain } from '../chain/exitFieldNodeChain';
+import { runFieldNodeWrite } from './utils/runFieldNodeWrite';
 
 /**
  * Finish input through its behavior row and commit a changed automatic value.
@@ -16,8 +14,7 @@ export const dispatchFinishInput = <Self extends FieldNodeRecord<Self>>(
   option: WriteOption = WriteOption.Overwrite,
 ): void => {
   if (node.isDisposed || node.rootNode.isDisposed) return;
-  if (!enterFieldNodeChain(node)) return;
-  try {
+  runFieldNodeWrite(node, () => {
     const runtime = node.rootNode.runtime;
     if (
       option & WriteOption.DisableAutomaticWrites ||
@@ -28,10 +25,5 @@ export const dispatchFinishInput = <Self extends FieldNodeRecord<Self>>(
     const value = node.behavior.finishInput(node);
     if (value === undefined || value === node.source) return;
     settleFieldNodeValue(node, value, option, FieldNodeWriteKind.Automatic);
-  } catch (error) {
-    if (node.rootNode.runtime.batchDepth) throw error;
-    captureChainError(node.rootNode.runtime, error);
-  } finally {
-    exitFieldNodeChain(node);
-  }
+  });
 };

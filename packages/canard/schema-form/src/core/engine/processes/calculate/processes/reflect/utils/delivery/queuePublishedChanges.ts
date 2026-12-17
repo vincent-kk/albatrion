@@ -6,9 +6,6 @@ import { BIT_MASK_NONE } from '@/schema-form/constants/bitmask';
 import {
   NODE_STRATEGY_BRANCH,
 } from '@/schema-form/constants/fieldNodeStrategies';
-import {
-  FIELD_RECORD_RUNTIME,
-} from '@/schema-form/core/engine/foundations/constants/fieldRecordProperty';
 
 import { getFeatureNodeIndex } from '../../../../../../structures/blueprint';
 import {
@@ -18,6 +15,7 @@ import {
   canOmitFieldNodePayload,
   clearFieldNodeChanges,
   engineRefreshRevisions,
+  isTreeRecord,
   markFieldNodeEvent,
   recordFieldNodeRefreshCause,
 } from '../../../../../../structures/record';
@@ -69,10 +67,6 @@ export const queuePublishedChanges = <Self extends FieldNodeRecord<Self>>(
         for (const path of affectedPaths)
           watchIndex.collectAffected(path, candidates);
     }
-    const isTreeNode = (value: unknown): value is Self =>
-      value !== null &&
-      typeof value === 'object' &&
-      Reflect.get(value, FIELD_RECORD_RUNTIME) === runtime;
     let silentMask = BIT_MASK_NONE;
     const markSilent = (_node: Self, bit: FieldNodeEventType): void => {
       silentMask |= bit;
@@ -114,7 +108,7 @@ export const queuePublishedChanges = <Self extends FieldNodeRecord<Self>>(
         continue;
       }
       const candidate = next.value;
-      if (!isTreeNode(candidate)) continue;
+      if (!isTreeRecord<Self>(candidate, runtime)) continue;
       const node = candidate;
       if (
         (sourceIndex > 0 &&

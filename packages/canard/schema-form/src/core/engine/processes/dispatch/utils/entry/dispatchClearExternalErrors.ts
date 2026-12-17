@@ -1,10 +1,8 @@
 import { FieldNodeEventType, queueNonSettleEvent } from '../../../../structures/record';
 import type { FieldNodeRecord } from '../../../../structures/record';
-import { assertFieldNodeWritable } from '../../../calculate';
 import type { ValidationIssue } from '../../../validate';
 import { closeNonSettleEntry } from '../chain/closeNonSettleEntry';
-import { refuseListenerFeedback } from '../chain/refuseListenerFeedback';
-import { assertNotInDelivery } from '../report/assertNotInDelivery';
+import { enterNonSettleEntry } from '../chain/enterNonSettleEntry';
 import { propagateExternalErrorsToRoot } from './utils/propagateExternalErrorsToRoot';
 import { publishRootExternalErrors } from './utils/publishRootExternalErrors';
 
@@ -19,11 +17,8 @@ const NO_ISSUES: readonly ValidationIssue[] = [];
 export const dispatchClearExternalErrors = <Self extends FieldNodeRecord<Self>>(
   node: Self,
 ): void => {
-  assertFieldNodeWritable(node);
-  if (node.isDetached) return;
+  if (!enterNonSettleEntry(node)) return;
   const runtime = node.rootNode.runtime;
-  assertNotInDelivery(runtime);
-  if (refuseListenerFeedback(runtime)) return;
   if (!runtime.nodeErrors?.delete(node)) return;
   if (node === node.rootNode) publishRootExternalErrors(node);
   else propagateExternalErrorsToRoot(node);
