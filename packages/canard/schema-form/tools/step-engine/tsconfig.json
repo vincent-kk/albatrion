@@ -39,11 +39,10 @@
       ]
     }
   },
-  "files": [
-    "settle/propagation/engine/index.ts",
-    "settle/entries/index.ts",
-    "settle/__tests__/engineContract.frame.test.ts",
-    "settle/publish/utils/delivery/compareEngineEmissions.ts",
-    "harness/compareDeliveryEmissions.mts"
+  "include": [
+    "baselines/**/*",
+    "core-m1/**/*",
+    "harness/**/*",
+    "judge/**/*"
   ]
 }

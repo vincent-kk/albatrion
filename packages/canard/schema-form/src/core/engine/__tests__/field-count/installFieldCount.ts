@@ -2,8 +2,8 @@
 import { appendFileSync } from 'node:fs';
 import { afterAll, expect, vi } from 'vitest';
 
-import { ARRAY, OBJECT, VIRTUAL } from '../../settle/propagation/constants/occurrenceKinds';
-import { BudgetError } from '../../settle/propagation/utils/errors/BudgetError';
+import { ARRAY, OBJECT, VIRTUAL } from '../../processes/calculate/structures/graph/constants/occurrenceKinds';
+import { BudgetError } from '../../processes/calculate/processes/settle/utils/errors/BudgetError';
 
 const log = process.env.SCHEMA_FORM_FIELD_COUNT_LOG;
 if (!log) throw new Error('SCHEMA_FORM_FIELD_COUNT_LOG must name the log file');
@@ -11,11 +11,11 @@ if (!log) throw new Error('SCHEMA_FORM_FIELD_COUNT_LOG must name the log file');
 const largest = vi.hoisted(() => new Map<string, number>());
 const budgeted = vi.hoisted(() => new Set<string>());
 
-vi.mock('../../settle/propagation/solve/utils/propagate', async (original) => {
-  const actual = await original<typeof import('../../settle/propagation/solve/utils/propagate')>();
+vi.mock('../../processes/calculate/processes/settle/solve/utils/propagate', async (original) => {
+  const actual = await original<typeof import('../../processes/calculate/processes/settle/solve/utils/propagate')>();
   return {
     propagate: (...args: Parameters<typeof actual.propagate>) => {
-      const [form] = args;
+      const [state] = args;
       const test = expect.getState().currentTestName ?? '';
       try {
         return actual.propagate(...args);
@@ -24,9 +24,9 @@ vi.mock('../../settle/propagation/solve/utils/propagate', async (original) => {
         throw error;
       } finally {
         let count = 0;
-        for (let id = 0; id < form.kind.length; id++) {
-          const kind = form.kind[id];
-          if (form.live[id] && ((kind >= OBJECT && kind <= ARRAY) || kind === VIRTUAL))
+        for (let id = 0; id < state.kind.length; id++) {
+          const kind = state.kind[id];
+          if (state.live[id] && ((kind >= OBJECT && kind <= ARRAY) || kind === VIRTUAL))
             count++;
         }
         largest.set(test, Math.max(largest.get(test) ?? 0, count));

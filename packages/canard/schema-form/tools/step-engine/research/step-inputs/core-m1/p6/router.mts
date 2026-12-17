@@ -1,10 +1,10 @@
-// Probe 6 replacement of `settle/entries/index.ts` for the Vitest route (p6/plugin.mts maps the specifier './entries'
-// of settle/index.ts to this file). Each root is routed once, at its first mount (attach), by `unsupportedFeature`:
+// Probe 6 replacement of `processes/calculate/processes/translate/index.ts` for the Vitest route (p6/plugin.mts maps the specifier './entries'
+// of processes/calculate/index.ts to this file). Each root is routed once, at its first mount (attach), by `unsupportedFeature`:
 // null sends the root to the core (p5/entries.mts) for its whole life; a feature name sends it, whole and for its
 // whole life, to the product's own entries (imported under their absolute path, which the plugin leaves alone).
 // A core root never falls back to the product: an operation the core entries do not implement throws a named
 // CoreOperationNotImplemented error. Instrumentation: globalThis.__p6 (read by p6/setup.mts).
-import * as product from '$VERIFY/packages/canard/schema-form/src/core/engine/settle/entries/index.ts';
+import * as product from '$VERIFY/packages/canard/schema-form/src/core/engine/processes/calculate/processes/translate/index.ts';
 import * as core from '../p5/entries.mts';
 import { compileBlueprint } from '../p5/compileBlueprint.mts';
 import { appendFileSync } from 'node:fs';
@@ -101,7 +101,7 @@ function scopes(): Scope[] {
 
 function attach(root: any): Route {
   // Item 0: a root that already holds a settlement state at its first routed call was mounted by a test importing the
-  // product's entries module directly (settle/entries), which the route cannot intercept: it stays on the product.
+  // product's entries module directly (processes/calculate/processes/translate), which the route cannot intercept: it stays on the product.
   const feature = root.runtime.settlementState !== undefined ? 'mountedOutsideRouter' : unsupportedFeature(root);
   const route: Route = { engine: feature === null ? 'core' : 'product', feature };
   routes.set(root, route);

@@ -23,13 +23,16 @@ yarn build             # Build ESM/CJS bundles, verify build flags, generate dec
 yarn build:types       # Type declarations only
 yarn build:hashes      # Regenerate only the docs/agents/** hash manifest
 yarn test              # Vitest tests, every group
-yarn test:behavior     # One test group: behavior, workload, scaling or limits
+yarn test:engine      # Unmarked engine unit tests with expected-failure checking
+yarn test:behavior    # Unmarked files, including Storybook
+yarn test:workload    # Workload files
+yarn test:scaling     # Scaling files
 yarn workspace @canard/schema-form test --run --project render # All React 19 render tests
 yarn lint              # ESLint
 yarn storybook         # Storybook dev (port 6006)
 ```
 
-Test files are grouped by purpose in their file names (`name.workload.test.ts`, `name.scaling.test.ts`, `name.limits.test.ts`; no group word is behavior). Where a new test goes and which group runs when is in the repository's [`TESTPOLICY.md`](../../../TESTPOLICY.md).
+Test files are grouped by purpose in their file names (`name.workload.test.ts`, `name.scaling.test.ts`; no group word is behavior). Where a new test goes and which group runs when is in the repository's [`TESTPOLICY.md`](../../../TESTPOLICY.md).
 
 Coverage requires a provider package such as `@vitest/coverage-v8`, which is not installed.
 
@@ -114,7 +117,7 @@ For control value types and examples, use the [schema reference](https://vincent
 Applies the root `Module Contract Principles` to this package.
 
 - `src/index.ts` is the only public surface (`exports` has `"."` alone) and lists every export by name. Docs, README and agent skills show only names reachable from it. Adding a name is a contract change: enumerate the built `dist/index.d.ts` and compare before merging.
-- Standard fractal shape: the root holds `INTENT.md`, `DETAIL.md`, `index.ts` and at most one implementation file named after the fractal (`components/Form/Form.tsx`). Child fractals sit under a role compartment (`components/Form/components/FormCore/`, `components/FieldProxy/components/FieldInputBridge/`), each with `index.ts`, its documents, and its own `components/`·`utils/` for helpers only it uses. Types live in a `types/` compartment split by concern (`src/core/engine/record/types/`), not in a root `type.ts`. Compartments are organs: no `index.ts` inside them, files are imported directly (`src/constants/bitmask`, not `src/constants`). Inside one organ, entry functions follow their siblings' shape: all files or all directories, never a mix.
+- Standard fractal shape: the root holds `INTENT.md`, `DETAIL.md`, `index.ts` and at most one implementation file named after the fractal (`components/Form/Form.tsx`). Child fractals sit under a role compartment (`components/Form/components/FormCore/`, `components/FieldProxy/components/FieldInputBridge/`), each with `index.ts`, its documents, and its own `components/`·`utils/` for helpers only it uses. Types live in a `types/` compartment split by concern (`src/core/engine/structures/record/types/`), not in a root `type.ts`. Compartments are organs: no `index.ts` inside them, files are imported directly (`src/constants/bitmask`, not `src/constants`). Inside one organ, entry functions follow their siblings' shape: all files or all directories, never a mix.
 - A fractal named after a role (`hooks`, `types`) keeps its files in topic compartments, never in a compartment that repeats the role name (`src/hooks/fieldNode/`·`src/hooks/form/`, `src/types/schema/`·`field/`·`error/`·`rolled/`; never `hooks/hooks/` or `types/types/`). Helpers extracted from a function go into a topic compartment beside their siblings, not into a directory named after the function with its own `utils/` (no `analyze/populateNodeChildren/utils/`). `src/hooks` stays a fractal because it composes `core`, `providers` and `components`; an organ may not import its owner's child fractals (model B1, guarded by `src/__tests__/importModel.test.ts`).
 - Tests live in each fractal's `__tests__/` and import that fractal's internal files directly (`../runtime/FieldNode`, not `..` or `@/schema-form/core`). A test that needs another fractal's internals moves into that fractal; a fixture shared by two fractals sits in the `__tests__/fixtures/` of their lowest common fractal. `src/__tests__/e2e`, `scenarios`, `migration` and `agents-examples` are external consumers and import the root `index.ts`. A parent-level test that must reach a child fractal's internals (for example through `vi.mock`) is declared in the parent's `DETAIL.md` (see `src/core/engine/DETAIL.md`).
 - Benchmarks live inside the nearest fractal's `__benchmarks__/` and import internals directly. `bench/distEngine/` loads built workspace bundles and installed 0.16.x bundles for diagnostic and version comparisons. `bench/` and `stories/` are ignored by filid, so reviewers check those imports by hand. A bench never justifies adding a name to an `index.ts`.

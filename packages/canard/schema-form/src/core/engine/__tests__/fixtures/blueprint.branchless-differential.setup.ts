@@ -1,4 +1,4 @@
-import type { blueprint } from '@/schema-form/core/engine/blueprint';
+import type { blueprint } from '@/schema-form/core/engine/processes/compile';
 
 /** Capability fields exposed by the blueprint contract, writable as the collector writes them. */
 export type Capabilities = {

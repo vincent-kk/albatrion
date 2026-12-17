@@ -2,8 +2,8 @@ import { afterEach, expect, it, vi } from 'vitest';
 
 import { createValidationFrameClock } from '@/schema-form/__tests__/helpers/createValidationFrameClock';
 
-import { disposeFieldNodeTree } from '../settle';
-import { FieldNodeState, ValidationMode } from '../types/state';
+import { disposeFieldNodeTree } from '../processes/calculate';
+import { FieldNodeState, ValidationMode } from '../foundations/types/state';
 import {
   dispatchBatch,
   dispatchClearSubtreeState,
@@ -13,7 +13,7 @@ import {
   dispatchValidate,
   dispatchVisitSubtree,
   subscribeFieldNode,
-} from '../write';
+} from '../processes/dispatch';
 import { createDispatchTree } from './fixtures/createDispatchTree';
 
 afterEach(() => {

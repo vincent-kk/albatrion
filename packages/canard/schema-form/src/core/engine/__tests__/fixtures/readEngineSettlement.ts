@@ -1,15 +1,15 @@
 import type { FieldNode } from '@/schema-form/core/surface';
 
-import type { FormEngine } from '../../settle/types/engineContract/formEngine';
-import { observeEngineOperations } from '../../settle/__tests__/fixtures/engineObservers';
-import { listLiveReadings } from '../../settle/__tests__/fixtures/listLiveReadings';
+import type { Calculator } from '../../processes/calculate/structures/contract/types/calculator';
+import { observeEngineOperations } from '../../processes/calculate/__tests__/fixtures/engineObservers';
+import { listLiveReadings } from '../../processes/calculate/__tests__/fixtures/listLiveReadings';
 import type { TestFieldNode } from '../../../__tests__/fixtures/testFieldNode';
 import { isTestFieldNode } from '../../../__tests__/fixtures/testFieldNode';
-import { readBoundEngine } from '../../settle/utils/binding/readBoundEngine';
+import { readBoundEngine } from '../../processes/calculate/structures/binding/utils/readBoundEngine';
 
 /** Captures the last successful reading map separately from diagnostic publication. */
-const checkpoints = new WeakMap<FormEngine, ReturnType<typeof readFields>>();
-const diagnostics = new WeakSet<FormEngine>();
+const checkpoints = new WeakMap<Calculator, ReturnType<typeof readFields>>();
+const diagnostics = new WeakSet<Calculator>();
 
 observeEngineOperations((engine) => (outcome) => {
   if (outcome.kind !== 'settled' || outcome.boundary === 'none') return;
@@ -42,7 +42,7 @@ export function readEngineSettlement(root: FieldNode) {
 }
 
 /** Index published reads by native lifetime. */
-function readFields(engine: FormEngine): ReadonlyMap<unknown, unknown> {
+function readFields(engine: Calculator): ReadonlyMap<unknown, unknown> {
   return new Map(listLiveReadings(engine).map(({ ref, path, reading }) => [
     ref,
     {

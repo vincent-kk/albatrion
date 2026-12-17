@@ -1,1 +1,0 @@
-export { objectBehavior } from './objectBehavior';

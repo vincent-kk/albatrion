@@ -1,10 +1,10 @@
-import { getItemEntries } from '../../../blueprint';
+import { getItemEntries } from '../../../structures/blueprint';
 import type {
   Blueprint,
   BlueprintGate,
   BlueprintNode,
   PropertyDeclaration,
-} from '../../../blueprint';
+} from '../../../structures/blueprint';
 import { append } from '../append';
 import { comparePosition } from '../comparePosition';
 import { isRecord } from '../isRecord';
@@ -68,7 +68,7 @@ export function readBlueprintDeclarations(
     const current = candidates
       .flatMap(({ declarations }) => [...declarations])
       .sort(
-        (a, b) => comparePosition([...a.order], [...b.order]) || a.id - b.id,
+        (left, right) => comparePosition([...left.order], [...right.order]) || left.id - right.id,
       );
     observations.set(
       target,
@@ -99,9 +99,9 @@ export function readBlueprintDeclarations(
         })),
       ]
         .sort(
-          (a, b) =>
-            comparePosition([...a.order], [...b.order]) ||
-            a.collectionOrder - b.collectionOrder,
+          (left, right) =>
+            comparePosition([...left.order], [...right.order]) ||
+            left.collectionOrder - right.collectionOrder,
         )
         .map(({ observation }) => observation),
     );

@@ -537,8 +537,8 @@ export class FieldNode implements FieldNodeRecord<FieldNode> {
     return dispatchRequest<FieldNode>(this, kind);
   }
   /** Group synchronous writes in one outer delivery boundary. */
-  batch(fn: Fn) {
-    return dispatchBatch<FieldNode>(this, fn);
+  batch(callback: Fn) {
+    return dispatchBatch<FieldNode>(this, callback);
   }
 
   /** Per-tree services and settlement records. */

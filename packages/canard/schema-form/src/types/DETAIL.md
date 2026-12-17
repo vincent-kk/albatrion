@@ -48,7 +48,7 @@ misfit은 현재 허용 종류·nullable에 맞는지의 신호이며 검증 성
 
 ### schema-inference — 추론과 작성 경계
 
-객체 스키마만 controls.discriminator를 허용하고 virtual·다른 종류·추론된 여러 종류의 입력 스키마에는 허용하지 않습니다. 판별자 없는 넓은 type 배열과 형 없는 fragment 자식 controls는 계속 작성할 수 있습니다. union 없는 객체의 판별자를 런타임이 어떻게 경고하는지는 [buildNodes](../core/engine/blueprint/buildNodes/DETAIL.md)가 소유하며 타입 제한으로 대신하지 않습니다. inactiveValue는 동기 resolver 또는 리터럴이며 식 제어 키로 취급하지 않습니다.
+객체 스키마만 controls.discriminator를 허용하고 virtual·다른 종류·추론된 여러 종류의 입력 스키마에는 허용하지 않습니다. 판별자 없는 넓은 type 배열과 형 없는 fragment 자식 controls는 계속 작성할 수 있습니다. union 없는 객체의 판별자를 런타임이 어떻게 경고하는지는 [buildNodes](../core/engine/processes/compile/buildNodes/DETAIL.md)가 소유하며 타입 제한으로 대신하지 않습니다. inactiveValue는 동기 resolver 또는 리터럴이며 식 제어 키로 취급하지 않습니다.
 
 명시적 type의 InferValueType은 readonly type tuple을 NormalizeType으로 정규화해 기반 패키지에 위임합니다. type이 없을 때 인라인 동종 object·array 분기와 단일 종류 const·enum만 정적으로 좁히며 참조·게이트·복합 연언을 실행한 것처럼 추측하지 않습니다. 넓어진 스키마는 느슨한 fallback을 유지하므로 정확한 값 형이 필요한 소비자는 명시적 제네릭을 사용합니다.
 

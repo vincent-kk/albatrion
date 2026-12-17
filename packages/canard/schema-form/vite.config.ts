@@ -17,7 +17,7 @@ const resolvePackage = createRequire(import.meta.url).resolve;
  * largest field count of each test file and test (see the file's head).
  */
 const SETTLEMENT_OBSERVER_SETUP =
-  'src/core/engine/settle/__tests__/fixtures/engineObservers.ts';
+  'src/core/engine/processes/calculate/__tests__/fixtures/engineObservers.ts';
 
 const FIELD_COUNT_SETUP =
   'src/core/engine/__tests__/field-count/installFieldCount.ts';
@@ -52,6 +52,7 @@ export default defineConfig({
   },
   test: {
     globals: true,
+    setupFiles: ['./vitest.groupTimeout.setup.ts'],
     projects: [
       {
         extends: true,
@@ -157,7 +158,7 @@ export default defineConfig({
           environment: 'jsdom',
           ...selectTestGroup(TEST_GROUP, {
             include: [
-              'src/core/engine/blueprint/**/__tests__/*.owned-inline*.test.{ts,tsx}',
+              'src/core/engine/processes/compile/**/__tests__/*.owned-inline*.test.{ts,tsx}',
               ...bundleTests,
             ],
           }),

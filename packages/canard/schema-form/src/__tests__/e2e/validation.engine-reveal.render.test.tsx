@@ -71,90 +71,90 @@ const fixture = async () => {
   };
 };
 it('IR-6 Y1 a standalone ErrorVisibility reveal followed by a same-task value write holds the old verdict', async () => {
-  const f = await fixture();
-  act(f.revealState);
-  expect(f.view.getByTestId('error').textContent).toBe('');
-  act(() => f.ref.current!.setValue('valid'));
-  expect(f.view.getByTestId('error').textContent).toBe('');
+  const mountedFixture = await fixture();
+  act(mountedFixture.revealState);
+  expect(mountedFixture.view.getByTestId('error').textContent).toBe('');
+  act(() => mountedFixture.ref.current!.setValue('valid'));
+  expect(mountedFixture.view.getByTestId('error').textContent).toBe('');
   await act(async () => {
-    f.clock.frame();
-    await f.clock.task();
+    mountedFixture.clock.frame();
+    await mountedFixture.clock.task();
   });
-  expect(f.view.getByTestId('error').textContent).toBe('');
+  expect(mountedFixture.view.getByTestId('error').textContent).toBe('');
 });
 it('IR-6 Y1 handle errorVisibility followed by a same-task value write holds through its policy baseline', async () => {
-  const f = await fixture();
-  act(f.revealPolicy);
-  expect(f.view.getByTestId('error').textContent).toBe('');
-  act(() => f.ref.current!.setValue('valid'));
-  expect(f.view.getByTestId('error').textContent).toBe('');
+  const mountedFixture = await fixture();
+  act(mountedFixture.revealPolicy);
+  expect(mountedFixture.view.getByTestId('error').textContent).toBe('');
+  act(() => mountedFixture.ref.current!.setValue('valid'));
+  expect(mountedFixture.view.getByTestId('error').textContent).toBe('');
   await act(async () => {
-    f.clock.frame();
-    await f.clock.task();
+    mountedFixture.clock.frame();
+    await mountedFixture.clock.task();
   });
 });
 it('IR-6 Y1 a state reveal in another task before the same paint still holds a subsequent write', async () => {
-  const f = await fixture();
-  act(f.revealState);
-  await f.clock.task();
-  act(() => f.ref.current!.setValue('valid'));
-  expect(f.view.getByTestId('error').textContent).toBe('');
+  const mountedFixture = await fixture();
+  act(mountedFixture.revealState);
+  await mountedFixture.clock.task();
+  act(() => mountedFixture.ref.current!.setValue('valid'));
+  expect(mountedFixture.view.getByTestId('error').textContent).toBe('');
   await act(async () => {
-    f.clock.frame();
-    await f.clock.task();
+    mountedFixture.clock.frame();
+    await mountedFixture.clock.task();
   });
 });
 it('IR-6 Y1 a policy reveal in another task before the same paint still holds a subsequent write', async () => {
-  const f = await fixture();
-  act(f.revealPolicy);
-  await f.clock.task();
-  act(() => f.ref.current!.setValue('valid'));
-  expect(f.view.getByTestId('error').textContent).toBe('');
+  const mountedFixture = await fixture();
+  act(mountedFixture.revealPolicy);
+  await mountedFixture.clock.task();
+  act(() => mountedFixture.ref.current!.setValue('valid'));
+  expect(mountedFixture.view.getByTestId('error').textContent).toBe('');
   await act(async () => {
-    f.clock.frame();
-    await f.clock.task();
+    mountedFixture.clock.frame();
+    await mountedFixture.clock.task();
   });
 });
 it('IR-6 Y1 a painted state reveal keeps its eligible error through the next value verdict', async () => {
-  const f = await fixture();
-  act(f.revealState);
+  const mountedFixture = await fixture();
+  act(mountedFixture.revealState);
   await act(async () => {
-    f.clock.frame();
-    await f.clock.task();
+    mountedFixture.clock.frame();
+    await mountedFixture.clock.task();
   });
-  act(() => f.ref.current!.setValue('valid'));
-  expect(f.view.getByTestId('error').textContent).toBe('old error');
+  act(() => mountedFixture.ref.current!.setValue('valid'));
+  expect(mountedFixture.view.getByTestId('error').textContent).toBe('old error');
   await act(async () => {
-    f.clock.frame();
-    expect(f.view.getByTestId('error').textContent).toBe('old error');
-    await f.clock.task();
+    mountedFixture.clock.frame();
+    expect(mountedFixture.view.getByTestId('error').textContent).toBe('old error');
+    await mountedFixture.clock.task();
   });
-  expect(f.view.getByTestId('error').textContent).toBe('');
+  expect(mountedFixture.view.getByTestId('error').textContent).toBe('');
 });
 it('IR-6 Y1 a painted policy reveal keeps its eligible error through the next value verdict', async () => {
-  const f = await fixture();
-  act(f.revealPolicy);
+  const mountedFixture = await fixture();
+  act(mountedFixture.revealPolicy);
   await act(async () => {
-    f.clock.frame();
-    await f.clock.task();
+    mountedFixture.clock.frame();
+    await mountedFixture.clock.task();
   });
-  act(() => f.ref.current!.setValue('valid'));
-  expect(f.view.getByTestId('error').textContent).toBe('old error');
+  act(() => mountedFixture.ref.current!.setValue('valid'));
+  expect(mountedFixture.view.getByTestId('error').textContent).toBe('old error');
   await act(async () => {
-    f.clock.frame();
-    await f.clock.task();
+    mountedFixture.clock.frame();
+    await mountedFixture.clock.task();
   });
 });
 it('IR-6 H a reveal recorded inside rAF stays held through the following pending write', async () => {
-  const f = await fixture();
-  requestAnimationFrame(() => f.revealState());
-  act(() => f.clock.frame());
-  expect(f.view.getByTestId('error').textContent).toBe('');
-  act(() => f.ref.current!.setValue('valid'));
-  expect(f.view.getByTestId('error').textContent).toBe('');
+  const mountedFixture = await fixture();
+  requestAnimationFrame(() => mountedFixture.revealState());
+  act(() => mountedFixture.clock.frame());
+  expect(mountedFixture.view.getByTestId('error').textContent).toBe('');
+  act(() => mountedFixture.ref.current!.setValue('valid'));
+  expect(mountedFixture.view.getByTestId('error').textContent).toBe('');
   await act(async () => {
-    f.clock.frame();
-    await f.clock.task();
+    mountedFixture.clock.frame();
+    await mountedFixture.clock.task();
   });
 });
 it('IR-6 Y3 the parent own entry cannot reveal a child aggregate until its current verdict', async () => {
@@ -233,19 +233,19 @@ it('IR-6 Y1 a second React display uses an already eligible baseline during pend
 });
 
 it('IR-6 Y1 a retained handle records the current painted errorVisibility policy', async () => {
-  const f = await fixture();
-  const retained = f.ref.current!;
+  const mountedFixture = await fixture();
+  const retained = mountedFixture.ref.current!;
   act(() => retained.revealErrors());
   await act(async () => {
-    f.clock.frame();
-    await f.clock.task();
+    mountedFixture.clock.frame();
+    await mountedFixture.clock.task();
   });
   act(() => retained.revealErrors());
   act(() => retained.setValue('valid'));
-  expect(f.view.getByTestId('error').textContent).toBe('old error');
+  expect(mountedFixture.view.getByTestId('error').textContent).toBe('old error');
   await act(async () => {
-    f.clock.frame();
-    await f.clock.task();
+    mountedFixture.clock.frame();
+    await mountedFixture.clock.task();
   });
 });
 it('IR-6 Y1 StrictMode keeps an eligible verdict through replay and the next pending frame', async () => {

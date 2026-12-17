@@ -1,8 +1,10 @@
 import { packageRoot } from '../paths.mjs';
 import { strict as assert } from 'node:assert';
 
-import { describeBlueprint } from '../../../src/core/engine/settle/blueprintInput/index.ts';
-import { createPropagationEngine } from '../../../src/core/engine/settle/propagation/index.ts';
+import { buildGraphInput } from '../../../src/core/engine/processes/calculate/processes/prepare/utils/buildGraphInput.ts';
+import {
+  createCalculator,
+} from '../../../src/core/engine/processes/calculate/processes/prepare/utils/createCalculator';
 
 const surface = packageRoot + '/src/core/surface/utils/binding';
 const { buildFieldNodeTree } = await import(surface + '/buildFieldNodeTree.ts');
@@ -16,7 +18,7 @@ function open(jsonSchema, initial) {
   const root = buildFieldNodeTree({ jsonSchema, validationMode: 0 });
 
   assert.ok(root.runtime.settlementState, 'prepared native engine');
-  const engine = createPropagationEngine(describeBlueprint(root.runtime.blueprint), { initialData: undefined, context: {} });
+  const engine = createCalculator(buildGraphInput(root.runtime.blueprint), { initialData: undefined, context: {} });
   assert.ok(!('unsupported' in engine));
   engine.operate({ kind: 'load', scope: 'mount', value: initial }, services);
   return engine;

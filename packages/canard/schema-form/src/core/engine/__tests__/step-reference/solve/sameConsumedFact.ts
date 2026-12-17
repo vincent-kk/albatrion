@@ -19,13 +19,13 @@ export function sameConsumedFact(left: unknown, right: unknown): boolean {
     !(isRecord(right) || isArray(right))
   )
     return false;
-  const a = Object.entries(left);
-  const b = Object.entries(right);
+  const leftValue = Object.entries(left);
+  const rightValue = Object.entries(right);
   return (
-    a.length === b.length &&
-    a.every(
+    leftValue.length === rightValue.length &&
+    leftValue.every(
       ([key, value], index) =>
-        key === b[index][0] && sameConsumedFact(value, b[index][1]),
+        key === rightValue[index][0] && sameConsumedFact(value, rightValue[index][1]),
     )
   );
 }

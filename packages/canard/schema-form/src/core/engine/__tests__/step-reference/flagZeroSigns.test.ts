@@ -4,7 +4,7 @@ import { step } from './step';
 import type { FormContext, Operation, Result, Schema, State } from './types';
 
 /** Context of every scene: `neg` holds when the object's `k` is a negative zero or below zero. */
-const CONTEXT: FormContext = { neg: (o: { k: number }) => 1 / o.k < 0 };
+const CONTEXT: FormContext = { neg: (value: { k: number }) => 1 / value.k < 0 };
 
 /** One scene: a derived zero whose sign a flag reads, and the gate on the same expression where present. */
 interface ZeroSignScene {

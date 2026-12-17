@@ -12,8 +12,8 @@ import { spySettlement } from '../../../../differential-probe/engine/spySettleme
 import { observeBoundaryExit } from '../../../../fixtures/observeBoundaryExit';
 import { readEngineSettlement } from '../../../../fixtures/readEngineSettlement';
 import { readUnreportedExit } from '../../../../fixtures/readUnreportedExit';
-import type { publishOperationOutcome } from '../../../../../settle/publish/utils/outcome/publishOperationOutcome';
-import { listLiveReadings } from '../../../../../settle/__tests__/fixtures/listLiveReadings';
+import type { reflectOutcome } from '../../../../../processes/calculate/processes/reflect/utils/outcome/reflectOutcome';
+import { listLiveReadings } from '../../../../../processes/calculate/__tests__/fixtures/listLiveReadings';
 import { compareHandlerCounts } from './compareHandlerCounts';
 import { compareStrategyObservations } from './compareStrategyObservations';
 import { isStrategyBatch } from './isStrategyBatch';
@@ -32,18 +32,18 @@ import type {
 } from './types';
 
 /** The publishing function's inputs needed by the transparent test wrapper. */
-type Publish = typeof publishOperationOutcome;
+type Publish = typeof reflectOutcome;
 
 /** Active history capture for the hoisted publication mock. */
 const capture = vi.hoisted(
   (): { outcomes?: PublishedInteractionOutcome[] } => ({}),
 );
 
-vi.mock('../../../../../settle/publish', async (importOriginal) => {
-  const actual = await importOriginal<{ publishOperationOutcome: Publish }>();
+vi.mock('../../../../../processes/calculate/processes/reflect', async (importOriginal) => {
+  const actual = await importOriginal<{ reflectOutcome: Publish }>();
   return {
     ...actual,
-    publishOperationOutcome: (...args: Parameters<Publish>) => {
+    reflectOutcome: (...args: Parameters<Publish>) => {
       const [, engine, , outcome] = args;
       if (outcome.kind === 'settled' && capture.outcomes)
         capture.outcomes.push({
@@ -55,7 +55,7 @@ vi.mock('../../../../../settle/publish', async (importOriginal) => {
             ])),
           },
         });
-      return actual.publishOperationOutcome(...args);
+      return actual.reflectOutcome(...args);
     },
   };
 });

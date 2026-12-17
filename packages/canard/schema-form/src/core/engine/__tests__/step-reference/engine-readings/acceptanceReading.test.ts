@@ -3,7 +3,7 @@ import { expect, it } from 'vitest';
 import { startSceneRun } from '@/schema-form/core/__tests__/boundary-scenes/fixtures/utils/startSceneRun';
 import type { FieldNode } from '@/schema-form/core/surface';
 
-import type { AuthoredSchema } from '../../../types/jsonSchema';
+import type { AuthoredSchema } from '../../../foundations/types/jsonSchema';
 import { step } from '../step';
 import type { Result, Write } from '../types';
 

@@ -2,9 +2,9 @@ import { expect, it, vi } from 'vitest';
 
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
 
-import { FieldNodeEventType } from '../record';
-import { ValidationMode } from '../types/state';
-import { FieldNodeWriteKind, WriteOption } from '../types/value';
+import { FieldNodeEventType } from '../structures/record';
+import { ValidationMode } from '../foundations/types/state';
+import { FieldNodeWriteKind, WriteOption } from '../foundations/types/value';
 
 it('keeps caller delivery provenance when a rule updates a covered inactive slot', () => {
   const root = nodeFromJSONSchema({

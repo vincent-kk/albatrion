@@ -7,9 +7,9 @@ import {
   settleFieldNodeMount as loadFieldNodeAtMount,
   settleFieldNodeFormReset as resetFieldNodeForm,
   settleFieldNodeSubtreeReset as resetFieldNodeSubtree,
-} from '../settle';
-import { WriteOption } from '../types/value';
-import { getCommittedDeclarationKey } from '../utils/controls/getCommittedDeclarationKey';
+} from '../processes/calculate';
+import { WriteOption } from '../foundations/types/value';
+import { getCommittedDeclarationKey } from '../foundations/utils/controls/getCommittedDeclarationKey';
 import { createPlainNode } from './fixtures/createPlainNode';
 import { createTestTree } from './fixtures/createTestTree';
 

@@ -3,6 +3,10 @@ import type { Nullable } from '@aileron/declare';
 import { observeFieldNodeReports } from '@/schema-form/core';
 import type { FormErrorRecord } from '@/schema-form/errors';
 import { FormErrorCode } from '@/schema-form/errors';
+import {
+  FORM_ERROR_LEVEL_ERROR,
+  FORM_ERROR_LEVEL_WARNING,
+} from '@/schema-form/constants/formError';
 
 import type { FormErrorService } from '../type';
 import { isReportedFailureBundle } from './isReportedFailureBundle';
@@ -47,7 +51,7 @@ export const createFormErrorService = (): FormErrorService => {
       if (record.error && typeof record.error === 'object') {
         seen.add(record.error);
       }
-      if (record.level === 'warning') {
+      if (record.level === FORM_ERROR_LEVEL_WARNING) {
         const key = JSON.stringify([
           record.code,
           record.path,
@@ -98,7 +102,7 @@ export const createFormErrorService = (): FormErrorService => {
         )
           return;
         record = {
-          level: 'error',
+          level: FORM_ERROR_LEVEL_ERROR,
           code:
             componentStack !== undefined
               ? FormErrorCode.RenderFailed
@@ -112,7 +116,7 @@ export const createFormErrorService = (): FormErrorService => {
         };
       } catch {
         record = {
-          level: 'error',
+          level: FORM_ERROR_LEVEL_ERROR,
           code: FormErrorCode.RenderFailed,
           message: 'Unable to inspect captured failure',
           error,

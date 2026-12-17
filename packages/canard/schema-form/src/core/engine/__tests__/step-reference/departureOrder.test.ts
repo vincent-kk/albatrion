@@ -57,7 +57,7 @@ it('allocates entering array items and their children before the following array
   const result = step(schema, initial.state, { path: '/on', value: true });
   const entrants = [...result.readings]
     .filter(([path]) => /^\/[za]\/\d/.test(path))
-    .sort(([, a], [, b]) => a.instance - b.instance)
+    .sort(([, left], [, right]) => left.instance - right.instance)
     .map(([path]) => path);
   expect(entrants).toEqual([
     '/z/0',

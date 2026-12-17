@@ -48,7 +48,7 @@ React는 숨김과 실제 unmount를 같은 cleanup으로 표현하므로 루트
 
 최초 mount·reset·rebuild·검증기 교체는 표시 정책과 무관하게 다음 프레임 뒤 공통 슬롯을 사용합니다. None은 컴파일하지 않고 OnRequest-only는 컴파일만 하며 OnChange는 로드 이후 대체 요청이 없을 때 현재 snapshot을 판정합니다. 앞선 자동 요청·명시 root.validate는 슬롯 판정을 대체하고 하위 validate는 대체하지 않습니다. ErrorVisibility.Always도 최초 inline 판정을 만들지 않습니다. if 게이트의 동기 컴파일과 명시 validate·submit은 이 미룸과 별개입니다. 첫 결과 전 빈 목록을 성공으로 단정하지 않습니다.
 
-adoption은 컴파일하지 않으므로 자동 compile 실패가 새 트리를 되돌리거나 reset·rebuild를 던지게 하지 않습니다. 자동 실패는 validate origin과 host에 한 번씩 보고하고 명시 호출은 거부를 유지합니다. 결과·요청 snapshot과 release 의미는 [validation](../../core/engine/validation/DETAIL.md)이 소유합니다.
+adoption은 컴파일하지 않으므로 자동 compile 실패가 새 트리를 되돌리거나 reset·rebuild를 던지게 하지 않습니다. 자동 실패는 validate origin과 host에 한 번씩 보고하고 명시 호출은 거부를 유지합니다. 결과·요청 snapshot과 release 의미는 [validation](../../core/engine/processes/validate/DETAIL.md)이 소유합니다.
 
 ### root-live-settings — 실행 설정 수명
 
@@ -74,7 +74,7 @@ onValidate는 같은 참조와 연속 빈 목록을 중복 보고하지 않습�
 
 WRITE-046·WRITE-086. 살아 있는 노드 판정은 호출 시점 binding으로 하되 첫 준비 전에는 Context 루트를 사용하여 자식 layout 입력을 허용합니다. 교체된 노드의 늦은 입력은 거부합니다. 숨김·unmount는 준비된 load의 콜백·슬롯을 취소하지 않으며 옛 load의 은퇴와 구분합니다. 자동 검증 실패에서도 교체 트리를 유지하고 기록·host 보고를 중복하지 않습니다.
 
-ERROR-196의 참조 차이 경고는 adoption을 소유한 [write](../../core/engine/write/DETAIL.md)가 판정합니다. 이 Provider는 오류 보고를 위해 별도 스키마 전수 비교를 추가하지 않습니다.
+ERROR-196의 참조 차이 경고는 adoption을 소유한 [write](../../core/engine/processes/dispatch/DETAIL.md)가 판정합니다. 이 Provider는 오류 보고를 위해 별도 스키마 전수 비교를 추가하지 않습니다.
 
 ## Last Updated
 

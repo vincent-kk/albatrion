@@ -1,4 +1,9 @@
 import type { ValidationIssue } from '@/schema-form/types';
+import {
+  CLOSE_BRACE,
+  EMPTY_STRING,
+  OPEN_BRACE,
+} from '@/schema-form/constants/textDelimiters';
 
 export const replacePattern = (
   errorMessage: string,
@@ -8,9 +13,9 @@ export const replacePattern = (
   let message = errorMessage;
   if (details && typeof details === 'object') {
     const keys = Object.keys(details);
-    for (let i = 0, k = keys[0], l = keys.length; i < l; i++, k = keys[i])
-      message = message.replace('{' + k + '}', () => '' + details[k]);
+    for (let index = 0, innerIndex = keys[0], nextIndex = keys.length; index < nextIndex; index++, innerIndex = keys[index])
+      message = message.replace(OPEN_BRACE + innerIndex + CLOSE_BRACE, () => EMPTY_STRING + details[innerIndex]);
   }
-  message = message.replace('{value}', () => '' + value);
+  message = message.replace('{value}', () => EMPTY_STRING + value);
   return message;
 };

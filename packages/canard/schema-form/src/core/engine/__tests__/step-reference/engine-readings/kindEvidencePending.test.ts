@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 
 import { FormErrorCode } from '@/schema-form/errors';
 
-import { blueprint } from '../../../blueprint';
+import { blueprint } from '../../../processes/compile';
 import { compileSchema } from '../compileSchema';
 import { readConstruction } from './fixtures/readConstruction';
 

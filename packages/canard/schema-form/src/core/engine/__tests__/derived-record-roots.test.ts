@@ -7,7 +7,7 @@ import owners from './fixtures/derivedMemoOwners.json';
 
 it('reduces the 32 inventoried module-derived WeakMap roots to two stores', () => {
   const roots: string[] = [];
-  for (const relative of [...owners, 'utils/cache/derivedRecords.ts']) {
+  for (const relative of [...owners, 'foundations/utils/cache/derivedRecords.ts']) {
     const path = fileURLToPath(new URL('../' + relative, import.meta.url));
     if (!existsSync(path)) continue;
     const source = ts.createSourceFile(
@@ -41,7 +41,7 @@ it('reduces the 32 inventoried module-derived WeakMap roots to two stores', () =
     }
   }
   expect(roots).toEqual([
-    'utils/cache/derivedRecords.ts:blueprintRecords',
-    'utils/cache/derivedRecords.ts:hostRecords',
+    'foundations/utils/cache/derivedRecords.ts:blueprintRecords',
+    'foundations/utils/cache/derivedRecords.ts:hostRecords',
   ]);
 });

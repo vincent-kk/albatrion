@@ -13,7 +13,7 @@ const coverage = new Session();
 coverage.connect();
 await coverage.post('Profiler.enable');
 await coverage.post('Profiler.startPreciseCoverage', { callCount: true, detailed: false });
-const settle = new URL('../settle/', import.meta.url).href;
+const settle = new URL('../../../src/core/engine/processes/calculate/', import.meta.url).href;
 
 for (const width of widths) {
   let fired = 0;
@@ -36,7 +36,7 @@ for (const width of widths) {
   await coverage.post('Profiler.takePreciseCoverage');
   input.setValue(10);
   const { result } = await coverage.post('Profiler.takePreciseCoverage');
-  counts.push(result.filter(({ url }) => url.startsWith(settle) || url.includes('/src/core/engine/settle/publish/') || !url)
+  counts.push(result.filter(({ url }) => url.startsWith(settle) || !url)
     .flatMap(({ functions }) => functions).reduce((sum, fn) => sum + fn.ranges[0].count, 0));
   callbacks.push(fired);
   assert.equal(fired, 1);

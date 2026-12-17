@@ -2,11 +2,12 @@ import { readRetiredObservation } from '@/schema-form/core/__tests__/fixtures/re
 
 import { expect, it } from 'vitest';
 
-import { blueprint, getFeatureNodeIndex } from '../blueprint';
+import { blueprint } from '../processes/compile';
+import { getFeatureNodeIndex } from '../structures/blueprint';
 import {
   getBlueprintDerived,
   getHostDerived,
-} from '../utils/cache/derivedRecords';
+} from '../foundations/utils/cache/derivedRecords';
 
 it('keeps compiler creation facts outside enumerable blueprint observables', () => {
   const analysis = blueprint({

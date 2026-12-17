@@ -197,7 +197,7 @@ export function inject(
   }
   return {
     writes: emissions
-      .sort((a, b) => compareAuthored(a, b) || a.index - b.index)
+      .sort((left, right) => compareAuthored(left, right) || left.index - right.index)
       .map(({ write }) => write),
   };
 }

@@ -1,7 +1,7 @@
 import { clone } from '@winglet/common-utils/object';
 
 import { createTestValidator } from '@/schema-form/core/__tests__/fixtures/createTestValidator';
-import { blueprint } from '@/schema-form/core/engine/blueprint';
+import { blueprint } from '@/schema-form/core/engine/processes/compile';
 import {
   FieldNodeEventType,
   fieldNodeFactory,

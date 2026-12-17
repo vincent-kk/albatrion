@@ -5,7 +5,7 @@ import { FormWarningCode } from '@/schema-form/errors';
 
 import { SetValueOption, reloadFieldNodeForm } from '../../../../surface';
 import type { FieldNode } from '../../../../surface';
-import type { AuthoredSchema } from '../../../types/jsonSchema';
+import type { AuthoredSchema } from '../../../foundations/types/jsonSchema';
 import { step } from '../step';
 import type { Result, Settlement } from '../types';
 

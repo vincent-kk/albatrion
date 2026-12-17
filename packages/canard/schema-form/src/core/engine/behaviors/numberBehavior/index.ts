@@ -1,1 +1,0 @@
-export { numberBehavior } from './numberBehavior';

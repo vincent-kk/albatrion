@@ -77,7 +77,7 @@ describe('equals contract', () => {
       expect(equals({}, new Date())).toBe(false);
     });
 
-    it('should keep comparing values it has no built-in rule for by structure', () => {
+    it('compares typed-array values and treats unsupported tags by reference', () => {
       expect(equals(new Uint8Array([1, 2, 3]), new Uint8Array([1, 2, 3]))).toBe(
         true,
       );
@@ -87,11 +87,11 @@ describe('equals contract', () => {
 
       const tagged = { [Symbol.toStringTag]: 'X', a: 1 };
       const twin = { [Symbol.toStringTag]: 'X', a: 1 };
-      expect(equals(tagged, twin)).toBe(true);
+      expect(equals(tagged, twin)).toBe(false);
       expect(equals(tagged, { [Symbol.toStringTag]: 'X', a: 2 })).toBe(false);
     });
 
-    it('should keep comparing class instances structurally', () => {
+    it('compares class instances by reference', () => {
       class Point {
         constructor(
           public x: number,
@@ -99,7 +99,7 @@ describe('equals contract', () => {
         ) {}
       }
 
-      expect(equals(new Point(1, 2), new Point(1, 2))).toBe(true);
+      expect(equals(new Point(1, 2), new Point(1, 2))).toBe(false);
       expect(equals(new Point(1, 2), new Point(1, 3))).toBe(false);
     });
   });

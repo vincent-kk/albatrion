@@ -14,7 +14,7 @@ const coverage = new Session();
 coverage.connect();
 await coverage.post('Profiler.enable');
 await coverage.post('Profiler.startPreciseCoverage', { callCount: true, detailed: false });
-const settle = new URL('../settle/', import.meta.url).href;
+const settle = new URL('../../../src/core/engine/processes/calculate/', import.meta.url).href;
 for (const flips of [4, 64]) {
   const row = [];
   for (const width of widths) {
@@ -32,7 +32,7 @@ for (const flips of [4, 64]) {
     await coverage.post('Profiler.takePreciseCoverage');
     setContext(root, { enabled: false });
     const { result } = await coverage.post('Profiler.takePreciseCoverage');
-    row.push(result.filter(({ url }) => url.startsWith(settle) || url.includes('/src/core/engine/settle/publish/') || !url)
+    row.push(result.filter(({ url }) => url.startsWith(settle) || !url)
       .flatMap(({ functions }) => functions).reduce((sum, fn) => sum + fn.ranges[0].count, 0));
     assert.equal(root.children.length, width - flips);
     assert.equal(root.inactiveValues.length, flips);

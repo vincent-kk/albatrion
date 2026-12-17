@@ -1,19 +1,19 @@
 import { afterEach, expect, it, vi } from 'vitest';
 
-import type { BlueprintSchema } from '../blueprint';
-import * as records from '../record';
-import type { FieldNodeDelivery } from '../record';
+import type { BlueprintSchema } from '../structures/blueprint';
+import * as records from '../structures/record';
+import type { FieldNodeDelivery } from '../structures/record';
 import {
   dispatchMount,
   dispatchSetValue,
   readFieldNodeRevision,
   subscribeFieldNode,
-} from '../write';
+} from '../processes/dispatch';
 import { createDispatchTree } from './fixtures/createDispatchTree';
 
 const counts = vi.hoisted(() => ({ constructors: 0 }));
-vi.mock('../record', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../record')>();
+vi.mock('../structures/record', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../structures/record')>();
   return {
     ...actual,
     FieldNodeRevisionLedger: class extends actual.FieldNodeRevisionLedger {
@@ -152,9 +152,9 @@ it('retains an existing pending previous instead of entering bit-only mode', () 
 it('omits unobserved mount envelopes for 3 children without losing revisions', () => {
   const properties: Record<string, BlueprintSchema> = {};
   const input: Record<string, number> = {};
-  for (let i = 0; i < 3; i++) {
-    properties['k' + i] = { type: 'number' };
-    input['k' + i] = i;
+  for (let index = 0; index < 3; index++) {
+    properties['k' + index] = { type: 'number' };
+    input['k' + index] = index;
   }
   const { root } = createDispatchTree({ type: 'object', properties });
   const marks = vi.spyOn(records, 'markFieldNodeEvent');

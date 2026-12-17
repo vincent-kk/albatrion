@@ -10,8 +10,8 @@ import { FormWarningCode } from '@/schema-form/errors';
 import { isRenderTerminal } from '@/schema-form/helpers/schemaIdentity';
 import type { FieldInputProps, JSONSchema } from '@/schema-form/types';
 
-import { FieldNodeEventType } from '../../../record';
-import { FieldNodeState, ValidationMode } from '../../../types/state';
+import { FieldNodeEventType } from '../../../structures/record';
+import { FieldNodeState, ValidationMode } from '../../../foundations/types/state';
 import { step } from '../step';
 import { createStrategyRenderJudge } from './fixtures/strategy/createStrategyRenderJudge';
 import { expectStrategyRenderConstruction } from './fixtures/strategy/expectStrategyRenderConstruction';

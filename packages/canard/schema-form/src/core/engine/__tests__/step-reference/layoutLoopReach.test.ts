@@ -143,7 +143,7 @@ it('charges only the reached ring again when discovery binds a reader', () => {
     );
     const members = [
       '/c',
-      ...Array.from({ length: size }, (_, i) => `/b${size - i}`),
+      ...Array.from({ length: size }, (_, index) => `/b${size - index}`),
     ];
     const reachedMembers = members.map((path) => '/reached' + path);
     const untouchedMembers = members.map((path) => '/untouched' + path);

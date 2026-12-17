@@ -3,9 +3,9 @@ import { expect, it } from 'vitest';
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
 
 import { isArrayNode } from '../../surface';
-import type { AuthoredSchema } from '../types/jsonSchema';
-import { ValidationMode } from '../types/state';
-import { WriteOption } from '../types/value';
+import type { AuthoredSchema } from '../foundations/types/jsonSchema';
+import { ValidationMode } from '../foundations/types/state';
+import { WriteOption } from '../foundations/types/value';
 import { callerCases } from './fixtures/batchCallerCases';
 import { createSeedSampler } from './fixtures/createSeedSampler';
 

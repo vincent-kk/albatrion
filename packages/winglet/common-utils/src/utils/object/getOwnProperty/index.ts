@@ -1,0 +1,1 @@
+export { getOwnProperty } from './getOwnProperty';

@@ -8,7 +8,7 @@ const { mountFieldNode } = await import(surface + '/mountFieldNode.ts');
 
 const widths = [64, 256, 1024];
 const counts = {};
-const settle = new URL('../settle/', import.meta.url).href;
+const settle = new URL('../../../src/core/engine/processes/calculate/', import.meta.url).href;
 const coverage = new Session();
 coverage.connect();
 await coverage.post('Profiler.enable');
@@ -52,7 +52,7 @@ for (const selector of ['allFields', 'typedFields']) {
       await coverage.post('Profiler.takePreciseCoverage');
       mode.setValue('n');
       const { result } = await coverage.post('Profiler.takePreciseCoverage');
-      row.push(result.filter(({ url }) => url.startsWith(settle) || url.includes('/src/core/engine/settle/publish/') || !url)
+      row.push(result.filter(({ url }) => url.startsWith(settle) || !url)
         .flatMap(({ functions }) => functions).reduce((sum, fn) => sum + fn.ranges[0].count, 0));
       const next = root.find('/x' + start);
       assert.ok(next);

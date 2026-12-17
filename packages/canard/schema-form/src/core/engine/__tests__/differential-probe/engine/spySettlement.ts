@@ -1,8 +1,8 @@
 import { vi } from 'vitest';
 
-import * as injection from '../../../settle/propagation/react/utils/runInjectLayer/invokeFixedHandler';
-import { formatReactionPath } from '../../../settle/propagation/utils/address/formatReactionPath';
-import * as equations from '../../../settle/propagation/utils/equations/evaluate';
+import * as injection from '../../../processes/calculate/processes/settle/react/utils/runInjectLayer/invokeFixedHandler';
+import { formatPath } from '../../../processes/calculate/structures/state/utils/address/formatPath';
+import * as equations from '../../../processes/calculate/processes/settle/utils/equations/evaluate';
 
 /** Observe declaration evaluations and handler invocations during the native operation. */
 export function spySettlement() {
@@ -14,15 +14,15 @@ export function spySettlement() {
   const evaluate = equations.evaluate;
   const invoke = injection.invokeFixedHandler;
   const rule = vi.spyOn(equations, 'evaluate').mockImplementation((...args) => {
-    const [form, id, , graph, coordinate] = args;
-    const declaration = graph.equationDeclarations?.get(coordinate)?.(form, id);
-    if (!form.manual && declaration)
+    const [state, id, , graph, coordinate] = args;
+    const declaration = graph.equationDeclarations?.get(coordinate)?.(state, id);
+    if (!state.manual && declaration)
       record(evaluations, declaration.schemaPath);
     return evaluate(...args);
   });
   const inject = vi.spyOn(injection, 'invokeFixedHandler').mockImplementation((...args) => {
     const [, request, declaration] = args;
-    record(handlers, formatReactionPath(request.path));
+    record(handlers, formatPath(request.path));
     record(evaluations, declaration.declaration.schemaPath);
     return invoke(...args);
   });

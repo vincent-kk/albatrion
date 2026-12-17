@@ -7,7 +7,7 @@ import { Form } from '@/schema-form/components/Form';
 import type { FormHandle } from '@/schema-form/components/Form';
 import type { FieldInputProps, JSONSchema } from '@/schema-form/types';
 
-import { ValidationMode } from '../../../types/state';
+import { ValidationMode } from '../../../foundations/types/state';
 import { step } from '../step';
 
 afterEach(cleanup);

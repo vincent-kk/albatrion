@@ -56,6 +56,12 @@
 
 ## 경과 시간
 
+다른 작업 없이 현재 커밋과 재구축 전 고정 태그의 엔진 번들을 비교합니다. 작업 중에는 `yarn workspace @canard/schema-form bench:speed:focus --cell leaf-write=256`을 실행합니다. 같은 명령의 스크립트 이름을 `bench:speed:standard` 또는 `bench:speed:full`로 바꾸면 64·256·1,024 또는 64·256·1,024·4,096 너비를 검사합니다. 정식 실행에는 Work 2 근거를 `--evidence <file>`로 넘깁니다. 같은 실행 코드의 이전 커밋에서 검증했다면 그 커밋을 `--evidence-commit <commit>`으로 적습니다. 후보·기준은 커밋에서 아카이브해 외부 캐시에서 빌드합니다.
+
+각 실행은 패키지의 Git 무시 경로인 `tools/step-engine/out/speed/`에 원본 JSON과 요약 TSV를 나란히 씁니다. 원본 위치는 `--output <file>` 또는 `--output-directory <dir>`로 지정할 수 있습니다. 정식 실행의 TSV는 `agents-workflow/steps/<step>/records/speed-summaries/<date>-<commit>-<mode>.tsv`에도 저장되며 이 사본을 버전 관리에 남깁니다. 마지막 출력 줄에서 경로들을 확인합니다.
+
+패키지에서 `node tools/benchmarks/speed/compare.mjs --old <older.tsv> --new <newer.tsv>`로 셀별 비율 변화와 잡음 폭 이내 여부를 확인합니다. 특정 셀의 원시 라운드가 필요하면 같은 명령에 양쪽 JSON을 지정합니다. 보관한 원본에서 요약을 다시 만들 때는 `node tools/benchmarks/speed/writeSummary.mjs <record.json> <summary.tsv>`를 실행합니다.
+
 다른 작업 없이 번들끼리 비교합니다. 과거 `zsh "$C/harness/h2h.sh" label`은 배열 도입 전 번들의 고정 자료와 18개 항목을 대조했습니다. `scenario=size`로 항목을 고를 수 있습니다. 짝별 시간, 비율, 1.10 판정과 항목별 JSON 및 로그를 남깁니다. 최종 세 번은 합계 11분입니다. 항목 안에서 두 비교군이 프로세스를 공유하므로 준비 순서의 영향 가능성이 있으며 확인은 남았습니다. 재구축 전 기준 비교는 태그에서 빌드한 번들과 `rund.sh` 또는 교대 실행 벤치마크를 사용합니다. [속도 단계](../steps/05-speed/README.md)
 
 <a id="quality"></a>

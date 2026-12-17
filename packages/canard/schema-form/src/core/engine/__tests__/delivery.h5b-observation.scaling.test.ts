@@ -1,13 +1,13 @@
 import { afterEach, expect, it, vi } from 'vitest';
 
-import type { BlueprintSchema } from '../blueprint';
-import * as records from '../record';
-import { dispatchMount, readFieldNodeRevision } from '../write';
+import type { BlueprintSchema } from '../structures/blueprint';
+import * as records from '../structures/record';
+import { dispatchMount, readFieldNodeRevision } from '../processes/dispatch';
 import { createDispatchTree } from './fixtures/createDispatchTree';
 
 const counts = vi.hoisted(() => ({ constructors: 0 }));
-vi.mock('../record', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../record')>();
+vi.mock('../structures/record', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../structures/record')>();
   return {
     ...actual,
     FieldNodeRevisionLedger: class extends actual.FieldNodeRevisionLedger {
@@ -29,9 +29,9 @@ it.each([100, 1000])(
   (count) => {
     const properties: Record<string, BlueprintSchema> = {};
     const input: Record<string, number> = {};
-    for (let i = 0; i < count; i++) {
-      properties['k' + i] = { type: 'number' };
-      input['k' + i] = i;
+    for (let index = 0; index < count; index++) {
+      properties['k' + index] = { type: 'number' };
+      input['k' + index] = index;
     }
     const { root } = createDispatchTree({ type: 'object', properties });
     const marks = vi.spyOn(records, 'markFieldNodeEvent');

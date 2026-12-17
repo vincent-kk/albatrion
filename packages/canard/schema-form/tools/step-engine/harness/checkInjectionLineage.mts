@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 
 import { admit } from './injection/model.mjs';
-import { admitReactionLayer } from '../../../src/core/engine/settle/propagation/utils/budget/admitReactionLayer.ts';
-import { joinReactionAncestry } from '../../../src/core/engine/settle/propagation/utils/budget/joinReactionAncestry.ts';
-import type { ReactionAncestry, ReactionLedger, ReactionPath, ReactionRequest } from '../../../src/core/engine/settle/propagation/types/reactionLineage.ts';
+import { admitReactionLayer } from '../../../src/core/engine/processes/calculate/processes/settle/utils/budget/admitReactionLayer.ts';
+import { joinReactionAncestry } from '../../../src/core/engine/processes/calculate/processes/settle/utils/budget/joinReactionAncestry.ts';
+import type { ReactionAncestry, ReactionLedger, ReactionPath, ReactionRequest } from '../../../src/core/engine/processes/calculate/structures/state/types/reactionLineage.ts';
 
 const declaration = '#/properties/rows/items/controls/injectTo';
 const otherDeclaration = '#/properties/arm/controls/injectTo';

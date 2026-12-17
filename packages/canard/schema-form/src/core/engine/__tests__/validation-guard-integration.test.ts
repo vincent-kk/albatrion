@@ -1,13 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createTestValidator } from '@/schema-form/core/__tests__/fixtures/createTestValidator';
-import type { Validator } from '@/schema-form/core/engine/validation';
+import type { Validator } from '@/schema-form/core/engine/processes/validate';
 import {
   dispatchMount,
   dispatchSetValue,
-} from '@/schema-form/core/engine/write';
+} from '@/schema-form/core/engine/processes/dispatch';
 
-import { ValidationMode } from '../types/state';
+import { ValidationMode } from '../foundations/types/state';
 import { createDispatchTree } from './fixtures/createDispatchTree';
 
 /** One conditional tree whose guard can be evaluated at mount or later. */

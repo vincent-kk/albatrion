@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 
 import { writeSettlementFixture as writeFieldNode } from '../../fixtures/writeSettlementFixture';
 
-import { FieldNodeWriteKind, WriteOption } from '../../../types/value';
+import { FieldNodeWriteKind, WriteOption } from '../../../foundations/types/value';
 import { createTestTree } from '../../fixtures/createTestTree';
 
 it('narrows overlapping type lists and reports disjoint active declarations after committing', () => {

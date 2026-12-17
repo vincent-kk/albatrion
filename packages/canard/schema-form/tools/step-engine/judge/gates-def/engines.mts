@@ -9,7 +9,7 @@ const { compileSchema } = await import(ref + '/compileSchema.ts');
 const { readReferenceInactiveSources } = await import(ref + '/readReferenceInactiveSources.ts');
 const { ajvConditionProvider } = await import(ref + '/ajvConditionProvider.ts');
 const { buildFieldNodeTree } = await import(src + '/surface/utils/binding/buildFieldNodeTree.ts');
-const { describeBlueprint } = await import(src + '/engine/settle/blueprintInput/index.ts');
+const { buildGraphInput } = await import(src + '/engine/processes/calculate/processes/prepare/utils/buildGraphInput.ts');
 const { mountFieldNode } = await import(src + '/surface/utils/binding/mountFieldNode.ts');
 const { applyAction } = await import(src + '/engine/__tests__/differential-probe/engine/applyAction.ts');
 const { createTestValidator } = await import(src + '/__tests__/fixtures/createTestValidator.ts');
@@ -90,7 +90,7 @@ export function engines(schema, data, heldPaths = []) {
   function watches(name: string) {
     const compiled = compileSchema(schema, switches.conditionProvider).properties.get(name);
     const referencePaths = compiled?.base.derived?.expression.paths;
-    const edges = describeBlueprint(root.runtime.blueprint).root.layout().properties;
+    const edges = buildGraphInput(root.runtime.blueprint).root.layout().properties;
     const reads = edges.filter((edge) => edge.name === name).flatMap((edge) =>
       edge.contributions.flatMap((contribution) => [
         ...(contribution.watch ?? []),

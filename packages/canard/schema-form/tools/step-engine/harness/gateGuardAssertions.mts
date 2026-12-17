@@ -1,8 +1,10 @@
 import { packageRoot } from '../paths.mjs';
 import { strict as assert } from 'node:assert';
 
-import { describeBlueprint } from '../../../src/core/engine/settle/blueprintInput/index.ts';
-import { createPropagationEngine } from '../../../src/core/engine/settle/propagation/index.ts';
+import { buildGraphInput } from '../../../src/core/engine/processes/calculate/processes/prepare/utils/buildGraphInput.ts';
+import {
+  createCalculator,
+} from '../../../src/core/engine/processes/calculate/processes/prepare/utils/createCalculator';
 
 const core = packageRoot + '/src/core';
 const { buildFieldNodeTree } = await import(core + '/surface/utils/binding/buildFieldNodeTree.ts');
@@ -26,7 +28,7 @@ const guard = (_gate, value) => {
 
 function open(jsonSchema, initialData, decide) {
   const { runtime } = buildFieldNodeTree({ jsonSchema, validationMode: 0 });
-  const engine = createPropagationEngine(describeBlueprint(runtime.blueprint), { initialData, context: {}, guard: decide });
+  const engine = createCalculator(buildGraphInput(runtime.blueprint), { initialData, context: {}, guard: decide });
   assert.ok(!('unsupported' in engine), 'The test must run on the contract path');
   engine.operate({ kind: 'load', scope: 'mount', value: initialData }, services);
   return engine;

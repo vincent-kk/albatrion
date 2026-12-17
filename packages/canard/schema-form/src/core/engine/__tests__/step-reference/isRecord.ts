@@ -7,6 +7,8 @@ import type { Value } from './types';
  */
 export function isRecord(value: Value): value is Record<string, unknown> {
   if (value === null || typeof value !== 'object') return false;
-  const prototype = Object.getPrototypeOf(value);
-  return prototype === Object.prototype || prototype === null;
+  const parent = Reflect.getPrototypeOf(value);
+  if (parent !== null && Reflect.getPrototypeOf(parent) !== null)
+    return false;
+  return Object.prototype.toString.call(value) === '[object Object]';
 }

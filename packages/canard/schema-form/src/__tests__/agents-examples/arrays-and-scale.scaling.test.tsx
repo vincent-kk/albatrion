@@ -37,12 +37,12 @@ it('one setValue or one batch notifies the array node once while a push loop not
     // prettier-ignore
     {
 // ❌ notifies 100 times
-for (let i = 0; i < 100; i++) arrayNode.push(createItem(i));
+for (let index = 0; index < 100; index++) arrayNode.push(createItem(index));
 
 // ✅ notifies once per affected node
 formRef.current
   ?.findNode('/items')
-  ?.setValue(Array.from({ length: 100 }, (_, i) => createItem(i)));
+  ?.setValue(Array.from({ length: 100 }, (_, index) => createItem(index)));
     }
   });
   expect(deliveriesAfterLoop).toBe(100);
@@ -52,7 +52,7 @@ formRef.current
   const beforeBatch = deliveries;
   act(() => {
     arrayNode.batch(() => {
-      for (let i = 0; i < 100; i++) arrayNode.push(createItem(i));
+      for (let index = 0; index < 100; index++) arrayNode.push(createItem(index));
     });
   });
   expect(deliveries - beforeBatch).toBe(1);

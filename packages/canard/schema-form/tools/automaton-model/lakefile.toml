@@ -1,0 +1,9 @@
+name = "automaton-model"
+defaultTargets = ["AutomatonModel", "exhaust"]
+
+[[lean_lib]]
+name = "AutomatonModel"
+
+[[lean_exe]]
+name = "exhaust"
+root = "ExhaustReport"

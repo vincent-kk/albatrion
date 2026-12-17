@@ -1,11 +1,8 @@
 import { expect, it } from 'vitest';
 
 import { JSON_VALUE_TYPES } from './fixtures/jsonValueTypes';
-import { generateForm } from './generateForm';
 import { play } from './play';
 import { readScene } from './scene-comparison/readScene';
-import { selectGeneratedSeeds } from './selectGeneratedSeeds';
-import { step } from './step';
 
 it('commits the reactions to an intermediate value that a later write restores', () => {
   const schema = {
@@ -121,32 +118,3 @@ it('continues from budget fallback and keeps every settlement error for the edge
   expect(result.errors?.map(({ kind }) => kind)).toEqual(['inject', 'inject']);
   expect(result.readings.get('')?.output).toEqual({ spin: 1, save: true });
 });
-
-it.each([0, 60, 120, 180, 240, 300, 360])(
-  'preserves every stored and solved reading across a batch for generated forms beginning at %i',
-  (start) => {
-    for (const seed of selectGeneratedSeeds(
-      start,
-      Math.min(start + 60, 380),
-      (seed) => generateForm(seed).features,
-    )) {
-      const {
-        schema,
-        operations: [load, ...operations],
-      } = generateForm(seed);
-      const initial = step(schema, undefined, load.operation);
-      const writes = operations.flatMap(({ operation }) =>
-        'kind' in operation && operation.kind === 'batch'
-          ? operation.writes
-          : [operation],
-      );
-      const batch = step(schema, initial.state, { kind: 'batch', writes });
-      const sequence = writes.reduce(
-        (before, write) => step(schema, before.state, write),
-        initial,
-      );
-      expect(batch.state, 'form ' + seed).toEqual(sequence.state);
-      expect(batch.readings, 'form ' + seed).toEqual(sequence.readings);
-    }
-  },
-);

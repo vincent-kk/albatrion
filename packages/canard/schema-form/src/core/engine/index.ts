@@ -1,4 +1,4 @@
-export { scheduleValidationSlot } from './validationScheduling';
+export { scheduleValidationSlot } from './processes/validate';
 export {
   adoptFieldNodeChain,
   createFormErrorRecord,
@@ -32,12 +32,12 @@ export {
   readFieldNodeRevision,
   subscribeFieldNode,
   onInactiveFieldNode,
-} from './write';
+} from './processes/dispatch';
 export {
   blueprint,
   collectBlueprintWarnings,
   mergeEffectiveSchema,
-} from './blueprint';
+} from './processes/compile';
 export {
   compileEntryGuards,
   readFieldNodeErrors,
@@ -46,13 +46,13 @@ export {
   retainValidationRoot,
   releaseValidationRoot,
   readFieldNodeRevealBaseline,
-} from './validation';
+} from './processes/validate';
 export {
   EMPTY_REVISION_LEDGER,
   FieldNodeEventType,
   FieldNodeRequestType,
   readFieldNodeRefreshCause,
-} from './record';
+} from './structures/record';
 export {
   attachEngineBinding,
   readFieldNodeDefaultValue,
@@ -61,13 +61,14 @@ export {
   readFieldNodeIsMisfit,
   readFieldNodeMisfits,
   readFieldNodeWatchValues,
-} from './settle';
-export { ValidationMode, FieldNodeState } from './types/state';
-export { WriteOption } from './types/value';
-export { readAcceptedValue, selectBehavior } from './behaviors';
-export { find, findNodes } from './navigation';
-export { PathKeyedSet } from './utils/pathIndex/PathKeyedSet';
-export type { FieldNodeListener } from './write';
+} from './processes/calculate';
+export { ValidationMode, FieldNodeState } from './foundations/types/state';
+export { WriteOption } from './foundations/types/value';
+export { readAcceptedValue } from './foundations/utils/parse/readAcceptedValue';
+export { selectBehavior } from './structures/record';
+export { find, findNodes } from './structures/record';
+export { PathKeyedSet } from './foundations/utils/pathIndex/PathKeyedSet';
+export type { FieldNodeListener } from './processes/dispatch';
 export type {
   Blueprint,
   BlueprintChildEntry,
@@ -75,30 +76,30 @@ export type {
   BlueprintOptions,
   BlueprintSchema,
   EffectiveSchema,
-  SchemaTypeName,
-} from './blueprint';
+} from './structures/blueprint';
+export type { SchemaTypeName } from './foundations/types/schemaType';
 export type {
   ValidationIssue,
   Validator,
   ValidateFunction,
-} from './validation';
+} from './processes/validate';
 export type {
   Behavior,
   FieldNodeInputLifetime,
   FieldNodeRecord,
   FieldNodeRuntime,
-} from './record';
-export type { NodeStateFlags } from './types/state';
-export type { NodeStrategy } from './types/strategy';
-export type { AuthoredSchema } from './types/jsonSchema';
+} from './structures/record';
+export type { NodeStateFlags } from './foundations/types/state';
+export type { NodeStrategy } from './foundations/types/strategy';
+export type { AuthoredSchema } from './foundations/types/jsonSchema';
 export type {
   SchemaControls,
   NonObjectSchemaControls,
   InactiveValue,
   InactiveValueResolver,
   InactiveValueContext,
-} from './types/controls';
-export { readFieldNodeRevealPolicy } from './validation';
-export { readFieldNodeRevealVersion } from './validation';
-export { subscribeFieldNodeRevealReleased } from './validation';
-export { dispatchUpdateSettings } from './write';
+} from './foundations/types/controls';
+export { readFieldNodeRevealPolicy } from './processes/validate';
+export { readFieldNodeRevealVersion } from './processes/validate';
+export { subscribeFieldNodeRevealReleased } from './processes/validate';
+export { dispatchUpdateSettings } from './processes/dispatch';

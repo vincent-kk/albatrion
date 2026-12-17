@@ -22,9 +22,19 @@ This file holds the grammar of member names (properties, fields, getters, method
 
 Not flags, so outside rules 5 to 7: a field that boxes one boolean whose meaning the owner's name gives (`GatePredicateMemo.value`), and a setting that takes `true` or an options object (`virtualization`).
 
+9. **A variable, parameter, destructured binding, catch binding and loop variable is written in full words, and so is an internal field that abbreviates what it holds.** A reader and a text search recover the meaning from the name alone. Abbreviations, truncations and single letters are not names (`idx`, `cb`, `ctx`, `e`, `i`, `el`, `prev`, `val`, `fn`, `tmpl`). The part of speech is the one the member rules give: a noun for a value, `is` or `should` for a state boolean.
+
+   The default name of a value is its type in camel case (`graph` for `Graph`, `state` for `State`). When that name is already bound, the value takes its role (`template` for the item template beside `graph`). An internal field takes the same full word (`tmpl` is `template`, `inst` is `instanceMap`).
+
+   The two operands of a binary operation, a comparison or a sort comparator are `left` and `right`, the names mathematics gives the two sides. The terms of a polynomial take their mathematical names (`constantTerm`, `linearCoefficient`, `quadraticCoefficient`).
+
+   A single letter that is itself the key, the path segment or the marker of that value stays (`const a` placed at the property `a`, a value stored at `'/o/y'`). `id` and the established acronyms JSON, URL, DOM and HTML stay. A generic type parameter (`<T>`) is a type, not a variable. The import alias `$` for `JSONPointer` stays.
+
+   A Greek letter name is the last resort, for a single letter that has no type name, no role and no mathematical name and is not itself a key or path segment. The letter's position in the Latin alphabet picks the Greek name at the same position (`a` is `alpha`, `b` is `beta`, `c` is `gamma`, through `x` is `omega`); `y` and `z`, past the 24 Greek letters, are `ypsilon` and `sampi`. The name takes no role suffix (`alpha`, not `alphaValue`), because a role would make it a role name, which comes first.
+
 ## Applying a rename
 
-- Local variables and parameters that hold a member's value take the member's name. A local whose uses stay inside one function and close to its declaration may instead take a short name that abbreviates the member (`load` for `validationLoadStamp`, `active` for `activeValidationRun`). A long-lived local, such as a flag saved at the start of a function and restored at its end, keeps the member's name.
+- Local variables and parameters that hold a member's value take the member's name. A long-lived local, such as a flag saved at the start of a function and restored at its end, keeps the member's name. A local does not abbreviate that name.
 - Rename by symbol (the TypeScript language service), never by text search, then update comments, string literals, test titles and documents in the same pull request.
 - A symbol rename does not reach string keys (`'x' in`, `Reflect.get`, `hasOwnProperty`, `Object.defineProperty`, `toHaveProperty`), values typed `any`, objects behind `as unknown as`, JavaScript files, code inside template strings, or stored test data. Search these by the old name in the same change: they compile and then read `undefined`, and a test that asserts absence or a zero count keeps passing without testing anything.
 - Code that predates this file may not follow it yet. A new member follows these rules; when that would mix two forms in one type, rename the type's existing members in the same change.

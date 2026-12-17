@@ -1,7 +1,7 @@
 import { packageRoot } from '../paths.mjs';
 import { strict as assert } from 'node:assert';
 
-const file = '/src/core/engine/blueprint/compileBlueprintExpressions/utils/hasCompleteExpressionReads.ts';
+const file = '/src/core/engine/processes/compile/compileBlueprintExpressions/utils/hasCompleteExpressionReads.ts';
 const { hasCompleteExpressionReads } = await import(packageRoot + file);
 
 for (const source of [

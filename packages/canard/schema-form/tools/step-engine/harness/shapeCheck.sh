@@ -20,13 +20,13 @@ python3 -c '
 import re, sys
 from collections import Counter, defaultdict
 text = open(sys.argv[1]).read()
-events = re.findall(r"^MAP (form-allocation|form|scope|reading)\s*\nDebugPrint:[\s\S]*?^ - map: (0x[0-9a-f]+)", text, re.M)
+events = re.findall(r"^MAP (state-allocation|state|scope|reading)\s*\nDebugPrint:[\s\S]*?^ - map: (0x[0-9a-f]+)", text, re.M)
 totals, maps = Counter(), defaultdict(set)
 for kind, address in events:
     totals[kind] += 1
-    maps["form" if kind == "form-allocation" else kind].add(address)
+    maps["state" if kind == "state-allocation" else kind].add(address)
 print("samples", dict(totals), "distinct maps", {kind: len(values) for kind, values in maps.items()})
-assert all(totals[kind] == 40 for kind in ("form-allocation", "form", "scope"))
+assert all(totals[kind] == 40 for kind in ("state-allocation", "state", "scope"))
 assert totals["reading"] >= 40
 assert all(len(values) == 1 for values in maps.values())
 ' "$O/maps.log"

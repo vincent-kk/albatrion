@@ -52,7 +52,7 @@ for path in output.rglob("*"):
     updated = package_path.sub(lambda _: str(package), original)
     updated = archive_prefix.sub(lambda _: str(output), updated)
     updated = verify_prefix.sub(lambda _: str(package.parents[2]), updated)
-    updated = updated.replace(str(output / "core-m1/propagation"), str(output / "settle/propagation"))
+    updated = updated.replace(str(output / "core-m1/propagation"), str(output / "processes/calculate/processes/settle"))
     updated = updated.replace(f"/step-engine/{baseline.name}/settle/", str(output / "settle") + "/")
     if updated != original:
         path.write_text(updated)

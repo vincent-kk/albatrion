@@ -1,12 +1,12 @@
 // Payment 1: probe modules-1's script with 'engine' added as a child fractal that composes 'graph' and 'operation' through their index files.
-// Usage: node imports.mjs <propagation dir> -- prints the import edges between the computing part's groups and fails
+// Usage: node imports.mjs <settle dir> -- prints the import edges between the computing part's groups and fails
 // (exit 1) on a cycle between groups or on an import the layering forbids. Groups: graph, solve, react, commit,
 // operation (child fractals), utils/<topic>, constants, types (the parent's organs). Also lists file-level cycles.
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 
 const root = resolve(process.argv[2]);
-const CHILDREN = ['graph', 'solve', 'react', 'commit', 'operation', 'engine'];
+const CHILDREN = ['graph', 'solve', 'react', 'commit', 'operate', 'engine'];
 const files = [];
 const walk = (dir) => {
   for (const name of readdirSync(dir)) {
@@ -40,7 +40,7 @@ for (const file of files) {
     groupEdges.set(key, (groupEdges.get(key) ?? 0) + 1);
     const fromChild = CHILDREN.includes(from);
     const toChild = CHILDREN.includes(to);
-    if (toChild && from !== 'operation' && from !== 'engine' && from !== 'index') violations.push(`${relative(root, file)}: ${from} imports ${to}`);
+    if (toChild && from !== 'operate' && from !== 'engine' && from !== 'index') violations.push(`${relative(root, file)}: ${from} imports ${to}`);
     if (toChild && !target.endsWith(`${to}${sep}index.ts`)) violations.push(`${relative(root, file)}: reaches ${relative(root, target)} past ${to}/index.ts`);
     if (!fromChild && from !== 'index' && toChild) violations.push(`${relative(root, file)}: an organ imports ${to}`);
   }

@@ -34,16 +34,16 @@ beforeAll(async () => {
       JSON.stringify(path.join(core, 'surface/index.ts')) +
       ';',
     'export {dispatchSetValue,dispatchPush,dispatchInsert,dispatchRemove,dispatchPop,dispatchClear,dispatchUpdate,dispatchBatch,subscribeFieldNode} from ' +
-      JSON.stringify(path.join(core, 'engine/write/index.ts')) +
+      JSON.stringify(path.join(core, 'engine/processes/dispatch/index.ts')) +
       ';',
     'export {getItemEntries} from ' +
-      JSON.stringify(path.join(core, 'engine/blueprint/index.ts')) +
+      JSON.stringify(path.join(core, 'engine/structures/blueprint/index.ts')) +
       ';',
     'export {observeArraySelection} from ' +
       JSON.stringify(
         path.join(
           core,
-          'engine/settle/__tests__/fixtures/observeArraySelection.ts',
+          'engine/processes/calculate/__tests__/fixtures/observeArraySelection.ts',
         ),
       ) +
       ';',
@@ -51,7 +51,7 @@ beforeAll(async () => {
       JSON.stringify(
         path.join(
           core,
-          'engine/settle/__tests__/fixtures/observeArraySettlement.ts',
+          'engine/processes/calculate/__tests__/fixtures/observeArraySettlement.ts',
         ),
       ) +
       ';',
@@ -95,7 +95,7 @@ beforeAll(async () => {
   const chunk = output.output[0];
   if (chunk.type !== 'chunk') throw new Error('Missing test engine chunk');
   const legacy = ['observeArraySelection', 'observeArraySettlement'].map(
-    (name) => path.join(core, 'engine/settle/__tests__/fixtures', name + '.ts'),
+    (name) => path.join(core, 'engine/processes/calculate/__tests__/fixtures', name + '.ts'),
   );
   for (const file of legacy) {
     expect(graph.filter((module) => module.id === file)).toHaveLength(1);

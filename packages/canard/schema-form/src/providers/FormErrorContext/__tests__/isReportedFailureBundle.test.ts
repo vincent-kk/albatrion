@@ -19,8 +19,8 @@ it('AM16 predicate directly rejects a prototype-only bundle without details', ()
 it.each(['details', 'errors', 'index', 'length'] as const)(
   'AM16 predicate directly rejects unreadable %s without throwing',
   (kind) => {
-    const A = new Error('known'),
-      errors = [A];
+    const caughtError = new Error('known'),
+      errors = [caughtError];
     const failure = new SchemaFormError(
       FormErrorCode.MultipleErrors,
       'nested',
@@ -42,7 +42,7 @@ it.each(['details', 'errors', 'index', 'length'] as const)(
     expect(() => {
       result = isReportedFailureBundle(
         [failure],
-        new WeakSet([A]),
+        new WeakSet([caughtError]),
         new WeakSet(),
       );
     }).not.toThrow();

@@ -12,12 +12,12 @@ export function compareBudgetPaths(
   right: BudgetPath,
 ): number {
   for (let index = 0; index < Math.min(left.length, right.length); index++) {
-    const a = left[index];
-    const b = right[index];
-    if (a === b) continue;
-    if (typeof a === 'number') return typeof b === 'number' ? a - b : -1;
-    if (typeof b === 'number') return 1;
-    return a < b ? -1 : 1;
+    const leftSegment = left[index];
+    const rightSegment = right[index];
+    if (leftSegment === rightSegment) continue;
+    if (typeof leftSegment === 'number') return typeof rightSegment === 'number' ? leftSegment - rightSegment : -1;
+    if (typeof rightSegment === 'number') return 1;
+    return leftSegment < rightSegment ? -1 : 1;
   }
   return left.length - right.length;
 }

@@ -7,6 +7,14 @@ import { isArraySchema } from '@winglet/json-schema/filter';
 
 import { FieldNodeEventType } from '@/schema-form/core';
 import type { FieldRendererProps } from '@/schema-form/types';
+import {
+  NODE_STRATEGY_BRANCH,
+} from '@/schema-form/constants/fieldNodeStrategies';
+import { NODE_TYPE_UNION } from '@/schema-form/constants/fieldNodeTypes';
+import {
+  SCHEMA_TYPE_ARRAY,
+  SCHEMA_TYPE_OBJECT,
+} from '@/schema-form/constants/jsonSchemaTypes';
 
 /** Smaller text for the error message under a field. */
 const LABEL_NOTE_STYLE: CSSProperties = { fontSize: '0.85em' };
@@ -35,7 +43,7 @@ export const FieldRenderer = ({
 }: FieldRendererProps): ReactElement => {
   const canSwitch =
     depth !== 0 &&
-    (node.type === 'object' || node.type === 'array' || node.type === 'union');
+    (node.type === SCHEMA_TYPE_OBJECT || node.type === SCHEMA_TYPE_ARRAY || node.type === NODE_TYPE_UNION);
   const subscribe = useCallback(
     (listener: () => void) =>
       canSwitch
@@ -49,7 +57,7 @@ export const FieldRenderer = ({
   const strategy = useSyncExternalStore(subscribe, getStrategy, getStrategy);
   if (depth === 0) return <Input />;
 
-  if (strategy === 'branch') {
+  if (strategy === NODE_STRATEGY_BRANCH) {
     return (
       <fieldset
         style={{

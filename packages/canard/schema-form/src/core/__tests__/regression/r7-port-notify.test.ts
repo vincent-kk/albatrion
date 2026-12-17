@@ -42,7 +42,7 @@ const injectionBatch = () => {
 
 // filid:contract factory-single-path
 describe('round7 dispatch and notification ports', () => {
-  it('r7-port.mjs:478 EVENT-008 resets feedback budget for each of 30 caller writes', () => {
+  it('r7-port.mjs:478 EVENT-008 resets feedback budget for each of 40 caller writes', () => {
     const { root } = makeFieldNodeTree({
       type: 'object',
       properties: {
@@ -56,13 +56,13 @@ describe('round7 dispatch and notification ports', () => {
     a.subscribe(() => {
       b.setValue(`derived:${a.value}`);
     });
-    for (let i = 1; i <= 30; i += 1) a.setValue(`v${i}`);
-    expect(root.outputValue).toEqual({ a: 'v30', b: 'derived:v30' });
+    for (let index = 1; index <= 40; index += 1) a.setValue(`v${index}`);
+    expect(root.outputValue).toEqual({ a: 'v40', b: 'derived:v40' });
     expect(root.diagnostics.status).toBe('stable');
     const { root: feedbackRoot } = makeFieldNodeTree({ type: 'string' });
     let calls = 0;
     feedbackRoot.subscribe(() => {
-      if (calls < 30) feedbackRoot.setValue(`c${++calls}`);
+      if (calls < 40) feedbackRoot.setValue(`c${++calls}`);
     });
     expect(() => feedbackRoot.setValue('go')).toThrowError(
       expect.objectContaining({
@@ -153,7 +153,7 @@ describe('round7 dispatch and notification ports', () => {
     ]).toEqual([0, 0, { a: 'orig' }]);
   });
 
-  it('r7-port.mjs:163 EVENT-008 permits 30 independent writes with a store listener', () => {
+  it('r7-port.mjs:163 EVENT-008 permits 40 independent writes with a store listener', () => {
     const { root } = makeFieldNodeTree({
       type: 'object',
       properties: {
@@ -169,9 +169,9 @@ describe('round7 dispatch and notification ports', () => {
       deliveries += 1;
       b.setValue(`derived:${a.value}`);
     });
-    for (let i = 1; i <= 30; i += 1) a.setValue(`v${i}`);
-    expect(deliveries).toBe(30);
-    expect(b.value).toBe('derived:v30');
+    for (let index = 1; index <= 40; index += 1) a.setValue(`v${index}`);
+    expect(deliveries).toBe(40);
+    expect(b.value).toBe('derived:v40');
   });
 
   it('r7-port.mjs:87 E3 the batch target holds the final injected value', () => {

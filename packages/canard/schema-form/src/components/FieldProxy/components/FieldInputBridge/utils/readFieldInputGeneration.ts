@@ -3,6 +3,9 @@ import type { Optional } from '@aileron/declare';
 import { BIT_MASK_NONE } from '@/schema-form/constants/bitmask';
 import { ENGINE_REFRESH_REVISION } from '@/schema-form/constants/engineRefreshRevision';
 import { type FieldNode, FieldNodeEventType } from '@/schema-form/core';
+import {
+  NODE_STRATEGY_BRANCH,
+} from '@/schema-form/constants/fieldNodeStrategies';
 
 import type { ChildInputOwnership } from '../type';
 
@@ -21,7 +24,7 @@ export const readFieldInputGeneration = (
   tracking = BIT_MASK_NONE,
 ): number => {
   const strategy = node.strategy;
-  const isBranch = strategy === 'branch';
+  const isBranch = strategy === NODE_STRATEGY_BRANCH;
   if (controlled === true)
     return 2 * (tracking ? node.revision(tracking) : 0) + Number(isBranch);
   let revision = node.revision(tracking | FieldNodeEventType.RequestRefresh);

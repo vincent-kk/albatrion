@@ -1,4 +1,4 @@
-import type { AuthoredSchema } from '../../../types/jsonSchema';
+import type { AuthoredSchema } from '../../../foundations/types/jsonSchema';
 
 /** Lower whole write and higher leaf write overlap at a hidden child. */
 export const hiddenOverlap = {

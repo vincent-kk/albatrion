@@ -71,140 +71,140 @@ afterEach(() => {
 });
 
 it('DR-13 gate avoids a fourth run when two writes supersede an async verdict', async () => {
-  const f = mountAsync();
-  await f.frames();
-  await f.complete(0, undefined, []);
-  act(() => f.ref.current!.findNode('/a')!.setValue('first'));
-  await f.frames();
-  act(() => f.ref.current!.findNode('/a')!.setValue('second'));
-  await f.frames();
-  expect(f.validate).toHaveBeenCalledTimes(3);
-  await f.complete(1);
-  await f.frames();
-  await f.complete(2);
-  await f.frames(3);
-  expect(f.validate).toHaveBeenCalledTimes(3);
+  const mountedFixture = mountAsync();
+  await mountedFixture.frames();
+  await mountedFixture.complete(0, undefined, []);
+  act(() => mountedFixture.ref.current!.findNode('/a')!.setValue('first'));
+  await mountedFixture.frames();
+  act(() => mountedFixture.ref.current!.findNode('/a')!.setValue('second'));
+  await mountedFixture.frames();
+  expect(mountedFixture.validate).toHaveBeenCalledTimes(3);
+  await mountedFixture.complete(1);
+  await mountedFixture.frames();
+  await mountedFixture.complete(2);
+  await mountedFixture.frames(3);
+  expect(mountedFixture.validate).toHaveBeenCalledTimes(3);
 });
 
 it('DR-13 gate hands slot targets to a successor that resolves first', async () => {
-  const f = mountAsync();
-  await f.frames();
-  act(() => f.ref.current!.findNode('/a')!.resetSubtree());
-  await f.frames();
-  await f.complete(1);
-  expect(f.ref.current!.findNode('/b')!.errors).toHaveLength(1);
-  await f.complete(0);
-  await f.frames();
-  expect(f.validate).toHaveBeenCalledTimes(2);
+  const mountedFixture = mountAsync();
+  await mountedFixture.frames();
+  act(() => mountedFixture.ref.current!.findNode('/a')!.resetSubtree());
+  await mountedFixture.frames();
+  await mountedFixture.complete(1);
+  expect(mountedFixture.ref.current!.findNode('/b')!.errors).toHaveLength(1);
+  await mountedFixture.complete(0);
+  await mountedFixture.frames();
+  expect(mountedFixture.validate).toHaveBeenCalledTimes(2);
 });
 
 it('DR-13 gate keeps the superseded cadence rejection silent and assigns both targets', async () => {
-  const f = mountAsync();
-  await f.frames();
-  await f.complete(0, undefined, []);
-  act(() => f.ref.current!.findNode('/a')!.resetSubtree());
-  await f.frames();
-  act(() => f.ref.current!.findNode('/b')!.resetSubtree());
-  await f.frames();
-  await f.complete(1, new Error('stale cadence'));
-  await f.complete(2);
-  expect(f.ref.current!.findNode('/a')!.errors).toHaveLength(1);
-  expect(f.ref.current!.findNode('/b')!.errors).toHaveLength(1);
-  expect(f.onError).not.toHaveBeenCalled();
-  expect(f.host).not.toHaveBeenCalled();
+  const mountedFixture = mountAsync();
+  await mountedFixture.frames();
+  await mountedFixture.complete(0, undefined, []);
+  act(() => mountedFixture.ref.current!.findNode('/a')!.resetSubtree());
+  await mountedFixture.frames();
+  act(() => mountedFixture.ref.current!.findNode('/b')!.resetSubtree());
+  await mountedFixture.frames();
+  await mountedFixture.complete(1, new Error('stale cadence'));
+  await mountedFixture.complete(2);
+  expect(mountedFixture.ref.current!.findNode('/a')!.errors).toHaveLength(1);
+  expect(mountedFixture.ref.current!.findNode('/b')!.errors).toHaveLength(1);
+  expect(mountedFixture.onError).not.toHaveBeenCalled();
+  expect(mountedFixture.host).not.toHaveBeenCalled();
 });
 
 it('DR-13 gate reports the superseded slot rejection and hands its sibling target on', async () => {
-  const f = mountAsync();
-  await f.frames();
-  act(() => f.ref.current!.findNode('/a')!.resetSubtree());
-  await f.frames();
-  await f.complete(0, new Error('stale slot'));
-  await f.complete(1);
-  expect(f.ref.current!.findNode('/b')!.errors).toHaveLength(1);
-  expect(f.onError).toHaveBeenCalledOnce();
-  expect(f.host).toHaveBeenCalledOnce();
+  const mountedFixture = mountAsync();
+  await mountedFixture.frames();
+  act(() => mountedFixture.ref.current!.findNode('/a')!.resetSubtree());
+  await mountedFixture.frames();
+  await mountedFixture.complete(0, new Error('stale slot'));
+  await mountedFixture.complete(1);
+  expect(mountedFixture.ref.current!.findNode('/b')!.errors).toHaveLength(1);
+  expect(mountedFixture.onError).toHaveBeenCalledOnce();
+  expect(mountedFixture.host).toHaveBeenCalledOnce();
 });
 
 it('DR-13 gate preserves the cadence record while an explicit subtree verdict settles', async () => {
-  const f = mountAsync();
-  await f.frames();
-  await f.complete(0, undefined, []);
-  act(() => f.ref.current!.findNode('/a')!.resetSubtree());
-  await f.frames();
-  const subtree = f.ref.current!.findNode('/b')!.validate();
-  await f.complete(2);
+  const mountedFixture = mountAsync();
+  await mountedFixture.frames();
+  await mountedFixture.complete(0, undefined, []);
+  act(() => mountedFixture.ref.current!.findNode('/a')!.resetSubtree());
+  await mountedFixture.frames();
+  const subtree = mountedFixture.ref.current!.findNode('/b')!.validate();
+  await mountedFixture.complete(2);
   await subtree;
-  act(() => f.ref.current!.findNode('/b')!.resetSubtree());
-  await f.frames();
-  await f.complete(3);
-  expect(f.ref.current!.findNode('/a')!.errors).toHaveLength(1);
-  await f.complete(1);
+  act(() => mountedFixture.ref.current!.findNode('/b')!.resetSubtree());
+  await mountedFixture.frames();
+  await mountedFixture.complete(3);
+  expect(mountedFixture.ref.current!.findNode('/a')!.errors).toHaveLength(1);
+  await mountedFixture.complete(1);
 });
 
 it('DR-13 gate hands an explicit root run to a subtree successor', async () => {
-  const f = mountAsync();
-  await f.frames();
-  await f.complete(0, undefined, []);
-  const explicit = f.ref.current!.validate();
-  act(() => f.ref.current!.findNode('/a')!.resetSubtree());
-  await f.frames();
-  await f.complete(2);
-  expect(f.ref.current!.findNode('/b')!.errors).toHaveLength(1);
-  await f.complete(1);
+  const mountedFixture = mountAsync();
+  await mountedFixture.frames();
+  await mountedFixture.complete(0, undefined, []);
+  const explicit = mountedFixture.ref.current!.validate();
+  act(() => mountedFixture.ref.current!.findNode('/a')!.resetSubtree());
+  await mountedFixture.frames();
+  await mountedFixture.complete(2);
+  expect(mountedFixture.ref.current!.findNode('/b')!.errors).toHaveLength(1);
+  await mountedFixture.complete(1);
   await explicit;
-  await f.frames();
-  expect(f.validate).toHaveBeenCalledTimes(3);
+  await mountedFixture.frames();
+  expect(mountedFixture.validate).toHaveBeenCalledTimes(3);
 });
 
 it('DR-13 gate preserves the pre-existing caller-only superseded subtree verdict', async () => {
-  const f = mountAsync();
-  await f.frames();
-  await f.complete(0, undefined, []);
-  const subtree = f.ref.current!.findNode('/a')!.validate();
-  act(() => f.ref.current!.findNode('/b')!.setValue('changed'));
-  await f.frames();
-  await f.complete(1);
+  const mountedFixture = mountAsync();
+  await mountedFixture.frames();
+  await mountedFixture.complete(0, undefined, []);
+  const subtree = mountedFixture.ref.current!.findNode('/a')!.validate();
+  act(() => mountedFixture.ref.current!.findNode('/b')!.setValue('changed'));
+  await mountedFixture.frames();
+  await mountedFixture.complete(1);
   expect(await subtree).toHaveLength(2);
-  expect(f.ref.current!.findNode('/a')!.errors).toHaveLength(0);
-  await f.complete(2);
-  expect(f.ref.current!.findNode('/a')!.errors).toHaveLength(1);
+  expect(mountedFixture.ref.current!.findNode('/a')!.errors).toHaveLength(0);
+  await mountedFixture.complete(2);
+  expect(mountedFixture.ref.current!.findNode('/a')!.errors).toHaveLength(1);
 });
 
 it.each(['cadence-resolve', 'cadence-reject', 'root-resolve'] as const)(
   'DR-13 amendment 11 keeps the successor identity after %s and clears it on completion and dispose',
   async (owner) => {
-    const f = mountAsync();
-    await f.frames();
-    await f.complete(0, undefined, []);
-    const root = f.ref.current!.node!;
+    const mountedFixture = mountAsync();
+    await mountedFixture.frames();
+    await mountedFixture.complete(0, undefined, []);
+    const root = mountedFixture.ref.current!.node!;
     const runtime = Reflect.get(root, 'runtime');
     let explicit: Promise<unknown> | undefined;
-    if (owner === 'root-resolve') explicit = f.ref.current!.validate();
-    else act(() => f.ref.current!.findNode('/a')!.resetSubtree());
-    await f.frames();
-    act(() => f.ref.current!.findNode('/b')!.resetSubtree());
-    await f.frames();
+    if (owner === 'root-resolve') explicit = mountedFixture.ref.current!.validate();
+    else act(() => mountedFixture.ref.current!.findNode('/a')!.resetSubtree());
+    await mountedFixture.frames();
+    act(() => mountedFixture.ref.current!.findNode('/b')!.resetSubtree());
+    await mountedFixture.frames();
     const successor = runtime.activeValidationRun;
     expect(successor).toBeDefined();
-    await f.complete(
+    await mountedFixture.complete(
       1,
       owner === 'cadence-reject' ? new Error('older cadence') : undefined,
     );
     if (explicit) await explicit;
     expect(runtime.activeValidationRun).toBe(successor);
-    act(() => f.ref.current!.findNode('/a')!.resetSubtree());
-    await f.frames();
-    await f.complete(3);
-    expect(f.ref.current!.findNode('/b')!.errors).toHaveLength(1);
-    await f.complete(2);
+    act(() => mountedFixture.ref.current!.findNode('/a')!.resetSubtree());
+    await mountedFixture.frames();
+    await mountedFixture.complete(3);
+    expect(mountedFixture.ref.current!.findNode('/b')!.errors).toHaveLength(1);
+    await mountedFixture.complete(2);
     expect(runtime.activeValidationRun).toBeUndefined();
-    act(() => f.ref.current!.findNode('/a')!.resetSubtree());
-    await f.frames();
+    act(() => mountedFixture.ref.current!.findNode('/a')!.resetSubtree());
+    await mountedFixture.frames();
     expect(runtime.activeValidationRun).toBeDefined();
-    act(() => f.ref.current!.rebuild());
-    expect(f.ref.current!.node).not.toBe(root);
+    act(() => mountedFixture.ref.current!.rebuild());
+    expect(mountedFixture.ref.current!.node).not.toBe(root);
     expect(runtime.activeValidationRun).toBeUndefined();
-    await f.complete(4);
+    await mountedFixture.complete(4);
   },
 );

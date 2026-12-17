@@ -3,9 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
 
 import { isArrayNode } from '../../surface';
-import type { AuthoredSchema } from '../types/jsonSchema';
-import { ValidationMode } from '../types/state';
-import { WriteOption } from '../types/value';
+import type { AuthoredSchema } from '../foundations/types/jsonSchema';
+import { ValidationMode } from '../foundations/types/state';
+import { WriteOption } from '../foundations/types/value';
 
 type Root = ReturnType<typeof nodeFromJSONSchema>;
 type Call = (root: Root) => void;
@@ -62,9 +62,9 @@ const INITIAL = {
   list: ['l0'],
 };
 
-const create = (on: boolean, y?: Record<string, unknown>) =>
+const create = (on: boolean, record?: Record<string, unknown>) =>
   nodeFromJSONSchema({
-    jsonSchema: createSchema(y),
+    jsonSchema: createSchema(record),
     defaultValue: { on, other: false, object: INITIAL },
     validationMode: ValidationMode.None,
   });
@@ -96,9 +96,9 @@ const runCalls = (
   calls: readonly Call[],
   batched: boolean,
   on: boolean,
-  y?: Record<string, unknown>,
+  record?: Record<string, unknown>,
 ) => {
-  const root = create(on, y);
+  const root = create(on, record);
   const apply = () => {
     for (const call of calls) call(root);
   };

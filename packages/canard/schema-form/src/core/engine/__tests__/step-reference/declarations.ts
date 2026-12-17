@@ -113,8 +113,8 @@ export function declarations(fields: Field[]): Declaration[] {
     }
   }
   return result.sort(
-    (a, b) =>
-      a.order - b.order || comparePosition(a.field.position, b.field.position),
+    (left, right) =>
+      left.order - right.order || comparePosition(left.field.position, right.field.position),
   );
 }
 

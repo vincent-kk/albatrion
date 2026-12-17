@@ -1,7 +1,7 @@
 import { nodeFromJSONSchema } from '../../../../../__tests__/fixtures/nodeFromJSONSchema';
 import { setContext } from '../../../../surface/runtime/setContext';
 import type { FieldNode } from '../../../../surface/type';
-import { ValidationMode } from '../../../types/state';
+import { ValidationMode } from '../../../foundations/types/state';
 import type { ScenarioEngine } from './scenarios/types';
 
 /** Expose the source fixture at the same boundary as a frozen build. */

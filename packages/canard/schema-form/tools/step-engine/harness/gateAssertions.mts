@@ -1,9 +1,11 @@
 import { isRefusal } from '../judge/readRefusal.mts';
 import { packageRoot } from '../paths.mjs';
 import { strict as assert } from 'node:assert';
-import { createPropagationEngine } from '../../../src/core/engine/settle/propagation/index.ts';
-import { describeBlueprint } from '../../../src/core/engine/settle/blueprintInput/index.ts';
-import { settleFieldNodeItems } from '../../../src/core/engine/settle/entries/index.ts';
+import {
+  createCalculator,
+} from '../../../src/core/engine/processes/calculate/processes/prepare/utils/createCalculator';
+import { buildGraphInput } from '../../../src/core/engine/processes/calculate/processes/prepare/utils/buildGraphInput.ts';
+import { settleFieldNodeItems } from '../../../src/core/engine/processes/calculate/processes/translate/index.ts';
 
 const source = packageRoot + '/src/core/surface/utils/binding';
 const { buildFieldNodeTree } = await import(source + '/buildFieldNodeTree.ts');
@@ -85,7 +87,7 @@ assert.throws(() => buildFieldNodeTree({
   validationMode: 0,
 }), isRefusal('position-gated-chain'));
 
-const direct = createPropagationEngine(describeBlueprint(survivor.runtime.blueprint), { initialData: undefined, context: {} });
+const direct = createCalculator(buildGraphInput(survivor.runtime.blueprint), { initialData: undefined, context: {} });
 assert.ok(!('unsupported' in direct));
 const services = { disableAutomaticWrites: false, unsetOnInactive: false, resolvers: [] };
 direct.operate({ kind: 'load', scope: 'mount', value: { open: true, v: [initial] } }, services);
@@ -107,7 +109,7 @@ failSchema.properties.v.items = {
   },
 };
 const failRoot = buildFieldNodeTree({ jsonSchema: failSchema, validationMode: 0 });
-const failing = createPropagationEngine(describeBlueprint(failRoot.runtime.blueprint), { initialData: undefined, context: {} });
+const failing = createCalculator(buildGraphInput(failRoot.runtime.blueprint), { initialData: undefined, context: {} });
 assert.ok(!('unsupported' in failing));
 const diagnosed = failing.operate({ kind: 'load', scope: 'mount', value: { open: true, bomb: new OpaqueValue(), v: [{ enabled: true }, { enabled: true }] } }, services);
 assert.ok(diagnosed.reports.every(({ subject }) => subject === 'gate'));

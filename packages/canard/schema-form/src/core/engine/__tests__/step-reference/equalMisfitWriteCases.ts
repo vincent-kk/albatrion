@@ -1,4 +1,4 @@
-import type { AuthoredSchema } from '../../types/jsonSchema';
+import type { AuthoredSchema } from '../../foundations/types/jsonSchema';
 import type { Schema, Value, Write } from './types';
 
 /** A write history with the expected source and misfit at its observed address. */

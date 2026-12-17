@@ -8,8 +8,8 @@ import {
 } from '@/schema-form/core/surface';
 import type { JSONSchema } from '@/schema-form/types';
 
-import { runOnStepReference } from '../../../settle/__tests__/fixtures/runOnStepReference';
-import { FieldNodeState } from '../../../types/state';
+import { runOnStepReference } from '../../../processes/calculate/__tests__/fixtures/runOnStepReference';
+import { FieldNodeState } from '../../../foundations/types/state';
 import { expectResetScope } from './fixtures/expectResetScope';
 
 const rows = {

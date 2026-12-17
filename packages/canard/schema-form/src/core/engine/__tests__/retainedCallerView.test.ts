@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
 
-import { ValidationMode } from '../types/state';
+import { ValidationMode } from '../foundations/types/state';
 
 it('reads the cleared object from a completed whole write inside a batch', () => {
   const root = nodeFromJSONSchema({

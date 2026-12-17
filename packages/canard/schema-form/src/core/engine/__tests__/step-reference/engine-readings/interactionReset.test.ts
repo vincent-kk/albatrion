@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 
 import { startSceneRun } from '@/schema-form/core/__tests__/boundary-scenes/fixtures/utils/startSceneRun';
-import { FieldNodeState } from '@/schema-form/core/engine/types/state';
+import { FieldNodeState } from '@/schema-form/core/engine/foundations/types/state';
 import {
   FieldNodeEventType,
   SetValueOption,

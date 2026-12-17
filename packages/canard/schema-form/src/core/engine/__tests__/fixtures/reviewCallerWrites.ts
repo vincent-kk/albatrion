@@ -1,4 +1,4 @@
-import { WriteOption } from '../../types/value';
+import { WriteOption } from '../../foundations/types/value';
 
 type Operation = readonly [path: string, input: unknown, option?: WriteOption];
 

@@ -1,7 +1,9 @@
 import { packageRoot } from '../paths.mjs';
 import { strict as assert } from 'node:assert';
-import { createPropagationEngine } from '../../../src/core/engine/settle/propagation/index.ts';
-import { describeBlueprint } from '../../../src/core/engine/settle/blueprintInput/index.ts';
+import {
+  createCalculator,
+} from '../../../src/core/engine/processes/calculate/processes/prepare/utils/createCalculator';
+import { buildGraphInput } from '../../../src/core/engine/processes/calculate/processes/prepare/utils/buildGraphInput.ts';
 
 const source = packageRoot + '/src/core/surface/utils/binding';
 const { buildFieldNodeTree } = await import(source + '/buildFieldNodeTree.ts');
@@ -17,7 +19,7 @@ const gatedList = {
   },
 };
 const root = buildFieldNodeTree({ jsonSchema: gatedList, validationMode: 0 });
-const engine = createPropagationEngine(describeBlueprint(root.runtime.blueprint), { initialData: undefined, context: {} });
+const engine = createCalculator(buildGraphInput(root.runtime.blueprint), { initialData: undefined, context: {} });
 assert.ok(!('unsupported' in engine));
 engine.operate({ kind: 'load', scope: 'mount', value: { open: false, xon: false, v: ['A'] } }, services);
 const arrayAddress = { segments: ['v'] };

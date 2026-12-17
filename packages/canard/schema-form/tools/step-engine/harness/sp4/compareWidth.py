@@ -21,7 +21,7 @@ failures = []
 assert leaf > 0
 for operation, writes in (("gate", 2), ("oneOf", 1)):
     arms = [counts[f"{operation}={width}"]["calls"] for width in widths]
-    assert all(any("createPropagationEngine.ts:" in key and key.startswith("operate@") for key in arm) for arm in arms)
+    assert all(any("/operate/utils/operate.ts:" in key and key.startswith("operate@") for key in arm) for arm in arms)
     for function in sorted(set().union(*arms)):
         row = [arm.get(function, 0) for arm in arms]
         if row[0] < row[1] or row[1] < row[2]:

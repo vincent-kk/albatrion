@@ -21,6 +21,7 @@ import { type FieldNode, isTerminalNode } from '@/schema-form/core';
 import type { VirtualizationManager } from '@/schema-form/helpers/virtualization';
 import { useVirtualizationContext } from '@/schema-form/providers';
 import type { ChildFieldProps } from '@/schema-form/types';
+import { EMPTY_STRING } from '@/schema-form/constants/textDelimiters';
 
 import type { ChildInputOwnership } from '../type';
 import type { AdditionalChildNodeProperties, ChildField } from '../type';
@@ -106,7 +107,7 @@ export const useChildFields = (
         CachedComponent.field = node.name;
         ChildFields.push(CachedComponent);
       } else {
-        const key = '' + cache.nextKey++;
+        const key = EMPTY_STRING + cache.nextKey++;
         // Deferrable is baked at creation so the component's hook set stays
         // static; revealed-ness itself is resolved dynamically by the gate.
         const deferredManager =

@@ -4,7 +4,7 @@ import { startSceneRun } from '@/schema-form/core/__tests__/boundary-scenes/fixt
 import { type FieldNode, isArrayNode } from '@/schema-form/core/surface';
 import type { JSONSchema } from '@/schema-form/types';
 
-import { runOnStepReference } from '../../../settle/__tests__/fixtures/runOnStepReference';
+import { runOnStepReference } from '../../../processes/calculate/__tests__/fixtures/runOnStepReference';
 import { expectResetScope } from './fixtures/expectResetScope';
 
 /** List with no defaults, so an absent original stays absent on reset. */

@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 import { readRefusal } from '../judge/readRefusal.mts';
 
-import type { Report } from '../../../src/core/engine/settle/types/engineContract/operationOutcome.ts';
+import type { Report } from '../../../src/core/engine/processes/calculate/structures/contract/types/operationOutcome.ts';
 
 type Budget = Extract<Report, { kind: 'budget' }>;
 type PublishedBudget = { details: Pick<Budget, 'phase' | 'cause'> };

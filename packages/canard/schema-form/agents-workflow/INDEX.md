@@ -4,7 +4,7 @@
 
 ## 현재 상태
 
-1. `1.0.0/step-engine`에는 풀 리퀘스트 763을 합친 커밋 `8929574d1`이 있습니다.
+1. `1.0.0/step-engine`에는 풀 리퀘스트 763을 합친 커밋 `8929574d1` 위에 00단계 적용 커밋 일곱 개와 풀 리퀘스트 764를 합친 커밋 `46f578f52`가 있습니다. 작업 가지는 여기서 갈라진 `v2/step-00-baseline`입니다.
 2. 첫 번째 버전은 재구축 전 엔진이며 태그는 `archive/settlement-engine-before-rebuild`입니다.
 3. 두 번째 버전은 단계 모델 원본이며 태그는 `archive/settlement-engine-step-model`입니다.
 4. 세 번째 버전은 이 브랜치에서 개선 중인 엔진입니다. 통합 풀 리퀘스트는 716 하나입니다.
@@ -30,7 +30,7 @@
 | [goals/PRINCIPLES.md](goals/PRINCIPLES.md) | 엔진, 최적화와 작업의 원칙을 확인합니다. |
 | [goals/INDICATORS.md](goals/INDICATORS.md) | 기준 수치, 산출 도구와 중단 조건을 확인합니다. |
 | [behavior/DECISIONS.md](behavior/DECISIONS.md) | 확정된 동작과 새 엔진 단독 실행 결정을 확인합니다. |
-| [behavior/OPEN-QUESTIONS.md](behavior/OPEN-QUESTIONS.md) | 미결 결정 5개와 태그 비교의 근거를 확인합니다. |
+| [behavior/OPEN-QUESTIONS.md](behavior/OPEN-QUESTIONS.md) | 열린 질문이 있는지와 태그 비교의 근거를 확인합니다. 지금은 열린 질문이 없습니다. |
 | [behavior/CHANGES-FOR-CONSUMERS.md](behavior/CHANGES-FOR-CONSUMERS.md) | 소비자 변경 기록과 모델 보완 사항을 확인합니다. |
 | [method/WORKING-RULES.md](method/WORKING-RULES.md) | 작업을 정의하고 검증하는 방법을 확인합니다. |
 | [method/DELEGATION.md](method/DELEGATION.md) | 작업 지시서와 결과 확인 절차를 확인합니다. |
@@ -40,6 +40,7 @@
 | [steps/README.md](steps/README.md) | 작업 순서와 단계별 기록 원칙을 확인합니다. |
 | [00 바닥 다지기](steps/00-floor/README.md) | 12-13의 적용이 남긴 미해결 항목 전부입니다. 여기부터 읽습니다. |
 | [00 기록](steps/00-floor/records/README.md) · 입력 · [실패](steps/00-floor/records/failing-tests.md) | 적용 보고, 검수표, 지운 경로와 실패 목록입니다. |
+| [00 엔진 폴더 배치](steps/00-floor/ENGINE-LAYOUT.md) | 확정된 엔진 폴더 구조, 함수별 구분법과 적용 순서를 확인합니다. |
 | [01 조건 후반부](steps/01-gates-second-half/README.md) | 조건 후반부 작업 8개를 진행합니다. |
 | [01 기록](steps/01-gates-second-half/records/README.md) · [입력](steps/01-gates-second-half/records/inputs/) · [실패](steps/01-gates-second-half/records/failing-tests.md) | 조건 후반부 분할, 거부 조사와 순환을 확인합니다. |
 | [02 조건부 주입과 재귀](steps/02-gates-with-injection-and-recursion/README.md) | 조건, 주입과 재귀가 함께 있는 폼을 지원합니다. |

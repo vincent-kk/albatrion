@@ -15,7 +15,7 @@ interface GeneratedOperation {
 }
 
 /** Generated input with no dependencies on the reference implementation. */
-interface Form {
+interface State {
   /** Pure authored schema. */
   schema: Schema;
   /** A load followed by writes and array edits. */
@@ -30,7 +30,7 @@ interface Form {
  * @param gateInjectionTarget - Gate the overlapping writers' target by the existing mode.
  * @returns Schema and workload for permutation and termination checks.
  */
-export function generateForm(seed: number, gateInjectionTarget = false): Form {
+export function generateForm(seed: number, gateInjectionTarget = false): State {
   if (seed >= 360) return generateOpaqueObjectForm(seed);
   if (seed >= 300) return generateArrayForm(seed);
   let random = Math.imul(seed + 1, 0x9e3779b9) >>> 0;
