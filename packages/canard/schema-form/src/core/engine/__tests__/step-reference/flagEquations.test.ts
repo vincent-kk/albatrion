@@ -588,7 +588,7 @@ describe('a flag expression is an equation of the relation, a sink', () => {
         properties: {
           a: {
             type: 'string',
-            controls: { injectTo: (value: unknown) => ({ '../b': value }) },
+            controls: { inject: (value: unknown) => ({ '../b': value }) },
           },
           b: { type: 'string' },
           u: { type: 'string' },

@@ -45,18 +45,18 @@ it('delivers one change at the number field when undefined clears its misfit', (
 });
 
 it('keeps delivery and revisions unchanged when a handler repeats an unread source', () => {
-  const injectTo = vi.fn(() => ({ '': 'x' }));
+  const inject = vi.fn(() => ({ '': 'x' }));
   const { root, reports, thrownErrors } = startSceneRun(
     {
       schema: {
         type: 'object',
-        properties: { n: { type: 'number', controls: { injectTo } } },
+        properties: { n: { type: 'number', controls: { inject } } },
       },
     },
     { n: 'x' },
   );
   const node = root.find('/n')!;
-  expect(injectTo).toHaveBeenCalledTimes(1);
+  expect(inject).toHaveBeenCalledTimes(1);
   const listener = vi.fn();
   root.subscribe(listener);
   node.subscribe(listener);
@@ -66,7 +66,7 @@ it('keeps delivery and revisions unchanged when a handler repeats an unread sour
   expect(reports.map(({ code }) => code)).toEqual([FormWarningCode.Misfit]);
   expect([root.revision(), node.revision()]).toEqual(revisions);
   expect(listener).not.toHaveBeenCalled();
-  expect(injectTo).toHaveBeenCalledTimes(1);
+  expect(inject).toHaveBeenCalledTimes(1);
   expect([node.source, node.isMisfit]).toEqual(['x', true]);
 });
 

@@ -16,20 +16,20 @@ it('discards a pending exit input when its containing array item perishes', () =
         start: {
           type: 'boolean',
           controls: {
-            injectTo: (on) =>
+            inject: (on) =>
               on ? { '../list/0/y': 'stale', '../trim': true } : {},
           },
         },
         trim: {
           type: 'boolean',
           controls: {
-            injectTo: (on) => (on ? { '../list': [], '../grow': true } : {}),
+            inject: (on) => (on ? { '../list': [], '../grow': true } : {}),
           },
         },
         grow: {
           type: 'boolean',
           controls: {
-            injectTo: (on) =>
+            inject: (on) =>
               on ? { '../list': [{}], '../otherOn': false } : {},
           },
         },

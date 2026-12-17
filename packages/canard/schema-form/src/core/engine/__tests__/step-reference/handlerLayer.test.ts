@@ -15,10 +15,10 @@ it('passes effective schemas and the same solved output to every handler of the 
         box: {
           type: 'object',
           properties: {
-            write: { type: 'string', controls: { injectTo: writer } },
+            write: { type: 'string', controls: { inject: writer } },
             read: {
               type: ['string', 'number'],
-              controls: { injectTo: reader },
+              controls: { inject: reader },
             },
           },
           allOf: [

@@ -15,7 +15,7 @@ import { isArrayNode } from '@/schema-form/core/surface';
  * @returns Public root and array operations plus the runtime edge ledger
  */
 export const createFragmentArrayTree = (
-  kind: Exclude<(typeof DERIVE_CONTROL_KEYS)[number], 'injectTo'>,
+  kind: Exclude<(typeof DERIVE_CONTROL_KEYS)[number], 'inject'>,
   fragment: Exclude<BlueprintSchema, boolean> = { items: { type: 'string' } },
   base: Exclude<BlueprintSchema, boolean> = fragment,
   values: readonly unknown[] = ['a', 'b', 'c'],

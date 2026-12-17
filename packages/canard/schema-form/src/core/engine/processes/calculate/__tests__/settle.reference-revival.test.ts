@@ -62,7 +62,7 @@ describe('settlement reference revival against the previous commit', () => {
     ).toBe(watchRevision);
   });
 
-  it('P-25 revives at assembly so the parent holds the revived child reference while a sibling changes through injectTo', () => {
+  it('P-25 revives at assembly so the parent holds the revived child reference while a sibling changes through inject', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -78,7 +78,7 @@ describe('settlement reference revival against the previous commit', () => {
         drive: {
           type: 'number',
           controls: {
-            injectTo: (value: unknown) => ({ '/other': 10 + Number(value) }),
+            inject: (value: unknown) => ({ '/other': 10 + Number(value) }),
           },
         },
         other: { type: 'number' },
@@ -140,7 +140,7 @@ describe('settlement reference revival against the previous commit', () => {
     ).toBe(watchRevision);
   });
 
-  it('P-25 revives at assembly so every ancestor holds the revived chain while an uncle changes through injectTo', () => {
+  it('P-25 revives at assembly so every ancestor holds the revived chain while an uncle changes through inject', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -161,7 +161,7 @@ describe('settlement reference revival against the previous commit', () => {
         drive: {
           type: 'number',
           controls: {
-            injectTo: (value: unknown) => ({ '/other': 10 + Number(value) }),
+            inject: (value: unknown) => ({ '/other': 10 + Number(value) }),
           },
         },
         other: { type: 'number' },

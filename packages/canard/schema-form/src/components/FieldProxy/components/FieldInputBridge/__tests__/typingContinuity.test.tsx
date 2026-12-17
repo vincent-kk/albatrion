@@ -20,7 +20,7 @@ function mount() {
       jsonSchema={{
         type: 'string',
         controls: {
-          injectTo: (value) => ({ '.': String(value).toUpperCase() }),
+          inject: (value) => ({ '.': String(value).toUpperCase() }),
         },
       }}
       defaultValue="AB"

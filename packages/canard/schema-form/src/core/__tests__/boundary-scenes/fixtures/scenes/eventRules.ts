@@ -5,7 +5,7 @@ export const eventRuleScenes: readonly BoundaryScene[] = [
   {
     id: 'event-rules/same-value-reset-fires-once',
     origin:
-      'acceptance line GAP-1: a subtree reset to the same value fires injectTo on a provisional value',
+      'acceptance line GAP-1: a subtree reset to the same value fires inject on a provisional value',
     schema: (log) => ({
       type: 'object',
       properties: {
@@ -13,7 +13,7 @@ export const eventRuleScenes: readonly BoundaryScene[] = [
         other: {
           type: ['string', 'number'],
           controls: {
-            injectTo: (value: unknown) => {
+            inject: (value: unknown) => {
               log(value);
               return typeof value === 'string'
                 ? { '../mark': 'saw-string' }
@@ -44,7 +44,7 @@ export const eventRuleScenes: readonly BoundaryScene[] = [
   {
     id: 'event-rules/inject-from-a-middle-pass-node',
     origin:
-      'acceptance line X3: a node present only in a middle pass fires its injectTo',
+      'acceptance line X3: a node present only in a middle pass fires its inject',
     schema: {
       type: 'object',
       properties: {
@@ -54,7 +54,7 @@ export const eventRuleScenes: readonly BoundaryScene[] = [
           type: 'string',
           controls: {
             active: '../a > 0 && ../d > 0',
-            injectTo: () => ({ '../log': 'x-was-here' }),
+            inject: () => ({ '../log': 'x-was-here' }),
           },
         },
         log: { type: 'string' },
@@ -92,7 +92,7 @@ export const eventRuleScenes: readonly BoundaryScene[] = [
   {
     id: 'event-rules/inject-from-a-revived-node',
     origin:
-      'critique A3: a node live before the settlement leaves and returns, and fires injectTo as new',
+      'critique A3: a node live before the settlement leaves and returns, and fires inject as new',
     schema: (log) => ({
       type: 'object',
       properties: {
@@ -103,7 +103,7 @@ export const eventRuleScenes: readonly BoundaryScene[] = [
           type: 'string',
           controls: {
             active: '../a < 0 || ../d < 0',
-            injectTo: (value: unknown) => {
+            inject: (value: unknown) => {
               log(value);
               return { '../log': `fired:${String(value)}` };
             },
@@ -132,7 +132,7 @@ export const eventRuleScenes: readonly BoundaryScene[] = [
           type: ['string', 'null'],
           controls: {
             derived: '../s === "bad" || ../s === null ? null : undefined',
-            injectTo: (value: unknown) => ({
+            inject: (value: unknown) => ({
               '../mirror': value == null ? 'none' : value,
             }),
           },

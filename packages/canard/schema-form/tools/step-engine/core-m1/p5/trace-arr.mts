@@ -4,7 +4,7 @@ import { fileURLToPath as localPath } from 'node:url';
 // Payment 2, unit AH: the array arm of check B (trace-b.mts stays the plain arm, unchanged). One generated form per
 // seed: root scalars (defaults, derived), arrays of scalars, arrays of objects with m fields (defaults and derived
 // values inside items, reading a sibling in the item or a root field), a tuple prefix with a tail, a nested array in
-// items, an array under an object; no gate, no injectTo, no terminal option. Operations: the six verbs (push, pop,
+// items, an array under an object; no gate, no inject, no terminal option. Operations: the six verbs (push, pop,
 // insert, remove, update, clear; static positions, out of range included), leaf writes, whole array and root writes,
 // context changes, loads (mount), subtree resets, batches mixing verbs and writes. After every operation one line:
 // every node's public getters as trace-b plus name and depth, the listener notifications (path, type and every field

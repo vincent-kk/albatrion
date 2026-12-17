@@ -16,7 +16,7 @@
 - 네 대상 파일을 두 렌더 프로젝트와 단위 프로젝트로 실행했습니다. 35건 중 10건이 통과했고 남은 25건은 원장과 일치합니다. 이 중 8건이 C입니다.
 - `yarn workspace @canard/schema-form test --run src/core/engine/settle` 범위에서는 2,306건 중 959건이 통과했습니다. 실패 1,347건은 원장과 일치하며 미등록과 누락은 각각 0건입니다.
 - 타입 검사는 기존 세 진단과 바이트 단위로 일치했고 종료 코드는 2였습니다. 린트는 종료 코드 0이었습니다.
-- 장면 판정은 승인 2,146장면, 7,512끝점, 차이 0건입니다. 구성 거절은 `options.terminal` 400건, `controls.injectTo` 11건, `ref` 4건입니다. `measure`의 결과는 이관 당시 로그와 바이트 단위로 일치했고 승인 누락과 잘못된 거절은 각각 0건입니다.
+- 장면 판정은 승인 2,146장면, 7,512끝점, 차이 0건입니다. 구성 거절은 `options.terminal` 400건, `controls.inject` 11건, `ref` 4건입니다. `measure`의 결과는 이관 당시 로그와 바이트 단위로 일치했고 승인 누락과 잘못된 거절은 각각 0건입니다.
 - 상시 검사는 `standingChecks.sh --without-baselines` 전체 항목을 변경 전후에 실행하고 `measure` 결과를 이관 당시와 비교했습니다. 비교 번들이 필요한 `retiredInstructions`, `retiredInstructionsWide`, `perFieldVisitors`는 이 범위에서 제외했습니다.
 - 상시 검사 41건은 전후 모두 37건이 통과하고 4건이 실패했습니다. `gateContextAssertions`와 `gateContextCounts`는 구성에서 `gate` 거절을 받았고, `gateContextProof`와 `guardSeedAdmissionProbe`는 기존 조건 검증에 실패했습니다.
 - 조건·배열 검사는 `gateAssertions`, `gateArrayAssertions`, `arrayWriteAssertions`, `gateContextAssertions`, `gateDefectAssertions`, `gateGuardAssertions`, `gateSelectionAssertions`, `gateContextProof`, `gateCounts`, `gateArrayCounts`, `gateContextCounts`, `gateGuardCounts`, `gateSelectionCounts`, `guardSeedAdmissionProbe`, `gateWidth`를 실행했습니다.

@@ -28,7 +28,7 @@ sidebar_position: 8
 | `computed.watch / &watch`       | `controls.watch (array of paths)`                |
 | `computed.pristine / &pristine` | `controls.resetInteraction`                      |
 | `computed.if / &if`             | `controls.active (on the branch)`                |
-| `injectTo`                      | `controls.injectTo`                              |
+| `injectTo`                      | `controls.inject`                                |
 | `terminal`                      | `options.terminal`                               |
 | `propertyKeys`                  | `options.propertyOrder`                          |
 | `options.omitTrailing`          | `options.omitTrailingEmpty`                      |
@@ -63,6 +63,7 @@ sidebar_position: 8
 | `FormTypeTestObject`                     | `FieldInputTestObject`              |
 | `FormTypeRendererProps`                  | `FieldRendererProps`                |
 | `Hint`                                   | `FieldInputHint`                    |
+| `InjectToHandler`                        | `InjectHandler`                     |
 | `FormTypeInputProps.ChildNodeComponents` | `FieldInputProps.ChildFields`       |
 | `ChildNodeComponentProps`                | `ChildFieldProps`                   |
 | `useChildNodeComponentMap`               | `useChildFieldMap`                  |
@@ -99,7 +100,7 @@ sidebar_position: 8
 - virtual 입력은 [현재 검사 힌트](./schema-reference#input-resolution)로 매칭하십시오.
 - 완전한 [검증기 객체](./validation#validator-contract)를 제공하십시오.
 - 문자열 ErrorVisibility enum과 AfterEdit·AfterEditAndTouch 정책을 사용하십시오. 기본 정책·표시 조건·Form errorVisibility 속성·handle 동작은 [오류 표시](./validation#visibility)를 참조하십시오.
-- injectTo context에서 `parentJSONSchema`, `rootJSONSchema`를 사용하십시오.
+- `controls.inject` 핸들러의 context에서 `parentJSONSchema`, `rootJSONSchema`를 사용하십시오.
 - onError 콜백의 추론 레코드에서 `origin`을 읽고 [발생 계약](./error-reference#occurrences)을 따르십시오.
 - 컴포넌트 정리 쓰기는 [비활성 값 해석](./api-reference#inactive-listeners)으로 바꾸고 reset·재진입 후 노드를 다시 조회하십시오.
 

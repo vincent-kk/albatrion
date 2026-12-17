@@ -61,7 +61,7 @@ interface Graph {
   /** Loop of each formula occurrence (-1 when none) and the loops' members in declaration occurrence order (L1). */
   loopOf: number[];
   loops: number[][];
-  /** `controls.injectTo` handler of a number field of the form (null otherwise). */
+  /** `controls.inject` handler of a number field of the form (null otherwise). */
   inject: (((value: unknown, context: unknown) => unknown) | null)[];
 }
 
@@ -151,9 +151,9 @@ function compileGraph(schema: Record<string, unknown>, prefix: string, level: nu
     for (const k of Object.keys(node)) if (!FIELD_KEYS.has(k)) unsupported(`keyword ${k} at ${pointer || '/'}`);
     const controls = (node.controls ?? {}) as Record<string, unknown>;
     for (const k of Object.keys(controls))
-      if (k !== 'derived' && k !== 'visible' && k !== 'active' && k !== 'injectTo') unsupported(`control ${k} at ${pointer}`);
-    if (controls.injectTo !== undefined && (typeof controls.injectTo !== 'function' || node.type !== 'number' || level !== 0))
-      unsupported(`injectTo form at ${pointer}`);
+      if (k !== 'derived' && k !== 'visible' && k !== 'active' && k !== 'inject') unsupported(`control ${k} at ${pointer}`);
+    if (controls.inject !== undefined && (typeof controls.inject !== 'function' || node.type !== 'number' || level !== 0))
+      unsupported(`inject form at ${pointer}`);
     if (controls.derived !== undefined && typeof controls.derived !== 'string') unsupported(`derived form at ${pointer}`);
     if (controls.visible !== undefined && typeof controls.visible !== 'string') unsupported(`visible form at ${pointer}`);
     const derived = (controls.derived as string | undefined) ?? null;
@@ -193,7 +193,7 @@ function compileGraph(schema: Record<string, unknown>, prefix: string, level: nu
       g.gated[branch].push(id);
     }
     if (node.default !== undefined) g.defaults[id] = node.default;
-    if (typeof controls.injectTo === 'function') g.inject[id] = controls.injectTo as Graph['inject'][number];
+    if (typeof controls.inject === 'function') g.inject[id] = controls.inject as Graph['inject'][number];
     if (typeof controls.visible === 'string') {
       const flag = add(FLAG, pointer, '', -1, 0, controls.visible, pointer);
       g.flagOf[id] = flag;
@@ -1079,7 +1079,7 @@ class Form {
     const appeared = this.appeared;
     let cursor = 0;
     let sorted = 0;
-    // Settle (MODEL line 321): defaults one at a time, then one injectTo layer; repeat while a layer writes.
+    // Settle (MODEL line 321): defaults one at a time, then one inject layer; repeat while a layer writes.
     for (;;) {
     for (;;) {
       if (appeared.length > sorted) {
@@ -1115,7 +1115,7 @@ class Form {
   }
 
   /**
-   * One injectTo layer (MODEL lines 266-283): a rule on a live field fires when it was not attached in x_seen or
+   * One inject layer (MODEL lines 266-283): a rule on a live field fires when it was not attached in x_seen or
    * its reading differs; all handlers read the same x; their returns resolve against the firing field and apply
    * in merge order (declaration order, then position in the return) as one step whose equal writes are dropped
    * against the working value overlaid with the step's earlier writes. Returns whether a write was effective.
@@ -1139,7 +1139,7 @@ class Form {
         this.firedOp[id] = this.operation;
         this.firedCount[id] = 0;
       }
-      if (++this.firedCount[id] > 64) unsupported(`injectTo budget at ${this.pathOf(id)}`);
+      if (++this.firedCount[id] > 64) unsupported(`inject budget at ${this.pathOf(id)}`);
       let out: unknown;
       try {
         out = this.tmpl[id].inject[this.local[id]]!(this.solved[id], { dataPath: this.pathOf(id) });
@@ -1159,7 +1159,7 @@ class Form {
         }
         entries.push(target, value);
       }
-      if (refused) unsupported(`injectTo target missing from ${this.pathOf(id)}`);
+      if (refused) unsupported(`inject target missing from ${this.pathOf(id)}`);
       for (const e of entries) writes.push(e);
     }
     this.revision++;
@@ -1202,7 +1202,7 @@ class Form {
         id = next;
       } else if (kind === ARRAY) {
         const next = this.items[id]![Number(segment)];
-        if (next === undefined || String(Number(segment)) !== segment) unsupported(`injectTo into a missing position ${address}`);
+        if (next === undefined || String(Number(segment)) !== segment) unsupported(`inject into a missing position ${address}`);
         id = next;
       } else return -1;
     }

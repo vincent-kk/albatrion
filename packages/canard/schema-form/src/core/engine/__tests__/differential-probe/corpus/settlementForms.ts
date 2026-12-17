@@ -31,7 +31,7 @@ export function settlementForms(seed: number): ProbeForm[] {
           input: {
             ...number,
             controls: {
-              injectTo: (value: unknown) =>
+              inject: (value: unknown) =>
                 value === seed + 1 ? { '/receipt': 7 } : undefined,
             },
           },
@@ -162,7 +162,7 @@ export function settlementForms(seed: number): ProbeForm[] {
             ...string,
             default: 'filled',
             controls: {
-              injectTo: (value: unknown) =>
+              inject: (value: unknown) =>
                 value === 'filled'
                   ? { '/receipt': 'right' }
                   : { '/receipt': 'early' },
@@ -183,14 +183,14 @@ export function settlementForms(seed: number): ProbeForm[] {
           kick: {
             ...number,
             controls: {
-              injectTo: (value: unknown) =>
+              inject: (value: unknown) =>
                 value === 1 ? { '/a': 2, '/phase': 1 } : undefined,
             },
           },
           phase: {
             ...number,
             controls: {
-              injectTo: (value: unknown) =>
+              inject: (value: unknown) =>
                 value === 1 ? { '/a': 1 } : undefined,
             },
           },
@@ -240,14 +240,14 @@ export function settlementForms(seed: number): ProbeForm[] {
           x: {
             ...number,
             controls: {
-              injectTo: (value: unknown) =>
+              inject: (value: unknown) =>
                 typeof value === 'number' ? { '/y': value + 1 } : undefined,
             },
           },
           y: {
             ...number,
             controls: {
-              injectTo: (value: unknown) =>
+              inject: (value: unknown) =>
                 typeof value === 'number' ? { '/x': value + 1 } : undefined,
             },
           },
@@ -264,7 +264,7 @@ export function settlementForms(seed: number): ProbeForm[] {
           source: {
             ...string,
             controls: {
-              injectTo(value: unknown) {
+              inject(value: unknown) {
                 if (value === 'start')
                   engine?.find('/target')?.setValue('callback');
               },

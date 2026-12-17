@@ -1,15 +1,15 @@
 import { ABSENT } from '@/schema-form/core/__tests__/boundary-scenes/fixtures/types';
 import { FormErrorCode } from '@/schema-form/errors';
 
-import type { InjectToContext } from '../../../foundations/types/controls';
+import type { InjectContext } from '../../../foundations/types/controls';
 import type { RequirementEntry } from './types';
 
 /**
  * The array index of an item rule's source, read from the source's data path (`/items/<index>/...`).
- * @param context - The context the engine passes to the item's `injectTo`
+ * @param context - The context the engine passes to the item's `inject`
  * @returns The index of the item that holds the source
  */
-const itemIndex = (context: InjectToContext<unknown>): number =>
+const itemIndex = (context: InjectContext<unknown>): number =>
   Number(context.dataPath.split('/')[2]);
 
 /**
@@ -22,7 +22,7 @@ export const terminationEntries: readonly RequirementEntry[] = [
     scene: {
       id: 'requirements/derived-discriminator-whose-branch-injects-its-input',
       origin:
-        'A derived discriminator selects a branch whose injectTo writes the discriminator input back',
+        'A derived discriminator selects a branch whose inject writes the discriminator input back',
       schema: {
         type: 'object',
         properties: {
@@ -43,7 +43,7 @@ export const terminationEntries: readonly RequirementEntry[] = [
                   e: {
                     type: 'string',
                     default: 'on',
-                    controls: { injectTo: () => ({ '/x': 0 }) },
+                    controls: { inject: () => ({ '/x': 0 }) },
                   },
                 },
               },
@@ -64,7 +64,7 @@ export const terminationEntries: readonly RequirementEntry[] = [
     scene: {
       id: 'requirements/inject-of-a-node-a-derived-cycle-recreates',
       origin:
-        'A settling derived cycle passes through a value that removes and recreates a node with an injectTo',
+        'A settling derived cycle passes through a value that removes and recreates a node with an inject',
       schema: {
         type: 'object',
         properties: {
@@ -85,7 +85,7 @@ export const terminationEntries: readonly RequirementEntry[] = [
             properties: {
               sub: {
                 type: 'string',
-                controls: { injectTo: () => ({ '/log': 'LEAK' }) },
+                controls: { inject: () => ({ '/log': 'LEAK' }) },
               },
             },
           },
@@ -104,7 +104,7 @@ export const terminationEntries: readonly RequirementEntry[] = [
     scene: {
       id: 'requirements/two-derived-cycles-joined-by-a-created-inject',
       origin:
-        'A derived cycle creates a node whose injectTo feeds a second derived cycle and the first one',
+        'A derived cycle creates a node whose inject feeds a second derived cycle and the first one',
       schema: {
         type: 'object',
         properties: {
@@ -129,7 +129,7 @@ export const terminationEntries: readonly RequirementEntry[] = [
             type: 'string',
             controls: {
               active: '../s === 1',
-              injectTo: () => ({ '/k': 1 }),
+              inject: () => ({ '/k': 1 }),
             },
           },
           y: {
@@ -159,7 +159,7 @@ export const terminationEntries: readonly RequirementEntry[] = [
     scene: {
       id: 'requirements/item-inject-that-appends-an-item-like-itself',
       origin:
-        'The injectTo of each item writes an array one item longer whose last item fires the same rule',
+        'The inject of each item writes an array one item longer whose last item fires the same rule',
       schema: {
         type: 'object',
         properties: {
@@ -171,9 +171,9 @@ export const terminationEntries: readonly RequirementEntry[] = [
                 v: {
                   type: 'number',
                   controls: {
-                    injectTo: (
+                    inject: (
                       value: unknown,
-                      context: InjectToContext<unknown>,
+                      context: InjectContext<unknown>,
                     ) =>
                       value === 1
                         ? {
@@ -248,7 +248,7 @@ export const terminationEntries: readonly RequirementEntry[] = [
     scene: {
       id: 'requirements/item-inject-that-moves-the-trigger-to-a-new-item',
       origin:
-        'The injectTo of each item writes an array one item longer that clears its own trigger and sets it on the new last item',
+        'The inject of each item writes an array one item longer that clears its own trigger and sets it on the new last item',
       schema: {
         type: 'object',
         properties: {
@@ -260,9 +260,9 @@ export const terminationEntries: readonly RequirementEntry[] = [
                 v: {
                   type: 'number',
                   controls: {
-                    injectTo: (
+                    inject: (
                       value: unknown,
-                      context: InjectToContext<unknown>,
+                      context: InjectContext<unknown>,
                     ) =>
                       value === 1
                         ? {
@@ -299,7 +299,7 @@ export const terminationEntries: readonly RequirementEntry[] = [
     scene: {
       id: 'requirements/item-trigger-default-that-moves-to-a-new-item',
       origin:
-        'A gated child of each item takes a default whose injectTo writes an array one item longer that moves the gate to the new item',
+        'A gated child of each item takes a default whose inject writes an array one item longer that moves the gate to the new item',
       schema: {
         type: 'object',
         properties: {
@@ -317,9 +317,9 @@ export const terminationEntries: readonly RequirementEntry[] = [
                       type: 'number',
                       default: 1,
                       controls: {
-                        injectTo: (
+                        inject: (
                           value: unknown,
-                          context: InjectToContext<unknown>,
+                          context: InjectContext<unknown>,
                         ) =>
                           value === 1
                             ? {
@@ -474,7 +474,7 @@ export const terminationEntries: readonly RequirementEntry[] = [
     scene: {
       id: 'requirements/inject-of-a-node-inside-a-presence-cycle',
       origin:
-        'A node present only on a pass of a presence cycle fires an injectTo whose write supports the cycle',
+        'A node present only on a pass of a presence cycle fires an inject whose write supports the cycle',
       schema: {
         type: 'object',
         properties: {
@@ -485,7 +485,7 @@ export const terminationEntries: readonly RequirementEntry[] = [
             default: 'TMP',
             controls: {
               active: '../go === true && ../b === undefined',
-              injectTo: () => ({ '../log': 'LEAKED' }),
+              inject: () => ({ '../log': 'LEAKED' }),
             },
           },
           b: {
@@ -516,7 +516,7 @@ export const terminationEntries: readonly RequirementEntry[] = [
     scene: {
       id: 'requirements/cycle-through-an-inject-found-after-a-derived-reader',
       origin:
-        'A cycle that closes through the injectTo of a node it creates, read by a derived value the user edited',
+        'A cycle that closes through the inject of a node it creates, read by a derived value the user edited',
       schema: {
         type: 'object',
         properties: {
@@ -534,7 +534,7 @@ export const terminationEntries: readonly RequirementEntry[] = [
             type: 'string',
             controls: {
               active: '../r !== undefined',
-              injectTo: () => ({ '../q': 2 }),
+              inject: () => ({ '../q': 2 }),
             },
           },
         },
@@ -582,7 +582,7 @@ export const terminationEntries: readonly RequirementEntry[] = [
     scene: {
       id: 'requirements/inject-of-an-appearing-node-undoes-its-gate',
       origin:
-        'The injectTo of a node that appears writes back the input of its own gate',
+        'The inject of a node that appears writes back the input of its own gate',
       schema: {
         type: 'object',
         properties: {
@@ -592,7 +592,7 @@ export const terminationEntries: readonly RequirementEntry[] = [
             default: 0,
             controls: {
               active: '../x === 1',
-              injectTo: (value: unknown) => ({ '../x': value }),
+              inject: (value: unknown) => ({ '../x': value }),
             },
           },
         },

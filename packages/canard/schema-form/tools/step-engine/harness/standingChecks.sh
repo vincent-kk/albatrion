@@ -82,7 +82,7 @@ import json, sys
 row = json.load(open(sys.argv[1]))
 assert (row["served"], row["operations"], len(row["refused"])) == tuple(map(int, sys.argv[2:]))
 assert row["differing"] == row["modelDiffering"] == 0
-assert all(scene["feature"] == "contract:controls.injectTo" for scene in row["refused"])
+assert all(scene["feature"] == "contract:controls.inject" for scene in row["refused"])
 ' "$O/$name.json" "$served" "$operations" "$refused"
 }
 

@@ -1,8 +1,8 @@
-# injectTo
+# inject
 
-`injectTo` propagates a source field's value to other fields **once per change**; the targets stay user-editable afterward. Its sibling `derived` recomputes whenever one of its dependencies changes, replacing any value written to it; a value written to it directly stays until the next dependency change — picking between them is a value-ownership decision:
+`inject` propagates a source field's value to other fields **once per change**; the targets stay user-editable afterward. Its sibling `derived` recomputes whenever one of its dependencies changes, replacing any value written to it; a value written to it directly stays until the next dependency change — picking between them is a value-ownership decision:
 
-|                   | `injectTo`                    | `derived`                                               |
+|                   | `inject`                      | `derived`                                               |
 | ----------------- | ----------------------------- | ------------------------------------------------------- |
 | Direction         | Source → targets              | Dependencies → this field                               |
 | After propagation | Target freely editable        | Recalculated on each dependency change, replacing edits |
@@ -10,10 +10,10 @@
 | Use for           | Initial copy, default seeding | Always-computed values                                  |
 
 ```typescript
-// injectTo: copy once, then independent
+// inject: copy once, then independent
 name: {
   type: 'string',
-  controls: { injectTo: (value) => ({ '../nickname': value }) },
+  controls: { inject: (value) => ({ '../nickname': value }) },
 },
 
 // derived: always computed
@@ -33,7 +33,7 @@ Each firing resolves its targets against the shape at its start. If one return b
 source: {
   type: 'string',
   controls: {
-    injectTo: (value: string | undefined) => value !== undefined && value.length > 5
+    inject: (value: string | undefined) => value !== undefined && value.length > 5
       ? { '../longTarget': value }
       : { '../shortTarget': value, '/audit/lastShort': value },
   },
@@ -46,7 +46,7 @@ Each write remounts the target's input unless it declares `controlled: true` (`f
 
 ## Cycles
 
-A cycle is not detected. Each settlement re-runs rules until no source value changes; a cycle that converges (the same value comes back) stops on its own. One `injectTo` declaration may fire at most 64 times along a causal chain and at most 512 times across the branches spawned by its first firing, including firings whose handlers throw.
+A cycle is not detected. Each settlement re-runs rules until no source value changes; a cycle that converges (the same value comes back) stops on its own. One `inject` declaration may fire at most 64 times along a causal chain and at most 512 times across the branches spawned by its first firing, including firings whose handlers throw.
 
 A field that appears indirectly in the same round as a rule's write counts as a descendant of the rules whose writes changed the form in that round. This includes a row that a calculated list gains, a field that a condition opens, and a field inside a written item that the written value leaves out. Its firings of a rule whose write changed the form in that round count toward that rule's two allowances, as if the earlier firing had created the field. When the group's total would exceed 512, the form raises the budget error naming the fields due to fire in that group (after one earlier firing, 511 new fields in that group fit within the total allowance and 512 do not). To avoid sharing the allowance of a rule that fired alongside the write, compute the list's length from caller data with `derived`, let the caller write the length, or include the field in the items the rule writes.
 

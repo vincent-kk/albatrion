@@ -157,7 +157,7 @@ If the parent commits synchronously and the child's final value is exactly what 
 
 For a child without a controlled declaration:
 
-- A parent transformation, or a `derived`/`injectTo` rule that changes the final value, remounts the child. To preserve its DOM while displaying the transformed value, use an input that renders from `value` and declare `controlled: true` on its definition or `presentation.controlled: true` on its schema. Adding the declaration to a `defaultValue` input does not make it controlled.
+- A parent transformation, or a `derived`/`inject` rule that changes the final value, remounts the child. To preserve its DOM while displaying the transformed value, use an input that renders from `value` and declare `controlled: true` on its definition or `presentation.controlled: true` on its schema. Adding the declaration to a `defaultValue` input does not make it controlled.
 - A delayed write, such as a debounced callback, remounts the child when it arrives. Commit the value synchronously and debounce a separate side effect, or use a value-driven controlled input when delayed display is intentional.
 - Copying an emitted object or array can remount the child even when the contents are equal. Preserve the emitted reference when no transformation is needed; otherwise use a controlled input.
 - Rejecting input without writing leaves the node's previous value and the typed draft on screen. Rejection alone does not restore an undeclared input's display; explicitly refresh it if that is the intended behavior.

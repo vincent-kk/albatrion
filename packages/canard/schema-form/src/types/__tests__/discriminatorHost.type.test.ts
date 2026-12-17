@@ -81,7 +81,7 @@ describe('discriminator object hosts', () => {
     const fragment: JSONSchema = { controls: { active: './enabled' } };
     const string: JSONSchema = {
       type: 'string',
-      controls: { injectTo: () => undefined, watch: ['../kind'] },
+      controls: { inject: () => undefined, watch: ['../kind'] },
     };
     const mixed: JSONSchema = { type: ['string', 'object'] };
     expectTypeOf([fragment, string, mixed]).toBeArray();

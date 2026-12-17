@@ -34,7 +34,7 @@ private def startsOff := load [("on", bool false), ("q", num 4)]
 private def switchesWithinLoad : Authored := root [
   .properties [("on", scalar .boolean), ("q", scalar .number),
     ("v", scalar .number [localFormula 2]), ("start", scalar .number [
-      .controls { injectTo := some (some [(by_ "on", ⟨[], fun _ => .set (some (.bool true))⟩)]) }])],
+      .controls { inject := some (some [(by_ "on", ⟨[], fun _ => .set (some (.bool true))⟩)]) }])],
   .if_ onRoot, .then_ (.schema [.properties [("v", .schema [localFormula 3])]])]
 #guard valueAt switchesWithinLoad [load [("q", num 4), ("start", num 1)]] "/v" == some (n 12)
 #guard valueAt switchesWithinLoad [load [("q", num 4), ("start", num 1), ("v", num 91)]] "/v" == some (n 91)

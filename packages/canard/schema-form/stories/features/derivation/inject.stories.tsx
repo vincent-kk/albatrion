@@ -6,11 +6,11 @@ import { FeatureStory } from '../components/FeatureStory';
 import { createFeatureStory } from '../components/createFeatureStory';
 import { findScenario } from '../components/findScenario';
 
-export default { title: 'Features/Derivation/InjectTo', component: FeatureStory, tags: ['autodocs'] } satisfies Meta<typeof FeatureStory>;
+export default { title: 'Features/Derivation/Inject', component: FeatureStory, tags: ['autodocs'] } satisfies Meta<typeof FeatureStory>;
 type Story = StoryObj<typeof FeatureStory>;
 
-/** Shared scenario `derive.inject-to-on-source-edge`. */
-export const OnSourceEdge: Story = createFeatureStory(findScenario(deriveScenarios, 'derive.inject-to-on-source-edge'));
+/** Shared scenario `derive.inject-on-source-edge`. */
+export const OnSourceEdge: Story = createFeatureStory(findScenario(deriveScenarios, 'derive.inject-on-source-edge'));
 
 /** Shared scenario `derive.sibling-injection-branch`. */
 export const SiblingInjectionBranch: Story = createFeatureStory(findScenario(deriveScenarios, 'derive.sibling-injection-branch'));

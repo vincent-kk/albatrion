@@ -13,13 +13,13 @@ describe('selfcheck-v5 derive regression', () => {
         t: {
           type: 'number',
           controls: {
-            injectTo: (value: unknown) => ({ '../u': Number(value) + 1 }),
+            inject: (value: unknown) => ({ '../u': Number(value) + 1 }),
           },
         },
         u: {
           type: 'number',
           controls: {
-            injectTo: (value: unknown) => ({ '../t': Number(value) + 1 }),
+            inject: (value: unknown) => ({ '../t': Number(value) + 1 }),
           },
         },
       },
@@ -46,7 +46,7 @@ describe('selfcheck-v5 derive regression', () => {
               type: 'string',
               default: 'C',
               controls: {
-                injectTo: (value: unknown) => ({ '../t': `from-${value}` }),
+                inject: (value: unknown) => ({ '../t': `from-${value}` }),
               },
             },
           },
@@ -65,7 +65,7 @@ describe('selfcheck-v5 derive regression', () => {
       properties: {
         src: {
           type: 'string',
-          controls: { injectTo: () => ({ '../host': 17 }) },
+          controls: { inject: () => ({ '../host': 17 }) },
         },
         host: {
           type: 'object',
@@ -84,13 +84,13 @@ describe('selfcheck-v5 derive regression', () => {
   });
 
   it('selfcheck-v5.mjs:493 A4-cap same-value source write costs one round', () => {
-    const injectTo = vi.fn((value: unknown) => ({
+    const inject = vi.fn((value: unknown) => ({
       '../n': Math.min(30, Number(value) + 1),
     }));
     const { root } = makeFieldNodeTree({
       type: 'object',
       properties: {
-        n: { type: 'number', controls: { injectTo } },
+        n: { type: 'number', controls: { inject } },
       },
     });
     (
@@ -100,10 +100,10 @@ describe('selfcheck-v5 derive regression', () => {
     (
       Reflect.get(root, 'runtime') as { disableAutomaticWrites: boolean }
     ).disableAutomaticWrites = false;
-    injectTo.mockClear();
+    inject.mockClear();
     root.find('/n')?.setValue(0);
     expect(root.outputValue).toEqual({ n: 0 });
-    expect(injectTo).not.toHaveBeenCalled();
+    expect(inject).not.toHaveBeenCalled();
     expect(root.diagnostics.status).toBe('stable');
   });
 
@@ -114,7 +114,7 @@ describe('selfcheck-v5 derive regression', () => {
         src: {
           type: 'string',
           controls: {
-            injectTo: (value: unknown) => ({ '../host/note': `auto-${value}` }),
+            inject: (value: unknown) => ({ '../host/note': `auto-${value}` }),
           },
         },
         host: {

@@ -65,13 +65,13 @@ describe('context change settlement', () => {
     expect(root.find('/cleared')?.value).toBeUndefined();
   });
 
-  it('28C-03 injectTo no fire when only context changes', () => {
+  it('28C-03 inject no fire when only context changes', () => {
     const inject = vi.fn(() => ({ '../target': 'injected' }));
     const root = createContextTree(
       {
         type: 'object',
         properties: {
-          source: { type: 'string', controls: { injectTo: inject } },
+          source: { type: 'string', controls: { inject: inject } },
           target: { type: 'string' },
           reader: { type: 'string', controls: { derived: '@.label' } },
         },

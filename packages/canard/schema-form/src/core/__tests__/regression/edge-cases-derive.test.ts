@@ -28,13 +28,13 @@ describe('round9 derive edge cases', () => {
   it('edge-cases.mjs:32 cleared object emits no value', () => {
     expect(clearedObject().outputValue).toEqual({ clear: true });
   });
-  it('edge-cases.mjs:40 automatic injectTo overwrite does not refill a child', () => {
+  it('edge-cases.mjs:40 automatic inject overwrite does not refill a child', () => {
     const { root } = makeFieldNodeTree({
       type: 'object',
       properties: {
         src: {
           type: 'string',
-          controls: { injectTo: () => ({ '../group': {} }) },
+          controls: { inject: () => ({ '../group': {} }) },
         },
         group: {
           type: 'object',
@@ -55,7 +55,7 @@ describe('round9 derive edge cases', () => {
           type: 'number',
           controls: {
             derived: '../b + 1',
-            injectTo: (value: unknown) => ({ '../b': Number(value) + 1 }),
+            inject: (value: unknown) => ({ '../b': Number(value) + 1 }),
           },
         },
         b: { type: 'number' },

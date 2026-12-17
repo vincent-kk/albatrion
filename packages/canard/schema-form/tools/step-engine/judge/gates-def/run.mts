@@ -18,7 +18,7 @@ const routeCounts=()=>({scenes:0,endpoints:0,differingEndpoints:0});
 const admission={served:routeCounts(),refused:Object.create(null),scenes:[]};
 const expectedRefusals = {
   'options.terminal': 400,
-  'controls.injectTo': 11,
+  'controls.inject': 11,
   ref: 4,
 };
 const serialize=v=>JSON.stringify(v,(_,x)=>typeof x==='function'?String(x):x===undefined?'§undefined':x);

@@ -16,7 +16,7 @@ A branch can own children when its selected type and value allow them. Use `type
 ## Create or clear the container
 
 - Write the object or array to the node to create it. An effective write to a declared descendant can also create it and admit its children. Those children can take [appearance defaults](value-acceptance.md#fill-on-appearance).
-- A load protects accepted `null`, including from an injection that targets a declared child. Outside a protected load, an effective `injectTo` write to that child can create the container.
+- A load protects accepted `null`, including from an injection that targets a declared child. Outside a protected load, an effective `inject` write to that child can create the container.
 - `push(value)` or `insert(0, value)` on a nullable array holding `null` can create the initial item.
 - Use `undefined` to clear. Use `null` as data only where the selected type accepts it.
 

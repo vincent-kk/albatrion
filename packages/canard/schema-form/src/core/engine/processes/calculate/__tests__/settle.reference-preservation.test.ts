@@ -31,7 +31,7 @@ describe('H2 reference preservation', () => {
         drive: {
           type: 'number',
           controls: {
-            injectTo: (value: unknown) => ({ '/other': 10 + Number(value) }),
+            inject: (value: unknown) => ({ '/other': 10 + Number(value) }),
           },
         },
         other: { type: 'number' },

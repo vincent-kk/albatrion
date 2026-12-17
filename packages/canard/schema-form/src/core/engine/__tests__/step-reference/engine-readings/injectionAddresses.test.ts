@@ -91,7 +91,7 @@ it('drops other entries of a refused return while applying a separate handler', 
       source: {
         type: 'string',
         controls: {
-          injectTo: (value: unknown) =>
+          inject: (value: unknown) =>
             value === 'fire'
               ? [
                   ['/first', 'replaced'],
@@ -105,7 +105,7 @@ it('drops other entries of a refused return while applying a separate handler', 
         type: 'string',
         controls: {
           derived: '../source',
-          injectTo: (value: unknown) =>
+          inject: (value: unknown) =>
             value === 'fire' ? { '/accepted': 'written' } : undefined,
         },
       },
@@ -155,7 +155,7 @@ it('reports a refused handler attachment at the load boundary', () => {
     properties: {
       source: {
         type: 'string',
-        controls: { injectTo: () => ({ '@': 'refused' }) },
+        controls: { inject: () => ({ '@': 'refused' }) },
       },
     },
   } satisfies Parameters<typeof startSceneRun>[0]['schema'];

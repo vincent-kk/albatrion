@@ -166,7 +166,7 @@ describe('NODE-044 pending exits are pruned at perish by node identity', () => {
           trim: {
             type: 'boolean',
             controls: {
-              injectTo: (value: unknown) =>
+              inject: (value: unknown) =>
                 value === true ? { '/rows': [{ on: true, note: 'n0' }] } : {},
             },
           },

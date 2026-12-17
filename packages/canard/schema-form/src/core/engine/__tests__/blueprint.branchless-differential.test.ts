@@ -134,7 +134,7 @@ describe('branchless and generic observable equivalence', () => {
         controls: { fields: [{ targets: ['missing'], controls: {} }] },
       },
       { type: 'object', controls: { discriminator: 3 }, oneOf: [{}] },
-      { type: 'string', controls: { injectTo: { '/missing': 1 } } },
+      { type: 'string', controls: { inject: { '/missing': 1 } } },
       { type: 'array', items: 'string' },
       { type: 'object', options: { virtual: { bad: { fields: 'a' } } } },
       { type: 'object', allOf: [{ controls: { watch: [] } }] },

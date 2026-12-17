@@ -13,7 +13,7 @@ it('resets only the addressed subtree as a load and lets outside reactions write
           source: {
             type: JSON_VALUE_TYPES,
             controls: {
-              injectTo:
+              inject:
                 'v => v === 1 ? ({ "../fixed": 8, "../list": [7,8], "../../audit": v }) : ({})',
             },
           },

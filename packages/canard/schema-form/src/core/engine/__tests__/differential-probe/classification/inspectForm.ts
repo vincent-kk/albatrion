@@ -41,7 +41,7 @@ export function inspectForm(form: ProbeForm, difference: Difference) {
   const listOptions = field('list').options;
   const trims = isRecord(listOptions) && listOptions.omitTrailingEmpty === true;
   const injects = (name: string, target: string) =>
-    String(declarations(field(name)).injectTo).includes(target);
+    String(declarations(field(name)).inject).includes(target);
   return {
     root,
     properties,

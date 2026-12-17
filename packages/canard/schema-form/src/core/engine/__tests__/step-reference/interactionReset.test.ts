@@ -43,7 +43,7 @@ it('tests only commits and retains a batch member’s interaction reset at the e
       replace: {
         type: JSON_VALUE_TYPES,
         controls: {
-          injectTo: 'v => ({ "../clear": v === true ? false : undefined })',
+          inject: 'v => ({ "../clear": v === true ? false : undefined })',
         },
       },
       target: {

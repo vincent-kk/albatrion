@@ -12,7 +12,7 @@ it('65 already-created item rules have separate budgets', () => {
           properties: {
             v: {
               type: JSON_VALUE_TYPES,
-              controls: { injectTo: 'v => ({"../echo": v})' },
+              controls: { inject: 'v => ({"../echo": v})' },
             },
             echo: { type: JSON_VALUE_TYPES },
           },

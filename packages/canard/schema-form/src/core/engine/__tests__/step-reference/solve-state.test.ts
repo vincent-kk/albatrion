@@ -11,7 +11,7 @@ it('advances the derived key before an injection from a defaulted dependency', (
       d: {
         type: JSON_VALUE_TYPES,
         default: 1,
-        controls: { injectTo: 'v => ({"../p": 999})' },
+        controls: { inject: 'v => ({"../p": 999})' },
       },
       p: { type: JSON_VALUE_TYPES, controls: { derived: '../d' } },
     },

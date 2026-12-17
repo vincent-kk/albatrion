@@ -35,11 +35,11 @@ it('the later write restores the original value', () => {
     properties: {
       a: {
         type: JSON_VALUE_TYPES,
-        controls: { injectTo: 'v => v ? ({"../t": 1}) : ({})' },
+        controls: { inject: 'v => v ? ({"../t": 1}) : ({})' },
       },
       b: {
         type: JSON_VALUE_TYPES,
-        controls: { injectTo: 'v => v ? ({"../t": 0}) : ({})' },
+        controls: { inject: 'v => v ? ({"../t": 0}) : ({})' },
       },
       t: { type: JSON_VALUE_TYPES },
     },
@@ -99,7 +99,7 @@ it('reloading does not repeat an earlier whole write', () => {
     properties: {
       n: {
         type: JSON_VALUE_TYPES,
-        controls: { injectTo: 'v => ({"../o": {}})' },
+        controls: { inject: 'v => ({"../o": {}})' },
       },
       on: { type: JSON_VALUE_TYPES },
       o: {

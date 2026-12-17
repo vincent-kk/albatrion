@@ -148,8 +148,8 @@ describe('splice admission declines and the general path settles', () => {
       { key: 9 },
     ],
     [
-      'injectTo',
-      itemsWith({ injectTo: (value: unknown) => ({ '../key': value }) }),
+      'inject',
+      itemsWith({ inject: (value: unknown) => ({ '../key': value }) }),
       [{ field: 1 }, { field: 2 }, { field: 3 }],
       { field: 9 },
     ],

@@ -11,7 +11,7 @@ it('passes an absent output to a virtual handler at attachment and does not refi
         properties: { a: { type: 'number' }, b: { type: 'number' } },
         options: {
           virtual: {
-            pair: { fields: ['a', 'b'], controls: { injectTo: receive } },
+            pair: { fields: ['a', 'b'], controls: { inject: receive } },
           },
         },
       },

@@ -16,7 +16,7 @@ it.each([
         schema: {
           type: 'object',
           properties: {
-            source: { type: 'string', controls: { injectTo: receive } },
+            source: { type: 'string', controls: { inject: receive } },
             target: { type: 'string' },
           },
         },

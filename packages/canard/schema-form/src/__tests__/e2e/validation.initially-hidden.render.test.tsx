@@ -61,7 +61,7 @@ it('IR-7 T4 validator replacement before first show flushes each load once and s
     type: 'number',
     $schema: 'http://json-schema.org/draft-07/schema#',
     controls: {
-      injectTo: (value: unknown) => (value === 9 ? { '/missing': 1 } : {}),
+      inject: (value: unknown) => (value === 9 ? { '/missing': 1 } : {}),
     },
   } as const;
   const first = {

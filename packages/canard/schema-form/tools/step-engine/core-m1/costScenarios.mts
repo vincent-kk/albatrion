@@ -182,7 +182,7 @@ export const costScenarios = {
     expectedDeliveries: 1,
     schema: createFlatSchema(n, { type: 'number' }, {
       rows: { type: 'array', items: { type: 'object', properties: {
-        a: { type: 'number', controls: { injectTo: (v: unknown) => ({ '../b': v }) } }, b: { type: 'number' },
+        a: { type: 'number', controls: { inject: (v: unknown) => ({ '../b': v }) } }, b: { type: 'number' },
       } } },
     }),
     initialValue: { rows: Array.from({ length: 32 }, (_, i) => ({ a: i, b: i })), ...createFlatValue(n, 1) },
@@ -260,10 +260,10 @@ export const costScenarios = {
     },
   }),
   'inject-write': (n: number) => ({
-    description: 'n unrelated number leaves; one write to a field whose injectTo writes one target.',
+    description: 'n unrelated number leaves; one write to a field whose inject writes one target.',
     expectedDeliveries: 1,
     schema: createFlatSchema(n, { type: 'number' }, {
-      src: { type: 'number', controls: { injectTo: (v: unknown) => ({ '../dst': v }) } },
+      src: { type: 'number', controls: { inject: (v: unknown) => ({ '../dst': v }) } },
       dst: { type: 'number' },
     }),
     initialValue: { src: 1, dst: 1, ...createFlatValue(n, 1) },

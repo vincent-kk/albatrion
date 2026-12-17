@@ -15,13 +15,13 @@ it('clears a revived field according to its last committed departure policy', ()
         write: {
           type: 'boolean',
           controls: {
-            injectTo: (value) => (value ? { '../o/y': 'named' } : {}),
+            inject: (value) => (value ? { '../o/y': 'named' } : {}),
           },
         },
         reopen: {
           type: 'boolean',
           controls: {
-            injectTo: (value) => (value ? { '../on': true } : {}),
+            inject: (value) => (value ? { '../on': true } : {}),
           },
         },
         o: {
@@ -44,14 +44,14 @@ it('clears a revived field according to its last committed departure policy', ()
           type: 'boolean',
           controls: {
             derived: '/o/y === "named" ? true : /switchKind',
-            injectTo: (value) => (value ? { '../kind': 'number' } : {}),
+            inject: (value) => (value ? { '../kind': 'number' } : {}),
           },
         },
         closeAgain: {
           type: 'boolean',
           controls: {
             derived: '/kind === "number" ? true : /closeAgain',
-            injectTo: (value) => (value ? { '../o/y': 7, '../on': false } : {}),
+            inject: (value) => (value ? { '../o/y': 7, '../on': false } : {}),
           },
         },
       },

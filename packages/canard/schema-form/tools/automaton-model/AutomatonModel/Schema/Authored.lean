@@ -26,7 +26,7 @@ structure FieldControls where
   derived : Present Formula := none
   default : Present Formula := none
   watch : Present Watch := none
-  injectTo : Present (List (Ref × Formula)) := none
+  inject : Present (List (Ref × Formula)) := none
   unsetOnInactive : Present Departure := none
   visible : Present FlagExpression := none
   readOnly : Present FlagExpression := none

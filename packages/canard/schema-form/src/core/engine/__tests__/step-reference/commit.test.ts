@@ -75,7 +75,7 @@ it('an injection changing the dependency is a new Solve', () => {
       d: { type: JSON_VALUE_TYPES, controls: { derived: '../x * 10' } },
       k: {
         type: JSON_VALUE_TYPES,
-        controls: { injectTo: 'v => v === 1 ? ({"../x": 3}) : ({})' },
+        controls: { inject: 'v => v === 1 ? ({"../x": 3}) : ({})' },
       },
     },
   };
@@ -100,7 +100,7 @@ it('discards transient defaults before the next appearance', () => {
     properties: {
       go: {
         type: JSON_VALUE_TYPES,
-        controls: { injectTo: 'v => v === "tmp" ? ({"../go": "end"}) : ({})' },
+        controls: { inject: 'v => v === "tmp" ? ({"../go": "end"}) : ({})' },
       },
       tmp: {
         type: JSON_VALUE_TYPES,

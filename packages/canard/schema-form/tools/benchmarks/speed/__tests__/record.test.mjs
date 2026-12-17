@@ -92,7 +92,7 @@ test('reviewed base mismatch preserves a valid standalone candidate and no ratio
 test('refusal detection deduplicates only identical originals and rejects late or malformed errors', () => {
   class SchemaError extends Error {
     code = 'UnknownJsonSchema';
-    details = { refusal: 'controls.injectTo' };
+    details = { refusal: 'controls.inject' };
   }
   const engine = {
     isJSONSchemaError: (error) => error instanceof SchemaError,
@@ -101,7 +101,7 @@ test('refusal detection deduplicates only identical originals and rejects late o
   const error = new SchemaError('Unsupported');
   assert.equal(
     classifyFailure(engine, [error], 'load').refusal,
-    'controls.injectTo',
+    'controls.inject',
   );
   assert.equal(
     classifyFailure(engine, [error, error], 'load').status,

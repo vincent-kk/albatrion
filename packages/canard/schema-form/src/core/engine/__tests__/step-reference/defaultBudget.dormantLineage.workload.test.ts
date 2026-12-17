@@ -17,7 +17,7 @@ it('continues the lineage through dormant slots with newly admitted lifetimes', 
               type: JSON_VALUE_TYPES,
               controls: {
                 active: '../i === ../../../idx',
-                injectTo: (value: unknown, context: HandlerContext) =>
+                inject: (value: unknown, context: HandlerContext) =>
                   value === 1
                     ? { '/idx': Number(context.dataPath.split('/')[2]) + 1 }
                     : undefined,

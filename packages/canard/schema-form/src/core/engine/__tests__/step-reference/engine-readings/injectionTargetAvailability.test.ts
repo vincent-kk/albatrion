@@ -78,7 +78,7 @@ describe.each([{ parentPath: '' }, { parentPath: '/rows/1' }])(
           source: {
             type: 'string',
             controls: {
-              injectTo: (value: unknown) =>
+              inject: (value: unknown) =>
                 value === 'A' ? scenario.entries : undefined,
             },
           },

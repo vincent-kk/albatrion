@@ -74,7 +74,7 @@ Part A, B, C, D, E 모두 완료했습니다. `check-failing-set` 종료 코드 
 | `test:engine` | `yarn workspace @canard/schema-form test:engine` | 0 | 903 files (isolated 178, shared 725), 2,358 failing tests matched (`Indirect, refusal not observed` 15건) |
 | 5-project full run + `check-failing-set` | H5 §3 동일 명령으로 프로젝트별 직렬 격리 실행 뒤 `check-failing-set` 대조 | 0 | `Failing sets match (3500 distinct test identities).`, recognized construction refusals 529 |
 | `standingChecks.sh` | `zsh packages/canard/schema-form/tools/step-engine/harness/standingChecks.sh h6 --without-baselines` | 0 | `standing checks run: 40` 전부 통과 |
-| `rungates.sh` | `zsh packages/canard/schema-form/tools/step-engine/harness/rungates.sh h6` | 0 | `scenes: 2561`, `served: 2146` (`endpoints: 7512`, `differingEndpoints: 0`), `refused: { options.terminal: 400, controls.injectTo: 11, ref: 4 }`, `checks: 171`, `failedChecks: []` |
+| `rungates.sh` | `zsh packages/canard/schema-form/tools/step-engine/harness/rungates.sh h6` | 0 | `scenes: 2561`, `served: 2146` (`endpoints: 7512`, `differingEndpoints: 0`), `refused: { options.terminal: 400, controls.inject: 11, ref: 4 }`, `checks: 171`, `failedChecks: []` |
 | `lint` | `yarn workspace @canard/schema-form lint` | 0 | 오류 없음 |
 | `typecheck` | `yarn workspace @canard/schema-form typecheck` | 0 | 오류 없음 |
 | `git diff --check` | `git diff --check` | 0 | 공백·충돌 마커 없음 |
@@ -175,7 +175,7 @@ Part A, B, C, D, E 모두 완료했습니다. `check-failing-set` 종료 코드 
 | `step-reference` (`render`, `react18`, isolated) | `node ./node_modules/vitest/vitest.mjs run --root packages/canard/schema-form --isolate --cache false --allowOnly=false --project render --project react18 --reporter=json ... src/core/engine/__tests__/step-reference` | 1 | 4 files, 20 cases (10 passed, 10 failed; H6과 동일) |
 | `test:engine` | `yarn workspace @canard/schema-form test:engine` | 0 | `Failing sets match (903 files, 2358 failing tests).` (`Indirect, refusal not observed: 15 tests`) |
 | `standingChecks.sh` | `zsh packages/canard/schema-form/tools/step-engine/harness/standingChecks.sh h6b --without-baselines` | 0 | `standing checks run: 40` 모두 통과 |
-| `rungates.sh` | `zsh packages/canard/schema-form/tools/step-engine/harness/rungates.sh h6b` | 0 | `scenes: 2561`, `served: 2146` (`endpoints: 7512`, `differingEndpoints: 0`), `refused: { options.terminal: 400, controls.injectTo: 11, ref: 4 }`, `checks: 171`, `failedChecks: []` |
+| `rungates.sh` | `zsh packages/canard/schema-form/tools/step-engine/harness/rungates.sh h6b` | 0 | `scenes: 2561`, `served: 2146` (`endpoints: 7512`, `differingEndpoints: 0`), `refused: { options.terminal: 400, controls.inject: 11, ref: 4 }`, `checks: 171`, `failedChecks: []` |
 | `lint` | `yarn workspace @canard/schema-form lint` | 0 | 오류 없음 |
 | `typecheck` | `yarn workspace @canard/schema-form typecheck` | 0 | 오류 없음 |
 
@@ -238,7 +238,7 @@ Part A, B, C, D, E 모두 완료했습니다. `check-failing-set` 종료 코드 
 | `test:engine` | `yarn workspace @canard/schema-form test:engine` | 0 | `Failing sets match (903 files, 2358 failing tests).` (`Indirect, refusal not observed: 15 tests`) |
 | 5-project full run + `check-failing-set` | H5 §3 동일 명령(`unit`, `render`, `react18`, `production`, `storybook`) + `python3 packages/canard/schema-form/tools/step-engine/bin/check-failing-set ...` | 0 | `unit` (1,218 files, 7,691 cases: 4,973 passed, 2,711 failed, 7 skipped, 0 unhandled) · `render` (401 files, 2,284 cases: 1,910 passed, 352 failed, 22 skipped, 226 unhandled) · `react18` (401 files, 2,284 cases: 1,889 passed, 353 failed, 42 skipped, 227 unhandled) · `production` (11 files, 28 cases: 19 passed, 9 failed, 0 unhandled) · `storybook` (104 files, 279 cases: 205 passed, 74 failed, 0 skipped, 76 unhandled) · `Failing sets match (3500 distinct test identities).` (`529` construction refusals) |
 | `standingChecks.sh` | `zsh packages/canard/schema-form/tools/step-engine/harness/standingChecks.sh h6c --without-baselines` | 0 | `standing checks run: 40` 통과 |
-| `rungates.sh` | `zsh packages/canard/schema-form/tools/step-engine/harness/rungates.sh h6c` | 0 | `scenes: 2561`, `served: 2146` (`endpoints: 7512`, `differingEndpoints: 0`), `refused: { options.terminal: 400, controls.injectTo: 11, ref: 4 }`, `checks: 171`, `failedChecks: []` |
+| `rungates.sh` | `zsh packages/canard/schema-form/tools/step-engine/harness/rungates.sh h6c` | 0 | `scenes: 2561`, `served: 2146` (`endpoints: 7512`, `differingEndpoints: 0`), `refused: { options.terminal: 400, controls.inject: 11, ref: 4 }`, `checks: 171`, `failedChecks: []` |
 | `lint` | `yarn workspace @canard/schema-form lint` | 0 | 오류 없음 |
 | `typecheck` | `yarn workspace @canard/schema-form typecheck` | 0 | 오류 없음 |
 
@@ -489,7 +489,7 @@ node ./node_modules/vitest/vitest.mjs run --root packages/canard/schema-form --p
 | Check | Exit | Result |
 | --- | ---: | --- |
 | `standingChecks.sh h6e --without-baselines` | 0 | 검사 40개 모두 통과 |
-| `rungates.sh h6e` | 0 | 2,561개 장면 중 2,146개를 지원합니다. 지원 장면의 끝점 7,512개에서 차이 0건, 검사 171건에서 실패 0건입니다. 구성 거부는 `options.terminal` 400건, `controls.injectTo` 11건, `ref` 4건입니다. |
+| `rungates.sh h6e` | 0 | 2,561개 장면 중 2,146개를 지원합니다. 지원 장면의 끝점 7,512개에서 차이 0건, 검사 171건에서 실패 0건입니다. 구성 거부는 `options.terminal` 400건, `controls.inject` 11건, `ref` 4건입니다. |
 | `yarn workspace @canard/schema-form lint` | 0 | 오류 없음 |
 | `yarn workspace @canard/schema-form typecheck` | 0 | 오류 없음 |
 

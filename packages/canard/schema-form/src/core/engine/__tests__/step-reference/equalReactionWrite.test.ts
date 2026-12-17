@@ -15,7 +15,7 @@ it.each([true, false])(
             default: 'filled',
             controls: {
               active: '../open === true',
-              injectTo: (value: unknown) =>
+              inject: (value: unknown) =>
                 value === 'filled'
                   ? {
                       '/open': false,

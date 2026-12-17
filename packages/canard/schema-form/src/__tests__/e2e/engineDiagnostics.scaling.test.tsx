@@ -12,8 +12,8 @@ afterEach(() => vi.unstubAllGlobals());
 
 it.each([
   ['a caller write', '/list', undefined],
-  ['a sibling injection', '/on', '#/properties/on/controls/injectTo'],
-  ['an own-field injection', '/list', '#/properties/list/controls/injectTo'],
+  ['a sibling injection', '/on', '#/properties/on/controls/inject'],
+  ['an own-field injection', '/list', '#/properties/list/controls/inject'],
   ['a default', '/list', '#/properties/list/default'],
 ] as const)(
   'cuts a recursive value and reports its supplier for %s',
@@ -24,7 +24,7 @@ it.each([
       ...(supplier === 'a default' && { default: deep }),
       ...(supplier === 'an own-field injection' && {
         controls: {
-          injectTo: (value) =>
+          inject: (value) =>
             isArray(value) && value.length === 2 ? { '/list': deep } : {},
         },
       }),
@@ -41,7 +41,7 @@ it.each([
             type: 'boolean',
             ...(supplier === 'a sibling injection' && {
               controls: {
-                injectTo: (value) => (value === true ? { '/list': deep } : {}),
+                inject: (value) => (value === true ? { '/list': deep } : {}),
               },
             }),
           },

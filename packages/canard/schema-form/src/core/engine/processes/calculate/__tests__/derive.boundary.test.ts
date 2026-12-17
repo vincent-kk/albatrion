@@ -35,7 +35,7 @@ describe('derive expression failures', () => {
     expect(root.runtime.diagnostics.cause).toBe('expression');
   });
 
-  it('ERROR-122 missing dynamic injectTo target leaves unrelated fill running', () => {
+  it('ERROR-122 missing dynamic inject target leaves unrelated fill running', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -43,7 +43,7 @@ describe('derive expression failures', () => {
         trigger: {
           type: 'string',
           controls: {
-            injectTo: () => ({ '../missing': 'X' }),
+            inject: () => ({ '../missing': 'X' }),
           },
         },
       },

@@ -45,7 +45,7 @@ if (!process.argv[2]?.startsWith('--sample')) {
     assert.ok(participants.length, name);
     for (const participant of participants) {
       assert.ok(participant.schemaPath, name + ' schemaPath');
-      const expectedKind = { inject: 'injectTo', solve: 'derived', materialize: 'derived', default: 'default' };
+      const expectedKind = { inject: 'inject', solve: 'derived', materialize: 'derived', default: 'default' };
       assert.equal(participant.kind, expectedKind[report.details.phase], name + ' kind');
     }
   }
@@ -71,8 +71,8 @@ if (!process.argv[2]?.startsWith('--sample')) {
     y: { type: 'string', controls: { active: '../x !== undefined' } },
   });
   const schemaInjection = object({
-    a: { ...number, controls: { injectTo: (value: number) => value ? [['/b', value + 1]] : null } },
-    b: { ...number, controls: { injectTo: (value: number) => value ? [['/a', value + 1]] : null } },
+    a: { ...number, controls: { inject: (value: number) => value ? [['/b', value + 1]] : null } },
+    b: { ...number, controls: { inject: (value: number) => value ? [['/a', value + 1]] : null } },
   });
   const original = [
     ['array item', schemaA, { count: 1, rows: [] }, { kind: 'insert', path: '/rows', index: 0, value: { note: 'first' } }, 'solve', 'loop'],
@@ -92,7 +92,7 @@ if (!process.argv[2]?.startsWith('--sample')) {
     'loop',
   ] as const);
   const laterSolve = object({
-    kick: { ...number, controls: { injectTo: (value: number) => value ? { '../armed': 1 } : null } },
+    kick: { ...number, controls: { inject: (value: number) => value ? { '../armed': 1 } : null } },
     armed: number,
     a: { ...number, controls: { derived: '../armed === 1 ? (../b ?? 0) + 1 : 0' } },
     b: { ...number, controls: { derived: '../a' } },
@@ -180,8 +180,8 @@ if (!process.argv[2]?.startsWith('--sample')) {
 /** The reduced a-and-b firing cycle shared by both public arms and the raw probe. */
 function injectionBudgetSchema() {
   return { type: 'object', properties: {
-    a: { type: 'number', controls: { injectTo: (value: unknown) => typeof value === 'number' ? { '../b': value + 1 } : {} } },
-    b: { type: 'number', controls: { injectTo: (value: unknown) => typeof value === 'number' ? { '../a': value + 1 } : {} } },
+    a: { type: 'number', controls: { inject: (value: unknown) => typeof value === 'number' ? { '../b': value + 1 } : {} } },
+    b: { type: 'number', controls: { inject: (value: unknown) => typeof value === 'number' ? { '../a': value + 1 } : {} } },
     c: { type: 'number' },
     d: { type: 'number', controls: { derived: '../c * 2' } },
   } };

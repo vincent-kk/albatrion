@@ -5,8 +5,8 @@ import { admitReactionLayer } from '../../../src/core/engine/processes/calculate
 import { joinReactionAncestry } from '../../../src/core/engine/processes/calculate/processes/settle/utils/budget/joinReactionAncestry.ts';
 import type { ReactionAncestry, ReactionLedger, ReactionPath, ReactionRequest } from '../../../src/core/engine/processes/calculate/structures/state/types/reactionLineage.ts';
 
-const declaration = '#/properties/rows/items/controls/injectTo';
-const otherDeclaration = '#/properties/arm/controls/injectTo';
+const declaration = '#/properties/rows/items/controls/inject';
+const otherDeclaration = '#/properties/arm/controls/inject';
 let layers = 0;
 let admittedCalls = 0;
 let refusedMembers = 0;

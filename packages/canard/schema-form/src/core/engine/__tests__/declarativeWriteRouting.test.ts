@@ -34,7 +34,7 @@ const observe = (root: Root) => ({
 const inject = (target: string, value: (source: string) => unknown) => ({
   type: 'string' as const,
   controls: {
-    injectTo: (source: unknown) =>
+    inject: (source: unknown) =>
       typeof source === 'string' && source ? { [target]: value(source) } : {},
   },
 });

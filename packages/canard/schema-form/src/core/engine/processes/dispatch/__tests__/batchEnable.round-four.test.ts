@@ -17,7 +17,7 @@ it.each(['derived', 'inject'] as const)(
               type: 'number',
               controls:
                 kind === 'inject'
-                  ? { injectTo: (value: unknown) => ({ '../copy': value }) }
+                  ? { inject: (value: unknown) => ({ '../copy': value }) }
                   : undefined,
             },
             da: { type: 'number', controls: { derived: '../a * 2' } },

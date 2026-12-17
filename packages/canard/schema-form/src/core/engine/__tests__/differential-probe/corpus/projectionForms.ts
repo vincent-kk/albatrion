@@ -88,7 +88,7 @@ export function projectionForms(): ProbeForm[] {
             pair: {
               fields: ['left', 'right'],
               controls: {
-                injectTo: (value: unknown) =>
+                inject: (value: unknown) =>
                   Array.isArray(value)
                     ? { '/receipt': value.join(':') }
                     : undefined,

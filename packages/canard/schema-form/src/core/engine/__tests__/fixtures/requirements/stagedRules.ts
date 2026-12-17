@@ -39,14 +39,14 @@ export const stagedRuleEntries: readonly RequirementEntry[] = [
     scene: {
       id: 'requirements/inject-writes-into-a-node-recreated-by-its-earlier-target',
       origin:
-        'The first target of an injectTo selects another declaration for its second target.',
+        'The first target of an inject selects another declaration for its second target.',
       schema: {
         type: 'object',
         properties: {
           a: {
             type: 'number',
             controls: {
-              injectTo: (value: unknown) =>
+              inject: (value: unknown) =>
                 value === 1 ? { '/k': 1, '/h/val': 42 } : {},
             },
           },
@@ -103,7 +103,7 @@ export const stagedRuleEntries: readonly RequirementEntry[] = [
             type: 'string',
             controls: {
               active: "../mode === 'mini' && ../t === 0",
-              injectTo: () => ({ '/log': 'BAD' }),
+              inject: () => ({ '/log': 'BAD' }),
             },
           },
           log: { type: 'string' },

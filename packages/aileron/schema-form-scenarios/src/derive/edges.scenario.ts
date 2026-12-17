@@ -45,7 +45,7 @@ const sameTargetScenario = {
   schema: { type: 'object', properties: {
     dep: { type: 'number' },
     source: { type: 'number', controls: {
-      injectTo: (value: unknown) => ({ '../target': `I:${value}` }),
+      inject: (value: unknown) => ({ '../target': `I:${value}` }),
     } },
     target: { type: 'string', controls: { derived: '"D:" + ../dep' } },
   } },
@@ -60,10 +60,10 @@ const sameTargetScenario = {
 
 /** The emitted source edge drives an injection without replacing its input. */
 const injectEdgeScenario = {
-  name: 'derive.inject-to-on-source-edge',
+  name: 'derive.inject-on-source-edge',
   schema: { type: 'object', properties: {
     source: { type: 'string', controls: {
-      injectTo: (value: unknown) => ({ '../target': `copy:${value}` }),
+      inject: (value: unknown) => ({ '../target': `copy:${value}` }),
     } },
     target: { type: 'string' },
   } },

@@ -24,7 +24,7 @@ describe('array integration runtime stores', () => {
         a: {
           type: 'number',
           controls: {
-            injectTo: (value: unknown) =>
+            inject: (value: unknown) =>
               typeof value === 'number' ? { '': value + 1 } : undefined,
           },
         },
@@ -32,7 +32,7 @@ describe('array integration runtime stores', () => {
           type: 'array',
           items: {
             type: 'number',
-            controls: { injectTo: () => ({ '/missing': 1 }) },
+            controls: { inject: () => ({ '/missing': 1 }) },
           },
         },
       },
@@ -161,7 +161,7 @@ describe('array integration runtime stores', () => {
       type: 'array',
       items: {
         type: 'number',
-        controls: { injectTo: () => ({ '/missing': 1 }) },
+        controls: { inject: () => ({ '/missing': 1 }) },
       },
     });
     let caught: unknown;

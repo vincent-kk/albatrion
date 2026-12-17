@@ -43,12 +43,12 @@ const createSchema = (y: Record<string, unknown> = {}): AuthoredSchema => ({
     },
     source: {
       type: 'string',
-      controls: { injectTo: (value: unknown) => parse('../object', value) },
+      controls: { inject: (value: unknown) => parse('../object', value) },
     },
     nestedSource: {
       type: 'string',
       controls: {
-        injectTo: (value: unknown) => parse('../object/nested', value),
+        inject: (value: unknown) => parse('../object/nested', value),
       },
     },
   },

@@ -89,11 +89,11 @@ private def send (target : String) (whenTrue : Bool) : Ref × Formula :=
 private def observedClose := scalar .boolean [.controls {
   derived := some (some ⟨[.value 1 ["box", "text"]], fun reads =>
     .set (some (.bool (reads.headD none).isSome))⟩)
-  injectTo := some (some [send "close" false]) }]
+  inject := some (some [send "close" false]) }]
 
 private def communicatingBox : Authored := root [.properties [
   ("close", scalar .boolean),
-  ("go", scalar .boolean [.controls { injectTo := some (some [send "close" true]) }]),
+  ("go", scalar .boolean [.controls { inject := some (some [send "close" true]) }]),
   ("saw", observedClose),
   ("box", scalar .object [.properties [("text", scalar .string [])],
     .if_ modeIsTerminal, .then_ (.schema [chooseTerminal])])]]
@@ -109,14 +109,14 @@ private def communicatingInput := load [("close", bool false), ("go", bool false
 private def editAndReopen := scalar .boolean [.controls {
   derived := some (some ⟨[.value 1 ["box", "text"]], fun reads =>
     .set (some (.bool (reads.headD none).isSome))⟩)
-  injectTo := some (some [
+  inject := some (some [
     (.value 1 ["box", "text"], ⟨[.value 0 []], fun reads =>
       if isOn (reads.headD none) then .set (some (t "B")) else .keep⟩),
     send "close" false]) }]
 
 private def writeDuringRoundTrip : Authored := root [.properties [
   ("close", scalar .boolean),
-  ("go", scalar .boolean [.controls { injectTo := some (some [send "close" true]) }]),
+  ("go", scalar .boolean [.controls { inject := some (some [send "close" true]) }]),
   ("saw", editAndReopen),
   ("box", scalar .object [.properties [("text", scalar .string [])],
     .if_ modeIsTerminal, .then_ (.schema [chooseTerminal])])]]

@@ -21,7 +21,7 @@ sidebar_position: 4
 | `controls` | `derived` | 표현식 문자열 |
 | `controls` | `watch` | 런타임은 문자열 또는 문자열 배열; 공개 형은 배열 |
 | `controls` | `default`, `inactiveValue` | 모든 값; 리터럴·해석기 의미 유지 |
-| `controls` | `fields`, `injectTo`, `discriminator` | 각각 fields 항목 배열·함수·비어 있지 않은 문자열; 기존 범위·형상 규칙 적용 |
+| `controls` | `fields`, `inject`, `discriminator` | 각각 fields 항목 배열·함수·비어 있지 않은 문자열; 기존 범위·형상 규칙 적용 |
 | `options` | `terminal`, `omitEmpty`, `omitTrailingEmpty`, `trim` | boolean |
 | `options` | `propertyOrder` | 문자열 배열; `*`는 와일드카드가 아닌 실제 속성 이름 |
 | `options` | `virtual` | 기존 fields 검사를 따르는 가상 그룹 선언 |
@@ -80,7 +80,7 @@ object의 virtual 그룹은 `options.virtual: { groupName: { fields: ['first', '
 
 ## controls와 선언 계층 {#controls}
 
-노드 controls의 허용 키는 아래 14개입니다. `controls.fields[].controls`와 프래그먼트 controls는 아래 목록에서 `inactiveValue`까지의 처음 열 개 키만 받으며 `fields`, `injectTo`, `discriminator`, `watch`를 중첩하지 않습니다.
+노드 controls의 허용 키는 아래 14개입니다. `controls.fields[].controls`와 프래그먼트 controls는 아래 목록에서 `inactiveValue`까지의 처음 열 개 키만 받으며 `fields`, `inject`, `discriminator`, `watch`를 중첩하지 않습니다.
 
 | 키 | 의미 |
 | --- | --- |
@@ -95,7 +95,7 @@ object의 virtual 그룹은 `options.virtual: { groupName: { fields: ['first', '
 | `unsetOnInactive` | 이탈 때 보존된 데이터를 버리며 노드 정책이 Form 기본값보다 우선합니다. |
 | `inactiveValue` | 리터럴 또는 동기 보존 값 해석기이며 문자열도 리터럴입니다. |
 | `fields` | &#123; targets: string[], controls &#125; 배열이며 직접 자식을 이름으로 지정합니다. |
-| `injectTo` | 원본 변경을 다른 경로에 쓰는 함수입니다. |
+| `inject` | 원본 변경을 다른 경로에 쓰는 함수입니다. |
 | `discriminator` | object·nullable-object 유니온 선택에 쓰는 비어 있지 않은 속성 이름입니다. |
 | `watch` | 순서대로 watchValues에 전달할 의존 경로 배열입니다. 각 값은 `Object.is`로 비교하므로 감시 대상 배열·객체를 직접 변경하지 말고 새 참조를 쓰십시오. |
 
@@ -150,7 +150,7 @@ object·nullable-object 호스트에 `controls.discriminator`를 비어 있지 �
 
 ## derived와 주입 {#injection}
 
-`controls.derived`는 의존 값으로 대상을 유지합니다. `controls.injectTo`는 원본 변경을 다른 경로에 복사하며 대상을 이후에도 편집할 수 있습니다. 함수는 경로·값 맵, 순서 있는 `[path, value]` 배열, 또는 건너뛰기 위한 null을 반환합니다. 상대·절대 대상 경로를 섞을 수 있습니다.
+`controls.derived`는 의존 값으로 대상을 유지합니다. `controls.inject`는 원본 변경을 다른 경로에 복사하며 대상을 이후에도 편집할 수 있습니다. 함수는 경로·값 맵, 순서 있는 `[path, value]` 배열, 또는 건너뛰기 위한 null을 반환합니다. 상대·절대 대상 경로를 섞을 수 있습니다.
 
 핸들러는 원본 값을 별도 인수로 받으며 context는 `dataPath`, `schemaPath`, `jsonSchema`, `parentValue`, `parentJSONSchema`, `rootValue`, `rootJSONSchema`, 폼 `context`를 제공합니다. 주입 순환이 수렴하지 않으면 한 계보를 따라 한 선언의 65번째 발화에서 멈춥니다(예산은 과금된 시도 64회). 호출자 쓰기는 유지하고 그 정착의 자동 쓰기를 되돌리며, `exceededBudget: 'inject'`인 degraded 진단과 예외 `Settlement budget exceeded at <path>`를 남깁니다. 핸들러가 예외를 던지면 그 round의 규칙을 건너뛰고 expression의 degraded 진단과 `ExpressionThrew`를 호출자에 보고합니다.
 
@@ -206,7 +206,7 @@ object·nullable-object 호스트에 `controls.discriminator`를 비어 있지 �
 
 ### 제어 입력의 재마운트 생략 {#controlled}
 
-입력이 직접 쓰지 않은 값(범위와 무관한 `setValue`, reset, `refresh(path)`, `derived`, `injectTo`, `unsetValue`, 배열 조작)은 그 입력을 다시 마운트하여 새 `defaultValue`를 넘깁니다. 매 렌더의 `value`만으로 그리는 입력에는 이 재마운트가 필요 없습니다. `FieldInputDefinition` 또는 필드별 `presentation.controlled`에 `controlled: true`를 선언하면 DOM, 포커스, 내부 상태를 유지한 채 새 값을 `value`로 받습니다.
+입력이 직접 쓰지 않은 값(범위와 무관한 `setValue`, reset, `refresh(path)`, `derived`, `inject`, `unsetValue`, 배열 조작)은 그 입력을 다시 마운트하여 새 `defaultValue`를 넘깁니다. 매 렌더의 `value`만으로 그리는 입력에는 이 재마운트가 필요 없습니다. `FieldInputDefinition` 또는 필드별 `presentation.controlled`에 `controlled: true`를 선언하면 DOM, 포커스, 내부 상태를 유지한 채 새 값을 `value`로 받습니다.
 
 | `controlled` | 입력이 직접 쓰지 않은 값 |
 | --- | --- |

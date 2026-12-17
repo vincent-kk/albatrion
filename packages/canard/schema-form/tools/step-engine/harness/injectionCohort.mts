@@ -13,7 +13,7 @@ function schema(f) {
     );
   if (f.items) s.items = schema(f.items);
   if (f.live) s.controls = { active: "/on === true" };
-  if (f.run && !f.attach) s.controls = { ...s.controls, injectTo: f.run };
+  if (f.run && !f.attach) s.controls = { ...s.controls, inject: f.run };
   return s;
 }
 function graph(n, seed) {
@@ -110,7 +110,7 @@ function gated(seed) {
   authored.allOf = [
     {
       controls: { active: "./on" },
-      properties: { src: { ...num, controls: { injectTo: src.run } } },
+      properties: { src: { ...num, controls: { inject: src.run } } },
     },
   ];
   return {

@@ -13,9 +13,9 @@ The failure this prevents: a behavior is built into the engine, broken tests lat
 
 Read `MODEL.md` sections "Principle" and "Change permissions" first. Then answer every line; "cannot say" is a result and leads to step 2.
 
-- **Kind.** A derivation (a pure function of the current sources, computed by `Solve`: a condition, a type, a derived value, an output rule) or a reaction (a function of two consecutive solved states that returns writes: a default, an `injectTo` entry)? Something that runs after the commit (a listener, `onChange`) is neither: it starts a new operation.
+- **Kind.** A derivation (a pure function of the current sources, computed by `Solve`: a condition, a type, a derived value, an output rule) or a reaction (a function of two consecutive solved states that returns writes: a default, an `inject` entry)? Something that runs after the commit (a listener, `onChange`) is neither: it starts a new operation.
 - **For a derivation.** A function of which published outputs? Does it read, directly or through other declarations, anything it decides? Then it is a loop: it converges or ends in the budget error, and with several stable answers the declaration order picks one.
-- **For a reaction.** Which difference triggers it (a field appears, a published output changes, a rule is attached)? What does it write, and where? In which layer does it run (with the defaults, one at a time; with the `injectTo` entries, one layer reading one state)?
+- **For a reaction.** Which difference triggers it (a field appears, a published output changes, a rule is attached)? What does it write, and where? In which layer does it run (with the defaults, one at a time; with the `inject` entries, one layer reading one state)?
 - **Memory.** Does it remember anything across operations? Each remembered thing is state the saved output cannot carry: one more way a reloaded form differs from the form that kept running.
 - **Overlap.** Which other declarations can write the same paths or supply the same setting? The declaration order decides between them; the change may not add a second ordering.
 - **Readers.** Does anything read a value that is not the form's published output? The model has one read rule and one stated exception.

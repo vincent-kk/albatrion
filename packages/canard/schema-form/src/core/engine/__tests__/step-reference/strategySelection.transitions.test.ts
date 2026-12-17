@@ -203,7 +203,7 @@ it.each([false, true])(
         trigger: {
           type: 'boolean',
           controls: {
-            injectTo: (value: unknown) =>
+            inject: (value: unknown) =>
               value === true
                 ? reverseOrder
                   ? { '/p/x': 5, '/close': true }
@@ -538,7 +538,7 @@ it.each([undefined, 7])(
     const schema = closeWithFlag({
       type: 'object',
       default: { x: 1 },
-      controls: { injectTo: handler, resetInteraction: 'true' },
+      controls: { inject: handler, resetInteraction: 'true' },
       properties: {
         x: {
           type: 'number',
@@ -674,7 +674,7 @@ it.each([null, new Date('2020-01-01T00:00:00Z')])(
         x: {
           type: 'number',
           default: 7,
-          controls: { derived: '99', injectTo: handler },
+          controls: { derived: '99', inject: handler },
         },
       },
     });

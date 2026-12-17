@@ -30,7 +30,7 @@ fieldInputMap: {
 
 **An input keeps its old draft after reset or `setValue`** — it declares `controlled: true` but copies the value into state. Remove the declaration, or draw from `value` alone ([field input](field-input.md#skip-remounts-for-a-controlled-input-controlled)).
 
-**A recalculated field loses focus or flickers on every keystroke of another field** — each `derived` or `injectTo` write remounts its input. If the input draws from `value` alone, declare `controlled: true`.
+**A recalculated field loses focus or flickers on every keystroke of another field** — each `derived` or `inject` write remounts its input. If the input draws from `value` alone, declare `controlled: true`.
 
 **A child loses focus or a sibling edit disappears under a custom branch input** — follow the [hybrid parent update pattern and its limits](field-input.md#hybrid-parents-write-child-values-through-the-parent).
 

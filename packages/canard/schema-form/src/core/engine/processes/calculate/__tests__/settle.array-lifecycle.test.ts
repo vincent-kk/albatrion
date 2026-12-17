@@ -349,7 +349,7 @@ describe('array settlement lifecycle', () => {
           default: 'fill',
           controls: {
             active: '../flag',
-            injectTo: () => ({
+            inject: () => ({
               '../items': ['injected', 'new', 'tail'],
               '../tuple': ['changed', 'new-tail'],
             }),
@@ -422,7 +422,7 @@ describe('array settlement lifecycle', () => {
           default: 'fill',
           controls: {
             active: '../flag',
-            injectTo: inject,
+            inject: inject,
           },
         },
         items: {

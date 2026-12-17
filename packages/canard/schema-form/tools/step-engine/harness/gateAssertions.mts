@@ -79,9 +79,9 @@ survivor.find('/v/0').resetSubtree();
 assert.deepEqual(survivor.inactiveValues, [{ path: '/v/0/x', value: 'OLD' }]);
 
 assert.throws(() => buildFieldNodeTree({
-  jsonSchema: schema([{ enabled: true }], { extra: { ...string, controls: { injectTo: () => ({}) } } }),
+  jsonSchema: schema([{ enabled: true }], { extra: { ...string, controls: { inject: () => ({}) } } }),
   validationMode: 0,
-}), isRefusal('controls.injectTo'));
+}), isRefusal('controls.inject'));
 assert.throws(() => buildFieldNodeTree({
   jsonSchema: schema([{ enabled: true }], { extra: { ...string, controls: { derived: '/v/0/x' } } }),
   validationMode: 0,

@@ -8,7 +8,7 @@ export interface Influence {
   to: string;
 }
 
-/** One emitted injectTo write in a reaction layer. */
+/** One emitted inject write in a reaction layer. */
 export interface Emission {
   /** Destination of the write. */
   path: string;

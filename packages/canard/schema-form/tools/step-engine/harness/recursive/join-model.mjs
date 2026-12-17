@@ -1,7 +1,7 @@
 import {admit,join} from './model.mjs';
 export function joinedFamily(w,i) {
   const on=i===1, root='/tree',arr=root+'/kids',first=arr+'/0',second=arr+'/1',target=second+'/kids';
-  const rule='#/$defs/N/properties/signal/controls/injectTo',formula='#/$defs/N/properties/kids/controls/derived';
+  const rule='#/$defs/N/properties/signal/controls/inject',formula='#/$defs/N/properties/kids/controls/derived';
   const own=new Map(),volume=new Map(),layers=[],events=[],transient=new Map(),values=new Map();
   const request=(path,d,owner=path,lineage=new Map(),address=path.split('/').slice(1))=>({owner,path,lineage,address,d,order:0});
   const signals=[first,second].map(p=>p+'/signal');

@@ -15,7 +15,7 @@ const SCHEMA = {
       properties: { qty: { type: 'number' } },
       controls: {
         active: '../show === true',
-        injectTo: () => ({ './qty': 'bad' }),
+        inject: () => ({ './qty': 'bad' }),
       },
     },
   },

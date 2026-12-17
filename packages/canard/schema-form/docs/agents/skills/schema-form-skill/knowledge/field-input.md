@@ -68,7 +68,7 @@ const valueReading: FieldInputDefinition[] = [
 ];
 ```
 
-- Declare it as an optimization where it pays: a field recalculated by `derived` or `injectTo` on every keystroke of another field, or a widget that is expensive to mount.
+- Declare it as an optimization where it pays: a field recalculated by `derived` or `inject` on every keystroke of another field, or a widget that is expensive to mount.
 - Declare it only when the component keeps no copy of the value. A draft copied into state or a ref would survive a reset, and a callback the input issued before a caller write is still accepted. `formRef.current?.remount(path)` still replaces the input.
 - Leave it out for a component that reads `defaultValue`; nothing else is required of it.
 - The sibling schema key `presentation.required` controls the display indicator; see [the required override contract](#hybrid-parents-write-child-values-through-the-parent).
@@ -171,7 +171,7 @@ A synchronous parent commit preserves the emitting child's DOM, focus and local 
 
 For an input without a controlled declaration, these limits apply:
 
-- **The parent transforms the value, or a `derived`/`injectTo` rule changes it:** the final value differs, so the child remounts to display it. Use an input that draws from `value` and declare `controlled: true` on its definition, or `presentation.controlled: true` on its schema ([controlled inputs](#skip-remounts-for-a-controlled-input-controlled)). Custom inputs must read `value` themselves for the declaration to control their display.
+- **The parent transforms the value, or a `derived`/`inject` rule changes it:** the final value differs, so the child remounts to display it. Use an input that draws from `value` and declare `controlled: true` on its definition, or `presentation.controlled: true` on its schema ([controlled inputs](#skip-remounts-for-a-controlled-input-controlled)). Custom inputs must read `value` themselves for the declaration to control their display.
 - **The callback writes later, for example after a debounce:** the later write remounts the child if it changes what the input shows. Commit the input value synchronously and debounce a separate side effect, or use a value-driven controlled input when delayed display is intentional.
 - **The parent copies an emitted object or array:** the refresh comparison checks the contents of plain objects and arrays. An equal copy keeps the input.
 - **The parent rejects the input by making no write:** the node keeps its previous value, but the undeclared input's typed draft stays on screen. Rejection alone does not restore the displayed value; explicitly refresh it if that is the desired behavior.

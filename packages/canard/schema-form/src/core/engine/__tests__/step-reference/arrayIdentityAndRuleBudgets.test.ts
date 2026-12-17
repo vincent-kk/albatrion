@@ -12,7 +12,7 @@ const rowsSchema = {
         properties: {
           cat: {
             type: JSON_VALUE_TYPES,
-            controls: { injectTo: 'v => ({"../sub": v + "-default"})' },
+            controls: { inject: 'v => ({"../sub": v + "-default"})' },
           },
           sub: { type: JSON_VALUE_TYPES },
           qty: { type: JSON_VALUE_TYPES },
@@ -90,7 +90,7 @@ it('generated same-declaration descendants exhaust lineage', () => {
       arr: {
         items: {
           type: JSON_VALUE_TYPES,
-          controls: { injectTo: 'v => ({["../" + (v + 1)]: v + 1})' },
+          controls: { inject: 'v => ({["../" + (v + 1)]: v + 1})' },
         },
       },
     },
@@ -106,11 +106,11 @@ it('two rules that repeatedly change each other exhaust a rule budget', () => {
     properties: {
       a: {
         type: JSON_VALUE_TYPES,
-        controls: { injectTo: 'v => ({"../b": v + 1})' },
+        controls: { inject: 'v => ({"../b": v + 1})' },
       },
       b: {
         type: JSON_VALUE_TYPES,
-        controls: { injectTo: 'v => ({"../a": v + 1})' },
+        controls: { inject: 'v => ({"../a": v + 1})' },
       },
     },
   };

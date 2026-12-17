@@ -148,14 +148,14 @@ it('restores a transient array’s extent while settling retained item sources s
         items: { type: 'string', controls: { active: false } },
         controls: {
           active: '/on === true',
-          injectTo: (value: unknown) =>
+          inject: (value: unknown) =>
             Array.isArray(value) ? { '../on': false } : {},
         },
       },
       source: {
         type: 'boolean',
         controls: {
-          injectTo: (value: unknown) =>
+          inject: (value: unknown) =>
             value === true
               ? { '../on': true, '../list': ['reaction', 'discarded'] }
               : {},

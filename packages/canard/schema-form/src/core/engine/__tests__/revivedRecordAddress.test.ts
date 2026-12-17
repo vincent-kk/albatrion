@@ -15,7 +15,7 @@ import { WriteOption } from '../foundations/types/value';
 const inject = (target: string, value: unknown) => ({
   type: 'string' as const,
   controls: {
-    injectTo: (source: unknown) => (source ? { [target]: value } : {}),
+    inject: (source: unknown) => (source ? { [target]: value } : {}),
   },
 });
 

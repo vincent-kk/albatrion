@@ -75,7 +75,7 @@ private def startOutside (value : Int) : Tree := .obj [("outside", num value)]
 private def nullableBox := obj [("h", defaultNum 8)] [.nullable true]
 private def handler (ref : Ref) (value : Data) : Authored :=
   typed .boolean [.controls {
-    injectTo := some (some [(ref, ⟨[], fun rs =>
+    inject := some (some [(ref, ⟨[], fun rs =>
       if isOn (rs.headD none) then .set (some value) else .keep⟩)]) }]
 private def compound := obj [
   ("send", handler (by_ "box") (Data.obj [("extra", n 999), ("other", n 2),
@@ -244,7 +244,7 @@ private def enclosingWrite := obj [
   ("group", obj [("part", obj [("x", typed .number)]), ("side", typed .number)]),
   ("monitor", typed .number [.controls {
     derived := some (some ⟨[.value 1 ["group", "part", "x"]], fun rs => .set (rs.headD none)⟩)
-    injectTo := some (some [(by_ "group", ⟨[], fun rs => if rs.headD none == some (n 1) then
+    inject := some (some [(by_ "group", ⟨[], fun rs => if rs.headD none == some (n 1) then
       .set (some (Data.obj [("part", Data.obj [("x", n 99)]), ("side", n 7)]))
       else .keep⟩)]) }])]
 private def enclosingHistory :=
@@ -262,7 +262,7 @@ private def arrayScope : Authored :=
     ("monitor", .schema [.type [.number], .controls {
       derived := some (some ⟨[.atValue 1 [.property "rows", .index 0, .property "x"]],
         fun rs => .set (rs.headD none)⟩)
-      injectTo := some (some [(by_ "rows", ⟨[], fun rs => if rs.headD none == some (n 1) then
+      inject := some (some [(by_ "rows", ⟨[], fun rs => if rs.headD none == some (n 1) then
         .set (some (Data.arr [Data.obj [("x", n 99)]])) else .keep⟩)]) }])]]
 private def scopeRow (q : Int) : Tree := .obj [("x", num q)]
 private def firstRow := Slot.item (at_ "rows") 0
@@ -287,7 +287,7 @@ private def nestedArrayScope : Authored :=
     ("monitor", .schema [.type [.number], .controls {
       derived := some (some ⟨[.atValue 1 [.property "group", .property "rows", .index 0, .property "x"]],
         fun rs => .set (rs.headD none)⟩)
-      injectTo := some (some [(.value 1 ["group", "rows"], ⟨[], fun rs => if rs.headD none == some (n 1) then
+      inject := some (some [(.value 1 ["group", "rows"], ⟨[], fun rs => if rs.headD none == some (n 1) then
         .set (some (Data.arr [Data.obj [("x", n 99)]])) else .keep⟩)]) }])]]
 private def nestedScopeRow (q : Int) : Tree := .obj [("x", num q)]
 private def nestedFirstRow := Slot.item (.prop (at_ "group") "rows") 0

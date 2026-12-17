@@ -12,7 +12,7 @@ const witness = {
   properties: {
     t: {
       type: 'number',
-      controls: { injectTo: 'v => ({ "../box": { k: 1, extra: 2 } })' },
+      controls: { inject: 'v => ({ "../box": { k: 1, extra: 2 } })' },
     },
     box: { type: 'object', properties: { k: { type: 'number' } } },
   },
@@ -55,7 +55,7 @@ it('an object default installs opaque keys only when the container is absent', (
       t: {
         type: JSON_VALUE_TYPES,
         controls: {
-          injectTo: 'v => ({ "../box": { k: 9, extra: 8, other: 4 } })',
+          inject: 'v => ({ "../box": { k: 9, extra: 8, other: 4 } })',
         },
       },
     },
@@ -79,7 +79,7 @@ it('nested whole writes fill declared holes while retaining opaque key sets', ()
       t: {
         type: JSON_VALUE_TYPES,
         controls: {
-          injectTo:
+          inject:
             'v => ({ "../box": { k: 7, extra: { keep: 9, added: 8 }, other: 4 } })',
         },
       },
@@ -124,7 +124,7 @@ it('a load injection to an opaque key discards its declared write too', () => {
     properties: {
       t: {
         type: JSON_VALUE_TYPES,
-        controls: { injectTo: 'v => ({ "/box/extra": 2, "/box/k": 1 })' },
+        controls: { inject: 'v => ({ "/box/extra": 2, "/box/k": 1 })' },
       },
       box: witness.properties.box,
     },

@@ -42,7 +42,7 @@ it.each(inputs)(
             trigger: {
               type: 'boolean',
               controls: {
-                injectTo: (value) =>
+                inject: (value) =>
                   value === true ? { '../target': reacted } : {},
               },
             },
@@ -115,7 +115,7 @@ it('restores an equal rewritten string on the same input', () => {
         type: 'string',
         presentation: { controlled: true },
         controls: {
-          injectTo: (value) => ({ '.': String(value).toUpperCase() }),
+          inject: (value) => ({ '.': String(value).toUpperCase() }),
         },
       }}
       defaultValue="ABA"

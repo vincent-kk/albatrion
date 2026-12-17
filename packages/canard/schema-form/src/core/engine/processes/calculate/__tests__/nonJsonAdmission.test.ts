@@ -97,7 +97,7 @@ const sites = getObjectKeys({
   mount: true,
   reset: true,
   default: true,
-  injectTo: true,
+  inject: true,
   derived: true,
 });
 type Site = (typeof sites)[number];
@@ -110,7 +110,7 @@ function observe(site: Site, value: unknown): string[] {
   if (site === 'default') schema = rootSchema({ ...terminal, default: value });
   if (site === 'derived')
     schema = rootSchema({ ...terminal, controls: { derived: '@.provide()' } });
-  if (site === 'injectTo')
+  if (site === 'inject')
     schema = {
       type: 'object',
       properties: {
@@ -119,7 +119,7 @@ function observe(site: Site, value: unknown): string[] {
         trigger: {
           type: 'boolean',
           controls: {
-            injectTo: (flag: unknown) => (flag ? { '/field': value } : {}),
+            inject: (flag: unknown) => (flag ? { '/field': value } : {}),
           },
         },
       },
@@ -167,7 +167,7 @@ function observe(site: Site, value: unknown): string[] {
       case 'derived':
         dispatchContextChange(root, { provide: () => value });
         break;
-      case 'injectTo': {
+      case 'inject': {
         const trigger = root.__childrenByName__?.trigger;
         if (!trigger) throw Error('Missing trigger');
         dispatchSetValue(trigger, true);
@@ -227,7 +227,7 @@ it('stores and reads each acyclic input according to the value and field strateg
           ? ''
           : `field:${site === 'declared' ? `{declared:${expectedReading}}` : expectedReading},`;
       const keep = site === 'mount' || site === 'reset' ? 'new' : 'old';
-      const trigger = site === 'injectTo' ? ',trigger:true' : '';
+      const trigger = site === 'inject' ? ',trigger:true' : '';
       const warns =
         !extra &&
         (['fn-object', 'fn-array-item', 'Date', 'undefined-key'].includes(id) ||
@@ -292,7 +292,7 @@ it('refuses a cycle and reports the original input address on every route', () =
           ? '{}'
           : site === 'derived'
             ? '{field:0,keep:"old"}'
-            : site === 'injectTo'
+            : site === 'inject'
               ? '{keep:"old",trigger:true}'
               : '{keep:"old"}',
       );

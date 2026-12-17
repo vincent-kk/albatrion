@@ -73,7 +73,7 @@ export function compileFacets(
                 },
               };
         break;
-      case 'injectTo': {
+      case 'inject': {
         const handlerOrder = next();
         const expression =
           typeof value === 'function'
@@ -83,11 +83,11 @@ export function compileFacets(
           throw new OutsideReferenceError(key);
         const run = expression ? expression.run([]) : value;
         if (typeof run !== 'function') throw new OutsideReferenceError(key);
-        if (run.length > 2) throw new OutsideReferenceError('injectTo context');
+        if (run.length > 2) throw new OutsideReferenceError('inject context');
         result.handlers = [
           {
             order: handlerOrder,
-            schemaPath: append(controlsPath, 'injectTo'),
+            schemaPath: append(controlsPath, 'inject'),
             run: (input, context) => run(input, context),
           },
         ];

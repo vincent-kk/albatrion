@@ -14,7 +14,7 @@ for (const count of [1, 3, 12, 33]) {
   const schema = {
     type: 'object', properties: {
       rows: { type: 'array', items: { type: 'object', properties: {
-        source: { type: 'number', controls: { injectTo: (value, context) => {
+        source: { type: 'number', controls: { inject: (value, context) => {
           calls.push([context.dataPath, value]);
           return [['../stamp', context.dataPath]];
         } } },

@@ -22,7 +22,7 @@ it('keeps caller delivery provenance when a rule updates a covered inactive slot
         source: {
           type: 'string',
           controls: {
-            injectTo: (value) =>
+            inject: (value) =>
               typeof value === 'string' ? { '../o/held': value } : {},
           },
         },

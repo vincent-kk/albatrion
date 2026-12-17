@@ -30,7 +30,7 @@ export const arrayRenderScenarios: readonly FormScenario[] = [
     description: 'array.omit-trailing-empty.composite and conditional: LANDING-023 reads output; LANDING-018 retains inactive source.',
     schema: { type: 'object', properties: { shown: { type: 'boolean' }, copy: rows }, allOf: [{
       controls: { active: './shown' }, properties: { rows: { ...rows, controls: {
-        injectTo: (value: unknown) => ({ '../copy': value }),
+        inject: (value: unknown) => ({ '../copy': value }),
       } } },
     }] }, initialValue: { shown: true, rows: ['A', undefined] },
     steps: [

@@ -60,7 +60,7 @@ export const observeLiveWholeNestedFillExit = (
       src: {
         type: 'string',
         controls: {
-          injectTo: (value) => (value ? whole(pack({ z: 'mid' })) : {}),
+          inject: (value) => (value ? whole(pack({ z: 'mid' })) : {}),
         },
       },
       o: array
@@ -70,7 +70,7 @@ export const observeLiveWholeNestedFillExit = (
         type: 'string',
         controls: {
           derived: `${base}/z === "mid" ? "closed" : /end`,
-          injectTo: (value) =>
+          inject: (value) =>
             value === 'closed'
               ? {
                   '../on': false,

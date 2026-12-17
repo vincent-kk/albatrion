@@ -15,14 +15,14 @@ it('lets a later live whole write replace a revived right to a named inactive ch
         write: {
           type: 'boolean',
           controls: {
-            injectTo: (value) =>
+            inject: (value) =>
               value ? { '../o': { y: 'revived', held: 'early' } } : {},
           },
         },
         reopen: {
           type: 'boolean',
           controls: {
-            injectTo: (value) => (value ? { '../on': true } : {}),
+            inject: (value) => (value ? { '../on': true } : {}),
           },
         },
         o: {
@@ -37,7 +37,7 @@ it('lets a later live whole write replace a revived right to a named inactive ch
           type: 'boolean',
           controls: {
             derived: '/o/y === "revived" ? true : /finish',
-            injectTo: (value) =>
+            inject: (value) =>
               value
                 ? { '../on': false, '../o': { y: 'latest', held: 'late' } }
                 : {},

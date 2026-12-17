@@ -29,7 +29,7 @@ export function compileVirtualField(
   if (feature) return feature;
   if (
     edge.contributions.some(
-      ({ default: value, derived, injectTo }) => value || derived || injectTo,
+      ({ default: value, derived, inject }) => value || derived || inject,
     )
   )
     return REFUSAL_VIRTUAL_GROUP;

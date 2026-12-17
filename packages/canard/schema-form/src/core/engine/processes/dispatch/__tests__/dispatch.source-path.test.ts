@@ -35,7 +35,7 @@ describe('ERROR-017 ERROR-195 59C-01 automatic write source details', () => {
         definitions: {
           src: {
             type: 'string',
-            controls: { injectTo: () => ({ [target]: value }) },
+            controls: { inject: () => ({ [target]: value }) },
           },
         },
         properties: {

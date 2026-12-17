@@ -10,7 +10,7 @@ it('compares both member calls and the empty closing interval', () => {
     schema: {
       type: 'object',
       properties: {
-        s: { type: 'string', controls: { injectTo: log.capture(() => ({})) } },
+        s: { type: 'string', controls: { inject: log.capture(() => ({})) } },
       },
     },
     data: { s: 'A' },

@@ -23,7 +23,7 @@ export function reactionCells(kind: InputKind): CellFixture[] {
       return cellFixture(
         kind,
         reaction,
-        `Copy T to B through ${isDerived ? 'derived' : 'injectTo'}${isMiddle ? ' while typing in the middle' : ''}`,
+        `Copy T to B through ${isDerived ? 'derived' : 'inject'}${isMiddle ? ' while typing in the middle' : ''}`,
         ['/t', '/b'],
         {
           t: fieldSchema(
@@ -31,7 +31,7 @@ export function reactionCells(kind: InputKind): CellFixture[] {
             reaction === 'inject'
               ? {
                   type: 'string',
-                  controls: { injectTo: (value) => ({ '../b': value }) },
+                  controls: { inject: (value) => ({ '../b': value }) },
                 }
               : undefined,
           ),
@@ -80,7 +80,7 @@ export function reactionCells(kind: InputKind): CellFixture[] {
   const t = fieldSchema(kind, {
     type: 'string',
     controls: {
-      injectTo: (value) =>
+      inject: (value) =>
         typeof value === 'string' ? { '.': value.toUpperCase() } : {},
     },
   });

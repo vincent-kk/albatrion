@@ -44,7 +44,7 @@ it('solves item declarations before handlers see a formula-provided array', () =
               type: JSON_VALUE_TYPES,
               controls: {
                 derived: '../qty * 3',
-                injectTo: 'v => ({"../../../seen": v})',
+                inject: 'v => ({"../../../seen": v})',
               },
             },
           },
@@ -96,7 +96,7 @@ it('rolls back inactive array contents written earlier in the same injection lay
       go: {
         type: JSON_VALUE_TYPES,
         controls: {
-          injectTo:
+          inject:
             'v => v ? ({"../box/rows": [99], "../box": {open: true}}) : ({})',
         },
       },
@@ -135,7 +135,7 @@ it('commits the first solved sources and readings after late budget exhaustion',
       cycle: {
         type: JSON_VALUE_TYPES,
         controls: {
-          injectTo: 'v => typeof v === "number" ? ({"../cycle": 1 - v}) : ({})',
+          inject: 'v => typeof v === "number" ? ({"../cycle": 1 - v}) : ({})',
         },
       },
     },
@@ -171,7 +171,7 @@ it('refuses the shorter pointer to an undeclared array member', () => {
           properties: {
             v: {
               type: JSON_VALUE_TYPES,
-              controls: { injectTo: 'x => ({"../../win": x})' },
+              controls: { inject: 'x => ({"../../win": x})' },
             },
           },
         },

@@ -1,6 +1,6 @@
 # Expressions
 
-One expression language drives every dynamic schema behavior. The same syntax — JavaScript-like expressions over JSONPointer references — is applied through the keys of the schema's `controls` object that take expressions: `active`, `visible`, `readOnly`, `disabled`, `derived`, `unsetValue`, `resetInteraction`, `unsetOnInactive` (boolean or expression). The other keys are not expressions: `default` is a literal, `watch` an array of paths, `fields` an array of `{ targets, controls }`, `injectTo` a function, `discriminator` a property name. Reserved values receive shallow load-time checks; see the [reserved-key types](https://vincent-kk.github.io/albatrion/docs/canard/schema-form/schema-reference#authoring-groups). The key list is closed and there are no aliases: an unknown key makes the blueprint build throw a schema error recognized by `isJSONSchemaError` (`UNKNOWN_GROUP_KEY`).
+One expression language drives every dynamic schema behavior. The same syntax — JavaScript-like expressions over JSONPointer references — is applied through the keys of the schema's `controls` object that take expressions: `active`, `visible`, `readOnly`, `disabled`, `derived`, `unsetValue`, `resetInteraction`, `unsetOnInactive` (boolean or expression). The other keys are not expressions: `default` is a literal, `watch` an array of paths, `fields` an array of `{ targets, controls }`, `inject` a function, `discriminator` a property name. Reserved values receive shallow load-time checks; see the [reserved-key types](https://vincent-kk.github.io/albatrion/docs/canard/schema-form/schema-reference#authoring-groups). The key list is closed and there are no aliases: an unknown key makes the blueprint build throw a schema error recognized by `isJSONSchemaError` (`UNKNOWN_GROUP_KEY`).
 
 ```typescript
 conditionalField: {
@@ -58,7 +58,7 @@ Choosing wrong causes silent data loss (`active` where `visible` was intended) o
 ## watch and derived
 
 - `watch` declares extra dependencies as an array of paths: `controls: { watch: ['../items'] }`. Their values reach the input as `watchValues` and join the dependency set of the node's `derived` expression. Parenthesize a path before a property access, as [Path References Inside Expressions](#path-references-inside-expressions) explains: `(../items)?.length > 0`. Empty arrays with omitEmpty emit undefined, so optional chaining is required. If a throwing expression degrades the form, correct the expression and perform a form-level reset or load to recover; ordinary writes do not clear degraded status. `watchValues` compares each watched value with `Object.is`, so mutating a watched array or object in place is not detected; write a new reference.
-- `derived` recomputes the field when a dependency changes, replacing a manual value. A manual value can persist until recomputation. A load preserves an accepted initial value under the [load rules](value-acceptance.md#fill-on-appearance). For one-time propagation that stays editable, see [injectTo](inject-to.md).
+- `derived` recomputes the field when a dependency changes, replacing a manual value. A manual value can persist until recomputation. A load preserves an accepted initial value under the [load rules](value-acceptance.md#fill-on-appearance). For one-time propagation that stays editable, see [inject](inject.md).
 - Keep expressions to boolean/arithmetic/comparison. For list reductions, watch the source and compute inside the component:
 
 ```typescript
@@ -144,7 +144,7 @@ Standard JSON Schema `if`/`then`/`else` gates fragments: the `then` properties b
 
 ## Circular References
 
-Do not create derivation cycles (`a` derived from `b`, `b` derived from `a`). Neither `injectTo` nor `derived` cycles are detected: a `derived` cycle that keeps producing new values stops at its 65th changed evaluation (`exceededBudget: 'solve'`), an `injectTo` cycle stops when a firing layer would exceed the [injection budget](inject-to.md#cycles) (`exceededBudget: 'inject'`), and the write throws `Settlement budget exceeded at <path>`.
+Do not create derivation cycles (`a` derived from `b`, `b` derived from `a`). Neither `inject` nor `derived` cycles are detected: a `derived` cycle that keeps producing new values stops at its 65th changed evaluation (`exceededBudget: 'solve'`), an `inject` cycle stops when a firing layer would exceed the [injection budget](inject.md#cycles) (`exceededBudget: 'inject'`), and the write throws `Settlement budget exceeded at <path>`.
 
 `controls.discriminator` requires an object or nullable-object host (`type: 'object'`, `['object', 'null']`, or `['null', 'object']`) with `oneOf` or `anyOf`; other host types are TypeScript errors.
 

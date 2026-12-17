@@ -220,7 +220,7 @@ export function makeItemlessScene(id: string): ItemlessScene {
         source: {
           type: 'number',
           controls: {
-            injectTo: (value: unknown) => ({
+            inject: (value: unknown) => ({
               '../list': [value],
               '../declared/0': value,
             }),

@@ -173,7 +173,7 @@ describe('dispatcher budgets', () => {
         source: {
           type: 'string',
           controls: {
-            injectTo: () => {
+            inject: () => {
               if (target) dispatchSetValue(target, 'callback');
               return {};
             },

@@ -45,7 +45,7 @@ export const branchingBudgetForms: readonly CausalBudgetForm[] = [
     maxLayers: 16,
   },
   {
-    name: '8 branching injectTo',
+    name: '8 branching inject',
     schema: causalBudgetRows(2),
     data: { rows: [] },
     write: push,
@@ -102,11 +102,11 @@ export const unchangedBudgetForms: readonly CausalBudgetForm[] = [
       allOf: [
         {
           controls: { active: './a % 2 === 0' },
-          properties: { a: { controls: { injectTo: increment } } },
+          properties: { a: { controls: { inject: increment } } },
         },
         {
           controls: { active: './a % 2 !== 0' },
-          properties: { a: { controls: { injectTo: increment } } },
+          properties: { a: { controls: { inject: increment } } },
         },
       ],
     },

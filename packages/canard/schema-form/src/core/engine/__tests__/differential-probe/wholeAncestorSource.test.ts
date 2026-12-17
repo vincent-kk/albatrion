@@ -29,7 +29,7 @@ it.each([
           low: {
             type: 'boolean',
             controls: {
-              injectTo: (value: unknown) =>
+              inject: (value: unknown) =>
                 value === true
                   ? {
                       ['..' + yPath]: 'low',
@@ -41,7 +41,7 @@ it.each([
           high: {
             type: 'boolean',
             controls: {
-              injectTo: (value: unknown) =>
+              inject: (value: unknown) =>
                 value === true && !oneHandler
                   ? { '../outer': { z: 'hz' } }
                   : undefined,

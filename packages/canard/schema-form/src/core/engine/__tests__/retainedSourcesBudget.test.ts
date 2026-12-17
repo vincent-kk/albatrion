@@ -33,7 +33,7 @@ it.each(CASES)(
           write: {
             type: 'boolean',
             controls: {
-              injectTo: (value) => {
+              inject: (value) => {
                 if (!value) return {};
                 if (route === 'own')
                   return {
@@ -55,7 +55,7 @@ it.each(CASES)(
           reopen: {
             type: 'boolean',
             controls: {
-              injectTo: (value) => (value ? { '../on': true } : {}),
+              inject: (value) => (value ? { '../on': true } : {}),
             },
           },
           o: {
@@ -72,7 +72,7 @@ it.each(CASES)(
             type: 'boolean',
             controls: {
               derived: '/o/y === "revived" ? true : /closeAgain',
-              injectTo: (value) => (value ? { '../on': false } : {}),
+              inject: (value) => (value ? { '../on': false } : {}),
             },
           },
           reopenAgain: {
@@ -80,7 +80,7 @@ it.each(CASES)(
             controls: {
               derived:
                 '/closeAgain === true && /on === false ? true : /reopenAgain',
-              injectTo: (value) => (value ? { '../on': true } : {}),
+              inject: (value) => (value ? { '../on': true } : {}),
             },
           },
           startCycle: {
@@ -88,7 +88,7 @@ it.each(CASES)(
             controls: {
               derived:
                 '/reopenAgain === true && /o/y === "revived" ? true : /startCycle',
-              injectTo: (value) => {
+              inject: (value) => {
                 if (!value) return {};
                 secondRevival();
                 return {
@@ -104,20 +104,20 @@ it.each(CASES)(
             controls: {
               derived:
                 '/startCycle === true && /on === false ? true : /startAfterExit',
-              injectTo: (value) => (value ? { '../ping': 'cycle' } : {}),
+              inject: (value) => (value ? { '../ping': 'cycle' } : {}),
             },
           },
           ping: {
             type: 'string',
             controls: {
-              injectTo: (value) =>
+              inject: (value) =>
                 typeof value === 'string' ? { '../pong': value + '1' } : {},
             },
           },
           pong: {
             type: 'string',
             controls: {
-              injectTo: (value) =>
+              inject: (value) =>
                 typeof value === 'string' ? { '../ping': value + '2' } : {},
             },
           },

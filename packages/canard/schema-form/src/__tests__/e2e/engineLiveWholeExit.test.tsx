@@ -22,7 +22,7 @@ it.each([
           source: {
             type: 'boolean',
             controls: {
-              injectTo: (value) =>
+              inject: (value) =>
                 value ? { '../on': false, '../o': { y: 'latest' } } : {},
             },
           },
@@ -54,7 +54,7 @@ it.each([false, true])(
           source: {
             type: 'boolean',
             controls: {
-              injectTo: (value) =>
+              inject: (value) =>
                 value
                   ? {
                       '../o': nameLast
@@ -73,7 +73,7 @@ it.each([false, true])(
             type: 'boolean',
             controls: {
               derived: nameLast ? '/o/z === "mid"' : '/o/y === "latest"',
-              injectTo: (value) =>
+              inject: (value) =>
                 value
                   ? {
                       '../on': false,
@@ -132,7 +132,7 @@ it.each([
           source: {
             type: 'boolean',
             controls: {
-              injectTo: (value) =>
+              inject: (value) =>
                 value
                   ? { '../o': isArray ? [{ z: 'mid' }] : { z: 'mid' } }
                   : {},
@@ -149,7 +149,7 @@ it.each([
             type: 'string',
             controls: {
               derived: `${address}/z === "mid" ? "closed" : /end`,
-              injectTo: (value) =>
+              inject: (value) =>
                 value === 'closed'
                   ? {
                       '../on': false,

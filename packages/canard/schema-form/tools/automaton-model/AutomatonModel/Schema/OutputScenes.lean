@@ -210,7 +210,7 @@ def safeReload : Authored := root [.properties [
     s.members (at_ "rows") == [0, 1] && reloaded.state.members (at_ "rows") == [0, 1]
 
 private def injectsOnLoad : Authored := root [.properties [
-  ("trigger", scalar .boolean [.controls { injectTo := some (some [(by_ "q", ⟨[by_ "q"], fun facts =>
+  ("trigger", scalar .boolean [.controls { inject := some (some [(by_ "q", ⟨[by_ "q"], fun facts =>
     if (facts.headD none) == some (.bool true) then .set (some (.num (int facts[1]?.join + 1)))
     else .keep⟩)]) }]), ("q", scalar .number)]]
 #guard (run injectsOnLoad [load [("trigger", bool true), ("q", num 1)]]).any fun (compiled, s) =>

@@ -13,7 +13,7 @@ describe('rule reaction budgets', () => {
           items: {
             type: JSON_VALUE_TYPES,
             controls: {
-              injectTo: (value: unknown) =>
+              inject: (value: unknown) =>
                 typeof value === 'number'
                   ? { ['../' + (value + 1)]: value + 1 }
                   : {},
@@ -46,13 +46,13 @@ describe('rule reaction budgets', () => {
         {
           controls: { active: './a % 2 === 0' },
           properties: {
-            a: { controls: { injectTo: 'v => ({"../a": v + 1})' } },
+            a: { controls: { inject: 'v => ({"../a": v + 1})' } },
           },
         },
         {
           controls: { active: './a % 2 !== 0' },
           properties: {
-            a: { controls: { injectTo: 'v => ({"../a": v + 1})' } },
+            a: { controls: { inject: 'v => ({"../a": v + 1})' } },
           },
         },
       ],

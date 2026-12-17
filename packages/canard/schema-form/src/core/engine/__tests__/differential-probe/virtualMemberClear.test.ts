@@ -25,7 +25,7 @@ it.each([
           trigger: {
             type: 'boolean',
             controls: {
-              injectTo: (value: unknown) =>
+              inject: (value: unknown) =>
                 value === true ? { '../group': tuple } : undefined,
             },
           },

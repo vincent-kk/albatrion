@@ -1,6 +1,6 @@
 # Virtual group behavior on the product and reference engines
 
-The product supports a grouped editor, member defaults and formulas, and scoped reset. The group’s own `injectTo` misses every tuple change in both engines. A second difference matters when testing expressions: the reference reevaluates an external condition more often, even though it reads the same absent value.
+The product supports a grouped editor, member defaults and formulas, and scoped reset. The group’s own `inject` misses every tuple change in both engines. A second difference matters when testing expressions: the reference reevaluates an external condition more often, even though it reads the same absent value.
 
 | Row | Feature | Verdict |
 |---|---|---|
@@ -28,7 +28,7 @@ Both reject [short] at construction. Product reports `INVALID_CONTROL_SHAPE`; re
 Both: startDate’s own formula returns “own”; the group computes [label+"S",label+"E"]. Loading label=L gives [LS,LE]; writing M gives [MS,ME].
 A throwing formula and a one-element result each produce one failure at /period per tested settlement. Values survive, including a subsequent endDate=B write. Product also throws `EXPRESSION_THREW` to the caller; reference returns a `derived` failure.
 
-**4. Group injectTo.** Group-specific input and firing cadence: not documented. MODEL line 176 specifies one absent input; the owner’s record explicitly requires the current tuple at attachment and whenever it changes.
+**4. Group inject.** Group-specific input and firing cadence: not documented. MODEL line 176 specifies one absent input; the owner’s record explicitly requires the current tuple at attachment and whenever it changes.
 Both: calls by operation (load, endDate=B, startDate=Z, period=[X,Y], clear) were [∅], [], [], [], []. Returning {'../label':'receipt'} populated label on load.
 Returning a malformed write to ../period together with that receipt reported `INVALID_VIRTUAL_NODE_VALUES` and still wrote label. Only the valid sibling effect committed, as the record specifies.
 

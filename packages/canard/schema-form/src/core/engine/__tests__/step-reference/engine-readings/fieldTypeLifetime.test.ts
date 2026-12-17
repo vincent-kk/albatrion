@@ -171,7 +171,7 @@ it('derives and attaches the entering declaration before its handler reads', () 
       ...numberField,
       controls: {
         derived: '21 * 2',
-        injectTo: (value) => ({ '/receipt': value }),
+        inject: (value) => ({ '/receipt': value }),
       },
     }),
   };
@@ -264,7 +264,7 @@ it('retains the committed field when a reaction reverses the selection inside on
       kind: {
         type: 'string',
         controls: {
-          injectTo: (kind) => (kind === 'b' ? { '/kind': 'a' } : {}),
+          inject: (kind) => (kind === 'b' ? { '/kind': 'a' } : {}),
         },
       },
     },
@@ -378,8 +378,7 @@ it('supplies caller input to a replacement selected by a later reaction', () => 
       advance: {
         type: 'boolean',
         controls: {
-          injectTo: (value: unknown) =>
-            value === true ? { '/kind': 'b' } : {},
+          inject: (value: unknown) => (value === true ? { '/kind': 'b' } : {}),
         },
       },
     },

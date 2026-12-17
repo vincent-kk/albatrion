@@ -233,7 +233,7 @@ it('routes reset and reaction targets through the currently selected shape', () 
       trigger: {
         type: 'number',
         controls: {
-          injectTo: (value: unknown) =>
+          inject: (value: unknown) =>
             value ? { '/p/x': value, '/other': value } : undefined,
         },
       },
@@ -394,7 +394,7 @@ it('a handler reads the current context when its field appears', () => {
         type: JSON_VALUE_TYPES,
         controls: {
           active: '../on === true',
-          injectTo: (_value: unknown, ctx: HandlerContext) => ({
+          inject: (_value: unknown, ctx: HandlerContext) => ({
             '/out': ctx.context.k,
           }),
         },

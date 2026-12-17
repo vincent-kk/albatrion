@@ -18,7 +18,7 @@ export function classifyKnownLimit(
   const { root, nodes, field, writePath, declarations, onPath } = authored;
   const box = field('box');
   const source = isRecord(box.properties) ? box.properties.source : undefined;
-  const handler = declarations(source).injectTo;
+  const handler = declarations(source).inject;
   if (
     writePath === '/box/source/n' &&
     typeof handler === 'function' &&

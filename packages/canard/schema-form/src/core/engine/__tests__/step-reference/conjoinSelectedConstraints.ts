@@ -139,7 +139,7 @@ const structural = new Set([
 /** Control attributes governed by accumulation or a separate rule. */
 const combinedControls = new Set([
   'active', 'discriminator', 'visible', 'disabled', 'readOnly',
-  'watch', 'fields', 'injectTo', 'resetInteraction',
+  'watch', 'fields', 'inject', 'resetInteraction',
 ]);
 
 /** Options that follow voting or structural rules. */

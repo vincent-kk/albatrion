@@ -1,9 +1,11 @@
 // CLI entry: reproduce the three reviewed discrepancies at the unwrapped binding.
+import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import { readJson } from './io.mjs';
 import { cache } from './paths.mjs';
+import { readInjectKey } from './readInjectKey.mjs';
 import { readArtifact } from './verifyArtifact.mjs';
 
 const inputs = readJson(process.argv[2] ?? join(cache, 'arms.json'));
@@ -14,9 +16,9 @@ const string = { type: 'string' };
 for (const role of ['base', 'candidate']) {
   const { manifest } = inputs[role];
   const artifact = readArtifact(manifest);
-  const binding = await import(
-    pathToFileURL(join(dirname(manifest), 'tree', artifact.copy)).href
-  );
+  const bundle = join(dirname(manifest), 'tree', artifact.copy);
+  const binding = await import(pathToFileURL(bundle).href);
+  const injectKey = readInjectKey(readFileSync(bundle, 'utf8'));
   /** Mount one minimal authored object without the speed adapter or witness code. */
   function mount(properties, defaultValue, clauses) {
     const root = binding.buildFieldNodeTree({
@@ -45,7 +47,7 @@ for (const role of ['base', 'candidate']) {
     ['inject-gated', { approved: boolean, productCode: string, receipt: string },
       { approved: false, productCode: 'SKU', receipt: '' },
       { controls: { active: './approved' }, properties: {
-        productCode: { ...string, controls: { injectTo: (value) => ({ '../receipt': value }) } },
+        productCode: { ...string, controls: { [injectKey]: (value) => ({ '../receipt': value }) } },
       } }, '/approved'],
     ['strategy-switch', { oneInput: boolean, details: { type: 'object', properties: { quantity: number } } },
       { oneInput: false, details: { quantity: 2 } },

@@ -4,7 +4,7 @@ import { journalWrite } from '../../../utils/journal/journalWrite';
 import { sortIndicesByMergeOrder } from '../sortIndicesByMergeOrder';
 
 /**
- * Selects the rules of one injectTo layer (MODEL lines 266-283): a rule on a live field fires when it was not attached
+ * Selects the rules of one inject layer (MODEL lines 266-283): a rule on a live field fires when it was not attached
  * in x_seen or its reading differs. Every rule-touched field, firing or not, takes its reading as the new injection
  * baseline.
  * @param state - The mounted state; journals and writes `seenLive` and `seenValue`, empties `ruleTouched`.

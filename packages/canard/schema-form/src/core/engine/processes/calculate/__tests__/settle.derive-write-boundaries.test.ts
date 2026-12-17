@@ -43,7 +43,7 @@ describe('derived writes across gates, injections, parent-scoped rules and virtu
           source: {
             type: 'number',
             controls: {
-              injectTo: (value: unknown) => ({ '/group': { flag: value } }),
+              inject: (value: unknown) => ({ '/group': { flag: value } }),
             },
           },
           group: {

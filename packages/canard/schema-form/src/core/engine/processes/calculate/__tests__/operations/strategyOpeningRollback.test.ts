@@ -14,13 +14,13 @@ it('retains the terminal payload when its provisional opening is followed by dep
         fill: { type: 'boolean' },
         start: {
           type: 'boolean',
-          controls: { injectTo: (value) => (value ? { '/close': false } : {}) },
+          controls: { inject: (value) => (value ? { '/close': false } : {}) },
         },
         relay: {
           type: 'boolean',
           controls: {
             derived: '/start && !/close && /show',
-            injectTo: (value) => (value ? { '/show': false, '/side': 2 } : {}),
+            inject: (value) => (value ? { '/show': false, '/side': 2 } : {}),
           },
         },
         side: { type: 'number' },

@@ -48,8 +48,8 @@ describe('derive — TEST-011 / TEST-023 shared screen runner', () => {
     await run('derive.same-target-rank');
   });
 
-  it('CONTROLS-027 derive.inject-to-on-source-edge', async () => {
-    await run('derive.inject-to-on-source-edge');
+  it('CONTROLS-027 derive.inject-on-source-edge', async () => {
+    await run('derive.inject-on-source-edge');
   });
 
   it('SETTLE-049 derive.reset-subtree-inject-scope', async () => {

@@ -135,14 +135,14 @@ export const featureScenarios = {
       prepare: write('/start', 2),
     };
   },
-  'inject-fixed'(width) {
+  'inject-fixed'(width, injectKey = 'inject') {
     const input = flat(
       width,
       {
         send: {
           ...boolean,
           controls: {
-            injectTo: (value) => (value ? { '../target': 'B' } : undefined),
+            [injectKey]: (value) => (value ? { '../target': 'B' } : undefined),
           },
         },
         target: string,
@@ -156,7 +156,7 @@ export const featureScenarios = {
       prepare: write('/send', true),
     };
   },
-  'inject-gated'(width) {
+  'inject-gated'(width, injectKey = 'inject') {
     const input = guarded(
       flat(
         width,
@@ -167,7 +167,7 @@ export const featureScenarios = {
       {
         productCode: {
           ...string,
-          controls: { injectTo: (value) => ({ '../receipt': value }) },
+          controls: { [injectKey]: (value) => ({ '../receipt': value }) },
         },
       },
     );

@@ -1,6 +1,6 @@
 ---
 name: schema-form-skill
-description: 'Expert knowledge base for @canard/schema-form. Triggers on migration from 0.x, FieldInput, controls (controls.active/visible/readOnly/derived/watch/resetInteraction), conditional schemas (oneOf/anyOf/allOf/if-then-else), JSONPointer (.., ., *, @), FormHandle, ErrorVisibility, virtual schemas, plugins (AJV/Antd/MUI), validation, state, injectTo, arrays, array output filters (omitTrailingEmpty/omitEmpty/outputValue), virtualization, context, events, troubleshooting.'
+description: 'Expert knowledge base for @canard/schema-form. Triggers on migration from 0.x, FieldInput, controls (controls.active/visible/readOnly/derived/watch/resetInteraction), conditional schemas (oneOf/anyOf/allOf/if-then-else), JSONPointer (.., ., *, @), FormHandle, ErrorVisibility, virtual schemas, plugins (AJV/Antd/MUI), validation, state, inject, arrays, array output filters (omitTrailingEmpty/omitEmpty/outputValue), virtualization, context, events, troubleshooting.'
 ---
 
 # Schema Form Expert
@@ -28,7 +28,7 @@ Knowledge base for `@canard/schema-form`. Answer questions, show usage examples,
 | `FieldInput`, bound `Label` / `Input` / `ErrorMessage`, `InputRenderer`, `unwrapped`, `fieldInputDefinitions`, `fieldInputMap`, `ChildFields`                                                                                                                              | `knowledge/field-input.md`           |
 | JSONPointer paths, `..`, `.`, `*`, `~0`/`~1` escaping, `find`, `findNodes`                                                                                                                                                    | `knowledge/jsonpointer.md`           |
 | `LabelRenderer`, `ErrorMessageRenderer`, `registerPlugin`, plugin development, AJV, Antd, MUI, custom validator                                                                                                                                                        | `knowledge/plugin-system.md`         |
-| `injectTo`, value propagation, auto-populate, circular injection                                                                                                                                                              | `knowledge/inject-to.md`             |
+| `inject`, value propagation, auto-populate, circular injection                                                                                                                                                                | `knowledge/inject.md`                |
 | accepted values, `misfit`, wrong-type data, scalar conversions, appearance defaults, protected load data | `knowledge/value-acceptance.md` |
 | nullable object/array, `type: [..., 'null']`, `null` vs `{}`/`[]`, `setValue(null)`, null turns into an object, child fields absent                                                                   | `knowledge/nullable-branch-nodes.md` |
 | `virtual`, `VirtualNode`, field grouping, date range                                                                                                                                                                          | `knowledge/virtual-schema.md`        |
@@ -62,7 +62,7 @@ Knowledge base for `@canard/schema-form`. Answer questions, show usage examples,
 
 ### Controls
 
-Keys of the `controls` object (closed list, no aliases; an unknown key throws a schema error (recognized by `isJSONSchemaError`) with code `UNKNOWN_GROUP_KEY` when the blueprint is built): `active` | `visible` | `readOnly` | `disabled` | `default` | `derived` | `unsetValue` | `resetInteraction` | `unsetOnInactive` | `inactiveValue` | `fields` | `injectTo` | `discriminator` | `watch` (array of paths). Inside `controls.fields[].controls` and on fragment `controls` (`oneOf`/`anyOf`/`allOf` branches, `then`, `else`), only the first ten are allowed; the other four throw. `inactiveValue` is a literal or synchronous resolver, not an expression.
+Keys of the `controls` object (closed list, no aliases; an unknown key throws a schema error (recognized by `isJSONSchemaError`) with code `UNKNOWN_GROUP_KEY` when the blueprint is built): `active` | `visible` | `readOnly` | `disabled` | `default` | `derived` | `unsetValue` | `resetInteraction` | `unsetOnInactive` | `inactiveValue` | `fields` | `inject` | `discriminator` | `watch` (array of paths). Inside `controls.fields[].controls` and on fragment `controls` (`oneOf`/`anyOf`/`allOf` branches, `then`, `else`), only the first ten are allowed; the other four throw. `inactiveValue` is a literal or synchronous resolver, not an expression.
 
 **active vs visible** — `active: false` removes the value from form data; `visible: false` hides UI but keeps the value. Full decision table: `knowledge/expressions.md`.
 

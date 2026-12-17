@@ -8,7 +8,7 @@ import {
 } from '@/schema-form/core/engine/foundations/constants/declaration';
 
 import {
-  REFUSAL_CONTROLS_INJECT_TO,
+  REFUSAL_CONTROLS_INJECT,
   REFUSAL_GATE,
   REFUSAL_OPTIONS_TERMINAL,
 } from '../../../constants/compileRefusal';
@@ -35,7 +35,7 @@ export function readContributionFeature(contribution: ContributionInput, directG
   if (structural) return structural;
   if (innerContribution.forbidding) return 'forbidding';
   if (innerContribution.strategy === NODE_STRATEGY_TERMINAL) return REFUSAL_OPTIONS_TERMINAL;
-  if (innerContribution.injectTo && !fixedInjections) return REFUSAL_CONTROLS_INJECT_TO;
+  if (innerContribution.inject && !fixedInjections) return REFUSAL_CONTROLS_INJECT;
   return readContributionOptions(innerContribution, directGates, fixedInjections);
 }
 

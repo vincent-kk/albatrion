@@ -53,7 +53,7 @@ export const RESERVED_SCHEMA_KEYS = {
     },
     inactiveValue: { shallow: 'unknown', child: true },
     fields: { shallow: 'array', child: false },
-    injectTo: { shallow: 'function', child: false, derive: 3, writeRank: 2 },
+    inject: { shallow: 'function', child: false, derive: 3, writeRank: 2 },
     discriminator: { shallow: 'string', child: false },
     watch: { shallow: 'string | string[]', child: false, hint: 0 },
   },

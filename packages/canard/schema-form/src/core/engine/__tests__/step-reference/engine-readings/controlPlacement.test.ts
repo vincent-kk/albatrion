@@ -27,11 +27,11 @@ it.each([
   ['node', 'fragment'],
   ['fields', 'fragment'],
 ] as const)(
-  'rejects an injectTo pair in %s and %s control groups',
+  'rejects an inject pair in %s and %s control groups',
   (first, second) => {
     expect(() =>
       createTestTree(injectControlPlacements(first, second)),
-    ).toThrow(/injectTo/);
+    ).toThrow(/inject/);
   },
 );
 

@@ -121,7 +121,7 @@ it('replaces only rejected portions when a load handler injects an object', () =
         trigger: {
           type: 'number',
           controls: {
-            injectTo: () => ({ '/box': { keep: 8, fill: 9, extra: 10 } }),
+            inject: () => ({ '/box': { keep: 8, fill: 9, extra: 10 } }),
           },
         },
       },
@@ -255,7 +255,7 @@ it('protects a reset source in a handler write to an enclosing address', () => {
             n: {
               type: 'number',
               controls: {
-                injectTo: () => ({ '/box': { n: 9, other: 2 } }),
+                inject: () => ({ '/box': { n: 9, other: 2 } }),
               },
             },
             other: { type: 'number' },

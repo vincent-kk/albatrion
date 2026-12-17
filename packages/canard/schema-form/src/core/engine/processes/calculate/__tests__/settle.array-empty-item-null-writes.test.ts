@@ -194,7 +194,7 @@ describe('a null written to a non-nullable leaf item position', () => {
     );
   });
 
-  it("gives an item created by push() without a default its first value delivery when derived gives it a value in the settlement that creates it or a sibling's injectTo writes it later in the same batch", () => {
+  it("gives an item created by push() without a default its first value delivery when derived gives it a value in the settlement that creates it or a sibling's inject writes it later in the same batch", () => {
     const derivedSchema = {
       type: 'object',
       properties: {
@@ -210,7 +210,7 @@ describe('a null written to a non-nullable leaf item position', () => {
         source: {
           type: 'string',
           controls: {
-            injectTo: (value: unknown) => ({ '../list/2': value }),
+            inject: (value: unknown) => ({ '../list/2': value }),
           },
         },
         list: bareSchema.properties.list,
@@ -224,7 +224,7 @@ describe('a null written to a non-nullable leaf item position', () => {
         'v',
       ],
       [
-        "push() then a sibling's injectTo in the same batch, settled after push",
+        "push() then a sibling's inject in the same batch, settled after push",
         injectedSchema,
         (tree: Tree) =>
           tree.root.batch(() => {
@@ -346,7 +346,7 @@ describe('a null written to a non-nullable leaf item position', () => {
           source: {
             type: 'string',
             controls: {
-              injectTo: (value: unknown) => ({
+              inject: (value: unknown) => ({
                 '../list/1': value === 'clear' ? null : value,
               }),
             },

@@ -14,7 +14,7 @@ it('delivers a direct load failure after publishing the committed readings', () 
       source: {
         type: 'string',
         controls: {
-          injectTo: () => ({ '/missing': 1, '/target': 'discarded' }),
+          inject: () => ({ '/missing': 1, '/target': 'discarded' }),
         },
       },
       target: { type: 'string' },
@@ -35,7 +35,7 @@ it('delivers a direct load failure after publishing the committed readings', () 
 it('publishes the refused reaction phase with the direct caller checkpoint', () => {
   const schema = {
     type: 'number',
-    controls: { injectTo: (value: unknown) => ({ '': Number(value) + 1 }) },
+    controls: { inject: (value: unknown) => ({ '': Number(value) + 1 }) },
   };
   const previous = step(schema, undefined, { kind: 'load', value: undefined });
   const reference = step(schema, previous.state, { path: '', value: 0 });

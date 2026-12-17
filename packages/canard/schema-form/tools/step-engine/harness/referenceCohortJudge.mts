@@ -19,10 +19,10 @@ function watch(schema, events) {
   if (Array.isArray(schema)) return schema.map((value) => watch(value, events));
   if (!schema || typeof schema !== 'object') return schema;
   const copy = Object.fromEntries(Object.entries(schema).map(([key, value]) => [key, watch(value, events)]));
-  if (typeof schema.controls?.injectTo === 'function') {
-    copy.controls.injectTo = (value, context) => {
+  if (typeof schema.controls?.inject === 'function') {
+    copy.controls.inject = (value, context) => {
       events.push(context.dataPath);
-      return schema.controls.injectTo(value, context);
+      return schema.controls.inject(value, context);
     };
   }
   return copy;

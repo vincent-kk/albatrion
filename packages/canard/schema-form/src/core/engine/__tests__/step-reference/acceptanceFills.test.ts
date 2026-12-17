@@ -228,7 +228,7 @@ it('protects accepted entries and fills rejected ones in a compound injection', 
         trigger: {
           type: 'number',
           controls: {
-            injectTo: () => ({ '/box': { keep: 8, fill: 9, extra: 10 } }),
+            inject: () => ({ '/box': { keep: 8, fill: 9, extra: 10 } }),
           },
         },
       },
@@ -361,7 +361,7 @@ it('protects only accepted terminal portions as children appear and react', () =
             type: 'boolean',
             default: true,
             controls: {
-              injectTo: (value: unknown) =>
+              inject: (value: unknown) =>
                 value
                   ? {
                       '../converted': 90,

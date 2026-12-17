@@ -19,7 +19,7 @@ for (const width of widths) {
   let fired = 0;
   const number = { type: 'number' };
   const properties = {
-    input: { ...number, controls: { injectTo: (value: number) => { fired++; return [['/sink', value + 1]]; } } },
+    input: { ...number, controls: { inject: (value: number) => { fired++; return [['/sink', value + 1]]; } } },
     sink: number,
   };
   const defaultValue = { input: 0, sink: 1 };

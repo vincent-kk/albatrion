@@ -11,7 +11,7 @@ it('charges 200 siblings from one reaction independently', () => {
       go: {
         type: JSON_VALUE_TYPES,
         controls: {
-          injectTo:
+          inject:
             'v => v === true ? ({ "/rows": Array.from({ length: 200 }, () => ({})) }) : ({})',
         },
       },

@@ -121,7 +121,7 @@ def FieldControls.rules (controls : FieldControls) (initial : Present Tree) (up 
     Rule.mk .derived (compileFormula up f)
   let value := if controls.default.isSome then controls.default.join else initial.join.map initialFormula
   let seed := value.map fun f => Rule.mk .default (compileFormula up f)
-  let handlers := (controls.injectTo.join.getD []).map fun (target, f) => Rule.mk (.inject (rebaseRef up target)) (compileFormula up f)
+  let handlers := (controls.inject.join.getD []).map fun (target, f) => Rule.mk (.inject (rebaseRef up target)) (compileFormula up f)
   let leaves := controls.unsetOnInactive.join.bind fun mode => match mode with
     | .enabled true => some ⟨.clear, ⟨[], fun _ => .keep⟩⟩
     | .enabled false => none

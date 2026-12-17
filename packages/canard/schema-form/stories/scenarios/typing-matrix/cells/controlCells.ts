@@ -209,7 +209,7 @@ export function controlCells(kind: InputKind): CellFixture[] {
           type: 'string',
           controls: {
             [control]: '../b === "open"',
-            injectTo: (value) => (value === 'ab' ? { '../b': 'closed' } : {}),
+            inject: (value) => (value === 'ab' ? { '../b': 'closed' } : {}),
           },
         }),
         b,

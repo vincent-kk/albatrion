@@ -75,7 +75,7 @@ it('publishes each settled batch member and runs its reactions at the call', () 
       a: {
         type: 'number',
         controls: {
-          injectTo: (value: unknown) => {
+          inject: (value: unknown) => {
             calls.push(value);
           },
         },

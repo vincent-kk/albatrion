@@ -1258,7 +1258,7 @@ B5와 BR을 합쳤습니다. 겹친 13파일을 조정했고 2,110장면과 7,39
 
 기록에서 확인되는 부모 또는 합류 사본은 `gates-b5 + gates-br`입니다.
 
-보고서에는 다음과 같이 검사 수치가 기록되어 있습니다. “(run) rungates.sh bj와 경계 5 통과. 계약 2,110장면·7,392엔드포인트 차이 0, 오라클 154/154, 경로 누락·오거절 0/0. 제품 경로는 contract:options.terminal 400 및 contract:controls.injectTo 11.”
+보고서에는 다음과 같이 검사 수치가 기록되어 있습니다. “(run) rungates.sh bj와 경계 5 통과. 계약 2,110장면·7,392엔드포인트 차이 0, 오라클 154/154, 경로 누락·오거절 0/0. 제품 경로는 contract:options.terminal 400 및 contract:controls.inject 11.”
 
 BJ-report.md
 

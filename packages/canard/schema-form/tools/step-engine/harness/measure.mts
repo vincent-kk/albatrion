@@ -22,7 +22,7 @@ for(const name of ['scenes','witnesses','boundaries','reduced','revisions','inte
  const schemaKey=enc(s.schema); let t=templates.get(schemaKey);
  if(!t){
  const f=buildGraphInput(blueprint(s.schema));const edges=[];
- function walk(e,p){const path=p+'/'+e.name;edges.push([path,e.shape.kinds,e.contributions.map(c=>({ctx:c.declarationContext,role:c.role,k:c.kinds?.names,a:c.admissionOnly,g:c.gates.map(g=>[g.schemaPath,g.negated,Object.keys(g.condition)]),term:c.strategy,inj:!!c.injectTo,def:!!c.default}))]);const l=e.layout();for(const ch of [...l.properties,...l.prefix.flat(),...(l.items??[])])walk(ch,path);}
+ function walk(e,p){const path=p+'/'+e.name;edges.push([path,e.shape.kinds,e.contributions.map(c=>({ctx:c.declarationContext,role:c.role,k:c.kinds?.names,a:c.admissionOnly,g:c.gates.map(g=>[g.schemaPath,g.negated,Object.keys(g.condition)]),term:c.strategy,inj:!!c.inject,def:!!c.default}))]);const l=e.layout();for(const ch of [...l.properties,...l.prefix.flat(),...(l.items??[])])walk(ch,path);}
  walk(f.root,''); t={sample:[s.family,s.id],edges}; templates.set(schemaKey,t);
  }
  const e=t.edges.flatMap(e=>e[2]); const term=e.some(c=>c.term==='terminal'), inj=e.some(c=>c.inj);
@@ -42,7 +42,7 @@ for(const name of ['scenes','witnesses','boundaries','reduced','revisions','inte
  const names=new Set([baseRoutes.get(key)]);
  if (refusal !== undefined) names.add(refusal);
  if(group==='term')names.add('contract:options.terminal');
- if(group==='inject')names.add('contract:controls.injectTo');
+ if(group==='inject')names.add('contract:controls.inject');
  if(group==='inject' && s.family==='length')names.add('contract:containerDefault');
  if(boundary===5 && (group==='term'||group==='inject'))names.delete('contract:gate');
  if(boundary>0 && ['allOf','oneOf','if'].includes(group)){

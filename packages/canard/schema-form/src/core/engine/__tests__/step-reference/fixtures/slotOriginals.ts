@@ -349,7 +349,7 @@ export const slotOriginals: readonly SlotHistory[] = [
         k: {
           type: 'string',
           controls: {
-            injectTo: (value: unknown) => (value === 'b' ? { '/k': 'a' } : {}),
+            inject: (value: unknown) => (value === 'b' ? { '/k': 'a' } : {}),
           },
         },
       },

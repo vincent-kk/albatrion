@@ -8,7 +8,7 @@ const schema = { type: 'object', properties: {
   on: { type: 'boolean' }, src: { type: 'array', items: { type: 'number' } }, rec: { type: 'number' },
   a: { type: 'number' }, b: { type: 'number', controls: { derived: '../a * 10' } }, c: { type: 'number' } },
   options: { virtual: { pair: { fields: ['a', 'b'], controls: { active: '../on === true', derived: '../src',
-    injectTo: (v: unknown) => { fired.push(v); return { '../rec': fired.length }; } } } } } };
+    inject: (v: unknown) => { fired.push(v); return { '../rec': fired.length }; } } } } } };
 for (const [name, e] of [['probe', probeEngine], ['reference', referenceEngine]] as const) {
   fired = [];
   const out: string[] = [];

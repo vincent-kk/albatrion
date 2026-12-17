@@ -43,7 +43,7 @@ export const OPERATION_REPORT_RECURSIVE_SHAPE = 'recursiveShape';
 /** Failure report subject identifying a guard condition failure. */
 export const FAILURE_SUBJECT_GUARD = 'guard';
 
-/** Failure report subject identifying a `controls.injectTo` handler failure. */
+/** Failure report subject identifying a `controls.inject` handler failure. */
 export const FAILURE_SUBJECT_HANDLER = 'handler';
 
 /** Failure report subject identifying an inactive value resolver failure. */

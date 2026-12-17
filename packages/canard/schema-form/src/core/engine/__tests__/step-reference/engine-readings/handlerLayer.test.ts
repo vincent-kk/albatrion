@@ -7,7 +7,7 @@ import { FormErrorCode } from '@/schema-form/errors';
 it('refuses a public write issued inside a handler', () => {
   let target: FieldNode | null = null;
   const report = vi.fn();
-  const injectTo = vi.fn((value: unknown, context: unknown) => {
+  const inject = vi.fn((value: unknown, context: unknown) => {
     if (value !== 'start') return {};
     if (!target) throw new Error('Expected the handler write target');
     target.setValue('callback');
@@ -28,7 +28,7 @@ it('refuses a public write issued inside a handler', () => {
     {
       type: 'object',
       properties: {
-        source: { type: 'string', controls: { injectTo } },
+        source: { type: 'string', controls: { inject } },
         target: { type: 'string' },
       },
     },
@@ -37,7 +37,7 @@ it('refuses a public write issued inside a handler', () => {
   root.setValue({ source: 'idle', target: 'old' });
   target = root.find('/target');
   root.find('/source')!.setValue('start');
-  expect(injectTo).toHaveBeenCalled();
+  expect(inject).toHaveBeenCalled();
   expect(root.outputValue).toEqual({ source: 'start', target: 'old' });
   expect(report).toHaveBeenCalledExactlyOnceWith(
     expect.objectContaining({

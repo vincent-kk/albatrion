@@ -84,8 +84,8 @@ export function classifyStateRules(
   if (
     writePath === '/arr' &&
     isRecord(item) &&
-    String(declarations(item).injectTo).includes('value + 2') &&
-    String(declarations(item).injectTo).includes('/arr') &&
+    String(declarations(item).inject).includes('value + 2') &&
+    String(declarations(item).inject).includes('/arr') &&
     (onPath('/arr') || difference.path === '')
   )
     return 'budget';
@@ -157,7 +157,7 @@ export function classifyStateRules(
         Object.entries(fragment.properties).some(
           ([name, node]) =>
             (declarations(node).derived !== undefined && onPath('/' + name)) ||
-            (String(declarations(node).injectTo).includes('../checkpoint') &&
+            (String(declarations(node).inject).includes('../checkpoint') &&
               (onPath('/' + name) || onPath('/checkpoint'))),
         ),
     )

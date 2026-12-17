@@ -23,11 +23,11 @@ const schema = {
     },
     source: {
       type: 'string',
-      controls: { injectTo: inject('../object') },
+      controls: { inject: inject('../object') },
     },
     nestedSource: {
       type: 'string',
-      controls: { injectTo: inject('../object/nested') },
+      controls: { inject: inject('../object/nested') },
     },
   },
 } as const satisfies AuthoredSchema;

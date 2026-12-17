@@ -195,14 +195,14 @@ it('implements the publication refresh definition and preserves the explicit com
           reaction: {
             type: 'boolean',
             controls: {
-              injectTo: (value) =>
+              inject: (value) =>
                 value === true ? { '/target': reading(2) } : {},
             },
           },
           budget: {
             type: 'number',
             controls: {
-              injectTo: (value) =>
+              inject: (value) =>
                 typeof value === 'number' && value > 0
                   ? { '/budget': value + 1 }
                   : {},

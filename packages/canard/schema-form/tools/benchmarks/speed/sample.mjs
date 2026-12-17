@@ -53,7 +53,7 @@ export async function sample(
   { verify = false, timed = false, counterexample = false } = {},
 ) {
   const { engine } = binding;
-  const scenario = catalog[cell.id](cell.width);
+  const scenario = catalog[cell.id](cell.width, binding.injectKey);
   const errors = [];
   const cleanups = [];
   let phase = 'load';

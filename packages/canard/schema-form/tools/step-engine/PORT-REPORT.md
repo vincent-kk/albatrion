@@ -7,7 +7,7 @@
 ## Tool verification
 
 - Scenes passed with 2,561 scenes and 8,779 endpoints. The core route held 2,146 scenes and 7,512 endpoints with zero differences.
-- Product routes held terminal 400, injectTo 11 and ref 4. All 180 explicit checks passed. The scene JSON matches the final external record byte for byte, including its 26 product differences and 53 archived mismatches.
+- Product routes held terminal 400, inject 11 and ref 4. All 180 explicit checks passed. The scene JSON matches the final external record byte for byte, including its 26 product differences and 53 archived mismatches.
 - Boundary 5 passed with zero route misses and zero wrong refusals. BR9 narrow and wide instruction checks and per-field visitors passed. The largest instruction ratio was 1.0091 against the 1.03 bound.
 - All 46 standing checks passed, including 42 standalone probes and four with frozen inputs. The standalone rerun exited 0 in 801.63 seconds. Editing the launcher during the first run caused a parse error after its 42 individual passes.
 - Gate, inject, plain and array families matched the external verdict lines on seeds 1–8. Each reported zero disagreements. Budget, union and type lines matched their fixed records.

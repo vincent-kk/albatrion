@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { createRequire, registerHooks } from 'node:module';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { hashFile, within } from './io.mjs';
+import { readInjectKey } from './readInjectKey.mjs';
 import { createValidator } from './validator.mjs';
 import { readArtifact } from './verifyArtifact.mjs';
 
@@ -33,6 +35,7 @@ export async function openBinding(manifest, synthetic) {
     assert.equal(dependencies.get(relative(tree, path)), copyHash);
     return {
       engine,
+      injectKey: readInjectKey(readFileSync(path, 'utf8')),
       copyHash,
       productHash: artifact.productHash,
       loaded: relative(tree, path),

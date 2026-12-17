@@ -23,7 +23,7 @@ export function bindInjectionDeclarations(root: Graph, facts: ReadonlyMap<Graph,
       const mask = graph.accept[local];
       if (graph.kind[local] !== LEAF && ((mask & K_NULL) !== 0 || (mask & (K_OBJECT | K_ARRAY)) === (K_OBJECT | K_ARRAY))) bindSourceRoutes(root, graph, local);
       for (const contribution of fields[local].selections) {
-        if (!contribution.injectTo) continue;
+        if (!contribution.inject) continue;
         if (graph.kind[local] !== LEAF) root.hasContainerInjections = true;
         sites.push({ graph, local, contribution });
       }
@@ -36,8 +36,8 @@ export function bindInjectionDeclarations(root: Graph, facts: ReadonlyMap<Graph,
     const rules = graph.injectionRules ??= new Map();
     const site = rules.get(local) ?? [];
     if (!site.length) rules.set(local, site);
-    const callback = contribution.injectTo!;
-    site.push({ rank, callback, declaration: { schemaPath: callback.schemaPath, kind: CONTROL_KEY.injectTo } });
+    const callback = contribution.inject!;
+    site.push({ rank, callback, declaration: { schemaPath: callback.schemaPath, kind: CONTROL_KEY.inject } });
   });
   if (sites.length) {
     root.injectionFacts = facts;

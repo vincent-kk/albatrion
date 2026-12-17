@@ -6,11 +6,11 @@ const subtreeScopeScenario = {
   schema: { type: 'object', properties: {
     left: { type: 'object', properties: {
       source: { type: 'string', controls: {
-        injectTo: (value: unknown) => ({ '../../leftTarget': `left:${value}` }),
+        inject: (value: unknown) => ({ '../../leftTarget': `left:${value}` }),
       } },
     } },
     rightSource: { type: 'string', controls: {
-      injectTo: (value: unknown) => ({ '../rightTarget': `right:${value}` }),
+      inject: (value: unknown) => ({ '../rightTarget': `right:${value}` }),
     } },
     leftTarget: { type: 'string' }, rightTarget: { type: 'string' },
   } },
@@ -31,7 +31,7 @@ const undefinedInjectionScenario = {
   name: 'derive.undefined-injection-stops',
   schema: { type: 'object', properties: {
     source: { type: 'string', controls: {
-      injectTo: (value: unknown) => ({
+      inject: (value: unknown) => ({
         '../target': value === 'stop' ? undefined : value,
       }),
     } },

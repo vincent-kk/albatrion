@@ -150,7 +150,7 @@ it('keeps a failed formula and drops a failed callback while successful declarat
       input: {
         type: 'string',
         controls: {
-          injectTo: (value: unknown) => {
+          inject: (value: unknown) => {
             if (value === 'fail') throw new Error('handler failure');
             return { '/log': value };
           },
@@ -184,7 +184,7 @@ it('keeps a failed formula and drops a failed callback while successful declarat
   expect(thrown.failures).toEqual([
     expect.objectContaining({
       kind: 'inject',
-      schemaPath: '#/properties/input/controls/injectTo',
+      schemaPath: '#/properties/input/controls/inject',
     }),
     expect.objectContaining({
       kind: 'derived',

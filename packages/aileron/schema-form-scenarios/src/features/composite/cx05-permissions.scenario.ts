@@ -5,7 +5,7 @@ const permissionSchema = {
   type: 'object',
   properties: {
     title: { type: 'string', controls: { readOnly: '@.mode === "view"' } },
-    owner: { type: 'string', controls: { readOnly: '@.mode === "view"', injectTo: (value: unknown) => ({ '../audit': `by:${String(value)}` }) } },
+    owner: { type: 'string', controls: { readOnly: '@.mode === "view"', inject: (value: unknown) => ({ '../audit': `by:${String(value)}` }) } },
     audit: { type: 'string', controls: { readOnly: '@.mode === "view"' } },
     secret: { type: 'string', controls: { visible: '@.mode === "admin"' } },
   },
@@ -15,7 +15,7 @@ const permissionSchema = {
 export const cx05Permissions: CompositeCase = {
   scenario: {
     name: 'composite.cx05-permissions',
-    description: 'C5 permissions (G4, G7). CONTROLS-080 `@` reads the context prop: view makes fields read-only and hides the admin field while its value stays (CONTROLS-022); controls.injectTo writes the audit line when the owner changes. The tail swaps the context edit, admin, view and checks states and values after each.',
+    description: 'C5 permissions (G4, G7). CONTROLS-080 `@` reads the context prop: view makes fields read-only and hides the admin field while its value stays (CONTROLS-022); controls.inject writes the audit line when the owner changes. The tail swaps the context edit, admin, view and checks states and values after each.',
     schema: permissionSchema,
     initialValue: { title: 'T', owner: 'lee', audit: 'by:lee', secret: 'S' },
     steps: [

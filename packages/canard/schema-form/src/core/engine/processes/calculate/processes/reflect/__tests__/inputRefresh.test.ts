@@ -68,7 +68,7 @@ describe('a value that another writer changes in the same operation', () => {
             type: 'string',
             controls: {
               derived: '../m',
-              injectTo: (value: unknown) => ({
+              inject: (value: unknown) => ({
                 '../m': String(value).toUpperCase(),
               }),
             },
@@ -90,12 +90,12 @@ describe('a value that another writer changes in the same operation', () => {
         properties: {
           t: {
             type: 'string',
-            controls: { injectTo: (value: unknown) => ({ '../m': value }) },
+            controls: { inject: (value: unknown) => ({ '../m': value }) },
           },
           m: {
             type: 'string',
             controls: {
-              injectTo: (value: unknown) => ({
+              inject: (value: unknown) => ({
                 '../t': String(value).toUpperCase(),
               }),
             },
@@ -212,7 +212,7 @@ describe('a value that did not change', () => {
         properties: {
           t: {
             type: 'string',
-            controls: { injectTo: () => ({ '../m': 'k' }) },
+            controls: { inject: () => ({ '../m': 'k' }) },
           },
           m: { type: 'string' },
         },

@@ -10,14 +10,14 @@ it.each(['default', 'inactiveValue'])(
   (setting) => {
     const cycle: Record<string, unknown> = {};
     cycle.self = cycle;
-    const injectTo = vi.fn(() => ({}));
+    const inject = vi.fn(() => ({}));
     const report = vi.fn<FormErrorReporter['report']>();
     const { root } = createDispatchTree(
       {
         type: 'object',
         properties: {
           enabled: { type: 'boolean' },
-          trigger: { type: 'number', controls: { injectTo } },
+          trigger: { type: 'number', controls: { inject } },
           field: {
             type: 'object',
             ...(setting === 'default' && { default: cycle }),
@@ -44,14 +44,14 @@ it.each(['default', 'inactiveValue'])(
         ...(setting === 'inactiveValue' && { field: { kept: 1 } }),
       }),
     ).not.toThrow();
-    expect(injectTo).toHaveBeenCalledTimes(1);
+    expect(inject).toHaveBeenCalledTimes(1);
     expect(warningPaths()).toEqual(setting === 'default' ? ['/field'] : []);
 
     const { trigger, enabled } = root.__childrenByName__ ?? {};
     if (!trigger || !enabled)
       throw new Error('Expected the controlling fields');
     dispatchSetValue(trigger, 2);
-    expect(injectTo).toHaveBeenCalledTimes(2);
+    expect(inject).toHaveBeenCalledTimes(2);
     expect(warningPaths()).toEqual(setting === 'default' ? ['/field'] : []);
     dispatchSetValue(enabled, false);
     expect(warningPaths()).toEqual(['/field']);

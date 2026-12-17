@@ -2,7 +2,7 @@ import {step} from '../../../../src/core/engine/__tests__/step-reference/step.ts
 export const makeNestedJoin=w=>{
  const ref={$ref:'#/$defs/N'};
  const schema={type:'object',properties:{width:{type:'number'},tree:ref},$defs:{N:{type:'object',properties:{
- signal:{type:'number',controls:{injectTo:(v)=>v===2?{'/width':w}:v===1?{'../mark':1}:undefined}},
+ signal:{type:'number',controls:{inject:(v)=>v===2?{'/width':w}:v===1?{'../mark':1}:undefined}},
  mark:{type:'number'},
  kids:{type:'array',controls:{derived:'../signal === 2 && /width > 0 ? @.wide : undefined'},items:ref}
  }}}};

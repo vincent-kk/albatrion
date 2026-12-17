@@ -26,9 +26,9 @@ export function readAdmissionFeatures(root: EdgeInput): AdmissionFeatures {
   const visited = new Set<EdgeInput>();
   const active = new Set<string>();
   function collect(edge: EdgeInput): void {
-    for (const { gates, authoredGate, injectTo } of edge.contributions) {
+    for (const { gates, authoredGate, inject } of edge.contributions) {
       if (authoredGate || gates.length > 0) features.hasGate = true;
-      if (injectTo) features.hasInjection = true;
+      if (inject) features.hasInjection = true;
     }
     features.hasReference ||= edge.holder !== undefined;
     const declaration = readBindingDeclaration(edge);

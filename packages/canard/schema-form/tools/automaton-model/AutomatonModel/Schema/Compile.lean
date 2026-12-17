@@ -8,7 +8,7 @@ private def failAt (whereAt : Position) (problem : ConstructionProblem) : Except
 
 private def firstVirtualError (name : String) (group : VirtualGroup) : Option ConstructionProblem :=
   let disallowed := [("default", group.controls.default.isSome), ("derived", group.controls.derived.isSome),
-    ("injectTo", group.controls.injectTo.isSome), ("unsetOnInactive", group.controls.unsetOnInactive.isSome)]
+    ("inject", group.controls.inject.isSome), ("unsetOnInactive", group.controls.unsetOnInactive.isSome)]
   if group.controls.inactiveValue.isSome then some .inactiveValue else
   (disallowed.find? (·.2)).map (fun entry => .virtualControl name entry.1)
 
@@ -27,7 +27,7 @@ private def validateControlReads (position : Position) (controls : FieldControls
   let reads := (controls.active.join.toList.flatMap Prod.fst) ++
     (tests.flatMap fun test => test.join.toList.flatMap Prod.fst) ++
     (controls.derived.join.toList ++ controls.default.join.toList ++
-      (controls.injectTo.join.getD []).map Prod.snd).flatMap Formula.reads ++
+      (controls.inject.join.getD []).map Prod.snd).flatMap Formula.reads ++
     (controls.watch.join.toList.flatMap Watch.reads)
   validateReads position reads
   if let some (.resolver resolve) := controls.unsetOnInactive.join then
@@ -192,7 +192,7 @@ private def collect : Nat → Authored → List SchemaPath → Position → Auth
     let model := if here.fragment && node.hasChildren then
       { node with controls := {
           node.controls with
-          derived := none, default := none, watch := none, injectTo := none, unsetOnInactive := none
+          derived := none, default := none, watch := none, inject := none, unsetOnInactive := none
           visible := none, readOnly := none, disabled := none, resetInteraction := none } }
       else node
     let kinds := if here.guardedFragment then none

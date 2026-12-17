@@ -15,7 +15,7 @@ export const derivedOrderScenes: readonly BoundaryScene[] = [
           type: 'number',
           controls: {
             derived: '../d1 - ../a',
-            injectTo: (value: unknown) =>
+            inject: (value: unknown) =>
               typeof value === 'number' && value < 0 ? { '../neg': true } : {},
           },
         },

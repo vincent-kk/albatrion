@@ -50,7 +50,7 @@ export const observeRetainedSourceEvents = (
       type: 'boolean',
       controls: {
         derived: `/o/z === "${marker(index - 1)}" ? true : /${field}`,
-        injectTo: (input) =>
+        inject: (input) =>
           input
             ? {
                 ...read(index),
@@ -69,7 +69,7 @@ export const observeRetainedSourceEvents = (
         items: {
           type: 'string',
           controls: {
-            injectTo: (input) => {
+            inject: (input) => {
               if (typeof input === 'string') itemInputs.push(input);
               return {};
             },
@@ -87,7 +87,7 @@ export const observeRetainedSourceEvents = (
       peer: { type: 'string' },
       start: {
         type: 'boolean',
-        controls: { injectTo: (input) => (input ? read(0) : {}) },
+        controls: { inject: (input) => (input ? read(0) : {}) },
       },
       o: {
         type: 'object',
@@ -123,7 +123,7 @@ export const observeRetainedSourceEvents = (
               type: 'boolean',
               controls: {
                 derived: '/o/z === "last" ? true : /third',
-                injectTo: (input) => (input ? { '../on': false } : {}),
+                inject: (input) => (input ? { '../on': false } : {}),
               },
             },
           }

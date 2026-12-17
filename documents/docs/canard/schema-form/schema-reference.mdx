@@ -21,7 +21,7 @@ At blueprint load, a defined reserved value must have the shallow type below; `u
 | `controls` | `derived` | expression string |
 | `controls` | `watch` | string or array of strings at runtime; the public type uses an array |
 | `controls` | `default`, `inactiveValue` | any value; literal/resolver semantics remain unchanged |
-| `controls` | `fields`, `injectTo`, `discriminator` | fields-entry array, function, nonempty string respectively; existing scope and shape rules apply |
+| `controls` | `fields`, `inject`, `discriminator` | fields-entry array, function, nonempty string respectively; existing scope and shape rules apply |
 | `options` | `terminal`, `omitEmpty`, `omitTrailingEmpty`, `trim` | boolean |
 | `options` | `propertyOrder` | array of strings; `*` is a literal property name, not a wildcard |
 | `options` | `virtual` | virtual-group declarations with the existing fields checks |
@@ -80,7 +80,7 @@ Persist `getValue()` when you need the form's output. It omits unread and inacti
 
 ## Controls and declaration layers {#controls}
 
-A node has the following 14 control keys. `controls.fields[].controls` and fragment controls accept only the first ten keys in the list below, ending with `inactiveValue`; they cannot nest `fields`, `injectTo`, `discriminator`, or `watch`.
+A node has the following 14 control keys. `controls.fields[].controls` and fragment controls accept only the first ten keys in the list below, ending with `inactiveValue`; they cannot nest `fields`, `inject`, `discriminator`, or `watch`.
 
 | Key | Meaning |
 | --- | --- |
@@ -95,7 +95,7 @@ A node has the following 14 control keys. `controls.fields[].controls` and fragm
 | `unsetOnInactive` | Drops retained data on exit; node policy overrides the Form default. |
 | `inactiveValue` | Literal or synchronous retained-value resolver; strings are literal. |
 | `fields` | Array of &#123; targets: string[], controls &#125;; addresses direct children by name. |
-| `injectTo` | Function that writes other paths from a changed source. |
+| `inject` | Function that writes other paths from a changed source. |
 | `discriminator` | Nonempty property name for object/nullable-object union selection. |
 | `watch` | Array of dependency paths passed as watchValues in order; each value compares with `Object.is`, so write a new array or object instead of mutating a watched one. |
 
@@ -150,7 +150,7 @@ Diagnostics include `propertyName` and `reason`, not tag values. Ignored warning
 
 ## Derived values and injection {#injection}
 
-`controls.derived` maintains a target from its dependencies. `controls.injectTo` copies a changed source to other paths without preventing later edits at the targets. It is a function, returning a path/value map, an ordered array of `[path, value]` entries, or null to skip. Relative and absolute target paths can be mixed.
+`controls.derived` maintains a target from its dependencies. `controls.inject` copies a changed source to other paths without preventing later edits at the targets. It is a function, returning a path/value map, an ordered array of `[path, value]` entries, or null to skip. Relative and absolute target paths can be mixed.
 
 The handler receives the source value separately; its context contains `dataPath`, `schemaPath`, `jsonSchema`, `parentValue`, `parentJSONSchema`, `rootValue`, `rootJSONSchema`, and form `context`. A nonconvergent injection cycle stops at the 65th firing of one declaration along one lineage (the budget is 64 charged attempts): caller writes remain, that settlement's automatic writes roll back, and diagnostics degrade with `exceededBudget: 'inject'` and the exception `Settlement budget exceeded at <path>`. A throwing handler skips that round's rule, leaves expression-degraded diagnostics, and reports `ExpressionThrew` to the caller.
 
@@ -206,7 +206,7 @@ Use `presentation.FieldInputProps` for input-specific settings because it is for
 
 ### Skipping remounts for a controlled input {#controlled}
 
-A value an input did not write itself (`setValue` at any scope, reset, `refresh(path)`, `derived`, `injectTo`, `unsetValue`, array operations) remounts that input and hands it a new `defaultValue`. An input that draws from `value` on every render does not need the remount: declare `controlled: true` on its `FieldInputDefinition`, or per field in `presentation.controlled`, and it keeps its DOM, focus and local state while the new value arrives through `value`.
+A value an input did not write itself (`setValue` at any scope, reset, `refresh(path)`, `derived`, `inject`, `unsetValue`, array operations) remounts that input and hands it a new `defaultValue`. An input that draws from `value` on every render does not need the remount: declare `controlled: true` on its `FieldInputDefinition`, or per field in `presentation.controlled`, and it keeps its DOM, focus and local state while the new value arrives through `value`.
 
 | `controlled` | A value the input did not write |
 | --- | --- |

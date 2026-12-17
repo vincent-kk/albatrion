@@ -59,11 +59,11 @@ export function annotateGeneratedSchema(
     else if (
       key === 'controls' &&
       isRecord(value) &&
-      typeof value.injectTo === 'string'
+      typeof value.inject === 'string'
     )
       typed[key] = {
         ...value,
-        injectTo: compileExpression(value.injectTo, 'injectTo').run([]),
+        inject: compileExpression(value.inject, 'inject').run([]),
       };
     else typed[key] = value;
   }

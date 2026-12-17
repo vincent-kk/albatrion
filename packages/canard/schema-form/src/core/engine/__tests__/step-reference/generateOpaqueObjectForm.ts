@@ -22,10 +22,10 @@ export function generateOpaqueObjectForm(seed: number): OpaqueObjectForm {
       t: {
         type: 'number',
         controls: {
-          injectTo: 'v => ({ "../box": { k: 1, extra: ' + seed + ' } })',
+          inject: 'v => ({ "../box": { k: 1, extra: ' + seed + ' } })',
         },
       },
-      peer: { type: 'number', controls: { injectTo: 'v => ({})' } },
+      peer: { type: 'number', controls: { inject: 'v => ({})' } },
       box: { type: 'object', properties: { k: { type: 'number' } } },
     },
   };

@@ -16,7 +16,7 @@ it('publishes a mount from protected caller data, defaults and the solved handle
         type: 'string',
         default: 'default',
         controls: {
-          injectTo: (value: unknown, context: unknown) => {
+          inject: (value: unknown, context: unknown) => {
             called.push({ value, context });
             return { '/loaded': 'kept input wins', '/filled': 'from handler' };
           },

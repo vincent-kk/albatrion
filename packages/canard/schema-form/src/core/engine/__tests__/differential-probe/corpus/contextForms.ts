@@ -39,7 +39,7 @@ export function contextForms(): ProbeForm[] {
         properties: {
           source: {
             type: 'string',
-            controls: { derived: '@.label', injectTo: receipt },
+            controls: { derived: '@.label', inject: receipt },
           },
           receipt: { type: 'string' },
         },
@@ -53,7 +53,7 @@ export function contextForms(): ProbeForm[] {
       schema: {
         type: 'object',
         properties: {
-          source: { type: 'string', controls: { injectTo: receipt } },
+          source: { type: 'string', controls: { inject: receipt } },
           receipt: { type: 'string' },
         },
       },
@@ -85,7 +85,7 @@ export function contextForms(): ProbeForm[] {
       schema: {
         type: 'object',
         properties: {
-          source: { type: 'string', controls: { injectTo: receipt } },
+          source: { type: 'string', controls: { inject: receipt } },
           receipt: { type: 'string' },
         },
       },

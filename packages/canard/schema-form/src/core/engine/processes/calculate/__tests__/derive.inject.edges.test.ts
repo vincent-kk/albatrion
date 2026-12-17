@@ -14,15 +14,15 @@ import {
 } from '../processes/translate';
 
 // filid:contract derive-edge
-describe('injectTo edge boundaries', () => {
+describe('inject edge boundaries', () => {
   it('CONTROLS-079 null return consumes its source edge', () => {
-    const injectTo = vi.fn((value: unknown) =>
+    const inject = vi.fn((value: unknown) =>
       value === 'A' ? null : value === 'B' ? undefined : { '../target': value },
     );
     const { root } = createTestTree({
       type: 'object',
       properties: {
-        source: { type: 'string', controls: { injectTo } },
+        source: { type: 'string', controls: { inject } },
         target: { type: 'string' },
       },
     });
@@ -33,7 +33,7 @@ describe('injectTo edge boundaries', () => {
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
-    expect(injectTo).toHaveBeenCalledOnce();
+    expect(inject).toHaveBeenCalledOnce();
     expect(root.__childrenByName__?.target?.source).toBeUndefined();
     writeFieldNode(
       root.__childrenByName__!['source'],
@@ -42,7 +42,7 @@ describe('injectTo edge boundaries', () => {
       WriteOption.Overwrite,
     );
     expect(root.__childrenByName__?.target?.source).toBeUndefined();
-    expect(injectTo).toHaveBeenCalledTimes(2);
+    expect(inject).toHaveBeenCalledTimes(2);
     writeFieldNode(
       root.__childrenByName__!['source'],
       'C',
@@ -50,7 +50,7 @@ describe('injectTo edge boundaries', () => {
       WriteOption.Overwrite,
     );
     expect(root.__childrenByName__?.target?.source).toBe('C');
-    expect(injectTo).toHaveBeenCalledTimes(3);
+    expect(inject).toHaveBeenCalledTimes(3);
   });
 
   it('CONTROLS-079 rejects a target below a terminal', () => {
@@ -60,7 +60,7 @@ describe('injectTo edge boundaries', () => {
         source: {
           type: 'string',
           controls: {
-            injectTo: () => ({ '../source/child': 'X' }),
+            inject: () => ({ '../source/child': 'X' }),
           },
         },
       },
@@ -83,7 +83,7 @@ describe('injectTo edge boundaries', () => {
       properties: {
         source: {
           type: 'string',
-          controls: { injectTo: () => ({ '@': 'X' }) },
+          controls: { inject: () => ({ '@': 'X' }) },
         },
       },
     });
@@ -100,13 +100,13 @@ describe('injectTo edge boundaries', () => {
         invalid: {
           type: 'string',
           controls: {
-            injectTo: () => ({ '../absent': 'X' }),
+            inject: () => ({ '../absent': 'X' }),
           },
         },
         valid: {
           type: 'string',
           controls: {
-            injectTo: () => ({ '../target': 'written' }),
+            inject: () => ({ '../target': 'written' }),
           },
         },
         target: { type: 'string' },
@@ -130,7 +130,7 @@ describe('injectTo edge boundaries', () => {
         source: {
           type: 'string',
           controls: {
-            injectTo: () => ({
+            inject: () => ({
               '../target': 'discard',
               '../absent': 'error',
             }),
@@ -146,14 +146,14 @@ describe('injectTo edge boundaries', () => {
     expect(root.runtime.diagnostics.cause).toBe('injectTarget');
   });
 
-  it('ERROR-122 commits the source after an injectTo function throws', () => {
-    const injectTo = vi.fn(() => {
+  it('ERROR-122 commits the source after an inject function throws', () => {
+    const inject = vi.fn(() => {
       throw new Error('boom');
     });
     const { root } = createTestTree({
       type: 'object',
       properties: {
-        source: { type: 'string', controls: { injectTo } },
+        source: { type: 'string', controls: { inject } },
       },
     });
     expect(() =>
@@ -171,31 +171,31 @@ describe('injectTo edge boundaries', () => {
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
-    expect(injectTo).toHaveBeenCalledOnce();
+    expect(inject).toHaveBeenCalledOnce();
   });
 
   it('CONTROLS-079 root ctx has null parent fields', () => {
-    const injectTo = vi.fn((_value: unknown, ctx: Record<string, unknown>) => {
+    const inject = vi.fn((_value: unknown, ctx: Record<string, unknown>) => {
       expect(ctx.parentValue).toBeNull();
       expect(ctx.parentJSONSchema).toBeNull();
       return { './target': 'root' };
     });
     const { root } = createTestTree({
       type: 'object',
-      controls: { injectTo },
+      controls: { inject },
       properties: { target: { type: 'string' } },
     });
     loadFieldNodeAtMount(root, {}, WriteOption.Overwrite);
-    expect(injectTo).toHaveBeenCalledTimes(2);
+    expect(inject).toHaveBeenCalledTimes(2);
     expect(root.__childrenByName__?.target?.source).toBe('root');
   });
 
-  it('WRITE-015 suppress injectTo consumes the load edge', () => {
-    const injectTo = vi.fn(() => ({ '../target': 'automatic' }));
+  it('WRITE-015 suppress inject consumes the load edge', () => {
+    const inject = vi.fn(() => ({ '../target': 'automatic' }));
     const { root } = createTestTree({
       type: 'object',
       properties: {
-        source: { type: 'string', controls: { injectTo } },
+        source: { type: 'string', controls: { inject } },
         target: { type: 'string' },
       },
     });
@@ -212,15 +212,15 @@ describe('injectTo edge boundaries', () => {
       WriteOption.Overwrite,
     );
     expect(root.__childrenByName__?.target?.source).toBe('manual');
-    expect(injectTo).not.toHaveBeenCalled();
+    expect(inject).not.toHaveBeenCalled();
   });
 
   it('SETTLE-049 reset outside the source leaves its injection dormant', () => {
-    const injectTo = vi.fn(() => ({ '../group/target': 'injected' }));
+    const inject = vi.fn(() => ({ '../group/target': 'injected' }));
     const { root } = createTestTree({
       type: 'object',
       properties: {
-        source: { type: 'string', controls: { injectTo } },
+        source: { type: 'string', controls: { inject } },
         group: { type: 'object', properties: { target: { type: 'string' } } },
       },
     });
@@ -233,20 +233,20 @@ describe('injectTo edge boundaries', () => {
       root.__childrenByName__!.group,
       WriteOption.Overwrite,
     );
-    expect(injectTo).toHaveBeenCalledOnce();
+    expect(inject).toHaveBeenCalledOnce();
     expect(
       root.__childrenByName__?.group?.__childrenByName__?.target?.source,
     ).toBeUndefined();
   });
 
   it('SETTLE-049 an ancestor rule reacts to the restored child', () => {
-    const injectTo = vi.fn(() => ({ '../target': 'injected' }));
+    const inject = vi.fn(() => ({ '../target': 'injected' }));
     const { root } = createTestTree({
       type: 'object',
       properties: {
         group: {
           type: 'object',
-          controls: { injectTo },
+          controls: { inject },
           properties: {
             child: { type: 'string' },
           },
@@ -285,7 +285,7 @@ describe('injectTo edge boundaries', () => {
         source: {
           type: 'string',
           controls: {
-            injectTo: () => ({ '../v': ['written'] }),
+            inject: () => ({ '../v': ['written'] }),
           },
         },
         real: { type: 'string' },
@@ -304,7 +304,7 @@ describe('injectTo edge boundaries', () => {
         source: {
           type: 'string',
           controls: {
-            injectTo: () => ({ '../v': null }),
+            inject: () => ({ '../v': null }),
           },
         },
         real: { type: 'string' },
@@ -323,17 +323,17 @@ describe('injectTo edge boundaries', () => {
     expect(root.runtime.diagnostics.cause).toBe('writeShape');
   });
 
-  it('29C-01 SETTLE-005 injectTo first reads the filled source', () => {
-    const injectTo = vi.fn((value: unknown) => ({ '../t': `from-${value}` }));
+  it('29C-01 SETTLE-005 inject first reads the filled source', () => {
+    const inject = vi.fn((value: unknown) => ({ '../t': `from-${value}` }));
     const { root } = createTestTree({
       type: 'object',
       properties: {
-        c: { type: 'string', default: 'C', controls: { injectTo } },
+        c: { type: 'string', default: 'C', controls: { inject } },
         t: { type: 'string' },
       },
     });
     loadFieldNodeAtMount(root, {}, WriteOption.Overwrite);
-    expect(injectTo.mock.calls.map(([value]) => value)).toEqual(['C']);
+    expect(inject.mock.calls.map(([value]) => value)).toEqual(['C']);
     expect(root.__childrenByName__?.t?.source).toBe('from-C');
   });
 

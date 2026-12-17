@@ -99,7 +99,7 @@ describe('array path movement', () => {
         a: {
           type: 'number',
           controls: {
-            injectTo: (value: unknown) =>
+            inject: (value: unknown) =>
               typeof value === 'number' ? { '': value + 1 } : undefined,
           },
         },
@@ -147,7 +147,7 @@ describe('array path movement', () => {
         a: {
           type: 'number',
           controls: {
-            injectTo: (value: unknown) =>
+            inject: (value: unknown) =>
               typeof value === 'number' ? { '': value + 1 } : undefined,
           },
         },

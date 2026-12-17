@@ -11,7 +11,7 @@ export const refreshScenes: readonly BoundaryScene[] = [
         x: {
           type: ['string', 'null'],
           controls: {
-            injectTo: (value: unknown) => (value === 'D' ? { '/x': null } : {}),
+            inject: (value: unknown) => (value === 'D' ? { '/x': null } : {}),
           },
         },
       },

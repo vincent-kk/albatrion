@@ -71,7 +71,7 @@ it('keeps a held formula value and discards a throwing handler while other rules
       input: {
         type: 'string',
         controls: {
-          injectTo: (value: unknown) => {
+          inject: (value: unknown) => {
             if (value === 'fail') throw new Error('handler failure');
             return { '/log': value };
           },

@@ -24,7 +24,7 @@ export function containerForms(): ProbeForm[] {
           send: {
             ...number,
             controls: {
-              injectTo: (value: unknown) =>
+              inject: (value: unknown) =>
                 value === 1 ? { '/box/leaf': 7 } : undefined,
             },
           },

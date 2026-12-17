@@ -14,10 +14,10 @@ const copySchema = {
     nickname: { type: 'string' },
     price: { type: 'number' },
     quantity: { type: 'number' },
-// injectTo: copy once, then independent
+// inject: copy once, then independent
 name: {
   type: 'string',
-  controls: { injectTo: (value) => ({ '../nickname': value }) },
+  controls: { inject: (value) => ({ '../nickname': value }) },
 },
 
 // derived: always computed
@@ -28,7 +28,7 @@ totalPrice: {
   },
 } satisfies JSONSchema;
 
-it('injectTo copies once per source change and leaves the target editable, while derived recomputes', () => {
+it('inject copies once per source change and leaves the target editable, while derived recomputes', () => {
   const ref = createRef<FormHandle>();
   render(<Form ref={ref} jsonSchema={copySchema} />);
   const node = (path: string) => ref.current!.findNode(path)!;
@@ -60,7 +60,7 @@ const branchingSchema = {
 source: {
   type: 'string',
   controls: {
-    injectTo: (value: string | undefined) => value !== undefined && value.length > 5
+    inject: (value: string | undefined) => value !== undefined && value.length > 5
       ? { '../longTarget': value }
       : { '../shortTarget': value, '/audit/lastShort': value },
   },

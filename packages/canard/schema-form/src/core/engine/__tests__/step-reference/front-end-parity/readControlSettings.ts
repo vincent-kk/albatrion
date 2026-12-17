@@ -5,7 +5,7 @@ import type { Schema } from '../types';
 /** Model-facing controls whose presence is compared independently of their gates. */
 const keys = [
   'derived',
-  'injectTo',
+  'inject',
   'default',
   'inactiveValue',
   'unsetOnInactive',

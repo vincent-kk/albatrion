@@ -1,10 +1,10 @@
 import type { Dictionary, Fn, Nullable, Optional } from '@aileron/declare';
 
 /**
- * Arguments the derive round passes to an authored `injectTo` handler (getInjectToContext).
+ * Arguments the derive round passes to an authored `inject` handler.
  * @typeParam Schema - Schema type of the host that authored the handler
  */
-export type InjectToContext<Schema> = {
+export type InjectContext<Schema> = {
   /** Data path of the source node. */
   dataPath: string;
   /** Authored schema location of the source declaration. */
@@ -24,7 +24,7 @@ export type InjectToContext<Schema> = {
 };
 
 /** Exit resolver inputs; every value and schema is read from the preceding commit. */
-export type InactiveValueContext = InjectToContext<
+export type InactiveValueContext = InjectContext<
   Readonly<Dictionary<unknown>> | boolean
 >;
 
@@ -83,7 +83,7 @@ export type CommittedDeclarationKey = {
 
 /**
  * Controls of a node schema: the child keys plus declarations and cross-node injection.
- * @typeParam Schema - Schema type that `injectTo` receives in its context
+ * @typeParam Schema - Schema type that `inject` receives in its context
  */
 type SchemaControlsBase<Schema> = ChildSchemaControls & {
   /** Controls addressed by name to direct child fields, one hop only. */
@@ -100,7 +100,7 @@ type SchemaControlsBase<Schema> = ChildSchemaControls & {
    * @param context - Paths, schemas and values of the source, its parent and the root
    * @returns A path-to-value map or entry list to write, or nothing
    */
-  injectTo?(value: unknown, context: InjectToContext<Schema>): unknown;
+  inject?(value: unknown, context: InjectContext<Schema>): unknown;
   /** Dependency paths whose values reach the input as `watchValues`, in order. */
   watch?: readonly string[];
 };

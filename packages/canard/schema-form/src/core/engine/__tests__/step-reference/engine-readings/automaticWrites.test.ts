@@ -13,7 +13,7 @@ it('suppression keeps the held data, calculates conditions and types, and consum
         x: {
           type: 'number',
           controls: {
-            injectTo: (value) => {
+            inject: (value) => {
               calls.push(value);
               return { '../target': Number(value) * 10 };
             },

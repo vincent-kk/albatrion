@@ -83,7 +83,7 @@ describe('array item derivation', () => {
     expect(root.find('/1/target')?.value).toBe('B');
   });
 
-  it('35C-08 CONTROLS-079 resolves injectTo targets through array slots', () => {
+  it('35C-08 CONTROLS-079 resolves inject targets through array slots', () => {
     const { root } = makeFieldNodeTree({
       type: 'array',
       items: {
@@ -92,7 +92,7 @@ describe('array item derivation', () => {
           source: {
             type: 'string',
             controls: {
-              injectTo: (value: unknown) => ({ '../target': value }),
+              inject: (value: unknown) => ({ '../target': value }),
             },
           },
           target: { type: 'string' },

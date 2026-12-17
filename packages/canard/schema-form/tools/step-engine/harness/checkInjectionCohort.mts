@@ -30,7 +30,7 @@ function schemaFor(field) {
   if (field.properties) schema.properties = Object.fromEntries(Object.entries(field.properties).map(([key, child]) => [key, schemaFor(child)]));
   if (field.items) schema.items = schemaFor(field.items);
   if (field.live) schema.controls = { active: '/on === true' };
-  if (field.run && !field.attach) schema.controls = { ...schema.controls, injectTo: field.run };
+  if (field.run && !field.attach) schema.controls = { ...schema.controls, inject: field.run };
   return schema;
 }
 
@@ -38,10 +38,10 @@ function watch(schema, call) {
   if (Array.isArray(schema)) return schema.map((item) => watch(item, call));
   if (!schema || typeof schema !== 'object') return schema;
   const copy = Object.fromEntries(Object.entries(schema).map(([key, value]) => [key, watch(value, call)]));
-  if (typeof schema.controls?.injectTo === 'function')
-    copy.controls.injectTo = (value, context) => {
+  if (typeof schema.controls?.inject === 'function')
+    copy.controls.inject = (value, context) => {
       call(context.dataPath, value, context.rootValue);
-      return schema.controls.injectTo(value, context);
+      return schema.controls.inject(value, context);
     };
   return copy;
 }

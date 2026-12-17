@@ -57,7 +57,7 @@ it('reloading the saved array preserves its length against an appearing handler'
     properties: {
       t: {
         type: 'number',
-        controls: { injectTo: 'v => ({ "../rows": [1, 2] })' },
+        controls: { inject: 'v => ({ "../rows": [1, 2] })' },
       },
       rows: { type: 'array', items: { type: 'number' } },
     },

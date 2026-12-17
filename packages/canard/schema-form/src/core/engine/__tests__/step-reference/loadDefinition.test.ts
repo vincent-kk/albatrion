@@ -33,7 +33,7 @@ it('keeps a supplied formula value and stores the final dependency key', () => {
         type: JSON_VALUE_TYPES,
         controls: {
           derived: 'Number(../rate ?? 0) * 2',
-          injectTo: 'value => ({ "../audit": value })',
+          inject: 'value => ({ "../audit": value })',
         },
       },
       audit: { type: JSON_VALUE_TYPES },

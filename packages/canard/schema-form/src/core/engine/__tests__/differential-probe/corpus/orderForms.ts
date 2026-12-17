@@ -21,7 +21,7 @@ export function orderForms(seed: number): ProbeForm[] {
           z: {
             ...string,
             controls: {
-              injectTo: (value: unknown) => {
+              inject: (value: unknown) => {
                 if (value === 'fail') fail();
               },
             },

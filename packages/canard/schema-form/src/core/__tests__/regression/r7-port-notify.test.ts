@@ -20,7 +20,7 @@ const injectionTree = () => {
       src: {
         type: 'string',
         controls: {
-          injectTo: (value: unknown) => ({ '../tgt': `f(${value})` }),
+          inject: (value: unknown) => ({ '../tgt': `f(${value})` }),
         },
       },
       tgt: { type: 'string' },
@@ -212,7 +212,7 @@ describe('round7 dispatch and notification ports', () => {
     expect(requireNode(root, '/target').value).toBe('B!');
   });
 
-  it('CONTROLS-079 refuses a public write from an injectTo callback', () => {
+  it('CONTROLS-079 refuses a public write from an inject callback', () => {
     // This callback mutates its captured tree; shipping execution invokes it once.
     let root: FieldNode | undefined;
     const created = makeFieldNodeTree({
@@ -221,7 +221,7 @@ describe('round7 dispatch and notification ports', () => {
         src: {
           type: 'string',
           controls: {
-            injectTo: () => {
+            inject: () => {
               root?.find('/target')?.setValue('callback');
               return {};
             },

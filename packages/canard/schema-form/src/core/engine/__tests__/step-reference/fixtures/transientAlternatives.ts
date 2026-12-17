@@ -10,7 +10,7 @@ function phaseField(path: string): BlueprintSchema {
   return {
     type: 'number',
     controls: {
-      injectTo: (value: unknown) => {
+      inject: (value: unknown) => {
         if (value === 1) return { '/numeric': true, '/phase': 2 };
         if (value === 2) return { [path]: 7, '/phase': 3 };
         if (value === 3) return { '/numeric': false };

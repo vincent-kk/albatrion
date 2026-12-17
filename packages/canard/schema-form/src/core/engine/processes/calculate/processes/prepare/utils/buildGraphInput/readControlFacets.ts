@@ -18,7 +18,7 @@ import { readExpressionReads } from './readExpressionReads';
 type ControlFacets = Pick<
   ContributionInput,
   | 'readOnly' | 'flags' | 'default' | 'derived' | 'inactiveValue' | 'unsetOnInactive' | 'omitEmpty'
-  | 'omitTrailingEmpty' | 'propertyOrder' | 'required' | 'watch' | 'resetInteraction' | 'injectTo'
+  | 'omitTrailingEmpty' | 'propertyOrder' | 'required' | 'watch' | 'resetInteraction' | 'inject'
 >;
 
 /**
@@ -47,7 +47,7 @@ export function readControlFacets(
   const options = isPlainObject(schema.options) ? schema.options : {};
   const derived = readControl(scope, controls, authored, schemaPath, CONTROL_KEY.derived);
   const inactiveValue = controls.inactiveValue;
-  const injectTo = controls.injectTo;
+  const inject = controls.inject;
   const watch = controls.watch;
   const flags = {
     visible: readControl(scope, controls, authored, schemaPath, CONTROL_KEY.visible),
@@ -73,11 +73,11 @@ export function readControlFacets(
     ...(Array.isArray(schema.required) && { required: schema.required }),
     ...(watch !== undefined && { watch: readExpressionReads(new Array<unknown>().concat(watch).map(String)) }),
     ...(CONTROL_KEY.resetInteraction in controls && { resetInteraction: readControl(scope, controls, authored, schemaPath, CONTROL_KEY.resetInteraction) }),
-    ...(typeof injectTo === 'function' && {
-      injectTo: {
-        schemaPath: `${schemaPath}/controls/injectTo`,
+    ...(typeof inject === 'function' && {
+      inject: {
+        schemaPath: `${schemaPath}/controls/inject`,
         handle: (value: unknown, site: CallbackSite) =>
-          injectTo(value, readInjectionContext(site)),
+          inject(value, readInjectionContext(site)),
       },
     }),
   };

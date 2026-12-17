@@ -22,7 +22,7 @@
 | --- | --- | --- |
 | `object-write` | 준비 쓰기 두 번 뒤 독립 수식의 `v0`은 1입니다. 모델 기대값은 2입니다. | 통과 |
 | `delivery` | 통과 | `controls.watch` |
-| `inject-gated` | `approved=true` 뒤 `receipt`가 출력에 없습니다. 기대값은 `SKU`입니다. | `controls.injectTo` |
+| `inject-gated` | `approved=true` 뒤 `receipt`가 출력에 없습니다. 기대값은 `SKU`입니다. | `controls.inject` |
 | `ref-gated` | 통과 | `gate` |
 | `strategy-switch` | 로드에서 `TERMINAL_STRATEGY_MISMATCH`가 발생합니다. 구조화된 거부 요건을 충족하지 않습니다. | `options.terminal` |
 | `terminal-fixed` | 통과 | `options.terminal` |

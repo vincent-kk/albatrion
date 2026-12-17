@@ -15,7 +15,7 @@ it('EVENT-014 delivers the automatic source for a handler write and the input so
     properties: {
       typed: {
         type: 'string',
-        controls: { injectTo: (value: unknown) => ({ '../copy': value }) },
+        controls: { inject: (value: unknown) => ({ '../copy': value }) },
       },
       copy: { type: 'string' },
     },

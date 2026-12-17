@@ -86,7 +86,7 @@ export type {
   FieldNodeType,
   JSONSchema,
   InferValueType,
-  InjectToHandler,
+  InjectHandler,
   ValidatorFactory,
   ValidateFunction,
   ValidationIssue,

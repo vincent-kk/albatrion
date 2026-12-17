@@ -21,7 +21,7 @@ it.each([
         trigger: {
           type: 'number',
           controls: {
-            injectTo: (value: unknown) => {
+            inject: (value: unknown) => {
               calls.push(value);
               if (value === 2) return { '/p/x': 5 };
               if (value !== 1) return {};

@@ -279,7 +279,7 @@ export const parentChildDefaultEntries: readonly RequirementEntry[] = [
     scene: {
       id: 'requirements/child-injects-from-object-default',
       origin:
-        'The child’s injectTo receives a key supplied by the object default.',
+        'The child’s inject receives a key supplied by the object default.',
       schema: {
         type: 'object',
         properties: {
@@ -289,7 +289,7 @@ export const parentChildDefaultEntries: readonly RequirementEntry[] = [
               x: {
                 type: 'string',
                 controls: {
-                  injectTo: (value: unknown) => ({
+                  inject: (value: unknown) => ({
                     '../z': `got-${String(value)}`,
                   }),
                 },

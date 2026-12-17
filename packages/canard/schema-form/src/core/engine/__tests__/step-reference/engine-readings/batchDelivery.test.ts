@@ -24,7 +24,7 @@ it('keeps the reaction to an intermediate handler input during a batch', () => {
           a: {
             type: 'number',
             controls: {
-              injectTo: (value: unknown) => ({
+              inject: (value: unknown) => ({
                 '../b': value === 1 ? 7 : undefined,
               }),
             },

@@ -275,7 +275,7 @@ describe('first mount with static defaults', () => {
   it.each([
     ['control-default', { default: 'control' }],
     ['undefined-control-default', { default: undefined }],
-    ['inject', { injectTo: () => '/target' }],
+    ['inject', { inject: () => '/target' }],
     ['watch', { watch: ['../target'] }],
     ['state-expression', { visible: 'true' }],
   ] as const)(
@@ -293,7 +293,7 @@ describe('first mount with static defaults', () => {
         WriteOption.Overwrite,
         {},
         undefined,
-        'injectTo' in controls ? 'none' : 'full',
+        'inject' in controls ? 'none' : 'full',
       );
     },
   );

@@ -65,7 +65,7 @@ export const observeLiveWholeWriteExit = (
               type: 'string',
               controls: {
                 derived: '/o/y === "latest" ? "low" : /low',
-                injectTo: (value) => (value === 'low' ? close('lower') : {}),
+                inject: (value) => (value === 'low' ? close('lower') : {}),
               },
             },
           }
@@ -73,7 +73,7 @@ export const observeLiveWholeWriteExit = (
       src: {
         type: 'string',
         controls: {
-          injectTo: (value) => {
+          inject: (value) => {
             if (!value || appearance) return {};
             if (caller) return { '../on': false };
             if (repeat) return nameValue('new');
@@ -115,7 +115,7 @@ export const observeLiveWholeWriteExit = (
             reopen: {
               type: 'string',
               controls: {
-                injectTo: (value) => (value ? { '../on': true } : {}),
+                inject: (value) => (value ? { '../on': true } : {}),
               },
             },
           }
@@ -128,8 +128,7 @@ export const observeLiveWholeWriteExit = (
                 derived: repeat
                   ? '/o/y === "new" ? "closed" : /closeAgain'
                   : '/o/z/x === "D" ? "closed" : /closeAgain',
-                injectTo: (value) =>
-                  value === 'closed' ? close('latest') : {},
+                inject: (value) => (value === 'closed' ? close('latest') : {}),
               },
             },
           }

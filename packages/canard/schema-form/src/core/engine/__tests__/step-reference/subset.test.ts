@@ -99,7 +99,7 @@ it('accepts a gate authored before the structure it overlays', () => {
       {
         controls: { active: './lock' },
         properties: {
-          n: { controls: { injectTo: 'v => ({"../out": "gate"})' } },
+          n: { controls: { inject: 'v => ({"../out": "gate"})' } },
         },
       },
     ],
@@ -108,7 +108,7 @@ it('accepts a gate authored before the structure it overlays', () => {
       n: { type: JSON_VALUE_TYPES },
       m: {
         type: JSON_VALUE_TYPES,
-        controls: { injectTo: 'v => ({"../out": "base"})' },
+        controls: { inject: 'v => ({"../out": "base"})' },
       },
       out: { type: JSON_VALUE_TYPES },
     },

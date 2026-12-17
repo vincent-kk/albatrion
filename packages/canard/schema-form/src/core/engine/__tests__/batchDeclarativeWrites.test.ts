@@ -127,7 +127,7 @@ const exitPolicy = (policy: Policy, resolved: string | object) =>
       : {};
 
 /**
- * Application order of each rule inside one settlement (derive-rank): every rule here is an injectTo
+ * Application order of each rule inside one settlement (derive-rank): every rule here is an inject
  * except the derived mirror, which overlaps none of them, so the source's document position decides.
  */
 const RULE_ORDER: Readonly<Record<string, number>> = {
@@ -199,24 +199,23 @@ const createSchema = (grouped: boolean, policy: Policy): AuthoredSchema => ({
     },
     sourceA: {
       type: 'string',
-      controls: { injectTo: (value: unknown) => decode('../object', value) },
+      controls: { inject: (value: unknown) => decode('../object', value) },
     },
     sourceB: {
       type: 'string',
       controls: {
-        injectTo: (value: unknown) => decode('../object/nested', value),
+        inject: (value: unknown) => decode('../object/nested', value),
       },
     },
     sourceG: {
       type: 'string',
       controls: {
-        injectTo: (value: unknown) =>
-          grouped ? decode('../group', value) : {},
+        inject: (value: unknown) => (grouped ? decode('../group', value) : {}),
       },
     },
     sourceL: {
       type: 'string',
-      controls: { injectTo: decodeEntries },
+      controls: { inject: decodeEntries },
     },
   },
   ...(grouped

@@ -236,7 +236,7 @@ export function machine(spec, mutation) {
           );
         }
         const attached = f.run && (!f.attach || f.attach(sources));
-        const d = (f.rulePath ?? sp) + "/controls/injectTo";
+        const d = (f.rulePath ?? sp) + "/controls/inject";
         candidates.set(p, {
           f,
           ks,

@@ -58,7 +58,7 @@ Form과 코어 시나리오는 같은 surface 생성·마운트 계약을 사용
 
 ### scenario-derive — 파생 부류 시나리오
 
-- 공유 `derive` 부류의 모든 시나리오가 코어 실행기에서 기대한 에지 발화·같은 대상 순위·예산·`injectTo` 결과를 낸다(TEST-016·019·023, SETTLE-049).
+- 공유 `derive` 부류의 모든 시나리오가 코어 실행기에서 기대한 에지 발화·같은 대상 순위·예산·`inject` 결과를 낸다(TEST-016·019·023, SETTLE-049).
 
 ### scenario-controls — 제어 부류 시나리오
 

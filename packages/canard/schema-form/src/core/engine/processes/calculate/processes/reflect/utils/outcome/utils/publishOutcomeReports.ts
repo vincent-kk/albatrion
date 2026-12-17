@@ -57,7 +57,7 @@ export function publishOutcomeReports<Self extends FieldNodeRecord<Self>>(report
       delivery.root.runtime.chainOccurrences?.push({
         kind: CHAIN_OCCURRENCE_RECORD, record: {
           level: FORM_ERROR_LEVEL_WARNING, code: FormErrorCode.WriteInObserver, path: report.path, schemaPath: report.schemaPath,
-          details: { path: report.path }, message: 'A write inside an injectTo handler has no effect',
+          details: { path: report.path }, message: 'A write inside an inject handler has no effect',
         },
       });
     } else if (report.kind === OPERATION_REPORT_INJECT_TARGET) {

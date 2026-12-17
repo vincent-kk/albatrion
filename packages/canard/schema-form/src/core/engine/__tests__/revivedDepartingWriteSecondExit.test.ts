@@ -22,7 +22,7 @@ type Policy = 'default' | 'unsetOnInactive' | 'inactiveValue' | 'onInactive';
 const inject = (target: string, value: unknown) => ({
   type: 'string' as const,
   controls: {
-    injectTo: (source: unknown) => (source ? { [target]: value } : {}),
+    inject: (source: unknown) => (source ? { [target]: value } : {}),
   },
 });
 
@@ -71,7 +71,7 @@ const createSchema = (
         type: 'string',
         controls: {
           derived: `${address} === "new" ? "closed" : /closeAgain`,
-          injectTo: (value: unknown) =>
+          inject: (value: unknown) =>
             value === 'closed'
               ? {
                   '../on': false,
@@ -89,7 +89,7 @@ const createSchema = (
               controls: {
                 derived:
                   '/closeAgain === "closed" && /on === false ? "opened" : /openAgain',
-                injectTo: (value: unknown) =>
+                inject: (value: unknown) =>
                   value === 'opened' ? { '../on': true } : {},
               },
             },
@@ -102,7 +102,7 @@ const createSchema = (
               controls: {
                 derived:
                   '/closeAgain === "closed" && /on === false ? "late" : /late',
-                injectTo: (value: unknown) =>
+                inject: (value: unknown) =>
                   value === 'late' ? { '../o/y': 'later' } : {},
               },
             },

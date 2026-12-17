@@ -18,7 +18,7 @@ export const liveRuleSchema = {
         target: { type: 'string', controls: { derived: '../source' } },
         source: {
           type: 'string',
-          controls: { injectTo: (value: unknown) => ({ '../receipt': value }) },
+          controls: { inject: (value: unknown) => ({ '../receipt': value }) },
         },
       },
     },

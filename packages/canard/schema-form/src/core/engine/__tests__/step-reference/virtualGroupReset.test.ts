@@ -30,7 +30,7 @@ it('protects both supplied member snapshots from reactions during virtual reset'
     type: 'object',
     options: { virtual: { group: { fields: ['a', 'b'] } } },
     properties: {
-      a: { type: 'number', controls: { injectTo: () => ({ '../b': 8 }) } },
+      a: { type: 'number', controls: { inject: () => ({ '../b': 8 }) } },
       b: { type: 'number' },
     },
   };

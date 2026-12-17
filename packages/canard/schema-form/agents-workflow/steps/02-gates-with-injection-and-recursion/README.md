@@ -4,7 +4,7 @@
 
 ## 범위
 
-현재 `contract:controls.injectTo`와 `contract:ref`로 거부하는 조건부 주입과 조건부 재귀를 지원합니다. 일반 폼, 직접 조건, 고정 주입과 조건 없는 재귀 지원을 유지합니다. terminal, `prefixItems`만 있는 튜플과 그 밖의 레이아웃은 담당 단계에서 구현합니다.
+현재 `contract:controls.inject`와 `contract:ref`로 거부하는 조건부 주입과 조건부 재귀를 지원합니다. 일반 폼, 직접 조건, 고정 주입과 조건 없는 재귀 지원을 유지합니다. terminal, `prefixItems`만 있는 튜플과 그 밖의 레이아웃은 담당 단계에서 구현합니다.
 
 ## 작업 순서
 

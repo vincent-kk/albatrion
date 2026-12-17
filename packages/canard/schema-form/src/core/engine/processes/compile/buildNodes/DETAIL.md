@@ -74,7 +74,7 @@ controls.discriminator만 태그를 읽으며 OpenAPI discriminator나 일반 �
 
 ### CONTROLS-016 — 닫힌 예약 언어와 단일 철자
 
-controls는 폼만 실행하는 예약 영역이므로 선언 범위마다 닫혀 있습니다. 미지 키는 UNKNOWN_GROUP_KEY로 거부하여 오타가 가시성·값 제거·파생을 조용히 바꾸지 않게 하고 미래 제어 이름을 예약합니다. controls 그룹·fields 항목·injectTo·판별 키의 잘못된 모양은 INVALID_CONTROL_SHAPE로 구별합니다.
+controls는 폼만 실행하는 예약 영역이므로 선언 범위마다 닫혀 있습니다. 미지 키는 UNKNOWN_GROUP_KEY로 거부하여 오타가 가시성·값 제거·파생을 조용히 바꾸지 않게 하고 미래 제어 이름을 예약합니다. controls 그룹·fields 항목·inject·판별 키의 잘못된 모양은 INVALID_CONTROL_SHAPE로 구별합니다.
 
 options는 소비자와 플러그인의 확장에 열려 있으며 미지 키에는 오류나 경고를 내지 않습니다. 평범한 객체가 아닌 options는 엔진 설정으로 읽지 않습니다. 평범한 객체에서 undefined가 아닌 terminal·omitEmpty·omitTrailingEmpty·trim은 boolean, propertyOrder는 문자열 배열이어야 하며 생성 때 options/키 위치의 INVALID_CONTROL_SHAPE로 거부합니다. virtual은 null·배열이 아닌 객체 봉투인지 같은 위치에서 검사하고 내부 선언 검사는 유지합니다. 오타 방어는 알려진 키의 TypeScript 자동완성에 맡깁니다. 미래 옵션 이름이 사용자 키와 충돌할 수 있는 비용을 받아들이므로 새 이름은 충돌을 고려하는 계약 변경입니다. 입력 payload의 권장 위치는 presentation입니다. controls의 상태·에지·unsetOnInactive는 boolean 또는 표현식 문자열, derived는 문자열, watch는 문자열 또는 문자열 배열을 받습니다. fields·조각에도 같은 얕은 검사를 적용하며 default·inactiveValue의 값은 제한하지 않습니다. presentation은 열린 병합 데이터이며 controlled·required는 불리언, inputType은 문자열, FieldInput은 함수·객체 또는 생략을 뜻하는 null, FieldInputProps·FieldRendererProps·errorMessages는 null·배열이 아닌 객체인지 생성 때 검사합니다. 중첩 값과 React 정체성은 검사하지 않아 코어가 바인딩 구현을 소유하지 않습니다. 잘못된 예약 값은 그룹/키 위치와 group·key·expected 상세를 가진 INVALID_CONTROL_SHAPE입니다. 검사는 청사진 분석에만 있고 입력 경로에는 없으며 고정 키당 상수 비용, 문자열 배열 원소 수에 비례하는 비용입니다. 평면 &키·computed·맨 virtualRequired 등은 폼의 별칭으로 읽거나 이주 경고를 만들지 않습니다. 별칭은 우선순위·형·문서를 이중으로 만들고 미지 표준 확장 키를 가로채므로 두지 않습니다.
 
@@ -84,11 +84,11 @@ options는 소비자와 플러그인의 확장에 열려 있으며 미지 키에
 
 ### CONTROLS-018 — 식과 리터럴 선언을 구별합니다
 
-상태·에지 제어와 derived의 문자열은 식이며 문자열 상수는 식 안에 인용합니다. default·inactiveValue의 문자열은 리터럴, discriminator는 이름, watch는 경로, injectTo는 함수입니다. inactiveValue는 동기 resolver 또는 리터럴이며 식 컴파일·정적 의존 추적에 넣지 않습니다. injectTo의 반환 대상은 실행해야 알 수 있으므로 정적 대상 없음 오류를 만들지 않습니다.
+상태·에지 제어와 derived의 문자열은 식이며 문자열 상수는 식 안에 인용합니다. default·inactiveValue의 문자열은 리터럴, discriminator는 이름, watch는 경로, inject는 함수입니다. inactiveValue는 동기 resolver 또는 리터럴이며 식 컴파일·정적 의존 추적에 넣지 않습니다. inject의 반환 대상은 실행해야 알 수 있으므로 정적 대상 없음 오류를 만들지 않습니다.
 
 ### CONTROLS-030 — 자식 제어는 한 홉의 선언입니다
 
-controls.fields의 targets는 직계 자식 이름이고 controls와 별도의 봉투를 사용합니다. 항목·조각 범위에는 자식 제어 키만 허용하며 fields·injectTo·discriminator·watch를 다시 넣지 않습니다. 조각은 자신이 직접 선언한 자식의 제어를 소유하고 일반 자손 상속으로 바꾸지 않습니다. 항목 active의 appliesWhen은 소유 선언의 게이트를 보존하며 단순 AND로 합치지 않습니다. 소유 선언이 꺼진 경우와 대상 자체를 끄는 경우를 혼동하지 않기 위해서입니다. 완성 후 대상 존재 확인은 validateChildTargets가 맡습니다.
+controls.fields의 targets는 직계 자식 이름이고 controls와 별도의 봉투를 사용합니다. 항목·조각 범위에는 자식 제어 키만 허용하며 fields·inject·discriminator·watch를 다시 넣지 않습니다. 조각은 자신이 직접 선언한 자식의 제어를 소유하고 일반 자손 상속으로 바꾸지 않습니다. 항목 active의 appliesWhen은 소유 선언의 게이트를 보존하며 단순 AND로 합치지 않습니다. 소유 선언이 꺼진 경우와 대상 자체를 끄는 경우를 혼동하지 않기 위해서입니다. 완성 후 대상 존재 확인은 validateChildTargets가 맡습니다.
 
 ### FRAGMENT-049 — 전순서는 JSON 키 순서와 독립적입니다
 

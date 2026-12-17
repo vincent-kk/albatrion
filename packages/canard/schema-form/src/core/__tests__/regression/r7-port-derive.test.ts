@@ -10,7 +10,7 @@ const e3Tree = () =>
         src: {
           type: 'string',
           controls: {
-            injectTo: (value: unknown) => ({ '../tgt': `f(${value})` }),
+            inject: (value: unknown) => ({ '../tgt': `f(${value})` }),
           },
         },
         tgt: { type: 'string' },
@@ -61,7 +61,7 @@ describe('round7 derive port', () => {
               type: 'string',
               default: 'X',
               controls: {
-                injectTo: (value: unknown) => ({
+                inject: (value: unknown) => ({
                   '../y': value === undefined ? undefined : `d(${value})`,
                 }),
               },
@@ -90,7 +90,7 @@ describe('round7 derive port', () => {
               type: 'string',
               default: 'C',
               controls: {
-                injectTo: (value: unknown) => ({ '../t': `from-${value}` }),
+                inject: (value: unknown) => ({ '../t': `from-${value}` }),
               },
             },
           },
@@ -109,7 +109,7 @@ describe('round7 derive port', () => {
         n: {
           type: 'number',
           controls: {
-            injectTo: (value: unknown) => ({
+            inject: (value: unknown) => ({
               '../n': Math.min(30, Number(value) + 1),
             }),
           },

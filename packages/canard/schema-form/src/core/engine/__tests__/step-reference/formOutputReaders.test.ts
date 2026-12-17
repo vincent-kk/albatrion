@@ -44,7 +44,7 @@ it('reads the same empty object position in a gate, formula and handler', () => 
           items: {
             type: 'object',
             properties: { name: { type: 'string' } },
-            controls: { injectTo: () => undefined },
+            controls: { inject: () => undefined },
           },
         },
         gate: {

@@ -7,7 +7,7 @@ export const rankAcrossWaveEntries: readonly RequirementEntry[] = [
     scene: {
       id: 'requirements/later-inject-of-an-ancestor-under-a-derived-leaf',
       origin:
-        'An injectTo that acts after a derived leaf writes the whole object above it',
+        'An inject that acts after a derived leaf writes the whole object above it',
       schema: {
         type: 'object',
         properties: {
@@ -17,7 +17,7 @@ export const rankAcrossWaveEntries: readonly RequirementEntry[] = [
             type: 'number',
             controls: {
               derived: '../y',
-              injectTo: (value: unknown) =>
+              inject: (value: unknown) =>
                 value === 1 ? { '/o': { a: 'LOW', b: 'B' } } : {},
             },
           },

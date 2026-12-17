@@ -404,7 +404,7 @@ export type SettlementFailureCause =
 
 /**
  * Phase of the calculation model whose budget stopped a settlement: a loop or array cap in `solve`,
- * a default, an `injectTo` firing, or a declaration-demanded recursive materialization.
+ * a default, an `inject` firing, or a declaration-demanded recursive materialization.
  */
 export type SettlementBudget = 'solve' | 'default' | 'inject' | 'materialize';
 

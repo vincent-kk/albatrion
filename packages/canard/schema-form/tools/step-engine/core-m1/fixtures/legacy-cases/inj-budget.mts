@@ -4,8 +4,8 @@ const P = localPath(new URL('../..', import.meta.url));
 const { probeEngine } = await import(process.argv[2] ?? `${P}/engine.ts`);
 const { referenceEngine } = await import(`${P}/fixtures/reference/refEngine.mts`);
 const schema = { type: 'object', properties: {
-  a: { type: 'number', controls: { injectTo: (v: unknown) => (typeof v === 'number' ? { '../b': v + 1 } : {}) } },
-  b: { type: 'number', controls: { injectTo: (v: unknown) => (typeof v === 'number' ? { '../a': v + 1 } : {}) } },
+  a: { type: 'number', controls: { inject: (v: unknown) => (typeof v === 'number' ? { '../b': v + 1 } : {}) } },
+  b: { type: 'number', controls: { inject: (v: unknown) => (typeof v === 'number' ? { '../a': v + 1 } : {}) } },
   c: { type: 'number' }, d: { type: 'number', controls: { derived: '../c * 2' } } } };
 for (const [name, e] of [['probe', probeEngine], ['reference', referenceEngine]] as const) {
   const out: string[] = [];

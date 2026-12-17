@@ -147,7 +147,7 @@ describe('static array selection matches the full route', () => {
             source: {
               type: 'number',
               controls: {
-                injectTo: (value: unknown) => ({ '../target': value }),
+                inject: (value: unknown) => ({ '../target': value }),
               },
             },
             target: { type: 'number' },

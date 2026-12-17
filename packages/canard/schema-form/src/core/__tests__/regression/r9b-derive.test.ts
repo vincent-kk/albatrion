@@ -62,7 +62,7 @@ describe('round9b final derive shape', () => {
               type: 'string',
               default: 'C',
               controls: {
-                injectTo: (value: unknown) => ({
+                inject: (value: unknown) => ({
                   '../t': value === undefined ? undefined : `from-${value}`,
                 }),
               },

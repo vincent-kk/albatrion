@@ -13,7 +13,7 @@ it('advances automatic rule memory without taking defaults, derived writes, inje
       on: { type: JSON_VALUE_TYPES },
       x: {
         type: JSON_VALUE_TYPES,
-        controls: { injectTo: 'v => ({ "../target": v * 10 })' },
+        controls: { inject: 'v => ({ "../target": v * 10 })' },
       },
       d: { type: JSON_VALUE_TYPES, controls: { derived: '../x * 2' } },
       target: { type: JSON_VALUE_TYPES },

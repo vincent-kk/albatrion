@@ -18,11 +18,11 @@ G is `directGates`, I is `fixedInjections`, R means a present `recursiveProperti
 
 | Bound example | Refusal cells | Serve cells |
 |---|---|---|
-| Direct gate | P/I/IR/R `gate`, GI `controls.injectTo` | G/GR/GIR |
-| Direct gate and fixed handler | P/I/IR/R `gate`, G/GR `controls.injectTo` | GI/GIR |
+| Direct gate | P/I/IR/R `gate`, GI `controls.inject` | G/GR/GIR |
+| Direct gate and fixed handler | P/I/IR/R `gate`, G/GR `controls.inject` | GI/GIR |
 | Recursive item reference | P/G/I/GI `ref`, GR/GIR no-real-gate `gate` | IR/R |
 | Nullable object/array or object-array union with fixed handler | P/R `nullableObject`/`nullableArray`/`array`. G-bearing masks can also reject the kind fold | I/IR |
-| Virtual target with a fixed handler | P/R first see `controls.injectTo` in the target witness. The handler-free witness sees `virtualGroup` in P/G/R/GR. | I/IR with handler, IR alone without it |
+| Virtual target with a fixed handler | P/R first see `controls.inject` in the target witness. The handler-free witness sees `virtualGroup` in P/G/R/GR. | I/IR with handler, IR alone without it |
 | True omit or true trim with fixed handler | P/R `options.omitEmpty`/`options.omitTrailingEmpty` | I/IR |
 | Gated literal departure value or unset | Ungated masks refuse the option when it is first | G/GR/GIR |
 | Prefix-only or explicitly terminal examples | Refused in all eight. Order can expose a different earlier name | — |

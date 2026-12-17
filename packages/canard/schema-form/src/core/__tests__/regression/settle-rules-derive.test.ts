@@ -10,11 +10,11 @@ describe('round18 derive settlement rules', () => {
       properties: {
         a: {
           type: 'number',
-          controls: { injectTo: () => ({ '../target': 'earlier' }) },
+          controls: { inject: () => ({ '../target': 'earlier' }) },
         },
         b: {
           type: 'number',
-          controls: { injectTo: () => ({ '../target': 'later' }) },
+          controls: { inject: () => ({ '../target': 'later' }) },
         },
         target: { type: 'string' },
       },
@@ -30,13 +30,13 @@ describe('round18 derive settlement rules', () => {
         a: {
           type: 'number',
           controls: {
-            injectTo: (value: unknown) => ({ '../b': Number(value) + 1 }),
+            inject: (value: unknown) => ({ '../b': Number(value) + 1 }),
           },
         },
         b: {
           type: 'number',
           controls: {
-            injectTo: (value: unknown) => ({ '../target': `I${value}` }),
+            inject: (value: unknown) => ({ '../target': `I${value}` }),
           },
         },
         target: { type: 'string', controls: { derived: '"D" + ../a' } },
@@ -94,7 +94,7 @@ describe('round18 derive settlement rules', () => {
           type: 'string',
           controls: {
             active: '../flag',
-            injectTo: (value: unknown) => ({ '../target': value }),
+            inject: (value: unknown) => ({ '../target': value }),
           },
         },
       },

@@ -8,7 +8,7 @@ import type { Graph } from '../../../../../structures/graph/types/graph';
 import { bindWaitingGates } from '../../bindWaitingGates';
 import { finalize } from '../../finalize';
 import {
-  REFUSAL_CONTROLS_INJECT_TO,
+  REFUSAL_CONTROLS_INJECT,
   REFUSAL_GATE,
   REFUSAL_LOOP,
   REFUSAL_RECURSIVE_REFERENCE,
@@ -113,7 +113,7 @@ export function compileRoot(
     ) &&
     !ungatedReferences
   )
-    return REFUSAL_CONTROLS_INJECT_TO;
+    return REFUSAL_CONTROLS_INJECT;
   if (ungatedReferences && hasUnsupportedReferenceRules(units)) return REFUSAL_RECURSIVE_REFERENCE;
   if (ungatedReferences)
     rankLayoutFormulas(units, (left, right) =>

@@ -17,7 +17,7 @@ it('delivers the two published endpoints of the outer batch while keeping interm
       trigger: {
         type: 'number',
         controls: {
-          injectTo: (value: unknown) => ({
+          inject: (value: unknown) => ({
             '/receipt': value === 1 ? 7 : undefined,
           }),
         },

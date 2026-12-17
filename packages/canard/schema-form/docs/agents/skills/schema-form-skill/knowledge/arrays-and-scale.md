@@ -37,7 +37,7 @@ Rules of thumb:
 - In a custom array `FieldInput`, derive row count from `node.children` (or `ChildFields`), never from `value.length` — the emitted value is shorter than the rendered rows by design.
 - Reset loads the original data through the [appearance default rules](value-acceptance.md#fill-on-appearance). `minItems` creates no data entries. A plain `setValue(undefined)` clears the items.
 - Saved output cannot restore values or positions the filters omitted. A filtered empty string or an empty item position that remains in the saved output can fill on load if it has a default.
-- `injectTo` handlers receive the **filtered** value (`node.outputValue`), so mirror targets hold the trimmed copy, not the rendered rows.
+- `inject` handlers receive the **filtered** value (`node.outputValue`), so mirror targets hold the trimmed copy, not the rendered rows.
 
 ## Terminal vs Branch Strategy
 

@@ -29,7 +29,7 @@ it('reports a preceding handler before a later formula failure', () => {
   const schema = {
     type: 'object',
     properties: {
-      a: { type: 'string', controls: { injectTo: () => fail('a') } },
+      a: { type: 'string', controls: { inject: () => fail('a') } },
       b: { type: 'number', controls: { derived: '@.fail("b")' } },
     },
   };

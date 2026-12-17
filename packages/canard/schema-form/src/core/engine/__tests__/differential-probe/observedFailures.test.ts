@@ -16,7 +16,7 @@ describe('declaration observations', () => {
         s: {
           type: 'number',
           controls: {
-            injectTo: (value: unknown) =>
+            inject: (value: unknown) =>
               value === 0 ? {} : { ['../absent' + String(value)]: 1 },
           },
         },

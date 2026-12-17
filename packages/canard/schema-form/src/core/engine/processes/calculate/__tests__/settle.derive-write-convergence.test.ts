@@ -21,7 +21,7 @@ describe('derived writes converge in the operation that triggers them', () => {
     expect(result.root.__outputValue__).toEqual({ source: 4, target: 8 });
   });
 
-  it('keeps ancestor injectTo edges when derived writes a descendant', () => {
+  it('keeps ancestor inject edges when derived writes a descendant', () => {
     const result = replayDerivedWrites(
       {
         type: 'object',
@@ -31,7 +31,7 @@ describe('derived writes converge in the operation that triggers them', () => {
           group: {
             type: 'object',
             controls: {
-              injectTo: (value: unknown) => ({
+              inject: (value: unknown) => ({
                 '/sink': JSON.stringify(value),
               }),
             },

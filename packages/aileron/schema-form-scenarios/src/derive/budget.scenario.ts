@@ -7,7 +7,7 @@ export const budgetScenario = {
     active: { type: 'boolean' },
     a: { type: 'number', controls: {
       derived: '../active ? ../b + 1 : undefined',
-      injectTo: (value: unknown) => ({ '../b': Number(value) + 1 }),
+      inject: (value: unknown) => ({ '../b': Number(value) + 1 }),
     } },
     b: { type: 'number' },
   } },

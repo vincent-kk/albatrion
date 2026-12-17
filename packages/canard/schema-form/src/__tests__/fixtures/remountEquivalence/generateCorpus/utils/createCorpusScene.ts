@@ -260,7 +260,7 @@ export function createCorpusScene(
   } else if (family === 13) {
     properties.source = {
       type: 'string',
-      controls: { injectTo: (value: unknown) => ({ '../target': value }) },
+      controls: { inject: (value: unknown) => ({ '../target': value }) },
     };
     properties.target = { type: 'string' };
     initial.source = 'source';

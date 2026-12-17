@@ -19,7 +19,7 @@ it('refuses a whole handler return that writes through a retired reset target', 
       trigger: {
         type: 'boolean',
         controls: {
-          injectTo: (value: unknown) => {
+          inject: (value: unknown) => {
             if (value !== true) return undefined;
             attempt?.();
             return { '/result': 'discarded' };

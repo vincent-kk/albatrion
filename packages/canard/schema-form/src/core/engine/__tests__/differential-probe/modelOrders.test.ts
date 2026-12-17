@@ -186,7 +186,7 @@ it.each(['load', 'departure'] as const)(
         a: {
           type: 'string',
           controls: isLoad
-            ? { injectTo: () => fail('a') }
+            ? { inject: () => fail('a') }
             : { active: '../on', inactiveValue: () => fail('a') },
         },
         b: {
@@ -241,7 +241,7 @@ it('reports an earlier reaction before repeated and later formula failures', () 
   const schema = {
     type: 'object',
     properties: {
-      a: { type: 'string', controls: { injectTo: fail } },
+      a: { type: 'string', controls: { inject: fail } },
       list: { type: 'array', items: formula },
       z: formula,
     },

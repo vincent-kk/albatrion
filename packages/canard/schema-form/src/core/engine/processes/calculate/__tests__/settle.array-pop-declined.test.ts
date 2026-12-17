@@ -86,8 +86,8 @@ describe('pop admission declines and the general path settles', () => {
     ['expression', itemsWith({ readOnly: '../flag' }), [{ flag: true }, {}]],
     ['state', itemsWith({ disabled: true }), [{ key: 1 }, { key: 2 }]],
     [
-      'injectTo',
-      itemsWith({ injectTo: (value: unknown) => ({ '../key': value }) }),
+      'inject',
+      itemsWith({ inject: (value: unknown) => ({ '../key': value }) }),
       [{ field: 1 }, { field: 2 }],
     ],
     [

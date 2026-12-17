@@ -62,9 +62,9 @@ gate-toggle	1024	paired	9.3546450	1.8596040	0.19714574	0.19176365	0.23189688
 inject-fixed	64	paired	0.29635433	0.24320150	0.88338773	0.77958986	0.92056197	
 inject-fixed	256	paired	0.46273950	0.45916675	0.99189819	0.97143916	0.99329266	
 inject-fixed	1024	paired	1.0826455	1.4065420	1.3062521	1.3010063	1.3350131	
-inject-gated	64	incomparable						present: controls.injectTo | base differs from the expectation
-inject-gated	256	incomparable						present: controls.injectTo | base differs from the expectation
-inject-gated	1024	incomparable						present: controls.injectTo | base differs from the expectation
+inject-gated	64	incomparable						present: controls.inject | base differs from the expectation
+inject-gated	256	incomparable						present: controls.inject | base differs from the expectation
+inject-gated	1024	incomparable						present: controls.inject | base differs from the expectation
 leaf-write	64	paired	0.54738525	0.27278125	0.50431026	0.49481322	0.51629319	
 leaf-write	256	paired	0.80478125	0.48026025	0.59692897	0.56994028	0.64940422	
 leaf-write	1024	paired	1.6517920	0.96718750	0.58273832	0.57576690	0.60866982	

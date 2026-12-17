@@ -25,7 +25,7 @@ it('applies an own request only at the input that emitted it', () => {
           text: {
             type: 'string',
             controls: {
-              injectTo: (value) => ({ '.': String(value).toUpperCase() }),
+              inject: (value) => ({ '.': String(value).toUpperCase() }),
             },
           },
         },

@@ -54,7 +54,7 @@ it.each([
           start: {
             type: 'boolean',
             controls: {
-              injectTo: (value: unknown) =>
+              inject: (value: unknown) =>
                 value === true
                   ? { '../o': phaseZero, '../first': true }
                   : undefined,
@@ -63,7 +63,7 @@ it.each([
           first: {
             type: 'boolean',
             controls: {
-              injectTo: (value: unknown) =>
+              inject: (value: unknown) =>
                 value === true
                   ? { '../o/y': next, '../second': true, '../itemsOpen': true }
                   : undefined,
@@ -72,7 +72,7 @@ it.each([
           second: {
             type: 'boolean',
             controls: {
-              injectTo: (value: unknown) =>
+              inject: (value: unknown) =>
                 value === true ? { '../open': false } : undefined,
             },
           },

@@ -11,7 +11,7 @@ describe('rule reaction budgets', () => {
         rows: {
           items: {
             type: JSON_VALUE_TYPES,
-            controls: { injectTo: 'v => ({"../../last": v})' },
+            controls: { inject: 'v => ({"../../last": v})' },
           },
         },
         last: { type: JSON_VALUE_TYPES },
@@ -39,7 +39,7 @@ describe('rule reaction budgets', () => {
         {
           type: JSON_VALUE_TYPES,
           controls: {
-            injectTo: (value: unknown) =>
+            inject: (value: unknown) =>
               typeof value === 'number' && index < 79
                 ? { ['../f' + (index + 2)]: value + 1 }
                 : {},
@@ -71,14 +71,14 @@ describe('rule reaction budgets', () => {
         start: {
           type: JSON_VALUE_TYPES,
           controls: {
-            injectTo: (value: unknown) =>
+            inject: (value: unknown) =>
               value === true ? { '../rows': rows } : {},
           },
         },
         rows: {
           items: {
             type: JSON_VALUE_TYPES,
-            controls: { injectTo: 'v => ({"../../last": v})' },
+            controls: { inject: 'v => ({"../../last": v})' },
           },
         },
         last: { type: JSON_VALUE_TYPES },

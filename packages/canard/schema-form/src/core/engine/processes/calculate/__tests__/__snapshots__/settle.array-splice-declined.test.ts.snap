@@ -171,7 +171,7 @@ exports[`splice admission declines and the general path settles > gate 1`] = `
 }
 `;
 
-exports[`splice admission declines and the general path settles > injectTo 1`] = `
+exports[`splice admission declines and the general path settles > inject 1`] = `
 {
   "digest": {
     "length": 28116,

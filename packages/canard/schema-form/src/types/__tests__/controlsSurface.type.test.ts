@@ -1,6 +1,6 @@
 import { describe, expectTypeOf, it } from 'vitest';
 
-import type { InjectToHandler } from '../schema/injectTo';
+import type { InjectHandler } from '../schema/inject';
 import type { JSONSchema, ObjectSchema } from '../schema/jsonSchema';
 
 /** The node-level keys used by authored schemas. */
@@ -15,14 +15,14 @@ type ControlKey =
   | 'unsetOnInactive'
   | 'inactiveValue'
   | 'fields'
-  | 'injectTo'
+  | 'inject'
   | 'discriminator'
   | 'watch';
 
 /** The authored keys accepted inside a `controls.fields` entry. */
 type ChildControlKey = Exclude<
   ControlKey,
-  'fields' | 'injectTo' | 'discriminator' | 'watch'
+  'fields' | 'inject' | 'discriminator' | 'watch'
 >;
 
 type Controls = NonNullable<JSONSchema['controls']>;
@@ -56,10 +56,10 @@ describe('controls authoring surface', () => {
       // @ts-expect-error -- watch takes an array of paths only
       controls: { watch: '../a' },
     };
-    const literalInjectTo: JSONSchema = {
+    const literalInject: JSONSchema = {
       type: 'string',
-      // @ts-expect-error -- INVALID_CONTROL_SHAPE: injectTo must be a function
-      controls: { injectTo: 1 },
+      // @ts-expect-error -- INVALID_CONTROL_SHAPE: inject must be a function
+      controls: { inject: 1 },
     };
     const childWatch: JSONSchema = {
       type: 'object',
@@ -71,13 +71,13 @@ describe('controls authoring surface', () => {
     expectTypeOf([
       unknownKey,
       stringWatch,
-      literalInjectTo,
+      literalInject,
       childWatch,
     ]).toBeArray();
   });
 
-  it('accepts every key, a typed injectTo handler and custom options', () => {
-    const handler: InjectToHandler<string> = (value, context) => ({
+  it('accepts every key, a typed inject handler and custom options', () => {
+    const handler: InjectHandler<string> = (value, context) => ({
       [`${context.dataPath}/../copy`]: value,
     });
     const schema = {
@@ -95,7 +95,7 @@ describe('controls authoring surface', () => {
         discriminator: 'kind',
         watch: ['../enabled'],
         fields: [{ targets: ['copy'], controls: { visible: '../shown' } }],
-        injectTo: (value, context) => {
+        inject: (value, context) => {
           expectTypeOf(context.jsonSchema).toExtend<JSONSchema>();
           return value === undefined ? null : { '../copy': value };
         },
@@ -103,7 +103,7 @@ describe('controls authoring surface', () => {
     } satisfies JSONSchema;
     const typedHandler: JSONSchema = {
       type: 'string',
-      controls: { injectTo: handler },
+      controls: { inject: handler },
     };
     const custom: JSONSchema<{ custom: number }> = {
       type: 'string',

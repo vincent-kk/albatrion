@@ -63,7 +63,7 @@ describe('LANDING-146 / LANDING-166 — committed reads and observer deliveries'
           source: {
             type: 'string',
             controls: {
-              injectTo: (value: unknown) => {
+              inject: (value: unknown) => {
                 if (readParent) parentReads.push(readParent());
                 return { '../target/name': value };
               },

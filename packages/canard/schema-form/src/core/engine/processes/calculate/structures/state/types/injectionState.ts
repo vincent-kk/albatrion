@@ -9,7 +9,7 @@ export interface InjectionRule {
   /** Authored order across every template. */
   readonly rank: number;
   /** Authored address and adapter callback. */
-  readonly callback: NonNullable<ContributionInput['injectTo']>;
+  readonly callback: NonNullable<ContributionInput['inject']>;
   /** Authored coordinate of the handler's firing charge. */
   readonly declaration: BudgetDeclaration;
 }

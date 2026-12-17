@@ -3,10 +3,10 @@ import { ABSENT } from '@/schema-form/core/__tests__/boundary-scenes/fixtures/ty
 import type { RequirementEntry } from './types';
 
 /**
- * Family 6 of the settlement requirement sheet: a writer that acts late in a settlement (a fill, the `injectTo` of a
+ * Family 6 of the settlement requirement sheet: a writer that acts late in a settlement (a fill, the `inject` of a
  * node that appears, a gate that withdraws an ancestor) or a cycle that runs through effects. The required readings
  * are the ones an evaluation that keeps no effect of an intermediate state gives (frame invariants S2, S3, S5 and
- * S8). How often an `injectTo` handler is called is not required, so no scene reads the handler calls.
+ * S8). How often an `inject` handler is called is not required, so no scene reads the handler calls.
  */
 export const lateWriterEntries: readonly RequirementEntry[] = [
   {
@@ -59,7 +59,7 @@ export const lateWriterEntries: readonly RequirementEntry[] = [
     scene: {
       id: 'requirements/gate-reads-a-target-an-appearing-inject-writes',
       origin:
-        'A gate reads a field that the injectTo of a node appearing on the same write replaces',
+        'A gate reads a field that the inject of a node appearing on the same write replaces',
       schema: {
         type: 'object',
         properties: {
@@ -71,7 +71,7 @@ export const lateWriterEntries: readonly RequirementEntry[] = [
             default: 'pushed',
             controls: {
               active: '../k === true',
-              injectTo: (value: unknown) => ({ '../t': value }),
+              inject: (value: unknown) => ({ '../t': value }),
             },
           },
           alarm: {
@@ -115,7 +115,7 @@ export const lateWriterEntries: readonly RequirementEntry[] = [
             default: 'x',
             controls: {
               active: '../k === true',
-              injectTo: (value: unknown) => ({ '../m': value }),
+              inject: (value: unknown) => ({ '../m': value }),
             },
           },
         },

@@ -113,7 +113,7 @@ const sampler = createSeedSampler(
 const rule = (target: string, value: (source: string) => unknown) => ({
   type: 'string' as const,
   controls: {
-    injectTo: (source: unknown) =>
+    inject: (source: unknown) =>
       typeof source === 'string' && source ? { [target]: value(source) } : {},
   },
 });
@@ -168,7 +168,7 @@ const createSchema = (policy: Policy, isVirtual: boolean): AuthoredSchema => ({
     src: {
       type: 'string',
       controls: {
-        injectTo: (source: unknown) => {
+        inject: (source: unknown) => {
           if (typeof source !== 'string' || !source) return {};
           const [key, value] = source.split(':');
           return { [`../object/${key}`]: value };
@@ -193,7 +193,7 @@ const createSchema = (policy: Policy, isVirtual: boolean): AuthoredSchema => ({
       controls: {
         derived:
           '/roundTrip/y === /writeRoundTrip && /roundTrip/y != null ? "closed" : /closeRoundTripAgain',
-        injectTo: (value: unknown) =>
+        inject: (value: unknown) =>
           value === 'closed' ? { '../roundTripOn': false } : {},
       },
     },
@@ -202,7 +202,7 @@ const createSchema = (policy: Policy, isVirtual: boolean): AuthoredSchema => ({
       controls: {
         derived:
           '/reopenTwice === true && /closeRoundTripAgain === "closed" && /roundTripOn === false ? "open" : /reopenRoundTripAgain',
-        injectTo: (value: unknown) =>
+        inject: (value: unknown) =>
           value === 'open' ? { '../roundTripOn': true } : {},
       },
     },
@@ -210,7 +210,7 @@ const createSchema = (policy: Policy, isVirtual: boolean): AuthoredSchema => ({
     writeAndCloseRoundTrip: {
       type: 'string',
       controls: {
-        injectTo: (source: unknown) =>
+        inject: (source: unknown) =>
           typeof source === 'string' && source
             ? {
                 '../roundTripOn': false,
@@ -232,7 +232,7 @@ const createSchema = (policy: Policy, isVirtual: boolean): AuthoredSchema => ({
       controls: {
         derived:
           '/omitRoundTripY != null && /roundTrip/z === /omitRoundTripY ? "name:" + /omitRoundTripY : /nameRoundTripY != null && /roundTrip/y === /nameRoundTripY ? "omit" : /closeAfterWhole',
-        injectTo: (value: unknown) => {
+        inject: (value: unknown) => {
           if (typeof value !== 'string' || !value) return {};
           const next = value === 'omit' ? { z: 'last' } : { y: value.slice(5) };
           return {

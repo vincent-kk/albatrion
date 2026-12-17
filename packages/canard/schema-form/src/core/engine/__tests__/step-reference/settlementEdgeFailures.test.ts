@@ -12,7 +12,7 @@ it('keeps each member’s failures in call order and reports them at batch close
     if (value === 'bad') throw new Error('bad input');
     return undefined;
   };
-  const input = { type: 'string', controls: { injectTo: throwing } } as const;
+  const input = { type: 'string', controls: { inject: throwing } } as const;
   const schema = {
     type: 'object',
     properties: { a: input, b: input },

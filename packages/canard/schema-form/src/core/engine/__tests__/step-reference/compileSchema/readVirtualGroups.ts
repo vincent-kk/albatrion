@@ -16,7 +16,7 @@ export interface VirtualGroup {
   schema: Schema;
   /** Real sibling keys supplying the view's ordered values. */
   members: readonly string[];
-  /** Declaration carrying the view's own controls: `active` and `injectTo`. */
+  /** Declaration carrying the view's own controls: `active` and `inject`. */
   input: SchemaDeclaration;
   /** The base declaration of the owning object, whose conditions enclose the group. */
   owner: SchemaDeclaration;
@@ -65,7 +65,7 @@ export function readVirtualGroups(
         ...own
       } = schemaRecord(controls, 'controls');
       if (
-        Object.keys(own).some((key) => key !== 'active' && key !== 'injectTo')
+        Object.keys(own).some((key) => key !== 'active' && key !== 'inject')
       )
         throw new OutsideReferenceError(
           'options.virtual.' + name + '.controls',

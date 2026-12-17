@@ -123,17 +123,17 @@ unit	src/core/engine/processes/calculate/__tests__/operationReplay.test.ts	equal
 unit	src/core/engine/processes/calculate/__tests__/operationValueEntry.test.ts	passes the local value to an updater and drops an equal published write	1	OBSERVATION	TRIM		run	
 unit	src/core/engine/processes/calculate/__tests__/readings/checkpointRetry.workload.test.ts	matches a cold retry for two mutually incrementing formulas beside plain fields	1	OBSERVATION	V1-SCHEDULER		read	
 unit	src/core/engine/processes/calculate/__tests__/readings/equationGraph.workload.test.ts	matches ordered bindings, direct edges and condensation throughout Solve histories	1	OBSERVATION	V1-SCHEDULER		read	
-unit	src/core/engine/processes/calculate/__tests__/readings/referenceDependencies.test.ts	an object reader waits for a descendant admission gate	1	OBSERVATION	REFUSED-02		run	controls.injectTo
+unit	src/core/engine/processes/calculate/__tests__/readings/referenceDependencies.test.ts	an object reader waits for a descendant admission gate	1	OBSERVATION	REFUSED-02		run	controls.inject
 unit	src/core/engine/processes/calculate/__tests__/readings/referenceDependencies.test.ts	an undefined formula result reads held, not a provisional value	1	OBSERVATION	REFUSED-03		run	array
-unit	src/core/engine/processes/calculate/__tests__/readings/referenceDependencies.test.ts	an unread source can loop through a derived copy used by its type selector	1	OBSERVATION	REFUSED-02		run	controls.injectTo
+unit	src/core/engine/processes/calculate/__tests__/readings/referenceDependencies.test.ts	an unread source can loop through a derived copy used by its type selector	1	OBSERVATION	REFUSED-02		run	controls.inject
 unit	src/core/engine/processes/calculate/__tests__/readings/referenceDependencies.test.ts	tax and total are settled before the audit handler	1	OBSERVATION	REFUSED-03		run	array
-unit	src/core/engine/processes/calculate/__tests__/readings/referenceEffectiveSettings.test.ts	advances the derived key before an injection from a defaulted dependency	1	OBSERVATION	REFUSED-02		run	controls.injectTo
+unit	src/core/engine/processes/calculate/__tests__/readings/referenceEffectiveSettings.test.ts	advances the derived key before an injection from a defaulted dependency	1	OBSERVATION	REFUSED-02		run	controls.inject
 unit	src/core/engine/processes/calculate/__tests__/readings/referenceFailures.test.ts	consumes whole-write staleness when a derived expression throws	1	OBSERVATION	FIXTURE-REPAIR		read	
 unit	src/core/engine/processes/calculate/__tests__/readings/referenceProjection.test.ts	recreates both ownership trees when their container type changes	1	OBSERVATION	MODEL-CONFLICT		read	
-unit	src/core/engine/processes/calculate/__tests__/readings/referenceRecursion.test.ts	an intermediate field can leave a live audit write	1	OBSERVATION	REFUSED-02		run	controls.injectTo
-unit	src/core/engine/processes/calculate/__tests__/readings/referenceRecursion.test.ts	gate reattachment continues the existing budget	1	OBSERVATION	REFUSED-02		run	controls.injectTo
+unit	src/core/engine/processes/calculate/__tests__/readings/referenceRecursion.test.ts	an intermediate field can leave a live audit write	1	OBSERVATION	REFUSED-02		run	controls.inject
+unit	src/core/engine/processes/calculate/__tests__/readings/referenceRecursion.test.ts	gate reattachment continues the existing budget	1	OBSERVATION	REFUSED-02		run	controls.inject
 unit	src/core/engine/processes/calculate/__tests__/readings/referenceSelection.test.ts	orders a property rule before an allOf rule when the fragment is the first keyword	1	OBSERVATION	TRIM		run	
-unit	src/core/engine/processes/calculate/__tests__/readings/referenceTuplePlaces.test.ts	fills an empty fixed position without replacing a supplied fixed position	1	OBSERVATION	REFUSED-02		run	controls.injectTo
+unit	src/core/engine/processes/calculate/__tests__/readings/referenceTuplePlaces.test.ts	fills an empty fixed position without replacing a supplied fixed position	1	OBSERVATION	REFUSED-02		run	controls.inject
 unit	src/core/engine/processes/calculate/__tests__/readings/scheduleEquivalence.workload.test.ts	matches the frozen schedule at every discovered layout and commit in reverse order false	1	OBSERVATION	V1-SCHEDULER		read	
 unit	src/core/engine/processes/calculate/__tests__/readings/scheduleEquivalence.workload.test.ts	matches the frozen schedule at every discovered layout and commit in reverse order true	1	OBSERVATION	V1-SCHEDULER		read	
 unit	src/core/engine/processes/calculate/__tests__/readings/scheduleEquivalence.test.ts	keeps the context-derived child out of the self-typing if and in a published if	1	OBSERVATION	V1-SCHEDULER		read	
@@ -180,7 +180,7 @@ unit	src/core/engine/processes/calculate/__tests__/settle.array-pop-declined.tes
 unit	src/core/engine/processes/calculate/__tests__/settle.array-pop-declined.test.ts	pop admission declines and the general path settles > derive	1	OBSERVATION	FIXTURE		run	
 unit	src/core/engine/processes/calculate/__tests__/settle.array-pop-declined.test.ts	pop admission declines and the general path settles > expression	1	OBSERVATION	FIXTURE		run	
 unit	src/core/engine/processes/calculate/__tests__/settle.array-pop-declined.test.ts	pop admission declines and the general path settles > gate	1	OBSERVATION	FIXTURE		run	
-unit	src/core/engine/processes/calculate/__tests__/settle.array-pop-declined.test.ts	pop admission declines and the general path settles > injectTo	1	OBSERVATION	FIXTURE		run	
+unit	src/core/engine/processes/calculate/__tests__/settle.array-pop-declined.test.ts	pop admission declines and the general path settles > inject	1	OBSERVATION	FIXTURE		run	
 unit	src/core/engine/processes/calculate/__tests__/settle.array-pop-declined.test.ts	pop admission declines and the general path settles > state	1	OBSERVATION	FIXTURE		run	
 unit	src/core/engine/processes/calculate/__tests__/settle.array-pop-declined.test.ts	pop admission declines and the general path settles > tuple position	1	OBSERVATION	FIXTURE		run	
 unit	src/core/engine/processes/calculate/__tests__/settle.array-pop-public.test.ts	array pop readings > matches the whole write of the remaining number items in values, deliveries, revisions and identity	1	OBSERVATION	FIXTURE		run	
@@ -215,7 +215,7 @@ unit	src/core/engine/processes/calculate/__tests__/settle.array-splice-declined.
 unit	src/core/engine/processes/calculate/__tests__/settle.array-splice-declined.test.ts	splice admission declines and the general path settles > derive	1	OBSERVATION	FIXTURE		run	
 unit	src/core/engine/processes/calculate/__tests__/settle.array-splice-declined.test.ts	splice admission declines and the general path settles > expression	1	OBSERVATION	FIXTURE		run	
 unit	src/core/engine/processes/calculate/__tests__/settle.array-splice-declined.test.ts	splice admission declines and the general path settles > gate	1	OBSERVATION	REPIN		run	
-unit	src/core/engine/processes/calculate/__tests__/settle.array-splice-declined.test.ts	splice admission declines and the general path settles > injectTo	1	OBSERVATION	FIXTURE		run	
+unit	src/core/engine/processes/calculate/__tests__/settle.array-splice-declined.test.ts	splice admission declines and the general path settles > inject	1	OBSERVATION	FIXTURE		run	
 unit	src/core/engine/processes/calculate/__tests__/settle.array-splice-declined.test.ts	splice admission declines and the general path settles > keeps the last position on the pop and append paths and the out-of-range positions as no-ops	1	OBSERVATION	FIXTURE		run	
 unit	src/core/engine/processes/calculate/__tests__/settle.array-splice-declined.test.ts	splice admission declines and the general path settles > state	1	OBSERVATION	FIXTURE		run	
 unit	src/core/engine/processes/calculate/__tests__/settle.array-splice-declined.test.ts	splice admission declines and the general path settles > tuple position	1	OBSERVATION	FIXTURE		run	

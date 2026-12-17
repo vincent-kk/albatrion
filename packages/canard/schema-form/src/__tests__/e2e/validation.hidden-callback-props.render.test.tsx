@@ -35,7 +35,7 @@ it('IR-7 T8 L2 hidden props update onError immediately and other callbacks only 
   const schema = {
     type: 'number',
     controls: {
-      injectTo: (value: unknown) => (value === 9 ? { '/missing': 1 } : {}),
+      inject: (value: unknown) => (value === 9 ? { '/missing': 1 } : {}),
     },
   } as const;
   const validator = {

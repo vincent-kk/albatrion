@@ -16,14 +16,14 @@ export const hiddenOverlap = {
       parent: {
         type: 'string',
         controls: {
-          injectTo: (value: unknown) =>
+          inject: (value: unknown) =>
             value === 'P' ? { '../o': { p: 'Pp', q: 'Pq' } } : {},
         },
       },
       leaf: {
         type: 'string',
         controls: {
-          injectTo: (value: unknown) =>
+          inject: (value: unknown) =>
             value === 'L' ? { '../o/q': 'Lleaf' } : {},
         },
       },
@@ -54,7 +54,7 @@ export const inactiveNestedWrite = {
       source: {
         type: 'boolean',
         controls: {
-          injectTo: (value: unknown) =>
+          inject: (value: unknown) =>
             value === true ? { '../object': { nested: { q: 'newq' } } } : {},
         },
       },
@@ -78,7 +78,7 @@ export const inactiveTupleWrite = {
       source: {
         type: 'boolean',
         controls: {
-          injectTo: (value: unknown) =>
+          inject: (value: unknown) =>
             value === true ? { '../box/pair': ['x', 'y'] } : {},
         },
       },
@@ -96,7 +96,7 @@ export const revivalThenDeparture = {
       source: {
         type: 'boolean',
         controls: {
-          injectTo: (value: unknown) =>
+          inject: (value: unknown) =>
             value === true ? { '../on': true, '../o/y': 'new' } : {},
         },
       },
@@ -109,7 +109,7 @@ export const revivalThenDeparture = {
         type: 'string',
         controls: {
           derived: '/o/y === "new" ? "closed" : /closeAgain',
-          injectTo: (value: unknown) =>
+          inject: (value: unknown) =>
             value === 'closed' ? { '../on': false } : {},
         },
       },

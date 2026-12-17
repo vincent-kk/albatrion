@@ -38,7 +38,7 @@ const injectionTree = () =>
         src: {
           type: 'string',
           controls: {
-            injectTo: (value: unknown) => ({ '../tgt': `f(${value})` }),
+            inject: (value: unknown) => ({ '../tgt': `f(${value})` }),
           },
         },
         tgt: { type: 'string' },
@@ -61,7 +61,7 @@ const x16Tree = (withDefault: boolean) =>
             type: 'string',
             ...(withDefault ? { default: 'C' } : {}),
             controls: {
-              injectTo: (value: unknown) => ({ '../t': `from-${value}` }),
+              inject: (value: unknown) => ({ '../t': `from-${value}` }),
             },
           },
         },

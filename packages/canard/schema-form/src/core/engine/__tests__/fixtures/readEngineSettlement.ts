@@ -50,7 +50,7 @@ function readFields(engine: Calculator): ReadonlyMap<unknown, unknown> {
       types: reading.kinds,
       context: { dataPath: path },
       injectDeclarations: reading.selections.flatMap(
-        ({ injectTo }) => injectTo ? [injectTo.schemaPath] : [],
+        ({ inject }) => inject ? [inject.schemaPath] : [],
       ),
     },
   ]));

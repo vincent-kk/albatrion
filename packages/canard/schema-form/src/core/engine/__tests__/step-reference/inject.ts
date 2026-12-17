@@ -226,14 +226,14 @@ function compareAuthored(
 function entries(value: Value): [string, Value][] {
   if (value === null || value === undefined) return [];
   if (isRecord(value)) return Object.entries(value);
-  if (!Array.isArray(value)) throw new OutsideReferenceError('injectTo');
+  if (!Array.isArray(value)) throw new OutsideReferenceError('inject');
   return value.map((pair) => {
     if (
       !Array.isArray(pair) ||
       pair.length !== 2 ||
       typeof pair[0] !== 'string'
     )
-      throw new OutsideReferenceError('injectTo');
+      throw new OutsideReferenceError('inject');
     return [pair[0], pair[1]];
   });
 }

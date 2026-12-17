@@ -27,7 +27,7 @@ export const observeLiveWholeFillOrder = (
       src: {
         type: 'string',
         controls: {
-          injectTo: (value) =>
+          inject: (value) =>
             value === 's' ? (omitFirst ? whole({ z: 'mid' }) : name('z0')) : {},
         },
       },
@@ -53,7 +53,7 @@ export const observeLiveWholeFillOrder = (
           derived: omitFirst
             ? '/o/z === "mid" ? "closed" : /end'
             : '/o/y === "latest" ? "closed" : /end',
-          injectTo: (value) =>
+          inject: (value) =>
             value === 'closed'
               ? {
                   '../on': false,

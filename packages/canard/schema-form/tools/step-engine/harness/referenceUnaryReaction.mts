@@ -14,7 +14,7 @@ for (const receiver of ['property', 'container']) {
   const check = (value) => receiver === 'property' ? value === 1 : value?.signal === 1;
   const write = (value) => check(value) ? { [receiver === 'property' ? '../next/signal' : './next/signal']: 1 } : undefined;
   const schemaFor = (observe) => {
-    const handler = { controls: { injectTo: (value, context) => { observe?.(context.dataPath); return write(value); } } };
+    const handler = { controls: { inject: (value, context) => { observe?.(context.dataPath); return write(value); } } };
     return { type: 'object', properties: { tree: ref }, $defs: {
       N: { type: 'object', ...(receiver === 'container' && handler), properties: {
         signal: { type: 'number', ...(receiver === 'property' && handler) }, next: ref,

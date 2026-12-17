@@ -12,7 +12,7 @@ const conflictTree = () => {
       src: {
         type: 'number',
         controls: {
-          injectTo: (value: unknown) => ({ '../target': `I:${value}` }),
+          inject: (value: unknown) => ({ '../target': `I:${value}` }),
         },
       },
       target: { type: 'string', controls: { derived: '"D:" + ../dep' } },
@@ -37,7 +37,7 @@ const suppressionTree = () => {
         src: {
           type: 'number',
           controls: {
-            injectTo: (value: unknown) => ({
+            inject: (value: unknown) => ({
               '../injected': Number(value) * 10,
             }),
           },
@@ -75,7 +75,7 @@ const budgetTree = () => {
         type: 'number',
         controls: {
           derived: '../b + 1',
-          injectTo: (value: unknown) => ({ '../b': Number(value) + 1 }),
+          inject: (value: unknown) => ({ '../b': Number(value) + 1 }),
         },
       },
       b: { type: 'number' },
@@ -92,7 +92,7 @@ const budgetTree = () => {
 // filid:contract factory-single-path
 describe('round9 PR-3 derive regression', () => {
 
-  it('r9.mjs:128 SETTLE-004 injectTo writes the target after its formula has evaluated', () => {
+  it('r9.mjs:128 SETTLE-004 inject writes the target after its formula has evaluated', () => {
     expect(conflictTree().find('/target')?.source).toBe('I:2');
   });
   it('r9.mjs:129 SETTLE-004 competing rules settle without oscillation', () => {
@@ -128,7 +128,7 @@ describe('round9 PR-3 derive regression', () => {
         expect(root.find('/derived')?.source).toBe(90),
     ],
     [
-      'r9.mjs:154 WRITE-015 preserves caller injectTo target',
+      'r9.mjs:154 WRITE-015 preserves caller inject target',
       (root: ReturnType<typeof suppressionTree>) =>
         expect(root.find('/injected')?.source).toBe(80),
     ],

@@ -33,7 +33,7 @@ export function classifyContextWork(
     path === '/source' &&
     load.source === undefined &&
     declarations(field('source')).derived === '@.label' &&
-    declarations(field('source')).injectTo !== undefined
+    declarations(field('source')).inject !== undefined
   )
     return 'counts';
   if (

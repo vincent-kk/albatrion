@@ -24,7 +24,7 @@ const policyFor = (policy: Policy, resolved: string | object) =>
 
 const inject = (target: string) => ({
   type: 'string' as const,
-  controls: { injectTo: (value: unknown) => ({ [target]: value }) },
+  controls: { inject: (value: unknown) => ({ [target]: value }) },
 });
 
 const createSchema = (shape: Shape, policy: Policy): AuthoredSchema => {
@@ -86,7 +86,7 @@ const createSchema = (shape: Shape, policy: Policy): AuthoredSchema => {
       src: {
         type: 'string',
         controls: {
-          injectTo: (value: unknown) =>
+          inject: (value: unknown) =>
             typeof value === 'string' ? { '../o/g': [value, `${value}b`] } : {},
         },
       },

@@ -12,19 +12,19 @@ import {
   settleFieldNodeSubtreeReset as resetFieldNodeSubtree,
 } from '../processes/translate';
 
-// filid:contract derive-rank derive-inject-to
-describe('injectTo and same-target settlement', () => {
+// filid:contract derive-rank derive-inject
+describe('inject and same-target settlement', () => {
   it('SETTLE-004 document order chooses the later source node', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
         first: {
           type: 'string',
-          controls: { injectTo: () => ({ '../target': 'first' }) },
+          controls: { inject: () => ({ '../target': 'first' }) },
         },
         second: {
           type: 'string',
-          controls: { injectTo: () => ({ '../target': 'second' }) },
+          controls: { inject: () => ({ '../target': 'second' }) },
         },
         target: { type: 'string' },
       },
@@ -111,7 +111,7 @@ describe('injectTo and same-target settlement', () => {
   });
 
   it('SETTLE-004 accepts an injection after the initial formula settles', () => {
-    const injectTo = vi.fn(() => ({ '../target': 'late injection' }));
+    const inject = vi.fn(() => ({ '../target': 'late injection' }));
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -120,20 +120,20 @@ describe('injectTo and same-target settlement', () => {
           type: 'string',
           controls: {
             derived: '../seed',
-            injectTo,
+            inject,
           },
         },
         target: { type: 'string', controls: { derived: '../seed' } },
       },
     });
     loadFieldNodeAtMount(root, { seed: 'A' }, WriteOption.Overwrite);
-    expect(injectTo).toHaveBeenCalled();
+    expect(inject).toHaveBeenCalled();
     expect(root.__childrenByName__?.target?.source).toBe('late injection');
     expect(root.runtime.diagnostics.status).toBe('stable');
   });
 
   it('CONTROLS-079 ctx supplies the emitted round tree and eight named fields', () => {
-    const injectTo = vi.fn((value: unknown, ctx: Record<string, unknown>) => {
+    const inject = vi.fn((value: unknown, ctx: Record<string, unknown>) => {
       expect(value).toBe('A');
       expect(Object.keys(ctx)).toEqual([
         'dataPath',
@@ -150,15 +150,15 @@ describe('injectTo and same-target settlement', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
-        source: { type: 'string', controls: { injectTo } },
+        source: { type: 'string', controls: { inject } },
         target: { type: 'object' },
       },
     });
     const context = { locale: 'ko' };
     root.runtime.context = context;
     loadFieldNodeAtMount(root, { source: 'A' }, WriteOption.Overwrite);
-    expect(injectTo).toHaveBeenCalledOnce();
-    const ctx: Record<string, unknown> = injectTo.mock.calls[0][1];
+    expect(inject).toHaveBeenCalledOnce();
+    const ctx: Record<string, unknown> = inject.mock.calls[0][1];
     expect(ctx).toMatchObject({
       dataPath: '/source',
       schemaPath: root.__childrenByName__?.['source']?.blueprintNode.schemaPath,
@@ -179,7 +179,7 @@ describe('injectTo and same-target settlement', () => {
         source: {
           type: 'string',
           controls: {
-            injectTo: () => [
+            inject: () => [
               ['../target', 'first'],
               ['../target', undefined],
               ['../target', 'last'],
@@ -195,11 +195,11 @@ describe('injectTo and same-target settlement', () => {
   });
 
   it('CONTROLS-079 target missing consumes the edge and degrades after commit', () => {
-    const injectTo = vi.fn(() => ({ '../absent': 'X' }));
+    const inject = vi.fn(() => ({ '../absent': 'X' }));
     const { root } = createTestTree({
       type: 'object',
       properties: {
-        source: { type: 'string', controls: { injectTo } },
+        source: { type: 'string', controls: { inject } },
       },
     });
     expect(() =>
@@ -217,16 +217,16 @@ describe('injectTo and same-target settlement', () => {
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
-    expect(injectTo).toHaveBeenCalledOnce();
+    expect(inject).toHaveBeenCalledOnce();
   });
 
   it('CONTROLS-053 latent target receives injection before it becomes active', () => {
-    const injectTo = vi.fn(() => ({ '../target': 'latent' }));
+    const inject = vi.fn(() => ({ '../target': 'latent' }));
     const { root } = createTestTree({
       type: 'object',
       properties: {
         enabled: { type: 'boolean' },
-        source: { type: 'string', controls: { injectTo } },
+        source: { type: 'string', controls: { inject } },
         target: { type: 'string', controls: { active: '../enabled' } },
       },
     });
@@ -243,18 +243,18 @@ describe('injectTo and same-target settlement', () => {
       WriteOption.Overwrite,
     );
     expect(root.__childrenByName__?.target?.source).toBe('latent');
-    expect(injectTo).toHaveBeenCalledOnce();
+    expect(inject).toHaveBeenCalledOnce();
   });
 
-  it('CONTROLS-054 inactive source does not call injectTo', () => {
-    const injectTo = vi.fn(() => ({ '../target': 'injected' }));
+  it('CONTROLS-054 inactive source does not call inject', () => {
+    const inject = vi.fn(() => ({ '../target': 'injected' }));
     const { root } = createTestTree({
       type: 'object',
       properties: {
         enabled: { type: 'boolean' },
         source: {
           type: 'string',
-          controls: { active: '../enabled', injectTo },
+          controls: { active: '../enabled', inject },
         },
         target: { type: 'string' },
       },
@@ -264,7 +264,7 @@ describe('injectTo and same-target settlement', () => {
       { enabled: false, source: 'A' },
       WriteOption.Overwrite,
     );
-    expect(injectTo).not.toHaveBeenCalled();
+    expect(inject).not.toHaveBeenCalled();
     expect(root.__childrenByName__?.target?.source).toBeUndefined();
     writeFieldNode(
       root.__childrenByName__!.enabled,
@@ -272,19 +272,19 @@ describe('injectTo and same-target settlement', () => {
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
-    expect(injectTo).toHaveBeenCalledOnce();
+    expect(inject).toHaveBeenCalledOnce();
     expect(root.__childrenByName__?.target?.source).toBe('injected');
   });
 
-  it('SETTLE-049 injectTo scope follows the reset source, even across its boundary', () => {
-    const injectTo = vi.fn(() => ({ '../../target': 'injected' }));
+  it('SETTLE-049 inject scope follows the reset source, even across its boundary', () => {
+    const inject = vi.fn(() => ({ '../../target': 'injected' }));
     const { root } = createTestTree({
       type: 'object',
       properties: {
         group: {
           type: 'object',
           properties: {
-            source: { type: 'string', controls: { injectTo } },
+            source: { type: 'string', controls: { inject } },
           },
         },
         target: { type: 'string' },
@@ -306,17 +306,17 @@ describe('injectTo and same-target settlement', () => {
       WriteOption.Overwrite,
     );
     expect(root.__childrenByName__?.target?.source).toBe('injected');
-    expect(injectTo).toHaveBeenCalledTimes(2);
+    expect(inject).toHaveBeenCalledTimes(2);
   });
 
-  it('VALUE-032 injectTo creates the object above its target', () => {
+  it('VALUE-032 inject creates the object above its target', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
         source: {
           type: 'string',
           controls: {
-            injectTo: () => ({ '../box/target': 'injected' }),
+            inject: () => ({ '../box/target': 'injected' }),
           },
         },
         box: {
@@ -354,7 +354,7 @@ describe('injectTo and same-target settlement', () => {
         source: {
           type: 'string',
           controls: {
-            injectTo: () => ({ '../v': 'invalid' }),
+            inject: () => ({ '../v': 'invalid' }),
           },
         },
         real: { type: 'string' },

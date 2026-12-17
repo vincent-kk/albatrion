@@ -34,7 +34,7 @@ describe('gate wheels and features publish their readings, checked against the r
             trigger: {
               type: 'boolean',
               controls: {
-                injectTo: (active: unknown) =>
+                inject: (active: unknown) =>
                   active ? { [target]: value } : undefined,
               },
             },

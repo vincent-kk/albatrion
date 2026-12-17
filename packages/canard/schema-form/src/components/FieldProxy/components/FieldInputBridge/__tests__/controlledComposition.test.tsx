@@ -26,7 +26,7 @@ function ValueInput({ value, onChange }: FieldInputProps<string>) {
 
 /** Mount a field whose input rewrites its own accepted value. */
 function mount(
-  rule: 'injectTo' | 'derived' | 'strip' = 'injectTo',
+  rule: 'inject' | 'derived' | 'strip' = 'inject',
   twoPositions = false,
   FieldInput = ValueInput,
 ) {
@@ -44,7 +44,7 @@ function mount(
               rule === 'derived'
                 ? { derived: 'String((/text) ?? "").toUpperCase()' }
                 : {
-                    injectTo: (value) => ({
+                    inject: (value) => ({
                       '.':
                         rule === 'strip'
                           ? String(value).replace(/\p{Ll}/gu, '')
@@ -74,7 +74,7 @@ function edit(input: HTMLElement, value: string) {
   fireEvent.input(input, { target: { value } });
 }
 
-it.each(['injectTo', 'derived'] as const)(
+it.each(['inject', 'derived'] as const)(
   'keeps each preedit through a field’s own %s rewrite',
   (rule) => {
     const setNativeValue = vi.spyOn(HTMLInputElement.prototype, 'value', 'set');
@@ -109,7 +109,7 @@ it('delivers a rewrite immediately outside composition', () => {
 it('keeps and releases a composing input’s own text through a portal', () => {
   const PortalInput = (props: FieldInputProps<string>) =>
     createPortal(<ValueInput {...props} />, document.body);
-  const { input, node, view } = mount('injectTo', false, PortalInput);
+  const { input, node, view } = mount('inject', false, PortalInput);
   expect(view.container.contains(input)).toBe(false);
   fireEvent.compositionStart(input);
   edit(input, 'ABcか');
@@ -151,7 +151,7 @@ it('releases a held draft on reset even when the field reading stays equal', () 
 });
 
 it('holds text only at the composing emitter', () => {
-  const { input, node, peer, view } = mount('injectTo', true);
+  const { input, node, peer, view } = mount('inject', true);
   fireEvent.compositionStart(input);
   edit(input, 'ABcㅎ');
   expect(node.value).toBe('ABCㅎ');
@@ -186,7 +186,7 @@ it.skipIf(!React.Activity)('releases held text on layout disconnect', () => {
     type: 'string',
     presentation: { controlled: true, FieldInput: ValueInput },
     controls: {
-      injectTo: (value) => ({ '.': String(value).toUpperCase() }),
+      inject: (value) => ({ '.': String(value).toUpperCase() }),
     },
   };
   const tree = (mode: 'visible' | 'hidden') => (

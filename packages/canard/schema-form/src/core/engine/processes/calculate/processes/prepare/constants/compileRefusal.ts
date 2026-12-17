@@ -7,8 +7,8 @@ export const REFUSAL_VIRTUAL_GROUP = 'virtualGroup';
 /** Compilation refusal name indicating presence gates are unsupported in the current compilation mode. */
 export const REFUSAL_GATE = 'gate';
 
-/** Compilation refusal name indicating `controls.injectTo` handlers are unsupported in the current compilation mode. */
-export const REFUSAL_CONTROLS_INJECT_TO = 'controls.injectTo';
+/** Compilation refusal name indicating `controls.inject` handlers are unsupported in the current compilation mode. */
+export const REFUSAL_CONTROLS_INJECT = 'controls.inject';
 
 /** Compilation refusal name indicating recursive `$ref` edges are unsupported in the current compilation mode. */
 export const REFUSAL_RECURSIVE_REFERENCE = 'ref';

@@ -161,7 +161,7 @@ it.each([false, true])(
           trigger: {
             type: 'number',
             controls: {
-              injectTo: (value: unknown) =>
+              inject: (value: unknown) =>
                 value === 1 ? { '/p/x': 'handler' } : {},
             },
           },

@@ -53,7 +53,7 @@ private def suite := root [.properties [
   ("formula", scalar .array [.items numeric, .controls { derived := some (some
       ⟨[by_ "trigger"], fun _ => .set (some (Data.arr [n 1, n 2]))⟩) }]),
   ("fallback", root [.properties [("x", numeric)], .default (some (.obj [("x", num 3)]))]),
-  ("send", scalar .number [.controls { injectTo := some (some [(by_ "payload", ⟨[],
+  ("send", scalar .number [.controls { inject := some (some [(by_ "payload", ⟨[],
     fun _ => .set (some (Data.obj [("x", n 5), ("extra", n 7)]))⟩)]) }])]]
 
 -- MODEL.md 337. Formula, default and injection answers install the children of a returned value.
@@ -159,7 +159,7 @@ private def automaticRows := root [.properties [
   ("on", scalar .boolean []),
   ("rows", scalar .array [.items (scalar .number [.controls { active := some (some
     ([.value 2 ["on"]], fun r => isOn (r.headD none))) }])]),
-  ("signal", scalar .boolean [.controls { injectTo := some (some [
+  ("signal", scalar .boolean [.controls { inject := some (some [
     (by_ "rows", ⟨[], fun r => if isOn (r.headD none) then .set (some (Data.arr [n 9])) else .keep⟩),
     (by_ "on", ⟨[], fun r => if isOn (r.headD none) then .set (some (.bool true)) else .keep⟩)]) }])]]
 #guard (compile automaticRows).toOption.any fun c =>

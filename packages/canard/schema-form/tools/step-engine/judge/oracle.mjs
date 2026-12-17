@@ -321,7 +321,7 @@ export function oracle(schema) {
       if (filled) continue;
       const writes = [];
       for (const info of view.rows.values()) {
-        const handler = info.row.controls.injectTo;
+        const handler = info.row.controls.inject;
         const old = previous.get(info.s.id);
         if (handler && (!old || !equal(old.local, info.local))) {
           for (const [path, value] of Object.entries(handler(info.local) ?? {}))

@@ -18,7 +18,7 @@ it('an object reader waits for a descendant admission gate', () => {
               controls: {
                 active: '../../flag === true',
                 ...(hasItemHandler
-                  ? { injectTo: 'v => ({"../../itemSeen": v})' }
+                  ? { inject: 'v => ({"../../itemSeen": v})' }
                   : {}),
               },
             },
@@ -28,7 +28,7 @@ it('an object reader waits for a descendant admission gate', () => {
           type: 'string',
           controls: {
             derived: 'JSON.stringify(../grp)',
-            injectTo: 'v => ({"../snapshot": v})',
+            inject: 'v => ({"../snapshot": v})',
           },
         },
         itemSeen: { type: 'number' },
@@ -66,7 +66,7 @@ it('an undefined formula result reads held, not a provisional value', () => {
         type: JSON_VALUE_TYPES,
         controls: {
           derived: '../temp > 50 ? ../temp : undefined',
-          injectTo: 'v => ({"../observed": v})',
+          inject: 'v => ({"../observed": v})',
         },
       },
       settled: {
@@ -94,7 +94,7 @@ it('an unread source can loop through a derived copy used by its type selector',
         type: JSON_VALUE_TYPES,
         controls: {
           derived: '../u !== undefined ? String(../u) : undefined',
-          injectTo: 'v => ({"../observed": v})',
+          inject: 'v => ({"../observed": v})',
         },
       },
       observed: { type: JSON_VALUE_TYPES },
@@ -271,7 +271,7 @@ it('tax and total are settled before the audit handler', () => {
         type: JSON_VALUE_TYPES,
         controls: {
           derived: '../price + ../tax',
-          injectTo: 'v => ({"../audit": v})',
+          inject: 'v => ({"../audit": v})',
         },
       },
       audit: { type: JSON_VALUE_TYPES },

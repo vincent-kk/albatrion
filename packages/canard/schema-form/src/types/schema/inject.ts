@@ -3,9 +3,9 @@ import type { Dictionary, Fn, Nullable, Nullish } from '@aileron/declare';
 import type { JSONSchema, JSONSchemaWithVirtual } from './jsonSchema';
 
 /**
- * Handler function type for the `injectTo` schema property.
+ * Handler function type for the `inject` schema property.
  *
- * The `injectTo` feature enables cross-node value propagation, allowing a node's value
+ * The `inject` feature enables cross-node value propagation, allowing a node's value
  * to automatically update other nodes in the form tree when it changes.
  *
  * @template Value - The type of the current node's value
@@ -23,26 +23,26 @@ import type { JSONSchema, JSONSchemaWithVirtual } from './jsonSchema';
  * @example
  * ```typescript
  * // Object syntax: keys are JSON Pointers, values are the data to inject
- * const handler: InjectToHandler<string> = (value) => ({
+ * const handler: InjectHandler<string> = (value) => ({
  *   '/user/fullName': value.toUpperCase(),
  *   '/metadata/lastModified': new Date().toISOString(),
  * });
  *
  * // Array syntax: each entry is [path, value] tuple
- * const handler: InjectToHandler<number> = (value, ctx) => [
+ * const handler: InjectHandler<number> = (value, ctx) => [
  *   ['/calculations/doubled', value * 2],
  *   ['/calculations/total', ctx.rootValue.baseAmount + value],
  * ];
  *
  * // Access parent and root values
- * const handler: InjectToHandler<string> = (value, ctx) => {
+ * const handler: InjectHandler<string> = (value, ctx) => {
  *   // ctx.parentValue is null if this is the root node
  *   if (ctx.parentValue?.locked) return null;
  *   return { '/derived/processed': processValue(value) };
  * };
  *
  * // Using context for conditional injection
- * const handler: InjectToHandler<string> = (value, ctx) => {
+ * const handler: InjectHandler<string> = (value, ctx) => {
  *   if (ctx.context.permissions?.includes('admin')) {
  *     return { '/admin/field': value };
  *   }
@@ -53,13 +53,13 @@ import type { JSONSchema, JSONSchemaWithVirtual } from './jsonSchema';
  * @remarks
  * - Paths can be absolute (`/foo/bar`) or relative (`../sibling`, `./child`)
  * - Circular injection is automatically prevented via injectedPaths tracking
- * - Errors during injection are wrapped in JSONSchemaError with 'INJECT_TO' code
+ * - An error thrown by the handler is reported with `FormErrorCode.ExpressionThrew`
  * - When the current node is the root, `ctx.parentValue` and `ctx.parentJSONSchema` are `null`
  *
  * @see {@link InjectHandlerContext} for the context parameter details
  * @see {@link InjectOperation} for the return value format
  */
-export type InjectToHandler<
+export type InjectHandler<
   Value = any,
   ParentValue = any,
   RootValue = any,
@@ -73,7 +73,7 @@ export type InjectToHandler<
 >;
 
 /**
- * Context object passed to the `injectTo` handler function.
+ * Context object passed to the `inject` handler function.
  *
  * This context provides comprehensive information about the current node,
  * its parent, the root form, and shared form-wide context data.
@@ -84,7 +84,7 @@ export type InjectToHandler<
  *
  * @example
  * ```typescript
- * const handler: InjectToHandler<string> = (value, ctx) => {
+ * const handler: InjectHandler<string> = (value, ctx) => {
  *   // Access current node info
  *   console.log(ctx.dataPath);    // '/user/name'
  *   console.log(ctx.schemaPath);  // '/properties/user/properties/name'
@@ -183,8 +183,8 @@ export type InjectHandlerContext<
    * // Context set via Form component
    * <Form context={{ userId: '123', permissions: ['read', 'write'] }} ... />
    *
-   * // Access in injectTo handler
-   * const handler: InjectToHandler = (value, ctx) => {
+   * // Access in inject handler
+   * const handler: InjectHandler = (value, ctx) => {
    *   if (ctx.context.permissions.includes('admin')) {
    *     return { '/admin/field': value };
    *   }

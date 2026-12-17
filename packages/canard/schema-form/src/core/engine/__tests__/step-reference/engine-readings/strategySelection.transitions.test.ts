@@ -96,7 +96,7 @@ it.each([undefined, 7])(
       schema: strategySwitchSchema({
         type: 'object',
         default: { x: 1 },
-        controls: { injectTo: () => ({}), resetInteraction: true },
+        controls: { inject: () => ({}), resetInteraction: true },
         properties: { x: { type: 'number', default: defaultValue } },
       }),
       data: { close: true, p: { x: 2 } },
@@ -309,7 +309,7 @@ it('introduces child formulas and attachments only when their branch opens', () 
             default: 7,
             controls: {
               derived: '/seed',
-              injectTo: (value: unknown) => ({ '/seen': value }),
+              inject: (value: unknown) => ({ '/seen': value }),
             },
           },
           later: { type: 'number', controls: { derived: '/seed' } },

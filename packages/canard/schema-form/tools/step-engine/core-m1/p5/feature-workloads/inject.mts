@@ -65,7 +65,7 @@ export function injectWorkload(seedText: string): Workload {
       if ('props' in v) return [k, toSchema(v)];
       const controls: any = {};
       if (v.derived) controls.derived = v.derived;
-      if (v.rule) controls.injectTo = v.rule;
+      if (v.rule) controls.inject = v.rule;
       return [k, { type: 'number', ...(Object.keys(controls).length ? { controls } : {}) }];
     })),
   });

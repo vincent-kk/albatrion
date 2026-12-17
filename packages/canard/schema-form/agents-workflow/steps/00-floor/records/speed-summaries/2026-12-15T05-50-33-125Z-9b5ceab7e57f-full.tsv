@@ -76,10 +76,10 @@ inject-fixed	64	paired	0.27660417	0.23641667	0.87207301	0.84229549	0.87916427
 inject-fixed	256	paired	0.47194800	0.45847900	0.99291938	0.94722806	0.99421766	
 inject-fixed	1024	paired	1.0766875	1.3930835	1.2968782	1.2857963	1.3387259	
 inject-fixed	4096	paired	3.8467085	5.6343960	1.4696422	1.4635672	1.5227334	
-inject-gated	64	incomparable						present: controls.injectTo | base differs from the expectation
-inject-gated	256	incomparable						present: controls.injectTo | base differs from the expectation
-inject-gated	1024	incomparable						present: controls.injectTo | base differs from the expectation
-inject-gated	4096	incomparable						present: controls.injectTo | base differs from the expectation
+inject-gated	64	incomparable						present: controls.inject | base differs from the expectation
+inject-gated	256	incomparable						present: controls.inject | base differs from the expectation
+inject-gated	1024	incomparable						present: controls.inject | base differs from the expectation
+inject-gated	4096	incomparable						present: controls.inject | base differs from the expectation
 leaf-write	64	paired	0.55035450	0.27008325	0.48869401	0.48667811	0.49074415	
 leaf-write	256	paired	0.82943800	0.48659350	0.61777393	0.57702667	0.64308062	
 leaf-write	1024	paired	1.6631665	0.97945800	0.59201308	0.58680926	0.60313362	

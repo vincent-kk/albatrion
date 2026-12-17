@@ -4,9 +4,9 @@ import type { CompositeCase } from './types';
 const chainSchema = {
   type: 'object',
   properties: {
-    a: { type: 'number', controls: { injectTo: (value: unknown) => ({ '../b': Number(value) + 1 }) } },
-    b: { type: 'number', controls: { injectTo: (value: unknown) => ({ '../c': Number(value) + 1 }) } },
-    c: { type: 'number', controls: { injectTo: (value: unknown) => (Number(value) > 100 ? { '../a': Number(value) + 1 } : {}) } },
+    a: { type: 'number', controls: { inject: (value: unknown) => ({ '../b': Number(value) + 1 }) } },
+    b: { type: 'number', controls: { inject: (value: unknown) => ({ '../c': Number(value) + 1 }) } },
+    c: { type: 'number', controls: { inject: (value: unknown) => (Number(value) > 100 ? { '../a': Number(value) + 1 } : {}) } },
     x: { type: 'number' },
   },
 };
@@ -15,7 +15,7 @@ const chainSchema = {
 export const cx10InjectChainInBatch: CompositeCase = {
   scenario: {
     name: 'composite.cx10-inject-chain-in-batch',
-    description: 'controls.injectTo chains run inside one settle: a batch writing a and an unrelated x sends one onChange (EVENT-013, EVENT-026) and reaches c; editing b re-injects only c; writing a again re-runs the whole chain; a value large enough to close the c → a feedback exceeds the budget and the form reports degraded diagnostics while it keeps working (EVENT-020, ERROR-080).',
+    description: 'controls.inject chains run inside one settle: a batch writing a and an unrelated x sends one onChange (EVENT-013, EVENT-026) and reaches c; editing b re-injects only c; writing a again re-runs the whole chain; a value large enough to close the c → a feedback exceeds the budget and the form reports degraded diagnostics while it keeps working (EVENT-020, ERROR-080).',
     schema: chainSchema,
     initialValue: { a: 0, b: 1, c: 2, x: 0 },
     steps: [

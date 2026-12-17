@@ -59,7 +59,7 @@ export function* scenes() {
   }
   const box=gated(obj({x:{...str,default:'D'}}),'on');
   for(const on of [true,false]) for(const x of ['A',undefined,{}]) {
-    yield scene('reaction','write-'+on+JSON.stringify(x),obj({on:flag,box,send:{...flag,controls:{injectTo:v=>v?{'/box/x':'B'}:{}}}}),
+    yield scene('reaction','write-'+on+JSON.stringify(x),obj({on:flag,box,send:{...flag,controls:{inject:v=>v?{'/box/x':'B'}:{}}}}),
       {on,box:{x}},[set('/on',false),set('/send',true),set('/on',true)]);
   }
   for (const selector of ['on','g']) for(const v of ['A','B']) {
@@ -173,8 +173,8 @@ export function* witnesses() {
   for(const mode of ['s','off','o']) yield scene('twins',mode,twins,{mode,v:{a:'A'}},[set('/mode','off'),set('/mode','o')]);
   for(const first of [false,true]){
     const box=field(obj({x:str}));
-    const send={...flag,controls:{injectTo:v=>v?{'/on':true}:{}}};
-    const close={...str,default:'D',controls:{injectTo:v=>v?{'/on':false}:{}}};
+    const send={...flag,controls:{inject:v=>v?{'/on':true}:{}}};
+    const close={...str,default:'D',controls:{inject:v=>v?{'/on':false}:{}}};
     yield scene('middle',String(first),base(box,{send,close:field(close)}),{on:first,v:{x:'A'}},[set('/send',true)]);
   }
   for(const terminal of [false,true]){
@@ -186,8 +186,8 @@ export function* witnesses() {
 
 export function* boundaries() {
   const variant=(mode,v)=>({controls:{active:'./mode === "'+mode+'"'},properties:{v}});
-  const trigger={...flag,controls:{injectTo:on=>on?{'/mode':'temp'}:{}}};
-  const temporary={...str,default:'close',controls:{injectTo:x=>x==='close'?{'/mode':'off','/seen':true}:{}}};
+  const trigger={...flag,controls:{inject:on=>on?{'/mode':'temp'}:{}}};
+  const temporary={...str,default:'close',controls:{inject:x=>x==='close'?{'/mode':'off','/seen':true}:{}}};
   for(const original of [arr(obj({x:str})),obj({x:str})]){
     const schema={...obj({mode:str,trigger,seen:flag}),allOf:[variant('first',original),variant('temp',temporary)]};
     const value=original.items?[{x:'A'}]:{x:'A'};
@@ -372,7 +372,7 @@ export function* length() {
   }
   {
     const v=gated({...arr(str),default:['D']},'open');
-    const send={...flag,controls:{injectTo:on=>on?{'/v':['I','J']}:{}}};
+    const send={...flag,controls:{inject:on=>on?{'/v':['I','J']}:{}}};
     const schema=obj({open:flag,send,v});
     const sc=scene('length','source-writes/default-injection',schema,{open:true,send:false},
       [close,set('/send',true),open,reset('/v')]);

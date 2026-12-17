@@ -17,10 +17,10 @@ it.each(
 });
 
 it('stops after a handler returns the same rejected source as its own write', () => {
-  const injectTo = vi.fn(() => ({ '': 'x' }));
+  const inject = vi.fn(() => ({ '': 'x' }));
   const schema = {
     type: 'number',
-    controls: { injectTo },
+    controls: { inject },
   };
   const loaded = play(schema, 'x');
   expect(loaded.error).toBeUndefined();
@@ -37,7 +37,7 @@ it('stops after a handler returns the same rejected source as its own write', ()
     keptSource: 'x',
     isMisfit: true,
   });
-  expect(injectTo).toHaveBeenCalledTimes(1);
+  expect(inject).toHaveBeenCalledTimes(1);
 });
 
 it('retains an inactive property through its absent output and a detached write', () => {

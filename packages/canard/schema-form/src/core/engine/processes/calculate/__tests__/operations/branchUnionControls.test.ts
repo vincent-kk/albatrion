@@ -96,7 +96,7 @@ it('routes a handler write to a declared child under a scalar host', () => {
         trigger: {
           type: 'boolean',
           controls: {
-            injectTo: (value: unknown) =>
+            inject: (value: unknown) =>
               value ? { '/u/a': 'injected' } : undefined,
           },
         },

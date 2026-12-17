@@ -22,7 +22,7 @@ for (const origin of ['load', 'write', 'default', 'inject']) {
     const schema = { ...baseline, properties: {
       L: { ...ref, ...(origin === 'default' && { default: value }) },
       kick: { type: 'number', ...(origin === 'inject' && { controls: {
-        injectTo: (v) => v === 1 ? { '../L': value } : undefined,
+        inject: (v) => v === 1 ? { '../L': value } : undefined,
       } }) },
     } };
     const reports: any[] = [];
@@ -37,7 +37,7 @@ for (const origin of ['load', 'write', 'default', 'inject']) {
     const supply = supplyOnMount ? mount : () => origin === 'write' ? root.find('/L').setValue(value) : root.find('/kick').setValue(1);
     if (depth === 513) {
       const source = origin === 'default' ? { sourcePath: '/L', schemaPath: '#/properties/L/default' } :
-        origin === 'inject' ? { sourcePath: '/kick', schemaPath: '#/properties/kick/controls/injectTo' } : {};
+        origin === 'inject' ? { sourcePath: '/kick', schemaPath: '#/properties/kick/controls/inject' } : {};
       assert.throws(supply, { code });
       assert.deepEqual(reports.map(({ details }) => details), [{ path: expectedPath, ...source }]);
     } else supply();

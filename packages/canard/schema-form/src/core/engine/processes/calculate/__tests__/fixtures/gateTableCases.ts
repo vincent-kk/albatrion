@@ -148,7 +148,7 @@ export const gateTableCases: GateEntryHistoryCase[] = [
           type: 'boolean',
           controls: {
             derived: '!../kind',
-            injectTo: (value: unknown) => ({ '/kind': value }),
+            inject: (value: unknown) => ({ '/kind': value }),
           },
         },
       },

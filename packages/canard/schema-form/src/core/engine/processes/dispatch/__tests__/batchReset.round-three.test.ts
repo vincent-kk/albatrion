@@ -62,7 +62,7 @@ it('runs a virtual mark before a constituent reset when its other member is inac
         a: {
           type: 'string',
           controls: {
-            injectTo: (value) =>
+            inject: (value) =>
               value === 'marked' ? { '../c': 'reacted' } : {},
           },
         },

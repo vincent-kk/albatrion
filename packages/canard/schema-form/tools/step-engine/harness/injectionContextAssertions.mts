@@ -13,7 +13,7 @@ let root;
 const jsonSchema = {
   type: 'object',
   properties: {
-    first: { ...numeric, controls: { injectTo(value, context) {
+    first: { ...numeric, controls: { inject(value, context) {
       assert.deepEqual(Object.keys(context), [
         'dataPath', 'schemaPath', 'jsonSchema', 'parentValue', 'parentJSONSchema',
         'rootValue', 'rootJSONSchema', 'context',
@@ -31,7 +31,7 @@ const jsonSchema = {
       root.find('/second').setValue(91);
       return [['/receipt', 92]];
     } } },
-    second: { ...numeric, controls: { injectTo(value, context) {
+    second: { ...numeric, controls: { inject(value, context) {
       if (value !== 1) return null;
       assert.equal(context.parentValue.second, 1);
       assert.equal(context.context.nested.flag, true);
@@ -68,7 +68,7 @@ assert.equal(refused[0].path, '/quiet');
 const protectedRoot = buildFieldNodeTree({
   jsonSchema: {
     type: 'object', properties: {
-      start: { ...numeric, controls: { injectTo: () => [
+      start: { ...numeric, controls: { inject: () => [
         ['/rows/1', 6], ['/rows', [77, 99]], ['/box', { a: 9, b: 7, newExtra: 'ignored' }],
       ] } },
       rows: { type: 'array', items: numeric },
@@ -84,9 +84,9 @@ assert.deepEqual(protectedRoot.outputValue, { start: 1, rows: [10], box: { a: 3,
 const generated = buildFieldNodeTree({
   jsonSchema: {
     type: 'object', properties: {
-      start: { ...numeric, controls: { injectTo: () => [['/rows', [1]]] } },
+      start: { ...numeric, controls: { inject: () => [['/rows', [1]]] } },
       rows: { type: 'array', items: {
-        ...numeric, controls: { injectTo: (value) => value === 1 ? [['', 2]] : null },
+        ...numeric, controls: { inject: (value) => value === 1 ? [['', 2]] : null },
       } },
     },
   },

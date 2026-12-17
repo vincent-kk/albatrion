@@ -44,4 +44,4 @@
 
 ## 가상 그룹
 
-가상 그룹은 구성원을 보여 주고 편집합니다. Vincent는 “가상 그룹은 그루핑만 하도록 … 그룹에서 지우는 6개 허용. 이전 결정도 일부 뒤집음”이라고 정했습니다. MODEL 176과 186 및 그룹 기본값, 수식, 핸들러 설명에서 작성 오류 6개를 명시합니다. 그룹의 `default`, `derived`, `injectTo`, `inactiveValue`, `unsetOnInactive`와 `required`에 넣은 그룹 이름입니다. 튜플, 순서가 있는 쓰기, 지우기, 그룹 노드의 플래그를 유지합니다. 다른 필드에서 그룹 주소를 읽으면 없는 값입니다. 값을 바꾸는 선언은 구성원에게 둡니다. 참조, `virtualGroups.test.ts`, [소비자 안내](../../docs/agents/skills/schema-form-skill/knowledge/virtual-schema.md), 변경 기록을 함께 수정합니다.
+가상 그룹은 구성원을 보여 주고 편집합니다. Vincent는 “가상 그룹은 그루핑만 하도록 … 그룹에서 지우는 6개 허용. 이전 결정도 일부 뒤집음”이라고 정했습니다. MODEL 176과 186 및 그룹 기본값, 수식, 핸들러 설명에서 작성 오류 6개를 명시합니다. 그룹의 `default`, `derived`, `inject`, `inactiveValue`, `unsetOnInactive`와 `required`에 넣은 그룹 이름입니다. 튜플, 순서가 있는 쓰기, 지우기, 그룹 노드의 플래그를 유지합니다. 다른 필드에서 그룹 주소를 읽으면 없는 값입니다. 값을 바꾸는 선언은 구성원에게 둡니다. 참조, `virtualGroups.test.ts`, [소비자 안내](../../docs/agents/skills/schema-form-skill/knowledge/virtual-schema.md), 변경 기록을 함께 수정합니다.

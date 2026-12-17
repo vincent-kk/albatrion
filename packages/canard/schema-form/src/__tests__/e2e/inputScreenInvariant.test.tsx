@@ -60,7 +60,7 @@ it('refreshes an emitter overwritten by a formula with equal published endpoints
         type: 'string',
         controls: {
           derived: "../m === 'A' ? 'a' : 'a'",
-          injectTo: (value: unknown) => (value === 'A' ? { '../m': 'A' } : {}),
+          inject: (value: unknown) => (value === 'A' ? { '../m': 'A' } : {}),
         },
       },
     },

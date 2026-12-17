@@ -108,7 +108,7 @@ export const intermediateEffectEntries: readonly RequirementEntry[] = [
           s: {
             type: 'string',
             controls: {
-              injectTo: (value: unknown) => {
+              inject: (value: unknown) => {
                 log(value);
                 return value === 'go' ? { '../t': 'final' } : {};
               },
@@ -146,7 +146,7 @@ export const intermediateEffectEntries: readonly RequirementEntry[] = [
           flag: {
             type: 'boolean',
             controls: {
-              injectTo: (value: unknown) => ({ '../g': value === true }),
+              inject: (value: unknown) => ({ '../g': value === true }),
             },
           },
           g: { type: 'boolean' },

@@ -28,7 +28,7 @@ Use this guide as a conversion checklist, then consult the linked current contra
 | `computed.watch / &watch`       | `controls.watch (array of paths)`                |
 | `computed.pristine / &pristine` | `controls.resetInteraction`                      |
 | `computed.if / &if`             | `controls.active (on the branch)`                |
-| `injectTo`                      | `controls.injectTo`                              |
+| `injectTo`                      | `controls.inject`                                |
 | `terminal`                      | `options.terminal`                               |
 | `propertyKeys`                  | `options.propertyOrder`                          |
 | `options.omitTrailing`          | `options.omitTrailingEmpty`                      |
@@ -63,6 +63,7 @@ Use the [authoring groups](./schema-reference#authoring-groups) for library sett
 | `FormTypeTestObject`                     | `FieldInputTestObject`              |
 | `FormTypeRendererProps`                  | `FieldRendererProps`                |
 | `Hint`                                   | `FieldInputHint`                    |
+| `InjectToHandler`                        | `InjectHandler`                     |
 | `FormTypeInputProps.ChildNodeComponents` | `FieldInputProps.ChildFields`       |
 | `ChildNodeComponentProps`                | `ChildFieldProps`                   |
 | `useChildNodeComponentMap`               | `useChildFieldMap`                  |
@@ -99,7 +100,7 @@ Use [raw issue data](./validation#issues-messages) for validation results and [e
 - Match virtual inputs using the [current test hint](./schema-reference#input-resolution).
 - Supply a complete [validator object](./validation#validator-contract).
 - Use the string ErrorVisibility enum and its AfterEdit / AfterEditAndTouch policies. Check [error visibility](./validation#visibility) for the default policy, display conditions, and Form errorVisibility prop/handle behavior.
-- Use `parentJSONSchema` and `rootJSONSchema` in injectTo context.
+- Use `parentJSONSchema` and `rootJSONSchema` in the `controls.inject` handler context.
 - Read `origin` on the inferred onError callback record, using the [occurrence contract](./error-reference#occurrences).
 - Replace component cleanup writes with [inactive-value resolution](./api-reference#inactive-listeners); reacquire nodes after reset/reentry.
 

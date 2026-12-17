@@ -63,7 +63,7 @@ export function terminalWriteForm(
       trigger: {
         type: 'boolean',
         controls: {
-          injectTo: (value: unknown) =>
+          inject: (value: unknown) =>
             value === true
               ? [
                   ['/sibling', 5],

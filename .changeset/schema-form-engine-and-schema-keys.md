@@ -21,10 +21,12 @@ Move each key to its group:
 | `computed.watch`, `&watch` | `controls.watch` (an array of paths) |
 | `computed.pristine`, `&pristine` | `controls.resetInteraction` |
 | `computed.if`, `&if` | `controls.active` on the branch |
-| `injectTo` | `controls.injectTo` |
+| `injectTo` | `controls.inject` |
 | `terminal` | `options.terminal` |
 | `propertyKeys` | `options.propertyOrder` |
 | `virtual`, `type: 'virtual'` | `options.virtual: { <name>: { fields: [...] } }` |
+
+The handler type of `injectTo` is renamed with its key: import `InjectHandler` instead of `InjectToHandler`.
 
 `options.propertyOrder` orders only the keys of the submitted value. In 0.x `propertyKeys` also set the order in which the fields render; `options.propertyOrder` does not change the on-screen order.
 
