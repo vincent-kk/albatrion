@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { blueprint } from '../blueprint';
+import { blueprint } from '../compile';
 import type { BlueprintGate } from '../../../structures/blueprint';
 import type { BlueprintSchema } from '../../../structures/blueprint';
 

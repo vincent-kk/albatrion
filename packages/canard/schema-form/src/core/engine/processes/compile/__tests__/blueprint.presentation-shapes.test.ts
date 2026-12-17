@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { FormErrorCode } from '../../../../../errors';
-import { blueprint } from '../blueprint';
+import { blueprint } from '../compile';
 
 describe('shallow presentation value shapes', () => {
   it.each([

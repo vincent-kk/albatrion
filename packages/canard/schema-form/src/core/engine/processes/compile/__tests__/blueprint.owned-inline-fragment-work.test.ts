@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { blueprint } from '../blueprint';
+import { blueprint } from '../compile';
 
 /** Direct collector checks exclude validation and capability helpers on the same stack. */
 const work = vi.hoisted(() => ({ keywordChecks: 0 }));

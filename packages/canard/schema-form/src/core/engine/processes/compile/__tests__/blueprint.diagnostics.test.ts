@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { FormErrorCode, FormWarningCode } from '../../../../../errors';
-import { blueprint } from '../blueprint';
+import { blueprint } from '../compile';
 import {
   type BlueprintCacheEntry,
   type BlueprintDiagnostic,

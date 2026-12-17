@@ -7,7 +7,7 @@ import {
 } from '@/schema-form/constants/reservedSchemaKeys';
 
 import { FormErrorCode } from '../../../../../errors';
-import { blueprint } from '../blueprint';
+import { blueprint } from '../compile';
 
 it('rejects every constrained reserved key at its exact authored path', () => {
   for (const [group, keys] of Object.entries(RESERVED_SCHEMA_KEYS)) {

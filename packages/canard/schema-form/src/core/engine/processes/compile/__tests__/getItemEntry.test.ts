@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { blueprint } from '../blueprint';
+import { blueprint } from '../compile';
 import { getItemEntry } from './fixtures/getItemEntry';
 
 // filid:contract array-slots

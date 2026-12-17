@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { FormWarningCode } from '@/schema-form/errors';
 
-import { blueprint } from '../../blueprint';
+import { blueprint } from '../../compile';
 import type { BlueprintDiagnostic } from '../../../../structures/blueprint';
 import type { EffectiveSchemaMemo } from '../types/options';
 import type { BlueprintSchema } from '../../../../structures/blueprint';

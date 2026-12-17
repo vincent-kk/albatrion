@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 
 import { default as fixtures } from '../../__tests__/fixtures/ownedInlineMounts.json';
-import { blueprint } from '../../blueprint';
+import { blueprint } from '../../compile';
 import type { AnalysisContext } from '../../types/analysis';
 import type { BlueprintSchema } from '../../../../structures/blueprint';
 import { populateNodeChildren } from '../utils/children/populateNodeChildren';

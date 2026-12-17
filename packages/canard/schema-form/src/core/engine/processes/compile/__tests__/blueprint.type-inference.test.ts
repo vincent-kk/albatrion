@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { FormErrorCode } from '../../../../../errors';
-import { blueprint } from '../blueprint';
+import { blueprint } from '../compile';
 
 // filid:contract type-inference
 describe('blueprint untyped primitive branches', () => {

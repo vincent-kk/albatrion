@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest';
 
 import { FormWarningCode } from '../../../../../errors';
-import { blueprint } from '../blueprint';
+import { blueprint } from '../compile';
 
 /** Authored votes for switchable and always-branch objects. */
 const branchCapableForms = [

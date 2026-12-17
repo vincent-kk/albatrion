@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { FormWarningCode } from '../../../../../../errors';
-import { blueprint } from '../../blueprint';
+import { blueprint } from '../../compile';
 import type { BlueprintSchema } from '../../../../structures/blueprint';
 
 describe('round-2 schema-form 9: referenced branch warning equivalence', () => {

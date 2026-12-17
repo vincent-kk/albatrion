@@ -16,39 +16,30 @@ import {
   SCHEMA_TYPE_NULL,
   SCHEMA_TYPE_OBJECT,
 } from '@/schema-form/constants/jsonSchemaTypes';
-import { CONTROL_KEY } from '@/schema-form/core/engine/foundations/constants/controlKey';
 import {
   DECLARATION_CONTEXT_CONJUNCTION,
-  DECLARATION_CONTEXT_DECLARATION,
   DECLARATION_ROLE_DECLARATION,
   DECLARATION_SCOPE_FRAGMENT,
 } from '@/schema-form/core/engine/foundations/constants/declaration';
+import { EDGE_KIND_PREFIX } from '@/schema-form/core/engine/foundations/constants/edgeKind';
 import {
-  EDGE_KIND_ITEM,
-  EDGE_KIND_PREFIX,
-  EDGE_KIND_PROPERTY,
-} from '@/schema-form/core/engine/foundations/constants/edgeKind';
-import {
-  SCHEMA_KEYWORD_ADDITIONAL_ITEMS,
-  SCHEMA_KEYWORD_ITEMS,
-  SCHEMA_KEYWORD_PREFIX_ITEMS,
   SCHEMA_KEYWORD_PROPERTIES,
 } from '@/schema-form/core/engine/foundations/constants/schemaKeywords';
 
-import { FormErrorCode } from '../../../../../../../errors';
 import type {
   AnalysisContext,
   MutableNode,
   SchemaInput,
 } from '../../../types/analysis';
-import type { PropertyDeclaration } from '../../../../../structures/blueprint';
 import { readSchemaObject } from '../../../utils/analyze/readSchemaObject';
 import { descendGateHosts } from '../../../utils/children/descendGateHosts';
-import { throwBlueprintError } from '../../../utils/diagnostics/throwBlueprintError';
-import { appendGate } from '../gates/appendGate';
 import { appendChildEntries } from './appendChildEntries';
 import { assertAddressableName } from './assertAddressableName';
 import { populateVirtualNodes } from './populateVirtualNodes';
+import { collectItemInputs } from './utils/collectItemInputs';
+import type { ItemInputs } from './utils/collectItemInputs';
+import { collectPropertyInputs } from './utils/collectPropertyInputs';
+import { inheritReferencePriority } from './utils/inheritReferencePriority';
 
 /**
  * Bind object properties and array templates without allocating runtime nodes.
@@ -123,9 +114,8 @@ export const populateNodeChildren = (
     node.kind === SCHEMA_TYPE_OBJECT || unionKinds.includes(SCHEMA_TYPE_OBJECT);
   const bindItems = node.kind === SCHEMA_TYPE_ARRAY || unionKinds.includes(SCHEMA_TYPE_ARRAY);
   const properties = new Map<string, { path: string; inputs: SchemaInput[] }>();
-  const itemInputs: SchemaInput[] = [];
-  const tuples = new Map<number, SchemaInput[]>();
-  const tailInputs: { firstIndex: number; input: SchemaInput }[] = [];
+  const collected: ItemInputs = { items: [], tuples: new Map(), tails: [] };
+  const { items: itemInputs, tuples, tails: tailInputs } = collected;
   const fieldControls = node.declarations.flatMap((owner) =>
     mapArray(
       readSchemaObject(owner.schema).controls?.fields ?? [],
@@ -136,7 +126,6 @@ export const populateNodeChildren = (
     ),
   );
   for (const declaration of node.declarations) {
-    const priority = declaration[REFERENCE_SETTING_PRIORITY];
     const schema = readSchemaObject(declaration.schema);
     if (
       schema.type === SCHEMA_TYPE_NULL ||
@@ -156,149 +145,9 @@ export const populateNodeChildren = (
       bindProperties &&
       schema.properties &&
       typeof schema.properties === 'object'
-    ) {
-      const propertyEntries = Object.entries(schema.properties);
-      for (
-        let index = 0, count = propertyEntries.length;
-        index < count;
-        index++
-      ) {
-        const [name, child] = propertyEntries[index];
-
-        assertAddressableName(context, declaration.schemaPath, name);
-        const existing = properties.get(name);
-        const path = existing?.path ?? appendSegment(node.path, name);
-        const input: SchemaInput = {
-          ...base,
-          ...(declaration.scope === DECLARATION_SCOPE_FRAGMENT && {
-            isDeclaredInFragment: true,
-          }),
-          schema: child,
-          schemaPath: rebasePointer(
-            path,
-            node.path,
-            appendSegment(declaration.schemaPath, SCHEMA_KEYWORD_PROPERTIES),
-          ),
-          order: [...declaration.order, 0, index],
-          ...priority && inheritReferencePriority(priority, 0),
-        };
-        const gates = [...input.gates];
-        for (const { entry, gate } of fieldControls)
-          if (gate !== undefined && entry.targets.includes(name))
-            appendGate(gates, gate);
-        input.gates = gates;
-        const discriminatorIndex = input.gates.findIndex(
-          (gate) =>
-            gate.kind === CONTROL_KEY.discriminator &&
-            gate.hostEdges.length === 0 &&
-            gate.condition.propertyName === name,
-        );
-        const discriminator = input.gates[discriminatorIndex];
-        if (
-          discriminator?.kind === CONTROL_KEY.discriminator &&
-          discriminator.condition.canLift === false
-        )
-          continue;
-        const entry = existing ?? { path, inputs: [] };
-        if (!existing) properties.set(name, entry);
-        entry.inputs.push({
-          ...input,
-          gates: descendGateHosts(input.gates, EDGE_KIND_PROPERTY),
-        });
-        if (discriminatorIndex >= 0)
-          entry.inputs.push({
-            ...input,
-            gates: descendGateHosts(
-              input.gates.slice(0, discriminatorIndex),
-              EDGE_KIND_PROPERTY,
-            ),
-            context: DECLARATION_CONTEXT_DECLARATION,
-            isAdmissionOnly: true,
-          });
-      }
-    }
-    if (!bindItems) continue;
-    const tuple =
-      schema.prefixItems ?? (isArray(schema.items) ? schema.items : undefined);
-    if (schema.prefixItems !== undefined && !isArray(schema.prefixItems))
-      throwBlueprintError(
-        FormErrorCode.UnexpectedArraySchema,
-        declaration.schemaPath,
-        { prefixItems: schema.prefixItems },
-        context.options,
-      );
-
-    if (tuple) {
-      for (let index = 0, count = tuple.length; index < count; index++) {
-        if (!(index in tuple)) continue;
-        const child: SchemaInput['schema'] = tuple[index];
-
-        const input: SchemaInput = {
-          ...base,
-          schema: child,
-          schemaPath: appendSegment(
-            appendSegment(
-              declaration.schemaPath,
-              schema.prefixItems ? SCHEMA_KEYWORD_PREFIX_ITEMS : SCHEMA_KEYWORD_ITEMS,
-            ),
-            index,
-          ),
-          order: [...declaration.order, 0, index],
-          ...priority && inheritReferencePriority(priority, index),
-        };
-        input.gates = descendGateHosts(input.gates, EDGE_KIND_PREFIX);
-        const existing = tuples.get(index);
-        if (existing) existing.push(input);
-        else tuples.set(index, [input]);
-      }
-    }
-    if (
-      schema.items !== undefined &&
-      typeof schema.items !== 'boolean' &&
-      !isArray(schema.items)
-    ) {
-      if (schema.items === null || typeof schema.items !== 'object')
-        throwBlueprintError(
-          FormErrorCode.UnexpectedArraySchema,
-          declaration.schemaPath,
-          { items: schema.items },
-          context.options,
-        );
-      const input: SchemaInput = {
-        ...base,
-        schema: schema.items,
-        schemaPath: appendSegment(declaration.schemaPath, SCHEMA_KEYWORD_ITEMS),
-        order: [...declaration.order, 0, 0],
-        ...priority && inheritReferencePriority(priority, 0),
-      };
-      itemInputs.push({
-        ...input,
-        gates: descendGateHosts(input.gates, EDGE_KIND_ITEM),
-      });
-      tailInputs.push({ firstIndex: tuple?.length ?? 0, input });
-    }
-    const additionalItems =
-      isArray(schema.items) && schema.prefixItems === undefined
-        ? schema.additionalItems
-        : undefined;
-    if (
-      additionalItems !== null &&
-      typeof additionalItems === 'object' &&
-      !isArray(additionalItems)
-    ) {
-      const input: SchemaInput = {
-        ...base,
-        schema: additionalItems,
-        schemaPath: appendSegment(declaration.schemaPath, SCHEMA_KEYWORD_ADDITIONAL_ITEMS),
-        order: [...declaration.order, 0, schema.items.length],
-        ...priority && inheritReferencePriority(priority, schema.items.length),
-      };
-      itemInputs.push({
-        ...input,
-        gates: descendGateHosts(input.gates, EDGE_KIND_ITEM),
-      });
-      tailInputs.push({ firstIndex: schema.items.length, input });
-    }
+    )
+      collectPropertyInputs(context, node.path, declaration, schema.properties, base, fieldControls, properties);
+    if (bindItems) collectItemInputs(context, declaration, schema, base, collected);
   }
   for (const [index, inputs] of tuples)
     for (const { firstIndex, input } of tailInputs)
@@ -350,16 +199,3 @@ export const populateNodeChildren = (
   }
   if (bindProperties) populateVirtualNodes(context, node);
 };
-
-/**
- * Extend the setting rank without letting unrelated sibling indices rank a property.
- * @param declaration - Owner of the child's authored setting.
- * @param index - Zero for a named property, otherwise the tuple or item rank index.
- * @returns An optional setting priority for the child input.
- */
-function inheritReferencePriority(
-  referencePriority: NonNullable<PropertyDeclaration[typeof REFERENCE_SETTING_PRIORITY]>,
-  index: number,
-): Pick<SchemaInput, 'referencePriority'> {
-  return { referencePriority: { ...referencePriority, rank: [...referencePriority.rank, 0, index] } };
-}

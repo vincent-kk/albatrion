@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest';
 
 import { FormErrorCode } from '../../../../../../errors';
-import { blueprint } from '../../blueprint';
+import { blueprint } from '../../compile';
 
 /**
  * An object whose virtual group declares a `default` for its two members.

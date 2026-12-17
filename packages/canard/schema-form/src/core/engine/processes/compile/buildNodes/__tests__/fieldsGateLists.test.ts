@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 
-import { blueprint } from '../../blueprint';
+import { blueprint } from '../../compile';
 import { describeGate } from '../utils/gates/describeGate';
 
 it('keeps recursive fields gate lists linear in the depth of the target', () => {

@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest';
 
-import { blueprint } from '../../blueprint';
+import { blueprint } from '../../compile';
 
 /** Real child construction is observed at its existing recursive boundary. */
 const work = vi.hoisted(() => ({ inputs: 0, keys: [] as string[] }));

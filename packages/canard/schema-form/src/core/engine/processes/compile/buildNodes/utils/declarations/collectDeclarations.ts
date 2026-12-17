@@ -53,6 +53,7 @@ import { readDiscriminatorBranches } from './readDiscriminatorBranches';
 import { validateControlGroups } from './validateControlGroups';
 import { validatePresentation } from './validatePresentation';
 import { validateSchemaOptions } from './validateSchemaOptions';
+import { collectReferenceGates } from './utils/collectReferenceGates';
 
 /** Annotates the lazily created `declarationOwners`; an argument-less `new Map()` would be `Map<any, any>`. */
 type DeclarationOwners = Map<number, number>;
@@ -124,38 +125,10 @@ export const collectDeclarations = (
       }),
     );
   }
-  let referenceTarget: ReturnType<typeof resolveReference> | undefined;
-  if (typeof schema.$ref === 'string') {
-    let references: Set<string> | undefined;
-    let reference = schema.$ref;
-    let location = input.schemaPath;
-    while (true) {
-      const target = resolveReference(context, reference, location);
-      referenceTarget ??= target;
-      if (
-        target.schemaPath === input.schemaPath ||
-        visiting.includes(target.schemaPath) ||
-        references?.has(target.schemaPath)
-      )
-        break;
-      const targetSchema = readSchemaObject(target.schema);
-      if (targetSchema.controls?.active !== undefined)
-        gates.push(
-          createBlueprintGate({
-            kind: CONTROL_KEY.active,
-            schemaPath: appendSegment(
-              appendSegment(target.schemaPath, SCHEMA_GROUP.controls),
-              CONTROL_KEY.active,
-            ),
-            condition: targetSchema.controls.active,
-          }),
-        );
-      if (typeof targetSchema.$ref !== 'string') break;
-      (references ??= new Set()).add(target.schemaPath);
-      reference = targetSchema.$ref;
-      location = target.schemaPath;
-    }
-  }
+  const referenceTarget =
+    typeof schema.$ref === 'string'
+      ? collectReferenceGates(context, input, schema.$ref, visiting, gates)
+      : undefined;
   const priority =
     input.referencePriority ??
     (referenceTarget && Object.getOwnPropertyNames(schema).length > 1

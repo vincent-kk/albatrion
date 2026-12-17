@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 
-import { blueprint } from '../blueprint';
+import { blueprint } from '../compile';
 
 /** Count only the child producer's segment escaping, outside unrelated pointer work. */
 const work = vi.hoisted(() => ({ names: [] as string[] }));

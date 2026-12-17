@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { FormErrorCode, FormWarningCode } from '../../../../../errors';
-import { blueprint } from '../blueprint';
+import { blueprint } from '../compile';
 
 describe('discriminator consequences', () => {
   it('C2 ignores a discriminator without a union and retains branchless capabilities', () => {

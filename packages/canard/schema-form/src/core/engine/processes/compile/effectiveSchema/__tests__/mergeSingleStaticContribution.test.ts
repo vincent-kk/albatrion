@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
 
 import { ownedSchemaValues } from '../../../../foundations/utils/cache/valueMemos';
-import { blueprint } from '../../blueprint';
+import { blueprint } from '../../compile';
 import * as hints from '../utils/apply/applyControlHints';
 import * as guards from '../utils/finalize/isObjectRecord';
 import { mergeSingleStaticContribution } from '../utils/merge/mergeSingleStaticContribution';

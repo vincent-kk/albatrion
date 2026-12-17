@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { isArray } from '@winglet/common-utils/filter';
 
 import { FormErrorCode } from '../../../../../errors';
-import { blueprint } from '../blueprint';
+import { blueprint } from '../compile';
 
 // filid:contract type-syntax
 describe('blueprint explicit type syntax', () => {

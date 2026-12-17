@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest';
 
-import { blueprint } from '../../blueprint';
+import { blueprint } from '../../compile';
 
 /** The existing collection boundary identifies invocation-owned input arrays. */
 const work = vi.hoisted(() => ({

@@ -4,7 +4,7 @@ import { isArray } from '@winglet/common-utils/filter';
 
 // @ts-expect-error The original JavaScript corpus has no TypeScript declaration.
 import { corpus } from '../../../__tests__/fixtures/generatorSchemaCorpus.mjs';
-import { blueprint } from '../blueprint';
+import { blueprint } from '../compile';
 import type { BlueprintSchema } from '../../../structures/blueprint';
 
 /** Every E1–E42 schema that constructs; the erroring cells (E10, E14, E15, E23, E28) have no nodes. */

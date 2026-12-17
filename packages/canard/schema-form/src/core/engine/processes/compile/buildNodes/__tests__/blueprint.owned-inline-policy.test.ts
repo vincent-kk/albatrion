@@ -14,7 +14,7 @@ import { ValidationMode } from '@/schema-form/core/engine/foundations/types/stat
 import { collectOwnedInlineRecords } from '../../__tests__/fixtures/collectOwnedInlineRecords';
 import { createEffectiveFieldNode } from '../../__tests__/fixtures/createEffectiveFieldNode';
 import { getItemEntry } from '../../__tests__/fixtures/getItemEntry';
-import { blueprint } from '../../blueprint';
+import { blueprint } from '../../compile';
 import {
   mergeEffectiveSchema,
   mergeSchemaContributions,

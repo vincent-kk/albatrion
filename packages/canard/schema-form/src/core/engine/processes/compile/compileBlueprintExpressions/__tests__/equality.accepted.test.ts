@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { blueprint } from '../../blueprint';
+import { blueprint } from '../../compile';
 import { createDynamicFunction } from '../createDynamicFunction';
 import * as compiler from '../createDynamicFunction';
 import { getPathManager } from '../getPathManager';

@@ -4,7 +4,7 @@ import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSO
 import { isRenderTerminal } from '@/schema-form/helpers/schemaIdentity';
 
 import { FormErrorCode } from '../../../../../../errors';
-import { blueprint } from '../../blueprint';
+import { blueprint } from '../../compile';
 import type { BlueprintSchema } from '../../../../structures/blueprint';
 import { mergeEffectiveSchema } from '../utils/merge/mergeEffectiveSchema';
 import { selectEffectiveDeclarations } from '../utils/merge/selectEffectiveDeclarations';

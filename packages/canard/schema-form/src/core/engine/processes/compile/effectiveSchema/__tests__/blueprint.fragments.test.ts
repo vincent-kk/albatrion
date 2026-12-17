@@ -6,7 +6,7 @@ import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSO
 import { isRenderTerminal } from '@/schema-form/helpers/schemaIdentity';
 
 import { FormErrorCode } from '../../../../../../errors';
-import { blueprint } from '../../blueprint';
+import { blueprint } from '../../compile';
 import { mergeEffectiveSchema } from '../utils/merge/mergeEffectiveSchema';
 
 // filid:contract fragment-declarations

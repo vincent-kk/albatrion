@@ -1,6 +1,6 @@
 import { captureBlueprintObservables } from '@/schema-form/core/__tests__/fixtures/captureBlueprintObservables';
 
-import { blueprint } from '../../blueprint';
+import { blueprint } from '../../compile';
 import { mergeEffectiveSchema } from '../../effectiveSchema';
 import type { BlueprintDiagnostic } from '../../../../structures/blueprint';
 import type { BlueprintSchema } from '../../../../structures/blueprint';

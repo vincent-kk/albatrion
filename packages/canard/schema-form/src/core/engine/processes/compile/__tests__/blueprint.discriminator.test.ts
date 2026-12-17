@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { FormErrorCode, FormWarningCode } from '../../../../../errors';
-import { blueprint } from '../blueprint';
+import { blueprint } from '../compile';
 
 // filid:contract discriminator
 describe('blueprint explicit discriminators', () => {

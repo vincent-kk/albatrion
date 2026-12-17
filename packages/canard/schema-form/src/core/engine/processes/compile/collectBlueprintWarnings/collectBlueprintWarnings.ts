@@ -11,16 +11,8 @@ import {
   NODE_TYPE_VIRTUAL,
 } from '@/schema-form/constants/fieldNodeTypes';
 import { FORM_ERROR_LEVEL_WARNING } from '@/schema-form/constants/formError';
-import {
-  SCHEMA_TYPE_ARRAY,
-  SCHEMA_TYPE_INTEGER,
-  SCHEMA_TYPE_NULL,
-  SCHEMA_TYPE_OBJECT,
-} from '@/schema-form/constants/jsonSchemaTypes';
+import { SCHEMA_TYPE_NULL, SCHEMA_TYPE_OBJECT } from '@/schema-form/constants/jsonSchemaTypes';
 import { EMPTY_STRING } from '@/schema-form/constants/textDelimiters';
-import {
-  DISCRIMINATOR_UNREACHABLE_KIND,
-} from '@/schema-form/core/engine/foundations/constants/declarationEvidence';
 import { CONTROL_KEY } from '@/schema-form/core/engine/foundations/constants/controlKey';
 import { SCHEMA_GROUP } from '@/schema-form/core/engine/foundations/constants/schemaGroup';
 import {
@@ -42,6 +34,7 @@ import type {
   BlueprintOptions,
 } from '../../../structures/blueprint';
 import { readSchemaObject } from '../utils/analyze/readSchemaObject';
+import { collectDiscriminatorTagWarnings } from './utils/collectDiscriminatorTagWarnings';
 import { collectInactiveValueWarnings } from './utils/collectInactiveValueWarnings';
 import { collectInlineTerminalWarnings } from './utils/collectInlineTerminalWarnings';
 import { getWarningBranchFragmentIds } from './utils/getWarningBranchFragmentIds';
@@ -175,67 +168,7 @@ export const collectBlueprintWarnings = (
           warning(FormWarningCode.NullBranchIgnoredForForm);
       }
       if (node.strategyCapability.kind === NODE_STRATEGY_TERMINAL) continue;
-      for (const gate of declaration.gates) {
-        if (gate.kind !== CONTROL_KEY.discriminator) continue;
-        const descriptor = gate.condition;
-        if (descriptor.isKindUnreachable || descriptor.values.length === 0) {
-          emit({
-            code: FormWarningCode.DiscriminatorBranchUnreachable,
-            level: FORM_ERROR_LEVEL_WARNING,
-            schemaPath: gate.schemaPath,
-            details: {
-              propertyName: descriptor.propertyName,
-              reason: descriptor.isKindUnreachable
-                ? DISCRIMINATOR_UNREACHABLE_KIND
-                : 'empty',
-            },
-          });
-          continue;
-        }
-        const tag = node.childEntries.find(
-          (entry) => entry.name === descriptor.propertyName,
-        )?.node;
-        if (!tag) continue;
-        const allowed: readonly unknown[] = isArray(tag.schemaType)
-          ? tag.schemaType
-          : [tag.schemaType];
-        let hasInvalidDiscriminatorTag = false;
-
-        const discriminatorValues = descriptor.values;
-        for (
-          let index = 0, count = discriminatorValues.length;
-          index < count;
-          index++
-        ) {
-          const value = discriminatorValues[index];
-
-          if (
-            value === null
-              ? !tag.isNullable
-              : !allowed.includes(
-                  isArray(value)
-                    ? SCHEMA_TYPE_ARRAY
-                    : typeof value === 'number' &&
-                        Number.isInteger(value) &&
-                        allowed.includes(SCHEMA_TYPE_INTEGER)
-                      ? SCHEMA_TYPE_INTEGER
-                      : typeof value,
-                )
-          ) {
-            hasInvalidDiscriminatorTag = true;
-            break;
-          }
-        }
-
-        if (hasInvalidDiscriminatorTag) {
-          emit({
-            code: FormWarningCode.DiscriminatorBranchUnreachable,
-            level: FORM_ERROR_LEVEL_WARNING,
-            schemaPath: gate.schemaPath,
-            details: { propertyName: descriptor.propertyName, reason: DISCRIMINATOR_UNREACHABLE_KIND },
-          });
-        }
-      }
+      collectDiscriminatorTagWarnings(node, declaration, emit);
     }
   }
 };

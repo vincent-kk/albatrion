@@ -2,7 +2,7 @@ import { readRetiredObservation } from '@/schema-form/core/__tests__/fixtures/re
 
 import { expect, it } from 'vitest';
 
-import { blueprint } from '../blueprint';
+import { blueprint } from '../compile';
 import { getFeatureNodeIndex } from '../../../structures/blueprint';
 
 it('applies the same fragment, fields and virtual bindings to split and opaque children', () => {

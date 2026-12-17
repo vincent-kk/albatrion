@@ -5,7 +5,7 @@ import { captureBlueprintObservables } from '@/schema-form/core/__tests__/fixtur
 
 import { expectOpenOptionsCapture } from '../../../../__tests__/fixtures/expectOpenOptionsCapture';
 import { expectRecursiveBlueprint } from '../../__tests__/fixtures/expectRecursiveBlueprint';
-import { blueprint } from '../../blueprint';
+import { blueprint } from '../../compile';
 import type { BlueprintDiagnostic } from '../../../../structures/blueprint';
 import type { BlueprintGate } from '../../../../structures/blueprint';
 import type { BlueprintSchema } from '../../../../structures/blueprint';

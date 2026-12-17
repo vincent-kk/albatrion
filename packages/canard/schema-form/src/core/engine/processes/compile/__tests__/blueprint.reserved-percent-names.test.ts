@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { FormErrorCode } from '../../../../../errors';
-import { blueprint } from '../blueprint';
+import { blueprint } from '../compile';
 
 // filid:contract blueprint-property-addresses
 describe('property names equal to a reserved percent spelling', () => {

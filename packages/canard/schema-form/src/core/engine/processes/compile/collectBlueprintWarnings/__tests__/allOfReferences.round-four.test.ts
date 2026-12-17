@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 
 import { FormWarningCode } from '@/schema-form/errors';
 
-import { blueprint } from '../../blueprint';
+import { blueprint } from '../../compile';
 
 it.each(['not', 'contains', 'dependentRequired', 'unevaluatedProperties'])(
   'allOf reference and inline %s emit equivalent warnings',

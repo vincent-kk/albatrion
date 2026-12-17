@@ -2,7 +2,7 @@ import { expect, it, vi } from 'vitest';
 
 import { FormWarningCode } from '@/schema-form/errors';
 
-import { blueprint } from '../blueprint';
+import { blueprint } from '../compile';
 
 it('keeps the condition of a same-address narrowing out of the opaque subtree warning', () => {
   const schema = {

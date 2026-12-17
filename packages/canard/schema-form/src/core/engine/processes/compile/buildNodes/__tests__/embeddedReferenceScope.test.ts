@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 
 import { FormErrorCode } from '@/schema-form/errors';
 
-import { blueprint } from '../../blueprint';
+import { blueprint } from '../../compile';
 import { createReferenceResolver } from '../utils/references/createReferenceResolver';
 
 /** Constraint found if the holder falls back to the document root. */

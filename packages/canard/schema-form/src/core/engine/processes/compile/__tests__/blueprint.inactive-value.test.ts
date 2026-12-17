@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest';
 
 import { FormWarningCode } from '../../../../../errors';
-import { blueprint } from '../blueprint';
+import { blueprint } from '../compile';
 import { EXPRESSION_CONTROL_KEYS } from '../utils/expressions/expressionControlKeys';
 
 it.each(['retained', false, 0, null, { retained: true }])(

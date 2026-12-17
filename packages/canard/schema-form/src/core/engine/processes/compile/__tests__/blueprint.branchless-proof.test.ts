@@ -2,7 +2,7 @@ import { readRetiredObservation } from '@/schema-form/core/__tests__/fixtures/re
 
 import { describe, expect, it } from 'vitest';
 
-import { blueprint } from '../blueprint';
+import { blueprint } from '../compile';
 import { getFeatureNodeIndex } from '../../../structures/blueprint';
 
 // filid:contract branchless-proof branchless-features

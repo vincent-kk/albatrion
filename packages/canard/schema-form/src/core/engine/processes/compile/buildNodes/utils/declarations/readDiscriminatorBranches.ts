@@ -1,6 +1,5 @@
 import { isArray } from '@winglet/common-utils/filter';
 import { hasOwnProperty } from '@winglet/common-utils/lib';
-import { equals } from '@winglet/common-utils/object';
 
 import type { Optional } from '@aileron/declare';
 
@@ -12,12 +11,7 @@ import {
   EMPTY_INTERSECTION,
   intersectEnum,
 } from '@/schema-form/helpers/schemaIntersection';
-import {
-  SCHEMA_TYPE_ARRAY,
-  SCHEMA_TYPE_INTEGER,
-  SCHEMA_TYPE_NULL,
-  SCHEMA_TYPE_OBJECT,
-} from '@/schema-form/constants/jsonSchemaTypes';
+import { SCHEMA_TYPE_NULL } from '@/schema-form/constants/jsonSchemaTypes';
 import {
   DISCRIMINATOR_UNREACHABLE_KIND,
 } from '@/schema-form/core/engine/foundations/constants/declarationEvidence';
@@ -45,6 +39,8 @@ import { readSchemaObject } from '../../../utils/analyze/readSchemaObject';
 import { throwBlueprintError } from '../../../utils/diagnostics/throwBlueprintError';
 import { inferAllowedTypes } from '../nodeTypes/inferAllowedTypes';
 import { collectStaticSchemas } from '../references/collectStaticSchemas';
+import { hasSharedTag } from './utils/hasSharedTag';
+import { isTagOfTypes } from './utils/isTagOfTypes';
 
 /** Union keywords whose branches are checked for a shared discriminator. */
 const UNION_KEYWORDS: readonly ('oneOf' | 'anyOf')[] = [SCHEMA_KEYWORD_ONE_OF, SCHEMA_KEYWORD_ANY_OF];
@@ -215,36 +211,7 @@ export const readDiscriminatorBranches = (
           { propertyName, reason: DISCRIMINATOR_UNREACHABLE_KIND },
           context.options,
         );
-      let hasOverlappingTag = false;
-      for (
-        let position = 0, limit = values.length;
-        position < limit;
-        position++
-      ) {
-        if (!(position in values)) {
-          continue;
-        }
-
-        const value = values[position];
-        let matchesPreviousTag = false;
-        for (
-          let index = 0, count = previousValues.length;
-          index < count;
-          index++
-        ) {
-          const previous = previousValues[index];
-
-          if (equals(previous, value)) {
-            matchesPreviousTag = true;
-            break;
-          }
-        }
-        if (matchesPreviousTag) {
-          hasOverlappingTag = true;
-          break;
-        }
-      }
-      if (keyword === SCHEMA_KEYWORD_ONE_OF && hasOverlappingTag) {
+      if (keyword === SCHEMA_KEYWORD_ONE_OF && hasSharedTag(previousValues, values)) {
         return throwBlueprintError(
           FormErrorCode.DiscriminatorMismatch,
           branchPath,
@@ -265,20 +232,7 @@ export const readDiscriminatorBranches = (
                 ((mask !== undefined &&
                   (mask & (hostTagMask ??= foldAllowedTypes(hostTagTypes))) ===
                     BIT_MASK_NONE) ||
-                  !values.some((value) =>
-                    value === null
-                      ? hostTagTypes.includes(SCHEMA_TYPE_NULL)
-                      : hostTagTypes.some((type) =>
-                          type === SCHEMA_TYPE_INTEGER
-                            ? typeof value === 'number' &&
-                              Number.isInteger(value)
-                            : type === SCHEMA_TYPE_ARRAY
-                              ? isArray(value)
-                              : type === SCHEMA_TYPE_OBJECT
-                                ? typeof value === 'object' && !isArray(value)
-                                : typeof value === type,
-                        ),
-                  ))
+                  !values.some((value) => isTagOfTypes(value, hostTagTypes)))
               ? { canLift: false, isKindUnreachable: true }
               : {}),
         }),

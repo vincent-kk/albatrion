@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 
-import { blueprint } from '../blueprint';
+import { blueprint } from '../compile';
 
 it('accepts recursion through a gated oneOf branch', () => {
   expect(() =>

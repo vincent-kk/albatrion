@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { FormErrorCode } from '../../../../../errors';
-import { blueprint } from '../blueprint';
+import { blueprint } from '../compile';
 
 describe('open-options authoring', () => {
   it('accepts custom keys at node and fragment positions without diagnostics', () => {

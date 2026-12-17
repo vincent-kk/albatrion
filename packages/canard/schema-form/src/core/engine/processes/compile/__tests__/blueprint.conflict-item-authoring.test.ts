@@ -3,7 +3,7 @@ import { expect, it } from 'vitest';
 import { FormErrorCode } from '@/schema-form/errors';
 
 import { compileSchema } from '../../../__tests__/step-reference/compileSchema';
-import { blueprint } from '../blueprint';
+import { blueprint } from '../compile';
 
 it('rejects the same ungated type conflict at a named field and an array position', () => {
   for (const { schema, schemaPath } of [

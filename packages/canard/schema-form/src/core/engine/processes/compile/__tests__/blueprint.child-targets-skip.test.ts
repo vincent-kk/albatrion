@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
 
 import { FormErrorCode } from '../../../../../errors';
-import { blueprint } from '../blueprint';
+import { blueprint } from '../compile';
 import * as childTargets from '../validateChildTargets';
 
 afterEach(() => vi.restoreAllMocks());

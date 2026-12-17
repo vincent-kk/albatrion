@@ -3,7 +3,7 @@ import { readRetiredObservation } from '@/schema-form/core/__tests__/fixtures/re
 import { describe, expect, it, vi } from 'vitest';
 
 import { FormErrorCode } from '../../../../../../errors';
-import { blueprint } from '../../blueprint';
+import { blueprint } from '../../compile';
 
 // filid:contract expressions
 describe('blueprint expression compilation', () => {

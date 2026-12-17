@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 // @ts-expect-error The original JavaScript corpus has no TypeScript declaration.
 import { corpus } from '../../../__tests__/fixtures/generatorSchemaCorpus.mjs';
-import { blueprint } from '../blueprint';
+import { blueprint } from '../compile';
 
 // filid:contract corpus
 describe('original 14-schema generator corpus', () => {

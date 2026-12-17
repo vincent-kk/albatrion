@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 
 import { FormErrorCode } from '../../../../../../errors';
-import { blueprint } from '../../blueprint';
+import { blueprint } from '../../compile';
 import type { BlueprintSchema } from '../../../../structures/blueprint';
 
 /** Admission is independent of the overlay that contributes an option or title. */

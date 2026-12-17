@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 
 import { FormErrorCode } from '@/schema-form/errors';
 
-import { blueprint } from '../../blueprint';
+import { blueprint } from '../../compile';
 
 /** URI reused by the selected branch's copy and the registered resource. */
 const identifier = 'other.json';

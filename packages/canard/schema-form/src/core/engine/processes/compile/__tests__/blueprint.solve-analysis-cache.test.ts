@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 
-import { blueprint } from '../blueprint';
+import { blueprint } from '../compile';
 import type { BlueprintCacheEntry } from '../../../structures/blueprint';
 
 it('caches one analysis with declared union children', () => {

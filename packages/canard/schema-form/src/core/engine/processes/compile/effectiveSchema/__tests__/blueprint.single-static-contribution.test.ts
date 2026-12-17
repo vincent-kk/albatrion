@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { blueprint } from '../../blueprint';
+import { blueprint } from '../../compile';
 import type { BlueprintSchema } from '../../../../structures/blueprint';
 import * as constraints from '../utils/apply/applyConstraintKeywords';
 import { mergeEffectiveSchema } from '../utils/merge/mergeEffectiveSchema';

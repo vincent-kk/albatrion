@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
 
 import { default as fixtures } from '../../__tests__/fixtures/ownedInlineMounts.json';
-import { blueprint } from '../../blueprint';
+import { blueprint } from '../../compile';
 import type { PropertyDeclaration } from '../../../../structures/blueprint';
 import type { BlueprintSchema } from '../../../../structures/blueprint';
 

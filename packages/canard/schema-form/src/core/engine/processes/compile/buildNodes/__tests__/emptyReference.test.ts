@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 
 import { FormErrorCode } from '@/schema-form/errors';
 
-import { blueprint } from '../../blueprint';
+import { blueprint } from '../../compile';
 
 it('refuses an empty reference inside an embedded resource', () => {
   const schema = {

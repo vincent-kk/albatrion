@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 
 import { FormErrorCode } from '@/schema-form/errors';
 
-import { blueprint } from '../../blueprint';
+import { blueprint } from '../../compile';
 
 /** Root target used when the extension cannot switch the identifier key. */
 const rootTarget = { type: 'string', pattern: '^root$' };
