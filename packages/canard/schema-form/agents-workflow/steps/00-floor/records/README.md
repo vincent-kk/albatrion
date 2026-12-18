@@ -7,7 +7,7 @@
 | [FAILURE-TRIAGE.md](FAILURE-TRIAGE.md) · [failure-triage.tsv](failure-triage.tsv) | 이 단계가 맡은 실패 382행을 닫는 방법입니다. |
 | [WORK-ITEM-COVERAGE.md](WORK-ITEM-COVERAGE.md) | 01~05 단계가 기능을 열기 전에 채울 테스트의 빈틈입니다. |
 | [H2b-SPEED-BUILD.md](H2b-SPEED-BUILD.md) · [speed-summaries/](speed-summaries/) | 이후 측정과 비교할 속도 기준선입니다. |
-| [H6-JUDGE.md](H6-JUDGE.md) · [H7-MODEL-REVIEW.md](H7-MODEL-REVIEW.md) | 미룬 참조 인터프리터 수리와 모델에서 찾은 빈틈입니다. |
+| [H6-JUDGE.md](H6-JUDGE.md) · [H7-MODEL-REVIEW.md](H7-MODEL-REVIEW.md) | 만들어 두고 반영하지 않은 참조 인터프리터 수리의 근거와 모델에서 찾은 빈틈입니다. |
 | [DEFECTS-REPORT.md](DEFECTS-REPORT.md) | 검수가 남은 `derived: undefined` 규칙의 근거입니다. |
 | [removed.tsv](removed.tsv) · [changed-in-place.tsv](changed-in-place.tsv) | 지운 테스트의 표본 확인에 씁니다. |
 | [VALUE-CONVERSION-DIFFERENCE.md](VALUE-CONVERSION-DIFFERENCE.md) · [BLUEPRINT-INPUT-DIFFERENCES.md](BLUEPRINT-INPUT-DIFFERENCES.md) | 어느 동작이 맞는지 정하지 않은 차이입니다. |

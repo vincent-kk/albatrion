@@ -26,8 +26,8 @@ Outputs go under ignored `out/`.
 
 The tools' engine sources are retained for historical content verification.
 Historical bundle comparisons require a separate historical schema-form host
-through `STEP_ENGINE_BASELINE_PACKAGE_ROOT`. The [source baseline instructions](baselines/README.md)
-show how to materialize before-arrays, G0 and BR9 into `out/baselines/` and build
-their bundles. The compiled package and native scene judgments use the engine in
+through `STEP_ENGINE_BASELINE_PACKAGE_ROOT`. [`baselines/build.mjs`](baselines/build.mjs) builds
+the before-arrays, G0 and BR9 bundles from sources materialized under
+`out/baselines/`. The compiled package and native scene judgments use the engine in
 `src/`. The [step input index](KEPT-FOR-STEPS.tsv) locates the research tools
 named by the workflow.
