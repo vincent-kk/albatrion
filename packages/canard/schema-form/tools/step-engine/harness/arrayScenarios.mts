@@ -1,4 +1,4 @@
-// Payment 2, unit AH item 4: array verb scenarios for core-m1/fixtures/counters/counts.mts (merged into its `scenarios` map).
+// Array verb scenarios for tools/benchmarks/call-counts/counts.mts.
 // Name: `arr-<verb>-m<m>-s<F0>`; the size argument is n, the item count. Schema: `rows`, an array of objects with m
 // number fields, and with F0 = 1000 an unrelated sibling object `side` of 1,000 number fields. One verb per run.
 const items = (m: number) => ({ type: 'object', properties: Object.fromEntries(Array.from({ length: m }, (_, j) => [`p${j}`, { type: 'number' }])) });

@@ -16,7 +16,7 @@ records=${records:A}
 mkdir -p "$output"
 cd "$STEP_PACKAGE_ROOT"
 for scenario in commit leaf-write object-write context-change subtree-reset load-defaults; do
-  node --import tsx "$D/core-m1/fixtures/counters/counts.mts" \
-    "$scenario" 64,256,1024 "$output/$scenario.json" source > "$output/$scenario.log" 2>&1
+  node --import tsx "$STEP_PACKAGE_ROOT/tools/benchmarks/call-counts/counts.mts" \
+    "$scenario" 64,256,1024 "$output/$scenario.json" > "$output/$scenario.log" 2>&1
 done
 python3 "$D/harness/compareFieldVisitorCounts.py" "$output" "$records" "$label"
