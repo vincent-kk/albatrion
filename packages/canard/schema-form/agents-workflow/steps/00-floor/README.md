@@ -89,7 +89,6 @@
 
 ### 7. 걷어낼 것
 
-- `tools/step-engine/`의 나머지는 Goal의 네 가지에 쓰이는 파일만 남깁니다. 판정 명령과 측정 명령에서 닿는 파일을 대조한 뒤 `core-m1`, `harness`, `research`의 닿지 않는 파일을 지웁니다.
 - 지운 점화식v1 내부 테스트 702개(`records/removed.tsv`)는 표본을 뽑아 공개 동작 검사가 옮겨졌는지 확인합니다. 빠진 공개 동작이 나오면 되살릴 범위를 Vincent에게 묻습니다.
 - 적용 때의 결함 수리 가운데 제품 동작을 바꾼 `readControlFacets.ts`의 `derived: undefined` 규칙을 검수합니다. 근거는 [결함 수리 보고](records/DEFECTS-REPORT.md)의 B 항목입니다.
 - 이전 작업 기록과 단위 보고서의 숫자 가운데 근거 원본이 지워진 838건은 판단에 쓰지 않습니다. 필요한 숫자는 그때 다시 잽니다.

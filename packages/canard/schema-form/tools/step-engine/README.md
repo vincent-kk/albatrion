@@ -24,10 +24,14 @@ The scene judge defaults to the [frozen oracle and G0 scene records](fixtures/fi
 `GATES_BASELINE_RUN` and `GATES_ROUTE_BASELINE` accept explicit input paths.
 Outputs go under ignored `out/`.
 
-The tools' engine sources are retained for historical content verification.
-Historical bundle comparisons require a separate historical schema-form host
-through `STEP_ENGINE_BASELINE_PACKAGE_ROOT`. [`baselines/build.mjs`](baselines/build.mjs) builds
-the before-arrays, G0 and BR9 bundles from sources materialized under
-`out/baselines/`. The compiled package and native scene judgments use the engine in
-`src/`. The [step input index](KEPT-FOR-STEPS.tsv) locates the research tools
-named by the workflow.
+Retired-instruction comparisons use the BR9 source tree selected by
+`STEP_ENGINE_BR9` and a separate historical schema-form host selected by
+`STEP_ENGINE_BASELINE_PACKAGE_ROOT`.
+
+`zsh tools/step-engine/harness/fieldVisitorCounts.sh <output-directory> <records-directory> <label>`
+counts calls in the current source engine and checks for new functions whose
+call counts grow with form width. The baseline directory supplies
+`<label>-counts-<scenario>.json` for each scenario. With only an output
+directory, the command resolves the BR9 records through `STEP_ENGINE_BR9_COUNTS`
+or `gates-br9/out` under `STEP_ENGINE_BASELINES`. The comparison baseline needs
+to be established for the current source measurement.

@@ -209,5 +209,4 @@ MVC로 나누는 방법은 택하지 않습니다. 화면이 엔진 밖에 있�
 
 - 기대 실패 목록(`tools/step-engine/lists/failing-tests.tsv`)은 파일 경로를 열쇠로 씁니다. 테스트를 옮기는 커밋에서 경로 열도 함께 바꿉니다.
 - 경로를 문자열로 적은 곳은 타입 검사가 어긋남을 잡지 못합니다. `eslint.config.js`, `vite.config.ts`, `tools/`, CI의 `partitionSchemaFormUnitFiles.mjs`, `dependencyDirection.test.ts`, `importModel.test.ts`와, 소스를 묶어 불러오는 `itemlessDeclarationsSource.ts`, `observationIdentity/__tests__/capture.test.ts`가 그렇습니다.
-- `tools/step-engine/harness`의 `sp4/projectionCheckHook.mjs`, `observeReferenceCohort.mjs`, `seedBudgetExtent.mjs`와 `shapeCheck.mts`는 엔진 소스를 문자열로 찾아 검사 코드를 끼워 넣습니다. 앞의 세 파일은 대상 파일이 없으면 실패합니다. 이름을 바꾸는 커밋에서 찾는 문자열과 끼워 넣는 코드도 함께 고치고, 검사 코드가 실제로 실행되는지 확인합니다.
-- `tools/benchmarks/call-counts/counts.mts`는 없는 파일 `core-m1/engine.ts`를 불러와 실행되지 않습니다. 이 배치와 무관한 문제이므로 따로 고칩니다.
+- `tools/step-engine/harness`의 `observeReferenceCohort.mjs`, `seedBudgetExtent.mjs`와 `shapeCheck.mts`는 엔진 소스를 문자열로 찾아 검사 코드를 끼워 넣습니다. `observeReferenceCohort.mjs`와 `seedBudgetExtent.mjs`는 대상 파일이 없으면 실패합니다. 이름을 바꾸는 커밋에서 찾는 문자열과 끼워 넣는 코드도 함께 고치고, 검사 코드가 실제로 실행되는지 확인합니다.
