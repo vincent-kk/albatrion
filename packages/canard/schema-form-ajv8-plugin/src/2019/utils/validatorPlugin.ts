@@ -2,8 +2,8 @@
 // resolver takes this subpath literally and will not try extensions.
 import AjvConstructor, { type Ajv2019 } from 'ajv/dist/2019.js';
 
-import { createValidatorFactory } from '../validator/createValidatorFactory';
-import { createValidatorPlugin } from '../validator/utils/createValidatorPlugin';
+import { createValidatorFactory } from '../../validator/createValidatorFactory';
+import { createValidatorPlugin } from '../../validator/createValidatorPlugin';
 
 export { createValidatorFactory };
 

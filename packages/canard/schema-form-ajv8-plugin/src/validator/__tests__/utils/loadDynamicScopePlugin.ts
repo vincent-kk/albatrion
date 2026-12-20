@@ -17,8 +17,8 @@ export const loadDynamicScopePlugin = async (
   vi.resetModules();
   const { ajvValidatorPlugin } =
     dialect === '2020'
-      ? await import('../../../2020/validatorPlugin')
-      : await import('../../../2019/validatorPlugin');
+      ? await import('../../../2020/utils/validatorPlugin')
+      : await import('../../../2019/utils/validatorPlugin');
   if (mode === 'bind')
     ajvValidatorPlugin.bind(
       dialect === '2020'

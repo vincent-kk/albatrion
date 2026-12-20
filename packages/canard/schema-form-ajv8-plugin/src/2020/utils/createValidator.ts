@@ -4,7 +4,7 @@ import type { Ajv2020 } from 'ajv/dist/2020.js';
 import {
   type InstanceValidatorOptions,
   createInstanceValidator,
-} from '../validator/createInstanceValidator';
+} from '../../validator/createInstanceValidator';
 
 /**
  * Build a validator object for one AJV instance under this entry point's dialect,

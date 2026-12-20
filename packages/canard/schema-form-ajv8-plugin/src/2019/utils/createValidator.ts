@@ -1,10 +1,10 @@
 import type { ValidatorFactory } from '@canard/schema-form';
-import type { Ajv } from 'ajv';
+import type { Ajv2019 } from 'ajv/dist/2019.js';
 
 import {
   type InstanceValidatorOptions,
   createInstanceValidator,
-} from '../validator/createInstanceValidator';
+} from '../../validator/createInstanceValidator';
 
 /**
  * Build a validator object for one AJV instance under this entry point's dialect,
@@ -16,11 +16,11 @@ import {
  * @throws ValidatorBindRefusedError when `coerceTypes`, `useDefaults` or `removeAdditional` is enabled
  */
 export const createValidator = (
-  ajv: Ajv,
+  ajv: Ajv2019,
   options?: InstanceValidatorOptions,
 ): ValidatorFactory =>
   createInstanceValidator(
     ajv,
-    'http://json-schema.org/draft-07/schema#',
+    'https://json-schema.org/draft/2019-09/schema',
     options,
   );

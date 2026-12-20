@@ -4,8 +4,8 @@ import Ajv2020 from 'ajv/dist/2020.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { checkGuardRootCollection } from './utils/checkGuardRootCollection';
-import { ajvValidatorPlugin as plugin2019 } from '../../2019/validatorPlugin';
-import { ajvValidatorPlugin as plugin2020 } from '../../2020/validatorPlugin';
+import { ajvValidatorPlugin as plugin2019 } from '../../2019/utils/validatorPlugin';
+import { ajvValidatorPlugin as plugin2020 } from '../../2020/utils/validatorPlugin';
 
 describe.each([
   { dialect: '2019', plugin: plugin2019, Constructor: Ajv2019, anchor: { $recursiveAnchor: true }, reference: { $recursiveRef: '#' } },

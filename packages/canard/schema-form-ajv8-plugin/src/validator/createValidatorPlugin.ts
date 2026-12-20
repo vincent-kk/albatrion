@@ -1,8 +1,8 @@
 import type { ValidatorPlugin } from '@canard/schema-form';
 import type { Ajv, Options } from 'ajv';
 
-import { createInstanceValidator } from '../createInstanceValidator';
-import type { SchemaRootRegistry } from './registerSchemaRoot';
+import { createInstanceValidator } from './createInstanceValidator';
+import type { SchemaRootRegistry } from './utils/schemaRoot/registerSchemaRoot';
 
 /** Shared default profile for the three dialect entry points. */
 const defaultSettings: Options = {

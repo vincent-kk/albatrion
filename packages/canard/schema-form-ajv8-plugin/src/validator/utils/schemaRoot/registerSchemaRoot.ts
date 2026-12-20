@@ -1,7 +1,7 @@
 import type { JSONSchema } from '@canard/schema-form';
 import type { Ajv } from 'ajv';
 
-import { assertBindableInstance } from './assertBindableInstance';
+import { assertBindableInstance } from '../binding/assertBindableInstance';
 import { makeSibling } from './makeSibling';
 import { readApplicationProfile } from './readApplicationProfile';
 import { readApplicationSchemaBodies } from './readApplicationSchemaBodies';

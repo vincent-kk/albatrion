@@ -1,7 +1,7 @@
 import AjvConstructor, { type Ajv } from 'ajv';
 
-import { createValidatorFactory } from '../validator/createValidatorFactory';
-import { createValidatorPlugin } from '../validator/utils/createValidatorPlugin';
+import { createValidatorFactory } from '../../validator/createValidatorFactory';
+import { createValidatorPlugin } from '../../validator/createValidatorPlugin';
 
 export { createValidatorFactory };
 

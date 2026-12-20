@@ -4,14 +4,14 @@ import type { ValidateFunction } from 'ajv';
 
 import type { Dictionary, Fn } from '@aileron/declare';
 
-import { GuardPointerNotSchemaError } from './utils/GuardPointerNotSchemaError';
+import { GuardPointerNotSchemaError } from './utils/guard/GuardPointerNotSchemaError';
 import { collectGuardDynamicAnchors } from './utils/dynamicScope/collectGuardDynamicAnchors';
-import { isSelfContainedGuard } from './utils/isSelfContainedGuard';
+import { isSelfContainedGuard } from './utils/guard/isSelfContainedGuard';
 import {
   type SchemaRootRegistry,
   registerSchemaRoot,
-} from './utils/registerSchemaRoot';
-import { resolveGuardSchema } from './utils/resolveGuardSchema';
+} from './utils/schemaRoot/registerSchemaRoot';
+import { resolveGuardSchema } from './utils/guard/resolveGuardSchema';
 
 /**
  * Compiles a synchronous guard at a location in its registered root.
