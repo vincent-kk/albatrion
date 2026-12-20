@@ -1,11 +1,11 @@
 import type { JSONSchema, ValidateFunction } from '@canard/schema-form';
 import type Ajv from 'ajv';
-import { assertBindableInstance } from './utils/assertBindableInstance';
-import { cloneInstance } from './utils/cloneInstance';
-import { registerSchemaRoot, type SchemaRootRegistry } from './utils/registerSchemaRoot';
+import { assertBindableInstance } from './utils/binding/assertBindableInstance';
+import { cloneInstance } from './utils/schemaRoot/cloneInstance';
+import { registerSchemaRoot, type SchemaRootRegistry } from './utils/schemaRoot/registerSchemaRoot';
 
-import { collectSchemaResources, type SchemaResource } from './utils/schemaPath/collectSchemaResources';
-import { transformDataPath } from './utils/transformDataPath';
+import { collectSchemaResources, type SchemaResource } from './utils/validationIssue/collectSchemaResources';
+import { transformDataPath } from './utils/validationIssue/transformDataPath';
 
 /**
  * Create promise-returning validation from an Ajv 6 instance and optional root key.

@@ -1,11 +1,11 @@
 import type { ValidationIssue } from '@canard/schema-form';
-import { toJSONPointer } from './dataPath/toJSONPointer';
+import { toJSONPointer } from './toJSONPointer';
 import type { ErrorObject } from 'ajv';
 
 import type { Dictionary } from '@aileron/declare';
 
-import type { SchemaResource } from './schemaPath/collectSchemaResources';
-import { localizeSchemaPath } from './schemaPath/localizeSchemaPath';
+import type { SchemaResource } from './collectSchemaResources';
+import { localizeSchemaPath } from './localizeSchemaPath';
 
 /** Normalize Ajv 6 paths and attach the key rejected by a constraint. */
 export const transformDataPath = (errors: ErrorObject[], root?: object, errorDataPath?: string, getResources?: () => SchemaResource[]): ValidationIssue[] => {

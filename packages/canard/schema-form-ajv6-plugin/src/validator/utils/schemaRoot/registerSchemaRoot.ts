@@ -3,7 +3,7 @@ import type AjvModule from 'ajv';
 
 type Ajv = AjvModule.Ajv;
 
-import { assertBindableInstance } from './assertBindableInstance';
+import { assertBindableInstance } from '../binding/assertBindableInstance';
 import { cloneInstance } from './cloneInstance';
 import { readApplicationProfile } from './readApplicationProfile';
 import { readApplicationSchemaBodies } from './readApplicationSchemaBodies';

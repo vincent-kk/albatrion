@@ -1,6 +1,6 @@
 import Ajv from 'ajv';
 import { expect, it } from 'vitest';
-import { transformDataPath } from '../utils/transformDataPath';
+import { transformDataPath } from '../utils/validationIssue/transformDataPath';
 
 it.each(['a-b', 'a/b', 'a~b', "a'b", 'a\\b', 'a\nb', '', 'a.b', "a']['b"])('routes AJV6 property %j as JSON Pointer', (key) => {
   const ajv = new Ajv();
