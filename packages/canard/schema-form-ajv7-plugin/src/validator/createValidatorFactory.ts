@@ -1,10 +1,10 @@
 import type { JSONSchema, ValidateFunction } from '@canard/schema-form';
 import type { AjvInstance as Ajv } from './types/AjvInstance';
-import { assertBindableInstance } from './utils/assertBindableInstance';
-import { cloneInstance } from './utils/cloneInstance';
-import { registerSchemaRoot, type SchemaRootRegistry } from './utils/registerSchemaRoot';
+import { assertBindableInstance } from './utils/binding/assertBindableInstance';
+import { cloneInstance } from './utils/schemaRoot/cloneInstance';
+import { registerSchemaRoot, type SchemaRootRegistry } from './utils/schemaRoot/registerSchemaRoot';
 
-import { transformErrors } from './utils/transformErrors';
+import { transformErrors } from './utils/validationIssue/transformErrors';
 
 /** Create promise-returning validation from a root registered with Ajv 7. */
 export const createValidatorFactory =

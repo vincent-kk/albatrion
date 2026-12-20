@@ -1,4 +1,4 @@
-import type { AjvInstance as Ajv } from '../types/AjvInstance';
+import type { AjvInstance as Ajv } from '../../types/AjvInstance';
 
 /** Native registry entry for an application validation document. */
 type RegisteredSchema = NonNullable<Ajv['schemas'][string]>;

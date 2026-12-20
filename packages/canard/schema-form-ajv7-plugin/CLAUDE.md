@@ -18,8 +18,8 @@ yarn storybook         # Storybook development server (port 6006)
 - `src/validator/validatorPlugin.ts` — binding, compilation, guard, and release lifecycle
 - `src/validator/createValidatorFactory.ts` — promise-returning validation
 - `src/validator/createGuardCompiler.ts` — synchronous pointer guards
-- `src/validator/utils/registerSchemaRoot.ts` — registration shared by validation and guards
-- `src/validator/utils/transformErrors.ts` — AJV errors to `ValidationIssue`
+- `src/validator/utils/schemaRoot/registerSchemaRoot.ts` — registration shared by validation and guards
+- `src/validator/utils/validationIssue/transformErrors.ts` — AJV errors to `ValidationIssue`
 - `src/__tests__/parity.{guard,guard.dynamic,validation,lifetime}.test.ts` run the shared validator parity scenarios of `@aileron/schema-form-scenarios/validator` (a devDependency) on this plugin's entries; conformance rows assert, observation rows only record.
 - `src/validator/utils/resolveAjvConstructor.ts` — constructor extraction from the AJV default import
 

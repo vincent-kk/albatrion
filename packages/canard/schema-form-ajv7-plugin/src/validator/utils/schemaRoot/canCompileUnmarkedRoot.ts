@@ -1,4 +1,4 @@
-import type { AjvInstance as Ajv } from '../types/AjvInstance';
+import type { AjvInstance as Ajv } from '../../types/AjvInstance';
 
 /**
  * Checks whether the application can introduce async evaluation outside the authored root.

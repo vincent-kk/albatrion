@@ -1,7 +1,7 @@
 import type { JSONSchema } from '@canard/schema-form';
-import type { AjvInstance as Ajv } from '../types/AjvInstance';
+import type { AjvInstance as Ajv } from '../../types/AjvInstance';
 
-import { assertBindableInstance } from './assertBindableInstance';
+import { assertBindableInstance } from '../binding/assertBindableInstance';
 import { canCompileUnmarkedRoot } from './canCompileUnmarkedRoot';
 import { cloneInstance } from './cloneInstance';
 import { readApplicationProfile } from './readApplicationProfile';

@@ -1,4 +1,4 @@
-import type { AjvInstance as Ajv } from '../types/AjvInstance';
+import type { AjvInstance as Ajv } from '../../types/AjvInstance';
 
 /**
  * Replays the application's keys and references using detached native registrations.

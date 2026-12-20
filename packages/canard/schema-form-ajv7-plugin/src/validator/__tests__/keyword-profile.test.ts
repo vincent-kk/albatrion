@@ -1,7 +1,7 @@
 import Ajv from 'ajv';
 import { expect, it } from 'vitest';
 import { resolveAjvConstructor } from '../utils/resolveAjvConstructor';
-import { cloneInstance } from '../utils/cloneInstance';
+import { cloneInstance } from '../utils/schemaRoot/cloneInstance';
 import { createValidator } from '../createValidator';
 
 it.each([true, false])('preserves a replaced builtin in guards and same-id compilers (%s)', async (directGuardCompile) => {

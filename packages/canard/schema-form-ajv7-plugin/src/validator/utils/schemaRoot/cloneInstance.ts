@@ -1,5 +1,5 @@
 import type { Options } from 'ajv';
-import type { AjvInstance as Ajv } from '../types/AjvInstance';
+import type { AjvInstance as Ajv } from '../../types/AjvInstance';
 
 import { registerApplicationSchemas } from './registerApplicationSchemas';
 

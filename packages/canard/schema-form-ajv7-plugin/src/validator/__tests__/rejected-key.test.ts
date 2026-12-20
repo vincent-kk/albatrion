@@ -3,7 +3,7 @@ import Ajv from 'ajv';
 import Ajv2019 from 'ajv/dist/2019.js';
 import { describe, expect, it } from 'vitest';
 
-import { transformErrors } from '../utils/transformErrors';
+import { transformErrors } from '../utils/validationIssue/transformErrors';
 import { ajvValidatorPlugin } from '../validatorPlugin';
 
 describe('FRAGMENT-020 FRAGMENT-053 rejectedKey', () => {

@@ -1,4 +1,4 @@
-import type { AjvInstance as Ajv } from '../types/AjvInstance';
+import type { AjvInstance as Ajv } from '../../types/AjvInstance';
 
 /** Lists the native tables whose entries determine the next compilation. */
 export const readApplicationProfile = (instance: Ajv): readonly object[] => [
