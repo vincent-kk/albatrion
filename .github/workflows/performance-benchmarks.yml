@@ -88,7 +88,7 @@ jobs:
           path: |
             packages/aileron/benchmark-form/results/bench-v2-*.json
             packages/aileron/benchmark-form/results/compare-*.json
-            packages/canard/schema-form/bench/.results/*.json
+            packages/canard/schema-form/benchmarks/.results/*.json
           retention-days: 30
 
   json-schema-bench:

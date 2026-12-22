@@ -14,7 +14,7 @@
 
 ## Work order 3 — Engine bindings
 
-`node bench/speed/verify.mjs --check bindings`로 양쪽의 번들 경로와 해시, 별도 PID, Node 실행 파일과 플래그, 쓰기·배열·배치·문맥·검증을 확인했습니다. `bench/distEngine/loadDistEngine.ts`의 번들 사본에 export를 추가하는 방식과 값 순회, `createBenchmarkValidator.ts`의 AJV 옵션 및 오류 변환을 옮겼습니다. 브라우저나 Form을 마운트하지 않고 같은 바인딩 진입점으로 트리를 생성하고 마운트합니다. 제품 파일과 공개 export는 그대로 두었습니다.
+`node bench/speed/verify.mjs --check bindings`로 양쪽의 번들 경로와 해시, 별도 PID, Node 실행 파일과 플래그, 쓰기·배열·배치·문맥·검증을 확인했습니다. `benchmarks/distEngine/loadDistEngine.ts`의 번들 사본에 export를 추가하는 방식과 값 순회, `createBenchmarkValidator.ts`의 AJV 옵션 및 오류 변환을 옮겼습니다. 브라우저나 Form을 마운트하지 않고 같은 바인딩 진입점으로 트리를 생성하고 마운트합니다. 제품 파일과 공개 export는 그대로 두었습니다.
 
 ## Work order 4 — Catalog and witnesses
 
@@ -40,7 +40,7 @@
 
 ## Work order 5 — Sampling and slowdown
 
-`node --test bench/speed/__tests__/sampling.test.mjs`에서 ABBA·BAAB 교대, 단독 측 슬롯, 짧은 슬롯의 반복 수 증분, 짝별 비율의 중앙값과 선형 보간 사분위를 확인했습니다. 보간식은 `bench/alternating/utils/summarizeSamples.ts`에서 옮겼습니다.
+`node --test bench/speed/__tests__/sampling.test.mjs`에서 ABBA·BAAB 교대, 단독 측 슬롯, 짧은 슬롯의 반복 수 증분, 짝별 비율의 중앙값과 선형 보간 사분위를 확인했습니다. 보간식은 `benchmarks/alternating/utils/summarizeSamples.ts`에서 옮겼습니다.
 
 `node bench/speed/verify.mjs --check slowdown`을 단독 실행했습니다. `commit=256`이 호출하는 `setValue` 한 곳에 981,786회 반복을 넣었습니다. 변경 사본 SHA-256은 `1df880167c5bcb241ef8fa9fe88a4eadc4e299ab15697c15eba04d71e26d0d65`입니다. 변경한 쪽에서 표본마다 호출 1회, 반대쪽에서 호출 0회였으며 원본과 관측값이 같았습니다.
 

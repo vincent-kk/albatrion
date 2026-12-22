@@ -7,7 +7,7 @@ import type { JSONSchema } from '@/schema-form/types';
 import {
   ValidationMode,
   nodeFromJSONSchema,
-} from '../../../bench/distEngine/nodeFromJSONSchema';
+} from '../../../benchmarks/distEngine/nodeFromJSONSchema';
 
 /**
  * Initial render-delay regression guard.

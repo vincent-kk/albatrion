@@ -16,13 +16,13 @@ two versions make the first render slower?** It does not freeze a single
 number — it measures live every run, so you diff a baseline against a candidate.
 
 Run both halves on the **same machine** (absolute numbers are hardware- and
-load-dependent; only the delta is meaningful, which is why `bench/.results/` is
+load-dependent; only the delta is meaningful, which is why `benchmarks/.results/` is
 git-ignored rather than committed):
 
 ```bash
 # 1. snapshot the recent / released version
 git checkout <recent-version>
-yarn bench:baseline          # writes bench/.results/baseline.json
+yarn bench:baseline          # writes benchmarks/.results/baseline.json
 
 # 2. diff the new version against it
 git checkout <new-version>
@@ -52,8 +52,8 @@ a pending child commit) and are included in the same baseline/compare run.
 ## Layout
 
 - `src/**/__benchmarks__/*.bench.ts` — the `vitest bench` suites, picked by name in `vitest.bench.config.ts`.
-- `bench/distEngine/` — loaders for built workspace bundles and installed 0.16.x bundles used by diagnostic and version comparisons.
-- `bench/scripts/` — diagnostic and report scripts (`*.mjs`) from earlier measurement rounds.
+- `benchmarks/distEngine/` — loaders for built workspace bundles and installed 0.16.x bundles used by diagnostic and version comparisons.
+- `benchmarks/scripts/` — diagnostic and report scripts (`*.mjs`) from earlier measurement rounds.
 
 ## Engine work counts and frozen comparisons
 
@@ -65,8 +65,8 @@ records each scenario's growing and fixed dimensions and the limits of each
 work counter.
 
 ```bash
-export SCHEMA_FORM_SCALE_TABLE="$PWD/bench/.results/scale-table.json"
-mkdir -p bench/.results
+export SCHEMA_FORM_SCALE_TABLE="$PWD/benchmarks/.results/scale-table.json"
+mkdir -p benchmarks/.results
 yarn test --run --project unit --testTimeout 120000 src/core/engine/__tests__/scale-table/scaleTable.test.ts
 ```
 
@@ -78,13 +78,13 @@ slot. One complete round warms the arms before recording starts.
 
 ```bash
 # Frozen bundles in a shared session
-yarn node --expose-gc --import tsx bench/alternating/compare.ts run --arm baseline=/path/to/baseline/index.mjs --arm candidate=dist/index.mjs --output bench/.results/compare.json
+yarn node --expose-gc --import tsx benchmarks/alternating/compare.ts run --arm baseline=/path/to/baseline/index.mjs --arm candidate=dist/index.mjs --output benchmarks/.results/compare.json
 
 # Measure this session's noise with one bundle in both arms
-yarn node --expose-gc --import tsx bench/alternating/compare.ts check --bundle dist/index.mjs --output bench/.results/noise.json
+yarn node --expose-gc --import tsx benchmarks/alternating/compare.ts check --bundle dist/index.mjs --output benchmarks/.results/noise.json
 
 # Measure retained heap per field from two mounted tree sizes
-yarn node --expose-gc --import tsx bench/alternating/compare.ts memory --arm candidate=dist/index.mjs --small 256 --large 1024 --output bench/.results/heap.json
+yarn node --expose-gc --import tsx benchmarks/alternating/compare.ts memory --arm candidate=dist/index.mjs --small 256 --large 1024 --output benchmarks/.results/heap.json
 ```
 
 The harness cycles scenarios inside each round and times the arm order forwards

@@ -37,7 +37,7 @@ export function parseCommand(args: string[]) {
       size: { type: 'string', default: '256' },
       rounds: { type: 'string', default: '15' },
       'min-ms': { type: 'string', default: '200' },
-      output: { type: 'string', default: 'bench/.results/alternating.json' },
+      output: { type: 'string', default: 'benchmarks/.results/alternating.json' },
       small: { type: 'string', default: '256' },
       large: { type: 'string', default: '1024' },
       repeats: { type: 'string', default: '7' },

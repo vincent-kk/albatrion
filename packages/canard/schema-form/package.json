@@ -60,8 +60,8 @@
   ],
   "scripts": {
     "bench": "vitest bench --config vitest.bench.config.ts --run",
-    "bench:baseline": "vitest bench --config vitest.bench.config.ts --run --outputJson bench/.results/baseline.json",
-    "bench:compare": "vitest bench --config vitest.bench.config.ts --run --compare bench/.results/baseline.json",
+    "bench:baseline": "vitest bench --config vitest.bench.config.ts --run --outputJson benchmarks/.results/baseline.json",
+    "bench:compare": "vitest bench --config vitest.bench.config.ts --run --compare benchmarks/.results/baseline.json",
     "bench:speed:focus": "node tools/benchmarks/speed/run.mjs focus",
     "bench:speed:standard": "node tools/benchmarks/speed/run.mjs standard",
     "bench:speed:full": "node tools/benchmarks/speed/run.mjs full",

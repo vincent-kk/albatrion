@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 
-/** Port the linear quantile interpolation in bench/alternating/utils/summarizeSamples.ts. */
+/** Port the linear quantile interpolation in benchmarks/alternating/utils/summarizeSamples.ts. */
 export function summarize(samples) {
   assert.ok(
     samples.length && samples.every(Number.isFinite),

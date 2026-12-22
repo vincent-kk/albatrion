@@ -3,9 +3,9 @@ import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-import { type CurrentBundle, adaptCurrentBundle } from '../../../../bench/alternating/utils/adaptCurrentBundle.ts';
-import { type LegacyBundle, adaptLegacyBundle } from '../../../../bench/alternating/utils/adaptLegacyBundle.ts';
-import type { Arm, ArmInput } from '../../../../bench/alternating/utils/types.ts';
+import { type CurrentBundle, adaptCurrentBundle } from '../../../../benchmarks/alternating/utils/adaptCurrentBundle.ts';
+import { type LegacyBundle, adaptLegacyBundle } from '../../../../benchmarks/alternating/utils/adaptLegacyBundle.ts';
+import type { Arm, ArmInput } from '../../../../benchmarks/alternating/utils/types.ts';
 
 // Identical measurement probe and generation adaptation to PKG's loadArm.ts.
 const probe = `
