@@ -1,6 +1,6 @@
 # 엔진 폴더 배치
 
-`src/core/engine`의 최상위 폴더와 `settle` 내부를 자료, 일, 기초 재료로 나누는 배치입니다. Vincent가 배치와 이름을 확정했습니다. 모델링이 오래 걸리고 동작이 바뀔 수 있으므로, 지금의 테스트가 유효할 때 구조부터 바꿉니다. 모델에 따른 동작 변경은 모델링을 마친 뒤에 합니다. 어디까지 적용했는지는 [적용 순서](#적용-순서)에 있습니다.
+`src/core/engine`의 최상위 폴더와 `settle` 내부를 자료, 일, 기초 재료로 나누는 배치입니다. Vincent가 배치와 이름을 확정했습니다. 구조를 먼저 바꾸고, [모델에 따른 동작 변경](WAVE-ENGINE.md)은 그다음에 합니다. 어디까지 적용했는지는 [적용 순서](#적용-순서)에 있습니다.
 
 ## 풀려는 문제
 
@@ -18,11 +18,10 @@ engine/
 │   ├── dispatch/          조작을 접수하고 사건을 배달한다
 │   ├── calculate/         값과 형상을 계산해 노드에 반영한다
 │   └── validate/          값을 검증한다 (validationScheduling 포함)
-├── foundations/           양쪽이 함께 쓰는 기초 재료
-│   ├── constants/
-│   ├── types/
-│   └── utils/
-└── assets/                계산 모델 문서
+└── foundations/           양쪽이 함께 쓰는 기초 재료
+    ├── constants/
+    ├── types/
+    └── utils/
 ```
 
 묶는 폴더는 복수형으로 쓰고, `processes`의 네 모듈은 하는 일을 나타내는 동사로 씁니다.
@@ -66,7 +65,7 @@ calculate/
 
 `prepare`는 폼을 만들 때 한 번 실행하고, 조작마다 `translate` → `settle` → `reflect` 순서로 실행합니다.
 
-- `settle`은 [계산 모델](../../../src/core/engine/assets/MODEL.md)의 `Settle`을 수행하고, 끝에 바뀐 것을 `collect`로 정리합니다. `Settle`은 쓰기를 넣고, 반응이 더 쓰지 않을 때까지 `solve`와 `react`를 반복한 뒤 `commit`하는 계산입니다. 노드 반영은 값이 멈춘 다음의 일이므로 `settle`이라고 부르지 않습니다.
+- `settle`은 값이 멈출 때까지의 계산을 수행하고, 끝에 바뀐 것을 `collect`로 정리합니다. `Settle`은 쓰기를 넣고, 반응이 더 쓰지 않을 때까지 `solve`와 `react`를 반복한 뒤 `commit`하는 계산입니다. 노드 반영은 값이 멈춘 다음의 일이므로 `settle`이라고 부르지 않습니다.
 - `reflect`는 리스너를 호출하지 않습니다. 사건을 대기열에 넣는 데까지만 맡고 배달은 `dispatch`가 합니다.
 - `settle`과 계산 그래프의 컴파일은 노드와 레코드를 모릅니다. 노드를 아는 곳은 `translate`, `reflect`와, `prepare`에서 계산기를 루트 노드에 연결하는 `attachEngineBinding`입니다. `collect`는 계산기 내부 상태를 직접 읽으므로 `settle`에 두고, `reflect`는 정리된 결과만 받습니다.
 - `settle` 안에는 `structures`와 `processes`를 다시 두지 않습니다. 자료는 `calculate/structures`에 있고 남은 폴더가 모두 단계이므로 한 층을 더하면 깊어지기만 합니다.
@@ -166,9 +165,8 @@ MVC로 나누는 방법은 택하지 않습니다. 화면이 엔진 밖에 있�
 5. **블루프린트와 `blueprintInput`을 다시 짭니다. (적용함)** `blueprintInput`을 없앴습니다. 청사진 쪽과 겹치던 구현은 같은 입력으로 비교해 결과가 같은 것만 합쳤고, 다른 두 쌍은 [비교 기록](records/BLUEPRINT-INPUT-DIFFERENCES.md)에 남겼습니다. `compile`에서는 두 가지 일을 하던 파일만 나눴습니다.
 
    배치를 마친 뒤 엔진 전체에서 같은 규칙을 되풀이한 코드를 모으고, 서로 다른 일이 섞인 함수와 런타임 형을 나눴습니다. 합치지 않은 구현과 나누지 않은 함수는 [기록](records/ENGINE-DUPLICATES.md)에서 이유를 확인합니다.
-6. **모델에 맞춰 동작을 바꿉니다.** 모델은 이 저장소 밖의 `wave-recurrence-model`에서 만들며, 진행은 [앞으로 할 일](../../../../../../../wave-recurrence-model/docs/NEXT-ko_kr.md)에서 확인합니다. 바뀌는 기대값마다 근거가 되는 모델의 규칙을 적습니다.
+6. **모델에 맞춰 동작을 바꿉니다.** 작업의 규격과 순서는 [파동 엔진 규격](WAVE-ENGINE.md)에 있습니다. 바뀌는 기대값마다 근거가 되는 모델의 규칙을 적습니다.
 
-모델링을 하는 동안 `src/core/engine`에 큰 기능을 더하지 않습니다. 모델과 맞지 않으면 다시 써야 합니다.
 
 ### 엔진 안에서 `form`을 쓰지 않습니다
 
@@ -207,6 +205,5 @@ MVC로 나누는 방법은 택하지 않습니다. 화면이 엔진 밖에 있�
 
 ## 남은 단계에서 함께 처리할 일
 
-- 기대 실패 목록(`tools/step-engine/lists/failing-tests.tsv`)은 파일 경로를 열쇠로 씁니다. 테스트를 옮기는 커밋에서 경로 열도 함께 바꿉니다.
+- 기대 실패 목록(`tools/engine-tests/lists/failing-tests.tsv`)은 파일 경로를 열쇠로 씁니다. 테스트를 옮기는 커밋에서 경로 열도 함께 바꿉니다.
 - 경로를 문자열로 적은 곳은 타입 검사가 어긋남을 잡지 못합니다. `eslint.config.js`, `vite.config.ts`, `tools/`, CI의 `partitionSchemaFormUnitFiles.mjs`, `dependencyDirection.test.ts`, `importModel.test.ts`와, 소스를 묶어 불러오는 `itemlessDeclarationsSource.ts`, `observationIdentity/__tests__/capture.test.ts`가 그렇습니다.
-- `tools/step-engine/harness`의 `observeReferenceCohort.mjs`, `seedBudgetExtent.mjs`와 `shapeCheck.mts`는 엔진 소스를 문자열로 찾아 검사 코드를 끼워 넣습니다. `observeReferenceCohort.mjs`와 `seedBudgetExtent.mjs`는 대상 파일이 없으면 실패합니다. 이름을 바꾸는 커밋에서 찾는 문자열과 끼워 넣는 코드도 함께 고치고, 검사 코드가 실제로 실행되는지 확인합니다.

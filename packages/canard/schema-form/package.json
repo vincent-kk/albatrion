@@ -81,7 +81,7 @@
     "storybook": "yarn run -T storybook dev -p 6006",
     "test": "vitest",
     "test:behavior": "SCHEMA_FORM_TEST_GROUP=behavior vitest run",
-    "test:engine": "python3 tools/step-engine/bin/test-engine",
+    "test:engine": "python3 tools/engine-tests/bin/test-engine",
     "test:production": "NODE_ENV=production vitest run --project production --reporter=dot --configLoader runner --cache false",
     "test:scaling": "SCHEMA_FORM_TEST_GROUP=scaling vitest run",
     "test:workload": "SCHEMA_FORM_TEST_GROUP=workload vitest run",

@@ -92,7 +92,7 @@ buildNodes의 BLUEPRINT-051·BLUEPRINT-048·BLUEPRINT-050이 형 없는 칸의 �
 
 ### type-static-intersection — 종류와 힌트의 정적 교차
 
-buildNodes의 BLUEPRINT-041과 effectiveSchema의 BLUEPRINT-016을 함께 따릅니다. 저장 슬롯과 자식 연결은 템플릿의 소유이며, 동작 행을 공급하는 선언은 [계산 모델](../../assets/MODEL.md)의 Selection and facets에서 정합니다.
+buildNodes의 BLUEPRINT-041과 effectiveSchema의 BLUEPRINT-016을 함께 따릅니다. 저장 슬롯과 자식 연결은 템플릿의 소유이며, 동작 행을 공급하는 선언은 [BLUEPRINT-040](effectiveSchema/DETAIL.md)에서 정합니다.
 
 ### type-schema-type-invariant — 정적 형 정체성
 
@@ -144,7 +144,7 @@ buildNodes의 BLUEPRINT-017·FRAGMENT-048을 따릅니다. 모양 오류가 무�
 
 ### recursion — 참조 순환의 유한 분석
 
-재귀 스키마는 순환을 끊는 게이트·배열 아이템·terminal의 유무와 상관없이 유한한 청사진 그래프로 분석하며, 분석은 재귀 형상을 거절하지 않습니다. 배열 아이템과 객체 프로퍼티의 역참조는 상대 조건이 같은 형판을 공유하며, 다른 상대 조건이 필요한 역간선은 지연합니다. 잘못된 참조 URI는 작성 경로와 원인을 담아 보고합니다. 재귀는 `MODEL.md`의 Templates 문장대로 공급된 입력이나 선택된 선언이 요구할 때만 펼쳐지고, 계속 요구하는 선언은 계보 예산이, 깊이 512을 넘는 공급 입력은 `RECURSIVE_SHAPE_DIVERGED`가 [calculate](../calculate/DETAIL.md)에서 보고합니다. 분석에 정적 형상 검사를 두지 않습니다. 그 검사는 모델이 받아들이는 유한한 재귀 데이터를 가진 폼까지 거절하고, 같은 반복을 예산과 두 기제로 판단하게 만듭니다.
+재귀 스키마는 순환을 끊는 게이트·배열 아이템·terminal의 유무와 상관없이 유한한 청사진 그래프로 분석하며, 분석은 재귀 형상을 거절하지 않습니다. 배열 아이템과 객체 프로퍼티의 역참조는 상대 조건이 같은 형판을 공유하며, 다른 상대 조건이 필요한 역간선은 지연합니다. 잘못된 참조 URI는 작성 경로와 원인을 담아 보고합니다. 재귀는 공급된 입력이나 선택된 선언이 요구할 때만 펼쳐지고, 계속 요구하는 선언은 계보 예산이, 깊이 512을 넘는 공급 입력은 `RECURSIVE_SHAPE_DIVERGED`가 [calculate](../calculate/DETAIL.md)에서 보고합니다. 분석에 정적 형상 검사를 두지 않습니다. 그 검사는 유한한 재귀 데이터를 가진 폼까지 거절하고, 같은 반복을 예산과 두 기제로 판단하게 만듭니다.
 
 ## Last Updated
 

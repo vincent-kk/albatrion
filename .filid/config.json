@@ -40,7 +40,7 @@
       "specs",
       "fixtures",
       "e2e",
-      "step-engine"
+      "engine-tests"
     ]
   },
   "resolution": {

@@ -1,0 +1,91 @@
+# 파동 엔진 규격과 평가 기준
+
+schema-form의 계산부를 [Lean 모델](../../../models/README.md)과 같은 결과를 내도록 바꾸는 작업의 규격입니다. step-builder 세션이 개발하고, 이 문서를 쓰는 세션이 결과를 평가합니다.
+
+동작의 정의는 여기에 다시 적지 않습니다. 정의는 Lean 모델에, 폼의 말로 옮긴 문장은 [결정 목록](../../behavior/DECISIONS.md)에 있습니다. 아직 정하지 않은 결과는 [열린 질문](../../behavior/OPEN-QUESTIONS.md)에 있습니다.
+
+## 판단의 순서
+
+1. Lean 모델의 출력이 정답입니다. 지금 엔진, 옛 참조 인터프리터와 옛 테스트의 기대값은 정답이 아닙니다. 코드 주석의 `MODEL 345` 같은 인용은 지운 문서의 줄 번호이므로 따르지 않습니다.
+2. 모델이 다루지 않는 동작은 결정 목록과 엔진 모듈의 `DETAIL.md`를 따릅니다. 어디에도 없으면 지금 동작을 유지하고 보고합니다.
+3. 모델의 결과가 이상해 보이면 엔진에 예외를 넣지 않습니다. 스키마, 초기값, 입력 순서와 처음 갈리는 파동을 적어 멈추고 보고합니다.
+
+## 지금과 달라지는 동작
+
+[판정 장면](../../../tools/model-scenes/scenes.json) 56개를 새 모델과 지금 엔진에서 실행했습니다. 24개는 같고 32개는 다릅니다. 엔진이 거부하는 폼은 참조 인터프리터로 비교했습니다.
+
+| 달라지는 점 | 장면 |
+| --- | --- |
+| 주입이 파동을 시작할 때의 값을 읽고, 도중의 값에도 실행됩니다. | `inject-reads-wave-start`, `inject-on-intermediate` |
+| 다시 나타난 계산 필드가 보관하던 값을 유지합니다. | `return-keeps-calculated`, `return-keeps-manual` |
+| 새로 나타난 필드의 값을 그 입력이 정착할 때까지 보호합니다. | `entry-default-over-derived`, `entry-default-over-inject`, `entry-input-over-inject`, `push-calculated` |
+| 덮어쓰기가 계산식을 다시 실행시키지 않습니다. | `overwrite-omits-calculated`, `overwrite-supplies-calculated` |
+| 배열 전체를 교체하면 모든 항목이 새 항목입니다. | `array-replace-default`, `array-replace-calculated` |
+| 계속 꺼져 있는 필드에는 병합도 주입도 반영되지 않습니다. | `hidden-merge`, `hidden-merge-nested`, `frozen-merge`, `hidden-inject`, `frozen-inject`, `hidden-inject-through-parent`, `hidden-inject-then-open` |
+| 적용된 `active`가 모두 참이어야 보입니다. | `active-field-and-fragment`, `active-fragment-without-guard`, `active-in-excluded-fragment` |
+| 한 필드에서 마지막 주입 하나만 실행하고, `undefined`는 대상을 지웁니다. | `last-inject-only`, `inject-undefined-clears` |
+| 주입이 배열의 길이를 늘리지 않습니다. | `inject-beyond-length` |
+| 타입이 바뀌어도 같은 필드이며 기본값을 다시 채우지 않습니다. | `kind-switch` |
+| 생략된 배열 항목은 자리만 남습니다. | `omit-array-items`, `omit-empty-row` |
+| 한도를 넘긴 입력 전체를 버립니다. | `limit-exclusive-fields`, `limit-copy-cycle`, `limit-derived-growth`, `limit-inject-growth` |
+
+부모와 자식의 기본값도 달라집니다. 지금은 부모의 기본값이 먼저이고 새 모델은 자식의 기본값이 먼저입니다. 예제 변환기가 객체 기본값을 받지 않아 장면에 넣지 못했으며, 근거는 모델의 `Checks/Scenes/Integrated/ObjectDefaults.lean`입니다.
+
+조각의 고정 순위, `$ref` 옆의 설정, 조건이 읽는 빈 문자열과 빈 객체는 지금 동작과 같습니다. 이 부분은 바꾸지 않습니다.
+
+## 바뀌는 코드
+
+코드를 읽고 판단한 범위입니다. 세부 설계는 step-builder가 정합니다.
+
+| 위치 | 바뀌는 점 |
+| --- | --- |
+| `processes/compile` | 선언의 수집과 순위는 유지합니다. 없애는 설정의 선언과 경고를 뺍니다. |
+| `calculate/processes/prepare` | 적용된 `active`를 논리곱으로 묶고, 필드마다 주입 하나를 고릅니다. 순환 성분의 순위는 새 계산에 필요한지 다시 판단합니다. |
+| `calculate/processes/settle`의 `solve`, `react`, `commit` | 조건과 계산식을 끝까지 풀고 반응을 실행하는 구조를 파동으로 바꿉니다. 실패하면 직전 상태로 돌아갑니다. |
+| `calculate/processes/settle`의 `operate`와 입력 설치 | 덮어쓰기, 배열 교체와 숨은 필드 쓰기의 규칙을 바꿉니다. |
+| `calculate/structures/state`의 읽기 함수 | 생략된 배열 항목의 자리 표시값을 없앱니다. |
+| `__tests__/step-reference` | 옛 규칙의 구현이므로 Lean 정의를 보고 다시 씁니다. 엔진 코드를 가져오지 않습니다. |
+
+매번 전체 트리를 다시 계산할 필요는 없습니다. 바뀐 경로만 계산하더라도 값, 요청의 순서, 실행 여부와 실패가 모델과 같아야 합니다.
+
+## 작업 순서
+
+각 조각은 따로 평가하고, 앞 조각을 통과한 뒤 다음으로 넘어갑니다.
+
+1. **없애기로 한 설정을 뺍니다.** `disableAutomaticWrites`, `inactiveValue`와 `unsetOnInactive`입니다. 범위는 [걷어낼 것](README.md#7-걷어낼-것)에 있습니다.
+2. **판정 도구를 만듭니다.** 판정 장면을 엔진에서 실행하는 검사와, Lean에서 옮긴 참조 인터프리터입니다. 엔진을 바꾸기 전에 참조 인터프리터가 장면 전부에서 모델과 같아야 합니다.
+3. **계산을 파동으로 바꿉니다.** 위 표의 동작은 서로 얽혀 있어 조각으로 나누기 어렵습니다. 나눌 수 있는지는 설계에서 먼저 보여 주시기 바랍니다.
+4. **거부하던 폼을 엽니다.** 조건과 주입이 함께 있는 폼처럼 장면에 있지만 엔진이 거부하는 폼부터 지원합니다.
+5. **옛 인용과 목록을 정리합니다.** 계산부를 바꾸는 조각마다 그 파일의 `MODEL` 인용 주석을 지우고, 마지막에 남은 인용이 0인지 확인합니다. 정착 모듈의 `DETAIL.md`와 기대 실패 목록을 새 계산에 맞춥니다.
+
+## 평가 기준
+
+평가하는 세션은 보고서를 믿지 않고 직접 실행합니다. 하나라도 어긋나면 통과로 보지 않습니다.
+
+| 기준 | 통과 조건 |
+| --- | --- |
+| 장면 | 지원하는 장면의 자기 값, 공개값과 주입 요청의 순서가 `expected`와 같습니다. 거부한 장면은 이름으로 적고, 말없이 다른 값을 내는 장면은 0개입니다. |
+| 실패한 입력 | `limit-*` 장면에서 값이 `keeps`와 같고, 이어지는 입력이 그 상태에서 시작합니다. |
+| 무작위 비교 | 생성한 폼에서 엔진과 참조 인터프리터의 차이가 0입니다. 새 동작을 실제로 쓰는 폼의 비율을 함께 적습니다. |
+| 검사의 효력 | 엔진이나 참조 인터프리터의 규칙 하나를 일부러 깨면 검사가 실패합니다. 깬 규칙과 실패한 검사를 적습니다. |
+| 테스트 | 기대 실패 목록과 양쪽 방향으로 차이가 없습니다. 기대값을 바꾼 테스트는 근거가 된 결정이나 장면을 적습니다. |
+| 예외 | 특정 장면이나 폼 모양에서만 켜지거나 꺼지는 처리가 없습니다. |
+| 비용 | [속도 기준선](records/H2b-SPEED-BUILD.md)과 같은 방법으로 앞뒤를 잽니다. 값이 바뀌어 비교할 수 없는 항목은 이유를 적습니다. |
+| 코드 | 린트, 타입 검사와 `build`를 통과합니다. 쓰이지 않게 된 옛 계산 코드가 남지 않습니다. |
+| 보고 | 실행한 것, 읽은 것과 추정한 것을 구분하고 확인하지 않은 것을 적습니다. |
+
+## 판정 장면을 다시 뽑는 방법
+
+[Scenes.lean](../../../tools/model-scenes/Scenes.lean)이 원본이고 `scenes.json`의 `expected`는 그 출력입니다. 모델이 바뀌면 다음 명령으로 다시 실행하고 `expected`를 맞춥니다.
+
+```sh
+cd packages/canard/schema-form/models
+lake build Checks.Blueprint.Contract.Scenario Checks.Blueprint.Contract.Services
+lake env lean -M8192 -T400000 ../tools/model-scenes/Scenes.lean
+```
+
+- `own`은 입력란이 읽는 자기 값이고 `public`은 공개값입니다. 입력마다 정착한 뒤의 값을 `watch` 순서로 적습니다.
+- `off`는 필드가 꺼져 있음, `undefined`는 읽히는 값이 없음, `object`와 `length=2`는 객체와 길이가 2인 배열을 뜻합니다.
+- `waves`는 파동마다의 자기 값과 요청입니다. 엔진이 파동을 그대로 밟지 않더라도 처음 갈리는 곳을 찾는 데 씁니다.
+- `error`가 있는 장면은 파동 한도 6에서 정착하지 않은 것입니다. `keeps`는 유지해야 하는 직전 상태입니다.
+- 모델의 예제 변환기는 자연수만 다루고, 계산식과 주입은 숫자와 값 없음만 관측합니다. 문자열을 읽는 계산식, 객체 기본값, 가상 그룹의 세부 동작과 문맥(`@`)은 장면으로 확인하지 않았습니다.

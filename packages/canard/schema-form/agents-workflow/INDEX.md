@@ -1,6 +1,6 @@
 # 엔진 재구축 작업 안내
 
-이 브랜치는 00단계 적용 후 새 엔진 하나로 동작합니다. 기존 단계 모델 계산부와 옛 실행 경로의 컴파일러 두 개, 옛 엔진으로 넘기는 판정, 임시 병용 코드와 중복 구현을 제거합니다. 지원하지 않는 폼은 이름이 있는 거부로 실패하고, 각 단계가 맡은 실패 테스트를 통과시킵니다. 독립 참조 인터프리터는 검증 기준입니다. [Vincent의 결정](behavior/DECISIONS.md) · [브랜치 적용 단계](steps/00-floor/README.md)
+이 브랜치는 00단계 적용 후 새 엔진 하나로 동작합니다. 기존 단계 모델 계산부와 옛 실행 경로의 컴파일러 두 개, 옛 엔진으로 넘기는 판정, 임시 병용 코드와 중복 구현을 제거합니다. 지원하지 않는 폼은 이름이 있는 거부로 실패하고, 각 단계가 맡은 실패 테스트를 통과시킵니다. 계산 결과의 기준은 [Lean 모델](../models/README.md)입니다. [Vincent의 결정](behavior/DECISIONS.md) · [브랜치 적용 단계](steps/00-floor/README.md)
 
 ## 현재 상태
 
@@ -9,7 +9,7 @@
 3. 두 번째 버전은 단계 모델 원본이며 태그는 `archive/settlement-engine-step-model`입니다.
 4. 세 번째 버전은 이 브랜치에서 개선 중인 엔진입니다. `1.0.0/step-engine`에서 `1.0.0-beta`로 통합하는 풀 리퀘스트는 716 하나입니다.
 5. 이전 버전 비교는 두 태그를 별도 환경에서 빌드하여 수행합니다.
-6. 진행 중인 단계는 [00 바닥 다지기](steps/00-floor/README.md)이며, 이 저장소 밖의 `wave-recurrence-model`에서 만드는 모델을 완성한 뒤에 닫습니다.
+6. 진행 중인 단계는 [00 바닥 다지기](steps/00-floor/README.md)입니다. [Lean 모델](../models/README.md)이 계산 결과의 기준이며, 엔진을 모델에 맞추는 작업의 규격은 [파동 엔진 규격](steps/00-floor/WAVE-ENGINE.md)에 있습니다.
 
 ### 전반부의 마지막 기록
 
@@ -46,6 +46,7 @@
 | [steps/README.md](steps/README.md) | 작업 순서와 단계별 기록 원칙을 확인합니다. |
 | [00 바닥 다지기](steps/00-floor/README.md) | 12-13의 적용이 남긴 미해결 항목 전부입니다. 여기부터 읽습니다. |
 | [00 기록](steps/00-floor/records/README.md) | 남은 작업이 쓰는 기록과 남겨 둔 이유입니다. |
+| [00 파동 엔진 규격](steps/00-floor/WAVE-ENGINE.md) | 엔진을 모델에 맞추는 작업의 규격, 순서와 평가 기준을 확인합니다. |
 | [00 엔진 폴더 배치](steps/00-floor/ENGINE-LAYOUT.md) | 확정된 엔진 폴더 구조, 함수별 구분법과 적용 순서를 확인합니다. |
 | [01 조건 후반부](steps/01-gates-second-half/README.md) | 조건 후반부 작업 8개를 진행합니다. |
 | [01 기록](steps/01-gates-second-half/records/README.md) · [입력](steps/01-gates-second-half/records/inputs/) | 조건 후반부 분할, 거부 조사와 순환을 확인합니다. |

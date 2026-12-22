@@ -23,7 +23,7 @@
 
 `readAcceptedValue`가 쓰는 `parseNumber`는 `String.prototype.trim`으로 앞뒤를 자르므로 줄바꿈 없는 공백과 전각 공백도 제거합니다. `readAs`는 `JSON.parse`로 읽으므로 JSON이 허용하는 공백만 받습니다.
 
-[계산 모델](../../../../src/core/engine/assets/MODEL.md)은 `number`가 JSON 숫자 표기 전체를 읽는다고 정합니다. 이 문장대로면 `readAs`의 결과가 모델에 맞습니다. 이 판단은 문장을 읽은 것이며 참조 인터프리터로 실행해 확인하지 않았습니다.
+[원본의 수용 규칙](../../../../src/core/engine/DETAIL.md#value-acceptance--원본의-수용과-변환)은 `number`가 JSON 숫자 표기 전체를 읽는다고 정합니다. 이 문장대로면 `readAs`의 결과가 모델에 맞습니다. 이 판단은 문장을 읽은 것이며 참조 인터프리터로 실행해 확인하지 않았습니다.
 
 ## 남은 확인
 

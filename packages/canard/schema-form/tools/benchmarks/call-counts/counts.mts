@@ -3,9 +3,9 @@
 import { writeFileSync } from 'node:fs';
 import { Session } from 'node:inspector/promises';
 
-import { arrayScenarios } from '../../step-engine/harness/arrayScenarios.mts';
-import { nativeSourceArm } from '../../step-engine/harness/nativeSourceArm.mts';
-import { packageRoot } from '../../step-engine/paths.mjs';
+import { arrayScenarios } from './arrayScenarios.mts';
+import { nativeSourceArm } from './nativeSourceArm.mts';
+import { packageRoot } from './packageRoot.mjs';
 
 const { scenarios } = await import(`${packageRoot}/src/core/engine/__tests__/scale-table/fixtures/scenarios/scenarios.ts`);
 Object.assign(scenarios, arrayScenarios);
