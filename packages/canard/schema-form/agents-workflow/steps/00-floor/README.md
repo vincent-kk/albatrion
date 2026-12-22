@@ -63,7 +63,7 @@
 ### 4. 판정 기준을 결정에 맞추기
 
 - 끝난 것: `engineDiagnostics.scaling.test.tsx`의 기대값 8개는 결정대로 `[]`이고 두 목록도 맞춰져 있습니다. [결정 목록](../../behavior/DECISIONS.md)은 원문 `archive/task/decisions.md`와 한 줄씩 대조했고 뜻이 어긋나는 줄은 없습니다.
-- 판정 기준은 Lean 모델입니다. [판정 장면](../../../tools/model-scenes/scenes.json) 56개 가운데 32개에서 지금 동작이 모델과 다릅니다.
+- 판정 기준은 Lean 모델입니다. [판정 장면](../../../tools/model-scenes/scenes.json) 72개 가운데 40개에서 지금 동작이 모델과 다릅니다.
 - 참조 인터프리터는 옛 규칙의 구현이므로 Lean 정의를 보고 다시 씁니다. 로컬 가지 `wip/step-00-judge-outstanding-invalidations`의 두 수리는 옛 규칙을 고친 것이라 옮기지 않습니다.
 - 옛 모델 문서와 검증 도구는 지웠습니다. 모델이 정하지 않는 규칙은 엔진 모듈의 `DETAIL.md`에 있습니다. 코드 주석의 `MODEL 345` 같은 인용은 지운 문서의 줄 번호이므로 따르지 않습니다.
 
@@ -87,7 +87,7 @@
 
 - 지운 점화식v1 시험 파일 297개 가운데 183개를 판정했습니다. 공개 동작인데 지금의 엔진 시험이 지키지 않는 것은 81가지이며, 스키마와 처음 값과 조작을 [장면 목록](records/REMOVED-TEST-SCENES.tsv)에 적었습니다. 시험으로 되살리지 않고 새 모델에 넣어 볼 입력으로 씁니다. `old expectation` 열은 옛 엔진의 기대값이므로 새 모델의 기대값으로 쓰지 않습니다. 나머지 114개는 표본에서 빠진 동작이 나오지 않은 묶음이라 판정하지 않았습니다.
 - 적용 때의 결함 수리 가운데 제품 동작을 바꾼 `readControlFacets.ts`의 `derived: undefined` 규칙을 검수합니다. 근거는 [결함 수리 보고](records/DEFECTS-REPORT.md)의 B 항목입니다.
-- `inactiveValue`와 `unsetOnInactive`를 없앱니다([결정](../../behavior/DECISIONS.md#읽기-게시-로드와-초기화)). 스키마의 두 제어, `Form`의 `unsetOnInactive`, 꺼질 때 값을 바꾸는 등록 함수와 관련 경고가 대상입니다. 배포된 0.16.1에는 두 설정이 없습니다.
+- `inactiveValue`, `unsetOnInactive`와 `node.onInactive`를 없앱니다([결정](../../behavior/DECISIONS.md#읽기-게시-로드와-초기화)). 스키마의 두 제어, `Form`의 `unsetOnInactive`, 등록 함수 `node.onInactive`와 `WRITE_IN_INACTIVE_RESOLVER` 경고가 대상입니다. 배포된 0.16.1에는 두 설정이 없습니다.
 - `disableAutomaticWrites`를 없앱니다([결정](../../behavior/DECISIONS.md#쓰기와-일괄-처리)).
   - 공개 표면에서 `Form`의 prop과 `SetValueOption`의 두 값을 없앱니다. `FormHandle`의 `reset`과 `rebuild`는 이 두 값만 인자로 받으므로 인자가 없어집니다.
   - 엔진에서 `isAutomaticOff`, 연산 서비스의 `disableAutomaticWrites`와 이를 넘겨받는 `manual`을 없앱니다. 제품 코드 40개 파일이 해당합니다.

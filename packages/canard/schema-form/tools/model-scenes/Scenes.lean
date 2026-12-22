@@ -297,3 +297,67 @@ def scene (name : String) (host : Host) (limit : Nat) (doc script : Data) : IO U
 #eval scene "omit-empty-row" H 8
   (contract_json% r##"{"type":"object","properties":{"rows":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"age":{"type":"number"}}}}}}"##)
   (contract_json% r##"{"initial":{"rows":[]},"watch":["rows",["rows",0],["rows",0,"name"]],"steps":[{"push":["rows",{}]},{"set":[["rows",0,"name"],"a"]}]}"##)
+
+#eval scene "omit-item-explicit" H 8
+  (contract_json% r##"{"type":"object","properties":{"rows":{"type":"array","items":{"type":"string","options":{"omitEmpty":true}}}}}"##)
+  (contract_json% r##"{"initial":{"rows":["a",""]},"watch":["rows",["rows",0],["rows",1]],"steps":[{"set":[["rows",0],""]}]}"##)
+
+#eval scene "omit-item-containers" H 8
+  (contract_json% r##"{"type":"object","properties":{"rows":{"type":"array","prefixItems":[{"type":"object"},{"type":"array"},{"type":"object","options":{"omitEmpty":true}},{"type":"array","options":{"omitEmpty":true}}]}}}"##)
+  (contract_json% r##"{"initial":{"rows":[{},[],{},[]]},"watch":["rows",["rows",0],["rows",1],["rows",2],["rows",3]],"steps":[]}"##)
+
+#eval scene "omit-item-by-reference" H 8
+  (contract_json% r##"{"type":"object","$defs":{"s":{"type":"string"}},"properties":{"p":{"$ref":"#/$defs/s"},"rows":{"type":"array","items":{"$ref":"#/$defs/s"}}}}"##)
+  (contract_json% r##"{"initial":{"p":"","rows":[""]},"watch":["p","rows",["rows",0]],"steps":[]}"##)
+
+#eval scene "trim-values" H 8
+  (contract_json% r##"{"type":"object","properties":{"rows":{"type":"array","items":{"type":["string","null"]},"options":{"omitTrailingEmpty":true}}}}"##)
+  (contract_json% r##"{"initial":{"rows":["","x","",null]},"watch":["rows",["rows",0],["rows",1],["rows",2],["rows",3]],"steps":[{"set":[["rows",3],"y"]}]}"##)
+
+#eval scene "trim-empty-row" H 8
+  (contract_json% r##"{"type":"object","properties":{"rows":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"}}},"options":{"omitTrailingEmpty":true}}}}"##)
+  (contract_json% r##"{"initial":{"rows":[]},"watch":["rows",["rows",0],["rows",0,"name"]],"steps":[{"push":["rows",{}]},{"set":[["rows",0,"name"],"a"]},{"set":[["rows",0,"name"],""]}]}"##)
+
+#eval scene "trim-then-push" H 8
+  (contract_json% r##"{"type":"object","properties":{"rows":{"type":"array","items":{"type":"string"},"options":{"omitTrailingEmpty":true}}}}"##)
+  (contract_json% r##"{"initial":{"rows":["a",""]},"watch":["rows",["rows",0],["rows",1],["rows",2]],"steps":[{"push":["rows","b"]}]}"##)
+
+#eval scene "push-without-value" H 8
+  (contract_json% r##"{"type":"object","properties":{"rows":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"age":{"type":"number"}}}}}}"##)
+  (contract_json% r##"{"initial":{"rows":[]},"watch":["rows",["rows",0],["rows",0,"name"]],"steps":[{"push":["rows"]}]}"##)
+
+#eval scene "push-default-row" H 8
+  (contract_json% r##"{"type":"object","properties":{"rows":{"type":"array","items":{"type":"object","default":{},"properties":{"name":{"type":"string"}}}}}}"##)
+  (contract_json% r##"{"initial":{"rows":[]},"watch":["rows",["rows",0],["rows",0,"name"]],"steps":[{"push":["rows"]}]}"##)
+
+#eval scene "push-child-default" H 8
+  (contract_json% r##"{"type":"object","properties":{"rows":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string","default":"D"}}}}}}"##)
+  (contract_json% r##"{"initial":{"rows":[]},"watch":["rows",["rows",0],["rows",0,"name"]],"steps":[{"push":["rows"]},{"push":["rows",{}]}]}"##)
+
+#eval scene "insert-without-value" H 8
+  (contract_json% r##"{"type":"object","properties":{"rows":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"age":{"type":"number"}}}}}}"##)
+  (contract_json% r##"{"initial":{"rows":[{"name":"a"}]},"watch":["rows",["rows",0],["rows",0,"name"],["rows",1,"name"]],"steps":[{"insert":["rows",0]}]}"##)
+
+#eval scene "push-array-item" H 8
+  (contract_json% r##"{"type":"object","properties":{"rows":{"type":"array","items":{"type":"array","items":{"type":"string"}}}}}"##)
+  (contract_json% r##"{"initial":{"rows":[]},"watch":["rows",["rows",0]],"steps":[{"push":["rows"]}]}"##)
+
+#eval scene "push-string-item" H 8
+  (contract_json% r##"{"type":"object","properties":{"rows":{"type":"array","items":{"type":"string"}}}}"##)
+  (contract_json% r##"{"initial":{"rows":[]},"watch":["rows",["rows",0]],"steps":[{"push":["rows"]}]}"##)
+
+#eval scene "push-nullable-item" H 8
+  (contract_json% r##"{"type":"object","properties":{"rows":{"type":"array","items":{"type":["object","null"],"properties":{"name":{"type":"string"}}}}}}"##)
+  (contract_json% r##"{"initial":{"rows":[]},"watch":["rows",["rows",0],["rows",0,"name"]],"steps":[{"push":["rows"]},{"push":["rows",null]}]}"##)
+
+#eval scene "push-union-item" H 8
+  (contract_json% r##"{"type":"object","properties":{"rows":{"type":"array","items":{"type":["object","string"],"properties":{"name":{"type":"string"}}}}}}"##)
+  (contract_json% r##"{"initial":{"rows":[]},"watch":["rows",["rows",0],["rows",0,"name"]],"steps":[{"push":["rows"]}]}"##)
+
+#eval scene "push-narrowed-item" H 8
+  (contract_json% r##"{"type":"object","$defs":{"row":{"type":["object","null"]}},"properties":{"rows":{"type":"array","items":{"$ref":"#/$defs/row","allOf":[{"type":["object","string"]}]}}}}"##)
+  (contract_json% r##"{"initial":{"rows":[]},"watch":["rows",["rows",0]],"steps":[{"push":["rows"]}]}"##)
+
+#eval scene "insert-before-vacancy" H 8
+  (contract_json% r##"{"type":"object","properties":{"rows":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"age":{"type":"number"}}}}}}"##)
+  (contract_json% r##"{"initial":{"rows":[{}]},"watch":["rows",["rows",0],["rows",1]],"steps":[{"delete":[["rows",0]]},{"insert":["rows",0]},{"remove":["rows",0]}]}"##)

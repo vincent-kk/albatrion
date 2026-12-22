@@ -840,7 +840,7 @@
     "watch": ["/rows/0","/rows/1"],
     "expected": {
       "own": [["\"a\"","\"\""],["\"\"","\"\""]],
-      "public": [["\"a\"","undefined"],["undefined","undefined"]],
+      "public": [["\"a\"","\"\""],["\"\"","\"\""]],
       "waves": [
         {"input":"boot","wave":0,"values":["\"a\"","\"\""],"derived":"-","inject":"-","settled":true},
         {"input":"set 1","wave":0,"values":["\"\"","\"\""],"derived":"-","inject":"-","settled":true}
@@ -888,11 +888,256 @@
     "watch": ["/rows","/rows/0","/rows/0/name"],
     "expected": {
       "own": [["length=0","off","off"],["length=1","object","undefined"],["length=1","object","\"a\""]],
-      "public": [["undefined","off","off"],["length=1","undefined","undefined"],["length=1","object","\"a\""]],
+      "public": [["undefined","off","off"],["length=1","object","undefined"],["length=1","object","\"a\""]],
       "waves": [
         {"input":"boot","wave":0,"values":["length=0","off","off"],"derived":"-","inject":"-","settled":true},
         {"input":"push 1","wave":0,"values":["length=1","object","undefined"],"derived":"-","inject":"-","settled":true},
         {"input":"set 2","wave":0,"values":["length=1","object","\"a\""],"derived":"-","inject":"-","settled":true}
+      ]
+    }
+  },
+  {
+    "name": "omit-item-explicit",
+    "schema": {"type":"object","properties":{"rows":{"type":"array","items":{"type":"string","options":{"omitEmpty":true}}}}},
+    "initial": {"rows":["a",""]},
+    "steps": [{"set":[["rows",0],""]}],
+    "watch": ["/rows","/rows/0","/rows/1"],
+    "expected": {
+      "own": [["length=2","\"a\"","\"\""],["length=2","\"\"","\"\""]],
+      "public": [["length=2","\"a\"","undefined"],["length=2","undefined","undefined"]],
+      "waves": [
+        {"input":"boot","wave":0,"values":["length=2","\"a\"","\"\""],"derived":"-","inject":"-","settled":true},
+        {"input":"set 1","wave":0,"values":["length=2","\"\"","\"\""],"derived":"-","inject":"-","settled":true}
+      ]
+    }
+  },
+  {
+    "name": "omit-item-containers",
+    "schema": {"type":"object","properties":{"rows":{"type":"array","prefixItems":[{"type":"object"},{"type":"array"},{"type":"object","options":{"omitEmpty":true}},{"type":"array","options":{"omitEmpty":true}}]}}},
+    "initial": {"rows":[{},[],{},[]]},
+    "steps": [],
+    "watch": ["/rows","/rows/0","/rows/1","/rows/2","/rows/3"],
+    "expected": {
+      "own": [["length=4","object","length=0","object","length=0"]],
+      "public": [["length=4","object","length=0","undefined","undefined"]],
+      "waves": [
+        {"input":"boot","wave":0,"values":["length=4","object","length=0","object","length=0"],"derived":"-","inject":"-","settled":true}
+      ]
+    }
+  },
+  {
+    "name": "omit-item-by-reference",
+    "schema": {"type":"object","$defs":{"s":{"type":"string"}},"properties":{"p":{"$ref":"#/$defs/s"},"rows":{"type":"array","items":{"$ref":"#/$defs/s"}}}},
+    "initial": {"p":"","rows":[""]},
+    "steps": [],
+    "watch": ["/p","/rows","/rows/0"],
+    "expected": {
+      "own": [["\"\"","length=1","\"\""]],
+      "public": [["undefined","length=1","\"\""]],
+      "waves": [
+        {"input":"boot","wave":0,"values":["\"\"","length=1","\"\""],"derived":"-","inject":"-","settled":true}
+      ]
+    }
+  },
+  {
+    "name": "trim-values",
+    "schema": {"type":"object","properties":{"rows":{"type":"array","items":{"type":["string","null"]},"options":{"omitTrailingEmpty":true}}}},
+    "initial": {"rows":["","x","",null]},
+    "steps": [{"set":[["rows",3],"y"]}],
+    "watch": ["/rows","/rows/0","/rows/1","/rows/2","/rows/3"],
+    "expected": {
+      "own": [["length=4","\"\"","\"x\"","\"\"","null"],["length=4","\"\"","\"x\"","\"\"","\"y\""]],
+      "public": [["length=2","\"\"","\"x\"","undefined","undefined"],["length=4","\"\"","\"x\"","\"\"","\"y\""]],
+      "waves": [
+        {"input":"boot","wave":0,"values":["length=4","\"\"","\"x\"","\"\"","null"],"derived":"-","inject":"-","settled":true},
+        {"input":"set 1","wave":0,"values":["length=4","\"\"","\"x\"","\"\"","\"y\""],"derived":"-","inject":"-","settled":true}
+      ]
+    }
+  },
+  {
+    "name": "trim-empty-row",
+    "schema": {"type":"object","properties":{"rows":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"}}},"options":{"omitTrailingEmpty":true}}}},
+    "initial": {"rows":[]},
+    "steps": [{"push":["rows",{}]},{"set":[["rows",0,"name"],"a"]},{"set":[["rows",0,"name"],""]}],
+    "watch": ["/rows","/rows/0","/rows/0/name"],
+    "expected": {
+      "own": [["length=0","off","off"],["length=1","object","undefined"],["length=1","object","\"a\""],["length=1","object","\"\""]],
+      "public": [["undefined","off","off"],["undefined","undefined","undefined"],["length=1","object","\"a\""],["undefined","undefined","undefined"]],
+      "waves": [
+        {"input":"boot","wave":0,"values":["length=0","off","off"],"derived":"-","inject":"-","settled":true},
+        {"input":"push 1","wave":0,"values":["length=1","object","undefined"],"derived":"-","inject":"-","settled":true},
+        {"input":"set 2","wave":0,"values":["length=1","object","\"a\""],"derived":"-","inject":"-","settled":true},
+        {"input":"set 3","wave":0,"values":["length=1","object","\"\""],"derived":"-","inject":"-","settled":true}
+      ]
+    }
+  },
+  {
+    "name": "trim-then-push",
+    "schema": {"type":"object","properties":{"rows":{"type":"array","items":{"type":"string"},"options":{"omitTrailingEmpty":true}}}},
+    "initial": {"rows":["a",""]},
+    "steps": [{"push":["rows","b"]}],
+    "watch": ["/rows","/rows/0","/rows/1","/rows/2"],
+    "expected": {
+      "own": [["length=2","\"a\"","\"\"","off"],["length=3","\"a\"","\"\"","\"b\""]],
+      "public": [["length=1","\"a\"","undefined","off"],["length=3","\"a\"","\"\"","\"b\""]],
+      "waves": [
+        {"input":"boot","wave":0,"values":["length=2","\"a\"","\"\"","off"],"derived":"-","inject":"-","settled":true},
+        {"input":"push 1","wave":0,"values":["length=3","\"a\"","\"\"","\"b\""],"derived":"-","inject":"-","settled":true}
+      ]
+    }
+  },
+  {
+    "name": "push-without-value",
+    "schema": {"type":"object","properties":{"rows":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"age":{"type":"number"}}}}}},
+    "initial": {"rows":[]},
+    "steps": [{"push":["rows"]}],
+    "watch": ["/rows","/rows/0","/rows/0/name"],
+    "expected": {
+      "own": [["length=0","off","off"],["length=1","object","undefined"]],
+      "public": [["undefined","off","off"],["length=1","object","undefined"]],
+      "waves": [
+        {"input":"boot","wave":0,"values":["length=0","off","off"],"derived":"-","inject":"-","settled":true},
+        {"input":"push 1","wave":0,"values":["length=1","object","undefined"],"derived":"-","inject":"-","settled":true}
+      ]
+    }
+  },
+  {
+    "name": "push-default-row",
+    "schema": {"type":"object","properties":{"rows":{"type":"array","items":{"type":"object","default":{},"properties":{"name":{"type":"string"}}}}}},
+    "initial": {"rows":[]},
+    "steps": [{"push":["rows"]}],
+    "watch": ["/rows","/rows/0","/rows/0/name"],
+    "expected": {
+      "own": [["length=0","off","off"],["length=1","object","undefined"]],
+      "public": [["undefined","off","off"],["length=1","object","undefined"]],
+      "waves": [
+        {"input":"boot","wave":0,"values":["length=0","off","off"],"derived":"-","inject":"-","settled":true},
+        {"input":"push 1","wave":0,"values":["length=1","object","undefined"],"derived":"-","inject":"-","settled":true}
+      ]
+    }
+  },
+  {
+    "name": "push-child-default",
+    "schema": {"type":"object","properties":{"rows":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string","default":"D"}}}}}},
+    "initial": {"rows":[]},
+    "steps": [{"push":["rows"]},{"push":["rows",{}]}],
+    "watch": ["/rows","/rows/0","/rows/0/name"],
+    "expected": {
+      "own": [["length=0","off","off"],["length=1","object","\"D\""],["length=2","object","\"D\""]],
+      "public": [["undefined","off","off"],["length=1","object","\"D\""],["length=2","object","\"D\""]],
+      "waves": [
+        {"input":"boot","wave":0,"values":["length=0","off","off"],"derived":"-","inject":"-","settled":true},
+        {"input":"push 1","wave":0,"values":["length=1","object","\"D\""],"derived":"-","inject":"-","settled":true},
+        {"input":"push 2","wave":0,"values":["length=2","object","\"D\""],"derived":"-","inject":"-","settled":true}
+      ]
+    }
+  },
+  {
+    "name": "insert-without-value",
+    "schema": {"type":"object","properties":{"rows":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"age":{"type":"number"}}}}}},
+    "initial": {"rows":[{"name":"a"}]},
+    "steps": [{"insert":["rows",0]}],
+    "watch": ["/rows","/rows/0","/rows/0/name","/rows/1/name"],
+    "expected": {
+      "own": [["length=1","object","\"a\"","off"],["length=2","object","undefined","\"a\""]],
+      "public": [["length=1","object","\"a\"","off"],["length=2","object","undefined","\"a\""]],
+      "waves": [
+        {"input":"boot","wave":0,"values":["length=1","object","\"a\"","off"],"derived":"-","inject":"-","settled":true},
+        {"input":"insert 1","wave":0,"values":["length=2","object","undefined","\"a\""],"derived":"-","inject":"-","settled":true}
+      ]
+    }
+  },
+  {
+    "name": "push-array-item",
+    "schema": {"type":"object","properties":{"rows":{"type":"array","items":{"type":"array","items":{"type":"string"}}}}},
+    "initial": {"rows":[]},
+    "steps": [{"push":["rows"]}],
+    "watch": ["/rows","/rows/0"],
+    "expected": {
+      "own": [["length=0","off"],["length=1","length=0"]],
+      "public": [["undefined","off"],["length=1","length=0"]],
+      "waves": [
+        {"input":"boot","wave":0,"values":["length=0","off"],"derived":"-","inject":"-","settled":true},
+        {"input":"push 1","wave":0,"values":["length=1","length=0"],"derived":"-","inject":"-","settled":true}
+      ]
+    }
+  },
+  {
+    "name": "push-string-item",
+    "schema": {"type":"object","properties":{"rows":{"type":"array","items":{"type":"string"}}}},
+    "initial": {"rows":[]},
+    "steps": [{"push":["rows"]}],
+    "watch": ["/rows","/rows/0"],
+    "expected": {
+      "own": [["length=0","off"],["length=1","undefined"]],
+      "public": [["undefined","off"],["length=1","undefined"]],
+      "waves": [
+        {"input":"boot","wave":0,"values":["length=0","off"],"derived":"-","inject":"-","settled":true},
+        {"input":"push 1","wave":0,"values":["length=1","undefined"],"derived":"-","inject":"-","settled":true}
+      ]
+    }
+  },
+  {
+    "name": "push-nullable-item",
+    "schema": {"type":"object","properties":{"rows":{"type":"array","items":{"type":["object","null"],"properties":{"name":{"type":"string"}}}}}},
+    "initial": {"rows":[]},
+    "steps": [{"push":["rows"]},{"push":["rows",null]}],
+    "watch": ["/rows","/rows/0","/rows/0/name"],
+    "expected": {
+      "own": [["length=0","off","off"],["length=1","undefined","undefined"],["length=2","undefined","undefined"]],
+      "public": [["undefined","off","off"],["length=1","undefined","undefined"],["length=2","undefined","undefined"]],
+      "waves": [
+        {"input":"boot","wave":0,"values":["length=0","off","off"],"derived":"-","inject":"-","settled":true},
+        {"input":"push 1","wave":0,"values":["length=1","undefined","undefined"],"derived":"-","inject":"-","settled":true},
+        {"input":"push 2","wave":0,"values":["length=2","undefined","undefined"],"derived":"-","inject":"-","settled":false},
+        {"input":"push 2","wave":1,"values":["length=2","undefined","undefined"],"derived":"-","inject":"-","settled":true}
+      ]
+    }
+  },
+  {
+    "name": "push-union-item",
+    "schema": {"type":"object","properties":{"rows":{"type":"array","items":{"type":["object","string"],"properties":{"name":{"type":"string"}}}}}},
+    "initial": {"rows":[]},
+    "steps": [{"push":["rows"]}],
+    "watch": ["/rows","/rows/0","/rows/0/name"],
+    "expected": {
+      "own": [["length=0","off","off"],["length=1","undefined","undefined"]],
+      "public": [["undefined","off","off"],["length=1","undefined","undefined"]],
+      "waves": [
+        {"input":"boot","wave":0,"values":["length=0","off","off"],"derived":"-","inject":"-","settled":true},
+        {"input":"push 1","wave":0,"values":["length=1","undefined","undefined"],"derived":"-","inject":"-","settled":true}
+      ]
+    }
+  },
+  {
+    "name": "push-narrowed-item",
+    "schema": {"type":"object","$defs":{"row":{"type":["object","null"]}},"properties":{"rows":{"type":"array","items":{"$ref":"#/$defs/row","allOf":[{"type":["object","string"]}]}}}},
+    "initial": {"rows":[]},
+    "steps": [{"push":["rows"]}],
+    "watch": ["/rows","/rows/0"],
+    "expected": {
+      "own": [["length=0","off"],["length=1","object"]],
+      "public": [["undefined","off"],["length=1","object"]],
+      "waves": [
+        {"input":"boot","wave":0,"values":["length=0","off"],"derived":"-","inject":"-","settled":true},
+        {"input":"push 1","wave":0,"values":["length=1","object"],"derived":"-","inject":"-","settled":true}
+      ]
+    }
+  },
+  {
+    "name": "insert-before-vacancy",
+    "schema": {"type":"object","properties":{"rows":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"age":{"type":"number"}}}}}},
+    "initial": {"rows":[{}]},
+    "steps": [{"delete":[["rows",0]]},{"insert":["rows",0]},{"remove":["rows",0]}],
+    "watch": ["/rows","/rows/0","/rows/1"],
+    "expected": {
+      "own": [["length=1","object","off"],["length=1","undefined","off"],["length=2","object","undefined"],["length=1","undefined","off"]],
+      "public": [["length=1","object","off"],["length=1","undefined","off"],["length=2","object","undefined"],["length=1","undefined","off"]],
+      "waves": [
+        {"input":"boot","wave":0,"values":["length=1","object","off"],"derived":"-","inject":"-","settled":true},
+        {"input":"delete 1","wave":0,"values":["length=1","undefined","off"],"derived":"-","inject":"-","settled":true},
+        {"input":"insert 2","wave":0,"values":["length=2","object","undefined"],"derived":"-","inject":"-","settled":true},
+        {"input":"remove 3","wave":0,"values":["length=1","undefined","off"],"derived":"-","inject":"-","settled":true}
       ]
     }
   }
