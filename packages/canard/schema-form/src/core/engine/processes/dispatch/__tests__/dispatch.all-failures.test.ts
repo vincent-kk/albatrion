@@ -125,18 +125,15 @@ describe('ERROR-004 ERROR-005 58C-01 all dispatch settlement failures', () => {
   it.each([
     'derived',
     'resetInteraction',
-    'unsetOnInactive',
     'visible',
   ] as const)('keeps two distinct %s expression failures', (key) => {
     // The stateful context callback records one shipping execution's evaluations.
     const evaluated: string[] = [];
-    const active = key === 'unsetOnInactive' ? '../open' : undefined;
     const { root } = createDispatchTree({
       type: 'object',
       properties: {
-        ...(active && { open: { type: 'boolean' } }),
-        a: { type: 'number', controls: { ...(active && { active }), [key]: '@.fail("a")' } },
-        z: { type: 'number', controls: { ...(active && { active }), [key]: '@.fail("z")' } },
+        a: { type: 'number', controls: { [key]: '@.fail("a")' } },
+        z: { type: 'number', controls: { [key]: '@.fail("z")' } },
       },
     });
     root.runtime.context = {
@@ -145,10 +142,9 @@ describe('ERROR-004 ERROR-005 58C-01 all dispatch settlement failures', () => {
         throw new Error(name);
       },
     };
-    if (active) dispatchSetValue(root, { open: true, a: 1, z: 2 });
     let caught: unknown;
     try {
-      dispatchSetValue(root, active ? { open: false } : { a: 1, z: 2 });
+      dispatchSetValue(root, { a: 1, z: 2 });
     } catch (error) {
       caught = error;
     }

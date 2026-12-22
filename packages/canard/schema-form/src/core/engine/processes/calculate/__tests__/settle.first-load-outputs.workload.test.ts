@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import { createTestTree } from '../../../__tests__/fixtures/createTestTree';
 import type { BlueprintSchema } from '../../../structures/blueprint';
-import { WriteOption } from '../../../foundations/types/value';
 import { settleFieldNodeMount } from '../processes/translate';
 import { runOnStepReference } from './fixtures/runOnStepReference';
 
@@ -27,7 +26,7 @@ describe('first loads publish their outputs, checked against the reference', () 
       const schema = nested(depth);
       runOnStepReference(schema, () => {
         const { root } = createTestTree(schema);
-        settleFieldNodeMount(root, undefined, WriteOption.Overwrite);
+        settleFieldNodeMount(root, undefined);
         let value = root.__outputValue__;
         for (let level = 0; level < depth; level++)
           value = Reflect.get(value as object, 'f0');

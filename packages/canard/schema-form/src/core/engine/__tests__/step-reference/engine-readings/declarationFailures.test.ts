@@ -7,7 +7,7 @@ import { settlementScenes } from '../../../../__tests__/boundary-scenes/fixtures
 import { ABSENT } from '../../../../__tests__/boundary-scenes/fixtures/types';
 import { runSceneSteps } from '../../../../__tests__/boundary-scenes/fixtures/utils/runSceneSteps';
 
-it('applies the departure replacement when a live field leaves through a throwing gate', async () => {
+it('keeps the source when a live field leaves through a throwing gate', async () => {
   const scene = {
     schema: {
       type: 'object',
@@ -15,10 +15,7 @@ it('applies the departure replacement when a live field leaves through a throwin
         gate: { type: 'string' },
         branch: {
           type: 'string',
-          controls: {
-            active: '@.permit(../gate)',
-            inactiveValue: 'replacement',
-          },
+          controls: { active: '@.permit(../gate)' },
         },
       },
     },
@@ -48,9 +45,9 @@ it('applies the departure replacement when a live field leaves through a throwin
     'failed load: find /branch': false,
     'successful gate: find /branch': true,
     'failed departure: find /branch': false,
-    'failed departure: inactive /branch': ['replacement'],
+    'failed departure: inactive /branch': ['held'],
     'find /branch': false,
-    'inactive /branch': ['replacement'],
+    'inactive /branch': ['held'],
     thrown: [
       `load ${FormErrorCode.ExpressionThrew}`,
       `3 ${FormErrorCode.ExpressionThrew}`,

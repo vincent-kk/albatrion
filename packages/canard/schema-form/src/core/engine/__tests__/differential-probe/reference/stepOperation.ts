@@ -8,8 +8,7 @@ import { referenceAction } from './referenceAction';
  * @param form - Authored declarations.
  * @param previous - Prior reference commit, absent for the initial load.
  * @param operation - Shared public operation or saved-output request.
- * @param switches - Predicate provider, policy and inactive resolvers for this run.
- * @param beginObservation - Reset callback observations before the authoritative replay.
+ * @param switches - Predicate provider and admission policy for this run.
  * @returns Reference commit and in-batch outputs.
  */
 export function stepOperation(
@@ -17,7 +16,6 @@ export function stepOperation(
   previous: State | undefined,
   operation: ProbeOperation,
   switches: Switches,
-  beginObservation?: () => void,
 ) {
   const reportMembers: (readonly MemberReport[])[] = [];
   const record = (reports: readonly MemberReport[]) => {
@@ -45,7 +43,6 @@ export function stepOperation(
       members.push({ result: next, previous: cursor });
       cursor = next.state;
     }
-    beginObservation?.();
     const result = step(
       form.schema,
       previous,
@@ -70,7 +67,6 @@ export function stepOperation(
             ?.output,
         } satisfies ProbeOperation)
       : operation;
-  beginObservation?.();
   const result = step(
     form.schema,
     previous,

@@ -247,7 +247,7 @@ export function structureForms(seed: number): ProbeForm[] {
       data: { source: 'first', list: ['item', 'last'] },
       operations: [
         { path: '/list/1', value: null },
-        { path: '/source', value: 'second', automatic: 'off' },
+        { path: '/source', value: 'second' },
         { kind: 'reload-output' },
       ],
     },

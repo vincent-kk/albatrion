@@ -13,13 +13,13 @@ import { readFormState } from './fixtures/readFormState';
 import { readRetainedSlotSource } from './fixtures/readRetainedSlotSource';
 
 it('does not revive discarded candidate sources after a slot returns from an undeclared tail', () => {
-  const { root, runtime } = createDispatchTree({
+  const { root } = createDispatchTree({
     type: 'object',
     properties: {
       kind: { type: 'string' },
       list: {
         type: 'array',
-        prefixItems: [createCandidateSourceRecord('../../kind', 37)],
+        prefixItems: [createCandidateSourceRecord('../../kind')],
       },
     },
   });
@@ -27,9 +27,9 @@ it('does not revive discarded candidate sources after a slot returns from an und
   const list = getDispatchNode(root, 'list');
   const old = getDispatchNode(list, '0');
   dispatchSetValue(getDispatchNode(root, 'kind'), 'number');
+  dispatchSetValue(getDispatchNode(list, '0', 'v'), 37);
   dispatchSetValue(getDispatchNode(root, 'kind'), 'string');
 
-  runtime.disableAutomaticWrites = true;
   dispatchInsert(list, 0, {});
   expect(old.isDetached).toBe(true);
   expect(list.__outputValue__).toEqual([{}, {}]);

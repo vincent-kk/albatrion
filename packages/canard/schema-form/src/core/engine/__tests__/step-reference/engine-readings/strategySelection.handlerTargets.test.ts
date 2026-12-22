@@ -41,7 +41,7 @@ it.each([
       },
     };
     const { root } = createEngine(form);
-    mountFieldNode(root, undefined, undefined, { deferValidation: true });
+    mountFieldNode(root, undefined, { deferValidation: true });
     calls.length = 0;
     const fire = () => root.find('/trigger')!.setValue(1);
     const isRefused = action === 'open and write child';

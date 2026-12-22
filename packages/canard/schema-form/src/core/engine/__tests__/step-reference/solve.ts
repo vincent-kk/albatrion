@@ -71,8 +71,6 @@ export interface SolveContext {
   closing?: ClosingInputs;
   /** Form context for the reserved expression input. */
   context: FormContext;
-  /** Suppressed formulas advance dependency keys using the held values. */
-  automatic?: 'on' | 'off';
   /** Raw loaded and defaulted entries protected for the duration of the load. */
   loadInitial?: Pick<
     ReturnType<typeof initialSources>,
@@ -82,12 +80,6 @@ export interface SolveContext {
   shuffle: <T>(elements: readonly T[]) => T[];
   /** Whether a direct gate without a contribution starts live. */
   undecidedDirectStartsLive?: boolean;
-  /** Frozen commit and empty members for the departure admission Solve. */
-  departureObservation?: {
-    output: Value;
-    emptySlots: ReadonlySet<number>;
-    emptyMembers: readonly string[];
-  };
   /**
    * Install branch sources a loop needs before reading and charging its next tuple.
    * @param fields - Current layout to expand.
@@ -152,12 +144,7 @@ export function solve(
   const { loopBudget: budget, tupleEvaluations, completedLoops } = registers;
   const completed: CompletedLoop[] = [];
   registers.completedLoops = completed;
-  // decisions.md: “The length of an array is the array's”. A departure
-  // admission reads committed inputs; formulas and flags cannot add new data.
-  const equationsAtLayout = equations(fields);
-  const rules = context.departureObservation
-    ? equationsAtLayout.filter(({ kind }) => kind === 'gate')
-    : equationsAtLayout;
+  const rules = equations(fields);
   const flagResults = new Map<number, Map<FlagControl, boolean>>();
   const flagEntries = new Map<string, FlagEntry>();
   const flagCalls: FlagCall[] = [];
@@ -196,8 +183,8 @@ export function solve(
   const { graph, edges, hasTrailingScopes } = components(
     rules,
     fields,
-    context.automatic === 'off' ? undefined : context.loadInitial?.covers,
-    context.automatic === 'off' ? undefined : context.loadInitial?.hasValue,
+    context.loadInitial?.covers,
+    context.loadInitial?.hasValue,
   );
   const remaining = new Set(graph.keys());
   const hasLoops = graph.some(({ isLoop }) => isLoop);
@@ -428,11 +415,6 @@ export function solve(
     const inputs = rule.reads.map((path, index) => {
       const rawField =
         rule.kind === 'gate' ? rule.rawConditionInputs.get(index) : undefined;
-      if (
-        rawField &&
-        context.departureObservation?.emptySlots.has(rawField.slot.id)
-      )
-        return undefined;
       return rawField
         ? rule.kind === 'gate' && rule.storedConditionInputs?.includes(index)
           ? readStoredCondition(rawField, projection)
@@ -471,14 +453,13 @@ export function solve(
       const load = initial?.covers(field.path) ? initial : undefined;
       const ownsInitial = load?.owns(field.path);
       const givesDefault =
-        context.automatic !== 'off' &&
         load &&
         !ownsInitial &&
         !context.refusedDefaults?.has(instance) &&
         projection.selected.get(instance)?.defaultValue !== undefined;
       let formula: Value;
       let didThrow = false;
-      if (context.automatic !== 'off' && !givesDefault && isStale) {
+      if (!givesDefault && isStale) {
         const { element, expression } = rule.derived;
         const { host } = rule;
         const schemaPath = expression.schemaPath ?? host.template.schemaPath;
@@ -643,14 +624,6 @@ export function solve(
    */
   function read(path: string, target: Field | undefined): Value {
     if (path === '@') return context.context;
-    // decisions.md: “The length of an array is the array's”. The replaced
-    // portions are absent while reading the new member's departure controls.
-    if (context.departureObservation) {
-      const { output, emptyMembers } = context.departureObservation;
-      return emptyMembers.some((member) => atOrBelow(member, path))
-        ? undefined
-        : readFormOutput(output, path);
-    }
     for (let owner = target?.parent; owner; owner = owner.parent)
       if (
         atOrBelow(owner.path, path) &&

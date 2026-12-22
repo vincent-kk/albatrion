@@ -3,13 +3,7 @@ import { hasOwnProperty } from '@winglet/common-utils/lib';
 import type { Schema } from '../types';
 
 /** Model-facing controls whose presence is compared independently of their gates. */
-const keys = [
-  'derived',
-  'inject',
-  'default',
-  'inactiveValue',
-  'unsetOnInactive',
-];
+const keys = ['derived', 'inject', 'default'];
 
 /**
  * Read observable control kinds and formula reads at their declared destination.

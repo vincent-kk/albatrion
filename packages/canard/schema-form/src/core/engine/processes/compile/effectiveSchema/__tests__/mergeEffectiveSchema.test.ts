@@ -235,7 +235,6 @@ describe('mergeEffectiveSchema', () => {
     const controls = {
       derived,
       active: './enabled',
-      unsetOnInactive: true,
       watch: ['./a'],
       default: 1,
     };

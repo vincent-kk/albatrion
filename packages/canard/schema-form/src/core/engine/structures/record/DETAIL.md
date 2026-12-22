@@ -118,7 +118,7 @@
 
 원본 재분배 표시는 해당 정착에서만 존재하고 노드나 로드 스냅숏에 남지 않습니다. 남기면 이전 호출의 입력이 다음 호출에 유입됩니다. 자동 쓰기의 보유 결정은 해당 정착이 처음 바뀐 바인딩에서 준비하며 노드의 영속 상태에 보유하지 않습니다.
 
-표시 자격의 변경 전 기록과 비활성 콜백 등록은 필요한 인스턴스·런타임에만 할당합니다. 표시 기록은 검증 실행 제어와 별도 수명을 가지며 [validate](../../processes/validate/DETAIL.md)이 해제합니다. 비활성 콜백은 옛 인스턴스의 등록이 새 공개 수명으로 넘어가지 않게 합니다. 검증 예약과 동기 나감 실행의 규칙은 각각 [validationScheduling](../../processes/validate/utils/validationScheduling/DETAIL.md)과 settle이 소유합니다.
+표시 자격의 변경 전 기록은 필요한 인스턴스·런타임에만 할당합니다. 표시 기록은 검증 실행 제어와 별도 수명을 가지며 [validate](../../processes/validate/DETAIL.md)이 해제합니다. 검증 예약의 규칙은 [validationScheduling](../../processes/validate/utils/validationScheduling/DETAIL.md)이 소유합니다.
 
 경고 경로 역색인은 해당 자료가 생기는 트리에만 할당합니다. 경고 역색인의 키 참조는 경고 수와 경로 깊이의 곱에 비례하며, 이 비용으로 가지 정리 때 모든 경고를 훑는 일을 피합니다.
 

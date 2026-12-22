@@ -12,8 +12,6 @@ type ControlKey =
   | 'default'
   | 'derived'
   | 'resetInteraction'
-  | 'unsetOnInactive'
-  | 'inactiveValue'
   | 'fields'
   | 'inject'
   | 'discriminator'
@@ -91,7 +89,6 @@ describe('controls authoring surface', () => {
         default: { kind: 'a' },
         derived: '../source',
         resetInteraction: '../reset',
-        unsetOnInactive: true,
         discriminator: 'kind',
         watch: ['../enabled'],
         fields: [{ targets: ['copy'], controls: { visible: '../shown' } }],

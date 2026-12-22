@@ -111,7 +111,7 @@ describe('write deliveries and failures through public entries', () => {
     const { root } = createTestTree(failingDerive('phase-error'));
     let thrown: unknown;
     try {
-      settleFieldNodeMount(root, { source: 1, target: 7 }, WriteOption.Overwrite);
+      settleFieldNodeMount(root, { source: 1, target: 7 });
     } catch (error) {
       thrown = error;
     }
@@ -137,7 +137,7 @@ describe('write deliveries and failures through public entries', () => {
       },
     });
     expect(() =>
-      settleFieldNodeMount(root, { source: 'S' }, WriteOption.Overwrite),
+      settleFieldNodeMount(root, { source: 'S' }),
     ).toThrow();
   });
 
@@ -153,7 +153,7 @@ describe('write deliveries and failures through public entries', () => {
         },
         g: {
           type: 'string',
-          controls: { active: '@.gate(../a)', unsetOnInactive: true },
+          controls: { active: '@.gate(../a)' },
         },
       },
     });
@@ -164,7 +164,7 @@ describe('write deliveries and failures through public entries', () => {
         throw new Error('gate');
       },
     };
-    settleFieldNodeMount(root, { g: 'G' }, WriteOption.Overwrite);
+    settleFieldNodeMount(root, { g: 'G' });
     const original = root.__childrenByName__!.g;
     armed = true;
     let thrown: unknown;
@@ -180,7 +180,7 @@ describe('write deliveries and failures through public entries', () => {
     }
     expect.soft(root.__value__).toEqual({ a: 1, t: true });
     expect.soft(original.isDetached).toBe(true);
-    expect.soft(readRetainedSlotSource(root, '/g', 'string')).toBeUndefined();
+    expect.soft(readRetainedSlotSource(root, '/g', 'string')).toBe('G');
     expect.soft(root.runtime.diagnostics.status).toBe('degraded');
     expect(() => {
       throw thrown;

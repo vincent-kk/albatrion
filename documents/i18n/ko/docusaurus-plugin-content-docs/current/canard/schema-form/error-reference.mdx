@@ -123,7 +123,5 @@ Enter 제출은 네이티브 폼 알고리즘을 따릅니다. 텍스트 계열 
 | `FormWarningCode.Misfit` | `SCHEMA_FORM_WARNING.MISFIT` | 필드에 [읽을 수 없는 저장 값](./core-concepts#shape-value-validation)이 있습니다. 경고 상세의 원인은 `reason: 'unconvertible'`입니다. |
 | `FormWarningCode.DialectMismatch`                   | `SCHEMA_FORM_WARNING.DIALECT_MISMATCH`                      | 스키마의 `$schema`와 검증기 방언이 일치하지 않는 경우                                          |
 | `FormWarningCode.DetachedNodeWrite`                 | `SCHEMA_FORM_WARNING.DETACHED_NODE_WRITE`                   | 분리된 노드에 쓰기를 시도한 경우(값은 변경되지 않음)                                          |
-| `FormWarningCode.InactiveValueWithUnsetOnInactive`  | `SCHEMA_FORM_WARNING.INACTIVE_VALUE_WITH_UNSET_ON_INACTIVE` | 한 control 계층에 inactiveValue와 리터럴 true unsetOnInactive가 함께 선언된 경우               |
-| `FormWarningCode.WriteInInactiveResolver`           | `SCHEMA_FORM_WARNING.WRITE_IN_INACTIVE_RESOLVER`            | 비활성 해석기 안에서 값·배열·batch·reset 쓰기를 시도한 경우                                 |
 | `FormWarningCode.DiscriminatorIgnoredForForm`       | `SCHEMA_FORM_WARNING.DISCRIMINATOR_IGNORED_FOR_FORM`        | 유니온이 없거나 호스트가 비객체여서 discriminator를 무시하는 경우                                  |
 | `FormWarningCode.IfOnNonObjectHost`                 | `SCHEMA_FORM_WARNING.IF_ON_NON_OBJECT_HOST`                 | object를 허용하지 않는 호스트의 if를 `{}`로 평가하는 경우                                         |

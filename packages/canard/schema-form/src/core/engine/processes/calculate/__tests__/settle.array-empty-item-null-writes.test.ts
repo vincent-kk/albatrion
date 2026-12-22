@@ -4,7 +4,6 @@ import type { TestFieldNode } from '@/schema-form/core/__tests__/fixtures/testFi
 import { FieldNodeEventType } from '@/schema-form/core/engine/structures/record';
 import { dispatchResetForm } from '@/schema-form/core/engine/processes/dispatch';
 
-import { WriteOption } from '../../../foundations/types/value';
 import { expectEmptyItem } from './fixtures/expectEmptyItem';
 import { mountPublicTree } from './fixtures/mountPublicTree';
 
@@ -153,7 +152,6 @@ describe('a null written to a non-nullable leaf item position', () => {
           dispatchResetForm(
             record,
             { list: ['x', 'y', null] },
-            WriteOption.Overwrite,
           );
         },
         '/list/2',
@@ -268,7 +266,7 @@ describe('a null written to a non-nullable leaf item position', () => {
       'the form resets to the same value',
       (tree: Tree) => {
         const record: TestFieldNode = tree.root;
-        dispatchResetForm(record, { list: ['x', null] }, WriteOption.Overwrite);
+        dispatchResetForm(record, { list: ['x', null] });
       },
     ],
   ])('fills a loaded null with the item default when %s', (_reset, reset) => {

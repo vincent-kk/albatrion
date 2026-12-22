@@ -75,7 +75,7 @@ const mountItemGates = (value: unknown): DispatchTestNode => {
     createTestValidator(),
   );
   runtime.validationMode = ValidationMode.None;
-  dispatchMount(root, value, undefined, { deferValidation: true });
+  dispatchMount(root, value, { deferValidation: true });
   return root;
 };
 
@@ -166,7 +166,7 @@ describe('gate modes and arrangements settle as the reference does', () => {
         schema,
         () => {
           const { root } = createTestTree(schema);
-          settleFieldNodeMount(root, undefined, WriteOption.Overwrite);
+          settleFieldNodeMount(root, undefined);
           for (const tag of ['tag_2', 'unknown', 'tag_0'])
             writeSettlementFixture(
               root.__childrenByName__!.kind,

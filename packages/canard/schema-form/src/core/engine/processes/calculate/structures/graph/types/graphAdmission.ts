@@ -39,7 +39,7 @@ export interface GraphAdmission<T> {
   injectionFacts?: ReadonlyMap<T, readonly Pick<SchemaSite, 'edge' | 'selections' | 'kinds'>[]>;
   /** Ordered handler declarations by template-local occurrence. */
   injectionRules?: Map<number, InjectionRule[]>;
-  /** The contract compiler admits direct conditional fields with array departure installation. */
+  /** The contract compiler admits direct conditional fields. */
   contractGates?: boolean;
   /** Ancestor field coordinates whose own gates must pass before a direct gate evaluates. */
   gatePrerequisites?: Map<number, number[]>;

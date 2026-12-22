@@ -204,7 +204,7 @@ describe('settle gate calculation', () => {
         },
       },
     });
-    loadFieldNodeAtMount(root, null, WriteOption.Overwrite);
+    loadFieldNodeAtMount(root, null);
     expect(root.source).toEqual({});
     expect(root.__outputValue__).toEqual({ child: 'D', probe: 'P' });
     expect(root.__childrenByName__?.child?.source).toBe('D');

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 
-import { WriteOption } from '@/schema-form/core/engine/foundations/types/value';
 
 import { createTestTree } from '../../../__tests__/fixtures/createTestTree';
 import { settleFieldNodeMount as loadFieldNodeAtMount } from '../processes/translate';
@@ -21,7 +20,7 @@ describe('BLUEPRINT-030 recursive array item expansion', () => {
       },
     });
     expect(() =>
-      loadFieldNodeAtMount(root, [{}], WriteOption.Overwrite),
+      loadFieldNodeAtMount(root, [{}]),
     ).toThrow(
       expect.objectContaining({
         code: 'SCHEMA_FORM_ERROR.BUDGET_EXCEEDED',

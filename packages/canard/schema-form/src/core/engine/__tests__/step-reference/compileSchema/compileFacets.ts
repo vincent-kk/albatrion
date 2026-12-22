@@ -93,10 +93,6 @@ export function compileFacets(
         ];
         break;
       }
-      case 'inactiveValue':
-        result.inactiveValue = value;
-        result.inactiveValuePath = append(controlsPath, 'inactiveValue');
-        break;
       case 'resetInteraction':
         result.interactionRules = [
           {
@@ -109,15 +105,6 @@ export function compileFacets(
             },
           },
         ];
-        break;
-      case 'unsetOnInactive':
-        result.unsetOnInactive =
-          typeof value === 'boolean' || value === undefined
-            ? value
-            : {
-                ...compileExpression(value, key),
-                schemaPath: append(controlsPath, key),
-              };
         break;
       case 'visible':
       case 'readOnly':

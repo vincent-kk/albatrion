@@ -52,7 +52,6 @@ describe('H2 reference preservation', () => {
         other: 1,
         switcher: { flag: false },
       },
-      WriteOption.Overwrite,
       { deferValidation: true },
     );
     const outer = root.__childrenByName__!.outer;

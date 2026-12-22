@@ -283,7 +283,6 @@ describe('array item fold selection', () => {
       settleFieldNodeMount(
         root,
         { a: false, b: true, list: [7] },
-        WriteOption.Overwrite,
       );
       const list = root.__childrenByName__!.list;
       expect(list.__childrenByName__!['0'].blueprintNode.kind).toBe('number');
@@ -321,7 +320,6 @@ describe('array item fold selection', () => {
       settleFieldNodeMount(
         root,
         { a: !later, b: later, list: [later ? 7 : 'first'] },
-        WriteOption.Overwrite,
       );
       const survivor = root.__childrenByName__!.list.blueprintNode;
       expect(() =>
@@ -360,7 +358,6 @@ describe('array item fold selection', () => {
       settleFieldNodeMount(
         root,
         { a: true, b: false, list: ['retained'] },
-        WriteOption.Overwrite,
       );
       writeFieldNode(
         root.__childrenByName__!.a,

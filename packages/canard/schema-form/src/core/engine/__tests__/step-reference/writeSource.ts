@@ -34,8 +34,6 @@ export interface WriteContext {
   isMerge?: boolean;
   /** A whole write to a working terminal supplies its exact interior. */
   replacesOpaqueMembership?: true;
-  /** Departure handles established descendants with their own settings. */
-  preserveChildSources?: true;
   /** Whole portions distributed by an opening, available to its entering terminals. */
   openingSources?: WeakMap<Slot, Value>;
   /** Supplied portions available to a candidate admitted by the next Solve. */
@@ -209,12 +207,7 @@ function replace(
   const previousValue = reading?.isLive ? reading.value : undefined;
   const previousObject = isRecord(previousValue) ? previousValue : undefined;
   if (slot.itemChildren) {
-    if (
-      Array.isArray(value) &&
-      previousObject &&
-      !context.defaultMode &&
-      !context.preserveChildSources
-    ) {
+    if (Array.isArray(value) && previousObject && !context.defaultMode) {
       for (const [name, child] of slot.children) {
         const schema = template.properties.get(name);
         if (!schema) continue;
@@ -261,11 +254,7 @@ function replace(
         const existing =
           index < previousExtent && index >= value.length
             ? undefined
-            : context.preserveChildSources &&
-                index >= previousExtent &&
-                index < value.length
-              ? undefined
-              : items.get(name);
+            : items.get(name);
         const child =
           existing ??
           createSlot(
@@ -276,18 +265,9 @@ function replace(
             undefined,
             'children',
           );
-        // decisions.md: “The length of an array is the array's”. Keep
-        // continuing members for the departure walk; install fresh data whole.
-        if (context.preserveChildSources && existing) {
-          next.set(name, existing);
-          continue;
-        }
-        const childContext = context.preserveChildSources
-          ? { ...itemContext, preserveChildSources: undefined }
-          : itemContext;
         if (index < value.length) {
-          establishBirth(child, childContext.lineage);
-          replace(child, item, target, value[index], childContext);
+          establishBirth(child, itemContext.lineage);
+          replace(child, item, target, value[index], itemContext);
         }
         next.set(name, child);
       }
@@ -344,7 +324,6 @@ function replace(
         : extras
     : value;
   replaceOwnSource(slot, own);
-  if (context.preserveChildSources) return;
   for (const [name, child] of slot.children) {
     const childTemplate = template.properties.get(name);
     if (!childTemplate) continue;

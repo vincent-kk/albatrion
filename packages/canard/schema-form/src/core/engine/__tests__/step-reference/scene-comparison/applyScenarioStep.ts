@@ -34,11 +34,7 @@ export function applyScenarioStep(
       return step(
         schema,
         state,
-        {
-          kind: 'load',
-          value: initialValue,
-          automatic: action.automaticWrites === 'disabled' ? 'off' : undefined,
-        },
+        { kind: 'load', value: initialValue },
         switches,
       );
     case 'resetSubtree':

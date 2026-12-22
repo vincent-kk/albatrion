@@ -67,7 +67,7 @@ describe('mounts and array verbs publish their outputs, checked against the refe
     };
     runOnStepReference(schema, () => {
       const { root } = createTestTree(schema);
-      settleFieldNodeMount(root, undefined, WriteOption.Overwrite);
+      settleFieldNodeMount(root, undefined);
       expect(root.__outputValue__).toEqual({ kind: '0', value0: 'value' });
     });
   });
@@ -88,7 +88,7 @@ describe('mounts and array verbs publish their outputs, checked against the refe
     };
     runOnStepReference(schema, () => {
       const { root } = createTestTree(schema);
-      settleFieldNodeMount(root, undefined, WriteOption.Overwrite);
+      settleFieldNodeMount(root, undefined);
       expect(root.__outputValue__).toEqual({
         left: { value: 'a' },
         right: { value: 'b' },
@@ -133,7 +133,6 @@ describe('mounts and array verbs publish their outputs, checked against the refe
       dispatchMount(
         root,
         Array.from({ length: 3 }, () => ({ a: 2 })),
-        WriteOption.Overwrite,
         { deferValidation: true },
       );
       expect(dispatchPush(root, {})).toBe(4);
@@ -175,7 +174,7 @@ describe('mounts and array verbs publish their outputs, checked against the refe
     (_, schema) => {
       runOnStepReference(schema, () => {
         const { root } = createDispatchTree(schema);
-        dispatchMount(root, [0, 1, 2, 3, 4], WriteOption.Overwrite, {
+        dispatchMount(root, [0, 1, 2, 3, 4], {
           deferValidation: true,
         });
         const removed = dispatchRemove(root, 1);
@@ -222,7 +221,6 @@ describe('mounts and array verbs publish their outputs, checked against the refe
         settleFieldNodeMount(
           root,
           { a: false, b: true, list: [0] },
-          WriteOption.Overwrite,
         );
         expect(
           root.__childrenByName__!.list.__childrenByName__!['0'].source,
@@ -238,7 +236,7 @@ describe('mounts and array verbs publish their outputs, checked against the refe
     };
     runOnStepReference(schema, () => {
       const { root } = createTestTree(schema);
-      settleFieldNodeMount(root, { '*': 'R' }, WriteOption.Overwrite);
+      settleFieldNodeMount(root, { '*': 'R' });
       expect(root.__childrenByName__?.['*']).toBeUndefined();
     });
   });
@@ -388,7 +386,6 @@ describe('mounts and array verbs publish their outputs, checked against the refe
       settleFieldNodeMount(
         root,
         { flag: true, other: 1, secret: 'held' },
-        WriteOption.Overwrite,
       );
       writeSettlementFixture(
         root.__childrenByName__!.flag,

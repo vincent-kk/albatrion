@@ -17,7 +17,7 @@ it('does not recover an object lifetime after its terminal replacement exits', (
         {
           controls: { active: './b' },
           properties: {
-            v: { type: 'string', controls: { unsetOnInactive: true } },
+            v: { type: 'string' },
           },
         },
       ],
@@ -41,16 +41,13 @@ it('preserves an array position with a retained descendant and its sibling objec
         other: { type: 'object', properties: { x: { type: 'number' } } },
         list: {
           type: 'array',
-          controls: { active: '../open', unsetOnInactive: true },
+          controls: { active: '../open' },
           items: {
             type: 'object',
             properties: {
               show: { type: 'boolean' },
               drop: { type: 'number', controls: { active: '../show' } },
-              keep: {
-                type: 'number',
-                controls: { active: '../show', unsetOnInactive: false },
-              },
+              keep: { type: 'number', controls: { active: '../show' } },
             },
           },
         },
@@ -65,6 +62,6 @@ it('preserves an array position with a retained descendant and its sibling objec
   expect(tree.root.outputValue).toEqual({
     open: true,
     other: { x: 5 },
-    list: [{}],
+    list: [{ show: false }],
   });
 });

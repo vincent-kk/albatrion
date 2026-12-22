@@ -17,7 +17,7 @@ import { readExpressionReads } from './readExpressionReads';
 /** The model-read members a contribution's own schema supplies. */
 type ControlFacets = Pick<
   ContributionInput,
-  | 'readOnly' | 'flags' | 'default' | 'derived' | 'inactiveValue' | 'unsetOnInactive' | 'omitEmpty'
+  | 'readOnly' | 'flags' | 'default' | 'derived' | 'omitEmpty'
   | 'omitTrailingEmpty' | 'propertyOrder' | 'required' | 'watch' | 'resetInteraction' | 'inject'
 >;
 
@@ -46,7 +46,6 @@ export function readControlFacets(
   const authored = source ?? own;
   const options = isPlainObject(schema.options) ? schema.options : {};
   const derived = readControl(scope, controls, authored, schemaPath, CONTROL_KEY.derived);
-  const inactiveValue = controls.inactiveValue;
   const inject = controls.inject;
   const watch = controls.watch;
   const flags = {
@@ -61,12 +60,6 @@ export function readControlFacets(
       : SCHEMA_KEYWORD_DEFAULT in schema ? { default: { value: schema.default } } : {}),
     ...(typeof derived === 'object' ? { derived: { expression: derived } }
       : hasOwnProperty(controls, CONTROL_KEY.derived) ? { derived: undefined } : {}),
-    ...(CONTROL_KEY.inactiveValue in controls && {
-      inactiveValue: typeof inactiveValue === 'function'
-        ? { resolve: (output: unknown, site: unknown) => inactiveValue(output, site) }
-        : { value: inactiveValue },
-    }),
-    ...(CONTROL_KEY.unsetOnInactive in controls && { unsetOnInactive: readControl(scope, controls, authored, schemaPath, CONTROL_KEY.unsetOnInactive) }),
     ...(typeof options.omitEmpty === 'boolean' && { omitEmpty: options.omitEmpty }),
     ...(typeof options.omitTrailingEmpty === 'boolean' && { omitTrailingEmpty: options.omitTrailingEmpty }),
     ...(Array.isArray(options.propertyOrder) && { propertyOrder: options.propertyOrder }),

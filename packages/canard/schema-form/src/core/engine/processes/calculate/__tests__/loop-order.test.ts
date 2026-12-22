@@ -23,7 +23,7 @@ it('retains integer property order and untouched references across static select
       },
     },
   });
-  loadFieldNodeAtMount(root, undefined, WriteOption.Overwrite);
+  loadFieldNodeAtMount(root, undefined);
   expect(root.children?.map((child) => child.name)).toEqual([
     '2',
     '10',

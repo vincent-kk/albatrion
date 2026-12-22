@@ -31,7 +31,6 @@ export {
   readFieldNodeInteractionEpoch,
   readFieldNodeRevision,
   subscribeFieldNode,
-  onInactiveFieldNode,
 } from './processes/dispatch';
 export {
   blueprint,
@@ -95,9 +94,6 @@ export type { AuthoredSchema } from './foundations/types/jsonSchema';
 export type {
   SchemaControls,
   NonObjectSchemaControls,
-  InactiveValue,
-  InactiveValueResolver,
-  InactiveValueContext,
 } from './foundations/types/controls';
 export { readFieldNodeRevealPolicy } from './processes/validate';
 export { readFieldNodeRevealVersion } from './processes/validate';

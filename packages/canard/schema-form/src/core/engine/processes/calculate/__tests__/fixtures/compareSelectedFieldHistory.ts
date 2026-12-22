@@ -19,7 +19,6 @@ export function compareSelectedFieldHistory(
       jsonSchema: schema,
       defaultValue: first.value,
       context: first.context,
-      disableAutomaticWrites: first.disableAutomaticWrites,
     });
     observeCommittedReading(() => mountFieldNode(root));
     for (const input of writes)

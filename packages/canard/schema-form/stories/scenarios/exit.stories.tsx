@@ -14,16 +14,6 @@ type Story = StoryObj<typeof ScenarioStory>;
 /** TEST-025: retain-inactive mirrors shared SCN data in the browser. */
 export const RetainInactive: Story = {
   name: 'retain-inactive',
-  args: { scenario: exitScenarios[1] },
-  play: async ({ args, canvasElement, step }) => {
-    if (shouldSkipUnfocusedPlay()) return skipPlay(step, unfocusedPlayReason);
-    await playScenario(args.scenario, canvasElement);
-  },
-};
-
-/** TEST-025: unset-inactive mirrors shared SCN data in the browser. */
-export const UnsetInactive: Story = {
-  name: 'unset-inactive',
   args: { scenario: exitScenarios[0] },
   play: async ({ args, canvasElement, step }) => {
     if (shouldSkipUnfocusedPlay()) return skipPlay(step, unfocusedPlayReason);

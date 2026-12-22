@@ -4,7 +4,7 @@ import { step } from '../../../__tests__/step-reference/step';
 import type { Schema } from '../../../__tests__/step-reference/types';
 import { compareSelectedFieldHistory } from './fixtures/compareSelectedFieldHistory';
 
-it('compares selected projection, departure, derived and presentation settings', () => {
+it('compares selected projection, derived and presentation settings', () => {
   const schema: Schema = {
     type: 'object',
     properties: {
@@ -12,7 +12,6 @@ it('compares selected projection, departure, derived and presentation settings',
         type: 'string',
         title: 'Input',
         options: { omitEmpty: false },
-        controls: { inactiveValue: 'bye' },
       },
       d: { type: 'string', controls: { derived: '../x' } },
     },
@@ -23,9 +22,6 @@ it('compares selected projection, departure, derived and presentation settings',
   if (!reading) throw Error('Missing input at /x');
   expect(reading.omitEmpty).toBe(false);
   expect(reading.omitTrailingEmpty ?? false).toBe(false);
-  expect(
-    result.state.departureSettings?.get(reading.instance)?.inactiveValue,
-  ).toBe('bye');
   expect(
     result.state.committedCallbacks?.schemas.get('/x')?.jsonSchema,
   ).toHaveProperty('title', 'Input');

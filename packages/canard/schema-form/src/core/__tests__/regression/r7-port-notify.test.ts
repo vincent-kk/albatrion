@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import { FieldNodeState, ValidationMode } from '@/schema-form/core/engine';
 import { FieldNodeEventType } from '@/schema-form/core/engine';
-import { SetValueOption } from '@/schema-form/core/surface';
 import type { FieldNode } from '@/schema-form/core/surface';
 
 import { makeFieldNodeTree } from '../makeFieldNodeTree';
@@ -182,34 +181,6 @@ describe('round7 dispatch and notification ports', () => {
     const root = injectionBatch();
     expect(root.outputValue).toEqual({ src: 'x', tgt: 'f(x)' });
     expect(root.diagnostics.status).toBe('stable');
-  });
-
-  it('WRITE-015 applies each batch member’s automatic-write option', () => {
-    const { root } = makeFieldNodeTree({
-      type: 'object',
-      properties: {
-        src: { type: 'string' },
-        target: {
-          type: 'string',
-          controls: {
-            derived: '../src === undefined ? undefined : ../src + "!"',
-          },
-        },
-      },
-    });
-    root.setValue({});
-    root.batch(() => {
-      requireNode(root, '/src').setValue(
-        'A',
-        SetValueOption.DisableAutomaticWrites,
-      );
-      requireNode(root, '/src').setValue(
-        'B',
-        SetValueOption.EnableAutomaticWrites,
-      );
-    });
-    expect(root.outputValue).toEqual({ src: 'B', target: 'B!' });
-    expect(requireNode(root, '/target').value).toBe('B!');
   });
 
   it('CONTROLS-079 refuses a public write from an inject callback', () => {

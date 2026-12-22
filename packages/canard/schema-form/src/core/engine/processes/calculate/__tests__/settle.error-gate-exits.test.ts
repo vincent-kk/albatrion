@@ -19,7 +19,7 @@ import {
 // filid:contract settle-gates-error-exits
 describe('throwing gate exit isolation', () => {
 
-  it('ERROR-125 a throwing ancestor gate clears its departing children and keeps the source of an earlier child exit', () => {
+  it('ERROR-125 a throwing ancestor gate keeps the sources of its departing children and of an earlier child exit', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -27,10 +27,7 @@ describe('throwing gate exit isolation', () => {
         z: { type: 'string' },
         h: {
           type: 'object',
-          controls: {
-            active: '@.gate()',
-            unsetOnInactive: true,
-          },
+          controls: { active: '@.gate()' },
           properties: {
             d: { type: 'string', controls: { active: '../../k' } },
             e: { type: 'string' },
@@ -42,7 +39,6 @@ describe('throwing gate exit isolation', () => {
     loadFieldNodeAtMount(
       root,
       { k: true, h: { d: 'D', e: 'E' } },
-      WriteOption.Overwrite,
     );
     writeFieldNode(
       root.__childrenByName__!.k,
@@ -67,11 +63,11 @@ describe('throwing gate exit isolation', () => {
       ),
     ).toThrow('Gate evaluation failed');
     expect(root.__childrenByName__?.h).toBeUndefined();
-    expect(readRetainedSlotSource(root, '/h/e', 'string')).toBeUndefined();
+    expect(readRetainedSlotSource(root, '/h/e', 'string')).toBe('E');
     expect(readRetainedSlotSource(root, '/h/d', 'string')).toBe('D');
   });
 
-  it('ERROR-125 throwing gate preserves its exit while another clears and derive runs', () => {
+  it('ERROR-125 throwing gate preserves its exit while another field leaves and derive runs', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -82,17 +78,11 @@ describe('throwing gate exit isolation', () => {
           properties: {
             child: { type: 'string' },
           },
-          controls: {
-            active: '@.gate()',
-            unsetOnInactive: true,
-          },
+          controls: { active: '@.gate()' },
         },
         other: {
           type: 'string',
-          controls: {
-            active: '../flag',
-            unsetOnInactive: true,
-          },
+          controls: { active: '../flag' },
         },
         target: { type: 'string', controls: { derived: '../source' } },
       },
@@ -101,7 +91,6 @@ describe('throwing gate exit isolation', () => {
     loadFieldNodeAtMount(
       root,
       { flag: true, source: 'A', bad: { child: 'B' }, other: 'O' },
-      WriteOption.Overwrite,
     );
     expect(() =>
       settleFieldNodeContext(root, {
@@ -120,10 +109,8 @@ describe('throwing gate exit isolation', () => {
     ).toThrow('Gate evaluation failed');
     expect(root.__childrenByName__?.bad).toBeUndefined();
     expect(root.__childrenByName__?.other).toBeUndefined();
-    expect(
-      readRetainedSlotSource(root, '/bad/child', 'string'),
-    ).toBeUndefined();
-    expect(hasRetainedSlotOwnSource(root, '/other', 'string')).toBe(false);
+    expect(readRetainedSlotSource(root, '/bad/child', 'string')).toBe('B');
+    expect(hasRetainedSlotOwnSource(root, '/other', 'string')).toBe(true);
     expect(root.__childrenByName__?.target?.source).toBe('C');
   });
 });

@@ -4,7 +4,6 @@ import { advanceFieldNodeRevealSequence } from '../../../../structures/record';
 import type { FieldNodeRecord } from '../../../../structures/record';
 import { assertFieldNodeWritable } from '../../../calculate';
 import { assertNotInDelivery } from '../report/assertNotInDelivery';
-import { refuseInactiveResolverWrite } from '../report/refuseInactiveResolverWrite';
 import { openVisitBatch } from './openVisitBatch';
 import { refuseListenerFeedback } from './refuseListenerFeedback';
 import { startFieldNodeChain } from './startFieldNodeChain';
@@ -23,7 +22,6 @@ export const enterFieldNodeChain = <Self extends FieldNodeRecord<Self>>(
 ): boolean => {
   if (node.rootNode.runtime.refuseSettlementCallbackWrite?.(node.path))
     return false;
-  if (refuseInactiveResolverWrite(node, origin)) return false;
   assertFieldNodeWritable(node);
   const runtime = node.rootNode.runtime;
   assertNotInDelivery(runtime);

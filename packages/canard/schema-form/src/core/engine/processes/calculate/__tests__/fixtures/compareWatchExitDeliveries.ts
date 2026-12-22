@@ -77,7 +77,7 @@ export const compareWatchExitDeliveries = (
       listen(node);
       return node;
     };
-    dispatchMount(root, input, WriteOption.Overwrite, {
+    dispatchMount(root, input, {
       deferValidation: true,
     });
     follower.check();

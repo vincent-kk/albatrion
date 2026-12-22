@@ -24,8 +24,6 @@ type BuildFieldNodeTreeProps<Schema extends AuthoredSchema = AuthoredSchema> = {
   onChange?: Fn<[value: Optional<InferValueType<Schema>>]>;
   onStateChange?: Fn;
   errorReporter?: FormErrorReporter;
-  unsetOnInactive?: boolean;
-  disableAutomaticWrites?: boolean;
   isTerminal?: BlueprintOptions['isTerminal'];
   isAtomic?: BlueprintOptions['isAtomic'];
   cache?: BlueprintOptions['cache'];
@@ -51,8 +49,6 @@ export function buildFieldNodeTree(props: BuildFieldNodeTreeProps): FieldNode {
       onChange: props.onChange,
       onStateChange: props.onStateChange,
       errorReporter: props.errorReporter,
-      unsetOnInactive: props.unsetOnInactive,
-      disableAutomaticWrites: props.disableAutomaticWrites,
     },
     props.validator,
   );

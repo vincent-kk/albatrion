@@ -15,7 +15,7 @@ export type ReportSource = 'failure' | 'injection' | 'recursive' | 'budget';
 export interface State extends OccurrenceTable, SharedState {
   /** Sources with pending reports at this boundary, allocated on the first report. */
   reportSources: Set<ReportSource> | undefined;
-  /** Caller and departure callback reports in invocation order. */
+  /** Caller reports in invocation order. */
   inputReports: Report[] | undefined;
   /** Container readings withheld from the next Solve when a diagnostic view is published. */
   diagnosticOutputs: Map<number, unknown> | undefined;

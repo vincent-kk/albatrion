@@ -79,16 +79,6 @@ export interface SelectedFacts extends SchemaSite {
   readonly default: unknown;
   /** Required names supplied by the selected facets. */
   readonly requiredNames: readonly string[];
-  /** Selected exit setting. */
-  readonly exit: SelectedExit;
-}
-
-/** The exit control values committed for any previously live field. */
-export interface SelectedExit {
-  /** Literal unset policy, undefined when no facet states one. */
-  readonly unset: boolean | undefined;
-  /** Winning literal replacement, undefined when none. */
-  readonly inactiveValue: unknown;
 }
 
 /** One authored gate, bound at its resolved host and optional raw target. */

@@ -14,7 +14,7 @@ export function createGraph(): Graph {
     markSource, gatePrerequisites: new Map(), readConsumed: undefined, evaluate: undefined,
     rank: [], flagOf: [], owner: [], ownGate: [], branchGates: [], gated: [], contextSlots: [], level: 0,
     template: [], externals: [], view: [], loopOf: [], loops: [], twinsBefore: [], twinsAfter: [],
-    members: [], groups: [], unset: [], inactiveValue: [], hasInactiveValue: [], accept: [], ntype: [],
+    members: [], groups: [], accept: [], ntype: [],
     produced: [], memberGroups: [], prefix: [], xmember: [], position: [],
   };
 }

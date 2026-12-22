@@ -154,7 +154,7 @@ export async function loadDistEngine(directory = defaultDirectory) {
     },
   ): InferFieldNode<Schema> {
     const root = module.buildFieldNodeTree<Schema>(props);
-    module.mountFieldNode(root, undefined, undefined, {
+    module.mountFieldNode(root, undefined, {
       deferValidation: props.deferMountValidation ?? false,
     });
     return materializeMountedValues(root);

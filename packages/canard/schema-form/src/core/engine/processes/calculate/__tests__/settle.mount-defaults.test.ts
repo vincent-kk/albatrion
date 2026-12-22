@@ -28,7 +28,7 @@ describe('mount defaults', () => {
         last: { type: 'boolean', default: false },
       },
     });
-    settleFieldNodeMount(root, undefined, WriteOption.Overwrite);
+    settleFieldNodeMount(root, undefined);
     expect(root.__value__).toEqual({ nested: { b: 2, a: 'a' }, last: false });
     expect(root.__value__).toBe(root.__outputValue__);
     expect(
@@ -37,9 +37,9 @@ describe('mount defaults', () => {
     expect(root.runtime.misfitRecords).toEqual([]);
   });
 
-  it('preserves input priority, container defaults, suppression and dependent defaults', () => {
+  it('preserves input priority, container defaults and dependent defaults', () => {
     const scalar = createTestTree({ type: 'string', default: 'scalar' }).root;
-    settleFieldNodeMount(scalar, undefined, WriteOption.Overwrite);
+    settleFieldNodeMount(scalar, undefined);
     expect(scalar.__value__).toBe('scalar');
     const schema = {
       type: 'object' as const,
@@ -55,18 +55,8 @@ describe('mount defaults', () => {
       },
     };
     const { root } = createTestTree(schema);
-    settleFieldNodeMount(root, { a: 9 }, WriteOption.Overwrite);
+    settleFieldNodeMount(root, { a: 9 });
     expect(root.__value__).toEqual({ a: 9, group: { b: 'container' } });
-    const suppressed = createTestTree(schema).root;
-    settleFieldNodeMount(
-      suppressed,
-      undefined,
-      WriteOption.DisableAutomaticWrites,
-    );
-    expect(suppressed.__childrenByName__!.a.__value__).toBeUndefined();
-    expect(
-      suppressed.__childrenByName__!.group.__childrenByName__!.b.__value__,
-    ).toBeUndefined();
     const dependent = createTestTree({
       type: 'object',
       properties: {
@@ -74,7 +64,7 @@ describe('mount defaults', () => {
         b: { type: 'number', controls: { derived: '../a + 1' } },
       },
     }).root;
-    settleFieldNodeMount(dependent, undefined, WriteOption.Overwrite);
+    settleFieldNodeMount(dependent, undefined);
     expect(dependent.__value__).toEqual({ a: 1, b: 2 });
   });
 
@@ -89,7 +79,7 @@ describe('mount defaults', () => {
         },
       },
     });
-    settleFieldNodeMount(root, undefined, WriteOption.Overwrite);
+    settleFieldNodeMount(root, undefined);
     expect(root.__value__).toEqual({ 'a/b': 7, group: { leaf: 'x' } });
     expect(root.children?.map((node) => node.name)).toEqual(['a/b', 'group']);
     const child = root.__childrenByName__!['a/b'];
@@ -121,12 +111,11 @@ describe('mount defaults', () => {
       },
     };
     const { root } = createTestTree(definition);
-    settleFieldNodeMount(root, undefined, WriteOption.Overwrite);
+    settleFieldNodeMount(root, undefined);
     expect(root.__outputValue__).toEqual({ group: { value: 'parent' } });
     settleFieldNodeMount(
       root,
       { group: { value: 'existing' } },
-      WriteOption.Overwrite,
     );
     expect(root.__outputValue__).toEqual({ group: { value: 'existing' } });
   });

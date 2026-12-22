@@ -21,7 +21,6 @@ it.each(['object', 'array'] as const)(
         defaultValue: {
           target: kind === 'object' ? { child: 'entry' } : ['entry'],
         },
-        disableAutomaticWrites: true,
         validationMode: ValidationMode.None,
       });
       const target = root.find('/target')!;

@@ -3,7 +3,7 @@ import type { Optional } from '@aileron/declare';
 import type { SchemaControls } from '../../types/controls';
 
 /** Load validation also accepts a scalar watch path, independently of the authored array type. */
-export type ValidatedControls = Omit<SchemaControls<unknown>, 'watch'> & {
+type ValidatedControls = Omit<SchemaControls<unknown>, 'watch'> & {
   watch?: string | readonly string[];
 };
 

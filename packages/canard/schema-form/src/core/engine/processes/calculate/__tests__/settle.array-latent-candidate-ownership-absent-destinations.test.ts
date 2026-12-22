@@ -105,10 +105,8 @@ it.each<MoveCase>([
   ({ layout, operation }) => {
     const item: BlueprintSchema = {
       type: 'object',
-      controls: { active: '../../show', unsetOnInactive: false },
-      properties: {
-        v: { type: 'string', controls: { unsetOnInactive: false } },
-      },
+      controls: { active: '../../show' },
+      properties: { v: { type: 'string' } },
     };
     const { root } = createDispatchTree({
       type: 'object',

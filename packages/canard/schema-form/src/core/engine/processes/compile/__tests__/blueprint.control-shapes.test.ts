@@ -10,7 +10,6 @@ describe('reserved control value shapes', () => {
     ['readOnly', {}, 'boolean | string'],
     ['disabled', [], 'boolean | string'],
     ['resetInteraction', () => true, 'boolean | string'],
-    ['unsetOnInactive', {}, 'boolean | string'],
     ['derived', true, 'string'],
     ['watch', 1, 'string | string[]'],
     ['watch', ['.', 1], 'string | string[]'],
@@ -40,18 +39,16 @@ describe('reserved control value shapes', () => {
             readOnly: value,
             disabled: value,
             resetInteraction: value,
-            unsetOnInactive: value,
             derived: "'value'",
             watch: '.',
             default: { any: [] },
-            inactiveValue: () => null,
           },
         }),
       ).not.toThrow();
     expect(() =>
       blueprint({
         type: 'string',
-        controls: { watch: ['.'], default: () => 1, inactiveValue: null },
+        controls: { watch: ['.'], default: () => 1 },
       }),
     ).not.toThrow();
   });

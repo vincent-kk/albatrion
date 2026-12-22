@@ -1,7 +1,7 @@
 import { rejectArrayOperation } from './rejectArrayOperation';
 import { readArrayLength } from '@/schema-form/core/engine/processes/calculate/processes/reflect';
 import type { ArrayOperation, FieldNodeRecord } from '../../../../../../structures/record';
-import { FieldNodeWriteKind, WriteOption } from '../../../../../../foundations/types/value';
+import { FieldNodeWriteKind } from '../../../../../../foundations/types/value';
 import type { Reading } from '../../../../structures/contract/types/calculator';
 import { CYCLIC_INPUT, copyCallerInput } from '@/schema-form/core/engine/processes/calculate/structures/contract/utils/writes/copyCallerInput';
 import { SCHEMA_TYPE_ARRAY } from '@/schema-form/constants/jsonSchemaTypes';
@@ -18,7 +18,6 @@ import {
 import { readEngineBinding } from '../state/readEngineBinding';
 import { runEngineOperation } from '../state/runEngineOperation';
 import { canEditItems } from './canEditItems';
-import { isAutomaticOff } from './isAutomaticOff';
 
 /**
  * Apply one array verb to a record's lifetime (definition table E12; `OperationInput` kind `array`): a live field that
@@ -26,8 +25,7 @@ import { isAutomaticOff } from './isAutomaticOff';
  * (`canEditItems`; product `processes/calculate/processes/translate/utils/inputs/settleFieldNodeItems.ts:25-30`); the root before the first
  * operation has no reading, so the record's own kind decides, as the product does for a record with no published field
  * (`node.behavior.type !== 'array'`, product `:28`); otherwise the engine runs
- * the verb as the caller's own replace with the form's automatic-write default (product `:31-43`, option
- * `Overwrite`), its outcome is published, and the caller receives the outcome's `verbResult` value. The verb's value
+ * the verb as the caller's own replace (product `:31-43`), its outcome is published, and the caller receives the outcome's `verbResult` value. The verb's value
  * is read once, on entry, by the product's caller-input copy (`copyCallerInput`, as product `planArrayWrites.ts:35-53`
  * copies it), so the engine reads plain data; a payload the copy finds cyclic reaches the engine as given, whose own
  * refusal decides (`insertItem.ts`). The entry reads the item count (and the address) of the target's reading, the
@@ -47,7 +45,7 @@ export function settleFieldNodeItems<Self extends FieldNodeRecord<Self>>(node: S
     return edit.kind === ARRAY_METHOD_PUSH || edit.kind === ARRAY_METHOD_INSERT ? readArrayLength(node) : undefined;
   if (reading ? !canEditItems(reading) : node.behavior.type !== SCHEMA_TYPE_ARRAY) return rejectArrayOperation(node, edit);
   const verb = copyVerbPayload(edit, reading?.itemCount ?? 0, reading?.segments ?? [], root);
-  const outcome = runEngineOperation(state, node, { kind: OPERATION_KIND_ARRAY, target, verb }, FieldNodeWriteKind.CallerReplace, isAutomaticOff(WriteOption.Overwrite, root));
+  const outcome = runEngineOperation(state, node, { kind: OPERATION_KIND_ARRAY, target, verb }, FieldNodeWriteKind.CallerReplace);
   return outcome.kind === OUTCOME_KIND_SETTLED ? outcome.verbResult?.value : undefined;
 }
 

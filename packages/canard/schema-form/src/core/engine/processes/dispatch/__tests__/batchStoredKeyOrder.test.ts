@@ -17,7 +17,6 @@ it('publishes the declared key order to a later object updater', () => {
         },
       },
       defaultValue: {},
-      disableAutomaticWrites: true,
       validationMode: ValidationMode.None,
     });
     const o = root.find('/o')!;

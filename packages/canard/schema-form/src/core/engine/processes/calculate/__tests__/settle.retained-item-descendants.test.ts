@@ -13,10 +13,10 @@ it('restores an item’s retained descendants and extras when the item re-enters
         open: { type: 'boolean' },
         list: {
           type: 'array',
-          controls: { active: '../open', unsetOnInactive: true },
+          controls: { active: '../open' },
           items: {
             type: 'object',
-            controls: { active: '../../show', unsetOnInactive: false },
+            controls: { active: '../../show' },
             properties: { x: { type: 'number' }, extra: { type: 'string' } },
           },
         },

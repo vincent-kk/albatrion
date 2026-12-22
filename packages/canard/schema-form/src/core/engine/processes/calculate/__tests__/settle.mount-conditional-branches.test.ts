@@ -52,7 +52,7 @@ const mount = (
     hasConsumer: () => true,
     report: () => undefined,
   };
-  dispatchMount(root, undefined, WriteOption.Overwrite, {
+  dispatchMount(root, undefined, {
     deferValidation: true,
   });
   expect(root.runtime.commitNumber).toBe(1);
@@ -162,8 +162,8 @@ describe('conditional branches selected at the first mount', () => {
           'b',
           WriteOption.Overwrite,
         );
-        settleFieldNodeMount(root, undefined, WriteOption.Overwrite);
-        dispatchResetForm(root, undefined, WriteOption.Overwrite, {
+        settleFieldNodeMount(root, undefined);
+        dispatchResetForm(root, undefined, {
           deferValidation: true,
         });
       },

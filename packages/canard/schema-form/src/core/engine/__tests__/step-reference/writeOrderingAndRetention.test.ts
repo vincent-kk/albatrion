@@ -333,7 +333,7 @@ it('a hide commit retires the default mark', () => {
   );
 });
 
-it('a transient inactive value does not replace the kept source', () => {
+it('a transient default does not replace the kept source', () => {
   const schema = {
     type: 'object',
     properties: {
@@ -344,7 +344,7 @@ it('a transient inactive value does not replace the kept source', () => {
       sec: {
         type: JSON_VALUE_TYPES,
         default: 'D1',
-        controls: { active: '../k === "tmp"', inactiveValue: 'LEFT' },
+        controls: { active: '../k === "tmp"' },
       },
     },
   };

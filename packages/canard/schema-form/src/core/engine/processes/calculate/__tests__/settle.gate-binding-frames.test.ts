@@ -30,7 +30,7 @@ const mount = (schema: BlueprintSchema, value: unknown): Node => {
     createTestValidator(),
   );
   runtime.validationMode = ValidationMode.None;
-  dispatchMount(root, value, undefined, { deferValidation: true });
+  dispatchMount(root, value, { deferValidation: true });
   return root;
 };
 
@@ -299,7 +299,7 @@ const observeConflict = (value: unknown) => {
     }
   };
   attempt('load', () =>
-    dispatchMount(root, value, undefined, { deferValidation: true }),
+    dispatchMount(root, value, { deferValidation: true }),
   );
   const read = () => {
     const item = at(root, '/list/0');

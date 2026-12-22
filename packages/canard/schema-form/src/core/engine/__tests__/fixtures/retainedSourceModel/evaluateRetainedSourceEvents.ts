@@ -19,10 +19,6 @@ export const evaluateRetainedSourceEvents = (
         if (event.items === undefined) selected.delete(Y);
         else selected.set(Y, event.items);
         break;
-      case 'close':
-        if (event.policy === 'unset') selected.delete(Y);
-        else if (event.policy !== 'keep') selected.set(Y, event.resolved);
-        break;
     }
   return Object.fromEntries(selected);
 };

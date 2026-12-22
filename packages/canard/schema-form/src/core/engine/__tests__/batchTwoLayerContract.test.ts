@@ -21,7 +21,7 @@ const parse = (target: string, value: unknown) =>
  * y and nested.q are active while /on is true; source injects a JSON object into object and the
  * later-declared nestedSource injects into object.nested, so nestedSource ranks higher on overlap.
  */
-const createSchema = (y: Record<string, unknown> = {}): AuthoredSchema => ({
+const jsonSchema: AuthoredSchema = {
   type: 'object',
   properties: {
     on: { type: 'boolean' },
@@ -30,7 +30,7 @@ const createSchema = (y: Record<string, unknown> = {}): AuthoredSchema => ({
       type: 'object',
       properties: {
         x: { type: 'string' },
-        y: { type: 'string', controls: { active: '/on === true', ...y } },
+        y: { type: 'string', controls: { active: '/on === true' } },
         nested: {
           type: 'object',
           properties: {
@@ -53,7 +53,7 @@ const createSchema = (y: Record<string, unknown> = {}): AuthoredSchema => ({
     },
   },
   options: { virtual: { group: { fields: ['object', 'other'] } } },
-});
+};
 
 const INITIAL = {
   x: 'x0',
@@ -62,9 +62,9 @@ const INITIAL = {
   list: ['l0'],
 };
 
-const create = (on: boolean, record?: Record<string, unknown>) =>
+const create = (on: boolean) =>
   nodeFromJSONSchema({
-    jsonSchema: createSchema(record),
+    jsonSchema,
     defaultValue: { on, other: false, object: INITIAL },
     validationMode: ValidationMode.None,
   });
@@ -92,13 +92,8 @@ const observe = (root: Root): Observed => {
   };
 };
 
-const runCalls = (
-  calls: readonly Call[],
-  batched: boolean,
-  on: boolean,
-  record?: Record<string, unknown>,
-) => {
-  const root = create(on, record);
+const runCalls = (calls: readonly Call[], batched: boolean, on: boolean) => {
+  const root = create(on);
   const apply = () => {
     for (const call of calls) call(root);
   };
@@ -293,36 +288,6 @@ describe('batch caller layer and reaction layer (WRITE-079, EVENT-019)', () => {
     if (isSequenceEqual) expect(runCalls(calls, false, on)).toEqual(expected);
     else expect(runCalls(calls, false, on)).not.toEqual(expected);
     expect(runCalls(calls, true, on)).toEqual(expected);
-  });
-});
-
-describe('a declarative write to a leaving field follows its exit policy first (WRITE-079)', () => {
-  it.each([
-    { policy: { unsetOnInactive: true }, written: {}, retained: [] },
-    {
-      policy: { unsetOnInactive: true },
-      written: { y: 'new' },
-      retained: [{ path: '/object/y', value: 'new' }],
-    },
-    {
-      policy: { inactiveValue: 'resolved' },
-      written: {},
-      retained: [{ path: '/object/y', value: 'resolved' }],
-    },
-    {
-      policy: { inactiveValue: 'resolved' },
-      written: { y: 'new' },
-      retained: [{ path: '/object/y', value: 'new' }],
-    },
-  ])('$policy with $written', ({ policy, written, retained }) => {
-    const calls = [set('/on', false), inject(written)];
-    for (const batched of [false, true]) {
-      const observed = runCalls(calls, batched, true, policy);
-      expect(observed.object).toBeUndefined();
-      expect(
-        observed.retained.filter(({ path }) => path === '/object/y'),
-      ).toEqual(retained);
-    }
   });
 });
 

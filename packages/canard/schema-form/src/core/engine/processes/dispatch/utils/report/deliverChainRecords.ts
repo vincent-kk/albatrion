@@ -35,8 +35,7 @@ export const deliverChainRecords = (
       if (
         process.env.NODE_ENV !== 'production' &&
         (record.code === FormWarningCode.NonJsonWholeValue ||
-          record.code === FormWarningCode.DetachedNodeWrite ||
-          record.code === FormWarningCode.WriteInInactiveResolver)
+          record.code === FormWarningCode.DetachedNodeWrite)
       )
         console.warn(record.code, record.message, record.details);
       continue;

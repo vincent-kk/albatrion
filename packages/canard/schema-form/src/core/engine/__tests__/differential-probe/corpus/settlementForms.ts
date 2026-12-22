@@ -98,10 +98,7 @@ export function settlementForms(seed: number): ProbeForm[] {
           mode: string,
           branch: {
             ...string,
-            controls: {
-              active: '@.permit(../mode)',
-              inactiveValue: 'replacement',
-            },
+            controls: { active: '@.permit(../mode)' },
           },
         },
       },

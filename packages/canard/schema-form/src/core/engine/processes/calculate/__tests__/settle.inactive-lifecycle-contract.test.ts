@@ -85,9 +85,7 @@ it.each([false, true])(
         },
         {
           controls: { active: './kind === "n"' },
-          properties: {
-            value: { type: 'number', controls: { unsetOnInactive: true } },
-          },
+          properties: { value: { type: 'number' } },
         },
       ],
     });

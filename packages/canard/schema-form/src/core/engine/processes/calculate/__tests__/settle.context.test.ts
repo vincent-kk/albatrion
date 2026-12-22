@@ -7,11 +7,7 @@ import { blueprint } from '@/schema-form/core/engine/processes/compile';
 import type { FieldNodeRuntime } from '@/schema-form/core/engine/structures/record';
 import { FieldNodeState } from '@/schema-form/core/engine/foundations/types/state';
 import { PathKeyedSet } from '@/schema-form/core/engine/foundations/utils/pathIndex/PathKeyedSet';
-import {
-  SetValueOption,
-  fieldNodeFactory,
-  setContext,
-} from '@/schema-form/core/surface';
+import { fieldNodeFactory, setContext } from '@/schema-form/core/surface';
 
 /** Build one runtime tree with the already merged binding context. */
 const createContextTree = (
@@ -35,16 +31,16 @@ describe('context change settlement', () => {
         properties: {
           shown: { type: 'string', controls: { active: '@.show' } },
           derived: { type: 'string', controls: { derived: '@.label' } },
-          cleared: {
+          departing: {
             type: 'string',
-            controls: { active: '@.clear !== true', unsetOnInactive: true },
+            controls: { active: '@.clear !== true' },
           },
           reset: { type: 'string', controls: { resetInteraction: '@.reset' } },
         },
       },
       { show: false, label: 'old', clear: false, reset: false },
     );
-    root.setValue({ shown: 'visible', cleared: 'keep', reset: 'keep' });
+    root.setValue({ shown: 'visible', departing: 'keep', reset: 'keep' });
     const reset = root.find('/reset');
     expect(reset).not.toBeNull();
     if (!reset) return;
@@ -57,12 +53,12 @@ describe('context change settlement', () => {
 
     expect(root.find('/shown')?.isActive).toBe(true);
     expect(root.find('/derived')?.value).toBe('new');
-    expect(root.find('/cleared')).toBeNull();
+    expect(root.find('/departing')).toBeNull();
     expect(Reflect.get(reset, 'state')[FieldNodeState.Edited]).toBe(false);
     expect(Reflect.get(reset, 'state')[FieldNodeState.Touched]).toBe(false);
     setContext(root, { show: true, label: 'new', clear: false, reset: true });
-    expect(root.find('/cleared')).not.toBeNull();
-    expect(root.find('/cleared')?.value).toBeUndefined();
+    expect(root.find('/departing')).not.toBeNull();
+    expect(root.find('/departing')?.value).toBe('keep');
   });
 
   it('28C-03 inject no fire when only context changes', () => {
@@ -97,40 +93,6 @@ describe('context change settlement', () => {
     expect(runtime.context).toBe(original);
     expect(root.context).toBe(original);
     expect(Reflect.get(root, '__revisionLedger__')).toBe(revision);
-  });
-
-  it('28C-08 form default suppression consumes the context edge', () => {
-    const schema: BlueprintSchema = {
-      type: 'object',
-      properties: {
-        target: { type: 'string', controls: { derived: '@.label' } },
-        unrelated: { type: 'string' },
-      },
-    };
-    const suppressed = createContextTree(schema, { label: 'old' });
-    const enabled = createContextTree(schema, { label: 'old' });
-    suppressed.setValue(
-      { target: 'manual' },
-      SetValueOption.DisableAutomaticWrites,
-    );
-    enabled.setValue(
-      { target: 'manual' },
-      SetValueOption.DisableAutomaticWrites,
-    );
-    const suppressedRuntime: FieldNodeRuntime<unknown> = Reflect.get(
-      suppressed,
-      'runtime',
-    );
-    suppressedRuntime.disableAutomaticWrites = true;
-    setContext(suppressed, { label: 'new' });
-    setContext(enabled, { label: 'new' });
-    expect(suppressed.find('/target')?.value).toBe('manual');
-    expect(enabled.find('/target')?.value).toBe('new');
-    suppressedRuntime.disableAutomaticWrites = false;
-    suppressed.find('/unrelated')?.setValue('later');
-    expect(suppressed.find('/target')?.value).toBe('manual');
-    setContext(suppressed, { label: 'next' });
-    expect(suppressed.find('/target')?.value).toBe('next');
   });
 
   it('SETTLE-043 fields derived watches the context of its live target kind', () => {

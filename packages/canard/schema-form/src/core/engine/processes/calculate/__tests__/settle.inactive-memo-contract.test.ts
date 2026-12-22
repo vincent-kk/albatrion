@@ -72,7 +72,7 @@ it('preserves array item exit order across removal and wholesale pruning', () =>
   expect(root.inactiveValues).toEqual([]);
 });
 
-it('clears the shared source when the selected alternative unsets on departure', () => {
+it('keeps the source of the selected alternative and not the replaced shared source on departure', () => {
   const { root } = makeFieldNodeTree({
     type: 'object',
     properties: { kind: { type: 'string' } },
@@ -84,20 +84,20 @@ it('clears the shared source when the selected alternative unsets on departure',
       {
         controls: { active: './kind === "n"' },
         properties: {
-          value: { type: 'number', controls: { unsetOnInactive: true } },
-          cleared: { type: 'number', controls: { unsetOnInactive: true } },
+          value: { type: 'number' },
+          own: { type: 'number' },
         },
       },
     ],
   });
   root.setValue({ kind: 's', value: 'kept' });
   root.find('/kind')!.setValue('n');
-  root.find('/cleared')!.setValue(42);
+  root.find('/own')!.setValue(42);
   root.find('/kind')!.setValue('neither');
-  expect(root.inactiveValues).toEqual([]);
+  expect(root.inactiveValues).toEqual([{ path: '/own', value: 42 }]);
   root.find('/kind')!.setValue('s');
   expect(root.find('/value')!.value).toBeUndefined();
-  expect(root.inactiveValues).toEqual([]);
+  expect(root.inactiveValues).toEqual([{ path: '/own', value: 42 }]);
 });
 
 it('keeps load, reset and rebuilt-tree inactive publications independent', () => {

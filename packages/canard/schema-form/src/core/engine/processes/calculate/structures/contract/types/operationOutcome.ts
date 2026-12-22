@@ -168,8 +168,6 @@ export type Report =
   | {
       /** A write inside a guarded callback was refused. */
       readonly kind: 'writeRefused';
-      /** The callback kind. */
-      readonly writer: 'handler' | 'resolver';
       /** The written address. */
       readonly path: string;
       /** Authored address of the callback, when known. */
@@ -185,8 +183,6 @@ export type Report =
         | 'derived'
         | 'flag'
         | 'handler'
-        | 'exitPolicy'
-        | 'resolver'
         | 'resetInteraction';
       /** Where the rule evaluated. */
       readonly host: Place;

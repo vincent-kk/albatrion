@@ -31,6 +31,6 @@ export const createRoutingTree = (props: RoutingTreeProps) => {
     props.validator,
   );
   runtime.validationMode = props.validationMode ?? ValidationMode.OnRequest;
-  dispatchMount(root, props.defaultValue, undefined, { deferValidation: true });
+  dispatchMount(root, props.defaultValue, { deferValidation: true });
   return root;
 };

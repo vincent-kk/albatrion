@@ -3,45 +3,32 @@ import { expect, it } from 'vitest';
 import type { JSONSchema } from '../../index';
 import { mountEngineForm } from './fixtures/mountEngineForm';
 
-it.each([
-  { name: 'keep', controls: {}, expected: 'latest' },
-  { name: 'unset', controls: { unsetOnInactive: true }, expected: undefined },
-  {
-    name: 'replace',
-    controls: { inactiveValue: 'resolved' },
-    expected: 'resolved',
-  },
-])(
-  'applies the $name exit policy to a named live write',
-  ({ controls, expected }) => {
-    const root = mountEngineForm({
-      jsonSchema: {
-        type: 'object',
-        properties: {
-          on: { type: 'boolean' },
-          source: {
-            type: 'boolean',
-            controls: {
-              inject: (value) =>
-                value ? { '../on': false, '../o': { y: 'latest' } } : {},
-            },
-          },
-          o: {
-            type: 'object',
-            controls: { active: '/on === true' },
-            properties: { y: { type: 'string', controls } },
+it('keeps a named live write to a field that leaves', () => {
+  const root = mountEngineForm({
+    jsonSchema: {
+      type: 'object',
+      properties: {
+        on: { type: 'boolean' },
+        source: {
+          type: 'boolean',
+          controls: {
+            inject: (value) =>
+              value ? { '../on': false, '../o': { y: 'latest' } } : {},
           },
         },
+        o: {
+          type: 'object',
+          controls: { active: '/on === true' },
+          properties: { y: { type: 'string' } },
+        },
       },
-      defaultValue: { on: true, o: { y: 'y0' } },
-    });
-    root.find('/source')!.setValue(true);
-    expect(root.find('/o')).toBeNull();
-    expect(root.inactiveValues).toEqual(
-      expected === undefined ? [] : [{ path: '/o/y', value: expected }],
-    );
-  },
-);
+    },
+    defaultValue: { on: true, o: { y: 'y0' } },
+  });
+  root.find('/source')!.setValue(true);
+  expect(root.find('/o')).toBeNull();
+  expect(root.inactiveValues).toEqual([{ path: '/o/y', value: 'latest' }]);
+});
 
 it.each([false, true])(
   'the last named write determines the exit after an omission (name last=%s)',

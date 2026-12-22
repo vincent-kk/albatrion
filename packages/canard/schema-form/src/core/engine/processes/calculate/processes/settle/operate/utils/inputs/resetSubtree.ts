@@ -25,13 +25,10 @@ import { beginOperation } from '../writes/beginOperation';
  * @param state - The mounted state; its journal, error and change lists are reset for the operation, and `state.loading`
  * holds for its duration.
  * @param id - The occurrence whose subtree is reset; the root (0) resets the whole form.
- * @param manual - Whether automatic writes (formulas, defaults, injections) are held off for this reset (MODEL
- * "Automatic writes off": each input uses its own override or the form default). Omitted by `load`, which sets
- * `state.manual` for its own load before it resets the root.
  * @param context - The context supplied by a whole-form load, if present.
  * @param loadRefusal - The first truncated address from a caller's load, when applicable.
  */
-export function resetSubtree(state: State, id: number, manual?: boolean, context?: Readonly<Record<string, unknown>>, loadRefusal?: string) {
+export function resetSubtree(state: State, id: number, context?: Readonly<Record<string, unknown>>, loadRefusal?: string) {
   if (!state.live[id] && id !== 0) return;
   beginOperation(state);
   if (context) installContext(state, context);
@@ -39,7 +36,6 @@ export function resetSubtree(state: State, id: number, manual?: boolean, context
     state.recursiveInputRefusal = { kind: OPERATION_REPORT_RECURSIVE_SHAPE, path: loadRefusal };
     markReportSource(state, REPORT_SOURCE_RECURSIVE);
   }
-  if (manual !== undefined) state.manual = manual;
   state.loading = true;
   createContainers(state, id);
   installInitial(state, id, readOriginal(state, id));
@@ -51,7 +47,6 @@ export function resetSubtree(state: State, id: number, manual?: boolean, context
   commit(state, id);
   for (const occurrence of scope) state.initialHeld[occurrence] = false;
   state.loading = false;
-  if (manual !== undefined) state.manual = false;
   state.protectedSlots.clear();
   state.loadInitial?.clear();
 }

@@ -4,7 +4,6 @@ import { createDispatchTree } from '../../../__tests__/fixtures/createDispatchTr
 import type { DispatchTestNode } from '../../../__tests__/fixtures/createDispatchTree';
 import type { BlueprintSchema } from '../../../structures/blueprint';
 import { find } from '../../../structures/record/navigation';
-import { WriteOption } from '../../../foundations/types/value';
 import {
   dispatchBatch,
   dispatchMount,
@@ -279,7 +278,7 @@ describe('pop admission declines and the general path settles', () => {
       type: 'array',
       items: { type: 'number' },
     });
-    dispatchMount(root, [1, 2, 3, 4], WriteOption.Overwrite, {
+    dispatchMount(root, [1, 2, 3, 4], {
       deferValidation: true,
     });
     expect(dispatchPop(root)).toBe(4);

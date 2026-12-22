@@ -12,7 +12,7 @@ import type { GateCoordinate } from '../../../structures/graph/types/selection';
  * enclosed one reads through it.
  */
 export interface CompileUnit {
-  /** Whether this whole-root compilation admits direct gates and literal exit settings. */
+  /** Whether this whole-root compilation admits direct gates. */
   readonly directGates: boolean;
   /** Compare contributions of different candidate edges. */
   readonly compareContributions: GraphInput['compareContributions'];

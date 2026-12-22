@@ -4,7 +4,6 @@ import { createDispatchTree } from '../../../__tests__/fixtures/createDispatchTr
 import { createTestTree } from '../../../__tests__/fixtures/createTestTree';
 import { ajvConditionProvider } from '../../../__tests__/step-reference/ajvConditionProvider';
 import type { BlueprintSchema } from '../../../structures/blueprint';
-import { WriteOption } from '../../../foundations/types/value';
 import { dispatchMount, dispatchSetValue } from '../../dispatch';
 import { settleFieldNodeMount } from '../processes/translate';
 import { readFieldNodeIsDivergent } from '../processes/reflect';
@@ -41,7 +40,7 @@ describe('first loads publish their outputs, checked against the reference', () 
         schema,
         () => {
           const { root } = createTestTree(schema);
-          settleFieldNodeMount(root, undefined, WriteOption.Overwrite);
+          settleFieldNodeMount(root, undefined);
         },
         conditional,
       );
@@ -57,7 +56,6 @@ describe('first loads publish their outputs, checked against the reference', () 
         settleFieldNodeMount(
           root,
           { kind: 'b', value: 'explicit' },
-          WriteOption.Overwrite,
         );
         expect(root.__outputValue__).toEqual({ kind: 'b', value: 'explicit' });
         expect(root.__childrenByName__!.value.__schema__.schema).toMatchObject(
@@ -86,7 +84,7 @@ describe('first loads publish their outputs, checked against the reference', () 
       const mount = () => {
         const { root } = createTestTree(schema);
         if (missing) root.runtime.validator = undefined;
-        settleFieldNodeMount(root, undefined, WriteOption.Overwrite);
+        settleFieldNodeMount(root, undefined);
         expect(root.children).toHaveLength(4);
         expect(root.children?.map((child) => child.name)).toEqual(
           Object.keys(properties),
@@ -129,7 +127,7 @@ describe('first loads publish their outputs, checked against the reference', () 
     };
     runOnStepReference(schema, () => {
       const { root } = createTestTree(schema);
-      settleFieldNodeMount(root, undefined, WriteOption.Overwrite);
+      settleFieldNodeMount(root, undefined);
       expect(root.__value__).toEqual({ nested: { b: 2, a: 'a' }, last: false });
       expect(root.__value__).toBe(root.__outputValue__);
       expect(root.runtime.misfitRecords).toEqual([]);
@@ -152,7 +150,7 @@ describe('first loads publish their outputs, checked against the reference', () 
       },
     };
     const { root } = createTestTree(schema);
-    settleFieldNodeMount(root, { items: ['a', 'b'] }, WriteOption.Overwrite);
+    settleFieldNodeMount(root, { items: ['a', 'b'] });
     expect(root.__value__).toEqual({ items: ['a', 'b'], value: 'control' });
   });
 
@@ -163,7 +161,7 @@ describe('first loads publish their outputs, checked against the reference', () 
     };
     runOnStepReference(schema, () => {
       const { root } = createTestTree(schema);
-      settleFieldNodeMount(root, { a: 1, b: 2 }, WriteOption.Overwrite);
+      settleFieldNodeMount(root, { a: 1, b: 2 });
       expect(root.__value__).toEqual({ a: 1, b: 2 });
     });
   });

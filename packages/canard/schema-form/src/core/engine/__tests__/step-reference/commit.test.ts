@@ -4,46 +4,6 @@ import { JSON_VALUE_TYPES } from './fixtures/jsonValueTypes';
 import { play } from './play';
 import { step } from './step';
 
-it('applies departure source controls at the commit boundary', () => {
-  const schema = {
-    type: 'object',
-    properties: {
-      show: { type: JSON_VALUE_TYPES },
-      p: {
-        type: JSON_VALUE_TYPES,
-        controls: { active: '../show', inactiveValue: 7 },
-      },
-      q: {
-        type: JSON_VALUE_TYPES,
-        controls: {
-          active: '../show',
-          inactiveValue: 'kept',
-          unsetOnInactive: true,
-        },
-      },
-    },
-  };
-  const hidden = play(
-    schema,
-    { show: true, p: 1, q: 'live' },
-    { path: '/show', value: false },
-  );
-  expect(hidden.readings.get('/p')).toMatchObject({
-    isLive: false,
-    keptSource: 7,
-    output: undefined,
-  });
-  expect(hidden.readings.get('/q')).toMatchObject({
-    isLive: false,
-    keptSource: undefined,
-  });
-  expect(
-    step(schema, hidden.state, { path: '/show', value: true }).readings.get(
-      '/p',
-    )?.output,
-  ).toBe(7);
-});
-
 it('discards a default and its mark when its follow-up Solve fails', () => {
   const schema = {
     type: 'object',

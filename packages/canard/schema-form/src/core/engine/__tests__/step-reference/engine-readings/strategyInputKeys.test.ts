@@ -63,7 +63,7 @@ it('copies a declared hidden key as enumerable in a selected terminal payload', 
     boundaries: 2,
   };
   const { root } = createEngine(form);
-  mountFieldNode(root, undefined, undefined, { deferValidation: true });
+  mountFieldNode(root, undefined, { deferValidation: true });
   applyAction(root, operation);
   expect(ownKeys).toHaveBeenCalledOnce();
   const stored = root.find('/p')?.source;

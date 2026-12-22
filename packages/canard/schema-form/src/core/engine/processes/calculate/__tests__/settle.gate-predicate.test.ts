@@ -33,7 +33,7 @@ describe('unified gate predicates', () => {
       createGatePredicateSchema('if', 2),
       validator,
     );
-    settleFieldNodeMount(root, undefined, WriteOption.Overwrite);
+    settleFieldNodeMount(root, undefined);
     let failure: unknown;
     try {
       writeSettlementFixture(

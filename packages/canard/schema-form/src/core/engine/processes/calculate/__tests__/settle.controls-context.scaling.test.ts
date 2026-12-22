@@ -5,7 +5,6 @@ import * as arrayUtils from '@winglet/common-utils/array';
 import type {
   BlueprintSchema,
 } from '@/schema-form/core/engine/structures/blueprint';
-import { WriteOption } from '@/schema-form/core/engine/foundations/types/value';
 
 import { createTestTree } from '../../../__tests__/fixtures/createTestTree';
 import { settleFieldNodeMount as loadFieldNodeAtMount } from '../processes/translate';
@@ -29,7 +28,7 @@ describe('context state keys', () => {
       const nativeBuilds = vi.spyOn(Array.prototype, 'map');
       const helperBuilds = vi.spyOn(arrayUtils, 'map');
       try {
-        loadFieldNodeAtMount(root, {}, WriteOption.Overwrite);
+        loadFieldNodeAtMount(root, {});
         expect(
           find.mock.contexts.filter(
             (target) => target === blueprint.expressions,

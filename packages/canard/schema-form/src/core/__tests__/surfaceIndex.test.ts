@@ -41,11 +41,6 @@ describe('FieldNode PR-2 surface', () => {
       'updateFieldNodeSettings',
       'writeFieldNodeInput',
     ]);
-    expect(Object.keys(surface.SetValueOption)).toEqual([
-      'Overwrite',
-      'Merge',
-      'DisableAutomaticWrites',
-      'EnableAutomaticWrites',
-    ]);
+    expect(Object.keys(surface.SetValueOption)).toEqual(['Overwrite', 'Merge']);
   });
 });

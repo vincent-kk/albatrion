@@ -22,16 +22,13 @@ export type FieldWrite = [target: number, value: unknown, extraKey?: string | nu
  * @param writes - Entries `[target, value, extraKey?]` in write order, with values copied on entry. A named extra
  * key changes one undeclared portion (`undefined` removes it). A null key installs the object's own source while
  * keeping its declared child portions. With no third member, the value is installed at the occurrence.
- * @param manual - Whether automatic writes (formulas, defaults, injections) are held off for this operation.
  */
 export function runWrites(
   state: State,
   writes: FieldWrite[],
-  manual: boolean,
 ) {
   if (writes.length === 0) return;
   beginOperation(state);
-  state.manual = manual;
   for (const [target, value, extraKey] of writes) {
     if (extraKey === undefined) {
       installAt(state, target, value, state.kind[target] !== LEAF);
@@ -54,5 +51,4 @@ export function runWrites(
   state.installMark = state.journalKind.length;
   settle(state);
   commit(state);
-  state.manual = false;
 }

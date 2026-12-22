@@ -3,7 +3,6 @@ import { expect, it } from 'vitest';
 import { observeBoundaryScene } from '@/schema-form/core/__tests__/boundary-scenes/fixtures/utils/observeBoundaryScene';
 
 import { settleFieldNodeMount as loadFieldNodeAtMount } from '../../../processes/calculate';
-import { WriteOption } from '../../../foundations/types/value';
 import { createTestTree } from '../../fixtures/createTestTree';
 import { predicateForm } from '../predicateForm';
 import { catalogue } from '../scene-comparison/catalogue';
@@ -15,7 +14,7 @@ it.each([
   'runs the provided validator against the host view for %i',
   (input, result) => {
     const { root } = createTestTree(predicateForm);
-    loadFieldNodeAtMount(root, { input }, WriteOption.Overwrite);
+    loadFieldNodeAtMount(root, { input });
     expect(root.__outputValue__).toEqual({ input, result });
   },
 );
@@ -23,7 +22,7 @@ it.each([
 it('keeps both branches inactive when the form has no validator', () => {
   const { root } = createTestTree(predicateForm);
   root.runtime.validator = undefined;
-  loadFieldNodeAtMount(root, { input: 7 }, WriteOption.Overwrite);
+  loadFieldNodeAtMount(root, { input: 7 });
   expect(root.__outputValue__).toEqual({ input: 7 });
 });
 

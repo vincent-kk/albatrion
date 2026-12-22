@@ -1,4 +1,4 @@
-// Exercise the model's discovery, departure, and report orders through the mounted engine.
+// Exercise the model's discovery and report orders through the mounted engine.
 import { expect, it } from 'vitest';
 
 import { FormErrorCode } from '@/schema-form/errors';

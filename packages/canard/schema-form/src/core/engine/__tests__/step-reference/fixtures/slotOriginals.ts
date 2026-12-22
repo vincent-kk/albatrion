@@ -299,48 +299,6 @@ export const slotOriginals: readonly SlotHistory[] = [
     ],
   },
   {
-    title: 'ends item slots when departure clears the array',
-    schema: {
-      ...gatedList,
-      properties: {
-        ...gatedList.properties,
-        x: { ...list, controls: { active: '../on', unsetOnInactive: true } },
-      },
-    },
-    initial: { on: true, x: ['A'] },
-    steps: [
-      { path: '/on', value: false },
-      { path: '/on', value: true },
-      { path: '/x', value: ['B'] },
-      { kind: 'reset', path: '/x/0', twin: { on: true, x: [undefined] } },
-    ],
-  },
-  {
-    title: 'ends item slots when an ancestor departure replaces the array',
-    schema: {
-      type: 'object',
-      properties: {
-        on: { type: 'boolean' },
-        box: {
-          type: 'object',
-          controls: { active: '../on', inactiveValue: { arr: ['x'] } },
-          properties: { arr: list },
-        },
-      },
-    },
-    initial: { on: true, box: { arr: ['A'] } },
-    steps: [
-      { path: '/on', value: false },
-      { path: '/on', value: true, reading: { path: '/box/arr/0', value: 'x' } },
-      { path: '/box/arr/0', value: 'B' },
-      {
-        kind: 'reset',
-        path: '/box/arr/0',
-        twin: { on: true, box: { arr: [undefined] } },
-      },
-    ],
-  },
-  {
     title:
       'keeps item slots when a reaction reverses the selected type provisionally',
     schema: {
@@ -443,27 +401,6 @@ export const slotOriginals: readonly SlotHistory[] = [
       },
       { kind: 'reset', path: '/0', twin: [2] },
       { kind: 'reset', path: '/1', twin: ['2', undefined] },
-    ],
-  },
-  {
-    title:
-      'ends item slots when departure replaces the array with another array',
-    schema: {
-      ...gatedList,
-      properties: {
-        ...gatedList.properties,
-        x: {
-          ...list,
-          controls: { active: '../on', inactiveValue: ['replacement'] },
-        },
-      },
-    },
-    initial: { on: true, x: ['A'] },
-    steps: [
-      { path: '/on', value: false },
-      { path: '/on', value: true },
-      { path: '/x/0', value: 'B' },
-      { kind: 'reset', path: '/x/0', twin: { on: true, x: [undefined] } },
     ],
   },
 ];

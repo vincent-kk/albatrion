@@ -19,7 +19,7 @@ it('keeps a still-empty mismatch row as built, without clearing or reinserting t
       sibling: { type: 'number', default: 3 },
     },
   });
-  loadFieldNodeAtMount(root, { value: 'before' }, WriteOption.Overwrite);
+  loadFieldNodeAtMount(root, { value: 'before' });
   const memo = root.runtime.misfitsMemo!;
   const clear = vi.spyOn(memo, 'clear');
   const set = vi.spyOn(memo, 'set');
@@ -55,7 +55,6 @@ it('clears ancestor rows on mismatch recovery and retains its warning and commit
   loadFieldNodeAtMount(
     root,
     { group: { value: 'before' } },
-    WriteOption.Overwrite,
   );
   const leaf = root.__childrenByName__!.group.__childrenByName__!.value;
   writeFieldNode(
@@ -93,7 +92,7 @@ it('resets additional subtree memo rows instead of keeping an older commit', () 
       value: { type: 'string' },
     },
   });
-  loadFieldNodeAtMount(root, { value: 'before' }, WriteOption.Overwrite);
+  loadFieldNodeAtMount(root, { value: 'before' });
   const memo = root.runtime.misfitsMemo!;
   memo.set('/value', { commit: 1, paths: Object.freeze([]) });
   const clear = vi.spyOn(memo, 'clear');

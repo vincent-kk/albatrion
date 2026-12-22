@@ -1,4 +1,4 @@
-import { expect, it, vi } from 'vitest';
+import { expect, it } from 'vitest';
 
 import { startSceneRun } from '@/schema-form/core/__tests__/boundary-scenes/fixtures/utils/startSceneRun';
 import { SetValueOption } from '@/schema-form/core/surface';
@@ -46,17 +46,13 @@ it('keeps the members written through a virtual group under a hidden owner', () 
   expect(reports).toEqual([]);
 });
 
-it('keeps the resolver replacement when a revived field departs again', () => {
+it('keeps the last source when a revived field departs again', () => {
   const { schema, initial, write } = revivalThenDeparture;
   const { root, reports } = startSceneRun({ schema }, initial);
-  const leaf = root.find('/o/y');
-  if (!leaf) throw new Error('Expected a live leaf');
-  const resolver = vi.fn(() => 'resolved');
-  leaf.onInactive(resolver);
+  expect(root.find('/o/y')).not.toBeNull();
   root.setValue(write, SetValueOption.Merge);
 
   expect(root.outputValue).toEqual({ ...write, closeAgain: 'closed' });
-  expect(root.inactiveValues).toEqual([{ path: '/o/y', value: 'resolved' }]);
-  expect(resolver).toHaveBeenCalledOnce();
+  expect(root.inactiveValues).toEqual([{ path: '/o/y', value: 'new' }]);
   expect(reports).toEqual([]);
 });

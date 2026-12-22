@@ -20,7 +20,6 @@ export function readEngineWarnings(reports: readonly PendingFormErrorRecord[]) {
         break;
       case FormWarningCode.Misfit:
       case FormWarningCode.MultipleGatedBranchesActive:
-      case FormWarningCode.WriteInInactiveResolver:
       case FormWarningCode.ResetRebuiltByReference:
       case FormWarningCode.ConditionalSchemaWithoutValidator:
       case FormWarningCode.ValidatorMissing:

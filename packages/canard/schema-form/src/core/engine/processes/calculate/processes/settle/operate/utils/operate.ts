@@ -5,10 +5,7 @@ import {
   OPERATION_KIND_RESET,
 } from '@/schema-form/core/engine/processes/calculate/structures/contract/constants/operation';
 
-import type {
-  OperationInput,
-  OperationServices,
-} from '../../../../structures/contract/types/calculator';
+import type { OperationInput } from '../../../../structures/contract/types/calculator';
 import type { MountServices } from '../../../../structures/contract/types/graphInput';
 import type { OperationOutcome } from '../../../../structures/contract/types/operationOutcome';
 import type { EngineState } from '../../../../structures/state/types/engineState';
@@ -18,7 +15,6 @@ import { OPERATION_INPUT_TARGET_KEY } from '../../constants/operationScope';
 import { toOccurrenceRef } from '../../utils/lifetimes/toOccurrenceRef';
 import { allocateState } from './allocateState';
 import { readTarget } from './readTarget';
-import { collectDepartureCallbacks } from './resolvers/collectDepartureCallbacks';
 import { restoreRecursiveCheckpoint } from './restoreRecursiveCheckpoint';
 import { runOperation } from './runOperation';
 
@@ -28,7 +24,6 @@ import { runOperation } from './runOperation';
  * @param engineState - The engine state; its `state`, context and lifetimes change.
  * @param services - The mount's initial context and load data, read by the first operation only.
  * @param operation - The caller's operation.
- * @param operationServices - The services of this call, with the departure resolvers it may invoke.
  * @returns The settled outcome, or a refusal when the target is no longer a live lifetime.
  * @throws Error when the first operation is a reset, which needs a form state; nothing changes.
  */
@@ -36,7 +31,6 @@ export function operate(
   engineState: EngineState,
   services: MountServices,
   operation: OperationInput,
-  operationServices: OperationServices,
 ): OperationOutcome {
   // A reset needs a form state: as the reference interpreter, a reset before any operation throws and changes nothing
   // (the class of the `unsupported` refusal; the engine declares no class for a caller's contract break).
@@ -71,19 +65,7 @@ export function operate(
       ),
       path: $.Root,
     };
-  const state = engineState.state;
-  if (state && operationServices.resolvers.length)
-    state.departureCallbacks = collectDepartureCallbacks(
-      engineState,
-      state,
-      operationServices.resolvers,
-    );
-  let scope;
-  try {
-    scope = runOperation(engineState, operation, operationServices, target);
-  } finally {
-    if (state) state.departureCallbacks = undefined;
-  }
+  const scope = runOperation(engineState, operation, target);
   const outcome = collectOutcome(engineState, engineState.state!, scope);
   if (engineState.state!.previousOriginals)
     engineState.state!.previousOriginals = undefined;

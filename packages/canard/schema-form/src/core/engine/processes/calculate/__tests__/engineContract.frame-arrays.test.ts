@@ -63,18 +63,17 @@ function streamOperation(engine: Calculator, random: () => number): OperationInp
 }
 
 test('every outcome of an array-form stream holds the frame invariants', () => {
-  const services = { disableAutomaticWrites: false, unsetOnInactive: false, resolvers: [] };
   for (let seed = 1; seed <= 8; seed++) {
     const engine = createCalculator(buildGraphInput(blueprint(ARRAY_SCHEMA)), { initialData: undefined, context: {} });
     assert.ok(!('unsupported' in engine), 'the schema is in the compiled scope');
     const random = nextRandom(seed);
     let before = takeSnapshot(engine);
-    const mounted = engine.operate({ kind: 'load', scope: 'mount', value: { rows: [{ a: 1 }, { sub: [1] }], tags: ['x', 1] } }, services);
+    const mounted = engine.operate({ kind: 'load', scope: 'mount', value: { rows: [{ a: 1 }, { sub: [1] }], tags: ['x', 1] } });
     assert.equal(mounted.kind, 'settled');
     if (mounted.kind === 'settled') expectFrame(before, takeSnapshot(engine), mounted);
     for (let step = 0; step < 300; step++) {
       before = takeSnapshot(engine);
-      const outcome: OperationOutcome = engine.operate(streamOperation(engine, random), services);
+      const outcome: OperationOutcome = engine.operate(streamOperation(engine, random));
       assert.equal(outcome.kind, 'settled');
       if (outcome.kind !== 'settled') continue;
       const after = takeSnapshot(engine);

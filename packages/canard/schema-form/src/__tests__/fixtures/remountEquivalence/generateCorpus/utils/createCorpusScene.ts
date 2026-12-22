@@ -28,7 +28,6 @@ export function createCorpusScene(
       controls: {
         [state]: '../n > 0',
         resetInteraction: '../n < 0',
-        unsetOnInactive: variant % 2 === 0,
       },
     },
   };
@@ -300,7 +299,7 @@ export function createCorpusScene(
     };
     properties.cleared = {
       type: 'string',
-      controls: { active: '../n >= 0', unsetOnInactive: true },
+      controls: { active: '../n >= 0' },
     };
     properties.fallback = {
       type: 'string',
@@ -316,7 +315,7 @@ export function createCorpusScene(
   }
   writes.push(
     { action: 'bulk', value: { extra: `bulk-${number}` } },
-    { action: 'same', path: '', ...(variant % 2 ? { option: 4 } : {}) },
+    { action: 'same', path: '' },
   );
   if (variant % 2)
     schema.properties = Object.fromEntries(

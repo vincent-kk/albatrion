@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 
-import { WriteOption } from '@/schema-form/core/engine/foundations/types/value';
 
 import { createTestTree } from '../../../__tests__/fixtures/createTestTree';
 import { settleFieldNodeItems as arrangeFieldNodeItems } from '../processes/translate';
@@ -20,7 +19,7 @@ const recursiveArraySchema = {
 describe('BLUEPRINT-030 recursive array item expansion', () => {
   it('expands an empty item with referenced fields and an empty array base case', () => {
     const { root } = createTestTree(recursiveArraySchema);
-    loadFieldNodeAtMount(root, { children: [{}] }, WriteOption.Overwrite);
+    loadFieldNodeAtMount(root, { children: [{}] });
 
     const item = root.__childrenByName__!.children.children![0];
     expect(item.__childrenByName__!.id.path).toBe('/children/0/id');
@@ -32,7 +31,7 @@ describe('BLUEPRINT-030 recursive array item expansion', () => {
 
   it('pushes one referenced level per item without expanding empty child arrays', () => {
     const { root } = createTestTree(recursiveArraySchema);
-    loadFieldNodeAtMount(root, { children: [] }, WriteOption.Overwrite);
+    loadFieldNodeAtMount(root, { children: [] });
     const children = root.__childrenByName__!.children;
     expect(children.children).toEqual([]);
 
@@ -64,7 +63,6 @@ describe('BLUEPRINT-030 recursive array item expansion', () => {
       loadFieldNodeAtMount(
         root,
         { next: { next: {} } },
-        WriteOption.Overwrite,
       );
       const second = root.__childrenByName__!.next.__childrenByName__!.next;
       expect(second.__childrenByName__!.next.path).toBe('/next/next/next');

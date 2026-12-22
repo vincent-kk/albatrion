@@ -18,11 +18,7 @@ it('clears interaction on a false-to-true commit without touching the value', ()
     },
   };
   const before = play(schema, { clear: false, target: 'held' });
-  const first = step(schema, before.state, {
-    path: '/clear',
-    value: true,
-    automatic: 'off',
-  });
+  const first = step(schema, before.state, { path: '/clear', value: true });
   expect(observeEdge(before.state, first).interactionResets).toEqual([
     '/target',
   ]);

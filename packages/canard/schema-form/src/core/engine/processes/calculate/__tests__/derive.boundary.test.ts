@@ -26,9 +26,9 @@ describe('derive expression failures', () => {
         },
       },
     });
-    expect(() =>
-      loadFieldNodeAtMount(root, { source: 'D' }, WriteOption.Overwrite),
-    ).toThrow('Derive expression failed');
+    expect(() => loadFieldNodeAtMount(root, { source: 'D' })).toThrow(
+      'Derive expression failed',
+    );
     expect(root.__childrenByName__?.a?.source).toBe('fill-a');
     expect(root.__childrenByName__?.d?.source).toBe('D');
     expect(root.__childrenByName__?.e?.source).toBe('D');
@@ -48,9 +48,9 @@ describe('derive expression failures', () => {
         },
       },
     });
-    expect(() =>
-      loadFieldNodeAtMount(root, { trigger: 'go' }, WriteOption.Overwrite),
-    ).toThrow('Injection target missing');
+    expect(() => loadFieldNodeAtMount(root, { trigger: 'go' })).toThrow(
+      'Injection target missing',
+    );
     expect(root.__childrenByName__?.a?.source).toBe('fill-a');
     expect(root.runtime.diagnostics.cause).toBe('injectTarget');
   });
@@ -67,9 +67,9 @@ describe('derive expression failures', () => {
         },
       },
     });
-    expect(() =>
-      loadFieldNodeAtMount(root, { target: 'X' }, WriteOption.Overwrite),
-    ).toThrow('Derive expression failed');
+    expect(() => loadFieldNodeAtMount(root, { target: 'X' })).toThrow(
+      'Derive expression failed',
+    );
     expect(root.__childrenByName__?.target?.source).toBe('X');
     expect(root.runtime.diagnostics).toMatchObject({
       status: 'degraded',
@@ -95,9 +95,7 @@ describe('derive expression failures', () => {
       properties: { source: { type: 'string' }, real: { type: 'string' } },
       options: { virtual: { v: { fields: ['real'] } } },
     });
-    expect(() =>
-      loadFieldNodeAtMount(root, { source: 'A' }, WriteOption.Overwrite),
-    ).toThrow();
+    expect(() => loadFieldNodeAtMount(root, { source: 'A' })).toThrow();
     expect(root.runtime.diagnostics.cause).toBe('expression');
     expect(root.__childrenByName__?.['source']?.source).toBe('A');
   });

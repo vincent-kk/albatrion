@@ -607,13 +607,6 @@ export function compileSchema(
               paths: expression.paths.map((path) => rebaseRead(path, 1)),
             };
         }
-        if (entry.controlGroup && typeof facets.unsetOnInactive === 'object') {
-          const unset = facets.unsetOnInactive;
-          facets.unsetOnInactive = {
-            ...unset,
-            paths: unset.paths.map((path) => rebaseRead(path, 1)),
-          };
-        }
         if (entry.controlGroup && facets.flags)
           facets.flags = facets.flags.map((control) => ({
             ...control,

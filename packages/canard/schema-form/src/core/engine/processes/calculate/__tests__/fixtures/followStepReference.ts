@@ -47,11 +47,11 @@ export function followStepReference(
   let prior: State | undefined;
   let compared = 0;
   let outside: string | undefined;
-  const detach = observeEngineOperations((engine, input, services) => {
+  const detach = observeEngineOperations((engine, input) => {
     if (outside !== undefined) return undefined;
     let operation: ReturnType<typeof referenceOperationOf>;
     try {
-      operation = referenceOperationOf(input, services, engine);
+      operation = referenceOperationOf(input, engine);
     } catch (error) {
       failures.push(error);
       return undefined;

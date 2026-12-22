@@ -1,7 +1,6 @@
 import { expect, it } from 'vitest';
 
 import { step } from './step';
-import type { Settlement } from './types';
 
 it('consumes whole-write staleness when a derived expression throws', () => {
   const schema = {
@@ -17,19 +16,21 @@ it('consumes whole-write staleness when a derived expression throws', () => {
       trigger: { type: 'number' },
     },
   };
+  let fails = false;
   const before = step(schema, undefined, {
     kind: 'load',
     value: { group: { dep: 'x', d: 7, other: 0 }, trigger: 0 },
-    automatic: 'off',
     context: {
       calculate: () => {
-        throw new Error('cannot calculate x');
+        if (fails) throw new Error('cannot calculate x');
+        return 7;
       },
     },
   });
   const write = { path: '/group', value: { dep: 'x', d: 7, other: 1 } };
-  const thrown = step(schema, before.state, { ...write, automatic: 'on' });
-  const held = step(schema, before.state, { ...write, automatic: 'off' });
+  const held = step(schema, before.state, write);
+  fails = true;
+  const thrown = step(schema, before.state, write);
   expect(thrown.failures).toEqual([
     expect.objectContaining({
       kind: 'derived',
@@ -41,11 +42,7 @@ it('consumes whole-write staleness when a derived expression throws', () => {
   expect(thrown.state).toEqual(held.state);
   expect(thrown.state.memory.keys).toEqual(before.state.memory.keys);
 
-  const next = {
-    path: '/trigger',
-    value: 1,
-    automatic: 'on',
-  } satisfies Settlement;
+  const next = { path: '/trigger', value: 1 };
   expect(step(schema, held.state, next).failures).toBeUndefined();
   expect(step(schema, thrown.state, next).failures).toBeUndefined();
 });

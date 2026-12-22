@@ -62,9 +62,6 @@ export type {
   ValidationIssue,
   SchemaControls,
   NonObjectSchemaControls,
-  InactiveValue,
-  InactiveValueResolver,
-  InactiveValueContext,
   ValidateFunction,
 } from './engine';
 export { readFieldNodeRevealPolicy } from './surface';

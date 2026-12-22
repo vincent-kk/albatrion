@@ -19,7 +19,7 @@ const schema = {
 
 const mount = (value: object) => {
   const { root } = createTestTree(schema);
-  loadFieldNodeAtMount(root, value, WriteOption.Overwrite);
+  loadFieldNodeAtMount(root, value);
   return root;
 };
 
@@ -34,14 +34,14 @@ describe('derive rule baselines across a form reset', () => {
       WriteOption.Overwrite,
     );
     expect(root.__value__).toEqual({ count: 1, doubled: 10 });
-    resetFieldNodeForm(root, { count: 1, doubled: 10 }, WriteOption.Overwrite);
+    resetFieldNodeForm(root, { count: 1, doubled: 10 });
     expect(root.__value__).toEqual(mount({ count: 1, doubled: 10 }).__value__);
     expect(root.__value__).toEqual({ count: 1, doubled: 10 });
   });
 
   it('keeps the rule edge-triggered after a form reset', () => {
     const root = mount({ count: 1 });
-    resetFieldNodeForm(root, { count: 3 }, WriteOption.Overwrite);
+    resetFieldNodeForm(root, { count: 3 });
     const { count, doubled, note } = root.__childrenByName__!;
     writeFieldNode(doubled, 7, FieldNodeWriteKind.Input, WriteOption.Overwrite);
     writeFieldNode(note, 'x', FieldNodeWriteKind.Input, WriteOption.Overwrite);

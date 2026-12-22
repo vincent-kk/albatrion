@@ -9,33 +9,21 @@ import { readFieldNodeInactiveValues } from '../processes/reflect';
 import { getDispatchNode } from './fixtures/getDispatchNode';
 
 it.each([
-  { kind: 'string', terminal: true, disabled: false, candidateHost: false },
-  { kind: 'string', terminal: true, disabled: true, candidateHost: false },
-  { kind: 'number', terminal: true, disabled: false, candidateHost: false },
-  { kind: 'number', terminal: true, disabled: true, candidateHost: false },
-  { kind: 'object', terminal: false, disabled: false, candidateHost: false },
-  { kind: 'object', terminal: false, disabled: true, candidateHost: false },
-  { kind: 'object', terminal: true, disabled: false, candidateHost: false },
-  { kind: 'object', terminal: true, disabled: true, candidateHost: false },
-  { kind: 'array', terminal: false, disabled: false, candidateHost: false },
-  { kind: 'array', terminal: false, disabled: true, candidateHost: false },
-  { kind: 'array', terminal: true, disabled: false, candidateHost: false },
-  { kind: 'array', terminal: true, disabled: true, candidateHost: false },
-  { kind: 'string', terminal: true, disabled: false, candidateHost: true },
-  { kind: 'string', terminal: true, disabled: true, candidateHost: true },
-  { kind: 'number', terminal: true, disabled: false, candidateHost: true },
-  { kind: 'number', terminal: true, disabled: true, candidateHost: true },
-  { kind: 'object', terminal: false, disabled: false, candidateHost: true },
-  { kind: 'object', terminal: false, disabled: true, candidateHost: true },
-  { kind: 'object', terminal: true, disabled: false, candidateHost: true },
-  { kind: 'object', terminal: true, disabled: true, candidateHost: true },
-  { kind: 'array', terminal: false, disabled: false, candidateHost: true },
-  { kind: 'array', terminal: false, disabled: true, candidateHost: true },
-  { kind: 'array', terminal: true, disabled: false, candidateHost: true },
-  { kind: 'array', terminal: true, disabled: true, candidateHost: true },
+  { kind: 'string', terminal: true, candidateHost: false },
+  { kind: 'number', terminal: true, candidateHost: false },
+  { kind: 'object', terminal: false, candidateHost: false },
+  { kind: 'object', terminal: true, candidateHost: false },
+  { kind: 'array', terminal: false, candidateHost: false },
+  { kind: 'array', terminal: true, candidateHost: false },
+  { kind: 'string', terminal: true, candidateHost: true },
+  { kind: 'number', terminal: true, candidateHost: true },
+  { kind: 'object', terminal: false, candidateHost: true },
+  { kind: 'object', terminal: true, candidateHost: true },
+  { kind: 'array', terminal: false, candidateHost: true },
+  { kind: 'array', terminal: true, candidateHost: true },
 ])(
-  'keeps base undeclared-tail sources for $kind terminal=$terminal disabled=$disabled candidateHost=$candidateHost',
-  ({ kind, terminal, disabled, candidateHost }) => {
+  'keeps base undeclared-tail sources for $kind terminal=$terminal candidateHost=$candidateHost',
+  ({ kind, terminal, candidateHost }) => {
     const item: BlueprintSchema = {
       ...(kind === 'object'
         ? { type: 'object', properties: { v: { type: 'string' } } }
@@ -56,7 +44,7 @@ it.each([
         { controls: { active: false }, properties: { x: { type: 'string' } } },
       ],
     };
-    const { root, runtime } = createDispatchTree({
+    const { root } = createDispatchTree({
       type: 'object',
       properties: {
         open: { type: 'boolean' },
@@ -88,7 +76,6 @@ it.each([
     expect(readRetiredObservation(list.blueprintNode, 'hasCandidateDescendants') === true).toBe(
       candidateHost,
     );
-    runtime.disableAutomaticWrites = disabled;
     dispatchSetValue(getDispatchNode(root, 'open'), false);
     const index = candidateHost ? 1 : 0;
     dispatchInsert(list, index, replacement);

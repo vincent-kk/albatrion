@@ -15,7 +15,6 @@ export function beginOperation(state: State): void {
   state.changed.length = 0;
   state.supplied.clear();
   state.readingCandidates?.clear();
-  state.exitAtBase?.clear();
   state.error = null;
   state.reportSources = undefined;
   state.recursiveInputRefusal = undefined;

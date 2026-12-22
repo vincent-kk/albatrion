@@ -15,8 +15,6 @@ import { publishSolved } from './publishSolved';
  * @param initial - The load data as the caller supplied it, copied on entry here.
  * @param context - The context values by context name; a name left out reads `undefined`.
  * @param instrument - Check counters a differential script reads; absent in normal use (no counter on the path).
- * @param manual - Whether automatic writes (formulas, defaults, injections) are held off for this first load, through
- *   `state.manual` as `load` holds them (MODEL 339-341).
  * @param guard - The mount's optional validator condition service.
  * @param onAllocate - Attach the state before its load invokes the callback guard.
  * @returns The mounted state; its first operation is committed, with `state.error` set when the load hit a budget
@@ -27,13 +25,12 @@ export function createState(
   initial: unknown,
   context: Readonly<Record<string, unknown>> | undefined,
   instrument?: Instrument,
-  manual = false,
   guard?: MountServices['guard'],
   onAllocate?: (state: State) => void,
 ): State {
   const state = allocateState(graph, context, instrument, guard);
   onAllocate?.(state);
-  load(state, initial, manual);
+  load(state, initial);
   if (!state.firstSolveCheckpoint) truncateJournal(state, 0, 0);
   state.loading = false;
   state.protectedSlots.clear();

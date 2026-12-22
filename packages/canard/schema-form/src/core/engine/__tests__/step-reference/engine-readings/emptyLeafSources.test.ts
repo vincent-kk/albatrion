@@ -1,16 +1,15 @@
 import { expect, it } from 'vitest';
 
 import { startSceneRun } from '@/schema-form/core/__tests__/boundary-scenes/fixtures/utils/startSceneRun';
-import { SetValueOption } from '@/schema-form/core/surface';
 
-it('installs a null source immediately when an empty string item is added without automatic writes', () => {
+it('installs a null source immediately when an empty string item without a default is added', () => {
   const { root } = startSceneRun(
     {
-      schema: { type: 'array', items: { type: 'string', default: 'D' } },
+      schema: { type: 'array', items: { type: 'string' } },
     },
     ['x'],
   );
-  root.setValue(['x', undefined], SetValueOption.DisableAutomaticWrites);
+  root.setValue(['x', undefined]);
   const empty = root.find('/1');
   expect(empty).not.toBeNull();
   expect(empty?.source).toBeNull();

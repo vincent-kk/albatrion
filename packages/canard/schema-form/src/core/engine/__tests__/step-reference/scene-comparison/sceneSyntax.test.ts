@@ -1,25 +1,8 @@
 import { expect, it } from 'vitest';
 
-import {
-  controlsScenarios,
-  structureFeatureScenarios,
-} from '@aileron/schema-form-scenarios';
+import { structureFeatureScenarios } from '@aileron/schema-form-scenarios';
 
 import { readScenario } from './readScenario';
-
-it('reads an authored exit predicate against the previous live commit', () => {
-  const scenario = controlsScenarios.find(
-    ({ name }) => name === 'controls.expression-exit-previous-commit',
-  );
-  if (!scenario) throw Error('Missing previous-commit exit scene');
-  expect(
-    readScenario(scenario).map(({ probe, reference }) => [probe, reference]),
-  ).toEqual([
-    ['shape /secret', 'absent'],
-    ['values /secret', undefined],
-    ['outputValue', { shown: true }],
-  ]);
-});
 
 it('keeps undeclared object keys opaque under additionalProperties', () => {
   const scenario = structureFeatureScenarios.find(

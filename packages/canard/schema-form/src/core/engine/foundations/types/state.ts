@@ -17,7 +17,7 @@ export enum ValidationMode {
 
 /** UI state flags a node can carry. */
 export enum FieldNodeState {
-  /** Set when the user changes this node's value through its input; programmatic writes (setValue, array verbs) and automatic writes (fill, derived, inject, unsetValue, exit clearing, trim) never set it. Cleared by reset, controls.resetInteraction and clearState. */
+  /** Set when the user changes this node's value through its input; programmatic writes (setValue, array verbs) and automatic writes (fill, derived, inject, unsetValue, trim) never set it. Cleared by reset, controls.resetInteraction and clearState. */
   Edited = BIT_FLAG_00,
   /** Set once the user leaves this node's input (blur) for the first time. Cleared by reset, controls.resetInteraction and clearState. */
   Touched = BIT_FLAG_01,

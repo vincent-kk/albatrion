@@ -30,7 +30,7 @@ import { rankLayoutFormulas } from './rankLayoutFormulas';
 /**
  * Compile the whole root and its templates with a single set of admission rules.
  * @param input - The contract describing the static root.
- * @param directGates - Whether to support authored direct activation and departure settings.
+ * @param directGates - Whether to support authored direct activation.
  * @param fixedInjections - Whether the layout supports fixed-route injection declarations.
  * @param recursiveProperties - Back edges to materialize on demand during reference compilation.
  * @returns The compiled graph or the first unsupported feature.

@@ -30,9 +30,6 @@ function closeWithFlag(
 }
 
 it('consumes child sources and keeps only accepted readings and opaque extras', () => {
-  const depart = vi.fn(() => {
-    throw new Error('ordinary departure');
-  });
   const schema = closeWithFlag(
     {
       type: 'object',
@@ -62,27 +59,10 @@ it('consumes child sources and keeps only accepted readings and opaque extras', 
       inner: { raw: 'z' },
     },
   });
-  const hidden = step(
-    schema,
-    initial.state,
-    { path: '/show', value: false },
-    {
-      inactiveResolvers: new Map([
-        [initial.readings.get('/p/hidden')!.instance, [depart]],
-      ]),
-    },
-  );
-  expect(depart).toHaveBeenCalledTimes(1);
+  const hidden = step(schema, initial.state, { path: '/show', value: false });
   expect(hidden.readings.get('/p/hidden')?.keptSource).toBe(7);
   const live = hidden.readings.get('/p/live')!.instance;
-  const result = step(
-    schema,
-    hidden.state,
-    { path: '/close', value: true },
-    {
-      inactiveResolvers: new Map([[live, [depart]]]),
-    },
-  );
+  const result = step(schema, hidden.state, { path: '/close', value: true });
   const payload = { converted: 2, live: 8, extra: 9, inner: { raw: 'z' } };
   expect(result.readings.get('/p')).toMatchObject({
     instance: initial.readings.get('/p')!.instance,
@@ -96,7 +76,6 @@ it('consumes child sources and keeps only accepted readings and opaque extras', 
   expect(
     [...result.readings.keys()].filter((path) => path.startsWith('/p/')),
   ).toEqual([]);
-  expect(depart).toHaveBeenCalledTimes(1);
   const detached = step(schema, result.state, {
     kind: 'setHeld',
     instance: live,
@@ -122,7 +101,6 @@ it('consumes child sources and keeps only accepted readings and opaque extras', 
     keptSource: undefined,
     value: undefined,
   });
-  expect(depart).toHaveBeenCalledTimes(1);
   const newTerminal = step(schema, shown.state, {
     path: '/close',
     value: true,

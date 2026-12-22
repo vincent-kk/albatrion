@@ -125,7 +125,6 @@ export function consumedFacts(
     [...context.whole].some(
       (ancestor) => ancestor !== path && atOrBelow(ancestor, path),
     ),
-    context.automatic,
     load?.owns(path),
     load?.read(path),
     context.refusedDefaults?.has(slot.id) ?? false,

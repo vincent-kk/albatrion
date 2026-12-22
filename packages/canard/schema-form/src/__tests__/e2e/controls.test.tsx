@@ -62,18 +62,6 @@ describe('controls — TEST-011 / TEST-023 shared screen runner', () => {
     await run('controls.fields-value-layer');
   });
 
-  it('WRITE-031 controls.fields-exit-policy-layer', async () => {
-    await run('controls.fields-exit-policy-layer');
-  });
-
-  it('WRITE-031 controls.fragment-exit-policy-layer', async () => {
-    await run('controls.fragment-exit-policy-layer');
-  });
-
-  it('WRITE-031 controls.expression-exit-previous-commit', async () => {
-    await run('controls.expression-exit-previous-commit');
-  });
-
   it('CONTROLS-022 controls.visible-preserves-value', async () => {
     await run('controls.visible-preserves-value');
   });

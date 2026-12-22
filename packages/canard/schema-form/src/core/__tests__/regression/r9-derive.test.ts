@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'vitest';
 
-import { SetValueOption } from '@/schema-form/core/surface';
-
 import { makeFieldNodeTree } from '../makeFieldNodeTree';
 
 const conflictTree = () => {
@@ -19,51 +17,6 @@ const conflictTree = () => {
     },
   });
   root.setValue({ dep: 1, src: 2 });
-  return root;
-};
-
-const suppressionTree = () => {
-  const initialInput = {
-    src: 2,
-    derived: 90,
-    injected: 80,
-    hidden: 'raw',
-    on: false,
-  };
-  const { root } = makeFieldNodeTree(
-    {
-      type: 'object',
-      properties: {
-        src: {
-          type: 'number',
-          controls: {
-            inject: (value: unknown) => ({
-              '../injected': Number(value) * 10,
-            }),
-          },
-        },
-        filled: { type: 'string', default: 'D' },
-        expression: { type: 'string', controls: { default: 'E' } },
-        derived: { type: 'number', controls: { derived: '../src * 2' } },
-        injected: { type: 'number' },
-        hidden: { type: 'string', controls: { active: false } },
-        on: { type: 'boolean' },
-      },
-      allOf: [
-        {
-          controls: { active: './on === true' },
-          properties: {
-            later: { type: 'string', default: 'L' },
-          },
-        },
-      ],
-    },
-    { snapshot: initialInput },
-  );
-  (
-    Reflect.get(root, 'runtime') as { disableAutomaticWrites: boolean }
-  ).disableAutomaticWrites = true;
-  root.setValue(initialInput);
   return root;
 };
 
@@ -109,62 +62,6 @@ describe('round9 PR-3 derive regression', () => {
     root.find('/target')?.setValue('manual');
     root.find('/dep')?.setValue(3);
     expect(root.find('/target')?.source).toBe('D:3');
-  });
-
-  for (const [title, check] of [
-    [
-      'r9.mjs:151 WRITE-015 suppresses ordinary default',
-      (root: ReturnType<typeof suppressionTree>) =>
-        expect(root.find('/filled')?.source).toBeUndefined(),
-    ],
-    [
-      'r9.mjs:152 WRITE-015 suppresses controls.default',
-      (root: ReturnType<typeof suppressionTree>) =>
-        expect(root.find('/expression')?.source).toBeUndefined(),
-    ],
-    [
-      'r9.mjs:153 WRITE-015 preserves caller derived source',
-      (root: ReturnType<typeof suppressionTree>) =>
-        expect(root.find('/derived')?.source).toBe(90),
-    ],
-    [
-      'r9.mjs:154 WRITE-015 preserves caller inject target',
-      (root: ReturnType<typeof suppressionTree>) =>
-        expect(root.find('/injected')?.source).toBe(80),
-    ],
-    [
-      'r9.mjs:156 WRITE-015 still projects inactive nodes out',
-      (root: ReturnType<typeof suppressionTree>) =>
-        expect(root.outputValue).not.toHaveProperty('hidden'),
-    ],
-  ] as const) {
-    it(title, () => check(suppressionTree()));
-  }
-
-  const afterUserWrites = () => {
-    const root = suppressionTree();
-    root.find('/src')?.setValue(3);
-    root.find('/on')?.setValue(true);
-    return root;
-  };
-  it('r9.mjs:159 WRITE-015 Form suppression keeps derived caller source', () => {
-    expect(afterUserWrites().find('/derived')?.source).toBe(90);
-  });
-  it('r9.mjs:160 WRITE-015 Form suppression keeps injection target source', () => {
-    expect(afterUserWrites().find('/injected')?.source).toBe(80);
-  });
-  it('r9.mjs:161 WRITE-015 Form suppression leaves new node unfilled', () => {
-    expect(afterUserWrites().find('/later')?.source).toBeUndefined();
-  });
-  it('r9.mjs:162 WRITE-015 suppressed birth is not retried', () => {
-    expect(afterUserWrites().find('/filled')?.source).toBeUndefined();
-  });
-  it('r9.mjs:164 WRITE-015 per-load enable overrides Form suppression', () => {
-    const root = suppressionTree();
-    root.resetSubtree(
-      SetValueOption.Overwrite | SetValueOption.EnableAutomaticWrites,
-    );
-    expect(root.find('/filled')?.source).toBe('D');
   });
 
   it('r9.mjs:176 ERROR-070 feedback degrades after exhausting budget', () => {

@@ -99,9 +99,6 @@ export function replaySchedule(
         ]),
       });
       for (const node of nodes) engine.watch(node);
-      if (boundaries.length === 1)
-        for (const { path, resolve } of form.inactiveResolvers ?? [])
-          root.find(path)?.onInactive(resolve);
     }
     requireScheduleObservation();
     const {

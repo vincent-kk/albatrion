@@ -12,13 +12,11 @@ import { runWrites } from './runWrites';
  * @param state - The mounted state; changed through `runWrites`.
  * @param id - A live virtual group occurrence.
  * @param value - A value already copied on entry: `undefined` (clears every member) or a tuple of the members' values.
- * @param manual - Whether automatic writes are held off for this operation.
  */
 export function writeGroup(
   state: State,
   id: number,
   value: unknown,
-  manual: boolean,
 ) {
   const names = state.template[id].members[state.local[id]]!;
   if (
@@ -39,5 +37,5 @@ export function writeGroup(
       continue;
     writes.push([target, itemValue]);
   }
-  runWrites(state, writes, manual);
+  runWrites(state, writes);
 }

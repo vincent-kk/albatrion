@@ -12,7 +12,7 @@ const items = { type: 'string', default: 'D' };
  * @param controls - Further controls of each item
  * @returns The object schema
  */
-const itemGatedList = (controls: Readonly<Record<string, unknown>> = {}) => ({
+const itemGatedList = () => ({
   type: 'object',
   properties: {
     flag: { type: 'boolean' },
@@ -20,7 +20,7 @@ const itemGatedList = (controls: Readonly<Record<string, unknown>> = {}) => ({
       type: 'array',
       items: {
         ...items,
-        controls: { active: '../../flag === true', ...controls },
+        controls: { active: '../../flag === true' },
       },
     },
   },
@@ -188,25 +188,6 @@ describe('defaults around a null item position', () => {
     expect(tree.root.outputValue).toEqual({ flag: true, list: ['x', 'D'] });
     const item = tree.at('/list/1');
     expect([item.source, item.value, item.isMisfit]).toEqual(['D', 'D', false]);
-    expect(tree.root.runtime.misfitRecords).toEqual([]);
-  });
-
-  it('defaults items when they re-enter with a null inactiveValue', () => {
-    const tree = mountPublicTree(itemGatedList({ inactiveValue: null }), {
-      flag: true,
-      list: ['x', 'y'],
-    });
-    tree.at('/flag').setValue(false);
-    tree.at('/flag').setValue(true);
-    expect(tree.root.outputValue).toEqual({ flag: true, list: ['D', 'D'] });
-    for (const path of ['/list/0', '/list/1']) {
-      const item = tree.at(path);
-      expect([item.source, item.value, item.isMisfit]).toEqual([
-        'D',
-        'D',
-        false,
-      ]);
-    }
     expect(tree.root.runtime.misfitRecords).toEqual([]);
   });
 

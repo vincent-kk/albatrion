@@ -64,7 +64,7 @@ NODE-044. 같은 경로가 살아나도 옛 구독은 새 노드로 이전하지
 
 ### surface-slot-interaction-epoch — 상호작용과 오류의 새 수명
 
-새 인스턴스에는 옛 상호작용·오류·배달 이력을 복제하지 않습니다. `onInactive` 등록도 인스턴스 수명이므로 재등록하며, 해제 함수의 반복 호출이 나중 등록을 지우지 않아야 합니다. 보존값 결정은 [슬롯 계약](../engine/processes/calculate/DETAIL.md)이 소유합니다.
+새 인스턴스에는 옛 상호작용·오류·배달 이력을 복제하지 않습니다. 보존값 결정은 [슬롯 계약](../engine/processes/calculate/DETAIL.md)이 소유합니다.
 
 ### surface-slot-array-keys — 복제된 배열의 신원
 

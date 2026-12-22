@@ -26,7 +26,7 @@ describe('inject edge boundaries', () => {
         target: { type: 'string' },
       },
     });
-    loadFieldNodeAtMount(root, { source: 'A' }, WriteOption.Overwrite);
+    loadFieldNodeAtMount(root, { source: 'A' });
     writeFieldNode(
       root.__childrenByName__!['source'],
       'A',
@@ -67,7 +67,7 @@ describe('inject edge boundaries', () => {
     });
     let caught: unknown;
     try {
-      loadFieldNodeAtMount(root, { source: 'A' }, WriteOption.Overwrite);
+      loadFieldNodeAtMount(root, { source: 'A' });
     } catch (error) {
       caught = error;
     }
@@ -87,9 +87,7 @@ describe('inject edge boundaries', () => {
         },
       },
     });
-    expect(() =>
-      loadFieldNodeAtMount(root, { source: 'A' }, WriteOption.Overwrite),
-    ).toThrow();
+    expect(() => loadFieldNodeAtMount(root, { source: 'A' })).toThrow();
     expect(root.runtime.diagnostics.cause).toBe('injectTarget');
   });
 
@@ -113,11 +111,7 @@ describe('inject edge boundaries', () => {
       },
     });
     expect(() =>
-      loadFieldNodeAtMount(
-        root,
-        { invalid: 'A', valid: 'B' },
-        WriteOption.Overwrite,
-      ),
+      loadFieldNodeAtMount(root, { invalid: 'A', valid: 'B' }),
     ).toThrow();
     expect(root.__childrenByName__?.target?.source).toBe('written');
     expect(root.runtime.diagnostics.cause).toBe('injectTarget');
@@ -139,9 +133,7 @@ describe('inject edge boundaries', () => {
         target: { type: 'string' },
       },
     });
-    expect(() =>
-      loadFieldNodeAtMount(root, { source: 'A' }, WriteOption.Overwrite),
-    ).toThrow();
+    expect(() => loadFieldNodeAtMount(root, { source: 'A' })).toThrow();
     expect(root.__childrenByName__?.target?.source).toBeUndefined();
     expect(root.runtime.diagnostics.cause).toBe('injectTarget');
   });
@@ -156,9 +148,9 @@ describe('inject edge boundaries', () => {
         source: { type: 'string', controls: { inject } },
       },
     });
-    expect(() =>
-      loadFieldNodeAtMount(root, { source: 'A' }, WriteOption.Overwrite),
-    ).toThrow('Derive expression failed');
+    expect(() => loadFieldNodeAtMount(root, { source: 'A' })).toThrow(
+      'Derive expression failed',
+    );
     expect(root.__childrenByName__?.['source']?.source).toBe('A');
     expect(root.runtime.diagnostics).toMatchObject({
       status: 'degraded',
@@ -185,34 +177,9 @@ describe('inject edge boundaries', () => {
       controls: { inject },
       properties: { target: { type: 'string' } },
     });
-    loadFieldNodeAtMount(root, {}, WriteOption.Overwrite);
+    loadFieldNodeAtMount(root, {});
     expect(inject).toHaveBeenCalledTimes(2);
     expect(root.__childrenByName__?.target?.source).toBe('root');
-  });
-
-  it('WRITE-015 suppress inject consumes the load edge', () => {
-    const inject = vi.fn(() => ({ '../target': 'automatic' }));
-    const { root } = createTestTree({
-      type: 'object',
-      properties: {
-        source: { type: 'string', controls: { inject } },
-        target: { type: 'string' },
-      },
-    });
-    loadFieldNodeAtMount(
-      root,
-      { source: 'A', target: 'manual' },
-      WriteOption.DisableAutomaticWrites,
-    );
-    expect(root.__childrenByName__?.target?.source).toBe('manual');
-    writeFieldNode(
-      root.__childrenByName__!['source'],
-      'A',
-      FieldNodeWriteKind.Input,
-      WriteOption.Overwrite,
-    );
-    expect(root.__childrenByName__?.target?.source).toBe('manual');
-    expect(inject).not.toHaveBeenCalled();
   });
 
   it('SETTLE-049 reset outside the source leaves its injection dormant', () => {
@@ -224,15 +191,8 @@ describe('inject edge boundaries', () => {
         group: { type: 'object', properties: { target: { type: 'string' } } },
       },
     });
-    loadFieldNodeAtMount(
-      root,
-      { source: 'A', group: {} },
-      WriteOption.Overwrite,
-    );
-    resetFieldNodeSubtree(
-      root.__childrenByName__!.group,
-      WriteOption.Overwrite,
-    );
+    loadFieldNodeAtMount(root, { source: 'A', group: {} });
+    resetFieldNodeSubtree(root.__childrenByName__!.group);
     expect(inject).toHaveBeenCalledOnce();
     expect(
       root.__childrenByName__?.group?.__childrenByName__?.target?.source,
@@ -254,11 +214,7 @@ describe('inject edge boundaries', () => {
         target: { type: 'string' },
       },
     });
-    loadFieldNodeAtMount(
-      root,
-      { group: { child: 'A' } },
-      WriteOption.Overwrite,
-    );
+    loadFieldNodeAtMount(root, { group: { child: 'A' } });
     writeFieldNode(
       root.__childrenByName__!.group.__childrenByName__!.child,
       'B',
@@ -273,7 +229,6 @@ describe('inject edge boundaries', () => {
     );
     resetFieldNodeSubtree(
       root.__childrenByName__!.group.__childrenByName__!.child,
-      WriteOption.Overwrite,
     );
     expect(root.__childrenByName__?.target?.source).toBe('injected');
   });
@@ -292,7 +247,7 @@ describe('inject edge boundaries', () => {
       },
       options: { virtual: { v: { fields: ['real'] } } },
     });
-    loadFieldNodeAtMount(root, { source: 'A' }, WriteOption.Overwrite);
+    loadFieldNodeAtMount(root, { source: 'A' });
     expect(root.__childrenByName__?.real?.source).toBe('written');
     expect(root.runtime.diagnostics.status).toBe('stable');
   });
@@ -313,7 +268,7 @@ describe('inject edge boundaries', () => {
     });
     let caught: unknown;
     try {
-      loadFieldNodeAtMount(root, { source: 'A' }, WriteOption.Overwrite);
+      loadFieldNodeAtMount(root, { source: 'A' });
     } catch (error) {
       caught = error;
     }
@@ -332,7 +287,7 @@ describe('inject edge boundaries', () => {
         t: { type: 'string' },
       },
     });
-    loadFieldNodeAtMount(root, {}, WriteOption.Overwrite);
+    loadFieldNodeAtMount(root, {});
     expect(inject.mock.calls.map(([value]) => value)).toEqual(['C']);
     expect(root.__childrenByName__?.t?.source).toBe('from-C');
   });
@@ -352,17 +307,16 @@ describe('inject edge boundaries', () => {
         properties: {
           target: {
             type: ['number', 'string'],
-            controls: { unsetOnInactive: 'false' },
           },
         },
       },
       else: {
         properties: {
-          target: { type: 'number', controls: { unsetOnInactive: 'false' } },
+          target: { type: 'number' },
         },
       },
     });
-    loadFieldNodeAtMount(root, { source: 10 }, WriteOption.Overwrite);
+    loadFieldNodeAtMount(root, { source: 10 });
     const oldTarget = root.__childrenByName__!.target;
     expect(oldTarget.blueprintNode.kind).toBe('number');
     writeFieldNode(
@@ -401,11 +355,7 @@ describe('inject edge boundaries', () => {
         },
       },
     });
-    loadFieldNodeAtMount(
-      root,
-      { source: 10, a: 'A', b: 'B' },
-      WriteOption.Overwrite,
-    );
+    loadFieldNodeAtMount(root, { source: 10, a: 'A', b: 'B' });
     const target = root.__childrenByName__!.target;
     expect(target.blueprintNode.kind).toBe('number');
     writeFieldNode(target, 99, FieldNodeWriteKind.Input, WriteOption.Overwrite);

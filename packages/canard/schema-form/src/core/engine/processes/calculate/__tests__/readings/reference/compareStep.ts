@@ -27,11 +27,10 @@ export function compareStep(reference: typeof step): typeof step {
       jsonSchema: schema,
       defaultValue: first.value,
       context: first.context,
-      disableAutomaticWrites: first.disableAutomaticWrites,
       validator: switches?.conditionProvider ? createTestValidator() : undefined,
       errorReporter: { hasConsumer: () => true, report: () => undefined },
     });
-    mountFieldNode(root, undefined, undefined, { deferValidation: true });
+    mountFieldNode(root, undefined, { deferValidation: true });
     for (const input of next.slice(1)) advance(root, input);
     expect(root.outputValue).toStrictEqual(result.readings.get('')?.output);
     histories.set(result.state, next);

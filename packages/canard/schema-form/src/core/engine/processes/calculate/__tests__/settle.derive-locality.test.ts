@@ -33,7 +33,6 @@ describe('derive rule locality', () => {
     loadFieldNodeAtMount(
       root,
       { t: 'T1', flag: true, x: '' },
-      WriteOption.Overwrite,
     );
     const observed = [root.__childrenByName__?.x?.source];
     writeFieldNode(
@@ -81,7 +80,6 @@ describe('derive rule locality', () => {
     loadFieldNodeAtMount(
       root,
       { t: 'T1', s: 'a', H: { x: '', y: '' } },
-      WriteOption.Overwrite,
     );
     writeFieldNode(
       root.__childrenByName__!.H.__childrenByName__!.x,
@@ -128,7 +126,6 @@ describe('derive rule locality', () => {
     loadFieldNodeAtMount(
       root,
       { left: { source: 'A' }, right: { value: 'R' } },
-      WriteOption.Overwrite,
     );
     const right = root.__childrenByName__!.right;
     Object.defineProperty(right, 'children', {

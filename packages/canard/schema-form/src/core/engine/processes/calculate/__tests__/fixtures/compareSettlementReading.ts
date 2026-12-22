@@ -13,7 +13,7 @@ import { listLiveReadings } from './listLiveReadings';
  * per live field its kinds, output, value, misfit, type conflict and source; the cleared interaction flags
  * (`interactionClears`); and, outside a diagnostic endpoint, a live field at every committed live reference address.
  * Not compared, because no contract member carries them: projection settings (`omitEmpty`, `omitTrailingEmpty`),
- * departure settings, the source owner's node type, the one-source-per-owner store check, the committed effective
+ * the source owner's node type, the one-source-per-owner store check, the committed effective
  * schema, default marks, derived keys and derived settings, the committed types and settings at a diagnostic endpoint,
  * and the raw inactive storage rows (`readInactiveEntries` gives path and value, no owner and no extent).
  * @param engine - The engine after its operation.

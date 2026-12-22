@@ -59,7 +59,6 @@ describe('runtime hint atomicity', () => {
     loadFieldNodeAtMount(
       root,
       { enabled: false, field: 'value' },
-      WriteOption.Overwrite,
     );
     writeFieldNode(
       root.__childrenByName__!.enabled,
@@ -85,7 +84,6 @@ describe('runtime hint atomicity', () => {
     loadFieldNodeAtMount(
       root,
       { enabled: true, field: 'value' },
-      WriteOption.Overwrite,
     );
     const effective = root.__childrenByName__!.field.__schema__.schema;
     if (typeof effective === 'boolean')

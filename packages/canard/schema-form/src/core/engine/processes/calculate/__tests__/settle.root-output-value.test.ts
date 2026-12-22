@@ -24,7 +24,7 @@ describe('a root object or array never omits itself', () => {
     'settle-root-output-value outputs [] when terminal=%s trims every item at mount',
     (terminal) => {
       const { root } = createTestTree(trimmedStrings(terminal));
-      loadFieldNodeAtMount(root, ['', null], WriteOption.Overwrite);
+      loadFieldNodeAtMount(root, ['', null]);
       expect(root.__outputValue__).toEqual([]);
     },
   );
@@ -33,7 +33,7 @@ describe('a root object or array never omits itself', () => {
     'settle-root-output-value outputs [] when terminal=%s trims every item after a write',
     (terminal) => {
       const { root } = createTestTree(trimmedStrings(terminal));
-      loadFieldNodeAtMount(root, ['a'], WriteOption.Overwrite);
+      loadFieldNodeAtMount(root, ['a']);
       writeFieldNode(
         root,
         ['', null],
@@ -51,7 +51,7 @@ describe('a root object or array never omits itself', () => {
       default: ['', null],
       options: { omitTrailingEmpty: true },
     });
-    loadFieldNodeAtMount(root, undefined, WriteOption.Overwrite);
+    loadFieldNodeAtMount(root, undefined);
     expect(root.children).toHaveLength(2);
     expect(root.__outputValue__).toEqual([]);
   });
@@ -61,12 +61,12 @@ describe('a root object or array never omits itself', () => {
       type: 'object',
       properties: { name: { type: 'string' } },
     }).root;
-    loadFieldNodeAtMount(object, { name: '' }, WriteOption.Overwrite);
+    loadFieldNodeAtMount(object, { name: '' });
     expect(object.__outputValue__).toEqual({});
     expect(object.__outputValue__).toBe(object.__value__);
 
     const array = createTestTree(trimmedStrings(false)).root;
-    loadFieldNodeAtMount(array, [], WriteOption.Overwrite);
+    loadFieldNodeAtMount(array, []);
     expect(array.__outputValue__).toBe(array.__value__);
   });
 });

@@ -82,7 +82,7 @@ describe('union.entry-two-step', () => {
     });
     expect(result.executedSteps).toBe(2);
     const loaded = createTestTree(schema).root;
-    loadFieldNodeAtMount(loaded, { kind: 'flag', a: 0 }, WriteOption.Overwrite);
+    loadFieldNodeAtMount(loaded, { kind: 'flag', a: 0 });
     expect(loaded.__childrenByName__?.a?.source).toBe(0);
   });
 

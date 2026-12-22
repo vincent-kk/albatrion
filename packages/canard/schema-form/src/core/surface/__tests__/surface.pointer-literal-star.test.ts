@@ -20,7 +20,6 @@ it('addresses a literal star separately from wildcard queries through branch exi
               '*': {
                 type: 'string',
                 minLength: 3,
-                controls: { unsetOnInactive: false },
               },
             },
           },

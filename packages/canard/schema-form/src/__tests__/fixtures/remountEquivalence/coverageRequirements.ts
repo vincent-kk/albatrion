@@ -20,7 +20,6 @@ export const requiredFeatures = [
   'control.derived',
   'control.watch',
   'control.default',
-  'control.unsetOnInactive',
   'control.resetInteraction',
   'schema.items',
   'schema.prefixItems',
@@ -52,7 +51,6 @@ export const requiredFeatures = [
   'write.resetSubtree',
   'write.null',
   'write.wrongKind',
-  'write.disableAutomaticWrites',
 ] as const;
 
 /** Pairs are independent requirements rather than tags emitted by the generator. */

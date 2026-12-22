@@ -23,7 +23,6 @@ it.each(['/o', ''])(
         },
         defaultValue: {},
         validationMode: ValidationMode.None,
-        disableAutomaticWrites: true,
       });
       let seen: unknown;
       const calls = () => {

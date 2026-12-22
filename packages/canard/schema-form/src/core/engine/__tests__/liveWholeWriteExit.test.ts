@@ -1,38 +1,29 @@
 import { expect, it } from 'vitest';
 
-import { FORMS, POLICIES, TARGETS } from './fixtures/liveWholeCases';
+import { FORMS, TARGETS } from './fixtures/liveWholeCases';
 import { observeLiveWholeWriteExit } from './fixtures/observeLiveWholeWriteExit';
 
-it.each(POLICIES)(
-  'keeps named live values through an exit with %s policy',
-  (policy) => {
-    for (const scenario of ['single rule', 'repeat exit', 'caller'] as const) {
-      const merged = observeLiveWholeWriteExit(
-        scenario,
-        'own path',
-        policy,
-        'Merge',
-      );
-      const value = policy === 'default' ? 'latest' : 'resolved';
-      expect(merged.retained, scenario).toEqual(
-        policy === 'unsetOnInactive' ? [] : [{ path: '/o/y', value }],
-      );
-      expect(merged.diagnostics).toEqual([]);
-      for (const target of TARGETS)
-        for (const form of FORMS)
-          expect
-            .soft(
-              observeLiveWholeWriteExit(scenario, target, policy, form),
-              `${scenario} / ${target} / ${form}`,
-            )
-            .toEqual(
-              scenario === 'repeat exit' && form !== 'Merge'
-                ? { ...merged, retained: [{ path: '/o/y', value: 'new' }] }
-                : merged,
-            );
-    }
-  },
-);
+it('keeps named live values through an exit', () => {
+  for (const scenario of ['single rule', 'repeat exit', 'caller'] as const) {
+    const merged = observeLiveWholeWriteExit(scenario, 'own path', 'Merge');
+    expect(merged.retained, scenario).toEqual([
+      { path: '/o/y', value: 'latest' },
+    ]);
+    expect(merged.diagnostics).toEqual([]);
+    for (const target of TARGETS)
+      for (const form of FORMS)
+        expect
+          .soft(
+            observeLiveWholeWriteExit(scenario, target, form),
+            `${scenario} / ${target} / ${form}`,
+          )
+          .toEqual(
+            scenario === 'repeat exit' && form !== 'Merge'
+              ? { ...merged, retained: [{ path: '/o/y', value: 'new' }] }
+              : merged,
+          );
+  }
+});
 
 it.each([
   'omitted sibling',
@@ -42,12 +33,7 @@ it.each([
   'lower rank',
   'appearance fill',
 ] as const)('keeps path and settlement parity for %s', (scenario) => {
-  const merged = observeLiveWholeWriteExit(
-    scenario,
-    'own path',
-    'default',
-    'Merge',
-  );
+  const merged = observeLiveWholeWriteExit(scenario, 'own path', 'Merge');
   const path =
     scenario === 'nested object'
       ? '/o/n/m/y'
@@ -71,7 +57,7 @@ it.each([
     for (const form of FORMS)
       expect
         .soft(
-          observeLiveWholeWriteExit(scenario, target, 'default', form),
+          observeLiveWholeWriteExit(scenario, target, form),
           `${target} / ${form}`,
         )
         .toEqual(

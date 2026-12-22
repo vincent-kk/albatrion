@@ -31,12 +31,12 @@ describe('tuple source-slot candidate ownership', () => {
       const names = depth === 1 ? ['v'] : ['box', 'v'];
       const instance = getDispatchNode(list, '0');
       dispatchSetValue(getDispatchNode(root, 'kind'), 'number');
+      dispatchSetValue(getDispatchNode(instance, ...names), 37);
       expect(getDispatchNode(instance, ...names).source).toBe(37);
       dispatchSetValue(getDispatchNode(root, 'kind'), 'string');
       expect(
         readRetainedSlotSource(root, '/list/0/' + names.join('/'), 'number'),
       ).toBeUndefined();
-      root.runtime.disableAutomaticWrites = true;
       dispatchInsert(list, 0, {});
       const moved = getDispatchNode(list, '1');
       expect(instance.isDetached).toBe(true);
@@ -135,10 +135,12 @@ describe('tuple source-slot candidate ownership', () => {
   it.each(['remove', 'pop', 'clear'] as const)(
     '%s removes membership and keeps its surviving sources',
     (operation) => {
-      const { root } = createDispatchTree(tupleSchema(true));
-      dispatchMount(root, { kind: 'string', list: [{ v: 'held' }] });
+      const { root } = createDispatchTree(tupleSchema());
+      dispatchMount(root, { kind: 'string', list: [{ v: 'held' }, {}, {}] });
       const list = getDispatchNode(root, 'list');
       dispatchSetValue(getDispatchNode(root, 'kind'), 'number');
+      for (const index of ['0', '1', '2'])
+        dispatchSetValue(getDispatchNode(list, index, 'v'), 37);
       dispatchSetValue(getDispatchNode(root, 'kind'), 'none');
       expect(readRetainedSlotSource(root, '/list/0/v', 'string')).toBeUndefined();
       expect(readRetainedSlotSource(root, '/list/0/v', 'number')).toBe(37);
@@ -148,7 +150,6 @@ describe('tuple source-slot candidate ownership', () => {
       expect(list.__itemCount__).toBe(operation === 'clear' ? 0 : 2);
       expect(readRetainedSlotSource(root, '/list/2/v')).toBeUndefined();
 
-      root.runtime.disableAutomaticWrites = true;
       dispatchPush(list, {});
       dispatchSetValue(getDispatchNode(root, 'kind'), 'string');
       expect(list.__value__).toEqual(
@@ -211,7 +212,7 @@ const replayTupleSchema = (depth: 1 | 2): BlueprintSchema => {
           controls: {
             active: `${path} === "${reversed ? 'string' : 'number'}"`,
           },
-          properties: { v: { type: 'number', default: 37 } },
+          properties: { v: { type: 'number' } },
         },
       ],
     };

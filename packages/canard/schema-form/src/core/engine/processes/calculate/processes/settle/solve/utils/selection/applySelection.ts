@@ -9,7 +9,6 @@ import { resolveSelection } from '../../../../../structures/state/utils/selectio
 import { updateLoadProtection } from './updateLoadProtection';
 import { updateSelectedFlags } from './updateSelectedFlags';
 import { updateSelectedRequired } from './updateSelectedRequired';
-import { storeExitBaseline } from './storeExitBaseline';
 
 /**
  * Settle an address's selected facts and dispatch changes to the rules that read them.
@@ -23,7 +22,6 @@ export function applySelection(state: State, id: number): void {
   const after = resolveSelection(state, id, plan);
   verify(state, id);
   if (before === after) return;
-  if (before.field >= 0) storeExitBaseline(state, instance[before.field], before.exit);
   journalWrite(state, state.solved, id, state.solved[id]);
   state.solved[id] = after;
   if (before.field !== after.field) relive(state, instance[plan.twins[0]]);

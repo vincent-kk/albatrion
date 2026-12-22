@@ -458,12 +458,14 @@ it('later whole writes compare against newly written gated items', () => {
 });
 
 it('preserves sources of previously hidden descendants when their parent leaves', () => {
-  const structure = {
+  const schema = {
+    type: 'object',
     properties: {
       open: { type: 'boolean' },
       unlock: { type: 'boolean' },
       box: {
         type: 'object',
+        controls: { active: '../open === true' },
         properties: {
           secret: {
             type: 'string',
@@ -474,47 +476,29 @@ it('preserves sources of previously hidden descendants when their parent leaves'
       },
     },
   };
-  for (const { departure, shown } of [
-    { departure: { unsetOnInactive: true }, shown: undefined },
-    {
-      departure: { inactiveValue: { shown: 'replacement' } },
-      shown: 'replacement',
+  const initial = step(schema, undefined, {
+    kind: 'load',
+    value: {
+      open: true,
+      unlock: true,
+      box: { secret: 'kept', shown: 'initial' },
     },
-  ]) {
-    const schema = {
-      type: 'object',
-      properties: {
-        ...structure.properties,
-        box: {
-          ...structure.properties.box,
-          controls: { active: '../open === true', ...departure },
-        },
-      },
-    };
-    const initial = step(schema, undefined, {
-      kind: 'load',
-      value: {
-        open: true,
-        unlock: true,
-        box: { secret: 'kept', shown: 'initial' },
-      },
-    });
-    const hidden = step(schema, initial.state, {
-      path: '/unlock',
-      value: false,
-    });
-    const closed = step(schema, hidden.state, { path: '/open', value: false });
-    const reopened = step(schema, closed.state, {
-      kind: 'batch',
-      writes: [
-        { path: '/open', value: true },
-        { path: '/unlock', value: true },
-      ],
-    });
-    expect(closed.readings.get('/box/secret')?.keptSource).toBe('kept');
-    expect(reopened.readings.get('/box/secret')?.output).toBe('kept');
-    expect(reopened.readings.get('/box/shown')?.output).toBe(shown);
-  }
+  });
+  const hidden = step(schema, initial.state, {
+    path: '/unlock',
+    value: false,
+  });
+  const closed = step(schema, hidden.state, { path: '/open', value: false });
+  const reopened = step(schema, closed.state, {
+    kind: 'batch',
+    writes: [
+      { path: '/open', value: true },
+      { path: '/unlock', value: true },
+    ],
+  });
+  expect(closed.readings.get('/box/secret')?.keptSource).toBe('kept');
+  expect(reopened.readings.get('/box/secret')?.output).toBe('kept');
+  expect(reopened.readings.get('/box/shown')?.output).toBe('initial');
 });
 
 it('a latent default dependency orders every sibling permutation', () => {

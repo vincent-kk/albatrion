@@ -249,7 +249,7 @@ export function compareStrategyHistory(
         spies.begin();
         exit = observeBoundaryExit(() => {
           if (index === 0)
-            mountFieldNode(engine.root, undefined, undefined, {
+            mountFieldNode(engine.root, undefined, {
               deferValidation: true,
             });
           else applyAction(engine.root, operation);

@@ -20,14 +20,13 @@ import { writeGroup } from '../writes/writeGroup';
  * @param id - A live occurrence: a leaf, a container or a virtual group.
  * @param value - A value as the caller supplied it, copied on entry here. A container that is its own ancestor
  * along recognized edges (arrays, plain objects) refuses the entire input and keeps the prior sources (MODEL 65).
- * @param manual - Whether automatic writes (formulas, defaults, injections) are held off for this operation.
  */
-export function write(state: State, id: number, value: unknown, manual = false) {
+export function write(state: State, id: number, value: unknown) {
   const copied = copyInput(state, id, value, []);
   state.refusedInput = copied === CYCLIC;
   if (state.refusedInput) return;
   value = copied;
-  if (state.kind[id] === VIRTUAL) return writeGroup(state, id, value, manual);
+  if (state.kind[id] === VIRTUAL) return writeGroup(state, id, value);
   const whole = state.kind[id] !== LEAF;
   // A write structurally equal to the working value at a target that is not misfit is dropped, and a step whose
   // writes were all dropped opens no further step (MODEL lines 276 and 283).
@@ -39,11 +38,9 @@ export function write(state: State, id: number, value: unknown, manual = false) 
     : readOutput(state, id);
   if (isDeepSame(value, before) && !isMisfit(state, id)) return;
   beginOperation(state);
-  state.manual = manual;
   // A child write creates its object ancestors' containers (installAt's createContainers).
   installAt(state, id, value, whole);
   state.installMark = state.journalKind.length;
   settle(state);
   commit(state);
-  state.manual = false;
 }

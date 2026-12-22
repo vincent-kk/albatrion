@@ -27,11 +27,9 @@ import {
 } from '@/schema-form/core/engine/foundations/constants/schemaKeywords';
 
 import { FormWarningCode } from '../../../../../../errors';
-import { readValidatedControls } from '../../../../foundations/utils/controls/readValidatedControls';
 import type { BlueprintDiagnostic } from '../../../../structures/blueprint';
 import { readSchemaObject } from '../../utils/analyze/readSchemaObject';
 import { collectDiscriminatorTagWarnings } from './collectDiscriminatorTagWarnings';
-import { collectInactiveValueWarnings } from './collectInactiveValueWarnings';
 import type { getWarningBranchFragmentIds } from './getWarningBranchFragmentIds';
 import { isNullOnlyType } from '../../utils/allowedTypes/isNullOnlyType';
 import type { BlueprintNode, PropertyDeclaration } from '../../../../structures/blueprint';
@@ -95,11 +93,6 @@ export const collectDeclarationWarnings = (
       schemaPath: appendSegment(declaration.schemaPath, SCHEMA_KEYWORD_IF),
       details: { kind: node.kind },
     });
-  collectInactiveValueWarnings(
-    readValidatedControls(declaration.schema),
-    declaration.schemaPath,
-    emit,
-  );
   const warning = (
     code: FormWarningCode,
     details: Dictionary<unknown> = {},

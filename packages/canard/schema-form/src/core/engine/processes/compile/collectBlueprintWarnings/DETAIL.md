@@ -30,10 +30,6 @@ branch object에 표준 readOnly 또는 controls.readOnly·disabled가 작성되
 
 판별자 무시·도달 불가능 태그의 조건과 details는 [buildNodes의 BLUEPRINT-017·FRAGMENT-048](../buildNodes/DETAIL.md)을 따릅니다. 터미널 객체의 판별 불일치 오류는 남지만 도달 불가능 경고는 수집하지 않습니다. 경고를 태그 값 검증이나 호스트 enum 검사로 확대하지 않습니다.
 
-### inactive-value-warning — 같은 층의 상충 선언
-
-inactiveValue가 작성되고 같은 controls 층의 unsetOnInactive가 리터럴 true이면 INACTIVE_VALUE_WITH_UNSET_ON_INACTIVE를 알립니다. fields·조각도 조사하지만 resolver나 식을 실행하여 충돌을 추정하지 않습니다. 사용되지 않을 대체값을 알리기 위한 진단입니다.
-
 ### if-host-warning — 불투명 if의 한계
 
 object를 허용하지 않는 정적 호스트의 if는 IF_ON_NON_OBJECT_HOST로 알리고 if의 내용은 읽지 않습니다. nullable만으로 객체 호스트가 되는 것은 아닙니다. 검증기가 내는 공허한 참을 폼의 별도 판정으로 바꾸지 않습니다.

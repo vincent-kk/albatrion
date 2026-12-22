@@ -74,10 +74,7 @@ it('starts a throwing gate off within a reset scope', () => {
           input: { type: 'string' },
           field: {
             type: JSON_VALUE_TYPES,
-            controls: {
-              active: '@.accept(../input)',
-              inactiveValue: 'inactive',
-            },
+            controls: { active: '@.accept(../input)' },
           },
         },
       },
@@ -141,37 +138,4 @@ it('reports a throwing interaction predicate while keeping its prior decision', 
   });
   expect(successful.failures).toBeUndefined();
   expect(observeEdge(thrown.state, successful).interactionResets).toEqual([]);
-});
-
-it('reports a throwing departure resolver after committing the held source', () => {
-  const schema = {
-    type: 'object',
-    properties: {
-      open: { type: JSON_VALUE_TYPES },
-      target: {
-        type: JSON_VALUE_TYPES,
-        controls: {
-          active: '../open === true',
-          inactiveValue: () => {
-            throw new Error('cannot resolve');
-          },
-        },
-      },
-    },
-  };
-  const before = step(schema, undefined, {
-    kind: 'load',
-    value: { open: true, target: 'held' },
-  });
-  const thrown = step(schema, before.state, { path: '/open', value: false });
-  expect(thrown.readings.get('/target')).toMatchObject({
-    isLive: false,
-    keptSource: 'held',
-  });
-  expect(thrown.failures).toEqual([
-    expect.objectContaining({
-      kind: 'inactive',
-      schemaPath: '#/properties/target/controls/inactiveValue',
-    }),
-  ]);
 });

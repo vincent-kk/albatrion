@@ -26,7 +26,7 @@ export const featureScenarios = {
         open: boolean,
         v: array(
           object({ enabled: boolean, x1: member, x2: member, x3: member }),
-          { controls: { active: '/open', inactiveValue: [item] } },
+          { controls: { active: '/open' } },
         ),
       },
       { open: true, v: [item] },

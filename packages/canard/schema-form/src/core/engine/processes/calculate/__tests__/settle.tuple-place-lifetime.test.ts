@@ -190,9 +190,9 @@ describe('tuple fixed place lifetime', () => {
           show: { type: 'boolean' },
           list: {
             type: 'array',
-            controls: { active: '#/show', unsetOnInactive: true },
+            controls: { active: '#/show' },
             prefixItems: [{ type: 'string' }],
-            items: { type: 'string', controls: { unsetOnInactive: false } },
+            items: { type: 'string' },
           },
         },
       },
@@ -200,7 +200,9 @@ describe('tuple fixed place lifetime', () => {
     );
 
     at('/show').setValue(false);
-    expect(root.inactiveValues).toEqual([{ path: '/list/1', value: 'tail' }]);
+    expect(root.inactiveValues).toEqual([
+      { path: '/list', value: ['first', 'tail'] },
+    ]);
 
     root.setValue({ show: false, list: ['replacement'] });
 

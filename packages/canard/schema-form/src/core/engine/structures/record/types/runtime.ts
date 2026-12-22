@@ -6,7 +6,6 @@ import type {
   PendingFormErrorRecord,
 } from '../../../../../errors';
 import type { Blueprint, BlueprintSchemaType } from '../../blueprint';
-import type { InactiveValueResolver } from '../../../foundations/types/controls';
 import type { ValidationMode } from '../../../foundations/types/state';
 import type { FieldNodeWriteKind } from '../../../foundations/types/value';
 import type { PathKeyedMap } from '../../../foundations/utils/pathIndex/PathKeyedMap';
@@ -160,10 +159,6 @@ interface DeliveryRuntime<Self> {
   pendingPublication?: Publication<Self>;
   /** Per-node subscribers, allocated only for a subscribed tree. */
   listeners?: Map<unknown, Set<Fn<[event: FieldNodeDelivery]>>>;
-  /** Instance-bound exit resolvers; allocated only for registered nodes. */
-  inactiveListeners?: Map<unknown, Set<InactiveValueResolver<unknown>>>;
-  /** True only while a synchronous exit resolver is executing. */
-  isResolvingInactiveValue?: boolean;
   /** Nodes with revision bits marked before the commit visitor reaches them. */
   revisionNodes?: Set<Self>;
   /** Once publicly read, this tree permanently retains delivery payloads. */
@@ -328,10 +323,6 @@ interface SettingsRuntime {
   onChange?: Fn<[value: unknown]>;
   /** Host callback after an entry changes interaction flags. */
   onStateChange?: Fn;
-  /** Form default for automatic writes, overridden by a call's explicit bits. */
-  disableAutomaticWrites?: boolean;
-  /** Form default for clearing source when a node leaves the shape. */
-  unsetOnInactive?: boolean;
   /** Latest binding settings, deferred until the outer engine chain finishes. */
   applyPendingSettings?: Fn;
 }

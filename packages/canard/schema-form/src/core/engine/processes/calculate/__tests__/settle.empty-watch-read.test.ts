@@ -3,7 +3,6 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
 
 import { createTestTree } from '../../../__tests__/fixtures/createTestTree';
-import { WriteOption } from '../../../foundations/types/value';
 import * as derived from '../../../foundations/utils/cache/derivedRecords';
 import { settleFieldNodeMount as loadFieldNodeAtMount } from '../processes/translate';
 import { readFieldNodeWatchValues } from '../processes/reflect';
@@ -12,7 +11,7 @@ afterEach(() => vi.restoreAllMocks());
 
 it('allocates no memo or witness for repeated empty live reads', () => {
   const { root } = createTestTree({ type: 'string' });
-  loadFieldNodeAtMount(root, 'value', WriteOption.Overwrite);
+  loadFieldNodeAtMount(root, 'value');
   const lookup = vi.spyOn(derived, 'getHostDerived');
   for (let index = 0; index < 100; index++)
     expect(readFieldNodeWatchValues(root)).toBe(EMPTY_ARRAY);
@@ -24,7 +23,7 @@ it('allocates no memo or witness for repeated empty live reads', () => {
 
 it('clears real watch values before reusing an empty memo and detaching', () => {
   const { root } = createTestTree({ type: 'string' });
-  loadFieldNodeAtMount(root, 'value', WriteOption.Overwrite);
+  loadFieldNodeAtMount(root, 'value');
   expect(readFieldNodeWatchValues(root)).toBe(EMPTY_ARRAY);
   root.__schema__ = {
     ...root.__schema__,
@@ -48,7 +47,7 @@ it('clears real watch values before reusing an empty memo and detaching', () => 
 
 it('retains snapshot memo writes and restores empty live reads', () => {
   const { root } = createTestTree({ type: 'string' });
-  loadFieldNodeAtMount(root, 'value', WriteOption.Overwrite);
+  loadFieldNodeAtMount(root, 'value');
   const snapshot = {
     schema: { type: 'string' as const, controls: { watch: ['@'] } },
     context: { prior: true },

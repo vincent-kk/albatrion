@@ -20,8 +20,7 @@ import { journalWrite } from '../../../utils/journal/journalWrite';
  * group reachable from its group holds a candidate. The first ready one by merge order is marked, written and
  * solved. The relation, groups and readiness are built when P grows; a fill removes its field by contraction and
  * recomputes candidacy for that field's transitive predecessors only (`FillState`).
- * Marks each filled field in `markedAt` (journaled) and writes its default (`writeDefault`); no write is made when
- * automatic writes are off.
+ * Marks each filled field in `markedAt` (journaled) and writes its default (`writeDefault`).
  * @param state - The mounted state; its appeared fields, stored values and liveness are read.
  * @param op - The current operation counter; only fields that appeared and were not marked in it are in P.
  * @param propagate - The Solve step run after each written default.
@@ -70,7 +69,6 @@ export function fillWaitingDefaults(
     state.markedAt[id] = op;
     waiting = collectWaiting(fillState, id);
     removeFilled(state, fillState, pick);
-    if (state.manual) continue;
     writeDefault(state, id, propagate);
     if (state.recursiveInputRefusal) return;
   }

@@ -27,7 +27,7 @@ describe('settle transitions and loads', () => {
         name: { type: 'string', default: 'filled' },
       },
     });
-    loadFieldNodeAtMount(root, {}, WriteOption.Overwrite);
+    loadFieldNodeAtMount(root, {});
     expect(root.__childrenByName__?.name?.source).toBe('filled');
     writeFieldNode(
       root,
@@ -36,7 +36,7 @@ describe('settle transitions and loads', () => {
       WriteOption.Overwrite,
     );
     expect(root.__childrenByName__?.name?.source).toBeUndefined();
-    resetFieldNodeForm(root, {}, WriteOption.Overwrite);
+    resetFieldNodeForm(root, {});
     expect(root.__childrenByName__?.name?.source).toBe('filled');
   });
 
@@ -56,7 +56,6 @@ describe('settle transitions and loads', () => {
     loadFieldNodeAtMount(
       root,
       { name: 'original', flag: false },
-      WriteOption.Overwrite,
     );
     writeFieldNode(
       root,
@@ -92,7 +91,6 @@ describe('settle transitions and loads', () => {
     loadFieldNodeAtMount(
       root,
       { a: 'A', b: 'B', flag: false },
-      WriteOption.Overwrite,
     );
     writeFieldNode(
       root,
@@ -117,57 +115,6 @@ describe('settle transitions and loads', () => {
     expect(root.runtime.misfitPaths.has('')).toBe(true);
   });
 
-  it('TEST-069 SetValueOption DisableAutomaticWrites suppresses an actual fill', () => {
-    const { root } = createTestTree({
-      type: 'object',
-      properties: {
-        name: { type: 'string', default: 'filled' },
-      },
-    });
-    loadFieldNodeAtMount(
-      root,
-      {},
-      WriteOption.Overwrite | WriteOption.DisableAutomaticWrites,
-    );
-    expect(root.__childrenByName__?.name?.source).toBeUndefined();
-    resetFieldNodeForm(root, {}, WriteOption.Overwrite);
-    expect(root.__childrenByName__?.name?.source).toBe('filled');
-  });
-
-  it('TEST-069 SetValueOption EnableAutomaticWrites overrides Form suppression', () => {
-    const { root } = createTestTree({
-      type: 'object',
-      properties: {
-        name: { type: 'string', default: 'filled' },
-      },
-    });
-    root.runtime.disableAutomaticWrites = true;
-    loadFieldNodeAtMount(
-      root,
-      {},
-      WriteOption.Overwrite | WriteOption.EnableAutomaticWrites,
-    );
-    expect(root.__childrenByName__?.name?.source).toBe('filled');
-  });
-
-  it('WRITE-015 suppression wins when a call sets both automatic-write bits', () => {
-    const { root } = createTestTree({
-      type: 'object',
-      properties: {
-        name: { type: 'string', default: 'filled' },
-      },
-    });
-    const both =
-      WriteOption.Overwrite |
-      WriteOption.DisableAutomaticWrites |
-      WriteOption.EnableAutomaticWrites;
-    loadFieldNodeAtMount(root, {}, both);
-    expect(root.__childrenByName__?.name?.source).toBeUndefined();
-    root.runtime.disableAutomaticWrites = true;
-    resetFieldNodeForm(root, {}, both);
-    expect(root.__childrenByName__?.name?.source).toBeUndefined();
-  });
-
   it('SETTLE-049 and EVENT-072 resetSubtree loads only its subtree snapshot', () => {
     const { root } = createTestTree({
       type: 'object',
@@ -182,7 +129,6 @@ describe('settle transitions and loads', () => {
     loadFieldNodeAtMount(
       root,
       { left: {}, right: 'given' },
-      WriteOption.Overwrite,
     );
     writeFieldNode(
       root.__childrenByName__!.left.__childrenByName__!.a,
@@ -196,7 +142,7 @@ describe('settle transitions and loads', () => {
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
-    resetFieldNodeSubtree(root.__childrenByName__!.left, WriteOption.Overwrite);
+    resetFieldNodeSubtree(root.__childrenByName__!.left);
     expect(root.__childrenByName__?.left?.__childrenByName__?.a?.source).toBe(
       'D',
     );
@@ -210,15 +156,15 @@ describe('settle transitions and loads', () => {
         name: { type: 'string' },
       },
     });
-    loadFieldNodeAtMount(root, { name: 'x' }, WriteOption.Overwrite);
+    loadFieldNodeAtMount(root, { name: 'x' });
     root.runtime.diagnostics = {
       status: 'degraded',
       cause: 'budget',
       commit: 1,
     };
-    resetFieldNodeSubtree(root.__childrenByName__!.name, WriteOption.Overwrite);
+    resetFieldNodeSubtree(root.__childrenByName__!.name);
     expect(root.runtime.diagnostics).toEqual({ status: 'stable' });
-    resetFieldNodeForm(root, { name: 'y' }, WriteOption.Overwrite);
+    resetFieldNodeForm(root, { name: 'y' });
     expect(root.runtime.diagnostics).toEqual({ status: 'stable' });
   });
 
@@ -232,7 +178,7 @@ describe('settle transitions and loads', () => {
         },
       },
     });
-    loadFieldNodeAtMount(root, {}, WriteOption.Overwrite);
+    loadFieldNodeAtMount(root, {});
     writeFieldNode(
       root,
       { user: null },
@@ -242,7 +188,7 @@ describe('settle transitions and loads', () => {
     expect(
       root.__childrenByName__?.user?.__childrenByName__?.name?.source,
     ).toBeUndefined();
-    resetFieldNodeForm(root, { user: null }, WriteOption.Overwrite);
+    resetFieldNodeForm(root, { user: null });
     expect(
       root.__childrenByName__?.user?.__childrenByName__?.name?.source,
     ).toBe('N');
@@ -264,9 +210,9 @@ describe('settle transitions and loads', () => {
         },
       }).root;
     const loaded = tree();
-    loadFieldNodeAtMount(loaded, { account: null }, WriteOption.Overwrite);
+    loadFieldNodeAtMount(loaded, { account: null });
     const written = tree();
-    loadFieldNodeAtMount(written, {}, WriteOption.Overwrite);
+    loadFieldNodeAtMount(written, {});
     writeFieldNode(
       written,
       { account: null },
@@ -300,7 +246,7 @@ describe('settle transitions and loads', () => {
         },
       },
     });
-    loadFieldNodeAtMount(root, { list: 'x' }, WriteOption.Overwrite);
+    loadFieldNodeAtMount(root, { list: 'x' });
     expect(root.__childrenByName__!.list!.source).toEqual(['P']);
     expect(root.__childrenByName__!.list!.children).toEqual([
       expect.objectContaining({ path: '/list/0', source: 'P' }),
@@ -318,7 +264,6 @@ describe('settle transitions and loads', () => {
     loadFieldNodeAtMount(
       root,
       { flag: false, secret: 'latent' },
-      WriteOption.Overwrite,
     );
     const outputValue = root.__outputValue__;
     writeFieldNode(
@@ -352,7 +297,7 @@ describe('settle transitions and loads', () => {
         },
       },
     });
-    loadFieldNodeAtMount(root, { flag: true }, WriteOption.Overwrite);
+    loadFieldNodeAtMount(root, { flag: true });
     expect(root.__childrenByName__?.appeared).toBeUndefined();
     writeFieldNode(
       root,
@@ -375,7 +320,6 @@ describe('settle transitions and loads', () => {
     loadFieldNodeAtMount(
       root,
       { flag: true, secret: 'old' },
-      WriteOption.Overwrite,
     );
     const former = root.__childrenByName__!.secret;
     writeFieldNode(
@@ -418,7 +362,7 @@ describe('settle transitions and loads', () => {
         },
       },
     });
-    loadFieldNodeAtMount(root, {}, WriteOption.Overwrite);
+    loadFieldNodeAtMount(root, {});
     expect(root.__childrenByName__?.host?.__childrenByName__?.x?.source).toBe(
       '3',
     );
@@ -426,7 +370,7 @@ describe('settle transitions and loads', () => {
       'Y',
     );
     expect(root.__childrenByName__?.host?.extras).toEqual({ extra: 'E' });
-    resetFieldNodeForm(root, { host: {} }, WriteOption.Overwrite);
+    resetFieldNodeForm(root, { host: {} });
     expect(root.__childrenByName__?.host?.__childrenByName__?.x?.source).toBe(
       '3',
     );
@@ -443,7 +387,6 @@ describe('settle transitions and loads', () => {
     loadFieldNodeAtMount(
       root,
       { left: 'bad', right: 'bad' },
-      WriteOption.Overwrite,
     );
     setTestInteractionState(root.__childrenByName__!.left, {
       [FieldNodeState.Touched]: true,
@@ -451,7 +394,7 @@ describe('settle transitions and loads', () => {
     setTestInteractionState(root.__childrenByName__!.right, {
       [FieldNodeState.Touched]: true,
     });
-    resetFieldNodeSubtree(root.__childrenByName__!.left, WriteOption.Overwrite);
+    resetFieldNodeSubtree(root.__childrenByName__!.left);
     expect(
       root.__childrenByName__?.left?.__state__[FieldNodeState.Touched],
     ).toBeUndefined();
@@ -474,9 +417,9 @@ describe('settle transitions and loads', () => {
         secret: { type: 'string', controls: { active: '../flag' } },
       },
     });
-    loadFieldNodeAtMount(root, source, WriteOption.Overwrite);
+    loadFieldNodeAtMount(root, source);
     expect(readRetainedSlotSource(root, '/secret', 'string')).toBe('latent');
-    resetFieldNodeForm(root, source, WriteOption.Overwrite);
+    resetFieldNodeForm(root, source);
     expect(readRetainedSlotSource(root, '/secret', 'string')).toBe('latent');
     expect(readFieldNodeDefaultValue(root)).toEqual(source);
   });

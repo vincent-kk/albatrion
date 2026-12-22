@@ -32,36 +32,6 @@ it('evaluates defaults, an outer dependency and child admission as the object ap
   );
 });
 
-it('applies a named child departure setting while an array replaces the object shape', () => {
-  compareBranchUnionSequence(
-    {
-      type: 'object',
-      properties: {
-        u: {
-          type: ['object', 'array'],
-          properties: {
-            kept: { type: 'string' },
-            cleared: { type: 'string', controls: { unsetOnInactive: true } },
-            replaced: {
-              type: 'string',
-              controls: { inactiveValue: 'replacement' },
-            },
-          },
-          items: { type: 'number' },
-        },
-      },
-    },
-    [
-      {
-        kind: 'load',
-        value: { u: { kept: 'x', cleared: 'x', replaced: 'x' } },
-      },
-      { path: '/u', value: [1, 2] },
-      { path: '/u', value: {} },
-    ],
-  );
-});
-
 it.each([true, false])(
   'honors omitEmpty=%s when a scalar becomes an empty object',
   (omitEmpty) => {

@@ -64,7 +64,7 @@ describe('pending-exit keys are built only while an exit is pending', () => {
   it('builds no key in selection or priming when a oneOf-20 form mounts', () => {
     const { root } = createTestTree(oneOfSchema(20));
     const encodings = countKeySiteEncodings();
-    loadFieldNodeAtMount(root, { kind: 'kind_0' }, WriteOption.Overwrite);
+    loadFieldNodeAtMount(root, { kind: 'kind_0' });
     expect(encodings.count).toBe(0);
     expect(Object.keys(root.__childrenByName__ ?? {})).toEqual([
       'common',
@@ -77,7 +77,7 @@ describe('pending-exit keys are built only while an exit is pending', () => {
 
   it('builds no key when a write reselects 60 inactive entries and nothing exits', () => {
     const { root } = createTestTree(oneOfSchema(20));
-    loadFieldNodeAtMount(root, { kind: 'none_1' }, WriteOption.Overwrite);
+    loadFieldNodeAtMount(root, { kind: 'none_1' });
     const common = root.__childrenByName__?.common;
     const encodings = countKeySiteEncodings();
     writeFieldNode(
@@ -103,7 +103,7 @@ describe('pending-exit keys are built only while an exit is pending', () => {
         },
         g: {
           type: 'string',
-          controls: { active: '@.gate(../a)', unsetOnInactive: true },
+          controls: { active: '@.gate(../a)' },
         },
       },
     });
@@ -114,7 +114,7 @@ describe('pending-exit keys are built only while an exit is pending', () => {
         throw new Error('gate');
       },
     };
-    loadFieldNodeAtMount(root, { g: 'G' }, WriteOption.Overwrite);
+    loadFieldNodeAtMount(root, { g: 'G' });
     armed = true;
     expect(() =>
       writeFieldNode(
@@ -126,6 +126,6 @@ describe('pending-exit keys are built only while an exit is pending', () => {
     ).toThrow('Gate evaluation failed');
     expect(root.__childrenByName__?.g).toBeUndefined();
     expect(root.__value__).toEqual({ t: true, a: 1 });
-    expect(readRetainedSlotSource(root, '/g', 'string')).toBeUndefined();
+    expect(readRetainedSlotSource(root, '/g', 'string')).toBe('G');
   });
 });

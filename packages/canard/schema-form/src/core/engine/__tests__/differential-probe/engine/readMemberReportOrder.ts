@@ -16,7 +16,6 @@ export function readMemberReportOrder(
     // Public write and input boundary diagnostics are outside the calculation model.
     if (
       code === FormErrorCode.WriteInObserver ||
-      code === FormWarningCode.WriteInInactiveResolver ||
       code === FormWarningCode.NonJsonWholeValue
     )
       return [];

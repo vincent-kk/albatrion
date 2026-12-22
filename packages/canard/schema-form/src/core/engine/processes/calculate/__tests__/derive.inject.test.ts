@@ -29,11 +29,7 @@ describe('inject and same-target settlement', () => {
         target: { type: 'string' },
       },
     });
-    loadFieldNodeAtMount(
-      root,
-      { first: 'A', second: 'B' },
-      WriteOption.Overwrite,
-    );
+    loadFieldNodeAtMount(root, { first: 'A', second: 'B' });
     expect(root.__childrenByName__?.target?.source).toBe('second');
     writeFieldNode(
       root,
@@ -62,7 +58,7 @@ describe('inject and same-target settlement', () => {
         source: { type: 'string', controls: { derived: '../seed + " node"' } },
       },
     });
-    loadFieldNodeAtMount(root, { seed: 'A' }, WriteOption.Overwrite);
+    loadFieldNodeAtMount(root, { seed: 'A' });
     expect(root.__childrenByName__?.['source']?.source).toBe('A node');
   });
 
@@ -87,7 +83,7 @@ describe('inject and same-target settlement', () => {
         },
       ],
     });
-    loadFieldNodeAtMount(root, { seed: 'A' }, WriteOption.Overwrite);
+    loadFieldNodeAtMount(root, { seed: 'A' });
     expect(root.__childrenByName__?.target?.source).toBe('A fragment');
   });
 
@@ -106,7 +102,7 @@ describe('inject and same-target settlement', () => {
       ],
       properties: { seed: { type: 'string' } },
     });
-    loadFieldNodeAtMount(root, { seed: 'A' }, WriteOption.Overwrite);
+    loadFieldNodeAtMount(root, { seed: 'A' });
     expect(root.__childrenByName__?.target?.source).toBe('A second');
   });
 
@@ -126,7 +122,7 @@ describe('inject and same-target settlement', () => {
         target: { type: 'string', controls: { derived: '../seed' } },
       },
     });
-    loadFieldNodeAtMount(root, { seed: 'A' }, WriteOption.Overwrite);
+    loadFieldNodeAtMount(root, { seed: 'A' });
     expect(inject).toHaveBeenCalled();
     expect(root.__childrenByName__?.target?.source).toBe('late injection');
     expect(root.runtime.diagnostics.status).toBe('stable');
@@ -156,7 +152,7 @@ describe('inject and same-target settlement', () => {
     });
     const context = { locale: 'ko' };
     root.runtime.context = context;
-    loadFieldNodeAtMount(root, { source: 'A' }, WriteOption.Overwrite);
+    loadFieldNodeAtMount(root, { source: 'A' });
     expect(inject).toHaveBeenCalledOnce();
     const ctx: Record<string, unknown> = inject.mock.calls[0][1];
     expect(ctx).toMatchObject({
@@ -189,7 +185,7 @@ describe('inject and same-target settlement', () => {
         target: { type: 'string' },
       },
     });
-    loadFieldNodeAtMount(root, { source: 'A' }, WriteOption.Overwrite);
+    loadFieldNodeAtMount(root, { source: 'A' });
     expect(root.__childrenByName__?.target?.source).toBe('last');
     expect(root.runtime.diagnostics.status).toBe('stable');
   });
@@ -202,9 +198,7 @@ describe('inject and same-target settlement', () => {
         source: { type: 'string', controls: { inject } },
       },
     });
-    expect(() =>
-      loadFieldNodeAtMount(root, { source: 'A' }, WriteOption.Overwrite),
-    ).toThrow();
+    expect(() => loadFieldNodeAtMount(root, { source: 'A' })).toThrow();
     expect(root.runtime.diagnostics).toMatchObject({
       status: 'degraded',
       cause: 'injectTarget',
@@ -230,11 +224,7 @@ describe('inject and same-target settlement', () => {
         target: { type: 'string', controls: { active: '../enabled' } },
       },
     });
-    loadFieldNodeAtMount(
-      root,
-      { enabled: false, source: 'A' },
-      WriteOption.Overwrite,
-    );
+    loadFieldNodeAtMount(root, { enabled: false, source: 'A' });
     expect(root.__childrenByName__?.target).toBeUndefined();
     writeFieldNode(
       root.__childrenByName__!.enabled,
@@ -259,11 +249,7 @@ describe('inject and same-target settlement', () => {
         target: { type: 'string' },
       },
     });
-    loadFieldNodeAtMount(
-      root,
-      { enabled: false, source: 'A' },
-      WriteOption.Overwrite,
-    );
+    loadFieldNodeAtMount(root, { enabled: false, source: 'A' });
     expect(inject).not.toHaveBeenCalled();
     expect(root.__childrenByName__?.target?.source).toBeUndefined();
     writeFieldNode(
@@ -290,21 +276,14 @@ describe('inject and same-target settlement', () => {
         target: { type: 'string' },
       },
     });
-    loadFieldNodeAtMount(
-      root,
-      { group: { source: 'A' } },
-      WriteOption.Overwrite,
-    );
+    loadFieldNodeAtMount(root, { group: { source: 'A' } });
     writeFieldNode(
       root.__childrenByName__!.target,
       'manual',
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
-    resetFieldNodeSubtree(
-      root.__childrenByName__!.group,
-      WriteOption.Overwrite,
-    );
+    resetFieldNodeSubtree(root.__childrenByName__!.group);
     expect(root.__childrenByName__?.target?.source).toBe('injected');
     expect(inject).toHaveBeenCalledTimes(2);
   });
@@ -325,11 +304,7 @@ describe('inject and same-target settlement', () => {
         },
       },
     });
-    loadFieldNodeAtMount(
-      root,
-      { source: 'A', box: null },
-      WriteOption.Overwrite,
-    );
+    loadFieldNodeAtMount(root, { source: 'A', box: null });
     expect(root.__childrenByName__?.box?.source).toBeNull();
     writeFieldNode(
       root.__childrenByName__!['source'],
@@ -361,9 +336,7 @@ describe('inject and same-target settlement', () => {
       },
       options: { virtual: { v: { fields: ['real'] } } },
     });
-    expect(() =>
-      loadFieldNodeAtMount(root, { source: 'A' }, WriteOption.Overwrite),
-    ).toThrow();
+    expect(() => loadFieldNodeAtMount(root, { source: 'A' })).toThrow();
     expect(root.runtime.diagnostics).toMatchObject({
       status: 'degraded',
       cause: 'writeShape',

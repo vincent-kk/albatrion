@@ -16,7 +16,7 @@ export const WRITER_KIND_CALLER = 'caller';
 /** Touch writer tag for reactive writes targeting the handler's own owner field. */
 export const WRITER_KIND_OWN_REACTION = 'ownReaction';
 
-/** Operation report kind for runtime evaluation failures in expressions, guards, handlers, or resolvers. */
+/** Operation report kind for runtime evaluation failures in expressions, guards, or handlers. */
 export const OPERATION_REPORT_FAILURE = 'failure';
 
 /** Operation report kind for settlement iteration or lineage budget exhaustion. */
@@ -34,7 +34,7 @@ export const OPERATION_REPORT_VIRTUAL_VALUES = 'virtualValues';
 /** Operation report kind for refused cyclic or non-JSON input values. */
 export const OPERATION_REPORT_VALUE_REFUSED = 'valueRefused';
 
-/** Operation report kind for writes refused inside inactive resolvers or handlers. */
+/** Operation report kind for writes refused inside handlers. */
 export const OPERATION_REPORT_WRITE_REFUSED = 'writeRefused';
 
 /** Operation report kind for recursive shape expansion that exceeds settlement depth limits. */
@@ -45,9 +45,6 @@ export const FAILURE_SUBJECT_GUARD = 'guard';
 
 /** Failure report subject identifying a `controls.inject` handler failure. */
 export const FAILURE_SUBJECT_HANDLER = 'handler';
-
-/** Failure report subject identifying an inactive value resolver failure. */
-export const FAILURE_SUBJECT_RESOLVER = 'resolver';
 
 /** Settlement budget phase during layout proposal materialization. */
 export const BUDGET_PHASE_MATERIALIZE = 'materialize';

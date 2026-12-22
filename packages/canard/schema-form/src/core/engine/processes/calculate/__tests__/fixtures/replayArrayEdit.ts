@@ -2,7 +2,6 @@ import type { PlainNode } from '../../../../__tests__/fixtures/createPlainNode';
 import { createTestTree } from '../../../../__tests__/fixtures/createTestTree';
 import type { BlueprintSchema } from '../../../../structures/blueprint';
 import type { ArrayOperation } from '../../../../structures/record';
-import { WriteOption } from '../../../../foundations/types/value';
 import { subscribeFieldNode } from '../../../dispatch';
 import { settleFieldNodeItems, settleFieldNodeMount } from '../../processes/translate';
 import { followStepReference } from './followStepReference';
@@ -37,7 +36,7 @@ export const replayArrayEdit = (
       listen(node);
       return node;
     };
-    settleFieldNodeMount(root, input, WriteOption.Overwrite);
+    settleFieldNodeMount(root, input);
     prepare?.(root);
     follower.check();
     const former = [...(root.children ?? [])];

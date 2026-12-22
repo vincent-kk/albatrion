@@ -19,6 +19,6 @@ export function writeSettlementFixture<Self extends FieldNodeRecord<Self>>(
   source?: FieldNodeWriteKind,
 ): void {
   if (kind === FieldNodeWriteKind.Load && node === node.rootNode)
-    settleFieldNodeMount(node, value, option);
+    settleFieldNodeMount(node, value);
   else settleFieldNodeValue(node, value, option, source ?? kind);
 }

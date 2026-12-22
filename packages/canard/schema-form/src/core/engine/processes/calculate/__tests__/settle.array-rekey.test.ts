@@ -93,6 +93,7 @@ describe('array path movement', () => {
   });
 
   it('58C-01 GOAL-073 retains the single budget error and does not reuse a spent key', () => {
+    let armed = true;
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -100,7 +101,9 @@ describe('array path movement', () => {
           type: 'number',
           controls: {
             inject: (value: unknown) =>
-              typeof value === 'number' ? { '': value + 1 } : undefined,
+              armed && typeof value === 'number'
+                ? { '': value + 1 }
+                : undefined,
           },
         },
         items: { type: 'array', items: { type: 'string' } },
@@ -133,7 +136,7 @@ describe('array path movement', () => {
     expect(root.__childrenByName__!.a.__value__).toBe(0);
     const spent = readRetiredObservation(host, '__nextItemKey__');
     expect(spent).toBeGreaterThan(0);
-    root.runtime.disableAutomaticWrites = true;
+    armed = false;
     settleFieldNodeItems(host, { kind: 'push', value: 'caller' });
     expect(readRetiredObservation(host.children![0], '__itemKey__')).toBe(spent);
     expect(readRetiredObservation(host.children![0], '__itemKey__')).not.toBe(removedKey);
@@ -141,6 +144,7 @@ describe('array path movement', () => {
   });
 
   it('58C-01 GOAL-073 commits no item key that a default allocated inside a settlement ending in a budget error', () => {
+    let armed = true;
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -148,7 +152,9 @@ describe('array path movement', () => {
           type: 'number',
           controls: {
             inject: (value: unknown) =>
-              typeof value === 'number' ? { '': value + 1 } : undefined,
+              armed && typeof value === 'number'
+                ? { '': value + 1 }
+                : undefined,
           },
         },
         items: {
@@ -185,7 +191,7 @@ describe('array path movement', () => {
     const host = root.__childrenByName__!.items;
     expect(host.__value__).toEqual([]);
     expect(readRetiredObservation(host, '__nextItemKey__')).toBe(0);
-    root.runtime.disableAutomaticWrites = true;
+    armed = false;
     settleFieldNodeItems(host, { kind: 'push', value: 'caller' });
     expect(host.__value__).toEqual(['caller']);
     expect(readRetiredObservation(host.children![0], '__itemKey__')).toBe(0);

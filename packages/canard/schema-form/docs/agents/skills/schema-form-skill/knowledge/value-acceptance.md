@@ -10,6 +10,6 @@ An unread scalar is absent from the published object. While a field holds an unr
 
 ## Fill on appearance
 
-With automatic writes enabled, a default replaces missing or unread data when the field appears. This includes load or reset, activation after absence, a new array item, and a replacement with a different node type. A field that stays active and keeps its node type gets no new default when cleared or when a condition selects a different default. Use `controls.derived` for a value that follows changing dependencies.
+A default replaces missing or unread data when the field appears. This includes load or reset, activation after absence, a new array item, and a replacement with a different node type. A field that stays active and keeps its node type gets no new default when cleared or when a condition selects a different default. Use `controls.derived` for a value that follows changing dependencies.
 
 During a load, defaults, formulas and injections preserve the initial data each field can read. A protected array also keeps its supplied extent. A pending default waits for another pending default that affects its eligibility or result. With no cycle between them, the dependent default waits in either declaration order.

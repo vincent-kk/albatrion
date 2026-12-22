@@ -8,7 +8,6 @@ import {
   settleFieldNodeFormReset as resetFieldNodeForm,
   settleFieldNodeSubtreeReset as resetFieldNodeSubtree,
 } from '../processes/calculate';
-import { WriteOption } from '../foundations/types/value';
 import { getCommittedDeclarationKey } from '../foundations/utils/controls/getCommittedDeclarationKey';
 import { createPlainNode } from './fixtures/createPlainNode';
 import { createTestTree } from './fixtures/createTestTree';
@@ -28,12 +27,10 @@ it('keeps count and shape memos independent for two trees sharing one blueprint'
   loadFieldNodeAtMount(
     first,
     { values: ['a'], sibling: 'x' },
-    WriteOption.Overwrite,
   );
   loadFieldNodeAtMount(
     second,
     { values: ['b', 'c'], sibling: 'y' },
-    WriteOption.Overwrite,
   );
   const left = first.__childrenByName__!.values;
   const right = second.__childrenByName__!.values;
@@ -53,12 +50,12 @@ it('drops recomputable memos on form reset and disposal, preserving them on part
     },
   });
   const value = { values: ['a'], sibling: 'x' };
-  loadFieldNodeAtMount(root, value, WriteOption.Overwrite);
+  loadFieldNodeAtMount(root, value);
   const { values } = root.__childrenByName__!;
   getCommittedDeclarationKey(values);
-  resetFieldNodeSubtree(values, WriteOption.Overwrite);
+  resetFieldNodeSubtree(values);
   const runtime = root.runtime;
-  resetFieldNodeForm(root, value, WriteOption.Overwrite);
+  resetFieldNodeForm(root, value);
   expect(root.runtime).toBe(runtime);
   disposeFieldNodeTree(root);
 });

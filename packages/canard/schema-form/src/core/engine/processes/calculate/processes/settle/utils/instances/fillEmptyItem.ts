@@ -6,7 +6,7 @@ import { readEmptyItemPlaceholder } from '../../../../structures/state/utils/rea
  * Turn an install of no value at a leaf item root into the empty item's `null` source (MODEL 144;
  * MODEL 140: its output is the `null` placeholder), at a member position only. The model does not say which installs
  * create it; the tests assert it for an
- * item added without a value and an item cleared with `undefined` (emptyLeafSources.test.ts, exitPolicies.test.ts).
+ * item added without a value and an item cleared with `undefined` (emptyLeafSources.test.ts, exitSources.test.ts).
  * Gated inputs leave the placeholder to the commit so a position still hidden receives no new source.
  *
  * @param state - the mounted form; read only.

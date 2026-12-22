@@ -48,7 +48,7 @@ requirements/intermediateEffects.ts | event-rules/same-value-reset-fires-once | 
 requirements/intermediateEffects.ts | settlement/value-rule-write-to-middle-pass-node | sequential | same
 requirements/intermediateEffects.ts | derived-order/restored-dependency-recalculates-edited-field | sequential | same
 requirements/intermediateEffects.ts | event-rules/fill-triggers-clear-before-injection-replacement | sequential | same
-requirements/intermediateEffects.ts | departure/injection-exit-clears-source-before-return | sequential | same
+requirements/intermediateEffects.ts | departure/injection-exit-keeps-source-until-return | sequential | same
 requirements/lateWriters.ts | defaults/withdrawing-ancestor-prevents-child-fill | sequential | same
 requirements/lateWriters.ts | gates/appearing-injection-keeps-alarm-absent | sequential | same
 requirements/lateWriters.ts | derived-order/late-injection-recalculates-edited-target | sequential | same

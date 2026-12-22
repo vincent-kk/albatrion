@@ -22,7 +22,6 @@ describe('union fold committed rule identities', () => {
     loadFieldNodeAtMount(
       root,
       { left: true, right: false, source: 'first' },
-      WriteOption.Overwrite,
     );
     expect(root.__childrenByName__?.shared?.source).toBe('first');
     writeFieldNode(
@@ -35,21 +34,14 @@ describe('union fold committed rule identities', () => {
     expect(root.runtime.diagnostics.status).toBe('stable');
   });
 
-  it('clears the single union source under the last selected departure policy', () => {
+  it('keeps the single union source when the last selected declaration leaves', () => {
     const { root } = createUnionFoldTree({
-      left: {
-        type: ['string', 'number'],
-        controls: { unsetOnInactive: '../clear' },
-      },
-      right: {
-        type: ['string', 'boolean'],
-        controls: { unsetOnInactive: '../clear' },
-      },
+      left: { type: ['string', 'number'] },
+      right: { type: ['string', 'boolean'] },
     });
     loadFieldNodeAtMount(
       root,
       { left: true, right: false, clear: false, shared: 17 },
-      WriteOption.Overwrite,
     );
     expect(root.__childrenByName__?.shared?.schemaType).toEqual([
       'string',
@@ -73,7 +65,7 @@ describe('union fold committed rule identities', () => {
       FieldNodeWriteKind.CallerPartial,
       WriteOption.Merge,
     );
-    expect(hasRetainedSlotOwnSource(root, '/shared', 'union:5')).toBe(false);
+    expect(hasRetainedSlotOwnSource(root, '/shared', 'union:5')).toBe(true);
     expect(readRetainedSlotSource(root, '/shared', 'union:3')).toBeUndefined();
     writeFieldNode(
       root,
@@ -81,7 +73,7 @@ describe('union fold committed rule identities', () => {
       FieldNodeWriteKind.CallerPartial,
       WriteOption.Merge,
     );
-    expect(root.__childrenByName__?.shared?.source).toBeUndefined();
+    expect(root.__childrenByName__?.shared?.source).toBe(true);
   });
 
   it('fills each union fold once when a sibling default changes the selected fold', () => {
@@ -101,7 +93,7 @@ describe('union fold committed rule identities', () => {
         },
       ],
     });
-    loadFieldNodeAtMount(root, {}, WriteOption.Overwrite);
+    loadFieldNodeAtMount(root, {});
     expect(root.__childrenByName__?.shared?.schemaType).toEqual([
       'string',
       'boolean',

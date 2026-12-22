@@ -26,7 +26,7 @@ describe('pure gate projection baseline', () => {
         properties: { [kind]: { type: 'string', default: kind } },
       })),
     });
-    loadFieldNodeAtMount(root, { kind: 'a' }, WriteOption.Overwrite);
+    loadFieldNodeAtMount(root, { kind: 'a' });
     expect(root.__outputValue__).toEqual({ kind: 'a', a: 'a' });
     expect(root.__outputValue__).toBe(root.__outputValue__);
     writeFieldNode(
@@ -59,7 +59,7 @@ describe('pure gate projection baseline', () => {
       ],
     });
     root.runtime.context = { gate: callback };
-    loadFieldNodeAtMount(root, { kind: 'a' }, WriteOption.Overwrite);
+    loadFieldNodeAtMount(root, { kind: 'a' });
     expect(root.__outputValue__).toEqual({ kind: 'a', payload: 'P' });
     expect(callback).toHaveBeenCalledTimes(1);
     const throwing = vi.fn(() => {
@@ -99,7 +99,6 @@ describe('pure gate projection baseline', () => {
     loadFieldNodeAtMount(
       root,
       { kind: 'a', toggle: false },
-      WriteOption.Overwrite,
     );
     writeFieldNode(
       root.__childrenByName__!.toggle,
@@ -137,7 +136,7 @@ describe('pure gate projection baseline', () => {
         compileGuard: () => guard,
       },
     );
-    loadFieldNodeAtMount(root, { p: [0, 'on'], s: 'a' }, WriteOption.Overwrite);
+    loadFieldNodeAtMount(root, { p: [0, 'on'], s: 'a' });
     const { p: array, s } = root.__childrenByName__ ?? {};
     if (!array || !s) throw new Error('Expected the tuple and sibling fields');
     expect(array.children).toHaveLength(1);
@@ -191,7 +190,6 @@ describe('pure gate projection baseline', () => {
     loadFieldNodeAtMount(
       root,
       { kind: 'a', toggle: false },
-      WriteOption.Overwrite,
     );
     expect(() =>
       settleFieldNodeContext(root, {

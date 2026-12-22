@@ -1,8 +1,6 @@
 import { clone } from '@winglet/common-utils/object';
 
-import { BIT_MASK_NONE } from '@/schema-form/constants/bitmask';
 import {
-  SetValueOption,
   adoptFieldNodeTree,
   batchFieldNodeLoad,
   mountFieldNode,
@@ -17,10 +15,6 @@ import { applyFormErrors } from './applyFormErrors';
 import { createRootLoad } from './createRootLoad';
 import { reportBufferedRootRecord } from './reportBufferedRootRecord';
 
-/** Mask selecting the automatic-write override bits of a reset option. */
-const AUTOMATIC_WRITES_MASK =
-  SetValueOption.DisableAutomaticWrites | SetValueOption.EnableAutomaticWrites;
-
 /**
  * Perform one synchronous load, preserving equal authored roots and replacing others.
  * Call beginLoad to advance the reporter load and renew its warning scope.
@@ -31,24 +25,14 @@ const AUTOMATIC_WRITES_MASK =
  * Report a replaced never-prepared load's construction error once to capture and the host.
  * @param previous - Committed or speculative load whose tree may be retained
  * @param props - Committed schema, source and Form defaults for the new load
- * @param option - Call-local automatic-write override; other bits are ignored
  * @param rebuild - Explicitly replace the tree even when the schema is unchanged.
  * @returns The retained or replacement load with synchronous errors recorded
  */
 export const resetRootLoad = (
   previous: RootLoad,
   props: RootLoadProps,
-  option?:
-    | typeof SetValueOption.DisableAutomaticWrites
-    | typeof SetValueOption.EnableAutomaticWrites,
   rebuild = false,
 ): RootLoad => {
-  const automaticWrites = (option ?? BIT_MASK_NONE) & AUTOMATIC_WRITES_MASK;
-  const loadOption =
-    automaticWrites ||
-    (props.disableAutomaticWrites
-      ? SetValueOption.DisableAutomaticWrites
-      : SetValueOption.EnableAutomaticWrites);
   previous.reporter?.beginLoad();
   const root = previous.root;
   if (
@@ -61,12 +45,9 @@ export const resetRootLoad = (
     previous.error = undefined;
     try {
       batchFieldNodeLoad(root, () => {
-        reloadFieldNodeForm(
-          root,
-          clone(props.defaultValue),
-          automaticWrites || undefined,
-          { deferValidation: true },
-        );
+        reloadFieldNodeForm(root, clone(props.defaultValue), {
+          deferValidation: true,
+        });
         applyFormErrors(root, props.errors);
       });
     } catch (error) {
@@ -85,7 +66,7 @@ export const resetRootLoad = (
   if (next.reporter) next.reporter.root = replacement;
   const load = () => {
     if (root) adoptFieldNodeTree(root, replacement);
-    mountFieldNode(replacement, clone(props.defaultValue), loadOption, {
+    mountFieldNode(replacement, clone(props.defaultValue), {
       deferValidation: true,
     });
     applyFormErrors(replacement, props.errors, undefined, FORM_ERROR_ORIGIN_LOAD);

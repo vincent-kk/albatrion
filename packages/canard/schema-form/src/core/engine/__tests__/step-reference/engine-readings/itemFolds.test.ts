@@ -16,7 +16,6 @@ it('uses authored wildcard candidates and discards the value on a type switch', 
   loadFieldNodeAtMount(
     root,
     { numeric: true, list: ['7'] },
-    WriteOption.Overwrite,
   );
   const first = root.__childrenByName__?.list?.children?.[0];
   expect(root.__outputValue__).toEqual({ numeric: true, list: [7] });
@@ -53,6 +52,6 @@ it('assigns an items tuple fixed positions and gives additionalItems the list ta
   expect(blueprint.root.item?.declarations.map(({ order }) => order)).toEqual([
     [0, 2],
   ]);
-  loadFieldNodeAtMount(root, [undefined, '2', '3'], WriteOption.Overwrite);
+  loadFieldNodeAtMount(root, [undefined, '2', '3']);
   expect(root.__outputValue__).toEqual(['empty', 2, 3]);
 });

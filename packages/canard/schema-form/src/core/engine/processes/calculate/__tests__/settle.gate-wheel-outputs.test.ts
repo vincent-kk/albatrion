@@ -62,10 +62,7 @@ describe('gate wheels and features publish their readings, checked against the r
           type: 'object',
           properties: { probe: { type: 'number' } },
           allOf: Array.from({ length: 64 }, (_, index) => ({
-            controls: {
-              active: '../flag',
-              unsetOnInactive: './probe' + (index % 2 ? ' < 0' : ' >= 0'),
-            },
+            controls: { active: '../flag' },
             properties: Object.fromEntries(
               Array.from({ length: 15 }, (_, child) => child)
                 .filter((child) => child % 64 === index % 15)
@@ -173,7 +170,7 @@ describe('gate wheels and features publish their readings, checked against the r
     };
     runOnStepReference(schema, () => {
       const { root } = createTestTree(schema);
-      settleFieldNodeMount(root, { sw: 1 }, WriteOption.Overwrite);
+      settleFieldNodeMount(root, { sw: 1 });
       writeSettlementFixture(
         root.__childrenByName__!.sw,
         2,
@@ -194,7 +191,7 @@ describe('gate wheels and features publish their readings, checked against the r
         hasConsumer: () => true,
         report: () => {},
       });
-      dispatchMount(root, { value: 1 }, undefined, { deferValidation: true });
+      dispatchMount(root, { value: 1 }, { deferValidation: true });
       dispatchSetValue(getDispatchNode(root, 'value'), 2);
       expect(root.__outputValue__).toEqual({ value: 2 });
     });

@@ -44,7 +44,6 @@ describe('active derive declarations', () => {
     loadFieldNodeAtMount(
       root,
       { H: { enabled: false, s: 'S1', x: 'own' } },
-      WriteOption.Overwrite,
     );
     expect(root.__childrenByName__?.H?.__childrenByName__?.x?.source).toBe(
       'own',
@@ -84,7 +83,6 @@ describe('active derive declarations', () => {
     loadFieldNodeAtMount(
       root,
       { H: { enabled: false, x: 'own' } },
-      WriteOption.Overwrite,
     );
     const target = root.__childrenByName__!.H.__childrenByName__!.x;
     target.__state__ = {
@@ -133,7 +131,6 @@ describe('active derive declarations', () => {
     loadFieldNodeAtMount(
       root,
       { G: { H: { enabled: false, s: 'S1', x: 'own' } } },
-      WriteOption.Overwrite,
     );
     writeFieldNode(
       root.__childrenByName__!.G.__childrenByName__!.H.__childrenByName__!
@@ -177,7 +174,6 @@ describe('active derive declarations', () => {
     loadFieldNodeAtMount(
       root,
       { H: { enabled: false, s: 'S1', x: 'own' } },
-      WriteOption.Overwrite,
     );
     const selectedKey = JSON.stringify(['/H', 'object']);
     for (const enabled of [true, false]) {
@@ -188,7 +184,7 @@ describe('active derive declarations', () => {
         WriteOption.Overwrite,
       );
       const { root: fresh } = createTestTree(schema);
-      loadFieldNodeAtMount(fresh, root.__outputValue__, WriteOption.Overwrite);
+      loadFieldNodeAtMount(fresh, root.__outputValue__);
       expect(root.__childrenByName__?.H?.__schema__).toEqual(
         fresh.__childrenByName__?.H?.__schema__,
       );
@@ -217,7 +213,7 @@ describe('active derive declarations', () => {
         },
       },
     });
-    loadFieldNodeAtMount(root, { t: 'T1' }, WriteOption.Overwrite);
+    loadFieldNodeAtMount(root, { t: 'T1' });
     expect(root.__childrenByName__?.H?.__childrenByName__?.x?.source).toBe(
       'T1',
     );
@@ -273,7 +269,6 @@ describe('active derive declarations', () => {
     loadFieldNodeAtMount(
       root,
       { flag: false, H: { P: { q: 'q0', r: 'r0' } } },
-      WriteOption.Overwrite,
     );
     writeFieldNode(
       root.__childrenByName__!.H.__childrenByName__!.P.__childrenByName__!.q,
@@ -316,7 +311,6 @@ describe('active derive declarations', () => {
     loadFieldNodeAtMount(
       root,
       { flag: false, H: { P: { q: 'q0' } } },
-      WriteOption.Overwrite,
     );
     const target = root.__childrenByName__!.H.__childrenByName__!.P;
     target.__state__ = {
@@ -354,7 +348,6 @@ describe('active derive declarations', () => {
     loadFieldNodeAtMount(
       root,
       { flag: false, source: 'A', target: 'manual' },
-      WriteOption.Overwrite,
     );
     writeFieldNode(
       root.__childrenByName__!['source'],
@@ -405,7 +398,6 @@ describe('active derive declarations', () => {
     loadFieldNodeAtMount(
       root,
       { flag: false, source: 'A', target: 'manual' },
-      WriteOption.Overwrite,
     );
     writeFieldNode(
       root.__childrenByName__!.flag,
@@ -442,7 +434,6 @@ describe('active derive declarations', () => {
     loadFieldNodeAtMount(
       root,
       { flag: false, source: 'A', target: 'manual' },
-      WriteOption.Overwrite,
     );
     writeFieldNode(
       root.__childrenByName__!.flag,
@@ -472,7 +463,6 @@ describe('active derive declarations', () => {
     loadFieldNodeAtMount(
       root,
       { enabled: false, s: 'S1', x: 'own' },
-      WriteOption.Overwrite,
     );
     writeFieldNode(
       root.__childrenByName__!.enabled,
@@ -508,7 +498,6 @@ describe('active derive declarations', () => {
     loadFieldNodeAtMount(
       root,
       { enabled: false, s: 'S1', x: 'own' },
-      WriteOption.Overwrite,
     );
     writeFieldNode(
       root.__childrenByName__!.enabled,
@@ -542,7 +531,6 @@ describe('active derive declarations', () => {
     loadFieldNodeAtMount(
       shared,
       { flag: false, source: 'A', output: 'manual' },
-      WriteOption.Overwrite,
     );
     writeFieldNode(
       shared.__childrenByName__!.flag,
@@ -580,7 +568,6 @@ describe('active derive declarations', () => {
     loadFieldNodeAtMount(
       entered,
       { flag: false, source: 'A' },
-      WriteOption.Overwrite,
     );
     writeFieldNode(
       entered.__childrenByName__!.flag,
@@ -619,7 +606,6 @@ describe('newly selected declaration baselines', () => {
     loadFieldNodeAtMount(
       root,
       { enabled: false, s: 'S1', t: 'T1', x: '' },
-      WriteOption.Overwrite,
     );
     writeFieldNode(
       root.__childrenByName__!.x,
@@ -668,7 +654,6 @@ describe('newly selected declaration baselines', () => {
     loadFieldNodeAtMount(
       root,
       { enabled: false, s: 'S1', x: 'own' },
-      WriteOption.Overwrite,
     );
     writeFieldNode(
       root.__childrenByName__!.enabled,
@@ -719,7 +704,6 @@ describe('newly selected declaration baselines', () => {
     loadFieldNodeAtMount(
       root,
       { H: { enabled: false, s: 'S1', x: 'own' } },
-      WriteOption.Overwrite,
     );
     writeFieldNode(
       root.__childrenByName__!.H.__childrenByName__!.enabled,
@@ -766,7 +750,6 @@ describe('newly selected declaration baselines', () => {
     loadFieldNodeAtMount(
       root,
       { enabled: false, s: 'S1', x: 'own' },
-      WriteOption.Overwrite,
     );
     writeFieldNode(
       root.__childrenByName__!.enabled,
@@ -808,7 +791,6 @@ describe('newly selected declaration baselines', () => {
     loadFieldNodeAtMount(
       root,
       { kind: 'b', s: 'S1', x: 'own' },
-      WriteOption.Overwrite,
     );
     writeFieldNode(
       root.__childrenByName__!.kind,
@@ -844,7 +826,6 @@ describe('newly selected declaration baselines', () => {
     loadFieldNodeAtMount(
       root,
       { enabled: false, c: false, x: 'keep' },
-      WriteOption.Overwrite,
     );
     const target = root.__childrenByName__!.x;
     target.__state__ = {
@@ -887,7 +868,6 @@ describe('newly selected declaration baselines', () => {
     loadFieldNodeAtMount(
       root,
       { enabled: false, src: 'A', out: 'manual' },
-      WriteOption.Overwrite,
     );
     writeFieldNode(
       root.__childrenByName__!.enabled,

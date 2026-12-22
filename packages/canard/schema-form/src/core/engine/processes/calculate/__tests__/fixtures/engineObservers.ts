@@ -1,11 +1,11 @@
 // Loaded as a Vitest setup file before the package entry or any test fixture.
 import { vi } from 'vitest';
 
-import type { Calculator, OperationInput, OperationServices } from '../../structures/contract/types/calculator';
+import type { Calculator, OperationInput } from '../../structures/contract/types/calculator';
 import type { OperationOutcome } from '../../structures/contract/types/operationOutcome';
 
 /** One operation seen at its start; the returned function, if any, receives the operation's outcome. */
-export type EngineObserver = (engine: Calculator, input: OperationInput, services: OperationServices) => ((outcome: OperationOutcome) => void) | undefined;
+export type EngineObserver = (engine: Calculator, input: OperationInput) => ((outcome: OperationOutcome) => void) | undefined;
 
 const observers = new Set<EngineObserver>();
 const wrapped = new WeakSet<Calculator>();
@@ -44,9 +44,9 @@ function followEngine(engine: Calculator): void {
   Object.defineProperty(engine, 'operate', {
     configurable: true,
     writable: true,
-    value: (input: OperationInput, services: OperationServices): OperationOutcome => {
-      const after = [...observers].map((observer) => observer(engine, input, services));
-      const outcome = operate(input, services);
+    value: (input: OperationInput): OperationOutcome => {
+      const after = [...observers].map((observer) => observer(engine, input));
+      const outcome = operate(input);
       for (const receive of after) receive?.(outcome);
       return outcome;
     },

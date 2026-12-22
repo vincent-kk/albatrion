@@ -45,7 +45,6 @@ describe('array item fold selection', () => {
         settleFieldNodeMount(
           root,
           { a: false, b: true, list: [42] },
-          WriteOption.Overwrite,
         );
         const flag = root.__childrenByName__!.b;
         writeSettlementFixture(

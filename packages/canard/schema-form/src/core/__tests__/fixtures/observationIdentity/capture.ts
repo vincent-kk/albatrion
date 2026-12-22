@@ -57,7 +57,7 @@ export interface ObservationScene {
   schema: unknown;
   input: unknown;
   steps: readonly string[];
-  load?: 'props' | 'schema' | 'none' | 'undefined' | 'disable' | 'enable';
+  load?: 'props' | 'schema' | 'none' | 'undefined';
 }
 
 /** Traverse live occurrences in child order, avoiding repeated virtual occurrences. */
@@ -189,8 +189,6 @@ export function captureObservation(
   if (!['schema', 'none', 'undefined'].includes(scene.load ?? ''))
     props.defaultValue = scene.input;
   if (scene.load === 'undefined') props.defaultValue = undefined;
-  if (scene.load === 'disable' || scene.load === 'enable')
-    props.disableAutomaticWrites = scene.load === 'disable';
   try {
     root = engine.buildFieldNodeTree(props);
   } catch (error) {

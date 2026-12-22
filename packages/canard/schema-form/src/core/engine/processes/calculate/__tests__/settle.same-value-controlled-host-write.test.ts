@@ -245,7 +245,7 @@ describe('same-value admission declines and the general path settles', () => {
     };
     runOnStepReference(schema, () => {
       const { root } = createDispatchTree(schema);
-      dispatchMount(root, [{ v: 1 }], WriteOption.Overwrite, {
+      dispatchMount(root, [{ v: 1 }], {
         deferValidation: true,
       });
       dispatchPush(root);

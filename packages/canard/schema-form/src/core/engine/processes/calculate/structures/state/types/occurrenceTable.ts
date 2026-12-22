@@ -65,8 +65,7 @@ export interface OccurrenceTable {
    */
   readonly appearedAt: number[];
   /**
-   * Operation in which the default fill took the field, using its default opportunity (`fillWaitingDefaults`; marked
-   * also when automatic writes are off and no default is written); -1 from creation. Kind: rule state.
+   * Operation in which the default fill took the field, using its default opportunity (`fillWaitingDefaults`); -1 from creation. Kind: rule state.
    */
   readonly markedAt: number[];
   /** Listeners of each occurrence, called by the commit when its published value changes. Kind: instance structure. */

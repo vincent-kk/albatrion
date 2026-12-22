@@ -55,7 +55,7 @@ const SCRIPT_VALUE = {
   nest: [['n']],
 };
 
-/** Gated groups, tuples, nested arrays, item candidates and a compacting array for the seeded sequence. */
+/** Gated groups, tuples, nested arrays, item candidates and a gated array for the seeded sequence. */
 const SEEDED_SCHEMA: BlueprintSchema = {
   type: 'object',
   properties: {
@@ -103,8 +103,8 @@ const SEEDED_SCHEMA: BlueprintSchema = {
     },
     comp: {
       type: 'array',
-      controls: { active: '../g === true', unsetOnInactive: true },
-      items: { type: 'string', controls: { unsetOnInactive: false } },
+      controls: { active: '../g === true' },
+      items: { type: 'string' },
     },
   },
 };
@@ -191,7 +191,6 @@ const SEEDED_CALLS: readonly ((
         { length: Math.floor(random() * 4) },
         () => SEEDED_VALUES[Math.floor(random() * 5)],
       ),
-      SetValueOption.DisableAutomaticWrites,
     ),
   (tree) => tree.root.setValue(tree.root.outputValue),
   (_tree, list) => list?.setValue((previous: unknown) => previous),
@@ -273,14 +272,9 @@ describe('the stored state of an empty array item position', () => {
           (tree: Tree) => tree.at('/pair').setValue([undefined, undefined]),
         ],
         [
-          'a longer write without automatic writes',
+          'a longer write',
           (tree: Tree) =>
-            tree
-              .at('/counts')
-              .setValue(
-                [1, undefined, undefined],
-                SetValueOption.DisableAutomaticWrites,
-              ),
+            tree.at('/counts').setValue([1, undefined, undefined]),
         ],
         [
           'push of an inner array with an undefined entry',

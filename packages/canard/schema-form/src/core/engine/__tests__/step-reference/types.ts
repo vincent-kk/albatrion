@@ -11,7 +11,7 @@ export type Schema = Readonly<Record<string, unknown>>;
 /** Plain authored context available to expressions and callbacks. */
 export type FormContext = Readonly<Record<string, unknown>>;
 
-/** Data channels an injection handler or departure resolver can read. */
+/** Data channels an injection handler can read. */
 export interface HandlerContext {
   /** Address of the live source occurrence. */
   dataPath: string;
@@ -33,9 +33,6 @@ export interface HandlerContext {
 
 /** Selected schema and authored address carried by a callback snapshot. */
 export type CallbackSchema = Pick<HandlerContext, 'schemaPath' | 'jsonSchema'>;
-
-/** Pure replacement of a departing instance's source from the previous commit. */
-export type InactiveResolver = (value: Value, context: HandlerContext) => Value;
 
 /** JSON Schema kinds supported by the engine's interpretation table. */
 export type Kind =
@@ -195,12 +192,6 @@ export interface Facets {
   interactionRules?: readonly InteractionRule[];
   /** Presentation flag controls; they accumulate across selected declarations. */
   flags?: readonly FlagControl[];
-  /** Replacement kept when a committed field leaves. */
-  inactiveValue?: Value;
-  /** Authored address of the inactive-value declaration. */
-  inactiveValuePath?: string;
-  /** Whether a departing field loses its source. */
-  unsetOnInactive?: boolean | Expression;
 }
 
 /** One layer writes these facets to the addressed schema occurrence. */
@@ -420,11 +411,6 @@ export interface State {
     /** Form context read by the commit's declarations. */
     context: FormContext;
   };
-  /** Exit settings selected for live instances in the last successful commit. */
-  departureSettings?: Map<
-    number,
-    Pick<Facets, 'inactiveValue' | 'inactiveValuePath' | 'unsetOnInactive'>
-  >;
   /** Recovery memory for the last complete failed sweep, separate from the successful baseline. */
   failedReadings?: Map<string, Reading>;
   /** Context used by this commit's gates and rules. */
@@ -433,8 +419,6 @@ export interface State {
   loadSnapshot: Value;
   /** Original entries of edited array positions, indexed by typed storage address. */
   arrayOrigins?: ReadonlyMap<string, readonly Value[]>;
-  /** Form-wide automatic write default, inherited by later operations. */
-  disableAutomaticWrites?: boolean;
   /**
    * Successful flag results of the published Solve, keyed by host lifetime and schema path.
    * A reuse cache, not part of σ: flags are pure, so dropping it changes calls, never a value.
@@ -466,13 +450,12 @@ export type ArrayVerb =
   | { kind: 'updateItem'; path: string; index: number; value: Value };
 
 /** A single operation, including order-sensitive array edits. */
-export type Settlement = (
+export type Settlement =
   | Write
   | {
       kind: 'load';
       value: Value;
       context?: FormContext;
-      disableAutomaticWrites?: boolean;
     }
   | { kind: 'context'; value: FormContext }
   | { kind: 'reset'; path: string }
@@ -488,11 +471,7 @@ export type Settlement = (
       value: Value;
     }
   | { kind: 'update'; path: string; update: (value: Value) => Value }
-  | ArrayVerb
-) & {
-  /** Write-specific override of the form default. */
-  automatic?: 'on' | 'off';
-};
+  | ArrayVerb;
 
 /** A settlement or a group of settlements sharing one delivery boundary. */
 export type Operation =
@@ -507,8 +486,6 @@ export interface Switches {
   conditionProvider?: ConditionProvider;
   /** Start undecided direct admission predicates live during Solve. */
   undecidedDirectStartsLive?: boolean;
-  /** Form resolver registrations captured for this operation, by live instance identity. */
-  inactiveResolvers?: ReadonlyMap<number, readonly InactiveResolver[]>;
 }
 
 /** Selected declaration that demands the materialization of a recursive field. */
@@ -552,13 +529,7 @@ export type DeclarationFailure = Member & {
 } & (
     | {
         /** Phase that threw while evaluating the declaration. */
-        kind:
-          | 'gate'
-          | 'derived'
-          | 'flag'
-          | 'inject'
-          | 'inactive'
-          | 'resetInteraction';
+        kind: 'gate' | 'derived' | 'flag' | 'inject' | 'resetInteraction';
         /** Original exception from the declaration. */
         cause: unknown;
       }

@@ -5,14 +5,14 @@ import { makeFieldNodeTree } from '../makeFieldNodeTree';
 // filid:contract factory-single-path
 describe('round9 derive edge cases', () => {
 
-  const clearedObject = () => {
+  const hiddenObject = () => {
     const { root } = makeFieldNodeTree({
       type: 'object',
       properties: {
         clear: { type: 'boolean' },
         group: {
           type: 'object',
-          controls: { active: '../clear !== true', unsetOnInactive: true },
+          controls: { active: '../clear !== true' },
           properties: { x: { type: 'string', default: 'D' } },
         },
       },
@@ -22,11 +22,13 @@ describe('round9 derive edge cases', () => {
     return root;
   };
 
-  it('edge-cases.mjs:31 a departing object clears descendant sources', () => {
-    expect(clearedObject().inactiveValues).toEqual([]);
+  it('edge-cases.mjs:31 a departing object keeps its loaded source', () => {
+    expect(hiddenObject().inactiveValues).toEqual([
+      { path: '/group', value: { x: 'loaded' } },
+    ]);
   });
-  it('edge-cases.mjs:32 cleared object emits no value', () => {
-    expect(clearedObject().outputValue).toEqual({ clear: true });
+  it('edge-cases.mjs:32 a departed object emits no value', () => {
+    expect(hiddenObject().outputValue).toEqual({ clear: true });
   });
   it('edge-cases.mjs:40 automatic inject overwrite does not refill a child', () => {
     const { root } = makeFieldNodeTree({

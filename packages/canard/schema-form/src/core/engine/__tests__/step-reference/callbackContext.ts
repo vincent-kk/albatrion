@@ -8,7 +8,7 @@ import type { CallbackSchema, HandlerContext } from './types';
  * @param field - Selected schema and authored address of this field.
  * @param parentJSONSchema - Selected parent's schema, or null at the root.
  * @param form - Root schema, published output and context from the same snapshot.
- * @returns The eight input channels of a handler or departure resolver.
+ * @returns The eight input channels of a handler.
  */
 export function callbackContext(
   dataPath: string,

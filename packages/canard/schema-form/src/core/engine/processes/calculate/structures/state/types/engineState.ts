@@ -24,8 +24,6 @@ export interface EngineState {
   readonly readings: (Reading | undefined)[];
   /** The form context at the last boundary (MODEL 91). Kind: rule state. */
   context: unknown;
-  /** Form receiving reports while a departure resolver is running. */
-  resolvingState: State | undefined;
   /** Per lifetime ref, the source and extras last read and the stored value they were read from. Kind: de-duplication mark. */
   readonly sourcePairs: (readonly [stored: unknown, source: unknown, extras: Readonly<Record<string, unknown>> | undefined] | undefined)[];
   /** Per lifetime ref of a container at or below an array with an item template, the source assembled from its children (`readAssembledSource`), boxed so an absent source is held too. Kind: de-duplication mark. */

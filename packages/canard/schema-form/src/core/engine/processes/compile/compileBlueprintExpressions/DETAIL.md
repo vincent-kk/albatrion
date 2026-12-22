@@ -38,7 +38,7 @@ node 식은 그 노드, 조각과 fields 항목 식은 그 선언을 담은 호�
 
 ### expressions — 컴파일과 연결의 보존
 
-동일 선언의 중복 컴파일을 피하고 호스트·작성 위치·제어 키·상대 의존을 보존합니다. default·inactiveValue·inject를 문자열 식으로 컴파일하지 않으며, watch·식 경로의 독립 wildcard는 작성 위치를 가진 의존 오류입니다.
+동일 선언의 중복 컴파일을 피하고 호스트·작성 위치·제어 키·상대 의존을 보존합니다. default·inject를 문자열 식으로 컴파일하지 않으며, watch·식 경로의 독립 wildcard는 작성 위치를 가진 의존 오류입니다.
 
 ### expression-regexp-state — 정규식은 입력 메모가 아닙니다
 

@@ -10,7 +10,6 @@ import type {
   InteractionPair,
   OccurrenceRef,
   OperationInput,
-  OperationServices,
   Reading,
 } from '../../../structures/contract/types/calculator';
 import type {
@@ -74,7 +73,6 @@ export function createCalculator(
     refGen: [],
     idOf: [],
     nextRef: compiled.fields.length,
-    resolvingState: undefined,
   };
   return {
     get rootRef() {
@@ -89,11 +87,8 @@ export function createCalculator(
     get context() {
       return engineState.context;
     },
-    operate: (
-      operation: OperationInput,
-      operationServices: OperationServices,
-    ): OperationOutcome =>
-      operate(engineState, services, operation, operationServices),
+    operate: (operation: OperationInput): OperationOutcome =>
+      operate(engineState, services, operation),
     read: (ref: OccurrenceRef): Reading | undefined => engineState.readings[ref],
     readInactiveEntries: (ref: OccurrenceRef): readonly InactiveEntry[] =>
       engineState.inactive?.owners.get(ref)?.entries ?? EMPTY_ARRAY,

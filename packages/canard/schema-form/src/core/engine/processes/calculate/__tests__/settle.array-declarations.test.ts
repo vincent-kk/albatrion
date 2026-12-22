@@ -101,7 +101,7 @@ describe('array item declarations', () => {
     expect(root.find('/arr/1')?.value).toEqual({ x: 'B' });
   });
 
-  it('35C-08 WRITE-031 binds an exiting item policy to its own slot', () => {
+  it('35C-08 WRITE-031 keeps an exiting item source in its own slot', () => {
     const { root } = makeFieldNodeTree({
       type: 'object',
       properties: {
@@ -112,10 +112,7 @@ describe('array item declarations', () => {
             { type: 'object', properties: { x: { type: 'string' } } },
             {
               type: 'object',
-              controls: {
-                active: '#/showSecond',
-                unsetOnInactive: true,
-              },
+              controls: { active: '#/showSecond' },
               properties: { x: { type: 'string' } },
             },
           ],
@@ -128,37 +125,7 @@ describe('array item declarations', () => {
     expect(root.find('/arr')?.value).toEqual([{ x: 'A' }, {}]);
     root.find('/showSecond')?.setValue(true);
     expect(root.find('/arr/0/x')?.value).toBe('A');
-    expect(root.find('/arr/1/x')?.value).toBeUndefined();
-  });
-
-  it('35C-08 WRITE-031 keeps exit policy expression keys separate per item', () => {
-    const { root } = makeFieldNodeTree({
-      type: 'array',
-      items: {
-        type: 'object',
-        properties: {
-          show: { type: 'boolean' },
-          clear: { type: 'boolean' },
-          target: {
-            type: 'string',
-            controls: {
-              active: '../show',
-              unsetOnInactive: '../clear',
-            },
-          },
-        },
-      },
-    });
-    root.setValue([
-      { show: true, clear: true, target: 'A' },
-      { show: true, clear: false, target: 'B' },
-    ]);
-    root.find('/0/show')?.setValue(false);
-    root.find('/1/show')?.setValue(false);
-    root.find('/0/show')?.setValue(true);
-    root.find('/1/show')?.setValue(true);
-    expect(root.find('/0/target')?.value).toBeUndefined();
-    expect(root.find('/1/target')?.value).toBe('B');
+    expect(root.find('/arr/1/x')?.value).toBe('B');
   });
 
   it('18C-13 35C-08 invalidates absolute and relative readers of another item', () => {

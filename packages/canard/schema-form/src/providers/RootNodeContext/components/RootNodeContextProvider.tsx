@@ -113,54 +113,45 @@ export const RootNodeContextProvider = ({
     reporter.root = load.root;
     reporter.drainPendingLoad = () => flushRootLoad(load, true);
   }
-  const pending = useRef<
-    Optional<{
-      props: RootLoadProps;
-      option: Parameters<RootBinding['reset']>[0];
-    }>
-  >(undefined);
+  const pending = useRef<Optional<RootLoadProps>>(undefined);
   const [, update] = useVersion();
-  const reset = useHandle(
-    (option?: Parameters<RootBinding['reset']>[0], rebuild = false) => {
-      const committedProps = committed.current;
-      commitRootLoadSettings(
-        store.load,
-        store,
-        committedProps,
-        committedPolicy.current,
-      );
-      store.load = resetRootLoad(store.load, committedProps, option, rebuild);
-      store.unsubscribe();
-      store.unsubscribe = subscribeRootLoad(store.load, store);
-      if (store.load.root) scheduleLoadValidation(store.load, store);
-      binding.current.root = store.load.root;
-      attachedFilesMap.clear();
-      onReset();
-      pending.current = { props: committedProps, option };
-      update();
-      for (const listener of store.listeners) listener();
-      try {
-        if (
-          store.load.root &&
-          !store.load.root.globalErrors.length &&
-          store.lastReportedErrors?.length
-        )
-          reportRootLoadValidation(store.load, store);
-      } catch (error) {
-        throw store.load.error || error;
-      }
-      if (store.load.error) throw store.load.error;
-    },
-  );
+  const reset = useHandle((rebuild = false) => {
+    const committedProps = committed.current;
+    commitRootLoadSettings(
+      store.load,
+      store,
+      committedProps,
+      committedPolicy.current,
+    );
+    store.load = resetRootLoad(store.load, committedProps, rebuild);
+    store.unsubscribe();
+    store.unsubscribe = subscribeRootLoad(store.load, store);
+    if (store.load.root) scheduleLoadValidation(store.load, store);
+    binding.current.root = store.load.root;
+    attachedFilesMap.clear();
+    onReset();
+    pending.current = committedProps;
+    update();
+    for (const listener of store.listeners) listener();
+    try {
+      if (
+        store.load.root &&
+        !store.load.root.globalErrors.length &&
+        store.lastReportedErrors?.length
+      )
+        reportRootLoadValidation(store.load, store);
+    } catch (error) {
+      throw store.load.error || error;
+    }
+    if (store.load.error) throw store.load.error;
+  });
 
-  const rebuild = useHandle(
-    (option?: Parameters<RootBinding['rebuild']>[0]) => {
-      const schema = committed.current.jsonSchema;
-      if (schema !== null && typeof schema === 'object')
-        blueprintCacheDomain.invalidate(schema);
-      reset(option, true);
-    },
-  );
+  const rebuild = useHandle(() => {
+    const schema = committed.current.jsonSchema;
+    if (schema !== null && typeof schema === 'object')
+      blueprintCacheDomain.invalidate(schema);
+    reset(true);
+  });
 
   useLayoutEffect(() => {
     const previous = committed.current;
@@ -194,19 +185,18 @@ export const RootNodeContextProvider = ({
       validatorChanged
     )
       try {
-        reset(requested?.option);
+        reset();
       } catch (error) {
         reportFailureToHost(error);
       }
     else if (requested) {
-      const { props: requestedProps, option } = requested;
       if (
-        !isSameSchema(requestedProps.jsonSchema, current.jsonSchema) ||
-        !isSameSchema(requestedProps.defaultValue, current.defaultValue) ||
-        !isSameSchema(requestedProps.errors, current.errors)
+        !isSameSchema(requested.jsonSchema, current.jsonSchema) ||
+        !isSameSchema(requested.defaultValue, current.defaultValue) ||
+        !isSameSchema(requested.errors, current.errors)
       )
         try {
-          reset(option);
+          reset();
         } catch (error) {
           reportFailureToHost(error);
         }

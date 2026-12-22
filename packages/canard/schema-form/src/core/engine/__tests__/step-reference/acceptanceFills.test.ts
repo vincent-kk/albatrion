@@ -503,7 +503,7 @@ it('distinguishes a narrowing live child from a newly appearing child with the s
   expect(opened.state.memory.marks.has(child.instance)).toBe(true);
 });
 
-it('opens sibling scopes independently and leaves disabled fills unmaterialized', () => {
+it('opens sibling scopes independently and fills their missing members', () => {
   const field = {
     type: 'object',
     properties: {
@@ -536,23 +536,16 @@ it('opens sibling scopes independently and leaves disabled fills unmaterialized'
     left: { x: '0' },
     right: { y: '2' },
   });
-  for (const automatic of ['on', 'off'] as const) {
-    const opened = step(schema, initial.state, {
-      path: '',
-      value: { a: false, b: false },
-      merge: true,
-      automatic,
-    });
-    expect(opened.readings.get('/left/x')?.keptSource).toBe('0');
-    expect(opened.readings.get('/right/y')?.keptSource).toBe('2');
-    expect(opened.readings.get('/left')?.value).toEqual(
-      automatic === 'on' ? { x: 0, y: 8 } : { x: 0 },
-    );
-    expect(opened.readings.get('/right')?.value).toEqual(
-      automatic === 'on' ? { x: 7, y: 2 } : { y: 2 },
-    );
-    expect(opened.state.loadSnapshot).toEqual(initial.state.loadSnapshot);
-  }
+  const opened = step(schema, initial.state, {
+    path: '',
+    value: { a: false, b: false },
+    merge: true,
+  });
+  expect(opened.readings.get('/left/x')?.keptSource).toBe('0');
+  expect(opened.readings.get('/right/y')?.keptSource).toBe('2');
+  expect(opened.readings.get('/left')?.value).toEqual({ x: 0, y: 8 });
+  expect(opened.readings.get('/right')?.value).toEqual({ x: 7, y: 2 });
+  expect(opened.state.loadSnapshot).toEqual(initial.state.loadSnapshot);
 });
 
 it('protects zero on entry and distinguishes accepted null from a rejected null host', () => {

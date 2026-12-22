@@ -60,9 +60,8 @@ export interface SchemaSite {
 }
 
 /**
- * What a product-wrapped callback receives; the wrapper builds the public context from it. `self` and
- * `parent` are the facts of the boundary the model names for that callback: the current one for
- * handlers, the previous commit for exit resolvers.
+ * What a product-wrapped handler receives; the wrapper builds the public context from it. `self` and
+ * `parent` are the facts of the current boundary.
  */
 export interface CallbackSite {
   /** Data address of the field. */
@@ -73,7 +72,7 @@ export interface CallbackSite {
   readonly self: SchemaSite;
   /** Schema facts of the parent; undefined at the root. */
   readonly parent?: SchemaSite;
-  /** Frozen input for the product's handler context (MODEL 268); absent for exit resolvers. */
+  /** Frozen input for the product's handler context. */
   readonly injectionView?: {
     /** Parent's published reading in the layer's solution, null at the root. */
     readonly parentValue: unknown;
@@ -284,32 +283,6 @@ export type ArrayVerb =
       readonly kind: 'clear';
     };
 
-/** One registered exit resolver. */
-export interface ResolverInput {
-  /** The lifetime it serves. */
-  readonly ref: OccurrenceRef;
-  /**
-   * Compute the exit value.
-   * @param output - A copy of the field's output at the previous commit
-   * @param site - The schema facts of the departing field and its parent
-   * @returns The exit value
-   */
-  resolve(output: unknown, site: CallbackSite): unknown;
-}
-
-/** Per-call services. */
-export interface OperationServices {
-  /**
-   * Whether automatic writes (formulas, defaults, injections) are held off for this operation, of any kind: the call's
-   * own override, else the form option.
-   */
-  readonly disableAutomaticWrites: boolean;
-  /** Form option. */
-  readonly unsetOnInactive: boolean;
-  /** Registered exit resolvers, in registration order per lifetime. */
-  readonly resolvers: readonly ResolverInput[];
-}
-
 /** The stored interaction pair of one lifetime. */
 export interface InteractionPair {
   /** The field was edited. */
@@ -323,10 +296,9 @@ export interface Calculator {
   /**
    * Run one operation to its boundary. Synchronous; throws only on an internal error.
    * @param input - The request
-   * @param services - Per-call services
    * @returns Everything the operation published
    */
-  operate(input: OperationInput, services: OperationServices): OperationOutcome;
+  operate(input: OperationInput): OperationOutcome;
   /**
    * Read the reading at the last boundary.
    * @param ref - A lifetime

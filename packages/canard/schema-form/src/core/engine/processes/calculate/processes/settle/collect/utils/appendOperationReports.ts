@@ -25,7 +25,7 @@ type Failure = Extract<Report, { kind: 'failure' }>;
  * @param engineState - The engine after choosing and installing the checkpoint.
  * @param state - The settled state and its pending report sources, when any.
  * @param previousOperation - The operation number on entry, undefined when mounting.
- * @returns Surviving reports, with caller and departure reports first, or undefined when none survived.
+ * @returns Surviving reports, with caller reports first, or undefined when none survived.
  */
 export function appendOperationReports(engineState: EngineState, state: State, previousOperation?: number): Report[] | undefined {
   const sources = state.reportSources;

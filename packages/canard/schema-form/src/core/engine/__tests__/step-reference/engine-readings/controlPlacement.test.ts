@@ -1,7 +1,6 @@
 import { expect, it } from 'vitest';
 
 import { settleFieldNodeMount as loadFieldNodeAtMount } from '../../../processes/calculate';
-import { WriteOption } from '../../../foundations/types/value';
 import { createTestTree } from '../../fixtures/createTestTree';
 import { defaultPlacements } from '../defaultPlacements';
 import {
@@ -17,7 +16,7 @@ it.each([
   'chooses between %s and %s defaults by declaration order',
   (first, second, value) => {
     const { root } = createTestTree(defaultPlacements(first, second));
-    loadFieldNodeAtMount(root, {}, WriteOption.Overwrite);
+    loadFieldNodeAtMount(root, {});
     expect(root.__outputValue__).toEqual({ value });
   },
 );
@@ -37,7 +36,7 @@ it.each([
 
 it('allows injections on field schemas declared inside a fragment', () => {
   const { root } = createTestTree(fieldInjectionPair);
-  loadFieldNodeAtMount(root, { source: 'input' }, WriteOption.Overwrite);
+  loadFieldNodeAtMount(root, { source: 'input' });
   expect(root.__outputValue__).toEqual({
     source: 'input',
     target: 'fragment property',

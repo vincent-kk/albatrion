@@ -103,26 +103,21 @@ describe('round7 derive port', () => {
     expect(root.diagnostics.status).toBe('stable');
   });
   it('r7-port.mjs:463 ERROR-070 XA4 settles bounded source feedback', () => {
+    let isArmed = false;
     const { root } = makeFieldNodeTree({
       type: 'object',
       properties: {
         n: {
           type: 'number',
           controls: {
-            inject: (value: unknown) => ({
-              '../n': Math.min(30, Number(value) + 1),
-            }),
+            inject: (value: unknown) =>
+              isArmed ? { '../n': Math.min(30, Number(value) + 1) } : {},
           },
         },
       },
     });
-    (
-      Reflect.get(root, 'runtime') as { disableAutomaticWrites: boolean }
-    ).disableAutomaticWrites = true;
     root.setValue({ n: 0 });
-    (
-      Reflect.get(root, 'runtime') as { disableAutomaticWrites: boolean }
-    ).disableAutomaticWrites = false;
+    isArmed = true;
     root.find('/n')?.setValue(0);
     expect(root.outputValue).toEqual({ n: 0 });
     expect(() => root.find('/n')?.setValue(1)).not.toThrow();

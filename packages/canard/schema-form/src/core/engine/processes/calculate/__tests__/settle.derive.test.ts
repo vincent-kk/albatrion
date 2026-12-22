@@ -22,7 +22,7 @@ describe('settle derivation', () => {
         target: { type: 'string', controls: { derived: '../source' } },
       },
     });
-    loadFieldNodeAtMount(root, { source: 'A' }, WriteOption.Overwrite);
+    loadFieldNodeAtMount(root, { source: 'A' });
     expect(root.__childrenByName__?.target?.source).toBe('A');
   });
 
@@ -34,7 +34,7 @@ describe('settle derivation', () => {
         target: { type: 'string', controls: { derived: '../source' } },
       },
     });
-    loadFieldNodeAtMount(root, { source: 'A' }, WriteOption.Overwrite);
+    loadFieldNodeAtMount(root, { source: 'A' });
     writeFieldNode(
       root.__childrenByName__!.target,
       'manual',
@@ -65,39 +65,9 @@ describe('settle derivation', () => {
         target: { type: 'number', controls: { derived: '../source + 1' } },
       },
     });
-    loadFieldNodeAtMount(root, { source: 1 }, WriteOption.Overwrite);
+    loadFieldNodeAtMount(root, { source: 1 });
     expect(root.__childrenByName__?.target?.source).toBe(2);
     expect(root.runtime.diagnostics.status).toBe('stable');
-  });
-
-  it('WRITE-015 suppress derive consumes the load edge without an automatic write', () => {
-    const { root } = createTestTree({
-      type: 'object',
-      properties: {
-        source: { type: 'string' },
-        target: { type: 'string', controls: { derived: '../source' } },
-      },
-    });
-    loadFieldNodeAtMount(
-      root,
-      { source: 'A', target: 'manual' },
-      WriteOption.DisableAutomaticWrites,
-    );
-    expect(root.__childrenByName__?.target?.source).toBe('manual');
-    writeFieldNode(
-      root,
-      { source: 'A', target: 'manual' },
-      FieldNodeWriteKind.CallerReplace,
-      WriteOption.Overwrite,
-    );
-    expect(root.__childrenByName__?.target?.source).toBe('manual');
-    writeFieldNode(
-      root.__childrenByName__!['source'],
-      'B',
-      FieldNodeWriteKind.Input,
-      WriteOption.Overwrite,
-    );
-    expect(root.__childrenByName__?.target?.source).toBe('B');
   });
 
   it('SETTLE-006 resetInteraction clears flags on a false to true edge', () => {
@@ -111,7 +81,6 @@ describe('settle derivation', () => {
     loadFieldNodeAtMount(
       root,
       { clear: false, target: 'X' },
-      WriteOption.Overwrite,
     );
     const target = root.__childrenByName__!.target;
     setTestInteractionState(target, {
@@ -134,24 +103,20 @@ describe('settle derivation', () => {
     expect(target.source).toBe('X');
   });
 
-  it('28C-04 suppressed resetInteraction still clears flags on a load', () => {
+  it('28C-04 resetInteraction clears flags on a load', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
         clear: { type: 'boolean' },
         target: {
           type: 'string',
-          controls: {
-            derived: '../clear ? "derived" : undefined',
-            resetInteraction: '../clear',
-          },
+          controls: { resetInteraction: '../clear' },
         },
       },
     });
     loadFieldNodeAtMount(
       root,
       { clear: false, target: 'before' },
-      WriteOption.Overwrite,
     );
     const target = root.__childrenByName__!.target;
     setTestInteractionState(target, {
@@ -162,7 +127,7 @@ describe('settle derivation', () => {
       root,
       { clear: true, target: 'manual' },
       FieldNodeWriteKind.Load,
-      WriteOption.DisableAutomaticWrites,
+      WriteOption.Overwrite,
     );
     expect(root.__childrenByName__?.target?.source).toBe('manual');
     expect(
@@ -182,7 +147,7 @@ describe('settle derivation', () => {
       },
     });
     expect(() =>
-      loadFieldNodeAtMount(root, { left: 0, right: 0 }, WriteOption.Overwrite),
+      loadFieldNodeAtMount(root, { left: 0, right: 0 }),
     ).not.toThrow();
     expect(root.__outputValue__).toEqual({ left: 0, right: 0 });
     expect(root.runtime.diagnostics.status).toBe('stable');
@@ -199,7 +164,7 @@ describe('settle derivation', () => {
         target: { type: 'string' },
       },
     });
-    loadFieldNodeAtMount(root, { source: 'A' }, WriteOption.Overwrite);
+    loadFieldNodeAtMount(root, { source: 'A' });
     expect(root.__childrenByName__?.target?.source).toBe('A');
   });
 
@@ -218,7 +183,7 @@ describe('settle derivation', () => {
         },
       ],
     });
-    loadFieldNodeAtMount(root, { source: 'A' }, WriteOption.Overwrite);
+    loadFieldNodeAtMount(root, { source: 'A' });
     expect(root.__childrenByName__?.target?.source).toBe('A');
   });
 });

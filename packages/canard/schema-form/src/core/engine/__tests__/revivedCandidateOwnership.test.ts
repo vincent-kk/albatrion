@@ -5,7 +5,7 @@ import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSO
 import { ValidationMode } from '../foundations/types/state';
 import { WriteOption } from '../foundations/types/value';
 
-it('clears a revived field according to its last committed departure policy', () => {
+it('keeps the text source of a revived field that changes its candidate and leaves', () => {
   const root = nodeFromJSONSchema({
     jsonSchema: {
       type: 'object',
@@ -31,7 +31,7 @@ it('clears a revived field according to its last committed departure policy', ()
             {
               controls: { active: '/kind === "text"' },
               properties: {
-                y: { type: 'string', controls: { unsetOnInactive: true } },
+                y: { type: 'string' },
               },
             },
             {
@@ -70,5 +70,5 @@ it('clears a revived field according to its last committed departure policy', ()
   root.setValue({ on: true, kind: 'text' }, WriteOption.Merge);
   const reopened = root.find('/o/y');
   expect(reopened).not.toBeNull();
-  expect(reopened?.value).toBeUndefined();
+  expect(reopened?.value).toBe('named');
 });

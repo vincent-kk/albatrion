@@ -3,7 +3,6 @@ import { afterEach, describe, it, vi } from 'vitest';
 import { createDispatchTree } from '../../../__tests__/fixtures/createDispatchTree';
 import type { DispatchTestNode } from '../../../__tests__/fixtures/createDispatchTree';
 import type { BlueprintSchema } from '../../../structures/blueprint';
-import { WriteOption } from '../../../foundations/types/value';
 import {
   dispatchClear,
   dispatchMount,
@@ -35,7 +34,7 @@ const replayClearHistory = (
 ): void => {
   const history = () => {
     const { root } = createDispatchTree(schema);
-    dispatchMount(root, input, WriteOption.Overwrite, {
+    dispatchMount(root, input, {
       deferValidation: true,
     });
     return steps.map((step) => step(root));

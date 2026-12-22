@@ -34,8 +34,6 @@ interface Input {
   allocate: () => number;
   /** Reaction counts held for the entire settlement. */
   counts: BudgetLedger;
-  /** Whether this operation materializes automatic writes. */
-  automatic: 'on' | 'off';
   /** Terminal input anchors held through every pass of the operation. */
   openings?: Map<number, OpeningSource>;
 }
@@ -57,7 +55,6 @@ export function solveInputLayout(work: SettlementWork, input: Input): Solved {
     shadowed,
     memory,
     counts,
-    automatic,
     positions,
     openings,
   } = input;
@@ -123,7 +120,6 @@ export function solveInputLayout(work: SettlementWork, input: Input): Solved {
     memory,
     allocate,
     work.lineage,
-    automatic,
   );
   pruneCapacity(work.fields);
   work.fields = listFields(template, sources);

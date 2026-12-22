@@ -88,7 +88,7 @@ describe('child selection switches publish the selected branch, checked against 
         schema,
         () => {
           const { root } = createTestTree(schema, createTestValidator());
-          settleFieldNodeMount(root, undefined, WriteOption.Overwrite);
+          settleFieldNodeMount(root, undefined);
           for (const tag of ['tag_2', 'tag_0', 'tag_2'])
             writeSettlementFixture(
               root.__childrenByName__!.kind,
@@ -120,7 +120,7 @@ describe('child selection switches publish the selected branch, checked against 
       ],
     });
     root.runtime.context = { gate: () => true };
-    settleFieldNodeMount(root, { a: 'A', b: 'B' }, WriteOption.Overwrite);
+    settleFieldNodeMount(root, { a: 'A', b: 'B' });
     expect(root.__outputValue__).toEqual({ a: 'A', b: 'B', payload: 'P' });
     writeSettlementFixture(
       root.__childrenByName__!.a,
@@ -239,7 +239,7 @@ describe('child selection switches publish the selected branch, checked against 
     };
     runOnStepReference(schema, () => {
       const { root } = createDispatchTree(schema);
-      dispatchMount(root, undefined, undefined, { deferValidation: true });
+      dispatchMount(root, undefined, { deferValidation: true });
       const type = root.__childrenByName__!.type;
       for (const value of ['b', 'a', 'b', 'a', 'b', 'a']) {
         dispatchSetValue(type, value);
@@ -262,7 +262,7 @@ describe('child selection switches publish the selected branch, checked against 
             ? { hasConsumer: () => true, report: () => {} }
             : undefined,
         );
-        dispatchMount(root, undefined, undefined, { deferValidation: true });
+        dispatchMount(root, undefined, { deferValidation: true });
         const kind = root.__childrenByName__!.kind;
         for (const index of [4, 0, 4, 0, 4, 0]) {
           dispatchSetValue(kind, `kind_${index}`);
@@ -306,7 +306,6 @@ describe('child selection switches publish the selected branch, checked against 
         settleFieldNodeMount(
           root,
           { mode: 'y', p: { child: 'P' }, later: true },
-          WriteOption.Overwrite,
         );
         writeSettlementFixture(
           root.__childrenByName__!.mode,
@@ -328,7 +327,7 @@ describe('child selection switches publish the selected branch, checked against 
     }));
     runOnStepReference(schema, () => {
       const { root } = createTestTree(schema);
-      settleFieldNodeMount(root, {}, WriteOption.Overwrite);
+      settleFieldNodeMount(root, {});
       for (const value of ['b', 'a'])
         writeSettlementFixture(
           root.__childrenByName__!.type,
@@ -347,7 +346,7 @@ describe('child selection switches publish the selected branch, checked against 
     }));
     runOnStepReference(schema, () => {
       const { root } = createTestTree(schema);
-      settleFieldNodeMount(root, {}, WriteOption.Overwrite);
+      settleFieldNodeMount(root, {});
       writeSettlementFixture(
         root.__childrenByName__!.type,
         'b',
@@ -412,16 +411,13 @@ describe('child selection switches publish the selected branch, checked against 
         shared: {
           type: ['number', 'string'],
           default: 'refilled',
-          controls: {
-            active: '../a !== 1 || ../c === 2',
-            unsetOnInactive: true,
-          },
+          controls: { active: '../a !== 1 || ../c === 2' },
         },
       },
     };
     runOnStepReference(schema, () => {
       const { root } = createTestTree(schema);
-      settleFieldNodeMount(root, { shared: 17 }, WriteOption.Overwrite);
+      settleFieldNodeMount(root, { shared: 17 });
       const original = root.__childrenByName__!.shared;
       writeSettlementFixture(
         root.__childrenByName__!.t,

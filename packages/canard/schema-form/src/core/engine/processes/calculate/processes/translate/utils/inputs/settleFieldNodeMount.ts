@@ -7,15 +7,13 @@ import type { FieldNodeRecord } from '../../../../../../structures/record';
 import { FieldNodeWriteKind } from '../../../../../../foundations/types/value';
 import { readEngineBinding } from '../state/readEngineBinding';
 import { runEngineOperation } from '../state/runEngineOperation';
-import { isAutomaticOff } from './isAutomaticOff';
 
 /**
- * Load a prepared root with the mount's automatic-write option.
+ * Load a prepared root with the mount's data.
  * @param root - The root record.
  * @param value - The load data.
- * @param option - The call's write option bits.
  */
-export function settleFieldNodeMount<Self extends FieldNodeRecord<Self>>(root: Self, value: unknown, option: unknown): void {
+export function settleFieldNodeMount<Self extends FieldNodeRecord<Self>>(root: Self, value: unknown): void {
   const state = readEngineBinding(root);
-  runEngineOperation(state, root, { kind: OPERATION_KIND_LOAD, scope: LOAD_SCOPE_MOUNT, value }, FieldNodeWriteKind.Load, isAutomaticOff(option, root));
+  runEngineOperation(state, root, { kind: OPERATION_KIND_LOAD, scope: LOAD_SCOPE_MOUNT, value }, FieldNodeWriteKind.Load);
 }

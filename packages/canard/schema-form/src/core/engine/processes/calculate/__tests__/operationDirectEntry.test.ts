@@ -24,7 +24,7 @@ it('delivers a direct load failure after publishing the committed readings', () 
   const reference = step(schema, undefined, { kind: 'load', value: initial });
   const { root } = createTestTree(schema);
   expect(() =>
-    settleFieldNodeMount(root, initial, WriteOption.Overwrite),
+    settleFieldNodeMount(root, initial),
   ).toThrow(
     expect.objectContaining({ code: FormErrorCode.InjectTargetMissing }),
   );
@@ -40,7 +40,7 @@ it('publishes the refused reaction phase with the direct caller checkpoint', () 
   const previous = step(schema, undefined, { kind: 'load', value: undefined });
   const reference = step(schema, previous.state, { path: '', value: 0 });
   const { root } = createTestTree(schema);
-  settleFieldNodeMount(root, undefined, WriteOption.Overwrite);
+  settleFieldNodeMount(root, undefined);
   expect(() =>
     settleFieldNodeValue(
       root,

@@ -44,33 +44,6 @@ it('reports a preceding handler before a later formula failure', () => {
   ]);
 });
 
-it('reports a preceding departure before a later formula failure', () => {
-  const schema = {
-    type: 'object',
-    properties: {
-      on: { type: 'boolean' },
-      a: {
-        type: 'string',
-        controls: { active: '../on', inactiveValue: () => fail('a') },
-      },
-      b: {
-        type: 'number',
-        controls: { derived: '../on === false ? @.fail("b") : 1' },
-      },
-    },
-  };
-  const loaded = step(schema, undefined, {
-    kind: 'load',
-    value: { on: true, a: 'x' },
-    context: { fail },
-  });
-  const result = step(schema, loaded.state, { path: '/on', value: false });
-  expect(result.failures?.map(({ kind, path }) => [kind, path])).toEqual([
-    ['inactive', '/a'],
-    ['derived', '/b'],
-  ]);
-});
-
 it('reports array occurrences in numeric order', () => {
   const schema = {
     type: 'array',
@@ -165,45 +138,6 @@ it('keeps the first failure order for lifetimes with equal report keys', () => {
   const latest = { ...first, cause: new Error('formula failed again') };
   tracker.recordFailure(latest);
   expect(tracker.reports().failures).toEqual([latest, { ...first, instance: 2 }]);
-});
-
-it('orders failing departure clauses by typed schema path', () => {
-  const schema = {
-    type: 'object',
-    properties: {
-      on: { type: 'boolean' },
-      a: {
-        type: 'string',
-        controls: { active: '../on', inactiveValue: () => fail('authored') },
-      },
-    },
-  };
-  const loaded = step(schema, undefined, {
-    kind: 'load',
-    value: { on: true, a: 'x' },
-  });
-  const instance = loaded.readings.get('/a')?.instance;
-  if (instance === undefined) throw new Error('Missing departure instance');
-  const result = step(
-    schema,
-    loaded.state,
-    { path: '/on', value: false },
-    {
-      inactiveResolvers: new Map([
-        [instance, Array.from({ length: 11 }, () => () => fail('registered'))],
-      ]),
-    },
-  );
-  expect(result.failures?.map(({ schemaPath }) => schemaPath)).toEqual([
-    '#/properties/a/controls/inactiveValue',
-    ...Array.from(
-      { length: 11 },
-      (_, index) => `#/properties/a/onInactive/${index}`,
-    ),
-  ]);
-  expect(result.failures?.[0]?.declaration).toBe(
-    result.failures?.[1]?.declaration,
-  );
 });
 
 it('keeps each batch member’s diagnostics together and ends a failed member with its budget error', () => {

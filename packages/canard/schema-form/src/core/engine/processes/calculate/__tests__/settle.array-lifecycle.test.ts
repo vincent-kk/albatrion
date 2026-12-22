@@ -115,8 +115,8 @@ describe('array settlement lifecycle', () => {
           {},
         ],
       },
-      WriteOption.DisableAutomaticWrites,
     );
+    root.find('/items/1/visible')?.setValue(undefined);
     root.find('/items/0/show')?.setValue(false);
     expect(root.find('/items/0/hidden')).toBeNull();
     root.find('/showHost')?.setValue(false);
@@ -168,10 +168,7 @@ describe('array settlement lifecycle', () => {
       },
     });
     const items = [[{}, {}], [{ a: 'y' }]];
-    root.setValue(
-      { showHost: true, items },
-      WriteOption.DisableAutomaticWrites,
-    );
+    root.setValue({ showHost: true, items });
     expect(root.find('/items')?.value).toEqual(items);
     root.find('/showHost')?.setValue(false);
     expect(root.inactiveValues).toEqual([

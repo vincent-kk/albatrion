@@ -30,16 +30,15 @@ import { pushCallerTouches } from '../../utils/touches/pushCallerTouches';
  * @param state - The core state.
  * @param input - A write or an update.
  * @param target - The live target occurrence.
- * @param manual - Whether automatic writes are held off.
  * @param touches - The operation's touches; gains the caller's touches.
  * @returns The emission of an input-origin write or update, else undefined.
  */
-export function writeTarget(engineState: EngineState, state: State, input: Extract<OperationInput, { kind: 'write' | 'update' }>, target: number, manual: boolean,
+export function writeTarget(engineState: EngineState, state: State, input: Extract<OperationInput, { kind: 'write' | 'update' }>, target: number,
   touches: Touch[]): OperationScope['emission'] {
   const value = input.kind === OPERATION_KIND_UPDATE ? input.update(state.published[target]) : input.value;
   let written = value;
-  if (input.mode === WRITE_MODE_MERGE) written = merge(state, target, value, manual);
-  else write(state, target, value, manual);
+  if (input.mode === WRITE_MODE_MERGE) written = merge(state, target, value);
+  else write(state, target, value);
   const segments = readSegments(engineState, state, target);
   if (state.refusedInput) (state.inputReports ??= []).push({ kind: OPERATION_REPORT_VALUE_REFUSED, path: formatPath(segments) });
   else pushCallerTouches(touches, segments, written, input.mode === WRITE_MODE_MERGE);

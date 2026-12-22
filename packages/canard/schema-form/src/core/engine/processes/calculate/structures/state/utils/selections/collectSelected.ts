@@ -11,16 +11,15 @@ import { matchesGate } from './matchesGate';
  * @param state - The current Solve, with the selector's gates settled.
  * @param id - The mounted selector occurrence.
  * @param plan - The address's ordered bound contributions.
- * @param readGate - The decision at an occurrence when reading an empty member at departure.
  * @returns The selected coordinates and the contributions at them.
  */
-export function collectSelected(state: State, id: number, plan: SelectionPlan, readGate?: (id: number) => unknown): [string, SelectionContribution[]] {
+export function collectSelected(state: State, id: number, plan: SelectionPlan): [string, SelectionContribution[]] {
   const instance = state.instanceMap[id];
   const indices: number[] = [];
   const chosen: SelectionContribution[] = [];
   for (let contributionIndex = 0; contributionIndex < plan.contributions.length; contributionIndex++) {
     const contribution = plan.contributions[contributionIndex];
-    if (contribution.gates.every((gate) => matchesGate(state, instance, gate, readGate))) {
+    if (contribution.gates.every((gate) => matchesGate(state, instance, gate))) {
       chosen.push(contribution);
       indices.push(contributionIndex);
     }

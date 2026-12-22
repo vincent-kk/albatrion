@@ -23,7 +23,7 @@ it('builds a gated item conjunction and reports a conflict only when selected', 
   const { root } = createTestTree(schema);
   const value = { enabled: false, list: ['7'] };
   const loaded = step(schema, undefined, { kind: 'load', value });
-  settleFieldNodeMount(root, value, WriteOption.Overwrite);
+  settleFieldNodeMount(root, value);
   expect(root.__outputValue__).toEqual(loaded.readings.get('')?.output);
   expect(root.runtime.diagnostics.status).toBe('stable');
 

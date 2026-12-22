@@ -1,9 +1,6 @@
 import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
 import { CONTROL_KEY } from '@/schema-form/core/engine/foundations/constants/controlKey';
 import {
-  INACTIVE_VALUE_PROPERTY,
-} from '@/schema-form/core/engine/processes/calculate/structures/graph/constants/admission';
-import {
   FAILURE_SUBJECT_GATE,
 } from '@/schema-form/core/engine/processes/calculate/structures/state/constants/reportSource';
 
@@ -19,7 +16,7 @@ import { readDirectGate } from './readDirectGate';
 import { resolveRead } from './resolveRead';
 
 /**
- * Bind a field's own decision to its resolved reads and keep its literal departure settings with the declaration.
+ * Bind a field's own decision to its resolved reads.
  * @param unit - The field's graph and read resolution scope.
  * @param draft - The field's sole declaration and shape.
  * @param id - The field occurrence.
@@ -34,17 +31,6 @@ export function bindDirectGate(
 ): string | undefined {
   const { graph } = unit;
   const contribution = draft.selections[0];
-  const replacement = contribution.inactiveValue;
-  if (
-    replacement &&
-    INACTIVE_VALUE_PROPERTY in replacement &&
-    replacement.value !== undefined
-  ) {
-    graph.hasInactiveValue[id] = true;
-    graph.inactiveValue[id] = replacement.value;
-  }
-  if (typeof contribution.unsetOnInactive === 'boolean')
-    graph.unset[id] = contribution.unsetOnInactive;
   const definition = readDirectGate(contribution);
   if (!definition || !(CONDITION_EXPRESSION_KEY in definition.condition)) return undefined;
   const expression = definition.condition.expression;

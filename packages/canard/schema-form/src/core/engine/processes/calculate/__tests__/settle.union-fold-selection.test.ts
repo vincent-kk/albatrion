@@ -17,7 +17,6 @@ describe('same-name union fold selection', () => {
       settleFieldNodeMount(
         root,
         { left: false, right: true, shared: true },
-        WriteOption.Overwrite,
       ),
     ).not.toThrow();
     const variants = blueprint.root.childEntries.filter(
@@ -43,7 +42,6 @@ describe('same-name union fold selection', () => {
       settleFieldNodeMount(
         root,
         { [from]: true, [to]: false, shared: value },
-        WriteOption.Overwrite,
       );
       const original = root.__childrenByName__!.shared;
       expect(() =>
@@ -82,7 +80,6 @@ describe('same-name union fold selection', () => {
     settleFieldNodeMount(
       root,
       { left: false, right: true, shared: true },
-      WriteOption.Overwrite,
     );
     const later = root.__childrenByName__!.shared;
     let conflict: unknown;

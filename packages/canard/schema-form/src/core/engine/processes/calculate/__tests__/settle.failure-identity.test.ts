@@ -5,7 +5,6 @@ import { isArray } from '@winglet/common-utils/filter';
 import type {
   BlueprintSchema,
 } from '@/schema-form/core/engine/structures/blueprint';
-import { WriteOption } from '@/schema-form/core/engine/foundations/types/value';
 import { SchemaFormError } from '@/schema-form/errors';
 
 import { createTestTree } from '../../../__tests__/fixtures/createTestTree';
@@ -45,7 +44,7 @@ describe('ERROR-004 58C-01 ERROR-017 ERROR-195 59C-01 shared-rule failure occurr
       const { root } = createTestTree(schema);
       let caught: unknown;
       try {
-        loadFieldNodeAtMount(root, { a: '1', b: '2' }, WriteOption.Overwrite);
+        loadFieldNodeAtMount(root, { a: '1', b: '2' });
       } catch (error) {
         caught = error;
       }

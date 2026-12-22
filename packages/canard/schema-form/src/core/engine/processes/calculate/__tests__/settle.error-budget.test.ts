@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 
-import { WriteOption } from '@/schema-form/core/engine/foundations/types/value';
 import { SchemaFormError } from '@/schema-form/errors';
 
 import { createTestTree } from '../../../__tests__/fixtures/createTestTree';
@@ -24,7 +23,7 @@ describe('expression failures on load', () => {
     });
     let caught: unknown;
     try {
-      loadFieldNodeAtMount(root, { left: 0, right: 0 }, WriteOption.Overwrite);
+      loadFieldNodeAtMount(root, { left: 0, right: 0 });
     } catch (error) {
       caught = error;
     }

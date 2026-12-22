@@ -77,25 +77,6 @@ const injectEdgeScenario = {
   ],
 } satisfies FormScenario;
 
-/** A suppressed form load keeps its caller data and consumes that load edge. */
-const suppressedLoadScenario = {
-  name: 'derive.disable-automatic-writes-load',
-  schema: { type: 'object', properties: {
-    source: { type: 'string' },
-    target: { type: 'string', controls: { derived: '../source' } },
-  } },
-  initialValue: { source: 'A', target: 'loaded' },
-  steps: [
-    { action: 'setValue', path: '/target', value: 'manual',
-      expect: { values: { '/target': 'manual' } } },
-    { action: 'reset', automaticWrites: 'disabled',
-      expect: { outputValue: { source: 'A', target: 'loaded' } } },
-    { action: 'setValue', path: '/source', value: 'B',
-      expect: { outputValue: { source: 'B', target: 'B' } } },
-  ],
-} satisfies FormScenario;
-
 export const edgeScenarios: readonly FormScenario[] = [
   derivedEdgeScenario, conditionalClearScenario, sameTargetScenario, injectEdgeScenario,
-  suppressedLoadScenario,
 ];

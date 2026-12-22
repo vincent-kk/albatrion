@@ -192,9 +192,7 @@ it('discards a different-type kept source on admission with or without an inacti
     allOf: [
       {
         controls: { active: './a' },
-        properties: {
-          v: { ...stringField, controls: { unsetOnInactive: false } },
-        },
+        properties: { v: stringField },
       },
       {
         controls: { active: './b' },
@@ -386,25 +384,4 @@ it('supplies caller input to a replacement selected by a later reaction', () => 
   const run = compareHistory(form, { advance: false, kind: 'a', v: 'abc' });
   run.advance({ path: '', value: { advance: true, kind: 'a', v: 5 } });
   expect(run.root.outputValue).toEqual({ advance: true, kind: 'b', v: 5 });
-});
-
-it('bypasses departure resolvers when a different type replaces their instance', () => {
-  const calls: unknown[] = [];
-  const schema = alternatives(
-    {
-      ...stringField,
-      controls: {
-        inactiveValue: (value: unknown) => {
-          calls.push(value);
-          return 'overridden';
-        },
-      },
-    },
-    numberField,
-  );
-  const run = compareHistory(schema, { kind: 'a', v: 'abc' });
-  run.advance({ path: '/kind', value: 'b' });
-  expect(calls).toEqual([]);
-  run.advance({ path: '/kind', value: 'a' });
-  expect(run.root.find('/v')?.value).toBeUndefined();
 });

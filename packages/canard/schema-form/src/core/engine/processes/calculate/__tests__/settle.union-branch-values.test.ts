@@ -11,13 +11,11 @@ import { mountPublicTree } from './fixtures/mountPublicTree';
  * Select one of two authored definitions for the same data path.
  * @param left - Declaration selected by the left flag.
  * @param right - Declaration selected by the right flag.
- * @param clearOnExit - Whether the shared field discards its source when absent.
  * @returns A form whose active branch selects the public union type.
  */
 function unionBranchSchema(
   left: BlueprintSchema,
   right: BlueprintSchema,
-  clearOnExit = false,
 ): BlueprintSchema {
   return {
     type: 'object',
@@ -28,15 +26,6 @@ function unionBranchSchema(
       source: { type: 'string' },
       clear: { type: 'boolean' },
     },
-    ...(clearOnExit
-      ? {
-          controls: {
-            fields: [
-              { targets: ['shared'], controls: { unsetOnInactive: true } },
-            ],
-          },
-        }
-      : {}),
     allOf: [
       {
         controls: { active: './left' },
@@ -82,12 +71,11 @@ it('keeps the raw source while switching through a different union', () => {
   expect(tree.at('/shared').value).toBe(17);
 });
 
-it('clears a union value when its shared declaration leaves', () => {
+it('keeps a union value when its shared declaration leaves', () => {
   const tree = mountPublicTree(
     unionBranchSchema(
       { type: ['string', 'number'] },
       { type: ['string', 'boolean'] },
-      true,
     ),
     { left: true, right: false, clear: false, shared: 17 },
   );
@@ -100,6 +88,7 @@ it('clears a union value when its shared declaration leaves', () => {
     left: true,
     right: false,
     clear: true,
+    shared: 'true',
   });
 });
 

@@ -6,7 +6,7 @@ export const retainInactiveScenario = {
   schema: { type: 'object', properties: {
     enabled: { type: 'boolean' },
     secret: { type: 'string', controls: {
-      active: '../enabled', unsetOnInactive: false,
+      active: '../enabled',
     } },
   } },
   initialValue: { enabled: true, secret: 'held' },

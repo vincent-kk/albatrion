@@ -20,7 +20,7 @@ it('consumes hidden child sources while retaining accepted readings and extras',
           rejected: { type: 'number' },
           hidden: {
             type: 'number',
-            controls: { active: '/show', inactiveValue: 6 },
+            controls: { active: '/show' },
           },
           inner: terminal,
         },

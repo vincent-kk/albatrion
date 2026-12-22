@@ -156,12 +156,6 @@ export interface Graph extends GraphAdmission<Graph> {
   members: (string[] | null)[];
   /** Virtual groups declared by each object occurrence. */
   groups: number[][];
-  /** Own `unsetOnInactive` setting of each occurrence (undefined when not declared). */
-  unset: (boolean | undefined)[];
-  /** Own `inactiveValue` of each occurrence, meaningful where `hasInactiveValue` is true. */
-  inactiveValue: unknown[];
-  /** Whether each occurrence declares an `inactiveValue`. */
-  hasInactiveValue: boolean[];
   /** Accepted kinds of each value field as `K_*` bits, 0 for a branch container. */
   accept: number[];
   /** Node type (`NT_*`) of each field. */

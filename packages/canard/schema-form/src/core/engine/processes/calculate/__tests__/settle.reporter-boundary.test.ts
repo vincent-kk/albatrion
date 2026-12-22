@@ -1,7 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 
 import { ValidationMode } from '@/schema-form/core/engine/foundations/types/state';
-import { WriteOption } from '@/schema-form/core/engine/foundations/types/value';
 import { FormWarningCode } from '@/schema-form/errors';
 import type { FormErrorReporter } from '@/schema-form/errors';
 
@@ -41,13 +40,13 @@ it('ERROR-019 delivers missing-validator warnings after the mount commits', () =
     return { root, observed, report };
   };
   const settled = createReportedTree();
-  loadFieldNodeAtMount(settled.root, undefined, WriteOption.Overwrite);
+  loadFieldNodeAtMount(settled.root, undefined);
   expect(settled.root.__value__).toEqual({ value: 'ready' });
   expect(settled.root.runtime.commitNumber).toBe(1);
   expect(settled.report).not.toHaveBeenCalled();
   expect(settled.observed).toEqual([]);
   const { root, observed, report } = createReportedTree();
-  dispatchMount(root, undefined, WriteOption.Overwrite);
+  dispatchMount(root, undefined);
   expect(root.__value__).toEqual({ value: 'ready' });
   expect(root.runtime.commitNumber).toBe(1);
   expect(observed).toEqual([
@@ -66,7 +65,7 @@ it('ERROR-019 retains non-JSON whole-value warnings until the owning chain deliv
   });
   const warning = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
   const value = { callback: () => undefined };
-  loadFieldNodeAtMount(root, value, WriteOption.Overwrite);
+  loadFieldNodeAtMount(root, value);
   expect(warning).not.toHaveBeenCalled();
   expect(root.runtime.commitNumber).toBe(1);
   expect(
@@ -108,7 +107,7 @@ it.each([
     root.runtime.errorReporter = { hasConsumer: () => true, report };
     const value = new Date(0);
 
-    dispatchMount(root, { close: true, p: value }, WriteOption.Overwrite);
+    dispatchMount(root, { close: true, p: value });
 
     const field = root.__childrenByName__!.p;
     expect(field.behavior.strategy).toBe('terminal');

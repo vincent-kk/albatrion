@@ -53,7 +53,7 @@ export function runFixedInjectLayer(state: State, propagate: (state: State) => v
     return readAtPath(output, path);
   });
   const layer = state.layer++;
-  if (state.manual || !owners.length) return false;
+  if (!owners.length) return false;
   const firing: Firing[] = [];
   for (const owner of owners) {
     const path = paths.get(owner)!;

@@ -130,8 +130,6 @@ it.each(CASES)(
       validationMode: ValidationMode.None,
     });
     const oldItem = root.find('/o/list/0')!;
-    const resolver = vi.fn(() => 'resolved');
-    root.find('/o/y')!.onInactive(resolver);
     const budgetError = expect.objectContaining({
       code: FormErrorCode.BudgetExceeded,
     });
@@ -139,7 +137,6 @@ it.each(CASES)(
       budgetError,
     );
     expect(secondRevival).toHaveBeenCalledOnce();
-    expect(resolver).toHaveBeenCalledTimes(call === 'merge' ? 0 : 1);
     expect(root.value).toEqual({
       on: false,
       caller: 'kept',

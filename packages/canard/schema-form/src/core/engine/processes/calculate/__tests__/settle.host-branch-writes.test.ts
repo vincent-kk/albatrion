@@ -39,7 +39,7 @@ const hostSchema = (siblings: number, branches = 2): BlueprintSchema => ({
 const onHost = (schema: BlueprintSchema, then: (root: PlainNode) => void) =>
   runOnStepReference(schema, () => {
     const { root } = createTestTree(schema);
-    settleFieldNodeMount(root, {}, WriteOption.Overwrite);
+    settleFieldNodeMount(root, {});
     then(root);
   });
 

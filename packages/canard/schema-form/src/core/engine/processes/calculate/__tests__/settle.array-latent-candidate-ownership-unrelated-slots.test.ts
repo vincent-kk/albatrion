@@ -62,15 +62,12 @@ it.each([{ position: 3 }, { position: 4 }])(
   },
 );
 
-/** Build one gated field with a single kind and explicit source retention. */
+/** Build one gated field with a single kind. */
 function item(type: 'number' | 'string'): BlueprintSchema {
   return {
     type: 'object',
     properties: {
-      v: {
-        type,
-        controls: { active: '../../../show', unsetOnInactive: false },
-      },
+      v: { type, controls: { active: '../../../show' } },
     },
   };
 }

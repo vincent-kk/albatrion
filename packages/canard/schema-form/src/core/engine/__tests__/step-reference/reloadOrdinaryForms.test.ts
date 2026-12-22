@@ -144,10 +144,7 @@ it('refills a cleared explanatory field on reload', () => {
       otherText: {
         type: 'string',
         default: 'Please specify',
-        controls: {
-          active: '../reason === "other"',
-          unsetOnInactive: true,
-        },
+        controls: { active: '../reason === "other"' },
       },
     },
   };

@@ -5,8 +5,6 @@
 export interface Instrument {
   /** Commit-rule restores applied. */
   restores: number;
-  /** Commit-rule departures applied. */
-  departures: number;
   /** Container outputs changed during Solve. */
   producedChanges: number;
   /** Effective injection writes. */

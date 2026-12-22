@@ -40,7 +40,7 @@ NODE-016·045. 엔진은 자료를 담는 `structures`, 일을 하는 `processes
 
 errors는 그룹에 직접 지정한 외부 오류와 해당 노드에 배정된 판정만 읽습니다. 실제 constituent 오류를 그룹이나 다른 활성 칸으로 옮기지 않습니다. setExternalErrors·clearExternalErrors는 그룹 자체의 명령형 오류를 교체·삭제하고 globalErrors에 반영하며 constituent에 복제하지 않습니다. validate는 fields 저장 주소 범위의 판정을 갱신합니다. 비활성·부재 constituent issue도 globalErrors에 남아 유효성에 참여하지만 그룹·활성 형제 errors에 배정하지 않습니다.
 
-setState·state는 그룹 자신의 상호작용을, setSubtreeState·clearSubtreeState는 그룹과 현재 활성 constituent 하위 트리를 바꿉니다. 비활성 원본은 건드리지 않습니다. globalState·globalErrors는 폼 전체 목록이며 subscribe·revision·request는 그 노드의 배달·명령 의미를 유지합니다. onInactive는 해당 그룹 발생의 정상 keep gate exit에 등록되며 constituent의 resolver로 복제되지 않습니다. 배열 동사는 가상 그룹에 사용할 수 없어 종류 오류를 내며 실제 배열 constituent를 찾아 호출합니다. detached defaultValue·inactiveValues는 이탈 직전 투영을 보존하고 isDivergent는 일반 detached 계약처럼 false입니다. 쓰기·reset·상태·오류 명령은 기존 detached 계약을 따릅니다.
+setState·state는 그룹 자신의 상호작용을, setSubtreeState·clearSubtreeState는 그룹과 현재 활성 constituent 하위 트리를 바꿉니다. 비활성 원본은 건드리지 않습니다. globalState·globalErrors는 폼 전체 목록이며 subscribe·revision·request는 그 노드의 배달·명령 의미를 유지합니다. 배열 동사는 가상 그룹에 사용할 수 없어 종류 오류를 내며 실제 배열 constituent를 찾아 호출합니다. detached defaultValue·inactiveValues는 이탈 직전 투영을 보존하고 isDivergent는 일반 detached 계약처럼 false입니다. 쓰기·reset·상태·오류 명령은 기존 detached 계약을 따릅니다.
 
 #### 선언·반응형 규칙과 토폴로지
 
@@ -161,15 +161,15 @@ AuthoredSchema의 options는 알려진 옵션 형에 소비자 Options 제네릭
 
 경고는 구성원마다 발생 순서와 횟수를 읽고 바깥 배달의 순서도 확인합니다. 알려지지 않은 경고 종류는 비교를 실패시킵니다. 참조는 은퇴한 노드의 마지막 주소를 경고에 싣지 않으므로 이 경고는 코드로 비교하고, 주소는 `observedWarnings.test.ts`에서 별도로 확인합니다.
 
-차등 프로브의 구성원별 보고 순서 비교에서 `WRITE_IN_OBSERVER`, `WRITE_IN_INACTIVE_RESOLVER`, `NON_JSON_WHOLE_VALUE`는 계산 모델 밖의 공개 쓰기와 입력 경계 진단이므로 제외합니다.
+차등 프로브의 구성원별 보고 순서 비교에서 `WRITE_IN_OBSERVER`와 `NON_JSON_WHOLE_VALUE`는 계산 모델 밖의 공개 쓰기와 입력 경계 진단이므로 제외합니다.
 
 수용 타입은 최초 로드와 각 구성원 뒤 양쪽 해의 순서 있는 `types`를 읽으며, 첫 Solve 실패의 진단 읽기도 포함합니다. [BLUEPRINT-040](processes/compile/effectiveSchema/DETAIL.md)의 추론·선언 교차·충돌 시 첫 종류 기여의 수용 타입 유지 순서를 콜백 스키마 직렬화에서 다시 만들지 않습니다. 가상 그룹은 호스트 구성원의 튜플을 투영하므로 JSON 수용 타입이 적용되지 않으며, `strategySelection.operations.test.ts`의 가상 튜플 기록에서 그 값을 확인합니다.
 
 최초 로드와 각 구성원 뒤 값 구조의 own key와 배열 길이·인덱스 존재를 비교합니다. `undefined` 키와 배열 구멍은 각각 생략된 키와 명시적인 배열 원소와 구별합니다.
 
-정착 비교의 live-source 채널은 구성원 직후 [보유 원본](#value-acceptance--원본의-수용과-변환)을 게시된 `node.source` 그대로 관측합니다. 투영 선택이 없을 때 `omitEmpty`는 true, `omitTrailingEmpty`는 false로 읽습니다. 첫 Solve 실패 뒤에도 이탈·파생 설정과 콜백 스키마의 facet은 각자의 마지막 성공 기준에서 읽습니다. 프로브는 모든 기록에서 보유 원본을 비교하고, 양쪽에서 살아 있는 모든 주소의 원본을 비교합니다.
+정착 비교의 live-source 채널은 구성원 직후 [보유 원본](#value-acceptance--원본의-수용과-변환)을 게시된 `node.source` 그대로 관측합니다. 투영 선택이 없을 때 `omitEmpty`는 true, `omitTrailingEmpty`는 false로 읽습니다. 첫 Solve 실패 뒤에도 파생 설정과 콜백 스키마의 facet은 각자의 마지막 성공 기준에서 읽습니다. 프로브는 모든 기록에서 보유 원본을 비교하고, 양쪽에서 살아 있는 모든 주소의 원본을 비교합니다.
 
-콜백 스키마의 facet 비교는 `enum`·`required`·`allOf`의 키 존재와 순서를 비교합니다. `$ref`·`$defs`·`definitions`는 각 해석기의 리소스 해석 방식에 속하므로 `operationRecursiveReentry.test.ts`의 선택된 재귀 자손을 확인하고, `properties`·`items`·`prefixItems`·`additionalItems`는 `operationWholeArrayWrites.test.ts`의 활성 구조와 투영으로 관측합니다. `oneOf`·`anyOf`·`if`·`then`·`else`는 선택에 사용하는 선언이므로 `settle.mount-conditional-branches.test.ts`의 선택 결과를 비교합니다. `type`·`nullable`은 양쪽 해의 수용 타입을 직접 대조합니다. 엔진은 콜백 인코딩을 자기 해와 대조하며, 참조의 작성 힌트는 `operationMergedNullableTypes.test.ts`처럼 선언에 독립 `type`이 없을 때 남을 수 있어 facet 비교에서 제외합니다. `controls`·`options`·`default`는 콜백 스키마에 표현하는 방식이 달라 `operationMergedFieldSettings.test.ts`의 선택 설정과 기본값 표식으로 확인합니다. `settle.observed-settings.test.ts`는 이탈 설정·투영과 스키마의 메타데이터를 각각 확인합니다.
+콜백 스키마의 facet 비교는 `enum`·`required`·`allOf`의 키 존재와 순서를 비교합니다. `$ref`·`$defs`·`definitions`는 각 해석기의 리소스 해석 방식에 속하므로 `operationRecursiveReentry.test.ts`의 선택된 재귀 자손을 확인하고, `properties`·`items`·`prefixItems`·`additionalItems`는 `operationWholeArrayWrites.test.ts`의 활성 구조와 투영으로 관측합니다. `oneOf`·`anyOf`·`if`·`then`·`else`는 선택에 사용하는 선언이므로 `settle.mount-conditional-branches.test.ts`의 선택 결과를 비교합니다. `type`·`nullable`은 양쪽 해의 수용 타입을 직접 대조합니다. 엔진은 콜백 인코딩을 자기 해와 대조하며, 참조의 작성 힌트는 `operationMergedNullableTypes.test.ts`처럼 선언에 독립 `type`이 없을 때 남을 수 있어 facet 비교에서 제외합니다. `controls`·`options`·`default`는 콜백 스키마에 표현하는 방식이 달라 `operationMergedFieldSettings.test.ts`의 선택 설정과 기본값 표식으로 확인합니다. `settle.observed-settings.test.ts`는 투영과 스키마의 메타데이터를 각각 확인합니다.
 
 비활성 보유 원본은 각 구성원 직후 각자의 생존 소유자가 게시한 주소 전체를 비교합니다. 거부된 통째 값을 보유한 잎을 포함해 터미널 페이로드와 패킹된 배열은 주소 하나에서 읽고 그 자손은 중복에서 제외하며, 분기 객체는 보유하는 하위 주소에서 읽습니다. 활성 주소가 같은 자리를 차지하거나 가상 그룹·원본이 없는 extent 껍데기·undefined 원본인 경우는 목록에 독립 원본을 추가하지 않습니다. `observedKeptSources.test.ts`의 닫기와 다시 열기는 통째 객체, 분기 객체, 배열과 생략된 주소를 함께 확인합니다.
 

@@ -25,33 +25,6 @@ export function projectionForms(): ProbeForm[] {
       ],
     },
     {
-      name: 'ordered-present-control',
-      schema: {
-        type: 'object',
-        controls: {
-          fields: [
-            {
-              targets: ['shadowed', 'inherited'],
-              controls: { inactiveValue: 'fields' },
-            },
-          ],
-        },
-        properties: {
-          open: { type: 'boolean' },
-          shadowed: {
-            ...string,
-            controls: { active: '../open', inactiveValue: undefined },
-          },
-          inherited: { ...string, controls: { active: '../open' } },
-        },
-      },
-      data: { open: true, shadowed: 'before', inherited: 'before' },
-      operations: [
-        { path: '/open', value: false },
-        { path: '/open', value: true },
-      ],
-    },
-    {
       name: 'virtual-address-reads',
       schema: {
         type: 'object',

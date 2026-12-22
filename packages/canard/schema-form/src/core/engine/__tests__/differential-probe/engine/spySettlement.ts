@@ -16,8 +16,7 @@ export function spySettlement() {
   const rule = vi.spyOn(equations, 'evaluate').mockImplementation((...args) => {
     const [state, id, , graph, coordinate] = args;
     const declaration = graph.equationDeclarations?.get(coordinate)?.(state, id);
-    if (!state.manual && declaration)
-      record(evaluations, declaration.schemaPath);
+    if (declaration) record(evaluations, declaration.schemaPath);
     return evaluate(...args);
   });
   const inject = vi.spyOn(injection, 'invokeFixedHandler').mockImplementation((...args) => {

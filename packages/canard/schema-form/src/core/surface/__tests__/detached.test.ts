@@ -65,7 +65,6 @@ describe('detached FieldNode references', () => {
     loadFieldNodeAtMount(
       runtimeRoot,
       { flag: true, target: 'bad' },
-      SetValueOption.Overwrite,
     );
     const target = root.find('/target');
     if (!target) throw new Error('Expected the loaded target');
@@ -73,7 +72,6 @@ describe('detached FieldNode references', () => {
     resetFieldNodeForm(
       runtimeRoot,
       { flag: false, target: 'other' },
-      SetValueOption.Overwrite,
     );
     expect(Reflect.get(target, 'isDetached')).toBe(true);
     expect(target.isMisfit).toBe(true);
@@ -244,7 +242,6 @@ describe('detached FieldNode references', () => {
     loadFieldNodeAtMount(
       runtimeRoot,
       { flag: true, group: { target: { seed: 'loaded' } } },
-      SetValueOption.Overwrite,
     );
     root.setValue({ flag: true, group: { target: 42 } });
     const target = root.find('/group/target');
@@ -263,7 +260,6 @@ describe('detached FieldNode references', () => {
     resetFieldNodeForm(
       runtimeRoot,
       { flag: false, group: { target: { seed: 'changed' } } },
-      SetValueOption.Overwrite,
     );
     root.setValue({ flag: true, group: { target: { updated: true } } });
     const current = root.find('/group/target');

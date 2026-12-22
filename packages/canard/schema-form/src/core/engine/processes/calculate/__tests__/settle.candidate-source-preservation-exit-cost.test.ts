@@ -12,9 +12,9 @@ it.each([
   { slots: 1, filters: 15 },
   { slots: 32, filters: 77 },
 ])(
-  'keeps filter cost and retained sources for $slots suppressed single-kind exits with unrelated candidates',
+  'keeps filter cost and retained sources for $slots single-kind exits with unrelated candidates',
   ({ slots, filters }) => {
-    const { root, runtime } = createDispatchTree({
+    const { root } = createDispatchTree({
       type: 'object',
       properties: {
         open: { type: 'boolean' },
@@ -40,7 +40,6 @@ it.each([
     expect(readRetiredObservation(root.blueprintNode, 'hasCandidateDescendants')).toBe(true);
     expect(readRetiredObservation(list.blueprintNode, 'hasCandidateDescendants') === true).toBe(false);
     const open = getDispatchNode(root, 'open');
-    runtime.disableAutomaticWrites = true;
     const filter = vi.spyOn(Array.prototype, 'filter');
     let filterCalls = 0;
     try {
@@ -68,9 +67,9 @@ it.each([
 );
 
 it.each([{ slots: 1 }, { slots: 32 }])(
-  'preserves retained candidate sources for $slots suppressed candidate-slot exits',
+  'preserves retained candidate sources for $slots candidate-slot exits',
   ({ slots }) => {
-    const { root, runtime } = createDispatchTree({
+    const { root } = createDispatchTree({
       type: 'object',
       properties: {
         open: { type: 'boolean' },
@@ -88,7 +87,6 @@ it.each([{ slots: 1 }, { slots: 32 }])(
     const list = getDispatchNode(root, 'list');
     expect(readRetiredObservation(list.blueprintNode, 'hasCandidateDescendants')).toBe(true);
     const open = getDispatchNode(root, 'open');
-    runtime.disableAutomaticWrites = true;
     dispatchSetValue(open, false);
     expect(root.__outputValue__).toEqual({
       open: false,

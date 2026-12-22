@@ -87,7 +87,6 @@ describe('final-shape exits', () => {
         loadFieldNodeAtMount(
           mounted,
           { kind: 'b', value: 2 },
-          WriteOption.Overwrite,
         ),
       ).not.toThrow();
       expect(mounted.__childrenByName__?.value?.blueprintNode.kind).toBe(
@@ -104,7 +103,6 @@ describe('final-shape exits', () => {
       loadFieldNodeAtMount(
         root,
         { kind: 'a', value: 'first' },
-        WriteOption.Overwrite,
       );
       expect(root.__childrenByName__?.value?.blueprintNode.kind).toBe('string');
       expect(() =>
@@ -133,7 +131,6 @@ describe('final-shape exits', () => {
     loadFieldNodeAtMount(
       root,
       { kind: 'a', value: 'hello' },
-      WriteOption.Overwrite,
     );
     writeFieldNode(
       root.__childrenByName__!.kind,
@@ -179,7 +176,6 @@ describe('final-shape exits', () => {
     loadFieldNodeAtMount(
       root,
       { kind: 'a', value: 'hello' },
-      WriteOption.Overwrite,
     );
     writeFieldNode(
       root.__childrenByName__!.kind,
@@ -215,7 +211,6 @@ describe('final-shape exits', () => {
     loadFieldNodeAtMount(
       root,
       { kind: 'a', value: 'hello' },
-      WriteOption.Overwrite,
     );
     writeFieldNode(
       root.__childrenByName__!.kind,
@@ -257,7 +252,6 @@ describe('final-shape exits', () => {
     loadFieldNodeAtMount(
       root,
       { kind: 'a', value: 'hello' },
-      WriteOption.Overwrite,
     );
     writeFieldNode(
       root.__childrenByName__!.kind,
@@ -292,7 +286,6 @@ describe('final-shape exits', () => {
     loadFieldNodeAtMount(
       root,
       { outer: { kind: 'a', value: 'hello' } },
-      WriteOption.Overwrite,
     );
     const outer = root.__childrenByName__!.outer;
     writeFieldNode(
@@ -353,7 +346,6 @@ describe('final-shape exits', () => {
         inside: { kind: 'a', value: 'in' },
         outside: { kind: 'a', value: 'out' },
       },
-      WriteOption.Overwrite,
     );
     writeFieldNode(
       root.__childrenByName__!.inside.__childrenByName__!.kind,
@@ -393,7 +385,6 @@ describe('final-shape exits', () => {
     loadFieldNodeAtMount(
       root,
       { kind: 'none', value: 2 },
-      WriteOption.Overwrite,
     );
     expect(root.__childrenByName__?.value).toBeUndefined();
     expect(readInactiveValuesAt(root, '')).toEqual([
@@ -423,7 +414,6 @@ describe('final-shape exits', () => {
     loadFieldNodeAtMount(
       root,
       { kind: 'a', value: 'hello' },
-      WriteOption.Overwrite,
     );
     writeFieldNode(
       root.__childrenByName__!.kind,
@@ -441,7 +431,6 @@ describe('final-shape exits', () => {
     loadFieldNodeAtMount(
       root,
       { kind: 'a', value: 'hello' },
-      WriteOption.Overwrite,
     );
     writeFieldNode(
       root.__childrenByName__!.kind,
@@ -450,10 +439,10 @@ describe('final-shape exits', () => {
       WriteOption.Overwrite,
     );
     expect(hasRetainedSlotOwnSource(root, '/value', 'string')).toBe(false);
-    resetFieldNodeForm(root, { kind: 'b', value: 2 }, WriteOption.Overwrite);
+    resetFieldNodeForm(root, { kind: 'b', value: 2 });
     expect(hasRetainedSlotOwnSource(root, '/value', 'string')).toBe(false);
     expect(readInactiveValuesAt(root, '')).toEqual([]);
-    resetFieldNodeForm(root, { kind: 'none', value: 3 }, WriteOption.Overwrite);
+    resetFieldNodeForm(root, { kind: 'none', value: 3 });
     expect(readInactiveValuesAt(root, '')).toEqual([
       { path: '/value', value: 3 },
     ]);
@@ -490,7 +479,6 @@ describe('final-shape exits', () => {
     loadFieldNodeAtMount(
       root,
       { host: { kind: 'a', value: 'hello' } },
-      WriteOption.Overwrite,
     );
     const host = root.__childrenByName__!.host;
     writeFieldNode(
@@ -505,7 +493,7 @@ describe('final-shape exits', () => {
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
-    resetFieldNodeSubtree(host, WriteOption.Overwrite);
+    resetFieldNodeSubtree(host);
     expect(
       root.__childrenByName__?.host?.__childrenByName__?.value?.blueprintNode
         .kind,
@@ -517,7 +505,7 @@ describe('final-shape exits', () => {
     expect(readInactiveValuesAt(root, '')).toEqual([]);
   });
 
-  const schema = (unsetOnInactive: boolean) => ({
+  const reopeningSchema = {
     type: 'object',
     properties: {
       t: { type: 'boolean' },
@@ -525,44 +513,38 @@ describe('final-shape exits', () => {
       c: { type: 'number', default: 2, controls: { active: '../a === 1' } },
       g: {
         type: 'object',
-        controls: {
-          active: '../a !== 1 || ../c === 2',
-          unsetOnInactive,
-        },
+        controls: { active: '../a !== 1 || ../c === 2' },
         properties: { leaf: { type: 'string' } },
       },
     },
+  };
+
+  it('SETTLE-005 keeps a reopened node', () => {
+    const { root } = createTestTree(reopeningSchema);
+    loadFieldNodeAtMount(
+      root,
+      { g: { leaf: 'keep' } },
+    );
+    const g = root.__childrenByName__?.g;
+    if (!g) throw new Error('Expected g in the previous commit');
+    writeFieldNode(
+      root.__childrenByName__!.t,
+      true,
+      FieldNodeWriteKind.Input,
+      WriteOption.Overwrite,
+    );
+    expect(root.__childrenByName__?.g).toBe(g);
+    expect(g.isDetached).toBe(false);
+    expect(g.source).toEqual({});
+    expect(g.__childrenByName__?.leaf?.source).toBe('keep');
+    expect(root.source).toEqual({});
   });
 
-  for (const unsetOnInactive of [false, true])
-    it(`SETTLE-005 keeps a reopened node when unset is ${unsetOnInactive}`, () => {
-      const { root } = createTestTree(schema(unsetOnInactive));
-      loadFieldNodeAtMount(
-        root,
-        { g: { leaf: 'keep' } },
-        WriteOption.Overwrite,
-      );
-      const g = root.__childrenByName__?.g;
-      if (!g) throw new Error('Expected g in the previous commit');
-      writeFieldNode(
-        root.__childrenByName__!.t,
-        true,
-        FieldNodeWriteKind.Input,
-        WriteOption.Overwrite,
-      );
-      expect(root.__childrenByName__?.g).toBe(g);
-      expect(g.isDetached).toBe(false);
-      expect(g.source).toEqual({});
-      expect(g.__childrenByName__?.leaf?.source).toBe('keep');
-      expect(root.source).toEqual({});
-    });
-
   it('SETTLE-011 keeps the g instance after the caller’s union source settles', () => {
-    const base = schema(true);
     const { root } = createTestTree({
-      ...base,
+      ...reopeningSchema,
       properties: {
-        ...base.properties,
+        ...reopeningSchema.properties,
         x: { type: ['string', 'boolean'] },
       },
       allOf: [
@@ -579,7 +561,6 @@ describe('final-shape exits', () => {
     loadFieldNodeAtMount(
       root,
       { g: { leaf: 'keep' }, x: 'steady' },
-      WriteOption.Overwrite,
     );
     const g = root.__childrenByName__?.g;
     if (!g) throw new Error('Expected g in the previous commit');
@@ -599,38 +580,6 @@ describe('final-shape exits', () => {
     expect(root.source).toEqual({});
   });
 
-  it('WRITE-015 keeps exited source when automatic writes are disabled', () => {
-    const { root } = createTestTree({
-      type: 'object',
-      properties: {
-        flag: { type: 'boolean' },
-        secret: {
-          type: 'string',
-          controls: {
-            active: '../flag',
-            unsetOnInactive: true,
-          },
-        },
-      },
-    });
-    loadFieldNodeAtMount(
-      root,
-      { flag: true, secret: 'held' },
-      WriteOption.Overwrite,
-    );
-    const secret = root.__childrenByName__!.secret;
-    writeFieldNode(
-      root.__childrenByName__!.flag,
-      false,
-      FieldNodeWriteKind.Input,
-      WriteOption.DisableAutomaticWrites,
-    );
-    expect(secret.isDetached).toBe(true);
-    expect(secret.source).toBe('held');
-    expect(root.source).toEqual({});
-    expect(readRetainedSlotSource(root, '/secret', 'string')).toBe('held');
-  });
-
   it('SETTLE-011 keeps exited source after a degraded host wheel', () => {
     const { root } = createTestTree({
       type: 'object',
@@ -639,10 +588,7 @@ describe('final-shape exits', () => {
         b: { type: 'number', default: 5 },
         secret: {
           type: 'string',
-          controls: {
-            active: '../flag',
-            unsetOnInactive: true,
-          },
+          controls: { active: '../flag' },
         },
       },
       controls: {
@@ -659,7 +605,6 @@ describe('final-shape exits', () => {
     loadFieldNodeAtMount(
       root,
       { flag: true, secret: 'held' },
-      WriteOption.Overwrite,
     );
     const secret = root.__childrenByName__!.secret;
     expect(() =>

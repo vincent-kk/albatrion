@@ -10,7 +10,6 @@ import type { WriteOption } from '../../../../../../foundations/types/value';
 import type { OperationInput } from '../../../../structures/contract/types/calculator';
 import { readEngineBinding } from '../state/readEngineBinding';
 import { runEngineOperation } from '../state/runEngineOperation';
-import { isAutomaticOff } from './isAutomaticOff';
 import { isMergeWrite } from './isMergeWrite';
 
 /** Unwinds an updater whose root was disposed while it ran, before the engine writes its result. */
@@ -45,7 +44,7 @@ export function settleFieldNodeValue<Self extends FieldNodeRecord<Self>>(node: S
     }, mode, origin }
     : { kind: 'write', target, value: input, mode, origin };
   try {
-    runEngineOperation(state, node, operation, kind, isAutomaticOff(option, root), lifetime);
+    runEngineOperation(state, node, operation, kind, lifetime);
   } catch (error) {
     if (error !== RETIRED_UPDATER) throw error;
   }

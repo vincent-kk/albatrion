@@ -41,7 +41,7 @@ const FIRST_ON = '../../0/on === true';
  */
 const mount = (schema: BlueprintSchema, value: unknown) => {
   const { root } = createDispatchTree(schema);
-  dispatchMount(root, value, WriteOption.Overwrite);
+  dispatchMount(root, value);
   const at = (path: string): DispatchTestNode => {
     const node = find(root, path);
     if (!node) throw new Error(`No live node at ${path}`);

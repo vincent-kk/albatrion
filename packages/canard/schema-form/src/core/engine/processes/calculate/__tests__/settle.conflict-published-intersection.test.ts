@@ -24,7 +24,7 @@ it('publishes the type intersection of compatible alternatives at a named field'
   const value = { a: true, b: false, shared: 'held' };
   const { root } = createTestTree(schema);
   let reference = step(schema, undefined, { kind: 'load', value });
-  settleFieldNodeMount(root, value, WriteOption.Overwrite);
+  settleFieldNodeMount(root, value);
   const shared = root.__childrenByName__!.shared;
   compare();
 
@@ -78,7 +78,7 @@ it('publishes the type intersection of the item declarations that reach an array
   const value = { a: true, b: false, list: ['held'] };
   const { root } = createTestTree(schema);
   let reference = step(schema, undefined, { kind: 'load', value });
-  settleFieldNodeMount(root, value, WriteOption.Overwrite);
+  settleFieldNodeMount(root, value);
   compare();
 
   for (const [key, value] of [

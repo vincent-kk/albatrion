@@ -2,7 +2,7 @@ import type { ReferenceSettingPriority } from '../../../../../foundations/utils/
 
 import type { AuthoredContribution } from './authoredFacts';
 import type { ExpressionInput, HostInput, ReadInput } from './expressionInput';
-import type { FlagsInput, InactiveValueInput } from './fieldFacetsInput';
+import type { FlagsInput } from './fieldFacetsInput';
 import type { GateInput } from './gateInput';
 import type { KindsInput } from './kindInput';
 import type { CallbackSite } from './calculator';
@@ -59,10 +59,6 @@ export interface ContributionInput {
     /** The member's position in the group's tuple and the tuple's length. */
     readonly element?: { readonly index: number; readonly length: number };
   };
-  /** Exit value. */
-  readonly inactiveValue?: InactiveValueInput;
-  /** Exit policy. */
-  readonly unsetOnInactive?: boolean | ExpressionInput;
   /** Output option; the last authored key wins per key. */
   readonly omitEmpty?: boolean;
   /** Output option; the last authored key wins per key. */

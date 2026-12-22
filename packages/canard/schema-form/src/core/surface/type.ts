@@ -9,7 +9,6 @@ import type {
 import type { LiteralPrimitiveKind } from '@/schema-form/types';
 
 import type { BlueprintSchema, NodeStrategy, SchemaTypeName } from '../engine';
-import type { InactiveValueResolver } from '../engine';
 import type { FieldNodeListener } from '../engine';
 import type { FieldNodeRuntime } from '../engine';
 import type { FieldNodeEventType, FieldNodeRequestType } from '../engine';
@@ -17,17 +16,12 @@ import type { NodeStateFlags } from '../engine';
 import { WriteOption } from '../engine';
 import type { ValidationIssue } from '../engine';
 
-/** The four caller-facing flags understood by the first settlement engine. */
+/** How a value write treats the keys it omits: `Overwrite` drops them, `Merge` keeps them. */
 export const SetValueOption: Readonly<
-  Pick<
-    typeof WriteOption,
-    'Overwrite' | 'Merge' | 'DisableAutomaticWrites' | 'EnableAutomaticWrites'
-  >
+  Pick<typeof WriteOption, 'Overwrite' | 'Merge'>
 > = Object.freeze({
   Overwrite: WriteOption.Overwrite,
   Merge: WriteOption.Merge,
-  DisableAutomaticWrites: WriteOption.DisableAutomaticWrites,
-  EnableAutomaticWrites: WriteOption.EnableAutomaticWrites,
 });
 export type SetValueOption =
   (typeof SetValueOption)[keyof typeof SetValueOption];
@@ -135,7 +129,7 @@ export interface NodeSurface<
    */
   visitSubtree(visitor: Fn<[node: FieldNode], void | boolean>): void;
   setValue(value: unknown, option?: SetValueOption): void;
-  resetSubtree(option?: SetValueOption): void;
+  resetSubtree(): void;
   /** Local interaction flags, patched through the dispatcher on assignment. */
   state: NodeStateFlags;
   /** Patch this occurrence's interaction flags. */
@@ -164,8 +158,6 @@ export interface NodeSurface<
   validate(): Promise<readonly ValidationIssue[]>;
   /** Subscribe to future event deliveries. */
   subscribe(listener: FieldNodeListener): Fn;
-  /** Resolve the retained value synchronously at this instance's normal keep-policy gate exit; returns cleanup. */
-  onInactive(listener: InactiveValueResolver<unknown>): Fn;
   /** Read the accumulated delivery revision for selected event bits. */
   revision(mask?: FieldNodeEventType): number;
   /** Request one renderer action. */

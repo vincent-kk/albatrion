@@ -1,68 +1,8 @@
-import { expect, it, vi } from 'vitest';
+import { expect, it } from 'vitest';
 
 import { makeFieldNodeTree } from '@/schema-form/core/__tests__/makeFieldNodeTree';
 
-import type { InactiveValueContext } from '../../../foundations/types/controls';
-
-it.each(['declaration', 'listener'])(
-  'reads the moved occurrence at its preceding committed path through a %s',
-  (source) => {
-    const resolve = vi.fn(
-      (value: unknown, _context: InactiveValueContext) =>
-        String(value) + '-exit',
-    );
-    const { root } = makeFieldNodeTree({
-      type: 'object',
-      properties: {
-        rows: {
-          type: 'array',
-          items: {
-            type: 'object',
-            properties: {
-              on: { type: 'boolean' },
-              note: {
-                type: 'string',
-                controls: {
-                  active: '../../0/on === true',
-                  ...(source === 'declaration'
-                    ? { inactiveValue: resolve }
-                    : {}),
-                },
-              },
-            },
-          },
-        },
-      },
-    });
-    const before = {
-      rows: [
-        { on: true, note: 'n0' },
-        { on: false, note: 'n1' },
-      ],
-    };
-    root.setValue(before);
-    const moved = root.find('/rows/1/note')!;
-    if (source === 'listener') moved.onInactive(resolve);
-    const rows = root.find('/rows')!;
-    if (rows.type !== 'array') throw new Error('Expected array');
-    rows.remove(0);
-    expect(resolve).toHaveBeenCalledTimes(1);
-    const [value, context] = resolve.mock.calls[0];
-    expect(value).toBe('n1');
-    expect(context.dataPath).toBe('/rows/1/note');
-    expect(context.parentValue).toEqual(before.rows[1]);
-    expect(context.rootValue).toEqual(before);
-    expect(moved.path).toBe('/rows/0/note');
-    expect(root.inactiveValues).toEqual([
-      { path: '/rows/0/note', value: 'n1-exit' },
-    ]);
-  },
-);
-
-it('keeps each preceding snapshot when multiple moved items occupy old addresses', () => {
-  const resolve = vi.fn(
-    (value: unknown, _context: InactiveValueContext) => value,
-  );
+it('lists a field that moves as it leaves at its new address', () => {
   const { root } = makeFieldNodeTree({
     type: 'object',
     properties: {
@@ -74,10 +14,40 @@ it('keeps each preceding snapshot when multiple moved items occupy old addresses
             on: { type: 'boolean' },
             note: {
               type: 'string',
-              controls: {
-                active: '../../0/on === true',
-                inactiveValue: resolve,
-              },
+              controls: { active: '../../0/on === true' },
+            },
+          },
+        },
+      },
+    },
+  });
+  root.setValue({
+    rows: [
+      { on: true, note: 'n0' },
+      { on: false, note: 'n1' },
+    ],
+  });
+  const moved = root.find('/rows/1/note')!;
+  const rows = root.find('/rows')!;
+  if (rows.type !== 'array') throw new Error('Expected array');
+  rows.remove(0);
+  expect(moved.path).toBe('/rows/0/note');
+  expect(root.inactiveValues).toEqual([{ path: '/rows/0/note', value: 'n1' }]);
+});
+
+it('lists each moved item once when multiple moved items occupy old addresses', () => {
+  const { root } = makeFieldNodeTree({
+    type: 'object',
+    properties: {
+      rows: {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: {
+            on: { type: 'boolean' },
+            note: {
+              type: 'string',
+              controls: { active: '../../0/on === true' },
             },
           },
           allOf: [{ controls: { active: './on' }, title: 'enabled item' }],
@@ -95,12 +65,6 @@ it('keeps each preceding snapshot when multiple moved items occupy old addresses
   const rows = root.find('/rows')!;
   if (rows.type !== 'array') throw new Error('Expected array');
   rows.remove(0);
-  const call = resolve.mock.calls.find(
-    ([, context]) => context.dataPath === '/rows/1/note',
-  );
-  expect(call?.[0]).toBe('n1');
-  expect(resolve.mock.calls.map(([value]) => value)).toEqual(['n1', 'n2']);
-  expect(resolve.mock.calls[1][1].dataPath).toBe('/rows/2/note');
   expect(root.inactiveValues).toEqual([
     { path: '/rows/0/note', value: 'n1' },
     { path: '/rows/1/note', value: 'n2' },

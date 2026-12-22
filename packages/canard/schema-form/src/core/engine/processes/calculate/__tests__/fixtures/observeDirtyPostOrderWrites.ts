@@ -78,7 +78,7 @@ export const observeDirtyPostOrderWrites = async (
     validationMode: ValidationMode.None,
     onChange: (value) => log.push(`onChange ${JSON.stringify(value)}`),
   });
-  mountFieldNode(root, undefined, undefined, { deferValidation: false });
+  mountFieldNode(root, undefined, { deferValidation: false });
   await drain();
   log.length = 0;
   const initial = structuredClone(root.value);

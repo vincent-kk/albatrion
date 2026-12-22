@@ -26,11 +26,11 @@ describe('settle descendant rebirth regression', () => {
         },
       },
     });
-    loadFieldNodeAtMount(
-      root,
-      { present: true, source: 'A', group: { target: 'manual' } },
-      WriteOption.Overwrite,
-    );
+    loadFieldNodeAtMount(root, {
+      present: true,
+      source: 'A',
+      group: { target: 'manual' },
+    });
     expect(
       root.__childrenByName__?.group?.__childrenByName__?.target?.source,
     ).toBe('manual');
@@ -68,11 +68,7 @@ describe('settle descendant rebirth regression', () => {
         },
       },
     });
-    loadFieldNodeAtMount(
-      root,
-      { present: true, group: { target: 'A' } },
-      WriteOption.Overwrite,
-    );
+    loadFieldNodeAtMount(root, { present: true, group: { target: 'A' } });
     writeFieldNode(
       root.__childrenByName__!.present,
       false,

@@ -135,11 +135,11 @@ export const intermediateEffectEntries: readonly RequirementEntry[] = [
     },
   },
   {
-    line: 'departure/injection-exit-clears-source-before-return',
+    line: 'departure/injection-exit-keeps-source-until-return',
     scene: {
-      id: 'requirements/unset-source-of-a-leaving-node',
+      id: 'requirements/kept-source-of-a-leaving-node',
       origin:
-        'An injection makes a field leave, its departure clears the source, and the field returns',
+        'An injection makes a field leave, its source stays, and the field returns with it',
       schema: {
         type: 'object',
         properties: {
@@ -152,10 +152,7 @@ export const intermediateEffectEntries: readonly RequirementEntry[] = [
           g: { type: 'boolean' },
           x: {
             type: 'string',
-            controls: {
-              unsetOnInactive: true,
-              active: '../g !== true',
-            },
+            controls: { active: '../g !== true' },
           },
         },
       },
@@ -171,9 +168,9 @@ export const intermediateEffectEntries: readonly RequirementEntry[] = [
       expected: {
         'on: value /g': true,
         'on: value /x': ABSENT,
-        'on: inactive /x': [],
+        'on: inactive /x': ['keep'],
         'value /g': false,
-        'value /x': undefined,
+        'value /x': 'keep',
         'inactive /x': [],
       },
     },

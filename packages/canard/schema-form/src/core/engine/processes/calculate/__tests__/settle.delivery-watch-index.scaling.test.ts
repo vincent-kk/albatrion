@@ -120,7 +120,7 @@ describe('44C-01 EVENT-064 watch delivery candidates', () => {
       node.name.startsWith('watcher'),
     );
 
-    resetFieldNodeSubtree(root.__childrenByName__!.x, WriteOption.Overwrite);
+    resetFieldNodeSubtree(root.__childrenByName__!.x);
     expect(watchers).toHaveLength(1_000);
     expect(
       watchers.filter(

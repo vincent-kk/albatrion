@@ -21,7 +21,7 @@ export function nodeFromJSONSchema<Schema extends AuthoredSchema>(
   },
 ): InferFieldNode<Schema> {
   const root = buildFieldNodeTree<Schema>(props);
-  mountFieldNode(root, undefined, undefined, {
+  mountFieldNode(root, undefined, {
     deferValidation: props.deferMountValidation ?? false,
   });
   return root;

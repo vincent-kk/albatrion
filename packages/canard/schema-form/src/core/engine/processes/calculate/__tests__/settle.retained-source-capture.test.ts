@@ -21,24 +21,6 @@ it('keeps a detached instance in the host without capturing latent source', () =
   expect(getDispatchNode(root, 'value').source).toBe('held');
 });
 
-it('does not retain an entry whose effective exit policy clears its source', () => {
-  const { root } = createDispatchTree({
-    type: 'object',
-    properties: {
-      open: { type: 'boolean' },
-      value: {
-        type: 'string',
-        controls: { active: '../open', unsetOnInactive: true },
-      },
-    },
-  });
-  dispatchMount(root, { open: true, value: 'cleared' });
-  getDispatchNode(root, 'value');
-  dispatchSetValue(getDispatchNode(root, 'open'), false);
-  dispatchSetValue(getDispatchNode(root, 'open'), true);
-  expect(getDispatchNode(root, 'value').source).toBeUndefined();
-});
-
 it('applies each entering declaration after an intervening inactive selection', () => {
   const { root } = createDispatchTree({
     type: 'object',

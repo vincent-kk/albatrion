@@ -12,8 +12,8 @@ export interface ItemlessScene {
   path: string;
   /** Public write history, interpreted by the observation runner. */
   steps: readonly string[];
-  /** Explicit defaults/automatic-write controls for the binding. */
-  load?: 'props' | 'schema' | 'none' | 'undefined' | 'disable' | 'enable';
+  /** Source of the default value given to the binding. */
+  load?: 'props' | 'schema' | 'none' | 'undefined';
 }
 
 /** Construct a fresh named fixture, including genuinely inactive declarations and later writes. */
@@ -48,8 +48,6 @@ export function makeItemlessScene(id: string): ItemlessScene {
     'schema-default': 'schema',
     'no-default': 'none',
     'explicit-undefined': 'undefined',
-    'disable-auto-true': 'disable',
-    'disable-auto-false': 'enable',
   };
   if (loads[id]) scene.load = loads[id];
   if (scene.load === 'schema')

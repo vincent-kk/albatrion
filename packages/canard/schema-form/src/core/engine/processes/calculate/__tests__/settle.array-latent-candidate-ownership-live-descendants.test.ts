@@ -40,7 +40,7 @@ it.each([
     const value = depth === 1 ? { v: 'live' } : { box: { v: 'live' } };
     dispatchMount(root, {
       kind: 'string',
-      list: operation === 'insert' ? [value] : [{}, value],
+      list: operation === 'insert' ? [value, {}] : [{}, value],
     });
     const events: FieldNodeDelivery[] = [];
     subscribeFieldNode(root, (event) => events.push(event));
@@ -49,11 +49,13 @@ it.each([
     const destination = operation === 'insert' ? 1 : 0;
     const names = depth === 1 ? ['v'] : ['box', 'v'];
     dispatchSetValue(getDispatchNode(root, 'kind'), 'number');
+    dispatchSetValue(getDispatchNode(list, '' + source, ...names), 37);
     expect(getDispatchNode(list, '' + source, ...names).source).toBe(37);
     dispatchSetValue(getDispatchNode(root, 'kind'), 'string');
     const original = getDispatchNode(list, '' + source, ...names);
     expect(original.source).toBeUndefined();
-    root.runtime.disableAutomaticWrites = true;
+    if (operation === 'insert')
+      dispatchSetValue(getDispatchNode(list, '1', ...names), 37);
     const path = `/list/${destination}/` + names.join('/');
     if (operation === 'insert') dispatchInsert(list, 0, {});
     else dispatchRemove(list, 0);
@@ -62,10 +64,10 @@ it.each([
 
     dispatchSetValue(getDispatchNode(root, 'kind'), 'number');
     expect(getDispatchNode(list, '' + destination, ...names).source).toBeUndefined();
-    const defaulted = depth === 1 ? { v: 37 } : { box: { v: 37 } };
+    const supplied = depth === 1 ? { v: 37 } : { box: { v: 37 } };
     const expected = {
       kind: 'number',
-      list: operation === 'insert' ? [{}, {}, defaulted] : [{}],
+      list: operation === 'insert' ? [{}, {}, supplied] : [{}],
     };
     expect(root.__value__).toEqual(expected);
     expect(root.__outputValue__).toEqual(expected);
@@ -106,7 +108,7 @@ const descendantSchema = (
           controls: {
             active: `${path} === "${reversed ? 'string' : 'number'}"`,
           },
-          properties: { v: { type: 'number', default: 37 } },
+          properties: { v: { type: 'number' } },
         },
       ],
     };

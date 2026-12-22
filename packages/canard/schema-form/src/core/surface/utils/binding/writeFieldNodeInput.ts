@@ -8,7 +8,7 @@ import type { FieldNode, SetValueOption } from '../../type';
  * Delegate the binding operation through the core entry boundary.
  * @param node - Public input occurrence, including retired callbacks
  * @param input - Value or call-site updater
- * @param option - Replacement, merge, and automatic-write flags
+ * @param option - Replacement or merge flag
  * @param lifetime - Mounted input reporting this change
  * @returns Nothing; the dispatcher completes the operation synchronously
  */

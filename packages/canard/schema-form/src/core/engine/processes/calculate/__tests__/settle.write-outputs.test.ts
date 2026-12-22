@@ -194,10 +194,7 @@ describe('published values after public writes, checked against the reference', 
           gated: {
             type: 'string',
             default: 'filled',
-            controls: {
-              active: '../source > 0',
-              unsetOnInactive: '../source === 0',
-            },
+            controls: { active: '../source > 0' },
           },
         },
       },

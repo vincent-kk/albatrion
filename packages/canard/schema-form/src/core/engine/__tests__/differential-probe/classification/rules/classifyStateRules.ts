@@ -58,19 +58,6 @@ export function classifyStateRules(
     return 'one-read-rule';
 
   if (
-    onPath('/branch') &&
-    writePath === '/mode' &&
-    load.mode === 'on' &&
-    declarations(field('branch')).active === '@.permit(../mode)' &&
-    declarations(field('branch')).inactiveValue !== undefined &&
-    history.some(
-      (entry) =>
-        !('kind' in entry) && entry.path === '/mode' && entry.value === 'throw',
-    )
-  )
-    return 'throw-changes-nothing';
-
-  if (
     writePath === '/value' &&
     declarations(field('copy')).derived === '../value' &&
     fragments.some(

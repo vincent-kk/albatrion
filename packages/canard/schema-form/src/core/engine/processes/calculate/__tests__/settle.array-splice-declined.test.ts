@@ -60,7 +60,7 @@ const listOf = (root: DispatchTestNode): DispatchTestNode =>
  */
 const mounted = (schema: BlueprintSchema, input: unknown): DispatchTestNode => {
   const { root } = createDispatchTree(schema);
-  dispatchMount(root, input, WriteOption.Overwrite, { deferValidation: true });
+  dispatchMount(root, input, { deferValidation: true });
   return root;
 };
 

@@ -7,17 +7,13 @@ import type {
 import type { ModelValue } from '@/schema-form/core/engine/processes/calculate/structures/contract/types/modelData';
 import type { BudgetParticipant } from './budgetParticipant';
 import type { Aside } from './aside';
-import type { DepartureCallbacks } from './departureCallbacks';
 import type { Graph } from '../../graph/types/graph';
-import type { SelectedExit } from '../../graph/types/selection';
 
 /** The form-level state: counters, flags, the journal and the lists an operation works through; no entry per occurrence. */
 
 export interface SharedState {
   /** Candidates whose schema or presentation changed without requiring an output rebuild. */
   readingCandidates?: Set<number>;
-  /** Previous exit settings captured before a selected fact changes. */
-  exitAtBase?: Map<number, SelectedExit>;
   /** Revision of the last change to a selected formula's dependency chain. */
   selectionTopoAt?: number;
   /** Values installed while loading, including a default of the load. */
@@ -48,10 +44,6 @@ export interface SharedState {
   readonly vacated: number[];
   /** The current operation is a clear verb, which ends every place it vacates with its original (MODEL 86). Kind: operation scratch. */
   clearing: boolean;
-  /** The current operation runs with automatic writes off. Kind: operation scratch. */
-  manual: boolean;
-  /** The form's weakest departure setting, supplied for the current operation. Kind: operation scratch. */
-  unsetOnInactive: boolean;
   /** The validator condition service supplied at mount. */
   readonly guard?: MountServices['guard'];
   /** Batch nesting depth. Kind: operation scratch. */
@@ -107,8 +99,6 @@ export interface SharedState {
   lastNotify: readonly number[];
   /** Conditional fields reached by a liveness flip in the committed operation. Kind: operation scratch. */
   committedFlips?: readonly number[];
-  /** Registered departure callbacks for this operation only. Kind: operation scratch. */
-  departureCallbacks: DepartureCallbacks | undefined;
   /** Failures reported by attached direct gates, keyed by occurrence for this operation. Kind: operation scratch. */
   gateFailures?: Map<number, unknown>;
   /** Free occurrence ranges by template, reused by later instances. Kind: instance structure. */

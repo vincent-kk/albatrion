@@ -18,8 +18,8 @@ export function addOccurrence(graph: Graph, kind: number, pointer: string, key: 
   graph.children.push([]); graph.childByKey.push(kind === OBJECT ? new Map() : null);
   graph.defaults.push(undefined); graph.groupDefault.push(null); graph.flagOf.push(-1); graph.owner.push(-1); graph.ownGate.push(-1);
   graph.branchGates.push(null); graph.gated.push([]); graph.template.push(null); graph.accept.push(0);
-  graph.ntype.push(-1); graph.unset.push(undefined); graph.twinsBefore.push(null); graph.twinsAfter.push(null); graph.members.push(null);
-  graph.groups.push([]); graph.inactiveValue.push(undefined); graph.hasInactiveValue.push(false); graph.formula.push(null);
+  graph.ntype.push(-1); graph.twinsBefore.push(null); graph.twinsAfter.push(null); graph.members.push(null);
+  graph.groups.push([]); graph.formula.push(null);
   graph.reads.push([]); graph.prefix.push(null); graph.memberGroups.push([]); graph.position.push(null);
   return id;
 }

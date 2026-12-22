@@ -26,7 +26,6 @@ afterEach(() => vi.restoreAllMocks());
  * a control or a blueprint option the reference does not model.
  * @param schema - Authored record schema of the tree and the reference
  * @param input - Source mounted
- * @param option - Mount option
  * @param options - Blueprint options of the tree; a non-default option runs without the reference
  * @param then - Further public writes inside the compared history
  * @param comparison - `outputs` for a virtual group, whose types the engine publishes in another shape; `none` for a
@@ -36,7 +35,6 @@ afterEach(() => vi.restoreAllMocks());
 const mountOnReference = (
   schema: BlueprintSchema,
   input?: unknown,
-  option = WriteOption.Overwrite,
   options: BlueprintOptions = {},
   then?: (root: PlainNode) => void,
   comparison: 'full' | 'outputs' | 'none' = 'full',
@@ -45,7 +43,7 @@ const mountOnReference = (
     const actual = createTestTree(schema, undefined, options).root;
     let actualError: unknown;
     try {
-      settleFieldNodeMount(actual, input, option);
+      settleFieldNodeMount(actual, input);
     } catch (error) {
       actualError = error;
     }
@@ -80,7 +78,6 @@ describe('first mount with static defaults', () => {
         },
       },
       undefined,
-      WriteOption.Overwrite,
       {},
       (actual) => {
         const sibling = actual.__childrenByName__!['2'];
@@ -160,20 +157,6 @@ describe('first mount with static defaults', () => {
         },
       },
     });
-  });
-
-  it('matches disabled automatic writes', () => {
-    mountOnReference(
-      {
-        type: 'object',
-        properties: {
-          items: { type: 'array', default: [1], items: { type: 'number' } },
-          leaf: { type: 'string', default: 'x' },
-        },
-      },
-      undefined,
-      WriteOption.DisableAutomaticWrites,
-    );
   });
 
   it('matches static references and conjunctive declarations', () => {
@@ -290,7 +273,6 @@ describe('first mount with static defaults', () => {
           },
         },
         undefined,
-        WriteOption.Overwrite,
         {},
         undefined,
         'inject' in controls ? 'none' : 'full',
@@ -306,7 +288,6 @@ describe('first mount with static defaults', () => {
         options: { virtual: { combined: { fields: ['value'] } } },
       },
       undefined,
-      WriteOption.Overwrite,
       {},
       undefined,
       'outputs',
@@ -314,7 +295,6 @@ describe('first mount with static defaults', () => {
     mountOnReference(
       { type: 'object', default: { value: 'whole' } },
       undefined,
-      WriteOption.Overwrite,
       { isTerminal: () => true },
     );
   });
@@ -362,7 +342,7 @@ describe('first mount with static defaults', () => {
     const warning = vi
       .spyOn(console, 'warn')
       .mockImplementation(() => undefined);
-    settleFieldNodeMount(root, undefined, WriteOption.Overwrite);
+    settleFieldNodeMount(root, undefined);
     expect(report).not.toHaveBeenCalled();
     expect(warning).not.toHaveBeenCalled();
     expect(observed).toEqual([]);
@@ -420,7 +400,7 @@ describe('first mount with static defaults', () => {
         listen(node);
         return node;
       };
-      dispatchMount(root, undefined, WriteOption.Overwrite, {
+      dispatchMount(root, undefined, {
         deferValidation: true,
       });
       for (const value of ['again', 'leaf', 'leaf'])

@@ -227,21 +227,6 @@ describe('dispatcher batch', () => {
     expect(root.__outputValue__).toEqual({ left: 'new', right: 'last' });
   });
 
-  it('WRITE-015 keeps automatic-write suppression inside batch', () => {
-    const { root } = createDispatchTree({
-      type: 'object',
-      properties: {
-        name: { type: 'string', default: 'filled' },
-      },
-    });
-    const both =
-      WriteOption.Overwrite |
-      WriteOption.DisableAutomaticWrites |
-      WriteOption.EnableAutomaticWrites;
-    dispatchBatch(root, () => dispatchSetValue(root, {}, both));
-    expect(root.__childrenByName__?.name?.source).toBeUndefined();
-  });
-
   it('191C-01 LANDING-018 LANDING-032 keeps latent source outside a two-write batch', () => {
     const { root } = hideVat(noteSchema);
     const note = getDispatchChild(root, 'note');

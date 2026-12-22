@@ -61,7 +61,7 @@ describe('L2 (b) VALUE-037 the misfit memo is rebuilt only when the misfit set c
         arr: { type: 'array', items: { type: 'number' } },
       },
     });
-    dispatchMount(root, { m: 1, arr: [1, 'bad', 3] }, WriteOption.Overwrite);
+    dispatchMount(root, { m: 1, arr: [1, 'bad', 3] });
     const arrayNode = () => find(root, '/arr')!;
     const steps: [string, boolean | undefined, () => void][] = [
       ['misfit added', true, () => write(root, '/m', 'x')],
@@ -105,7 +105,7 @@ describe('L2 (b) VALUE-037 the misfit memo is rebuilt only when the misfit set c
         host: { type: 'object', properties },
       },
     });
-    dispatchMount(root, { other: 0, host: input }, WriteOption.Overwrite);
+    dispatchMount(root, { other: 0, host: input });
     const rows = [...root.runtime.misfitsMemo!];
     expect(rows).toHaveLength(52);
     write(root, '/other', 1);

@@ -9,7 +9,7 @@ import { createSeedSampler } from './fixtures/createSeedSampler';
 /*
  * Seeds: 1 to 3000 locally and in the pre-release tier. The pr tier runs 600 stratified seeds: the
  * first 40 of each of 15 classes, constituent count 1 to 5 times the branch form (if, oneOf or
- * allOf), and the test fails unless all 4 exit policies and all 8 operations run.
+ * allOf), and the test fails unless all 8 operations run.
  */
 const FORMS = ['if', 'oneOf', 'allOf'] as const;
 const SEED_CLASSES = [1, 2, 3, 4, 5].flatMap((count) =>
@@ -20,7 +20,6 @@ const sampler = createSeedSampler(3000, SEED_CLASSES, 40);
 
 it(`virtual projections follow generated branch, retention and batch histories for ${sampler.label}`, () => {
   const reachedBranches = new Set<string>();
-  const reachedPolicies = new Set<number>();
   const reachedOperations = new Set<number>();
   for (let seed = 1; sampler.has(seed); seed++) {
     let state = seed ^ 0x7f4a7c15;
@@ -37,7 +36,8 @@ it(`virtual projections follow generated branch, retention and batch histories f
     const defaults = names.map((_, index) =>
       next(3) === 0 ? `default${index}` : undefined,
     );
-    const policies = names.map(() => next(4));
+    // One reserved draw per field keeps the later draws of every seed in place.
+    for (let index = 0; index < count; index++) next(4);
     const branches: AuthoredSchema[] = [];
     const conditionalNames: string[] = [];
     const useIf = seed % 3 === 0;
@@ -45,7 +45,6 @@ it(`virtual projections follow generated branch, retention and batch histories f
       !sampler.accept(`${count}:${useIf ? 'if' : seed % 2 ? 'oneOf' : 'allOf'}`)
     )
       continue;
-    for (const policy of policies) reachedPolicies.add(policy);
     const properties: Record<string, AuthoredSchema> = {
       outside: { type: 'string' },
     };
@@ -55,11 +54,7 @@ it(`virtual projections follow generated branch, retention and batch histories f
       const field: AuthoredSchema = {
         type: 'string',
         default: defaults[index],
-        controls: {
-          unsetOnInactive: policies[index] === 1,
-          inactiveValue: policies[index] === 2 ? `inactive${index}` : undefined,
-          visible: next(2) === 0 ? false : true,
-        },
+        controls: { visible: next(2) === 0 ? false : true },
       };
       if (next(2)) {
         conditionalNames.push(`on${index}`);
@@ -128,27 +123,11 @@ it(`virtual projections follow generated branch, retention and batch histories f
     outside.setExternalErrors([{ dataPath: '/outside', keyword: 'outside' }]);
     const outsideState = outside.state,
       outsideErrors = outside.errors;
-    const registered = new WeakSet<object>();
-    const bind = () => {
-      for (let index = 0; index < count; index++) {
-        const node = root.find(`/${names[index]}`);
-        if (node && policies[index] === 3 && !registered.has(node)) {
-          registered.add(node);
-          node.onInactive(() => `resolver${index}`);
-        }
-      }
-    };
     const toggle = (index: number) => {
       active[index] = !active[index];
       if (active[index]) stored[index] ??= defaults[index];
-      else if (policies[index] === 1) stored[index] = undefined;
-      else if (policies[index] === 2)
-        stored[index] = `inactive${index}`;
-      else if (policies[index] === 3)
-        stored[index] = `resolver${index}`;
     };
     for (let step = 0; step < 12; step++) {
-      bind();
       const operation = next(8),
         index = next(count),
         reversed = !!next(2);
@@ -235,6 +214,5 @@ it(`virtual projections follow generated branch, retention and batch histories f
   }
   expect([...reachedBranches].sort()).toEqual([...SEED_CLASSES].sort());
   expect(sampler.shortfall()).toEqual([]);
-  expect(reachedPolicies.size).toBe(4);
   expect(reachedOperations.size).toBe(8);
 }, 120_000);

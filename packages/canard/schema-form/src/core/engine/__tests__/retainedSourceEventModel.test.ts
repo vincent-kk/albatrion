@@ -6,7 +6,6 @@ import { observeRetainedSourceEvents } from './fixtures/observeRetainedSourceEve
 import {
   CALLS,
   ORDERS,
-  POLICIES,
   ROUTES,
   SHAPES,
   TIMINGS,
@@ -16,9 +15,7 @@ import type { Case, Step } from './fixtures/retainedSourceModelCases';
 
 const GRID = SHAPES.flatMap((shape) =>
   TIMINGS.flatMap((timing) =>
-    ORDERS.flatMap((order) =>
-      POLICIES.map((policy) => ({ shape, timing, order, policy })),
-    ),
+    ORDERS.map((order) => ({ shape, timing, order })),
   ),
 );
 
@@ -27,7 +24,6 @@ const EXTRA_CASES: readonly Case[] = [
     shape: 'array',
     timing: 'same wave',
     order: 'fill then name',
-    policy: 'keep',
     arrayInput: 'sparse',
     groupWidth: 2,
   },
@@ -35,7 +31,6 @@ const EXTRA_CASES: readonly Case[] = [
     shape: 'array',
     timing: 'next wave',
     order: 'fill then name',
-    policy: 'keep',
     arrayInput: 'empty',
     groupWidth: 2,
   },
@@ -43,20 +38,13 @@ const EXTRA_CASES: readonly Case[] = [
     shape: 'held',
     timing: 'same wave',
     order: 'name then fill',
-    policy: 'callback',
     groupWidth: 2,
   },
 ];
 const CASES: readonly Case[] = [...GRID, ...EXTRA_CASES];
 
-const classOf = ({
-  shape,
-  timing,
-  order,
-  policy,
-  arrayInput,
-  groupWidth,
-}: Case) => [shape, timing, order, policy, arrayInput, groupWidth].join('/');
+const classOf = ({ shape, timing, order, arrayInput, groupWidth }: Case) =>
+  [shape, timing, order, arrayInput, groupWidth].join('/');
 
 const sampler = createSeedSampler(CASES.length * 4, CASES.map(classOf), 1);
 
@@ -86,8 +74,7 @@ it(`selects the same retained sources from independent events for ${sampler.labe
         } else if (
           scenario.shape === 'array' &&
           scenario.order === 'fill then name' &&
-          scenario.timing === 'same wave' &&
-          scenario.policy === 'keep'
+          scenario.timing === 'same wave'
         ) {
           expect(actual.enteredNamedItem, id).toBe(false);
           expect(actual.retained[Y], id).toHaveLength(1);
@@ -125,7 +112,6 @@ it(`matches bounded mixed write sequences for ${sequences.label}`, () => {
       shape: seed % 3 === 0 ? 'held' : 'scalar',
       timing: seed % 5 < 2 ? 'same wave' : 'next wave',
       order: kind === 'fill/name/fill' ? 'fill then name' : 'name then fill',
-      policy: POLICIES[seed % POLICIES.length],
     };
     const model = expectRetainedSourceEvents(scenario, seed, steps);
     for (const route of ROUTES)

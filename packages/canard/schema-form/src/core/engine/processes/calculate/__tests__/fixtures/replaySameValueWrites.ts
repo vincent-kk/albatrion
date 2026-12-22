@@ -6,7 +6,6 @@ import { createDispatchTree } from '../../../../__tests__/fixtures/createDispatc
 import type { DispatchTestNode } from '../../../../__tests__/fixtures/createDispatchTree';
 import type { BlueprintSchema } from '../../../../structures/blueprint';
 import { ValidationMode } from '../../../../foundations/types/state';
-import { WriteOption } from '../../../../foundations/types/value';
 import { dispatchMount, subscribeFieldNode } from '../../../dispatch';
 import { readFieldNodeDefaultValue, readFieldNodeMisfits } from '../../processes/reflect';
 import { followStepReference } from './followStepReference';
@@ -49,7 +48,7 @@ export const replaySameValueWrites = async (
       listen(node);
       return node;
     };
-    dispatchMount(root, input, WriteOption.Overwrite);
+    dispatchMount(root, input);
     root.runtime.validationMode = ValidationMode.OnChange;
     await new Promise((resolve) => setImmediate(resolve));
     follower.check();

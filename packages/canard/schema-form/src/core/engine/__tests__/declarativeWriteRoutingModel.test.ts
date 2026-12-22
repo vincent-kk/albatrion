@@ -16,22 +16,20 @@ import { createSeedSampler } from './fixtures/createSeedSampler';
  * higher winner whose live target leaves after a lower overlapping winner's compute, a reset its
  * own barrier detaches, a lower winner naming a descendant and a higher winner naming the whole of
  * a leaving container (records apply in rank order), and a refused reset whose earlier whole mark a
- * later Merge covers in part (only the named key is replaced). Exit policies and one batch or one
- * root Merge write are drawn per seed. The rank and reset-overlap dimensions observe /outer. The
- * two repeated-exit dimensions observe a named write through a parent object and require either
- * its retained value after the second exit or its live value after a second revival. A separate
- * dimension writes the live composite and closes its gate in one rule. The two fill-order
+ * later Merge covers in part (only the named key is replaced). One batch or one root Merge write is
+ * drawn per seed. The rank and reset-overlap dimensions observe /outer. The two repeated-exit
+ * dimensions observe a named write through a parent object and require either its retained value
+ * after the second exit or its live value after a second revival. A separate dimension writes the live composite and closes its gate in one rule. The two fill-order
  * dimensions omit and name the same child in successive live whole writes before the gate closes.
  *
  * Locally and in pre-release, seeds 1 to 3000 retain the earlier dimensions and each later
  * dimension has 360 consecutive seeds. The pr tier runs 1920 stratified seeds: the
- * first 20 of each of 96 classes, dimension times exit policy times batch or Merge (each reset
- * dimension contributes 3 classes without Merge; each composite-target dimension contributes 12,
- * parent and virtual targets for each form and policy; the other dimensions contribute 6 each).
+ * first 60 of each of 32 classes, dimension times batch or Merge (each reset dimension contributes
+ * 1 class without Merge; each composite-target dimension contributes 4, parent and virtual targets
+ * for each form; the other dimensions contribute 2 each).
  */
 
 type Root = ReturnType<typeof nodeFromJSONSchema>;
-type Policy = 'default' | 'unsetOnInactive' | 'inactiveValue';
 type Dimension =
   | 'gateRule'
   | 'callerThenRule'
@@ -46,11 +44,6 @@ type Dimension =
   | 'reverseRank'
   | 'resetOverlap';
 
-const POLICIES: readonly Policy[] = [
-  'default',
-  'unsetOnInactive',
-  'inactiveValue',
-];
 const DIMENSIONS: readonly Dimension[] = [
   'gateRule',
   'callerThenRule',
@@ -89,16 +82,12 @@ const COMPOSITE_DIMENSIONS: readonly Dimension[] = [
 
 const SEED_CLASSES = [...DIMENSIONS, ...WHOLE_EXIT_DIMENSIONS].flatMap(
   (dimension) =>
-    POLICIES.flatMap((policy) =>
-      (RESET_DIMENSIONS.includes(dimension) ? [false] : [false, true]).flatMap(
-        (isMerge) =>
-          (COMPOSITE_DIMENSIONS.includes(dimension)
-            ? [false, true]
-            : [false]
-          ).map(
-            (isVirtual) => `${dimension}:${policy}:${isMerge}:${isVirtual}`,
-          ),
-      ),
+    (RESET_DIMENSIONS.includes(dimension) ? [false] : [false, true]).flatMap(
+      (isMerge) =>
+        (COMPOSITE_DIMENSIONS.includes(dimension)
+          ? [false, true]
+          : [false]
+        ).map((isVirtual) => `${dimension}:${isMerge}:${isVirtual}`),
     ),
 );
 
@@ -107,7 +96,7 @@ const SEEDS_PER_WHOLE_EXIT = 360;
 const sampler = createSeedSampler(
   PRIMARY_SEED_COUNT + SEEDS_PER_WHOLE_EXIT * WHOLE_EXIT_DIMENSIONS.length,
   SEED_CLASSES,
-  20,
+  60,
 );
 
 const rule = (target: string, value: (source: string) => unknown) => ({
@@ -118,20 +107,12 @@ const rule = (target: string, value: (source: string) => unknown) => ({
   },
 });
 
-/** Exit policy controls drawn for the gated leaf, without its gate. */
-const policyControls = (policy: Policy) =>
-  policy === 'unsetOnInactive'
-    ? { unsetOnInactive: true }
-    : policy === 'inactiveValue'
-      ? { inactiveValue: 'resolved' }
-      : {};
-
 /**
  * src carries `y:<value>` or `x:<value>`: the rule names y, or only its live sibling x. highOuter
  * carries `v:<value>` to name /outer/y in its whole value, or `none` to omit it; lowOuterY is
  * declared before it, so it is the lower winner.
  */
-const createSchema = (policy: Policy, isVirtual: boolean): AuthoredSchema => ({
+const createSchema = (isVirtual: boolean): AuthoredSchema => ({
   type: 'object',
   ...(isVirtual
     ? { options: { virtual: { roundTripGroup: { fields: ['roundTrip'] } } } }
@@ -143,7 +124,7 @@ const createSchema = (policy: Policy, isVirtual: boolean): AuthoredSchema => ({
       type: 'object',
       controls: { active: '/outerOn === true' },
       properties: {
-        y: { type: 'string', controls: policyControls(policy) },
+        y: { type: 'string' },
         z: { type: 'string' },
       },
     },
@@ -158,10 +139,7 @@ const createSchema = (policy: Policy, isVirtual: boolean): AuthoredSchema => ({
         x: { type: 'string' },
         y: {
           type: 'string',
-          controls: {
-            active: '/object/on === true',
-            ...policyControls(policy),
-          },
+          controls: { active: '/object/on === true' },
         },
       },
     },
@@ -183,7 +161,7 @@ const createSchema = (policy: Policy, isVirtual: boolean): AuthoredSchema => ({
       type: 'object',
       controls: { active: '/roundTripOn === true' },
       properties: {
-        y: { type: 'string', controls: policyControls(policy) },
+        y: { type: 'string' },
         z: { type: 'string' },
       },
     },
@@ -261,64 +239,37 @@ type Expected = {
   readonly reopenedAgain?: string;
 };
 
-/** Exit of y from value `value` under `policy`, with nothing named for it afterwards. */
-const exit = (policy: Policy, value: string | undefined): Expected =>
-  policy === 'unsetOnInactive'
-    ? {}
-    : policy === 'inactiveValue'
-      ? { retained: 'resolved' }
-      : value === undefined
-        ? {}
-        : { retained: value };
-
 /** Sources retained under the outer object after its gate closes. */
-const outerSources = (y: string | undefined, z: string): Expected => ({
+const outerSources = (y: string, z: string): Expected => ({
   live: 'y0',
-  outer: {
-    ...(y === undefined ? {} : { '/outer/y': y }),
-    '/outer/z': z,
-  },
+  outer: { '/outer/y': y, '/outer/z': z },
 });
 
 const model = (
   dimension: Dimension,
-  policy: Policy,
   named: string | undefined,
   caller: string,
   isMerge: boolean,
 ): Expected => {
-  if (dimension === 'gateRule') return exit(policy, named ?? 'y0');
+  if (dimension === 'gateRule') return { retained: named ?? 'y0' };
   if (dimension === 'callerThenRule') return { retained: named ?? caller };
-  if (dimension === 'exitCancelled') {
-    if (isMerge || named !== undefined) return { live: named ?? 'y0' };
-    const live = exit(policy, 'y0').retained;
-    return { live: String(live) };
-  }
+  if (dimension === 'exitCancelled') return { live: named ?? 'y0' };
   if (dimension === 'exitRepeated')
-    return {
-      ...(isMerge ? exit(policy, caller) : { retained: caller }),
-      closedAgain: 'closed',
-      reopenedAgain: '',
-    };
+    return { retained: caller, closedAgain: 'closed', reopenedAgain: '' };
   if (dimension === 'exitRepeatedAndCancelled')
     return { live: caller, closedAgain: 'closed', reopenedAgain: 'open' };
   if (dimension === 'liveWholeExit' || dimension === 'omissionThenName')
-    return exit(policy, caller);
-  if (dimension === 'nameThenOmission') return exit(policy, undefined);
-  if (dimension === 'layered') {
-    if (!isMerge && named !== undefined) return { retained: named };
-    return exit(policy, named);
-  }
-  if (dimension === 'resetDetached') return exit(policy, caller);
-  // Merge closes the outer object and applies its departure policy in the same settlement.
-  // In a batch the later whole write preserves the hidden y when it names only z.
+    return { retained: caller };
+  if (dimension === 'nameThenOmission') return {};
+  if (dimension === 'layered')
+    return named === undefined ? {} : { retained: named };
+  if (dimension === 'resetDetached') return { retained: caller };
+  // When the whole write names only z, one Merge keeps the source y had before the settlement and a
+  // batch keeps the hidden y the lower winner wrote.
   if (dimension === 'reverseRank')
-    return outerSources(
-      isMerge ? exit(policy, named ?? 'oy').retained : (named ?? 'low'),
-      'hz',
-    );
+    return outerSources(named ?? (isMerge ? 'oy' : 'low'), 'hz');
   // The Merge closes the edited object and the held reset has no live target.
-  return outerSources(exit(policy, caller).retained, 'lateZ');
+  return outerSources(caller, 'lateZ');
 };
 
 const observe = (root: Root, dimension: Dimension): Expected => {
@@ -358,18 +309,18 @@ it(`places each declarative value where the routing model says for ${sampler.lab
         : WHOLE_EXIT_DIMENSIONS[
             Math.floor((seed - PRIMARY_SEED_COUNT - 1) / SEEDS_PER_WHOLE_EXIT)
           ];
-    const policy = POLICIES[random(POLICIES.length)];
+    // One reserved draw keeps the later draws of every seed in place.
+    random(3);
     const isMerge = !RESET_DIMENSIONS.includes(dimension) && random(2) === 1;
     const isVirtual =
       COMPOSITE_DIMENSIONS.includes(dimension) && random(2) === 1;
-    if (!sampler.accept(`${dimension}:${policy}:${isMerge}:${isVirtual}`))
-      continue;
+    if (!sampler.accept(`${dimension}:${isMerge}:${isVirtual}`)) continue;
     const named = random(3) === 0 ? undefined : `v${seed}`;
     const caller = `c${seed}`;
     const source = named !== undefined ? `y:${named}` : `x:${seed}`;
     const on = dimension !== 'callerThenRule';
     const root = nodeFromJSONSchema({
-      jsonSchema: createSchema(policy, isVirtual),
+      jsonSchema: createSchema(isVirtual),
       defaultValue: {
         object: { on, x: 'x0', y: 'y0' },
         outerOn: true,
@@ -432,8 +383,8 @@ it(`places each declarative value where the routing model says for ${sampler.lab
       });
     expect(
       observe(root, dimension),
-      `seed=${seed} ${dimension} ${policy} merge=${isMerge} virtual=${isVirtual} named=${named}`,
-    ).toEqual(model(dimension, policy, named, caller, isMerge));
+      `seed=${seed} ${dimension} merge=${isMerge} virtual=${isVirtual} named=${named}`,
+    ).toEqual(model(dimension, named, caller, isMerge));
   }
   expect(sampler.shortfall()).toEqual([]);
 }, 120_000);

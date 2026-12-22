@@ -5,7 +5,6 @@ import { expect, vi } from 'vitest';
 import type {
   BlueprintSchema,
 } from '@/schema-form/core/engine/structures/blueprint';
-import { WriteOption } from '@/schema-form/core/engine/foundations/types/value';
 import {
   dispatchMount,
   subscribeFieldNode,
@@ -64,7 +63,7 @@ export const compareArraySplice = (
       listen(node);
       return node;
     };
-    dispatchMount(root, input, WriteOption.Overwrite, {
+    dispatchMount(root, input, {
       deferValidation: true,
     });
     follower.check();

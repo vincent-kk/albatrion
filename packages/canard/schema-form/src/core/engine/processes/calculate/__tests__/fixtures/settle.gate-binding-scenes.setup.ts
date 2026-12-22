@@ -22,7 +22,7 @@ export const mount = (schema: BlueprintSchema, value: unknown): Node => {
     createTestValidator(),
   );
   runtime.validationMode = ValidationMode.None;
-  dispatchMount(root, value, undefined, { deferValidation: true });
+  dispatchMount(root, value, { deferValidation: true });
   return root;
 };
 

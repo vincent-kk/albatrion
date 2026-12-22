@@ -24,18 +24,17 @@ import { readVerbItem } from './readVerbItem';
  * @param array - The live array occurrence.
  * @param index - The position.
  * @param value - The new value.
- * @param manual - Whether automatic writes are held off (the form option; a verb states no choice of its own).
  * @param segments - The array's address.
  * @param touches - Gains the caller's touch.
  * @param candidates - Gains the new occurrences below the item.
  * @returns What the verb did.
  */
-export function updateVerbItem(engineState: EngineState, state: State, array: number, index: number, value: unknown, manual: boolean,
+export function updateVerbItem(engineState: EngineState, state: State, array: number, index: number, value: unknown,
   segments: readonly (string | number)[], touches: Touch[], candidates: number[]): VerbEffect {
   const items = state.items[array]!;
   if (!Number.isInteger(index) || index < 0 || index >= readExtent(state, array)) return { departures: EMPTY_LIST, relocations: EMPTY_LIST, addressed: EMPTY_LIST, verbResult: undefined };
   const item = resolveLiveItem(state, items[index]);
-  write(state, item, value, manual);
+  write(state, item, value);
   const departures = diffLifetimes(engineState, state, item, candidates);
   if (state.refusedInput) (state.inputReports ??= []).push({ kind: OPERATION_REPORT_VALUE_REFUSED, path: formatPath([...segments, index]) });
   else touches.push({ segments: [...segments, index], isWhole: true, writer: WRITER_KIND_CALLER });

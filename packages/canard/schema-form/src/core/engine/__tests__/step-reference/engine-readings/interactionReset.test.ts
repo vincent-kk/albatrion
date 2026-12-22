@@ -4,7 +4,6 @@ import { startSceneRun } from '@/schema-form/core/__tests__/boundary-scenes/fixt
 import { FieldNodeState } from '@/schema-form/core/engine/foundations/types/state';
 import {
   FieldNodeEventType,
-  SetValueOption,
   reloadFieldNodeForm,
 } from '@/schema-form/core/surface';
 
@@ -38,7 +37,7 @@ it('clears edited and touched at commit on a rising edge or a scoped load', () =
   target.subscribe(({ type }) => {
     if (type & mask) events.push(type & mask);
   });
-  clear.setValue(true, SetValueOption.DisableAutomaticWrites);
+  clear.setValue(true);
   expect(events).toEqual([FieldNodeEventType.UpdateState]);
   expect([target.isEdited, target.isTouched, target.value]).toEqual([
     false,

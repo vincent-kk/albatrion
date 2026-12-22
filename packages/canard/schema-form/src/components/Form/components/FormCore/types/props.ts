@@ -60,10 +60,6 @@ export interface FormProps<
   onError?: Fn<[record: FormErrorRecord]>;
   /** Root diagnostics after preparation; initial diagnostics remain on the handle. */
   onDiagnosticsChange?: Fn<[diagnostics: FieldNode['diagnostics']]>;
-  /** Default removal policy for inactive fields. */
-  unsetOnInactive?: boolean;
-  /** Suppress automatic writes without blocking imperative writes. */
-  disableAutomaticWrites?: boolean;
   /** List of FieldInput definitions */
   fieldInputDefinitions?: FieldInputDefinition[];
   /** FieldInput path mapping */
