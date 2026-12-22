@@ -84,13 +84,18 @@
 
 구조, 컨벤션, 논리를 풀어내는 방식과 효율은 01 이후 단계가 그 위에 쌓이기 전에 이 단계에서 바로잡습니다. 미루면 뒤 단계의 코드가 지금 모양을 따라 더 어긋납니다. 진행된 것은 상수 분리(`8e581f931`, `37f99bb95`, `7eecb834f`), 범용 코드를 winglet으로 분리(`1da9800ca`, `aa3563773`과 winglet 쪽 커밋들), 이름 정리(`ce97158f3`, `fa3f99711`)와 일부 프로퍼티 수정입니다. 무엇을 언제 고칠지는 Vincent가 정합니다. 확정된 폴더 구조와 이름, 적용 순서와 진행은 [엔진 폴더 배치](ENGINE-LAYOUT.md)에 있습니다. 구조를 먼저 바꾸고, 모델에 따른 동작 변경은 모델링을 마친 뒤에 합니다. 구조와 별개로 다룰 [값 변환 규칙의 차이](records/VALUE-CONVERSION-DIFFERENCE.md)와, 결과가 달라 합치지 않은 [청사진 함수 두 쌍](records/BLUEPRINT-INPUT-DIFFERENCES.md)도 있습니다. 적용 때 적어 둔 항목은 다음과 같습니다.
 
-1. `processes/calculate/processes/settle/assets/ARRAYS.md`는 계산부 내부 문서가 아니라 동작 원칙이고, 같은 내용이 모델 문서와 결정 기록에도 있습니다.
-2. 소스 글자를 찾아 관측 코드를 끼워 넣는 도구는 이름이나 상수를 바꾸면 자리를 잃습니다(`observeReferenceCohort.mjs`가 `7eecb834f`로 한 번 깨졌습니다). 정리 커밋 뒤에는 `standingChecks.sh`를 돌립니다.
+1. 소스 글자를 찾아 관측 코드를 끼워 넣는 도구는 이름이나 상수를 바꾸면 자리를 잃습니다(`observeReferenceCohort.mjs`가 `7eecb834f`로 한 번 깨졌습니다). 정리 커밋 뒤에는 `standingChecks.sh`를 돌립니다.
 
 ### 7. 걷어낼 것
 
 - 지운 점화식v1 시험 파일 297개 가운데 183개를 판정했습니다. 공개 동작인데 지금의 엔진 시험이 지키지 않는 것은 81가지이며, 스키마와 처음 값과 조작을 [장면 목록](records/REMOVED-TEST-SCENES.tsv)에 적었습니다. 시험으로 되살리지 않고 새 모델에 넣어 볼 입력으로 씁니다. `old expectation` 열은 옛 엔진의 기대값이므로 새 모델의 기대값으로 쓰지 않습니다. 나머지 114개는 표본에서 빠진 동작이 나오지 않은 묶음이라 판정하지 않았습니다.
 - 적용 때의 결함 수리 가운데 제품 동작을 바꾼 `readControlFacets.ts`의 `derived: undefined` 규칙을 검수합니다. 근거는 [결함 수리 보고](records/DEFECTS-REPORT.md)의 B 항목입니다.
+- `disableAutomaticWrites`를 없앱니다([결정](../../behavior/DECISIONS.md#쓰기와-일괄-처리)). 모델의 답을 기다리지 않습니다.
+  - 공개 표면에서 `Form`의 prop과 `SetValueOption`의 두 값을 없앱니다. `FormHandle`의 `reset`과 `rebuild`는 이 두 값만 인자로 받으므로 인자가 없어집니다.
+  - 엔진에서 `isAutomaticOff`, 연산 서비스의 `disableAutomaticWrites`와 이를 넘겨받는 `manual`을 없앱니다. 제품 코드 40개 파일이 해당합니다.
+  - `FieldNodeWriteKind.Automatic`은 남깁니다. 폼이 스스로 쓴 값의 출처를 나타내며 이 설정과 무관합니다.
+  - 시험 쪽 77개 파일이 이 설정을 씁니다. 끈 상태만 확인하는 사례는 지우고, 다른 동작을 보려고 잠시 끈 사례는 설정 없이 같은 상태를 만들어 단언을 유지합니다. 참조 인터프리터의 `automatic` 옵션과 기대 실패 목록의 행도 같은 커밋에서 맞춥니다.
+  - 사이트 문서(영어와 한국어), 패키지의 에이전트 문서, 스토리와 `packages/aileron/schema-form-scenarios`의 시나리오를 함께 고칩니다. 변경 기록 `schema-form-scope-batch-automatic-enables.md`는 이 설정만 다루므로 지웁니다.
 - 이전 작업 기록과 단위 보고서의 숫자 가운데 근거 원본이 지워진 838건은 판단에 쓰지 않습니다. 필요한 숫자는 그때 다시 잽니다.
 
 ## 다른 단계로 넘기는 것

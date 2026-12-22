@@ -12,6 +12,7 @@
 | [REMOVED-TEST-SCENES.tsv](REMOVED-TEST-SCENES.tsv) | 지금의 엔진 시험이 지키지 않는 공개 동작 81가지의 장면입니다. 새 모델에 넣어 볼 입력입니다. |
 | [removed.tsv](removed.tsv) · [changed-in-place.tsv](changed-in-place.tsv) | 지우거나 내용만 바꾼 파일의 목록입니다. |
 | [VALUE-CONVERSION-DIFFERENCE.md](VALUE-CONVERSION-DIFFERENCE.md) · [BLUEPRINT-INPUT-DIFFERENCES.md](BLUEPRINT-INPUT-DIFFERENCES.md) | 어느 동작이 맞는지 정하지 않은 차이입니다. |
+| [MODEL-QUESTIONS.md](MODEL-QUESTIONS.md) · [MODEL-QUESTIONS.lean](MODEL-QUESTIONS.lean) | 새 모델에 묻는 질문과 수정 요청, 그 장면을 모델에서 다시 실행하는 파일입니다. 답을 받아 결정 목록에 반영하면 지웁니다. |
 | [ENGINE-DUPLICATES.md](ENGINE-DUPLICATES.md) | 합치거나 나누지 않은 엔진 코드와 그 이유입니다. |
 
 이 단계의 실패 목록은 [기대 실패 목록](../../../../tools/step-engine/lists/failing-tests.tsv)에서 단계가 `00`인 행입니다.

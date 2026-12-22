@@ -2,8 +2,6 @@
 
 ## Requirements
 
-배열과 그 원소를 다루는 원칙은 [assets/ARRAYS.md](assets/ARRAYS.md)에 있습니다. 배열을 설치하거나 출력으로 조립하거나 이탈·초기화하는 코드를 바꿀 때, 그리고 배열에 관한 물음에 답할 때는 그 문서에서 시작합니다.
-
 ### 메커니즘
 
 연산 하나는 입력을 저장된 원본에 설치하고(`utils/install`), `settle`을 한 번 거친 뒤 `commit`으로 끝납니다. `operate`은 `commit/index.ts`를 통해 커밋을 호출합니다. `settle`은 이전 연산에서 넘어온 작업 목록(`pending`)과 이번 설치가 표시한 출현을 큐에 넣고 `propagate`로 첫 Solve를 돌립니다. 큐는 랭크 순이며, 관계의 강연결 성분 하나가 랭크 하나를 공유합니다. 출현마다 `isStale`이 읽은 사실과 비교 키를 비교해 stale일 때만 `evaluate`하고 `store`가 키와 검증 stamp를 남깁니다. 루프 성분은 `runLoop`이 같은 세 함수로 sweep하며 멤버마다 서로 다른 튜플 64개까지 청구합니다. 첫 Solve가 성공하면 `react`가 기본값을 대기 관계에 따라 하나씩 설치하고 다시 Solve하며, 주입 층이 쓰는 동안 반복합니다. 예산 오류가 나면 `selectCheckpoint`가 커밋할 상태를 고르고, `commit`이 커밋 규칙, 조상 출력 재구성, 게시값 교체, 리스너 통지를 수행합니다.
