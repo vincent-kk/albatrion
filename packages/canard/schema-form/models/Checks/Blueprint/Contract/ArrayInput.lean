@@ -96,7 +96,7 @@ def atRow (x : Layout Site) (p : Addr) : Activity.Extras.Nested.Names where
   keys r := namesAt x (p ++ r)
   slot r := (namesAt x).slot (p ++ r)
 
-def supply (a : Model) (t : State) (p : Addr) (src : Nat → Option Nat)
+def supply (a : Model) (t : State) (p : Addr) (e : Edit Nat) (src : Nat → Option Nat)
     (x : Layout Site) (v : Raw Nat) : Raw Nat × Extras :=
   let y := t.1.1.shape
   let depth := max (depthOf x) (depthOf y)
@@ -126,7 +126,14 @@ def supply (a : Model) (t : State) (p : Addr) (src : Nat → Option Nat)
         else if !before.slot p j && after.slot p j then raw
         else raw <|> t.2.slot p i
     if restart j then
-      if (atSite x q).isSome then fresh q none incoming else incoming
+      if (atSite x q).isSome then
+        let entered := fresh q none incoming
+        -- Only an insertion has a destination without a source in a method.
+        -- Whole-array replacement also has no sources, but keeps vacancies.
+        match e, src j with
+        | .method _, none => Wave.Schema.Lifecycle.insertedValue (some (a.rule x q)) incoming entered
+        | _, _ => entered
+      else incoming
     else
       let was := p ++ [.index ((src j).getD j)]
       let rebase := fun r => q ++ r
@@ -157,7 +164,7 @@ def submit (a : Model) (t : State) (p : Addr) (old : Rows Nat) (e : Edit Nat) :=
   let past := links a t p src
   let proposal := Form.apply t.1.1.root p e
   let preview := preview a t p src proposal
-  (change a.model namesAt depthOf (t.1,preview) p e (supply a t p src) (fun k => past.lookup k),
+  (change a.model namesAt depthOf (t.1,preview) p e (supply a t p e src) (fun k => past.lookup k),
     past.map Prod.fst)
 
 theorem ready (a : Model) (t : State) (p : Addr) (old : Rows Nat) (e : Edit Nat)
@@ -166,7 +173,7 @@ theorem ready (a : Model) (t : State) (p : Addr) (old : Rows Nat) (e : Edit Nat)
   let src := origins old e
   let past := links a t p src
   let preview := preview a t p src (Form.apply t.1.1.root p e)
-  have h := Form.atomic a.model namesAt depthOf (t.1,preview) p e (supply a t p src) (fun k => past.lookup k)
+  have h := Form.atomic a.model namesAt depthOf (t.1,preview) p e (supply a t p e src) (fun k => past.lookup k)
   refine ⟨?_,h.2.2.1,h.2.2.2,ok⟩
   intro k outside
   have missing : past.lookup k = none := by

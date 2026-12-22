@@ -90,7 +90,7 @@ theorem popThenPush :
     quantities (push (num 3) (item 9)) = [some (num 9)] ∧
     quantities (push none (item 9)) = [some (num 9)] ∧
     (push none blank).items = [blank] ∧
-    (push none none).items = [none] ∧
+    (push none none).items = [blank] ∧
     quantities (Lifecycle.startArray (row (num 3)) defaults (some original)) = [some (num 7)] :=
   ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 

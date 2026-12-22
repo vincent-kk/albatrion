@@ -17,6 +17,8 @@ inductive Value.Kind where
   | number | string | boolean | null | object | array
   deriving DecidableEq
 
+def Value.Kind.all : List Value.Kind := [.number,.string,.boolean,.null,.array,.object]
+
 def Value.kind {Number : Type} : Value Number → Value.Kind
   | .number _ => .number
   | .string _ => .string

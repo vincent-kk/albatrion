@@ -5,6 +5,11 @@ open Wave.Algebra Wave.Schema Wave.Schema.Lifecycle
 
 #print axioms Lifecycle.insert
 #print axioms Lifecycle.push
+#print axioms entered_kept
+#print axioms supplied_skips_fallback
+#print axioms inserted_object
+#print axioms inserted_array
+#print axioms vacant_item
 #print axioms drop_array_extra_on_entry
 #print axioms replacement_at
 #print axioms insert_outside
@@ -74,14 +79,15 @@ theorem vacantObjectEntry :
     entered = Lifecycle.push [] (.typed objects) (row (num 5)) empty empty blank :=
   ⟨rfl, rfl, rfl⟩
 
--- With no defaults, both pushes create a position. Only {} supplies a value.
+-- Only insertion supplies an empty object. Replacement preserves a vacancy.
 theorem vacantObjectWithoutDefault :
     let empty := Array.ofItems ([] : List (Option (Value Nat)))
     let addRow := Lifecycle.push [] (.typed objects) (row none) empty empty
     let readRows := fun a => ArrayItems.readArray [] (some objects) a (fun _ r => r.apply)
-    (readRows (addRow none)).items = [none] ∧
+    (startArray (row none) empty (some (empty.push none))).items = [none] ∧
+    (readRows (addRow none)).items = [blank] ∧
     (readRows (addRow blank)).items = [blank] :=
-  ⟨rfl, rfl⟩
+  ⟨rfl, rfl, rfl⟩
 
 -- Delete qty in the original row while the field stays active.
 private def cleared := Value.Path.write (item 1) [.key "qty"] none

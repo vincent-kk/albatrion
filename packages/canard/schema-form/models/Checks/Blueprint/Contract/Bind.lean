@@ -57,7 +57,7 @@ def service {α : Type} (p : Addr) (k : String) (args : List (String × Data))
 
 def bind (host : Host) (p : Addr) (d : Data) : Result Binding := do
   let kinds ← match d.get "type" with
-    | none => pure [.number,.string,.boolean,.null,.array,.object]
+    | none => pure Value.Kind.all
     | some (.arr []) => throw (pointer p ++ " empty type list")
     | some (.arr xs) => xs.mapM (kind p)
     | some x => do pure [← kind p x]

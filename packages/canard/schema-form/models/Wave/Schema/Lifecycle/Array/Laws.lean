@@ -52,11 +52,58 @@ theorem insert_full (h : prefixItems.length ≤ a.length) :
     insert prefixItems .forbidden child defaults a i input = a :=
   ArrayItems.insert_too_long _ _ _ _ h
 
+theorem entered_kept (schema : Option (Interpretation N)) (v : Value N) :
+    insertedValue schema input (some v) = some v := by
+  cases schema <;> cases input <;> rfl
+
+theorem supplied_skips_fallback (schema : Option (Interpretation N)) (v : Value N)
+    (entered : Option (Value N)) :
+    insertedValue schema (some v) entered = entered := by
+  cases schema <;> rfl
+
+private theorem singleton_iff (rule : Interpretation N) (kind : Value.Kind) :
+    Value.Kind.all.filter rule.allows = [kind] ↔
+      ∀ k, rule.allows k = true ↔ k = kind := by
+  constructor
+  · intro h k
+    have mem : k ∈ Value.Kind.all := by cases k <;> decide
+    simpa [List.mem_filter,mem] using
+      (show k ∈ Value.Kind.all.filter rule.allows ↔ k ∈ [kind] by rw [h])
+  · intro h
+    have eq : rule.allows = fun k => decide (k = kind) := by
+      funext k
+      exact Bool.eq_iff_iff.mpr (by simp [h])
+    rw [eq]
+    cases kind <;> decide
+
+theorem inserted_object (rule : Interpretation N) :
+    insertedValue (some rule) none none = some (.object Object.empty) ↔
+      ∀ k, rule.allows k = true ↔ k = .object := by
+  rw [← singleton_iff]
+  simp only [insertedValue]
+  split <;> simp_all
+
+theorem inserted_array (rule : Interpretation N) :
+    insertedValue (some rule) none none = some (.array (Algebra.Array.ofItems [])) ↔
+      ∀ k, rule.allows k = true ↔ k = .array := by
+  rw [← singleton_iff]
+  simp only [insertedValue]
+  split <;> simp_all
+
+theorem vacant_item (rule : Interpretation N) :
+    insertedValue (some rule) none none = none ↔
+      ¬ (∀ k, rule.allows k = true ↔ k = .object) ∧
+      ¬ (∀ k, rule.allows k = true ↔ k = .array) := by
+  rw [← singleton_iff, ← singleton_iff]
+  simp only [insertedValue]
+  split <;> simp_all
+
 theorem insert_return (hi : i ≤ a.length)
     (fits : items.allowsLength prefixItems (a.length + 1)) :
     let b := insert prefixItems items child defaults a i input
     b.length = a.length + 1 ∧
-    b.items[i]? = some (child i defaults.items[i]?.join input) ∧ b.remove i = a :=
+    b.items[i]? = some (insertedValue (prefixItems[i]? <|> items.rule?) input
+      (atIndex child defaults i input)) ∧ b.remove i = a :=
   ArrayItems.insert_roundTrip _ _ _ _ _ hi fits
 
 /-- Every old position, including a vacancy, survives at its transported index. -/
@@ -72,7 +119,8 @@ theorem move_after_insert (hi : i ≤ a.length)
 
 theorem pop_after_push (fits : items.allowsLength prefixItems (a.length + 1)) :
     (push prefixItems items child defaults a input).pop =
-      (a, some (child a.length defaults.items[a.length]?.join input)) :=
+      (a, some (insertedValue (prefixItems[a.length]? <|> items.rule?) input
+        (atIndex child defaults a.length input))) :=
   ArrayItems.pop_push _ _ _ _ fits
 
 /-- Removal forgets the deleted field. At and after the cut only successors

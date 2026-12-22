@@ -173,15 +173,17 @@ def extent := do
 
 -- Observe the actual array passed to validation, including the difference
 -- between an empty object, a vacant slot and a trimmed position.
-def afterPush (doc cmd : Data) := do
+def afterAdd (doc : Data) (mode : String) (cmd : Data) := do
   let input := contract_json% r#"[]"#
   let a ← (compile (withKeys host cmd) 12 doc).toOption
   let (t,_) ← (settle showValue a 6 [] "boot" (Commands.start a input) []).toOption
-  let u ← command a doc input t "push" cmd
+  let u ← command a doc input t mode cmd
   let row := [Step.index 0]
   let output := (read? (Engine.root a u) row).join
-  return (cellPair a u [],cellPair a u row,cell showValue a u (row ++ [Step.key "name"]),
-    (Value.fields output).has "name")
+  return ((cellPair a u [],cellPair a u row,cell showValue a u (row ++ [Step.key "name"]),
+    (Value.fields output).has "name"),slots (Engine.root a u))
+
+def afterPush (doc cmd : Data) := (afterAdd doc "push" cmd).map Prod.fst
 
 def requiredRow := contract_json% r#"{"type":"array","items":{
   "type":"object","required":["name"],"properties":{"name":{"type":"string"}}}}"#
@@ -192,8 +194,30 @@ def pushed := afterPush requiredRow (contract_json% r#"[[],{}]"#)
   some (("length=1","length=1"),("object","object"),"\"\"",false)
 #guard afterPush requiredRow (contract_json% r#"[[],{"name":"a"}]"#) ==
   some (("length=1","length=1"),("object","object"),"\"a\"",true)
-#guard afterPush requiredRow (contract_json% r#"[[]]"#) ==
-  some (("length=1","length=1"),("undefined","undefined"),"undefined",false)
+#guard afterPush requiredRow (contract_json% r#"[[]]"#) == pushed
+
+-- The default add button supplies no payload. Watch both the field
+-- and the object passed to validation at the same checked fixed point.
+def formRows := contract_json% r#"{"type":"object","properties":{"rows":{"type":"array",
+  "items":{"type":"object","properties":{"name":{"type":"string"}},"required":["name"]}}}}"#
+def addRow (mode : String) (args : Data) := do
+  let init := contract_json% r#"{"rows":[]}"#
+  let a ← (compile host 12 formRows).toOption
+  let row := [Step.key "rows",.index 0]
+  let watch := [[Step.key "rows"],row,row ++ [Step.key "name"]]
+  let (t,boot) ← (settle showValue a 6 watch "boot" (Commands.start a init) []).toOption
+  let (start,past) ← (Commands.submit a t formRows init mode args).toOption
+  let (u,trace) ← (settle showValue a 6 watch (mode ++ " 1") start past).toOption
+  let output := (read? (Engine.root a u) row).join
+  return (boot ++ trace,cellPair a u row,(Value.fields output).has "name")
+
+def byPush := addRow "push" (contract_json% r#"["rows"]"#)
+def byInsert := addRow "insert" (contract_json% r#"["rows",0]"#)
+#eval (byPush,byInsert)
+#guard byPush == some ([["boot","0","length=0","off","off","-","-","true"],
+  ["push 1","0","length=1","object","undefined","-","-","true"]],("object","object"),false)
+#guard byInsert == some ([["boot","0","length=0","off","off","-","-","true"],
+  ["insert 1","0","length=1","object","undefined","-","-","true"]],("object","object"),false)
 
 def trimRows := contract_json% r#"{"type":"array","options":{"omitTrailingEmpty":true},
   "items":{"type":"object","properties":{"name":{"type":"string"}}}}"#
@@ -204,6 +228,74 @@ def trimRows := contract_json% r#"{"type":"array","options":{"omitTrailingEmpty"
 -- Defaulted rows use the same projection as explicitly supplied rows.
 -- A trimmed last row remains an editable field at its original index.
 def vacantPush := contract_json% r#"[[]]"#
+#guard afterPush (contract_json% r#"{"type":"array","items":{"type":"array"}}"#) vacantPush ==
+  some (("length=1","length=1"),("length=0","length=0"),"off",false)
+#guard afterPush (contract_json% r#"{"type":"array","items":{"type":"string"}}"#) vacantPush ==
+  some (("length=1","length=1"),("undefined","undefined"),"off",false)
+-- A vacant position is distinct from both a missing field and an explicit null.
+def vacantSchemas := [
+  contract_json% r#"{"type":"array","items":{"type":["object","null"]}}"#,
+  contract_json% r#"{"type":"array","items":{"type":["null","array"]}}"#,
+  contract_json% r#"{"type":"array","items":{"type":["array","object"]}}"#,
+  contract_json% r#"{"type":"array","items":{"type":["object","string"]}}"#,
+  contract_json% r#"{"type":"array","items":{}}"#,
+  contract_json% r#"{"type":"array","items":{"allOf":[{"type":"object"},{"type":"array"}]}}"#]
+def vacantAdds := vacantSchemas.map fun doc =>
+  (afterAdd doc "push" vacantPush,afterAdd doc "insert" (contract_json% r#"[[],0]"#))
+#eval vacantAdds.head?
+#guard vacantAdds.all fun (p,i) => p == i &&
+  p == some ((("length=1","length=1"),("undefined","undefined"),"off",false),some [false])
+#guard afterPush (contract_json% r#"{"type":"array","items":{"type":["object","null"]}}"#)
+  (contract_json% r#"[[],null]"#) ==
+  some (("length=1","length=1"),("null","null"),"off",false)
+#guard afterPush (contract_json% r#"{"type":"array","items":{"type":["object","null"],
+  "default":null}}"#) vacantPush ==
+  some (("length=1","length=1"),("null","null"),"off",false)
+#guard afterPush (contract_json% r#"{"type":"array","items":{"type":["object","null"],
+  "properties":{"name":{"type":"string"}}}}"#) vacantPush ==
+  some (("length=1","length=1"),("undefined","undefined"),"undefined",false)
+#guard afterPush (contract_json% r#"{"type":"array"}"#) vacantPush ==
+  some (("length=1","length=1"),("off","undefined"),"off",false)
+-- Resolve the intersection at the occurrence, including restrictions from fragments.
+#guard afterPush (contract_json% r##"{"type":"array","$defs":{"row":{"type":["object","null"]}},
+  "items":{"$ref":"#/$defs/row","allOf":[{"type":["object","string"]}]}}"##) vacantPush ==
+  some (("length=1","length=1"),("object","object"),"off",false)
+#guard afterPush (contract_json% r#"{"type":"array","items":{"allOf":[
+  {"type":["object","array"]},{"type":["null","array"]}]}}"#) vacantPush ==
+  some (("length=1","length=1"),("length=0","length=0"),"off",false)
+#guard afterPush (contract_json% r#"{"type":"array","items":{"type":["object","null"],
+  "properties":{"name":{"type":"string","default":"n"}}}}"#) vacantPush ==
+  some (("length=1","length=1"),("object","object"),"\"n\"",true)
+#guard afterPush (contract_json% r#"{"type":"array","prefixItems":[{"type":"array"}],
+  "items":{"type":"object"}}"#) vacantPush ==
+  some (("length=1","length=1"),("length=0","length=0"),"off",false)
+#guard afterPush (contract_json% r#"{"type":"array","items":{"type":["object","array"],
+  "default":[]}}"#) vacantPush ==
+  some (("length=1","length=1"),("length=0","length=0"),"off",false)
+#guard afterPush (contract_json% r#"{"type":"array","items":{"type":"object",
+  "properties":{"name":{"type":"string","default":"n"}}}}"#) vacantPush ==
+  some (("length=1","length=1"),("object","object"),"\"n\"",true)
+#guard afterPush trimRows vacantPush ==
+  some (("length=1","length=0"),("object","undefined"),"undefined",false)
+
+-- A deleted value leaves a position. Inserting before it moves that
+-- vacancy unchanged. A whole-array replacement also preserves vacancies.
+def vacancy := do
+  let init := contract_json% r#"[{}]"#
+  let a ← (compile host 12 requiredRow).toOption
+  let (t,_) ← (settle showValue a 6 [] "boot" (Commands.start a init) []).toOption
+  let step := command a requiredRow init
+  let u ← step t "delete" (contract_json% r#"[[0]]"#)
+  let v ← step u "insert" (contract_json% r#"[[],0]"#)
+  let w ← step v "remove" (contract_json% r#"[[],0]"#)
+  let value := Value.array (Wave.Algebra.Array.ofItems [none])
+  let (start,past) := ArrayInput.submit a w [] (positions w.1.1.root)
+    (.overwrite (Input.ofValue value))
+  let (z,_) ← (settle showValue a 6 [] "set" (some start) past).toOption
+  return [t,u,v,w,z].map fun s => slots (Engine.root a s)
+
+#eval vacancy
+#guard vacancy == some [some [true],some [false],some [true,false],some [false],some [false]]
 def defaultRow := contract_json% r#"{"type":"array","items":{
   "type":"object","default":{},"required":["name"],"properties":{"name":{"type":"string"}}}}"#
 def placeholder := contract_json% r#"{"type":"array","options":{"omitTrailingEmpty":true},

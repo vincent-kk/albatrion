@@ -74,6 +74,8 @@ Apply the [whole command](Wave/StepWave/Form/Input/Basic.lean), evaluate structu
 
 [Entry](Wave/Schema/Lifecycle/Basic.lean) keeps a readable original and uses an available default when the original is unreadable or absent. A continuing field can stay empty after a deletion. Reset reuses the saved initial input. A new row receives its own input and applicable defaults, so removing and pushing a row cannot replay an initial value just because the index matches.
 
+For a [new position](Wave/Schema/Lifecycle/Array/Basic.lean) created by `push()` or `insert(i)` without a value, apply item and child defaults first. If the item still has no value, use the intersection of the types allowed by the active declarations, including references and fragments. Create `{}` only for object alone and `[]` only for array alone. All other cases leave a vacant position, including `["object","null"]` and `items: {}`. An explicit `null` counts as a supplied value. Moving a position, deleting a value and replacing the entire array never trigger this fallback.
+
 An [entering field](Wave/StepWave/Tree/Input.lean) with a readable value receives protection when the program allows it. The example adapter allows it for every such field. A field that stays active across inputs carries its previous observations into the new input and starts without a hold of its own.
 
 [Protection](Wave/Algebra/Value/Protection/Basic.lean) limits the effect of calculated writes during settlement. A protected scalar retains its value. A protected object retains its object kind. A protected array retains its kind and length. Descendants retain their values where the protection mask marks them. A vacant position can still receive a calculated value. A protected target can still have a request in the trace.
@@ -136,7 +138,7 @@ For a short diagnostic prefix after budget exhaustion, keep the same starting fr
 | --- | --- |
 | `initial` | Supply the original data. Use `{"reset":true}` to replay it. |
 | `watch` | Select columns only. Use `[]` for the root, `"price"` for a direct child and `["rows",0,"q"]` for an indexed path. The string `"0"` denotes an object key. Watch parent and child separately when ownership matters. |
-| `steps` | Preserve command order. Examples include `{"set":["price",5]}`, `{"delete":["price"]}` and `{"push":["rows",{}]}`. Use a whole-array `set` to replace an array. See [Commands.lean](Checks/Blueprint/Contract/Commands.lean) for accepted inputs. |
+| `steps` | Preserve command order. Use `{"push":["rows"]}` or `{"insert":["rows",0]}` to add an item without supplying a value. Use `{"push":["rows",{}]}` to supply an empty object. Other examples include `{"set":["price",5]}` and `{"delete":["price"]}`. Use a whole-array `set` to replace an array. See [Commands.lean](Checks/Blueprint/Contract/Commands.lean) for accepted inputs. |
 
 ### Match the adapter to the application
 
