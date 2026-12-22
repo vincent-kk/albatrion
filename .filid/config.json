@@ -186,7 +186,9 @@
         "**/packages/canard/schema-form/src/core/__tests__/boundary-scenes/refresh.test.ts",
         "**/packages/canard/schema-form/src/core/__tests__/boundary-scenes/settlement.test.ts",
         "**/packages/canard/schema-form/src/core/__tests__/boundary-scenes/supportLimits.test.ts",
-        "**/packages/canard/schema-form/src/core/__tests__/boundary-scenes/unionReading.test.ts"
+        "**/packages/canard/schema-form/src/core/__tests__/boundary-scenes/unionReading.test.ts",
+        "**/packages/canard/schema-form/src/core/engine/__tests__/modelScenes.test.ts",
+        "**/packages/canard/schema-form/src/core/engine/__tests__/wave-reference/scenes.test.ts"
       ]
     }
   },

@@ -118,13 +118,29 @@ def scene (name : String) (host : Host) (limit : Nat) (doc script : Data) : IO U
   (contract_json% r##"{"type":"object","properties":{"source":{"type":"number"},"twice":{"type":"number","controls":{"derived":"../source * 2"}},"total":{"type":"number","controls":{"derived":"../source + ../twice"}},"seen":{"type":"number"}}}"##)
   (contract_json% r##"{"initial":{"source":1},"watch":["source","twice","total","seen"],"steps":[{"set":["source",2]}]}"##)
 
+#eval scene "inject-over-derived" ({H with inject := fun d => if d == [.key "properties",.key "x"] then some (fun _ v _ => match v with | some 1 => [(key "t",some (.number 7))] | _ => []) else none}) 8
+  (contract_json% r##"{"type":"object","properties":{"x":{"type":"number"},"t":{"type":"number","controls":{"derived":"../x + 1"}}}}"##)
+  (contract_json% r##"{"initial":{"x":0},"watch":["x","t"],"steps":[{"set":["x",1]}]}"##)
+
+#eval scene "late-entry-default-over-inject" ({H with inject := fun d => if d == [.key "properties",.key "on"] then some (fun _ v _ => match v with | some 1 => [(key "p",some (.number 9))] | _ => []) else none}) 8
+  (contract_json% r##"{"type":"object","properties":{"x":{"type":"number"},"on":{"type":"number","controls":{"derived":"../x"}},"p":{"type":"number","default":5,"controls":{"active":"../on === 1"}}}}"##)
+  (contract_json% r##"{"initial":{"x":0},"watch":["x","on","p"],"steps":[{"set":["x",1]},{"set":["x",0]}]}"##)
+
 #eval scene "rank-fragment-over-field" H 8
   (contract_json% r##"{"type":"object","properties":{"p":{"type":"number","default":1}},"allOf":[{"properties":{"p":{"default":2}}}]}"##)
   (contract_json% r##"{"initial":{},"watch":["p"],"steps":[]}"##)
 
 #eval scene "kind-switch" H 8
-  (contract_json% r##"{"type":"object","properties":{},"controls":{"discriminator":"kind"},"oneOf":[{"type":"object","properties":{"kind":{"type":"number","const":0},"v":{"type":"number","default":1}}},{"type":"object","properties":{"kind":{"type":"number","const":1},"v":{"type":"string","default":"x"}}}]}"##)
-  (contract_json% r##"{"initial":{"kind":0},"watch":["kind","v"],"steps":[{"set":["v",5]},{"set":["kind",1]}]}"##)
+  (contract_json% r##"{"type":"object","properties":{},"controls":{"discriminator":"kind"},"oneOf":[{"type":"object","properties":{"kind":{"type":"number","const":0},"v":{"type":"string","default":"x"}}},{"type":"object","properties":{"kind":{"type":"number","const":1},"v":{"type":"number","default":1}}}]}"##)
+  (contract_json% r##"{"initial":{"kind":0},"watch":["kind","v"],"steps":[{"set":["v","abc"]},{"set":["kind",1]},{"set":["kind",0]}]}"##)
+
+#eval scene "late-fragment-default" H 8
+  (contract_json% r##"{"type":"object","properties":{"mode":{"type":"number","default":1},"p":{"type":"number"}},"allOf":[{"controls":{"active":"./mode === 1"},"properties":{"p":{"default":3}}}]}"##)
+  (contract_json% r##"{"initial":{},"watch":["mode","p"],"steps":[{"set":["mode",0]},{"set":["mode",1]}]}"##)
+
+#eval scene "array-appears-with-rows" H 8
+  (contract_json% r##"{"type":"object","properties":{"on":{"type":"number"},"rows":{"type":"array","controls":{"active":"/on === 1"},"items":{"type":"object","properties":{"k":{"type":"number","default":5},"m":{"type":"number"}}}}}}"##)
+  (contract_json% r##"{"initial":{"on":0,"rows":[{"m":3}]},"watch":["on","rows",["rows",0,"k"],["rows",0,"m"]],"steps":[{"set":["on",1]}]}"##)
 
 #eval scene "initial-protection" H 8
   (contract_json% r##"{"type":"object","properties":{"q":{"type":"number"},"price":{"type":"number","controls":{"derived":"../q * 10"}}}}"##)

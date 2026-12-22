@@ -249,6 +249,47 @@
     }
   },
   {
+    "name": "inject-over-derived",
+    "schema": {"type":"object","properties":{"x":{"type":"number"},"t":{"type":"number","controls":{"derived":"../x + 1"}}}},
+    "handlers": {"/properties/x":"(v)=>v===1?{'../t':7}:undefined"},
+    "initial": {"x":0},
+    "steps": [{"set":["x",1]}],
+    "watch": ["/x","/t"],
+    "expected": {
+      "own": [["0","1"],["1","7"]],
+      "public": [["0","1"],["1","7"]],
+      "waves": [
+        {"input":"boot","wave":0,"values":["0","undefined"],"derived":"#/t=1","inject":"-","settled":false},
+        {"input":"boot","wave":1,"values":["0","1"],"derived":"-","inject":"-","settled":true},
+        {"input":"set 1","wave":0,"values":["1","1"],"derived":"#/t=2","inject":"#/t=7","settled":false},
+        {"input":"set 1","wave":1,"values":["1","7"],"derived":"-","inject":"-","settled":true}
+      ]
+    }
+  },
+  {
+    "name": "late-entry-default-over-inject",
+    "schema": {"type":"object","properties":{"x":{"type":"number"},"on":{"type":"number","controls":{"derived":"../x"}},"p":{"type":"number","default":5,"controls":{"active":"../on === 1"}}}},
+    "handlers": {"/properties/on":"(v)=>v===1?{'../p':9}:undefined"},
+    "initial": {"x":0},
+    "steps": [{"set":["x",1]},{"set":["x",0]}],
+    "watch": ["/x","/on","/p"],
+    "expected": {
+      "own": [["0","0","off"],["1","1","5"],["0","0","off"]],
+      "public": [["0","0","off"],["1","1","5"],["0","0","off"]],
+      "waves": [
+        {"input":"boot","wave":0,"values":["0","undefined","off"],"derived":"#/on=0","inject":"-","settled":false},
+        {"input":"boot","wave":1,"values":["0","0","off"],"derived":"-","inject":"-","settled":false},
+        {"input":"boot","wave":2,"values":["0","0","off"],"derived":"-","inject":"-","settled":true},
+        {"input":"set 1","wave":0,"values":["1","0","off"],"derived":"#/on=1","inject":"-","settled":false},
+        {"input":"set 1","wave":1,"values":["1","1","5"],"derived":"-","inject":"#/p=9","settled":false},
+        {"input":"set 1","wave":2,"values":["1","1","5"],"derived":"-","inject":"-","settled":true},
+        {"input":"set 2","wave":0,"values":["0","1","5"],"derived":"#/on=0","inject":"-","settled":false},
+        {"input":"set 2","wave":1,"values":["0","0","off"],"derived":"-","inject":"-","settled":false},
+        {"input":"set 2","wave":2,"values":["0","0","off"],"derived":"-","inject":"-","settled":true}
+      ]
+    }
+  },
+  {
     "name": "rank-fragment-over-field",
     "schema": {"type":"object","properties":{"p":{"type":"number","default":1}},"allOf":[{"properties":{"p":{"default":2}}}]},
     "initial": {},
@@ -264,17 +305,51 @@
   },
   {
     "name": "kind-switch",
-    "schema": {"type":"object","properties":{},"controls":{"discriminator":"kind"},"oneOf":[{"type":"object","properties":{"kind":{"type":"number","const":0},"v":{"type":"number","default":1}}},{"type":"object","properties":{"kind":{"type":"number","const":1},"v":{"type":"string","default":"x"}}}]},
+    "schema": {"type":"object","properties":{},"controls":{"discriminator":"kind"},"oneOf":[{"type":"object","properties":{"kind":{"type":"number","const":0},"v":{"type":"string","default":"x"}}},{"type":"object","properties":{"kind":{"type":"number","const":1},"v":{"type":"number","default":1}}}]},
     "initial": {"kind":0},
-    "steps": [{"set":["v",5]},{"set":["kind",1]}],
+    "steps": [{"set":["v","abc"]},{"set":["kind",1]},{"set":["kind",0]}],
     "watch": ["/kind","/v"],
     "expected": {
-      "own": [["0","1"],["0","5"],["1","undefined"]],
-      "public": [["0","1"],["0","5"],["1","undefined"]],
+      "own": [["0","\"x\""],["0","\"abc\""],["1","undefined"],["0","\"abc\""]],
+      "public": [["0","\"x\""],["0","\"abc\""],["1","undefined"],["0","\"abc\""]],
       "waves": [
-        {"input":"boot","wave":0,"values":["0","1"],"derived":"-","inject":"-","settled":true},
-        {"input":"set 1","wave":0,"values":["0","5"],"derived":"-","inject":"-","settled":true},
+        {"input":"boot","wave":0,"values":["0","\"x\""],"derived":"-","inject":"-","settled":true},
+        {"input":"set 1","wave":0,"values":["0","\"abc\""],"derived":"-","inject":"-","settled":true},
+        {"input":"set 2","wave":0,"values":["1","undefined"],"derived":"-","inject":"-","settled":true},
+        {"input":"set 3","wave":0,"values":["0","\"abc\""],"derived":"-","inject":"-","settled":true}
+      ]
+    }
+  },
+  {
+    "name": "late-fragment-default",
+    "schema": {"type":"object","properties":{"mode":{"type":"number","default":1},"p":{"type":"number"}},"allOf":[{"controls":{"active":"./mode === 1"},"properties":{"p":{"default":3}}}]},
+    "initial": {},
+    "steps": [{"set":["mode",0]},{"set":["mode",1]}],
+    "watch": ["/mode","/p"],
+    "expected": {
+      "own": [["1","undefined"],["0","undefined"],["1","undefined"]],
+      "public": [["1","undefined"],["0","undefined"],["1","undefined"]],
+      "waves": [
+        {"input":"boot","wave":0,"values":["1","undefined"],"derived":"-","inject":"-","settled":false},
+        {"input":"boot","wave":1,"values":["1","undefined"],"derived":"-","inject":"-","settled":true},
+        {"input":"set 1","wave":0,"values":["0","undefined"],"derived":"-","inject":"-","settled":true},
         {"input":"set 2","wave":0,"values":["1","undefined"],"derived":"-","inject":"-","settled":true}
+      ]
+    }
+  },
+  {
+    "name": "array-appears-with-rows",
+    "schema": {"type":"object","properties":{"on":{"type":"number"},"rows":{"type":"array","controls":{"active":"/on === 1"},"items":{"type":"object","properties":{"k":{"type":"number","default":5},"m":{"type":"number"}}}}}},
+    "initial": {"on":0,"rows":[{"m":3}]},
+    "steps": [{"set":["on",1]}],
+    "watch": ["/on","/rows","/rows/0/k","/rows/0/m"],
+    "expected": {
+      "own": [["0","off","off","off"],["1","length=1","5","3"]],
+      "public": [["0","off","off","off"],["1","length=1","5","3"]],
+      "waves": [
+        {"input":"boot","wave":0,"values":["0","off","off","off"],"derived":"-","inject":"-","settled":true},
+        {"input":"set 1","wave":0,"values":["1","length=1","off","off"],"derived":"-","inject":"-","settled":false},
+        {"input":"set 1","wave":1,"values":["1","length=1","5","3"],"derived":"-","inject":"-","settled":true}
       ]
     }
   },
