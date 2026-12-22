@@ -27,13 +27,21 @@ def cells := pairs fields data [[],[.key "s"],[.key "p"],[.key "p",.key "x"],
   [.key "rows"],[.key "rows",.index 0],[.key "rows",.index 1],[.key "rows",.index 2]]
 #eval cells
 #guard cells == some [("object","object"),("\"\"","undefined"),("object","undefined"),
-  ("\"\"","undefined"),("length=3","length=3"),("\"\"","undefined"),
-  ("\"\"","undefined"),("null","null")]
+  ("\"\"","undefined"),("length=3","length=3"),("\"\"","\"\""),
+  ("\"\"","\"\""),("null","null")]
 
 def trim := contract_json% r#"{"type":"array","options":{"omitTrailingEmpty":true},
   "items":{"type":["string","null"]}}"#
 #guard pairs trim (contract_json% r#"["","x","",null]"#) [[],[.index 0],[.index 2],[.index 3]]
-  == some [("length=4","length=2"),("\"\"","undefined"),("\"\"","undefined"),("null","undefined")]
+  == some [("length=4","length=2"),("\"\"","\"\""),("\"\"","undefined"),("null","undefined")]
+
+-- A numeric property name is still a key. The same reference at index 0
+-- keeps its own empty value, even when the array itself opts into omission.
+def shared := contract_json% r##"{"type":"object","$defs":{"s":{"type":"string"}},
+  "properties":{"0":{"$ref":"#/$defs/s"},"rows":{"type":"array","options":{"omitEmpty":true},
+    "items":{"$ref":"#/$defs/s"}}}}"##
+#guard pairs shared (contract_json% r#"{"0":"","rows":[""]}"#)
+  [[.key "0"],[.key "rows",.index 0]] == some [("\"\"","undefined"),("\"\"","\"\"")]
 
 -- The guard sees the shortened suffix. A push appends after the
 -- actual local extent, so the previous trailing slot becomes interior.
@@ -101,22 +109,25 @@ def slots (r : Raw Nat) : Option (List Bool) := do
   let .array a ← r | none
   return (List.finRange a.length).map a.domain.has
 
-def containers := do
-  let doc := contract_json% r#"{"type":"array","prefixItems":[
-    {"type":"object"},{"type":"array"},{"type":"null"}]}"#
+def containers (doc : Data) := do
   let input := contract_json% r#"[{},[],null]"#
   let a ← (compile (withKeys host input) 12 doc).toOption
   let (t,_) ← (settle showValue a 6 [] "boot" (Commands.start a input) []).toOption
   return (slots (Engine.root a t),slots (Engine.field a t []),
     [0,1,2].map fun i => cellPair a t [.index i])
 
-#eval containers
-#guard containers == some (some [false,false,true],some [false,false,true],
+def defaultItems := containers (contract_json% r#"{"type":"array","prefixItems":[
+  {"type":"object"},{"type":"array"},{"type":"null"}]}"#)
+def omittedItems := containers (contract_json% r#"{"type":"array","prefixItems":[
+  {"type":"object","options":{"omitEmpty":true}},{"type":"array","options":{"omitEmpty":true}},
+  {"type":"null"}]}"#)
+#eval (defaultItems,omittedItems)
+#guard defaultItems == some (some [true,true,true],some [true,true,true],
+  [("object","object"),("length=0","length=0"),("null","null")])
+#guard omittedItems == some (some [false,false,true],some [false,false,true],
   [("object","undefined"),("length=0","undefined"),("null","null")])
 
-def empty4 := do
-  let doc := contract_json% r#"{"type":"object","properties":{
-    "rows":{"type":"array","items":{"type":"string"}}}}"#
+def emptyStrings (doc : Data) := do
   let input := contract_json% r#"{"rows":["a",""]}"#
   let a ← (compile (withKeys host input) 12 doc).toOption
   let (t,_) ← (settle showValue a 6 [] "boot" (Commands.start a input) []).toOption
@@ -126,10 +137,22 @@ def empty4 := do
   let paths := [[Step.key "rows",.index 0],[.key "rows",.index 1]]
   return (inspect a t [.key "rows",.index 0],cellPair a u [.key "rows"],paths.map (inspect a u))
 
-#eval empty4
+def empty4 := emptyStrings (contract_json% r#"{"type":"object","properties":{
+  "rows":{"type":"array","items":{"type":"string"}}}}"#)
+def omittedStrings := emptyStrings (contract_json% r#"{"type":"object","properties":{
+  "rows":{"type":"array","items":{"type":"string","options":{"omitEmpty":true}}}}}"#)
+#eval (empty4,omittedStrings)
 #guard empty4 == some (("\"a\"","\"a\"",some ["\"a\""],some "\"a\"","\"a\""),
   ("length=2","length=2"),List.replicate 2
+    ("\"\"","\"\"",some ["\"\""],some "\"\"","\"\""))
+#guard omittedStrings == some (("\"a\"","\"a\"",some ["\"a\""],some "\"a\"","\"a\""),
+  ("length=2","length=2"),List.replicate 2
     ("\"\"","undefined",some ["undefined"],some "undefined","undefined"))
+
+private def command (a : Model) (doc input : Data) (s : State) (mode : String) (cmd : Data) := do
+  let (start,past) ← (Commands.submit a s doc input mode cmd).toOption
+  let (u,_) ← (settle showValue a 6 [] mode start past).toOption
+  return u
 
 -- Compare deletion of a value with removal of a position.
 def extent := do
@@ -137,18 +160,84 @@ def extent := do
   let input := contract_json% r#"["a",""]"#
   let a ← (compile (withKeys host input) 12 doc).toOption
   let (t,_) ← (settle showValue a 6 [] "boot" (Commands.start a input) []).toOption
-  let step := fun s mode cmd => do
-    let (start,past) ← (Commands.submit a s doc input mode cmd).toOption
-    let (u,_) ← (settle showValue a 6 [] mode start past).toOption
-    return u
+  let step := command a doc input
   let u ← step t "set" (contract_json% r#"[[0],""]"#)
   let v ← step u "delete" (contract_json% r#"[[0]]"#)
   let w ← step v "remove" (contract_json% r#"[[],0]"#)
   return [t,u,v,w].map fun s => (cellPair a s [.index 0],slots (Engine.root a s))
 
 #eval extent
-#guard extent == some [(("\"a\"","\"a\""),some [true,false]),
-  (("\"\"","undefined"),some [false,false]),(("undefined","undefined"),some [false,false]),
-  (("\"\"","undefined"),some [false])]
+#guard extent == some [(("\"a\"","\"a\""),some [true,true]),
+  (("\"\"","\"\""),some [true,true]),(("undefined","undefined"),some [false,true]),
+  (("\"\"","\"\""),some [true])]
+
+-- Observe the actual array passed to validation, including the difference
+-- between an empty object, a vacant slot and a trimmed position.
+def afterPush (doc cmd : Data) := do
+  let input := contract_json% r#"[]"#
+  let a ← (compile (withKeys host cmd) 12 doc).toOption
+  let (t,_) ← (settle showValue a 6 [] "boot" (Commands.start a input) []).toOption
+  let u ← command a doc input t "push" cmd
+  let row := [Step.index 0]
+  let output := (read? (Engine.root a u) row).join
+  return (cellPair a u [],cellPair a u row,cell showValue a u (row ++ [Step.key "name"]),
+    (Value.fields output).has "name")
+
+def requiredRow := contract_json% r#"{"type":"array","items":{
+  "type":"object","required":["name"],"properties":{"name":{"type":"string"}}}}"#
+def pushed := afterPush requiredRow (contract_json% r#"[[],{}]"#)
+#eval pushed
+#guard pushed == some (("length=1","length=1"),("object","object"),"undefined",false)
+#guard afterPush requiredRow (contract_json% r#"[[],{"name":""}]"#) ==
+  some (("length=1","length=1"),("object","object"),"\"\"",false)
+#guard afterPush requiredRow (contract_json% r#"[[],{"name":"a"}]"#) ==
+  some (("length=1","length=1"),("object","object"),"\"a\"",true)
+#guard afterPush requiredRow (contract_json% r#"[[]]"#) ==
+  some (("length=1","length=1"),("undefined","undefined"),"undefined",false)
+
+def trimRows := contract_json% r#"{"type":"array","options":{"omitTrailingEmpty":true},
+  "items":{"type":"object","properties":{"name":{"type":"string"}}}}"#
+#guard pairs trimRows (contract_json% r#"[{},{"name":"a"},{}]"#)
+  [[],[.index 0],[.index 1],[.index 2]] ==
+  some [("length=3","length=2"),("object","object"),("object","object"),("object","undefined")]
+
+-- Defaulted rows use the same projection as explicitly supplied rows.
+-- A trimmed last row remains an editable field at its original index.
+def vacantPush := contract_json% r#"[[]]"#
+def defaultRow := contract_json% r#"{"type":"array","items":{
+  "type":"object","default":{},"required":["name"],"properties":{"name":{"type":"string"}}}}"#
+def placeholder := contract_json% r#"{"type":"array","options":{"omitTrailingEmpty":true},
+  "items":{"type":"object","default":{},"properties":{"name":{"type":"string"}}}}"#
+#eval (afterPush defaultRow vacantPush,afterPush placeholder vacantPush)
+#guard afterPush defaultRow vacantPush == pushed
+#guard afterPush placeholder vacantPush ==
+  some (("length=1","length=0"),("object","undefined"),"undefined",false)
+#guard afterPush (contract_json% r#"{"type":"array","items":{
+  "type":"array","controls":{"default":[]}}}"#) vacantPush ==
+  some (("length=1","length=1"),("length=0","length=0"),"off",false)
+#guard afterPush (contract_json% r#"{"type":"array","options":{"omitTrailingEmpty":true},
+  "items":{"type":"array","default":[]}}"#) vacantPush ==
+  some (("length=1","length=0"),("length=0","undefined"),"off",false)
+
+def editLast := do
+  let input := contract_json% r#"[]"#
+  let a ← (compile host 12 placeholder).toOption
+  let (t,_) ← (settle showValue a 6 [] "boot" (Commands.start a input) []).toOption
+  let step := command a placeholder input
+  let u ← step t "push" vacantPush
+  let v ← step u "set" (contract_json% r#"[[0,"name"],"a"]"#)
+  let w ← step v "set" (contract_json% r#"[[0,"name"],""]"#)
+  return [t,u,v,w].map fun s =>
+    (cellPair a s [],cellPair a s [.index 0],cellPair a s [.index 0,.key "name"])
+
+#eval editLast
+#guard editLast == some [
+  (("length=0","length=0"),("off","undefined"),("off","undefined")),
+  (("length=1","length=0"),("object","undefined"),("undefined","undefined")),
+  (("length=1","length=1"),("object","object"),("\"a\"","\"a\"")),
+  (("length=1","length=0"),("object","undefined"),("\"\"","undefined"))]
+
+#guard (compile host 12 (contract_json% r#"{"type":"array","default":[{}]}"#)).toOption.isNone
+#guard (compile host 12 (contract_json% r#"{"type":"object","default":{"x":1}}"#)).toOption.isNone
 
 end Checks.Blueprint.Contract.OutputChecks

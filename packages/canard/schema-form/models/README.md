@@ -62,9 +62,11 @@ Choose the last provider of each keyword independently, including `default`, `de
 | `Engine.publicField` | The field's value in the public tree. A missing field cannot observe an extra owned by the parent. The observation channel projects this value for derived arguments and the injecting field's own observation. |
 | `Engine.root` | The assembled public tree for conditions, the handler's root lookup and whole-form validation. Supply the corresponding subtree to each `if` predicate. |
 
-The JSON adapter enables [`omitEmpty`](Wave/StepWave/Form/Output.lean) by default. An empty string, object or array contributes no value to the parent. The root keeps empty containers. For example, when `p.x` reads `""`, its parent component reads `{}`. Setting `options.omitEmpty: false` on `p` preserves that empty object. Set it on `x` to let expressions distinguish the empty string from absence.
+[`options.omitEmpty`](Wave/StepWave/Form/Output.lean) defaults to `false` for direct array items and `true` elsewhere. The actual data path determines the default, even when two fields share a schema through `$ref`. An explicit setting applies only to that field. When enabled, an empty string, object or array contributes no value to the parent. The root keeps empty containers. For example, pushing `{"name":""}` into an empty array of objects with a declared string field `name` gives `[{}]`. Validation receives an object with a missing key.
 
-[An omitted array item](Checks/Blueprint/Contract/Output.lean) leaves a vacant position. It reads as `undefined` during calculation and serializes as `null` in a JSON array. An explicit `null` is a value. Enabling `options.omitTrailingEmpty` strips a suffix of absent, null or empty entries from branch output. Array methods still use the local length. A hand-built `Program` with `output := none` skips output filtering.
+[An omitted array item](Checks/Blueprint/Contract/Output.lean) leaves a vacant position. It reads as `undefined` during calculation and serializes as `null` in a JSON array. An explicit `null` is a value.
+
+`options.omitTrailingEmpty` defaults to `false`. Enabling it trims consecutive vacant positions, `null`, `""`, `{}` and `[]` from the end of a branch array's public value. Fields remain editable and array methods use the local length. For example, with `items.default` set to `{}`, calling `push()` on an empty root array creates one editable row. The public array is `[]` with trimming enabled and `[{}]` otherwise. A hand-built `Program` with `output := none` skips output filtering.
 
 ### 3. An input is atomic. Entry and protection have separate roles.
 
@@ -138,7 +140,7 @@ For a short diagnostic prefix after budget exhaustion, keep the same starting fr
 
 ### Match the adapter to the application
 
-[compile](Checks/Blueprint/Contract/Bind.lean) turns a supported document and a `Host` into a `Program`. The example adapter accepts object-form schemas in one document, local JSON Pointers, `$defs`, type lists, objects, arrays and scalar defaults. Its numbers are natural numbers. Expressions observe numbers or absence. External references, nested `$id` and `additionalProperties: false` fall outside this adapter.
+[compile](Checks/Blueprint/Contract/Bind.lean) turns a supported document and a `Host` into a `Program`. The example adapter accepts object-form schemas in one document, local JSON Pointers, `$defs`, type lists, objects and arrays. Supported defaults are scalars and empty containers (`{}`, `[]`). Its numbers are natural numbers. Expressions observe numbers or absence. External references, nested `$id` and `additionalProperties: false` fall outside this adapter.
 
 - **Expressions and handlers.** [Services.host](Checks/Blueprint/Contract/Services.lean) recognizes a small dictionary of `active` and `derived` strings. For `inject`, bind a Lean handler at the owning schema pointer and specify routing and permissions. The JSON file cannot carry a JavaScript closure.
 - **Object keys.** The empty-object check needs a list covering every possible key. `Scenario.run` combines declared names with keys in the input script. Include extra keys created only by callbacks in `Host.extraKeys`. When compiling directly, use `compile (Scenario.withKeys host script) fuel doc`. A missing key can make an object with extra data look empty.

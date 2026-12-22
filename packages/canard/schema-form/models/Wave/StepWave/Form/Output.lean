@@ -7,9 +7,27 @@ open Wave.Algebra Wave.Algebra.Value.Path
 open Wave.StepWave.Tree (Addr Raw)
 
 structure Options where
-  omitEmpty : Bool := true
+  omitEmpty : Option Bool := none
   trim : Bool := false
   terminal : Bool := false
+
+-- Resolve at the data occurrence. A shared declaration can serve both
+-- a named property and an indexed item, including through a reference.
+def Options.omits (opts : Options) (p : Addr) : Bool :=
+  match opts.omitEmpty with
+  | some flag => flag
+  | none => match p.getLast? with
+    | some (.index _) => false
+    | _ => true
+
+theorem item_default (opts : Options) (p : Addr) (i : Nat) (unset : opts.omitEmpty = none) :
+    opts.omits (p ++ [.index i]) = false := by simp [Options.omits,unset]
+
+theorem property_default (opts : Options) (p : Addr) (k : String) (unset : opts.omitEmpty = none) :
+    opts.omits (p ++ [.key k]) = true := by simp [Options.omits,unset]
+
+theorem explicit_option (opts : Options) (p : Addr) (flag : Bool)
+    (given : opts.omitEmpty = some flag) : opts.omits p = flag := by simp [Options.omits,given]
 
 -- Functional objects have finite support as a proposition. An executable
 -- host supplies a cover of the possible keys, including opaque extras.
@@ -49,11 +67,11 @@ def trailing (keys : List String) : Raw N → Bool
   | some v => empty keys v
 
 def keep (keys : List String) (opts : Options) (p : Addr) (v : Value N) : Raw N :=
-  if opts.omitEmpty && !(p.isEmpty && (v.kind == .array || v.kind == .object)) && empty keys v
+  if opts.omits p && !(p.isEmpty && (v.kind == .array || v.kind == .object)) && empty keys v
   then none else some v
 
 theorem kept (keys : List String) (opts : Options) (p : Addr) (v : Value N)
-    (off : opts.omitEmpty = false) : keep keys opts p v = some v := by simp [keep,off]
+    (off : opts.omits p = false) : keep keys opts p v = some v := by simp [keep,off]
 
 theorem rootObject (keys : List String) (opts : Options) (o : Object String (Value N)) :
     keep keys opts [] (.object o) = some (.object o) := by simp [keep,Value.kind]
@@ -162,6 +180,9 @@ theorem positions_kept (policy : Policy D) (sites : Addr → List D) (p : Addr)
     by_cases hit : dom.has i = true <;>
       simp [Object.read,Wave.Algebra.Array.read,Wave.Algebra.Array.fields,hit]
 
+#print axioms item_default
+#print axioms property_default
+#print axioms explicit_option
 #print axioms positions_kept
 #print axioms empty_iff
 #print axioms kept

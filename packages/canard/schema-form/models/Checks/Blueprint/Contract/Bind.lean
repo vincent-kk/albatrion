@@ -65,9 +65,10 @@ def bind (host : Host) (p : Addr) (d : Data) : Result Binding := do
   for (k,_) in args do
     unless ["active","derived","default","discriminator","fields","visible","disabled","readOnly"].contains k do
       throw (pointer (p ++ [.key "controls",.key k]) ++ " outside contract")
-  let fallback := ((args.lookup "default") <|> d.get "default").map Data.value
+  let fallback := (args.lookup "default") <|> d.get "default"
   match fallback with
-  | some (.array _) | some (.object _) => throw (pointer p ++ " expected a scalar default")
+  | some (.arr (_ :: _)) | some (.obj (_ :: _)) =>
+    throw (pointer p ++ " expected a scalar or empty container default")
   | _ => pure ()
   let gate ← (args.lookup "active").mapM (Controls.active host.active p)
   let expr ← service p "derived" args host.derived
@@ -75,7 +76,7 @@ def bind (host : Host) (p : Addr) (d : Data) : Result Binding := do
   let flag := fun k => match opts.lookup k with
     | some (.bool v) => some v
     | _ => none
-  return ⟨kinds,fallback,gate,expr,(if location p then host.inject p else none),
+  return ⟨kinds,fallback.map Data.value,gate,expr,(if location p then host.inject p else none),
     flag "omitEmpty",flag "omitTrailingEmpty",flag "terminal"⟩
 
 -- A controls.fields provider contributes at the owner's rank without
@@ -158,7 +159,7 @@ def compile (host : Host) (fuel : Nat) (doc : Data) : Result Model := do
       options := fun ds =>
         let settings := ds.filterMap fun d => lookup d.ptr
         let last := fun (field : Binding → Option Bool) => (settings.filterMap field).getLast?
-        ⟨(last Binding.omitEmpty).getD true,(last Binding.trim).getD false,
+        ⟨last Binding.omitEmpty,(last Binding.trim).getD false,
           (last Binding.terminal).getD false⟩ }
     fuel := fuel
     order := if bound.any (fun t => t.2.handler.isSome) then
