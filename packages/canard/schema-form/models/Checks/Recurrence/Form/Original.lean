@@ -92,7 +92,7 @@ theorem neutral (n : Nat) (p : Addr) (r : Raw N) :
 theorem intact {I J : Type} {C : Wave.StepWave.Integrated.Channel N}
     (a : Program N D I J C) (snapshot input : Raw N) (t : Full N (Layout D) I J C)
     (ok : beginWith (fun _ => none) a snapshot input = some t) :
-    let z := a.graph.table snapshot a.fuel
+    let z := a.layout none snapshot
     ∃ depth, ∀ n, depth ≤ n →
       Wave.StepWave.Activity.Extras.Nested.view (reserved z a) t.2 [] t.1.1.root n = input := by
   obtain ⟨depth,restore⟩ := (prepared _ _ _ _ _ ok).2.2.2

@@ -80,7 +80,7 @@ theorem persistent (result : Option (Frame N D I J C))
 variable (snapshot : Raw N → Raw N) (input : Raw N)
 
 def initial :=
-  let x := a.graph.table (snapshot input) a.fuel
+  let x := a.layout none (snapshot input)
   Supply.beginWith (a.fallback x) a (snapshot input) input
 
 def boot := attempt a (initial a snapshot input) [] budget

@@ -11,7 +11,9 @@ variable {N X I J : Type}
 -- Exact boundary with the old clear-on-absence calculation, before
 -- protection or lifecycle. A later injection at k masks either result.
 theorem numeric_proposal [DecidableEq N] [DecidableEq I] [DecidableEq J]
-    (g : Spec N X I J) (s : State N X I J) (k : String) :
+    (g : Spec N X I J) (s : State N X I J) (k : String)
+    (same : ∀ j, observed g s j = observedNumber (g.rule s.shape j)
+      (active g s.shape j) (s.raw.read j)) :
     let legacy := Selected.propose (g.rule s.shape) (active g s.shape) s.raw g.keys
       (formula g s.shape) g.expr (handler g s.shape) (fun x j v get => flat (g.body x j v get)) s.lastF s.lastH
     (proposal g s).read k ≠ legacy.read k ↔
@@ -47,16 +49,17 @@ theorem numeric_proposal [DecidableEq N] [DecidableEq I] [DecidableEq J]
     (g.rule s.shape) (active g s.shape) s.raw s.lastF s.lastH k
   dsimp only at old
   let readN := fun j => observedNumber (g.rule s.shape j) (active g s.shape j) (s.raw.read j)
+  have obs : observed g s = readN := funext same
   have fs : ((formula g s.shape k).bind fun i =>
       answer (fun z => (g.expr k z.1).eval z.2) (s.lastF k)
         (i, (g.expr k i).readings readN) (read g s.shape s.raw k)) = evaluateDerived g s k := by
     unfold evaluateDerived onChange seenF
+    rw [obs]
     cases formula g s.shape k <;> rfl
   have hs : (fun x => (handler g s.shape x).bind fun j =>
       if s.lastH x = some (j, readN x) then none else (flat (g.body x j (readN x) readN)).read k) = sent := by
     funext x
     unfold sent request onChange seenH
-    have obs : observed g s = readN := rfl
     rw [obs]
     cases handler g s.shape x with
     | none => rfl
@@ -82,15 +85,15 @@ theorem numeric_proposal [DecidableEq N] [DecidableEq I] [DecidableEq J]
 -- For full values, a missing argument remains a position in the
 -- tuple and explicit null remains a present value.
 theorem full_read (g : Plan N X I J (values N)) (s : Memory N X I J (values N)) :
-    observed g s = read g s.shape s.raw := rfl
+    observed g s = (fun k => g.publish s.shape s.raw k (read g s.shape s.raw k)) := rfl
 
 theorem full_fixed (g : Plan N X I J (values N)) (s : Memory N X I J (values N))
     [DecidableEq (Value N)] [DecidableEq I] [DecidableEq J] (ok : valid g s) :
     wave g s = s ↔ g.resolve (read g s.shape s.raw) = s.shape ∧
       (∀ k, (formula g s.shape k).map (fun i =>
-        (i, (g.expr k i).readings (read g s.shape s.raw))) = s.lastF k) ∧
+        (i, (g.expr k i).readings (fun j => g.publish s.shape s.raw j (read g s.shape s.raw j)))) = s.lastF k) ∧
       (∀ k, (handler g s.shape k).map (fun j =>
-        (j, read g s.shape s.raw k)) = s.lastH k) := by
+        (j, g.publish s.shape s.raw k (read g s.shape s.raw k))) = s.lastH k) := by
   rw [fixed_iff _ _ ok.1, funext_iff (f := seenF g s), funext_iff (f := seenH g s)]
   rfl
 

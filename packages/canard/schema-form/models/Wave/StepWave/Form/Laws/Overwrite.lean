@@ -109,7 +109,7 @@ theorem protectedStructure (k : String) (mem : k ∈ (a.frame t.1.1.shape).keys)
     let m := a.attached t.2
     let q := a.addr k
     Keeps (read? (Joint.claim m t.1 k) q).join (read? (a.proposed t) q).join ∧
-      (a.wave t).1.1.shape = a.graph.table ((a.preview t).view t.1.1.shape (a.proposed t)) a.fuel := by
+      (a.wave t).1.1.shape = a.layout t.1.1.shape ((a.preview t).view t.1.1.shape (a.proposed t)) := by
   intro m q
   exact ⟨Combined.owner m t.1 _ (a.distribute t (a.requests t)).1 k mem,(a.structure_step t on root).1⟩
 

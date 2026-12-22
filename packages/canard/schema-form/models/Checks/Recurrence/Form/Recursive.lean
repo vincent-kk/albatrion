@@ -28,16 +28,22 @@ theorem finite_binary (r : Raw Nat) :
       | nil => left; simpa [h] using eq.symm
       | cons last q => exact .inr ⟨q.reverse,last,by simpa [h] using eq.symm⟩
     rcases casesP with rfl | ⟨p,last,rfl⟩
-    · simp [sites,walk,binary,missing]
+    · simp [sites,walk,select,arrange,binary,missing]
     ·
       rw [extend]
-      unfold advance
+      unfold advance admitted
       have stop : ∀ d ∈ ((binary true).targets ((binary true).sites r p) last).flatMap
           ((binary true).expand r (p ++ [last])), d = false := by
         intro d mem
         obtain ⟨_,_,present⟩ := List.mem_flatMap.mp mem
         simpa [binary,missing] using present
-      split <;> first | exact stop | simp
+      have combined : ∀ d ∈ (binary true).select r (p ++ [last])
+          ((binary true).targets ((binary true).sites r p) last), d = false := by
+        unfold select
+        split
+        · exact stop
+        · simp
+      split <;> first | exact combined | simp
   intro mem
   obtain ⟨u,declared,_⟩ := List.mem_map.mp mem
   obtain ⟨d,h,prop⟩ := List.mem_flatMap.mp declared
@@ -65,7 +71,7 @@ theorem infinite_binary :
           exact law i
         have site : a.sites none (p ++ [.key "left"]) = [true] := by
           rw [extend,ih.1]
-          unfold advance
+          unfold advance admitted
           rw [empty]
           rfl
         have edge : (a.edges none p).read (.key "left") = some (p ++ [.key "left"]) := by

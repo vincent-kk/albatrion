@@ -107,18 +107,18 @@ def expected (ws : List String) (y : Nat) (reopen : Bool) : List Row :=
 
 theorem traces :
     trace (program common 1) false = some (expected ["rows"] 3 false) ∧
-    trace (program both 1) false = some (expected ["rows","y"] 9 false) ∧
+    trace (program both 1) false = some (expected ["rows","y"] 3 false) ∧
     trace (program common 0) true = some (expected ["rows"] 3 true) ∧
-    trace (program both 0) true = some (expected ["rows","y"] 9 true) := by
+    trace (program both 0) true = some (expected ["rows","y"] 3 true) := by
   refine ⟨?_,?_,?_,?_⟩ <;> decide +kernel
 
 theorem settled :
     result (program common 1) [] false = some (opened 1 3) ∧
-    result (program both 1) [] false = some (opened 1 9) ∧
+    result (program both 1) [] false = some (opened 1 3) ∧
     result (program common 0) [] false = some (hidden 1 0) ∧
     result (program both 0) [] false = some (hidden 1 0) ∧
     result (program common 0) [] true = some (opened 2 3) ∧
-    result (program both 0) [] true = some (opened 2 9) := by
+    result (program both 0) [] true = some (opened 2 3) := by
   refine ⟨?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel
 
 def stored (a : Example) : Option Nat := do
@@ -126,7 +126,8 @@ def stored (a : Example) : Option Nat := do
   let u ← (Engine.edit a 2 t (InjectOrder.cmd 1)).join
   num (read? u.1.1.root (addr "y")).join
 
-theorem dormant : stored (program common 0) = none ∧ stored (program both 0) = some 9 := by
+-- Routing the request is insufficient to install a dormant original.
+theorem dormant : stored (program common 0) = none ∧ stored (program both 0) = none := by
   decide +kernel
 
 #print axioms traces
@@ -154,7 +155,7 @@ def display (r : Row) : String :=
   let table : Bool → List String := fun (reopen : Bool) =>
     let labels := ["boot 0","boot 1","merge 1.0","merge 1.1"] ++
       if reopen then ["merge 2.0","merge 2.1"] else ["merge 1.2"]
-    let pairs := (expected ["rows"] 3 reopen).zip (expected ["rows","y"] 9 reopen)
+    let pairs := (expected ["rows"] 3 reopen).zip (expected ["rows","y"] 3 reopen)
     (labels.zip pairs).map fun (label,left,right) =>
       s!"| {if reopen then 0 else 1} | {label} | {display left} | {display right} |"
   return String.intercalate "\n" (table false ++ table true)

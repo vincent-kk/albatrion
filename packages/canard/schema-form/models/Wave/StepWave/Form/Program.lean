@@ -1,3 +1,6 @@
+import Wave.StepWave.Form.Structure.Snapshot
+import Wave.StepWave.Form.Output
+import Wave.StepWave.Form.Input.Frozen
 import Wave.Schema.Graph.Evaluation
 import Wave.StepWave.Form.Structure.Layout
 import Wave.StepWave.Form.Binding.Route
@@ -16,10 +19,11 @@ open Wave.StepWave.Form.Schema (atSite namesAt depthOf pathsOf)
 -- The lifecycle supplies effective fallbacks, including inherited values.
 structure Program (N D I J : Type) (C : Channel N) where
   graph : Schema N D
+  output : Option (Output.Policy D) := none
   fuel : Nat
   key : Addr → String
   addr : String → Addr
-  order : List Addr → List Addr := id
+  order : Layout D → List Addr := pathsOf
   base : Addr → Interpretation N
   allows : D → Value.Kind → Bool
   fallback : Layout D → Addr → Raw N
@@ -81,10 +85,47 @@ variable {N D I J : Type} {C : Channel N} (a : Program N D I J C)
 def rule (x : Layout D) (p : Addr) :=
   Wave.Schema.Declarations.joint (a.base p) a.allows ((atSite x p).getD [])
 
+-- The public read belongs to the current layout. On first entry the
+-- fixed declarations supply options without a preliminary guard pass.
+def sitesFor (x : Layout D) (p : Addr) :=
+  match x with
+  | none => a.graph.initialSites p
+  | some _ => (atSite x p).getD []
+
+def publicRoot (x : Layout D) (r : Raw N) : Raw N :=
+  match a.output with
+  | none => r
+  | some policy => r.bind (Output.project policy (a.sitesFor x) [])
+
+-- Inside a calculation a missing field never observes the parent's
+-- opaque extra. The public path also accounts for trimmed ancestors.
+def published (x : Layout D) (raw : Fields N) (p : Addr) : Raw N → Raw N
+  | none => none
+  | some v => match a.output with
+    | none => some v
+    | some _ => (read? (a.publicRoot x (raw.read (a.key []))) p).join
+
+def sampled (x : Layout D) (r : Raw N) :=
+  if a.output.isNone then a.graph else a.graph.sampling (a.publicRoot x r)
+
+def layout (x : Layout D) (r : Raw N) :=
+  if a.output.isNone then a.graph.table r a.fuel
+  else a.graph.tableBoth r (a.publicRoot x r) a.fuel
+
+theorem layout_eq (x : Layout D) (r : Raw N) :
+    a.layout x r = (a.sampled x r).table r a.fuel := by
+  unfold layout sampled
+  split
+  · rfl
+  · exact Schema.table_eq _ _ _ _
+
+#print axioms layout_eq
+
 def frame (x : Layout D) : Plan N (Layout D) I J C where
-  keys := (a.order (pathsOf x)).map a.key
+  keys := (pathsOf x).map a.key
   initialRule k := a.base (a.addr k)
-  resolve get := a.graph.table (get (a.key [])) a.fuel
+  resolve get := a.layout x (get (a.key []))
+  publish y raw k := a.published y raw (a.addr k)
   rule y k := a.rule y (a.addr k)
   live y k := (atSite y (a.addr k)).isSome
   fallback y k := a.fallback y (a.addr k)
@@ -95,6 +136,7 @@ def frame (x : Layout D) : Plan N (Layout D) I J C where
 
 def model : Model N (Layout D) I J C where
   frame := a.frame
+  sources x := (a.order x).map a.key
   addr _ := a.addr
   view x raw := Wave.Schema.Graph.Reading.compose (a.rule x)
     (fun p => (atSite x p).isSome) [] raw (depthOf x)
@@ -107,7 +149,7 @@ def model : Model N (Layout D) I J C where
 def attached (xs : Data N) := Combined.attach a.model namesAt depthOf xs
 
 theorem field (root : Raw N) (ps : List Addr) (done : a.graph.visit root a.fuel [[]] = some ps)
-    (roundtrip : ∀ p, a.addr (a.key p) = p) (perm : (a.order ps).Perm ps) (p : Addr) :
+    (roundtrip : ∀ p, a.addr (a.key p) = p) (p : Addr) :
     let x := a.graph.table root a.fuel
     (active (a.frame x) x (a.key p) = true ↔ p ∈ ps) ∧
       (a.frame x).formula x (a.key p) =
@@ -120,15 +162,15 @@ theorem field (root : Raw N) (ps : List Addr) (done : a.graph.visit root a.fuel 
   have paths : pathsOf x = ps := a.graph.listed _ _ _ done
   simp only [active,frame,paths,roundtrip,table,Bool.and_eq_true,decide_eq_true_eq,
     ← a.graph.exact_paths root a.fuel ps done, and_true]
-  exact and_iff_right_of_imp fun h => List.mem_map_of_mem (perm.mem_iff.mpr h)
+  exact and_iff_right_of_imp fun h => List.mem_map_of_mem h
 
 theorem from_root (xs : Data N) (x : Layout D) (r : Raw N)
     (on : active (a.frame x) x (a.key []) = true) (root : a.addr (a.key []) = []) :
     resolve (a.attached xs) x r =
-      a.graph.table ((a.attached xs).view x r) a.fuel := by
+      a.layout x ((a.attached xs).view x r) := by
   let m := a.attached xs
-  change a.graph.table (Wave.StepWave.Integrated.read (evaluator m x) x (snapshot m x r)
-    (a.key [])) a.fuel = _
+  change a.layout x (Wave.StepWave.Integrated.read (evaluator m x) x (snapshot m x r)
+    (a.key [])) = _
   rw [at_field _ _ _ _ on, show m.addr x (a.key []) = [] from root]
   rfl
 
@@ -220,7 +262,10 @@ def advance (tree : Raw N) (xs : Data N) : Full N (Layout D) I J C :=
   let grants := enter m s result.shape
   let data := if grants.isEmpty then (next.2,xs)
     else a.arrivals t {result with root := applyAll tree grants} next.2 result.root xs
-  ((result,data.1),prune (namesAt result.shape) data.2)
+  let stored := Frozen.restore (namesAt s.shape) (namesAt result.shape)
+    (max (depthOf s.shape) (depthOf result.shape)) [] s.root result.root
+  let payload := Frozen.owners s.shape result.shape s.root stored t.2 data.2
+  (({result with root := stored},data.1),prune (namesAt result.shape) payload)
 
 def commit (ws : List (Change N)) :=
   let parts := a.stage t ws
@@ -274,7 +319,7 @@ theorem observations (clean : prune (namesAt t.1.1.shape) t.2 = t.2)
     unfold s at y f h ⊢
     have holds := unchanged (a.attached t.2) t.1.1 ok
     simp only [advance,finish,complete,y,no_entry,same_marks,holds,f,h,
-      List.isEmpty,ite_true,List.map_nil,List.foldl_nil,clean]
+      List.isEmpty,ite_true,List.map_nil,List.foldl_nil,Frozen.quiet,Frozen.sameOwners,clean]
     <;> rfl
 
 -- Do not publish an empty layout on structural exhaustion.
@@ -291,18 +336,19 @@ theorem checked_proposal :
 theorem structure_step (on : active (a.frame t.1.1.shape) t.1.1.shape (a.key []) = true)
     (root : a.addr (a.key []) = []) :
     let read := (a.preview t).view t.1.1.shape (a.proposed t)
-    (a.wave t).1.1.shape = a.graph.table read a.fuel ∧
-    (a.checked t = none ↔ a.graph.visit read a.fuel [[]] = none) := by
+    (a.wave t).1.1.shape = a.layout t.1.1.shape read ∧
+    (a.checked t = none ↔ (a.sampled t.1.1.shape read).visit read a.fuel [[]] = none) := by
   intro read
   have eq := a.from_root (a.stage t (a.requests t)).2 _ (a.proposed t) on root
-  change resolve (a.preview t) t.1.1.shape (a.proposed t) = a.graph.table read a.fuel at eq
+  change resolve (a.preview t) t.1.1.shape (a.proposed t) = a.layout t.1.1.shape read at eq
   constructor
   · simp only [wave,commit,advance,finish,complete]
     simp only [preview,proposed] at eq
     exact eq
   rw [checked_proposal,eq]
-  unfold read Schema.table
-  cases a.graph.visit _ _ _ <;> simp
+  rw [layout_eq]
+  unfold Schema.table
+  cases (a.sampled t.1.1.shape read).visit read a.fuel [[]] <;> simp
 
 theorem previous (k : String) (out : k ∉ (a.frame t.1.1.shape).keys) :
     (a.wave t).1.1.lastF k = none ∧ (a.wave t).1.1.lastH k = none :=

@@ -21,8 +21,11 @@ def keys (p : Addr) (props : List (String × Addr)) (group : Data) : Result (Lis
 def options (b : Blueprint) : Result Blueprint := b.mapM fun (p,n) => do
   let opts ← members n.source p "options"
   let q := p ++ [.key "options"]
-  for (k,_) in opts do
-    unless ["virtual","terminal"].contains k do throw (pointer (q ++ [.key k]) ++ " outside contract")
+  for (k,v) in opts do
+    match k,v with
+    | "virtual",_ | "terminal",_ | "omitEmpty",.bool _ | "omitTrailingEmpty",.bool _ => pure ()
+    | "omitEmpty",_ | "omitTrailingEmpty",_ => throw (pointer (q ++ [.key k]) ++ " expected boolean")
+    | _,_ => throw (pointer (q ++ [.key k]) ++ " outside contract")
   let groups ← members (.obj opts) q "virtual"
   for (k,v) in groups do
     let atGroup := q ++ [.key "virtual",.key k]
@@ -52,32 +55,41 @@ def active (resolve : Resolve) (p : Addr) (v : Data) : Result Gate := do
 
 -- The owner supplies the reference base. Apply the guard to the edge
 -- at the use site, so a reference to this child elsewhere cannot inherit it.
-def owners (resolve : Resolve) (b : Blueprint) : Result (List (Addr × Gate)) := do
-  let mut out : List (Addr × Gate) := []
+def owners (b : Blueprint) : Result (List (Addr × Addr × Data)) := do
+  let mut out : List (Addr × Addr × Data) := []
   for (p,n) in b do
     let args ← members n.source p "controls"
     let q := p ++ [.key "controls"]
-    let fields ← members (.obj args) q "fields"
-    for (k,v) in fields do
-      let d := q ++ [.key "fields",.key k]
+    let fields ← match args.lookup "fields" with
+      | some (.arr groups) => do
+        let mut fields := []
+        for (group,i) in groups.zipIdx do
+          let atGroup := q ++ [.key "fields",.index i]
+          let some (.arr targets@(_::_)) := group.get "targets"
+            | throw (pointer atGroup ++ " expected targets")
+          let some controls := group.get "controls"
+            | throw (pointer atGroup ++ " expected controls")
+          for target in targets do
+            let .str k := target | throw (pointer atGroup ++ " expected a field name")
+            fields := (k,atGroup ++ [.key "controls"],controls) :: fields
+        pure fields.reverse
+      | _ => do
+        pure ((← members (.obj args) q "fields").map fun (k,v) =>
+          (k,q ++ [.key "fields",.key k],v))
+    for (k,d,v) in fields do
       let some target := n.properties.lookup k | throw (pointer d ++ " expected a direct child")
-      let .obj [("active",arg)] := v | throw (pointer d ++ " expected an active control")
-      let g ← active resolve d arg
-      out := (target,fun r child => g r child.dropLast) :: out
-  return out
+      let .obj pairs := v | throw (pointer d ++ " expected child controls")
+      unless pairs.all (fun (name,_) => ["active","default","derived"].contains name) do
+        throw (pointer d ++ " unsupported child control")
+      out := (target,d,v) :: out
+  return out.reverse
 
-def wrap (parent : Option Gate) (e : Parts.Part) : Parts.Part :=
-  match parent with
-  | none => e
-  | some g => .cond g e (.allOf [])
+def enabled (parent own : List Gate) := Parts.guardAll (parent ++ own)
 
-theorem both (parent own : Gate) (e : Parts.Part) (root : Raw Nat) (p : Addr)
-    (check : Addr → Bool) :
-    let eval := fun part => (Fragments.compile (fun g : Gate => g root p) check part).sites
-    eval (wrap (some parent) (wrap (some own) e)) =
-      if parent root p && own root p then eval e else [] := by
-  cases h : parent root p <;> cases j : own root p <;>
-    simp [wrap,Fragments.compile,Fragments.chain,h,j]
+theorem both (parent own : List Gate) (root : Raw Nat) (p : Addr) :
+    enabled parent own root p = true ↔
+      (∀ g ∈ parent, g root p = true) ∧ (∀ g ∈ own, g root p = true) := by
+  simp [enabled,Parts.guardAll,List.all_append]
 
 #print axioms both
 end Checks.Blueprint.Contract.Controls

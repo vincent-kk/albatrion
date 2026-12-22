@@ -158,21 +158,23 @@ theorem direct (t : State) (k : String) (v : Input Nat) (ok : Checked.ready a t 
   have h := (Form.atomic a.model namesAt depthOf t (addr k) (.overwrite v) supply some).2.2
   exact ⟨ok.1,h.1,h.2,live⟩
 
-theorem changed (t : State) (ok : Checked.ready a t []) (xs : Activity.Extras.Nested.Data Nat) (e : Edit Nat)
+theorem changed (t : State)
+    (noHistory : ∀ k, k ∉ ([] : List String) → t.1.1.lastF k = none ∧ t.1.1.lastH k = none)
+    (xs : Activity.Extras.Nested.Data Nat) (e : Edit Nat)
     (f : Layout Site → Tree.Raw Nat → Tree.Raw Nat × Activity.Extras.Nested.Data Nat)
     (live : (Form.change a.model namesAt depthOf (t.1,xs) [] e f some).1.1.shape.isSome = true) :
     Checked.ready a (Form.change a.model namesAt depthOf (t.1,xs) [] e f some) [] := by
   have h := (Form.atomic a.model namesAt depthOf (t.1,xs) [] e f some).2.2
-  exact ⟨ok.1,h.1,h.2,live⟩
+  exact ⟨noHistory,h.1,h.2,live⟩
 
 theorem tagged (n : Nat) (live : (extra n).1.1.shape.isSome = true) :
     Checked.ready a (extra n) [] :=
-  changed _ (cold none (by decide +kernel)) (ObjectEdit.extras false (note n) (first none))
+  changed (first none) (fun _ _ => ⟨rfl,rfl⟩) (ObjectEdit.extras false (note n) (first none))
     (ObjectEdit.edit false (note n)) (ObjectEdit.supply false (note n) a (first none)) live
 
 theorem overwritten (n : Nat) (live : (common n).1.1.shape.isSome = true) :
     Checked.ready a (common n) [] :=
-  changed _ (cold (some n) (by rfl)) (first (some n)).2 both supply live
+  changed (first (some n)) (fun _ _ => ⟨rfl,rfl⟩) (first (some n)).2 both supply live
 
 def showValue : Tree.Raw Nat → String
   | some (.number n) => toString n

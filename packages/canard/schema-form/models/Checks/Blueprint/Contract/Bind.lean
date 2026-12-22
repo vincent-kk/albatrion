@@ -9,8 +9,8 @@ open Wave.Recurrence.Inject (Entries RootValue)
 
 local instance : DecidableEq Step := Schema.eqStep
 
-abbrev Model := Program Nat Addr Addr Addr (Engine.numeric Nat)
-abbrev State := Engine.Frame Nat Addr Addr Addr (Engine.numeric Nat)
+abbrev Model := Program Nat Site Addr Addr (Engine.numeric Nat)
+abbrev State := Engine.Frame Nat Site Addr Addr (Engine.numeric Nat)
 abbrev Expression := Addr → Formula Nat
 abbrev Handler := Addr → Option Nat → RootValue Nat → Entries Nat
 
@@ -19,12 +19,14 @@ abbrev Handler := Addr → Option Nat → RootValue Nat → Entries Nat
 -- at its owning schema object, never serialized as a JSON string.
 structure Host where
   base : Addr → Wave.Schema.Interpretation Nat
+  -- Include extra keys that only a host function can supply.
+  extraKeys : List String := []
   validator : Option Validator := none
   active : Addr → String → Option Gate := fun _ _ => none
   derived : Addr → String → Option Expression := fun _ _ => none
   inject : Addr → Option Handler := fun _ => none
-  destination : Layout Addr → String → String → Destination Nat Addr := fun _ _ k => .field k
-  permits : Layout Addr → String → String → Bool := fun _ _ _ => false
+  destination : Layout Site → String → String → Destination Nat Site := fun _ _ k => .field k
+  permits : Layout Site → String → String → Bool := fun _ _ _ => false
 
 structure Binding where
   kinds : List Value.Kind
@@ -32,6 +34,9 @@ structure Binding where
   gate : Option Gate
   expr : Option Expression
   handler : Option Handler
+  omitEmpty : Option Bool
+  trim : Option Bool
+  terminal : Option Bool
 
 def kind (p : Addr) : Data → Result Value.Kind
   | .str "number" => .ok .number
@@ -66,45 +71,106 @@ def bind (host : Host) (p : Addr) (d : Data) : Result Binding := do
   | _ => pure ()
   let gate ← (args.lookup "active").mapM (Controls.active host.active p)
   let expr ← service p "derived" args host.derived
-  return ⟨kinds,fallback,gate,expr,if location p then host.inject p else none⟩
+  let opts ← members d p "options"
+  let flag := fun k => match opts.lookup k with
+    | some (.bool v) => some v
+    | _ => none
+  return ⟨kinds,fallback,gate,expr,(if location p then host.inject p else none),
+    flag "omitEmpty",flag "omitTrailingEmpty",flag "terminal"⟩
+
+-- A controls.fields provider contributes at the owner's rank without
+-- adding a graph edge or a child type. Paths resolve from that owner.
+def childControl (host : Host) (d : Addr) (v : Data) : Result Binding := do
+  let b ← bind host d (.obj [("controls",v)])
+  return {b with
+    gate := b.gate.map fun g r p => g r p.dropLast
+    expr := b.expr.map fun f p => f p.dropLast
+    handler := (host.inject d).map fun f p => f p.dropLast}
+
+def providers (fields : List (Addr × Addr × Binding)) (d : Site) : List Site :=
+  fields.filterMap fun (target,ptr,c) =>
+    if target == d.ptr && (c.fallback.isSome || c.expr.isSome || c.handler.isSome) then
+      some ⟨ptr,d.rank.dropLast.dropLast⟩
+    else none
 
 -- Initial and subsequent interpretations share the host conversions.
 -- Delay the initial lookup until the allowed kinds are actually queried.
 def initialRule (base : Addr → Wave.Schema.Interpretation Nat)
-    (allows : Addr → Value.Kind → Bool) (sites : Addr → List Addr) (p : Addr) :=
+    (allows : Site → Value.Kind → Bool) (sites : Addr → List Site) (p : Addr) :=
   {base p with allows := fun k =>
     (Wave.Schema.Declarations.joint (base p) allows (sites p)).allows k}
 
 theorem afterSelection (base : Addr → Wave.Schema.Interpretation Nat)
-    (allows : Addr → Value.Kind → Bool) (sites : Addr → List Addr) (p : Addr) (ds : List Addr) :
+    (allows : Site → Value.Kind → Bool) (sites : Addr → List Site) (p : Addr) (ds : List Site) :
     Wave.Schema.Declarations.joint (initialRule base allows sites p) allows ds =
       Wave.Schema.Declarations.joint (base p) allows ds := rfl
 #print axioms afterSelection
 
+-- Rank the winning handler, then its numeric positions. Stability leaves
+-- ties in layout preorder. Entries within a firing stay together.
+def itemIndices (p : Addr) := p.filterMap fun
+  | .index i => some i
+  | .key _ => none
+
+def sourceOrder (has : Addr → Bool) (x : Layout Site) : List Addr :=
+  let tagged := (x.getD []).map fun (p,ds) =>
+    let winner := ds.reverse.find? fun d => has d.ptr
+    (p,(winner.map Site.rank).getD [],itemIndices p)
+  (Schema.ranked tagged fun a b =>
+    if a.2.1 == b.2.1 then decide (a.2.2 ≤ b.2.2) else decide (a.2.1 ≤ b.2.1)).map Prod.fst
+
+theorem sourcePermutation (has : Addr → Bool) (x : Layout Site) :
+    (sourceOrder has x).Perm (Schema.pathsOf x) := by
+  unfold sourceOrder
+  apply List.Perm.trans (List.Perm.map Prod.fst (Schema.perm_ranked _ _))
+  simp [Schema.pathsOf,List.map_map,Function.comp_def]
+
+#print axioms sourcePermutation
+
 -- Identifiers are declaration pointers rather than function equality.
 -- The effective keyword order comes from the same graph as field reading.
 def compile (host : Host) (fuel : Nat) (doc : Data) : Result Model := do
-  let b ← Controls.options (← Tags.expose (← prepare doc))
-  let guards ← Controls.owners host.active b
-  let bound ← b.mapM fun (p,n) => do return (p,← bind host p n.source)
+  let declared ← Tags.expose (← prepare doc)
+  let b ← Controls.options declared
+  let fields ← (← Controls.owners b).mapM fun (target,d,v) => do
+    return (target,d,← childControl host d v)
+  let direct ← b.mapM fun (p,n) => do return (p,← bind host p n.source)
+  let bound := direct ++ fields.map Prod.snd
   let lookup := fun p => bound.lookup p
-  let plans ← Parts.preparePlans b host.validator doc (fun p => (lookup p).bind Binding.gate)
+  let gate := fun p => (lookup p).bind Binding.gate
+  let plans ← Parts.preparePlans b host.validator doc gate
   let getExpr := fun p => (lookup p).bind Binding.expr
   let getBody := fun p => (lookup p).bind Binding.handler
-  let active := Parts.schema b (plans.map fun (p,e) => (p,Controls.wrap (guards.lookup p) e.1))
-  let graph := {active with fixed := fun d => ((plans.lookup d).map Prod.snd).getD []}
-  let allows := fun d k => (lookup d).any fun a => a.kinds.contains k
+  let active := Parts.schema b (plans.map fun (p,e) => (p,e.1))
+  let gates := b.map fun (p,_) =>
+    (p,Controls.enabled (fields.filterMap fun (q,_,c) => if q == p then c.gate else none)
+      (Parts.guards b gate p))
+  let graph := {active with
+    enabled := fun r p d => (gates.lookup d.ptr).all fun g => g r p
+    expand := fun r p d => providers fields d ++ active.expand r p d
+    fixed := fun d => providers fields d ++
+      (((plans.lookup d.ptr).map Prod.snd).getD []).map (Site.under d.rank)}
+  let allows := fun (d : Site) k => (lookup d.ptr).any fun a => a.kinds.contains k
   return {
     graph := graph
+    output := some {
+      keys := ((declared.flatMap fun e => e.2.properties.map Prod.fst) ++ host.extraKeys).eraseDups
+      options := fun ds =>
+        let settings := ds.filterMap fun d => lookup d.ptr
+        let last := fun (field : Binding → Option Bool) => (settings.filterMap field).getLast?
+        ⟨(last Binding.omitEmpty).getD true,(last Binding.trim).getD false,
+          (last Binding.terminal).getD false⟩ }
     fuel := fuel
+    order := if bound.any (fun t => t.2.handler.isSome) then
+      sourceOrder (fun p => (getBody p).isSome) else Schema.pathsOf
     key := Address.key
     addr := Address.addr
     base := initialRule host.base allows graph.initialSites
     allows := allows
     fallback := fun x p => Wave.Schema.Graph.Evaluation.pick
-      (fun d => (lookup d).bind Binding.fallback) (Schema.atSite x) p
-    formula := fun d => (getExpr d).map fun _ => d
-    handler := fun d => (getBody d).map fun _ => d
+      (fun d => (lookup d.ptr).bind Binding.fallback) (Schema.atSite x) p
+    formula := fun d => (getExpr d.ptr).map fun _ => d.ptr
+    handler := fun d => (getBody d.ptr).map fun _ => d.ptr
     expr := fun k d => ((getExpr d).map (fun f => f (Address.addr k))).getD ⟨[],fun _ => none⟩
     body := fun k d v root => ((getBody d).map (fun f => f (Address.addr k) v root)).getD []
     permits := host.permits

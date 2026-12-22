@@ -60,19 +60,19 @@ variable [DecidableEq C.Input] [DecidableEq I] [DecidableEq J]
     (m : Model N X I J C) (t : Frame N X I J C) (visit : String → Bool)
 
 -- Retain the reference ordering, even for multiple writes to a parent.
-def writes (keys : List String) : List (Change N) :=
+def writes (keys sources : List String) : List (Change N) :=
   let s := t.1
   let f := evaluator m s.shape
   let c := context m s
   let fs := keys.filterMap fun k =>
     (ask f c k).map (fun v => (m.addr s.shape k, some (C.put v)))
-  fs ++ routed m s.shape (applyAll s.root fs) (keys.flatMap (issued m s))
+  fs ++ routed m s.shape (applyAll s.root fs) (sources.flatMap (issued m s))
 
 def advance :=
   let s := t.1
   let f := evaluator m s.shape
   let c := context m s
-  let ws := writes m t (f.keys.filter visit)
+  let ws := writes m t (f.keys.filter visit) ((m.sources s.shape).filter visit)
   let result := finish m s t.2 (combine m s t.2 ws)
   ({result.1 with
     lastF := fun k => if visit k then seenF f c k else s.lastF k
@@ -93,7 +93,8 @@ theorem skip (k : String) (out : visit k = false) :
   change ((t.1.lastF k).bind _).join = _ ∧ (t.1.lastH k).bind _ = _
   cases h : t.1.lastF k <;> cases g : t.1.lastH k <;> simp [context,h,g]
 
-theorem ordered (keys : List String) : writes m t (keys.filter visit) = writes m t keys := by
+theorem ordered (keys sources : List String) :
+    writes m t (keys.filter visit) (sources.filter visit) = writes m t keys sources := by
   have fs : ∀ ks : List String, (ks.filter visit).filterMap (fun k =>
         (ask (evaluator m t.1.shape) (context m t.1) k).map
           (fun v => (m.addr t.1.shape k, some (C.put v)))) =
@@ -106,8 +107,8 @@ theorem ordered (keys : List String) : writes m t (keys.filter visit) = writes m
       cases h : visit k with
       | false => simp [h,(skip _ _ _ safe k h).1,ih]
       | true => simp [h,List.filterMap_cons,ih]
-  have hs : (keys.filter visit).flatMap (issued m t.1) = keys.flatMap (issued m t.1) := by
-    induction keys with
+  have hs : (sources.filter visit).flatMap (issued m t.1) = sources.flatMap (issued m t.1) := by
+    induction sources with
     | nil => rfl
     | cons k ks ih =>
       cases h : visit k with

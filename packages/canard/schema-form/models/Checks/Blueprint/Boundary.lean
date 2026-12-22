@@ -42,9 +42,14 @@ theorem permitted {N X I J : Type} {C : Integrated.Channel N}
     (sent : w ∈ Tree.injections m s) :
     ∃ k ∈ (m.frame s.shape).keys, ∃ j, m.permits s.shape k j = true ∧ m.addr s.shape j = w.1 := by
   obtain ⟨e,mem,j,ok,rfl⟩ := Tree.admitted m _ _ _ _ sent
-  obtain ⟨k,hk,batch⟩ := List.mem_flatMap.mp mem
+  obtain ⟨k,_,batch⟩ := List.mem_flatMap.mp mem
+  have live : k ∈ (m.frame s.shape).keys := by
+    apply Classical.byContradiction
+    intro out
+    simp [Tree.issued,Tree.pending,Integrated.request,Integrated.onChange,
+      Integrated.seenH,Integrated.handler,Integrated.active,Tree.evaluator,Tree.context,out] at batch
   obtain ⟨_,_,rfl⟩ := List.mem_map.mp batch
-  exact ⟨k,hk,j,ok,rfl⟩
+  exact ⟨k,live,j,ok,rfl⟩
 
 open Checks.Scenes.GraphForm Checks.Scenes.Retry
 

@@ -40,7 +40,7 @@ theorem reading (p : Addr) (back : a.addr (a.key p) = p) :
     let m := a.attached xs
     observed (evaluator m s.shape) (context m s) (a.key p) =
       C.take (if active (a.frame s.shape) s.shape (a.key p) then
-        (read? (m.view s.shape s.root) p).join else none) := by
+        a.published s.shape (context m s).raw p (read? (m.view s.shape s.root) p).join else none) := by
   intro m
   unfold observed
   cases h : active (a.frame s.shape) s.shape (a.key p) with
@@ -49,18 +49,20 @@ theorem reading (p : Addr) (back : a.addr (a.key p) = p) :
     have eq := at_field m s.shape s.root _ h
     change _ = (read? (m.view s.shape s.root) (a.addr (a.key p))).join at eq
     rw [back] at eq
-    exact congrArg C.take eq
+    change C.take (a.published s.shape (context m s).raw (a.addr (a.key p))
+      (Integrated.read (evaluator m s.shape) s.shape (snapshot m s.shape s.root) (a.key p))) = _
+    rw [back,eq]
   | false =>
     have off : active (evaluator m s.shape) (context m s).shape (a.key p) = false := h
     rw [Integrated.read,off]
     rfl
 
 theorem graph_read (p : Addr) (back : a.addr (a.key p) = p) (r : Raw N) (ps : List Addr)
-    (done : a.graph.visit r a.fuel [[]] = some ps) (perm : (a.order ps).Perm ps)
+    (done : a.graph.visit r a.fuel [[]] = some ps)
     (current : s.shape = a.graph.table r a.fuel) :
     let m := a.attached xs
     observed (evaluator m s.shape) (context m s) (a.key p) =
-      C.take (if (a.graph.shape r p).isSome then (read? (m.view s.shape s.root) p).join else none) := by
+      C.take (if (a.graph.shape r p).isSome then a.published s.shape (context m s).raw p (read? (m.view s.shape s.root) p).join else none) := by
   intro m
   have present : active (a.frame s.shape) s.shape (a.key p) = (a.graph.shape r p).isSome := by
     rw [current]
@@ -68,7 +70,7 @@ theorem graph_read (p : Addr) (back : a.addr (a.key p) = p) (r : Raw N) (ps : Li
     simp only [active,Program.frame,back,a.graph.listed _ _ _ done,
       a.graph.exact_table r a.fuel (by simp [Schema.table,done]),Bool.and_eq_true,decide_eq_true_eq]
     exact and_iff_right_of_imp fun h => List.mem_map_of_mem
-      (perm.mem_iff.mpr ((a.graph.exact_paths _ _ _ done p).mpr h))
+      ((a.graph.exact_paths _ _ _ done p).mpr h)
   exact (reading a xs s p back).trans (by rw [present])
 
 -- References are resolved in declaration order, including repetitions.
@@ -78,7 +80,7 @@ theorem arguments (p : Addr) (id : I) (targets : List Addr)
     let m := a.attached xs
     (a.expr (a.key p) id).readings (observed (evaluator m s.shape) (context m s)) =
       targets.map fun q => C.take (if active (a.frame s.shape) s.shape (a.key q) then
-        (read? (m.view s.shape s.root) q).join else none) := by
+        a.published s.shape (context m s).raw q (read? (m.view s.shape s.root) q).join else none) := by
   intro m
   rw [Formula.readings,compiled,List.map_map]
   exact List.map_congr_left fun q mem => reading a xs s q (back q mem)

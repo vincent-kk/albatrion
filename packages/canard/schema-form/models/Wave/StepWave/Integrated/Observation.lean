@@ -28,6 +28,8 @@ structure Plan (N X I J : Type) (C : Channel N) where
   initialRule : String → Interpretation N
   resolve : (String → Option (Value N)) → X
   rule : X → String → Interpretation N
+  -- Project only observations. First-entry checks retain the local reading.
+  publish : X → Fields N → String → Option (Value N) → Option (Value N) := fun _ _ _ => id
   live : X → String → Bool
   fallback : X → String → Option (Value N)
   formula : X → String → Option I
@@ -66,7 +68,7 @@ def handler (x : X) (k : String) :=
 
 variable (s : Memory N X I J C)
 
-def observed (k : String) := C.take (read g s.shape s.raw k)
+def observed (k : String) := C.take (g.publish s.shape s.raw k (read g s.shape s.raw k))
 
 def number {N X I J : Type} (f : Spec N X I J) (t : State N X I J) := observed f t
 

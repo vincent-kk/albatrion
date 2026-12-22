@@ -23,7 +23,7 @@ def calculate (root : Raw N) (shape : X) (marks : String → Addr → Bool)
   let fs := keys.filterMap fun k =>
     (derived (evaluator m) p k).map (fun v => (m.addr shape k, some (C.put v)))
   let hs := routed m shape (applyAll root fs)
-    (keys.flatMap fun k => pending k ((inject (evaluator m) p k).getD []))
+    ((m.sources shape).flatMap fun k => pending k ((inject (evaluator m) p k).getD []))
   finish m s d (combine m s d (fs ++ hs))
 
 theorem exact_step :
@@ -42,7 +42,7 @@ theorem exact_step :
   have eq : calculate m t.1.root t.1.shape (mask t.1 t.2) p.fireF p.fireH =
       finish m s t.2 (combine m s t.2
         (fs ++ routed m s.shape (applyAll s.root fs)
-          (f.keys.flatMap fun k => pending k ((inject (evaluator m) q k).getD [])))) := rfl
+          ((m.sources s.shape).flatMap fun k => pending k ((inject (evaluator m) q k).getD [])))) := rfl
   unfold fs at eq
   rw [eq,a,b]
   rfl

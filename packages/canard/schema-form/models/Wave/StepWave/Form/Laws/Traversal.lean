@@ -159,7 +159,7 @@ variable [DecidableEq C.Input] [DecidableEq I] [DecidableEq J]
     (a : Program N D I J C) (t : Full N (Layout D) I J C)
 
 theorem actual (ps : List Addr) (done : a.graph.visit root a.fuel [[]] = some ps)
-    (current : t.1.1.shape = a.graph.table root a.fuel) (natural : a.order ps = ps) :
+    (current : t.1.1.shape = a.graph.table root a.fuel) (natural : a.order (a.graph.table root a.fuel) = ps) :
     ∃ ws : List (Addr × Change N),
     ws.map Prod.snd = injections (a.attached t.2) t.1.1 ∧
     (ws.map Prod.fst).Sublist
@@ -172,12 +172,10 @@ theorem actual (ps : List Addr) (done : a.graph.visit root a.fuel [[]] = some ps
   obtain ⟨ws,eq,sub⟩ := retain m state.shape (applyAll state.root (formulas m state))
     (labelled ps emit)
   refine ⟨ws,?_,sub,?_⟩
-  · have keys : (evaluator m state.shape).keys = ps.map a.key := by
-      change (a.order (Schema.pathsOf t.1.1.shape)).map _ = _
-      rw [current,Schema.listed _ _ _ _ done,natural]
-    rw [eq,injections]
-    dsimp only
-    rw [keys]
+  · have keys : m.sources state.shape = ps.map a.key := by
+      change (a.order t.1.1.shape).map _ = _
+      rw [current,natural]
+    rw [eq,injections,keys]
     simp only [labelled,List.map_flatMap,List.map_map,Function.comp_def,List.flatMap_map,
       show ∀ l : List (Entry N), l.map (fun x => x) = l from fun l => List.map_id l]
     rfl

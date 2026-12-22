@@ -12,10 +12,12 @@ def prop (k : String) : Addr := [.key "properties",.key k]
 def named (k : String) : Addr := [.key "$defs",.key k]
 def view (doc : Data) := (compile Services.host 5 doc).toOption.map Program.graph
 
+def pointers (g : Schema Nat Site) (p : Addr) := (g.sites none p).map Site.ptr
+
 theorem shared :
     (view price).map (fun g =>
-      (g.names (g.sites none []),g.sites none [.key "price"],
-        g.sites none [.key "quantity"],g.sites none [.key "total"])) =
+      (g.names (g.sites none []),pointers g [.key "price"],
+        pointers g [.key "quantity"],pointers g [.key "total"])) =
     some (["price","quantity","total"],[named "amount",prop "price"],
       [named "amount",prop "quantity"],[named "product",prop "total"]) := by
   decide +kernel
@@ -29,8 +31,8 @@ def tree := contract_json% r##"{
 
 theorem recursion :
     (view tree).map (fun g =>
-      (g.sites none [.index 0], g.sites none [.index 1],
-        g.sites none [.index 1,.index 1,.index 0])) =
+      (pointers g [.index 0], pointers g [.index 1],
+        pointers g [.index 1,.index 1,.index 0])) =
       some ([[.key "prefixItems",.index 0]],[[],[.key "items"]],[[.key "prefixItems",.index 0]]) := by
   decide +kernel
 
@@ -40,7 +42,7 @@ def escaped := contract_json% r##"{
 }"##
 
 theorem orderAndEscape :
-    (view escaped).map (fun g => (g.names (g.sites none []),g.sites none [.key "z"])) =
+    (view escaped).map (fun g => (g.names (g.sites none []),pointers g [.key "z"])) =
       some (["z","a"],[named "p/q~x",prop "z"]) := by decide +kernel
 
 def failure (doc : Data) : String :=
@@ -76,8 +78,8 @@ def pair := contract_json% r##"{
 
 theorem localOnly :
     (view pair).map (fun g =>
-      (g.sites none [.key "a"],g.names (g.sites none [.key "a"]),
-       g.names (g.sites none [.key "b"]),g.sites none [.key "b",.key "v"])) =
+      (pointers g [.key "a"],g.names (g.sites none [.key "a"]),
+       g.names (g.sites none [.key "b"]),pointers g [.key "b",.key "v"])) =
     some ([named "line",named "link",prop "a"],["v","w"],["v"],[named "line" ++ prop "v"]) := by
   decide +kernel
 
@@ -122,7 +124,7 @@ def resolved := do
   let t ← Commands.start a init
   let x := t.1.1.shape
   return paths.map fun p =>
-    (a.graph.initialSites p, Supply.sources x a p, (Schema.atSite x p).isSome)
+    ((a.graph.initialSites p).map Site.ptr, (Supply.sources x a p).map Site.ptr, (Schema.atSite x p).isSome)
 
 #guard resolved == some (let declarations := [named "node" ++ prop "v"]
   [(declarations,declarations,false),(declarations,declarations,false),

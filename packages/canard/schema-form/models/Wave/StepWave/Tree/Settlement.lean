@@ -42,7 +42,7 @@ theorem silent
   have empty : issued m s = fun _ => [] := by
     funext k
     simp [issued,b,pending]
-  have noneSent : (evaluator m s.shape).keys.flatMap (issued m s) = [] := by
+  have noneSent : (m.sources s.shape).flatMap (issued m s) = [] := by
     simp [empty]
   simp [formulas,injections,noneSent,a,routed]
 

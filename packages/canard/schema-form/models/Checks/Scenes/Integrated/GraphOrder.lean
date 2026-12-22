@@ -36,7 +36,7 @@ def program (forward : Bool) : Program Nat Site Empty Unit (numeric Nat) where
     | [.key "rows",.index 1] => "1"
     | _ => ""
   addr := addr
-  order := fun ps => if forward then ps else ps.reverse
+  order := fun x => if forward then Schema.pathsOf x else (Schema.pathsOf x).reverse
   base := fun _ => Checks.Schema.Field.numeric
   allows := fun d k => match d with
     | .root => decide (k = .object)

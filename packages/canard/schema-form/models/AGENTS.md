@@ -22,7 +22,7 @@ Respond to Vincent in formal Korean. Write agent instructions, Lean code and Lea
 | First difference | Check |
 | --- | --- |
 | The active paths differ at wave 0 | Inspect the typed input, selected declarations, guards, defaults and field ownership. |
-| A reading differs | Compare `live`, `field` and the parent reading. An inactive field, an unreadable original and parent-owned data can look identical through a child lookup. |
+| A reading differs | Compare `live`, the table's `field`, `publicField` and the parent reading. Check [output options and extra key coverage](README.md#match-the-adapter-to-the-application) before attributing a missing value to storage. |
 | A request differs | Compare the declaration identity and observed inputs with the previous observation. Both controls read the same pre-write snapshot. |
 | Requests agree but the next row differs | Check routing, write order, protection, the next layout and values supplied on entry. |
 | The implementation stops earlier | Check the layout and both observation histories, including paths that just disappeared. Equal displayed values can hide another wave. |

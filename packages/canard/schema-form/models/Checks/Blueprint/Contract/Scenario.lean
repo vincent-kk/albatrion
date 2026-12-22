@@ -22,7 +22,7 @@ theorem projected (s : α) (history : List α) (limit : Nat) :
 
 #print axioms projected
 
-abbrev Cursor := Checked.Cursor Nat Addr Addr Addr (Engine.numeric Nat)
+abbrev Cursor := Checked.Cursor Nat Site Addr Addr (Engine.numeric Nat)
 abbrev Table := List (List String)
 
 def advance (a : Model) : Cursor → Cursor
@@ -106,11 +106,19 @@ def settled (r : Result Table) := r.toOption.map fun xs =>
   ((xs.drop 2).filter fun row => row.getLast? == some "true").map fun row =>
     (row.drop 2).take (row.length - 5)
 
+-- Include undeclared payload keys from all commands in this finite run.
+-- The list is used only to test whether an object has any visible key.
+def withKeys (host : Host) (script : Data) :=
+  let keys := (script.index []).flatMap fun (_,d) => match d with
+    | .obj pairs => pairs.map Prod.fst
+    | _ => []
+  {host with extraKeys := host.extraKeys ++ keys}
+
 -- The next command always starts at the preceding checked fixed point.
 
 def run (host : Host) (fuel limit : Nat) (doc script : Data)
     (format : Raw Nat → String := showValue) : Result Table := do
-  let a ← compile host fuel doc
+  let a ← compile (withKeys host script) fuel doc
   let .obj keys := script | throw "expected object script"
   for (k,_) in keys do
     unless ["initial","watch","steps"].contains k do throw ("unknown script field " ++ k)

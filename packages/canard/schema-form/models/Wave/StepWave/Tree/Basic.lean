@@ -13,6 +13,8 @@ open Wave.StepWave.Integrated
 -- A destination need not be a currently live source.
 structure Model (N X I J : Type) (C : Channel N) where
   frame : X → Plan N X I J C
+  -- Handler priority is independent of the field traversal used by entry.
+  sources : X → List String := fun x => (frame x).keys
   addr : X → String → Addr
   view : X → Raw N → Raw N
   permits : X → String → String → Bool
@@ -185,8 +187,7 @@ def issued (k : String) : List (Entry N) :=
   pending k ((request (evaluator m s.shape) (context m s) k).getD [])
 
 def injections : List (Change N) :=
-  let f := evaluator m s.shape
-  routed m s.shape (applyAll s.root (formulas m s)) (f.keys.flatMap (issued m s))
+  routed m s.shape (applyAll s.root (formulas m s)) ((m.sources s.shape).flatMap (issued m s))
 
 #print axioms at_field
 

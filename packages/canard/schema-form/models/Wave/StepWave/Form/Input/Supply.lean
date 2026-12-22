@@ -214,17 +214,19 @@ def prepare (input : Raw N) :=
   (Partition.strip (reserved x a) [] raw, Partition.extra (reserved x a) raw)
 
 def beginWith (snapshot input : Raw N) : Option (Full N (Layout D) I J C) :=
-  let y := a.graph.table snapshot a.fuel
+  let y := a.layout none snapshot
   if y.isSome then some (enterAt a.model namesAt depthOf y (prepare y own a input)) else none
 
 theorem exhaustion (snapshot input : Raw N) :
-    beginWith own a snapshot input = none ↔ a.graph.visit snapshot a.fuel [[]] = none := by
-  unfold beginWith Schema.table
-  cases a.graph.visit snapshot a.fuel [[]] <;> simp
+    beginWith own a snapshot input = none ↔ (a.sampled none snapshot).visit snapshot a.fuel [[]] = none := by
+  unfold beginWith
+  rw [Program.layout_eq]
+  unfold Schema.table
+  cases (a.sampled none snapshot).visit snapshot a.fuel [[]] <;> simp
 
 theorem prepared (snapshot input : Raw N) (t : Full N (Layout D) I J C)
     (result : beginWith own a snapshot input = some t) :
-    let y := a.graph.table snapshot a.fuel
+    let y := a.layout none snapshot
     t.1.1.shape = y ∧ y.isSome = true ∧
       (∀ k, t.1.1.lastF k = none ∧ t.1.1.lastH k = none) ∧
       ∃ depth, ∀ n, depth ≤ n → Activity.Extras.Nested.view (reserved y a) t.2 [] t.1.1.root n =

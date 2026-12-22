@@ -86,7 +86,8 @@ theorem check (b : Bool) (i : Nat) :
       let a := run b i
       let c := walk b i
       lines := lines ++ [line ([label,toString i] ++ cols a (formulas model a.1 ++ injections model a.1)
-        ++ cols c (Sparse.writes model c ((model.frame ()).keys.filter visit)))]
+        ++ cols c (Sparse.writes model c ((model.frame ()).keys.filter visit)
+          ((model.sources ()).filter visit)))]
   return String.intercalate "\n" lines
 
 end Checks.Scenes.SparseAddress

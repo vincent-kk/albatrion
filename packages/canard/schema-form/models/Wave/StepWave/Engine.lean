@@ -41,7 +41,7 @@ export Form (Schema Program Layout Edit Method Destination)
 export Form.ObjectRoute (Command)
 export Form.Program (checked stable)
 export Form.Transition (Frame prepared attempt boot edit)
-export Form.Boundary (root live field)
+export Form.Boundary (root live field publicField)
 export Form.Recovery (Saved retain start change reset outcome)
 export Form.Rest (save load)
 

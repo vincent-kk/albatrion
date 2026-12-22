@@ -92,12 +92,12 @@ def shift (p : Addr) (src : Nat → Option Nat) (old fresh : Extras) : Extras :=
       | some r => old.slot r i
       | none => fresh.slot q i }
 
-def atRow (x : Layout Addr) (p : Addr) : Activity.Extras.Nested.Names where
+def atRow (x : Layout Site) (p : Addr) : Activity.Extras.Nested.Names where
   keys r := namesAt x (p ++ r)
   slot r := (namesAt x).slot (p ++ r)
 
 def supply (a : Model) (t : State) (p : Addr) (src : Nat → Option Nat)
-    (x : Layout Addr) (v : Raw Nat) : Raw Nat × Extras :=
+    (x : Layout Site) (v : Raw Nat) : Raw Nat × Extras :=
   let y := t.1.1.shape
   let depth := max (depthOf x) (depthOf y)
   let fresh := Supply.assemble x (a.rule x) (a.fallback x) depth

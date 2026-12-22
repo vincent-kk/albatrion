@@ -16,8 +16,7 @@ variable {N : Type} (before now : Keys) (rule : String → Interpretation N)
 def layer (descend : String → Raw N → Raw N) : Extras N :=
   let next := fun k => descend k (Lifecycle.update (rule k) (before.has k) (now.has k)
     (fallback k) (raw.read k) (proposal.read k))
-  (raw.overlay ⟨before.toDomain,fun k _ => next k⟩).overlay
-    ⟨now.toDomain,fun k _ => next k⟩
+  Frozen.overlay before now raw next
 
 theorem read_layer (descend : String → Raw N → Raw N) (k : String) :
     (layer before now rule fallback raw proposal descend).read k =
@@ -25,8 +24,7 @@ theorem read_layer (descend : String → Raw N → Raw N) (k : String) :
         descend k (Lifecycle.update (rule k) (before.has k) (now.has k)
           (fallback k) (raw.read k) (proposal.read k))
       else raw.read k := by
-  simp only [layer,Object.read_overlay]
-  cases a : before.has k <;> cases b : now.has k <;> simp [Object.read,a,b]
+  exact Frozen.key before now raw _ k
 
 def originals := layer before now rule fallback raw proposal (fun _ => id)
 

@@ -1,3 +1,4 @@
+import Wave.StepWave.Form.Structure.Rank
 import Wave.Schema.Graph.Projection
 import Wave.Schema.Graph.Bounded
 import Wave.StepWave.Tree.Types
@@ -12,17 +13,56 @@ open Wave.Schema.Graph
 -- Expansion at the same occurrence is finite and uses a single snapshot.
 structure Schema (N D : Type) where
   roots : List D
+  -- Optional occurrence-relative precedence. Equal ranks keep collection order.
+  rank : Option (D → List Nat) := none
   properties : D → List (String × D)
   items : D → Nat → List D
   expand : Raw N → Addr → D → List D
+  -- A field is enabled jointly by its applicable declaration edges.
+  enabled : Raw N → Addr → D → Bool := fun _ _ _ => true
   -- Same-location declarations available without evaluating a guard.
   fixed : D → List D := fun d => [d]
 
 namespace Schema
 variable {N D : Type} (g : Schema N D) (root : Raw N)
 
-def names (ds : List D) := (ds.flatMap g.properties).map Prod.fst
+def arrange (ds : List D) :=
+  match g.rank with
+  | none => ds
+  | some rank => ranked ds (fun a b => decide (rank a ≤ rank b))
 
+theorem rearranged (ds : List D) : (g.arrange ds).Perm ds := by
+  unfold arrange
+  split
+  · exact List.Perm.refl _
+  · exact perm_ranked _ _
+
+@[simp] theorem arrange_nil : g.arrange [] = [] :=
+  List.eq_nil_of_length_eq_zero (g.rearranged []).length_eq
+
+#print axioms rearranged
+
+-- A target and its use may supply different children at the same rank.
+-- Interleave their property edges before taking first occurrences.
+def childrenAt (ds : List D) :=
+  let edges := ds.flatMap g.properties
+  match g.rank with
+  | none => edges
+  | some rank => ranked edges (fun a b => decide (rank a.2 ≤ rank b.2))
+
+theorem children_perm (ds : List D) : (g.childrenAt ds).Perm (ds.flatMap g.properties) := by
+  unfold childrenAt
+  dsimp only
+  split
+  · exact List.Perm.refl _
+  · exact perm_ranked _ _
+
+#print axioms children_perm
+
+def names (ds : List D) := (g.childrenAt ds).map Prod.fst
+
+-- Preserve owner collection order here. At the destination, child
+-- controls use the owner's rank and the child's own sites use its rank.
 def targets (ds : List D) : Step → List D
   | .key k => (ds.flatMap g.properties).filterMap (fun e => if e.1 == k then some e.2 else none)
   | .index i => ds.flatMap fun d => g.items d i
@@ -30,18 +70,44 @@ def targets (ds : List D) : Step → List D
 -- Take one child edge, then resolve the declarations at its destination.
 -- Following a recursive child always consumes a step of the data path.
 def fixedTargets (ds : List D) (k : Step) :=
-  (g.targets ds k).flatMap g.fixed
+  g.arrange ((g.targets ds k).flatMap g.fixed)
 
 def initialSites (p : Addr) :=
-  p.foldl g.fixedTargets (g.roots.flatMap g.fixed)
+  p.foldl g.fixedTargets (g.arrange (g.roots.flatMap g.fixed))
+
+-- Parent selection has already excluded inactive fragments. A guard on
+-- a contributing edge controls the entire occurrence, never just one site.
+def select (p : Addr) (ds : List D) :=
+  if ds.all (g.enabled root p) then g.arrange (ds.flatMap (g.expand root p)) else []
+
+theorem selected (p : Addr) (ds : List D) :
+    g.select root p ds ≠ [] ↔
+      (∀ d ∈ ds, g.enabled root p d = true) ∧ ds.flatMap (g.expand root p) ≠ [] := by
+  unfold select
+  split
+  · rename_i h
+    rw [and_iff_right (List.all_eq_true.mp h)]
+    exact not_congr ⟨fun eq => List.eq_nil_of_length_eq_zero
+      ((g.rearranged _).length_eq.symm.trans (by rw [eq]; rfl)),
+      fun eq => by rw [eq,arrange_nil]⟩
+  · rename_i h
+    exact ⟨fun contra => (contra rfl).elim,fun both => (h (List.all_eq_true.mpr both.1)).elim⟩
+
+theorem initial_independent (guards : Raw N → Addr → D → Bool) (p : Addr) :
+    ({g with enabled := guards}).initialSites p = g.initialSites p := rfl
+
+#print axioms selected
+#print axioms initial_independent
 
 -- Missing object parents admit declared children. Scalar and array
 -- readings cannot provide an object branch. Array extent is checked by project.
-def advance (p : Addr) (ds : List D) (k : Step) :=
-  let nodes := (g.targets ds k).flatMap (g.expand root (p ++ [k]))
+def admitted (p : Addr) (k : Step) (nodes : List D) :=
   match k, (read? root p).join with
   | .key _, some (.object _) | .key _, none | .index _, _ => nodes
   | _, _ => []
+
+def advance (p : Addr) (ds : List D) (k : Step) :=
+  admitted root p k (g.select root (p ++ [k]) (g.targets ds k))
 
 def walk (p : Addr) (ds : List D) : Addr → List D
   | [] => ds
@@ -49,7 +115,7 @@ def walk (p : Addr) (ds : List D) : Addr → List D
     let next := g.advance root p ds k
     walk (p ++ [k]) next q
 
-def sites (p : Addr) := g.walk root [] (g.roots.flatMap (g.expand root [])) p
+def sites (p : Addr) := g.walk root [] (g.select root [] g.roots) p
 
 theorem extend (p : Addr) (k : Step) :
     g.sites root (p ++ [k]) =
@@ -60,7 +126,7 @@ theorem extend (p : Addr) (k : Step) :
     induction p generalizing q ds with
     | nil => simp [walk]
     | cons j p ih => simp only [List.cons_append,walk,ih,List.append_assoc,List.nil_append]
-  simpa [sites] using aux [] (g.roots.flatMap (g.expand root []))
+  simpa [sites] using aux [] (g.select root [] g.roots)
 
 theorem represented (p : Addr) (n : String) (absent : n ∉ g.names (g.sites root p)) :
     g.sites root (p ++ [.key n]) = [] := by
@@ -70,10 +136,11 @@ theorem represented (p : Addr) (n : String) (absent : n ∉ g.names (g.sites roo
     intro d mem
     obtain ⟨e,member,hit⟩ := List.mem_filterMap.mp mem
     split at hit
-    · exact absent (List.mem_map.mpr ⟨e,member,by rename_i ok; exact eq_of_beq ok⟩)
+    · exact absent (List.mem_map.mpr ⟨e,(g.children_perm _).mem_iff.mpr member,
+        by rename_i ok; exact eq_of_beq ok⟩)
     · contradiction
-  unfold advance
-  rw [no]
+  unfold advance admitted
+  rw [no,show g.select root (p ++ [.key n]) [] = [] by simp [select]]
   cases (read? root p).join with
   | none => rfl
   | some v => cases v <;> rfl

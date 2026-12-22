@@ -1,12 +1,12 @@
 # step-wave-engine
 
-Use this Lean 4 model to decide what a schema-form operation should produce. Give it a schema, the original input and an ordered sequence of edits. Compare the implementation with the model at the **first wave where they differ**. The table shows public readings and requested writes before each transition.
+Use this Lean 4 model to decide what a schema-form operation should produce. Give it a schema, the original input and an ordered sequence of edits. Compare the implementation with the model at the **first wave where they differ**. The table shows input component readings and requested writes before each transition. Check `Engine.publicField` separately when output options can change what an expression sees.
 
 The unit of comparison is **one input between two settled states**. Initialization has no previous state. Rendering, notification timing and JavaScript side effects belong to the application.
 
 ## Run a reference case
 
-Run Lake from `packages/canard/schema-form/models/step-wave-engine`. The [toolchain](lean-toolchain) pins Lean 4.37.0. The [Lake project](lakefile.toml) has no external package dependencies.
+Run Lake from `packages/canard/schema-form/models`. The [toolchain](lean-toolchain) pins Lean 4.37.0. The [Lake project](lakefile.toml) has no external package dependencies.
 
 ```sh
 lean --version
@@ -45,18 +45,30 @@ These are the **premises of the form contract**. Lean expresses them through dat
 | [Program](Wave/StepWave/Form/Program.lean) | The graph plus interpretation, defaults, expression and handler bindings, traversal limit, address conversion, ordering, routing and protection policies. These inputs must agree across runs. |
 | [Frame](Wave/StepWave/Form/Settlement/Transition.lean) | The stored root, selected layout, protection information, previous observations and parent-owned data at one wave. The public root alone cannot reconstruct an intermediate frame. |
 
-Apply [all selected type constraints](Wave/Schema/Declarations/Effective.lean) together. For each of `default`, `derived` and `inject`, select the last declaration that provides that keyword. A [reference target precedes its use site](Wave/StepWave/Form/Binding/RefOrder.lean). This explains the two different defaults in the example.
+Apply [all selected type constraints](Wave/Schema/Declarations/Effective.lean) together. A field must satisfy [every applicable activation guard](Checks/Blueprint/Contract/Activation.lean), including those on a reference target, its use site and parent controls. Excluded fragments supply no guards. Evaluate a field's relative paths at the occurrence and a parent's `controls.fields` paths at the parent.
+
+Choose the last provider of each keyword independently, including `default`, `derived`, `inject` and each output option. [Declaration ranks](Checks/Blueprint/Contract/Parts.lean) compare lexicographically from the root. At each level, properties and items precede `allOf`, then `then` or `else`, `oneOf` and `anyOf`. A shorter prefix comes first. Equal ranks preserve collection order. A direct reference target precedes the use site at the same rank. [Fragments inside the target](Checks/Blueprint/Contract/Ranking.lean) compete at their own ranks.
 
 ### 2. Storage, input and public reading have different meanings
 
 - **Storage.** [Value](Wave/Algebra/Value/Basic.lean) has six kinds. They are number, string, boolean, null, object and array. `Raw N = Option (Value N)` adds absence. An absent object member has no binding. A vacant array position counts toward length, so `[undefined]` has one position and `[]` has none.
 - **Input.** [Input.merge](Wave/Algebra/Input/Basic.lean) recursively applies named members to the old object. An omitted key survives. Explicit `undefined` removes that key. `overwrite` merges into absence. Both operations replace an array supplied as a whole. [Writing below an index](Wave/StepWave/Form/Input/Basic.lean) preserves length. Use `insert`, `remove`, `push`, `pop` or `clear` to change the number of positions. Track [surviving rows](Wave/StepWave/Form/Input/Movement.lean) by their origin when indices move. [Whole-array replacement](Wave/StepWave/Form/Input/Replacement.lean) restarts descendant observations.
-- **Reading.** [Interpretation.apply](Wave/Schema/Interpretation/Basic.lean) keeps an allowed kind. Otherwise it tries the configured conversion, preferring an available permitted string conversion, and checks the result. An unreadable value yields absence. Reading preserves the stored original. Use the interpreted view for calculations and form validation.
-- **Ownership.** [Boundary.live, field and root](Wave/StepWave/Form/Settlement/Boundary.lean) distinguish field presence, the field reading and the assembled public tree. An inactive field can retain a frozen original. A parent can expose extra data or terminal contents without creating child fields. When a declaration claims an extra key, [pruning](Wave/StepWave/Activity/NestedExtras.lean) removes the conflicting extra. It does not become the field's original.
+- **Reading.** [Interpretation.apply](Wave/Schema/Interpretation/Basic.lean) keeps an allowed kind. Otherwise it tries the configured conversion, preferring an available permitted string conversion, and checks the result. An unreadable value yields absence. Reading preserves the stored original.
+- **Ownership.** [Engine.live](Wave/StepWave/Form/Settlement/Boundary.lean) tests field presence. A parent can expose extra data or terminal contents without creating child fields. When a declaration claims an extra key, [pruning](Wave/StepWave/Activity/NestedExtras.lean) removes the conflicting extra. It does not become the field's original.
+
+| Read | What the caller receives |
+| --- | --- |
+| `Engine.field` | The input component's value. A branch collects its children's outputs before applying its own output options. Defaults, protection and the first derived evaluation test presence before the target's own omission. |
+| `Engine.publicField` | The field's value in the public tree. A missing field cannot observe an extra owned by the parent. The observation channel projects this value for derived arguments and the injecting field's own observation. |
+| `Engine.root` | The assembled public tree for conditions, the handler's root lookup and whole-form validation. Supply the corresponding subtree to each `if` predicate. |
+
+The JSON adapter enables [`omitEmpty`](Wave/StepWave/Form/Output.lean) by default. An empty string, object or array contributes no value to the parent. The root keeps empty containers. For example, when `p.x` reads `""`, its parent component reads `{}`. Setting `options.omitEmpty: false` on `p` preserves that empty object. Set it on `x` to let expressions distinguish the empty string from absence.
+
+[An omitted array item](Checks/Blueprint/Contract/Output.lean) leaves a vacant position. It reads as `undefined` during calculation and serializes as `null` in a JSON array. An explicit `null` is a value. Enabling `options.omitTrailingEmpty` strips a suffix of absent, null or empty entries from branch output. Array methods still use the local length. A hand-built `Program` with `output := none` skips output filtering.
 
 ### 3. An input is atomic. Entry and protection have separate roles.
 
-Apply the [whole command](Wave/StepWave/Form/Input/Basic.lean), evaluate structure once and supply values for entering fields. That gives wave 0. At initialization the [first snapshot](Checks/Blueprint/Contract/Commands.lean) interprets the supplied input before applying visibility decisions or defaults.
+Apply the [whole command](Wave/StepWave/Form/Input/Basic.lean), evaluate structure once and supply values for entering fields. That gives wave 0. At initialization the [first snapshot](Checks/Blueprint/Contract/Commands.lean) interprets the supplied input before applying guards or defaults. Use fixed declarations for the first output options, then use the current layout. [Traversal](Wave/StepWave/Form/Structure/Snapshot.lean) follows the local tree while guards sample the public tree.
 
 [Entry](Wave/Schema/Lifecycle/Basic.lean) keeps a readable original and uses an available default when the original is unreadable or absent. A continuing field can stay empty after a deletion. Reset reuses the saved initial input. A new row receives its own input and applicable defaults, so removing and pushing a row cannot replay an initial value just because the index matches.
 
@@ -76,8 +88,8 @@ For a program `a` and frame `t`, [Program.wave](Wave/StepWave/Form/Program.lean)
 A change of provider can change the observation even if the values agree. An inactive control has no current observation. Identify providers by declaration site, without comparing JavaScript functions.
 
 1. Compute the requests from the same readings. Route injections against the proposal after derived writes and preceding routed entries. The callbacks still see the original snapshot.
-2. Apply derived writes first, then permitted injections in order. For the same writable path, a later injection can supersede a formula. Preserve [order for overlapping paths](Wave/StepWave/Form/Laws/Schedule.lean). Partition field data and parent-owned data, then apply protection.
-3. Evaluate structure once on the proposal, supply entering fields and save the observations that triggered this wave. The next wave can see the changed layout or readings. Structure can change even with an empty request list.
+2. Apply derived writes first, then permitted injections. [Order the sources](Checks/Blueprint/Contract/Bind.lean) by winning handler rank, numeric array indices and layout order. Preserve each handler's entry order. A later injection can supersede a formula. Preserve [order for overlapping paths](Wave/StepWave/Form/Laws/Schedule.lean). Partition field data and parent-owned data, then apply protection.
+3. Evaluate structure once on the proposal, supply entering fields and save the observations that triggered this wave. At a surviving parent and position, a child inactive at both ends of this wave [retains its previous original](Wave/StepWave/Form/Input/Frozen.lean). Check this on each wave, including [writes through a parent](Checks/Blueprint/Contract/Frozen.lean). The next wave can see the changed layout or readings.
 
 ### 5. Settlement is a checked fixed point
 
@@ -92,6 +104,8 @@ Import [Wave.StepWave.Engine](Wave/StepWave/Engine.lean) for direct Lean use. Ca
 | `none` | The wave budget ran out | Keep the last settled state. |
 
 Failed initialization leaves no form. Budget exhaustion is a bounded execution error. Proving divergence would require ruling out every reachable fixed point for that run.
+
+[OutputFeedback](Checks/Blueprint/Contract/OutputFeedback.lean) shows why an unchanged input and empty request lists can still produce a wave limit error. With `{"s":""}`, an `if` tests whether `s` is present and the `else` branch disables omission on `s`. The two layouts alternate. For this validator and structural limit 2, `failedBoot` proves exhaustion for every finite wave budget. The same schema settles with `{"s":"a"}`.
 
 ## Replay an implementation case
 
@@ -114,6 +128,8 @@ Run `lake env lean -M2048 -T200000 Cases/Case.lean` directly. The default build 
 
 Replace the schema and [input script](Checks/Blueprint/Contract/PriceInputs.json) with the case to compare.
 
+For a short diagnostic prefix after budget exhaustion, keep the same starting frame and cap the number of rows. Repeated reads of a functional object can replay earlier waves. Use `Memo.save (Memo.wave a s)` for the successor if the prefix is expensive. [Memo.save_eq and Memo.wave_eq](Checks/Blueprint/Contract/Memo.lean) prove that this gives the same state as `a.wave s`. Keep the checked search for the final outcome.
+
 | Input | How to use it |
 | --- | --- |
 | `initial` | Supply the original data. Use `{"reset":true}` to replay it. |
@@ -125,6 +141,7 @@ Replace the schema and [input script](Checks/Blueprint/Contract/PriceInputs.json
 [compile](Checks/Blueprint/Contract/Bind.lean) turns a supported document and a `Host` into a `Program`. The example adapter accepts object-form schemas in one document, local JSON Pointers, `$defs`, type lists, objects, arrays and scalar defaults. Its numbers are natural numbers. Expressions observe numbers or absence. External references, nested `$id` and `additionalProperties: false` fall outside this adapter.
 
 - **Expressions and handlers.** [Services.host](Checks/Blueprint/Contract/Services.lean) recognizes a small dictionary of `active` and `derived` strings. For `inject`, bind a Lean handler at the owning schema pointer and specify routing and permissions. The JSON file cannot carry a JavaScript closure.
+- **Object keys.** The empty-object check needs a list covering every possible key. `Scenario.run` combines declared names with keys in the input script. Include extra keys created only by callbacks in `Host.extraKeys`. When compiling directly, use `compile (Scenario.withKeys host script) fuel doc`. A missing key can make an object with extra data look empty.
 - **Form control and validation.** Controls can select fields without a validator. For validator-dependent `if` branches, supply a matching predicate for the current subtree. [Conditions](Checks/Blueprint/Contract/Conditions.lean) shows the difference with and without the plugin. [Discriminator](Checks/Blueprint/Contract/Discriminator.lean) shows a missing or unknown tag retaining the common fields and the tag field. Run full JSON Schema validation separately on public readings.
 - **Coverage.** Check [references](Checks/Blueprint/Contract/References.lean), [initial interpretation and injection](Checks/Blueprint/Contract/Agreement.lean), [late entry](Checks/Blueprint/Contract/Calculated.lean), [terminal values](Checks/Blueprint/Contract/Terminal.lean) and [row movement](Checks/Blueprint/Contract/Rows.lean) for comparable cases. A missing host binding or rejected command leaves that behavior untested.
 
@@ -132,7 +149,8 @@ Replace the schema and [input script](Checks/Blueprint/Contract/PriceInputs.json
 
 | Lean result | Scope |
 | --- | --- |
-| [Boundary.agrees](Wave/StepWave/Form/Settlement/Boundary.lean) | If the address round-trips through the key codec, the evaluator reads the same value as the public field lookup. |
+| [Boundary.agrees and Boundary.observes](Wave/StepWave/Form/Settlement/Boundary.lean) | When an address round-trips through the key codec, the evaluator's local read matches the interpreted source. If the root is active and its address also round-trips, the observation equals the channel applied to `publicField`. |
+| [Output.positions_kept](Wave/StepWave/Form/Output.lean) | For an assigned branch array with an in-bounds index and trimming disabled, output preserves length and the position carries exactly its child's contribution. |
 | [Program.verified](Wave/StepWave/Form/Program.lean) | The finite stability test is equivalent to the checked fixed point when the layout is valid, prior keys cover earlier observations, inactive fields hold no protection and parent-owned data is already pruned. |
 | [Transition.success](Wave/StepWave/Form/Settlement/Transition.lean) | For a prepared start, a successful attempt returns a checked fixed point. This guarantee leaves open whether a given input reaches one. |
 | [Recovery.failure](Wave/StepWave/Form/Settlement/Recovery.lean) | If the outcome contains no frame, `retain` returns the previous saved form. |
