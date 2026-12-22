@@ -213,7 +213,7 @@ Contracts lead; implementations follow: before changing a fractal, update DETAIL
 <!-- SEIRI:START:seiri_agent-legible.md -->
 # Agent-Legible Code
 
-> **Precedence**: repository instructions (CLAUDE.md, project rules) > repository conventions > this rule > seiri defaults — the higher source wins. Code is read by agents and newcomers with no tribal memory: what a file does not show, they guess. Applies when the change will land in version control.
+> **Precedence**: repository instructions (CLAUDE.md, project rules) > repository conventions > this rule > seiri defaults. Code is read by agents and newcomers with no tribal memory: what a file does not show, they guess. Applies when the change will land in version control.
 
 ## 1. State the invisible wiring
 
@@ -239,7 +239,7 @@ When a direct call and an indirect mechanism are equally capable, choose direct 
 <!-- SEIRI:START:seiri_public-contract.md -->
 # Public Contract
 
-> **Precedence**: repository instructions (CLAUDE.md, project rules) > repository conventions > this rule > seiri defaults — the higher source wins. What a module exports is a promise to every present and future consumer. Applies when the language or module system in use has an export or visibility mechanism.
+> **Precedence**: repository instructions (CLAUDE.md, project rules) > repository conventions > this rule > seiri defaults. What a module exports is a promise to every present and future consumer. Applies when the language or module system in use has an export or visibility mechanism.
 
 ## 1. Export only what has a consumer
 
@@ -259,7 +259,7 @@ A file the framework calls by convention — routes, pages, handlers, plugin man
 
 ---
 
-**This rule is working if:** the public surface can be enumerated by reading entry points, who may import a file can be predicted from its path and a search confirms it, and removing an internal symbol breaks no consumer. **This rule is wrong for you if:** the code is a single-file script or notebook with no module boundary — there is no contract to keep small.
+**This rule is working if:** reading entry points enumerates the public surface, a file's path predicts who may import it and a search confirms it, and removing an internal symbol breaks no consumer. **This rule is wrong for you if:** the code is a single-file script or notebook with no module boundary.
 <!-- SEIRI:END:seiri_public-contract.md -->
 
 <!-- SEIRI:START:seiri_test-validity.md -->
@@ -284,7 +284,7 @@ paths:
 
 # Test Validity
 
-> **Precedence**: repository instructions (CLAUDE.md, project rules) > repository conventions > this rule > seiri defaults — the higher source wins. A passing test is evidence only if it could have failed. Applies when the change will land in version control.
+> **Precedence**: repository instructions (CLAUDE.md, project rules) > repository conventions > this rule > seiri defaults. A passing test is evidence only if it could have failed. Applies when the change will land in version control.
 
 ## 1. A test proves a change only by failing without it
 
@@ -300,7 +300,7 @@ A snapshot captured from buggy code certifies the bug. A regenerated snapshot is
 
 ## 4. Every clause of a fix is load-bearing
 
-For each clause, some test breaks when it is removed; a clause no test requires is untested or unnecessary. The same check applies to defensive code in module internals — a guard no internal path can reach is scope creep in a safety vest. Trust-boundary validation (public APIs, user input, external data) is exempt: exported symbols cannot enumerate their callers.
+For each clause, some test breaks when it is removed; a clause no test requires is untested or unnecessary. The same check applies to defensive code in module internals: a guard no internal path can reach is scope creep. Trust-boundary validation (public APIs, user input, external data) is exempt: exported symbols cannot enumerate their callers.
 
 ## 5. Tests are curated, not accumulated
 
@@ -308,13 +308,13 @@ A per-file or per-suite limit this repository declares wins. Otherwise a growing
 
 ---
 
-**This rule is working if:** your tests fail before your fixes and pass after; snapshot diffs are explained; skipped tests say why. **This rule is wrong for you if:** the code is a throwaway spike that will never be committed — then remember only that a test you never saw fail proves nothing either way.
+**This rule is working if:** your tests fail before your fixes and pass after; snapshot diffs are explained; skipped tests say why. **This rule is wrong for you if:** the code is a throwaway spike that will never be committed — then remember only that a test you never saw fail proves nothing.
 <!-- SEIRI:END:seiri_test-validity.md -->
 
 <!-- SEIRI:START:seiri_reuse-first.md -->
 # Reuse First
 
-> **Precedence**: repository instructions (CLAUDE.md, project rules) > repository conventions > this rule > seiri defaults — the higher source wins. The best code for this repository usually already exists in it. Applies when the change will land in version control.
+> **Precedence**: repository instructions (CLAUDE.md, project rules) > repository conventions > this rule > seiri defaults. The best code for this repository usually already exists in it. Applies when the change will land in version control.
 
 ## 1. Search first, compose second, write last
 
@@ -336,13 +336,13 @@ Every changed line traces to the request. Remove what YOUR change orphaned; leav
 
 ---
 
-**This rule is working if:** diffs read as direct answers to their requests, and the utility you almost wrote turns out to already exist, found. **This rule is wrong for you if:** you are scaffolding a greenfield repository — there is nothing to reuse yet; apply §2 and return here once the first patterns exist.
+**This rule is working if:** diffs read as direct answers to their requests, and the utility you almost wrote turns out to already exist. **This rule is wrong for you if:** you are scaffolding a greenfield repository — apply §2 and return here once the first patterns exist.
 <!-- SEIRI:END:seiri_reuse-first.md -->
 
 <!-- SEIRI:START:seiri_naming.md -->
 # Naming
 
-> **Precedence**: repository instructions (CLAUDE.md, project rules) > repository conventions > this rule > seiri defaults — the higher source wins. Names are the primary index of a codebase: what search finds, what imports show, what readers guess by. Applies when the change will land in version control.
+> **Precedence**: repository instructions (CLAUDE.md, project rules) > repository conventions > this rule > seiri defaults. Applies when the change will land in version control.
 
 ## 1. Mirror the siblings
 
@@ -358,69 +358,69 @@ Avoid `common`, `misc`, `util2`, `temp`, `new`, `stuff`, `extra` and their kin �
 
 ## 4. Derived names follow their source
 
-Tests, specs, fixtures, and generated companions are named for what they verify or accompany, and rename with their source — a base name that matches nothing is a name trap (`seiri_agent-legible` §3).
+Tests, specs, fixtures, and generated companions are named for what they verify or accompany, and rename with their source — a base name that matches nothing is a name trap.
 
 ---
 
-**This rule is working if:** you can locate a feature by guessing its name, and new files look native to their directory. **This rule is wrong for you if:** a generator names these files — the generator's convention IS the sibling convention; configure the generator, don't fight its output.
+**This rule is working if:** you can locate a feature by guessing its name, and new files look native to their directory. **This rule is wrong for you if:** a generator names these files — its convention is the sibling convention; configure the generator, don't fight its output.
 <!-- SEIRI:END:seiri_naming.md -->
 
 <!-- SEIRI:START:seiri_structure.md -->
 # Structure
 
-> **Precedence**: repository instructions (CLAUDE.md, project rules) > repository conventions > this rule > seiri defaults — the higher source wins. Structure is the cost model of reading: every hop, level, and cycle is paid by whoever comes next. Directions only — where this repository or its architecture tooling declares concrete limits, those limits win. Applies when the change will land in version control; prefer structural moves at natural seams, not mid-task.
+> **Precedence**: repository instructions (CLAUDE.md, project rules) > repository conventions > this rule > seiri defaults. Directions only: concrete limits this repository or its architecture tooling declares win. Applies when the change will land in version control; prefer structural moves at natural seams, not mid-task.
 
 ## 1. Dependencies form a DAG
 
-A cycle is two units pretending to be one — no reading order exists. Extract the shared piece into a third unit, invert one edge behind an interface or event, or merge the two honestly. Trace the edges you touched; do not certify acyclicity by tooling you have not run.
+Break a cycle by extracting the shared piece into a third unit, inverting one edge behind an interface or event (DIP), or merging the two honestly. Trace the edges you touched; do not certify acyclicity by tooling you have not run.
 
 ## 2. Group by purpose before minimizing depth
 
-Group related files in subdirectories named for their topic or responsibility, including inside directories such as `utils/` and `helpers/`. When adding a file, reuse its topic's directory or create one for a distinct responsibility. Flatten only levels that add no topic or ownership boundary; a single child alone is not a reason to collapse a directory.
+Group related files in subdirectories named for their topic or responsibility, including inside directories such as `utils/` and `helpers/`. When adding a file, reuse its topic's directory or create one for a distinct responsibility. Flatten only levels that add no topic, ownership or role boundary: a level that separates a directory's modules from the code supporting them earns its place even when it names no topic, and topic names continue inside it. A single child alone is not a reason to collapse a directory.
 
 ## 3. Cohesion splits, complexity compresses
 
-Parts of a unit that share no state or purpose are several units — split where the seams already show. A unit that branches beyond what a reader can simulate is compressed: extract steps, replace condition ladders with tables or dispatch, name the phases. Recurring growth in one file is a responsibility wanting out — split along that seam, never at an arbitrary line count.
+SRP: parts of a unit that share no state or purpose split where the seams already show. Compress a unit that branches beyond what a reader can simulate: Extract Function, replace condition ladders with tables or dispatch, name the phases. Recurring growth in one file is a responsibility wanting out — split along that seam, never at an arbitrary line count.
 
 ---
 
-**This rule is working if:** directory names reveal responsibilities, call chains rarely reverse direction, and splits land at recognizable seams. **This rule is wrong for you if:** the tree is vendored or generated — a generator owns that structure; change the generator or leave it be (`seiri_context-efficiency` §1).
+**This rule is working if:** directory names reveal responsibilities, call chains rarely reverse direction, and splits land at recognizable seams. **This rule is wrong for you if:** the tree is vendored or generated — change the generator or leave it be.
 <!-- SEIRI:END:seiri_structure.md -->
 
 <!-- SEIRI:START:seiri_function-boundaries.md -->
 # Function Boundaries
 
-> **Precedence**: repository instructions (CLAUDE.md, project rules) > repository conventions > this rule > seiri defaults — the higher source wins. A function is the smallest unit a reader can hold whole — and the cheapest one to get wrong, because the cost lands on its callers. Applies when you are writing or moving a function. Purity moves effects, it does not remove them: push effects outward until they sit in one named place, not until every layer needs a wrapper.
+> **Precedence**: repository instructions (CLAUDE.md, project rules) > repository conventions > this rule > seiri defaults. Applies when you are writing or moving a function. Push effects outward until they sit in one named place, not until every layer needs a wrapper.
 
 ## 1. Inputs arrive as parameters
 
-The signature is the full list of what a function can see. Compute from arguments; module state read at call time, ambient config, the clock, and the environment are passed in, not reached for. When a dependency genuinely cannot be passed — a framework injects it, a runtime owns it — say so at the function or its file head (`seiri_agent-legible` §1) instead of reaching through it silently.
+The signature is the full list of what a function can see: module state read at call time, ambient config, the clock, and the environment are passed in, not reached for. When a dependency genuinely cannot be passed — a framework injects it, a runtime owns it — say so at the function or its file head.
 
 ## 2. Effects live at the edge
 
-Pure by default; effectful on purpose, in one named place. I/O, module-state writes, and mutation of what the caller owns stay in functions whose names announce them, called from the outer layer — not sprinkled through the computation they serve. Mutating an argument is an unwritten output: return the new value, or make the mutation the function's stated purpose. A function that both computes and persists is two functions and a caller.
+Functional core, imperative shell: I/O, module-state writes, and mutation of what the caller owns stay in functions whose names announce them, called from the outer layer. Return the new value instead of mutating an argument, or make the mutation the function's stated purpose. A function that both computes and persists is two functions and a caller.
 
 ## 3. One file, one exported function
 
-Name a function file for the function it exports, and export that one only (`seiri_naming` §2); a second export earns its place only when the two cannot be read apart. At most two unexported helpers may share the file, and each helper's implementation body must be 8 lines or fewer; its declaration or signature and enclosing braces do not count. A longer helper is its own file (`seiri_structure` §3). At most three types, newly defined here; derived types — aliases, narrowings, unions over what already exists — stay with their source, and type-only files are outside this budget. These counts are defaults; a budget this repository declares wins.
+Name a function file for the function it exports, and export that one only; a second export earns its place only when the two cannot be read apart. At most two unexported helpers may share the file, and each helper's implementation body must be 8 lines or fewer; its declaration or signature and enclosing braces do not count. A longer helper is its own file. At most three types, newly defined here; derived types — aliases, narrowings, unions over what already exists — stay with their source, and type-only files are outside this budget. These counts are defaults; a budget this repository declares wins.
 
 ## 4. A helper that moves out moves down
 
-Extraction is not relocation to the same shelf. Helpers pulled out of a function do not become its flat neighbors: give the function a directory and file them one level under it — `utils/` or `helpers/` while their only claim is "these serve the function above", renamed for the topic once the set has one (`seiri_naming` §3). The path states which function is served and which serves.
+Extraction is not relocation to the same shelf. Helpers pulled out of a function do not become its flat neighbors: give the function a directory and file them one level under it — `utils/` or `helpers/` while their only claim is "these serve the function above", renamed for the topic once the set has one. The path states which function is served and which serves.
 
 ---
 
-**This rule is working if:** tests call functions without building a world first, and the caller of a helper sits one directory up, every time. **This rule is wrong for you if:** the framework owns the unit — components, route handlers, and generated clients follow their framework's shape; apply §1 and §2 inside them and leave the file layout to the convention.
+**This rule is working if:** tests call functions without building a world first, and the caller of a helper sits one directory up, every time. **This rule is wrong for you if:** the framework owns the unit (components, route handlers, generated clients) — follow its framework's shape, apply §1 and §2 inside it, and leave the file layout to the convention.
 <!-- SEIRI:END:seiri_function-boundaries.md -->
 
 <!-- SEIRI:START:seiri_context-efficiency.md -->
 # Context Efficiency
 
-> **Precedence**: repository instructions (CLAUDE.md, project rules) > repository conventions > this rule > seiri defaults — the higher source wins. Context is the scarcest resource in an agent session: performance degrades as it fills, and every wasted read crowds out instructions already given. These rules bias toward fewer, deliberate reads — when genuinely disoriented, one broad read beats three wrong guesses.
+> **Precedence**: repository instructions (CLAUDE.md, project rules) > repository conventions > this rule > seiri defaults. Performance degrades as context fills, so prefer fewer, deliberate reads.
 
 ## 1. Generated artifacts are search-only
 
-Build output is not source: search it to trace a symbol, never read it wholesale, never edit it — an edit there disappears on the next build, and the deliverable for a wrong generated file is a change to its generator or template. Dependency sources and type definitions are canonical references; a lockfile is never hand-edited — change the manifest and regenerate through the package manager.
+Search build output to trace a symbol; never read it wholesale and never edit it — the deliverable for a wrong generated file is a change to its generator or template. Dependency sources and type definitions are canonical references; a lockfile is never hand-edited — change the manifest and regenerate through the package manager.
 
 ## 2. Capture once, re-read with a reason
 
@@ -434,15 +434,15 @@ Re-running a command to re-read its output pays twice: capture long output once 
 <!-- SEIRI:START:seiri_code-comments.md -->
 # Code Comments
 
-> **Precedence**: repository instructions (CLAUDE.md, project rules) > repository conventions > this rule > seiri defaults — the higher source wins. A comment is the one thing in a file nothing checks: no compiler reads it, no test goes red when it lies — and it is believed anyway. Applies when the change will land in version control.
+> **Precedence**: repository instructions (CLAUDE.md, project rules) > repository conventions > this rule > seiri defaults. Nothing checks a comment, and readers believe it anyway. Applies when the change will land in version control.
 
 ## 1. A comment states the current spec, never its history
 
-When the code changes, its comment changes in the same edit. No changelog lines, no dated notes, no "previously" or "used to", no commented-out predecessor kept for reference — nothing verifies any of it, so it rots silently and then misleads with the authority of a comment. History that must be kept goes where this repository keeps it (the version-control trail, a changelog, a decision record, a module document) — never the source. Delete the code, delete its comment with it.
+When the code changes, its comment changes in the same edit; delete the code, delete its comment with it. No changelog lines, no dated notes, no "previously" or "used to", no commented-out predecessor. History that must be kept goes to the version-control trail or to the change records the repository keeps, such as a changelog; never the source, and never a document that describes current behavior.
 
 ## 2. An inline comment is a last resort — three lines at most, for what the code cannot say
 
-A truer name, a smaller function, or an extracted constant beats an explanation (`seiri_naming` §2, `seiri_structure` §3), and what a declaration needs said belongs in its documentation comment (§3). A comment that must sit on the code states only what the code itself cannot — the invariant no type can express, the workaround and its external trigger, the effect that lands elsewhere — and it stays within 3 lines. What the code already shows, no comment repeats: a paraphrase of the next line is a second copy that nothing checks and the next edit orphans (§1). There is no orientation exception: a line summarizing the block below it restates what reading the block shows, and it goes.
+A truer name, a smaller function, or an extracted constant beats an explanation, and what a declaration needs said belongs in its documentation comment (§3). A comment that must sit on the code states only what the code itself cannot — the invariant no type can express, the workaround and its external trigger, the effect that lands elsewhere — and it stays within 3 lines. No comment repeats what the code already shows: neither a paraphrase of the next line nor an orientation line summarizing the block below.
 
 ## 3. A function's documentation comment names its parameters, its result, and its purpose
 
@@ -458,5 +458,5 @@ Take the form from the language and the siblings around the file; an inline comm
 
 ---
 
-**This rule is working if:** bodies read nearly bare while every declaration the form reaches explains itself, a reader trusts a comment without checking the code against it, and the past tense lives in the history, never in the source. **This rule is wrong for you if:** the language has no documentation-comment convention and the repository has not adopted one — then §1 and §2 still bind, and the rest has no form to follow.
+**This rule is working if:** bodies read nearly bare, every declaration the form reaches explains itself, and a reader trusts a comment without checking the code against it. **This rule is wrong for you if:** the language has no documentation-comment convention and the repository has not adopted one — then only §1 and §2 bind.
 <!-- SEIRI:END:seiri_code-comments.md -->
