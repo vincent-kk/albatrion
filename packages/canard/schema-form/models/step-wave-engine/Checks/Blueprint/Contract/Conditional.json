@@ -1,0 +1,20 @@
+{
+  "$defs": {
+    "charge": {
+      "properties": {
+        "cost": { "type": "number", "controls": { "derived": "../q * 10" } }
+      }
+    },
+    "rule": {
+      "if": { "type": "object", "required": ["on"], "properties": { "on": { "const": 1 } } },
+      "then": { "$ref": "#/$defs/charge" },
+      "else": { "properties": { "fee": { "type": "number", "default": 5 } } }
+    }
+  },
+  "type": "object",
+  "properties": { "on": { "type": "number" } },
+  "allOf": [
+    { "properties": { "q": { "type": "number" } } },
+    { "$ref": "#/$defs/rule" }
+  ]
+}

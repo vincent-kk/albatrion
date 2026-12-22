@@ -1,0 +1,8 @@
+{
+  "type": "object",
+  "properties": {
+    "on": { "type": "number" },
+    "mode": { "type": "number", "controls": { "active": "../on === 1" } },
+    "price": { "type": "number", "controls": { "active": "../mode === 1" } }
+  }
+}

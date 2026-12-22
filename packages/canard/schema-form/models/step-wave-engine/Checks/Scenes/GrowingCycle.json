@@ -1,0 +1,7 @@
+{
+  "type": "object",
+  "properties": {
+    "x": { "type": "number", "controls": { "derived": "../y + 1" } },
+    "y": { "type": "number", "controls": { "derived": "../x + 1" } }
+  }
+}

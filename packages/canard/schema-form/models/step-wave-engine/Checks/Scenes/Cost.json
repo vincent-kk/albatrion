@@ -1,0 +1,14 @@
+{
+  "type": "object",
+  "properties": {
+    "on": { "type": "number" },
+    "q": { "type": "number" },
+    "cost": {
+      "type": "number",
+      "controls": {
+        "active": "../on === 1",
+        "derived": "../q * 10"
+      }
+    }
+  }
+}
