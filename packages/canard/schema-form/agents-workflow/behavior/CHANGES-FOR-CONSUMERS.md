@@ -10,6 +10,10 @@
 - 항목에 `omitEmpty: true`를 적으면 빈 항목의 자리만 남고 JSON에서 `null`이 됩니다. 소비자 문서 [배열과 규모](../../docs/agents/skills/schema-form-skill/knowledge/arrays-and-scale.md)의 출력 규칙도 함께 고칩니다.
 - 값 없이 `push()`한 nullable 또는 여러 타입의 항목은 `{}` 대신 빈 자리로 시작합니다. 빈 객체가 필요하면 `push({})`나 항목의 `default: {}`를 씁니다.
 
+## 기본값
+
+- 이미 보이는 필드에는 나중에 켜진 조각의 `default`를 채우지 않습니다. 지금은 조각이 켜질 때 비어 있으면 채웁니다. 조각이 새로 보여 주는 필드의 `default`는 그대로 채웁니다.
+
 ## 원본, 수용과 초기화
 
 첫 연산의 상태와 원본이 유지되는 범위를 명시합니다.
@@ -52,4 +56,4 @@
 
 ## 가상 그룹
 
-가상 그룹은 구성원을 보여 주고 편집합니다. Vincent는 “가상 그룹은 그루핑만 하도록 … 그룹에서 지우는 6개 허용. 이전 결정도 일부 뒤집음”이라고 정했습니다. MODEL 176과 186 및 그룹 기본값, 수식, 핸들러 설명에서 작성 오류 6개를 명시합니다. 그룹의 `default`, `derived`, `inject`, `inactiveValue`, `unsetOnInactive`와 `required`에 넣은 그룹 이름입니다. 튜플, 순서가 있는 쓰기, 지우기, 그룹 노드의 플래그를 유지합니다. 다른 필드에서 그룹 주소를 읽으면 없는 값입니다. 값을 바꾸는 선언은 구성원에게 둡니다. 참조, `virtualGroups.test.ts`, [소비자 안내](../../docs/agents/skills/schema-form-skill/knowledge/virtual-schema.md), 변경 기록을 함께 수정합니다.
+가상 그룹은 구성원을 보여 주고 편집합니다. Vincent는 “가상 그룹은 그루핑만 하도록 … 그룹에서 지우는 6개 허용. 이전 결정도 일부 뒤집음”이라고 정했습니다. MODEL 176과 186 및 그룹 기본값, 수식, 핸들러 설명에서 작성 오류 4개를 명시합니다. 그룹의 `default`, `derived`, `inject`와 `required`에 넣은 그룹 이름입니다. 나머지 두 개였던 `inactiveValue`와 `unsetOnInactive`는 설정 자체를 없앴습니다. 튜플, 순서가 있는 쓰기, 지우기, 그룹 노드의 플래그를 유지합니다. 다른 필드에서 그룹 주소를 읽으면 없는 값입니다. 값을 바꾸는 선언은 구성원에게 둡니다. 참조, `virtualGroups.test.ts`, [소비자 안내](../../docs/agents/skills/schema-form-skill/knowledge/virtual-schema.md), 변경 기록을 함께 수정합니다.

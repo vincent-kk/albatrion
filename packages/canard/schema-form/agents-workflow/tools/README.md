@@ -6,7 +6,7 @@
 
 ## 판정 장면
 
-[scenes.json](../../tools/model-scenes/scenes.json)에 장면마다 스키마, 초기값, 입력과 Lean 모델이 낸 결과가 있습니다. 엔진에서 실행해 비교하는 검사는 아직 없으며 [파동 엔진 규격](../steps/00-floor/WAVE-ENGINE.md#작업-순서)의 두 번째 조각에서 만듭니다. 모델에서 결과를 다시 뽑는 명령도 같은 규격에 있습니다.
+[scenes.json](../../tools/model-scenes/scenes.json)에 장면마다 스키마, 초기값, 입력과 Lean 모델이 낸 결과가 있습니다. `src/core/engine/__tests__/modelScenes.test.ts`가 이 장면을 엔진에서 실행해 비교하고, `src/core/engine/__tests__/wave-reference/`는 모델 정의를 옮긴 참조 인터프리터입니다. 둘 다 `yarn test:engine`에서 실행됩니다. 모델에서 결과를 다시 뽑는 명령은 [파동 엔진 규격](../steps/00-floor/WAVE-ENGINE.md#판정-장면을-다시-뽑는-방법)에 있습니다.
 
 <a id="engine-tests"></a>
 

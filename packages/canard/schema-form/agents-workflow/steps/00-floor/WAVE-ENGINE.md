@@ -12,20 +12,21 @@ schema-form의 계산부를 [Lean 모델](../../../models/README.md)과 같은 �
 
 ## 지금과 달라지는 동작
 
-[판정 장면](../../../tools/model-scenes/scenes.json) 72개를 새 모델과 지금 엔진에서 실행했습니다. 32개는 같고 40개는 다릅니다. 엔진이 거부하는 폼은 참조 인터프리터로 비교했습니다.
+[판정 장면](../../../tools/model-scenes/scenes.json) 76개를 새 모델과 지금 엔진에서 실행했습니다. 34개는 같고 42개는 다릅니다. 엔진이 거부하는 폼은 참조 인터프리터로 비교했습니다.
 
 | 달라지는 점 | 장면 |
 | --- | --- |
 | 주입이 파동을 시작할 때의 값을 읽고, 도중의 값에도 실행됩니다. | `inject-reads-wave-start`, `inject-on-intermediate` |
 | 다시 나타난 계산 필드가 보관하던 값을 유지합니다. | `return-keeps-calculated`, `return-keeps-manual` |
-| 새로 나타난 필드의 값을 그 입력이 정착할 때까지 보호합니다. | `entry-default-over-derived`, `entry-default-over-inject`, `entry-input-over-inject`, `push-calculated` |
+| 새로 나타난 필드의 값을 그 입력이 정착할 때까지 보호합니다. | `entry-default-over-derived`, `entry-default-over-inject`, `entry-input-over-inject`, `late-entry-default-over-inject`, `push-calculated` |
 | 덮어쓰기가 계산식을 다시 실행시키지 않습니다. | `overwrite-omits-calculated`, `overwrite-supplies-calculated` |
 | 배열 전체를 교체하면 모든 항목이 새 항목입니다. | `array-replace-default`, `array-replace-calculated` |
 | 계속 꺼져 있는 필드에는 병합도 주입도 반영되지 않습니다. | `hidden-merge`, `hidden-merge-nested`, `frozen-merge`, `hidden-inject`, `frozen-inject`, `hidden-inject-through-parent`, `hidden-inject-then-open` |
 | 적용된 `active`가 모두 참이어야 보입니다. | `active-field-and-fragment`, `active-fragment-without-guard`, `active-in-excluded-fragment` |
 | 한 필드에서 마지막 주입 하나만 실행하고, `undefined`는 대상을 지웁니다. | `last-inject-only`, `inject-undefined-clears` |
 | 주입이 배열의 길이를 늘리지 않습니다. | `inject-beyond-length` |
-| 타입이 바뀌어도 같은 필드이며 기본값을 다시 채우지 않습니다. | `kind-switch` |
+| 타입이 바뀌어도 같은 필드이며 기본값을 다시 채우지 않습니다. 원래 타입으로 돌아오면 원본을 다시 읽습니다. | `kind-switch` |
+| 이미 보이는 필드에는 나중에 켜진 조각의 `default`를 채우지 않습니다. | `late-fragment-default` |
 | 배열 항목의 빈 문자열을 그대로 냅니다. 지금은 `null`을 냅니다. | `omit-array-items`, `omit-item-by-reference`, `trim-values`, `trim-then-push` |
 | 항목에 `omitEmpty: true`를 적으면 자리만 남습니다. 지금은 `null`, `{}`나 `[]`로 채웁니다. | `omit-item-explicit`, `omit-item-containers` |
 | 값 없이 추가한 항목은 최종 허용 타입이 객체나 배열 하나일 때만 `{}`나 `[]`로 시작합니다. 나머지는 빈 자리입니다. | `push-string-item`, `push-nullable-item`, `push-union-item` |
@@ -48,6 +49,13 @@ schema-form의 계산부를 [Lean 모델](../../../models/README.md)과 같은 �
 | `calculate/processes/settle`의 `operate`와 입력 설치 | 덮어쓰기, 배열 교체와 숨은 필드 쓰기의 규칙을 바꿉니다. |
 | `calculate/structures/state`의 읽기 함수 | 생략된 배열 항목의 자리 표시값을 없애고, `omitEmpty`의 기본값을 데이터의 자리로 정합니다. |
 | `__tests__/step-reference` | 옛 규칙의 구현이므로 Lean 정의를 보고 다시 씁니다. 엔진 코드를 가져오지 않습니다. |
+
+파동 한도와 구조 한도의 크기는 모델이 정하지 않으므로 다음과 같이 둡니다.
+
+- **파동 한도는 1,024입니다.** 순환이 없는 폼은 한도에 걸리지 않아야 합니다. 계산식이 이어진 사슬은 길이만큼 파동을 쓰는데, 길이 65인 사슬이 정착해야 한다는 시험(`settle.requirements-chain-lengths`)이 있으므로 64는 쓸 수 없습니다.
+- **구조 한도는 살아 있는 필드 1,000,000개와 재귀 깊이 512입니다.** 한도에 닿을 때까지의 시간과 메모리를 재서, 한도보다 브라우저가 먼저 멈추면 낮춥니다.
+
+배열 항목 안의 값을 써서 구조가 바뀌는 입력은 모델의 예제 변환기가 받지 않습니다. 이때는 객체의 필드를 쓴 것과 같은 규칙을 적용하고, 그 항목을 객체로 바꾼 폼의 결과와 비교해 확인합니다.
 
 매번 전체 트리를 다시 계산할 필요는 없습니다. 바뀐 경로만 계산하더라도 값, 요청의 순서, 실행 여부와 실패가 모델과 같아야 합니다.
 
@@ -73,7 +81,7 @@ schema-form의 계산부를 [Lean 모델](../../../models/README.md)과 같은 �
 | 검사의 효력 | 엔진이나 참조 인터프리터의 규칙 하나를 일부러 깨면 검사가 실패합니다. 깬 규칙과 실패한 검사를 적습니다. |
 | 테스트 | 기대 실패 목록과 양쪽 방향으로 차이가 없습니다. 기대값을 바꾼 테스트는 근거가 된 결정이나 장면을 적습니다. |
 | 예외 | 특정 장면이나 폼 모양에서만 켜지거나 꺼지는 처리가 없습니다. |
-| 비용 | [속도 기준선](records/H2b-SPEED-BUILD.md)과 같은 방법으로 앞뒤를 잽니다. 값이 바뀌어 비교할 수 없는 항목은 이유를 적습니다. |
+| 비용 | [속도 기준선](records/H2b-SPEED-BUILD.md)과 같은 방법으로 앞뒤를 잽니다. 앞은 3번 조각을 시작하기 직전의 코드입니다. 값이 바뀌어 비교할 수 없는 항목은 이유를 적습니다. |
 | 코드 | 린트, 타입 검사와 `build`를 통과합니다. 쓰이지 않게 된 옛 계산 코드가 남지 않습니다. |
 | 보고 | 실행한 것, 읽은 것과 추정한 것을 구분하고 확인하지 않은 것을 적습니다. |
 
