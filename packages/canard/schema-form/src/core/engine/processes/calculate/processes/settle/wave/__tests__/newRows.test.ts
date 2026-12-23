@@ -32,6 +32,21 @@ const nested = {
   },
 } satisfies AuthoredSchema;
 
+/** Rows whose `w` belongs to a fragment that applies while the row has no `v`. */
+const spareRows = {
+  type: 'array',
+  items: {
+    type: 'object',
+    properties: { m: number, v: number },
+    allOf: [
+      {
+        controls: { active: './v === undefined' },
+        properties: { w: number },
+      },
+    ],
+  },
+} satisfies AuthoredSchema;
+
 describe('a row an input adds', () => {
   it.each<[string, unknown, Input, unknown]>([
     ['push', [], { push: ['/rows', row] }, [row]],
@@ -156,27 +171,83 @@ describe('a row an input adds', () => {
   ])('keeps the values of rows inside %s', (_title, initial, input, output) => {
     expect(replayInputs(nested, initial, [input]).outputs[1]).toEqual(output);
   });
+
+  it.each<[string, Input]>([
+    ['a longer list', { set: ['/rows', [{ mode: 1, v: 4 }]] }],
+    ['push', { push: ['/rows', { mode: 1, v: 4 }] }],
+  ])(
+    'reads its own data in a list that has a condition itself: %s',
+    (_title, input) => {
+      const { outputs } = replayInputs(
+        {
+          type: 'object',
+          properties: {
+            on: number,
+            rows: { ...rowList({}), controls: { active: '../on !== 1' } },
+          },
+        },
+        { rows: [] },
+        [input],
+      );
+      expect(outputs[1]).toEqual({ rows: [{ mode: 1, v: 4 }] });
+    },
+  );
+
+  it('first shows a field to which only an undecided fragment adds a condition', () => {
+    const { outputs } = replayInputs(
+      {
+        type: 'object',
+        properties: {
+          on: number,
+          rows: {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: { m: number, v: number },
+              allOf: [
+                {
+                  controls: { active: './m === 1' },
+                  properties: { w: number },
+                },
+                {
+                  controls: { active: './v === undefined' },
+                  properties: { m: { controls: { active: '/on !== 1' } } },
+                },
+              ],
+            },
+          },
+        },
+      },
+      { rows: [] },
+      [{ push: ['/rows', { m: 1, w: 3 }] }],
+    );
+    expect(outputs[1]).toEqual({ rows: [{ m: 1, w: 3 }] });
+  });
+
+  it.each<[string, unknown, (row: unknown) => Input]>([
+    ['added', [], (added) => ({ push: ['', added] })],
+    ['replaced', [{ sub: [] }], (added) => ({ set: ['', [added]] })],
+  ])(
+    'keeps the undeclared keys of the rows inside a row that is %s',
+    (_title, initial, write) => {
+      const added = { m: 3, sub: [{ m: 0, v: 2, w: 0 }] };
+      const { outputs } = replayInputs(
+        {
+          type: 'array',
+          items: { type: 'object', properties: { m: number, sub: spareRows } },
+        },
+        initial,
+        [write(added)],
+      );
+      expect(outputs[1]).toEqual([added]);
+    },
+  );
 });
 
 describe('a row that was there before', () => {
-  /** `w` belongs to a fragment that applies while the row has no `v`. */
-  const schema: AuthoredSchema = {
-    type: 'array',
-    items: {
-      type: 'object',
-      properties: { m: number, v: number },
-      allOf: [
-        {
-          controls: { active: './v === undefined' },
-          properties: { w: number },
-        },
-      ],
-    },
-  };
-
   it('keeps an undeclared key when another row pushes it back', () => {
     const { outputs } = replayInputs(
-      schema,
+      spareRows,
       [{ v: 1, w: 0 }],
       [{ insert: ['', 0, { m: 2 }] }],
     );
@@ -185,11 +256,63 @@ describe('a row that was there before', () => {
 
   it('does not get its undeclared keys back when a child is written after a clear', () => {
     const { outputs } = replayInputs(
-      schema,
+      spareRows,
       [{ v: 1, w: 0 }],
       [{ set: ['/0', undefined] }, { set: ['/0/v', 2] }],
     );
     expect(outputs[2]).toEqual([{ v: 2 }]);
+  });
+
+  it('is read through the declarations of the position it moves to', () => {
+    const { root, outputs } = replayInputs(
+      {
+        type: 'object',
+        properties: {
+          mode: number,
+          rows: {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: { name: { type: 'string' }, age: number },
+              allOf: [
+                {
+                  controls: { active: './name === undefined' },
+                  properties: {
+                    name: { controls: { active: '/mode !== 1' } },
+                  },
+                },
+              ],
+            },
+          },
+        },
+      },
+      { mode: 1, rows: [{ age: 1 }, { name: 'b', age: 3 }, { age: 5 }] },
+      [{ insert: ['/rows', 0, undefined] }],
+    );
+    expect(root.find('/rows/2/name')).toBeNull();
+    expect(outputs[1]).toEqual({
+      mode: 1,
+      rows: [{}, { age: 1 }, { age: 3 }, { age: 5 }],
+    });
+  });
+
+  it('stores the rows an input writes while it turns their list off', () => {
+    const { outputs } = replayInputs(
+      {
+        type: 'object',
+        properties: {
+          on: number,
+          rows: {
+            type: 'array',
+            items: number,
+            controls: { active: '../on === 1' },
+          },
+        },
+      },
+      { on: 1, rows: [2] },
+      [{ merge: { on: 0, rows: [3] } }, { set: ['/on', 1] }],
+    );
+    expect(outputs.slice(1)).toEqual([{ on: 0 }, { on: 1, rows: [3] }]);
   });
 
   it.each(['pop', 'clear', 'remove'] as const)(

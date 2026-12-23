@@ -1,12 +1,13 @@
 import { isPlainObject } from '@winglet/common-utils/filter';
 
 import type { State } from '../../../../../structures/state/types/state';
-import { findLiveTwin } from '../../../../../structures/state/utils/selections/findLiveTwin';
+import { isReservedName } from '../../../../../structures/state/utils/readings/isReservedName';
 import { touchUnownedReaders } from '../../install/touchUnownedReaders';
 
 /**
  * Queue the conditions that read a key a live object shows without a field, before a record that starts it over
- * replaces the one it holds.
+ * replaces the one it holds. A name an applied declaration offers is the field's in the new record, also while the
+ * field is hidden.
  * @param state - The state; the readers join their queues.
  * @param id - The object, whose stored record is still the former one.
  * @param value - The record about to be stored.
@@ -19,7 +20,7 @@ export function touchOwnKeys(state: State, id: number, value: unknown): void {
     const child = declared?.get(name)?.[0];
     return (
       child !== undefined &&
-      findLiveTwin(state, state.instanceMap[id][child]) < 0
+      !isReservedName(state, state.instanceMap[id][child])
     );
   };
   touchUnownedReaders(

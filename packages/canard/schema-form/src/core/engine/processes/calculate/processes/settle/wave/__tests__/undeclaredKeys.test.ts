@@ -182,4 +182,29 @@ describe('a condition that reads an undeclared key', () => {
     ]);
     expect(root.find('/rows/0/z')?.value).toBe(7);
   });
+
+  it('is decided again when an equal row gives the key to the field that declares it', () => {
+    const { root, outputs } = replayInputs(
+      {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: {
+            m: number,
+            v: { ...number, controls: { active: '../m === 1' } },
+          },
+          allOf: [
+            {
+              controls: { active: './v === undefined' },
+              properties: { w: { ...number, default: 6 } },
+            },
+          ],
+        },
+      },
+      [{ m: 0, w: 5 }],
+      [{ set: ['/0', { v: 0 }] }, { set: ['', [{ v: 0 }]] }],
+    );
+    expect(outputs.slice(1)).toEqual([[{ v: 0 }], [{ w: 6 }]]);
+    expect(root.find('/0/w')).not.toBeNull();
+  });
 });
