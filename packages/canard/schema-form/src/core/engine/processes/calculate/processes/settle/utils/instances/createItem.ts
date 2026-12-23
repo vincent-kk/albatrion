@@ -22,8 +22,13 @@ export function createItem(
   position: number,
 ): number {
   const map = instantiateItem(state, array, position);
-  // (MODEL 411): items nested in a slot created without original data have none either.
-  installInitial(state, map[0], value, original !== undefined);
+  //: items nested in a slot created without original data have none either.
+  installInitial(
+    state,
+    map[0],
+    value,
+    original === undefined ? 'drop' : 'take',
+  );
   state.original[map[0]] = copyLoadData(original);
   activate(state, state.template[map[0]], map);
   return map[0];

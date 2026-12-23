@@ -1,24 +1,22 @@
-import {
-  ARRAY_METHOD_REMOVE,
-} from '@/schema-form/core/engine/foundations/constants/arrayMethod';
+import { ARRAY_METHOD_REMOVE } from '@/schema-form/core/engine/foundations/constants/arrayMethod';
 
-import { commit } from '../../../commit';
 import { ARRAY } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../structures/state/types/state';
+import { readPrefixLength } from '../../../../../structures/state/utils/readings/readPrefixLength';
+import { commit } from '../../../commit';
 import { markChanged } from '../../../utils/cells/markChanged';
 import { refuseUnsupported } from '../../../utils/errors/refuseUnsupported';
 import { shiftTemplates } from '../../../utils/install/shiftTemplates';
 import { createItem } from '../../../utils/instances/createItem';
+import { recordArrivals } from '../../../utils/instances/recordArrivals';
 import { retireItem } from '../../../utils/instances/retireItem';
 import { setMembers } from '../../../utils/instances/setMembers';
+import { journalWrite } from '../../../utils/journal/journalWrite';
 import { notifyItems } from '../../../utils/positions/notifyItems';
-import { relive } from '../../../utils/presence/relive';
-import { readPrefixLength } from '../../../../../structures/state/utils/readings/readPrefixLength';
 import { settle } from '../settle';
 import { beginOperation } from '../writes/beginOperation';
 import { editBareArray } from '../writes/editBareArray';
 import { editTerminalList } from '../writes/editTerminalList';
-import { journalWrite } from '../../../utils/journal/journalWrite';
 
 /**
  * Remove an item from a list field: at a branch array the item instance at `index` ends with everything it owns, as
@@ -43,10 +41,11 @@ export function removeItem(state: State, array: number, index: number) {
   if (!(index >= 0 && index < count))
     refuseUnsupported(`remove index ${index}`);
   beginOperation(state);
+  recordArrivals(state, array, index + 1, -1);
   journalWrite(state, state.items, array, list.slice());
   retireItem(state, list.splice(index, 1)[0]);
   setMembers(state, array, count - 1);
-  // MODEL 86, 397: the last member's place, when it is a prefix place, stays with a fresh instance and no membership.
+  // The last member's place, when it is a prefix place, stays with a fresh instance and no membership.
   const place =
     count - 1 < readPrefixLength(state, array)
       ? createItem(state, array, undefined, undefined, count - 1)
@@ -58,8 +57,7 @@ export function removeItem(state: State, array: number, index: number) {
     state.pos[list[listIndex]] = listIndex;
   }
   markChanged(state, array);
-  if (place >= 0) relive(state, place);
-  state.installMark = state.journalKind.length;
+  if (place >= 0) state.layoutQueue.add(place);
   shiftTemplates(state, array, index);
   settle(state);
   commit(state);

@@ -56,7 +56,7 @@ describe('derive rule locality', () => {
       WriteOption.Overwrite,
     );
     observed.push(root.__childrenByName__?.x?.source);
-    expect(observed).toEqual(['', 'manual', 'manual', 'T1']);
+    expect(observed).toEqual(["", "manual", "manual", "manual"]);
   });
 
   it('SETTLE-004 visited child keeps an unvisited host baseline', () => {

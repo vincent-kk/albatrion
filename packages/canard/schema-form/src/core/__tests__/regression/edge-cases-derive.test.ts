@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
+import { mountFieldNode } from '@/schema-form/core/surface';
+
 import { makeFieldNodeTree } from '../makeFieldNodeTree';
 
 // filid:contract factory-single-path
@@ -49,8 +51,9 @@ describe('round9 derive edge cases', () => {
     expect(root.find('/group/x')?.source).toBeUndefined();
   });
 
-  const budgetTree = () =>
-    makeFieldNodeTree({
+  /** Mounted first: a value written by the input that mounts a form is protected, and the cycle could not run. */
+  const budgetTree = () => {
+    const { root } = makeFieldNodeTree({
       type: 'object',
       properties: {
         a: {
@@ -62,7 +65,10 @@ describe('round9 derive edge cases', () => {
         },
         b: { type: 'number' },
       },
-    }).root;
+    });
+    mountFieldNode(root);
+    return root;
+  };
 
   it('edge-cases.mjs:76 ERROR-070 throws on a derive budget breach', () => {
     const root = budgetTree();
@@ -75,7 +81,7 @@ describe('round9 derive edge cases', () => {
     } catch {
       /* expected budget error */
     }
-    expect(root.outputValue).toBeUndefined();
+    expect(root.outputValue).toEqual({});
     expect([root.find('/a')?.value, root.find('/b')?.value]).toEqual([
       undefined,
       undefined,
@@ -90,7 +96,7 @@ describe('round9 derive edge cases', () => {
     }
     expect(root.diagnostics).toMatchObject({
       status: 'degraded',
-      exceededBudget: 'inject',
+      exceededBudget: 'wave',
     });
   });
 });

@@ -105,7 +105,7 @@ it('retains the positions containing sources in nested arrays', () => {
   });
 });
 
-it('keeps the new default through ordinary inactivity and clears it on another type switch', () => {
+it('keeps an item source through inactivity and through another type switch', () => {
   const { root } = createDispatchTree({
     type: 'object',
     properties: {
@@ -141,12 +141,12 @@ it('keeps the new default through ordinary inactivity and clears it on another t
   dispatchSetValue(getDispatchNode(root, 'number'), false);
   dispatchSetValue(getDispatchNode(root, 'open'), false);
   dispatchSetValue(getDispatchNode(root, 'open'), true);
-  expect(getDispatchNode(root, 'list', '0', 'keep').source).toBe('held');
+  expect(getDispatchNode(root, 'list', '0', 'keep').source).toBe(12);
   dispatchSetValue(getDispatchNode(root, 'number'), true);
-  expect(getDispatchNode(root, 'list', '0', 'keep').source).toBeUndefined();
+  expect(getDispatchNode(root, 'list', '0', 'keep').source).toBe(12);
 });
 
-it('fills the replacement in an installed item position and clears it on switch-back', () => {
+it('keeps the source of an installed item position across a type switch and back', () => {
   const { root } = createDispatchTree({
     type: 'object',
     properties: {
@@ -175,9 +175,9 @@ it('fills the replacement in an installed item position and clears it on switch-
   dispatchSetValue(getDispatchNode(root, 'number'), false);
   dispatchSetValue(getDispatchNode(root, 'open'), false);
   dispatchSetValue(getDispatchNode(root, 'open'), true);
-  expect(getDispatchNode(root, 'list', '0').source).toBe('held');
+  expect(getDispatchNode(root, 'list', '0').source).toBe(12);
   dispatchSetValue(getDispatchNode(root, 'number'), true);
-  expect(getDispatchNode(root, 'list', '0').source).toBeUndefined();
+  expect(getDispatchNode(root, 'list', '0').source).toBe(12);
 });
 
 it('leaves the first property source empty when a later row survives', () => {
@@ -225,7 +225,8 @@ it('leaves the first property source empty when a later row survives', () => {
   expect(getDispatchNode(root, 'list').children).toHaveLength(3);
   expect(getDispatchNode(root, 'list', '0', 'keep').source).toBeUndefined();
   dispatchSetValue(getDispatchNode(root, 'number'), false);
-  expect(getDispatchNode(root, 'list', '0', 'keep').source).toBe('held');
+  expect(getDispatchNode(root, 'list', '0', 'keep').source).toBeUndefined();
+  expect(getDispatchNode(root, 'list', '2', 'keep').__value__).toBe('12');
   dispatchSetValue(getDispatchNode(root, 'number'), true);
   expect(getDispatchNode(root, 'list', '0', 'keep').source).toBeUndefined();
 });
@@ -270,7 +271,8 @@ it('leaves the first nullable item empty when a later item source survives', () 
   expect(getDispatchNode(root, 'list').children).toHaveLength(3);
   expect(getDispatchNode(root, 'list', '0').source).toBeUndefined();
   dispatchSetValue(getDispatchNode(root, 'number'), false);
-  expect(getDispatchNode(root, 'list', '0').source).toBe('held');
+  expect(getDispatchNode(root, 'list', '0').source).toBeUndefined();
+  expect(getDispatchNode(root, 'list', '2').__value__).toBe('12');
   dispatchSetValue(getDispatchNode(root, 'number'), true);
   expect(getDispatchNode(root, 'list', '0').source).toBeUndefined();
 });

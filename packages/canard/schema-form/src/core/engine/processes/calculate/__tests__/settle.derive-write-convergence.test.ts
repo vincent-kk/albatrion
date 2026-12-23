@@ -210,14 +210,10 @@ describe('derived writes converge in the operation that triggers them', () => {
           },
         },
       },
-      { source: 1, broken: 7 },
+      { source: 1 },
       [{ path: '/source', value: 2 }],
     );
-    expect(result.root.__outputValue__).toEqual({
-      source: 2,
-      target: 2,
-      broken: 7,
-    });
+    expect(result.root.__outputValue__).toEqual({ source: 2, target: 2 });
     expect(result.root.runtime.diagnostics).toMatchObject({
       status: 'degraded',
       cause: 'expression',

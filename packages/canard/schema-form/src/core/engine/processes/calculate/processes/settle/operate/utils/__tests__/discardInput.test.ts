@@ -8,43 +8,37 @@ import {
   OBJECT,
 } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { EngineState } from '../../../../../structures/state/types/engineState';
+import type { State } from '../../../../../structures/state/types/state';
 import { readTypedPath } from '../../../../../structures/state/utils/address/readTypedPath';
-import { SUPPLIED_RECURSIVE_DEPTH } from '../../../constants/suppliedRecursiveDepth';
-import type * as solve from '../../../solve';
-import { BudgetError } from '../../../utils/errors/BudgetError';
+import { failSettlement } from '../../../utils/errors/failSettlement';
 import type * as vacated from '../../../utils/instances/dropVacatedOriginals';
+import type * as publishing from '../../../wave/utils/publish/publishWave';
 import { operate } from '../operate';
 import { captureForm, listFormDifferences } from './fixtures/captureForm';
 import { compileForm, createEngineState } from './fixtures/createEngineState';
 
 /**
- * Where the settlement is made to fail: before its nth Solve, or at its very end. A budget can end a settlement at any
- * of these points, and only some of them can be reached with the forms the engine serves.
+ * Where the settlement is made to fail: before it publishes for the nth time, or at its very end. A limit can end a settlement
+ * at any of these points, and only some of them can be reached with the forms the engine serves.
  */
 const failure = vi.hoisted(() => ({
   at: undefined as number | 'end' | undefined,
-  solves: 0,
+  publications: 0,
 }));
-const spend = (state: { error: unknown }) => {
-  state.error = [];
-  throw new BudgetError();
-};
-vi.mock('../../../solve', async (load) => {
-  const actual = await load<typeof solve>();
+const spend = (state: State) => failSettlement(state, 'waveLimit');
+vi.mock('../../../wave/utils/publish/publishWave', async (load) => {
+  const actual = await load<typeof publishing>();
   return {
-    ...actual,
-    propagate: (state: Parameters<typeof solve.propagate>[0]) => {
-      if (failure.at === failure.solves++) spend(state);
-      actual.propagate(state);
+    publishWave: (state: State) => {
+      if (failure.at === failure.publications++) spend(state);
+      actual.publishWave(state);
     },
   };
 });
 vi.mock('../../../utils/instances/dropVacatedOriginals', async (load) => {
   const actual = await load<typeof vacated>();
   return {
-    dropVacatedOriginals: (
-      state: Parameters<typeof vacated.dropVacatedOriginals>[0],
-    ) => {
+    dropVacatedOriginals: (state: State) => {
       if (failure.at === 'end') spend(state);
       actual.dropVacatedOriginals(state);
     },
@@ -184,15 +178,15 @@ const FORMS: Record<string, Parameters<typeof compileForm>[0]> = {
       },
     ],
   },
-  'a calculated recursive reference': {
+  'a calculated recursion': {
     type: 'object',
     properties: {
-      next: { $ref: '#', controls: { derived: 'undefined' } },
+      kids: { type: 'array', items: { $ref: '#' } },
       v: NUMBER,
-      below: { type: 'number', controls: { derived: '(../next/v ?? 0) + 1' } },
+      below: { type: 'number', controls: { derived: '(../v ?? 0) + 1' } },
     },
   },
-  'a recursive reference with handlers': {
+  'a recursion with handlers': {
     type: 'object',
     $defs: {
       node: {
@@ -206,8 +200,13 @@ const FORMS: Record<string, Parameters<typeof compileForm>[0]> = {
             },
           },
           w: NUMBER,
-          kids: { type: 'array', items: { $ref: '#/$defs/node' } },
-          next: { $ref: '#/$defs/node' },
+          kids: {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: { next: { $ref: '#/$defs/node' } },
+            },
+          },
         },
       },
     },
@@ -228,7 +227,8 @@ const LOADS: readonly unknown[] = [
       { k: 2, extra: 1 },
     ],
     tags: ['q', 'r', 1],
-    tree: { v: 2, kids: [{ v: 2 }, { next: { v: 1 } }] },
+    tree: { v: 2, kids: [{ next: { v: 2 } }, { next: { v: 1 } }] },
+    kids: [{ v: 2 }, { kids: [{ v: 1 }] }],
   },
   {
     on: 0,
@@ -238,7 +238,8 @@ const LOADS: readonly unknown[] = [
     next: { v: 1, next: { v: 2 } },
     rows: [{ b: 8 }],
     tags: ['q'],
-    tree: { next: { next: { v: 2 } } },
+    kids: [{ v: 1 }],
+    tree: { kids: [{ next: { kids: [{ next: { v: 2 } }] } }] },
   },
 ];
 const VALUES: readonly unknown[] = [
@@ -251,7 +252,7 @@ const VALUES: readonly unknown[] = [
   'x',
   { a: 2, k: 2 },
   { a: 4, sub: [1, 2], extra: 1 },
-  { v: 2, kids: [{ v: 2 }] },
+  { v: 2, kids: [{ v: 2 }, { next: { v: 2 } }] },
   { v: 3, next: { v: 4 } },
   { p: 3 },
   [1],
@@ -346,9 +347,9 @@ describe('an input that cannot settle', () => {
       const compiled = compileForm(schema);
       let discarded = 0;
       for (const [seed, load] of LOADS.entries())
-        for (const at of [0, 1, 'end'] as const) {
+        for (const at of [0, 1, 2, 3, 'end'] as const) {
           const random = createRandom(
-            seed * 7 + Number(at === 'end' ? 2 : at) + 1,
+            seed * 7 + Number(at === 'end' ? 4 : at) + 1,
           );
           const tested = mount(compiled, load);
           const untouched = mount(compiled, load);
@@ -356,7 +357,7 @@ describe('an input that cannot settle', () => {
             const refused = drawInput(tested, random);
             const before = captureForm(tested);
             failure.at = at;
-            failure.solves = 0;
+            failure.publications = 0;
             const outcome = run(tested, refused);
             failure.at = undefined;
             if (
@@ -401,7 +402,7 @@ describe('an input that cannot settle', () => {
     const compiled = compileForm(FORMS['inject handlers']!);
     const tested = createEngineState(compiled);
     failure.at = 'end';
-    failure.solves = 0;
+    failure.publications = 0;
     const outcome = operate(tested, SERVICES, {
       kind: 'load',
       scope: 'mount',
@@ -443,22 +444,17 @@ describe('an input that cannot settle', () => {
     expect(tested.readings[0]?.output).toMatchObject({ t: 8 });
   });
 
-  it('keeps the handler fields that no layer has looked at yet', () => {
-    // Data below the supplied depth ends the load before its handlers run, so its handler fields wait for the next input.
-    let tree: object = { v: 1 };
-    for (let depth = 0; depth < SUPPLIED_RECURSIVE_DEPTH; depth++)
-      tree = { next: tree, v: 1 };
-    const form = mount(
-      compileForm(FORMS['a recursive reference with handlers']!),
-      { tree },
-    );
+  it('keeps the rules that threw, which run again in the next input', () => {
+    const form = mount(compileForm(FORMS['defaults, flags and context']!), {
+      a: 2,
+    });
     const before = captureForm(form);
-    expect(form.state!.ruleTouched.length).toBeGreaterThan(0);
+    expect(form.state!.pending.size).toBeGreaterThan(0);
     failure.at = 'end';
-    failure.solves = 0;
+    failure.publications = 0;
     run(form, {
       kind: 'write',
-      target: { segments: ['tree', 'w'] },
+      target: { segments: ['a'] },
       mode: 'replace',
       origin: 'call',
       value: 3,
@@ -476,7 +472,7 @@ describe('an input that cannot settle', () => {
     );
     const update = vi.fn(() => ({ a: 9 }));
     failure.at = 0;
-    failure.solves = 0;
+    failure.publications = 0;
     const segments = ['rows', 0];
     expect(
       run(form, {
@@ -499,11 +495,49 @@ describe('an input that cannot settle', () => {
       LOADS[1],
     );
     failure.at = 0;
-    failure.solves = 0;
+    failure.publications = 0;
     const target = { segments: ['rows'] };
     expect(
       run(form, { kind: 'array', target, verb: { kind: 'push', value: {} } }),
     ).toMatchObject({ touches: [], verbResult: { value: 2 } });
+  });
+
+  it('forgets an added row that contains itself without end', () => {
+    const form = mount(
+      compileForm({
+        type: 'object',
+        $defs: {
+          node: {
+            type: 'object',
+            properties: { v: NUMBER, next: { $ref: '#/$defs/node' } },
+          },
+        },
+        properties: {
+          rows: { type: 'array', items: { $ref: '#/$defs/node' } },
+          memo: NUMBER,
+        },
+      }),
+      { memo: 1 },
+    );
+    const before = captureForm(form);
+    expect(
+      run(form, {
+        kind: 'array',
+        target: { segments: ['rows'] },
+        verb: { kind: 'push', value: { v: 1 } },
+      }),
+    ).toMatchObject({ boundary: 'none', reports: [{ phase: 'structure' }] });
+    expect(listFormDifferences(form, before, isDeepStrictEqual)).toStrictEqual(
+      [],
+    );
+    run(form, {
+      kind: 'write',
+      target: { segments: ['memo'] },
+      mode: 'replace',
+      origin: 'call',
+      value: 2,
+    });
+    expect(form.readings[0]?.output).toStrictEqual({ memo: 2 });
   });
 
   it('starts the next input from the form before a growing cycle', () => {
@@ -527,9 +561,7 @@ describe('an input that cannot settle', () => {
     });
     expect(run(form, write({ x: 5, memo: 9 }))).toMatchObject({
       boundary: 'none',
-      reports: [
-        { kind: 'budget', participants: [{ path: '/x' }, { path: '/y' }] },
-      ],
+      reports: [{ kind: 'budget', participants: [{ path: '/y' }] }],
     });
     expect(form.readings[0]?.output).toStrictEqual({ x: 1, y: 1, memo: 0 });
     run(form, write({ memo: 7 }));

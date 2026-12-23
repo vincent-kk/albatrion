@@ -70,19 +70,18 @@ describe('supplied recursive input at the depth limit of 512', () => {
     expect(root.value).toEqual(chain(512));
   });
 
-  it('refuses input 513 fields deep at the mount, a write and a form reset', () => {
+  it('refuses input 513 fields deep whole at the mount, a write and a form reset', () => {
     expect(() => mount(chain(513))).toThrow(
-      expect.objectContaining({ code: FormErrorCode.RecursiveShapeDiverged }),
+      expect.objectContaining({ code: FormErrorCode.BudgetExceeded }),
     );
     const root = mount(chain(2));
     expect(() => root.setValue(chain(513))).toThrow(
-      expect.objectContaining({ code: FormErrorCode.RecursiveShapeDiverged }),
+      expect.objectContaining({ code: FormErrorCode.BudgetExceeded }),
     );
-    expect(deepestDepth(root)).toBe(512);
-    root.setValue(chain(2));
+    expect(root.value).toEqual(chain(2));
     expect(() => resetForm(root, chain(513))).toThrow(
-      expect.objectContaining({ code: FormErrorCode.RecursiveShapeDiverged }),
+      expect.objectContaining({ code: FormErrorCode.BudgetExceeded }),
     );
-    expect(deepestDepth(root)).toBe(512);
+    expect(root.value).toEqual(chain(2));
   });
 });

@@ -15,11 +15,8 @@ import { insertItem } from '../inputs/insertItem';
 import { removeItem } from '../inputs/removeItem';
 import { write } from '../inputs/write';
 
-/**
- * The columns compared with `kind`. Left out, with the reason: `holderEntry`, which `instantiate` gives no entry
- * (`setHolder` writes it at an address slot's first holder change in an operation), so it is shorter than `kind`.
- */
-const COMPARED = OCCURRENCE_COLUMNS.filter((column) => column !== 'kind' && column !== 'holderEntry');
+/** The columns compared with `kind`. */
+const COMPARED = OCCURRENCE_COLUMNS.filter((column) => column !== 'kind');
 
 /** True only when `OCCURRENCE_COLUMNS` names every member of `OccurrenceTable` (checked by tsc, not at run time). */
 const isListComplete: [Exclude<keyof OccurrenceTable, (typeof OCCURRENCE_COLUMNS)[number]>] extends [never] ? true : false = true;
@@ -77,7 +74,7 @@ function expectTable(state: State, when: string): void {
 test('the column list names every column of the table, each once, and the form holds each', () => {
   assert.ok(isListComplete);
   assert.equal(new Set(OCCURRENCE_COLUMNS).size, OCCURRENCE_COLUMNS.length);
-  assert.equal(COMPARED.length, OCCURRENCE_COLUMNS.length - 2);
+  assert.equal(COMPARED.length, OCCURRENCE_COLUMNS.length - 1);
   const compiled = compileForm(ARRAY_SCHEMA);
   const state = createState(compiled.graph, undefined, { '@': {} });
   for (const column of OCCURRENCE_COLUMNS) assert.ok(Array.isArray(state[column]), `column ${column}`);

@@ -388,12 +388,7 @@ describe('settle commit', () => {
         secret: { type: 'string', controls: { active: '../flag' } },
       },
     });
-    writeSettlementFixture(
-      root,
-      { flag: false, secret: 'latent' },
-      FieldNodeWriteKind.CallerReplace,
-      WriteOption.Overwrite,
-    );
+    settleFieldNodeMount(root, { flag: false, secret: 'latent' });
     expect(root.__childrenByName__?.secret).toBeUndefined();
     expect(readInactiveValuesAt(root, '')).toEqual([
       { path: '/secret', value: 'latent' },

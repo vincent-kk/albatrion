@@ -1,3 +1,4 @@
+import { PHASE_INPUT } from '../../../../structures/state/constants/writePhase';
 import type { EngineState } from '../../../../structures/state/types/engineState';
 import type { State } from '../../../../structures/state/types/state';
 import { rollback } from '../../utils/journal/rollback';
@@ -21,15 +22,12 @@ export function discardInput(
     return;
   }
   const state = engineState.state!;
-  const { length, loadData, pending, ruleTouched } = entry.mounted;
+  const { length, loadData, pending, liveCount } = entry.mounted;
   rollback(state, length);
   state.loadData = loadData;
-  state.pending.length = 0;
-  for (const id of pending) state.pending.push(id);
-  state.ruleTouched.length = 0;
-  for (const id of ruleTouched) state.ruleTouched.push(id);
-  // A later touch of the same field must be listed again.
-  state.layer++;
+  state.liveCount = liveCount;
+  state.pending.clear();
+  for (const id of pending) state.pending.add(id);
   // The next operation compares liveness with the restored form.
   state.baselineOp = state.operation + 1;
   state.flipped.length = 0;
@@ -38,18 +36,39 @@ export function discardInput(
 
 /** Drop the work the failed settlement left unfinished. */
 function emptyWorkLists(state: State): void {
-  state.heap.clear();
   for (const cell of state.rebinds)
     if (cell < state.rebindLevel.length) state.rebindLevel[cell] = Infinity;
   for (const list of [
     state.rebinds,
-    state.solveFlips,
-    state.appeared,
     state.vacated,
     state.retiredNow,
+    state.loaded,
   ])
     list.length = 0;
-  state.protectedSlots.clear();
-  state.loadInitial?.clear();
-  state.loading = false;
+  for (const queue of [
+    state.heap,
+    state.ruleQueue,
+    state.handlerQueue,
+    state.retries,
+    state.flagQueue,
+    state.publishQueue,
+    state.cellQueue,
+    state.layoutQueue,
+    state.selected,
+    state.entering,
+    state.carried,
+    state.parked,
+    state.arrivals,
+    state.foreseen,
+    state.heldRecords,
+    state.writtenExtents,
+    state.restless,
+    state.restlessHandlers,
+  ])
+    queue.clear();
+  state.insertedItem = undefined;
+  state.hasForgotten = false;
+  state.clearing = false;
+  state.exceeded = undefined;
+  state.writePhase = PHASE_INPUT;
 }

@@ -129,8 +129,9 @@ describe('detached FieldNode references', () => {
     });
     root.setValue({
       flag: true,
-      group: { enabled: false, leaf: 'old latent' },
+      group: { enabled: true, leaf: 'old latent' },
     });
+    root.find('/group/enabled')?.setValue(false);
     const group = root.find('/group');
     if (!group) throw new Error('Expected the active group');
     expect(root.find('/group/leaf')).toBeNull();
@@ -287,7 +288,8 @@ describe('detached FieldNode references', () => {
         },
       },
     });
-    root.setValue({ flag: true, group: { enabled: false, hidden: 'held' } });
+    root.setValue({ flag: true, group: { enabled: true, hidden: 'held' } });
+    root.find('/group/enabled')?.setValue(false);
     const group = root.find('/group');
     if (!group) throw new Error('Expected the active group');
     const before = group.inactiveValues;

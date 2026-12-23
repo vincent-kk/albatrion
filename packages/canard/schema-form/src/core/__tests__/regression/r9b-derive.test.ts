@@ -24,25 +24,26 @@ const finalShapeTree = (seedDefault: boolean) =>
 
 // filid:contract factory-single-path
 describe('round9b final derive shape', () => {
-  it('r9b.mjs:102 retracts a fragment after its gate is derived away', () => {
+  it('r9b.mjs:102 keeps a fragment whose gate the caller supplied', () => {
     const root = finalShapeTree(false);
     root.setValue({ seed: 1, on: 1 });
-    expect(root.find('/x')).toBeNull();
-    expect(root.outputValue).toEqual({ seed: 1, on: 0 });
+    expect(root.find('/x')?.source).toBe('P');
+    expect(root.outputValue).toEqual({ seed: 1, on: 1, x: 'P' });
     expect(root.diagnostics.status).toBe('stable');
   });
 
-  it('r9b.mjs:115 retracts a fragment after a filled dependency derives its gate', () => {
+  it('r9b.mjs:115 keeps the supplied gate while its dependency takes a default', () => {
     const root = finalShapeTree(true);
     root.setValue({ on: 1 });
     expect(root.find('/seed')?.source).toBe(1);
-    expect(root.find('/x')).toBeNull();
-    expect(root.outputValue).toEqual({ seed: 1, on: 0 });
+    expect(root.find('/x')?.source).toBe('P');
+    expect(root.outputValue).toEqual({ seed: 1, on: 1, x: 'P' });
   });
 
-  it('r9b.mjs:127 keeps caller source even when final shape excludes it', () => {
+  it('r9b.mjs:127 keeps caller source after the final shape excludes it', () => {
     const root = finalShapeTree(false);
     root.setValue({ seed: 1, on: 1, x: 'caller' });
+    root.find('/on')?.setValue(0);
     expect(root.inactiveValues).toContainEqual({ path: '/x', value: 'caller' });
     expect(root.find('/x')).toBeNull();
     expect(root.outputValue).toEqual({ seed: 1, on: 0 });

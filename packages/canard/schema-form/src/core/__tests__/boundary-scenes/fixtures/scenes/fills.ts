@@ -34,6 +34,10 @@ export const fillScenes: readonly BoundaryScene[] = [
     modes: ['sequential', 'fresh'],
     state: 'expected',
     expected: { 'value /f': 'B', 'value /g': 'on' },
+    decided: {
+      sequential: { 'value /f': 'A', 'value /g': 'on' },
+      fresh: { 'value /f': 'A', 'value /g': 'on' },
+    },
   },
   {
     id: 'fills/chain-of-gated-defaults',
@@ -78,6 +82,10 @@ export const fillScenes: readonly BoundaryScene[] = [
     modes: ['sequential', 'fresh'],
     state: 'expected',
     expected: { 'value /o/h': 'x', 'value /g': 'g2', 'value /f': 'F2' },
+    decided: {
+      sequential: { 'value /o/h': 'x', 'value /g': 'g1', 'value /f': 'F0' },
+      fresh: { 'value /o/h': 'x', 'value /g': 'g1', 'value /f': 'F0' },
+    },
   },
   {
     id: 'fills/default-chosen-by-its-own-value',
@@ -110,5 +118,8 @@ export const fillScenes: readonly BoundaryScene[] = [
     modes: ['sequential'],
     state: 'expected',
     expected: { 'value /f': 'B', thrown: [], status: 'stable' },
+    decided: {
+      sequential: { 'value /f': 'TRANSIENT', thrown: [], status: 'stable' },
+    },
   },
 ];

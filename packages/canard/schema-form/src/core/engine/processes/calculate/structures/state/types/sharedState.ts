@@ -1,53 +1,42 @@
 import type { RankedIndexHeap } from '@winglet/common-utils/lib';
 
+import type { ModelValue } from '@/schema-form/core/engine/processes/calculate/structures/contract/types/modelData';
+
 import type {
   ExpressionInput,
   MountServices,
 } from '../../contract/types/graphInput';
-import type { ModelValue } from '@/schema-form/core/engine/processes/calculate/structures/contract/types/modelData';
-import type { BudgetParticipant } from './budgetParticipant';
-import type { Aside } from './aside';
 import type { Graph } from '../../graph/types/graph';
+import type { SelectedFacts } from '../../graph/types/selection';
+import type { Arrival } from './arrival';
+import type { ParkedValue } from './parkedValue';
 
 /** The form-level state: counters, flags, the journal and the lists an operation works through; no entry per occurrence. */
 
 export interface SharedState {
   /** Candidates whose schema or presentation changed without requiring an output rebuild. */
   readingCandidates?: Set<number>;
-  /** Revision of the last change to a selected formula's dependency chain. */
-  selectionTopoAt?: number;
-  /** Values installed while loading, including a default of the load. */
-  loadInitial?: Map<number, unknown>;
   /** Latest failures per selected formula identity and mounted field. */
   selectedFailures?: Map<number, Map<ExpressionInput, unknown>>;
-  /** Formula keys to forget when a Solve ends while their rule is detached. */
-  detachedRules?: Set<number>;
   /** Rule P1a: the position cells with a finite `rebindLevel`, the dirty list the flush empties. Kind: operation scratch. */
   readonly rebinds: number[];
-  /** The propagation work list carried between operations: candidates reached without a verification; an entry is pending while it is attached and reached later than it was verified, and every settlement starts from it. Kind: rule state. */
-  readonly pending: number[];
-  /** Exhausted declarations at detection, null until a budget ends the settlement. Kind: operation scratch. */
-  error: readonly BudgetParticipant[] | null;
   /** The operation whose entry state liveness and holders are compared with: the current one, or 0 for a form's first input, which is compared with a form that shows nothing. Kind: rule state. */
   baselineOp: number;
   /** Fields whose liveness flipped in this operation. Kind: operation scratch. */
   readonly flipped: number[];
-  /** Fields that flipped since the end of the last Solve. Kind: operation scratch. */
-  readonly solveFlips: number[];
-  /** Journal length after the caller's install. Kind: operation scratch. */
-  installMark: number;
-  /** The load data (MODEL lines 92, 411). Kind: rule state. */
+  /** The load data. Kind: rule state. */
   loadData: ModelValue;
   /** Originals replaced by the current load, needed to describe the lifetimes that end. Kind: operation scratch. */
-  previousOriginals?: { readonly loadData: ModelValue; readonly items: Map<number, ModelValue> };
+  previousOriginals?: {
+    readonly loadData: ModelValue;
+    readonly items: Map<number, ModelValue>;
+  };
   /** Places a whole write truncated in this operation; `dropVacatedOriginals` empties it at the end of settle. Kind: operation scratch. */
   readonly vacated: number[];
-  /** The current operation is a clear verb, which ends every place it vacates with its original (MODEL 86). Kind: operation scratch. */
+  /** The current operation is a clear verb, which ends every place it vacates with its original. Kind: operation scratch. */
   clearing: boolean;
   /** The validator condition service supplied at mount. */
   readonly guard?: MountServices['guard'];
-  /** Batch nesting depth. Kind: operation scratch. */
-  /** Published value at the batch start of each node notified in a batch. Kind: operation scratch. */
   /**
    * The journal: every change an operation makes to persistent state, one entry per index of the parallel columns
    * `journalKind`, `journalColumn`, `journalAt` and `journalBefore`, appended by `journalWrite` and `journalCall`,
@@ -63,26 +52,14 @@ export interface SharedState {
   readonly journalBefore: unknown[];
   /** Journal: the functions of the entries that restore by calling one, in entry order. Kind: operation scratch. */
   readonly journalUndo: (() => void)[];
-  /** Rule fields whose reading or attachment changed since the last layer, deduped by layer. Kind: operation scratch. */
-  readonly ruleTouched: number[];
-  /** Injection layer counter of the current operation. Kind: operation scratch. */
-  layer: number;
-  /** Load protection (MODEL lines 387, 393): slots with an accepted initial value. Kind: rule state. */
-  readonly protectedSlots: Set<number>;
-  /** Revision counter: one per Solve step. Kind: stamp. */
+  /** Rules that threw. Each keeps its value and runs again in the next operation, whatever it reads then. Kind: rule state. */
+  readonly pending: Set<number>;
+  /** Revision counter: the conditions queued between two layout decisions share one. Kind: stamp. */
   revision: number;
-  /** Operation counter (an operation spans several revisions when defaults fill). Kind: stamp. */
+  /** Operation counter (an operation spans several revisions). Kind: stamp. */
   operation: number;
-  /** Load scope (MODEL line 391): a derived field with a supplied initial value holds it. Kind: operation scratch. */
-  loading: boolean;
-  /** The queue: occurrences ordered by rank. Kind: operation scratch. */
-  heap: RankedIndexHeap;
   /** Occurrences listed for the commit's rebuild and notification. Kind: operation scratch. */
   readonly changed: number[];
-  /** Appeared fields whose declarations can supply a default. Kind: operation scratch. */
-  readonly appeared: number[];
-  /** The address slots the current operation's write supplied (cleared per operation). Kind: operation scratch. */
-  readonly supplied: Set<number>;
   /** The containers the commit rebuilds, indexed by containment depth and drained deepest first; each emptied list is kept for the next commit, so a commit allocates no list for a depth an earlier commit reached. Kind: operation scratch. */
   readonly buckets: number[][];
   /**
@@ -107,10 +84,58 @@ export interface SharedState {
   readonly retiredNow: [Graph, number][];
   /** The published copy of each stored container element of an array with no item template, by the stored element (never mutated in place), so an unchanged element keeps its published object across builds. Kind: de-duplication mark. */
   readonly bareCopies: WeakMap<object, unknown>;
-  /** MODEL 84: kept subtrees set aside by an admission of another node type in this operation: the address, the entering occurrence, the node type that held the address at entry, and each set-aside slot with its source and holder as they were before the admission (the address's own first). Kind: operation scratch. */
-  readonly asides: Aside[];
-  /** MODEL 65: set when the last write's input held a container that is its own ancestor and was refused. Kind: operation scratch. */
+  /** The stored object records that hold only what the object itself owns; any other record still holds the portions of its declared names. Kind: de-duplication mark. */
+  readonly ownRecords: WeakSet<object>;
+  /** Set when the last write's input held a container that is its own ancestor and was refused. Kind: operation scratch. */
   refusedInput: boolean;
-  /** MODEL 86: the refusal code of the last array verb (ARRAY_METHOD_ON_NON_ARRAY), else null. Kind: operation scratch. */
+  /** The refusal code of the last array verb (ARRAY_METHOD_ON_NON_ARRAY), else null. Kind: operation scratch. */
   verbRefusal: string | null;
+  /** Conditions and selections to decide in the next layout step, ordered by rank. Kind: operation scratch. */
+  readonly heap: RankedIndexHeap;
+  /** Formulas whose observation may differ at the next wave. Kind: operation scratch. */
+  readonly ruleQueue: Set<number>;
+  /** Fields whose handler may observe another value at the next wave. Kind: operation scratch. */
+  readonly handlerQueue: Set<number>;
+  /** Formulas to run in this operation even if they observe what they did, because they threw. Kind: operation scratch. */
+  readonly retries: Set<number>;
+  /** Presentation rules to decide once the values have settled. Kind: operation scratch. */
+  readonly flagQueue: Set<number>;
+  /** Containers read by some expression whose output is out of date. Kind: operation scratch. */
+  readonly publishQueue: Set<number>;
+  /** Position cells whose target or resolution changed. Kind: operation scratch. */
+  readonly cellQueue: Set<number>;
+  /** Fields whose activity the next layout step decides. Kind: operation scratch. */
+  readonly layoutQueue: Set<number>;
+  /** Selections decided in the open layout step, applied after every condition of it. Kind: operation scratch. */
+  readonly selected: Map<number, SelectedFacts>;
+  /** Fields that appear or start over, whose value the open layout step still has to supply. Kind: operation scratch. */
+  readonly entering: Set<number>;
+  /** Address slots of a row that moved into another template: its fields continue there. Kind: operation scratch. */
+  readonly carried: Set<number>;
+  /** Values written to addresses that are not live, by address slot, until the next layout step ends. Kind: operation scratch. */
+  readonly parked: Map<number, ParkedValue>;
+  /** Objects stored with portions of names that only a condition declares, divided once the layout of the step is decided. Kind: operation scratch. */
+  readonly loaded: number[];
+  /** The rows the input added or moved, whose conditions are first read through the declarations of their position. Kind: operation scratch. */
+  readonly arrivals: Map<number, Arrival>;
+  /** Arrays that show for the first reading only: when the layout step opens one, its rows open with it. Kind: operation scratch. */
+  readonly foreseen: Set<number>;
+  /** The row the input inserted without a value, which may start as an empty container. Kind: operation scratch. */
+  insertedItem: number | undefined;
+  /** Extra keys and values an appearing object brought, by address slot. Kind: operation scratch. */
+  readonly heldRecords: Map<number, Readonly<Record<string, unknown>>>;
+  /** Length each array was given by a write of the open wave, before protection; a later write of the wave past it is void. Kind: operation scratch. */
+  readonly writtenExtents: Map<number, number>;
+  /** Who writes now: the caller's input, a reaction, or a field that appears (constants/writePhase). Kind: operation scratch. */
+  writePhase: number;
+  /** Number of live fields. Kind: rule state. */
+  liveCount: number;
+  /** The rules and conditions that changed in the last wave, which a failed input reports. Kind: operation scratch. */
+  readonly restless: Set<number>;
+  /** The fields whose handler ran in the last wave, reported likewise. Kind: operation scratch. */
+  readonly restlessHandlers: Set<number>;
+  /** Whether a field left with an observation since the last wave; the next wave then still changes something. Kind: operation scratch. */
+  hasForgotten: boolean;
+  /** The limit that ended the settlement; undefined while none did. Kind: operation scratch. */
+  exceeded: 'waveLimit' | 'structureLimit' | undefined;
 }

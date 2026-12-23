@@ -17,7 +17,7 @@ it('leaves an empty string item without a default vacant when it is added', () =
   expect(root.outputValue).toEqual(['x', undefined]);
 });
 
-it('leaves the position vacant whenever a differently typed kept item is replaced', () => {
+it('reads a kept item under each type its position takes', () => {
   const { root } = startSceneRun(
     {
       schema: {
@@ -46,13 +46,13 @@ it('leaves the position vacant whenever a differently typed kept item is replace
   root.find('/numeric')?.setValue(true);
   root.find('/open')?.setValue(true);
   expect(root.find('/list/0')).not.toBeNull();
-  expect(root.find('/list/0')?.source).toBeUndefined();
+  expect(root.find('/list/0')?.source).toBe('A');
   expect(root.find('/list/0')?.value).toBeUndefined();
   expect(root.find('/list')?.outputValue).toEqual([undefined]);
   root.find('/open')?.setValue(false);
   root.find('/numeric')?.setValue(false);
   root.find('/open')?.setValue(true);
   expect(root.find('/list/0')).not.toBeNull();
-  expect(root.find('/list/0')?.source).toBeUndefined();
-  expect(root.find('/list/0')?.value).toBeUndefined();
+  expect(root.find('/list/0')?.source).toBe('A');
+  expect(root.find('/list/0')?.value).toBe('A');
 });

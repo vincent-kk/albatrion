@@ -13,8 +13,8 @@ export function captureInputEntry({ context, state }: EngineState): InputEntry {
       ? {
           length: state.kind.length,
           loadData: state.loadData,
-          pending: state.pending.slice(),
-          ruleTouched: state.ruleTouched.slice(),
+          pending: [...state.pending],
+          liveCount: state.liveCount,
         }
       : undefined,
   };

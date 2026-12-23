@@ -2,17 +2,18 @@ import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
 
 import type { GraphInput } from '../../../../../structures/contract/types/graphInput';
 import { CONTEXT } from '../../../../../structures/graph/constants/occurrenceKinds';
-import type { CompileUnit, PendingArray } from '../../../types/compileUnit';
-import type { CompiledGraph, FieldFacts } from '../../../../../structures/graph/types/compiledGraph';
+import type {
+  CompiledGraph,
+  FieldFacts,
+} from '../../../../../structures/graph/types/compiledGraph';
 import type { Graph } from '../../../../../structures/graph/types/graph';
-import { bindWaitingGates } from '../../bindWaitingGates';
-import { finalize } from '../../finalize';
 import {
   REFUSAL_CONTROLS_INJECT,
   REFUSAL_GATE,
-  REFUSAL_LOOP,
   REFUSAL_RECURSIVE_REFERENCE,
 } from '../../../constants/compileRefusal';
+import type { CompileUnit, PendingArray } from '../../../types/compileUnit';
+import { finalize } from '../../finalize';
 import { RankingRefusal } from './RankingRefusal';
 import { addOccurrence } from './addOccurrence';
 import { bindGateArgumentReads } from './bindGateArgumentReads';
@@ -25,7 +26,6 @@ import { compileTemplates } from './compileTemplates';
 import { createGraph } from './createGraph';
 import { hasUnsupportedReferenceRules } from './hasUnsupportedReferenceRules';
 import { markArraysBelow } from './markArraysBelow';
-import { rankLayoutFormulas } from './rankLayoutFormulas';
 
 /**
  * Compile the whole root and its templates with a single set of admission rules.
@@ -59,7 +59,11 @@ export function compileRoot(
   const units = [root];
   const pending: PendingArray[] = [];
   let feature = compileField(root, input.root, -1, undefined, pending);
-  for (let pendingIndex = 0; feature === undefined && pendingIndex < pending.length; pendingIndex++)
+  for (
+    let pendingIndex = 0;
+    feature === undefined && pendingIndex < pending.length;
+    pendingIndex++
+  )
     feature = compileTemplates(pending[pendingIndex], units, pending);
   if (feature !== undefined) return feature;
   const contextSlot = addOccurrence(
@@ -81,7 +85,7 @@ export function compileRoot(
   }
   finalizeBindings(units);
   try {
-    finalize(root.graph, false, new Set());
+    finalize(root.graph);
     root.graph.contractGates = directGates;
   } catch (error) {
     if (error instanceof RankingRefusal) return error.refusal;
@@ -95,16 +99,7 @@ export function compileRoot(
       )
     )
       return REFUSAL_GATE;
-    if (
-      units.some(
-        ({ graph }) =>
-          graph.loops.length > 0 ||
-          graph.xmember.some((member) => member !== null),
-      )
-    )
-      return REFUSAL_LOOP;
     bindGateArgumentReads(units);
-    bindWaitingGates(root.graph);
   }
   if (
     fixedInjections &&
@@ -114,11 +109,8 @@ export function compileRoot(
     !ungatedReferences
   )
     return REFUSAL_CONTROLS_INJECT;
-  if (ungatedReferences && hasUnsupportedReferenceRules(units)) return REFUSAL_RECURSIVE_REFERENCE;
-  if (ungatedReferences)
-    rankLayoutFormulas(units, (left, right) =>
-      input.compareContributions(left, right),
-    );
+  if (ungatedReferences && hasUnsupportedReferenceRules(units))
+    return REFUSAL_RECURSIVE_REFERENCE;
   bindCoordinates(root.graph, [...facts.keys()], directGates);
   return {
     graph: root.graph,

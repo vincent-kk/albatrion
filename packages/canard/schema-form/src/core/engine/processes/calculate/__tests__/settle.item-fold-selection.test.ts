@@ -178,7 +178,7 @@ describe('array item fold selection', () => {
     keyword: 'items' | 'prefixItems';
     absentBeforeClose: boolean;
   }[])(
-    '$keyword leaves the position vacant after each replacement across host deactivation, absentBeforeClose=$absentBeforeClose',
+    '$keyword keeps the source of the position under each item type across host deactivation, absentBeforeClose=$absentBeforeClose',
     async ({ keyword, absentBeforeClose }) => {
       const validationInputs: unknown[] = [];
       const validator: Validator = {
@@ -235,7 +235,7 @@ describe('array item fold selection', () => {
       dispatchSetValue(root.__childrenByName__!.open, true);
       const list = root.__childrenByName__!.list;
       expect(list.__childrenByName__!['0'].blueprintNode.kind).toBe('number');
-      expect(list.__childrenByName__!['0'].source).toBeUndefined();
+      expect(list.__childrenByName__!['0'].source).toBe("A");
       const later = { open: true, a: false, b: true, list: [undefined] };
       expect(root.__value__).toEqual(later);
       expect(root.__outputValue__).toEqual(later);
@@ -259,8 +259,8 @@ describe('array item fold selection', () => {
       ).toBe('string');
       expect(
         root.__childrenByName__!.list.__childrenByName__!['0'].source,
-      ).toBeUndefined();
-      const earlier = { open: true, a: true, b: false, list: [undefined] };
+      ).toBe("A");
+      const earlier = { open: true, a: true, b: false, list: ['A'] };
       expect(root.__value__).toEqual(earlier);
       expect(root.__outputValue__).toEqual(earlier);
       expect(
@@ -373,7 +373,7 @@ describe('array item fold selection', () => {
       );
       const list = root.__childrenByName__!.list;
       expect(list.__childrenByName__!['0'].blueprintNode.kind).toBe('number');
-      expect(list.__childrenByName__!['0'].source).toBeUndefined();
+      expect(list.__childrenByName__!['0'].source).toBe("retained");
       writeFieldNode(
         root.__childrenByName__!.b,
         false,
@@ -386,7 +386,7 @@ describe('array item fold selection', () => {
         FieldNodeWriteKind.CallerReplace,
         WriteOption.Overwrite,
       );
-      expect(list.__childrenByName__!['0'].source).toBeUndefined();
+      expect(list.__childrenByName__!['0'].source).toBe("retained");
     },
   );
 });

@@ -80,9 +80,8 @@ function isOwnRecord(state: State, id: number, value: unknown): boolean {
     if (isGiven && given[key] !== undefined) matched++;
   }
   if (record) {
-    const declared = template.childByKey[state.local[id]]!;
     for (const key of Object.keys(record))
-      if (isExtraKey(declared, record, key)) {
+      if (isExtraKey(state, id, record, key)) {
         if (
           !given ||
           !hasOwnProperty(given, key) ||

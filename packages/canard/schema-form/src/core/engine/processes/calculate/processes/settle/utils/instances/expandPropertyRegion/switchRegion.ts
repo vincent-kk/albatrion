@@ -1,11 +1,14 @@
-import { RankedIndexHeap } from '@winglet/common-utils/lib';
-
-import type { State } from '../../../../../structures/state/types/state';
 import type { Graph } from '../../../../../structures/graph/types/graph';
+import type { State } from '../../../../../structures/state/types/state';
 import { journalWrite } from '../../journal/journalWrite';
 
 /** Rebind a shell's compiled coordinate without changing its source or lifetime. */
-export function switchRegion(state: State, id: number, region: Graph, map: number[]): void {
+export function switchRegion(
+  state: State,
+  id: number,
+  region: Graph,
+  map: number[],
+): void {
   journalWrite(state, state.template, id, state.template[id]);
   journalWrite(state, state.local, id, state.local[id]);
   journalWrite(state, state.instanceMap, id, state.instanceMap[id]);
@@ -27,14 +30,5 @@ export function switchRegion(state: State, id: number, region: Graph, map: numbe
   state.template[id] = region;
   state.local[id] = 0;
   state.instanceMap[id] = map;
-  const rank = region.rank[0];
-  const queuedOccurrences =
-    state.rank[id] !== rank && state.queuedAt[id] === state.revision
-      ? state.heap.toArray()
-      : undefined;
-  const shouldRebuildHeap = queuedOccurrences?.includes(id) === true;
-  if (shouldRebuildHeap) state.heap.clear();
-  state.rank[id] = rank;
-  if (shouldRebuildHeap)
-    state.heap = new RankedIndexHeap(state.rank, queuedOccurrences);
+  state.rank[id] = region.rank[0];
 }

@@ -100,7 +100,7 @@ export interface BoundarySceneBase {
 /**
  * A boundary scene: a place where two features meet and a wrong result was once observed.
  * Exactly one state applies:
- * - `expected`: the correct result; every mode must read `expected`.
+ * - `expected`: the correct result; every mode must read `expected`, or its `decided` entry exactly when there is one.
  * - `known`: each mode pins its readings explicitly while some differ from the common target;
  *   `difference` names the remaining distinction. Removing it turns the scene into `expected`.
  * - `open`: the correct result is not decided; every mode must read its `pinned` entry exactly.
@@ -113,6 +113,11 @@ export type BoundaryScene = BoundarySceneBase &
         state: 'expected';
         /** The correct readings, keyed by probe token. */
         expected: Observation;
+        /**
+         * The readings of each mode where a decision replaced the rule behind `expected`: rules read the form of the wave
+         * before, and a default is given once. `expected` stays, because the step reference is compared with it.
+         */
+        decided?: ModeObservations;
       }
     | {
         /** Every mode reads its `known` entry exactly. */

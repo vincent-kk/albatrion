@@ -36,7 +36,8 @@ it.each(batchSourceHistories)(
         root.find('/on')!.setValue(true),
       );
       expect(root.find('/x')?.type).toBe('number');
-      expect(root.find('/x')?.value).toBeUndefined();
+      // A write while the field was hidden is no source of it.
+      expect(root.find('/x')?.value).toBe(writes && !on ? 12 : 3);
       return [...observations, root.outputValue, root.inactiveValues];
     };
     expect(history(true)).toEqual(history(false));

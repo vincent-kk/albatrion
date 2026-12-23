@@ -88,6 +88,10 @@ export const eventRuleScenes: readonly BoundaryScene[] = [
     modes: ['sequential', 'fresh'],
     state: 'expected',
     expected: { 'value /d': -1, 'value /keep': 'saved' },
+    decided: {
+      sequential: { 'value /d': -1, 'value /keep': null },
+      fresh: { 'value /d': -1, 'value /keep': null },
+    },
   },
   {
     id: 'event-rules/inject-from-a-revived-node',

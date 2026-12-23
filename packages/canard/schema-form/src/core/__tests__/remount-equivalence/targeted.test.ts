@@ -143,6 +143,8 @@ it('relocated gates observe value-only changes after first locate', async ({
   expect(mismatches).toEqual(
     ([
       ['gap-relocated-primer-value', 1],
+      // The first wave of a load reads the loaded primer, so the default creates the container before primer hides.
+      ['control-relocated-primer-presence', 0],
       ['control-relocated-primer-presence', 2],
     ] as const).map(([scene, prefix]) => ({
       scene,

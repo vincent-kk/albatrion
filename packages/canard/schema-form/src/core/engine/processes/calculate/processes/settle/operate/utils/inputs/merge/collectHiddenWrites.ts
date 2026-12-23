@@ -1,0 +1,53 @@
+import { isPlainObject } from '@winglet/common-utils/filter';
+
+import {
+  OBJECT,
+  VIRTUAL,
+} from '../../../../../../structures/graph/constants/occurrenceKinds';
+import { EMPTY } from '../../../../../../structures/state/constants/empty';
+import type { State } from '../../../../../../structures/state/types/state';
+import { isExtraKey } from '../../../../../../structures/state/utils/readings/isExtraKey';
+import type { FieldWrite } from '../../writes/runWrites';
+import { overlayRecord } from './overlayRecord';
+
+/**
+ * Collect the portions a merge has for a hidden address, laid over what the fields there keep. They reach a field only
+ * if the same input shows it.
+ * @param state - The state before the operation.
+ * @param id - The first occurrence at the address, not live.
+ * @param portion - The copied portion.
+ * @param writes - Gains the writes, an object before its children.
+ */
+export function collectHiddenWrites(
+  state: State,
+  id: number,
+  portion: unknown,
+  writes: FieldWrite[],
+): void {
+  if (state.kind[id] === VIRTUAL) return;
+  const stored = state.stored[state.slot[id]];
+  const isRegion = state.template[id].propertyRegions?.has(state.local[id]);
+  if (!isPlainObject(portion) || state.kind[id] !== OBJECT || isRegion)
+    return void writes.push([
+      id,
+      isPlainObject(portion)
+        ? overlayRecord(isRegion ? undefined : stored, portion)
+        : portion,
+    ]);
+  const own = isPlainObject(stored) ? stored : undefined;
+  if (!own) writes.push([id, EMPTY, null]);
+  const named = state.template[id].childByKey[state.local[id]]!;
+  for (const key of Object.keys(portion)) {
+    const value = portion[key];
+    const before =
+      own && isExtraKey(state, id, own, key) ? own[key] : undefined;
+    writes.push([
+      id,
+      isPlainObject(value) ? overlayRecord(before, value) : value,
+      key,
+    ]);
+    const [first] = named.get(key) ?? [];
+    if (first !== undefined)
+      collectHiddenWrites(state, state.instanceMap[id][first], value, writes);
+  }
+}

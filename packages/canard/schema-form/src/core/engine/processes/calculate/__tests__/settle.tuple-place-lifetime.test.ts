@@ -182,7 +182,7 @@ describe('tuple fixed place lifetime', () => {
     expect(at('/focus/2')).toBe(third);
   });
 
-  it('discards dormant tail sources when a whole write shortens a hidden tuple', () => {
+  it('keeps the sources of a hidden tuple when a whole write names it', () => {
     const { root, at } = mountPublicTree(
       {
         type: 'object',
@@ -207,10 +207,10 @@ describe('tuple fixed place lifetime', () => {
     root.setValue({ show: false, list: ['replacement'] });
 
     expect(root.inactiveValues).toEqual([
-      { path: '/list', value: ['replacement'] },
+      { path: '/list', value: ['first', 'tail'] },
     ]);
     at('/show').setValue(true);
-    expect(at('/list').source).toEqual(['replacement']);
+    expect(at('/list').source).toEqual(['first', 'tail']);
     expect(root.inactiveValues).toEqual([]);
   });
 });

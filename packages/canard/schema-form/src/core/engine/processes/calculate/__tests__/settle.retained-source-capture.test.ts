@@ -21,7 +21,7 @@ it('keeps a detached instance in the host without capturing latent source', () =
   expect(getDispatchNode(root, 'value').source).toBe('held');
 });
 
-it('applies each entering declaration after an intervening inactive selection', () => {
+it('reads one kept source under each entering declaration after an inactive selection', () => {
   const { root } = createDispatchTree({
     type: 'object',
     properties: { kind: { type: 'string' } },
@@ -42,9 +42,9 @@ it('applies each entering declaration after an intervening inactive selection', 
   getDispatchNode(root, 'value');
   dispatchSetValue(getDispatchNode(root, 'kind'), 'none');
   dispatchSetValue(getDispatchNode(root, 'kind'), 'string');
-  expect(getDispatchNode(root, 'value').source).toBeUndefined();
+  expect(getDispatchNode(root, 'value').source).toBe('first');
   dispatchSetValue(getDispatchNode(root, 'kind'), 'number');
-  expect(getDispatchNode(root, 'value').source).toBe(7);
+  expect(getDispatchNode(root, 'value').source).toBe('first');
 });
 
 afterEach(() => vi.restoreAllMocks());

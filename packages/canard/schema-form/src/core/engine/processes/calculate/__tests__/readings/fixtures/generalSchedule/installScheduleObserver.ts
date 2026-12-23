@@ -1,10 +1,10 @@
 import { vi } from 'vitest';
 
-import * as native from '../../../../processes/settle/solve/utils/propagate';
+import * as native from '../../../../processes/settle/wave/utils/settleWaves';
 import { scheduleObservation } from './scheduleObservation';
 
-const propagate = native.propagate;
-vi.spyOn(native, 'propagate').mockImplementation((state) => {
+const settleWaves = native.settleWaves;
+vi.spyOn(native, 'settleWaves').mockImplementation((state) => {
   scheduleObservation.solves++;
-  return propagate(state);
+  return settleWaves(state);
 });

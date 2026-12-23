@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
+import { mountFieldNode } from '@/schema-form/core/surface';
+
 import { makeFieldNodeTree } from '../makeFieldNodeTree';
 
 const conflictTree = () => {
@@ -27,7 +29,8 @@ const BUDGET_SCHEMA = {
       type: 'number',
       controls: {
         derived: '../b + 1',
-        inject: (value: unknown) => ({ '../b': Number(value) + 1 }),
+        inject: (value: unknown) =>
+          value === undefined ? undefined : { '../b': Number(value) + 1 },
       },
     },
     b: { type: 'number' },
@@ -36,6 +39,8 @@ const BUDGET_SCHEMA = {
 
 const budgetTree = () => {
   const { root } = makeFieldNodeTree(BUDGET_SCHEMA);
+  // Mounted first: a value written by the input that mounts a form is protected, and the cycle could not run.
+  mountFieldNode(root);
   try {
     root.setValue({ a: 0, b: 0 });
   } catch {
@@ -69,17 +74,19 @@ describe('round9 PR-3 derive regression', () => {
   it('r9.mjs:176 ERROR-070 feedback degrades after exhausting budget', () => {
     expect(budgetTree().diagnostics.status).toBe('degraded');
   });
-  it('r9.mjs:177 ERROR-070 reports 64 when the injection budget is exhausted', () => {
+  it('r9.mjs:177 ERROR-070 reports the wave limit when the feedback exhausts it', () => {
     const { diagnostics } = budgetTree();
-    expect(diagnostics.exceededBudget).toBe('inject');
-    expect(diagnostics.iterations).toBe(64);
+    expect(diagnostics.exceededBudget).toBe('wave');
+    expect(diagnostics.iterations).toBe(1024);
   });
   it('r9.mjs:178 SETTLE-011 discards the input on budget failure', () => {
-    expect(budgetTree().outputValue).toBeUndefined();
+    expect(budgetTree().outputValue).toEqual({});
   });
   it('r9.mjs:179 SETTLE-011 keeps no stored value of the discarded input', () => {
     const root = budgetTree();
-    expect(root.source).toEqual(makeFieldNodeTree(BUDGET_SCHEMA).root.source);
+    const untouched = makeFieldNodeTree(BUDGET_SCHEMA).root;
+    mountFieldNode(untouched);
+    expect(root.source).toEqual(untouched.source);
   });
   it('r9.mjs:180 SETTLE-011 keeps neither the written nor an automatic value', () => {
     const root = budgetTree();

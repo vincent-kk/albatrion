@@ -4,7 +4,6 @@ import { setDataProperty } from '@winglet/common-utils/object';
 import { ARRAY, OBJECT } from '../../../graph/constants/occurrenceKinds';
 import type { State } from '../../types/state';
 import { findLayoutTwin } from '../selections/findLayoutTwin';
-import { isExtraKey } from './isExtraKey';
 
 /**
  * Fold stored portions independently of liveness and accepted output. Only the installed array source
@@ -24,7 +23,9 @@ export function readKeptValue(state: State, id: number): unknown {
   if (state.kind[id] === ARRAY) {
     if (!isArray(source)) return source;
     const items = state.items[id]!;
-    return Array.from({ length: state.members[id] }, (_, index) => readKeptValue(state, items[index]));
+    return Array.from({ length: state.members[id] }, (_, index) =>
+      readKeptValue(state, items[index]),
+    );
   }
   if (state.kind[id] !== OBJECT) return source;
   const graph = state.template[id];
@@ -36,7 +37,8 @@ export function readKeptValue(state: State, id: number): unknown {
   }
   if (isPlainObject(source)) {
     for (const key of Object.keys(source))
-      if (isExtraKey(graph.childByKey[local]!, source, key)) setDataProperty(value, key, source[key]);
+      if (!graph.childByKey[local]!.has(key) && source[key] !== undefined)
+        setDataProperty(value, key, source[key]);
     return value;
   }
   return Object.keys(value).length ? value : source;

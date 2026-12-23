@@ -1,12 +1,12 @@
 import type { Report } from '../../contract/types/operationOutcome';
-import type { SharedState } from './sharedState';
 import type { Graph } from '../../graph/types/graph';
-import type { Instrument } from './instrument';
 import type { InjectionState } from './injectionState';
+import type { Instrument } from './instrument';
 import type { OccurrenceTable } from './occurrenceTable';
+import type { SharedState } from './sharedState';
 
 /** A source of deferred reports that is read when the settlement ends. */
-export type ReportSource = 'failure' | 'injection' | 'recursive';
+export type ReportSource = 'failure' | 'injection';
 
 /**
  * One mounted form: state columns by occurrence id. The form is one instance of its graph at ids 0..count-1; each
@@ -17,8 +17,6 @@ export interface State extends OccurrenceTable, SharedState {
   reportSources: Set<ReportSource> | undefined;
   /** Caller reports in invocation order. */
   inputReports: Report[] | undefined;
-  /** First supplied field beyond the recursive depth boundary, cleared on operation entry. */
-  recursiveInputRefusal: Extract<Report, { kind: 'recursiveShape' }> | undefined;
   /** Per-operation state of a form with fixed-route injection declarations. */
   injections: InjectionState | undefined;
   /** The form's graph: the template of instance 0. Kind: instance structure. */

@@ -4,7 +4,7 @@ import { createDispatchTree } from '../../../__tests__/fixtures/createDispatchTr
 import { dispatchMount, dispatchRemove, dispatchSetValue } from '../../dispatch';
 import { getDispatchNode } from './fixtures/getDispatchNode';
 
-it('discards a kept nested source when another type enters after its host reopens', () => {
+it('reads a kept nested source under another type after its host reopens', () => {
   const { root } = createDispatchTree({
     type: 'object',
     properties: {
@@ -40,7 +40,7 @@ it('discards a kept nested source when another type enters after its host reopen
   dispatchSetValue(getDispatchNode(root, 'kind'), 'string');
   const text = getDispatchNode(root, 'group', 'value');
   expect(text.__schema__.schema).toMatchObject({ type: 'string' });
-  expect(text.__value__).toBeUndefined();
+  expect(text.__value__).toBe("37");
 });
 
 it('compares inactive descendants after a gate changes while their host is absent', () => {

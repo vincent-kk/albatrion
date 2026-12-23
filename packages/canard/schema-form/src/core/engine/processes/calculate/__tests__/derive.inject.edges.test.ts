@@ -117,7 +117,7 @@ describe('inject edge boundaries', () => {
     expect(root.runtime.diagnostics.cause).toBe('injectTarget');
   });
 
-  it('CONTROLS-079 drops every entry from one failed return', () => {
+  it('CONTROLS-079 drops only the entry without a target from a return', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -134,7 +134,7 @@ describe('inject edge boundaries', () => {
       },
     });
     expect(() => loadFieldNodeAtMount(root, { source: 'A' })).toThrow();
-    expect(root.__childrenByName__?.target?.source).toBeUndefined();
+    expect(root.__childrenByName__?.target?.source).toBe('discard');
     expect(root.runtime.diagnostics.cause).toBe('injectTarget');
   });
 

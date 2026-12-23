@@ -28,10 +28,11 @@ import { SetValueOption } from '../type';
       });
       root.setValue({
         tick: 0,
-        xOpen: false,
+        xOpen: true,
         otherOpen: false,
         '*': { x: 'held' },
       });
+      root.find('/xOpen')!.setValue(false);
       const first = root.inactiveValues;
       const entry = first.find((item) => item.path === '/%2A/x')!;
       expect(entry).toEqual({ path: '/%2A/x', value: 'held' });

@@ -1,8 +1,8 @@
 import { removeUndefined } from '@winglet/common-utils/object';
 
 import { COPY_REMOVE_UNDEFINED_OPTIONS } from '../../../../../structures/state/constants/copyRemoveUndefinedOptions';
-import { commit } from '../../../commit';
 import type { State } from '../../../../../structures/state/types/state';
+import { commit } from '../../../commit';
 import { markChanged } from '../../../utils/cells/markChanged';
 import { setStored } from '../../../utils/cells/setStored';
 import { refuseUnsupported } from '../../../utils/errors/refuseUnsupported';
@@ -32,11 +32,11 @@ export function editBareArray(
   if (!(index >= 0 && index <= raw.length - (inserting ? 0 : 1)))
     refuseUnsupported(`bare array edit index ${index}`);
   beginOperation(state);
-  if (inserting) raw.splice(index, 0, removeUndefined(value, COPY_REMOVE_UNDEFINED_OPTIONS));
+  if (inserting)
+    raw.splice(index, 0, removeUndefined(value, COPY_REMOVE_UNDEFINED_OPTIONS));
   else raw.splice(index, 1);
   setStored(state, at, raw);
   markChanged(state, array);
-  state.installMark = state.journalKind.length;
   settle(state);
   commit(state);
 }

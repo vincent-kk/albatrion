@@ -2,9 +2,10 @@
  * What one operation published: the lists a publisher installs without reading the engine's state.
  * @module
  */
+import type { ModelValue } from '@/schema-form/core/engine/processes/calculate/structures/contract/types/modelData';
+
 import type { InteractionPair, OccurrenceRef } from './calculator';
 import type { EdgeInput } from './graphInput';
-import type { ModelValue } from '@/schema-form/core/engine/processes/calculate/structures/contract/types/modelData';
 
 /** An address that may hold no live field. */
 export interface Place {
@@ -21,7 +22,7 @@ export type OperationOutcome =
   | {
       /**
        * A write or an array verb whose target is a ref of an ended lifetime; nothing is written and the caller reports
-       * `DETACHED_NODE_WRITE` (MODEL.md:86, last sentence).
+       * `DETACHED_NODE_WRITE`.
        */
       readonly kind: 'refused';
       /** The ended lifetime. */
@@ -105,8 +106,7 @@ export interface SettledOutcome {
   readonly reloads: readonly OccurrenceRef[];
   /**
    * Continuing lifetimes whose address differs, with the address each had: after an insert or a remove, every item after
-   * the edited position and every lifetime below those items (MODEL.md:86; product `publishRecordReadings.ts:140-152`
-   * `pathChanges`). An address change alone does not put a lifetime in `readingChanges`. No order: a consumer treats it
+   * the edited position and every lifetime below those items. An address change alone does not put a lifetime in `readingChanges`. No order: a consumer treats it
    * as a set, since each entry carries its previous address and `read(ref).segments` the current one.
    */
   readonly relocations: readonly {
@@ -228,31 +228,19 @@ export type Report =
   | {
       /** A budget was exceeded. */
       readonly kind: 'budget';
-      /** The phase that exceeded it. */
-      readonly phase: 'solve' | 'default' | 'inject' | 'materialize';
+      /** What exceeded its limit: the waves of the input, or the fields and depth of the form. */
+      readonly phase: 'wave' | 'structure';
       /** Which budget. */
-      readonly cause: 'loop' | 'arrayExpansion' | 'lineage';
-      /** Iterations run, when counted. */
+      readonly cause: 'waveLimit' | 'structureLimit';
+      /** Waves run, when they were counted. */
       readonly iterations?: number;
-      /** The rules that took part. */
+      /** The rules and conditions that changed in the last wave, in layout order. */
       readonly participants: readonly {
         /** Data address. */
         readonly path: string;
         /** Authored address. */
         readonly schemaPath: string;
-        /** Kind of the exhausted Solve declaration. */
+        /** Kind of the declaration. */
         readonly kind?: string;
-        /** Frozen first-charge path when the origin group exceeds its volume limit (MODEL 306). */
-        readonly origin?: string;
       }[];
-    }
-  | {
-      /** A recursive shape diverged. */
-      readonly kind: 'recursiveShape';
-      /** Data address. */
-      readonly path: string;
-      /** Address of the source that diverged, when known. */
-      readonly sourcePath?: string;
-      /** Authored address, when known. */
-      readonly schemaPath?: string;
     };

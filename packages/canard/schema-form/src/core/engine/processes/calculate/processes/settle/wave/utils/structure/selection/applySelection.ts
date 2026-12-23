@@ -1,0 +1,33 @@
+import { LEAF } from '../../../../../../structures/graph/constants/occurrenceKinds';
+import type { SelectedFacts } from '../../../../../../structures/graph/types/selection';
+import type { State } from '../../../../../../structures/state/types/state';
+import { updateSelectedFlags } from './updateSelectedFlags';
+import { updateSelectedLeaf } from './updateSelectedLeaf';
+import { updateSelectedRequired } from './updateSelectedRequired';
+
+/**
+ * Dispatch a selection's new facts to the presentation rules, the required marks and the reading of its live field.
+ * @param state - The state after the liveness of the field followed the selection.
+ * @param id - The selection's occurrence.
+ * @param before - Its facts before this layout step.
+ * @param after - Its facts now.
+ */
+export function applySelection(
+  state: State,
+  id: number,
+  before: SelectedFacts,
+  after: SelectedFacts,
+): void {
+  const instance = state.instanceMap[id];
+  updateSelectedFlags(state, instance, before, after);
+  const next = after.field < 0 ? -1 : instance[after.field];
+  if (next < 0 || !state.live[next]) return;
+  updateSelectedRequired(
+    state,
+    next,
+    before.requiredNames,
+    after.requiredNames,
+  );
+  if (state.kind[next] === LEAF) updateSelectedLeaf(state, next, before, after);
+  state.readingCandidates?.add(next);
+}

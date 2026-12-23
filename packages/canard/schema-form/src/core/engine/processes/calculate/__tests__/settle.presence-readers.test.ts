@@ -158,6 +158,12 @@ describe('presence readers', () => {
     });
     const root = mountPresenceTree(presenceCousinSchema, value('y'));
     dispatchSetValue(getDispatchNode(root, 'mode'), 'x');
+    // The loaded name was an undeclared key, which goes when its field appears.
+    expect(getDispatchNode(root, 'later').__value__).toBeUndefined();
+    expect(
+      getDispatchNode(root, 'p').__childrenByName__?.child,
+    ).toBeUndefined();
+    dispatchSetValue(getDispatchNode(root, 'later'), true);
     const fresh = mountPresenceTree(presenceCousinSchema, value('x'));
     expect(getDispatchNode(root, 'p', 'child').__outputValue__).toEqual('P');
     expect(getDispatchNode(fresh, 'p', 'child').__outputValue__).toEqual('P');

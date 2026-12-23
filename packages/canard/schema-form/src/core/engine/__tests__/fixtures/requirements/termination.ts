@@ -201,6 +201,14 @@ export const terminationEntries: readonly RequirementEntry[] = [
         iterations: 64,
         'value /items': [],
       },
+      decided: {
+        sequential: {
+          thrown: [`0 ${FormErrorCode.BudgetExceeded}`],
+          budget: 'wave',
+          iterations: 1024,
+          'value /items': [],
+        },
+      },
     },
   },
   {
@@ -291,6 +299,14 @@ export const terminationEntries: readonly RequirementEntry[] = [
         budget: 'inject',
         iterations: 64,
         'value /items': [],
+      },
+      decided: {
+        sequential: {
+          thrown: [`0 ${FormErrorCode.BudgetExceeded}`],
+          budget: 'wave',
+          iterations: 1024,
+          'value /items': [],
+        },
       },
     },
   },

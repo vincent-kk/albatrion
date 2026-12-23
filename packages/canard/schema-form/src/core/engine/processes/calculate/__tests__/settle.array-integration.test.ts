@@ -12,7 +12,10 @@ import {
 import { FormErrorCode, SchemaFormError } from '@/schema-form/errors';
 
 import { createTestTree } from '../../../__tests__/fixtures/createTestTree';
-import { settleFieldNodeItems } from '../processes/translate';
+import {
+  settleFieldNodeItems,
+  settleFieldNodeMount,
+} from '../processes/translate';
 import { writeSettlementFixture } from '../../../__tests__/fixtures/writeSettlementFixture';
 
 // filid:contract settle-array-integration
@@ -37,6 +40,8 @@ describe('array integration runtime stores', () => {
         },
       },
     });
+    // A loaded value is protected, so only a write after the load starts the loop.
+    settleFieldNodeMount(root, undefined);
     let caught: unknown;
     try {
       writeSettlementFixture(

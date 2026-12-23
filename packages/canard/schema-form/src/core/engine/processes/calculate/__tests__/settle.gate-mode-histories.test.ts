@@ -24,6 +24,7 @@ import { createGatePredicateSchema } from './fixtures/createGatePredicateSchema'
 import { gateHistoryCases } from './fixtures/gateHistoryCases';
 import { getDispatchNode } from './fixtures/getDispatchNode';
 import { runOnStepReference } from './fixtures/runOnStepReference';
+import { runOnWaveReference } from './fixtures/runOnWaveReference';
 import { runGateHistory } from './helpers/runGateHistory';
 import { conditional } from './fixtures/settle.gate-mode-histories.setup';
 
@@ -126,11 +127,11 @@ describe('gate modes and arrangements settle as the reference does', () => {
     gateHistoryCases[13],
     gateHistoryCases[14],
   ].filter((fixture) => !fixture.name.startsWith('S1 shared key, K=1') && !fixture.name.startsWith('S2 ')))('$name', (fixture) => {
-    runOnStepReference(
-      fixture.schema,
-      () => runGateHistory(fixture),
-      conditional,
-    );
+    const history = () => runGateHistory(fixture);
+    // Its value under a branch that does not apply is an undeclared key, which only the wave reference knows.
+    if (fixture.name.startsWith('S6 validator'))
+      runOnWaveReference(fixture.schema, history);
+    else runOnStepReference(fixture.schema, history, conditional);
   });
 
   it.each(['S3 late', 'S5 overlay'])(
@@ -184,11 +185,7 @@ describe('gate modes and arrangements settle as the reference does', () => {
     const fixture = gateHistoryCases.find((entry) =>
       entry.name.startsWith('S6 validator'),
     )!;
-    runOnStepReference(
-      fixture.schema,
-      () => runGateHistory(fixture),
-      conditional,
-    );
+    runOnWaveReference(fixture.schema, () => runGateHistory(fixture));
   });
 
   it.each(['oneOf', 'anyOf'] as const)(

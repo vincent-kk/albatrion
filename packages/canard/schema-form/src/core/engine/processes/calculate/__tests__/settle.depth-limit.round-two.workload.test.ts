@@ -15,7 +15,7 @@ const nested = (depth: number): RecursiveValue => {
 };
 describe('round-2 schema-form 5: bounded recursive caller values', () => {
   it.each([300, 1000])(
-    'reports the existing diagnostic at depth %s',
+    'fails the whole load at depth %s',
     (depth) => {
       const { root } = createTestTree({
         $defs: {
@@ -38,7 +38,7 @@ describe('round-2 schema-form 5: bounded recursive caller values', () => {
         ),
       ).toThrow(
         expect.objectContaining({
-          code: 'SCHEMA_FORM_ERROR.RECURSIVE_SHAPE_DIVERGED',
+          code: 'SCHEMA_FORM_ERROR.BUDGET_EXCEEDED',
         }),
       );
     },

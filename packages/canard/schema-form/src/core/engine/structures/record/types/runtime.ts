@@ -394,10 +394,10 @@ export type SettlementFailureCause =
   | 'sharedConflict';
 
 /**
- * Phase of the calculation model whose budget stopped a settlement: a loop or array cap in `solve`,
- * a default, an `inject` firing, or a declaration-demanded recursive materialization.
+ * The limit that ended an input: `wave` when rules still changed the form after the last wave an input may take,
+ * `structure` when the form grew past the fields it may show or a recursion past its depth.
  */
-export type SettlementBudget = 'solve' | 'default' | 'inject' | 'materialize';
+export type SettlementBudget = 'wave' | 'structure';
 
 /** Name of the write that produced a misfit: a write kind, an automatic fill, or a gate change that re-read the source. */
 export type MisfitSource = `${FieldNodeWriteKind}` | 'fill' | 'gate';

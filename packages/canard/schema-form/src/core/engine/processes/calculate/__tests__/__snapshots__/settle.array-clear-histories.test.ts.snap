@@ -32,7 +32,7 @@ exports[`clear empties the host by host prefix with positional detached reads > 
     undefined,
     1,
     {
-      "field": 10,
+      "field": 4,
       "key": 9,
     },
     1,

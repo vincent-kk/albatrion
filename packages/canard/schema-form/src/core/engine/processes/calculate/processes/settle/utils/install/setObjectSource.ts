@@ -1,10 +1,12 @@
 import { isPlainObject } from '@winglet/common-utils/filter';
 
 import type { State } from '../../../../structures/state/types/state';
-import { markChanged } from '../cells/markChanged';
 import { acceptsNullContainer } from '../../../../structures/state/utils/readings/acceptsNullContainer';
+import { markChanged } from '../cells/markChanged';
 import { setStored } from '../cells/setStored';
+import { touchChildren } from '../queue/touchChildren';
 import { changesVacancy } from './changesVacancy';
+import { touchUnownedReaders } from './touchUnownedReaders';
 
 /**
  * Store an object's source and mark it changed when its extras or whole reading change, or when an array
@@ -14,15 +16,40 @@ import { changesVacancy } from './changesVacancy';
  * @param value - The source to store.
  * @param hasChangedExtras - Whether the write replaces the object's undeclared keys.
  */
-export function setObjectSource(state: State, id: number, value: unknown, hasChangedExtras = false): void {
+export function setObjectSource(
+  state: State,
+  id: number,
+  value: unknown,
+  hasChangedExtras = false,
+): void {
   const slot = state.slot[id];
   const before = state.stored[slot];
   const vacancy = changesVacancy(state, id, value);
   setStored(state, slot, value);
-  const nullChanged = (before === null) !== (value === null) && acceptsNullContainer(state.template[id], state.local[id]);
-  if (state.live[id] && (vacancy || nullChanged || hasChangedExtras || (before !== value && (isOpaqueObject(before) || isOpaqueObject(value)))))
+  if (state.graph.hasConditions && before !== value)
+    touchUnownedReaders(
+      state,
+      id,
+      readOwn(state, before),
+      readOwn(state, value),
+    );
+  const nullChanged =
+    (before === null) !== (value === null) &&
+    acceptsNullContainer(state.template[id], state.local[id]);
+  if (
+    state.live[id] &&
+    (vacancy ||
+      nullChanged ||
+      hasChangedExtras ||
+      (before !== value && (isOpaqueObject(before) || isOpaqueObject(value))))
+  )
     markChanged(state, id);
+  if (nullChanged) touchChildren(state, id);
 }
+
+/** The record of an object that holds what the object owns; a record still holding its fields' portions is none. */
+const readOwn = (state: State, record: unknown): unknown =>
+  isPlainObject(record) && state.ownRecords.has(record) ? record : undefined;
 
 /**
  * Identify a value an object field reads whole.
@@ -30,5 +57,10 @@ export function setObjectSource(state: State, id: number, value: unknown, hasCha
  * @returns True for a non-plain object other than an array.
  */
 function isOpaqueObject(value: unknown): boolean {
-  return value !== null && typeof value === 'object' && !Array.isArray(value) && !isPlainObject(value);
+  return (
+    value !== null &&
+    typeof value === 'object' &&
+    !Array.isArray(value) &&
+    !isPlainObject(value)
+  );
 }

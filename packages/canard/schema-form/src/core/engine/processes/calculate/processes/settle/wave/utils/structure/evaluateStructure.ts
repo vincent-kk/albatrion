@@ -1,0 +1,37 @@
+import { SELECTION } from '../../../../../structures/graph/constants/occurrenceKinds';
+import type { State } from '../../../../../structures/state/types/state';
+import { readSelection } from '../../../../../structures/state/utils/selections/readSelection';
+import { resolveSelection } from '../../../../../structures/state/utils/selections/resolveSelection';
+import { decideBoundGate } from './decideBoundGate';
+import { decideGate } from './decideGate';
+
+/**
+ * Decide every reached condition and selection from the values as the fields read them now. Nothing takes effect here:
+ * a condition may read a field that the same decision hides, so the layout waits until all of them are decided.
+ * @param state - The state after a publication; empties `heap`, fills `layoutQueue` and `selected`.
+ * @returns Whether the layout step has something to do.
+ */
+export function evaluateStructure(state: State): boolean {
+  while (!state.heap.isEmpty()) {
+    const id = state.heap.pop()!;
+    if (state.kind[id] === SELECTION) {
+      proposeSelection(state, id);
+      continue;
+    }
+    const gate = state.template[id].boundGates?.get(state.local[id]);
+    if (gate) decideBoundGate(state, id, gate);
+    else decideGate(state, id);
+  }
+  // A condition reached from now on belongs to the next layout step.
+  state.revision++;
+  return state.layoutQueue.size > 0 || state.selected.size > 0;
+}
+/** Hold the facts an address will have once every condition is decided. */
+function proposeSelection(state: State, id: number): void {
+  const plan = state.template[id].selections!.get(state.local[id])!;
+  const field = state.instanceMap[id][plan.twins[0]];
+  const facts = resolveSelection(state, id, plan);
+  if (facts === (readSelection(state, field) ?? plan.initial)) return;
+  state.selected.set(id, facts);
+  state.layoutQueue.add(field);
+}

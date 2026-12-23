@@ -1,9 +1,9 @@
-import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
 import {
   OPERATION_KIND_ARRAY,
   OPERATION_KIND_LOAD,
   OPERATION_KIND_RESET,
 } from '@/schema-form/core/engine/processes/calculate/structures/contract/constants/operation';
+import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
 
 import type { OperationInput } from '../../../../structures/contract/types/calculator';
 import type { MountServices } from '../../../../structures/contract/types/graphInput';
@@ -11,11 +11,16 @@ import type { OperationOutcome } from '../../../../structures/contract/types/ope
 import type { EngineState } from '../../../../structures/state/types/engineState';
 import { readExtent } from '../../../../structures/state/utils/readings/readExtent';
 import { copyLoadData } from '../../../../structures/state/utils/values/copyLoadData';
-import { collectDiscardedReports, collectOutcome, composeDiscardedOutcome } from '../../collect';
+import {
+  collectDiscardedReports,
+  collectOutcome,
+  composeDiscardedOutcome,
+} from '../../collect';
 import { OPERATION_INPUT_TARGET_KEY } from '../../constants/operationScope';
 import { BudgetError } from '../../utils/errors/BudgetError';
 import { readSegments } from '../../utils/lifetimes/readSegments';
 import { toOccurrenceRef } from '../../utils/lifetimes/toOccurrenceRef';
+import { openLayout } from '../../wave';
 import { allocateState } from './allocateState';
 import { captureInputEntry } from './captureInputEntry';
 import { discardInput } from './discardInput';
@@ -26,7 +31,7 @@ import { runOperation } from './runOperation';
 /**
  * Run one operation over the engine's form and collect its outcome. The first operation allocates the form with the
  * runtime's current context and the configured load data; a first load mounts through `mountState` instead. An input
- * whose settlement spends a budget is discarded whole: the form keeps what it held, and the outcome only reports.
+ * that exceeds the wave or the structure limit is discarded whole: the form keeps what it held, and the outcome only reports.
  * @param engineState - The engine state; its `state`, context and lifetimes change.
  * @param services - The mount's initial context and load data, read by the first operation only.
  * @param operation - The caller's operation.
@@ -56,11 +61,16 @@ export function operate(
         engineState.guard,
       );
       engineState.state.loadData = copyLoadData(services.initialData);
+      openLayout(engineState.state);
     }
   }
   const target =
     OPERATION_INPUT_TARGET_KEY in operation
-      ? readTarget(engineState, operation.target, operation.kind === OPERATION_KIND_ARRAY)
+      ? readTarget(
+          engineState,
+          operation.target,
+          operation.kind === OPERATION_KIND_ARRAY,
+        )
       : -1;
   if (OPERATION_INPUT_TARGET_KEY in operation && target < 0)
     return {
@@ -78,10 +88,17 @@ export function operate(
     outcome = collectOutcome(engineState, engineState.state!, scope);
   } catch (error) {
     if (!(error instanceof BudgetError)) throw error;
-    const segments = readSegments(engineState, engineState.state!, Math.max(target, 0));
+    const segments = readSegments(
+      engineState,
+      engineState.state!,
+      Math.max(target, 0),
+    );
     const reports = collectDiscardedReports(engineState);
     discardInput(engineState, entry);
-    const extent = engineState.state && target >= 0 ? readExtent(engineState.state, target) : 0;
+    const extent =
+      engineState.state && target >= 0
+        ? readExtent(engineState.state, target)
+        : 0;
     outcome = composeDiscardedOutcome(input, { segments, extent }, reports);
   }
   const { state } = engineState;

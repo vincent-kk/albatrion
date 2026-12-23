@@ -4,30 +4,35 @@ import { makeFieldNodeTree } from '@/schema-form/core/__tests__/makeFieldNodeTre
 import { mountFieldNode } from '@/schema-form/core/surface';
 
 it('preserves nested inactive ordering and values through repeated host re-entry', () => {
-  const { root } = makeFieldNodeTree({
-    type: 'object',
-    properties: {
-      show: { type: 'boolean' },
-      group: {
-        type: 'object',
-        controls: { active: '../show' },
-        properties: {
-          on: { type: 'boolean' },
-          value: { type: 'string', controls: { active: '../on' } },
-          nested: {
-            type: 'object',
-            properties: {
-              hidden: { type: 'number', controls: { active: false } },
+  const { root } = makeFieldNodeTree(
+    {
+      type: 'object',
+      properties: {
+        show: { type: 'boolean' },
+        group: {
+          type: 'object',
+          controls: { active: '../show' },
+          properties: {
+            on: { type: 'boolean' },
+            value: { type: 'string', controls: { active: '../on' } },
+            nested: {
+              type: 'object',
+              properties: {
+                hidden: { type: 'number', controls: { active: false } },
+              },
             },
           },
         },
       },
     },
-  });
-  root.setValue({
-    show: true,
-    group: { on: true, value: 'held', nested: { hidden: 7 } },
-  });
+    {
+      snapshot: {
+        show: true,
+        group: { on: true, value: 'held', nested: { hidden: 7 } },
+      },
+    },
+  );
+  mountFieldNode(root);
   const group = root.find('/group')!;
   root.find('/group/on')!.setValue(false);
   expect(root.inactiveValues).toEqual([
@@ -72,7 +77,7 @@ it('preserves array item exit order across removal and wholesale pruning', () =>
   expect(root.inactiveValues).toEqual([]);
 });
 
-it('keeps the source of the selected alternative and not the replaced shared source on departure', () => {
+it('keeps the sources of the selected alternative and of the shared field on departure', () => {
   const { root } = makeFieldNodeTree({
     type: 'object',
     properties: { kind: { type: 'string' } },
@@ -94,9 +99,12 @@ it('keeps the source of the selected alternative and not the replaced shared sou
   root.find('/kind')!.setValue('n');
   root.find('/own')!.setValue(42);
   root.find('/kind')!.setValue('neither');
-  expect(root.inactiveValues).toEqual([{ path: '/own', value: 42 }]);
+  expect(root.inactiveValues).toEqual([
+    { path: '/value', value: 'kept' },
+    { path: '/own', value: 42 },
+  ]);
   root.find('/kind')!.setValue('s');
-  expect(root.find('/value')!.value).toBeUndefined();
+  expect(root.find('/value')!.value).toBe('kept');
   expect(root.inactiveValues).toEqual([{ path: '/own', value: 42 }]);
 });
 
@@ -131,28 +139,35 @@ it('keeps load, reset and rebuilt-tree inactive publications independent', () =>
 });
 
 it('retains untouched host lists and item objects across branch switches', () => {
-  const { root } = makeFieldNodeTree({
-    type: 'object',
-    properties: {
-      flip: { type: 'boolean' },
-      changing: {
-        type: 'object',
-        properties: {
-          a: { type: 'string', controls: { active: '#/flip' } },
-          b: { type: 'string', controls: { active: '#/flip === false' } },
+  const { root } = makeFieldNodeTree(
+    {
+      type: 'object',
+      properties: {
+        flip: { type: 'boolean' },
+        changing: {
+          type: 'object',
+          properties: {
+            a: { type: 'string', controls: { active: '#/flip' } },
+            b: { type: 'string', controls: { active: '#/flip === false' } },
+          },
+        },
+        quiet: {
+          type: 'object',
+          properties: {
+            hidden: { type: 'string', controls: { active: false } },
+          },
         },
       },
-      quiet: {
-        type: 'object',
-        properties: { hidden: { type: 'string', controls: { active: false } } },
+    },
+    {
+      snapshot: {
+        flip: true,
+        changing: { a: 'A', b: 'B' },
+        quiet: { hidden: 'held' },
       },
     },
-  });
-  root.setValue({
-    flip: true,
-    changing: { a: 'A', b: 'B' },
-    quiet: { hidden: 'held' },
-  });
+  );
+  mountFieldNode(root);
   const quiet = root.find('/quiet')!;
   const held = quiet.inactiveValues;
   const item = held[0];

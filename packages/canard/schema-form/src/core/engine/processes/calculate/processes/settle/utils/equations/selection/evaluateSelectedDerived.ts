@@ -1,23 +1,26 @@
-import { THREW } from '../../../constants/threw';
-import type { State } from '../../../../../structures/state/types/state';
 import type { BoundControl } from '../../../../../structures/graph/types/selection';
-import { isRequest } from '../evaluate/isRequest';
+import type { State } from '../../../../../structures/state/types/state';
+import { THREW } from '../../../constants/threw';
 import { setSelectedFailure } from './setSelectedFailure';
 
 /**
- * Evaluate the selected derived declaration and protect the source installed by a load.
- * @param state - The state currently solving.
+ * Run the selected derived declaration.
+ * @param state - The state currently settling; gains or loses the failure of this declaration.
  * @param id - The owning field.
  * @param rule - Its selected derived rule.
  * @param consumed - Rule identity followed by its consumed facts.
- * @returns The resulting source or the thrown marker.
+ * @returns The raw result or the thrown marker.
  */
-export function evaluateSelectedDerived(state: State, id: number, rule: BoundControl, consumed: readonly unknown[]): unknown {
-  const held = state.stored[state.slot[id]];
+export function evaluateSelectedDerived(
+  state: State,
+  id: number,
+  rule: BoundControl,
+  consumed: readonly unknown[],
+): unknown {
   try {
     const value = rule.expression.evaluate(consumed.slice(1));
     setSelectedFailure(state, id, rule.expression);
-    return isRequest(value) && !(state.loading && state.initialHeld[id]) ? value : held;
+    return value;
   } catch (cause) {
     setSelectedFailure(state, id, rule.expression, { cause });
     if (state.instrument) state.instrument.throws++;

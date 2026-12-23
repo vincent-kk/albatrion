@@ -14,10 +14,10 @@ export interface InputEntry {
         readonly length: number;
         /** The load data. */
         readonly loadData: ModelValue;
-        /** Occurrences reached earlier and still without a verified result. */
+        /** Rules that threw and run again in the next operation. */
         readonly pending: readonly number[];
-        /** Rule fields no injection layer has looked at yet. */
-        readonly ruleTouched: readonly number[];
+        /** Number of live fields. */
+        readonly liveCount: number;
       }
     | undefined;
 }

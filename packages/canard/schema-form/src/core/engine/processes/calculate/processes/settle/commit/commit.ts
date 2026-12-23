@@ -1,27 +1,23 @@
 import { EMPTY_LIST } from '../../../structures/state/constants/empty';
 import type { State } from '../../../structures/state/types/state';
-import { applyCommitRules } from './utils/applyCommitRules';
 import { freeRetired } from './utils/freeRetired';
 import { listChangedLeaves } from './utils/listChangedLeaves';
 import { listRebuilds } from './utils/listRebuilds';
 import { publishGroups } from './utils/publishGroups';
 import { publishNotices } from './utils/publishNotices';
 import { rebuildOutputs } from './utils/rebuildOutputs';
-import { resolveAsides } from './utils/resolveAsides';
+import { settleBaseline } from './utils/settleBaseline';
 
 /**
- * Commit the operation that has just settled: free the instances it retired, resolve set-aside subtrees, apply the
- * commit rules, rebuild the output of every live ancestor of a changed occurrence (deepest first, keeping an equal
- * output's published object), publish the new values and call the listeners of the nodes whose published value changed.
- * @param state - The mounted state after `settle`. Reads `changed`, `asides`, `flipped` and `retiredNow`; changes
- * `solved`, `published`, `freeRanges`, `lastNotify`; clears the per-operation lists it
- * consumes (`retiredNow`, `asides`, `flipped`).
- * @param loadScope - The root of an initialized subtree, or -1 for an ordinary operation.
+ * Commit the operation that has just settled: free the instances it retired, close its liveness baseline, rebuild the
+ * output of every live ancestor of a changed occurrence (deepest first, keeping an equal output's published object),
+ * publish the new values and call the listeners of the nodes whose published value changed.
+ * @param state - The mounted state after `settle`; consumes `changed`, `flipped` and `retiredNow`, and changes `solved`,
+ * `published`, `freeRanges` and `lastNotify`.
  */
-export function commit(state: State, loadScope = -1) {
+export function commit(state: State) {
   if (!state.graph.contractGates) freeRetired(state);
-  if (state.asides.length) resolveAsides(state);
-  applyCommitRules(state, loadScope);
+  settleBaseline(state);
   if (state.graph.contractGates) freeRetired(state);
   state.lastNotify = EMPTY_LIST;
   const changed = state.changed;

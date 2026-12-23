@@ -1,12 +1,24 @@
+import {
+  CELL,
+  FLAG,
+  GATE,
+  SELECTION,
+} from '../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../structures/state/types/state';
 
 /**
- * Add an occurrence once per revision to the work list, a binary min-heap keyed by rank.
- * @param state - The state; pushes onto `heap` and stamps `queuedAt` with the current revision.
- * @param occurrence - An occurrence id; one already queued in this revision is skipped.
+ * Put a reader on the work list of the step that evaluates it: a condition or a selection waits for the layout step, a
+ * position cell for the next publication, a presentation rule for the settled values, and a formula for the next wave.
+ * @param state - The state; the reader joins one of its queues, once however often it is reached.
+ * @param id - A reader whose reads may have changed.
  */
-export function enqueue(state: State, occurrence: number) {
-  if (state.queuedAt[occurrence] === state.revision) return;
-  state.queuedAt[occurrence] = state.revision;
-  state.heap.push(occurrence);
+export function enqueue(state: State, id: number): void {
+  const kind = state.kind[id];
+  if (kind === GATE || kind === SELECTION) {
+    if (state.queuedAt[id] === state.revision) return;
+    state.queuedAt[id] = state.revision;
+    state.heap.push(id);
+  } else if (kind === CELL) state.cellQueue.add(id);
+  else if (kind === FLAG) state.flagQueue.add(id);
+  else state.ruleQueue.add(id);
 }

@@ -38,8 +38,8 @@ it('retains a wrong-kind result and reports its misfit on re-entry', () => {
     },
   });
   root.setValue({ open: true, value: 'before' });
-  root.find('/open')!.setValue(false);
   root.setValue({ value: { invalid: true } }, WriteOption.Merge);
+  root.find('/open')!.setValue(false);
   expect(root.inactiveValues).toEqual([
     { path: '/value', value: { invalid: true } },
   ]);

@@ -1,6 +1,4 @@
 import type { State } from '../../../../../structures/state/types/state';
-import { boundRecursiveInput } from '../../../utils/install/boundRecursiveInput';
-import { formatPath } from '../../../../../structures/state/utils/address/formatPath';
 import { copyLoadData } from '../../../../../structures/state/utils/values/copyLoadData';
 import { resetSubtree } from './resetSubtree';
 
@@ -12,8 +10,11 @@ import { resetSubtree } from './resetSubtree';
  * @param value - The load data as the caller supplied it, copied on entry here.
  * @param context - Context supplied by this load, if any.
  */
-export function load(state: State, value: unknown, context?: Readonly<Record<string, unknown>>) {
-  const prefix = state.graph.hasRecursiveLayout ? boundRecursiveInput(state.graph, 0, 0, value) : { value };
-  state.loadData = copyLoadData(prefix.value);
-  resetSubtree(state, 0, context, prefix.refused && formatPath(prefix.refused));
+export function load(
+  state: State,
+  value: unknown,
+  context?: Readonly<Record<string, unknown>>,
+) {
+  state.loadData = copyLoadData(value);
+  resetSubtree(state, 0, context);
 }

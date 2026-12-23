@@ -67,10 +67,10 @@ describe('derive expression failures', () => {
         },
       },
     });
-    expect(() => loadFieldNodeAtMount(root, { target: 'X' })).toThrow(
+    expect(() => loadFieldNodeAtMount(root, {})).toThrow(
       'Derive expression failed',
     );
-    expect(root.__childrenByName__?.target?.source).toBe('X');
+    expect(root.__childrenByName__?.target?.source).toBeUndefined();
     expect(root.runtime.diagnostics).toMatchObject({
       status: 'degraded',
       cause: 'expression',
@@ -79,7 +79,7 @@ describe('derive expression failures', () => {
     expect(() =>
       writeFieldNode(
         root.__childrenByName__!.target,
-        'X',
+        undefined,
         FieldNodeWriteKind.CallerReplace,
         WriteOption.Overwrite,
       ),

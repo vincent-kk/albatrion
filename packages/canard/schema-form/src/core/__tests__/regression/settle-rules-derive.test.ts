@@ -42,7 +42,7 @@ describe('round18 derive settlement rules', () => {
         target: { type: 'string', controls: { derived: '"D" + ../a' } },
       },
     });
-    root.setValue({ a: 1, b: 1 });
+    root.setValue({ a: 1 });
     expect(root.find('/target')?.source).toBe('I2');
   });
 

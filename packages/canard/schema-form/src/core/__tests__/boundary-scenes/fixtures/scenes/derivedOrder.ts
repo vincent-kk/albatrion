@@ -28,6 +28,10 @@ export const derivedOrderScenes: readonly BoundaryScene[] = [
     modes: ['sequential', 'fresh'],
     state: 'expected',
     expected: { 'value /neg': undefined, 'value /d2': 1, 'refresh /d2': false },
+    decided: {
+      sequential: { 'value /neg': true, 'value /d2': 1, 'refresh /d2': false },
+      fresh: { 'value /neg': true, 'value /d2': 1 },
+    },
   },
   {
     id: 'derived-order/shape-decided-by-stale-derived',
@@ -61,6 +65,16 @@ export const derivedOrderScenes: readonly BoundaryScene[] = [
       'value /t': 99,
       'value /p': 'x',
       'refresh /t': false,
+    },
+    decided: {
+      sequential: {
+        'edited: value /t': 99,
+        'edited: value /p': 'x',
+        'edited: refresh /t': true,
+        'value /t': 1,
+        'value /p': 'x',
+        'refresh /t': true,
+      },
     },
   },
   {
@@ -100,6 +114,14 @@ export const derivedOrderScenes: readonly BoundaryScene[] = [
       'value /t': 99,
       'refresh /t': false,
     },
+    decided: {
+      sequential: {
+        'edited: value /t': 99,
+        'edited: refresh /t': true,
+        'value /t': 10,
+        'refresh /t': true,
+      },
+    },
   },
   {
     id: 'derived-order/rule-dropped-by-a-later-pass',
@@ -125,5 +147,9 @@ export const derivedOrderScenes: readonly BoundaryScene[] = [
     modes: ['sequential', 'fresh'],
     state: 'expected',
     expected: { 'value /d': 11, 'value /t': 10 },
+    decided: {
+      sequential: { 'value /d': 11, 'value /t': 100 },
+      fresh: { 'value /d': 11, 'value /t': 100 },
+    },
   },
 ];

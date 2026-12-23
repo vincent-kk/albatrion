@@ -6,7 +6,7 @@ import { FieldNodeWriteKind, WriteOption } from '../../../foundations/types/valu
 import { createTestTree } from '../../fixtures/createTestTree';
 import { itemFolds } from '../itemFolds';
 
-it('uses authored wildcard candidates and discards the value on a type switch', () => {
+it('uses authored wildcard candidates and keeps the source on a type switch', () => {
   const { root, blueprint } = createTestTree(itemFolds);
   const list = blueprint.nodes.find(({ path }) => path === '/list');
   expect(list?.itemCandidates?.map(({ path, kind }) => [path, kind])).toEqual([
@@ -29,14 +29,14 @@ it('uses authored wildcard candidates and discards the value on a type switch', 
   );
   const replacement = root.__childrenByName__?.list?.children?.[0];
   expect(replacement).not.toBe(first);
-  expect(root.__outputValue__).toEqual({ numeric: false, list: [undefined] });
+  expect(root.__outputValue__).toEqual({numeric: false, list: ["7"]});
   writeFieldNode(
     numeric,
     true,
     FieldNodeWriteKind.Input,
     WriteOption.Overwrite,
   );
-  expect(root.__outputValue__).toEqual({ numeric: true, list: [undefined] });
+  expect(root.__outputValue__).toEqual({numeric: true, list: [7]});
 });
 
 it('assigns an items tuple fixed positions and gives additionalItems the list tail', () => {

@@ -1,9 +1,9 @@
-import { commit } from '../../../commit';
 import type { State } from '../../../../../structures/state/types/state';
 import { isDeepSame } from '../../../../../structures/state/utils/values/isDeepSame';
-import { installContext } from './installContext';
+import { commit } from '../../../commit';
 import { settle } from '../settle';
 import { beginOperation } from '../writes/beginOperation';
+import { installContext } from './installContext';
 
 /**
  * Replace the form context: install the context values that changed and some expression reads, then settle and
@@ -16,8 +16,7 @@ export function setContext(
   state: State,
   context: Readonly<Record<string, unknown>>,
 ) {
-  // MODEL 337: "An input is a write, a change of the form context, or an updater"; a context equal at every slot is
-  // no input, so nothing is evaluated (a declaration that threw keeps its report from the operation that ran it).
+  // A context equal at every slot is no input, so nothing is evaluated (a declaration that threw keeps its report from the operation that ran it).
   if (
     state.graph.contextSlots.every(([name, slot]) =>
       isDeepSame(state.solved[slot], context[name]),
@@ -26,7 +25,6 @@ export function setContext(
     return;
   beginOperation(state);
   installContext(state, context);
-  state.installMark = state.journalKind.length;
   settle(state);
   commit(state);
 }

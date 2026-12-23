@@ -10,7 +10,7 @@ import { writeSettlementFixture as writeFieldNode } from '../../../__tests__/fix
 // filid:contract settle-recursive-fill
 describe('92C-01 원본 없는 재귀 사슬', () => {
 
-  it('객체 D 안의 배열 재귀도 같은 오류와 진단으로 끊는다', () => {
+  it('객체 D 안의 배열 재귀는 구조 한도로 불러오기를 거부한다', () => {
     const { root } = createTestTree({
       type: 'object',
       default: { rows: [{}] },
@@ -37,21 +37,15 @@ describe('92C-01 원본 없는 재귀 사슬', () => {
       expect.objectContaining({
         code: 'SCHEMA_FORM_ERROR.BUDGET_EXCEEDED',
         details: expect.objectContaining({
-          cause: 'lineage',
-          phase: 'default',
-          declarations: [
-            {
-              path: '/rows' + '/0/next'.repeat(65),
-              schemaPath: '#/$defs/Rows/default',
-            },
-          ],
+          cause: 'structureLimit',
+          phase: 'structure',
         }),
       }),
     );
     expect(root.runtime.diagnostics).toMatchObject({
       status: 'degraded',
       cause: 'budget',
-      exceededBudget: 'default',
+      exceededBudget: 'structure',
     });
     expect(root.runtime.diagnostics).not.toHaveProperty('iterations');
   });

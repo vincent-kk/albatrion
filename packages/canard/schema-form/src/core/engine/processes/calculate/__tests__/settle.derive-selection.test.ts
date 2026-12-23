@@ -362,7 +362,7 @@ describe('active derive declarations', () => {
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
-    expect(root.__childrenByName__?.target?.source).toBe('B');
+    expect(root.__childrenByName__?.target?.source).toBe("manual");
     writeFieldNode(
       root.__childrenByName__!.flag,
       false,
@@ -375,7 +375,7 @@ describe('active derive declarations', () => {
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
-    expect(root.__childrenByName__?.target?.source).toBe('B');
+    expect(root.__childrenByName__?.target?.source).toBe("manual");
   });
 
   it('FRAGMENT-050 allOf derived reacts when attached and when its source changes', () => {
@@ -405,7 +405,7 @@ describe('active derive declarations', () => {
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
-    expect(root.__childrenByName__?.target?.source).toBe('A');
+    expect(root.__childrenByName__?.target?.source).toBe("manual");
     writeFieldNode(
       root.__childrenByName__!['source'],
       'B',
@@ -661,7 +661,7 @@ describe('newly selected declaration baselines', () => {
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
-    expect(root.__childrenByName__?.x?.source).toBe('S1');
+    expect(root.__childrenByName__?.x?.source).toBe("own");
     writeFieldNode(
       root.__childrenByName__!.s,
       'S2',
@@ -712,7 +712,7 @@ describe('newly selected declaration baselines', () => {
       WriteOption.Overwrite,
     );
     expect(root.__childrenByName__?.H?.__childrenByName__?.x?.source).toBe(
-      'S1',
+      "own",
     );
     writeFieldNode(
       root.__childrenByName__!.H.__childrenByName__!.s,
@@ -757,7 +757,7 @@ describe('newly selected declaration baselines', () => {
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
-    expect(root.__childrenByName__?.x?.source).toBe('S1');
+    expect(root.__childrenByName__?.x?.source).toBe("own");
     writeFieldNode(
       root.__childrenByName__!.s,
       'S2',
@@ -798,7 +798,7 @@ describe('newly selected declaration baselines', () => {
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
-    expect(root.__childrenByName__?.x?.source).toBe('S1');
+    expect(root.__childrenByName__?.x?.source).toBe("own");
     writeFieldNode(
       root.__childrenByName__!.s,
       'S2',

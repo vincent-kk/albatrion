@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 
 import { mountPublicTree } from './fixtures/mountPublicTree';
 
-it('does not recover an object lifetime after its terminal replacement exits', () => {
+it('recovers the source of an object after its terminal replacement exits', () => {
   const tree = mountPublicTree(
     {
       type: 'object',
@@ -28,8 +28,8 @@ it('does not recover an object lifetime after its terminal replacement exits', (
   tree.at('/b').setValue(true);
   tree.at('/b').setValue(false);
   tree.at('/a').setValue(true);
-  expect(tree.root.outputValue).toEqual({ a: true, b: false });
-  expect(tree.at('/v/x').source).toBeUndefined();
+  expect(tree.root.outputValue).toEqual({ a: true, b: false, v: { x: 5 } });
+  expect(tree.at('/v/x').source).toBe(5);
 });
 
 it('preserves an array position with a retained descendant and its sibling object', () => {

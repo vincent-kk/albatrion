@@ -1,0 +1,85 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+/** What a handler writes to one target: a value, the observed number plus `add`, or nothing. */
+type HandlerWrite =
+  | number
+  | string
+  | { readonly add: number }
+  | { readonly clear: 1 };
+/** The settled form after one input. */
+interface AnswerReading {
+  /** Own value of every live field by address: `{}` for an object, `[2]` for an array of two, `"~"` for none. */
+  readonly own: Readonly<Record<string, unknown>>;
+  /** The whole form value, undeclared keys included. */
+  readonly output: unknown;
+}
+/** A random form of `tools/model-scenes/answers.jsonl` with the model's answers. */
+export interface ModelAnswer {
+  /** The seed of a random form, or the title of a form written for one rule. */
+  readonly name: number | string;
+  readonly schema: Record<string, unknown>;
+  readonly initial: unknown;
+  readonly steps: readonly Record<string, unknown>[];
+  /** The load, then every step. */
+  readonly reads: readonly AnswerReading[];
+  /** Handlers by schema pointer: the first row that has no `when` or whose `when` is the observed value applies. */
+  readonly inject?: Readonly<
+    Record<
+      string,
+      readonly {
+        readonly when?: number;
+        readonly write: Readonly<Record<string, HandlerWrite>>;
+      }[]
+    >
+  >;
+}
+
+/** Read every answered form. */
+export const readModelAnswers = (): ModelAnswer[] =>
+  readFileSync(
+    resolve(__dirname, '../../../../../tools/model-scenes/answers.jsonl'),
+    'utf8',
+  )
+    .trimEnd()
+    .split('\n')
+    .map((line) => JSON.parse(line));
+
+/** Turn the handler tables of a form into functions in its schema. */
+export function installAnswerHandlers({
+  schema,
+  inject = {},
+}: ModelAnswer): Record<string, unknown> {
+  const document = structuredClone(schema);
+  for (const [pointer, rows] of Object.entries(inject)) {
+    const target = pointer
+      .split('/')
+      .slice(1)
+      .reduce<any>((value, name) => value[name], document);
+    target.controls = {
+      ...target.controls,
+      inject: (value: unknown) => {
+        const row = rows.find(
+          ({ when }) => when === undefined || when === value,
+        );
+        return (
+          row &&
+          Object.fromEntries(
+            Object.entries(row.write).map(([path, write]) => [
+              path,
+              readWrite(write, value),
+            ]),
+          )
+        );
+      },
+    };
+  }
+  return document;
+}
+
+/** Read one written value for an observed one. */
+function readWrite(write: HandlerWrite, value: unknown): unknown {
+  if (typeof write !== 'object') return write;
+  if ('clear' in write) return undefined;
+  return typeof value === 'number' ? value + write.add : undefined;
+}

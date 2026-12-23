@@ -8,15 +8,14 @@
 
 - 모든 함수는 상태를 `state` 인자로 받습니다. 모듈 수준 상태는 없습니다.
 - 커밋 전에 되돌릴 수 있어야 하는 영속 쓰기는 저널에 남깁니다. 컨테이너 출력의 엔진 사본인 `twin`은 커밋과 첫 게시에서 갱신하는 규칙 상태입니다. 할당과 재사용에서는 `null`을 둡니다. 상세 불변식은 [DETAIL.md](DETAIL.md)에 있습니다.
-- 출현 종류(잎, 게이트, 루프 멤버)마다 따로 두지 않고 stale 판정·평가·저장을 하나씩만 둡니다.
+- 정착의 순서와 규칙의 실행은 `wave` 한 곳에 둡니다. 출현 종류나 선언 모양마다 다른 반복을 두지 않습니다.
 
 ## Boundaries
 
 ### Always do
 
-- `operate`만 `solve`, `react`, `commit`, `collect`를 부르고, 그 `index.ts`를 거쳐 부릅니다.
+- `operate`만 `wave`, `commit`, `collect`를 부르고, 그 `index.ts`를 거쳐 부릅니다.
 - 그 밖의 폴더는 `utils`, `constants`와 `calculate/structures`의 `contract`, `graph`, `state`만 가져옵니다.
-- `react`는 `propagate`를 인자로 받습니다. `solve`와 `react`는 서로를 가져오지 않습니다.
 - `State`에 필드를 더할 때는 그 종류(stamp, 중복 제거 표지, 규칙 상태, 연산 scratch, 인스턴스 구조)를 문서 주석에 적습니다.
 
 ### Ask first

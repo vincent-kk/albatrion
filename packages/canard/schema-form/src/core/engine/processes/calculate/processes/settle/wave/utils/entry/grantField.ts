@@ -1,0 +1,51 @@
+import { isPlainObject } from '@winglet/common-utils/filter';
+
+import { OBJECT } from '../../../../../structures/graph/constants/occurrenceKinds';
+import type { State } from '../../../../../structures/state/types/state';
+import { clearHiddenChildren } from '../../../utils/install/clearHiddenChildren';
+import { divideRecord } from '../../../utils/install/divideRecord';
+import { isShownName } from '../../../utils/install/isShownName';
+import { keepOwnKeys } from '../../../utils/install/keepOwnKeys';
+import { journalWrite } from '../../../utils/journal/journalWrite';
+import { isReadable } from './isReadable';
+import { parkPortions } from './parkPortions';
+import { readEntryDefault } from './readEntryDefault';
+import { storeEntry } from './storeEntry';
+
+/**
+ * Choose the value one field appears with and store it: what the input wrote there, else the source the field kept, else
+ * its default, else what a rule proposed. Only a field that appears in the first step of the input takes what the input
+ * wrote; for a later one that value was an undeclared key of its object. An object then holds only its own keys.
+ * @param state - The state after a layout step; journals the source and marks a default as such.
+ * @param id - A live field that appears; its parent already has its value.
+ * @param isInput - Whether the step is the first one of the caller's input.
+ */
+export function grantField(state: State, id: number, isInput: boolean): void {
+  const slot = state.slot[id];
+  const isObject = state.kind[id] === OBJECT;
+  const written = state.parked.get(slot);
+  state.parked.delete(slot);
+  if (written && isObject) parkPortions(state, id, written);
+  let value = state.stored[slot];
+  if (isInput && written)
+    value = isObject
+      ? keepOwnKeys(state, id, written.value, isShownName)
+      : written.value;
+  if (!isReadable(state, id, value)) {
+    const fallback = readEntryDefault(state, id);
+    const isProposal = !isInput && written !== undefined;
+    if (
+      fallback !== undefined &&
+      (!isProposal || isReadable(state, id, fallback))
+    ) {
+      value = fallback;
+      journalWrite(state, state.markedAt, id, state.markedAt[id]);
+      state.markedAt[id] = state.operation;
+    } else if (written) value = written.value;
+  }
+  storeEntry(state, id, value);
+  if (!isObject) return;
+  if (isInput && written && !written.isPartial && !isPlainObject(value))
+    clearHiddenChildren(state, id);
+  divideRecord(state, id);
+}

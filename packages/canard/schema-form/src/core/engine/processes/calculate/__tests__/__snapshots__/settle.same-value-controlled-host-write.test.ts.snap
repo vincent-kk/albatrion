@@ -523,7 +523,16 @@ exports[`same-value admission declines and the general path settles > a misfit u
       "result": undefined,
     },
     {
-      "delivered": [],
+      "delivered": [
+        {
+          "event": {
+            "options": undefined,
+            "payload": undefined,
+            "type": 256,
+          },
+          "path": "/b/w",
+        },
+      ],
       "errors": undefined,
       "nodes": [
         {
@@ -533,9 +542,7 @@ exports[`same-value admission declines and the general path settles > a misfit u
             "a",
             "b",
           ],
-          "misfits": [
-            "/b/w",
-          ],
+          "misfits": [],
           "path": "",
         },
         {
@@ -603,18 +610,14 @@ exports[`same-value admission declines and the general path settles > a misfit u
           "keys": [
             "x",
           ],
-          "misfits": [
-            "/b/w",
-          ],
+          "misfits": [],
           "path": "/b",
         },
         {
           "copied": false,
           "defaultValue": ""text"",
           "keys": null,
-          "misfits": [
-            "/b/w",
-          ],
+          "misfits": [],
           "path": "/b/w",
         },
         {

@@ -1,7 +1,7 @@
 import type { MountServices } from '../../../../structures/contract/types/graphInput';
-import type { State } from '../../../../structures/state/types/state';
 import type { Graph } from '../../../../structures/graph/types/graph';
 import type { Instrument } from '../../../../structures/state/types/instrument';
+import type { State } from '../../../../structures/state/types/state';
 import { truncateJournal } from '../../utils/journal/truncateJournal';
 import { allocateState } from './allocateState';
 import { load } from './inputs/load';
@@ -32,11 +32,7 @@ export function createState(
   onAllocate?.(state);
   load(state, initial);
   truncateJournal(state, 0, 0);
-  state.loading = false;
-  state.protectedSlots.clear();
-  state.initialHeld.fill(false);
   state.changed.length = 0;
   publishSolved(state);
-  state.supplied.clear();
   return state;
 }

@@ -413,15 +413,6 @@ describe('the stored state of an empty array item position', () => {
         },
       ],
       ['null', (tree: Tree) => tree.at('/list/1').setValue(null)],
-      [
-        "echoing the root's output",
-        (tree: Tree) => tree.root.setValue(tree.root.outputValue),
-      ],
-      [
-        'applying an identity updater to the array',
-        (tree: Tree) =>
-          tree.at('/list').setValue((previous: unknown) => previous),
-      ],
     ])(
       'changes no source, event or revision when it writes %s to an empty item',
       (_write, write) => {
@@ -459,6 +450,29 @@ describe('the stored state of an empty array item position', () => {
         ]);
       },
     );
+  });
+
+  it.each([
+    [
+      "echoing the root's output",
+      (tree: Tree) => tree.root.setValue(tree.root.outputValue),
+    ],
+    [
+      'applying an identity updater to the array',
+      (tree: Tree) =>
+        tree.at('/list').setValue((previous: unknown) => previous),
+    ],
+  ])('starts the rows over and fills an empty one when %s', (_write, write) => {
+    const tree = mountPublicTree(REWRITE_SCHEMA, {
+      flag: true,
+      list: ['x', 'y'],
+    });
+    const item = tree.at('/list/1');
+    item.setValue(null);
+    write(tree);
+    expect(tree.at('/list/1')).toBe(item);
+    expect(item.source).toBe('D');
+    expect(tree.root.outputValue).toEqual({ flag: true, list: ['x', 'D'] });
   });
 
   it.each([

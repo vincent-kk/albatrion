@@ -17,6 +17,7 @@ import { createFixedBranchSchema } from './fixtures/createFixedBranchSchema';
 import { createGatePredicateSchema } from './fixtures/createGatePredicateSchema';
 import { getDispatchNode } from './fixtures/getDispatchNode';
 import { runOnStepReference } from './fixtures/runOnStepReference';
+import { runOnWaveReference } from './fixtures/runOnWaveReference';
 
 /**
  * A root `type` switch between branches `a` and `b`, beside `pads` defaulted static siblings.
@@ -277,7 +278,7 @@ describe('child selection switches publish the selected branch, checked against 
   );
 
   it.each([false, true])(
-    'real relocated child with newly gated host=%s keeps its output',
+    'real relocated child with newly gated host=%s returns with its output once its condition is written',
     (newHost) => {
       const schema: BlueprintSchema = {
         type: 'object',
@@ -301,7 +302,7 @@ describe('child selection switches publish the selected branch, checked against 
           },
         ],
       };
-      runOnStepReference(schema, () => {
+      runOnWaveReference(schema, () => {
         const { root } = createTestTree(schema);
         settleFieldNodeMount(
           root,
@@ -316,6 +317,16 @@ describe('child selection switches publish the selected branch, checked against 
         expect(
           root.__childrenByName__?.p?.__childrenByName__?.child
             ?.__outputValue__,
+        ).toBeUndefined();
+        // The loaded name was an undeclared key, which went when its field appeared.
+        writeSettlementFixture(
+          root.__childrenByName__!.later,
+          true,
+          FieldNodeWriteKind.Input,
+          WriteOption.Overwrite,
+        );
+        expect(
+          root.__childrenByName__!.p.__childrenByName__!.child.__outputValue__,
         ).toBe('P');
       });
     },

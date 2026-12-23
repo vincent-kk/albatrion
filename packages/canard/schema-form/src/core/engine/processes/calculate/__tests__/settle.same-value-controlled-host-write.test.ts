@@ -164,8 +164,15 @@ describe('same-value admission declines and the general path settles', () => {
           root.__childrenByName__!.b,
           root.__childrenByName__!.b.__outputValue__,
         ),
-      (root) => dispatchSetValue(root, root.__outputValue__),
-    ]);
+      (root) => {
+        dispatchSetValue(root, root.__outputValue__);
+        // A write that holds rows is applied, and the output leaves out the text it could not read.
+        const { b } = root.__childrenByName__!;
+        expect(b.__childrenByName__!.w.source).toBeUndefined();
+        expect(b.__outputValue__).toEqual({ x: 3 });
+        expect(root.runtime.misfitPaths.size).toBe(0);
+      },
+    ], 2);
   });
 
   it('keeps same-value records through load, batch, and a visit with writes', () => {

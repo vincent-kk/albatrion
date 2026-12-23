@@ -1,35 +1,45 @@
-import { ARRAY, LEAF, OBJECT } from '../../../../../structures/graph/constants/occurrenceKinds';
+import { isPlainObject } from '@winglet/common-utils/filter';
+
+import {
+  ARRAY,
+  LEAF,
+  OBJECT,
+} from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../structures/state/types/state';
+import { readInstallKind } from '../../../../../structures/state/utils/readings/readInstallKind';
 import { setWorkingContainerRoute } from '../../cells/setWorkingContainerRoute';
-import { deferCalculatedPortion } from '../../instances/deferCalculatedPortion';
 import { expandPropertyRegion } from '../../instances/expandPropertyRegion';
 import { retireUnionItems } from '../../instances/retireUnionItems';
-import { hasActiveFormula } from '../../../../../structures/state/utils/selections/hasActiveFormula';
-import { readInstallKind } from '../../../../../structures/state/utils/readings/readInstallKind';
+import { touchChildren } from '../../queue/touchChildren';
+import { parkValue } from '../parkValue';
 import { installAlternateLayouts } from './installAlternateLayouts';
 import { installArray } from './installArray';
 import { installLeaf } from './installLeaf';
 import { installObjectValue } from './installObjectValue';
 
-
-/** Install a source through its selected, mixed or recursive layout. */
-export function installLayout(state: State, id: number, value: unknown, whole: boolean): void {
+/**
+ * Install a source through its selected, mixed or recursive layout.
+ * @param state - The working state and operation journal.
+ * @param id - The receiving occurrence; a value for one that is not live is parked.
+ * @param value - The supplied value, or undefined for a clear.
+ */
+export function installLayout(state: State, id: number, value: unknown): void {
+  if (!state.live[id]) return parkValue(state, id, value);
+  if (state.selectionAt[id]) installAlternateLayouts(state, id, value);
   const current = state.kind[id];
-  if (current !== LEAF && state.injections?.installingLayout && deferCalculatedPortion(state, id, value)) return;
+  if (current === LEAF) return installLeaf(state, id, value);
   const graph = state.template[id];
   const local = state.local[id];
-  const hasSelection = state.selectionAt[id] !== undefined;
-  if (value !== undefined) state.supplied.add(state.slot[id]);
-  if (hasSelection) installAlternateLayouts(state, id, value);
-  if (current === LEAF)
-    return installLeaf(state, id, value, whole && graph.formula[local] !== null && (!hasSelection || hasActiveFormula(state, id)));
-  const kind = graph.sourceRoutes?.get(local)?.isMixed ? readInstallKind(graph, local, value) : current;
+  const kind = graph.sourceRoutes?.get(local)?.isMixed
+    ? readInstallKind(graph, local, value)
+    : current;
   if (current !== kind) {
-    if (current === OBJECT) installObjectValue(state, id, undefined, whole, false);
+    if (current === OBJECT) installObjectValue(state, id, undefined);
     else retireUnionItems(state, id);
     setWorkingContainerRoute(state, id, kind);
   }
-  const expanded = state.graph.hasRecursiveLayout === true && expandPropertyRegion(state, id, value);
-  if (kind === ARRAY) return installArray(state, id, value, whole);
-  installObjectValue(state, id, value, whole, expanded);
+  if (isPlainObject(value) && expandPropertyRegion(state, id))
+    touchChildren(state, id);
+  if (kind === ARRAY) installArray(state, id, value);
+  else installObjectValue(state, id, value);
 }

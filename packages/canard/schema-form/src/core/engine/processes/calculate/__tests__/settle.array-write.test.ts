@@ -46,7 +46,7 @@ describe('array settlement writes', () => {
     expect(root.__value__).toEqual(['x', 'y', 'z']);
   });
 
-  it('WRITE-090 and LANDING-202 fill only a new tail on a non-load write', () => {
+  it('WRITE-090 and LANDING-202 start every row of a written list over', () => {
     const { root } = makeFieldNodeTree({
       type: 'array',
       items: {
@@ -55,8 +55,9 @@ describe('array settlement writes', () => {
       },
     });
     root.setValue([{}]);
+    root.find('/0/a')?.setValue(undefined);
     root.setValue([{}, {}]);
-    expect(root.value).toEqual([{}, { a: 'x' }]);
+    expect(root.value).toEqual([{ a: 'x' }, { a: 'x' }]);
     root.resetSubtree();
     expect(root.value).toEqual([]);
   });

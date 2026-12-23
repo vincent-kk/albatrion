@@ -24,11 +24,12 @@ describe('selfcheck-v5 derive regression', () => {
         },
       },
     });
+    mountFieldNode(root);
     expect(() => root.setValue({ t: 0, u: 0 })).toThrow();
-    expect(root.outputValue).toBeUndefined();
+    expect(root.outputValue).toEqual({});
     expect(root.diagnostics).toMatchObject({
       status: 'degraded',
-      exceededBudget: 'inject',
+      exceededBudget: 'wave',
     });
   });
 

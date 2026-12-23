@@ -6,7 +6,8 @@ import { FormErrorCode } from '@/schema-form/errors';
 import { catalogue } from '../scene-comparison/catalogue';
 
 it.each([
-  ['derived-order/chain-through-an-aliased-template', { 'value /t': 99 }],
+  // The first formula runs a wave before its reader, which then sees its input change.
+  ['derived-order/chain-through-an-aliased-template', { 'value /t': 10 }],
   [
     'requirements/deferred-rule-stops-recursive-defaults',
     { 'value /stop': true, 'find /child': false, thrown: [] },

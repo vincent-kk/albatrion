@@ -36,6 +36,7 @@ export const rankAcrossWaveEntries: readonly RequirementEntry[] = [
       modes: ['sequential'],
       state: 'expected',
       expected: { 'value /o': { a: 'HIGH', b: 'B' } },
+      decided: { sequential: { 'value /o': { a: 'LOW', b: 'B' } } },
     },
   },
 ];

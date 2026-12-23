@@ -12,6 +12,7 @@ import {
 } from '../../dispatch';
 import { pinPresentReadings } from './fixtures/pinPresentReadings';
 import { runOnStepReference } from './fixtures/runOnStepReference';
+import { runOnWaveReference } from './fixtures/runOnWaveReference';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -24,13 +25,16 @@ type ClearStep = (root: DispatchTestNode) => unknown;
  * @param schema - Authored record schema of the tree and the reference
  * @param input - Source mounted first
  * @param steps - Verbs applied in order
- * @param reference - `false` for a form outside the reference's subset (a `readOnly` expression on an item field)
+ * @param reference - The reference that judges the operations; `undefined` for a form outside the reference's subset (a `readOnly` expression on an item field)
  */
 const replayClearHistory = (
   schema: BlueprintSchema,
   input: unknown,
   steps: readonly ClearStep[],
-  reference = true,
+  reference:
+    | typeof runOnStepReference
+    | typeof runOnWaveReference
+    | undefined = runOnStepReference,
 ): void => {
   const history = () => {
     const { root } = createDispatchTree(schema);
@@ -40,7 +44,7 @@ const replayClearHistory = (
     return steps.map((step) => step(root));
   };
   pinPresentReadings({
-    results: reference ? runOnStepReference(schema, history) : history(),
+    results: reference ? reference(schema, history) : history(),
   });
 };
 
@@ -109,7 +113,17 @@ describe('clear empties the host by host prefix with positional detached reads',
   ])(
     'matches the predecessor with %s, misfits and latent fields',
     (name, schema) => {
-      replayClearHistory(schema, MIXED_ITEMS, EMPTYING, name !== 'expression');
+      const reference =
+        name === 'derive'
+          ? // A supplied value stays ahead of the formula for the input that brought it.
+            runOnWaveReference
+          : runOnStepReference;
+      replayClearHistory(
+        schema,
+        MIXED_ITEMS,
+        EMPTYING,
+        name === 'expression' ? undefined : reference,
+      );
     },
   );
 

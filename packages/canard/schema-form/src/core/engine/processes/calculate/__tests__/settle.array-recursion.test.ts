@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
+import { FormErrorCode } from '@/schema-form/errors';
 
 import { createTestTree } from '../../../__tests__/fixtures/createTestTree';
 import { settleFieldNodeItems as arrangeFieldNodeItems } from '../processes/translate';
 import { settleFieldNodeMount as loadFieldNodeAtMount } from '../processes/translate';
-import { runOnStepReference } from './fixtures/runOnStepReference';
 
 /** Recursive items terminate at their empty children array (BLUEPRINT-030). */
 const recursiveArraySchema = {
@@ -53,20 +53,17 @@ describe('BLUEPRINT-030 recursive array item expansion', () => {
     expect(root.runtime.diagnostics.status).toBe('stable');
   });
 
-  it('accepts object-property-only self recursion and grows it from supplied input as the reference does', () => {
-    const schema = {
+  it('fails the load of an object that contains itself without a condition', () => {
+    const { root } = createTestTree({
       type: 'object',
       properties: { next: { $ref: '#' } },
-    } as const;
-    runOnStepReference(schema, () => {
-      const { root } = createTestTree(schema);
-      loadFieldNodeAtMount(
-        root,
-        { next: { next: {} } },
-      );
-      const second = root.__childrenByName__!.next.__childrenByName__!.next;
-      expect(second.__childrenByName__!.next.path).toBe('/next/next/next');
-      expect(root.runtime.diagnostics.status).toBe('stable');
+    });
+    expect(() =>
+      loadFieldNodeAtMount(root, { next: { next: {} } }),
+    ).toThrow(expect.objectContaining({ code: FormErrorCode.BudgetExceeded }));
+    expect(root.runtime.diagnostics).toMatchObject({
+      status: 'degraded',
+      exceededBudget: 'structure',
     });
   });
 });

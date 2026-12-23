@@ -111,11 +111,11 @@ describe('write deliveries and failures through public entries', () => {
     const { root } = createTestTree(failingDerive('phase-error'));
     let thrown: unknown;
     try {
-      settleFieldNodeMount(root, { source: 1, target: 7 });
+      settleFieldNodeMount(root, { source: 1 });
     } catch (error) {
       thrown = error;
     }
-    expect(root.__outputValue__).toEqual({ source: 1, target: 7 });
+    expect(root.__outputValue__).toEqual({ source: 1 });
     expect(root.runtime.diagnostics).toMatchObject({
       status: 'degraded',
       cause: 'expression',

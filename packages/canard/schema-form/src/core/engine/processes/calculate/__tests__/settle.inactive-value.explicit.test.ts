@@ -127,7 +127,7 @@ it.each([false, true])(
 );
 
 it.each([false, true])(
-  'distinguishes omitted and explicit batch values: %s',
+  'keeps the source of a field a batch hid when its value is omitted or explicit: %s',
   (explicit) => {
     const { root } = makeFieldNodeTree({
       type: 'object',
@@ -143,9 +143,12 @@ it.each([false, true])(
       root.find('/stable')!.setValue('next');
       if (explicit) root.setValue({ value: 'explicit' }, WriteOption.Merge);
     });
-    expect(root.inactiveValues).toEqual([
-      { path: '/value', value: explicit ? 'explicit' : 'before' },
-    ]);
+    expect(root.inactiveValues).toEqual([{ path: '/value', value: 'before' }]);
+    expect(root.outputValue).toEqual({
+      open: false,
+      stable: 'next',
+      ...(explicit && { value: 'explicit' }),
+    });
   },
 );
 

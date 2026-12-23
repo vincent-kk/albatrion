@@ -228,6 +228,9 @@ export const eventRuleChainEntries: readonly RequirementEntry[] = [
       modes: ['sequential'],
       state: 'expected',
       expected: { thrown: [], 'value /o/c65': 1, 'value /o/y': 'KEEP' },
+      decided: {
+        sequential: { thrown: [], 'value /o/c65': 1, 'value /o/y': null },
+      },
     },
   },
 ];

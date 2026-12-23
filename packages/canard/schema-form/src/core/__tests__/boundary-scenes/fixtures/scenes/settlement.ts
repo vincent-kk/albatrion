@@ -283,6 +283,14 @@ export const settlementScenes: readonly BoundaryScene[] = [
       'value /t': '7',
       'inactive /t': [],
     },
+    decided: {
+      sequential: {
+        'written: value /t': ABSENT,
+        'written: inactive /t': ['from-derived'],
+        'value /t': 'from-derived',
+        'inactive /t': [],
+      },
+    },
   },
   {
     id: 'settlement/item-gate-reads-later-gated-sibling-as-absent',

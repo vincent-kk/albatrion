@@ -1,7 +1,6 @@
 import type { State } from '../../../../../structures/state/types/state';
 import { findLiveChild } from '../../../../../structures/state/utils/address/findLiveChild';
-import { isMisfit } from '../../../../../structures/state/utils/readings/isMisfit';
-import { isOwnValue } from '../../../../../structures/state/utils/readings/isOwnValue';
+import { changesNothing } from './changesNothing';
 import { runWrites } from './runWrites';
 
 /**
@@ -12,11 +11,7 @@ import { runWrites } from './runWrites';
  * @param id - A live virtual group occurrence.
  * @param value - A value already copied on entry: `undefined` (clears every member) or a tuple of the members' values.
  */
-export function writeGroup(
-  state: State,
-  id: number,
-  value: unknown,
-) {
+export function writeGroup(state: State, id: number, value: unknown) {
   const names = state.template[id].members[state.local[id]]!;
   if (
     value !== undefined &&
@@ -30,10 +25,13 @@ export function writeGroup(
   const writes: [number, unknown][] = [];
   for (let nameIndex = 0; nameIndex < names.length; nameIndex++) {
     let target = findLiveChild(state, up, names[nameIndex]);
-    if (target < 0) target = instanceMap[template.childByKey[state.local[up]]!.get(names[nameIndex])![0]];
+    if (target < 0)
+      target =
+        instanceMap[
+          template.childByKey[state.local[up]]!.get(names[nameIndex])![0]
+        ];
     const itemValue = value === undefined ? undefined : value[nameIndex];
-    if (isOwnValue(state, target, itemValue) && !isMisfit(state, target))
-      continue;
+    if (changesNothing(state, target, itemValue)) continue;
     writes.push([target, itemValue]);
   }
   runWrites(state, writes);

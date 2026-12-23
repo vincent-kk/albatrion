@@ -144,7 +144,8 @@ describe('ERROR-004 ERROR-005 58C-01 all dispatch settlement failures', () => {
     };
     let caught: unknown;
     try {
-      dispatchSetValue(root, { a: 1, z: 2 });
+      // A supplied value stays ahead of a formula, so formulas run only for empty fields here.
+      dispatchSetValue(root, key === 'derived' ? {} : { a: 1, z: 2 });
     } catch (error) {
       caught = error;
     }

@@ -1,28 +1,29 @@
-import {
-  ARRAY_METHOD_INSERT,
-} from '@/schema-form/core/engine/foundations/constants/arrayMethod';
+import { ARRAY_METHOD_INSERT } from '@/schema-form/core/engine/foundations/constants/arrayMethod';
 
-import { commit } from '../../../commit';
-import { CYCLIC } from '../../../../../structures/state/constants/cyclic';
 import { ARRAY } from '../../../../../structures/graph/constants/occurrenceKinds';
+import { CYCLIC } from '../../../../../structures/state/constants/cyclic';
 import type { State } from '../../../../../structures/state/types/state';
+import { copyOnEntry } from '../../../../../structures/state/utils/values/copyOnEntry';
+import { commit } from '../../../commit';
 import { markChanged } from '../../../utils/cells/markChanged';
 import { setStored } from '../../../utils/cells/setStored';
 import { refuseUnsupported } from '../../../utils/errors/refuseUnsupported';
 import { createContainers } from '../../../utils/install/createContainers';
+import { installAlternateLayouts } from '../../../utils/install/installValue/installAlternateLayouts';
+import { refuseExcessDepth } from '../../../utils/install/refuseExcessDepth';
 import { shiftTemplates } from '../../../utils/install/shiftTemplates';
 import { createItem } from '../../../utils/instances/createItem';
+import { enterRow } from '../../../utils/instances/enterRow';
+import { recordArrivals } from '../../../utils/instances/recordArrivals';
+import { readItemTemplate } from '../../../utils/instances/readItemTemplate';
 import { retireItem } from '../../../utils/instances/retireItem';
 import { setMembers } from '../../../utils/instances/setMembers';
+import { journalWrite } from '../../../utils/journal/journalWrite';
 import { notifyItems } from '../../../utils/positions/notifyItems';
-import { relive } from '../../../utils/presence/relive';
-import { copyOnEntry } from '../../../../../structures/state/utils/values/copyOnEntry';
 import { settle } from '../settle';
 import { beginOperation } from '../writes/beginOperation';
 import { editBareArray } from '../writes/editBareArray';
 import { editTerminalList } from '../writes/editTerminalList';
-import { journalWrite } from '../../../utils/journal/journalWrite';
-import { boundSuppliedItem } from '../../../utils/install/boundSuppliedItem';
 
 /**
  * Insert an item into a list field at `index`: at a branch array a fresh item instance enters as one operation that
@@ -35,6 +36,7 @@ import { boundSuppliedItem } from '../../../utils/install/boundSuppliedItem';
  *   an item that takes its defaults, else starts empty or vacant by its kinds (`startInsertedItem`).
  * @returns The new item's occurrence at a branch array; `null` when the list is bare, the field is terminal or the
  *   value was refused.
+ * @throws BudgetError when the value reaches past the depth limit.
  * @throws "unsupported: insert index ..." via refuseUnsupported when `index` is outside the extent.
  */
 export function insertItem(
@@ -65,16 +67,24 @@ export function insertItem(
   state.refusedInput = copied === CYCLIC;
   if (state.refusedInput) return null;
   beginOperation(state);
-  const part = boundSuppliedItem(state, array, index, copied);
-  if (!part.admits) return null;
+  refuseExcessDepth(
+    state,
+    readItemTemplate(state, array, index),
+    0,
+    state.depth[array] + 1,
+    copied,
+  );
+  const occupant = index < count ? list[index] : undefined;
+  recordArrivals(state, array, index, 1);
   journalWrite(state, state.items, array, list.slice());
   setMembers(state, array, count + 1);
-  const id = createItem(state, array, part.value, part.value === copied ? value : part.value, index);
+  const id = createItem(state, array, copied, value, index);
   // An array whose own source is not an array gets an array source here, and its object ancestors get containers as
   // for a write below them.
   if (!Array.isArray(state.stored[state.slot[array]])) {
     createContainers(state, array);
     setStored(state, state.slot[array], []);
+    if (state.selectionAt[array]) installAlternateLayouts(state, array, []);
   }
   // The vacated prefix place the edit shifts a value into starts a fresh instance there.
   if (count < list.length) retireItem(state, list.splice(count, 1)[0]);
@@ -86,10 +96,12 @@ export function insertItem(
     state.pos[list[listIndex]] = listIndex;
   }
   markChanged(state, array);
-  state.installMark = state.journalKind.length;
-  relive(state, id);
+  if (copied === undefined) {
+    state.layoutQueue.add(id);
+    state.insertedItem = id;
+  } else enterRow(state, id, occupant);
   shiftTemplates(state, array, index + 1);
-  settle(state, undefined, copied === undefined ? id : undefined);
+  settle(state);
   commit(state);
   return id;
 }

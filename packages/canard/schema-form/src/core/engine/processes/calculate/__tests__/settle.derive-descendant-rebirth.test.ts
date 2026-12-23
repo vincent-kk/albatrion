@@ -11,7 +11,7 @@ import { writeSettlementFixture as writeFieldNode } from '../../../__tests__/fix
 import { settleFieldNodeMount as loadFieldNodeAtMount } from '../processes/translate';
 
 describe('settle descendant rebirth regression', () => {
-  it('WRITE-029 rebirth of exited descendants starts derived from no previous value', () => {
+  it('WRITE-029 keeps the source of a descendant that returns ahead of its formula', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -51,7 +51,7 @@ describe('settle descendant rebirth regression', () => {
     );
     expect(
       root.__childrenByName__?.group?.__childrenByName__?.target?.source,
-    ).toBe('A');
+    ).toBe('manual');
   });
 
   it('WRITE-029 resetInteraction on a reborn descendant starts with no baseline', () => {

@@ -1,6 +1,5 @@
 import type { SchemaSite } from '../../contract/types/calculator';
 import type { ContributionInput } from '../../contract/types/graphInput';
-import type { BudgetDeclaration } from '../../state/types/budgetParticipant';
 import type { InjectionRule } from '../../state/types/injectionState';
 import type { RecursiveRead } from './recursiveRead';
 
@@ -14,17 +13,22 @@ export interface GraphAdmission<T> {
   recursiveReads?: Map<number, RecursiveRead>;
   /** Selected container formulas, indexed by occurrence. */
   layoutFormulas?: Map<number, ContributionInput>;
-  /** Authored formula ranks, indexed by occurrence. */
-  layoutFormulaRanks?: Map<number, number>;
   /** Whether a declared reaction observes a composed container. */
   hasContainerInjections?: boolean;
   /** Whether an installed source can open, close or switch a container route. */
   hasSourceDependentLayout?: boolean;
   /** Child and install rules for routes that can switch or close over their source. */
-  sourceRoutes?: Map<number, {
-    readonly isMixed: boolean;
-    readonly admitsChild: (source: unknown, kind: number, position: number) => boolean;
-  }>;
+  sourceRoutes?: Map<
+    number,
+    {
+      readonly isMixed: boolean;
+      readonly admitsChild: (
+        source: unknown,
+        kind: number,
+        position: number,
+      ) => boolean;
+    }
+  >;
   /** The empty container (`OBJECT` or `ARRAY`) an item of this template starts as when it is inserted without a value. */
   emptyStart?: number;
   /** The `omitEmpty` setting stated for a coordinate; one without an entry follows its position in the data. */
@@ -35,16 +39,21 @@ export interface GraphAdmission<T> {
   hasMaskedInjections?: boolean;
   /** Coordinates with subscriptions at or below their declared layout. */
   injectionReach?: Set<number>;
-  /** Authored coordinates of selected defaults that spend a reaction charge. */
-  defaultDeclarations?: Map<number, BudgetDeclaration>;
   /** The root's authored layout contains a recursive template link. */
   hasRecursiveLayout?: boolean;
   /** Schema facts for every graph in a root admitted for fixed-route injections. */
-  injectionFacts?: ReadonlyMap<T, readonly Pick<SchemaSite, 'edge' | 'selections' | 'kinds'>[]>;
+  injectionFacts?: ReadonlyMap<
+    T,
+    readonly Pick<SchemaSite, 'edge' | 'selections' | 'kinds'>[]
+  >;
   /** Handler declarations by template-local occurrence, in increasing precedence. */
   injectionRules?: Map<number, InjectionRule[]>;
   /** The contract compiler admits direct conditional fields. */
   contractGates?: boolean;
   /** Ancestor field coordinates whose own gates must pass before a direct gate evaluates. */
   gatePrerequisites?: Map<number, number[]>;
+  /** Whether some object or array of the form states a default, which its fields then inherit. */
+  hasContainerDefaults?: boolean;
+  /** Whether anything but the data decides which fields are live: a condition, a selection or a container route. */
+  hasConditions?: boolean;
 }

@@ -16,24 +16,10 @@ const isEndedRevision: StampRule = (state, value, before) =>
 /** Columns the journal leaves alone, with what an undone operation may leave in them. */
 const STAMPS: Partial<Record<Column, StampRule>> = {
   listedAt: isEndedOperation,
-  flipOp: isEndedOperation,
   baseFlipAt: (state, value, before) =>
     isEndedOperation(state, value, before) && Number(value) < state.baselineOp,
-  inLAt: isEndedOperation,
-  firedOp: isEndedOperation,
   itemsAt: isEndedOperation,
-  holderOp: (state, value, before) =>
-    isEndedOperation(state, value, before) && Number(value) < state.baselineOp,
   queuedAt: isEndedRevision,
-  forcedAt: isEndedRevision,
-  loopRunAt: isEndedRevision,
-  touchedAt: (state, value) => Number(value) < state.layer,
-};
-/** Columns read only while the stamp beside them is current. */
-const GUARDED: Partial<Record<Column, Column>> = {
-  wasLive: 'baseFlipAt',
-  holderEntry: 'holderOp',
-  firedCount: 'firedOp',
 };
 /** Columns that hold compiled objects and functions, compared by identity. */
 const COMPILED: readonly Column[] = [
@@ -48,30 +34,25 @@ const COMPILED: readonly Column[] = [
 /** Form-level members an operation empties or sets before it reads them. */
 const SCRATCH: readonly (keyof State)[] = [
   'changed',
-  'supplied',
   'readingCandidates',
   'journalKind',
   'journalColumn',
   'journalAt',
   'journalBefore',
   'journalUndo',
-  'error',
   'reportSources',
-  'recursiveInputRefusal',
   'inputReports',
   'gateFailures',
   'selectedFailures',
-  'installMark',
   'refusedInput',
   'verbRefusal',
-  'selectionTopoAt',
   'sourceTouched',
   'sourceBefore',
   'bareCopies',
   'injections',
 ];
 /** Counters that never go back, with the least an undone operation leaves. */
-const COUNTERS = ['operation', 'revision', 'layer', 'baselineOp'] as const;
+const COUNTERS = ['operation', 'revision', 'baselineOp'] as const;
 
 /** Copy containers and collections; keep every other value, compiled entries included, by identity. */
 function copy(value: unknown): unknown {
@@ -160,7 +141,6 @@ export function captureForm(engineState: EngineState): FormCapture {
     counters: {
       operation: state.operation,
       revision: state.revision,
-      layer: state.layer,
       baselineOp: state.baselineOp,
     },
     engine: new Map(
@@ -194,11 +174,10 @@ export function listFormDifferences(
   const differences: string[] = [];
   for (const [name, entries] of before.columns) {
     const column = state[name] as unknown[];
-    if (column.length !== entries.length && name !== 'holderEntry')
+    if (column.length !== entries.length)
       differences.push(
         name + '.length ' + column.length + ' was ' + entries.length,
       );
-    const guard = GUARDED[name];
     entries.forEach((entry, id) => {
       if (before.free.has(id))
         return void (
@@ -213,7 +192,6 @@ export function listFormDifferences(
       )
         return;
       if (STAMPS[name]?.(state, column[id], before)) return;
-      if (guard && STAMPS[guard]!(state, state[guard][id], before)) return;
       // Undeclared keys never listed before, or listed from an older source without any, may have been listed since.
       const listed = before.columns.get('extrasSrc')![id] as
         | readonly unknown[]

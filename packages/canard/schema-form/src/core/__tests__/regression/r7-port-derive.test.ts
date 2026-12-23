@@ -39,7 +39,7 @@ describe('round7 derive port', () => {
   it('r7-port.mjs:351 X3L writes the target on a source edge and protects it on reset', () => {
     const root = e3Tree();
     root.setValue({ src: 'x', tgt: 'custom' });
-    expect(root.find('/tgt')?.source).toBe('f(x)');
+    expect(root.find('/tgt')?.source).toBe('custom');
     root.find('/tgt')?.setValue('mine');
     root.find('/src')?.setValue('z');
     expect(root.find('/tgt')?.source).toBe('f(z)');

@@ -1,10 +1,12 @@
 import { isPlainObject } from '@winglet/common-utils/filter';
 
-import { ARRAY, OBJECT } from '../../../../structures/graph/constants/occurrenceKinds';
+import {
+  ARRAY,
+  OBJECT,
+} from '../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../structures/state/types/state';
 import { acceptsNullContainer } from '../../../../structures/state/utils/readings/acceptsNullContainer';
 import { buildOutput } from '../../../../structures/state/utils/readings/buildOutput';
-import { lacksOwnReading } from '../../../../structures/state/utils/readings/lacksOwnReading';
 import { needsFullBuild } from './refreshTwin/needsFullBuild';
 import { patchTwin } from './refreshTwin/patchTwin';
 
@@ -28,22 +30,38 @@ export function refreshTwin(
   occurrence: number,
   childOccurrences: readonly number[] | null,
 ): Twin | null | boolean {
-  if (!state.live[occurrence] || !keepsTwin(state, occurrence)) return (state.twin[occurrence] = null);
+  if (!state.live[occurrence] || !keepsTwin(state, occurrence))
+    return (state.twin[occurrence] = null);
   const twin = state.twin[occurrence];
-  if (childOccurrences === null || twin === null || needsFullBuild(state, occurrence, twin, childOccurrences)) {
+  if (
+    childOccurrences === null ||
+    twin === null ||
+    needsFullBuild(state, occurrence, twin, childOccurrences)
+  ) {
     const out = buildOutput(state, occurrence, undefined, true);
-    return (state.twin[occurrence] = Array.isArray(out) || isPlainObject(out) ? out : null);
+    return (state.twin[occurrence] =
+      Array.isArray(out) || isPlainObject(out) ? out : null);
   }
   return patchTwin(state, twin, childOccurrences);
 }
 
-/** Tell whether a container keeps a twin: an array with an item template, or an object not read as a non-plain stored object; an item without a readable source keeps none. */
+/** Tell whether a container keeps a twin: an array with an item template, or an object not read as a non-plain stored object. */
 function keepsTwin(state: State, occurrence: number): boolean {
-  if (lacksOwnReading(state, occurrence)) return false;
   const stored = state.stored[state.slot[occurrence]];
-  if (stored === null && acceptsNullContainer(state.template[occurrence], state.local[occurrence])) return false;
-  if (state.kind[occurrence] === ARRAY) return state.template[occurrence].template[state.local[occurrence]] !== null;
+  if (
+    stored === null &&
+    acceptsNullContainer(state.template[occurrence], state.local[occurrence])
+  )
+    return false;
+  if (state.kind[occurrence] === ARRAY)
+    return (
+      state.template[occurrence].template[state.local[occurrence]] !== null
+    );
   if (state.kind[occurrence] !== OBJECT) return false;
-  return typeof stored !== 'object' || stored === null || Array.isArray(stored) || isPlainObject(stored);
+  return (
+    typeof stored !== 'object' ||
+    stored === null ||
+    Array.isArray(stored) ||
+    isPlainObject(stored)
+  );
 }
-

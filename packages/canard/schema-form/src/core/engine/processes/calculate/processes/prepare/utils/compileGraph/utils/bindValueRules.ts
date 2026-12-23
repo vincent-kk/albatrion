@@ -1,21 +1,22 @@
-import { CONTROL_KEY } from '@/schema-form/core/engine/foundations/constants/controlKey';
-
+import { orderReferenceSettings } from '../../../../../../../foundations/utils/selection/orderReferenceSettings';
 import type {
   ContributionInput,
   ExpressionInput,
 } from '../../../../../structures/contract/types/graphInput';
-import { ARRAY, LEAF, OBJECT } from '../../../../../structures/graph/constants/occurrenceKinds';
-import type { CompileUnit } from '../../../types/compileUnit';
+import {
+  ARRAY,
+  LEAF,
+  OBJECT,
+} from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { FieldDraft } from '../../../../../structures/graph/types/compiledGraph';
-import { orderReferenceSettings } from '../../../../../../../foundations/utils/selection/orderReferenceSettings';
 import {
   REFUSAL_CONTAINER_DEFAULT,
   REFUSAL_DERIVED_CONTAINER,
-  REFUSAL_DERIVED_WITH_DEFAULT,
 } from '../../../constants/compileRefusal';
+import type { CompileUnit } from '../../../types/compileUnit';
 
 /**
- * Select and install the value rules of a compiled field (MODEL 112).
+ * Select and install the value rules of a compiled field.
  * @param unit - The template receiving the selected default or extent authority.
  * @param draft - The field and its facets.
  * @param id - The field's local coordinate.
@@ -46,23 +47,16 @@ export function bindValueRules(
   const defaultValue = fallback?.default?.value;
   if (defaultValue !== undefined && !isLeaf && !unit.ungatedReferences)
     return REFUSAL_CONTAINER_DEFAULT;
-  if (defaultValue !== undefined && derived) return REFUSAL_DERIVED_WITH_DEFAULT;
   if (derived && !isLeaf && !bindLayoutFormula(unit, id, formula!))
     return REFUSAL_DERIVED_CONTAINER;
   if (defaultValue !== undefined) {
     graph.defaults[id] = defaultValue;
     (graph.defaultFields ??= new Set()).add(id);
-    if (unit.fixedInjections)
-      (graph.defaultDeclarations ??= new Map()).set(id, {
-        schemaPath:
-          fallback!.default!.schemaPath ?? `${fallback!.schemaPath}/default`,
-        kind: CONTROL_KEY.default,
-      });
   }
   return derived;
 }
 
-/** Record the authored authority of an ungated calculated container (MODEL 287). */
+/** Record the authored authority of an ungated calculated container. */
 function bindLayoutFormula(
   unit: CompileUnit,
   id: number,

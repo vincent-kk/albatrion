@@ -8,6 +8,8 @@ import {
   WriteOption,
 } from '@/schema-form/core/engine/foundations/types/value';
 
+import { FormErrorCode } from '@/schema-form/errors';
+
 import { createTestTree } from '../../../__tests__/fixtures/createTestTree';
 import { settleFieldNodeItems } from '../processes/translate';
 import { writeSettlementFixture as writeFieldNode } from '../../../__tests__/fixtures/writeSettlementFixture';
@@ -194,17 +196,25 @@ describe('92C-04 게이트 없는 객체 순환', () => {
   };
 
   it.each([undefined, {}])(
-    '원본 %j 아래에서 참조 holder가 처음 반복되는 자리까지만 연다',
+    '원본 %j에서도 끝나지 않으므로 구조 한도로 불러오기를 거부한다',
     (input) => {
-      runOnStepReference(selfSchema, () => {
-        const root = loadGeneric(selfSchema, input);
-        const next = root.__childrenByName__!.next;
-        expect(next.__childrenByName__!.next.path).toBe('/next/next');
-        expect(
-          next.__childrenByName__!.next.__childrenByName__?.next,
-        ).toBeUndefined();
-        expect(root.runtime.diagnostics).toEqual({ status: 'stable' });
+      const { root } = createTestTree(selfSchema);
+      expect(() =>
+        writeFieldNode(
+          root,
+          input,
+          FieldNodeWriteKind.Load,
+          WriteOption.Overwrite,
+        ),
+      ).toThrow(
+        expect.objectContaining({ code: FormErrorCode.BudgetExceeded }),
+      );
+      expect(root.runtime.diagnostics).toMatchObject({
+        status: 'degraded',
+        cause: 'budget',
+        exceededBudget: 'structure',
       });
+      expect(root.children ?? []).toEqual([]);
     },
   );
 

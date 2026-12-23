@@ -8,7 +8,12 @@ import { equalMisfitWriteCases } from '../equalMisfitWriteCases';
 import { step } from '../step';
 
 it.each(
-  equalMisfitWriteCases.map((scenario) => [scenario.title, scenario] as const),
+  equalMisfitWriteCases
+    // An undefined entry of a handler clears its target, which the step reference leaves alone.
+    .filter(
+      ({ title }) => !title.endsWith('injection yields an undefined entry'),
+    )
+    .map((scenario) => [scenario.title, scenario] as const),
 )('%s', (_title, { schema, load, writes, path, source, misfit }) => {
   const { root, thrownErrors, reports } = startSceneRun({ schema }, load);
   let reference = step(schema, undefined, { kind: 'load', value: load });
@@ -107,3 +112,38 @@ it('retains the unread source through writes to a detached property', () => {
   expect(field.source).toBe(expected?.keptSource);
   expect(field.isMisfit).toBe(expected?.isMisfit === true);
 });
+
+it.each([5, 'x'])(
+  'clears %j when injection yields an undefined entry',
+  (source) => {
+    const { root, reports, thrownErrors } = startSceneRun(
+      {
+        schema: {
+          type: 'object',
+          properties: {
+            trigger: {
+              type: 'boolean',
+              controls: {
+                inject: (value: unknown) => ({
+                  '/n': value === true ? source : undefined,
+                }),
+              },
+            },
+            n: { type: 'number' },
+          },
+        },
+      },
+      { trigger: false },
+    );
+    const field = root.find('/n')!;
+    root.find('/trigger')!.setValue(true);
+    expect([field.source, field.isMisfit]).toEqual([source, source === 'x']);
+    root.find('/trigger')!.setValue(false);
+    expect([field.source, field.isMisfit]).toEqual([undefined, false]);
+    expect(root.outputValue).toEqual({ trigger: false });
+    expect(thrownErrors).toEqual([]);
+    expect(
+      reports.filter(({ code }) => code !== FormWarningCode.Misfit),
+    ).toEqual([]);
+  },
+);

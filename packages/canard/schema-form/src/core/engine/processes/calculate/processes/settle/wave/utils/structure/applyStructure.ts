@@ -1,0 +1,47 @@
+import type { SelectedFacts } from '../../../../../structures/graph/types/selection';
+import type { State } from '../../../../../structures/state/types/state';
+import { readSelection } from '../../../../../structures/state/utils/selections/readSelection';
+import { journalWrite } from '../../../utils/journal/journalWrite';
+import { relive } from './relive';
+import { applySelection } from './selection/applySelection';
+import { settleFlips } from './settleFlips';
+
+/** A selection that changes in one layout step, with its facts before and after. */
+type SelectionChange = readonly [
+  id: number,
+  before: SelectedFacts,
+  after: SelectedFacts,
+];
+
+/**
+ * Let the decided conditions and selections take effect at once: every reached field follows its parent and its
+ * conditions, an outer one first. The rows of an array that appears wait for the next step, because the layout is read
+ * from the values the fields had.
+ * @param state - The state after `evaluateStructure`; journals liveness and lists the fields that appear.
+ * @throws BudgetError when more fields are live, or lie deeper, than a form may have.
+ */
+export function applyStructure(state: State): void {
+  const changes: SelectionChange[] = [];
+  for (const [id, after] of state.selected) {
+    const plan = state.template[id].selections!.get(state.local[id])!;
+    changes.push([
+      id,
+      readSelection(state, state.instanceMap[id][plan.twins[0]]) ??
+        plan.initial,
+      after,
+    ]);
+    journalWrite(state, state.solved, id, state.solved[id]);
+    state.solved[id] = after;
+  }
+  state.selected.clear();
+  const levels: number[][] = [];
+  for (const id of state.layoutQueue) (levels[state.depth[id]] ??= []).push(id);
+  state.layoutQueue.clear();
+  const flips: number[] = [];
+  for (const level of levels)
+    for (const id of level ?? []) relive(state, id, flips);
+  state.foreseen.clear();
+  settleFlips(state, flips);
+  for (const [id, before, after] of changes)
+    applySelection(state, id, before, after);
+}

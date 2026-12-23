@@ -1,11 +1,12 @@
 import type { ModelValue } from '@/schema-form/core/engine/processes/calculate/structures/contract/types/modelData';
-import type { SelectionPlan } from '../../graph/types/selection';
+
+import type { ContributionInput } from '../../contract/types/graphInput';
 import type { Graph } from '../../graph/types/graph';
+import type { SelectionPlan } from '../../graph/types/selection';
 
 /**
  * The occurrence table: the columns parallel to `kind`, one entry per occurrence id. `instantiate` gives every column
- * its entry at each new occurrence, except `holderEntry`, which `setHolder` writes at an address slot's first holder
- * change in an operation; `rollback` truncates every column to the occurrence count it restores.
+ * its entry at each new occurrence; `rollback` truncates every column to the occurrence count it restores.
  */
 export interface OccurrenceTable {
   /** Template graph of each occurrence. Kind: instance structure. */
@@ -36,10 +37,8 @@ export interface OccurrenceTable {
   readonly depth: number[];
   /** Occurrence kind (OBJECT, LEAF, ARRAY, FLAG, CONTEXT, GATE, VIRTUAL). Kind: instance structure. */
   readonly kind: number[];
-  /** Source slot of each occurrence (MODEL line 84: one per address). Kind: instance structure. */
+  /** Source slot of each occurrence (one per address). Kind: instance structure. */
   readonly slot: number[];
-  /** Node type of the instance that last held each address slot, -1 when none (MODEL lines 84 and 93). Kind: rule state. */
-  readonly holder: number[];
   /** Stored source by slot, as written (a derived field: its held value). Kind: rule state. */
   readonly stored: unknown[];
   /** Read view of the solved state: a field's output, ⊥ (undefined) when it is not live; a flag's boolean. Kind: rule state. */
@@ -48,24 +47,14 @@ export interface OccurrenceTable {
   readonly published: unknown[];
   /** Liveness of each occurrence in the working state. Kind: rule state. */
   readonly live: boolean[];
-  /** Revision in which an occurrence's read value last changed. Kind: stamp. */
-  readonly changedAt: number[];
   /** Revision in which an occurrence was last put on the queue. Kind: de-duplication mark. */
   readonly queuedAt: number[];
   /** Revision in which a container's output was last built. Kind: stamp. */
   readonly builtAt: number[];
   /** Operation in which an occurrence was last listed for the commit. Kind: stamp. */
   readonly listedAt: number[];
-  /** Revision that made the derived occurrence stale (whole write at an ancestor, or appearance). Kind: stamp. */
-  readonly forcedAt: number[];
   /**
-   * Operation in which the field last appeared (MODEL 245: absent at operation entry, the load scope's baseline empty):
-   * it turned live without being live at entry (`admitLive`), it is live and was not in the baseline x0
-   * (`appearAgainstBaseline`), or it is live in the scope of a subtree reset (`resetSubtree`); -1 from creation. Kind: stamp.
-   */
-  readonly appearedAt: number[];
-  /**
-   * Operation in which the default fill took the field, using its default opportunity (`fillWaitingDefaults`); -1 from creation. Kind: rule state.
+   * Operation in which a default filled the field; -1 from creation. Kind: rule state.
    */
   readonly markedAt: number[];
   /** Listeners of each occurrence, called by the commit when its published value changes. Kind: instance structure. */
@@ -74,7 +63,7 @@ export interface OccurrenceTable {
   readonly items: (number[] | undefined)[];
   /**
    * Member count of each array occurrence with an item template: its items below this position are members (entries
-   * of its value); a fixed-prefix place at or beyond it is vacated, an instance with no membership (MODEL 86, 397).
+   * of its value); a fixed-prefix place at or beyond it is vacated, an instance with no membership.
    * The only definition of the array's extent; journaled. Kind: instance structure.
    */
   readonly members: number[];
@@ -96,57 +85,45 @@ export interface OccurrenceTable {
   readonly chain: (readonly number[] | undefined)[];
   /** Rule P1a, `pending`: per position cell, the lowest level whose membership changed since the last flush (0 at creation), Infinity when none. Kind: operation scratch. */
   readonly rebindLevel: number[];
-  /** Comparison key K(p) of a loop member: its input tuple at the last successful Solve (MODEL line 202). Kind: rule state. */
+  /**
+   * What a rule last observed, by address slot, so the occurrences of one address share it: the facts a formula read,
+   * led by the selected expression where a selection picks it. For a flag or a gate, which are their own slot, the
+   * facts of its last evaluation. Undefined before the first observation and once the field leaves. Kind: rule state.
+   */
   readonly key: (unknown[] | undefined)[];
-  /** Revision a loop (by its first member) ran in. Kind: stamp. */
-  readonly loopRunAt: number[];
-  /** Stamp (MODEL 208, 220): the revision in which an occurrence's result was last verified for its reads: found not stale, or evaluated with a normal return that stored its key. Journaled with the key. Kind: stamp. */
-  readonly verifiedAt: number[];
-  /** Operation in which a field's liveness first flipped. Kind: stamp. */
-  readonly flipOp: number[];
-  /** Operation of a field's first liveness flip since the baseline (its `wasLive` is then x0's liveness). Kind: stamp. */
+  /** The handler a field last ran for and the published value it saw, by address slot; undefined as for `key`. Kind: rule state. */
+  readonly injectKey: (
+    | readonly [contribution: ContributionInput, value: unknown]
+    | undefined
+  )[];
+  /** Operation in which the value at an address slot became protected, because its field appeared with it; -1 when none. Kind: stamp. */
+  readonly heldAt: number[];
+  /** Operation of a field's first liveness flip since the baseline, so `flipped` lists it once. Kind: stamp. */
   readonly baseFlipAt: number[];
-  /** Liveness of a field in x0, kept at its first flip since the baseline. Kind: de-duplication mark. */
-  readonly wasLive: boolean[];
-  /** Operation in which a field was live at the end of a Solve (membership of L). Kind: stamp. */
-  readonly inLAt: number[];
   /**
    * Original data of each item root: the value that created it, undefined for a whole write; after a first operation
    * that is not a load, the load data's portion at its position (`alignLoadedOriginals`). Kind: rule state.
    */
   readonly original: ModelValue[];
-  /** The injection baseline x_seen of each rule field (MODEL line 266, operation working memory, line 98): its reading and attachment in the solved state the last layer saw; at an operation's start, x0. Kind: rule state. */
-  readonly seenValue: unknown[];
-  /** Attachment of each rule field in the state the last injection layer saw. Kind: rule state. */
-  readonly seenLive: boolean[];
-  /** Layer in which a rule field was last listed as touched. Kind: de-duplication mark. */
-  readonly touchedAt: number[];
-  /** MODEL line 287: firings of each rule in this settlement, with the operation they count in. Kind: rule state. */
-  readonly firedCount: number[];
-  /** Operation in which a rule's firings were counted. Kind: rule state. */
-  readonly firedOp: number[];
-  /** A derived field whose supplied initial value it holds during the load. Kind: rule state. */
-  readonly initialHeld: boolean[];
-  /** Operation in which a slot's stored source was last set (MODEL 126, 434: the edge publishes `source` and the pathwise difference of readings). Kind: stamp. */
+  /** Operation in which a slot's stored source was last set (the commit publishes `source` and the difference of readings by path). Kind: stamp. */
   readonly sourceAt: number[];
   /** Generation of each occurrence; grows when its range is reused. Kind: instance structure. */
   readonly gen: number[];
   /** Position of an item root in its array. Kind: instance structure. */
   readonly pos: number[];
   /** Per address slot, the stored source and the declared keys against which its extras were read. Kind: de-duplication mark. */
-  readonly extrasSrc: (readonly [source: unknown, declared: ReadonlyMap<string, unknown>] | undefined)[];
+  readonly extrasSrc: (
+    | readonly [source: unknown, declared: ReadonlyMap<string, unknown>]
+    | undefined
+  )[];
   /** Undeclared keys ([key, copy] pairs, or null) of the stored object of each address slot. Kind: rule state. */
   readonly extrasList: ([string, unknown][] | null)[];
-  /** Operation in which a slot's holder first changed. Kind: stamp. */
-  readonly holderOp: number[];
-  /** Holder of an address slot at the entry of the operation that changed it. Kind: operation scratch. */
-  readonly holderEntry: number[];
   /**
    * The engine's own copy of a live container's output (`buildOutput` on the state of the last commit that refreshed it),
    * patched from the children that changed (`refreshTwin`); null when the container keeps none. Never published, never
    * handed to an expression, a listener or the contract: `solved` receives a copy (`copyTwin`). Null wherever an
    * occurrence is allocated or reused (`instantiate`); a twin left on an occurrence that is not live is never read (a
-   * container that turns live is rebuilt in full). Kind: rule state (`out(p)`, MODEL 123; `outputTwins.test.ts` compares it with `buildOutput`).
+   * container that turns live is rebuilt in full). Kind: rule state (`outputTwins.test.ts` compares it with `buildOutput`).
    */
   readonly twin: (Record<string, unknown> | unknown[] | null)[];
 }
@@ -168,17 +145,13 @@ export const OCCURRENCE_COLUMNS = [
   'depth',
   'kind',
   'slot',
-  'holder',
   'stored',
   'solved',
   'published',
   'live',
-  'changedAt',
   'queuedAt',
   'builtAt',
   'listedAt',
-  'forcedAt',
-  'appearedAt',
   'markedAt',
   'listeners',
   'items',
@@ -189,25 +162,14 @@ export const OCCURRENCE_COLUMNS = [
   'chain',
   'rebindLevel',
   'key',
-  'loopRunAt',
-  'verifiedAt',
-  'flipOp',
+  'injectKey',
+  'heldAt',
   'baseFlipAt',
-  'wasLive',
-  'inLAt',
   'original',
-  'seenValue',
-  'seenLive',
-  'touchedAt',
-  'firedCount',
-  'firedOp',
-  'initialHeld',
   'sourceAt',
   'gen',
   'pos',
   'extrasSrc',
   'extrasList',
-  'holderOp',
-  'holderEntry',
   'twin',
 ] as const satisfies readonly (keyof OccurrenceTable)[];

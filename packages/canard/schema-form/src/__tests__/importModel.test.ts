@@ -143,7 +143,7 @@ function readImports(file: string): { specifier: string; line: number }[] {
 it('keeps the calculator free of records and its steps reached only from operation', () => {
   const settle = join(sourceRoot, 'core/engine/processes/calculate');
   const calculator = join(settle, 'processes/settle');
-  const steps = ['solve', 'react', 'commit', 'collect'].map((name) => join(calculator, name));
+  const steps = ['wave', 'commit', 'collect'].map((name) => join(calculator, name));
   const records = [
     join(sourceRoot, 'core/engine/structures/record'),
     join(settle, 'structures/binding'),

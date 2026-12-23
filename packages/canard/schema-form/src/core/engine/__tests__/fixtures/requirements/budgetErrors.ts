@@ -103,6 +103,26 @@ export const budgetErrorEntries: readonly RequirementEntry[] = [
         'source /a': 0,
         'source /b': 1,
       },
+      decided: {
+        sequential: {
+          'loaded: thrown': [],
+          'loaded: status': 'stable',
+          'loaded: budget': undefined,
+          'loaded: names /a': false,
+          'loaded: names /b': false,
+          'loaded: names /c': false,
+          'loaded: source /a': 0,
+          'loaded: source /b': 1,
+          thrown: [`1 ${FormErrorCode.BudgetExceeded}`],
+          status: 'degraded',
+          budget: 'wave',
+          'names /a': true,
+          'names /b': true,
+          'names /c': true,
+          'source /a': 0,
+          'source /b': 1,
+        },
+      },
     },
   },
   {
@@ -131,6 +151,23 @@ export const budgetErrorEntries: readonly RequirementEntry[] = [
             schemaPath: '#/properties/b/controls/derived',
           },
         ],
+      },
+      decided: {
+        sequential: {
+          iterations: 1024,
+          participants: [
+            {
+              kind: 'derived',
+              path: '/b',
+              schemaPath: '#/properties/b/controls/derived',
+            },
+            {
+              kind: 'derived',
+              path: '/c',
+              schemaPath: '#/properties/c/controls/derived',
+            },
+          ],
+        },
       },
     },
   },

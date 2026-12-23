@@ -1,8 +1,9 @@
 import { isEmptyObject, isPlainObject } from '@winglet/common-utils/filter';
+import { hasOwnProperty } from '@winglet/common-utils/lib';
 import { removeUndefined, setDataProperty } from '@winglet/common-utils/object';
 
-import { COPY_REMOVE_UNDEFINED_OPTIONS } from '../../constants/copyRemoveUndefinedOptions';
 import { ARRAY, VIRTUAL } from '../../../graph/constants/occurrenceKinds';
+import { COPY_REMOVE_UNDEFINED_OPTIONS } from '../../constants/copyRemoveUndefinedOptions';
 import type { State } from '../../types/state';
 import { isExtraKey } from './isExtraKey';
 import { isMisfit } from './isMisfit';
@@ -19,30 +20,46 @@ import { isStoredWhole } from './isStoredWhole';
  * @param emptyItem - The token for an empty item; undefined collects the stored source there.
  * @returns A fresh copy, or undefined when nothing is stored there.
  */
-export function collectSource(state: State, id: number, emptyItem?: unknown): unknown {
+export function collectSource(
+  state: State,
+  id: number,
+  emptyItem?: unknown,
+): unknown {
   const at = state.slot[id];
   const kind = state.kind[id];
   if (emptyItem !== undefined && isEmptyItem(state, id)) return emptyItem;
-  if (isStoredWhole(state, id)) return removeUndefined(state.stored[at], COPY_REMOVE_UNDEFINED_OPTIONS);
+  if (isStoredWhole(state, id))
+    return removeUndefined(state.stored[at], COPY_REMOVE_UNDEFINED_OPTIONS);
   if (kind === ARRAY) {
     const items = state.items[id]!;
     const out = new Array<unknown>(state.members[id]);
-    for (let outIndex = 0; outIndex < out.length; outIndex++) out[outIndex] = collectSource(state, items[outIndex], emptyItem);
+    for (let outIndex = 0; outIndex < out.length; outIndex++)
+      out[outIndex] = collectSource(state, items[outIndex], emptyItem);
     return out;
   }
   const base = state.stored[at];
-  if (base !== undefined && !isPlainObject(base)) return removeUndefined(base, COPY_REMOVE_UNDEFINED_OPTIONS);
+  if (base !== undefined && !isPlainObject(base))
+    return removeUndefined(base, COPY_REMOVE_UNDEFINED_OPTIONS);
   const template = state.template[id];
   const byKey = template.childByKey[state.local[id]]!;
   const out: Record<string, unknown> = {};
   if (isPlainObject(base))
     for (const key of Object.keys(base))
-      if (isExtraKey(byKey, base, key)) setDataProperty(out, key, removeUndefined(base[key], COPY_REMOVE_UNDEFINED_OPTIONS));
+      if (isExtraKey(state, id, base, key))
+        setDataProperty(
+          out,
+          key,
+          removeUndefined(base[key], COPY_REMOVE_UNDEFINED_OPTIONS),
+        );
   const instanceMap = state.instanceMap[id];
   for (const [name, list] of byKey) {
     if (state.kind[instanceMap[list[0]]] === VIRTUAL) continue;
     let candidateChild = instanceMap[list[0]];
-    for (const occurrence of list) if (state.live[instanceMap[occurrence]]) candidateChild = instanceMap[occurrence];
+    for (const occurrence of list)
+      if (state.live[instanceMap[occurrence]])
+        candidateChild = instanceMap[occurrence];
+    // A key the object holds for a hidden field is what the form shows there.
+    if (!state.live[candidateChild] && hasOwnProperty(out, name)) continue;
     const sourceValue = collectSource(state, candidateChild, emptyItem);
     if (sourceValue !== undefined) setDataProperty(out, name, sourceValue);
   }
@@ -51,5 +68,10 @@ export function collectSource(state: State, id: number, emptyItem?: unknown): un
 
 /** Whether an item position holds no source, or `null`, while its live item has no value and is no misfit. */
 function isEmptyItem(state: State, id: number): boolean {
-  return state.stored[state.slot[id]] == null && state.kind[state.parent[id]] === ARRAY && state.solved[id] === undefined && !isMisfit(state, id);
+  return (
+    state.stored[state.slot[id]] == null &&
+    state.kind[state.parent[id]] === ARRAY &&
+    state.solved[id] === undefined &&
+    !isMisfit(state, id)
+  );
 }

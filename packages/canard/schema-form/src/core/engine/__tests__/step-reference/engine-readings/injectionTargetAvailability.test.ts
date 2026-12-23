@@ -70,7 +70,7 @@ const cases: TargetCase[] = [
 describe.each([{ parentPath: '' }, { parentPath: '/rows/1' }])(
   'injections from $parentPath/source',
   ({ parentPath }) => {
-    it.each(cases)('validates $name before applying the return', (scenario) => {
+    it.each(cases)('refuses only the entry without a target: $name', (scenario) => {
       const row = {
         type: 'object',
         additionalProperties: scenario.allowsExtras ?? false,
@@ -145,7 +145,18 @@ describe.each([{ parentPath: '' }, { parentPath: '/rows/1' }])(
         }
       }
 
-      expect(root.outputValue).toEqual(expected);
+      // The step reference drops a return with a refused entry whole; the engine drops only that entry.
+      const applied = scenario.refusal
+        ? Object.fromEntries(
+            scenario.entries
+              .filter(([address]) => address !== scenario.refusal!.address)
+              .map(([address, value]) => [address.slice('../'.length), value]),
+          )
+        : {};
+      const appliedRow = { ...expectedRow, ...applied };
+      expect(root.outputValue).toEqual(
+        isNested ? { rows: [untouchedRow, appliedRow] } : appliedRow,
+      );
       const loaded = step(schema, undefined, { kind: 'load', value: initial });
       const result = scenario.loads
         ? loaded

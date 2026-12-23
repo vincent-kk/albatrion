@@ -1,0 +1,33 @@
+import { isPlainObject } from '@winglet/common-utils/filter';
+
+import type { State } from '../../../../../structures/state/types/state';
+import { findLiveTwin } from '../../../../../structures/state/utils/selections/findLiveTwin';
+import { touchUnownedReaders } from '../../install/touchUnownedReaders';
+
+/**
+ * Queue the conditions that read a key a live object shows without a field, before a record that starts it over
+ * replaces the one it holds.
+ * @param state - The state; the readers join their queues.
+ * @param id - The object, whose stored record is still the former one.
+ * @param value - The record about to be stored.
+ */
+export function touchOwnKeys(state: State, id: number, value: unknown): void {
+  if (!state.graph.hasConditions || !state.live[id]) return;
+  const former = state.stored[state.slot[id]];
+  const declared = state.template[id].childByKey[state.local[id]];
+  const isUnowned = ([name]: [string, unknown]) => {
+    const child = declared?.get(name)?.[0];
+    return (
+      child !== undefined &&
+      findLiveTwin(state, state.instanceMap[id][child]) < 0
+    );
+  };
+  touchUnownedReaders(
+    state,
+    id,
+    state.ownRecords.has(Object(former)) ? former : undefined,
+    isPlainObject(value)
+      ? Object.fromEntries(Object.entries(value).filter(isUnowned))
+      : undefined,
+  );
+}

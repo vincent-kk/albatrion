@@ -118,7 +118,7 @@ describe('final-shape exits', () => {
       expect(root.runtime.diagnostics.status).toBe('stable');
     });
 
-  it('26C-13 discards the last input after the node type changes', () => {
+  it('26C-13 keeps the last input after the node type changes', () => {
     const { root } = createTestTree(alternateKinds[0].schema);
     loadFieldNodeAtMount(
       root,
@@ -148,7 +148,7 @@ describe('final-shape exits', () => {
       WriteOption.Overwrite,
     );
     expect(root.__childrenByName__?.value?.blueprintNode.kind).toBe('string');
-    expect(root.__childrenByName__?.value?.source).toBeUndefined();
+    expect(root.__childrenByName__?.value?.source).toBe(3);
     expect(
       readInactiveValuesAt(root, '')?.some((entry) => entry.path === '/value'),
     ).toBe(false);
@@ -160,7 +160,7 @@ describe('final-shape exits', () => {
     );
     expect(
       readInactiveValuesAt(root, '')?.some((entry) => entry.path === '/value'),
-    ).toBe(false);
+    ).toBe(true);
   });
 
   it('WRITE-094 installs a whole write in its current lifetime', () => {
@@ -236,7 +236,7 @@ describe('final-shape exits', () => {
       WriteOption.Overwrite,
     );
     expect(root.__childrenByName__?.value?.blueprintNode.kind).toBe('number');
-    expect(root.__childrenByName__?.value?.source).toBeUndefined();
+    expect(root.__childrenByName__?.value?.source).toBe("again");
   });
 
   it('VALUE-025 discards the source when a field enters another kind', () => {
@@ -372,16 +372,15 @@ describe('final-shape exits', () => {
     ).toBeUndefined();
   });
 
-  it('26C-13 loads one latent kind when every declaration is gated off', () => {
+  it('26C-13 loads the value of a name whose every declaration is gated off as an undeclared key', () => {
     const { root } = createTestTree(alternateKinds[1].schema);
     loadFieldNodeAtMount(
       root,
       { kind: 'none', value: 2 },
     );
     expect(root.__childrenByName__?.value).toBeUndefined();
-    expect(readInactiveValuesAt(root, '')).toEqual([
-      { path: '/value', value: 2 },
-    ]);
+    expect(readInactiveValuesAt(root, '')).toEqual([]);
+    expect(root.__outputValue__).toEqual({ kind: 'none', value: 2 });
   });
 
   it('26C-13 selects the live kind when its declaration precedes the old kind', () => {

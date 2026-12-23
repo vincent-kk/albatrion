@@ -1,6 +1,8 @@
 import { expect, it } from 'vitest';
 
 import { step } from '../../../../__tests__/step-reference/step';
+import { compareSelectedFieldHistory } from '../fixtures/compareSelectedFieldHistory';
+import { runOnWaveReference } from '../fixtures/runOnWaveReference';
 import { compareBranchUnionSequence } from './fixtures/compareBranchUnionSequence';
 
 /** List whose items own a property that can become inactive. */
@@ -172,8 +174,8 @@ it('replaces named children when a whole array is written over an object', () =>
   );
 });
 
-it('drops an overwritten position source when the write selects another fold', () => {
-  compareBranchUnionSequence(
+it('drops an overwritten position source and reads the written one under both folds', () => {
+  compareSelectedFieldHistory(
     {
       type: 'object',
       properties: {
@@ -195,6 +197,7 @@ it('drops an overwritten position source when the write selects another fold', (
       { path: '', value: { scalar: true, values: ['scalar'] } },
       { path: '/scalar', value: false },
     ],
+    runOnWaveReference,
   );
 });
 
@@ -330,6 +333,6 @@ it.each([
       result = step(schema, result.state, operation);
     expect(result.readings.get(hidden)?.value).toBeUndefined();
     expect(result.readings.get(live)?.value).toBeUndefined();
-    compareBranchUnionSequence(schema, operations);
+    compareSelectedFieldHistory(schema, operations, runOnWaveReference);
   },
 );

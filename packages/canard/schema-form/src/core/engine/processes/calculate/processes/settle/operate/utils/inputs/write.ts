@@ -1,7 +1,7 @@
-import { commit } from '../../../commit';
+import { VIRTUAL } from '../../../../../structures/graph/constants/occurrenceKinds';
 import { CYCLIC } from '../../../../../structures/state/constants/cyclic';
-import { LEAF, VIRTUAL } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../structures/state/types/state';
+import { commit } from '../../../commit';
 import { installAt } from '../../../utils/install/installAt';
 import { settle } from '../settle';
 import { beginOperation } from '../writes/beginOperation';
@@ -24,12 +24,10 @@ export function write(state: State, id: number, value: unknown) {
   if (state.refusedInput) return;
   value = copied;
   if (state.kind[id] === VIRTUAL) return writeGroup(state, id, value);
-  const whole = state.kind[id] !== LEAF;
   if (isDroppedWrite(state, id, value)) return;
   beginOperation(state);
   // A child write creates its object ancestors' containers (installAt's createContainers).
-  installAt(state, id, value, whole);
-  state.installMark = state.journalKind.length;
+  installAt(state, id, value);
   settle(state);
   commit(state);
 }

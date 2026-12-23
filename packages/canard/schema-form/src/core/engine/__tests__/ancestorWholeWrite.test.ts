@@ -103,8 +103,9 @@ it('an ancestor whole write above the exit does not name y', () => {
     for (const [form, write] of FORMS) {
       const closesFirst =
         form === 'batch, gate first' || form === 'nested batch';
+      // A write of undefined clears the object with everything below it; a written object leaves a hidden field alone.
       const finalY =
-        closesFirst || (form.startsWith('one Merge') && whole !== undefined)
+        whole !== undefined && (closesFirst || form.startsWith('one Merge'))
           ? 'y0'
           : undefined;
       expect(observe(write(whole)), `${payload}, ${form}`).toEqual({
@@ -122,16 +123,20 @@ it('a whole write after the gate closes preserves the omitted retained value', (
         root.find('/o')!.setValue(whole);
       }).retained,
       payload,
-    ).toEqual({ '/o/y': 'y0' });
+    ).toEqual(whole === undefined ? {} : { '/o/y': 'y0' });
 });
 
-it('retains a whole write naming the leaving child (VALUE-043 and WRITE-031)', () => {
+it('gives a whole write naming the leaving child to the field only while the field is live', () => {
   const whole = { x: 'x1', y: 'caller' };
-  for (const [form, write] of FORMS)
-    expect(observe(write(whole)), form).toEqual({
-      o: { x: 'x1' },
-      retained: { '/o/y': 'caller' },
-    });
+  for (const [form, write] of FORMS) {
+    const closesFirst = form === 'batch, gate first' || form === 'nested batch';
+    expect(observe(write(whole)), form).toEqual(
+      closesFirst
+        ? // The name is an undeclared key once the field is hidden.
+          { o: { x: 'x1', y: 'caller' }, retained: { '/o/y': 'y0' } }
+        : { o: { x: 'x1' }, retained: { '/o/y': 'caller' } },
+    );
+  }
   const valueFirst = observe((root) => {
     root.find('/o')!.setValue(whole);
     close(root);
@@ -142,5 +147,5 @@ it('retains a whole write naming the leaving child (VALUE-043 and WRITE-031)', (
       close(root);
       root.find('/o')!.setValue(whole);
     }).retained,
-  ).toEqual({ '/o/y': 'caller' });
+  ).toEqual({ '/o/y': 'y0' });
 });

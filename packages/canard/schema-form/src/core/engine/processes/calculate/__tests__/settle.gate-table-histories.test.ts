@@ -5,6 +5,7 @@ import type { GateEntryHistoryCase } from './fixtures/gateHistoryCases';
 import { gateSelectionCases } from './fixtures/gateSelectionCases';
 import { gateTableCases } from './fixtures/gateTableCases';
 import { runOnStepReference } from './fixtures/runOnStepReference';
+import { runOnWaveReference } from './fixtures/runOnWaveReference';
 import { runGateHistory } from './helpers/runGateHistory';
 
 /** One observation of `runGateHistory`, read only for its failure and its root's stored values. */
@@ -23,16 +24,29 @@ const handSetContextCases = [
 ];
 
 /**
+ * Histories that write names of a branch that does not apply, or keep a source while its type changes. Such a name is an
+ * undeclared key and such a source stays, which only the wave reference knows.
+ */
+const DECIDED_BY_WAVES = [
+  'same-name different-kind entries and ',
+  'array-item oneOf with independent occ',
+  'root measurement oneOf-5, first write',
+  'root measurement oneOf-8, first write',
+];
+
+/**
  * Replay a gate history on the reference.
  * @param fixture - Schema, input and writes of the history
  * @returns The observations of the run
  */
-const replayOnReference = (fixture: GateEntryHistoryCase) =>
-  runOnStepReference(
-    fixture.schema,
-    () => runGateHistory(fixture) as Observation[],
-    { switches: { conditionProvider: ajvConditionProvider() } },
-  );
+const replayOnReference = (fixture: GateEntryHistoryCase) => {
+  const history = () => runGateHistory(fixture) as Observation[];
+  if (DECIDED_BY_WAVES.some((name) => fixture.name.startsWith(name)))
+    return runOnWaveReference(fixture.schema, history);
+  return runOnStepReference(fixture.schema, history, {
+    switches: { conditionProvider: ajvConditionProvider() },
+  });
+};
 
 // The removed tests compared the table and verify selections with the unselected mode; each now replays on the reference.
 describe('gate table histories settle as the reference does', () => {

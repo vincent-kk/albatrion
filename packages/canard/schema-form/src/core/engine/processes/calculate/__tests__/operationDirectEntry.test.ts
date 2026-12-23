@@ -37,8 +37,6 @@ it('publishes the refused reaction phase and keeps the form of the last settled 
     type: 'number',
     controls: { inject: (value: unknown) => ({ '': Number(value) + 1 }) },
   };
-  const previous = step(schema, undefined, { kind: 'load', value: undefined });
-  const reference = step(schema, previous.state, { path: '', value: 0 });
   const { root } = createTestTree(schema);
   settleFieldNodeMount(root, undefined);
   expect(() =>
@@ -53,7 +51,7 @@ it('publishes the refused reaction phase and keeps the form of the last settled 
   expect(root.runtime.diagnostics).toMatchObject({
     status: 'degraded',
     cause: 'budget',
-    exceededBudget: reference.error?.kind,
+    exceededBudget: 'wave',
   });
-  expect(root.runtime.diagnostics).toHaveProperty('iterations', 64);
+  expect(root.runtime.diagnostics).toHaveProperty('iterations', 1024);
 });

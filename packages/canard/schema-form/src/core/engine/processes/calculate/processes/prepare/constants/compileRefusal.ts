@@ -1,6 +1,3 @@
-/** Compilation refusal name indicating a dependency or cross-region loop is unsupported in the current mode. */
-export const REFUSAL_LOOP = 'loop';
-
 /** Compilation refusal name indicating a virtual group declaration or usage is outside the admitted layout. */
 export const REFUSAL_VIRTUAL_GROUP = 'virtualGroup';
 
@@ -36,9 +33,6 @@ export const REFUSAL_CONTAINER_DEFAULT = 'containerDefault';
 
 /** Compilation refusal name indicating a `derived` formula is authored on a container field without reference admission. */
 export const REFUSAL_DERIVED_CONTAINER = 'derivedContainer';
-
-/** Compilation refusal name indicating both `derived` and `default` rules are authored on the same field. */
-export const REFUSAL_DERIVED_WITH_DEFAULT = 'derivedWithDefault';
 
 /** Compilation refusal name indicating a field resolved to no JSON Schema types. */
 export const REFUSAL_NO_TYPE = 'noType';

@@ -1,60 +1,74 @@
 import { isPlainObject } from '@winglet/common-utils/filter';
-import { getOwnProperty } from '@winglet/common-utils/object';
 
+import {
+  OBJECT,
+  VIRTUAL,
+} from '../../../../../../structures/graph/constants/occurrenceKinds';
 import { EMPTY } from '../../../../../../structures/state/constants/empty';
-import { OBJECT } from '../../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../../structures/state/types/state';
 import { findLiveChild } from '../../../../../../structures/state/utils/address/findLiveChild';
+import { isExtraKey } from '../../../../../../structures/state/utils/readings/isExtraKey';
 import { isMisfit } from '../../../../../../structures/state/utils/readings/isMisfit';
 import { isOwnValue } from '../../../../../../structures/state/utils/readings/isOwnValue';
 import { isDeepSame } from '../../../../../../structures/state/utils/values/isDeepSame';
+import { changesNothing } from '../../writes/changesNothing';
 import type { FieldWrite } from '../../writes/runWrites';
+import { collectHiddenWrites } from './collectHiddenWrites';
 import { overlayRecord } from './overlayRecord';
 
-/**
- * Collect effective writes for a plain object merge in patch order: a portion equal to the field's own value is none.
- * @param state - The operation's initial solved readings and retained sources.
- * @param id - The declared object that receives this patch.
- * @param patch - The copied patch, including explicitly cleared names.
- * @param writes - The ordered writes to append before starting the operation.
- */
-export function collectMergeWrites(state: State, id: number, patch: Record<string, unknown>, writes: FieldWrite[]): void {
-  if (state.template[id].propertyRegions?.has(state.local[id])) {
-    writes.push([id, overlayRecord(undefined, patch)]);
-    return;
-  }
-  const hasGates = state.graph.contractGates;
-  const named = state.template[id].childByKey[state.local[id]]!;
-  const stored = state.stored[state.slot[id]];
-  const own = isPlainObject(stored) ? stored : undefined;
-  if (!own && needsObjectSource(state, id)) writes.push([id, EMPTY, null]);
-  for (const key of Object.keys(patch)) {
-    const portion = patch[key];
-    const ids = named.get(key);
-    if (!ids) {
-      const before = own && getOwnProperty(own, key);
-      const value = hasGates && isPlainObject(portion) ? overlayRecord(before, portion) : portion;
-      if (!isDeepSame(value, before)) writes.push([id, value, key]);
-      continue;
-    }
-    const liveChild = findLiveChild(state, id, key);
-    const child = liveChild < 0 ? state.instanceMap[id][ids[0]] : liveChild;
-    if (isPlainObject(portion) && state.kind[child] === OBJECT) collectMergeWrites(state, child, portion, writes);
-    else {
-      const isKept = hasGates && liveChild < 0;
-      const before = isKept ? state.stored[state.slot[child]] : state.solved[child];
-      const value = isPlainObject(portion) ? overlayRecord(hasGates ? before : undefined, portion) : portion;
-      if (!(isKept ? isDeepSame(value, before) : isOwnValue(state, child, value)) || isMisfit(state, child)) writes.push([child, value]);
-    }
-  }
+/** The writes of one merge. */
+export interface MergeWrites {
+  /** Writes that change what the form shows, in patch order. */
+  readonly shown: FieldWrite[];
+  /** Portions of hidden fields, which only count for a field that appears by the same input. */
+  readonly hidden: FieldWrite[];
 }
 
 /**
- * Tell whether the record patch installs an object at an address without a stored record.
- * @param state - The current readings and sources.
- * @param id - The object receiving the record patch.
- * @returns Whether an explicit record installs a source even if there are no effective child writes.
+ * Collect the writes of a plain object merge in patch order: a portion equal to the field's own value is none. A name
+ * no live field reads overlays the object's own keys.
+ * @param state - The state before the operation.
+ * @param id - The live object that receives this patch.
+ * @param patch - The copied patch, including explicitly cleared names.
+ * @param writes - Gains the writes.
  */
-function needsObjectSource(state: State, id: number): boolean {
-  return !state.live[id] || isMisfit(state, id) || isOwnValue(state, id, undefined);
+export function collectMergeWrites(
+  state: State,
+  id: number,
+  patch: Record<string, unknown>,
+  writes: MergeWrites,
+): void {
+  const { shown, hidden } = writes;
+  if (state.template[id].propertyRegions?.has(state.local[id])) {
+    shown.push([id, overlayRecord(undefined, patch)]);
+    return;
+  }
+  const named = state.template[id].childByKey[state.local[id]]!;
+  const stored = state.stored[state.slot[id]];
+  const own = isPlainObject(stored) ? stored : undefined;
+  if (!own && (isMisfit(state, id) || isOwnValue(state, id, undefined)))
+    shown.push([id, EMPTY, null]);
+  for (const key of Object.keys(patch)) {
+    const portion = patch[key];
+    const [first] = named.get(key) ?? [];
+    const field = first === undefined ? -1 : state.instanceMap[id][first];
+    const isGroup = field >= 0 && state.kind[field] === VIRTUAL;
+    const child = isGroup ? field : findLiveChild(state, id, key);
+    if (child < 0) {
+      const before =
+        own && isExtraKey(state, id, own, key) ? own[key] : undefined;
+      const value = isPlainObject(portion)
+        ? overlayRecord(before, portion)
+        : portion;
+      if (!isDeepSame(value, before)) shown.push([id, value, key]);
+      if (field >= 0) collectHiddenWrites(state, field, portion, hidden);
+    } else if (isPlainObject(portion) && state.kind[child] === OBJECT)
+      collectMergeWrites(state, child, portion, writes);
+    else {
+      const value = isPlainObject(portion)
+        ? overlayRecord(undefined, portion)
+        : portion;
+      if (!changesNothing(state, child, value)) shown.push([child, value]);
+    }
+  }
 }

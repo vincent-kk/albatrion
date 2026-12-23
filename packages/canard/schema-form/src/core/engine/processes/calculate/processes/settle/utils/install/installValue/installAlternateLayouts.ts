@@ -1,18 +1,40 @@
-import { ARRAY, LEAF, OBJECT } from '../../../../../structures/graph/constants/occurrenceKinds';
+import { isPlainObject } from '@winglet/common-utils/filter';
+import { getOwnProperty } from '@winglet/common-utils/object';
+
+import {
+  ARRAY,
+  OBJECT,
+} from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../structures/state/types/state';
-import { findLayoutTwin } from '../../../../../structures/state/utils/selections/findLayoutTwin';
-import { installTwinChildren } from './installTwinChildren';
+import { installInitial } from '../../instances/installInitial';
+import { clearContents } from '../clearContents';
+import { parkValue } from '../parkValue';
 
 /**
- * Install the supplied portions named by another type's layout at the same address.
- * @param state - The mounted state and operation journal.
- * @param id - The occurrence receiving the input.
- * @param value - The supplied portion.
+ * Hand the portions of a value to the other object and array layouts of its address. The rows of an array layout keep
+ * theirs. The fields of an object layout are hidden, so they take theirs only if the same input shows them; a value that
+ * is no object clears them.
+ * @param state - The state and operation journal.
+ * @param id - The live occurrence receiving the value.
+ * @param value - The supplied value.
  */
-export function installAlternateLayouts(state: State, id: number, value: unknown): void {
-  const kind = state.kind[id];
-  const array = kind === ARRAY ? -1 : findLayoutTwin(state, id, ARRAY);
-  if (array >= 0 && (Array.isArray(value) || state.items[array]?.length)) state.installValue[array](state, array, value, true);
-  const object = kind === OBJECT ? -1 : findLayoutTwin(state, id, OBJECT);
-  if (object >= 0) installTwinChildren(state, object, value, kind === LEAF && state.live[id]);
+export function installAlternateLayouts(
+  state: State,
+  id: number,
+  value: unknown,
+): void {
+  const map = state.instanceMap[id];
+  for (const local of state.selectionAt[id]!.twins) {
+    const twin = map[local];
+    if (twin === id) continue;
+    if (state.kind[twin] === ARRAY) installInitial(state, twin, value, 'keep');
+    if (state.kind[twin] !== OBJECT) continue;
+    if (!isPlainObject(value)) {
+      clearContents(state, twin);
+      continue;
+    }
+    const layout = state.template[twin];
+    for (const child of layout.children[local])
+      parkValue(state, map[child], getOwnProperty(value, layout.key[child]));
+  }
 }

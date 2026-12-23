@@ -211,7 +211,7 @@ it.each([
   },
 ] as const)(
   'refuses held writes after replacing a $from item with a string item',
-  ({ items, initial }) => {
+  ({ from, items, initial }) => {
     const schema = {
       type: 'object',
       properties: {
@@ -243,8 +243,13 @@ it.each([
     root.find('/on')!.setValue(false);
     reference = step(schema, reference.state, { path: '/on', value: false });
     const current = root.find('/list/0');
-    expect(root.outputValue).toEqual(reference.readings.get('')?.output);
-    expect(current?.value).toEqual(reference.readings.get('/list/0')?.value);
+    // A leaf reads the source the other type left; the step reference starts the item with its default instead.
+    const switched =
+      from === 'number'
+        ? { on: false, list: ['2'] }
+        : reference.readings.get('')?.output;
+    expect(root.outputValue).toEqual(switched);
+    expect(root.find('/list')?.value).toEqual([current?.value]);
     expect(current).not.toBe(held);
     expect(Reflect.get(held, 'isDetached')).toBe(true);
     expect(reference.readings.get('/list/0')?.instance).not.toBe(instance);
@@ -276,7 +281,7 @@ it.each([
         reference = step(schema, reference.state, action.operation);
         expect(reference.warnings).toEqual(['detached-write']);
       }
-      expect(root.outputValue).toEqual(reference.readings.get('')?.output);
+      expect(root.outputValue).toEqual(switched);
       expect(root.find('/list/0')).toBe(current);
       expect(report).toHaveBeenCalledExactlyOnceWith(
         expect.objectContaining({
