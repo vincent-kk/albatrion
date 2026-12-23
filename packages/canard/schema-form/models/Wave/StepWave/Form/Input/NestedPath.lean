@@ -10,7 +10,7 @@ open Wave.StepWave.Activity.Extras.Nested (Names route)
 open NestedOriginal
 
 variable {N : Type} (before now : Names) (rule : Addr → Interpretation N)
-    (fallback : Addr → Raw N)
+    (fallback : Addr → Raw N) (keys : List String)
 
 -- A route through previously active fields. All intermediate objects
 -- are present in the proposal, hence no ancestor default can replace them.
@@ -18,8 +18,8 @@ theorem owner (ks : List String) (base : Addr) (old v : Raw N) (n : Nat) (o : Ex
     (prior : route before base (ks.map Step.key))
     (obj : (read? v (ks.map Step.key)).join = some (.object o)) :
     let p := ks.map Step.key
-    (read? (assemble before now rule fallback (n+p.length) base old v) p).join =
-      assemble before now rule fallback n (base ++ p) (read? old p).join (some (.object o)) := by
+    (read? (assemble before now rule fallback keys (n+p.length) base old v) p).join =
+      assemble before now rule fallback keys n (base ++ p) (read? old p).join (some (.object o)) := by
   induction ks generalizing base old v with
   | nil =>
     change v = some (.object o) at obj
@@ -51,14 +51,15 @@ theorem owner (ks : List String) (base : Addr) (old v : Raw N) (n : Nat) (o : Ex
 
 theorem terminal (p : Addr) (r v : Raw N) (n : Nat)
     (leaf : ∀ o, v ≠ some (.object o))
+    (noKeys : v = none → ∀ j, (now p).has j = false)
     (opaqueSlots : ∀ a, v = some (.array a) → ∀ i : Fin a.length,
       before.slot p i.val = false ∧ now.slot p i.val = false) :
-    assemble before now rule fallback n p r v = v := by
+    assemble before now rule fallback keys n p r v = v := by
   cases n with
   | zero => rfl
   | succ n =>
     cases v with
-    | none => rfl
+    | none => exact no_keys _ _ _ _ _ _ _ _ (noKeys rfl)
     | some v =>
       cases v <;> try rfl
       case object => exact False.elim (leaf _ rfl)
@@ -80,17 +81,17 @@ theorem at_key (ks : List String) (old v : Raw N) (n : Nat) (o : Extras N)
     let raw := (read? old q).join
     let selected := Lifecycle.update (rule q) ((before p).has k) ((now p).has k)
       (fallback q) raw (o.read k)
-    let result := assemble before now rule fallback (n+1+p.length) [] old v
+    let result := assemble before now rule fallback keys (n+1+p.length) [] old v
     (read? result q).join =
       if (before p).has k || (now p).has k then
-        assemble before now rule fallback n q raw selected
+        assemble before now rule fallback keys n q raw selected
       else raw := by
   intro p q raw selected result
   unfold q result
-  rw [read_join_append,owner before now rule fallback ks [] old v (n+1) o prior obj,List.nil_append]
+  rw [read_join_append,owner before now rule fallback keys ks [] old v (n+1) o prior obj,List.nil_append]
   unfold selected raw q
   rw [read_join_append]
-  exact key before now rule fallback p (read? old p).join o k n
+  exact key before now rule fallback keys p (read? old p).join o k n
 
 theorem preserved (ks : List String) (old v : Raw N) (n : Nat) (o : Extras N)
     (prior : route before [] (ks.map Step.key))
@@ -98,12 +99,12 @@ theorem preserved (ks : List String) (old v : Raw N) (n : Nat) (o : Extras N)
     (off : (before (ks.map Step.key)).has k = false)
     (hidden : (now (ks.map Step.key)).has k = false) :
     let p := ks.map Step.key
-    let result := assemble before now rule fallback (n+1+p.length) [] old v
+    let result := assemble before now rule fallback keys (n+1+p.length) [] old v
     ∀ tail, (read? result ((p ++ [.key k]) ++ tail)).join =
       (read? old ((p ++ [.key k]) ++ tail)).join := by
   intro p result tail
   rw [read_join_append,read_join_append old]
-  have eq := at_key before now rule fallback ks old v n o prior obj k
+  have eq := at_key before now rule fallback keys ks old v n o prior obj k
   simp only [off,hidden,Bool.false_or,Bool.false_eq_true,ite_false] at eq
   rw [eq]
 

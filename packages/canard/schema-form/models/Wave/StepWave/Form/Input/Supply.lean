@@ -18,25 +18,32 @@ def children (p : Addr) (next : Addr → Lifecycle.Entry N) (input : Raw N) :
   ⟨(namesAt x p).toDomain,fun k _ inherited _ =>
     next (p ++ [.key k]) inherited ((Value.fields input).read k)⟩
 
-def made (p : Addr) (o : Object String (Value N)) :=
-  (pathsOf x).any fun q => match q.getLast? with
-    | some (.key k) => (namesAt x p).has k && (o.read k).isSome
-    | _ => false
+-- A finite cover of the object keys, also valid for row-relative names.
+-- Test each spelling once, even when many paths end in the same key.
+def keyNames : List String :=
+  ((pathsOf x).filterMap fun q => match q.getLast? with
+    | some (.key k) => some k
+    | _ => none).eraseDups
+
+def madeAt (keys : List String) (active : Object String Unit) (o : Object String (Value N)) :=
+  keys.any fun k => active.has k && (o.read k).isSome
+
+def made (p : Addr) := madeAt (N := N) (keyNames x) (namesAt x p)
 
 theorem materialized (p : Addr) (o : Object String (Value N)) :
     made x p o = true ↔ ∃ k, (namesAt x p).has k = true ∧ (o.read k).isSome = true := by
-  rw [made,List.any_eq_true]
+  rw [made,madeAt,List.any_eq_true]
   constructor
-  · rintro ⟨q,_,h⟩
-    split at h
-    · exact ⟨_,Bool.and_eq_true_iff.mp h⟩
-    · contradiction
+  · rintro ⟨k,_,h⟩
+    exact ⟨k,Bool.and_eq_true_iff.mp h⟩
   · rintro ⟨k,h,hit⟩
     have mem : p ++ [.key k] ∈ pathsOf x := by
       rw [← Object.isSome_read] at h
       simp [namesAt,Schema.keysAt] at h
       exact h
-    exact ⟨_,mem,by simp [h,hit]⟩
+    refine ⟨k,?_,Bool.and_eq_true_iff.mpr ⟨h,hit⟩⟩
+    rw [keyNames,List.mem_eraseDups]
+    exact List.mem_filterMap.mpr ⟨_,mem,by simp⟩
 
 -- Preserve the child inputs whenever the parent retained its raw value.
 -- Only a replacement by a default starts without raw children.

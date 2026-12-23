@@ -100,6 +100,7 @@ def supply (a : Model) (t : State) (p : Addr) (e : Edit Nat) (src : Nat → Opti
     (x : Layout Site) (v : Raw Nat) : Raw Nat × Extras :=
   let y := t.1.1.shape
   let depth := max (depthOf x) (depthOf y)
+  let keys := Supply.keyNames x
   let fresh := Supply.assemble x (a.rule x) (a.fallback x) depth
   let items := (positions (read? v p).join).items
   let before := Supply.reserved y a
@@ -138,13 +139,19 @@ def supply (a : Model) (t : State) (p : Addr) (e : Edit Nat) (src : Nat → Opti
       let was := p ++ [.index ((src j).getD j)]
       let rebase := fun r => q ++ r
       NestedOriginal.assemble (atRow y was) (atRow x q)
-        (a.rule x ∘ rebase) (a.fallback x ∘ rebase) depth [] incoming incoming
+        (a.rule x ∘ rebase) (a.fallback x ∘ rebase) keys depth [] incoming incoming
   let data := write v p (some (.array (Wave.Algebra.Array.ofItems assembled)))
   let stripped := assembled.zipIdx.map fun (raw,j) =>
     if !field j then none
     else if restart j then Partition.strip after (p ++ [.index j]) raw
     else raw
-  let root := write v p (some (.array (Wave.Algebra.Array.ofItems stripped)))
+  -- The edited rows already used their own origins. Apply the same entry
+  -- rule to the rest of the form without visiting those rows a second time.
+  let outside := fun z => { namesAt z with
+    slot := fun q i => q ≠ p && (namesAt z).slot q i }
+  let others := NestedOriginal.assemble (outside y) (outside x)
+    (a.rule x) (a.fallback x) keys depth [] t.1.1.root v
+  let root := write others p (some (.array (Wave.Algebra.Array.ofItems stripped)))
   let moved := shift p (fun j => if restart j then none else src j) t.2 (Partition.extra after data)
   (root,{ moved with slot := fun q j =>
     if q = p && field j then none else moved.slot q j })

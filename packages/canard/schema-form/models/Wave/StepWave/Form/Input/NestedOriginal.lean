@@ -1,3 +1,4 @@
+import Wave.StepWave.Form.Input.Supply
 import Wave.StepWave.Form.Input.ObjectRoute
 
 namespace Wave.StepWave.Form.NestedOriginal
@@ -26,13 +27,26 @@ def rowsAt (p : Addr) (old : Raw N) (a : Rows N)
     else a.read i)
     ⟨List.finRange a.length,fun i h => (h (List.mem_finRange i)).elim⟩)
 
+def objectAt (p : Addr) (raw o : Extras N)
+    (descend : String → Raw N → Raw N → Raw N) : Extras N :=
+  ObjectEdit.layer (before p) (now p)
+    (fun k => rule (p ++ [.key k])) (fun k => fallback (p ++ [.key k])) raw o
+    (fun k => descend k (raw.read k))
+
+variable (keys : List String)
+
 def assemble : Nat → Addr → Raw N → Raw N → Raw N
   | 0, _, _, v => v
   | n+1, p, old, some (.object o) =>
-    let raw := Value.fields old
-    some (.object (ObjectEdit.layer (before p) (now p)
-      (fun k => rule (p ++ [.key k])) (fun k => fallback (p ++ [.key k])) raw o
-      (fun k => assemble n (p ++ [.key k]) (raw.read k))))
+    some (.object (objectAt before now rule fallback p (Value.fields old) o
+      (fun k => assemble n (p ++ [.key k]))))
+  | n+1, p, _, none =>
+    -- An absent proposal has no remaining child originals. Only children
+    -- entering the new layout can supply values through this empty layer.
+    let o := objectAt before now rule fallback p Object.empty Object.empty
+      (fun k => assemble n (p ++ [.key k]))
+    if (rule p).allows .object && Supply.madeAt keys (now p) o then some (.object o)
+    else none
   | n+1, p, old, some (.array a) =>
     some (.array (rowsAt before now rule fallback p old a
       (fun i => assemble n (p ++ [.index i]))))
@@ -45,12 +59,12 @@ theorem slot (a : Rows N) (i : Fin a.length) :
     let prior := (read? old [.index i.val]).join
     let selected := Lifecycle.update (rule q) (before.slot p i.val) (now.slot p i.val)
       (fallback q) prior (a.read i)
-    (read? (assemble before now rule fallback (n+1) p old (some (.array a))) [.index i.val]).join =
+    (read? (assemble before now rule fallback keys (n+1) p old (some (.array a))) [.index i.val]).join =
       if before.slot p i.val || now.slot p i.val then
-        assemble before now rule fallback n q prior selected
+        assemble before now rule fallback keys n q prior selected
       else a.read i := by
   let b := rowsAt before now rule fallback p old a
-    (fun j => assemble before now rule fallback n (p ++ [.index j]))
+    (fun j => assemble before now rule fallback keys n (p ++ [.index j]))
   have lt : i.val < b.length := i.isLt
   intro q prior selected
   change (read? (some (.array b)) _).join = _
@@ -67,35 +81,109 @@ theorem key :
     let q := p ++ [.key k]
     let selected := Lifecycle.update (rule q) ((before p).has k) ((now p).has k)
       (fallback q) (raw.read k) (o.read k)
-    (Value.fields (assemble before now rule fallback (n+1) p old (some (.object o)))).read k =
+    (Value.fields (assemble before now rule fallback keys (n+1) p old (some (.object o)))).read k =
       if (before p).has k || (now p).has k then
-        assemble before now rule fallback n q (raw.read k) selected
+        assemble before now rule fallback keys n q (raw.read k) selected
       else raw.read k := by
   intro raw q selected
   rw [assemble]
   exact ObjectEdit.read_layer _ _ _ _ _ _ _ k
 
 theorem frozen (off : (before p).has k = false) (still : (now p).has k = false) :
-    (Value.fields (assemble before now rule fallback (n+1) p old (some (.object o)))).read k =
+    (Value.fields (assemble before now rule fallback keys (n+1) p old (some (.object o)))).read k =
       (Value.fields old).read k := by
   simp [key,off,still]
 
 theorem flat :
-    (Value.fields (assemble before now rule fallback 1 p old (some (.object o)))) =
+    (Value.fields (assemble before now rule fallback keys 1 p old (some (.object o)))) =
       ObjectEdit.originals (before p) (now p)
         (fun k => rule (p ++ [.key k])) (fun k => fallback (p ++ [.key k]))
         (Value.fields old) o := rfl
 
+-- A missing object has the same active child readings as a fresh empty
+-- object under the same transition. The parent itself can remain absent.
+theorem missing_key (x : Layout D) (obj : (rule p).allows .object = true)
+    (on : (namesAt x p).has k = true) :
+    let q := p ++ [.key k]
+    let entry := Lifecycle.update (rule q) ((before p).has k) true (fallback q) none none
+    (Value.fields (assemble before (namesAt x) rule fallback (Supply.keyNames x)
+      (n+1) p old none)).read k =
+      assemble before (namesAt x) rule fallback (Supply.keyNames x) n q none entry := by
+  intro q entry
+  let next := fun j => assemble before (namesAt x) rule fallback (Supply.keyNames x) n
+    (p ++ [.key j])
+  let data := objectAt before (namesAt x) rule fallback p Object.empty Object.empty next
+  have get : data.read k = next k none entry := by
+    unfold data objectAt
+    rw [ObjectEdit.read_layer]
+    simp only [on,Bool.or_true,ite_true,Object.read_empty]
+    rfl
+  change (Value.fields (if (rule p).allows .object && Supply.made x p data
+    then some (.object data) else none)).read k = next k none entry
+  rw [← get,obj,Bool.true_and]
+  split
+  · rfl
+  · rename_i miss
+    have absent : data.read k = none := by
+      cases h : data.read k with
+      | none => rfl
+      | some v => exact (miss ((Supply.materialized x p data).mpr ⟨k,on,by rw [h]; rfl⟩)).elim
+    rw [absent]
+    rfl
+
+-- The presence test quantifies over current children only. The proposal
+-- can be absent even when the old value contained an entire subtree.
+theorem missing (x : Layout D) (obj : (rule p).allows .object = true) :
+    (assemble before (namesAt x) rule fallback (Supply.keyNames x)
+      (n+1) p old none).isSome = true ↔
+      ∃ j, (namesAt x p).has j = true ∧
+        let q := p ++ [.key j]
+        let entry := Lifecycle.update (rule q) ((before p).has j) true (fallback q) none none
+        (assemble before (namesAt x) rule fallback (Supply.keyNames x) n q none entry).isSome = true := by
+  let next := fun j => assemble before (namesAt x) rule fallback (Supply.keyNames x) n
+    (p ++ [.key j])
+  let data := objectAt before (namesAt x) rule fallback p Object.empty Object.empty next
+  change (if (rule p).allows .object && Supply.made x p data
+    then some (Value.object data) else none).isSome = true ↔ _
+  rw [obj,Bool.true_and,show (if Supply.made x p data then some (Value.object data)
+    else none).isSome = Supply.made x p data by cases Supply.made x p data <;> rfl,
+    Supply.materialized]
+  apply exists_congr
+  intro j
+  apply and_congr_right
+  intro on
+  unfold data objectAt
+  rw [ObjectEdit.read_layer]
+  simp only [on,Bool.or_true,ite_true,Object.read_empty]
+  rfl
+
+#print axioms missing
+#print axioms missing_key
+
+theorem no_keys (empty : ∀ j, (now p).has j = false) :
+    assemble before now rule fallback keys n p old none = none := by
+  cases n with
+  | zero => rfl
+  | succ n =>
+    have no (o : Extras N) : Supply.madeAt keys (now p) o = false := by
+      simp [Supply.madeAt,List.any_eq_false,empty]
+    simp only [assemble,no,Bool.and_false,Bool.false_eq_true,ite_false]
+
+#print axioms no_keys
+
 theorem cut (v : Raw N) (extra : Nat)
     (off : ∀ q : Addr, q.length = n → ∀ j,
       allowed before (p ++ q) j = false ∧ allowed now (p ++ q) j = false) :
-    assemble before now rule fallback (n+1+extra) p old v =
-      assemble before now rule fallback (n+1) p old v := by
+    assemble before now rule fallback keys (n+1+extra) p old v =
+      assemble before now rule fallback keys (n+1) p old v := by
   induction n generalizing p old v with
   | zero =>
     rw [Nat.succ_add]
     cases v with
-    | none => rfl
+    | none =>
+      have empty (j : String) : (now p).has j = false := by
+        simpa [allowed] using (off [] rfl (.key j)).2
+      rw [no_keys _ _ _ _ _ _ _ _ empty,no_keys _ _ _ _ _ _ _ _ empty]
     | some v =>
       cases v <;> try rfl
       case object o =>
@@ -105,8 +193,8 @@ theorem cut (v : Raw N) (extra : Nat)
         intro j
         have away : (before p).has j = false ∧ (now p).has j = false := by
           simpa [allowed] using off [] rfl (.key j)
-        exact (frozen before now rule fallback p old o j _ away.1 away.2).trans
-          (frozen before now rule fallback p old o j _ away.1 away.2).symm
+        exact (frozen before now rule fallback keys p old o j _ away.1 away.2).trans
+          (frozen before now rule fallback keys p old o j _ away.1 away.2).symm
       case array a =>
         apply congrArg some
         apply congrArg Value.array
@@ -118,14 +206,14 @@ theorem cut (v : Raw N) (extra : Nat)
         simp [away]
   | succ n ih =>
     have same (j : Step) (r s : Raw N) :
-        assemble before now rule fallback (n+1+extra) (p ++ [j]) r s =
-          assemble before now rule fallback (n+1) (p ++ [j]) r s := by
+        assemble before now rule fallback keys (n+1+extra) (p ++ [j]) r s =
+          assemble before now rule fallback keys (n+1) (p ++ [j]) r s := by
       apply ih
       intro q len i
       simpa using off (j :: q) (by simp [len]) i
     rw [Nat.succ_add]
     cases v with
-    | none => rfl
+    | none => simp only [assemble,fun j => funext fun r => funext (same j r)]
     | some v =>
       cases v <;> try rfl
       all_goals simp only [assemble,fun j => funext fun r => funext (same j r)]
@@ -166,8 +254,8 @@ theorem depth (x : Layout D) (q : Addr) (high : depthOf x ≤ q.length+1) (j : S
 
 theorem sufficient (x y : Layout D) (v : Raw N) (extra : Nat)
     (large : max (depthOf x) (depthOf y) ≤ n+1) :
-    assemble (namesAt x) (namesAt y) rule fallback (n+1+extra) [] old v =
-      assemble (namesAt x) (namesAt y) rule fallback (n+1) [] old v := by
+    assemble (namesAt x) (namesAt y) rule fallback (Supply.keyNames y) (n+1+extra) [] old v =
+      assemble (namesAt x) (namesAt y) rule fallback (Supply.keyNames y) (n+1) [] old v := by
   apply cut
   intro q len j
   exact ⟨outside x q (by omega) j,outside y q (by omega) j⟩

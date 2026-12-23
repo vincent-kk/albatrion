@@ -71,7 +71,7 @@ variable (a : Program N D I J C) (t : Full N (Layout D) I J C)
 def supply (x : Layout D) (v : Raw N) : Raw N × Data N :=
   let y := t.1.1.shape
   let r := NestedOriginal.assemble (namesAt y) (namesAt x) (a.rule x) (a.fallback x)
-    (max (depthOf y) (depthOf x)) [] t.1.1.root v
+    (Supply.keyNames x) (max (depthOf y) (depthOf x)) [] t.1.1.root v
   (r,owners c (namesAt y) (namesAt x) t.2 r)
 
 def submit :=

@@ -10,7 +10,7 @@ open Wave.StepWave.Activity.Extras.Nested (Names Data route)
 
 variable {N : Type} (a : Rows N) (op : Method N) (j : Nat)
     (priorNames : Nat → Names) (now : Names) (rule : Addr → Interpretation N)
-    (fallback : Addr → Raw N) (old : Nat → Data N)
+    (fallback : Addr → Raw N) (keys : List String) (old : Nat → Data N)
 
 -- The destination layout has already been selected. Use the origin
 -- only for the old names, row and history. Relative paths start at the row.
@@ -18,15 +18,15 @@ def moved (n : Nat) : Raw N :=
   let raw := (rows a op).items[j]?.join
   match prior a.length op j with
   | none => raw
-  | some i => NestedOriginal.assemble (priorNames i) now rule fallback n [] raw raw
+  | some i => NestedOriginal.assemble (priorNames i) now rule fallback keys n [] raw raw
 
 variable (i : Nat) (live : j < (rows a op).length)
     (source : prior a.length op j = some i)
 
 include live source in
 theorem survivor (n : Nat) :
-    moved a op j priorNames now rule fallback n =
-      NestedOriginal.assemble (priorNames i) now rule fallback n [] a.items[i]?.join a.items[i]?.join := by
+    moved a op j priorNames now rule fallback keys n =
+      NestedOriginal.assemble (priorNames i) now rule fallback keys n [] a.items[i]?.join a.items[i]?.join := by
   simp [moved,source,(origin a op j live i source).2]
 
 include live source in
@@ -39,14 +39,14 @@ theorem child (ks : List String) (n : Nat) (o : Extras N) (k : String)
     let on := (now p).has k
     let raw := lookup a i q
     let selected := Lifecycle.update (rule q) was on (fallback q) raw raw
-    let result := moved a op j priorNames now rule fallback (n+1+p.length)
+    let result := moved a op j priorNames now rule fallback keys (n+1+p.length)
     (read? result q).join =
-      if was || on then NestedOriginal.assemble (priorNames i) now rule fallback n q raw selected
+      if was || on then NestedOriginal.assemble (priorNames i) now rule fallback keys n q raw selected
       else raw := by
   intro p q was on raw selected result
   unfold result
-  rw [survivor _ _ _ _ _ _ _ _ live source]
-  have h := NestedPath.at_key (priorNames i) now rule fallback ks a.items[i]?.join
+  rw [survivor _ _ _ _ _ _ _ _ _ live source]
+  have h := NestedPath.at_key (priorNames i) now rule fallback keys ks a.items[i]?.join
     a.items[i]?.join n o path obj k
   have eq : lookup a i q = o.read k := by
     unfold lookup q
