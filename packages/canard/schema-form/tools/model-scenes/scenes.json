@@ -1283,5 +1283,59 @@
         {"input":"overwrite 5","wave":0,"values":["undefined","undefined","undefined"],"derived":"-","inject":"-","settled":true}
       ]
     }
+  },
+  {
+    "name": "late-default-absent-object",
+    "schema": {"type":"object","properties":{"on":{"type":"number"},"o":{"type":"object","properties":{"y":{"type":"number","default":5,"controls":{"active":"/on === 1"}}}}}},
+    "initial": {"on":0},
+    "steps": [{"set":["on",1]},{"delete":["o"]},{"set":["on",0]},{"merge":{"on":1}}],
+    "watch": ["/on","/o","/o/y"],
+    "expected": {
+      "own": [["0","undefined","off"],["1","object","5"],["1","undefined","undefined"],["0","undefined","off"],["1","object","5"]],
+      "public": [["0","undefined","off"],["1","object","5"],["1","undefined","undefined"],["0","undefined","off"],["1","object","5"]],
+      "waves": [
+        {"input":"boot","wave":0,"values":["0","undefined","off"],"derived":"-","inject":"-","settled":true},
+        {"input":"set 1","wave":0,"values":["1","object","5"],"derived":"-","inject":"-","settled":true},
+        {"input":"delete 2","wave":0,"values":["1","undefined","undefined"],"derived":"-","inject":"-","settled":true},
+        {"input":"set 3","wave":0,"values":["0","undefined","off"],"derived":"-","inject":"-","settled":true},
+        {"input":"merge 4","wave":0,"values":["1","object","5"],"derived":"-","inject":"-","settled":true}
+      ]
+    }
+  },
+  {
+    "name": "late-default-cleared-row",
+    "schema": {"type":"object","properties":{"on":{"type":"number"},"rows":{"type":"array","items":{"type":"object","properties":{"y":{"type":"number","default":5,"controls":{"active":"/on === 1"}}}}}}},
+    "initial": {"on":0,"rows":[{}]},
+    "steps": [{"delete":[["rows",0]]},{"set":["on",1]},{"remove":["rows",0]},{"set":["on",0]},{"set":["on",1]}],
+    "watch": ["/on","/rows","/rows/0","/rows/0/y"],
+    "expected": {
+      "own": [["0","length=1","object","off"],["0","length=1","undefined","off"],["1","length=1","object","5"],["1","length=0","off","off"],["0","length=0","off","off"],["1","length=0","off","off"]],
+      "public": [["0","length=1","object","off"],["0","length=1","undefined","off"],["1","length=1","object","5"],["1","undefined","off","off"],["0","undefined","off","off"],["1","undefined","off","off"]],
+      "waves": [
+        {"input":"boot","wave":0,"values":["0","length=1","object","off"],"derived":"-","inject":"-","settled":true},
+        {"input":"delete 1","wave":0,"values":["0","length=1","undefined","off"],"derived":"-","inject":"-","settled":true},
+        {"input":"set 2","wave":0,"values":["1","length=1","object","5"],"derived":"-","inject":"-","settled":true},
+        {"input":"remove 3","wave":0,"values":["1","length=0","off","off"],"derived":"-","inject":"-","settled":true},
+        {"input":"set 4","wave":0,"values":["0","length=0","off","off"],"derived":"-","inject":"-","settled":true},
+        {"input":"set 5","wave":0,"values":["1","length=0","off","off"],"derived":"-","inject":"-","settled":true}
+      ]
+    }
+  },
+  {
+    "name": "tuple-default-keeps-length",
+    "schema": {"type":"object","properties":{"pos":{"type":"array","prefixItems":[{"type":"string","default":"D"},{"type":"number"}]}}},
+    "initial": {"pos":[]},
+    "steps": [{"push":["pos"]},{"set":["pos",[null,3]]},{"set":["pos",[]]}],
+    "watch": ["/pos","/pos/0","/pos/1"],
+    "expected": {
+      "own": [["length=0","off","off"],["length=1","\"D\"","off"],["length=2","\"D\"","3"],["length=0","off","off"]],
+      "public": [["undefined","off","off"],["length=1","\"D\"","off"],["length=2","\"D\"","3"],["undefined","off","off"]],
+      "waves": [
+        {"input":"boot","wave":0,"values":["length=0","off","off"],"derived":"-","inject":"-","settled":true},
+        {"input":"push 1","wave":0,"values":["length=1","\"D\"","off"],"derived":"-","inject":"-","settled":true},
+        {"input":"set 2","wave":0,"values":["length=2","\"D\"","3"],"derived":"-","inject":"-","settled":true},
+        {"input":"set 3","wave":0,"values":["length=0","off","off"],"derived":"-","inject":"-","settled":true}
+      ]
+    }
   }
 ]

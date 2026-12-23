@@ -393,3 +393,15 @@ def scene (name : String) (host : Host) (limit : Nat) (doc script : Data) : IO U
 #eval scene "absent-containers" H 8
   (contract_json% r##"{"type":"object","properties":{"o":{"type":"object","properties":{"x":{"type":"string"}}},"rows":{"type":"array","items":{"type":"string"}}}}"##)
   (contract_json% r##"{"initial":{},"steps":[{"set":[["o","x"],"a"]},{"delete":[["o","x"]]},{"set":["rows",[]]},{"merge":{"o":{}}},{"overwrite":{}}],"watch":[["o"],["o","x"],["rows"]]}"##)
+
+#eval scene "late-default-absent-object" H 8
+  (contract_json% r##"{"type":"object","properties":{"on":{"type":"number"},"o":{"type":"object","properties":{"y":{"type":"number","default":5,"controls":{"active":"/on === 1"}}}}}}"##)
+  (contract_json% r##"{"initial":{"on":0},"steps":[{"set":["on",1]},{"delete":["o"]},{"set":["on",0]},{"merge":{"on":1}}],"watch":[["on"],["o"],["o","y"]]}"##)
+
+#eval scene "late-default-cleared-row" H 8
+  (contract_json% r##"{"type":"object","properties":{"on":{"type":"number"},"rows":{"type":"array","items":{"type":"object","properties":{"y":{"type":"number","default":5,"controls":{"active":"/on === 1"}}}}}}}"##)
+  (contract_json% r##"{"initial":{"on":0,"rows":[{}]},"steps":[{"delete":[["rows",0]]},{"set":["on",1]},{"remove":["rows",0]},{"set":["on",0]},{"set":["on",1]}],"watch":[["on"],["rows"],["rows",0],["rows",0,"y"]]}"##)
+
+#eval scene "tuple-default-keeps-length" H 8
+  (contract_json% r##"{"type":"object","properties":{"pos":{"type":"array","prefixItems":[{"type":"string","default":"D"},{"type":"number"}]}}}"##)
+  (contract_json% r##"{"initial":{"pos":[]},"steps":[{"push":["pos"]},{"set":["pos",[null,3]]},{"set":["pos",[]]}],"watch":[["pos"],["pos",0],["pos",1]]}"##)

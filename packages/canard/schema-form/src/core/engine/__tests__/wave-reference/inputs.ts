@@ -166,16 +166,23 @@ function assembleOriginals(
       replaceRows,
     );
   };
-  if (isObject(proposed)) {
-    const raw = fieldsOf(old);
-    const names = [...before.keys(path), ...now.keys(path)];
-    return overlay(
+  const decideFields = (raw: Fields, given: Fields): Fields =>
+    overlay(
       raw,
-      names.map((name) => [
+      [...before.keys(path), ...now.keys(path)].map((name) => [
         name,
-        decide(name, readKey(raw, name), readKey(proposed, name)),
+        decide(name, readKey(raw, name), readKey(given, name)),
       ]),
     );
+  if (isObject(proposed)) return decideFields(fieldsOf(old), proposed);
+  if (proposed === undefined) {
+    // Only a child that enters can supply an absent object, and then the object exists.
+    if (!rules.rule(path).allows('object')) return undefined;
+    const made = decideFields(NO_FIELDS, NO_FIELDS);
+    const isMade = now
+      .keys(path)
+      .some((name) => readKey(made, name) !== undefined);
+    return isMade ? made : undefined;
   }
   if (!isArray(proposed)) return proposed;
   const replaced = replaceRows(path, proposed);
@@ -282,7 +289,8 @@ export function editObject(
     state,
     preview,
     proposed,
-    (layout) => supplyEdit(program, state, layout, preview, proposed, isReplaced),
+    (layout) =>
+      supplyEdit(program, state, layout, preview, proposed, isReplaced),
     restartRows(isReplaced),
   );
 }
@@ -309,8 +317,7 @@ export function editField(
       ? readAt(supplied, owner.slice(path.length))
       : undefined;
   const proposed = writeAt(state.root, path, supplied);
-  const isReplaced = (target: Address) =>
-    isSuppliedRow(path, supplied, target);
+  const isReplaced = (target: Address) => isSuppliedRow(path, supplied, target);
   const preview = previewRows(program, state, proposed, isReplaced, {
     keys: (owner) =>
       startsWith(owner, path)
@@ -324,7 +331,8 @@ export function editField(
     state,
     preview,
     proposed,
-    (layout) => supplyEdit(program, state, layout, preview, proposed, isReplaced),
+    (layout) =>
+      supplyEdit(program, state, layout, preview, proposed, isReplaced),
     restartRows(isReplaced),
   );
 }
@@ -541,7 +549,16 @@ export function editArray(
       );
     });
     const entering = extrasOf(after, writeAt(proposed, path, assembled));
-    const root = modify(proposed, path, () =>
+    // The edited rows used their own origins; every other field enters or stays as in an object edit.
+    const others = assembleOriginals(
+      outsideRows(oldNames, path),
+      outsideRows(liveNames(layout), path),
+      rulesOf(program, layout),
+      [],
+      state.root,
+      proposed,
+    );
+    const root = modify(others, path, () =>
       assembled.map((raw, index) => {
         if (!isField(index)) return undefined;
         return isRestarted(index)
@@ -577,6 +594,13 @@ export function editArray(
     targetOf,
   });
 }
+/** Leave out the rows of one array. */
+const outsideRows = (names: Names, array: Address): Names => ({
+  keys: names.keys,
+  has: (path, step) =>
+    !(typeof step === 'number' && keyOf(path) === keyOf(array)) &&
+    names.has(path, step),
+});
 /** Read names relative to a base address. */
 const rebaseNames = (names: Names, base: Address): Names => ({
   keys: (path) => names.keys([...base, ...path]),
