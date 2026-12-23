@@ -39,7 +39,6 @@ export function allocateState(
     rank,
     selectionAt: new Array(graph.count),
     placeChild: graph.placeChild!.slice(),
-    readView: graph.readView!.slice(),
     installValue: graph.installValue!.slice(),
     readAccepted: graph.readAccepted!.slice(),
     acceptAt: graph.accept.slice(),

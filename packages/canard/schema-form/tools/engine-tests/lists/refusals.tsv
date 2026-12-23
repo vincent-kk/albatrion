@@ -20,8 +20,6 @@ loop	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBin
 noType	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	none
 nullableArray	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	03
 nullableObject	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	03
-options.omitEmpty	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	03
-options.omitTrailingEmpty	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	03
 options.propertyOrder	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	03
 options.terminal	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	01 or 03
 overlay	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	03

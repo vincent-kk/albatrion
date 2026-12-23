@@ -93,15 +93,14 @@ function judge(answer: ModelAnswer): string {
 /** Forms the engine refuses, by the name of the refusal. */
 const REFUSED = {
   array: 1,
-  'controls.inject': 268,
-  gate: 450,
+  'controls.inject': 270,
+  gate: 462,
   nullableObject: 1,
-  'options.omitEmpty': 89,
-  'options.omitTrailingEmpty': 10,
-  overlay: 53,
-  ref: 26,
-  tuple: 4,
-  union: 46,
+  overlay: 49,
+  'position-gated-chain': 1,
+  ref: 28,
+  tuple: 5,
+  union: 59,
 };
 
 /**

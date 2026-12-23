@@ -11,9 +11,11 @@ import { orderReferenceSettings } from '../../../../../../foundations/utils/sele
  * @returns The resulting controls, default and required names.
  */
 export function readSelectedRules(selected: readonly SelectionContribution[], facets: ReadonlySet<ContributionInput>):
-  Pick<SelectedFacts, 'flagCells' | 'derived' | 'default' | 'requiredNames'> {
+  Pick<SelectedFacts, 'flagCells' | 'derived' | 'default' | 'omitEmpty' | 'omitTrailingEmpty' | 'requiredNames'> {
   let derived: SelectedFacts['derived'];
   let fallback: unknown;
+  let omitEmpty: boolean | undefined;
+  let omitTrailingEmpty: boolean | undefined;
   const required = new Set<string>();
   const flagCells: number[] = [];
   for (const { input, flags } of selected) {
@@ -26,9 +28,11 @@ export function readSelectedRules(selected: readonly SelectionContribution[], fa
     if (!facets.has(input)) continue;
     if (CONTROL_KEY.derived in input) derived = bound;
     if (input.default) fallback = input.default.value;
+    if ('omitEmpty' in input) omitEmpty = input.omitEmpty;
+    if ('omitTrailingEmpty' in input) omitTrailingEmpty = input.omitTrailingEmpty;
   }
   return {
-    flagCells: Object.freeze(flagCells), derived, default: fallback,
+    flagCells: Object.freeze(flagCells), derived, default: fallback, omitEmpty, omitTrailingEmpty,
     requiredNames: Object.freeze([...required]),
   };
 }

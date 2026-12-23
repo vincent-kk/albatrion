@@ -19,7 +19,6 @@ const REGION_COLUMNS = [
   'rank',
   'selectionAt',
   'placeChild',
-  'readView',
   'installValue',
   'readAccepted',
   'acceptAt',
@@ -51,7 +50,6 @@ it('gives a shell its own coordinate back when the operation that expanded it is
     formula: [() => 0],
     selections: new Map([[0, {} as SelectionPlan]]),
     placeChild: [() => 0],
-    readView: [() => 0],
     installValue: [() => {}],
     readAccepted: [() => 0],
   } as unknown as Graph;

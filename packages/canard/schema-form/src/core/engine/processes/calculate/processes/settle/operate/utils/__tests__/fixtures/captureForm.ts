@@ -26,7 +26,6 @@ const COMPILED: readonly Column[] = [
   'template',
   'selectionAt',
   'placeChild',
-  'readView',
   'installValue',
   'readAccepted',
   'formulaAt',

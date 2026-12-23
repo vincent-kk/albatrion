@@ -16,6 +16,7 @@ import { bindConjunctionGate } from './bindConjunctionGate';
 import { bindContributions } from './bindContributions';
 import { bindSelectionRules } from './bindSelectionRules';
 import { readLoadingFacts } from './readLoadingFacts';
+import { readLoadingOutput } from './readLoadingOutput';
 import { readSelectedFacts } from './readSelectedFacts';
 
 /**
@@ -54,7 +55,10 @@ export function bindSelectionPlan(
   const isFixed = ({ guards }: SelectionContribution) => guards.length === 0;
   const fixed = contributions.filter(isFixed);
   const initial = resolveWhere(isFixed);
-  const loading = readLoadingFacts(contributions, resolveWhere);
+  const loading = Object.freeze({
+    ...readLoadingFacts(contributions, resolveWhere),
+    ...readLoadingOutput(contributions),
+  });
   const conditional = fixed.length !== contributions.length;
   const occurrence = conditional
     ? addOccurrence(

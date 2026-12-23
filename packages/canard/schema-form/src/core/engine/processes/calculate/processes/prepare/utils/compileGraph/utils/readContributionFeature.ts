@@ -36,7 +36,7 @@ export function readContributionFeature(contribution: ContributionInput, directG
   if (innerContribution.forbidding) return 'forbidding';
   if (innerContribution.strategy === NODE_STRATEGY_TERMINAL) return REFUSAL_OPTIONS_TERMINAL;
   if (innerContribution.inject && !fixedInjections) return REFUSAL_CONTROLS_INJECT;
-  return readContributionOptions(innerContribution, fixedInjections);
+  return readContributionOptions(innerContribution);
 }
 
 /** The first selection vocabulary not carried by a fixed declaration. */

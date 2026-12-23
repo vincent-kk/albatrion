@@ -158,4 +158,31 @@ export const NAMED_FORMS = [
     initial: { c: { kind: 5, p: 3 } },
     steps: [tag('?'), tag(false), tag('a'), tag(null), tag('b')],
   },
+  // The engine still refuses these two; they judge it as soon as it serves them.
+  // An option that a fragment turns on or off changes what a handler, and what a condition at a position, reads.
+  {
+    name: 'handler-reads-conditional-omit-empty',
+    schema: {
+      type: 'object',
+      properties: { on: number, s: { type: 'string' }, z: number },
+      allOf: [{ controls: { active: './on === 1' }, properties: { s: { options: { omitEmpty: false } } } }],
+    },
+    inject: { '#/properties/s': [{ when: '', write: { '../z': 5 } }] },
+    initial: { on: 0, s: '', z: 3 },
+    steps: [{ set: ['on', 1] }, { set: ['on', 0] }],
+  },
+  {
+    name: 'position-read-of-conditional-trim',
+    schema: {
+      type: 'object',
+      properties: {
+        on: number,
+        l: { type: 'array', items: { type: 'string' } },
+        z: { ...number, default: 1, controls: { active: "../l/1 === ''" } },
+      },
+      allOf: [{ controls: { active: './on === 1' }, properties: { l: { options: { omitTrailingEmpty: true } } } }],
+    },
+    initial: { on: 0, l: ['a', ''] },
+    steps: [{ set: ['on', 1] }, { set: ['on', 0] }],
+  },
 ];

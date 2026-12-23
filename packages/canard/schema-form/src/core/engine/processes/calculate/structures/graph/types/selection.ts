@@ -93,6 +93,10 @@ export interface SelectedFacts extends SchemaSite {
   readonly derived?: BoundControl;
   /** Selected default, if any. */
   readonly default: unknown;
+  /** The last `omitEmpty` setting the selected facets state; without one the position in the data decides. */
+  readonly omitEmpty: boolean | undefined;
+  /** The last `omitTrailingEmpty` setting the selected facets state. */
+  readonly omitTrailingEmpty: boolean | undefined;
   /** Required names supplied by the selected facets. */
   readonly requiredNames: readonly string[];
 }

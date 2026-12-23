@@ -15,6 +15,7 @@ import { fileURLToPath } from 'node:url';
 import { createForm } from './forms.mjs';
 import { createKindForm } from './kind-forms.mjs';
 import { NAMED_FORMS } from './named-forms.mjs';
+import { createOutputForm } from './output-forms.mjs';
 import { createRowForm } from './row-forms.mjs';
 import { createTagForm } from './tag-forms.mjs';
 
@@ -24,6 +25,7 @@ const FAMILIES = {
   tags: { create: createTagForm, recorded: 200 },
   kinds: { create: createKindForm, recorded: 200 },
   rows: { create: createRowForm, recorded: 200 },
+  outputs: { create: createOutputForm, recorded: 200 },
 };
 
 const STRUCTURE_LIMIT = 60;

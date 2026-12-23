@@ -12,4 +12,9 @@ export interface PositionAddress<T> {
   readonly steps: readonly (readonly string[])[];
   /** The template each position selects (a prefix template inside a tuple's prefix, else the item template). */
   readonly templates: readonly T[];
+  /**
+   * Present when the target is an item of an array that can trim its output: the cell then reads its position in that
+   * output, which a later item can take away or give back.
+   */
+  readonly trims?: true;
 }

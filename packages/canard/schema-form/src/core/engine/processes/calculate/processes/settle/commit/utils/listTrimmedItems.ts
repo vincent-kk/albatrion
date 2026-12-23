@@ -1,5 +1,7 @@
 import { ARRAY } from '../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../structures/state/types/state';
+import { projectOutput } from '../../../../structures/state/utils/readings/projectOutput';
+import { trimsOutput } from '../../../../structures/state/utils/readings/trimsOutput';
 
 /**
  * List the items whose output appears or disappears because an array trims another number of empty positions at its end.
@@ -13,11 +15,10 @@ export function listTrimmedItems(
   id: number,
   notify: number[],
 ): void {
-  const trim = state.template[id].trimmedOutputs?.get(state.local[id]);
-  if (!trim || state.kind[id] !== ARRAY) return;
+  if (state.kind[id] !== ARRAY || !trimsOutput(state, id)) return;
   const [before, after] = [state.published[id], state.solved[id]].map(
     (value) => {
-      const output = trim(value);
+      const output = projectOutput(state, id, value);
       return Array.isArray(output) ? output.length : 0;
     },
   );

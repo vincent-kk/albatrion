@@ -13,12 +13,6 @@ export const REFUSAL_RECURSIVE_REFERENCE = 'ref';
 /** Compilation refusal name indicating an expression or gate argument could not be resolved to a declared field. */
 export const REFUSAL_DEPENDENCY = 'dependency';
 
-/** Compilation refusal name indicating `options.omitTrailingEmpty` cannot be applied in the current compilation mode. */
-export const REFUSAL_OPTIONS_OMIT_TRAILING_EMPTY = 'options.omitTrailingEmpty';
-
-/** Compilation refusal name indicating `options.omitEmpty` cannot be applied in the current compilation mode. */
-export const REFUSAL_OPTIONS_OMIT_EMPTY = 'options.omitEmpty';
-
 /** Compilation refusal name indicating `options.terminal` is unsupported in the current compilation mode. */
 export const REFUSAL_OPTIONS_TERMINAL = 'options.terminal';
 

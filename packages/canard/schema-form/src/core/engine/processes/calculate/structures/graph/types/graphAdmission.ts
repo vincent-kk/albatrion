@@ -33,8 +33,8 @@ export interface GraphAdmission<T> {
   emptyStart?: number;
   /** The `omitEmpty` setting stated for a coordinate; one without an entry follows its position in the data. */
   omitEmpty?: Map<number, boolean>;
-  /** Array coordinates whose output trims a trailing run of empty positions. */
-  trimmedOutputs?: Map<number, (value: unknown) => unknown>;
+  /** Coordinates whose output, when it is an array, loses the empty positions at its end. */
+  omitTrailingEmpty?: Set<number>;
   /** A root that must observe changes of projected positions even without a locally touched handler. */
   hasMaskedInjections?: boolean;
   /** Coordinates with subscriptions at or below their declared layout. */

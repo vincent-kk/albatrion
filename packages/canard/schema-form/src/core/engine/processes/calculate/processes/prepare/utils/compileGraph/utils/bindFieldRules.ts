@@ -46,10 +46,7 @@ export function bindFieldRules(
   contextSlot: number,
 ): FieldFacts | string {
   const { graph } = unit;
-  const projection = unit.fixedInjections
-    ? bindProjectionOptions(graph, id, draft.facets)
-    : undefined;
-  if (projection) return projection;
+  bindProjectionOptions(graph, id, draft.facets);
   if (id === 0) graph.emptyStart = readEmptyStart(draft.facets);
   const derived = bindValueRules(unit, draft, id);
   if (typeof derived === 'string') return derived;

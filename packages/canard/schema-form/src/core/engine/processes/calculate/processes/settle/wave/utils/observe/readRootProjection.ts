@@ -1,6 +1,7 @@
 import { LEAF } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../structures/state/types/state';
 import { buildOutput } from '../../../../../structures/state/utils/readings/buildOutput';
+import { projectOutput } from '../../../../../structures/state/utils/readings/projectOutput';
 import { collectProjectionChildren } from './readRootProjection/collectProjectionChildren';
 import { markProjectionInterval } from './readRootProjection/markProjectionInterval';
 import { patchProjection } from './readRootProjection/patchProjection';
@@ -38,8 +39,7 @@ export function readRootProjection(state: State): unknown {
     return value;
   };
   const value = read(0);
-  const root =
-    state.template[0].trimmedOutputs?.get(state.local[0])?.(value) ?? value;
+  const root = projectOutput(state, 0, value);
   dirty.clear();
   return root;
 }

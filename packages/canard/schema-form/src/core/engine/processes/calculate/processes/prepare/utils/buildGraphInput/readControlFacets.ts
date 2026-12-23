@@ -12,6 +12,7 @@ import type { ContributionInput } from '../../../../structures/contract/types/gr
 import type { BuildScope } from '../../types/buildScope';
 import { readControl } from './readControlFacets/readControl';
 import { readInjectionContext } from './readControlFacets/readInjectionContext';
+import { readOutputOptions } from './readControlFacets/readOutputOptions';
 import { readExpressionReads } from './readExpressionReads';
 
 /** The model-read members a contribution's own schema supplies. */
@@ -60,8 +61,7 @@ export function readControlFacets(
       : SCHEMA_KEYWORD_DEFAULT in schema ? { default: { value: schema.default } } : {}),
     ...(typeof derived === 'object' ? { derived: { expression: derived } }
       : hasOwnProperty(controls, CONTROL_KEY.derived) ? { derived: undefined } : {}),
-    ...(typeof options.omitEmpty === 'boolean' && { omitEmpty: options.omitEmpty }),
-    ...(typeof options.omitTrailingEmpty === 'boolean' && { omitTrailingEmpty: options.omitTrailingEmpty }),
+    ...readOutputOptions(options),
     ...(Array.isArray(options.propertyOrder) && { propertyOrder: options.propertyOrder }),
     ...(Array.isArray(schema.required) && { required: schema.required }),
     ...(watch !== undefined && { watch: readExpressionReads(new Array<unknown>().concat(watch).map(String)) }),

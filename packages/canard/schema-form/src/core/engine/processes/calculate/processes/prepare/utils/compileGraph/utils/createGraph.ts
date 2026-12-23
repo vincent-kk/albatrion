@@ -24,8 +24,6 @@ export function createGraph(): Graph {
     copyObject: undefined,
     copyArrayAt: undefined,
     placeChild: undefined,
-    placeResolvedChild: undefined,
-    readView: undefined,
     installValue: undefined,
     readAccepted: undefined,
     markSource,

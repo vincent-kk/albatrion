@@ -3,6 +3,7 @@ import type { SelectedFacts } from '../../../../../../structures/graph/types/sel
 import type { State } from '../../../../../../structures/state/types/state';
 import { updateSelectedFlags } from './updateSelectedFlags';
 import { updateSelectedLeaf } from './updateSelectedLeaf';
+import { updateSelectedOutput } from './updateSelectedOutput';
 import { updateSelectedRequired } from './updateSelectedRequired';
 
 /**
@@ -28,6 +29,7 @@ export function applySelection(
     before.requiredNames,
     after.requiredNames,
   );
+  updateSelectedOutput(state, next, before, after);
   if (state.kind[next] === LEAF) updateSelectedLeaf(state, next, before, after);
   state.readingCandidates?.add(next);
 }

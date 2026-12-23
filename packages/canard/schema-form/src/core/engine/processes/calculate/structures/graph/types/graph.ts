@@ -68,14 +68,6 @@ export interface Graph extends GraphAdmission<Graph> {
     id: number,
     read?: (id: number) => unknown,
   ) => unknown)[];
-  /** Output placement of a layout after its selection has been resolved. */
-  placeResolvedChild?: Graph['placeChild'];
-  /** Path view selected by the projection declared at each coordinate. */
-  readView?: ((
-    state: FormReading,
-    id: number,
-    value: unknown,
-  ) => unknown)[];
   /** Source installation selected for each compiled storage layout. */
   installValue?: ((
     state: State,
@@ -84,7 +76,11 @@ export interface Graph extends GraphAdmission<Graph> {
     writer: Writer,
   ) => void)[];
   /** Acceptance reader for each compiled value field. */
-  readAccepted?: Graph['readView'];
+  readAccepted?: ((
+    state: FormReading,
+    id: number,
+    value: unknown,
+  ) => unknown)[];
   /** Declared default of each occurrence (undefined when none). */
   defaults: unknown[];
   /** A member's group default: [group active gate or -1, element] (null when no group declares one). */

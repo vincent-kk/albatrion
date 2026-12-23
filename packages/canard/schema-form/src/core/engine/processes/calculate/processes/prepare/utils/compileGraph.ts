@@ -7,8 +7,6 @@ import {
   REFUSAL_CONTROLS_INJECT,
   REFUSAL_NULLABLE_ARRAY,
   REFUSAL_NULLABLE_OBJECT,
-  REFUSAL_OPTIONS_OMIT_EMPTY,
-  REFUSAL_OPTIONS_OMIT_TRAILING_EMPTY,
   REFUSAL_OPTIONS_TERMINAL,
   REFUSAL_RECURSIVE_REFERENCE,
   REFUSAL_VIRTUAL_GROUP,
@@ -25,8 +23,6 @@ const INJECTION_FEATURES = new Set([
   SCHEMA_TYPE_ARRAY,
   NODE_TYPE_UNION,
   REFUSAL_VIRTUAL_GROUP,
-  REFUSAL_OPTIONS_OMIT_EMPTY,
-  REFUSAL_OPTIONS_OMIT_TRAILING_EMPTY,
 ]);
 
 /**
@@ -51,7 +47,7 @@ export function compileGraph(input: GraphInput): CompiledGraph | string {
   if (INJECTION_FEATURES.has(ordinary)) {
     const injections = compileRoot(input, false, true);
     if (typeof injections !== 'string') return injections;
-    if (injections === REFUSAL_OPTIONS_TERMINAL || injections === REFUSAL_OPTIONS_OMIT_EMPTY || injections === REFUSAL_OPTIONS_OMIT_TRAILING_EMPTY) return injections;
+    if (injections === REFUSAL_OPTIONS_TERMINAL) return injections;
     candidate = injections;
   }
   if (candidate === REFUSAL_RECURSIVE_REFERENCE) {

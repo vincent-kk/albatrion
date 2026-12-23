@@ -15,7 +15,6 @@ export function switchRegion(
   journalWrite(state, state.rank, id, state.rank[id]);
   journalWrite(state, state.selectionAt, id, state.selectionAt[id]);
   journalWrite(state, state.placeChild, id, state.placeChild[id]);
-  journalWrite(state, state.readView, id, state.readView[id]);
   journalWrite(state, state.installValue, id, state.installValue[id]);
   journalWrite(state, state.readAccepted, id, state.readAccepted[id]);
   journalWrite(state, state.acceptAt, id, state.acceptAt[id]);
@@ -26,7 +25,6 @@ export function switchRegion(
   state.formulaAt[id] = region.formula[0];
   state.selectionAt[id] = region.selections?.get(0);
   state.placeChild[id] = region.placeChild![0];
-  state.readView[id] = region.readView![0];
   state.template[id] = region;
   state.local[id] = 0;
   state.instanceMap[id] = map;

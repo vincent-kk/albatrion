@@ -25,32 +25,19 @@ it.each([false, true])(
       },
     } as const;
     const { root } = createDispatchTree(schema);
-    const value = { arr: [''] };
-    dispatchMount(root, value);
-    const loaded = step(schema, undefined, { kind: 'load', value });
+    dispatchMount(root, { arr: [''] });
     const list = root.__childrenByName__!.arr;
     const item = list.children![0];
-    expect(root.__outputValue__).toEqual(loaded.readings.get('')?.output);
-    expect
-      .soft(item.__outputValue__)
-      .toBe(loaded.readings.get('/arr/0')?.output);
-
+    const expectOutputs = (output: unknown, itemOutput: unknown) => {
+      expect(root.__outputValue__).toEqual(output);
+      expect(item.__outputValue__).toBe(itemOutput);
+    };
+    const alone = omitTrailingEmpty ? {} : { arr: [''] };
+    expectOutputs(alone, omitTrailingEmpty ? undefined : '');
     expect(dispatchRemove(list, 3)).toBeUndefined();
-    const removed = step(schema, loaded.state, {
-      kind: 'remove',
-      path: '/arr',
-      index: 3,
-    });
-    expect(root.__outputValue__).toEqual(removed.readings.get('')?.output);
-    expect(item.__outputValue__).toBe(removed.readings.get('/arr/0')?.output);
+    expectOutputs(alone, omitTrailingEmpty ? undefined : '');
     expect(dispatchPush(list, 'next')).toBe(2);
-    const pushed = step(schema, removed.state, {
-      kind: 'push',
-      path: '/arr',
-      value: 'next',
-    });
-    expect(root.__outputValue__).toEqual(pushed.readings.get('')?.output);
-    expect(item.__outputValue__).toBe(pushed.readings.get('/arr/0')?.output);
+    expectOutputs({ arr: ['', 'next'] }, '');
   },
 );
 

@@ -1,5 +1,7 @@
 import { ARRAY, VIRTUAL } from '../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../structures/state/types/state';
+import { projectOutput } from '../../../../structures/state/utils/readings/projectOutput';
+import { readView } from '../../../../structures/state/utils/readings/readView';
 
 /**
  * Read a field's output as it appears in its parent's published output: an item's is its entry in the array's output,
@@ -14,8 +16,8 @@ export function readFieldOutput(state: State, id: number): unknown {
   const parent = state.parent[id];
   if (state.kind[parent] === ARRAY) {
     const value = state.published[parent];
-    const list = state.template[parent].trimmedOutputs?.get(state.local[parent])?.(value) ?? value;
+    const list = projectOutput(state, parent, value);
     if (Array.isArray(list)) return list[state.pos[state.slot[id]]];
   }
-  return state.readView[id](state, id, state.published[id]);
+  return readView(state, id, state.published[id]);
 }

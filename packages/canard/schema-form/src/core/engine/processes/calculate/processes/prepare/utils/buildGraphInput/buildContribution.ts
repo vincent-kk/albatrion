@@ -10,7 +10,10 @@ import {
 } from '@/schema-form/core/engine/foundations/constants/declaration';
 
 import { REFERENCE_SETTING_PRIORITY } from '../../../../../../foundations/utils/selection/referenceSettingPriority';
-import { readGatedBranch } from '../../../../../../structures/blueprint';
+import {
+  isFixedDeclaration,
+  readGatedBranch,
+} from '../../../../../../structures/blueprint';
 import type {
   BlueprintNode,
   PropertyDeclaration,
@@ -69,6 +72,7 @@ export function buildContribution(
     declarationContext: declaration.context,
     admissionOnly: declaration.isAdmissionOnly === true,
     inFragment: declaration.isDeclaredInFragment === true,
+    isFixed: isFixedDeclaration(declaration),
     host: Object.freeze(binding.host),
     gates: Object.freeze(buildGates(scope, declaration.gates, binding.perTarget, binding.actives, binding.group)),
     ...(declaration.gates.length > 0 && { authoredGate: true }),

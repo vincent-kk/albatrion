@@ -22,8 +22,6 @@ export interface OccurrenceTable {
   readonly selectionAt: (SelectionPlan | undefined)[];
   /** Placement for each mounted child. */
   readonly placeChild: NonNullable<Graph['placeChild']>;
-  /** Path reading for each mounted coordinate. */
-  readonly readView: NonNullable<Graph['readView']>;
   /** Source installation for each mounted coordinate. */
   readonly installValue: NonNullable<Graph['installValue']>;
   /** Source acceptance for each mounted coordinate. */
@@ -142,7 +140,6 @@ export const OCCURRENCE_COLUMNS = [
   'rank',
   'selectionAt',
   'placeChild',
-  'readView',
   'installValue',
   'readAccepted',
   'acceptAt',

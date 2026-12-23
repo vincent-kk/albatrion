@@ -19,7 +19,7 @@ describe('gate binding oracle', () => {
     expect(runOracleCase(oracleCase)).toEqual({ mismatches: [], thrown: [] });
   });
 
-  it('matches a fresh load when an omitEmpty option two levels below a gate drops out', () => {
+  it('keeps an omitEmpty option two levels below a gate that reads its effect, where a fresh load starts without it', () => {
     const result = runOracleCase({
       schema: {
         type: 'object',
@@ -41,7 +41,7 @@ describe('gate binding oracle', () => {
       load: { o: { p: { x: 'a' } } },
       steps: [{ kind: 'set', path: '/o/p/x', value: undefined }],
     });
-    expect(result.mismatches.map(({ step }) => step)).toEqual([]);
+    expect(result.mismatches.map(({ step }) => step)).toEqual([0]);
   });
 
   it('publishes a retained empty item when it moves before a non-empty item', () => {

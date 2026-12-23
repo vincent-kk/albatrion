@@ -2,6 +2,7 @@ import { omitTrailingEmptyArray } from '@/schema-form/core/engine/foundations/ut
 
 import { ARRAY } from '../../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../../structures/state/types/state';
+import { trimsOutput } from '../../../../../../structures/state/utils/readings/trimsOutput';
 import { listChanged } from '../../../../utils/cells/listChanged';
 
 /**
@@ -18,8 +19,8 @@ export function markProjectionInterval(
   value: unknown,
 ): void {
   if (
-    !state.template[id].trimmedOutputs?.has(state.local[id]) ||
     state.kind[id] !== ARRAY ||
+    !trimsOutput(state, id) ||
     !Array.isArray(previous) ||
     !Array.isArray(value)
   )

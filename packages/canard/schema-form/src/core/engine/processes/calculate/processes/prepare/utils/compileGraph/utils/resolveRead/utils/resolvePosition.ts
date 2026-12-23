@@ -15,7 +15,7 @@ import { addOccurrence } from '../../addOccurrence';
  * test at compile): (i) the reader's graph is the graph of the array the first position reads, (iii) that graph is
  * the form's own graph, since a cell inside an item template feeds that template's nodes, and (ii) every position
  * selects a template, the names below it are declared once, and the address ends at a scalar leaf. Condition (iv) is
- * the compiled scope itself: a gate, a terminal option and `omitTrailingEmpty` are refused on every contribution.
+ * the compiled scope itself: a gate and a terminal option are refused on every contribution.
  * The cell is created once per address and shared by its readers; condition (iii) for the cell's readers is checked
  * by `finalize`, which sees the readers.
  * @param unit - The reader's unit; its graph gains the cell occurrence and its `cells` index the address.
