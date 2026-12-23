@@ -2,7 +2,7 @@ import type { State } from '../../../../../structures/state/types/state';
 import { isReservedName } from '../../../../../structures/state/utils/readings/isReservedName';
 import { readSelection } from '../../../../../structures/state/utils/selections/readSelection';
 import { divideRecord } from '../../../utils/install/divideRecord';
-import { placePortion } from '../../../utils/install/shiftTemplates/placePortion';
+import { placePortion } from '../../../utils/install/placePortion';
 
 /**
  * Divide the values an input loaded, once their layout is decided. A value whose field has another type now is all its

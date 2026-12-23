@@ -6,7 +6,7 @@ import type { State } from '../../../../../../structures/state/types/state';
 
 /**
  * Copy and patch a continuing branch, leaving insertion to the layout-ordered builder.
- * @param state - The layer's completed Solve.
+ * @param state - The form the wave read.
  * @param previous - The branch's prior projection.
  * @param reached - Child occurrences whose placed readings may differ.
  * @param place - Read the child's placed value.

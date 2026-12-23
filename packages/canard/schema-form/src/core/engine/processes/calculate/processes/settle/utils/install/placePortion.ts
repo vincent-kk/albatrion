@@ -3,13 +3,13 @@ import { isPlainObject } from '@winglet/common-utils/filter';
 import {
   ARRAY,
   OBJECT,
-} from '../../../../../structures/graph/constants/occurrenceKinds';
-import type { Portion } from '../../../../../structures/state/types/portion';
-import type { State } from '../../../../../structures/state/types/state';
-import { isStoredWhole } from '../../../../../structures/state/utils/readings/isStoredWhole';
-import { findSourceLayout } from '../../../../../structures/state/utils/selections/findSourceLayout';
-import { setObjectSource } from '../setObjectSource';
-import { storeHidden } from '../storeHidden';
+} from '../../../../structures/graph/constants/occurrenceKinds';
+import type { Portion } from '../../../../structures/state/types/portion';
+import type { State } from '../../../../structures/state/types/state';
+import { isStoredWhole } from '../../../../structures/state/utils/readings/isStoredWhole';
+import { findSourceLayout } from '../../../../structures/state/utils/selections/findSourceLayout';
+import { setObjectSource } from './setObjectSource';
+import { storeHidden } from './storeHidden';
 
 /**
  * Separate what a moved row holds in its new template, which stored the portion as one value. Only the original of a

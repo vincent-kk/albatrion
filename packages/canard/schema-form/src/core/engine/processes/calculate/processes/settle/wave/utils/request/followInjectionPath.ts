@@ -15,7 +15,7 @@ export type InjectionTarget = {
 
 /**
  * Follow a normalized address through the declared layout of the current container routes.
- * @param state - The completed Solve during validation, or the working sources during application.
+ * @param state - The form the wave read during validation, or the working sources during application.
  * @param names - Root-relative decoded names.
  * @param alternate - The typed route already validated in the frozen layout, when installing.
  * @returns The routed address, including a future declared place, or absence if no route declares the step.

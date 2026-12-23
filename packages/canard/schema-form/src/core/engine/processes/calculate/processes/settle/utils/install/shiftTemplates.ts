@@ -5,7 +5,7 @@ import { retireItem } from '../instances/retireItem';
 import { notifyItems } from '../positions/notifyItems';
 import { carryFields } from './shiftTemplates/carryFields';
 import { carryMemberOriginals } from './shiftTemplates/carryMemberOriginals';
-import { placePortion } from './shiftTemplates/placePortion';
+import { placePortion } from './placePortion';
 import { readPortion } from './shiftTemplates/readPortion';
 import { takePortion } from './shiftTemplates/takePortion';
 

@@ -10,7 +10,7 @@ import { followInjectionPath } from './followInjectionPath';
 import type { InjectionTarget } from './followInjectionPath';
 
 /**
- * Validate an injection address in the completed Solve. Positions are valid as soon as their declared
+ * Validate an injection address on the form the wave read. Positions are valid as soon as their declared
  * template exists. The caller validates every entry before installing any write.
  * @param state - The completed solution and its selected layout.
  * @param from - The firing lifetime's typed address in that solution.

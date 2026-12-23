@@ -1,12 +1,6 @@
-import { hasOwnProperty } from '@winglet/common-utils/lib';
-
-import {
-  ARRAY,
-  LEAF,
-  OBJECT,
-} from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../structures/state/types/state';
 import { readCachedExtras } from '../../../../../structures/state/utils/readings/readCachedExtras';
+import { isReshaping } from './needsFullBuild/isReshaping';
 
 /**
  * Tell whether a kept twin must be built again in full instead of patched from its kids: an object whose stored
@@ -36,31 +30,4 @@ export function needsFullBuild(
     if (isReshaping(state, occurrence, twin, childOccurrences[childIndex]))
       return true;
   return false;
-}
-
-/** Tell whether the changed occurrence has lost the place the twin reserves for it. */
-function isReshaping(
-  state: State,
-  left: number,
-  twin: Record<string, unknown> | unknown[],
-  right: number,
-): boolean {
-  const kind = state.kind[right];
-  if (
-    state.parent[right] !== left ||
-    (kind !== LEAF && kind !== OBJECT && kind !== ARRAY)
-  )
-    return true;
-  if (Array.isArray(twin))
-    return (
-      state.items[left]![state.pos[state.slot[right]]] !== state.slot[right]
-    );
-  const key = state.template[right].key[state.local[right]];
-  // The object itself holds the value at the address of a hidden field.
-  if (
-    !state.live[right] &&
-    state.extrasList[state.slot[left]]?.some(([name]) => name === key)
-  )
-    return true;
-  return !hasOwnProperty(twin, key);
 }

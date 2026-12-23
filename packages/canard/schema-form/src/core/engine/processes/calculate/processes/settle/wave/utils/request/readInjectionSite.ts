@@ -45,7 +45,7 @@ export function readInjectionSite(
 
 /**
  * Read the selected metadata for a live fixed-layout occurrence.
- * @param state - The completed Solve.
+ * @param state - The form the wave read.
  * @param id - The occurrence with schema facts.
  * @returns The selected schema site.
  */

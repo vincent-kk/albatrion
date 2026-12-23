@@ -1,6 +1,3 @@
-/** Property key identifying a refused layout or default admission result. */
-export const ADMISSION_REFUSED_KEY = 'refused';
-
 /** Property key on `ReadInput` specifying ancestor climb steps before descending. */
 export const READ_INPUT_CLIMB_STEPS_KEY = 'climbSteps';
 

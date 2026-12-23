@@ -13,7 +13,7 @@ import { CONDITION_PROPERTY_KEY } from '../../../../constants/gateCondition';
 import type { CompileUnit } from '../../../../types/compileUnit';
 import { addOccurrence } from '../addOccurrence';
 import { bindConjunctionGate } from './bindConjunctionGate';
-import { bindSelectionContribution } from './bindSelectionContribution';
+import { bindContributions } from './bindContributions';
 import { bindSelectionRules } from './bindSelectionRules';
 import { readLoadingFacts } from './readLoadingFacts';
 import { readSelectedFacts } from './readSelectedFacts';
@@ -97,29 +97,4 @@ export function bindSelectionPlan(
   for (const twin of twins) selections.set(twin, plan);
   bindConjunctionGate(unit, plan);
   return bindSelectionRules(unit, plan);
-}
-
-/** Bind and sort each declaration or overlay contributed by the candidates. */
-function bindContributions(
-  unit: CompileUnit,
-  field: number,
-  candidates: readonly EdgeInput[],
-  context: number,
-): SelectionContribution[] | string {
-  const contributions: SelectionContribution[] = [];
-  for (const edge of candidates)
-    for (const input of edge.contributions) {
-      const result = bindSelectionContribution(
-        unit,
-        field,
-        edge,
-        input,
-        context,
-      );
-      if (typeof result === 'string') return result;
-      contributions.push(result);
-    }
-  return contributions.sort((left, right) =>
-    unit.compareContributions(left.input, right.input),
-  );
 }
