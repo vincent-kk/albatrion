@@ -81,7 +81,7 @@ it('omits an unread array property and marks its empty widget group invalid', ()
   expect(screen.getByDisplayValue('kept')).toBeTruthy();
   act(() => ref.current!.setValue({ Items: 'not an array' }));
   expect(ref.current!.getValue()).toEqual({});
-  expect(items().value).toEqual([]);
+  expect(items().value).toBeUndefined();
   expect(items().isMisfit).toBe(true);
   expect(screen.queryByDisplayValue('kept')).toBeNull();
   expect(group()?.getAttribute('aria-invalid')).toBe('true');
