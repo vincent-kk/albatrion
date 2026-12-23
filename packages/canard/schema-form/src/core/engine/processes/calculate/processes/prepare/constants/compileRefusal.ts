@@ -22,9 +22,6 @@ export const REFUSAL_POSITION_CONTAINER = 'position-container';
 /** Compilation refusal name indicating multiple candidate edges share one address without direct gate selection. */
 export const REFUSAL_SEVERAL_BINDINGS = 'severalBindings';
 
-/** Compilation refusal name indicating a `default` rule is authored on a container field without reference admission. */
-export const REFUSAL_CONTAINER_DEFAULT = 'containerDefault';
-
 /** Compilation refusal name indicating a `derived` formula is authored on a container field without reference admission. */
 export const REFUSAL_DERIVED_CONTAINER = 'derivedContainer';
 

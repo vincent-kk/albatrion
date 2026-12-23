@@ -63,8 +63,6 @@ export interface SelectionPlan {
   readonly affectsLiveness: boolean;
   /** Whether the selection may change the address's produced value. */
   readonly affectsOutput: boolean;
-  /** Whether some contribution offers a defined default. */
-  readonly anyDefault: boolean;
   /** Address-local interning by the selected contributions in total order. */
   readonly facts: Map<string, SelectedFacts>;
   /** Interned decision tuples that have already reached a selection. */

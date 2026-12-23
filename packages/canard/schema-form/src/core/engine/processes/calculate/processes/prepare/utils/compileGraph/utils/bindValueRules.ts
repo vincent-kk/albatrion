@@ -9,10 +9,7 @@ import {
   OBJECT,
 } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { FieldDraft } from '../../../../../structures/graph/types/compiledGraph';
-import {
-  REFUSAL_CONTAINER_DEFAULT,
-  REFUSAL_DERIVED_CONTAINER,
-} from '../../../constants/compileRefusal';
+import { REFUSAL_DERIVED_CONTAINER } from '../../../constants/compileRefusal';
 import type { CompileUnit } from '../../../types/compileUnit';
 
 /**
@@ -45,8 +42,6 @@ export function bindValueRules(
   }
   const isLeaf = graph.kind[id] === LEAF;
   const defaultValue = fallback?.default?.value;
-  if (defaultValue !== undefined && !isLeaf && !unit.ungatedReferences)
-    return REFUSAL_CONTAINER_DEFAULT;
   if (derived && !isLeaf && !bindLayoutFormula(unit, id, formula!))
     return REFUSAL_DERIVED_CONTAINER;
   if (defaultValue !== undefined) graph.defaults[id] = defaultValue;

@@ -1,7 +1,5 @@
 import {
-  ARRAY,
   GATE,
-  OBJECT,
   SELECTION,
 } from '../../../../../../structures/graph/constants/occurrenceKinds';
 import type { Graph } from '../../../../../../structures/graph/types/graph';
@@ -32,10 +30,13 @@ export function bindCoordinates(
   }
 }
 /** Tell a template with a default its children inherit. */
-function hasContainerDefault({ defaults, kind }: Graph): boolean {
-  return defaults.some(
-    (value, id) =>
-      value !== undefined && (kind[id] === OBJECT || kind[id] === ARRAY),
+function hasContainerDefault({ defaults, selections }: Graph): boolean {
+  const selected = [...(selections?.values() ?? [])].flatMap(
+    ({ contributions }) =>
+      contributions.map(({ input }) => input.default?.value),
+  );
+  return [...defaults, ...selected].some(
+    (value) => typeof value === 'object' && value !== null,
   );
 }
 /** Tell a template in which something but the data decides which fields are live. */

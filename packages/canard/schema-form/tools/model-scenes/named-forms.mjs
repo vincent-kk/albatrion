@@ -202,6 +202,20 @@ export const NAMED_FORMS = [
     initial: { on: 0, s: '1' },
     steps: [{ set: ['s', 1] }, { set: ['on', 1] }, { set: ['on', 0] }, { set: ['s', '1'] }, { set: ['on', 1] }],
   },
+  // Rows written by the input that also takes the list away are new fields that never showed; only their places return.
+  {
+    name: 'list-written-while-type-leaves',
+    schema: {
+      type: 'object',
+      properties: { on: number },
+      allOf: [
+        { controls: { active: '/on === 1' }, properties: { c: number } },
+        { controls: { active: '/on === 2' }, properties: { c: { type: 'array', items: number } } },
+      ],
+    },
+    initial: { on: 2 },
+    steps: [{ overwrite: { on: 1, c: [0] } }, { set: ['on', 2] }],
+  },
   // The engine still refuses these two; they judge it as soon as it serves them.
   // An option that a fragment turns on or off changes what a handler, and what a condition at a position, reads.
   {

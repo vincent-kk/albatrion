@@ -92,9 +92,6 @@ export function bindSelectionPlan(
     affectsLiveness,
     affectsOutput,
     keys: new Map(),
-    anyDefault: contributions.some(
-      ({ input }) => input.default?.value !== undefined,
-    ),
   };
   const selections = (graph.selections ??= new Map());
   if (occurrence >= 0) selections.set(occurrence, plan);
