@@ -115,7 +115,7 @@ lake env lean -M8192 -T400000 ../tools/model-scenes/Scenes.lean
 
 ## 정답표를 다시 뽑는 방법
 
-[answers.jsonl](../../../tools/model-scenes/answers.jsonl)은 이름 있는 폼 7개와 무작위 폼 1,000개, 그리고 모델의 답입니다. 모델이나 폼이 바뀔 때만 다시 뽑습니다. 시험은 이 파일만 읽으므로 Lean이 없어도 됩니다.
+[answers.jsonl](../../../tools/model-scenes/answers.jsonl)은 이름 있는 폼 14개와 무작위 폼 1,000개, 그리고 모델의 답입니다. 모델이나 폼이 바뀔 때만 다시 뽑습니다. 시험은 이 파일만 읽으므로 Lean이 없어도 됩니다.
 
 ```sh
 cd packages/canard/schema-form
@@ -123,7 +123,7 @@ node tools/model-scenes/answers.mjs
 ```
 
 - [Answers.lean](../../../tools/model-scenes/Answers.lean)은 JSON을 모델에 잇는 연결 프로그램이고, [forms.mjs](../../../tools/model-scenes/forms.mjs)가 무작위 폼을 만듭니다. 규칙은 모두 `models/`에서 옵니다.
-- [named-forms.mjs](../../../tools/model-scenes/named-forms.mjs)는 정한 규칙을 손으로 적은 폼입니다. 장면이 읽지 않는 선언되지 않은 키를 다루며, 표의 맨 앞에 이름으로 들어갑니다.
+- [named-forms.mjs](../../../tools/model-scenes/named-forms.mjs)는 정한 규칙을 손으로 적은 폼입니다. 장면이 읽지 않거나 무작위 폼이 잘 닿지 않는 선언되지 않은 키, 값을 가지고 들어온 행, `discriminator`의 키를 다루며, 표의 맨 앞에 이름으로 들어갑니다.
 - `reads`의 첫 항목은 초기화한 뒤, 나머지는 `steps`의 입력마다 정착한 뒤의 값입니다. `own`은 살아 있는 필드의 자기 값이고 `output`은 선언되지 않은 키까지 포함한 폼의 전체 출력입니다.
 - `own`에서 객체는 `{}`, 길이가 2인 배열은 `[2]`로 적습니다. `"~"`는 읽히는 값이 없거나 배열의 자리가 비어 있음을 뜻합니다.
 - `inject`는 주입 함수를 데이터로 적은 것입니다. `when`이 관측한 값과 같은 첫 행의 `write`를 적용하며, `{"add":1}`은 관측한 값에 1을 더하고 `{"clear":1}`은 대상을 지웁니다.

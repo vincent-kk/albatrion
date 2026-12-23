@@ -1,5 +1,6 @@
 /**
- * Forms written by hand for decided rules about undeclared keys, which the scenes do not read.
+ * Forms written by hand for decided rules that the scenes do not read and the random forms rarely or never reach:
+ * undeclared keys, rows that arrive with values, and the key of a discriminator.
  * They come first in `answers.jsonl` under their names. Every step must be an input the model accepts.
  */
 
@@ -13,6 +14,28 @@ const guarded = {
   properties: fields('m', 'v'),
   allOf: [{ controls: { active: './v === undefined' }, properties: fields('w') }],
 };
+/** Row whose `v` is a field while `k` is 1, and an undeclared key otherwise. */
+const keyed = {
+  type: 'object',
+  properties: fields('k'),
+  allOf: [{ controls: { active: './k === 1' }, properties: fields('v') }],
+};
+/** Object whose branch is chosen by `kind`, which only the branches declare. */
+const tagged = (type, one, other) => ({
+  type: 'object',
+  properties: {
+    c: {
+      type: 'object',
+      properties: {},
+      controls: { discriminator: 'kind' },
+      oneOf: [
+        { properties: { kind: { type, const: one }, p: number } },
+        { properties: { kind: { type, const: other }, q: { ...number, default: 4 } } },
+      ],
+    },
+  },
+});
+const tag = (value) => ({ set: [['c', 'kind'], value] });
 const added = { m: 2, v: 2 };
 const first = { m: 1, v: 1, w: 0 };
 const second = { m: 3, v: 3, w: 7 };
@@ -63,5 +86,76 @@ export const NAMED_FORMS = [
     schema: { type: 'object', properties: { rows: { type: 'array', prefixItems: [guarded, guarded] } } },
     initial: { rows: [first, second] },
     steps: [{ insert: ['rows', 0, added] }, { remove: ['rows', 0] }],
+  },
+  {
+    name: 'tuple-boundary-other-fields',
+    schema: {
+      type: 'object',
+      properties: { rows: { type: 'array', prefixItems: [record], items: { type: 'object', properties: fields('a', 'b') } } },
+    },
+    initial: { rows: [{ a: 1, b: 7, extra: 5 }] },
+    steps: [{ insert: ['rows', 0, { a: 0 }] }, { remove: ['rows', 0] }],
+  },
+  // A moved row is read through what its new place declared before.
+  {
+    name: 'shifted-row-former-place',
+    schema: {
+      type: 'object',
+      properties: {
+        mode: number,
+        rows: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: { name: { type: 'string' }, age: number },
+            allOf: [{ controls: { active: './name === undefined' }, properties: { name: { controls: { active: '/mode !== 1' } } } }],
+          },
+        },
+      },
+    },
+    initial: { mode: 1, rows: [{ age: 1 }, { name: 'b', age: 3 }, { age: 5 }] },
+    steps: [{ insert: ['rows', 0] }],
+  },
+  // A row that arrives with values keeps those of the fields its own data opens.
+  {
+    name: 'conditional-list-new-row',
+    schema: { type: 'object', properties: { on: number, rows: { type: 'array', items: keyed, controls: { active: '/on === 1' } } } },
+    initial: { on: 1, rows: [] },
+    steps: [{ push: ['rows', { k: 1, v: 4 }] }, { push: ['rows', { k: 2, v: 5 }] }, { set: [['rows', 1, 'k'], 1] }],
+  },
+  {
+    name: 'conditional-inner-list-new-row',
+    schema: {
+      type: 'object',
+      properties: {
+        on: number,
+        rows: {
+          type: 'array',
+          items: { type: 'object', properties: { sub: { type: 'array', items: keyed, controls: { active: '/on === 1' } } } },
+        },
+      },
+    },
+    initial: { on: 1, rows: [] },
+    steps: [{ push: ['rows', { sub: [{ k: 1, v: 4 }] }] }, { set: ['on', 0] }, { set: ['on', 1] }],
+  },
+  // An object loaded hidden keeps the values of its fragments.
+  {
+    name: 'hidden-object-fragment',
+    schema: { type: 'object', properties: { on: number, c: { ...keyed, controls: { active: '/on === 1' } } } },
+    initial: { on: 0, c: { k: 1, v: 5 } },
+    steps: [{ set: ['on', 1] }, { set: [['c', 'k'], 2] }, { set: [['c', 'k'], 1] }],
+  },
+  // A key that chooses no branch has no declared type, so it keeps the value as it was given.
+  {
+    name: 'number-tag-without-branch',
+    schema: tagged('number', 1, 2),
+    initial: { c: { kind: '?', p: 3 } },
+    steps: [tag(5), tag(true), tag(1), tag('x'), tag(2), { delete: [['c', 'kind']] }],
+  },
+  {
+    name: 'string-tag-without-branch',
+    schema: tagged('string', 'a', 'b'),
+    initial: { c: { kind: 5, p: 3 } },
+    steps: [tag('?'), tag(false), tag('a'), tag(null), tag('b')],
   },
 ];
