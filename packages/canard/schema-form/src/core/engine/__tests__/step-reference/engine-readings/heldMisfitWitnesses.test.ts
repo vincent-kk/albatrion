@@ -33,10 +33,12 @@ interface Witness {
 const witnesses: readonly Witness[] = [
   ...conflictSourceForms.map((form) => {
     const isObjectFirst = form.name.endsWith('object first');
+    // An array item its kind cannot read is vacant; a named field shows its empty container.
+    const unreadValue = form.name.startsWith('item') ? undefined : [];
     return {
       ...form,
       source: {},
-      value: isObjectFirst ? { x: 1 } : [],
+      value: isObjectFirst ? { x: 1 } : unreadValue,
       isReadableConflict: isObjectFirst,
       warningCount: isObjectFirst ? 0 : 1,
       replacement: [3],

@@ -3,6 +3,7 @@ import { expect, it, vi } from 'vitest';
 import { startSceneRun } from '@/schema-form/core/__tests__/boundary-scenes/fixtures/utils/startSceneRun';
 import { FormWarningCode } from '@/schema-form/errors';
 
+import { restateVacantItems } from '../../fixtures/restateVacantItems';
 import { equalMisfitWriteCases } from '../equalMisfitWriteCases';
 import { step } from '../step';
 
@@ -24,7 +25,9 @@ it.each(
     [],
   );
   expect(reference.error).toBeUndefined();
-  expect(root.outputValue).toEqual(reference.readings.get('')?.output);
+  expect(root.outputValue).toEqual(
+    restateVacantItems(reference.readings).get('')?.output,
+  );
   expect(node?.value).toEqual(reading?.value);
   expect(reading?.keptSource).toEqual(source);
   expect(reading?.isMisfit === true).toBe(misfit);

@@ -1,4 +1,4 @@
-import { isPlainObject } from '@winglet/common-utils/filter';
+import { isEmptyObject, isPlainObject } from '@winglet/common-utils/filter';
 import { hasOwnProperty } from '@winglet/common-utils/lib';
 import { removeUndefined, setDataProperty } from '@winglet/common-utils/object';
 
@@ -6,6 +6,7 @@ import { COPY_REMOVE_UNDEFINED_OPTIONS } from '../../constants/copyRemoveUndefin
 import { ARRAY } from '../../../graph/constants/occurrenceKinds';
 import type { State } from '../../types/state';
 import { hasNullContainerSource } from './hasNullContainerSource';
+import { lacksOwnReading } from './lacksOwnReading';
 import { placeSelectedChild } from './placeChild/placeSelectedChild';
 import { readCachedExtras } from './readCachedExtras';
 import { readExtras } from './readExtras';
@@ -13,18 +14,21 @@ import { readExtras } from './readExtras';
 /**
  * Build a container's output from the value each live child places in it (`placeChild`). An array with no item template publishes a
  * copy of each stored element, the same copy while the stored element is the same object (a published value replaces
- * only what changed); an array fills an absent or empty item with its placeholder; an object omits an undefined, `''` or empty container child (`omitEmpty`) and then adds the
- * undeclared keys held with its slot. An object whose stored source is an accepted non-plain object (a Date) admits no
- * children and reads as that object itself (MODEL 140; the product reads it so, acceptanceReading.test.ts:79).
+ * only what changed); an array keeps undefined at the position of an item that places nothing; an object has no key
+ * for such a child and then adds the undeclared keys held with its slot. An object whose stored source is an accepted
+ * non-plain object (a Date) admits no children and reads as that object itself. An array item whose own source
+ * is absent or unreadable is vacant: it reads as undefined unless a child supplies a value.
  * @param state - The state; reads `solved`, `stored` and the cached undeclared keys, which it refreshes when the
  *   stored object changed.
  * @param id - A live object or array occurrence id.
  * @param read - The frozen reaction projection when the current Solve is not the source.
  * @param reserve - Keep omitted declared keys as invisible places in a private commit twin.
- * @returns A new array or object, or the stored non-plain object.
+ * @returns A new array or object, the stored non-plain object, or undefined for a vacant item.
  */
 export function buildOutput(state: State, id: number, read?: (child: number) => unknown, reserve = false): unknown {
   if (hasNullContainerSource(state, id)) return null;
+  const isVacant = lacksOwnReading(state, id);
+  if (isVacant && state.kind[id] === ARRAY) return undefined;
   if (
     state.kind[id] === ARRAY &&
     state.template[id].template[state.local[id]] === null
@@ -65,7 +69,7 @@ export function buildOutput(state: State, id: number, read?: (child: number) => 
   const extras = state.extrasList[at];
   if (extras !== null)
     for (let extraIndex = 0; extraIndex < extras.length; extraIndex++) setDataProperty(out, extras[extraIndex][0], extras[extraIndex][1]);
-  return out;
+  return isVacant && isEmptyObject(out) ? undefined : out;
 }
 
 /**

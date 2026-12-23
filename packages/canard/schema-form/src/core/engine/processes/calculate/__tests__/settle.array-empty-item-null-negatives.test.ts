@@ -60,14 +60,17 @@ describe('a null that stays a real value or a misfit', () => {
   });
 
   it.each([
-    ['object', { type: 'object', properties: { n: { type: 'string' } } }, {}],
-    ['array', { type: 'array', items: { type: 'string' } }, []],
-  ])('keeps a null %s item a misfit', (_kind, items, value) => {
+    ['object', { type: 'object', properties: { n: { type: 'string' } } }],
+    ['array', { type: 'array', items: { type: 'string' } }],
+  ])('keeps a null %s item a vacant misfit', (_kind, items) => {
     const tree = mountPublicTree(listOf(items), { list: [null] });
-    expect([tree.at('/list/0').value, tree.at('/list/0').isMisfit]).toEqual([
-      value,
+    const item = tree.at('/list/0');
+    expect([item.source, item.value, item.isMisfit]).toStrictEqual([
+      null,
+      undefined,
       true,
     ]);
+    expect(tree.root.outputValue).toStrictEqual({ list: [undefined] });
     expect(
       tree.root.runtime.misfitRecords?.map((record) => record.path),
     ).toEqual(['/list/0']);
@@ -113,19 +116,16 @@ describe('a null that stays a real value or a misfit', () => {
     [
       'an item with omitEmpty: false keeps',
       listOf({ type: 'string', options: { omitEmpty: false } }),
-      ['x', null],
+      ['x', undefined],
     ],
-  ])(
-    '%s the emitted placeholder of an empty item',
-    (_projection, schema, output) => {
-      const tree = mountPublicTree(schema, { list: ['x', null] });
-      expect(tree.root.outputValue).toEqual({ list: output });
-      expect(tree.arrayAt('/list').children).toHaveLength(2);
-      expectEmptyItem(tree.at('/list/1'));
-    },
-  );
+  ])('%s the position of an empty item', (_projection, schema, output) => {
+    const tree = mountPublicTree(schema, { list: ['x', null] });
+    expect(tree.root.outputValue).toEqual({ list: output });
+    expect(tree.arrayAt('/list').children).toHaveLength(2);
+    expectEmptyItem(tree.at('/list/1'), null);
+  });
 
-  it('reloads the placeholder of a cleared nullable item as a real null with the same output and errors', async () => {
+  it('reloads the saved position of a cleared nullable item as a real null', async () => {
     const schema = listOf({ type: ['string', 'null'], minLength: 2 });
     const live = mountPublicTree(schema, { list: ['x', 'yy'] });
     live.at('/list/1').setValue(undefined);
@@ -137,9 +137,13 @@ describe('a null that stays a real value or a misfit', () => {
       undefined,
       null,
     ]);
-    expect(reloaded.root.outputValue).toEqual(live.root.outputValue);
+    expect(live.root.outputValue).toEqual({ list: ['x', undefined] });
+    expect(reloaded.root.outputValue).toEqual({ list: ['x', null] });
     const errors = await live.root.validate();
-    expect(errors.map((issue) => issue.dataPath)).toEqual(['/list/0']);
-    expect(await reloaded.root.validate()).toEqual(errors);
+    expect(errors.map((issue) => issue.dataPath)).toEqual([
+      '/list/0',
+      '/list/1',
+    ]);
+    expect(await reloaded.root.validate()).toEqual([errors[0]]);
   });
 });

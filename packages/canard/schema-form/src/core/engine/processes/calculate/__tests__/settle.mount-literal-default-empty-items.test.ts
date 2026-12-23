@@ -22,31 +22,32 @@ it.each([
     'without an item default',
     { type: 'string' },
     [null, 'x'],
-    [null, undefined],
+    { literal: [null, undefined], holed: [undefined, undefined] },
   ],
   [
     'with an item default',
     { type: 'string', default: 'D' },
     ['D', 'x'],
-    ['D', 'D'],
+    { literal: ['D', 'D'], holed: ['D', 'D'] },
   ],
 ])(
   'loads a literal default with an array hole %s as it loads the filled literal',
-  (_default, items, filled, hole) => {
+  (_default, items, filled, first) => {
     const literal = mountPublicTree(listDefault(filled, { items }));
     const holed: unknown[] = [];
     holed[1] = 'x';
     const tree = mountPublicTree(listDefault(holed, { items }));
     expect(tree.root.outputValue).toEqual(literal.root.outputValue);
-    for (const loaded of [tree, literal])
-      expect([loaded.at('/list/0').source, loaded.at('/list/0').value]).toEqual(
-        hole,
-      );
+    const read = ({ at }: typeof tree) => {
+      const { source, value } = at('/list/0');
+      return [source, value];
+    };
+    expect({ literal: read(literal), holed: read(tree) }).toStrictEqual(first);
     expect(tree.root.runtime.misfitRecords).toEqual([]);
   },
 );
 
-it('loads an array hole of a literal default with an extra own property as null', () => {
+it('loads an array hole of a literal default with an extra own property as a vacancy', () => {
   const holed: unknown[] = [];
   holed[1] = 'x';
   const tree = mountPublicTree(
@@ -54,10 +55,10 @@ it('loads an array hole of a literal default with an extra own property as null'
       items: { type: 'string' },
     }),
   );
-  expect(tree.at('/list/0').source).toBeNull();
+  expect(tree.at('/list/0').source).toBeUndefined();
 });
 
-it('loads a non-enumerable index of a literal array default as null', () => {
+it('loads a non-enumerable undefined index of a literal array default as a vacancy', () => {
   const arrayValue: unknown[] = [];
   Object.defineProperty(arrayValue, '0', {
     value: undefined,
@@ -65,7 +66,7 @@ it('loads a non-enumerable index of a literal array default as null', () => {
     configurable: true,
   });
   const tree = mountPublicTree(listDefault(arrayValue, { items: { type: 'string' } }));
-  expect(tree.at('/list/0').source).toBeNull();
+  expect(tree.at('/list/0').source).toBeUndefined();
 });
 
 describe('a null item position in a literal default', () => {
@@ -119,13 +120,13 @@ describe('a null item position in a literal default', () => {
         items: { type: 'array', items: { type: 'number', default: 9 } },
       }),
     );
-    expect(tree.root.outputValue).toEqual({ list: [[9, 1], []] });
+    expect(tree.root.outputValue).toStrictEqual({ list: [[9, 1], undefined] });
     const leaf = tree.at('/list/0/0');
     expect([leaf.source, leaf.value, leaf.isMisfit]).toEqual([9, 9, false]);
-    expect([tree.at('/list/1').value, tree.at('/list/1').isMisfit]).toEqual([
-      [],
-      true,
-    ]);
+    expect([
+      tree.at('/list/1').value,
+      tree.at('/list/1').isMisfit,
+    ]).toStrictEqual([undefined, true]);
     expect(
       tree.root.runtime.misfitRecords?.map((record) => record.path),
     ).toEqual(['/list/1']);

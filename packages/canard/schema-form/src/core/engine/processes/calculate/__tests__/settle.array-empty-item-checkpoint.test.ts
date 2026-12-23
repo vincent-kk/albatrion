@@ -46,7 +46,7 @@ it.each([
     const item = tree.at('/list/0');
     expect(item.type).toBe('object');
     expect(item.source).toBeUndefined();
-    expect(item.value).toEqual({});
+    expect(item.value).toBeUndefined();
     expect(item.isMisfit).toBe(false);
   },
 );
@@ -59,7 +59,7 @@ it('holds a newly installed position beyond the previous extent', () => {
   tree.root.setValue([12, 13, undefined]);
 
   const item = tree.at('/2');
-  expect(item.source).toBeNull();
+  expect(item.source).toBeUndefined();
   expect(item.value).toBeUndefined();
   expect(item.isMisfit).toBe(false);
 });

@@ -68,7 +68,7 @@ it.each(validators)(
         else: { properties: { list: { type: 'array', items: false } } },
       },
       value: { mode: 'b', x: 'bad', list: ['bad'] },
-      emitted: { mode: 'b', list: [null] },
+      emitted: { mode: 'b', list: [undefined] },
       dataPath: '/list/0',
       owner: '/list',
     });

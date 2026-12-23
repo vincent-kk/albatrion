@@ -8,14 +8,13 @@ import { isStoredWhole } from '../../../../../structures/state/utils/readings/is
 import { readRef } from '../../../utils/lifetimes/readRef';
 import { readSourcePair } from '../readSourcePair';
 import { keepEqualSource } from './keepEqualSource';
-import { readRawSource } from './readRawSource';
 
 /**
- * Read the source a field holds as part of an array with an item template (MODEL 126 "the installed array", 401-402;
- * the product's `FieldNode.source` of such an array): a leaf or an array with no item template, its stored value; an
- * array whose slot holds a list, its items' sources in position order; an object whose slot holds a record, its
+ * Read the source a field holds as part of an array with an item template (the
+ * product's `FieldNode.source` of such an array): a leaf or an array with no item template, its stored value; an
+ * array whose slot holds a list, its items' sources in position order, undefined at a vacant position; an object whose slot holds a record, its
  * undeclared keys in stored order then its declared children's sources in declared order, an absent one omitted; any
- * other stored value as it is, so an object with no presence is absent whatever its children hold (MODEL 126: the
+ * other stored value as it is, so an object with no presence is absent whatever its children hold (the
  * branch address holds object presence). A container keeps
  * its assembled source by ref until `markSourceAncestors` marks it stale; a reassembled one equal in content to the previous
  * one returns the previous object (`keepEqualSource`), so an unchanged item keeps its entry by identity.
@@ -25,8 +24,7 @@ import { readRawSource } from './readRawSource';
  * @returns The assembled source, the same object while nothing below changed.
  */
 export function readAssembledSource(engineState: EngineState, state: State, id: number): unknown {
-  const source = state.stored[state.slot[id]];
-  const stored = source === undefined ? readRawSource(state, id) : source;
+  const stored = state.stored[state.slot[id]];
   const kind = state.kind[id];
   if (isStoredWhole(state, id)) return stored;
   const ref = readRef(engineState, state, id);

@@ -28,10 +28,11 @@ import { boundSuppliedItem } from '../../../utils/install/boundSuppliedItem';
  * Insert an item into a list field at `index`: at a branch array a fresh item instance enters as one operation that
  * is settled and committed, and the other items keep theirs; a bare array or a terminal field edits its stored list.
  * @param state - The mounted state; resets `state.verbRefusal`, which a refused verb sets again, and at a branch array sets
- *   `state.refusedInput` to whether the value was refused as cyclic (MODEL 65; then nothing changes).
+ *   `state.refusedInput` to whether the value was refused as cyclic (then nothing changes).
  * @param array - A live array occurrence, or a terminal field that accepts arrays.
  * @param index - An index inside the extent, `0..length` (the end included).
- * @param value - The item as the caller supplied it, copied on entry by the installation.
+ * @param value - The item as the caller supplied it, copied on entry by the installation; undefined inserts
+ *   an item that takes its defaults, else starts empty or vacant by its kinds (`startInsertedItem`).
  * @returns The new item's occurrence at a branch array; `null` when the list is bare, the field is terminal or the
  *   value was refused.
  * @throws "unsupported: insert index ..." via refuseUnsupported when `index` is outside the extent.
@@ -59,7 +60,7 @@ export function insertItem(
   const count = state.members[array];
   if (!(index >= 0 && index <= count))
     refuseUnsupported(`insert index ${index}`);
-  // MODEL 65: a value holding a container that is its own ancestor refuses the whole input; nothing changes.
+  // A value holding a container that is its own ancestor refuses the whole input; nothing changes.
   const copied = copyOnEntry(value, []);
   state.refusedInput = copied === CYCLIC;
   if (state.refusedInput) return null;
@@ -69,14 +70,13 @@ export function insertItem(
   journalWrite(state, state.items, array, list.slice());
   setMembers(state, array, count + 1);
   const id = createItem(state, array, part.value, part.value === copied ? value : part.value, index);
-  // MODEL 84: every install that sets a slot's own source, an array verb included, "replaces that one thing and
-  // leaves no envelope of another kind"; so an array whose own source is not an array gets an array source here, and
-  // its object ancestors get containers as for a write below them (MODEL 279).
+  // An array whose own source is not an array gets an array source here, and its object ancestors get containers as
+  // for a write below them.
   if (!Array.isArray(state.stored[state.slot[array]])) {
     createContainers(state, array);
     setStored(state, state.slot[array], []);
   }
-  // MODEL 86: the vacated prefix place the edit shifts a value into starts a fresh instance there.
+  // The vacated prefix place the edit shifts a value into starts a fresh instance there.
   if (count < list.length) retireItem(state, list.splice(count, 1)[0]);
   list.splice(index, 0, id);
   notifyItems(state, array, index, count + 1);
@@ -89,7 +89,7 @@ export function insertItem(
   state.installMark = state.journalKind.length;
   relive(state, id);
   shiftTemplates(state, array, index + 1);
-  settle(state);
+  settle(state, undefined, copied === undefined ? id : undefined);
   commit(state);
   return id;
 }

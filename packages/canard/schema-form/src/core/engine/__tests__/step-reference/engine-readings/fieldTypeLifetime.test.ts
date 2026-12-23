@@ -6,6 +6,7 @@ import { FormWarningCode } from '@/schema-form/errors';
 import { SetValueOption, reloadFieldNodeForm } from '../../../../surface';
 import type { FieldNode } from '../../../../surface';
 import type { AuthoredSchema } from '../../../foundations/types/jsonSchema';
+import { restateVacantItems } from '../../fixtures/restateVacantItems';
 import { step } from '../step';
 import type { Result, Settlement } from '../types';
 
@@ -30,9 +31,10 @@ function compareHistory(
   let reference = step(schema, undefined, { kind: 'load', value });
   let nodes = new Map<string, { node: FieldNode; instance: number }>();
   const compare = (result: Result) => {
-    expect(root.outputValue).toEqual(result.readings.get('')?.output);
+    const readings = restateVacantItems(result.readings);
+    expect(root.outputValue).toEqual(readings.get('')?.output);
     const next = new Map<string, { node: FieldNode; instance: number }>();
-    for (const [path, reading] of result.readings) {
+    for (const [path, reading] of readings) {
       if (path === '') continue;
       const node = root.find(path);
       if (!reading.isLive) {
@@ -250,7 +252,7 @@ it.each(['items', 'prefixItems'] as const)(
     run.advance({ path: '/numeric', value: true });
     expect(run.root.outputValue).toEqual({ numeric: true, list: [7] });
     run.advance({ path: '/numeric', value: false });
-    expect(run.root.outputValue).toEqual({ numeric: false, list: [null] });
+    expect(run.root.outputValue).toEqual({ numeric: false, list: [undefined] });
   },
 );
 

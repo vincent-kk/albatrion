@@ -3,6 +3,7 @@ import { expect } from 'vitest';
 import { isArray } from '@winglet/common-utils/filter';
 
 import { buildFieldNodeTree, mountFieldNode } from '../../../../../surface';
+import { restateVacantItems } from '../../../fixtures/restateVacantItems';
 import { step } from '../../step';
 import type { Kind, Reading, Result, Schema } from '../../types';
 
@@ -34,7 +35,8 @@ export interface LiteralKindWitness {
 }
 
 /**
- * Compare construction and each settled reading, including node lifetime.
+ * Compare construction and each settled reading, including node lifetime. The reference's array items are restated
+ * first (`restateVacantItems`).
  * @param witness - A typed table row with one expectation per operation.
  */
 export function compareLiteralKindHistory({
@@ -58,7 +60,7 @@ export function compareLiteralKindHistory({
   ];
   for (const [index, operation] of operations.entries()) {
     result = step(schema, result?.state, operation);
-    const reading = result.readings.get(path);
+    const reading = restateVacantItems(result.readings).get(path);
     const apply = () => {
       if ('kind' in operation) mountFieldNode(root, operation.value);
       else root.find(operation.path)?.setValue(operation.value);

@@ -1,4 +1,3 @@
-import { ARRAY } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../structures/state/types/state';
 import { readOutput } from '../../../../../structures/state/utils/readings/readOutput';
 
@@ -12,7 +11,7 @@ export function restoreInjectionObservations(state: State, observations?: readon
   if (observations) {
     for (const id of observations) {
       state.seenLive[id] = state.live[id];
-      state.seenValue[id] = state.kind[state.parent[id]] === ARRAY ? state.placeChild[id](state, id) : readOutput(state, id);
+      state.seenValue[id] = readOutput(state, id);
     }
   }
 }

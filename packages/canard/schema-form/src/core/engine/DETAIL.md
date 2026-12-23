@@ -74,7 +74,7 @@ VALUE-021. 원시는 SameValueZero로 비교하여 NaN끼리, -0과 0을 같은 
 | `number`, `integer` | JSON 숫자 표기인 문자열을 수로 읽습니다. 정수 표기는 안전한 정수여야 합니다. 불리언은 1과 0으로 읽습니다. |
 | `boolean` | 문자열 `'true'`, `'false'`와 수 1, 0을 읽습니다. |
 
-변환에 성공한 원본도 수용한 것으로 봅니다. 불일치 표시는 살아 있는 필드에 원본이 있는데 선택된 종류로 읽을 수 없을 때만 켜집니다. 배열 항목의 `null`은 항목이 `null`, 객체와 배열을 받지 않으면 빈 자리이며 불일치가 아닙니다.
+변환에 성공한 원본도 수용한 것으로 봅니다. 불일치 표시는 살아 있는 필드에 원본이 있는데 선택된 종류로 읽을 수 없을 때만 켜집니다. 배열 항목의 `null`은 항목이 `null`, 객체와 배열을 받지 않으면 빈 자리이며 불일치가 아닙니다. 이 자리의 값과 출력은 `undefined`이고 원본만 `null`로 남습니다. 객체나 배열 항목의 원본을 읽을 수 없으면 불일치이면서 자리도 비어 있습니다.
 
 `node.source`는 선택된 종류와 무관하게 보유한 원본을 냅니다. 터미널이면 값 전체이고, 가지이면 자기 주소에 저장한 스칼라, 객체의 존재와 미선언 키, 또는 배열입니다.
 
@@ -175,7 +175,7 @@ AuthoredSchema의 options는 알려진 옵션 형에 소비자 Options 제네릭
 
 최초 로드와 각 구성원 뒤 값 구조의 own key와 배열 길이·인덱스 존재를 비교합니다. `undefined` 키와 배열 구멍은 각각 생략된 키와 명시적인 배열 원소와 구별합니다.
 
-정착 비교의 live-source 채널은 구성원 직후 [보유 원본](#value-acceptance--원본의-수용과-변환)을 게시된 `node.source` 그대로 관측합니다. 투영 선택이 없을 때 `omitEmpty`는 true, `omitTrailingEmpty`는 false로 읽습니다. 첫 Solve 실패 뒤에도 파생 설정과 콜백 스키마의 facet은 각자의 마지막 성공 기준에서 읽습니다. 프로브는 모든 기록에서 보유 원본을 비교하고, 양쪽에서 살아 있는 모든 주소의 원본을 비교합니다.
+정착 비교의 live-source 채널은 구성원 직후 [보유 원본](#value-acceptance--원본의-수용과-변환)을 게시된 `node.source` 그대로 관측합니다. 투영 선택이 없을 때 `omitEmpty`는 배열의 직계 항목이면 false, 그 밖의 필드이면 true로 읽고 `omitTrailingEmpty`는 false로 읽습니다. 첫 Solve 실패 뒤에도 파생 설정과 콜백 스키마의 facet은 각자의 마지막 성공 기준에서 읽습니다. 프로브는 모든 기록에서 보유 원본을 비교하고, 양쪽에서 살아 있는 모든 주소의 원본을 비교합니다.
 
 콜백 스키마의 facet 비교는 `enum`·`required`·`allOf`의 키 존재와 순서를 비교합니다. `$ref`·`$defs`·`definitions`는 각 해석기의 리소스 해석 방식에 속하므로 `operationRecursiveReentry.test.ts`의 선택된 재귀 자손을 확인하고, `properties`·`items`·`prefixItems`·`additionalItems`는 `operationWholeArrayWrites.test.ts`의 활성 구조와 투영으로 관측합니다. `oneOf`·`anyOf`·`if`·`then`·`else`는 선택에 사용하는 선언이므로 `settle.mount-conditional-branches.test.ts`의 선택 결과를 비교합니다. `type`·`nullable`은 양쪽 해의 수용 타입을 직접 대조합니다. 엔진은 콜백 인코딩을 자기 해와 대조하며, 참조의 작성 힌트는 `operationMergedNullableTypes.test.ts`처럼 선언에 독립 `type`이 없을 때 남을 수 있어 facet 비교에서 제외합니다. `controls`·`options`·`default`는 콜백 스키마에 표현하는 방식이 달라 `operationMergedFieldSettings.test.ts`의 선택 설정과 기본값 표식으로 확인합니다. `settle.observed-settings.test.ts`는 투영과 스키마의 메타데이터를 각각 확인합니다.
 

@@ -143,7 +143,7 @@ describe('array settlement writes', () => {
     expect(root.outputValue).toEqual([]);
     root.setValue(['a', undefined, 'c']);
     expect(root.value).toHaveLength(3);
-    expect(root.value).toEqual(['a', null, 'c']);
+    expect(root.value).toEqual(['a', undefined, 'c']);
   });
 
   it('38C-01 reads an empty root array for a wrong-kind source', () => {
@@ -160,7 +160,7 @@ describe('array settlement writes', () => {
     expect(root.isMisfit).toBe(true);
   });
 
-  it('39C-01 composes a rejected object item as an empty object', () => {
+  it('39C-01 leaves the position of a rejected object item vacant', () => {
     const { root } = makeFieldNodeTree({
       type: 'array',
       items: {
@@ -171,8 +171,9 @@ describe('array settlement writes', () => {
       },
     });
     root.setValue([null]);
-    expect(root.value).toEqual([{}]);
+    expect(root.value).toStrictEqual([undefined]);
     expect(root.children?.[0].source).toBeNull();
+    expect(root.children?.[0].isMisfit).toBe(true);
   });
 
   it('NODE-051 retains a wrong-kind array source and perishes its old items', () => {

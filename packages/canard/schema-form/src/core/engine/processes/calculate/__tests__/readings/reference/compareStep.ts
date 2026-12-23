@@ -5,6 +5,7 @@ import type { FieldNode } from '@/schema-form/core/surface';
 
 import { applyAction } from '../../../../../__tests__/differential-probe/engine/applyAction';
 import type { step } from '../../../../../__tests__/step-reference/step';
+import { restateVacantItems } from '../../../../../__tests__/fixtures/restateVacantItems';
 import type { Operation, State } from '../../../../../__tests__/step-reference/types';
 import { buildFieldNodeTree } from '../../../../../../surface/utils/binding/buildFieldNodeTree';
 import { createTestValidator } from '../../../../../../__tests__/fixtures/createTestValidator';
@@ -32,7 +33,7 @@ export function compareStep(reference: typeof step): typeof step {
     });
     mountFieldNode(root, undefined, { deferValidation: true });
     for (const input of next.slice(1)) advance(root, input);
-    expect(root.outputValue).toStrictEqual(result.readings.get('')?.output);
+    expect(root.outputValue).toStrictEqual(restateVacantItems(result.readings).get('')?.output);
     histories.set(result.state, next);
     return result;
   };

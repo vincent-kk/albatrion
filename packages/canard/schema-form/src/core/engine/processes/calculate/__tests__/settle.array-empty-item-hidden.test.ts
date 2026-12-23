@@ -274,7 +274,7 @@ describe('hidden array item positions and default eligibility', () => {
     expect(() => tree.at('/flag').setValue(false)).toThrow(/budget/);
     expect(() => tree.at('/flag').setValue(true)).toThrow(/budget/);
     expect(readSources(tree)).toEqual(['x', undefined]);
-    expect(tree.at('/list').outputValue).toEqual(['x', null]);
+    expect(tree.at('/list').outputValue).toEqual(['x', undefined]);
   });
 
   it.each([
@@ -309,9 +309,9 @@ describe('hidden array item positions and default eligibility', () => {
       tree.at('/open').setValue(true);
       expect(tree.root.outputValue).toEqual({
         open: true,
-        list: ['first', null, 'last'],
+        list: ['first', undefined, 'last'],
       });
-      expectEmptyItem(tree.at('/list/1'));
+      expectEmptyItem(tree.at('/list/1'), undefined);
     },
   );
 });

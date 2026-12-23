@@ -15,7 +15,7 @@ Array operations require a real array node: narrow a possibly missing lookup wit
 
 ## Array Output Filters (omitTrailingEmpty / omitEmpty)
 
-`options.omitTrailingEmpty: true` (opt-in) trims the **trailing** run of empty items (`null`, `undefined`, `''`, `[]`, `{}`) from the array's outgoing value; `options.omitEmpty` (on by default) turns an empty array into `undefined` on the parent path. Filter order: `omitTrailingEmpty → omitEmpty`.
+`options.omitTrailingEmpty: true` (opt-in) trims the **trailing** run of empty items (`null`, `undefined`, `''`, `[]`, `{}`) from the array's outgoing value; `options.omitEmpty` turns an empty string, object or array into `undefined` on the parent path. It is on by default for every field except a direct array item, so an item keeps its `''`, `{}` or `[]`; the position in the data decides, also for a schema shared through `$ref`. A setting applies to the field that states it, not to its children. Filter order: `omitTrailingEmpty → omitEmpty`.
 
 The trim rule is the same for branch and terminal arrays and ignores the item schema: a trailing `null` is trimmed even when the item schema accepts null, so leave the option off where a trailing `null` carries meaning. The check is shallow and reads each item's output: in a terminal array `{ name: '' }` stays, so a terminal input should emit `undefined` or `{}` for an empty row; in a branch array an object item whose fields are all omitted outputs `{}` and is trimmed. An item's own `omitEmpty: false` does not keep an empty value at the tail.
 
@@ -28,10 +28,11 @@ Where the filters apply — and where they never do:
 
 Rules of thumb:
 
-- Leading/middle empty items are never removed — indices must stay aligned with error `dataPath`s and validation params. A branch array emits an item with no output as `null` (object items `{}`, array items `[]`), whether or not `omitTrailingEmpty` is on, because JSON has no `undefined` array slot.
-- In a branch array, an empty non-nullable scalar item reads `undefined`. If it holds `null`, it has no misfit. The output keeps a `null` placeholder and validation can report a type error at that position if it survives trimming.
+- Leading/middle empty items are never removed — indices must stay aligned with error `dataPath`s and validation params. A branch array keeps the position of an item without a value as `undefined`, whatever the item's type, and its length does not change. `JSON.stringify` writes that position as `null`.
+- In a branch array, an empty non-nullable scalar item reads `undefined`. If it holds `null`, it has no misfit. The output keeps `undefined` at that position and validation can report a type error there if it survives trimming.
 - When a non-nullable scalar item has an applicable default, `push(null)`, `insert(index, null)`, a new `null` position in a whole-array write, and a loaded or reset `null` all take the default. An item cleared while active remains empty while it stays active. It can take the default again on re-entry after a gate closes or when the saved output is loaded. See [appearance defaults](value-acceptance.md#fill-on-appearance) for the corresponding object-property rule.
-- If an inactive array position publishes `null`, writing back the same array output leaves that position's retained value available for re-entry.
+- `push()` and `insert(index)` without a value give the item its own and its children's defaults first. If it still has no value, it starts as `{}` or `[]` only when its declared type is exactly `object` or exactly `array`; any other item stays empty. A row that was cleared stays empty when it moves.
+- If an inactive array position publishes `undefined`, writing back the same array output leaves that position's retained value available for re-entry.
 - To keep a placeholder at the tail, leave `omitTrailingEmpty` off for that array, or emit a value that is not empty (`false`, `0`, `{ placeholder: true }`); in a branch array, a row field with `omitEmpty: false` keeps the row as `{ name: '' }`.
 - Primary use case: let users add rows and leave the trailing ones empty without polluting the submitted/validated value. Validation sees the trimmed value, so trailing empty items do not count toward `minItems`.
 - In a custom array `FieldInput`, derive row count from `node.children` (or `ChildFields`), never from `value.length` — the emitted value is shorter than the rendered rows by design.
@@ -64,9 +65,9 @@ const strategySchema = {
 
 Starting with `oneInput: false`, the quantity has its own field. Writing `true` to `/oneInput` keeps the details handle. Read its current `strategy` after the write before looking up the quantity field.
 
-Closing takes the children's accepted values before output omission. An omitted empty string can therefore appear inside the whole-value input, and unread array positions keep their placeholders and indices. Opening supplies the terminal's accepted local value to the appearing children. Accepted portions are protected, while missing or rejected portions can take the children's defaults. A continuously live container keeps its handle and gets a new input when its delivered strategy changes.
+Closing takes the children's accepted values before output omission. An omitted empty string can therefore appear inside the whole-value input, and unread array positions stay `undefined` and keep their indices. Opening supplies the terminal's accepted local value to the appearing children. Accepted portions are protected, while missing or rejected portions can take the children's defaults. A continuously live container keeps its handle and gets a new input when its delivered strategy changes.
 
-A terminal array reads the whole value according to the array field's selected types. It has no item fields, so item schemas can affect validation but do not govern per-item acceptance. A branch array reads each item separately and passes the composed `value` to its input. A multi-select or checkbox group selected through an input definition can render that branch as one widget. An unread scalar item is an empty position in the composed value and publishes `null` when the position survives output trimming.
+A terminal array reads the whole value according to the array field's selected types. It has no item fields, so item schemas can affect validation but do not govern per-item acceptance. A branch array reads each item separately and passes the composed `value` to its input. A multi-select or checkbox group selected through an input definition can render that branch as one widget. An unread scalar item is an empty position in the composed value and publishes `undefined` when the position survives output trimming.
 
 ```typescript
 { type: 'array', items: { type: 'string' }, options: { terminal: true } }

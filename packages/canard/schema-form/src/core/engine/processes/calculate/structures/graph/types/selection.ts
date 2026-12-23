@@ -69,6 +69,8 @@ export interface SelectedFacts extends SchemaSite {
   readonly field: number;
   /** Bit set of the accepted kinds. */
   readonly accept: number;
+  /** The empty container (`OBJECT` or `ARRAY`) an item inserted without a value starts as, when its kinds allow only that one. */
+  readonly emptyStart: number | undefined;
   /** Joined static flags. */
   readonly flags: StaticFlags;
   /** Occurrences of all the selected flag expressions. */
@@ -89,7 +91,7 @@ export interface BoundGate {
   readonly host: number;
   /** The local field supplying a raw read, or -1 for solved reads only. */
   readonly rawTarget: number;
-  /** Candidate layouts used by a whole-host type guard to filter the raw view (MODEL 156). */
+  /** Candidate layouts used by a whole-host type guard to filter the raw view. */
   readonly storedHost?: readonly EdgeInput[];
   /** Reads in the condition's authored call order. */
   readonly reads: number[];

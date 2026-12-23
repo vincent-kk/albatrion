@@ -3,6 +3,7 @@ import { clone } from '@winglet/common-utils/object';
 import type { readReferenceBudgets } from '../../fixtures/readReferenceBudgets';
 import { readReferenceEdge } from '../../fixtures/readReferenceEdge';
 import { readUnreportedExit } from '../../fixtures/readUnreportedExit';
+import { restateVacantItems } from '../../fixtures/restateVacantItems';
 import { readReferenceInactiveSources } from '../../step-reference/readReferenceInactiveSources';
 import { same } from '../../step-reference/same';
 import type { MemberReport, Result, State } from '../../step-reference/types';
@@ -62,7 +63,8 @@ export function compareBoundary(
   const compareIdentity =
     kind !== 'load' && kind !== 'reload-output' && kind !== 'form-reset';
   const differences: Difference[] = [];
-  const referenceOutput = result.readings.get('')?.output;
+  const readings = restateVacantItems(result.readings);
+  const referenceOutput = readings.get('')?.output;
   const compare = (
     channel: string,
     path: string,
@@ -113,10 +115,10 @@ export function compareBoundary(
         ? { value: expectedInactive.get(path) }
         : undefined,
     );
-  const paths = new Set([...after.keys(), ...result.readings.keys()]);
+  const paths = new Set([...after.keys(), ...readings.keys()]);
   for (const path of paths) {
     const actual = after.get(path);
-    const expected = result.readings.get(path);
+    const expected = readings.get(path);
     compare('live', path, actual !== undefined, expected?.isLive === true);
     if (actual && expected?.isLive) {
       differences.push(

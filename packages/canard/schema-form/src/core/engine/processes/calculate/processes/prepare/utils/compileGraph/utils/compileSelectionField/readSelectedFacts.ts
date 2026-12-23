@@ -6,6 +6,7 @@ import { KIND_BITS } from '../../../../../../structures/contract/utils/kinds/kin
 import type { ContributionInput } from '../../../../../../structures/contract/types/graphInput';
 import type { Graph } from '../../../../../../structures/graph/types/graph';
 import type { SelectedFacts, SelectionContribution, SelectionPlan } from '../../../../../../structures/graph/types/selection';
+import { readEmptyStart } from '../readEmptyStart';
 import { readStaticFlags } from '../readStaticFlags';
 import { selectFacets } from '../selectFacets';
 import { solveKinds } from '../solveKinds';
@@ -14,7 +15,7 @@ import { readSelectedRules } from '../../../../../../structures/state/utils/sele
 import { readSelectedType } from '../../../../../../structures/state/utils/selections/readSelectedType';
 
 /**
- * Intern the facts determined by the selected contributions (MODEL 110, 112, 114, 116).
+ * Intern the facts determined by the selected contributions.
  * @param graph - The template containing the address's possible fields.
  * @param plan - The address's ordered contributions and interned results.
  * @param key - The selected contribution coordinates, in order.
@@ -38,6 +39,7 @@ export function readSelectedFacts(graph: Graph, plan: Pick<SelectionPlan, 'facts
     field, edge, typedEdge: edge === typedEdge ? undefined : typedEdge, selections, kinds, hasTypeConflict: conflict !== undefined, conflict,
     activeGatedBranches: readActiveBranches(selections),
     accept: kinds.reduce((mask, kind) => mask | KIND_BITS[kind], 0),
+    emptyStart: readEmptyStart(facets),
     flags: readStaticFlags(facets),
     ...readSelectedRules(selected, new Set<ContributionInput>(facets)),
   });

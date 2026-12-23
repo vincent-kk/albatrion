@@ -41,16 +41,16 @@ it.each([
     if (!absent) dispatchSetValue(getDispatchNode(root, 'a'), false);
     dispatchSetValue(getDispatchNode(root, 'b'), true);
     dispatchSetValue(getDispatchNode(root, 'open'), true);
-    expect(getDispatchNode(root, 'list').__value__).toEqual([null]);
+    expect(getDispatchNode(root, 'list').__value__).toEqual([undefined]);
     dispatchSetValue(getDispatchNode(root, 'open'), false);
     const second = readFieldNodeInactiveValues(root);
     expect(second).toEqual([
-      { path: '/list', value: [null] },
+      { path: '/list', value: [undefined] },
     ]);
     expect(second[0]).not.toBe(first[0]);
     dispatchSetValue(getDispatchNode(root, 'b'), false);
     dispatchSetValue(getDispatchNode(root, 'a'), true);
     dispatchSetValue(getDispatchNode(root, 'open'), true);
-    expect(getDispatchNode(root, 'list').__value__).toEqual([null]);
+    expect(getDispatchNode(root, 'list').__value__).toEqual([undefined]);
   },
 );

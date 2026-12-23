@@ -42,7 +42,7 @@ it('keeps sources at their original array positions when the list reopens', () =
   expect(getDispatchNode(root, 'list').children).toHaveLength(4);
 });
 
-it('restores scalar items with their own source, an empty item as its null', () => {
+it('restores scalar items with their own source, an empty item as a vacancy', () => {
   const { root } = createDispatchTree({
     type: 'object',
     properties: {
@@ -57,12 +57,12 @@ it('restores scalar items with their own source, an empty item as its null', () 
   dispatchMount(root, { open: true, list: ['first', undefined, 'last'] });
   dispatchSetValue(getDispatchNode(root, 'open'), false);
   expect(readFieldNodeInactiveValues(root)).toEqual([
-    { path: '/list', value: ['first', null, 'last'] },
+    { path: '/list', value: ['first', undefined, 'last'] },
   ]);
   dispatchSetValue(getDispatchNode(root, 'open'), true);
   expect(root.__outputValue__).toEqual({
     open: true,
-    list: ['first', null, 'last'],
+    list: ['first', undefined, 'last'],
   });
 });
 
@@ -177,7 +177,7 @@ it('fills the replacement in an installed item position and clears it on switch-
   dispatchSetValue(getDispatchNode(root, 'open'), true);
   expect(getDispatchNode(root, 'list', '0').source).toBe('held');
   dispatchSetValue(getDispatchNode(root, 'number'), true);
-  expect(getDispatchNode(root, 'list', '0').source).toBeNull();
+  expect(getDispatchNode(root, 'list', '0').source).toBeUndefined();
 });
 
 it('leaves the first property source empty when a later row survives', () => {

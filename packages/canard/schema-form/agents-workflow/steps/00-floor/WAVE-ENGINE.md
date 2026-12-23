@@ -12,7 +12,7 @@ schema-form의 계산부를 [Lean 모델](../../../models/README.md)과 같은 �
 
 ## 지금과 달라지는 동작
 
-[판정 장면](../../../tools/model-scenes/scenes.json) 76개를 새 모델과 지금 엔진에서 실행했습니다. 34개는 같고 42개는 다릅니다. 엔진이 거부하는 폼은 참조 인터프리터로 비교했습니다.
+[판정 장면](../../../tools/model-scenes/scenes.json) 79개를 새 모델과 3번 조각을 시작하기 전의 엔진(`d704dace6`)에서 실행했습니다. 34개는 같고 45개는 다릅니다. 엔진이 거부하는 폼은 옛 참조 인터프리터로 비교했습니다. 아래에서 "지금"은 이 시점의 엔진을 뜻합니다.
 
 | 달라지는 점 | 장면 |
 | --- | --- |
@@ -31,6 +31,9 @@ schema-form의 계산부를 [Lean 모델](../../../models/README.md)과 같은 �
 | 항목에 `omitEmpty: true`를 적으면 자리만 남습니다. 지금은 `null`, `{}`나 `[]`로 채웁니다. | `omit-item-explicit`, `omit-item-containers` |
 | 값 없이 추가한 항목은 최종 허용 타입이 객체나 배열 하나일 때만 `{}`나 `[]`로 시작합니다. 나머지는 빈 자리입니다. | `push-string-item`, `push-nullable-item`, `push-union-item` |
 | 값을 지운 행은 빈 자리로 남고, 이동해도 다시 채워지지 않습니다. | `insert-before-vacancy` |
+| 출력에서 빠진 `""`에 `undefined`를 쓰면 값이 지워집니다. | `clear-empty-string` |
+| 객체로 읽을 수 없는 행은 `{}`가 아니라 빈 자리입니다. 출력에서도 같습니다. | `mismatched-object-item` |
+| 빈 자리인 행의 자식에 `undefined`를 쓰면 그 행이 `{}`가 됩니다. | `child-cleared-in-vacancy` |
 | 한도를 넘긴 입력 전체를 버립니다. | `limit-exclusive-fields`, `limit-copy-cycle`, `limit-derived-growth`, `limit-inject-growth` |
 
 부모와 자식의 기본값도 달라집니다. 지금은 부모의 기본값이 먼저이고 새 모델은 자식의 기본값이 먼저입니다. 예제 변환기가 내용이 있는 객체 기본값을 받지 않아 장면에 넣지 못했으며, 근거는 모델의 `Checks/Scenes/Integrated/ObjectDefaults.lean`입니다.

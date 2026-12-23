@@ -3,8 +3,8 @@ import { expect, it } from 'vitest';
 import { mountPublicTree } from './fixtures/mountPublicTree';
 
 it.each([
-  ['insert', [null, null, null, null]],
-  ['remove', [null, null]],
+  ['insert', [undefined, undefined, undefined, undefined]],
+  ['remove', [undefined, undefined]],
 ] as const)(
   'aligns inactive positions and discards replaced item sources after %s',
   (edit, listOutput) => {

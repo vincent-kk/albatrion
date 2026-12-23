@@ -347,15 +347,8 @@ export const batchedWriteScenes: readonly BoundaryScene[] = [
     steps: [{ remove: '/arr', index: 1 }],
     probes: ['output /arr/0'],
     modes: ['sequential', 'batch', 'fresh'],
-    state: 'known',
-    expected: { 'output /arr/0': undefined },
-    difference:
-      'The unfilled output position is represented by null in each operation form.',
-    known: {
-      sequential: { 'output /arr/0': null },
-      batch: { 'output /arr/0': null },
-      fresh: { 'output /arr/0': null },
-    },
+    state: 'expected',
+    expected: { 'output /arr/0': '' },
   },
   {
     id: 'batched-writes/find-sees-the-last-commit',

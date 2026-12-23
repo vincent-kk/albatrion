@@ -221,7 +221,7 @@ describe('array settlement lifecycle', () => {
     });
     root.setValue({ showItem: true, showHost: true, items: ['a'] });
     root.find('/showItem')?.setValue(false);
-    expect(root.find('/items')?.value).toEqual([null]);
+    expect(root.find('/items')?.value).toEqual([undefined]);
     root.find('/showHost')?.setValue(false);
     expect(root.inactiveValues).toEqual([{ path: '/items', value: ['a'] }]);
     root.find('/showHost')?.setValue(true);
@@ -497,7 +497,7 @@ describe('array settlement lifecycle', () => {
     const former = root.find('/items/0')!;
     root.find('/flag')?.setValue(false);
     expect(root.find('/items')?.children).toEqual([]);
-    expect(root.find('/items')?.value).toEqual([null]);
+    expect(root.find('/items')?.value).toEqual([undefined]);
     expect(former.isActive).toBe(false);
     expect(readRetainedSlotSource(root, '/items/0', 'string')).toBe('a');
     root.find('/items')?.setValue([]);

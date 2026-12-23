@@ -290,6 +290,24 @@
     }
   },
   {
+    "name": "clear-empty-string",
+    "schema": {"type":"object","properties":{"on":{"type":"number"},"s":{"type":"string","default":"d","controls":{"active":"../on === 1"}}}},
+    "initial": {"on":1,"s":"p"},
+    "steps": [{"set":["s",""]},{"delete":["s"]},{"set":["on",0]},{"set":["on",1]}],
+    "watch": ["/on","/s"],
+    "expected": {
+      "own": [["1","\"p\""],["1","\"\""],["1","undefined"],["0","off"],["1","\"d\""]],
+      "public": [["1","\"p\""],["1","undefined"],["1","undefined"],["0","off"],["1","\"d\""]],
+      "waves": [
+        {"input":"boot","wave":0,"values":["1","\"p\""],"derived":"-","inject":"-","settled":true},
+        {"input":"set 1","wave":0,"values":["1","\"\""],"derived":"-","inject":"-","settled":true},
+        {"input":"delete 2","wave":0,"values":["1","undefined"],"derived":"-","inject":"-","settled":true},
+        {"input":"set 3","wave":0,"values":["0","off"],"derived":"-","inject":"-","settled":true},
+        {"input":"set 4","wave":0,"values":["1","\"d\""],"derived":"-","inject":"-","settled":true}
+      ]
+    }
+  },
+  {
     "name": "rank-fragment-over-field",
     "schema": {"type":"object","properties":{"p":{"type":"number","default":1}},"allOf":[{"properties":{"p":{"default":2}}}]},
     "initial": {},
@@ -1213,6 +1231,37 @@
         {"input":"delete 1","wave":0,"values":["length=1","undefined","off"],"derived":"-","inject":"-","settled":true},
         {"input":"insert 2","wave":0,"values":["length=2","object","undefined"],"derived":"-","inject":"-","settled":true},
         {"input":"remove 3","wave":0,"values":["length=1","undefined","off"],"derived":"-","inject":"-","settled":true}
+      ]
+    }
+  },
+  {
+    "name": "child-cleared-in-vacancy",
+    "schema": {"type":"object","properties":{"rows":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"}}}}}},
+    "initial": {"rows":[{}]},
+    "steps": [{"delete":[["rows",0]]},{"delete":[["rows",0,"name"]]}],
+    "watch": ["/rows","/rows/0","/rows/0/name"],
+    "expected": {
+      "own": [["length=1","object","undefined"],["length=1","undefined","undefined"],["length=1","object","undefined"]],
+      "public": [["length=1","object","undefined"],["length=1","undefined","undefined"],["length=1","object","undefined"]],
+      "waves": [
+        {"input":"boot","wave":0,"values":["length=1","object","undefined"],"derived":"-","inject":"-","settled":true},
+        {"input":"delete 1","wave":0,"values":["length=1","undefined","undefined"],"derived":"-","inject":"-","settled":true},
+        {"input":"delete 2","wave":0,"values":["length=1","object","undefined"],"derived":"-","inject":"-","settled":true}
+      ]
+    }
+  },
+  {
+    "name": "mismatched-object-item",
+    "schema": {"type":"object","properties":{"rows":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"}}}}}},
+    "initial": {"rows":["a",null]},
+    "steps": [{"set":[["rows",0,"name"],"b"]}],
+    "watch": ["/rows","/rows/0","/rows/1","/rows/0/name"],
+    "expected": {
+      "own": [["length=2","undefined","undefined","undefined"],["length=2","object","undefined","\"b\""]],
+      "public": [["length=2","undefined","undefined","undefined"],["length=2","object","undefined","\"b\""]],
+      "waves": [
+        {"input":"boot","wave":0,"values":["length=2","undefined","undefined","undefined"],"derived":"-","inject":"-","settled":true},
+        {"input":"set 1","wave":0,"values":["length=2","object","undefined","\"b\""],"derived":"-","inject":"-","settled":true}
       ]
     }
   }

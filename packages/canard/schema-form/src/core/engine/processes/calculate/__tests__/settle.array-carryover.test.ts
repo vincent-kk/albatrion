@@ -39,14 +39,14 @@ describe('array projection carryovers', () => {
     expect(root.outputValue).toEqual([]);
   });
 
-  it('rootOutput:24 VALUE-034 fills an absent leaf slot with null', () => {
+  it('rootOutput:24 VALUE-034 leaves an absent leaf slot vacant', () => {
     const { root } = makeFieldNodeTree(
       { type: 'array', items: { type: 'string' } },
       { snapshot: [undefined, 'x'] },
     );
     mountFieldNode(root);
-    expect(root.value).toEqual([null, 'x']);
-    expect(root.outputValue).toEqual([null, 'x']);
+    expect(root.value).toEqual([undefined, 'x']);
+    expect(root.outputValue).toEqual([undefined, 'x']);
   });
 
   it('rootOutput:30 VALUE-034 retains empty object item slots', () => {
@@ -66,7 +66,7 @@ describe('array projection carryovers', () => {
     expect(root.outputValue).toEqual([{}, { a: 1 }, {}]);
   });
 
-  it('rootOutput:30 VALUE-034 trims only the trailing empty leaf slot and stores both unsupplied slots as null', () => {
+  it('rootOutput:30 VALUE-034 trims only the trailing empty leaf slot and stores nothing for both unsupplied slots', () => {
     const { root } = makeFieldNodeTree(
       {
         type: 'array',
@@ -76,11 +76,11 @@ describe('array projection carryovers', () => {
       { snapshot: [undefined, 'x', undefined] },
     );
     mountFieldNode(root);
-    expect(root.outputValue).toEqual([null, 'x']);
-    expect(root.children?.map((item) => item.source)).toEqual([
-      null,
+    expect(root.outputValue).toStrictEqual([undefined, 'x']);
+    expect(root.children?.map((item) => item.source)).toStrictEqual([
+      undefined,
       'x',
-      null,
+      undefined,
     ]);
   });
 });

@@ -3,6 +3,7 @@ import { expect } from 'vitest';
 import { startSceneRun } from '@/schema-form/core/__tests__/boundary-scenes/fixtures/utils/startSceneRun';
 import type { FieldNode } from '@/schema-form/core/surface';
 
+import { restateVacantItems } from '../../../fixtures/restateVacantItems';
 import { step } from '../../step';
 import type { Result, Schema, Settlement } from '../../types';
 
@@ -17,9 +18,10 @@ export function startSlotHistory(schema: Schema, value: unknown) {
   let result = step(schema, undefined, { kind: 'load', value });
   let previous = new Map<number, FieldNode>();
   const compare = (reading: Result) => {
-    expect(root.outputValue).toEqual(reading.readings.get('')?.output);
+    const readings = restateVacantItems(reading.readings);
+    expect(root.outputValue).toEqual(readings.get('')?.output);
     const current = new Map<number, FieldNode>();
-    for (const [path, field] of reading.readings) {
+    for (const [path, field] of readings) {
       const node = path === '' ? root : root.find(path);
       if (!field.isLive) {
         expect(node, path).toBeNull();

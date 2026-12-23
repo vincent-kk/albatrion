@@ -126,6 +126,10 @@ def scene (name : String) (host : Host) (limit : Nat) (doc script : Data) : IO U
   (contract_json% r##"{"type":"object","properties":{"x":{"type":"number"},"on":{"type":"number","controls":{"derived":"../x"}},"p":{"type":"number","default":5,"controls":{"active":"../on === 1"}}}}"##)
   (contract_json% r##"{"initial":{"x":0},"watch":["x","on","p"],"steps":[{"set":["x",1]},{"set":["x",0]}]}"##)
 
+#eval scene "clear-empty-string" H 8
+  (contract_json% r##"{"type":"object","properties":{"on":{"type":"number"},"s":{"type":"string","default":"d","controls":{"active":"../on === 1"}}}}"##)
+  (contract_json% r##"{"initial":{"on":1,"s":"p"},"watch":["on","s"],"steps":[{"set":["s",""]},{"delete":["s"]},{"set":["on",0]},{"set":["on",1]}]}"##)
+
 #eval scene "rank-fragment-over-field" H 8
   (contract_json% r##"{"type":"object","properties":{"p":{"type":"number","default":1}},"allOf":[{"properties":{"p":{"default":2}}}]}"##)
   (contract_json% r##"{"initial":{},"watch":["p"],"steps":[]}"##)
@@ -377,3 +381,11 @@ def scene (name : String) (host : Host) (limit : Nat) (doc script : Data) : IO U
 #eval scene "insert-before-vacancy" H 8
   (contract_json% r##"{"type":"object","properties":{"rows":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"age":{"type":"number"}}}}}}"##)
   (contract_json% r##"{"initial":{"rows":[{}]},"watch":["rows",["rows",0],["rows",1]],"steps":[{"delete":[["rows",0]]},{"insert":["rows",0]},{"remove":["rows",0]}]}"##)
+
+#eval scene "child-cleared-in-vacancy" H 8
+  (contract_json% r##"{"type":"object","properties":{"rows":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"}}}}}}"##)
+  (contract_json% r##"{"initial":{"rows":[{}]},"watch":["rows",["rows",0],["rows",0,"name"]],"steps":[{"delete":[["rows",0]]},{"delete":[["rows",0,"name"]]}]}"##)
+
+#eval scene "mismatched-object-item" H 8
+  (contract_json% r##"{"type":"object","properties":{"rows":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"}}}}}}"##)
+  (contract_json% r##"{"initial":{"rows":["a",null]},"watch":["rows",["rows",0],["rows",1],["rows",0,"name"]],"steps":[{"set":[["rows",0,"name"],"b"]}]}"##)

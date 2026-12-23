@@ -29,14 +29,14 @@ it('uses authored wildcard candidates and discards the value on a type switch', 
   );
   const replacement = root.__childrenByName__?.list?.children?.[0];
   expect(replacement).not.toBe(first);
-  expect(root.__outputValue__).toEqual({ numeric: false, list: [null] });
+  expect(root.__outputValue__).toEqual({ numeric: false, list: [undefined] });
   writeFieldNode(
     numeric,
     true,
     FieldNodeWriteKind.Input,
     WriteOption.Overwrite,
   );
-  expect(root.__outputValue__).toEqual({ numeric: true, list: [null] });
+  expect(root.__outputValue__).toEqual({ numeric: true, list: [undefined] });
 });
 
 it('assigns an items tuple fixed positions and gives additionalItems the list tail', () => {

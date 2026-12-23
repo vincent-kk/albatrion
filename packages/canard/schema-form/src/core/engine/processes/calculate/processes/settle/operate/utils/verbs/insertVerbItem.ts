@@ -26,7 +26,8 @@ import { settleShiftedItems } from './settleShiftedItems';
  * @param state - The core state.
  * @param array - The live array occurrence.
  * @param index - The position; `n` for a push.
- * @param value - The inserted value; undefined inserts an empty item.
+ * @param value - The inserted value; undefined inserts an item without a value, which takes a default or starts as
+ *   `startInsertedItem` decides.
  * @param segments - The array's address.
  * @param touches - Gains the caller's touches.
  *   changes and the answer is `n`.

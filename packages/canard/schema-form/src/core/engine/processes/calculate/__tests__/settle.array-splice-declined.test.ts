@@ -309,7 +309,7 @@ describe('splice admission declines and the general path settles', () => {
         const tail = root.children![2];
         expect(dispatchRemove(root, 1)).toBe(2);
         expect(root.children?.[1]).toBe(tail);
-        expect(root.__outputValue__).toEqual([null, 3]);
+        expect(root.__outputValue__).toEqual([undefined, 3]);
       },
       (root) => {
         expect(dispatchRemove(root, 0)).toBeUndefined();

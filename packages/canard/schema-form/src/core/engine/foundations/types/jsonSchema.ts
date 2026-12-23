@@ -68,7 +68,7 @@ interface AuthoredSchemaBase<
     >;
     /** Preferred emitted property names; asterisk is a literal name. */
     propertyOrder?: readonly string[];
-    /** Omit empty output values (default: true). */
+    /** Omit empty output values (default: false for a direct array item, true elsewhere). */
     omitEmpty?: boolean;
     /** Trim the trailing run of null, undefined, '', [] and {} array items from output. */
     omitTrailingEmpty?: boolean;

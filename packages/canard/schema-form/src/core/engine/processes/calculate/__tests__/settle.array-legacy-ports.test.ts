@@ -166,15 +166,15 @@ describe('array legacy contract ports', () => {
     expect(root.outputValue).toEqual({});
   });
 
-  it('VALUE-034 stores an unsupplied push slot as an empty item with a null source when items has no default', () => {
+  it('VALUE-034 leaves an unsupplied push slot vacant when items has no default', () => {
     const { root } = makeRecordTree({
       type: 'array',
       items: { type: 'string' },
     });
     expect((root as ArrayNode).push()).toBe(1);
-    expect(root.children?.map((item) => item.source)).toEqual([null]);
-    expect(root.value).toEqual([null]);
-    expect(root.outputValue).toEqual([null]);
+    expect(root.children?.map((item) => item.source)).toEqual([undefined]);
+    expect(root.value).toEqual([undefined]);
+    expect(root.outputValue).toEqual([undefined]);
   });
 
   it('GOAL-074 restores the trimmed slots and their null sources after branch reactivation', () => {

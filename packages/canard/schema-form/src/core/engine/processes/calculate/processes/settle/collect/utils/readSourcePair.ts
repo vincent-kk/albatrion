@@ -9,10 +9,9 @@ import { isExtraKey } from '../../../../structures/state/utils/readings/isExtraK
 import { readCachedExtras } from '../../../../structures/state/utils/readings/readCachedExtras';
 import { isDeepSame } from '../../../../structures/state/utils/values/isDeepSame';
 import { keepEqualSource } from './sources/keepEqualSource';
-import { readRawSource } from './sources/readRawSource';
 
 /**
- * Read the stored value a field shows as its source and its extras (MODEL 126, 93): a leaf, or an object whose slot
+ * Read the stored value a field shows as its source and its extras: a leaf, or an object whose slot
  * holds no record, shows its slot as stored with no extras; an object whose slot holds a record shows the record of its
  * undeclared keys (`isExtraKey`), as stored, which are also its extras when there is at least one. The pair is read
  * again only when the slot holds another value than at the last read, so an unchanged object is not rescanned; a reread
@@ -27,8 +26,7 @@ import { readRawSource } from './sources/readRawSource';
  */
 export function readSourcePair(engineState: EngineState, state: State, id: number, ref: number): readonly [unknown, Readonly<Record<string, unknown>> | undefined] {
   const at = state.slot[id];
-  const source = state.stored[at];
-  const stored = source === undefined ? readRawSource(state, id) : source;
+  const stored = state.stored[at];
   const kind = state.kind[id];
   if (kind === LEAF || !isPlainObject(stored)) return [keepEqualSource(engineState.readings[ref]?.source, stored), undefined];
   const object = kind === OBJECT ? id : findLayoutTwin(state, id, OBJECT);

@@ -59,7 +59,7 @@ it('keeps the whole-array editor focused when its emission clears a position', (
   input.focus();
   fireEvent.change(input, { target: { value: '12,' } });
 
-  expect(ref.current!.node!.outputValue).toEqual([12, null]);
+  expect(ref.current!.node!.outputValue).toEqual([12, undefined]);
   expect(view.getByLabelText('Whole array')).toBe(input);
   expect(document.activeElement).toBe(input);
 });
@@ -127,7 +127,7 @@ it.each([
   input.focus();
   fireEvent.change(input, { target: { value: '' } });
 
-  expect(ref.current!.findNode('/list/0')!.source).toBeNull();
+  expect(ref.current!.findNode('/list/0')!.source).toBeUndefined();
   expect.soft(view.getByLabelText('Array item')).toBe(input);
   expect(document.activeElement).toBe(input);
 });
@@ -137,7 +137,7 @@ it.each([
     name: 'the last integer item',
     path: '/1',
     list: { type: 'array', items: { type: 'integer' } },
-    source: null,
+    source: undefined,
   },
   {
     name: 'a tuple position',
@@ -146,7 +146,7 @@ it.each([
       type: 'array',
       prefixItems: [{ type: 'number' }, { type: 'number' }],
     },
-    source: null,
+    source: undefined,
   },
   {
     name: 'a nullable item',
@@ -199,7 +199,7 @@ it('keeps the empty control focused when typing then clearing in one batch', () 
     });
   });
 
-  expect(ref.current!.findNode('/0')!.source).toBeNull();
+  expect(ref.current!.findNode('/0')!.source).toBeUndefined();
   expect(ref.current!.findNode('/0')!.value).toBeUndefined();
   expect(view.getByLabelText('Array item')).toBe(input);
   expect(document.activeElement).toBe(input);
@@ -273,7 +273,7 @@ it('keeps the focused input when clearing a value that failed to settle', () => 
 
   const item = ref.current!.findNode('/list/0')!;
   expect(root.diagnostics.status).toBe('stable');
-  expect(item.source).toBeNull();
+  expect(item.source).toBeUndefined();
   expect(item.value).toBeUndefined();
   expect(item.isMisfit).toBe(false);
   expect(view.getByLabelText('Array item')).toBe(input);
@@ -300,7 +300,7 @@ it('clears an object item without a placeholder or refresh', () => {
 
   const item = ref.current!.findNode('/0')!;
   expect(item.source).toBeUndefined();
-  expect(item.value).toEqual({});
+  expect(item.value).toBeUndefined();
   expect(item.isMisfit).toBe(false);
   expect(view.getByLabelText('Array item')).toBe(input);
   expect(document.activeElement).toBe(input);

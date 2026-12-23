@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 
 import { createDispatchTree } from '../../../../../__tests__/fixtures/createDispatchTree';
+import { restateVacantItems } from '../../../../../__tests__/fixtures/restateVacantItems';
 import { step } from '../../../../../__tests__/step-reference/step';
 import type { Schema, Value } from '../../../../../__tests__/step-reference/types';
 import type { BlueprintSchema } from '../../../../../structures/blueprint';
@@ -53,13 +54,13 @@ it.each([
     const { root } = createDispatchTree(schema);
     dispatchMount(root, structuredClone(value));
     let reference = step(schema, undefined, { kind: 'load', value });
-    expect(root.__outputValue__).toEqual(reference.readings.get('')?.output);
+    expect(root.__outputValue__).toEqual(restateVacantItems(reference.readings).get('')?.output);
 
     const revision = readFieldNodeRevision(root, refresh);
     for (let write = 0; write < 3; write++) {
       dispatchWriteInput(root, structuredClone(value));
       reference = step(schema, reference.state, { path: '', value });
-      expect(root.__outputValue__).toEqual(reference.readings.get('')?.output);
+      expect(root.__outputValue__).toEqual(restateVacantItems(reference.readings).get('')?.output);
     }
     expect(readFieldNodeRevision(root, refresh)).toBe(revision);
   },
@@ -72,16 +73,16 @@ it('refreshes a whole-array editor when a caller replaces text with an empty ite
   const text = ['first', 'typed'];
   dispatchMount(root, initial);
   const loaded = step(schema, undefined, { kind: 'load', value: initial });
-  expect(root.__outputValue__).toEqual(loaded.readings.get('')?.output);
+  expect(root.__outputValue__).toEqual(restateVacantItems(loaded.readings).get('')?.output);
 
   const revision = readFieldNodeRevision(root, refresh);
   dispatchBatch(root, () => {
     dispatchWriteInput(root, text);
     const written = step(schema, loaded.state, { path: '', value: text });
-    expect(root.__outputValue__).toEqual(written.readings.get('')?.output);
+    expect(root.__outputValue__).toEqual(restateVacantItems(written.readings).get('')?.output);
     dispatchSetValue(root.children![1], null);
     const cleared = step(schema, written.state, { path: '/1', value: null });
-    expect(root.__outputValue__).toEqual(cleared.readings.get('')?.output);
+    expect(root.__outputValue__).toEqual(restateVacantItems(cleared.readings).get('')?.output);
   });
   expect(readFieldNodeRevision(root, refresh)).toBe(revision + 1);
 });
@@ -92,20 +93,20 @@ it('refreshes an editor when its whole-array emission is overwritten', () => {
   const value = [1, undefined];
   dispatchMount(root, value);
   const loaded = step(schema, undefined, { kind: 'load', value });
-  expect(root.__outputValue__).toEqual(loaded.readings.get('')?.output);
+  expect(root.__outputValue__).toEqual(restateVacantItems(loaded.readings).get('')?.output);
 
   const revision = readFieldNodeRevision(root, refresh);
   dispatchBatch(root, () => {
     dispatchWriteInput(root, value);
     const emitted = step(schema, loaded.state, { path: '', value });
-    expect(root.__outputValue__).toEqual(emitted.readings.get('')?.output);
+    expect(root.__outputValue__).toEqual(restateVacantItems(emitted.readings).get('')?.output);
     const replacement = [2, undefined];
     dispatchSetValue(root, replacement);
     const overwritten = step(schema, emitted.state, {
       path: '',
       value: replacement,
     });
-    expect(root.__outputValue__).toEqual(overwritten.readings.get('')?.output);
+    expect(root.__outputValue__).toEqual(restateVacantItems(overwritten.readings).get('')?.output);
   });
   expect(readFieldNodeRevision(root, refresh)).toBe(revision + 1);
 });

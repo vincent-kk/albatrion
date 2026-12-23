@@ -1,3 +1,4 @@
+import { restateVacantItems } from '../../fixtures/restateVacantItems';
 import { step } from '../../step-reference/step';
 import type { MemberReport, State, Switches } from '../../step-reference/types';
 import type { BatchMemberReading, ProbeForm, ProbeOperation } from '../types';
@@ -31,7 +32,7 @@ export function stepOperation(
     for (const write of writes) {
       const next = step(form.schema, cursor, write, switches);
       intermediate.push({
-        output: next.readings.get('')?.output,
+        output: restateVacantItems(next.readings).get('')?.output,
         misfit: [...next.readings]
           .filter(([, reading]) => reading.isLive)
           .map(([path, reading]): [string, boolean] => [

@@ -63,7 +63,7 @@
 ### 4. 판정 기준을 결정에 맞추기
 
 - 끝난 것: `engineDiagnostics.scaling.test.tsx`의 기대값 8개는 결정대로 `[]`이고 두 목록도 맞춰져 있습니다. [결정 목록](../../behavior/DECISIONS.md)은 원문 `archive/task/decisions.md`와 한 줄씩 대조했고 뜻이 어긋나는 줄은 없습니다.
-- 판정 기준은 Lean 모델입니다. [판정 장면](../../../tools/model-scenes/scenes.json) 76개 가운데 42개에서 지금 동작이 모델과 다릅니다.
+- 판정 기준은 Lean 모델입니다. [판정 장면](../../../tools/model-scenes/scenes.json) 79개 가운데 45개에서 3번 조각을 시작하기 전의 엔진이 모델과 다릅니다.
 - 참조 인터프리터는 옛 규칙의 구현이므로 Lean 정의를 보고 다시 씁니다. 로컬 가지 `wip/step-00-judge-outstanding-invalidations`의 두 수리는 옛 규칙을 고친 것이라 옮기지 않습니다.
 - 옛 모델 문서와 검증 도구는 지웠습니다. 모델이 정하지 않는 규칙은 엔진 모듈의 `DETAIL.md`에 있습니다. 코드 주석의 `MODEL 345` 같은 인용은 지운 문서의 줄 번호이므로 따르지 않습니다.
 

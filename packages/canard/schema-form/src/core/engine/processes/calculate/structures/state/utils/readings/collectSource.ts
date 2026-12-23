@@ -11,13 +11,12 @@ import { isStoredWhole } from './isStoredWhole';
 /**
  * Collect the source an instance carries when it moves: its own stored source merged with its descendants'; a leaf or
  * an untemplated array carries its stored payload whole (`isStoredWhole`). With an
- * empty-item token, as an input compares its emission (contract `Calculator.readStored`; product
- * `readInputComparisonLeaf.ts:20-31`), an item position whose stored source is `null` while its live item holds no
- * value and is no misfit (an empty item, MODEL 144) collects the token instead of `null`.
+ * empty-item token, as an input compares its emission (contract `Calculator.readStored`), an item position that holds
+ * no source, or a `null` that stands for none, while the item has no value and is no misfit collects the token.
  * @param state - The state; reads `stored`, `items`, liveness, solved values and the template's child index, and changes nothing.
  * @param id - An occurrence id; for a name with several alternative children the live one (else the first) answers,
  *   and a virtual child contributes nothing.
- * @param emptyItem - The token for an empty item; undefined collects `null` there.
+ * @param emptyItem - The token for an empty item; undefined collects the stored source there.
  * @returns A fresh copy, or undefined when nothing is stored there.
  */
 export function collectSource(state: State, id: number, emptyItem?: unknown): unknown {
@@ -50,8 +49,7 @@ export function collectSource(state: State, id: number, emptyItem?: unknown): un
   return base === undefined && isEmptyObject(out) ? undefined : out;
 }
 
-/** Whether an item position holds `null` while its live item has no value and is no misfit. */
+/** Whether an item position holds no source, or `null`, while its live item has no value and is no misfit. */
 function isEmptyItem(state: State, id: number): boolean {
-  const parent = state.parent[id];
-  return state.stored[state.slot[id]] === null && parent >= 0 && state.kind[parent] === ARRAY && state.solved[id] === undefined && !isMisfit(state, id);
+  return state.stored[state.slot[id]] == null && state.kind[state.parent[id]] === ARRAY && state.solved[id] === undefined && !isMisfit(state, id);
 }

@@ -116,12 +116,12 @@ const LEDGER = {
     'fills/chain-of-gated-defaults',
     'fills/default-chosen-by-its-own-value',
     'event-rules/inject-from-a-revived-node',
+    'batched-writes/out-of-range-remove-in-a-batch',
   ],
   known: [
     'union-reading/second-presented-change-in-one-settlement',
     'validation-routing/false-union-branch-without-fragment',
     'validation-routing/false-property-names-in-unselected-reference',
-    'batched-writes/out-of-range-remove-in-a-batch',
   ],
   open: [],
 };

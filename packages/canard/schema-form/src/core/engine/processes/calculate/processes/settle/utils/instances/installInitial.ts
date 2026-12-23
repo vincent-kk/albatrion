@@ -7,15 +7,14 @@ import type { State } from '../../../../structures/state/types/state';
 import { recordLoadInitial } from '../selections/recordLoadInitial';
 import { prepareInitialRoute } from './prepareInitialRoute';
 import { deferCalculatedPortion } from './deferCalculatedPortion';
-import { fillEmptyItem } from './fillEmptyItem';
 import { rememberLoadedContainer } from './rememberLoadedContainer';
 import { installInitialTwinRoots } from './installInitial/installInitialTwinRoots';
 
 /**
  * Store the load data or an item's supplied value: every declared field takes its portion, live or not, and array
- * items are aligned with the data by index (retiring surplus items, creating missing ones). MODEL 411: "An item
- * slot's original is the portion of the load data that created it, the value supplied at insertion, or absence for a
- * slot created by a whole write, including every item of an array the write recreates".
+ * items are aligned with the data by index (retiring surplus items, creating missing ones). An item's
+ * original is the portion of the load data that created it, the value supplied at insertion, or absence for an item
+ * created by a whole write, including every item of an array the write recreates.
  *
  * @param state - the mounted form; writes `stored`, `original`, `protectedSlots` and the item lists.
  * @param id - an occurrence id whose subtree takes `value`.
@@ -41,7 +40,7 @@ export function installInitial(
   state.stored[state.slot[id]] = value;
   if (state.injections && state.loading) rememberLoadedContainer(state, id, value);
   if (kind === LEAF) {
-    state.stored[state.slot[id]] = removeUndefined(fillEmptyItem(state, id, value), COPY_REMOVE_UNDEFINED_OPTIONS);
+    state.stored[state.slot[id]] = removeUndefined(value, COPY_REMOVE_UNDEFINED_OPTIONS);
     if (state.loading && !state.injections?.writeAncestry && state.readAccepted[id](state, id, value) !== undefined)
       state.protectedSlots.add(state.slot[id]);
     return;

@@ -7,7 +7,13 @@ it.each(conflictSourceForms)(
   'keeps the first container kind, source and lifetime through $name',
   ({ name, schema, data, path }) => {
     const expected = name.endsWith('array first')
-      ? ([['array'], 'array', [], true] as const)
+      ? ([
+          ['array'],
+          'array',
+          // An array item its kind cannot read is vacant; a named field shows its empty container.
+          name.startsWith('item') ? undefined : [],
+          true,
+        ] as const)
       : ([['object'], 'object', { x: 1 }] as const);
     compareLiteralKindHistory({
       name,

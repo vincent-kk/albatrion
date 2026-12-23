@@ -8,7 +8,7 @@ import {
 } from '@/schema-form/core/surface';
 
 import type { BlueprintSchema } from '../../../structures/blueprint';
-import { listSourcelessItemPaths } from './fixtures/listSourcelessItemPaths';
+import { listUnreadableVacancyPaths } from './fixtures/listUnreadableVacancyPaths';
 import { mountPublicTree } from './fixtures/mountPublicTree';
 
 /** Mounted public tree with its lookups. */
@@ -353,13 +353,13 @@ describe('the stored state of an empty array item position', () => {
       ],
     ],
   ] as const)(
-    'leaves no live empty position without its null source after each call of %s',
+    'reads every live empty position as a vacancy after each call of %s',
     (_script, steps) => {
       const tree = mountPublicTree(SCRIPT_SCHEMA, SCRIPT_VALUE);
-      expect(listSourcelessItemPaths(tree.root)).toEqual([]);
+      expect(listUnreadableVacancyPaths(tree.root)).toEqual([]);
       for (const [step, call] of steps) {
         call(tree);
-        expect({ step, paths: listSourcelessItemPaths(tree.root) }).toEqual({
+        expect({ step, paths: listUnreadableVacancyPaths(tree.root) }).toEqual({
           step,
           paths: [],
         });
@@ -367,7 +367,7 @@ describe('the stored state of an empty array item position', () => {
     },
   );
 
-  it('leaves no live empty position without its null source after each call of a seeded random sequence', () => {
+  it('reads every live empty position as a vacancy after each call of a seeded random sequence', () => {
     const random = createRandom(12345);
     const failures: string[] = [];
     for (let run = 0; run < 30; run++) {
@@ -392,7 +392,7 @@ describe('the stored state of an empty array item position', () => {
             SEEDED_CALLS[0](tree, list, random);
           });
         else SEEDED_CALLS[call](tree, list, random);
-        const paths = listSourcelessItemPaths(tree.root);
+        const paths = listUnreadableVacancyPaths(tree.root);
         if (paths.length)
           failures.push(`${run}:${step} call ${call} on ${path}: ${paths}`);
       }
@@ -467,7 +467,9 @@ describe('the stored state of an empty array item position', () => {
       { items: { type: 'string', default: 'D' } },
       ['x', 'y'],
       (tree: Tree) => tree.at('/list/1').setValue(undefined),
-      ['x', null],
+      ['x', undefined],
+      ['x', undefined],
+      ['x', 'D'],
       ['x', 'D'],
     ],
     [
@@ -475,8 +477,10 @@ describe('the stored state of an empty array item position', () => {
       { items: { type: 'number' } },
       [1],
       (tree: Tree) => tree.arrayAt('/list').push(),
+      [1, undefined],
+      [1, undefined],
       [1, null],
-      [1, null],
+      [1, undefined],
     ],
     [
       'a tuple position its array wrote as undefined',
@@ -485,7 +489,9 @@ describe('the stored state of an empty array item position', () => {
       },
       ['p', 2],
       (tree: Tree) => tree.at('/list').setValue(['p', undefined]),
-      ['p', null],
+      ['p', undefined],
+      ['p', undefined],
+      ['p', 1],
       ['p', 1],
     ],
     [
@@ -494,11 +500,22 @@ describe('the stored state of an empty array item position', () => {
       ['x', 2],
       (tree: Tree) => tree.at('/list/1').setValue(null),
       ['x', null],
+      ['x', undefined],
+      ['x', 'D'],
       ['x', 'D'],
     ],
   ])(
     'compares the live source of %s with a fresh load of the saved output',
-    (_position, declaration, list, edit, sources, freshSources) => {
+    (
+      _position,
+      declaration,
+      list,
+      edit,
+      sources,
+      output,
+      freshSources,
+      freshOutput,
+    ) => {
       const schema = {
         type: 'object',
         properties: { list: { type: 'array', ...declaration } },
@@ -514,8 +531,8 @@ describe('the stored state of an empty array item position', () => {
         freshSources,
       ]);
       expect([edited.root.outputValue, fresh.root.outputValue]).toEqual([
-        { list: sources },
-        { list: freshSources },
+        { list: output },
+        { list: freshOutput },
       ]);
     },
   );

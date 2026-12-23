@@ -7,13 +7,14 @@ import { retireItem } from '../../instances/retireItem';
 import { setMembers } from '../../instances/setMembers';
 import { journalWrite } from '../../journal/journalWrite';
 import { notifyItems } from '../../positions/notifyItems';
+import { changesVacancy } from '../changesVacancy';
 import { readPrefixLength } from '../../../../../structures/state/utils/readings/readPrefixLength';
 import { resolveLiveItem } from '../../../../../structures/state/utils/selections/resolveLiveItem';
 import { appendItems } from './appendItems';
 import { restartPlace } from './restartPlace';
 
 /**
- * Install an array source and align its members by position (MODEL 86, 397).
+ * Install an array source and align its members by position.
  * @param state - The mounted state and operation journal.
  * @param id - The array occurrence receiving the source.
  * @param value - Its supplied value.
@@ -23,6 +24,7 @@ export function installArray(state: State, id: number, value: unknown, whole: bo
   const template = state.template[id];
   const localIndex = state.local[id];
   const at = state.slot[id];
+  const vacancy = changesVacancy(state, id, value);
   if (template.template[localIndex] === null) {
     setStored(state, at, value);
     markChanged(state, id);
@@ -36,7 +38,7 @@ export function installArray(state: State, id: number, value: unknown, whole: bo
   state.stored[at] = value;
   const list = state.items[id]!;
   const next = Array.isArray(value) ? value : EMPTY_LIST;
-  // MODEL 86, 397: every prefix place keeps an instance; a member the write truncates ends and its place starts a
+  // Every prefix place keeps an instance; a member the write truncates ends and its place starts a
   // fresh one; a place already vacated keeps its instance. The extent changes when the member count or the number
   // of instances does.
   const places = Math.max(next.length, readPrefixLength(state, id));
@@ -51,5 +53,5 @@ export function installArray(state: State, id: number, value: unknown, whole: bo
     } else restartPlace(state, id, list, listIndex);
   appendItems(state, id, list, next, places);
   notifyItems(state, id, 0, Math.max(before.length, list.length), before);
-  if (extent || hadNullSource !== hasNullContainerSource(state, id)) markChanged(state, id);
+  if (extent || vacancy || hadNullSource !== hasNullContainerSource(state, id)) markChanged(state, id);
 }

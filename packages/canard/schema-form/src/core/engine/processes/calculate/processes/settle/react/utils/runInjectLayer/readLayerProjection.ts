@@ -1,12 +1,13 @@
 import { LEAF } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../structures/state/types/state';
 import { buildOutput } from '../../../../../structures/state/utils/readings/buildOutput';
+import { lacksOwnReading } from '../../../../../structures/state/utils/readings/lacksOwnReading';
 import { collectProjectionChildren } from './readLayerProjection/collectProjectionChildren';
 import { markProjectionInterval } from './readLayerProjection/markProjectionInterval';
 import { patchProjection } from './readLayerProjection/utils/patchProjection';
 
 /**
- * Refresh the reached part of the root-output projection before the layer observes it (MODEL 266, 268).
+ * Refresh the reached part of the root-output projection before the layer observes it.
  * @param state - The completed Solve; consumes its accumulated output deltas.
  * @returns The complete root output, built without mutating an earlier observation.
  */
@@ -21,7 +22,7 @@ export function readLayerProjection(state: State): unknown {
     if (resolved.has(id) || (previous !== undefined && !dirty.has(id) && !children.has(id))) return previous;
     const place = (_form: State, child: number) => _form.placeChild[child](_form, child, read);
     const reached = children.get(id);
-    const next = !dirty.has(id) && reached
+    const next = !dirty.has(id) && reached && !lacksOwnReading(state, id)
       ? patchProjection(state, previous, reached, place)
       : undefined;
     const value = next ?? buildOutput(state, id, read);

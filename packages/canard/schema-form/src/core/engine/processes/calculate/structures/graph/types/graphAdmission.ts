@@ -25,6 +25,10 @@ export interface GraphAdmission<T> {
     readonly isMixed: boolean;
     readonly admitsChild: (source: unknown, kind: number, position: number) => boolean;
   }>;
+  /** The empty container (`OBJECT` or `ARRAY`) an item of this template starts as when it is inserted without a value. */
+  emptyStart?: number;
+  /** The `omitEmpty` setting stated for a coordinate; one without an entry follows its position in the data. */
+  omitEmpty?: Map<number, boolean>;
   /** Array coordinates whose output trims a trailing run of empty positions. */
   trimmedOutputs?: Map<number, (value: unknown) => unknown>;
   /** A root that must observe changes of projected positions even without a locally touched handler. */
