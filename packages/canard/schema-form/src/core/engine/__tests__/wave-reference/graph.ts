@@ -34,6 +34,8 @@ export interface Graph {
   readonly enabled: (output: Raw, path: Address, site: Site) => boolean;
   /** Same-address declarations that need no guard. */
   readonly fixed: (site: Site) => readonly Site[];
+  /** The declarations admitted without reading a guard, or `undefined` when a guard decides the edge. */
+  readonly unguarded: (site: Site) => readonly Site[] | undefined;
 }
 
 /** Order declarations by rank; equal ranks keep their collection order. */
@@ -125,6 +127,43 @@ export function expandLayout(
   };
   visit([], select(graph, output, [], graph.roots));
   return isExhausted ? undefined : layout;
+}
+
+/**
+ * Add the supplied paths of new rows that no guard decides, so that the first reading of an input sees them.
+ * @param graph - Compiled schema.
+ * @param layout - Layout before the input.
+ * @param array - Address of a live array.
+ * @param length - Rows the array had; earlier positions keep their old layout.
+ * @param items - Rows after the input; a row without a value adds nothing.
+ * @returns A layout for that reading alone.
+ */
+export function openRows(
+  graph: Graph,
+  layout: Layout,
+  array: Address,
+  length: number,
+  items: readonly Raw[],
+): Layout {
+  const opened = new Map(layout);
+  const visit = (path: Address, sites: readonly Site[], value: Raw): void => {
+    const admitted = sites.map(graph.unguarded);
+    if (admitted.includes(undefined)) return;
+    const selected = arrange(admitted.flatMap((list) => list!));
+    if (selected.length === 0) return;
+    opened.set(keyOf(path), { path, sites: selected });
+    const follow = (step: Step, child: Raw): void =>
+      visit([...path, step], targetsOf(graph, selected, step), child);
+    if (isObject(value))
+      for (const [name, child] of Object.entries(value)) follow(name, child);
+    positionsOf(value).forEach((child, index) => follow(index, child));
+  };
+  const owners = sitesAt(layout, array) ?? [];
+  items.forEach((item, index) => {
+    if (index >= length && item !== undefined)
+      visit([...array, index], targetsOf(graph, owners, index), item);
+  });
+  return opened;
 }
 
 /** Compare layouts, including order and the applied declarations. */

@@ -406,3 +406,19 @@ def scene (name : String) (host : Host) (limit : Nat) (doc script : Data) : IO U
 #eval scene "tuple-default-keeps-length" H 8
   (contract_json% r##"{"type":"object","properties":{"pos":{"type":"array","prefixItems":[{"type":"string","default":"D"},{"type":"number"}]}}}"##)
   (contract_json% r##"{"initial":{"pos":[]},"steps":[{"push":["pos"]},{"set":["pos",[null,3]]},{"set":["pos",[]]}],"watch":[["pos"],["pos",0],["pos",1]]}"##)
+
+#eval scene "new-row-fragment-value" H 8
+  (contract_json% r##"{"type":"object","properties":{"rows":{"type":"array","items":{"type":"object","properties":{"mode":{"type":"number"}},"allOf":[{"controls":{"active":"./mode === 1"},"properties":{"v":{"type":"number"}}}]}}}}"##)
+  (contract_json% r##"{"initial":{"rows":[]},"watch":["rows",["rows",0,"v"],["rows",1,"v"]],"steps":[{"push":["rows",{"mode":1,"v":3}]},{"insert":["rows",1,{"mode":1,"v":4}]},{"set":["rows",[{"mode":0}]]},{"set":["rows",[{"mode":1,"v":3},{"mode":1,"v":4}]]}]}"##)
+
+#eval scene "fragment-by-default-value" H 8
+  (contract_json% r##"{"type":"object","properties":{"rows":{"type":"array","items":{"type":"object","properties":{"mode":{"type":"number","default":1}},"allOf":[{"controls":{"active":"./mode === 1"},"properties":{"v":{"type":"number"}}}]}}}}"##)
+  (contract_json% r##"{"initial":{"rows":[{"v":3}]},"watch":[["rows",0,"mode"],["rows",0,"v"],["rows",1,"v"]],"steps":[{"push":["rows",{"v":4}]}]}"##)
+
+#eval scene "merge-before-calculated-gate" H 8
+  (contract_json% r##"{"type":"object","properties":{"x":{"type":"number"},"on":{"type":"number","controls":{"derived":"../x"}},"p":{"type":"number","controls":{"active":"/on === 1"}}}}"##)
+  (contract_json% r##"{"initial":{"x":0},"watch":["x","on","p"],"steps":[{"merge":{"x":1,"p":3}}]}"##)
+
+#eval scene "frozen-before-calculated-gate" H 8
+  (contract_json% r##"{"type":"object","properties":{"x":{"type":"number"},"on":{"type":"number","controls":{"derived":"../x"}},"p":{"type":"number","controls":{"active":"/on === 1"}}}}"##)
+  (contract_json% r##"{"initial":{"x":1,"p":7},"watch":["x","on","p"],"steps":[{"set":["x",0]},{"merge":{"x":1,"p":3}}]}"##)

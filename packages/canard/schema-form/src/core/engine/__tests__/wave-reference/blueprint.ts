@@ -273,6 +273,12 @@ function selectSites(part: Part, output: Raw, path: Address): readonly Site[] {
   );
 }
 
+/** Collect the declarations of a part that stand outside every guard. */
+const plainSites = (part: Part): readonly Site[] => {
+  if (part.type === 'site') return [part.site];
+  return part.type === 'all' ? part.parts.flatMap(plainSites) : [];
+};
+
 /**
  * Compile a schema document.
  * @param document - Schema with functions in `controls.inject`.
@@ -408,12 +414,12 @@ export function compileBlueprint(document: Raw, host: Host): Program {
   const edgeGates = new Map(
     [...nodes.keys()].map((pointer) => [
       pointer,
-      allGates([
+      [
         ...ownerControls
           .filter(({ target }) => target === pointer)
           .flatMap(({ controls }) => gateOf(controls, true)),
         ...guardsOf(pointer),
-      ]),
+      ],
     ]),
   );
   const root: Site = { pointer: keyOf([]), rank: [] };
@@ -459,11 +465,20 @@ export function compileBlueprint(document: Raw, host: Host): Program {
         ),
       ],
       enabled: (output, path, site) =>
-        edgeGates.get(site.pointer)!(output, path),
+        allGates(edgeGates.get(site.pointer)!)(output, path),
       fixed: (site) => [
         ...providersOf(site),
         ...planOf(site.pointer).fixed.map((fixed) => under(site.rank, fixed)),
       ],
+      unguarded: (site) =>
+        edgeGates.get(site.pointer)!.length > 0
+          ? undefined
+          : [
+              ...providersOf(site),
+              ...plainSites(planOf(site.pointer).part).map((plain) =>
+                under(site.rank, plain),
+              ),
+            ],
     },
   };
 }

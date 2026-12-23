@@ -31,7 +31,7 @@ import {
   stripExtras,
   without,
 } from './extras';
-import { type Layout, isLive } from './graph';
+import { type Layout, isLive, openRows } from './graph';
 import {
   type Interpretation,
   readBranch,
@@ -194,10 +194,14 @@ function assembleOriginals(
   );
 }
 
-/** Install one atomic edit: read the whole proposal once, then supply the originals of the chosen layout. */
+/**
+ * Install one atomic edit: read the whole proposal once, then supply the originals of the chosen layout.
+ * `look` is the layout of that reading: the previous one with the paths of new rows.
+ */
 function changeState(
   program: Program,
   state: State,
+  look: Layout,
   preview: Extras,
   proposed: Raw,
   supply: (layout: Layout) => Parts,
@@ -205,8 +209,8 @@ function changeState(
 ): State | undefined {
   const layout = resolveLayout(
     program,
-    state.layout,
-    viewRoot(program, state.layout, preview, proposed),
+    look,
+    viewRoot(program, look, preview, proposed),
   );
   return layout === undefined
     ? undefined
@@ -238,18 +242,41 @@ function isSuppliedRow(base: Address, value: Raw, path: Address): boolean {
   }
   return false;
 }
+/** Open the new rows of every array that a value written at `base` supplies. */
+function openSuppliedRows(
+  program: Program,
+  state: State,
+  base: Address,
+  value: Raw,
+): Layout {
+  const open = (layout: Layout, path: Address, supplied: Raw): Layout => {
+    if (isArray(supplied))
+      return openRows(
+        program.graph,
+        layout,
+        path,
+        positionsOf(readAt(state.root, path)).length,
+        supplied,
+      );
+    return Object.entries(fieldsOf(supplied)).reduce(
+      (current, [name, child]) => open(current, [...path, name], child),
+      layout,
+    );
+  };
+  return open(state.layout, base, value);
+}
 /**
  * Read the rows of supplied arrays from the proposal, and every other parent-owned value as given. The model takes no
  * array inside an object edit, so its rows follow the rule for replacing a whole array: each one starts over.
  */
 function previewRows(
   program: Program,
-  state: State,
+  look: Layout,
   proposed: Raw,
   isReplaced: (path: Address) => boolean,
   kept: Extras,
 ): Extras {
-  const incoming = extrasOf(reservedNames(program, state.layout), proposed);
+  const incoming = extrasOf(reservedNames(program, look), proposed);
   return remember({
     keys: (owner) => (isReplaced(owner) ? incoming : kept).keys(owner),
     slot: (owner, index) =>
@@ -274,7 +301,8 @@ export function editObject(
     command.isMerge ? state.root : undefined,
   );
   const isReplaced = (path: Address) => isSuppliedRow([], command.input, path);
-  const preview = previewRows(program, state, proposed, isReplaced, {
+  const look = openSuppliedRows(program, state, [], command.input);
+  const preview = previewRows(program, look, proposed, isReplaced, {
     keys: (path) => {
       const old = state.extras.keys(path);
       if (path.some((step) => typeof step === 'number')) return old;
@@ -287,6 +315,7 @@ export function editObject(
   return changeState(
     program,
     state,
+    look,
     preview,
     proposed,
     (layout) =>
@@ -318,7 +347,8 @@ export function editField(
       : undefined;
   const proposed = writeAt(state.root, path, supplied);
   const isReplaced = (target: Address) => isSuppliedRow(path, supplied, target);
-  const preview = previewRows(program, state, proposed, isReplaced, {
+  const look = openSuppliedRows(program, state, path, supplied);
+  const preview = previewRows(program, look, proposed, isReplaced, {
     keys: (owner) =>
       startsWith(owner, path)
         ? without(fieldsOf(suppliedAt(owner)), before.keys(owner))
@@ -329,6 +359,7 @@ export function editField(
   return changeState(
     program,
     state,
+    look,
     preview,
     proposed,
     (layout) =>
@@ -454,10 +485,8 @@ export function editArray(
   path: Address,
   edit: ArrayEdit,
 ): State | undefined {
-  const { items, from } = moveItems(
-    positionsOf(readAt(state.root, path)),
-    edit,
-  );
+  const old = positionsOf(readAt(state.root, path));
+  const { items, from } = moveItems(old, edit);
   const proposed = writeAt(state.root, path, items);
   const isArrayPath = (target: Address) => keyOf(target) === keyOf(path);
   const follow =
@@ -477,7 +506,14 @@ export function editArray(
   });
   const oldNames = liveNames(state.layout);
   const before = reservedNames(program, state.layout);
-  const incoming = extrasOf(before, proposed);
+  const look = openRows(
+    program.graph,
+    state.layout,
+    path,
+    old.length,
+    items.map((item, index) => (from[index] === undefined ? item : undefined)),
+  );
+  const incoming = extrasOf(reservedNames(program, look), proposed);
   const preview = remember({
     keys: (target) => {
       const source = originOf(target);
@@ -589,7 +625,7 @@ export function editArray(
       },
     };
   };
-  return changeState(program, state, preview, proposed, supply, {
+  return changeState(program, state, look, preview, proposed, supply, {
     sourceOf: originOf,
     targetOf,
   });
