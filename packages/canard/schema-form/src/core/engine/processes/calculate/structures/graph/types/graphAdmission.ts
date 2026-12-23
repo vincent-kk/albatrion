@@ -2,6 +2,7 @@ import type { SchemaSite } from '../../contract/types/calculator';
 import type { ContributionInput } from '../../contract/types/graphInput';
 import type { InjectionRule } from '../../state/types/injectionState';
 import type { RecursiveRead } from './recursiveRead';
+import type { KeyAddress } from './keyAddress';
 
 /** Whole-root admission facts and rules selected in one compiled template. */
 export interface GraphAdmission<T> {
@@ -19,6 +20,10 @@ export interface GraphAdmission<T> {
   hasSourceDependentLayout?: boolean;
   /** Containers whose source decides which children show: one that can hold null, or both an object and a list (`isMixed`). */
   sourceRoutes?: Map<number, { readonly isMixed: boolean }>;
+  /** The address each `KEY` occurrence reads. */
+  keyAddresses?: Map<number, KeyAddress>;
+  /** The `KEY` occurrences below each holder, by the coordinate of its first layout. */
+  keysBelow?: Map<number, number[]>;
   /** The empty container (`OBJECT` or `ARRAY`) an item of this template starts as when it is inserted without a value. */
   emptyStart?: number;
   /** The `omitEmpty` setting stated for a coordinate; one without an entry follows its position in the data. */

@@ -10,6 +10,7 @@ import { REFUSAL_DEPENDENCY } from '../../../constants/compileRefusal';
 import { READ_INPUT_CONTEXT_KEY } from '../../../constants/gateCondition';
 import { bindOuterRead } from './resolveRead/utils/bindOuterRead';
 import { bindRecursiveRead } from './resolveRead/utils/bindRecursiveRead';
+import { climbUnits } from './resolveRead/utils/climbUnits';
 import { readDeclaredLeaf } from './resolveRead/utils/readDeclaredLeaf';
 import { readLayoutStep } from './resolveRead/utils/readLayoutStep';
 import { resolvePosition } from './resolveRead/utils/resolvePosition';
@@ -45,7 +46,7 @@ export function resolveRead(
   }
   if (READ_INPUT_CONTEXT_KEY in read)
     return owner === unit ? at : bindOuterRead(unit, owner, at, true);
-  if (READ_INPUT_CLIMB_STEPS_KEY in read) [owner, at] = climb(unit, read.climbSteps, host);
+  if (READ_INPUT_CLIMB_STEPS_KEY in read) [owner, at] = climbUnits(unit, read.climbSteps, host);
   const steps = read.steps;
   for (let stepIndex = 0; stepIndex < steps.length; stepIndex++) {
     const step = steps[stepIndex];
@@ -70,17 +71,3 @@ export function resolveRead(
   return bindOuterRead(unit, owner, at, isAbsolute);
 }
 
-/** Climb from the authored host across static region boundaries. */
-function climb(
-  owner: CompileUnit,
-  steps: number,
-  host: number,
-): [CompileUnit, number] {
-  let at = host;
-  for (let index = 0; index < steps && at >= 0; index++)
-    [owner, at] =
-      owner.graph.parent[at] < 0 && owner.parent
-        ? [owner.parent, owner.array]
-        : [owner, owner.graph.parent[at]];
-  return [owner, at];
-}

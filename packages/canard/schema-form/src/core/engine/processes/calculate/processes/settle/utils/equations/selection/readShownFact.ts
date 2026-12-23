@@ -1,9 +1,11 @@
 import {
   ARRAY,
   CELL,
+  KEY,
 } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { FormReading } from '../../../../../structures/state/types/formReading';
 import { readOutput } from '../../../../../structures/state/utils/readings/readOutput';
+import { readOwnKey } from '../../../../../structures/state/utils/readings/readOwnKey';
 import { readUnownedValue } from '../../../../../structures/state/utils/readings/readUnownedValue';
 import { findLiveTwin } from '../../../../../structures/state/utils/selections/findLiveTwin';
 import { readGateFact } from './readGateFact';
@@ -17,6 +19,7 @@ import { readGateFact } from './readGateFact';
  * @returns The value of the argument.
  */
 export function readShownFact(state: FormReading, at: number, raw: boolean): unknown {
+  if (state.kind[at] === KEY) return readOwnKey(state, at);
   const field = resolveField(state, at);
   if (field < 0) return readOutput(state, at);
   if (findLiveTwin(state, field) < 0) return readUnownedValue(state, field);

@@ -95,7 +95,6 @@ const REFUSED = {
   array: 1,
   containerDefault: 40,
   'controls.inject': 262,
-  dependency: 49,
   overlay: 10,
   'position-gated-chain': 1,
   ref: 53,

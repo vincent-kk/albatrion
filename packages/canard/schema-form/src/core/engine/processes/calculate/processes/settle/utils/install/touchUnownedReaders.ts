@@ -4,9 +4,10 @@ import { getOwnProperty } from '@winglet/common-utils/object';
 import { CELL } from '../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../structures/state/types/state';
 import { enqueueReaders } from '../queue/enqueueReaders';
+import { touchKeyReaders } from './touchKeyReaders';
 
 /**
- * Queue the conditions that read a declared address where an object now holds another value of its own.
+ * Queue the conditions that read an address where an object now holds another value of its own.
  * @param state - The state; the readers join their queues.
  * @param id - The object.
  * @param before - The record it held.
@@ -21,6 +22,7 @@ export function touchUnownedReaders(
   const [old, next] = [before, after].map((value) =>
     isPlainObject(value) ? value : {},
   );
+  touchKeyReaders(state, id, old, next);
   const declared = state.template[id].childByKey[state.local[id]];
   if (!declared) return;
   const map = state.instanceMap[id];

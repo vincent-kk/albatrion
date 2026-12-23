@@ -4,7 +4,7 @@ import {
 
 import type { CompileUnit } from '../../../types/compileUnit';
 import type { ExpressionSite } from '../../../../../structures/graph/types/compiledGraph';
-import { resolveRead } from './resolveRead';
+import { resolveArgument } from './resolveArgument';
 
 /**
  * Bind an expression as the formula of an occurrence (MODEL "A declaration that throws"): its arguments resolve once,
@@ -17,8 +17,7 @@ import { resolveRead } from './resolveRead';
  * @param site - The rule's field, subject and expression.
  * @param kind - Authored rule kind associated with the expression.\n * @param contextSlot - The occurrence of the whole form context in the form's unit.
  * @param prerequisites - Decision coordinates that must pass before the rule is attached.
- * @returns Undefined when bound; else the first argument's refusal name from `resolveRead` (`dependency` for an
- *   argument that resolves to no field, or a name of class P1a's test).
+ * @returns Undefined when bound; else the first argument's refusal name from `resolveArgument`.
  */
 export function bindExpression(
   unit: CompileUnit,
@@ -30,7 +29,7 @@ export function bindExpression(
 ): string | undefined {
   const { graph, sink: failures } = unit;
   const resolved = site.expression.reads.map((read) =>
-    resolveRead(unit, read, site.field, contextSlot),
+    resolveArgument(unit, read, site.field, contextSlot),
   );
   const reads = resolved.filter((at): at is number => typeof at === 'number');
   const refusal = resolved.find((at) => typeof at === 'string');

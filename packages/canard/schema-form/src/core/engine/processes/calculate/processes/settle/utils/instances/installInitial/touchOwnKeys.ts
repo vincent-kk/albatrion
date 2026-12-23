@@ -19,7 +19,7 @@ export function touchOwnKeys(state: State, id: number, value: unknown): void {
   const isUnowned = ([name]: [string, unknown]) => {
     const child = declared?.get(name)?.[0];
     return (
-      child !== undefined &&
+      child === undefined ||
       !isReservedName(state, state.instanceMap[id][child])
     );
   };

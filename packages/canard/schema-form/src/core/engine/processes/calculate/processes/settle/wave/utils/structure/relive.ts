@@ -7,6 +7,7 @@ import {
 import type { State } from '../../../../../structures/state/types/state';
 import { markChanged } from '../../../utils/cells/markChanged';
 import { setLeaf } from '../../../utils/cells/setLeaf';
+import { touchKeyReaders } from '../../../utils/install/touchKeyReaders';
 import { touchUnownedReaders } from '../../../utils/install/touchUnownedReaders';
 import { expandPropertyRegion } from '../../../utils/instances/expandPropertyRegion';
 import { journalWrite } from '../../../utils/journal/journalWrite';
@@ -68,8 +69,11 @@ export function relive(state: State, id: number, flips: number[]): void {
 /** Queue the conditions that read an undeclared key of an object, which shows with the object and leaves with it. */
 function turnOwnKeys(state: State, id: number, on: boolean): void {
   const record = state.stored[state.slot[id]];
-  if (!state.graph.hasConditions || !state.ownRecords.has(Object(record)))
-    return;
+  if (!state.graph.hasConditions) return;
   const [before, after] = on ? [undefined, record] : [record, undefined];
-  touchUnownedReaders(state, id, before, after);
+  // A record still stored as it was loaded holds the portions of the fields too, which their own changes announce.
+  const touch = state.ownRecords.has(Object(record))
+    ? touchUnownedReaders
+    : touchKeyReaders;
+  touch(state, id, before, after);
 }

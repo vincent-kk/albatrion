@@ -24,3 +24,6 @@ export const CELL = 7;
 
 /** The selected contribution facts at an address. */
 export const SELECTION = 8;
+
+/** What a condition reads at a name no declaration offers: a key some object holds for itself; not a field. */
+export const KEY = 9;

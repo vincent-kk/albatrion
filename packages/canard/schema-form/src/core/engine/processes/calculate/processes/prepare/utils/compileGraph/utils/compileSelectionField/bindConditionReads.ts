@@ -9,6 +9,7 @@ import {
   CONDITION_EXPRESSION_KEY,
   CONDITION_PROPERTY_KEY,
 } from '../../../../constants/gateCondition';
+import { resolveArgument } from '../resolveArgument';
 import { resolveRead } from '../resolveRead';
 
 /**
@@ -20,7 +21,8 @@ import { resolveRead } from '../resolveRead';
  * @returns One coordinate per argument, with -1 for an absent name, or a refusal.
  */
 export function bindConditionReads(unit: CompileUnit, { condition }: GateInput, host: number, context: number): number[] | string {
-  const resolved = conditionInputs(condition).map((input) => resolveRead(unit, input, host, context));
+  const resolved = conditionInputs(condition).map((input) =>
+    (GUARD_CONDITION_KEY in condition ? resolveRead : resolveArgument)(unit, input, host, context));
   const reads: number[] = [];
   for (const read of resolved) {
     if (typeof read === 'number') reads.push(read);
