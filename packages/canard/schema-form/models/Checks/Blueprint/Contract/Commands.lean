@@ -1,4 +1,4 @@
-import Checks.Blueprint.Contract.ArrayInput
+import Checks.Blueprint.Contract.ObjectInput
 
 namespace Checks.Blueprint.Contract.Commands
 
@@ -35,8 +35,6 @@ def pack (ks : List String) (vs : List (Input Nat)) : Result (Engine.Command Nat
   return (true,(ks.zip vs).foldl (fun o e => o.write e.1 (some e.2)) Object.empty)
 
 def objectInput (mode : String) (d : Data) : Result (Engine.Command Nat) := do
-  if (d.index []).any (fun entry => match entry.2 with | .arr _ => true | _ => false) then
-    throw "use set on the array path for a whole-array replacement"
   let .object o := Input.ofValue d.value | throw "expected object command"
   return (mode == "merge",o)
 
@@ -78,6 +76,32 @@ def start (a : Model) (input : Data) :=
 
 abbrev Start := Option State × List String
 
+-- A deletion or scalar replacement supplies no nested data. Apply the
+-- same ownership cut to the guard snapshot and to the resulting state.
+def cleared (p : Addr) (xs : ArrayInput.Extras) : ArrayInput.Extras where
+  keys q := if Partition.keeps p q true then xs q else Object.empty
+  slot q i := if Partition.keeps p q false then xs.slot q i else none
+
+theorem erased (p tail : Addr) (xs : ArrayInput.Extras) (i : Nat) :
+    cleared p xs (p ++ tail) = Object.empty ∧
+    (cleared p xs).slot (p ++ tail) i = none := by
+  have cut (kind : Bool) : Partition.keeps p (p ++ tail) kind = false := by
+    induction p with
+    | nil => rfl
+    | cons k p ih => cases k <;> simp [Partition.keeps,ih]
+  simp [cleared,cut]
+
+theorem sibling (p tail : Addr) (i j : Nat) (ne : i ≠ j) (xs : ArrayInput.Extras) :
+    cleared (p ++ [.index i]) xs (p ++ .index j :: tail) = xs (p ++ .index j :: tail) := by
+  have keep : Partition.keeps (p ++ [.index i]) (p ++ .index j :: tail) true = true := by
+    induction p with
+    | nil => simp [Partition.keeps,ne]
+    | cons k p ih => cases k <;> simp [Partition.keeps,ih]
+  simp [cleared,keep]
+
+#print axioms erased
+#print axioms sibling
+
 def submit (compiled : Compiled) (t : State) (doc init : Data) (mode : String) (d : Data) :
     Result Start := do
   let a := compiled.program
@@ -89,7 +113,12 @@ def submit (compiled : Compiled) (t : State) (doc init : Data) (mode : String) (
   | "merge",_ | "overwrite",_ =>
     unless (Engine.root a t).any (fun v => match v with | .object _ => true | _ => false) do
       throw "object command needs an object root"
-    return obj (← objectInput mode d)
+    let cmd ← objectInput mode d
+    let nodes := d.index []
+    let ps := ObjectInput.roots nodes
+    if ps.isEmpty then return obj cmd
+    let (u,keys) := ObjectInput.submit compiled t cmd nodes ps
+    return (some u,keys)
   | "virtual",.arr [.str name,.arr vs] =>
     let ks ← group doc name
     return obj (← pack ks (← vs.mapM scalar))
@@ -114,11 +143,12 @@ def submit (compiled : Compiled) (t : State) (doc init : Data) (mode : String) (
     if let some (k::ks) := NestedEdit.keys p then
       let payload := ks.foldr (fun h x => Input.object (Object.empty.write h (some x))) v
       return obj (true,Object.empty.write k (some payload))
-    -- Indexed leaf updates in a fixed layout retain their observations.
-    let u := change a.model Schema.namesAt Schema.depthOf t p (.overwrite v)
-      (fun _ raw => (raw,t.2)) some
-    if u.1.1.shape.isSome && decide (u.1.1.shape ≠ old) then
-      throw "indexed value changed the layout outside the leaf contract"
+    let xs := cleared p t.2
+    let supply := fun x raw =>
+      (NestedOriginal.assemble (Schema.namesAt old) (Schema.namesAt x)
+        (a.rule x) (a.fallback x) (Supply.keyNames x) (max (Schema.depthOf old) (Schema.depthOf x))
+        [] t.1.1.root raw, xs)
+    let u := change a.model Schema.namesAt Schema.depthOf (t.1,xs) p (.overwrite v) supply some
     return (some u,past)
   | _,_ => throw "unknown command or malformed arguments"
 

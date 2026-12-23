@@ -82,15 +82,23 @@ abbrev Extras := Wave.StepWave.Activity.Extras.Nested.Data Nat
 -- its new positional bindings from the same split as the new rows.
 def shift (p : Addr) (src : Nat → Option Nat) (old fresh : Extras) : Extras :=
   let source := fun q => match below p q with
-    | none => some q
+    | none => if p <+: q then none else some q
     | some (j,tail) => (src j).map fun i => p ++ .index i :: tail
   { keys := fun q => match source q with
       | some r => old r
       | none => fresh q
-    slot := fun q i => if q = p then fresh.slot p i else
+    slot := fun q i =>
       match source q with
       | some r => old.slot r i
       | none => fresh.slot q i }
+
+-- The array and every former object path under it have no row source.
+theorem replacedOwner (p : Addr) (src : Nat → Option Nat) (old fresh : Extras) :
+    shift p src old fresh p = fresh p ∧
+    (shift p src old fresh).slot p = fresh.slot p := by
+  simp [shift,below]
+
+#print axioms replacedOwner
 
 def atRow (x : Layout Site) (p : Addr) : Activity.Extras.Nested.Names where
   keys r := namesAt x (p ++ r)
@@ -104,7 +112,9 @@ def supply (a : Model) (t : State) (p : Addr) (e : Edit Nat) (src : Nat → Opti
   let fresh := Supply.assemble x (a.rule x) (a.fallback x) depth
   let items := (positions (read? v p).join).items
   let before := Supply.reserved y a
-  let after := Supply.reserved x a
+  -- A disappearing array received the edit in the previous layout.
+  -- Freeze its payload with that ownership split until it reappears.
+  let after := if (atSite x p).isSome then Supply.reserved x a else before
   -- Movement precedes the choice of a new branch. A value crossing
   -- a prefix boundary in the old branch moves with the row. A new
   -- declaration at an extra position instead receives an empty input.
@@ -122,9 +132,7 @@ def supply (a : Model) (t : State) (p : Addr) (e : Edit Nat) (src : Nat → Opti
     let incoming := match src j with
       | none => raw
       | some i =>
-        if before.slot p i && !before.slot p j then
-          Activity.Extras.Nested.view (namesAt y) t.2 (p ++ [.index i]) raw depth
-        else if !before.slot p j && after.slot p j then raw
+        if !before.slot p j && after.slot p j then raw
         else raw <|> t.2.slot p i
     if restart j then
       if (atSite x q).isSome then
@@ -158,18 +166,36 @@ def supply (a : Model) (t : State) (p : Addr) (e : Edit Nat) (src : Nat → Opti
 
 -- Extend only the first reading, along finite paths present in new input.
 -- No previous occupant, observation or field identity is fabricated.
+def atDestination (g : Schema Nat Site) (old : Layout Site) (p : Addr)
+    (j : Nat) (tail : Addr) :=
+  let route := Step.index j :: tail
+  let sites := route.foldl (fun ds k => g.select none [] (g.targets ds k))
+    ((atSite old p).getD [])
+  if sites.isEmpty then none else some (p ++ route,sites)
+
 def additions (g : Schema Nat Site) (old : Layout Site) (p : Addr)
     (n : Nat) (items : List (Nat × Data)) :=
-  let parent := (atSite old p).getD []
   (items.filter fun e => n ≤ e.1).flatMap fun (j,value) =>
-    (value.index []).filterMap fun (tail,_) =>
-      let route := Step.index j :: tail
-      let sites := route.foldl (fun ds k => g.select none [] (g.targets ds k)) parent
-      if sites.isEmpty then none else some (p ++ route,sites)
+    (value.index []).filterMap fun (tail,_) => atDestination g old p j tail
 
-def firstLayout (g : Schema Nat Site) (old : Layout Site) (p : Addr)
-    (n : Nat) (items : List (Nat × Data)) :=
-  let more := additions g old p n items
+abbrev Batch := List (Addr × Nat × List (Nat × Data))
+
+-- Inspect only arrays supplied by this input. A new outer row already
+-- contributes its entire unconditional subtree through additions.
+def arrays (t : State) (nodes : List (Addr × Data)) : Batch :=
+  nodes.filterMap fun (p,d) => match d with
+    | .arr xs =>
+      if (atSite t.1.1.shape p).isSome then
+        some (p,(positions (read? t.1.1.root p).join).length,xs.zipIdx.map Prod.swap)
+      else none
+    | _ => none
+
+def supplied (t : State) (p : Addr) (n : Nat) (items : List (Nat × Data)) : Batch :=
+  (p,n,items) :: arrays t ((items.filter (·.1 < n)).flatMap fun (j,d) =>
+    d.index (p ++ [.index j]))
+
+def firstLayout (g : Schema Nat Site) (old : Layout Site) (batch : Batch) :=
+  let more := batch.flatMap fun (p,n,items) => additions g old p n items
   old.map (· ++ more)
 
 theorem outside (g : Schema Nat Site) (old : Layout Site) (p : Addr)
@@ -182,7 +208,7 @@ theorem outside (g : Schema Nat Site) (old : Layout Site) (p : Addr)
   obtain ⟨⟨j,v⟩,picked,found⟩ := List.mem_flatMap.mp h
   obtain ⟨mem,ge⟩ := List.mem_filter.mp picked
   obtain ⟨⟨tail,z⟩,path,hit⟩ := List.mem_filterMap.mp found
-  dsimp only at hit
+  dsimp only [atDestination] at hit
   split at hit
   · contradiction
   · rename_i nonempty
@@ -224,17 +250,18 @@ theorem noBypass (g : Schema Nat Site) (old : Layout Site) (p : Addr)
 -- is present on the first read. The previous layout must exist.
 theorem reached (g : Schema Nat Site) (old : Layout Site) (p : Addr)
     (n : Nat) (items : List (Nat × Data)) (j : Nat) (v node : Data) (tail : Addr)
+    (batch : Batch) (member : (p,n,items) ∈ batch)
     (ok : old.isSome = true) (ge : n ≤ j) (mem : (j,v) ∈ items)
     (path : (tail,node) ∈ v.index [])
     (openPath : (Step.index j :: tail).foldl (fun ds k => g.select none [] (g.targets ds k))
         ((atSite old p).getD []) ≠ []) :
-    (atSite (firstLayout g old p n items) (p ++ .index j :: tail)).isSome = true := by
+    (atSite (firstLayout g old batch) (p ++ .index j :: tail)).isSome = true := by
   let ds := (Step.index j :: tail).foldl (fun ds k => g.select none [] (g.targets ds k))
     ((atSite old p).getD [])
   have hit : (p ++ .index j :: tail,ds) ∈ additions g old p n items := by
     refine List.mem_flatMap.mpr ⟨(j,v),List.mem_filter.mpr ⟨mem,decide_eq_true ge⟩,?_⟩
     refine List.mem_filterMap.mpr ⟨(tail,node),path,?_⟩
-    dsimp only
+    dsimp only [atDestination]
     rw [ite_eq_right (by simpa using openPath)]
   have found (q : Addr) (xs : List (Addr × List Site)) (h : (q,ds) ∈ xs) :
       (xs.lookup q).isSome = true := by
@@ -249,39 +276,93 @@ theorem reached (g : Schema Nat Site) (old : Layout Site) (p : Addr)
         exact ih (by simpa [same] using h)
   cases old with
   | none => contradiction
-  | some xs => exact found _ (xs ++ _) (List.mem_append_right _ hit)
+  | some xs => exact found _ (xs ++ _) (List.mem_append_right _
+      (List.mem_flatMap.mpr ⟨(p,n,items),member,hit⟩))
 
 -- At a declared new slot, even arbitrary extra data cannot displace the
 -- row's own proposal during the first read.
 theorem readRow (g : Schema Nat Site) (old : Layout Site) (p : Addr)
     (n : Nat) (items : List (Nat × Data)) (j : Nat) (v : Data)
+    (batch : Batch) (member : (p,n,items) ∈ batch)
     (ok : old.isSome = true) (ge : n ≤ j) (mem : (j,v) ∈ items)
     (declared : g.select none [] (g.targets ((atSite old p).getD []) (.index j)) ≠ [])
     (xs : Extras) (r : Raw Nat) (depth : Nat) :
-    let names := namesAt (firstLayout g old p n items)
+    let names := namesAt (firstLayout g old batch)
     (read? (Activity.Extras.Nested.view names xs p r (depth+1)) [.index j]).join =
       Activity.Extras.Nested.view names xs (p ++ [.index j]) (read? r [.index j]).join depth := by
   intro names
   apply Activity.Extras.Nested.one
-  exact reached g old p n items j v v [] ok ge mem (by cases v <;> simp [Data.index]) declared
+  exact reached g old p n items j v v [] batch member ok ge mem (by cases v <;> simp [Data.index]) declared
 
-theorem retained (g : Schema Nat Site) (old : Layout Site) (p : Addr)
-    (n : Nat) (items : List (Nat × Data)) (q : Addr) (ds : List Site)
+theorem retained (g : Schema Nat Site) (old : Layout Site) (batch : Batch)
+    (q : Addr) (ds : List Site)
     (h : atSite old q = some ds) :
-    atSite (firstLayout g old p n items) q = some ds := by
+    atSite (firstLayout g old batch) q = some ds := by
   cases old with
   | none => contradiction
   | some xs =>
     change xs.lookup q = some ds at h
     simp [firstLayout,atSite,List.lookup_append,h]
 
+-- A method grows by at most one position. At the first index beyond
+-- the old length, a surviving row contributes paths, never its schema.
+def carried (g : Schema Nat Site) (old : Layout Site) (p : Addr)
+    (n : Nat) (src : Nat → Option Nat) :=
+  match src n with
+  | none => []
+  | some i => (pathsOf old).filterMap fun q => do
+    let (k,tail) ← below p q
+    if i == k then atDestination g old p n tail else none
+
+theorem survivor (g : Schema Nat Site) (old : Layout Site) (p tail : Addr)
+    (n i : Nat) (src : Nat → Option Nat) (ds : List Site)
+    (fromRow : src n = some i) (entry : p ++ .index i :: tail ∈ pathsOf old)
+    (selected : atDestination g old p n tail = some (p ++ .index n :: tail,ds)) :
+    (p ++ .index n :: tail,ds) ∈ carried g old p n src := by
+  simp only [carried,fromRow]
+  apply List.mem_filterMap.mpr
+  refine ⟨_,entry,?_⟩
+  rw [below_row]
+  simpa using selected
+
+#print axioms survivor
+
+def reading (g : Schema Nat Site) (t : State) (p : Addr) (old : Rows Nat) (e : Edit Nat)
+    (items : List (Nat × Data)) :=
+  let layout := t.1.1.shape
+  let more := carried g layout p old.length (origins old e)
+  (firstLayout g layout (supplied t p old.length items)).map (· ++ more)
+
+-- A move can cross the boundary between a declared row and an opaque
+-- position. Form the first snapshot with the same payload as supply.
+def snapshot (a : Model) (t : State) (p : Addr) (src : Nat → Option Nat) (e : Edit Nat)
+    (v : Raw Nat) : Raw Nat :=
+  match e with
+  | .method (.insert ..) | .method (.remove ..) =>
+    let y := t.1.1.shape
+    let before := Supply.reserved y a
+    let items := (positions (read? v p).join).items
+    let data := items.zipIdx.map fun (raw,j) =>
+      match src j with
+      | none => raw
+      | some i =>
+        if i == j then raw
+        else if before.slot p i && !before.slot p j then
+          Activity.Extras.Nested.view (namesAt y) t.2 (p ++ [.index i]) raw (depthOf y)
+        else if before.slot p j then raw <|> t.2.slot p i
+        else raw
+    write v p (some (.array (Wave.Algebra.Array.ofItems data)))
+  | _ => v
+
 def preview (a : Model) (t : State) (p : Addr) (src : Nat → Option Nat) (v : Raw Nat)
     (y : Layout Site) :=
   let fresh := Partition.extra (Supply.reserved y a) v
-  let moved := shift p src t.2 fresh
+  let before := Supply.reserved t.1.1.shape a
+  let moved := shift p (fun j => (src j).filter fun i =>
+    i == j || before.slot p i || !before.slot p j) t.2 fresh
   {moved with slot := fun q j =>
     if q = p then match src j with
-      | some i => if (namesAt y).slot p i then fresh.slot p j else t.2.slot p i
+      | some i => if (namesAt t.1.1.shape).slot p i then fresh.slot p j else t.2.slot p i
       | none => fresh.slot p j
     else moved.slot q j}
 
@@ -291,7 +372,7 @@ def submitAt (a : Model) (t : State) (p : Addr) (old : Rows Nat) (e : Edit Nat)
     (look : Layout Site) :=
   let src := origins old e
   let past := links a t p src
-  let v := Form.apply t.1.1.root p e
+  let v := snapshot a t p src e (Form.apply t.1.1.root p e)
   let previous := a.attached (preview a t p src v look)
   let x := Tree.resolve previous look v
   let data := supply a t p e src x v
@@ -302,10 +383,14 @@ def submitAt (a : Model) (t : State) (p : Addr) (old : Rows Nat) (e : Edit Nat)
 
 def submit (c : Compiled) (t : State) (p : Addr) (old : Rows Nat) (e : Edit Nat)
     (items : List (Nat × Data)) :=
-  submitAt c.program t p old e (firstLayout c.first t.1.1.shape p old.length items)
+  submitAt c.program t p old e (reading c.first t p old e items)
 
 theorem unchanged (c : Compiled) (t : State) (p : Addr) (old : Rows Nat) (e : Edit Nat)
-    (items : List (Nat × Data)) (inside : ∀ i ∈ items, i.1 < old.length) :
+    (items : List (Nat × Data))
+    (sameInput : snapshot c.program t p (origins old e) e (Form.apply t.1.1.root p e) =
+      Form.apply t.1.1.root p e)
+    (stationary : origins old e old.length = none)
+    (inside : ∀ q n xs, (q,n,xs) ∈ supplied t p old.length items → ∀ i ∈ xs, i.1 < n) :
     let a := c.program
     let src := origins old e
     let past := links a t p src
@@ -313,13 +398,18 @@ theorem unchanged (c : Compiled) (t : State) (p : Addr) (old : Rows Nat) (e : Ed
     submit c t p old e items =
       (change a.model namesAt depthOf (t.1,xs) p e (supply a t p e src) (fun k => past.lookup k),
        past.map Prod.fst) := by
-  have no : items.filter (fun i => old.length ≤ i.1) = [] := by
-    apply List.filter_eq_nil_iff.mpr
-    intro i hi
-    simp [inside i hi]
-  have same : firstLayout c.first t.1.1.shape p old.length items = t.1.1.shape := by
-    cases h : t.1.1.shape <;> simp [firstLayout,additions,no]
-  simp only [submit,same]
+  have no : ((supplied t p old.length items).flatMap fun (q,n,xs) =>
+      additions c.first t.1.1.shape q n xs) = [] := by
+    apply List.flatMap_eq_nil_iff.mpr
+    rintro ⟨q,n,xs⟩ mem
+    have empty : xs.filter (fun i => n ≤ i.1) = [] := by
+      apply List.filter_eq_nil_iff.mpr
+      intro i hi
+      simp [inside q n xs mem i hi]
+    simp [additions,empty]
+  have same : reading c.first t p old e items = t.1.1.shape := by
+    simp [reading,carried,stationary,firstLayout,no]
+  simp only [submit,same,submitAt,sameInput]
   rfl
 
 theorem ready (c : Compiled) (t : State) (p : Addr) (old : Rows Nat) (e : Edit Nat)
@@ -329,8 +419,8 @@ theorem ready (c : Compiled) (t : State) (p : Addr) (old : Rows Nat) (e : Edit N
   let a := c.program
   let src := origins old e
   let past := links a t p src
-  let look := firstLayout c.first t.1.1.shape p old.length items
-  let v := Form.apply t.1.1.root p e
+  let look := reading c.first t p old e items
+  let v := snapshot a t p src e (Form.apply t.1.1.root p e)
   let m := a.attached (preview a t p src v look)
   let x := Tree.resolve m look v
   let data := supply a t p e src x v

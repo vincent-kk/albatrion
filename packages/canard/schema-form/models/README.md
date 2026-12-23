@@ -84,7 +84,13 @@ An [entering field](Wave/StepWave/Tree/Input.lean) with a readable value receive
 
 [Protection](Wave/Algebra/Value/Protection/Basic.lean) limits the effect of calculated writes during settlement. A protected scalar retains its value. A protected object retains its object kind. A protected array retains its kind and length. Descendants retain their values where the protection mask marks them. A vacant position can still receive a calculated value. A protected target can still have a request in the trace.
 
-For [explicitly supplied rows](Checks/Blueprint/Contract/RowReading.lean) beyond the previous local length, include unconditionally declared input paths in the first reading. This covers `push(value)`, `insert(length, value)` and the new positions of a whole-array replacement. If an item declares `mode` and a fragment declares `v` when `./mode === 1`, pushing `{"mode":1,"v":3}` gives the field `v` the value `3` at wave 0. The same reading determines which keys the parent owns. A later activation discards a conflicting parent-owned key and restores any frozen field original. The input is supplied once.
+For [explicitly supplied rows](Checks/Blueprint/Contract/RowReading.lean), compare each [nested array](Checks/Blueprint/Contract/NestedRows.lean) with its own previous local length. At new positions, include unconditionally declared input paths in the first reading. If an item declares `mode` and a fragment declares `v` when `./mode === 1`, supplying `{"mode":1,"v":3}` gives the field `v` the value `3` at wave 0. This also holds when replacing an existing outer row grows an inner array.
+
+For [moving rows](Checks/Blueprint/Contract/MovingRows.lean), read the moved value under the previous declarations at the destination. When insertion shifts a survivor beyond the previous length, take the active paths from its source and use only those declared unconditionally at the destination. This keeps a missing first reading from briefly activating a fragment and discarding an extra key. A real declaration at the destination still takes precedence over a conflicting extra key.
+
+[Extra keys](Checks/Blueprint/Contract/RowOwners.lean) move with their owner. Deleting a row value leaves its position vacant and removes the extra data owned by that subtree. Replacing the object with a scalar or array also removes its extra keys. Editing a child preserves the parent's other keys.
+
+[Object commands](Checks/Blueprint/Contract/MixedRows.lean) replace each supplied array as a whole. All replacements and sibling edits share one structure evaluation. Each replaced row starts with fresh observations. If the same input hides an active array, the array retains the new original. If it stays hidden throughout a merge, the supplied key belongs to its parent and the frozen original survives. Later activation discards a conflicting parent-owned key. The input is supplied once.
 
 ### 4. A wave reads one snapshot and commits ordered requests
 
@@ -144,7 +150,7 @@ For a short diagnostic prefix after budget exhaustion, keep the same starting fr
 | --- | --- |
 | `initial` | Supply the original data. Use `{"reset":true}` to replay it. |
 | `watch` | Select columns only. Use `[]` for the root, `"price"` for a direct child and `["rows",0,"q"]` for an indexed path. The string `"0"` denotes an object key. Watch parent and child separately when ownership matters. |
-| `steps` | Preserve command order. Use `{"push":["rows"]}` or `{"insert":["rows",0]}` to add an item without supplying a value. Use `{"push":["rows",{}]}` to supply an empty object. Other examples include `{"set":["price",5]}` and `{"delete":["price"]}`. Use a whole-array `set` to replace an array. See [Commands.lean](Checks/Blueprint/Contract/Commands.lean) for accepted inputs. |
+| `steps` | Preserve command order. Use `{"push":["rows"]}` or `{"insert":["rows",0]}` to add an item without supplying a value. Use `{"push":["rows",{}]}` to supply an empty object. Other examples include `{"set":["price",5]}` and `{"delete":["price"]}`. Use `{"set":["rows",[{}]]}` to replace an array directly or `{"merge":{"on":1,"rows":[{}]}}` to replace it alongside another field. See [Commands.lean](Checks/Blueprint/Contract/Commands.lean) for accepted inputs. |
 
 ### Match the adapter to the application
 

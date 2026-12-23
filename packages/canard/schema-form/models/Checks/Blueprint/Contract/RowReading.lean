@@ -134,10 +134,12 @@ inductive Reading where
 -- Compare the adopted layout to the old reading, all fixed sites
 -- (including guarded ones), and rebuilding even occupied destinations.
 def reading (kind : Reading) (a : Model) (g : Schema Nat Site)
-    (old : Layout Site) (p : Addr) (oldSize : Nat) (incoming : List (Nat × Data)) :
+    (t : State) (p : Addr) (rows : Rows Nat) (e : Edit Nat) (incoming : List (Nat × Data)) :
     Layout Site :=
+  let old := t.1.1.shape
   if kind = .prior then old else
-  if kind = .adopted || kind = .split then ArrayInput.firstLayout g old p oldSize incoming else
+  if kind = .adopted || kind = .split then
+    ArrayInput.reading g t p rows e incoming else
   let step := if kind = .fixed then a.graph.fixedTargets
     else fun ds k => g.select none [] (g.targets ds k)
   let parent := (atSite old p).getD []
@@ -155,7 +157,7 @@ def replay (a : Model) (t : State) (p : Addr) (old : Rows Nat) (e : Edit Nat)
     (look basis : Layout Site) :=
   let src := ArrayInput.origins old e
   let past := ArrayInput.links a t p src
-  let v := Form.apply t.1.1.root p e
+  let v := ArrayInput.snapshot a t p src e (Form.apply t.1.1.root p e)
   let preview := ArrayInput.preview a t p src v basis
   let previous := a.attached preview
   let x := Tree.resolve previous look v
@@ -184,8 +186,8 @@ def contrast (kind : Reading) (doc input : Data) (watch : List Addr)
   let old := positions (read? t.1.1.root p).join
   let (e,items) ← Commands.arrayEdit old.length mode args
   let src := ArrayInput.origins old e
-  let v := Form.apply t.1.1.root p e
-  let look := reading kind a c.first t.1.1.shape p old.length items
+  let v := ArrayInput.snapshot a t p src e (Form.apply t.1.1.root p e)
+  let look := reading kind a c.first t p old e items
   let basis := if kind = .split then t.1.1.shape else look
   let preview := ArrayInput.preview a t p src v basis
   let guardRoot := a.publicRoot look ((a.attached preview).view look v)
