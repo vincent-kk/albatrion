@@ -30,7 +30,7 @@ The text fallback stores each readable edit as typed and sends `undefined` when 
 
 ## Array data and array UI {#arrays}
 
-`minItems` does not create array entries during initialization, reset, or reactivation. The core built-in array input can show empty UI slots toward that minimum, capped by `maxItems`; an entry becomes data when its slot receives input. It chooses an empty slot's control from its active item schema, falling back to `prefixItems[index]` before `items`. It hides the add button at `maxItems` and shows remove buttons independently of `minItems` when not readOnly. UI plugins supply their own array behavior; see the [tuple example](./examples/tuple-arrays) for the Antd6 input.
+`minItems` does not create array entries during initialization, reset, or reactivation. `prefixItems` does not either: a position has a field, and takes its default, only while the array has an entry there. The core built-in array input can show empty UI slots toward that minimum, capped by `maxItems`; an entry becomes data when its slot receives input. It chooses an empty slot's control from its active item schema, falling back to `prefixItems[index]` before `items`. It hides the add button at `maxItems` and shows remove buttons independently of `minItems` when not readOnly. UI plugins supply their own array behavior; see the [tuple example](./examples/tuple-arrays) for the Antd6 input.
 
 A root empty array emits `[]`. `omitEmpty` removes empty values during propagation to a parent; it does not remove the root. See [value rules](./schema-reference#value-states) for nullable and overwrite behavior and the [array output example](./examples/array-output-filters).
 
