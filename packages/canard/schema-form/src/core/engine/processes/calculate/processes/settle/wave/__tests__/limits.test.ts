@@ -101,6 +101,75 @@ describe('an input whose rules follow each other without a cycle', () => {
   });
 });
 
+describe('rows made after the wave limit', () => {
+  const outer = 1_060;
+  const inner = 20;
+  /** A row whose formulas follow each other. */
+  const row = {
+    type: 'object',
+    properties: Object.fromEntries(
+      Array.from({ length: inner }, (_, step) => [
+        'g' + step,
+        step > 0
+          ? { ...number, controls: { derived: `../g${step - 1} + 1` } }
+          : number,
+      ]),
+    ),
+  };
+  /** The chain of formulas ends with a handler that makes the first row of the list. */
+  const ending = (rest: object): AuthoredSchema => {
+    const inject = (value: unknown) =>
+      value === outer ? { '../l0': [{ g0: 1 }] } : undefined;
+    const { properties } = chain(outer, (step) => ({
+      ...number,
+      controls: {
+        ...(step > 0 && { derived: `../f${step - 1} + 1` }),
+        ...(step === outer - 1 && { inject }),
+      },
+    }));
+    return {
+      type: 'object',
+      properties: { ...properties, ...rest },
+    } as AuthoredSchema;
+  };
+
+  it('may go through all rules of a row', () => {
+    const { root } = replayInputs(
+      ending({ l0: { type: 'array', items: row } }),
+      { f0: 0 },
+      [{ set: ['/f0', 1] }],
+    );
+    expect(root.find('/l0/0/g' + (inner - 1))?.value).toBe(inner);
+  });
+
+  it('may go through them again in each row inside a row', () => {
+    const levels = 5;
+    const last = 'g' + (inner - 1);
+    const inject = (value: unknown) =>
+      typeof value === 'number' && value < levels * inner
+        ? { '../kids': [{ g0: value + 1 }] }
+        : undefined;
+    const nested = {
+      type: 'object',
+      properties: {
+        ...row.properties,
+        [last]: {
+          ...number,
+          controls: { derived: `../g${inner - 2} + 1`, inject },
+        },
+        kids: { type: 'array', items: { $ref: '#/properties/l0/items' } },
+      },
+    };
+    const { root } = replayInputs(
+      ending({ l0: { type: 'array', items: nested } }),
+      { f0: 0 },
+      [{ set: ['/f0', 1] }],
+    );
+    const path = '/l0/0' + '/kids/0'.repeat(levels - 1) + '/' + last;
+    expect(root.find(path)?.value).toBe(levels * inner);
+  });
+});
+
 describe('an input that never settles', () => {
   it('ends when a list keeps growing because of itself', () => {
     const inject = (rows: unknown) =>
