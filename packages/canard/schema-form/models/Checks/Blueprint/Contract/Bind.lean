@@ -70,7 +70,10 @@ def bind (host : Host) (p : Addr) (d : Data) : Result Binding := do
   | some (.arr (_ :: _)) | some (.obj (_ :: _)) =>
     throw (pointer p ++ " expected a scalar or empty container default")
   | _ => pure ()
-  let gate ← (args.lookup "active").mapM (Controls.active host.active p)
+  -- Literal true needs no predicate, including on a fragment edge.
+  let gate ← match args.lookup "active" with
+    | some (.bool true) => pure none
+    | other => other.mapM (Controls.active host.active p)
   let expr ← service p "derived" args host.derived
   let opts ← members d p "options"
   let flag := fun k => match opts.lookup k with
@@ -128,9 +131,25 @@ theorem sourcePermutation (has : Addr → Bool) (x : Layout Site) :
 
 #print axioms sourcePermutation
 
+-- Only unconditional fragments can supply sites before the first guard.
+-- Inspect the syntax before lowering. No host predicate is sampled here.
+mutual
+  private def plain : Parts.Part → List Site
+    | .site d => [d]
+    | .allOf ps => collectPlain ps
+    | _ => []
+  private def collectPlain : List Parts.Part → List Site
+    | [] => []
+    | p :: ps => plain p ++ collectPlain ps
+end
+
+structure Compiled where
+  program : Model
+  first : Schema Nat Site
+
 -- Identifiers are declaration pointers rather than function equality.
 -- The effective keyword order comes from the same graph as field reading.
-def compile (host : Host) (fuel : Nat) (doc : Data) : Result Model := do
+def compileInput (host : Host) (fuel : Nat) (doc : Data) : Result Compiled := do
   let declared ← Tags.expose (← prepare doc)
   let b ← Controls.options declared
   let fields ← (← Controls.owners b).mapM fun (target,d,v) => do
@@ -144,15 +163,21 @@ def compile (host : Host) (fuel : Nat) (doc : Data) : Result Model := do
   let getBody := fun p => (lookup p).bind Binding.handler
   let active := Parts.schema b (plans.map fun (p,e) => (p,e.1))
   let gates := b.map fun (p,_) =>
-    (p,Controls.enabled (fields.filterMap fun (q,_,c) => if q == p then c.gate else none)
-      (Parts.guards b gate p))
+    let parent := fields.filterMap fun (q,_,c) => if q == p then c.gate else none
+    let own := Parts.guards b gate p
+    (p,Controls.enabled parent own,parent.isEmpty && own.isEmpty)
   let graph := {active with
-    enabled := fun r p d => (gates.lookup d.ptr).all fun g => g r p
+    enabled := fun r p d => (gates.lookup d.ptr).all fun g => g.1 r p
     expand := fun r p d => providers fields d ++ active.expand r p d
     fixed := fun d => providers fields d ++
       (((plans.lookup d.ptr).map Prod.snd).getD []).map (Site.under d.rank)}
   let allows := fun (d : Site) k => (lookup d.ptr).any fun a => a.kinds.contains k
-  return {
+  let unconditional := plans.map fun (p,part,_) => (p,plain part)
+  let first := {graph with
+    enabled := fun _ _ d => (gates.lookup d.ptr).all Prod.snd
+    expand := fun _ _ d => providers fields d ++
+      ((unconditional.lookup d.ptr).getD []).map (Site.under d.rank)}
+  let program : Model := {
     graph := graph
     output := some {
       keys := ((declared.flatMap fun e => e.2.properties.map Prod.fst) ++ host.extraKeys).eraseDups
@@ -177,5 +202,9 @@ def compile (host : Host) (fuel : Nat) (doc : Data) : Result Model := do
     permits := host.permits
     destination := host.destination
     protect := fun _ _ _ => true }
+  return ⟨program,first⟩
+
+def compile (host : Host) (fuel : Nat) (doc : Data) : Result Model :=
+  (compileInput host fuel doc).map Compiled.program
 
 end Checks.Blueprint.Contract

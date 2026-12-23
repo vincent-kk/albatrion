@@ -58,6 +58,9 @@ def trimGuard := run lengths 12 6
     "steps":[{"push":["rows","b"]}]}"#)
 #eval IO.println (render trimGuard)
 #guard settled trimGuard == some [["length=2","\"\"","7"],["length=3","\"\"","off"]]
+-- The newly supplied string ends the trimmed suffix on the first read.
+#guard (trimGuard.toOption.map (·.drop 3)) ==
+  some [["push 1","0","length=3","\"\"","off","-","-","true"]]
 
 def overrideDoc := contract_json% r#"{
   "type":"object","properties":{"p":{"type":"string","options":{"omitEmpty":true}}},
@@ -129,9 +132,10 @@ def omittedItems := containers (contract_json% r#"{"type":"array","prefixItems":
 
 def emptyStrings (doc : Data) := do
   let input := contract_json% r#"{"rows":["a",""]}"#
-  let a ← (compile (withKeys host input) 12 doc).toOption
+  let compiled ← (compileInput (withKeys host input) 12 doc).toOption
+  let a := compiled.program
   let (t,_) ← (settle showValue a 6 [] "boot" (Commands.start a input) []).toOption
-  let (start,past) ← (Commands.submit a t doc input "set"
+  let (start,past) ← (Commands.submit compiled t doc input "set"
     (contract_json% r#"[["rows",0],""]"#)).toOption
   let (u,_) ← (settle showValue a 6 [] "set 1" start past).toOption
   let paths := [[Step.key "rows",.index 0],[.key "rows",.index 1]]
@@ -149,18 +153,19 @@ def omittedStrings := emptyStrings (contract_json% r#"{"type":"object","properti
   ("length=2","length=2"),List.replicate 2
     ("\"\"","undefined",some ["undefined"],some "undefined","undefined"))
 
-private def command (a : Model) (doc input : Data) (s : State) (mode : String) (cmd : Data) := do
-  let (start,past) ← (Commands.submit a s doc input mode cmd).toOption
-  let (u,_) ← (settle showValue a 6 [] mode start past).toOption
+private def command (compiled : Compiled) (doc input : Data) (s : State) (mode : String) (cmd : Data) := do
+  let (start,past) ← (Commands.submit compiled s doc input mode cmd).toOption
+  let (u,_) ← (settle showValue compiled.program 6 [] mode start past).toOption
   return u
 
 -- Compare deletion of a value with removal of a position.
 def extent := do
   let doc := contract_json% r#"{"type":"array","items":{"type":"string"}}"#
   let input := contract_json% r#"["a",""]"#
-  let a ← (compile (withKeys host input) 12 doc).toOption
+  let compiled ← (compileInput (withKeys host input) 12 doc).toOption
+  let a := compiled.program
   let (t,_) ← (settle showValue a 6 [] "boot" (Commands.start a input) []).toOption
-  let step := command a doc input
+  let step := command compiled doc input
   let u ← step t "set" (contract_json% r#"[[0],""]"#)
   let v ← step u "delete" (contract_json% r#"[[0]]"#)
   let w ← step v "remove" (contract_json% r#"[[],0]"#)
@@ -175,9 +180,10 @@ def extent := do
 -- between an empty object, a vacant slot and a trimmed position.
 def afterAdd (doc : Data) (mode : String) (cmd : Data) := do
   let input := contract_json% r#"[]"#
-  let a ← (compile (withKeys host cmd) 12 doc).toOption
+  let compiled ← (compileInput (withKeys host cmd) 12 doc).toOption
+  let a := compiled.program
   let (t,_) ← (settle showValue a 6 [] "boot" (Commands.start a input) []).toOption
-  let u ← command a doc input t mode cmd
+  let u ← command compiled doc input t mode cmd
   let row := [Step.index 0]
   let output := (read? (Engine.root a u) row).join
   return ((cellPair a u [],cellPair a u row,cell showValue a u (row ++ [Step.key "name"]),
@@ -202,11 +208,12 @@ def formRows := contract_json% r#"{"type":"object","properties":{"rows":{"type":
   "items":{"type":"object","properties":{"name":{"type":"string"}},"required":["name"]}}}}"#
 def addRow (mode : String) (args : Data) := do
   let init := contract_json% r#"{"rows":[]}"#
-  let a ← (compile host 12 formRows).toOption
+  let compiled ← (compileInput host 12 formRows).toOption
+  let a := compiled.program
   let row := [Step.key "rows",.index 0]
   let watch := [[Step.key "rows"],row,row ++ [Step.key "name"]]
   let (t,boot) ← (settle showValue a 6 watch "boot" (Commands.start a init) []).toOption
-  let (start,past) ← (Commands.submit a t formRows init mode args).toOption
+  let (start,past) ← (Commands.submit compiled t formRows init mode args).toOption
   let (u,trace) ← (settle showValue a 6 watch (mode ++ " 1") start past).toOption
   let output := (read? (Engine.root a u) row).join
   return (boot ++ trace,cellPair a u row,(Value.fields output).has "name")
@@ -282,15 +289,16 @@ def vacantAdds := vacantSchemas.map fun doc =>
 -- vacancy unchanged. A whole-array replacement also preserves vacancies.
 def vacancy := do
   let init := contract_json% r#"[{}]"#
-  let a ← (compile host 12 requiredRow).toOption
+  let compiled ← (compileInput host 12 requiredRow).toOption
+  let a := compiled.program
   let (t,_) ← (settle showValue a 6 [] "boot" (Commands.start a init) []).toOption
-  let step := command a requiredRow init
+  let step := command compiled requiredRow init
   let u ← step t "delete" (contract_json% r#"[[0]]"#)
   let v ← step u "insert" (contract_json% r#"[[],0]"#)
   let w ← step v "remove" (contract_json% r#"[[],0]"#)
   let value := Value.array (Wave.Algebra.Array.ofItems [none])
-  let (start,past) := ArrayInput.submit a w [] (positions w.1.1.root)
-    (.overwrite (Input.ofValue value))
+  let (start,past) := ArrayInput.submit compiled w [] (positions w.1.1.root)
+    (.overwrite (Input.ofValue value)) []
   let (z,_) ← (settle showValue a 6 [] "set" (some start) past).toOption
   return [t,u,v,w,z].map fun s => slots (Engine.root a s)
 
@@ -313,9 +321,10 @@ def placeholder := contract_json% r#"{"type":"array","options":{"omitTrailingEmp
 
 def editLast := do
   let input := contract_json% r#"[]"#
-  let a ← (compile host 12 placeholder).toOption
+  let compiled ← (compileInput host 12 placeholder).toOption
+  let a := compiled.program
   let (t,_) ← (settle showValue a 6 [] "boot" (Commands.start a input) []).toOption
-  let step := command a placeholder input
+  let step := command compiled placeholder input
   let u ← step t "push" vacantPush
   let v ← step u "set" (contract_json% r#"[[0,"name"],"a"]"#)
   let w ← step v "set" (contract_json% r#"[[0,"name"],""]"#)

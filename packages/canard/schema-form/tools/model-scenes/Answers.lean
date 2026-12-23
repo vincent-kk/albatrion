@@ -196,13 +196,14 @@ def answer (fuel limit : Nat) (line : Data) : Except String String := do
   let some (.arr steps) := line.get "steps" | throw "missing steps"
   let keys := (names 40 line).eraseDups
   let host := bindings line
-  let a ← compile {host with extraKeys := host.extraKeys ++ keys} fuel doc
+  let compiled ← compileInput {host with extraKeys := host.extraKeys ++ keys} fuel doc
+  let a := compiled.program
   let .settled start := finish a limit (Commands.start a init) [] | throw "the first load does not settle"
   let mut current := start
   let mut out := ["{\"step\":-1,\"reads\":" ++ reading keys a start ++ "}"]
   for (cmd,i) in steps.zipIdx do
     let .obj [(mode,d)] := cmd | throw "expected one command"
-    match Commands.submit a current doc init mode d with
+    match Commands.submit compiled current doc init mode d with
     | .error _ => pure ()
     | .ok (next,past) =>
       let .settled t := finish a limit next past | throw ("input " ++ toString i ++ " does not settle")

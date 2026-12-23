@@ -40,15 +40,17 @@ def objectInput (mode : String) (d : Data) : Result (Engine.Command Nat) := do
   let .object o := Input.ofValue d.value | throw "expected object command"
   return (mode == "merge",o)
 
-def arrayEdit : String → List Data → Result (Edit Nat)
-  | "insert",[.num i,d] => .ok (.method (.insert i (some d.value)))
-  | "insert",[.num i] => .ok (.method (.insert i none))
-  | "remove",[.num i] => .ok (.method (.remove i))
-  | "push",[d] => .ok (.method (.push (some d.value)))
-  | "push",[] => .ok (.method (.push none))
-  | "pop",[] => .ok (.method .pop)
-  | "clear",[] => .ok (.method .clear)
-  | "set",[.arr xs] => .ok (.overwrite (Input.ofValue (Data.arr xs).value))
+-- Keep the finite syntax of supplied rows until the first reading.
+-- A shifted survivor has no entry here, even when its index is new.
+def arrayEdit (n : Nat) : String → List Data → Result (Edit Nat × List (Nat × Data))
+  | "insert",[.num i,d] => .ok (.method (.insert i (some d.value)),if i ≤ n then [(i,d)] else [])
+  | "insert",[.num i] => .ok (.method (.insert i none),[])
+  | "remove",[.num i] => .ok (.method (.remove i),[])
+  | "push",[d] => .ok (.method (.push (some d.value)),[(n,d)])
+  | "push",[] => .ok (.method (.push none),[])
+  | "pop",[] => .ok (.method .pop,[])
+  | "clear",[] => .ok (.method .clear,[])
+  | "set",[.arr xs] => .ok (.overwrite (Input.ofValue (Data.arr xs).value),xs.zipIdx.map Prod.swap)
   | _,_ => .error "invalid array command"
 
 -- Only supplied data can contribute to the first reading. In particular,
@@ -76,8 +78,9 @@ def start (a : Model) (input : Data) :=
 
 abbrev Start := Option State × List String
 
-def submit (a : Model) (t : State) (doc init : Data) (mode : String) (d : Data) :
+def submit (compiled : Compiled) (t : State) (doc init : Data) (mode : String) (d : Data) :
     Result Start := do
+  let a := compiled.program
   let old := t.1.1.shape
   let past := (a.frame old).keys
   let obj := fun c => (some (NestedEdit.submit c a t),past)
@@ -100,9 +103,9 @@ def submit (a : Model) (t : State) (doc init : Data) (mode : String) (d : Data) 
     if replacing || ["insert","remove","push","pop","clear"].contains mode then
       unless replacing || (Engine.field a t p).any (fun v => match v with
           | .array _ => true | _ => false) do throw (pointer p ++ " expected array")
-      let e ← arrayEdit mode args
       let rs := positions (read? t.1.1.root p).join
-      let (u,keys) := ArrayInput.submit a t p rs e
+      let (e,items) ← arrayEdit rs.length mode args
+      let (u,keys) := ArrayInput.submit compiled t p rs e items
       return (some u,keys)
     let v ← match mode,args with
       | "set",[v] => scalar v

@@ -40,7 +40,8 @@ def V : Host := {H with validator := some (fun _ _ => some (fun r => match r wit
 -- The table shows what an input component reads. Expressions, validation and the
 -- form output see the public reading, so collect it from the same settled frames.
 def publics (host : Host) (fuel limit : Nat) (doc script : Data) : Result Table := do
-  let a ← compile (withKeys host script) fuel doc
+  let compiled ← compileInput (withKeys host script) fuel doc
+  let a := compiled.program
   let some init := script.get "initial" | throw "missing initial"
   let some (.arr fields) := script.get "watch" | throw "expected watch list"
   let watch ← fields.mapM Commands.path
@@ -52,7 +53,7 @@ def publics (host : Host) (fuel limit : Nat) (doc script : Data) : Result Table 
   let mut out := [cells start]
   for (cmd,_) in steps.zipIdx do
     let .obj [(mode,d)] := cmd | throw "expected one command"
-    let (start,past) ← Commands.submit a current doc init mode d
+    let (start,past) ← Commands.submit compiled current doc init mode d
     let (t,_) ← settle showValue a limit watch mode start past
     current := t
     out := cells t :: out

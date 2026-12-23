@@ -84,6 +84,8 @@ An [entering field](Wave/StepWave/Tree/Input.lean) with a readable value receive
 
 [Protection](Wave/Algebra/Value/Protection/Basic.lean) limits the effect of calculated writes during settlement. A protected scalar retains its value. A protected object retains its object kind. A protected array retains its kind and length. Descendants retain their values where the protection mask marks them. A vacant position can still receive a calculated value. A protected target can still have a request in the trace.
 
+For [explicitly supplied rows](Checks/Blueprint/Contract/RowReading.lean) beyond the previous local length, include unconditionally declared input paths in the first reading. This covers `push(value)`, `insert(length, value)` and the new positions of a whole-array replacement. If an item declares `mode` and a fragment declares `v` when `./mode === 1`, pushing `{"mode":1,"v":3}` gives the field `v` the value `3` at wave 0. The same reading determines which keys the parent owns. A later activation discards a conflicting parent-owned key and restores any frozen field original. The input is supplied once.
+
 ### 4. A wave reads one snapshot and commits ordered requests
 
 For a program `a` and frame `t`, [Program.wave](Wave/StepWave/Form/Program.lean) is defined by `a.wave t = a.commit t (a.requests t)`. Both controls compare [observations](Wave/StepWave/Integrated/Observation.lean) from the current snapshot with those saved from the previous one.
@@ -152,6 +154,14 @@ For a short diagnostic prefix after budget exhaustion, keep the same starting fr
 - **Object keys.** The empty-object check needs a list covering every possible key. `Scenario.run` combines declared names with keys in the input script. Include extra keys created only by callbacks in `Host.extraKeys`. When compiling directly, use `compile (Scenario.withKeys host script) fuel doc`. A missing key can make an object with extra data look empty.
 - **Form control and validation.** Controls can select fields without a validator. For validator-dependent `if` branches, supply a matching predicate for the current subtree. [Conditions](Checks/Blueprint/Contract/Conditions.lean) shows the difference with and without the plugin. [Discriminator](Checks/Blueprint/Contract/Discriminator.lean) shows a missing or unknown tag retaining the common fields and the tag field. Run full JSON Schema validation separately on public readings.
 - **Coverage.** Check [references](Checks/Blueprint/Contract/References.lean), [initial interpretation and injection](Checks/Blueprint/Contract/Agreement.lean), [late entry](Checks/Blueprint/Contract/Calculated.lean), [terminal values](Checks/Blueprint/Contract/Terminal.lean) and [row movement](Checks/Blueprint/Contract/Rows.lean) for comparable cases. A missing host binding or rejected command leaves that behavior untested.
+
+When submitting commands directly, build `let compiled ← compileInput (Scenario.withKeys host script) fuel doc` once. Pass `compiled` to `Commands.submit` so the first reading can use the unconditional paths. Use `compiled.program` for `Commands.start`, `Scenario.settle` and engine queries. `Scenario.run` handles both steps.
+
+### Time repeated runs
+
+The [scenario cache](Checks/Blueprint/Contract/Memo.lean) uses the output key list when saving each root. This avoids replaying past reads when a hidden array returns. Missing names still use the original lookup. [Scenario.trace_eq](Checks/Blueprint/Contract/Scenario.lean) preserves the recorded intermediate states and the search outcome at every wave budget.
+
+Run `lake build memoBench` followed by `.lake/build/bin/memoBench base visible direct delete twice three wide target`. Each case runs twice with a structure limit of 40 and a wave limit of 8. The executable checks that both tables match and prints them once. The target uses 20 property declarations, three rows and six commands. Timings exclude the build and printing.
 
 ## What the proofs guarantee
 

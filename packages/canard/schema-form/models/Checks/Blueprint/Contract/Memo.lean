@@ -56,27 +56,41 @@ theorem deep_eq (ks : List String) (n : Nat) : deep ks n = id := by
     cases v <;> simp [deep,ih,force_eq]
 
 def cache (s : State) (v : Tree.Raw Nat) :=
-  let ps := Schema.pathsOf s.1.1.shape
-  let names := (ps.filterMap fun p => match p.getLast? with
-    | some (.key k) => some k | _ => none).eraseDups
-  v.map (deep names (Schema.depthOf s.1.1.shape))
+  v.map (deep (Supply.keyNames s.1.1.shape) (Schema.depthOf s.1.1.shape))
 
 theorem cache_eq (s : State) : cache s = id := by
   funext v
   simp [cache,deep_eq]
 
-def save (t : State) : State :=
+-- A hidden array can still have an original. Tabulating only active
+-- names leaves that original behind a chain of earlier reads. Reuse the
+-- host's key cover for the stored root, keeping the active depth and
+-- observation keys. The fallback in tabulate handles any missing name.
+def saveWith (names : List String) (t : State) : State :=
   let s := t.1.1
   let paths := Schema.pathsOf s.shape
   let ks := paths.map Address.key
   (({s with
-      root := cache t s.root
+      root := s.root.map (deep names (Schema.depthOf s.shape))
       held := (tabulate ks s.held).get
       lastF := (tabulate ks s.lastF).get
       lastH := (tabulate ks s.lastH).get},t.1.2),t.2)
 
-theorem save_eq (t : State) : save t = t := by
-  simp [save,cache_eq,tabulate_eq]
+theorem saveWith_eq (names : List String) (t : State) : saveWith names t = t := by
+  simp [saveWith,deep_eq,tabulate_eq]
+
+def save (t : State) := saveWith (Supply.keyNames t.1.1.shape) t
+
+theorem save_eq (t : State) : save t = t := saveWith_eq _ t
+
+def saveFor (a : Model) (t : State) :=
+  match a.output with
+  | some policy => saveWith policy.keys t
+  | none => save t
+
+theorem saveFor_eq (a : Model) (t : State) : saveFor a t = t := by
+  unfold saveFor
+  split <;> simp only [saveWith_eq,save_eq]
 
 local instance : DecidableEq Step := Schema.eqStep
 open Wave.StepWave.Tree.Protection
@@ -103,5 +117,7 @@ theorem wave_eq (a : Model) (t : State) : wave a t = a.wave t := by
 #print axioms wave_eq
 
 #print axioms save_eq
+#print axioms saveWith_eq
+#print axioms saveFor_eq
 
 end Checks.Blueprint.Contract.Memo

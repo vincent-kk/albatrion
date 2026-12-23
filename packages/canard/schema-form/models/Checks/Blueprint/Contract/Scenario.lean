@@ -31,21 +31,30 @@ def advance (a : Model) : Cursor → Cursor
     if a.stable s ks then some (s,ks)
     else
       let u := Memo.wave a s
-      if u.1.1.shape.isSome then some (Memo.save u,(a.frame s.1.1.shape).keys) else none
+      if u.1.1.shape.isSome then some (Memo.saveFor a u,(a.frame s.1.1.shape).keys) else none
 
 theorem advance_eq (a : Model) : advance a = Checked.step a := by
   funext c
   match c with
   | none => rfl
   | some (s,ks) =>
-    simp only [advance,Checked.step,Program.checked,Memo.wave_eq,Memo.save_eq]
+    simp only [advance,Checked.step,Program.checked,Memo.wave_eq,Memo.saveFor_eq]
     split <;> first | rfl | split <;> rfl
 
 #print axioms advance_eq
 
 def trace (a : Model) (s : State) (past : List String) (limit : Nat) :=
   Bounded.search (record (advance a)) (fun t => Checked.stop a t.1)
-    (some (Memo.save s,past),[]) limit
+    (some (Memo.saveFor a s,past),[]) limit
+
+-- Equality includes the recorded intermediate cursors at every budget.
+theorem trace_eq (a : Model) (s : State) (past : List String) (limit : Nat) :
+    trace a s past limit =
+      Bounded.search (record (Checked.step a)) (fun t => Checked.stop a t.1)
+        (some (s,past),[]) limit := by
+  rw [trace,advance_eq,Memo.saveFor_eq]
+
+#print axioms trace_eq
 
 -- Discarding the rows and the observation cover recovers both failure
 -- modes and the entire settled state of the public engine.
@@ -53,7 +62,7 @@ theorem sameAttempt (a : Model) (s : State) (past : List String) (limit : Nat)
     (ok : s.1.1.shape.isSome = true) :
     ((trace a s past limit).map Prod.fst).map (Option.map Prod.fst) =
       Engine.attempt a (some s) past limit := by
-  rw [trace,projected,advance_eq,Memo.save_eq]
+  rw [trace_eq,projected]
   simp only [Transition.attempt,ok,ite_true,Compact.outcome,Checked.search]
 
 #print axioms sameAttempt
@@ -107,7 +116,7 @@ def settled (r : Result Table) := r.toOption.map fun xs =>
     (row.drop 2).take (row.length - 5)
 
 -- Include undeclared payload keys from all commands in this finite run.
--- The list is used only to test whether an object has any visible key.
+-- The output test and the saved root share this list.
 def withKeys (host : Host) (script : Data) :=
   let keys := (script.index []).flatMap fun (_,d) => match d with
     | .obj pairs => pairs.map Prod.fst
@@ -118,7 +127,8 @@ def withKeys (host : Host) (script : Data) :=
 
 def run (host : Host) (fuel limit : Nat) (doc script : Data)
     (format : Raw Nat → String := showValue) : Result Table := do
-  let a ← compile (withKeys host script) fuel doc
+  let compiled ← compileInput (withKeys host script) fuel doc
+  let a := compiled.program
   let .obj keys := script | throw "expected object script"
   for (k,_) in keys do
     unless ["initial","watch","steps"].contains k do throw ("unknown script field " ++ k)
@@ -133,7 +143,7 @@ def run (host : Host) (fuel limit : Nat) (doc script : Data)
   for (cmd,i) in steps.zipIdx do
     let .obj [(mode,d)] := cmd | throw "expected one command"
     let label := mode ++ " " ++ toString (i+1)
-    let (start,past) ← (Commands.submit a current doc init mode d).mapError (label ++ " " ++ ·)
+    let (start,past) ← (Commands.submit compiled current doc init mode d).mapError (label ++ " " ++ ·)
     let (t,rows) ← settle format a limit watch label start past
     current := t
     chunks := rows :: chunks

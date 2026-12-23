@@ -116,11 +116,12 @@ def outside := check (contract_json% r#"{"type":"object","properties":{
 -- Check the root used by expressions before the first calculation.
 def published := do
   let input := contract_json% r#"{"on":0,"rows":[{}]}"#
-  let a ← (compile (withKeys bindings input) 12 rows).toOption
+  let compiled ← (compileInput (withKeys bindings input) 12 rows).toOption
+  let a := compiled.program
   let (t,_) ← (settle showValue a 6 [] "boot" (Commands.start a input) []).toOption
-  let (s,past) ← (Commands.submit a t rows input "delete" (contract_json% r#"[["rows",0]]"#)).toOption
+  let (s,past) ← (Commands.submit compiled t rows input "delete" (contract_json% r#"[["rows",0]]"#)).toOption
   let (u,_) ← (settle showValue a 6 [] "delete" s past).toOption
-  let (some v,_) ← (Commands.submit a u rows input "set" (contract_json% r#"["on",1]"#)).toOption
+  let (some v,_) ← (Commands.submit compiled u rows input "set" (contract_json% r#"["on",1]"#)).toOption
     | none
   let atRows := fun state => (read? (Engine.root a state) [.key "rows"]).join
   return (showValue (atRows u),showValue (read? (atRows u) [.index 0]).join,

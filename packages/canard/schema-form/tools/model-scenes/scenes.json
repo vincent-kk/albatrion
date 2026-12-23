@@ -1182,8 +1182,7 @@
       "waves": [
         {"input":"boot","wave":0,"values":["length=0","off","off"],"derived":"-","inject":"-","settled":true},
         {"input":"push 1","wave":0,"values":["length=1","undefined","undefined"],"derived":"-","inject":"-","settled":true},
-        {"input":"push 2","wave":0,"values":["length=2","undefined","undefined"],"derived":"-","inject":"-","settled":false},
-        {"input":"push 2","wave":1,"values":["length=2","undefined","undefined"],"derived":"-","inject":"-","settled":true}
+        {"input":"push 2","wave":0,"values":["length=2","undefined","undefined"],"derived":"-","inject":"-","settled":true}
       ]
     }
   },

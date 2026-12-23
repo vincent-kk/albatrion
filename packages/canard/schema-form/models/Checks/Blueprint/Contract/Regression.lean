@@ -106,14 +106,15 @@ def gatedItems := contract_json% r##"{
 local instance : DecidableEq Step := Schema.eqStep
 
 def replacing := do
-  let a ← (compile host 5 gatedItems).toOption
+  let compiled ← (compileInput host 5 gatedItems).toOption
+  let a := compiled.program
   let d := contract_json% "[{}]"
   let t ← (Engine.boot a 3 (Commands.snapshot a d) (some d.value)).join
   let r := some (contract_json% r#"[{"on":1}]"#).value
   let rows := positions r
   let one := Replacement.replace a (fun _ => none) t rows
-  let two := (ArrayInput.submit a t [] (positions t.1.1.root)
-    (.overwrite (.array rows))).1
+  let two := (ArrayInput.submit compiled t [] (positions t.1.1.root)
+    (.overwrite (.array rows)) [(0,contract_json% r#"{"on":1}"#)]).1
   let probe := fun u =>
     let row := [Step.index 0]
     (Engine.live a u row, Engine.live a u [Step.index 0,.key "cost"],
