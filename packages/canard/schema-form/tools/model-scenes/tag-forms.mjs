@@ -7,7 +7,8 @@ const TAGS = ['a', 'b', 'c', 'a', 'b', 1, 2, 3, 1, 2, '?', 5, true, '1', null];
 
 /**
  * Forms whose branches are chosen by a `discriminator`: on an object of the root or of a row, hidden or not, with a key
- * the object declares too or only the branches do, and sometimes with a second choice below.
+ * the object declares too or only the branches do, and sometimes with a second choice below. Every key states its `type`:
+ * the product infers one from `const` and `enum`, and the model reads only a written one.
  * @param {number} seed
  */
 export function createTagForm(seed) {
@@ -18,7 +19,7 @@ export function createTagForm(seed) {
     const branch = (_, index) => ({
       properties: {
         kind: {
-          ...(chance(0.8) && { type }),
+          type,
           ...(chance(0.2) && index === last && index < 2 ? { enum: [labels[index], labels[2]] } : { const: labels[index] }),
           ...(chance(0.1) && { default: labels[index] }),
         },
