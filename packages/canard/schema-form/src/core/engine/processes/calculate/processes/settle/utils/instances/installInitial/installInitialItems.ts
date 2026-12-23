@@ -67,6 +67,8 @@ export function installInitialItems(
     state.original[map[0]] = copyLoadData(original);
     activate(state, state.template[map[0]], map);
     state.pos[map[0]] = list.push(map[0]) - 1;
+    // A list can be live before its value arrives; the new row then still has to appear.
+    if (state.live[id]) state.work.layoutQueue.add(map[0]);
   }
   notifyItems(state, id, 0, Math.max(length, list.length), before);
 }

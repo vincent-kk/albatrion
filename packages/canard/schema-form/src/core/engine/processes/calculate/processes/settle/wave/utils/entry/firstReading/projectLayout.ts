@@ -4,13 +4,13 @@ import {
   LEAF,
   SELECTION,
 } from '../../../../../../structures/graph/constants/occurrenceKinds';
-import type { FormReading } from '../../../../../../structures/state/types/formReading';
 import type { State } from '../../../../../../structures/state/types/state';
 import { buildOutput } from '../../../../../../structures/state/utils/readings/buildOutput';
 import { isSameOutput } from '../../../../../../structures/state/utils/values/isSameOutput';
+import { enqueue } from '../../../../utils/queue/enqueue';
 import { drainOutputs } from '../../publish/drainOutputs';
 import { readCell } from '../../publish/readCell';
-import type { FirstForm } from '../readFirstForm';
+import { type FormCopy, copyForm } from './copyForm';
 import type { Layout } from './listFirstLayout';
 import { listReaders } from './listReaders';
 
@@ -19,13 +19,11 @@ import { listReaders } from './listReaders';
  * expression reads follow, and the conditions that see a difference join `heap`.
  * @param state - The published state; only its queue of conditions changes.
  * @param layout - Where the layout differs from the one of the state.
- * @returns A copy of the state for that reading and the conditions queued for it.
+ * @returns A copy of the form that shows the layout.
  */
-export function projectLayout(state: State, layout: Layout): FirstForm {
-  const live = state.live.slice();
-  const solved = state.solved.slice();
-  // A plain copy keeps the shape of the state, so the readers that take both stay fast.
-  const view: FormReading = { ...state, live, solved };
+export function projectLayout(state: State, layout: Layout): FormCopy {
+  const form = copyForm(state);
+  const { view, live, solved } = form;
   const changed = new Set<number>();
   for (const [id, shown] of layout) {
     if (typeof shown === 'boolean') live[id] = shown;
@@ -53,16 +51,14 @@ export function projectLayout(state: State, layout: Layout): FirstForm {
     changed.add(id);
     return true;
   });
-  const readers = new Set<number>();
   // Reading a position adds the position to the set, whose readers are then visited too.
   for (const id of changed)
     for (const reader of listReaders(state, id)) {
       const kind = state.kind[reader];
-      if (kind === GATE || kind === SELECTION) readers.add(reader);
+      if (kind === GATE || kind === SELECTION) enqueue(state, reader);
       if (kind !== CELL) continue;
       solved[reader] = readCell(view, reader);
       changed.add(reader);
     }
-  const showDecision = (id: number) => void (solved[id] = state.solved[id]);
-  return { view, readers, showDecision };
+  return form;
 }

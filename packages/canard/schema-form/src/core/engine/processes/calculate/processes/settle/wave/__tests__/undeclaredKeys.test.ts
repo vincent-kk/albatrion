@@ -61,6 +61,31 @@ describe('a value written to a hidden field', () => {
     expect(replayInputs(gated, initial, inputs).outputs).toEqual(outputs);
   });
 
+  it('brings the rows of a list inside a kept row when the same write opens the outer list', () => {
+    const { outputs } = replayInputs(
+      {
+        type: 'object',
+        properties: {
+          on: number,
+          rows: {
+            type: 'array',
+            controls: { active: '/on !== 1' },
+            items: {
+              type: 'object',
+              properties: { sub: { type: 'array', items: { type: 'object' } } },
+            },
+          },
+        },
+      },
+      {},
+      [
+        { merge: { on: 1, rows: [{}] } },
+        { merge: { on: 3, rows: [{ sub: [{}] }] } },
+      ],
+    );
+    expect(outputs[2]).toEqual({ on: 3, rows: [{ sub: [{}] }] });
+  });
+
   it('is dropped by a loaded name when the fragment that declares it applies', () => {
     expect(
       replayInputs(fragment, { q: 4 }, [{ set: ['/on', 1] }]).outputs,

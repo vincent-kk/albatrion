@@ -4,7 +4,6 @@ import {
   OBJECT,
   VIRTUAL,
 } from '../../../../../structures/graph/constants/occurrenceKinds';
-import type { FormReading } from '../../../../../structures/state/types/formReading';
 import type { State } from '../../../../../structures/state/types/state';
 import { markChanged } from '../../../utils/cells/markChanged';
 import { setLeaf } from '../../../utils/cells/setLeaf';
@@ -20,19 +19,13 @@ import { reliveGroup } from './relive/reliveGroup';
 /**
  * Decide whether a field is live and carry a change to its subtree. A field that leaves reads as absent and keeps its
  * source; one that appears reads nothing until `grantEntries` supplies it. A named child follows its parent at once,
- * the items of an array that appears wait for the next layout step, unless the first reading already showed them.
+ * the items of an array that appears wait for the next layout step.
  * @param state - The state in the layout step; journals liveness.
  * @param id - A field whose parent's liveness is settled.
  * @param flips - Gains every field whose liveness changed, a parent before its children.
- * @param shown - The form the conditions were decided on, when it is not the state itself.
  * @throws BudgetError when the form grows past the structure limit.
  */
-export function relive(
-  state: State,
-  id: number,
-  flips: number[],
-  shown?: FormReading,
-): void {
+export function relive(state: State, id: number, flips: number[]): void {
   if (state.kind[id] === VIRTUAL) return reliveGroup(state, id);
   const on = isLiveAt(
     state,
@@ -46,7 +39,7 @@ export function relive(
   const local = state.local[id];
   const map = state.instanceMap[id];
   const reliveAll = (locals: readonly number[] | null) => {
-    for (const child of locals ?? []) relive(state, map[child], flips, shown);
+    for (const child of locals ?? []) relive(state, map[child], flips);
   };
   if (on === state.live[id]) {
     if (isOpened) reliveAll(graph.children[local]);
@@ -67,8 +60,8 @@ export function relive(
   markChanged(state, id);
   if (state.kind[id] === ARRAY)
     for (const item of state.items[id]!)
-      if (on && !shown?.live[id]) state.work.layoutQueue.add(item);
-      else relive(state, item, flips, shown);
+      if (on) state.work.layoutQueue.add(item);
+      else relive(state, item, flips);
   reliveAll(graph.children[local]);
   reliveAll(graph.groups[local]);
 }

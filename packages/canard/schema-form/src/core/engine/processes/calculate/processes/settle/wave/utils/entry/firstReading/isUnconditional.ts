@@ -1,7 +1,6 @@
 import { ARRAY } from '../../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../../structures/state/types/state';
-import { collectSelected } from '../../../../../../structures/state/utils/selections/collectSelected';
-import { matchesGate } from '../../../../../../structures/state/utils/selections/matchesGate';
+import { collectOffered } from './collectOffered';
 
 /**
  * Tell whether a field shows although the conditions of its row are undecided: a declaration that applies already offers
@@ -40,15 +39,6 @@ function isOffered(
 ): boolean {
   const plan = state.selectionAt[id];
   if (!plan) return state.template[id].ownGate[state.local[id]] < 0;
-  const [key, applied] = collectSelected(state, id, plan, undecided);
-  const instance = state.instanceMap[id];
-  const conditions = applied.flatMap((contribution) => contribution.conditions);
-  const isStated = conditions.some(({ appliesWhen }) =>
-    appliesWhen.every(
-      (guard) =>
-        !undecided.has(instance[guard.occurrence]) &&
-        matchesGate(state, instance, guard),
-    ),
-  );
+  const { key, applied, isStated } = collectOffered(state, id, plan, undecided);
   return !isStated && plan.resolve(key, applied).field === state.local[id];
 }

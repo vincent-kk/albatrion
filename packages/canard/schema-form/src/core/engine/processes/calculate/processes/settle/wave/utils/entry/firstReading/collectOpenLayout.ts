@@ -5,7 +5,7 @@ import {
 } from '../../../../../../structures/graph/constants/occurrenceKinds';
 import { isField } from '../../../../../../structures/graph/utils/isField';
 import type { State } from '../../../../../../structures/state/types/state';
-import { collectSelected } from '../../../../../../structures/state/utils/selections/collectSelected';
+import { collectOffered } from './collectOffered';
 import { isUnconditional } from './isUnconditional';
 import type { Layout } from './listFirstLayout';
 import { visitInstance } from './visitInstance';
@@ -40,10 +40,8 @@ function collectOpenRow(
     const kind = state.kind[id];
     if (kind === SELECTION) {
       const plan = state.template[id].selections!.get(local)!;
-      layout.set(
-        id,
-        plan.resolve(...collectSelected(state, id, plan, undecided)),
-      );
+      const { key, applied } = collectOffered(state, id, plan, undecided);
+      layout.set(id, plan.resolve(key, applied));
     }
     if (!isField(kind)) return;
     const parent = state.parent[id];

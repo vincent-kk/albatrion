@@ -1,5 +1,4 @@
 import type { SelectedFacts } from '../../../../../structures/graph/types/selection';
-import type { FormReading } from '../../../../../structures/state/types/formReading';
 import type { State } from '../../../../../structures/state/types/state';
 import { readSelection } from '../../../../../structures/state/utils/selections/readSelection';
 import { journalWrite } from '../../../utils/journal/journalWrite';
@@ -19,10 +18,9 @@ type SelectionChange = readonly [
  * conditions, an outer one first. The rows of an array that appears wait for the next step, because the layout is read
  * from the values the fields had.
  * @param state - The state after `evaluateStructure`; journals liveness and lists the fields that appear.
- * @param shown - The form the conditions were decided on, when it is not the state itself.
  * @throws BudgetError when more fields are live, or lie deeper, than a form may have.
  */
-export function applyStructure(state: State, shown?: FormReading): void {
+export function applyStructure(state: State): void {
   const changes: SelectionChange[] = [];
   for (const [id, after] of state.work.selected) {
     const plan = state.template[id].selections!.get(state.local[id])!;
@@ -42,7 +40,7 @@ export function applyStructure(state: State, shown?: FormReading): void {
   state.work.layoutQueue.clear();
   const flips: number[] = [];
   for (const level of levels)
-    for (const id of level ?? []) relive(state, id, flips, shown);
+    for (const id of level ?? []) relive(state, id, flips);
   settleFlips(state, flips);
   for (const [id, before, after] of changes)
     applySelection(state, id, before, after);
