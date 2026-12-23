@@ -1,7 +1,9 @@
 import { isPlainObject } from '@winglet/common-utils/filter';
 
 import { OBJECT } from '../../../../../structures/graph/constants/occurrenceKinds';
+import { CYCLIC } from '../../../../../structures/state/constants/cyclic';
 import type { State } from '../../../../../structures/state/types/state';
+import { copyOnEntry } from '../../../../../structures/state/utils/values/copyOnEntry';
 import { clearHiddenChildren } from '../../../utils/install/clearHiddenChildren';
 import { divideRecord } from '../../../utils/install/divideRecord';
 import { isShownName } from '../../../utils/install/isShownName';
@@ -32,7 +34,10 @@ export function grantField(state: State, id: number, isInput: boolean): void {
       ? keepOwnKeys(state, id, written.value, isShownName)
       : written.value;
   if (!isReadable(state, id, value)) {
-    const fallback = readEntryDefault(state, id);
+    const offered = readEntryDefault(state, id);
+    // A default that contains itself is no value.
+    const isCyclic = copyOnEntry(offered, []) === CYCLIC;
+    const fallback = isCyclic ? undefined : offered;
     const isProposal = !isInput && written !== undefined;
     if (
       fallback !== undefined &&
