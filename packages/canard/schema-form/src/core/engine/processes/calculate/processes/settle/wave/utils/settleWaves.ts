@@ -69,7 +69,7 @@ function followInput(state: State): void {
   // The rows of a list that is hidden when the input arrives keep every declared name for its field.
   divideLoaded(state, (id) => isHiddenRow(first?.view ?? state, id));
   applyStructure(state);
-  if (first) dropHiddenCarried(state, first.view);
+  dropHiddenCarried(state, first?.view ?? state);
   completeWave(state, true, form);
 }
 /** Supply the fields that appeared, from the caller's values only in the first layout, and publish the result. */

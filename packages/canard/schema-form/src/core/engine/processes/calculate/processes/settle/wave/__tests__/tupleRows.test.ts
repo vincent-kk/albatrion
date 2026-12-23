@@ -234,6 +234,21 @@ describe('an empty field that a moved row showed before', () => {
     );
     expect(outputs[1]).toEqual([{}, result]);
   });
+
+  it('takes the default also behind a row inserted without a value', () => {
+    const later = {
+      ...object({ a: filled }),
+      controls: { active: '/n === 2' },
+    };
+    const length = { ...number, controls: { derived: '(../l || []).length' } };
+    const l = tuple(object({ a: number, b: number }), later);
+    const { root } = replayInputs(
+      object({ n: length, l }) as AuthoredSchema,
+      { n: 1, l: [{}] },
+      [{ insert: ['/l', 0, undefined] }],
+    );
+    expect(root.outputValue).toEqual({ n: 2, l: [{}, { a: 9 }] });
+  });
 });
 
 describe('the original of a field that a row has no place for', () => {
