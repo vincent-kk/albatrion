@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { FormErrorCode } from '@/schema-form/errors';
 
 import type { AuthoredSchema } from '../../../../../../foundations/types/jsonSchema';
-import { replayInputs } from './fixtures/replayInputs';
+import { applyInput, replayInputs } from './fixtures/replayInputs';
 
 const number = { type: 'number' } as const;
 
@@ -59,6 +59,35 @@ describe('a value that came with its field', () => {
     ]);
   });
 
+  it('is not written past the length another write of the wave asks for', () => {
+    const { outputs } = replayInputs(
+      writing({ rows: { type: 'array', items: number } }, () => ({
+        '../rows': [9],
+        '../rows/1': 5,
+      })),
+      { t: 1, rows: [1, null, 3] },
+      [{ set: ['/t', 2] }],
+    );
+    // The loaded rows keep their number, but the second write goes to a row the first one has dropped.
+    expect(outputs).toEqual([
+      { t: 1, rows: [1, undefined, 3] },
+      { t: 2, rows: [9] },
+    ]);
+  });
+
+  it('is not written past that length inside a written object either', () => {
+    const o = {
+      type: 'object',
+      properties: { rows: { type: 'array', items: number }, x: number },
+    };
+    const { outputs } = replayInputs(
+      writing({ o }, () => ({ '../o': { rows: [9], x: 1 }, '../o/rows/1': 5 })),
+      { t: 1, o: { rows: [1, null, 3] } },
+      [],
+    );
+    expect(outputs).toEqual([{ t: 1, o: { rows: [1, undefined, 3], x: 1 } }]);
+  });
+
   it('keeps the loaded keys of an object, undeclared ones included, and lets a handler fill the rest', () => {
     const { outputs } = replayInputs(
       writing(
@@ -102,5 +131,31 @@ describe('the first observation of a formula', () => {
     expect(() => replayInputs(schema, {}, [])).toThrow(
       expect.objectContaining({ code: FormErrorCode.ExpressionThrew }),
     );
+  });
+
+  it('does not run again a formula that threw when its field comes back with a value', () => {
+    const { root } = replayInputs(
+      {
+        type: 'object',
+        properties: {
+          on: number,
+          flag: { ...number, controls: { derived: '../on' } },
+          text: { type: 'string' },
+          size: {
+            ...number,
+            controls: { derived: '(../text).length', active: '../flag !== 1' },
+          },
+        },
+      },
+      { on: 2, text: 'ab' },
+      [],
+    );
+    expect(() => applyInput(root, { set: ['/text', undefined] })).toThrow(
+      expect.objectContaining({ code: FormErrorCode.ExpressionThrew }),
+    );
+    // The first step hides the field, and the next wave shows it again.
+    applyInput(root, { merge: { on: 0, flag: 1 } });
+    expect(root.outputValue).toEqual({ on: 0, flag: 0, size: 2 });
+    expect(root.diagnostics?.status).toBe('stable');
   });
 });

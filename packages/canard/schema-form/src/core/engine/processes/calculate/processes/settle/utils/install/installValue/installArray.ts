@@ -44,7 +44,8 @@ export function installArray(
   journalWrite(state, state.items, id, before);
   setStored(state, at, value);
   const next = Array.isArray(value) ? value : EMPTY_LIST;
-  if (writer === 'rule') state.work.writtenExtents.set(id, next.length);
+  if (writer === 'rule' && !state.work.writtenExtents.has(id))
+    state.work.writtenExtents.set(id, next.length);
   const places = Math.max(next.length, readPrefixLength(state, id));
   const old = state.members[id];
   const extent = old !== next.length || list.length !== places;

@@ -22,6 +22,7 @@ export function observeFormula(
   id: number,
   requests: [number, unknown][],
 ): boolean {
+  const isRetry = state.work.retries.delete(id);
   if (!state.live[id]) return false;
   const graph = state.template[id];
   const local = state.local[id];
@@ -30,7 +31,6 @@ export function observeFormula(
     return forgetObservation(state, slot);
   const facts = graph.readConsumed![local](state, id, graph, local);
   const last = state.key[slot];
-  const isRetry = state.work.retries.delete(id);
   if (!isRetry && last && tuplesAgree(facts, last, isSameValueZero))
     return false;
   journalWrite(state, state.key, slot, last);
