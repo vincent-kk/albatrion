@@ -32,6 +32,14 @@ NODE_ENV=production SCHEMA_FORM_SCALE_RANGE=complete yarn test --run --isolate -
 
 ## 호출 수
 
+`yarn bench:growth`는 폼의 크기를 64에서 256으로 키우고, 입력 하나에 함수마다 가장 많이 실행된 구간의 횟수를 비교합니다. 정해진 수의 필드만 바꾸는 입력에서 크기를 따라 늘어나는 함수와, 불러오기나 행 옮기기에서 정렬(n log n)보다 빠르게 늘어나는 함수를 찾습니다. 이미 아는 것은 [growing-functions.tsv](../../tools/benchmarks/call-counts/growing-functions.tsv)에 있으며, 목록에 없는 함수가 나오거나 목록의 함수가 더 늘어나지 않으면 실패합니다. 엔진이 거부하는 모양도 거부 이름으로 목록에 있어 열리면 알려 줍니다.
+
+다음 경우에만 `yarn bench:growth --sizes 256,1024`나 [경과 시간](#elapsed-time)으로 더 크게 잽니다.
+
+- 64와 256의 결과로 판단이 서지 않습니다.
+- 객체를 통째로 복사하거나 키를 모두 나열하는 코드(`{ ...value }`, `Object.keys`)를 바꿨습니다. 자바스크립트 실행기 안에서 하는 일은 횟수에 나타나지 않으므로 시간으로 재야 합니다.
+- 파동 엔진의 [작업 순서](../steps/00-floor/WAVE-ENGINE.md#작업-순서) 7번에서 정식으로 잽니다.
+
 `node --import tsx tools/benchmarks/call-counts/counts.mts leaf-write 64,256,1024 benchmarks/.results/leaf-write-counts.json`은 현재 제품 엔진의 계산 함수와 컴파일된 수식의 호출을 규모별로 셉니다. 배열 연산도 시나리오 이름으로 선택할 수 있습니다. 호출 수가 같아도 내장 함수나 표면 작업의 명령어 수는 늘 수 있습니다.
 
 <a id="elapsed-time"></a>
