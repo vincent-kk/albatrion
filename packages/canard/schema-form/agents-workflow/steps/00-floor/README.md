@@ -64,7 +64,7 @@
 
 - 끝난 것: `engineDiagnostics.scaling.test.tsx`의 기대값 8개는 결정대로 `[]`이고 두 목록도 맞춰져 있습니다. [결정 목록](../../behavior/DECISIONS.md)은 원문 `archive/task/decisions.md`와 한 줄씩 대조했고 뜻이 어긋나는 줄은 없습니다.
 - 판정 기준은 Lean 모델입니다. [판정 장면](../../../tools/model-scenes/scenes.json) 83개 가운데 49개에서 3번 조각을 시작하기 전의 엔진이 모델과 다릅니다.
-- 참조 인터프리터는 옛 규칙의 구현이므로 Lean 정의를 보고 다시 씁니다. 로컬 가지 `wip/step-00-judge-outstanding-invalidations`의 두 수리는 옛 규칙을 고친 것이라 옮기지 않습니다.
+- 옛 참조 인터프리터 `step-reference`는 옛 규칙의 구현이고, `wave-reference`는 Lean 정의를 옮긴 것입니다. 파동 엔진이 끝나면 둘 다 지우고 [장면과 정답표](WAVE-ENGINE.md#정답표를-다시-뽑는-방법)로 판정합니다. 로컬 가지 `wip/step-00-judge-outstanding-invalidations`의 두 수리는 옛 규칙을 고친 것이라 옮기지 않습니다.
 - 옛 모델 문서와 검증 도구는 지웠습니다. 모델이 정하지 않는 규칙은 엔진 모듈의 `DETAIL.md`에 있습니다. 코드 주석의 `MODEL 345` 같은 인용은 지운 문서의 줄 번호이므로 따르지 않습니다.
 
 ### 5. 이 단계 소유의 실패 382행 (모델 뒤)
