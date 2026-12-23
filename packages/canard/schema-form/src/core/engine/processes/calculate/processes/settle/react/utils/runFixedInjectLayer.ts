@@ -21,6 +21,7 @@ import { admitReactionLayer } from '../../utils/budget/admitReactionLayer';
 import { formatPath } from '../../../../structures/state/utils/address/formatPath';
 import { readRefusedParticipants } from '../../utils/budget/readRefusedParticipants';
 import { BudgetError } from '../../utils/errors/BudgetError';
+import { readSelectedHandler } from '../../utils/selections/readSelectedHandler';
 import { applyFixedWrites } from './runInjectLayer/applyFixedWrites';
 import { invokeFixedHandler } from './runInjectLayer/invokeFixedHandler';
 import { readLayerProjection } from './runInjectLayer/readLayerProjection';
@@ -59,8 +60,8 @@ export function runFixedInjectLayer(state: State, propagate: (state: State) => v
     const path = paths.get(owner)!;
     const positions = path.filter((step): step is number => typeof step === 'number');
     const layout = readRecursiveLayoutKey(state, owner);
-    for (const rule of state.template[owner].injectionRules!.get(state.local[owner])!)
-      firing.push({ owner, rule, ...rule.declaration, rank: rule.rank, path, positions, layout, inherited: injectionState.ancestry.get(owner) });
+    const rule = readSelectedHandler(state, owner);
+    if (rule) firing.push({ owner, rule, ...rule.declaration, rank: rule.rank, path, positions, layout, inherited: injectionState.ancestry.get(owner) });
   }
   firing.sort((left, right) =>
     left.rank - right.rank ||

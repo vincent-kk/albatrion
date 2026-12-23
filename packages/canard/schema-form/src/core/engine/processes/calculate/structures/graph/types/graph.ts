@@ -128,10 +128,8 @@ export interface Graph extends GraphAdmission<Graph> {
   flagOf: number[];
   /** Owner field of each visible flag (-1 otherwise). */
   owner: number[];
-  /** Own `controls.active` gate of a field (-1 when none). */
+  /** Gate that shows a field: its sole declaration's `controls.active`, or the conjunction of every applied one (-1 when none). */
   ownGate: number[];
-  /** Branch gates of a field, any of which admits it; null when an ungated declaration admits it. */
-  branchGates: (number[] | null)[];
   /** Fields whose liveness a gate decides directly. */
   gated: number[][];
   /** [context key, occurrence] pairs of the context keys some expression reads. */

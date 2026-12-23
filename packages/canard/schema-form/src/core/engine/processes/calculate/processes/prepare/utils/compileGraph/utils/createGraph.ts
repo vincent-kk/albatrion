@@ -12,7 +12,7 @@ export function createGraph(): Graph {
     copyObject: undefined, copyArrayAt: undefined,
     placeChild: undefined, placeResolvedChild: undefined, readView: undefined, installValue: undefined, readAccepted: undefined,
     markSource, gatePrerequisites: new Map(), readConsumed: undefined, evaluate: undefined,
-    rank: [], flagOf: [], owner: [], ownGate: [], branchGates: [], gated: [], contextSlots: [], level: 0,
+    rank: [], flagOf: [], owner: [], ownGate: [], gated: [], contextSlots: [], level: 0,
     template: [], externals: [], view: [], loopOf: [], loops: [], twinsBefore: [], twinsAfter: [],
     members: [], groups: [], accept: [], ntype: [],
     produced: [], memberGroups: [], prefix: [], xmember: [], position: [],

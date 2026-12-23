@@ -40,6 +40,7 @@ export function collectFieldActiveGates(
                 CONTROL_KEY.active,
               ),
               condition: controls.active,
+              isFieldsEntry: true,
               ...(owner.gates.length ? { appliesWhen: owner.gates } : {}),
             }),
     ),

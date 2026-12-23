@@ -96,7 +96,7 @@ requirements/termination.ts | budget/injection-moving-trigger-exhausts-budget | 
 requirements/termination.ts | budget/moving-default-trigger-exhausts-injection-budget | sequential | error as expected
 requirements/termination.ts | derived-order/settling-cycle-recalculates-edited-target | sequential | same
 requirements/termination.ts | settlement/child-selected-ancestor-default-must-terminate | sequential | same
-requirements/termination.ts | settlement/self-reading-default-in-derived-chain-must-terminate | sequential | error as expected
+requirements/termination.ts | settlement/self-reading-default-in-derived-chain-must-terminate | sequential | differs
 requirements/termination.ts | event-rules/presence-cycle-injects-before-field-leaves | sequential | same
 requirements/termination.ts | settlement/created-injection-resolves-cycle-and-recalculates-reader | sequential | same
 requirements/termination.ts | event-rules/appearing-injection-closes-its-own-gate | sequential | same

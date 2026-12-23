@@ -13,6 +13,7 @@ import { readOwnDeclarations } from '../../../../structures/contract/utils/decla
 import { compareAuthoredOrder } from './compareAuthoredOrder';
 import { buildContribution } from './buildContribution';
 import { buildShape } from './buildShape';
+import { collectFieldActives } from './collectFieldActives';
 
 /**
  * Build the edge that binds a child under its parent. The caller builds it once per pair (child entry or item
@@ -34,10 +35,11 @@ export function buildEdge(
 ): EdgeInput {
   const { node, own } = child;
   const typeAnchor = own.find(({ role, context, gates }) => role === DECLARATION_ROLE_DECLARATION && context === DECLARATION_CONTEXT_CONJUNCTION && gates.length === 0)?.ownTypes;
+  const actives = collectFieldActives(own);
   const contributions = own
     .filter(({ isValidationOnly }) => !isValidationOnly)
     .map((declaration) => buildContribution(scope, declaration, {
-      node, host: { climbSteps: 0 }, perTarget: hasTypeEffect(declaration.schema, declaration.ownTypes, typeAnchor), isOwn: true,
+      node, host: { climbSteps: 0 }, perTarget: hasTypeEffect(declaration.schema, declaration.ownTypes, typeAnchor), actives, isOwn: true,
     }))
     .concat(addressed)
     .sort(compareAuthoredOrder);

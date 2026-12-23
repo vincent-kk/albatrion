@@ -33,6 +33,8 @@ export interface ContributionBinding {
   readonly group?: string;
   /** Whether the contribution can change the target's kinds. */
   readonly perTarget: boolean;
+  /** The conditions authored for the target itself (`collectFieldActives`). */
+  readonly actives: ReadonlySet<string>;
   /** True for the field's own declarations; false for controls and group elements its host addresses to it. */
   readonly isOwn: boolean;
   /** The member's position in its group's tuple and the tuple's length, for a group element. */
@@ -68,7 +70,7 @@ export function buildContribution(
     admissionOnly: declaration.isAdmissionOnly === true,
     inFragment: declaration.isDeclaredInFragment === true,
     host: Object.freeze(binding.host),
-    gates: Object.freeze(buildGates(scope, declaration.gates, binding.perTarget, binding.group)),
+    gates: Object.freeze(buildGates(scope, declaration.gates, binding.perTarget, binding.actives, binding.group)),
     ...(declaration.gates.length > 0 && { authoredGate: true }),
     ...(gatedBranch && { gatedBranch }),
     ...(binding.isOwn && ownTypes !== undefined && {

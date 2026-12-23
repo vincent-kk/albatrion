@@ -21,14 +21,24 @@ export interface BoundControl {
   readonly reads: readonly number[];
 }
 
+/** A condition that shows or hides the whole field while its contribution applies. */
+export interface FieldCondition {
+  /** The decision every showing of the field needs. */
+  readonly gate: GateCoordinate;
+  /** Decisions of the declaration that authored a `controls.fields` entry; the condition counts only while they hold. */
+  readonly appliesWhen: readonly GateCoordinate[];
+}
+
 /** One contribution to an address's selection, with its carrying candidate. */
 export interface SelectionContribution {
   /** The candidate through which the contribution supplies admission or facets. */
   readonly edge: EdgeInput;
   /** The authored contribution. */
   readonly input: ContributionInput;
-  /** Conditions and prerequisites that must pass. */
-  readonly gates: readonly GateCoordinate[];
+  /** Decisions that apply the contribution when all hold. */
+  readonly guards: readonly GateCoordinate[];
+  /** The `active` conditions the contribution states for the field; they decide its liveness, not the selection. */
+  readonly conditions: readonly FieldCondition[];
   /** The contribution's derived expression when present. */
   readonly derived?: BoundControl;
   /** Every flag occurrence this contribution states. */

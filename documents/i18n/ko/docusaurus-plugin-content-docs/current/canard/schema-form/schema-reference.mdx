@@ -107,6 +107,8 @@ object의 virtual 그룹은 `options.virtual: { groupName: { fields: ['first', '
 
 `default`나 `derived` 같은 단일 값 제어는 다음 선언 순서에서 적용 가능한 마지막 선언이 정하며, 앞의 것이 가장 약합니다. 부모가 `controls.fields`로 그 필드에 선언한 것, 필드 자신의 선언(같은 선언 안에서는 `controls.default`가 표준 `default`보다 우선), 필드 안의 조각(`allOf`, `then`/`else`, `oneOf`, `anyOf`, 각각 항목 순서), [가상 그룹](#authoring-groups)이 그 필드에 선언한 것, 부모의 조각이 그 필드에 선언한 것, 더 바깥 조상의 조각입니다. 값이 `undefined`인 선언도 이기며 아무것도 공급하지 않습니다.
 
+`active`는 논리곱으로 결합합니다. 적용된 모든 선언의 `active`가 참일 때만 필드가 존재하며, 적용되지 않은 조각의 `active`는 세지 않습니다. `inject`는 단일 값이므로 필드는 마지막으로 적용된 처리기 하나만 실행합니다.
+
 문자열 표현식은 폼 경로와 context를 사용합니다. [경로 표현식](./api-reference#paths)과 필요한 [CSP 조건](./quick-start#transpilation-csp)을 확인하십시오.
 
 ## 게이트 이탈의 값 보존 {#inactive-values}

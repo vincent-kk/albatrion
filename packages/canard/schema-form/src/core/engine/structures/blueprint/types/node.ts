@@ -30,6 +30,8 @@ interface BlueprintGateBase {
   readonly isNegated?: boolean;
   /** A `controls.fields` rule applies only while its owning declaration is active. */
   readonly appliesWhen?: readonly BlueprintGate[];
+  /** Present on the `active` of a `controls.fields` entry: it belongs to the targeted child, not to its owner. */
+  readonly isFieldsEntry?: true;
 }
 
 /** Validated tag metadata produced from explicit discriminator branches. */

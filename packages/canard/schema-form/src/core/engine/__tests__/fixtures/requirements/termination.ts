@@ -461,12 +461,12 @@ export const terminationEntries: readonly RequirementEntry[] = [
       pinned: {
         sequential: {
           'value /d2': 2,
-          'value /p': undefined,
-          thrown: [`load ${FormErrorCode.BudgetExceeded}`],
+          'value /p': 'STALE',
+          thrown: [],
         },
       },
       reason:
-        'The condition is the only declaration that admits the field during load and the default turns the condition off. This cycle requires termination only.',
+        'The active of the field hides it during load, so the default of the applied fragment is not taken and nothing cycles. The write shows the field while the chain still holds its old end, so the default is taken; the chain then turns the fragment off and the field keeps the value it took.',
     },
   },
   {

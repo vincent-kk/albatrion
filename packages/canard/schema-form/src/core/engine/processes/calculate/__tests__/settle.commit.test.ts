@@ -495,18 +495,17 @@ describe('settle commit', () => {
       },
       allOf: [
         {
+          controls: { active: './kind === "a"' },
           properties: {
             group: {
               type: 'object',
-              controls: { active: '../kind === "a"' },
               properties: { leaf: { type: 'string' } },
             },
           },
         },
         {
-          properties: {
-            group: { type: 'string', controls: { active: '../kind === "b"' } },
-          },
+          controls: { active: './kind === "b"' },
+          properties: { group: { type: 'string' } },
         },
       ],
     });
@@ -576,14 +575,12 @@ describe('settle commit', () => {
       },
       allOf: [
         {
-          properties: {
-            value: { type: 'string', controls: { active: '../kind === "a"' } },
-          },
+          controls: { active: './kind === "a"' },
+          properties: { value: { type: 'string' } },
         },
         {
-          properties: {
-            value: { type: 'number', controls: { active: '../kind === "b"' } },
-          },
+          controls: { active: './kind === "b"' },
+          properties: { value: { type: 'number' } },
         },
       ],
     });

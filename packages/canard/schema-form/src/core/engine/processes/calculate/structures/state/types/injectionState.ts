@@ -4,8 +4,10 @@ import type { Report } from '../../contract/types/operationOutcome';
 import type { ReactionAncestry, ReactionLedger, ReactionPath } from './reactionLineage';
 import type { LayoutAuthority, LayoutProposal } from './layoutProposal';
 
-/** One selected declaration of a fixed-layout handler. */
+/** One declared handler of a field. A field runs only the last selected one (`readSelectedHandler`). */
 export interface InjectionRule {
+  /** The contribution that declares the handler. */
+  readonly contribution: ContributionInput;
   /** Authored order across every template. */
   readonly rank: number;
   /** Authored address and adapter callback. */
@@ -56,7 +58,7 @@ export interface InjectionState {
   readonly arrays: Set<number>;
   /** Accepted load containers, whose supplied positions or undeclared keys must survive reactions. */
   readonly loadedContainers: Map<number, Record<string, unknown> | unknown[]>;
-  /** Attached fields in the load scope, whose observation starts empty (MODEL 387). */
+  /** Attached fields in the load scope, whose observation starts empty. */
   readonly loadScope: Set<number>;
   /** Effective handler writes in operation order, discarded on checkpoint rollback. */
   readonly applied: Pick<InjectionWrite, 'owner' | 'path'>[];

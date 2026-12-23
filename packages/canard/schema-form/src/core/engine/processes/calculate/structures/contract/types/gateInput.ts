@@ -14,6 +14,15 @@ export interface GateInput {
   readonly host: HostInput;
   /** True when the bound contribution can change the target's kinds, so a read of the target is a read per target. */
   readonly perTarget: boolean;
+  /**
+   * Present on an `active` that shows or hides the whole field: the field's own, one of a schema its `$ref` reaches, or
+   * one an entry of the parent's `controls.fields` gives it. A field shows only while every such condition of its
+   * applied contributions holds. Every other gate decides whether its contribution applies.
+   */
+  readonly decidesField?: {
+    /** Conditions of the declaration that authored the `controls.fields` entry. The entry counts only while they hold. */
+    readonly appliesWhen: readonly GateInput[];
+  };
   /** Gates that must hold before this one is evaluated, bound for the same contribution. */
   readonly prerequisites: readonly GateInput[];
   /** What decides the gate. */

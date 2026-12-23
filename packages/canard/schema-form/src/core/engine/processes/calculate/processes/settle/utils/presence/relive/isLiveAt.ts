@@ -4,9 +4,8 @@ import { SUPPLIED_RECURSIVE_DEPTH } from '../../../constants/suppliedRecursiveDe
 import { isEligible } from '../isEligible';
 
 /**
- * Tell whether a field is live (MODEL 110, selection: an eligible declaration within its parent's admitted shape admits
- * the field): its parent is live, its own declaration is eligible, and no twin declared before it at its address is
- * eligible, so the first selected declaration supplies the field.
+ * Tell whether a field is live: its parent is live and admits it, every applied `active` of the field holds and its
+ * occurrence is selected (`isEligible`), and no twin declared before it at its address is eligible.
  * @param state - The mounted state; reads `live` and the solved gate values.
  * @param graph - The template graph that declares the field.
  * @param local - The field's local index in `T`.

@@ -5,15 +5,16 @@ import { journalCall } from '../../../utils/journal/journalCall';
 import { journalWrite } from '../../../utils/journal/journalWrite';
 
 /**
- * Recompute load protection from initial data when admission, type, kinds or formula changes (MODEL 395).
+ * Recompute load protection from initial data when type, kinds or formula changes. A field that its conditions have not
+ * shown yet is protected as well, because it can appear later in the same load.
  * @param state - The state currently solving.
  * @param slot - Shared mounted source slot.
- * @param next - The live twin now, or -1 when not admitted.
+ * @param next - The selected twin now, or -1 when no declaration admits the field.
  * @param facts - The selection's current rules.
  */
 export function updateLoadProtection(state: State, slot: number, next: number, facts: SelectedFacts): void {
   if (!state.loading || !state.loadInitial?.has(slot)) return;
-  const isHeld = next >= 0 && state.live[next] && state.readAccepted[next](state, next, state.loadInitial.get(slot)) !== undefined;
+  const isHeld = next >= 0 && state.readAccepted[next](state, next, state.loadInitial.get(slot)) !== undefined;
   const wasProtected = state.protectedSlots.has(slot);
   if (wasProtected !== isHeld) {
     setProtected(state, slot, isHeld);

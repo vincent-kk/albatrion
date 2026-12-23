@@ -25,7 +25,10 @@ export type InjectContext<Schema> = {
 
 /** Control keys of a `controls.fields` entry and of a fragment (allOf, then, else, oneOf or anyOf branch). */
 export type ChildSchemaControls = {
-  /** Existence gate: a boolean or an expression; an inactive node leaves the shape and the output (default: true). */
+  /**
+   * Existence gate: a boolean or an expression; an inactive node leaves the shape and the output (default: true).
+   * When several applied declarations of a field state one, the field exists only while all of them hold.
+   */
   active?: boolean | string;
   /** Visibility: a boolean or an expression; a hidden node keeps writing its value (default: true). */
   visible?: boolean | string;
@@ -69,6 +72,7 @@ type SchemaControlsBase<Schema> = ChildSchemaControls & {
   }[];
   /**
    * Writes other nodes from this node's emitted value when that value changes.
+   * When several applied declarations of a node state one, only the last in precedence runs.
    * Method syntax keeps the parameters bivariant, so a handler typed for a narrower value or schema still fits.
    * @param value - Emitted value of the source node
    * @param context - Paths, schemas and values of the source, its parent and the root

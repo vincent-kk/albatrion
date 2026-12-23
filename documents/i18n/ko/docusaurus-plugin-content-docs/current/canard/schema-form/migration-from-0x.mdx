@@ -100,6 +100,7 @@ sidebar_position: 8
 - virtual 입력은 [현재 검사 힌트](./schema-reference#input-resolution)로 매칭하십시오.
 - 완전한 [검증기 객체](./validation#validator-contract)를 제공하십시오.
 - 문자열 ErrorVisibility enum과 AfterEdit·AfterEditAndTouch 정책을 사용하십시오. 기본 정책·표시 조건·Form errorVisibility 속성·handle 동작은 [오류 표시](./validation#visibility)를 참조하십시오.
+- 필드와 `allOf` 조각이 모두 `active`를 적은 속성을 확인하십시오. 0.x는 조각의 조건만 따랐지만 이제는 [적용된 모든 `active`](./schema-reference#controls)가 참이어야 필드가 있습니다.
 - `controls.inject` 핸들러의 context에서 `parentJSONSchema`, `rootJSONSchema`를 사용하십시오.
 - onError 콜백의 추론 레코드에서 `origin`을 읽고 [발생 계약](./error-reference#occurrences)을 따르십시오.
 - 컴포넌트 정리 쓰기를 제거하십시오. 이탈한 필드는 [값을 보존](./schema-reference#inactive-values)하며 옛 노드로 쓰면 아무 효과가 없습니다. reset·재진입 후에는 노드를 다시 조회하십시오.

@@ -100,6 +100,7 @@ Use [raw issue data](./validation#issues-messages) for validation results and [e
 - Match virtual inputs using the [current test hint](./schema-reference#input-resolution).
 - Supply a complete [validator object](./validation#validator-contract).
 - Use the string ErrorVisibility enum and its AfterEdit / AfterEditAndTouch policies. Check [error visibility](./validation#visibility) for the default policy, display conditions, and Form errorVisibility prop/handle behavior.
+- Review properties that state `active` both on the field and in an `allOf` fragment: 0.x followed only the fragment, and a field now needs [every applied `active`](./schema-reference#controls).
 - Use `parentJSONSchema` and `rootJSONSchema` in the `controls.inject` handler context.
 - Read `origin` on the inferred onError callback record, using the [occurrence contract](./error-reference#occurrences).
 - Remove component cleanup writes; a field that leaves [keeps its value](./schema-reference#inactive-values), and a write through its old node has no effect. Reacquire nodes after reset/reentry.

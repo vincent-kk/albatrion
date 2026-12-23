@@ -41,7 +41,7 @@ export interface GraphAdmission<T> {
   hasRecursiveLayout?: boolean;
   /** Schema facts for every graph in a root admitted for fixed-route injections. */
   injectionFacts?: ReadonlyMap<T, readonly Pick<SchemaSite, 'edge' | 'selections' | 'kinds'>[]>;
-  /** Ordered handler declarations by template-local occurrence. */
+  /** Handler declarations by template-local occurrence, in increasing precedence. */
   injectionRules?: Map<number, InjectionRule[]>;
   /** The contract compiler admits direct conditional fields. */
   contractGates?: boolean;

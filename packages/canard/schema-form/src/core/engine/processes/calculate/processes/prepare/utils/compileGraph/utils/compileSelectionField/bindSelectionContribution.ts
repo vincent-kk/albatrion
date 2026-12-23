@@ -11,6 +11,8 @@ import { FLAG } from '../../../../../../structures/graph/constants/occurrenceKin
 import type { CompileUnit } from '../../../../types/compileUnit';
 import type {
   BoundControl,
+  FieldCondition,
+  GateCoordinate,
   SelectionContribution,
 } from '../../../../../../structures/graph/types/selection';
 import { FAILURE_SUBJECT_FLAG } from '../../../../constants/failureSubject';
@@ -38,11 +40,22 @@ export function bindSelectionContribution(
   context: number,
 ): SelectionContribution | string {
   const { graph } = unit;
-  const gates = [];
+  const guards: GateCoordinate[] = [];
+  const conditions: FieldCondition[] = [];
   for (const definition of input.gates) {
     const gate = bindSelectionGate(unit, field, definition, context);
     if (typeof gate === 'string') return gate;
-    gates.push(gate);
+    if (!definition.decidesField) {
+      guards.push(gate);
+      continue;
+    }
+    const appliesWhen: GateCoordinate[] = [];
+    for (const required of definition.decidesField.appliesWhen) {
+      const owner = bindSelectionGate(unit, field, required, context);
+      if (typeof owner === 'string') return owner;
+      appliesWhen.push(owner);
+    }
+    conditions.push({ gate, appliesWhen });
   }
   const derived =
     input.derived &&
@@ -73,7 +86,7 @@ export function bindSelectionContribution(
     if (refusal) return refusal;
     flags.push(flag);
   }
-  return { edge, input, gates, derived, flags };
+  return { edge, input, guards, conditions, derived, flags };
 }
 
 /** Bind a formula's arguments without choosing a formula for the address. */

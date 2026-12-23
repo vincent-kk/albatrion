@@ -44,26 +44,18 @@ describe('final-shape exits', () => {
       },
     },
     {
-      name: 'two node gates',
+      name: 'two fragment gates',
       schema: {
         type: 'object',
         properties: { kind: { type: 'string' } },
         allOf: [
           {
-            properties: {
-              value: {
-                type: 'string',
-                controls: { active: '../kind === "a"' },
-              },
-            },
+            controls: { active: './kind === "a"' },
+            properties: { value: { type: 'string' } },
           },
           {
-            properties: {
-              value: {
-                type: 'number',
-                controls: { active: '../kind === "b"' },
-              },
-            },
+            controls: { active: './kind === "b"' },
+            properties: { value: { type: 'number' } },
           },
         ],
       },
@@ -400,14 +392,12 @@ describe('final-shape exits', () => {
       },
       allOf: [
         {
-          properties: {
-            value: { type: 'number', controls: { active: '../kind === "b"' } },
-          },
+          controls: { active: './kind === "b"' },
+          properties: { value: { type: 'number' } },
         },
         {
-          properties: {
-            value: { type: 'string', controls: { active: '../kind === "a"' } },
-          },
+          controls: { active: './kind === "a"' },
+          properties: { value: { type: 'string' } },
         },
       ],
     });
@@ -457,20 +447,12 @@ describe('final-shape exits', () => {
           properties: { kind: { type: 'string' } },
           allOf: [
             {
-              properties: {
-                value: {
-                  type: 'string',
-                  controls: { active: '../kind === "a"' },
-                },
-              },
+              controls: { active: './kind === "a"' },
+              properties: { value: { type: 'string' } },
             },
             {
-              properties: {
-                value: {
-                  type: 'number',
-                  controls: { active: '../kind === "b"' },
-                },
-              },
+              controls: { active: './kind === "b"' },
+              properties: { value: { type: 'number' } },
             },
           ],
         },

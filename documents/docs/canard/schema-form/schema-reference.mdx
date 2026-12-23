@@ -107,6 +107,8 @@ Standard `readOnly` and controls `readOnly`/`disabled` layers combine by OR for 
 
 A single-valued control such as `default` or `derived` comes from the last applicable declaration in this declaration order, weakest first: what the parent declares for the field through `controls.fields`; the field's own declaration, where `controls.default` wins over the standard `default`; the fragments inside the field (`allOf`, `then`/`else`, `oneOf`, `anyOf`, each in entry order); what a [virtual group](#authoring-groups) declares for the field; what the parent's fragments declare for the field; the fragments of outer ancestors. A declaration whose value is `undefined` still wins and supplies nothing.
 
+`active` combines by AND instead: a field exists only while the `active` of every applied declaration holds, and a fragment that is not applied does not count. `inject` is single-valued, so a field runs only the last applied handler.
+
 String expressions use form paths and context; see [path expressions](./api-reference#paths). This requires the [CSP capability](./quick-start#transpilation-csp).
 
 ## Retaining values on gate exit {#inactive-values}

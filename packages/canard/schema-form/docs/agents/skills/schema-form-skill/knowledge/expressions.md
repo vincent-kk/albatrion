@@ -98,7 +98,7 @@ controls: {
 
 ## Conditional Branches: oneOf / anyOf / allOf
 
-Branch membership is driven by a gate: `controls.active` placed **on the branch object**, not on a property, or `controls.discriminator: '<property>'` on the host with `const`/`enum` tags on that property in each branch (compared with `===` and AND-ed with the branch's `controls.active`). Without a gate, every branch is on: all branches' fields are present, and only the validator decides which branch matches. Inside a branch, `./x` resolves against the object that owns the branch.
+Branch membership is driven by a gate: `controls.active` placed **on the branch object**, not on a property, or `controls.discriminator: '<property>'` on the host with `const`/`enum` tags on that property in each branch (compared with `===` and AND-ed with the branch's `controls.active`). When several applied declarations of one field state `controls.active`, the field exists only while all of them hold; the `active` of a fragment that is not applied does not count. Without a gate, every branch is on: all branches' fields are present, and only the validator decides which branch matches. Inside a branch, `./x` resolves against the object that owns the branch.
 
 An explicit `type` sets the field's types. Without it, each unconditional `oneOf` or `anyOf` alternative must supply a type, directly or through nested unconditional alternatives. Without those alternatives, a nested field gets the object type from `properties` or the array type from `items` or `prefixItems`. If none of those keywords decides the type, `const` or `enum` can supply one primitive type with optional `null`. A mixed or empty `enum` requires an explicit `type` such as `type: ['number', 'string']` when the field has no other type evidence.
 

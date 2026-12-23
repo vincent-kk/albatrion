@@ -17,6 +17,7 @@ import type {
   SelectionPlan,
 } from '../../../../../../structures/graph/types/selection';
 import { addOccurrence } from '../addOccurrence';
+import { bindConjunctionGate } from './bindConjunctionGate';
 import { bindSelectionContribution } from './bindSelectionContribution';
 import { bindSelectionRules } from './bindSelectionRules';
 import { readSelectedFacts } from './readSelectedFacts';
@@ -44,10 +45,10 @@ export function bindSelectionPlan(
   const scope = { twins, candidates, kinds, facts };
   const resolve = (key: string, chosen: readonly SelectionContribution[]) =>
     readSelectedFacts(graph, scope, key, chosen);
-  const fixed = contributions.filter(({ gates }) => gates.length === 0);
+  const fixed = contributions.filter(({ guards }) => guards.length === 0);
   const initial = resolve(
     contributions
-      .flatMap(({ gates }, index) => (gates.length ? [] : [index]))
+      .flatMap(({ guards }, index) => (guards.length ? [] : [index]))
       .join(KEY_JOIN_SEPARATOR),
     fixed,
   );
@@ -62,8 +63,8 @@ export function bindSelectionPlan(
   const affectsOutput =
     affectsLiveness ||
     contributions.some(
-      ({ input, gates }) =>
-        gates.length > 0 &&
+      ({ input, guards }) =>
+        guards.length > 0 &&
         (input.derived !== undefined ||
           (input.kinds?.explicit === true && !input.admissionOnly)),
     );
@@ -86,6 +87,7 @@ export function bindSelectionPlan(
     selections.set(twin, plan);
     if (plan.anyDefault) (graph.defaultFields ??= new Set()).add(twin);
   }
+  bindConjunctionGate(unit, plan);
   return bindSelectionRules(unit, plan);
 }
 

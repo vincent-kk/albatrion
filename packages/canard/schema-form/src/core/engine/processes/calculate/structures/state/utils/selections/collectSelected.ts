@@ -7,7 +7,8 @@ import type { SelectionContribution, SelectionPlan } from '../../../graph/types/
 import { matchesGate } from './matchesGate';
 
 /**
- * Read which contributions the current decisions select, in total order.
+ * Read which contributions the current decisions select, in total order: the ones whose guards
+ * hold. The `active` conditions they state for the field decide its liveness apart (`Graph.ownGate`).
  * @param state - The current Solve, with the selector's gates settled.
  * @param id - The mounted selector occurrence.
  * @param plan - The address's ordered bound contributions.
@@ -19,7 +20,7 @@ export function collectSelected(state: State, id: number, plan: SelectionPlan): 
   const chosen: SelectionContribution[] = [];
   for (let contributionIndex = 0; contributionIndex < plan.contributions.length; contributionIndex++) {
     const contribution = plan.contributions[contributionIndex];
-    if (contribution.gates.every((gate) => matchesGate(state, instance, gate))) {
+    if (contribution.guards.every((gate) => matchesGate(state, instance, gate))) {
       chosen.push(contribution);
       indices.push(contributionIndex);
     }
