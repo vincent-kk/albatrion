@@ -29,7 +29,9 @@ export function placePortion(
   const source = state.stored[slot];
   if (state.kind[id] === OBJECT && (!source || isPlainObject(source))) {
     const { own, fields } =
-      portion.kind === 'object' ? portion : { own: source, fields: undefined };
+      portion.kind === 'object'
+        ? portion
+        : { own: source && { ...source }, fields: undefined };
     if (own) state.ownRecords.add(own);
     setObjectSource(state, id, own, true);
     const rest = new Map(fields);

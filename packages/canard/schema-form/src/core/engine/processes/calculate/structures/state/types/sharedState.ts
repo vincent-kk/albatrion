@@ -82,7 +82,8 @@ export interface SharedState {
   readonly bareCopies: WeakMap<object, unknown>;
   /**
    * The stored object records that hold only what the object itself owns; any other record still holds the portions of
-   * its declared names. Kind: de-duplication mark.
+   * its declared names. Holds only records the engine made: a mark on the caller's data would outlast a rollback and hold
+   * at every address that data reaches. Kind: de-duplication mark.
    */
   readonly ownRecords: WeakSet<object>;
   /** Set when the last write's input held a container that is its own ancestor and was refused. Kind: operation scratch. */
