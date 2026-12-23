@@ -12,7 +12,7 @@ schema-form의 계산부를 [Lean 모델](../../../models/README.md)과 같은 �
 
 ## 지금과 달라지는 동작
 
-[판정 장면](../../../tools/model-scenes/scenes.json) 79개를 새 모델과 3번 조각을 시작하기 전의 엔진(`d704dace6`)에서 실행했습니다. 34개는 같고 45개는 다릅니다. 엔진이 거부하는 폼은 옛 참조 인터프리터로 비교했습니다. 아래에서 "지금"은 이 시점의 엔진을 뜻합니다.
+[판정 장면](../../../tools/model-scenes/scenes.json) 80개를 새 모델과 3번 조각을 시작하기 전의 엔진(`d704dace6`)에서 실행했습니다. 34개는 같고 46개는 다릅니다. 엔진이 거부하는 폼은 옛 참조 인터프리터로 비교했습니다. 아래에서 "지금"은 이 시점의 엔진을 뜻합니다.
 
 | 달라지는 점 | 장면 |
 | --- | --- |
@@ -34,6 +34,8 @@ schema-form의 계산부를 [Lean 모델](../../../models/README.md)과 같은 �
 | 출력에서 빠진 `""`에 `undefined`를 쓰면 값이 지워집니다. | `clear-empty-string` |
 | 객체로 읽을 수 없는 행은 `{}`가 아니라 빈 자리입니다. 출력에서도 같습니다. | `mismatched-object-item` |
 | 빈 자리인 행의 자식에 `undefined`를 쓰면 그 행이 `{}`가 됩니다. | `child-cleared-in-vacancy` |
+| 값이 없는 객체와 배열의 입력 컴포넌트는 `undefined`를 받습니다. 지금은 `{}`와 `[]`를 받습니다. | `absent-containers` |
+| 꺼진 필드에 병합한 값이 폼의 전체 값에 나오고, 필드가 켜지면 사라집니다. | 장면은 선언되지 않은 키를 읽지 않으므로 참조 인터프리터와 전체 값을 비교해 확인합니다. |
 | 한도를 넘긴 입력 전체를 버립니다. | `limit-exclusive-fields`, `limit-copy-cycle`, `limit-derived-growth`, `limit-inject-growth` |
 
 부모와 자식의 기본값도 달라집니다. 지금은 부모의 기본값이 먼저이고 새 모델은 자식의 기본값이 먼저입니다. 예제 변환기가 내용이 있는 객체 기본값을 받지 않아 장면에 넣지 못했으며, 근거는 모델의 `Checks/Scenes/Integrated/ObjectDefaults.lean`입니다.

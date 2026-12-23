@@ -2,7 +2,7 @@
 "@canard/schema-form": major
 ---
 
-In this breaking change, an empty non-nullable scalar item in a branch array publishes `undefined` if the position survives trimming, and `JSON.stringify` writes it as `null`. An object or array item without a value, or with a source its type cannot read, also publishes `undefined`. `omitEmpty` defaults to false for a direct array item, so an item keeps its `''`, `{}` or `[]`. The item reads `undefined`, and a stored `null` at that position leaves `node.isMisfit` off. The validator still sees the position and can report a type error.
+In this breaking change, an empty non-nullable scalar item in a branch array publishes `undefined` if the position survives trimming, and `JSON.stringify` writes it as `null`. An object or array item without a value, or with a source its type cannot read, also publishes `undefined`. `omitEmpty` defaults to false for a direct array item, so an item keeps its `''`, `{}` or `[]`. The item reads `undefined`. A stored `null` leaves `node.isMisfit` off at a scalar item, and turns it on at an object or array item whose type does not accept `null`. The validator still sees the position and can report a type error.
 
 In 0.16.1 a loaded `null` at such a position became `''` for a string item, `NaN` for a number item and `false` for a boolean item.
 

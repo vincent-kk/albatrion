@@ -389,3 +389,7 @@ def scene (name : String) (host : Host) (limit : Nat) (doc script : Data) : IO U
 #eval scene "mismatched-object-item" H 8
   (contract_json% r##"{"type":"object","properties":{"rows":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"}}}}}}"##)
   (contract_json% r##"{"initial":{"rows":["a",null]},"watch":["rows",["rows",0],["rows",1],["rows",0,"name"]],"steps":[{"set":[["rows",0,"name"],"b"]}]}"##)
+
+#eval scene "absent-containers" H 8
+  (contract_json% r##"{"type":"object","properties":{"o":{"type":"object","properties":{"x":{"type":"string"}}},"rows":{"type":"array","items":{"type":"string"}}}}"##)
+  (contract_json% r##"{"initial":{},"steps":[{"set":[["o","x"],"a"]},{"delete":[["o","x"]]},{"set":["rows",[]]},{"merge":{"o":{}}},{"overwrite":{}}],"watch":[["o"],["o","x"],["rows"]]}"##)

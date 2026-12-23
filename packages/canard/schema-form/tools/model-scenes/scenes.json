@@ -1264,5 +1264,24 @@
         {"input":"set 1","wave":0,"values":["length=2","object","undefined","\"b\""],"derived":"-","inject":"-","settled":true}
       ]
     }
+  },
+  {
+    "name": "absent-containers",
+    "schema": {"type":"object","properties":{"o":{"type":"object","properties":{"x":{"type":"string"}}},"rows":{"type":"array","items":{"type":"string"}}}},
+    "initial": {},
+    "steps": [{"set":[["o","x"],"a"]},{"delete":[["o","x"]]},{"set":["rows",[]]},{"merge":{"o":{}}},{"overwrite":{}}],
+    "watch": ["/o","/o/x","/rows"],
+    "expected": {
+      "own": [["undefined","undefined","undefined"],["object","\"a\"","undefined"],["object","undefined","undefined"],["object","undefined","length=0"],["object","undefined","length=0"],["undefined","undefined","undefined"]],
+      "public": [["undefined","undefined","undefined"],["object","\"a\"","undefined"],["undefined","undefined","undefined"],["undefined","undefined","undefined"],["undefined","undefined","undefined"],["undefined","undefined","undefined"]],
+      "waves": [
+        {"input":"boot","wave":0,"values":["undefined","undefined","undefined"],"derived":"-","inject":"-","settled":true},
+        {"input":"set 1","wave":0,"values":["object","\"a\"","undefined"],"derived":"-","inject":"-","settled":true},
+        {"input":"delete 2","wave":0,"values":["object","undefined","undefined"],"derived":"-","inject":"-","settled":true},
+        {"input":"set 3","wave":0,"values":["object","undefined","length=0"],"derived":"-","inject":"-","settled":true},
+        {"input":"merge 4","wave":0,"values":["object","undefined","length=0"],"derived":"-","inject":"-","settled":true},
+        {"input":"overwrite 5","wave":0,"values":["undefined","undefined","undefined"],"derived":"-","inject":"-","settled":true}
+      ]
+    }
   }
 ]

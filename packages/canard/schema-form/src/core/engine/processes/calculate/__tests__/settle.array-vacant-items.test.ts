@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { nodeFromJSONSchema } from '../../../../../__tests__/fixtures/nodeFromJSONSchema';
 import {
   type SceneStep,
   compareWithWaveForm,
@@ -189,6 +190,39 @@ describe('array items without a value', () => {
       steps,
       watch,
     );
+  });
+
+  it('shows a handler and the output the same rows when the only child of a row loses its value', () => {
+    const text = { type: 'string' };
+    const root = nodeFromJSONSchema({
+      jsonSchema: rowsOf(
+        {
+          type: 'object',
+          properties: {
+            size: { type: 'number', controls: { derived: '../../../source' } },
+          },
+        },
+        {
+          source: text,
+          seen: text,
+          copy: {
+            ...text,
+            controls: {
+              derived: '../source',
+              inject: (_: unknown, { rootValue }: { rootValue: any }) => ({
+                '../seen': JSON.stringify(rootValue.rows),
+              }),
+            },
+          },
+        },
+      ) as any,
+      defaultValue: { source: '5', rows: [undefined, 'unreadable'] } as any,
+    }) as any;
+    for (const source of ['x', '6', 'y']) {
+      root.find('/source').setValue(source);
+      const { seen, rows } = root.outputValue;
+      expect(seen, source).toBe(JSON.stringify(rows));
+    }
   });
 
   it('keeps the array and the untouched rows by reference while another row is cleared', () => {
