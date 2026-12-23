@@ -1,5 +1,5 @@
 import type { State } from '../../../../../structures/state/types/state';
-import { isOwnValue } from '../../../../../structures/state/utils/readings/isOwnValue';
+import { hasValuelessParent } from '../../../../../structures/state/utils/readings/hasValuelessParent';
 import { changesNothing } from './changesNothing';
 
 /**
@@ -17,8 +17,5 @@ export function isDroppedWrite(
   value: unknown,
 ): boolean {
   if (!changesNothing(state, id, value)) return false;
-  const parent = state.parent[id];
-  return (
-    value !== undefined || parent < 0 || !isOwnValue(state, parent, undefined)
-  );
+  return value !== undefined || !hasValuelessParent(state, id);
 }

@@ -159,3 +159,16 @@ describe('the first observation of a formula', () => {
     expect(root.diagnostics?.status).toBe('stable');
   });
 });
+
+/** The results are the answers of the Lean model. */
+it('gives an object a value when a rule clears an empty field of it', () => {
+  const o = { type: 'object', properties: { b: number } };
+  const { root } = replayInputs(
+    writing({ o }, (value) => (value === 1 ? { '../o/b': undefined } : {})),
+    { t: 0 },
+    [],
+  );
+  expect(root.find('/o')!.value).toBeUndefined();
+  root.find('/t')!.setValue(1);
+  expect(root.find('/o')!.value).toEqual({});
+});
