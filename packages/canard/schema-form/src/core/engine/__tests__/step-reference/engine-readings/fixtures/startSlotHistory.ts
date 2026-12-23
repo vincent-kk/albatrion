@@ -7,7 +7,6 @@ import {
   parsePointerSegments,
 } from '@/schema-form/helpers/jsonPointer';
 
-import { expectOwnValue } from '../../../fixtures/expectOwnValue';
 import { loadAfterReset, readAt } from '../../../fixtures/loadAfterReset';
 import { restateVacantItems } from '../../../fixtures/restateVacantItems';
 import {
@@ -52,7 +51,7 @@ export function startSlotHistory(schema: Schema, value: unknown) {
         continue;
       }
       if (!node) throw new Error('Expected a live field at ' + path);
-      expectOwnValue(node.value, waves.read(address).own, path);
+      expect(node.value, path).toStrictEqual(waves.read(address).own);
       const field = readings.get(path);
       if (!field?.isLive) continue;
       expect(node.type, path).toBe(field.nodeType);

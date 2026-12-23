@@ -77,9 +77,11 @@ const gapScenes = [
       scene,
       seed: 443,
       prefix,
-      differences: [
-        { path: '/nodes/~1current~1x/source', updated: {}, fresh: undefined },
-      ],
+      differences: ['source', 'value'].map((member) => ({
+        path: `/nodes/~1current~1x/${member}`,
+        updated: {},
+        fresh: undefined,
+      })),
     })),
   },
   {
@@ -95,11 +97,13 @@ const gapScenes = [
           scene,
           seed,
           prefix,
-          differences: [branch, branch + '~1deep'].map((path) => ({
-            path: `/nodes/${path}/source`,
-            updated: {},
-            fresh: undefined,
-          })),
+          differences: [branch, branch + '~1deep'].flatMap((path) =>
+            ['source', 'value'].map((member) => ({
+              path: `/nodes/${path}/${member}`,
+              updated: {},
+              fresh: undefined,
+            })),
+          ),
         }));
       }),
   },

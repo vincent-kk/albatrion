@@ -10,7 +10,8 @@ type Channel = 'value' | 'output';
  * Restate the readings of the step reference under the rule for array items (scenes `omit-array-items`,
  * `omit-item-by-reference`, `push-string-item` and `insert-before-vacancy`): an item keeps its empty string, and an
  * item without a value of its own, or with a source its kind cannot read (`mismatched-object-item`), leaves its
- * position undefined where the step reference fills it with `null`, `{}` or `[]`. Every other reading stays as the step
+ * position undefined where the step reference fills it with `null`, `{}` or `[]`. An object or an array below the root
+ * without such a value reads undefined as well (scene `absent-containers`). Every other reading stays as the step
  * reference computed it. The stored sources are not restated.
  * @param readings - The step reference's readings by address.
  * @returns New readings with the values and outputs of items, and of every container above them, restated.
@@ -39,23 +40,31 @@ export function restateVacantItems(
       return channel === 'output' && item.omitEmpty === true ? undefined : '';
     if (item.value === undefined) return undefined;
     const composed = compose(path, item[channel], channel);
-    const hasOwnReading = item.keptSource !== undefined && !item.isMisfit;
-    return !hasOwnReading && isEmptyContainer(composed) ? undefined : composed;
+    return isVacant(item, composed) ? undefined : composed;
   };
   return new Map(
     [...readings].map(([path, reading]) => {
       const parent = readings.get(path.slice(0, path.lastIndexOf('/')));
       const isItem = path !== '' && Array.isArray(parent?.value);
-      const read = (channel: Channel) =>
-        isItem
-          ? readItem(path, reading, channel)
-          : compose(path, reading[channel], channel);
+      const read = (channel: Channel) => {
+        if (isItem) return readItem(path, reading, channel);
+        const composed = compose(path, reading[channel], channel);
+        return path !== '' && isVacant(reading, composed)
+          ? undefined
+          : composed;
+      };
       return [
         path,
         { ...reading, value: read('value'), output: read('output') },
       ];
     }),
   );
+}
+
+/** Tell whether a container without a source its kind can read composes nothing. */
+function isVacant({ keptSource, isMisfit }: Reading, composed: Value): boolean {
+  const hasOwnReading = keptSource !== undefined && !isMisfit;
+  return !hasOwnReading && isEmptyContainer(composed);
 }
 
 /** Tell whether a composed container holds nothing. */

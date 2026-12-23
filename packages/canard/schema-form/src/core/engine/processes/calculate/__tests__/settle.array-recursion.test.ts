@@ -17,7 +17,7 @@ const recursiveArraySchema = {
 
 // filid:contract settle-array-recursion
 describe('BLUEPRINT-030 recursive array item expansion', () => {
-  it('expands an empty item with referenced fields and an empty array base case', () => {
+  it('expands an empty item with referenced fields and an absent array as the base case', () => {
     const { root } = createTestTree(recursiveArraySchema);
     loadFieldNodeAtMount(root, { children: [{}] });
 
@@ -25,7 +25,7 @@ describe('BLUEPRINT-030 recursive array item expansion', () => {
     expect(item.__childrenByName__!.id.path).toBe('/children/0/id');
     expect(item.__childrenByName__!.children.path).toBe('/children/0/children');
     expect(item.__childrenByName__!.children.children).toEqual([]);
-    expect(item.__childrenByName__!.children.__value__).toEqual([]);
+    expect(item.__childrenByName__!.children.__value__).toBeUndefined();
     expect(root.runtime.diagnostics.status).toBe('stable');
   });
 

@@ -43,9 +43,8 @@ function readOwn(root: FieldNode): Record<string, unknown> {
 /**
  * Replay a form and name the first difference, or the refusal.
  * @param answer - The form with the answers.
- * @param emptyContainers - Gains the form when an object or array without a value shows an empty container.
  */
-function judge(answer: ModelAnswer, emptyContainers: Set<ModelAnswer>): string {
+function judge(answer: ModelAnswer): string {
   let root: FieldNode;
   const compare = (index: number): string | undefined => {
     const expected = answer.reads[index]!;
@@ -56,13 +55,6 @@ function judge(answer: ModelAnswer, emptyContainers: Set<ModelAnswer>): string {
     ])) {
       const [given, wanted] = [own[path], expected.own[path]];
       if (JSON.stringify(given) === JSON.stringify(wanted)) continue;
-      if (
-        wanted === '~' &&
-        /^(\{\}|\[0\])$/.test(JSON.stringify(given) ?? '')
-      ) {
-        emptyContainers.add(answer);
-        continue;
-      }
       return `${answer.name} input ${index} ${path}: ${JSON.stringify(given)} for ${JSON.stringify(wanted)}`;
     }
     const output = spellOutput(root.outputValue);
@@ -137,10 +129,8 @@ it('settles every served form as the model answers', () => {
   const refused: Record<string, number> = {};
   const different: string[] = [];
   let emptyPlaces = 0;
-  // The input of an object or array without a value still shows the empty container.
-  const emptyContainers = new Set<ModelAnswer>();
   for (const answer of readModelAnswers()) {
-    const verdict = judge(answer, emptyContainers);
+    const verdict = judge(answer);
     if (verdict === 'same') continue;
     if (verdict.startsWith('refused '))
       refused[verdict.slice(8)] = (refused[verdict.slice(8)] ?? 0) + 1;
@@ -149,12 +139,10 @@ it('settles every served form as the model answers', () => {
   }
   expect({
     different: different.map((verdict) => verdict.split(' ', 4).join(' ')),
-    emptyContainers: emptyContainers.size,
     emptyPlaces,
     refused,
   }).toEqual({
     different: QUESTIONED,
-    emptyContainers: 232,
     emptyPlaces: 34,
     refused: REFUSED,
   });

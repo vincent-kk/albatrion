@@ -159,6 +159,43 @@ describe('an object written while its address shows another type', () => {
     expect(outputs[3]).toEqual({ mode: 0, v: { p: 5, q: 8, x: 1, y: 2 } });
   });
 
+  it('keeps its keys when the same input shows the other type', () => {
+    const shown = [
+      { type: 'number' },
+      { type: 'object', properties: { p: number, q } },
+    ].map((v, index) => ({
+      controls: { active: `/mode === ${index + 1}` },
+      properties: { v },
+    }));
+    const { outputs } = replayInputs(
+      {
+        type: 'object',
+        properties: { mode: number },
+        allOf: shown,
+      } as AuthoredSchema,
+      { mode: 0 },
+      [{ overwrite: { mode: 1, v: { q: 3 } } }, turn(2)],
+    );
+    expect(outputs[2]).toEqual({ mode: 2, v: { q: 3 } });
+  });
+
+  it.each([
+    ['an object', {}, { type: 'object', properties: { p: number } }, list],
+    ['a list', [], list, { type: 'object', properties: { p: number } }],
+  ])(
+    'shows no value once %s beside another container is cleared',
+    (_title, v, first, second) => {
+      const { root } = replayInputs(
+        switching(first, second),
+        { mode: 0, v },
+        [],
+      );
+      expect(root.find('/v')!.value).toEqual(v);
+      root.find('/v')!.setValue(undefined);
+      expect(root.find('/v')!.value).toBeUndefined();
+    },
+  );
+
   it('ends an unread text when its object is written without it', () => {
     const w = [number, { type: 'string' }].map((type, mode) => ({
       controls: { active: `/mode === ${mode}` },

@@ -29,6 +29,6 @@ it('reads the cleared object from a completed whole write inside a batch', () =>
       return { amount: 7 };
     });
   });
-  expect(seen).toEqual([{}, {}, undefined]);
+  expect(seen).toEqual([undefined, undefined, undefined]);
   expect(host.value).toEqual({ amount: 7 });
 });

@@ -109,7 +109,7 @@ it('an ancestor whole write above the exit does not name y', () => {
           ? 'y0'
           : undefined;
       expect(observe(write(whole)), `${payload}, ${form}`).toEqual({
-        o: whole === undefined ? {} : { x: 'x1' },
+        o: whole === undefined ? undefined : { x: 'x1' },
         retained: finalY === undefined ? {} : { '/o/y': finalY },
       });
     }

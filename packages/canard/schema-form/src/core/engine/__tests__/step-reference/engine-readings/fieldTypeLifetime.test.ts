@@ -10,7 +10,6 @@ import {
 import { SetValueOption, reloadFieldNodeForm } from '../../../../surface';
 import type { FieldNode } from '../../../../surface';
 import type { AuthoredSchema } from '../../../foundations/types/jsonSchema';
-import { expectOwnValue } from '../../fixtures/expectOwnValue';
 import { loadAfterReset, readAt } from '../../fixtures/loadAfterReset';
 import { restateVacantItems } from '../../fixtures/restateVacantItems';
 import {
@@ -66,7 +65,7 @@ function compareHistory(
         continue;
       }
       if (!node) throw new Error('Missing live node at ' + path);
-      expectOwnValue(node.value, waves.read(address).own, path);
+      expect(node.value, path).toStrictEqual(waves.read(address).own);
       const reading = readings.get(path);
       if (!reading?.isLive) continue;
       expect(node.type, path).toBe(reading.nodeType);
@@ -148,7 +147,7 @@ it.each([
     from: { type: 'object', properties: { x: stringField } },
     input: { x: 'old' },
     to: { type: 'array', items: numberField },
-    entered: [],
+    entered: undefined,
     returned: { x: 'old' },
   },
   {

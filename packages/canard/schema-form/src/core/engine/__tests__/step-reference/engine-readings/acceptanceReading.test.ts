@@ -4,6 +4,7 @@ import { startSceneRun } from '@/schema-form/core/__tests__/boundary-scenes/fixt
 import type { FieldNode } from '@/schema-form/core/surface';
 
 import type { AuthoredSchema } from '../../../foundations/types/jsonSchema';
+import { restateVacantItems } from '../../fixtures/restateVacantItems';
 import { step } from '../step';
 import type { Result, Write } from '../types';
 
@@ -26,7 +27,7 @@ function compareReadings(
     expect(result.error).toBeUndefined();
     expect(root.outputValue).toEqual(result.readings.get('')?.output);
     const nodes = new Map<string, { node: FieldNode; instance: number }>();
-    for (const [path, reading] of result.readings) {
+    for (const [path, reading] of restateVacantItems(result.readings)) {
       if (path === '') continue;
       const node = root.find(path);
       if (!reading.isLive) {
@@ -151,32 +152,35 @@ it.each([
     { type: 'string' },
     { x: 1 },
   ],
-] as const)('compares the misfit of %s', (_name, type, narrowedSchema, source) => {
-  compareReadings(
-    {
-      type: 'object',
-      properties: {
-        narrow: { type: 'boolean' },
-        p: {
-          type,
-          properties: { x: { type: 'number' } },
-          ...(type[1] === 'array' && { items: { type: 'number' } }),
+] as const)(
+  'compares the misfit of %s',
+  (_name, type, narrowedSchema, source) => {
+    compareReadings(
+      {
+        type: 'object',
+        properties: {
+          narrow: { type: 'boolean' },
+          p: {
+            type,
+            properties: { x: { type: 'number' } },
+            ...(type[1] === 'array' && { items: { type: 'number' } }),
+          },
         },
+        allOf: [
+          {
+            controls: { active: './narrow === true' },
+            properties: { p: narrowedSchema },
+          },
+        ],
       },
-      allOf: [
-        {
-          controls: { active: './narrow === true' },
-          properties: { p: narrowedSchema },
-        },
+      { narrow: false, p: source },
+      [
+        { path: '/narrow', value: true },
+        { path: '/narrow', value: false },
       ],
-    },
-    { narrow: false, p: source },
-    [
-      { path: '/narrow', value: true },
-      { path: '/narrow', value: false },
-    ],
-  );
-});
+    );
+  },
+);
 
 it('admits fixed positions without reading a rejected object as an array', () => {
   compareReadings(

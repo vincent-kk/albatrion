@@ -43,11 +43,11 @@ it('renews the live child when another container occupied its address', () => {
 });
 
 it.each([
-  { initial: { array: false, v: { x: 5 } }, path: '/v/x', value: 5, other: [] },
-  { initial: { array: true, v: [7] }, path: '/v/0', value: 7, other: {} },
+  { initial: { array: false, v: { x: 5 } }, path: '/v/x', value: 5 },
+  { initial: { array: true, v: [7] }, path: '/v/0', value: 7 },
 ])(
   'keeps the source of the child at $path while another container stands there',
-  ({ initial, path, value, other }) => {
+  ({ initial, path, value }) => {
     const { root } = startSceneRun(
       {
         schema: {
@@ -72,7 +72,7 @@ it.each([
     expect(root.find(path)?.value).toBe(value);
     root.find('/array')?.setValue(!initial.array);
     expect(root.find(path)).toBeNull();
-    expect(root.find('/v')?.value).toEqual(other);
+    expect(root.find('/v')?.value).toBeUndefined();
     root.find('/array')?.setValue(initial.array);
     expect(root.find(path)?.value).toBe(value);
   },

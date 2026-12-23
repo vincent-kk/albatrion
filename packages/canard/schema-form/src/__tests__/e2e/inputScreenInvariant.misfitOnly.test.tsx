@@ -88,8 +88,8 @@ it.each([
     'nested branch array',
     { type: 'object', properties: { field: listSchema } },
     '/field',
-    { field: [] },
-    [],
+    {},
+    undefined,
     'ab',
   ],
   ['branch object', objectSchema, '', {}, {}, 'ab'],
@@ -109,7 +109,7 @@ it.each([
   },
 );
 
-it('clears a nested branch misfit while the branch still reads an empty list', () => {
+it('gives a nested branch its empty list when a write replaces the rejected source', () => {
   const { root, node, expectDelivery } = mountProbe(
     {
       type: 'object',
@@ -117,14 +117,14 @@ it('clears a nested branch misfit while the branch still reads an empty list', (
     },
     { field: 'ab', other: 1 },
     '/field',
+    true,
   );
-  const previous = node.value;
-  expect(previous).toEqual([]);
+  expect(node.value).toBeUndefined();
   expect(node.isMisfit).toBe(true);
 
   act(() => root.setValue({ field: [], other: 2 }));
   expect(node.source).toEqual([]);
-  expect(node.value).toBe(previous);
+  expect(node.value).toEqual([]);
   expect(node.isMisfit).toBe(false);
   expectDelivery();
 });

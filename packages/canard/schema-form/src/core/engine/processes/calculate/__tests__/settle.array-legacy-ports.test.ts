@@ -17,7 +17,7 @@ const makeRecordTree = (...args: Parameters<typeof makeFieldNodeTree>) => {
 
 // filid:contract settle-array-legacy-ports
 describe('array legacy contract ports', () => {
-  it('VALUE-034 exposes an empty nested array on load before child writes', () => {
+  it('VALUE-034 reads a nested array without data as no value until a write', () => {
     const { root } = makeRecordTree(
       {
         type: 'object',
@@ -29,7 +29,7 @@ describe('array legacy contract ports', () => {
     );
     mountFieldNode(root);
     const list = root.find('/list')!;
-    expect(list.value).toEqual([]);
+    expect(list.value).toBeUndefined();
     expect(list.outputValue).toBeUndefined();
     list.setValue(['a']);
     expect(list.value).toEqual(['a']);
@@ -91,7 +91,7 @@ describe('array legacy contract ports', () => {
       { snapshot: {} },
     );
     mountFieldNode(root);
-    expect(root.find('/list')?.value).toEqual([]);
+    expect(root.find('/list')?.value).toBeUndefined();
     expect(root.value).toEqual({});
   });
 

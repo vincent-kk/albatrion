@@ -756,7 +756,7 @@ exports[`whole and merge writes that repeat or change values of a host or the ro
         {
           "copied": false,
           "defaultValue": undefined,
-          "keys": [],
+          "keys": null,
           "misfits": [],
           "path": "/h/n",
         },
@@ -777,7 +777,7 @@ exports[`whole and merge writes that repeat or change values of a host or the ro
         {
           "copied": false,
           "defaultValue": undefined,
-          "keys": [],
+          "keys": null,
           "misfits": [],
           "path": "/h/list",
         },
@@ -952,7 +952,7 @@ exports[`whole and merge writes that repeat or change values of a host or the ro
         {
           "copied": false,
           "defaultValue": undefined,
-          "keys": [],
+          "keys": null,
           "misfits": [],
           "path": "/h/n",
         },
@@ -973,7 +973,7 @@ exports[`whole and merge writes that repeat or change values of a host or the ro
         {
           "copied": false,
           "defaultValue": undefined,
-          "keys": [],
+          "keys": null,
           "misfits": [],
           "path": "/h/list",
         },

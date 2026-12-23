@@ -79,7 +79,7 @@ const witnesses: readonly Witness[] = [
     operations: [],
     path: '/p',
     source: [1, 2],
-    value: {},
+    value: undefined,
     warningCount: 1,
     replacement: { x: 3 },
     replacementSource: {},

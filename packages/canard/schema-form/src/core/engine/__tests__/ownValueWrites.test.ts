@@ -117,20 +117,15 @@ function toModelInput(initial: object, path: Path, value: unknown): FormInput {
   return { type: 'overwrite', value: document };
 }
 
-/** Read own and published values; a container's reading shows `{}` or `[]` for no value, so its source decides. */
+/** Read own and published values. */
 function readEngine(root: FieldNode) {
   return WATCHED.map((path) => {
     const node = root.find('/' + path.join('/'))!;
-    const isContainer = node.type === 'object' || node.type === 'array';
-    const hasValue =
-      !isContainer ||
-      node.source !== undefined ||
-      Object.keys(node.value as object).length > 0;
     const published = path.reduce<any>(
       (value, step) => value?.[step],
       root.outputValue,
     );
-    return [path.join('/'), hasValue ? node.value : undefined, published];
+    return [path.join('/'), node.value, published];
   });
 }
 

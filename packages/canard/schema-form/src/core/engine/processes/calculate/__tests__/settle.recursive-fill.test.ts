@@ -62,7 +62,7 @@ describe('92C-01 원본 없는 재귀 사슬', () => {
     expect(
       root.__childrenByName__!.children.children![0].__childrenByName__!
         .children.__value__,
-    ).toEqual([]);
+    ).toBeUndefined();
     expect(root.runtime.diagnostics).toEqual({ status: 'stable' });
   });
   it('78C-02 호출자가 준 배열 값은 유한 재귀 확장을 허용한다', () => {

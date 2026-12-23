@@ -1,7 +1,6 @@
 import { expect } from 'vitest';
 
 import { joinPointer } from '../../../../../../helpers/jsonPointer';
-import { expectOwnValue } from '../../../../__tests__/fixtures/expectOwnValue';
 import {
   type WaveHistory,
   startWaveHistory,
@@ -71,9 +70,7 @@ function compareWithWaves(engine: Calculator, reference: WaveHistory): void {
   const pointers = live.map((path) => joinPointer(path.map(String)));
   expect([...fields.keys()].sort()).toStrictEqual([...pointers].sort());
   for (const [index, path] of live.entries())
-    expectOwnValue(
-      fields.get(pointers[index]!)?.value,
+    expect(fields.get(pointers[index]!)?.value, pointers[index]!).toStrictEqual(
       reference.read(path).own,
-      pointers[index]!,
     );
 }

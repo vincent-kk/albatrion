@@ -64,16 +64,16 @@ it.each(orders)(
     expect(read()).toEqual(['object', { x: 1 }]);
     expect(() => turn(arrayFlag, true)).toThrow(conflict);
     expect(read()).toEqual(
-      isObjectFirst ? ['object', { x: 1 }] : ['array', []],
+      isObjectFirst ? ['object', { x: 1 }] : ['array', undefined],
     );
     turn(objectFlag, false);
-    expect(read()).toEqual(['array', []]);
+    expect(read()).toEqual(['array', undefined]);
     const shared = root.find('/shared');
     if (!isArrayNode(shared)) throw new Error('Expected an array');
     shared.push(2);
     expect(read()).toEqual(['array', [2]]);
     expect(() => turn(objectFlag, true)).toThrow(conflict);
-    expect(read()).toEqual(isObjectFirst ? ['object', {}] : ['array', [2]]);
+    expect(read()).toEqual(isObjectFirst ? ['object', undefined] : ['array', [2]]);
   },
 );
 
