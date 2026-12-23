@@ -12,8 +12,8 @@ import { parkValue } from '../parkValue';
 
 /**
  * Hand the portions of a value to the other object and array layouts of its address. The rows of an array layout keep
- * theirs. The fields of an object layout are hidden, so they take theirs only if the same input shows them; a value that
- * is no object clears them.
+ * theirs. The fields of an object layout are hidden, so they keep their originals and take a portion only if the same
+ * input shows them; a value that is no object clears them.
  * @param state - The state and operation journal.
  * @param id - The live occurrence receiving the value.
  * @param value - The supplied value.

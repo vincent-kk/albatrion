@@ -92,3 +92,84 @@ describe('a value that arrives under another type', () => {
     },
   );
 });
+
+/** Every result is the answer of the Lean model. `q` is a field that shows only while `p` is 6. */
+describe('an object written while its address shows another type', () => {
+  const q = { ...number, controls: { active: '../p === 6' } };
+  const schema = switching(
+    { type: 'object', properties: { p: number, q } },
+    { type: 'string' },
+  );
+  const held = { mode: 0, v: { p: 5, q: 3, x: 1 } };
+  const show: Input = { set: ['/v/p', 6] };
+
+  it.each<[string, object, Input[], unknown[]]>([
+    [
+      'merges with the keys of the object and leaves its fields alone',
+      held,
+      [turn(1), { merge: { v: { p: 7, q: 8, y: 2 } } }, turn(0), show],
+      [
+        { p: 5, q: 8, x: 1, y: 2 },
+        { p: 6, q: 3, x: 1, y: 2 },
+      ],
+    ],
+    [
+      'replaces the keys when it is written whole',
+      held,
+      [turn(1), { overwrite: { mode: 1, v: { q: 8 } } }, turn(0), show],
+      [
+        { p: 5, q: 8 },
+        { p: 6, q: 3 },
+      ],
+    ],
+    [
+      'merges with an object loaded there',
+      { ...held, mode: 1 },
+      [{ merge: { v: { y: 2 } } }, turn(0), show],
+      [
+        { q: 3, x: 1, y: 2 },
+        { p: 6, x: 1, y: 2 },
+      ],
+    ],
+    [
+      'gives a field its value when the same input shows it',
+      { mode: 1, v: 'a' },
+      [{ overwrite: { mode: 0, v: { p: 7, q: 8 } } }, show],
+      [{ p: 7, q: 8 }, { p: 6 }],
+    ],
+    [
+      'ends with everything below it when it is left out',
+      held,
+      [turn(1), { overwrite: { mode: 1 } }, turn(0), show],
+      [undefined, { p: 6 }],
+    ],
+  ])('%s', (_title, initial, inputs, results) => {
+    const { outputs } = replayInputs(schema, initial, inputs);
+    expect(outputs.slice(-2)).toEqual(
+      results.map((v) => ({ mode: 0, ...(v !== undefined && { v }) })),
+    );
+  });
+
+  it('keeps its keys under a list as well', () => {
+    const { outputs } = replayInputs(
+      switching({ type: 'object', properties: { p: number, q } }, list),
+      held,
+      [turn(1), { merge: { v: { q: 8, y: 2 } } }, turn(0)],
+    );
+    expect(outputs[3]).toEqual({ mode: 0, v: { p: 5, q: 8, x: 1, y: 2 } });
+  });
+
+  it('ends an unread text when its object is written without it', () => {
+    const w = [number, { type: 'string' }].map((type, mode) => ({
+      controls: { active: `/mode === ${mode}` },
+      properties: { w: type },
+    }));
+    const b = { type: 'object', properties: {}, allOf: w };
+    const { outputs } = replayInputs(
+      { type: 'object', properties: { mode: number, b } } as AuthoredSchema,
+      { mode: 0, b: { w: 'text', x: 3 } },
+      [{ overwrite: { mode: 0, b: { x: 3 } } }, turn(1)],
+    );
+    expect(outputs[2]).toEqual({ mode: 1, b: { x: 3 } });
+  });
+});

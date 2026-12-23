@@ -17,6 +17,7 @@ import { installAlternateLayouts } from './installAlternateLayouts';
 import { installArray } from './installArray';
 import { installLeaf } from './installLeaf';
 import { installObjectValue } from './installObjectValue';
+import { keepWhole } from './keepWhole';
 
 /**
  * Install a source through its selected, mixed or recursive layout.
@@ -34,7 +35,10 @@ export function installLayout(
   if (!state.live[id]) return parkValue(state, id, value);
   if (state.selectionAt[id]) installAlternateLayouts(state, id, value);
   const current = state.kind[id];
-  if (current === LEAF) return installLeaf(state, id, value);
+  if (current === LEAF) {
+    installLeaf(state, id, value);
+    return keepWhole(state, id);
+  }
   const graph = state.template[id];
   const local = state.local[id];
   const kind = graph.sourceRoutes?.get(local)?.isMixed
@@ -47,6 +51,7 @@ export function installLayout(
   }
   if (isPlainObject(value) && expandPropertyRegion(state, id))
     touchChildren(state, id);
-  if (kind === ARRAY) installArray(state, id, value, writer);
-  else installObjectValue(state, id, value, writer);
+  if (kind !== ARRAY) return installObjectValue(state, id, value, writer);
+  installArray(state, id, value, writer);
+  keepWhole(state, id);
 }

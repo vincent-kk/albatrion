@@ -66,9 +66,19 @@ export function collectMergeWrites(
       collectMergeWrites(state, child, portion, writes);
     else {
       const value = isPlainObject(portion)
-        ? overlayRecord(undefined, portion)
+        ? overlayRecord(readOwnRecord(state, child), portion)
         : portion;
       if (!changesNothing(state, child, value)) shown.push([child, value]);
     }
   }
+}
+/** The keys an address holds for its object while it shows another type. */
+function readOwnRecord(
+  state: State,
+  id: number,
+): Record<string, unknown> | undefined {
+  const record = state.stored[state.slot[id]];
+  return isPlainObject(record) && state.ownRecords.has(record)
+    ? record
+    : undefined;
 }
