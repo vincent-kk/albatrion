@@ -1,4 +1,4 @@
-import { NODE_TYPE_VIRTUAL } from '@/schema-form/constants/fieldNodeTypes';
+import { NODE_TYPE_UNION, NODE_TYPE_VIRTUAL } from '@/schema-form/constants/fieldNodeTypes';
 
 import {
   DECLARATION_CONTEXT_CONJUNCTION,
@@ -16,9 +16,11 @@ import {
 import { isReferenceEdge } from '../isReferenceEdge';
 import { readContributionFeature } from '../readContributionFeature';
 import { readKindBits } from '../readKindBits';
+import { readAddressKinds } from './readAddressKinds';
 
 /** Collect each reachable node type with the first candidate supplying its structural layout. */
 export function collectSelectionRows(unit: CompileUnit, edges: readonly EdgeInput[], parent: number, coordinates: Map<number, EdgeInput[]>): string | undefined {
+  const addressKinds = readAddressKinds(edges);
   for (const edge of edges) {
     if (edge.kind === NODE_TYPE_VIRTUAL) return REFUSAL_VIRTUAL_GROUP;
     if (isReferenceEdge(unit, parent, edge)) return REFUSAL_RECURSIVE_REFERENCE;
@@ -29,9 +31,10 @@ export function collectSelectionRows(unit: CompileUnit, edges: readonly EdgeInpu
       if (contribution.kinds) kinds.push(contribution.kinds.names);
     }
     if (needsStaticKinds(edge.contributions)) kinds.push(edge.shape.kinds);
+    if (edge.contributions.some(({ admissionOnly }) => admissionOnly)) kinds.push(addressKinds);
     for (const names of kinds) {
       const bits = readKindBits(names);
-      if (typeof bits === 'string') return bits;
+      if (typeof bits === 'string' && !(names === addressKinds && bits === NODE_TYPE_UNION)) return bits;
       const type = readSelectedType(names);
       const candidates = coordinates.get(type) ?? [];
       if (!candidates.includes(edge)) candidates.push(edge);

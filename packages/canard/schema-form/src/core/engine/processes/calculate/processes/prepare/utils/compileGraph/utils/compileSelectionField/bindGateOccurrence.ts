@@ -32,7 +32,10 @@ export function bindGateOccurrence(
   const reads = bindConditionReads(owner, definition, host, context);
   if (typeof reads === 'string') return reads;
   const rawTarget =
-    definition.perTarget && owner === unit && reads.includes(field)
+    GUARD_CONDITION_KEY in definition.condition &&
+    definition.perTarget &&
+    owner === unit &&
+    reads.includes(field)
       ? field
       : -1;
   const key = gateIdentity(definition, owner.graph.slot[host], rawTarget);

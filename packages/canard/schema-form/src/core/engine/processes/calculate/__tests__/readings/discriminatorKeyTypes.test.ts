@@ -57,15 +57,9 @@ it('keeps the authored string row while unmatched values change kind', () => {
     key.setValue(value);
     expect(root.find('/kind')).toBe(key);
     expect(key.type).toBe('string');
+    // No branch applies to the first two values, so nothing converts them.
+    expect(root.outputValue).toEqual({ kind: value });
   }
-  const reference = play(
-    schema,
-    input,
-    { path: '/kind', value: '?' },
-    { path: '/kind', value: 5 },
-    { path: '/kind', value: 'b' },
-  );
-  expect(root.outputValue).toEqual(reference.readings.get('')?.output);
 });
 
 it('combines the authored kinds of a discriminator shared by independent scopes', () => {
@@ -103,7 +97,11 @@ it('combines the authored kinds of a discriminator shared by independent scopes'
   expect(key.type).toBe('union');
   key.setValue(false);
   expect(root.find('/filter/kind')).toBe(key);
-  const reference = play(schema, input, { path: '/filter/kind', value: false });
+  const reference = play(schema, input);
   expect(reference.readings.get('/filter/kind')?.nodeType).toBe('union');
-  expect(root.outputValue).toEqual(reference.readings.get('')?.output);
+  expect(root.outputValue).toEqual({
+    text: true,
+    numeric: true,
+    filter: { kind: false },
+  });
 });

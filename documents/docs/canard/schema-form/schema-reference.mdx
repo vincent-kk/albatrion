@@ -141,6 +141,7 @@ Declare `controls.discriminator` as a nonempty string on an object or nullable-o
 | Repeated `anyOf` tags | All matching branches participate |
 | No host tag type, incompatible branch tag kinds | Mismatch, reason `kind` |
 | Host tag type is a union admitting the tag kinds | Allowed |
+| No host tag type and no matching branch | The key shows the value it received without converting it; its node `type` covers the tag kinds of every branch |
 | Branch tag kind lies outside host type | Unreachable warning, reason `kind`; no tag promotion |
 | Empty `const`/`enum` tag intersection | Unreachable warning, reason `empty`; always-off gate |
 

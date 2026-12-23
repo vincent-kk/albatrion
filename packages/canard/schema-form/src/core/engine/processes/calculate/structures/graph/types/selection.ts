@@ -55,6 +55,8 @@ export interface SelectionPlan {
   readonly candidates: readonly EdgeInput[];
   /** All contributions to the address, ordered by author position. */
   readonly contributions: readonly SelectionContribution[];
+  /** Whether every declaration belongs to a branch a discriminator chooses. */
+  readonly isBranchOnly: boolean;
   /** Kinds of the address's static shape. */
   readonly kinds: readonly Kind[];
   /** Whether the selection may change admission or owner type. */
@@ -69,6 +71,8 @@ export interface SelectionPlan {
   readonly keys: Map<string, SelectedFacts>;
   /** Selection while no condition is decided. */
   readonly initial: SelectedFacts;
+  /** Selection that first reads loaded data: the declarations under no condition but those around the address. */
+  readonly loading: SelectedFacts;
   /** Intern the selected contributions to the address. */
   resolve(key: string, selected: readonly SelectionContribution[]): SelectedFacts;
 }
