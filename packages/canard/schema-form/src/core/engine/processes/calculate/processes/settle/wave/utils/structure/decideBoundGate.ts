@@ -46,7 +46,7 @@ export function decideBoundGate(
   const result = isGuard
     ? evaluateGuard(state, id, gate.input, facts)
     : graph.evaluate![local](state, id, facts, graph, local);
-  if (result === THREW && isGuard) state.pending.add(id);
+  if (result === THREW) state.pending.add(id);
   else state.pending.delete(id);
   keepFacts(state, id, result === THREW ? undefined : facts);
   publishDecision(state, id, typeof result === 'boolean' ? result : undefined);

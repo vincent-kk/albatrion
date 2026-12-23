@@ -1,10 +1,12 @@
 import { isPlainObject } from '@winglet/common-utils/filter';
 import { getOwnProperty } from '@winglet/common-utils/object';
 
-import { ARRAY, OBJECT } from '../../../graph/constants/occurrenceKinds';
+import { OBJECT } from '../../../graph/constants/occurrenceKinds';
 import type { FormReading } from '../../types/formReading';
 import { isExtraKey } from './isExtraKey';
 import { isReservedName } from './isReservedName';
+import { readMember } from './readUnownedValue/readMember';
+import { readStep } from './readUnownedValue/readStep';
 
 /**
  * Read what the form shows at an address no live field owns: the value the nearest live object above it holds there, as
@@ -29,23 +31,7 @@ export function readUnownedValue(state: FormReading, id: number): unknown {
   // A record not divided yet also holds the names of fields, whose values no condition reads while they are hidden.
   if (!isExtraKey(state, up, record, key) && isFieldName(state, up, key))
     return undefined;
-  return steps.reduceRight<unknown>(readMember, record[key]);
-}
-/** Read the name or the position of an occurrence in its parent. */
-function readStep(
-  state: FormReading,
-  parent: number,
-  id: number,
-): string | number {
-  return state.kind[parent] === ARRAY
-    ? state.pos[id]
-    : state.template[id].key[state.local[id]];
-}
-/** Read one member of a written value. */
-function readMember(value: unknown, step: string | number): unknown {
-  if (typeof step === 'number')
-    return Array.isArray(value) ? value[step] : undefined;
-  return isPlainObject(value) ? getOwnProperty(value, step) : undefined;
+  return steps.reduceRight<unknown>(readMember, getOwnProperty(record, key));
 }
 /** Tell whether a name of a stored record belongs to a field. */
 function isFieldName(state: FormReading, id: number, key: string): boolean {

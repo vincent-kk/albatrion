@@ -1,7 +1,6 @@
 import type { Graph } from '../../../structures/graph/types/graph';
 import { collectTemplates } from './collectTemplates';
 import { bindReaders } from './finalize/utils/bindReaders';
-import { bindUnindexedLayout } from './finalize/utils/bindUnindexedLayout';
 import { listLayoutChoices } from './finalize/utils/listLayoutChoices';
 import { markProduced } from './finalize/utils/markProduced';
 import { rankConditions } from './finalize/utils/rankConditions';
@@ -16,7 +15,6 @@ import { refuseCellReach } from './refuseCellReach';
  */
 export function finalize(root: Graph): void {
   const graphs = collectTemplates(root);
-  for (const graph of graphs) bindUnindexedLayout(graph);
   markProduced(graphs);
   for (const graph of graphs) bindReaders(graph);
   for (const graph of graphs) {

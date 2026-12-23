@@ -49,10 +49,7 @@ export function bindValueRules(
     return REFUSAL_CONTAINER_DEFAULT;
   if (derived && !isLeaf && !bindLayoutFormula(unit, id, formula!))
     return REFUSAL_DERIVED_CONTAINER;
-  if (defaultValue !== undefined) {
-    graph.defaults[id] = defaultValue;
-    (graph.defaultFields ??= new Set()).add(id);
-  }
+  if (defaultValue !== undefined) graph.defaults[id] = defaultValue;
   return derived;
 }
 

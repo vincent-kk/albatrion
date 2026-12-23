@@ -70,10 +70,6 @@ function turnOwnKeys(state: State, id: number, on: boolean): void {
   const record = state.stored[state.slot[id]];
   if (!state.graph.hasConditions || !state.ownRecords.has(Object(record)))
     return;
-  touchUnownedReaders(
-    state,
-    id,
-    on ? undefined : record,
-    on ? record : undefined,
-  );
+  const [before, after] = on ? [undefined, record] : [record, undefined];
+  touchUnownedReaders(state, id, before, after);
 }

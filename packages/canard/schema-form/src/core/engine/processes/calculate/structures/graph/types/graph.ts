@@ -87,8 +87,6 @@ export interface Graph extends GraphAdmission<Graph> {
   readAccepted?: Graph['readView'];
   /** Declared default of each occurrence (undefined when none). */
   defaults: unknown[];
-  /** Fields with a potential default, null when indexed and empty, or absent before indexing a raw layout. */
-  defaultFields?: Set<number> | null;
   /** A member's group default: [group active gate or -1, element] (null when no group declares one). */
   groupDefault: ([number, unknown] | null)[];
   /** Derivation of each derived occurrence, from its read values to its result (null when not derived). */

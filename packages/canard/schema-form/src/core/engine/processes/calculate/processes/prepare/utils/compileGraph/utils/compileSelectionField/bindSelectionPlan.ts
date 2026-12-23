@@ -83,10 +83,7 @@ export function bindSelectionPlan(
   };
   const selections = (graph.selections ??= new Map());
   if (occurrence >= 0) selections.set(occurrence, plan);
-  for (const twin of twins) {
-    selections.set(twin, plan);
-    if (plan.anyDefault) (graph.defaultFields ??= new Set()).add(twin);
-  }
+  for (const twin of twins) selections.set(twin, plan);
   bindConjunctionGate(unit, plan);
   return bindSelectionRules(unit, plan);
 }

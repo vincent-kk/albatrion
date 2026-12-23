@@ -10,6 +10,7 @@ import { expandPropertyRegion } from '../../utils/instances/expandPropertyRegion
 import { enqueueRules } from '../../utils/queue/enqueueRules';
 import { forgetObservation } from '../../utils/queue/forgetObservation';
 import { pickInitialTwin } from './revealScope/pickInitialTwin';
+import { isAdmitted } from './structure/relive/isAdmitted';
 import { recordFlip } from './structure/relive/recordFlip';
 
 /**
@@ -45,15 +46,6 @@ export function revealScope(state: State, id: number): void {
 }
 /** Reveal a child its parent's source admits; any other one follows its parent in the layout step. */
 function revealChild(state: State, parent: number, child: number): void {
-  const routes = state.template[parent].sourceRoutes?.get(state.local[parent]);
-  const position = state.kind[parent] === ARRAY ? state.pos[child] : -1;
-  if (
-    routes?.admitsChild(
-      state.stored[state.slot[parent]],
-      state.kind[parent],
-      position,
-    ) === false
-  )
-    state.work.layoutQueue.add(child);
-  else revealScope(state, child);
+  if (isAdmitted(state, parent, child)) revealScope(state, child);
+  else state.work.layoutQueue.add(child);
 }
