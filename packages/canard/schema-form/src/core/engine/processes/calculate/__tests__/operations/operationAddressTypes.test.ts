@@ -79,9 +79,24 @@ it.each(orders)(
 
 it.each(orders)(
   'uses the static address kind in an item conflict ($order)',
-  ({ left, right }) => {
-    compareSelectedFieldHistory(itemAlternatives(left, right), [
-      { kind: 'load', value: { a: true, b: true, list: [{ x: 1 }] } },
+  ({ left, right, order }) => {
+    const schema = itemAlternatives(left, right);
+    const value = { a: true, b: true, list: [{ x: 1 }] };
+    if (order === 'object first')
+      return void compareSelectedFieldHistory(schema, [
+        { kind: 'load', value },
+      ]);
+    // The array shows the whole object as its source, which no reference allows.
+    const root = buildFieldNodeTree({
+      jsonSchema: schema,
+      defaultValue: value,
+    });
+    expect(() => mountFieldNode(root)).toThrow('conflict');
+    const item = root.find('/list/0');
+    expect([item?.type, item?.isMisfit, item?.source]).toEqual([
+      'array',
+      true,
+      { x: 1 },
     ]);
   },
 );

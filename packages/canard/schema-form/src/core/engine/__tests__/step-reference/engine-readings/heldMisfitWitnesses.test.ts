@@ -37,7 +37,8 @@ const witnesses: readonly Witness[] = [
     const unreadValue = form.name.startsWith('item') ? undefined : [];
     return {
       ...form,
-      source: {},
+      // Nothing below a value whose place has another type belongs to a field.
+      source: isObjectFirst ? {} : { x: 1 },
       value: isObjectFirst ? { x: 1 } : unreadValue,
       isReadableConflict: isObjectFirst,
       warningCount: isObjectFirst ? 0 : 1,

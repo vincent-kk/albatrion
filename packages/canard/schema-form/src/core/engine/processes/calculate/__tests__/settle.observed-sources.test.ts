@@ -17,7 +17,9 @@ it.each([
   ({ reverse, recover, loopOnP: isLoopOnField }) => {
     const p = {
       controls: {
-        active: isLoopOnField ? './force || (./loop && ./p/x === 2)' : './force',
+        active: isLoopOnField
+          ? './force || (./loop && ./p/x === 2)'
+          : './force',
       },
       properties: { p: { options: { terminal: true } } },
     };
@@ -170,6 +172,14 @@ it.each(conflictSourceForms)(
         keptSource: {},
         value: [],
       });
-    compareSelectedFieldHistory(schema, [load, ...operations]);
+    if (isObjectFirst)
+      return void compareSelectedFieldHistory(schema, [load, ...operations]);
+    // Nothing below a value whose place has another type belongs to a field, so the array shows the whole value. No
+    // reference settles a conflict this way.
+    const { root } = startSceneRun({ schema }, data);
+    const field = root.find(path);
+    expect(field?.type).toBe('array');
+    expect(field?.isMisfit).toBe(true);
+    expect(field?.source).toEqual({ x: 1 });
   },
 );

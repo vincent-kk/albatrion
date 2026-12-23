@@ -1,9 +1,7 @@
 import { LEAF } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../structures/state/types/state';
 import { matchesContainerKind } from '../../../../../structures/state/utils/readings/matchesContainerKind';
-import { readKeptValue } from '../../../../../structures/state/utils/readings/readKeptValue';
 import { setLeaf } from '../../../utils/cells/setLeaf';
-import { setStored } from '../../../utils/cells/setStored';
 import { clearContents } from '../../../utils/install/clearContents';
 import { divideRecord } from '../../../utils/install/divideRecord';
 import { releaseKey } from '../../../utils/install/releaseKey';
@@ -32,7 +30,7 @@ export function settleFlips(state: State, flips: readonly number[]): void {
       state.work.carried.delete(slot) ||
       (former !== undefined && !state.work.entering.has(former));
     if (!continues) state.work.entering.add(id);
-    else continueField(state, id, former);
+    else continueField(state, id);
   }
   for (const slot of left.keys()) {
     if (forgetObservation(state, slot)) state.work.hasForgotten = true;
@@ -41,21 +39,16 @@ export function settleFlips(state: State, flips: readonly number[]): void {
     state.heldAt[slot] = -1;
   }
 }
-/** Let a field that changed its type go on with the source it has, in the form the new type reads it. */
-function continueField(
-  state: State,
-  id: number,
-  former: number | undefined,
-): void {
-  const slot = state.slot[id];
-  if (state.kind[id] !== LEAF) return continueContainer(state, id);
-  if (former !== undefined && state.kind[former] !== LEAF)
-    setStored(state, slot, readKeptValue(state, former));
-  setLeaf(state, id, state.readAccepted[id](state, id, state.stored[slot]));
-}
-/** Let a container go on with its source. A source of another kind took what the container had below it away. */
-function continueContainer(state: State, id: number): void {
+/**
+ * Let a field that changed its type go on with the source it has, in the form the new type reads it. What lies below an
+ * object or an array stays at its addresses while another type is shown. A container whose source is of another kind has
+ * nothing below it.
+ */
+function continueField(state: State, id: number): void {
   const source = state.stored[state.slot[id]];
-  if (matchesContainerKind(state.kind[id], source)) divideRecord(state, id);
+  if (state.kind[id] === LEAF)
+    setLeaf(state, id, state.readAccepted[id](state, id, source));
+  else if (matchesContainerKind(state.kind[id], source))
+    divideRecord(state, id);
   else clearContents(state, id);
 }

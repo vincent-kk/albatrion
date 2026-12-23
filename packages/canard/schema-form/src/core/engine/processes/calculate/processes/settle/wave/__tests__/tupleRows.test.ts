@@ -162,6 +162,80 @@ describe('a row that leaves the first place of a tuple', () => {
   });
 });
 
+/** The row at the later place reads `v` as text or as an object. */
+const offers = [
+  { controls: { active: './k === 0' }, properties: { v: { type: 'string' } } },
+  {
+    controls: { active: './k === 1' },
+    properties: { v: object({ a: number }) },
+  },
+];
+
+it.each([
+  ['first', [...offers].reverse()],
+  ['last', offers],
+])(
+  'keeps a waiting original when the object type is declared %s',
+  (_order, allOf) => {
+    const { outputs } = replayInputs(
+      tuple(
+        object({ k: number, v: object({ a: number, b: number }) }),
+        object({ k: number }, ...allOf),
+      ),
+      [{ k: 1, v: { a: 1, b: 2 } }],
+      [ahead, { set: ['/1/v', { a: 1, z: 3 }] }, back],
+    );
+    expect(outputs.at(-1)).toEqual([{ k: 1, v: { a: 1, b: 2, z: 3 } }]);
+  },
+);
+
+describe('an empty field that a moved row showed before', () => {
+  const n = { ...number, controls: { derived: '../m + 1' } };
+  const filled = { ...number, default: 9 };
+  const rows = (active?: string) => ({
+    ...list(object({ f: filled })),
+    ...(active && { controls: { active } }),
+  });
+  const plain = object({
+    m: number,
+    n,
+    f: number,
+    l: list(object({ f: number })),
+  });
+
+  /** Every result is the answer of the Lean model. */
+  it.each<[string, object, object]>([
+    [
+      'stays empty where the first step shows it',
+      { f: { ...filled, controls: { active: '../m === 1' } } },
+      { m: 1, n: 2 },
+    ],
+    [
+      'takes a default where only a rule shows it',
+      { f: { ...filled, controls: { active: '../n === 2' } } },
+      { m: 1, n: 2, f: 9 },
+    ],
+    [
+      'stays empty in the rows of a list',
+      { l: rows() },
+      { m: 1, n: 2, l: [{}] },
+    ],
+    [
+      'takes a default in rows whose list a condition shows',
+      { l: rows('../m === 1') },
+      { m: 1, n: 2, l: [{ f: 9 }] },
+    ],
+  ])('%s', (_title, fields, result) => {
+    const items = object({ m: number, n, ...fields });
+    const { outputs } = replayInputs(
+      tuple(plain, items),
+      [{ m: 1, n: 0, l: [{}] }],
+      [ahead],
+    );
+    expect(outputs[1]).toEqual([{}, result]);
+  });
+});
+
 describe('the original of a field that a row has no place for', () => {
   const schema = tuple(object({ v: number }), object({ k: number }));
 

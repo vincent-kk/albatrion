@@ -80,7 +80,10 @@ export interface SharedState {
   readonly retiredNow: [Graph, number][];
   /** The published copy of each stored container element of an array with no item template, by the stored element (never mutated in place), so an unchanged element keeps its published object across builds. Kind: de-duplication mark. */
   readonly bareCopies: WeakMap<object, unknown>;
-  /** The stored object records that hold only what the object itself owns; any other record still holds the portions of its declared names. Kind: de-duplication mark. */
+  /**
+   * The stored object records that hold only what the object itself owns; any other record still holds the portions of
+   * its declared names. Kind: de-duplication mark.
+   */
   readonly ownRecords: WeakSet<object>;
   /** Set when the last write's input held a container that is its own ancestor and was refused. Kind: operation scratch. */
   refusedInput: boolean;

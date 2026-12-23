@@ -2,6 +2,7 @@ import { isPlainObject } from '@winglet/common-utils/filter';
 
 import { OBJECT } from '../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../structures/state/types/state';
+import { findSourceLayout } from '../../../../structures/state/utils/selections/findSourceLayout';
 import { clearUnplaced } from '../install/clearUnplaced';
 import { journalWrite } from '../journal/journalWrite';
 
@@ -17,6 +18,8 @@ export function setStored(state: State, at: number, value: unknown) {
   if (!Object.is(before, value)) journalWrite(state, state.stored, at, before);
   state.markSource(state, at);
   state.stored[at] = value;
-  if (state.kind[at] !== OBJECT || !isPlainObject(value))
+  if (!state.unplaced[at]) return;
+  const layout = findSourceLayout(state, at);
+  if (state.kind[layout] !== OBJECT || !isPlainObject(value))
     clearUnplaced(state, at);
 }

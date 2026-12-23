@@ -4,6 +4,7 @@ import { failSettlement } from '../../utils/errors/failSettlement';
 import { compactJournal } from '../../utils/journal/compactJournal';
 import { type Overtime, createOvertime } from './createOvertime';
 import { divideLoaded } from './entry/divideLoaded';
+import { dropHiddenCarried } from './entry/dropHiddenCarried';
 import { type FormCopy, copyForm } from './entry/firstReading/copyForm';
 import { grantEntries } from './entry/grantEntries';
 import { isHiddenRow } from './entry/isHiddenRow';
@@ -68,6 +69,7 @@ function followInput(state: State): void {
   // The rows of a list that is hidden when the input arrives keep every declared name for its field.
   divideLoaded(state, (id) => isHiddenRow(first?.view ?? state, id));
   applyStructure(state);
+  if (first) dropHiddenCarried(state, first.view);
   completeWave(state, true, form);
 }
 /** Supply the fields that appeared, from the caller's values only in the first layout, and publish the result. */
