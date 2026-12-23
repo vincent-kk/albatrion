@@ -145,6 +145,35 @@ def bindings (d : Data) : Host :=
       | _ => none
     permits := fun _ _ _ => true}
 
+/-! ## Speed. The model keeps the keys no field declares as a function, and every wave wraps the previous one, so
+reading a form's output repeats the reads of all earlier inputs. Store them after each input. -/
+
+structure Table (α : Type) where
+  get : Addr → α
+
+/-- The same function with its values at `paths` computed once; other addresses still use the function. -/
+@[noinline] def tabulate {α : Type} (paths : List Addr) (f : Addr → α) : Table α :=
+  let table := paths.map fun p => (p,f p)
+  ⟨fun p => match table.lookup p with
+    | some v => v
+    | none => f p⟩
+
+theorem tabulate_eq {α : Type} (paths : List Addr) (f : Addr → α) : (tabulate paths f).get = f := by
+  funext p
+  induction paths with
+  | nil => rfl
+  | cons q paths ih =>
+    by_cases same : p = q
+    · subst q; simp [tabulate]
+    · simpa [tabulate,List.lookup,show (p == q) = false by simp [same]] using ih
+
+def store (keys : List String) (paths : List Addr) (t : State) : State :=
+  (t.1,{t.2 with keys := (tabulate paths fun p => Memo.force keys (t.2.keys p)).get})
+
+/-- Storing changes no reading. -/
+theorem store_eq (keys : List String) (paths : List Addr) (t : State) : store keys paths t = t := by
+  simp only [store,tabulate_eq,Memo.force_eq]
+
 /-! ## Printing. A vacancy or an absent value is the string "~". -/
 
 def quote (s : String) : String := (Lean.Json.str s).compress
@@ -199,16 +228,18 @@ def answer (fuel limit : Nat) (line : Data) : Except String String := do
   let compiled ← compileInput {host with extraKeys := host.extraKeys ++ keys} fuel doc
   let a := compiled.program
   let .settled start := finish a limit (Commands.start a init) [] | throw "the first load does not settle"
-  let mut current := start
-  let mut out := ["{\"step\":-1,\"reads\":" ++ reading keys a start ++ "}"]
+  let mut paths := [] :: Schema.pathsOf start.1.1.shape
+  let mut current := store keys paths start
+  let mut out := ["{\"step\":-1,\"reads\":" ++ reading keys a current ++ "}"]
   for (cmd,i) in steps.zipIdx do
     let .obj [(mode,d)] := cmd | throw "expected one command"
     match Commands.submit compiled current doc init mode d with
     | .error _ => pure ()
     | .ok (next,past) =>
       let .settled t := finish a limit next past | throw ("input " ++ toString i ++ " does not settle")
-      current := t
-      out := ("{\"step\":" ++ toString i ++ ",\"reads\":" ++ reading keys a t ++ "}") :: out
+      paths := (paths ++ Schema.pathsOf t.1.1.shape).eraseDups
+      current := store keys paths t
+      out := ("{\"step\":" ++ toString i ++ ",\"reads\":" ++ reading keys a current ++ "}") :: out
   return "[" ++ ",".intercalate out.reverse ++ "]"
 
 end Answers

@@ -94,7 +94,7 @@ export function createForm(seed) {
     if (chance(0.4)) cells.age.controls = { active: pick(["../name === 'a'", '../name === undefined', '/on === 1']) };
     else if (chance(0.3)) cells.sum = { type: 'number', controls: { derived: '../age + 1' } };
     const record = { type: chance(0.15) ? ['object', 'null'] : 'object', properties: cells };
-    if (chance(0.2)) record.allOf = [fragment(cells, 0, pick(["./name === 'a'", '/on === 1']))];
+    if (chance(0.35)) record.allOf = [fragment(cells, 0, pick(["./name === 'a'", '/on === 1']))];
     const item = rowKind === 'leaf' ? leaf(2, { active: 0.1 }) : rowKind === 'list' ? { type: 'array', items: { type: 'string' } } : record;
     if (chance(0.12)) item.options = { omitEmpty: chance(0.7) };
     properties.rows = { type: 'array', items: item };
@@ -124,6 +124,7 @@ export function createForm(seed) {
   const cellsOf = () => ({
     ...(chance(0.6) && { name: pick(['', 'a', 'b']) }),
     ...(chance(0.6) && { age: pick([0, 3]) }),
+    ...(chance(0.3) && { extra: pick([1, 'a']) }),
     ...(chance(0.1) && { note: 1 }),
   });
   const rowValue = (index = 0) => {

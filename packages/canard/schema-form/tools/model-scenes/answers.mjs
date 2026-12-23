@@ -1,6 +1,7 @@
 /**
  * Write `answers.jsonl`: random forms with what the Lean model answers after every input.
- * Run it only when the model or `forms.mjs` changes: `node tools/model-scenes/answers.mjs [forms] [workers]`.
+ * Run it only when the model or `forms.mjs` changes: `node tools/model-scenes/answers.mjs [forms] [workers] [file]`.
+ * Give a file outside the repository to compare more forms than the recorded ones.
  * A form is left out when the model does not settle it, or needs longer than the time limit; the totals are printed.
  */
 import { spawn, spawnSync } from 'node:child_process';
@@ -18,6 +19,7 @@ const SECONDS_PER_FORM = 4;
 const here = dirname(fileURLToPath(import.meta.url));
 const wanted = Number(process.argv[2] ?? 1000);
 const workers = Number(process.argv[3] ?? 4);
+const target = resolve(process.argv[4] ?? resolve(here, 'answers.jsonl'));
 
 const build = spawnSync('lake', ['build', 'answers'], { cwd: here, encoding: 'utf8' });
 if (build.status !== 0) throw new Error('lake build failed\n' + build.stdout + build.stderr);
@@ -82,5 +84,5 @@ async function work() {
 await Promise.all(Array.from({ length: workers }, work));
 
 const forms = [...kept.values()].sort((one, other) => one.name - other.name).slice(0, wanted);
-writeFileSync(resolve(here, 'answers.jsonl'), forms.map((form) => JSON.stringify(form)).join('\n') + '\n');
+writeFileSync(target, forms.map((form) => JSON.stringify(form)).join('\n') + '\n');
 console.log({ forms: forms.length, tried: seed, left });
