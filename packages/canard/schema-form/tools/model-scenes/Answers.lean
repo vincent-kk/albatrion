@@ -114,9 +114,30 @@ def handler (rows : List Data) : Handler := fun p v _ =>
         | d => some d.value)
   | _ => []
 
+/-- The product's scalar conversions (value-acceptance in `src/core/engine/DETAIL.md`), which the model leaves to its
+host: numbers and booleans read as text, number text and booleans as numbers, and the two truth words, 1 and 0 as
+booleans. Number text has no leading zero. -/
+def product : Wave.Schema.Interpretation Nat where
+  allows := (Services.host.base []).allows
+  asString
+    | .number n => some (toString n)
+    | .boolean b => some (toString b)
+    | _ => none
+  fallback
+    | .boolean b => some (.number (if b then 1 else 0))
+    | .number n => if n ≤ 1 then some (.boolean (n == 1)) else none
+    | .string "true" => some (.boolean true)
+    | .string "false" => some (.boolean false)
+    | .string s =>
+      let cs := s.toList
+      if cs.isEmpty || !cs.all Char.isDigit || (cs.head? == some '0' && cs.length > 1) then none
+      else s.toNat?.map .number
+    | _ => none
+
 def bindings (d : Data) : Host :=
   let handlers := match d.get "inject" with | some (.obj xs) => xs | _ => []
   {Services.host with
+    base := fun _ => product
     active := fun _ s => gate s
     derived := fun _ s => formula s
     inject := fun p => match handlers.lookup (pointer p) with

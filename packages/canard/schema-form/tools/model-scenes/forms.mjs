@@ -15,10 +15,10 @@ export function createRandom(seed) {
   };
 }
 
-const LEAF_VALUES = { number: [0, 1, 2, 5], string: ['', 'a', 'b'] };
-const LEAF_TYPES = ['number', 'number', 'string', ['number', 'null'], ['string', 'null'], ['number', 'string']];
-/** Values a leaf of any type may refuse. */
-const STRANGE = [null, 'zz', 3, true];
+const LEAF_VALUES = { number: [0, 1, 2, 5], string: ['', 'a', 'b'], boolean: [true, false] };
+const LEAF_TYPES = ['number', 'number', 'string', 'string', 'boolean', ['number', 'null'], ['string', 'null'], ['number', 'string']];
+/** Values a leaf converts or refuses, depending on its type. */
+const STRANGE = [null, 'zz', 3, 1, true, '7', '07', 'true'];
 
 /** @param {number} seed One form with its inputs. */
 export function createForm(seed) {
