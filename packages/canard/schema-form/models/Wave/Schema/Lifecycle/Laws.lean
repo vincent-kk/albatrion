@@ -24,13 +24,24 @@ theorem start_readable (h : Field.read rule stored = some v) :
     start rule true fallback stored = stored := by
   simp [start, h]
 
-theorem start_missing (h : Field.read rule stored = none) :
+theorem start_missing (h : Field.read rule stored = none)
+    (valid : (Field.read rule (some d)).isSome = true) :
     start rule true (some d) stored = some d := by
-  simp [start, h]
+  simp [start, usable, h, valid]
+
+@[simp] theorem no_candidate : usable rule none = none := rfl
+
+theorem start_empty : start rule true fallback none = usable rule fallback := by
+  change (usable rule fallback <|> none) = _
+  cases usable rule fallback <;> rfl
+
+theorem start_invalid (active : Bool) (bad : Field.read rule fallback = none) :
+    start rule active fallback stored = stored := by
+  simp [start,usable,bad]
 
 theorem start_no_default (active : Bool) :
-    start rule active none stored = stored := by
-  simp [start]
+    start rule active none stored = stored :=
+  start_invalid rule none stored active rfl
 
 /-- On appearance, either readable candidate suffices for a reading. -/
 theorem start_unreadable_iff :
@@ -39,9 +50,12 @@ theorem start_unreadable_iff :
   cases h : Field.read rule stored with
   | some v => simp [start_readable rule fallback stored h, h]
   | none =>
-    cases fallback with
-    | none => simp [start_no_default, h, show Field.read rule none = none from rfl]
-    | some d => simp [start_missing rule stored h]
+    cases e : Field.read rule fallback with
+    | none => simp [start_invalid rule fallback stored true e,h]
+    | some w =>
+      cases fallback with
+      | none => contradiction
+      | some d => simp [start_missing rule stored h (d := d) (by simp [e]),e]
 
 theorem start_idempotent (active : Bool) :
     start rule active fallback (start rule active fallback stored) =
@@ -49,14 +63,12 @@ theorem start_idempotent (active : Bool) :
   cases active with
   | false => rfl
   | true =>
-    cases fallback with
-    | none => simp [start_no_default]
-    | some d =>
-      cases h : Field.read rule stored with
-      | some v => rw [start_readable _ _ _ h, start_readable _ _ _ h]
-      | none =>
-        rw [start_missing _ _ h]
-        simp [start]
+    cases h : Field.read rule (start rule true fallback stored) with
+    | some v => exact start_readable _ _ _ h
+    | none => exact start_invalid _ _ _ true ((start_unreadable_iff _ _ _).mp h).2
+
+#print axioms start_invalid
+#print axioms start_empty
 
 /-- Both staying active and freezing take the new original, even on deletion. -/
 theorem update_active (after : Bool) :
@@ -89,8 +101,8 @@ theorem freeze_thaw (h : Field.read rule proposed = some v) :
 theorem clear_then_return :
     let cleared := update rule true true fallback stored none
     let frozen := update rule true false fallback cleared cleared
-    cleared = none ∧ update rule false true fallback frozen frozen = fallback := by
-  cases fallback <;> exact ⟨rfl, rfl⟩
+    cleared = none ∧ update rule false true fallback frozen frozen = usable rule fallback := by
+  exact ⟨rfl, start_empty _ _⟩
 
 section Parent
 
@@ -113,19 +125,19 @@ theorem omitted_on_return (h : o.read k = none) :
     let old := (Value.fields base).read k
     let replaced := (Value.fields (Input.object o).overwrite).read k
     let merged := (Value.fields ((Input.object o).merge base)).read k
-    update rule false true fallback old replaced = fallback ∧
+    update rule false true fallback old replaced = usable rule fallback ∧
     update rule false true fallback old merged = start rule true fallback old := by
   simp only [Input.read_overwrite_object, Input.read_merge_omitted _ _ _ h, h]
-  cases fallback <;> exact ⟨rfl, rfl⟩
+  exact ⟨start_empty _ _, rfl⟩
 
 theorem deleted_on_return (h : o.read k = some .undefined) :
     let old := (Value.fields base).read k
     let replaced := (Value.fields (Input.object o).overwrite).read k
     let merged := (Value.fields ((Input.object o).merge base)).read k
-    update rule false true fallback old replaced = fallback ∧
-    update rule false true fallback old merged = fallback := by
+    update rule false true fallback old replaced = usable rule fallback ∧
+    update rule false true fallback old merged = usable rule fallback := by
   simp only [Input.read_overwrite_object, Input.read_merge_deleted _ _ _ h, h]
-  cases fallback <;> exact ⟨rfl, rfl⟩
+  exact ⟨start_empty _ _, start_empty _ _⟩
 
 end Parent
 

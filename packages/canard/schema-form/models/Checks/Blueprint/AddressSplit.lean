@@ -31,7 +31,8 @@ theorem empty (v : Raw N) (ns : List String) :
     cases Route.coordinate allows [] v n with
     | none => rfl
     | some step =>
-      have nil : g.targets [] step = [] := by cases step <;> rfl
+      have nil : g.targets [] step = [] := by
+        cases step <;> simp [Schema.targets,Schema.outgoing]
       simp [nil,ih]
 
 theorem declared (ds : List D) (v : Raw N) (ns : List String) (p : Addr) :

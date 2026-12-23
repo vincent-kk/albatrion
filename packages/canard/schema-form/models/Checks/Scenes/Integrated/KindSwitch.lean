@@ -48,7 +48,10 @@ def props : Site → List (String × Site)
   | _ => []
 
 def graph : Form.Schema Nat Site :=
-  Fragments.graph [.root] props (fun _ _ => []) parts (fun r _ => test r) (fun r _ => check r)
+  {(Fragments.graph [.root] props (fun _ _ => []) parts (fun r _ => test r) (fun r _ => check r)) with
+    allows := fun d k => match d with
+      | .root | .left | .right => decide (k = .object)
+      | _ => decide (k = .number) }
 
 def a : Program Nat Site Unit Unit (numeric Nat) where
   graph := graph
@@ -56,9 +59,6 @@ def a : Program Nat Site Unit Unit (numeric Nat) where
   key := fun p => match p with | [.key k] => k | _ => ""
   addr := addr
   base := fun _ => Checks.Schema.Field.numeric
-  allows := fun d k => match d with
-    | .root | .left | .right => decide (k = .object)
-    | _ => decide (k = .number)
   fallback := fun _ p => match p with
     | [.key "x"] => some (.number 5)
     | [.key "y"] => some (.number 3)
@@ -76,7 +76,7 @@ def input : Raw Nat :=
   some (.object (o.write "y" (some (.number 9))))
 
 def x0 := graph.table input a.fuel
-def init := enterAt a.model namesAt depthOf x0 (Supply.prepare x0 (a.fallback x0) a input)
+def init := enterFrom a.model namesAt depthOf x0 input (Supply.prepare x0 (a.fallback x0) a input)
 def cmd (n : Nat) : Object String (Input Nat) := Object.empty.write "kind" (some (.number n))
 def right := ObjectEdit.submit true (cmd 1) a (a.wave init)
 def back (merge : Bool) := ObjectEdit.submit merge (cmd 0) a (a.wave right)
@@ -122,7 +122,7 @@ theorem overwrite : report (back false) (keys right) = r6 ∧
   constructor <;> decide +kernel
 
 theorem ready_init : Checked.ready a init [] := by
-  refine ⟨fun _ _ => ⟨rfl,rfl⟩,initial (a.attached init.2) _ _,?_,by decide +kernel⟩
+  refine ⟨fun _ _ => ⟨rfl,rfl⟩,Wave.StepWave.Form.startAligned (a.attached init.2) _ _ _,?_,by decide +kernel⟩
   exact Wave.StepWave.Activity.Extras.Nested.prune_twice _ _
 
 theorem ready_submit (a : Program Nat Site Unit Unit (numeric Nat)) (t : State) (mode : Bool) (n : Nat)

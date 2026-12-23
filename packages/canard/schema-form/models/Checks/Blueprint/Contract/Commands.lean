@@ -116,8 +116,7 @@ def submit (compiled : Compiled) (t : State) (doc init : Data) (mode : String) (
     let cmd ← objectInput mode d
     let nodes := d.index []
     let ps := ObjectInput.roots nodes
-    if ps.isEmpty then return obj cmd
-    let (u,keys) := ObjectInput.submit compiled t cmd nodes ps
+    let (u,keys) := ObjectInput.submit compiled t cmd d ps
     return (some u,keys)
   | "virtual",.arr [.str name,.arr vs] =>
     let ks ← group doc name
@@ -145,10 +144,11 @@ def submit (compiled : Compiled) (t : State) (doc init : Data) (mode : String) (
       return obj (true,Object.empty.write k (some payload))
     let xs := cleared p t.2
     let supply := fun x raw =>
-      (NestedOriginal.assemble (Schema.namesAt old) (Schema.namesAt x)
+      let root := NestedOriginal.assemble (Schema.namesAt old) (Schema.namesAt x)
         (a.rule x) (a.fallback x) (Supply.keyNames x) (max (Schema.depthOf old) (Schema.depthOf x))
-        [] t.1.1.root raw, xs)
-    let u := change a.model Schema.namesAt Schema.depthOf (t.1,xs) p (.overwrite v) supply some
+        [] t.1.1.root raw
+      a.rehome old x (raw,xs) (root,Partition.owned root xs)
+    let u := change a.model Schema.namesAt Schema.depthOf (t.1,xs) p (.overwrite v) supply some (a.entrySource old xs)
     return (some u,past)
   | _,_ => throw "unknown command or malformed arguments"
 

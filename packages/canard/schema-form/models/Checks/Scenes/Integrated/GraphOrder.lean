@@ -20,6 +20,10 @@ def schema : Form.Schema Nat Site where
   properties d := if d = .root then [("rows",.rows),("saved",.saved)] else []
   items d _ := if d = .rows then [.item] else []
   expand _ _ d := [d]
+  allows := fun d k => match d with
+    | .root => decide (k = .object)
+    | .rows => decide (k = .array)
+    | _ => decide (k = .number)
 
 def addr : String → Addr
   | "" => []
@@ -38,10 +42,6 @@ def program (forward : Bool) : Program Nat Site Empty Unit (numeric Nat) where
   addr := addr
   order := fun x => if forward then Schema.pathsOf x else (Schema.pathsOf x).reverse
   base := fun _ => Checks.Schema.Field.numeric
-  allows := fun d k => match d with
-    | .root => decide (k = .object)
-    | .rows => decide (k = .array)
-    | _ => decide (k = .number)
   fallback := fun _ _ => none
   formula := fun _ => none
   handler := fun d => if d = .item then some () else none
@@ -94,7 +94,7 @@ theorem entering (a : Program Nat Site Empty Unit (numeric Nat)) (x : Layout Sit
         a.stable (a.wave u) (a.frame x).keys = true ) →
     a.checked u = some (a.wave u) ∧ a.wave u ≠ u ∧ a.checked (a.wave u) = some (a.wave u) := by
   intro u facts
-  exact one a u valid (Tree.initial (a.attached u.2) x r)
+  exact one a u valid (Wave.StepWave.Form.startAligned (a.attached u.2) _ x r)
     (Activity.Extras.Nested.prune_twice _ _)
     (fun _ => ⟨rfl,rfl⟩) facts
 

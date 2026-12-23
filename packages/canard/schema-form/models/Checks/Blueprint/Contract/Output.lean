@@ -35,6 +35,14 @@ def trim := contract_json% r#"{"type":"array","options":{"omitTrailingEmpty":tru
 #guard pairs trim (contract_json% r#"["","x","",null]"#) [[],[.index 0],[.index 2],[.index 3]]
   == some [("length=4","length=2"),("\"\"","\"\""),("\"\"","undefined"),("null","undefined")]
 
+-- Trimming belongs to the array, including when the terminal stores
+-- its own elements. The middle empty string remains in the public value.
+def terminalTrim := contract_json% r#"{"type":"array",
+  "options":{"omitTrailingEmpty":true,"terminal":true},
+  "items":{"type":["string","null"],"options":{"omitEmpty":true}}}"#
+#guard pairs terminalTrim (contract_json% r#"["","x","",null]"#) [[],[.index 0],[.index 2]]
+  == some [("length=4","length=2"),("off","\"\""),("off","undefined")]
+
 -- A numeric property name is still a key. The same reference at index 0
 -- keeps its own empty value, even when the array itself opts into omission.
 def shared := contract_json% r##"{"type":"object","$defs":{"s":{"type":"string"}},
@@ -61,6 +69,16 @@ def trimGuard := run lengths 12 6
 -- The newly supplied string ends the trimmed suffix on the first read.
 #guard (trimGuard.toOption.map (·.drop 3)) ==
   some [["push 1","0","length=3","\"\"","off","-","-","true"]]
+
+def terminalGuard := run lengths 12 6
+  (contract_json% r#"{"type":"object","properties":{
+    "rows":{"type":"array","items":{"type":"string"},
+      "options":{"omitTrailingEmpty":true,"terminal":true}},
+    "short":{"type":"number","default":7,"controls":{"active":"../rows.length === 1"}}}}"#)
+  (contract_json% r#"{"initial":{"rows":["a",""]},"watch":["rows",["rows",1],"short"],
+    "steps":[{"push":["rows","b"]}]}"#)
+#eval IO.println (render terminalGuard)
+#guard settled terminalGuard == some [["length=2","off","7"],["length=3","off","off"]]
 
 def overrideDoc := contract_json% r#"{
   "type":"object","properties":{"p":{"type":"string","options":{"omitEmpty":true}}},

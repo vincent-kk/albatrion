@@ -11,12 +11,15 @@ open Wave.StepWave.Integrated (numeric)
 open Wave.StepWave.Form.Schema (namesAt depthOf)
 open KindSwitch
 
-def byActivation := Fragments.graph [.root] props (fun _ _ => [])
-  (fun d => ActiveBranches.lower (parts d)) (fun r _ => test r) (fun _ _ _ => true)
+def byActivation := {(Fragments.graph [.root] props (fun _ _ => [])
+  (fun d => ActiveBranches.lower (parts d)) (fun r _ => test r) (fun _ _ _ => true)) with
+  allows := graph.allows }
 
 theorem same_program : { a with graph := byActivation } = a := by
-  have eq : byActivation = graph :=
-    ActiveBranches.graph_eq _ _ _ parts _ (fun r _ => check r) _
+  have eq : byActivation = graph := by
+    unfold byActivation
+    rw [ActiveBranches.graph_eq _ _ _ parts _ (fun r _ => check r)]
+    rfl
   rw [eq]
   rfl
 

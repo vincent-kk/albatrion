@@ -25,12 +25,11 @@ def addr : String → Tree.Addr
 
 def program (missing : List Site) (flag : Nat) : Example where
   -- The comparison policy must reserve the same candidates it routes.
-  graph := {graph with fixed := fun d => if d = .row then missing else [d]}
+  graph := {graph with allows := allows, fixed := fun d => if d = .row then missing else [d]}
   fuel := 6
   key := key
   addr := addr
   base := fun _ => Checks.Schema.Field.numeric
-  allows := allows
   fallback := fun _ p => if key p == "y" then some (.number 3) else none
   formula := fun _ => none
   handler := fun d => if d = .source then some () else none

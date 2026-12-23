@@ -35,38 +35,46 @@ def objectAt (p : Addr) (raw o : Extras N)
 
 variable (keys : List String)
 
-def assemble : Nat → Addr → Raw N → Raw N → Raw N
+-- A denied container still routes edits and preserves hidden keys.
+-- It contributes no defaults, including below the first blocked edge.
+def assemble (fallback : Addr → Raw N) (keys : List String) : Nat → Addr → Raw N → Raw N → Raw N
   | 0, _, _, v => v
   | n+1, p, old, some (.object o) =>
-    some (.object (objectAt before now rule fallback p (Value.fields old) o
-      (fun k => assemble n (p ++ [.key k]))))
-  | n+1, p, _, none =>
-    -- An absent proposal has no remaining child originals. Only children
-    -- entering the new layout can supply values through this empty layer.
+    let give := if (rule p).allows .object then fallback else fun _ => none
+    some (.object (objectAt before now rule give p (Value.fields old) o
+      (fun k => assemble give keys n (p ++ [.key k]))))
+  | n+1, p, old, other =>
+    -- There are no surviving object bindings at this layer. Only a
+    -- newly supplied child can turn the selected original into an object.
     let o := objectAt before now rule fallback p Object.empty Object.empty
-      (fun k => assemble n (p ++ [.key k]))
-    if (rule p).allows .object && Supply.madeAt keys (now p) o then some (.object o)
-    else none
-  | n+1, p, old, some (.array a) =>
-    some (.array (rowsAt before now rule fallback p old a
-      (fun i => assemble n (p ++ [.index i]))))
-  | _+1, _, _, v => v
+      (fun k => assemble fallback keys n (p ++ [.key k]))
+    if Lifecycle.vacantObject (rule p) other && Supply.madeAt keys (now p) o then
+      some (.object o)
+    else match other with
+      | some (.array a) =>
+        let give := if (rule p).allows .array then fallback else fun _ => none
+        some (.array (rowsAt before now rule give p old a
+          (fun i => assemble give keys n (p ++ [.index i]))))
+      | v => v
 
 variable (p : Addr) (old : Raw N) (o : Extras N) (k : String) (n : Nat)
 
-theorem slot (a : Rows N) (i : Fin a.length) :
+theorem slot (a : Rows N) (i : Fin a.length)
+    (retained : Lifecycle.vacantObject (rule p) (some (.array a)) = false) :
+    let give := if (rule p).allows .array then fallback else fun _ => none
     let q := p ++ [.index i.val]
     let prior := (read? old [.index i.val]).join
     let selected := Lifecycle.update (rule q) (before.slot p i.val) (now.slot p i.val)
-      (fallback q) prior (a.read i)
+      (give q) prior (a.read i)
     (read? (assemble before now rule fallback keys (n+1) p old (some (.array a))) [.index i.val]).join =
       if before.slot p i.val || now.slot p i.val then
-        assemble before now rule fallback keys n q prior selected
+        assemble before now rule give keys n q prior selected
       else a.read i := by
-  let b := rowsAt before now rule fallback p old a
-    (fun j => assemble before now rule fallback keys n (p ++ [.index j]))
+  intro give q prior selected
+  let b := rowsAt before now rule give p old a
+    (fun j => assemble before now rule give keys n (p ++ [.index j]))
   have lt : i.val < b.length := i.isLt
-  intro q prior selected
+  simp only [assemble,retained,Bool.false_and,Bool.false_eq_true,ite_false]
   change (read? (some (.array b)) _).join = _
   have get : (read? (some (Value.array b)) [.index i.val]).join = b.read i := by
     simp [read?,positions,lt]
@@ -74,18 +82,31 @@ theorem slot (a : Rows N) (i : Fin a.length) :
   rw [get]
   exact Object.read_ofRead _ _ i
 
+-- An opaque slot belongs to the array payload. In a continuing
+-- array the proposal is its original, including an inactive value.
+theorem carried_slot (a : Rows N) (i : Fin a.length)
+    (retained : Lifecycle.vacantObject (rule p) (some (.array a)) = false)
+    (off : before.slot p i.val = false) (still : now.slot p i.val = false)
+    (unchanged : a.read i = (read? old [.index i.val]).join) :
+    (read? (assemble before now rule fallback keys (n+1) p old (some (.array a))) [.index i.val]).join =
+      (read? old [.index i.val]).join := by
+  rw [slot _ _ _ _ _ _ _ _ _ _ retained]
+  simp [off,still,unchanged]
+
+#print axioms carried_slot
 #print axioms slot
 
 theorem key :
+    let give := if (rule p).allows .object then fallback else fun _ => none
     let raw := Value.fields old
     let q := p ++ [.key k]
     let selected := Lifecycle.update (rule q) ((before p).has k) ((now p).has k)
-      (fallback q) (raw.read k) (o.read k)
+      (give q) (raw.read k) (o.read k)
     (Value.fields (assemble before now rule fallback keys (n+1) p old (some (.object o)))).read k =
       if (before p).has k || (now p).has k then
-        assemble before now rule fallback keys n q (raw.read k) selected
+        assemble before now rule give keys n q (raw.read k) selected
       else raw.read k := by
-  intro raw q selected
+  intro give raw q selected
   rw [assemble]
   exact ObjectEdit.read_layer _ _ _ _ _ _ _ k
 
@@ -94,11 +115,13 @@ theorem frozen (off : (before p).has k = false) (still : (now p).has k = false) 
       (Value.fields old).read k := by
   simp [key,off,still]
 
-theorem flat :
+theorem flat (allowed : (rule p).allows .object = true) :
     (Value.fields (assemble before now rule fallback keys 1 p old (some (.object o)))) =
       ObjectEdit.originals (before p) (now p)
         (fun k => rule (p ++ [.key k])) (fun k => fallback (p ++ [.key k]))
-        (Value.fields old) o := rfl
+        (Value.fields old) o := by
+  simp only [assemble,allowed,ite_true]
+  rfl
 
 -- A missing object has the same active child readings as a fresh empty
 -- object under the same transition. The parent itself can remain absent.
@@ -118,6 +141,7 @@ theorem missing_key (x : Layout D) (obj : (rule p).allows .object = true)
     rw [ObjectEdit.read_layer]
     simp only [on,Bool.or_true,ite_true,Object.read_empty]
     rfl
+  simp only [assemble,Lifecycle.empty_object_site]
   change (Value.fields (if (rule p).allows .object && Supply.made x p data
     then some (.object data) else none)).read k = next k none entry
   rw [← get,obj,Bool.true_and]
@@ -143,6 +167,7 @@ theorem missing (x : Layout D) (obj : (rule p).allows .object = true) :
   let next := fun j => assemble before (namesAt x) rule fallback (Supply.keyNames x) n
     (p ++ [.key j])
   let data := objectAt before (namesAt x) rule fallback p Object.empty Object.empty next
+  simp only [assemble,Lifecycle.empty_object_site]
   change (if (rule p).allows .object && Supply.made x p data
     then some (Value.object data) else none).isSome = true ↔ _
   rw [obj,Bool.true_and,show (if Supply.made x p data then some (Value.object data)
@@ -176,7 +201,7 @@ theorem cut (v : Raw N) (extra : Nat)
       allowed before (p ++ q) j = false ∧ allowed now (p ++ q) j = false) :
     assemble before now rule fallback keys (n+1+extra) p old v =
       assemble before now rule fallback keys (n+1) p old v := by
-  induction n generalizing p old v with
+  induction n generalizing p old v fallback with
   | zero =>
     rw [Nat.succ_add]
     cases v with
@@ -185,17 +210,22 @@ theorem cut (v : Raw N) (extra : Nat)
         simpa [allowed] using (off [] rfl (.key j)).2
       rw [no_keys _ _ _ _ _ _ _ _ empty,no_keys _ _ _ _ _ _ _ _ empty]
     | some v =>
-      cases v <;> try rfl
+      have no (o : Extras N) : Supply.madeAt keys (now p) o = false := by
+        have empty (j : String) : (now p).has j = false := by
+          simpa [allowed] using (off [] rfl (.key j)).2
+        simp [Supply.madeAt,List.any_eq_false,empty]
+      cases v
       case object o =>
+        simp only [assemble]
         apply congrArg some
         apply congrArg Value.object
         apply Object.ext
         intro j
         have away : (before p).has j = false ∧ (now p).has j = false := by
           simpa [allowed] using off [] rfl (.key j)
-        exact (frozen before now rule fallback keys p old o j _ away.1 away.2).trans
-          (frozen before now rule fallback keys p old o j _ away.1 away.2).symm
+        simp [objectAt,ObjectEdit.read_layer,away]
       case array a =>
+        simp only [assemble,no,Bool.and_false,Bool.false_eq_true,ite_false]
         apply congrArg some
         apply congrArg Value.array
         apply congrArg (Wave.Algebra.Array.ofObject a.length)
@@ -204,8 +234,9 @@ theorem cut (v : Raw N) (extra : Nat)
         have away : before.slot p i.val = false ∧ now.slot p i.val = false := by
           simpa [allowed] using off [] rfl (.index i.val)
         simp [away]
+      all_goals simp [assemble,no]
   | succ n ih =>
-    have same (j : Step) (r s : Raw N) :
+    have same (fallback : Addr → Raw N) (j : Step) (r s : Raw N) :
         assemble before now rule fallback keys (n+1+extra) (p ++ [j]) r s =
           assemble before now rule fallback keys (n+1) (p ++ [j]) r s := by
       apply ih
@@ -213,10 +244,10 @@ theorem cut (v : Raw N) (extra : Nat)
       simpa using off (j :: q) (by simp [len]) i
     rw [Nat.succ_add]
     cases v with
-    | none => simp only [assemble,fun j => funext fun r => funext (same j r)]
+    | none => simp only [assemble,fun f j => funext fun r => funext (same f j r)]
     | some v =>
       cases v <;> try rfl
-      all_goals simp only [assemble,fun j => funext fun r => funext (same j r)]
+      all_goals simp only [assemble,fun f j => funext fun r => funext (same f j r)]
 
 theorem outside (x : Layout D) (q : Addr) (high : depthOf x ≤ q.length+1) (j : Step) :
     allowed (namesAt x) q j = false := by

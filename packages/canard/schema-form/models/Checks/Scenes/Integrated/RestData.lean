@@ -25,15 +25,15 @@ def a : Program Nat Site Unit Unit (numeric Nat) where
     roots := [.root]
     properties := fun d => if d = .root then [("x",.x),("wide",.wide)] else []
     items := fun _ _ => []
-    expand := fun r _ d => if d = .x then (if narrow r then [.number] else [.x]) else [d] }
+    expand := fun r _ d => if d = .x then (if narrow r then [.number] else [.x]) else [d]
+    allows := fun d k => match d with
+      | .root => decide (k = .object)
+      | .x => decide (k = .string ∨ k = .number)
+      | _ => decide (k = .number) }
   fuel := 3
   key := fun p => match p with | [.key k] => k | _ => ""
   addr := addr
   base := fun _ => Checks.Schema.Field.numeric
-  allows := fun d k => match d with
-    | .root => decide (k = .object)
-    | .x => decide (k = .string ∨ k = .number)
-    | _ => decide (k = .number)
   fallback := fun _ _ => none
   formula := fun _ => none
   handler := fun _ => none
@@ -47,7 +47,7 @@ def input (n : Option Nat) : Tree.Raw Nat :=
   some (.object (Object.empty.write "x" (n.map Value.number)))
 def first (n : Option Nat) : State :=
   let x := a.graph.table (input n) a.fuel
-  enterAt a.model namesAt depthOf x (Supply.prepare x (a.fallback x) a (input n))
+  enterFrom a.model namesAt depthOf x (input n) (Supply.prepare x (a.fallback x) a (input n))
 
 -- The direct edits below are confined to continuing scalar fields.
 -- They introduce no extras, defaults or changes in address.
@@ -150,7 +150,7 @@ theorem init (n : Option Nat) (valid : (first n).1.1.shape.isSome = true) :
   rw [ite_eq_left valid]
 
 theorem cold (n : Option Nat) (ok : (first n).1.1.shape.isSome = true) : Checked.ready a (first n) [] :=
-  ⟨fun _ _ => ⟨rfl,rfl⟩,Tree.initial (a.attached (first n).2) _ _,
+  ⟨fun _ _ => ⟨rfl,rfl⟩,Wave.StepWave.Form.startAligned (a.attached (first n).2) _ _ _,
    Activity.Extras.Nested.prune_twice _ _,ok⟩
 
 theorem direct (t : State) (k : String) (v : Input Nat) (ok : Checked.ready a t [])

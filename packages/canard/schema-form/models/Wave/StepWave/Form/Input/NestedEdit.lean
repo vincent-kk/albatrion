@@ -37,14 +37,14 @@ def preview : Data N where
 
 -- A hidden owner receives no local edit. An extra value supplied in its
 -- place belongs to the nearest visible parent.
-def owners (root : Raw N) : Data N where
-  slot p i := if i < (positions (read? root p).join).length then xs.slot p i else none
-  keys p :=
-    match (read? root p).join with
-    | some (.object _) =>
-      if Partition.inside before [] p || Partition.inside now [] p then preview c before xs p
-      else xs p
-    | _ => Object.empty
+def edited : Data N :=
+  let keep := fun p =>
+    if Partition.inside before [] p || Partition.inside now [] p then preview c before xs p
+    else xs p
+  { xs with keys := keep }
+
+def owners (root : Raw N) : Data N :=
+  Partition.owned root (edited c before now xs)
 
 theorem separate (root : Raw N) (ks : List String) (o : Extras N)
     (present : (read? root (ks.map Step.key)).join = some (.object o))
@@ -54,7 +54,7 @@ theorem separate (root : Raw N) (ks : List String) (o : Extras N)
     let cmd := localAt c ks
     prune now (owners c before now xs root) p =
       Ownership.residual (before p) (now p) cmd.1 cmd.2 (xs p) := by
-  simp only [prune,owners,present,live,ite_true,preview,decode]
+  simp only [prune,owners,edited,Partition.owned,present,live,ite_true,preview,decode]
   rfl
 
 theorem hidden (root : Raw N) (p : Addr) (o : Extras N)
@@ -62,21 +62,37 @@ theorem hidden (root : Raw N) (p : Addr) (o : Extras N)
     (off : Partition.inside before [] p = false)
     (still : Partition.inside now [] p = false) :
     owners c before now xs root p = xs p := by
-  simp [owners,present,off,still]
+  simp [owners,edited,Partition.owned,present,off,still]
 
 variable (a : Program N D I J C) (t : Full N (Layout D) I J C)
 
--- An existing root object, nested object owners and scalar leaves.
--- The fallback parameter supplies effective defaults at entering leaves.
-def supply (x : Layout D) (v : Raw N) : Raw N × Data N :=
+-- The atomic proposal supplies entering originals. A new default
+-- replaces the former owner's whole private subtree, even at equal length.
+def incoming (x : Layout D) (v : Raw N) :=
   let y := t.1.1.shape
-  let r := NestedOriginal.assemble (namesAt y) (namesAt x) (a.rule x) (a.fallback x)
-    (Supply.keyNames x) (max (depthOf y) (depthOf x)) [] t.1.1.root v
-  (r,owners c (namesAt y) (namesAt x) t.2 r)
+  let m := a.entryModel y v v t.2
+  let grants := Tree.enter m {t.1.1 with root := v} x
+  let prior := edited c (namesAt y) (namesAt x) t.2
+  let base := a.defaultBase x v grants (t.1.1.root,prior)
+  -- An unbroken path to an existing owner receives the edit directly.
+  let atOwner := fun p => if Partition.inside (namesAt y) [] p then prior else base.2
+  (base.1, (⟨fun p => atOwner p p,fun p => (atOwner p).slot p⟩ : Data N))
+
+def reassigned (x : Layout D) (v : Raw N) : Raw N × Data N :=
+  let y := t.1.1.shape
+  let base := incoming c a t x v
+  let fallback := fun p => Partition.strip (Supply.reserved x a) p (a.fallback x p)
+  let r := NestedOriginal.assemble (namesAt y) (namesAt x) (a.rule x) fallback
+    (Supply.keyNames x) (max (depthOf y) (depthOf x)) [] base.1 v
+  a.rehome y x (v,base.2) (r,base.2)
+
+def supply (x : Layout D) (v : Raw N) : Raw N × Data N :=
+  let data := reassigned c a t x v
+  (data.1,Partition.owned data.1 data.2)
 
 def submit :=
   change a.model namesAt depthOf (t.1,preview c (namesAt t.1.1.shape) t.2)
-    [] (ObjectEdit.edit c.1 c.2) (supply c a t) some
+    [] (ObjectEdit.edit c.1 c.2) (supply c a t) some (a.entrySource t.1.1.shape (preview c (namesAt t.1.1.shape) t.2))
 
 theorem snapshot :
     let u := submit c a t
@@ -85,7 +101,7 @@ theorem snapshot :
     u.1.1.shape = Tree.resolve old t.1.1.shape v ∧
     u.1.1.root = (supply c a t u.1.1.shape v).1 ∧
     u.2 = prune (namesAt u.1.1.shape)
-      (owners c (namesAt t.1.1.shape) (namesAt u.1.1.shape) t.2 u.1.1.root) :=
+      (Partition.owned u.1.1.root (reassigned c a t u.1.1.shape v).2) :=
   ⟨rfl,rfl,rfl⟩
 
 theorem ready (past : List String)
@@ -94,7 +110,7 @@ theorem ready (past : List String)
     Checked.ready a (submit c a t) past := by
   have h := Form.atomic a.model namesAt depthOf
     (t.1,preview c (namesAt t.1.1.shape) t.2) [] (ObjectEdit.edit c.1 c.2)
-    (supply c a t) some
+    (supply c a t) some (a.entrySource t.1.1.shape (preview c (namesAt t.1.1.shape) t.2))
   exact ⟨cover,h.2.2.1,h.2.2.2,ok⟩
 
 #print axioms decode

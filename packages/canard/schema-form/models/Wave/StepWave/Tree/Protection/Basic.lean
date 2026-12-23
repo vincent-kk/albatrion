@@ -62,12 +62,14 @@ theorem entering (view : Raw N) (y : X) (k : String) (was : active (m.frame s.sh
   funext a p
   simp [advanceMarks, was, now, held]
 
-def finish (tree : Raw N) : Frame N X I J C :=
-  let current := Tree.complete m s tree
-  let y := current.shape
+def finishAt (tree : Raw N) (y : X) : Frame N X I J C :=
+  let current := Tree.completeAt m s tree y
   let view := m.view y current.root
   let grants := (enter m s y).map (admitted view)
   ({current with root := grants.foldl supply tree}, advanceMarks m s d view y)
+
+def finish (tree : Raw N) : Frame N X I J C :=
+  finishAt m s d tree (resolve m s.shape tree)
 
 theorem after (tree : Raw N) : aligned m (finish m s d tree).1 := by
   intro k
@@ -78,7 +80,7 @@ theorem after (tree : Raw N) : aligned m (finish m s d tree).1 := by
 
 theorem stationary (tree : Raw N) (same : resolve m s.shape tree = s.shape) :
     finish m s d tree = (Tree.complete m s tree, d) := by
-  simp only [finish, Tree.complete, same, no_entry, same_marks]
+  simp only [finish, finishAt, Tree.complete, Tree.completeAt, same, no_entry, same_marks]
   rfl
 
 #print axioms interior

@@ -16,6 +16,7 @@ def graph : Form.Schema Nat Bool where
   properties d := if d then [("x",false)] else []
   items _ _ := []
   expand _ _ d := [d]
+  allows := fun host k => decide (k = .number) || host && decide (k = .object)
 
 def a : Program Nat Bool Unit Unit (numeric Nat) where
   graph := graph
@@ -23,7 +24,6 @@ def a : Program Nat Bool Unit Unit (numeric Nat) where
   key := fun p => if p.isEmpty then "" else "x"
   addr := fun k => if k == "" then [] else [.key k]
   base := fun _ => Checks.Schema.Field.numeric
-  allows := fun host k => decide (k = .number) || host && decide (k = .object)
   fallback := fun _ p => if p.isEmpty then none else some (.number 5)
   formula := fun _ => none
   handler := fun _ => none
@@ -46,7 +46,7 @@ def supplied (repaired give : Bool) :=
 def init (repaired give : Bool) :=
   let m := program give
   let r := supplied repaired give
-  enterAt m.model namesAt depthOf x
+  enterFrom m.model namesAt depthOf x raw
     (if repaired then Supply.prepare x (m.fallback x) m raw
      else (Partition.strip (namesAt x) [] r,Partition.extra (namesAt x) r))
 
@@ -79,7 +79,7 @@ theorem fixed (repaired give : Bool) :
     (program give).checked (init repaired give) = some (init repaired give) := by
   apply (Checked.fixed (program give) (init repaired give) [] ?_).mp
   · cases repaired <;> cases give <;> decide +kernel
-  · refine ⟨fun _ _ => ⟨rfl,rfl⟩,initial ((program give).attached (init repaired give).2) _ _,?_,rfl⟩
+  · refine ⟨fun _ _ => ⟨rfl,rfl⟩,Wave.StepWave.Form.startAligned ((program give).attached (init repaired give).2) _ _ _,?_,rfl⟩
     exact Wave.StepWave.Activity.Extras.Nested.prune_twice _ _
 
 def showRoot : Raw Nat → String

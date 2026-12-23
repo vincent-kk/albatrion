@@ -74,10 +74,12 @@ def carry (y : X) (k : String) :=
   if active (m.frame s.shape) s.shape k then active (m.frame y) y k && s.held k
   else ((grant m s y k).map (m.protect y k)).getD false
 
-def complete (view : Raw N) : State N X I J C :=
-  let y := resolve m s.shape view
+def completeAt (view : Raw N) (y : X) : State N X I J C :=
   let f := evaluator m s.shape
   ⟨applyAll view (enter m s y), y, carry m s y, seenF f (context m s), seenH f (context m s)⟩
+
+def complete (view : Raw N) : State N X I J C :=
+  completeAt m s view (resolve m s.shape view)
 
 variable [DecidableEq C.Input] [DecidableEq I] [DecidableEq J]
 

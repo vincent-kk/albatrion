@@ -59,6 +59,8 @@ theorem neutral (n : Nat) (p : Addr) (r : Raw N) :
       case object o =>
         apply congrArg some
         apply congrArg Value.object
+        split
+        case isFalse => rfl
         apply Object.ext
         intro k
         rw [Lifecycle.read_startObject]
@@ -70,7 +72,7 @@ theorem neutral (n : Nat) (p : Addr) (r : Raw N) :
         apply congrArg some
         apply congrArg Value.array
         let next := fun (i : Nat) (d z : Raw N) =>
-          if (Schema.atSite y (p ++ [.index i])).isSome then
+          if (rules p).allows .array && (Schema.atSite y (p ++ [.index i])).isSome then
             assemble y rules (fun _ => none) n (p ++ [.index i]) d a.items[i]?.join else z
         let b := Lifecycle.startArray next (positions none) (some a)
         change b = a
@@ -87,7 +89,7 @@ theorem neutral (n : Nat) (p : Addr) (r : Raw N) :
           rw [absent,List.getElem?_eq_getElem hi] at get
           simpa [next,ih,List.getElem?_eq_getElem hj] using get
         simpa using congrArg Wave.Algebra.Array.ofItems eq
-      all_goals simp [Value.fields]; exact fun _ _ => no _ rfl
+      all_goals simp [Value.fields,Lifecycle.vacantObject]; exact fun _ _ => no _ rfl
 
 theorem intact {I J : Type} {C : Wave.StepWave.Integrated.Channel N}
     (a : Program N D I J C) (snapshot input : Raw N) (t : Full N (Layout D) I J C)

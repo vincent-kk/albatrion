@@ -20,12 +20,16 @@ inductive Site where
   deriving DecidableEq
 
 def schema : Form.Schema Nat Site :=
-  Fragments.graph [.root]
-    (fun d => if d = .details then [("y",.y),("twice",.twice)] else [])
-    (fun d _ => match d with | .root => [.row] | .single => [.details] | _ => [])
-    (fun d => if d = .root then .allOf [.site .root,.cond () (.site .single) (.allOf [])]
-      else .site d)
-    (fun raw _ _ => (positions raw).length == 1) (fun _ _ _ => true)
+  {(Fragments.graph [.root]
+      (fun d => if d = .details then [("y",.y),("twice",.twice)] else [])
+      (fun d _ => match d with | .root => [.row] | .single => [.details] | _ => [])
+      (fun d => if d = .root then .allOf [.site .root,.cond () (.site .single) (.allOf [])]
+        else .site d)
+      (fun raw _ _ => (positions raw).length == 1) (fun _ _ _ => true)) with
+    allows := fun d k => match d with
+      | .root | .single => decide (k = .array)
+      | .row | .details => decide (k = .object)
+      | _ => decide (k = .number) }
 
 def key : Addr → String
   | [] => ""
@@ -46,10 +50,6 @@ def a : Program Nat Site Unit Empty (numeric Nat) where
   key := key
   addr := addr
   base := fun _ => Checks.Schema.Field.numeric
-  allows := fun d k => match d with
-    | .root | .single => decide (k = .array)
-    | .row | .details => decide (k = .object)
-    | _ => decide (k = .number)
   fallback := fun _ p => if key p == "y" then some (.number 3) else none
   formula := fun d => if d = .twice then some () else none
   handler := fun _ => none
@@ -67,7 +67,7 @@ def startRows : Rows Nat :=
 def initial : State :=
   let raw := some (Value.array startRows)
   let x := schema.table raw a.fuel
-  enterAt a.model namesAt depthOf x (Supply.prepare x (a.fallback x) a raw)
+  enterFrom a.model namesAt depthOf x raw (Supply.prepare x (a.fallback x) a raw)
 
 theorem initialized :
     let raw := some (Value.array startRows)
@@ -110,7 +110,7 @@ def seen := (a.frame changed.1.1.shape).keys
 theorem initial_test : a.stable initial [] = true ↔ a.checked initial = some initial := by
   apply Program.verified
   · exact fun _ _ => ⟨rfl,rfl⟩
-  · exact Tree.initial (a.attached initial.2) _ _
+  · exact Wave.StepWave.Form.startAligned (a.attached initial.2) _ _ _
   · exact Wave.StepWave.Activity.Extras.Nested.prune_twice _ _
   · rfl
 

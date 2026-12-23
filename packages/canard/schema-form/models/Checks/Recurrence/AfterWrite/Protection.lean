@@ -92,7 +92,11 @@ theorem agrees (d : Value N) {v : N}
       simp [Lifecycle.update]
     cases h : Field.read g.rule (s.data.core.fields.read key) with
     | none =>
-      rw [Lifecycle.start_missing _ _ h]
+      have usable : (Field.read g.rule (some d)).isSome = true := by
+        cases read : Field.read g.rule (some d) with
+        | none => simp [numericReading,observedNumber,Lifecycle.observe,read] at valid
+        | some => rfl
+      rw [Lifecycle.start_missing _ _ h usable]
       simp [numericReading] at valid
       simp [valid]
     | some w =>

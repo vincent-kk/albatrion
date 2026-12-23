@@ -96,7 +96,7 @@ def send (policy : Policy D) (sites : Addr → List D) (p : Addr) (v : Value N) 
   if ds.isEmpty then some v else
   let opts := policy.options ds
   let out := match v with
-    | .array a => Value.array (suffix policy.keys (opts.trim && !opts.terminal) a)
+    | .array a => Value.array (suffix policy.keys opts.trim a)
     | other => other
   keep policy.keys opts p out
 
@@ -120,6 +120,20 @@ def assemble (policy : Policy D) (sites : Addr → List D) (p : Addr) (v : Value
 
 def project (policy : Policy D) (sites : Addr → List D) (p : Addr) (v : Value N) : Raw N :=
   send policy sites p (assemble policy sites p v)
+
+-- A terminal owns the entire local array. Its own output options still
+-- apply, in the same order as for an assembled branch.
+theorem terminal_array (policy : Policy D) (sites : Addr → List D) (p : Addr)
+    (a : Wave.Algebra.Array (Value N)) (live : (sites p).isEmpty = false)
+    (closed : (policy.options (sites p)).terminal = true) :
+    project policy sites p (.array a) =
+      keep policy.keys (policy.options (sites p)) p
+        (.array (suffix policy.keys (policy.options (sites p)).trim a)) := by
+  unfold project
+  rw [assemble]
+  simp [send,live,closed]
+
+#print axioms terminal_array
 
 theorem extra (policy : Policy D) (sites : Addr → List D) (p : Addr) (v : Value N)
     (extra : sites p = []) : project policy sites p v = some v := by
@@ -168,7 +182,7 @@ theorem positions_kept (policy : Policy D) (sites : Addr → List D) (p : Addr)
   unfold project
   rw [assemble]
   simp only [send,live,branch,Bool.false_eq_true,ite_false,full,untrimmed,
-    Bool.false_or,Bool.false_and]
+    Bool.false_or]
   have keptArray (o : Object (Fin n) (Value N)) :
       keep policy.keys (policy.options (sites p)) p (.array (Wave.Algebra.Array.ofObject n o)) =
         some (.array (Wave.Algebra.Array.ofObject n o)) := by

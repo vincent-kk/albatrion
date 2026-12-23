@@ -26,7 +26,7 @@ theorem drop (k : String)
   change active (m.frame y) y k = false at off
   change carry m t.1 y k = false at h
   funext a p
-  unfold u step finish
+  unfold u step finish finishAt
   dsimp only
   simp only [advanceMarks, on]
   change (if true = active (m.frame y) y k then _ else carry m t.1 y k && _) = _

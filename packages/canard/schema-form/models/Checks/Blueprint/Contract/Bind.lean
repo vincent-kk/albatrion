@@ -131,18 +131,6 @@ theorem sourcePermutation (has : Addr → Bool) (x : Layout Site) :
 
 #print axioms sourcePermutation
 
--- Only unconditional fragments can supply sites before the first guard.
--- Inspect the syntax before lowering. No host predicate is sampled here.
-mutual
-  private def plain : Parts.Part → List Site
-    | .site d => [d]
-    | .allOf ps => collectPlain ps
-    | _ => []
-  private def collectPlain : List Parts.Part → List Site
-    | [] => []
-    | p :: ps => plain p ++ collectPlain ps
-end
-
 structure Compiled where
   program : Model
   first : Schema Nat Site
@@ -152,6 +140,15 @@ structure Compiled where
 def compileInput (host : Host) (fuel : Nat) (doc : Data) : Result Compiled := do
   let declared ← Tags.expose (← prepare doc)
   let b ← Controls.options declared
+  -- The form has a permanent root. Check its own reference chain only.
+  -- A conditional fragment contributes declarations to that root.
+  for site in ((b.lookup []).map Node.sites).getD [] do
+    let guardValue := (b.lookup site).bind fun n =>
+      (n.source.get "controls").bind (·.get "active")
+    match guardValue with
+    | some (.bool false) | some (.str _) =>
+      throw (pointer (site ++ [.key "controls",.key "active"]) ++ " cannot disable the root")
+    | _ => pure ()
   let fields ← (← Controls.owners b).mapM fun (target,d,v) => do
     return (target,d,← childControl host d v)
   let direct ← b.mapM fun (p,n) => do return (p,← bind host p n.source)
@@ -166,17 +163,22 @@ def compileInput (host : Host) (fuel : Nat) (doc : Data) : Result Compiled := do
     let parent := fields.filterMap fun (q,_,c) => if q == p then c.gate else none
     let own := Parts.guards b gate p
     (p,Controls.enabled parent own,parent.isEmpty && own.isEmpty)
+  let allows := fun (d : Site) k => (lookup d.ptr).any fun a => a.kinds.contains k
+  -- Resolve terminal with the same precedence for child admission
+  -- and public projection. Skip lookups if no site sets the option.
+  let terminal : List Site → Bool := if bound.any (fun e => e.2.terminal.isSome) then
+    fun ds => ((ds.filterMap fun d => (lookup d.ptr).bind Binding.terminal).getLast?).getD false
+    else fun _ => false
   let graph := {active with
+    terminal := terminal
+    allows := allows
     enabled := fun r p d => (gates.lookup d.ptr).all fun g => g.1 r p
     expand := fun r p d => providers fields d ++ active.expand r p d
     fixed := fun d => providers fields d ++
       (((plans.lookup d.ptr).map Prod.snd).getD []).map (Site.under d.rank)}
-  let allows := fun (d : Site) k => (lookup d.ptr).any fun a => a.kinds.contains k
-  let unconditional := plans.map fun (p,part,_) => (p,plain part)
   let first := {graph with
     enabled := fun _ _ d => (gates.lookup d.ptr).all Prod.snd
-    expand := fun _ _ d => providers fields d ++
-      ((unconditional.lookup d.ptr).getD []).map (Site.under d.rank)}
+    expand := fun _ _ d => graph.fixed d}
   let program : Model := {
     graph := graph
     output := some {
@@ -185,14 +187,13 @@ def compileInput (host : Host) (fuel : Nat) (doc : Data) : Result Compiled := do
         let settings := ds.filterMap fun d => lookup d.ptr
         let last := fun (field : Binding → Option Bool) => (settings.filterMap field).getLast?
         ⟨last Binding.omitEmpty,(last Binding.trim).getD false,
-          (last Binding.terminal).getD false⟩ }
+          terminal ds⟩ }
     fuel := fuel
     order := if bound.any (fun t => t.2.handler.isSome) then
       sourceOrder (fun p => (getBody p).isSome) else Schema.pathsOf
     key := Address.key
     addr := Address.addr
     base := initialRule host.base allows graph.initialSites
-    allows := allows
     fallback := fun x p => Wave.Schema.Graph.Evaluation.pick
       (fun d => (lookup d.ptr).bind Binding.fallback) (Schema.atSite x) p
     formula := fun d => (getExpr d.ptr).map fun _ => d.ptr

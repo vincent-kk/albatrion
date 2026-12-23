@@ -28,9 +28,12 @@ def props : Site → List (String × Site)
 def addr (k : String) : Addr := if k == "" then [] else [.key k]
 
 def schema : Form.Schema Nat Site :=
-  Fragments.graph [.base] props (fun _ _ => []) declarations
-    (fun root _ _ => (numeric Nat).take (read? root (addr "on")).join == some 1)
-    (fun _ _ _ => true)
+  {(Fragments.graph [.base] props (fun _ _ => []) declarations
+      (fun root _ _ => (numeric Nat).take (read? root (addr "on")).join == some 1)
+      (fun _ _ _ => true)) with
+    allows := fun d k => match d with
+      | .base | .extra => decide (k = .object)
+      | _ => decide (k = .number) }
 
 def program (budget : Nat) : Program Nat Site Unit Unit (numeric Nat) where
   graph := schema
@@ -38,9 +41,6 @@ def program (budget : Nat) : Program Nat Site Unit Unit (numeric Nat) where
   key := fun p => match p with | [.key k] => k | _ => ""
   addr := addr
   base := fun _ => Checks.Schema.Field.numeric
-  allows := fun d k => match d with
-    | .base | .extra => decide (k = .object)
-    | _ => decide (k = .number)
   fallback := fun _ p => match p with | [.key "y"] => some (.number 3) | _ => none
   formula := fun d => if d = .twice then some () else none
   handler := fun d => if d = .source then some () else none
@@ -57,7 +57,7 @@ def input : Object String (Value Nat) :=
 def init (fuel : Nat) : State :=
   let x := schema.table (some (.object input)) fuel
   let a := program fuel
-  enterAt a.model namesAt depthOf x (Supply.prepare x (a.fallback x) a (some (.object input)))
+  enterFrom a.model namesAt depthOf x (some (.object input)) (Supply.prepare x (a.fallback x) a (some (.object input)))
 
 theorem initialized (fuel : Nat) (ok : (schema.table (some (.object input)) fuel).isSome = true) :
     let r := some (Value.object input)
@@ -89,7 +89,7 @@ theorem verified (i : Nat) (ok : (run i).1.1.shape.isSome = true) :
     | zero => exact fun _ _ => ⟨rfl,rfl⟩
     | succ i => exact Program.previous _ _
   · cases i with
-    | zero => exact initial ((program 5).attached (init 5).2) _ _
+    | zero => exact Wave.StepWave.Form.startAligned ((program 5).attached (init 5).2) _ _ _
     | succ i => exact (program 5).aligned_after (run i)
   · cases i with
     | zero =>

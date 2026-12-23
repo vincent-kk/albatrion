@@ -31,16 +31,16 @@ def addr : String → Tree.Addr
   | k => [.key k]
 
 def a : Program Nat Site Unit Unit (numeric Nat) where
-  graph := Fragments.graph [.root] props (fun _ _ => []) parts
-    (fun r _ _ => (numeric Nat).take (read? r (addr "on")).join == some 1) (fun _ _ _ => true)
+  graph := {(Fragments.graph [.root] props (fun _ _ => []) parts
+      (fun r _ _ => (numeric Nat).take (read? r (addr "on")).join == some 1) (fun _ _ _ => true)) with
+    allows := fun d k => match d with
+      | .root => decide (k = .object)
+      | .p | .branch => decide (k = .object ∨ k = .string)
+      | _ => decide (k = .number) }
   fuel := 4
   key := fun q => match q.getLast? with | some (.key k) => k | _ => ""
   addr := addr
   base := fun _ => Checks.Schema.Field.numeric
-  allows := fun d k => match d with
-    | .root => decide (k = .object)
-    | .p | .branch => decide (k = .object ∨ k = .string)
-    | _ => decide (k = .number)
   fallback := fun _ q => match q with
     | [.key "p",.key "x"] => some (.number 5)
     | _ => none
@@ -57,7 +57,7 @@ def input : Tree.Raw Nat :=
   some (.object ((Object.empty.write "on" (some (.number 1))).write "p" (some (.object inner))))
 
 def x0 := a.graph.table input a.fuel
-def init := enterAt a.model namesAt depthOf x0 (Supply.prepare x0 (a.fallback x0) a input)
+def init := enterFrom a.model namesAt depthOf x0 input (Supply.prepare x0 (a.fallback x0) a input)
 def on (n : Nat) : Object String (Input Nat) := Object.empty.write "on" (some (.number n))
 def hide := NestedEdit.submit (true,on 0) a init
 def replace (v : Input Nat) := NestedEdit.submit (true,Object.empty.write "p" (some v)) a hide
@@ -93,7 +93,7 @@ theorem settled :
     ∀ t ∈ [init,hide,again hide,replace .undefined,replace (.string "s"),
       again (replace .undefined),again (replace (.string "s"))], a.checked t = some t := by
   have zero : Checked.ready a init [] := by
-    refine ⟨fun _ _ => ⟨rfl,rfl⟩,Tree.initial (a.attached init.2) _ _,?_,rfl⟩
+    refine ⟨fun _ _ => ⟨rfl,rfl⟩,Wave.StepWave.Form.startAligned (a.attached init.2) _ _ _,?_,rfl⟩
     exact Wave.StepWave.Activity.Extras.Nested.prune_twice _ _
   have next (c : ObjectRoute.Command Nat) (t : State) (ok : Checked.ready a t [])
       (yes : (NestedEdit.submit c a t).1.1.shape.isSome = true) :=

@@ -24,6 +24,21 @@ theorem key (before after : Object String Unit) (base : Object String (Value N))
 
 variable (before after : Names)
 
+-- Remove live values from the private tree when their owner takes
+-- custody. Keep only paths needed to reach already frozen descendants.
+-- The root keeps its container kind and array extent even when empty.
+def hidden (keys : List String) : Nat → Addr → Raw N → Raw N
+  | 0,_,_ => none
+  | n+1,p,some (.object o) =>
+    let rest := o.overlay ⟨(before p).toDomain,fun k _ =>
+      hidden keys n (p ++ [.key k]) (o.read k)⟩
+    if keys.any rest.has then some (.object rest) else none
+  | n+1,p,some (.array a) =>
+    let rest := a.items.zipIdx.map fun (v,i) =>
+      if before.slot p i then hidden keys n (p ++ [.index i]) v else v
+    if rest.any Option.isSome then some (.array (Wave.Algebra.Array.ofItems rest)) else none
+  | _+1,_,_ => none
+
 -- The proposal determines the container kind and extent. At a surviving
 -- position the two layouts determine whether to descend or keep the original.
 def restore : Nat → Addr → Raw N → Raw N → Raw N

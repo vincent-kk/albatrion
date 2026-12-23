@@ -29,12 +29,13 @@ theorem gate (prior : Option (State g)) (flags : Flags g.gates) (data : Inject.O
 theorem entering (prior : Option (State g)) (t : State g)
     (fresh : ∀ s, prior = some s → active g.gates s.flags key = false)
     (on : active g.gates t.flags key = true)
-    (missing : Field.read g.rule (t.data.core.fields.read key) = none) :
+    (missing : Field.read g.rule (t.data.core.fields.read key) = none)
+    (valid : (Field.read g.rule (some d)).isSome = true) :
     (complete key d prior t).data.core.fields.read key = some d := by
   cases prior with
-  | none => simp [complete, on, Lifecycle.start_missing _ _ missing]
+  | none => simp [complete, on, Lifecycle.start_missing _ _ missing valid]
   | some s => simp [complete, on, fresh s rfl, Lifecycle.update_appearing,
-      Lifecycle.start_missing _ _ missing]
+      Lifecycle.start_missing _ _ missing valid]
 
 theorem continuing (s t : State g) (on : active g.gates s.flags key = true) :
     complete key d (some s) t = t := by
@@ -75,7 +76,18 @@ theorem first_call [DecidableEq N] {r : Interpretation N} {gs : Gates N}
   intro u read
   have value : read h.source = numericReading r (some d) := by
     change observedNumber r (active gs t.flags h.source) (u.data.core.fields.read h.source) = _
-    rw [on, entering h.source d prior t fresh on missing]
+    rw [on]
+    cases valid : Field.read r (some d) with
+    | some v =>
+      rw [entering h.source d prior t fresh on missing (Option.isSome_iff_exists.mpr ⟨v,valid⟩)]
+    | none =>
+      have stored : u.data.core.fields.read h.source = t.data.core.fields.read h.source := by
+        unfold u
+        cases prior with
+        | none => simp [complete,on,Lifecycle.start_invalid r _ _ true valid]
+        | some s => simp [complete,on,fresh s rfl,Lifecycle.update_appearing,Lifecycle.start_invalid r _ _ true valid]
+      rw [stored]
+      simp [numericReading,observedNumber,Lifecycle.observe,missing,valid]
   exact ⟨value, (Single.first u on unseen).2.2.trans
     (congrArg (fun v => h.eval v read) value)⟩
 

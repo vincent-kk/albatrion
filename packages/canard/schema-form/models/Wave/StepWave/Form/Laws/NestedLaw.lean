@@ -70,8 +70,14 @@ theorem stays_absent (before : Names) (x : Layout D)
         simpa using continuing (.key k :: q) j)
       simp [Wave.Schema.Lifecycle.update,was,sub] at hit
 
-theorem local_result (live : 0 < depthOf t.1.1.shape) (old : Extras N) (root : t.1.1.root = some (.object old))
+-- The former field/extra collision law applies while owners keep their
+-- representation. A terminal crossing instead transfers an entire payload.
+theorem local_result
+    (opening : a.opened t.1.1.shape (submit c a t).1.1.shape = [])
+    (closing : a.opened (submit c a t).1.1.shape t.1.1.shape = [])
+    (live : 0 < depthOf t.1.1.shape) (old : Extras N) (root : t.1.1.root = some (.object old))
     (ks : List String) (o : Extras N)
+    (access : NestedPath.objects (a.rule (submit c a t).1.1.shape) [] ks)
     (prior : route (namesAt t.1.1.shape) [] (ks.map Step.key))
     (obj : (read? (Form.apply t.1.1.root [] (ObjectEdit.edit c.1 c.2))
       (ks.map Step.key)).join = some (.object o)) (k : String) :
@@ -81,43 +87,58 @@ theorem local_result (live : 0 < depthOf t.1.1.shape) (old : Extras N) (root : t
     let before := namesAt t.1.1.shape
     let now := namesAt u.1.1.shape
     let cmd := localAt c ks
-    let original := Ownership.originalAt (before p) (now p) cmd.1 cmd.2
-      (Value.fields (read? t.1.1.root p).join) k (a.rule u.1.1.shape q) (a.fallback u.1.1.shape q)
+    let v := Form.apply t.1.1.root [] (ObjectEdit.edit c.1 c.2)
+    let base := (NestedEdit.incoming c a t u.1.1.shape v).1
+    let original := Wave.Schema.Lifecycle.update (a.rule u.1.1.shape q)
+      ((before p).has k) ((now p).has k)
+      (Partition.strip (Supply.reserved u.1.1.shape a) q (a.fallback u.1.1.shape q))
+      (read? base q).join
+      ((ObjectRoute.proposal cmd (Value.fields (read? t.1.1.root p).join)).read k)
     (∀ data, original ≠ some (.object data)) →
-    (original = none → ∀ j, (now q).has j = false) →
+    (Wave.Schema.Lifecycle.vacantObject (a.rule u.1.1.shape q) original = true → ∀ j, (now q).has j = false) →
     (∀ rows, original = some (.array rows) → ∀ i : Fin rows.length,
       before.slot q i.val = false ∧ now.slot q i.val = false) →
       (read? u.1.1.root q).join = original ∧
       u.2 p = Ownership.residual (before p) (now p) cmd.1 cmd.2 (t.2 p) := by
-  intro p q u before now cmd original terminal noKeys opaqueSlots
-  let v := Form.apply t.1.1.root [] (ObjectEdit.edit c.1 c.2)
+  intro p q u before now cmd v base original terminal noKeys opaqueSlots
   let rule := a.rule u.1.1.shape
-  let fallback := a.fallback u.1.1.shape
+  let fallback := fun r => Partition.strip (Supply.reserved u.1.1.shape a) r (a.fallback u.1.1.shape r)
   let keys := Supply.keyNames u.1.1.shape
   have small := bounded _ ks live prior
   let n := max (depthOf t.1.1.shape) (depthOf u.1.1.shape) - p.length - 1
   have depth : max (depthOf t.1.1.shape) (depthOf u.1.1.shape) = n+1+p.length := by
     unfold n p; omega
+  have keep : ∀ input data, a.rehome t.1.1.shape u.1.1.shape input data = data :=
+    fun _ _ => a.unchanged_owners _ _ _ _ opening closing
   have raw : u.1.1.root = NestedOriginal.assemble before now rule fallback keys (n+1+p.length)
-      [] t.1.1.root v := by
-    rw [← depth]; rfl
+      [] base v := by
+    rw [← depth]
+    change (NestedEdit.reassigned c a t u.1.1.shape v).1 = _
+    simp only [NestedEdit.reassigned,keep]
+    rfl
   have hit := ObjectRoute.applied c old ks
   dsimp only at hit
   rw [← root,obj] at hit
   have input : o = ObjectRoute.proposal cmd (Value.fields (read? t.1.1.root p).join) := hit
   constructor
-  · rw [raw,NestedPath.at_key before now rule fallback keys ks _ v n o prior obj k]
-    rw [input,read_join_append t.1.1.root]
+  · rw [raw,NestedPath.at_key before now rule fallback keys ks _ v n o access prior obj k]
+    rw [input]
     split
-    · exact NestedPath.terminal before now rule fallback keys q ((Value.fields (read? t.1.1.root p).join).read k) original n terminal noKeys opaqueSlots
+    · exact NestedPath.terminal before now rule fallback keys q (read? base q).join original n terminal noKeys opaqueSlots
     · rename_i off
       simp only [Bool.or_eq_true,not_or,Bool.not_eq_true] at off
-      unfold original Ownership.originalAt p
+      unfold original p
       rw [Wave.Schema.Lifecycle.update,off.1,off.2]; rfl
-  · have h := NestedPath.owner before now rule fallback keys ks [] t.1.1.root v (n+1) o prior obj
+  · have h := NestedPath.owner before now rule fallback keys ks [] base v (n+1) o access prior obj
     dsimp only at h
     rw [← raw] at h
     rw [NestedOriginal.assemble] at h
+    have livePath : Partition.inside before [] p = true := inside _ _ _ prior
+    rw [(NestedEdit.snapshot c a t).2.2]
+    change prune now (Partition.owned u.1.1.root (NestedEdit.reassigned c a t u.1.1.shape v).2) p = _
+    simp only [NestedEdit.reassigned,keep]
+    unfold before p at livePath
+    simp only [prune,Partition.owned,NestedEdit.incoming,p,livePath,ite_true]
     exact NestedEdit.separate c before now t.2 u.1.1.root ks _ h
       (by rw [inside _ _ _ prior]; rfl)
 

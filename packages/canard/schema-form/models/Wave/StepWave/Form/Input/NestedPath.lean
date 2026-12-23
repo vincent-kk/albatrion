@@ -12,9 +12,14 @@ open NestedOriginal
 variable {N : Type} (before now : Names) (rule : Addr → Interpretation N)
     (fallback : Addr → Raw N) (keys : List String)
 
+-- Every object on the route, including the owner, admits keys.
+def objects (base : Addr) (ks : List String) :=
+  ∀ pre : List String, pre <+: ks → (rule (base ++ pre.map Step.key)).allows .object = true
+
 -- A route through previously active fields. All intermediate objects
 -- are present in the proposal, hence no ancestor default can replace them.
 theorem owner (ks : List String) (base : Addr) (old v : Raw N) (n : Nat) (o : Extras N)
+    (access : objects rule base ks)
     (prior : route before base (ks.map Step.key))
     (obj : (read? v (ks.map Step.key)).join = some (.object o)) :
     let p := ks.map Step.key
@@ -42,28 +47,39 @@ theorem owner (ks : List String) (base : Addr) (old v : Raw N) (n : Nat) (o : Ex
           contradiction
     obtain ⟨data,rfl⟩ := present
     simp only [List.map_cons,List.length_cons,← Nat.add_assoc,read?]
+    have yes : (rule base).allows .object = true := by simpa using access [] ⟨k::ks,rfl⟩
+    have deeper : objects rule (base ++ [.key k]) ks := by
+      rintro pre ⟨tail,ht⟩
+      simpa using access (k::pre) ⟨tail,by simp [ht]⟩
     rw [key]
+    simp only [yes,ite_true]
     simp only [was,Bool.true_or,ite_true,Lifecycle.update]
-    have eq := ih (base ++ [.key k]) ((Value.fields old).read k) (data.read k) rest obj
+    have eq := ih (base ++ [.key k]) ((Value.fields old).read k) (data.read k) deeper rest obj
     dsimp only at eq
     rw [List.append_assoc] at eq
     exact eq
 
 theorem terminal (p : Addr) (r v : Raw N) (n : Nat)
     (leaf : ∀ o, v ≠ some (.object o))
-    (noKeys : v = none → ∀ j, (now p).has j = false)
+    (noKeys : Lifecycle.vacantObject (rule p) v = true → ∀ j, (now p).has j = false)
     (opaqueSlots : ∀ a, v = some (.array a) → ∀ i : Fin a.length,
       before.slot p i.val = false ∧ now.slot p i.val = false) :
     assemble before now rule fallback keys n p r v = v := by
   cases n with
   | zero => rfl
   | succ n =>
+    have blocked (o : Extras N) :
+        (Lifecycle.vacantObject (rule p) v && Supply.madeAt keys (now p) o) = false := by
+      cases h : Lifecycle.vacantObject (rule p) v with
+      | false => rfl
+      | true => simp [Supply.madeAt,List.any_eq_false,noKeys h]
     cases v with
-    | none => exact no_keys _ _ _ _ _ _ _ _ (noKeys rfl)
+    | none => simp only [assemble,blocked,Bool.false_eq_true,ite_false]
     | some v =>
-      cases v <;> try rfl
+      cases v
       case object => exact False.elim (leaf _ rfl)
       case array a =>
+        simp only [assemble,blocked,Bool.false_eq_true,ite_false]
         apply congrArg some
         apply congrArg Value.array
         conv => rhs; rw [← Wave.Algebra.Array.ofObject_fields a]
@@ -72,8 +88,10 @@ theorem terminal (p : Addr) (r v : Raw N) (n : Nat)
         apply Object.ext
         intro i
         simp [opaqueSlots a rfl i,Wave.Algebra.Array.read]
+      all_goals simp only [assemble,blocked,Bool.false_eq_true,ite_false]
 
 theorem at_key (ks : List String) (old v : Raw N) (n : Nat) (o : Extras N)
+    (access : objects rule [] ks)
     (prior : route before [] (ks.map Step.key))
     (obj : (read? v (ks.map Step.key)).join = some (.object o)) (k : String) :
     let p := ks.map Step.key
@@ -88,12 +106,16 @@ theorem at_key (ks : List String) (old v : Raw N) (n : Nat) (o : Extras N)
       else raw := by
   intro p q raw selected result
   unfold q result
-  rw [read_join_append,owner before now rule fallback keys ks [] old v (n+1) o prior obj,List.nil_append]
+  rw [read_join_append,owner before now rule fallback keys ks [] old v (n+1) o access prior obj,List.nil_append]
   unfold selected raw q
   rw [read_join_append]
-  exact key before now rule fallback keys p (read? old p).join o k n
+  have yes : (rule p).allows .object = true := by simpa [p] using access ks ⟨[],by simp⟩
+  have h := key before now rule fallback keys p (read? old p).join o k n
+  simp only [yes,ite_true] at h
+  exact h
 
 theorem preserved (ks : List String) (old v : Raw N) (n : Nat) (o : Extras N)
+    (access : objects rule [] ks)
     (prior : route before [] (ks.map Step.key))
     (obj : (read? v (ks.map Step.key)).join = some (.object o)) (k : String)
     (off : (before (ks.map Step.key)).has k = false)
@@ -104,7 +126,7 @@ theorem preserved (ks : List String) (old v : Raw N) (n : Nat) (o : Extras N)
       (read? old ((p ++ [.key k]) ++ tail)).join := by
   intro p result tail
   rw [read_join_append,read_join_append old]
-  have eq := at_key before now rule fallback keys ks old v n o prior obj k
+  have eq := at_key before now rule fallback keys ks old v n o access prior obj k
   simp only [off,hidden,Bool.false_or,Bool.false_eq_true,ite_false] at eq
   rw [eq]
 

@@ -43,6 +43,8 @@ theorem finite_binary (r : Raw Nat) :
         split
         · exact stop
         · simp
+      split
+      · simp
       split <;> first | exact combined | simp
   intro mem
   obtain ⟨u,declared,_⟩ := List.mem_map.mp mem

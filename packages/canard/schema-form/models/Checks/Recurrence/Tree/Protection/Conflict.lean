@@ -73,7 +73,7 @@ theorem stable_shape (a b : Raw N)
   constructor
   · intro h
     have same := congrArg (fun t => t.1.root) h
-    simp only [Tree.complete, left, right, no_entry] at same
+    simp only [Tree.complete, Tree.completeAt, left, right, no_entry] at same
     exact same
   · rintro rfl; rfl
 

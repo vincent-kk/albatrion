@@ -108,7 +108,7 @@ theorem quiet (t : State) (b : Bool) (shape : t.1.1.shape = layout b) :
   rw [Tree.injections,hs,Tree.routed,fs]; rfl
 
 theorem noEntry (t : State) (b : Bool) (shape : t.1.1.shape = layout b) :
-    Tree.enter (model.attached t.2) t.1.1 (layout (!b)) = [] := by
+    Tree.enter (model.entryModel t.1.1.shape t.1.1.root t.1.1.root t.2) t.1.1 (layout (!b)) = [] := by
   have all : ((model.frame (layout (!b))).keys.all fun k =>
       Integrated.active (model.frame (layout b)) (layout b) k) = true := by
     cases b <;> decide +kernel
@@ -117,7 +117,7 @@ theorem noEntry (t : State) (b : Bool) (shape : t.1.1.shape = layout b) :
   have on := List.all_eq_true.mp all k hk
   unfold Tree.grant
   rw [shape]
-  change Integrated.active ((model.attached t.2).frame (layout b)) (layout b) k = true at on
+  change Integrated.active ((model.entryModel (layout b) t.1.1.root t.1.1.root t.2).frame (layout b)) (layout b) k = true at on
   simp [on]
 
 def holds (t : State) (b : Bool) :=
@@ -130,9 +130,17 @@ theorem advance (t : State) (b : Bool) (h : holds t b)
   have resolve : Tree.resolve (model.attached t.2) t.1.1.shape t.1.1.root = layout (!b) := by
     rw [xs,shape,root,flip]
   have same : Schema.namesAt (layout (!b)) = Schema.namesAt t.1.1.shape := by rw [shape,names]
+  have stable : ∀ input data, model.rehome t.1.1.shape (layout (!b)) input data = data := by
+    rw [shape]
+    intro input data
+    apply Program.unchanged_owners <;> cases b <;> decide +kernel
+  have src : model.opened t.1.1.shape (layout (!b)) = [] := by
+    rw [shape]
+    cases b <;> decide +kernel
   rw [Program.wave,quiet t b shape,Program.empty]
-  simp only [holds,Program.advance,Tree.Protection.finish,Tree.complete,resolve,noEntry t b shape,
-    List.isEmpty,ite_true,List.map_nil,List.foldl_nil,Frozen.quiet,Frozen.sameOwners,same,apart]
+  simp only [holds,Program.advance,Program.defaultBase,Tree.Protection.finishAt,Tree.completeAt,
+    resolve,model.unchanged_source _ _ _ _ src,noEntry t b shape,
+    List.isEmpty,ite_true,List.map_nil,List.foldl_nil,Frozen.quiet,Frozen.sameOwners,same,stable,apart]
   exact ⟨trivial,root,xs⟩
 
 theorem start : Commands.start model input = some initial :=

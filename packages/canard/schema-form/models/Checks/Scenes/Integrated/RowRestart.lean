@@ -26,15 +26,15 @@ def a : Program Nat Site Unit Unit (numeric Nat) where
     roots := [.root]
     properties := fun d => if d = .row then [("qty",.qty)] else []
     items := fun d _ => if d = .root then [.row] else []
-    expand := fun _ _ d => [d] }
+    expand := fun _ _ d => [d]
+    allows := fun d k => match d with
+      | .root => decide (k = .array)
+      | .row | .plain => decide (k = .object)
+      | .qty => decide (k = .number) }
   fuel := 5
   key := Address.key
   addr := Address.addr
   base := fun _ => Checks.Schema.Field.numeric
-  allows := fun d k => match d with
-    | .root => decide (k = .array)
-    | .row | .plain => decide (k = .object)
-    | .qty => decide (k = .number)
   fallback := fun _ => own
   formula := fun _ => none
   handler := fun _ => none
@@ -47,7 +47,7 @@ abbrev State := Form.Full Nat (Layout Site) Unit Unit (numeric Nat)
 def empty : Tree.Raw Nat := some (.object Object.empty)
 def input : Tree.Raw Nat := some (.array (.ofItems [empty,empty]))
 def x := a.graph.table input a.fuel
-def init := enterAt a.model namesAt depthOf x (Supply.prepare x own a input)
+def init := enterFrom a.model namesAt depthOf x input (Supply.prepare x own a input)
 def direct (_ : Layout Site) (r : Tree.Raw Nat) := (r,(Activity.Extras.Nested.Data.empty : Activity.Extras.Nested.Data Nat))
 def clearQty := Form.change a.model namesAt depthOf init (qty 1) (.overwrite .undefined) direct some
 def back (k : String) := match a.addr k with
@@ -72,7 +72,7 @@ theorem table :
 theorem settled :
     ∀ t ∈ [init,clearQty,moved,newRow], a.checked t = some t := by
   have zero : Checked.ready a init [] := by
-    refine ⟨fun _ _ => ⟨rfl,rfl⟩,Tree.initial (a.attached init.2) _ _,?_,rfl⟩
+    refine ⟨fun _ _ => ⟨rfl,rfl⟩,Wave.StepWave.Form.startAligned (a.attached init.2) _ _ _,?_,rfl⟩
     exact Wave.StepWave.Activity.Extras.Nested.prune_twice _ _
   have next (t : State) (ok : ∀ k, t.1.1.lastF k = none ∧ t.1.1.lastH k = none) (p : Tree.Addr) (e : Edit Nat)
       (s : Layout Site → Tree.Raw Nat → Tree.Raw Nat × Activity.Extras.Nested.Data Nat)
@@ -116,7 +116,7 @@ def gated : Program Nat Site Unit Unit (numeric Nat) :=
 def tagged : Tree.Raw Nat := some (.array (.ofItems [
   some (.object (Object.empty.write "note" (some (.number 9))))]))
 def oldLayout := gated.graph.table tagged gated.fuel
-def old := enterAt gated.model namesAt depthOf oldLayout (Supply.prepare oldLayout own gated tagged)
+def old := enterFrom gated.model namesAt depthOf oldLayout tagged (Supply.prepare oldLayout own gated tagged)
 def stale := Form.change gated.model namesAt depthOf old [] (.overwrite (.array (.ofItems [empty])))
   (fun y => Supply.prepare y own gated) (Replacement.keep gated)
 def cleanRow := Replacement.replace gated own old (.ofItems [empty])
@@ -143,28 +143,30 @@ theorem comparison :
     probe cleanRow [] = absent := by
   refine ⟨?_,?_,?_,?_⟩ <;> decide +kernel
 
+theorem readyReplacement (t : State) (emptyPast : ∀ k,
+    t.1.1.lastF k = none ∧ t.1.1.lastH k = none)
+    (e : Edit Nat) (supply : Layout Site → Tree.Raw Nat →
+      Tree.Raw Nat × Activity.Extras.Nested.Data Nat) (origin : String → Option String)
+    (yes : (Form.change gated.model namesAt depthOf t [] e supply origin).1.1.shape.isSome = true) :
+    Checked.ready gated (Form.change gated.model namesAt depthOf t [] e supply origin) [] := by
+  have h := (Form.atomic gated.model namesAt depthOf t [] e supply origin).2.2
+  refine ⟨?_,h.1,h.2,yes⟩
+  intro k _
+  change (origin k).bind t.1.1.lastF = none ∧ (origin k).bind t.1.1.lastH = none
+  cases origin k with
+  | none => exact ⟨rfl,rfl⟩
+  | some j => exact emptyPast j
+
 theorem fixedPoints :
     gated.checked old = some old ∧ gated.checked cleanRow = some cleanRow ∧
     gated.checked stale = some (gated.wave stale) ∧ gated.wave stale ≠ stale ∧
     gated.checked (gated.wave stale) = some (gated.wave stale) := by
   have start : Checked.ready gated old [] := by
-    refine ⟨fun _ _ => ⟨rfl,rfl⟩,Tree.initial (gated.attached old.2) _ _,?_,rfl⟩
+    refine ⟨fun _ _ => ⟨rfl,rfl⟩,Wave.StepWave.Form.startAligned (gated.attached old.2) _ _ _,?_,rfl⟩
     exact Wave.StepWave.Activity.Extras.Nested.prune_twice _ _
-  have ok (xs : Activity.Extras.Nested.Data Nat)
-      (yes : (Form.change gated.model namesAt depthOf (old.1,xs) []
-        (.overwrite (.array (.ofItems [empty]))) (fun y => Supply.prepare y own gated)
-        (Replacement.keep gated)).1.1.shape.isSome = true) :
-      Checked.ready gated (Form.change gated.model namesAt depthOf (old.1,xs) []
-        (.overwrite (.array (.ofItems [empty]))) (fun y => Supply.prepare y own gated)
-        (Replacement.keep gated)) [] := by
-    have h := (Form.atomic gated.model namesAt depthOf (old.1,xs) []
-      (.overwrite (.array (.ofItems [empty]))) (fun y => Supply.prepare y own gated)
-      (Replacement.keep gated)).2.2
-    refine ⟨?_,h.1,h.2,yes⟩
-    intro k _
-    change (Replacement.keep gated k).bind old.1.1.lastF = none ∧
-      (Replacement.keep gated k).bind old.1.1.lastH = none
-    cases Replacement.keep gated k <;> exact ⟨rfl,rfl⟩
+  have ok (xs : Activity.Extras.Nested.Data Nat) :=
+    readyReplacement (old.1,xs) (fun _ => ⟨rfl,rfl⟩) (.overwrite (.array (.ofItems [empty])))
+      (fun y => Supply.prepare y own gated) (Replacement.keep gated)
   have step : gated.checked stale = some (gated.wave stale) := by
     change (if (gated.wave stale).1.1.shape.isSome then some (gated.wave stale) else none) = _
     exact ite_eq_left (by decide +kernel)

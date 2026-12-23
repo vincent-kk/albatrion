@@ -10,7 +10,7 @@ open Wave.StepWave.Form Wave.StepWave.Tree
 
 theorem initial_ready (fuel : Nat) (ok : (init fuel).1.1.shape.isSome = true) :
     Checked.ready (program fuel) (init fuel) [] := by
-  refine ⟨fun _ _ => ⟨rfl,rfl⟩,initial ((program fuel).attached (init fuel).2) _ _,?_,ok⟩
+  refine ⟨fun _ _ => ⟨rfl,rfl⟩,Wave.StepWave.Form.startAligned ((program fuel).attached (init fuel).2) _ _ _,?_,ok⟩
   exact Wave.StepWave.Activity.Extras.Nested.prune_twice _ _
 
 def result (fuel budget : Nat) : String :=

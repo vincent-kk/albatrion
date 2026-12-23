@@ -44,7 +44,7 @@ theorem erased (ok : covered m x s d) (kept : Keeps x s.root)
     change Tree.complete m free r =
       {(Tree.complete m t.1 r) with held := fun _ => false}
     have clean := same_held m free (resolve m free.shape r) (fun _ _ => rfl) same
-    simp only [Tree.complete, clean]
+    simp only [Tree.complete, Tree.completeAt, clean]
     rfl
 
 theorem exact_step (ok : covered m x s d) (kept : Keeps x s.root)

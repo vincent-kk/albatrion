@@ -17,7 +17,7 @@ def walkBoth (p : Addr) (ds : List D) : Addr → List D
   | [] => ds
   | k :: q =>
     let nodes := g.select out (p ++ [k]) (g.targets ds k)
-    walkBoth (p ++ [k]) (admitted tree p k nodes) q
+    walkBoth (p ++ [k]) (g.admitted tree p ds k nodes) q
 
 def sitesBoth := g.walkBoth tree out [] (g.select out [] g.roots)
 

@@ -63,10 +63,23 @@ theorem incoming (names : Nested.Names) (root v : Raw N) (xs : Nested.Data N)
   simp [Partition.field _ _ _ _ _ on,Partition.replace,same,Partition.extra,Nested.prune,
     on,read_join_append,written,read_clean,key,slot]
 
--- An out-of-range index still constructs an empty array. Returning to
--- an object in the next write cannot bring back the original extra.
 def terminal : Nested.Names := ⟨fun _ => Object.empty,fun _ _ => false⟩
 
+-- Given one payload, changing which paths own its parts is lossless
+-- at sufficient depth. Either assignment may be terminal. This does
+-- not select the payload from live fields, frozen originals or extras.
+theorem repartition (before after : Nested.Names) (r : Raw N) :
+    ∃ depth, ∀ n, depth ≤ n →
+      let x := Nested.view before (Partition.extra before r) [] (Partition.strip before [] r) n
+      Nested.view after (Partition.extra after x) [] (Partition.strip after [] x) n = r := by
+  obtain ⟨a,ha⟩ := Partition.roundtrip before r
+  obtain ⟨b,hb⟩ := Partition.roundtrip after r
+  refine ⟨max a b, fun n h => ?_⟩
+  dsimp only
+  rw [ha n (by omega), hb n (by omega)]
+
+-- An out-of-range index still constructs an empty array. Returning to
+-- an object in the next write cannot bring back the original extra.
 theorem changedKind (o : Extras N) (v : Raw N) :
     let start := (some (Value.object (Object.empty : Extras N)),
       {Nested.Data.empty with keys := fun _ => o})
@@ -75,6 +88,7 @@ theorem changedKind (o : Extras N) (v : Raw N) :
     (b.2 []).read "z" = none := by
   rfl
 
+#print axioms repartition
 #print axioms changedKind
 #print axioms incoming
 #print axioms single

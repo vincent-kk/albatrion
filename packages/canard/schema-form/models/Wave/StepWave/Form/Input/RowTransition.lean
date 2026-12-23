@@ -31,6 +31,7 @@ theorem survivor (n : Nat) :
 
 include live source in
 theorem child (ks : List String) (n : Nat) (o : Extras N) (k : String)
+    (access : NestedPath.objects rule [] ks)
     (path : route (priorNames i) [] (ks.map Step.key))
     (obj : lookup a i (ks.map Step.key) = some (.object o)) :
     let p := ks.map Step.key
@@ -47,7 +48,7 @@ theorem child (ks : List String) (n : Nat) (o : Extras N) (k : String)
   unfold result
   rw [survivor _ _ _ _ _ _ _ _ _ live source]
   have h := NestedPath.at_key (priorNames i) now rule fallback keys ks a.items[i]?.join
-    a.items[i]?.join n o path obj k
+    a.items[i]?.join n o access path obj k
   have eq : lookup a i q = o.read k := by
     unfold lookup q
     rw [read_join_append]

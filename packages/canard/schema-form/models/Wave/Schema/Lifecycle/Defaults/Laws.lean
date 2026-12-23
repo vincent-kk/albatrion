@@ -13,13 +13,15 @@ theorem terminal_readable (h : Field.read rule raw = some v) :
     terminal rule own inherited raw = raw :=
   start_readable _ _ _ h
 
-theorem terminal_own (h : Field.read rule raw = none) :
+theorem terminal_own (h : Field.read rule raw = none)
+    (valid : (Field.read rule (some d)).isSome = true) :
     terminal rule (some d) inherited raw = some d :=
-  start_missing rule raw h
+  start_missing rule raw h valid
 
-theorem terminal_inherited (h : Field.read rule raw = none) :
+theorem terminal_inherited (h : Field.read rule raw = none)
+    (valid : (Field.read rule (some d)).isSome = true) :
     terminal rule none (some d) raw = some d :=
-  start_missing rule raw h
+  start_missing rule raw h valid
 
 /-- The result for a key depends only on the rule and two inputs at that key. -/
 theorem read_startObject (children : Object String (Entry N))

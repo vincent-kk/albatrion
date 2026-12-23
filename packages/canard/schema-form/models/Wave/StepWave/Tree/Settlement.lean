@@ -65,7 +65,7 @@ theorem fixed_using (ok : aligned m s) (combine : List (Change N) → Raw N)
   · rintro ⟨y, a, b⟩
     obtain ⟨f, h⟩ := silent m s a b
     rw [f, h, List.nil_append, empty]
-    simp only [complete, y, no_entry, unchanged m s ok, a, b]
+    simp only [complete, completeAt, y, no_entry, unchanged m s ok, a, b]
     rfl
 
 theorem compare_observations (ks : List String)

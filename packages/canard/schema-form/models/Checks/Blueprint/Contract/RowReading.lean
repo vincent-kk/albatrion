@@ -157,14 +157,16 @@ def replay (a : Model) (t : State) (p : Addr) (old : Rows Nat) (e : Edit Nat)
     (look basis : Layout Site) :=
   let src := ArrayInput.origins old e
   let past := ArrayInput.links a t p src
-  let v := ArrayInput.snapshot a t p src e (Form.apply t.1.1.root p e)
+  let raw := Form.apply t.1.1.root p e
+  let v := ArrayInput.snapshot a t p src e raw
+  let original := ArrayInput.snapshot a t p src e raw false
   let preview := ArrayInput.preview a t p src v basis
   let previous := a.attached preview
   let x := Tree.resolve previous look v
-  let data := ArrayInput.supply a t p e src x v
+  let data := ArrayInput.supply a t p e src original x v
   let rest := Activity.Extras.Nested.prune (namesAt x) data.2
   let m := a.attached rest
-  ((captureVisible m (Tree.transfer m x data.1 previous t.1.1 (fun k => past.lookup k)),rest),
+  ((captureFrom m (ArrayInput.entrySource a t p src x original) (Tree.transfer m x data.1 previous t.1.1 (fun k => past.lookup k)),rest),
     past.map Prod.fst)
 
 theorem samePreview (a : Model) (t : State) (p : Addr) (old : Rows Nat) (e : Edit Nat)
@@ -292,7 +294,7 @@ def resultAt (tables : List (String × Reading × Result Table)) (name : String)
   unless last "B.push" .adopted == some ["1","1","undefined"] do throw (IO.userError "B.push")
   unless ["hidden","hidden0","joint","groupOff"].all (fun k => last k .adopted == some ["0","off","off"]) do throw (IO.userError "hidden")
   unless last "hidden0" .fixed == some ["1","off","off"] do throw (IO.userError "hidden0")
-  unless last "self0" .split == some ["2","1","off"] do throw (IO.userError "self0")
+  unless last "self0" .split == some ["0","1","3"] do throw (IO.userError "self0")
   unless last "gated1" .fresh == some ["1","1","1","undefined"] do throw (IO.userError "gated1")
   unless last "gated1" .adopted == some ["0","1","1","3"] do throw (IO.userError "gated1")
   unless last "gated0" .adopted == some ["1","1","1","undefined"] do throw (IO.userError "gated0")

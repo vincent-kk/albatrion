@@ -135,7 +135,7 @@ theorem unchanged_activity (tree : Raw N)
     simp [advanceMarks, ← show active (m.frame s.shape) s.shape = active (m.frame y) y from same]
   change enter m s (resolve m s.shape tree) = [] at no
   unfold y at marks
-  simp only [finish, marks, Tree.complete, no]
+  simp only [finish, finishAt, marks, Tree.complete, Tree.completeAt, no]
   exact ⟨rfl,rfl⟩
 
 theorem same_held (y : X) (valid : aligned m s)

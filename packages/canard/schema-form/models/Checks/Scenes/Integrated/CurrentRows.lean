@@ -26,6 +26,10 @@ def graph : Form.Schema Nat Site where
     | _ => []
   items d _ := if d = .rows then [.row] else []
   expand _ _ d := [d]
+  allows := fun d k => match d with
+    | .root | .row => decide (k = .object)
+    | .rows => decide (k = .array)
+    | _ => decide (k = .number)
 
 def row (i : Nat) (s : Addr := []) : Addr := .key "rows" :: .index i :: s
 
@@ -55,10 +59,6 @@ def a : Program Nat Site Bool Unit (numeric Nat) where
   key := key
   addr := addr
   base := fun _ => Checks.Schema.Field.numeric
-  allows := fun d k => match d with
-    | .root | .row => decide (k = .object)
-    | .rows => decide (k = .array)
-    | _ => decide (k = .number)
   fallback := fun _ _ => none
   formula := fun d => match d with
     | .total => some true
@@ -80,7 +80,7 @@ def input : Raw Nat :=
 
 def layout := graph.table input a.fuel
 def supplied := Supply.prepare layout (fun _ => none) a input
-def init := enterAt a.model namesAt depthOf layout supplied
+def init := enterFrom a.model namesAt depthOf layout input supplied
 
 theorem initialized : Supply.beginWith (fun _ => none) a input input = some init := by
   have live : layout.isSome = true := by decide +kernel
@@ -161,7 +161,7 @@ theorem first :
     (a.checked init = some ready ∧ ready ≠ init ∧ a.checked ready = some ready) ∧
     (a.checked changed = some done ∧ done ≠ changed ∧ a.checked done = some done) := by
   constructor
-  · exact one a init [] (fun _ _ => ⟨rfl,rfl⟩) (Tree.initial (a.attached init.2) _ _)
+  · exact one a init [] (fun _ _ => ⟨rfl,rfl⟩) (Wave.StepWave.Form.startAligned (a.attached init.2) _ _ _)
       (Activity.Extras.Nested.prune_twice _ _)
       start.1 start.2.1 (by decide +kernel)
       (by decide +kernel)

@@ -28,6 +28,7 @@ def graph : Form.Schema Nat Decl where
   expand r _ d := match d with
     | none => [none]
     | some s => (KindSwitch.graph.expand (read? r p).join [] s).map some
+  allows := fun d k => KindSwitch.a.allows (d.getD .root) k
 
 def a : Program Nat Decl Unit Unit (numeric Nat) where
   graph := graph
@@ -39,7 +40,6 @@ def a : Program Nat Decl Unit Unit (numeric Nat) where
     | _ => "outside"
   addr := addr
   base := KindSwitch.a.base
-  allows := fun d k => KindSwitch.a.allows (d.getD .root) k
   fallback := fun _ q => KindSwitch.a.fallback none q.tail
   formula := fun d => d.bind KindSwitch.a.formula
   handler := fun d => d.bind KindSwitch.a.handler
@@ -56,7 +56,7 @@ def input : Raw Nat :=
   some (.object (outer.write "token" (some (.number 8))))
 
 def x0 := graph.table input a.fuel
-def init := enterAt a.model namesAt depthOf x0 (Supply.prepare x0 (a.fallback x0) a input)
+def init := enterFrom a.model namesAt depthOf x0 input (Supply.prepare x0 (a.fallback x0) a input)
 def command (merge : Bool) (v : Object String (Input Nat)) : ObjectRoute.Command Nat :=
   (merge,Object.empty.write "p" (some (.object v)))
 def switchTo := command true ((KindSwitch.cmd 1).write "note" (some (.number 6)))
@@ -105,7 +105,7 @@ theorem first :
     reached init [] ∧ reached right (keys init) ∧
       reached (back true) (keys right) ∧ reached (back false) (keys right) := by
   have fresh : Checked.ready a init [] := by
-    refine ⟨fun _ _ => ⟨rfl,rfl⟩,initial (a.attached init.2) _ _,?_,by decide +kernel⟩
+    refine ⟨fun _ _ => ⟨rfl,rfl⟩,Wave.StepWave.Form.startAligned (a.attached init.2) _ _ _,?_,by decide +kernel⟩
     exact Wave.StepWave.Activity.Extras.Nested.prune_twice _ _
   refine ⟨KindSwitch.one a _ _ fresh ?_ ?_ ?_,
     KindSwitch.one a _ _ (NestedEdit.ready switchTo a _ _ (a.previous init) ?_) ?_ ?_ ?_,

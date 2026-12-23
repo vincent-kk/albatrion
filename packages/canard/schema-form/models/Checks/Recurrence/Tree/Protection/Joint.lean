@@ -49,9 +49,9 @@ theorem survives (k : String) (v : Raw N)
   let proposal := applyAll t.1.root (formulas m t.1 ++ injections m t.1)
   let value := fill (join m t keys) proposal
   have eq : (step m t).1.root = value := by
-    change enter m t.1 (Tree.complete m t.1 value).shape = [] at quiet
+    change enter m t.1 (resolve m t.1.shape value) = [] at quiet
     change (finish m t.1 t.2 value).1.root = value
-    simp [finish,quiet]
+    simp [finish,finishAt,quiet]
   have keep := local_result m t keys proposal k mem held
   dsimp only at keep
   rw [marks,recover _ _ _ kept,none_right] at keep

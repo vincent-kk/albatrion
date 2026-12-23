@@ -14,6 +14,10 @@ def doc := contract_json% r#"{"type":"object","properties":{"rows":{"type":"arra
   "type":"object","properties":{"m":{"type":"number"},"v":{"type":"number"}},
   "allOf":[{"controls":{"active":"./v === undefined"},"properties":{"w":{"type":"number"}}}]}}}}"#
 
+def union := contract_json% r#"{"type":"object","properties":{"rows":{"type":"array","items":{
+  "type":["object","null","number"],"properties":{"m":{"type":"number"},"v":{"type":"number"}},
+  "allOf":[{"controls":{"active":"./v === undefined"},"properties":{"w":{"type":"number"}}}]}}}}"#
+
 def original := contract_json% r#"{"m":1,"v":1,"w":0}"#
 def other := contract_json% r#"{"m":2,"v":2}"#
 def tests : List (String × List Data × String × List Data × Nat) := [
@@ -70,6 +74,10 @@ def prefixOnly := contract_json% r#"{"type":"object","properties":{"rows":{"type
   let active := contract_json% r#"{"mode":1,"v":1,"w":0}"#
   let inactive := contract_json% r#"{"mode":0}"#
   let cases := tests.map (fun (k,xs,cmd,args,j) => (k,trace doc xs cmd args j)) ++ [
+    ("nullable-remove",trace union [.null,original] "remove" [.num 0] 0),
+    ("nullable-insert",trace union [original,.null] "insert" [.num 0,other] 1),
+    ("numeric-remove",trace union [.num 7,original] "remove" [.num 0] 0),
+    ("numeric-insert",trace union [original,.num 7] "insert" [.num 0,other] 1),
     ("conditional-insert",trace conditional [active,inactive] "insert" [.num 0,inactive] 1),
     ("conditional-remove",trace conditional [inactive,active] "remove" [.num 0] 0),
     ("reverse",trace prefixOnly [other,original] "remove" [.num 0] 0),
@@ -86,5 +94,73 @@ def prefixOnly := contract_json% r#"{"type":"object","properties":{"rows":{"type
         (rows[6]?.getD [])[5]? == some (if label == "different" then "5"
           else if blocked then "undefined" else "off") &&
         rows.length == (if blocked then 9 else 8) do throw (IO.userError label)
+
+-- A field crossing into an opaque slot carries its interpreted output.
+-- Guards and the final array must agree even when the raw types differ.
+def readingDoc := contract_json% r#"{"type":"object","properties":{
+  "bad":{"type":"number","default":1,"controls":{"active":"bad"}},
+  "number":{"type":"number","default":1,"controls":{"active":"number"}},
+  "rows":{"type":"array","prefixItems":[{"type":"object","properties":{
+    "a":{"type":"number"},"b":{"type":"number"},"c":{"type":"string"},
+    "d":{"type":"number","properties":{"secret":{"type":"number"}}},
+    "sub":{"type":"object","properties":{"a":{"type":"string"}}}}}]}}}"#
+
+def readingHost : Host := { host with active := fun s code =>
+  let key := fun r k => (read? r [.key "rows",.index 1,.key k]).join
+  match code with
+  | "bad" => some fun r _ => (key r "a").isSome
+  | "number" => some fun r _ => (Engine.numeric Nat).take (key r "b") == some 123
+  | _ => host.active s code }
+
+def display : Tree.Raw Nat → String
+  | some (.array a) => "[" ++ String.intercalate "," (a.items.map fun r =>
+      let o := Value.fields r
+      "{" ++ String.intercalate "," (["a","b","c","d","sub","e"].filterMap fun k =>
+        (o.read k).map fun v => k ++ "=" ++ showValue (some v)) ++ "}") ++ "]"
+  | v => showValue v
+
+#eval show IO Unit from do
+  let input := contract_json% r#"{"rows":[{"a":"bad","b":"123","c":"",
+    "d":{"secret":7,"e":5},"sub":{"a":""},"e":4}]}"#
+  let script := RowReading.script input [[.key "rows"],[.key "bad"],[.key "number"]]
+    [("insert",contract_json% r#"["rows",0,{"a":9}]"#),("remove",contract_json% r#"["rows",0]"#)]
+  let r := run readingHost 40 8 readingDoc script display
+  IO.println (render r)
+  let initial := ["[{b=123,e=4}]","off","off"]
+  let moved := ["[{a=9},{b=123,e=4}]","off","1"]
+  unless settled r == some [initial,moved,initial] &&
+      (r.toOption.bind (·[3]?)) == some (["insert 1","0"] ++ moved ++ ["-","-","true"]) do
+    throw (IO.userError "opaque reading")
+
+-- An opaque row becomes a private field in the preceding branch.
+-- Removing the first row closes that branch. Push reopens it.
+def movingValue : Nat → Tree.Raw Nat → String
+  | 0, r => showValue r
+  | n+1, some (.array rs) => "[" ++ String.intercalate "," (rs.items.map (movingValue n)) ++ "]"
+  | n+1, some (.object o) =>
+    "{" ++ String.intercalate "," (["a","ex"].filterMap fun k =>
+      (o.read k).map fun v => k ++ "=" ++ movingValue n (some v)) ++ "}"
+  | _+1, r => showValue r
+
+#eval show IO Unit from do
+  let schema := contract_json% r#"{"type":"object","properties":{"rows":{"type":"array",
+    "allOf":[{"controls":{"active":"/rows.length === 2"},"prefixItems":[
+      {"type":["object","number","array"],"properties":{"a":{"type":"number"}},
+       "items":{"type":"number"}}]}]}}}"#
+  let h : Host := { host with
+    active := fun site code => if code == "/rows.length === 2" then
+      some (fun r _ => (positions (read? r [.key "rows"]).join).length == 2)
+      else host.active site code }
+  let p : Addr := [.key "rows"]
+  for item in [Data.num 42,contract_json% r#"{"a":5,"ex":77}"#,contract_json% "[5]",
+      contract_json% r#"{"a":5,"ex":[{"a":7}]}"#] do
+    let initial := Data.obj [("rows",.arr [.num 1,item])]
+    let script := RowReading.script initial [p,p ++ [.index 0]] [
+      ("remove",contract_json% r#"["rows",0]"#),("push",contract_json% r#"["rows",9]"#)]
+    let out := run h 40 8 schema script (movingValue 6)
+    IO.println (render out)
+    let v := movingValue 5 (some item.value)
+    unless settled out == some [["[1," ++ v ++ "]","1"],["[undefined]","off"],
+        ["[" ++ v ++ ",9]",v]] do throw (IO.userError "frozen destination")
 
 end Checks.Blueprint.Contract.MovingRows

@@ -26,9 +26,12 @@ def parts : Site → Fragments.Part Unit Site
   | d => .site d
 
 def graph : Form.Schema Nat Site :=
-  Fragments.graph [.root] props (fun _ _ => []) parts
-    (fun r _ _ => (numeric Nat).take (read? r [.key "on"]).join == some 1)
-    (fun _ _ _ => true)
+  {(Fragments.graph [.root] props (fun _ _ => []) parts
+      (fun r _ _ => (numeric Nat).take (read? r [.key "on"]).join == some 1)
+      (fun _ _ _ => true)) with
+    allows := fun d k => match d with
+      | .root | .gate | .p => decide (k = .object)
+      | _ => decide (k = .number) }
 
 def own : Addr → Raw Nat
   | [.key "p"] => some (.object ((Object.empty.write "k" (some (.number 1))).write
@@ -48,9 +51,6 @@ def base : Program Nat Site Unit Unit (numeric Nat) where
   key := fun q => match q.getLast? with | some (.key k) => k | _ => ""
   addr := addr
   base := fun _ => Checks.Schema.Field.numeric
-  allows := fun d k => match d with
-    | .root | .gate | .p => decide (k = .object)
-    | _ => decide (k = .number)
   fallback := fun _ => own
   formula := fun _ => none
   handler := fun _ => none
@@ -67,7 +67,7 @@ def input : Raw Nat := some (.object (Object.empty.write "on" (some (.number 0))
 def x0 := graph.table input base.fuel
 def init (b : Bool) :=
   let a := program b
-  enterAt a.model namesAt depthOf x0 (Supply.prepare x0 own a input)
+  enterFrom a.model namesAt depthOf x0 input (Supply.prepare x0 own a input)
 
 def cmd (give : Bool) : ObjectRoute.Command Nat :=
   let o := Object.empty.write "on" (some (.number 1))
@@ -103,7 +103,7 @@ theorem first (b give : Bool) :
     (program b).checked (init b) = some (init b) ∧
     (program b).checked (changed b give) = some (changed b give) := by
   have start : Checked.ready (program b) (init b) [] := by
-    refine ⟨fun _ _ => ⟨rfl,rfl⟩,initial ((program b).attached (init b).2) _ _,?_,by cases b <;> decide +kernel⟩
+    refine ⟨fun _ _ => ⟨rfl,rfl⟩,Wave.StepWave.Form.startAligned ((program b).attached (init b).2) _ _ _,?_,by cases b <;> decide +kernel⟩
     exact Wave.StepWave.Activity.Extras.Nested.prune_twice _ _
   have ready := NestedEdit.ready (cmd give) (program b) (init b) [] start.1
     (by cases b <;> cases give <;> decide +kernel)

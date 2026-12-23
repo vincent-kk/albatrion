@@ -33,13 +33,17 @@ theorem replaced (ps : List Addr) (p tail : Addr) (mem : p ∈ ps) (other fresh 
 -- All arrays and all ordinary keys use one proposal and one resolution.
 -- Only an actual field can restart. An extra array stays with its owner.
 def submit (c : Compiled) (t : State) (cmd : Engine.Command Nat)
-    (nodes : List (Addr × Data)) (ps : List Addr) :=
+    (input : Data) (ps : List Addr) :=
   let a := c.program
   let y := t.1.1.shape
   let v := Form.apply t.1.1.root [] (ObjectEdit.edit cmd.1 cmd.2)
-  let look := ArrayInput.firstLayout c.first y (ArrayInput.arrays t nodes)
+  -- The previous layout supplies live declarations. Read missing
+  -- unconditional edges only where the command supplied a value.
+  let more := ArrayInput.payload c.first y [] ((atSite y []).getD []) input.value
+  let look := y.map (· ++ more)
   let active := ps.filter fun p => (atSite y p).isSome
-  let before := overlay active (NestedEdit.preview cmd (namesAt y) t.2)
+  let before := overlay (ps.filter fun p => (atSite look p).isSome)
+    (NestedEdit.preview cmd (namesAt look) t.2)
     (Partition.extra (Supply.reserved look a) v)
   let previous := a.attached before
   let x := Tree.resolve previous look v
@@ -50,8 +54,12 @@ def submit (c : Compiled) (t : State) (cmd : Engine.Command Nat)
   let depth := max (depthOf y) (depthOf x)
   let outside := fun z => { namesAt z with
     slot := fun q i => !targets.contains q && (namesAt z).slot q i }
-  let ordinary := NestedOriginal.assemble (outside y) (outside x) (a.rule x) (a.fallback x)
-    (Supply.keyNames x) depth [] t.1.1.root v
+  -- Prepare the same entering owners as a direct object edit. Only
+  -- explicitly replaced arrays require separate row preparation.
+  let base := NestedEdit.incoming cmd a t x v
+  let fallback := fun q => Partition.strip after q (a.fallback x q)
+  let ordinary := NestedOriginal.assemble (outside y) (outside x) (a.rule x) fallback
+    (Supply.keyNames x) depth [] base.1 v
   -- The parent already passed through Lifecycle.update. Only its rows
   -- restart, including when the new array has exactly the old length.
   let fresh := Supply.assemble x (a.rule x) (a.fallback x) depth
@@ -66,22 +74,29 @@ def submit (c : Compiled) (t : State) (cmd : Engine.Command Nat)
   let root := targets.foldl (fun r p =>
     let split := if (atSite x p).isSome then after else prior
     write r p (Partition.strip split p (read? data p).join)) data
-  let owners := NestedEdit.owners cmd (namesAt y) (namesAt x) t.2 root
-  let rest := Activity.Extras.Nested.prune (namesAt x)
-    (overlay targets owners (overlay hidden (Partition.extra after data) (Partition.extra prior data)))
+  let owners := Partition.owned root base.2
+  let combined := overlay targets owners
+    (overlay hidden (Partition.extra after data) (Partition.extra prior data))
+  -- Replaced arrays have no prior row owners. Expose their literal
+  -- payload if an enclosing object changes representation on this edit.
+  let kept := y.map (·.filter fun entry => !targets.any fun p =>
+    (ArrayInput.below p entry.1).isSome)
+  let source := overlay targets before (Partition.extra (namesAt kept) v)
+  let out := a.rehome kept x (v,source) (root,combined)
+  let rest := Activity.Extras.Nested.prune (namesAt x) out.2
   let past := ((pathsOf y).filter fun q => !targets.any fun p =>
     (ArrayInput.below p q).isSome).map a.key
   let m := a.attached rest
   let origin := fun k => if past.contains k then some k else none
-  ((captureVisible m (Tree.transfer m x root previous t.1.1 origin),rest),past)
+  ((captureFrom m (a.entrySource kept source x v) (Tree.transfer m x out.1 previous t.1.1 origin),rest),past)
 
 theorem ready (c : Compiled) (t : State) (cmd : Engine.Command Nat)
-    (nodes : List (Addr × Data)) (ps : List Addr)
-    (ok : (submit c t cmd nodes ps).1.1.1.shape.isSome = true) :
-    Checked.ready c.program (submit c t cmd nodes ps).1 (submit c t cmd nodes ps).2 := by
-  refine ⟨?_,Tree.transferred _ _ _ _ _ _,Activity.Extras.Nested.prune_twice _ _,ok⟩
+    (input : Data) (ps : List Addr)
+    (ok : (submit c t cmd input ps).1.1.1.shape.isSome = true) :
+    Checked.ready c.program (submit c t cmd input ps).1 (submit c t cmd input ps).2 := by
+  refine ⟨?_,captureAligned _ _ _ (Tree.transferred _ _ _ _ _ _),Activity.Extras.Nested.prune_twice _ _,ok⟩
   intro k outside
-  let past := (submit c t cmd nodes ps).2
+  let past := (submit c t cmd input ps).2
   have no : past.contains k = false := by simpa [past] using outside
   let origin := fun j => if past.contains j then some j else none
   change (origin k).bind t.1.1.lastF = none ∧ (origin k).bind t.1.1.lastH = none

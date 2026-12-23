@@ -10,6 +10,38 @@ open Wave.StepWave.Activity.Extras.Nested (Names Data view allowed)
 
 variable {N : Type} (names : Names)
 
+-- Check ownership against the completed original, including changes
+-- outside the command path. A hidden container still has a raw value.
+def owned (root : Raw N) (xs : Data N) : Data N where
+  keys p := match (read? root p).join with
+    | some (.object _) => xs p
+    | _ => Object.empty
+  slot p i := if i < (positions (read? root p).join).length then xs.slot p i else none
+
+theorem noKeys (root : Raw N) (xs : Data N) (p : Addr)
+    (other : ∀ o, (read? root p).join ≠ some (.object o)) :
+    owned root xs p = Object.empty := by
+  simp only [owned]
+
+theorem noSlot (root : Raw N) (xs : Data N) (p : Addr) (i : Nat)
+    (outside : (positions (read? root p).join).length ≤ i) :
+    (owned root xs).slot p i = none := by
+  simp [owned,Nat.not_lt.mpr outside]
+
+theorem owned_twice (root : Raw N) (xs : Data N) :
+    owned root (owned root xs) = owned root xs := by
+  apply Nested.Data.ext
+  · intro p
+    simp only [owned]
+    split <;> rfl
+  · intro p i
+    simp only [owned]
+    split <;> simp_all
+
+#print axioms noKeys
+#print axioms noSlot
+#print axioms owned_twice
+
 -- Only paths through field names can themselves own extra data.
 def inside (p : Addr) : Addr → Bool
   | [] => true

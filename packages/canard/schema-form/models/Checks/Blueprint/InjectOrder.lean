@@ -54,7 +54,11 @@ abbrev Frame := Engine.Frame Nat Site Unit Unit (Engine.numeric Nat)
 -- With no override the callback determines the order. A constant override
 -- reproduces each of the two old fixed projections on this fixture.
 def program (override : Option Bool) : Example where
-  graph := {roots := [.root], properties := props, items := fun _ _ => [], expand := fun _ _ d => [d]}
+  graph := {
+    roots := [.root], properties := props, items := fun _ _ => [], expand := fun _ _ d => [d]
+    allows := fun d k => match d with
+      | .root | .parent => decide (k = .object)
+      | _ => decide (k = .number) }
   fuel := 5
   key := fun p => match p with
     | [.key k] => k
@@ -62,9 +66,6 @@ def program (override : Option Bool) : Example where
     | _ => ""
   addr := addr
   base := fun _ => Checks.Schema.Field.numeric
-  allows := fun d k => match d with
-    | .root | .parent => decide (k = .object)
-    | _ => decide (k = .number)
   fallback := fun _ _ => none
   formula := fun _ => none
   handler := fun d => if d = .source then some () else none

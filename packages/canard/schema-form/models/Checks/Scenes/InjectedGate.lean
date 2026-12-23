@@ -71,20 +71,19 @@ theorem appears (d : Option (Value Nat)) :
     (writes (current (turnOn d)) (turnOn d)).read gate = some (some (.number 1)) ∧
     Derived.request (current (turnOn d)).derived (turnOn d).core target = none ∧
     enabled (entry d).core.fields = true ∧ (entry d).core.last.read target = none ∧
-    (entry d).core.fields.read target = d := by
+    (entry d).core.fields.read target = Wave.Schema.Lifecycle.usable rule d := by
   refine ⟨rfl, rfl, rfl, rfl, rfl, ?_⟩
   let s := turnOn d
   let proposed := (step (current s) s).core.fields
   have e := reconcile_entry s.core.fields rule target enabled d proposed rfl rfl
-  exact e.trans (by cases d <;> rfl)
+  exact e.trans (Wave.Schema.Lifecycle.start_empty rule d)
 
 theorem entryRequest (d : Option (Value Nat)) :
     Derived.request (current (entry d)).derived (entry d).core target ≠ none ↔
       Wave.Schema.Field.read rule d = none := by
   have stored : (entry d).core.fields.read target =
       Wave.Schema.Lifecycle.start rule true d none := by
-    rw [(appears d).2.2.2.2.2]
-    cases d <;> rfl
+    rw [(appears d).2.2.2.2.2,Wave.Schema.Lifecycle.start_empty]
   rw [Derived.request_on_appearance_iff _ _ target rate.asFormula rfl rfl rfl d none stored]
   exact ⟨And.right, fun h => ⟨rfl, h⟩⟩
 

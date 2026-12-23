@@ -122,7 +122,7 @@ def plan (b : Blueprint) (plugin : Option Validator) (doc : Data)
       let fixed := sites.map (Site.under r)
       match guards b gate q with
       | [] => pure (part,fixed)
-      | gs => pure (Fragments.Part.cond (guardAll gs) part (.allOf []),fixed)
+      | gs => pure (Fragments.Part.cond (guardAll gs) part (.allOf []),[])
     let chunks ← n.sites.mapM (block b plugin doc sub)
     let planned : Planned := (.allOf (chunks.map Prod.fst),chunks.flatMap Prod.snd)
     modify fun known => (p,planned) :: known

@@ -92,7 +92,7 @@ theorem fresh : prepared a (initial a snapshot input) [] := by
   dsimp only at started
   split at started
   · obtain rfl := Option.some.inj started
-    refine ⟨fun _ _ => ⟨rfl,rfl⟩,Tree.initial (a.attached _) _ _,?_,valid⟩
+    refine ⟨fun _ _ => ⟨rfl,rfl⟩,startAligned (a.attached _) _ _ _,?_,valid⟩
     exact Activity.Extras.Nested.prune_twice _ _
   · contradiction
 

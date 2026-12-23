@@ -70,50 +70,95 @@ variable (m : Model N X I J C) (names : X → Names) (depth : X → Nat)
 
 abbrev Full (N X I J : Type) (C : Channel N) := Combined.Full N X I J C
 
--- A held container supplies its visible extras too. The claims on
--- originals and on parent-owned values each intersect this single
--- visibility mask with the support of their own data.
-def captureVisible (s : State N X I J C) : Frame N X I J C :=
-  let publicValue := m.view s.shape s.root
-  (s,fun k a p => s.held k &&
-    Value.Protection.support (read? publicValue (m.addr s.shape k)).join (a :: p))
+-- A child default can create a path in the assembled value. The
+-- containing field claims only what its own source and the resulting
+-- reading have in common. The attached view includes parent-owned extras.
+def captureFrom (source : Raw N) (s : State N X I J C) : Frame N X I J C :=
+  let x := s.shape
+  let before := m.view x source
+  let after := m.view x s.root
+  let own := fun k =>
+    let rule := (m.frame x).rule x k
+    Field.read rule (read? source (m.addr x k)).join <|>
+      Field.read rule ((m.frame x).fallback x k)
+  let held := fun k => s.held k && (own k).isSome
+  ({s with held},fun k a p =>
+    let q := m.addr x k
+    held k && inside ((read? before q).join <|> own k) (read? after q).join a p)
 
-def enterAt (x : X) (data : Raw N × Data N) : Full N X I J C :=
+theorem captureAligned (source : Raw N) (s : State N X I J C)
+    (h : aligned m s) : aligned m (captureFrom m source s).1 := by
+  intro k off
+  change Integrated.active (m.frame s.shape) s.shape k = false at off
+  simp [captureFrom,h k off]
+
+theorem noSource (source : Raw N) (s : State N X I J C) (k : String)
+    (raw : Field.read ((m.frame s.shape).rule s.shape k)
+      (read? source (m.addr s.shape k)).join = none)
+    (fallback : Field.read ((m.frame s.shape).rule s.shape k)
+      ((m.frame s.shape).fallback s.shape k) = none) :
+    (captureFrom m source s).1.held k = false ∧
+    ∀ a p, (captureFrom m source s).2 k a p = false := by
+  simp [captureFrom,raw,fallback]
+
+theorem noInterior (source : Raw N) (s : State N X I J C) (k : String)
+    (a : Step) (p : Addr) (v : Value N)
+    (given : (read? (m.view s.shape source) (m.addr s.shape k)).join = some v)
+    (absent : Value.Protection.support (some v) (a :: p) = false) :
+    (captureFrom m source s).2 k a p = false := by
+  simp [captureFrom,inside,given,absent]
+
+theorem startAligned (source : Raw N) (x : X) (r : Raw N) :
+    aligned m (captureFrom m source (start m x r)).1 :=
+  captureAligned m source _ (Tree.initial m x r)
+
+#print axioms noInterior
+#print axioms startAligned
+#print axioms captureAligned
+#print axioms noSource
+
+def enterFrom (x : X) (source : Raw N) (data : Raw N × Data N) : Full N X I J C :=
   let rest := prune (names x) data.2
   let a := Combined.attach m names depth rest
-  (captureVisible a (start a x data.1),rest)
+  (captureFrom a source (start a x data.1),rest)
+
+-- When the given value is itself the input there is no separate assembly.
+def enterAt (x : X) (data : Raw N × Data N) : Full N X I J C :=
+  enterFrom m names depth x data.1 data
 
 def change (t : Full N X I J C) (p : Addr) (e : Edit N)
-    (supply : X → Raw N → Raw N × Data N) (origin : String → Option String) : Full N X I J C :=
+    (supply : X → Raw N → Raw N × Data N) (origin : String → Option String)
+    (source : X → Raw N → Raw N := fun _ => id) : Full N X I J C :=
   let old := Combined.attach m names depth t.2
   let proposed := apply t.1.1.root p e
   let x := resolve old t.1.1.shape proposed
   let data := supply x proposed
   let rest := prune (names x) data.2
   let a := Combined.attach m names depth rest
-  (captureVisible a (transfer a x data.1 old t.1.1 origin),rest)
+  (captureFrom a (source x proposed) (transfer a x data.1 old t.1.1 origin),rest)
 
 variable (t : Full N X I J C) (p : Addr) (e : Edit N)
   (supply : X → Raw N → Raw N × Data N) (origin : String → Option String)
 
-theorem atomic :
+theorem atomic (source : X → Raw N → Raw N := fun _ => id) :
     let x := resolve (Combined.attach m names depth t.2) t.1.1.shape (apply t.1.1.root p e)
-    let u := change m names depth t p e supply origin
+    let u := change m names depth t p e supply origin source
     u.1.1.shape = x ∧ u.1.1.root = (supply x (apply t.1.1.root p e)).1 ∧
     aligned m u.1.1 ∧ prune (names x) u.2 = u.2 := by
   intro x u
-  refine ⟨rfl,rfl,transferred (Combined.attach m names depth u.2) x _
-    (Combined.attach m names depth t.2) t.1.1 origin,?_⟩
+  refine ⟨rfl,rfl,captureAligned (Combined.attach m names depth u.2) _ _
+    (transferred (Combined.attach m names depth u.2) x _
+    (Combined.attach m names depth t.2) t.1.1 origin),?_⟩
   exact Activity.Extras.Nested.prune_twice _ _
 
 theorem no_prior (k : String) (fresh : origin k = none) :
     let u := change m names depth t p e supply origin
     u.1.1.lastF k = none ∧ u.1.1.lastH k = none ∧
-    u.1.1.held k = (enterAt m names depth u.1.1.shape (u.1.1.root,u.2)).1.1.held k := by
+    u.1.1.held k = (enterFrom m names depth u.1.1.shape (apply t.1.1.root p e) (u.1.1.root,u.2)).1.1.held k := by
   intro u
   change (origin k).bind t.1.1.lastF = none ∧ (origin k).bind t.1.1.lastH = none ∧ _
   refine ⟨by simp [fresh],by simp [fresh],?_⟩
-  simp [u,change,enterAt,captureVisible,transfer,start,mark,fresh,Combined.attach]
+  simp [u,change,enterFrom,captureFrom,transfer,start,mark,fresh,Combined.attach]
 
 theorem reset (build : Raw N → Full N X I J C) (s : Lifecycle.Form N (Full N X I J C)) :
     Lifecycle.Form.reset build (Lifecycle.Form.change s (fun u =>

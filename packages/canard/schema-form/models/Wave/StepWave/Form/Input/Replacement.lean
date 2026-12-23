@@ -29,7 +29,8 @@ theorem restarted (codec : ∀ p, a.addr (a.key p) = p) (i : Nat) (p : Addr) :
     let u := replace a own t rs
     let k := a.key (.index i :: p)
     u.1.1.lastF k = none ∧ u.1.1.lastH k = none ∧
-      u.1.1.held k = (enterAt a.model namesAt depthOf u.1.1.shape (u.1.1.root,u.2)).1.1.held k := by
+      u.1.1.held k = (enterFrom a.model namesAt depthOf u.1.1.shape
+        (some (.array rs)) (u.1.1.root,u.2)).1.1.held k := by
   apply no_prior
   have ne : a.key (.index i :: p) ≠ a.key [] := by
     intro h

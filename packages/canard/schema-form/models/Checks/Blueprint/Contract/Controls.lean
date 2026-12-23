@@ -31,15 +31,12 @@ def options (b : Blueprint) : Result Blueprint := b.mapM fun (p,n) => do
     let atGroup := q ++ [.key "virtual",.key k]
     if (n.properties.lookup k).isSome then throw (pointer atGroup ++ " shadows a real field")
     let _ ← keys atGroup n.properties v
+  -- The terminal flag controls data edges. Type checking belongs to
+  -- the ordinary binding of each site, including references and parts.
   match opts.lookup "terminal" with
   | some (.bool true) =>
-    let some (.str ty) := n.source.get "type" | throw (pointer q ++ " expected explicit type")
-    unless ["object","array"].contains ty do
-      throw (pointer q ++ " expected an object or array terminal")
-    unless n.sites.length == 1 && groups.isEmpty &&
-        ["if","oneOf","anyOf","allOf"].all (fun k => (n.source.get k).isNone) do
-      throw (pointer q ++ " expected an isolated terminal")
-    return (p,{ n with properties := [], initial := [], item := none })
+    unless groups.isEmpty do throw (pointer q ++ " terminal cannot own virtual fields")
+    return (p,n)
   | some (.bool false) | none => return (p,n)
   | _ => throw (pointer q ++ " expected boolean terminal")
 

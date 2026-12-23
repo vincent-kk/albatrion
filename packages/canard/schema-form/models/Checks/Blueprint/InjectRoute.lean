@@ -31,17 +31,17 @@ def program (route : Value Nat) : Example :=
         | .parent => [("0",.child)]
         | _ => []
       items := fun d _ => if d = .parent then [.child] else []
-      expand := fun _ _ d => [d] }
+      expand := fun _ _ d => [d]
+      allows := fun d k => match d with
+        | .root => decide (k = .object)
+        | .parent => decide (k = .object ∨ k = .array)
+        | _ => decide (k = .number) }
     key := fun p => match p with
       | [.key "p",.key "0"] => "name"
       | [.key "p",.index 0] => "slot"
       | [.key k] => k
       | _ => ""
     addr := addr
-    allows := fun d k => match d with
-      | .root => decide (k = .object)
-      | .parent => decide (k = .object ∨ k = .array)
-      | _ => decide (k = .number)
     body := fun _ _ v _ => if v == some 1 then
       [("p",some incoming),(zero route,some (.number 2))] else []
     permits := fun _ _ k => k == "p" || k == "name" || k == "slot" }

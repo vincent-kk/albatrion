@@ -13,8 +13,12 @@ open Wave.Schema.Graph
 -- Expansion at the same occurrence is finite and uses a single snapshot.
 structure Schema (N D : Type) where
   roots : List D
+  allows : D → Value.Kind → Bool := fun _ _ => true
   -- Optional occurrence-relative precedence. Equal ranks keep collection order.
   rank : Option (D → List Nat) := none
+  -- The effective terminal option closes data edges only. All source
+  -- declarations remain available to the schema and validator.
+  terminal : List D → Bool := fun _ => false
   properties : D → List (String × D)
   items : D → Nat → List D
   expand : Raw N → Addr → D → List D
@@ -59,18 +63,32 @@ theorem children_perm (ds : List D) : (g.childrenAt ds).Perm (ds.flatMap g.prope
 
 #print axioms children_perm
 
-def names (ds : List D) := (g.childrenAt ds).map Prod.fst
+def outgoing (ds : List D) := if g.terminal ds then [] else ds
+
+def names (ds : List D) := (g.childrenAt (g.outgoing ds)).map Prod.fst
 
 -- Preserve owner collection order here. At the destination, child
 -- controls use the owner's rank and the child's own sites use its rank.
 def targets (ds : List D) : Step → List D
-  | .key k => (ds.flatMap g.properties).filterMap (fun e => if e.1 == k then some e.2 else none)
-  | .index i => ds.flatMap fun d => g.items d i
+  | .key k => ((g.outgoing ds).flatMap g.properties).filterMap (fun e => if e.1 == k then some e.2 else none)
+  | .index i => (g.outgoing ds).flatMap fun d => g.items d i
 
 -- Take one child edge, then resolve the declarations at its destination.
 -- Following a recursive child always consumes a step of the data path.
 def fixedTargets (ds : List D) (k : Step) :=
   g.arrange ((g.targets ds k).flatMap g.fixed)
+
+theorem terminalEdges (ds : List D) (k : Step) (closed : g.terminal ds = true) :
+    g.names ds = [] ∧ g.targets ds k = [] ∧ g.fixedTargets ds k = [] := by
+  have empty : g.outgoing ds = [] := by simp [outgoing,closed]
+  have noNames : g.names ds = [] := by
+    have h := (g.children_perm []).length_eq
+    simp only [List.flatMap_nil,List.length_nil] at h
+    simp [names,empty,List.eq_nil_of_length_eq_zero h]
+  have noTargets : g.targets ds k = [] := by cases k <;> simp [targets,empty]
+  exact ⟨noNames,noTargets,by simp [fixedTargets,noTargets]⟩
+
+#print axioms terminalEdges
 
 def initialSites (p : Addr) :=
   p.foldl g.fixedTargets (g.arrange (g.roots.flatMap g.fixed))
@@ -101,13 +119,17 @@ theorem initial_independent (guards : Raw N → Addr → D → Bool) (p : Addr) 
 
 -- Missing object parents admit declared children. Scalar and array
 -- readings cannot provide an object branch. Array extent is checked by project.
-def admitted (p : Addr) (k : Step) (nodes : List D) :=
+def permitsStep (ds : List D) (k : Step) :=
+  ds.all fun d => g.allows d (match k with | .key _ => .object | .index _ => .array)
+
+def admitted (p : Addr) (ds : List D) (k : Step) (nodes : List D) :=
+  if !g.permitsStep ds k then [] else
   match k, (read? root p).join with
   | .key _, some (.object _) | .key _, none | .index _, _ => nodes
   | _, _ => []
 
 def advance (p : Addr) (ds : List D) (k : Step) :=
-  admitted root p k (g.select root (p ++ [k]) (g.targets ds k))
+  g.admitted root p ds k (g.select root (p ++ [k]) (g.targets ds k))
 
 def walk (p : Addr) (ds : List D) : Addr → List D
   | [] => ds
@@ -128,6 +150,29 @@ theorem extend (p : Addr) (k : Step) :
     | cons j p ih => simp only [List.cons_append,walk,ih,List.append_assoc,List.nil_append]
   simpa [sites] using aux [] (g.select root [] g.roots)
 
+theorem blocked (p : Addr) (k : Step)
+    (denied : g.permitsStep (g.sites root p) k = false) :
+    g.sites root (p ++ [k]) = [] := by
+  rw [extend]
+  simp [advance,admitted,denied]
+
+#print axioms blocked
+
+theorem noTerminalChild (p : Addr) (k : Step)
+    (closed : g.terminal (g.sites root p) = true) :
+    g.sites root (p ++ [k]) = [] := by
+  rw [extend,advance,(g.terminalEdges _ k closed).2.1]
+  have empty : g.select root (p ++ [k]) [] = [] := by simp [select]
+  rw [empty]
+  unfold admitted
+  split
+  · rfl
+  cases (read? root p).join with
+  | none => cases k <;> rfl
+  | some v => cases k <;> cases v <;> rfl
+
+#print axioms noTerminalChild
+
 theorem represented (p : Addr) (n : String) (absent : n ∉ g.names (g.sites root p)) :
     g.sites root (p ++ [.key n]) = [] := by
   rw [extend]
@@ -141,6 +186,8 @@ theorem represented (p : Addr) (n : String) (absent : n ∉ g.names (g.sites roo
     · contradiction
   unfold advance admitted
   rw [no,show g.select root (p ++ [.key n]) [] = [] by simp [select]]
+  split
+  · rfl
   cases (read? root p).join with
   | none => rfl
   | some v => cases v <;> rfl

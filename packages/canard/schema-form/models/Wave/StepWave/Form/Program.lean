@@ -1,11 +1,13 @@
 import Wave.StepWave.Form.Structure.Snapshot
 import Wave.StepWave.Form.Output
 import Wave.StepWave.Form.Input.Frozen
+import Wave.StepWave.Form.Input.Assembly
 import Wave.Schema.Graph.Evaluation
 import Wave.StepWave.Form.Structure.Layout
 import Wave.StepWave.Form.Binding.Route
 import Wave.StepWave.Form.Input.Calculation
 import Wave.Schema.Declarations.Effective
+import Wave.Schema.Lifecycle.Entry
 
 namespace Wave.StepWave.Form
 
@@ -25,7 +27,6 @@ structure Program (N D I J : Type) (C : Channel N) where
   addr : String → Addr
   order : Layout D → List Addr := pathsOf
   base : Addr → Interpretation N
-  allows : D → Value.Kind → Bool
   fallback : Layout D → Addr → Raw N
   formula : D → Option I
   handler : D → Option J
@@ -82,6 +83,8 @@ end Supply
 namespace Program
 variable {N D I J : Type} {C : Channel N} (a : Program N D I J C)
 
+abbrev allows := a.graph.allows
+
 def rule (x : Layout D) (p : Addr) :=
   Wave.Schema.Declarations.joint (a.base p) a.allows ((atSite x p).getD [])
 
@@ -120,6 +123,77 @@ theorem layout_eq (x : Layout D) (r : Raw N) :
   · exact Schema.table_eq _ _ _ _
 
 #print axioms layout_eq
+
+-- A continuing owner may change representation. Filter by flag first,
+-- so ordinary declarations require no address lookup.
+def opened (before now : Layout D) : List Addr :=
+  (before.getD []).filterMap fun (p,ds) =>
+    if a.graph.terminal ds then
+      if (atSite before p).any a.graph.terminal &&
+          (atSite now p).any (fun ns => !a.graph.terminal ns) then some p else none
+    else none
+
+theorem no_opening (x : Layout D) : a.opened x x = [] := by
+  apply List.eq_nil_iff_forall_not_mem.mpr
+  intro p hit
+  obtain ⟨⟨q,ds⟩,_,h⟩ := List.mem_filterMap.mp hit
+  cases e : atSite x q <;> simp [e] at h
+
+-- Descendants that become fields receive the same original for entry
+-- protection as for storage. Preserve the pre-default input elsewhere.
+def entrySource (before : Layout D) (xs : Data N) (now : Layout D) (v : Raw N) :=
+  (a.opened before now).foldl (fun root p =>
+    let raw := (read? v p).join
+    let original := Activity.Extras.Nested.attach (namesAt before) xs p raw
+    write root p (Value.Protection.fill original raw)) v
+
+theorem unchanged_source (before now : Layout D) (xs : Data N) (v : Raw N)
+    (same : a.opened before now = []) : a.entrySource before xs now v = v := by
+  simp [entrySource,same]
+
+#print axioms unchanged_source
+
+-- Reconstruct the current raw payload through the former field paths.
+-- No public projection, coercion or child omission runs on that payload.
+-- Only descendants enter: the owner itself has not reappeared.
+def reassign (before now : Layout D) (input : Raw N × Data N)
+    (data : Raw N × Data N) (p : Addr) : Raw N × Data N :=
+  let raw := (read? input.1 p).join
+  let origin := Activity.Extras.Nested.view (namesAt before) input.2 p raw (depthOf before)
+  let closing := (atSite now p).any a.graph.terminal
+  let own := fun (q : Addr) => if q.length == p.length then none else a.fallback now q
+  let prior := (read? data.1 p).join
+  let privatePart := if closing then
+      let keys := (a.output.map Output.Policy.keys).getD (Supply.keyNames before)
+      Frozen.hidden (namesAt before) keys (depthOf before) p prior
+    else raw
+  let value := if closing then origin else
+    let source := Value.Protection.fill origin (Partition.strip (namesAt now) p privatePart)
+    Supply.assemble now (a.rule now) own (depthOf now) p none source
+  let split := Partition.replace (Supply.reserved now a) p data.1 data.2 value
+  let stored := (read? split.1 p).join
+  let kept := Value.Protection.fill stored privatePart
+  let root := write split.1 p kept
+  -- Only paths that were or became fields change their owned extras.
+  let atOwner := fun q => if (atSite before q).isSome || (atSite now q).isSome
+    then split.2 else data.2
+  (root,⟨fun q => atOwner q q,fun q => (atOwner q).slot q⟩)
+
+def rehome (before now : Layout D) (input data : Raw N × Data N) :=
+  (a.opened before now ++ a.opened now before).foldl (a.reassign before now input) data
+
+theorem unchanged_owners (before now : Layout D) (input data : Raw N × Data N)
+    (same : a.opened before now = []) (back : a.opened now before = []) :
+    a.rehome before now input data = data := by
+  simp [rehome,same,back]
+
+theorem same_owners (x : Layout D) (input data : Raw N × Data N) :
+    a.rehome x x input data = data :=
+  a.unchanged_owners x x input data (a.no_opening x) (a.no_opening x)
+
+#print axioms no_opening
+#print axioms unchanged_owners
+#print axioms same_owners
 
 def frame (x : Layout D) : Plan N (Layout D) I J C where
   keys := (pathsOf x).map a.key
@@ -173,6 +247,52 @@ theorem from_root (xs : Data N) (x : Layout D) (r : Raw N)
     (a.key [])) = _
   rw [at_field _ _ _ _ on, show m.addr x (a.key []) = [] from root]
   rfl
+
+-- A readable grant precedes the proposal. Without a grant, a newly
+-- selected parent still has the value written by this wave. Neither
+-- reading includes extras.
+def selected (before now : Layout D) (old proposal : Raw N) (p : Addr) :=
+  if (atSite before p).isSome then (read? proposal p).join
+  else
+    let rule := a.rule now p
+    let grant := Lifecycle.start rule true (a.fallback now p) (read? old p).join
+    Lifecycle.usable rule grant <|> (read? proposal p).join
+
+theorem ungranted (before now : Layout D) (old proposal : Raw N) (p : Addr)
+    (fresh : atSite before p = none)
+    (miss : Field.read (a.rule now p) (read? old p).join = none)
+    (absent : Field.read (a.rule now p) (a.fallback now p) = none) :
+    a.selected before now old proposal p = (read? proposal p).join := by
+  simp [selected,fresh,Lifecycle.start,Lifecycle.usable,miss,absent]
+
+#print axioms ungranted
+
+-- A temporary layout may list a child before its parent is interpreted.
+-- Admit defaults through the same object and position boundaries as input.
+def reaches (before now : Layout D) (old proposal : Raw N) (p : Addr) : Addr → Bool
+  | [] => true
+  | k :: rest =>
+    let v := a.selected before now old proposal p
+    let openHere := match k with
+      | .key _ => match v with
+        | some (.object _) => (a.rule now p).allows .object
+        | _ => Lifecycle.vacantObject (a.rule now p) v
+      | .index i => (a.rule now p).allows .array && decide (i < (positions v).length)
+    openHere && reaches before now old proposal (p ++ [k]) rest
+
+-- Restrict only entry defaults. Resolution, callbacks, stored originals
+-- and explicit writes still use the same model and snapshot.
+def entryModel (before : Layout D) (old proposal : Raw N) (xs : Data N) :=
+  { a.attached xs with frame := fun x => { a.frame x with
+      fallback := fun y k =>
+        let p := a.addr k
+        (a.fallback y p).filter fun _ => a.reaches before y old proposal [] p } }
+
+theorem entry_resolve (x : Layout D) (old proposal : Raw N) (xs : Data N) :
+    resolve (a.entryModel x old proposal xs) x proposal =
+      resolve (a.attached xs) x proposal := rfl
+
+#print axioms entry_resolve
 
 variable [DecidableEq C.Input] [DecidableEq I] [DecidableEq J]
     (t : Full N (Layout D) I J C)
@@ -238,34 +358,112 @@ def stage (ws : List (Change N)) :=
   let tree := Combined.combine m t.1 (m.frame t.1.1.shape).keys parts.1
   (tree,a.proposedExtras t ws tree parts.2)
 
+-- A readable original already has owners. A container selected in
+-- its absence comes from a default and needs the same split as a fresh
+-- replacement. The bounded entry list supplies the affected paths.
+def defaultBase (x : Layout D) (source : Raw N) (grants : List (Change N))
+    (base : Raw N × Data N) : Raw N × Data N :=
+  grants.foldl (fun data w => match w.2 with
+    | some (.object _) | some (.array _) =>
+      if (Field.read (a.rule x w.1) (read? source w.1).join).isSome then data
+      else Partition.replace (Supply.reserved x a) w.1 data.1 data.2 w.2
+    | _ => data) base
+
+omit [DecidableEq C.Input] [DecidableEq I] [DecidableEq J] in
+theorem preservedBase (x : Layout D) (source : Raw N) (gs : List (Change N))
+    (base : Raw N × Data N)
+    (readable : ∀ w ∈ gs, (Field.read (a.rule x w.1) (read? source w.1).join).isSome) :
+    a.defaultBase x source gs base = base := by
+  induction gs with
+  | nil => rfl
+  | cons w rest ih =>
+    have keep := readable w (by simp)
+    have tail := ih (fun u h => readable u (List.mem_cons_of_mem _ h))
+    unfold defaultBase at *
+    rw [List.foldl_cons]
+    cases h : w.2 with
+    | none => exact tail
+    | some v => cases v <;> simp [keep,tail]
+
+#print axioms preservedBase
+
 -- Entry grants are based on the old originals. Include the old extras
 -- in the entry preview, before any calculated children are filled in.
-def arrivals (current : State N (Layout D) I J C) (d : Interior)
+-- Installation follows grant, just as in Tree.complete. Protection
+-- only decides which claims survive into subsequent waves.
+def arrivals (issued : String → Bool) (current : State N (Layout D) I J C) (d : Interior)
     (tree : Raw N) (xs : Data N) : Interior × Data N :=
   let s := t.1.1
   let m := a.attached t.2
-  let fresh := fun k => current.held k && !active (a.frame s.shape) s.shape k
-  let incoming := captureVisible m {current with held := fresh}
-  let marks := fun k => if fresh k then incoming.2 k else d k
+  let incoming := captureFrom m s.root {current with held := issued}
+  let marks := fun k => if current.held k && issued k then incoming.2 k else d k
   (marks,a.protectedExtras (incoming,t.2) tree xs)
+
+omit [DecidableEq C.Input] [DecidableEq I] [DecidableEq J] in
+theorem installation (issued : String → Bool) (current : State N (Layout D) I J C)
+    (d : Interior) (tree : Raw N) (xs : Data N) (held : String → Bool) :
+    (a.arrivals t issued {current with held} d tree xs).2 =
+      (a.arrivals t issued current d tree xs).2 := rfl
+
+#print axioms installation
+
+-- When a parent-only component becomes a field, its former protection
+-- ends with the component. Newly entering fields get their own marks
+-- from their readable original or default. Descendants of the collision
+-- cannot inherit any of the removed parent's claims.
+def retainedPath (old now : Activity.Extras.Nested.Names) (p : Addr) : Addr → Bool
+  | [] => true
+  | k :: q => !Activity.Extras.Nested.allowed now p k ||
+      (Activity.Extras.Nested.allowed old p k && retainedPath old now (p ++ [k]) q)
+
+def retainedMarks (old now : Activity.Extras.Nested.Names) (d : Interior) : Interior :=
+  fun k j q => d k j q && retainedPath old now (a.addr k) (j :: q)
+
+omit [DecidableEq C.Input] [DecidableEq I] [DecidableEq J] in
+theorem sameClaims (names : Activity.Extras.Nested.Names) (d : Interior) :
+    a.retainedMarks names names d = d := by
+  have keep (p q : Addr) : retainedPath names names p q = true := by
+    induction q generalizing p with
+    | nil => rfl
+    | cons j q ih => simp [retainedPath,ih]
+  funext k j q
+  simp [retainedMarks,keep]
+
+omit [DecidableEq C.Input] [DecidableEq I] [DecidableEq J] in
+theorem collision (old now : Activity.Extras.Nested.Names) (d : Interior)
+    (k : String) (j : Step) (q : Addr)
+    (off : Activity.Extras.Nested.allowed old (a.addr k) j = false)
+    (on : Activity.Extras.Nested.allowed now (a.addr k) j = true) :
+    a.retainedMarks old now d k j q = false := by
+  simp [retainedMarks,retainedPath,off,on]
+
+#print axioms sameClaims
+#print axioms collision
 
 -- Save the observations that actually triggered the requests. Structure
 -- and entry see the new extras, without feeding them back to the callbacks.
 def advance (tree : Raw N) (xs : Data N) : Full N (Layout D) I J C :=
   let s := t.1.1
   let old := a.attached t.2
-  let m := a.attached xs
+  let y := resolve (a.attached xs) s.shape tree
+  let source := a.entrySource s.shape xs y s.root
+  let entrant := {s with root := source}
+  let m := a.entryModel s.shape source tree xs
   let f := evaluator old s.shape
   let c := context old s
-  let next := finish m s t.1.2 tree
+  let marks := a.retainedMarks (namesAt s.shape) (namesAt y) t.1.2
+  let next := finishAt m entrant marks tree y
   let result := {next.1 with lastF := seenF f c, lastH := seenH f c}
-  let grants := enter m s result.shape
+  let grants := enter m entrant result.shape
+  let base := a.defaultBase result.shape source grants (s.root,t.2)
   let data := if grants.isEmpty then (next.2,xs)
-    else a.arrivals t {result with root := applyAll tree grants} next.2 result.root xs
+    else a.arrivals (t.1,base.2) (fun k => (grant m entrant result.shape k).isSome)
+      {result with root := applyAll tree grants} next.2 result.root xs
   let stored := Frozen.restore (namesAt s.shape) (namesAt result.shape)
-    (max (depthOf s.shape) (depthOf result.shape)) [] s.root result.root
-  let payload := Frozen.owners s.shape result.shape s.root stored t.2 data.2
-  (({result with root := stored},data.1),prune (namesAt result.shape) payload)
+    (max (depthOf s.shape) (depthOf result.shape)) [] base.1 result.root
+  let payload := Frozen.owners s.shape result.shape base.1 stored base.2 data.2
+  let out := a.rehome s.shape result.shape (tree,xs) (stored,payload)
+  (({result with root := out.1},data.1),prune (namesAt result.shape) out.2)
 
 def commit (ws : List (Change N)) :=
   let parts := a.stage t ws
@@ -280,10 +478,15 @@ theorem apart :
   simp only [wave,commit,advance,Activity.Extras.Nested.prune_twice]
 
 theorem aligned_after : aligned a.model (a.wave t).1.1 := by
-  intro k
-  simp only [wave,commit,advance,finish,complete,carry,grant,attached,Combined.attach]
-  intro off
-  simp [off]
+  intro k off
+  let tree := a.proposed t
+  let xs := (a.stage t (a.requests t)).2
+  let y := resolve (a.attached xs) t.1.1.shape tree
+  let r := a.entrySource t.1.1.shape xs y t.1.1.root
+  let m := a.entryModel t.1.1.shape r tree xs
+  change active (m.frame y) y k = false at off
+  change carry m {t.1.1 with root := r} y k = false
+  simp [carry,grant,off]
 
 omit [DecidableEq C.Input] [DecidableEq I] [DecidableEq J] in
 theorem empty : a.commit t [] = a.advance t t.1.1.root t.2 := by
@@ -317,9 +520,9 @@ theorem observations (clean : prune (namesAt t.1.1.shape) t.2 = t.2)
     rw [quiet f h]
     unfold m at y f h
     unfold s at y f h ⊢
-    have holds := unchanged (a.attached t.2) t.1.1 ok
-    simp only [advance,finish,complete,y,no_entry,same_marks,holds,f,h,
-      List.isEmpty,ite_true,List.map_nil,List.foldl_nil,Frozen.quiet,Frozen.sameOwners,clean]
+    have holds := unchanged (a.entryModel t.1.1.shape t.1.1.root t.1.1.root t.2) t.1.1 ok
+    simp only [advance,finishAt,completeAt,y,unchanged_source _ _ _ _ _ (a.no_opening _),no_entry,defaultBase,sameClaims,same_marks,holds,f,h,
+      List.isEmpty,ite_true,List.map_nil,List.foldl_nil,Frozen.quiet,Frozen.sameOwners,same_owners,clean]
     <;> rfl
 
 -- Do not publish an empty layout on structural exhaustion.
@@ -330,7 +533,7 @@ def checked :=
 theorem checked_proposal :
     a.checked t = if (resolve (a.preview t) t.1.1.shape (a.proposed t)).isSome then
       some (a.wave t) else none := by
-  simp only [checked,wave,commit,advance,finish,complete,preview,proposed]
+  simp only [checked,wave,commit,advance,finishAt,completeAt,preview,proposed]
   <;> rfl
 
 theorem structure_step (on : active (a.frame t.1.1.shape) t.1.1.shape (a.key []) = true)
@@ -342,7 +545,7 @@ theorem structure_step (on : active (a.frame t.1.1.shape) t.1.1.shape (a.key [])
   have eq := a.from_root (a.stage t (a.requests t)).2 _ (a.proposed t) on root
   change resolve (a.preview t) t.1.1.shape (a.proposed t) = a.layout t.1.1.shape read at eq
   constructor
-  · simp only [wave,commit,advance,finish,complete]
+  · simp only [wave,commit,advance,finishAt,completeAt]
     simp only [preview,proposed] at eq
     exact eq
   rw [checked_proposal,eq]

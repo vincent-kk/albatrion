@@ -42,7 +42,7 @@ variable (c : ObjectRoute.Command N) (before now : Names) (xs : Data N)
 theorem clear (other : ∀ o, (read? root p).join ≠ some (.object o)) :
     prune now (NestedEdit.owners c before now xs root) p = Object.empty := by
   have no : NestedEdit.owners c before now xs root p = Object.empty := by
-    simp only [NestedEdit.owners]
+    exact Partition.noKeys _ _ _ other
   apply Object.ext
   intro k
   simp [prune,no,read_clean]
@@ -55,7 +55,9 @@ theorem removed (a : Program N D I J C) (t : Full N (Layout D) I J C)
   have gone := cut _ p absent q
   refine ⟨gone,?_⟩
   rw [(NestedEdit.snapshot c a t).2.2]
-  exact clear _ _ c _ _ _ (by simp [gone])
+  apply Object.ext
+  intro k
+  simp [prune,Partition.owned,gone,read_clean]
 
 #print axioms below
 #print axioms cut

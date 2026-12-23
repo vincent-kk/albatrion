@@ -7,6 +7,20 @@ open Wave.StepWave.Tree (Addr)
 open Services
 local instance : DecidableEq Step := Schema.eqStep
 
+def rootCheck (schema : Data) : Option String :=
+  match compile host 4 schema with
+  | .ok _ => none
+  | .error msg => some msg
+
+#guard rootCheck (contract_json% r#"{"type":"number","controls":{"active":false}}"#)
+  == some "#/controls/active cannot disable the root"
+#guard rootCheck (contract_json% r##"{"$ref":"#/$defs/p","$defs":{
+  "p":{"type":"object","controls":{"active":"/on === 1"}}}}"##)
+  == some "#/$defs/p/controls/active cannot disable the root"
+#guard rootCheck (contract_json% r#"{"type":"object","controls":{"active":true},
+  "properties":{"x":{"controls":{"active":false}}},
+  "allOf":[{"controls":{"active":false},"properties":{"z":{"type":"number"}}}]}"#) == none
+
 def doc := contract_json% r##"{
   "type":"object",
   "controls":{"fields":{"cost":{"active":"./on === 1"}}},

@@ -17,6 +17,37 @@ def sample (doc : Data) : Option ((Bool × Option Nat × Option Nat) × Nat × O
   return ((Engine.live a t [.index 0],first t.1.1.root,num (t.2.slot [] 0)),
     (positions r).length,first r,num (Engine.field a t [.index 0]))
 
+-- Child declarations remain legal at a terminal reference site.
+def diagnostic (doc : Data) : Option String :=
+  match compile host 4 doc with
+  | .ok _ => none
+  | .error message => some message
+
+-- The same type syntax and errors apply with and without the flag.
+private def typeCheck (ty : Data) (terminal : Bool) :=
+  diagnostic (.obj ([("type",ty)] ++
+    if terminal then [("options",.obj [("terminal",.bool true)])] else []))
+
+#guard [false,true].all fun flag =>
+  typeCheck (.arr [.str "object",.str "null"]) flag == none &&
+  typeCheck (.arr [.str "array",.str "null"]) flag == none &&
+  typeCheck (.str "number") flag == none &&
+  typeCheck (.arr []) flag == some "# empty type list" &&
+  typeCheck (.str "unknown") flag == some "# unsupported type"
+
+#guard diagnostic (contract_json% r#"{"options":{"terminal":1}}"#) ==
+  some "#/options expected boolean terminal"
+
+#guard diagnostic (contract_json% r##"{
+  "$defs":{"t":{"type":"array","options":{"terminal":true}},"alias":{"$ref":"#/$defs/t"}},
+  "$ref":"#/$defs/alias","items":{"type":"number"}
+}"##) == none
+
+#guard diagnostic (contract_json% r##"{
+  "$defs":{"t":{"type":"array","options":{"terminal":true}},"alias":{"$ref":"#/$defs/t"}},
+  "$ref":"#/$defs/alias","default":[]
+}"##) == none
+
 def opaqueArray := contract_json% r#"{"type":"array","options":{"terminal":true},
   "items":{"type":"string"}}"#
 
@@ -53,6 +84,94 @@ open Scenario
 def showArray : Tree.Raw Nat → String
   | some (.array a) => "[" ++ String.intercalate "," (a.items.map showValue) ++ "]"
   | other => showValue other
+
+-- Neither terminal site repeats the type provided by its reference or part.
+def nullable := contract_json% r##"{"type":"object",
+  "$defs":{"box":{"type":["object","null"],"properties":{"a":{"type":"number"}}}},
+  "properties":{
+    "box":{"$ref":"#/$defs/box","options":{"terminal":true}},
+    "rows":{"allOf":[{"type":["array","null"],"items":{"type":"number"}}],
+      "options":{"terminal":true}}}}"##
+
+def nullableTable := run host 10 4 nullable (contract_json% r#"{
+  "initial":{"box":{"a":7},"rows":[9]},
+  "watch":["box",["box","a"],"rows",["rows",0]],
+  "steps":[{"set":["box",null]},{"set":["rows",null]}]}"#) showArray
+#eval IO.println (render nullableTable)
+#guard settled nullableTable == some [["object","off","[9]","off"],
+  ["null","off","[9]","off"],["null","off","null","off"]]
+
+-- The same terminal may be provided by a fragment, a reference, or
+-- another declaration at the same data path. Keep the empty string in
+-- the owner. No local reading or public child field exists.
+def objectCheck (doc : Data) : Option (Bool × Bool × Option String × Option String) := do
+  let init := contract_json% r#"{"box":{"a":""}}"#
+  let a ← (compile host 10 doc).toOption
+  let t ← (Engine.boot a 4 (Commands.snapshot a init) (some init.value)).join
+  let p := [Step.key "box",Step.key "a"]
+  let str := fun r => match r with | some (Value.string v : Value Nat) => some v | _ => none
+  return (Engine.live a t p,(Engine.publicField a t p).isSome,
+    str (read? (Engine.root a t) p).join,
+    str ((t.2 [.key "box"]).read "a"))
+
+def directRef := contract_json% r##"{
+  "$defs":{"t":{"type":"object","options":{"terminal":true}}},
+  "type":"object","properties":{"box":{"$ref":"#/$defs/t",
+    "properties":{"a":{"type":"number","default":5},"s":{"type":"string"}}}}
+}"##
+
+def throughPart := contract_json% r#"{"type":"object","properties":{
+  "box":{"type":"object","properties":{"a":{"type":"string","options":{"omitEmpty":true}}},
+    "allOf":[{"type":"object","options":{"terminal":true}}]}}}"#
+
+def samePath := contract_json% r#"{"type":"object","properties":{
+  "box":{"type":"object","properties":{"a":{"type":"string"}}}},
+  "allOf":[{"properties":{"box":{"type":"object","options":{"terminal":true}}}}]}"#
+
+def aliasPart := contract_json% r##"{"type":"object",
+  "$defs":{"t":{"type":"object","options":{"terminal":true}}},
+  "properties":{"box":{"type":"object","allOf":[{"$ref":"#/$defs/t"},
+    {"properties":{"a":{"type":"string"}}}]}}}"##
+
+theorem combined :
+    objectCheck directRef = some (false,false,some "",some "") ∧
+    objectCheck throughPart = some (false,false,some "",some "") ∧
+    objectCheck samePath = some (false,false,some "",some "") ∧
+    objectCheck aliasPart = some (false,false,some "",some "") := by
+  refine ⟨?_,?_,?_,?_⟩ <;> decide +kernel
+
+#print axioms combined
+
+def partArray := contract_json% r#"{"type":"object","properties":{
+  "rows":{"type":"array","options":{"omitTrailingEmpty":true},
+    "items":{"type":"string","options":{"omitEmpty":true}},
+    "allOf":[{"type":"array","options":{"terminal":true}}]}}}"#
+
+def partTable := run host 10 4 partArray (contract_json% r#"{
+  "initial":{"rows":[""]},"watch":["rows",["rows",0]],"steps":[]}"#) showArray
+#eval IO.println (render partTable)
+#guard settled partTable == some [["[\"\"]","off"]]
+
+-- The plugin receives the original document. This binding witnesses
+-- the child schema and checks the single condition in this example.
+def terminalSchema := contract_json% r#"{"type":"object",
+  "properties":{"box":{"type":"object","options":{"terminal":true},
+    "properties":{"a":{"type":"number"}}}},
+  "if":{"properties":{"box":{"properties":{"a":{"const":7}}}}},
+  "then":{"properties":{"ok":{"type":"number","default":1}}}}"#
+
+def witness : Validator := fun doc p => do
+  let some (.str "number") := (doc.index []).lookup
+    [.key "properties",.key "box",.key "properties",.key "a",.key "type"] | none
+  let some (.num n) := (doc.index []).lookup (p ++
+    [.key "properties",.key "box",.key "properties",.key "a",.key "const"]) | none
+  return fun v => (Engine.numeric Nat).take (read? v [.key "box",.key "a"]).join == some n
+
+def checked := run {host with validator := some witness} 10 4 terminalSchema (contract_json% r#"{
+  "initial":{"box":{"a":7}},"watch":["box",["box","a"],"ok"],
+  "steps":[{"merge":{"box":{"a":8}}}]}"#)
+#eval IO.println (render checked)
+#guard settled checked == some [["object","off","1"],["object","off","off"]]
 
 -- An unassigned slot and a frozen field use different originals.
 def switchDoc := contract_json% r#"{

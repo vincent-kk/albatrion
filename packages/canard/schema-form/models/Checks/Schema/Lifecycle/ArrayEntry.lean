@@ -168,7 +168,7 @@ theorem reentry_interval (a : Wave.Algebra.Array (Value N)) (i n m : Nat)
     a.items[source]? = some raw ∧
     (was = false ∧ now = true ↔ (if i < n then n - 1 else n) ≤ j.val ∧ j.val < m) ∧
     result = if (if i < n then n - 1 else n) ≤ j.val ∧ j.val < m ∧ Field.read rule raw = none
-      then fallback <|> raw else raw := by
+      then usable rule fallback <|> raw else raw := by
   intro source was now raw result
   have origin : a.items[source]? = some raw := by
     have moved := Wave.Algebra.Array.getElem?_remove a i j.val
@@ -196,7 +196,7 @@ theorem reentry_after_remove (a : Wave.Algebra.Array (Value N)) (i n : Nat)
     a.items[source]? = some raw ∧
     (was = false ∧ now = true ↔ i < n ∧ j.val + 1 = n) ∧
     result = if i < n ∧ j.val + 1 = n ∧ Field.read rule raw = none
-      then fallback <|> raw else raw := by
+      then usable rule fallback <|> raw else raw := by
   have boundary : ((if i < n then n - 1 else n) ≤ j.val ∧ j.val < n) ↔
       i < n ∧ j.val + 1 = n := by split <;> omega
   simpa only [← and_assoc, boundary] using reentry_interval a i n n j rule fallback
