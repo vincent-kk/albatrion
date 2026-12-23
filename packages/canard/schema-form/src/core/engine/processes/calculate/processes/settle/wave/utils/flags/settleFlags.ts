@@ -4,7 +4,7 @@ import type { State } from '../../../../../structures/state/types/state';
 import { THREW } from '../../../constants/threw';
 import { markChanged } from '../../../utils/cells/markChanged';
 import { journalWrite } from '../../../utils/journal/journalWrite';
-import { evaluateDecision } from '../decision/evaluateDecision';
+import { renewDecision } from '../decision/renewDecision';
 import { isSelectedRule } from './isSelectedRule';
 
 /**
@@ -19,7 +19,7 @@ export function settleFlags(state: State): void {
       !isSelectedRule(state, id)
     )
       continue;
-    const result = evaluateDecision(state, id);
+    const result = renewDecision(state, id);
     if (result === undefined) continue;
     const decision =
       result === THREW ? isVisibleFlag(state, id) : result === true;

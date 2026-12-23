@@ -1,8 +1,8 @@
 import type { State } from '../../../../structures/state/types/state';
 
 /**
- * Note which row stood at the position every row of an edited array moves to, before the edit. A form without
- * conditions has one layout for every row and notes nothing.
+ * Note which row stood at the position every row of an edited array moves to, before the edit. Rows that all have the
+ * same layout read the same wherever they stand, so nothing is noted for them.
  * @param state - The state before the rows move; `arrivals` gains them.
  * @param array - The edited array.
  * @param from - The first position that moves.
@@ -14,7 +14,13 @@ export function recordArrivals(
   from: number,
   shift: 1 | -1,
 ): void {
-  if (!state.graph.hasConditions) return;
+  const template = state.template[array];
+  const local = state.local[array];
+  if (
+    !template.prefix[local] &&
+    !template.template[local]?.layoutChoices!.length
+  )
+    return;
   const list = state.items[array]!;
   const count = state.members[array];
   for (let index = from; index < count; index++)

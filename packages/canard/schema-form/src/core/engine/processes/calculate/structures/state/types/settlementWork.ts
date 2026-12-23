@@ -37,8 +37,8 @@ export interface SettlementWork {
   readonly loaded: number[];
   /** The rows the input added or moved, whose conditions are first read through the declarations of their position. */
   readonly arrivals: Map<number, Arrival>;
-  /** Arrays that show for the first reading only: when the layout step opens one, its rows open with it. */
-  readonly foreseen: Set<number>;
+  /** What the rows that end while others move or enter showed: liveness by field, facts by selection. */
+  readonly retired: Map<number, unknown>;
   /** The row the input inserted without a value, which may start as an empty container. */
   insertedItem: number | undefined;
   /** Extra keys and values an appearing object brought, by address slot. */

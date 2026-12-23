@@ -1,5 +1,5 @@
 import type { SelectionContribution } from '../../../graph/types/selection';
-import type { State } from '../../types/state';
+import type { FormReading } from '../../types/formReading';
 import { matchesGate } from '../selections/matchesGate';
 import { readSelection } from '../selections/readSelection';
 
@@ -11,7 +11,7 @@ import { readSelection } from '../selections/readSelection';
  * @param child - The first occurrence at the name.
  * @returns Whether the name belongs to the field.
  */
-export function isReservedName(state: State, child: number): boolean {
+export function isReservedName(state: FormReading, child: number): boolean {
   const plan = state.selectionAt[child];
   if (!plan || plan.initial.selections.length > 0) return true;
   if (state.live[state.parent[child]])
@@ -22,7 +22,7 @@ export function isReservedName(state: State, child: number): boolean {
 }
 /** Tell whether every condition of a contribution holds and is placed at a live field. */
 function appliesFromAbove(
-  state: State,
+  state: FormReading,
   child: number,
   { guards }: SelectionContribution,
 ): boolean {
@@ -38,7 +38,7 @@ function appliesFromAbove(
   });
 }
 /** Tell whether a condition only shows one of the hidden objects around the name, which offers its names regardless. */
-function showsHiddenParent(state: State, child: number, gate: number): boolean {
+function showsHiddenParent(state: FormReading, child: number, gate: number): boolean {
   for (
     let up = state.parent[child];
     up >= 0 && !state.live[up];

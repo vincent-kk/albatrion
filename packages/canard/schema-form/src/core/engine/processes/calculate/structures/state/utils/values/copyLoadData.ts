@@ -22,13 +22,13 @@ export function copyLoadData(innerValue: unknown): ModelValue {
   const result = copyEntry(innerValue, open);
   for (let next = open.pop(); next; next = open.pop()) {
     const [source, copy] = next;
-    if (Array.isArray(source))
-      source.forEach((item: unknown, position) => {
-        (copy as ModelValue[])[position] = copyEntry(item, open);
-      });
-    else
+    if (!Array.isArray(copy))
       for (const [key, value] of Object.entries(source))
         setDataProperty(copy, key, copyEntry(value, open));
+    else if (Array.isArray(source))
+      source.forEach((item: unknown, position) => {
+        copy[position] = copyEntry(item, open);
+      });
   }
   return result;
 }

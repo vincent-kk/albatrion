@@ -1,4 +1,4 @@
-import type { State } from '../../../../../structures/state/types/state';
+import type { FormReading } from '../../../../../structures/state/types/formReading';
 import { readOutput } from '../../../../../structures/state/utils/readings/readOutput';
 import { findLiveTwin } from '../../../../../structures/state/utils/selections/findLiveTwin';
 
@@ -9,7 +9,7 @@ import { findLiveTwin } from '../../../../../structures/state/utils/selections/f
  * @param raw - Whether the condition reads the target's admitted source.
  * @returns The live address's raw or solved value.
  */
-export function readGateFact(state: State, id: number, raw: boolean): unknown {
+export function readGateFact(state: FormReading, id: number, raw: boolean): unknown {
   const graph = state.template[id];
   const field = graph.selections?.has(state.local[id]) ? findLiveTwin(state, id) : id;
   if (field < 0) return undefined;

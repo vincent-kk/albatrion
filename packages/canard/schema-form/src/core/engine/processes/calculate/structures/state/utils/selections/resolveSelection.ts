@@ -1,6 +1,6 @@
 import { EMPTY_STRING } from '@/schema-form/constants/textDelimiters';
 
-import type { State } from '../../types/state';
+import type { FormReading } from '../../types/formReading';
 import type { SelectedFacts, SelectionPlan } from '../../../graph/types/selection';
 import { collectSelected } from './collectSelected';
 
@@ -11,7 +11,7 @@ import { collectSelected } from './collectSelected';
  * @param plan - The address's ordered gates and canonical fact store.
  * @returns The fact record for the decisions currently attached to the selector.
  */
-export function resolveSelection(state: State, id: number, plan: SelectionPlan): SelectedFacts {
+export function resolveSelection(state: FormReading, id: number, plan: SelectionPlan): SelectedFacts {
   const map = state.instanceMap[id];
   const graph = state.template[id];
   let key = EMPTY_STRING;

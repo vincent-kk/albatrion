@@ -8,7 +8,7 @@ import type { State } from '../../../../structures/state/types/state';
  * @param at - The index about to be written.
  * @param before - The value `column[at]` holds now.
  */
-export function journalWrite<T>(state: State, column: T[], at: number, before: T): void {
+export function journalWrite<T>(state: Pick<State, 'journalKind' | 'journalColumn' | 'journalAt' | 'journalBefore'>, column: T[], at: number, before: T): void {
   state.journalKind.push(WRITE);
   state.journalColumn.push(column);
   state.journalAt.push(at);

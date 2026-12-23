@@ -4,7 +4,7 @@ import {
   K_OBJECT,
 } from '../../../contract/utils/kinds/kindBits';
 import { ARRAY } from '../../../graph/constants/occurrenceKinds';
-import type { State } from '../../types/state';
+import type { FormReading } from '../../types/formReading';
 import { readSelection } from '../selections/readSelection';
 
 /**
@@ -14,7 +14,7 @@ import { readSelection } from '../selections/readSelection';
  * @param id - A leaf occurrence.
  * @returns True when the item's `null` source is an empty position and not a mismatch.
  */
-export function isNullVacancy(state: State, id: number): boolean {
+export function isNullVacancy(state: FormReading, id: number): boolean {
   if (
     state.stored[state.slot[id]] !== null ||
     state.kind[state.parent[id]] !== ARRAY

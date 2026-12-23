@@ -1,5 +1,5 @@
 import type { Graph } from '../../../../../structures/graph/types/graph';
-import type { State } from '../../../../../structures/state/types/state';
+import type { FormReading } from '../../../../../structures/state/types/formReading';
 import { readShownFact } from '../selection/readShownFact';
 
 /**
@@ -13,7 +13,7 @@ import { readShownFact } from '../selection/readShownFact';
  */
 export function readConditionFacts(
   raws: ReadonlyMap<number, boolean> | undefined,
-  state: State,
+  state: FormReading,
   id: number,
   graph: Graph,
   local: number,

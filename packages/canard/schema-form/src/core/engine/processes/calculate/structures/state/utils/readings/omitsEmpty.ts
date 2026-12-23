@@ -1,5 +1,5 @@
 import { ARRAY } from '../../../graph/constants/occurrenceKinds';
-import type { State } from '../../types/state';
+import type { FormReading } from '../../types/formReading';
 
 /**
  * Tell whether an empty value of a field leaves the output. The position in the data decides, not the declaration: a
@@ -10,7 +10,7 @@ import type { State } from '../../types/state';
  * @returns True when `''`, `{}` and `[]` are omitted at the field.
  */
 export function omitsEmpty(
-  state: Pick<State, 'parent' | 'kind' | 'template' | 'local'>,
+  state: Pick<FormReading, 'parent' | 'kind' | 'template' | 'local'>,
   id: number,
 ): boolean {
   return (

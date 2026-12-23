@@ -5,7 +5,7 @@ import { GUARD_CONDITION_KEY } from '@/schema-form/core/engine/processes/calcula
 
 import { OBJECT } from '../../../../../../structures/graph/constants/occurrenceKinds';
 import type { BoundGate } from '../../../../../../structures/graph/types/selection';
-import type { State } from '../../../../../../structures/state/types/state';
+import type { FormReading } from '../../../../../../structures/state/types/formReading';
 import { findLiveTwin } from '../../../../../../structures/state/utils/selections/findLiveTwin';
 import { readShownFact } from '../../../../utils/equations/selection/readShownFact';
 import { readStoredGuardHost } from './readGuardFact/readStoredGuardHost';
@@ -20,7 +20,7 @@ import { readStoredGuardHost } from './readGuardFact/readStoredGuardHost';
  * @returns The value at the read address.
  */
 export function readGuardFact(
-  state: State,
+  state: FormReading,
   instance: readonly number[],
   read: number,
   index: number,

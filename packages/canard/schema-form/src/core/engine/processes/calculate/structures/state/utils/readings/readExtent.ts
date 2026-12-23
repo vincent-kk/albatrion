@@ -1,4 +1,4 @@
-import type { State } from '../../types/state';
+import type { FormReading } from '../../types/formReading';
 
 /**
  * Count the positions of an array: its member count (`State.members`; vacated prefix places are not positions of its
@@ -6,7 +6,7 @@ import type { State } from '../../types/state';
  * @param state - The state; reads `members` or the stored source.
  * @param array - An array occurrence id.
  */
-export function readExtent(state: State, array: number): number {
+export function readExtent(state: FormReading, array: number): number {
   if (state.template[array].template[state.local[array]] !== null)
     return state.members[array];
   const storedValue = state.stored[state.slot[array]];

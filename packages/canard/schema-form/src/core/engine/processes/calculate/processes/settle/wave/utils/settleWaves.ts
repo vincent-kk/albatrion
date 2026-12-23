@@ -1,9 +1,9 @@
 import type { State } from '../../../../structures/state/types/state';
 import { WAVE_LIMIT } from '../../constants/waveLimit';
 import { failSettlement } from '../../utils/errors/failSettlement';
+import { enqueue } from '../../utils/queue/enqueue';
 import { grantEntries } from './entry/grantEntries';
-import { lendLayouts } from './entry/lendLayouts';
-import { returnLayouts } from './entry/returnLayouts';
+import { readFirstForm } from './entry/readFirstForm';
 import { settleFlags } from './flags/settleFlags';
 import { installRequests } from './install/installRequests';
 import { observeRules } from './observe/observeRules';
@@ -22,11 +22,7 @@ import { evaluateStructure } from './structure/evaluateStructure';
  */
 export function settleWaves(state: State): void {
   retryPending(state);
-  const loans = lendLayouts(state);
-  publishWave(state);
-  evaluateStructure(state);
-  returnLayouts(state, loans);
-  completeWave(state, true);
+  followInput(state);
   for (let wave = 0; ; wave++) {
     const requests = observeRules(state);
     if (!requests && !evaluateStructure(state)) break;
@@ -38,15 +34,27 @@ export function settleWaves(state: State): void {
       publishWave(state);
       evaluateStructure(state);
     }
+    applyStructure(state);
     completeWave(state, false);
   }
   state.work.restless.clear();
   state.work.restlessHandlers.clear();
   settleFlags(state);
 }
-/** Let the decided layout take effect and publish what the wave leaves; the caller's input decides the first layout. */
+/** Let the layout follow the installed input. Its conditions first read the rows it added or moved where they arrive. */
+function followInput(state: State): void {
+  publishWave(state);
+  const first = readFirstForm(state);
+  const readers = first?.readers ?? [];
+  for (const reader of readers) enqueue(state, reader);
+  evaluateStructure(state, first);
+  // From now on these conditions read the form itself.
+  for (const reader of readers) enqueue(state, reader);
+  applyStructure(state, first?.view);
+  completeWave(state, true);
+}
+/** Supply the fields that appeared, from the caller's values only in the first layout, and publish the result. */
 function completeWave(state: State, isInput: boolean): void {
-  applyStructure(state);
   grantEntries(state, isInput);
   // A value for an address that stays hidden is void as a source; a caller's one stays with its object.
   state.work.parked.clear();

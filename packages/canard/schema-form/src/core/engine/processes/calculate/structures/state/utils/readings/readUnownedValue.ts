@@ -2,7 +2,7 @@ import { isPlainObject } from '@winglet/common-utils/filter';
 import { getOwnProperty } from '@winglet/common-utils/object';
 
 import { OBJECT } from '../../../graph/constants/occurrenceKinds';
-import type { State } from '../../types/state';
+import type { FormReading } from '../../types/formReading';
 import { isExtraKey } from './isExtraKey';
 import { isReservedName } from './isReservedName';
 
@@ -13,7 +13,7 @@ import { isReservedName } from './isReservedName';
  * @param id - An occurrence at the address, not live.
  * @returns The value, or undefined when no live object holds one there.
  */
-export function readUnownedValue(state: State, id: number): unknown {
+export function readUnownedValue(state: FormReading, id: number): unknown {
   const names: string[] = [];
   let at = id;
   let up = state.parent[at];
@@ -36,7 +36,7 @@ export function readUnownedValue(state: State, id: number): unknown {
   );
 }
 /** Tell whether a name of a stored record belongs to a field. */
-function isFieldName(state: State, id: number, key: string): boolean {
+function isFieldName(state: FormReading, id: number, key: string): boolean {
   if (state.ownRecords.has(Object(state.stored[state.slot[id]]))) return true;
   const [first] = state.template[id].childByKey[state.local[id]]!.get(key)!;
   return isReservedName(state, state.instanceMap[id][first]);

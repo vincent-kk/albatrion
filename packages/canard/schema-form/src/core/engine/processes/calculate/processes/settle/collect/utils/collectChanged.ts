@@ -1,6 +1,7 @@
 import { isSameValueZero } from '@winglet/common-utils/lib';
 
-import { ARRAY, FLAG, LEAF, OBJECT, VIRTUAL } from '../../../../structures/graph/constants/occurrenceKinds';
+import { FLAG, VIRTUAL } from '../../../../structures/graph/constants/occurrenceKinds';
+import { isField } from '../../../../structures/graph/utils/isField';
 import type { State } from '../../../../structures/state/types/state';
 import { findLiveTwin } from '../../../../structures/state/utils/selections/findLiveTwin';
 
@@ -16,14 +17,14 @@ export function collectChanged(state: State): Set<number> {
   const seen = new Set(state.readingCandidates);
   for (const at of state.lastNotify) {
     const id = state.kind[at] === FLAG ? state.instanceMap[at][state.template[at].owner[state.local[at]]] : at;
-    if (isField(state.kind[id])) seen.add(id);
+    if (hasReading(state.kind[id])) seen.add(id);
   }
   const touched = state.sourceTouched;
   for (let touchedIndex = 0; touchedIndex < touched.length; touchedIndex++) {
     const slot = touched[touchedIndex];
     const before = state.sourceBefore[touchedIndex];
     const now = state.stored[slot];
-    if (!isSameValueZero(now, before) && isField(state.kind[slot])) seen.add(slot);
+    if (!isSameValueZero(now, before) && hasReading(state.kind[slot])) seen.add(slot);
   }
   if (!state.graph.contractGates) return seen;
   const readings = new Set<number>();
@@ -34,6 +35,7 @@ export function collectChanged(state: State): Set<number> {
   return readings;
 }
 
-function isField(kind: number): boolean {
-  return kind === OBJECT || kind === LEAF || kind === ARRAY || kind === VIRTUAL;
+/** A virtual group is read like a field although it holds no value of its own. */
+function hasReading(kind: number): boolean {
+  return isField(kind) || kind === VIRTUAL;
 }

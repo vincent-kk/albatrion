@@ -1,4 +1,4 @@
-import type { State } from '../../types/state';
+import type { FormReading } from '../../types/formReading';
 import { findLiveTwin } from './findLiveTwin';
 
 /**
@@ -7,7 +7,7 @@ import { findLiveTwin } from './findLiveTwin';
  * @param id - An occurrence sharing the address.
  * @returns The live twin or the address's representative.
  */
-export function resolveLiveItem(state: State, id: number): number {
+export function resolveLiveItem(state: FormReading, id: number): number {
   if (!state.selectionAt[id]) return id;
   const live = findLiveTwin(state, id);
   return live < 0 ? state.slot[id] : live;

@@ -1,5 +1,5 @@
 import type { EdgeInput } from '../../../../../../../structures/contract/types/graphInput';
-import type { State } from '../../../../../../../structures/state/types/state';
+import type { FormReading } from '../../../../../../../structures/state/types/formReading';
 import { collectSource } from '../../../../../../../structures/state/utils/readings/collectSource';
 import { findLiveTwin } from '../../../../../../../structures/state/utils/selections/findLiveTwin';
 import { filterStoredGuardView } from './filterStoredGuardView';
@@ -12,7 +12,7 @@ import { filterStoredGuardView } from './filterStoredGuardView';
  * @returns The filtered stored view, or absence while the host is inactive.
  */
 export function readStoredGuardHost(
-  state: State,
+  state: FormReading,
   representative: number,
   layouts: readonly EdgeInput[],
 ): unknown {

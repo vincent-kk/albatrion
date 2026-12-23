@@ -1,8 +1,8 @@
-import type { State } from '../../../../../../structures/state/types/state';
+import type { FormReading } from '../../../../../../structures/state/types/formReading';
 import { journalCall } from '../../../journal/journalCall';
 
 /** Reconcile the actual external subscribers, including shared anchors. */
-export function updateSubscriptions(state: State, id: number, before: Set<number>, after: Set<number>): void {
+export function updateSubscriptions(state: FormReading, id: number, before: Set<number>, after: Set<number>): void {
   for (const owner of before) if (!after.has(owner)) {
     const subscribers = state.extReaders[owner]!;
     subscribers.delete(id);

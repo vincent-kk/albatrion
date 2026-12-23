@@ -2,7 +2,7 @@ import { isPlainObject } from '@winglet/common-utils/filter';
 import { removeUndefined } from '@winglet/common-utils/object';
 
 import { COPY_REMOVE_UNDEFINED_OPTIONS } from '../../constants/copyRemoveUndefinedOptions';
-import type { State } from '../../types/state';
+import type { FormReading } from '../../types/formReading';
 import { isExtraKey } from './isExtraKey';
 
 /**
@@ -13,7 +13,7 @@ import { isExtraKey } from './isExtraKey';
  *
  * `extrasList` becomes copies of the `[key, value]` pairs in stored order, or null when there are none.
  */
-export function readExtras(state: State, id: number, at: number) {
+export function readExtras(state: FormReading, id: number, at: number) {
   const src = state.stored[at];
   state.extrasSrc[at] = [src, state.template[id].childByKey[state.local[id]]!];
   let list: [string, unknown][] | null = null;

@@ -4,6 +4,7 @@ import {
   OBJECT,
   VIRTUAL,
 } from '../../../../../structures/graph/constants/occurrenceKinds';
+import type { FormReading } from '../../../../../structures/state/types/formReading';
 import type { State } from '../../../../../structures/state/types/state';
 import { markChanged } from '../../../utils/cells/markChanged';
 import { setLeaf } from '../../../utils/cells/setLeaf';
@@ -23,9 +24,15 @@ import { reliveGroup } from './relive/reliveGroup';
  * @param state - The state in the layout step; journals liveness.
  * @param id - A field whose parent's liveness is settled.
  * @param flips - Gains every field whose liveness changed, a parent before its children.
+ * @param shown - The form the conditions were decided on, when it is not the state itself.
  * @throws BudgetError when the form grows past the structure limit.
  */
-export function relive(state: State, id: number, flips: number[]): void {
+export function relive(
+  state: State,
+  id: number,
+  flips: number[],
+  shown?: FormReading,
+): void {
   if (state.kind[id] === VIRTUAL) return reliveGroup(state, id);
   const on = isLiveAt(
     state,
@@ -39,7 +46,7 @@ export function relive(state: State, id: number, flips: number[]): void {
   const local = state.local[id];
   const map = state.instanceMap[id];
   const reliveAll = (locals: readonly number[] | null) => {
-    for (const child of locals ?? []) relive(state, map[child], flips);
+    for (const child of locals ?? []) relive(state, map[child], flips, shown);
   };
   if (on === state.live[id]) {
     if (isOpened) reliveAll(graph.children[local]);
@@ -60,8 +67,8 @@ export function relive(state: State, id: number, flips: number[]): void {
   markChanged(state, id);
   if (state.kind[id] === ARRAY)
     for (const item of state.items[id]!)
-      if (on && !state.work.foreseen.has(id)) state.work.layoutQueue.add(item);
-      else relive(state, item, flips);
+      if (on && !shown?.live[id]) state.work.layoutQueue.add(item);
+      else relive(state, item, flips, shown);
   reliveAll(graph.children[local]);
   reliveAll(graph.groups[local]);
 }

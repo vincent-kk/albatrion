@@ -1,4 +1,4 @@
-import type { State } from '../../types/state';
+import type { FormReading } from '../../types/formReading';
 
 /**
  * Tell whether a key of an object's stored record belongs to the object itself, so its value appears in the output
@@ -11,7 +11,7 @@ import type { State } from '../../types/state';
  * @returns True when the object owns the key and it holds a value.
  */
 export function isExtraKey(
-  state: Pick<State, 'ownRecords' | 'template' | 'local'>,
+  state: Pick<FormReading, 'ownRecords' | 'template' | 'local'>,
   id: number,
   record: Readonly<Record<string, unknown>>,
   key: string,

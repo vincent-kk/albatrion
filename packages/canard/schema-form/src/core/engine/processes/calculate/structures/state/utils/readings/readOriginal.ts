@@ -4,7 +4,7 @@ import { getOwnProperty } from '@winglet/common-utils/object';
 import type { ModelValue } from '@/schema-form/core/engine/processes/calculate/structures/contract/types/modelData';
 
 import { ARRAY } from '../../../graph/constants/occurrenceKinds';
-import type { State } from '../../types/state';
+import type { FormReading } from '../../types/formReading';
 
 /**
  * Read the original portion of an occurrence's slot (MODEL line 411): the value found by its keys below the
@@ -15,7 +15,7 @@ import type { State } from '../../types/state';
  * @param previous - Read the preceding boundary's original for a departing lifetime.
  * @returns The original value, or undefined when the bound occurrence has no original.
  */
-export function readOriginal(state: State, id: number, previous = false): ModelValue {
+export function readOriginal(state: FormReading, id: number, previous = false): ModelValue {
   const keys: string[] = [];
   let at = id;
   while (state.parent[at] >= 0 && state.kind[state.parent[at]] !== ARRAY) {

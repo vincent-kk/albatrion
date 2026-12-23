@@ -1,5 +1,5 @@
 import { isEmptyOutput } from '../../../../../../foundations/utils/projection/isEmptyOutput';
-import type { State } from '../../types/state';
+import type { FormReading } from '../../types/formReading';
 import { omitsEmpty } from './omitsEmpty';
 
 /**
@@ -10,7 +10,7 @@ import { omitsEmpty } from './omitsEmpty';
  * @param value - The field's local reading, such as its solved value.
  * @returns The reading, or undefined where the output leaves it out.
  */
-export function readView(state: Pick<State, 'parent' | 'kind' | 'slot' | 'template' | 'local'>, id: number, value: unknown): unknown {
+export function readView(state: Pick<FormReading, 'parent' | 'kind' | 'slot' | 'template' | 'local'>, id: number, value: unknown): unknown {
   if (!isEmptyOutput(value)) return value;
   if (state.parent[id] < 0 && (state.slot[id] !== 0 || typeof value === 'object')) return value;
   return omitsEmpty(state, id) ? undefined : value;

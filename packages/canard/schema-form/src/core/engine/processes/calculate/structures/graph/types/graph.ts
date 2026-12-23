@@ -1,4 +1,5 @@
 import type { BudgetDeclaration } from '../../state/types/budgetParticipant';
+import type { FormReading } from '../../state/types/formReading';
 import type { State } from '../../state/types/state';
 import type { Writer } from '../../state/types/writer';
 import type { GraphAdmission } from './graphAdmission';
@@ -63,14 +64,18 @@ export interface Graph extends GraphAdmission<Graph> {
   copyArrayAt?: number[];
   /** Output placement selected by the declared layout at each coordinate. */
   placeChild?: ((
-    state: State,
+    state: FormReading,
     id: number,
     read?: (id: number) => unknown,
   ) => unknown)[];
   /** Output placement of a layout after its selection has been resolved. */
   placeResolvedChild?: Graph['placeChild'];
   /** Path view selected by the projection declared at each coordinate. */
-  readView?: ((state: State, id: number, value: unknown) => unknown)[];
+  readView?: ((
+    state: FormReading,
+    id: number,
+    value: unknown,
+  ) => unknown)[];
   /** Source installation selected for each compiled storage layout. */
   installValue?: ((
     state: State,
@@ -94,7 +99,7 @@ export interface Graph extends GraphAdmission<Graph> {
   readers: number[][];
   /** Argument readers selected for each compiled equation. */
   readConsumed?: ((
-    state: State,
+    state: FormReading,
     id: number,
     graph: Graph,
     local: number,
@@ -115,6 +120,8 @@ export interface Graph extends GraphAdmission<Graph> {
   owner: number[];
   /** Gate that shows a field: its sole declaration's `controls.active`, or the conjunction of every applied one (-1 when none). */
   ownGate: number[];
+  /** Coordinates where two instances of the template can show different layouts. */
+  layoutChoices?: number[];
   /** Fields whose liveness a gate decides directly. */
   gated: number[][];
   /** [context key, occurrence] pairs of the context keys some expression reads. */

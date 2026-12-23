@@ -4,7 +4,7 @@ import { removeUndefined, setDataProperty } from '@winglet/common-utils/object';
 
 import { ARRAY } from '../../../graph/constants/occurrenceKinds';
 import { COPY_REMOVE_UNDEFINED_OPTIONS } from '../../constants/copyRemoveUndefinedOptions';
-import type { State } from '../../types/state';
+import type { FormReading } from '../../types/formReading';
 import { hasNullContainerSource } from './hasNullContainerSource';
 import { lacksOwnReading } from './lacksOwnReading';
 import { placeSelectedChild } from './placeChild/placeSelectedChild';
@@ -26,7 +26,7 @@ import { readExtras } from './readExtras';
  * @returns A new array or object, the stored non-plain object, or undefined for a vacant item.
  */
 export function buildOutput(
-  state: State,
+  state: FormReading,
   id: number,
   read?: (child: number) => unknown,
   reserve = false,
@@ -102,7 +102,7 @@ export function buildOutput(
  * @param key - A name whose reserved place would precede later keys.
  */
 function reserveOutputKey(
-  state: State,
+  state: FormReading,
   id: number,
   child: number,
   output: Record<string, unknown>,

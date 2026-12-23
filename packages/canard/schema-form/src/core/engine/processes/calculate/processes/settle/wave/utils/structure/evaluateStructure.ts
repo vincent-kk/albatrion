@@ -2,6 +2,7 @@ import { SELECTION } from '../../../../../structures/graph/constants/occurrenceK
 import type { State } from '../../../../../structures/state/types/state';
 import { readSelection } from '../../../../../structures/state/utils/selections/readSelection';
 import { resolveSelection } from '../../../../../structures/state/utils/selections/resolveSelection';
+import type { FirstForm } from '../entry/readFirstForm';
 import { decideBoundGate } from './decideBoundGate';
 import { decideGate } from './decideGate';
 
@@ -9,9 +10,11 @@ import { decideGate } from './decideGate';
  * Decide every reached condition and selection from the values as the fields read them now. Nothing takes effect here:
  * a condition may read a field that the same decision hides, so the layout waits until all of them are decided.
  * @param state - The state after a publication; empties `heap`, fills `layoutQueue` and `selected`.
+ * @param first - The form the conditions read, when it is not the state itself.
  * @returns Whether the layout step has something to do.
  */
-export function evaluateStructure(state: State): boolean {
+export function evaluateStructure(state: State, first?: FirstForm): boolean {
+  const form = first?.view ?? state;
   while (!state.work.heap.isEmpty()) {
     const id = state.work.heap.pop()!;
     if (state.kind[id] === SELECTION) {
@@ -19,8 +22,9 @@ export function evaluateStructure(state: State): boolean {
       continue;
     }
     const gate = state.template[id].boundGates?.get(state.local[id]);
-    if (gate) decideBoundGate(state, id, gate);
-    else decideGate(state, id);
+    if (gate) decideBoundGate(state, id, gate, form);
+    else decideGate(state, id, form);
+    first?.showDecision(id);
   }
   // A condition reached from now on belongs to the next layout step.
   state.revision++;

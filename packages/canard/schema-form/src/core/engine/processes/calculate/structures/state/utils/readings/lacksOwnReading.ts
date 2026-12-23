@@ -1,5 +1,5 @@
 import { ARRAY } from '../../../graph/constants/occurrenceKinds';
-import type { State } from '../../types/state';
+import type { FormReading } from '../../types/formReading';
 import { matchesContainerKind } from './matchesContainerKind';
 
 /**
@@ -10,7 +10,7 @@ import { matchesContainerKind } from './matchesContainerKind';
  * @returns True for an item without a readable source.
  */
 export function lacksOwnReading(
-  state: Pick<State, 'parent' | 'kind' | 'slot' | 'stored'>,
+  state: Pick<FormReading, 'parent' | 'kind' | 'slot' | 'stored'>,
   id: number,
 ): boolean {
   return (

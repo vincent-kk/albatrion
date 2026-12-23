@@ -6,7 +6,7 @@ import {
   OBJECT,
   VIRTUAL,
 } from '../../../graph/constants/occurrenceKinds';
-import type { State } from '../../types/state';
+import type { FormReading } from '../../types/formReading';
 import { resolveLiveItem } from '../selections/resolveLiveItem';
 import { isDeepSame } from '../values/isDeepSame';
 import { hasNullContainerSource } from './hasNullContainerSource';
@@ -22,7 +22,7 @@ import { isExtraKey } from './isExtraKey';
  * @param value - The value to compare, already copied on entry; a key given as `undefined` counts as a difference.
  * @returns True when a write of `value` would change nothing the field holds.
  */
-export function isOwnValue(state: State, id: number, value: unknown): boolean {
+export function isOwnValue(state: FormReading, id: number, value: unknown): boolean {
   const kind = state.kind[id];
   if (kind !== OBJECT && kind !== ARRAY)
     return isDeepSame(value, state.solved[id]);
@@ -34,7 +34,7 @@ export function isOwnValue(state: State, id: number, value: unknown): boolean {
 }
 
 /** Compare an array position by position; one without an item template holds its source as it is. */
-function isOwnList(state: State, id: number, value: unknown): boolean {
+function isOwnList(state: FormReading, id: number, value: unknown): boolean {
   const stored = state.stored[state.slot[id]];
   const source = Array.isArray(stored) ? stored : undefined;
   if (state.template[id].template[state.local[id]] === null)
@@ -56,7 +56,7 @@ function isOwnList(state: State, id: number, value: unknown): boolean {
 }
 
 /** Compare an object by its live children and its undeclared keys; an opaque object is its own value. */
-function isOwnRecord(state: State, id: number, value: unknown): boolean {
+function isOwnRecord(state: FormReading, id: number, value: unknown): boolean {
   const source = state.stored[state.slot[id]];
   const record = isPlainObject(source) ? source : undefined;
   if (

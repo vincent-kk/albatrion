@@ -1,5 +1,5 @@
 import { VIRTUAL } from '../../../graph/constants/occurrenceKinds';
-import type { State } from '../../types/state';
+import type { FormReading } from '../../types/formReading';
 import { readView } from './readView';
 
 /**
@@ -11,7 +11,7 @@ import { readView } from './readView';
  * @param read - The frozen projection's local reading, when the live Solve columns are not the source.
  * @returns The placed value; undefined for a virtual group, an absent value or an omitted one.
  */
-export function placeChild(state: State, child: number, read?: (child: number) => unknown): unknown {
+export function placeChild(state: FormReading, child: number, read?: (child: number) => unknown): unknown {
   if (state.kind[child] === VIRTUAL) return undefined;
   return readView(state, child, read ? read(child) : state.solved[child]);
 }

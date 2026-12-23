@@ -1,4 +1,4 @@
-import type { State } from '../../types/state';
+import type { FormReading } from '../../types/formReading';
 import type { GateCoordinate } from '../../../graph/types/selection';
 
 /**
@@ -8,6 +8,6 @@ import type { GateCoordinate } from '../../../graph/types/selection';
  * @param coordinate - The required decision and polarity.
  * @returns True for a known decision of the required polarity.
  */
-export function matchesGate(state: Pick<State, 'solved'>, instance: readonly number[], coordinate: GateCoordinate): boolean {
+export function matchesGate(state: Pick<FormReading, 'solved'>, instance: readonly number[], coordinate: GateCoordinate): boolean {
   return state.solved[instance[coordinate.occurrence]] === !coordinate.negated;
 }

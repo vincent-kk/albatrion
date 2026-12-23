@@ -1,5 +1,5 @@
 import { LEAF } from '../../../graph/constants/occurrenceKinds';
-import type { State } from '../../types/state';
+import type { FormReading } from '../../types/formReading';
 import { isNullVacancy } from './isNullVacancy';
 import { matchesContainerKind } from './matchesContainerKind';
 
@@ -10,7 +10,7 @@ import { matchesContainerKind } from './matchesContainerKind';
  * @param id - An occurrence id. An object needs a non-array object source (a plain one, or an opaque one it reads as
  *   itself), an array an array source and a leaf a source it can read as one of its accepted kinds.
  */
-export function isMisfit(state: State, id: number): boolean {
+export function isMisfit(state: FormReading, id: number): boolean {
   const storedValue = state.stored[state.slot[id]];
   if (!state.live[id] || storedValue === undefined) return false;
   const kind = state.kind[id];

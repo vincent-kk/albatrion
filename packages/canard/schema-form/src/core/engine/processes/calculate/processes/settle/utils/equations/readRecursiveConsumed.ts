@@ -1,4 +1,4 @@
-import type { State } from '../../../../structures/state/types/state';
+import type { FormReading } from '../../../../structures/state/types/formReading';
 import type { Graph } from '../../../../structures/graph/types/graph';
 import type { RecursiveRead } from '../../../../structures/graph/types/recursiveRead';
 import { readOccurrenceBinding } from '../../../../structures/state/utils/address/readOccurrenceBinding';
@@ -15,7 +15,7 @@ import { updateSubscriptions } from './readRecursiveConsumed/utils/updateSubscri
  * @param local - The equation's coordinate in that template.
  * @returns The consumed outputs in rule argument order.
  */
-export function readRecursiveConsumed(bindings: ReadonlyMap<number, RecursiveRead>, state: State, id: number, template: Graph, local: number): unknown[] {
+export function readRecursiveConsumed(bindings: ReadonlyMap<number, RecursiveRead>, state: FormReading, id: number, template: Graph, local: number): unknown[] {
   const reads = template.reads[local];
   const map = state.instanceMap[id];
   const before = readAnchors(reads, map, template.count);

@@ -1,6 +1,7 @@
 import { GUARD_CONDITION_KEY } from '@/schema-form/core/engine/processes/calculate/structures/contract/constants/conditions';
 
 import type { BoundGate } from '../../../../../structures/graph/types/selection';
+import type { FormReading } from '../../../../../structures/state/types/formReading';
 import type { State } from '../../../../../structures/state/types/state';
 import { matchesGate } from '../../../../../structures/state/utils/selections/matchesGate';
 import { isDeepSame } from '../../../../../structures/state/utils/values/isDeepSame';
@@ -15,11 +16,13 @@ import { readGuardFact } from './selection/readGuardFact';
  * @param state - The state; journals the facts and the decision and queues the conditions that depend on it.
  * @param id - The condition's occurrence.
  * @param gate - The compiled condition with its prerequisites.
+ * @param form - The form the condition reads.
  */
 export function decideBoundGate(
   state: State,
   id: number,
   gate: BoundGate,
+  form: FormReading,
 ): void {
   const instance = state.instanceMap[id];
   if (
@@ -35,9 +38,9 @@ export function decideBoundGate(
   const isGuard = GUARD_CONDITION_KEY in gate.input.condition;
   const facts = isGuard
     ? gate.reads.map((read, index) =>
-        readGuardFact(state, instance, read, index, gate),
+        readGuardFact(form, instance, read, index, gate),
       )
-    : graph.readConsumed![local](state, id, graph, local);
+    : graph.readConsumed![local](form, id, graph, local);
   const last = state.key[id];
   if (last && isDeepSame(facts, last, Object.is)) return;
   const result = isGuard

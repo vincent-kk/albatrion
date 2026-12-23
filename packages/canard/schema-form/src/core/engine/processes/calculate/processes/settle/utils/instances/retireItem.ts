@@ -1,9 +1,8 @@
 import {
   ARRAY,
-  LEAF,
-  OBJECT,
   SELECTION,
 } from '../../../../structures/graph/constants/occurrenceKinds';
+import { isField } from '../../../../structures/graph/utils/isField';
 import type { State } from '../../../../structures/state/types/state';
 import { journalCall } from '../journal/journalCall';
 import { journalWrite } from '../journal/journalWrite';
@@ -35,6 +34,7 @@ export function retireItem(state: State, item: number, property = false) {
     }
     if (state.kind[id] === ARRAY)
       for (const sub of state.items[id]!) retireItem(state, sub);
+    if (state.work.arrivals.size > 0) noteLayout(state, id);
     journalWrite(state, state.live, id, state.live[id]);
     journalWrite(state, state.solved, id, state.solved[id]);
     if (state.live[id] && isField(state.kind[id])) state.liveCount--;
@@ -56,7 +56,9 @@ export function retireItem(state: State, item: number, property = false) {
           }
   }
 }
-/** Tell an occurrence that counts toward the structure limit. */
-function isField(kind: number): boolean {
-  return kind === LEAF || kind === OBJECT || kind === ARRAY;
+/** Keep what an ending row showed: a row that takes its place is first read through it. */
+function noteLayout(state: State, id: number): void {
+  const kind = state.kind[id];
+  if (kind === SELECTION) state.work.retired.set(id, state.solved[id]);
+  else if (isField(kind)) state.work.retired.set(id, state.live[id]);
 }

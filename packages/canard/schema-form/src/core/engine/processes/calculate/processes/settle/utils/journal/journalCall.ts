@@ -7,7 +7,7 @@ import { UNDO } from '../../constants/journalKinds';
  * @param state - The state; one entry is appended to its journal columns and `undo` to `journalUndo`.
  * @param undo - Restores what the change about to be made alters; it journals nothing.
  */
-export function journalCall(state: State, undo: () => void): void {
+export function journalCall(state: Pick<State, 'journalKind' | 'journalColumn' | 'journalAt' | 'journalBefore' | 'journalUndo'>, undo: () => void): void {
   state.journalKind.push(UNDO);
   state.journalColumn.push(state.journalUndo);
   state.journalAt.push(state.journalUndo.length);

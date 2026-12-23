@@ -4,7 +4,7 @@ import { removeUndefined, setDataProperty } from '@winglet/common-utils/object';
 
 import { ARRAY, VIRTUAL } from '../../../graph/constants/occurrenceKinds';
 import { COPY_REMOVE_UNDEFINED_OPTIONS } from '../../constants/copyRemoveUndefinedOptions';
-import type { State } from '../../types/state';
+import type { FormReading } from '../../types/formReading';
 import { isExtraKey } from './isExtraKey';
 import { isMisfit } from './isMisfit';
 import { isStoredWhole } from './isStoredWhole';
@@ -21,7 +21,7 @@ import { isStoredWhole } from './isStoredWhole';
  * @returns A fresh copy, or undefined when nothing is stored there.
  */
 export function collectSource(
-  state: State,
+  state: FormReading,
   id: number,
   emptyItem?: unknown,
 ): unknown {
@@ -67,7 +67,7 @@ export function collectSource(
 }
 
 /** Whether an item position holds no source, or `null`, while its live item has no value and is no misfit. */
-function isEmptyItem(state: State, id: number): boolean {
+function isEmptyItem(state: FormReading, id: number): boolean {
   return (
     state.stored[state.slot[id]] == null &&
     state.kind[state.parent[id]] === ARRAY &&

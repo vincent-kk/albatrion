@@ -2,7 +2,7 @@ import { isArray, isPlainObject } from '@winglet/common-utils/filter';
 import { setDataProperty } from '@winglet/common-utils/object';
 
 import { ARRAY, OBJECT } from '../../../graph/constants/occurrenceKinds';
-import type { State } from '../../types/state';
+import type { FormReading } from '../../types/formReading';
 import { findLayoutTwin } from '../selections/findLayoutTwin';
 
 /**
@@ -12,7 +12,7 @@ import { findLayoutTwin } from '../selections/findLayoutTwin';
  * @param id - The retained occurrence at a surviving address.
  * @returns The kept value or undefined when no portion survives.
  */
-export function readKeptValue(state: State, id: number): unknown {
+export function readKeptValue(state: FormReading, id: number): unknown {
   const source = state.stored[state.slot[id]];
   if (state.template[id].selections?.has(state.local[id])) {
     const layout = findLayoutTwin(state, id, isArray(source) ? ARRAY : OBJECT);
