@@ -3,12 +3,8 @@ import { COMPACTION_INTERVAL, WAVE_LIMIT } from '../../constants/waveLimit';
 import { failSettlement } from '../../utils/errors/failSettlement';
 import { compactJournal } from '../../utils/journal/compactJournal';
 import { type Overtime, createOvertime } from './createOvertime';
-import { divideLoaded } from './entry/divideLoaded';
-import { dropHiddenCarried } from './entry/dropHiddenCarried';
-import { type FormCopy, copyForm } from './entry/firstReading/copyForm';
-import { grantEntries } from './entry/grantEntries';
-import { isHiddenRow } from './entry/isHiddenRow';
-import { readFirstForm } from './entry/readFirstForm';
+import { completeWave } from './entry/completeWave';
+import { followInput } from './entry/followInput';
 import { settleFlags } from './flags/settleFlags';
 import { installRequests } from './install/installRequests';
 import { observeRules } from './observe/observeRules';
@@ -55,28 +51,4 @@ export function settleWaves(state: State): void {
   state.work.restlessHandlers.clear();
   state.work.waves = 0;
   settleFlags(state);
-}
-/**
- * Let the layout follow the installed input. Its conditions read the form it found: the rows it added or moved where they
- * arrive, and what it wrote to addresses that are not live as it was written.
- */
-function followInput(state: State): void {
-  publishWave(state);
-  const first = readFirstForm(state);
-  evaluateStructure(state, first);
-  const form =
-    first ?? (state.work.parked.size > 0 ? copyForm(state) : undefined);
-  // The rows of a list that is hidden when the input arrives keep every declared name for its field.
-  divideLoaded(state, (id) => isHiddenRow(first?.view ?? state, id));
-  applyStructure(state);
-  dropHiddenCarried(state, first?.view ?? state);
-  completeWave(state, true, form);
-}
-/** Supply the fields that appeared, from the caller's values only in the first layout, and publish the result. */
-function completeWave(state: State, isInput: boolean, form?: FormCopy): void {
-  grantEntries(state, isInput, form);
-  // A value for an address that stays hidden is void as a source; a caller's one stays with its object.
-  state.work.parked.clear();
-  state.work.writtenExtents.clear();
-  publishWave(state);
 }
