@@ -35,7 +35,7 @@ export function compileGraph(input: GraphInput): CompiledGraph | string {
   if (features.hasGate && features.hasRecursiveReference) return REFUSAL_RECURSIVE_REFERENCE;
   if (features.hasGate) {
     const gated = compileRoot(input, true);
-    if (typeof gated === 'string') return gated.startsWith('position-') || gated === REFUSAL_OPTIONS_TERMINAL || gated === REFUSAL_CONTROLS_INJECT ? gated : ordinary;
+    if (typeof gated === 'string') return gated;
     return readPositionGateRefusal(gated.facts) ?? gated;
   }
 
