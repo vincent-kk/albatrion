@@ -62,6 +62,7 @@
     "bench": "vitest bench --config vitest.bench.config.ts --run",
     "bench:baseline": "vitest bench --config vitest.bench.config.ts --run --outputJson benchmarks/.results/baseline.json",
     "bench:compare": "vitest bench --config vitest.bench.config.ts --run --compare benchmarks/.results/baseline.json",
+    "bench:growth": "node --import tsx tools/benchmarks/call-counts/growth.mts",
     "bench:speed:focus": "node tools/benchmarks/speed/run.mjs focus",
     "bench:speed:standard": "node tools/benchmarks/speed/run.mjs standard",
     "bench:speed:full": "node tools/benchmarks/speed/run.mjs full",
