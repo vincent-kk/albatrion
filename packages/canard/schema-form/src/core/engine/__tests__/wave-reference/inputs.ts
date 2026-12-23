@@ -55,11 +55,6 @@ interface Origin {
   readonly sourceOf: (target: Address) => Address | undefined;
   readonly targetOf: (source: Address) => Address | undefined;
 }
-/** Every field stays at its address. */
-const IN_PLACE: Origin = {
-  sourceOf: (target) => target,
-  targetOf: (source) => source,
-};
 /** No field existed before a load. */
 const FROM_NOTHING: Origin = {
   sourceOf: () => undefined,
@@ -136,6 +131,11 @@ interface FieldRules {
   readonly rule: (path: Address) => Interpretation;
   readonly fallback: (path: Address) => Raw;
 }
+/** Give the rows of an array the edit supplies whole; undefined for an array that keeps its rows. */
+type ReplaceRows = (
+  path: Address,
+  items: readonly Raw[],
+) => readonly Raw[] | undefined;
 /** Carry the originals of surviving fields through an edit, deciding each field by its activity. */
 function assembleOriginals(
   before: Names,
@@ -144,6 +144,7 @@ function assembleOriginals(
   path: Address,
   old: Raw,
   proposed: Raw,
+  replaceRows: ReplaceRows = () => undefined,
 ): Raw {
   const decide = (step: string | number, stored: Raw, value: Raw): Raw => {
     const childPath = [...path, step];
@@ -155,7 +156,15 @@ function assembleOriginals(
       stored,
       value,
     );
-    return assembleOriginals(before, now, rules, childPath, stored, next);
+    return assembleOriginals(
+      before,
+      now,
+      rules,
+      childPath,
+      stored,
+      next,
+      replaceRows,
+    );
   };
   if (isObject(proposed)) {
     const raw = fieldsOf(old);
@@ -169,6 +178,8 @@ function assembleOriginals(
     );
   }
   if (!isArray(proposed)) return proposed;
+  const replaced = replaceRows(path, proposed);
+  if (replaced !== undefined) return replaced;
   return proposed.map((item, index) =>
     before.has(path, index) || now.has(path, index)
       ? decide(index, positionsOf(old)[index], item)
@@ -210,6 +221,40 @@ const commandAt = (command: ObjectCommand, path: Address): ObjectCommand =>
     return { ...current, input: isNamed ? fieldsOf(input) : NO_FIELDS };
   }, command);
 
+/** Tell whether an address lies in a row of an array that a value written at `base` supplies. */
+function isSuppliedRow(base: Address, value: Raw, path: Address): boolean {
+  if (!startsWith(path, base)) return false;
+  let current = value;
+  for (const step of path.slice(base.length)) {
+    if (isArray(current)) return true;
+    current = readKey(fieldsOf(current), String(step));
+  }
+  return false;
+}
+/**
+ * Read the rows of supplied arrays from the proposal, and every other parent-owned value as given. The model takes no
+ * array inside an object edit, so its rows follow the rule for replacing a whole array: each one starts over.
+ */
+function previewRows(
+  program: Program,
+  state: State,
+  proposed: Raw,
+  isReplaced: (path: Address) => boolean,
+  kept: Extras,
+): Extras {
+  const incoming = extrasOf(reservedNames(program, state.layout), proposed);
+  return remember({
+    keys: (owner) => (isReplaced(owner) ? incoming : kept).keys(owner),
+    slot: (owner, index) =>
+      (isReplaced([...owner, index]) ? incoming : kept).slot(owner, index),
+  });
+}
+/** Every field stays at its address except the rows of supplied arrays, which start over. */
+function restartRows(isReplaced: (path: Address) => boolean): Origin {
+  const follow = (path: Address) => (isReplaced(path) ? undefined : path);
+  return { sourceOf: follow, targetOf: follow };
+}
+
 /** Overwrite or merge an object at the root. */
 export function editObject(
   program: Program,
@@ -217,7 +262,12 @@ export function editObject(
   command: ObjectCommand,
 ): State | undefined {
   const before = liveNames(state.layout);
-  const preview = remember({
+  const proposed = mergeInput(
+    command.input,
+    command.isMerge ? state.root : undefined,
+  );
+  const isReplaced = (path: Address) => isSuppliedRow([], command.input, path);
+  const preview = previewRows(program, state, proposed, isReplaced, {
     keys: (path) => {
       const old = state.extras.keys(path);
       if (path.some((step) => typeof step === 'number')) return old;
@@ -227,37 +277,14 @@ export function editObject(
     },
     slot: state.extras.slot,
   });
-  const proposed = mergeInput(
-    command.input,
-    command.isMerge ? state.root : undefined,
+  return changeState(
+    program,
+    state,
+    preview,
+    proposed,
+    (layout) => supplyEdit(program, state, layout, preview, proposed, isReplaced),
+    restartRows(isReplaced),
   );
-  const supply = (layout: Layout): Parts => {
-    const now = liveNames(layout);
-    const root = assembleOriginals(
-      before,
-      now,
-      rulesOf(program, layout),
-      [],
-      state.root,
-      proposed,
-    );
-    const isOwned = (path: Address) =>
-      isInsideNames(before, path) || isInsideNames(now, path);
-    return {
-      root,
-      extras: {
-        keys: (path) => {
-          if (!isObject(readAt(root, path))) return NO_FIELDS;
-          return (isOwned(path) ? preview : state.extras).keys(path);
-        },
-        slot: (path, index) =>
-          index < positionsOf(readAt(root, path)).length
-            ? state.extras.slot(path, index)
-            : undefined,
-      },
-    };
-  };
-  return changeState(program, state, preview, proposed, supply, IN_PLACE);
 }
 /** The rules of one layout by address. */
 const rulesOf = (program: Program, layout: Layout): FieldRules => ({
@@ -265,30 +292,107 @@ const rulesOf = (program: Program, layout: Layout): FieldRules => ({
   fallback: (path) => effectiveDefault(program, layout, path),
 });
 
-/** Write a scalar, or clear, below an array item. The model covers it only while the layout stays. */
-export function editIndexed(
+/**
+ * Replace the value at one live field. Below an array item this extends the model, which covers such
+ * a write only while the layout stays: the row then follows the rules of an object at its place.
+ */
+export function editField(
   program: Program,
   state: State,
   path: Address,
   value: Raw,
 ): State | undefined {
-  const root = writeAt(state.root, path, value);
-  const next = changeState(
+  const before = liveNames(state.layout);
+  const supplied = mergeInput(value, undefined);
+  const suppliedAt = (owner: Address): Raw =>
+    startsWith(owner, path)
+      ? readAt(supplied, owner.slice(path.length))
+      : undefined;
+  const proposed = writeAt(state.root, path, supplied);
+  const isReplaced = (target: Address) =>
+    isSuppliedRow(path, supplied, target);
+  const preview = previewRows(program, state, proposed, isReplaced, {
+    keys: (owner) =>
+      startsWith(owner, path)
+        ? without(fieldsOf(suppliedAt(owner)), before.keys(owner))
+        : state.extras.keys(owner),
+    slot: (owner, index) =>
+      startsWith(owner, path) ? undefined : state.extras.slot(owner, index),
+  });
+  return changeState(
     program,
     state,
-    state.extras,
-    root,
-    () => ({ root, extras: state.extras }),
-    IN_PLACE,
+    preview,
+    proposed,
+    (layout) => supplyEdit(program, state, layout, preview, proposed, isReplaced),
+    restartRows(isReplaced),
   );
-  if (
-    next !== undefined &&
-    [...next.layout.keys()].join() !== [...state.layout.keys()].join()
-  )
-    throw new Error(
-      'indexed value changed the layout outside the leaf contract',
+}
+/** Decide every original after an edit in place, and leave each hidden owner its private values. */
+function supplyEdit(
+  program: Program,
+  state: State,
+  layout: Layout,
+  preview: Extras,
+  proposed: Raw,
+  isReplaced: (path: Address) => boolean,
+): Parts {
+  const before = liveNames(state.layout);
+  const now = liveNames(layout);
+  const after = reservedNames(program, layout);
+  const arrays: Address[] = [];
+  const assembled = assembleOriginals(
+    before,
+    now,
+    rulesOf(program, layout),
+    [],
+    state.root,
+    proposed,
+    (path, items) => {
+      // A field that refuses the proposal keeps another array, and with it that array's rows.
+      if (!isReplaced([...path, 0]) || items !== readAt(proposed, path))
+        return undefined;
+      arrays.push(path);
+      return items.map((item, index) =>
+        enterFields(program, layout, [...path, index], undefined, item),
+      );
+    },
+  );
+  const root = arrays.reduce<Raw>(
+    (tree, path) =>
+      modify(tree, path, (items) =>
+        positionsOf(items).map((item, index) =>
+          after.has(path, index)
+            ? stripExtras(after, [...path, index], item)
+            : undefined,
+        ),
+      ),
+    assembled,
+  );
+  const entering = extrasOf(after, assembled);
+  const isRow = (path: Address) =>
+    arrays.some(
+      (array) =>
+        startsWith(path, array) && typeof path[array.length] === 'number',
     );
-  return next;
+  const isOwned = (path: Address) =>
+    isInsideNames(before, path) || isInsideNames(now, path);
+  return {
+    root,
+    extras: {
+      keys: (path) => {
+        if (isRow(path)) return entering.keys(path);
+        if (!isObject(readAt(root, path))) return NO_FIELDS;
+        return (isOwned(path) ? preview : state.extras).keys(path);
+      },
+      slot: (path, index) => {
+        if (isRow([...path, index])) return entering.slot(path, index);
+        return index < positionsOf(readAt(root, path)).length
+          ? (isOwned(path) ? preview : state.extras).slot(path, index)
+          : undefined;
+      },
+    },
+  };
 }
 
 /** One array method, or a whole-array replacement. */

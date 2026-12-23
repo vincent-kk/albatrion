@@ -6,7 +6,7 @@ import { isLive } from './graph';
 import {
   type ArrayEdit,
   editArray,
-  editIndexed,
+  editField,
   editObject,
   loadState,
 } from './inputs';
@@ -79,6 +79,7 @@ function settle(
 
 /** A form that follows the model. */
 export interface WaveForm {
+  readonly program: Program;
   /** Present when the initial load failed; the form then has no state. */
   readonly loaded: Outcome;
   readonly submit: (input: FormInput) => Outcome;
@@ -112,6 +113,7 @@ export function createWaveForm(
     return current;
   };
   return {
+    program,
     loaded,
     submit: (input) => {
       const state = present();
@@ -125,14 +127,13 @@ export function createWaveForm(
             input: input.value,
           }),
         );
-      if (input.path.some((step) => typeof step === 'number'))
-        return accept(editIndexed(program, state, input.path, input.value));
-      const value = input.path.reduceRight<Raw>(
-        (child, step) => ({ [step]: child }),
-        input.value,
-      );
+      if (input.path.length > 0)
+        return accept(editField(program, state, input.path, input.value));
       return accept(
-        editObject(program, state, { isMerge: true, input: value as Fields }),
+        editObject(program, state, {
+          isMerge: false,
+          input: input.value as Fields,
+        }),
       );
     },
     read: (path, state = present()) => {
