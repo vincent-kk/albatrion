@@ -24,11 +24,11 @@ export interface SharedState {
   detachedRules?: Set<number>;
   /** Rule P1a: the position cells with a finite `rebindLevel`, the dirty list the flush empties. Kind: operation scratch. */
   readonly rebinds: number[];
-  /** The propagation work list carried between operations (MODEL 228): candidates reached without a verification; an entry is pending while it is attached and reached later than it was verified, and every settlement starts from it. Kind: rule state. */
+  /** The propagation work list carried between operations: candidates reached without a verification; an entry is pending while it is attached and reached later than it was verified, and every settlement starts from it. Kind: rule state. */
   readonly pending: number[];
-  /** Exhausted declarations at detection, or null after an operation without a budget error. */
+  /** Exhausted declarations at detection, null until a budget ends the settlement. Kind: operation scratch. */
   error: readonly BudgetParticipant[] | null;
-  /** MODEL 345, 98: x0 is the state at the entry of operation `baselineOp`, the operation after the last one whose checkpoint was a solution (a failed first Solve keeps it). Kind: rule state. */
+  /** The operation whose entry state liveness and holders are compared with: the current one, or 0 for a form's first input, which is compared with a form that shows nothing. Kind: rule state. */
   baselineOp: number;
   /** Fields whose liveness flipped in this operation. Kind: operation scratch. */
   readonly flipped: number[];
@@ -51,7 +51,7 @@ export interface SharedState {
   /**
    * The journal: every change an operation makes to persistent state, one entry per index of the parallel columns
    * `journalKind`, `journalColumn`, `journalAt` and `journalBefore`, appended by `journalWrite` and `journalCall`,
-   * replayed backwards by `replayEntry` when a loop exhausts so that the operation changes nothing. This column holds
+   * replayed backwards by `rollback` when an input cannot settle, so that it changes nothing. This column holds
    * each entry's kind (constants/journalKinds); its length is the journal's length. Kind: operation scratch.
    */
   readonly journalKind: number[];
@@ -109,8 +109,6 @@ export interface SharedState {
   readonly bareCopies: WeakMap<object, unknown>;
   /** MODEL 84: kept subtrees set aside by an admission of another node type in this operation: the address, the entering occurrence, the node type that held the address at entry, and each set-aside slot with its source and holder as they were before the admission (the address's own first). Kind: operation scratch. */
   readonly asides: Aside[];
-  /** MODEL 345: the selected checkpoint is the diagnostic readings of a failed first Solve. Kind: operation scratch. */
-  diagnostic: boolean;
   /** MODEL 65: set when the last write's input held a container that is its own ancestor and was refused. Kind: operation scratch. */
   refusedInput: boolean;
   /** MODEL 86: the refusal code of the last array verb (ARRAY_METHOD_ON_NON_ARRAY), else null. Kind: operation scratch. */

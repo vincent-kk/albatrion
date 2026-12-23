@@ -6,8 +6,8 @@ import { readRef } from '../../utils/lifetimes/readRef';
 import { toOccurrenceRef } from '../../utils/lifetimes/toOccurrenceRef';
 
 /**
- * Deliver callback warnings and surviving declaration failures in the operation's order (MODEL 228, 432).
- * @param engineState - The engine after accepting the chosen checkpoint.
+ * Deliver callback warnings and surviving declaration failures in the operation's order.
+ * @param engineState - The engine after the settlement, committed or about to be discarded.
  * @returns The injection reports that precede a budget error.
  */
 export function collectInjectionReports(engineState: EngineState): Report[] {

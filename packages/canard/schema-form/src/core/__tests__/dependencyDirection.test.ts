@@ -182,7 +182,7 @@ describe('NODE-016 and NODE-045 dependency direction', () => {
     for (const nested of [
       'engine/structures/record/types/runtime.ts',
       'surface/utils/guards.ts',
-      'engine/processes/calculate/processes/settle/commit/utils/selectCheckpoint.ts',
+      'engine/processes/calculate/processes/settle/commit/utils/applyCommitRules.ts',
       'engine/structures/record/behaviors/utils/options/getStaticChoices.ts',
     ])
       expect(files).toContain(join(CORE, ...nested.split('/')));

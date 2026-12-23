@@ -1,7 +1,6 @@
 import type { State } from '../../../../structures/state/types/state';
 import { buildOutput } from '../../../../structures/state/utils/readings/buildOutput';
 import { isSameOutput } from '../../../../structures/state/utils/values/isSameOutput';
-import { buildDiagnosticContainer } from './buildDiagnosticContainer';
 import { copyTwin } from './copyTwin';
 import { refreshTwin } from './refreshTwin';
 
@@ -23,9 +22,7 @@ export function rebuildOutputs(state: State, notify: number[]) {
     if (bucket === undefined) continue;
     for (let bucketIndex = 0; bucketIndex < bucket.length; bucketIndex++) {
       const id = bucket[bucketIndex];
-      if (state.live[id] && state.diagnostic && state.graph.hasRecursiveLayout) {
-        state.solved[id] = buildDiagnosticContainer(state, id);
-      } else if (state.live[id]) {
+      if (state.live[id]) {
         const twin = refreshTwin(state, id, state.childOccurrences[id]);
         if (typeof twin === 'boolean') {
           if (twin) state.solved[id] = copyTwin(state.twin[id]!);

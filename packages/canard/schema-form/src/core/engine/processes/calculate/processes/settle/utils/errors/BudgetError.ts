@@ -1,6 +1,6 @@
 /**
- * Unwind reactions after the refusal has recorded its participants (MODEL 345).
- * The settlement retains the report and selects the diagnostic checkpoint.
+ * End an input whose settlement spent a budget. The exhausted declarations are recorded in the state before the throw;
+ * `operate` catches this error, reports them and discards the input.
  */
 export class BudgetError extends Error {
   constructor() {

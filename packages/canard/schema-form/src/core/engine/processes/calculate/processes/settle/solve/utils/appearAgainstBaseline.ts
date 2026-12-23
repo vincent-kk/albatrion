@@ -4,9 +4,8 @@ import { enqueue } from '../../utils/queue/enqueue';
 import { journalWrite } from '../../utils/journal/journalWrite';
 
 /**
- * Marks the fields that appear in this operation against the baseline x0 (MODEL 345, 84). Flips carried from an
- * operation whose checkpoint was diagnostic are judged against x0: a field live now and not live in x0 appears in
- * this operation unless it already did.
+ * Marks the fields that appear in a form's first operation: allocation already made them live, and nothing was live
+ * before it, so each of them appears in this operation unless it already did.
  * Journals `appearedAt`, adds default candidates to `appeared`, and for a derived field forces its next evaluation
  * (`forcedAt`) and queues it.
  * @param state - The mounted state; its carried `flipped` list, `wasLive` and `baseFlipAt` are read.

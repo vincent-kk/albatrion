@@ -20,20 +20,22 @@ const conflictTree = () => {
   return root;
 };
 
-const budgetTree = () => {
-  const { root } = makeFieldNodeTree({
-    type: 'object',
-    properties: {
-      a: {
-        type: 'number',
-        controls: {
-          derived: '../b + 1',
-          inject: (value: unknown) => ({ '../b': Number(value) + 1 }),
-        },
+const BUDGET_SCHEMA = {
+  type: 'object',
+  properties: {
+    a: {
+      type: 'number',
+      controls: {
+        derived: '../b + 1',
+        inject: (value: unknown) => ({ '../b': Number(value) + 1 }),
       },
-      b: { type: 'number' },
     },
-  });
+    b: { type: 'number' },
+  },
+};
+
+const budgetTree = () => {
+  const { root } = makeFieldNodeTree(BUDGET_SCHEMA);
   try {
     root.setValue({ a: 0, b: 0 });
   } catch {
@@ -72,18 +74,18 @@ describe('round9 PR-3 derive regression', () => {
     expect(diagnostics.exceededBudget).toBe('inject');
     expect(diagnostics.iterations).toBe(64);
   });
-  it('r9.mjs:178 SETTLE-011 commits the first solved values on budget failure', () => {
-    expect(budgetTree().outputValue).toEqual({ a: 1, b: 0 });
+  it('r9.mjs:178 SETTLE-011 discards the input on budget failure', () => {
+    expect(budgetTree().outputValue).toBeUndefined();
   });
-  it('r9.mjs:179 SETTLE-011 output value agrees with committed source', () => {
+  it('r9.mjs:179 SETTLE-011 keeps no stored value of the discarded input', () => {
     const root = budgetTree();
-    expect(root.outputValue).toEqual({
-      a: root.find('/a')?.source,
-      b: root.find('/b')?.source,
-    });
+    expect(root.source).toEqual(makeFieldNodeTree(BUDGET_SCHEMA).root.source);
   });
-  it('r9.mjs:180 SETTLE-011 retains no automatic feedback writes', () => {
+  it('r9.mjs:180 SETTLE-011 keeps neither the written nor an automatic value', () => {
     const root = budgetTree();
-    expect([root.find('/a')?.source, root.find('/b')?.source]).toEqual([1, 0]);
+    expect([root.find('/a')?.source, root.find('/b')?.source]).toEqual([
+      undefined,
+      undefined,
+    ]);
   });
 });

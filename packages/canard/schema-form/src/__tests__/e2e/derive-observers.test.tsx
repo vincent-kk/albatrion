@@ -102,7 +102,7 @@ describe('LANDING-146 / LANDING-166 — committed reads and observer deliveries'
     }
   });
 
-  it('LANDING-030 derive budget reports the committed fallback through onError', async () => {
+  it('LANDING-030 derive budget keeps the settled form and reports once through onError', async () => {
     const scenario = deriveScenarios.find(
       ({ name }) => name === 'derive.feedback-budget',
     )!;
@@ -113,13 +113,13 @@ describe('LANDING-146 / LANDING-166 — committed reads and observer deliveries'
     });
     try {
       await playScenario(scenario, form.container);
-      expect(form.getValue()).toEqual({ active: true, a: 1, b: 0 });
-      expect([form.value('/a'), form.value('/b')]).toEqual(['1', '0']);
+      expect(form.getValue()).toEqual(scenario.initialValue);
+      expect([form.value('/a'), form.value('/b')]).toEqual(['0', '0']);
       expect(
-        onError.mock.calls.some(
+        onError.mock.calls.filter(
           ([record]) => record.code === 'SCHEMA_FORM_ERROR.BUDGET_EXCEEDED',
         ),
-      ).toBe(true);
+      ).toHaveLength(1);
     } finally {
       form.unmount();
     }

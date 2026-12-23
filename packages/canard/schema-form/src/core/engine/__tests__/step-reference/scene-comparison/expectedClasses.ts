@@ -3,7 +3,7 @@ export const expectedClasses = `
 requirements/budgetErrors.ts | support-limits/field-flips-its-own-presence | sequential | error as expected
 requirements/budgetErrors.ts | support-limits/error-names-the-loop-participants | sequential | error as expected
 requirements/budgetErrors.ts | budget/loop-error-omits-dependent-reader | sequential | error as expected
-requirements/budgetErrors.ts | budget/growing-derived-loop-exhausts-solve-budget | sequential | error as expected
+requirements/budgetErrors.ts | budget/growing-derived-loop-exhausts-solve-budget | sequential | error differs
 requirements/budgetErrors.ts | budget/derived-loop-reports-iterations-and-participants | sequential | outside
 requirements/budgetErrors.ts | support-limits/conditions-that-negate-each-other | sequential | error as expected
 requirements/budgetErrors.ts | support-limits/even-ring-of-typing-gates | sequential | error as expected
@@ -90,10 +90,10 @@ requirements/stagedRules.ts | budget/deferred-rule-stops-recursive-defaults | se
 requirements/termination.ts | settlement/branch-injection-feedback-settles | sequential | same
 requirements/termination.ts | settlement/derived-cycle-with-recreated-handler-settles | sequential | same
 requirements/termination.ts | settlement/linked-derived-cycles-settle | sequential | same
-requirements/termination.ts | budget/self-appending-item-injection-exhausts-budget | sequential | error as expected
+requirements/termination.ts | budget/self-appending-item-injection-exhausts-budget | sequential | error differs
 requirements/termination.ts | budget/recursive-default-expansion-exhausts-budget | sequential | error as expected
-requirements/termination.ts | budget/injection-moving-trigger-exhausts-budget | sequential | error as expected
-requirements/termination.ts | budget/moving-default-trigger-exhausts-injection-budget | sequential | error as expected
+requirements/termination.ts | budget/injection-moving-trigger-exhausts-budget | sequential | error differs
+requirements/termination.ts | budget/moving-default-trigger-exhausts-injection-budget | sequential | error differs
 requirements/termination.ts | derived-order/settling-cycle-recalculates-edited-target | sequential | same
 requirements/termination.ts | settlement/child-selected-ancestor-default-must-terminate | sequential | same
 requirements/termination.ts | settlement/self-reading-default-in-derived-chain-must-terminate | sequential | differs

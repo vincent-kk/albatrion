@@ -32,7 +32,7 @@ it('delivers a direct load failure after publishing the committed readings', () 
   expect(reference.readings.get('/target')?.output).toBe('held');
 });
 
-it('publishes the refused reaction phase with the direct caller checkpoint', () => {
+it('publishes the refused reaction phase and keeps the form of the last settled input', () => {
   const schema = {
     type: 'number',
     controls: { inject: (value: unknown) => ({ '': Number(value) + 1 }) },
@@ -49,7 +49,7 @@ it('publishes the refused reaction phase with the direct caller checkpoint', () 
       FieldNodeWriteKind.CallerReplace,
     ),
   ).toThrow(expect.objectContaining({ code: FormErrorCode.BudgetExceeded }));
-  expect(root.__outputValue__).toEqual(reference.readings.get('')?.output);
+  expect(root.__outputValue__).toBeUndefined();
   expect(root.runtime.diagnostics).toMatchObject({
     status: 'degraded',
     cause: 'budget',

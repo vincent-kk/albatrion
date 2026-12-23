@@ -19,7 +19,7 @@ import { resolveAsides } from './utils/resolveAsides';
  * @param loadScope - The root of an initialized subtree, or -1 for an ordinary operation.
  */
 export function commit(state: State, loadScope = -1) {
-  if (!state.graph.contractGates && !state.firstSolveCheckpoint) freeRetired(state);
+  if (!state.graph.contractGates) freeRetired(state);
   if (state.asides.length) resolveAsides(state);
   applyCommitRules(state, loadScope);
   if (state.graph.contractGates) freeRetired(state);

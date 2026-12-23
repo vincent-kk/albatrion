@@ -4,6 +4,7 @@ import { COPY_REMOVE_UNDEFINED_OPTIONS } from '../../../../structures/state/cons
 import { installInitialContents } from './installInitial/installInitialContents';
 import { LEAF } from '../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../structures/state/types/state';
+import { journalWrite } from '../journal/journalWrite';
 import { recordLoadInitial } from '../selections/recordLoadInitial';
 import { prepareInitialRoute } from './prepareInitialRoute';
 import { deferCalculatedPortion } from './deferCalculatedPortion';
@@ -34,15 +35,18 @@ export function installInitial(
   const local = state.local[id];
   const kind = current !== LEAF && template.sourceRoutes?.get(local)?.isMixed ? prepareInitialRoute(state, id, value) : current;
   if (template.selections?.has(local)) installInitialTwinRoots(state, id, value, withOriginal, installInitial);
-  state.markSource(state, state.slot[id]);
-  if (state.loadInitial) recordLoadInitial(state, state.slot[id], value);
-  if (state.loading && template.selections && value !== undefined) state.supplied.add(state.slot[id]);
-  state.stored[state.slot[id]] = value;
+  const at = state.slot[id];
+  // The first touch in the operation keeps the source a rollback restores; a slot the operation created has none.
+  if (state.sourceAt[at] !== state.operation) journalWrite(state, state.stored, at, state.stored[at]);
+  state.markSource(state, at);
+  if (state.loadInitial) recordLoadInitial(state, at, value);
+  if (state.loading && template.selections && value !== undefined) state.supplied.add(at);
+  state.stored[at] = value;
   if (state.injections && state.loading) rememberLoadedContainer(state, id, value);
   if (kind === LEAF) {
-    state.stored[state.slot[id]] = removeUndefined(value, COPY_REMOVE_UNDEFINED_OPTIONS);
+    state.stored[at] = removeUndefined(value, COPY_REMOVE_UNDEFINED_OPTIONS);
     if (state.loading && !state.injections?.writeAncestry && state.readAccepted[id](state, id, value) !== undefined)
-      state.protectedSlots.add(state.slot[id]);
+      state.protectedSlots.add(at);
     return;
   }
   installInitialContents(state, id, value, kind, withOriginal, installInitial);

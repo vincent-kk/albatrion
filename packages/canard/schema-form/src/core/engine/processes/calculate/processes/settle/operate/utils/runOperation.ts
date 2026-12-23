@@ -8,7 +8,7 @@ import {
   OPERATION_KIND_RESET,
 } from '@/schema-form/core/engine/processes/calculate/structures/contract/constants/operation';
 
-import type { OperationInput } from '../../../../structures/contract/types/calculator';
+import type { AppliedInput } from '../../../../structures/state/types/appliedInput';
 import type {
   SettledOutcome,
   Touch,
@@ -47,20 +47,21 @@ const NO_VERB: VerbEffect = {
   verbResult: undefined,
 };
 /**
- * Run one input as one operation of the computing part (MODEL 86, 337, 387, 411) and report what it did: the
+ * Run one input as one operation of the computing part and report what it did: the
  * mount, also a load after first inputs that left no trace, creates the form; another first input runs on the state
  * before the first operation (`allocateState`), closed by `settleFirst` when it installed something, and every live
- * field arrives, else it leaves no trace; a later load loads the whole form; a write or an update writes its
+ * field arrives, else it leaves no trace; a later load loads the whole form; a write writes its
  * target whole or by merge; a context change, a subtree reset; an array verb edits its items. Lifetimes that began are
  * admitted and listed as candidates in layout order with the fields the commit changed; ended ones with their originals.
  * @param engineState - The engine state; creates or changes its `state`, records the context and admits lifetimes.
  * @param input - The operation.
  * @param target - The live field occurrence the input addresses, or -1 for a form-wide input.
  * @returns What the operation did; every member present (an absent optional one is undefined), one literal shape.
+ * @throws BudgetError when the input cannot settle; the state then holds part of it and must be discarded.
  */
 export function runOperation(
   engineState: EngineState,
-  input: OperationInput,
+  input: AppliedInput,
   target: number,
 ): OperationScope {
   engineState.compiled.failures.causes = undefined;

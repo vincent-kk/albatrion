@@ -1,6 +1,6 @@
 import type { FormScenario } from '../types';
 
-/** Exhausted injection feedback preserves the first solved caller state. */
+/** Exhausted injection feedback discards the whole write and keeps the previous form. */
 export const budgetScenario = {
   name: 'derive.feedback-budget',
   schema: { type: 'object', properties: {
@@ -13,6 +13,6 @@ export const budgetScenario = {
   } },
   initialValue: { active: false, a: 0, b: 0 },
   steps: [{ action: 'setValue', path: '/active', value: true,
-    expect: { outputValue: { active: true, a: 1, b: 0 },
+    expect: { outputValue: { active: false, a: 0, b: 0 },
       diagnostics: { status: 'degraded', exceededBudget: 'inject' } } }],
 } satisfies FormScenario;

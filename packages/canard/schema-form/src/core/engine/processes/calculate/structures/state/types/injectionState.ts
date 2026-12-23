@@ -60,7 +60,7 @@ export interface InjectionState {
   readonly loadedContainers: Map<number, Record<string, unknown> | unknown[]>;
   /** Attached fields in the load scope, whose observation starts empty. */
   readonly loadScope: Set<number>;
-  /** Effective handler writes in operation order, discarded on checkpoint rollback. */
+  /** Effective handler writes in operation order. */
   readonly applied: Pick<InjectionWrite, 'owner' | 'path'>[];
   /** Canonical pointers of handler touches at publication, absent until a handler write survives. */
   touchPaths: ReadonlySet<string> | undefined;
@@ -70,6 +70,6 @@ export interface InjectionState {
   warnings: Report[] | undefined;
   /** Authored callback guarded while it is running. */
   activeHandler?: { readonly rule: InjectionRule; refusedPath?: string };
-  /** Budget error saved across rollback to the first Solve. */
+  /** The budget error a reaction or a layout recorded when it ended the settlement. */
   budget?: Extract<Report, {kind: 'budget'}>;
 }

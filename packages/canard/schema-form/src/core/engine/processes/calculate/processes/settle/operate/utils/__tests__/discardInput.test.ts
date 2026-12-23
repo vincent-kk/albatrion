@@ -1,0 +1,538 @@
+import { isDeepStrictEqual } from 'node:util';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import type { OperationInput } from '../../../../../structures/contract/types/calculator';
+import type { SettledOutcome } from '../../../../../structures/contract/types/operationOutcome';
+import {
+  ARRAY,
+  OBJECT,
+} from '../../../../../structures/graph/constants/occurrenceKinds';
+import type { EngineState } from '../../../../../structures/state/types/engineState';
+import { readTypedPath } from '../../../../../structures/state/utils/address/readTypedPath';
+import { SUPPLIED_RECURSIVE_DEPTH } from '../../../constants/suppliedRecursiveDepth';
+import type * as solve from '../../../solve';
+import { BudgetError } from '../../../utils/errors/BudgetError';
+import type * as vacated from '../../../utils/instances/dropVacatedOriginals';
+import { operate } from '../operate';
+import { captureForm, listFormDifferences } from './fixtures/captureForm';
+import { compileForm, createEngineState } from './fixtures/createEngineState';
+
+/**
+ * Where the settlement is made to fail: before its nth Solve, or at its very end. A budget can end a settlement at any
+ * of these points, and only some of them can be reached with the forms the engine serves.
+ */
+const failure = vi.hoisted(() => ({
+  at: undefined as number | 'end' | undefined,
+  solves: 0,
+}));
+const spend = (state: { error: unknown }) => {
+  state.error = [];
+  throw new BudgetError();
+};
+vi.mock('../../../solve', async (load) => {
+  const actual = await load<typeof solve>();
+  return {
+    ...actual,
+    propagate: (state: Parameters<typeof solve.propagate>[0]) => {
+      if (failure.at === failure.solves++) spend(state);
+      actual.propagate(state);
+    },
+  };
+});
+vi.mock('../../../utils/instances/dropVacatedOriginals', async (load) => {
+  const actual = await load<typeof vacated>();
+  return {
+    dropVacatedOriginals: (
+      state: Parameters<typeof vacated.dropVacatedOriginals>[0],
+    ) => {
+      if (failure.at === 'end') spend(state);
+      actual.dropVacatedOriginals(state);
+    },
+  };
+});
+
+const NUMBER = { type: 'number' };
+const ROW = {
+  type: 'object',
+  properties: {
+    a: { type: 'number', default: 1 },
+    b: {
+      type: 'number',
+      controls: { derived: '(../a ?? 0) + (../../../t ?? 0)' },
+    },
+    sub: { type: 'array', items: NUMBER },
+  },
+};
+/** One form per mechanism that keeps something between inputs. */
+const FORMS: Record<string, Parameters<typeof compileForm>[0]> = {
+  'defaults, flags and context': {
+    type: 'object',
+    required: ['a'],
+    properties: {
+      a: { type: 'number', default: 1 },
+      b: { type: 'number', controls: { derived: '../a * (@.scale ?? 1)' } },
+      c: {
+        type: 'string',
+        controls: { visible: '(../a ?? 0) > 1', readOnly: '@.scale === 2' },
+      },
+      d: {
+        type: 'object',
+        properties: {
+          e: { type: 'boolean', default: true },
+          f: { type: 'string' },
+        },
+      },
+      broken: {
+        type: 'number',
+        controls: { derived: '../a === 2 ? missing.name : 1' },
+      },
+    },
+  },
+  'items read from outside': {
+    type: 'object',
+    properties: {
+      t: { type: 'number', default: 5 },
+      first: {
+        type: 'number',
+        controls: { derived: '(../rows/0/a ?? 0) + 1' },
+      },
+      deep: {
+        type: 'number',
+        controls: { derived: '(../rows/1/sub/0 ?? 0) + 1' },
+      },
+      rows: { type: 'array', items: ROW },
+    },
+  },
+  'a tuple': {
+    type: 'object',
+    properties: {
+      tags: {
+        type: 'array',
+        prefixItems: [{ type: 'string' }, { type: 'string', default: 'p' }],
+        items: { type: 'number', default: 0 },
+      },
+    },
+  },
+  'inject handlers': {
+    type: 'object',
+    properties: {
+      t: {
+        type: 'number',
+        default: 3,
+        controls: {
+          inject: (value: unknown) => ({ '../rows/1/a': value, '../u': 'x' }),
+        },
+      },
+      u: {
+        type: 'string',
+        controls: {
+          inject: () => {
+            throw new Error('handler');
+          },
+        },
+      },
+      rows: { type: 'array', items: ROW },
+    },
+  },
+  'gated fields': {
+    type: 'object',
+    properties: {
+      on: NUMBER,
+      g: { type: 'string', default: 'd', controls: { active: '../on === 2' } },
+      o: {
+        type: 'object',
+        controls: { active: '../on === 2' },
+        properties: {
+          p: { type: 'number', default: 1 },
+          q: { type: 'string' },
+        },
+      },
+      rows: {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: {
+            a: {
+              type: 'number',
+              default: 1,
+              controls: { active: '../k === 2' },
+            },
+            k: NUMBER,
+          },
+        },
+      },
+    },
+  },
+  'fields of changing type': {
+    type: 'object',
+    controls: { discriminator: 'kind' },
+    properties: {},
+    oneOf: [
+      {
+        type: 'object',
+        properties: {
+          kind: { type: 'number', const: 0 },
+          v: { type: 'string', default: 'x' },
+        },
+      },
+      {
+        type: 'object',
+        properties: {
+          kind: { type: 'number', const: 2 },
+          v: { type: 'number', default: 1 },
+        },
+      },
+    ],
+  },
+  'a calculated recursive reference': {
+    type: 'object',
+    properties: {
+      next: { $ref: '#', controls: { derived: 'undefined' } },
+      v: NUMBER,
+      below: { type: 'number', controls: { derived: '(../next/v ?? 0) + 1' } },
+    },
+  },
+  'a recursive reference with handlers': {
+    type: 'object',
+    $defs: {
+      node: {
+        type: 'object',
+        properties: {
+          v: {
+            type: 'number',
+            controls: {
+              inject: (value: unknown) =>
+                value === 2 ? { '../w': 2 } : undefined,
+            },
+          },
+          w: NUMBER,
+          kids: { type: 'array', items: { $ref: '#/$defs/node' } },
+          next: { $ref: '#/$defs/node' },
+        },
+      },
+    },
+    properties: { tree: { $ref: '#/$defs/node' } },
+  },
+};
+const LOADS: readonly unknown[] = [
+  undefined,
+  {
+    a: 2,
+    d: { f: 'x' },
+    t: 2,
+    on: 2,
+    kind: 4,
+    v: [1, 2],
+    rows: [
+      { a: 4, sub: [1] },
+      { k: 2, extra: 1 },
+    ],
+    tags: ['q', 'r', 1],
+    tree: { v: 2, kids: [{ v: 2 }, { next: { v: 1 } }] },
+  },
+  {
+    on: 0,
+    kind: 3,
+    b: 6,
+    v: { p: 1, extra: 2 },
+    next: { v: 1, next: { v: 2 } },
+    rows: [{ b: 8 }],
+    tags: ['q'],
+    tree: { next: { next: { v: 2 } } },
+  },
+];
+const VALUES: readonly unknown[] = [
+  undefined,
+  0,
+  2,
+  3,
+  4,
+  '',
+  'x',
+  { a: 2, k: 2 },
+  { a: 4, sub: [1, 2], extra: 1 },
+  { v: 2, kids: [{ v: 2 }] },
+  { v: 3, next: { v: 4 } },
+  { p: 3 },
+  [1],
+  [{ a: 7 }, { k: 2 }, { v: 2 }],
+];
+const CONTEXTS: readonly unknown[] = [{ scale: 1 }, { scale: 2 }, { scale: 3 }];
+
+function createRandom(seed: number): () => number {
+  let state = seed;
+  return () => (state = (state * 1103515245 + 12345) % 2147483648) / 2147483648;
+}
+const pick = <Item>(list: readonly Item[], random: () => number): Item =>
+  list[Math.floor(random() * list.length)]!;
+
+/** Draw one input on what the form shows now; targets are addresses, so another form takes the same input. */
+function drawInput(
+  { state }: EngineState,
+  random: () => number,
+): OperationInput {
+  const live = state!.kind.flatMap((kind, id) =>
+    state!.live[id] && kind <= ARRAY ? [id] : [],
+  );
+  const draw = random();
+  if (draw < 0.08)
+    return {
+      kind: 'load',
+      scope: 'formReset',
+      value: pick(LOADS, random),
+      context: random() < 0.5 ? pick(CONTEXTS, random) : undefined,
+    };
+  if (draw < 0.16) return { kind: 'context', value: pick(CONTEXTS, random) };
+  const id = pick(live, random);
+  const target = { segments: readTypedPath(state!, id) };
+  if (draw < 0.22) return { kind: 'reset', target };
+  const arrays = live.filter(
+    (each) =>
+      state!.kind[each] === ARRAY &&
+      state!.template[each].template[state!.local[each]] !== null,
+  );
+  if (draw < 0.55 && arrays.length) {
+    const array = pick(arrays, random);
+    const index = Math.floor(random() * (state!.members[array] + 1));
+    const value = pick(VALUES, random);
+    const kind = pick(
+      ['push', 'pop', 'insert', 'remove', 'update', 'clear'] as const,
+      random,
+    );
+    return {
+      kind: 'array',
+      target: { segments: readTypedPath(state!, array) },
+      verb: { kind, index, value },
+    };
+  }
+  const isMerge = state!.kind[id] === OBJECT && random() < 0.5;
+  return {
+    kind: 'write',
+    target,
+    mode: isMerge ? 'merge' : 'replace',
+    origin: 'call',
+    value: pick(VALUES, random),
+  };
+}
+
+const SERVICES = { context: { scale: 1 }, initialData: undefined };
+
+/** Mount a form. */
+function mount(
+  compiled: ReturnType<typeof compileForm>,
+  value: unknown,
+): EngineState {
+  const engineState = createEngineState(compiled);
+  operate(engineState, SERVICES, { kind: 'load', scope: 'mount', value });
+  return engineState;
+}
+const run = (engineState: EngineState, input: OperationInput) =>
+  operate(engineState, SERVICES, input);
+/** What an outsider reads after an operation. */
+const readForm = ({ readings, context, inactive }: EngineState) => ({
+  readings,
+  context,
+  inactive: inactive && [...inactive.owners],
+});
+
+beforeEach(() => {
+  failure.at = undefined;
+});
+
+describe('an input that cannot settle', () => {
+  it.each(Object.entries(FORMS))(
+    'leaves a form with %s as it was, and the next input starts from there',
+    (_, schema) => {
+      const compiled = compileForm(schema);
+      let discarded = 0;
+      for (const [seed, load] of LOADS.entries())
+        for (const at of [0, 1, 'end'] as const) {
+          const random = createRandom(
+            seed * 7 + Number(at === 'end' ? 2 : at) + 1,
+          );
+          const tested = mount(compiled, load);
+          const untouched = mount(compiled, load);
+          for (let step = 0; step < 40; step++) {
+            const refused = drawInput(tested, random);
+            const before = captureForm(tested);
+            failure.at = at;
+            failure.solves = 0;
+            const outcome = run(tested, refused);
+            failure.at = undefined;
+            if (
+              outcome.kind === 'settled' &&
+              outcome.reports.at(-1)?.kind === 'budget'
+            ) {
+              discarded++;
+              expect(outcome).toMatchObject({
+                kind: 'settled',
+                boundary: 'none',
+                departures: [],
+                arrivals: [],
+                reloads: [],
+                relocations: [],
+                readingChanges: [],
+                sourceChanges: [],
+                interactionResets: undefined,
+              });
+              expect(
+                outcome.reports.filter(({ kind }) => kind === 'budget'),
+              ).toHaveLength(1);
+              expect(
+                listFormDifferences(tested, before, isDeepStrictEqual),
+                'step ' + step + ' ' + JSON.stringify(refused),
+              ).toStrictEqual([]);
+            } else run(untouched, refused);
+            const next = drawInput(tested, random);
+            const results = [run(tested, next), run(untouched, next)];
+            expect(
+              isDeepStrictEqual(results[0], results[1]) &&
+                isDeepStrictEqual(readForm(tested), readForm(untouched)),
+              'step ' + step + ' ' + JSON.stringify(next),
+            ).toBe(true);
+          }
+        }
+      expect(discarded).toBeGreaterThan(100);
+    },
+    60_000,
+  );
+
+  it('leaves no form when the first load fails, and the next input is the first one', () => {
+    const compiled = compileForm(FORMS['inject handlers']!);
+    const tested = createEngineState(compiled);
+    failure.at = 'end';
+    failure.solves = 0;
+    const outcome = operate(tested, SERVICES, {
+      kind: 'load',
+      scope: 'mount',
+      value: LOADS[1],
+      context: { scale: 3 },
+    });
+    failure.at = undefined;
+    expect(outcome).toMatchObject({
+      kind: 'settled',
+      boundary: 'none',
+      arrivals: [],
+    });
+    // The handler that threw is reported before the budget error.
+    expect(
+      (outcome as SettledOutcome).reports.map(({ kind }) => kind),
+    ).toStrictEqual(['failure', 'budget']);
+    expect(tested).toStrictEqual({
+      ...createEngineState(compiled),
+      context: SERVICES.context,
+    });
+    expect(
+      isDeepStrictEqual(
+        run(tested, {
+          kind: 'write',
+          target: { segments: ['t'] },
+          mode: 'replace',
+          origin: 'call',
+          value: 8,
+        }),
+        run(createEngineState(compiled), {
+          kind: 'write',
+          target: { segments: ['t'] },
+          mode: 'replace',
+          origin: 'call',
+          value: 8,
+        }),
+      ),
+    ).toBe(true);
+    expect(tested.readings[0]?.output).toMatchObject({ t: 8 });
+  });
+
+  it('keeps the handler fields that no layer has looked at yet', () => {
+    // Data below the supplied depth ends the load before its handlers run, so its handler fields wait for the next input.
+    let tree: object = { v: 1 };
+    for (let depth = 0; depth < SUPPLIED_RECURSIVE_DEPTH; depth++)
+      tree = { next: tree, v: 1 };
+    const form = mount(
+      compileForm(FORMS['a recursive reference with handlers']!),
+      { tree },
+    );
+    const before = captureForm(form);
+    expect(form.state!.ruleTouched.length).toBeGreaterThan(0);
+    failure.at = 'end';
+    failure.solves = 0;
+    run(form, {
+      kind: 'write',
+      target: { segments: ['tree', 'w'] },
+      mode: 'replace',
+      origin: 'call',
+      value: 3,
+    });
+    failure.at = undefined;
+    expect(listFormDifferences(form, before, isDeepStrictEqual)).toStrictEqual(
+      [],
+    );
+  });
+
+  it('names the target of a discarded write and the value its input element showed', () => {
+    const form = mount(
+      compileForm(FORMS['items read from outside']!),
+      LOADS[1],
+    );
+    const update = vi.fn(() => ({ a: 9 }));
+    failure.at = 0;
+    failure.solves = 0;
+    const segments = ['rows', 0];
+    expect(
+      run(form, {
+        kind: 'update',
+        target: { segments },
+        mode: 'merge',
+        origin: 'input',
+        update,
+      }),
+    ).toMatchObject({
+      touches: [{ segments, isWhole: false, writer: 'caller' }],
+      emission: { value: { a: 9 } },
+    });
+    expect(update).toHaveBeenCalledOnce();
+  });
+
+  it('answers the kept length for an item that was not added', () => {
+    const form = mount(
+      compileForm(FORMS['items read from outside']!),
+      LOADS[1],
+    );
+    failure.at = 0;
+    failure.solves = 0;
+    const target = { segments: ['rows'] };
+    expect(
+      run(form, { kind: 'array', target, verb: { kind: 'push', value: {} } }),
+    ).toMatchObject({ touches: [], verbResult: { value: 2 } });
+  });
+
+  it('starts the next input from the form before a growing cycle', () => {
+    const form = mount(
+      compileForm({
+        type: 'object',
+        properties: {
+          x: { type: 'number', controls: { derived: '../y + 1' } },
+          y: { type: 'number', controls: { derived: '../x + 1' } },
+          memo: NUMBER,
+        },
+      }),
+      { x: 1, y: 1, memo: 0 },
+    );
+    const write = (value: unknown): OperationInput => ({
+      kind: 'write',
+      target: { segments: [] },
+      mode: 'merge',
+      origin: 'call',
+      value,
+    });
+    expect(run(form, write({ x: 5, memo: 9 }))).toMatchObject({
+      boundary: 'none',
+      reports: [
+        { kind: 'budget', participants: [{ path: '/x' }, { path: '/y' }] },
+      ],
+    });
+    expect(form.readings[0]?.output).toStrictEqual({ x: 1, y: 1, memo: 0 });
+    run(form, write({ memo: 7 }));
+    expect(form.readings[0]?.output).toStrictEqual({ x: 1, y: 1, memo: 7 });
+  });
+});

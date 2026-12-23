@@ -1,4 +1,3 @@
-import { UNDO } from '../../constants/journalKinds';
 import type { State } from '../../../../structures/state/types/state';
 import type { Graph } from '../../../../structures/graph/types/graph';
 import { markCreatedCells } from '../positions/markCreatedCells';
@@ -33,7 +32,7 @@ export function instantiate(
   const free = state.freeRanges.get(graph);
   const reused = free !== undefined && free.length > 0;
   const base = reused ? free!.pop()! : state.stored.length;
-  if (reused) journalCall(state, UNDO, () => free!.push(base));
+  if (reused) journalCall(state, () => free!.push(base));
   const templateCount = graph.count;
   const map = new Array<number>(templateCount + graph.externals.length);
   const prefix = heldRoot === undefined ? 0 : 1;

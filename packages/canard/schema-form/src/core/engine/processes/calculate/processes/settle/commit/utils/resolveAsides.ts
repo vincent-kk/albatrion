@@ -3,7 +3,7 @@ import { restoreAside } from '../../utils/presence/restoreAside';
 import { retireAsideItems } from './resolveAsides/retireAsideItems';
 
 /**
- * Decide every set-aside subtree once at the commit checkpoint (MODEL 84): it is discarded when an instance of a
+ * Decide every set-aside subtree once at the commit: it is discarded when an instance of a
  * node type other than the address's entry holder is live there at commit; otherwise its sources and holders return.
  * @param state - The mounted state at commit. Restores the surviving asides through `restoreAside` and empties
  * `state.asides`.

@@ -6,7 +6,7 @@ import { makeFieldNodeTree } from '../makeFieldNodeTree';
 
 // filid:contract factory-single-path
 describe('selfcheck-v5 derive regression', () => {
-  it('selfcheck-v5.mjs:274 ERROR-070 A4a keeps the caller source after injection exhausts its budget', () => {
+  it('selfcheck-v5.mjs:274 ERROR-070 A4a discards the write whose injection exhausts its budget', () => {
     const { root } = makeFieldNodeTree({
       type: 'object',
       properties: {
@@ -25,7 +25,7 @@ describe('selfcheck-v5 derive regression', () => {
       },
     });
     expect(() => root.setValue({ t: 0, u: 0 })).toThrow();
-    expect(root.outputValue).toEqual({ t: 0, u: 0 });
+    expect(root.outputValue).toBeUndefined();
     expect(root.diagnostics).toMatchObject({
       status: 'degraded',
       exceededBudget: 'inject',

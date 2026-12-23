@@ -9,10 +9,8 @@ import type { BlueprintSchema } from '../../../../../../../structures/blueprint'
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 
-import { blueprint } from '../../../../../../compile';
-import { buildGraphInput } from '../../../../prepare/utils/buildGraphInput';
 import { ARRAY, OBJECT } from '../../../../../structures/graph/constants/occurrenceKinds';
-import { compileGraph } from '../../../../prepare/utils/compileGraph';
+import { compileForm } from './fixtures/createEngineState';
 import { createState } from '../createState';
 import { clearItems } from '../inputs/clearItems';
 import { insertItem } from '../inputs/insertItem';
@@ -138,8 +136,7 @@ const OPERATIONS = 200;
 
 for (const [name, schema, data] of FORMS)
   test(`every live container's twin and solved output equal out(p) after each operation: ${name}`, () => {
-    const compiled = compileGraph(buildGraphInput(blueprint(schema)));
-    assert.ok(typeof compiled !== 'string', 'the schema is in the compiled scope');
+    const compiled = compileForm(schema);
     const tuple = form0Tuple(compiled.graph);
     let operations = 0;
     let twins = 0;
@@ -163,8 +160,7 @@ function form0Tuple(graph: { childByKey: readonly (Map<string, number[]> | null)
 }
 
 test('rebuilds the solved object when a whole write installs an opaque source', () => {
-  const compiled = compileGraph(buildGraphInput(blueprint(PLAIN_SCHEMA)));
-  assert.ok(typeof compiled !== 'string');
+  const compiled = compileForm(PLAIN_SCHEMA);
   const state = createState(compiled.graph, {}, { '@': {} });
   const h = findOccurrence(state, '/g/h');
   assert.ok(h !== null);
@@ -199,8 +195,7 @@ for (const { name, initial, edit, writeValue, expected, isChanged } of [
   },
 ]) {
   test(name, () => {
-    const compiled = compileGraph(buildGraphInput(blueprint(EDITED_SNAPSHOT_SCHEMA)));
-    assert.ok(typeof compiled !== 'string');
+    const compiled = compileForm(EDITED_SNAPSHOT_SCHEMA);
     const state = createState(compiled.graph, initial, { '@': {} });
     const child = findOccurrence(state, '/a');
     assert.ok(child !== null);

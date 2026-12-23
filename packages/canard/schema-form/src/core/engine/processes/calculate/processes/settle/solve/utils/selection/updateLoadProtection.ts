@@ -1,7 +1,5 @@
-import { UNDO } from '../../../constants/journalKinds';
 import type { State } from '../../../../../structures/state/types/state';
 import type { SelectedFacts } from '../../../../../structures/graph/types/selection';
-import { journalCall } from '../../../utils/journal/journalCall';
 import { journalWrite } from '../../../utils/journal/journalWrite';
 
 /**
@@ -15,19 +13,10 @@ import { journalWrite } from '../../../utils/journal/journalWrite';
 export function updateLoadProtection(state: State, slot: number, next: number, facts: SelectedFacts): void {
   if (!state.loading || !state.loadInitial?.has(slot)) return;
   const isHeld = next >= 0 && state.readAccepted[next](state, next, state.loadInitial.get(slot)) !== undefined;
-  const wasProtected = state.protectedSlots.has(slot);
-  if (wasProtected !== isHeld) {
-    setProtected(state, slot, isHeld);
-    journalCall(state, UNDO, () => setProtected(state, slot, wasProtected));
-  }
+  if (isHeld) state.protectedSlots.add(slot);
+  else state.protectedSlots.delete(slot);
   if (next >= 0) {
     journalWrite(state, state.initialHeld, next, state.initialHeld[next]);
     state.initialHeld[next] = isHeld && facts.derived !== undefined;
   }
-}
-
-/** Set or clear the slot's load protection. */
-function setProtected(state: State, slot: number, value: boolean): void {
-  if (value) state.protectedSlots.add(slot);
-  else state.protectedSlots.delete(slot);
 }

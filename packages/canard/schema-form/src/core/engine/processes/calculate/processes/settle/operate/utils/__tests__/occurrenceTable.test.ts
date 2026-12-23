@@ -5,10 +5,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 
-import { blueprint } from '../../../../../../compile';
-import { buildGraphInput } from '../../../../prepare/utils/buildGraphInput';
 import { ARRAY } from '../../../../../structures/graph/constants/occurrenceKinds';
-import { compileGraph } from '../../../../prepare/utils/compileGraph';
+import { compileForm } from './fixtures/createEngineState';
 import type { State } from '../../../../../structures/state/types/state';
 import { OCCURRENCE_COLUMNS, type OccurrenceTable } from '../../../../../structures/state/types/occurrenceTable';
 import { createState } from '../createState';
@@ -80,15 +78,13 @@ test('the column list names every column of the table, each once, and the form h
   assert.ok(isListComplete);
   assert.equal(new Set(OCCURRENCE_COLUMNS).size, OCCURRENCE_COLUMNS.length);
   assert.equal(COMPARED.length, OCCURRENCE_COLUMNS.length - 2);
-  const compiled = compileGraph(buildGraphInput(blueprint(ARRAY_SCHEMA)));
-  assert.ok(typeof compiled !== 'string');
+  const compiled = compileForm(ARRAY_SCHEMA);
   const state = createState(compiled.graph, undefined, { '@': {} });
   for (const column of OCCURRENCE_COLUMNS) assert.ok(Array.isArray(state[column]), `column ${column}`);
 });
 
 test('every occurrence column instantiate fills has the length of kind', () => {
-  const compiled = compileGraph(buildGraphInput(blueprint(ARRAY_SCHEMA)));
-  assert.ok(typeof compiled !== 'string', 'the schema is in the compiled scope');
+  const compiled = compileForm(ARRAY_SCHEMA);
   const state = createState(compiled.graph, { rows: [{ a: 1 }, { sub: [1] }], tags: ['x', 1] }, { '@': {} });
   const tags = state.instanceMap[0][compiled.graph.childByKey[0]?.get('tags')?.[0] ?? -1];
   assert.equal(state.kind[tags], ARRAY);

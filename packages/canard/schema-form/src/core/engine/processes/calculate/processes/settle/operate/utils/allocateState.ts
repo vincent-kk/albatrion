@@ -31,7 +31,6 @@ export function allocateState(
   const rank: number[] = [];
   const state: State = {
     graph, instrument, guard, markSource: graph.markSource!,
-    diagnosticOutputs: undefined, firstSolveCheckpoint: undefined, restoredArrays: undefined,
     recursiveInputRefusal: undefined, injections: undefined, inputReports: undefined, reportSources: undefined,
     template: [], local: [], instanceMap: [], rank, selectionAt: new Array(graph.count),
     placeChild: graph.placeChild!.slice(), readView: graph.readView!.slice(),
@@ -85,7 +84,7 @@ export function allocateState(
     freeRanges: new Map<Graph, number[]>(),
     retiredNow: [],
     bareCopies: new WeakMap(),
-    asides: [], diagnostic: false, refusedInput: false, verbRefusal: null,
+    asides: [], refusedInput: false, verbRefusal: null,
   };
   for (const [local, plan] of graph.selections ?? []) state.selectionAt[local] = plan;
   const map = instantiate(state, graph, null, -1, 0);

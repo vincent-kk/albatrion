@@ -14,7 +14,6 @@ import { formatPath } from '../../../../../../structures/state/utils/address/for
 import { readTypedPath } from '../../../../../../structures/state/utils/address/readTypedPath';
 import { assembleBudgetParticipants } from '../../../../utils/budget/assembleBudgetParticipants';
 import type { PendingLayout } from '../types/pendingLayout';
-import { queueRefusedLayouts } from './queueRefusedLayouts';
 
 /**
  * Detect the first exhausted extent before any chargeable materialization (MODEL 304).
@@ -32,6 +31,5 @@ export function refuseExhaustedExtent(state: State, pending: readonly PendingLay
   const participants = assembleBudgetParticipants([[path, authority]]);
   injectionState.budget = { kind: OPERATION_REPORT_BUDGET, phase: BUDGET_PHASE_SOLVE, cause: 'arrayExpansion', participants };
   state.error = participants;
-  queueRefusedLayouts(state);
   return true;
 }

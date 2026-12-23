@@ -5,11 +5,9 @@ import { copyLoadData } from '../../../../../structures/state/utils/values/copyL
 import { resetSubtree } from './resetSubtree';
 
 /**
- * Load new data into the whole form (MODEL 411 "A public form reset is a load of the data its caller supplies";
- * 407 "The original remains the supplied load data"; 411 a subtree reset at the root path loads the root slot's
- * original): the supplied data becomes the load data and the root scope loads it in one operation, as
- * `resetSubtree` does. A budget error selects its checkpoint (MODEL 345); the supplied data stays the load data
- * either way (MODEL 407).
+ * Load new data into the whole form: the supplied data becomes the load data, a copy of which every later reset reads,
+ * and the root scope loads it in one operation, as `resetSubtree` does. A discarded load gives the previous load data
+ * back (`discardInput`).
  * @param state - The mounted state; replaces `state.loadData`.
  * @param value - The load data as the caller supplied it, copied on entry here.
  * @param context - Context supplied by this load, if any.

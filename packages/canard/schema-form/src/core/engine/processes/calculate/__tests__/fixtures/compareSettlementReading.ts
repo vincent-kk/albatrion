@@ -10,14 +10,15 @@ import { compareOperationReports } from './compareOperationReports';
 import { listLiveReadings } from './listLiveReadings';
 
 /**
- * Compare a settled contract operation with the reference: the root output, the declaration and budget reports, the
- * diagnostic endpoint (boundary `firstSolved` or `callerOnly`), one live reading per address, the live address set, and
+ * Compare a settled contract operation with the reference: the root output, the declaration reports, one live reading
+ * per address, the live address set, and
  * per live field its kinds, output, value, misfit, type conflict and source; the cleared interaction flags
- * (`interactionClears`); and, outside a diagnostic endpoint, a live field at every committed live reference address.
+ * (`interactionClears`); and a live field at every committed live reference address. An operation that spent a budget
+ * is not comparable: the engine discards it, and the reference publishes a checkpoint.
  * The reference's array items are restated first (`restateVacantItems`), and the sources of its
  * vacant leaf items are left out (`omitVacantSources`). Not compared, because no contract member carries them: projection settings (`omitEmpty`, `omitTrailingEmpty`),
  * the source owner's node type, the one-source-per-owner store check, the committed effective
- * schema, default marks, derived keys and derived settings, the committed types and settings at a diagnostic endpoint,
+ * schema, default marks, derived keys and derived settings,
  * and the raw inactive storage rows (`readInactiveEntries` gives path and value, no owner and no extent).
  * @param engine - The engine after its operation.
  * @param actual - The settled outcome.
@@ -29,8 +30,7 @@ export function compareSettlementReading(engine: Calculator, actual: SettledOutc
   const restated = restateVacantItems(reference.readings);
   expect(engine.rootOutput).toStrictEqual(restated.get('')?.output);
   compareOperationReports(actual, reference, template);
-  const isDiagnostic = actual.boundary === 'firstSolved' || actual.boundary === 'callerOnly';
-  expect(isDiagnostic, 'diagnostic endpoint').toBe(reference.state.failedReadings !== undefined);
+  expect(reference.state.failedReadings, 'the reference settled the operation').toBeUndefined();
   const readings = listLiveReadings(engine);
   const paths = readings.map(({ path }) => path);
   expect(paths.filter((path, index) => paths.indexOf(path) !== index), 'addresses with more than one live reading').toStrictEqual([]);
@@ -54,7 +54,6 @@ export function compareSettlementReading(engine: Calculator, actual: SettledOutc
   expect(actual.interactionClears.map(({ ref }) => refPaths.get(ref)).sort(), 'cleared interaction flags').toStrictEqual(
     (reference.interactionResets ?? []).map((instance) => livePaths.get(instance)).sort(),
   );
-  if (isDiagnostic) return;
   for (const [path, reading] of reference.state.committed)
     if (reading.isLive && !fields.has(path)) throw Error('No committed engine binding at ' + path);
 }

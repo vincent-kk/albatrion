@@ -97,7 +97,7 @@ export function createCalculator(
         ? readLifetimeOriginal(engineState, engineState.state!, ref)
         : undefined,
     readStored: (ref: OccurrenceRef, emptyItem: unknown): unknown =>
-      engineState.readings[ref] && engineState.idOf[ref] >= 0
+      engineState.readings[ref]
         ? readStoredItem(engineState.state!, engineState.idOf[ref], emptyItem)
         : undefined,
     setInteraction(

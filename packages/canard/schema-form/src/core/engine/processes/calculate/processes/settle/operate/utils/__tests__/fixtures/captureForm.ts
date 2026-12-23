@@ -1,0 +1,250 @@
+import type { EngineState } from '../../../../../../structures/state/types/engineState';
+import { OCCURRENCE_COLUMNS } from '../../../../../../structures/state/types/occurrenceTable';
+import type { State } from '../../../../../../structures/state/types/state';
+
+type Column = (typeof OCCURRENCE_COLUMNS)[number];
+/** The occurrence whose entry is compared, and the form it belongs to. */
+type StampRule = (state: State, value: unknown, before: FormCapture) => boolean;
+
+/** The stamp names the undone operation, which is over: no later operation has its number. */
+const isEndedOperation: StampRule = (state, value, before) =>
+  Number(value) > before.counters.operation && Number(value) <= state.operation;
+/** The stamp names a revision of the undone operation. */
+const isEndedRevision: StampRule = (state, value, before) =>
+  Number(value) > before.counters.revision && Number(value) <= state.revision;
+
+/** Columns the journal leaves alone, with what an undone operation may leave in them. */
+const STAMPS: Partial<Record<Column, StampRule>> = {
+  listedAt: isEndedOperation,
+  flipOp: isEndedOperation,
+  baseFlipAt: (state, value, before) =>
+    isEndedOperation(state, value, before) && Number(value) < state.baselineOp,
+  inLAt: isEndedOperation,
+  firedOp: isEndedOperation,
+  itemsAt: isEndedOperation,
+  holderOp: (state, value, before) =>
+    isEndedOperation(state, value, before) && Number(value) < state.baselineOp,
+  queuedAt: isEndedRevision,
+  forcedAt: isEndedRevision,
+  loopRunAt: isEndedRevision,
+  touchedAt: (state, value) => Number(value) < state.layer,
+};
+/** Columns read only while the stamp beside them is current. */
+const GUARDED: Partial<Record<Column, Column>> = {
+  wasLive: 'baseFlipAt',
+  holderEntry: 'holderOp',
+  firedCount: 'firedOp',
+};
+/** Columns that hold compiled objects and functions, compared by identity. */
+const COMPILED: readonly Column[] = [
+  'template',
+  'selectionAt',
+  'placeChild',
+  'readView',
+  'installValue',
+  'readAccepted',
+  'formulaAt',
+];
+/** Form-level members an operation empties or sets before it reads them. */
+const SCRATCH: readonly (keyof State)[] = [
+  'changed',
+  'supplied',
+  'readingCandidates',
+  'journalKind',
+  'journalColumn',
+  'journalAt',
+  'journalBefore',
+  'journalUndo',
+  'error',
+  'reportSources',
+  'recursiveInputRefusal',
+  'inputReports',
+  'gateFailures',
+  'selectedFailures',
+  'installMark',
+  'refusedInput',
+  'verbRefusal',
+  'selectionTopoAt',
+  'sourceTouched',
+  'sourceBefore',
+  'bareCopies',
+  'injections',
+];
+/** Counters that never go back, with the least an undone operation leaves. */
+const COUNTERS = ['operation', 'revision', 'layer', 'baselineOp'] as const;
+
+/** Copy containers and collections; keep every other value, compiled entries included, by identity. */
+function copy(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(copy);
+  if (value instanceof Set) return value.size ? new Set(value) : undefined;
+  if (value instanceof Map)
+    return new Map([...value].map(([key, entry]) => [key, copy(entry)]));
+  if (typeof value !== 'object' || value === null) return value;
+  if (
+    Object.getPrototypeOf(value) !== Object.prototype ||
+    'count' in value ||
+    'heap' in value
+  )
+    return value;
+  return Object.fromEntries(
+    Object.entries(value).map(([key, entry]) => [key, copy(entry)]),
+  );
+}
+
+const keep = (value: unknown): unknown => value;
+
+/** Copy a list or a collection of values that are never changed in place. */
+const copyList = (value: unknown): unknown =>
+  Array.isArray(value)
+    ? value.slice()
+    : value instanceof Map
+      ? new Map(value)
+      : value instanceof Set
+        ? new Set(value)
+        : value;
+
+/** Occurrences of retired ranges: a later instance resets every column, and the generation only has to keep growing. */
+function listFree({ freeRanges }: State): Set<number> {
+  return new Set(
+    [...freeRanges].flatMap(([{ count }, bases]) =>
+      bases.flatMap((base) =>
+        Array.from({ length: count }, (_, index) => base + index),
+      ),
+    ),
+  );
+}
+
+/** What a form held, copied so that a later write cannot change it. */
+export interface FormCapture {
+  readonly columns: ReadonlyMap<Column, readonly unknown[]>;
+  /** The stored, solved and published values by identity: an undone input gives the same objects back. */
+  readonly identities: ReadonlyMap<Column, readonly unknown[]>;
+  readonly members: ReadonlyMap<string, unknown>;
+  readonly counters: Readonly<Record<(typeof COUNTERS)[number], number>>;
+  readonly engine: ReadonlyMap<string, unknown>;
+  readonly free: ReadonlySet<number>;
+}
+
+/**
+ * Copy everything a form keeps between inputs.
+ * @param engineState - A mounted form between two operations.
+ * @returns The copy `listFormDifferences` compares with.
+ */
+export function captureForm(engineState: EngineState): FormCapture {
+  const state = engineState.state!;
+  const others = (Object.keys(state) as (keyof State)[]).filter(
+    (name) =>
+      !(OCCURRENCE_COLUMNS as readonly string[]).includes(name) &&
+      !SCRATCH.includes(name) &&
+      !(COUNTERS as readonly string[]).includes(name),
+  );
+  return {
+    columns: new Map(
+      OCCURRENCE_COLUMNS.map((name) => [
+        name,
+        (state[name] as unknown[]).map(COMPILED.includes(name) ? keep : copy),
+      ]),
+    ),
+    identities: new Map(
+      (['stored', 'solved', 'published'] as const).map((name) => [
+        name,
+        state[name].slice(),
+      ]),
+    ),
+    members: new Map(
+      others.map((name) => [
+        name,
+        name === 'heap' ? state.heap.toArray() : copy(state[name]),
+      ]),
+    ),
+    counters: {
+      operation: state.operation,
+      revision: state.revision,
+      layer: state.layer,
+      baselineOp: state.baselineOp,
+    },
+    engine: new Map(
+      Object.entries(engineState)
+        .filter(
+          ([name]) =>
+            !['compiled', 'state', 'guard', 'childLayouts'].includes(name),
+        )
+        .map(([name, value]) => [
+          name,
+          name === 'inactive' ? copy(value) : copyList(value),
+        ]),
+    ),
+    free: listFree(state),
+  };
+}
+
+/**
+ * List what an undone input left different from the copy taken before it.
+ * @param engineState - The form after the input was discarded.
+ * @param before - The copy taken before the input.
+ * @param isSame - Deep equality.
+ * @returns One line per differing entry; none when the whole form is what it was.
+ */
+export function listFormDifferences(
+  engineState: EngineState,
+  before: FormCapture,
+  isSame: (left: unknown, right: unknown) => boolean,
+): string[] {
+  const state = engineState.state!;
+  const differences: string[] = [];
+  for (const [name, entries] of before.columns) {
+    const column = state[name] as unknown[];
+    if (column.length !== entries.length && name !== 'holderEntry')
+      differences.push(
+        name + '.length ' + column.length + ' was ' + entries.length,
+      );
+    const guard = GUARDED[name];
+    entries.forEach((entry, id) => {
+      if (before.free.has(id))
+        return void (
+          name === 'gen' &&
+          Number(column[id]) < Number(entry) &&
+          differences.push('gen[' + id + ']')
+        );
+      if (
+        COMPILED.includes(name)
+          ? column[id] === entry
+          : isSame(copy(column[id]), entry)
+      )
+        return;
+      if (STAMPS[name]?.(state, column[id], before)) return;
+      if (guard && STAMPS[guard]!(state, state[guard][id], before)) return;
+      // Undeclared keys never listed before, or listed from an older source without any, may have been listed since.
+      const listed = before.columns.get('extrasSrc')![id] as
+        | readonly unknown[]
+        | undefined;
+      if (
+        name === 'extrasSrc'
+          ? !listed || !isSame(listed[0], copy(state.stored[id]))
+          : name === 'extrasList' && !listed
+      )
+        return;
+      differences.push(name + '[' + id + ']');
+    });
+  }
+  for (const [name, entries] of before.identities)
+    entries.forEach((entry, id) => {
+      if (!before.free.has(id) && !Object.is(state[name][id], entry))
+        differences.push(name + '[' + id + '] is another object');
+    });
+  for (const [name, member] of before.members) {
+    const now =
+      name === 'heap' ? state.heap.toArray() : copy(state[name as keyof State]);
+    if (!isSame(now, member)) differences.push('state.' + name);
+  }
+  if (state.baselineOp !== state.operation + 1)
+    differences.push('state.baselineOp');
+  if (state.injections || state.journalKind.length || state.journalUndo.length)
+    differences.push('state.injections or journal');
+  for (const [name, member] of before.engine) {
+    const now = engineState[name as keyof EngineState];
+    if (!isSame(name === 'inactive' ? copy(now) : copyList(now), member))
+      differences.push('engineState.' + name);
+  }
+  return differences;
+}

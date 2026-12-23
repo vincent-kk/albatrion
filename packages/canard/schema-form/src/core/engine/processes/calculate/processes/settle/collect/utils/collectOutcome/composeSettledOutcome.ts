@@ -43,7 +43,7 @@ export function composeSettledOutcome(
     && !sourceChanges.length && !inactiveChanges.length && !scope.commits && !scope.interactionResets;
   return {
     kind: OUTCOME_KIND_SETTLED, boundary: isNone ? OUTCOME_BOUNDARY_NONE : 'final', interactionResets: scope.interactionResets,
-    departures: scope.departures, suspensions: EMPTY_LIST, arrivals: scope.entering === ENTERING_KIND_ARRIVAL ? entering : arrivals, resumptions: EMPTY_LIST,
+    departures: scope.departures, arrivals: scope.entering === ENTERING_KIND_ARRIVAL ? entering : arrivals,
     reloads: scope.entering === ENTERING_KIND_RELOAD ? entering : EMPTY_LIST, relocations: scope.relocations, readingChanges, inactiveChanges, sourceChanges,
     interactionClears: EMPTY_LIST, misfitNotices, touches: isNone ? scope.touches.filter(({ writer }) => writer === WRITER_KIND_CALLER) : scope.touches, reports, emission: scope.emission,
     verbResult: scope.verbResult,

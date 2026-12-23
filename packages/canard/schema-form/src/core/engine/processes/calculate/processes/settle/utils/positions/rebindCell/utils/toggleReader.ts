@@ -1,4 +1,3 @@
-import { UNDO } from '../../../../constants/journalKinds';
 import type { State } from '../../../../../../structures/state/types/state';
 import { journalCall } from '../../../journal/journalCall';
 
@@ -16,5 +15,5 @@ export function toggleReader(state: State, occurrence: number, cell: number, isO
   const set = (state.extReaders[occurrence] ??= new Set());
   if (isOn) set.add(cell);
   else set.delete(cell);
-  journalCall(state, UNDO, () => (isOn ? set.delete(cell) : set.add(cell), (state.extReaders[occurrence] = had)));
+  journalCall(state, () => (isOn ? set.delete(cell) : set.add(cell), (state.extReaders[occurrence] = had)));
 }

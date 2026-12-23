@@ -1,4 +1,3 @@
-import { ASIDE } from '../../constants/journalKinds';
 import type { Aside } from '../../../../structures/state/types/aside';
 import type { State } from '../../../../structures/state/types/state';
 import { dropAside } from './dropAside';
@@ -36,5 +35,5 @@ export function admitInstance(state: State, id: number) {
     if (mu[other] !== id) setAside(state, mu[other], false, aside);
   setAside(state, id, true, aside);
   state.asides.push(aside);
-  journalCall(state, ASIDE, () => dropAside(state, aside));
+  journalCall(state, () => dropAside(state, aside));
 }

@@ -2,6 +2,7 @@ import { LEAF } from '../../../../../../structures/graph/constants/occurrenceKin
 import { markChanged } from '../../../../utils/cells/markChanged';
 import { setLeaf } from '../../../../utils/cells/setLeaf';
 import { enqueue } from '../../../../utils/queue/enqueue';
+import { journalWrite } from '../../../../utils/journal/journalWrite';
 import { markRuleTouched } from '../../../../utils/queue/markRuleTouched';
 import { hasActiveFormula } from '../../../../../../structures/state/utils/selections/hasActiveFormula';
 import type { State } from '../../../../../../structures/state/types/state';
@@ -16,20 +17,22 @@ export function primeResetScope(state: State, scope: readonly number[]): void {
   for (const occurrence of scope) {
     const innerOccurrence = state.template[occurrence];
     const localIndex = state.local[occurrence];
-    // MODEL 391: the load filter protects a supplied initial value at every derived field of the scope, also one that
+    // The load filter protects a supplied initial value at every derived field of the scope, also one that
     // becomes live only during the load.
-    if (state.kind[occurrence] === LEAF && innerOccurrence.formula[localIndex])
+    if (state.kind[occurrence] === LEAF && innerOccurrence.formula[localIndex]) {
+      journalWrite(state, state.initialHeld, occurrence, state.initialHeld[occurrence]);
       state.initialHeld[occurrence] =
         state.readAccepted[occurrence](state, occurrence, state.stored[state.slot[occurrence]]) !== undefined;
+    }
     if (!state.live[occurrence]) continue;
     // A recreated item already appeared in reliveItems.
     if (state.appearedAt[occurrence] !== op) {
+      journalWrite(state, state.appearedAt, occurrence, state.appearedAt[occurrence]);
       state.appearedAt[occurrence] = op;
       if (innerOccurrence.defaultFields?.has(localIndex)) state.appeared.push(occurrence);
     }
     if (innerOccurrence.injectionRules?.has(localIndex)) {
-      if (state.injections) state.injections.loadScope.add(occurrence);
-      else state.seenLive[occurrence] = false;
+      state.injections!.loadScope.add(occurrence);
       markRuleTouched(state, occurrence);
     }
     if (state.kind[occurrence] !== LEAF) {

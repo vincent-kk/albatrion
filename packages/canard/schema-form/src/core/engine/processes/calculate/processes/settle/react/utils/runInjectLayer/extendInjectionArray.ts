@@ -1,4 +1,3 @@
-import { UNDO } from '../../../constants/journalKinds';
 import type { State } from '../../../../../structures/state/types/state';
 import { markChanged } from '../../../utils/cells/markChanged';
 import { setStored } from '../../../utils/cells/setStored';
@@ -19,7 +18,7 @@ export function extendInjectionArray(state: State, array: number, position: numb
   const list = state.items[array]!;
   const length = list.length;
   if (length > position) return;
-  journalCall(state, UNDO, () => { state.items[array]!.length = length; });
+  journalCall(state, () => { state.items[array]!.length = length; });
   setMembers(state, array, position + 1);
   if (!Array.isArray(state.stored[state.slot[array]])) {
     createContainers(state, array);

@@ -72,22 +72,21 @@ export interface SettledOutcome {
   /** Settled. */
   readonly kind: 'settled';
   /**
-   * Which checkpoint the readings show; `none`: no reading, layout or stored value differs. The commit number
+   * `final`: the readings show the settled input; `none`: no reading, layout or stored value differs, as after an input
+   * that spent a budget, which is discarded whole and leaves only its reports. The commit number
    * advances when this is not `none` or `reports` holds anything other than `valueRefused`.
    */
-  readonly boundary: 'none' | 'final' | 'firstSolved' | 'callerOnly';
-  /** Lifetimes whose interaction state a reset invalidates; `state` also drops shape memos. Absent at `callerOnly`. */
+  readonly boundary: 'none' | 'final';
+  /** Lifetimes whose interaction state a reset invalidates; `form` also drops shape memos. */
   readonly interactionResets?: {
     /** The reset's reach. */
     readonly scope: 'subtree' | 'form';
-    /** The scope's subtree in the previous layout, breadth-first; for `state`, then every kept lifetime. */
+    /** The scope's subtree in the previous layout, breadth-first. */
     readonly refs: readonly OccurrenceRef[];
   };
   /**
    * Lifetimes that ended, with the load original each had. List each previously live departure once, walking the
-   * previous child layout in preorder from the outermost departing roots. Ending kept lifetimes follow, oldest
-   * suspension first (product `settle/publish/utils/record/publishRecordReadings.ts:66-93`;
-   * `relocateRetiredRecords.ts:8`). A departing lifetime is never in `relocations`: when its parent continues at
+   * previous child layout in preorder from the outermost departing roots. A departing lifetime is never in `relocations`: when its parent continues at
    * another address, its record follows the parent's (`relocateRetiredRecords.ts:4-9`); inside a departing parent it
    * keeps its address.
    */
@@ -97,15 +96,11 @@ export interface SettledOutcome {
     /** The load original at the address it had at the previous boundary, before the operation moved any item (`retirePublishedChild.ts:12, 29-33`). */
     readonly original: ModelValue;
   }[];
-  /** Lifetimes that stopped being live and are kept (a budget checkpoint). */
-  readonly suspensions: readonly OccurrenceRef[];
   /**
    * Lifetimes that began, parent before child, in new-layout order: an item a verb adds comes with its live subtree. A
    * consumer needs the order to create a parent's record before its children's.
    */
   readonly arrivals: readonly OccurrenceRef[];
-  /** Kept lifetimes that are live again, in new-layout order. */
-  readonly resumptions: readonly OccurrenceRef[];
   /** Lifetimes a whole load continued at their place, delivered as entering, in new-layout order. */
   readonly reloads: readonly OccurrenceRef[];
   /**
@@ -147,7 +142,10 @@ export interface SettledOutcome {
   readonly verbResult?: { readonly value: unknown };
 }
 
-/** One written address. A reaction touch exists only when `boundary` is `final`. */
+/**
+ * One written address. A reaction touch exists only when `boundary` is `final`; a discarded write touches its target
+ * alone.
+ */
 export interface Touch {
   /** The written address. */
   readonly segments: readonly (string | number)[];

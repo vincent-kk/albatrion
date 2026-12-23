@@ -10,6 +10,9 @@ export const OPERATION_KIND_CONTEXT = 'context';
 /** Engine operation kind for resetting a field subtree to its default state. */
 export const OPERATION_KIND_RESET = 'reset';
 
+/** Engine operation kind for writing a given value to one field. */
+export const OPERATION_KIND_WRITE = 'write';
+
 /** Engine operation kind for updating a single field value through an updater function. */
 export const OPERATION_KIND_UPDATE = 'update';
 

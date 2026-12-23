@@ -18,7 +18,6 @@ import { admitReactionLayer } from '../../utils/budget/admitReactionLayer';
 import { installLayoutProposal } from './flushLayoutProposals/utils/installLayoutProposal';
 import { readPendingLayouts } from './flushLayoutProposals/utils/readPendingLayouts';
 import { refuseExhaustedExtent } from './flushLayoutProposals/utils/refuseExhaustedExtent';
-import { queueRefusedLayouts } from './flushLayoutProposals/utils/queueRefusedLayouts';
 
 /**
  * Admit the entire currently exposed calculation frontier against I1's pre-layer ledger (MODEL 304–306).
@@ -46,7 +45,6 @@ export function flushLayoutProposals(state: State): boolean {
     const participants = readRefusedParticipants(admission.refused, formatPath);
     injectionState.budget = { kind: OPERATION_REPORT_BUDGET, phase: BUDGET_PHASE_MATERIALIZE, cause: BUDGET_CAUSE_LINEAGE, participants };
     state.error = participants;
-    queueRefusedLayouts(state);
     return false;
   }
   proposals.clear();

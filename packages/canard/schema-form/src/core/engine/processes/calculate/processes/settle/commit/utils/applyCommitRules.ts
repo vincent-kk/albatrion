@@ -7,14 +7,10 @@ import { readInstalledSources } from './applyCommitRules/readInstalledSources';
  * Give each field that was inactive before the operation and is inactive at its commit, but lived during it, the source
  * the caller's install left. A departing field keeps its source.
  * @param state - The mounted state whose operation has settled. Reads `flipped`, the journal and the liveness records;
- * restores stored sources through `setStored`, advances `baselineOp` and empties `flipped` (not when
- * `state.diagnostic` is set, which leaves both for the next settlement).
+ * restores stored sources through `setStored`, advances `baselineOp` and empties `flipped`.
  * @param loadScope - The root of the empty baseline for load and scoped reset, or -1 outside a load.
  */
 export function applyCommitRules(state: State, loadScope: number) {
-  // Commit rules apply to a committed solution; the diagnostic readings of a failed first Solve are none,
-  // and the flip list and the baseline carry to the next settlement.
-  if (state.diagnostic) return;
   const flipped = state.flipped;
   if (state.graph.contractGates || state.graph.hasSourceDependentLayout) state.committedFlips = flipped.slice();
   state.baselineOp = state.operation + 1;

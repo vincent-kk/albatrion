@@ -2,6 +2,7 @@ import { restateVacantItems } from '../../fixtures/restateVacantItems';
 import { step } from '../../step-reference/step';
 import type { MemberReport, State, Switches } from '../../step-reference/types';
 import type { BatchMemberReading, ProbeForm, ProbeOperation } from '../types';
+import { discardFailedInput } from './discardFailedInput';
 import { referenceAction } from './referenceAction';
 
 /**
@@ -68,14 +69,17 @@ export function stepOperation(
             ?.output,
         } satisfies ProbeOperation)
       : operation;
-  const result = step(
-    form.schema,
+  const result = discardFailedInput(
     previous,
-    referenceAction(action),
-    switches,
-    0,
-    undefined,
-    record,
+    step(
+      form.schema,
+      previous,
+      referenceAction(action),
+      switches,
+      0,
+      undefined,
+      record,
+    ),
   );
   return {
     result,

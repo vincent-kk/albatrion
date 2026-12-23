@@ -1,4 +1,3 @@
-import { UNDO } from '../../constants/journalKinds';
 import { ARRAY, SELECTION } from '../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../structures/state/types/state';
 import { journalWrite } from '../journal/journalWrite';
@@ -17,10 +16,6 @@ import { readExternalTargets } from './readExternalTargets';
 export function retireItem(state: State, item: number, property = false) {
   const map = state.instanceMap[item];
   const template = state.template[item];
-  if (state.injections) {
-    const previous = state.retiredNow.length;
-    journalCall(state, UNDO, () => { state.retiredNow.length = previous; });
-  }
   if (!property || template.count > 1) state.retiredNow.push([template, map[property ? 1 : 0]]);
   for (let templateOccurrence = 0; templateOccurrence < template.count; templateOccurrence++) {
     const id = map[templateOccurrence];
@@ -39,7 +34,7 @@ export function retireItem(state: State, item: number, property = false) {
         if (readOccurrence >= template.count) for (const target of readExternalTargets(state, map[readOccurrence])) {
           const set = state.extReaders[target]!;
           set.delete(id);
-          journalCall(state, UNDO, () => set.add(id));
+          journalCall(state, () => set.add(id));
         }
   }
 }

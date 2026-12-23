@@ -9,18 +9,24 @@ import type { OperationInput } from '../../../../structures/contract/types/calcu
 import type { MountServices } from '../../../../structures/contract/types/graphInput';
 import type { OperationOutcome } from '../../../../structures/contract/types/operationOutcome';
 import type { EngineState } from '../../../../structures/state/types/engineState';
+import { readExtent } from '../../../../structures/state/utils/readings/readExtent';
 import { copyLoadData } from '../../../../structures/state/utils/values/copyLoadData';
-import { collectOutcome } from '../../collect';
+import { collectDiscardedReports, collectOutcome, composeDiscardedOutcome } from '../../collect';
 import { OPERATION_INPUT_TARGET_KEY } from '../../constants/operationScope';
+import { BudgetError } from '../../utils/errors/BudgetError';
+import { readSegments } from '../../utils/lifetimes/readSegments';
 import { toOccurrenceRef } from '../../utils/lifetimes/toOccurrenceRef';
 import { allocateState } from './allocateState';
+import { captureInputEntry } from './captureInputEntry';
+import { discardInput } from './discardInput';
+import { readAppliedInput } from './readAppliedInput';
 import { readTarget } from './readTarget';
-import { restoreRecursiveCheckpoint } from './restoreRecursiveCheckpoint';
 import { runOperation } from './runOperation';
 
 /**
  * Run one operation over the engine's form and collect its outcome. The first operation allocates the form with the
- * runtime's current context and the configured load data; a first load mounts through `mountState` instead.
+ * runtime's current context and the configured load data; a first load mounts through `mountState` instead. An input
+ * whose settlement spends a budget is discarded whole: the form keeps what it held, and the outcome only reports.
  * @param engineState - The engine state; its `state`, context and lifetimes change.
  * @param services - The mount's initial context and load data, read by the first operation only.
  * @param operation - The caller's operation.
@@ -52,7 +58,6 @@ export function operate(
       engineState.state.loadData = copyLoadData(services.initialData);
     }
   }
-  if (engineState.state?.firstSolveCheckpoint) restoreRecursiveCheckpoint(engineState);
   const target =
     OPERATION_INPUT_TARGET_KEY in operation
       ? readTarget(engineState, operation.target, operation.kind === OPERATION_KIND_ARRAY)
@@ -65,10 +70,21 @@ export function operate(
       ),
       path: $.Root,
     };
-  const scope = runOperation(engineState, operation, target);
-  const outcome = collectOutcome(engineState, engineState.state!, scope);
-  if (engineState.state!.previousOriginals)
-    engineState.state!.previousOriginals = undefined;
-  engineState.state!.injections = undefined;
+  const input = readAppliedInput(engineState, operation, target);
+  const entry = captureInputEntry(engineState);
+  let outcome: OperationOutcome;
+  try {
+    const scope = runOperation(engineState, input, target);
+    outcome = collectOutcome(engineState, engineState.state!, scope);
+  } catch (error) {
+    if (!(error instanceof BudgetError)) throw error;
+    const segments = readSegments(engineState, engineState.state!, Math.max(target, 0));
+    const reports = collectDiscardedReports(engineState);
+    discardInput(engineState, entry);
+    const extent = engineState.state && target >= 0 ? readExtent(engineState.state, target) : 0;
+    outcome = composeDiscardedOutcome(input, { segments, extent }, reports);
+  }
+  const { state } = engineState;
+  if (state) state.previousOriginals = state.injections = undefined;
   return outcome;
 }

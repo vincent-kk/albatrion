@@ -36,7 +36,7 @@ export interface EngineState {
   readonly refOf: OccurrenceRef[];
   /** The occurrence generation (`State.gen`) at which `refOf` was given. Kind: instance structure. */
   readonly refGen: number[];
-  /** The occurrence of each lifetime, by ref; -1 if a checkpoint removed its row. Kind: instance structure. */
+  /** The occurrence of each lifetime, by ref. Kind: instance structure. */
   readonly idOf: number[];
   /** The next ref an item lifetime receives. Kind: instance structure. */
   nextRef: number;

@@ -12,14 +12,12 @@ import { LOOP_BUDGET } from '../../constants/loopBudget';
 import type { State } from '../../../../structures/state/types/state';
 
 /**
- * Read the budget error of the operation (MODEL 224, 345 "The error is reported either way"): when a loop exhausted
- * its budget, one `budget` report of phase `solve` and cause `loop` names each exhausted member's address with the
- * authored address of its formula.
- * @param state - The core state after the operation.
- * @returns The report, or undefined when no loop exhausted.
+ * Read the budget error that ended a settlement: the one a reaction or a layout recorded, else one of phase `solve` and
+ * cause `loop` that names each exhausted member's address with the authored address of its formula.
+ * @param state - The core state inside the failed input; `error` names the participants.
+ * @returns The report.
  */
-export function collectBudgetReport(state: State): Report | undefined {
+export function collectBudgetReport(state: State): Report {
   if (state.injections?.budget) return state.injections.budget;
-  if (!state.error) return undefined;
-  return { kind: OPERATION_REPORT_BUDGET, phase: BUDGET_PHASE_SOLVE, cause: BUDGET_CAUSE_LOOP, iterations: LOOP_BUDGET, participants: state.error };
+  return { kind: OPERATION_REPORT_BUDGET, phase: BUDGET_PHASE_SOLVE, cause: BUDGET_CAUSE_LOOP, iterations: LOOP_BUDGET, participants: state.error! };
 }

@@ -8,7 +8,7 @@ import { formatPath } from '../../../../structures/state/utils/address/formatPat
 
 /**
  * Include each surviving handler write in delivery order, identifying whether the addressed field fired it.
- * @param state - The state after checkpoint selection.
+ * @param state - The settled state.
  * @param target - The caller's occurrence, or -1 for a form-wide input.
  * @param touches - Operation touches, beginning with those of the caller.
  * Registers canonical handler touch pointers for source attribution.

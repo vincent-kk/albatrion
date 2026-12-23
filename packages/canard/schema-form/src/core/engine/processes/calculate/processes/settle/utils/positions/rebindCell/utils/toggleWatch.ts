@@ -1,4 +1,3 @@
-import { UNDO } from '../../../../constants/journalKinds';
 import type { State } from '../../../../../../structures/state/types/state';
 import { journalCall } from '../../../journal/journalCall';
 
@@ -14,7 +13,7 @@ import { journalCall } from '../../../journal/journalCall';
  */
 export function toggleWatch(state: State, array: number, occurrence: number, cell: number, level: number, isOn: boolean): void {
   applyWatch(state, array, occurrence, cell, level, isOn);
-  journalCall(state, UNDO, () => applyWatch(state, array, occurrence, cell, level, !isOn));
+  journalCall(state, () => applyWatch(state, array, occurrence, cell, level, !isOn));
 }
 
 /** The change itself, unjournaled. */

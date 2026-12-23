@@ -27,7 +27,12 @@ it.each([
     const actual = runBoundary(engine, form.write, false, undefined);
     const { result } = observeCausalBudget(form);
     expect(actual.exit.threw).toBe(Boolean(result.error));
-    expect(engine.root.outputValue).toEqual(result.readings.get('')?.output);
+    // A write that spends the budget is discarded, so the form still reads as it did after the load.
+    expect(engine.root.outputValue).toEqual(
+      exhausted
+        ? { mode: 1, rows: [{ marker: 1, trigger: 1 }] }
+        : result.readings.get('')?.output,
+    );
     expect(readDiagnostics(engine.reports)).toEqual(
       result.error
         ? [

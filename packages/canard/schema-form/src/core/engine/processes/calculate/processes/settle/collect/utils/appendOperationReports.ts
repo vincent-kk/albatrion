@@ -1,5 +1,4 @@
 import {
-  OPERATION_REPORT_BUDGET,
   OPERATION_REPORT_FAILURE,
   OPERATION_REPORT_INJECT_TARGET,
   OPERATION_REPORT_VIRTUAL_VALUES,
@@ -14,15 +13,14 @@ import {
 import type { Report } from '../../../../structures/contract/types/operationOutcome';
 import type { EngineState } from '../../../../structures/state/types/engineState';
 import type { State } from '../../../../structures/state/types/state';
-import { collectBudgetReport } from './collectBudgetReport';
 import { collectFailureReports } from './collectFailureReports';
 import { collectInjectionReports } from './collectInjectionReports';
 
 type Failure = Extract<Report, { kind: 'failure' }>;
 
 /**
- * Drain pending reaction warnings, declaration failures and settlement errors (MODEL 432, 434).
- * @param engineState - The engine after choosing and installing the checkpoint.
+ * Drain pending reaction warnings, declaration failures and a recursive input's refusal.
+ * @param engineState - The engine after the settlement, committed or about to be discarded.
  * @param state - The settled state and its pending report sources, when any.
  * @param previousOperation - The operation number on entry, undefined when mounting.
  * @returns Surviving reports, with caller reports first, or undefined when none survived.
@@ -41,14 +39,7 @@ export function appendOperationReports(engineState: EngineState, state: State, p
   }
   if (sources.has(REPORT_SOURCE_RECURSIVE) && changed && state.recursiveInputRefusal)
     (reports ??= []).push(state.recursiveInputRefusal);
-  if (sources.has(OPERATION_REPORT_BUDGET) && (state.injections ? changed : previousOperation !== undefined)) {
-    const budget = collectBudgetReport(state);
-    if (budget) (reports ??= []).push(budget);
-  }
-  sources.clear();
-  // An input that leaves the previous budget error in place can still publish it.
-  if (state.error !== null) sources.add(OPERATION_REPORT_BUDGET);
-  else state.reportSources = undefined;
+  state.reportSources = undefined;
   return reports;
 }
 
