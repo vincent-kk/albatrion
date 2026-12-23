@@ -11,9 +11,9 @@ import { rereadField } from './lendLayouts/rereadField';
  * @returns What `returnLayouts` gives back once the conditions are decided.
  */
 export function lendLayouts(state: State): readonly Loan[] {
-  if (state.arrivals.size === 0) return [];
+  if (state.work.arrivals.size === 0) return [];
   const loans = listLoans(state);
-  state.arrivals.clear();
+  state.work.arrivals.clear();
   for (const { column, id, lent } of loans) {
     journalWrite<unknown>(state, state[column], id, state[column][id]);
     (state[column] as unknown[])[id] = lent;

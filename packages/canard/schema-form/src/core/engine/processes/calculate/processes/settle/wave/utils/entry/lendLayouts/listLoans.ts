@@ -23,7 +23,7 @@ export type WantedLayout = Map<number, unknown>;
 export function listLoans(state: State): Loan[] {
   const readEntry: ReadEntry = readEntryState(state);
   const wanted: WantedLayout = new Map();
-  for (const [row, arrival] of state.arrivals) {
+  for (const [row, arrival] of state.work.arrivals) {
     if (!state.live[state.parent[row]]) continue;
     if (arrival.occupant === undefined)
       collectOpenLayout(state, row, arrival.isNew, wanted);

@@ -9,12 +9,12 @@ import type { State } from '../../../../structures/state/types/state';
  * @param value - The written source.
  */
 export function parkValue(state: State, id: number, value: unknown): void {
-  if (state.parked.size > 0) forgetParked(state, id);
-  state.parked.set(state.slot[id], { value, isPartial: false });
+  if (state.work.parked.size > 0) forgetParked(state, id);
+  state.work.parked.set(state.slot[id], { value, isPartial: false });
 }
 /** Drop what earlier writes parked at and below an address. */
 function forgetParked(state: State, id: number): void {
-  state.parked.delete(state.slot[id]);
+  state.work.parked.delete(state.slot[id]);
   if (state.kind[id] !== OBJECT) return;
   const map = state.instanceMap[id];
   for (const child of state.template[id].children[state.local[id]])

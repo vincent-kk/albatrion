@@ -7,7 +7,7 @@ import type { State } from '../../../../structures/state/types/state';
  * @param occupant - The row that stood at its position; undefined past the previous length.
  */
 export function enterRow(state: State, row: number, occupant?: number): void {
-  state.layoutQueue.add(row);
+  state.work.layoutQueue.add(row);
   if (state.graph.hasConditions)
-    state.arrivals.set(row, { occupant, isNew: true });
+    state.work.arrivals.set(row, { occupant, isNew: true });
 }

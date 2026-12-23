@@ -14,7 +14,7 @@ export function setFlagAttachment(
 ): void {
   journalWrite(state, state.key, id, state.key[id]);
   state.key[id] = undefined;
-  if (attached) state.flagQueue.add(id);
+  if (attached) state.work.flagQueue.add(id);
   else {
     journalWrite(state, state.solved, id, state.solved[id]);
     state.solved[id] = undefined;

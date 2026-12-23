@@ -1,8 +1,8 @@
-import { PHASE_INPUT } from '../../../../structures/state/constants/writePhase';
 import type { EngineState } from '../../../../structures/state/types/engineState';
 import type { State } from '../../../../structures/state/types/state';
 import { rollback } from '../../utils/journal/rollback';
 import type { InputEntry } from '../types/inputEntry';
+import { createSettlementWork } from './createSettlementWork';
 
 /**
  * Undo an input that could not settle: the form holds again what it held when the input began, and the next input
@@ -34,41 +34,12 @@ export function discardInput(
   emptyWorkLists(state);
 }
 
-/** Drop the work the failed settlement left unfinished. */
+/** Give up what the failed settlement left unfinished. */
 function emptyWorkLists(state: State): void {
   for (const cell of state.rebinds)
     if (cell < state.rebindLevel.length) state.rebindLevel[cell] = Infinity;
-  for (const list of [
-    state.rebinds,
-    state.vacated,
-    state.retiredNow,
-    state.loaded,
-  ])
+  for (const list of [state.rebinds, state.vacated, state.retiredNow])
     list.length = 0;
-  for (const queue of [
-    state.heap,
-    state.ruleQueue,
-    state.handlerQueue,
-    state.retries,
-    state.flagQueue,
-    state.publishQueue,
-    state.cellQueue,
-    state.layoutQueue,
-    state.selected,
-    state.entering,
-    state.carried,
-    state.parked,
-    state.arrivals,
-    state.foreseen,
-    state.heldRecords,
-    state.writtenExtents,
-    state.restless,
-    state.restlessHandlers,
-  ])
-    queue.clear();
-  state.insertedItem = undefined;
-  state.hasForgotten = false;
   state.clearing = false;
-  state.exceeded = undefined;
-  state.writePhase = PHASE_INPUT;
+  state.work = createSettlementWork(state.rank);
 }

@@ -1,8 +1,3 @@
-import {
-  PHASE_ENTRY,
-  PHASE_INPUT,
-  PHASE_REACTION,
-} from '../../../../structures/state/constants/writePhase';
 import type { State } from '../../../../structures/state/types/state';
 import { WAVE_LIMIT } from '../../constants/waveLimit';
 import { failSettlement } from '../../utils/errors/failSettlement';
@@ -31,34 +26,30 @@ export function settleWaves(state: State): void {
   publishWave(state);
   evaluateStructure(state);
   returnLayouts(state, loans);
-  completeWave(state);
+  completeWave(state, true);
   for (let wave = 0; ; wave++) {
     const requests = observeRules(state);
     if (!requests && !evaluateStructure(state)) break;
     if (wave >= WAVE_LIMIT) failSettlement(state, 'waveLimit');
-    state.restless.clear();
-    state.restlessHandlers.clear();
+    state.work.restless.clear();
+    state.work.restlessHandlers.clear();
     if (requests) {
-      state.writePhase = PHASE_REACTION;
       installRequests(state, requests);
       publishWave(state);
       evaluateStructure(state);
     }
-    completeWave(state);
+    completeWave(state, false);
   }
-  state.restless.clear();
-  state.restlessHandlers.clear();
+  state.work.restless.clear();
+  state.work.restlessHandlers.clear();
   settleFlags(state);
-  state.writePhase = PHASE_INPUT;
 }
-/** Let the decided layout take effect and publish what the wave leaves. */
-function completeWave(state: State): void {
-  const isInput = state.writePhase === PHASE_INPUT;
+/** Let the decided layout take effect and publish what the wave leaves; the caller's input decides the first layout. */
+function completeWave(state: State, isInput: boolean): void {
   applyStructure(state);
-  state.writePhase = PHASE_ENTRY;
   grantEntries(state, isInput);
   // A value for an address that stays hidden is void as a source; a caller's one stays with its object.
-  state.parked.clear();
-  state.writtenExtents.clear();
+  state.work.parked.clear();
+  state.work.writtenExtents.clear();
   publishWave(state);
 }

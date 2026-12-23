@@ -25,9 +25,12 @@ export function parkPortions(
     state.local[id]
   ]!) {
     const child = map[first];
-    if (state.kind[child] === VIRTUAL || state.parked.has(state.slot[child]))
+    if (
+      state.kind[child] === VIRTUAL ||
+      state.work.parked.has(state.slot[child])
+    )
       continue;
-    state.parked.set(state.slot[child], {
+    state.work.parked.set(state.slot[child], {
       value: getOwnProperty(record, name),
       isPartial: false,
     });

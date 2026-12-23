@@ -13,7 +13,7 @@ import { isSelectedRule } from './isSelectedRule';
  * @param state - The settled state; empties `flagQueue` and journals the decisions.
  */
 export function settleFlags(state: State): void {
-  for (const id of state.flagQueue) {
+  for (const id of state.work.flagQueue) {
     if (
       state.template[id].selectedRules?.has(state.local[id]) &&
       !isSelectedRule(state, id)
@@ -28,7 +28,7 @@ export function settleFlags(state: State): void {
     state.solved[id] = decision;
     markChanged(state, id);
   }
-  state.flagQueue.clear();
+  state.work.flagQueue.clear();
 }
 /** A rule that throws contributes nothing: `visible` then stays true, `readOnly` and `disabled` stay false. */
 function isVisibleFlag(state: State, id: number): boolean {

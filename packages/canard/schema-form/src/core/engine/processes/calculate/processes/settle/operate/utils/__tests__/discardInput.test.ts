@@ -12,9 +12,13 @@ import type { State } from '../../../../../structures/state/types/state';
 import { readTypedPath } from '../../../../../structures/state/utils/address/readTypedPath';
 import { failSettlement } from '../../../utils/errors/failSettlement';
 import type * as vacated from '../../../utils/instances/dropVacatedOriginals';
-import type * as publishing from '../../../wave/utils/publish/publishWave';
+import { createSettlementWork } from '../createSettlementWork';
 import { operate } from '../operate';
-import { captureForm, listFormDifferences } from './fixtures/captureForm';
+import {
+  captureForm,
+  copyWork,
+  listFormDifferences,
+} from './fixtures/captureForm';
 import { compileForm, createEngineState } from './fixtures/createEngineState';
 
 /**
@@ -27,7 +31,7 @@ const failure = vi.hoisted(() => ({
 }));
 const spend = (state: State) => failSettlement(state, 'waveLimit');
 vi.mock('../../../wave/utils/publish/publishWave', async (load) => {
-  const actual = await load<typeof publishing>();
+  const actual = await load<{ publishWave: (state: State) => void }>();
   return {
     publishWave: (state: State) => {
       if (failure.at === failure.publications++) spend(state);
@@ -123,6 +127,18 @@ const FORMS: Record<string, Parameters<typeof compileForm>[0]> = {
           inject: () => {
             throw new Error('handler');
           },
+        },
+      },
+      rows: { type: 'array', items: ROW },
+    },
+  },
+  'a handler that writes a list': {
+    type: 'object',
+    properties: {
+      t: {
+        type: 'number',
+        controls: {
+          inject: (value: unknown) => ({ '../rows': [{ a: value }, { a: 1 }] }),
         },
       },
       rows: { type: 'array', items: ROW },
@@ -338,6 +354,24 @@ const readForm = ({ readings, context, inactive }: EngineState) => ({
 
 beforeEach(() => {
   failure.at = undefined;
+});
+
+describe('an input that settles', () => {
+  it.each(Object.entries(FORMS))(
+    'leaves nothing to do in a form with %s',
+    (_, schema) => {
+      const compiled = compileForm(schema);
+      const atRest = copyWork({ work: createSettlementWork([]) });
+      for (const [seed, load] of LOADS.entries()) {
+        const random = createRandom(seed + 1);
+        const form = mount(compiled, load);
+        for (let step = 0; step < 100; step++) {
+          expect(copyWork(form.state!), 'step ' + step).toStrictEqual(atRest);
+          run(form, drawInput(form, random));
+        }
+      }
+    },
+  );
 });
 
 describe('an input that cannot settle', () => {

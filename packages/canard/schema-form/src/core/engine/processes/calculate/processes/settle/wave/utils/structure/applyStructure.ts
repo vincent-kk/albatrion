@@ -22,7 +22,7 @@ type SelectionChange = readonly [
  */
 export function applyStructure(state: State): void {
   const changes: SelectionChange[] = [];
-  for (const [id, after] of state.selected) {
+  for (const [id, after] of state.work.selected) {
     const plan = state.template[id].selections!.get(state.local[id])!;
     changes.push([
       id,
@@ -33,14 +33,15 @@ export function applyStructure(state: State): void {
     journalWrite(state, state.solved, id, state.solved[id]);
     state.solved[id] = after;
   }
-  state.selected.clear();
+  state.work.selected.clear();
   const levels: number[][] = [];
-  for (const id of state.layoutQueue) (levels[state.depth[id]] ??= []).push(id);
-  state.layoutQueue.clear();
+  for (const id of state.work.layoutQueue)
+    (levels[state.depth[id]] ??= []).push(id);
+  state.work.layoutQueue.clear();
   const flips: number[] = [];
   for (const level of levels)
     for (const id of level ?? []) relive(state, id, flips);
-  state.foreseen.clear();
+  state.work.foreseen.clear();
   settleFlips(state, flips);
   for (const [id, before, after] of changes)
     applySelection(state, id, before, after);

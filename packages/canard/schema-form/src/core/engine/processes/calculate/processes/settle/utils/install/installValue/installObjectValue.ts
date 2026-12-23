@@ -3,11 +3,11 @@ import { getOwnProperty } from '@winglet/common-utils/object';
 
 import { VIRTUAL } from '../../../../../structures/graph/constants/occurrenceKinds';
 import { EMPTY } from '../../../../../structures/state/constants/empty';
-import { PHASE_INPUT } from '../../../../../structures/state/constants/writePhase';
 import type { State } from '../../../../../structures/state/types/state';
+import type { Writer } from '../../../../../structures/state/types/writer';
 import { findLiveChild } from '../../../../../structures/state/utils/address/findLiveChild';
-import { clearHiddenChildren } from '../clearHiddenChildren';
 import { isReservedName } from '../../../../../structures/state/utils/readings/isReservedName';
+import { clearHiddenChildren } from '../clearHiddenChildren';
 import { isShownName } from '../isShownName';
 import { keepOwnKeys } from '../keepOwnKeys';
 import { parkValue } from '../parkValue';
@@ -20,11 +20,13 @@ import { setObjectSource } from '../setObjectSource';
  * @param state - The working state and operation journal.
  * @param id - The live target object.
  * @param value - Its incoming source.
+ * @param writer - Who installs it.
  */
 export function installObjectValue(
   state: State,
   id: number,
   value: unknown,
+  writer: Writer,
 ): void {
   const at = state.slot[id];
   const declared = state.template[id].childByKey[state.local[id]]!;
@@ -33,7 +35,7 @@ export function installObjectValue(
     state,
     id,
     value,
-    state.writePhase === PHASE_INPUT ? isShownName : isReservedName,
+    writer === 'input' ? isShownName : isReservedName,
   );
   const record = isRecord ? value : EMPTY;
   setObjectSource(
@@ -50,7 +52,7 @@ export function installObjectValue(
     if (state.kind[first] === VIRTUAL) continue;
     const live = findLiveChild(state, id, name);
     const portion = getOwnProperty(record, name);
-    if (live >= 0) state.installValue[live](state, live, portion);
+    if (live >= 0) state.installValue[live](state, live, portion, writer);
     else if (isRecord) parkValue(state, first, portion);
   }
 }

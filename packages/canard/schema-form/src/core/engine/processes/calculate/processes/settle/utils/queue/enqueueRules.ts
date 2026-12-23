@@ -8,6 +8,6 @@ import type { State } from '../../../../structures/state/types/state';
 export function enqueueRules(state: State, id: number): void {
   const graph = state.template[id];
   const local = state.local[id];
-  if (graph.formula[local]) state.ruleQueue.add(id);
-  if (graph.injectionRules?.has(local)) state.handlerQueue.add(id);
+  if (graph.formula[local]) state.work.ruleQueue.add(id);
+  if (graph.injectionRules?.has(local)) state.work.handlerQueue.add(id);
 }

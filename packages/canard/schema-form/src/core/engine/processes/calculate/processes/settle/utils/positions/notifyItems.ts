@@ -1,4 +1,3 @@
-import { PHASE_INPUT } from '../../../../structures/state/constants/writePhase';
 import type { State } from '../../../../structures/state/types/state';
 import { enqueue } from '../queue/enqueue';
 import { markRebind } from './markRebind';
@@ -24,7 +23,7 @@ export function notifyItems(
 ): void {
   state.itemsAt[array] = state.operation;
   state.injections?.dirty.add(array);
-  if (state.writePhase !== PHASE_INPUT) state.injections?.arrays.add(array);
+  state.injections?.arrays.add(array);
   if (state.graph.hasRecursiveLayout && state.extReaders[array])
     for (const occurrence of state.extReaders[array])
       enqueue(state, occurrence);

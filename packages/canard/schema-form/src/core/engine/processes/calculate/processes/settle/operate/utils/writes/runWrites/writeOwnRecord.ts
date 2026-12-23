@@ -25,7 +25,7 @@ export function writeOwnRecord(
   createContainers(state, id);
   const slot = state.slot[id];
   if (state.live[id] && key === null) return setObjectSource(state, id, value);
-  const source = state.parked.get(slot)?.value ?? state.stored[slot];
+  const source = state.work.parked.get(slot)?.value ?? state.stored[slot];
   const record: Record<string, unknown> = {};
   if (isPlainObject(source))
     for (const name of Object.keys(source))
@@ -40,7 +40,7 @@ export function writeOwnRecord(
     );
   state.ownRecords.add(record);
   if (!state.live[id])
-    return void state.parked.set(slot, { value: record, isPartial: true });
+    return void state.work.parked.set(slot, { value: record, isPartial: true });
   setObjectSource(state, id, record, true);
   markChanged(state, id);
 }

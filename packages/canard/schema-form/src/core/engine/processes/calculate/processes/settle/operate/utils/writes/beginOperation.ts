@@ -11,7 +11,7 @@ export function beginOperation(state: State): void {
   state.revision++;
   state.changed.length = 0;
   state.readingCandidates?.clear();
-  state.exceeded = undefined;
+  state.work.exceeded = undefined;
   state.reportSources = undefined;
   if (state.graph.injectionFacts || state.graph.hasRecursiveLayout) {
     state.injections = {

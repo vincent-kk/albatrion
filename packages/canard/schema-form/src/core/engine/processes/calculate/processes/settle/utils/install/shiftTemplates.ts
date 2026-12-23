@@ -36,15 +36,15 @@ export function shiftTemplates(state: State, array: number, from: number) {
       : collectSource(state, old);
     const id = createItem(state, array, moved, undefined, listIndex);
     carryFields(state, old, id);
-    const arrival = state.arrivals.get(old);
-    if (arrival) state.arrivals.set(id, arrival);
-    state.arrivals.delete(old);
+    const arrival = state.work.arrivals.get(old);
+    if (arrival) state.work.arrivals.set(id, arrival);
+    state.work.arrivals.delete(old);
     retireItem(state, old);
     if (state.graph.contractGates) carryMemberOriginals(state, old, id);
     else state.original[id] = state.original[old];
     list[listIndex] = id;
     notifyItems(state, array, listIndex, listIndex + 1);
     state.pos[id] = listIndex;
-    state.layoutQueue.add(id);
+    state.work.layoutQueue.add(id);
   }
 }

@@ -24,7 +24,7 @@ export function collectBudgetParticipants(state: State): BudgetParticipant[] {
     if (!known) byField.set(field, [declaration]);
     else if (!known.includes(declaration)) known.push(declaration);
   };
-  for (const id of state.restless) {
+  for (const id of state.work.restless) {
     const graph = state.template[id];
     const local = state.local[id];
     const owner = graph.owner[local];
@@ -33,7 +33,7 @@ export function collectBudgetParticipants(state: State): BudgetParticipant[] {
       graph.equationDeclarations?.get(local)?.(state, id),
     );
   }
-  for (const id of state.restlessHandlers)
+  for (const id of state.work.restlessHandlers)
     add(id, readSelectedHandler(state, id)?.declaration);
   return orderByLayout(state, [], new Set(byField.keys())).flatMap((field) =>
     byField.get(field)!.map(({ schemaPath, kind }) => ({

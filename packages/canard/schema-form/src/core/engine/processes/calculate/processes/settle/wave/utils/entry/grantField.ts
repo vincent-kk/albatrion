@@ -23,8 +23,8 @@ import { storeEntry } from './storeEntry';
 export function grantField(state: State, id: number, isInput: boolean): void {
   const slot = state.slot[id];
   const isObject = state.kind[id] === OBJECT;
-  const written = state.parked.get(slot);
-  state.parked.delete(slot);
+  const written = state.work.parked.get(slot);
+  state.work.parked.delete(slot);
   if (written && isObject) parkPortions(state, id, written);
   let value = state.stored[slot];
   if (isInput && written)

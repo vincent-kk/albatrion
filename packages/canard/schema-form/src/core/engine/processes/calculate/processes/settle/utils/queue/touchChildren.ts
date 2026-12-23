@@ -6,8 +6,8 @@ import type { State } from '../../../../structures/state/types/state';
  * @param id - An object or an array occurrence.
  */
 export function touchChildren(state: State, id: number): void {
-  for (const item of state.items[id] ?? []) state.layoutQueue.add(item);
+  for (const item of state.items[id] ?? []) state.work.layoutQueue.add(item);
   const map = state.instanceMap[id];
   for (const child of state.template[id].children[state.local[id]])
-    state.layoutQueue.add(map[child]);
+    state.work.layoutQueue.add(map[child]);
 }

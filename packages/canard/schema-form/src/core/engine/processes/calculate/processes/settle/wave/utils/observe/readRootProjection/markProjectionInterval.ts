@@ -42,7 +42,7 @@ function markProjectedRules(state: State, id: number): void {
   const graph = state.template[id];
   const local = state.local[id];
   if (!state.live[id] || !graph.injectionReach?.has(local)) return;
-  if (graph.injectionRules?.has(local)) state.handlerQueue.add(id);
+  if (graph.injectionRules?.has(local)) state.work.handlerQueue.add(id);
   if (state.kind[id] === ARRAY)
     for (const child of state.items[id]!) markProjectedRules(state, child);
   else

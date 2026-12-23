@@ -29,13 +29,13 @@ export function settleFlips(state: State, flips: readonly number[]): void {
     enqueueRules(state, id);
     releaseKey(state, id);
     const continues =
-      state.carried.delete(slot) ||
-      (former !== undefined && !state.entering.has(former));
-    if (!continues) state.entering.add(id);
+      state.work.carried.delete(slot) ||
+      (former !== undefined && !state.work.entering.has(former));
+    if (!continues) state.work.entering.add(id);
     else continueField(state, id, former);
   }
   for (const slot of left.keys()) {
-    if (forgetObservation(state, slot)) state.hasForgotten = true;
+    if (forgetObservation(state, slot)) state.work.hasForgotten = true;
     if (state.heldAt[slot] !== state.operation) continue;
     journalWrite(state, state.heldAt, slot, state.heldAt[slot]);
     state.heldAt[slot] = -1;

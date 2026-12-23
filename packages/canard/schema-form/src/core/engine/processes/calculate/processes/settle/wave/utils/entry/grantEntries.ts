@@ -14,9 +14,9 @@ import { startInsertedItem } from './startInsertedItem';
 export function grantEntries(state: State, isInput: boolean): void {
   divideLoaded(state);
   const levels: number[][] = [];
-  for (const id of state.entering)
+  for (const id of state.work.entering)
     if (state.live[id]) (levels[state.depth[id]] ??= []).push(id);
-  state.entering.clear();
+  state.work.entering.clear();
   const entries = levels.flat();
   for (const id of entries) grantField(state, id, isInput);
   startInsertedItem(state);

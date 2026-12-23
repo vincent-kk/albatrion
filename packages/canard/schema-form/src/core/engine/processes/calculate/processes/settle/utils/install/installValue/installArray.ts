@@ -1,6 +1,6 @@
 import { EMPTY_LIST } from '../../../../../structures/state/constants/empty';
-import { PHASE_REACTION } from '../../../../../structures/state/constants/writePhase';
 import type { State } from '../../../../../structures/state/types/state';
+import type { Writer } from '../../../../../structures/state/types/writer';
 import { hasNullContainerSource } from '../../../../../structures/state/utils/readings/hasNullContainerSource';
 import { readPrefixLength } from '../../../../../structures/state/utils/readings/readPrefixLength';
 import { markChanged } from '../../cells/markChanged';
@@ -21,8 +21,14 @@ import { restartPlace } from './restartPlace';
  * @param state - The state and operation journal; new items join `layoutQueue`.
  * @param id - The array occurrence receiving the source.
  * @param value - Its supplied value.
+ * @param writer - Who installs it.
  */
-export function installArray(state: State, id: number, value: unknown): void {
+export function installArray(
+  state: State,
+  id: number,
+  value: unknown,
+  writer: Writer,
+): void {
   const template = state.template[id];
   const local = state.local[id];
   const at = state.slot[id];
@@ -38,8 +44,7 @@ export function installArray(state: State, id: number, value: unknown): void {
   journalWrite(state, state.items, id, before);
   setStored(state, at, value);
   const next = Array.isArray(value) ? value : EMPTY_LIST;
-  if (state.writePhase === PHASE_REACTION)
-    state.writtenExtents.set(id, next.length);
+  if (writer === 'rule') state.work.writtenExtents.set(id, next.length);
   const places = Math.max(next.length, readPrefixLength(state, id));
   const old = state.members[id];
   const extent = old !== next.length || list.length !== places;
@@ -47,9 +52,9 @@ export function installArray(state: State, id: number, value: unknown): void {
   while (list.length > places) retireItem(state, list.pop()!);
   for (let index = 0; index < list.length; index++)
     if (index < next.length || index >= old)
-      placeItem(state, list[index], next[index]);
+      placeItem(state, list[index], next[index], writer);
     else restartPlace(state, id, list, index);
-  appendItems(state, id, list, next, places);
+  appendItems(state, id, list, next, places, writer);
   notifyItems(state, id, 0, Math.max(before.length, list.length), before);
   const hasNullChange = hadNullSource !== hasNullContainerSource(state, id);
   if (hasNullChange) touchChildren(state, id);

@@ -12,8 +12,8 @@ import { decideGate } from './decideGate';
  * @returns Whether the layout step has something to do.
  */
 export function evaluateStructure(state: State): boolean {
-  while (!state.heap.isEmpty()) {
-    const id = state.heap.pop()!;
+  while (!state.work.heap.isEmpty()) {
+    const id = state.work.heap.pop()!;
     if (state.kind[id] === SELECTION) {
       proposeSelection(state, id);
       continue;
@@ -24,7 +24,7 @@ export function evaluateStructure(state: State): boolean {
   }
   // A condition reached from now on belongs to the next layout step.
   state.revision++;
-  return state.layoutQueue.size > 0 || state.selected.size > 0;
+  return state.work.layoutQueue.size > 0 || state.work.selected.size > 0;
 }
 /** Hold the facts an address will have once every condition is decided. */
 function proposeSelection(state: State, id: number): void {
@@ -32,6 +32,6 @@ function proposeSelection(state: State, id: number): void {
   const field = state.instanceMap[id][plan.twins[0]];
   const facts = resolveSelection(state, id, plan);
   if (facts === (readSelection(state, field) ?? plan.initial)) return;
-  state.selected.set(id, facts);
-  state.layoutQueue.add(field);
+  state.work.selected.set(id, facts);
+  state.work.layoutQueue.add(field);
 }

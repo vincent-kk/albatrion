@@ -17,9 +17,9 @@ export function decideGate(state: State, id: number): void {
   if (decision === state.solved[id]) return;
   journalWrite(state, state.solved, id, state.solved[id]);
   state.solved[id] = decision;
-  state.restless.add(id);
+  state.work.restless.add(id);
   const map = state.instanceMap[id];
   for (const field of state.template[id].gated[state.local[id]])
-    state.layoutQueue.add(map[field]);
+    state.work.layoutQueue.add(map[field]);
   enqueueReaders(state, id);
 }

@@ -20,10 +20,10 @@ export interface WaveRequests {
  */
 export function observeRules(state: State): WaveRequests | undefined {
   const derived: [number, unknown][] = [];
-  let hasChanged = state.hasForgotten;
-  state.hasForgotten = false;
-  const reached = [...state.ruleQueue];
-  state.ruleQueue.clear();
+  let hasChanged = state.work.hasForgotten;
+  state.work.hasForgotten = false;
+  const reached = [...state.work.ruleQueue];
+  state.work.ruleQueue.clear();
   for (const id of reached)
     if (observeFormula(state, id, derived)) hasChanged = true;
   const { output, firing } = observeHandlers(state);

@@ -21,14 +21,14 @@ import { recordFlip } from './structure/relive/recordFlip';
  * @param id - The root of the subtree, at any of the occurrences of its address.
  */
 export function revealScope(state: State, id: number): void {
-  if (state.kind[id] === VIRTUAL) return void state.layoutQueue.add(id);
+  if (state.kind[id] === VIRTUAL) return void state.work.layoutQueue.add(id);
   const field = pickInitialTwin(state, id);
   expandPropertyRegion(state, field);
   if (!state.live[field]) recordFlip(state, field, true);
   forgetObservation(state, state.slot[field]);
   enqueueRules(state, field);
-  state.entering.add(field);
-  if (state.graph.hasConditions) state.layoutQueue.add(id);
+  state.work.entering.add(field);
+  if (state.graph.hasConditions) state.work.layoutQueue.add(id);
   if (state.kind[field] === LEAF)
     return setLeaf(
       state,
@@ -54,6 +54,6 @@ function revealChild(state: State, parent: number, child: number): void {
       position,
     ) === false
   )
-    state.layoutQueue.add(child);
+    state.work.layoutQueue.add(child);
   else revealScope(state, child);
 }

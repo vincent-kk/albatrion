@@ -1,5 +1,6 @@
 import type { BudgetDeclaration } from '../../state/types/budgetParticipant';
 import type { State } from '../../state/types/state';
+import type { Writer } from '../../state/types/writer';
 import type { GraphAdmission } from './graphAdmission';
 import type { PositionAddress as PositionAddressOf } from './positionAddress';
 import type { BoundGate, SelectionPlan } from './selection';
@@ -71,7 +72,12 @@ export interface Graph extends GraphAdmission<Graph> {
   /** Path view selected by the projection declared at each coordinate. */
   readView?: ((state: State, id: number, value: unknown) => unknown)[];
   /** Source installation selected for each compiled storage layout. */
-  installValue?: ((state: State, id: number, value: unknown) => void)[];
+  installValue?: ((
+    state: State,
+    id: number,
+    value: unknown,
+    writer: Writer,
+  ) => void)[];
   /** Acceptance reader for each compiled value field. */
   readAccepted?: Graph['readView'];
   /** Declared default of each occurrence (undefined when none). */

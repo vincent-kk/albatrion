@@ -1,4 +1,5 @@
 import type { State } from '../../../../structures/state/types/state';
+import type { Writer } from '../../../../structures/state/types/writer';
 import { createContainers } from './createContainers';
 import { refuseExcessDepth } from './refuseExcessDepth';
 
@@ -9,9 +10,15 @@ import { refuseExcessDepth } from './refuseExcessDepth';
  *   to a field that is not live.
  * @param id - The occurrence written.
  * @param value - The value to install; undefined clears the source.
+ * @param writer - Who installs it.
  * @throws BudgetError when the value reaches past the depth limit.
  */
-export function installAt(state: State, id: number, value: unknown): void {
+export function installAt(
+  state: State,
+  id: number,
+  value: unknown,
+  writer: Writer,
+): void {
   refuseExcessDepth(
     state,
     state.template[id],
@@ -20,5 +27,5 @@ export function installAt(state: State, id: number, value: unknown): void {
     value,
   );
   createContainers(state, id);
-  state.installValue[id](state, id, value);
+  state.installValue[id](state, id, value, writer);
 }

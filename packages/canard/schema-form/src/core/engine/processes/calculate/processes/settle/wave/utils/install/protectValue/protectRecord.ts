@@ -42,7 +42,7 @@ export function protectRecord(
     const kept = protect(state, child, portion);
     if (kept !== portion) keep(name, kept);
   }
-  const brought = isHeld ? (state.heldRecords.get(slot) ?? EMPTY) : EMPTY;
+  const brought = isHeld ? (state.work.heldRecords.get(slot) ?? EMPTY) : EMPTY;
   for (const key of Object.keys(brought))
     if (
       isExtraKey(state, id, brought, key) &&

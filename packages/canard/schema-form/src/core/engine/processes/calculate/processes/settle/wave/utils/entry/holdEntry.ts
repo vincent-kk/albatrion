@@ -16,5 +16,5 @@ export function holdEntry(state: State, id: number): void {
   if (!isReadable(state, id, source)) return;
   journalWrite(state, state.heldAt, slot, state.heldAt[slot]);
   state.heldAt[slot] = state.operation;
-  if (isPlainObject(source)) state.heldRecords.set(slot, source);
+  if (isPlainObject(source)) state.work.heldRecords.set(slot, source);
 }

@@ -1,14 +1,12 @@
-import { RankedIndexHeap } from '@winglet/common-utils/lib';
-
 import type { MountServices } from '../../../../structures/contract/types/graphInput';
 import type { Graph } from '../../../../structures/graph/types/graph';
 import { EMPTY_LIST } from '../../../../structures/state/constants/empty';
-import { PHASE_INPUT } from '../../../../structures/state/constants/writePhase';
 import type { Instrument } from '../../../../structures/state/types/instrument';
 import type { State } from '../../../../structures/state/types/state';
 import { activate } from '../../utils/instances/activate';
 import { instantiate } from '../../utils/instances/instantiate';
 import { truncateJournal } from '../../utils/journal/truncateJournal';
+import { createSettlementWork } from './createSettlementWork';
 
 /**
  * Create the state before a form's first operation: no field is live in it and the store is empty. The root instance is
@@ -107,31 +105,9 @@ export function allocateState(
     bareCopies: new WeakMap(),
     refusedInput: false,
     verbRefusal: null,
-    heap: new RankedIndexHeap(rank),
-    ruleQueue: new Set(),
-    handlerQueue: new Set(),
-    retries: new Set(),
-    flagQueue: new Set(),
-    publishQueue: new Set(),
-    cellQueue: new Set(),
-    layoutQueue: new Set(),
-    selected: new Map(),
-    entering: new Set(),
-    carried: new Set(),
     ownRecords: new WeakSet(),
-    loaded: [],
-    parked: new Map(),
-    arrivals: new Map(),
-    foreseen: new Set(),
-    insertedItem: undefined,
-    heldRecords: new Map(),
-    writtenExtents: new Map(),
-    writePhase: PHASE_INPUT,
+    work: createSettlementWork(rank),
     liveCount: 0,
-    restless: new Set(),
-    restlessHandlers: new Set(),
-    hasForgotten: false,
-    exceeded: undefined,
   };
   for (const [local, plan] of graph.selections ?? [])
     state.selectionAt[local] = plan;

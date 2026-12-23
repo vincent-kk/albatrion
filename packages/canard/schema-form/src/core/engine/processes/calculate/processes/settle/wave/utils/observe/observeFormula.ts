@@ -30,12 +30,12 @@ export function observeFormula(
     return forgetObservation(state, slot);
   const facts = graph.readConsumed![local](state, id, graph, local);
   const last = state.key[slot];
-  const isRetry = state.retries.delete(id);
+  const isRetry = state.work.retries.delete(id);
   if (!isRetry && last && tuplesAgree(facts, last, isSameValueZero))
     return false;
   journalWrite(state, state.key, slot, last);
   state.key[slot] = facts;
-  state.restless.add(id);
+  state.work.restless.add(id);
   if (!isRetry && !last && hasOwnReading(state, id)) return true;
   const result = graph.evaluate![local](state, id, facts, graph, local);
   if (result === THREW) state.pending.add(id);

@@ -40,7 +40,7 @@ export function createContainers(state: State, id: number) {
     const slot = state.slot[up];
     if (isPlainObject(state.stored[slot])) continue;
     if (state.live[up]) setObjectSource(state, up, {});
-    else if (!state.parked.has(slot))
-      state.parked.set(slot, { value: {}, isPartial: true });
+    else if (!state.work.parked.has(slot))
+      state.work.parked.set(slot, { value: {}, isPartial: true });
   }
 }

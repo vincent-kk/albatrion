@@ -23,5 +23,5 @@ export function restartPlace(
   state.original[list[index]] = original;
   state.vacated.push(list[index]);
   state.pos[list[index]] = index;
-  state.layoutQueue.add(list[index]);
+  state.work.layoutQueue.add(list[index]);
 }

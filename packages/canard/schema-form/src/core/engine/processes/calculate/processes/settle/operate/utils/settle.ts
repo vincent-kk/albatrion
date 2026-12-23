@@ -10,7 +10,7 @@ import { settleWaves } from '../../wave';
  */
 export function settle(state: State): void {
   settleWaves(state);
-  state.heldRecords.clear();
-  state.carried.clear();
+  state.work.heldRecords.clear();
+  state.work.carried.clear();
   dropVacatedOriginals(state);
 }

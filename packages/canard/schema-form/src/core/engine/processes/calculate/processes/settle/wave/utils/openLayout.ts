@@ -7,6 +7,6 @@ import { applyStructure } from './structure/applyStructure';
  * @param state - A form just allocated.
  */
 export function openLayout(state: State): void {
-  state.layoutQueue.add(0);
+  state.work.layoutQueue.add(0);
   applyStructure(state);
 }

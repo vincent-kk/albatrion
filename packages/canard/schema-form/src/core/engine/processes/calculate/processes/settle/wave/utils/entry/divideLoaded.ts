@@ -9,12 +9,12 @@ import { divideRecord } from '../../../utils/install/divideRecord';
  * @param state - The state after a layout step; empties `loaded`.
  */
 export function divideLoaded(state: State): void {
-  for (const id of state.loaded) {
+  for (const id of state.work.loaded) {
     const live = findLiveTwin(state, id);
     if (live === id || (live < 0 && isDeclaredPlace(state, id)))
       divideRecord(state, id);
   }
-  state.loaded.length = 0;
+  state.work.loaded.length = 0;
 }
 /** Tell whether every hidden step down to an object is offered by a declaration that applies. */
 function isDeclaredPlace(state: State, id: number): boolean {

@@ -67,6 +67,6 @@ function publishDecision(
   if (state.solved[id] === decision) return;
   journalWrite(state, state.solved, id, state.solved[id]);
   state.solved[id] = decision;
-  state.restless.add(id);
+  state.work.restless.add(id);
   enqueueReaders(state, id);
 }

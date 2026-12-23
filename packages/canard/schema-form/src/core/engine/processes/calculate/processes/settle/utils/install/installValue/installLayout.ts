@@ -6,6 +6,7 @@ import {
   OBJECT,
 } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../structures/state/types/state';
+import type { Writer } from '../../../../../structures/state/types/writer';
 import { readInstallKind } from '../../../../../structures/state/utils/readings/readInstallKind';
 import { setWorkingContainerRoute } from '../../cells/setWorkingContainerRoute';
 import { expandPropertyRegion } from '../../instances/expandPropertyRegion';
@@ -22,8 +23,14 @@ import { installObjectValue } from './installObjectValue';
  * @param state - The working state and operation journal.
  * @param id - The receiving occurrence; a value for one that is not live is parked.
  * @param value - The supplied value, or undefined for a clear.
+ * @param writer - Who installs it.
  */
-export function installLayout(state: State, id: number, value: unknown): void {
+export function installLayout(
+  state: State,
+  id: number,
+  value: unknown,
+  writer: Writer,
+): void {
   if (!state.live[id]) return parkValue(state, id, value);
   if (state.selectionAt[id]) installAlternateLayouts(state, id, value);
   const current = state.kind[id];
@@ -34,12 +41,12 @@ export function installLayout(state: State, id: number, value: unknown): void {
     ? readInstallKind(graph, local, value)
     : current;
   if (current !== kind) {
-    if (current === OBJECT) installObjectValue(state, id, undefined);
+    if (current === OBJECT) installObjectValue(state, id, undefined, writer);
     else retireUnionItems(state, id);
     setWorkingContainerRoute(state, id, kind);
   }
   if (isPlainObject(value) && expandPropertyRegion(state, id))
     touchChildren(state, id);
-  if (kind === ARRAY) installArray(state, id, value);
-  else installObjectValue(state, id, value);
+  if (kind === ARRAY) installArray(state, id, value, writer);
+  else installObjectValue(state, id, value, writer);
 }

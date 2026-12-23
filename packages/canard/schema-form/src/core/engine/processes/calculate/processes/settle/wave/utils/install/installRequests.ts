@@ -24,7 +24,7 @@ export function installRequests(
 /** Give a formula's result to its own field, unless the field's value is protected. */
 function installFormula(state: State, id: number, value: unknown): void {
   if (state.kind[id] !== LEAF)
-    return installAt(state, id, protectValue(state, id, value));
+    return installAt(state, id, protectValue(state, id, value), 'rule');
   const slot = state.slot[id];
   if (state.heldAt[slot] === state.operation) return;
   createContainers(state, id);

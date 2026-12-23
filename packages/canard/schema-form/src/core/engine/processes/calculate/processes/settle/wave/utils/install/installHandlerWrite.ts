@@ -22,10 +22,10 @@ export function installHandlerWrite(
     : path;
   const target = route && reachTarget(state, route);
   if (route === undefined || target === undefined) return;
-  if (!state.live[target]) return installAt(state, target, value);
+  if (!state.live[target]) return installAt(state, target, value, 'rule');
   const next = protectValue(state, target, value);
   if (isOwnValue(state, target, next) && !isMisfit(state, target)) return;
-  installAt(state, target, next);
+  installAt(state, target, next, 'rule');
   state.injections!.applied.push({ path: route, owner });
   if (state.instrument) state.instrument.injected++;
 }

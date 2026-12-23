@@ -26,11 +26,11 @@ export function reachTarget(
     const route = typeof step === 'number' ? ARRAY : OBJECT;
     if (isClosed(state, id, route)) return undefined;
     if (state.kind[id] !== route) {
-      state.installValue[id](state, id, route === ARRAY ? [] : {});
+      state.installValue[id](state, id, route === ARRAY ? [] : {}, 'rule');
     }
     if (typeof step === 'number') {
       const item =
-        step < (state.writtenExtents.get(id) ?? state.members[id])
+        step < (state.work.writtenExtents.get(id) ?? state.members[id])
           ? state.items[id]?.[step]
           : undefined;
       if (item === undefined) return undefined;

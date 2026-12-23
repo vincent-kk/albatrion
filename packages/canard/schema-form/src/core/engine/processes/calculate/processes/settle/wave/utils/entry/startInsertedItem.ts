@@ -11,9 +11,9 @@ import { setStored } from '../../../utils/cells/setStored';
  * @param state - The state after the defaults of the inserted row; clears `insertedItem`.
  */
 export function startInsertedItem(state: State): void {
-  if (state.insertedItem === undefined) return;
-  const id = resolveLiveItem(state, state.insertedItem);
-  state.insertedItem = undefined;
+  if (state.work.insertedItem === undefined) return;
+  const id = resolveLiveItem(state, state.work.insertedItem);
+  state.work.insertedItem = undefined;
   if (!state.live[id] || state.stored[state.slot[id]] !== undefined) return;
   const selection = readSelection(state, id);
   const start = selection

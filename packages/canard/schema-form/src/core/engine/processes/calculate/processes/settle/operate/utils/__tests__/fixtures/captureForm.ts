@@ -72,6 +72,12 @@ function copy(value: unknown): unknown {
   );
 }
 
+/** Copy what a settlement left to do, its ordered queue included. An empty set reads as undefined. */
+export const copyWork = ({ work: { heap, ...rest } }: Pick<State, 'work'>): unknown => ({
+  heap: heap.toArray(),
+  ...(copy(rest) as object),
+});
+
 const keep = (value: unknown): unknown => value;
 
 /** Copy a list or a collection of values that are never changed in place. */
@@ -135,7 +141,7 @@ export function captureForm(engineState: EngineState): FormCapture {
     members: new Map(
       others.map((name) => [
         name,
-        name === 'heap' ? state.heap.toArray() : copy(state[name]),
+        name === 'work' ? copyWork(state) : copy(state[name]),
       ]),
     ),
     counters: {
@@ -212,7 +218,7 @@ export function listFormDifferences(
     });
   for (const [name, member] of before.members) {
     const now =
-      name === 'heap' ? state.heap.toArray() : copy(state[name as keyof State]);
+      name === 'work' ? copyWork(state) : copy(state[name as keyof State]);
     if (!isSame(now, member)) differences.push('state.' + name);
   }
   if (state.baselineOp !== state.operation + 1)

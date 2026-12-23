@@ -1,0 +1,56 @@
+import type { RankedIndexHeap } from '@winglet/common-utils/lib';
+
+import type { SelectedFacts } from '../../graph/types/selection';
+import type { Arrival } from './arrival';
+import type { ParkedValue } from './parkedValue';
+
+/**
+ * The queues and notes of one settlement. A settled operation leaves every one of them empty, so the next operation uses
+ * the same object; a failed one is given up with its object.
+ */
+export interface SettlementWork {
+  /** Conditions and selections to decide in the next layout step, ordered by rank. */
+  readonly heap: RankedIndexHeap;
+  /** Formulas whose observation may differ at the next wave. */
+  readonly ruleQueue: Set<number>;
+  /** Fields whose handler may observe another value at the next wave. */
+  readonly handlerQueue: Set<number>;
+  /** Formulas to run in this operation even if they observe what they did, because they threw. */
+  readonly retries: Set<number>;
+  /** Presentation rules to decide once the values have settled. */
+  readonly flagQueue: Set<number>;
+  /** Containers read by some expression whose output is out of date. */
+  readonly publishQueue: Set<number>;
+  /** Position cells whose target or resolution changed. */
+  readonly cellQueue: Set<number>;
+  /** Fields whose activity the next layout step decides. */
+  readonly layoutQueue: Set<number>;
+  /** Selections decided in the open layout step, applied after every condition of it. */
+  readonly selected: Map<number, SelectedFacts>;
+  /** Fields that appear or start over, whose value the open layout step still has to supply. */
+  readonly entering: Set<number>;
+  /** Address slots of a row that moved into another template: its fields continue there. */
+  readonly carried: Set<number>;
+  /** Values written to addresses that are not live, by address slot, until the next layout step ends. */
+  readonly parked: Map<number, ParkedValue>;
+  /** Objects stored with portions of names that only a condition declares, divided once the layout of the step is decided. */
+  readonly loaded: number[];
+  /** The rows the input added or moved, whose conditions are first read through the declarations of their position. */
+  readonly arrivals: Map<number, Arrival>;
+  /** Arrays that show for the first reading only: when the layout step opens one, its rows open with it. */
+  readonly foreseen: Set<number>;
+  /** The row the input inserted without a value, which may start as an empty container. */
+  insertedItem: number | undefined;
+  /** Extra keys and values an appearing object brought, by address slot. */
+  readonly heldRecords: Map<number, Readonly<Record<string, unknown>>>;
+  /** Length each array was given by a write of the open wave, before protection; a later write of the wave past it is void. */
+  readonly writtenExtents: Map<number, number>;
+  /** The rules and conditions that changed in the last wave, which a failed input reports. */
+  readonly restless: Set<number>;
+  /** The fields whose handler ran in the last wave, reported likewise. */
+  readonly restlessHandlers: Set<number>;
+  /** Whether a field left with an observation since the last wave; the next wave then still changes something. */
+  hasForgotten: boolean;
+  /** The limit that ended the settlement; undefined while none did. */
+  exceeded: 'waveLimit' | 'structureLimit' | undefined;
+}

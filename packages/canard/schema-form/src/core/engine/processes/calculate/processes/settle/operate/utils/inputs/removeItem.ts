@@ -57,7 +57,7 @@ export function removeItem(state: State, array: number, index: number) {
     state.pos[list[listIndex]] = listIndex;
   }
   markChanged(state, array);
-  if (place >= 0) state.layoutQueue.add(place);
+  if (place >= 0) state.work.layoutQueue.add(place);
   shiftTemplates(state, array, index);
   settle(state);
   commit(state);

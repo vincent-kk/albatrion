@@ -22,5 +22,5 @@ export function updateSelectedLeaf(
       state.readAccepted[next](state, next, state.stored[state.slot[next]]),
     );
   if (after.derived?.expression !== before.derived?.expression)
-    state.ruleQueue.add(next);
+    state.work.ruleQueue.add(next);
 }

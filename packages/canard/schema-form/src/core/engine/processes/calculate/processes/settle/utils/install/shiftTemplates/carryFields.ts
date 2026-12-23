@@ -23,7 +23,7 @@ export function carryFields(
   const live = resolveLiveItem(state, previous);
   if (!state.live[live]) return;
   const slot = state.slot[next];
-  state.carried.add(slot);
+  state.work.carried.add(slot);
   if (state.key[state.slot[live]]) state.key[slot] = FORMER_RULE.slice();
   if (state.kind[live] === ARRAY && state.kind[next] === ARRAY) {
     const items = state.items[next]!;

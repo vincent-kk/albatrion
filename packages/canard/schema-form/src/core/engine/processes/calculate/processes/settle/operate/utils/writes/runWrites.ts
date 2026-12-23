@@ -24,7 +24,7 @@ export function runWrites(state: State, writes: FieldWrite[]) {
   if (writes.length === 0) return;
   beginOperation(state);
   for (const [target, value, extraKey] of writes)
-    if (extraKey === undefined) installAt(state, target, value);
+    if (extraKey === undefined) installAt(state, target, value, 'input');
     else writeOwnRecord(state, target, value, extraKey);
   settle(state);
   commit(state);

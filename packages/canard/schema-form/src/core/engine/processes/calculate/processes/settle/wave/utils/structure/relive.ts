@@ -60,7 +60,7 @@ export function relive(state: State, id: number, flips: number[]): void {
   markChanged(state, id);
   if (state.kind[id] === ARRAY)
     for (const item of state.items[id]!)
-      if (on && !state.foreseen.has(id)) state.layoutQueue.add(item);
+      if (on && !state.work.foreseen.has(id)) state.work.layoutQueue.add(item);
       else relive(state, item, flips);
   reliveAll(graph.children[local]);
   reliveAll(graph.groups[local]);

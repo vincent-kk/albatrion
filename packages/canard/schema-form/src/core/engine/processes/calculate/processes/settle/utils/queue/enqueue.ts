@@ -17,8 +17,8 @@ export function enqueue(state: State, id: number): void {
   if (kind === GATE || kind === SELECTION) {
     if (state.queuedAt[id] === state.revision) return;
     state.queuedAt[id] = state.revision;
-    state.heap.push(id);
-  } else if (kind === CELL) state.cellQueue.add(id);
-  else if (kind === FLAG) state.flagQueue.add(id);
-  else state.ruleQueue.add(id);
+    state.work.heap.push(id);
+  } else if (kind === CELL) state.work.cellQueue.add(id);
+  else if (kind === FLAG) state.work.flagQueue.add(id);
+  else state.work.ruleQueue.add(id);
 }

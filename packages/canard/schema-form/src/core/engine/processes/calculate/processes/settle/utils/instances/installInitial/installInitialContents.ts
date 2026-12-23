@@ -47,5 +47,5 @@ export function installInitialContents(
       portion !== undefined &&
       template.selections?.get(child)?.initial.selections.length === 0;
   }
-  if (isConditional) state.loaded.push(id);
+  if (isConditional) state.work.loaded.push(id);
 }

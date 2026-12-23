@@ -9,8 +9,8 @@ import { BudgetError } from './BudgetError';
  */
 export function failSettlement(
   state: State,
-  limit: NonNullable<State['exceeded']>,
+  limit: NonNullable<State['work']['exceeded']>,
 ): never {
-  state.exceeded = limit;
+  state.work.exceeded = limit;
   throw new BudgetError();
 }

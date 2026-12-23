@@ -14,7 +14,7 @@ import { rereadField } from './lendLayouts/rereadField';
  */
 export function returnLayouts(state: State, loans: readonly Loan[]): void {
   for (const { column, id, own, lent } of loans) {
-    if (lent === true && state.kind[id] === ARRAY) state.foreseen.add(id);
+    if (lent === true && state.kind[id] === ARRAY) state.work.foreseen.add(id);
     journalWrite<unknown>(state, state[column], id, state[column][id]);
     (state[column] as unknown[])[id] = own;
   }
@@ -28,8 +28,8 @@ function proposeAgain(state: State, id: number): void {
   const plan = state.template[id].selections!.get(state.local[id])!;
   const field = state.instanceMap[id][plan.twins[0]];
   const facts = resolveSelection(state, id, plan);
-  state.selected.delete(id);
+  state.work.selected.delete(id);
   if (facts === (readSelection(state, field) ?? plan.initial)) return;
-  state.selected.set(id, facts);
-  state.layoutQueue.add(field);
+  state.work.selected.set(id, facts);
+  state.work.layoutQueue.add(field);
 }

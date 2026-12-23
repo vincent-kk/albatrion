@@ -11,14 +11,14 @@ import { settleCell } from './settleCell';
 export function publishWave(state: State): void {
   flushRebinds(state);
   const levels: Set<number>[] = [];
-  for (const id of state.publishQueue)
+  for (const id of state.work.publishQueue)
     (levels[state.depth[id]] ??= new Set()).add(id);
-  state.publishQueue.clear();
+  state.work.publishQueue.clear();
   for (let depth = levels.length - 1; depth >= 0; depth--)
     for (const id of levels[depth] ?? []) {
       const up = publishOutput(state, id);
       if (up >= 0) (levels[state.depth[up]] ??= new Set()).add(up);
     }
-  for (const cell of state.cellQueue) settleCell(state, cell);
-  state.cellQueue.clear();
+  for (const cell of state.work.cellQueue) settleCell(state, cell);
+  state.work.cellQueue.clear();
 }

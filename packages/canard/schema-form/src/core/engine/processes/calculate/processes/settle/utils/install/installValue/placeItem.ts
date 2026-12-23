@@ -1,8 +1,5 @@
-import {
-  PHASE_ENTRY,
-  PHASE_INPUT,
-} from '../../../../../structures/state/constants/writePhase';
 import type { State } from '../../../../../structures/state/types/state';
+import type { Writer } from '../../../../../structures/state/types/writer';
 import { resolveLiveItem } from '../../../../../structures/state/utils/selections/resolveLiveItem';
 import { restartItem } from '../../instances/restartItem';
 import { storeHidden } from '../storeHidden';
@@ -14,10 +11,16 @@ import { storeHidden } from '../storeHidden';
  * @param state - The state inside the write.
  * @param item - The representative occurrence of the item.
  * @param value - The value at its position.
+ * @param writer - Who installs the array.
  */
-export function placeItem(state: State, item: number, value: unknown): void {
-  if (state.writePhase === PHASE_INPUT) return restartItem(state, item, value);
-  if (state.writePhase === PHASE_ENTRY) return storeHidden(state, item, value);
+export function placeItem(
+  state: State,
+  item: number,
+  value: unknown,
+  writer: Writer,
+): void {
+  if (writer === 'input') return restartItem(state, item, value);
+  if (writer === 'entry') return storeHidden(state, item, value);
   const live = resolveLiveItem(state, item);
-  state.installValue[live](state, live, value);
+  state.installValue[live](state, live, value, writer);
 }

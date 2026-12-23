@@ -14,8 +14,8 @@ import { refuseExcessDepth } from '../../../utils/install/refuseExcessDepth';
 import { shiftTemplates } from '../../../utils/install/shiftTemplates';
 import { createItem } from '../../../utils/instances/createItem';
 import { enterRow } from '../../../utils/instances/enterRow';
-import { recordArrivals } from '../../../utils/instances/recordArrivals';
 import { readItemTemplate } from '../../../utils/instances/readItemTemplate';
+import { recordArrivals } from '../../../utils/instances/recordArrivals';
 import { retireItem } from '../../../utils/instances/retireItem';
 import { setMembers } from '../../../utils/instances/setMembers';
 import { journalWrite } from '../../../utils/journal/journalWrite';
@@ -97,8 +97,8 @@ export function insertItem(
   }
   markChanged(state, array);
   if (copied === undefined) {
-    state.layoutQueue.add(id);
-    state.insertedItem = id;
+    state.work.layoutQueue.add(id);
+    state.work.insertedItem = id;
   } else enterRow(state, id, occupant);
   shiftTemplates(state, array, index + 1);
   settle(state);

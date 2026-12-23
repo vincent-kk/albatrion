@@ -27,7 +27,7 @@ export function write(state: State, id: number, value: unknown) {
   if (isDroppedWrite(state, id, value)) return;
   beginOperation(state);
   // A child write creates its object ancestors' containers (installAt's createContainers).
-  installAt(state, id, value);
+  installAt(state, id, value, 'input');
   settle(state);
   commit(state);
 }

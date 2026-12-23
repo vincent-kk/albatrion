@@ -18,12 +18,12 @@ import { enterRow } from './enterRow';
  * @param id - The root of the subtree.
  */
 export function restartFields(state: State, id: number): void {
-  if (!state.live[id]) return void state.layoutQueue.add(id);
+  if (!state.live[id]) return void state.work.layoutQueue.add(id);
   const kind = state.kind[id];
   if (kind !== LEAF && kind !== OBJECT && kind !== ARRAY) return;
   forgetObservation(state, state.slot[id]);
   enqueueRules(state, id);
-  state.entering.add(id);
+  state.work.entering.add(id);
   if (kind === LEAF)
     return setLeaf(
       state,

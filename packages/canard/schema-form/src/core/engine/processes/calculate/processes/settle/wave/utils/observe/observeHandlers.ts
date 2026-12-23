@@ -22,7 +22,10 @@ interface HandlerObservation {
  * @returns The root output every handler of the wave reads and the handlers to run, in their order.
  */
 export function observeHandlers(state: State): HandlerObservation {
-  const { injections, handlerQueue } = state;
+  const {
+    injections,
+    work: { handlerQueue },
+  } = state;
   const isMasked = state.graph.hasMaskedInjections && injections?.dirty.size;
   if (!injections || (handlerQueue.size === 0 && !isMasked))
     return { output: undefined, firing: EMPTY_LIST };
@@ -41,7 +44,7 @@ export function observeHandlers(state: State): HandlerObservation {
       continue;
     journalWrite(state, state.injectKey, slot, last);
     state.injectKey[slot] = [rule.contribution, value];
-    state.restlessHandlers.add(owner);
+    state.work.restlessHandlers.add(owner);
     firing.push({ owner, rule, path });
   }
   handlerQueue.clear();

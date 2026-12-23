@@ -24,7 +24,7 @@ export function setLeaf(state: State, id: number, value: unknown) {
   state.solved[id] = value;
   const template = state.template[id];
   const local = state.local[id];
-  if (template.injectionRules?.has(local)) state.handlerQueue.add(id);
+  if (template.injectionRules?.has(local)) state.work.handlerQueue.add(id);
   if (quiet) {
     if (state.instrument) state.instrument.quietChanges++;
     listChanged(state, id);
