@@ -138,6 +138,39 @@ export const NAMED_FORMS = [
     initial: { on: 1, rows: [] },
     steps: [{ push: ['rows', { sub: [{ k: 1, v: 4 }] }] }, { set: ['on', 0] }, { set: ['on', 1] }],
   },
+  // So does a row below it, also when the new row itself has fragments.
+  {
+    name: 'conditional-row-with-fragment',
+    schema: {
+      type: 'object',
+      properties: {
+        on: number,
+        rows: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              m: number,
+              sub: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  properties: {
+                    o: { type: 'object', properties: { m: number }, allOf: [{ controls: { active: './m === 2' }, properties: { w: number } }] },
+                  },
+                },
+                controls: { active: '../m === 1' },
+              },
+            },
+            allOf: [{ properties: { z: number } }],
+          },
+          controls: { active: '/on === 1' },
+        },
+      },
+    },
+    initial: { on: 1, rows: [] },
+    steps: [{ push: ['rows', { m: 1, sub: [{ o: { w: 1, m: 2 } }] }] }, { push: ['rows', { m: 0, sub: [{ o: { w: 3, m: 2 } }] }] }, { set: [['rows', 1, 'm'], 1] }],
+  },
   // An object loaded hidden keeps the values of its fragments.
   {
     name: 'hidden-object-fragment',
