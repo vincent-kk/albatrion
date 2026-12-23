@@ -4,6 +4,7 @@ import { startSceneRun } from '@/schema-form/core/__tests__/boundary-scenes/fixt
 import { SetValueOption, isArrayNode } from '@/schema-form/core/surface';
 import type { FieldNode } from '@/schema-form/core/surface';
 
+import { replaceAt } from '../../fixtures/replaceAt';
 import { type SlotHistory, slotOriginals } from '../fixtures/slotOriginals';
 import type { Settlement } from '../types';
 import { expectResetScope } from './fixtures/expectResetScope';
@@ -65,10 +66,21 @@ it.each(slotOriginals)('$title', ({ title, schema, initial, steps }) => {
   const apply = (
     member: Exclude<SlotHistory['steps'][number], { kind: 'batch' }>,
   ) => {
-    advance(member, () => applyMember(root, member));
-    if (!('twin' in member)) return;
     const returning = RETURNING_ITEMS[title];
-    if (returning?.[0] === member.path) {
+    const returns = 'twin' in member && returning?.[0] === member.path;
+    const held = returns
+      ? {
+          ...member,
+          twin: replaceAt(
+            member.twin,
+            returning[0].slice(1).split('/'),
+            returning[1],
+          ),
+        }
+      : member;
+    advance(held, () => applyMember(root, member));
+    if (!('twin' in member)) return;
+    if (returns) {
       expect(root.find(member.path)?.value).toBe(returning[1]);
       return;
     }

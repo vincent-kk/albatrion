@@ -1019,7 +1019,6 @@ unit	src/core/engine/__tests__/differential-probe/modelOrders.test.ts	reports an
 unit	src/core/engine/__tests__/differential-probe/observedDelivery.test.ts	compares event evidence and root payloads for 'surviving union kinds delivery'	REFUSED	gate	01	JSON_SCHEMA_ERROR.UNKNOWN_JSON_SCHEMA (JSON reporter).	1
 unit	src/core/engine/__tests__/differential-probe/observedDelivery.test.ts	compares strategy value delivery multiplicity and change payloads	OBSERVATION		00	committed default mark	1
 unit	src/core/engine/__tests__/differential-probe/observedDelivery.workload.test.ts	compares both strategy budget reports of a batch in member order	OBSERVATION		00	committed default mark	1
-unit	src/core/engine/__tests__/differential-probe/observedHandlerCalls.workload.test.ts	counts discarded calls by live call-time address in strategy history	OBSERVATION		00	committed default mark	1
 unit	src/core/engine/__tests__/differential-probe/observedTransport.test.ts	retains the ordered codes transported from a batch	OBSERVATION		00	committed default mark	1
 unit	src/core/engine/__tests__/differential-probe/observedTypes.test.ts	reads solved kinds of an explicit union and a nullable integer	REFUSED	union	03	JSON_SCHEMA_ERROR.UNKNOWN_JSON_SCHEMA (JSON reporter).	1
 unit	src/core/engine/__tests__/differential-probe/probe.workload.test.ts	pins the differences between the engine and the reference at every operation	REFUSED	gate	01	JSON_SCHEMA_ERROR.UNKNOWN_JSON_SCHEMA (JSON reporter).	1

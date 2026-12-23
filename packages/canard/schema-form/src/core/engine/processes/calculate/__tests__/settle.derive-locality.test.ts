@@ -13,7 +13,7 @@ import {
 
 // filid:contract settle-derive-locality
 describe('derive rule locality', () => {
-  it('FRAGMENT-050 reactivated shared declaration recomputes its field', () => {
+  it('FRAGMENT-050 a reactivated shared formula leaves a manual value alone while what it reads stays', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {

@@ -3,11 +3,15 @@ import { expect, it } from 'vitest';
 import { startSceneRun } from '@/schema-form/core/__tests__/boundary-scenes/fixtures/utils/startSceneRun';
 import { FormWarningCode } from '@/schema-form/errors';
 
-import { joinPointer } from '../../../../../helpers/jsonPointer';
+import {
+  joinPointer,
+  parsePointerSegments,
+} from '../../../../../helpers/jsonPointer';
 import { SetValueOption, reloadFieldNodeForm } from '../../../../surface';
 import type { FieldNode } from '../../../../surface';
 import type { AuthoredSchema } from '../../../foundations/types/jsonSchema';
 import { expectOwnValue } from '../../fixtures/expectOwnValue';
+import { loadAfterReset, readAt } from '../../fixtures/loadAfterReset';
 import { restateVacantItems } from '../../fixtures/restateVacantItems';
 import {
   type WaveHistory,
@@ -30,7 +34,7 @@ const alternatives = (first: AuthoredSchema, second: AuthoredSchema) =>
 
 /**
  * Compare every completed operation with the wave reference, and node types and continuation with the step reference.
- * The wave reference has no reset of a subtree; from the first one on the test's own assertions check the form.
+ * The wave reference has no reset of a subtree; a load of the state the reset leaves judges the address from then on.
  */
 function compareHistory(
   schema: AuthoredSchema & Record<string, unknown>,
@@ -39,18 +43,22 @@ function compareHistory(
   const { root, reports } = startSceneRun({ schema }, value);
   const load: Settlement = { kind: 'load', value };
   let reference = step(schema, undefined, load);
-  let waves: WaveHistory | undefined = startWaveHistory(schema, load);
+  let waves: WaveHistory = startWaveHistory(schema, load);
+  /** Where the wave reference judges: the whole form, or the address of the last reset. */
+  let scope: readonly string[] = [];
   let nodes = new Map<string, { node: FieldNode; instance: number }>();
   const compare = (result: Result) => {
     const readings = restateVacantItems(result.readings);
-    if (!waves) return;
-    expect(root.outputValue).toEqual(waves.output());
+    expect(readAt(root.outputValue, scope)).toEqual(
+      readAt(waves.output(), scope),
+    );
+    const within = scope.length ? joinPointer(scope) + '/' : '';
     const live = new Map(
       waves.live().map((path) => [joinPointer(path.map(String)), path]),
     );
     const next = new Map<string, { node: FieldNode; instance: number }>();
     for (const path of new Set([...readings.keys(), ...live.keys()])) {
-      if (path === '') continue;
+      if (path === '' || !(path + '/').startsWith(within)) continue;
       const node = root.find(path);
       const address = live.get(path);
       if (!address) {
@@ -73,7 +81,13 @@ function compareHistory(
   };
   compare(reference);
 
+  let original = value;
   const advance = (operation: Settlement, apply?: () => void) => {
+    const before = root.outputValue;
+    if ('kind' in operation && operation.kind === 'load') {
+      original = operation.value;
+      scope = [];
+    }
     if (apply) apply();
     else if (!('kind' in operation)) {
       const node = operation.path === '' ? root : root.find(operation.path);
@@ -81,10 +95,14 @@ function compareHistory(
       node.setValue(operation.value);
     } else throw new Error('Expected an engine driver for ' + operation.kind);
     reference = step(schema, reference.state, operation);
-    if ('kind' in operation && operation.kind === 'reset') waves = undefined;
+    if ('kind' in operation && operation.kind === 'reset') {
+      scope = parsePointerSegments(operation.path).map(String);
+      const source = 'twin' in operation ? operation.twin : original;
+      waves = startWaveHistory(schema, loadAfterReset(before, source, scope));
+    }
     // A write through a lifetime that ended changes nothing.
     else if (!reference.warnings?.includes('detached-write'))
-      waves?.submit(operation);
+      waves.submit(operation);
     if ('kind' in operation && operation.kind === 'load') nodes.clear();
     compare(reference);
     return reference;

@@ -20,7 +20,7 @@ it('blocks a downstream gate after exhaustion restores its previous input', () =
     { kind: 'budget', members: [{ path: '/a' }, { path: '/b' }] },
   ];
   // The last wave changed the formula of b and the condition of g, which both read a.
-  expect(readDiagnostics(engine.reports)).toMatchObject([
+  expect(readDiagnostics(engine.reports)).toEqual([
     { kind: 'budget', members: [{ path: '/b' }, { path: '/g' }] },
   ]);
 

@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 
 import { nodeFromJSONSchema } from '../../../__tests__/fixtures/nodeFromJSONSchema';
 import { applyAnswerStep } from './fixtures/applyAnswerStep';
+import { loadAfterReset, readAt } from './fixtures/loadAfterReset';
 import { type ModelAnswer, readModelAnswers } from './fixtures/modelAnswers';
 
 type Form = ReturnType<typeof nodeFromJSONSchema>;
@@ -15,15 +16,6 @@ const open = ({ schema }: ModelAnswer, defaultValue: unknown): Form =>
     jsonSchema: structuredClone(schema) as any,
     defaultValue: structuredClone(defaultValue) as any,
   });
-const readAt = (value: any, path: Path): unknown =>
-  path.reduce((record, key) => record?.[key], value);
-
-/** Copy a value with another one at an address. */
-function replaceAt(value: any, [key, ...rest]: Path, next: unknown): any {
-  const { [key!]: former, ...others } = value ?? {};
-  const placed = rest.length ? replaceAt(former, rest, next) : next;
-  return placed === undefined ? others : { ...others, [key!]: placed };
-}
 
 /** Read an address now and under each type it can take, so that what is hidden counts too. */
 const readEveryType = (root: Form, path: Path): unknown[] => [
@@ -53,14 +45,14 @@ it('resets a field to what a load of the same form gives it', () => {
           applyAnswerStep(root as any, step);
         const node = root.find('/' + path.join('/'));
         if (!node) continue;
-        const data = replaceAt(
+        const { value } = loadAfterReset(
           root.outputValue,
+          answer.initial,
           path,
-          readAt(answer.initial, path),
         );
         node.resetSubtree();
         const given = readEveryType(root, path);
-        const wanted = readEveryType(open(answer, data), path);
+        const wanted = readEveryType(open(answer, value), path);
         resets++;
         if (JSON.stringify(given) !== JSON.stringify(wanted))
           different.push([answer.name, count, path.join('/'), given, wanted]);

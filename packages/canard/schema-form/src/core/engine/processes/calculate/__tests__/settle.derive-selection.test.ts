@@ -328,7 +328,7 @@ describe('active derive declarations', () => {
     expect(target.__state__[FieldNodeState.Touched]).toBe(true);
   });
 
-  it('FRAGMENT-050 an attached formula replaces the manual value and its last value survives detachment', () => {
+  it('FRAGMENT-050 an attached formula leaves a manual value alone, which survives detachment', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
