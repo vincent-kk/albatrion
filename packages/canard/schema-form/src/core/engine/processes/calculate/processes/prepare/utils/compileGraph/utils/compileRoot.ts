@@ -18,6 +18,7 @@ import { RankingRefusal } from './RankingRefusal';
 import { addOccurrence } from './addOccurrence';
 import { bindGateArgumentReads } from './bindGateArgumentReads';
 import { bindInjectionDeclarations } from './bindInjectionDeclarations';
+import { bindSourceRoutes } from './bindSourceRoutes';
 import { compileField } from './compileField';
 import { bindCoordinates } from './compileRoot/bindCoordinates';
 import { bindUnitRules } from './compileRoot/bindUnitRules';
@@ -84,6 +85,8 @@ export function compileRoot(
     arraysBelow.set(unit.graph, markArraysBelow(unit.graph, bound.length));
   }
   finalizeBindings(units);
+  for (const [graph, fields] of facts)
+    bindSourceRoutes(root.graph, graph, fields.length);
   try {
     finalize(root.graph);
     root.graph.contractGates = directGates;

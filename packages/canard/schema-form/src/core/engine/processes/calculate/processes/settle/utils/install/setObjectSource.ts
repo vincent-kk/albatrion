@@ -34,8 +34,7 @@ export function setObjectSource(
       readOwn(state, value),
     );
   const nullChanged =
-    (before === null) !== (value === null) &&
-    acceptsNullContainer(state.template[id], state.local[id]);
+    (before === null) !== (value === null) && acceptsNullContainer(state, id);
   if (
     state.live[id] &&
     (vacancy ||

@@ -75,7 +75,7 @@ it('loads no form when a default passes the depth limit', () => {
   expect(root.value).toBeUndefined();
 });
 
-it('keeps what the caller wrote where the injection of the same field asks for a value past the limit', () => {
+it('keeps the new rows of a written list where the injection of the same list asks for a value past the limit', () => {
   const { root, readReports } = mountList({
     controls: {
       inject: (value: unknown) =>

@@ -48,11 +48,7 @@ export function refreshTwin(
 /** Tell whether a container keeps a twin: an array with an item template, or an object not read as a non-plain stored object. */
 function keepsTwin(state: State, occurrence: number): boolean {
   const stored = state.stored[state.slot[occurrence]];
-  if (
-    stored === null &&
-    acceptsNullContainer(state.template[occurrence], state.local[occurrence])
-  )
-    return false;
+  if (stored === null && acceptsNullContainer(state, occurrence)) return false;
   if (state.kind[occurrence] === ARRAY)
     return (
       state.template[occurrence].template[state.local[occurrence]] !== null

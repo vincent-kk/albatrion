@@ -93,25 +93,28 @@ function judge(answer: ModelAnswer): string {
 /** Forms the engine refuses, by the name of the refusal. */
 const REFUSED = {
   array: 1,
-  'controls.inject': 270,
-  gate: 462,
-  nullableObject: 1,
-  overlay: 49,
+  'controls.inject': 262,
+  gate: 141,
+  overlay: 16,
   'position-gated-chain': 1,
-  ref: 28,
-  tuple: 5,
-  union: 59,
+  ref: 29,
+  tuple: 7,
 };
 
 /**
  * Forms whose answer waits for a question in OPEN-QUESTIONS.md: how loaded data is first read where the types of
- * declarations differ, and whether a default fills below a source that is no object.
+ * declarations differ, and whether a default fills below a source that is no object. In form 273 two declarations of a
+ * field have no type in common: the model leaves the field without a value, and the engine reports an error as well.
  */
 const QUESTIONED = [
+  '246 input 5 /rows/1:',
+  '265 input 2 /rows/1:',
+  '273 input 3: Active',
   'kinds 47 input 0',
   'kinds 85 input 3',
   'kinds 152 input 0',
   'kinds 206 input 0',
+  'types 115 input 1',
 ];
 
 it('settles every served form as the model answers', () => {

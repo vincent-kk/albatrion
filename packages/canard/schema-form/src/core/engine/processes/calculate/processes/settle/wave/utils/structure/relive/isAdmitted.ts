@@ -1,7 +1,10 @@
+import { ARRAY } from '../../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../../structures/state/types/state';
+import { hasNullContainerSource } from '../../../../../../structures/state/utils/readings/hasNullContainerSource';
 
 /**
- * Tell whether the source of a parent has a place for a child: an object source shows no rows, a list no named fields.
+ * Tell whether the source of a parent has a place for a child: null has none, an object shows no rows and a list no
+ * named fields. A null whose acceptance changes in this step counts as it was read before (`turnedNulls`).
  * @param state - The state; reads the stored source of the parent.
  * @param parent - The parent, or a negative id above the root.
  * @param child - The child.
@@ -12,8 +15,13 @@ export function isAdmitted(
   parent: number,
   child: number,
 ): boolean {
-  const routes = state.template[parent]?.sourceRoutes?.get(state.local[parent]);
-  if (!routes) return true;
-  const source = state.stored[state.slot[parent]];
-  return routes.admitsChild(source, state.kind[parent], state.pos[child]);
+  const route = state.template[parent]?.sourceRoutes?.get(state.local[parent]);
+  if (!route) return true;
+  if (
+    hasNullContainerSource(state, parent) !== state.work.turnedNulls.has(parent)
+  )
+    return false;
+  return (
+    !route.isMixed || (state.kind[parent] === ARRAY) === state.pos[child] >= 0
+  );
 }

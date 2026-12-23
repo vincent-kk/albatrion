@@ -4,6 +4,7 @@ import { readSelection } from '../../../../../structures/state/utils/selections/
 import { journalWrite } from '../../../utils/journal/journalWrite';
 import { relive } from './relive';
 import { applySelection } from './selection/applySelection';
+import { turnsNull } from './selection/turnsNull';
 import { settleFlips } from './settleFlips';
 
 /** A selection that changes in one layout step, with its facts before and after. */
@@ -24,12 +25,12 @@ export function applyStructure(state: State): void {
   const changes: SelectionChange[] = [];
   for (const [id, after] of state.work.selected) {
     const plan = state.template[id].selections!.get(state.local[id])!;
-    changes.push([
-      id,
-      readSelection(state, state.instanceMap[id][plan.twins[0]]) ??
-        plan.initial,
-      after,
-    ]);
+    const map = state.instanceMap[id];
+    const before = readSelection(state, map[plan.twins[0]]) ?? plan.initial;
+    changes.push([id, before, after]);
+    const field = map[after.field];
+    if (state.stored[state.slot[field]] === null && turnsNull(before, after))
+      state.work.turnedNulls.add(field);
     journalWrite(state, state.solved, id, state.solved[id]);
     state.solved[id] = after;
   }
@@ -42,6 +43,7 @@ export function applyStructure(state: State): void {
   for (const level of levels)
     for (const id of level ?? []) relive(state, id, flips);
   settleFlips(state, flips);
+  state.work.turnedNulls.clear();
   for (const [id, before, after] of changes)
     applySelection(state, id, before, after);
 }

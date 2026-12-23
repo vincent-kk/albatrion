@@ -31,12 +31,6 @@ export const REFUSAL_DERIVED_CONTAINER = 'derivedContainer';
 /** Compilation refusal name indicating a field resolved to no JSON Schema types. */
 export const REFUSAL_NO_TYPE = 'noType';
 
-/** Compilation refusal name indicating a nullable array requires container-route compilation. */
-export const REFUSAL_NULLABLE_ARRAY = 'nullableArray';
-
-/** Compilation refusal name indicating a nullable object requires container-route compilation. */
-export const REFUSAL_NULLABLE_OBJECT = 'nullableObject';
-
 /** Compilation refusal name indicating a position cell's dependency reach feeds into an item template. */
 export const REFUSAL_POSITION_FEEDS_ITEMS = 'position-feeds-items';
 

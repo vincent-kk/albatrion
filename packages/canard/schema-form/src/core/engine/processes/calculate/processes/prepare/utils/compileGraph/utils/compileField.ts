@@ -102,7 +102,7 @@ export function compileField(
   const bits = readKindBits(solved.kinds, unit.fixedInjections);
   if (typeof bits === 'string') return bits;
   const gatedFeature = unit.directGates
-    ? readGatedFieldFeature(unit, edge, parent, solved.kinds)
+    ? readGatedFieldFeature(unit, edge, parent)
     : undefined;
   if (gatedFeature) return gatedFeature;
   const { mask, rest } = bits;
@@ -124,7 +124,7 @@ export function compileField(
     segments.length,
   );
   graph.ntype[id] = NODE_TYPES[rest] ?? NT_UNION;
-  graph.accept[id] = kind === LEAF || unit.fixedInjections ? mask : 0;
+  graph.accept[id] = mask;
   if (parent >= 0) {
     graph.children[parent].push(id);
     graph.childByKey[parent]!.set(String(edge.name), [id]);

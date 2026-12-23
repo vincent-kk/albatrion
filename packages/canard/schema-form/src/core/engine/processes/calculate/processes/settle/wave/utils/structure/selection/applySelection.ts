@@ -1,6 +1,7 @@
 import { LEAF } from '../../../../../../structures/graph/constants/occurrenceKinds';
 import type { SelectedFacts } from '../../../../../../structures/graph/types/selection';
 import type { State } from '../../../../../../structures/state/types/state';
+import { updateSelectedContainer } from './updateSelectedContainer';
 import { updateSelectedFlags } from './updateSelectedFlags';
 import { updateSelectedLeaf } from './updateSelectedLeaf';
 import { updateSelectedOutput } from './updateSelectedOutput';
@@ -31,5 +32,6 @@ export function applySelection(
   );
   updateSelectedOutput(state, next, before, after);
   if (state.kind[next] === LEAF) updateSelectedLeaf(state, next, before, after);
+  else updateSelectedContainer(state, next, before, after);
   state.readingCandidates?.add(next);
 }

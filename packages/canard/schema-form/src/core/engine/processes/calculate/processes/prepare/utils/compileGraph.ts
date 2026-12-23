@@ -5,8 +5,6 @@ import type { CompiledGraph } from '../../../structures/graph/types/compiledGrap
 import type { GraphInput } from '../../../structures/contract/types/graphInput';
 import {
   REFUSAL_CONTROLS_INJECT,
-  REFUSAL_NULLABLE_ARRAY,
-  REFUSAL_NULLABLE_OBJECT,
   REFUSAL_OPTIONS_TERMINAL,
   REFUSAL_RECURSIVE_REFERENCE,
   REFUSAL_VIRTUAL_GROUP,
@@ -18,8 +16,6 @@ import { readPositionGateRefusal } from './compileGraph/utils/readPositionGateRe
 /** Ordinary refusals that may admit a root with a fixed injection layout. */
 const INJECTION_FEATURES = new Set([
   REFUSAL_CONTROLS_INJECT,
-  REFUSAL_NULLABLE_OBJECT,
-  REFUSAL_NULLABLE_ARRAY,
   SCHEMA_TYPE_ARRAY,
   NODE_TYPE_UNION,
   REFUSAL_VIRTUAL_GROUP,

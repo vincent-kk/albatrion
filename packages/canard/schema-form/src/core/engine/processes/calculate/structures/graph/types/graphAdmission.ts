@@ -17,18 +17,8 @@ export interface GraphAdmission<T> {
   hasContainerInjections?: boolean;
   /** Whether an installed source can open, close or switch a container route. */
   hasSourceDependentLayout?: boolean;
-  /** Child and install rules for routes that can switch or close over their source. */
-  sourceRoutes?: Map<
-    number,
-    {
-      readonly isMixed: boolean;
-      readonly admitsChild: (
-        source: unknown,
-        kind: number,
-        position: number,
-      ) => boolean;
-    }
-  >;
+  /** Containers whose source decides which children show: one that can hold null, or both an object and a list (`isMixed`). */
+  sourceRoutes?: Map<number, { readonly isMixed: boolean }>;
   /** The empty container (`OBJECT` or `ARRAY`) an item of this template starts as when it is inserted without a value. */
   emptyStart?: number;
   /** The `omitEmpty` setting stated for a coordinate; one without an entry follows its position in the data. */

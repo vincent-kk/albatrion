@@ -17,6 +17,11 @@ export interface SettlementWork {
   readonly handlerQueue: Set<number>;
   /** Formulas to run in this operation even if they observe what they did, because they threw. */
   readonly retries: Set<number>;
+  /**
+   * Containers holding null whose new selection starts or stops accepting it. The layout step that applies the selection
+   * still shows their children by what null was before, and the next one follows the new reading.
+   */
+  readonly turnedNulls: Set<number>;
   /** Presentation rules to decide once the values have settled. */
   readonly flagQueue: Set<number>;
   /** Containers read by some expression whose output is out of date. */

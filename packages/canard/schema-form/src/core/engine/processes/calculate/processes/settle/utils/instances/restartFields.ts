@@ -8,11 +8,13 @@ import { markChanged } from '../cells/markChanged';
 import { setLeaf } from '../cells/setLeaf';
 import { enqueueRules } from '../queue/enqueueRules';
 import { forgetObservation } from '../queue/forgetObservation';
+import { touchChildren } from '../queue/touchChildren';
 import { enterRow } from './enterRow';
 
 /**
  * Let the live fields of a subtree start over from the sources just installed: they read them now, forget what their
- * rules observed and join the fields the layout step supplies. A field that is not live waits for that step, and a row
+ * rules observed and join the fields the layout step supplies. A field that is not live waits for that step, as do
+ * the children of a container that can hold null, and a row
  * the subtree did not have starts with `enterRow`.
  * @param state - The state after the sources were installed.
  * @param id - The root of the subtree.
@@ -31,6 +33,8 @@ export function restartFields(state: State, id: number): void {
       state.readAccepted[id](state, id, state.stored[state.slot[id]]),
     );
   markChanged(state, id);
+  if (state.template[id].sourceRoutes?.has(state.local[id]))
+    touchChildren(state, id);
   if (kind === ARRAY)
     for (const item of state.items[id] ?? [])
       if (!state.live[item]) enterRow(state, item);

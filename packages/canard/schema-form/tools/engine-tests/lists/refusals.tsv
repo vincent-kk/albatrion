@@ -18,8 +18,6 @@ fragment	src/core/engine/processes/calculate/processes/prepare/utils/attachEngin
 gate	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	01
 loop	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	01
 noType	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	none
-nullableArray	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	03
-nullableObject	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	03
 options.propertyOrder	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	03
 options.terminal	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	01 or 03
 overlay	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	03

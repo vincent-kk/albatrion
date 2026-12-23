@@ -1,12 +1,9 @@
 import { CONTROL_KEY } from '@/schema-form/core/engine/foundations/constants/controlKey';
 
-import { K_ARRAY, K_NULL, K_OBJECT } from '../../../../../structures/contract/utils/kinds/kindBits';
-
 import { LEAF } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { FieldFacts } from '../../../../../structures/graph/types/compiledGraph';
 import type { Graph } from '../../../../../structures/graph/types/graph';
 import { orderReferenceSettings } from '../../../../../../../foundations/utils/selection/orderReferenceSettings';
-import { bindSourceRoutes } from './bindSourceRoutes';
 import { markInjectionReach } from './markInjectionReach';
 import type { ContributionInput, GraphInput } from '../../../../../structures/contract/types/graphInput';
 
@@ -22,8 +19,6 @@ export function bindInjectionDeclarations(root: Graph, facts: ReadonlyMap<Graph,
   const attachments: { graph: Graph; local: number; handlers: readonly ContributionInput[] }[] = [];
   for (const [graph, fields] of facts) {
     for (let local = 0; local < fields.length; local++) {
-      const mask = graph.accept[local];
-      if (graph.kind[local] !== LEAF && ((mask & K_NULL) !== 0 || (mask & (K_OBJECT | K_ARRAY)) === (K_OBJECT | K_ARRAY))) bindSourceRoutes(root, graph, local);
       const handlers = orderReferenceSettings(
         fields[local].selections.filter(({ inject }) => inject),
         ({ referencePriority }) => referencePriority,

@@ -8,5 +8,5 @@ import type { FormReading } from '../../types/formReading';
  * @returns Whether the field is a container with an accepted null source.
  */
 export function hasNullContainerSource(state: FormReading, id: number): boolean {
-  return state.stored[state.slot[id]] === null && acceptsNullContainer(state.template[id], state.local[id]);
+  return state.stored[state.slot[id]] === null && acceptsNullContainer(state, id);
 }

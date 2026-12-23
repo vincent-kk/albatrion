@@ -7,6 +7,7 @@ import {
 import { EMPTY } from '../../../../../../structures/state/constants/empty';
 import type { State } from '../../../../../../structures/state/types/state';
 import { findLiveChild } from '../../../../../../structures/state/utils/address/findLiveChild';
+import { hasNullContainerSource } from '../../../../../../structures/state/utils/readings/hasNullContainerSource';
 import { isExtraKey } from '../../../../../../structures/state/utils/readings/isExtraKey';
 import { isMisfit } from '../../../../../../structures/state/utils/readings/isMisfit';
 import { isOwnValue } from '../../../../../../structures/state/utils/readings/isOwnValue';
@@ -46,7 +47,12 @@ export function collectMergeWrites(
   const named = state.template[id].childByKey[state.local[id]]!;
   const stored = state.stored[state.slot[id]];
   const own = isPlainObject(stored) ? stored : undefined;
-  if (!own && (isMisfit(state, id) || isOwnValue(state, id, undefined)))
+  if (
+    !own &&
+    (hasNullContainerSource(state, id) ||
+      isMisfit(state, id) ||
+      isOwnValue(state, id, undefined))
+  )
     shown.push([id, EMPTY, null]);
   for (const key of Object.keys(patch)) {
     const portion = patch[key];
