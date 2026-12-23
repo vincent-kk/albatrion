@@ -340,7 +340,7 @@ it.each([
   },
 );
 
-it('keeps the nonemitting formula field mounted when both endpoints publish the same value', () => {
+it('remounts the formula field when the caller writes another value over its result', () => {
   const ref = createRef<FormHandle>();
   const view = render(
     <Form
@@ -359,7 +359,7 @@ it('keeps the nonemitting formula field mounted when both endpoints publish the 
   const input = view.getByLabelText('/t');
   input.focus();
   act(() => ref.current!.setValue({ m: 'a', t: 'wrong' }));
-  expect(shownValue(view.getByLabelText('/t'))).toBe('a');
-  expect(view.getByLabelText('/t')).toBe(input);
-  expect(document.activeElement).toBe(input);
+  // The formula runs again only when what it reads changes.
+  expect(shownValue(view.getByLabelText('/t'))).toBe('wrong');
+  expect(view.getByLabelText('/t')).not.toBe(input);
 });

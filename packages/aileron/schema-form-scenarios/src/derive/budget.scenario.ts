@@ -14,5 +14,5 @@ export const budgetScenario = {
   initialValue: { active: false, a: 0, b: 0 },
   steps: [{ action: 'setValue', path: '/active', value: true,
     expect: { outputValue: { active: false, a: 0, b: 0 },
-      diagnostics: { status: 'degraded', exceededBudget: 'inject' } } }],
+      diagnostics: { status: 'degraded', exceededBudget: 'wave' } } }],
 } satisfies FormScenario;

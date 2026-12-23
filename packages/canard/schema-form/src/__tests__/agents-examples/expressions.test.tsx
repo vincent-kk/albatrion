@@ -151,15 +151,32 @@ const schema = {
     },
   ],
 } satisfies JSONSchema;
-// type='A' → { type: 'A', fieldA: … }   (fieldB is dropped)
+// type='A' → { type: 'A', fieldA: … }   (a switch to A takes fieldB out of the value)
 
 it('keeps only the active oneOf branch values', () => {
   const ref = createRef<FormHandle>();
   render(<Form ref={ref} jsonSchema={schema} />);
-  act(() => ref.current!.setValue({ type: 'A', fieldA: 'a', fieldB: 5 }));
-  expect(ref.current!.getValue()).toEqual({ type: 'A', fieldA: 'a' });
-  act(() => ref.current!.setValue({ type: 'B', fieldA: 'a', fieldB: 5 }));
+  const write = (path: string, value: unknown) =>
+    act(() => ref.current!.findNode(path)!.setValue(value));
+  write('/fieldA', 'a');
+  write('/type', 'B');
+  write('/fieldB', 5);
   expect(ref.current!.getValue()).toEqual({ type: 'B', fieldB: 5 });
+  write('/type', 'A');
+  expect(ref.current!.getValue()).toEqual({ type: 'A', fieldA: 'a' });
+});
+
+it('keeps a value for a branch that does not apply as an undeclared key until it does', () => {
+  const ref = createRef<FormHandle>();
+  render(<Form ref={ref} jsonSchema={schema} />);
+  act(() => ref.current!.setValue({ type: 'A', fieldA: 'a', fieldB: 5 }));
+  expect(ref.current!.getValue()).toEqual({
+    type: 'A',
+    fieldA: 'a',
+    fieldB: 5,
+  });
+  act(() => ref.current!.findNode('/type')!.setValue('B'));
+  expect(ref.current!.getValue()).toEqual({ type: 'B' });
 });
 
 /** The documented fragment sits verbatim inside a schema; Prettier must not reindent it. */

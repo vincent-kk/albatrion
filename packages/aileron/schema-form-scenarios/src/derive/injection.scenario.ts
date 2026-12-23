@@ -26,7 +26,7 @@ const subtreeScopeScenario = {
   ],
 } satisfies FormScenario;
 
-/** An undefined injection item consumes the source edge without a write. */
+/** An undefined injection item clears its target. */
 const undefinedInjectionScenario = {
   name: 'derive.undefined-injection-stops',
   schema: { type: 'object', properties: {
@@ -40,7 +40,7 @@ const undefinedInjectionScenario = {
   initialValue: { source: 'start' },
   steps: [
     { action: 'batch', steps: [{ action: 'setValue', path: '/source', value: 'stop' }],
-      expect: { outputValue: { source: 'stop', target: 'start' } } },
+      expect: { outputValue: { source: 'stop' } } },
     { action: 'setValue', path: '/source', value: 'resume',
       expect: { outputValue: { source: 'resume', target: 'resume' } } },
   ],

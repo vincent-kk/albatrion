@@ -124,7 +124,7 @@ const schema = {
     },
   ],
 } satisfies JSONSchema;
-// type='A' → { type: 'A', fieldA: … }   (fieldB is dropped)
+// type='A' → { type: 'A', fieldA: … }   (a switch to A takes fieldB out of the value)
 ```
 
 Value retention differs per construct — this is the reason to pick one over another:
@@ -134,6 +134,8 @@ Value retention differs per construct — this is the reason to pick one over an
 | `oneOf`   | Exactly one branch                    | **Removed** from form data                                         |
 | `anyOf`   | Any number of branches, independently | Removed only for inactive branches; active branches coexist        |
 | `allOf`   | Always applied, no condition          | Merged — `properties` combined, `required` lists merged as a union |
+
+A value that you load or write for a field of a branch that does not apply is no field value: it stays in the form value as an undeclared key and disappears when the branch applies. To hand over a value for the other branch, switch first and write it afterwards.
 
 - Branches nest: a `oneOf` branch may contain its own `oneOf`.
 - `allOf` + `anyOf`/`oneOf` compose on the same object (common shape: `allOf` for always-on fields, branches for conditional ones).

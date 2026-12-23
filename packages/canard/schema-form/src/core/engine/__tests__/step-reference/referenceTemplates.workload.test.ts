@@ -8,13 +8,14 @@ it('materializes eighty supplied recursive links without a reaction charge', () 
     $defs: {
       L: {
         type: 'object',
-        properties: { next: { $ref: '#/$defs/L' } },
+        // Through a list, since an object that contains itself without a condition never stops growing.
+        properties: { next: { type: 'array', items: { $ref: '#/$defs/L' } } },
       },
     },
     $ref: '#/$defs/L',
   };
   let input: Schema = { value: 0 };
-  for (let depth = 0; depth < 80; depth++) input = { next: input };
+  for (let depth = 0; depth < 80; depth++) input = { next: [input] };
   const result = play(schema, input);
   expect(result.error).toBeUndefined();
   expect(result.readings.get('')?.output).toEqual(input);

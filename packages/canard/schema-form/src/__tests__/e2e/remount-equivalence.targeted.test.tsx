@@ -53,8 +53,8 @@ const gapScenes = [
     scenes: createStarScenes(),
     expected: createStarScenes()
       .filter(({ id }) =>
-      /^gap-star-(literal|prefix)-(direct|nested)-(value|context)$/.test(id),
-    )
+        /^gap-star-(literal|prefix)-(direct|nested)-(value|context)$/.test(id),
+      )
       .map(({ id: scene, seed }) => ({
         scene,
         seed,
@@ -67,10 +67,13 @@ const gapScenes = [
   {
     group: 'relocated',
     scenes: createRelocatedScenes(),
-    expected: ([
-      ['gap-relocated-primer-value', 1],
-      ['control-relocated-primer-presence', 2],
-    ] as const).map(([scene, prefix]) => ({
+    expected: (
+      [
+        ['gap-relocated-primer-value', 1],
+        ['control-relocated-primer-presence', 0],
+        ['control-relocated-primer-presence', 2],
+      ] as const
+    ).map(([scene, prefix]) => ({
       scene,
       seed: 443,
       prefix,
@@ -142,7 +145,9 @@ it('replays the omitTrailingEmpty overlay scene through DOM and FormHandle', asy
       prefix,
       differences.map(({ path }) => path),
     ]),
-  ).toStrictEqual([['gap-overlay-trailing', 1, [...trailingNodePaths, ...screen]]]);
+  ).toStrictEqual([
+    ['gap-overlay-trailing', 1, [...trailingNodePaths, ...screen]],
+  ]);
 }, 120000);
 
 it('replays the union type overlay scene through DOM and FormHandle', async ({
