@@ -12,6 +12,7 @@ import type { State } from '../../../../../structures/state/types/state';
 import { readTypedPath } from '../../../../../structures/state/utils/address/readTypedPath';
 import { failSettlement } from '../../../utils/errors/failSettlement';
 import type * as vacated from '../../../utils/instances/dropVacatedOriginals';
+import { compactJournal } from '../../../utils/journal/compactJournal';
 import { createSettlementWork } from '../createSettlementWork';
 import { operate } from '../operate';
 import {
@@ -28,12 +29,15 @@ import { compileForm, createEngineState } from './fixtures/createEngineState';
 const failure = vi.hoisted(() => ({
   at: undefined as number | 'end' | undefined,
   publications: 0,
+  /** Whether the journal is shortened before every publication, as a settlement of many waves does now and then. */
+  isCompacting: false,
 }));
 const spend = (state: State) => failSettlement(state, 'waveLimit');
 vi.mock('../../../wave/utils/publish/publishWave', async (load) => {
   const actual = await load<{ publishWave: (state: State) => void }>();
   return {
     publishWave: (state: State) => {
+      if (failure.isCompacting) compactJournal(state);
       if (failure.at === failure.publications++) spend(state);
       actual.publishWave(state);
     },
@@ -354,6 +358,7 @@ const readForm = ({ readings, context, inactive }: EngineState) => ({
 
 beforeEach(() => {
   failure.at = undefined;
+  failure.isCompacting = false;
 });
 
 describe('an input that settles', () => {
@@ -375,9 +380,15 @@ describe('an input that settles', () => {
 });
 
 describe('an input that cannot settle', () => {
-  it.each(Object.entries(FORMS))(
+  it.each(
+    Object.entries(FORMS).flatMap(([title, schema]) => [
+      [title, schema, false] as const,
+      [title + ' and a shortened journal', schema, true] as const,
+    ]),
+  )(
     'leaves a form with %s as it was, and the next input starts from there',
-    (_, schema) => {
+    (_, schema, isCompacting) => {
+      failure.isCompacting = isCompacting;
       const compiled = compileForm(schema);
       let discarded = 0;
       for (const [seed, load] of LOADS.entries())

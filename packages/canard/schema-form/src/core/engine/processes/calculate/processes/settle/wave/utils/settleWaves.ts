@@ -1,6 +1,7 @@
 import type { State } from '../../../../structures/state/types/state';
-import { WAVE_LIMIT } from '../../constants/waveLimit';
+import { COMPACTION_INTERVAL, WAVE_LIMIT } from '../../constants/waveLimit';
 import { failSettlement } from '../../utils/errors/failSettlement';
+import { compactJournal } from '../../utils/journal/compactJournal';
 import { divideLoaded } from './entry/divideLoaded';
 import { type FormCopy, copyForm } from './entry/firstReading/copyForm';
 import { grantEntries } from './entry/grantEntries';
@@ -29,6 +30,8 @@ export function settleWaves(state: State): void {
     const requests = observeRules(state);
     if (!requests && !evaluateStructure(state)) break;
     if (wave >= WAVE_LIMIT) failSettlement(state, 'waveLimit');
+    if (wave % COMPACTION_INTERVAL === COMPACTION_INTERVAL - 1)
+      compactJournal(state);
     state.work.restless.clear();
     state.work.restlessHandlers.clear();
     if (requests) {
