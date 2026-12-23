@@ -37,6 +37,7 @@ exports[`clear empties the host by host prefix with positional detached reads > 
     },
     1,
     {
+      "field": 5,
       "flag": false,
     },
   ],

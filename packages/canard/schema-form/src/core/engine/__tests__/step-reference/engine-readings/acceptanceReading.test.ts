@@ -315,17 +315,3 @@ it('types a split array from raw extras before assembling its held items', () =>
   expect(field?.jsonSchema).toMatchObject({ type: ['array'] });
   expect(field?.source).toStrictEqual([7]);
 });
-
-it('keeps NaN from a formula as a source and reads it as absent', () => {
-  compareReadings(
-    {
-      type: 'object',
-      properties: {
-        source: { type: 'number' },
-        twice: { type: 'number', controls: { derived: '../source * 2' } },
-      },
-    },
-    { source: 2 },
-    [{ path: '/source', value: undefined }, { path: '/source', value: 3 }],
-  );
-});

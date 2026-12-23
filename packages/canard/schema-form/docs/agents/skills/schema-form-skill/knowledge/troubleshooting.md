@@ -42,7 +42,7 @@ fieldInputMap: {
 
 **Schema fails to compile around a function call or a division** — `Math.max(../a, ../b)` reads `../a,` as a path and `(../a)/2` reads `/2` as one: write `Math.max(../a , ../b)` and `(../a) / 2` (see "Path References Inside Expressions" in `expressions.md`).
 
-**`derived` yields `NaN`/garbage on partial input** — guard operands: `'(../price ?? 0) * (../quantity ?? 1)'`.
+**`derived` keeps an old value on partial input** — an expression that returns `undefined` or `NaN` asks for no change; guard operands to compute a value instead: `'(../price ?? 0) * (../quantity ?? 1)'`.
 
 **Conditional field disappears after `setValue` on the parent** — a parent-level write settles conditional participation and removes inactive-branch values from the output. Writing a live child directly targets that child; it does not reactivate a missing branch. Check the controlling value and the emitted result instead of treating a child write as a bypass.
 

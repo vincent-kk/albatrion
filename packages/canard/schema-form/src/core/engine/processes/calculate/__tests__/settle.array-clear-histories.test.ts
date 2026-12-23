@@ -61,6 +61,9 @@ const itemsWith = (controls: Record<string, unknown>): BlueprintSchema => ({
   },
 });
 
+/** Gives no result without a key, so an item keeps the `field` it was given. */
+const KEYED_FORMULA = '../key === undefined ? undefined : ../key + 1';
+
 /** Clear, refill, clear again, pop a single item and remove the only item: every verb that empties the array. */
 const EMPTYING: readonly ClearStep[] = [
   (root) => dispatchClear(root),
@@ -101,7 +104,7 @@ describe('clear empties the host by host prefix with positional detached reads',
     ['plain object items', itemsWith({})],
     ['gate', itemsWith({ active: '../flag' })],
     ['expression', itemsWith({ readOnly: '../flag' })],
-    ['derive', itemsWith({ derived: '../key + 1' })],
+    ['derive', itemsWith({ derived: KEYED_FORMULA })],
     ['watch', itemsWith({ watch: ['../key'] })],
   ])(
     'matches the predecessor with %s, misfits and latent fields',

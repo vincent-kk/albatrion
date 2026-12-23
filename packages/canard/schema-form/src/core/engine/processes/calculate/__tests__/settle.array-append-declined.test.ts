@@ -133,7 +133,13 @@ describe('append admission declines and the general path settles', () => {
 
   it.each<[string, BlueprintSchema, unknown]>([
     ['gate', itemsWith({ active: '../flag' }), [{ flag: true, field: 1 }]],
-    ['derive', itemsWith({ derived: '../key + 1' }), [{ key: 1 }]],
+    [
+      'derive',
+      itemsWith({
+        derived: '../key === undefined ? undefined : ../key + 1',
+      }),
+      [{ key: 1 }],
+    ],
     ['watch', itemsWith({ watch: ['../key'] }), [{ key: 1 }]],
     ['expression', itemsWith({ readOnly: '../flag' }), [{ flag: true }]],
     [

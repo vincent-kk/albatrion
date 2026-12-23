@@ -1,6 +1,7 @@
 import { THREW } from '../../../constants/threw';
 import type { State } from '../../../../../structures/state/types/state';
 import type { BoundControl } from '../../../../../structures/graph/types/selection';
+import { isRequest } from '../evaluate/isRequest';
 import { setSelectedFailure } from './setSelectedFailure';
 
 /**
@@ -16,7 +17,7 @@ export function evaluateSelectedDerived(state: State, id: number, rule: BoundCon
   try {
     const value = rule.expression.evaluate(consumed.slice(1));
     setSelectedFailure(state, id, rule.expression);
-    return value === undefined || state.loading && state.initialHeld[id] ? held : value;
+    return isRequest(value) && !(state.loading && state.initialHeld[id]) ? value : held;
   } catch (cause) {
     setSelectedFailure(state, id, rule.expression, { cause });
     if (state.instrument) state.instrument.throws++;
