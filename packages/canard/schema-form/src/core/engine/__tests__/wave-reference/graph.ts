@@ -8,6 +8,7 @@ import {
   keyOf,
   positionsOf,
   readAt,
+  startsWith,
 } from './algebra';
 
 /** One use of a declaration: its schema address and its precedence at the occurrence. */
@@ -163,6 +164,39 @@ export function openRows(
     if (index >= length && item !== undefined)
       visit([...array, index], targetsOf(graph, owners, index), item);
   });
+  return opened;
+}
+
+/**
+ * Add the paths a shifted row had live, so that the first reading sees it at its new position.
+ * @param graph - Compiled schema.
+ * @param layout - Layout before the input.
+ * @param array - Address of a live array.
+ * @param from - Position the row had.
+ * @param to - Position it moves to, beyond the previous length.
+ * @returns A layout for that reading alone; a path that a guard decides at the new position stays closed.
+ */
+export function openShiftedRow(
+  graph: Graph,
+  layout: Layout,
+  array: Address,
+  from: number,
+  to: number,
+): Layout {
+  const opened = new Map(layout);
+  const owners = sitesAt(layout, array) ?? [];
+  for (const { path } of layout.values()) {
+    if (!startsWith(path, [...array, from])) continue;
+    const route = [to, ...path.slice(array.length + 1)];
+    const sites = route.reduce<readonly Site[]>((current, step) => {
+      const admitted = targetsOf(graph, current, step).map(graph.unguarded);
+      return admitted.includes(undefined)
+        ? []
+        : arrange(admitted.flatMap((list) => list!));
+    }, owners);
+    const target = [...array, ...route];
+    if (sites.length > 0) opened.set(keyOf(target), { path: target, sites });
+  }
   return opened;
 }
 

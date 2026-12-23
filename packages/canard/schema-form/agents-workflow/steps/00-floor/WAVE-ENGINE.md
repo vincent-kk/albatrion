@@ -12,7 +12,7 @@ schema-form의 계산부를 [Lean 모델](../../../models/README.md)과 같은 �
 
 ## 지금과 달라지는 동작
 
-[판정 장면](../../../tools/model-scenes/scenes.json) 83개를 새 모델과 3번 조각을 시작하기 전의 엔진(`d704dace6`)에서 실행했습니다. 34개는 같고 49개는 다릅니다. 뒤에 더한 4개는 3번 조각의 앞 단계까지 들어간 저장소의 엔진에서 실행했으며, 1개는 같고 3개는 다릅니다. 엔진이 거부하는 폼은 옛 참조 인터프리터로 비교했습니다. 아래에서 "지금"은 이 시점의 엔진을 뜻합니다.
+[판정 장면](../../../tools/model-scenes/scenes.json) 83개를 새 모델과 3번 조각을 시작하기 전의 엔진(`d704dace6`)에서 실행했습니다. 34개는 같고 49개는 다릅니다. 뒤에 더한 7개는 3번 조각의 앞 단계까지 들어간 저장소의 엔진에서 실행했으며, 2개는 같고 5개는 다릅니다. 엔진이 거부하는 폼은 옛 참조 인터프리터로 비교했습니다. 아래에서 "지금"은 이 시점의 엔진을 뜻합니다.
 
 | 달라지는 점 | 장면 |
 | --- | --- |
@@ -21,7 +21,7 @@ schema-form의 계산부를 [Lean 모델](../../../models/README.md)과 같은 �
 | 새로 나타난 필드의 값을 그 입력이 정착할 때까지 보호합니다. | `entry-default-over-derived`, `entry-default-over-inject`, `entry-input-over-inject`, `late-entry-default-over-inject`, `push-calculated` |
 | 덮어쓰기가 계산식을 다시 실행시키지 않습니다. | `overwrite-omits-calculated`, `overwrite-supplies-calculated` |
 | 배열 전체를 교체하면 모든 항목이 새 항목입니다. | `array-replace-default`, `array-replace-calculated` |
-| 계속 꺼져 있는 필드에는 병합도 주입도 반영되지 않습니다. | `hidden-merge`, `hidden-merge-nested`, `frozen-merge`, `hidden-inject`, `frozen-inject`, `hidden-inject-through-parent`, `hidden-inject-then-open` |
+| 계속 꺼져 있는 필드에는 병합도 주입도 반영되지 않습니다. | `hidden-merge`, `hidden-merge-nested`, `frozen-merge`, `hidden-inject`, `frozen-inject`, `hidden-inject-through-parent`, `hidden-inject-then-open`, `array-hidden-while-written` |
 | 적용된 `active`가 모두 참이어야 보입니다. | `active-field-and-fragment`, `active-fragment-without-guard`, `active-in-excluded-fragment` |
 | 한 필드에서 마지막 주입 하나만 실행하고, `undefined`는 대상을 지웁니다. | `last-inject-only`, `inject-undefined-clears` |
 | 주입이 배열의 길이를 늘리지 않습니다. | `inject-beyond-length` |
@@ -38,12 +38,13 @@ schema-form의 계산부를 [Lean 모델](../../../models/README.md)과 같은 �
 | `prefixItems`의 기본값은 배열에 이미 있는 자리에만 채웁니다. 지금은 없는 자리도 만듭니다. | `tuple-default-keeps-length` |
 | 조건 없이 자신을 참조하는 객체 스키마는 구조 한도 오류로 거부합니다. 지금은 일부만 펼쳐 폼을 엽니다. | 장면으로 만들지 않았습니다. |
 | 꺼진 필드에 병합한 값이 폼의 전체 값에 나오고, 필드가 켜지면 사라집니다. | 장면은 선언되지 않은 키를 읽지 않으므로 [정답표](../../../tools/model-scenes/answers.jsonl)의 전체 값으로 확인합니다. |
+| 적용되지 않은 조각에만 있는 필드의 값은 그 조각이 켜져도 필드로 옮겨지지 않습니다. 배열 행에서도 같습니다. 지금은 옮겨집니다. | `row-edit-opens-fragment` |
 | 첫 파동 뒤에 켜진 필드는 같은 입력이 그 주소에 선언되지 않은 키로 적은 값을 받지 않습니다. 지금은 받습니다. | `fragment-by-default-value`, `merge-before-calculated-gate`, `frozen-before-calculated-gate` |
 | 한도를 넘긴 입력 전체를 버립니다. | `limit-exclusive-fields`, `limit-copy-cycle`, `limit-derived-growth`, `limit-inject-growth` |
 
 부모와 자식의 기본값도 달라집니다. 지금은 부모의 기본값이 먼저이고 새 모델은 자식의 기본값이 먼저입니다. 예제 변환기가 내용이 있는 객체 기본값을 받지 않아 장면에 넣지 못했으며, 근거는 모델의 `Checks/Scenes/Integrated/ObjectDefaults.lean`입니다.
 
-값이 없는 부모 안에서 나중에 켜진 자식의 기본값, 조각의 고정 순위, `$ref` 옆의 설정, 조건이 읽는 빈 문자열과 빈 객체, `push()`와 `push({})`로 추가한 객체 행, 새 행의 조각에만 있는 필드의 값(`new-row-fragment-value`)은 지금 동작과 같습니다. 이 부분은 바꾸지 않습니다.
+값이 없는 부모 안에서 나중에 켜진 자식의 기본값, 조각의 고정 순위, `$ref` 옆의 설정, 조건이 읽는 빈 문자열과 빈 객체, `push()`와 `push({})`로 추가한 객체 행, 새 행의 조각에만 있는 필드의 값(`new-row-fragment-value`, `nested-new-rows`)은 지금 동작과 같습니다. 이 부분은 바꾸지 않습니다.
 
 ## 바뀌는 코드
 
@@ -57,14 +58,12 @@ schema-form의 계산부를 [Lean 모델](../../../models/README.md)과 같은 �
 | `calculate/processes/settle`의 `operate`와 입력 설치 | 덮어쓰기, 배열 교체와 숨은 필드 쓰기의 규칙을 바꿉니다. |
 | `calculate/structures/state`의 읽기 함수 | 생략된 배열 항목의 자리 표시값을 없애고, `omitEmpty`의 기본값을 데이터의 자리로 정합니다. |
 | `__tests__/step-reference`와 `differential-probe` | 옛 규칙의 구현과 그 비교 도구입니다. 파동 엔진이 끝나면 지웁니다. |
-| `__tests__/wave-reference` | Lean 정의를 옮긴 비교용 구현입니다. 새 기능을 더하지 않고, 파동 엔진이 끝나면 지웁니다. |
+| `__tests__/wave-reference` | Lean 정의를 옮긴 비교용 구현입니다. 새 기능을 더하지 않고, 파동 엔진이 끝나면 지웁니다. `prefixItems`의 선언된 자리와 그 밖의 자리 사이를 옮기는 입력과 [열린 질문](../../behavior/OPEN-QUESTIONS.md)의 두 경우에서는 모델과 다르므로 정답표로 판정합니다. |
 
 파동 한도와 구조 한도의 크기는 모델이 정하지 않으므로 다음과 같이 둡니다.
 
 - **파동 한도는 1,024입니다.** 순환이 없는 폼은 한도에 걸리지 않아야 합니다. 계산식이 이어진 사슬은 길이만큼 파동을 쓰는데, 길이 65인 사슬이 정착해야 한다는 시험(`settle.requirements-chain-lengths`)이 있으므로 64는 쓸 수 없습니다.
 - **구조 한도는 살아 있는 필드 1,000,000개와 재귀 깊이 512입니다.** 한도에 닿을 때까지의 시간과 메모리를 재서, 한도보다 브라우저가 먼저 멈추면 낮춥니다.
-
-배열 항목 안의 값을 써서 구조가 바뀌는 입력은 모델의 예제 변환기가 받지 않습니다. 이때는 객체의 필드를 쓴 것과 같은 규칙을 적용하고, 그 항목을 객체로 바꾼 폼의 결과와 비교해 확인합니다.
 
 모델은 속도를 고려하지 않았으므로 속도는 엔진에서 잡습니다. 매번 전체 트리를 다시 계산할 필요는 없습니다. 바뀐 경로만 계산하더라도 값, 요청의 순서, 실행 여부와 실패가 모델과 같아야 합니다.
 
@@ -115,19 +114,20 @@ lake env lean -M8192 -T400000 ../tools/model-scenes/Scenes.lean
 
 ## 정답표를 다시 뽑는 방법
 
-[answers.jsonl](../../../tools/model-scenes/answers.jsonl)은 무작위 폼 1,000개와 모델의 답입니다. 모델이나 폼 생성기가 바뀔 때만 다시 뽑습니다. 시험은 이 파일만 읽으므로 Lean이 없어도 됩니다.
+[answers.jsonl](../../../tools/model-scenes/answers.jsonl)은 이름 있는 폼 7개와 무작위 폼 1,000개, 그리고 모델의 답입니다. 모델이나 폼이 바뀔 때만 다시 뽑습니다. 시험은 이 파일만 읽으므로 Lean이 없어도 됩니다.
 
 ```sh
 cd packages/canard/schema-form
 node tools/model-scenes/answers.mjs
 ```
 
-- [Answers.lean](../../../tools/model-scenes/Answers.lean)은 JSON을 모델에 잇는 연결 프로그램이고, [forms.mjs](../../../tools/model-scenes/forms.mjs)가 폼을 만듭니다. 규칙은 모두 `models/`에서 옵니다.
+- [Answers.lean](../../../tools/model-scenes/Answers.lean)은 JSON을 모델에 잇는 연결 프로그램이고, [forms.mjs](../../../tools/model-scenes/forms.mjs)가 무작위 폼을 만듭니다. 규칙은 모두 `models/`에서 옵니다.
+- [named-forms.mjs](../../../tools/model-scenes/named-forms.mjs)는 정한 규칙을 손으로 적은 폼입니다. 장면이 읽지 않는 선언되지 않은 키를 다루며, 표의 맨 앞에 이름으로 들어갑니다.
 - `reads`의 첫 항목은 초기화한 뒤, 나머지는 `steps`의 입력마다 정착한 뒤의 값입니다. `own`은 살아 있는 필드의 자기 값이고 `output`은 선언되지 않은 키까지 포함한 폼의 전체 출력입니다.
 - `own`에서 객체는 `{}`, 길이가 2인 배열은 `[2]`로 적습니다. `"~"`는 읽히는 값이 없거나 배열의 자리가 비어 있음을 뜻합니다.
 - `inject`는 주입 함수를 데이터로 적은 것입니다. `when`이 관측한 값과 같은 첫 행의 `write`를 적용하며, `{"add":1}`은 관측한 값에 1을 더하고 `{"clear":1}`은 대상을 지웁니다.
 - 모델이 정착하지 않은 폼과 4초 안에 끝나지 않은 폼은 표에서 빼고, 뺀 수를 이유별로 출력합니다.
 - 더 많은 폼을 비교할 때는 `node tools/model-scenes/answers.mjs 6000 4 <저장소 밖의 파일>`처럼 개수, 작업자 수와 파일을 줍니다. 앞의 폼은 이 표와 같습니다.
-- 행 안의 배열은 [모델에 확인하는 질문](../../behavior/OPEN-QUESTIONS.md)이 끝날 때까지 폼에 넣지 않습니다.
+- 읽을 수 없는 객체 원본(`null`이나 숫자)은 [모델에 확인하는 질문](../../behavior/OPEN-QUESTIONS.md)이 끝날 때까지 객체 필드의 값으로 넣지 않습니다. 배열의 행에는 들어 있습니다.
 - 값의 변환은 모델이 정하지 않으므로 제품의 [변환표](../../../src/core/engine/DETAIL.md#value-acceptance--원본의-수용과-변환)를 모델에 넣어 실행합니다.
 - 숫자는 자연수이고, 계산식과 주입은 숫자만 관측합니다. 꺼진 필드에 직접 쓰는 입력과 값이 없는 배열의 메서드는 표에 없습니다.

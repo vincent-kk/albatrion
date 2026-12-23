@@ -422,3 +422,15 @@ def scene (name : String) (host : Host) (limit : Nat) (doc script : Data) : IO U
 #eval scene "frozen-before-calculated-gate" H 8
   (contract_json% r##"{"type":"object","properties":{"x":{"type":"number"},"on":{"type":"number","controls":{"derived":"../x"}},"p":{"type":"number","controls":{"active":"/on === 1"}}}}"##)
   (contract_json% r##"{"initial":{"x":1,"p":7},"watch":["x","on","p"],"steps":[{"set":["x",0]},{"merge":{"x":1,"p":3}}]}"##)
+
+#eval scene "nested-new-rows" H 8
+  (contract_json% r##"{"type":"object","properties":{"rows":{"type":"array","items":{"type":"object","properties":{"inner":{"type":"array","items":{"type":"object","properties":{"mode":{"type":"number"}},"allOf":[{"controls":{"active":"./mode === 1"},"properties":{"v":{"type":"number"}}}]}}}}}}}"##)
+  (contract_json% r##"{"initial":{"rows":[{"inner":[]}]},"watch":[["rows"],["rows",0,"inner"],["rows",0,"inner",0,"v"],["rows",0,"inner",1,"v"],["rows",0,"inner",2,"v"]],"steps":[{"insert":["rows",0,{"inner":[{"mode":1,"v":3}]}]},{"set":["rows",[{"inner":[{"mode":1,"v":5},{"mode":1,"v":6}]}]]},{"merge":{"rows":[{"inner":[{"mode":0},{"mode":0},{"mode":1,"v":7}]}]}}]}"##)
+
+#eval scene "array-hidden-while-written" H 8
+  (contract_json% r##"{"type":"object","properties":{"on":{"type":"number"},"rows":{"type":"array","items":{"type":"number"},"controls":{"active":"/on === 1"}}}}"##)
+  (contract_json% r##"{"initial":{"on":1,"rows":[2]},"watch":[["on"],["rows"],["rows",0]],"steps":[{"merge":{"on":0,"rows":[3]}},{"set":["on",1]},{"set":["on",0]},{"merge":{"rows":[4]}},{"set":["on",1]}]}"##)
+
+#eval scene "row-edit-opens-fragment" H 8
+  (contract_json% r##"{"type":"object","properties":{"rows":{"type":"array","items":{"type":"object","properties":{"mode":{"type":"number"}},"allOf":[{"controls":{"active":"./mode === 1"},"properties":{"v":{"type":"number"}}}]}}}}"##)
+  (contract_json% r##"{"initial":{"rows":[{"mode":0,"v":3}]},"watch":[["rows",0,"mode"],["rows",0,"v"]],"steps":[{"set":[["rows",0,"mode"],1]},{"set":[["rows",0,"v"],8]},{"set":[["rows",0,"mode"],0]},{"set":[["rows",0,"mode"],1]}]}"##)

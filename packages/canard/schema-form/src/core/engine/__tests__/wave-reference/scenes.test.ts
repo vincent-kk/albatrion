@@ -70,7 +70,7 @@ function replay(scene: ModelScene): ModelScene['expected'] {
 
 describe('wave reference', () => {
   it('reads every scene the model prints', () => {
-    expect(SCENES).toHaveLength(87);
+    expect(SCENES).toHaveLength(90);
   });
   it.each(SCENES.map((scene) => [scene.name, scene] as const))(
     'matches the model on %s',

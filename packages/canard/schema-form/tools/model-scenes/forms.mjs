@@ -1,6 +1,6 @@
 /**
  * Random forms for the Lean model. Everything here stays inside what `Answers.lean` accepts: natural numbers,
- * the expression shapes it lists, scalar or empty container defaults, and no array inside an object write.
+ * the expression shapes it lists, and scalar or empty container defaults.
  * Property order, conditions, writes and row edits vary; a seed always gives the same forms.
  */
 
@@ -94,11 +94,18 @@ export function createForm(seed) {
     if (chance(0.4)) cells.age.controls = { active: pick(["../name === 'a'", '../name === undefined', '/on === 1']) };
     else if (chance(0.3)) cells.sum = { type: 'number', controls: { derived: '../age + 1' } };
     const record = { type: chance(0.15) ? ['object', 'null'] : 'object', properties: cells };
-    if (chance(0.35)) record.allOf = [fragment(cells, 0, pick(["./name === 'a'", '/on === 1']))];
+    if (chance(0.45)) record.allOf = [fragment(cells, 0, pick(["./name === 'a'", './name === undefined', './age === undefined', '/on === 1']))];
+    // Rows of rows: the inner guard reads the inner row, and only the fragment declares `v`.
+    if (chance(0.35)) {
+      const entry = { type: 'object', properties: { k: { type: 'number', ...(chance(0.2) && { default: 1 }) } } };
+      if (chance(0.8)) entry.allOf = [{ controls: { active: pick(['./k === 1', './k === 1', './k === undefined', '/on === 1']) }, properties: { v: { type: 'number', ...(chance(0.2) && { default: 5 }) } } }];
+      cells.list = { type: 'array', items: entry };
+    }
     const item = rowKind === 'leaf' ? leaf(2, { active: 0.1 }) : rowKind === 'list' ? { type: 'array', items: { type: 'string' } } : record;
     if (chance(0.12)) item.options = { omitEmpty: chance(0.7) };
     properties.rows = { type: 'array', items: item };
-    if (rowKind === 'tuple') properties.rows = { type: 'array', prefixItems: [leaf(2, { active: 0 }), record], items: leaf(2, { active: 0 }) };
+    if (rowKind === 'tuple')
+      properties.rows = { type: 'array', prefixItems: [leaf(2, { active: 0 }), record], ...(chance(0.6) && { items: leaf(2, { active: 0 }) }) };
     if (chance(0.2)) properties.rows.controls = { active: condition(1) };
     if (chance(0.2)) properties.rows.options = { omitTrailingEmpty: true };
   }
@@ -110,6 +117,8 @@ export function createForm(seed) {
   }
 
   const form = { schema };
+  const { items, prefixItems } = properties.rows ?? {};
+  const isNested = (prefixItems?.[1] ?? items)?.properties?.list !== undefined;
   if (chance(0.3)) {
     const targets = ['/p', '/on', '/mode', ...(properties.q ? ['../q'] : []), ...(properties.o ? ['/o/a', '../o/b'] : [])];
     const write = () =>
@@ -121,15 +130,16 @@ export function createForm(seed) {
     form.inject = { ['#/properties/' + pick(['x', 'mode'])]: rows };
   }
 
+  const entryOf = () => (chance(0.05) ? pick([null, 3]) : { ...(chance(0.7) && { k: pick([0, 1, 1]) }), ...(chance(0.7) && { v: pick([3, 4]) }) });
   const cellsOf = () => ({
     ...(chance(0.6) && { name: pick(['', 'a', 'b']) }),
     ...(chance(0.6) && { age: pick([0, 3]) }),
     ...(chance(0.3) && { extra: pick([1, 'a']) }),
     ...(chance(0.1) && { note: 1 }),
+    ...(isNested && chance(0.7) && { list: Array.from({ length: count(0, 2) }, entryOf) }),
   });
   const rowValue = (index = 0) => {
     if (chance(0.08)) return pick([null, 'zz', 3]);
-    const { items, prefixItems } = properties.rows;
     if (rowKind === 'tuple') return index === 1 ? cellsOf() : valueOf(prefixItems[0]);
     return rowKind === 'leaf' ? valueOf(items) : rowKind === 'list' ? pick([[], [''], ['a']]) : cellsOf();
   };
@@ -148,8 +158,9 @@ export function createForm(seed) {
     if (chance(0.08)) value[pick(['extra', 'other'])] = pick([1, 'a']);
     return value;
   };
+  const rowValues = () => Array.from({ length: count(0, 3) }, (_, index) => rowValue(index));
   form.initial = rootValue(0.55);
-  if (properties.rows && chance(0.85)) form.initial.rows = Array.from({ length: count(0, 3) }, (_, index) => rowValue(index));
+  if (properties.rows && chance(0.85)) form.initial.rows = rowValues();
 
   const step = () => {
     const roll = random();
@@ -157,11 +168,21 @@ export function createForm(seed) {
       const name = pick(['on', 'on', 'mode', 'x', 's']);
       return { set: [name, name === 's' ? pick(['', 'a']) : pick([0, 1, 1, 2])] };
     }
-    if (roll < 0.45) return { [pick(['merge', 'merge', 'overwrite'])]: rootValue(0.4) };
+    if (roll < 0.45) return { [pick(['merge', 'merge', 'overwrite'])]: { ...rootValue(0.4), ...(properties.rows && chance(0.4) && { rows: rowValues() }) } };
     if (roll < 0.55) return pick([{ delete: [pick(['p', 'q', 'x', 's'])] }, { set: ['p', pick([1, 'a', '', 4])] }]);
     if (properties.o && roll < 0.7) return pick([{ delete: ['o'] }, { delete: [['o', pick(['a', 'b'])]] }, { set: [['o', 'a'], pick([1, 'a', ''])] }, { merge: { o: objectValue() } }]);
     if (!properties.rows) return { set: ['on', pick([0, 1])] };
     const index = pick([0, 0, 1, 2]);
+    if (isNested && chance(0.35)) {
+      const list = ['rows', index, 'list'];
+      return pick([
+        { push: [list, entryOf()] },
+        { insert: [list, 0, entryOf()] },
+        { remove: [list, 0] },
+        { set: [list, Array.from({ length: count(0, 2) }, entryOf)] },
+        { set: [[...list, 0, 'k'], pick([0, 1])] },
+      ]);
+    }
     return pick([
       { push: ['rows'] },
       { push: ['rows', rowValue()] },
@@ -169,7 +190,8 @@ export function createForm(seed) {
       { insert: ['rows', index, rowValue(index)] },
       { remove: ['rows', index] },
       { pop: ['rows'] },
-      { set: ['rows', Array.from({ length: count(0, 3) }, (_, at) => rowValue(at))] },
+      { set: ['rows', rowValues()] },
+      { set: [['rows', index], pick([null, 7])] },
       { delete: [['rows', index]] },
       { delete: [['rows', index, pick(['name', 'age'])]] },
       { set: [['rows', index, 'name'], pick(['', 'a', 'b'])] },

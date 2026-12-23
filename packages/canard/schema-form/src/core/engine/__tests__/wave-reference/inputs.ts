@@ -31,7 +31,7 @@ import {
   stripExtras,
   without,
 } from './extras';
-import { type Layout, isLive, openRows } from './graph';
+import { type Layout, isLive, openRows, openShiftedRow } from './graph';
 import {
   type Interpretation,
   readBranch,
@@ -242,7 +242,7 @@ function isSuppliedRow(base: Address, value: Raw, path: Address): boolean {
   }
   return false;
 }
-/** Open the new rows of every array that a value written at `base` supplies. */
+/** Open the new rows of every array that a value written at `base` supplies, each past its own previous length. */
 function openSuppliedRows(
   program: Program,
   state: State,
@@ -250,18 +250,18 @@ function openSuppliedRows(
   value: Raw,
 ): Layout {
   const open = (layout: Layout, path: Address, supplied: Raw): Layout => {
-    if (isArray(supplied))
-      return openRows(
-        program.graph,
+    if (!isArray(supplied))
+      return Object.entries(fieldsOf(supplied)).reduce(
+        (current, [name, child]) => open(current, [...path, name], child),
         layout,
-        path,
-        positionsOf(readAt(state.root, path)).length,
-        supplied,
       );
-    return Object.entries(fieldsOf(supplied)).reduce(
-      (current, [name, child]) => open(current, [...path, name], child),
-      layout,
-    );
+    const length = positionsOf(readAt(state.root, path)).length;
+    return supplied
+      .slice(0, length)
+      .reduce<Layout>(
+        (current, item, index) => open(current, [...path, index], item),
+        openRows(program.graph, layout, path, length, supplied),
+      );
   };
   return open(state.layout, base, value);
 }
@@ -506,13 +506,17 @@ export function editArray(
   });
   const oldNames = liveNames(state.layout);
   const before = reservedNames(program, state.layout);
-  const look = openRows(
-    program.graph,
-    state.layout,
+  const opened = openSuppliedRows(
+    program,
+    state,
     path,
-    old.length,
     items.map((item, index) => (from[index] === undefined ? item : undefined)),
   );
+  const shifted = from[old.length];
+  const look =
+    shifted === undefined
+      ? opened
+      : openShiftedRow(program.graph, opened, path, shifted, old.length);
   const incoming = extrasOf(reservedNames(program, look), proposed);
   const preview = remember({
     keys: (target) => {

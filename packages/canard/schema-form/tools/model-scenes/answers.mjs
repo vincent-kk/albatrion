@@ -1,8 +1,9 @@
 /**
- * Write `answers.jsonl`: random forms with what the Lean model answers after every input.
- * Run it only when the model or `forms.mjs` changes: `node tools/model-scenes/answers.mjs [forms] [workers] [file]`.
+ * Write `answers.jsonl`: the named forms, then random ones, with what the Lean model answers after every input.
+ * Run it only when the model or the forms change: `node tools/model-scenes/answers.mjs [forms] [workers] [file]`.
  * Give a file outside the repository to compare more forms than the recorded ones.
- * A form is left out when the model does not settle it, or needs longer than the time limit; the totals are printed.
+ * A random form is left out when the model does not settle it, or needs longer than the time limit; the totals are
+ * printed. A named form must be answered in full.
  */
 import { spawn, spawnSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
@@ -11,6 +12,7 @@ import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 
 import { createForm } from './forms.mjs';
+import { NAMED_FORMS } from './named-forms.mjs';
 
 const STRUCTURE_LIMIT = 60;
 const WAVE_LIMIT = 24;
@@ -58,6 +60,22 @@ class Worker {
   }
 }
 
+const record = (name, form, answer) => ({
+  name,
+  ...form,
+  steps: answer.slice(1).map(({ step }) => form.steps[step]),
+  reads: answer.map(({ reads }) => reads),
+});
+
+const examiner = new Worker();
+const named = [];
+for (const { name, ...form } of NAMED_FORMS) {
+  const { answer, error } = await examiner.ask(form);
+  if (error !== undefined || answer.length !== form.steps.length + 1) throw new Error(`the model does not answer ${name}: ${error}`);
+  named.push(record(name, form, answer));
+}
+examiner.stop();
+
 const kept = new Map();
 const left = {};
 let seed = 0;
@@ -74,15 +92,12 @@ async function work() {
     if (error !== undefined) {
       const reason = error.replace(/\d+/g, 'n').replace(/#\/\S+/, '#');
       left[reason] = (left[reason] ?? 0) + 1;
-    } else if (answer.length > 1) {
-      const steps = answer.slice(1).map(({ step }) => form.steps[step]);
-      kept.set(name, { name, ...form, steps, reads: answer.map(({ reads }) => reads) });
-    }
+    } else if (answer.length > 1) kept.set(name, record(name, form, answer));
   }
   worker.stop();
 }
 await Promise.all(Array.from({ length: workers }, work));
 
 const forms = [...kept.values()].sort((one, other) => one.name - other.name).slice(0, wanted);
-writeFileSync(target, forms.map((form) => JSON.stringify(form)).join('\n') + '\n');
-console.log({ forms: forms.length, tried: seed, left });
+writeFileSync(target, [...named, ...forms].map((form) => JSON.stringify(form)).join('\n') + '\n');
+console.log({ named: named.length, forms: forms.length, tried: seed, left });
