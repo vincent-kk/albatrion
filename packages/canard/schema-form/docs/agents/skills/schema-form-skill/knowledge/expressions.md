@@ -144,7 +144,7 @@ Standard JSON Schema `if`/`then`/`else` gates fragments: the `then` properties b
 
 ## Circular References
 
-Do not create derivation cycles (`a` derived from `b`, `b` derived from `a`). Neither `inject` nor `derived` cycles are detected: a `derived` cycle that keeps producing new values stops at its 65th changed evaluation (`exceededBudget: 'solve'`), an `inject` cycle stops when a firing layer would exceed the [injection budget](inject.md#cycles) (`exceededBudget: 'inject'`), and the write throws `Settlement budget exceeded at <path>`. The whole write is then discarded and the form keeps the values it had before.
+Do not create derivation cycles (`a` derived from `b`, `b` derived from `a`). A cycle that keeps producing new values, through `derived`, `inject` or conditions, makes the write throw `Settlement budget exceeded at <path>`; the whole write is discarded and the form keeps the values it had before. See [cycles](inject.md#cycles).
 
 `controls.discriminator` requires an object or nullable-object host (`type: 'object'`, `['object', 'null']`, or `['null', 'object']`) with `oneOf` or `anyOf`; other host types are TypeScript errors.
 

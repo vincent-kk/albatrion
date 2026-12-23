@@ -154,7 +154,7 @@ Diagnostics include `propertyName` and `reason`, not tag values. Ignored warning
 
 `controls.derived` maintains a target from its dependencies. `controls.inject` copies a changed source to other paths without preventing later edits at the targets. It is a function, returning a path/value map, an ordered array of `[path, value]` entries, or null to skip. Relative and absolute target paths can be mixed.
 
-The handler receives the source value separately; its context contains `dataPath`, `schemaPath`, `jsonSchema`, `parentValue`, `parentJSONSchema`, `rootValue`, `rootJSONSchema`, and form `context`. A nonconvergent injection cycle stops at the 65th firing of one declaration along one lineage (the budget is 64 charged attempts): the whole write is discarded, the caller's own value included, the form keeps the values it had before, and diagnostics degrade with `exceededBudget: 'inject'` and the exception `Settlement budget exceeded at <path>`. A throwing handler skips that round's rule, leaves expression-degraded diagnostics, and reports `ExpressionThrew` to the caller.
+The handler receives the source value separately; its context contains `dataPath`, `schemaPath`, `jsonSchema`, `parentValue`, `parentJSONSchema`, `rootValue`, `rootJSONSchema`, and form `context`. Rules that keep changing each other never settle: the whole write is discarded, the caller's own value included, the form keeps the values it had before, and the write throws [`FormErrorCode.BudgetExceeded`](./error-reference#error-codes). A chain of rules without a cycle settles however long it is. A throwing handler skips that round's rule, leaves expression-degraded diagnostics, and reports `ExpressionThrew` to the caller.
 
 ## Input resolution {#input-resolution}
 

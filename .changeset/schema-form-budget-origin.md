@@ -2,4 +2,8 @@
 "@canard/schema-form": patch
 ---
 
-A declaration that fires or demands recursive places more than 512 times from one first firing, or more than 64 times along one chain, now ends the settlement in a budget error, including finite forms that previously committed. The write that exceeds a budget is discarded whole: the caller's value and every automatic write are dropped, the form keeps the values it had before, and the next write starts from them. In a batch only the failing write is dropped. The error lists every participant in an exceeded chain or first-firing group. Fields that appear through a calculation or condition, including fields left out of written items, count toward the allowances of matching rules whose writes changed the form in the same round, so compute the list's length from caller data with `derived`, let the caller write the length, or include the field in the items the rule writes to avoid sharing the allowance of a rule that fired alongside the write.
+An input whose rules never settle is discarded whole and ends in `FormErrorCode.BudgetExceeded`: the caller's value and every automatic write are dropped, the form keeps the values it had before, and the next write starts from them. In a batch only the failing write is dropped.
+
+How often one rule runs and how many fields one write fills are not limited, so a chain of formulas, conditions or handlers settles however long it is, as long as none of them depends on its own result. After 1,024 waves the form goes on only while it reaches rules, conditions or rows it had not reached since then. A handler that adds the next row in every wave can therefore fail; write such a list in one return.
+
+`diagnostics.exceededBudget` and the error's `details.phase` are `wave` for rules that keep changing each other and `structure` for a form that would show more than 1,000,000 fields. `details.participants` lists the rules and conditions that changed in the last wave.

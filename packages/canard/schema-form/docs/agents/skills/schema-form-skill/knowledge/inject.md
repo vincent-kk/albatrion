@@ -46,10 +46,12 @@ Each write remounts the target's input unless it declares `controlled: true` (`f
 
 ## Cycles
 
-A cycle is not detected. Each settlement re-runs rules until no source value changes; a cycle that converges (the same value comes back) stops on its own. One `inject` declaration may fire at most 64 times along a causal chain and at most 512 times across the branches spawned by its first firing, including firings whose handlers throw.
+The form works in waves: every rule whose input changed reads the same values, then all their writes apply at once. It settles when a wave changes nothing, so a cycle that converges (the same value comes back) stops on its own, and a chain without a cycle settles however long it is. The number of rows or fields one rule fills does not count.
 
-A field that appears indirectly in the same round as a rule's write counts as a descendant of the rules whose writes changed the form in that round. This includes a row that a calculated list gains, a field that a condition opens, and a field inside a written item that the written value leaves out. Its firings of a rule whose write changed the form in that round count toward that rule's two allowances, as if the earlier firing had created the field. When the group's total would exceed 512, the form raises the budget error naming the fields due to fire in that group (after one earlier firing, 511 new fields in that group fit within the total allowance and 512 do not). To avoid sharing the allowance of a rule that fired alongside the write, compute the list's length from caller data with `derived`, let the caller write the length, or include the field in the items the rule writes.
+A cycle that does not converge ends after 1,024 waves. The whole write is then discarded, including the caller's own value and every automatic write, and the form keeps the values it had before. `diagnostics` becomes `degraded` with `exceededBudget: 'wave'`, and the write throws `Settlement budget exceeded at <path>`. The `details.participants` of the error lists the rules and conditions that changed in the last wave, which is where to look for the cycle.
 
-Data you load or supply through `defaultValue` or `setValue` costs nothing against the 512-firing allowance, so 5,000 loaded rows can each fire the same rule once because each row starts its own count.
+Write a list in one return. A handler in a row that adds the next row, one per wave, can fail after 1,024 waves although it would end.
 
-When a layer would exceed either allowance, the whole write is discarded, including the caller's own value and every automatic write, and the form keeps the values it had before. `diagnostics` becomes `degraded` with `exceededBudget: 'inject'`, and the write throws `Settlement budget exceeded at <path>`. The `onError` diagnostic that accompanies the thrown message lists in `details.members` the paths of every field due to fire in a chain or group that would exceed its allowance. Design chains as DAGs.
+A list or a self-referencing schema that grows without end fails with `exceededBudget: 'structure'`, at 1,000,000 visible fields or 512 levels.
+
+Design chains as DAGs.
