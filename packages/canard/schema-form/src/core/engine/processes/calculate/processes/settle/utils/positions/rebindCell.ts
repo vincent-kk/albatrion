@@ -21,8 +21,8 @@ export function rebindCell(state: State, cell: number, innerIndex: number): void
   const old = state.chain[cell] ?? new Array<number>(positionCount).fill(-1);
   const counts = state.instrument?.positions;
   const mark = state.journalKind.length;
-  for (let index = innerIndex + 1; index <= positionCount; index++) {
-    const array = index === 1 ? first : old[index - 2];
+  for (let index = Math.max(innerIndex + 1, 2); index <= positionCount; index++) {
+    const array = old[index - 2];
     if (array >= 0) toggleWatch(state, array, positions[index - 1], cell, index, false);
   }
   if (old[positionCount - 1] >= 0) toggleReader(state, old[positionCount - 1], cell, false);
