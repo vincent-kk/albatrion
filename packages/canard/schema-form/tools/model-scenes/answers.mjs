@@ -1,7 +1,8 @@
 /**
  * Write `answers.jsonl`: the named forms, then random ones, with what the Lean model answers after every input.
- * Run it only when the model or the forms change: `node tools/model-scenes/answers.mjs [forms] [workers] [file]`.
- * Give a file outside the repository to compare more forms than the recorded ones.
+ * Run it only when the model or the forms change: `node tools/model-scenes/answers.mjs`.
+ * To compare more forms than the recorded ones, name one family and a file outside the repository:
+ * `node tools/model-scenes/answers.mjs <family> <forms> <workers> <file>`.
  * A random form is left out when the model does not settle it, or needs longer than the time limit; the totals are
  * printed. A named form must be answered in full.
  */
@@ -12,16 +13,28 @@ import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 
 import { createForm } from './forms.mjs';
+import { createKindForm } from './kind-forms.mjs';
 import { NAMED_FORMS } from './named-forms.mjs';
+import { createRowForm } from './row-forms.mjs';
+import { createTagForm } from './tag-forms.mjs';
+
+/** Each family, with how many of its forms are recorded. The seed names a form of `general`. */
+const FAMILIES = {
+  general: { create: createForm, recorded: 1000 },
+  tags: { create: createTagForm, recorded: 200 },
+  kinds: { create: createKindForm, recorded: 200 },
+  rows: { create: createRowForm, recorded: 200 },
+};
 
 const STRUCTURE_LIMIT = 60;
 const WAVE_LIMIT = 24;
 const SECONDS_PER_FORM = 4;
 
 const here = dirname(fileURLToPath(import.meta.url));
-const wanted = Number(process.argv[2] ?? 1000);
-const workers = Number(process.argv[3] ?? 4);
-const target = resolve(process.argv[4] ?? resolve(here, 'answers.jsonl'));
+const [family, wanted, workers = 4, file] = process.argv.slice(2);
+if (family && !(FAMILIES[family] && Number(wanted) > 0 && file))
+  throw new Error('usage: answers.mjs [' + Object.keys(FAMILIES).join('|') + ' <forms> <workers> <file>]');
+const target = file ? resolve(file) : resolve(here, 'answers.jsonl');
 
 const build = spawnSync('lake', ['build', 'answers'], { cwd: here, encoding: 'utf8' });
 if (build.status !== 0) throw new Error('lake build failed\n' + build.stdout + build.stderr);
@@ -76,28 +89,36 @@ for (const { name, ...form } of NAMED_FORMS) {
 }
 examiner.stop();
 
-const kept = new Map();
-const left = {};
-let seed = 0;
-const seen = new Set();
-async function work() {
-  const worker = new Worker();
-  while (kept.size < wanted) {
-    const name = ++seed;
-    const form = createForm(name);
-    const text = JSON.stringify(form);
-    if (seen.has(text)) continue;
-    seen.add(text);
-    const { answer, error } = await worker.ask(form);
-    if (error !== undefined) {
-      const reason = error.replace(/\d+/g, 'n').replace(/#\/\S+/, '#');
-      left[reason] = (left[reason] ?? 0) + 1;
-    } else if (answer.length > 1) kept.set(name, record(name, form, answer));
-  }
-  worker.stop();
+/** Draw forms of one family until the model has answered enough of them. */
+async function draw(name, limit) {
+  const { create } = FAMILIES[name];
+  const kept = new Map();
+  const left = {};
+  const seen = new Set();
+  let seed = 0;
+  const work = async () => {
+    const worker = new Worker();
+    while (kept.size < limit) {
+      const number = ++seed;
+      const form = create(number);
+      const text = JSON.stringify(form);
+      if (seen.has(text)) continue;
+      seen.add(text);
+      const { answer, error } = await worker.ask(form);
+      if (error !== undefined) {
+        const reason = error.replace(/\d+/g, 'n').replace(/#\/\S+/, '#');
+        left[reason] = (left[reason] ?? 0) + 1;
+      } else if (answer.length > 1) kept.set(number, record(name === 'general' ? number : `${name} ${number}`, form, answer));
+    }
+    worker.stop();
+  };
+  await Promise.all(Array.from({ length: Number(workers) }, work));
+  const forms = [...kept].sort(([one], [other]) => one - other).slice(0, limit);
+  console.log({ family: name, forms: forms.length, tried: seed, left });
+  return forms.map(([, form]) => form);
 }
-await Promise.all(Array.from({ length: workers }, work));
 
-const forms = [...kept.values()].sort((one, other) => one.name - other.name).slice(0, wanted);
-writeFileSync(target, [...named, ...forms].map((form) => JSON.stringify(form)).join('\n') + '\n');
-console.log({ named: named.length, forms: forms.length, tried: seed, left });
+const forms = [];
+for (const [name, { recorded }] of Object.entries(FAMILIES))
+  if (!family || family === name) forms.push(...(await draw(name, family ? Number(wanted) : recorded)));
+writeFileSync(target, [...(family ? [] : named), ...forms].map((form) => JSON.stringify(form)).join('\n') + '\n');

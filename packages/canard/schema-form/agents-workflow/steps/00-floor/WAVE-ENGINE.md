@@ -115,7 +115,7 @@ lake env lean -M8192 -T400000 ../tools/model-scenes/Scenes.lean
 
 ## 정답표를 다시 뽑는 방법
 
-[answers.jsonl](../../../tools/model-scenes/answers.jsonl)은 이름 있는 폼 14개와 무작위 폼 1,000개, 그리고 모델의 답입니다. 모델이나 폼이 바뀔 때만 다시 뽑습니다. 시험은 이 파일만 읽으므로 Lean이 없어도 됩니다.
+[answers.jsonl](../../../tools/model-scenes/answers.jsonl)은 이름 있는 폼 14개와 무작위 폼 1,600개, 그리고 모델의 답입니다. 모델이나 폼이 바뀔 때만 다시 뽑습니다. 시험은 이 파일만 읽으므로 Lean이 없어도 됩니다.
 
 ```sh
 cd packages/canard/schema-form
@@ -128,7 +128,9 @@ node tools/model-scenes/answers.mjs
 - `own`에서 객체는 `{}`, 길이가 2인 배열은 `[2]`로 적습니다. `"~"`는 읽히는 값이 없거나 배열의 자리가 비어 있음을 뜻합니다.
 - `inject`는 주입 함수를 데이터로 적은 것입니다. `when`이 관측한 값과 같은 첫 행의 `write`를 적용하며, `{"add":1}`은 관측한 값에 1을 더하고 `{"clear":1}`은 대상을 지웁니다.
 - 모델이 정착하지 않은 폼과 4초 안에 끝나지 않은 폼은 표에서 빼고, 뺀 수를 이유별로 출력합니다.
-- 더 많은 폼을 비교할 때는 `node tools/model-scenes/answers.mjs 6000 4 <저장소 밖의 파일>`처럼 개수, 작업자 수와 파일을 줍니다. 앞의 폼은 이 표와 같습니다.
+- 무작위 폼은 네 묶음입니다. `general` 1,000개는 기능을 고루 섞은 폼이라 거부하는 것이 남아 있는 동안 엔진이 여는 수가 적습니다. 그래서 엔진이 이미 여는 모양만 쓰는 [tags](../../../tools/model-scenes/tag-forms.mjs)(`discriminator`의 갈래), [kinds](../../../tools/model-scenes/kind-forms.mjs)(조각마다 타입이 다른 필드), [rows](../../../tools/model-scenes/row-forms.mjs)(행 안의 행과 `prefixItems`)를 200개씩 함께 적습니다.
+- 더 많은 폼을 비교할 때는 `node tools/model-scenes/answers.mjs rows 3000 4 <저장소 밖의 파일>`처럼 묶음, 개수, 작업자 수와 파일을 줍니다. 앞의 폼은 이 표와 같습니다. 값이 바뀌는 단계를 평가에 넘기기 전에 네 묶음을 3,000개씩 비교하고, 남은 차이를 모두 정해진 항목이나 열린 질문으로 설명합니다. 표의 폼만으로는 천 번에 한 번 나오는 결함을 찾지 못합니다.
+- 거부하던 모양을 새로 열 때는 그 모양을 쓰는 폼을 이 세 묶음 가운데 맞는 곳에 더합니다. 그러지 않으면 새로 연 모양을 표가 거의 보지 못합니다.
 - 읽을 수 없는 객체 원본(`null`이나 숫자)은 [모델에 확인하는 질문](../../behavior/OPEN-QUESTIONS.md)이 끝날 때까지 객체 필드의 값으로 넣지 않습니다. 배열의 행에는 들어 있습니다.
 - 값의 변환은 모델이 정하지 않으므로 제품의 [변환표](../../../src/core/engine/DETAIL.md#value-acceptance--원본의-수용과-변환)를 모델에 넣어 실행합니다.
 - 숫자는 자연수이고, 계산식과 주입은 숫자만 관측합니다. 꺼진 필드에 직접 쓰는 입력과 값이 없는 배열의 메서드는 표에 없습니다.
