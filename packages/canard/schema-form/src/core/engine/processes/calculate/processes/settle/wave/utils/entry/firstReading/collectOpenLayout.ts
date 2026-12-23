@@ -49,13 +49,17 @@ function collectOpenRow(
     layout.set(
       id,
       isOpen === true &&
-        (isNew || state.live[id]) &&
+        (isNew || showedBefore(state, id)) &&
         isUnconditional(state, id, undecided),
     );
     if (kind === ARRAY)
       for (const item of state.items[id]!)
         collectOpenRow(state, item, isNew, undecided, layout);
   });
+}
+/** Tell whether a field of a moved row showed before. In another tuple place the row is a new instance. */
+function showedBefore(state: State, id: number): boolean {
+  return state.live[id] || state.work.carried.has(state.slot[id]);
 }
 /** List the conditions of a row and of the rows in it. */
 function listGates(state: State, row: number, gates: Set<number>): void {

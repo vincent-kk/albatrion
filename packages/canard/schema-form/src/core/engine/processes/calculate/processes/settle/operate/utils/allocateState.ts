@@ -73,6 +73,7 @@ export function allocateState(
     gen: [],
     pos: [],
     extrasSrc: [],
+    unplaced: [],
     extrasList: [],
     twin: [],
     rebinds: [],

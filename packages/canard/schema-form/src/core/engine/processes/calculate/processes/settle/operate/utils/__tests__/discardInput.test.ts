@@ -115,6 +115,19 @@ const FORMS: Record<string, Parameters<typeof compileForm>[0]> = {
       },
     },
   },
+  'tuple rows with other fields': {
+    type: 'object',
+    properties: {
+      rows: {
+        type: 'array',
+        prefixItems: [{ type: 'object', properties: { a: NUMBER } }],
+        items: {
+          type: 'object',
+          properties: { k: NUMBER, sub: { type: 'array', items: NUMBER } },
+        },
+      },
+    },
+  },
   'inject handlers': {
     type: 'object',
     properties: {

@@ -3,7 +3,7 @@ import { setDataProperty } from '@winglet/common-utils/object';
 
 import { ARRAY, OBJECT } from '../../../graph/constants/occurrenceKinds';
 import type { FormReading } from '../../types/formReading';
-import { findLayoutTwin } from '../selections/findLayoutTwin';
+import { findSourceLayout } from '../selections/findSourceLayout';
 
 /**
  * Fold stored portions independently of liveness and accepted output. Only the installed array source
@@ -14,12 +14,7 @@ import { findLayoutTwin } from '../selections/findLayoutTwin';
  */
 export function readKeptValue(state: FormReading, id: number): unknown {
   const source = state.stored[state.slot[id]];
-  if (state.template[id].selections?.has(state.local[id])) {
-    const layout = findLayoutTwin(state, id, isArray(source) ? ARRAY : OBJECT);
-    const object = layout < 0 ? findLayoutTwin(state, id, OBJECT) : -1;
-    if (layout >= 0) id = layout;
-    else if (object >= 0) id = object;
-  }
+  id = findSourceLayout(state, id);
   if (state.kind[id] === ARRAY) {
     if (!isArray(source)) return source;
     const items = state.items[id]!;

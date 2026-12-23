@@ -1,15 +1,13 @@
-import { removeUndefined } from '@winglet/common-utils/object';
-
-import { COPY_REMOVE_UNDEFINED_OPTIONS } from '../../../../structures/state/constants/copyRemoveUndefinedOptions';
 import type { State } from '../../../../structures/state/types/state';
-import { collectSource } from '../../../../structures/state/utils/readings/collectSource';
-import { readKeptValue } from '../../../../structures/state/utils/readings/readKeptValue';
 import { createItem } from '../instances/createItem';
 import { readItemTemplate } from '../instances/readItemTemplate';
 import { retireItem } from '../instances/retireItem';
 import { notifyItems } from '../positions/notifyItems';
 import { carryFields } from './shiftTemplates/carryFields';
 import { carryMemberOriginals } from './shiftTemplates/carryMemberOriginals';
+import { placePortion } from './shiftTemplates/placePortion';
+import { readPortion } from './shiftTemplates/readPortion';
+import { takePortion } from './shiftTemplates/takePortion';
 
 /**
  * After a list edit at `from`, give each position i >= from whose instance was made from another template than
@@ -28,13 +26,10 @@ export function shiftTemplates(state: State, array: number, from: number) {
     const old = list[listIndex];
     if (state.template[old] === readItemTemplate(state, array, listIndex))
       continue;
-    const moved = state.graph.contractGates
-      ? removeUndefined(
-          readKeptValue(state, old),
-          COPY_REMOVE_UNDEFINED_OPTIONS,
-        )
-      : collectSource(state, old);
+    const portion = takePortion(state, old);
+    const moved = readPortion(portion);
     const id = createItem(state, array, moved, undefined, listIndex);
+    placePortion(state, id, portion);
     carryFields(state, old, id);
     const arrival = state.work.arrivals.get(old);
     if (arrival) state.work.arrivals.set(id, arrival);

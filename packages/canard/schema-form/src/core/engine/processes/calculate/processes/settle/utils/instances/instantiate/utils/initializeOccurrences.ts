@@ -70,6 +70,7 @@ export function initializeOccurrences(
     state.heldAt[at] = -1;
     state.baseFlipAt[at] = -1;
     state.extrasSrc[at] = undefined;
+    state.unplaced[at] = undefined;
     state.extrasList[at] = null;
   }
 }

@@ -3,6 +3,7 @@ import type { ModelValue } from '@/schema-form/core/engine/processes/calculate/s
 import type { ContributionInput } from '../../contract/types/graphInput';
 import type { Graph } from '../../graph/types/graph';
 import type { SelectionPlan } from '../../graph/types/selection';
+import type { Portion } from './portion';
 
 /**
  * The occurrence table: the columns parallel to `kind`, one entry per occurrence id. `instantiate` gives every column
@@ -116,6 +117,12 @@ export interface OccurrenceTable {
     | readonly [source: unknown, declared: ReadonlyMap<string, unknown>]
     | undefined
   )[];
+  /**
+   * Originals below an address slot that no field of the row's template reads: an undeclared field of an object, or
+   * everything below a value whose place has another type. A row that moves between the places of a tuple and the items
+   * after them brings them along, and shows them where a template declares them again. Journaled. Kind: rule state.
+   */
+  readonly unplaced: (Portion | undefined)[];
   /** Undeclared keys ([key, copy] pairs, or null) of the stored object of each address slot. Kind: rule state. */
   readonly extrasList: ([string, unknown][] | null)[];
   /**
@@ -170,6 +177,7 @@ export const OCCURRENCE_COLUMNS = [
   'gen',
   'pos',
   'extrasSrc',
+  'unplaced',
   'extrasList',
   'twin',
 ] as const satisfies readonly (keyof OccurrenceTable)[];
