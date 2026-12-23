@@ -90,6 +90,7 @@ function attributeSource(engineState: EngineState, state: State, id: number, sco
 }
 
 function readMisfitOrigin(state: State, id: number, scope: OperationScope, inScope: boolean, segments: Reading['segments']): MisfitNotice['origin'] {
-  const isWritten = isWrittenAddress(scope.touches, segments);
-  return isWritten && isDefaultFill(state, id) ? 'fill' : inScope ? 'load' : isWritten ? MISFIT_ORIGIN_WRITE : 'gate';
+  if (isDefaultFill(state, id)) return 'fill';
+  if (inScope) return 'load';
+  return isWrittenAddress(scope.touches, segments) ? MISFIT_ORIGIN_WRITE : 'gate';
 }
