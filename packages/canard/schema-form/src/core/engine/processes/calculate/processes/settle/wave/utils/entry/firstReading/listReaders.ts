@@ -11,12 +11,11 @@ export function listReaders(state: State, id: number): number[] {
   const instance = state.instanceMap[id];
   const template = state.template[id];
   const local = state.local[id];
-  const own = [
-    ...(template.readers[local] ?? []),
-    ...(template.rawReaders?.get(local) ?? []),
-  ];
+  const slot = state.slot[id];
+  const raw = state.template[slot].rawReaders?.get(state.local[slot]) ?? [];
   return [
-    ...own.map((reader) => instance[reader]),
+    ...(template.readers[local] ?? []).map((reader) => instance[reader]),
+    ...raw.map((reader) => state.instanceMap[slot][reader]),
     ...(state.extReaders[id] ?? []),
   ];
 }

@@ -33,8 +33,7 @@ export function restartFields(state: State, id: number): void {
   markChanged(state, id);
   if (kind === ARRAY)
     for (const item of state.items[id] ?? [])
-      if (!state.live[item] && state.stored[state.slot[item]] !== undefined)
-        enterRow(state, item);
+      if (!state.live[item]) enterRow(state, item);
       else restartFields(state, item);
   const map = state.instanceMap[id];
   for (const child of state.template[id].children[state.local[id]])

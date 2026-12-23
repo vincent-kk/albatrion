@@ -33,17 +33,13 @@ export function hasSameLayout(
     return state.kind[id] !== ARRAY || hasSameRows(state, id, former);
   });
 }
-/** Compare the rows of two inner arrays position by position. */
+/** Compare the rows of an inner array with those at their positions. Rows only the other array had show nowhere. */
 function hasSameRows(state: State, array: number, former: number): boolean {
   const items = state.items[array]!;
   const others = state.items[former]!;
-  return (
-    items.length === others.length &&
-    state.members[array] === state.members[former] &&
-    items.every(
-      (item, index) =>
-        state.template[item] === state.template[others[index]] &&
-        hasSameLayout(state, item, others[index]),
-    )
+  return items.every(
+    (item, index) =>
+      state.template[item] === state.template[others[index]] &&
+      hasSameLayout(state, item, others[index]),
   );
 }

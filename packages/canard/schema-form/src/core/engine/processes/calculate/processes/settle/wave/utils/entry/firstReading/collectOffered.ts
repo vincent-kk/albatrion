@@ -26,8 +26,7 @@ export function collectOffered(
   const instance = state.instanceMap[id];
   const holds = (guard: GateCoordinate): boolean => {
     const gate = instance[guard.occurrence];
-    if (!guard.negated && isShownParent(state, instance[plan.twins[0]], gate))
-      return true;
+    if (isShownParent(state, instance[plan.twins[0]], gate)) return true;
     return !undecided.has(gate) && matchesGate(state, instance, guard);
   };
   const [key, applied] = collectSelected(state, id, plan, holds);
