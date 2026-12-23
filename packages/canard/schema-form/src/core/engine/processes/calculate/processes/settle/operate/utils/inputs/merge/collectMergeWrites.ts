@@ -6,13 +6,13 @@ import { OBJECT } from '../../../../../../structures/graph/constants/occurrenceK
 import type { State } from '../../../../../../structures/state/types/state';
 import { findLiveChild } from '../../../../../../structures/state/utils/address/findLiveChild';
 import { isMisfit } from '../../../../../../structures/state/utils/readings/isMisfit';
-import { readOutput } from '../../../../../../structures/state/utils/readings/readOutput';
+import { isOwnValue } from '../../../../../../structures/state/utils/readings/isOwnValue';
 import { isDeepSame } from '../../../../../../structures/state/utils/values/isDeepSame';
 import type { FieldWrite } from '../../writes/runWrites';
 import { overlayRecord } from './overlayRecord';
 
 /**
- * Collect effective writes for a plain object merge in patch order (MODEL 278).
+ * Collect effective writes for a plain object merge in patch order: a portion equal to the field's own value is none.
  * @param state - The operation's initial solved readings and retained sources.
  * @param id - The declared object that receives this patch.
  * @param patch - The copied patch, including explicitly cleared names.
@@ -27,7 +27,7 @@ export function collectMergeWrites(state: State, id: number, patch: Record<strin
   const named = state.template[id].childByKey[state.local[id]]!;
   const stored = state.stored[state.slot[id]];
   const own = isPlainObject(stored) ? stored : undefined;
-  if (hasGates && !own && needsObjectSource(state, id)) writes.push([id, EMPTY, null]);
+  if (!own && needsObjectSource(state, id)) writes.push([id, EMPTY, null]);
   for (const key of Object.keys(patch)) {
     const portion = patch[key];
     const ids = named.get(key);
@@ -41,9 +41,10 @@ export function collectMergeWrites(state: State, id: number, patch: Record<strin
     const child = liveChild < 0 ? state.instanceMap[id][ids[0]] : liveChild;
     if (isPlainObject(portion) && state.kind[child] === OBJECT) collectMergeWrites(state, child, portion, writes);
     else {
-      const before = hasGates && liveChild < 0 ? state.stored[state.slot[child]] : readOutput(state, child);
+      const isKept = hasGates && liveChild < 0;
+      const before = isKept ? state.stored[state.slot[child]] : state.solved[child];
       const value = isPlainObject(portion) ? overlayRecord(hasGates ? before : undefined, portion) : portion;
-      if (!isDeepSame(value, before) || isMisfit(state, child)) writes.push([child, value]);
+      if (!(isKept ? isDeepSame(value, before) : isOwnValue(state, child, value)) || isMisfit(state, child)) writes.push([child, value]);
     }
   }
 }
@@ -55,5 +56,5 @@ export function collectMergeWrites(state: State, id: number, patch: Record<strin
  * @returns Whether an explicit record installs a source even if there are no effective child writes.
  */
 function needsObjectSource(state: State, id: number): boolean {
-  return !state.live[id] || isMisfit(state, id) || readOutput(state, id) === undefined;
+  return !state.live[id] || isMisfit(state, id) || isOwnValue(state, id, undefined);
 }

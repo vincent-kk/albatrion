@@ -314,9 +314,10 @@ exports[`same-value admission declines and the general path settles > a misfit u
       "nodes": [
         {
           "copied": false,
-          "defaultValue": "{"a":{"v":1,"rows":[[1],[2]]},"b":{"w":"text"}}",
+          "defaultValue": "{"a":{"v":1,"rows":[[1],[2]]},"b":{"w":"text","x":3}}",
           "keys": [
             "a",
+            "b",
           ],
           "misfits": [
             "/b/w",
@@ -384,8 +385,10 @@ exports[`same-value admission declines and the general path settles > a misfit u
         },
         {
           "copied": false,
-          "defaultValue": "{"w":"text"}",
-          "keys": [],
+          "defaultValue": "{"w":"text","x":3}",
+          "keys": [
+            "x",
+          ],
           "misfits": [
             "/b/w",
           ],
@@ -400,8 +403,15 @@ exports[`same-value admission declines and the general path settles > a misfit u
           ],
           "path": "/b/w",
         },
+        {
+          "copied": false,
+          "defaultValue": "3",
+          "keys": null,
+          "misfits": [],
+          "path": "/b/x",
+        },
       ],
-      "order": "[{"a":{"v":1,"rows":[[1],[2]]}},{"a":{"v":1,"rows":[[1],[2]]}}]",
+      "order": "[{"a":{"v":1,"rows":[[1],[2]]},"b":{"x":3}},{"a":{"v":1,"rows":[[1],[2]]},"b":{"x":3}}]",
       "records": [],
       "result": undefined,
     },
@@ -411,9 +421,10 @@ exports[`same-value admission declines and the general path settles > a misfit u
       "nodes": [
         {
           "copied": false,
-          "defaultValue": "{"a":{"v":1,"rows":[[1],[2]]},"b":{"w":"text"}}",
+          "defaultValue": "{"a":{"v":1,"rows":[[1],[2]]},"b":{"w":"text","x":3}}",
           "keys": [
             "a",
+            "b",
           ],
           "misfits": [
             "/b/w",
@@ -481,8 +492,10 @@ exports[`same-value admission declines and the general path settles > a misfit u
         },
         {
           "copied": false,
-          "defaultValue": "{"w":"text"}",
-          "keys": [],
+          "defaultValue": "{"w":"text","x":3}",
+          "keys": [
+            "x",
+          ],
           "misfits": [
             "/b/w",
           ],
@@ -497,8 +510,15 @@ exports[`same-value admission declines and the general path settles > a misfit u
           ],
           "path": "/b/w",
         },
+        {
+          "copied": false,
+          "defaultValue": "3",
+          "keys": null,
+          "misfits": [],
+          "path": "/b/x",
+        },
       ],
-      "order": "[{"a":{"v":1,"rows":[[1],[2]]}},{"a":{"v":1,"rows":[[1],[2]]}}]",
+      "order": "[{"a":{"v":1,"rows":[[1],[2]]},"b":{"x":3}},{"a":{"v":1,"rows":[[1],[2]]},"b":{"x":3}}]",
       "records": [],
       "result": undefined,
     },
@@ -508,9 +528,10 @@ exports[`same-value admission declines and the general path settles > a misfit u
       "nodes": [
         {
           "copied": false,
-          "defaultValue": "{"a":{"v":1,"rows":[[1],[2]]},"b":{"w":"text"}}",
+          "defaultValue": "{"a":{"v":1,"rows":[[1],[2]]},"b":{"w":"text","x":3}}",
           "keys": [
             "a",
+            "b",
           ],
           "misfits": [
             "/b/w",
@@ -578,8 +599,10 @@ exports[`same-value admission declines and the general path settles > a misfit u
         },
         {
           "copied": false,
-          "defaultValue": "{"w":"text"}",
-          "keys": [],
+          "defaultValue": "{"w":"text","x":3}",
+          "keys": [
+            "x",
+          ],
           "misfits": [
             "/b/w",
           ],
@@ -594,8 +617,15 @@ exports[`same-value admission declines and the general path settles > a misfit u
           ],
           "path": "/b/w",
         },
+        {
+          "copied": false,
+          "defaultValue": "3",
+          "keys": null,
+          "misfits": [],
+          "path": "/b/x",
+        },
       ],
-      "order": "[{"a":{"v":1,"rows":[[1],[2]]}},{"a":{"v":1,"rows":[[1],[2]]}}]",
+      "order": "[{"a":{"v":1,"rows":[[1],[2]]},"b":{"x":3}},{"a":{"v":1,"rows":[[1],[2]]},"b":{"x":3}}]",
       "records": [],
       "result": undefined,
     },

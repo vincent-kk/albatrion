@@ -140,7 +140,18 @@ describe('same-value admission declines and the general path settles', () => {
   });
 
   it('a misfit under the written host declines; a misfit outside it does not', async () => {
-    await replaySameValueWrites(SCOPED, { ...SCOPED_INPUT, b: { w: 'text' } }, [
+    // `x` keeps the output of `b` equal to its own value; without it the output is absent and clears `b`.
+    const schema = {
+      ...SCOPED,
+      properties: {
+        ...(SCOPED.properties as object),
+        b: {
+          type: 'object',
+          properties: { w: { type: 'number' }, x: { type: 'number' } },
+        },
+      },
+    } as BlueprintSchema;
+    await replaySameValueWrites(schema, { ...SCOPED_INPUT, b: { w: 'text', x: 3 } }, [
       (root) => {
         expect(root.runtime.misfitPaths.size).toBeGreaterThan(0);
         return dispatchSetValue(
