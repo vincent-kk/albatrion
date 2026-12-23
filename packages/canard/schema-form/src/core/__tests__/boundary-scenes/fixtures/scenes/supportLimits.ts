@@ -77,6 +77,15 @@ export const supportLimitScenes: readonly BoundaryScene[] = [
       'names /x': true,
       'names /y': false,
     },
+    decided: {
+      sequential: {
+        ...LOAD_BUDGET_ERROR,
+        budget: 'wave',
+        'source /x': '(absent)',
+        'names /x': true,
+        'names /y': false,
+      },
+    },
   },
   {
     id: 'support-limits/error-names-the-loop-participants',

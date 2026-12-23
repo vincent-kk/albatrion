@@ -1,24 +1,18 @@
 import { describe, expect, it } from 'vitest';
 
-import type {
-  BlueprintSchema,
-} from '@/schema-form/core/engine/structures/blueprint';
 import {
   FieldNodeWriteKind,
   WriteOption,
 } from '@/schema-form/core/engine/foundations/types/value';
+import type { BlueprintSchema } from '@/schema-form/core/engine/structures/blueprint';
 
 import { createTestTree } from '../../../__tests__/fixtures/createTestTree';
-import { settleFieldNodeMount as loadFieldNodeAtMount } from '../processes/translate';
-import {
-  hasRetainedSlotOwnSource,
-  readRetainedSlotSource,
-} from './fixtures/readRetainedSlotSource';
 import { writeSettlementFixture as writeFieldNode } from '../../../__tests__/fixtures/writeSettlementFixture';
+import { settleFieldNodeMount as loadFieldNodeAtMount } from '../processes/translate';
+import { readRetainedSlotSource } from './fixtures/readRetainedSlotSource';
 
 describe('latent descendants of an exit', () => {
-
-  it('WRITE-034 discards the original source on replacement and keeps the current sources on exit', () => {
+  it('WRITE-034 keeps the source of a field whose type changes, also on exit', () => {
     const schema: BlueprintSchema = {
       type: 'object',
       properties: {
@@ -48,17 +42,16 @@ describe('latent descendants of an exit', () => {
       },
     };
     const { root } = createTestTree(schema);
-    loadFieldNodeAtMount(
-      root,
-      { show: true, outer: { kind: 'a', value: 'held' } },
-    );
+    loadFieldNodeAtMount(root, {
+      show: true,
+      outer: { kind: 'a', value: 'held' },
+    });
     writeFieldNode(
       root.__childrenByName__!.outer.__childrenByName__!.kind,
       'b',
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
-    expect(readRetainedSlotSource(root, '/outer/value', 'string')).toBeUndefined();
     expect(
       root.__childrenByName__!.outer.__childrenByName__!.value.__value__,
     ).toBeUndefined();
@@ -68,13 +61,15 @@ describe('latent descendants of an exit', () => {
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
-    expect(readRetainedSlotSource(root, '/outer')).toEqual({ kind: 'b' });
-    expect(hasRetainedSlotOwnSource(root, '/outer/value')).toBe(false);
+    expect(readRetainedSlotSource(root, '/outer')).toEqual({
+      kind: 'b',
+      value: 'held',
+    });
     const { root: unswitched } = createTestTree(schema);
-    loadFieldNodeAtMount(
-      unswitched,
-      { show: true, outer: { kind: 'a', value: 'held' } },
-    );
+    loadFieldNodeAtMount(unswitched, {
+      show: true,
+      outer: { kind: 'a', value: 'held' },
+    });
     writeFieldNode(
       unswitched.__childrenByName__!.show,
       false,

@@ -6,9 +6,12 @@ import { createDispatchTree } from '../../../__tests__/fixtures/createDispatchTr
 import type { DispatchTestNode } from '../../../__tests__/fixtures/createDispatchTree';
 import { createTestTree } from '../../../__tests__/fixtures/createTestTree';
 import { writeSettlementFixture } from '../../../__tests__/fixtures/writeSettlementFixture';
-import type { BlueprintSchema } from '../../../structures/blueprint';
 import { ValidationMode } from '../../../foundations/types/state';
-import { FieldNodeWriteKind, WriteOption } from '../../../foundations/types/value';
+import {
+  FieldNodeWriteKind,
+  WriteOption,
+} from '../../../foundations/types/value';
+import type { BlueprintSchema } from '../../../structures/blueprint';
 import {
   dispatchBatch,
   dispatchClear,
@@ -25,8 +28,8 @@ import { gateHistoryCases } from './fixtures/gateHistoryCases';
 import { getDispatchNode } from './fixtures/getDispatchNode';
 import { runOnStepReference } from './fixtures/runOnStepReference';
 import { runOnWaveReference } from './fixtures/runOnWaveReference';
-import { runGateHistory } from './helpers/runGateHistory';
 import { conditional } from './fixtures/settle.gate-mode-histories.setup';
+import { runGateHistory } from './helpers/runGateHistory';
 
 /** Each row narrows itself with its own `if` and selects a branch by `kind`. */
 const itemGates: BlueprintSchema = {
@@ -62,7 +65,10 @@ const itemGates: BlueprintSchema = {
  * @param index - Row index; odd rows select branch `b`
  * @returns The row value
  */
-const row = (index: number) => ({ kind: index % 2 ? 'b' : 'a', v: `v${index}` });
+const row = (index: number) => ({
+  kind: index % 2 ? 'b' : 'a',
+  v: `v${index}`,
+});
 
 /**
  * Mount the item-gated form without validation.
@@ -110,26 +116,33 @@ const arrangeAgainstFresh = (
 };
 
 describe('gate modes and arrangements settle as the reference does', () => {
-  it.each([
-    gateHistoryCases[0],
-    gateHistoryCases[1],
-    gateHistoryCases[2],
-    gateHistoryCases[3],
-    gateHistoryCases[4],
-    gateHistoryCases[5],
-    gateHistoryCases[6],
-    gateHistoryCases[7],
-    gateHistoryCases[8],
-    gateHistoryCases[9],
-    gateHistoryCases[10],
-    gateHistoryCases[11],
-    gateHistoryCases[12],
-    gateHistoryCases[13],
-    gateHistoryCases[14],
-  ].filter((fixture) => !fixture.name.startsWith('S1 shared key, K=1') && !fixture.name.startsWith('S2 ')))('$name', (fixture) => {
+  it.each(
+    [
+      gateHistoryCases[0],
+      gateHistoryCases[1],
+      gateHistoryCases[2],
+      gateHistoryCases[3],
+      gateHistoryCases[4],
+      gateHistoryCases[5],
+      gateHistoryCases[6],
+      gateHistoryCases[7],
+      gateHistoryCases[8],
+      gateHistoryCases[9],
+      gateHistoryCases[10],
+      gateHistoryCases[11],
+      gateHistoryCases[12],
+      gateHistoryCases[13],
+      gateHistoryCases[14],
+    ].filter(
+      (fixture) =>
+        !fixture.name.startsWith('S1 shared key, K=1') &&
+        !fixture.name.startsWith('S2 '),
+    ),
+  )('$name', (fixture) => {
     const history = () => runGateHistory(fixture);
-    // Its value under a branch that does not apply is an undeclared key, which only the wave reference knows.
-    if (fixture.name.startsWith('S6 validator'))
+    // A value under a branch that does not apply is an undeclared key, and two conditions can hold each other open. Only
+    // the wave reference knows both.
+    if (/^S6 validator|^S3 fixed-start/.test(fixture.name))
       runOnWaveReference(fixture.schema, history);
     else runOnStepReference(fixture.schema, history, conditional);
   });

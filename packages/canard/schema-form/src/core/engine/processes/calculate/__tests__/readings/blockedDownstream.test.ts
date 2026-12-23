@@ -15,10 +15,14 @@ it('blocks a downstream gate after exhaustion restores its previous input', () =
   runBoundary(engine, load, true, undefined);
   expect(engine.root.outputValue).toEqual(form.data);
   runBoundary(engine, write, false, engine.root.outputValue);
-  expect(engine.root.outputValue).toEqual({ t: true, a: 1, b: 1 });
-  expect(engine.root.find('/g')).toBeNull();
-  const budget = [{ kind: 'budget', members: [{ path: '/a' }, { path: '/b' }] }];
-  expect(readDiagnostics(engine.reports)).toEqual(budget);
+  expect(engine.root.outputValue).toEqual(form.data);
+  const budget = [
+    { kind: 'budget', members: [{ path: '/a' }, { path: '/b' }] },
+  ];
+  // The last wave changed the formula of b and the condition of g, which both read a.
+  expect(readDiagnostics(engine.reports)).toMatchObject([
+    { kind: 'budget', members: [{ path: '/b' }, { path: '/g' }] },
+  ]);
 
   const loaded = step(form.schema, undefined, load);
   expect(loaded.readings.get('')?.output).toEqual(form.data);

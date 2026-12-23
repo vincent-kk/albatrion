@@ -3,10 +3,14 @@ import { describe, expect, it } from 'vitest';
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
 
 import { createDispatchTree } from '../../../__tests__/fixtures/createDispatchTree';
-import type { BlueprintSchema } from '../../../structures/blueprint';
 import type { AuthoredSchema } from '../../../foundations/types/jsonSchema';
 import { ValidationMode } from '../../../foundations/types/state';
-import { dispatchMount, dispatchRemove, dispatchSetValue } from '../../dispatch';
+import type { BlueprintSchema } from '../../../structures/blueprint';
+import {
+  dispatchMount,
+  dispatchRemove,
+  dispatchSetValue,
+} from '../../dispatch';
 import { readFieldNodeInactiveValues } from '../processes/reflect';
 import { getDispatchNode } from './fixtures/getDispatchNode';
 import { runOnStepReference } from './fixtures/runOnStepReference';
@@ -234,13 +238,13 @@ describe('gated rows and siblings publish their values and inactive values, chec
       list.find('/flag')!.setValue(true);
       expect(list.value).toEqual({
         flag: true,
-        rows: listRows.map(() => ({ list: [{}] })),
+        rows: listRows.map(() => ({ list: [undefined] })),
       });
       expect(list.inactiveValues).toEqual(
-        listRows.flatMap((row, index) => [
-          { path: `/rows/${index}/list/0/on`, value: row.list[0].on },
-          { path: `/rows/${index}/list/0/child`, value: row.list[0].child },
-        ]),
+        listRows.map((row, index) => ({
+          path: `/rows/${index}/list/0`,
+          value: row.list[0],
+        })),
       );
     });
   });
@@ -297,9 +301,7 @@ describe('gated rows and siblings publish their values and inactive values, chec
     const root = publicTree(schema);
     root.setValue({ open: true, value: 'before' });
     root.find('/open')!.setValue(false);
-    expect(root.inactiveValues).toEqual([
-      { path: '/value', value: 'before' },
-    ]);
+    expect(root.inactiveValues).toEqual([{ path: '/value', value: 'before' }]);
   });
 
   it('M26 keeps row misfits after an unrelated write', () => {
@@ -312,7 +314,10 @@ describe('gated rows and siblings publish their values and inactive values, chec
           items: {
             type: 'object',
             properties: {
-              addr: { type: 'object', properties: { city: { type: 'string' } } },
+              addr: {
+                type: 'object',
+                properties: { city: { type: 'string' } },
+              },
             },
           },
         },
@@ -348,15 +353,14 @@ describe('gated rows and siblings publish their values and inactive values, chec
     runOnStepReference(schema, () => {
       const root = publicTree(schema, snapshot);
       root.resetSubtree();
-      root.setValue(Array.from({ length: count }, () => ({ tags: ['a', 'b'] })));
+      root.setValue(
+        Array.from({ length: count }, () => ({ tags: ['a', 'b'] })),
+      );
       expect(root.defaultValue).toEqual(snapshot);
     });
   });
 
-  it.each([
-    { kind: 'object' as const },
-    { kind: 'array' as const },
-  ])(
+  it.each([{ kind: 'object' as const }, { kind: 'array' as const }])(
     'preserves overlay visits for $kind exits',
     ({ kind }) => {
       const properties = {

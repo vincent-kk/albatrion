@@ -233,7 +233,7 @@ describe('settle exits and budgets', () => {
     expect(root.runtime.diagnostics.status).toBe('stable');
   });
 
-  it('SETTLE-011 keeps the caller source when Solve exhausts its budget', () => {
+  it('SETTLE-011 drops the caller source when the waves exhaust their budget', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -241,6 +241,7 @@ describe('settle exits and budgets', () => {
         b: { type: 'boolean', controls: { active: '../a' } },
       },
     });
+    loadFieldNodeAtMount(root, {});
     expect(() =>
       writeFieldNode(
         root,
@@ -250,14 +251,13 @@ describe('settle exits and budgets', () => {
       ),
     ).toThrow();
     expect(root.source).toEqual({});
-    expect(root.__childrenByName__?.a).toBeUndefined();
+    expect(root.__childrenByName__?.a?.source).toBeUndefined();
     expect(root.__childrenByName__?.b).toBeUndefined();
-    expect(readRetainedSlotSource(root, '/a')).toBe(true);
-    expect(readRetainedSlotSource(root, '/b')).toBe(true);
+    expect(readRetainedSlotSource(root, '/b')).toBeUndefined();
     expect(root.runtime.diagnostics).toMatchObject({
       status: 'degraded',
       cause: 'budget',
-      exceededBudget: 'solve',
+      exceededBudget: 'wave',
     });
   });
 
@@ -269,6 +269,7 @@ describe('settle exits and budgets', () => {
         b: { type: 'boolean', controls: { active: '../a' } },
       },
     });
+    loadFieldNodeAtMount(root, {});
     vi.stubEnv('NODE_ENV', 'production');
     try {
       expect(() =>
@@ -279,7 +280,7 @@ describe('settle exits and budgets', () => {
           WriteOption.Overwrite,
         ),
       ).toThrow();
-      expect(root.runtime.commitNumber).toBe(1);
+      expect(root.runtime.commitNumber).toBe(2);
       expect(root.runtime.diagnostics.status).toBe('degraded');
     } finally {
       vi.unstubAllEnvs();
@@ -308,6 +309,7 @@ describe('settle exits and budgets', () => {
         b: { type: 'boolean', controls: { active: '../a' } },
       },
     }).root;
+    loadFieldNodeAtMount(unstable, {});
     expect(() =>
       writeFieldNode(
         unstable,

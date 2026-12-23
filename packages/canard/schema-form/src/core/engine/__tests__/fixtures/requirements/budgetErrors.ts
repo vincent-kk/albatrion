@@ -62,6 +62,13 @@ export const budgetErrorEntries: readonly RequirementEntry[] = [
         'names /x': true,
         'names /y': false,
       },
+      decided: {
+        sequential: {
+          thrown: [`load ${FormErrorCode.BudgetExceeded}`],
+          'names /x': true,
+          'names /y': true,
+        },
+      },
     },
   },
   {

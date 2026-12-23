@@ -250,7 +250,7 @@ describe('hidden array item positions and default eligibility', () => {
     );
   });
 
-  it('keeps a position created by a settlement that exceeded its derive budget empty, before and after re-entry', () => {
+  it('keeps the list it had when the write that adds a position exceeds the budget', () => {
     const tree = mountPublicTree(
       {
         type: 'object',
@@ -270,11 +270,11 @@ describe('hidden array item positions and default eligibility', () => {
     expect(() =>
       tree.root.setValue({ a: 0, b: 0, flag: true, list: ['x', undefined] }),
     ).toThrow(/budget/);
-    expect(readSources(tree)).toEqual(['x', undefined]);
-    expect(() => tree.at('/flag').setValue(false)).toThrow(/budget/);
-    expect(() => tree.at('/flag').setValue(true)).toThrow(/budget/);
-    expect(readSources(tree)).toEqual(['x', undefined]);
-    expect(tree.at('/list').outputValue).toEqual(['x', undefined]);
+    expect(readSources(tree)).toEqual(['x']);
+    tree.at('/flag').setValue(false);
+    tree.at('/flag').setValue(true);
+    expect(readSources(tree)).toEqual(['x']);
+    expect(tree.root.outputValue).toEqual({ flag: true, list: ['x'] });
   });
 
   it.each([

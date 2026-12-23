@@ -70,13 +70,13 @@ export const callerCases = [
         };
         if (batched) root.batch(calls);
         else calls();
-        const retained = root.inactiveValues;
-        expect(retained.some(({ path }) => path.startsWith(heldPath))).toBe(
-          true,
-        );
+        const hidden = root.value;
+        expect(hidden).toHaveProperty(heldPath.slice(1).split('/'));
         root.find('/open')!.setValue(true);
-        expect(root.find(heldPath)?.value).toBeDefined();
-        return { value: root.value, retained };
+        // The value was an undeclared key of the parent; the field starts without it.
+        expect(root.find(heldPath)).not.toBeNull();
+        expect(root.value).not.toHaveProperty(heldPath.slice(1).split('/'));
+        return { hidden, value: root.value };
       },
     })),
   ),

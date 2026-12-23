@@ -12,7 +12,6 @@ import { dispatchPush } from '../../dispatch';
 import { dispatchSetValue } from '../../dispatch';
 import { readFieldNodeInactiveValues } from '../processes/reflect';
 import { getDispatchNode as getDispatchChild } from './fixtures/getDispatchNode';
-import { hasRetainedSlotOwnSource } from './fixtures/readRetainedSlotSource';
 
 /** A kind discriminator with a tag list in one branch (07c composite.finding-batch-push-into-closing-branch). */
 const listSchema = {
@@ -250,11 +249,19 @@ describe('object child first written in the write that closes its ancestor (211C
   };
   const restored = { outputValue: written, b: true, c: true, x: true };
 
-  it('keeps string, object and array children on a whole write that closes the ancestor', () => {
+  it('opens the children empty when the write that names them closes the ancestor', () => {
     const { root } = mountInfo();
     dispatchSetValue(root, { kind: 'single', info: written });
-    expect(hasRetainedSlotOwnSource(root, '/info/b', 'string')).toBe(true);
-    expect(reopen(root)).toEqual(restored);
+    expect(root.__inactiveValues__).toEqual([
+      { path: '/info', value: { a: '1', mode: 'b' } },
+    ]);
+    // The branch did not apply when they were written, so they were undeclared keys.
+    expect(reopen(root)).toEqual({
+      outputValue: { a: '1', mode: 'b' },
+      b: true,
+      c: true,
+      x: false,
+    });
   });
 
   it('keeps the children when a batch writes them and closes the ancestor', () => {

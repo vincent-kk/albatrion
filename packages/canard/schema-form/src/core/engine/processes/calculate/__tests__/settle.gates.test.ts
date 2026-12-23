@@ -368,7 +368,7 @@ describe('settle gate calculation', () => {
     expect(root.__outputValue__).toEqual(first);
   });
 
-  it('SETTLE-050 starts mutually gated siblings closed despite latent source', () => {
+  it('SETTLE-050 opens mutually gated siblings whose written values satisfy each other', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -382,11 +382,11 @@ describe('settle gate calculation', () => {
       FieldNodeWriteKind.CallerReplace,
       WriteOption.Overwrite,
     );
-    expect(root.children).toEqual([]);
-    expect(root.__outputValue__).toEqual({});
+    expect(root.children?.map((child) => child.name)).toEqual(['a', 'b']);
+    expect(root.__outputValue__).toEqual({ a: true, b: true });
   });
 
-  it('SETTLE-050 uses Gauss-Seidel decisions in declaration order', () => {
+  it('SETTLE-050 refuses values that make two siblings close each other', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -394,14 +394,17 @@ describe('settle gate calculation', () => {
         b: { type: 'boolean', controls: { active: '!../a' } },
       },
     });
-    writeFieldNode(
-      root,
-      { a: true, b: true },
-      FieldNodeWriteKind.CallerReplace,
-      WriteOption.Overwrite,
-    );
-    expect(root.children?.map((child) => child.name)).toEqual(['a']);
-    expect(root.__outputValue__).toEqual({ a: true });
+    loadFieldNodeAtMount(root, {});
+    expect(() =>
+      writeFieldNode(
+        root,
+        { a: true, b: true },
+        FieldNodeWriteKind.CallerReplace,
+        WriteOption.Overwrite,
+      ),
+    ).toThrow(/budget/);
+    expect(root.children?.map((child) => child.name)).toEqual(['a', 'b']);
+    expect(root.__outputValue__).toEqual({});
   });
 
   it('25C-06 combines discriminator tags and branch active expressions', () => {
@@ -432,7 +435,9 @@ describe('settle gate calculation', () => {
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
-    expect(root.__childrenByName__?.onlyX?.__outputValue__).toBe('value');
+    // The value was an undeclared key while the branch did not apply; the field starts without it.
+    expect(root.__childrenByName__?.onlyX).toBeDefined();
+    expect(root.__childrenByName__?.onlyX?.__outputValue__).toBeUndefined();
   });
 
   it('SETTLE-017 invalidates a nested gate when an ancestor of its read path changes', () => {
