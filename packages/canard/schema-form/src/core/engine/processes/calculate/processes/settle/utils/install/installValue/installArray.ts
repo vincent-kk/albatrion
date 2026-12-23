@@ -2,7 +2,6 @@ import { EMPTY_LIST } from '../../../../../structures/state/constants/empty';
 import type { State } from '../../../../../structures/state/types/state';
 import type { Writer } from '../../../../../structures/state/types/writer';
 import { hasNullContainerSource } from '../../../../../structures/state/utils/readings/hasNullContainerSource';
-import { readPrefixLength } from '../../../../../structures/state/utils/readings/readPrefixLength';
 import { markChanged } from '../../cells/markChanged';
 import { setStored } from '../../cells/setStored';
 import { retireItem } from '../../instances/retireItem';
@@ -13,11 +12,10 @@ import { touchChildren } from '../../queue/touchChildren';
 import { changesVacancy } from '../changesVacancy';
 import { appendItems } from './appendItems';
 import { placeItem } from './placeItem';
-import { restartPlace } from './restartPlace';
 
 /**
- * Install an array source and align its items by position. Every prefix place keeps an instance: a member the write
- * truncates ends and its place starts a fresh one, a place already vacated keeps its instance.
+ * Install an array source and align its items by position. The list has an item for every position of the value and for no
+ * other, also where `prefixItems` declares more.
  * @param state - The state and operation journal; new items join `layoutQueue`.
  * @param id - The array occurrence receiving the source.
  * @param value - Its supplied value.
@@ -46,16 +44,13 @@ export function installArray(
   const next = Array.isArray(value) ? value : EMPTY_LIST;
   if (writer === 'rule' && !state.work.writtenExtents.has(id))
     state.work.writtenExtents.set(id, next.length);
-  const places = Math.max(next.length, readPrefixLength(state, id));
   const old = state.members[id];
-  const extent = old !== next.length || list.length !== places;
+  const extent = old !== next.length;
   setMembers(state, id, next.length);
-  while (list.length > places) retireItem(state, list.pop()!);
+  while (list.length > next.length) retireItem(state, list.pop()!);
   for (let index = 0; index < list.length; index++)
-    if (index < next.length || index >= old)
-      placeItem(state, list[index], next[index], writer);
-    else restartPlace(state, id, list, index);
-  appendItems(state, id, list, next, places, writer);
+    placeItem(state, list[index], next[index], writer);
+  appendItems(state, id, list, next, writer);
   notifyItems(state, id, 0, Math.max(before.length, list.length), before);
   const hasNullChange = hadNullSource !== hasNullContainerSource(state, id);
   if (hasNullChange) touchChildren(state, id);

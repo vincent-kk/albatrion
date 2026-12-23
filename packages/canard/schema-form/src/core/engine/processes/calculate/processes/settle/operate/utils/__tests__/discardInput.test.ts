@@ -11,8 +11,8 @@ import type { EngineState } from '../../../../../structures/state/types/engineSt
 import type { State } from '../../../../../structures/state/types/state';
 import { readTypedPath } from '../../../../../structures/state/utils/address/readTypedPath';
 import { failSettlement } from '../../../utils/errors/failSettlement';
-import type * as vacated from '../../../utils/instances/dropVacatedOriginals';
 import { compactJournal } from '../../../utils/journal/compactJournal';
+import type * as wave from '../../../wave';
 import { createSettlementWork } from '../createSettlementWork';
 import { operate } from '../operate';
 import {
@@ -43,12 +43,13 @@ vi.mock('../../../wave/utils/publish/publishWave', async (load) => {
     },
   };
 });
-vi.mock('../../../utils/instances/dropVacatedOriginals', async (load) => {
-  const actual = await load<typeof vacated>();
+vi.mock('../../../wave', async (load) => {
+  const actual = await load<typeof wave>();
   return {
-    dropVacatedOriginals: (state: State) => {
+    ...actual,
+    settleWaves: (state: State) => {
+      actual.settleWaves(state);
       if (failure.at === 'end') spend(state);
-      actual.dropVacatedOriginals(state);
     },
   };
 });

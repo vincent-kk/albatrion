@@ -1,5 +1,4 @@
 import type { State } from '../../../../structures/state/types/state';
-import { dropVacatedOriginals } from '../../utils/instances/dropVacatedOriginals';
 import { settleWaves } from '../../wave';
 
 /**
@@ -12,5 +11,4 @@ export function settle(state: State): void {
   settleWaves(state);
   state.work.heldRecords.clear();
   state.work.carried.clear();
-  dropVacatedOriginals(state);
 }

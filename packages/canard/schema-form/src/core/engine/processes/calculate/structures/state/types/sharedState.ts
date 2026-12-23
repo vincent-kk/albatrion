@@ -27,10 +27,6 @@ export interface SharedState {
     readonly loadData: ModelValue;
     readonly items: Map<number, ModelValue>;
   };
-  /** Places a whole write truncated in this operation; `dropVacatedOriginals` empties it at the end of settle. Kind: operation scratch. */
-  readonly vacated: number[];
-  /** The current operation is a clear verb, which ends every place it vacates with its original. Kind: operation scratch. */
-  clearing: boolean;
   /** The validator condition service supplied at mount. */
   readonly guard?: MountServices['guard'];
   /**

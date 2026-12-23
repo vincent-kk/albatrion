@@ -1,8 +1,7 @@
 import type { FormReading } from '../../types/formReading';
 
 /**
- * Count the positions of an array: its member count (`State.members`; vacated prefix places are not positions of its
- * value), or for a bare array (no item template) its source's length.
+ * Count the positions of an array: its item count (`State.members`), or for a bare array (no item template) its source's length.
  * @param state - The state; reads `members` or the stored source.
  * @param array - An array occurrence id.
  */

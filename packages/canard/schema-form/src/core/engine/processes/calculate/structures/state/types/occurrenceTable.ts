@@ -63,9 +63,8 @@ export interface OccurrenceTable {
   /** Array membership: the item instances' root occurrences in position order. Kind: instance structure. */
   readonly items: (number[] | undefined)[];
   /**
-   * Member count of each array occurrence with an item template: its items below this position are members (entries
-   * of its value); a fixed-prefix place at or beyond it is vacated, an instance with no membership.
-   * The only definition of the array's extent; journaled. Kind: instance structure.
+   * Item count of each array occurrence with an item template, the length of its `items`. The only definition of the
+   * array's extent; journaled. Kind: instance structure.
    */
   readonly members: number[];
   /**

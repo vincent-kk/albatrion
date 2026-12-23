@@ -38,8 +38,6 @@ export function discardInput(
 function emptyWorkLists(state: State): void {
   for (const cell of state.rebinds)
     if (cell < state.rebindLevel.length) state.rebindLevel[cell] = Infinity;
-  for (const list of [state.rebinds, state.vacated, state.retiredNow])
-    list.length = 0;
-  state.clearing = false;
+  for (const list of [state.rebinds, state.retiredNow]) list.length = 0;
   state.work = createSettlementWork(state.rank);
 }

@@ -49,16 +49,14 @@ function streamOperation(engine: Calculator, random: () => number): OperationInp
   const [target, reading] = arrays[Math.floor(random() * arrays.length)];
   const value = VALUES[Math.floor(random() * VALUES.length)];
   const index = Math.floor(random() * (reading.itemCount + 2)) - 1;
-  const isTuple = reading.segments[0] === 'tags';
   const randomValue = random();
   if (randomValue < 0.2) return { kind: 'array', target, verb: { kind: 'push', value } };
-  if (randomValue < 0.3 && !isTuple) return { kind: 'array', target, verb: { kind: 'insert', index, value } };
-  if (randomValue < 0.45 && !isTuple) return { kind: 'array', target, verb: { kind: 'remove', index } };
-  if (randomValue < 0.5 && !isTuple) return { kind: 'array', target, verb: { kind: 'pop' } };
-  if (randomValue < 0.55 && !isTuple) return { kind: 'array', target, verb: { kind: 'clear' } };
-  if (randomValue < 0.7) return { kind: 'array', target, verb: { kind: 'update', index: isTuple ? Math.max(index, 1) : index, value } };
-  // A write that vacates a prefix place of `tags` is refused by the core (checkPrefix.ts, Q6): listed in the report.
-  const refs = [...snapshot].filter(([, each]) => each.segments.length > 0 && (each.segments[0] !== 'tags' || each.segments.length > 2)).map(([ref]) => ref);
+  if (randomValue < 0.3) return { kind: 'array', target, verb: { kind: 'insert', index, value } };
+  if (randomValue < 0.45) return { kind: 'array', target, verb: { kind: 'remove', index } };
+  if (randomValue < 0.5) return { kind: 'array', target, verb: { kind: 'pop' } };
+  if (randomValue < 0.55) return { kind: 'array', target, verb: { kind: 'clear' } };
+  if (randomValue < 0.7) return { kind: 'array', target, verb: { kind: 'update', index, value } };
+  const refs = [...snapshot].filter(([, each]) => each.segments.length > 0).map(([ref]) => ref);
   return { kind: 'write', target: refs[Math.floor(random() * refs.length)], value, mode: 'replace', origin: 'call' };
 }
 

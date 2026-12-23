@@ -70,24 +70,23 @@ function listLive(state: State, keep: (id: number) => boolean): number[] {
   return state.kind.flatMap((_, id) => (state.live[id] && keep(id) ? [id] : []));
 }
 
-/** One array verb, as the occurrence-table stream draws it: the tuple `tags` (`tuple`) takes only push and update past its prefix. */
-function operateArray(state: State, array: number, isTuple: boolean, random: () => number): void {
+/** One array verb, as the occurrence-table stream draws it. */
+function operateArray(state: State, array: number, random: () => number): void {
   const value = pick(VALUES, random);
   const count = state.members[array];
   const index = Math.floor(random() * (count + 1));
   const randomValue = random();
   if (randomValue < 0.3) insertItem(state, array, count, value);
-  else if (randomValue < 0.45 && !isTuple) insertItem(state, array, index, value);
-  else if (randomValue < 0.6 && !isTuple && count > 0) removeItem(state, array, Math.min(index, count - 1));
-  else if (randomValue < 0.7 && !isTuple) clearItems(state, array);
-  else if (count > (isTuple ? 1 : 0)) write(state, state.items[array]![Math.max(Math.min(index, count - 1), isTuple ? 1 : 0)], value);
+  else if (randomValue < 0.45) insertItem(state, array, index, value);
+  else if (randomValue < 0.6 && count > 0) removeItem(state, array, Math.min(index, count - 1));
+  else if (randomValue < 0.7) clearItems(state, array);
+  else if (count > 0) write(state, state.items[array]![Math.min(index, count - 1)], value);
 }
 
 /** One operation of the stream: a write to a live field, a merge into a live object, a reset, a context change, or an array verb. */
-function operate(state: State, tuple: number, random: () => number): void {
+function operate(state: State, random: () => number): void {
   state.sourceTouched.length = state.sourceBefore.length = 0;
-  const inTuple = (id: number) => id === tuple || state.parent[id] === tuple;
-  const fields = listLive(state, (id) => id > 0 && state.kind[id] <= ARRAY && !inTuple(id));
+  const fields = listLive(state, (id) => id > 0 && state.kind[id] <= ARRAY);
   const arrays = listLive(state, (id) => state.kind[id] === ARRAY);
   const randomValue = random();
   if (randomValue < 0.3) write(state, pick(fields, random), pick(VALUES, random));
@@ -96,7 +95,7 @@ function operate(state: State, tuple: number, random: () => number): void {
   else if (randomValue < 0.55) setContext(state, { '@': { ro: random() < 0.5 } });
   else if (arrays.length > 0) {
     const array = pick(arrays, random);
-    operateArray(state, array, array === tuple, random);
+    operateArray(state, array, random);
   } else write(state, pick(fields, random), pick(VALUES, random));
 }
 
@@ -137,7 +136,6 @@ const OPERATIONS = 200;
 for (const [name, schema, data] of FORMS)
   test(`every live container's twin and solved output equal out(p) after each operation: ${name}`, () => {
     const compiled = compileForm(schema);
-    const tuple = form0Tuple(compiled.graph);
     let operations = 0;
     let twins = 0;
     for (let seed = 1; seed <= SEEDS; seed++) {
@@ -145,7 +143,7 @@ for (const [name, schema, data] of FORMS)
       twins += expectTwins(state, `seed ${seed} after the mount`);
       const random = nextRandom(seed);
       for (let step = 0; step < OPERATIONS; step++) {
-        operate(state, tuple === -1 ? -1 : state.instanceMap[0][tuple], random);
+        operate(state, random);
         operations++;
         twins += expectTwins(state, `seed ${seed} after operation ${step}`);
       }
@@ -154,10 +152,6 @@ for (const [name, schema, data] of FORMS)
     assert.ok(twins > operations, `twins were kept and checked (${twins})`);
   });
 
-/** The root instance's local index of the tuple `tags`, -1 when the form has none. */
-function form0Tuple(graph: { childByKey: readonly (Map<string, number[]> | null)[] }): number {
-  return graph.childByKey[0]?.get('tags')?.[0] ?? -1;
-}
 
 test('rebuilds the solved object when a whole write installs an opaque source', () => {
   const compiled = compileForm(PLAIN_SCHEMA);

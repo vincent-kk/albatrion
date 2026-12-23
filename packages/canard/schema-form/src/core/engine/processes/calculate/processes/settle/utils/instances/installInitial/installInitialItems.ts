@@ -1,6 +1,5 @@
 import { EMPTY_LIST } from '../../../../../structures/state/constants/empty';
 import type { State } from '../../../../../structures/state/types/state';
-import { readPrefixLength } from '../../../../../structures/state/utils/readings/readPrefixLength';
 import { copyLoadData } from '../../../../../structures/state/utils/values/copyLoadData';
 import { journalWrite } from '../../journal/journalWrite';
 import { notifyItems } from '../../positions/notifyItems';
@@ -17,7 +16,7 @@ import type { OriginalPolicy } from '../types/originalPolicy';
  * @param id - The branch occurrence receiving the data.
  * @param value - The installed array source.
  * @param originals - What the items below do with their original data.
- * @param install - The installer for each declared or reserved item.
+ * @param install - The installer for each item.
  */
 export function installInitialItems(
   state: State,
@@ -34,16 +33,13 @@ export function installInitialItems(
   // A non-array source is rejected and admits no items; a bare array has none.
   if (state.template[id].template[state.local[id]] === null) return;
   const next = Array.isArray(value) ? value : EMPTY_LIST;
-  // An item at a position the data keeps stays with its identity and takes that position's
-  // original; positions past the data end retire unless they are prefix places, which keep their
-  // instance, with no membership and no original (product: reset of [3,4] to no data keeps both prefix records).
+  // An item at a position the data keeps stays with its identity and takes that position's original.
   const list = state.items[id]!;
   const length = list.length;
   const before = readWatchedItems(state, id);
-  const places = Math.max(next.length, readPrefixLength(state, id));
   journalWrite(state, state.items, id, list.slice());
   setMembers(state, id, next.length);
-  while (list.length > places) retireItem(state, list.pop()!);
+  while (list.length > next.length) retireItem(state, list.pop()!);
   for (let listIndex = 0; listIndex < list.length; listIndex++) {
     install(state, list[listIndex], next[listIndex], originals);
     const member = list[listIndex];
@@ -55,7 +51,7 @@ export function installInitialItems(
   }
   // A missing item is created as `createItem` creates one; the steps are spelled out here because createItem calls
   // this function, and importing it back would close a file cycle.
-  for (let index = list.length; index < places; index++) {
+  for (let index = list.length; index < next.length; index++) {
     const original = originals === 'take' ? next[index] : undefined;
     const map = instantiateItem(state, id, index);
     install(

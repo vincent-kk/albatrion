@@ -105,16 +105,6 @@ const REFUSED = {
 };
 
 /**
- * Tell whether a form differs because a declared `prefixItems` position holds a field without data: the model has a
- * position only where the array holds one (DECISIONS.md, prefixItems).
- */
-const hasEmptyPlace = ({ schema }: ModelAnswer, verdict: string): boolean =>
-  JSON.stringify(schema).includes('"prefixItems"') &&
-  /^(rows )?\d+ input \d+ \/rows(\/\d+\/sub)*(\/\d+: "~" for undefined|: \[\d+\] for ("~"|\[0\]))$/.test(
-    verdict,
-  );
-
-/**
  * Forms whose answer waits for a question in OPEN-QUESTIONS.md: how loaded data is first read where the types of
  * declarations differ, and whether a default fills below a source that is no object.
  */
@@ -128,22 +118,18 @@ const QUESTIONED = [
 it('settles every served form as the model answers', () => {
   const refused: Record<string, number> = {};
   const different: string[] = [];
-  let emptyPlaces = 0;
   for (const answer of readModelAnswers()) {
     const verdict = judge(answer);
     if (verdict === 'same') continue;
     if (verdict.startsWith('refused '))
       refused[verdict.slice(8)] = (refused[verdict.slice(8)] ?? 0) + 1;
-    else if (hasEmptyPlace(answer, verdict)) emptyPlaces++;
     else different.push(verdict);
   }
   expect({
     different: different.map((verdict) => verdict.split(' ', 4).join(' ')),
-    emptyPlaces,
     refused,
   }).toEqual({
     different: QUESTIONED,
-    emptyPlaces: 34,
     refused: REFUSED,
   });
 });

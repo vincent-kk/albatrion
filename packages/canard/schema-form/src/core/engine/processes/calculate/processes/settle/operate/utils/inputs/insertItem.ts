@@ -16,7 +16,6 @@ import { createItem } from '../../../utils/instances/createItem';
 import { enterRow } from '../../../utils/instances/enterRow';
 import { readItemTemplate } from '../../../utils/instances/readItemTemplate';
 import { recordArrivals } from '../../../utils/instances/recordArrivals';
-import { retireItem } from '../../../utils/instances/retireItem';
 import { setMembers } from '../../../utils/instances/setMembers';
 import { journalWrite } from '../../../utils/journal/journalWrite';
 import { notifyItems } from '../../../utils/positions/notifyItems';
@@ -86,8 +85,6 @@ export function insertItem(
     setStored(state, state.slot[array], []);
     if (state.selectionAt[array]) installAlternateLayouts(state, array, []);
   }
-  // The vacated prefix place the edit shifts a value into starts a fresh instance there.
-  if (count < list.length) retireItem(state, list.splice(count, 1)[0]);
   list.splice(index, 0, id);
   notifyItems(state, array, index, count + 1);
   // Renumber the items from the edit point; the old positions are journaled for undo.

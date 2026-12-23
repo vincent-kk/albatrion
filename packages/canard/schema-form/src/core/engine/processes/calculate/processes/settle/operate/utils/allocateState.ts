@@ -82,8 +82,6 @@ export function allocateState(
     flipped: [],
     loadData: undefined,
     previousOriginals: undefined,
-    vacated: [],
-    clearing: false,
     journalKind: [],
     journalColumn: [],
     journalAt: [],

@@ -2,12 +2,10 @@ import { ARRAY_METHOD_REMOVE } from '@/schema-form/core/engine/foundations/const
 
 import { ARRAY } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../structures/state/types/state';
-import { readPrefixLength } from '../../../../../structures/state/utils/readings/readPrefixLength';
 import { commit } from '../../../commit';
 import { markChanged } from '../../../utils/cells/markChanged';
 import { refuseUnsupported } from '../../../utils/errors/refuseUnsupported';
 import { shiftTemplates } from '../../../utils/install/shiftTemplates';
-import { createItem } from '../../../utils/instances/createItem';
 import { recordArrivals } from '../../../utils/instances/recordArrivals';
 import { retireItem } from '../../../utils/instances/retireItem';
 import { setMembers } from '../../../utils/instances/setMembers';
@@ -45,19 +43,12 @@ export function removeItem(state: State, array: number, index: number) {
   journalWrite(state, state.items, array, list.slice());
   retireItem(state, list.splice(index, 1)[0]);
   setMembers(state, array, count - 1);
-  // The last member's place, when it is a prefix place, stays with a fresh instance and no membership.
-  const place =
-    count - 1 < readPrefixLength(state, array)
-      ? createItem(state, array, undefined, undefined, count - 1)
-      : -1;
-  if (place >= 0) list.splice(count - 1, 0, place);
   notifyItems(state, array, index, count);
   for (let listIndex = index; listIndex < list.length; listIndex++) {
     journalWrite(state, state.pos, list[listIndex], state.pos[list[listIndex]]);
     state.pos[list[listIndex]] = listIndex;
   }
   markChanged(state, array);
-  if (place >= 0) state.work.layoutQueue.add(place);
   shiftTemplates(state, array, index);
   settle(state);
   commit(state);

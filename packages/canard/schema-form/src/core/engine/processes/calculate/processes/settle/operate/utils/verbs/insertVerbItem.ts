@@ -57,15 +57,10 @@ export function insertVerbItem(
       verbResult: { value: count },
     };
   const moved: number[] = [];
-  // The members from `index` move; the vacated place the shift enters (at `count`) may end too.
   const refs = items
-    .slice(index, count + 1)
+    .slice(index)
     .map((item) => readRef(engineState, state, resolveLiveItem(state, item)));
-  const relocations = listRelocations(
-    engineState,
-    refs.slice(0, count - index),
-    moved,
-  );
+  const relocations = listRelocations(engineState, refs, moved);
   const id = insertItem(state, array, index, value);
   if (id === null) {
     (state.inputReports ??= []).push({
