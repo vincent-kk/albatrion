@@ -8,6 +8,7 @@ controls.inject	src/core/engine/processes/calculate/processes/prepare/utils/atta
 controls.resetInteraction	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	03
 controls.watch	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	03
 declarationContext	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	03
+dependency	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	01 or 03
 derivedContainer	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	03
 derivedItemRoot	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	03
 derivedWithDefault	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	03
