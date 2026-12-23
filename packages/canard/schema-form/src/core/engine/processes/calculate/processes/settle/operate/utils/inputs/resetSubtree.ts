@@ -35,8 +35,14 @@ export function resetSubtree(
     original,
   );
   createContainers(state, id);
-  installInitial(state, id, original, 'take');
+  for (const layout of listLayouts(state, id))
+    installInitial(state, layout, original, 'take');
   revealScope(state, id);
   settle(state);
   commit(state);
+}
+/** The occurrences of an address, one for each type it can take: all of them start over from the same data. */
+function listLayouts(state: State, id: number): readonly number[] {
+  const map = state.instanceMap[id];
+  return state.selectionAt[id]?.twins.map((twin) => map[twin]) ?? [id];
 }
