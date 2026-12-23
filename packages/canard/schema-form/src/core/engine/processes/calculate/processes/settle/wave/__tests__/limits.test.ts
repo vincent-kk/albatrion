@@ -23,8 +23,114 @@ function fail(root: FieldNode, input: Input) {
   throw new Error('Expected the input to fail');
 }
 
+/** A form with a field per step, each declared from its number. */
+const chain = (length: number, declare: (step: number) => object) =>
+  ({
+    type: 'object',
+    properties: Object.fromEntries(
+      Array.from({ length }, (_, step) => ['f' + step, declare(step)]),
+    ),
+  }) as AuthoredSchema;
+
+describe('an input whose rules follow each other without a cycle', () => {
+  const steps = 1_100;
+  const last = '/f' + (steps - 1);
+
+  it.each<[string, (step: number) => object, number]>([
+    [
+      'formulas',
+      (step) => ({
+        ...number,
+        ...(step > 0 && { controls: { derived: `../f${step - 1} + 1` } }),
+      }),
+      steps,
+    ],
+    [
+      'conditions and defaults',
+      (step) => ({
+        ...number,
+        ...(step > 0 && {
+          default: 1,
+          controls: { active: `../f${step - 1} === 1` },
+        }),
+      }),
+      1,
+    ],
+    [
+      'handlers',
+      (step) => ({
+        ...number,
+        controls: {
+          inject: (value: unknown) =>
+            typeof value === 'number' && step < steps - 1
+              ? { ['../f' + (step + 1)]: value + 1 }
+              : undefined,
+        },
+      }),
+      steps,
+    ],
+  ])('settles however long the chain of %s is', (_title, declare, value) => {
+    const { root } = replayInputs(chain(steps, declare), { f0: 0 }, [
+      { set: ['/f0', 1] },
+    ]);
+    expect(root.find(last)?.value).toBe(value);
+  });
+
+  it('settles when every step opens rows inside rows', () => {
+    const stages = 400;
+    const properties: Record<string, object> = { s0: number };
+    const stored: Record<string, unknown> = { s0: 0 };
+    for (let stage = 0; stage < stages; stage++) {
+      stored['l' + stage] = [[[1]]];
+      properties['l' + stage] = {
+        type: 'array',
+        items: { type: 'array', items: { type: 'array', items: number } },
+        controls: { active: `../s${stage} === 1` },
+      };
+      properties['s' + (stage + 1)] = {
+        ...number,
+        controls: { derived: `(../l${stage})?.[0]?.[0]?.[0]` },
+      };
+    }
+    const { root } = replayInputs(
+      { type: 'object', properties } as AuthoredSchema,
+      stored,
+      [{ set: ['/s0', 1] }],
+    );
+    expect(root.find('/s' + stages)?.value).toBe(1);
+  });
+});
+
 describe('an input that never settles', () => {
-  it('fails after 1,024 waves and names what changed in the last one', () => {
+  it('ends when a list keeps growing because of itself', () => {
+    const inject = (rows: unknown) =>
+      Array.isArray(rows) && rows.length > 0
+        ? { '/rows': [...rows, { a: 1 }] }
+        : undefined;
+    const row = {
+      type: 'object',
+      properties: {
+        a: number,
+        b: { ...number, controls: { derived: '../a' } },
+      },
+    };
+    const { root } = replayInputs(
+      {
+        type: 'object',
+        properties: {
+          rows: { type: 'array', items: row, controls: { inject } },
+        },
+      } as AuthoredSchema,
+      { rows: [] },
+      [],
+    );
+    expect(fail(root, { push: ['/rows', { a: 1 }] })).toMatchObject({
+      phase: 'wave',
+    });
+    expect(root.outputValue).toEqual({});
+  }, 60_000);
+
+  it('fails soon after 1,024 waves and names what changed in the last one', () => {
     const { root } = replayInputs(
       {
         type: 'object',
@@ -51,7 +157,8 @@ describe('an input that never settles', () => {
     expect(root.diagnostics).toMatchObject({
       status: 'degraded',
       exceededBudget: 'wave',
-      iterations: 1024,
+      // Two more waves reach the two rules once each; the third finds nothing new.
+      iterations: 1026,
     });
     // Nothing of the input stays, not even the field beside the cycle.
     expect(root.outputValue).toEqual({ a: 0, b: 0 });
@@ -74,8 +181,8 @@ describe('an input that never settles', () => {
     );
     inject.mockClear();
     fail(root, { set: ['/n', 1] });
-    // The wave after the last allowed one runs its rules and ends the input.
-    expect(inject).toHaveBeenCalledTimes(1025);
+    // One wave past the limit reaches the handler, and the next one reaches it again.
+    expect(inject).toHaveBeenCalledTimes(1026);
     expect(root.outputValue).toEqual({ n: 0 });
   });
 

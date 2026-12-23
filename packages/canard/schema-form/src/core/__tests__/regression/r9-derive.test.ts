@@ -77,7 +77,7 @@ describe('round9 PR-3 derive regression', () => {
   it('r9.mjs:177 ERROR-070 reports the wave limit when the feedback exhausts it', () => {
     const { diagnostics } = budgetTree();
     expect(diagnostics.exceededBudget).toBe('wave');
-    expect(diagnostics.iterations).toBe(1024);
+    expect(diagnostics.iterations).toBe(1026);
   });
   it('r9.mjs:178 SETTLE-011 discards the input on budget failure', () => {
     expect(budgetTree().outputValue).toEqual({});

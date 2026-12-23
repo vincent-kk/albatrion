@@ -6,7 +6,6 @@ import {
 
 import type { Report } from '../../../../structures/contract/types/operationOutcome';
 import type { State } from '../../../../structures/state/types/state';
-import { WAVE_LIMIT } from '../../constants/waveLimit';
 import { collectBudgetParticipants } from './collectBudgetReport/collectBudgetParticipants';
 
 /**
@@ -28,7 +27,7 @@ export function collectBudgetReport(state: State): Report {
     kind: OPERATION_REPORT_BUDGET,
     phase: BUDGET_PHASE_WAVE,
     cause: 'waveLimit',
-    iterations: WAVE_LIMIT,
+    iterations: state.work.waves,
     participants,
   };
 }

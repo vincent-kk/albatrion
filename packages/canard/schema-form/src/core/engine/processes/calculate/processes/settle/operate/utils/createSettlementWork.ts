@@ -30,6 +30,7 @@ export function createSettlementWork(rank: number[]): SettlementWork {
     restless: new Set(),
     restlessHandlers: new Set(),
     hasForgotten: false,
+    waves: 0,
     exceeded: undefined,
   };
 }

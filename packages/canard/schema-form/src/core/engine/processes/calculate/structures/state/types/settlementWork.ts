@@ -51,6 +51,8 @@ export interface SettlementWork {
   readonly restlessHandlers: Set<number>;
   /** Whether a field left with an observation since the last wave; the next wave then still changes something. */
   hasForgotten: boolean;
+  /** Waves of an input that went past the wave limit; 0 for any other. */
+  waves: number;
   /** The limit that ended the settlement; undefined while none did. */
   exceeded: 'waveLimit' | 'structureLimit' | undefined;
 }

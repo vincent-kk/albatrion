@@ -2,6 +2,7 @@ import type { State } from '../../../../structures/state/types/state';
 import { COMPACTION_INTERVAL, WAVE_LIMIT } from '../../constants/waveLimit';
 import { failSettlement } from '../../utils/errors/failSettlement';
 import { compactJournal } from '../../utils/journal/compactJournal';
+import { type Overtime, createOvertime } from './createOvertime';
 import { divideLoaded } from './entry/divideLoaded';
 import { type FormCopy, copyForm } from './entry/firstReading/copyForm';
 import { grantEntries } from './entry/grantEntries';
@@ -21,15 +22,21 @@ import { evaluateStructure } from './structure/evaluateStructure';
  * at once, decides the layout from the result, and supplies the fields that appear. The first wave that changes nothing
  * ends the settlement, and presentation rules are decided on the settled values.
  * @param state - The state with the input installed; journaled, so a failed input can be undone.
- * @throws BudgetError when a wave past the limit still changes something, or the form grows past the structure limit.
+ * @throws BudgetError when the input goes around in a cycle after the waves every input may take, or the form grows past
+ *   the structure limit.
  */
 export function settleWaves(state: State): void {
   retryPending(state);
   followInput(state);
+  let overtime: Overtime | undefined;
   for (let wave = 0; ; wave++) {
     const requests = observeRules(state);
     if (!requests && !evaluateStructure(state)) break;
-    if (wave >= WAVE_LIMIT) failSettlement(state, 'waveLimit');
+    if (wave >= WAVE_LIMIT) {
+      state.work.waves = wave;
+      overtime ??= createOvertime(state);
+      if (!overtime.isAdvancing()) failSettlement(state, 'waveLimit');
+    }
     if (wave % COMPACTION_INTERVAL === COMPACTION_INTERVAL - 1)
       compactJournal(state);
     state.work.restless.clear();
@@ -40,10 +47,12 @@ export function settleWaves(state: State): void {
       evaluateStructure(state);
     }
     applyStructure(state);
+    overtime?.noteRows();
     completeWave(state, false);
   }
   state.work.restless.clear();
   state.work.restlessHandlers.clear();
+  state.work.waves = 0;
   settleFlags(state);
 }
 /**

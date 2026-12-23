@@ -53,5 +53,5 @@ it('publishes the refused reaction phase and keeps the form of the last settled 
     cause: 'budget',
     exceededBudget: 'wave',
   });
-  expect(root.runtime.diagnostics).toHaveProperty('iterations', 1024);
+  expect(root.runtime.diagnostics).toHaveProperty('iterations', 1025);
 });

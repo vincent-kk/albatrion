@@ -117,8 +117,8 @@ export const budgetErrorEntries: readonly RequirementEntry[] = [
           status: 'degraded',
           budget: 'wave',
           'names /a': true,
-          'names /b': true,
-          'names /c': true,
+          'names /b': false,
+          'names /c': false,
           'source /a': 0,
           'source /b': 1,
         },
@@ -154,17 +154,12 @@ export const budgetErrorEntries: readonly RequirementEntry[] = [
       },
       decided: {
         sequential: {
-          iterations: 1024,
+          iterations: 1027,
           participants: [
             {
               kind: 'derived',
-              path: '/b',
-              schemaPath: '#/properties/b/controls/derived',
-            },
-            {
-              kind: 'derived',
-              path: '/c',
-              schemaPath: '#/properties/c/controls/derived',
+              path: '/a',
+              schemaPath: '#/properties/a/controls/derived',
             },
           ],
         },
