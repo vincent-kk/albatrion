@@ -411,11 +411,12 @@ describe('the stored state of an empty array item position', () => {
           const item = tree.at('/list/1');
           item.setValue(item.value);
         },
+        undefined,
       ],
-      ['null', (tree: Tree) => tree.at('/list/1').setValue(null)],
+      ['null', (tree: Tree) => tree.at('/list/1').setValue(null), null],
     ])(
-      'changes no source, event or revision when it writes %s to an empty item',
-      (_write, write) => {
+      'delivers no event or revision and stores what it writes when it writes %s to an empty item',
+      (_write, write, source) => {
         const tree = mountPublicTree(REWRITE_SCHEMA, {
           flag: true,
           list: ['x', 'y'],
@@ -432,7 +433,7 @@ describe('the stored state of an empty array item position', () => {
           events,
           revisions: [tree.root.revision(), item.revision()],
         }).toEqual({
-          source: null,
+          source,
           events: [],
           revisions,
         });

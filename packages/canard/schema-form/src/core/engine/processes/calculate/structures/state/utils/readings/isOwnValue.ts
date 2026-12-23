@@ -8,7 +8,8 @@ import { isOwnRecord } from './isOwnValue/isOwnRecord';
 /**
  * Tell whether a value equals what a field itself holds, before any output option leaves something out: an empty
  * string, object or array below it counts. A container without an array or object source holds a value only when a
- * child does, so it equals `undefined` and neither `{}` nor `[]`, which its reading shows.
+ * child does, so it equals `undefined` and neither `{}` nor `[]`, which its reading shows. A scalar has to equal the source
+ * too: `1` read from `"1"` is another value once the field accepts strings.
  * The comparison stops at the first difference and builds nothing.
  * @param state - The state; reads the solved values and the stored sources of the field's subtree.
  * @param id - A live field occurrence, or one that is not live and holds no value then.
@@ -21,9 +22,12 @@ export function isOwnValue(
   value: unknown,
 ): boolean {
   const kind = state.kind[id];
-  if (kind !== OBJECT && kind !== ARRAY)
-    return isDeepSame(value, state.solved[id]);
   if (!state.live[id]) return value === undefined;
+  if (kind !== OBJECT && kind !== ARRAY)
+    return (
+      isDeepSame(value, state.solved[id]) &&
+      isDeepSame(value, state.stored[state.slot[id]])
+    );
   if (hasNullContainerSource(state, id)) return value === null;
   return kind === ARRAY
     ? isOwnList(state, id, value, isOwnValue)

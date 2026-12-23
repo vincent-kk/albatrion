@@ -293,7 +293,7 @@ describe('a null written to a non-nullable leaf item position', () => {
     });
     expect(previous).toBeUndefined();
     expect(tree.root.outputValue).toEqual({ list: ['x', undefined] });
-    expectEmptyItem(tree.at('/list/1'), null);
+    expectEmptyItem(tree.at('/list/1'), undefined);
   });
 
   it('rewrites the output of a pushed empty item twice without an item event', () => {

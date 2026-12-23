@@ -191,6 +191,17 @@ export const NAMED_FORMS = [
     initial: { c: { kind: 5, p: 3 } },
     steps: [tag('?'), tag(false), tag('a'), tag(null), tag('b')],
   },
+  // A write that reads the same as the field from another source replaces the source.
+  {
+    name: 'same-reading-other-source',
+    schema: {
+      type: 'object',
+      properties: { on: number, s: { type: ['number', 'string'] } },
+      allOf: [{ controls: { active: './on !== 1' }, properties: { s: number } }],
+    },
+    initial: { on: 0, s: '1' },
+    steps: [{ set: ['s', 1] }, { set: ['on', 1] }, { set: ['on', 0] }, { set: ['s', '1'] }, { set: ['on', 1] }],
+  },
   // The engine still refuses these two; they judge it as soon as it serves them.
   // An option that a fragment turns on or off changes what a handler, and what a condition at a position, reads.
   {

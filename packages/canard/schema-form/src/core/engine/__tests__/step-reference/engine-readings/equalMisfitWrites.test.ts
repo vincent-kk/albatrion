@@ -9,12 +9,13 @@ import { step } from '../step';
 
 it.each(
   equalMisfitWriteCases
-    // An undefined entry of a handler clears its target, and a whole write ends what it covers and leaves out. The step
-    // reference leaves both alone.
+    // An undefined entry of a handler clears its target, a whole write ends what it covers and leaves out, and a write
+    // that reads the same replaces the source. The step reference leaves all three alone.
     .filter(
       ({ title }) =>
         !title.endsWith('injection yields an undefined entry') &&
-        !title.startsWith('keeps an unread child'),
+        !title.startsWith('keeps an unread child') &&
+        !title.startsWith('keeps the accepted spelling'),
     )
     .map((scenario) => [scenario.title, scenario] as const),
 )('%s', (_title, { schema, load, writes, path, source, misfit }) => {
@@ -169,3 +170,19 @@ it.each([5, 'x'])(
     ).toEqual([]);
   },
 );
+
+it('replaces the source of a number with the number written, and tells no one', () => {
+  const { root } = startSceneRun(
+    { schema: { type: 'object', properties: { n: { type: 'number' } } } },
+    { n: '3' },
+  );
+  const node = root.find('/n')!;
+  const listener = vi.fn();
+  root.subscribe(listener);
+  node.subscribe(listener);
+  const revisions = [root.revision(), node.revision()];
+  node.setValue(3);
+  expect([node.source, node.value]).toEqual([3, 3]);
+  expect(listener).not.toHaveBeenCalled();
+  expect([root.revision(), node.revision()]).toEqual(revisions);
+});
