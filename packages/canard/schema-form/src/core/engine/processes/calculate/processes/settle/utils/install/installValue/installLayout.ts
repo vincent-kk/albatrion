@@ -17,7 +17,7 @@ import { installAlternateLayouts } from './installAlternateLayouts';
 import { installArray } from './installArray';
 import { installLeaf } from './installLeaf';
 import { installObjectValue } from './installObjectValue';
-import { keepWhole } from './keepWhole';
+import { keepWhole } from '../keepWhole';
 
 /**
  * Install a source through its selected, mixed or recursive layout.

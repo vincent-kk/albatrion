@@ -1,7 +1,7 @@
-import { OBJECT } from '../../../../../structures/graph/constants/occurrenceKinds';
-import type { State } from '../../../../../structures/state/types/state';
-import { setStored } from '../../cells/setStored';
-import { keepOwnKeys } from '../keepOwnKeys';
+import { OBJECT } from '../../../../structures/graph/constants/occurrenceKinds';
+import type { State } from '../../../../structures/state/types/state';
+import { setStored } from '../cells/setStored';
+import { keepOwnKeys } from './keepOwnKeys';
 
 /**
  * Leave an object that a value of another type holds to the address as a whole. Nothing below it is a field's: once the

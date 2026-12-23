@@ -8,6 +8,7 @@ import { clearHiddenChildren } from '../../../utils/install/clearHiddenChildren'
 import { divideRecord } from '../../../utils/install/divideRecord';
 import { isShownName } from '../../../utils/install/isShownName';
 import { keepOwnKeys } from '../../../utils/install/keepOwnKeys';
+import { keepWhole } from '../../../utils/install/keepWhole';
 import { journalWrite } from '../../../utils/journal/journalWrite';
 import { isReadable } from './isReadable';
 import { parkPortions } from './parkPortions';
@@ -49,7 +50,7 @@ export function grantField(state: State, id: number, isInput: boolean): void {
     } else if (written) value = written.value;
   }
   storeEntry(state, id, value);
-  if (!isObject) return;
+  if (!isObject) return written && keepWhole(state, id);
   if (isInput && written && !written.isPartial && !isPlainObject(value))
     clearHiddenChildren(state, id);
   divideRecord(state, id);
