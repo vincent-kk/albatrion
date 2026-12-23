@@ -276,7 +276,7 @@ it.each([
     expect(ref.current!.getValue()).toEqual(good);
     act(() => ref.current!.setValue(bad as never));
     expect(control()).not.toBeNull();
-    expect(ref.current!.getValue()).toEqual(['a', null]);
+    expect(ref.current!.getValue()).toEqual(['a', undefined]);
     expect(
       container.querySelector('input:checked, .ant-select-selection-item'),
     ).not.toBeNull();

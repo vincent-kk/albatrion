@@ -59,7 +59,8 @@ const FieldInputStringEnum = ({
   const initialValue = useMemo(() => {
     if (multiple)
       return isArray(defaultValue)
-        ? defaultValue.map((value) => JSON.stringify(value))
+        ? // A position without a value is undefined, which has no JSON token.
+          defaultValue.map((value) => JSON.stringify(value ?? null))
         : [];
     return defaultValue === null || typeof defaultValue === 'string'
       ? JSON.stringify(defaultValue)
