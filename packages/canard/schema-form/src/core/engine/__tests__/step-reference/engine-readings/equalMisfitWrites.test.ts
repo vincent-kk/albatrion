@@ -9,9 +9,12 @@ import { step } from '../step';
 
 it.each(
   equalMisfitWriteCases
-    // An undefined entry of a handler clears its target, which the step reference leaves alone.
+    // An undefined entry of a handler clears its target, and a whole write ends what it covers and leaves out. The step
+    // reference leaves both alone.
     .filter(
-      ({ title }) => !title.endsWith('injection yields an undefined entry'),
+      ({ title }) =>
+        !title.endsWith('injection yields an undefined entry') &&
+        !title.startsWith('keeps an unread child'),
     )
     .map((scenario) => [scenario.title, scenario] as const),
 )('%s', (_title, { schema, load, writes, path, source, misfit }) => {
@@ -38,6 +41,25 @@ it.each(
   expect(reading?.isMisfit === true).toBe(misfit);
   expect([node?.source, node?.isMisfit]).toEqual([source, misfit]);
 });
+
+it.each([
+  ['', '/n', { n: 'x', k: 1 }],
+  ['/box', '/box/n', { box: { n: 'x', k: 1 } }],
+])(
+  'ends an unread child when "%s" is written its own output',
+  (at, path, load) => {
+    const fields = { n: { type: 'number' }, k: { type: 'number' } };
+    const box = { type: 'object', properties: fields };
+    const schema = at ? { type: 'object', properties: { box } } : box;
+    const { root } = startSceneRun({ schema }, load);
+    const target = at ? root.find(at)! : root;
+    const { outputValue } = root;
+    target.setValue(target.outputValue);
+    const node = root.find(path);
+    expect([node?.source, node?.isMisfit]).toEqual([undefined, false]);
+    expect(root.outputValue).toEqual(outputValue);
+  },
+);
 
 it('delivers one change at the number field when undefined clears its misfit', () => {
   const { root } = startSceneRun(

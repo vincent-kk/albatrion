@@ -305,31 +305,37 @@ exports[`same-value admission declines and the general path settles > a detached
 }
 `;
 
-exports[`same-value admission declines and the general path settles > a misfit under the written host declines; a misfit outside it does not 1`] = `
+exports[`same-value admission declines and the general path settles > a misfit below the root is ended by an equal root write without rows 1`] = `
 {
   "history": [
     {
-      "delivered": [],
+      "delivered": [
+        {
+          "event": {
+            "options": undefined,
+            "payload": undefined,
+            "type": 256,
+          },
+          "path": "/b/w",
+        },
+      ],
       "errors": undefined,
       "nodes": [
         {
           "copied": false,
-          "defaultValue": "{"a":{"v":1,"rows":[[1],[2]]},"b":{"w":"text","x":3}}",
+          "defaultValue": "{"a":{"v":1},"b":{"w":"text","x":3}}",
           "keys": [
             "a",
             "b",
           ],
-          "misfits": [
-            "/b/w",
-          ],
+          "misfits": [],
           "path": "",
         },
         {
           "copied": false,
-          "defaultValue": "{"v":1,"rows":[[1],[2]]}",
+          "defaultValue": "{"v":1}",
           "keys": [
             "v",
-            "rows",
           ],
           "misfits": [],
           "path": "/a",
@@ -343,64 +349,18 @@ exports[`same-value admission declines and the general path settles > a misfit u
         },
         {
           "copied": false,
-          "defaultValue": "[[1],[2]]",
-          "keys": [
-            "0",
-            "1",
-          ],
-          "misfits": [],
-          "path": "/a/rows",
-        },
-        {
-          "copied": false,
-          "defaultValue": "[1]",
-          "keys": [
-            "0",
-          ],
-          "misfits": [],
-          "path": "/a/rows/0",
-        },
-        {
-          "copied": false,
-          "defaultValue": "1",
-          "keys": null,
-          "misfits": [],
-          "path": "/a/rows/0/0",
-        },
-        {
-          "copied": false,
-          "defaultValue": "[2]",
-          "keys": [
-            "0",
-          ],
-          "misfits": [],
-          "path": "/a/rows/1",
-        },
-        {
-          "copied": false,
-          "defaultValue": "2",
-          "keys": null,
-          "misfits": [],
-          "path": "/a/rows/1/0",
-        },
-        {
-          "copied": false,
           "defaultValue": "{"w":"text","x":3}",
           "keys": [
             "x",
           ],
-          "misfits": [
-            "/b/w",
-          ],
+          "misfits": [],
           "path": "/b",
         },
         {
           "copied": false,
           "defaultValue": ""text"",
           "keys": null,
-          "misfits": [
-            "/b/w",
-          ],
+          "misfits": [],
           "path": "/b/w",
         },
         {
@@ -411,10 +371,21 @@ exports[`same-value admission declines and the general path settles > a misfit u
           "path": "/b/x",
         },
       ],
-      "order": "[{"a":{"v":1,"rows":[[1],[2]]},"b":{"x":3}},{"a":{"v":1,"rows":[[1],[2]]},"b":{"x":3}}]",
+      "order": "[{"a":{"v":1},"b":{"x":3}},{"a":{"v":1},"b":{"x":3}}]",
       "records": [],
       "result": undefined,
     },
+  ],
+  "reference": {
+    "compared": 2,
+    "outside": undefined,
+  },
+}
+`;
+
+exports[`same-value admission declines and the general path settles > a misfit under the written host declines; a misfit outside it does not 1`] = `
+{
+  "history": [
     {
       "delivered": [],
       "errors": undefined,
@@ -533,6 +504,107 @@ exports[`same-value admission declines and the general path settles > a misfit u
           "path": "/b/w",
         },
       ],
+      "errors": undefined,
+      "nodes": [
+        {
+          "copied": false,
+          "defaultValue": "{"a":{"v":1,"rows":[[1],[2]]},"b":{"w":"text","x":3}}",
+          "keys": [
+            "a",
+            "b",
+          ],
+          "misfits": [],
+          "path": "",
+        },
+        {
+          "copied": false,
+          "defaultValue": "{"v":1,"rows":[[1],[2]]}",
+          "keys": [
+            "v",
+            "rows",
+          ],
+          "misfits": [],
+          "path": "/a",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/a/v",
+        },
+        {
+          "copied": false,
+          "defaultValue": "[[1],[2]]",
+          "keys": [
+            "0",
+            "1",
+          ],
+          "misfits": [],
+          "path": "/a/rows",
+        },
+        {
+          "copied": false,
+          "defaultValue": "[1]",
+          "keys": [
+            "0",
+          ],
+          "misfits": [],
+          "path": "/a/rows/0",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/a/rows/0/0",
+        },
+        {
+          "copied": false,
+          "defaultValue": "[2]",
+          "keys": [
+            "0",
+          ],
+          "misfits": [],
+          "path": "/a/rows/1",
+        },
+        {
+          "copied": false,
+          "defaultValue": "2",
+          "keys": null,
+          "misfits": [],
+          "path": "/a/rows/1/0",
+        },
+        {
+          "copied": false,
+          "defaultValue": "{"w":"text","x":3}",
+          "keys": [
+            "x",
+          ],
+          "misfits": [],
+          "path": "/b",
+        },
+        {
+          "copied": false,
+          "defaultValue": ""text"",
+          "keys": null,
+          "misfits": [],
+          "path": "/b/w",
+        },
+        {
+          "copied": false,
+          "defaultValue": "3",
+          "keys": null,
+          "misfits": [],
+          "path": "/b/x",
+        },
+      ],
+      "order": "[{"a":{"v":1,"rows":[[1],[2]]},"b":{"x":3}},{"a":{"v":1,"rows":[[1],[2]]},"b":{"x":3}}]",
+      "records": [],
+      "result": undefined,
+    },
+    {
+      "delivered": [],
       "errors": undefined,
       "nodes": [
         {

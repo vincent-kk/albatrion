@@ -26,7 +26,7 @@ fieldInputMap: {
 
 ## Field Inputs
 
-**Clear an unread source** — write directly to the field with `misfit` on. For example, write `undefined` to a number field holding `'x'` or `[]` to an array field holding `'ab'`. Writing a parent's current output back to the parent can leave unread child sources in place because equality is judged at the address you write.
+**Clear an unread source** — write directly to the field with `misfit` on. For example, write `undefined` to a number field holding `'x'` or `[]` to an array field holding `'ab'`. Writing a parent's current output back to the parent clears them too, because the output leaves them out; use `SetValueOption.Merge` to keep them.
 
 **An input keeps its old draft after reset or `setValue`** — it declares `controlled: true` but copies the value into state. Remove the declaration, or draw from `value` alone ([field input](field-input.md#skip-remounts-for-a-controlled-input-controlled)).
 

@@ -77,6 +77,17 @@ const INPUT = { h: { flag: true, key: 1, field: 2 }, s: 's', rows: [[1], [2]] };
 const hostOf = (root: DispatchTestNode): DispatchTestNode =>
   root.__childrenByName__!.h;
 
+/**
+ * Expect that `b.w` keeps no text it cannot read.
+ * @param root - The root after a write that left the text out
+ */
+const expectEnded = (root: DispatchTestNode): void => {
+  const { b } = root.__childrenByName__!;
+  expect(b.__childrenByName__!.w.source).toBeUndefined();
+  expect(b.__outputValue__).toEqual({ x: 3 });
+  expect(root.runtime.misfitPaths.size).toBe(0);
+};
+
 describe('same-value admission declines and the general path settles', () => {
   it.each<[string, Record<string, unknown>]>([
     ['gate', { active: '../flag' }],
@@ -159,20 +170,44 @@ describe('same-value admission declines and the general path settles', () => {
           root.__childrenByName__!.a.__outputValue__,
         );
       },
-      (root) =>
+      (root) => {
+        // The output leaves out the text it could not read, so the write ends it. The step reference keeps it.
         dispatchSetValue(
           root.__childrenByName__!.b,
           root.__childrenByName__!.b.__outputValue__,
-        ),
+        );
+        expectEnded(root);
+      },
       (root) => {
         dispatchSetValue(root, root.__outputValue__);
-        // A write that holds rows is applied, and the output leaves out the text it could not read.
-        const { b } = root.__childrenByName__!;
-        expect(b.__childrenByName__!.w.source).toBeUndefined();
-        expect(b.__outputValue__).toEqual({ x: 3 });
-        expect(root.runtime.misfitPaths.size).toBe(0);
+        expectEnded(root);
+        expect(root.__outputValue__).toEqual({
+          a: { v: 1, rows: [[1], [2]] },
+          b: { x: 3 },
+        });
       },
-    ], 2);
+    ], 1);
+  });
+
+  it('a misfit below the root is ended by an equal root write without rows', async () => {
+    const schema: BlueprintSchema = {
+      type: 'object',
+      properties: {
+        a: { type: 'object', properties: { v: { type: 'number' } } },
+        b: {
+          type: 'object',
+          properties: { w: { type: 'number' }, x: { type: 'number' } },
+        },
+      },
+    };
+    const input = { a: { v: 1 }, b: { w: 'text', x: 3 } };
+    await replaySameValueWrites(schema, input, [
+      (root) => {
+        dispatchSetValue(root, root.__outputValue__);
+        expectEnded(root);
+        expect(root.__outputValue__).toEqual({ a: { v: 1 }, b: { x: 3 } });
+      },
+    ], 0);
   });
 
   it('keeps same-value records through load, batch, and a visit with writes', () => {

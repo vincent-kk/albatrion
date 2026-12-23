@@ -10,8 +10,8 @@ import { isMisfit } from '../../../../../structures/state/utils/readings/isMisfi
 import { isOwnValue } from '../../../../../structures/state/utils/readings/isOwnValue';
 
 /**
- * Tell whether giving a live field a value leaves the form as it is: the value is the field's own one, the field reads
- * what it keeps, and the value brings no rows, because rows a caller writes are new ones even when they are equal.
+ * Tell whether giving a live field a value leaves the form as it is: the value is the field's own one, every field it
+ * covers reads what it keeps, and the value brings no rows, because rows a caller writes are new ones even when they are equal.
  * @param state - The state before the write; read only.
  * @param id - The field.
  * @param value - The value, already copied on entry.
@@ -24,8 +24,17 @@ export function changesNothing(
 ): boolean {
   return (
     isOwnValue(state, id, value) &&
-    !isMisfit(state, id) &&
-    !bringsRows(state, id, value)
+    !bringsRows(state, id, value) &&
+    !keepsUnread(state, id)
+  );
+}
+/** Tell whether the field, or a live one below it, keeps a source it cannot read, which the write would end. */
+function keepsUnread(state: State, id: number): boolean {
+  if (isMisfit(state, id)) return true;
+  if (state.kind[id] !== OBJECT) return false;
+  const map = state.instanceMap[id];
+  return state.template[id].children[state.local[id]].some((child) =>
+    keepsUnread(state, map[child]),
   );
 }
 /** Tell whether a value has rows for the field or for an array below it. */
