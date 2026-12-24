@@ -27,17 +27,19 @@ function readExpressionRead(path: string): ReadInput {
     .split($.Separator)
     .map((segment) => segment.replace(/~1/g, $.Separator).replace(/~0/g, TILDE_ESCAPE_PREFIX));
   if (segments[0] === $.Context) return { context: true };
-  if (path.startsWith($.Separator) || path.startsWith($.Fragment))
-    return { fromRoot: true, steps: segments.slice(1).filter(Boolean) };
-  return readRelativeRead(segments);
+  const read = foldSegments(segments);
+  return path.startsWith($.Separator) || path.startsWith($.Fragment)
+    ? { fromRoot: true, steps: read.steps }
+    : read;
 }
 
 /**
- * Fold the segments of a relative path into a climb and a descent.
+ * Fold the segments of a path into a climb and a descent. An absolute path ignores the climb, because nothing is above
+ * the root.
  * @param segments - Unescaped segments
- * @returns The relative read
+ * @returns The climb and the descent from its end
  */
-function readRelativeRead(segments: readonly string[]): ReadInput {
+function foldSegments(segments: readonly string[]) {
   let climbSteps = 0;
   const steps: string[] = [];
   for (const segment of segments)
