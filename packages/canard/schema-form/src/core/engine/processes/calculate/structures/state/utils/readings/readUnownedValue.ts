@@ -4,7 +4,7 @@ import { getOwnProperty } from '@winglet/common-utils/object';
 import { OBJECT } from '../../../graph/constants/occurrenceKinds';
 import type { FormReading } from '../../types/formReading';
 import { isExtraKey } from './isExtraKey';
-import { isReservedName } from './isReservedName';
+import { readSelection } from '../selections/readSelection';
 import { readMember } from './readUnownedValue/readMember';
 import { readStep } from './readUnownedValue/readStep';
 
@@ -36,9 +36,14 @@ export function readUnownedValue(state: FormReading, id: number): unknown {
     return undefined;
   return steps.reduceRight<unknown>(readMember, getOwnProperty(record, key));
 }
-/** Tell whether a name of a stored record belongs to a field. */
+/**
+ * Tell whether a name of a stored record belongs to a field. In a record not divided yet, the declarations that applied
+ * when the form was read decide, not the ones being decided from it.
+ */
 function isFieldName(state: FormReading, id: number, key: string): boolean {
   if (state.ownRecords.has(Object(state.stored[state.slot[id]]))) return true;
   const [first] = state.template[id].childByKey[state.local[id]]!.get(key)!;
-  return isReservedName(state, state.instanceMap[id][first]);
+  const child = state.instanceMap[id][first];
+  const facts = readSelection(state, child);
+  return facts === undefined || facts.selections.length > 0;
 }

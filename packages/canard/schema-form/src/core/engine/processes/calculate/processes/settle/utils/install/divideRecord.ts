@@ -12,8 +12,13 @@ import { storeHidden } from './storeHidden';
  * applied declaration offers stays with the object, and the field that could read it there keeps nothing.
  * @param state - The state; journals the record and the cleared sources.
  * @param id - An object.
+ * @param isReserved - Tells whether a name belongs to its field.
  */
-export function divideRecord(state: State, id: number): void {
+export function divideRecord(
+  state: State,
+  id: number,
+  isReserved: (state: State, child: number) => boolean = isReservedName,
+): void {
   const source = state.stored[state.slot[id]];
   if (
     !state.graph.hasConditions ||
@@ -24,7 +29,7 @@ export function divideRecord(state: State, id: number): void {
   setObjectSource(
     state,
     id,
-    keepOwnKeys(state, id, source, isReservedName),
+    keepOwnKeys(state, id, source, isReserved),
     true,
   );
   const map = state.instanceMap[id];
@@ -35,7 +40,7 @@ export function divideRecord(state: State, id: number): void {
     if (
       source[name] === undefined ||
       state.kind[child] === VIRTUAL ||
-      isReservedName(state, child)
+      isReserved(state, child)
     )
       continue;
     storeHidden(state, child, undefined);

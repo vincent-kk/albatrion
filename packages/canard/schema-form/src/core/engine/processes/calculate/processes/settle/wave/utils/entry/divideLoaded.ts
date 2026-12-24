@@ -10,10 +10,12 @@ import { isDeclaredPlace } from './isDeclaredPlace';
  * the branch it was written under.
  * @param state - The state; `loaded` keeps the objects and lists that are not divided yet.
  * @param isDecided - Tells whether a value is divided by the layout it has now.
+ * @param isReserved - Tells whether a name belongs to its field; the applied declarations decide when it is left out.
  */
 export function divideLoaded(
   state: State,
   isDecided: (id: number) => boolean,
+  isReserved?: (state: State, child: number) => boolean,
 ): void {
   const { loaded } = state.work;
   const waiting = loaded.filter((id) => !isDecided(id));
@@ -25,7 +27,7 @@ export function divideLoaded(
         kind: 'whole',
         value: state.stored[state.slot[id]],
       });
-    else if (isDeclaredPlace(state, id)) divideRecord(state, id);
+    else if (isDeclaredPlace(state, id)) divideRecord(state, id, isReserved);
   }
   loaded.length = 0;
   loaded.push(...waiting);

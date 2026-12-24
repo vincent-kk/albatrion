@@ -6,7 +6,7 @@ import type {
 import type { State } from '../../../../../../structures/state/types/state';
 import { isOwnCondition } from '../../../../../../structures/state/utils/readings/isOwnCondition';
 import { collectSelected } from '../../../../../../structures/state/utils/selections/collectSelected';
-import { matchesGate } from '../../../../../../structures/state/utils/selections/matchesGate';
+import type { ReadDecision } from './readFormerDecision';
 
 /**
  * Read which declarations offer an address while the conditions of its row are undecided. A declaration inside a list
@@ -14,20 +14,20 @@ import { matchesGate } from '../../../../../../structures/state/utils/selections
  * @param state - The state; read only.
  * @param id - An occurrence at the address, or its selection.
  * @param plan - The declarations of the address.
- * @param undecided - Conditions whose decision does not count.
+ * @param decide - Reads the conditions.
  * @returns The key of the selection, its contributions, and whether some of them states a condition for the field.
  */
 export function collectOffered(
   state: State,
   id: number,
   plan: SelectionPlan,
-  undecided: ReadonlySet<number>,
+  decide: ReadDecision,
 ): { key: string; applied: SelectionContribution[]; isStated: boolean } {
   const instance = state.instanceMap[id];
   const holds = (guard: GateCoordinate): boolean => {
     const gate = instance[guard.occurrence];
     if (isShownParent(state, instance[plan.twins[0]], gate)) return true;
-    return !undecided.has(gate) && matchesGate(state, instance, guard);
+    return decide(gate) === !guard.negated;
   };
   const [key, applied] = collectSelected(state, id, plan, holds);
   const isStated = applied.some(({ conditions }) =>

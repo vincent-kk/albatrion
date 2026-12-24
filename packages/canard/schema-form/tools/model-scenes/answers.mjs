@@ -20,6 +20,7 @@ import { createRowForm } from './row-forms.mjs';
 import { createTagForm } from './tag-forms.mjs';
 import { createInjectForm } from './inject-forms.mjs';
 import { createListForm } from './list-forms.mjs';
+import { createNestForm } from './nest-forms.mjs';
 import { createTypeForm } from './type-forms.mjs';
 
 /** Each family, with how many of its forms are recorded. The seed names a form of `general`. */
@@ -32,6 +33,7 @@ const FAMILIES = {
   types: { create: createTypeForm, recorded: 200 },
   lists: { create: createListForm, recorded: 200 },
   injects: { create: createInjectForm, recorded: 200 },
+  nests: { create: createNestForm, recorded: 200 },
 };
 
 const STRUCTURE_LIMIT = 60;

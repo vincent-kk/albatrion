@@ -8,6 +8,7 @@ import type { State } from '../../../../../../structures/state/types/state';
 import { collectOpenLayout } from './collectOpenLayout';
 import { hasSameLayout } from './hasSameLayout';
 import type { Layout } from './listFirstLayout';
+import { type ReadDecision, readFormerDecision } from './readFormerDecision';
 import { readFormerLayout } from './readFormerLayout';
 import { visitInstance } from './visitInstance';
 
@@ -18,25 +19,34 @@ import { visitInstance } from './visitInstance';
  * @param row - The row.
  * @param arrival - The row that stood there and whether `row` is new.
  * @param layout - Gains what the row shows; nothing when it shows the same already.
+ * @param decide - Reads the conditions around the row.
  */
 export function collectPlaceLayout(
   state: State,
   row: number,
   { occupant, isNew }: Arrival,
   layout: Layout,
+  decide: ReadDecision = (gate) => state.solved[gate],
 ): void {
   const template = state.template[row];
   if (occupant === undefined || state.template[occupant] !== template) {
-    if (isNew) collectOpenLayout(state, row, true, layout);
+    if (isNew) collectOpenLayout(state, row, true, layout, decide);
     else hideRow(state, row, layout);
     return;
   }
   if (hasSameLayout(state, row, occupant)) return;
+  const decideHere = readFormerDecision(state, row, occupant, decide);
   state.instanceMap[row].forEach((id, local) => {
     if (local >= template.count) return;
     const former = state.instanceMap[occupant][local];
     const pair = (here: number, there: number | undefined) =>
-      collectPlaceLayout(state, here, { occupant: there, isNew }, layout);
+      collectPlaceLayout(
+        state,
+        here,
+        { occupant: there, isNew },
+        layout,
+        decideHere,
+      );
     if (state.template[id] !== template) return pair(id, former);
     const kind = state.kind[id];
     if (kind !== SELECTION && !isField(kind)) return;
