@@ -18,9 +18,9 @@ import { removeVerbItems } from './removeVerbItems';
 import { updateVerbItem } from './updateVerbItem';
 
 /**
- * Run one array verb at a live array (MODEL 86; contract `OperationInput` kind `array`, `ArrayVerb`). Precondition: the
+ * Run one array verb at a live array (contract `OperationInput` kind `array`, `ArrayVerb`). Precondition: the
  * target's kinds include `array`; the entry refuses any other target with `ARRAY_METHOD_ON_NON_ARRAY` before `operate`
- * (`settleFieldNodeItems.ts:25-30`), so this only asserts it.
+ * (`canEditItems`), so this only asserts it.
  * @param engineState - The engine state.
  * @param state - The core state.
  * @param input - The verb.

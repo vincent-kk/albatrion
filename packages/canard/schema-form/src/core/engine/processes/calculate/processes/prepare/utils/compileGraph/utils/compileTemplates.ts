@@ -7,10 +7,10 @@ import { compileUndeclaredTail } from './compileUndeclaredTail';
 import { readItemCandidates } from './compileTemplates/readItemCandidates';
 
 /**
- * Compile the item template and the tuple prefix templates of one array field (MODEL 86, "Templates"): each is a unit of
+ * Compile the item template and the tuple prefix templates of one array field: each is a unit of
  * its own, one nesting level below the array's graph, set on the array's `template` and `prefix` columns so that
  * `finalize` completes it with its enclosing graph. Refuses, by name, an array outside the compiled scope: several
- * candidates for one position, named children, and a formula
+ * candidates for one position where no condition chooses among them, named children, and a formula
  * at a template's root (the computing part does not build one).
  * @param entry - The array field and the unit it was compiled in.
  * @param units - Every unit, outermost first; gains the new templates.

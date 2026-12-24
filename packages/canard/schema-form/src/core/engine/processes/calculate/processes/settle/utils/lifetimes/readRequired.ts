@@ -3,7 +3,7 @@ import type { EngineState } from '../../../../structures/state/types/engineState
 import type { State } from '../../../../structures/state/types/state';
 
 /**
- * Read required from the parent binding of an expanded property root (MODEL 114).
+ * Read required from the parent binding of an expanded property root.
  * @param engineState - The engine's field facts.
  * @param state - The currently bound occurrence tree.
  * @param id - The field being published.

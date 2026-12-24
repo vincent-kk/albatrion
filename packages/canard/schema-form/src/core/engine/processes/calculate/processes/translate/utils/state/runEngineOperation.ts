@@ -7,7 +7,7 @@ import type { EngineBinding } from '../../../../structures/binding/types/engineB
 
 /**
  * Run one operation on a root's engine and publish its outcome. The runtime's `loadSnapshot` is left as the caller
- * configured it (the product sets it only at buildFieldNodeTree.ts:45); a record's load original is read from the
+ * configured it (`buildFieldNodeTree` sets it); a record's load original is read from the
  * engine (`Calculator.readOriginal`), not from that slot.
  * @param state - The root's binding.
  * @param target - The record the call addressed (the root for a load or a context change).

@@ -3,8 +3,7 @@ import { isSameValueZero } from '@winglet/common-utils/lib';
 
 /**
  * Tell whether a kept output may stand for a new one, the one equality for reusing a previous output object or array
- * (MODEL 140 and the key-order lines: an output is a function of the state, its key order included; the product's
- * sameValue.ts:9-46, mirrored, not imported): equal references or both NaN; two arrays of the same length with equal
+ * (the output's key order is part of what it holds): equal references or both NaN; two arrays of the same length with equal
  * elements; two plain objects with the same own enumerable keys in the same order and equal values. Any other object
  * is equal only to itself. Descends only where references differ.
  * @param kept - The output kept from an earlier commit, possibly edited by a consumer who holds it.

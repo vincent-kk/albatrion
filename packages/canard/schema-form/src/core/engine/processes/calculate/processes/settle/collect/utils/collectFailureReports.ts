@@ -13,7 +13,7 @@ type DeclarationFailure = Extract<Report, { kind: 'failure' }>;
 
 /**
  * Deliver surviving rule failures in authored declaration order. Repeated instances of a declaration retain their
- * layout order (MODEL "A declaration that throws" and delivery).
+ * layout order.
  * @param engineState - The engine state; reads the failure sink and the compiled facts.
  * @returns The failure reports in delivery order.
  */

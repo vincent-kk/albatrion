@@ -21,7 +21,7 @@ import { readVerbItem } from './readVerbItem';
 import { settleShiftedItems } from './settleShiftedItems';
 
 /**
- * Run a `pop`, a `remove` or a `clear` (MODEL 86; contract `ArrayVerb`): at no item, or an index outside `0..n-1`,
+ * Run a `pop`, a `remove` or a `clear` (contract `ArrayVerb`): at no item, or an index outside `0..n-1`,
  * nothing changes and there is no answer; otherwise the removed items end with their subtrees (listed before the edit,
  * with their originals), the items after them move up with their lifetimes (one that enters another template's position ends and a fresh
  * instance begins there, `settleShiftedItems`), the array is touched as a list edit, and a

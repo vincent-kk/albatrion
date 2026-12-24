@@ -2,7 +2,7 @@ import { ARRAY } from '../../../graph/constants/occurrenceKinds';
 import type { State } from '../../types/state';
 
 /**
- * Describe a binding's current layout order, by authored child ordinal and numeric item position (MODEL 289).
+ * Describe a binding's current layout order, by authored child ordinal and numeric item position.
  * @param state - The completed layout.
  * @param id - The occurrence whose key is needed.
  * @returns A root-first key whose prefix precedes its descendants.

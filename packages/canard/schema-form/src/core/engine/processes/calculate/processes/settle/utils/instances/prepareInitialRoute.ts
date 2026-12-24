@@ -5,7 +5,7 @@ import { readInstallKind } from '../../../../structures/state/utils/readings/rea
 import { retireUnionItems } from './retireUnionItems';
 
 /**
- * Prepare the incoming source's branch before loading its portions (MODEL 84, 387).
+ * Prepare the incoming source's branch before loading its portions.
  * @param state - The working state.
  * @param id - The occurrence receiving the load portion.
  * @param value - The input portion.

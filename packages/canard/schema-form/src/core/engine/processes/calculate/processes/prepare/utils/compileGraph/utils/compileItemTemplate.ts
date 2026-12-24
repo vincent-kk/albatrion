@@ -47,7 +47,7 @@ export function compileItemTemplate(
   return compileField(template, edge, -1, undefined, pending, candidates);
 }
 
-/** Find an already compiled occurrence of the same item declaration (MODEL 82). */
+/** Find an already compiled occurrence of the same item declaration. */
 function readAncestorTemplate(
   unit: CompileUnit,
   edge: EdgeInput,

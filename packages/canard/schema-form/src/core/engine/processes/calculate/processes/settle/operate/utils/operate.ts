@@ -43,12 +43,12 @@ export function operate(
   services: MountServices,
   operation: OperationInput,
 ): OperationOutcome {
-  // A reset needs a form state: as the reference interpreter, a reset before any operation throws and changes nothing
+  // A reset needs a form state: a reset before any operation throws and changes nothing
   // (the class of the `unsupported` refusal; the engine declares no class for a caller's contract break).
   if (operation.kind === OPERATION_KIND_RESET && !engineState.state?.operation)
     throw new Error('reset: no form state');
-  // A first operation allocates the form with the runtime's current context and configured load data (product
-  // attachRecordSettlement.ts:20-22); a first load mounts through `mountState`, any other kind allocates here.
+  // A first operation allocates the form with the runtime's current context and configured load data;
+  // a first load mounts through `mountState`, any other kind allocates here.
   if (!engineState.state) {
     engineState.context = services.readContext
       ? services.readContext()

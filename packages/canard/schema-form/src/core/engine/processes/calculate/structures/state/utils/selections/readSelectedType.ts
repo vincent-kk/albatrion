@@ -8,7 +8,7 @@ const types: Readonly<Record<number, number>> = {
 };
 
 /**
- * Read the owner type from the first typed facet's kinds (MODEL 84, 112).
+ * Read the owner type from the first typed facet's kinds.
  * @param kinds - The first typed facet's kinds or the address's static kinds.
  * @returns The node type's coordinate.
  */

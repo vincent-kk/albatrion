@@ -34,7 +34,7 @@ export interface FieldFacts {
   readonly strategy: 'branch' | 'terminal';
   /** Address from the root: property names. */
   readonly segments: readonly string[];
-  /** Whether the parent branch requires the field's name (MODEL 114). */
+  /** Whether the parent branch requires the field's name. */
   readonly isRequired: boolean;
   /** Static flag part. */
   readonly flags: StaticFlags;
@@ -62,7 +62,7 @@ export interface ExpressionSite {
 
 /**
  * The failures of the operation being run, by occurrence: the latest cause of a formula that threw, removed when the
- * same occurrence later evaluates normally (MODEL "A declaration that throws"). Cleared by the engine before each
+ * same occurrence later evaluates normally. Cleared by the engine before each
  * operation; written by the compiled formulas.
  */
 export interface FailureSink {

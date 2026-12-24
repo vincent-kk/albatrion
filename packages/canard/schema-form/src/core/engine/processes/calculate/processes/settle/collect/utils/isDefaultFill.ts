@@ -1,7 +1,7 @@
 import type { State } from '../../../../structures/state/types/state';
 
 /**
- * Tell whether a default filled an address in the current operation (MODEL 245), its own one or that of a container
+ * Tell whether a default filled an address in the current operation, its own one or that of a container
  * around it: the default opportunity of the field and the source of its slot were both taken in this operation.
  * @param state - The core state after the operation.
  * @param id - A field occurrence.

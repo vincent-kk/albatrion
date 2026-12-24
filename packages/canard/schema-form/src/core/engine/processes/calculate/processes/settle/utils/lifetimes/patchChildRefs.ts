@@ -7,7 +7,7 @@ import type { State } from '../../../../structures/state/types/state';
 import { resolveLiveItem } from '../../../../structures/state/utils/selections/resolveLiveItem';
 
 /**
- * Replace the changed places in the previous child layout (MODEL 84, 86).
+ * Replace the changed places in the previous child layout.
  * @param engineState - Lifetime references and their occurrences.
  * @param state - The committed state, with placements unchanged.
  * @param parent - The continuing owner of the changed places.

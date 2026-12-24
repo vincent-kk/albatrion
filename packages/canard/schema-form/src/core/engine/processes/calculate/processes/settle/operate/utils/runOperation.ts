@@ -116,8 +116,8 @@ export function runOperation(
     emission = writeTarget(engineState, state, input, target, touches);
     departures = diffLifetimes(engineState, state, target, began);
   }
-  // MODEL 84: nothing is live before the first operation, so every live field arrives. A first input that installed
-  // nothing leaves no trace: the form stays before its first operation (product: an unchanged source commits nothing).
+  // Nothing is live before the first operation, so every live field arrives. A first input that installed
+  // nothing leaves no trace: the form stays before its first operation.
   const isArrival = before === 0 && state.operation !== before;
   if (isArrival) {
     settleFirst(state);

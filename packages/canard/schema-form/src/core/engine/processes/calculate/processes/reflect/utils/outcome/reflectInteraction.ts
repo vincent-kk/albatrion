@@ -5,7 +5,7 @@ import type { NodeStateFlags } from '../../../../../../foundations/types/state';
 import type { InteractionPair } from '../../../../structures/contract/types/calculator';
 
 /**
- * Publish an interaction call on its record (`Calculator.setInteraction`, MODEL.md:383): a patch updates the record's interaction
+ * Publish an interaction call on its record (`Calculator.setInteraction`): a patch updates the record's interaction
  * state, Edited and Touched taking the pair the engine stored; no patch clears the state and advances the interaction
  * epoch, recording the reveal baseline first when the state held anything.
  * @param node - The record the call addressed.

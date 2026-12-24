@@ -1,7 +1,7 @@
 import type { Graph } from '../../../../../structures/graph/types/graph';
 
 /**
- * Index only branches that can reach an attached occurrence through a projected mask (MODEL 140, 266).
+ * Index only branches that can reach an attached occurrence through a projected mask.
  * @param root - The observing layout.
  * @param graphs - Completed templates in outermost-first order.
  */

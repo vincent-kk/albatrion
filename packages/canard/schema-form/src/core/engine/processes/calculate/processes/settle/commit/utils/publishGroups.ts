@@ -4,9 +4,8 @@ import { readGroupValue } from '../../../../structures/state/utils/readings/read
 import { isSameOutput } from '../../../../structures/state/utils/values/isSameOutput';
 
 /**
- * Publish the tuple of every virtual group whose liveness changed or one of whose members published a change (MODEL
- * 174, virtual groups: a group publishes its members' tuple, `undefined` when it is not live), and call its listeners
- * outside a batch. A group whose tuple equals its published one publishes nothing.
+ * Publish the tuple of every virtual group whose liveness changed or one of whose members published a change, and call its listeners
+ * outside a batch. A group that is not live publishes `undefined`, and one whose tuple equals its published one publishes nothing.
  * @param state - The mounted state at commit. Sets `published` of each group whose tuple changed; outside a batch calls
  * that group's listeners.
  * @param changed - The occurrences the operation changed (`state.changed`).

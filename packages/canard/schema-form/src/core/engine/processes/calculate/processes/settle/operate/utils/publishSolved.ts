@@ -5,8 +5,8 @@ import { buildOutput } from '../../../../structures/state/utils/readings/buildOu
 import { readGroupValue } from '../../../../structures/state/utils/readings/readGroupValue';
 
 /**
- * Publish the whole solved state after a form's first operation (MODEL 84: a field appears relative to the
- * operation's appearance baseline, and nothing is live before the first operation, so every live field arrives): nothing was published before it, so the commit, which rebuilds only what changed, leaves a container whose
+ * Publish the whole solved state after a form's first operation. Nothing is live or published before it, so every live field arrives,
+ * and the commit, which rebuilds only what changed, leaves a container whose
  * source the operation left equal to the allocated one (an empty root array or object) unbuilt. Every live container
  * the commit of this operation did not build (`builtAt` is not the operation's stamp) has its output built, children first (a container that keeps a twin builds it in full and publishes a copy), every field
  * publishes its solved value, and a live virtual group its group value.

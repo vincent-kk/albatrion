@@ -24,10 +24,10 @@ import { toOccurrenceRef } from '../../utils/lifetimes/toOccurrenceRef';
 /**
  * Build the reading of a live lifetime at the current boundary (contract `Reading`): the static
  * facts of its compiled edge (an item field's through its template), its current address, its published value, its
- * output as it appears in its parent's output (an empty container or string is omitted below the root, MODEL 140), its
- * stored source and extras (MODEL 126), its flags (the static part joined with each flag expression's solved value,
- * MODEL 38), its required and misfit marks, an array's extent as `itemCount`, and its live children in layout
- * order (an array's items in position order, MODEL 86). Rebuild a child list when a direct child lifetime changes or
+ * output as it appears in its parent's output (an empty container or string is omitted below the root unless `omitEmpty` keeps it), its
+ * stored source and extras, its flags (the static part joined with each flag expression's solved value),
+ * its required and misfit marks, an array's extent as `itemCount`, and its live children in layout
+ * order (an array's items in position order). Rebuild a child list when a direct child lifetime changes or
  * an array's membership changes (`State.itemsAt`), and retain the previous list when its refs still agree. The previous address is kept when
  * equal in content. The previous reading itself is returned when every member is the same (the identity promise
  * of contract `Reading`: a reading is a new object exactly when it differs).

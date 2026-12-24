@@ -2,7 +2,7 @@ import type { State } from '../../../../structures/state/types/state';
 import { enqueue } from '../queue/enqueue';
 
 /**
- * Wake whole-host guards when any descendant source of their host changes (MODEL 156–160).
+ * Wake whole-host guards when any descendant source of their host changes.
  * @param state - Current Solve, including enclosing array instances.
  * @param slot - Mounted slot whose source changed.
  */

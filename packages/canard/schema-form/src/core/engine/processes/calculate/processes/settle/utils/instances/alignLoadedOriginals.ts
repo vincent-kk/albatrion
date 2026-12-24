@@ -6,8 +6,8 @@ import { copyLoadData } from '../../../../structures/state/utils/values/copyLoad
 
 /**
  * Align every item of a subtree with the load data by position, as a form's first operation that is not a load
- * leaves it: the product keeps the alignment unchanged at the first publication (alignWrittenArrayOrigins.ts:25), so an
- * item at index i reads the load data's item i at its address (readMountedLoadOriginal.ts:31-34), whatever created it
+ * leaves it: an
+ * item at index i reads the load data's item i at its address, whatever created it
  * in that operation (a whole write, a push, an insert). Outer items are aligned before the items inside them, so an
  * inner item reads its portion below the original its outer item has just taken. Each change is journaled.
  * @param state - The state at the end of its first operation; writes `original` of every item root in the subtree.

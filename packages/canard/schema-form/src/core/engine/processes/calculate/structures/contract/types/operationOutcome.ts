@@ -93,13 +93,13 @@ export interface SettledOutcome {
   /**
    * Lifetimes that ended, with the load original each had. List each previously live departure once, walking the
    * previous child layout in preorder from the outermost departing roots. A departing lifetime is never in `relocations`: when its parent continues at
-   * another address, its record follows the parent's (`relocateRetiredRecords.ts:4-9`); inside a departing parent it
+   * another address, its record follows the parent's; inside a departing parent it
    * keeps its address.
    */
   readonly departures: readonly {
     /** The ended lifetime. */
     readonly ref: OccurrenceRef;
-    /** The load original at the address it had at the previous boundary, before the operation moved any item (`retirePublishedChild.ts:12, 29-33`). */
+    /** The load original at the address it had at the previous boundary, before the operation moved any item. */
     readonly original: ModelValue;
   }[];
   /**
@@ -140,9 +140,8 @@ export interface SettledOutcome {
   /** The value an input-origin write showed. */
   readonly emission?: { readonly value: unknown };
   /**
-   * The result of an array verb, present on every settled outcome of an `array` input and absent otherwise; `value` is
-   * what the verb names on its `ArrayVerb` member (push and insert: the array's length after the operation, product
-   * `settleFieldNodeItems.ts:19, 44`), undefined when it names none.
+   * The result of an array verb, present when the verb names a value and absent otherwise; `value` is
+   * what the verb names on its `ArrayVerb` member (push and insert: the array's length after the operation).
    */
   readonly verbResult?: { readonly value: unknown };
 }

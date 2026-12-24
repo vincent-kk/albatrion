@@ -2,7 +2,7 @@ import { ARRAY, OBJECT } from '../../../graph/constants/occurrenceKinds';
 import type { Graph } from '../../../graph/types/graph';
 
 /**
- * Select the working route of a mixed container's incoming source (MODEL 84, 279).
+ * Select the working route of a mixed container's incoming source.
  * @param graph - The mixed container's compiled declaration.
  * @param local - The receiving coordinate.
  * @param value - The incoming portion, including absence.

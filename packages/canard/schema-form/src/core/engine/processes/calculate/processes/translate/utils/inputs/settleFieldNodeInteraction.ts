@@ -5,10 +5,9 @@ import { reflectInteraction } from '../../../reflect';
 import { readEngineBinding } from '../state/readEngineBinding';
 
 /**
- * Store and publish an interaction patch (MODEL 383): the engine stores the Edited and Touched pair of the record's
+ * Store and publish an interaction patch: the engine stores the Edited and Touched pair of the record's
  * lifetime and the publisher applies the patch with that pair; no patch clears the record's interaction state. A flag
- * the patch holds follows its truthiness, and an absent, undefined or null flag keeps the stored one (product
- * commitInteractionPatch.ts:22-23, `patch[flag] ?? previous`).
+ * the patch holds follows its truthiness, and an absent, undefined or null flag keeps the stored one.
  * @param node - The record.
  * @param patch - The interaction patch.
  */

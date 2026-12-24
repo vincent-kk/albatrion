@@ -59,7 +59,7 @@ const NODE_TYPES: Readonly<Record<number, number>> = {
 };
 
 /**
- * Compile the field an edge binds, and its children in layout order, into a unit's graph (MODEL 84, 86, 110-116): one
+ * Compile the field an edge binds, and its children in layout order, into a unit's graph: one
  * occurrence per field in preorder, its kinds by the type equation, its strategy by the votes of its facets, its static
  * flags and its required mark under the parent. An array field is a branch whose item and prefix templates are compiled
  * later, outermost first (`pending`); a template's root is its local occurrence 0 with the key ''. Refuses, by name,

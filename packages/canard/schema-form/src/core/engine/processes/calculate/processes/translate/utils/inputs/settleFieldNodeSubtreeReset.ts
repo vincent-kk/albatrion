@@ -8,7 +8,7 @@ import { readEngineBinding } from '../state/readEngineBinding';
 import { runEngineOperation } from '../state/runEngineOperation';
 
 /**
- * Reset a record's subtree to its load originals (MODEL 411). The reset requires a live record and a committed
+ * Reset a record's subtree to its load originals. The reset requires a live record and a committed
  * root reading.
  * @param node - The record whose subtree resets.
  */

@@ -18,8 +18,7 @@ import { placeLifetimeRecord } from './placeLifetimeRecord';
  * Bind the record of an arriving or reloaded lifetime (phase P3). The root binds the public form handle.
  * A new descendant is placed under its already bound parent through its
  * edge's child entry at its position (the last segment of its address); an item or prefix edge makes it an array item
- * (the product's flag: the address ends in a position, publishRecordReadings.ts:115, 132, which only item and prefix
- * bindings produce, prepareChildProjectionBindings.ts:64-79), named by that position; the
+ * (only such an edge gives an address that ends in a position), named by that position; the
  * record takes the row and strategy of its reading and enters the publication.
  * @param binding - The root's binding; gains the new record.
  * @param ref - An arriving or reloaded lifetime.

@@ -4,7 +4,7 @@ import { getOwnProperty, removeUndefined, setDataProperty } from '@winglet/commo
 import { MERGE_REMOVE_UNDEFINED_OPTIONS } from '../../../constants/mergeRemoveUndefinedOptions';
 
 /**
- * Apply an object patch to plain data (MODEL 278). Named undefined removes a key and a non-record base supplies
+ * Apply an object patch to plain data. Named undefined removes a key and a non-record base supplies
  * no keys.
  * @param before - The preceding retained or working portion.
  * @param patch - A copied record with its explicit clear keys.

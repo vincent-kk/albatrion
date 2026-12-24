@@ -7,7 +7,7 @@ import { ARRAY } from '../../../graph/constants/occurrenceKinds';
 import type { FormReading } from '../../types/formReading';
 
 /**
- * Read the original portion of an occurrence's slot (MODEL line 411): the value found by its keys below the
+ * Read the original portion of an occurrence's slot: the value found by its keys below the
  * nearest item root's original, or below the load data when no item root lies above. The originals are copies made
  * by `copyLoadData`, whose objects all have `Object.prototype`.
  * @param state - The state; reads `original` and `loadData`.

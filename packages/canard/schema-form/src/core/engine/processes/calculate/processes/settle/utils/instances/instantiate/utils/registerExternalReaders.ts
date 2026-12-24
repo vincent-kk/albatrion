@@ -5,8 +5,8 @@ import { journalCall } from '../../../journal/journalCall';
 import { readExternalTargets } from '../../readExternalTargets';
 
 /**
- * Register the formulas of a new instance as readers of the enclosing occurrences they read (MODEL line 212: `b` reads
- * `a`), in `extReaders` of each external read; each registration is journaled so an abort removes it.
+ * Register the formulas of a new instance as readers of the enclosing occurrences they read,
+ * in `extReaders` of each external read; each registration is journaled so an abort removes it.
  * @param state - The state; adds to `extReaders` (creating a set on the first reader) and appends one journal entry per
  *   registration.
  * @param graph - The instantiated template.

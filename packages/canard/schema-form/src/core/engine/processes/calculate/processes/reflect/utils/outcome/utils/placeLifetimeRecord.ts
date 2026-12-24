@@ -5,7 +5,7 @@ import type { FieldNodeRecord, Publication } from '../../../../../../../structur
  * Give a record the address of its lifetime's reading (`segments`, `parentRef`): its name is the last segment (an
  * item's position), its parent the parent lifetime's record, its path and depth follow from the parent's; when the path
  * differs, the controlled-property baseline records the misfit mark the lifetime had and the publication lists the
- * path change (product `publishRecordReadings.ts:137-153`). The parent must already hold its current address.
+ * path change. The parent must already hold its current address.
  * @param node - The record.
  * @param segments - The lifetime's current address.
  * @param parent - The parent lifetime's record.

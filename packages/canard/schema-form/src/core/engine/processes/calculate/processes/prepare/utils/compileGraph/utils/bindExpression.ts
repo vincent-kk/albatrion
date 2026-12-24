@@ -7,7 +7,7 @@ import type { ExpressionSite } from '../../../../../structures/graph/types/compi
 import { resolveArgument } from './resolveArgument';
 
 /**
- * Bind an expression as the formula of an occurrence (MODEL "A declaration that throws"): its arguments resolve once,
+ * Bind an expression as the formula of an occurrence: its arguments resolve once,
  * at compile time, to local occurrences; an evaluation passes their read values in call order. A throw records its
  * cause in the unit's sink under the occurrence and is rethrown, so the computing part keeps its own rule for the value;
  * a normal return removes the occurrence's earlier cause. Both read lists join the unit's `holders`, so an external's

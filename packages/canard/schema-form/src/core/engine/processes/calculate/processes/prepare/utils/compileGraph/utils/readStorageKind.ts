@@ -2,7 +2,7 @@ import { ARRAY, OBJECT } from '../../../../../structures/graph/constants/occurre
 import type { EdgeInput } from '../../../../../structures/contract/types/graphInput';
 
 /**
- * Choose the default route of a container that declares both layouts (MODEL 112, 268).
+ * Choose the default route of a container that declares both layouts.
  * @param edge - The mixed container's declaration layout.
  * @returns The route used before the container has a compatible source.
  */

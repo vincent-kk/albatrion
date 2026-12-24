@@ -12,7 +12,7 @@ import { readBindingFeature } from './readBindingFeature';
 import { readStaticFlags } from './readStaticFlags';
 
 /**
- * Bind a source-less group at a named address in the fixed layout (MODEL 176).
+ * Bind a source-less group at a named address in the fixed layout.
  * @param unit - The graph being compiled.
  * @param edge - The group's declaration and ordered members.
  * @param parent - The group's owner in that graph.

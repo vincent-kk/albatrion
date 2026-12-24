@@ -2,7 +2,7 @@ import { ARRAY } from '../../../graph/constants/occurrenceKinds';
 import type { State } from '../../types/state';
 
 /**
- * Read a data address with property names distinguished from array positions (MODEL 293).
+ * Read a data address with property names distinguished from array positions.
  * @param state - The state that holds the occurrence.
  * @param id - The occurrence whose path is required.
  * @returns A new sequence of root-relative steps.

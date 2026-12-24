@@ -1,7 +1,7 @@
 import { isPlainObject } from '@winglet/common-utils/filter';
 
 /**
- * Tell whether a value is a recognized container (MODEL 63: "the recognized keys of arrays and plain objects"), whose
+ * Tell whether a value is a recognized container, an array or a plain object, whose
  * own keys are copied, compared and read; an array answers without its prototype being read.
  * @param value - Any value.
  * @returns A type guard narrowing to a string-keyed record: an array's keys are its index strings.

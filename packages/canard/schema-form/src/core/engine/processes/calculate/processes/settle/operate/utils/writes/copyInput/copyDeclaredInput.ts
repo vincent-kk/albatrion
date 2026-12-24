@@ -8,7 +8,7 @@ import { readDeclaredKeySnapshot } from './readDeclaredKeySnapshot';
 import { copyDeclaredArray } from './copyDeclaredArray';
 
 /**
- * Copy a declared portion using its supplied container route (MODEL 63, 65, 278).
+ * Copy a declared portion using its supplied container route.
  * @param graph - The template at the supplied address, including every candidate layout.
  * @param local - One field at that address.
  * @param value - The caller's value, read once per recognized key.

@@ -9,7 +9,7 @@ import { readEngineBinding } from '../state/readEngineBinding';
 import { runEngineOperation } from '../state/runEngineOperation';
 
 /**
- * Reset the form to the caller's data (MODEL 411): a load of scope `formReset`.
+ * Reset the form to the caller's data: a load of scope `formReset`.
  * @param root - The root record.
  * @param value - The load data.
  */

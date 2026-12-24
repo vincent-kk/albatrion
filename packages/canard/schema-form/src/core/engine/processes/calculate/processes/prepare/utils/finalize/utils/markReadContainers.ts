@@ -3,8 +3,8 @@ import type { Graph } from '../../../../../structures/graph/types/graph';
 
 /**
  * The occurrences of `graph` that something reads: a read of the graph's own expressions, or an external read of one of its
- * item or prefix templates (MODEL 212, "Order of evaluation and loops": `b` reads `a` when `a` can affect anything `b`
- * reads). `finalize` closes the result downwards into produced containers.
+ * item or prefix templates: `b` reads `a` when `a` can affect anything `b`
+ * reads. `finalize` closes the result downwards into produced containers.
  * @param graph - A graph whose reads and templates are compiled.
  * @returns Per occurrence of `graph`, whether a read of `graph` or of a template reaches it.
  */

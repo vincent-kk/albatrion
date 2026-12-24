@@ -4,7 +4,7 @@ import { readItemTemplate } from './readItemTemplate';
 
 /**
  * Instantiates the item template of an array at a position: the prefix template for a prefix place, else the tail
- * template (MODEL 86). The step shared by `createItem` and `installInitial`, which then install the item's source and
+ * template. The step shared by `createItem` and `installInitial`, which then install the item's source and
  * original and activate it; it holds no source yet and is not live.
  * @param state - The mounted state; allocates the instance and writes its `pos`.
  * @param array - An array occurrence id whose item template exists at `position`.

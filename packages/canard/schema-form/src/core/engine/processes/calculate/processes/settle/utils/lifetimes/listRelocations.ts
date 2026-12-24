@@ -4,7 +4,7 @@ import { toOccurrenceRef } from './toOccurrenceRef';
 import { listPreviousSubtree } from './listPreviousSubtree';
 
 /**
- * List the lifetimes an insertion or a removal moves (MODEL 86: survivors move with their sources; positions change,
+ * List the lifetimes an insertion or a removal moves (survivors move with their sources; positions change,
  * refs never do): every given item and every lifetime below it, with the address its last reading shows. Read before
  * the operation; each moved occurrence also becomes a candidate, so its reading takes the new address.
  * @param engineState - The engine state; reads the readings of the last boundary.

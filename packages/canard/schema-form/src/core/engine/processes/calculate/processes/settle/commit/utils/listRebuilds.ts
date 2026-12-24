@@ -2,8 +2,8 @@ import { ARRAY, OBJECT } from '../../../../structures/graph/constants/occurrence
 import type { State } from '../../../../structures/state/types/state';
 
 /**
- * List every container whose output the commit rebuilds (MODEL 123, 140, `out(p)` composes a branch from its
- * children): a changed container and each ancestor of a changed occurrence, once per operation, by containment depth.
+ * List every container whose output the commit rebuilds:
+ * a changed container and each ancestor of a changed occurrence, once per operation, by containment depth.
  * Each listed container also gains the occurrences through which the walk reached it (`childOccurrences`): a changed
  * container itself, a changed occurrence under its parent, and each container the walk leaves under its parent, every
  * (container, child) pair once per commit, also when the container is already listed.

@@ -6,10 +6,10 @@ import { write } from '../inputs/write';
 
 /**
  * Apply an array membership verb to a terminal field (a leaf or an object field that is not a branch array).
- * MODEL 86: "A caller's array verb at a live field whose selected kinds exclude `array` is refused with
- * ARRAY_METHOD_ON_NON_ARRAY and leaves the form unchanged. A terminal field accepts array membership verbs only when
- * its selected kinds include `array` and exclude `object`"; MODEL 40: "A terminal array membership verb writes its
- * whole value and leaves the slot's original data intact". The whole value is the field's list reading (an absent or
+ * A verb at a live field whose kinds exclude `array` is refused with
+ * ARRAY_METHOD_ON_NON_ARRAY and leaves the form unchanged; a terminal field accepts a verb only when
+ * its kinds include `array` and exclude `object`. The verb writes the whole value and leaves the
+ * original data of the field intact. The whole value is the field's list reading (an absent or
  * rejected source reads absent: the empty list) with the edit applied, written as a caller's whole write.
  * @param state - The mounted state; sets `state.verbRefusal` to 'ARRAY_METHOD_ON_NON_ARRAY' when the kinds exclude
  * `array`, and otherwise changes it through `write`.

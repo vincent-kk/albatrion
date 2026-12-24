@@ -4,7 +4,7 @@ import { CYCLIC } from '../../constants/cyclic';
 import { isContainer } from './isContainer';
 
 /**
- * Copy a caller's value on entry in one pass (MODEL 63, 65): recognized keys of arrays and plain objects, each own
+ * Copy a caller's value on entry in one pass: recognized keys of arrays and plain objects, each own
  * key read once (a getter runs once), other values by reference.
  * @param value - Any value supplied by the caller.
  * @param path - The recognized containers currently being copied, outermost first; pass a fresh `[]` at the top.
@@ -20,7 +20,7 @@ export function copyOnEntry(value: unknown, path: object[], keepUndefined = fals
   if (Array.isArray(value)) {
     const list: readonly unknown[] = value;
     const copy = new Array(list.length);
-    // MODEL 63: an array's recognized keys are its own indices; a hole (an index it does not own, also one an
+    // An array's recognized keys are its own indices; a hole (an index it does not own, also one an
     // inherited getter would answer) is absent and is not read.
     for (let listIndex = 0; listIndex < list.length; listIndex++) {
       const item = Object.prototype.hasOwnProperty.call(list, listIndex)

@@ -5,7 +5,7 @@ import type { SelectedFacts, SelectionContribution } from '../../../graph/types/
 import { orderReferenceSettings } from '../../../../../../foundations/utils/selection/orderReferenceSettings';
 
 /**
- * Read the rule settings of the selected facets (MODEL 112, 114, 116).
+ * Read the rule settings of the selected facets.
  * @param selected - The canonical selected contributions with their bound controls.
  * @param facets - The subset eligible to supply rules.
  * @returns The resulting controls, default and required names.

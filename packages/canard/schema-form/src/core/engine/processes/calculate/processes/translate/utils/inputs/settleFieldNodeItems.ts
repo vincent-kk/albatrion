@@ -20,14 +20,13 @@ import { runEngineOperation } from '../state/runEngineOperation';
 import { canEditItems } from './canEditItems';
 
 /**
- * Apply one array verb to a record's lifetime (definition table E12; `OperationInput` kind `array`): a live field that
+ * Apply one array verb to a record's lifetime (`OperationInput` kind `array`): a live field that
  * cannot hold items refuses the verb with ARRAY_METHOD_ON_NON_ARRAY before any operation and the form stays unchanged
- * (`canEditItems`; product `processes/calculate/processes/translate/utils/inputs/settleFieldNodeItems.ts:25-30`); the root before the first
- * operation has no reading, so the record's own kind decides, as the product does for a record with no published field
- * (`node.behavior.type !== 'array'`, product `:28`); otherwise the engine runs
- * the verb as the caller's own replace (product `:31-43`), its outcome is published, and the caller receives the outcome's `verbResult` value. The verb's value
- * is read once, on entry, by the product's caller-input copy (`copyCallerInput`, as product `planArrayWrites.ts:35-53`
- * copies it), so the engine reads plain data; a payload the copy finds cyclic reaches the engine as given, whose own
+ * (`canEditItems`). The root before the first
+ * operation has no reading, so the record's own kind decides. Otherwise the engine runs
+ * the verb as the caller's own replace, its outcome is published, and the caller receives the outcome's `verbResult` value. The verb's value
+ * is read once, on entry, by `copyCallerInput`,
+ * so the engine reads plain data; a payload the copy finds cyclic reaches the engine as given, whose own
  * refusal decides (`insertItem.ts`). The entry reads the item count (and the address) of the target's reading, the
  * empty root's when the root has no reading yet (before the first operation: count 0, address `[]`); the verb's
  * bounds are the engine's, reported through `verbResult` (contract `OperationInput` kind `array`). A detached
@@ -49,7 +48,7 @@ export function settleFieldNodeItems<Self extends FieldNodeRecord<Self>>(node: S
   return outcome.kind === OUTCOME_KIND_SETTLED ? outcome.verbResult?.value : undefined;
 }
 
-/** Copy a verb's value once against the item template at its position (product `planArrayWrites.ts:35-53`). */
+/** Copy a verb's value once against the item template at its position. */
 function copyVerbPayload<Self extends FieldNodeRecord<Self>>(edit: ArrayOperation, itemCount: number, segments: Reading['segments'], root: Self): ArrayOperation {
   if (!('value' in edit)) return edit;
   const index = edit.kind === ARRAY_METHOD_PUSH ? itemCount : edit.index;

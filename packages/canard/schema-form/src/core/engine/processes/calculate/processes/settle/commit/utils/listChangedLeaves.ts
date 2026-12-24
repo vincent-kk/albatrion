@@ -5,8 +5,8 @@ import type { State } from '../../../../structures/state/types/state';
 import { isSameOutput } from '../../../../structures/state/utils/values/isSameOutput';
 
 /**
- * List the changed non-container occurrences whose published value the commit replaces (MODEL 123, `out(p)` of a
- * leaf): every flag, and every leaf whose solved value differs from its published one. A value re-copied with equal
+ * List the changed non-container occurrences whose published value the commit replaces:
+ * every flag, and every leaf whose solved value differs from its published one. A value re-copied with equal
  * content keeps its published object and is not listed.
  * @param state - The mounted state at commit. Reads `kind` and `published`; sets `solved` of a re-copied equal value
  * back to its published object.

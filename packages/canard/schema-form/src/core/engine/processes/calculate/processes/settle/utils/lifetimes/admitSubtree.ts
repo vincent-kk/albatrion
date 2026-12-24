@@ -6,7 +6,7 @@ import { readRef } from './readRef';
 
 /**
  * Admit every live field of a subtree that holds no lifetime yet, in the preorder of the installed layout, parent
- * first (MODEL 289: so a child's ref is greater than its parent's). A field that holds a lifetime keeps it.
+ * first, so a child admitted together with its parent has the greater ref. A field that holds a lifetime keeps it.
  * @param engineState - The engine state; gains the new lifetimes.
  * @param state - The core state.
  * @param top - The subtree's root occurrence.

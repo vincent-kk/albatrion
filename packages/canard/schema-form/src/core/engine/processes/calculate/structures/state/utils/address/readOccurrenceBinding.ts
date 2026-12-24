@@ -8,7 +8,7 @@ import type { FormReading } from '../../types/formReading';
 import type { RecursiveRead } from '../../../graph/types/recursiveRead';
 
 /**
- * Resolve an authored read against the occurring host and nearest existing supplier (MODEL 82, 212).
+ * Resolve an authored read against the occurring host and nearest existing supplier.
  * @param state - The working layout.
  * @param map - The reader's instance map.
  * @param binding - Its authored argument.

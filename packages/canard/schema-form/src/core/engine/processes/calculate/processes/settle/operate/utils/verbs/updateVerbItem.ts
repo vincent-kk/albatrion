@@ -18,9 +18,10 @@ import { diffLifetimes } from '../../../utils/lifetimes/diffLifetimes';
 import { readVerbItem } from './readVerbItem';
 
 /**
- * Run an `update` (MODEL 84, 86; contract `ArrayVerb`): an index outside `0..n-1` changes nothing and has no answer;
+ * Run an `update` (contract `ArrayVerb`): an index outside `0..n-1` changes nothing and has no answer;
  * otherwise the item is written whole and keeps its lifetime, lifetimes below it begin and end as the whole write
  * decides (where no field can show, the array takes the value, `updateOwnRow`), the position is touched as a whole write, and the answer is the position's output after the commit (its entry in the array's output).
+ * At a row that is off it changes nothing and answers the value the row keeps.
  * @param engineState - The engine state; gains the new lifetimes.
  * @param state - The core state.
  * @param array - The live array occurrence.

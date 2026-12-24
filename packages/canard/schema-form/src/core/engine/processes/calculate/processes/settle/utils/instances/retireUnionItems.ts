@@ -5,7 +5,7 @@ import { journalWrite } from '../journal/journalWrite';
 import { notifyItems } from '../positions/notifyItems';
 
 /**
- * End the array route's membership when its own source changes to a different route (MODEL 84, 280).
+ * End the array route's membership when its own source changes to a different route.
  * @param state - The working state and its rollback journal.
  * @param id - The owner whose former array membership is replaced.
  */

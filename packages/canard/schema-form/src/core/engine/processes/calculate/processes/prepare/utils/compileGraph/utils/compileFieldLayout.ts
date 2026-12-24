@@ -9,7 +9,7 @@ import type { CompileUnit, PendingArray } from '../../../types/compileUnit';
 import { compileChildren } from './compileChildren';
 
 /**
- * Bind the declared named route and queue independent item and reserved property templates (MODEL 86, 110).
+ * Bind the declared named route and queue independent item and reserved property templates.
  * @param unit - The compiled field's unit.
  * @param edge - The field's binding and its declared children.
  * @param id - Local coordinate already allocated to the field.

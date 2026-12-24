@@ -22,7 +22,7 @@ export interface EngineState {
   /** Published retained entries for a conditional form. Kind: derived projection. */
   readonly inactive?: InactiveState;
   readonly readings: (Reading | undefined)[];
-  /** The form context at the last boundary (MODEL 91). Kind: rule state. */
+  /** The form context at the last boundary. Kind: rule state. */
   context: unknown;
   /** Per lifetime ref, the source and extras last read and the stored value they were read from. Kind: de-duplication mark. */
   readonly sourcePairs: (readonly [stored: unknown, source: unknown, extras: Readonly<Record<string, unknown>> | undefined] | undefined)[];
@@ -30,7 +30,7 @@ export interface EngineState {
   readonly assembled: (readonly [source: unknown] | undefined)[];
   /** The refs whose assembled source a change below them made stale since it was last assembled (`markSourceAncestors`). Kind: de-duplication mark. */
   readonly staleSources: Set<number>;
-  /** The stored interaction pair of each lifetime that has one, by ref (MODEL 383). Kind: rule state. */
+  /** The stored interaction pair of each lifetime that has one, by ref. Kind: rule state. */
   readonly interactions: Map<number, InteractionPair>;
   /** The ref of the lifetime each field occurrence holds, valid while `refGen` equals the occurrence's generation. Kind: instance structure. */
   readonly refOf: OccurrenceRef[];

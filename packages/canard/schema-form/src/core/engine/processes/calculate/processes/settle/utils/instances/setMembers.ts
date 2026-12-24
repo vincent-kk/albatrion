@@ -2,7 +2,7 @@ import type { State } from '../../../../structures/state/types/state';
 import { journalWrite } from '../journal/journalWrite';
 
 /**
- * Set an array's member count (`State.members`, MODEL 86): journaled like every persistent write; a change stamps
+ * Set an array's member count (`State.members`): journaled like every persistent write; a change stamps
  * `itemsAt`.
  * @param state - The mounted state; changes `members` and `itemsAt` and appends to the journal.
  * @param array - An array occurrence with an item template.

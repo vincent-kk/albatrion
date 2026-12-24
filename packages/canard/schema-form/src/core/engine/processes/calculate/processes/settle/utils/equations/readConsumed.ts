@@ -4,7 +4,7 @@ import { readSelection } from '../../../../structures/state/utils/selections/rea
 import { readShownFact } from './selection/readShownFact';
 
 /**
- * Read the arguments a compiled expression consumes (MODEL 202, 220). Conditions, formulas and presentation rules read
+ * Read the arguments a compiled expression consumes. Conditions, formulas and presentation rules read
  * an address alike: what the form shows there.
  * @param isSelected - Whether a selection chooses the formula; the chosen expression then leads the facts.
  * @param raws - The arguments that read a target's admitted source instead of its value, if any.

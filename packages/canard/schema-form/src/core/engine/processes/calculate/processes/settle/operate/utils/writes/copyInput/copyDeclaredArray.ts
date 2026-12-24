@@ -3,7 +3,7 @@ import type { Graph } from '../../../../../../structures/graph/types/graph';
 import { copyOnEntry } from '../../../../../../structures/state/utils/values/copyOnEntry';
 
 /**
- * Copy input positions through the array layout's declared item addresses (MODEL 63, 86, 278).
+ * Copy input positions through the array layout's declared item addresses.
  * @param graph - The template containing the array address.
  * @param local - One field at the address.
  * @param value - The caller's array.

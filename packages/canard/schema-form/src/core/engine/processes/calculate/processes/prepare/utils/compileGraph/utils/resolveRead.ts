@@ -21,7 +21,7 @@ import { resolvePosition } from './resolveRead/utils/resolvePosition';
  * Resolve one argument of an expression to the local index it reads in the host's unit: the context occurrence, or the
  * field reached from the root (`fromRoot`) or from the host by climbing `climbSteps` parents and descending `steps`
  * names. A climb above a template's root reaches its array in the enclosing unit. A field of an enclosing unit is read
- * as an external of each unit between (MODEL "Templates": local index `count + e` stands for `externals[e]`); the host
+ * as an external of each unit between (local index `count + e` stands for `externals[e]`); the host
  * unit's own count is not final while its rules bind, so its external is the placeholder `-(e + 2)`. From the first
  * position step on, the address is read through a position cell (`resolvePosition`, rule P1a). The operator `@`, which the
  * steps hold under its percent spelling, is the whole context right below the form's root and no field anywhere else.

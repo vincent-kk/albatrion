@@ -8,7 +8,7 @@ import { collectNonJsonPaths } from '../../../warnings/collectNonJsonPaths';
 import { queueWholeValueWarning } from '../../../warnings/queueWholeValueWarning';
 
 /**
- * Warn about a retained whole value a JSON round trip cannot keep (product `publishMisfitReadings.ts:132-142`): in
+ * Warn about a retained whole value a JSON round trip cannot keep: in
  * development, a published terminal lifetime whose source changed in this publication and is a non-null object or array
  * gets one NON_JSON_WHOLE_VALUE warning at its address naming up to eight inner paths; the value is kept. A changed
  * source changes the reading, so every lifetime of `sourceChanges` is among the published ones.

@@ -6,7 +6,7 @@ import { readEffectiveSchema } from '../../../../reflect';
 import { copyInjectionMetadata } from './copyInjectionMetadata';
 
 /**
- * Compose the eight public callback channels from one frozen solution (MODEL 268).
+ * Compose the eight public callback channels from the form the wave started with.
  * @param site - Schema facts and paths of the firing occurrence and parent.
  * @returns The private callback context, or the original site for engines that supply only schema facts.
  */

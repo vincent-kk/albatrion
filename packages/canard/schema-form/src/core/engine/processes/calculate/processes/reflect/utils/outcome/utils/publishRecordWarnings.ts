@@ -9,8 +9,8 @@ import { reportSelectedBranches } from './publishRecordWarnings/reportSelectedBr
 import { queueNonJsonWarning } from './publishRecordWarnings/queueNonJsonWarning';
 
 /**
- * Publish the warnings of the records this outcome installed, one pass per record in installation order, as the product
- * does per candidate (`publishMisfitReadings.ts:62-145`): a record's MISFIT warnings (from its notices), then its
+ * Publish the warnings of the records this outcome installed, one pass per record in installation order: a record's
+ * MISFIT warnings (from its notices), then its
  * NON_JSON_WHOLE_VALUE warning. A notice whose lifetime installed no reading gives its warning after the pass, in notice
  * order.
  * @param binding - The root's binding.

@@ -7,7 +7,7 @@ import { readShownFact } from './selection/readShownFact';
 import { updateSubscriptions } from './readRecursiveConsumed/utils/updateSubscriptions';
 
 /**
- * Read and rebind an occurrence's dynamic arguments, moving reverse subscribers only when necessary (MODEL 82, 212).
+ * Read and rebind an occurrence's dynamic arguments, moving reverse subscribers only when necessary.
  * @param state - The working occurrence tree and operation journal.
  * @param id - The reading rule occurrence.
  * @param bindings - Arguments whose suppliers traverse a recursive binding.
