@@ -237,3 +237,32 @@ describe('a condition that reads an undeclared key', () => {
     expect(root.find('/0/w')).not.toBeNull();
   });
 });
+
+/** Forms whose two readers name `a/b` and the `b` inside `a`, in either order. */
+it.each([
+  ['a/b first', ['escaped', 'nested']],
+  ['the nested b first', ['nested', 'escaped']],
+])('tells a key with a slash from a nested key, with %s', (_title, order) => {
+  const pointers: Record<string, string> = {
+    escaped: '/a~1b',
+    nested: '/a/b',
+  };
+  const read = (declare: (pointer: string) => object): AuthoredSchema => ({
+    type: 'object',
+    properties: Object.fromEntries(
+      order.map((name) => [name, { ...number, ...declare(pointers[name]) }]),
+    ),
+  });
+  const data = { 'a/b': 1, a: { b: 2 } };
+  const derived = read((pointer) => ({ controls: { derived: pointer } }));
+  expect(replayInputs(derived, data, []).outputs).toEqual([
+    { ...data, escaped: 1, nested: 2 },
+  ]);
+  const active = read((pointer) => ({
+    default: 9,
+    controls: { active: pointer + ' === 1' },
+  }));
+  expect(replayInputs(active, data, []).outputs).toEqual([
+    { ...data, escaped: 9 },
+  ]);
+});
