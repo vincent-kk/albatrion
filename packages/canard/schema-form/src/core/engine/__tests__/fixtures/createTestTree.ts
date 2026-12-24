@@ -1,4 +1,5 @@
 import { createTestValidator } from '@/schema-form/core/__tests__/fixtures/createTestValidator';
+import { numberArrayItems } from '@/schema-form/core/__tests__/fixtures/numberArrayItems';
 import type {
   Blueprint,
   BlueprintOptions,
@@ -44,6 +45,7 @@ export const createTestTree = (
   };
   beforeRoot(analysis);
   const root = createPlainNode(analysis.root, null, runtime, visits);
+  numberArrayItems(root);
   attachEngineBinding(root);
   return {
     root,

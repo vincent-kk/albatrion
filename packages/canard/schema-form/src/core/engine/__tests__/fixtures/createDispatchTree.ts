@@ -10,6 +10,8 @@ import type {
 import { fieldNodeFactory } from '@/schema-form/core/surface';
 import type { FormErrorReporter } from '@/schema-form/errors';
 
+import { numberArrayItems } from '../../../__tests__/fixtures/numberArrayItems';
+
 import { PathKeyedSet } from '../../foundations/utils/pathIndex/PathKeyedSet';
 
 /** Test view of the record created by the public tree factory. */
@@ -54,5 +56,6 @@ export const createDispatchTree = (
   if (!isDispatchTestNode(created))
     throw new Error('Tree factory omitted its record');
   const root = created;
+  numberArrayItems(root);
   return { root, runtime: root.runtime };
 };

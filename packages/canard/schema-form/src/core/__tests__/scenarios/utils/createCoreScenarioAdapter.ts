@@ -13,6 +13,7 @@ import { settleFieldNodeMount as loadFieldNodeAtMount } from '@/schema-form/core
 import { fieldNodeFactory } from '@/schema-form/core/surface';
 
 import { createTestValidator } from '../../fixtures/createTestValidator';
+import { numberArrayItems } from '../../fixtures/numberArrayItems';
 import type {
   TestFieldNode,
   TestPublicFieldNode,
@@ -40,6 +41,7 @@ export function createCoreScenarioAdapter(
     createTestValidator(),
   );
   if (!isTestFieldNode(root)) throw new Error('Expected a runtime FieldNode');
+  numberArrayItems(root);
   const record: TestFieldNode = root;
   loadFieldNodeAtMount(record, scenario.initialValue);
   const priorNodes = new Map<
