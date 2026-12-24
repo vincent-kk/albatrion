@@ -140,6 +140,21 @@ Value retention differs per construct — this is the reason to pick one over an
 
 A value that you load or write for a field of a branch that does not apply is no field value: it stays in the form value as an undeclared key and disappears when the branch applies. To hand over a value for the other branch, switch first and write it afterwards.
 
+When the initial data can hold a value for a field that is off, declare the field in `properties` and turn it on with its own `active`. The form then keeps the loaded value out of the form value and shows it when the field turns on:
+
+```typescript
+const keepingSchema = {
+  type: 'object',
+  properties: {
+    type: { type: 'string', enum: ['A', 'B'], default: 'A' },
+    fieldB: { type: 'number', controls: { active: "../type === 'B'" } },
+  },
+} satisfies JSONSchema;
+// defaultValue { type: 'A', fieldB: 5 } → { type: 'A' }, and { type: 'B', fieldB: 5 } after a switch to B
+```
+
+This holds for loaded data only. A value written under the name while the field is off is an undeclared key here too.
+
 - Branches nest: a `oneOf` branch may contain its own `oneOf`.
 - `allOf` + `anyOf`/`oneOf` compose on the same object (common shape: `allOf` for always-on fields, branches for conditional ones).
 

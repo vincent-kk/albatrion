@@ -179,6 +179,38 @@ it('keeps a value for a branch that does not apply as an undeclared key until it
   expect(ref.current!.getValue()).toEqual({ type: 'B' });
 });
 
+const keepingSchema = {
+  type: 'object',
+  properties: {
+    type: { type: 'string', enum: ['A', 'B'], default: 'A' },
+    fieldB: { type: 'number', controls: { active: "../type === 'B'" } },
+  },
+} satisfies JSONSchema;
+// defaultValue { type: 'A', fieldB: 5 } → { type: 'A' }, and { type: 'B', fieldB: 5 } after a switch to B
+
+it('keeps a loaded value for a field with its own active until it turns on', () => {
+  const ref = createRef<FormHandle>();
+  render(
+    <Form
+      ref={ref}
+      jsonSchema={keepingSchema}
+      defaultValue={{ type: 'A', fieldB: 5 }}
+    />,
+  );
+  expect(ref.current!.getValue()).toEqual({ type: 'A' });
+  act(() => ref.current!.findNode('/type')!.setValue('B'));
+  expect(ref.current!.getValue()).toEqual({ type: 'B', fieldB: 5 });
+});
+
+it('does not hand a value written under the name of an inactive field to that field', () => {
+  const ref = createRef<FormHandle>();
+  render(<Form ref={ref} jsonSchema={keepingSchema} />);
+  act(() => ref.current!.setValue({ type: 'A', fieldB: 5 }));
+  expect(ref.current!.getValue()).toEqual({ type: 'A', fieldB: 5 });
+  act(() => ref.current!.findNode('/type')!.setValue('B'));
+  expect(ref.current!.getValue()).toEqual({ type: 'B' });
+});
+
 /** The documented fragment sits verbatim inside a schema; Prettier must not reindent it. */
 // prettier-ignore
 const pathEndSchema = {
