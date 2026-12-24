@@ -138,8 +138,6 @@ const DEFERRED = [
   'moved-row-with-list-of-two-fragments input 1 output:',
   'object-over-null-row input 1 /r/1/v:',
   'list-over-leaving-object input 2 /c/0:',
-  'moved-row-with-hidden-original input 1 output:',
-  'written-as-conflict-ends input 1 /s/v:',
 ];
 
 it('settles every served form as the model answers', () => {

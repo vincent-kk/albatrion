@@ -596,4 +596,52 @@ export const NAMED_FORMS = [
     initial: { on: 2, s: { x: 1, v: 5 } },
     steps: [{ merge: { on: 3, s: { x: 2 } } }],
   },
+  // A merge names one key of an object that a number hides. The field `x` keeps its value, whether or not the merge ends the conflict.
+  {
+    name: 'merge-ends-conflict',
+    schema: {
+      type: 'object',
+      properties: { on: number },
+      allOf: [
+        { controls: { active: '/on !== 3' }, properties: { s: number } },
+        { controls: { active: '/on !== 1' }, properties: { s: { type: 'object', properties: fields('x') } } },
+      ],
+    },
+    initial: { on: 2, s: { x: 2, y: 6 } },
+    steps: [{ merge: { on: 3, s: { y: 7 } } }, { set: ['on', 1] }, { merge: { on: 3, s: { z: 8 } } }],
+  },
+  // The list arrives as the field appears in conflict, and shows its rows when the conflict ends.
+  {
+    name: 'list-arrives-in-conflict',
+    schema: {
+      type: 'object',
+      properties: { on: number },
+      allOf: [
+        { controls: { active: '/on === 2' }, properties: { s: { type: 'object', properties: fields('x') } } },
+        { controls: { active: '/on !== 1' }, properties: { s: { type: 'array', items: number } } },
+      ],
+    },
+    initial: { on: 0 },
+    steps: [{ set: ['on', 1] }, { overwrite: { on: 2, s: [3] } }, { set: ['on', 3] }],
+  },
+  // The key `v` came with the row. The condition reads it until the field of the new place takes the name.
+  {
+    name: 'moved-row-with-key-of-field',
+    schema: {
+      type: 'object',
+      properties: {
+        rows: {
+          type: 'array',
+          prefixItems: [{ type: 'object', properties: {} }],
+          items: {
+            type: 'object',
+            properties: fields('v'),
+            allOf: [{ controls: { active: './v === 1' }, properties: fields('w') }],
+          },
+        },
+      },
+    },
+    initial: { rows: [{ v: 1, w: 7 }] },
+    steps: [{ insert: ['rows', 0, {}] }],
+  },
 ];

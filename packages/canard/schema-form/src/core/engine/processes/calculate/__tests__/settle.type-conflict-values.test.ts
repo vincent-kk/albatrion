@@ -80,3 +80,28 @@ it('warns of the unread source once while the conflict stands', () => {
   write(run, '/m', 2);
   expect(warnings()).toBe(1);
 });
+
+/** Decided for the public reading, which the model does not have. The engine does not list them yet. */
+it('lists the kept children of an object that shows another type', () => {
+  const kept = { x: 1, y: 2 };
+  const listed = [{ path: '/a/x', value: 1 }];
+  for (const [schema, on] of [
+    [formOf(object, number), 1],
+    [formOf(number, object), 1],
+  ] as const) {
+    const { root } = startSceneRun({ schema }, { on, a: kept });
+    expect(root.inactiveValues).toEqual(listed);
+    expect(root.find('/a')?.source).toEqual({ y: 2 });
+  }
+  const changing: Schema = {
+    type: 'object',
+    properties: { on: number },
+    allOf: [
+      { controls: { active: '/on === 1' }, properties: { a: object } },
+      { controls: { active: '/on === 2' }, properties: { a: number } },
+    ],
+  };
+  const run = startSceneRun({ schema: changing }, { on: 1, a: kept });
+  write(run, '/on', 2);
+  expect(run.root.inactiveValues).toEqual(listed);
+});
