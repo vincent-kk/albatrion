@@ -1,4 +1,4 @@
-import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
+import { joinPointer } from '@/schema-form/helpers/jsonPointer';
 
 import type { EdgeInput } from '../../../../../structures/contract/types/graphInput';
 import { ARRAY, OBJECT } from '../../../../../structures/graph/constants/occurrenceKinds';
@@ -22,9 +22,7 @@ export function compileSelectionField(
   if (refusal) return refusal;
   const segments =
     parent < 0 ? [] : [...unit.drafts[parent].segments, String(edges[0].name)];
-  const pointer = segments.length
-    ? $.Separator + segments.join($.Separator)
-    : $.Root;
+  const pointer = joinPointer(segments);
   const twins = [...coordinates].map(([type, edges]) =>
     addTwin(unit, type, edges[0], parent, segments, pointer, required),
   );

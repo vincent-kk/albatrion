@@ -1,4 +1,4 @@
-import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
+import { joinPointer } from '@/schema-form/helpers/jsonPointer';
 import {
   NODE_STRATEGY_BRANCH,
   NODE_STRATEGY_TERMINAL,
@@ -112,9 +112,7 @@ export function compileField(
   const segments = parentDraft
     ? [...parentDraft.segments, String(edge.name)]
     : [];
-  const pointer = segments.length
-    ? $.Separator + segments.join($.Separator)
-    : $.Root;
+  const pointer = joinPointer(segments);
   const id = addOccurrence(
     graph,
     kind,

@@ -10,6 +10,7 @@ import type { BlueprintSchema } from '../../../../../../structures/blueprint';
 import type { CallbackSite } from '../../../../structures/contract/types/calculator';
 import type { ContributionInput } from '../../../../structures/contract/types/graphInput';
 import type { BuildScope } from '../../types/buildScope';
+import { getControlPath } from './readControlFacets/getControlPath';
 import { readControl } from './readControlFacets/readControl';
 import { readInjectionContext } from './readControlFacets/readInjectionContext';
 import { readOutputOptions } from './readControlFacets/readOutputOptions';
@@ -57,7 +58,7 @@ export function readControlFacets(
   return {
     ...(schema.readOnly === true && { readOnly: true }),
     ...(Object.values(flags).some((flag) => flag !== undefined) && { flags }),
-    ...(CONTROL_KEY.default in controls ? { default: { value: controls.default, schemaPath: `${schemaPath}/controls/default` } }
+    ...(CONTROL_KEY.default in controls ? { default: { value: controls.default, schemaPath: getControlPath(schemaPath, CONTROL_KEY.default) } }
       : SCHEMA_KEYWORD_DEFAULT in schema ? { default: { value: schema.default } } : {}),
     ...(typeof derived === 'object' ? { derived: { expression: derived } }
       : hasOwnProperty(controls, CONTROL_KEY.derived) ? { derived: undefined } : {}),
@@ -69,7 +70,7 @@ export function readControlFacets(
     ...(CONTROL_KEY.resetInteraction in controls && { resetInteraction: readControl(scope, controls, authored, schemaPath, CONTROL_KEY.resetInteraction) }),
     ...(typeof inject === 'function' && {
       inject: {
-        schemaPath: `${schemaPath}/controls/inject`,
+        schemaPath: getControlPath(schemaPath, 'inject'),
         handle: (value: unknown, site: CallbackSite) =>
           inject(value, readInjectionContext(site)),
       },

@@ -1,6 +1,6 @@
 import type { Optional } from '@aileron/declare';
 
-import { toStandardSchemaPointer } from './toStandardSchemaPointer';
+import { toStandardSchemaPointer } from '@/schema-form/helpers/jsonPointer';
 
 import type { Blueprint, BlueprintGate } from '../../../../structures/blueprint';
 import type { GuardFunction } from '../../types/validator';

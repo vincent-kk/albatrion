@@ -1,6 +1,7 @@
 import type { ExpressionInput } from '../../../../../structures/contract/types/graphInput';
 import type { BuildScope } from '../../../types/buildScope';
 import { buildExpression } from '../buildExpression';
+import { getControlPath } from './getControlPath';
 
 /**
  * Read one control of a contribution: a literal boolean, else the compiled expression at its address. The blueprint
@@ -22,6 +23,6 @@ export function readControl(
   const value = controls[key];
   if (typeof value === 'boolean') return value;
   if (typeof authored[key] !== 'string') return undefined;
-  const expression = scope.expressionsByPath.get(`${schemaPath}/controls/${key}`);
+  const expression = scope.expressionsByPath.get(getControlPath(schemaPath, key));
   return expression && buildExpression(scope, expression);
 }

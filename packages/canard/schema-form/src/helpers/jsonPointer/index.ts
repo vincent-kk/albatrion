@@ -10,6 +10,7 @@ export { parsePointerSegments } from './utils/parsePointerSegments';
 export { isAbsolutePointer } from './utils/isAbsolutePointer';
 export { parsePointerSegment } from './utils/parsePointerSegment';
 export { parseStandardPointer } from './utils/parseStandardPointer';
+export { toStandardSchemaPointer } from './utils/toStandardSchemaPointer';
 export { formatSegment } from './utils/formatSegment';
 export { isReservedPercentName } from './utils/isReservedPercentName';
 export { appendSegment } from './utils/appendSegment';

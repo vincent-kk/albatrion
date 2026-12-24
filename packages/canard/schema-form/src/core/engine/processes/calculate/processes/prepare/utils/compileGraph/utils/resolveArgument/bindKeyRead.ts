@@ -1,4 +1,4 @@
-import { JSONPointer as $, escapeSegment } from '@/schema-form/helpers/jsonPointer';
+import { JSONPointer as $, joinPointer } from '@/schema-form/helpers/jsonPointer';
 import {
   READ_INPUT_CLIMB_STEPS_KEY,
   READ_INPUT_FROM_ROOT_KEY,
@@ -55,9 +55,7 @@ function findKey(
 ): number {
   const below: KeysBelow = (graph.keysBelow ??= new Map());
   const keys = below.get(holder) ?? [];
-  const pointer = steps
-    .map((step) => escapeSegment(String(step)))
-    .join($.Separator);
+  const pointer = joinPointer(steps.map(String));
   const known = keys.find((key) => graph.pointer[key] === pointer);
   if (known !== undefined) return known;
   const at = addOccurrence(graph, KEY, pointer, $.Root, -1, 0);

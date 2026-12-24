@@ -1,13 +1,12 @@
 import {
-  JSONPointer as $,
-  stripFragment,
-} from '@/schema-form/helpers/jsonPointer';
-import {
   ESCAPED_CONTEXT_SEGMENT,
   ESCAPED_CURRENT_SEGMENT,
   ESCAPED_WILDCARD_SEGMENT,
   PERCENT_ESCAPE_PREFIX,
 } from '@/schema-form/constants/pointerEscape';
+
+import { JSONPointer as $ } from '../constants/JSONPointer';
+import { stripFragment } from './stripFragment';
 
 /**
  * Convert canonical form schema addresses to the validator's RFC 6901 contract.

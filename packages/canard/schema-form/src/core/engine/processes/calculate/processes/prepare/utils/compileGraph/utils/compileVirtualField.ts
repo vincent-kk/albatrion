@@ -1,4 +1,4 @@
-import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
+import { joinPointer } from '@/schema-form/helpers/jsonPointer';
 import {
   NODE_STRATEGY_BRANCH,
 } from '@/schema-form/constants/fieldNodeStrategies';
@@ -36,7 +36,7 @@ export function compileVirtualField(
   const { graph, drafts } = unit;
   const key = String(edge.name);
   const segments = Object.freeze([...drafts[parent].segments, key]);
-  const pointer = $.Separator + segments.join($.Separator);
+  const pointer = joinPointer(segments);
   const id = addOccurrence(
     graph,
     VIRTUAL,

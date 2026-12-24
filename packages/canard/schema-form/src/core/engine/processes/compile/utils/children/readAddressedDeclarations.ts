@@ -1,6 +1,8 @@
 import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
 import { isPlainObject } from '@winglet/common-utils/filter';
 
+import { appendSegment } from '@/schema-form/helpers/jsonPointer';
+
 import {
   DECLARATION_CONTEXT_CONJUNCTION,
   DECLARATION_ROLE_OVERLAY,
@@ -49,7 +51,7 @@ export function readAddressedDeclarations(
     if (typeof name !== 'string' || !Array.isArray(fields)) continue;
     fields.forEach((group: unknown, index) => {
       if (isPlainObject(group) && Array.isArray(group.targets) && group.targets.includes(name) && isPlainObject(group.controls))
-        bind(owner, `${owner.schemaPath}/controls/fields/${index}`, group.controls, owner.childActiveGates?.[index]);
+        bind(owner, appendSegment(appendSegment(appendSegment(owner.schemaPath, 'controls'), 'fields'), index), group.controls, owner.childActiveGates?.[index]);
     });
   }
   return additions ?? EMPTY_ARRAY;

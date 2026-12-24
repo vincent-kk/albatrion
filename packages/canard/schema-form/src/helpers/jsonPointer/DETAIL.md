@@ -26,6 +26,8 @@ DOM 부품의 임의 키는 경로 연산자가 아니므로 `escapeSegment`가 
 
 `parseStandardPointer`는 RFC 6901 이름만 반환하여 `/*`의 별표를 리터럴로 읽습니다. fragment는 percent decoding 후 tilde decoding하며 일반 문자열 포인터의 `%`는 유지합니다. 루트가 아닌 입력은 `/` 또는 fragment 접두사 `#` 뒤에 `/`를 붙인 문자열로 시작해야 하며 잘못된 접두사는 기존 참조 오류의 `INVALID_POINTER_TYPE` 원인을 유지합니다. 검증 이슈와 `$ref` 소비처는 이 표준 해석을 사용합니다.
 
+`toStandardSchemaPointer`는 폼의 스키마 주소를 검증기가 읽는 RFC 6901 포인터로 바꿉니다. 예약 이름의 퍼센트 표기만 원래 이름으로 되돌리고 fragment를 떼며, 보통 퍼센트 이름과 tilde 표기는 그대로 둡니다. 두 표기의 대응은 `formatSegment`의 반대이므로 이 경계가 함께 소유합니다.
+
 `resolveWriteSegments`는 엔진과 같은 확장 경로 해석으로 주입 쓰기의 이름 목록을 만듭니다. 정규화된 경로에 남은 연산자는 저장 주소로 사용할 수 없으므로 거절합니다. 쓰기가 적용될 때 컨테이너 종류가 정해지므로 숫자 자리의 철자도 이름으로 운반합니다.
 
 `formatSegment`는 이름의 tilde와 slash를 winglet pointer-escape로 이스케이프하며 정확한 예약 이름 넷만 퍼센트 표기로 만듭니다. 정확히 `%2A`, `%2E`, `%2E%2E`, `%40`인 이름은 형식화한 경로가 다시 예약 이름으로 읽히므로 왕복하지 않으며, `isReservedPercentName`이 그 넷을 판정합니다. 청사진은 이 이름의 속성을 만들 때 거부합니다.

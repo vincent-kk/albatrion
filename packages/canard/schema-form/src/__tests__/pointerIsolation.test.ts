@@ -241,12 +241,30 @@ function findViolations(
   return violations;
 }
 
+/**
+ * Files that read an expression character by character, or judge the tokens of that reading. They compare a character
+ * with an operator and interpret no path, so only that rule is lifted for them.
+ */
+const EXPRESSION_READERS = [
+  'core/engine/processes/compile/utils/expressions/replaceExpressionPaths.ts',
+  'core/engine/processes/compile/compileBlueprintExpressions/utils/hasCompleteExpressionReads.ts',
+];
+
 it('keeps pointer parsing and construction inside helpers/jsonPointer', () => {
   const violations = walkFiles(sourceRoot)
     .filter(
       (file) => !relative(sourceRoot, file).startsWith('helpers/jsonPointer/'),
     )
-    .flatMap((file) => findViolations(file));
+    .flatMap((file) => {
+      const found = findViolations(file);
+      if (!EXPRESSION_READERS.includes(relative(sourceRoot, file))) return found;
+      const others = found.filter(
+        (finding) => !finding.endsWith(': raw operator comparison'),
+      );
+      // A reader without such a comparison leaves the list.
+      expect(others.length, file).toBeLessThan(found.length);
+      return others;
+    });
   expect(violations).toEqual([]);
 });
 
