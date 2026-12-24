@@ -1,5 +1,3 @@
-import { readRetiredObservation } from '@/schema-form/core/__tests__/fixtures/readRetiredObservation';
-
 import { expect, it } from 'vitest';
 
 import { createDispatchTree } from '../../../__tests__/fixtures/createDispatchTree';
@@ -73,9 +71,6 @@ it.each([
     const prefix = candidateHost ? [{}] : [];
     dispatchMount(root, { open: true, list: [...prefix, kept, 'tail'] });
     const list = getDispatchNode(root, 'list');
-    expect(readRetiredObservation(list.blueprintNode, 'hasCandidateDescendants') === true).toBe(
-      candidateHost,
-    );
     dispatchSetValue(getDispatchNode(root, 'open'), false);
     const index = candidateHost ? 1 : 0;
     dispatchInsert(list, index, replacement);

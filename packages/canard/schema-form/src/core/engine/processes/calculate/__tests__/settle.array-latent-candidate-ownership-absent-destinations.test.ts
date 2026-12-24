@@ -1,5 +1,3 @@
-import { readRetiredObservation } from '@/schema-form/core/__tests__/fixtures/readRetiredObservation';
-
 import { expect, it } from 'vitest';
 
 import { createDispatchTree } from '../../../__tests__/fixtures/createDispatchTree';
@@ -125,7 +123,6 @@ it.each<MoveCase>([
     const list = getDispatchNode(root, 'list');
     dispatchSetValue(getDispatchNode(root, 'show'), false);
     expect(list.children).toEqual([]);
-    expect(readRetiredObservation(root.blueprintNode, 'hasCandidateDescendants')).toBeUndefined();
     const frozen = readFieldNodeInactiveValues(root);
     expect(frozen).toEqual(
       ['first', 'second', 'third'].map((value, index) => ({
