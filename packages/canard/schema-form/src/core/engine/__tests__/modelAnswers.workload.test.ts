@@ -93,11 +93,11 @@ function judge(answer: ModelAnswer): string {
 /** Forms the engine refuses, by the name of the refusal. */
 const REFUSED = {
   array: 1,
-  'controls.inject': 262,
+  'controls.inject': 261,
   overlay: 10,
-  'position-gated-chain': 1,
+  'position-container': 7,
+  'position-gated-chain': 14,
   ref: 53,
-  tuple: 41,
 };
 
 /**
@@ -106,11 +106,10 @@ const REFUSED = {
  * field have no type in common: the model leaves the field without a value, and the engine reports an error as well.
  */
 const QUESTIONED = [
-  // Not a question but a deferred defect, listed in KNOWN-DEFECTS.md.
-  'list-written-while-type-leaves input 2 /c/0:',
   '246 input 5 /rows/1:',
   '265 input 2 /rows/1:',
   '273 input 3: Active',
+  '969 input 3 /rows/1:',
   'kinds 47 input 0',
   'kinds 81 input 2',
   'kinds 85 input 3',

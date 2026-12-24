@@ -3,13 +3,14 @@ import type { CompileUnit, PendingArray } from '../../../types/compileUnit';
 import { REFUSAL_SEVERAL_BINDINGS } from '../../../constants/compileRefusal';
 import { compileItemTemplate } from './compileItemTemplate';
 import { compilePropertyRegion } from './compilePropertyRegion';
+import { compileUndeclaredTail } from './compileUndeclaredTail';
 import { readItemCandidates } from './compileTemplates/readItemCandidates';
 
 /**
  * Compile the item template and the tuple prefix templates of one array field (MODEL 86, "Templates"): each is a unit of
  * its own, one nesting level below the array's graph, set on the array's `template` and `prefix` columns so that
  * `finalize` completes it with its enclosing graph. Refuses, by name, an array outside the compiled scope: several
- * candidates for one position, named children, a tuple with no tail template (raw extras), a bare array, and a formula
+ * candidates for one position, named children, and a formula
  * at a template's root (the computing part does not build one).
  * @param entry - The array field and the unit it was compiled in.
  * @param units - Every unit, outermost first; gains the new templates.
@@ -27,10 +28,9 @@ export function compileTemplates(
   const layout = readItemCandidates(declaration ?? [edge]);
   if (layout.properties.length && (unit.graph.accept[id] & K_OBJECT) === 0)
     return 'arrayProperties';
-  if (!layout.items) return layout.prefix.length ? 'tuple' : 'bareArray';
   if (
     !unit.directGates &&
-    (layout.items.length !== 1 ||
+    ((layout.items && layout.items.length !== 1) ||
       layout.prefix.some((candidates) => candidates.length !== 1))
   )
     return REFUSAL_SEVERAL_BINDINGS;
@@ -46,17 +46,19 @@ export function compileTemplates(
     );
     if (feature !== undefined) return feature;
   }
-  const items: CompileUnit[] = [];
-  const feature = compileItemTemplate(
-    unit,
-    id,
-    layout.items,
-    units,
-    pending,
-    items,
-  );
-  if (feature !== undefined) return feature;
-  unit.graph.template[id] = items[0].graph;
+  if (layout.items) {
+    const items: CompileUnit[] = [];
+    const feature = compileItemTemplate(
+      unit,
+      id,
+      layout.items,
+      units,
+      pending,
+      items,
+    );
+    if (feature !== undefined) return feature;
+    unit.graph.template[id] = items[0].graph;
+  } else unit.graph.template[id] = compileUndeclaredTail(unit, id, units);
   if (prefix.length)
     unit.graph.prefix[id] = prefix.map((template) => template.graph);
   return undefined;

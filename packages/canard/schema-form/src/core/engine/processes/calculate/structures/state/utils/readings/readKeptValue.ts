@@ -14,6 +14,7 @@ import { findSourceLayout } from '../selections/findSourceLayout';
  */
 export function readKeptValue(state: FormReading, id: number): unknown {
   const source = state.stored[state.slot[id]];
+  if (state.ownRows[state.slot[id]]) return source;
   id = findSourceLayout(state, id);
   if (state.kind[id] === ARRAY) {
     if (!isArray(source)) return source;

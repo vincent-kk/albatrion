@@ -18,6 +18,7 @@ import { readSegments } from '../../utils/lifetimes/readSegments';
 import { readSourcePair } from './readSourcePair';
 import { readFieldOutput } from '../../utils/lifetimes/readFieldOutput';
 import { readAssembledSource } from './sources/readAssembledSource';
+import { readUndeclaredRows } from './sources/readUndeclaredRows';
 import { toOccurrenceRef } from '../../utils/lifetimes/toOccurrenceRef';
 
 /**
@@ -41,8 +42,8 @@ export function buildReading(engineState: EngineState, state: State, id: number,
   const selected = state.template[id].selections?.has(state.local[id]) ? readSelection(state, id) : undefined;
   const value = state.published[id];
   // An installed item list shows its members' sources. A rejected record takes the ordinary own-source path.
-  const [source, extras] = state.kind[id] === ARRAY && Array.isArray(state.stored[state.slot[id]]) && state.template[id].template[state.local[id]] !== null
-    ? [readAssembledSource(engineState, state, id), undefined] : readSourcePair(engineState, state, id, ref);
+  const [source, extras] = state.kind[id] === ARRAY && Array.isArray(state.stored[state.slot[id]])
+    ? [readAssembledSource(engineState, state, id), readUndeclaredRows(state, id, engineState.readings[ref]?.extras)] : readSourcePair(engineState, state, id, ref);
   const previous = engineState.readings[ref];
   const groups = selected?.activeGatedBranches;
   const kinds = selected?.kinds ?? facts.kinds;

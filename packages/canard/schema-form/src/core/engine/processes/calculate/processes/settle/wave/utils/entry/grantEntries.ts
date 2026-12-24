@@ -6,6 +6,7 @@ import { divideLoaded } from './divideLoaded';
 import type { FormCopy } from './firstReading/copyForm';
 import { grantField } from './grantField';
 import { holdEntry } from './holdEntry';
+import { holdOwnRows } from './holdOwnRows';
 import { startInsertedItem } from './startInsertedItem';
 
 /**
@@ -31,6 +32,7 @@ export function grantEntries(
     applyStructure(state);
     collectEntering(state, levels);
   }
+  holdOwnRows(state);
   divideLoaded(state, () => true);
   startInsertedItem(state);
   for (const id of levels.flat()) holdEntry(state, id);

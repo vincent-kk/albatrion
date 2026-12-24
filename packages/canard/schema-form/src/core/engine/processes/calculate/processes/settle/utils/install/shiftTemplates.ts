@@ -1,10 +1,13 @@
 import type { State } from '../../../../structures/state/types/state';
+import { isReservedName } from '../../../../structures/state/utils/readings/isReservedName';
+import { readShownSource } from '../../../../structures/state/utils/readings/readShownSource';
 import { createItem } from '../instances/createItem';
 import { readItemTemplate } from '../instances/readItemTemplate';
 import { retireItem } from '../instances/retireItem';
 import { notifyItems } from '../positions/notifyItems';
 import { carryFields } from './shiftTemplates/carryFields';
 import { carryMemberOriginals } from './shiftTemplates/carryMemberOriginals';
+import { holdRow } from './holdRow';
 import { placePortion } from './placePortion';
 import { readPortion } from './shiftTemplates/readPortion';
 import { takePortion } from './shiftTemplates/takePortion';
@@ -29,14 +32,19 @@ export function shiftTemplates(state: State, array: number, from: number) {
     const portion = takePortion(state, old);
     const moved = readPortion(portion);
     const id = createItem(state, array, moved, undefined, listIndex);
-    placePortion(state, id, portion);
-    carryFields(state, old, id);
+    if (!isReservedName(state, id))
+      holdRow(state, id, readShownSource(state, old));
+    else if (!state.ownRows[state.slot[old]]) {
+      placePortion(state, id, portion);
+      carryFields(state, old, id);
+    }
     const arrival = state.work.arrivals.get(old);
-    if (arrival) state.work.arrivals.set(id, arrival);
+    // What the array held is new data for the field that takes it.
+    const isNew = arrival?.isNew || state.ownRows[state.slot[old]] === true;
+    if (arrival) state.work.arrivals.set(id, { ...arrival, isNew });
     state.work.arrivals.delete(old);
     retireItem(state, old);
-    if (state.graph.contractGates) carryMemberOriginals(state, old, id);
-    else state.original[id] = state.original[old];
+    carryMemberOriginals(state, old, id);
     list[listIndex] = id;
     notifyItems(state, array, listIndex, listIndex + 1);
     state.pos[id] = listIndex;

@@ -1,9 +1,8 @@
 import { isEmptyObject, isPlainObject } from '@winglet/common-utils/filter';
 import { hasOwnProperty } from '@winglet/common-utils/lib';
-import { removeUndefined, setDataProperty } from '@winglet/common-utils/object';
+import { setDataProperty } from '@winglet/common-utils/object';
 
 import { ARRAY } from '../../../graph/constants/occurrenceKinds';
-import { COPY_REMOVE_UNDEFINED_OPTIONS } from '../../constants/copyRemoveUndefinedOptions';
 import type { FormReading } from '../../types/formReading';
 import { hasNullContainerSource } from './hasNullContainerSource';
 import { lacksOwnReading } from './lacksOwnReading';
@@ -12,9 +11,7 @@ import { readCachedExtras } from './readCachedExtras';
 import { readExtras } from './readExtras';
 
 /**
- * Build a container's output from the value each live child places in it (`placeChild`). An array with no item template publishes a
- * copy of each stored element, the same copy while the stored element is the same object (a published value replaces
- * only what changed); an array keeps undefined at the position of an item that places nothing; an object has no key
+ * Build a container's output from the value each live child places in it (`placeChild`). An array keeps undefined at the position of an item that places nothing; an object has no key
  * for such a child and then adds the keys it owns itself. An object whose stored source is an accepted
  * non-plain object (a Date) admits no children and reads as that object itself. An array item whose own source
  * is absent or unreadable is vacant: it reads as undefined unless a child supplies a value.
@@ -34,21 +31,6 @@ export function buildOutput(
   if (hasNullContainerSource(state, id)) return null;
   const isVacant = lacksOwnReading(state, id);
   if (isVacant && state.kind[id] === ARRAY) return undefined;
-  if (
-    state.kind[id] === ARRAY &&
-    state.template[id].template[state.local[id]] === null
-  ) {
-    // A bare array publishes a copy of its source's positions; an element already published keeps its copy.
-    const storedValue = state.stored[state.slot[id]];
-    if (!Array.isArray(storedValue)) return [];
-    const out = new Array(storedValue.length);
-    for (let index = 0; index < storedValue.length; index++)
-      out[index] =
-        typeof storedValue[index] === 'object' && storedValue[index] !== null
-          ? readBareCopy(state.bareCopies, storedValue[index])
-          : storedValue[index];
-    return out;
-  }
   const placeChild = state.placeChild;
   if (state.kind[id] === ARRAY) {
     const list = state.items[id]!;
@@ -120,18 +102,4 @@ function reserveOutputKey(
     writable: true,
     configurable: true,
   });
-}
-
-/** The published copy of one stored element, made on first use. */
-function readBareCopy(
-  copies: WeakMap<object, unknown>,
-  element: object,
-): unknown {
-  let copy = copies.get(element);
-  if (copy === undefined)
-    copies.set(
-      element,
-      (copy = removeUndefined(element, COPY_REMOVE_UNDEFINED_OPTIONS)),
-    );
-  return copy;
 }

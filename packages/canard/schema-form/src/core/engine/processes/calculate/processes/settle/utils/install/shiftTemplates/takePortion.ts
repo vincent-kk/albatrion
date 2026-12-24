@@ -20,6 +20,7 @@ export function takePortion(state: State, item: number): Portion {
   const slot = state.slot[item];
   const id = findSourceLayout(state, item);
   const source = state.stored[slot];
+  if (state.ownRows[slot]) return { kind: 'whole', value: source };
   const waiting = state.unplaced[slot];
   if (
     state.kind[id] === ARRAY &&

@@ -1,8 +1,8 @@
 import type { State } from '../../../../../structures/state/types/state';
-import { isReservedName } from '../../../../../structures/state/utils/readings/isReservedName';
 import { readSelection } from '../../../../../structures/state/utils/selections/readSelection';
 import { divideRecord } from '../../../utils/install/divideRecord';
 import { placePortion } from '../../../utils/install/placePortion';
+import { isDeclaredPlace } from './isDeclaredPlace';
 
 /**
  * Divide the values an input loaded, once their layout is decided. A value whose field has another type now is all its
@@ -18,7 +18,7 @@ export function divideLoaded(
   const { loaded } = state.work;
   const waiting = loaded.filter((id) => !isDecided(id));
   for (const id of loaded) {
-    if (!isDecided(id)) continue;
+    if (!isDecided(id) || liesInOwnRow(state, id)) continue;
     const field = readSelection(state, id)?.field ?? state.local[id];
     if (field >= 0 && field !== state.local[id])
       placePortion(state, id, {
@@ -30,9 +30,9 @@ export function divideLoaded(
   loaded.length = 0;
   loaded.push(...waiting);
 }
-/** Tell whether every hidden step down to an object is offered by a declaration that applies. */
-function isDeclaredPlace(state: State, id: number): boolean {
+/** Tell whether an array holds the row a value lies in, so nothing in it is a field's. */
+function liesInOwnRow(state: State, id: number): boolean {
   for (let at = id; at >= 0 && !state.live[at]; at = state.parent[at])
-    if (!isReservedName(state, at)) return false;
-  return true;
+    if (state.ownRows[state.slot[at]]) return true;
+  return false;
 }

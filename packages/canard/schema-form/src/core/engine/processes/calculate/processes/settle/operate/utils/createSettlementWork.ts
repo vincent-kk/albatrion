@@ -23,6 +23,7 @@ export function createSettlementWork(rank: number[]): SettlementWork {
     carried: new Set(),
     parked: new Map(),
     loaded: [],
+    rows: [],
     arrivals: new Map(),
     retired: new Map(),
     insertedItem: undefined,

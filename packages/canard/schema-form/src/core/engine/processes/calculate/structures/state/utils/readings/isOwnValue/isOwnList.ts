@@ -1,9 +1,8 @@
 import type { FormReading } from '../../../types/formReading';
 import { resolveLiveItem } from '../../selections/resolveLiveItem';
-import { isDeepSame } from '../../values/isDeepSame';
 
 /**
- * Compare an array position by position; one without an item template holds its source as it is.
+ * Compare an array position by position.
  * @param state - The state.
  * @param id - A live array.
  * @param value - The value to compare.
@@ -18,8 +17,6 @@ export function isOwnList(
 ): boolean {
   const stored = state.stored[state.slot[id]];
   const source = Array.isArray(stored) ? stored : undefined;
-  if (state.template[id].template[state.local[id]] === null)
-    return isDeepSame(value, source);
   const count = state.members[id];
   if (!Array.isArray(value)) return value === undefined && !source && !count;
   if ((!source && !count) || value.length !== count) return false;

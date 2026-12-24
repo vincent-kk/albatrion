@@ -1,9 +1,8 @@
 import { isPlainObject } from '@winglet/common-utils/filter';
 import { getOwnProperty } from '@winglet/common-utils/object';
 
-import { CELL } from '../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../structures/state/types/state';
-import { enqueueReaders } from '../queue/enqueueReaders';
+import { enqueueAddressReaders } from '../queue/enqueueAddressReaders';
 import { touchKeyReaders } from './touchKeyReaders';
 
 /**
@@ -33,10 +32,7 @@ export function touchUnownedReaders(
     ];
     if (former === value) continue;
     for (const child of declared.get(name) ?? []) {
-      enqueueReaders(state, map[child]);
-      // A position keeps reading as absent, so what reads it is not queued through it.
-      for (const reader of state.extReaders[map[child]] ?? [])
-        if (state.kind[reader] === CELL) enqueueReaders(state, reader);
+      enqueueAddressReaders(state, map[child]);
       touchUnownedReaders(state, map[child], former, value);
     }
   }

@@ -74,8 +74,8 @@ export interface SharedState {
   readonly freeRanges: Map<Graph, number[]>;
   /** Instances retired by the current operation, freed at its commit. Kind: operation scratch. */
   readonly retiredNow: [Graph, number][];
-  /** The published copy of each stored container element of an array with no item template, by the stored element (never mutated in place), so an unchanged element keeps its published object across builds. Kind: de-duplication mark. */
-  readonly bareCopies: WeakMap<object, unknown>;
+  /** The published copy of each stored array or object that an array holds at a position without a field, by the stored value (never mutated in place), so an unchanged value keeps its published object. */
+  readonly publishedCopies: WeakMap<object, unknown>;
   /**
    * The stored object records that hold only what the object itself owns; any other record still holds the portions of
    * its declared names. Holds only records the engine made: a mark on the caller's data would outlast a rollback and hold

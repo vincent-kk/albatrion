@@ -1,5 +1,6 @@
 import type { State } from '../../../../structures/state/types/state';
 import { enqueue } from '../queue/enqueue';
+import { enqueueReaders } from '../queue/enqueueReaders';
 import { toggleReader } from './rebindCell/utils/toggleReader';
 import { toggleWatch } from './rebindCell/utils/toggleWatch';
 import { journalWrite } from '../journal/journalWrite';
@@ -43,6 +44,8 @@ export function rebindCell(state: State, cell: number, innerIndex: number): void
   if (address.trims && readHolder(next) >= 0) toggleReader(state, readHolder(next), cell, true);
   if (counts) (counts.rebinds++, (counts.rebindJournal += state.journalKind.length - mark));
   enqueue(state, cell);
+  // A value an array holds without a field leaves the cell as it is, so its readers are queued here.
+  if (next[positionCount - 1] !== old[positionCount - 1]) enqueueReaders(state, cell);
 }
 
 /** The occurrence at the names `pi` inside the item instance `item`, -1 when one is not declared there. */

@@ -6,6 +6,7 @@ import { notifyItems } from '../../positions/notifyItems';
 import { readWatchedItems } from '../../positions/readWatchedItems';
 import { activate } from '../activate';
 import { instantiateItem } from '../instantiateItem';
+import { listOpenRow } from '../listOpenRow';
 import { retireItem } from '../retireItem';
 import { setMembers } from '../setMembers';
 import type { OriginalPolicy } from '../types/originalPolicy';
@@ -30,8 +31,7 @@ export function installInitialItems(
     originals: OriginalPolicy,
   ) => void,
 ): void {
-  // A non-array source is rejected and admits no items; a bare array has none.
-  if (state.template[id].template[state.local[id]] === null) return;
+  // A non-array source is rejected and admits no items.
   const next = Array.isArray(value) ? value : EMPTY_LIST;
   // An item at a position the data keeps stays with its identity and takes that position's original.
   const list = state.items[id]!;
@@ -42,6 +42,7 @@ export function installInitialItems(
   while (list.length > next.length) retireItem(state, list.pop()!);
   for (let listIndex = 0; listIndex < list.length; listIndex++) {
     install(state, list[listIndex], next[listIndex], originals);
+    listOpenRow(state, list[listIndex]);
     const member = list[listIndex];
     state.previousOriginals?.items.set(member, state.original[member]);
     journalWrite(state, state.original, member, state.original[member]);
@@ -60,6 +61,7 @@ export function installInitialItems(
       next[index],
       original === undefined ? 'drop' : 'take',
     );
+    listOpenRow(state, map[0]);
     state.original[map[0]] = copyLoadData(original);
     activate(state, state.template[map[0]], map);
     state.pos[map[0]] = list.push(map[0]) - 1;

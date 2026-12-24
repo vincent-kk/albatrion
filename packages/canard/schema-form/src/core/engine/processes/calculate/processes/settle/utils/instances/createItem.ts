@@ -3,6 +3,7 @@ import { copyLoadData } from '../../../../structures/state/utils/values/copyLoad
 import { activate } from './activate';
 import { installInitial } from './installInitial';
 import { instantiateItem } from './instantiateItem';
+import { listOpenRow } from './listOpenRow';
 
 /**
  * Create a fresh item instance of an array, holding its supplied source and original data; it is not yet live.
@@ -29,6 +30,7 @@ export function createItem(
     value,
     original === undefined ? 'drop' : 'take',
   );
+  listOpenRow(state, map[0]);
   state.original[map[0]] = copyLoadData(original);
   activate(state, state.template[map[0]], map);
   return map[0];

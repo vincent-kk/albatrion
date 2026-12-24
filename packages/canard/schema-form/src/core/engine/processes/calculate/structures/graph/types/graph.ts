@@ -34,6 +34,8 @@ export interface Graph extends GraphAdmission<Graph> {
   flagNames?: Map<number, 'visible' | 'readOnly' | 'disabled'>;
   /** Queued formulas and presentation rules whose attachment a selection decides. */
   selectedRules?: Set<number>;
+  /** Set on the template of array positions no declaration covers; such a position holds a value and is no field. */
+  isUndeclared?: true;
   /** Number of occurrences of the template, its own only (externals come after). */
   count: number;
   /** Schema pointer of each occurrence. */

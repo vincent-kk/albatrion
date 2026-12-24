@@ -10,6 +10,7 @@ import { appliesFromAbove } from './isReservedName/appliesFromAbove';
  * @returns Whether the name belongs to the field.
  */
 export function isReservedName(state: FormReading, child: number): boolean {
+  if (state.template[child].isUndeclared) return false;
   const plan = state.selectionAt[child];
   if (!plan || plan.initial.selections.length > 0) return true;
   return plan.contributions.some((contribution) =>

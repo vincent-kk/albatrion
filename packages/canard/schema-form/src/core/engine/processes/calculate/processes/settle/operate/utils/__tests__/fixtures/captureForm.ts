@@ -47,7 +47,7 @@ const SCRATCH: readonly (keyof State)[] = [
   'verbRefusal',
   'sourceTouched',
   'sourceBefore',
-  'bareCopies',
+  'publishedCopies',
   'injections',
 ];
 /** Counters that never go back, with the least an undone operation leaves. */

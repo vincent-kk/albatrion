@@ -1,13 +1,11 @@
 import type { FormReading } from '../../types/formReading';
 
 /**
- * Count the positions of an array: its item count (`State.members`), or for a bare array (no item template) its source's length.
- * @param state - The state; reads `members` or the stored source.
+ * Count the positions of an array (`State.members`), with and without a field.
+ * @param state - The state.
  * @param array - An array occurrence id.
+ * @returns The length.
  */
 export function readExtent(state: FormReading, array: number): number {
-  if (state.template[array].template[state.local[array]] !== null)
-    return state.members[array];
-  const storedValue = state.stored[state.slot[array]];
-  return Array.isArray(storedValue) ? storedValue.length : 0;
+  return state.members[array];
 }

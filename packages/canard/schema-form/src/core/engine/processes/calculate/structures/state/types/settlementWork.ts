@@ -40,6 +40,8 @@ export interface SettlementWork {
   readonly parked: Map<number, ParkedValue>;
   /** Objects stored with portions of names that only a condition declares, divided once the layout of the step is decided. */
   readonly loaded: number[];
+  /** Rows that got a value and that only a condition declares, given to their array where the layout of the step offers no field. */
+  readonly rows: number[];
   /** The rows the input added or moved, whose conditions are first read through the declarations of their position. */
   readonly arrivals: Map<number, Arrival>;
   /** What the rows that end while others move or enter showed: liveness by field, facts by selection. */

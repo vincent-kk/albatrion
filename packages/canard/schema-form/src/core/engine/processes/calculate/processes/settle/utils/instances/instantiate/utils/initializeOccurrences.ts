@@ -71,6 +71,7 @@ export function initializeOccurrences(
     state.baseFlipAt[at] = -1;
     state.extrasSrc[at] = undefined;
     state.unplaced[at] = undefined;
+    state.ownRows[at] = state.template[at].isUndeclared;
     state.extrasList[at] = null;
   }
 }

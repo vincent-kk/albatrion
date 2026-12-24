@@ -11,7 +11,7 @@ import { isStoredWhole } from './isStoredWhole';
 
 /**
  * Collect the source an instance carries when it moves: its own stored source merged with its descendants'; a leaf or
- * an untemplated array carries its stored payload whole (`isStoredWhole`). With an
+ * an own row carries its stored payload whole (`isStoredWhole`). With an
  * empty-item token, as an input compares its emission (contract `Calculator.readStored`), an item position that holds
  * no source, or a `null` that stands for none, while the item has no value and is no misfit collects the token.
  * @param state - The state; reads `stored`, `items`, liveness, solved values and the template's child index, and changes nothing.

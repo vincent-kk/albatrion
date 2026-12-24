@@ -1,6 +1,7 @@
 import type { State } from '../../../../../structures/state/types/state';
 import type { Writer } from '../../../../../structures/state/types/writer';
 import { resolveLiveItem } from '../../../../../structures/state/utils/selections/resolveLiveItem';
+import { listOpenRow } from '../../instances/listOpenRow';
 import { restartItem } from '../../instances/restartItem';
 import { storeHidden } from '../storeHidden';
 
@@ -19,8 +20,9 @@ export function placeItem(
   value: unknown,
   writer: Writer,
 ): void {
-  if (writer === 'input') return restartItem(state, item, value);
-  if (writer === 'entry') return storeHidden(state, item, value);
   const live = resolveLiveItem(state, item);
-  state.installValue[live](state, live, value, writer);
+  if (writer === 'input') restartItem(state, item, value);
+  else if (writer === 'entry') storeHidden(state, item, value);
+  else state.installValue[live](state, live, value, writer);
+  listOpenRow(state, item);
 }

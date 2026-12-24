@@ -3,7 +3,11 @@ import {
   SELECTION,
 } from '../../../../../../structures/graph/constants/occurrenceKinds';
 import type { Graph } from '../../../../../../structures/graph/types/graph';
-import { markGatedSource, markSource } from '../../../../../settle';
+import {
+  markGatedSource,
+  markSource,
+  markUndeclaredSource,
+} from '../../../../../settle';
 import { bindEquations } from './bindEquations';
 import { bindInputLayouts } from './bindInputLayouts';
 import { bindPlacements } from './bindPlacements';
@@ -15,11 +19,14 @@ export function bindCoordinates(
   templates: readonly Graph[],
   contractGates: boolean,
 ): void {
-  root.markSource =
+  const mark =
     root.hasStoredHostReaders ||
     templates.some((graph) => graph.rawReaders?.size)
       ? markGatedSource
       : markSource;
+  root.markSource = templates.some((graph) => graph.isUndeclared)
+    ? markUndeclaredSource.bind(undefined, mark)
+    : mark;
   root.hasContainerDefaults = templates.some(hasContainerDefault);
   root.hasConditions = templates.some(hasCondition);
   for (const graph of templates) {

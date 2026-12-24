@@ -18,6 +18,7 @@ import { NAMED_FORMS } from './named-forms.mjs';
 import { createOutputForm } from './output-forms.mjs';
 import { createRowForm } from './row-forms.mjs';
 import { createTagForm } from './tag-forms.mjs';
+import { createListForm } from './list-forms.mjs';
 import { createTypeForm } from './type-forms.mjs';
 
 /** Each family, with how many of its forms are recorded. The seed names a form of `general`. */
@@ -28,6 +29,7 @@ const FAMILIES = {
   rows: { create: createRowForm, recorded: 200 },
   outputs: { create: createOutputForm, recorded: 200 },
   types: { create: createTypeForm, recorded: 200 },
+  lists: { create: createListForm, recorded: 200 },
 };
 
 const STRUCTURE_LIMIT = 60;

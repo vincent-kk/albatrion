@@ -27,14 +27,7 @@ export function installArray(
   value: unknown,
   writer: Writer,
 ): void {
-  const template = state.template[id];
-  const local = state.local[id];
   const at = state.slot[id];
-  if (template.template[local] === null) {
-    setStored(state, at, value);
-    markChanged(state, id);
-    return;
-  }
   const vacancy = changesVacancy(state, id, value);
   const hadNullSource = hasNullContainerSource(state, id);
   const list = state.items[id]!;

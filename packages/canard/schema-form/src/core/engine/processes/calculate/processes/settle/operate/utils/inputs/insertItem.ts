@@ -21,19 +21,18 @@ import { journalWrite } from '../../../utils/journal/journalWrite';
 import { notifyItems } from '../../../utils/positions/notifyItems';
 import { settle } from '../settle';
 import { beginOperation } from '../writes/beginOperation';
-import { editBareArray } from '../writes/editBareArray';
 import { editTerminalList } from '../writes/editTerminalList';
 
 /**
  * Insert an item into a list field at `index`: at a branch array a fresh item instance enters as one operation that
- * is settled and committed, and the other items keep theirs; a bare array or a terminal field edits its stored list.
+ * is settled and committed, and the other items keep theirs; a terminal field edits its stored list.
  * @param state - The mounted state; resets `state.verbRefusal`, which a refused verb sets again, and at a branch array sets
  *   `state.refusedInput` to whether the value was refused as cyclic (then nothing changes).
  * @param array - A live array occurrence, or a terminal field that accepts arrays.
  * @param index - An index inside the extent, `0..length` (the end included).
  * @param value - The item as the caller supplied it, copied on entry by the installation; undefined inserts
  *   an item that takes its defaults, else starts empty or vacant by its kinds (`startInsertedItem`).
- * @returns The new item's occurrence at a branch array; `null` when the list is bare, the field is terminal or the
+ * @returns The new item's occurrence at a branch array; `null` when the field is terminal or the
  *   value was refused.
  * @throws BudgetError when the value reaches past the depth limit.
  * @throws "unsupported: insert index ..." via refuseUnsupported when `index` is outside the extent.
@@ -51,10 +50,6 @@ export function insertItem(
         ? [...list.slice(0, index), value, ...list.slice(index)]
         : null,
     );
-    return null;
-  }
-  if (state.template[array].template[state.local[array]] === null) {
-    editBareArray(state, array, index, true, value);
     return null;
   }
   const list = state.items[array]!;

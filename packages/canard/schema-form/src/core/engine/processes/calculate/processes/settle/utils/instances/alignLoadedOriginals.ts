@@ -15,7 +15,6 @@ import { copyLoadData } from '../../../../structures/state/utils/values/copyLoad
  */
 export function alignLoadedOriginals(state: State, id: number): void {
   if (state.kind[id] === ARRAY) {
-    if (state.template[id].template[state.local[id]] === null) return;
     const data = readOriginal(state, id);
     for (const [index, item] of state.items[id]!.entries()) {
       journalWrite(state, state.original, item, state.original[item]);

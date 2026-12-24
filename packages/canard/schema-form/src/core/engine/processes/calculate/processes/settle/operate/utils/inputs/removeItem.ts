@@ -13,12 +13,11 @@ import { journalWrite } from '../../../utils/journal/journalWrite';
 import { notifyItems } from '../../../utils/positions/notifyItems';
 import { settle } from '../settle';
 import { beginOperation } from '../writes/beginOperation';
-import { editBareArray } from '../writes/editBareArray';
 import { editTerminalList } from '../writes/editTerminalList';
 
 /**
  * Remove an item from a list field: at a branch array the item instance at `index` ends with everything it owns, as
- * one operation that is settled and committed; a bare array or a terminal field edits its stored list.
+ * one operation that is settled and committed; a terminal field edits its stored list.
  * @param state - The mounted state; resets `state.verbRefusal`, which a refused verb sets again.
  * @param array - A live array occurrence, or a terminal field that accepts arrays.
  * @param index - An index inside the extent, `0..length-1`.
@@ -32,8 +31,6 @@ export function removeItem(state: State, array: number, index: number) {
         ? list.filter((_, innerIndex) => innerIndex !== index)
         : null,
     );
-  if (state.template[array].template[state.local[array]] === null)
-    return editBareArray(state, array, index, false, undefined);
   const list = state.items[array]!;
   const count = state.members[array];
   if (!(index >= 0 && index < count))

@@ -22,6 +22,8 @@ export function isOwnValue(
   value: unknown,
 ): boolean {
   const kind = state.kind[id];
+  if (state.ownRows[state.slot[id]])
+    return isDeepSame(value, state.stored[state.slot[id]]);
   if (!state.live[id]) return value === undefined;
   if (kind !== OBJECT && kind !== ARRAY)
     return (

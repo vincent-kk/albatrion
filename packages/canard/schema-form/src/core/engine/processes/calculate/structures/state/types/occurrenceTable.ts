@@ -120,6 +120,12 @@ export interface OccurrenceTable {
    * after them brings them along, and shows them where a template declares them again. Journaled. Kind: rule state.
    */
   readonly unplaced: (Portion | undefined)[];
+  /**
+   * Whether the source stored at the slot of a row belongs to the array and to no field: no applied declaration offered
+   * the position when the value came. Such a value shows as it was written, as an undeclared key of an object does, and
+   * ends when a field appears there. Journaled. Kind: rule state.
+   */
+  readonly ownRows: (true | undefined)[];
   /** Undeclared keys ([key, copy] pairs, or null) of the stored object of each address slot. Kind: rule state. */
   readonly extrasList: ([string, unknown][] | null)[];
   /**
@@ -174,6 +180,7 @@ export const OCCURRENCE_COLUMNS = [
   'pos',
   'extrasSrc',
   'unplaced',
+  'ownRows',
   'extrasList',
   'twin',
 ] as const satisfies readonly (keyof OccurrenceTable)[];

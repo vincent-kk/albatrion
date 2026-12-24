@@ -275,6 +275,44 @@ export const NAMED_FORMS = [
     initial: { on: 2 },
     steps: [{ overwrite: { on: 1, c: [0] } }, { set: ['on', 2] }],
   },
+  // An array holds the values at positions no applied declaration offers, and a field that appears there starts anew.
+  {
+    name: 'items-in-a-fragment',
+    schema: {
+      type: 'object',
+      properties: { on: number, l: { type: 'array' } },
+      allOf: [{ controls: { active: './on === 1' }, properties: { l: { type: 'array', items: { ...number, default: 3 } } } }],
+    },
+    initial: { on: 0, l: [1, 2] },
+    steps: [{ push: ['l', 7] }, { set: ['on', 1] }, { set: ['on', 0] }, { push: ['l', 8] }, { set: ['on', 1] }],
+  },
+  // A key no fragment in effect declares stays with the object, also in a list that a new row brings.
+  {
+    name: 'key-in-a-list-of-a-new-row',
+    schema: {
+      type: 'object',
+      properties: {
+        on: number,
+        r: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: { k: number },
+            allOf: [
+              {
+                controls: { active: './k === 0' },
+                properties: {
+                  l: { type: 'array', items: { type: 'object', properties: { p: number }, allOf: [{ controls: { active: '/on === 2' }, properties: { v: number } }] } },
+                },
+              },
+            ],
+          },
+        },
+      },
+    },
+    initial: { r: [] },
+    steps: [{ push: ['r', { k: 0, l: [{ p: 1, v: 6 }] }] }, { set: ['on', 2] }],
+  },
   // The engine still refuses these two; they judge it as soon as it serves them.
   // An option that a fragment turns on or off changes what a handler, and what a condition at a position, reads.
   {
