@@ -18,7 +18,7 @@ session.connect();
 await session.post('Profiler.enable');
 await session.post('Profiler.startPreciseCoverage', { callCount: true, detailed: true });
 const { nativeSourceArm } = await import('./nativeSourceArm.mts');
-const { SetValueOption } = await import(`${packageRoot}/src/core/index.ts`);
+const { SetValueOption, setContext } = await import(`${packageRoot}/src/core/index.ts`);
 const engine = nativeSourceArm('growth').engine as { create(schema: unknown, value: unknown): any };
 assert.equal(typeof SetValueOption.Merge, 'number', 'SetValueOption.Merge is not where this tool reads it');
 
@@ -36,7 +36,7 @@ const isMeasured = (url: string) => url === '' || (/\/packages\/(canard|winglet)
 async function count({ schema, value, input }: GrowthScenario, n: number) {
   const mount = () => engine.create(schema(n), value(n));
   const root = mount();
-  const act = input?.(root, n, SetValueOption.Merge);
+  const act = input?.(root, n, SetValueOption.Merge, setContext);
   const read = (target: any) => JSON.stringify([target.value, target.outputValue]);
   const run = (i: number) => (act ? (act(i), root) : mount());
   for (let i = 0; i < 4; i++) read(run(i));

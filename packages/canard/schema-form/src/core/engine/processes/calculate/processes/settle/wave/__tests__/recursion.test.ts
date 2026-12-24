@@ -38,4 +38,29 @@ describe('a form that refers to itself', () => {
     expect(outputs[1]).toEqual({ id: 1, rows: [{ id: 2, rows: [{ id: 3 }] }] });
     expect(root.find('/rows/0/rows/0/rows/0')).toBeNull();
   });
+
+  it('runs the formula of every row on the siblings of that row', () => {
+    const branch = {
+      type: 'object',
+      properties: {
+        amount: { type: 'number' },
+        total: { type: 'number', controls: { derived: '../amount + 1' } },
+        children: { type: 'array', items: { $ref: '#/$defs/branch' } },
+      },
+    };
+    const { outputs } = replayInputs(
+      { ...branch, $defs: { branch } } as AuthoredSchema,
+      { amount: 1, children: [{ amount: 2, children: [{ amount: 3 }] }] },
+      [],
+    );
+    expect(outputs).toEqual([
+      {
+        amount: 1,
+        total: 2,
+        children: [
+          { amount: 2, total: 3, children: [{ amount: 3, total: 4 }] },
+        ],
+      },
+    ]);
+  });
 });

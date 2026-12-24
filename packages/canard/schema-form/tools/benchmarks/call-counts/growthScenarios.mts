@@ -6,7 +6,7 @@ export interface GrowthScenario {
   schema(n: number): unknown;
   value(n: number): unknown;
   /** Return one input; call i alternates two states so repeated inputs keep changing the form. Absent for a load. */
-  input?(root: any, n: number, merge: number): (i: number) => void;
+  input?(root: any, n: number, merge: number, setContext: (root: any, context: object) => void): (i: number) => void;
 }
 
 const num = { type: 'number' };
@@ -23,6 +23,22 @@ const formulaRow = { type: 'object', properties: { a: num, d: { ...num, controls
 const inject = { controls: { inject: (value: number) => ({ '../t': value + 1 }) } };
 /** An object whose n fields stay hidden beside one that shows. */
 const hiding = (n: number) => ({ type: 'object', properties: { on: num, p: { type: 'object', properties: { c: num, ...keyed(n, () => ({ ...num, ...active('/on === 1') })) } } } });
+/** An object of n formulas beside a field ten objects down that one formula reads. */
+const deep = (n: number) => {
+  let branch: object = { type: 'object', properties: { changed: num, dependent: { ...num, controls: { derived: '../changed + 1' } } } };
+  for (let depth = 0; depth < 10; depth++) branch = { type: 'object', properties: { next: branch } };
+  return { type: 'object', properties: { branch, source: num, ...keyed(n, () => ({ ...num, controls: { derived: '../source + 1' } })) } };
+};
+const deepValue = (n: number) => {
+  let branch: object = { changed: 0, dependent: 1 };
+  for (let depth = 0; depth < 10; depth++) branch = { next: branch };
+  return { branch, source: 0, ...keyed(n, () => 1) };
+};
+/** A row that lists rows of its own kind, and n of them split in halves. */
+const recursiveRow = { type: 'object', properties: { amount: num, total: { ...num, controls: { derived: '../amount + 1' } }, children: { type: 'array', items: { $ref: '#/$defs/branch' } } } };
+const recursiveRows = (n: number): object => ({ amount: 1, children: [n >> 1, n - 1 - (n >> 1)].filter(Boolean).map(recursiveRows) });
+const sixteen = Array.from({ length: 16 }, (_, i) => i);
+const watchers = (value: unknown) => Object.fromEntries(sixteen.map((i) => [`w${i}`, value]));
 const middle = (n: number) => n >> 1;
 const write = (path: (n: number) => string, value: (i: number) => unknown) => (root: any, n: number) => {
   const node = root.find(path(n));
@@ -48,6 +64,17 @@ export const growthScenarios: Record<string, GrowthScenario> = {
   'last-row': { touches: 'constant', schema: () => list(row), value: (n) => rows(n, (i) => ({ a: i })), input: (root) => { const node = root.find('/rows'); return (i) => (i % 2 ? node.pop() : node.push({ a: i })); } },
   'last-row-with-fragment': { touches: 'constant', schema: () => list(fragmentRow), value: (n) => rows(n, (i) => ({ k: 1, a: i })), input: (root) => { const node = root.find('/rows'); return (i) => (i % 2 ? node.pop() : node.push({ k: 1, v: 3 })); } },
   'first-row': { touches: 'n', schema: () => list(row), value: (n) => rows(n, (i) => ({ a: i })), input: (root) => { const node = root.find('/rows'); return (i) => (i % 2 ? node.remove(0) : node.insert(0, { a: i })); } },
+  'field-beside-formulas': { touches: 'constant', schema: deep, value: deepValue, input: write(() => `/branch${'/next'.repeat(10)}/changed`, (i) => 1e6 + i) },
+  'field-beside-flags': { touches: 'constant', schema: (n) => ({ type: 'object', properties: { x: num, source: num, ...keyed(n, () => ({ ...num, controls: { visible: '../source === 1' } })) } }), value: (n) => ({ x: 1, source: 1, ...keyed(n, (i) => i) }), input: write(() => '/x', (i) => 1e6 + i) },
+  'first-of-few-rows-beside-fields': { touches: 'constant', schema: (n) => flat(n, { list: { type: 'array', items: num } }), value: (n) => ({ ...keyed(n, (i) => i), list: sixteen }), input: (root) => { const node = root.find('/list'); return (i) => (i % 2 ? node.remove(0) : node.insert(0, -1)); } },
+  'reset-beside-fields': { touches: 'constant', schema: (n) => flat(n, { scope: flat(16) }), value: (n) => ({ ...keyed(n, (i) => i), scope: keyed(16, () => 0) }), input: (root) => { const node = root.find('/scope'); return (i) => (i % 2 ? node.resetSubtree() : node.setValue(keyed(16, () => 1e6 + i))); } },
+  'watchers-beside-subscribers': { touches: 'constant', schema: (n) => flat(n, { anchor: num, ...watchers({ ...num, controls: { watch: ['../anchor'] } }) }), value: (n) => ({ ...keyed(n, (i) => i), anchor: 0, ...watchers(0) }), input: (root, n) => { for (const name of [...Array(n).keys()].map((i) => `f${i}`).concat(Object.keys(watchers(0)))) root.find(`/${name}`).subscribe(() => {}); return write(() => '/anchor', (i) => 1e6 + i)(root, n); } },
+  'context-beside-fields': { touches: 'constant', schema: (n) => flat(n, { reader: { ...num, controls: { derived: '@.shown' } } }), value: (n) => keyed(n, (i) => i), input: (root, _, _merge, setContext) => (i) => setContext(root, { shown: 1e6 + i }) },
+  'overwrite-one-change': { touches: 'n', schema: (n) => ({ type: 'object', properties: { source: num, changed: num, ...keyed(n, () => ({ ...num, controls: { derived: '../source + 1' } })) } }), value: (n) => ({ source: 1, changed: 1, ...keyed(n, () => 1) }), input: (root, n) => { const value = { source: 1, ...keyed(n, () => 1) }; return (i) => root.setValue({ ...value, changed: 1e6 + i }); } },
+  'batch-of-fields': { touches: 'n', schema: flat, value: (n) => keyed(n, () => 0), input: (root, n) => { const nodes = Array.from({ length: n }, (_, i) => root.find(`/f${i}`)); return (i) => root.batch(() => { for (const node of nodes) node.setValue(1e6 + i); }); } },
+  'load-defaults': { touches: 'n', schema: (n) => ({ type: 'object', properties: keyed(n, () => ({ ...num, default: 1 })) }), value: () => ({}) },
+  'load-visible-fields': { touches: 'n', schema: (n) => ({ type: 'object', properties: keyed(n, () => ({ ...num, controls: { visible: 'true' } })) }), value: (n) => keyed(n, (i) => i) },
+  'load-recursive-rows': { touches: 'n', schema: () => ({ ...recursiveRow, $defs: { branch: recursiveRow } }), value: recursiveRows },
   'load-fields': { touches: 'n', schema: flat, value: (n) => keyed(n, (i) => i) },
   'load-rows-with-fragment': { touches: 'n', schema: () => list(fragmentRow), value: (n) => rows(n, (i) => ({ k: i % 2, a: i })) },
 };

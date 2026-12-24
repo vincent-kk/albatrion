@@ -112,3 +112,16 @@ merge-brings-hidden-fields	getOwnProperty	winglet/common-utils/dist/utils/object
 merge-brings-hidden-fields	isExtraKey	src/core/engine/processes/calculate/structures/state/utils/readings/isExtraKey.ts
 merge-brings-hidden-fields	touchUnownedReaders	src/core/engine/processes/calculate/processes/settle/utils/install/touchUnownedReaders.ts
 merge-brings-hidden-fields	writeOwnRecord	src/core/engine/processes/calculate/processes/settle/operate/utils/writes/runWrites/writeOwnRecord.ts
+field-beside-formulas	hasOwnProperty	winglet/common-utils/dist/libs/hasOwnProperty/hasOwnProperty.mjs
+field-beside-formulas	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts
+field-beside-flags	hasOwnProperty	winglet/common-utils/dist/libs/hasOwnProperty/hasOwnProperty.mjs
+field-beside-flags	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts
+first-of-few-rows-beside-fields	hasOwnProperty	winglet/common-utils/dist/libs/hasOwnProperty/hasOwnProperty.mjs
+first-of-few-rows-beside-fields	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts
+reset-beside-fields	hasOwnProperty	winglet/common-utils/dist/libs/hasOwnProperty/hasOwnProperty.mjs
+reset-beside-fields	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts
+watchers-beside-subscribers	hasOwnProperty	winglet/common-utils/dist/libs/hasOwnProperty/hasOwnProperty.mjs
+watchers-beside-subscribers	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts
+watchers-beside-subscribers	(anonymous)	src/core/engine/processes/dispatch/utils/chain/utils/compareDocumentOrder.ts
+context-beside-fields	hasOwnProperty	winglet/common-utils/dist/libs/hasOwnProperty/hasOwnProperty.mjs
+context-beside-fields	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts
