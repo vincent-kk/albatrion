@@ -27,9 +27,8 @@
 
 ### 1. 새로 들어온 객체의 꺼진 필드
 
-모델 커밋 `b7bea0f5a`가 바꾼 규칙입니다. 값이 없거나 `null`이나 다른 종류의 값이 있던 자리에 객체가 들어오면, 폼을 처음 열 때처럼 [꺼진 필드의 값을 원본으로 보관](../../behavior/DECISIONS.md#선언-노드-타입과-전략)합니다. 지금 엔진은 그 값을 선언되지 않은 키로 출력하고, 필드가 켜지면 버립니다. `modelAnswers.workload.test.ts`가 이 차이로 실패합니다. 이름 있는 폼은 `object-arrives-with-hidden-field`, `object-over-null-with-hidden-field`, `object-written-in-conflict`이고, 객체가 이미 있던 때의 규칙은 그대로라 `object-present-with-hidden-field`는 지금도 같습니다. 이 규칙만 겨냥한 무작위 폼은 `arrivals` 묶음입니다.
+모델 커밋 `8e4d686ab`의 규칙입니다. 값이 없거나 `null`이나 다른 종류의 값이 있던 자리에 객체가 들어오면, 같은 값으로 폼을 처음 열 때처럼 [꺼진 필드의 값을 원본으로 보관](../../behavior/DECISIONS.md#선언-노드-타입과-전략)합니다. 지금 엔진은 그 값을 선언되지 않은 키로 출력하고, 필드가 켜지면 버립니다. `modelAnswers.workload.test.ts`가 이 차이로 실패합니다. 이름 있는 폼은 `object-`로 시작하고, 이 규칙만 겨냥한 무작위 폼은 `arrivals` 묶음입니다. 객체가 이미 있던 때(`object-present-with-hidden-field`)와 객체를 받지 않는 선언만 적용되는 자리(`object-written-to-a-place-of-a-number`)의 규칙은 그대로입니다.
 
-- `null`이던 자리에서 조각의 필드를 같은 입력으로 끄는 경우는 [열린 질문](../../behavior/OPEN-QUESTIONS.md)입니다. 답이 올 때까지 이 모양의 차이는 남겨 둡니다.
 - 같은 시험의 `returning-default-then-cleared`는 다른 원인입니다. 작업 가지에 고친 한 줄이 있습니다.
 - 모델이 함께 바꾼 나머지는 지금 거부하는 폼에만 나타납니다. 한 파동 안의 여러 쓰기는 02의 `controls.inject`에서, 터미널 전환의 보호와 원본은 03의 `options.terminal`에서 구현합니다.
 
@@ -50,9 +49,12 @@
 
 처음 382행의 판정은 [분류](records/FAILURE-TRIAGE.md)에 있습니다. 뒤에 더해진 행은 목록의 `evidence` 열을 봅니다. 고친 시험에서 새 거부가 드러나면 [배정 규칙](../README.md#실패-행을-단계에-배정하는-규칙)대로 그 단계로 옮깁니다. 모델과 다른 값이 드러나면 기대값을 엔진에 맞추지 않고 결함으로 다룹니다.
 
-### 4. Vincent의 결정을 기다리는 시험
+### 4. 옛 엔진과 비교하던 시험 정리하기
 
-옛 엔진의 연산량을 세는 행, 옛 스케줄러와 비교하는 행과 구조를 검사하는 3행입니다. 비교할 대상이 없어졌으므로 지울지 새로 정할지 [결정](../../behavior/OPEN-QUESTIONS.md)을 받은 뒤에 닫습니다.
+비교할 대상이 없어진 시험입니다. Vincent가 정했습니다. 대상 행은 [failure-triage.tsv](records/failure-triage.tsv)의 판정으로 찾습니다.
+
+- **옛 연산량을 세는 19행(`WORK-COUNT` 17행과, 뒤에 더해진 `scale-table`의 `delivery` 2행)과 옛 스케줄러와 비교하는 9행(`V1-SCHEDULER`)은 지웁니다.** 지우기 전에 행마다 무엇을 지키던 시험인지 확인합니다. 그 시험만 지키던 공개 동작은 공개 동작을 기준으로 한 회귀 시험으로 옮깁니다. 지금도 필요한 성능 조건은 [호출 수](../../tools/README.md#call-counts)의 시나리오나 `scaling` 시험으로 남깁니다. 옛 엔진의 내부 연산 횟수와 실행 순서는 재현하지 않습니다. 행마다 대신하는 시험이나 지워도 되는 이유를 `records/`에 적습니다.
+- **구조를 검사하는 3행(`STRUCTURE`)은 새 구조에 맞게 고쳐서 남깁니다.** 행마다 할 일은 [분류](records/FAILURE-TRIAGE.md#구조-검사)에 있습니다.
 
 ### 5. 옛 인용과 문서
 

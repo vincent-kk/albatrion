@@ -120,7 +120,7 @@ lake env lean -M8192 -T400000 ../tools/model-scenes/Scenes.lean
 
 ## 정답표를 다시 뽑는 방법
 
-[answers.jsonl](../../../tools/model-scenes/answers.jsonl)은 이름 있는 폼 59개와 무작위 폼 3,600개, 그리고 모델의 답입니다. 모델이나 폼이 바뀔 때만 다시 뽑습니다. 시험은 이 파일만 읽으므로 Lean이 없어도 됩니다.
+[answers.jsonl](../../../tools/model-scenes/answers.jsonl)은 이름 있는 폼 64개와 무작위 폼 3,600개, 그리고 모델의 답입니다. 모델이나 폼이 바뀔 때만 다시 뽑습니다. 시험은 이 파일만 읽으므로 Lean이 없어도 됩니다.
 
 ```sh
 cd packages/canard/schema-form
