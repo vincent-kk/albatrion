@@ -4,6 +4,7 @@ import {
   OBJECT,
 } from '../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../structures/state/types/state';
+import { findLiveTwin } from '../../../../structures/state/utils/selections/findLiveTwin';
 import { markChanged } from '../cells/markChanged';
 import { setLeaf } from '../cells/setLeaf';
 import { enqueueRules } from '../queue/enqueueRules';
@@ -36,9 +37,11 @@ export function restartFields(state: State, id: number): void {
   if (state.template[id].sourceRoutes?.has(state.local[id]))
     touchChildren(state, id);
   if (kind === ARRAY)
-    for (const item of state.items[id] ?? [])
-      if (!state.live[item]) enterRow(state, item);
-      else restartFields(state, item);
+    for (const item of state.items[id] ?? []) {
+      const field = findLiveTwin(state, item);
+      if (field < 0) enterRow(state, item);
+      else restartFields(state, field);
+    }
   const map = state.instanceMap[id];
   for (const child of state.template[id].children[state.local[id]])
     restartFields(state, map[child]);
