@@ -1,5 +1,3 @@
-import { readRetiredObservation } from '@/schema-form/core/__tests__/fixtures/readRetiredObservation';
-
 // The child entry of each edge kind: one per property edge, one per position for item and prefix edges, none at the
 // root. Run: node --import tsx --import <arr>/harness/register.mjs --test <this file> (from the schema-form package directory).
 import assert from 'node:assert/strict';
@@ -13,13 +11,22 @@ import { readEntry } from '../utils/schema/readEntry';
 const SCHEMA = {
   type: 'object',
   properties: {
-    rows: { type: 'array', items: { type: 'object', properties: { a: { type: 'string' } } } },
-    pair: { type: 'array', prefixItems: [{ type: 'string' }, { type: 'number' }], items: { type: 'boolean' } },
+    rows: {
+      type: 'array',
+      items: { type: 'object', properties: { a: { type: 'string' } } },
+    },
+    pair: {
+      type: 'array',
+      prefixItems: [{ type: 'string' }, { type: 'number' }],
+      items: { type: 'boolean' },
+    },
   },
 };
 
 function childEdge(parent: EdgeInput, name: string): EdgeInput {
-  const edge = parent.layout().properties.find((candidate) => candidate.name === name);
+  const edge = parent
+    .layout()
+    .properties.find((candidate) => candidate.name === name);
   assert.ok(edge, `edge ${name}`);
   return edge;
 }
@@ -41,9 +48,9 @@ test('an item edge binds the entry of the requested position, the same object on
   assert.throws(() => readEntry(item, -1), /needs a position/);
   const third = readEntry(item, 3);
   assert.equal(third?.name, '3');
-  assert.equal(readRetiredObservation(third, 'hostPath'), '/rows');
   assert.ok(third?.declarations.length);
-  for (const declaration of third.declarations) assert.equal(declaration.path, '/rows/3');
+  for (const declaration of third.declarations)
+    assert.equal(declaration.path, '/rows/3');
   assert.equal(readEntry(item, 3), third);
   assert.equal(readEntry(item, 0)?.name, '0');
   assert.notEqual(readEntry(item, 0), third);

@@ -1,5 +1,3 @@
-import { readRetiredObservation } from '@/schema-form/core/__tests__/fixtures/readRetiredObservation';
-
 import { describe, expect, it, vi } from 'vitest';
 
 import { FormErrorCode } from '../../../../../../errors';
@@ -34,7 +32,7 @@ describe('blueprint expression compilation', () => {
     expect(result.expressions[0].dependencies).toEqual([]);
     expect(result.expressions[0].evaluate([])).toEqual(/a/);
   });
-  it('unions watches and expression paths from every gated declaration', () => {
+  it('compiles one expression beside watches of every gated declaration', () => {
     const result = blueprint({
       type: 'object',
       properties: {
@@ -52,16 +50,11 @@ describe('blueprint expression compilation', () => {
         properties: { a: { type: 'number', controls: { watch: './gated' } } },
       },
     });
-    expect(Object.keys(readRetiredObservation(result, 'dependencies'))).toEqual([
-      './left',
-      './right',
-      './gated',
-    ]);
     expect(result.expressions).toHaveLength(1);
     expect(result.expressions[0].evaluate([3])).toBe(6);
-    expect(readRetiredObservation(result.expressions[0], 'hostPath')).toBe('/a');
+    expect(result.expressions[0].dependencies).toEqual(['./right']);
   });
-  it('keeps fragment and fields expression origins on the host', () => {
+  it('keeps fragment and fields expression paths as authored', () => {
     const result = blueprint({
       type: 'object',
       properties: { a: { type: 'string' } },
@@ -75,9 +68,6 @@ describe('blueprint expression compilation', () => {
         },
       ],
     });
-    expect(result.expressions.map((expression) => readRetiredObservation(expression, 'hostPath'))).toEqual(
-      ['', ''],
-    );
     expect(
       result.expressions.map((expression) => expression.dependencies),
     ).toEqual([['./enabled'], ['./branch']]);
@@ -149,10 +139,7 @@ describe('blueprint expression compilation', () => {
       type: 'number',
       controls: { watch: ['/price*rate'], derived: './tax*rate' },
     });
-    expect(Object.keys(readRetiredObservation(result, 'dependencies'))).toEqual([
-      '/price*rate',
-      './tax*rate',
-    ]);
+    expect(result.expressions[0].dependencies).toEqual(['./tax*rate']);
     expect(result.expressions[0].evaluate([3])).toBe(3);
   });
 });

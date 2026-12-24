@@ -42,8 +42,6 @@ it('builds each ungated child input once with the authored field order', () => {
   expect(work.keys).toEqual([
     'context',
     'gates',
-    'isInherited',
-    'hostPath',
     'fragment',
     'role',
     'schema',

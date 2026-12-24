@@ -1,5 +1,3 @@
-import { readRetiredObservation } from '@/schema-form/core/__tests__/fixtures/readRetiredObservation';
-
 // filid:contract owned-inline-public
 // filid:contract owned-inline-memberships
 import { createElement } from 'react';
@@ -11,6 +9,8 @@ import { default as corpus } from '@/schema-form/core/engine/__tests__/fixtures/
 import { type AuthoredSchema } from '@/schema-form/core/engine/foundations/types/jsonSchema';
 import { ValidationMode } from '@/schema-form/core/engine/foundations/types/state';
 
+import type { BlueprintSchema } from '../../../../structures/blueprint';
+import { getFeatureNodeIndex } from '../../../../structures/blueprint';
 import { collectOwnedInlineRecords } from '../../__tests__/fixtures/collectOwnedInlineRecords';
 import { createEffectiveFieldNode } from '../../__tests__/fixtures/createEffectiveFieldNode';
 import { getItemEntry } from '../../__tests__/fixtures/getItemEntry';
@@ -19,8 +19,6 @@ import {
   mergeEffectiveSchema,
   mergeSchemaContributions,
 } from '../../effectiveSchema';
-import type { BlueprintSchema } from '../../../../structures/blueprint';
-import { getFeatureNodeIndex } from '../../../../structures/blueprint';
 import { createBlueprintGate } from '../utils/gates/createBlueprintGate';
 
 /** Module selection matches producer environment selection. */
@@ -308,24 +306,15 @@ describe('owned-inline ownership and protection', () => {
     });
     expect(gate.appliesWhen).not.toBe(appliesWhen);
     expect(gate.appliesWhen?.[0]).toBe(parent);
-    for (const value of [
-      parent,
-      gate,
-      readRetiredObservation(parent, 'evaluationReads'),
-      readRetiredObservation(gate, 'evaluationReads'),
-      gate.appliesWhen,
-    ])
+    for (const value of [parent, gate, gate.appliesWhen])
       expect(Object.isFrozen(value)).toBe(true);
     expect(Object.isFrozen(appliesWhen)).toBe(false);
     const first = blueprint({ type: 'string' });
     const second = blueprint({ type: 'number' });
     expect(getFeatureNodeIndex(first)).toBe(getFeatureNodeIndex(second));
     expect(Object.isFrozen(getFeatureNodeIndex(first))).toBe(true);
-    for (const key of ['expressions', 'dependencies'] as const) {
-      expect(readRetiredObservation(first, key)).not.toBe(readRetiredObservation(second, key));
-      expect(Object.isFrozen(readRetiredObservation(first, key))).toBe(DEVELOPMENT);
-    }
-    expect(Object.getPrototypeOf(readRetiredObservation(first, 'dependencies'))).toBe(null);
+    expect(first.expressions).not.toBe(second.expressions);
+    expect(Object.isFrozen(first.expressions)).toBe(DEVELOPMENT);
   });
 
   it('owns false envelopes per node and preserves same-node memo identity', () => {

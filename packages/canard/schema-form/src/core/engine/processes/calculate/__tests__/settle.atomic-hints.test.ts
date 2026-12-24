@@ -1,18 +1,16 @@
-import { readRetiredObservation } from '@/schema-form/core/__tests__/fixtures/readRetiredObservation';
-
 import { describe, expect, it } from 'vitest';
 
 import { hasOwnProperty } from '@winglet/common-utils/lib';
 
-import { blueprint } from '@/schema-form/core/engine/processes/compile';
 import {
   FieldNodeWriteKind,
   WriteOption,
 } from '@/schema-form/core/engine/foundations/types/value';
+import { blueprint } from '@/schema-form/core/engine/processes/compile';
 
 import { createTestTree } from '../../../__tests__/fixtures/createTestTree';
-import { settleFieldNodeMount as loadFieldNodeAtMount } from '../processes/translate';
 import { writeSettlementFixture as writeFieldNode } from '../../../__tests__/fixtures/writeSettlementFixture';
+import { settleFieldNodeMount as loadFieldNodeAtMount } from '../processes/translate';
 
 // filid:contract settle-runtime-predicates
 
@@ -56,10 +54,7 @@ const schema = {
 describe('runtime hint atomicity', () => {
   it('REACT-003 gate-enabled options and presentation retain the last atomic element and ref', () => {
     const { root } = createTestTree(schema, undefined, { isAtomic });
-    loadFieldNodeAtMount(
-      root,
-      { enabled: false, field: 'value' },
-    );
+    loadFieldNodeAtMount(root, { enabled: false, field: 'value' });
     writeFieldNode(
       root.__childrenByName__!.enabled,
       true,
@@ -81,10 +76,7 @@ describe('runtime hint atomicity', () => {
 
   it('replaces a hint group with the last selected declaration without an atomic-value predicate', () => {
     const { root } = createTestTree(schema);
-    loadFieldNodeAtMount(
-      root,
-      { enabled: true, field: 'value' },
-    );
+    loadFieldNodeAtMount(root, { enabled: true, field: 'value' });
     const effective = root.__childrenByName__!.field.__schema__.schema;
     if (typeof effective === 'boolean')
       throw new Error('Expected object schema');
@@ -101,7 +93,6 @@ describe('runtime hint atomicity', () => {
     const options = { isAtomic, isTerminal, cache };
     const analysis = blueprint(schema, options);
     expect(analysis.isAtomic).toBe(isAtomic);
-    expect(readRetiredObservation(analysis, 'isTerminal')).toBe(isTerminal);
     expect(blueprint(schema, options)).toBe(analysis);
     expect(blueprint(schema, { cache })).not.toBe(analysis);
   });

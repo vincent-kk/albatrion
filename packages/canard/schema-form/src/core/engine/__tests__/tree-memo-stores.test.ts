@@ -1,15 +1,12 @@
-import { readRetiredObservation } from '@/schema-form/core/__tests__/fixtures/readRetiredObservation';
-
 import { expect, it } from 'vitest';
 
+import { getCommittedDeclarationKey } from '../foundations/utils/controls/getCommittedDeclarationKey';
 import {
   disposeFieldNodeTree,
   settleFieldNodeMount as loadFieldNodeAtMount,
   settleFieldNodeFormReset as resetFieldNodeForm,
   settleFieldNodeSubtreeReset as resetFieldNodeSubtree,
 } from '../processes/calculate';
-import { getCommittedDeclarationKey } from '../foundations/utils/controls/getCommittedDeclarationKey';
-import { createPlainNode } from './fixtures/createPlainNode';
 import { createTestTree } from './fixtures/createTestTree';
 
 const schema = {
@@ -19,24 +16,20 @@ const schema = {
     sibling: { type: 'string' },
   },
 };
-it('keeps count and shape memos independent for two trees sharing one blueprint', () => {
-  const { root: first, blueprint } = createTestTree(schema);
-  const { root: holder } = createTestTree(schema);
-  holder.runtime.blueprint = blueprint;
-  const second = createPlainNode(blueprint.root, null, holder.runtime);
-  loadFieldNodeAtMount(
-    first,
-    { values: ['a'], sibling: 'x' },
-  );
-  loadFieldNodeAtMount(
-    second,
-    { values: ['b', 'c'], sibling: 'y' },
-  );
+it('keeps the items of two trees sharing one blueprint independent', () => {
+  const options = { cache: new WeakMap() };
+  const { root: first } = createTestTree(schema, undefined, options);
+  const { root: second } = createTestTree(schema, undefined, options);
+  expect(second.runtime.blueprint).toBe(first.runtime.blueprint);
+  loadFieldNodeAtMount(first, { values: ['a'], sibling: 'x' });
+  loadFieldNodeAtMount(second, { values: ['b', 'c'], sibling: 'y' });
   const left = first.__childrenByName__!.values;
   const right = second.__childrenByName__!.values;
-  const selected = readRetiredObservation(left.behavior, 'declareChildren')(left);
-  readRetiredObservation(right.behavior, 'declareChildren')(right);
-  expect(readRetiredObservation(left.behavior, 'declareChildren')(left)).toBe(selected);
+  expect(left.children).toHaveLength(1);
+  expect(right.children).toHaveLength(2);
+  expect(left.children![0].blueprintNode).toBe(
+    right.children![0].blueprintNode,
+  );
   expect(first.__value__).toEqual({ values: ['a'], sibling: 'x' });
   expect(second.__value__).toEqual({ values: ['b', 'c'], sibling: 'y' });
 });

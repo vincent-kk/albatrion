@@ -1,13 +1,11 @@
-import { readRetiredObservation } from '@/schema-form/core/__tests__/fixtures/readRetiredObservation';
-
 import { expect, it } from 'vitest';
 
-import { blueprint } from '../processes/compile';
-import { getFeatureNodeIndex } from '../structures/blueprint';
 import {
   getBlueprintDerived,
   getHostDerived,
 } from '../foundations/utils/cache/derivedRecords';
+import { blueprint } from '../processes/compile';
+import { getFeatureNodeIndex } from '../structures/blueprint';
 
 it('keeps compiler creation facts outside enumerable blueprint observables', () => {
   const analysis = blueprint({
@@ -17,9 +15,7 @@ it('keeps compiler creation facts outside enumerable blueprint observables', () 
       target: { type: 'number', controls: { derived: '../source' } },
     },
   });
-  const expression = analysis.expressions.find(
-    (item) => readRetiredObservation(item, 'key') === 'derived',
-  )!;
+  const [expression] = analysis.expressions;
   expect(Object.keys(expression)).not.toContain('hasCompleteReads');
   expect(Reflect.get(expression, 'hasCompleteReads')).toBe(true);
 });
@@ -39,12 +35,12 @@ it('retains one record per immutable key and starts without eager slots', () => 
 it('fills only the requested blueprint slot and reuses its builder result', () => {
   const analysis = blueprint({
     type: 'object',
-    properties: { value: { type: 'string', controls: { visible: false } } },
+    properties: { value: { type: 'string', controls: { watch: '/value' } } },
   });
   const record = getBlueprintDerived(analysis);
   expect(Object.keys(record)).toEqual([]);
   const index = getFeatureNodeIndex(analysis);
-  expect(readRetiredObservation(index, 'stateKeyNodes')).toEqual(
+  expect(index.watchNodes).toEqual(
     new Set([analysis.root.childEntries[0].node.id]),
   );
   expect(Object.keys(record)).toEqual(['featureNodeIndex']);

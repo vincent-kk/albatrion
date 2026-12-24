@@ -18,12 +18,10 @@ describe('getItemEntry', () => {
     }).root.childEntries[0].node;
     expect(getItemEntry(template, 0)).toMatchObject({
       name: '0',
-      hostPath: '/arr',
       node: { kind: 'string', path: '/arr/0' },
     });
     expect(getItemEntry(template, 1)).toMatchObject({
       name: '1',
-      hostPath: '/arr',
       node: { kind: 'number', path: '/arr/*' },
     });
   });
@@ -86,7 +84,6 @@ describe('getItemEntry', () => {
     expect(entry.declarations[0]).toMatchObject({
       name: '3',
       path: '/arr/3',
-      hostPath: '/arr',
       schemaPath: '#/properties/arr/items',
     });
     expect(entry.declarations[0].gates[0].hostEdges).toEqual([]);
@@ -108,7 +105,6 @@ describe('getItemEntry', () => {
     expect(second.declarations[0]).toMatchObject({
       name: '0',
       path: '/b/0',
-      hostPath: '/b',
       schemaPath: '#/properties/b/items',
     });
   });
