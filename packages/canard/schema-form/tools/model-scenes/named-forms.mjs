@@ -58,6 +58,14 @@ const tagged = (type, one, other) => ({
     },
   },
 });
+/** Object whose `f` hides on its own condition. */
+const gatedRecord = { type: 'object', properties: { c: number, f: { ...number, controls: { active: '/g === 1' } } } };
+/** Form whose `p` is a terminal while `m` is 1. */
+const closing = {
+  type: 'object',
+  properties: { m: number, g: number, p: { type: 'object', properties: { s: { ...gatedRecord, default: {} } } } },
+  allOf: [{ controls: { active: '/m === 1' }, properties: { p: { options: { terminal: true } } } }],
+};
 const tag = (value) => ({ set: [['c', 'kind'], value] });
 const added = { m: 2, v: 2 };
 const first = { m: 1, v: 1, w: 0 };
@@ -643,5 +651,203 @@ export const NAMED_FORMS = [
     },
     initial: { rows: [{ v: 1, w: 7 }] },
     steps: [{ insert: ['rows', 0, {}] }],
+  },
+  // `d` returns with the default `p` had before. The second write leaves `d` out, so nothing of it stays.
+  {
+    name: 'returning-default-then-cleared',
+    schema: {
+      type: 'object',
+      properties: { on: number },
+      allOf: [{ controls: { active: '/on === 1' }, properties: { d: { type: 'object', properties: { p: { ...number, default: 9 } } } } }],
+    },
+    initial: { on: 1 },
+    steps: [{ set: ['on', 3] }, { overwrite: { on: 1 } }, { overwrite: { on: 1 } }],
+  },
+  // The list leaves with the input that writes it. The declaration that brings its rows later finds no value in them.
+  {
+    name: 'rows-declared-after-leaving',
+    schema: {
+      type: 'object',
+      properties: { on: number },
+      allOf: [
+        { controls: { active: '/on !== 1' }, properties: { s: { type: 'array' } } },
+        { controls: { active: '/on === 2' }, properties: { s: { type: 'array', items: { type: 'object', properties: fields('x') } } } },
+      ],
+    },
+    initial: { on: 0, s: [] },
+    steps: [{ overwrite: { on: 1, s: [{ x: 1 }] } }, { set: ['on', 2] }],
+  },
+  // The rows arrive as the conflict ends. `v` is a key of the row until its fragment applies, and then the field has no value.
+  {
+    name: 'rows-written-as-conflict-ends',
+    schema: {
+      type: 'object',
+      properties: { on: number },
+      allOf: [
+        {
+          controls: { active: '/on !== 1' },
+          properties: {
+            s: {
+              type: 'array',
+              items: { type: 'object', properties: fields('x'), allOf: [{ controls: { active: './x === 1' }, properties: fields('v') }] },
+            },
+          },
+        },
+        { controls: { active: '/on === 2' }, properties: { s: { type: 'array', items: { type: 'array', items: number } } } },
+      ],
+    },
+    initial: { on: 2 },
+    steps: [{ overwrite: { on: 3, s: [{ x: 1, v: 5 }] } }],
+  },
+  // An object that arrives where there was none keeps the value of a hidden field for it, instead of showing it as a key.
+  {
+    name: 'object-arrives-with-hidden-field',
+    schema: { type: 'object', properties: { g: number, p: gatedRecord } },
+    initial: {},
+    steps: [{ merge: { p: { c: 1, f: 5, e: 2 } } }, { set: ['g', 1] }],
+  },
+  {
+    name: 'object-over-null-with-hidden-field',
+    schema: { type: 'object', properties: { g: number, p: { ...gatedRecord, type: ['object', 'null'] } } },
+    initial: { p: null },
+    steps: [{ merge: { p: { c: 1, f: 5 } } }, { set: ['g', 1] }],
+  },
+  // The object was there, so a value written for a field that stays hidden is a key of the object.
+  {
+    name: 'object-present-with-hidden-field',
+    schema: { type: 'object', properties: { g: number, p: gatedRecord } },
+    initial: { p: { c: 1, f: 99 } },
+    steps: [{ merge: { p: { f: 5 } } }, { set: ['g', 1] }],
+  },
+  // The object a conflict could not read is complete when the conflict ends.
+  {
+    name: 'object-written-in-conflict',
+    schema: {
+      type: 'object',
+      properties: fields('on'),
+      allOf: [
+        { controls: { active: '/on !== 3' }, properties: fields('s') },
+        { controls: { active: '/on !== 1' }, properties: { s: { type: 'object', properties: fields('x') } } },
+      ],
+    },
+    initial: { on: 1 },
+    steps: [{ overwrite: { on: 2, s: { x: 2, y: 6 } } }, { set: ['on', 3] }],
+  },
+  // Two writes of one wave to one object. The hidden `f` survives them only when the first does not delete the object.
+  {
+    name: 'object-deleted-and-written-in-one-wave',
+    schema: { type: 'object', properties: { x: number, g: number, p: gatedRecord } },
+    inject: { '#/properties/x': [{ when: 1, write: { '/p': { clear: 1 }, '../p': { give: { c: 1 } } } }] },
+    initial: { x: 0, g: 0, p: { c: 3, f: 99 } },
+    steps: [{ set: ['x', 1] }, { set: ['g', 1] }],
+  },
+  {
+    name: 'object-written-in-one-wave',
+    schema: { type: 'object', properties: { x: number, g: number, p: gatedRecord } },
+    inject: { '#/properties/x': [{ when: 1, write: { '/p': { give: { c: 1 } } } }] },
+    initial: { x: 0, g: 0, p: { c: 3, f: 99 } },
+    steps: [{ set: ['x', 1] }, { set: ['g', 1] }],
+  },
+  // A child hidden when `p` closed returns only if its object was not replaced while `p` was a terminal.
+  {
+    name: 'terminal-reopened-after-its-object-was-replaced',
+    schema: closing,
+    initial: { m: 0, g: 0, p: { s: { c: 2, f: 99 } } },
+    steps: [{ set: ['m', 1] }, { merge: { p: { s: 5 } } }, { set: ['m', 0] }, { set: ['g', 1] }],
+  },
+  {
+    name: 'terminal-reopened-with-its-object',
+    schema: closing,
+    initial: { m: 0, g: 0, p: { s: { c: 2, f: 99 } } },
+    steps: [{ set: ['m', 1] }, { set: ['m', 0] }, { set: ['g', 1] }],
+  },
+  // `a` and `x` appear, then their owners close and handlers write into them. Only the values that appeared are kept.
+  {
+    name: 'terminal-keeps-the-children-that-appeared',
+    schema: {
+      type: 'object',
+      properties: {
+        ...fields('g', 'mode', 'step'),
+        box: { type: 'object', properties: { a: { ...number, controls: { active: '/g === 1' } } } },
+        rows: { type: 'array', items: { type: 'object', properties: { x: { ...number, controls: { active: '/g === 1' } }, y: number } } },
+      },
+      allOf: [{ controls: { active: '/mode === 1' }, properties: { box: { options: { terminal: true } }, rows: { options: { terminal: true } } } }],
+    },
+    inject: {
+      '#/properties/g': [{ when: 1, write: { '/mode': 1, '/step': 1 } }],
+      '#/properties/step': [{ when: 1, write: { '/box/a': 999, '/rows': { give: [{ x: 999, y: 888 }, { y: 7 }] } } }],
+    },
+    initial: { g: 0, box: { a: 55 }, rows: [{ x: 77 }] },
+    steps: [{ set: ['g', 1] }, { set: ['mode', 0] }],
+  },
+  // `q` reads `p`, which its fragment declares and hides in the same load.
+  {
+    name: 'condition-reads-place-hidden-by-its-fragment',
+    schema: {
+      type: 'object',
+      properties: { g: number, q: { ...number, controls: { active: '/p === undefined' } } },
+      allOf: [{ controls: { active: '/h !== 1' }, properties: { p: { type: 'object', controls: { active: '/g !== 1' } } } }],
+    },
+    initial: { g: 1, p: {} },
+    steps: [],
+  },
+  // `null` is a value of `p`, so the default below it does not replace it.
+  {
+    name: 'null-written-as-parent-appears',
+    schema: {
+      type: 'object',
+      properties: {
+        g: number,
+        p: {
+          type: ['object', 'null'],
+          controls: { active: '/g === 1' },
+          properties: { s: { type: 'object', properties: { c: { ...number, default: 8 } } } },
+        },
+      },
+    },
+    initial: {},
+    steps: [{ overwrite: { g: 1, p: null } }],
+  },
+  {
+    name: 'null-kept-as-conflict-ends',
+    schema: {
+      type: 'object',
+      properties: fields('h'),
+      allOf: [
+        {
+          properties: {
+            p: { type: ['object', 'null'], properties: { s: { type: 'object', properties: { c: { ...number, default: 8 } } } } },
+          },
+        },
+        { controls: { active: '/h === 1' }, properties: fields('p') },
+      ],
+    },
+    initial: { h: 1 },
+    steps: [{ set: ['p', null] }, { set: ['h', 0] }],
+  },
+  // `v` is a key of the first row. It moves onto the place of the `null` row.
+  {
+    name: 'moved-row-onto-null-row',
+    schema: list({
+      type: ['object', 'null'],
+      properties: fields('b'),
+      allOf: [{ controls: { active: './b === undefined' }, properties: fields('v') }],
+    }),
+    initial: {},
+    steps: [{ overwrite: { rows: [{ b: 1, v: 4 }, null] } }, { insert: ['rows', 0] }],
+  },
+  // The list is written by the input that turns the number `c` off, and read when `c` returns as a list.
+  {
+    name: 'list-over-leaving-number',
+    schema: {
+      type: 'object',
+      properties: fields('on'),
+      allOf: [
+        { controls: { active: '/on === 1' }, properties: fields('c') },
+        { controls: { active: '/on === 2' }, properties: { c: { type: 'array', items: number } } },
+      ],
+    },
+    initial: { on: 1 },
+    steps: [{ overwrite: { c: [4] } }, { set: ['on', 2] }],
   },
 ];

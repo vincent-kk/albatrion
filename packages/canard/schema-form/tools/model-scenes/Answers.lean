@@ -100,7 +100,8 @@ def formula (s : String) : Option Expression := do
   return fun p => ⟨((resolve path p).map Address.key).toList,fun xs => xs.head?.join.map f⟩
 
 /-- A handler is a list of `{when, write}` rows; the first row whose `when` is the value, or that has none, applies.
-A written `{"add": n}` is the observed number plus `n`, and any other object clears the target. -/
+A written `{"add": n}` is the observed number plus `n`, `{"give": v}` is the object or array `v`, and any other object
+clears the target. -/
 def handler (rows : List Data) : Handler := fun p v _ =>
   let hit := rows.find? fun row => match row.get "when" with
     | none => true
@@ -110,6 +111,7 @@ def handler (rows : List Data) : Handler := fun p v _ =>
   | some (.obj ws) => ws.filterMap fun (target,d) => (resolve target p).map fun q =>
       (Address.key q,match d with
         | .obj [("add",.num k)] => v.map fun n => Value.number (n + k)
+        | .obj [("give",d)] => some d.value
         | .obj _ => none
         | d => some d.value)
   | _ => []

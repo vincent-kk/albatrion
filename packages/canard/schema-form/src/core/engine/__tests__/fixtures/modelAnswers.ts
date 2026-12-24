@@ -1,11 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-/** What a handler writes to one target: a value, the observed number plus `add`, or nothing. */
+/** What a handler writes to one target: a value, the observed number plus `add`, the object or array `give`, or nothing. */
 type HandlerWrite =
   | number
   | string
   | { readonly add: number }
+  | { readonly give: object }
   | { readonly clear: 1 };
 /** The settled form after one input. */
 interface AnswerReading {
@@ -88,5 +89,6 @@ export function installAnswerHandlers({
 function readWrite(write: HandlerWrite, value: unknown): unknown {
   if (typeof write !== 'object') return write;
   if ('clear' in write) return undefined;
+  if ('give' in write) return structuredClone(write.give);
   return typeof value === 'number' ? value + write.add : undefined;
 }

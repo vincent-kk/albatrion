@@ -118,13 +118,15 @@ function judge(answer: ModelAnswer): string {
 /** Forms the engine refuses, by the name of the refusal. */
 const REFUSED = {
   array: 9,
-      arrayProperties: 15,
-  'controls.inject': 461,
+  arrayProperties: 15,
+  'controls.inject': 464,
+  'options.terminal': 195,
   overlay: 10,
-  'position-container': 21,
-      'position-feeds-items': 6,
+  'position-container': 27,
+  'position-feeds-items': 6,
   'position-gated-chain': 23,
   ref: 53,
+  union: 6,
 };
 
 /**
@@ -134,6 +136,16 @@ const DEFERRED = [
   'moved-row-with-list-of-two-fragments input 1 output:',
   'object-over-null-row input 1 /r/1/v:',
   'list-over-leaving-object input 2 /c/0:',
+  'rows-declared-after-leaving input 2 /s/0:',
+  'rows-written-as-conflict-ends input 1 /s/0/v:',
+  'condition-reads-place-hidden-by-its-fragment input 0 /q:',
+  'null-written-as-parent-appears input 1 /p:',
+  'null-kept-as-conflict-ends input 2 /p:',
+  'moved-row-onto-null-row input 2 output:',
+  'list-over-leaving-number input 2 /c/0:',
+  // The cause of `condition-reads-place-hidden-by-its-fragment`.
+  'arrivals 108 input 0',
+  'terminals 53 load: UNKNOWN_JSON_SCHEMA',
 ];
 
 it('settles every served form as the model answers', () => {
