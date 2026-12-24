@@ -371,4 +371,6 @@ it('a write beside keys with special names keeps the earlier output and the othe
   for (const key of ['__proto__', 'group'])
     expect(readKey(after, key)).toBe(readKey(before, key));
   expect(root.outputValue).toBe(after);
+  root.find('/constructor')!.setValue('again');
+  expect(readKey(after, 'constructor')).toBe('changed');
 });
