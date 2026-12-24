@@ -6,6 +6,7 @@ import type { State } from '../../../../../../structures/state/types/state';
 import { isExtraKey } from '../../../../../../structures/state/utils/readings/isExtraKey';
 import { markChanged } from '../../../../utils/cells/markChanged';
 import { createContainers } from '../../../../utils/install/createContainers';
+import { noteReceived } from '../../../../utils/install/noteReceived';
 import { setObjectSource } from '../../../../utils/install/setObjectSource';
 
 /**
@@ -24,7 +25,10 @@ export function writeOwnRecord(
 ): void {
   createContainers(state, id);
   const slot = state.slot[id];
-  if (state.live[id] && key === null) return setObjectSource(state, id, value);
+  if (state.live[id] && key === null) {
+    noteReceived(state, id, []);
+    return setObjectSource(state, id, value);
+  }
   const source = state.work.parked.get(slot)?.value ?? state.stored[slot];
   const record: Record<string, unknown> = {};
   if (isPlainObject(source))
@@ -41,6 +45,8 @@ export function writeOwnRecord(
   state.ownRecords.add(record);
   if (!state.live[id])
     return void state.work.parked.set(slot, { value: record, isPartial: true });
+  if (key !== null && state.work.received.has(id))
+    noteReceived(state, id, [key]);
   setObjectSource(state, id, record, true);
   markChanged(state, id);
 }

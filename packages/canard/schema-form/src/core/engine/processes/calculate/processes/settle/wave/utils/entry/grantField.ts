@@ -11,7 +11,9 @@ import { divideRecord } from '../../../utils/install/divideRecord';
 import { isShownName } from '../../../utils/install/isShownName';
 import { keepOwnKeys } from '../../../utils/install/keepOwnKeys';
 import { keepWhole } from '../../../utils/install/keepWhole';
+import { noteReceived } from '../../../utils/install/noteReceived';
 import { journalWrite } from '../../../utils/journal/journalWrite';
+import { divideReceived } from './divideReceived';
 import { isReadable } from './isReadable';
 import { parkPortions } from './parkPortions';
 import { readEntryDefault } from './readEntryDefault';
@@ -35,10 +37,14 @@ export function grantField(state: State, id: number, isInput: boolean): void {
   state.work.parked.delete(slot);
   if (written && isObject) parkPortions(state, id, written);
   let value = state.stored[slot];
-  if (isInput && written)
+  const isReceived = !isPlainObject(value);
+  if (isInput && written) {
     value = isObject
       ? keepOwnKeys(state, id, written.value, isShownName)
       : written.value;
+    if (isObject && isReceived && isPlainObject(value))
+      noteReceived(state, id, Object.keys(value));
+  }
   if (!isReadable(state, id, value)) {
     const offered = readEntryDefault(state, id);
     // A default that contains itself is no value.
@@ -56,7 +62,9 @@ export function grantField(state: State, id: number, isInput: boolean): void {
     }
   }
   storeEntry(state, id, value);
-  if (!isObject) return written && keepWhole(state, id);
+  if (written && !isObject) keepWhole(state, id, isReceived);
+  divideReceived(state);
+  if (!isObject) return;
   if (isInput && written && !written.isPartial && !isPlainObject(value))
     clearHiddenChildren(state, id);
   divideRecord(state, id);

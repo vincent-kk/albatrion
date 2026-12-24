@@ -28,7 +28,7 @@ function write(
   value: unknown,
 ): void {
   try {
-    root.find(path)?.setValue(value);
+    (path ? root.find(path) : root)?.setValue(value);
   } catch (error) {
     if (Reflect.get(Object(error), 'code') !== FormErrorCode.SharedNodeConflict)
       throw error;
@@ -51,6 +51,53 @@ it.each([
   expect(run.root.outputValue).toEqual({ on: 0, a });
   expect(run.root.find('/a')?.isMisfit).toBe(false);
 });
+
+/** `a` is an object while `on` is 3, a number and an object while it is 2, and absent while it is 9. */
+const fragmentOf = (active: string, a: Schema) => ({
+  controls: { active },
+  properties: { a },
+});
+const conflict = [
+  fragmentOf('/on === 2', number),
+  fragmentOf('/on === 2 || /on === 3', object),
+];
+const conflicting = (allOf: Schema[]): Schema => ({
+  type: 'object',
+  properties: { on: number },
+  allOf,
+});
+
+it.each([
+  { name: 'arrives', before: undefined, from: 2, a: { x: 2, y: 6 } },
+  {
+    name: 'arrives with the field',
+    before: undefined,
+    from: 9,
+    a: { x: 2, y: 6 },
+  },
+  { name: 'was there', before: { x: 1 }, from: 2, a: { x: 1, y: 6 } },
+  {
+    name: 'was there before the field left',
+    before: { x: 1 },
+    from: 9,
+    a: { x: 1, y: 6 },
+  },
+])(
+  'keeps the first values of an object that $name when the conflict ends',
+  ({ before, from, a }) => {
+    for (const allOf of [conflict, [...conflict].reverse()]) {
+      const run = startSceneRun(
+        { schema: conflicting(allOf) },
+        { on: 3, a: before },
+      );
+      write(run, '/on', from);
+      write(run, '', { on: 2, a: { x: 2, y: 6 } });
+      expect(run.root.outputValue).toEqual({ on: 2 });
+      write(run, '/on', 3);
+      expect(run.root.outputValue).toEqual({ on: 3, a });
+    }
+  },
+);
 
 it.each([
   { name: 'a number and a string', schema: formOf(number, string), a: 5 },

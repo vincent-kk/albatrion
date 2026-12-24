@@ -10,13 +10,15 @@ import { isReservedName } from '../../../../../structures/state/utils/readings/i
 import { clearHiddenChildren } from '../clearHiddenChildren';
 import { isShownName } from '../isShownName';
 import { keepOwnKeys } from '../keepOwnKeys';
+import { noteReceived } from '../noteReceived';
 import { parkValue } from '../parkValue';
 import { setObjectSource } from '../setObjectSource';
 
 /**
  * Install the portions of an object write. A live child takes its portion, also an absent one. A caller's value for a
- * hidden child stays with the object like any undeclared key, and is parked for the case that the child appears now. A
- * value that is no object takes the originals of hidden children with it.
+ * hidden child stays with the object like any undeclared key, and is parked for the case that the child appears now. An
+ * object that arrives where none was is divided after the layout step (`noteReceived`). A value that is no object takes
+ * the originals of hidden children with it.
  * @param state - The working state and operation journal.
  * @param id - The live target object.
  * @param value - Its incoming source.
@@ -31,6 +33,7 @@ export function installObjectValue(
   const at = state.slot[id];
   const declared = state.template[id].childByKey[state.local[id]]!;
   const isRecord = isPlainObject(value);
+  const isReceived = isRecord && !isPlainObject(state.stored[at]);
   const own = keepOwnKeys(
     state,
     id,
@@ -45,6 +48,7 @@ export function installObjectValue(
     state.extrasList[at] !== null ||
       (isPlainObject(own) && !isEmptyObject(own)),
   );
+  if (isReceived) noteReceived(state, id, Object.keys(value));
   if (!isRecord) clearHiddenChildren(state, id);
   const map = state.instanceMap[id];
   for (const [name, list] of declared) {

@@ -135,7 +135,7 @@ describe('an object written while its address shows another type', () => {
       'gives a field its value when the same input shows it',
       { mode: 1, v: 'a' },
       [{ overwrite: { mode: 0, v: { p: 7, q: 8 } } }, show],
-      [{ p: 7, q: 8 }, { p: 6 }],
+      [{ p: 7 }, { p: 6, q: 8 }],
     ],
     [
       'ends with everything below it when it is left out',

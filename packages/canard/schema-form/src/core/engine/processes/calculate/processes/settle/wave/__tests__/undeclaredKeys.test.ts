@@ -158,11 +158,15 @@ describe('a condition that reads an undeclared key', () => {
           seen: { ...number, default: 9, controls: { active: '/o/y === 0' } },
         },
       },
-      { a: 3 },
-      [{ merge: { o: { y: 0 } } }, { set: ['/a', 0] }, { set: ['/a', 2] }],
+      { a: 3, o: { x: 2 } },
+      [
+        { merge: { o: { x: undefined, y: 0 } } },
+        { set: ['/a', 0] },
+        { set: ['/a', 2] },
+      ],
     );
     expect(outputs).toEqual([
-      { a: 3 },
+      { a: 3, o: { x: 2 } },
       { a: 3, o: { y: 0 }, seen: 9 },
       { a: 0 },
       { a: 2, o: { y: 0 }, seen: 9 },

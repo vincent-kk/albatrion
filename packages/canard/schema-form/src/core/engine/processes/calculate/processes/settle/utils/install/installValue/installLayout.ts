@@ -12,12 +12,12 @@ import { setWorkingContainerRoute } from '../../cells/setWorkingContainerRoute';
 import { expandPropertyRegion } from '../../instances/expandPropertyRegion';
 import { retireUnionItems } from '../../instances/retireUnionItems';
 import { touchChildren } from '../../queue/touchChildren';
+import { keepWhole } from '../keepWhole';
 import { parkValue } from '../parkValue';
 import { installAlternateLayouts } from './installAlternateLayouts';
 import { installArray } from './installArray';
 import { installLeaf } from './installLeaf';
 import { installObjectValue } from './installObjectValue';
-import { keepWhole } from '../keepWhole';
 
 /**
  * Install a source through its selected, mixed or recursive layout.
@@ -33,11 +33,12 @@ export function installLayout(
   writer: Writer,
 ): void {
   if (!state.live[id]) return parkValue(state, id, value);
+  const isReceived = !isPlainObject(state.stored[state.slot[id]]);
   if (state.selectionAt[id]) installAlternateLayouts(state, id, value);
   const current = state.kind[id];
   if (current === LEAF) {
     installLeaf(state, id, value);
-    return keepWhole(state, id);
+    return keepWhole(state, id, isReceived);
   }
   const graph = state.template[id];
   const local = state.local[id];
@@ -53,5 +54,5 @@ export function installLayout(
     touchChildren(state, id);
   if (kind !== ARRAY) return installObjectValue(state, id, value, writer);
   installArray(state, id, value, writer);
-  keepWhole(state, id);
+  keepWhole(state, id, isReceived);
 }

@@ -271,7 +271,7 @@ describe('settle gate calculation', () => {
     expect(
       root.__childrenByName__?.p?.__childrenByName__?.child?.isActive,
     ).toBe(true);
-    expect(root.__outputValue__).toEqual({ flag: 0 });
+    expect(root.__outputValue__).toEqual({ p: { child: 'yes' }, flag: 0 });
   });
 
   it('SETTLE-045 evaluates each shared reference at its bound host', () => {

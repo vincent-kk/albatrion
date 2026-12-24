@@ -73,9 +73,12 @@ export const callerCases = [
         const hidden = root.value;
         expect(hidden).toHaveProperty(heldPath.slice(1).split('/'));
         root.find('/open')!.setValue(true);
-        // The value was an undeclared key of the parent; the field starts without it.
         expect(root.find(heldPath)).not.toBeNull();
-        expect(root.value).not.toHaveProperty(heldPath.slice(1).split('/'));
+        // The first write brought the box, so the field keeps its part of it. Any other value was a key of the parent.
+        const kept = order === 'key first' ? { a: text } : { b: text + 'b' };
+        if (depth === 1)
+          expect(root.value).not.toHaveProperty(heldPath.slice(1).split('/'));
+        else expect(root.find(heldPath)!.value).toEqual(kept);
         return { hidden, value: root.value };
       },
     })),
