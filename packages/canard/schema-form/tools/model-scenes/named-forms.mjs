@@ -22,6 +22,27 @@ const keyed = {
 };
 /** Row whose `v` is a field while `k` has no value. */
 const unkeyed = { ...keyed, allOf: [{ controls: { active: './k === undefined' }, properties: fields('v') }] };
+/** List `c` whose rows are numbers while `on` is 2 and objects while it is 3. */
+const rowTypes = {
+  type: 'object',
+  properties: fields('on'),
+  allOf: [
+    { controls: { active: '/on === 2' }, properties: { c: { type: 'array', items: number } } },
+    {
+      controls: { active: '/on === 3' },
+      properties: {
+        c: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: fields('p'),
+            allOf: [{ controls: { active: './p === 5' }, properties: { v: { ...number, default: 8 } } }],
+          },
+        },
+      },
+    },
+  ],
+};
 /** Object whose branch is chosen by `kind`, which only the branches declare. */
 const tagged = (type, one, other) => ({
   type: 'object',
@@ -420,5 +441,99 @@ export const NAMED_FORMS = [
     },
     initial: { r: [{ k: 0 }, null] },
     steps: [{ set: ['r', [{ k: 1 }, { k: 1, v: 4 }]] }],
+  },
+  // Two fragments declare the list with rows of different types; the row is read by the type that applies, whichever comes first.
+  { name: 'loaded-list-of-later-row-type', schema: rowTypes, initial: { on: 3, c: [{ p: 5, q: 3, v: 4 }] }, steps: [{ push: ['c', { p: 5, v: 6 }] }] },
+  // No condition reads the new rows while the list shows numbers, so their `v` is a key when the rows appear.
+  {
+    name: 'overwritten-list-of-other-row-type',
+    schema: rowTypes,
+    initial: { on: 2, c: [1] },
+    steps: [{ overwrite: { on: 3, c: [{ p: 5, q: 3, v: 4 }] } }],
+  },
+  {
+    name: 'appearing-list-of-later-row-type',
+    schema: rowTypes,
+    initial: {},
+    steps: [{ overwrite: { on: 3, c: [{ p: 5, q: 3, v: 4 }] } }],
+  },
+  // The row stays and shows the type of the second fragment, so it takes the new value.
+  {
+    name: 'written-row-of-later-type',
+    schema: {
+      type: 'object',
+      properties: { on: number, b: { type: 'array', items: { ...rowTypes, properties: {} } } },
+    },
+    initial: { on: 3, b: [{ c: [{ p: 1 }] }] },
+    steps: [{ merge: { b: [{ c: [{ p: 5, v: 4 }] }] } }],
+  },
+  // The row moves to a place without the list; its undeclared key `o` moves with it.
+  {
+    name: 'removed-row-before-list-of-fragment',
+    schema: {
+      type: 'object',
+      properties: {
+        on: number,
+        r: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: { k: number },
+            allOf: [
+              {
+                controls: { active: '/on !== 1' },
+                properties: {
+                  l: {
+                    type: 'array',
+                    items: {
+                      type: 'object',
+                      properties: { k: number },
+                      allOf: [{ controls: { active: './k === undefined' }, properties: { o: number } }],
+                    },
+                  },
+                },
+              },
+            ],
+          },
+        },
+      },
+    },
+    initial: { r: [{ k: 1 }, { l: [{ k: 0, o: 6 }] }] },
+    steps: [{ remove: ['r', 0] }],
+  },
+  // The object leaves with the input that writes a list over it. The rows of the list that appears later have no value.
+  {
+    name: 'list-over-leaving-object',
+    schema: {
+      type: 'object',
+      properties: { on: number },
+      allOf: [
+        { controls: { active: '/on === 2' }, properties: { c: { type: 'object', properties: fields('p') } } },
+        { controls: { active: '/on === 3' }, properties: { c: { type: 'array', items: number } } },
+      ],
+    },
+    initial: { on: 2, c: { p: 1 } },
+    steps: [{ overwrite: { c: [4] } }, { set: ['on', 3] }],
+  },
+  // `v` was hidden by its own condition. At the new place it is a field from the start, so `w` is a key there.
+  {
+    name: 'moved-row-with-hidden-original',
+    schema: {
+      type: 'object',
+      properties: {
+        on: number,
+        rows: {
+          type: 'array',
+          prefixItems: [{ type: 'object', properties: { v: { ...number, controls: { active: '/on === 1' } } } }],
+          items: {
+            type: 'object',
+            properties: fields('v'),
+            allOf: [{ controls: { active: './v === undefined' }, properties: fields('w') }],
+          },
+        },
+      },
+    },
+    initial: { rows: [{ v: 1, w: 7 }] },
+    steps: [{ insert: ['rows', 0, {}] }],
   },
 ];

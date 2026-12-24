@@ -110,6 +110,9 @@ const DEFERRED = [
   'formula-declares-its-source input 0 /d:',
   'moved-row-with-list-of-two-fragments input 1 output:',
   'object-over-null-row input 1 /r/1/v:',
+  'removed-row-before-list-of-fragment input 1 output:',
+  'list-over-leaving-object input 2 /c/0:',
+  'moved-row-with-hidden-original input 1 output:',
   '273 input 3: Active',
 ];
 
