@@ -28,6 +28,7 @@
 
 - [기대 실패 목록](../../../tools/engine-tests/lists/failing-tests.tsv)에 단계가 `02`인 행이 없습니다.
 - 정답표와 판정 장면에 위의 거부 이름으로 거부하는 폼이 없습니다.
+- `ajv6`, `ajv7`, `ajv8` 플러그인의 `customKeywordBranchSelection.test.tsx`가 모두 통과합니다. 조건 없는 `oneOf` 폼을 `overlay`로 거부하여 각각 2개가 실패합니다. 플러그인의 시험은 기대 실패 목록에 들어가지 않습니다.
 - 컴파일이 한 번이고, 폼 전체의 모양으로 규칙을 바꾸는 표시가 남지 않습니다.
 - [파동 엔진의 평가 기준](../00-floor/WAVE-ENGINE.md#평가-기준)을 통과합니다. 조건도 주입도 없는 폼의 [호출 수](../../tools/README.md#call-counts)가 늘지 않습니다.
 
