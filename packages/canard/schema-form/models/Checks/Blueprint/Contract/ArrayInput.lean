@@ -489,15 +489,28 @@ def payload (g : Schema Nat Site) (old : Layout Site) (p : Addr)
         else []
     | _ => []
 
+-- Materialize only terminal owners in moving rows. Their inputs have
+-- no child paths in the old layout. Keep the original for transfer.
+def movingInput (g : Schema Nat Site) (t : State) (p : Addr) (src : Nat → Option Nat) :=
+  let y := t.1.1.shape
+  (y.getD []).foldl (fun r (q,ds) =>
+    if !g.terminal ds then r else
+    match below p q, (read? r q).join with
+    | some (i,_), some v =>
+      if (destination src i).getD i == i then r
+      else write r q (Activity.Extras.Nested.attach (namesAt y) t.2 q (some v))
+    | _,_ => r) t.1.1.root
+
 -- Frozen data can start at any depth, even below a live row. After
 -- carrying field paths, fill only the gaps reached by an actual value.
 def movedValues (g : Schema Nat Site) (t : State) (p : Addr)
     (n : Nat) (src : Nat → Option Nat) (y : Layout Site) :=
+  let input := movingInput g t p src
   (List.range n).flatMap fun i =>
     let j := (destination src i).getD i
     if j == i then [] else
     let was := p ++ [.index i]
-    match (read? t.1.1.root was).join <|> t.2.slot p i with
+    match (read? input was).join <|> t.2.slot p i with
     | none => []
     | some v => payload g y (p ++ [.index j]) (walk g y p [.index j]).2 v
 
@@ -521,6 +534,7 @@ def snapshot (a : Model) (t : State) (p : Addr) (src : Nat → Option Nat) (e : 
     -- The old array collects interpreted child outputs before applying
     -- its own trailing trim. Only this rendering can become opaque.
     let displayed := if render then Engine.field a t p else none
+    let input := if render then movingInput a.graph t p src else none
     let items := (positions (read? v p).join).items
     let data := items.zipIdx.map fun (raw,j) =>
       match src j with
@@ -529,7 +543,7 @@ def snapshot (a : Model) (t : State) (p : Addr) (src : Nat → Option Nat) (e : 
         if i == j then raw
         else if render && (namesAt y).slot p i && !before.slot p j then
           (read? displayed [.index i]).join
-        else if before.slot p j then raw <|> t.2.slot p i
+        else if before.slot p j then (read? input (p ++ [.index i])).join <|> raw <|> t.2.slot p i
         else raw
     write v p (some (.array (Wave.Algebra.Array.ofItems data)))
   | _ => v

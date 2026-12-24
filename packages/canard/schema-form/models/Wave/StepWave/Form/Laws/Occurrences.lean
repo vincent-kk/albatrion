@@ -22,12 +22,11 @@ theorem finite (root : Raw N) (rank : Addr → Nat)
            let m := b.attached xs
            (active (b.frame s.shape) s.shape (b.key p) = true ↔ p ∈ ps) ∧
            observed (evaluator m s.shape) (context m s) (b.key p) =
-             C.take (if (a.graph.shape root p).isSome then
-               b.published s.shape (context m s).raw p (read? (m.view s.shape s.root) p).join else none) := by
+             C.take (read? (b.publicRoot s.shape (m.view s.shape s.root)) p).join := by
   obtain ⟨n,ps,ok⟩ := a.graph.finite_by_rank root rank smaller
   refine ⟨n,ps,ok,?_⟩
   intro xs s eq p b m
-  refine ⟨?_,Reference.graph_read b xs s p (Address.roundtrip p) root ps ok eq⟩
+  refine ⟨?_,Reference.graph_read b xs s p (Address.roundtrip p) (Address.roundtrip []) root ps ok eq⟩
   rw [eq]
   exact (b.field root ps ok Address.roundtrip p).1
 

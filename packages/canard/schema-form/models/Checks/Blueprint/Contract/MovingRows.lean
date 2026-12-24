@@ -163,4 +163,45 @@ def movingValue : Nat → Tree.Raw Nat → String
     unless settled out == some [["[1," ++ v ++ "]","1"],["[undefined]","off"],
         ["[" ++ v ++ ",9]",v]] do throw (IO.userError "frozen destination")
 
+-- A terminal row's typed destination must see its complete payload
+-- on the very first read, even when the terminal is below the row.
+def movedTerminal := run host 40 8 (contract_json% r#"{
+  "type":"object","properties":{"rows":{"type":"array","prefixItems":[
+    {"type":"object","options":{"terminal":true}},
+    {"type":"object","properties":{"mode":{"type":"number"}},
+     "allOf":[{"controls":{"active":"./mode === 1"},"properties":{"v":{"type":"number"}}}]}]}}}"#)
+  (contract_json% r#"{"initial":{"rows":[{"mode":"1","v":77}]},"steps":[{"insert":["rows",0,{}]}],
+    "watch":[["rows",1,"mode"],["rows",1,"v"]]}"#)
+#eval IO.println (render movedTerminal)
+#guard settled movedTerminal == some [["off","off"],["1","77"]]
+
+def movedWithin := run host 40 8 (contract_json% r#"{
+  "type":"object","properties":{"rows":{"type":"array","prefixItems":[
+    {"type":"object","properties":{"sub":{"type":"object","options":{"terminal":true}}}},
+    {"type":"object","properties":{"sub":{"type":"object","properties":{"mode":{"type":"number"}},
+     "allOf":[{"controls":{"active":"./mode === 1"},"properties":{"v":{"type":"number"}}}]}}}]}}}"#)
+  (contract_json% r#"{"initial":{"rows":[{"sub":{"mode":"1","v":77}}]},"steps":[{"insert":["rows",0,{}]}],
+    "watch":[["rows",1,"sub","mode"],["rows",1,"sub","v"]]}"#)
+#eval IO.println (render movedWithin)
+#guard settled movedWithin == some [["off","off"],["1","77"]]
+
+def atOne : Host := { host with
+  active := fun site code => if code == "/rows.length === 1" then
+    some (fun r _ => (positions (read? r [.key "rows"]).join).length == 1)
+    else host.active site code }
+
+#eval show IO Unit from do
+  for (ty,expected) in [("object","{}"),("array","[]")] do
+    let item : Data := .obj [("type",.str ty)]
+    let schema : Data := .obj [("type",.str "object"),("properties",.obj [("rows",.obj
+      [("type",.str "array"),("items",item)])]),("allOf", contract_json% r#"[
+      {"controls":{"active":"/rows.length === 1"},"properties":{"rows":{"options":{"terminal":true}}}}]"#)]
+    for (cmd,j) in [("insert",0),("push",1)] do
+      let args := if j == 0 then [Data.str "rows",.num 0] else [.str "rows"]
+      let script := Data.obj [("initial",contract_json% r#"{"rows":[null]}"#),
+        ("steps",.arr [.obj [(cmd,.arr args)]]),("watch",.arr [.arr [.str "rows",.num j]])]
+      let out := run atOne 40 8 schema script (movingValue 4)
+      IO.println (render out)
+      unless settled out == some [["off"],[expected]] do throw (IO.userError (cmd ++ ty))
+
 end Checks.Blueprint.Contract.MovingRows

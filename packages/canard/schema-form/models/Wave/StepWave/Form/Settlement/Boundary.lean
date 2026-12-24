@@ -1,3 +1,4 @@
+import Wave.StepWave.Form.Laws.Reference
 import Wave.StepWave.Form.Settlement.Transition
 
 namespace Wave.StepWave.Form.Boundary
@@ -46,30 +47,9 @@ theorem observes (p : Addr) (codec : a.addr (a.key p) = p)
     (top : a.addr (a.key []) = []) (present : live a s [] = true) :
     let m := a.attached s.2
     Integrated.observed (evaluator m s.1.1.shape) (context m s.1.1) (a.key p) =
-      C.take (publicField a s p) := by
-  intro m
-  have mem : a.key [] ∈ (m.frame s.1.1.shape).keys :=
-    Integrated.member _ _ _ present
-  have whole : (context m s.1.1).raw.read (a.key []) = localRoot a s := by
-    change (snapshot m s.1.1.shape s.1.1.root).read _ = _
-    rw [snapshot,Integrated.replace_at,ite_eq_left mem]
-    change (read? (localRoot a s) (a.addr (a.key []))).join = _
-    rw [top]; rfl
-  unfold Integrated.observed
-  change C.take (a.published s.1.1.shape (context m s.1.1).raw (a.addr (a.key p))
-    (Integrated.read (evaluator m s.1.1.shape) s.1.1.shape (context m s.1.1).raw (a.key p))) = _
-  rw [codec,agrees a s p codec,publicField]
-  cases h : source a s p with
-  | none => rfl
-  | some v =>
-    rw [Program.published,whole]
-    cases policy : a.output with
-    | some policy => rfl
-    | none =>
-      unfold source at h
-      split at h
-      · simp [root,Program.publicRoot,policy,h]
-      · contradiction
+      C.take (read? (root a s) p).join := by
+  exact Reference.root_reading a s.2 s.1.1 p codec top
+    (Integrated.member _ _ _ present)
 
 #print axioms observes
 

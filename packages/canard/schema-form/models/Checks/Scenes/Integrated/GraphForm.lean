@@ -160,8 +160,8 @@ def report (i : Nat) : Row :=
     showWrite (injections m t.1.1),showWrite (formulas m t.1.1),stable i)
 
 def rows : List Row := [
-  (some 4,none,some 7,none,[some 1],[],false),
-  (some 5,some 1,some 3,none,[],[some 6],false),
+  (some 4,none,some 7,none,[some 1],[some 14],false),
+  (some 5,some 1,some 3,some 14,[],[some 6],false),
   (some 5,some 1,some 3,some 6,[],[],true)]
 
 theorem table : (init 4).1.1.shape.map List.length = some 4 ∧

@@ -35,43 +35,39 @@ theorem sibling (base : Addr) (i : Nat) (field : Step) (tail : Addr) :
 variable {N D I J : Type} {C : Channel N} (a : Program N D I J C)
     (xs : Data N) (s : State N (Layout D) I J C)
 
--- This rule needs a round trip only at the queried address.
+-- Path lookup does not require an active field at the target.
 theorem reading (p : Addr) (back : a.addr (a.key p) = p) :
     let m := a.attached xs
     observed (evaluator m s.shape) (context m s) (a.key p) =
-      C.take (if active (a.frame s.shape) s.shape (a.key p) then
-        a.published s.shape (context m s).raw p (read? (m.view s.shape s.root) p).join else none) := by
+      C.take (a.published s.shape (context m s).raw p) := by
   intro m
-  unfold observed
-  cases h : active (a.frame s.shape) s.shape (a.key p) with
-  | true =>
-    rw [ite_eq_left rfl]
-    have eq := at_field m s.shape s.root _ h
-    change _ = (read? (m.view s.shape s.root) (a.addr (a.key p))).join at eq
-    rw [back] at eq
-    change C.take (a.published s.shape (context m s).raw (a.addr (a.key p))
-      (Integrated.read (evaluator m s.shape) s.shape (snapshot m s.shape s.root) (a.key p))) = _
-    rw [back,eq]
-  | false =>
-    have off : active (evaluator m s.shape) (context m s).shape (a.key p) = false := h
-    rw [Integrated.read,off]
-    rfl
+  change C.take (a.published s.shape (context m s).raw (a.addr (a.key p))) = _
+  rw [back]
 
-theorem graph_read (p : Addr) (back : a.addr (a.key p) = p) (r : Raw N) (ps : List Addr)
-    (done : a.graph.visit r a.fuel [[]] = some ps)
+theorem root_reading (p : Addr) (back : a.addr (a.key p) = p)
+    (top : a.addr (a.key []) = []) (mem : a.key [] ∈ (a.frame s.shape).keys) :
+    let m := a.attached xs
+    observed (evaluator m s.shape) (context m s) (a.key p) =
+      C.take (read? (a.publicRoot s.shape (m.view s.shape s.root)) p).join := by
+  intro m
+  have whole : (context m s).raw.read (a.key []) = m.view s.shape s.root := by
+    change (snapshot m s.shape s.root).read _ = _
+    change a.key [] ∈ (m.frame s.shape).keys at mem
+    rw [snapshot,Integrated.replace_at,ite_eq_left mem]
+    change (read? (m.view s.shape s.root) (a.addr (a.key []))).join = _
+    rw [top]; rfl
+  rw [reading a xs s p back,Program.published,whole]
+
+theorem graph_read (p : Addr) (back : a.addr (a.key p) = p) (top : a.addr (a.key []) = [])
+    (r : Raw N) (ps : List Addr) (done : a.graph.visit r a.fuel [[]] = some ps)
     (current : s.shape = a.graph.table r a.fuel) :
     let m := a.attached xs
     observed (evaluator m s.shape) (context m s) (a.key p) =
-      C.take (if (a.graph.shape r p).isSome then a.published s.shape (context m s).raw p (read? (m.view s.shape s.root) p).join else none) := by
-  intro m
-  have present : active (a.frame s.shape) s.shape (a.key p) = (a.graph.shape r p).isSome := by
-    rw [current]
-    apply Bool.eq_iff_iff.mpr
-    simp only [active,Program.frame,back,a.graph.listed _ _ _ done,
-      a.graph.exact_table r a.fuel (by simp [Schema.table,done]),Bool.and_eq_true,decide_eq_true_eq]
-    exact and_iff_right_of_imp fun h => List.mem_map_of_mem
-      ((a.graph.exact_paths _ _ _ done p).mpr h)
-  exact (reading a xs s p back).trans (by rw [present])
+      C.take (read? (a.publicRoot s.shape (m.view s.shape s.root)) p).join := by
+  apply root_reading a xs s p back top
+  change a.key [] ∈ (Schema.pathsOf s.shape).map a.key
+  rw [current,a.graph.listed _ _ _ done]
+  exact List.mem_map_of_mem ((a.graph.exact_paths r a.fuel ps done []).mpr rfl)
 
 -- References are resolved in declaration order, including repetitions.
 theorem arguments (p : Addr) (id : I) (targets : List Addr)
@@ -79,8 +75,7 @@ theorem arguments (p : Addr) (id : I) (targets : List Addr)
     (back : ∀ q ∈ targets, a.addr (a.key q) = q) :
     let m := a.attached xs
     (a.expr (a.key p) id).readings (observed (evaluator m s.shape) (context m s)) =
-      targets.map fun q => C.take (if active (a.frame s.shape) s.shape (a.key q) then
-        a.published s.shape (context m s).raw q (read? (m.view s.shape s.root) q).join else none) := by
+      targets.map fun q => C.take (a.published s.shape (context m s).raw q) := by
   intro m
   rw [Formula.readings,compiled,List.map_map]
   exact List.map_congr_left fun q mem => reading a xs s q (back q mem)
@@ -88,6 +83,7 @@ theorem arguments (p : Addr) (id : I) (targets : List Addr)
 #print axioms rebase
 #print axioms sibling
 #print axioms reading
+#print axioms root_reading
 #print axioms graph_read
 #print axioms arguments
 end Wave.StepWave.Form.Reference

@@ -139,7 +139,7 @@ theorem advance (t : State) (b : Bool) (h : holds t b)
     cases b <;> decide +kernel
   rw [Program.wave,quiet t b shape,Program.empty]
   simp only [holds,Program.advance,Program.defaultBase,Tree.Protection.finishAt,Tree.completeAt,
-    resolve,model.unchanged_source _ _ _ _ src,noEntry t b shape,
+    resolve,Program.openingPayloads,src,model.unchanged_source _ _ _ _ src,noEntry t b shape,
     List.isEmpty,ite_true,List.map_nil,List.foldl_nil,Frozen.quiet,Frozen.sameOwners,same,stable,apart]
   exact ⟨trivial,root,xs⟩
 

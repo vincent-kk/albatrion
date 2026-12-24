@@ -100,13 +100,10 @@ def publicRoot (x : Layout D) (r : Raw N) : Raw N :=
   | none => r
   | some policy => r.bind (Output.project policy (a.sitesFor x) [])
 
--- Inside a calculation a missing field never observes the parent's
--- opaque extra. The public path also accounts for trimmed ancestors.
-def published (x : Layout D) (raw : Fields N) (p : Addr) : Raw N → Raw N
-  | none => none
-  | some v => match a.output with
-    | none => some v
-    | some _ => (read? (a.publicRoot x (raw.read (a.key []))) p).join
+-- Conditions and calculations read paths in the same public tree.
+-- Field presence still controls the owners of formulas and handlers.
+def published (x : Layout D) (raw : Fields N) (p : Addr) : Raw N :=
+  (read? (a.publicRoot x (raw.read (a.key []))) p).join
 
 def sampled (x : Layout D) (r : Raw N) :=
   if a.output.isNone then a.graph else a.graph.sampling (a.publicRoot x r)
@@ -153,6 +150,35 @@ theorem unchanged_source (before now : Layout D) (xs : Data N) (v : Raw N)
 
 #print axioms unchanged_source
 
+-- A dormant child with an existing private original cannot accept a
+-- second payload at its name. The public component stays with its owner.
+def transferNames (live reserved : Activity.Extras.Nested.Names) (prior : Raw N) :
+    Activity.Extras.Nested.Names where
+  keys p :=
+    let old := Value.fields (read? prior p).join
+    (reserved p).overlay ⟨old.toDomain,fun k _ => (live p).read k⟩
+  slot p i := live.slot p i ||
+    (reserved.slot p i && (read? prior (p ++ [.index i])).join.isNone)
+
+theorem private_key (live reserved : Activity.Extras.Nested.Names) (prior : Raw N)
+    (p : Addr) (k : String) (off : (live p).read k = none)
+    (frozen : (Value.fields (read? prior p).join).has k = true) :
+    (transferNames live reserved prior p).read k = none := by
+  simp only [transferNames,Object.read_overlay]
+  rw [Object.read, dite_eq_left frozen]
+  exact off
+
+theorem private_slot (live reserved : Activity.Extras.Nested.Names) (prior : Raw N)
+    (p : Addr) (i : Nat) (off : live.slot p i = false)
+    (frozen : (read? prior (p ++ [.index i])).join ≠ none) :
+    (transferNames live reserved prior).slot p i = false := by
+  cases h : (read? prior (p ++ [.index i])).join with
+  | none => exact (frozen h).elim
+  | some v => simp [transferNames,off,h]
+
+#print axioms private_key
+#print axioms private_slot
+
 -- Reconstruct the current raw payload through the former field paths.
 -- No public projection, coercion or child omission runs on that payload.
 -- Only descendants enter: the owner itself has not reappeared.
@@ -163,19 +189,25 @@ def reassign (before now : Layout D) (input : Raw N × Data N)
   let closing := (atSite now p).any a.graph.terminal
   let own := fun (q : Addr) => if q.length == p.length then none else a.fallback now q
   let prior := (read? data.1 p).join
+  let live := namesAt now
+  let reserved := Supply.reserved now a
+  let names := if closing then reserved else transferNames live reserved data.1
   let privatePart := if closing then
-      let keys := (a.output.map Output.Policy.keys).getD (Supply.keyNames before)
+      let keys := (a.output.map Output.Policy.keys).getD
+        ((before.getD []).flatMap fun (_,ds) => a.graph.names ds)
       Frozen.hidden (namesAt before) keys (depthOf before) p prior
-    else raw
+    else prior
   let value := if closing then origin else
-    let source := Value.Protection.fill origin (Partition.strip (namesAt now) p privatePart)
+    let source := Value.Protection.fill origin (Partition.strip live p privatePart)
     Supply.assemble now (a.rule now) own (depthOf now) p none source
-  let split := Partition.replace (Supply.reserved now a) p data.1 data.2 value
+  let split := Partition.replace names p data.1 data.2 value
   let stored := (read? split.1 p).join
   let kept := Value.Protection.fill stored privatePart
   let root := write split.1 p kept
-  -- Only paths that were or became fields change their owned extras.
-  let atOwner := fun q => if (atSite before q).isSome || (atSite now q).isSome
+  -- A dormant owner receiving a new original also receives its extras.
+  -- A surviving private owner retains its independent payload.
+  let atOwner := fun q => if (atSite before q).isSome || (atSite now q).isSome ||
+      (!closing && Partition.inside names [] q)
     then split.2 else data.2
   (root,⟨fun q => atOwner q q,fun q => (atOwner q).slot q⟩)
 
@@ -199,7 +231,7 @@ def frame (x : Layout D) : Plan N (Layout D) I J C where
   keys := (pathsOf x).map a.key
   initialRule k := a.base (a.addr k)
   resolve get := a.layout x (get (a.key []))
-  publish y raw k := a.published y raw (a.addr k)
+  publish y raw k _ := a.published y raw (a.addr k)
   rule y k := a.rule y (a.addr k)
   live y k := (atSite y (a.addr k)).isSome
   fallback y k := a.fallback y (a.addr k)
@@ -407,14 +439,13 @@ theorem installation (issued : String → Bool) (current : State N (Layout D) I 
 
 #print axioms installation
 
--- When a parent-only component becomes a field, its former protection
--- ends with the component. Newly entering fields get their own marks
--- from their readable original or default. Descendants of the collision
--- cannot inherit any of the removed parent's claims.
+-- An ancestor mark follows an unchanged route through field edges.
+-- A change of owner in either direction ends the old component claim.
 def retainedPath (old now : Activity.Extras.Nested.Names) (p : Addr) : Addr → Bool
   | [] => true
-  | k :: q => !Activity.Extras.Nested.allowed now p k ||
-      (Activity.Extras.Nested.allowed old p k && retainedPath old now (p ++ [k]) q)
+  | k :: q => if Activity.Extras.Nested.allowed old p k then
+      Activity.Extras.Nested.allowed now p k && retainedPath old now (p ++ [k]) q
+    else !Activity.Extras.Nested.allowed now p k
 
 def retainedMarks (old now : Activity.Extras.Nested.Names) (d : Interior) : Interior :=
   fun k j q => d k j q && retainedPath old now (a.addr k) (j :: q)
@@ -425,7 +456,7 @@ theorem sameClaims (names : Activity.Extras.Nested.Names) (d : Interior) :
   have keep (p q : Addr) : retainedPath names names p q = true := by
     induction q generalizing p with
     | nil => rfl
-    | cons j q ih => simp [retainedPath,ih]
+    | cons j q ih => cases h : Activity.Extras.Nested.allowed names p j <;> simp [retainedPath,h,ih]
   funext k j q
   simp [retainedMarks,keep]
 
@@ -437,18 +468,41 @@ theorem collision (old now : Activity.Extras.Nested.Names) (d : Interior)
     a.retainedMarks old now d k j q = false := by
   simp [retainedMarks,retainedPath,off,on]
 
+omit [DecidableEq C.Input] [DecidableEq I] [DecidableEq J] in
+theorem released (old now : Activity.Extras.Nested.Names) (d : Interior)
+    (k : String) (j : Step) (q : Addr)
+    (on : Activity.Extras.Nested.allowed old (a.addr k) j = true)
+    (off : Activity.Extras.Nested.allowed now (a.addr k) j = false) :
+    a.retainedMarks old now d k j q = false := by
+  simp [retainedMarks,retainedPath,on,off]
+
+#print axioms released
 #print axioms sameClaims
 #print axioms collision
 
--- Save the observations that actually triggered the requests. Structure
--- and entry see the new extras, without feeding them back to the callbacks.
+-- A wave can open a terminal in the same step as it supplies a child.
+-- Read the owner's original before the proposal, then install the child's
+-- grants in the proposed payload before transferring ownership.
+def openingPayloads (before now : Layout D) (source : Raw N) (xs : Data N) :=
+  (a.opened before now).foldl (fun extras p =>
+    (Partition.replace (Supply.reserved now a) p source extras (read? source p).join).2) xs
+
+def installed (before now : Layout D) (tree : Raw N) (xs : Data N)
+    (grants : List (Change N)) :=
+  (a.opened before now).foldl (fun data p =>
+    let payload := Activity.Extras.Nested.attach (namesAt before) xs p (read? tree p).join
+    let filled := grants.foldl Tree.Protection.supply (write tree p payload)
+    Partition.replace (namesAt before) p data.1 data.2 (read? filled p).join) (tree,xs)
+
+-- Evaluate structure against the proposal and keep the observations
+-- that triggered it. Entry claims are drawn from the prior frame.
 def advance (tree : Raw N) (xs : Data N) : Full N (Layout D) I J C :=
   let s := t.1.1
   let old := a.attached t.2
   let y := resolve (a.attached xs) s.shape tree
-  let source := a.entrySource s.shape xs y s.root
+  let source := a.entrySource s.shape t.2 y s.root
   let entrant := {s with root := source}
-  let m := a.entryModel s.shape source tree xs
+  let m := a.entryModel s.shape source tree (a.openingPayloads s.shape y source xs)
   let f := evaluator old s.shape
   let c := context old s
   let marks := a.retainedMarks (namesAt s.shape) (namesAt y) t.1.2
@@ -457,12 +511,15 @@ def advance (tree : Raw N) (xs : Data N) : Full N (Layout D) I J C :=
   let grants := enter m entrant result.shape
   let base := a.defaultBase result.shape source grants (s.root,t.2)
   let data := if grants.isEmpty then (next.2,xs)
-    else a.arrivals (t.1,base.2) (fun k => (grant m entrant result.shape k).isSome)
+    else a.arrivals ((entrant,t.1.2),a.openingPayloads s.shape y source base.2)
+      (fun k => (grant m entrant result.shape k).isSome)
       {result with root := applyAll tree grants} next.2 result.root xs
   let stored := Frozen.restore (namesAt s.shape) (namesAt result.shape)
     (max (depthOf s.shape) (depthOf result.shape)) [] base.1 result.root
   let payload := Frozen.owners s.shape result.shape base.1 stored base.2 data.2
-  let out := a.rehome s.shape result.shape (tree,xs) (stored,payload)
+  let installed := a.installed s.shape y tree xs
+    (grants.map (Tree.Protection.admitted (m.view y (applyAll tree grants))))
+  let out := a.rehome s.shape result.shape installed (stored,payload)
   (({result with root := out.1},data.1),prune (namesAt result.shape) out.2)
 
 def commit (ws : List (Change N)) :=
@@ -482,8 +539,8 @@ theorem aligned_after : aligned a.model (a.wave t).1.1 := by
   let tree := a.proposed t
   let xs := (a.stage t (a.requests t)).2
   let y := resolve (a.attached xs) t.1.1.shape tree
-  let r := a.entrySource t.1.1.shape xs y t.1.1.root
-  let m := a.entryModel t.1.1.shape r tree xs
+  let r := a.entrySource t.1.1.shape t.2 y t.1.1.root
+  let m := a.entryModel t.1.1.shape r tree (a.openingPayloads t.1.1.shape y r xs)
   change active (m.frame y) y k = false at off
   change carry m {t.1.1 with root := r} y k = false
   simp [carry,grant,off]
@@ -521,7 +578,7 @@ theorem observations (clean : prune (namesAt t.1.1.shape) t.2 = t.2)
     unfold m at y f h
     unfold s at y f h ⊢
     have holds := unchanged (a.entryModel t.1.1.shape t.1.1.root t.1.1.root t.2) t.1.1 ok
-    simp only [advance,finishAt,completeAt,y,unchanged_source _ _ _ _ _ (a.no_opening _),no_entry,defaultBase,sameClaims,same_marks,holds,f,h,
+    simp only [advance,finishAt,completeAt,y,openingPayloads,no_opening,unchanged_source _ _ _ _ _ (a.no_opening _),no_entry,defaultBase,sameClaims,same_marks,holds,f,h,
       List.isEmpty,ite_true,List.map_nil,List.foldl_nil,Frozen.quiet,Frozen.sameOwners,same_owners,clean]
     <;> rfl
 

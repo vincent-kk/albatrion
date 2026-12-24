@@ -65,4 +65,28 @@ def moved := run movedHost 40 8 (contract_json% r#"{"type":"object","properties"
 #eval IO.println (render moved)
 #guard settled moved == some [["0","off","off","off"],["1","null","off","77"]]
 
+-- A deactivated field cannot lend its ancestor's mark to a later extra.
+def releaseHost : Host := {host with
+  active := fun _ e => if e == "./mode === undefined" then
+    some fun r _ => (read? r [.key "mode"]).join.isNone else none
+  inject := fun ptr => if ptr == [.key "properties",.key "step"] then
+    some fun _ v _ =>
+      let put := fun k n => (Address.key [.key k],some (Value.number n))
+      match v with
+      | none => [put "mode" 1,put "step" 1]
+      | some 1 => [put "o" 999,put "step" 2]
+      | some 2 => [put "o" 888]
+      | _ => []
+    else none
+  permits := fun _ _ _ => true }
+
+def release := run releaseHost 40 8 (contract_json% r#"{"type":"object","properties":{
+  "mode":{"type":"number"},"step":{"type":"number"}},
+  "allOf":[{"controls":{"active":"./mode === undefined"},
+    "properties":{"o":{"type":"object","properties":{"a":{"type":"number"}}}}}]}"#)
+  (contract_json% r#"{"initial":{"o":{"a":1}},"watch":[[],"o"],"steps":[]}"#)
+  (fun r => showValue (read? r [.key "o"]).join)
+#eval IO.println (render release)
+#guard settled release == some [["888","off"]]
+
 end Checks.Blueprint.Contract.OwnerClaims
