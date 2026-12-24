@@ -27,7 +27,7 @@ export function readRetainedSlotSource(
     .slice(1)
     .reduce<unknown>((value, step) => {
       const key = step.replace(/~1/g, '/').replace(/~0/g, '~');
-      return hasOwnProperty(value, key)
+      return value != null && hasOwnProperty(value, key)
         ? Reflect.get(Object(value), key)
         : undefined;
     }, entry.value);

@@ -21,13 +21,17 @@ export function numberArrayItems(root: object): void {
   defineHidden(root, '__itemKey__', null);
   Reflect.set(runtime, 'nodeFactory', (entry: unknown, host: object) => {
     const node = create(entry, host, runtime);
-    const key = Reflect.get(host, 'type') === 'array' ? next.get(host)! : null;
+    const key = readKind(host) === 'array' ? next.get(host)! : null;
     count(node, 0);
     defineHidden(node, '__itemKey__', key);
     if (key !== null) count(host, key + 1);
     return node;
   });
 }
+/** Read the kind of a node, which a node without the public members states on its blueprint alone. */
+const readKind = (node: object): unknown =>
+  Reflect.get(node, 'type') ??
+  Reflect.get(Object(Reflect.get(node, 'blueprintNode')), 'kind');
 /** Set a property that no enumeration of the node shows. */
 const defineHidden = (node: object, name: string, value: number | null): void =>
   void Object.defineProperty(node, name, {
