@@ -48,7 +48,7 @@
 | [00 기록](steps/00-floor/records/README.md) | 남은 작업이 쓰는 기록과 남겨 둔 이유입니다. |
 | [00 파동 엔진 규격](steps/00-floor/WAVE-ENGINE.md) | 00~03에 함께 적용하는 규격과 평가 기준, 정답표를 뽑는 방법을 확인합니다. |
 | [00 엔진 폴더 배치](steps/00-floor/ENGINE-LAYOUT.md) | 확정된 엔진 폴더 구조, 함수별 구분법과 적용 순서를 확인합니다. |
-| [01 조건 후반부](steps/01-gates-second-half/README.md) | 식의 읽기를 통일하고 조건만으로 거부하는 폼을 엽니다. |
+| [01 조건 후반부](steps/01-gates-second-half/README.md) | 조건만으로 거부하는 폼을 엽니다. |
 | [01 기록](steps/01-gates-second-half/records/README.md) · [입력](steps/01-gates-second-half/records/inputs/) | 조건 후반부 분할, 거부 조사와 순환을 확인합니다. |
 | [02 조건부 주입과 재귀](steps/02-gates-with-injection-and-recursion/README.md) | 네 컴파일 경로를 하나로 합쳐 조건, 주입과 재귀가 함께 있는 폼을 엽니다. |
 | [02 기록](steps/02-gates-with-injection-and-recursion/records/README.md) · [입력](steps/02-gates-with-injection-and-recursion/records/inputs/) | 지원 판정 조합표, 모드 조사를 확인합니다. |
