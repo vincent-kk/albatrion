@@ -2,7 +2,7 @@
 
 ## Requirements
 
-조작 하나가 남긴 후보와 이전 읽기를 비교하여 바뀐 것만 결과에 담습니다. 조작의 진행은 [operate](../operate/DETAIL.md)이, 결과의 반영은 [reflect](../../reflect/DETAIL.md)가 맡습니다.
+조작 하나가 남긴 후보와 이전 읽기를 비교하여 바뀐 것만 결과에 담습니다. 조작의 진행은 [operate](../operate/INTENT.md)이, 결과의 반영은 [reflect](../../reflect/DETAIL.md)가 맡습니다.
 
 ## API Contracts
 
