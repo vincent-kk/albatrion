@@ -3,6 +3,7 @@ import { getOwnProperty } from '@winglet/common-utils/object';
 
 import { ARRAY, OBJECT } from '../../../graph/constants/occurrenceKinds';
 import type { FormReading } from '../../types/formReading';
+import { findLiveTwin } from '../selections/findLiveTwin';
 import { isExtraKey } from './isExtraKey';
 import { isHiddenField } from './isHiddenField';
 import { readMember } from './readUnownedValue/readMember';
@@ -13,13 +14,14 @@ import { readStep } from './readUnownedValue/readStep';
  * the array of a row no declaration offers, as it was written. Conditions read an address, not a field, so they see it.
  * @param state - The form; reads liveness and stored records.
  * @param id - An occurrence at the address, not live.
- * @returns The value, or undefined when no live object holds one there.
+ * @returns The value, or undefined when no live object holds one there, also below a field that shows another type.
  */
 export function readUnownedValue(state: FormReading, id: number): unknown {
   const steps: (string | number)[] = [];
   let at = id;
   let up = state.parent[at];
   while (up >= 0 && !state.live[up] && !state.ownRows[state.slot[at]]) {
+    if (findLiveTwin(state, up) >= 0) return undefined;
     steps.push(readStep(state, up, at));
     at = up;
     up = state.parent[up];

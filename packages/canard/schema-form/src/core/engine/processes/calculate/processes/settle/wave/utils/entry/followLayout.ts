@@ -22,5 +22,6 @@ function liesInWaitingRow(state: State, id: number): boolean {
   let at = id;
   while (!state.live[at] && state.live[state.parent[at]] === false)
     at = state.parent[at];
-  return !state.live[at] && state.work.layoutQueue.has(at);
+  // A list keeps one occurrence for all types of a row.
+  return !state.live[at] && state.work.layoutQueue.has(state.slot[at]);
 }
