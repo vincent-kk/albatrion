@@ -985,4 +985,34 @@ export const NAMED_FORMS = [
     initial: { a: 1, b: 0, list: [{}] },
     steps: [{ set: ['b', 1] }, { set: ['a', 0] }],
   },
+  // An object merged into a row that was null loses the value of a name that only a fragment declares.
+  {
+    name: 'object-merged-into-null-row',
+    schema: {
+      type: 'object',
+      properties: {
+        r: {
+          type: 'array',
+          items: {
+            type: ['object', 'null'],
+            properties: fields('x'),
+            allOf: [{ controls: { active: './x !== 1' }, properties: fields('v') }],
+          },
+        },
+      },
+    },
+    initial: { r: [null] },
+    steps: [{ merge: { r: [{ x: 1, v: 5 }] } }],
+  },
+  // `s` is a number as soon as the form opens, so nothing lies below it and `q` stays hidden.
+  {
+    name: 'condition-reads-below-a-number-of-a-fragment',
+    schema: {
+      type: 'object',
+      properties: { q: { ...number, default: 1, controls: { active: '/s/x === 1' } } },
+      allOf: [{ controls: { active: '/on !== 3' }, properties: { s: number } }],
+    },
+    initial: { s: { x: 1 } },
+    steps: [],
+  },
 ];
