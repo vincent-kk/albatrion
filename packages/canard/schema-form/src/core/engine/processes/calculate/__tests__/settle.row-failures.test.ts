@@ -207,11 +207,14 @@ describe('rows that end in the input in which they throw', () => {
     },
   };
 
-  it('are reported', () => {
+  it('are reported, and a new row that brings its value is not', () => {
     const root = open(schema, { text: READABLE, rows: [{}, {}] });
     const paths = readFailures(() => root.find('/text')!.setValue(BROKEN)).map(
       ([, path]) => path,
     );
     expect(paths).toEqual(['/rows/0/d', '/rows/1/d']);
+    const rows = root.find('/rows') as Extract<FieldNode, { type: 'array' }>;
+    expect(readFailures(() => rows.push({ d: 9 }))).toEqual([]);
+    expect(root.outputValue).toEqual({ text: BROKEN, rows: [{ d: 9 }] });
   });
 });
