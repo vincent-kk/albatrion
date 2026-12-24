@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 
 import type { AuthoredSchema } from '../../../../../../foundations/types/jsonSchema';
-import { type Input, replayInputs } from './fixtures/replayInputs';
+import { type Input, applyInput, replayInputs } from './fixtures/replayInputs';
 
 const number = { type: 'number' } as const;
 const form = (properties: Record<string, object>, shown?: object) =>
@@ -89,4 +89,16 @@ it.each<[string, AuthoredSchema, unknown, Input[], unknown[]]>([
   ],
 ])('%s', (_title, schema, initial, inputs, outputs) => {
   expect(replayInputs(schema, initial, inputs).outputs).toEqual(outputs);
+});
+
+it('gives an object a value also when its child kept one equal to the default', () => {
+  const p = { ...number, default: 9 };
+  const { root } = replayInputs(
+    form({}, { d: { type: 'object', properties: { p } } }),
+    { on: 1 },
+    [{ set: ['/on', 3] }, { overwrite: { on: 1 } }],
+  );
+  expect(root.find('/d')?.value).toEqual({ p: 9 });
+  applyInput(root, { overwrite: { on: 1 } });
+  expect(root.find('/d')?.value).toBeUndefined();
 });

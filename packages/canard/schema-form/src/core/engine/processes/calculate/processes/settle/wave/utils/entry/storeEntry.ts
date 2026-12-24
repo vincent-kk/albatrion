@@ -28,7 +28,7 @@ export function storeEntry(state: State, id: number, value: unknown): void {
   const slot = state.slot[id];
   const isKept = isSameValueZero(state.stored[slot], value);
   if (!isKept) installRows(state, id, value);
-  if (!isKept && value !== undefined) createContainers(state, id);
+  if (value !== undefined) createContainers(state, id);
   if (state.kind[id] === LEAF) {
     if (!isKept)
       setStored(
