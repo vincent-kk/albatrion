@@ -81,8 +81,12 @@ def submit (c : Compiled) (t : State) (cmd : Engine.Command Nat)
   -- payload if an enclosing object changes representation on this edit.
   let kept := y.map (·.filter fun entry => !targets.any fun p =>
     (ArrayInput.below p entry.1).isSome)
-  let source := overlay targets before (Partition.extra (namesAt kept) v)
-  let out := a.rehome kept x (v,source) (root,combined)
+  -- Reconstruct through the same paths used to split the input. The
+  -- temporary layout for condition reads has no ownership history.
+  let source := overlay targets (NestedEdit.preview cmd (namesAt kept) t.2)
+    (Partition.extra (namesAt kept) v)
+  let survives := fun q => !owned targets q && Frozen.present t.1.1.root q
+  let out := a.rehome kept x survives (v,source) (root,combined)
   let rest := Activity.Extras.Nested.prune (namesAt x) out.2
   let past := ((pathsOf y).filter fun q => !targets.any fun p =>
     (ArrayInput.below p q).isSome).map a.key

@@ -130,17 +130,20 @@ theorem advance (t : State) (b : Bool) (h : holds t b)
   have resolve : Tree.resolve (model.attached t.2) t.1.1.shape t.1.1.root = layout (!b) := by
     rw [xs,shape,root,flip]
   have same : Schema.namesAt (layout (!b)) = Schema.namesAt t.1.1.shape := by rw [shape,names]
-  have stable : ∀ input data, model.rehome t.1.1.shape (layout (!b)) input data = data := by
+  have stable : ∀ origin input data, model.rehome t.1.1.shape (layout (!b)) origin input data = data := by
     rw [shape]
-    intro input data
+    intro origin input data
     apply Program.unchanged_owners <;> cases b <;> decide +kernel
   have src : model.opened t.1.1.shape (layout (!b)) = [] := by
+    rw [shape]
+    cases b <;> decide +kernel
+  have back : model.opened (layout (!b)) t.1.1.shape = [] := by
     rw [shape]
     cases b <;> decide +kernel
   rw [Program.wave,quiet t b shape,Program.empty]
   simp only [holds,Program.advance,Program.defaultBase,Tree.Protection.finishAt,Tree.completeAt,
     resolve,Program.openingPayloads,src,model.unchanged_source _ _ _ _ src,noEntry t b shape,
-    List.isEmpty,ite_true,List.map_nil,List.foldl_nil,Frozen.quiet,Frozen.sameOwners,same,stable,apart]
+    List.isEmpty,ite_true,List.map_nil,List.foldl_nil,Frozen.quiet,Frozen.sameOwners,same,stable,apart,back,Program.intact]
   exact ⟨trivial,root,xs⟩
 
 theorem start : Commands.start model input = some initial :=

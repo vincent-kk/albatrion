@@ -111,13 +111,12 @@ theorem sameRequests (t : Frame) : translated t = a.requests t := by
 
 def proposal (t : Frame) :=
   let m := a.attached t.2
-  Tree.Protection.Combined.combine m t.1 (m.frame t.1.1.shape).keys
-    (a.distribute t (translated t)).1
+  let data := a.distribute t (translated t)
+  let tree := Tree.Protection.Combined.combine m t.1 (m.frame t.1.1.shape).keys data.1
+  (a.proposal t (translated t) tree data.2).1
 
 theorem sameProposal (t : Frame) : proposal t = a.proposed t := by
-  unfold proposal
-  rw [sameRequests]
-  rfl
+  simp only [proposal,sameRequests,Program.proposed,Program.stage,Program.components]
 
 theorem sameWave (t : Frame) : a.commit t (translated t) = a.wave t := by
   rw [sameRequests]

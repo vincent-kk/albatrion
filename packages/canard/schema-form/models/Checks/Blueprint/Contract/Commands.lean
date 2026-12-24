@@ -147,7 +147,7 @@ def submit (compiled : Compiled) (t : State) (doc init : Data) (mode : String) (
       let root := NestedOriginal.assemble (Schema.namesAt old) (Schema.namesAt x)
         (a.rule x) (a.fallback x) (Supply.keyNames x) (max (Schema.depthOf old) (Schema.depthOf x))
         [] t.1.1.root raw
-      a.rehome old x (raw,xs) (root,Partition.owned root xs)
+      a.rehome old x (Frozen.present t.1.1.root) (raw,xs) (root,Partition.owned root xs)
     let u := change a.model Schema.namesAt Schema.depthOf (t.1,xs) p (.overwrite v) supply some (a.entrySource old xs)
     return (some u,past)
   | _,_ => throw "unknown command or malformed arguments"

@@ -89,7 +89,7 @@ theorem priority (q : Addr) (x : Raw N) (fs tail head rest : List (Change N))
     (parent : inside (Supply.reserved t.1.1.shape a) [] p = true)
     (child : inside (Supply.reserved t.1.1.shape a) [] (p ++ q) = true)
     (ok : ∀ w ∈ tail ++ head, compatibleStores p v (Supply.reserved t.1.1.shape a) w) :
-    a.wave t = a.commit t (fs ++ tail ++ head ++ (p,v) :: rest) := by
+    (a.stage t (a.requests t)).1 = (a.stage t (fs ++ tail ++ head ++ (p,v) :: rest)).1 := by
   let names := Supply.reserved t.1.1.shape a
   have h := throughStores p v names parent (tail ++ head) ok _ _
     (lastField p v names q x parent child (a.distribute t fs))
@@ -100,23 +100,35 @@ theorem priority (q : Addr) (x : Raw N) (fs tail head rest : List (Change N))
       List.foldl_cons,names] at h ⊢
     rw [h]
   have nonempty : (a.requests t).isEmpty = false := by simp [Program.requests,derived]
-  simp only [Program.wave,Program.commit,Program.stage,Program.proposedExtras,nonempty,parts]
+  simp only [Program.stage,Program.components,Program.proposal,nonempty,parts]
   simp
+
+-- A later covering write shadows the proposal. Equal surviving origins
+-- suffice to extend proposal equality to the entire transition.
+omit [DecidableEq C.Input] [DecidableEq I] [DecidableEq J] in
+theorem sameOrigin (u v : List (Change N))
+    (same : (a.stage t u).1 = (a.stage t v).1)
+    (origin : (a.stage t u).2 = (a.stage t v).2) :
+    a.commit t u = a.commit t v := by
+  unfold Program.commit
+  rw [Prod.ext same origin]
 
 theorem protectedStructure (k : String) (mem : k ∈ (a.frame t.1.1.shape).keys)
     (on : active (a.frame t.1.1.shape) t.1.1.shape (a.key []) = true)
     (root : a.addr (a.key []) = []) :
     let m := a.attached t.2
     let q := a.addr k
-    Keeps (read? (Joint.claim m t.1 k) q).join (read? (a.proposed t) q).join ∧
+    let combined := Combined.combine m t.1 (m.frame t.1.1.shape).keys (a.distribute t (a.requests t)).1
+    Keeps (read? (Joint.claim m t.1 k) q).join (read? combined q).join ∧
       (a.wave t).1.1.shape = a.layout t.1.1.shape ((a.preview t).view t.1.1.shape (a.proposed t)) := by
-  intro m q
+  intro m q combined
   exact ⟨Combined.owner m t.1 _ (a.distribute t (a.requests t)).1 k mem,(a.structure_step t on root).1⟩
 
 #print axioms through
 #print axioms shadow
 #print axioms lastField
 #print axioms throughStores
+#print axioms sameOrigin
 #print axioms priority
 #print axioms protectedStructure
 end Wave.StepWave.Form.Overwrite

@@ -180,7 +180,9 @@ def afterSend (script : Data) : Option (Option Nat × Option Nat × Option Nat) 
   let init ← script.get "initial"
   let t ← (Engine.boot a 3 id (some init.value)).join
   let c := (true,Object.empty.write "source" (some (Input.ofValue (.number 7))))
-  let u ← (Engine.edit a 3 t c).join
+  -- Force the shared boot state once before the second uncached run.
+  -- Memo.saveFor_eq and Memo.materialize_eq preserve the entire state.
+  let u ← (Engine.edit a 3 (Memo.saveFor a (Memo.materialize a t)) c).join
   let p := [Step.key "rows"]
   let num := (Engine.numeric Nat).take
   return (num (read? u.1.1.root (p ++ [.index 0])).join, num (u.2.slot p 0),

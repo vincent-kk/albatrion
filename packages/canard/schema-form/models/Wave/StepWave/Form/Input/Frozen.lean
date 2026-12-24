@@ -26,39 +26,69 @@ variable (before after : Names)
 
 -- Remove live values from the private tree when their owner takes
 -- custody. Keep only paths needed to reach already frozen descendants.
--- The root keeps its container kind and array extent even when empty.
-def hidden (keys : List String) : Nat → Addr → Raw N → Raw N
+-- A new child without an origin has nothing to freeze.
+def present (root : Raw N) (p : Addr) := (read? root p).join.isSome
+
+def hidden (origin : Addr → Bool) (keys : List String) : Nat → Addr → Raw N → Raw N
   | 0,_,_ => none
   | n+1,p,some (.object o) =>
-    let rest := o.overlay ⟨(before p).toDomain,fun k _ =>
-      hidden keys n (p ++ [.key k]) (o.read k)⟩
+    let rest := o.overlay ⟨o.toDomain,fun k _ =>
+      let q := p ++ [.key k]
+      if (before p).has k then hidden origin keys n q (o.read k)
+      else (o.read k).filter fun _ => origin q⟩
     if keys.any rest.has then some (.object rest) else none
   | n+1,p,some (.array a) =>
     let rest := a.items.zipIdx.map fun (v,i) =>
-      if before.slot p i then hidden keys n (p ++ [.index i]) v else v
+      let q := p ++ [.index i]
+      if before.slot p i then hidden origin keys n q v else v.filter fun _ => origin q
     if rest.any Option.isSome then some (.array (Wave.Algebra.Array.ofItems rest)) else none
   | _+1,_,_ => none
 
--- The proposal determines the container kind and extent. At a surviving
--- position the two layouts determine whether to descend or keep the original.
+-- The selected parent precedes materialization by descendant defaults.
+-- Only positions in a continuing container have a private predecessor.
+variable (selected : Addr → Raw N)
+
+def continuing (p : Addr) (old : Raw N) : Bool :=
+  match old, selected p with
+  | some (.object _), some (.object _) | some (.array _), some (.array _) => true
+  | _, _ => false
+
+-- At the first edge absent from both layouts, restore takes the entire
+-- subtree from its parent. The same decision governs all nested owners.
+def inherits (old : Raw N) (p : Addr) : Addr → Bool
+  | [] => false
+  | k :: tail =>
+    let live := Activity.Extras.Nested.allowed before p k ||
+      Activity.Extras.Nested.allowed after p k
+    let prior := (read? old p).join
+    let same := continuing selected p prior
+    match k with
+    | .key _ => if live then inherits old (p ++ [k]) tail else same
+    | .index i => same && decide (i < (positions prior).length) &&
+        decide (i < (positions (selected p)).length) &&
+        (!live || inherits old (p ++ [k]) tail)
+
 def restore : Nat → Addr → Raw N → Raw N → Raw N
   | 0,_,_,v => v
   | n+1,p,old,some (.object o) =>
     let base := Value.fields old
-    some (.object (overlay (before p) (after p) base fun k =>
+    let inherited := if continuing selected p old then base else o
+    some (.object (overlay (before p) (after p) inherited fun k =>
       restore n (p ++ [.key k]) (base.read k) (o.read k)))
   | n+1,p,old,some (.array a) =>
+    if !continuing selected p old then some (.array a) else
     some (.array (Wave.Algebra.Array.ofObject a.length (Object.ofRead (fun i =>
       let prev := (read? old [.index i.val]).join
-      if before.slot p i.val || after.slot p i.val then
+      if (positions old).length ≤ i.val then a.read i
+      else if before.slot p i.val || after.slot p i.val then
         restore n (p ++ [.index i.val]) prev (a.read i)
       else prev) ⟨List.finRange a.length,fun i h => (h (List.mem_finRange i)).elim⟩)))
   | _+1,_,_,v => v
 
 theorem object (n : Nat) (p : Addr) (old : Raw N) (o : Object String (Value N)) (k : String)
     (off : (before p).has k = false) (still : (after p).has k = false) :
-    (Value.fields (restore before after (n+1) p old (some (.object o)))).read k =
-      (Value.fields old).read k := by
+    (Value.fields (restore before after selected (n+1) p old (some (.object o)))).read k =
+      (if continuing selected p old then Value.fields old else o).read k := by
   simp [restore,Value.fields,key,off,still]
 
 theorem atIndex (a : Wave.Algebra.Array (Value N)) (i : Fin a.length) :
@@ -70,15 +100,24 @@ theorem built (n : Nat) (o : Object (Fin n) (Value N)) (i : Fin n) :
   atIndex (Wave.Algebra.Array.ofObject n o) i
 
 theorem slot (n : Nat) (p : Addr) (old : Raw N) (a : Wave.Algebra.Array (Value N))
-    (i : Fin a.length) (off : before.slot p i.val = false)
+    (i : Fin a.length) (same : continuing selected p old = true)
+    (existsAt : i.val < (positions old).length) (off : before.slot p i.val = false)
     (still : after.slot p i.val = false) :
-    (read? (restore before after (n+1) p old (some (.array a))) [.index i.val]).join =
+    (read? (restore before after selected (n+1) p old (some (.array a))) [.index i.val]).join =
       (read? old [.index i.val]).join := by
-  rw [restore]
-  rw [built,Object.read_ofRead]
-  simp [off,still]
+  simp [restore,same,built,Object.read_ofRead,off,still, Nat.not_le.mpr existsAt]
 
-theorem quiet (n : Nat) (p : Addr) (v : Raw N) : restore before after n p v v = v := by
+theorem newSlot (n : Nat) (p : Addr) (old : Raw N) (a : Wave.Algebra.Array (Value N))
+    (i : Fin a.length) (fresh : (positions old).length ≤ i.val) :
+    (read? (restore before after selected (n+1) p old (some (.array a))) [.index i.val]).join =
+      a.read i := by
+  rw [restore]
+  split
+  · exact atIndex _ _
+  · rw [built,Object.read_ofRead]
+    simp [fresh]
+
+theorem quiet (n : Nat) (p : Addr) (v : Raw N) : restore before after selected n p v v = v := by
   induction n generalizing p v with
   | zero => rfl
   | succ n ih =>
@@ -87,35 +126,36 @@ theorem quiet (n : Nat) (p : Addr) (v : Raw N) : restore before after n p v v = 
     | some v =>
       cases v with
       | object o =>
-        simp only [restore,Value.fields]
+        simp only [restore,Value.fields,ite_self]
         congr 2
         apply Object.ext
         intro k
         simp [key,ih]
       | array a =>
         simp only [restore]
+        split
+        · rfl
         congr 2
         refine Wave.Algebra.Array.ext rfl ?_
         intro i
         change Fin a.length at i
-        simp [Wave.Algebra.Array.read,atIndex,ih]
+        simp [Wave.Algebra.Array.read,atIndex,ih,positions]
         exact Object.read_ofRead _ _ _
       | _ => rfl
 
--- Extra data belongs to its owner. Freeze its private payload along with
--- the owner. A removed subtree cannot leave data at a recycled address.
-def owners (x y : Layout D) (old result : Raw N) (xs ys : Data N) : Data N :=
-  let choose := fun p => if (atSite x p).isSome || (atSite y p).isSome ||
-      ((read? old p).join.isSome && (read? result p).join.isNone) then ys else xs
-  ⟨fun p => choose p p, fun p => (choose p).slot p⟩
+-- Only a surviving dormant owner retains its independent payload.
+def owners (x y : Layout D) (survives : Addr → Bool) (old fresh : Data N) : Data N :=
+  let atPath := fun q =>
+    if (atSite x q).isSome || (atSite y q).isSome || !survives q then fresh else old
+  ⟨fun p => atPath p p,fun p => (atPath p).slot p⟩
 
-theorem sameOwners (x y : Layout D) (old result : Raw N) (xs : Data N) :
-    owners x y old result xs xs = xs := by
-  simp [owners]
+theorem sameOwners (x y : Layout D) (survives : Addr → Bool) (xs : Data N) :
+    owners x y survives xs xs = xs := by simp [owners]
 
 #print axioms key
 #print axioms object
 #print axioms slot
+#print axioms newSlot
 #print axioms quiet
 #print axioms sameOwners
 end Wave.StepWave.Form.Frozen

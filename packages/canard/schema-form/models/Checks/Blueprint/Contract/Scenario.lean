@@ -31,28 +31,28 @@ def advance (a : Model) : Cursor → Cursor
     if a.stable s ks then some (s,ks)
     else
       let u := Memo.wave a s
-      if u.1.1.shape.isSome then some (Memo.saveFor a u,(a.frame s.1.1.shape).keys) else none
+      if u.1.1.shape.isSome then some (Memo.saveFor a (Memo.materialize a u),(a.frame s.1.1.shape).keys) else none
 
 theorem advance_eq (a : Model) : advance a = Checked.step a := by
   funext c
   match c with
   | none => rfl
   | some (s,ks) =>
-    simp only [advance,Checked.step,Program.checked,Memo.wave_eq,Memo.saveFor_eq]
+    simp only [advance,Checked.step,Program.checked,Memo.wave_eq,Memo.saveFor_eq,Memo.materialize_eq]
     split <;> first | rfl | split <;> rfl
 
 #print axioms advance_eq
 
 def trace (a : Model) (s : State) (past : List String) (limit : Nat) :=
   Bounded.search (record (advance a)) (fun t => Checked.stop a t.1)
-    (some (Memo.saveFor a s,past),[]) limit
+    (some (Memo.saveFor a (Memo.materialize a s),past),[]) limit
 
 -- Equality includes the recorded intermediate cursors at every budget.
 theorem trace_eq (a : Model) (s : State) (past : List String) (limit : Nat) :
     trace a s past limit =
       Bounded.search (record (Checked.step a)) (fun t => Checked.stop a t.1)
         (some (s,past),[]) limit := by
-  rw [trace,advance_eq,Memo.saveFor_eq]
+  rw [trace,advance_eq,Memo.saveFor_eq,Memo.materialize_eq]
 
 #print axioms trace_eq
 

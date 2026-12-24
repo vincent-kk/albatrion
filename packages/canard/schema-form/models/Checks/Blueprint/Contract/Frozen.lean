@@ -54,4 +54,34 @@ def showK : Tree.Raw Nat → String
 
 #guard settled (run h 4 2 terminal payload showK) == some [["7"],["off"],["7"]]
 
+-- A new slot has no predecessor. Keep both the field and the parent's
+-- extra if the same request hides the array until the next input.
+def closing := contract_json% r#"{
+  "type":"object","properties":{
+    "zip":{"type":"number"},"on":{"type":"number"},
+    "rows":{"type":"array","controls":{"active":"../on === 1"},
+      "items":{"type":"object","properties":{"a":{"type":"number"}}}}
+  }}"#
+def extendRows : Host := {h with inject := fun d =>
+  if d == [.key "properties",.key "zip"] then some (fun _ v _ =>
+    if v == some 1 then [(key "on",some (.number 0)),
+      (key "rows",some (contract_json% r#"[{"a":1},{"a":2,"k":6}]"#).value)]
+    else []) else none}
+def reopen := contract_json% r#"{
+  "initial":{"on":1,"rows":[{"a":7}]},"watch":[["rows",1],["rows",1,"a"]],
+  "steps":[{"set":["zip",1]},{"set":["on",1]}]}"#
+
+#guard settled (run extendRows 40 8 closing reopen showK) ==
+  some [["off","off"],["off","off"],["6","2"]]
+
+-- The whole incoming object has a destination even when it immediately hides.
+def nullable := contract_json% r#"{"type":"object","properties":{
+  "on":{"type":"number"},"p":{"type":["object","null"],"controls":{"active":"../on === 1"},
+    "properties":{"a":{"type":"number"}}}}}"#
+def first := contract_json% r#"{
+  "initial":{"on":1,"p":null},"watch":["p",["p","a"]],
+  "steps":[{"merge":{"on":0,"p":{"a":2,"k":4}}},{"set":["on",1]}]}"#
+#guard settled (run host 40 8 nullable first showK) ==
+  some [["null","off"],["off","off"],["4","2"]]
+
 end Checks.Blueprint.Contract.Frozen

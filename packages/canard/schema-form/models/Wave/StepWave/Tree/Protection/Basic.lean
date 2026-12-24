@@ -62,10 +62,13 @@ theorem entering (view : Raw N) (y : X) (k : String) (was : active (m.frame s.sh
   funext a p
   simp [advanceMarks, was, now, held]
 
-def finishAt (tree : Raw N) (y : X) : Frame N X I J C :=
+-- Split the admitted payload only at storage. Observation and protection
+-- use the whole original, including components kept outside the field tree.
+def finishAt (tree : Raw N) (y : X) (fields : Addr → Raw N → Raw N := fun _ => id) :
+    Frame N X I J C :=
   let current := Tree.completeAt m s tree y
   let view := m.view y current.root
-  let grants := (enter m s y).map (admitted view)
+  let grants := (enter m s y).map fun w => (w.1, fields w.1 (admitted view w).2)
   ({current with root := grants.foldl supply tree}, advanceMarks m s d view y)
 
 def finish (tree : Raw N) : Frame N X I J C :=

@@ -97,17 +97,72 @@ open Wave.StepWave.Tree.Protection
 open Wave.Algebra.Value.Protection
 open Wave.StepWave.Activity.Extras.Nested (prune)
 
+open Wave.StepWave.Tree (Addr Raw)
+open Schema (depthOf pathsOf)
+
+-- A terminal can own previously protected descendants. Force the
+-- parent data only at current sites. Every other lookup falls back.
+def entry (a : Model) (t : State) (p : Addr) : Object String (Value Nat) × List (Raw Nat) :=
+  let shape := t.1.1.shape
+  let keys := (a.output.map Output.Policy.keys).getD (Supply.keyNames shape)
+  let forceValue := deep keys (depthOf shape)
+  let obj := Value.fields (some (forceValue (.object (t.2 p))))
+  (obj,(List.range (positions (read? t.1.1.root p).join).length).map fun i =>
+    (t.2.slot p i).map forceValue)
+
+def materialize (a : Model) (t : State) : State :=
+  let table := (pathsOf t.1.1.shape).map fun p => (p,entry a t p)
+  (t.1,⟨fun p => match table.lookup p with | some e => e.1 | none => t.2 p,
+    fun p i => match table.lookup p with
+      | some e => if i < e.2.length then e.2[i]?.join else t.2.slot p i
+      | none => t.2.slot p i⟩)
+
+theorem found {E : Type} (ps : List Addr) (f : Addr → E) (p : Addr) (e : E)
+    (hit : (ps.map fun q => (q,f q)).lookup p = some e) : e = f p := by
+  induction ps with
+  | nil => simp at hit
+  | cons q ps ih =>
+    by_cases same : p = q
+    · subst q; simpa using hit.symm
+    · have ne : (p == q) = false := by simp [same]
+      simp only [List.map_cons,List.lookup,ne] at hit
+      exact ih hit
+
+theorem materialize_eq (a : Model) (t : State) : materialize a t = t := by
+  refine Prod.ext rfl ?_
+  apply Activity.Extras.Nested.Data.ext
+  · intro p
+    simp only [materialize]
+    split
+    · rename_i e h
+      rw [found _ _ _ _ h]
+      simp [entry,Value.fields,Memo.deep_eq]
+    · rfl
+  · intro p i
+    simp only [materialize]
+    split
+    · rename_i e h
+      rw [found _ _ _ _ h]
+      split
+      · rename_i lt
+        simp only [entry,List.length_map,List.length_range] at lt
+        simp [entry,Memo.deep_eq,lt]
+      · rfl
+    · rfl
+
+#print axioms materialize_eq
+
 -- Materialize each intermediate union, before traversing it for the
 -- next claim. No change to the mask, claim order or input readings.
 def wave (a : Model) (t : State) : State :=
   let m := a.attached t.2
-  let writes := Tree.formulas m t.1.1 ++ Tree.injections m t.1.1
-  let parts := a.distribute t writes
-  let proposal := parts.1
+  let ws := a.requests t
+  let parts := a.tracked t ws
   let keys := (m.frame t.1.1.shape).keys
   let join := (keys.map (Joint.claim m t.1)).foldr (fun v w => cache t (fill v w)) none
-  let tree := cache t (fill (Routes.adapt (Combined.lock m t.1 keys) join proposal) proposal)
-  a.advance t tree (a.proposedExtras t writes tree parts.2)
+  let tree := cache t (fill (Routes.adapt (Combined.lock m t.1 keys) join parts.1.1) parts.1.1)
+  let proposal := a.proposal t ws tree parts.1.2
+  a.advance t parts.2 proposal.1 proposal.2
 
 theorem wave_eq (a : Model) (t : State) : wave a t = a.wave t := by
   unfold wave

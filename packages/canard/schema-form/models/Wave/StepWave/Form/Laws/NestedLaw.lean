@@ -99,7 +99,7 @@ theorem local_result
     (∀ rows, original = some (.array rows) → ∀ i : Fin rows.length,
       before.slot q i.val = false ∧ now.slot q i.val = false) →
       (read? u.1.1.root q).join = original ∧
-      u.2 p = Ownership.residual (before p) (now p) cmd.1 cmd.2 (t.2 p) := by
+      u.2 p = Ownership.residual (NestedEdit.routes a t p) (now p) cmd.1 cmd.2 (t.2 p) := by
   intro p q u before now cmd v base original terminal noKeys opaqueSlots
   let rule := a.rule u.1.1.shape
   let fallback := fun r => Partition.strip (Supply.reserved u.1.1.shape a) r (a.fallback u.1.1.shape r)
@@ -108,8 +108,8 @@ theorem local_result
   let n := max (depthOf t.1.1.shape) (depthOf u.1.1.shape) - p.length - 1
   have depth : max (depthOf t.1.1.shape) (depthOf u.1.1.shape) = n+1+p.length := by
     unfold n p; omega
-  have keep : ∀ input data, a.rehome t.1.1.shape u.1.1.shape input data = data :=
-    fun _ _ => a.unchanged_owners _ _ _ _ opening closing
+  have keep : ∀ origin input data, a.rehome t.1.1.shape u.1.1.shape origin input data = data :=
+    fun _ _ _ => a.unchanged_owners _ _ _ _ _ opening closing
   have raw : u.1.1.root = NestedOriginal.assemble before now rule fallback keys (n+1+p.length)
       [] base v := by
     rw [← depth]
@@ -139,8 +139,8 @@ theorem local_result
     simp only [NestedEdit.reassigned,keep]
     unfold before p at livePath
     simp only [prune,Partition.owned,NestedEdit.incoming,p,livePath,ite_true]
-    exact NestedEdit.separate c before now t.2 u.1.1.root ks _ h
-      (by rw [inside _ _ _ prior]; rfl)
+    simp only [h,NestedEdit.preview,NestedEdit.decode]
+    rfl
 
 #print axioms inside
 #print axioms bounded

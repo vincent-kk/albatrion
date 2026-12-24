@@ -66,6 +66,30 @@ theorem hidden (root : Raw N) (p : Addr) (o : Extras N)
 
 variable (a : Program N D I J C) (t : Full N (Layout D) I J C)
 
+-- Only an existing object has a previous partition of its keys.
+-- A first payload uses the same fixed routes as a whole-value write.
+def routes : Names :=
+  let y := t.1.1.shape
+  { namesAt y with keys := fun p =>
+    match (read? t.1.1.root p).join with
+    | some (.object _) => namesAt y p
+    | _ => Supply.reserved y a p }
+
+local instance : DecidableEq Step := Schema.eqStep
+
+def recipients (y x : Layout D) := (Schema.pathsOf y ++ Schema.pathsOf x).eraseDups
+
+-- The selection is made once per first owner, including an owner
+-- whose address was missing from the preceding layout.
+def receive (y x : Layout D) (old v : Raw N)
+    (data : Raw N × Data N) (p : Addr) :=
+  match (read? old p).join, (read? v p).join with
+  | some (.object _), _ => data
+  | _, some (.object o) =>
+    let route := if (Schema.atSite x p).isSome then x else y
+    Partition.replace (Supply.reserved route a) p data.1 data.2 (some (.object o))
+  | _, _ => data
+
 -- The atomic proposal supplies entering originals. A new default
 -- replaces the former owner's whole private subtree, even at equal length.
 def incoming (x : Layout D) (v : Raw N) :=
@@ -73,9 +97,10 @@ def incoming (x : Layout D) (v : Raw N) :=
   let m := a.entryModel y v v t.2
   let grants := Tree.enter m {t.1.1 with root := v} x
   let prior := edited c (namesAt y) (namesAt x) t.2
-  let base := a.defaultBase x v grants (t.1.1.root,prior)
+  let received := (recipients y x).foldl (receive a y x t.1.1.root v) (t.1.1.root,prior)
+  let base := a.defaultBase x v grants received
   -- An unbroken path to an existing owner receives the edit directly.
-  let atOwner := fun p => if Partition.inside (namesAt y) [] p then prior else base.2
+  let atOwner := fun p => if Partition.inside (namesAt y) [] p then preview c (routes a t) t.2 else base.2
   (base.1, (⟨fun p => atOwner p p,fun p => (atOwner p).slot p⟩ : Data N))
 
 def reassigned (x : Layout D) (v : Raw N) : Raw N × Data N :=
@@ -84,7 +109,7 @@ def reassigned (x : Layout D) (v : Raw N) : Raw N × Data N :=
   let fallback := fun p => Partition.strip (Supply.reserved x a) p (a.fallback x p)
   let r := NestedOriginal.assemble (namesAt y) (namesAt x) (a.rule x) fallback
     (Supply.keyNames x) (max (depthOf y) (depthOf x)) [] base.1 v
-  a.rehome y x (v,base.2) (r,base.2)
+  a.rehome y x (Frozen.present t.1.1.root) (v,preview c (namesAt y) t.2) (r,base.2)
 
 def supply (x : Layout D) (v : Raw N) : Raw N × Data N :=
   let data := reassigned c a t x v

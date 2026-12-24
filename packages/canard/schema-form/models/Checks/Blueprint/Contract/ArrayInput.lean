@@ -80,15 +80,17 @@ abbrev Extras := Wave.StepWave.Activity.Extras.Nested.Data Nat
 
 -- Shift both kinds of nested data. The edited array itself gets
 -- its new positional bindings from the same split as the new rows.
+def source (p : Addr) (src : Nat → Option Nat) (q : Addr) : Option Addr :=
+  match below p q with
+  | none => if p <+: q then none else some q
+  | some (j,tail) => (src j).map fun i => p ++ (.index i :: tail)
+
 def shift (p : Addr) (src : Nat → Option Nat) (old fresh : Extras) : Extras :=
-  let source := fun q => match below p q with
-    | none => if p <+: q then none else some q
-    | some (j,tail) => (src j).map fun i => p ++ .index i :: tail
-  { keys := fun q => match source q with
+  { keys := fun q => match source p src q with
       | some r => old r
       | none => fresh q
     slot := fun q i =>
-      match source q with
+      match source p src q with
       | some r => old.slot r i
       | none => fresh.slot q i }
 
@@ -96,7 +98,7 @@ def shift (p : Addr) (src : Nat → Option Nat) (old fresh : Extras) : Extras :=
 theorem replacedOwner (p : Addr) (src : Nat → Option Nat) (old fresh : Extras) :
     shift p src old fresh p = fresh p ∧
     (shift p src old fresh).slot p = fresh.slot p := by
-  simp [shift,below]
+  simp [shift,source,below]
 
 #print axioms replacedOwner
 
@@ -275,7 +277,8 @@ def carriedExtras (t : State) (p : Addr) (src : Nat → Option Nat) (v : Raw Nat
 def supply (a : Model) (t : State) (p : Addr) (e : Edit Nat) (src : Nat → Option Nat)
     (original : Raw Nat) (x : Layout Site) (v : Raw Nat) : Raw Nat × Extras :=
   let y := relocated t.1.1.shape p src
-  a.rehome y x (original,carriedExtras t p src original) (ordinary a t p e src x v)
+  let survives := fun q => (source p src q).any (Frozen.present t.1.1.root)
+  a.rehome y x survives (original,carriedExtras t p src original) (ordinary a t p e src x v)
 
 def entrySource (a : Model) (t : State) (p : Addr) (src : Nat → Option Nat)
     (x : Layout Site) (v : Raw Nat) :=
