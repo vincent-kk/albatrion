@@ -26,7 +26,7 @@ export function setObjectSource(
   const before = state.stored[slot];
   const vacancy = changesVacancy(state, id, value);
   setStored(state, slot, value);
-  if (state.graph.hasConditions && before !== value)
+  if (state.graph.readsUnowned && before !== value)
     touchUnownedReaders(
       state,
       id,

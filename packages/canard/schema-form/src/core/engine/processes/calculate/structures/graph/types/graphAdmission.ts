@@ -51,4 +51,6 @@ export interface GraphAdmission<T> {
   hasContainerDefaults?: boolean;
   /** Whether anything but the data decides which fields are live: a condition, a selection or a container route. */
   hasConditions?: boolean;
+  /** Whether some expression can read an address no live field owns: a condition can hide a field, or a read names a key. */
+  readsUnowned?: boolean;
 }

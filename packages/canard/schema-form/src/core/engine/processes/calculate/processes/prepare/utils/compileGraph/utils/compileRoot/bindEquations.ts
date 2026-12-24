@@ -7,15 +7,11 @@ import {
   evaluate,
   evaluateContractGate,
   evaluateDecision,
-  readConsumed,
 } from '../../../../../settle';
 import { bindArgumentReaders } from './bindEquations/bindArgumentReaders';
 
 /** Attach each equation's argument traversal, evaluator and any gate prerequisites. */
 export function bindEquations(graph: Graph, contractGates: boolean): void {
-  graph.readConsumed = new Array<NonNullable<Graph['readConsumed']>[number]>(
-    graph.count,
-  ).fill(readConsumed);
   graph.evaluate = new Array<NonNullable<Graph['evaluate']>[number]>(
     graph.count,
   ).fill(evaluate);

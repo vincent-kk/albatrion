@@ -5,8 +5,8 @@ import { bindKeyRead } from './resolveArgument/bindKeyRead';
 import { resolveRead } from './resolveRead';
 
 /**
- * Resolve one argument of a condition or a formula. An address no declaration offers is no error: a condition reads the
- * key an object holds there, and a formula reads undefined.
+ * Resolve one argument of an expression. An address no declaration offers is no error: the expression reads the key an
+ * object holds there.
  * @param unit - The host's unit.
  * @param read - The argument.
  * @param host - The occurrence the rule evaluates at.

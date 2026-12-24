@@ -18,6 +18,7 @@ import { addOccurrence } from './addOccurrence';
 import { bindExpression } from './bindExpression';
 import { bindProjectionOptions } from './bindProjectionOptions';
 import { bindValueRules } from './bindValueRules';
+import { bindWatchReads } from './bindWatchReads';
 import { readEmptyStart } from './readEmptyStart';
 
 const FLAG_NAMES = [CONTROL_KEY.visible, CONTROL_KEY.readOnly, CONTROL_KEY.disabled] as const;
@@ -31,7 +32,7 @@ const NO_FLAG_CELLS: FlagCells = Object.freeze({
 
 /**
  * Bind the rules of one compiled field: its output options, its default (the last facet stating one), its formula
- * (the facet stating `derived`) and one flag occurrence per flag a facet states as an expression. Refuses, by name, a
+ * (the facet stating `derived`), which also observes the watched paths, and one flag occurrence per flag a facet states as an expression. Refuses, by name, a
  * rule outside the compiled scope.
  * @param unit - The field's unit; sets `defaults`, output options, a template root's `emptyStart`, formulas and reads in its graph, and appends flag occurrences.
  * @param draft - The field's draft.
@@ -50,6 +51,10 @@ export function bindFieldRules(
   if (id === 0) graph.emptyStart = readEmptyStart(draft.facets);
   const derived = bindValueRules(unit, draft, id);
   if (typeof derived === 'string') return derived;
+  const watched = derived
+    ? bindWatchReads(unit, id, draft.facets, contextSlot)
+    : [];
+  if (typeof watched === 'string') return watched;
   const refusal =
     derived &&
     bindExpression(
@@ -58,6 +63,7 @@ export function bindFieldRules(
       { field: id, subject: CONTROL_KEY.derived, expression: derived },
       CONTROL_KEY.derived,
       contextSlot,
+      watched,
     );
   if (refusal) return refusal;
   let cells: Record<keyof FlagCells, number> | undefined;

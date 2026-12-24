@@ -19,8 +19,8 @@ export interface BoundControl {
   readonly expression: ExpressionInput;
   /** Authored coordinate carried by this candidate when selected. */
   readonly declaration: BudgetDeclaration;
-  /** The control's read coordinates in its template. */
-  readonly reads: readonly number[];
+  /** The coordinates the control reads in its template: its arguments, then the watched paths of the address. */
+  readonly reads: number[];
 }
 
 /** A condition that shows or hides the whole field while its contribution applies. */

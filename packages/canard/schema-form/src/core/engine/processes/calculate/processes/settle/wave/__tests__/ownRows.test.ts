@@ -121,7 +121,7 @@ describe('an array position no applied declaration offers', () => {
     expect(root.outputValue).toEqual({ l: [1, 5, 'x'] });
   });
 
-  it('is read by conditions and by no formula', () => {
+  it('is read by conditions and formulas alike', () => {
     const schema = {
       type: 'object',
       properties: {
@@ -137,11 +137,11 @@ describe('an array position no applied declaration offers', () => {
       { insert: ['/l', 1, 1] },
     ]);
     expect(outputs).toEqual([
-      { l: [0, 1], z: 1 },
-      { l: [0, 2] },
-      { l: [1, 0, 2] },
-      { l: [1, 2] },
-      { l: [1, 1, 2], z: 1 },
+      { l: [0, 1], z: 1, y: 1 },
+      { l: [0, 2], y: 2 },
+      { l: [1, 0, 2], y: 0 },
+      { l: [1, 2], y: 2 },
+      { l: [1, 1, 2], z: 1, y: 1 },
     ]);
   });
 });

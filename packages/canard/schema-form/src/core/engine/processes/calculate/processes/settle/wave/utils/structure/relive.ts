@@ -66,10 +66,10 @@ export function relive(state: State, id: number, flips: number[]): void {
   reliveAll(graph.children[local]);
   reliveAll(graph.groups[local]);
 }
-/** Queue the conditions that read an undeclared key of an object, which shows with the object and leaves with it. */
+/** Queue the expressions that read an undeclared key of an object, which shows with the object and leaves with it. */
 function turnOwnKeys(state: State, id: number, on: boolean): void {
   const record = state.stored[state.slot[id]];
-  if (!state.graph.hasConditions) return;
+  if (!state.graph.readsUnowned) return;
   const [before, after] = on ? [undefined, record] : [record, undefined];
   // A record still stored as it was loaded holds the portions of the fields too, which their own changes announce.
   const touch = state.ownRecords.has(Object(record))

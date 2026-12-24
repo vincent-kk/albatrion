@@ -3,7 +3,7 @@ import type { Graph } from '../../../../structures/graph/types/graph';
 import type { RecursiveRead } from '../../../../structures/graph/types/recursiveRead';
 import { readOccurrenceBinding } from '../../../../structures/state/utils/address/readOccurrenceBinding';
 import { journalWrite } from '../journal/journalWrite';
-import { readOutput } from '../../../../structures/state/utils/readings/readOutput';
+import { readShownFact } from './selection/readShownFact';
 import { updateSubscriptions } from './readRecursiveConsumed/utils/updateSubscriptions';
 
 /**
@@ -22,14 +22,14 @@ export function readRecursiveConsumed(bindings: ReadonlyMap<number, RecursiveRea
   let moved = false;
   const values = reads.map((index) => {
     const binding = bindings.get(index - template.count);
-    if (!binding) return readOutput(state, map[index]);
+    if (!binding) return readShownFact(state, map[index], false);
     const { target, anchor } = readOccurrenceBinding(state, map, binding);
     if (anchor !== map[index]) {
       journalWrite(state, map, index, map[index]);
       map[index] = anchor;
       moved = true;
     }
-    return target === undefined ? undefined : readOutput(state, target);
+    return target === undefined ? undefined : readShownFact(state, target, false);
   });
   if (moved) updateSubscriptions(state, id, before, readAnchors(reads, map, template.count));
   return values;

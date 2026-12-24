@@ -13,6 +13,8 @@ conditionalField: {
 
 Conditions, formulas and watches read the published output. An omitted path and an array position without a value both read as `undefined`; the position still counts in the array's length. A condition that selects the type of a live field reads the stored value when it directly references that same field. When the same condition applies to a different field, the reference reads the published output.
 
+The path does not need a field. An expression, a `watch` path and the `rootValue` of an `inject` handler also see a key the schema does not declare and a value written under the name of a field that is hidden or belongs to a branch that does not apply. Such a value is read as it was written: no field converts it, so `'1'` stays text. A `derived` expression runs again when the value changes. The value a hidden field keeps for its return is not part of the published output, and no expression reads it.
+
 When an `if` checks the whole field to choose its type, it ignores any field with a `derived` rule on any branch, including values you enter or load there. For example, `minProperties` skips a manually entered nickname even when its rule is inactive. A rule on the host or one of its ancestors makes the entire host unread. A derived array is unread along with its length. A derived item leaves its position empty and preserves the array length. Use `required` or `properties` to name a property when the condition needs to read it by name.
 
 | Reference   | Meaning                                                                                                      |

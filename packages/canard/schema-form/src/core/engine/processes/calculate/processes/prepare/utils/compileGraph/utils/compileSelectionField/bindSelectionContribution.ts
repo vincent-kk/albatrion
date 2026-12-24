@@ -18,7 +18,7 @@ import type {
 import { FAILURE_SUBJECT_FLAG } from '../../../../constants/failureSubject';
 import { addOccurrence } from '../addOccurrence';
 import { bindExpression } from '../bindExpression';
-import { resolveRead } from '../resolveRead';
+import { resolveArgument } from '../resolveArgument';
 import { bindSelectionGate } from './bindSelectionGate';
 
 const flagsByName = [CONTROL_KEY.visible, CONTROL_KEY.readOnly, CONTROL_KEY.disabled] as const;
@@ -97,7 +97,7 @@ function bindControl(
   context: number,
 ): BoundControl | string {
   const resolved = expression.reads.map((read) =>
-    resolveRead(unit, read, field, context),
+    resolveArgument(unit, read, field, context),
   );
   const refusal = resolved.find((read) => typeof read === 'string');
   if (refusal !== undefined) return refusal;

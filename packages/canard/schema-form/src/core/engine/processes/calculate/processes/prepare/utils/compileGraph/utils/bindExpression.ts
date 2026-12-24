@@ -16,7 +16,8 @@ import { resolveArgument } from './resolveArgument';
  * @param occurrence - The occurrence whose value the expression decides (a field or a flag).
  * @param site - The rule's field, subject and expression.
  * @param kind - Authored rule kind associated with the expression.\n * @param contextSlot - The occurrence of the whole form context in the form's unit.
- * @param prerequisites - Decision coordinates that must pass before the rule is attached.
+ * @param prerequisites - Coordinates the rule observes without passing them to the expression: decisions that must pass
+ *   before the rule is attached, or watched paths.
  * @returns Undefined when bound; else the first argument's refusal name from `resolveArgument`.
  */
 export function bindExpression(

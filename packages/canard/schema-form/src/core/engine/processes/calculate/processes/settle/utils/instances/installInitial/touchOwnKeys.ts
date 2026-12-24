@@ -5,7 +5,7 @@ import { isReservedName } from '../../../../../structures/state/utils/readings/i
 import { touchUnownedReaders } from '../../install/touchUnownedReaders';
 
 /**
- * Queue the conditions that read a key a live object shows without a field, before a record that starts it over
+ * Queue the expressions that read a key a live object shows without a field, before a record that starts it over
  * replaces the one it holds. A name an applied declaration offers is the field's in the new record, also while the
  * field is hidden.
  * @param state - The state; the readers join their queues.
@@ -13,7 +13,7 @@ import { touchUnownedReaders } from '../../install/touchUnownedReaders';
  * @param value - The record about to be stored.
  */
 export function touchOwnKeys(state: State, id: number, value: unknown): void {
-  if (!state.graph.hasConditions || !state.live[id]) return;
+  if (!state.graph.readsUnowned || !state.live[id]) return;
   const former = state.stored[state.slot[id]];
   const declared = state.template[id].childByKey[state.local[id]];
   const isUnowned = ([name]: [string, unknown]) => {

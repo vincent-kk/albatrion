@@ -31,7 +31,7 @@ it('does not refresh a formula when its watched array position stays outside the
   root.setValue({ source: 'source', list: ['first'] });
   root.find('/value')?.setValue('manual');
   root.find('/list')?.setValue(['first', null]);
-  expect(root.find('/list/1')?.outputValue).toBeNull();
+  expect(root.find('/list/1')?.outputValue).toBeUndefined();
   expect(root.outputValue).toEqual({
     source: 'source',
     list: ['first'],

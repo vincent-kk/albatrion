@@ -64,7 +64,8 @@ export function readControlFacets(
     ...readOutputOptions(options),
     ...(Array.isArray(options.propertyOrder) && { propertyOrder: options.propertyOrder }),
     ...(Array.isArray(schema.required) && { required: schema.required }),
-    ...(watch !== undefined && { watch: readExpressionReads(new Array<unknown>().concat(watch).map(String)) }),
+    // A path authored as a single string is not a watch.
+    ...(Array.isArray(watch) && { watch: readExpressionReads(watch.map(String)) }),
     ...(CONTROL_KEY.resetInteraction in controls && { resetInteraction: readControl(scope, controls, authored, schemaPath, CONTROL_KEY.resetInteraction) }),
     ...(typeof inject === 'function' && {
       inject: {

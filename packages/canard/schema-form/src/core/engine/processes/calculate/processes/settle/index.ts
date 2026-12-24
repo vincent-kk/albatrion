@@ -8,8 +8,6 @@ export { evaluateContractGate } from './utils/equations/evaluate/evaluateContrac
 export { evaluateDecision } from './utils/equations/evaluate/evaluateDecision';
 export { evaluateSelected } from './utils/equations/evaluate/evaluateSelected';
 export { readConsumed } from './utils/equations/readConsumed';
-export { readBoundFacts } from './utils/equations/readConsumed/readBoundFacts';
-export { readConditionFacts } from './utils/equations/readConsumed/readConditionFacts';
 export { readRecursiveConsumed } from './utils/equations/readRecursiveConsumed';
 export { installValue } from './utils/install/installValue';
 export { installLayout } from './utils/install/installValue/installLayout';

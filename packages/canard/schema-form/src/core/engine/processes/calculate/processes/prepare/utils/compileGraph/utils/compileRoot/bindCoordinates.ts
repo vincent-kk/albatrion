@@ -29,6 +29,8 @@ export function bindCoordinates(
     : mark;
   root.hasContainerDefaults = templates.some(hasContainerDefault);
   root.hasConditions = templates.some(hasCondition);
+  root.readsUnowned =
+    root.hasConditions || templates.some(({ keysBelow }) => keysBelow?.size);
   for (const graph of templates) {
     bindEquations(graph, contractGates);
     bindPlacements(graph);

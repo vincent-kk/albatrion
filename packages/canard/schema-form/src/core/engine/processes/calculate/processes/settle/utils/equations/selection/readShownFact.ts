@@ -11,11 +11,10 @@ import { findLiveTwin } from '../../../../../structures/state/utils/selections/f
 import { readGateFact } from './readGateFact';
 
 /**
- * Read one argument of a condition. Unlike a formula, a condition reads what the form shows at an address, also where
- * no live field owns it.
+ * Read one argument of an expression: what the form shows at an address, also where no live field owns it.
  * @param state - The state after a publication.
  * @param at - The occurrence the argument is bound to.
- * @param raw - Whether the condition reads the admitted source of the address instead of its value.
+ * @param raw - Whether a condition reads the admitted source of the address instead of its value.
  * @returns The value of the argument.
  */
 export function readShownFact(state: FormReading, at: number, raw: boolean): unknown {
