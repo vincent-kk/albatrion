@@ -57,17 +57,13 @@ a pending child commit) and are included in the same baseline/compare run.
 
 ## Engine work counts and frozen comparisons
 
-From this package, run the scale table with the unit project. Set
-`SCHEMA_FORM_SCALE_TABLE` to export JSON. The PR profile runs sizes 64 and 256,
-and the full profile adds 1,024 and 4,096. A null growth exponent means one of
-the adjacent counts was zero. Each completed cell is measured twice. The JSON
-records each scenario's growing and fixed dimensions and the limits of each
-work counter.
+From this package, `yarn bench:growth` compares how often each block of code runs at two form sizes and fails on
+work that newly grows with the form. The scenarios are in `tools/benchmarks/call-counts/growthScenarios.mts`, and
+`growing-functions.tsv` beside them lists the growth already known.
 
 ```bash
-export SCHEMA_FORM_SCALE_TABLE="$PWD/benchmarks/.results/scale-table.json"
-mkdir -p benchmarks/.results
-yarn test --run --project unit --testTimeout 120000 src/core/engine/__tests__/scale-table/scaleTable.test.ts
+yarn bench:growth
+yarn bench:growth --sizes 64,1024 --only field-beside-formulas
 ```
 
 Use two or more built ESM bundles with the alternating harness. Pass each name
