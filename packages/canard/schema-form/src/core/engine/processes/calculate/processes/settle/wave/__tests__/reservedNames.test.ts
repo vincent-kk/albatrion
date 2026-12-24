@@ -46,6 +46,59 @@ describe('a field named like a path operator', () => {
   });
 });
 
+/** `#/` is the child with an empty name, and `#` the form. */
+describe('an empty name', () => {
+  it('is read by a formula and a condition', () => {
+    const schema: AuthoredSchema = {
+      type: 'object',
+      properties: {
+        '': number,
+        next: { ...number, controls: { derived: '#/ + 1' } },
+        shown: { ...number, controls: { active: '#/ === 4' } },
+      },
+    };
+    const { outputs } = replayInputs(schema, { '': 4, shown: 3 }, [
+      { set: ['/', 6] },
+    ]);
+    expect(outputs).toEqual([
+      { '': 4, next: 5, shown: 3 },
+      { '': 6, next: 7 },
+    ]);
+  });
+
+  it('is left out where the path ends right after an operator', () => {
+    const schema: AuthoredSchema = {
+      type: 'object',
+      properties: {
+        '': number,
+        x: number,
+        next: { ...number, controls: { derived: '(../).x + 1' } },
+      },
+    };
+    const { outputs } = replayInputs(schema, { '': 1, x: 10 }, []);
+    expect(outputs[0]).toEqual({ '': 1, x: 10, next: 11 });
+  });
+
+  // An expression takes a slash after a name for a division, so only a watch can spell this address.
+  it('is the child of the name before it', () => {
+    const schema: AuthoredSchema = {
+      type: 'object',
+      properties: {
+        x: { type: 'object', properties: { '': number, y: number } },
+        next: { ...number, controls: { derived: '7', watch: ['/x/'] } },
+      },
+    };
+    const { outputs } = replayInputs(schema, { x: { '': 1, y: 10 } }, [
+      { set: ['/next', 99] },
+      { set: ['/x/y', 11] },
+      { set: ['/x/', 2] },
+    ]);
+    expect(outputs.map((output) => (output as { next: number }).next)).toEqual([
+      7, 99, 99, 7,
+    ]);
+  });
+});
+
 describe('the operator @', () => {
   /** The value `read` takes from the path, by where `read` stands: `step` of the context, or 0 without one. */
   const open = (path: string, isNested: boolean) => {
