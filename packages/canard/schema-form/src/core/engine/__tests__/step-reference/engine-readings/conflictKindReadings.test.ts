@@ -4,17 +4,15 @@ import { conflictSourceForms } from '../../fixtures/conflictSourceForms';
 import { compareLiteralKindHistory } from './fixtures/compareLiteralKindHistory';
 
 it.each(conflictSourceForms)(
-  'keeps the first container kind, source and lifetime through $name',
+  'keeps the first container kind, source and lifetime without a value through $name',
   ({ name, schema, data, path }) => {
-    const expected = name.endsWith('array first')
-      ? ([
-          ['array'],
-          'array',
-          // An array item its kind cannot read is vacant; a named field shows its empty container.
-          name.startsWith('item') ? undefined : [],
-          true,
-        ] as const)
+    const isArrayFirst = name.endsWith('array first');
+    // One declaration alone reads the object, or not at all as an array.
+    const alone = isArrayFirst
+      ? ([['array'], 'array', undefined, true] as const)
       : ([['object'], 'object', { x: 1 }] as const);
+    const kind = isArrayFirst ? 'array' : 'object';
+    const conflict = [[kind], kind, undefined, true] as const;
     compareLiteralKindHistory({
       name,
       schema,
@@ -25,7 +23,7 @@ it.each(conflictSourceForms)(
         { path: '/b', value: true },
         { path: '/b', value: false },
       ],
-      expected: [expected, expected, expected],
+      expected: [alone, conflict, alone],
     });
   },
 );

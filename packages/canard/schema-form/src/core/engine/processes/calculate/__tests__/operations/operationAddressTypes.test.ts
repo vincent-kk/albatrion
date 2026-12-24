@@ -63,9 +63,8 @@ it.each(orders)(
     });
     expect(read()).toEqual(['object', { x: 1 }]);
     expect(() => turn(arrayFlag, true)).toThrow(conflict);
-    expect(read()).toEqual(
-      isObjectFirst ? ['object', { x: 1 }] : ['array', undefined],
-    );
+    // Two types without a common one leave the field without a value.
+    expect(read()).toEqual([isObjectFirst ? 'object' : 'array', undefined]);
     turn(objectFlag, false);
     expect(read()).toEqual(['array', undefined]);
     const shared = root.find('/shared');
@@ -73,7 +72,7 @@ it.each(orders)(
     shared.push(2);
     expect(read()).toEqual(['array', [2]]);
     expect(() => turn(objectFlag, true)).toThrow(conflict);
-    expect(read()).toEqual(isObjectFirst ? ['object', undefined] : ['array', [2]]);
+    expect(read()).toEqual([isObjectFirst ? 'object' : 'array', undefined]);
   },
 );
 
@@ -86,7 +85,7 @@ it.each(orders)(
       return void compareSelectedFieldHistory(schema, [
         { kind: 'load', value },
       ]);
-    // The array shows the whole object as its source, which no reference allows.
+    // The array has no value, where the reference reads an empty one. `x` is the original of the object's field.
     const root = buildFieldNodeTree({
       jsonSchema: schema,
       defaultValue: value,
@@ -96,7 +95,7 @@ it.each(orders)(
     expect([item?.type, item?.isMisfit, item?.source]).toEqual([
       'array',
       true,
-      { x: 1 },
+      {},
     ]);
   },
 );

@@ -6,6 +6,7 @@ import type { FieldNode } from '@/schema-form/core/surface';
 
 import { applyAction } from '../../../../../__tests__/differential-probe/engine/applyAction';
 import type { step } from '../../../../../__tests__/step-reference/step';
+import { restateTypeConflicts } from '../../../../../__tests__/fixtures/restateTypeConflicts';
 import { restateVacantItems } from '../../../../../__tests__/fixtures/restateVacantItems';
 import { startWaveHistory } from '../../../../../__tests__/fixtures/startWaveHistory';
 import type { Operation, Schema, State } from '../../../../../__tests__/step-reference/types';
@@ -79,7 +80,7 @@ function readExpectedOutput(
   const decided = DECIDED_OUTPUTS[name]?.[history.length];
   if (decided && !isFiniteSelection(history[0]!)) return decided;
   if (!JUDGED_BY_WAVES.includes(name))
-    return restateVacantItems(result.readings).get('')?.output;
+    return restateVacantItems(restateTypeConflicts(result.readings)).get('')?.output;
   const waves = startWaveHistory(schema, history[0]!);
   history.slice(1).forEach(waves.submit);
   return waves.output();

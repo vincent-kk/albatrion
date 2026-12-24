@@ -536,4 +536,31 @@ export const NAMED_FORMS = [
     initial: { rows: [{ v: 1, w: 7 }] },
     steps: [{ insert: ['rows', 0, {}] }],
   },
+  // Two declarations without a type in common leave the field without a value, in either order and below a shared parent.
+  {
+    name: 'types-without-common-one',
+    schema: {
+      type: 'object',
+      properties: { a: number, b: number, q: { ...number, controls: { active: '../s/x === undefined' } } },
+      allOf: [
+        { controls: { active: '/a === 1' }, properties: { s: { type: 'object', properties: { x: { type: 'string' } } } } },
+        { controls: { active: '/b === 1' }, properties: { s: { type: 'object', properties: { x: number } } } },
+      ],
+    },
+    initial: { a: 1, b: 1, s: { x: 7 }, q: 5 },
+    steps: [{ set: ['b', 0] }, { merge: { b: 1, s: { x: 8 } } }, { set: ['a', 0] }],
+  },
+  {
+    name: 'object-and-list-together',
+    schema: {
+      type: 'object',
+      properties: { on: number },
+      allOf: [
+        { controls: { active: '/on !== 5' }, properties: { s: { type: 'object', properties: fields('x') } } },
+        { controls: { active: '/on === 1' }, properties: { s: { type: 'array', items: number } } },
+      ],
+    },
+    initial: { on: 1, s: { x: 1, y: 2 } },
+    steps: [{ set: ['on', 0] }, { set: ['on', 1] }],
+  },
 ];

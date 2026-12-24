@@ -1,9 +1,13 @@
 import { expect, it } from 'vitest';
 
 import { createTestValidator } from '@/schema-form/core/__tests__/fixtures/createTestValidator';
-import type { FieldNode } from '@/schema-form/core/surface';
+import {
+  type FieldNode,
+  buildFieldNodeTree,
+  mountFieldNode,
+} from '@/schema-form/core/surface';
+import { FormErrorCode } from '@/schema-form/errors';
 
-import { nodeFromJSONSchema } from '../../../__tests__/fixtures/nodeFromJSONSchema';
 import { applyAnswerStep } from './fixtures/applyAnswerStep';
 import {
   type ModelAnswer,
@@ -40,6 +44,26 @@ function readOwn(root: FieldNode): Record<string, unknown> {
   return own;
 }
 
+/** Tell whether an error reports only conflicts of types, one or several. */
+function isConflict(error: unknown): boolean {
+  const { code, details } = error as {
+    code?: string;
+    details?: { errors?: readonly unknown[] };
+  };
+  if (code === FormErrorCode.MultipleErrors)
+    return details?.errors?.every(isConflict) === true;
+  return code === FormErrorCode.SharedNodeConflict;
+}
+
+/** Run an input. The report of a conflict of types leaves the input applied, so its values are compared as well. */
+function acceptConflict(run: () => void): void {
+  try {
+    run();
+  } catch (error) {
+    if (!isConflict(error)) throw error;
+  }
+}
+
 /**
  * Replay a form and name the first difference, or the refusal.
  * @param answer - The form with the answers.
@@ -66,11 +90,12 @@ function judge(answer: ModelAnswer): string {
     }
   };
   try {
-    root = nodeFromJSONSchema({
+    root = buildFieldNodeTree({
       jsonSchema: installAnswerHandlers(answer) as any,
       defaultValue: answer.initial as any,
       validator: createTestValidator(),
     }) as unknown as FieldNode;
+    acceptConflict(() => mountFieldNode(root));
   } catch (error) {
     const { refusal } =
       (error as { details?: { refusal?: string } }).details ?? {};
@@ -81,7 +106,7 @@ function judge(answer: ModelAnswer): string {
   for (const [index, step] of answer.steps.entries()) {
     if (difference) return difference;
     try {
-      applyAnswerStep(root, step);
+      acceptConflict(() => applyAnswerStep(root, step));
     } catch (error) {
       return `${answer.name} input ${index + 1}: ${(error as Error).message}`;
     }
@@ -92,17 +117,19 @@ function judge(answer: ModelAnswer): string {
 
 /** Forms the engine refuses, by the name of the refusal. */
 const REFUSED = {
-  array: 1,
+  array: 9,
+      arrayProperties: 15,
   'controls.inject': 461,
   overlay: 10,
-  'position-container': 6,
-  'position-gated-chain': 14,
+  'position-container': 21,
+      'position-feeds-items': 8,
+  'position-gated-chain': 22,
   ref: 53,
 };
 
 /**
- * Forms whose answer the engine does not give yet. The formulas read an undeclared name as nothing, and form 273 shows a
- * value where two declarations of a field have no type in common. The last two are deferred in KNOWN-DEFECTS.md.
+ * Forms whose answer the engine does not give yet. The formulas read an undeclared name as nothing. The others are
+ * deferred in KNOWN-DEFECTS.md.
  */
 const DEFERRED = [
   'formula-reads-undeclared-key input 0 /d:',
@@ -113,7 +140,6 @@ const DEFERRED = [
   'removed-row-before-list-of-fragment input 1 output:',
   'list-over-leaving-object input 2 /c/0:',
   'moved-row-with-hidden-original input 1 output:',
-  '273 input 3: Active',
 ];
 
 it('settles every served form as the model answers', () => {

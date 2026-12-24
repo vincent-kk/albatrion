@@ -12,6 +12,7 @@ import { dirname, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 
+import { createConflictForm } from './conflict-forms.mjs';
 import { createForm } from './forms.mjs';
 import { createKindForm } from './kind-forms.mjs';
 import { NAMED_FORMS } from './named-forms.mjs';
@@ -36,6 +37,7 @@ const FAMILIES = {
   injects: { create: createInjectForm, recorded: 200 },
   nests: { create: createNestForm, recorded: 200 },
   rowTypes: { create: createRowTypeForm, recorded: 200 },
+  conflicts: { create: createConflictForm, recorded: 200 },
 };
 
 const STRUCTURE_LIMIT = 60;

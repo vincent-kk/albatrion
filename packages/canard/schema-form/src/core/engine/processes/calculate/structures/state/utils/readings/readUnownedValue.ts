@@ -4,6 +4,7 @@ import { getOwnProperty } from '@winglet/common-utils/object';
 import { ARRAY, OBJECT } from '../../../graph/constants/occurrenceKinds';
 import type { FormReading } from '../../types/formReading';
 import { findLiveTwin } from '../selections/findLiveTwin';
+import { hasTypeConflict } from './hasTypeConflict';
 import { isExtraKey } from './isExtraKey';
 import { isHiddenField } from './isHiddenField';
 import { readMember } from './readUnownedValue/readMember';
@@ -26,7 +27,7 @@ export function readUnownedValue(state: FormReading, id: number): unknown {
     at = up;
     up = state.parent[up];
   }
-  if (up < 0 || !state.live[up]) return undefined;
+  if (up < 0 || !state.live[up] || hasTypeConflict(state, up)) return undefined;
   if (state.kind[up] === ARRAY)
     return state.ownRows[state.slot[at]] || !isHiddenField(state, at)
       ? steps.reduceRight<unknown>(readMember, state.stored[state.slot[at]])

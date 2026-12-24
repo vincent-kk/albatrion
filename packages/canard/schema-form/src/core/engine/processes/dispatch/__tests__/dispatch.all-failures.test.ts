@@ -5,7 +5,7 @@ import { isArray } from '@winglet/common-utils/filter';
 import { createDispatchTree } from '@/schema-form/core/engine/__tests__/fixtures/createDispatchTree';
 import type { Validator } from '@/schema-form/core/engine/processes/validate';
 import type { BlueprintSchema } from '@/schema-form/core/engine/structures/blueprint';
-import { SchemaFormError } from '@/schema-form/errors';
+import { FormWarningCode, SchemaFormError } from '@/schema-form/errors';
 
 import { dispatchSetValue } from '../utils/entry/dispatchSetValue';
 
@@ -107,13 +107,22 @@ describe('ERROR-004 ERROR-005 58C-01 all dispatch settlement failures', () => {
       );
       expect(errors.map((error) => error.details.path)).toEqual(paths);
       expect(root.runtime.diagnostics.cause).toBe(cause);
-      expect(report.mock.calls.map(([record]) => record.code)).toEqual(
+      const records = report.mock.calls.map(([record]) => record);
+      const failures = records.filter(({ level }) => level === 'error');
+      expect(failures.map(({ code }) => code)).toEqual(
         errors.map((error) => error.code),
       );
-      for (const [index, [record]] of report.mock.calls.entries()) {
+      for (const [index, record] of failures.entries()) {
         expect(record.error).toBe(errors[index]);
         expect(record).not.toHaveProperty('aggregate');
       }
+      // A field in conflict reads nothing, so its source is reported as unread as well.
+      const unread = records.filter(({ level }) => level !== 'error');
+      expect(unread.map(({ code, path }) => [code, path])).toEqual(
+        paths
+          .filter((_, index) => codes[index] === 'SHARED_NODE_CONFLICT')
+          .map((path) => [FormWarningCode.Misfit, path]),
+      );
       if (codes.includes('BUDGET_EXCEEDED')) {
         expect(root.runtime.diagnostics).toMatchObject({
           exceededBudget: 'wave',

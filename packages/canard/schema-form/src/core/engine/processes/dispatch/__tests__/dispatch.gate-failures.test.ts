@@ -7,7 +7,7 @@ import type {
   BlueprintSchema,
 } from '@/schema-form/core/engine/structures/blueprint';
 import type { Validator } from '@/schema-form/core/engine/processes/validate';
-import { SchemaFormError } from '@/schema-form/errors';
+import { FormWarningCode, SchemaFormError } from '@/schema-form/errors';
 
 import { dispatchMount } from '../utils/entry/dispatchMount';
 import { dispatchSetValue } from '../utils/entry/dispatchSetValue';
@@ -64,11 +64,19 @@ describe('round 55 gate failure regression', () => {
       'SCHEMA_FORM_ERROR.GUARD_FAILED',
     ];
     expect(errors.map((error) => error.code)).toEqual(codes);
-    expect(report.mock.calls.map(([record]) => record.code)).toEqual(codes);
-    for (const [index, [record]] of report.mock.calls.entries()) {
+    const records = report.mock.calls.map(([record]) => record);
+    const failures = records.filter(({ level }) => level === 'error');
+    expect(failures.map(({ code }) => code)).toEqual(codes);
+    for (const [index, record] of failures.entries()) {
       expect(record.error).toBe(errors[index]);
       expect(record).not.toHaveProperty('aggregate');
     }
+    // A field in conflict reads nothing, so its source is reported as unread as well.
+    expect(
+      records
+        .filter(({ level }) => level !== 'error')
+        .map(({ code, path }) => [code, path]),
+    ).toEqual([[FormWarningCode.Misfit, '/a/shared']]);
   });
 
   it('ERROR-005 ERROR-041 bundles two guards in evaluation order and merges their records', () => {

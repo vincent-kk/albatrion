@@ -1,11 +1,14 @@
 import { LEAF } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../structures/state/types/state';
+import { hasTypeConflict } from '../../../../../structures/state/utils/readings/hasTypeConflict';
 import { matchesContainerKind } from '../../../../../structures/state/utils/readings/matchesContainerKind';
 import { setLeaf } from '../../../utils/cells/setLeaf';
 import { clearContents } from '../../../utils/install/clearContents';
 import { divideRecord } from '../../../utils/install/divideRecord';
 import { releaseKey } from '../../../utils/install/releaseKey';
+import { touchTwinReaders } from '../../../utils/install/touchTwinReaders';
 import { journalWrite } from '../../../utils/journal/journalWrite';
+import { enqueueAddressReaders } from '../../../utils/queue/enqueueAddressReaders';
 import { enqueueRules } from '../../../utils/queue/enqueueRules';
 import { forgetObservation } from '../../../utils/queue/forgetObservation';
 
@@ -25,6 +28,10 @@ export function settleFlips(state: State, flips: readonly number[]): void {
     const former = left.get(slot);
     left.delete(slot);
     enqueueRules(state, id);
+    // Conditions read the loaded value here until the field appears, and nothing below a conflict.
+    enqueueAddressReaders(state, id);
+    if (hasTypeConflict(state, id))
+      touchTwinReaders(state, id, state.stored[slot], undefined);
     releaseKey(state, id);
     const continues =
       state.work.carried.delete(slot) ||

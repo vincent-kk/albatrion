@@ -174,12 +174,12 @@ it.each(conflictSourceForms)(
       });
     if (isObjectFirst)
       return void compareSelectedFieldHistory(schema, [load, ...operations]);
-    // Nothing below a value whose place has another type belongs to a field, so the array shows the whole value. No
-    // reference settles a conflict this way.
+    // Both declarations apply, so `x` is the original of the object's field and not a part of the array's source. No
+    // reference reads nothing at the array.
     const { root } = startSceneRun({ schema }, data);
     const field = root.find(path);
     expect(field?.type).toBe('array');
     expect(field?.isMisfit).toBe(true);
-    expect(field?.source).toEqual({ x: 1 });
+    expect(field?.source).toEqual({});
   },
 );

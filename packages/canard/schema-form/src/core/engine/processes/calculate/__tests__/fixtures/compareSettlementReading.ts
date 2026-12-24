@@ -3,6 +3,7 @@ import { expect } from 'vitest';
 import { compileSchema } from '../../../../__tests__/step-reference/compileSchema';
 import type { Result, Schema } from '../../../../__tests__/step-reference/types';
 import { omitVacantSources } from '../../../../__tests__/fixtures/omitVacantSources';
+import { restateTypeConflicts } from '../../../../__tests__/fixtures/restateTypeConflicts';
 import { restateVacantItems } from '../../../../__tests__/fixtures/restateVacantItems';
 import type { Calculator } from '../../structures/contract/types/calculator';
 import type { SettledOutcome } from '../../structures/contract/types/operationOutcome';
@@ -15,7 +16,8 @@ import { listLiveReadings } from './listLiveReadings';
  * per live field its kinds, output, value, misfit, type conflict and source; the cleared interaction flags
  * (`interactionClears`); and a live field at every committed live reference address. An operation that spent a budget
  * is not comparable: the engine discards it, and the reference publishes a checkpoint.
- * The reference's array items are restated first (`restateVacantItems`), and the sources of its
+ * The reference's array items (`restateVacantItems`) and fields with a type conflict (`restateTypeConflicts`) are
+ * restated first, and the sources of its
  * vacant leaf items are left out (`omitVacantSources`). Not compared, because no contract member carries them: projection settings (`omitEmpty`, `omitTrailingEmpty`),
  * the source owner's node type, the one-source-per-owner store check, the committed effective
  * schema, default marks, derived keys and derived settings,
@@ -27,7 +29,7 @@ import { listLiveReadings } from './listLiveReadings';
  */
 export function compareSettlementReading(engine: Calculator, actual: SettledOutcome, reference: Result, schema: Schema): void {
   const template = compileSchema(schema);
-  const restated = restateVacantItems(reference.readings);
+  const restated = restateVacantItems(restateTypeConflicts(reference.readings));
   expect(engine.rootOutput).toStrictEqual(restated.get('')?.output);
   compareOperationReports(actual, reference, template);
   expect(reference.state.failedReadings, 'the reference settled the operation').toBeUndefined();
@@ -55,5 +57,5 @@ export function compareSettlementReading(engine: Calculator, actual: SettledOutc
     (reference.interactionResets ?? []).map((instance) => livePaths.get(instance)).sort(),
   );
   for (const [path, reading] of reference.state.committed)
-    if (reading.isLive && !fields.has(path)) throw Error('No committed engine binding at ' + path);
+    if (reading.isLive && restated.get(path)?.isLive !== false && !fields.has(path)) throw Error('No committed engine binding at ' + path);
 }

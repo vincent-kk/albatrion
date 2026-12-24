@@ -104,7 +104,8 @@ An explicit `type` sets the field's types. Without it, each unconditional `oneOf
 
 A field's `allOf`, `oneOf` or `anyOf` members gated by `controls.active` and its `oneOf` or `anyOf` members selected by `controls.discriminator` supply no type evidence. Form construction throws `UNKNOWN_JSON_SCHEMA` if nothing else determines the field's type.
 
-- A field with a `type` list keeps its identity, accepts the whole list without selected fragments and intersects it with selected types (`SHARED_NODE_CONFLICT` if empty), while an [unread scalar](value-acceptance.md#read-the-selected-type) stays stored, reads as `undefined` with misfit and becomes readable again when the selected types allow it.
+- A field with a `type` list keeps its identity, accepts the whole list without selected fragments and intersects it with selected types, while an [unread scalar](value-acceptance.md#read-the-selected-type) stays stored, reads as `undefined` with misfit and becomes readable again when the selected types allow it.
+- When the applied declarations of one field have no type in common, for example one says `object` and another `array`, the field reads `undefined` with misfit, shows no children and is reported as `SHARED_NODE_CONFLICT`. The order of the declarations has no effect. The stored value stays and is read again when the conflict ends; write `undefined` to the field to clear it.
 - A property in conditional parent fragments leaves no field or value key without a selected declaration, and a type change creates a new field. For its initial value, see [Fill on appearance](value-acceptance.md#fill-on-appearance).
 
 ```typescript

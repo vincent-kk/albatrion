@@ -250,7 +250,7 @@ describe('convergence within one settlement', () => {
   });
 });
 
-/** Object item whose own `if` gives it `type: 'string'` when `k` is `x`: an authoring conflict. */
+/** Item whose `if` gives its number `v` the type `string` when `k` is `x`: an authoring conflict. */
 const conflictList: BlueprintSchema = {
   type: 'object',
   properties: {
@@ -258,9 +258,9 @@ const conflictList: BlueprintSchema = {
       type: 'array',
       items: {
         type: 'object',
-        properties: { k: { type: 'string' } },
+        properties: { k: { type: 'string' }, v: { type: 'number' } },
         if: { properties: { k: { const: 'x' } }, required: ['k'] },
-        then: { type: 'string' },
+        then: { properties: { v: { type: 'string' } } },
       },
     },
   },
@@ -302,7 +302,7 @@ const observeConflict = (value: unknown) => {
     dispatchMount(root, value, { deferValidation: true }),
   );
   const read = () => {
-    const item = at(root, '/list/0');
+    const item = at(root, '/list/0/v');
     return {
       thrown: [...thrown],
       reports: [...reports],
@@ -318,13 +318,13 @@ const observeConflict = (value: unknown) => {
 
 describe('an item-local type conflict', () => {
   it('load, a write reaching the same state, and a later push report the same conflict', () => {
-    const loaded = observeConflict({ list: [{ k: 'x' }] });
+    const loaded = observeConflict({ list: [{ k: 'x', v: 1 }] });
     const viaLoad = loaded.read();
     loaded.attempt('push', () =>
       dispatchPush(need(loaded.root, '/list'), { k: 'y' }),
     );
     const loadThenPush = loaded.read();
-    const written = observeConflict({ list: [{ k: 'y' }] });
+    const written = observeConflict({ list: [{ k: 'y', v: 1 }] });
     written.attempt('write', () =>
       dispatchSetValue(need(written.root, '/list/0/k'), 'x'),
     );
@@ -340,6 +340,7 @@ describe('an item-local type conflict', () => {
       ...writeState
     } = viaWrite;
     expect(writeState).toEqual(loadState);
+    expect(loadState).toMatchObject({ value: { list: [{ k: 'x' }] }, itemConflict: true });
     expect(writeThrown.map((line) => line.replace(/^write /, ''))).toEqual(
       loadThrown.map((line) => line.replace(/^load /, '')),
     );
@@ -350,6 +351,28 @@ describe('an item-local type conflict', () => {
     expect(pushThrownAfterWrite.slice(writeThrown.length)).toEqual(
       pushThrownAfterLoad.slice(loadThrown.length),
     );
+  });
+
+  it('an item that its own condition gives another type does not settle', () => {
+    const schema: BlueprintSchema = {
+      type: 'object',
+      properties: {
+        list: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: { k: { type: 'number' } },
+            allOf: [{ controls: { active: './k === 1' }, type: 'string' }],
+          },
+        },
+      },
+    };
+    // The conflict takes `k` away, which ends the condition and the conflict and brings `k` back.
+    const root = mount(schema, { list: [{ k: 2 }] });
+    expect(() => dispatchSetValue(need(root, '/list/0/k'), 1)).toThrow(
+      'Settlement budget exceeded',
+    );
+    expect(root.__value__).toEqual({ list: [{ k: 2 }] });
   });
 });
 

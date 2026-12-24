@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 
 import { createTestTree } from '../../../__tests__/fixtures/createTestTree';
 import { writeSettlementFixture } from '../../../__tests__/fixtures/writeSettlementFixture';
+import { restateTypeConflicts } from '../../../__tests__/fixtures/restateTypeConflicts';
 import { step } from '../../../__tests__/step-reference/step';
 import { FieldNodeWriteKind, WriteOption } from '../../../foundations/types/value';
 import { settleFieldNodeMount } from '../processes/translate';
@@ -43,7 +44,9 @@ it('builds a gated item conjunction and reports a conflict only when selected', 
   expect(item.__schema__.hasTypeConflict).toBe(
     reference.readings.get('/list/0')?.hasTypeConflict,
   );
-  expect(root.__outputValue__).toEqual(reference.readings.get('')?.output);
+  expect(root.__outputValue__).toEqual(
+    restateTypeConflicts(reference.readings).get('')?.output,
+  );
   expect(root.runtime.diagnostics).toMatchObject({
     status: 'degraded',
     cause: 'sharedConflict',

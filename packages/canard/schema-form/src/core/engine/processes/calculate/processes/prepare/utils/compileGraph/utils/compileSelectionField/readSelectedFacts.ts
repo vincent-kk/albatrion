@@ -43,11 +43,17 @@ export function readSelectedFacts(graph: Graph, plan: Pick<SelectionPlan, 'facts
   const facts: SelectedFacts = Object.freeze({
     field, edge, typedEdge: edge === typedEdge ? undefined : typedEdge, selections, kinds, hasTypeConflict: conflict !== undefined, conflict,
     activeGatedBranches: readActiveBranches(selections),
-    accept: isUnrestricted ? K_EVERY : kinds.reduce((mask, kind) => mask | KIND_BITS[kind], 0),
+    accept: readAcceptedKinds(kinds, isUnrestricted, conflict !== undefined),
     emptyStart: readEmptyStart(facets),
     flags: readStaticFlags(facets),
     ...readSelectedRules(selected, new Set<ContributionInput>(facets)),
   });
   plan.facts.set(key, facts);
   return facts;
+}
+
+/** Read the kinds of a value the address takes. Declarations without a type in common take none. */
+function readAcceptedKinds(kinds: SelectedFacts['kinds'], isUnrestricted: boolean, isConflict: boolean): number {
+  if (isConflict) return 0;
+  return isUnrestricted ? K_EVERY : kinds.reduce((mask, kind) => mask | KIND_BITS[kind], 0);
 }
