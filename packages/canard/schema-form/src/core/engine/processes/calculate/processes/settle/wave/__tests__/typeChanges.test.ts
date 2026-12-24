@@ -159,6 +159,33 @@ describe('an object written while its address shows another type', () => {
     expect(outputs[3]).toEqual({ mode: 0, v: { p: 5, q: 8, x: 1, y: 2 } });
   });
 
+  it.each([
+    ['the list first', [2, 0]],
+    ['the object first', [0, 2]],
+  ])(
+    'keeps what a merge does not name while the address is hidden, with %s',
+    (_title, order) => {
+      const c = [list, { type: 'object', properties: { p: number } }];
+      const allOf = [
+        { controls: { active: '/mode === 2' }, properties: { c: c[0] } },
+        { controls: { active: '/mode === 3' }, properties: { c: c[1] } },
+      ];
+      const { outputs } = replayInputs(
+        {
+          type: 'object',
+          properties: { mode: number },
+          allOf: order[0] ? allOf : allOf.reverse(),
+        } as AuthoredSchema,
+        { mode: 3, c: { p: 1, x: 2 } },
+        [turn(0), { merge: { mode: 3, c: { y: 3 } } }],
+      );
+      expect(outputs.slice(1)).toEqual([
+        { mode: 0 },
+        { mode: 3, c: { p: 1, x: 2, y: 3 } },
+      ]);
+    },
+  );
+
   it('keeps its keys when the same input shows the other type', () => {
     const shown = [
       { type: 'number' },
