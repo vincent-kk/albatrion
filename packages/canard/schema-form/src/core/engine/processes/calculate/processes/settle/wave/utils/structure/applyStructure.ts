@@ -1,5 +1,6 @@
 import type { SelectedFacts } from '../../../../../structures/graph/types/selection';
 import type { State } from '../../../../../structures/state/types/state';
+import { excludesContainer } from '../../../../../structures/state/utils/readings/excludesContainer';
 import { readSelection } from '../../../../../structures/state/utils/selections/readSelection';
 import { markChanged } from '../../../utils/cells/markChanged';
 import { journalWrite } from '../../../utils/journal/journalWrite';
@@ -33,7 +34,11 @@ export function applyStructure(state: State): void {
     const field = map[after.field];
     if (state.stored[state.slot[field]] === null && turnsNull(before, after))
       state.work.turnedNulls.add(field);
-    if (after.hasTypeConflict !== before.hasTypeConflict && state.live[field]) {
+    if (
+      state.live[field] &&
+      excludesContainer(state, field, after) !==
+        excludesContainer(state, field, before)
+    ) {
       markChanged(state, field);
       touchChildren(state, field);
     }

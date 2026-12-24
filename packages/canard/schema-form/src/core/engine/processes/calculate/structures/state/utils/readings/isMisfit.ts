@@ -1,5 +1,6 @@
 import { LEAF } from '../../../graph/constants/occurrenceKinds';
 import type { FormReading } from '../../types/formReading';
+import { excludesContainer } from './excludesContainer';
 import { hasTypeConflict } from './hasTypeConflict';
 import { isNullVacancy } from './isNullVacancy';
 import { matchesContainerKind } from './matchesContainerKind';
@@ -16,7 +17,10 @@ export function isMisfit(state: FormReading, id: number): boolean {
   if (!state.live[id] || storedValue === undefined) return false;
   if (hasTypeConflict(state, id)) return true;
   const kind = state.kind[id];
-  if (kind !== LEAF)
-    return !matchesContainerKind(kind, storedValue) && state.readAccepted[id](state, id, storedValue) === undefined;
-  return !isNullVacancy(state, id) && state.readAccepted[id](state, id, storedValue) === undefined;
+  if (kind !== LEAF && matchesContainerKind(kind, storedValue))
+    return excludesContainer(state, id);
+  return (
+    (kind !== LEAF || !isNullVacancy(state, id)) &&
+    state.readAccepted[id](state, id, storedValue) === undefined
+  );
 }

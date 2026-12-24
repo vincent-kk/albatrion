@@ -4,8 +4,8 @@ import { setDataProperty } from '@winglet/common-utils/object';
 
 import { ARRAY } from '../../../graph/constants/occurrenceKinds';
 import type { FormReading } from '../../types/formReading';
+import { excludesContainer } from './excludesContainer';
 import { hasNullContainerSource } from './hasNullContainerSource';
-import { hasTypeConflict } from './hasTypeConflict';
 import { lacksOwnReading } from './lacksOwnReading';
 import { placeSelectedChild } from './placeChild/placeSelectedChild';
 import { readCachedExtras } from './readCachedExtras';
@@ -29,8 +29,8 @@ export function buildOutput(
   read?: (child: number) => unknown,
   reserve = false,
 ): unknown {
-  if (hasTypeConflict(state, id)) return undefined;
   if (hasNullContainerSource(state, id)) return null;
+  if (excludesContainer(state, id)) return undefined;
   const isVacant = lacksOwnReading(state, id);
   if (isVacant && state.kind[id] === ARRAY) return undefined;
   const placeChild = state.placeChild;

@@ -3,7 +3,8 @@ import { createDice } from './dice.mjs';
 /**
  * Forms where declarations of one field with other types often apply together, so that no type is common to them: at the
  * root, below an object, in a row and for the rows of a list. Conditions read the field, and inputs write it, clear it
- * and end the conflict. Some defaults suit none of the types.
+ * and end the conflict. Some defaults suit none of the types. In some forms every declaration also takes null, so that
+ * null alone is common to them.
  * @param {number} seed
  */
 export function createConflictForm(seed) {
@@ -40,7 +41,11 @@ export function createConflictForm(seed) {
   const gates = ['/on !== 0', '/on !== 1', '/on === 2', '/on !== 3'];
   const isBased = chance(0.25);
   const asItems = chance(0.2);
-  const place = (declaration) => ({ s: asItems ? { type: 'array', items: declaration } : declaration });
+  const declared = [];
+  const place = (declaration) => {
+    declared.push(declaration);
+    return { s: asItems ? { type: 'array', items: declaration } : declaration };
+  };
   const fragments = drawn.slice(isBased ? 1 : 0).map((type) => ({ controls: { active: pick(gates) }, properties: place(types[type].declare()) }));
   const reader = pick(['../s === undefined', '../s !== undefined', '../s/x === 1', '../s/0 === 1']);
   const inner = {
@@ -75,5 +80,11 @@ export function createConflictForm(seed) {
       () => ({ set: [[...at, asItems ? 0 : 'x'], 1] }),
       ...(holder === 'row' ? [() => ({ insert: ['b', 0, own()] }), () => ({ remove: ['b', 0] }), () => ({ push: ['b', own()] })] : []),
     ])();
-  return { schema, initial: { ...(chance(0.9) && { on: count(0, 3) }), ...held() }, steps: many(2, 5, step) };
+  const form = { schema, initial: { ...(chance(0.9) && { on: count(0, 3) }), ...held() }, steps: many(2, 5, step) };
+  // Drawn last, so the other forms stay what they were.
+  if (chance(0.25)) {
+    for (const declaration of declared) declaration.type = [declaration.type, 'null'];
+    if (chance(0.5)) form.steps.splice(count(0, form.steps.length), 0, { set: [asItems ? [...at, 0] : at, null] });
+  }
+  return form;
 }

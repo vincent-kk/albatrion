@@ -953,4 +953,36 @@ export const NAMED_FORMS = [
     initial: { on: 2, c: [{}] },
     steps: [{ set: [['c', 'p'], 6] }, { set: ['on', 3] }, { set: ['on', 1] }],
   },
+  // Null is the only type both declarations take, so an object is kept and not read, and `v` shows again with the object.
+  {
+    name: 'object-where-null-alone-is-common',
+    schema: {
+      type: 'object',
+      properties: fields('a', 'b'),
+      allOf: [
+        { controls: { active: '/a === 1' }, properties: { p: { type: ['object', 'null'], properties: fields('v') } } },
+        { controls: { active: '/b === 1' }, properties: { p: { type: ['array', 'null'], items: number } } },
+      ],
+    },
+    initial: { a: 1, b: 0, p: { v: 3 } },
+    steps: [{ set: ['b', 1] }, { merge: { p: { v: 7, z: 1 } } }, { set: ['b', 0] }, { merge: { b: 1, p: null } }],
+  },
+  {
+    name: 'row-where-null-alone-is-common',
+    schema: {
+      type: 'object',
+      properties: {
+        ...fields('a', 'b'),
+        list: {
+          type: 'array',
+          allOf: [
+            { controls: { active: '../a === 1' }, items: { type: ['object', 'null'] } },
+            { controls: { active: '../b === 1' }, items: { type: ['array', 'null'] } },
+          ],
+        },
+      },
+    },
+    initial: { a: 1, b: 0, list: [{}] },
+    steps: [{ set: ['b', 1] }, { set: ['a', 0] }],
+  },
 ];

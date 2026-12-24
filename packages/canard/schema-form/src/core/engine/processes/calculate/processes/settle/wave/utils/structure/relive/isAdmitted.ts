@@ -1,7 +1,7 @@
 import { ARRAY } from '../../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../../structures/state/types/state';
+import { excludesContainer } from '../../../../../../structures/state/utils/readings/excludesContainer';
 import { hasNullContainerSource } from '../../../../../../structures/state/utils/readings/hasNullContainerSource';
-import { hasTypeConflict } from '../../../../../../structures/state/utils/readings/hasTypeConflict';
 
 /**
  * Tell whether the source of a parent has a place for a child: null has none, an object shows no rows and a list no
@@ -18,7 +18,7 @@ export function isAdmitted(
   child: number,
 ): boolean {
   if (state.template[child].isUndeclared) return false;
-  if (parent >= 0 && hasTypeConflict(state, parent)) return false;
+  if (parent >= 0 && excludesContainer(state, parent)) return false;
   const route = state.template[parent]?.sourceRoutes?.get(state.local[parent]);
   if (!route) return true;
   if (

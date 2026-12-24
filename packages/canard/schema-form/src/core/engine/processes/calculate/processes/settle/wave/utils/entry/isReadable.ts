@@ -1,5 +1,6 @@
 import { LEAF } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../structures/state/types/state';
+import { excludesContainer } from '../../../../../structures/state/utils/readings/excludesContainer';
 import { hasTypeConflict } from '../../../../../structures/state/utils/readings/hasTypeConflict';
 import { matchesContainerKind } from '../../../../../structures/state/utils/readings/matchesContainerKind';
 
@@ -13,6 +14,6 @@ import { matchesContainerKind } from '../../../../../structures/state/utils/read
 export function isReadable(state: State, id: number, source: unknown): boolean {
   if (source === undefined || hasTypeConflict(state, id)) return false;
   if (state.kind[id] !== LEAF && matchesContainerKind(state.kind[id], source))
-    return true;
+    return !excludesContainer(state, id);
   return state.readAccepted[id](state, id, source) !== undefined;
 }

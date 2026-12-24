@@ -1,6 +1,6 @@
 import { LEAF } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../structures/state/types/state';
-import { hasTypeConflict } from '../../../../../structures/state/utils/readings/hasTypeConflict';
+import { excludesContainer } from '../../../../../structures/state/utils/readings/excludesContainer';
 import { matchesContainerKind } from '../../../../../structures/state/utils/readings/matchesContainerKind';
 import { setLeaf } from '../../../utils/cells/setLeaf';
 import { clearContents } from '../../../utils/install/clearContents';
@@ -30,7 +30,7 @@ export function settleFlips(state: State, flips: readonly number[]): void {
     enqueueRules(state, id);
     // Conditions read the loaded value here until the field appears, and nothing below a conflict.
     enqueueAddressReaders(state, id);
-    if (hasTypeConflict(state, id))
+    if (excludesContainer(state, id))
       touchTwinReaders(state, id, state.stored[slot], undefined);
     releaseKey(state, id);
     const continues =
