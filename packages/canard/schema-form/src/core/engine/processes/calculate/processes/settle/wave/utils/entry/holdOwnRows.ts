@@ -13,7 +13,7 @@ import { isDeclaredPlace } from './isDeclaredPlace';
 export function holdOwnRows(state: State): void {
   const { rows } = state.work;
   for (const row of rows)
-    if (isHeldByArray(state, row))
+    if (!state.ownRows[state.slot[row]] && isHeldByArray(state, row))
       holdRow(state, row, state.stored[state.slot[row]]);
   rows.length = 0;
 }

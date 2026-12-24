@@ -1,6 +1,5 @@
 import type { State } from '../../../../structures/state/types/state';
 import { isReservedName } from '../../../../structures/state/utils/readings/isReservedName';
-import { readShownSource } from '../../../../structures/state/utils/readings/readShownSource';
 import { createItem } from '../instances/createItem';
 import { readItemTemplate } from '../instances/readItemTemplate';
 import { retireItem } from '../instances/retireItem';
@@ -29,18 +28,25 @@ export function shiftTemplates(state: State, array: number, from: number) {
     const old = list[listIndex];
     if (state.template[old] === readItemTemplate(state, array, listIndex))
       continue;
-    const portion = takePortion(state, old);
-    const moved = readPortion(portion);
+    const slot = state.slot[old];
+    const isOwn = state.ownRows[slot] === true;
+    const original = isOwn ? state.unplaced[slot] : takePortion(state, old);
+    const moved = original ? readPortion(original) : state.stored[slot];
     const id = createItem(state, array, moved, undefined, listIndex);
     if (!isReservedName(state, id))
-      holdRow(state, id, readShownSource(state, old));
-    else if (!state.ownRows[state.slot[old]]) {
-      placePortion(state, id, portion);
-      carryFields(state, old, id);
+      holdRow(
+        state,
+        id,
+        isOwn ? state.stored[slot] : state.placeChild[old](state, old),
+        original,
+      );
+    else if (original) {
+      placePortion(state, id, original);
+      if (!isOwn) carryFields(state, old, id);
     }
     const arrival = state.work.arrivals.get(old);
     // What the array held is new data for the field that takes it.
-    const isNew = arrival?.isNew || state.ownRows[state.slot[old]] === true;
+    const isNew = arrival?.isNew || isOwn;
     if (arrival) state.work.arrivals.set(id, { ...arrival, isNew });
     state.work.arrivals.delete(old);
     retireItem(state, old);
