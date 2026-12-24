@@ -1,9 +1,10 @@
-import { it } from 'vitest';
+import { expect, it } from 'vitest';
 
 import { isPlainObject } from '@winglet/common-utils/filter';
 
 import { compareSelectedFieldHistory } from '../fixtures/compareSelectedFieldHistory';
 import { namedAlternatives } from '../fixtures/namedAlternatives';
+import { runOnWaveReference } from '../fixtures/runOnWaveReference';
 import { itemAlternatives } from './fixtures/itemAlternatives';
 
 it('reads one position across switches between named alternatives and their overlap', () => {
@@ -63,14 +64,20 @@ it('intersects inferred and explicit types at the same nested field', () => {
 });
 
 it('uses null as the placeholder when the selected container types intersect only at null', () => {
-  compareSelectedFieldHistory(
+  const root = compareSelectedFieldHistory(
     itemAlternatives({ type: ['object', 'null'] }, { type: ['array', 'null'] }),
     [
       { kind: 'load', value: { a: true, b: false, list: [{}] } },
       { path: '', value: { a: false, b: true }, merge: true },
       { path: '/a', value: true },
     ],
+    runOnWaveReference,
   );
+  expect(root.outputValue).toEqual({ a: true, b: true, list: [undefined] });
+  // The object stays the source of the row and is read again once a declaration takes it.
+  expect(root.find('/list')?.source).toEqual([{}]);
+  expect(root.find('/list/0')?.source).toEqual({});
+  expect(root.find('/list/0')?.isMisfit).toBe(true);
 });
 
 it('keeps a supplied recursive frontier when a nested item alternative becomes active', () => {
