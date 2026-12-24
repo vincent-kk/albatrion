@@ -54,8 +54,7 @@ describe('conditional guards at mount', () => {
   ] as const)(
     'T7 missing validator mode=%s consumer=%s closes both branches',
     (mode, consumer) => {
-      const { root } = createTestTree(SCHEMA, createTestValidator());
-      root.runtime.validator = undefined;
+      const { root } = createTestTree(SCHEMA, null);
       root.runtime.validationMode = mode;
       root.runtime.errorReporter = {
         hasConsumer: () => consumer,

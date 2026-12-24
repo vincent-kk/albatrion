@@ -3,12 +3,16 @@ import { vi } from 'vitest';
 
 import type { Calculator, OperationInput } from '../../structures/contract/types/calculator';
 import type { OperationOutcome } from '../../structures/contract/types/operationOutcome';
+import type { EngineState } from '../../structures/state/types/engineState';
 
 /** One operation seen at its start; the returned function, if any, receives the operation's outcome. */
 export type EngineObserver = (engine: Calculator, input: OperationInput) => ((outcome: OperationOutcome) => void) | undefined;
 
 const observers = new Set<EngineObserver>();
 const wrapped = new WeakSet<Calculator>();
+const states = new WeakMap<Calculator, EngineState>();
+/** The engine whose operation is about to start. */
+let entering: Calculator | undefined;
 vi.mock('../../processes/prepare/utils/createCalculator', async (original) => {
   const actual = await original<
     typeof import('../../processes/prepare/utils/createCalculator')
@@ -21,6 +25,31 @@ vi.mock('../../processes/prepare/utils/createCalculator', async (original) => {
     },
   };
 });
+
+vi.mock('../../processes/settle/operate/utils/operate', async (original) => {
+  const actual = await original<
+    typeof import('../../processes/settle/operate/utils/operate')
+  >();
+  return {
+    operate: (...args: Parameters<typeof actual.operate>) => {
+      if (entering) states.set(entering, args[0]);
+      entering = undefined;
+      return actual.operate(...args);
+    },
+  };
+});
+
+/**
+ * Read the state behind an engine's contract.
+ * @param engine - A followed engine after its first operation.
+ * @returns The state the engine keeps; it changes with the next operation.
+ * @throws Error when the engine has run no followed operation.
+ */
+export function readEngineState(engine: Calculator): EngineState {
+  const state = states.get(engine);
+  if (!state) throw new Error('Expected an engine after its first operation');
+  return state;
+}
 
 /**
  * Register an observer of every followed engine's operations until the returned function is called.
@@ -46,6 +75,7 @@ function followEngine(engine: Calculator): void {
     writable: true,
     value: (input: OperationInput): OperationOutcome => {
       const after = [...observers].map((observer) => observer(engine, input));
+      entering = engine;
       const outcome = operate(input);
       for (const receive of after) receive?.(outcome);
       return outcome;

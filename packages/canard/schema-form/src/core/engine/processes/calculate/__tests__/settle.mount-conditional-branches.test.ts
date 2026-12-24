@@ -45,8 +45,7 @@ const mount = (
   schema: BlueprintSchema,
   validator: Validator | undefined,
 ): PlainNode => {
-  const { root } = createTestTree(schema, createTestValidator());
-  root.runtime.validator = validator;
+  const { root } = createTestTree(schema, validator ?? null);
   root.runtime.validationMode = 0;
   root.runtime.errorReporter = {
     hasConsumer: () => true,

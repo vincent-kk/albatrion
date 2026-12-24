@@ -45,7 +45,7 @@ export function startWaveHistory(
       throw new Error('The wave reference starts with a load');
     return createWaveForm(
       schema as Raw,
-      operation.value as Raw,
+      fillHoles(operation.value) as Raw,
       {
         conversions: PRODUCT_CONVERSIONS,
         context: operation.context as Raw,
@@ -88,6 +88,14 @@ export function startWaveHistory(
     read: (path) => form.read(path),
     live,
   };
+}
+/** Copy data so that a hole of an array is a position without a value; the reference has no holes. */
+function fillHoles(value: unknown): unknown {
+  if (Array.isArray(value)) return Array.from(value, fillHoles);
+  if (!isPlainObject(value)) return value;
+  return Object.fromEntries(
+    Object.entries(value).map(([name, child]) => [name, fillHoles(child)]),
+  );
 }
 /** Read the waves of an input that settled. */
 function keepWaves(outcome: Outcome) {

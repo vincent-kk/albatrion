@@ -1,17 +1,32 @@
-import { isPlainObject } from '@winglet/common-utils/filter';
 import { expect } from 'vitest';
+
+import { isPlainObject } from '@winglet/common-utils/filter';
 
 import { mountFieldNode } from '@/schema-form/core/surface';
 import type { FieldNode } from '@/schema-form/core/surface';
 
+import { createTestValidator } from '../../../../../../__tests__/fixtures/createTestValidator';
+import { buildFieldNodeTree } from '../../../../../../surface/utils/binding/buildFieldNodeTree';
 import { applyAction } from '../../../../../__tests__/differential-probe/engine/applyAction';
-import type { step } from '../../../../../__tests__/step-reference/step';
 import { restateTypeConflicts } from '../../../../../__tests__/fixtures/restateTypeConflicts';
 import { restateVacantItems } from '../../../../../__tests__/fixtures/restateVacantItems';
 import { startWaveHistory } from '../../../../../__tests__/fixtures/startWaveHistory';
-import type { Operation, Schema, State } from '../../../../../__tests__/step-reference/types';
-import { buildFieldNodeTree } from '../../../../../../surface/utils/binding/buildFieldNodeTree';
-import { createTestValidator } from '../../../../../../__tests__/fixtures/createTestValidator';
+import type { step } from '../../../../../__tests__/step-reference/step';
+import type {
+  Operation,
+  Result,
+  Schema,
+  State,
+} from '../../../../../__tests__/step-reference/types';
+import { compileInjectHandlers } from './compileInjectHandlers';
+
+/** One operation of a case and what the reference gives after it. */
+interface HistoryStep {
+  readonly operation: Operation;
+  readonly result: Result;
+}
+/** The nodes of a form by the lifetime of their field. */
+type HeldNodes = Map<number, FieldNode>;
 
 /**
  * Dispatch the history of a step-reference case through the native root too, and compare its output with that
@@ -20,25 +35,34 @@ import { createTestValidator } from '../../../../../../__tests__/fixtures/create
  * @returns A step of that reference which also checks the engine.
  */
 export function compareStep(reference: typeof step): typeof step {
-  const histories = new WeakMap<State, readonly Operation[]>();
+  const histories = new WeakMap<State, readonly HistoryStep[]>();
   return (schema, before, operation, switches, seed, trace) => {
     const result = reference(schema, before, operation, switches, seed, trace);
     const previous = before ? histories.get(before) : [];
-    const first = previous?.[0] ?? operation;
+    const first = previous?.[0]?.operation ?? operation;
     if (!previous || !('kind' in first) || first.kind !== 'load')
-      throw new Error('Settlement observation unavailable: reference state without its load history');
-    const next = [...previous, operation];
+      throw new Error(
+        'Settlement observation unavailable: reference state without its load history',
+      );
+    const next = [...previous, { operation, result }];
+    const operations = next.map((entry) => entry.operation);
     const root = buildFieldNodeTree({
-      jsonSchema: schema,
+      jsonSchema: compileInjectHandlers(schema),
       defaultValue: first.value,
       context: first.context,
-      validator: switches?.conditionProvider ? createTestValidator() : undefined,
+      validator: switches?.conditionProvider
+        ? createTestValidator()
+        : undefined,
       errorReporter: { hasConsumer: () => true, report: () => undefined },
     });
     mountFieldNode(root, undefined, { deferValidation: true });
-    for (const input of next.slice(1)) advance(root, input);
+    const held: HeldNodes = new Map();
+    for (const [index, entry] of next.entries()) {
+      if (index > 0) advance(root, entry.operation, held);
+      holdNodes(root, entry.result, held);
+    }
     expect(root.outputValue).toStrictEqual(
-      readExpectedOutput(schema, next, result),
+      readExpectedOutput(schema, operations, result),
     );
     histories.set(result.state, next);
     return result;
@@ -57,7 +81,9 @@ const JUDGED_BY_WAVES = [
   'keeps a numeric object key distinct from an enclosing array position during selection',
 ];
 /** Changed outputs outside the wave reference, by case and history length: it has no reset of a subtree. */
-const DECIDED_OUTPUTS: Readonly<Record<string, Readonly<Record<number, unknown>>>> = {
+const DECIDED_OUTPUTS: Readonly<
+  Record<string, Readonly<Record<number, unknown>>>
+> = {
   // NaN is no value and selects no branch, so both branch names are undeclared keys.
   'selects a discriminator from the accepted finite number': {
     1: { nan: 'shown', finite: 'hidden' },
@@ -80,15 +106,31 @@ function readExpectedOutput(
   const decided = DECIDED_OUTPUTS[name]?.[history.length];
   if (decided && !isFiniteSelection(history[0]!)) return decided;
   if (!JUDGED_BY_WAVES.includes(name))
-    return restateVacantItems(restateTypeConflicts(result.readings)).get('')?.output;
+    return restateVacantItems(restateTypeConflicts(result.readings)).get('')
+      ?.output;
   const waves = startWaveHistory(schema, history[0]!);
   history.slice(1).forEach(waves.submit);
   return waves.output();
 }
 
+/** Keep the node of every live field by the lifetime the reference gives it, also after the field leaves. */
+function holdNodes(
+  root: FieldNode,
+  { readings }: Result,
+  held: HeldNodes,
+): void {
+  for (const [path, { isLive, instance }] of readings) {
+    const node = isLive && !held.has(instance) && root.find(path);
+    if (node) held.set(instance, node);
+  }
+}
 /** Apply a reference operation through the public binding. */
-function advance(root: FieldNode, input: Operation): void {
-  if ('kind' in input && input.kind === 'batch') {
+function advance(root: FieldNode, input: Operation, held: HeldNodes): void {
+  if ('kind' in input && input.kind === 'setHeld') {
+    const node = held.get(input.instance);
+    if (!node) throw new Error('No node was held for ' + input.instance);
+    node.setValue(input.value);
+  } else if ('kind' in input && input.kind === 'batch') {
     root.batch(() => {
       for (const write of input.writes) applyAction(root, write);
     });
@@ -96,4 +138,6 @@ function advance(root: FieldNode, input: Operation): void {
 }
 /** Tell whether a load brings a discriminator the step reference reads as the product does. */
 const isFiniteSelection = (load: Operation): boolean =>
-  'value' in load && isPlainObject(load.value) && Number.isFinite(load.value.kind);
+  'value' in load &&
+  isPlainObject(load.value) &&
+  Number.isFinite(load.value.kind);

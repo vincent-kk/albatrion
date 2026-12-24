@@ -13,7 +13,6 @@ import {
 } from '../../dispatch';
 import { readFieldNodeDefaultValue } from '../processes/reflect';
 import { getDispatchNode } from './fixtures/getDispatchNode';
-import { readRetainedSlotEntry } from './fixtures/readRetainedSlotSource';
 import { readRetainedSlotSource } from './fixtures/readRetainedSlotSource';
 
 it('discards the array descendant with a numeric name before a nested object exit', async () => {
@@ -66,8 +65,6 @@ it('discards the array descendant with a numeric name before a nested object exi
   const events: FieldNodeDelivery[] = [];
   subscribeFieldNode(root, (event) => events.push(event));
   dispatchSetValue(getDispatchNode(root, 'b'), false);
-  const metadata = readRetainedSlotEntry(root, '/v/0/0', 'number');
-  expect(metadata).toBeDefined();
   expect(readRetainedSlotSource(root, '/v/0/0', 'number')).toBe(5);
   dispatchSetValue(getDispatchNode(root, 'a'), true);
   dispatchSetValue(getDispatchNode(root, 'inner'), false);

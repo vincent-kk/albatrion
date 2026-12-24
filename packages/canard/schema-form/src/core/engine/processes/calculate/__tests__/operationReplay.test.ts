@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 
-import { createDispatchTree } from '../../../__tests__/fixtures/createDispatchTree';
+import { createTestTree } from '../../../__tests__/fixtures/createTestTree';
 import { FieldNodeState } from '../../../foundations/types/state';
 import { dispatchMount, dispatchSetState, dispatchSetValue } from '../../dispatch';
 import { readFormState } from './fixtures/readFormState';
@@ -15,8 +15,10 @@ it('equal form states behave equally', () => {
         note: { type: 'string', controls: { active: '../amount >= 0' } },
       },
     };
-    const left = createDispatchTree(schema).root;
-    const right = createDispatchTree(schema).root;
+    // One blueprint for both, because a reading carries the compiled functions of its declarations.
+    const options = { cache: new WeakMap() };
+    const left = createTestTree(schema, undefined, options).root;
+    const right = createTestTree(schema, undefined, options).root;
     dispatchMount(left, {});
     dispatchMount(right, {});
     const leftNote = left.__childrenByName__?.note;

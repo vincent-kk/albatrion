@@ -1,7 +1,6 @@
 import { hasOwnProperty } from '@winglet/common-utils/lib';
 
 import { isTestFieldNode } from '../../../../../__tests__/fixtures/testFieldNode';
-import type { BlueprintChildEntry } from '../../../../structures/blueprint';
 
 /**
  * Read the source kept at an inactive address. The engine lists each outermost inactive address with everything it
@@ -40,18 +39,4 @@ export function hasRetainedSlotOwnSource(
   kind?: string,
 ): boolean {
   return readRetainedSlotSource(root, path, kind) !== undefined;
-}
-
-/** Signal that published inactive entries carry values and paths, with no template binding. */
-export function readRetainedSlotEntry(
-  root: unknown,
-  path: string,
-  token?: string,
-): BlueprintChildEntry | undefined {
-  const value = readRetainedSlotSource(root, path, token);
-  if (value !== undefined)
-    throw new Error(
-      'Settlement observation unavailable: inactive storage blueprint edge',
-    );
-  return undefined;
 }

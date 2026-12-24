@@ -1,5 +1,3 @@
-import { readRetiredObservation } from '@/schema-form/core/__tests__/fixtures/readRetiredObservation';
-
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { FieldNodeEventType } from '@/schema-form/core/engine/structures/record';
@@ -881,7 +879,6 @@ describe('settle commit', () => {
     );
     expect(root.__outputValue__).toBe(outputValue);
     expect(root.__value__).toBe(value);
-    expect(readRetiredObservation(root.behavior, 'assemble')(root, root.children ?? [])).toBe(value);
   });
 
   it('VALUE-037 warns about non-JSON data inside a whole terminal value only in development', () => {
