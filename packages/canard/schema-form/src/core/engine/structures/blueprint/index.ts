@@ -3,7 +3,6 @@ export { getDeclaredChildNames } from './utils/children/getDeclaredChildNames';
 export { compareDeclarations } from './utils/declarations/compareDeclarations';
 export { copyDeclarationEvidence } from './utils/declarations/copyDeclarationEvidence';
 export { hasTypeEffect } from './utils/declarations/hasTypeEffect';
-export { isFixedDeclaration } from './utils/declarations/isFixedDeclaration';
 export { readGatedBranch } from './utils/declarations/readGatedBranch';
 export { readHolder } from './utils/declarations/readHolder';
 export { selectFacetDeclarations } from './utils/declarations/selectFacetDeclarations';

@@ -37,7 +37,7 @@ export function resetSubtree(
   createContainers(state, id);
   for (const layout of listLayouts(state, id))
     installInitial(state, layout, original, 'take');
-  revealScope(state, id);
+  revealScope(state, id, id === 0 ? undefined : id);
   settle(state);
   commit(state);
 }

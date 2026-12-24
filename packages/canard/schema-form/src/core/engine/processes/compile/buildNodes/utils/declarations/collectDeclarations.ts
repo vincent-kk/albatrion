@@ -104,6 +104,7 @@ export const collectDeclarations = (
           CONTROL_KEY.active,
         ),
         condition: schema.controls.active,
+        ...(input.isFragment && { isFragmentActive: true }),
       }),
     );
   }

@@ -1,16 +1,16 @@
 import { isPlainObject } from '@winglet/common-utils/filter';
 import { getOwnProperty } from '@winglet/common-utils/object';
 
-import { OBJECT } from '../../../graph/constants/occurrenceKinds';
+import { ARRAY, OBJECT } from '../../../graph/constants/occurrenceKinds';
 import type { FormReading } from '../../types/formReading';
 import { isExtraKey } from './isExtraKey';
-import { readSelection } from '../selections/readSelection';
+import { isHiddenField } from './isHiddenField';
 import { readMember } from './readUnownedValue/readMember';
 import { readStep } from './readUnownedValue/readStep';
 
 /**
  * Read what the form shows at an address no live field owns: the value the nearest live object above it holds there, or
- * the array of an own row, as it was written. Conditions read an address, not a field, so they see it.
+ * the array of a row no declaration offers, as it was written. Conditions read an address, not a field, so they see it.
  * @param state - The form; reads liveness and stored records.
  * @param id - An occurrence at the address, not live.
  * @returns The value, or undefined when no live object holds one there.
@@ -25,8 +25,10 @@ export function readUnownedValue(state: FormReading, id: number): unknown {
     up = state.parent[up];
   }
   if (up < 0 || !state.live[up]) return undefined;
-  if (state.ownRows[state.slot[at]])
-    return steps.reduceRight<unknown>(readMember, state.stored[state.slot[at]]);
+  if (state.kind[up] === ARRAY)
+    return state.ownRows[state.slot[at]] || !isHiddenField(state, at)
+      ? steps.reduceRight<unknown>(readMember, state.stored[state.slot[at]])
+      : undefined;
   if (state.kind[up] !== OBJECT) return undefined;
   const key = state.template[at].key[state.local[at]];
   const record = state.stored[state.slot[up]];
@@ -36,14 +38,9 @@ export function readUnownedValue(state: FormReading, id: number): unknown {
     return undefined;
   return steps.reduceRight<unknown>(readMember, getOwnProperty(record, key));
 }
-/**
- * Tell whether a name of a stored record belongs to a field. In a record not divided yet, the declarations that applied
- * when the form was read decide, not the ones being decided from it.
- */
+/** Tell whether a name of a stored record belongs to a field, which a divided record holds no portion of. */
 function isFieldName(state: FormReading, id: number, key: string): boolean {
   if (state.ownRecords.has(Object(state.stored[state.slot[id]]))) return true;
   const [first] = state.template[id].childByKey[state.local[id]]!.get(key)!;
-  const child = state.instanceMap[id][first];
-  const facts = readSelection(state, child);
-  return facts === undefined || facts.selections.length > 0;
+  return isHiddenField(state, state.instanceMap[id][first]);
 }

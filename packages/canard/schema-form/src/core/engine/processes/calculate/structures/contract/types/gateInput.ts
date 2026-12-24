@@ -23,6 +23,11 @@ export interface GateInput {
     /** Conditions of the declaration that authored the `controls.fields` entry. The entry counts only while they hold. */
     readonly appliesWhen: readonly GateInput[];
   };
+  /**
+   * True for the `active` of a field, the target or one around it. The first reading of loaded data looks past such a
+   * condition; any other one belongs to a fragment, which takes no part before it is chosen.
+   */
+  readonly isOfField: boolean;
   /** Gates that must hold before this one is evaluated, bound for the same contribution. */
   readonly prerequisites: readonly GateInput[];
   /** What decides the gate. */

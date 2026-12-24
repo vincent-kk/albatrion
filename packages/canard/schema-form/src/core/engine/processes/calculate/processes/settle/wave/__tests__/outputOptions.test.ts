@@ -106,11 +106,11 @@ it.each<[string, AuthoredSchema, unknown, Input[], unknown[]]>([
     ],
   ],
   [
-    'a branch that keeps what its own condition reads, from the first load on',
+    'no branch in the first decision that only the option of the branch would turn on',
     form({ s: string }, when('./s !== undefined', { s: omitEmpty(false) })),
     { s: '' },
     [{ set: ['/on', 1] }],
-    [{ s: '' }, { on: 1, s: '' }],
+    [{}, { on: 1 }],
   ],
   [
     'a position its list trims',

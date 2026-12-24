@@ -42,6 +42,7 @@ export function buildGates(
       negated: gate.isNegated === true,
       host: Object.freeze(readHost(gate.hostEdges, group)),
       perTarget,
+      isOfField: gate.kind === CONTROL_KEY.active && !gate.isFragmentActive,
       ...(isFieldActive(gate, actives) && { decidesField: Object.freeze({ appliesWhen: Object.freeze(owners.map(bind)) }) }),
       prerequisites: Object.freeze(clauses.map(bind)),
       condition: buildGateCondition(scope, gate),

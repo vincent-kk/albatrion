@@ -23,8 +23,6 @@ export interface ContributionInput {
   readonly admissionOnly: boolean;
   /** Authored inside a fragment (`allOf`, `then`, `else`, `oneOf`, `anyOf`). */
   readonly inFragment: boolean;
-  /** Authored for the field without a choice between branches: through properties, items and `allOf` alone. */
-  readonly isFixed: boolean;
   /** Where its expressions evaluate and report; `{ climbSteps: 0 }` for the field's own declaration. */
   readonly host: HostInput;
   /** Conditions, outermost first. */

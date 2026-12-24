@@ -32,6 +32,8 @@ interface BlueprintGateBase {
   readonly appliesWhen?: readonly BlueprintGate[];
   /** Present on the `active` of a `controls.fields` entry: it belongs to the targeted child, not to its owner. */
   readonly isFieldsEntry?: true;
+  /** Present on the `active` of a fragment: it decides whether the fragment applies, not whether a field shows. */
+  readonly isFragmentActive?: true;
 }
 
 /** Validated tag metadata produced from explicit discriminator branches. */

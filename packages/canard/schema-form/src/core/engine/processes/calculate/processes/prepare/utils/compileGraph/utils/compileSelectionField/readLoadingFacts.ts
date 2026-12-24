@@ -1,30 +1,21 @@
-import type { GateInput } from '../../../../../../structures/contract/types/graphInput';
 import type {
   SelectedFacts,
   SelectionContribution,
 } from '../../../../../../structures/graph/types/selection';
-import { CONDITION_PROPERTY_KEY } from '../../../../constants/gateCondition';
 
 /**
- * Read the facts that loaded data is first read with, before any condition is decided: those of the declarations that
- * apply wherever the address is shown. A condition every declaration carries belongs to what surrounds the address,
- * unless it is a discriminator, by which the data chooses.
- * @param contributions - Every contribution to the address.
+ * Read the facts that loaded data is first read with, before any condition is decided: the types and output options of
+ * the declarations that no fragment has to be chosen for. The `active` of a field, its own or one around it, does not
+ * matter. A fragment that took part in the decision that chooses it would make the result depend on the author order.
  * @param resolveWhere - Interns the facts of the contributions a test accepts.
- * @returns The facts.
+ * @returns The facts; without a field where only fragments declare one.
  */
 export function readLoadingFacts(
-  contributions: readonly SelectionContribution[],
   resolveWhere: (
     applies: (contribution: SelectionContribution) => boolean,
   ) => SelectedFacts,
 ): SelectedFacts {
-  const isAround = ({ schemaPath, condition }: GateInput) =>
-    !(CONDITION_PROPERTY_KEY in condition) &&
-    contributions.every(({ input }) =>
-      input.gates.some((gate) => gate.schemaPath === schemaPath),
-    );
   return resolveWhere(({ input }) =>
-    input.gates.every((gate) => gate.decidesField || isAround(gate)),
+    input.gates.every((gate) => gate.isOfField),
   );
 }

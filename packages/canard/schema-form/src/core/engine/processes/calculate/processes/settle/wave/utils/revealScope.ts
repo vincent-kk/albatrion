@@ -14,16 +14,22 @@ import { isAdmitted } from './structure/relive/isAdmitted';
 import { recordFlip } from './structure/relive/recordFlip';
 
 /**
- * Show every declared field of a loaded subtree, so its conditions first read the loaded data as it stands, before any
- * default and whether or not a field will stay visible. Every field starts over: its rules have observed nothing. The
+ * Show every field of a loaded subtree that no fragment has to be chosen for, so its conditions first read the loaded
+ * data as it stands, before any default and whether or not a field will stay visible. Every field starts over: its rules have observed nothing. The
  * first layout step then hides what the conditions exclude.
  * @param state - The state after the data was stored; lists the fields as entering, and for the layout step where
  *   something but the data decides which of them stay.
  * @param id - The root of the subtree, at any of the occurrences of its address.
+ * @param shown - The occurrence that shows the root already, because the conditions around it stay as they are.
  */
-export function revealScope(state: State, id: number): void {
+export function revealScope(
+  state: State,
+  id: number,
+  shown?: number,
+): void {
   if (state.kind[id] === VIRTUAL) return void state.work.layoutQueue.add(id);
-  const field = pickInitialTwin(state, id);
+  const field = shown ?? pickInitialTwin(state, id);
+  if (field === undefined) return void state.work.layoutQueue.add(id);
   expandPropertyRegion(state, field);
   if (!state.live[field]) recordFlip(state, field, true);
   forgetObservation(state, state.slot[field]);
