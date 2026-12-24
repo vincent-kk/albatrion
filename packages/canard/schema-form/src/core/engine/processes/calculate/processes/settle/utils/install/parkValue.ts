@@ -1,5 +1,5 @@
-import { OBJECT } from '../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../structures/state/types/state';
+import { forgetParked } from './forgetParked';
 
 /**
  * Keep a value written to an address that no live field owns until the next layout step, which either gives it to the
@@ -11,12 +11,4 @@ import type { State } from '../../../../structures/state/types/state';
 export function parkValue(state: State, id: number, value: unknown): void {
   if (state.work.parked.size > 0) forgetParked(state, id);
   state.work.parked.set(state.slot[id], { value, isPartial: false });
-}
-/** Drop what earlier writes parked at and below an address. */
-function forgetParked(state: State, id: number): void {
-  state.work.parked.delete(state.slot[id]);
-  if (state.kind[id] !== OBJECT) return;
-  const map = state.instanceMap[id];
-  for (const child of state.template[id].children[state.local[id]])
-    forgetParked(state, map[child]);
 }

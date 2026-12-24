@@ -1,4 +1,5 @@
 import { isPlainObject } from '@winglet/common-utils/filter';
+import { hasOwnProperty } from '@winglet/common-utils/lib';
 
 import {
   OBJECT,
@@ -70,13 +71,27 @@ export function collectMergeWrites(
       if (field >= 0) collectHiddenWrites(state, field, portion, hidden);
     } else if (isPlainObject(portion) && state.kind[child] === OBJECT)
       collectMergeWrites(state, child, portion, writes);
-    else {
-      const value = isPlainObject(portion)
-        ? overlayRecord(readOwnRecord(state, child), portion)
-        : portion;
-      if (!changesNothing(state, child, value)) shown.push([child, value]);
-    }
+    else if (isPlainObject(portion)) {
+      const value = overlayRecord(readOwnRecord(state, child), portion);
+      if (!changesNothing(state, child, value))
+        shown.push([child, value, undefined, true]);
+      collectAlternateWrites(state, child, portion, hidden);
+    } else if (!changesNothing(state, child, portion))
+      shown.push([child, portion]);
   }
+}
+/** Collect the portions for the fields of an object that an address holds while it shows another type. */
+function collectAlternateWrites(
+  state: State,
+  id: number,
+  portion: Record<string, unknown>,
+  hidden: FieldWrite[],
+): void {
+  const map = state.instanceMap[id];
+  for (const local of state.selectionAt[id]?.twins ?? [])
+    for (const [key, [first]] of state.template[id].childByKey[local] ?? [])
+      if (state.kind[map[local]] === OBJECT && hasOwnProperty(portion, key))
+        collectHiddenWrites(state, map[first], portion[key], hidden);
 }
 /** The keys an address holds for its object while it shows another type. */
 function readOwnRecord(
