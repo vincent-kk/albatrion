@@ -40,7 +40,7 @@ it('keeps an undeclared key in a list that a fragment of a new row declares', ()
   ]);
 });
 
-it('keeps the name for its field in a list that a condition of a new row hides at first', () => {
+it('keeps an undeclared key in a list that a condition of a new row hides at first', () => {
   const schema = form({
     properties: {
       k: number,
@@ -49,8 +49,8 @@ it('keeps the name for its field in a list that a condition of a new row hides a
   });
   expect(replayInputs(schema, { r: [] }, inputs).outputs).toEqual([
     {},
-    row({ p: 1 }),
-    { on: 2, ...row({ p: 1, v: 6 }) },
+    row({ p: 1, v: 6 }),
+    { on: 2, ...row({ p: 1 }) },
   ]);
 });
 

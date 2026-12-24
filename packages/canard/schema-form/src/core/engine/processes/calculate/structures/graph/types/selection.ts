@@ -9,6 +9,8 @@ export interface GateCoordinate {
   occurrence: number;
   /** Whether admission requires a false decision. */
   readonly negated: boolean;
+  /** Present on the `active` of a field around the target, which hides the field without giving away the names in it. */
+  readonly isOfField?: true;
 }
 
 /** A control bound at compilation time, with arguments in authored order. */

@@ -1,0 +1,26 @@
+import type { State } from '../../../../../structures/state/types/state';
+import { applyStructure } from '../structure/applyStructure';
+import { divideLoaded } from './divideLoaded';
+
+/**
+ * Let the fields follow the conditions just decided and divide what the input loaded by them.
+ * @param state - The state after a decision; `loaded` keeps what lies in a row that shows only with the next step.
+ */
+export function followLayout(state: State): void {
+  applyStructure(state);
+  const loaded = state.work.loaded.splice(0);
+  const waiting = loaded.filter((id) => liesInWaitingRow(state, id));
+  divideLoaded(
+    state,
+    state,
+    loaded.filter((id) => !waiting.includes(id)),
+  );
+  state.work.loaded.push(...waiting);
+}
+/** Tell whether the outermost hidden step down to a value is a row of a list that has just appeared. */
+function liesInWaitingRow(state: State, id: number): boolean {
+  let at = id;
+  while (!state.live[at] && state.live[state.parent[at]] === false)
+    at = state.parent[at];
+  return !state.live[at] && state.work.layoutQueue.has(at);
+}

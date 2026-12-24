@@ -1,14 +1,12 @@
 import type { State } from '../../../../../structures/state/types/state';
 import { publishWave } from '../publish/publishWave';
-import { applyStructure } from '../structure/applyStructure';
 import { evaluateStructure } from '../structure/evaluateStructure';
 import { bringsHiddenRows } from './bringsHiddenRows';
 import { completeWave } from './completeWave';
-import { divideLoaded } from './divideLoaded';
+import { divideKept } from './divideKept';
 import { dropHiddenCarried } from './dropHiddenCarried';
 import { copyForm } from './firstReading/copyForm';
-import { isHiddenRow } from './isHiddenRow';
-import { isReservedInRow } from './isReservedInRow';
+import { followLayout } from './followLayout';
 import { readFirstForm } from './readFirstForm';
 
 /**
@@ -21,13 +19,8 @@ export function followInput(state: State): void {
   const first = readFirstForm(state);
   evaluateStructure(state, first);
   const form = first ?? (bringsHiddenRows(state) ? copyForm(state) : undefined);
-  // The rows of a list that a condition hides when the input arrives keep every declared name for its field.
-  divideLoaded(
-    state,
-    (id) => isHiddenRow(first?.view ?? state, id),
-    isReservedInRow,
-  );
-  applyStructure(state);
+  divideKept(state, first?.view ?? state);
+  followLayout(state);
   dropHiddenCarried(state, first?.view ?? state);
   completeWave(state, true, form);
 }

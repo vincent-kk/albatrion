@@ -217,7 +217,7 @@ describe('defaults around a null item position', () => {
     expect(tree.root.outputValue).toEqual({
       kind: 's',
       flag: true,
-      list: ['x', 'D'],
+      list: ['D', 'D'],
     });
     const item = tree.at('/list/1');
     expect([item.source, item.value, item.isMisfit]).toEqual(['D', 'D', false]);

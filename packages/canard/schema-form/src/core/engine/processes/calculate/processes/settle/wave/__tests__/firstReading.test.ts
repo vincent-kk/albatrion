@@ -54,18 +54,18 @@ describe('a moved row is first read through its new position', () => {
       [{}, { sub: [{ v: 2, w: 1 }] }, { sub: [{ v: 3, w: 4 }, {}] }],
     ],
     [
-      'nothing of an inner row past the length there',
+      'the open fields of an inner row past the length there',
       sub(guarded),
       [{ sub: [{ v: 2, w: 1 }] }, {}],
       { insert: ['', 0, {}] },
-      [{}, { sub: [{ v: 2 }] }, {}],
+      [{}, { sub: [{ v: 2, w: 1 }] }, {}],
     ],
     [
-      'nothing of what lies in such an inner row',
+      'the open fields of what lies in such an inner row',
       sub(sub(object({ m: number }, fragment('./m !== 1', 'w')))),
       [{ sub: [] }, { sub: [{ sub: [{ m: 1, w: 5 }] }] }],
       { remove: ['', 0] },
-      [{ sub: [{ sub: [{ m: 1 }] }] }],
+      [{ sub: [{ sub: [{ m: 1, w: 5 }] }] }],
     ],
     [
       'no conditional field past the previous length',

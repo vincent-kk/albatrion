@@ -36,17 +36,17 @@ describe('contents that arrive while their object or list is hidden', () => {
     ['an object', { ...content, controls: shown }, (value) => value, '/c/m'],
     ['a row', list(content), (value) => [value], '/c/0/m'],
   ])(
-    'are the originals of the declared fields of %s',
+    'are keys of %s where only a fragment declares them',
     (_title, c, wrap, address) => {
       const load = (value: object, inputs: Input[]) =>
         replayInputs(holding(c), { c: wrap(value) }, inputs).outputs.slice(1);
+      // The fragment takes the name without the value, at once or later.
       expect(load({ m: 1, w: 5 }, [on])).toEqual([
-        { on: 1, c: wrap({ m: 1, w: 5 }) },
+        { on: 1, c: wrap({ m: 1 }) },
       ]);
-      // A fragment that does not apply yet keeps the value for its field.
       expect(load({ m: 2, w: 5 }, [on, { set: [address, 1] }])).toEqual([
-        { on: 1, c: wrap({ m: 2 }) },
-        { on: 1, c: wrap({ m: 1, w: 5 }) },
+        { on: 1, c: wrap({ m: 2, w: 5 }) },
+        { on: 1, c: wrap({ m: 1 }) },
       ]);
     },
   );
@@ -59,7 +59,7 @@ describe('contents that arrive while their object or list is hidden', () => {
     });
   });
 
-  it('are the originals of an inner row that a new row brings hidden', () => {
+  it('are keys of an inner row that a new row brings hidden', () => {
     const sub = list(content, { active: '/on !== 1' });
     const { outputs } = replayInputs(
       holding({
@@ -73,8 +73,8 @@ describe('contents that arrive while their object or list is hidden', () => {
       ],
     );
     expect(outputs.slice(1)).toEqual([
-      { c: [{ sub: [{ m: 2 }] }] },
-      { c: [{ sub: [{ m: 1, w: 5 }] }] },
+      { c: [{ sub: [{ m: 2, w: 5 }] }] },
+      { c: [{ sub: [{ m: 1 }] }] },
     ]);
   });
 });

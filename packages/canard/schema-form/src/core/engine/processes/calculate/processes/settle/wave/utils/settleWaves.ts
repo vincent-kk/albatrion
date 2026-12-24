@@ -5,12 +5,12 @@ import { compactJournal } from '../../utils/journal/compactJournal';
 import { type Overtime, createOvertime } from './createOvertime';
 import { completeWave } from './entry/completeWave';
 import { followInput } from './entry/followInput';
+import { followLayout } from './entry/followLayout';
 import { settleFlags } from './flags/settleFlags';
 import { installRequests } from './install/installRequests';
 import { observeRules } from './observe/observeRules';
 import { retryPending } from './observe/retryPending';
 import { publishWave } from './publish/publishWave';
-import { applyStructure } from './structure/applyStructure';
 import { evaluateStructure } from './structure/evaluateStructure';
 
 /**
@@ -43,7 +43,7 @@ export function settleWaves(state: State): void {
       publishWave(state);
       evaluateStructure(state);
     }
-    applyStructure(state);
+    followLayout(state);
     overtime?.noteRows();
     completeWave(state, false);
   }

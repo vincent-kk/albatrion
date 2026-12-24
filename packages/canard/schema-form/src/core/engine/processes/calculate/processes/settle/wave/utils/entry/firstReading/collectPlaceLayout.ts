@@ -10,11 +10,10 @@ import { hasSameLayout } from './hasSameLayout';
 import type { Layout } from './listFirstLayout';
 import { type ReadDecision, readFormerDecision } from './readFormerDecision';
 import { readFormerLayout } from './readFormerLayout';
-import { visitInstance } from './visitInstance';
 
 /**
  * Show a row through the layout of the row that stood at its position. An inner row without a counterpart is past the
- * previous length of its own array: a new one shows what no condition decides, a moved one shows nothing.
+ * previous length of its own array and shows what no condition decides, a moved one only what it showed before.
  * @param state - The state after the input was installed; read only.
  * @param row - The row.
  * @param arrival - The row that stood there and whether `row` is new.
@@ -29,11 +28,8 @@ export function collectPlaceLayout(
   decide: ReadDecision = (gate) => state.solved[gate],
 ): void {
   const template = state.template[row];
-  if (occupant === undefined || state.template[occupant] !== template) {
-    if (isNew) collectOpenLayout(state, row, true, layout, decide);
-    else hideRow(state, row, layout);
-    return;
-  }
+  if (occupant === undefined || state.template[occupant] !== template)
+    return collectOpenLayout(state, row, isNew, layout, decide);
   if (hasSameLayout(state, row, occupant)) return;
   const decideHere = readFormerDecision(state, row, occupant, decide);
   state.instanceMap[row].forEach((id, local) => {
@@ -55,13 +51,5 @@ export function collectPlaceLayout(
       state.items[id]!.forEach((item, index) =>
         pair(item, state.items[former]![index]),
       );
-  });
-}
-/** Show nothing of a row and of everything in it. */
-function hideRow(state: State, row: number, layout: Layout): void {
-  visitInstance(state, row, (id) => {
-    if (isField(state.kind[id])) layout.set(id, false);
-    if (state.kind[id] === ARRAY)
-      for (const item of state.items[id]!) hideRow(state, item, layout);
   });
 }

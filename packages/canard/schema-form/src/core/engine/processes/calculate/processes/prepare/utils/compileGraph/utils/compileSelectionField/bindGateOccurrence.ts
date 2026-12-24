@@ -47,7 +47,7 @@ export function bindGateOccurrence(
     const bound = bindGateOccurrence(unit, field, required, context);
     if (typeof bound === 'string') return bound;
     prerequisites.push(
-      makeGateCoordinate(owner, bound[0], bound[1], required.negated),
+      makeGateCoordinate(owner, bound[0], bound[1], required),
     );
   }
   const at = addOccurrence(
