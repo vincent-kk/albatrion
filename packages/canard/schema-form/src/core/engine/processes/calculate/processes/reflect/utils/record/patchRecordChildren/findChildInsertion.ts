@@ -3,7 +3,7 @@ import type { ChildRefEdit, ChildRefLayout } from '../../../../../structures/con
 import type { RecordBinding } from '../../../../../structures/binding/types/recordBinding';
 
 /** Names through 2³² − 2 precede other names in an ordinary object's own-key order. */
-const MAX_ARRAY_INDEX = 0xFFFFFFFF;
+const MAX_ARRAY_LENGTH = 0xFFFFFFFF;
 
 /**
  * Find an entering child's place among continuing records in the parent's public order.
@@ -18,7 +18,7 @@ export function findChildInsertion<Self extends FieldNodeRecord<Self>>(
   children: readonly Self[], edit: ChildRefEdit, layout: ChildRefLayout, binding: RecordBinding<Self>, virtual: boolean,
 ): number {
   const numeric = Number(edit.key) >>> 0;
-  const target = !virtual && numeric < MAX_ARRAY_INDEX && String(numeric) === edit.key ? numeric : MAX_ARRAY_INDEX + edit.position;
+  const target = !virtual && numeric < MAX_ARRAY_LENGTH && String(numeric) === edit.key ? numeric : MAX_ARRAY_LENGTH + edit.position;
   let lo = 0, hi = children.length;
   while (lo < hi) {
     const middle = (lo + hi) >>> 1;
@@ -26,8 +26,8 @@ export function findChildInsertion<Self extends FieldNodeRecord<Self>>(
     const segments = binding.readings.get(ref)!.segments;
     const key = String(segments[segments.length - 1]);
     const numeric = Number(key) >>> 0;
-    const position = !virtual && numeric < MAX_ARRAY_INDEX && String(numeric) === key
-      ? numeric : MAX_ARRAY_INDEX + layout.order[layout.slots[layout.ids[ref]]];
+    const position = !virtual && numeric < MAX_ARRAY_LENGTH && String(numeric) === key
+      ? numeric : MAX_ARRAY_LENGTH + layout.order[layout.slots[layout.ids[ref]]];
     if (position < target) lo = middle + 1;
     else hi = middle;
   }
