@@ -20,7 +20,7 @@ export function followInput(state: State): void {
   const first = readFirstForm(state);
   evaluateStructure(state, first);
   const form = first ?? (bringsHiddenRows(state) ? copyForm(state) : undefined);
-  // The rows of a list that is hidden when the input arrives keep every declared name for its field.
+  // The rows of a list that a condition hides when the input arrives keep every declared name for its field.
   divideLoaded(state, (id) => isHiddenRow(first?.view ?? state, id));
   applyStructure(state);
   dropHiddenCarried(state, first?.view ?? state);
