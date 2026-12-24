@@ -33,7 +33,9 @@
 
 모델과 결정 목록에 답이 없는 폼은 실제 폼과 값으로 Vincent에게 보여 줍니다. 구성원 필드에 둘 데이터를 `period` 그룹에 지정한 사례의 작성 오류 6개는 확정되어 있습니다.
 
-가상 그룹을 열기 전에 물을 것이 하나 있습니다. 그룹의 `setValue`가 꺼진 구성원의 칸에 값을 주면 어떻게 할지입니다. `core/engine/DETAIL.md`는 구성원이 그 값을 보관한다고 하고, [비활성 필드의 보관값](../../behavior/DECISIONS.md#선언-노드-타입과-전략) 결정은 계속 꺼져 있는 필드에 병합을 반영하지 않는다고 합니다. 같은 문서의 가상 그룹 절에는 그룹의 `default`, `derived`, `inject`와 없앤 설정인 `unset` 정책도 남아 있으므로, 그룹을 열 때 함께 고칩니다.
+가상 그룹을 열기 전에 물을 것이 하나 있습니다. 그룹의 `setValue`가 꺼진 구성원의 칸에 값을 주면 어떻게 할지입니다. `core/engine/DETAIL.md`는 구성원이 그 값을 보관한다고 하고, [비활성 필드의 보관값](../../behavior/DECISIONS.md#선언-노드-타입과-전략) 결정은 계속 꺼져 있는 필드에 병합을 반영하지 않는다고 합니다. 가상 그룹에 관한 `core/engine/DETAIL.md`의 절에는 그룹의 `default`, `derived`, `inject`와 없앤 설정인 `unset` 정책도 남아 있으므로, 그룹을 열 때 함께 고칩니다.
+
+옛 기대값으로 보이지만 거부 때문에 실행하지 못한 시험이 둘 있습니다. `settle.array-candidate-source-preservation-tail-scope.test.ts`의 `terminal=true` 네 사례는 꺼진 행의 출력을 `{}`나 `[]`로 기대하고, `createMoveReplayScene`의 `terminal-null` 장면은 배열에 없는 셋째 행을 기대합니다. 둘 다 `options.terminal`을 열 때 [컨테이너](../../behavior/DECISIONS.md#입력값-수용) 결정과 맞는지 확인합니다.
 
 ## 입력 자료
 
