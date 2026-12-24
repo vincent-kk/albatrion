@@ -3,6 +3,8 @@ import {
   READ_INPUT_FROM_ROOT_KEY,
 } from '@/schema-form/core/engine/processes/calculate/structures/graph/constants/admission';
 
+import { ESCAPED_CONTEXT_SEGMENT } from '@/schema-form/constants/pointerEscape';
+
 import type { ReadInput } from '../../../../../structures/contract/types/graphInput';
 import { ARRAY } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { CompileUnit } from '../../../types/compileUnit';
@@ -21,7 +23,8 @@ import { resolvePosition } from './resolveRead/utils/resolvePosition';
  * names. A climb above a template's root reaches its array in the enclosing unit. A field of an enclosing unit is read
  * as an external of each unit between (MODEL "Templates": local index `count + e` stands for `externals[e]`); the host
  * unit's own count is not final while its rules bind, so its external is the placeholder `-(e + 2)`. From the first
- * position step on, the address is read through a position cell (`resolvePosition`, rule P1a).
+ * position step on, the address is read through a position cell (`resolvePosition`, rule P1a). The operator `@`, which the
+ * steps hold under its percent spelling, is the whole context right below the form's root and no field anywhere else.
  * @param unit - The host's unit; its graph's `externals` and those of the units between grow.
  * @param read - The argument.
  * @param host - The occurrence the rule evaluates at.
@@ -51,6 +54,10 @@ export function resolveRead(
   for (let stepIndex = 0; stepIndex < steps.length; stepIndex++) {
     const step = steps[stepIndex];
     if (at < 0) return REFUSAL_DEPENDENCY;
+    if (step === ESCAPED_CONTEXT_SEGMENT && at === 0 && !owner.parent)
+      return owner === unit
+        ? contextSlot
+        : bindOuterRead(unit, owner, contextSlot, true);
     if (
       !readGate &&
       owner.graph.propertyRegions?.has(at) &&

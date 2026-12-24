@@ -10,13 +10,14 @@
 
 ## 식이 읽는 경로의 해석
 
-- `prepare`의 `readExpressionReads`와 `helpers/jsonPointer`의 `resolvePointer`입니다. 입력 804개 중 195개에서 달랐습니다.
+- `prepare`의 `readExpressionReads`와 `helpers/jsonPointer`의 `resolvePointer`입니다. 이름과 연산자를 나누는 해석은 `parsePointer` 하나를 함께 씁니다. 아래는 남은 차이입니다.
 
-| 경로 | `readExpressionReads` | `resolvePointer` |
+| 경로 | 식이 읽는 것 | `resolvePointer` |
 | --- | --- | --- |
-| `/a/../b` | `..`을 속성 이름으로 봅니다 | `/b` |
-| `/a/./b` | `.`을 속성 이름으로 봅니다 | `/a/b` |
 | `/a/` | `/a` | 끝에 빈 이름이 있는 `/a/` |
+| `/`, `#/` | 폼 전체 | 이름이 빈 필드 |
 | `@/a` | 컨텍스트 전체 | 호스트 아래의 속성 `@`와 `a` |
 
-폼으로 실행하면 `derived: '/box/../src'`와 `derived: '/box/./in'`은 엔진이 `dependency`로 거부합니다. 조용히 다른 값을 내지는 않았습니다. 다른 경로 형태는 폼으로 확인하지 않았습니다.
+엔진을 바꾸기 전(`archive/settlement-engine-before-rebuild`)에는 식의 `/`와 `#/`도 이름이 빈 필드를 읽었습니다.
+
+`/a/../b`와 `/a/./b`는 두 함수가 모두 `/b`와 `/a/b`로 읽습니다. 폼으로 실행해도 계산식, 조건과 `watch`가 그 필드의 값을 읽고 거부하지 않습니다. 엔진을 바꾸기 전에도 같았습니다.
