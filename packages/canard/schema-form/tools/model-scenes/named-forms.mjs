@@ -1015,4 +1015,21 @@ export const NAMED_FORMS = [
     initial: { s: { x: 1 } },
     steps: [],
   },
+  // The setting where a target is used wins over the one of the target.
+  {
+    name: 'output-setting-beside-a-reference',
+    schema: {
+      type: 'object',
+      properties: {
+        shown: { $ref: '#/$defs/hides', options: { omitEmpty: false } },
+        hidden: { $ref: '#/$defs/shows', options: { omitEmpty: true } },
+      },
+      $defs: {
+        hides: { type: 'string', options: { omitEmpty: true } },
+        shows: { type: 'string', options: { omitEmpty: false } },
+      },
+    },
+    initial: { shown: '', hidden: '' },
+    steps: [],
+  },
 ];

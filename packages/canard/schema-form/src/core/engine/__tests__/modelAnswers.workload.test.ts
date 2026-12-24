@@ -145,6 +145,7 @@ const DEFERRED = [
   'list-without-a-value-shows-a-row input 3 /c/0:',
   'object-merged-into-null-row input 1 output:',
   'condition-reads-below-a-number-of-a-fragment input 0 /q:',
+  'output-setting-beside-a-reference input 0 output:',
   // The cause of `condition-reads-place-hidden-by-its-fragment`.
   'arrivals 108 input 0',
   'terminals 53 load: UNKNOWN_JSON_SCHEMA',
