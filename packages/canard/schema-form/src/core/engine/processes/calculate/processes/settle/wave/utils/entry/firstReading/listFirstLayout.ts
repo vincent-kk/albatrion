@@ -10,8 +10,8 @@ export type Layout = Map<number, unknown>;
  * by address:
  *
  * 1. A row at a position the array had shows what the row that stood there showed.
- * 2. A row the input adds past the previous length shows the fields that no condition of the row decides.
- * 3. A row the input moves past the previous length shows those of rule 2 it showed before.
+ * 2. A row the input adds or moves past the previous length shows the fields that no condition of the row decides there,
+ *    also those that were hidden where the row stood. A name the row brought as a key of its own is read as the key.
  *
  * The rules hold for every array by itself, against the previous length of that array: a row inside a row that rule 1
  * covers is judged again by the list it lies in. An item inserted without a value has nothing to read and is left out.

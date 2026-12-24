@@ -8,7 +8,7 @@ import type { ReadDecision } from './readFormerDecision';
  * Show what no condition of a row decides. The conditions around the row are decided already and count.
  * @param state - The state after the input was installed; read only.
  * @param row - The row.
- * @param isNew - Whether the input added it; a moved row shows none of the fields it did not have.
+ * @param isNew - Whether the input added it.
  * @param layout - Gains what the row shows, a field after its parent.
  * @param decide - Reads the conditions around the row.
  */

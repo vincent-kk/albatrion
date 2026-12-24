@@ -1,9 +1,12 @@
+import { isPlainObject } from '@winglet/common-utils/filter';
+
 import {
   ARRAY,
   SELECTION,
 } from '../../../../../../../structures/graph/constants/occurrenceKinds';
 import { isField } from '../../../../../../../structures/graph/utils/isField';
 import type { State } from '../../../../../../../structures/state/types/state';
+import { isExtraKey } from '../../../../../../../structures/state/utils/readings/isExtraKey';
 import { collectOffered } from '../collectOffered';
 import { isUnconditional } from '../isUnconditional';
 import type { Layout } from '../listFirstLayout';
@@ -38,7 +41,7 @@ export function collectOpenRow(
     layout.set(
       id,
       isOpen === true &&
-        (isNew || showedBefore(state, id)) &&
+        (isNew || !isHeldAsKey(state, id)) &&
         isUnconditional(state, id, decide),
     );
     if (kind === ARRAY)
@@ -46,7 +49,10 @@ export function collectOpenRow(
         collectOpenRow(state, item, isNew, decide, layout);
   });
 }
-/** Tell whether a field of a moved row showed before. In another tuple place the row is a new instance. */
-function showedBefore(state: State, id: number): boolean {
-  return state.live[id] || state.work.carried.has(state.slot[id]);
+/** Tell whether a moved object brought a name as its own key, which conditions read until the field there appears. */
+function isHeldAsKey(state: State, id: number): boolean {
+  const parent = state.parent[id];
+  const record = state.stored[state.slot[parent]];
+  const key = state.template[id].key[state.local[id]];
+  return isPlainObject(record) && isExtraKey(state, parent, record, key);
 }

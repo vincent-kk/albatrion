@@ -13,7 +13,7 @@ import { readFormerLayout } from './readFormerLayout';
 
 /**
  * Show a row through the layout of the row that stood at its position. An inner row without a counterpart is past the
- * previous length of its own array and shows what no condition decides, a moved one only what it showed before.
+ * previous length of its own array and shows what no condition decides.
  * @param state - The state after the input was installed; read only.
  * @param row - The row.
  * @param arrival - The row that stood there and whether `row` is new.
