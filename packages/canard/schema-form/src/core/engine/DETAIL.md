@@ -28,7 +28,7 @@ NODE-016·045. 엔진은 자료를 담는 `structures`, 일을 하는 `processes
 - setValue는 undefined 또는 정확한 길이의 배열을 받습니다. undefined는 모든 칸에 undefined를 준 것과 같고, sparse 배열의 빈 칸도 undefined입니다. null·비배열·짧거나 긴 배열은 INVALID_VIRTUAL_NODE_VALUES로 변경 전에 거부합니다. 배치의 거부는 앞선 표시를 취소하지 않습니다(EVENT-017).
 - 각 칸은 **호출 진입 시점** constituent 상태로 분류합니다. undefined는 활성 칸을 비우고 비활성·부재 칸에서는 무시합니다. 같은 호출에서 gate가 켜져도 분류를 다시 하지 않습니다. 비활성·부재 칸의 non-undefined는 일반 비활성 선언 쓰기처럼 overlay에 보유하며 gate exit의 unset 정책과 별개입니다. 명시적으로 보유 값을 지우려면 살아 있는 호스트의 해당 이름에 undefined를 씁니다.
 - Overwrite는 각 constituent의 전체 교체, Merge는 branch 객체 칸의 재귀 병합이며 그 밖의 칸은 일반 Merge 계약을 따릅니다. 튜플 자체의 길이를 Merge로 바꾸지는 않습니다.
-- 같음은 VALUE-021(SameValueZero·배열·plain 객체 내용, 불투명 값 참조)입니다. 유효한 튜플이 직전 유효 뷰와 같으면 원본·overlay·스냅숏·상태·오류·배달·재검증을 바꾸지 않습니다. 배치의 유효 뷰는 대상 자신의 직전 committed `__value__`(가상 그룹이면 각 살아 있는 constituent 자신의 `__value__`)에 앞선 호출을 순차 적용하고 각 노드의 정적 형으로 해석한 값이며([EVENT-061](processes/dispatch/DETAIL.md#event-061--updater와-일반-읽기는-서로-다른-기준을-가집니다)) 공개 value는 committed 값입니다. 부모의 `__value__`는 undefined로 비워진 객체 constituent처럼 자식이 가진 값을 생략할 수 있으므로 유효 뷰의 바탕으로 쓰지 않습니다. 그렇지 않으면 배치 안의 같은 튜플 비교와 updater가 배치 밖과 다른 값을 받습니다. 그러므로 앞선 표시와 다른 오래된 group.value를 다시 쓰면 그 표시는 덮일 수 있습니다. updater는 EVENT-061의 유효 뷰를 한 번 받습니다. 배치 중 gate 표시만으로 미정착 활성 상태를 새로 계산하지 않습니다. updater와 같은 튜플 판정의 비활성·부재 칸은 앞선 쓰기가 보유 원본을 바꾸어도 단일 쓰기와 같이 undefined입니다.
+- 같음은 VALUE-021(SameValueZero·배열·plain 객체 내용, 불투명 값 참조)입니다. 유효한 튜플이 직전 유효 뷰와 같으면 원본·overlay·스냅숏·상태·오류·배달·재검증을 바꾸지 않습니다. 배치 안에서도 앞선 호출이 정착한 값과 비교하며 updater도 그 값을 받습니다([EVENT-061](processes/dispatch/DETAIL.md#event-061--updater와-일반-읽기는-직전-확정을-봅니다)). 비교할 때는 부모의 값이 아니라 각 구성원의 값을 읽습니다. 부모의 값에서는 비어 있는 객체 구성원이 빠질 수 있기 때문입니다. 비활성이거나 없는 구성원의 칸은 보관한 원본이 있어도 `undefined`입니다.
 
 #### 초기화와 주소 범위
 
@@ -44,15 +44,15 @@ setState·state는 그룹 자신의 상호작용을, setSubtreeState·clearSubtr
 
 #### 선언·반응형 규칙과 토폴로지
 
-virtual entry의 controls.active·visible·readOnly·disabled 및 일반 제어 선언은 일반 gate·상태 규칙을 따릅니다. controls.default·derived·inject가 가상 그룹에 쓰면 튜플을 setValue의 칸 분류와 같이 constituent 주소로 분배하고 그룹 주소에는 source·slot을 만들지 않습니다. 분류는 그 쓰기 시점의 constituent 상태를 따릅니다. 활성 칸은 교체합니다. 호출자가 `undefined`를 쓰면 활성 칸을 비우고, `inject`가 반환한 튜플의 `undefined`는 해당 칸에 쓰지 않습니다. 비활성·부재 칸은 정의된 값을 보유하고 `undefined`는 무시합니다. 그룹 자체가 비활성이어도 그룹 노드 없이 같은 constituent 주소로 분배합니다. 그러므로 정의된 칸의 결과는 같은 값을 constituent 주소에 직접 쓴 결과와 같습니다. 여러 쓰기를 묶은 배치 안에서도 각 constituent 주소를 배치 밖과 같이 통째 교체하며, 호출자 쓰기와 겹칠 때의 교체 범위는 [WRITE-079](processes/calculate/DETAIL.md#write-079--교체-범위는-명시한-쓰기에서-정합니다)를 따릅니다. 다른 필드의 식·watch·inject가 가상 경로를 읽으면 출력 트리에 그 키가 없어 undefined입니다. 반응형 규칙이 그룹 밖을 명시적으로 바꾸는 경우는 저장 격리의 예외입니다.
+virtual entry의 controls.active·visible·readOnly·disabled 및 일반 제어 선언은 일반 gate·상태 규칙을 따릅니다. controls.default·derived·inject가 가상 그룹에 쓰면 튜플을 setValue의 칸 분류와 같이 constituent 주소로 분배하고 그룹 주소에는 source·slot을 만들지 않습니다. 분류는 그 쓰기 시점의 constituent 상태를 따릅니다. 활성 칸은 교체합니다. 호출자가 `undefined`를 쓰면 활성 칸을 비우고, `inject`가 반환한 튜플의 `undefined`는 해당 칸에 쓰지 않습니다. 비활성·부재 칸은 정의된 값을 보유하고 `undefined`는 무시합니다. 그룹 자체가 비활성이어도 그룹 노드 없이 같은 constituent 주소로 분배합니다. 그러므로 정의된 칸의 결과는 같은 값을 constituent 주소에 직접 쓴 결과와 같습니다. 다른 필드의 식·watch·inject가 가상 경로를 읽으면 출력 트리에 그 키가 없어 undefined입니다. 반응형 규칙이 그룹 밖을 명시적으로 바꾸는 경우는 저장 격리의 예외입니다.
 
-constituent를 좁히는 조건(조각의 controls.active, if/then)은 그룹이 없을 때와 같이 적용되고, 그룹 자신의 gate가 바뀌어도 constituent의 유효 스키마는 그대로입니다. 정착의 근거는 [SETTLE-044](processes/calculate/DETAIL.md#settle-044--고정-출발점과-이력-없는-형상)에 둡니다.
+constituent를 좁히는 조건(조각의 controls.active, if/then)은 그룹이 없을 때와 같이 적용되고, 그룹 자신의 gate가 바뀌어도 constituent의 유효 스키마는 그대로입니다.
 
 fields는 직계 실제 프로퍼티 이름만 허용합니다. 중복은 VIRTUAL_FIELDS_NOT_VALID, 다른 가상 그룹을 이름으로 참조하는 중첩 그룹은 VIRTUAL_FIELDS_NOT_IN_PROPERTIES로 생성 단계에 거부합니다. 빈 fields는 빈 튜플·빈 자식·빈 저장 범위로 허용합니다. 두 그룹이 constituent를 공유하면 마지막 실제 주소 쓰기가 이기며 reset도 겹친 실제 주소에만 적용하고 배달 순서는 일반 문서 순서입니다. 배열 item 안의 그룹은 item 신원·이동 주소·로드 원본 대응을 따르며 remove·clear 뒤 옛 그룹 쓰기는 무동작입니다. 부모 JSON 입력에 가상 이름을 넣으면 선언된 가상 키이므로 extras나 constituent 쓰기로 해석하지 않고 무시합니다.
 
 #### 사건 뒤의 불변식
 
-모든 사건 뒤 tuple 길이·이름 대응·활성 children 투영을 확인합니다. 그룹 밖 필드의 `__value__`·보유 원본·노드 신원·상호작용·오류는 해당 constituent와 교차하는 선언된 반응형 규칙의 의존 폐쇄 밖에서 보존됩니다. 같은 유효 튜플 쓰기는 배치 안팎에서 전체 모형 상태를 보존합니다. 객체 constituent가 undefined로 비워진 뒤 그 조건 비활성 자손이 값을 보유한 경우도 같으며, 어떤 규칙도 표시 구간의 중간 상태를 관측하지 않으면 여러 쓰기를 묶은 배치의 결과는 같은 호출을 차례로 한 결과와 같은 저장 값과 보유 원본을 남깁니다([WRITE-079](processes/calculate/DETAIL.md#write-079--교체-범위는-명시한-쓰기에서-정합니다)). 그룹 reset 후 각 constituent를 활성화한 결과는 같은 constituents에 대한 부모 reset 후 활성화 결과 및 각 constituent 자체 reset 후 활성화 결과와 같습니다. 그룹에 대한 선언적 쓰기는 그룹의 활성 여부와 무관하게 같은 칸 분류의 setValue 분배와 같습니다. 순환 입력의 구조 동등성은 VALUE-021의 기존 비보장 범위이며 이 계약이 추가 보장하지 않습니다.
+모든 사건 뒤 tuple 길이·이름 대응·활성 children 투영을 확인합니다. 그룹 밖 필드의 `__value__`·보유 원본·노드 신원·상호작용·오류는 해당 constituent와 교차하는 선언된 반응형 규칙의 의존 폐쇄 밖에서 보존됩니다. 같은 유효 튜플 쓰기는 배치 안팎에서 전체 모형 상태를 보존합니다. 객체 구성원을 `undefined`로 비운 뒤 그 안의 꺼진 필드가 값을 보관한 경우도 같습니다. 배치는 호출마다 정착하므로 같은 호출을 차례로 부른 결과와 같은 값과 원본을 남깁니다([EVENT-013](processes/dispatch/DETAIL.md#event-013--배치는-각-호출의-결과를-순서대로-읽습니다)). 그룹 reset 후 각 constituent를 활성화한 결과는 같은 constituents에 대한 부모 reset 후 활성화 결과 및 각 constituent 자체 reset 후 활성화 결과와 같습니다. 그룹에 대한 선언적 쓰기는 그룹의 활성 여부와 무관하게 같은 칸 분류의 setValue 분배와 같습니다. 순환 입력의 구조 동등성은 VALUE-021의 기존 비보장 범위이며 이 계약이 추가 보장하지 않습니다.
 
 정착 사슬과 검증 snapshot의 얕은 입력 판정은 객체 참조와 원시 SameValueZero를 사용합니다. NaN의 자기 불일치를 새 입력으로 오인하면 무변경 쓰기가 콜백·검증을 되먹이므로 깊은 값 비교와 구별한 공유 판정을 사용합니다.
 
@@ -73,6 +73,8 @@ VALUE-021. 원시는 SameValueZero로 비교하여 NaN끼리, -0과 0을 같은 
 | `string` | 유한한 수와 불리언을 `String(raw)`로 읽습니다. 여러 종류가 선택됐으면 이 변환을 먼저 적용합니다. |
 | `number`, `integer` | JSON 숫자 표기인 문자열을 수로 읽습니다. 정수 표기는 안전한 정수여야 합니다. 불리언은 1과 0으로 읽습니다. |
 | `boolean` | 문자열 `'true'`, `'false'`와 수 1, 0을 읽습니다. |
+
+객체, 배열과 `null`은 문자열로 바꾸지 않고, 문자열을 JSON으로 해석해 객체나 배열을 만들지도 않습니다. 숫자의 일부만 읽거나 빈 문자열을 0이나 `false`로 바꾸지도 않습니다. 이렇게 바꾸면 잘못된 입력이 검증을 통과하여 작성자가 고칠 기회를 잃습니다. 변환을 끄는 설정은 두지 않습니다. 같은 필드가 쓰는 경로에 따라 다른 값을 읽게 되기 때문입니다.
 
 변환에 성공한 원본도 수용한 것으로 봅니다. 불일치 표시는 살아 있는 필드에 원본이 있는데 선택된 종류로 읽을 수 없을 때만 켜집니다. 배열 항목의 `null`은 항목이 `null`, 객체와 배열을 받지 않으면 빈 자리이며 불일치가 아닙니다. 이 자리의 값과 출력은 `undefined`이고 원본만 `null`로 남습니다. 객체나 배열 항목의 원본을 읽을 수 없으면 불일치이면서 자리도 비어 있습니다.
 
@@ -106,7 +108,7 @@ AuthoredSchema의 options는 알려진 옵션 형에 소비자 Options 제네릭
 
 ### validated-control-reads — 검증된 선언의 읽기
 
-공유 제어 읽기는 collectDeclarations가 validateControlGroups를 마친 선언 및 그 선언에서 만든 유효 스키마만 받습니다. 얕은 형 보증과 예외는 [buildNodes의 읽기 계약](processes/compile/buildNodes/DETAIL.md#reserved-read-trust--로드-검증을-통과한-읽기--validated-reads)을 따릅니다. Read 헬퍼는 검증된 선언과 그 유효 투영을 신뢰하며, 이 보증을 검증 전 선언이나 임의의 외부 스키마로 넓히지 않습니다. 타입 뷰는 복사나 보유 상태를 추가하지 않습니다.
+공유 제어 읽기는 collectDeclarations가 validateControlGroups를 마친 선언 및 그 선언에서 만든 유효 스키마만 받습니다. 얕은 형 보증과 예외는 [buildNodes의 읽기 계약](processes/compile/buildNodes/DETAIL.md#reserved-read-trust--로드-검증을-통과한-읽기)을 따릅니다. Read 헬퍼는 검증된 선언과 그 유효 투영을 신뢰하며, 이 보증을 검증 전 선언이나 임의의 외부 스키마로 넓히지 않습니다. 타입 뷰는 복사나 보유 상태를 추가하지 않습니다.
 
 입력 형은 선택적인 검증된 controls 봉투를 가진 구조 또는 boolean 스키마로 제한합니다. 프로퍼티를 직접 읽어 반환 형의 보증이 Reflect.get의 any에 의존하지 않게 하며, 호출자가 형을 단언해 검증 경계를 우회하지 않습니다.
 

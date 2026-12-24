@@ -8,7 +8,7 @@
 
 - 빈 값·진단·플러그인 폴백의 공통 정책은 [상위 계약](../../DETAIL.md)에 둡니다.
 - 활성 자식이 있으면 전달된 `ChildFields`를 순서대로 그립니다. 화면과 현재 노드 수명을 일치시키기 위해 자식의 주소와 입력은 바인딩에서 받습니다.
-- 활성 자식이 없으면 글 표시는 형제 문자열 입력을 재사용하되 초안과 이벤트는 이 입력이 소유합니다. core의 순수 초안 해석을 쓰며 변환 규칙은 [unionBehavior 계약](../../../core/engine/structures/record/behaviors/unionBehavior/DETAIL.md)에 둡니다.
+- 활성 자식이 없으면 글 표시는 형제 문자열 입력을 재사용하되 초안과 이벤트는 이 입력이 소유합니다. core의 순수 초안 해석을 쓰며 변환 규칙은 [engine의 원본 수용 규칙](../../../core/engine/DETAIL.md#value-acceptance--원본의-수용과-변환)에 둡니다.
 
 ## Acceptance Criteria
 
