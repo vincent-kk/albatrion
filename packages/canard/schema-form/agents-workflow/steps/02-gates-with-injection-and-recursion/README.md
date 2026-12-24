@@ -1,41 +1,47 @@
+# 02. 조건부 주입과 재귀
+
 ## 목표
 
-조건, 주입과 재귀 구조가 함께 있는 폼을 새 엔진의 바인딩 그래프 하나에서 계산합니다. 필요한 기능의 조합을 한 번 판정합니다.
+폼에 적힌 선언만 보고 계산 방법을 정합니다. 지금은 폼 전체의 모양에 따라 일반, 조건, 주입, 재귀의 네 컴파일 경로 가운데 하나를 고르고, 둘 이상이 필요한 폼을 거부합니다. 같은 선언이 폼의 다른 곳에 조건이 있는지에 따라 열리거나 거부되는 것도 이 때문입니다.
 
 ## 범위
 
-현재 `contract:controls.inject`와 `contract:ref`로 거부하는 조건부 주입과 조건부 재귀를 지원합니다. 일반 폼, 직접 조건, 고정 주입과 조건 없는 재귀 지원을 유지합니다. terminal, `prefixItems`만 있는 튜플과 그 밖의 레이아웃은 담당 단계에서 구현합니다.
+거부 이름 `overlay`, `controls.inject`, `ref`와, 경로를 고르는 과정에서 나오는 `fragment`, `declarationContext`, `admissionOnly`, `dependency`, `severalBindings`를 맡습니다. [미룬 결함](../00-floor/KNOWN-DEFECTS.md)의 `date-object-with-fields`도 3번의 기록이 있어야 고칠 수 있으므로 여기에서 고칩니다. 가상 그룹, 객체와 배열을 함께 받는 필드와 `options.terminal`은 03에서 엽니다.
 
 ## 작업 순서
 
-1. 일반 폼과 조합 폼의 거부를 시험으로 고정합니다. 조건부 주입 11개와 조건부 참조 4개를 출발점으로 삼습니다. 조건 없이 각각 성공하는 사례와 경계에서 독립적으로 거부하는 사례를 포함합니다.
-2. 과거 세 컴파일 모드가 사용한 바인딩 사실을 확인합니다. G는 `directGates`, I는 `fixedInjections`, R은 빈 집합도 포함하는 `recursiveProperties`의 존재입니다. GI, GR, GIR을 검사합니다. 보고서의 과거 진입 조합은 P, G, I, IR입니다. 새 판정은 일반 폼의 성공을 보존하고 미지원 폼에는 가장 먼저 해당하는 거부 이름을 냅니다.
-3. 출현, 공급자, 투영과 재귀 역방향 간선의 동일성을 한 번 바인딩합니다. 조합된 재귀를 지원하기 전에 선택 객체와 재귀 셸의 순서를 보고서의 스택 및 힙 사례로 확인합니다. 해당 기능이 없는 폼의 유지 비용은 0으로 둡니다.
-4. GB8 장면에서 조건과 핸들러를 함께 바인딩합니다. 연결 시 핸들러가 실행되고, 기본값 이후 공통 스냅샷을 보며, 실패 시 정해진 체크포인트를 유지하는지 확인합니다.
-5. 바인딩한 템플릿, 출현 예산과 공급 깊이를 사용해 조건부 재귀 경계를 지원합니다. 유한 구조와 구조 또는 예산 오류에서 참가자와 게시값을 확인합니다. G, I, R이 함께 있는 폼도 검사합니다.
+설계는 작업 가지 `1.0.0/wave-engine-work`의 `.handoff/one-class-plan.md`에 있습니다. 아래의 M 번호는 그 설계의 단계입니다.
+
+1. **판정할 폼을 마련합니다(M0).** 조건과 주입이 함께 있는 폼은 `injects` 묶음에 있습니다. 조건이 있는 재귀 폼은 아직 없으므로 만듭니다.
+2. **조건 없이 `allOf`나 `discriminator`만 쓰는 폼을 엽니다(`overlay`).** 같은 폼에 `active`가 하나라도 있으면 지금도 열립니다. 다른 기능을 쓰지 않는 기본 모양이므로, 설계에 이 거부를 여는 자리를 적고 가능한 한 앞에서 엽니다.
+3. **조건과 주입을 함께 엽니다(M1, `controls.inject`).** 조각에 적은 주입, 조건이 걸린 필드의 주입과 숨은 대상에 쓰는 주입입니다. 적용된 선언이 바뀌면 값이 그대로여도 주입을 실행하는지를 모델로 확인합니다.
+4. **조건과 `$ref`를 함께 엽니다(M2, `ref`).**
+5. **살아 있는 필드의 기록을 모든 폼이 같은 방법으로 씁니다(M3).** 조건이 없는 폼의 입력에 새 일이 생기지 않는지 호출 수로 확인합니다. 이어서 `date-object-with-fields`를 고칩니다(M4).
+6. **재귀와 조건을 함께 엽니다(M5, `ref`).** 조건으로 끊는 재귀와 구조 한도를 확인합니다.
+7. **경로를 하나로 합칩니다(M6).** 네 경로를 고르던 표시와 재시도를 지웁니다.
+
+설계가 정한 순서를 step-builder가 바꿀 수 있습니다. 바꾸면 이유를 보고합니다.
+
+행의 자리를 자기 기록에서 읽는 `isAdmitted`, `readTypedPath`, `readRecursiveLayoutKey`는 두 조각이 다른 항목 타입으로 선언한 배열에서 틀릴 수 있습니다. 거부를 열 때 `rowTypes` 묶음으로 확인합니다.
 
 ## 통과 조건
 
-[기대 실패 목록](../../../tools/engine-tests/lists/failing-tests.tsv)에서 단계가 `02`인 행이 모두 통과해야 합니다.
-
-- [파동 엔진의 평가 기준](../00-floor/WAVE-ENGINE.md#평가-기준)을 통과합니다. 조건부 주입과 조건부 참조의 거부 해소를 기록하고, 이 범위에 포함되지 않는 terminal은 계속 이름으로 거부합니다.
-- [경계 검사](../../tools/README.md#boundary-run)에서 신규 미분류 실패가 0입니다. 새 명제마다 실패하는 변이를 검사합니다.
-- 무작위 비교에서 실제로 지원한 재귀 루트의 수를 보고합니다. [호출 수](../../tools/README.md#call-counts)에서 신규 필드별 방문은 0이어야 합니다.
-
-## 남은 일
-
-GB8의 조합 지원과 체크포인트 사례를 이어받습니다. 재귀 경계와 핸들러 조합을 포함해 남은 거부는 이름과 담당 단계로 기록합니다. 기존 조사는 조합 8개에 걸쳐 인스턴스 3,044개와 갈라진 이름 17개를 확인했습니다. 기존 순위와의 일반적인 동등성과 새 지원 범위의 비용은 확인이 남았습니다.
+- [기대 실패 목록](../../../tools/engine-tests/lists/failing-tests.tsv)에 단계가 `02`인 행이 없습니다.
+- 정답표와 판정 장면에 위의 거부 이름으로 거부하는 폼이 없습니다.
+- 컴파일이 한 번이고, 폼 전체의 모양으로 규칙을 바꾸는 표시가 남지 않습니다.
+- [파동 엔진의 평가 기준](../00-floor/WAVE-ENGINE.md#평가-기준)을 통과합니다. 조건도 주입도 없는 폼의 [호출 수](../../tools/README.md#call-counts)가 늘지 않습니다.
 
 ## 결정이 필요한 사항
 
-실제 폼에 소비자가 관찰하는 차이가 있을 때 Vincent에게 결정을 요청합니다. 이 단계에서 체크포인트에 도달하면 [순환 예산 초과 장면](../../behavior/DECISIONS.md#what-survives-a-loop-budget-error)을 사용합니다.
+설계가 남긴 결정은 그 항목을 시작할 때 실제 폼과 양쪽의 값으로 묻습니다. 계산식을 가진 컨테이너를 재귀가 없는 폼에서도 여는 일은 03의 `derivedContainer`에서 다룹니다.
 
 <a id="inputs"></a>
 
 ## 입력 자료
 
+옛 계산의 기록입니다. 네 경로가 갈라지는 자리를 찾는 데 씁니다.
+
 - [지원 판정 연구](records/inputs/admission-one/REPORT.md) · [규칙](records/inputs/admission-one/RULE.md) · [명령](records/inputs/admission-one/COMMANDS.md)
 - [모드 위치 1부](records/inputs/admission-one/mode-sites.tsv) · [모드 위치 2부](records/inputs/admission-one/mode-sites-part-2.tsv) · [모드 필드](records/inputs/admission-one/mode-fields.tsv) · [조합 요약](records/inputs/admission-one/matrix-summary.tsv) · [조합 벡터](records/inputs/admission-one/matrix-vectors.tsv) · [차이가 있는 항목](records/inputs/admission-one/split-cells.tsv)
 - [지원 변화](records/inputs/admission-one/route-delta.tsv) · [관측 지점 변화](records/inputs/admission-one/judge-endpoint-delta.tsv) · [실패](records/inputs/admission-one/failures.tsv) · [작업 구분](records/inputs/admission-one/cuts.tsv) · [후반부와 겹치는 범위](records/inputs/admission-one/gb-overlap.tsv)
 - [후반부 GB8](../01-gates-second-half/records/inputs/gb-cut/REPORT.md) · [예산 보고 수정](../../records/gates-br9/BR9-report.md) · [시드 전수 검사](../../records/seed-sweep-sp4r/REPORT.md)
-- [후반부 메모](../../archive/task/payment-3.notes.md) · 인계 · [기록 폴더](records/)

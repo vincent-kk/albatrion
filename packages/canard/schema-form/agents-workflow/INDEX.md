@@ -9,7 +9,7 @@
 3. 두 번째 버전은 단계 모델 원본이며 태그는 `archive/settlement-engine-step-model`입니다.
 4. 세 번째 버전은 이 브랜치에서 개선 중인 엔진입니다. `1.0.0/step-engine`에서 `1.0.0-beta`로 통합하는 풀 리퀘스트는 716 하나입니다.
 5. 이전 버전 비교는 두 태그를 별도 환경에서 빌드하여 수행합니다.
-6. 진행 중인 단계는 [00 바닥 다지기](steps/00-floor/README.md)입니다. [Lean 모델](../models/README.md)이 계산 결과의 기준이며, 엔진을 모델에 맞추는 작업의 규격은 [파동 엔진 규격](steps/00-floor/WAVE-ENGINE.md)에 있습니다.
+6. 단계마다 맡은 일과 지금 어느 단계인지는 [단계표](steps/README.md)에 있습니다. [Lean 모델](../models/README.md)이 계산 결과의 기준이며, 엔진을 모델에 맞추는 작업의 규격은 [파동 엔진 규격](steps/00-floor/WAVE-ENGINE.md)에 있습니다.
 
 ### 전반부의 마지막 기록
 
@@ -44,15 +44,15 @@
 | [tools/README.md](tools/README.md) | 검사 명령, 기록된 시간과 한계를 확인합니다. |
 | [tools/LOCATIONS.md](tools/LOCATIONS.md) | 패키지 도구 트리와 태그 기준 자료 설정을 확인합니다. |
 | [steps/README.md](steps/README.md) | 작업 순서와 단계별 기록 원칙을 확인합니다. |
-| [00 바닥 다지기](steps/00-floor/README.md) | 12-13의 적용이 남긴 미해결 항목 전부입니다. 여기부터 읽습니다. |
+| [00 바닥 다지기](steps/00-floor/README.md) | 계산의 교체와, 시험을 새 계산에 맞추는 남은 일입니다. |
 | [00 기록](steps/00-floor/records/README.md) | 남은 작업이 쓰는 기록과 남겨 둔 이유입니다. |
-| [00 파동 엔진 규격](steps/00-floor/WAVE-ENGINE.md) | 엔진을 모델에 맞추는 작업의 규격, 순서와 평가 기준을 확인합니다. |
+| [00 파동 엔진 규격](steps/00-floor/WAVE-ENGINE.md) | 00~03에 함께 적용하는 규격과 평가 기준, 정답표를 뽑는 방법을 확인합니다. |
 | [00 엔진 폴더 배치](steps/00-floor/ENGINE-LAYOUT.md) | 확정된 엔진 폴더 구조, 함수별 구분법과 적용 순서를 확인합니다. |
-| [01 조건 후반부](steps/01-gates-second-half/README.md) | 조건 후반부 작업 8개를 진행합니다. |
+| [01 조건 후반부](steps/01-gates-second-half/README.md) | 식의 읽기를 통일하고 조건만으로 거부하는 폼을 엽니다. |
 | [01 기록](steps/01-gates-second-half/records/README.md) · [입력](steps/01-gates-second-half/records/inputs/) | 조건 후반부 분할, 거부 조사와 순환을 확인합니다. |
-| [02 조건부 주입과 재귀](steps/02-gates-with-injection-and-recursion/README.md) | 조건, 주입과 재귀가 함께 있는 폼을 지원합니다. |
+| [02 조건부 주입과 재귀](steps/02-gates-with-injection-and-recursion/README.md) | 네 컴파일 경로를 하나로 합쳐 조건, 주입과 재귀가 함께 있는 폼을 엽니다. |
 | [02 기록](steps/02-gates-with-injection-and-recursion/records/README.md) · [입력](steps/02-gates-with-injection-and-recursion/records/inputs/) | 지원 판정 조합표, 모드 조사를 확인합니다. |
-| [03 나머지 기능](steps/03-remaining-features/README.md) | 아직 거부하는 나머지 기능을 지원합니다. |
+| [03 나머지 기능](steps/03-remaining-features/README.md) | 나머지 거부를 열고, 미룬 결함을 고치고, 참조 구현을 지웁니다. |
 | [03 기록](steps/03-remaining-features/records/README.md) · [입력](steps/03-remaining-features/records/inputs/) | 나머지 기능과 가상 그룹의 증거를 확인합니다. |
 | [04 코드 품질](steps/04-code-quality/README.md) | Vincent의 별도 작업에 필요한 완료 기준을 확인합니다. |
 | [04 기록](steps/04-code-quality/records/README.md) · [입력](steps/04-code-quality/records/inputs/) | 분기, 필드와 구조 검토 자료를 확인합니다. |

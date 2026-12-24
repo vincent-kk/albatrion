@@ -38,7 +38,7 @@ NODE_ENV=production SCHEMA_FORM_SCALE_RANGE=complete yarn test --run --isolate -
 
 - 64와 256의 결과로 판단이 서지 않습니다.
 - 객체를 통째로 복사하거나 키를 모두 나열하는 코드(`{ ...value }`, `Object.keys`)를 바꿨습니다. 자바스크립트 실행기 안에서 하는 일은 횟수에 나타나지 않으므로 시간으로 재야 합니다.
-- 파동 엔진의 [작업 순서](../steps/00-floor/WAVE-ENGINE.md#작업-순서) 7번에서 정식으로 잽니다.
+- [속도 단계](../steps/05-speed/README.md)에서 정식으로 잽니다.
 
 `node --import tsx tools/benchmarks/call-counts/counts.mts leaf-write 64,256,1024 benchmarks/.results/leaf-write-counts.json`은 현재 제품 엔진의 계산 함수와 컴파일된 수식의 호출을 규모별로 셉니다. 배열 연산도 시나리오 이름으로 선택할 수 있습니다. 호출 수가 같아도 내장 함수나 표면 작업의 명령어 수는 늘 수 있습니다.
 

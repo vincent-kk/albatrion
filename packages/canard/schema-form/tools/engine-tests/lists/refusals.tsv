@@ -1,30 +1,30 @@
 refusal	place_thrown	serving_step
-admissionOnly	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	03
+admissionOnly	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	02
 addressedControl	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	03
 array	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	03
 arrayProperties	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	03
 controls.inject	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	02
 controls.resetInteraction	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	03
 controls.watch	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	03
-declarationContext	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	03
-dependency	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	01 or 03
+declarationContext	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	02
+dependency	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	02
 derivedContainer	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	03
 derivedItemRoot	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	03
 derivedWithDefault	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	03
 forbidding	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	03
-fragment	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	03
+fragment	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	02
 gate	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	01
 loop	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	01
 noType	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	none
 options.propertyOrder	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	03
-options.terminal	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	01 or 03
-overlay	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	03
+options.terminal	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	03
+overlay	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	02
 position-container	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	01
 position-feeds-items	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	01
 position-gated-chain	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	01
 position-reader-inside	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	01
-ref	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	02 or 03
-severalBindings	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	01 or 03
+ref	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	02
+severalBindings	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	02
 severalDerived	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	03
 severalFlagExpressions	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	03
 typeConflict	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	none
