@@ -36,7 +36,7 @@ export function compilePropertyRegion(
     drafts: [],
     holders: [],
     cells: new Map(),
-    sink: { causes: undefined, sites: new Map() },
+    sites: new Map(),
   };
   units.push(region);
   regions.set(id, graph);

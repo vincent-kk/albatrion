@@ -64,12 +64,11 @@ export function runOperation(
   input: AppliedInput,
   target: number,
 ): OperationScope {
-  engineState.compiled.failures.causes = undefined;
   const state = engineState.state;
   if (!state || (state.operation === 0 && input.kind === OPERATION_KIND_LOAD))
     return mountState(engineState, input);
   engineState.childLayouts?.clear();
-  state.gateFailures = state.selectedFailures = undefined;
+  state.ruleFailures = state.gateFailures = state.selectedFailures = undefined;
   state.inputReports = undefined;
   state.sourceTouched.length = state.sourceBefore.length = 0;
   const before = state.operation;

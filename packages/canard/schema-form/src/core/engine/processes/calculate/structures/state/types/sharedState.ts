@@ -68,6 +68,8 @@ export interface SharedState {
   lastNotify: readonly number[];
   /** Conditional fields reached by a liveness flip in the committed operation. Kind: operation scratch. */
   committedFlips?: readonly number[];
+  /** Latest cause of each formula or flag that threw and has not returned since, keyed by occurrence for this operation. Kind: operation scratch. */
+  ruleFailures?: Map<number, unknown>;
   /** Failures reported by attached direct gates, keyed by occurrence for this operation. Kind: operation scratch. */
   gateFailures?: Map<number, unknown>;
   /** Free occurrence ranges by template, reused by later instances. Kind: instance structure. */

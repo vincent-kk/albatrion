@@ -38,7 +38,7 @@ export function compileItemTemplate(
     drafts: [],
     parent: unit,
     array: id,
-    sink: { causes: undefined, sites: new Map() },
+    sites: new Map(),
     holders: [],
     cells: new Map(),
   };

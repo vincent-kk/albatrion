@@ -53,7 +53,7 @@ export function compileRoot(
     drafts: [],
     parent: null,
     array: -1,
-    sink: { causes: undefined, sites: new Map() },
+    sites: new Map(),
     holders: [],
     cells: new Map(),
   };
@@ -121,7 +121,7 @@ export function compileRoot(
     facts,
     arraysBelow,
     contextSlot,
-    failures: root.sink,
+    sites: new Map(units.map(({ graph, sites }) => [graph, sites])),
     compareContributions: (left, right) =>
       input.compareContributions(left, right),
   };

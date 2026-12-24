@@ -99,6 +99,7 @@ export function allocateState(
     readingCandidates: graph.contractGates ? new Set() : undefined,
     selectedFailures: undefined,
     gateFailures: undefined,
+    ruleFailures: undefined,
     freeRanges: new Map<Graph, number[]>(),
     retiredNow: [],
     publishedCopies: new WeakMap(),

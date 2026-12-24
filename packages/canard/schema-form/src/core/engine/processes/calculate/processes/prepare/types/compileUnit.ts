@@ -2,7 +2,7 @@ import type {
   EdgeInput,
   GraphInput,
 } from '../../../structures/contract/types/graphInput';
-import type { FailureSink, FieldDraft } from '../../../structures/graph/types/compiledGraph';
+import type { ExpressionSite, FieldDraft } from '../../../structures/graph/types/compiledGraph';
 import type { Graph } from '../../../structures/graph/types/graph';
 import type { GateCoordinate } from '../../../structures/graph/types/selection';
 
@@ -38,8 +38,8 @@ export interface CompileUnit {
   readonly parent: CompileUnit | null;
   /** The array occurrence in the enclosing graph whose item or prefix template this unit is; -1 for the form. */
   readonly array: number;
-  /** The sink the unit's formulas record into. */
-  readonly sink: FailureSink;
+  /** The rule of each bound formula, flag or gate, by local occurrence. */
+  readonly sites: Map<number, ExpressionSite>;
   /** Read lists holding a placeholder `-(e + 2)` for the unit's own external `e`, rewritten to `count + e` once the unit's occurrences are all added. */
   readonly holders: number[][];
   /** Position cells by address (`I_1` and the steps from the first position), one per address, shared by its readers. */

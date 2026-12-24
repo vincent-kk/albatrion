@@ -8,7 +8,9 @@ export function evaluateDecision(state: State, id: number, consumed: unknown[], 
   const reads = graph.reads[local];
   for (let readIndex = 0; readIndex < reads.length; readIndex++) view[reads[readIndex]] = consumed[readIndex];
   try {
-    return !!graph.formula[local]!(view);
+    const value = graph.formula[local]!(view);
+    state.ruleFailures?.delete(id);
+    return !!value;
   } catch (cause) {
     return recordRuleFailure(state, id, cause, false);
   }
