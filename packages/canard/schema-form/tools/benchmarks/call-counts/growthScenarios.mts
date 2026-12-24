@@ -21,6 +21,8 @@ const branch = (kind: string, key: string) => ({ properties: { kind: { type: 'st
 const taggedRow = { type: 'object', properties: { a: num }, controls: { discriminator: 'kind' }, oneOf: [branch('x', 'p'), branch('y', 'q')] };
 const formulaRow = { type: 'object', properties: { a: num, d: { ...num, controls: { derived: '../a + 1' } } } };
 const inject = { controls: { inject: (value: number) => ({ '../t': value + 1 }) } };
+/** An object whose n fields stay hidden beside one that shows. */
+const hiding = (n: number) => ({ type: 'object', properties: { on: num, p: { type: 'object', properties: { c: num, ...keyed(n, () => ({ ...num, ...active('/on === 1') })) } } } });
 const middle = (n: number) => n >> 1;
 const write = (path: (n: number) => string, value: (i: number) => unknown) => (root: any, n: number) => {
   const node = root.find(path(n));
@@ -34,6 +36,10 @@ export const growthScenarios: Record<string, GrowthScenario> = {
   'injection-beside-fields': { touches: 'constant', schema: (n) => flat(n, { s: { ...num, ...inject }, t: num }), value: (n) => ({ ...keyed(n, (i) => i), s: 1, t: 1 }), input: write(() => '/s', (i) => 1e6 + i) },
   'gate-beside-fields': { touches: 'constant', schema: (n) => flat(n, { on: num, g0: { ...num, ...active('../on === 1') }, g1: { ...num, ...active('../on === 1') } }), value: (n) => ({ ...keyed(n, (i) => i), on: 1, g0: 1, g1: 1 }), input: write(() => '/on', (i) => i % 2) },
   'gated-injection-beside-fields': { touches: 'constant', schema: (n) => flat(n, { on: num, s: { ...num, ...inject }, t: { ...num, ...active('../on === 1') } }), value: (n) => ({ ...keyed(n, (i) => i), on: 1, s: 1, t: 1 }), input: write(() => '/s', (i) => 1e6 + i) },
+  'formula-reads-undeclared-name': { touches: 'constant', schema: (n) => flat(n, { d: { ...num, controls: { derived: '../m + 1' } } }), value: (n) => ({ ...keyed(n, (i) => i), m: 1 }), input: (root, _, merge) => (i) => root.setValue({ m: 1e6 + i }, merge) },
+  'watch-reads-undeclared-name': { touches: 'constant', schema: (n) => flat(n, { d: { ...num, controls: { watch: '../m' } } }), value: (n) => ({ ...keyed(n, (i) => i), m: 1 }), input: (root, _, merge) => (i) => root.setValue({ m: 1e6 + i }, merge) },
+  'overwrite-brings-hidden-fields': { touches: 'n', schema: hiding, value: () => ({}), input: (root, n) => { const p = { c: 1, ...keyed(n, (i) => i) }; return (i) => root.setValue(i % 2 ? {} : { p }); } },
+  'merge-brings-hidden-fields': { touches: 'n', schema: hiding, value: () => ({}), input: (root, n, merge) => { const p = { c: 1, ...keyed(n, (i) => i) }; return (i) => root.setValue({ p: i % 2 ? undefined : p }, merge); } },
   'object-beside-rows': { touches: 'constant', schema: () => list(row, { o: { type: 'object', properties: { a: num, h: { ...num, ...active('/on === 2') } } } }), value: (n) => ({ ...rows(n, (i) => ({ a: i })), o: { a: 1 } }), input: write(() => '/o', (i) => ({ a: 1e6 + i })) },
   'field-in-one-row': { touches: 'constant', schema: () => list(row), value: (n) => rows(n, (i) => ({ a: i, b: i, c: i })), input: write((n) => `/rows/${middle(n)}/a`, (i) => 1e6 + i) },
   'formula-in-one-row': { touches: 'constant', schema: () => list(formulaRow), value: (n) => rows(n, (i) => ({ a: i })), input: write((n) => `/rows/${middle(n)}/a`, (i) => 1e6 + i) },
