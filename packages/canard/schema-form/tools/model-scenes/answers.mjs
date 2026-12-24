@@ -18,6 +18,7 @@ import { NAMED_FORMS } from './named-forms.mjs';
 import { createOutputForm } from './output-forms.mjs';
 import { createRowForm } from './row-forms.mjs';
 import { createTagForm } from './tag-forms.mjs';
+import { createInjectForm } from './inject-forms.mjs';
 import { createListForm } from './list-forms.mjs';
 import { createTypeForm } from './type-forms.mjs';
 
@@ -30,6 +31,7 @@ const FAMILIES = {
   outputs: { create: createOutputForm, recorded: 200 },
   types: { create: createTypeForm, recorded: 200 },
   lists: { create: createListForm, recorded: 200 },
+  injects: { create: createInjectForm, recorded: 200 },
 };
 
 const STRUCTURE_LIMIT = 60;

@@ -23,12 +23,15 @@ export interface ModelAnswer {
   readonly steps: readonly Record<string, unknown>[];
   /** The load, then every step. */
   readonly reads: readonly AnswerReading[];
-  /** Handlers by schema pointer: the first row that has no `when` or whose `when` is the observed value applies. */
+  /**
+   * Handlers by schema pointer: the first row that has no `when` or whose `when` is the observed value applies. An empty
+   * `when` stands for a value that is no number.
+   */
   readonly inject?: Readonly<
     Record<
       string,
       readonly {
-        readonly when?: number;
+        readonly when?: number | '';
         readonly write: Readonly<Record<string, HandlerWrite>>;
       }[]
     >
@@ -60,7 +63,11 @@ export function installAnswerHandlers({
       ...target.controls,
       inject: (value: unknown) => {
         const row = rows.find(
-          ({ when }) => when === undefined || when === value,
+          ({ when }) =>
+            when === undefined ||
+            (typeof when === 'number'
+              ? when === value
+              : typeof value !== 'number'),
         );
         return (
           row &&
