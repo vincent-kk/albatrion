@@ -20,6 +20,8 @@ const keyed = {
   properties: fields('k'),
   allOf: [{ controls: { active: './k === 1' }, properties: fields('v') }],
 };
+/** Row whose `v` is a field while `k` has no value. */
+const unkeyed = { ...keyed, allOf: [{ controls: { active: './k === undefined' }, properties: fields('v') }] };
 /** Object whose branch is chosen by `kind`, which only the branches declare. */
 const tagged = (type, one, other) => ({
   type: 'object',
@@ -339,5 +341,84 @@ export const NAMED_FORMS = [
     },
     initial: { on: 0, l: ['a', ''] },
     steps: [{ set: ['on', 1] }, { set: ['on', 0] }],
+  },
+  // The parent object made to hold the default of a child is not protected, so the list appears without a value.
+  {
+    name: 'late-list-of-default-rows',
+    schema: {
+      type: 'object',
+      properties: {
+        r: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: { k: { ...number, default: 1 } },
+            allOf: [
+              {
+                controls: { active: './k === 1' },
+                properties: { l: { type: 'array', items: { type: 'object', properties: { k: { ...number, default: 1 } } } } },
+              },
+            ],
+          },
+        },
+      },
+    },
+    initial: { r: [{ l: [{}] }] },
+    steps: [{ set: [['r', 0, 'k'], 2] }, { set: [['r', 0, 'k'], 1] }],
+  },
+  // Two fragments declare the list of an inner row; a row put in front must not cost the key `v` of its last row.
+  {
+    name: 'moved-row-with-list-of-two-fragments',
+    schema: {
+      type: 'object',
+      properties: {
+        r: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: { k: number },
+            allOf: [
+              {
+                controls: { active: './k === 1' },
+                properties: {
+                  l: {
+                    type: 'array',
+                    items: {
+                      type: 'object',
+                      properties: { k: number },
+                      allOf: [
+                        { controls: { active: './k === 1' }, properties: { l: { type: 'array', items: keyed } } },
+                        { controls: { active: './k === undefined' }, properties: { l: { type: 'array', items: unkeyed } } },
+                      ],
+                    },
+                  },
+                },
+              },
+            ],
+          },
+        },
+      },
+    },
+    initial: { r: [{ k: 1, l: [{ k: 1, l: [{ k: 2, v: 5 }] }] }] },
+    steps: [{ insert: ['r', 0, { k: 3 }] }],
+  },
+  // The row was null, so its condition reads what the input wrote there.
+  {
+    name: 'object-over-null-row',
+    schema: {
+      type: 'object',
+      properties: {
+        r: {
+          type: 'array',
+          items: {
+            type: ['object', 'null'],
+            properties: { k: number },
+            allOf: [{ controls: { active: './k === 1' }, properties: { v: { ...number, default: 8 } } }],
+          },
+        },
+      },
+    },
+    initial: { r: [{ k: 0 }, null] },
+    steps: [{ set: ['r', [{ k: 1 }, { k: 1, v: 4 }]] }],
   },
 ];

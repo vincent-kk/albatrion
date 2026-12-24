@@ -95,31 +95,22 @@ const REFUSED = {
   array: 1,
   'controls.inject': 461,
   overlay: 10,
-  'position-container': 7,
+  'position-container': 6,
   'position-gated-chain': 14,
   ref: 53,
 };
 
 /**
- * Forms whose answer waits for a question in OPEN-QUESTIONS.md: how loaded data is first read where the types of
- * declarations differ, and whether a default fills below a source that is no object. In form 273 two declarations of a
- * field have no type in common: the model leaves the field without a value, and the engine reports an error as well.
+ * Forms whose answer the engine does not give yet. The formulas read an undeclared name as nothing, and form 273 shows a
+ * value where two declarations of a field have no type in common. The last two are deferred in KNOWN-DEFECTS.md.
  */
-const QUESTIONED = [
-  '246 input 5 /rows/1:',
-  '265 input 2 /rows/1:',
+const DEFERRED = [
+  'formula-reads-undeclared-key input 0 /d:',
+  'formula-reads-hidden-place input 1 /d:',
+  'formula-declares-its-source input 0 /d:',
+  'moved-row-with-list-of-two-fragments input 1 output:',
+  'object-over-null-row input 1 /r/1/v:',
   '273 input 3: Active',
-  '969 input 3 /rows/1:',
-  'kinds 47 input 0',
-  'kinds 81 input 2',
-  'kinds 85 input 3',
-  'kinds 152 input 0',
-  'kinds 163 input 1',
-  'kinds 206 input 0',
-  'types 115 input 1',
-  // The model gives a list that opens late an empty value here; the engine is right (the next model agrees).
-  'nests 67 input 4',
-  'nests 140 input 0',
 ];
 
 it('settles every served form as the model answers', () => {
@@ -136,7 +127,7 @@ it('settles every served form as the model answers', () => {
     different: different.map((verdict) => verdict.split(' ', 4).join(' ')),
     refused,
   }).toEqual({
-    different: QUESTIONED,
+    different: DEFERRED,
     refused: REFUSED,
   });
 });
