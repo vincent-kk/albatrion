@@ -60,6 +60,21 @@ const tagged = (type, one, other) => ({
 });
 /** Object whose `f` hides on its own condition. */
 const gatedRecord = { type: 'object', properties: { c: number, f: { ...number, controls: { active: '/g === 1' } } } };
+/** Object whose `v` only a fragment declares, until `g` is 1. */
+const closingRecord = {
+  type: 'object',
+  properties: fields('c'),
+  allOf: [{ controls: { active: '/g !== 1' }, properties: fields('v') }],
+};
+/** Form whose `p` is a number while `h` is 1 and an object otherwise. */
+const numberThenObject = {
+  type: 'object',
+  properties: fields('g', 'h'),
+  allOf: [
+    { controls: { active: '/h !== 1' }, properties: { p: gatedRecord } },
+    { controls: { active: '/h === 1' }, properties: fields('p') },
+  ],
+};
 /** Form whose `p` is a terminal while `m` is 1. */
 const closing = {
   type: 'object',
@@ -711,6 +726,53 @@ export const NAMED_FORMS = [
     schema: { type: 'object', properties: { g: number, p: { ...gatedRecord, type: ['object', 'null'] } } },
     initial: { p: null },
     steps: [{ merge: { p: { c: 1, f: 5 } } }, { set: ['g', 1] }],
+  },
+  // The input that brings the object selects the declarations that divide it, as a load of the same value does.
+  {
+    name: 'object-arrives-as-its-place-accepts-one',
+    schema: numberThenObject,
+    initial: { h: 1 },
+    steps: [{ merge: { h: 0, p: { c: 1, f: 5 } } }, { set: ['g', 1] }],
+  },
+  {
+    name: 'object-arrives-with-the-branch-it-selects',
+    schema: {
+      type: 'object',
+      properties: {
+        m: number,
+        c: {
+          type: 'object',
+          properties: { kind: { type: 'string' } },
+          controls: { discriminator: 'kind' },
+          oneOf: [
+            { properties: { kind: { type: 'string', const: 'a' }, b: { ...number, controls: { active: '/m === 1' } } } },
+            { properties: { kind: { type: 'string', const: 'b' } } },
+          ],
+        },
+      },
+    },
+    initial: {},
+    steps: [{ merge: { c: { kind: 'a', b: 7 } } }, { set: ['m', 1] }],
+  },
+  // While the place declares a number there are no fields below it, so every name is a key.
+  {
+    name: 'object-written-to-a-place-of-a-number',
+    schema: numberThenObject,
+    initial: { h: 1 },
+    steps: [{ merge: { p: { c: 1, f: 5 } } }, { set: ['h', 0] }, { set: ['g', 1] }],
+  },
+  // `v` was live before the input, so it takes its last value as it hides. Below `null` it was not, so the value is a key.
+  {
+    name: 'object-arrives-as-a-live-child-hides',
+    schema: { type: 'object', properties: { g: number, p: closingRecord } },
+    initial: {},
+    steps: [{ merge: { g: 1, p: { c: 1, v: 4 } } }, { set: ['g', 0] }],
+  },
+  {
+    name: 'object-over-null-as-its-fragment-ends',
+    schema: { type: 'object', properties: { g: number, p: { ...closingRecord, type: ['object', 'null'] } } },
+    initial: { p: null },
+    steps: [{ merge: { g: 1, p: { c: 1, v: 4 } } }, { set: ['g', 0] }],
   },
   // The object was there, so a value written for a field that stays hidden is a key of the object.
   {
