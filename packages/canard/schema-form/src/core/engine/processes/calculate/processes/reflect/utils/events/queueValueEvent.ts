@@ -10,7 +10,7 @@ import { readPendingPrevious } from './readPendingPrevious';
 
 /**
  * Decide the value event of one record: its value or output differs between the edge's endpoints,
- * or the record received its first value at this edge.
+ * or the record received its first value at this edge. A record that enters without a value has none.
  * @param node - Live record compared at the outer edge
  * @param context - Edge facts: changed records, write provenance and the caller transport
  * @param mark - Records the event; a silent record counts the bit without a payload
@@ -30,7 +30,11 @@ export function queueValueEvent<Self extends FieldNodeRecord<Self>>(
   const isBranch = node.behavior.strategy === NODE_STRATEGY_BRANCH;
   const source = context.sourceKinds.get(node.path);
   if (!node.__isDeliveryInitialized__) {
-    if (!context.changedNodes.has(node)) return;
+    if (
+      !context.changedNodes.has(node) ||
+      (node.__value__ === undefined && node.__outputValue__ === undefined)
+    )
+      return;
   } else {
     if (
       !(node.__deliveryChanges__ & FieldNodeEventType.UpdateValue) ||
