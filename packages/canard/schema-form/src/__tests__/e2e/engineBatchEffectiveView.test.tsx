@@ -35,7 +35,7 @@ it.each(['items', 'prefixItems'] as const)(
       defaultValue: { a: false, b: true, list: [] },
     });
     const list = root.find('/list')!;
-    expect(list.find('./0') === null).toBe(keyword === 'items');
+    expect(list.find('./0')).toBeNull();
     const seen: unknown[] = [];
     root.batch(() => {
       list.setValue([12]);

@@ -89,7 +89,7 @@ import { SetValueOption } from '../type';
     expect(group.inactiveValues[0]).toBe(entry);
   });
 
-  it(`preserves caller Source B after an automatic wildcard fill is withdrawn`, () => {
+  it(`fills a wildcard object again when it hides without a value and returns`, () => {
     const { root } = makeFieldNodeTree({
       type: 'object',
       properties: {
@@ -108,18 +108,8 @@ import { SetValueOption } from '../type';
             '*': { type: 'object', properties: { leaf: { type: 'string' } } },
           },
         },
-        x: { type: ['string', 'boolean'] },
+        x: { type: 'string' },
       },
-      allOf: [
-        {
-          controls: { active: './x === "0"' },
-          properties: { x: { type: 'boolean' } },
-        },
-        {
-          controls: { active: './x !== "0"' },
-          properties: { x: { type: 'string' } },
-        },
-      ],
     });
     root.setValue({ x: 'steady' });
     expect(() => root.setValue({ t: true, x: 0 })).not.toThrow();
@@ -127,6 +117,8 @@ import { SetValueOption } from '../type';
     expect(root.inactiveValues.some((item) => item.value === 'automatic')).toBe(
       false,
     );
-    expect(root.find('/group')!.value).toEqual({});
+    expect(root.find('/group')!.value).toEqual({
+      '*': { leaf: 'automatic' },
+    });
   });
 }

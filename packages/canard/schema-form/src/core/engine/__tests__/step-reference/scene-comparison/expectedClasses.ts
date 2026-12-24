@@ -1,4 +1,7 @@
-/** Expected comparison classes in authored catalogue order. */
+/**
+ * Expected comparison classes in authored catalogue order. `differs` marks a scene whose expectation follows a decision
+ * that the step reference, which keeps the former rules, does not implement.
+ */
 export const expectedClasses = `
 requirements/budgetErrors.ts | support-limits/field-flips-its-own-presence | sequential | error as expected
 requirements/budgetErrors.ts | support-limits/error-names-the-loop-participants | sequential | error as expected
@@ -45,7 +48,7 @@ requirements/intermediateEffects.ts | derived-order/chain-reads-round-start-valu
 requirements/intermediateEffects.ts | event-rules/inject-from-a-middle-pass-node | sequential | same
 requirements/intermediateEffects.ts | event-rules/inject-from-a-middle-pass-node | fresh | same
 requirements/intermediateEffects.ts | event-rules/same-value-reset-fires-once | sequential | same
-requirements/intermediateEffects.ts | settlement/value-rule-write-to-middle-pass-node | sequential | same
+requirements/intermediateEffects.ts | settlement/value-rule-write-to-middle-pass-node | sequential | differs
 requirements/intermediateEffects.ts | derived-order/restored-dependency-recalculates-edited-field | sequential | same
 requirements/intermediateEffects.ts | event-rules/fill-triggers-clear-before-injection-replacement | sequential | same
 requirements/intermediateEffects.ts | departure/injection-exit-keeps-source-until-return | sequential | same
@@ -109,10 +112,10 @@ scenes/batchedWrites.ts | batched-writes/untouched-omit-empty-item | sequential 
 scenes/batchedWrites.ts | batched-writes/untouched-omit-empty-item | batch | same
 scenes/batchedWrites.ts | batched-writes/untouched-nullable-item-without-value | sequential | same
 scenes/batchedWrites.ts | batched-writes/untouched-nullable-item-without-value | batch | same
-scenes/batchedWrites.ts | batched-writes/untouched-trailing-empty-items | sequential | same
-scenes/batchedWrites.ts | batched-writes/untouched-trailing-empty-items | batch | same
-scenes/batchedWrites.ts | batched-writes/write-into-a-position-the-output-omits | sequential | same
-scenes/batchedWrites.ts | batched-writes/write-into-a-position-the-output-omits | batch | same
+scenes/batchedWrites.ts | batched-writes/untouched-trailing-empty-items | sequential | differs
+scenes/batchedWrites.ts | batched-writes/untouched-trailing-empty-items | batch | differs
+scenes/batchedWrites.ts | batched-writes/write-into-a-position-the-output-omits | sequential | differs
+scenes/batchedWrites.ts | batched-writes/write-into-a-position-the-output-omits | batch | differs
 scenes/batchedWrites.ts | batched-writes/reference-to-a-shrunk-position | sequential | same
 scenes/batchedWrites.ts | batched-writes/reference-to-a-shrunk-position | batch | same
 scenes/batchedWrites.ts | batched-writes/reset-barrier-revives-a-removed-reference | sequential | same
@@ -137,8 +140,8 @@ scenes/batchedWrites.ts | batched-writes/out-of-range-remove-in-a-batch | fresh 
 scenes/batchedWrites.ts | batched-writes/find-sees-the-last-commit | batch | same
 scenes/childConsistency.ts | child-consistency/if-turned-off-two-levels-up | sequential | outside
 scenes/childConsistency.ts | child-consistency/if-turned-off-two-levels-up | fresh | outside
-scenes/childConsistency.ts | child-consistency/omit-empty-two-levels-below-gate | sequential | same
-scenes/childConsistency.ts | child-consistency/omit-empty-two-levels-below-gate | fresh | same
+scenes/childConsistency.ts | child-consistency/omit-empty-two-levels-below-gate | sequential | differs
+scenes/childConsistency.ts | child-consistency/omit-empty-two-levels-loaded-empty | sequential | same
 scenes/derivedOrder.ts | derived-order/chain-reads-round-start-value | sequential | same
 scenes/derivedOrder.ts | derived-order/chain-reads-round-start-value | fresh | same
 scenes/derivedOrder.ts | derived-order/shape-decided-by-stale-derived | sequential | same
@@ -181,7 +184,7 @@ scenes/settlement.ts | settlement/stale-derived-switches-on-a-loop | sequential 
 scenes/settlement.ts | settlement/stale-derived-switches-on-a-loop | fresh | same
 scenes/settlement.ts | settlement/root-gate-reads-value-derived-in-same-pass | sequential | same
 scenes/settlement.ts | settlement/root-gate-reads-value-derived-in-same-pass | fresh | same
-scenes/settlement.ts | settlement/value-rule-write-to-middle-pass-node | sequential | same
+scenes/settlement.ts | settlement/value-rule-write-to-middle-pass-node | sequential | differs
 scenes/settlement.ts | settlement/derived-write-to-middle-pass-node | sequential | same
 scenes/settlement.ts | settlement/item-gate-reads-later-gated-sibling-as-absent | sequential | same
 scenes/settlement.ts | settlement/item-gate-reads-later-gated-sibling-as-absent | fresh | same

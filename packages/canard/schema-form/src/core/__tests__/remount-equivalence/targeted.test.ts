@@ -76,6 +76,12 @@ it('projection overlays reach readers outside the overlay host: omitEmpty', asyn
           updated: {},
           fresh: undefined,
         },
+        // An object without a value reads undefined; the live gate keeps the {} it was written with.
+        {
+          path: '/nodes/~1observer~1gate/value',
+          updated: {},
+          fresh: undefined,
+        },
       ],
     },
   ]);

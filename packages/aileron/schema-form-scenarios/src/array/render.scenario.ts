@@ -11,18 +11,18 @@ export const arrayRenderScenarios: readonly FormScenario[] = [
     schema: { ...rows, type: ['array', 'null'] }, initialValue: null,
     steps: [
       { action: 'batch', steps: [], expect: { outputValue: null, shape: { '/0': 'absent' } } },
-      { action: 'setValue', path: '', value: [undefined, 'value', undefined], expect: { outputValue: [null, 'value'], shape: { '/0': 'present', '/2': 'present' } } },
+      { action: 'setValue', path: '', value: [undefined, 'value', undefined], expect: { outputValue: [undefined, 'value'], shape: { '/0': 'present', '/2': 'present' } } },
       { action: 'reset', expect: { outputValue: null, shape: { '/0': 'absent' } } },
     ],
   },
   {
     name: 'array.omit-trailing-empty-leading-holes',
-    description: 'array.omit-trailing-empty.injection: VALUE-034 leading and interior holes emit null; TEST-020 mount is silent.',
+    description: 'array.omit-trailing-empty.injection: VALUE-034 leading and interior holes stay undefined; TEST-020 mount is silent.',
     schema: rows, initialValue: [undefined, 'middle', undefined],
     steps: [
-      { action: 'batch', steps: [], expect: { outputValue: [null, 'middle'], shape: { '/0': 'present', '/2': 'present' } } },
-      { action: 'setValue', path: '', value: ['first', undefined, 'last', undefined], expect: { outputValue: ['first', null, 'last'], shape: { '/3': 'present' } } },
-      { action: 'reset', expect: { outputValue: [null, 'middle'], shape: { '/2': 'present' } } },
+      { action: 'batch', steps: [], expect: { outputValue: [undefined, 'middle'], shape: { '/0': 'present', '/2': 'present' } } },
+      { action: 'setValue', path: '', value: ['first', undefined, 'last', undefined], expect: { outputValue: ['first', undefined, 'last'], shape: { '/3': 'present' } } },
+      { action: 'reset', expect: { outputValue: [undefined, 'middle'], shape: { '/2': 'present' } } },
     ],
   },
   {
@@ -46,8 +46,8 @@ export const arrayRenderScenarios: readonly FormScenario[] = [
     schema: { ...rows, minItems: 3 }, initialValue: [],
     steps: [
       { action: 'batch', steps: [], expect: { shape: { '/0': 'absent' }, outputValue: [] } },
-      { action: 'setValue', path: '', value: [undefined, 'x', undefined], expect: { shape: { '/0': 'present', '/2': 'present' }, outputValue: [null, 'x'] } },
-      { action: 'setValue', path: '/2', value: 'tail', expect: { outputValue: [null, 'x', 'tail'] } },
+      { action: 'setValue', path: '', value: [undefined, 'x', undefined], expect: { shape: { '/0': 'present', '/2': 'present' }, outputValue: [undefined, 'x'] } },
+      { action: 'setValue', path: '/2', value: 'tail', expect: { outputValue: [undefined, 'x', 'tail'] } },
     ],
   },
   {

@@ -1,17 +1,16 @@
 import type { FormScenario } from '../types';
 
-/** A direct selector settles and admits the array default. */
+/** One input selects the type of a field and shows an array, which takes its default. */
 export const sourceBStructureScenario = {
   name: 'array.source-b-structure',
-  description: 'TEST-018 NODE-051 WRITE-099: Direct type selection settles before the array is defaulted.',
+  description: 'TEST-018 NODE-051 WRITE-099: A type selection and an array that appears with its default settle in one input.',
   schema: { type: 'object', properties: {
     flag: { type: 'boolean' },
     a: { type: ['string', 'boolean'] },
     items: { type: 'array', default: ['filled'], controls: { active: '../flag' },
       items: { type: 'string' } },
   }, allOf: [
-    { controls: { active: './a === "0"' }, properties: { a: { type: 'boolean' } } },
-    { controls: { active: './a !== "0"' }, properties: { a: { type: 'string' } } },
+    { controls: { active: './flag === true' }, properties: { a: { type: 'string' } } },
   ] },
   initialValue: { flag: false, a: 'ready' },
   steps: [
@@ -24,7 +23,7 @@ export const sourceBStructureScenario = {
   ],
 } satisfies FormScenario;
 
-/** Budget exhaustion during the first Solve leaves the array default unapplied. */
+/** An input that does not settle is discarded, so the array stays hidden. */
 export const indirectSourceBStructureScenario = {
   name: 'array.source-b-indirect-feedback',
   schema: {
@@ -41,8 +40,8 @@ export const indirectSourceBStructureScenario = {
   initialValue: sourceBStructureScenario.initialValue,
   steps: [{ action: 'setValue', path: '', value: { flag: true, a: 0 }, expect: {
     shape: { '/items/0': 'absent' },
-    values: { '/items': [], '/a': '0', '/copy': false },
-    outputValue: { flag: true, a: '0', copy: false },
+    values: { '/a': 'ready', '/copy': 'ready' },
+    outputValue: { flag: false, a: 'ready', copy: 'ready' },
     diagnostics: { status: 'degraded', cause: 'budget' },
   } }],
 } satisfies FormScenario;

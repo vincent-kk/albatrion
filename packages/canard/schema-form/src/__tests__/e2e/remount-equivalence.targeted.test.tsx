@@ -133,6 +133,12 @@ it('replays the omitEmpty overlay scene through DOM and FormHandle', async ({
           updated: {},
           fresh: undefined,
         },
+        // An object without a value reads undefined; the live gate keeps the {} it was written with.
+        {
+          path: '/nodes/~1observer~1gate/value',
+          updated: {},
+          fresh: undefined,
+        },
       ],
     },
   ]);

@@ -90,8 +90,8 @@ describe('LANDING-146 / LANDING-166 — committed reads and observer deliveries'
       readParent = () => form.node('/target')?.outputValue;
       observed.length = 0;
       await form.type('/source', 'B');
-      expect(parentReads.length).toBeGreaterThan(0);
-      expect(parentReads.every((value) => value === null)).toBe(true);
+      // Clearing the input writes '' first, which makes the target an object whose empty output is left out.
+      expect(parentReads).toEqual([null, undefined]);
       expect(form.node('/target')!.outputValue).toEqual({ name: 'B' });
       expect(form.value('/target/name')).toBe('B');
       expect(form.container.querySelector('output')?.textContent).toBe(

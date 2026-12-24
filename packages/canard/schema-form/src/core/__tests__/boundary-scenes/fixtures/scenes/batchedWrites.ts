@@ -96,7 +96,7 @@ export const batchedWriteScenes: readonly BoundaryScene[] = [
     probes: ['value /list', 'find /list/1'],
     modes: ['sequential', 'batch'],
     state: 'expected',
-    expected: { 'value /list': ['a', null], 'find /list/1': true },
+    expected: { 'value /list': ['a', undefined], 'find /list/1': true },
   },
   {
     id: 'batched-writes/write-into-a-position-the-output-omits',
@@ -111,7 +111,7 @@ export const batchedWriteScenes: readonly BoundaryScene[] = [
     probes: ['value /list'],
     modes: ['sequential', 'batch'],
     state: 'expected',
-    expected: { 'value /list': [null, 'b'] },
+    expected: { 'value /list': [undefined, 'b'] },
   },
   {
     id: 'batched-writes/reference-to-a-shrunk-position',

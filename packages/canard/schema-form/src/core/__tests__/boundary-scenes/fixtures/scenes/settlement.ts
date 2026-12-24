@@ -245,8 +245,8 @@ export const settlementScenes: readonly BoundaryScene[] = [
     state: 'expected',
     expected: {
       'written: value /t': ABSENT,
-      'written: inactive /t': ['7'],
-      'value /t': '7',
+      'written: inactive /t': [null],
+      'value /t': null,
       'inactive /t': [],
     },
   },

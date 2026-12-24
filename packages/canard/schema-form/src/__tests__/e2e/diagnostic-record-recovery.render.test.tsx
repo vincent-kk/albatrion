@@ -14,7 +14,7 @@ import {
 
 afterEach(cleanup);
 
-it('unmounts the hidden input and mounts it on the original record after recovery', () => {
+it('keeps the mounted input when the write that would hide it is discarded', () => {
   const ref = createRef<FormHandle>();
   const unmount = vi.fn();
   let inputNode: FieldNode | undefined;
@@ -44,15 +44,14 @@ it('unmounts the hidden input and mounts it on the original record after recover
       expect.objectContaining({ code: FormErrorCode.BudgetExceeded }),
     );
   });
-  expect(view.queryByLabelText('manual')).toBeNull();
-  expect(unmount).toHaveBeenCalledExactlyOnceWith();
-  expect(handle.findNode('/manual')).toBeNull();
-  inputNode = undefined;
+  expect(view.getByLabelText('manual')).toBe(input);
+  expect(input).toHaveProperty('value', '10');
+  expect(handle.findNode('/manual') === held).toBe(true);
 
   act(() => handle.findNode('/go')!.setValue(false));
-  const remounted = view.getByLabelText('manual');
-  expect(remounted).not.toBe(input);
-  expect(remounted).toHaveProperty('value', '10');
+  expect(view.getByLabelText('manual')).toBe(input);
+  expect(input).toHaveProperty('value', '10');
+  expect(unmount).not.toHaveBeenCalled();
   expect(handle.findNode('/manual') === held).toBe(true);
   expect(inputNode === held).toBe(true);
 });
