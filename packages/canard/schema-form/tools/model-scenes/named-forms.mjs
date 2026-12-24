@@ -67,6 +67,65 @@ export const NAMED_FORMS = [
     initial: { o: { a: 1, extra: 2 } },
     steps: [{ merge: { o: [1] } }, { merge: { o: { a: 3 } } }],
   },
+  // A formula reads what a condition reads at a name without a field, and runs again when that value changes.
+  {
+    name: 'formula-reads-undeclared-key',
+    schema: {
+      type: 'object',
+      properties: { q: { ...number, controls: { active: '../m === 1' } }, d: { ...number, controls: { derived: '../m + 1' } } },
+    },
+    initial: { m: 1, q: 5 },
+    steps: [{ merge: { m: 4 } }, { merge: { m: 1 } }],
+  },
+  {
+    name: 'formula-reads-hidden-place',
+    schema: {
+      type: 'object',
+      properties: {
+        on: number,
+        p: { ...number, controls: { active: '../on === 1' } },
+        q: { ...number, controls: { active: '../p === 3' } },
+        d: { ...number, controls: { derived: '../p + 1' } },
+      },
+    },
+    initial: { on: 0, q: 5 },
+    steps: [{ merge: { p: 3 } }, { set: ['on', 1] }, { set: ['p', 6] }],
+  },
+  {
+    name: 'formula-declares-its-source',
+    schema: {
+      type: 'object',
+      properties: { d: { ...number, controls: { derived: '../m + 1' } } },
+      allOf: [{ controls: { active: '/d === 2' }, properties: { m: number } }],
+    },
+    initial: { m: 1 },
+    steps: [{ set: ['m', 1] }, { set: ['m', 4] }],
+  },
+  // A field with its own condition keeps a value it got while hidden; a field only a fragment declares does not.
+  {
+    name: 'own-condition-keeps-supplied-value',
+    schema: {
+      type: 'object',
+      properties: {
+        on: number,
+        rows: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              sub: {
+                type: 'array',
+                items: { type: 'object', properties: { k: number, v: { ...number, controls: { active: '../k === 1' } } } },
+                controls: { active: '/on === 1' },
+              },
+            },
+          },
+        },
+      },
+    },
+    initial: { on: 0, rows: [{ sub: [{ k: 1, v: 4 }] }] },
+    steps: [{ set: ['on', 1] }, { push: ['rows', { sub: [{ k: 1, v: 6 }] }] }, { push: ['rows', { sub: [{ k: 2, v: 7 }] }] }],
+  },
   // A child edit leaves them alone.
   {
     name: 'edited-row-extras',
