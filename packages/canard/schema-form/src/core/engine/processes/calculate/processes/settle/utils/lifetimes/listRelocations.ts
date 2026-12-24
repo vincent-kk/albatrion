@@ -8,7 +8,7 @@ import { listPreviousSubtree } from './listPreviousSubtree';
  * refs never do): every given item and every lifetime below it, with the address its last reading shows. Read before
  * the operation; each moved occurrence also becomes a candidate, so its reading takes the new address.
  * @param engineState - The engine state; reads the readings of the last boundary.
- * @param refs - The preceding refs of the moved item roots in position order, with -1 for absent items.
+ * @param refs - The preceding refs of the moved item roots in position order, with -1 for a row that showed nothing (`listShownRefs`).
  * @param candidates - Gains the moved occurrences.
  * @returns The relocations.
  */

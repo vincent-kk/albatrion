@@ -12,9 +12,8 @@ import type { EngineState } from '../../../../../structures/state/types/engineSt
 import type { State } from '../../../../../structures/state/types/state';
 import { formatPath } from '../../../../../structures/state/utils/address/formatPath';
 import { readExtent } from '../../../../../structures/state/utils/readings/readExtent';
-import { resolveLiveItem } from '../../../../../structures/state/utils/selections/resolveLiveItem';
 import { listRelocations } from '../../../utils/lifetimes/listRelocations';
-import { readRef } from '../../../utils/lifetimes/readRef';
+import { listShownRefs } from '../../../utils/lifetimes/listShownRefs';
 import type { VerbEffect } from '../../types/verbEffect';
 import { insertItem } from '../inputs/insertItem';
 import { settleShiftedItems } from './settleShiftedItems';
@@ -57,9 +56,7 @@ export function insertVerbItem(
       verbResult: { value: count },
     };
   const moved: number[] = [];
-  const refs = items
-    .slice(index)
-    .map((item) => readRef(engineState, state, resolveLiveItem(state, item)));
+  const refs = listShownRefs(engineState, state, items.slice(index));
   const relocations = listRelocations(engineState, refs, moved);
   const id = insertItem(state, array, index, value);
   if (id === null) {

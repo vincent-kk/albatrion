@@ -41,6 +41,22 @@ describe('an array position no applied declaration offers', () => {
       ],
     ],
     [
+      'moves rows that lost their fields to an input which also wrote them',
+      form(list(), [itemsWhenOn]),
+      { on: 1, l: [2, 3, 4, 5] },
+      [
+        { set: ['', { on: 0, l: [1, 2] }] },
+        { insert: ['/l', 1, 5] },
+        { remove: ['/l', 0] },
+      ],
+      [
+        { on: 1, l: [2, 3, 4, 5] },
+        { on: 0, l: [1, 2] },
+        { on: 0, l: [1, 5, 2] },
+        { on: 0, l: [5, 2] },
+      ],
+    ],
+    [
       'keeps the originals of the fields apart from the values it holds',
       form(list(), [itemsWhenOn]),
       { on: 1, l: [1] },

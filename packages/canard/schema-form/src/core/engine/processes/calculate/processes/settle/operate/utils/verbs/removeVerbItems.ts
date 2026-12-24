@@ -16,8 +16,7 @@ import type { VerbEffect } from '../../types/verbEffect';
 import { readExtent } from '../../../../../structures/state/utils/readings/readExtent';
 import { listDepartures } from '../../../utils/lifetimes/listDepartures';
 import { listRelocations } from '../../../utils/lifetimes/listRelocations';
-import { resolveLiveItem } from '../../../../../structures/state/utils/selections/resolveLiveItem';
-import { readRef } from '../../../utils/lifetimes/readRef';
+import { listShownRefs } from '../../../utils/lifetimes/listShownRefs';
 import { readVerbItem } from './readVerbItem';
 import { settleShiftedItems } from './settleShiftedItems';
 
@@ -46,7 +45,7 @@ export function removeVerbItems(engineState: EngineState, state: State, array: n
   if (!count || !Number.isInteger(from) || from < 0 || from >= count) return { departures: EMPTY_LIST, relocations: EMPTY_LIST, addressed: EMPTY_LIST, verbResult: undefined };
   const verbResult = kind === ARRAY_VERB_CLEAR ? undefined : { value: readVerbItem(state, items[from]) };
   const departures: SettledOutcome['departures'][number][] = [];
-  const refs = items.slice(from, count).map((item) => readRef(engineState, state, resolveLiveItem(state, item)));
+  const refs = listShownRefs(engineState, state, items.slice(from, count));
   const removed = to - from;
   for (let innerIndex = 0; innerIndex < removed; innerIndex++) listDepartures(engineState, state, refs[innerIndex], departures);
   const surviving = refs.slice(removed);
