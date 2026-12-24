@@ -153,7 +153,7 @@ const keepingSchema = {
 // defaultValue { type: 'A', fieldB: 5 } → { type: 'A' }, and { type: 'B', fieldB: 5 } after a switch to B
 ```
 
-This holds for loaded data only. A value written under the name while the field is off is an undeclared key here too.
+A write that brings an object where the form had none works like loaded data: writing `{ address: { country: 'KR', state: 'CA' } }` to a form without an `address` keeps `state` for a field that is off, and shows it when the field turns on. In an object the form already has, a value written under the name while the field is off is an undeclared key.
 
 - Branches nest: a `oneOf` branch may contain its own `oneOf`.
 - `allOf` + `anyOf`/`oneOf` compose on the same object (common shape: `allOf` for always-on fields, branches for conditional ones).
