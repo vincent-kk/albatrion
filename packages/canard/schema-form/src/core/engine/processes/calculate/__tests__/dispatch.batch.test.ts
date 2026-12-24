@@ -455,7 +455,7 @@ describe('dispatcher batch', () => {
 });
 
 describe('other-kind re-entry inside a batch (R1, 195C-01 F2)', () => {
-  it('re-enters a string declaration with an empty field after the number', () => {
+  it('re-enters a string declaration with the kept source after the number', () => {
     const { root } = createDispatchTree(
       kindSchema(true),
       undefined,
@@ -466,11 +466,11 @@ describe('other-kind re-entry inside a batch (R1, 195C-01 F2)', () => {
     dispatchSetValue(root, { value: 5 }, WriteOption.Merge);
     expect(root.__outputValue__).toEqual({ k: 'b', value: 5 });
     dispatchSetValue(getDispatchChild(root, 'k'), 'a');
-    expect(root.__outputValue__).toEqual({ k: 'a' });
+    expect(root.__outputValue__).toEqual({ k: 'a', value: '5' });
     expect(hasRetainedSlotOwnSource(root, '/value', 'number')).toBe(false);
   });
 
-  it('re-enters a string declaration empty while a sibling writes in its batch', () => {
+  it('re-enters a string declaration with the kept source while a sibling writes in its batch', () => {
     const { root } = createDispatchTree(
       kindSchema(true),
       undefined,
@@ -483,7 +483,11 @@ describe('other-kind re-entry inside a batch (R1, 195C-01 F2)', () => {
       dispatchSetValue(getDispatchChild(root, 'k'), 'a');
       dispatchSetValue(getDispatchChild(root, 'other'), 'x');
     });
-    expect(root.__outputValue__).toEqual({ k: 'a', other: 'x' });
+    expect(root.__outputValue__).toEqual({
+      k: 'a',
+      other: 'x',
+      value: '5',
+    });
     expect(hasRetainedSlotOwnSource(root, '/value', 'number')).toBe(false);
   });
 
@@ -552,7 +556,9 @@ describe('other-kind re-entry inside a batch (R1, 195C-01 F2)', () => {
       });
       dispatchSetValue(getDispatchChild(root, 'k'), 'b');
       dispatchSetValue(getDispatchChild(root, 'm'), 'y');
-      expect(hasRetainedSlotOwnSource(root, '/startDate', 'string')).toBe(false);
+      expect(hasRetainedSlotOwnSource(root, '/startDate', 'string')).toBe(
+        false,
+      );
       expect(hasRetainedSlotOwnSource(root, '/value', 'string')).toBe(false);
       expect(hasRetainedSlotOwnSource(root, '/tag', 'string')).toBe(false);
       write(root);

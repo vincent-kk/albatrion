@@ -243,11 +243,8 @@ it.each([
     root.find('/on')!.setValue(false);
     reference = step(schema, reference.state, { path: '/on', value: false });
     const current = root.find('/list/0');
-    // A leaf reads the source the other type left; the step reference starts the item with its default instead.
-    const switched =
-      from === 'number'
-        ? { on: false, list: ['2'] }
-        : reference.readings.get('')?.output;
+    // The item keeps its source under the new type and takes no default; a string cannot read it.
+    const switched = { on: false, list: [from === 'number' ? '2' : undefined] };
     expect(root.outputValue).toEqual(switched);
     expect(root.find('/list')?.value).toEqual([current?.value]);
     expect(current).not.toBe(held);

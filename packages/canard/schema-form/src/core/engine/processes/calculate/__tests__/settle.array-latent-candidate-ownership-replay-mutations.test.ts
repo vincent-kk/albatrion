@@ -5,7 +5,6 @@ import { createDispatchTree } from '../../../__tests__/fixtures/createDispatchTr
 import type { BlueprintSchema } from '../../../structures/blueprint';
 import { FieldNodeEventType } from '../../../structures/record';
 import type { FieldNodeDelivery } from '../../../structures/record';
-import type { Validator } from '../../validate';
 import {
   dispatchInsert,
   dispatchMount,
@@ -14,6 +13,7 @@ import {
   dispatchValidate,
   subscribeFieldNode,
 } from '../../dispatch';
+import type { Validator } from '../../validate';
 import { getDispatchNode } from './fixtures/getDispatchNode';
 import { hasRetainedSlotOwnSource } from './fixtures/readRetainedSlotSource';
 import { readRetainedSlotSource } from './fixtures/readRetainedSlotSource';
@@ -202,7 +202,7 @@ it.each([
     const expected = {
       sourceOn: false,
       destinationOn: true,
-      list: operation === 'insert' ? [{}, { extra: 9 }] : [{ extra: 9 }],
+      list: operation === 'insert' ? [undefined, { extra: 9 }] : [{ extra: 9 }],
     };
     expect(root.__value__).toEqual(expected);
     expect(root.__outputValue__).toEqual(expected);

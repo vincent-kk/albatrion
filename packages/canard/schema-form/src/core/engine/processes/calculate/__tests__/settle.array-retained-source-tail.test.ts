@@ -11,7 +11,7 @@ import {
 import { readFieldNodeInactiveValues } from '../processes/reflect';
 import { getDispatchNode } from './fixtures/getDispatchNode';
 
-it('discards replaced field sources across an undeclared tail and ignores detached writes', () => {
+it('keeps field values across an undeclared tail and ignores detached writes', () => {
   const item: BlueprintSchema = {
     type: 'object',
     allOf: [
@@ -39,12 +39,12 @@ it('discards replaced field sources across an undeclared tail and ignores detach
   const oldNumber = getDispatchNode(list, '1', 'v');
   dispatchSetValue(getDispatchNode(root, 'number'), false);
   dispatchInsert(list, 0, {});
-  expect(list.__value__).toEqual([{}, {}, {}]);
+  expect(list.__value__).toEqual([{}, {}, { v: 'kept' }]);
   expect(readFieldNodeInactiveValues(root)).toEqual([]);
   dispatchSetValue(oldNumber, 81);
   dispatchRemove(list, 0);
-  expect(getDispatchNode(list, '1', 'v').__value__).toBeUndefined();
+  expect(getDispatchNode(list, '1', 'v').__value__).toBe('kept');
   dispatchSetValue(getDispatchNode(root, 'number'), true);
-  expect(getDispatchNode(list, '1', 'v').__value__).toBe(37);
-  expect(oldNumber.__value__).toBe(37);
+  expect(getDispatchNode(list, '1', 'v').__value__).toBeUndefined();
+  expect(oldNumber.__value__).toBeUndefined();
 });

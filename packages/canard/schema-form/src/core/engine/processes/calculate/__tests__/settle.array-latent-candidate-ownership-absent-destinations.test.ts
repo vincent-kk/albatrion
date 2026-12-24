@@ -124,10 +124,11 @@ it.each<MoveCase>([
     dispatchSetValue(getDispatchNode(root, 'show'), false);
     expect(list.children).toEqual([]);
     const frozen = readFieldNodeInactiveValues(root);
+    // The list holds one entry per outermost inactive address with all it keeps.
     expect(frozen).toEqual(
-      ['first', 'second', 'third'].map((value, index) => ({
-        path: `/list/${index}/v`,
-        value,
+      ['first', 'second', 'third'].map((v, index) => ({
+        path: `/list/${index}`,
+        value: { v },
       })),
     );
     if (operation === 'insert') dispatchInsert(list, 0, { v: 'new' });
@@ -137,18 +138,21 @@ it.each<MoveCase>([
         ? ['new', 'first', 'second', 'third']
         : ['second', 'third'];
     expect(readFieldNodeInactiveValues(root)).toEqual(
-      values.map((value, index) => ({ path: `/list/${index}/v`, value })),
+      values.map((v, index) => ({ path: `/list/${index}`, value: { v } })),
     );
     expect(frozen).toEqual(
-      ['first', 'second', 'third'].map((value, index) => ({
-        path: `/list/${index}/v`,
-        value,
+      ['first', 'second', 'third'].map((v, index) => ({
+        path: `/list/${index}`,
+        value: { v },
       })),
     );
     expect(list.children).toEqual([]);
     expect(root.__value__).toEqual({
       show: false,
-      list: operation === 'insert' ? [{}, {}, {}, {}] : [{}, {}],
+      list:
+        operation === 'insert'
+          ? [undefined, undefined, undefined, undefined]
+          : [undefined, undefined],
     });
     expect(root.__outputValue__).toEqual(root.__value__);
   },

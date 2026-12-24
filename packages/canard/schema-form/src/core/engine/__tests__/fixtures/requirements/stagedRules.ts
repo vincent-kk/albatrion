@@ -7,7 +7,7 @@ export const stagedRuleEntries: readonly RequirementEntry[] = [
     scene: {
       id: 'requirements/second-evaluation-reads-a-temporarily-absent-field',
       origin:
-        'A rule reads a node that leaves and returns in the same settlement',
+        'A rule reads a node that leaves and returns in the same settlement, and what it wrote while the node was absent stays',
       schema: {
         type: 'object',
         properties: {
@@ -31,7 +31,7 @@ export const stagedRuleEntries: readonly RequirementEntry[] = [
       probes: ['value /x', 'value /z'],
       modes: ['sequential'],
       state: 'expected',
-      expected: { 'value /x': 'OK', 'value /z': 'KEEP' },
+      expected: { 'value /x': 'OK', 'value /z': null },
     },
   },
   {

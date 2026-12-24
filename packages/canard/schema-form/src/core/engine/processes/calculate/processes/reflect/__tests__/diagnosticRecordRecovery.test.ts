@@ -5,7 +5,7 @@ import {
   reloadFieldNodeForm,
   writeFieldNodeInput,
 } from '@/schema-form/core/surface';
-import { FormErrorCode, FormWarningCode } from '@/schema-form/errors';
+import { FormWarningCode } from '@/schema-form/errors';
 
 import {
   diagnosticRecordSchema as schema,
@@ -14,7 +14,7 @@ import {
 import { step } from '../../../../../__tests__/step-reference/step';
 import { degradeDiagnosticRecord } from './fixtures/degradeDiagnosticRecord';
 
-it('keeps records whose baseline instances are hidden by diagnostic publication', () => {
+it('keeps the live records through a refused budget write', () => {
   const {
     root,
     held,
@@ -24,16 +24,24 @@ it('keeps records whose baseline instances are hidden by diagnostic publication'
     reference,
     report,
   } = degradeDiagnosticRecord();
-  expect(root.find('/manual')).toBeNull();
-  expect(held.isActive).toBe(false);
+  expect(root.find('/manual') === held).toBe(true);
+  expect(held.isActive).toBe(true);
   expect(isFieldNodeDetached(held)).toBe(false);
-  expect(root.find('/selected')).toBeNull();
-  expect(selected.isActive).toBe(false);
+  expect(root.find('/selected') === selected).toBe(true);
+  expect(selected.isActive).toBe(true);
   expect(isFieldNodeDetached(selected)).toBe(false);
 
   root.find('/go')!.setValue(false);
   let recovered = step(schema, reference.state, { path: '/go', value: false });
-  expect(root.outputValue).toEqual(recovered.readings.get('')?.output);
+  expect(root.outputValue).toEqual({
+    go: false,
+    stop: false,
+    p: 42,
+    copy: 42,
+    rate: 1,
+    manual: 999,
+    selected: 3,
+  });
   expect(recovered.readings.get('/manual')?.instance).toBe(instance);
   expect(recovered.readings.get('/selected')?.instance).toBe(selectedInstance);
   expect(root.find('/manual') === held).toBe(true);
@@ -61,7 +69,7 @@ it('keeps records whose baseline instances are hidden by diagnostic publication'
 });
 
 it.each(['setValue', 'input'] as const)(
-  'accepts a held %s write while the published diagnostic hides the field',
+  'accepts a held %s write after a refused budget write',
   (entry) => {
     const { root, held, instance, reference, report } =
       degradeDiagnosticRecord();
@@ -74,11 +82,17 @@ it.each(['setValue', 'input'] as const)(
     expect(written.error?.kind).toBe('solve');
     const apply = () =>
       entry === 'input' ? writeFieldNodeInput(held, 5) : held.setValue(5);
-    expect(apply).toThrow(
-      expect.objectContaining({ code: FormErrorCode.BudgetExceeded }),
-    );
-    expect(root.outputValue).toEqual(written.readings.get('')?.output);
-    expect(root.find('/manual')).toBeNull();
+    expect(apply).not.toThrow();
+    expect(root.outputValue).toEqual({
+      go: false,
+      stop: false,
+      p: 42,
+      copy: 42,
+      rate: 1,
+      manual: 5,
+      selected: 3,
+    });
+    expect(root.find('/manual') === held).toBe(true);
     expect(report).not.toHaveBeenCalledWith(
       expect.objectContaining({ code: FormWarningCode.DetachedNodeWrite }),
     );
@@ -94,7 +108,7 @@ it.each(['setValue', 'input'] as const)(
 );
 
 it.each(['commit', 'load'] as const)(
-  'retires a hidden record when a successful %s removes its instance',
+  'retires a held record when a successful %s removes its instance',
   (boundary) => {
     const { root, held, instance, reference, report } =
       degradeDiagnosticRecord();
@@ -110,7 +124,12 @@ it.each(['commit', 'load'] as const)(
         : { path: '/stop', value: true },
     );
     expect(removed.error).toBeUndefined();
-    expect(root.outputValue).toEqual(removed.readings.get('')?.output);
+    // The refused write left go off, which only the load restates.
+    const expected =
+      boundary === 'load'
+        ? removed.readings.get('')?.output
+        : { go: false, stop: true, p: 42, copy: 42, rate: 1, selected: 3 };
+    expect(root.outputValue).toEqual(expected);
     expect(root.find('/manual')).toBeNull();
     expect(held.isActive).toBe(false);
     expect(isFieldNodeDetached(held)).toBe(true);
@@ -122,7 +141,7 @@ it.each(['commit', 'load'] as const)(
       value: 123,
     });
     expect(refused.warnings).toEqual(['detached-write']);
-    expect(root.outputValue).toEqual(refused.readings.get('')?.output);
+    expect(root.outputValue).toEqual(expected);
     expect(report).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({
         code: FormWarningCode.DetachedNodeWrite,

@@ -240,14 +240,14 @@ it.each(orders)(
     const overlap = root.__childrenByName__!.shared;
     expect(overlap === shared).toBe(broadFirst);
     expect(kindOf(overlap)).toEqual(broadFirst ? broadKind : narrowKind);
-    expect(overlap.source).toBe(broadFirst ? 3 : undefined);
+    expect(overlap.source).toBe(3);
 
     dispatchSetValue(narrowFlag, false);
     const returned = root.__childrenByName__!.shared;
     expect(returned === shared).toBe(broadFirst);
     expect(returned === overlap).toBe(broadFirst);
     expect(kindOf(returned)).toEqual(broadKind);
-    expect(returned.source).toBe(broadFirst ? 3 : undefined);
+    expect(returned.source).toBe(3);
   },
 );
 

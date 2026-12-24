@@ -441,7 +441,7 @@ export const terminationEntries: readonly RequirementEntry[] = [
       modes: ['sequential'],
       state: 'open',
       pinned: {
-        sequential: { 'value /g': 'A', 'value /o': { a: 'A', b: 'B' } },
+        sequential: { 'value /g': 'A', 'value /o': { a: 'A' } },
       },
       reason:
         'The ancestor default reads g, whose derived rule reads a child of that ancestor. The cycle requires termination only.',

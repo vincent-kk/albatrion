@@ -1,15 +1,7 @@
 import { expect } from 'vitest';
 
-import { joinPointer } from '../../../../../../helpers/jsonPointer';
-import {
-  type WaveHistory,
-  startWaveHistory,
-} from '../../../../__tests__/fixtures/startWaveHistory';
 import type { BlueprintSchema } from '../../../../structures/blueprint';
-import type { Calculator } from '../../structures/contract/types/calculator';
-import { observeEngineOperations } from './engineObservers';
-import { listLiveReadings } from './listLiveReadings';
-import { referenceOperationOf } from './referenceOperationOf';
+import { followWaveReference } from './followWaveReference';
 
 /**
  * Run one public history while the wave reference settles every operation too, and require the same root output, live
@@ -24,53 +16,13 @@ export function runOnWaveReference<Result>(
   schema: BlueprintSchema,
   history: () => Result,
 ): Result {
-  let reference: WaveHistory | undefined;
-  let compared = 0;
-  const failures: unknown[] = [];
-  const detach = observeEngineOperations((engine, input) => {
-    const operation = referenceOperationOf(input, engine);
-    if (operation === undefined) return undefined;
-    return (outcome) => {
-      if (outcome.kind !== 'settled' || failures.length > 0) return;
-      try {
-        if (reference) reference.submit(operation);
-        else if ('kind' in operation && operation.kind === 'load')
-          reference = startWaveHistory(schema, operation);
-        else {
-          // The reference has no form before a load, so a first write follows an empty one.
-          reference = startWaveHistory(schema, {
-            kind: 'load',
-            value: undefined,
-          });
-          reference.submit(operation);
-        }
-        compareWithWaves(engine, reference);
-        compared++;
-      } catch (error) {
-        failures.push(error);
-      }
-    };
-  });
+  const follower = followWaveReference(schema);
   try {
     const result = history();
-    if (failures.length > 0) throw failures[0];
-    expect(compared).toBeGreaterThan(0);
+    follower.check();
+    expect(follower.compared).toBeGreaterThan(0);
     return result;
   } finally {
-    detach();
+    follower.restore();
   }
-}
-/** Compare the engine's readings after one operation. */
-function compareWithWaves(engine: Calculator, reference: WaveHistory): void {
-  expect(engine.rootOutput).toStrictEqual(reference.output());
-  const fields = new Map(
-    listLiveReadings(engine).map(({ path, reading }) => [path, reading]),
-  );
-  const live = reference.live();
-  const pointers = live.map((path) => joinPointer(path.map(String)));
-  expect([...fields.keys()].sort()).toStrictEqual([...pointers].sort());
-  for (const [index, path] of live.entries())
-    expect(fields.get(pointers[index]!)?.value, pointers[index]!).toStrictEqual(
-      reference.read(path).own,
-    );
 }

@@ -1,17 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
-import type {
-  BlueprintSchema,
-} from '@/schema-form/core/engine/structures/blueprint';
-import { FieldNodeEventType } from '@/schema-form/core/engine/structures/record';
 import {
   FieldNodeWriteKind,
   WriteOption,
 } from '@/schema-form/core/engine/foundations/types/value';
+import type { BlueprintSchema } from '@/schema-form/core/engine/structures/blueprint';
+import { FieldNodeEventType } from '@/schema-form/core/engine/structures/record';
 
 import { createTestTree } from '../../../__tests__/fixtures/createTestTree';
-import { settleFieldNodeMount } from '../processes/translate';
 import { writeSettlementFixture as writeFieldNode } from '../../../__tests__/fixtures/writeSettlementFixture';
+import { settleFieldNodeMount } from '../processes/translate';
 
 describe('mount defaults', () => {
   it('assembles independent leaf defaults in authored and delivery order', () => {
@@ -56,7 +54,7 @@ describe('mount defaults', () => {
     };
     const { root } = createTestTree(schema);
     settleFieldNodeMount(root, { a: 9 });
-    expect(root.__value__).toEqual({ a: 9, group: { b: 'container' } });
+    expect(root.__value__).toEqual({ a: 9, group: { b: 'leaf' } });
     const dependent = createTestTree({
       type: 'object',
       properties: {
@@ -97,7 +95,7 @@ describe('mount defaults', () => {
     expect(root.__childrenByName__!['a/b']).toBe(child);
   });
 
-  it('preserves parent default priority and existing descendant sources', () => {
+  it('prefers a child default over its parent default and preserves existing descendant sources', () => {
     const definition: BlueprintSchema = {
       type: 'object',
       properties: {
@@ -112,11 +110,8 @@ describe('mount defaults', () => {
     };
     const { root } = createTestTree(definition);
     settleFieldNodeMount(root, undefined);
-    expect(root.__outputValue__).toEqual({ group: { value: 'parent' } });
-    settleFieldNodeMount(
-      root,
-      { group: { value: 'existing' } },
-    );
+    expect(root.__outputValue__).toEqual({ group: { value: 'child' } });
+    settleFieldNodeMount(root, { group: { value: 'existing' } });
     expect(root.__outputValue__).toEqual({ group: { value: 'existing' } });
   });
 });

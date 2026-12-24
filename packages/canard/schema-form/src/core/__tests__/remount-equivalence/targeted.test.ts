@@ -47,8 +47,8 @@ it('literal-star state owners match a fresh public-output mount', async ({
   expect(mismatches).toEqual(
     createStarScenes()
       .filter(({ id }) =>
-      /^gap-star-(literal|prefix)-(direct|nested)-(value|context)$/.test(id),
-    )
+        /^gap-star-(literal|prefix)-(direct|nested)-(value|context)$/.test(id),
+      )
       .map(({ id: scene, seed }) => ({
         scene,
         seed,
@@ -97,13 +97,7 @@ it('projection overlays reach readers outside the overlay host: omitTrailingEmpt
       prefix,
       differences.map(({ path }) => path),
     ]),
-  ).toStrictEqual([
-    [
-      'gap-overlay-trailing',
-      1,
-      trailingNodePaths,
-    ],
-  ]);
+  ).toStrictEqual([['gap-overlay-trailing', 1, trailingNodePaths]]);
 }, 120000);
 
 it('a gate-narrowed union keeps its raw source until a fresh load', async ({
@@ -147,17 +141,20 @@ it('relocated gates observe value-only changes after first locate', async ({
     mismatches.push(...(await checkCoreScene(scene)));
   Object.assign(task.meta, { remount: encodeValue(mismatches) });
   expect(mismatches).toEqual(
-    ([
-      ['gap-relocated-primer-value', 1],
-      // The first wave of a load reads the loaded primer, so the default creates the container before primer hides.
-      ['control-relocated-primer-presence', 0],
-      ['control-relocated-primer-presence', 2],
-    ] as const).map(([scene, prefix]) => ({
+    (
+      [
+        ['gap-relocated-primer-value', 1],
+        // The first wave of a load reads the loaded primer, so the default creates the container before primer hides.
+        ['control-relocated-primer-presence', 0],
+        ['control-relocated-primer-presence', 2],
+      ] as const
+    ).map(([scene, prefix]) => ({
       scene,
       seed: 443,
       prefix,
       differences: [
         { path: '/nodes/~1current~1x/source', updated: {}, fresh: undefined },
+        { path: '/nodes/~1current~1x/value', updated: {}, fresh: undefined },
       ],
     })),
   );
@@ -181,11 +178,13 @@ it('the ancestor recheck lattice matches fresh mounts at every prefix', async ({
           scene,
           seed,
           prefix,
-          differences: [branch, branch + '~1deep'].map((path) => ({
-            path: `/nodes/${path}/source`,
-            updated: {},
-            fresh: undefined,
-          })),
+          differences: [branch, branch + '~1deep'].flatMap((path) =>
+            ['source', 'value'].map((reading) => ({
+              path: `/nodes/${path}/${reading}`,
+              updated: {},
+              fresh: undefined,
+            })),
+          ),
         }));
       }),
   );

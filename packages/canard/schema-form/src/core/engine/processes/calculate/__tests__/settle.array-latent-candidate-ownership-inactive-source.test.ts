@@ -4,7 +4,6 @@ import { createDispatchTree } from '../../../__tests__/fixtures/createDispatchTr
 import type { BlueprintSchema } from '../../../structures/blueprint';
 import { FieldNodeEventType } from '../../../structures/record';
 import type { FieldNodeDelivery } from '../../../structures/record';
-import type { Validator } from '../../validate';
 import {
   dispatchInsert,
   dispatchMount,
@@ -13,6 +12,7 @@ import {
   dispatchValidate,
   subscribeFieldNode,
 } from '../../dispatch';
+import type { Validator } from '../../validate';
 import { getDispatchNode } from './fixtures/getDispatchNode';
 import { hasRetainedSlotOwnSource } from './fixtures/readRetainedSlotSource';
 import { readRetainedSlotSource } from './fixtures/readRetainedSlotSource';
@@ -31,7 +31,7 @@ it.each<MoveCase>([
   { operation: 'insert', depth: 'array' },
   { operation: 'remove', depth: 'array' },
 ])(
-  'C1 inactive source $operation moves an empty occurrence through $depth',
+  'C1 inactive source $operation carries the kept source through $depth',
   async ({ operation, depth }) => {
     const validationInputs: unknown[] = [];
     const validator: Validator = {
@@ -81,29 +81,29 @@ it.each<MoveCase>([
     const path = `/list/${to}/${names.join('/')}`;
     const list = getDispatchNode(root, 'list');
     dispatchSetValue(getDispatchNode(root, 'kind'), 'number');
-    expect(getDispatchNode(list, '' + from, ...names).source).toBe(
-      37,
-    );
+    expect(getDispatchNode(list, '' + from, ...names).source).toBe('live');
     dispatchSetValue(getDispatchNode(root, 'kind'), 'string');
-    expect(getDispatchNode(list, '' + from, ...names).source).toBe(depth === 'array' ? null : undefined);
+    expect(getDispatchNode(list, '' + from, ...names).source).toBe('live');
     dispatchSetValue(getDispatchNode(root, 'show'), false);
     expect(list.__childrenByName__?.['' + from]).toBeUndefined();
-    expect(readRetainedSlotSource(root, sourcePath, 'number')).toBeUndefined();
-    expect(readRetainedSlotSource(root, sourcePath, 'string')).toBe(depth === 'array' ? null : undefined);
+    // The hidden row keeps the source it was written with, whichever type its declaration has.
+    expect(readRetainedSlotSource(root, sourcePath)).toBe('live');
 
     const events: FieldNodeDelivery[] = [];
     subscribeFieldNode(root, (event) => events.push(event));
     if (operation === 'insert') dispatchInsert(list, 0, {});
     else dispatchRemove(list, 0);
-    const empty = depth === 'property' ? {} : { values: [null] };
+    // A place whose source cannot be read as its type has no value.
+    const empty = depth === 'property' ? {} : { values: [undefined] };
     const expected = {
       show: false,
       kind: 'string',
-      list: operation === 'insert' ? [{}, empty] : [empty],
+      list: operation === 'insert' ? [undefined, empty] : [empty],
     };
     const moved = getDispatchNode(list, '' + to, ...names);
     expect(moved.blueprintNode.kind).toBe('number');
-    expect(moved.source).toBe(depth === 'array' ? null : undefined);
+    expect(moved.source).toBe('live');
+    expect(moved.__value__).toBeUndefined();
     expect(root.__value__).toEqual(expected);
     expect(root.__outputValue__).toEqual(expected);
     expect(
@@ -111,7 +111,7 @@ it.each<MoveCase>([
     ).toMatchObject({ current: { value: expected, outputValue: expected } });
     await dispatchValidate(root);
     expect(validationInputs.at(-1)).toEqual(expected);
-    expect([...runtime.misfitPaths]).toEqual([]);
+    expect([...runtime.misfitPaths]).toStrictEqual([path]);
     expect(readRetainedSlotSource(root, path, 'string')).toBeUndefined();
 
     expect(hasRetainedSlotOwnSource(root, sourcePath, 'number')).toBe(false);

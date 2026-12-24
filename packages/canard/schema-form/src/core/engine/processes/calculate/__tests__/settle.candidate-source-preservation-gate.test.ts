@@ -5,10 +5,7 @@ import type { BlueprintSchema } from '../../../structures/blueprint';
 import { dispatchMount, dispatchSetValue } from '../../dispatch';
 import { createCandidateSourceRecord } from './fixtures/createCandidateSourceRecord';
 import { getDispatchNode } from './fixtures/getDispatchNode';
-import {
-  hasRetainedSlotOwnSource,
-  readRetainedSlotSource,
-} from './fixtures/readRetainedSlotSource';
+import { readRetainedSlotSource } from './fixtures/readRetainedSlotSource';
 
 it.each([
   { value: 37, keyword: 'items', depth: 1 },
@@ -48,7 +45,6 @@ it.each([
     expect(readRetainedSlotSource(root, path, 'number')).toBe(value);
     dispatchSetValue(getDispatchNode(root, 'open'), true);
     expect(readRetainedSlotSource(root, path, 'number')).toBe(value);
-    expect(hasRetainedSlotOwnSource(root, path, 'string')).toBe(false);
     dispatchSetValue(getDispatchNode(root, 'kind'), 'number');
     expect(root.__outputValue__).toEqual({
       open: true,

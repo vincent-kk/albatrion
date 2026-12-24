@@ -4,10 +4,10 @@ import {
   FieldNodeWriteKind,
   WriteOption,
 } from '@/schema-form/core/engine/foundations/types/value';
+import { FormErrorCode } from '@/schema-form/errors';
 
 import { createTestTree } from '../../../__tests__/fixtures/createTestTree';
 import { writeSettlementFixture as writeFieldNode } from '../../../__tests__/fixtures/writeSettlementFixture';
-import { step } from '../../../__tests__/step-reference/step';
 import {
   settleFieldNodeMount as loadFieldNodeAtMount,
   settleFieldNodeFormReset as resetFieldNodeForm,
@@ -19,7 +19,7 @@ import {
 
 // filid:contract settle-budget
 describe('settle exits and budgets', () => {
-  it('SETTLE-005 withdraws a mid-round fill absent from the final shape', () => {
+  it('SETTLE-005 keeps a mid-round fill of a field absent from the final shape', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -36,7 +36,10 @@ describe('settle exits and budgets', () => {
     loadFieldNodeAtMount(root, {});
     expect(root.__childrenByName__?.toggle?.source).toBe(true);
     expect(root.__childrenByName__?.transient).toBeUndefined();
-    expect(hasRetainedSlotOwnSource(root, '/transient', 'string')).toBe(false);
+    expect(hasRetainedSlotOwnSource(root, '/transient', 'string')).toBe(true);
+    expect(readRetainedSlotSource(root, '/transient', 'string')).toBe(
+      'temporary',
+    );
   });
 
   it('TEST-069 exit node keeps its own source while detached reads stay frozen', () => {
@@ -184,7 +187,7 @@ describe('settle exits and budgets', () => {
     expect(former.extras).toEqual({ extra: 'E' });
   });
 
-  it('SETTLE-011 and ERROR-204 settle the type selectors reading the caller’s union source', () => {
+  it('SETTLE-011 and ERROR-204 discard a write whose type selectors read the caller’s union source', () => {
     const schema = {
       type: 'object',
       properties: {
@@ -209,27 +212,25 @@ describe('settle exits and budgets', () => {
         FieldNodeWriteKind.CallerReplace,
         WriteOption.Overwrite,
       ),
-    ).not.toThrow();
-    const first = step(schema, undefined, { path: '', value: { a: 0 } });
-    expect(root.__outputValue__).toEqual(first.readings.get('')?.output);
-    expect(root.__childrenByName__?.a?.source).toBe(0);
+    ).toThrow(expect.objectContaining({ code: FormErrorCode.BudgetExceeded }));
+    expect(root.__outputValue__).toBeUndefined();
+    expect(root.__childrenByName__?.a?.source).toBeUndefined();
     expect(root.runtime.misfitPaths.has('/a')).toBe(false);
-    expect(root.runtime.diagnostics).toMatchObject({ status: 'stable' });
+    expect(root.runtime.diagnostics).toMatchObject({
+      status: 'degraded',
+      cause: 'budget',
+      exceededBudget: 'wave',
+    });
     writeFieldNode(
-      root.__childrenByName__!.a,
-      1,
-      FieldNodeWriteKind.Input,
+      root,
+      { a: 1 },
+      FieldNodeWriteKind.CallerReplace,
       WriteOption.Overwrite,
     );
-    const second = step(schema, first.state, { path: '/a', value: 1 });
-    expect(root.__outputValue__).toEqual(second.readings.get('')?.output);
+    expect(root.__outputValue__).toEqual({ a: '1' });
     expect(root.runtime.diagnostics.status).toBe('stable');
     resetFieldNodeForm(root, { a: 'x' });
-    const reset = step(schema, second.state, {
-      kind: 'load',
-      value: { a: 'x' },
-    });
-    expect(root.__outputValue__).toEqual(reset.readings.get('')?.output);
+    expect(root.__outputValue__).toEqual({ a: 'x' });
     expect(root.runtime.diagnostics.status).toBe('stable');
   });
 

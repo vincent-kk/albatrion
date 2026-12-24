@@ -3,8 +3,8 @@
 exports[`static middle remove and insert through the splice path match the general path > alternates splices with push, a leaf edit and a reset 1`] = `
 {
   "digest": {
-    "length": 87731,
-    "sha256": "b8bfdcbdb26dab5d55d66d22cac6877164aae0d57f598a59450cc730aa78b387",
+    "length": 87149,
+    "sha256": "360deb9ff3dd9ece2e68014b2faa4f3197b1385f16f26670d15af8fe4fa839eb",
   },
   "probes": {
     "counts": {
@@ -22,15 +22,15 @@ exports[`static middle remove and insert through the splice path match the gener
 exports[`static middle remove and insert through the splice path match the general path > inserts number items, undefined and -0 at 0, 1, N/2 and N-2, leaves N to push, and declines after a misfit NaN 1`] = `
 {
   "digest": {
-    "length": 37839,
-    "sha256": "e10687b7bf1a414cf3c0ce12878d57fe5116d0d5376dc26b800f6a0d06861f0d",
+    "length": 37997,
+    "sha256": "b82c1070e52e6db048ec78fe7f74c004eaf3c71dfbc4b328543af13057b2f424",
   },
   "probes": {
     "counts": {
       "history": 7,
       "reference": 2,
     },
-    "final": "[0,1,null,null,1,"[-0]",2,5,3,4,9]",
+    "final": "[0,1,"undefined","undefined",1,"[-0]",2,5,3,4,9]",
     "first": {
       "reference": "{"compared":8,"outside":"[undefined]"}",
     },
@@ -41,8 +41,8 @@ exports[`static middle remove and insert through the splice path match the gener
 exports[`static middle remove and insert through the splice path match the general path > keeps the removed node detached with frozen reads and ignores its later write 1`] = `
 {
   "digest": {
-    "length": 31719,
-    "sha256": "99e6fdd3bee1145f1c18721c44cd3b837a743345584f82bf677a0943e58128d4",
+    "length": 31513,
+    "sha256": "57692ef321e56454941c30d8fd23d1d7f2e7d32fac0eb350bdc63813ea7e2143",
   },
   "probes": {
     "counts": {
@@ -60,8 +60,8 @@ exports[`static middle remove and insert through the splice path match the gener
 exports[`static middle remove and insert through the splice path match the general path > moves nested object items with their descendants and fills an inserted item default 1`] = `
 {
   "digest": {
-    "length": 163988,
-    "sha256": "b793d707048aee5a5baeb284d479fbd1de80c90b7b7e0d3c95fec184b10699d8",
+    "length": 163437,
+    "sha256": "6f55c5f0e406d804c04374e0982dfa7f2369df034fb2d9f2117e9c0d7e7811bc",
   },
   "probes": {
     "counts": {

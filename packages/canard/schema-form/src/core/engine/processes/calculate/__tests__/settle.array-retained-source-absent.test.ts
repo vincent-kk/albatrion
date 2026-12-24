@@ -49,7 +49,7 @@ it.each([
       (operation === 'insert'
         ? ['new', 'first', 'second', 'third']
         : ['second', 'third']
-      ).map((value, index) => ({ path: `/list/${index}/v`, value })),
+      ).map((v, index) => ({ path: `/list/${index}`, value: { v } })),
     );
     expect(readFieldNodeInactiveValues(old)).toBe(frozen);
     dispatchSetValue(getDispatchNode(root, 'show'), true);

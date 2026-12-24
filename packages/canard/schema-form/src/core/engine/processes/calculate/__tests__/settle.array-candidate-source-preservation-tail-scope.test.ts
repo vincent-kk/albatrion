@@ -2,7 +2,11 @@ import { expect, it } from 'vitest';
 
 import { createDispatchTree } from '../../../__tests__/fixtures/createDispatchTree';
 import type { BlueprintSchema } from '../../../structures/blueprint';
-import { dispatchInsert, dispatchMount, dispatchSetValue } from '../../dispatch';
+import {
+  dispatchInsert,
+  dispatchMount,
+  dispatchSetValue,
+} from '../../dispatch';
 import { readFieldNodeInactiveValues } from '../processes/reflect';
 import { getDispatchNode } from './fixtures/getDispatchNode';
 
@@ -20,7 +24,7 @@ it.each([
   { kind: 'array', terminal: false, candidateHost: true },
   { kind: 'array', terminal: true, candidateHost: true },
 ])(
-  'keeps base undeclared-tail sources for $kind terminal=$terminal candidateHost=$candidateHost',
+  'reads a hidden undeclared-tail row as vacant for $kind terminal=$terminal candidateHost=$candidateHost',
   ({ kind, terminal, candidateHost }) => {
     const item: BlueprintSchema = {
       ...(kind === 'object'
@@ -75,17 +79,18 @@ it.each([
     const index = candidateHost ? 1 : 0;
     dispatchInsert(list, index, replacement);
     const path = '/list/' + index;
-    const sourcePath = kind === 'object' && !terminal ? path + '/v' : path;
-    const value = kind === 'object' && !terminal ? 'new' : replacement;
     expect(readFieldNodeInactiveValues(root)).toEqual([
-      { path: sourcePath, value },
+      { path, value: replacement },
     ]);
+    const terminalContainer =
+      terminal && (kind === 'object' || kind === 'array');
     expect(root.__outputValue__).toEqual({
       open: false,
       list: [
         ...prefix,
-        kind === 'object' ? {} : kind === 'array' ? [] : null,
-        kept,
+        ...(terminalContainer
+          ? [kind === 'object' ? {} : [], kept]
+          : [undefined, undefined]),
         'tail',
       ],
     });

@@ -3,7 +3,10 @@ import { expect, it } from 'vitest';
 import { createTestTree } from '../../../__tests__/fixtures/createTestTree';
 import { writeSettlementFixture } from '../../../__tests__/fixtures/writeSettlementFixture';
 import { step } from '../../../__tests__/step-reference/step';
-import { FieldNodeWriteKind, WriteOption } from '../../../foundations/types/value';
+import {
+  FieldNodeWriteKind,
+  WriteOption,
+} from '../../../foundations/types/value';
 import { settleFieldNodeMount } from '../processes/translate';
 
 it('publishes the type intersection of compatible alternatives at a named field', () => {
@@ -79,6 +82,7 @@ it('publishes the type intersection of the item declarations that reach an array
   const { root } = createTestTree(schema);
   let reference = step(schema, undefined, { kind: 'load', value });
   settleFieldNodeMount(root, value);
+  const gates = { a: true, b: false };
   compare();
 
   for (const [key, value] of [
@@ -93,14 +97,14 @@ it('publishes the type intersection of the item declarations that reach an array
       WriteOption.Overwrite,
     );
     reference = step(schema, reference.state, { path: '/' + key, value });
+    gates[key] = value;
     compare();
   }
 
   /** Check the position's public effective schema and the output at each boundary. */
   function compare() {
-    expect
-      .soft(root.__outputValue__)
-      .toEqual(reference.readings.get('')?.output);
+    // An item that stays active and accepts its source under both type lists keeps it.
+    expect.soft(root.__outputValue__).toEqual({ ...gates, list: ['held'] });
     const item = root.__childrenByName__!.list.__childrenByName__!['0'];
     const { schema, hasTypeConflict } = item.__schema__;
     expect.soft(hasTypeConflict).toBe(false);

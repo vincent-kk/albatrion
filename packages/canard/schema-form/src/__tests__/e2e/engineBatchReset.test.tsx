@@ -85,7 +85,7 @@ it('refuses a subtree reset whose earlier writes make the field inactive and kee
   };
   expect(run(true)).toEqual({
     value: { on: false },
-    retained: [{ path: '/o/x', value: 'inside' }],
+    retained: [{ path: '/o', value: { x: 'inside' } }],
     codes: [FormWarningCode.DetachedNodeWrite],
     reactivated: { on: true, o: { x: 'inside' } },
   });

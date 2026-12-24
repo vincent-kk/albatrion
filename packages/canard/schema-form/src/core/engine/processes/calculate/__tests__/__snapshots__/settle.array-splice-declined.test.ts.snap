@@ -155,8 +155,8 @@ exports[`splice admission declines and the general path settles > expression 1`]
 exports[`splice admission declines and the general path settles > gate 1`] = `
 {
   "digest": {
-    "length": 26654,
-    "sha256": "581c12bd092be165e61995364f43ba367c51001dda74edd2cc3ee93292e1f995",
+    "length": 26590,
+    "sha256": "847993b30fc7db06702130d66870113f8c04f61ef2ac32ce7460532b43538c33",
   },
   "probes": {
     "counts": {
@@ -174,8 +174,8 @@ exports[`splice admission declines and the general path settles > gate 1`] = `
 exports[`splice admission declines and the general path settles > inject 1`] = `
 {
   "digest": {
-    "length": 28116,
-    "sha256": "db1a0c515d0687e8693c97085e5fa0a8c92017662722b75afc94cf7baafdd115",
+    "length": 28088,
+    "sha256": "d84d0d645fd0a287ec321ec0890d78ef3ba1a6d4417022a4ea3255a1a6c7d673",
   },
   "probes": {
     "counts": {
@@ -212,8 +212,8 @@ exports[`splice admission declines and the general path settles > keeps the last
 exports[`splice admission declines and the general path settles > omitTrailingEmpty 1`] = `
 {
   "digest": {
-    "length": 10442,
-    "sha256": "707cb15ad0a3dc6a984230f2ea38aa4a11aedd13e2b1ad4b9af7c8d76d619a82",
+    "length": 10570,
+    "sha256": "8b699793c22a8abf2d957bdc05f0512fead8794bc7f0d6276a339b66128923d1",
   },
   "probes": {
     "counts": {

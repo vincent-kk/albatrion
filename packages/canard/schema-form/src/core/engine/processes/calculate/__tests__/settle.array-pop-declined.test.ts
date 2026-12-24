@@ -14,6 +14,7 @@ import {
 import { compareArrayPop } from './fixtures/compareArrayPop';
 import { compareSettlementReading } from './fixtures/compareSettlementReading';
 import { expectWrongKindArrayEdits } from './fixtures/expectWrongKindArrayEdits';
+import { followWaveReference } from './fixtures/followWaveReference';
 import { runOnStepReference } from './fixtures/runOnStepReference';
 
 afterEach(() => vi.restoreAllMocks());
@@ -74,7 +75,7 @@ describe('pop admission declines and the general path settles', () => {
     expect(compare).toHaveBeenCalledTimes(3);
   });
 
-  it.each<[string, BlueprintSchema, unknown]>([
+  it.each<[string, BlueprintSchema, unknown, typeof followWaveReference?]>([
     [
       'gate',
       itemsWith({ active: '../flag' }),
@@ -106,6 +107,7 @@ describe('pop admission declines and the general path settles', () => {
         items: { type: 'boolean' },
       },
       ['a', 1],
+      followWaveReference,
     ],
     [
       'untemplated position and extras',
@@ -117,11 +119,17 @@ describe('pop admission declines and the general path settles', () => {
       { type: 'array', items: { type: 'number' }, options: { terminal: true } },
       [1, 2],
     ],
-  ])('%s', (_, schema, input) => {
-    compareArrayPop(schema, input, [
-      { apply: (root) => dispatchPop(root), pop: false },
-      { apply: (root) => dispatchPop(root), pop: false },
-    ]);
+  ])('%s', (_, schema, input, follow) => {
+    compareArrayPop(
+      schema,
+      input,
+      [
+        { apply: (root) => dispatchPop(root), pop: false },
+        { apply: (root) => dispatchPop(root), pop: false },
+      ],
+      undefined,
+      follow,
+    );
   });
 
   it.each<[string, BlueprintSchema, unknown]>([
@@ -191,6 +199,8 @@ describe('pop admission declines and the general path settles', () => {
         { apply: (root) => dispatchPop(root), pop: false },
         { apply: (root) => dispatchPop(root), pop: false },
       ],
+      undefined,
+      followWaveReference,
     );
   });
 

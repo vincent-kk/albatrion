@@ -14,6 +14,7 @@ import {
 import { readFieldNodeInactiveValues } from '../processes/reflect';
 import { getDispatchNode } from './fixtures/getDispatchNode';
 import { runOnStepReference } from './fixtures/runOnStepReference';
+import { runOnWaveReference } from './fixtures/runOnWaveReference';
 
 // Row and sibling counts are reduced from 2,000 (or 250) to 3: the published readings do not depend on the count.
 const count = 3;
@@ -249,7 +250,7 @@ describe('gated rows and siblings publish their values and inactive values, chec
     });
   });
 
-  it('48C-01 SETTLE-017 keeps an absent write to gated-out siblings latent and publishes it on entry', () => {
+  it('48C-01 SETTLE-017 keeps an absent write to gated-out siblings as keys and drops it on entry', () => {
     const schema: AuthoredSchema = {
       type: 'object',
       properties: {
@@ -272,19 +273,14 @@ describe('gated rows and siblings publish their values and inactive values, chec
         { child: '' + index },
       ]),
     );
-    runOnStepReference(schema, () => {
-      const absent = publicTree(schema);
+    runOnWaveReference(schema, () => {
+      const absent = publicTree(schema, {});
       absent.setValue({ flag: false });
       absent.setValue({ flag: false, ...absentRows });
-      expect(absent.value).toEqual({ flag: false });
-      expect(absent.inactiveValues).toEqual(
-        Array.from({ length: count }, (_, index) => ({
-          path: `/g${index}/child`,
-          value: '' + index,
-        })),
-      );
+      expect(absent.value).toEqual({ flag: false, ...absentRows });
+      expect(absent.inactiveValues).toEqual([]);
       absent.find('/flag')!.setValue(true);
-      expect(absent.value).toEqual({ flag: true, ...absentRows });
+      expect(absent.value).toEqual({ flag: true });
       expect(absent.inactiveValues).toEqual([]);
     });
   });

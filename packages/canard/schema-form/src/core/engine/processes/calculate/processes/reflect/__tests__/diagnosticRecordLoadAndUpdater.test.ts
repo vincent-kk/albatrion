@@ -15,7 +15,7 @@ import {
 } from '../../../../../../../__tests__/fixtures/diagnosticRecordForm';
 import { step } from '../../../../../__tests__/step-reference/step';
 
-/** A failed Solve hides both a derived leaf and a stored leaf inside a branch. */
+/** A derived leaf and a stored leaf inside a branch, under a form whose go flag exceeds the budget. */
 const schema = {
   ...diagnosticRecordSchema,
   properties: {
@@ -54,16 +54,35 @@ function mount(isDegraded: boolean) {
     );
     reference = step(schema, reference.state, { path: '/go', value: true });
     expect(reference.error?.kind).toBe('solve');
-    expect(root.outputValue).toEqual(reference.readings.get('')?.output);
-    expect(root.find('/manual')).toBeNull();
-    expect(root.find('/box/a')).toBeNull();
+    expect(root.outputValue).toEqual({
+      go: false,
+      stop: false,
+      p: 42,
+      copy: 42,
+      rate: 1,
+      manual: 10,
+      selected: 3,
+      box: { a: 1 },
+    });
+    expect(root.find('/manual') === manual).toBe(true);
+    expect(root.find('/box/a') === nested).toBe(true);
   }
   return { root, manual, nested, reference, report };
 }
 
 it.each([
-  { path: '/manual', entry: 'setValue', previous: 10 },
-  { path: '/box/a', entry: 'input', previous: 1 },
+  {
+    path: '/manual',
+    entry: 'setValue',
+    previous: 10,
+    written: { manual: 40, box: { a: 1 } },
+  },
+  {
+    path: '/box/a',
+    entry: 'input',
+    previous: 1,
+    written: { manual: 10, box: { a: 40 } },
+  },
 ])('passes the held reading to the $entry updater at $path', (test) => {
   const { root, manual, nested, reference } = mount(true);
   const held = test.entry === 'input' ? nested : manual;
@@ -79,15 +98,23 @@ it.each([
     test.entry === 'input'
       ? writeFieldNodeInput(held, updater)
       : held.setValue(updater),
-  ).toThrow(expect.objectContaining({ code: FormErrorCode.BudgetExceeded }));
+  ).not.toThrow();
   expect(updated.error?.kind).toBe('solve');
   expect(referenceUpdater).toHaveBeenCalledExactlyOnceWith(test.previous);
   expect(updater).toHaveBeenCalledExactlyOnceWith(test.previous);
-  expect(root.outputValue).toEqual(updated.readings.get('')?.output);
+  const expected = {
+    go: false,
+    stop: false,
+    p: 42,
+    copy: 42,
+    rate: 1,
+    selected: 3,
+    ...test.written,
+  };
+  expect(root.outputValue).toEqual(expected);
 
   root.find('/go')!.setValue(false);
-  const recovered = step(schema, updated.state, { path: '/go', value: false });
-  expect(root.outputValue).toEqual(recovered.readings.get('')?.output);
+  expect(root.outputValue).toEqual(expected);
   expect(root.find(test.path) === held).toBe(true);
   expect(held.value).toBe(40);
 });

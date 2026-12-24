@@ -12,13 +12,13 @@ import { readFieldNodeInactiveValues } from '../processes/reflect';
 import { getDispatchNode } from './fixtures/getDispatchNode';
 
 it.each([
-  ['insert', 'string', undefined, undefined],
-  ['remove', 'string', undefined, undefined],
-  ['insert', 'number', '37', undefined],
-  ['remove', 'number', '37', undefined],
+  ['insert', 'string', '37', 37, 37],
+  ['remove', 'string', '37', 37, 37],
+  ['insert', 'number', 37, '37', '37'],
+  ['remove', 'number', 37, '37', '37'],
 ] as const)(
   'moves depth-zero %s root candidates from %s',
-  (operation, live, movedValue, readmittedValue) => {
+  (operation, live, shownValue, movedValue, readmittedValue) => {
     const current: BlueprintSchema = {
       type: live,
       default: live === 'string' ? 'held' : 37,
@@ -58,17 +58,17 @@ it.each([
     dispatchSetValue(getDispatchNode(root, 'a'), true);
     const sourceIndex = operation === 'insert' ? 0 : 1;
     const original = getDispatchNode(list, '' + sourceIndex);
-    expect(original.__value__).toBe(liveValue);
+    expect(original.__value__).toBe(shownValue);
     if (operation === 'insert') dispatchInsert(list, 0, liveValue);
     else dispatchRemove(list, 0);
     const destination = operation === 'insert' ? 1 : 0;
     const moved = getDispatchNode(list, '' + destination);
     expect(moved.__value__).toBe(movedValue);
-    expect(moved.source).toBe(liveValue);
+    expect(moved.source).toBe(37);
     expect(original.isDetached).toBe(true);
     if (operation === 'insert') dispatchRemove(list, 0);
     else dispatchInsert(list, 0, stored);
-    expect(getDispatchNode(list, '' + sourceIndex).__value__).toBe(liveValue);
+    expect(getDispatchNode(list, '' + sourceIndex).__value__).toBe(shownValue);
     dispatchSetValue(getDispatchNode(root, 'a'), false);
     dispatchSetValue(getDispatchNode(root, 'b'), true);
     expect(getDispatchNode(list, '' + sourceIndex).__value__).toBe(

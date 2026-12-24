@@ -2,8 +2,8 @@ import { expect, it } from 'vitest';
 
 import { createDispatchTree } from '../../../__tests__/fixtures/createDispatchTree';
 import { dispatchMount, dispatchSetValue } from '../../dispatch';
-import { settleFieldNodeFormReset as resetFieldNodeForm } from '../processes/translate';
 import { readFieldNodeInactiveValues } from '../processes/reflect';
+import { settleFieldNodeFormReset as resetFieldNodeForm } from '../processes/translate';
 import { getDispatchNode } from './fixtures/getDispatchNode';
 
 it.each(['off', 'on', 'verify'] as const)(
@@ -28,8 +28,7 @@ it.each(['off', 'on', 'verify'] as const)(
       group: { '*': { x: 'loaded' }, plain: 'plain' },
     });
     expect(readFieldNodeInactiveValues(root)).toEqual([
-      { path: '/group/%2A/x', value: 'loaded' },
-      { path: '/group/plain', value: 'plain' },
+      { path: '/group', value: { '*': { x: 'loaded' }, plain: 'plain' } },
     ]);
     dispatchSetValue(getDispatchNode(root, 'open'), true);
     expect(root.__outputValue__).toEqual({
@@ -37,13 +36,12 @@ it.each(['off', 'on', 'verify'] as const)(
       group: { '*': { x: 'loaded' }, plain: 'plain' },
     });
     dispatchSetValue(getDispatchNode(root, 'open'), false);
-    resetFieldNodeForm(
-      root,
-      { open: false, group: { '*': { x: 'replacement' }, plain: 'fresh' } },
-    );
+    resetFieldNodeForm(root, {
+      open: false,
+      group: { '*': { x: 'replacement' }, plain: 'fresh' },
+    });
     expect(readFieldNodeInactiveValues(root)).toEqual([
-      { path: '/group/%2A/x', value: 'replacement' },
-      { path: '/group/plain', value: 'fresh' },
+      { path: '/group', value: { '*': { x: 'replacement' }, plain: 'fresh' } },
     ]);
     dispatchSetValue(getDispatchNode(root, 'open'), true);
     expect(root.__outputValue__).toEqual({

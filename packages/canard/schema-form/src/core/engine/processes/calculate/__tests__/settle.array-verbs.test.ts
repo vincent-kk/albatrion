@@ -1,7 +1,6 @@
-import { readRetiredObservation } from '@/schema-form/core/__tests__/fixtures/readRetiredObservation';
-
 import { describe, expect, it } from 'vitest';
 
+import { readRetiredObservation } from '@/schema-form/core/__tests__/fixtures/readRetiredObservation';
 import type { TestFieldNode } from '@/schema-form/core/__tests__/fixtures/testFieldNode';
 import { isTestFieldNode } from '@/schema-form/core/__tests__/fixtures/testFieldNode';
 import { makeFieldNodeTree } from '@/schema-form/core/__tests__/makeFieldNodeTree';
@@ -32,7 +31,9 @@ describe('array structural verbs', () => {
     expect(root.value).toEqual(['a', 'x']);
     expect(root.children![0]).toBe(first);
     const added = root.children![1];
-    expect(readRetiredObservation(added, '__itemKey__')).toBeGreaterThan(readRetiredObservation(first, '__itemKey__')!);
+    expect(readRetiredObservation(added, '__itemKey__')).toBeGreaterThan(
+      readRetiredObservation(first, '__itemKey__')!,
+    );
     expect(added.defaultValue).toBe('x');
     added.setValue('edited');
     added.resetSubtree();
@@ -111,13 +112,13 @@ describe('array structural verbs', () => {
     expect(root.value).toEqual(['b', 'c', 'd']);
     expect(oldSecond.isDetached).toBe(true);
     expect(root.children![0].value).toBe('b');
-    expect(readRetiredObservation(root.children![0], '__itemKey__')).toBeGreaterThan(
-      readRetiredObservation(oldSecond, '__itemKey__')!,
-    );
+    expect(
+      readRetiredObservation(root.children![0], '__itemKey__'),
+    ).toBeGreaterThan(readRetiredObservation(oldSecond, '__itemKey__')!);
     expect(root.children![1].value).toBe('c');
-    expect(readRetiredObservation(root.children![1], '__itemKey__')).toBeGreaterThan(
-      readRetiredObservation(oldSecond, '__itemKey__')!,
-    );
+    expect(
+      readRetiredObservation(root.children![1], '__itemKey__'),
+    ).toBeGreaterThan(readRetiredObservation(oldSecond, '__itemKey__')!);
     expect(root.extras).toEqual(['d']);
   });
 
@@ -140,7 +141,9 @@ describe('array structural verbs', () => {
     );
     expect(root.value).toEqual(['b']);
     expect(root.children![0].blueprintNode).toBe(firstBlueprint);
-    expect(readRetiredObservation(root.children![0], '__itemKey__')).toBeGreaterThan(readRetiredObservation(moved, '__itemKey__')!);
+    expect(
+      readRetiredObservation(root.children![0], '__itemKey__'),
+    ).toBeGreaterThan(readRetiredObservation(moved, '__itemKey__')!);
     expect(moved.isDetached).toBe(true);
   });
 
@@ -176,7 +179,9 @@ describe('array structural verbs', () => {
     expect(Reflect.get(runtime, 'commitNumber')).toBe(nullCommit);
     expect(arrangeFieldNodeItems(record, { kind: 'push', value: 'x' })).toBe(1);
     expect(root.value).toEqual(['x']);
-    expect(readRetiredObservation(root.children![0], '__itemKey__')).toBeGreaterThan(readRetiredObservation(former, '__itemKey__')!);
+    expect(
+      readRetiredObservation(root.children![0], '__itemKey__'),
+    ).toBeGreaterThan(readRetiredObservation(former, '__itemKey__')!);
     expect(Reflect.get(runtime, 'commitNumber')).toBeGreaterThan(nullCommit);
     root.setValue(17);
     expect(arrangeFieldNodeItems(record, { kind: 'push', value: 'y' })).toBe(1);
@@ -247,7 +252,7 @@ describe('array structural verbs', () => {
     expect(root.extras).toEqual(['c']);
   });
 
-  it('WRITE-085 updates a gated-out slot through the host source tree', () => {
+  it('WRITE-085 leaves a gated-out slot unchanged on update', () => {
     const { root } = makeRecordTree({
       type: 'array',
       items: { type: 'string', controls: { active: 'false' } },
@@ -257,8 +262,8 @@ describe('array structural verbs', () => {
     expect(root.children).toEqual([]);
     expect(
       arrangeFieldNodeItems(record, { kind: 'update', index: 0, value: 'b' }),
-    ).toBe('b');
-    expect(readRetainedSlotSource(root, '/0', 'string')).toBe('b');
+    ).toBe('a');
+    expect(readRetainedSlotSource(root, '/0', 'string')).toBe('a');
   });
 
   it('GOAL-073 keeps creation keys increasing through pop, push, and clear', () => {
@@ -275,7 +280,9 @@ describe('array structural verbs', () => {
     expect(second.isDetached).toBe(true);
     arrangeFieldNodeItems(record, { kind: 'push', value: 'c' });
     const third = root.children![1];
-    expect(readRetiredObservation(third, '__itemKey__')).toBeGreaterThan(readRetiredObservation(second, '__itemKey__')!);
+    expect(readRetiredObservation(third, '__itemKey__')).toBeGreaterThan(
+      readRetiredObservation(second, '__itemKey__')!,
+    );
     expect(arrangeFieldNodeItems(record, { kind: 'clear' })).toBeUndefined();
     expect(first.isDetached).toBe(true);
     expect(third.isDetached).toBe(true);
@@ -349,7 +356,7 @@ describe('array structural verbs', () => {
     expect(root.find('/0/1')).toBe(nested);
   });
 
-  it('47C-01 updates a gated slot through the source tree without dropping nested slots', () => {
+  it('47C-01 leaves a gated slot unchanged on update without dropping nested slots', () => {
     const { root } = makeRecordTree({
       type: 'array',
       prefixItems: [
@@ -367,9 +374,9 @@ describe('array structural verbs', () => {
     expect(root.find('/1')).toBeNull();
     expect(
       arrangeFieldNodeItems(record, { kind: 'update', index: 1, value: 'c' }),
-    ).toBe('c');
-    expect(root.value).toEqual([[{}, {}], null]);
+    ).toBe('b');
+    expect(root.value).toEqual([[{}, {}], undefined]);
     expect(root.find('/0/1')).toBe(nested);
-    expect(readRetainedSlotSource(root, '/1', 'string')).toBe('c');
+    expect(readRetainedSlotSource(root, '/1', 'string')).toBe('b');
   });
 });

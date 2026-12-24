@@ -11,10 +11,16 @@ it('materializes nested slot values in document order with frozen stable referen
   expect(tree.group.inactiveValues).toBe(activeHost);
   const inactive = tree.root.inactiveValues;
   expect(inactive).toEqual([
-    { path: '/group/childOpen', value: false },
-    { path: '/group/leaf', value: 'kept' },
-    { path: '/group/held', value: 'hidden' },
-    { path: '/group/list', value: [{ text: 'first' }] },
+    {
+      path: '/group',
+      value: {
+        childOpen: false,
+        leaf: 'kept',
+        held: 'hidden',
+        list: [{ text: 'first' }],
+        extra: { retained: true },
+      },
+    },
   ]);
   expect(Object.isFrozen(inactive)).toBe(true);
   expect(inactive.every(Object.isFrozen)).toBe(true);
@@ -24,7 +30,16 @@ it('materializes nested slot values in document order with frozen stable referen
   tree.close();
   expect(tree.root.inactiveValues).toBe(inactive);
   expect(tree.group.inactiveValues).toBe(activeHost);
-  expect(inactive[1]).toEqual({ path: '/group/leaf', value: 'kept' });
+  expect(inactive[0]).toEqual({
+    path: '/group',
+    value: {
+      childOpen: false,
+      leaf: 'kept',
+      held: 'hidden',
+      list: [{ text: 'first' }],
+      extra: { retained: true },
+    },
+  });
 });
 
 it('keeps unread detached slot reads independent of later writes and re-entry', () => {

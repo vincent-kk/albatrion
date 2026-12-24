@@ -94,7 +94,7 @@ describe('array item declarations', () => {
     root.setValue({ showSecond: true, arr: [{ x: 'A' }, { x: 'B' }] });
     const second = root.find('/arr/1');
     root.find('/showSecond')?.setValue(false);
-    expect(root.find('/arr')?.value).toEqual([{ x: 'A' }, {}]);
+    expect(root.find('/arr')?.value).toEqual([{ x: 'A' }, undefined]);
     expect(root.find('/arr')?.children).toHaveLength(1);
     expect(second && Reflect.get(second, 'isDetached')).toBe(true);
     root.find('/showSecond')?.setValue(true);
@@ -122,7 +122,7 @@ describe('array item declarations', () => {
     });
     root.setValue({ showSecond: true, arr: [{ x: 'A' }, { x: 'B' }] });
     root.find('/showSecond')?.setValue(false);
-    expect(root.find('/arr')?.value).toEqual([{ x: 'A' }, {}]);
+    expect(root.find('/arr')?.value).toEqual([{ x: 'A' }, undefined]);
     root.find('/showSecond')?.setValue(true);
     expect(root.find('/arr/0/x')?.value).toBe('A');
     expect(root.find('/arr/1/x')?.value).toBe('B');

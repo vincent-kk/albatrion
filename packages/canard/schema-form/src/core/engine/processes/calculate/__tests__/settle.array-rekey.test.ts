@@ -1,7 +1,6 @@
-import { readRetiredObservation } from '@/schema-form/core/__tests__/fixtures/readRetiredObservation';
-
 import { describe, expect, it } from 'vitest';
 
+import { readRetiredObservation } from '@/schema-form/core/__tests__/fixtures/readRetiredObservation';
 import {
   FieldNodeWriteKind,
   WriteOption,
@@ -9,10 +8,10 @@ import {
 import { SchemaFormError } from '@/schema-form/errors';
 
 import { createTestTree } from '../../../__tests__/fixtures/createTestTree';
+import { writeSettlementFixture } from '../../../__tests__/fixtures/writeSettlementFixture';
 import { settleFieldNodeItems } from '../processes/translate';
 import { readRetainedSlotSource } from './fixtures/readRetainedSlotSource';
 import { hasRetainedSlotOwnSource } from './fixtures/readRetainedSlotSource';
-import { writeSettlementFixture } from '../../../__tests__/fixtures/writeSettlementFixture';
 
 // filid:contract settle-array-rekey
 describe('array path movement', () => {
@@ -133,14 +132,20 @@ describe('array path movement', () => {
     if (!(caught instanceof SchemaFormError))
       throw new Error('Missing budget failure');
     expect(caught.code).toBe('SCHEMA_FORM_ERROR.BUDGET_EXCEEDED');
-    expect(root.__childrenByName__!.a.__value__).toBe(0);
+    expect(root.__childrenByName__!.a.__value__).toBeUndefined();
     const spent = readRetiredObservation(host, '__nextItemKey__');
     expect(spent).toBeGreaterThan(0);
     armed = false;
     settleFieldNodeItems(host, { kind: 'push', value: 'caller' });
-    expect(readRetiredObservation(host.children![0], '__itemKey__')).toBe(spent);
-    expect(readRetiredObservation(host.children![0], '__itemKey__')).not.toBe(removedKey);
-    expect(readRetiredObservation(host, '__nextItemKey__')).toBeGreaterThan(spent);
+    expect(readRetiredObservation(host.children![0], '__itemKey__')).toBe(
+      spent,
+    );
+    expect(readRetiredObservation(host.children![0], '__itemKey__')).not.toBe(
+      removedKey,
+    );
+    expect(readRetiredObservation(host, '__nextItemKey__')).toBeGreaterThan(
+      spent,
+    );
   });
 
   it('58C-01 GOAL-073 commits no item key that a default allocated inside a settlement ending in a budget error', () => {

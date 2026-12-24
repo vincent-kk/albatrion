@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { FieldNodeEventType } from '@/schema-form/core/engine/structures/record';
 import {
   FieldNodeWriteKind,
   WriteOption,
 } from '@/schema-form/core/engine/foundations/types/value';
+import { FieldNodeEventType } from '@/schema-form/core/engine/structures/record';
 
 import { createTestTree } from '../../../__tests__/fixtures/createTestTree';
 import { writeSettlementFixture } from '../../../__tests__/fixtures/writeSettlementFixture';
@@ -402,7 +402,7 @@ describe('settle commit', () => {
     ]);
   });
 
-  it('WRITE-087 lists detached object leaves without duplicating their host', () => {
+  it('WRITE-087 lists detached object leaves once, inside their host entry', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -417,16 +417,13 @@ describe('settle commit', () => {
         },
       },
     });
-    settleFieldNodeMount(
-      root,
-      {
-        flag: true,
-        group: {
-          leaf: 'L',
-          other: 'O',
-        },
+    settleFieldNodeMount(root, {
+      flag: true,
+      group: {
+        leaf: 'L',
+        other: 'O',
       },
-    );
+    });
     writeSettlementFixture(
       root.__childrenByName__!.flag,
       false,
@@ -434,12 +431,11 @@ describe('settle commit', () => {
       WriteOption.Overwrite,
     );
     expect(readInactiveValuesAt(root, '')).toEqual([
-      { path: '/group/leaf', value: 'L' },
-      { path: '/group/other', value: 'O' },
+      { path: '/group', value: { leaf: 'L', other: 'O' } },
     ]);
   });
 
-  it('WRITE-087 enumerates the same latent leaves after load or exit', () => {
+  it('WRITE-087 enumerates the same kept host value after load or exit', () => {
     const schema = {
       type: 'object',
       properties: {
@@ -458,20 +454,14 @@ describe('settle commit', () => {
     const initial = createTestTree(schema).root;
     settleFieldNodeMount(initial, source);
     const exited = createTestTree(schema).root;
-    settleFieldNodeMount(
-      exited,
-      { ...source, flag: true },
-    );
+    settleFieldNodeMount(exited, { ...source, flag: true });
     writeSettlementFixture(
       exited.__childrenByName__!.flag,
       false,
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
-    const expected = [
-      { path: '/group/leaf', value: 'a' },
-      { path: '/group/deep/x', value: 1 },
-    ];
+    const expected = [{ path: '/group', value: { leaf: 'a', deep: { x: 1 } } }];
     expect(readInactiveValuesAt(initial, '')).toEqual(expected);
     expect(readInactiveValuesAt(exited, '')).toEqual(expected);
     writeSettlementFixture(
@@ -489,7 +479,7 @@ describe('settle commit', () => {
     ).toBe(1);
   });
 
-  it('26C-13 discards the owned subtree when a different node type enters', () => {
+  it('26C-13 keeps the source when a different node type enters and leaves', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -511,10 +501,7 @@ describe('settle commit', () => {
         },
       ],
     });
-    settleFieldNodeMount(
-      root,
-      { kind: 'a', group: { leaf: 'kept' } },
-    );
+    settleFieldNodeMount(root, { kind: 'a', group: { leaf: 'kept' } });
     writeSettlementFixture(
       root.__childrenByName__!.kind,
       'b',
@@ -532,7 +519,7 @@ describe('settle commit', () => {
     );
     expect(
       root.__childrenByName__?.group?.__childrenByName__?.leaf?.source,
-    ).toBeUndefined();
+    ).toBe('kept');
   });
 
   it('26C-13 enumerates one entry for a same-name field under an inactive host', () => {
@@ -559,14 +546,16 @@ describe('settle commit', () => {
         },
       },
     });
-    settleFieldNodeMount(
-      root,
-      { flag: false, group: { sel: 1, field: 'test' } },
-    );
+    settleFieldNodeMount(root, {
+      flag: false,
+      group: { sel: 1, field: 'test' },
+    });
     const entries = readInactiveValuesAt(root, '')?.filter(
-      (entry) => entry.path === '/group/field',
+      (entry) => entry.path === '/group',
     );
-    expect(entries).toEqual([{ path: '/group/field', value: 'test' }]);
+    expect(entries).toEqual([
+      { path: '/group', value: { sel: 1, field: 'test' } },
+    ]);
   });
 
   it('26C-13 enumerates one retained source across type alternatives', () => {
@@ -586,10 +575,7 @@ describe('settle commit', () => {
         },
       ],
     });
-    settleFieldNodeMount(
-      root,
-      { kind: 'a', value: 'hello' },
-    );
+    settleFieldNodeMount(root, { kind: 'a', value: 'hello' });
     writeSettlementFixture(
       root.__childrenByName__!.kind,
       'b',
@@ -629,10 +615,10 @@ describe('settle commit', () => {
       },
     } as const;
     const { root } = createTestTree(schema);
-    settleFieldNodeMount(
-      root,
-      { flag: true, group: { leaf: 'a', deep: { x: 1 } } },
-    );
+    settleFieldNodeMount(root, {
+      flag: true,
+      group: { leaf: 'a', deep: { x: 1 } },
+    });
     const group = root.__childrenByName__!.group;
     writeSettlementFixture(
       root.__childrenByName__!.flag,
@@ -653,14 +639,11 @@ describe('settle commit', () => {
       WriteOption.Overwrite,
     );
     const initial = createTestTree(schema).root;
-    settleFieldNodeMount(
-      initial,
-      { flag: false, group: { leaf: 'a', deep: { x: 1 } } },
-    );
-    const expected = [
-      { path: '/group/leaf', value: 'a' },
-      { path: '/group/deep/x', value: 1 },
-    ];
+    settleFieldNodeMount(initial, {
+      flag: false,
+      group: { leaf: 'a', deep: { x: 1 } },
+    });
+    const expected = [{ path: '/group', value: { leaf: 'a', deep: { x: 1 } } }];
     expect(readInactiveValuesAt(root, '')).toEqual(expected);
     expect(readInactiveValuesAt(root, '')).toEqual(
       readInactiveValuesAt(initial, ''),
@@ -695,10 +678,10 @@ describe('settle commit', () => {
         },
       },
     });
-    settleFieldNodeMount(
-      root,
-      { flag: true, group: { leaf: 'a', deep: { x: 1 } } },
-    );
+    settleFieldNodeMount(root, {
+      flag: true,
+      group: { leaf: 'a', deep: { x: 1 } },
+    });
     const leaf = root.__childrenByName__!.group.__childrenByName__!.leaf;
     writeSettlementFixture(
       root.__childrenByName__!.flag,
@@ -706,8 +689,8 @@ describe('settle commit', () => {
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
-    const unchangedX = readInactiveValuesAt(root, '')?.find(
-      (entry) => entry.path === '/group/deep/x',
+    const unchangedGroup = readInactiveValuesAt(root, '')?.find(
+      (entry) => entry.path === '/group',
     );
     writeSettlementFixture(
       leaf,
@@ -722,14 +705,11 @@ describe('settle commit', () => {
       WriteOption.Overwrite,
     );
     expect(readInactiveValuesAt(root, '')).toEqual([
-      { path: '/group/leaf', value: 'a' },
-      { path: '/group/deep/x', value: 1 },
+      { path: '/group', value: { leaf: 'a', deep: { x: 1 } } },
     ]);
     expect(
-      readInactiveValuesAt(root, '')?.find(
-        (entry) => entry.path === '/group/deep/x',
-      ),
-    ).toBe(unchangedX);
+      readInactiveValuesAt(root, '')?.find((entry) => entry.path === '/group'),
+    ).toBe(unchangedGroup);
     writeSettlementFixture(
       root.__childrenByName__!.flag,
       true,
@@ -754,10 +734,7 @@ describe('settle commit', () => {
         alpha: { type: 'string', controls: { active: '../flag' } },
       },
     });
-    settleFieldNodeMount(
-      root,
-      { flag: true, zeta: 'Z', alpha: 'A' },
-    );
+    settleFieldNodeMount(root, { flag: true, zeta: 'Z', alpha: 'A' });
     writeSettlementFixture(
       root.__childrenByName__!.flag,
       false,
@@ -784,10 +761,7 @@ describe('settle commit', () => {
         },
       },
     });
-    settleFieldNodeMount(
-      root,
-      { flag: true, group: 'wrong' },
-    );
+    settleFieldNodeMount(root, { flag: true, group: 'wrong' });
     writeSettlementFixture(
       root.__childrenByName__!.flag,
       false,

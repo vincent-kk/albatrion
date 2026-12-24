@@ -92,7 +92,11 @@ describe('판별 게이트의 엄격 비교', () => {
     );
     expect(root.__childrenByName__?.numeric?.__outputValue__).toBe('수');
     expect(root.__childrenByName__?.textual).toBeUndefined();
-    expect(root.__outputValue__).toEqual({ kind: 1, numeric: '수' });
+    expect(root.__outputValue__).toEqual({
+      kind: 1,
+      numeric: '수',
+      textual: '문자열',
+    });
     writeFieldNode(
       root,
       { kind: '1', numeric: '수', textual: '문자열' },

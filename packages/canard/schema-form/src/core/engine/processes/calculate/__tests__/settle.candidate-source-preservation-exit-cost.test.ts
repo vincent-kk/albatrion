@@ -46,7 +46,7 @@ it.each([
     expect(filterCalls).toBeLessThanOrEqual(filters);
     expect(root.__outputValue__).toEqual({
       open: false,
-      list: new Array(slots).fill(null),
+      list: new Array(slots).fill(undefined),
     });
     expect(root.__value__).toEqual(root.__outputValue__);
     const inactive = [];
@@ -83,7 +83,7 @@ it.each([{ slots: 1 }, { slots: 32 }])(
     dispatchSetValue(open, false);
     expect(root.__outputValue__).toEqual({
       open: false,
-      list: new Array(slots).fill(null),
+      list: new Array(slots).fill(undefined),
     });
     expect(root.__value__).toEqual(root.__outputValue__);
     for (let index = 0; index < slots; index++)

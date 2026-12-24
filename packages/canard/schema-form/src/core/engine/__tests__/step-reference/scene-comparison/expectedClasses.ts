@@ -24,7 +24,7 @@ requirements/defaultChoices.ts | fills/default-chosen-by-a-filled-default | sequ
 requirements/defaultChoices.ts | fills/default-chosen-by-a-filled-default | fresh | same
 requirements/defaultChoices.ts | settlement/root-gate-reads-value-derived-in-same-pass | sequential | same
 requirements/defaultChoices.ts | settlement/root-gate-reads-value-derived-in-same-pass | fresh | same
-requirements/defaultChoices.ts | defaults/selected-ancestor-fills-before-child | sequential | same
+requirements/defaultChoices.ts | defaults/selected-ancestor-fills-before-child | sequential | differs
 requirements/defaultsAfterWholeWrites.ts | defaults/derived-array-omission-keeps-item-default | sequential | same
 requirements/defaultsAfterWholeWrites.ts | defaults/derived-object-omission-keeps-child-default | sequential | same
 requirements/eventRuleChains.ts | event-rules/injections-restore-readings-for-six-stages | sequential | same
@@ -57,8 +57,8 @@ requirements/lateWriters.ts | gates/appearing-injection-keeps-alarm-absent | seq
 requirements/lateWriters.ts | derived-order/late-injection-recalculates-edited-target | sequential | same
 requirements/leaveAndReturn.ts | defaults/returning-child-keeps-its-first-default | sequential | same
 requirements/leaveAndReturn.ts | event-rules/mid-settlement-return-does-not-refire-handler | sequential | same
-requirements/parentChildDefaults.ts | defaults/partial-ancestor-default-fills-before-child-defaults | sequential | same
-requirements/parentChildDefaults.ts | defaults/absent-object-selects-ancestor-default | sequential | same
+requirements/parentChildDefaults.ts | defaults/partial-ancestor-default-fills-before-child-defaults | sequential | differs
+requirements/parentChildDefaults.ts | defaults/absent-object-selects-ancestor-default | sequential | differs
 requirements/parentChildDefaults.ts | defaults/derived-array-creates-item-that-takes-default | sequential | same
 requirements/parentChildDefaults.ts | defaults/derived-child-reads-object-default | sequential | same
 requirements/parentChildDefaults.ts | defaults/derived-child-reads-object-default | fresh | same
@@ -86,7 +86,7 @@ requirements/ruleKindOrder.ts | event-rules/injection-survives-derived-branch-sw
 requirements/ruleKindOrder.ts | defaults/final-target-takes-default-after-transient-injection | sequential | same
 requirements/ruleKindOrder.ts | event-rules/injection-replaces-value-cleared-in-same-operation | sequential | same
 requirements/sharedItemDeclarations.ts | derived-order/item-injection-recalculates-sibling | sequential | same
-requirements/stagedRules.ts | derived-order/temporarily-absent-field-keeps-reader-result | sequential | same
+requirements/stagedRules.ts | derived-order/temporarily-absent-field-keeps-reader-result | sequential | differs
 requirements/stagedRules.ts | event-rules/first-injection-target-rebinds-second-target | sequential | same
 requirements/stagedRules.ts | derived-order/shortened-chain-still-runs-surviving-rule | sequential | same
 requirements/stagedRules.ts | budget/deferred-rule-stops-recursive-defaults | sequential | same
@@ -98,7 +98,7 @@ requirements/termination.ts | budget/recursive-default-expansion-exhausts-budget
 requirements/termination.ts | budget/injection-moving-trigger-exhausts-budget | sequential | error differs
 requirements/termination.ts | budget/moving-default-trigger-exhausts-injection-budget | sequential | error differs
 requirements/termination.ts | derived-order/settling-cycle-recalculates-edited-target | sequential | same
-requirements/termination.ts | settlement/child-selected-ancestor-default-must-terminate | sequential | same
+requirements/termination.ts | settlement/child-selected-ancestor-default-must-terminate | sequential | differs
 requirements/termination.ts | settlement/self-reading-default-in-derived-chain-must-terminate | sequential | differs
 requirements/termination.ts | event-rules/presence-cycle-injects-before-field-leaves | sequential | same
 requirements/termination.ts | settlement/created-injection-resolves-cycle-and-recalculates-reader | sequential | same

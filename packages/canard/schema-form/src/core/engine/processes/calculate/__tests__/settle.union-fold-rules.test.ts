@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
 import { createTestTree } from '../../../__tests__/fixtures/createTestTree';
-import { FieldNodeWriteKind, WriteOption } from '../../../foundations/types/value';
+import { writeSettlementFixture as writeFieldNode } from '../../../__tests__/fixtures/writeSettlementFixture';
+import {
+  FieldNodeWriteKind,
+  WriteOption,
+} from '../../../foundations/types/value';
 import { settleFieldNodeMount as loadFieldNodeAtMount } from '../processes/translate';
 import { createUnionFoldTree } from './fixtures/createUnionFoldTree';
-import {
-  hasRetainedSlotOwnSource,
-  readRetainedSlotSource,
-} from './fixtures/readRetainedSlotSource';
-import { writeSettlementFixture as writeFieldNode } from '../../../__tests__/fixtures/writeSettlementFixture';
+import { hasRetainedSlotOwnSource } from './fixtures/readRetainedSlotSource';
 
 describe('union fold committed rule identities', () => {
   it('commits derive source and target fold keys while switching derived nodes', () => {
@@ -19,10 +19,7 @@ describe('union fold committed rule identities', () => {
         controls: { derived: '../source' },
       },
     });
-    loadFieldNodeAtMount(
-      root,
-      { left: true, right: false, source: 'first' },
-    );
+    loadFieldNodeAtMount(root, { left: true, right: false, source: 'first' });
     expect(root.__childrenByName__?.shared?.source).toBe('first');
     writeFieldNode(
       root,
@@ -39,10 +36,12 @@ describe('union fold committed rule identities', () => {
       left: { type: ['string', 'number'] },
       right: { type: ['string', 'boolean'] },
     });
-    loadFieldNodeAtMount(
-      root,
-      { left: true, right: false, clear: false, shared: 17 },
-    );
+    loadFieldNodeAtMount(root, {
+      left: true,
+      right: false,
+      clear: false,
+      shared: 17,
+    });
     expect(root.__childrenByName__?.shared?.schemaType).toEqual([
       'string',
       'number',
@@ -66,7 +65,6 @@ describe('union fold committed rule identities', () => {
       WriteOption.Merge,
     );
     expect(hasRetainedSlotOwnSource(root, '/shared', 'union:5')).toBe(true);
-    expect(readRetainedSlotSource(root, '/shared', 'union:3')).toBeUndefined();
     writeFieldNode(
       root,
       { left: true },
@@ -76,7 +74,7 @@ describe('union fold committed rule identities', () => {
     expect(root.__childrenByName__?.shared?.source).toBe(true);
   });
 
-  it('fills each union fold once when a sibling default changes the selected fold', () => {
+  it('keeps the first union default when a sibling default changes the selected fold', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: { chooseLater: { type: 'boolean', default: true } },
@@ -98,7 +96,8 @@ describe('union fold committed rule identities', () => {
       'string',
       'boolean',
     ]);
-    expect(root.__childrenByName__?.shared?.source).toBe(true);
+    expect(root.__childrenByName__?.shared?.source).toBe(17);
+    expect(root.__childrenByName__?.shared?.__value__).toBe('17');
     expect(root.runtime.diagnostics.status).toBe('stable');
   });
 });

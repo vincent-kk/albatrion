@@ -7,16 +7,16 @@ import {
 } from '@/schema-form/core/engine/foundations/types/value';
 
 import { createTestTree } from '../../../__tests__/fixtures/createTestTree';
+import { writeSettlementFixture as writeFieldNode } from '../../../__tests__/fixtures/writeSettlementFixture';
+import { readFieldNodeDefaultValue } from '../processes/reflect';
 import {
   settleFieldNodeMount as loadFieldNodeAtMount,
   settleFieldNodeFormReset as resetFieldNodeForm,
   settleFieldNodeSubtreeReset as resetFieldNodeSubtree,
 } from '../processes/translate';
-import { readFieldNodeDefaultValue } from '../processes/reflect';
 import { observeRefreshPaths } from './fixtures/observeRefreshPaths';
 import { readRetainedSlotSource } from './fixtures/readRetainedSlotSource';
 import { setTestInteractionState } from './fixtures/setTestInteractionState';
-import { writeSettlementFixture as writeFieldNode } from '../../../__tests__/fixtures/writeSettlementFixture';
 
 // filid:contract settle-write
 describe('settle transitions and loads', () => {
@@ -53,10 +53,7 @@ describe('settle transitions and loads', () => {
         },
       },
     });
-    loadFieldNodeAtMount(
-      root,
-      { name: 'original', flag: false },
-    );
+    loadFieldNodeAtMount(root, { name: 'original', flag: false });
     writeFieldNode(
       root,
       { flag: true },
@@ -88,10 +85,7 @@ describe('settle transitions and loads', () => {
         },
       },
     });
-    loadFieldNodeAtMount(
-      root,
-      { a: 'A', b: 'B', flag: false },
-    );
+    loadFieldNodeAtMount(root, { a: 'A', b: 'B', flag: false });
     writeFieldNode(
       root,
       { a: 'new', flag: true },
@@ -126,10 +120,7 @@ describe('settle transitions and loads', () => {
         right: { type: 'string', default: 'R' },
       },
     });
-    loadFieldNodeAtMount(
-      root,
-      { left: {}, right: 'given' },
-    );
+    loadFieldNodeAtMount(root, { left: {}, right: 'given' });
     writeFieldNode(
       root.__childrenByName__!.left.__childrenByName__!.a,
       'changed',
@@ -236,7 +227,7 @@ describe('settle transitions and loads', () => {
     }
   });
 
-  it('VALUE-036 fills a declared position when an array rejects its loaded source', () => {
+  it('VALUE-036 creates no position when an array rejects its loaded source', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -247,10 +238,9 @@ describe('settle transitions and loads', () => {
       },
     });
     loadFieldNodeAtMount(root, { list: 'x' });
-    expect(root.__childrenByName__!.list!.source).toEqual(['P']);
-    expect(root.__childrenByName__!.list!.children).toEqual([
-      expect.objectContaining({ path: '/list/0', source: 'P' }),
-    ]);
+    expect(root.__childrenByName__!.list!.source).toBe('x');
+    expect(root.__childrenByName__!.list!.__value__).toBeUndefined();
+    expect(root.__childrenByName__!.list!.children).toEqual([]);
   });
 
   it('WRITE-094 whole replacement clears latent source and is idempotent on a second call', () => {
@@ -261,10 +251,7 @@ describe('settle transitions and loads', () => {
         secret: { type: 'string', controls: { active: '../flag' } },
       },
     });
-    loadFieldNodeAtMount(
-      root,
-      { flag: false, secret: 'latent' },
-    );
+    loadFieldNodeAtMount(root, { flag: false, secret: 'latent' });
     const outputValue = root.__outputValue__;
     writeFieldNode(
       root,
@@ -317,10 +304,7 @@ describe('settle transitions and loads', () => {
         secret: { type: 'string', controls: { active: '../flag' } },
       },
     });
-    loadFieldNodeAtMount(
-      root,
-      { flag: true, secret: 'old' },
-    );
+    loadFieldNodeAtMount(root, { flag: true, secret: 'old' });
     const former = root.__childrenByName__!.secret;
     writeFieldNode(
       root.__childrenByName__!.flag,
@@ -384,10 +368,7 @@ describe('settle transitions and loads', () => {
         right: { type: 'number' },
       },
     });
-    loadFieldNodeAtMount(
-      root,
-      { left: 'bad', right: 'bad' },
-    );
+    loadFieldNodeAtMount(root, { left: 'bad', right: 'bad' });
     setTestInteractionState(root.__childrenByName__!.left, {
       [FieldNodeState.Touched]: true,
     });

@@ -9,7 +9,7 @@ import { readRetainedSlotSource } from './fixtures/readRetainedSlotSource';
 afterEach(() => vi.restoreAllMocks());
 
 describe('candidate ownership at an exit', () => {
-  it('admitting a string discards the inactive object', () => {
+  it('admitting a string keeps the inactive object', () => {
     const { root } = createDispatchTree(
       propertySchema(
         { type: 'object', properties: { x: { type: 'number' } } },
@@ -20,9 +20,9 @@ describe('candidate ownership at an exit', () => {
     dispatchSetValue(getDispatchNode(root, 'a'), false);
     dispatchSetValue(getDispatchNode(root, 'b'), true);
     dispatchSetValue(getDispatchNode(root, 'b'), false);
-    expect(readRetainedSlotSource(root, '/v/x', 'number')).toBeUndefined();
+    expect(readRetainedSlotSource(root, '/v/x', 'number')).toBe(5);
     dispatchSetValue(getDispatchNode(root, 'a'), true);
-    expect(getDispatchNode(root, 'v').__value__).toEqual({});
+    expect(getDispatchNode(root, 'v').__value__).toEqual({ x: 5 });
   });
 
   it('array departure preserves descendants already inactive under its own lifetime', () => {
@@ -56,7 +56,7 @@ describe('candidate ownership at an exit', () => {
     expect(readRetainedSlotSource(root, '/v/0/keep', 'number')).toBe(12);
   });
 
-  it('discarded object numeric key stays empty after array departure', () => {
+  it('object numeric key keeps its source after array departure', () => {
     const { root } = createDispatchTree(
       propertySchema(
         { type: 'object', properties: { '0': { type: 'number' } } },
@@ -67,10 +67,10 @@ describe('candidate ownership at an exit', () => {
     dispatchSetValue(getDispatchNode(root, 'a'), false);
     dispatchSetValue(getDispatchNode(root, 'b'), true);
     dispatchSetValue(getDispatchNode(root, 'b'), false);
-    expect(readRetainedSlotSource(root, '/v/0', 'number')).toBeUndefined();
+    expect(readRetainedSlotSource(root, '/v/0', 'number')).toBe(5);
     dispatchSetValue(getDispatchNode(root, 'a'), true);
-    expect(getDispatchNode(root, 'v', '0').source).toBeUndefined();
-    expect(getDispatchNode(root, 'v').__value__).toEqual({});
+    expect(getDispatchNode(root, 'v', '0').source).toBe(5);
+    expect(getDispatchNode(root, 'v').__value__).toEqual({ '0': 5 });
   });
 });
 

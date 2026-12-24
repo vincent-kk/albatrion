@@ -1,8 +1,6 @@
 import { expect, it } from 'vitest';
 
-import type {
-  BlueprintSchema,
-} from '@/schema-form/core/engine/structures/blueprint';
+import type { BlueprintSchema } from '@/schema-form/core/engine/structures/blueprint';
 import { SetValueOption } from '@/schema-form/core/surface';
 
 import { mountPublicTree } from './fixtures/mountPublicTree';
@@ -92,7 +90,7 @@ it('keeps a union value when its shared declaration leaves', () => {
   });
 });
 
-it('uses the union default selected after a sibling receives its default', () => {
+it('keeps the union default filled before a sibling default switches the selected declaration', () => {
   const tree = mountPublicTree(
     {
       type: 'object',
@@ -113,5 +111,5 @@ it('uses the union default selected after a sibling receives its default', () =>
     {},
   );
   expect(tree.at('/shared').schemaType).toEqual(['string', 'boolean']);
-  expect(tree.root.outputValue).toEqual({ chooseLater: true, shared: true });
+  expect(tree.root.outputValue).toEqual({ chooseLater: true, shared: '17' });
 });

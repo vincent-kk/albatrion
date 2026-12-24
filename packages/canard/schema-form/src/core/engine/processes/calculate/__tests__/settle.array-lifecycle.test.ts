@@ -1,7 +1,6 @@
-import { readRetiredObservation } from '@/schema-form/core/__tests__/fixtures/readRetiredObservation';
-
 import { describe, expect, it, vi } from 'vitest';
 
+import { readRetiredObservation } from '@/schema-form/core/__tests__/fixtures/readRetiredObservation';
 import { makeFieldNodeTree } from '@/schema-form/core/__tests__/makeFieldNodeTree';
 import {
   FieldNodeWriteKind,
@@ -10,12 +9,12 @@ import {
 import { mountFieldNode } from '@/schema-form/core/surface';
 
 import { createTestTree } from '../../../__tests__/fixtures/createTestTree';
+import { writeSettlementFixture as writeFieldNode } from '../../../__tests__/fixtures/writeSettlementFixture';
 import { readFieldNodeIsMisfit } from '../processes/reflect';
 import {
   hasRetainedSlotOwnSource,
   readRetainedSlotSource,
 } from './fixtures/readRetainedSlotSource';
-import { writeSettlementFixture as writeFieldNode } from '../../../__tests__/fixtures/writeSettlementFixture';
 
 // filid:contract settle-array-lifecycle
 describe('array settlement lifecycle', () => {
@@ -100,22 +99,20 @@ describe('array settlement lifecycle', () => {
         },
       },
     });
-    root.setValue(
-      {
-        showHost: true,
-        items: [
-          {
-            show: true,
-            visible: 'v',
-            hidden: 'secret',
-            nested: null,
-            nestedArray: ['first', 'tail'],
-            extra: 9,
-          },
-          {},
-        ],
-      },
-    );
+    root.setValue({
+      showHost: true,
+      items: [
+        {
+          show: true,
+          visible: 'v',
+          hidden: 'secret',
+          nested: null,
+          nestedArray: ['first', 'tail'],
+          extra: 9,
+        },
+        {},
+      ],
+    });
     root.find('/items/1/visible')?.setValue(undefined);
     root.find('/items/0/show')?.setValue(false);
     expect(root.find('/items/0/hidden')).toBeNull();
@@ -171,9 +168,7 @@ describe('array settlement lifecycle', () => {
     root.setValue({ showHost: true, items });
     expect(root.find('/items')?.value).toEqual(items);
     root.find('/showHost')?.setValue(false);
-    expect(root.inactiveValues).toEqual([
-      { path: '/items', value: items },
-    ]);
+    expect(root.inactiveValues).toEqual([{ path: '/items', value: items }]);
     root.find('/showHost')?.setValue(true);
     expect(root.find('/items')?.value).toEqual(items);
   });
@@ -301,7 +296,7 @@ describe('array settlement lifecycle', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
-        a: { type: ['string', 'boolean'] },
+        flag: { type: 'boolean' },
         items: {
           type: 'array',
           default: ['filled'],
@@ -310,11 +305,7 @@ describe('array settlement lifecycle', () => {
       },
       allOf: [
         {
-          controls: { active: './a === "0"' },
-          properties: { a: { type: 'boolean' } },
-        },
-        {
-          controls: { active: './a !== "0"' },
+          controls: { active: './flag === true' },
           properties: { a: { type: 'string' } },
         },
       ],
@@ -322,7 +313,7 @@ describe('array settlement lifecycle', () => {
     expect(() =>
       writeFieldNode(
         root,
-        { a: 0 },
+        { flag: true, a: 0 },
         FieldNodeWriteKind.CallerReplace,
         WriteOption.Overwrite,
       ),
@@ -332,7 +323,9 @@ describe('array settlement lifecycle', () => {
     expect(root.__childrenByName__?.items?.children).toEqual([
       expect.objectContaining({ path: '/items/0', source: 'filled' }),
     ]);
-    expect(readRetiredObservation(root.__childrenByName__?.items, '__nextItemKey__')).toBeGreaterThan(0);
+    expect(
+      readRetiredObservation(root.__childrenByName__?.items, '__nextItemKey__'),
+    ).toBeGreaterThan(0);
   });
 
   it('35C-05 keeps existing item references through automatic array growth', () => {
@@ -400,7 +393,9 @@ describe('array settlement lifecycle', () => {
     ]);
     expect(host.children![0]).toBe(first);
     expect(host.extras).toEqual(['tail']);
-    expect(readRetiredObservation(host, '__nextItemKey__')).toBeGreaterThan(readRetiredObservation(first, '__itemKey__')! + 1);
+    expect(readRetiredObservation(host, '__nextItemKey__')).toBeGreaterThan(
+      readRetiredObservation(first, '__itemKey__')! + 1,
+    );
     expect(tuple.children![0]).toBe(tupleFirst);
     expect(tuple.__itemCount__).toBe(2);
     expect(tuple.extras).not.toBe(previousExtras);

@@ -4,7 +4,6 @@ import { createDispatchTree } from '../../../__tests__/fixtures/createDispatchTr
 import type { BlueprintSchema } from '../../../structures/blueprint';
 import { FieldNodeEventType } from '../../../structures/record';
 import type { FieldNodeDelivery } from '../../../structures/record';
-import type { Validator } from '../../validate';
 import {
   dispatchInsert,
   dispatchMount,
@@ -13,6 +12,7 @@ import {
   dispatchValidate,
   subscribeFieldNode,
 } from '../../dispatch';
+import type { Validator } from '../../validate';
 import { getDispatchNode } from './fixtures/getDispatchNode';
 import { readRetainedSlotSource } from './fixtures/readRetainedSlotSource';
 
@@ -22,7 +22,7 @@ it.each([
   { operation: 'remove', depth: 1 },
   { operation: 'remove', depth: 2 },
 ] satisfies readonly { operation: 'insert' | 'remove'; depth: 1 | 2 }[])(
-  'V3 $operation at depth $depth keeps a moved occurrence empty after its previous node type is replaced',
+  'V3 $operation at depth $depth keeps the source of a moved occurrence after its previous node type is replaced',
   async ({ operation, depth }) => {
     const inputs: unknown[] = [];
     const validator: Validator = {
@@ -53,21 +53,26 @@ it.each([
     expect(getDispatchNode(list, '' + source, ...names).source).toBe(37);
     dispatchSetValue(getDispatchNode(root, 'kind'), 'string');
     const original = getDispatchNode(list, '' + source, ...names);
-    expect(original.source).toBeUndefined();
+    // An address keeps its source across a type change.
+    expect(original.source).toBe(37);
     if (operation === 'insert')
       dispatchSetValue(getDispatchNode(list, '1', ...names), 37);
     const path = `/list/${destination}/` + names.join('/');
     if (operation === 'insert') dispatchInsert(list, 0, {});
     else dispatchRemove(list, 0);
-    expect(getDispatchNode(list, '' + destination, ...names).source).toBeUndefined();
+    expect(getDispatchNode(list, '' + destination, ...names).source).toBe(37);
     expect(readRetainedSlotSource(root, path, 'string')).toBeUndefined();
 
     dispatchSetValue(getDispatchNode(root, 'kind'), 'number');
-    expect(getDispatchNode(list, '' + destination, ...names).source).toBeUndefined();
+    expect(getDispatchNode(list, '' + destination, ...names).source).toBe(37);
+    expect(getDispatchNode(list, '' + destination, ...names).__value__).toBe(
+      '37',
+    );
+    const kept = depth === 1 ? { v: '37' } : { box: { v: '37' } };
     const supplied = depth === 1 ? { v: 37 } : { box: { v: 37 } };
     const expected = {
       kind: 'number',
-      list: operation === 'insert' ? [{}, {}, supplied] : [{}],
+      list: operation === 'insert' ? [{}, kept, supplied] : [kept],
     };
     expect(root.__value__).toEqual(expected);
     expect(root.__outputValue__).toEqual(expected);
@@ -79,7 +84,7 @@ it.each([
     await dispatchValidate(root);
     expect(inputs.at(-1)).toEqual(expected);
     dispatchSetValue(getDispatchNode(root, 'kind'), 'string');
-    expect(getDispatchNode(list, '' + destination, ...names).source).toBeUndefined();
+    expect(getDispatchNode(list, '' + destination, ...names).source).toBe(37);
   },
 );
 

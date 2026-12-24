@@ -63,7 +63,7 @@ const gatedList = (gated: 'list' | 'branch') => {
 
 // filid:contract settle-array-empty-item-null-defaults
 describe('defaults around a null item position', () => {
-  it('fills a loaded null item from its enclosing object default', () => {
+  it('fills a loaded null item from its item default, not its enclosing object default', () => {
     const tree = mountPublicTree(
       {
         type: 'object',
@@ -77,12 +77,12 @@ describe('defaults around a null item position', () => {
       },
       { host: { list: [null] } },
     );
-    expect(tree.root.outputValue).toEqual({ host: { list: ['Z'] } });
+    expect(tree.root.outputValue).toEqual({ host: { list: ['D'] } });
     const item = tree.at('/host/list/0');
-    expect([item.source, item.value, item.isMisfit]).toEqual(['Z', 'Z', false]);
+    expect([item.source, item.value, item.isMisfit]).toEqual(['D', 'D', false]);
   });
 
-  it('fills a loaded null item from its array default within the loaded extent', () => {
+  it('fills a loaded null item from its item default, not its array default, within the loaded extent', () => {
     const tree = mountPublicTree(
       {
         type: 'object',
@@ -92,9 +92,9 @@ describe('defaults around a null item position', () => {
       },
       { list: [null] },
     );
-    expect(tree.root.outputValue).toEqual({ list: ['A'] });
+    expect(tree.root.outputValue).toEqual({ list: ['D'] });
     const item = tree.at('/list/0');
-    expect([item.source, item.value, item.isMisfit]).toEqual(['A', 'A', false]);
+    expect([item.source, item.value, item.isMisfit]).toEqual(['D', 'D', false]);
   });
 
   it.each([
@@ -226,7 +226,10 @@ describe('defaults around a null item position', () => {
 
   it.each([
     ['root.resetSubtree()', (tree: Tree) => tree.root.resetSubtree()],
-    ["at('/list/1').resetSubtree()", (tree: Tree) => tree.at('/list/1').resetSubtree()],
+    [
+      "at('/list/1').resetSubtree()",
+      (tree: Tree) => tree.at('/list/1').resetSubtree(),
+    ],
   ])(
     'refills an emptied array item with its default on %s',
     (_scope, reset) => {
