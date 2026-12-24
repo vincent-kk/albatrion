@@ -1,4 +1,6 @@
 import type { State } from '../../../../../structures/state/types/state';
+import { hasNullContainerSource } from '../../../../../structures/state/utils/readings/hasNullContainerSource';
+import { storeHidden } from '../../../utils/install/storeHidden';
 import { evaluateStructure } from '../structure/evaluateStructure';
 import type { FormCopy } from './firstReading/copyForm';
 import { followLayout } from './followLayout';
@@ -22,9 +24,11 @@ export function grantEntries(
   form?: FormCopy,
 ): void {
   const levels: number[][] = [];
+  const closed = new Set<number>();
   collectEntering(state, levels);
   for (let depth = 0; depth < levels.length; depth++) {
-    for (const id of levels[depth] ?? []) grantField(state, id, isInput);
+    for (const id of levels[depth] ?? [])
+      if (!closeBelowNull(state, id, closed)) grantField(state, id, isInput);
     if (!form || state.work.layoutQueue.size === 0) continue;
     evaluateStructure(state, form);
     followLayout(state);
@@ -33,6 +37,26 @@ export function grantEntries(
   holdOwnRows(state);
   startInsertedItem(state);
   for (const id of levels.flat()) holdEntry(state, id);
+}
+/**
+ * Give nothing to a field below a null: it leaves with the next step. What was written there still ends the source it kept.
+ * @param state - The state after a layout step; journals the cleared source.
+ * @param id - A live field that appears; its parent has been handled.
+ * @param closed - The fields this step gives nothing; gains the field.
+ * @returns Whether the field lies below a null.
+ */
+function closeBelowNull(
+  state: State,
+  id: number,
+  closed: Set<number>,
+): boolean {
+  const parent = state.parent[id];
+  if (!closed.has(parent) && !hasNullContainerSource(state, parent))
+    return false;
+  closed.add(id);
+  const written = state.work.parked.get(state.slot[id]);
+  if (written) storeHidden(state, id, written.value);
+  return true;
 }
 /** Add the fields that appeared to their levels: a field takes its value after its parent. */
 function collectEntering(state: State, levels: number[][]): void {

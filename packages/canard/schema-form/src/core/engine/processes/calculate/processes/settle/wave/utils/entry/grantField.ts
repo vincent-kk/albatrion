@@ -3,7 +3,6 @@ import { isPlainObject } from '@winglet/common-utils/filter';
 import { OBJECT } from '../../../../../structures/graph/constants/occurrenceKinds';
 import { CYCLIC } from '../../../../../structures/state/constants/cyclic';
 import type { State } from '../../../../../structures/state/types/state';
-import { hasNullContainerSource } from '../../../../../structures/state/utils/readings/hasNullContainerSource';
 import { copyOnEntry } from '../../../../../structures/state/utils/values/copyOnEntry';
 import { isDeepSame } from '../../../../../structures/state/utils/values/isDeepSame';
 import { clearHiddenChildren } from '../../../utils/install/clearHiddenChildren';
@@ -23,14 +22,12 @@ import { storeEntry } from './storeEntry';
  * Choose the value one field appears with and store it: what the input wrote there, else the source the field kept, else
  * its default, else what a rule proposed. Only a field that appears in the first step of the input takes what the input
  * wrote; for a later one that value was an undeclared key of its object. A default the field cannot read counts as none
- * and is only noted. An object then holds only its own keys. A field
- * that appears while its parent turns to null takes nothing and leaves with the next step.
+ * and is only noted. An object then holds only its own keys.
  * @param state - The state after a layout step; journals the source and marks a default as such.
  * @param id - A live field that appears; its parent already has its value.
  * @param isInput - Whether the step is the first one of the caller's input.
  */
 export function grantField(state: State, id: number, isInput: boolean): void {
-  if (hasNullContainerSource(state, state.parent[id])) return;
   const slot = state.slot[id];
   const isObject = state.kind[id] === OBJECT;
   const written = state.work.parked.get(slot);
