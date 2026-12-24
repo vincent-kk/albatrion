@@ -244,15 +244,33 @@ describe('first mount with static defaults', () => {
     ).toBeUndefined();
   });
 
-  it('matches literal null and wrong-kind defaults with ordered warning records', () => {
-    mountOnReference({
-      type: 'object',
-      properties: {
-        nullable: { type: ['string', 'null'], default: null },
-        first: { type: 'number', default: 'wrong' },
-        last: { type: 'boolean', default: { nested: 'wrong' } },
+  it('matches literal null and refuses wrong-kind defaults with ordered warning records', () => {
+    // The reference stores a default the field cannot read, so only the outputs are compared.
+    const { actual } = mountOnReference(
+      {
+        type: 'object',
+        properties: {
+          nullable: { type: ['string', 'null'], default: null },
+          first: { type: 'number', default: 'wrong' },
+          last: { type: 'boolean', default: { nested: 'wrong' } },
+        },
       },
-    });
+      undefined,
+      {},
+      undefined,
+      'outputs',
+    );
+    expect(
+      actual.runtime.misfitRecords?.map(({ path, received, source }) => [
+        path,
+        received,
+        source,
+      ]),
+    ).toEqual([
+      ['/first', 'string', 'fill'],
+      ['/last', 'object', 'fill'],
+    ]);
+    expect(actual.runtime.misfitPaths.size).toBe(0);
   });
 
   it.each([

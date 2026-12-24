@@ -54,12 +54,17 @@ export interface SourceChange {
   readonly attribution?: 'addressed' | 'automatic';
 }
 
-/** One misfit notice. */
+/** One misfit notice. A field can have two: one for a refused default and one for the source it holds. */
 export interface MisfitNotice {
   /** A misfit lifetime that was not misfit before or lies inside the operation's load scope. */
   readonly ref: OccurrenceRef;
-  /** `fill`: a default wrote the address here; `load`; `write`: the address was written here; `gate`: otherwise. */
+  /**
+   * `fill`: a default wrote the address here, or was refused (`refused`); `load`; `write`: the address was written here;
+   * `gate`: otherwise.
+   */
   readonly origin: 'fill' | 'load' | 'write' | 'gate';
+  /** The default that the field could not read as it appeared. The field does not hold it and need not be a misfit. */
+  readonly refused?: { readonly value: unknown };
 }
 
 /**

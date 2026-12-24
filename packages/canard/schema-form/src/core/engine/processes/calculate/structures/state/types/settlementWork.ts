@@ -48,6 +48,8 @@ export interface SettlementWork {
   readonly retired: Map<number, unknown>;
   /** The row the input inserted without a value, which may start as an empty container. */
   insertedItem: number | undefined;
+  /** Defaults that a field could not read as it appeared, by field. They are not stored, and the outcome reports them. */
+  readonly refusedDefaults: Map<number, unknown>;
   /** Extra keys and values an appearing object brought, by address slot. */
   readonly heldRecords: Map<number, Readonly<Record<string, unknown>>>;
   /** Length each array was given by a write of the open wave, before protection; a later write of the wave past it is void. */

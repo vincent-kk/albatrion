@@ -122,8 +122,8 @@ const REFUSED = {
   'controls.inject': 461,
   overlay: 10,
   'position-container': 21,
-      'position-feeds-items': 8,
-  'position-gated-chain': 22,
+      'position-feeds-items': 6,
+  'position-gated-chain': 23,
   ref: 53,
 };
 
@@ -139,6 +139,7 @@ const DEFERRED = [
   'object-over-null-row input 1 /r/1/v:',
   'list-over-leaving-object input 2 /c/0:',
   'moved-row-with-hidden-original input 1 output:',
+  'written-as-conflict-ends input 1 /s/v:',
 ];
 
 it('settles every served form as the model answers', () => {

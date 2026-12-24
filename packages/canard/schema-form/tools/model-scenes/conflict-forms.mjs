@@ -3,22 +3,24 @@ import { createDice } from './dice.mjs';
 /**
  * Forms where declarations of one field with other types often apply together, so that no type is common to them: at the
  * root, below an object, in a row and for the rows of a list. Conditions read the field, and inputs write it, clear it
- * and end the conflict.
+ * and end the conflict. Some defaults suit none of the types.
  * @param {number} seed
  */
 export function createConflictForm(seed) {
   const { chance, pick, count, many } = createDice(seed * 65537 + 29);
   const number = { type: 'number' };
+  // A default that the type may not read either.
+  const withDefault = (type) => ({ type, ...(chance(0.35) && { default: pick([7, 7, 'd', '3']) }) });
   const record = () => ({
     type: 'object',
-    properties: { x: number },
+    properties: { x: withDefault('number') },
     ...(chance(0.4) && {
       allOf: [{ controls: { active: pick(['./x === 1', './x !== 1', './x === undefined']) }, properties: { v: number } }],
     }),
   });
   const types = {
-    number: { declare: () => number, value: () => count(1, 4) },
-    string: { declare: () => ({ type: 'string' }), value: () => pick(['a', '7']) },
+    number: { declare: () => withDefault('number'), value: () => count(1, 4) },
+    string: { declare: () => withDefault('string'), value: () => pick(['a', '7']) },
     record: {
       declare: record,
       value: () => ({ ...(chance(0.8) && { x: count(1, 2) }), ...(chance(0.5) && { v: 5 }), ...(chance(0.4) && { y: 6 }) }),

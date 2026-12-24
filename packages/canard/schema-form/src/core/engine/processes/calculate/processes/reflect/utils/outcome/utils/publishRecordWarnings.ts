@@ -10,7 +10,7 @@ import { queueNonJsonWarning } from './publishRecordWarnings/queueNonJsonWarning
 
 /**
  * Publish the warnings of the records this outcome installed, one pass per record in installation order, as the product
- * does per candidate (`publishMisfitReadings.ts:62-145`): a record's MISFIT warning (from its notice), then its
+ * does per candidate (`publishMisfitReadings.ts:62-145`): a record's MISFIT warnings (from its notices), then its
  * NON_JSON_WHOLE_VALUE warning. A notice whose lifetime installed no reading gives its warning after the pass, in notice
  * order.
  * @param binding - The root's binding.
@@ -24,23 +24,27 @@ import { queueNonJsonWarning } from './publishRecordWarnings/queueNonJsonWarning
 export function publishRecordWarnings<Self extends FieldNodeRecord<Self>>(binding: RecordBinding<Self>, published: PublishedLifetimes<Self>, engine: Calculator,
   notices: readonly MisfitNotice[], kind: FieldNodeWriteKind, delivery: Publication<Self>): MisfitRecord[] {
   const runtime = delivery.root.runtime;
-  let pending: Map<OccurrenceRef, MisfitNotice> | undefined;
-  for (const notice of notices) (pending ??= new Map()).set(notice.ref, notice);
+  let pending: Map<OccurrenceRef, MisfitNotice[]> | undefined;
+  for (const notice of notices) {
+    const same = (pending ??= new Map()).get(notice.ref);
+    if (same) same.push(notice);
+    else pending.set(notice.ref, [notice]);
+  }
   const warnings: MisfitRecord[] = [];
   for (let index = 0; index < published.nodes.length; index++) {
     const node = published.nodes[index];
     const ref = pending?.size ? binding.refs.get(node) : undefined;
-    const notice = ref === undefined ? undefined : pending?.get(ref);
-    if (notice) {
-      pending!.delete(notice.ref);
-      pushWarning(warnings, createMisfitWarning(notice, binding, engine, kind, runtime));
+    const own = ref === undefined ? undefined : pending?.get(ref);
+    if (own) {
+      pending!.delete(ref!);
+      for (const notice of own) pushWarning(warnings, createMisfitWarning(notice, binding, engine, kind, runtime));
     }
     queueNonJsonWarning(node, published.readings[index], delivery);
     const groups = published.readings[index].activeGatedBranches;
     if (groups) reportSelectedBranches(node, groups, delivery);
   }
   if (pending)
-    for (const notice of pending.values()) pushWarning(warnings, createMisfitWarning(notice, binding, engine, kind, runtime));
+    for (const notice of [...pending.values()].flat()) pushWarning(warnings, createMisfitWarning(notice, binding, engine, kind, runtime));
   return warnings;
 }
 

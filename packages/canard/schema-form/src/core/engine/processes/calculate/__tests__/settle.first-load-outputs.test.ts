@@ -7,6 +7,7 @@ import type { BlueprintSchema } from '../../../structures/blueprint';
 import { dispatchMount, dispatchSetValue } from '../../dispatch';
 import { settleFieldNodeMount } from '../processes/translate';
 import { readFieldNodeIsDivergent } from '../processes/reflect';
+import { compareSettlementOutputs } from './fixtures/compareSettlementOutputs';
 import { getDispatchNode } from './fixtures/getDispatchNode';
 import { runOnStepReference } from './fixtures/runOnStepReference';
 
@@ -33,16 +34,23 @@ const constrainedPair = (value: unknown): BlueprintSchema => ({
 // The 500-field form is reduced to 3 fields and depth 5 (1,024 leaves) to depth 3; the readings do not depend on size.
 describe('first loads publish their outputs, checked against the reference', () => {
   it.each([{}, []])(
-    'T6 leaves container-valued scalar defaults on the ordinary path (%j)',
+    'T6 refuses container-valued scalar defaults on the ordinary path (%j)',
     (value) => {
       const schema = constrainedPair(value);
+      // The reference stores a default the field cannot read, so only the outputs are compared.
       runOnStepReference(
         schema,
         () => {
           const { root } = createTestTree(schema);
           settleFieldNodeMount(root, undefined);
+          const field = root.__childrenByName__!.value;
+          expect(field.source).toBeUndefined();
+          expect(root.runtime.misfitPaths.size).toBe(0);
+          expect(root.runtime.misfitRecords).toEqual([
+            expect.objectContaining({ path: '/value', source: 'fill' }),
+          ]);
         },
-        conditional,
+        { ...conditional, compare: compareSettlementOutputs },
       );
     },
   );

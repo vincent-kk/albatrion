@@ -128,7 +128,7 @@ describe('a null item position in a literal default', () => {
       tree.at('/list/1').isMisfit,
     ]).toStrictEqual([undefined, true]);
     expect(
-      tree.root.runtime.misfitRecords?.map((record) => record.path),
-    ).toEqual(['/list/1']);
+      tree.root.runtime.misfitRecords?.map(({ path, source }) => [path, source]),
+    ).toEqual([['/list/1', 'fill']]);
   });
 });

@@ -563,4 +563,37 @@ export const NAMED_FORMS = [
     initial: { on: 1, s: { x: 1, y: 2 } },
     steps: [{ set: ['on', 0] }, { set: ['on', 1] }],
   },
+  // A default that the field cannot read is none: not stored, and not there when the types read it later.
+  {
+    name: 'unreadable-default',
+    schema: {
+      type: 'object',
+      properties: { on: number, w: { ...number, default: 'x' }, q: { ...number, controls: { active: '../w === undefined' } } },
+      allOf: [
+        { controls: { active: '/on !== 9' }, properties: { s: { ...number, default: 7 } } },
+        { controls: { active: '/on === 1' }, properties: { s: { type: 'string' } } },
+      ],
+    },
+    initial: { on: 1, q: 5 },
+    steps: [{ set: ['on', 0] }, { set: ['on', 9] }, { set: ['on', 0] }],
+  },
+  // The object comes second, and the input that ends the conflict also writes its child.
+  {
+    name: 'written-as-conflict-ends',
+    schema: {
+      type: 'object',
+      properties: { on: number },
+      allOf: [
+        { controls: { active: '/on === 2' }, properties: { s: { type: 'string' } } },
+        {
+          controls: { active: '/on !== 1' },
+          properties: {
+            s: { type: 'object', properties: { x: number }, allOf: [{ controls: { active: './x !== 1' }, properties: { v: number } }] },
+          },
+        },
+      ],
+    },
+    initial: { on: 2, s: { x: 1, v: 5 } },
+    steps: [{ merge: { on: 3, s: { x: 2 } } }],
+  },
 ];

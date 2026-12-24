@@ -29,30 +29,39 @@ describe('settle commit', () => {
       },
     });
     settleFieldNodeMount(root, {});
-    expect(root.__childrenByName__?.value?.source).toEqual([]);
+    // The field does not hold a default it cannot read. The warning still names it.
+    expect(root.__childrenByName__?.value?.source).toBeUndefined();
+    expect(root.runtime.misfitPaths.size).toBe(0);
     expect(root.runtime.misfitRecords).toEqual([
       expect.objectContaining({
         path: '/value',
+        received: 'array',
         reason: 'unconvertible',
         source: 'fill',
       }),
     ]);
   });
 
-  it('VALUE-037 attributes the replacement of an unreadable load to the default fill', () => {
+  it('VALUE-037 keeps an unreadable load beside an unreadable default and reports both', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
-        value: { type: ['string', 'boolean'], default: [1] },
+        value: { type: ['string', 'boolean'], default: { wrong: 1 } },
       },
     });
     settleFieldNodeMount(root, { value: [0] });
-    expect(root.__childrenByName__?.value?.source).toEqual([1]);
+    expect(root.__childrenByName__?.value?.source).toEqual([0]);
+    expect([...root.runtime.misfitPaths]).toEqual(['/value']);
     expect(root.runtime.misfitRecords).toEqual([
       expect.objectContaining({
         path: '/value',
-        reason: 'unconvertible',
+        received: 'object',
         source: 'fill',
+      }),
+      expect.objectContaining({
+        path: '/value',
+        received: 'array',
+        source: 'load',
       }),
     ]);
   });
