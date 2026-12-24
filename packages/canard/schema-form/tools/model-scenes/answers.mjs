@@ -17,6 +17,7 @@ import { createForm } from './forms.mjs';
 import { createKindForm } from './kind-forms.mjs';
 import { NAMED_FORMS } from './named-forms.mjs';
 import { createOutputForm } from './output-forms.mjs';
+import { createReadingForm } from './reading-forms.mjs';
 import { createRowForm } from './row-forms.mjs';
 import { createRowTypeForm } from './row-type-forms.mjs';
 import { createTagForm } from './tag-forms.mjs';
@@ -38,6 +39,7 @@ const FAMILIES = {
   nests: { create: createNestForm, recorded: 200 },
   rowTypes: { create: createRowTypeForm, recorded: 200 },
   conflicts: { create: createConflictForm, recorded: 200 },
+  readings: { create: createReadingForm, recorded: 200 },
 };
 
 const STRUCTURE_LIMIT = 60;

@@ -128,13 +128,9 @@ const REFUSED = {
 };
 
 /**
- * Forms whose answer the engine does not give yet. The formulas read an undeclared name as nothing. The others are
- * deferred in KNOWN-DEFECTS.md.
+ * Forms whose answer the engine does not give yet, deferred in KNOWN-DEFECTS.md.
  */
 const DEFERRED = [
-  'formula-reads-undeclared-key input 0 /d:',
-  'formula-reads-hidden-place input 1 /d:',
-  'formula-declares-its-source input 0 /d:',
   'moved-row-with-list-of-two-fragments input 1 output:',
   'object-over-null-row input 1 /r/1/v:',
   'list-over-leaving-object input 2 /c/0:',
