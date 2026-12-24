@@ -45,6 +45,31 @@ describe('loaded data at an address of two types', () => {
   });
 });
 
+/** `c` is loaded before its fragment applies, so it opens without a value and the condition in it does not hold. */
+it.each([
+  ['a field', { p: number }, './p === 6', { p: 6 }],
+  [
+    'a field of an object',
+    { s: { type: 'object', properties: { p: number } } },
+    './s/p === 6',
+    { s: { p: 6 } },
+  ],
+])(
+  'reads the condition of a fragment again when a reset loads %s it reads',
+  (_title, properties, active, read) => {
+    const v = { ...number, default: 9 };
+    const c = { properties, allOf: [fragment(active, { v })] };
+    const { root, outputs } = replayInputs(
+      form(holding(c)),
+      { on: 2, c: { ...read, v: 4 } },
+      [{ set: ['/on', 1] }],
+    );
+    expect(outputs[1]).toEqual({ on: 1 });
+    root.find('/c')!.resetSubtree();
+    expect(root.outputValue).toEqual({ on: 1, c: { ...read, v: 4 } });
+  },
+);
+
 it('leaves an object of the caller usable at an address that declares its keys', () => {
   const shared = { q: 3 };
   const gated = { ...number, controls: { active: '/on === 1' } };

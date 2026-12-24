@@ -6,7 +6,9 @@ import {
 import type { State } from '../../../../structures/state/types/state';
 import { markChanged } from '../../utils/cells/markChanged';
 import { setLeaf } from '../../utils/cells/setLeaf';
+import { touchTwinReaders } from '../../utils/install/touchTwinReaders';
 import { expandPropertyRegion } from '../../utils/instances/expandPropertyRegion';
+import { enqueueAddressReaders } from '../../utils/queue/enqueueAddressReaders';
 import { enqueueRules } from '../../utils/queue/enqueueRules';
 import { forgetObservation } from '../../utils/queue/forgetObservation';
 import { pickInitialTwin } from './revealScope/pickInitialTwin';
@@ -22,14 +24,14 @@ import { recordFlip } from './structure/relive/recordFlip';
  * @param id - The root of the subtree, at any of the occurrences of its address.
  * @param shown - The occurrence that shows the root already, because the conditions around it stay as they are.
  */
-export function revealScope(
-  state: State,
-  id: number,
-  shown?: number,
-): void {
+export function revealScope(state: State, id: number, shown?: number): void {
   if (state.kind[id] === VIRTUAL) return void state.work.layoutQueue.add(id);
   const field = shown ?? pickInitialTwin(state, id);
-  if (field === undefined) return void state.work.layoutQueue.add(id);
+  if (field === undefined) {
+    enqueueAddressReaders(state, id);
+    touchTwinReaders(state, id, undefined, state.stored[state.slot[id]]);
+    return void state.work.layoutQueue.add(id);
+  }
   expandPropertyRegion(state, field);
   if (!state.live[field]) recordFlip(state, field, true);
   forgetObservation(state, state.slot[field]);

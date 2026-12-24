@@ -58,5 +58,5 @@ it('resets a field to what a load of the same form gives it', () => {
           different.push([answer.name, count, path.join('/'), given, wanted]);
       }
   }
-  expect({ different, resets }).toEqual({ different: [], resets: 719 });
+  expect({ different, resets }).toEqual({ different: [], resets: 951 });
 });
