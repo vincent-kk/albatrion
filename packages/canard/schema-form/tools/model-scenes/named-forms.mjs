@@ -774,6 +774,16 @@ export const NAMED_FORMS = [
     initial: { p: null },
     steps: [{ merge: { g: 1, p: { c: 1, v: 4 } } }, { set: ['g', 0] }],
   },
+  // The input hides the object it brings, so the declarations before the input divide it.
+  {
+    name: 'object-arrives-as-its-place-hides',
+    schema: {
+      type: 'object',
+      properties: { g: number, p: { ...closingRecord, type: ['object', 'null'], controls: { active: '/g !== 1' } } },
+    },
+    initial: { p: null },
+    steps: [{ merge: { g: 1, p: { c: 1, v: 4 } } }, { set: ['g', 0] }],
+  },
   // The object was there, so a value written for a field that stays hidden is a key of the object.
   {
     name: 'object-present-with-hidden-field',
