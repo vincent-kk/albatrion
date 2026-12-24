@@ -122,4 +122,33 @@ def reopen (trigger : Data) (replace : Bool) :=
           (rows.getLast?.bind (·.getLast?)) == some (if replace then "undefined" else "99") do
         throw (IO.userError "wrong owner after reopening")
 
+-- A selected fragment can declare a key without a live child under
+-- a scalar. Its old declaration alone cannot consume a new extra.
+#eval show IO Unit from do
+  let h : Host := { RowReading.host with
+    active := fun _ e => if e == "/g !== 1" then some (fun r p => !one "g" r p) else none }
+  let fragment := contract_json% r#"{"type":"object","properties":{
+    "g":{"type":"number"},"p":{"type":["object","null","number"],"properties":{"c":{"type":"number"}},
+    "allOf":[{"controls":{"active":"/g !== 1"},"properties":{"v":{"type":"number"}}}]}}}"#
+  let direct := contract_json% r#"{"type":"object","properties":{
+    "g":{"type":"number"},"p":{"type":["object","null","number"],"properties":{
+      "c":{"type":"number"},"v":{"type":"number","controls":{"active":"/g !== 1"}}}}}}"#
+  let fmt := fun v : Tree.Raw Nat => match v with
+    | some (.object o) => "v=" ++ showValue (o.read "v")
+    | _ => showValue v
+  for op in ["merge","overwrite"] do
+    for (schema,init,extra) in [(fragment,contract_json% r#"{"p":null}"#,true),
+        (fragment,contract_json% r#"{"p":3}"#,true),(fragment,contract_json% r#"{}"#,false),
+        (fragment,contract_json% r#"{"p":{}}"#,false),(direct,contract_json% r#"{"p":null}"#,false)] do
+      let edit := Data.obj [(op,contract_json% r#"{"g":1,"p":{"c":1,"v":4}}"#)]
+      let script := Data.obj [("initial",init),("watch",contract_json% r#"["g","p",["p","c"],["p","v"]]"#),
+        ("steps",.arr [edit,contract_json% r#"{"set":["g",0]}"#])]
+      let result := run h 40 8 schema script fmt
+      IO.println (render result)
+      let value := if extra then "undefined" else "4"
+      unless (settled result).map (·.drop 1) == some [
+          ["1",if extra then "v=4" else "v=undefined","1","off"],
+          ["0","v=" ++ value,"1",value]] do
+        throw (IO.userError "wrong owner on first object input")
+
 end Checks.Blueprint.Contract.Transition.Regression

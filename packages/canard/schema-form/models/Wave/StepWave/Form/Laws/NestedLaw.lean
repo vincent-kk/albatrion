@@ -99,7 +99,7 @@ theorem local_result
     (∀ rows, original = some (.array rows) → ∀ i : Fin rows.length,
       before.slot q i.val = false ∧ now.slot q i.val = false) →
       (read? u.1.1.root q).join = original ∧
-      u.2 p = Ownership.residual (NestedEdit.routes a t p) (now p) cmd.1 cmd.2 (t.2 p) := by
+      u.2 p = Ownership.residual (NestedEdit.routes a t u.1.1.shape p) (now p) cmd.1 cmd.2 (t.2 p) := by
   intro p q u before now cmd v base original terminal noKeys opaqueSlots
   let rule := a.rule u.1.1.shape
   let fallback := fun r => Partition.strip (Supply.reserved u.1.1.shape a) r (a.fallback u.1.1.shape r)

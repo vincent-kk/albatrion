@@ -25,7 +25,22 @@ theorem firstSupply (a : Program N D I J C) (y x : Layout D) (old v : Raw N)
     receive a y x old v data p = Partition.put (Supply.reserved
       (if (atSite x p).isSome then x else y) a) data (p,some (.object o)) := by
   rw [Partition.field _ _ _ _ _ route]
-  simp only [receive,given]
+  simp only [receive,given,NestedEdit.receiving]
+
+-- A prior declaration with no live child cannot erase an incoming
+-- extra. A real outgoing child still receives the write in its original.
+theorem firstKeys (a : Program N D I J C) (t : Full N (Layout D) I J C)
+    (x : Layout D) (p : Addr) (k : String)
+    (fresh : ∀ obj, (read? t.1.1.root p).join ≠ some (.object obj))
+    (current : (atSite x p).isSome = true) :
+    (NestedEdit.routes a t x p).has k =
+      ((Schema.namesAt t.1.1.shape p).has k || (Supply.reserved x a p).has k) := by
+  rw [← Object.isSome_read]
+  simp only [NestedEdit.routes,NestedEdit.receiving,current,ite_true,Object.read_overlay]
+  cases h : (Schema.namesAt t.1.1.shape p).has k <;>
+    cases b : (Supply.reserved x a p).has k <;> simp [Object.read,h,b]
+
+#print axioms firstKeys
 
 open ArrayInput
 

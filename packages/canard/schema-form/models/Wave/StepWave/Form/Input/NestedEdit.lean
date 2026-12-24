@@ -66,14 +66,20 @@ theorem hidden (root : Raw N) (p : Addr) (o : Extras N)
 
 variable (a : Program N D I J C) (t : Full N (Layout D) I J C)
 
--- Only an existing object has a previous partition of its keys.
--- A first payload uses the same fixed routes as a whole-value write.
-def routes : Names :=
+-- Both halves of a first object use the receiving declarations.
+-- An owner that disappears on this edit still receives its last input.
+def receiving (y x : Layout D) (p : Addr) :=
+  if (Schema.atSite x p).isSome then x else y
+
+-- A live child also takes its last write when it closes. A former
+-- declaration without a child has no such claim.
+def routes (x : Layout D) : Names :=
   let y := t.1.1.shape
   { namesAt y with keys := fun p =>
     match (read? t.1.1.root p).join with
     | some (.object _) => namesAt y p
-    | _ => Supply.reserved y a p }
+    | _ => (Supply.reserved (receiving y x p) a p).overlay
+        ⟨(namesAt y p).toDomain,fun _ _ => some ()⟩ }
 
 local instance : DecidableEq Step := Schema.eqStep
 
@@ -86,8 +92,7 @@ def receive (y x : Layout D) (old v : Raw N)
   match (read? old p).join, (read? v p).join with
   | some (.object _), _ => data
   | _, some (.object o) =>
-    let route := if (Schema.atSite x p).isSome then x else y
-    Partition.replace (Supply.reserved route a) p data.1 data.2 (some (.object o))
+    Partition.replace (Supply.reserved (receiving y x p) a) p data.1 data.2 (some (.object o))
   | _, _ => data
 
 -- The atomic proposal supplies entering originals. A new default
@@ -100,7 +105,7 @@ def incoming (x : Layout D) (v : Raw N) :=
   let received := (recipients y x).foldl (receive a y x t.1.1.root v) (t.1.1.root,prior)
   let base := a.defaultBase x v grants received
   -- An unbroken path to an existing owner receives the edit directly.
-  let atOwner := fun p => if Partition.inside (namesAt y) [] p then preview c (routes a t) t.2 else base.2
+  let atOwner := fun p => if Partition.inside (namesAt y) [] p then preview c (routes a t x) t.2 else base.2
   (base.1, (⟨fun p => atOwner p p,fun p => (atOwner p).slot p⟩ : Data N))
 
 def reassigned (x : Layout D) (v : Raw N) : Raw N × Data N :=
