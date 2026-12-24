@@ -12,6 +12,7 @@ import { setLeaf } from '../../../utils/cells/setLeaf';
 import { setStored } from '../../../utils/cells/setStored';
 import { createContainers } from '../../../utils/install/createContainers';
 import { installArray } from '../../../utils/install/installValue/installArray';
+import { installRows } from '../../../utils/install/installValue/installRows';
 import { setObjectSource } from '../../../utils/install/setObjectSource';
 import { prepareInitialRoute } from '../../../utils/instances/prepareInitialRoute';
 
@@ -26,6 +27,7 @@ import { prepareInitialRoute } from '../../../utils/instances/prepareInitialRout
 export function storeEntry(state: State, id: number, value: unknown): void {
   const slot = state.slot[id];
   const isKept = isSameValueZero(state.stored[slot], value);
+  if (!isKept) installRows(state, id, value);
   if (!isKept && value !== undefined) createContainers(state, id);
   if (state.kind[id] === LEAF) {
     if (!isKept)

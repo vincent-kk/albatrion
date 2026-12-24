@@ -1,14 +1,11 @@
 import { isPlainObject } from '@winglet/common-utils/filter';
 import { getOwnProperty } from '@winglet/common-utils/object';
 
-import {
-  ARRAY,
-  OBJECT,
-} from '../../../../../structures/graph/constants/occurrenceKinds';
+import { OBJECT } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../structures/state/types/state';
-import { installInitial } from '../../instances/installInitial';
 import { clearContents } from '../clearContents';
 import { parkValue } from '../parkValue';
+import { installRows } from './installRows';
 
 /**
  * Hand the portions of a value to the other object and array layouts of its address. The rows of an array layout keep
@@ -23,14 +20,11 @@ export function installAlternateLayouts(
   id: number,
   value: unknown,
 ): void {
+  installRows(state, id, value);
   const map = state.instanceMap[id];
-  const slot = state.slot[id];
-  const source = state.stored[slot];
   for (const local of state.selectionAt[id]!.twins) {
     const twin = map[local];
-    if (twin === id) continue;
-    if (state.kind[twin] === ARRAY) installInitial(state, twin, value, 'keep');
-    if (state.kind[twin] !== OBJECT) continue;
+    if (twin === id || state.kind[twin] !== OBJECT) continue;
     if (!isPlainObject(value)) {
       clearContents(state, twin);
       continue;
@@ -39,6 +33,4 @@ export function installAlternateLayouts(
     for (const child of layout.children[local])
       parkValue(state, map[child], getOwnProperty(value, layout.key[child]));
   }
-  // Every layout shares the slot. The live one still has to see the source this write replaces.
-  state.stored[slot] = source;
 }
