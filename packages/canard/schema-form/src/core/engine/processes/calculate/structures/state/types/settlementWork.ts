@@ -44,7 +44,7 @@ export interface SettlementWork {
   readonly rows: number[];
   /** The rows the input added or moved, whose conditions are first read through the declarations of their position. */
   readonly arrivals: Map<number, Arrival>;
-  /** What the rows that end while others move or enter showed: liveness by field, facts by selection. */
+  /** What the rows that end while others move or enter showed: liveness by field, facts by selection, decisions by condition. */
   readonly retired: Map<number, unknown>;
   /** The row the input inserted without a value, which may start as an empty container. */
   insertedItem: number | undefined;

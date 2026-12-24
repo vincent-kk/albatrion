@@ -1,4 +1,5 @@
 import type { State } from '../../../../../../structures/state/types/state';
+import { readFormerLayout } from './readFormerLayout';
 
 /** Reads how a condition counts for the first layout: its decision, or undefined where it has none. */
 export type ReadDecision = (gate: number) => unknown;
@@ -21,6 +22,6 @@ export function readFormerDecision(
   const instance = state.instanceMap[row];
   return (gate) =>
     state.instanceMap[gate] === instance
-      ? state.solved[state.instanceMap[occupant][state.local[gate]]]
+      ? readFormerLayout(state, state.instanceMap[occupant][state.local[gate]])
       : decide(gate);
 }

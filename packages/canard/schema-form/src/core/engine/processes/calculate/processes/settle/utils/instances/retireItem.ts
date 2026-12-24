@@ -1,5 +1,6 @@
 import {
   ARRAY,
+  GATE,
   SELECTION,
 } from '../../../../structures/graph/constants/occurrenceKinds';
 import { isField } from '../../../../structures/graph/utils/isField';
@@ -56,9 +57,10 @@ export function retireItem(state: State, item: number, property = false) {
           }
   }
 }
-/** Keep what an ending row showed: a row that takes its place is first read through it. */
+/** Keep what an ending row showed and decided: a row that takes its place is first read through it. */
 function noteLayout(state: State, id: number): void {
   const kind = state.kind[id];
-  if (kind === SELECTION) state.work.retired.set(id, state.solved[id]);
+  if (kind === SELECTION || kind === GATE)
+    state.work.retired.set(id, state.solved[id]);
   else if (isField(kind)) state.work.retired.set(id, state.live[id]);
 }
