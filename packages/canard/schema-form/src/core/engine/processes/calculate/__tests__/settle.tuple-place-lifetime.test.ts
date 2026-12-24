@@ -66,6 +66,7 @@ describe('tuple fixed place lifetime', () => {
 
   it('removes the former member when replacing an array with a non-array', () => {
     const { root, at } = mountPublicTree(schema, { focus: ['a'] });
+    expect(at('/focus/0').value).toBe('a');
     expect(root.find('/focus/1')).toBeNull();
 
     at('/focus').setValue({ '0': 'x' });

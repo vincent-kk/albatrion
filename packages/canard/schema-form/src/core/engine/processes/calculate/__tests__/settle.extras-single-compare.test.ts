@@ -197,4 +197,25 @@ describe('single extras comparison observations', () => {
     dispatchWriteInput(root, { flag: true }, WriteOption.Merge);
     expect(root.__outputValue__).toEqual({ flag: true });
   });
+
+  it('keeps the kept value of a hidden object on a same-value Merge', () => {
+    const { root } = createDispatchTree({
+      type: 'object',
+      properties: {
+        flag: { type: 'boolean' },
+        h: {
+          type: 'object',
+          controls: { active: '../flag' },
+          properties: { known: { type: 'number' } },
+        },
+      },
+    });
+    const h = { known: 1, extra: { value: 2 } };
+    dispatchMount(root, { flag: false, h });
+    expect(readRetainedSlotSource(root, '/h')).toEqual(h);
+    dispatchWriteInput(root, { h: { extra: { value: 2 } } }, WriteOption.Merge);
+    expect(readRetainedSlotSource(root, '/h')).toEqual(h);
+    dispatchWriteInput(root, { flag: true }, WriteOption.Merge);
+    expect(root.__outputValue__).toEqual({ flag: true, h });
+  });
 });

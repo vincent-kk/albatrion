@@ -4,7 +4,7 @@ import { isArray, isPlainObject } from '@winglet/common-utils/filter';
 
 import { isArrayNode, mountFieldNode } from '@/schema-form/core/surface';
 import type { FieldNode } from '@/schema-form/core/surface';
-import { FormErrorCode, SchemaFormError } from '@/schema-form/errors';
+import { FormErrorCode } from '@/schema-form/errors';
 
 import { createTestValidator } from '../../../../../../__tests__/fixtures/createTestValidator';
 import { buildFieldNodeTree } from '../../../../../../surface/utils/binding/buildFieldNodeTree';
@@ -69,7 +69,7 @@ export function compareStep(reference: typeof step): typeof step {
           expect.objectContaining({ code: FormErrorCode.BudgetExceeded }),
         );
         if (index === 0) return result;
-      } else acceptConflict(run, entry.result);
+      } else runSettled(run, entry.result, next[index - 1]?.result);
       holdNodes(root, entry.result, held);
     }
     let kept = next.length - 1;
@@ -175,18 +175,26 @@ const needsValidator = (schema: Schema): boolean =>
   JSON.stringify(schema).includes('"if":') &&
   expect.getState().currentTestName !==
     'keeps both branches inactive when the provider cannot compile the predicate';
-/** Run an operation. The report of a conflict of types, which the reference marks as well, leaves it applied. */
-function acceptConflict(run: () => void, { readings }: Result): void {
-  try {
-    run();
-  } catch (error) {
-    if (
-      !(error instanceof SchemaFormError) ||
-      error.code !== FormErrorCode.SharedNodeConflict ||
-      ![...readings.values()].some(({ hasTypeConflict }) => hasTypeConflict)
-    )
-      throw error;
-  }
+/** List the addresses the reference marks with a conflict of types. */
+const listConflicts = (result: Result | undefined): string[] =>
+  [...(result?.readings ?? [])].flatMap(([path, { hasTypeConflict }]) =>
+    hasTypeConflict ? [path] : [],
+  );
+/**
+ * Run an operation that settles. One that brings a conflict of types reports it and stays applied; a conflict that was
+ * there before is not reported again.
+ */
+function runSettled(
+  run: () => void,
+  result: Result,
+  previous: Result | undefined,
+): void {
+  const former = listConflicts(previous);
+  if (listConflicts(result).every((path) => former.includes(path)))
+    return run();
+  expect(run).toThrow(
+    expect.objectContaining({ code: FormErrorCode.SharedNodeConflict }),
+  );
 }
 
 /** Keep the node of every live field by the lifetime the reference gives it, also after the field leaves. */
@@ -213,12 +221,19 @@ function advance(root: FieldNode, input: Operation, held: HeldNodes): void {
   } else if (!writeTail(root, input)) applyAction(root, input);
 }
 /**
- * Write a position of a list that no declaration covers. It has no field, so the whole list is written.
+ * Write a position no declaration covers, in the one case about such positions. It has no field, so the whole list is
+ * written. In every other case a missing field is a failure.
  * @returns Whether the operation was such a write.
  */
 function writeTail(root: FieldNode, input: Operation): boolean {
-  if ('kind' in input || root.find(input.path)) return false;
+  if (
+    expect.getState().currentTestName !==
+      'keeps raw extras beyond a tuple prefix without instantiating them' ||
+    'kind' in input
+  )
+    return false;
   const at = input.path.lastIndexOf('/');
+  expect(root.find(input.path)).toBeNull();
   const list = root.find(input.path.slice(0, at));
   if (!list || !isArrayNode(list) || !isArray(list.source)) return false;
   const written = [...list.source];

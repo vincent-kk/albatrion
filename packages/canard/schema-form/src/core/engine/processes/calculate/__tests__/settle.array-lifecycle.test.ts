@@ -292,7 +292,7 @@ describe('array settlement lifecycle', () => {
     ]);
   });
 
-  it('35C-05 fills the array after interpreting the caller’s union source', () => {
+  it('35C-05 fills the array in the write that applies a fragment', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {

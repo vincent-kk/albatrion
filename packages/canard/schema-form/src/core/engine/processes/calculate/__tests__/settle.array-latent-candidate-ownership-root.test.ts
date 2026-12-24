@@ -24,7 +24,7 @@ import { readRetainedSlotSource } from './fixtures/readRetainedSlotSource';
 describe('moving tuple slot-root candidate sources', () => {
   it.each([
     [
-      'depth 0 insert supplies the entering string default to the number position',
+      'depth 0 insert keeps the source instead of the entering string default at the number position',
       'retained',
       'insert',
       'string',
@@ -36,7 +36,7 @@ describe('moving tuple slot-root candidate sources', () => {
       'number',
     ],
     [
-      'depth 0 remove supplies the entering string default to the number position',
+      'depth 0 remove keeps the source instead of the entering string default at the number position',
       'retained',
       'remove',
       'string',

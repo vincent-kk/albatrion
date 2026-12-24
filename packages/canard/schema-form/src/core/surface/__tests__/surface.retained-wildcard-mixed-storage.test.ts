@@ -93,7 +93,7 @@ it('ignores a detached star write when its ordinary parent is cloned', () => {
   expect(root.find('/group')).not.toBe(group);
 });
 
-it('ignores a detached deep write containing a star and preserves document order', () => {
+it('ignores a detached deep write containing a star', () => {
   const { root } = makeFieldNodeTree({
     type: 'object',
     properties: {

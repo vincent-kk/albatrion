@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 
 import { createRetainedSlotTree } from './fixtures/createRetainedSlotTree';
 
-it('materializes nested slot values in document order with frozen stable references', () => {
+it('materializes nested slot values with frozen stable references', () => {
   const tree = createRetainedSlotTree();
   const activeHost = tree.group.inactiveValues;
   expect(activeHost).toEqual([{ path: '/group/held', value: 'hidden' }]);
