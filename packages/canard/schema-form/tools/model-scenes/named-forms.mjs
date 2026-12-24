@@ -922,4 +922,35 @@ export const NAMED_FORMS = [
     initial: { on: 1 },
     steps: [{ overwrite: { c: [4] } }, { set: ['on', 2] }],
   },
+  // `z` was a field of the row when the list was written and hidden at once. The new row does not apply its fragment.
+  {
+    name: 'rows-written-as-their-list-hides',
+    schema: {
+      type: 'object',
+      properties: {
+        on: number,
+        rows: {
+          type: 'array',
+          controls: { active: '/on === 1' },
+          items: { type: 'object', allOf: [{ controls: { active: './m === 1' }, properties: { z: { type: 'object' } } }] },
+        },
+      },
+    },
+    initial: { on: 1, rows: [{ m: 1 }] },
+    steps: [{ overwrite: { rows: [{ z: {} }] } }, { set: ['on', 1] }],
+  },
+  // `c` returns as a list, but holds the object written while it was one.
+  {
+    name: 'list-without-a-value-shows-a-row',
+    schema: {
+      type: 'object',
+      properties: fields('on'),
+      allOf: [
+        { controls: { active: '/on === 1' }, properties: { c: { type: 'array', items: { type: 'object' } } } },
+        { controls: { active: '/on === 2' }, properties: { c: { type: 'object', properties: fields('p') } } },
+      ],
+    },
+    initial: { on: 2, c: [{}] },
+    steps: [{ set: [['c', 'p'], 6] }, { set: ['on', 3] }, { set: ['on', 1] }],
+  },
 ];

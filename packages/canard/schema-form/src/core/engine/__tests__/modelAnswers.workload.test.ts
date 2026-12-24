@@ -141,6 +141,8 @@ const DEFERRED = [
   'condition-reads-place-hidden-by-its-fragment input 0 /q:',
   'moved-row-onto-null-row input 2 output:',
   'list-over-leaving-number input 2 /c/0:',
+  'rows-written-as-their-list-hides input 2 output:',
+  'list-without-a-value-shows-a-row input 3 /c/0:',
   // The cause of `condition-reads-place-hidden-by-its-fragment`.
   'arrivals 108 input 0',
   'terminals 53 load: UNKNOWN_JSON_SCHEMA',
