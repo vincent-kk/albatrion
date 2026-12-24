@@ -96,7 +96,16 @@ For [supplied objects and arrays](Checks/Blueprint/Contract/BoundaryAudit.lean),
 
 A [conditional fragment](Checks/Blueprint/Contract/ContainerReading.lean) alone cannot guarantee input retention. All guards in a structural evaluation share one snapshot. A key already classified as an extra is discarded when a field claims it, even during settlement of the same input. To preserve a value while its field is hidden, declare the field in `properties` and use `controls.active`. Its hidden original is then absent from the parent's output. The alternative first readings in the comparison are experiments only.
 
-When an object first arrives, use the declarations that receive it together with any children active just before the edit. For example, let a fragment declare `p.v` only while `/g !== 1`. With `p` initially set to an allowed `null` or number, `p.v` has no field. Merging `{"g":1,"p":{"c":1,"v":4}}` leaves `v:4` visible as an extra. Setting `g` to `0` removes the extra on collision and the field reads `undefined`. If `p` was missing or `{}` in [the same form](Checks/Blueprint/Contract/Transition/Regression.lean), the active child takes the last write before hiding and returns with `4`.
+When an object first arrives, [the parent receives the edit](Wave/StepWave/Form/Input/NestedEdit.lean) under the declarations in effect after the edit if it stays active. If the edit hides the parent, its previous declarations receive the last write. In both cases, children active just before the edit also receive their last write.
+
+Suppose only a fragment declares `p.v`, and its condition is `/g !== 1`. Start with `{"p":null}` where `null` is allowed, so `p.v` has no field. Merge or overwrite with `{"g":1,"p":{"c":1,"v":4}}`, then set `g` to `0`.
+
+| Condition on `p` | After the merge or overwrite | After setting `g` to `0` |
+| --- | --- | --- |
+| Always active | Only the fragment turns off. The parent exposes `v:4` as an extra. | The field claims the key, removes the extra and reads `undefined`. |
+| `controls.active` is also `/g !== 1` | The parent turns off with the fragment. Its previous declarations retain `v:4` while hidden. | The parent and fragment return together. The field reads `4`. |
+
+The first row also applies when `p` starts with an allowed number. If `p` starts missing or as `{}` in [the always-active form](Checks/Blueprint/Contract/Transition/Regression.lean), the child is already active. It receives the last write before hiding and returns with `4`.
 
 For [moving rows](Checks/Blueprint/Contract/MovingRows.lean), keep the previous declarations at each destination ancestor. Fill gaps from the surviving source paths and the moved data where the destination declares those paths unconditionally. Include the stored contents of terminal owners in the moving row's first reading. Protect the row’s originals independently of this first reading. A frozen child can move through a position without a declaration and return without becoming public there.
 
