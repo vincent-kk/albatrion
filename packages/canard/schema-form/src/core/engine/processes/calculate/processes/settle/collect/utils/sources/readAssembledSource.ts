@@ -1,11 +1,11 @@
 import { isPlainObject } from '@winglet/common-utils/filter';
-import { hasOwnProperty } from '@winglet/common-utils/lib';
 import { setDataProperty } from '@winglet/common-utils/object';
 
-import { ARRAY, VIRTUAL } from '../../../../../structures/graph/constants/occurrenceKinds';
+import { ARRAY } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { EngineState } from '../../../../../structures/state/types/engineState';
 import type { State } from '../../../../../structures/state/types/state';
 import { resolveLiveItem } from '../../../../../structures/state/utils/selections/resolveLiveItem';
+import { findSourceChild } from '../../../../../structures/state/utils/readings/findSourceChild';
 import { isStoredWhole } from '../../../../../structures/state/utils/readings/isStoredWhole';
 import { readRef } from '../../../utils/lifetimes/readRef';
 import { readSourcePair } from '../readSourcePair';
@@ -42,11 +42,10 @@ export function readAssembledSource(engineState: EngineState, state: State, id: 
   else if (kind !== ARRAY && isPlainObject(stored)) {
     const out: Record<string, unknown> = { ...readSourcePair(engineState, state, id, ref)[1] };
     const byKey = state.template[id].childByKey[state.local[id]]!;
-    for (const [name, list] of byKey) {
-      const child = pickLive(state, state.instanceMap[id], list);
-      // A key the object holds for a hidden field is what the form shows there.
-      if (!state.live[child] && hasOwnProperty(out, name)) continue;
-      const value = state.kind[child] === VIRTUAL ? undefined : readAssembledSource(engineState, state, child);
+    for (const [name, alternatives] of byKey) {
+      const child = findSourceChild(state, id, name, alternatives, out);
+      if (child < 0) continue;
+      const value = readAssembledSource(engineState, state, child);
       if (value !== undefined) setDataProperty(out, name, value);
     }
     next = out;
@@ -57,11 +56,4 @@ export function readAssembledSource(engineState: EngineState, state: State, id: 
     engineState.staleSources.delete(ref);
   }
   return kept;
-}
-
-/** The live occurrence among a name's alternative children, else the first. */
-function pickLive(state: State, map: number[], list: readonly number[]): number {
-  let child = map[list[0]];
-  for (const occurrence of list) if (state.live[map[occurrence]]) child = map[occurrence];
-  return child;
 }

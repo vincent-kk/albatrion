@@ -1,11 +1,11 @@
 import { isEmptyObject, isPlainObject } from '@winglet/common-utils/filter';
-import { hasOwnProperty } from '@winglet/common-utils/lib';
 import { removeUndefined, setDataProperty } from '@winglet/common-utils/object';
 
-import { ARRAY, VIRTUAL } from '../../../graph/constants/occurrenceKinds';
+import { ARRAY } from '../../../graph/constants/occurrenceKinds';
 import { COPY_REMOVE_UNDEFINED_OPTIONS } from '../../constants/copyRemoveUndefinedOptions';
 import type { FormReading } from '../../types/formReading';
 import { resolveLiveItem } from '../selections/resolveLiveItem';
+import { findSourceChild } from './findSourceChild';
 import { isExtraKey } from './isExtraKey';
 import { isMisfit } from './isMisfit';
 import { isStoredWhole } from './isStoredWhole';
@@ -56,16 +56,10 @@ export function collectSource(
           key,
           removeUndefined(base[key], COPY_REMOVE_UNDEFINED_OPTIONS),
         );
-  const instanceMap = state.instanceMap[id];
-  for (const [name, list] of byKey) {
-    if (state.kind[instanceMap[list[0]]] === VIRTUAL) continue;
-    let candidateChild = instanceMap[list[0]];
-    for (const occurrence of list)
-      if (state.live[instanceMap[occurrence]])
-        candidateChild = instanceMap[occurrence];
-    // A key the object holds for a hidden field is what the form shows there.
-    if (!state.live[candidateChild] && hasOwnProperty(out, name)) continue;
-    const sourceValue = collectSource(state, candidateChild, emptyItem);
+  for (const [name, alternatives] of byKey) {
+    const child = findSourceChild(state, id, name, alternatives, out);
+    if (child < 0) continue;
+    const sourceValue = collectSource(state, child, emptyItem);
     if (sourceValue !== undefined) setDataProperty(out, name, sourceValue);
   }
   return base === undefined && isEmptyObject(out) ? undefined : out;
