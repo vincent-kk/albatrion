@@ -3,6 +3,7 @@ import type { State } from '../../../../../structures/state/types/state';
 import { hasNullContainerSource } from '../../../../../structures/state/utils/readings/hasNullContainerSource';
 import { storeHidden } from '../../../utils/install/storeHidden';
 import { evaluateStructure } from '../structure/evaluateStructure';
+import { divideDecided } from './divideDecided';
 import type { FormCopy } from './firstReading/copyForm';
 import { followLayout } from './followLayout';
 import { holdDefaultRows } from './grantEntries/holdDefaultRows';
@@ -42,6 +43,8 @@ export function grantEntries(
   for (const row of waiting) state.work.layoutQueue.add(row);
   holdOwnRows(state);
   startInsertedItem(state);
+  // A field that takes a list while it shows another type gives the hidden list its rows.
+  divideDecided(state);
   for (const id of entered) holdEntry(state, id);
 }
 /**

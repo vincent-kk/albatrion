@@ -82,6 +82,47 @@ describe('an input that settles', () => {
       }
     },
   );
+
+  /** `d` shows a number while `on` is 2 and a list while it is 1, so the number holds a source only the list has rows for. */
+  it.each([
+    ['an empty list, then an empty object', [], {}],
+    ['a list with a row, then an object with a key', [3], { k: 1 }],
+    ['an empty list, then a number', [], 4],
+  ])(
+    'leaves nothing to do where a number appears with %s',
+    (_, first, second) => {
+      const declare = (on: number, d: object) => ({
+        controls: { active: `/on === ${on}` },
+        properties: { d },
+      });
+      const form = mount(
+        compileForm({
+          type: 'object',
+          properties: { on: NUMBER },
+          allOf: [
+            declare(1, { type: 'array', items: NUMBER }),
+            declare(2, NUMBER),
+          ],
+        }),
+        {},
+      );
+      const atRest = copyWork({ work: createSettlementWork([]) });
+      for (const value of [
+        { on: 2, d: first },
+        { on: 1, d: second },
+      ]) {
+        run(form, {
+          kind: 'write',
+          target: { segments: [] },
+          mode: 'merge',
+          origin: 'call',
+          value,
+        });
+        expect(copyWork(form.state!)).toStrictEqual(atRest);
+        expect(form.readings.get(0)?.output).toStrictEqual({ on: value.on });
+      }
+    },
+  );
 });
 
 describe('an input that cannot settle', () => {
