@@ -1312,4 +1312,18 @@ export const NAMED_FORMS = [
     initial: { on: 1, d: [{ t: 1 }] },
     steps: [{ merge: { on: 2, d: [{ t: 1, v: 1 }] } }, { merge: { on: 1 } }],
   },
+  // Until the row shows, `l` reads as absent, so its rows are fields for one step. The list keeps the 5 after that.
+  {
+    name: 'list-in-a-row-whose-fragment-declares-its-items',
+    schema: replaced({
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: { l: { type: 'array' } },
+        allOf: [{ controls: { active: './l === undefined' }, properties: { l: { type: 'array', items: number } } }],
+      },
+    }),
+    initial: { on: 2, d: 3 },
+    steps: [{ merge: { on: 1, d: [{ l: [5] }] } }],
+  },
 ];
