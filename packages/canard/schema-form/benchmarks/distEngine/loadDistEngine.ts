@@ -18,11 +18,11 @@ import type {
   ValidationMode,
   blueprint,
   buildFieldNodeTree,
-  fieldNodeFactory,
   isArrayNode,
   mountFieldNode,
   writeFieldNodeInput,
 } from '../../src/core';
+import type { fieldNodeFactory } from '../../src/core/surface/utils/fieldNodeFactory';
 import type { PathKeyedSet } from '../../src/core/engine';
 import type { BEHAVIORS } from '../../src/core/engine/structures/record/behaviors/behaviors';
 import type { settleFieldNodeMount as loadFieldNodeAtMount } from '../../src/core/engine/processes/calculate';

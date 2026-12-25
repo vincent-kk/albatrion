@@ -12,7 +12,6 @@ describe('FieldNode PR-2 surface', () => {
       'applyFieldNodeFormErrors',
       'batchFieldNodeLoad',
       'buildFieldNodeTree',
-      'fieldNodeFactory',
       'finishFieldNodeInput',
       'interpretFieldNodeDraft',
       'isArrayNode',

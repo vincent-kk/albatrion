@@ -1,6 +1,6 @@
 import type { BlueprintSchema, Validator } from '@/schema-form/core/engine';
 import { PathKeyedSet, blueprint } from '@/schema-form/core/engine';
-import { fieldNodeFactory } from '@/schema-form/core/surface';
+import { fieldNodeFactory } from '@/schema-form/core/surface/utils/fieldNodeFactory';
 import type { FormErrorReporter } from '@/schema-form/errors';
 
 import { createTestValidator } from './fixtures/createTestValidator';

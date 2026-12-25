@@ -9,7 +9,7 @@ import {
   WriteOption,
 } from '@/schema-form/core/engine/foundations/types/value';
 import { PathKeyedSet } from '@/schema-form/core/engine/foundations/utils/pathIndex/PathKeyedSet';
-import { fieldNodeFactory } from '@/schema-form/core/surface';
+import { fieldNodeFactory } from '@/schema-form/core/surface/utils/fieldNodeFactory';
 
 import { createTestTree } from '../../../__tests__/fixtures/createTestTree';
 import { settleFieldNodeMount as loadFieldNodeAtMount } from '../processes/translate';

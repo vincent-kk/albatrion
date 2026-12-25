@@ -4,7 +4,6 @@ export { readFieldNodeRefreshCause } from './engine';
 export {
   applyFieldNodeFormErrors,
   batchFieldNodeLoad,
-  fieldNodeFactory,
   setContext,
   SetValueOption,
   FieldNodeEventType,

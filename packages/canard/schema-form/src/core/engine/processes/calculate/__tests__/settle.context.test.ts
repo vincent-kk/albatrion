@@ -7,7 +7,8 @@ import { blueprint } from '@/schema-form/core/engine/processes/compile';
 import type { FieldNodeRuntime } from '@/schema-form/core/engine/structures/record';
 import { FieldNodeState } from '@/schema-form/core/engine/foundations/types/state';
 import { PathKeyedSet } from '@/schema-form/core/engine/foundations/utils/pathIndex/PathKeyedSet';
-import { fieldNodeFactory, setContext } from '@/schema-form/core/surface';
+import { setContext } from '@/schema-form/core/surface';
+import { fieldNodeFactory } from '@/schema-form/core/surface/utils/fieldNodeFactory';
 
 /** Build one runtime tree with the already merged binding context. */
 const createContextTree = (

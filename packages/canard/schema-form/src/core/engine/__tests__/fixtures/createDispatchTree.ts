@@ -7,7 +7,7 @@ import type {
   ValidationIssue,
   Validator,
 } from '@/schema-form/core/engine/processes/validate';
-import { fieldNodeFactory } from '@/schema-form/core/surface';
+import { fieldNodeFactory } from '@/schema-form/core/surface/utils/fieldNodeFactory';
 import type { FormErrorReporter } from '@/schema-form/errors';
 
 import { numberArrayItems } from '../../../__tests__/fixtures/numberArrayItems';
