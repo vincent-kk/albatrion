@@ -52,12 +52,4 @@ describe('sameModelValue', () => {
     expect(sameModelValue(left, right)).toBe(false);
     expect(sameModelValue(right, left)).toBe(false);
   });
-
-  it('reads the order of the keys at any depth only when the consumer does', () => {
-    const left = [{ a: 1, b: { c: 2, d: 3 } }];
-    const right = [{ a: 1, b: { d: 3, c: 2 } }];
-    expect(sameModelValue(left, right)).toBe(true);
-    expect(sameModelValue(left, right, true)).toBe(false);
-    expect(sameModelValue(left, structuredClone(left), true)).toBe(true);
-  });
 });

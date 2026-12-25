@@ -6,14 +6,9 @@ import { hasOwnProperty } from '@winglet/common-utils/lib';
  * into, and the pairs wait in a list, so the depth of a value is not limited by the call stack.
  * @param left - Reading or raw input for the first endpoint
  * @param right - Reading or raw input for the second endpoint
- * @param compareKeyOrder - Whether the consumer also reads object key enumeration order
  * @returns Whether both values contain the same data
  */
-export function sameModelValue(
-  left: unknown,
-  right: unknown,
-  compareKeyOrder = false,
-): boolean {
+export function sameModelValue(left: unknown, right: unknown): boolean {
   // Two entries per pair, so that a waiting pair needs no array of its own.
   const pending: unknown[] = [left, right];
   while (pending.length > 0) {
@@ -40,10 +35,7 @@ export function sameModelValue(
       if (keys.length !== afterKeys.length) return false;
       for (let index = 0; index < keys.length; index++) {
         const key = keys[index];
-        if (
-          key !== afterKeys[index] &&
-          (compareKeyOrder || !hasOwnProperty(after, key))
-        )
+        if (key !== afterKeys[index] && !hasOwnProperty(after, key))
           return false;
         const item: unknown = before[key];
         const other: unknown = after[key];
