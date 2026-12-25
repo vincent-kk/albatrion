@@ -1,7 +1,11 @@
 import { expect, it } from 'vitest';
 
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
-import { type FieldNode, SetValueOption } from '@/schema-form/core/surface';
+import {
+  type FieldNode,
+  SetValueOption,
+  reloadFieldNodeForm,
+} from '@/schema-form/core/surface';
 
 import type { AuthoredSchema } from '../../../foundations/types/jsonSchema';
 
@@ -39,3 +43,30 @@ it('shows in the source of a list the key a row holds for its hidden field', () 
   form.find('/rows/0/on')!.setValue(1);
   expect(form.find('/rows')!.source).toEqual([{ on: 1, x: 5 }]);
 });
+
+it.each([
+  ['without a condition', {}],
+  [
+    'with a condition',
+    { z: { ...number, controls: { active: '../y === 1' } } },
+  ],
+])(
+  'keeps the default value of a field a reset ends, in a form %s',
+  (_, more) => {
+    const form = open(
+      {
+        y: number,
+        o: {
+          type: ['object', 'null'],
+          properties: { a: { type: 'string' } },
+        },
+        ...more,
+      },
+      { o: { a: 'x' } },
+    );
+    const ended = form.find('/o/a')!;
+    reloadFieldNodeForm(form, { o: null });
+    expect(form.find('/o/a')).toBeNull();
+    expect(ended.defaultValue).toBe('x');
+  },
+);
