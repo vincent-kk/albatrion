@@ -44,7 +44,7 @@ export function instantiate(
   initializeOccurrences(state, graph, map, prefix, up, depth0, reused);
   for (const [external, binding] of graph.recursiveReads ?? [])
     map[templateCount + external] = readOccurrenceBinding(state, map, binding).anchor;
-  // Rule P1a: a position cell is created unbound and enqueued by its first rebind, at the next flush.
+  // A position cell is created unbound; its first rebind, at the next flush, queues it.
   markCreatedCells(state, graph, map);
   registerExternalReaders(state, graph, map);
   return map;

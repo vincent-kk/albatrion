@@ -2,10 +2,10 @@ import type { State } from '../../../../../../structures/state/types/state';
 import { journalCall } from '../../../journal/journalCall';
 
 /**
- * Register a position cell as a reader of its target `q` (`ext(q)`, rule P1a R3), or remove it; journaled by its
- * inverse, which also restores an absent registration set. The target's `setLeaf` and `relive` then queue the cell
+ * Register a position cell as a reader of its target, or remove it; journaled by its inverse, which also restores
+ * an absent registration set. The target's `setLeaf` and `relive` then queue the cell
  * through `enqueueReaders`.
- * @param state - The state; changes `extReaders` of `q` and appends one journal entry.
+ * @param state - The state; changes `extReaders` of the target and appends one journal entry.
  * @param occurrence - The target occurrence.
  * @param cell - The position cell.
  * @param isOn - True to register, false to remove.

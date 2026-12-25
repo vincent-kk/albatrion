@@ -6,14 +6,13 @@ import { toggleWatch } from './rebindCell/utils/toggleWatch';
 import { journalWrite } from '../journal/journalWrite';
 
 /**
- * Rule P1a, R4, `rebind(c, j)`: drop the cell's `watch` registrations at levels above j and its `ext` registration at
- * its old target, resolve its address again from level j (o_i = items(I_i)[k_i], then the names π_i inside o_i), store
- * the new chain (I_2..I_m, q), register at the new arrays and target, and queue the cell. A cell that reads an array's
- * trimmed output (`trims`) is a reader of the last array too. Level 0 is a cell just
- * created: nothing is bound yet and level 1 registers too. Every change is journaled.
+ * Resolve the address of a position cell again from the lowest level that changed: drop what it watches past that level
+ * and its registration at its former target, follow the item at each position and the names inside it, and register at
+ * the arrays and the target found. The cell is then queued. A cell that reads an array's trimmed output (`trims`) is a
+ * reader of the last array too. At level 0 the cell was just created, so nothing is bound yet. Every change is journaled.
  * @param state - The state; changes `watch`, `extReaders`, `chain` and the queue.
  * @param cell - A position cell occurrence.
- * @param innerIndex - The lowest level whose membership changed, 0..m.
+ * @param innerIndex - The lowest level whose item changed, from 0.
  */
 export function rebindCell(state: State, cell: number, innerIndex: number): void {
   const address = state.template[cell].position[state.local[cell]]!;
