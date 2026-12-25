@@ -143,6 +143,8 @@ export interface ChainRuntime<Self> {
   isFeedbackLimitReported?: boolean;
   /** Callbacks of the form's observers (`onChange`, `onStateChange`) that are nested now. */
   onChangeBudget?: number;
+  /** Whether that nesting reached the limit in the open entry, which calls no observer any more. */
+  isObserverLimitReached?: boolean;
   /** Whether interaction flags changed since the last outer delivery. */
   hasStateChanged?: boolean;
 }

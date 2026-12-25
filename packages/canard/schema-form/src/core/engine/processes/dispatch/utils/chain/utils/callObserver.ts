@@ -7,7 +7,9 @@ import { captureChainError } from '../captureChainError';
 import { resolveFieldNodeChainRoot } from '../resolveFieldNodeChainRoot';
 
 /**
- * Call an observer of the whole form, unless its observers are already nested up to the feedback limit.
+ * Call an observer of the whole form, unless its observers are already nested up to the feedback limit. Once they are,
+ * none is called until the outermost entry ends (`releaseObserverLimit`): a level that returns could otherwise nest as
+ * deep again with each further write, so the calls would double with every level.
  * @param root - Root that owns the current chain
  * @param passed - Receives every runtime the chain passes through, when the observer rebuilds the form
  * @param name - The observer as the consumer knows it, for the report of the limit
@@ -21,7 +23,9 @@ export const callObserver = <Self extends FieldNodeRecord<Self>>(
   call: Fn,
 ): Self => {
   const runtime = root.runtime;
+  if (runtime.isObserverLimitReached) return root;
   if ((runtime.onChangeBudget ?? 0) >= FEEDBACK_LIMIT) {
+    runtime.isObserverLimitReached = true;
     const error = new SchemaFormError(
       FormErrorCode.FeedbackLimitExceeded,
       `${name} nesting exceeded ${FEEDBACK_LIMIT} callbacks`,

@@ -13,6 +13,7 @@ import { takeQueuedDeliveries } from './flushQueuedEvents/takeQueuedDeliveries';
 import { notifyStateChange } from './notifyStateChange';
 import { resolveFieldNodeChainRoot } from './resolveFieldNodeChainRoot';
 import { runDeliveryWaves } from './runDeliveryWaves';
+import { releaseObserverLimit } from './utils/releaseObserverLimit';
 
 /**
  * Deliver merged non-settlement bits in waves after committed events; a non-root
@@ -107,6 +108,7 @@ export const flushQueuedEvents = <Self extends FieldNodeRecord<Self>>(
     }
     throw error;
   } finally {
+    if (standalone) releaseObserverLimit(owners);
     for (const owner of owners) {
       owner.isFlushingQueuedEvents = false;
       if (!standalone) continue;

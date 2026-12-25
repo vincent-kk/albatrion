@@ -28,6 +28,7 @@ export const transferChainState = <Self extends FieldNodeRecord<Self>>(
   next.isFeedbackLimitReported = previous.isFeedbackLimitReported;
   next.currentListener = previous.currentListener;
   next.onChangeBudget = previous.onChangeBudget;
+  next.isObserverLimitReached = previous.isObserverLimitReached;
   next.batchDepth = previous.batchDepth;
   next.visitDepth = previous.visitDepth;
   next.visitBatchEntry = previous.visitBatchEntry;

@@ -45,6 +45,7 @@ const expectResting = (...trees: Tree[]): void => {
       'chainRoot',
       'chainOrigin',
       'currentListener',
+      'isObserverLimitReached',
     ])
       expect(Reflect.get(runtime, key), key).toBeUndefined();
     expect(Reflect.get(runtime, 'isFlushingQueuedEvents') ?? false).toBe(false);
@@ -330,6 +331,51 @@ describe('adoption from a form callback or a nested chain', () => {
     expect(countReported(reported, thrown)).toBe(1);
     expectResting(previous, next);
   });
+
+  it.each([
+    ['before the limit', 5],
+    ['once the limit is reached', 32],
+  ])(
+    'an adoption by an onChange that writes twice keeps observers stopped, %s',
+    (_, adoptAt) => {
+      const reported: unknown[] = [];
+      const previous = createTree(reported);
+      const next = createTree(reported);
+      let calls = 0;
+      let active = previous;
+      let isWriting = true;
+      const change = () => {
+        const call = ++calls;
+        if (!isWriting || call > 1_000) return;
+        active.root.find('/first')?.setValue('first ' + call);
+        // The last call returns first, so this one comes after the limit.
+        if (call === adoptAt) {
+          adoptFieldNodeTree(previous.root, next.root);
+          active = next;
+        }
+        active.root.find('/second')?.setValue('second ' + call);
+      };
+      Reflect.set(previous.runtime, 'onChange', change);
+      Reflect.set(next.runtime, 'onChange', change);
+      let thrown: unknown;
+      try {
+        previous.root.find('/second')?.setValue('start');
+      } catch (error) {
+        thrown = error;
+      }
+      expect(calls).toBe(32);
+      expect(Reflect.get(Object(thrown), 'code')).toBe(
+        FormErrorCode.FeedbackLimitExceeded,
+      );
+      expect(reported).toEqual([thrown]);
+      expectResting(previous, next);
+
+      isWriting = false;
+      calls = 0;
+      next.root.find('/second')?.setValue('later');
+      expect(calls).toBe(1);
+    },
+  );
 });
 
 describe('two adoptions in a row', () => {
