@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import { PointerOperator } from '../../constants/PointerOperator';
 import { appendSegment } from '../appendSegment';
 import { formatSegment } from '../formatSegment';
-import { getChildPointer } from '../getChildPointer';
 import { hasPointerOperator } from '../hasPointerOperator';
 import { isDescendantPath } from '../isDescendantPath';
 import { joinPointer } from '../joinPointer';
@@ -129,10 +128,7 @@ describe('pointer grammar', () => {
     expect(readPointerSegment('/branch', -2)).toBeUndefined();
   });
 
-  it('extracts direct child addresses and rebases their encoded suffix', () => {
-    expect(getChildPointer('/a/1/%2A', '/a')).toBe('/a/1');
-    expect(getChildPointer('/a/1', '/a')).toBe('/a/1');
-    expect(getChildPointer('/ab/1', '/a')).toBeUndefined();
+  it('rebases an address and keeps its encoded suffix', () => {
     expect(rebasePointer('/a/1/%2A', '/a/1', '/a/0')).toBe('/a/0/%2A');
   });
 
