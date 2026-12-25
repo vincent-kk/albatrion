@@ -14,8 +14,8 @@ import { createItem } from '../../../utils/instances/createItem';
 import { enterRow } from '../../../utils/instances/enterRow';
 import { readItemTemplate } from '../../../utils/instances/readItemTemplate';
 import { recordArrivals } from '../../../utils/instances/recordArrivals';
+import { renumberItems } from '../../../utils/instances/renumberItems';
 import { setMembers } from '../../../utils/instances/setMembers';
-import { journalWrite } from '../../../utils/journal/journalWrite';
 import { notifyItems } from '../../../utils/positions/notifyItems';
 import { settle } from '../settle';
 import { beginOperation } from '../writes/beginOperation';
@@ -68,11 +68,7 @@ export function insertItem(
   }
   list.splice(index, 0, id);
   notifyItems(state, array, index, count + 1);
-  // Renumber the items from the edit point; the old positions are journaled for undo.
-  for (let listIndex = index; listIndex < list.length; listIndex++) {
-    journalWrite(state, 'pos', list[listIndex]);
-    state.pos[list[listIndex]] = listIndex;
-  }
+  renumberItems(state, list, index);
   markChanged(state, array);
   if (copied === undefined) {
     state.work.layoutQueue.add(id);

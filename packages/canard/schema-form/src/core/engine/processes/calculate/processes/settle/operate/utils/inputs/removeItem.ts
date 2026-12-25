@@ -5,9 +5,9 @@ import { refuseUnsupported } from '../../../utils/errors/refuseUnsupported';
 import { shiftTemplates } from '../../../utils/install/shiftTemplates';
 import { copyItems } from '../../../utils/instances/copyItems';
 import { recordArrivals } from '../../../utils/instances/recordArrivals';
+import { renumberItems } from '../../../utils/instances/renumberItems';
 import { retireItem } from '../../../utils/instances/retireItem';
 import { setMembers } from '../../../utils/instances/setMembers';
-import { journalWrite } from '../../../utils/journal/journalWrite';
 import { notifyItems } from '../../../utils/positions/notifyItems';
 import { settle } from '../settle';
 import { beginOperation } from '../writes/beginOperation';
@@ -30,10 +30,7 @@ export function removeItem(state: State, array: number, index: number) {
   retireItem(state, list.splice(index, 1)[0]);
   setMembers(state, array, count - 1);
   notifyItems(state, array, index, count);
-  for (let listIndex = index; listIndex < list.length; listIndex++) {
-    journalWrite(state, 'pos', list[listIndex]);
-    state.pos[list[listIndex]] = listIndex;
-  }
+  renumberItems(state, list, index);
   markChanged(state, array);
   shiftTemplates(state, array, index);
   settle(state);
