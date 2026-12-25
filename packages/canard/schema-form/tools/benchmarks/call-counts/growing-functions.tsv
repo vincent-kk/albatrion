@@ -11,8 +11,6 @@ formula-reads-undeclared-name	isReservedName	winglet/common-utils/dist/utils/obj
 formula-reads-undeclared-name	setDataProperty	winglet/common-utils/dist/utils/object/setDataProperty/setDataProperty.mjs
 formula-reads-undeclared-name	isSameValueZero	winglet/common-utils/dist/libs/isSameValueZero/isSameValueZero.mjs
 formula-reads-undeclared-name	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts
-formula-reads-undeclared-name	projectOutput	src/core/engine/processes/calculate/structures/state/utils/readings/projectOutput.ts
-formula-reads-undeclared-name	isEmptyOutput	src/core/engine/foundations/utils/projection/isEmptyOutput.ts
 formula-reads-undeclared-name	readView	src/core/engine/processes/calculate/structures/state/utils/readings/readView.ts
 formula-reads-undeclared-name	isSameOutput	src/core/engine/processes/calculate/structures/state/utils/values/isSameOutput.ts
 formula-reads-undeclared-name	buildOutput	src/core/engine/processes/calculate/structures/state/utils/readings/buildOutput.ts
@@ -23,8 +21,6 @@ watch-reads-undeclared-name	isReservedName	winglet/common-utils/dist/utils/objec
 watch-reads-undeclared-name	setDataProperty	winglet/common-utils/dist/utils/object/setDataProperty/setDataProperty.mjs
 watch-reads-undeclared-name	isSameValueZero	winglet/common-utils/dist/libs/isSameValueZero/isSameValueZero.mjs
 watch-reads-undeclared-name	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts
-watch-reads-undeclared-name	projectOutput	src/core/engine/processes/calculate/structures/state/utils/readings/projectOutput.ts
-watch-reads-undeclared-name	isEmptyOutput	src/core/engine/foundations/utils/projection/isEmptyOutput.ts
 watch-reads-undeclared-name	readView	src/core/engine/processes/calculate/structures/state/utils/readings/readView.ts
 watch-reads-undeclared-name	isSameOutput	src/core/engine/processes/calculate/structures/state/utils/values/isSameOutput.ts
 watch-reads-undeclared-name	buildOutput	src/core/engine/processes/calculate/structures/state/utils/readings/buildOutput.ts
@@ -38,8 +34,6 @@ extra-key-beside-key-readers	removeUndefined	winglet/common-utils/dist/utils/obj
 extra-key-beside-key-readers	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts
 extra-key-beside-key-readers	readSourcePair	src/core/engine/processes/calculate/processes/settle/collect/utils/readSourcePair.ts
 extra-key-beside-key-readers	isExtraKey	src/core/engine/processes/calculate/structures/state/utils/readings/isExtraKey.ts
-extra-key-beside-key-readers	projectOutput	src/core/engine/processes/calculate/structures/state/utils/readings/projectOutput.ts
-extra-key-beside-key-readers	isEmptyOutput	src/core/engine/foundations/utils/projection/isEmptyOutput.ts
 extra-key-beside-key-readers	readView	src/core/engine/processes/calculate/structures/state/utils/readings/readView.ts
 extra-key-beside-key-readers	buildOutput	src/core/engine/processes/calculate/structures/state/utils/readings/buildOutput.ts
 extra-key-beside-key-readers	placeChild	src/core/engine/processes/calculate/structures/state/utils/readings/placeChild.ts
@@ -66,16 +60,12 @@ merge-one-key-beside-rows	listPreviousSubtree	src/core/engine/processes/calculat
 formula-reads-wide-object	isReservedName	winglet/common-utils/dist/utils/object/isReservedName/isReservedName.mjs
 formula-reads-wide-object	setDataProperty	winglet/common-utils/dist/utils/object/setDataProperty/setDataProperty.mjs
 formula-reads-wide-object	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts
-formula-reads-wide-object	projectOutput	src/core/engine/processes/calculate/structures/state/utils/readings/projectOutput.ts
-formula-reads-wide-object	isEmptyOutput	src/core/engine/foundations/utils/projection/isEmptyOutput.ts
 formula-reads-wide-object	readView	src/core/engine/processes/calculate/structures/state/utils/readings/readView.ts
 formula-reads-wide-object	buildOutput	src/core/engine/processes/calculate/structures/state/utils/readings/buildOutput.ts
 formula-reads-wide-object	placeChild	src/core/engine/processes/calculate/structures/state/utils/readings/placeChild.ts
 formula-ladder	isSameValueZero	winglet/common-utils/dist/libs/isSameValueZero/isSameValueZero.mjs
 formula-ladder	findLiveTwin	src/core/engine/processes/calculate/structures/state/utils/selections/findLiveTwin.ts
 formula-ladder	isDeepSame	src/core/engine/processes/calculate/structures/state/utils/values/isDeepSame.ts
-formula-ladder	projectOutput	src/core/engine/processes/calculate/structures/state/utils/readings/projectOutput.ts
-formula-ladder	isEmptyOutput	src/core/engine/foundations/utils/projection/isEmptyOutput.ts
 formula-ladder	readView	src/core/engine/processes/calculate/structures/state/utils/readings/readView.ts
 formula-ladder	markChanged	src/core/engine/processes/calculate/processes/settle/utils/cells/markChanged.ts
 formula-ladder	listChanged	src/core/engine/processes/calculate/processes/settle/utils/cells/listChanged.ts
@@ -85,9 +75,7 @@ formula-ladder	enqueueReaders	src/core/engine/processes/calculate/processes/sett
 formula-ladder	enqueue	src/core/engine/processes/calculate/processes/settle/utils/queue/enqueue.ts
 formula-ladder	setStored	src/core/engine/processes/calculate/processes/settle/utils/cells/setStored.ts
 formula-ladder	readShownFact	src/core/engine/processes/calculate/processes/settle/utils/equations/selection/readShownFact.ts
-formula-ladder	resolveField	src/core/engine/processes/calculate/processes/settle/utils/equations/selection/readShownFact.ts
 formula-ladder	readOutput	src/core/engine/processes/calculate/structures/state/utils/readings/readOutput.ts
-formula-ladder	readGateFact	src/core/engine/processes/calculate/processes/settle/utils/equations/selection/readGateFact.ts
 formula-ladder	createContainers	src/core/engine/processes/calculate/processes/settle/utils/install/createContainers.ts
 formula-ladder	installRequests	src/core/engine/processes/calculate/processes/settle/wave/utils/install/installRequests.ts
 formula-ladder	installFormula	src/core/engine/processes/calculate/processes/settle/wave/utils/install/installRequests.ts
@@ -103,6 +91,8 @@ formula-ladder	readAs	src/core/engine/processes/calculate/structures/state/utils
 formula-ladder	isAccepted	src/core/engine/processes/calculate/structures/state/utils/values/isAccepted.ts
 formula-ladder	graph.formula.<computed>	src/core/engine/processes/calculate/processes/prepare/utils/compileGraph/utils/bindExpression.ts
 formula-ladder	(anonymous)	formula
+mixed-chain-beside-fields	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts
+injection-chain-beside-fields	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts
 merge-brings-hidden-fields	isReservedName	winglet/common-utils/dist/utils/object/isReservedName/isReservedName.mjs
 merge-brings-hidden-fields	setDataProperty	winglet/common-utils/dist/utils/object/setDataProperty/setDataProperty.mjs
 merge-brings-hidden-fields	isExtraKey	src/core/engine/processes/calculate/structures/state/utils/readings/isExtraKey.ts

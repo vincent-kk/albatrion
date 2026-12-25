@@ -42,6 +42,12 @@ const formula = (derived: string) => ({ ...num, controls: { derived } });
 const formulas = (n: number, derived: (i: number) => string) => ({ type: 'object', properties: { d0: num, ...Object.fromEntries(Array.from({ length: n }, (_, i) => [`d${i + 1}`, formula(derived(i + 1))])) } });
 /** Formulas that each read an undeclared name of their own. */
 const keyReaders = (n: number) => ({ type: 'object', properties: keyed(n, (i) => formula(`../m${i} + 1`), 'd') });
+/** An object with a chain of formulas, each showing a field by a condition, which one formula reads whole. */
+const mixedChain = (length: number) => ({
+  o: { type: 'object', properties: { ...formulas(length, (i) => `../d${i - 1} + 1`).properties, ...keyed(length, (i) => ({ ...num, ...active(`../d${i} % 2 === 0`) }), 'g') } },
+  whole: formula('Object.keys(../o || {}).length'),
+});
+const passOn = (i: number) => ({ ...num, controls: { inject: (value: number) => ({ [`../s${i + 1}`]: value + 1 }) } });
 const sixteen = Array.from({ length: 16 }, (_, i) => i);
 const watchers = (value: unknown) => Object.fromEntries(sixteen.map((i) => [`w${i}`, value]));
 const middle = (n: number) => n >> 1;
@@ -67,6 +73,9 @@ export const growthScenarios: Record<string, GrowthScenario> = {
   'formula-reads-wide-object': { touches: 'constant', schema: (n) => ({ type: 'object', properties: { o: flat(n), d: formula('Object.keys(../o || {}).length + (../o).f0') } }), value: (n) => ({ o: keyed(n, (i) => i) }), input: write(() => '/o/f0', (i) => 1e6 + i) },
   'formula-chain': { touches: 'n', schema: (n) => formulas(n, (i) => `../d${i - 1} + 1`), value: () => ({ d0: 1 }), input: write(() => '/d0', (i) => 1e6 + i) },
   'formula-ladder': { touches: 'n', schema: (n) => formulas(n, (i) => (i === 1 ? '../d0 + 1' : `(../d${i - 1} + ../d${i - 2}) % 1000003`)), value: () => ({ d0: 1 }), input: write(() => '/d0', (i) => 1e3 + i) },
+  'mixed-chain-beside-fields': { touches: 'constant', schema: (n) => flat(n, mixedChain(16)), value: (n) => ({ ...keyed(n, (i) => i), o: { d0: 1, ...keyed(16, (i) => i, 'g') } }), input: write(() => '/o/d0', (i) => 1e6 + i) },
+  'injection-chain-beside-fields': { touches: 'constant', schema: (n) => flat(n, { ...keyed(16, passOn, 's'), s16: num }), value: (n) => ({ ...keyed(n, (i) => i), ...keyed(17, () => 0, 's') }), input: write(() => '/s0', (i) => 1e6 + i) },
+  'condition-chain': { touches: 'n', schema: (n) => ({ type: 'object', properties: { ...formulas(n, (i) => `../d${i - 1} + 1`).properties, ...keyed(n, (i) => ({ ...num, ...active(`../d${i} % 2 === 0`) }), 'g') } }), value: (n) => ({ d0: 1, ...keyed(n, (i) => i, 'g') }), input: write(() => '/d0', (i) => 1e6 + i) },
   'overwrite-brings-hidden-fields': { touches: 'n', schema: hiding, value: () => ({}), input: (root, n) => { const p = { c: 1, ...keyed(n, (i) => i) }; return (i) => root.setValue(i % 2 ? {} : { p }); } },
   'merge-brings-hidden-fields': { touches: 'n', schema: hiding, value: () => ({}), input: (root, n, merge) => { const p = { c: 1, ...keyed(n, (i) => i) }; return (i) => root.setValue({ p: i % 2 ? undefined : p }, merge); } },
   'object-beside-rows': { touches: 'constant', schema: () => list(row, { o: { type: 'object', properties: { a: num, h: { ...num, ...active('/on === 2') } } } }), value: (n) => ({ ...rows(n, (i) => ({ a: i })), o: { a: 1 } }), input: write(() => '/o', (i) => ({ a: 1e6 + i })) },
