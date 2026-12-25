@@ -12,7 +12,8 @@ import { readExternalTargets } from './readExternalTargets';
 /**
  * End an item instance and the instances nested in it: each occurrence becomes not live and not solved, and its
  * external-reader registrations are removed. It leaves with its sources. The range is freed at the
- * operation's commit. A rule that threw is no longer pending, because the row that takes its number is another one.
+ * operation's commit. A rule that threw is no longer pending and a presentation
+ * rule no longer waits, because the row that takes its number is another one.
  *
  * @param state - the mounted form; appends to `retiredNow` and journals each liveness, solved and reader change.
  * @param item - an item root occurrence id; the caller removes it from its array's list.
@@ -42,6 +43,7 @@ export function retireItem(state: State, item: number, property = false) {
     state.live[id] = false;
     state.solved[id] = undefined;
     state.pending.delete(id);
+    state.work.flagQueue.delete(id);
     if (
       template.formula[templateOccurrence] ||
       template.kind[templateOccurrence] === SELECTION

@@ -66,3 +66,31 @@ it('tells every input the same when the form shows more than a form may', () => 
   );
   expect(form.outputValue).toBeUndefined();
 });
+
+it('decides no presentation rule of a row the same input removes', () => {
+  const { form, reported } = makeForm(
+    {
+      type: 'object',
+      properties: {
+        k: { type: 'string' },
+        list: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              x: {
+                ...number,
+                controls: { visible: '/k === "b" ? missing.name : true' },
+              },
+            },
+          },
+        },
+      },
+    },
+    { k: 'a', list: [{ x: 1 }] },
+  );
+  mountFieldNode(form);
+  form.setValue({ k: 'b', list: [] });
+  expect(form.outputValue).toEqual({ k: 'b' });
+  expect(reported()).toEqual([]);
+});
