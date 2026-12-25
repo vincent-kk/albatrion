@@ -26,10 +26,10 @@ type SelectionChange = readonly [
  * @throws BudgetError when more fields are live, or lie deeper, than a form may have.
  */
 export function applyStructure(state: State): void {
-  // A selection that changes has queued its field.
-  if (state.work.layoutQueue.size === 0) return;
+  const { layoutQueue, selected } = state.work;
+  if (layoutQueue.size === 0 && selected.size === 0) return;
   const changes: SelectionChange[] = [];
-  for (const [id, after] of state.work.selected) {
+  for (const [id, after] of selected) {
     const plan = state.template[id].selections!.get(state.local[id])!;
     const map = state.instanceMap[id];
     const before = readSelection(state, map[plan.twins[0]]) ?? plan.initial;
@@ -48,11 +48,10 @@ export function applyStructure(state: State): void {
     journalWrite(state, 'solved', id);
     state.solved[id] = after;
   }
-  state.work.selected.clear();
+  selected.clear();
   const levels: number[][] = [];
-  for (const id of state.work.layoutQueue)
-    (levels[state.depth[id]] ??= []).push(id);
-  state.work.layoutQueue.clear();
+  for (const id of layoutQueue) (levels[state.depth[id]] ??= []).push(id);
+  layoutQueue.clear();
   const flips: number[] = [];
   for (const level of levels)
     for (const id of level ?? [])
