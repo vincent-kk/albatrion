@@ -30,7 +30,7 @@ export function setObjectSource(
   const held = readOwnKeys(state, id, before, changedKeys);
   const holds = readOwnKeys(state, id, value, changedKeys);
   setStored(state, slot, value);
-  if (state.graph.readsUnowned) touchUnownedReaders(state, id, held, holds);
+  touchUnownedReaders(state, id, held, holds);
   const nullChanged =
     (before === null) !== (value === null) && acceptsNullContainer(state, id);
   if (

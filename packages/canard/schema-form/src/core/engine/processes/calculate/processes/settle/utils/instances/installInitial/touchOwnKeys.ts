@@ -14,7 +14,7 @@ import { touchUnownedReaders } from '../../install/touchUnownedReaders';
  * @param value - The record about to be stored.
  */
 export function touchOwnKeys(state: State, id: number, value: unknown): void {
-  if (!state.graph.readsUnowned || !state.live[id]) return;
+  if (!state.live[id]) return;
   const former = state.stored[state.slot[id]];
   const declared = state.template[id].childByKey[state.local[id]];
   const isUnowned = ([name]: [string, unknown]) => {

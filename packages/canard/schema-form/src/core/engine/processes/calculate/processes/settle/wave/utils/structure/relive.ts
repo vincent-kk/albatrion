@@ -73,7 +73,6 @@ export function relive(state: State, id: number, flips: number[]): void {
 }
 /** Queue the expressions that read an undeclared key of an object, which shows with the object and leaves with it. */
 function turnOwnKeys(state: State, id: number, on: boolean): void {
-  if (!state.graph.readsUnowned) return;
   const own = readOwnKeys(state, id, state.stored[state.slot[id]]);
   const [before, after] = on ? [undefined, own] : [own, undefined];
   touchUnownedReaders(state, id, before, after);
