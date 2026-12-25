@@ -1,5 +1,6 @@
 import { ARRAY } from '../../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../../structures/state/types/state';
+import { acceptsNullContainer } from '../../../../../../structures/state/utils/readings/acceptsNullContainer';
 import { excludesContainer } from '../../../../../../structures/state/utils/readings/excludesContainer';
 import { hasNullContainerSource } from '../../../../../../structures/state/utils/readings/hasNullContainerSource';
 
@@ -24,6 +25,9 @@ export function isAdmitted(
   if (
     hasNullContainerSource(state, parent) !== state.work.turnedNulls.has(parent)
   )
+    return false;
+  const written = state.work.parked.get(state.slot[parent]);
+  if (written?.value === null && acceptsNullContainer(state, parent))
     return false;
   return (
     !route.isMixed || (state.kind[parent] === ARRAY) === state.pos[child] >= 0

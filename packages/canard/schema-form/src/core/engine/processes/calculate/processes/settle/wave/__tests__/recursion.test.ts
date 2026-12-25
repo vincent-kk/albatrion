@@ -113,6 +113,19 @@ describe('a form that refers to itself', () => {
     ]);
   });
 
+  it('opens an object written over a null as far as the value reaches', () => {
+    const value = {
+      v: 1,
+      left: { v: 2, left: null, right: leaf(3) },
+      right: null,
+    };
+    const { outputs } = replayInputs(tree, { t: null }, [
+      { merge: { memo: 1, t: value } },
+      { overwrite: { t: leaf(4) } },
+    ]);
+    expect(outputs.slice(1)).toEqual([{ memo: 1, t: value }, { t: leaf(4) }]);
+  });
+
   it('goes on after a row of three levels came and went', () => {
     const { outputs } = replayInputs(
       treeOf({ rows: { type: 'array', items: { $ref: '#/$defs/node' } } }),
@@ -134,5 +147,36 @@ describe('a form that refers to itself', () => {
       { memo: 7 },
       { memo: 7, rows: [leaf(4)] },
     ]);
+  });
+
+  it('shows the default of an object when a handler writes null to it as it appears', () => {
+    const { root } = replayInputs(
+      {
+        type: 'object',
+        properties: {
+          s: {
+            type: 'number',
+            controls: {
+              inject: (value: number) =>
+                value === 7 ? { '../o': { p: null } } : {},
+            },
+          },
+          o: {
+            type: ['object', 'null'],
+            properties: {
+              p: {
+                type: ['object', 'null'],
+                default: { a: 1 },
+                properties: { a: { type: 'number' } },
+              },
+            },
+          },
+        },
+      } as AuthoredSchema,
+      { s: 1, o: null },
+      [{ set: ['/s', 7] }],
+    );
+    expect(root.outputValue).toEqual({ s: 7, o: { p: { a: 1 } } });
+    expect(root.find('/o/p/a')?.value).toBe(1);
   });
 });

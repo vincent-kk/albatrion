@@ -12,9 +12,9 @@ import { keepOwnKeys } from '../../../utils/install/keepOwnKeys';
 import { keepWhole } from '../../../utils/install/keepWhole';
 import { noteReceived } from '../../../utils/install/noteReceived';
 import { journalWrite } from '../../../utils/journal/journalWrite';
+import { touchChildren } from '../../../utils/queue/touchChildren';
 import { divideReceived } from './divideReceived';
 import { isReadable } from './isReadable';
-import { parkPortions } from './parkPortions';
 import { readEntryDefault } from './readEntryDefault';
 import { storeEntry } from './storeEntry';
 
@@ -32,7 +32,6 @@ export function grantField(state: State, id: number, isInput: boolean): void {
   const isObject = state.kind[id] === OBJECT;
   const written = state.work.parked.get(slot);
   state.work.parked.delete(slot);
-  if (written && isObject) parkPortions(state, id, written);
   let value = state.stored[slot];
   const isReceived = !isPlainObject(value);
   if (isInput && written) {
@@ -59,6 +58,8 @@ export function grantField(state: State, id: number, isInput: boolean): void {
     }
   }
   storeEntry(state, id, value);
+  // The step showed nothing below the null the field did not take.
+  if (written?.value === null && value !== null) touchChildren(state, id);
   if (written && !isObject) keepWhole(state, id, isReceived);
   divideReceived(state);
   if (!isObject) return;

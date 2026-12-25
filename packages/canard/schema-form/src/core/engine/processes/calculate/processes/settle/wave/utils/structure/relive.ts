@@ -13,6 +13,7 @@ import { expandPropertyRegion } from '../../../utils/instances/expandPropertyReg
 import { journalWrite } from '../../../utils/journal/journalWrite';
 import { enqueueRawReaders } from '../../../utils/selections/enqueueRawReaders';
 import { reliveSelectedFlags } from '../../../utils/selections/reliveSelectedFlags';
+import { parkPortions } from '../entry/parkPortions';
 import { isLiveAt } from './relive/isLiveAt';
 import { recordFlip } from './relive/recordFlip';
 import { reliveGroup } from './relive/reliveGroup';
@@ -48,7 +49,11 @@ export function relive(state: State, id: number, flips: number[]): void {
   }
   recordFlip(state, id, on);
   flips.push(id);
-  if (state.kind[id] === OBJECT) turnOwnKeys(state, id, on);
+  if (state.kind[id] === OBJECT) {
+    turnOwnKeys(state, id, on);
+    const written = on && state.work.parked.get(state.slot[id]);
+    if (written) parkPortions(state, id, written);
+  }
   if (graph.flagNames) reliveSelectedFlags(state, id, on);
   if (graph.rawReaders) enqueueRawReaders(state, state.slot[id]);
   reliveAll(graph.twinsAfter[local]);
