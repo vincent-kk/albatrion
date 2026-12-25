@@ -17,6 +17,15 @@ const rowList = (mode: object) => ({
     ],
   },
 });
+/** A list whose rows declare `v` while `active` holds. */
+const listDeclaring = (active: string) => ({
+  type: 'array' as const,
+  items: {
+    type: 'object' as const,
+    properties: { k: number },
+    allOf: [{ controls: { active }, properties: { v: number } }],
+  },
+});
 /** A form that holds such a list. */
 const rowsWith = (mode: object): AuthoredSchema => ({
   type: 'object',
@@ -327,4 +336,36 @@ describe('a row that was there before', () => {
       expect(root.outputValue).toEqual([undefined]);
     },
   );
+
+  it('takes its layout from the first form when the list below it appears with a default', () => {
+    // `k` takes its default after `l` showed, so the row of `l` never declared `v` as it was read.
+    const { outputs } = replayInputs(
+      {
+        type: 'object',
+        properties: {
+          on: number,
+          r: {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: { k: { ...number, default: 1 } },
+              allOf: [
+                {
+                  controls: { active: './k === 1' },
+                  properties: { l: listDeclaring('/on !== 1') },
+                },
+                {
+                  controls: { active: './k === undefined' },
+                  properties: { l: listDeclaring('/on === 1') },
+                },
+              ],
+            },
+          },
+        },
+      },
+      { on: 0, r: [{ l: [{ k: 1, v: 5 }] }] },
+      [],
+    );
+    expect(outputs).toEqual([{ on: 0, r: [{ k: 1, l: [{ k: 1 }] }] }]);
+  });
 });
