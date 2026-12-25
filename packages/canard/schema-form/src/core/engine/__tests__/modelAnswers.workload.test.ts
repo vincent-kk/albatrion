@@ -141,7 +141,6 @@ const DEFERRED = [
   'moved-row-onto-null-row input 2 output:',
   'list-over-leaving-number input 2 /c/0:',
   'rows-written-as-their-list-hides input 2 output:',
-  'list-without-a-value-shows-a-row input 3 /c/0:',
   'condition-reads-below-a-number-of-a-fragment input 0 /q:',
   'output-setting-beside-a-reference input 0 output:',
   // The cause of `condition-reads-place-hidden-by-its-fragment`.

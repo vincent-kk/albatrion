@@ -1,10 +1,8 @@
 import { LEAF } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../structures/state/types/state';
 import { excludesContainer } from '../../../../../structures/state/utils/readings/excludesContainer';
-import { matchesContainerKind } from '../../../../../structures/state/utils/readings/matchesContainerKind';
 import { setLeaf } from '../../../utils/cells/setLeaf';
-import { clearContents } from '../../../utils/install/clearContents';
-import { divideRecord } from '../../../utils/install/divideRecord';
+import { keepContents } from '../../../utils/install/keepContents';
 import { releaseKey } from '../../../utils/install/releaseKey';
 import { touchTwinReaders } from '../../../utils/install/touchTwinReaders';
 import { journalWrite } from '../../../utils/journal/journalWrite';
@@ -46,16 +44,9 @@ export function settleFlips(state: State, flips: readonly number[]): void {
     state.heldAt[slot] = -1;
   }
 }
-/**
- * Let a field that changed its type go on with the source it has, in the form the new type reads it. What lies below an
- * object or an array stays at its addresses while another type is shown. A container whose source is of another kind has
- * nothing below it.
- */
+/** Let a field that changed its type go on with the source it has, in the form the new type reads it. */
 function continueField(state: State, id: number): void {
+  if (state.kind[id] !== LEAF) return keepContents(state, id);
   const source = state.stored[state.slot[id]];
-  if (state.kind[id] === LEAF)
-    setLeaf(state, id, state.readAccepted[id](state, id, source));
-  else if (matchesContainerKind(state.kind[id], source))
-    divideRecord(state, id);
-  else clearContents(state, id);
+  setLeaf(state, id, state.readAccepted[id](state, id, source));
 }

@@ -13,6 +13,7 @@ import { setStored } from '../../../utils/cells/setStored';
 import { createContainers } from '../../../utils/install/createContainers';
 import { installArray } from '../../../utils/install/installValue/installArray';
 import { installRows } from '../../../utils/install/installValue/installRows';
+import { keepContents } from '../../../utils/install/keepContents';
 import { setObjectSource } from '../../../utils/install/setObjectSource';
 import { prepareInitialRoute } from '../../../utils/instances/prepareInitialRoute';
 
@@ -42,7 +43,7 @@ export function storeEntry(state: State, id: number, value: unknown): void {
       state.readAccepted[id](state, id, state.stored[slot]),
     );
   }
-  if (isKept) return;
+  if (isKept) return keepContents(state, id);
   if (state.template[id].sourceRoutes?.get(state.local[id])?.isMixed)
     prepareInitialRoute(state, id, value);
   if (state.kind[id] === OBJECT) setObjectSource(state, id, value);
