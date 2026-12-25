@@ -16,6 +16,8 @@ formula-reads-undeclared-name	isSameOutput	src/core/engine/processes/calculate/s
 formula-reads-undeclared-name	buildOutput	src/core/engine/processes/calculate/structures/state/utils/readings/buildOutput.ts
 formula-reads-undeclared-name	placeChild	src/core/engine/processes/calculate/structures/state/utils/readings/placeChild.ts
 formula-reads-undeclared-name	readDeclaredKeySnapshot	src/core/engine/processes/calculate/processes/settle/operate/utils/writes/copyInput/readDeclaredKeySnapshot.ts
+formula-reads-undeclared-name	projectOutput	src/core/engine/processes/calculate/structures/state/utils/readings/projectOutput.ts
+formula-reads-undeclared-name	isEmptyOutput	src/core/engine/foundations/utils/projection/isEmptyOutput.ts
 watch-reads-undeclared-name	hasOwnProperty	winglet/common-utils/dist/libs/hasOwnProperty/hasOwnProperty.mjs
 watch-reads-undeclared-name	isReservedName	winglet/common-utils/dist/utils/object/isReservedName/isReservedName.mjs
 watch-reads-undeclared-name	setDataProperty	winglet/common-utils/dist/utils/object/setDataProperty/setDataProperty.mjs
@@ -26,6 +28,8 @@ watch-reads-undeclared-name	isSameOutput	src/core/engine/processes/calculate/str
 watch-reads-undeclared-name	buildOutput	src/core/engine/processes/calculate/structures/state/utils/readings/buildOutput.ts
 watch-reads-undeclared-name	placeChild	src/core/engine/processes/calculate/structures/state/utils/readings/placeChild.ts
 watch-reads-undeclared-name	readDeclaredKeySnapshot	src/core/engine/processes/calculate/processes/settle/operate/utils/writes/copyInput/readDeclaredKeySnapshot.ts
+watch-reads-undeclared-name	projectOutput	src/core/engine/processes/calculate/structures/state/utils/readings/projectOutput.ts
+watch-reads-undeclared-name	isEmptyOutput	src/core/engine/foundations/utils/projection/isEmptyOutput.ts
 extra-key-beside-key-readers	hasOwnProperty	winglet/common-utils/dist/libs/hasOwnProperty/hasOwnProperty.mjs
 extra-key-beside-key-readers	isPlainObject	winglet/common-utils/dist/utils/filter/isPlainObject/isPlainObject.mjs
 extra-key-beside-key-readers	isReservedName	winglet/common-utils/dist/utils/object/isReservedName/isReservedName.mjs
@@ -40,6 +44,8 @@ extra-key-beside-key-readers	placeChild	src/core/engine/processes/calculate/stru
 extra-key-beside-key-readers	readExtras	src/core/engine/processes/calculate/structures/state/utils/readings/readExtras.ts
 extra-key-beside-key-readers	readDeclaredKeySnapshot	src/core/engine/processes/calculate/processes/settle/operate/utils/writes/copyInput/readDeclaredKeySnapshot.ts
 extra-key-beside-key-readers	readOwnKeys	src/core/engine/processes/calculate/processes/settle/utils/install/readOwnKeys.ts
+extra-key-beside-key-readers	projectOutput	src/core/engine/processes/calculate/structures/state/utils/readings/projectOutput.ts
+extra-key-beside-key-readers	isEmptyOutput	src/core/engine/foundations/utils/projection/isEmptyOutput.ts
 merge-one-extra-key-beside-extras	isPlainObject	winglet/common-utils/dist/utils/filter/isPlainObject/isPlainObject.mjs
 merge-one-extra-key-beside-extras	isReservedName	winglet/common-utils/dist/utils/object/isReservedName/isReservedName.mjs
 merge-one-extra-key-beside-extras	setDataProperty	winglet/common-utils/dist/utils/object/setDataProperty/setDataProperty.mjs
@@ -63,6 +69,8 @@ formula-reads-wide-object	sameModelValue	src/core/engine/processes/calculate/str
 formula-reads-wide-object	readView	src/core/engine/processes/calculate/structures/state/utils/readings/readView.ts
 formula-reads-wide-object	buildOutput	src/core/engine/processes/calculate/structures/state/utils/readings/buildOutput.ts
 formula-reads-wide-object	placeChild	src/core/engine/processes/calculate/structures/state/utils/readings/placeChild.ts
+formula-reads-wide-object	projectOutput	src/core/engine/processes/calculate/structures/state/utils/readings/projectOutput.ts
+formula-reads-wide-object	isEmptyOutput	src/core/engine/foundations/utils/projection/isEmptyOutput.ts
 formula-ladder	isSameValueZero	winglet/common-utils/dist/libs/isSameValueZero/isSameValueZero.mjs
 formula-ladder	findLiveTwin	src/core/engine/processes/calculate/structures/state/utils/selections/findLiveTwin.ts
 formula-ladder	isDeepSame	src/core/engine/processes/calculate/structures/state/utils/values/isDeepSame.ts
@@ -91,6 +99,9 @@ formula-ladder	isAccepted	src/core/engine/processes/calculate/structures/state/u
 formula-ladder	graph.formula.<computed>	src/core/engine/processes/calculate/processes/prepare/utils/compileGraph/utils/bindExpression.ts
 formula-ladder	(anonymous)	formula
 formula-ladder	tuplesAgree	src/core/engine/processes/calculate/processes/settle/wave/utils/decision/tuplesAgree.ts
+formula-ladder	projectOutput	src/core/engine/processes/calculate/structures/state/utils/readings/projectOutput.ts
+formula-ladder	isEmptyOutput	src/core/engine/foundations/utils/projection/isEmptyOutput.ts
+formula-ladder	keepPending	src/core/engine/processes/calculate/processes/settle/wave/utils/decision/keepPending.ts
 mixed-chain-beside-fields	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts
 injection-chain-beside-fields	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts
 merge-brings-hidden-fields	isReservedName	winglet/common-utils/dist/utils/object/isReservedName/isReservedName.mjs
@@ -104,6 +115,7 @@ field-in-one-row	keepEqualSource	src/core/engine/processes/calculate/processes/s
 field-in-one-row	readAssembledSource	src/core/engine/processes/calculate/processes/settle/collect/utils/sources/readAssembledSource.ts
 field-in-one-row	isStoredWhole	src/core/engine/processes/calculate/structures/state/utils/readings/isStoredWhole.ts
 field-in-one-row	isSameOutput	src/core/engine/processes/calculate/structures/state/utils/values/isSameOutput.ts
+field-in-one-row	resolveLiveItem	src/core/engine/processes/calculate/structures/state/utils/selections/resolveLiveItem.ts
 formula-in-one-row	isSameValueZero	winglet/common-utils/dist/libs/isSameValueZero/isSameValueZero.mjs
 formula-in-one-row	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts
 formula-in-one-row	readRef	src/core/engine/processes/calculate/processes/settle/utils/lifetimes/readRef.ts
@@ -111,6 +123,7 @@ formula-in-one-row	keepEqualSource	src/core/engine/processes/calculate/processes
 formula-in-one-row	readAssembledSource	src/core/engine/processes/calculate/processes/settle/collect/utils/sources/readAssembledSource.ts
 formula-in-one-row	isStoredWhole	src/core/engine/processes/calculate/structures/state/utils/readings/isStoredWhole.ts
 formula-in-one-row	isSameOutput	src/core/engine/processes/calculate/structures/state/utils/values/isSameOutput.ts
+formula-in-one-row	resolveLiveItem	src/core/engine/processes/calculate/structures/state/utils/selections/resolveLiveItem.ts
 fragment-in-one-row	isSameValueZero	winglet/common-utils/dist/libs/isSameValueZero/isSameValueZero.mjs
 fragment-in-one-row	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts
 fragment-in-one-row	readRef	src/core/engine/processes/calculate/processes/settle/utils/lifetimes/readRef.ts
@@ -118,6 +131,8 @@ fragment-in-one-row	keepEqualSource	src/core/engine/processes/calculate/processe
 fragment-in-one-row	readAssembledSource	src/core/engine/processes/calculate/processes/settle/collect/utils/sources/readAssembledSource.ts
 fragment-in-one-row	isStoredWhole	src/core/engine/processes/calculate/structures/state/utils/readings/isStoredWhole.ts
 fragment-in-one-row	isSameOutput	src/core/engine/processes/calculate/structures/state/utils/values/isSameOutput.ts
+fragment-in-one-row	findLiveTwin	src/core/engine/processes/calculate/structures/state/utils/selections/findLiveTwin.ts
+fragment-in-one-row	resolveLiveItem	src/core/engine/processes/calculate/structures/state/utils/selections/resolveLiveItem.ts
 branch-in-one-row	isSameValueZero	winglet/common-utils/dist/libs/isSameValueZero/isSameValueZero.mjs
 branch-in-one-row	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts
 branch-in-one-row	readRef	src/core/engine/processes/calculate/processes/settle/utils/lifetimes/readRef.ts
@@ -125,6 +140,8 @@ branch-in-one-row	keepEqualSource	src/core/engine/processes/calculate/processes/
 branch-in-one-row	readAssembledSource	src/core/engine/processes/calculate/processes/settle/collect/utils/sources/readAssembledSource.ts
 branch-in-one-row	isStoredWhole	src/core/engine/processes/calculate/structures/state/utils/readings/isStoredWhole.ts
 branch-in-one-row	isSameOutput	src/core/engine/processes/calculate/structures/state/utils/values/isSameOutput.ts
+branch-in-one-row	findLiveTwin	src/core/engine/processes/calculate/structures/state/utils/selections/findLiveTwin.ts
+branch-in-one-row	resolveLiveItem	src/core/engine/processes/calculate/structures/state/utils/selections/resolveLiveItem.ts
 last-row	hasOwnProperty	winglet/common-utils/dist/libs/hasOwnProperty/hasOwnProperty.mjs
 last-row	isEmptyObject	winglet/common-utils/dist/utils/filter/isEmptyObject/isEmptyObject.mjs
 last-row	isPlainObject	winglet/common-utils/dist/utils/filter/isPlainObject/isPlainObject.mjs
