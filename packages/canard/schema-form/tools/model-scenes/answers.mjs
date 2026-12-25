@@ -17,6 +17,7 @@ import { createConflictForm } from './conflict-forms.mjs';
 import { createForm } from './forms.mjs';
 import { createKindForm } from './kind-forms.mjs';
 import { NAMED_FORMS } from './named-forms.mjs';
+import { createNullRowForm } from './null-row-forms.mjs';
 import { createOutputForm } from './output-forms.mjs';
 import { createReadingForm } from './reading-forms.mjs';
 import { createRowForm } from './row-forms.mjs';
@@ -44,6 +45,7 @@ const FAMILIES = {
   readings: { create: createReadingForm, recorded: 200 },
   arrivals: { create: createArrivalForm, recorded: 200 },
   terminals: { create: createTerminalForm, recorded: 200 },
+  nullRows: { create: createNullRowForm, recorded: 200 },
 };
 
 const STRUCTURE_LIMIT = 60;
