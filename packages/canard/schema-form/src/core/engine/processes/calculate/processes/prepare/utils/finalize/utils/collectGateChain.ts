@@ -1,4 +1,4 @@
-import type { Graph } from '../../../structures/graph/types/graph';
+import type { Graph } from '../../../../../structures/graph/types/graph';
 
 /**
  * Lists the gates deciding an occurrence's liveness: its selection, its own gate, and those of its ancestors.

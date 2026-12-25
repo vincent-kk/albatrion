@@ -1,4 +1,4 @@
-import type { Graph } from '../../../structures/graph/types/graph';
+import type { Graph } from '../../../../../structures/graph/types/graph';
 
 /**
  * Lists, for every occurrence of a graph, the relation nodes ranked after it because they depend on it: the inverse of

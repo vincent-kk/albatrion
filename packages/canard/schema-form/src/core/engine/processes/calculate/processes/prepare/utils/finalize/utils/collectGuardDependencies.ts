@@ -1,7 +1,7 @@
-import type { Graph } from '../../../structures/graph/types/graph';
-import type { BoundGate } from '../../../structures/graph/types/selection';
+import type { Graph } from '../../../../../structures/graph/types/graph';
+import type { BoundGate } from '../../../../../structures/graph/types/selection';
 import { collectGateChain } from './collectGateChain';
-import { readTwinCoordinates } from './finalize/utils/readTwinCoordinates';
+import { readTwinCoordinates } from './readTwinCoordinates';
 
 /**
  * Add the guard's source and admission prerequisites.

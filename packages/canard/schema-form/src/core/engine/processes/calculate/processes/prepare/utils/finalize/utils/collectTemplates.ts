@@ -1,4 +1,4 @@
-import type { Graph } from '../../../structures/graph/types/graph';
+import type { Graph } from '../../../../../structures/graph/types/graph';
 
 /**
  * List the form's graph and every item, prefix and property template below it, each once, an enclosing one first.

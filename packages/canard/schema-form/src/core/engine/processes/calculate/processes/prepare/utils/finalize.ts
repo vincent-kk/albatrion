@@ -1,10 +1,10 @@
 import type { Graph } from '../../../structures/graph/types/graph';
-import { collectTemplates } from './collectTemplates';
+import { collectTemplates } from './finalize/utils/collectTemplates';
 import { bindReaders } from './finalize/utils/bindReaders';
 import { listLayoutChoices } from './finalize/utils/listLayoutChoices';
 import { markProduced } from './finalize/utils/markProduced';
 import { rankConditions } from './finalize/utils/rankConditions';
-import { refuseCellReach } from './refuseCellReach';
+import { refuseCellReach } from './finalize/utils/refuseCellReach';
 
 /**
  * Complete a compiled form and every template it reaches: which containers are produced (read by an expression, or

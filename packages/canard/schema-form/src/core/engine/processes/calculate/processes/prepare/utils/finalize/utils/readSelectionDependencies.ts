@@ -1,5 +1,5 @@
-import { FLAG, SELECTION } from '../../../structures/graph/constants/occurrenceKinds';
-import type { Graph } from '../../../structures/graph/types/graph';
+import { FLAG, SELECTION } from '../../../../../structures/graph/constants/occurrenceKinds';
+import type { Graph } from '../../../../../structures/graph/types/graph';
 import { collectGateChain } from './collectGateChain';
 
 /**

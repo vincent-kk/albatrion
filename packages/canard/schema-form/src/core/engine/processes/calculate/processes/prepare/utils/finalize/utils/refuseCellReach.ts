@@ -1,9 +1,9 @@
-import { CELL } from '../../../structures/graph/constants/occurrenceKinds';
-import type { Graph } from '../../../structures/graph/types/graph';
-import { REFUSAL_POSITION_FEEDS_ITEMS } from '../constants/compileRefusal';
+import { CELL } from '../../../../../structures/graph/constants/occurrenceKinds';
+import type { Graph } from '../../../../../structures/graph/types/graph';
+import { REFUSAL_POSITION_FEEDS_ITEMS } from '../../../constants/compileRefusal';
 import { collectDependencies } from './collectDependencies';
 import { collectRelationReaders } from './collectRelationReaders';
-import { RankingRefusal } from './compileGraph/utils/RankingRefusal';
+import { RankingRefusal } from '../../compileGraph/utils/RankingRefusal';
 import { isRelationNode } from './isRelationNode';
 import { markReachable } from './markReachable';
 

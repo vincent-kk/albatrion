@@ -1,7 +1,7 @@
-import { LEAF, VIRTUAL } from '../../../structures/graph/constants/occurrenceKinds';
-import type { Graph } from '../../../structures/graph/types/graph';
+import { LEAF, VIRTUAL } from '../../../../../structures/graph/constants/occurrenceKinds';
+import type { Graph } from '../../../../../structures/graph/types/graph';
 import { readSelectionDependencies } from './readSelectionDependencies';
-import { readTwinCoordinates } from './finalize/utils/readTwinCoordinates';
+import { readTwinCoordinates } from './readTwinCoordinates';
 import { collectGuardDependencies } from './collectGuardDependencies';
 import { collectGateChain } from './collectGateChain';
 

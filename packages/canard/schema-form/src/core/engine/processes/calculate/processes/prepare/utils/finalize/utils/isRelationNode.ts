@@ -1,5 +1,5 @@
-import { CELL, SELECTION } from '../../../structures/graph/constants/occurrenceKinds';
-import type { Graph } from '../../../structures/graph/types/graph';
+import { CELL, SELECTION } from '../../../../../structures/graph/constants/occurrenceKinds';
+import type { Graph } from '../../../../../structures/graph/types/graph';
 
 /**
  * Tells whether an occurrence takes part in the ranking relation: it holds a formula, its container is produced, or
