@@ -5,10 +5,12 @@ import {
 import type { Graph } from '../../../../../structures/graph/types/graph';
 import { markReadContainers } from './markReadContainers';
 import { markTrimmedPositions } from './markTrimmedPositions';
+import { readTwinCoordinates } from './readTwinCoordinates';
 
 /**
  * Mark the containers whose output is kept while the form settles: a container some expression reads, an
- * array that trims its output and is read by position, and every container inside them. A template's root is produced as soon as one of the arrays or properties it serves is.
+ * array that trims its output and is read by position, and every container inside them. Every declaration of a template's
+ * root is produced as soon as one of the arrays or properties it serves is: any of them may be the one that shows.
  * @param graphs - Every graph of the form; each gains `produced`.
  */
 export function markProduced(graphs: readonly Graph[]): void {
@@ -25,7 +27,9 @@ export function markProduced(graphs: readonly Graph[]): void {
     if (graph.produced[id] || !isContainer(graph.kind[id])) continue;
     graph.produced[id] = true;
     for (const child of graph.children[id]) open.push([graph, child]);
-    for (const template of listInner(graph, id)) open.push([template, 0]);
+    for (const template of listInner(graph, id))
+      for (const root of readTwinCoordinates(template, 0))
+        open.push([template, root]);
   }
 }
 /** Tell a field with children. */
