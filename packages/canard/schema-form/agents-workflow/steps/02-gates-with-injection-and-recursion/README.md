@@ -22,7 +22,7 @@
 6. **재귀와 조건을 함께 엽니다(M5, `ref`).** 조건으로 끊는 재귀와 구조 한도를 확인합니다.
 7. **경로를 하나로 합칩니다(M6).** 네 경로를 고르던 표시와 재시도를 지웁니다.
 
-경로를 합칠 때 다음도 정합니다. `hasConditions`(불러온 기록을 나눌지)와 `hasRecursiveLayout`(깊이 한도와 배치 순서)은 폼 전체의 모양으로 규칙을 바꾸는 표시인데 설계에 없습니다. 이 단계의 통과 조건에 걸리므로 없애거나 남길 이유를 적습니다. 제품이 쓰지 않고 시험만 쓰는 `Instrument`와 `readTarget`의 `segments`를 남길지도 정합니다. `compileGraph/utils`의 파일 46개는 경로가 줄어든 뒤에 주제별로 묶습니다.
+경로를 합칠 때 다음도 정합니다. `hasConditions`(불러온 기록을 나눌지)와 `hasRecursiveLayout`(깊이 한도와 배치 순서)은 폼 전체의 모양으로 규칙을 바꾸는 표시인데 설계에 없습니다. `hasContainerDefaults`, `hasContainerInjections`, `hasMaskedInjections`와 `hasSourceDependentLayout`도 폼 전체의 모양을 보는 표시이므로, 일만 건너뛰는지 결과를 바꾸는지 가려 함께 정합니다. 이 단계의 통과 조건에 걸리므로 없애거나 남길 이유를 적습니다. 제품이 쓰지 않고 시험만 쓰는 `Instrument`와 `readTarget`의 `segments`를 남길지도 정합니다. `compileGraph/utils`의 파일 46개는 경로가 줄어든 뒤에 주제별로 묶습니다.
 
 00의 구조 평가에서 이 단계가 바꿔야 할 것을 찾았습니다. 코드를 읽은 판단입니다.
 
