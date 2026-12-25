@@ -21,6 +21,7 @@ import { FormErrorCode } from '../../../../../../../errors';
 import { readSchemaIdentifierKeyword } from '../../../../../foundations/utils/schema/readSchemaIdentifierKeyword';
 import type { ReferenceContext } from '../../../types/analysis';
 import type { BlueprintSchema } from '../../../../../structures/blueprint';
+import { createAuthoredReader } from '../../../utils/authored/createAuthoredReader';
 import { throwBlueprintError } from '../../../utils/diagnostics/throwBlueprintError';
 import { isBlueprintSchema } from './isBlueprintSchema';
 import { findAmbiguousIdentifier } from './resources/findAmbiguousIdentifier';
@@ -167,9 +168,11 @@ export const resolveReference = (
       context.options,
     );
   }
+  // A pointer can end outside the schema keywords, where the read of the root does not arrive.
+  const target = (context.readAuthored ??= createAuthoredReader())(schema);
   return hasIntermediateReference
-    ? { schema, schemaPath: pointer, hasIntermediateReference: true }
-    : { schema, schemaPath: pointer };
+    ? { schema: target, schemaPath: pointer, hasIntermediateReference: true }
+    : { schema: target, schemaPath: pointer };
 };
 
 /**

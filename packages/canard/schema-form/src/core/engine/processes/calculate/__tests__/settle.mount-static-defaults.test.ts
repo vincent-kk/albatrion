@@ -312,7 +312,6 @@ describe('first mount with static defaults', () => {
 
   it.each([
     ['control-default', { default: 'control' }],
-    ['undefined-control-default', { default: undefined }],
     ['inject', { inject: () => '/target' }],
     ['watch', { watch: ['../target'] }],
     ['state-expression', { visible: 'true' }],

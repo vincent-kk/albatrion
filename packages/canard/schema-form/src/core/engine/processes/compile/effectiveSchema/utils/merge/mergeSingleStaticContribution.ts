@@ -42,7 +42,7 @@ export const mergeSingleStaticContribution = (
   for (let index = 0; index < keys.length; index++) {
     const key = keys[index];
     const value = source[key];
-    if (value === undefined || key === SCHEMA_KEYWORD_TYPE) continue;
+    if (key === SCHEMA_KEYWORD_TYPE) continue;
     if (key === SCHEMA_GROUP.controls) {
       applyControlHints(schema, value);
     } else if (key === SCHEMA_KEYWORD_READ_ONLY) schema.readOnly = value === true;

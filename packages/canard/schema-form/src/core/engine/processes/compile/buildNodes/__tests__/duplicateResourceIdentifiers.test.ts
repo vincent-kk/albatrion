@@ -111,8 +111,8 @@ it.each([
   },
 );
 
-it('names both locations when a URI reference reaches copies differing by an undefined key', () => {
-  const schema = {
+it('reads copies that differ by a setting authored as undefined as one resource', () => {
+  const { root } = blueprint({
     $id: 'https://hidden.invalid/root.json',
     $ref: 'other.json#/definitions/T',
     definitions: {
@@ -120,6 +120,21 @@ it('names both locations when a URI reference reaches copies differing by an und
       b: {
         $id: identifier,
         definitions: { T: { type: 'string', minLength: undefined } },
+      },
+    },
+  });
+  expect(root.kind).toBe('string');
+});
+
+it('names both locations when a URI reference reaches copies differing by an undefined key of a value', () => {
+  const schema = {
+    $id: 'https://hidden.invalid/root.json',
+    $ref: 'other.json#/definitions/T',
+    definitions: {
+      a: { $id: identifier, definitions: { T: { type: 'object', default: {} } } },
+      b: {
+        $id: identifier,
+        definitions: { T: { type: 'object', default: { x: undefined } } },
       },
     },
   };

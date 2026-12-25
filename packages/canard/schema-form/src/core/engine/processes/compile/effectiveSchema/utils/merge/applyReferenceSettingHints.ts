@@ -123,12 +123,9 @@ export function applyReferenceSettingHints(
       return scope === DECLARATION_SCOPE_NODE && hasOwnProperty(schema[group], CONTROL_KEY.default) ? [{ default: schema[group].default }] : [];
     });
     const excluded = group === SCHEMA_GROUP.controls ? excludedControls : group === SCHEMA_GROUP.options ? excludedOptions : excludedPresentation;
-    if (applyChangedKeys(changed, sources(authored), sources(ordered), excluded, undefined, group === SCHEMA_GROUP.options)) {
-      if (group === SCHEMA_GROUP.controls && !Object.keys(changed).length) delete current.controls;
-      else {
-        ownedSchemaValues.add(changed);
-        Object.assign(current, { [group]: changed });
-      }
+    if (applyChangedKeys(changed, sources(authored), sources(ordered), excluded)) {
+      ownedSchemaValues.add(changed);
+      Object.assign(current, { [group]: changed });
     }
   }
 }
@@ -140,12 +137,11 @@ export function applyReferenceSettingHints(
  * @param after - Records in single-value order.
  * @param excluded - Keys reduced by independent rules.
  * @param groups - Nested hint records handled separately.
- * @param keepUndefined - Whether an authored undefined remains present.
  * @returns Whether any key changed its supplier.
  */
 function applyChangedKeys(
   target: Schema, before: readonly Schema[], after: readonly Schema[],
-  excluded: ReadonlySet<string>, groups?: ReadonlySet<string>, keepUndefined = false,
+  excluded: ReadonlySet<string>, groups?: ReadonlySet<string>,
 ): boolean {
   const winners = new Map<string, Schema>();
   for (const schema of before)
@@ -159,8 +155,7 @@ function applyChangedKeys(
       if (!previous) continue;
       winners.delete(key);
       if (!Object.is(schema[key], previous[key])) {
-        if (schema[key] === undefined && !keepUndefined) delete target[key];
-        else target[key] = schema[key];
+        target[key] = schema[key];
         changed = true;
       }
     }

@@ -1,5 +1,4 @@
 import { isPlainObject } from '@winglet/common-utils/filter';
-import { hasOwnProperty } from '@winglet/common-utils/lib';
 
 import { CONTROL_KEY } from '@/schema-form/core/engine/foundations/constants/controlKey';
 import {
@@ -60,8 +59,9 @@ export function readControlFacets(
     ...(Object.values(flags).some((flag) => flag !== undefined) && { flags }),
     ...(CONTROL_KEY.default in controls ? { default: { value: controls.default, schemaPath: getControlPath(schemaPath, CONTROL_KEY.default) } }
       : SCHEMA_KEYWORD_DEFAULT in schema ? { default: { value: schema.default } } : {}),
+    // A blank string holds no expression, yet it is a declaration that takes the place of an earlier formula.
     ...(typeof derived === 'object' ? { derived: { expression: derived } }
-      : hasOwnProperty(controls, CONTROL_KEY.derived) ? { derived: undefined } : {}),
+      : typeof controls.derived === 'string' ? { derived: undefined } : {}),
     ...readOutputOptions(options),
     ...(Array.isArray(options.propertyOrder) && { propertyOrder: options.propertyOrder }),
     ...(Array.isArray(schema.required) && { required: schema.required }),

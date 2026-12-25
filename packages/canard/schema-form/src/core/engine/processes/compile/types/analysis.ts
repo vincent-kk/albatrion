@@ -1,6 +1,8 @@
 import type { ReferenceSettingPriority } from '../../../foundations/utils/selection/referenceSettingPriority';
 import type { Optional } from '@aileron/declare';
 
+import type { AuthoredReader } from '../utils/authored/createAuthoredReader';
+
 import type {
   Blueprint,
   BlueprintChildEntry,
@@ -49,7 +51,7 @@ export interface SchemaInput {
 /** The part of an analysis that reference resolution reads: the authored root, its resource index and the diagnostic options. */
 export type ReferenceContext = Pick<
   AnalysisContext,
-  'schema' | 'resourceIndex' | 'options'
+  'schema' | 'resourceIndex' | 'options' | 'readAuthored'
 >;
 /** State owned by one invocation, never process-global or reused across roots. */
 export interface AnalysisContext {
@@ -59,7 +61,10 @@ export interface AnalysisContext {
   hasChildTargets: boolean;
   /** Monotonic feature evidence collected together with authored declarations. */
   capabilities: { -readonly [Key in keyof Blueprint['capabilities']]: boolean };
+  /** Root as `readAuthored` returns it. */
   schema: BlueprintSchema;
+  /** Reads the root and the reference targets outside the schema keywords; created at the first reference when absent. */
+  readAuthored?: AuthoredReader;
   options: BlueprintOptions;
   /** Analyzed renderer verdicts by authored path, including abstentions. */
   terminalVerdicts?: Map<string, Optional<boolean>>;

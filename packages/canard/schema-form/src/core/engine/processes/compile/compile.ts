@@ -8,6 +8,7 @@ import { buildNodes } from './buildNodes';
 import { collectBlueprintWarnings } from './collectBlueprintWarnings';
 import { compileBlueprintExpressions } from './compileBlueprintExpressions';
 import type { AnalysisContext } from './types/analysis';
+import { createAuthoredReader } from './utils/authored/createAuthoredReader';
 import type {
   Blueprint,
   BlueprintCacheEntry,
@@ -22,16 +23,16 @@ const DEFAULT_BLUEPRINT_OPTIONS: BlueprintOptions = {};
 
 /**
  * Analyze authored schema data into an immutable, finite declaration graph.
- * @param schema - Authored root, retained by reference and never mutated
+ * @param authored - Authored root, never mutated; retained by reference unless it authors a setting as `undefined`
  * @param options - Injected renderer predicates, diagnostics, and caller-owned cache
  * @returns The stable blueprint for this root, shape analysis and predicate identity
  */
 export const blueprint = (
-  schema: BlueprintSchema,
+  authored: BlueprintSchema,
   options: BlueprintOptions = DEFAULT_BLUEPRINT_OPTIONS,
 ): Blueprint => {
   const { cache } = options;
-  const entries = typeof schema === 'object' ? cache?.get(schema) : undefined;
+  const entries = typeof authored === 'object' ? cache?.get(authored) : undefined;
   const cached = entries?.find(
     (entry) =>
       entry.isTerminal === options.isTerminal &&
@@ -45,6 +46,9 @@ export const blueprint = (
     );
     return cached.blueprint;
   }
+  const readAuthored = createAuthoredReader();
+  // One authored root keeps one document identity for the validators, whatever the predicates.
+  const schema = readAuthored(entries?.[0]?.blueprint.schema ?? authored);
   const context: AnalysisContext = {
     hasChildTargets: false,
     capabilities: {
@@ -54,6 +58,7 @@ export const blueprint = (
       hasWatch: false,
     },
     schema,
+    readAuthored,
     options,
     nodes: [],
     fragments: [],
@@ -125,7 +130,7 @@ export const blueprint = (
     Object.freeze(result);
   }
   context.isPublished = true;
-  if (typeof schema === 'object' && cache) {
+  if (typeof authored === 'object' && cache) {
     const entry: BlueprintCacheEntry = {
       blueprint: result,
       isTerminal: options.isTerminal,
@@ -137,7 +142,7 @@ export const blueprint = (
       options.collect,
       collectBlueprintWarnings,
     );
-    cache.set(schema, entries ? [...entries, entry] : [entry]);
+    cache.set(authored, entries ? [...entries, entry] : [entry]);
   } else collectBlueprintWarnings(result, options.collect);
   return result;
 };
