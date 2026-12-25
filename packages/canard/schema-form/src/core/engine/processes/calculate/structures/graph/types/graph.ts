@@ -87,8 +87,8 @@ export interface Graph extends GraphAdmission<Graph> {
   defaults: unknown[];
   /** A member's group default: [group active gate or -1, element] (null when no group declares one). */
   groupDefault: ([number, unknown] | null)[];
-  /** Derivation of each derived occurrence, from its read values to its result (null when not derived). */
-  formula: (((values: unknown[]) => unknown) | null)[];
+  /** Derivation of each derived occurrence, from the values of its `reads` in their order to its result (null when not derived). */
+  formula: (((facts: readonly unknown[]) => unknown) | null)[];
   /** Local indices each occurrence reads; an index at or above `count` stands for an external. */
   reads: number[][];
   /** Occurrences that read each occurrence. */
@@ -128,8 +128,6 @@ export interface Graph extends GraphAdmission<Graph> {
   template: (Graph | null)[];
   /** Enclosing-graph ids this template reads; local index count + e stands for externals[e]. */
   externals: number[];
-  /** Operation scratch: the read values of the formula being evaluated, by local index. */
-  view: unknown[];
   /** Occurrences declared earlier at the same address with another node type; null when none. */
   twinsBefore: (number[] | null)[];
   /** Occurrences declared later at the same address with another node type; null when none. */

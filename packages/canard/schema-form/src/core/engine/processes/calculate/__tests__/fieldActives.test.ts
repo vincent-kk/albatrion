@@ -215,7 +215,7 @@ describe('the conjunction of the conditions', () => {
     return {
       graph,
       decide: (reads: Record<number, boolean | undefined>) =>
-        graph.formula.at(-1)!(reads as unknown as unknown[]),
+        graph.formula.at(-1)!(graph.reads.at(-1)!.map((read) => reads[read])),
     };
   };
 

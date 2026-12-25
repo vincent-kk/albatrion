@@ -2,14 +2,11 @@ import type { State } from '../../../../../structures/state/types/state';
 import type { Graph } from '../../../../../structures/graph/types/graph';
 import { recordRuleFailure } from './recordRuleFailure';
 
-/** Evaluate a contract gate after its compiled prerequisite decisions have passed. */
+/** Evaluate a contract gate after its prerequisite decisions, given by their places among the consumed facts, have passed. */
 export function evaluateContractGate(prerequisites: readonly number[], state: State, id: number, consumed: unknown[], graph: Graph, local: number): unknown {
-  const { view } = graph;
-  const reads = graph.reads[local];
-  for (let readIndex = 0; readIndex < reads.length; readIndex++) view[reads[readIndex]] = consumed[readIndex];
-  for (const required of prerequisites) if (view[required] !== true) return false;
+  for (const place of prerequisites) if (consumed[place] !== true) return false;
   try {
-    const value = graph.formula[local]!(view);
+    const value = graph.formula[local]!(consumed);
     state.gateFailures?.delete(id);
     return !!value;
   } catch (cause) {

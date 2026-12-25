@@ -23,7 +23,9 @@ export function bindEquations(graph: Graph, contractGates: boolean): void {
       kind === GATE && contractGates
         ? evaluateContractGate.bind(
             undefined,
-            graph.gatePrerequisites?.get(local) ?? [],
+            (graph.gatePrerequisites?.get(local) ?? []).map((required) =>
+              graph.reads[local].indexOf(required),
+            ),
           )
         : evaluateDecision;
   }

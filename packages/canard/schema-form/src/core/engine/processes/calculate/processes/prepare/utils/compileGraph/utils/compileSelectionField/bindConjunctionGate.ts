@@ -29,19 +29,7 @@ export function bindConjunctionGate(
   graph.owner[gate] = field;
   graph.gated[gate].push(field);
   for (const twin of twins) graph.ownGate[twin] = gate;
-  graph.formula[gate] = (view) => {
-    const holds = ({ occurrence, negated }: GateCoordinate): boolean =>
-      view[occurrence] === !negated;
-    return stated.every(
-      ({ guards, conditions }) =>
-        !guards.every(holds) ||
-        conditions.every(
-          (condition) =>
-            holds(condition.gate) || !condition.appliesWhen.every(holds),
-        ),
-    );
-  };
-  graph.reads[gate] = [
+  const consumed = [
     ...new Set(
       stated
         .flatMap(({ guards, conditions }) => [
@@ -54,5 +42,27 @@ export function bindConjunctionGate(
         .map(({ occurrence }) => occurrence),
     ),
   ];
-  unit.holders.push(graph.reads[gate]);
+  /** The place of a decision among the consumed facts, with the value it needs. */
+  const place = ({ occurrence, negated }: GateCoordinate) =>
+    [consumed.indexOf(occurrence), !negated] as const;
+  const placed = stated.map(({ guards, conditions }) => ({
+    guards: guards.map(place),
+    conditions: conditions.map(({ gate: own, appliesWhen }) => ({
+      own: place(own),
+      appliesWhen: appliesWhen.map(place),
+    })),
+  }));
+  graph.formula[gate] = (facts) => {
+    const holds = ([at, wanted]: ReturnType<typeof place>): boolean =>
+      facts[at] === wanted;
+    return placed.every(
+      ({ guards, conditions }) =>
+        !guards.every(holds) ||
+        conditions.every(
+          ({ own, appliesWhen }) => holds(own) || !appliesWhen.every(holds),
+        ),
+    );
+  };
+  graph.reads[gate] = consumed;
+  unit.holders.push(consumed);
 }

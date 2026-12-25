@@ -52,3 +52,24 @@ it('calls a formula, a state expression and an if again only when what it reads 
   expect(calls).toEqual({ formula: 1, visible: 1, guard: 1 });
   expect(root.outputValue).toEqual({ x: 2, other: 2, d: 3, v: 2 });
 });
+
+it('keeps what a formula read although its expression changes the array it receives', () => {
+  const root = buildFieldNodeTree({
+    jsonSchema: {
+      type: 'object',
+      properties: {
+        x: number,
+        d: {
+          ...number,
+          controls: { derived: '[../x + 1, dependencies.fill(0)][0]' },
+        },
+      },
+    },
+    defaultValue: { x: 1 },
+  }) as FieldNode;
+  mountFieldNode(root);
+  root.find('/x')!.setValue(5);
+  expect(root.outputValue).toEqual({ x: 5, d: 6 });
+  root.find('/x')!.setValue(0);
+  expect(root.outputValue).toEqual({ x: 0, d: 1 });
+});

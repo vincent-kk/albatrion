@@ -9,10 +9,10 @@ import {
 /**
  * Compute the boolean decision of a non-validator condition.
  * @param definition - The compiled condition.
- * @param reads - Its arguments in authored order.
+ * @param reads - Its arguments in authored order, in an array made for this call.
  * @returns Whether the gate passes before its binding applies polarity.
  */
-export function evaluateCondition({ condition }: GateInput, reads: readonly unknown[]): boolean {
+export function evaluateCondition({ condition }: GateInput, reads: unknown[]): boolean {
   if (CONDITION_EXPRESSION_KEY in condition) return Boolean(condition.expression.evaluate(reads));
   if (CONDITION_LITERAL_KEY in condition) return condition.literal;
   if (CONDITION_PROPERTY_KEY in condition) return !condition.unreachable && condition.values.some((value) => isDeepSame(value, reads[0]));

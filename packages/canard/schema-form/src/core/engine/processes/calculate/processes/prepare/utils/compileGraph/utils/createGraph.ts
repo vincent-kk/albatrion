@@ -39,7 +39,6 @@ export function createGraph(): Graph {
     level: 0,
     template: [],
     externals: [],
-    view: [],
     twinsBefore: [],
     twinsAfter: [],
     members: [],
