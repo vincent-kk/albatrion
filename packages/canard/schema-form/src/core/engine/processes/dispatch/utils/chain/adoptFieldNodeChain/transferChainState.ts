@@ -42,7 +42,7 @@ export const transferChainState = <Self extends FieldNodeRecord<Self>>(
     feedbackBudget: previous.feedbackBudget,
     feedbackBlockedListeners: previous.feedbackBlockedListeners,
     isFeedbackLimitReported: previous.isFeedbackLimitReported,
-    onChangeBudget: previous.onChangeBudget,
+    observerDepth: previous.observerDepth,
     isObserverLimitReached: previous.isObserverLimitReached,
     hasStateChanged: previous.hasStateChanged,
   };

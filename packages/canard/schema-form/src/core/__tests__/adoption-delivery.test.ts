@@ -34,7 +34,7 @@ const expectResting = (...trees: Tree[]): void => {
       'entryDepth',
       'batchDepth',
       'visitDepth',
-      'onChangeBudget',
+      'observerDepth',
     ])
       expect(Reflect.get(runtime, key) ?? 0, key).toBe(0);
     for (const key of [
@@ -312,7 +312,7 @@ describe('adoption from a form callback or a nested chain', () => {
       if (calls === 5) {
         adoptFieldNodeTree(previous.root, next.root);
         active = next;
-        expect(Reflect.get(next.runtime, 'onChangeBudget')).toBe(5);
+        expect(Reflect.get(next.runtime, 'observerDepth')).toBe(5);
       }
       active.root.find('/second')?.setValue('' + calls);
     };

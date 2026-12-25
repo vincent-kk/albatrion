@@ -33,14 +33,14 @@ describe('dispatcher entry chain', () => {
     const next = createDispatchTree({ type: 'string' });
     previous.runtime.entryDepth = 2;
     previous.runtime.feedbackBudget = 7;
-    previous.runtime.onChangeBudget = 3;
+    previous.runtime.observerDepth = 3;
     previous.runtime.batchDepth = 1;
     const failure = new Error('pending failure');
     previous.runtime.chainErrors = [failure];
     adoptFieldNodeChain(previous.root, next.root);
     expect(next.runtime.entryDepth).toBe(2);
     expect(next.runtime.feedbackBudget).toBe(7);
-    expect(next.runtime.onChangeBudget).toBe(3);
+    expect(next.runtime.observerDepth).toBe(3);
     expect(next.runtime.batchDepth).toBe(1);
     expect(next.runtime.chainErrors).toEqual([failure]);
     expect(previous.runtime.entryDepth).toBe(0);

@@ -24,7 +24,7 @@ export const callObserver = <Self extends FieldNodeRecord<Self>>(
 ): Self => {
   const runtime = root.runtime;
   if (runtime.isObserverLimitReached) return root;
-  if ((runtime.onChangeBudget ?? 0) >= FEEDBACK_LIMIT) {
+  if ((runtime.observerDepth ?? 0) >= FEEDBACK_LIMIT) {
     runtime.isObserverLimitReached = true;
     const error = new SchemaFormError(
       FormErrorCode.FeedbackLimitExceeded,
@@ -33,7 +33,7 @@ export const callObserver = <Self extends FieldNodeRecord<Self>>(
     captureChainError(resolveFieldNodeChainRoot(root).runtime, error);
     return root;
   }
-  runtime.onChangeBudget = (runtime.onChangeBudget ?? 0) + 1;
+  runtime.observerDepth = (runtime.observerDepth ?? 0) + 1;
   let active = root;
   try {
     call();
@@ -43,7 +43,7 @@ export const callObserver = <Self extends FieldNodeRecord<Self>>(
     const raised = new Set<Self['runtime']>();
     active = resolveFieldNodeChainRoot(root, raised);
     for (const owner of raised) {
-      owner.onChangeBudget = (owner.onChangeBudget ?? 1) - 1;
+      owner.observerDepth = (owner.observerDepth ?? 1) - 1;
       passed.add(owner);
     }
   }
