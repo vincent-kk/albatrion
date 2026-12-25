@@ -24,11 +24,15 @@ export const subscribeFieldNode = <Self extends FieldNodeRecord<Self>>(
   const runtime = node.rootNode.runtime;
   const listeners: Listeners = runtime.listeners ?? new Map();
   const subscriptions = listeners.get(node) ?? new Set();
-  subscriptions.add(listener);
+  // A listener registered twice is two registrations, each with its own cleanup.
+  const registered: FieldNodeListener = subscriptions.has(listener)
+    ? (event) => listener(event)
+    : listener;
+  subscriptions.add(registered);
   listeners.set(node, subscriptions);
   runtime.listeners = listeners;
   return () => {
-    if (!subscriptions.delete(listener)) return;
+    if (!subscriptions.delete(registered)) return;
     if (!subscriptions.size) listeners.delete(node);
   };
 };

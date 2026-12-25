@@ -55,3 +55,24 @@ it('registers no subscription on a node that left', () => {
   row.subscribe(() => {});
   expect(countObserved(root)).toBe(0);
 });
+
+it('keeps each registration of one listener until its own cleanup', () => {
+  const root = open() as unknown as FieldNode;
+  const rows = root.find('/rows') as ArrayNode;
+  let events = 0;
+  const listener = () => {
+    events++;
+  };
+  const cleanups = [rows.subscribe(listener), rows.subscribe(listener)];
+  const countEvents = () => {
+    events = 0;
+    rows.push({ k: 1 });
+    return events;
+  };
+  expect(countEvents()).toBe(2);
+  cleanups[0]();
+  cleanups[0]();
+  expect(countEvents()).toBe(1);
+  cleanups[1]();
+  expect(countEvents()).toBe(0);
+});
