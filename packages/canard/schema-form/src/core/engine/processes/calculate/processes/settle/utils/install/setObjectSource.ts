@@ -6,6 +6,7 @@ import { markChanged } from '../cells/markChanged';
 import { setStored } from '../cells/setStored';
 import { touchChildren } from '../queue/touchChildren';
 import { changesVacancy } from './changesVacancy';
+import { touchKeyReaders } from './touchKeyReaders';
 import { touchUnownedReaders } from './touchUnownedReaders';
 
 /**
@@ -29,13 +30,16 @@ export function setObjectSource(
   const vacancy = changesVacancy(state, id, value);
   setStored(state, slot, value);
   if (state.graph.readsUnowned && before !== value)
-    touchUnownedReaders(
-      state,
-      id,
-      readOwn(state, before),
-      readOwn(state, value),
-      changedKeys,
-    );
+    if (state.graph.hasConditions)
+      touchUnownedReaders(
+        state,
+        id,
+        readOwn(state, before),
+        readOwn(state, value),
+        changedKeys,
+      );
+    // Every declared field shows, so an undeclared name reads as the record holds it, divided or not.
+    else touchKeyReaders(state, id, before, value, changedKeys);
   const nullChanged =
     (before === null) !== (value === null) && acceptsNullContainer(state, id);
   if (

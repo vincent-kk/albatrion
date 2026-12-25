@@ -90,4 +90,26 @@ describe('a formula that reads an undeclared key', () => {
   ])('reads what the form shows after every input, %s', (_title, schema) => {
     checkReaders(schema, INPUTS);
   });
+
+  it.each<{ title: string; inputs: Input[] }>([
+    { title: 'removes it', inputs: [{ merge: { m: undefined } }] },
+    { title: 'replaces the form', inputs: [{ overwrite: { on: 0 } }] },
+    { title: 'replaces the object', inputs: [{ set: ['/o', { x: 1 }] }] },
+  ])('forgets the loaded value when the first input $title', ({ inputs }) => {
+    checkReaders(plain, inputs);
+  });
+
+  // The Lean model gives these values.
+  it('is calculated again when a loaded key that was removed comes back with the same value', () => {
+    const schema: AuthoredSchema = {
+      type: 'object',
+      properties: { x: number, d: { ...number, controls: { derived: '../m + 1' } } },
+    };
+    const inputs: Input[] = [{ overwrite: { x: 1, d: 9 } }, { merge: { m: 5 } }];
+    expect(replayInputs(schema, { x: 1, m: 5 }, inputs).outputs).toEqual([
+      { x: 1, m: 5, d: 6 },
+      { x: 1, d: 9 },
+      { x: 1, m: 5, d: 6 },
+    ]);
+  });
 });
