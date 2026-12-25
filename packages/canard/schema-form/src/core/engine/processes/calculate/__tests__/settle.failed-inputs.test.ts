@@ -7,7 +7,7 @@ import {
   mountFieldNode,
   reloadFieldNodeForm,
 } from '@/schema-form/core/surface';
-import type { FormErrorRecord } from '@/schema-form/errors';
+import { FormErrorCode, type FormErrorRecord } from '@/schema-form/errors';
 
 const number = { type: 'number' } as const;
 
@@ -44,4 +44,25 @@ it('keeps the form when a reset is stopped by data too deep to copy', () => {
   expect(form.outputValue).toEqual({ a: 1, b: 0 });
   form.setValue({ b: 1 }, SetValueOption.Merge);
   expect(form.outputValue).toEqual({ a: 1, b: 1 });
+});
+
+it('tells every input the same when the form shows more than a form may', () => {
+  const { form, reported } = makeForm({
+    type: 'object',
+    properties: { v: number, next: { $ref: '#' } },
+  });
+  const inputs = [
+    () => mountFieldNode(form),
+    () => form.setValue({ v: 1 }),
+    () => form.setValue({ v: 2 }, SetValueOption.Merge),
+    () => form.setValue({ v: 3 }),
+  ];
+  for (const input of inputs)
+    expect(input).toThrow(
+      expect.objectContaining({ code: FormErrorCode.BudgetExceeded }),
+    );
+  expect(reported()).toEqual(
+    inputs.map(() => [FormErrorCode.BudgetExceeded, '']),
+  );
+  expect(form.outputValue).toBeUndefined();
 });

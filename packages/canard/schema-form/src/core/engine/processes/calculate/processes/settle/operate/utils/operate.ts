@@ -1,6 +1,5 @@
 import {
   OPERATION_KIND_ARRAY,
-  OPERATION_KIND_LOAD,
   OPERATION_KIND_RESET,
 } from '@/schema-form/core/engine/processes/calculate/structures/contract/constants/operation';
 import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
@@ -10,7 +9,6 @@ import type { MountServices } from '../../../../structures/contract/types/graphI
 import type { OperationOutcome } from '../../../../structures/contract/types/operationOutcome';
 import type { EngineState } from '../../../../structures/state/types/engineState';
 import { readExtent } from '../../../../structures/state/utils/readings/readExtent';
-import { copyLoadData } from '../../../../structures/state/utils/values/copyLoadData';
 import {
   collectDiscardedReports,
   collectOutcome,
@@ -20,10 +18,9 @@ import { OPERATION_INPUT_TARGET_KEY } from '../../constants/operationScope';
 import { BudgetError } from '../../utils/errors/BudgetError';
 import { readSegments } from '../../utils/lifetimes/readSegments';
 import { toOccurrenceRef } from '../../utils/lifetimes/toOccurrenceRef';
-import { openLayout } from '../../wave';
-import { allocateState } from './allocateState';
 import { captureInputEntry } from './captureInputEntry';
 import { discardInput } from './discardInput';
+import { openForm } from './openForm';
 import { readAppliedInput } from './readAppliedInput';
 import { readTarget } from './readTarget';
 import { runOperation } from './runOperation';
@@ -48,23 +45,9 @@ export function operate(
   // (the class of the `unsupported` refusal; the engine declares no class for a caller's contract break).
   if (operation.kind === OPERATION_KIND_RESET && !engineState.state?.operation)
     throw new Error('reset: no form state');
-  // A first operation allocates the form with the runtime's current context and configured load data;
-  // a first load mounts through `mountState`, any other kind allocates here.
-  if (!engineState.state) {
-    engineState.context = services.readContext
-      ? services.readContext()
-      : services.context;
-    if (operation.kind !== OPERATION_KIND_LOAD) {
-      engineState.state = allocateState(
-        engineState.compiled.graph,
-        { [$.Context]: engineState.context },
-        undefined,
-        engineState.guard,
-      );
-      engineState.state.loadData = copyLoadData(services.initialData);
-      openLayout(engineState.state);
-    }
-  }
+  const unopened =
+    !engineState.state && openForm(engineState, services, operation);
+  if (unopened) return unopened;
   const target =
     OPERATION_INPUT_TARGET_KEY in operation
       ? readTarget(

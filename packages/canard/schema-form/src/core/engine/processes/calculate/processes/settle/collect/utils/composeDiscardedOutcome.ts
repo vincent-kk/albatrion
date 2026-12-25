@@ -10,12 +10,12 @@ import {
 } from '@/schema-form/core/engine/processes/calculate/structures/contract/constants/operation';
 import { WRITER_KIND_CALLER } from '@/schema-form/core/engine/processes/calculate/structures/contract/constants/outcome';
 
+import type { OperationInput } from '../../../../structures/contract/types/calculator';
 import type {
   Report,
   SettledOutcome,
 } from '../../../../structures/contract/types/operationOutcome';
 import { EMPTY_LIST } from '../../../../structures/state/constants/empty';
-import type { AppliedInput } from '../../../../structures/state/types/appliedInput';
 import { composeSettledOutcome } from './collectOutcome/composeSettledOutcome';
 
 /**
@@ -28,7 +28,7 @@ import { composeSettledOutcome } from './collectOutcome/composeSettledOutcome';
  * @returns The settled outcome of an unchanged form.
  */
 export function composeDiscardedOutcome(
-  input: AppliedInput,
+  input: OperationInput,
   kept: {
     readonly segments: readonly (string | number)[];
     readonly extent: number;
