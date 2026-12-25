@@ -22,7 +22,7 @@ import { pushCallerTouches } from '../../utils/touches/pushCallerTouches';
 /**
  * Run a caller's write of one field: a merge writes the keys it names, a replace the whole value. A refused cyclic input reports at the target and touches
  * nothing; otherwise the caller touches exactly what it wrote (`pushCallerTouches`), a merge's keys taken from the
- * copy `merge` made on entry, so the caller's value is read once. An input-origin write shows its value, a merge its merged source.
+ * copy `merge` made on entry, so the caller's value is read once, and before its operation begins. An input-origin write shows its value, a merge its merged source.
  * @param engineState - The engine state.
  * @param state - The core state.
  * @param input - The write.
@@ -33,12 +33,16 @@ import { pushCallerTouches } from '../../utils/touches/pushCallerTouches';
 export function writeTarget(engineState: EngineState, state: State, input: Extract<AppliedInput, { kind: 'write' }>, target: number,
   touches: Touch[]): OperationScope['emission'] {
   const { value } = input;
-  let written = value;
-  if (input.mode === WRITE_MODE_MERGE) written = merge(state, target, value);
-  else write(state, target, value);
   const segments = readSegments(engineState, state, target);
+  if (input.mode === WRITE_MODE_MERGE)
+    merge(state, target, value, (copied) =>
+      pushCallerTouches(touches, segments, copied, true),
+    );
+  else {
+    write(state, target, value);
+    if (!state.refusedInput) pushCallerTouches(touches, segments, value, false);
+  }
   if (state.refusedInput) (state.inputReports ??= []).push({ kind: OPERATION_REPORT_VALUE_REFUSED, path: formatPath(segments) });
-  else pushCallerTouches(touches, segments, written, input.mode === WRITE_MODE_MERGE);
   if (input.origin !== WRITE_ORIGIN_INPUT) return undefined;
   return { value: input.mode === WRITE_MODE_MERGE ? collectSource(state, target) : value };
 }

@@ -32,18 +32,36 @@ const makeForm = (
   };
 };
 
-it('keeps the form when a reset is stopped by data too deep to copy', () => {
-  const { form } = makeForm(
-    { type: 'object', properties: { a: number, b: number } },
-    { a: 1, b: 0 },
-  );
-  mountFieldNode(form);
+/** Data nested to a depth. */
+const nest = (depth: number): object => {
   let deep: object = {};
-  for (let depth = 0; depth < 100_000; depth++) deep = { deep };
-  expect(() => reloadFieldNodeForm(form, { a: 2, deep })).toThrow(RangeError);
-  expect(form.outputValue).toEqual({ a: 1, b: 0 });
-  form.setValue({ b: 1 }, SetValueOption.Merge);
-  expect(form.outputValue).toEqual({ a: 1, b: 1 });
+  for (let level = 0; level < depth; level++) deep = { deep };
+  return deep;
+};
+
+// Each walk over a value fails at a depth of its own, which the stack of the runner decides. The depths around the
+// first one that fails reach the walks that come later in an input.
+it('keeps the form when a reset is stopped by data too deep', () => {
+  const stops = (depth: number): boolean => {
+    const { form } = makeForm(
+      { type: 'object', properties: { a: number, b: number } },
+      { a: 1, b: 0 },
+    );
+    mountFieldNode(form);
+    try {
+      reloadFieldNodeForm(form, { a: 2, b: 0, deep: nest(depth) });
+      return false;
+    } catch (error) {
+      expect(error).toBeInstanceOf(RangeError);
+    }
+    expect(form.outputValue, 'depth ' + depth).toEqual({ a: 1, b: 0 });
+    form.setValue({ b: 1 }, SetValueOption.Merge);
+    expect(form.outputValue, 'depth ' + depth).toEqual({ a: 1, b: 1 });
+    return true;
+  };
+  let limit = 1_000;
+  while (!stops(limit)) limit *= 2;
+  for (let part = 1; part <= 40; part++) stops(Math.round((limit * part) / 20));
 });
 
 it('tells every input the same when the form shows more than a form may', () => {

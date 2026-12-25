@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { OperationInput } from '../../../../../structures/contract/types/calculator';
 import type * as journal from '../../../utils/journal/journalWrite';
+import type * as touches from '../../../utils/touches/pushCallerTouches';
 import { captureForm, listFormDifferences } from './fixtures/captureForm';
 import { compileForm } from './fixtures/createEngineState';
 import {
@@ -15,8 +16,22 @@ import {
   run,
 } from './fixtures/drawnInputs';
 
-/** Journaled writes left until one throws. Every step of an input journals, so any of them can be the one that fails. */
-const failure = vi.hoisted(() => ({ in: Infinity }));
+/**
+ * Journaled writes left until one throws. Every step of an input journals, so any of them can be the one that fails.
+ * `isWalkFailing` stops the walk over the value a merge received, which fails by itself only at some depths.
+ */
+const failure = vi.hoisted(() => ({ in: Infinity, isWalkFailing: false }));
+vi.mock('../../../utils/touches/pushCallerTouches', async (load) => {
+  const actual = await load<typeof touches>();
+  return {
+    pushCallerTouches: (
+      ...args: Parameters<typeof actual.pushCallerTouches>
+    ) => {
+      if (failure.isWalkFailing && args[3]) throw new Error('stopped');
+      actual.pushCallerTouches(...args);
+    },
+  };
+});
 vi.mock('../../../utils/journal/journalWrite', async (load) => {
   const actual = await load<typeof journal>();
   return {
@@ -134,6 +149,31 @@ describe('an input stopped by an unexpected error', () => {
     },
     60_000,
   );
+
+  it('leaves the form as it was when the value of a merge cannot be walked', () => {
+    const form = mount(
+      compileForm({ type: 'object', properties: { a: NUMBER, b: NUMBER } }),
+      { a: 1, b: 2 },
+    );
+    const before = captureForm(form);
+    failure.isWalkFailing = true;
+    try {
+      expect(() =>
+        run(form, {
+          kind: 'write',
+          target: { segments: [] },
+          mode: 'merge',
+          origin: 'call',
+          value: { a: 2, m: 1 },
+        }),
+      ).toThrow('stopped');
+    } finally {
+      failure.isWalkFailing = false;
+    }
+    expect(listFormDifferences(form, before, isDeepStrictEqual)).toStrictEqual(
+      [],
+    );
+  });
 
   it.each(Object.entries(HISTORIES))(
     'leaves a form with %s as it was, wherever it stops',

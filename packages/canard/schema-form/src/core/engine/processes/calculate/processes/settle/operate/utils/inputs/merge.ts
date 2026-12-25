@@ -26,13 +26,19 @@ import { write } from './write';
  * operation runs).
  * @param id - A live occurrence; a non-object occurrence takes the patch as a whole write.
  * @param patch - A value as the caller supplied it, copied on entry here, keeping keys supplied as `undefined`.
- * @returns The patch as copied on entry, the one read of the caller's value, so the caller's touches
- * are taken from it (`pushCallerTouches`); `CYCLIC` when the patch was refused. Never mutated here.
+ * @param readCopy - Receives the patch as copied on entry, the one read of the caller's value, before the operation
+ * begins: whatever walks the received value can fail on its depth, and a failure must come while nothing changed.
  */
-export function merge(state: State, id: number, patch: unknown): unknown {
+export function merge(
+  state: State,
+  id: number,
+  patch: unknown,
+  readCopy?: (copied: unknown) => void,
+): void {
   const copied = copyInput(state, id, patch, [], WRITE_MODE_MERGE);
   state.refusedInput = copied === CYCLIC;
-  if (state.refusedInput) return copied;
+  if (state.refusedInput) return;
+  readCopy?.(copied);
   patch = copied;
   if (
     !isPlainObject(patch) ||
@@ -46,11 +52,10 @@ export function merge(state: State, id: number, patch: unknown): unknown {
         ? removeUndefined(patch, MERGE_REMOVE_UNDEFINED_OPTIONS)
         : patch,
     );
-    return copied;
+    return;
   }
   const writes: MergeWrites = { shown: [], hidden: [] };
   collectMergeWrites(state, id, patch, writes);
   if (writes.shown.length > 0)
     runWrites(state, [...writes.shown, ...writes.hidden]);
-  return copied;
 }
