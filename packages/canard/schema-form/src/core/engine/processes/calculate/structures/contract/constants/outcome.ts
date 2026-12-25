@@ -34,7 +34,7 @@ export const OPERATION_REPORT_VIRTUAL_VALUES = 'virtualValues';
 /** Operation report kind for refused cyclic or non-JSON input values. */
 export const OPERATION_REPORT_VALUE_REFUSED = 'valueRefused';
 
-/** Operation report kind for writes refused inside handlers. */
+/** Operation report kind for writes that a function the form called attempts while the input settles. */
 export const OPERATION_REPORT_WRITE_REFUSED = 'writeRefused';
 
 /** Failure report subject identifying a guard condition failure. */

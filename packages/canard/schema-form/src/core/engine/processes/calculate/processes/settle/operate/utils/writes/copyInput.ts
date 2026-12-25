@@ -13,9 +13,9 @@ import { copyDeclaredInput } from './copyInput/copyDeclaredInput';
  * @param state - The mounted state; read only (the template decides which keys are declared).
  * @param id - The occurrence the value is addressed to; its layout and alternatives guide recognition of nested keys.
  * @param value - A value as the caller supplied it; never mutated.
- * @param path - The containers being copied above `v`, used to detect a cycle; pass a fresh `[]` at the top.
+ * @param path - The containers being copied above `value`, used to detect a cycle; pass a fresh `[]` at the top.
  * @param mode - Merge preserves named clears, including nested plain data patches on the gated path.
- * @returns The copy, or `CYCLIC` when `v` contains a container that is its own ancestor.
+ * @returns The copy, or `CYCLIC` when `value` contains a container that is its own ancestor.
  */
 export function copyInput(
   state: State,

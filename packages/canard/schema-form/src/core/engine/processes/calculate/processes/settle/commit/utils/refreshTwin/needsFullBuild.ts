@@ -11,7 +11,7 @@ import { isReshaping } from './needsFullBuild/isReshaping';
  *   kids' declared placement.
  * @param occurrence - A live container that keeps a twin (`refreshTwin`).
  * @param twin - Its kept twin: an array for an array container, a plain object for an object container.
- * @param childOccurrences - The occurrences through which `listRebuilds` reached `p` in this commit.
+ * @param childOccurrences - The occurrences through which `listRebuilds` reached `occurrence` in this commit.
  * @returns True when the twin is built again with `buildOutput`.
  */
 export function needsFullBuild(

@@ -163,11 +163,11 @@ export type Report =
       readonly path: string;
     }
   | {
-      /** A write inside a guarded callback was refused. */
+      /** A write was refused because a function the form called attempted it while the input settled. */
       readonly kind: 'writeRefused';
       /** The written address. */
       readonly path: string;
-      /** Authored address of the callback, when known. */
+      /** Authored address of the handler that attempted it; absent for any other function. */
       readonly schemaPath?: string;
     }
   | {

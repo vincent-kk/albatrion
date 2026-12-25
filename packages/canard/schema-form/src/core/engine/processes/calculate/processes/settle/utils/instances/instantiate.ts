@@ -14,7 +14,7 @@ import { initializeOccurrences } from './instantiate/utils/initializeOccurrences
  *
  * @param state - the mounted form; its columns grow or are overwritten for the new range.
  * @param graph - the template graph to instantiate.
- * @param enclosing - the enclosing instance's map, used to resolve `T.externals`; null for the form itself.
+ * @param enclosing - the enclosing instance's map, used to resolve `graph.externals`; null for the form itself.
  * @param up - the parent occurrence of the instance root (an array for an item, -1 for the form).
  * @param depth0 - the nesting depth of the instance root's parent level, added to each template depth.
  * @param heldRoot - A reserved property root already bound in its parent region.

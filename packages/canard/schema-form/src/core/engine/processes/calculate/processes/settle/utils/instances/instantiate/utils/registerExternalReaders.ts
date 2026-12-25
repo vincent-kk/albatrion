@@ -10,7 +10,7 @@ import { readExternalTargets } from '../../readExternalTargets';
  * @param state - The state; adds to `extReaders` (creating a set on the first reader) and appends one journal entry per
  *   registration.
  * @param graph - The instantiated template.
- * @param map - The instance map `instantiate` built: local index to occurrence id, externals after `T.count`.
+ * @param map - The instance map `instantiate` built: local index to occurrence id, externals after `graph.count`.
  */
 export function registerExternalReaders(state: State, graph: Graph, map: number[]): void {
   const templateCount = graph.count;

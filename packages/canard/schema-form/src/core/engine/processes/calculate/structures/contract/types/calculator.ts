@@ -343,9 +343,9 @@ export interface Calculator {
     patch?: { readonly isEdited?: boolean; readonly isTouched?: boolean },
   ): InteractionPair;
   /**
-   * Record a write attempted inside a guarded callback.
+   * Refuse a write that a function the form called attempts while an input settles, and report it.
    * @param path - The written address
-   * @returns False when no callback is running
+   * @returns Whether an input is settling, so the write must not start
    */
   refuseCallbackWrite(path: string): boolean;
 }

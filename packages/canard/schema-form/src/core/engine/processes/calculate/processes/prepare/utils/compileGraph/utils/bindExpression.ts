@@ -5,8 +5,8 @@ import { resolveArgument } from './resolveArgument';
 /**
  * Bind an expression as the formula of an occurrence: its arguments resolve once,
  * at compile time, to local occurrences; an evaluation passes their read values in call order. A throw is left to the
- * evaluator, which knows the instance. The read list joins the unit's `holders`, so an external's
- * placeholder is rewritten once the unit's count is final.
+ * evaluator, which knows the instance. The read list and the prerequisites join the unit's `holders`, so an external's
+ * placeholder in either is rewritten once the unit's count is final.
  * @param unit - The unit; sets `formula` and `reads` of `occurrence` in its graph.
  * @param occurrence - The occurrence whose value the expression decides (a field or a flag).
  * @param site - The rule's field, subject and expression.

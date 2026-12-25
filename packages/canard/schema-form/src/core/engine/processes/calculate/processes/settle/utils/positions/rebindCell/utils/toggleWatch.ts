@@ -2,13 +2,13 @@ import type { State } from '../../../../../../structures/state/types/state';
 import { journalCall } from '../../../journal/journalCall';
 
 /**
- * Register a position cell at position `k` of an array instance's `watch`, or remove it; journaled by its inverse.
+ * Register a position cell at position `occurrence` of an array instance's `watch`, or remove it; journaled by its inverse.
  * An array left with no watched position holds `undefined`, so a notification there costs nothing.
  * @param state - The state; changes `watch` of `array` and appends one journal entry.
- * @param array - The array occurrence I_j.
- * @param occurrence - The position k_j.
+ * @param array - The array occurrence the cell reads at `level`.
+ * @param occurrence - The position the cell reads there.
  * @param cell - The position cell.
- * @param level - j, the level at which the cell reads this array.
+ * @param level - The level of the cell's address that reads this array, from 1.
  * @param isOn - True to register, false to remove.
  */
 export function toggleWatch(state: State, array: number, occurrence: number, cell: number, level: number, isOn: boolean): void {

@@ -14,15 +14,15 @@ import { patchTwin } from './refreshTwin/patchTwin';
 type Twin = Record<string, unknown> | unknown[];
 
 /**
- * Bring a container's twin to `out(p)` of the current state, patching only the places of the kids that
+ * Bring a container's twin to the output of the current state (`buildOutput`), patching only the places of the kids that
  * changed. A container keeps a twin while it is live and is an object whose stored source is not an accepted
  * non-plain object, or an array with an item template, and is no item without a readable source, which may be vacant; any other container's twin becomes null. A twin that is null,
  * or that `needsFullBuild` rejects, is built again with `buildOutput`; otherwise each kid's placed value (`placeChild`)
  * is set at its key or position, an object omitting an absent one as `buildOutput` does.
  * @param state - The state at commit (or at the first publication); reads the container's columns and its kids' solved
- *   values; sets `twin[p]`, which it may edit in place, and, through `buildOutput`, the cached undeclared keys.
+ *   values; sets `twin` of the container, which it may edit in place, and, through `buildOutput`, the cached undeclared keys.
  * @param occurrence - A container occurrence (object or array).
- * @param childOccurrences - The occurrences through which `listRebuilds` reached `p` in this commit; null builds the twin in full.
+ * @param childOccurrences - The occurrences through which `listRebuilds` reached the container in this commit; null builds the twin in full.
  * @returns A fully built twin (null when none is kept), or whether a patch changed any placed value.
  */
 export function refreshTwin(

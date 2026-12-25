@@ -32,7 +32,6 @@ import { settleShiftedItems } from './settleShiftedItems';
  *   `startInsertedItem` decides.
  * @param segments - The array's address.
  * @param touches - Gains the caller's touches.
- *   changes and the answer is `n`.
  * @param candidates - Gains the new occurrences, then the moved ones: layout order.
  * @returns What the verb did.
  */

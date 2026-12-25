@@ -1,7 +1,7 @@
 import type { BlueprintSchema } from '../../../../../../../structures/blueprint';
 // A container's twin stays `out(p)` (T1): after the mount and after every operation of seeded streams over a plain form
 // and two forms with arrays (leaf and object writes, merges, resets, context changes and the array verbs of the
-// occurrence-table stream, operation/utils/__tests__/occurrenceTable.test.ts, on its schema), every live container's
+// occurrence-table stream, operate/utils/__tests__/occurrenceTable.test.ts, on its schema), every live container's
 // twin, when it keeps one, equals `buildOutput` and is not the published object (E1), and every live container's solved
 // output equals `buildOutput` (E2). `buildOutput` refreshes a slot's cached undeclared keys; the check restores them so
 // it changes nothing the next commit reads. Run: node --import tsx --test <this file> (from the schema-form package
