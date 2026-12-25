@@ -71,7 +71,6 @@ formula-reads-wide-object	isEmptyOutput	src/core/engine/foundations/utils/projec
 formula-reads-wide-object	readView	src/core/engine/processes/calculate/structures/state/utils/readings/readView.ts
 formula-reads-wide-object	buildOutput	src/core/engine/processes/calculate/structures/state/utils/readings/buildOutput.ts
 formula-reads-wide-object	placeChild	src/core/engine/processes/calculate/structures/state/utils/readings/placeChild.ts
-formula-ladder	isPlainObject	winglet/common-utils/dist/utils/filter/isPlainObject/isPlainObject.mjs
 formula-ladder	isSameValueZero	winglet/common-utils/dist/libs/isSameValueZero/isSameValueZero.mjs
 formula-ladder	findLiveTwin	src/core/engine/processes/calculate/structures/state/utils/selections/findLiveTwin.ts
 formula-ladder	isDeepSame	src/core/engine/processes/calculate/structures/state/utils/values/isDeepSame.ts

@@ -22,7 +22,8 @@ export function observeFormula(
   id: number,
   requests: [number, unknown][],
 ): boolean {
-  const isRetry = state.work.retries.delete(id);
+  const { retries } = state.work;
+  const isRetry = retries.size > 0 && retries.delete(id);
   if (!state.live[id]) return false;
   const graph = state.template[id];
   const local = state.local[id];
@@ -39,7 +40,7 @@ export function observeFormula(
   if (!isRetry && !last && hasOwnReading(state, id)) return true;
   const result = graph.evaluate![local](state, id, facts, graph, local);
   if (result === THREW) state.pending.add(id);
-  else state.pending.delete(id);
+  else if (state.pending.size > 0) state.pending.delete(id);
   if (result !== THREW && isRequest(result)) requests.push([id, result]);
   return true;
 }
