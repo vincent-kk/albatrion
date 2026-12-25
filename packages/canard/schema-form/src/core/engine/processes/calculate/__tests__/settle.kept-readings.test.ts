@@ -1,0 +1,41 @@
+import { expect, it } from 'vitest';
+
+import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
+import { type FieldNode, SetValueOption } from '@/schema-form/core/surface';
+
+import type { AuthoredSchema } from '../../../foundations/types/jsonSchema';
+
+const number = { type: 'number' } as const;
+/** Open a form with an object root. */
+const open = (
+  properties: NonNullable<AuthoredSchema['properties']>,
+  defaultValue: object,
+) =>
+  nodeFromJSONSchema({
+    jsonSchema: { type: 'object', properties },
+    defaultValue,
+  }) as FieldNode;
+
+it('shows in the source of a list the key a row holds for its hidden field', () => {
+  const form = open(
+    {
+      rows: {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: {
+            on: number,
+            x: { ...number, controls: { active: '../on === 1' } },
+          },
+        },
+      },
+    },
+    { rows: [{ on: 1, x: 5 }] },
+  );
+  form.find('/rows/0/on')!.setValue(0);
+  form.find('/rows/0')!.setValue({ x: 9 }, SetValueOption.Merge);
+  expect(form.outputValue).toEqual({ rows: [{ on: 0, x: 9 }] });
+  expect(form.find('/rows')!.source).toEqual([{ on: 0, x: 9 }]);
+  form.find('/rows/0/on')!.setValue(1);
+  expect(form.find('/rows')!.source).toEqual([{ on: 1, x: 5 }]);
+});

@@ -1,4 +1,5 @@
 import { isPlainObject } from '@winglet/common-utils/filter';
+import { hasOwnProperty } from '@winglet/common-utils/lib';
 import { setDataProperty } from '@winglet/common-utils/object';
 
 import { ARRAY, VIRTUAL } from '../../../../../structures/graph/constants/occurrenceKinds';
@@ -42,6 +43,8 @@ export function readAssembledSource(engineState: EngineState, state: State, id: 
     const byKey = state.template[id].childByKey[state.local[id]]!;
     for (const [name, list] of byKey) {
       const child = pickLive(state, state.instanceMap[id], list);
+      // A key the object holds for a hidden field is what the form shows there.
+      if (!state.live[child] && hasOwnProperty(out, name)) continue;
       const value = state.kind[child] === VIRTUAL ? undefined : readAssembledSource(engineState, state, child);
       if (value !== undefined) setDataProperty(out, name, value);
     }
