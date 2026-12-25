@@ -142,9 +142,16 @@ const DEFERRED = [
   'rows-written-as-their-list-hides input 2 output:',
   'condition-reads-below-a-number-of-a-fragment input 0 /q:',
   'output-setting-beside-a-reference input 0 output:',
+  'rules-read-below-a-number-or-object-that-holds-a-list input 0 /q:',
+  'list-written-as-a-number-leaves-and-returns-a-list input 1 /d/0:',
+  'undeclared-row-of-a-list-a-number-held input 1 output:',
+  'undeclared-row-read-by-the-input-that-writes-it input 1 /o:',
+  'row-condition-reads-a-key-beside-another-row-type input 1 /d/0/f:',
   // The cause of `condition-reads-place-hidden-by-its-fragment`.
   'arrivals 108 input 0',
   'terminals 53 load: UNKNOWN_JSON_SCHEMA',
+  // The cause of `rules-read-below-a-number-or-object-that-holds-a-list`.
+  'listArrivals 181 input 0',
 ];
 
 it('settles every served form as the model answers', () => {

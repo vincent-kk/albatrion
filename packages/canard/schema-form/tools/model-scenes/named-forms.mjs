@@ -1138,4 +1138,96 @@ export const NAMED_FORMS = [
     initial: { on: 2, d: [3] },
     steps: [{ set: ['on', 1] }],
   },
+  // The number takes the empty list whole, and the next input turns the place into a list and writes an object there.
+  {
+    name: 'object-in-place-of-a-list-a-number-held',
+    schema: replaced({ type: 'array', items: number }),
+    initial: {},
+    steps: [{ merge: { on: 2, d: [] } }, { merge: { on: 1, d: {} } }],
+  },
+  // Rows were numbers, so the first wave reads no `p` in the new row: `v` is dropped, and `w` reads the form and stays.
+  {
+    name: 'object-row-in-place-of-number-rows',
+    schema: replaced(
+      {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: fields('p'),
+          allOf: [
+            { controls: { active: './p === 5' }, properties: fields('v') },
+            { controls: { active: '/on === 1' }, properties: fields('w') },
+          ],
+        },
+      },
+      { type: 'array', items: number },
+    ),
+    initial: { on: 2, d: [] },
+    steps: [{ merge: { on: 1, d: [{ p: 5, v: 4, w: 6 }] } }],
+  },
+  // The outer list stays, and the list in its row arrives where a number row was.
+  {
+    name: 'list-row-in-place-of-a-number-row',
+    schema: replaced({ type: 'array', items: { type: 'array', items: shown } }, { type: 'array', items: number }),
+    initial: { on: 2, d: [3] },
+    steps: [{ merge: { on: 1, d: [[{ p: 5, f: 3, v: 4 }]] } }],
+  },
+  // The input writes a list to a number and hides it, and a formula shows the place as a list before the input settles.
+  {
+    name: 'list-written-as-a-number-leaves-and-returns-a-list',
+    schema: {
+      ...replaced({ type: 'array', items: number }),
+      properties: { on: { ...number, controls: { derived: '../m + 1' } }, m: number },
+    },
+    initial: { m: 1 },
+    steps: [{ overwrite: { m: 0, d: [3] } }],
+  },
+  // No declaration offers the row, so it belongs to the list, which takes what the number held.
+  {
+    name: 'undeclared-row-of-a-list-a-number-held',
+    schema: replaced({ type: 'array' }),
+    initial: { on: 2, d: [3] },
+    steps: [{ merge: { on: 1 } }],
+  },
+  {
+    name: 'undeclared-row-read-by-the-input-that-writes-it',
+    schema: {
+      type: 'object',
+      properties: { d: { type: 'array' } },
+      allOf: [{ controls: { active: '/d/0 === 5' }, properties: fields('o') }],
+    },
+    initial: {},
+    steps: [{ merge: { d: [5], o: 6 } }],
+  },
+  // Another fragment, not applied, declares the rows as numbers. The key `p` of the row turns `f` on all the same.
+  {
+    name: 'row-condition-reads-a-key-beside-another-row-type',
+    schema: {
+      type: 'object',
+      properties: fields('on'),
+      allOf: [
+        {
+          properties: {
+            d: {
+              type: 'array',
+              items: { type: 'object', properties: { f: { ...number, controls: { active: '../p === 5' } } } },
+            },
+          },
+        },
+        { controls: { active: '/on === 3' }, properties: { d: { type: 'array', items: number } } },
+      ],
+    },
+    initial: { d: [{}] },
+    steps: [{ merge: { d: [{ p: 5, f: 3 }] } }],
+  },
+  // `r` hides once `d` has a value. The row shows a wave after that, so its formula never reads the 4.
+  {
+    name: 'row-formula-reads-a-field-its-list-hides',
+    schema: {
+      ...replaced({ type: 'array', items: { type: 'object', properties: { t: { ...number, controls: { derived: '/r' } } } } }),
+      properties: { on: number, r: { ...number, default: 4, controls: { active: '/d === undefined' } } },
+    },
+    initial: { on: 2 },
+    steps: [{ merge: { on: 1, d: [{}] } }],
+  },
 ];
