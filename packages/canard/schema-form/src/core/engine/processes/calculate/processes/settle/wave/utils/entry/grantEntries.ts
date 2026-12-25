@@ -23,20 +23,21 @@ export function grantEntries(
   isInput: boolean,
   form?: FormCopy,
 ): void {
-  const levels: number[][] = [];
+  const entered: number[] = [];
   const closed = new Set<number>();
-  collectEntering(state, levels);
-  for (let depth = 0; depth < levels.length; depth++) {
-    for (const id of levels[depth] ?? [])
+  for (;;) {
+    for (const id of takeEntering(state)) {
       if (!closeBelowNull(state, id, closed)) grantField(state, id, isInput);
-    if (!form || state.work.layoutQueue.size === 0) continue;
+      entered.push(id);
+    }
+    if (!form || state.work.layoutQueue.size === 0) break;
+    // Every list has its value now, so its rows appear with what it brings.
     evaluateStructure(state, form);
     followLayout(state);
-    collectEntering(state, levels);
   }
   holdOwnRows(state);
   startInsertedItem(state);
-  for (const id of levels.flat()) holdEntry(state, id);
+  for (const id of entered) holdEntry(state, id);
 }
 /**
  * Give nothing to a field below a null: it leaves with the next step. What was written there still ends the source it kept.
@@ -58,9 +59,11 @@ function closeBelowNull(
   if (written) storeHidden(state, id, written.value);
   return true;
 }
-/** Add the fields that appeared to their levels: a field takes its value after its parent. */
-function collectEntering(state: State, levels: number[][]): void {
+/** Empty `entering` into the order the fields take their values: a field after its parent. */
+function takeEntering(state: State): number[] {
+  const levels: number[][] = [];
   for (const id of state.work.entering)
     if (state.live[id]) (levels[state.depth[id]] ??= []).push(id);
   state.work.entering.clear();
+  return levels.flat();
 }

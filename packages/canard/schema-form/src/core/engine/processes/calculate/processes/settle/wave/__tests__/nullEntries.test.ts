@@ -54,3 +54,57 @@ it.each<[string, AuthoredSchema, unknown, Input[], unknown[]]>([
     );
   },
 );
+
+const row = nullable({ x: number });
+/** Declare the list `s` while `active` holds, so one condition shows the list and its rows. */
+const listing = (items: object, active: string) => ({
+  controls: { active },
+  properties: { s: { type: 'array', items } },
+});
+const hide: Input = { set: ['/on', 0] };
+
+/** The outputs after the load are answers of the model. */
+it.each<[string, AuthoredSchema, unknown, Input[], unknown[]]>([
+  [
+    'with the list in a fragment',
+    object({ on: number }, { allOf: [listing(row, '/on !== 0')] }),
+    { on: 1, s: [null, { x: 1 }] },
+    [hide, { merge: { on: 1, s: [{ x: 3 }, null, { x: 4 }] } }],
+    [{ on: 0 }, { on: 1, s: [{ x: 3 }, null, { x: 4 }] }],
+  ],
+  [
+    'with the list in an object',
+    object({
+      on: number,
+      b: object(
+        { s: { type: 'array', items: row } },
+        { controls: { active: '/on !== 0' } },
+      ),
+    }),
+    { on: 1, b: { s: [null] } },
+    [hide, { merge: { on: 1, b: { s: [{ x: 3 }] } } }],
+    [{ on: 0 }, { on: 1, b: { s: [{ x: 3 }] } }],
+  ],
+  [
+    'for rows of another type, which later take an object they cannot read',
+    object(
+      { on: number },
+      {
+        allOf: [
+          listing(row, '/on === 1'),
+          listing({ type: ['array', 'null'], items: number }, '/on === 2'),
+        ],
+      },
+    ),
+    { on: 1, s: [null] },
+    [hide, { merge: { on: 2, s: [[]] } }, { merge: { on: 2, s: [{ x: 3 }] } }],
+    [{ on: 0 }, { on: 2, s: [[]] }, { on: 2, s: [undefined] }],
+  ],
+])(
+  'a row that was null as its list left takes what the input shows it with, %s',
+  (_title, schema, initial, inputs, outputs) => {
+    expect(replayInputs(schema, initial, inputs).outputs.slice(1)).toEqual(
+      outputs,
+    );
+  },
+);

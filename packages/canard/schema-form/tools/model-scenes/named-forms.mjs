@@ -1004,6 +1004,22 @@ export const NAMED_FORMS = [
     initial: { r: [null] },
     steps: [{ merge: { r: [{ x: 1, v: 5 }] } }],
   },
+  // The row was null when its list was hidden, and the input that shows the list writes an object there.
+  {
+    name: 'object-in-place-of-a-hidden-null-row',
+    schema: {
+      type: 'object',
+      properties: fields('on'),
+      allOf: [
+        {
+          controls: { active: '/on !== 0' },
+          properties: { s: { type: 'array', items: { type: ['object', 'null'], properties: fields('x') } } },
+        },
+      ],
+    },
+    initial: { on: 1, s: [null] },
+    steps: [{ set: ['on', 0] }, { merge: { on: 1, s: [{ x: 3 }] } }],
+  },
   // `s` is a number as soon as the form opens, so nothing lies below it and `q` stays hidden.
   {
     name: 'condition-reads-below-a-number-of-a-fragment',

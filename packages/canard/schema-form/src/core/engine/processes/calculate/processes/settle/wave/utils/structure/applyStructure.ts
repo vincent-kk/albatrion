@@ -52,7 +52,9 @@ export function applyStructure(state: State): void {
   state.work.layoutQueue.clear();
   const flips: number[] = [];
   for (const level of levels)
-    for (const id of level ?? []) relive(state, id, flips);
+    // The list of a row reached by its own condition may have appeared just now, and queued the row again.
+    for (const id of level ?? [])
+      if (!state.work.layoutQueue.has(state.slot[id])) relive(state, id, flips);
   settleFlips(state, flips);
   state.work.turnedNulls.clear();
   for (const [id, before, after] of changes)
