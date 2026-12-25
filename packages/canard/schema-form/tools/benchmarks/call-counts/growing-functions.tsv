@@ -1,12 +1,9 @@
 scenario	function	file
-field-in-flat-form	hasOwnProperty	winglet/common-utils/dist/libs/hasOwnProperty/hasOwnProperty.mjs
 field-in-flat-form	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts
 merge-one-key	hasOwnProperty	winglet/common-utils/dist/libs/hasOwnProperty/hasOwnProperty.mjs
 merge-one-key	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts
 merge-one-key	readDeclaredKeySnapshot	src/core/engine/processes/calculate/processes/settle/operate/utils/writes/copyInput/readDeclaredKeySnapshot.ts
-formula-beside-fields	hasOwnProperty	winglet/common-utils/dist/libs/hasOwnProperty/hasOwnProperty.mjs
 formula-beside-fields	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts
-injection-beside-fields	hasOwnProperty	winglet/common-utils/dist/libs/hasOwnProperty/hasOwnProperty.mjs
 injection-beside-fields	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts
 gated-injection-beside-fields	refused	controls.inject
 formula-reads-undeclared-name	hasOwnProperty	winglet/common-utils/dist/libs/hasOwnProperty/hasOwnProperty.mjs
@@ -49,7 +46,6 @@ extra-key-beside-key-readers	placeChild	src/core/engine/processes/calculate/stru
 extra-key-beside-key-readers	readExtras	src/core/engine/processes/calculate/structures/state/utils/readings/readExtras.ts
 extra-key-beside-key-readers	readDeclaredKeySnapshot	src/core/engine/processes/calculate/processes/settle/operate/utils/writes/copyInput/readDeclaredKeySnapshot.ts
 extra-key-beside-key-readers	writeOwnRecord	src/core/engine/processes/calculate/processes/settle/operate/utils/writes/runWrites/writeOwnRecord.ts
-merge-one-extra-key-beside-extras	hasOwnProperty	winglet/common-utils/dist/libs/hasOwnProperty/hasOwnProperty.mjs
 merge-one-extra-key-beside-extras	isPlainObject	winglet/common-utils/dist/utils/filter/isPlainObject/isPlainObject.mjs
 merge-one-extra-key-beside-extras	isReservedName	winglet/common-utils/dist/utils/object/isReservedName/isReservedName.mjs
 merge-one-extra-key-beside-extras	setDataProperty	winglet/common-utils/dist/utils/object/setDataProperty/setDataProperty.mjs
@@ -67,7 +63,6 @@ merge-one-key-beside-rows	(anonymous)	src/core/engine/processes/calculate/proces
 merge-one-key-beside-rows	admitSubtree	src/core/engine/processes/calculate/processes/settle/utils/lifetimes/admitSubtree.ts
 merge-one-key-beside-rows	diffLifetimes	src/core/engine/processes/calculate/processes/settle/utils/lifetimes/diffLifetimes.ts
 merge-one-key-beside-rows	listPreviousSubtree	src/core/engine/processes/calculate/processes/settle/utils/lifetimes/listPreviousSubtree.ts
-formula-reads-wide-object	hasOwnProperty	winglet/common-utils/dist/libs/hasOwnProperty/hasOwnProperty.mjs
 formula-reads-wide-object	isReservedName	winglet/common-utils/dist/utils/object/isReservedName/isReservedName.mjs
 formula-reads-wide-object	setDataProperty	winglet/common-utils/dist/utils/object/setDataProperty/setDataProperty.mjs
 formula-reads-wide-object	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts
@@ -116,7 +111,6 @@ merge-brings-hidden-fields	isReservedName	winglet/common-utils/dist/utils/object
 merge-brings-hidden-fields	setDataProperty	winglet/common-utils/dist/utils/object/setDataProperty/setDataProperty.mjs
 merge-brings-hidden-fields	isExtraKey	src/core/engine/processes/calculate/structures/state/utils/readings/isExtraKey.ts
 merge-brings-hidden-fields	writeOwnRecord	src/core/engine/processes/calculate/processes/settle/operate/utils/writes/runWrites/writeOwnRecord.ts
-field-in-one-row	hasOwnProperty	winglet/common-utils/dist/libs/hasOwnProperty/hasOwnProperty.mjs
 field-in-one-row	isSameValueZero	winglet/common-utils/dist/libs/isSameValueZero/isSameValueZero.mjs
 field-in-one-row	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts
 field-in-one-row	readRef	src/core/engine/processes/calculate/processes/settle/utils/lifetimes/readRef.ts
@@ -124,7 +118,6 @@ field-in-one-row	keepEqualSource	src/core/engine/processes/calculate/processes/s
 field-in-one-row	readAssembledSource	src/core/engine/processes/calculate/processes/settle/collect/utils/sources/readAssembledSource.ts
 field-in-one-row	isStoredWhole	src/core/engine/processes/calculate/structures/state/utils/readings/isStoredWhole.ts
 field-in-one-row	isSameOutput	src/core/engine/processes/calculate/structures/state/utils/values/isSameOutput.ts
-formula-in-one-row	hasOwnProperty	winglet/common-utils/dist/libs/hasOwnProperty/hasOwnProperty.mjs
 formula-in-one-row	isSameValueZero	winglet/common-utils/dist/libs/isSameValueZero/isSameValueZero.mjs
 formula-in-one-row	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts
 formula-in-one-row	readRef	src/core/engine/processes/calculate/processes/settle/utils/lifetimes/readRef.ts
@@ -132,7 +125,6 @@ formula-in-one-row	keepEqualSource	src/core/engine/processes/calculate/processes
 formula-in-one-row	readAssembledSource	src/core/engine/processes/calculate/processes/settle/collect/utils/sources/readAssembledSource.ts
 formula-in-one-row	isStoredWhole	src/core/engine/processes/calculate/structures/state/utils/readings/isStoredWhole.ts
 formula-in-one-row	isSameOutput	src/core/engine/processes/calculate/structures/state/utils/values/isSameOutput.ts
-fragment-in-one-row	hasOwnProperty	winglet/common-utils/dist/libs/hasOwnProperty/hasOwnProperty.mjs
 fragment-in-one-row	isSameValueZero	winglet/common-utils/dist/libs/isSameValueZero/isSameValueZero.mjs
 fragment-in-one-row	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts
 fragment-in-one-row	readRef	src/core/engine/processes/calculate/processes/settle/utils/lifetimes/readRef.ts
@@ -140,7 +132,6 @@ fragment-in-one-row	keepEqualSource	src/core/engine/processes/calculate/processe
 fragment-in-one-row	readAssembledSource	src/core/engine/processes/calculate/processes/settle/collect/utils/sources/readAssembledSource.ts
 fragment-in-one-row	isStoredWhole	src/core/engine/processes/calculate/structures/state/utils/readings/isStoredWhole.ts
 fragment-in-one-row	isSameOutput	src/core/engine/processes/calculate/structures/state/utils/values/isSameOutput.ts
-branch-in-one-row	hasOwnProperty	winglet/common-utils/dist/libs/hasOwnProperty/hasOwnProperty.mjs
 branch-in-one-row	isSameValueZero	winglet/common-utils/dist/libs/isSameValueZero/isSameValueZero.mjs
 branch-in-one-row	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts
 branch-in-one-row	readRef	src/core/engine/processes/calculate/processes/settle/utils/lifetimes/readRef.ts
@@ -188,16 +179,10 @@ last-row-with-fragment	placeSelectedChild	src/core/engine/processes/calculate/st
 last-row-with-fragment	placeChild	src/core/engine/processes/calculate/structures/state/utils/readings/placeChild.ts
 last-row-with-fragment	get name	src/core/surface/runtime/FieldNode.ts
 last-row-with-fragment	get isDetached	src/core/surface/runtime/FieldNode.ts
-field-beside-formulas	hasOwnProperty	winglet/common-utils/dist/libs/hasOwnProperty/hasOwnProperty.mjs
 field-beside-formulas	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts
-field-beside-flags	hasOwnProperty	winglet/common-utils/dist/libs/hasOwnProperty/hasOwnProperty.mjs
 field-beside-flags	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts
-first-of-few-rows-beside-fields	hasOwnProperty	winglet/common-utils/dist/libs/hasOwnProperty/hasOwnProperty.mjs
 first-of-few-rows-beside-fields	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts
-reset-beside-fields	hasOwnProperty	winglet/common-utils/dist/libs/hasOwnProperty/hasOwnProperty.mjs
 reset-beside-fields	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts
-watchers-beside-subscribers	hasOwnProperty	winglet/common-utils/dist/libs/hasOwnProperty/hasOwnProperty.mjs
 watchers-beside-subscribers	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts
 watchers-beside-subscribers	(anonymous)	src/core/engine/processes/dispatch/utils/chain/utils/compareDocumentOrder.ts
-context-beside-fields	hasOwnProperty	winglet/common-utils/dist/libs/hasOwnProperty/hasOwnProperty.mjs
 context-beside-fields	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts
