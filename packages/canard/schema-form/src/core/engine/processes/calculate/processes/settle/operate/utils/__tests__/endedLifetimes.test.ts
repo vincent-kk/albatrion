@@ -1,8 +1,17 @@
 import { expect, it } from 'vitest';
 
 import type { OperationInput } from '../../../../../structures/contract/types/calculator';
+import { readRef } from '../../../utils/lifetimes/readRef';
 import { compileForm } from './fixtures/createEngineState';
-import { NUMBER, mount, run } from './fixtures/drawnInputs';
+import {
+  FORMS,
+  LOADS,
+  NUMBER,
+  createRandom,
+  drawInput,
+  mount,
+  run,
+} from './fixtures/drawnInputs';
 
 const write = (key: string, value: unknown): OperationInput => ({
   kind: 'write',
@@ -52,3 +61,51 @@ it('keeps nothing for the fields that left, however often fields come and go', (
   comeAndGo(50);
   expect(countHeld()).toEqual(held);
 });
+
+/** Rows and fields that a condition hides, which keep their place in the form while they are hidden. */
+const HIDING = {
+  type: 'object',
+  properties: {
+    t: NUMBER,
+    k: NUMBER,
+    rows: {
+      type: 'array',
+      items: {
+        type: 'object',
+        controls: { active: '#/t !== 2' },
+        properties: {
+          a: NUMBER,
+          k: { type: 'number', controls: { active: '#/k !== 2' } },
+          sub: { type: 'array', items: NUMBER },
+        },
+      },
+    },
+  },
+};
+
+it.each([...Object.entries(FORMS), ['hidden rows', HIDING] as const])(
+  'gives no field of a form with %s the number of one that left',
+  (_, schema) => {
+    const compiled = compileForm(schema as Parameters<typeof compileForm>[0]);
+    for (const [seed, load] of LOADS.entries()) {
+      const random = createRandom(seed + 5);
+      const form = mount(compiled, load);
+      const left = new Set<number>();
+      for (let step = 0; step < 300; step++) {
+        const input = drawInput(form, random);
+        const outcome = run(form, input);
+        if (outcome.kind !== 'settled') continue;
+        const where = 'step ' + step + ' ' + JSON.stringify(input);
+        const { arrivals, reloads, departures } = outcome;
+        const back = [...arrivals, ...reloads].filter((ref) => left.has(ref));
+        expect(back, where).toEqual([]);
+        for (const { ref } of departures) left.add(ref);
+        const state = form.state!;
+        const held = state.kind
+          .map((__, id) => readRef(form, state, id))
+          .filter((ref) => ref >= 0);
+        expect(new Set(held), where).toEqual(new Set(form.readings.keys()));
+      }
+    }
+  },
+);

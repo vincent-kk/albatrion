@@ -20,6 +20,7 @@ import { isDefaultFill } from './isDefaultFill';
 import { isSameReading } from './isSameReading';
 import { isWithin } from '../../../../structures/state/utils/address/isWithin';
 import { readFacts } from '../../utils/lifetimes/readFacts';
+import { endLifetime } from '../../utils/lifetimes/endLifetime';
 import { readRef } from '../../utils/lifetimes/readRef';
 import { toOccurrenceRef } from '../../utils/lifetimes/toOccurrenceRef';
 import { coversInjectionSource } from './collectOutcome/coversInjectionSource';
@@ -42,14 +43,7 @@ import { isWrittenAddress } from './collectOutcome/isWrittenAddress';
  */
 export function collectOutcome(engineState: EngineState, state: State, scope: OperationScope): SettledOutcome {
   const inactiveChanges = engineState.inactive ? collectInactiveChanges(engineState, state, scope) : EMPTY_LIST;
-  for (const { ref } of scope.departures) {
-    engineState.readings.delete(ref);
-    engineState.sourcePairs.delete(ref);
-    engineState.assembled.delete(ref);
-    engineState.departed.push(ref);
-    engineState.staleSources.delete(ref);
-    engineState.interactions.delete(ref);
-  }
+  for (const { ref } of scope.departures) endLifetime(engineState, ref);
   let conflicts: Extract<Report, { kind: 'typeConflict' }>[] | undefined;
   let entering: OccurrenceRef[] | undefined;
   let arrivals: OccurrenceRef[] | undefined;

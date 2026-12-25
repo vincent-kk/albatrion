@@ -25,14 +25,10 @@ export function collectGateLifetimes(
   for (const id of state.committedFlips ?? []) {
     const ref = readRef(engineState, state, id);
     if (state.live[id] === (ref >= 0 && engineState.readings.get(ref) !== undefined)) continue;
-    if (state.live[id]) {
-      if (ref < 0) admitLifetime(engineState, state, id);
-      // The number of a field an input wrote over goes on when the field shows again.
-      else engineState.idOf.set(ref, id);
-    } else {
-      const lifetime = toOccurrenceRef(ref);
-      recordDeparture(engineState, state, lifetime, ended);
-    }
+    if (!state.live[id])
+      recordDeparture(engineState, state, toOccurrenceRef(ref), ended);
+    // A write that installed the field again has begun its lifetime already.
+    else if (ref < 0) admitLifetime(engineState, state, id);
     const parent = state.parent[id];
     let places = engineState.childLayouts!.get(parent);
     if (!places) engineState.childLayouts!.set(parent, (places = new Set()));
