@@ -4,10 +4,11 @@ import type { BoundGate } from '../../../../../structures/graph/types/selection'
 import type { FormReading } from '../../../../../structures/state/types/formReading';
 import type { State } from '../../../../../structures/state/types/state';
 import { matchesGate } from '../../../../../structures/state/utils/selections/matchesGate';
-import { isDeepSame } from '../../../../../structures/state/utils/values/isDeepSame';
 import { THREW } from '../../../constants/threw';
 import { journalWrite } from '../../../utils/journal/journalWrite';
 import { enqueueReaders } from '../../../utils/queue/enqueueReaders';
+import { keepPending } from '../decision/keepPending';
+import { tuplesAgree } from '../decision/tuplesAgree';
 import { evaluateGuard } from './selection/evaluateGuard';
 import { readGuardFact } from './selection/readGuardFact';
 
@@ -42,12 +43,14 @@ export function decideBoundGate(
       )
     : graph.readConsumed![local](form, id, graph, local);
   const last = state.key[id];
-  if (last && isDeepSame(facts, last, Object.is)) return;
-  const result = isGuard
-    ? evaluateGuard(state, id, gate.input, facts)
-    : graph.evaluate![local](state, id, facts, graph, local);
-  if (result === THREW) state.pending.add(id);
-  else state.pending.delete(id);
+  if (last && tuplesAgree(facts, last, Object.is)) return;
+  const result = keepPending(
+    state,
+    id,
+    isGuard
+      ? evaluateGuard(state, id, gate.input, facts)
+      : graph.evaluate![local](state, id, facts, graph, local),
+  );
   keepFacts(state, id, result === THREW ? undefined : facts);
   publishDecision(state, id, typeof result === 'boolean' ? result : undefined);
 }

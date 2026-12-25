@@ -6,8 +6,9 @@ import { THREW } from '../../../constants/threw';
 import { isRequest } from '../../../utils/equations/evaluate/isRequest';
 import { journalWrite } from '../../../utils/journal/journalWrite';
 import { forgetObservation } from '../../../utils/queue/forgetObservation';
+import { keepPending } from '../decision/keepPending';
+import { tuplesAgree } from '../decision/tuplesAgree';
 import { hasOwnReading } from './hasOwnReading';
-import { tuplesAgree } from './tuplesAgree';
 
 /**
  * Compare the facts a formula reads now with those it read last and run it when they differ. The first observation of a
@@ -22,8 +23,7 @@ export function observeFormula(
   id: number,
   requests: [number, unknown][],
 ): boolean {
-  const { retries } = state.work;
-  const isRetry = retries.size > 0 && retries.delete(id);
+  const isRetry = state.work.retries.delete(id);
   if (!state.live[id]) return false;
   const graph = state.template[id];
   const local = state.local[id];
@@ -38,9 +38,11 @@ export function observeFormula(
   state.key[slot] = facts;
   state.work.restless.push(id);
   if (!isRetry && !last && hasOwnReading(state, id)) return true;
-  const result = graph.evaluate![local](state, id, facts, graph, local);
-  if (result === THREW) state.pending.add(id);
-  else if (state.pending.size > 0) state.pending.delete(id);
+  const result = keepPending(
+    state,
+    id,
+    graph.evaluate![local](state, id, facts, graph, local),
+  );
   if (result !== THREW && isRequest(result)) requests.push([id, result]);
   return true;
 }

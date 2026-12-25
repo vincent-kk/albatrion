@@ -82,7 +82,6 @@ formula-ladder	installFormula	src/core/engine/processes/calculate/processes/sett
 formula-ladder	observeRules	src/core/engine/processes/calculate/processes/settle/wave/utils/observe/observeRules.ts
 formula-ladder	observeFormula	src/core/engine/processes/calculate/processes/settle/wave/utils/observe/observeFormula.ts
 formula-ladder	(anonymous)	src/core/engine/processes/calculate/processes/settle/utils/equations/evaluate/isRequest.ts
-formula-ladder	tuplesAgree	src/core/engine/processes/calculate/processes/settle/wave/utils/observe/tuplesAgree.ts
 formula-ladder	markSource	src/core/engine/processes/calculate/processes/settle/utils/cells/markSource.ts
 formula-ladder	evaluate	src/core/engine/processes/calculate/processes/settle/utils/equations/evaluate.ts
 formula-ladder	readConsumed	src/core/engine/processes/calculate/processes/settle/utils/equations/readConsumed.ts
@@ -91,6 +90,7 @@ formula-ladder	readAs	src/core/engine/processes/calculate/structures/state/utils
 formula-ladder	isAccepted	src/core/engine/processes/calculate/structures/state/utils/values/isAccepted.ts
 formula-ladder	graph.formula.<computed>	src/core/engine/processes/calculate/processes/prepare/utils/compileGraph/utils/bindExpression.ts
 formula-ladder	(anonymous)	formula
+formula-ladder	tuplesAgree	src/core/engine/processes/calculate/processes/settle/wave/utils/decision/tuplesAgree.ts
 mixed-chain-beside-fields	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts
 injection-chain-beside-fields	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts
 merge-brings-hidden-fields	isReservedName	winglet/common-utils/dist/utils/object/isReservedName/isReservedName.mjs

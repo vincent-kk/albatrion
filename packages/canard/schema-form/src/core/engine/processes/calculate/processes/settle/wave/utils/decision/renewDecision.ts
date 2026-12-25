@@ -1,8 +1,9 @@
 import type { FormReading } from '../../../../../structures/state/types/formReading';
 import type { State } from '../../../../../structures/state/types/state';
-import { isDeepSame } from '../../../../../structures/state/utils/values/isDeepSame';
 import { THREW } from '../../../constants/threw';
 import { journalWrite } from '../../../utils/journal/journalWrite';
+import { keepPending } from './keepPending';
+import { tuplesAgree } from './tuplesAgree';
 
 /**
  * Run a condition or a presentation rule when the facts it reads differ from those of its last decision.
@@ -20,21 +21,13 @@ export function renewDecision(
   const local = state.local[id];
   const facts = graph.readConsumed![local](form, id, graph, local);
   const last = state.key[id];
-  if (last && areSameFacts(facts, last)) return undefined;
-  const result = graph.evaluate![local](state, id, facts, graph, local);
-  if (result === THREW) state.pending.add(id);
-  else state.pending.delete(id);
+  if (last && tuplesAgree(facts, last, Object.is)) return undefined;
+  const result = keepPending(
+    state,
+    id,
+    graph.evaluate![local](state, id, facts, graph, local),
+  );
   journalWrite(state, 'key', id);
   state.key[id] = result === THREW ? undefined : facts;
   return result;
-}
-/** Compare facts element by element; the sign of a zero counts for a decision. */
-function areSameFacts(
-  left: readonly unknown[],
-  right: readonly unknown[],
-): boolean {
-  return (
-    left.length === right.length &&
-    left.every((fact, index) => isDeepSame(fact, right[index], Object.is))
-  );
 }
