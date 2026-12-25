@@ -263,6 +263,52 @@ describe('a row that was there before', () => {
     expect(outputs[1]).toEqual([{ m: 2 }, { v: 1, w: 0 }]);
   });
 
+  it('gives a key to the field of a fragment that applies until the object it brings in place of a number is read', () => {
+    const { outputs } = replayInputs(
+      {
+        type: 'object',
+        properties: {
+          rows: {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: { k: number },
+              allOf: [
+                {
+                  controls: { active: './k === 1' },
+                  properties: { p: number },
+                },
+                {
+                  controls: { active: './k === 2' },
+                  properties: {
+                    p: {
+                      type: 'object',
+                      properties: { h: number },
+                      allOf: [
+                        {
+                          controls: { active: './h !== 1' },
+                          properties: { g: number },
+                        },
+                      ],
+                    },
+                  },
+                },
+              ],
+            },
+          },
+        },
+      },
+      {
+        rows: [
+          { k: 1, p: 3 },
+          { k: 2, p: { h: 1, g: 5 } },
+        ],
+      },
+      [{ remove: ['/rows', 0] }],
+    );
+    expect(outputs[1]).toEqual({ rows: [{ k: 2, p: { h: 1 } }] });
+  });
+
   it('does not get its undeclared keys back when a child is written after a clear', () => {
     const { outputs } = replayInputs(
       spareRows,
