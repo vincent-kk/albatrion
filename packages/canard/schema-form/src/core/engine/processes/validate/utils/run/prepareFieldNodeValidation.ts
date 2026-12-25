@@ -1,6 +1,7 @@
+import { isSameValueZero } from '@winglet/common-utils/lib';
+
 import type { FieldNodeRecord } from '../../../../structures/record';
 import { isAutomaticValidation } from '../../../../foundations/utils/validationMode/isAutomaticValidation';
-import { sameValueZero } from '../../../../foundations/utils/compute/sameValueZero';
 
 /** Record a forthcoming verdict before public callbacks; only a false-to-true hold owns the entry stamp.
  * @param node - Current chain root whose final request uses this same eligibility.
@@ -18,7 +19,7 @@ export const prepareFieldNodeValidation = <Self extends FieldNodeRecord<Self>>(
     runtime.isValidationUnavailable ||
     (!(
       hasOutputChanged ??
-      !sameValueZero(
+      !isSameValueZero(
         runtime.chainInitialOutputValue,
         node.rootNode.__outputValue__,
       )

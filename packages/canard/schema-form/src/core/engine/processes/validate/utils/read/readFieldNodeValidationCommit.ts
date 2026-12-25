@@ -1,5 +1,6 @@
+import { isSameValueZero } from '@winglet/common-utils/lib';
+
 import type { FieldNodeRecord } from '../../../../structures/record';
-import { sameValueZero } from '../../../../foundations/utils/compute/sameValueZero';
 
 /**
  * Associate the verdict with the latest commit that still has its inputs.
@@ -20,7 +21,7 @@ export const readFieldNodeValidationCommit = <
   const current = root.runtime.commitNumber ?? 0;
   if (
     current === commit ||
-    (sameValueZero(root.__outputValue__, value) &&
+    (isSameValueZero(root.__outputValue__, value) &&
       root.runtime.context === context)
   )
     return current;
