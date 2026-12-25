@@ -27,7 +27,7 @@ export function findChildInsertion<Self extends FieldNodeRecord<Self>>(
     const key = String(segments[segments.length - 1]);
     const numeric = Number(key) >>> 0;
     const position = !virtual && numeric < MAX_ARRAY_LENGTH && String(numeric) === key
-      ? numeric : MAX_ARRAY_LENGTH + layout.order[layout.slots[layout.ids[ref]]];
+      ? numeric : MAX_ARRAY_LENGTH + layout.readPosition(ref);
     if (position < target) lo = middle + 1;
     else hi = middle;
   }

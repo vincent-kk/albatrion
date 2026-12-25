@@ -79,7 +79,39 @@ describe('a form that refers to itself', () => {
       properties: { memo: { type: 'number' }, ...value },
       $defs: { node },
     }) as AuthoredSchema;
+  const tree = treeOf({ t: { $ref: '#/$defs/node' } });
   const leaf = (v: number) => ({ v, left: null, right: null });
+
+  // The outputs are answers of the model.
+  it('shows nothing below a null that replaces an object', () => {
+    const { root, outputs } = replayInputs(
+      tree,
+      { t: { v: 1, left: leaf(2), right: leaf(3) } },
+      [{ set: ['/t/left', null] }, { merge: { t: null } }],
+    );
+    expect(outputs.slice(1)).toEqual([
+      { t: { v: 1, left: null, right: leaf(3) } },
+      { t: null },
+    ]);
+    expect(root.find('/t')!.children ?? []).toEqual([]);
+  });
+
+  it('lists the children of a null name no more and those of its neighbour as before', () => {
+    const { root } = replayInputs(
+      tree,
+      { t: { v: 1, left: leaf(2), right: leaf(3) } },
+      [{ set: ['/t/left', null] }],
+    );
+    const paths = (at: string) =>
+      root.find(at)!.children?.map(({ path }) => path) ?? [];
+    expect(paths('/t')).toEqual(['/t/v', '/t/left', '/t/right']);
+    expect(paths('/t/left')).toEqual([]);
+    expect(paths('/t/right')).toEqual([
+      '/t/right/v',
+      '/t/right/left',
+      '/t/right/right',
+    ]);
+  });
 
   it('goes on after a row of three levels came and went', () => {
     const { outputs } = replayInputs(
