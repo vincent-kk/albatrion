@@ -4,7 +4,6 @@ import {
   OBJECT,
   VIRTUAL,
 } from '../../../../../../structures/graph/constants/occurrenceKinds';
-import { EMPTY } from '../../../../../../structures/state/constants/empty';
 import type { State } from '../../../../../../structures/state/types/state';
 import { isExtraKey } from '../../../../../../structures/state/utils/readings/isExtraKey';
 import { findLayoutTwin } from '../../../../../../structures/state/utils/selections/findLayoutTwin';
@@ -31,24 +30,26 @@ export function collectHiddenWrites(
   const stored = state.stored[state.slot[id]];
   const isRegion = state.template[id].propertyRegions?.has(state.local[id]);
   if (!isPlainObject(portion) || state.kind[id] !== OBJECT || isRegion)
-    return void writes.push([
-      id,
-      isPlainObject(portion)
+    return void writes.push({
+      kind: 'value',
+      target: id,
+      value: isPlainObject(portion)
         ? overlayRecord(isRegion ? undefined : stored, portion)
         : portion,
-    ]);
+    });
   const own = isPlainObject(stored) ? stored : undefined;
-  if (!own) writes.push([id, EMPTY, null]);
+  if (!own) writes.push({ kind: 'object', target: id });
   const named = state.template[id].childByKey[state.local[id]]!;
   for (const key of Object.keys(portion)) {
     const value = portion[key];
     const before =
       own && isExtraKey(state, id, own, key) ? own[key] : undefined;
-    writes.push([
-      id,
-      isPlainObject(value) ? overlayRecord(before, value) : value,
+    writes.push({
+      kind: 'key',
+      target: id,
       key,
-    ]);
+      value: isPlainObject(value) ? overlayRecord(before, value) : value,
+    });
     const [first] = named.get(key) ?? [];
     if (first !== undefined)
       collectHiddenWrites(state, state.instanceMap[id][first], value, writes);

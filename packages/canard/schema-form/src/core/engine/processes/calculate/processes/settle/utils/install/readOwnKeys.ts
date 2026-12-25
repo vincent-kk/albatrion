@@ -19,11 +19,14 @@ export function readOwnKeys(
   id: number,
   record: unknown,
   names?: readonly string[],
-): Readonly<Record<string, unknown>> {
+): Record<string, unknown> {
   const own: Record<string, unknown> = {};
   if (!isContainer(record)) return own;
-  for (const name of names ?? Object.keys(record))
-    if (hasOwnProperty(record, name) && isExtraKey(state, id, record, name))
-      setDataProperty(own, name, record[name]);
+  const keys =
+    names?.filter((name) => hasOwnProperty(record, name)) ??
+    Object.keys(record);
+  for (const key of keys)
+    if (isExtraKey(state, id, record, key))
+      setDataProperty(own, key, record[key]);
   return own;
 }

@@ -6,9 +6,9 @@ import {
 } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { Portion } from '../../../../../structures/state/types/portion';
 import type { State } from '../../../../../structures/state/types/state';
-import { isExtraKey } from '../../../../../structures/state/utils/readings/isExtraKey';
 import { isStoredWhole } from '../../../../../structures/state/utils/readings/isStoredWhole';
 import { findSourceLayout } from '../../../../../structures/state/utils/selections/findSourceLayout';
+import { readOwnKeys } from '../readOwnKeys';
 
 /**
  * Take what a row holds by address, hidden fields and values without a field included.
@@ -42,8 +42,5 @@ export function takePortion(state: State, item: number): Portion {
       fields.set(name, portion);
   }
   if (!own && fields.size === 0) return { kind: 'whole', value: undefined };
-  const keys =
-    own &&
-    Object.entries(own).filter(([key]) => isExtraKey(state, id, own, key));
-  return { kind: 'object', own: keys && Object.fromEntries(keys), fields };
+  return { kind: 'object', own: own && readOwnKeys(state, id, own), fields };
 }

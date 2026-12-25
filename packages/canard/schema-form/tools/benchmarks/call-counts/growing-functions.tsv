@@ -39,7 +39,7 @@ extra-key-beside-key-readers	buildOutput	src/core/engine/processes/calculate/str
 extra-key-beside-key-readers	placeChild	src/core/engine/processes/calculate/structures/state/utils/readings/placeChild.ts
 extra-key-beside-key-readers	readExtras	src/core/engine/processes/calculate/structures/state/utils/readings/readExtras.ts
 extra-key-beside-key-readers	readDeclaredKeySnapshot	src/core/engine/processes/calculate/processes/settle/operate/utils/writes/copyInput/readDeclaredKeySnapshot.ts
-extra-key-beside-key-readers	writeOwnRecord	src/core/engine/processes/calculate/processes/settle/operate/utils/writes/runWrites/writeOwnRecord.ts
+extra-key-beside-key-readers	readOwnKeys	src/core/engine/processes/calculate/processes/settle/utils/install/readOwnKeys.ts
 merge-one-extra-key-beside-extras	isPlainObject	winglet/common-utils/dist/utils/filter/isPlainObject/isPlainObject.mjs
 merge-one-extra-key-beside-extras	isReservedName	winglet/common-utils/dist/utils/object/isReservedName/isReservedName.mjs
 merge-one-extra-key-beside-extras	setDataProperty	winglet/common-utils/dist/utils/object/setDataProperty/setDataProperty.mjs
@@ -49,7 +49,7 @@ merge-one-extra-key-beside-extras	readSourcePair	src/core/engine/processes/calcu
 merge-one-extra-key-beside-extras	isExtraKey	src/core/engine/processes/calculate/structures/state/utils/readings/isExtraKey.ts
 merge-one-extra-key-beside-extras	buildOutput	src/core/engine/processes/calculate/structures/state/utils/readings/buildOutput.ts
 merge-one-extra-key-beside-extras	readExtras	src/core/engine/processes/calculate/structures/state/utils/readings/readExtras.ts
-merge-one-extra-key-beside-extras	writeOwnRecord	src/core/engine/processes/calculate/processes/settle/operate/utils/writes/runWrites/writeOwnRecord.ts
+merge-one-extra-key-beside-extras	readOwnKeys	src/core/engine/processes/calculate/processes/settle/utils/install/readOwnKeys.ts
 merge-one-key-beside-rows	readRef	src/core/engine/processes/calculate/processes/settle/utils/lifetimes/readRef.ts
 merge-one-key-beside-rows	resolveLiveItem	src/core/engine/processes/calculate/structures/state/utils/selections/resolveLiveItem.ts
 merge-one-key-beside-rows	readChildren	src/core/engine/processes/calculate/processes/settle/utils/lifetimes/readChildren.ts
@@ -96,7 +96,7 @@ injection-chain-beside-fields	sameModelValue	src/core/engine/processes/calculate
 merge-brings-hidden-fields	isReservedName	winglet/common-utils/dist/utils/object/isReservedName/isReservedName.mjs
 merge-brings-hidden-fields	setDataProperty	winglet/common-utils/dist/utils/object/setDataProperty/setDataProperty.mjs
 merge-brings-hidden-fields	isExtraKey	src/core/engine/processes/calculate/structures/state/utils/readings/isExtraKey.ts
-merge-brings-hidden-fields	writeOwnRecord	src/core/engine/processes/calculate/processes/settle/operate/utils/writes/runWrites/writeOwnRecord.ts
+merge-brings-hidden-fields	readOwnKeys	src/core/engine/processes/calculate/processes/settle/utils/install/readOwnKeys.ts
 field-in-one-row	isSameValueZero	winglet/common-utils/dist/libs/isSameValueZero/isSameValueZero.mjs
 field-in-one-row	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts
 field-in-one-row	readRef	src/core/engine/processes/calculate/processes/settle/utils/lifetimes/readRef.ts

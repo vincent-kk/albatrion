@@ -4,39 +4,54 @@ import { forgetParked } from '../../../utils/install/forgetParked';
 import { installAt } from '../../../utils/install/installAt';
 import { settle } from '../settle';
 import { beginOperation } from './beginOperation';
-import { writeOwnRecord } from './runWrites/writeOwnRecord';
+import { openObject } from './runWrites/openObject';
+import { writeOwnKey } from './runWrites/writeOwnKey';
 
-/** An ordered change to a field, its own source (null key), or one of its undeclared keys. */
-export type FieldWrite = [
-  target: number,
-  value: unknown,
-  extraKey?: string | null,
-  isPatched?: boolean,
-];
+/** One change of an input that writes several places, with its value copied on entry. */
+export type FieldWrite =
+  /** The whole value of a field. */
+  | { readonly kind: 'value'; readonly target: number; readonly value: unknown }
+  /**
+   * What a field holds under a patch. The fields of its other layouts keep what the patch does not name; what it does
+   * name follows as writes of their own.
+   */
+  | {
+      readonly kind: 'patched';
+      readonly target: number;
+      readonly value: unknown;
+    }
+  /** An empty source for an object without one, whose children stay as they are. */
+  | { readonly kind: 'object'; readonly target: number }
+  /** One key an object owns; `undefined` removes it. */
+  | {
+      readonly kind: 'key';
+      readonly target: number;
+      readonly key: string;
+      readonly value: unknown;
+    };
 
 /**
  * Run ordered writes (of a group write or a merge) as one operation that is settled and committed; nothing happens
  * when `writes` is empty, that is when every write was dropped.
  * @param state - The mounted state; its journal, error and change lists are reset for the operation.
- * @param writes - Entries `[target, value, extraKey?]` in write order, with values copied on entry. A named extra
- * key changes one undeclared portion (`undefined` removes it). A null key installs the object's own source while
- * keeping its declared child portions. Without an extra key, the value is installed at the occurrence; a patched one is
- * what the address holds under a patch, so the fields of its other layouts keep what the patch does not name. Their
- * portions follow as writes of their own.
+ * @param writes - The changes in write order.
  */
-export function runWrites(state: State, writes: FieldWrite[]) {
+export function runWrites(state: State, writes: readonly FieldWrite[]) {
   if (writes.length === 0) return;
   beginOperation(state);
-  for (const [target, value, extraKey, isPatched] of writes)
-    if (extraKey !== undefined) writeOwnRecord(state, target, value, extraKey);
-    else {
-      installAt(state, target, value, 'input');
-      if (isPatched) forgetPortions(state, target);
-    }
+  for (const write of writes) installWrite(state, write);
   settle(state);
   commit(state);
 }
-
+/** Install one change by its kind. */
+function installWrite(state: State, write: FieldWrite): void {
+  const { target } = write;
+  if (write.kind === 'object') return openObject(state, target);
+  if (write.kind === 'key')
+    return writeOwnKey(state, target, write.key, write.value);
+  installAt(state, target, write.value, 'input');
+  if (write.kind === 'patched') forgetPortions(state, target);
+}
 /** Drop the portions an installed value parked for the fields of the other layouts of its address. */
 function forgetPortions(state: State, id: number): void {
   const map = state.instanceMap[id];

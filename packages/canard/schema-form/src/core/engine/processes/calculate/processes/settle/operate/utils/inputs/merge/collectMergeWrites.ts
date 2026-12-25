@@ -5,7 +5,6 @@ import {
   OBJECT,
   VIRTUAL,
 } from '../../../../../../structures/graph/constants/occurrenceKinds';
-import { EMPTY } from '../../../../../../structures/state/constants/empty';
 import type { State } from '../../../../../../structures/state/types/state';
 import { findLiveChild } from '../../../../../../structures/state/utils/address/findLiveChild';
 import { hasNullContainerSource } from '../../../../../../structures/state/utils/readings/hasNullContainerSource';
@@ -42,7 +41,11 @@ export function collectMergeWrites(
 ): void {
   const { shown, hidden } = writes;
   if (state.template[id].propertyRegions?.has(state.local[id])) {
-    shown.push([id, overlayRecord(undefined, patch)]);
+    shown.push({
+      kind: 'value',
+      target: id,
+      value: overlayRecord(undefined, patch),
+    });
     return;
   }
   const named = state.template[id].childByKey[state.local[id]]!;
@@ -54,7 +57,7 @@ export function collectMergeWrites(
       isMisfit(state, id) ||
       isOwnValue(state, id, undefined))
   )
-    shown.push([id, EMPTY, null]);
+    shown.push({ kind: 'object', target: id });
   for (const key of Object.keys(patch)) {
     const portion = patch[key];
     const [first] = named.get(key) ?? [];
@@ -67,17 +70,18 @@ export function collectMergeWrites(
       const value = isPlainObject(portion)
         ? overlayRecord(before, portion)
         : portion;
-      if (!isDeepSame(value, before)) shown.push([id, value, key]);
+      if (!isDeepSame(value, before))
+        shown.push({ kind: 'key', target: id, key, value });
       if (field >= 0) collectHiddenWrites(state, field, portion, hidden);
     } else if (isPlainObject(portion) && state.kind[child] === OBJECT)
       collectMergeWrites(state, child, portion, writes);
     else if (isPlainObject(portion)) {
       const value = overlayRecord(readOwnRecord(state, child), portion);
       if (!changesNothing(state, child, value))
-        shown.push([child, value, undefined, true]);
+        shown.push({ kind: 'patched', target: child, value });
       collectAlternateWrites(state, child, portion, hidden);
     } else if (!changesNothing(state, child, portion))
-      shown.push([child, portion]);
+      shown.push({ kind: 'value', target: child, value: portion });
   }
 }
 /** Collect the portions for the fields of an object that an address holds while it shows another type. */
