@@ -56,8 +56,6 @@ export interface OccurrenceTable {
    * Operation in which a default filled the field; -1 from creation. Kind: rule state.
    */
   readonly markedAt: number[];
-  /** Listeners of each occurrence, called by the commit when its published value changes. Kind: instance structure. */
-  readonly listeners: ((() => void)[] | undefined)[];
   /** Array membership: the item instances' root occurrences in position order. Kind: instance structure. */
   readonly items: (number[] | undefined)[];
   /**
@@ -168,7 +166,6 @@ export const OCCURRENCE_COLUMNS = [
   'builtAt',
   'listedAt',
   'markedAt',
-  'listeners',
   'items',
   'members',
   'itemsAt',

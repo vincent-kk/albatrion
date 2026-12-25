@@ -89,8 +89,6 @@ export interface SharedState {
   readonly ownRecords: WeakSet<object>;
   /** Set when the last write's input held a container that is its own ancestor and was refused. Kind: operation scratch. */
   refusedInput: boolean;
-  /** The refusal code of the last array verb (ARRAY_METHOD_ON_NON_ARRAY), else null. Kind: operation scratch. */
-  verbRefusal: string | null;
   /** What the running settlement still has to do; nothing is left in it between operations. Kind: operation scratch. */
   work: SettlementWork;
   /** Number of live fields. Kind: rule state. */

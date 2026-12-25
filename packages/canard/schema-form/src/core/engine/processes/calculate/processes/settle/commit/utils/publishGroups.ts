@@ -5,10 +5,9 @@ import { isSameOutput } from '../../../../structures/state/utils/values/isSameOu
 import { journalWrite } from '../../utils/journal/journalWrite';
 
 /**
- * Publish the tuple of every virtual group whose liveness changed or one of whose members published a change, and call its listeners
- * outside a batch. A group that is not live publishes `undefined`, and one whose tuple equals its published one publishes nothing.
- * @param state - The mounted state at commit. Sets `published` of each group whose tuple changed; outside a batch calls
- * that group's listeners.
+ * Publish the tuple of every virtual group whose liveness changed or one of whose members published a change. A group
+ * that is not live publishes `undefined`, and one whose tuple equals its published one publishes nothing.
+ * @param state - The mounted state at commit. Sets `published` of each group whose tuple changed, journaled.
  * @param changed - The occurrences the operation changed (`state.changed`).
  * @param count - The number of entries of `changed` to read.
  * @param notify - The occurrences this commit published.
@@ -36,7 +35,5 @@ export function publishGroups(
       journalWrite(state, 'published', group);
       state.published[group] = tuple;
       if (state.injections) notify.push(group);
-      const list = state.listeners[group];
-      if (list) for (let listIndex = 0; listIndex < list.length; listIndex++) list[listIndex]();
     }
 }

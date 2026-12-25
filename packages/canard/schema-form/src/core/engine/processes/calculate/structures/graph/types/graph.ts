@@ -85,8 +85,6 @@ export interface Graph extends GraphAdmission<Graph> {
   ) => unknown)[];
   /** Declared default of each occurrence (undefined when none). */
   defaults: unknown[];
-  /** A member's group default: [group active gate or -1, element] (null when no group declares one). */
-  groupDefault: ([number, unknown] | null)[];
   /** Derivation of each derived occurrence, from the values of its `reads` in their order to its result (null when not derived). */
   formula: (((facts: readonly unknown[]) => unknown) | null)[];
   /** Local indices each occurrence reads; an index at or above `count` stands for an external. */

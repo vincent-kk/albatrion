@@ -17,7 +17,6 @@ export function createGraph(): Graph {
     slot: [],
     childByKey: [],
     defaults: [],
-    groupDefault: [],
     formula: [],
     reads: [],
     readers: [],

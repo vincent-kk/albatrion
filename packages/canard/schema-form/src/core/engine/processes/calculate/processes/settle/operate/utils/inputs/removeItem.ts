@@ -1,6 +1,3 @@
-import { ARRAY_METHOD_REMOVE } from '@/schema-form/core/engine/foundations/constants/arrayMethod';
-
-import { ARRAY } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../structures/state/types/state';
 import { commit } from '../../../commit';
 import { markChanged } from '../../../utils/cells/markChanged';
@@ -14,24 +11,16 @@ import { journalWrite } from '../../../utils/journal/journalWrite';
 import { notifyItems } from '../../../utils/positions/notifyItems';
 import { settle } from '../settle';
 import { beginOperation } from '../writes/beginOperation';
-import { editTerminalList } from '../writes/editTerminalList';
 
 /**
- * Remove an item from a list field: at a branch array the item instance at `index` ends with everything it owns, as
- * one operation that is settled and committed; a terminal field edits its stored list.
- * @param state - The mounted state; resets `state.verbRefusal`, which a refused verb sets again.
- * @param array - A live array occurrence, or a terminal field that accepts arrays.
+ * Remove an item from a branch array: the item instance at `index` ends with everything it owns, as one operation that
+ * is settled and committed.
+ * @param state - The mounted state.
+ * @param array - A live array occurrence.
  * @param index - An index inside the extent, `0..length-1`.
- * @throws "unsupported: remove index ..." via refuseUnsupported when `index` is outside the extent of a branch array.
+ * @throws "unsupported: remove index ..." via refuseUnsupported when `index` is outside the extent.
  */
 export function removeItem(state: State, array: number, index: number) {
-  state.verbRefusal = null;
-  if (state.kind[array] !== ARRAY)
-    return editTerminalList(state, array, ARRAY_METHOD_REMOVE, (list) =>
-      index >= 0 && index < list.length
-        ? list.filter((_, innerIndex) => innerIndex !== index)
-        : null,
-    );
   const count = state.members[array];
   if (!(index >= 0 && index < count))
     refuseUnsupported(`remove index ${index}`);

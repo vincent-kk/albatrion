@@ -4,7 +4,7 @@
  */
 import type { ModelValue } from '@/schema-form/core/engine/processes/calculate/structures/contract/types/modelData';
 
-import type { InteractionPair, OccurrenceRef } from './calculator';
+import type { OccurrenceRef } from './calculator';
 import type { EdgeInput } from './graphInput';
 
 /** An address that may hold no live field. */
@@ -126,11 +126,6 @@ export interface SettledOutcome {
   readonly inactiveChanges: readonly OccurrenceRef[];
   /** Lifetimes whose `source` or `extras` differs. No order: a consumer treats it as a set. */
   readonly sourceChanges: readonly SourceChange[];
-  /** Lifetimes whose stored interaction pair the operation rewrote, with the pair. */
-  readonly interactionClears: readonly (InteractionPair & {
-    /** The rewritten lifetime. */
-    readonly ref: OccurrenceRef;
-  })[];
   /** Misfit notices in new-layout order. */
   readonly misfitNotices: readonly MisfitNotice[];
   /** Addresses written, exact, in execution order. */

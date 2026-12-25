@@ -59,7 +59,6 @@ const SCRATCH: readonly (keyof State)[] = [
   'ruleFailures',
   'selectedFailures',
   'refusedInput',
-  'verbRefusal',
   'sourceTouched',
   'sourceBefore',
   'publishedCopies',

@@ -4,7 +4,7 @@ import { freeRetired } from './utils/freeRetired';
 import { listChangedLeaves } from './utils/listChangedLeaves';
 import { listRebuilds } from './utils/listRebuilds';
 import { publishGroups } from './utils/publishGroups';
-import { publishNotices } from './utils/publishNotices';
+import { publishValues } from './utils/publishValues';
 import { rebuildOutputs } from './utils/rebuildOutputs';
 import { settleBaseline } from './utils/settleBaseline';
 
@@ -29,7 +29,7 @@ function publishChanges(state: State, changed: readonly number[]): number[] {
   listRebuilds(state, changed, count, state.operation);
   const notify = listChangedLeaves(state, changed, count);
   rebuildOutputs(state, notify);
-  publishNotices(state, notify);
+  publishValues(state, notify);
   publishGroups(state, changed, count, notify);
   return notify;
 }

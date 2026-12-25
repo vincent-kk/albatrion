@@ -193,13 +193,14 @@ for (const { name, initial, edit, writeValue, expected, isChanged } of [
     const state = createState(compiled.graph, initial, { '@': {} });
     const child = findOccurrence(state, '/a');
     assert.ok(child !== null);
-    let notices = 0;
-    state.listeners[0] = [() => { notices++; }];
     const previous = state.published[0] as Record<string, unknown>;
     Object.assign(previous, edit);
     write(state, child, writeValue);
     assert.deepEqual(state.published[0], expected);
     assert.equal(state.published[0] !== previous, isChanged);
-    assert.equal(notices, isChanged ? 1 : 0);
+    assert.equal(
+      state.lastNotify.filter((id) => id === 0).length,
+      isChanged ? 1 : 0,
+    );
   });
 }

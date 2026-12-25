@@ -13,8 +13,7 @@ import { listLiveReadings } from './listLiveReadings';
 /**
  * Compare a settled contract operation with the reference: the root output, the declaration reports, one live reading
  * per address, the live address set, and
- * per live field its kinds, output, value, misfit, type conflict and source; the cleared interaction flags
- * (`interactionClears`); and a live field at every committed live reference address. An operation that spent a budget
+ * per live field its kinds, output, value, misfit, type conflict and source; no cleared interaction flag; and a live field at every committed live reference address. An operation that spent a budget
  * is not comparable: the engine discards it, and the reference publishes a checkpoint.
  * The reference's array items (`restateVacantItems`) and fields with a type conflict (`restateTypeConflicts`) are
  * restated first, and the sources of its
@@ -51,11 +50,8 @@ export function compareSettlementReading(engine: Calculator, actual: SettledOutc
       omitVacantSources(reference.readings, path, reading.keptSource),
     );
   }
-  const livePaths = new Map(live.map(([path, reading]) => [reading.instance, path]));
-  const refPaths = new Map(readings.map(({ ref, path }) => [ref, path]));
-  expect(actual.interactionClears.map(({ ref }) => refPaths.get(ref)).sort(), 'cleared interaction flags').toStrictEqual(
-    (reference.interactionResets ?? []).map((instance) => livePaths.get(instance)).sort(),
-  );
+  // The engine clears no interaction flag by itself, so the reference must not either.
+  expect(reference.interactionResets ?? [], 'cleared interaction flags').toStrictEqual([]);
   for (const [path, reading] of reference.state.committed)
     if (reading.isLive && restated.get(path)?.isLive !== false && !fields.has(path)) throw Error('No committed engine binding at ' + path);
 }

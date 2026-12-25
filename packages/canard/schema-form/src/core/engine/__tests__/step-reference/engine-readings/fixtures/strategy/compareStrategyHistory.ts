@@ -47,7 +47,8 @@ vi.mock('../../../../../processes/calculate/processes/reflect', async (importOri
       const [, engine, , outcome] = args;
       if (outcome.kind === 'settled' && capture.outcomes)
         capture.outcomes.push({
-          clearedInteractions: outcome.interactionClears.map(({ ref }) => ref),
+          // The engine clears no interaction flag by itself.
+          clearedInteractions: [],
           published: {
             fields: new Map(listLiveReadings(engine).map(({ ref, path }) => [
               ref,
