@@ -81,6 +81,21 @@ const closing = {
   properties: { m: number, g: number, p: { type: 'object', properties: { s: { ...gatedRecord, default: {} } } } },
   allOf: [{ controls: { active: '/m === 1' }, properties: { p: { options: { terminal: true } } } }],
 };
+/** Row with a field `f` and a fragment that declares `v`, both while `on` is 1. */
+const shown = {
+  type: 'object',
+  properties: { p: number, f: { ...number, controls: { active: '/on === 1' } } },
+  allOf: [{ controls: { active: '/on === 1' }, properties: fields('v') }],
+};
+/** Form whose `d` is `arriving` while `on` is 1 and `former` while it is 2. */
+const replaced = (arriving, former = number) => ({
+  type: 'object',
+  properties: fields('on'),
+  allOf: [
+    { controls: { active: '/on === 1' }, properties: { d: arriving } },
+    { controls: { active: '/on === 2' }, properties: { d: former } },
+  ],
+});
 const tag = (value) => ({ set: [['c', 'kind'], value] });
 const added = { m: 2, v: 2 };
 const first = { m: 1, v: 1, w: 0 };
@@ -1047,5 +1062,80 @@ export const NAMED_FORMS = [
     },
     initial: { shown: '', hidden: '' },
     steps: [],
+  },
+  // The list replaces a number, so the first wave reads no list there and has no row. `f` is a field of the row and keeps
+  // what the input wrote; the fragment takes the name `v` a wave later and drops it. The same input again, and a row
+  // pushed to the list, find the list in place.
+  {
+    name: 'rows-of-a-list-in-place-of-a-number',
+    schema: replaced({ type: 'array', items: shown }),
+    initial: { on: 2, d: 3 },
+    steps: [
+      { merge: { on: 1, d: [{ p: 5, f: 3, v: 4, x: 7 }] } },
+      { merge: { on: 1, d: [{ p: 5, f: 3, v: 4, x: 7 }] } },
+      { push: ['d', { p: 5, f: 3, v: 4, x: 7 }] },
+    ],
+  },
+  // An object shows its fields without a value of its own, so its fragment applies in the first wave and `v` stays.
+  {
+    name: 'object-in-place-of-a-number',
+    schema: replaced(shown),
+    initial: { on: 2, d: 3 },
+    steps: [{ merge: { on: 1, d: { p: 5, f: 3, v: 4, x: 7 } } }],
+  },
+  // The object replaces the number, and the list in it is read a wave later as well.
+  {
+    name: 'rows-in-an-object-in-place-of-a-number',
+    schema: replaced({ type: 'object', properties: { k: { type: 'array', items: shown } } }),
+    initial: { on: 2, d: 3 },
+    steps: [{ overwrite: { on: 1, d: { k: [{ p: 5, f: 3, v: 4, x: 7 }] } } }],
+  },
+  // Nothing was declared at the place, and then a list of numbers was. Both let the first wave read the new list.
+  {
+    name: 'rows-of-a-list-in-place-of-a-list-or-nothing',
+    schema: replaced({ type: 'array', items: shown }, { type: 'array', items: number }),
+    initial: { on: 3 },
+    steps: [
+      { merge: { on: 1, d: [{ p: 5, f: 3, v: 4, x: 7 }] } },
+      { merge: { on: 2, d: [3] } },
+      { merge: { on: 1, d: [{ p: 5, f: 3, v: 4, x: 7 }] } },
+    ],
+  },
+  // The fragment takes the name `p` while no `p` is read. The row appears a wave late, so `p` is dropped and stays empty.
+  {
+    name: 'row-that-declares-what-it-lacks-in-place-of-a-number',
+    schema: replaced({
+      type: 'array',
+      items: { type: 'object', allOf: [{ controls: { active: './p === undefined' }, properties: fields('p') }] },
+    }),
+    initial: { on: 2, d: 3 },
+    steps: [{ merge: { on: 1, d: [{ p: 5, v: 4 }] } }],
+  },
+  // `d` is an object by its declaration and holds a list, so it has no value and nothing lies below it.
+  {
+    name: 'rules-read-below-an-object-that-holds-a-list',
+    schema: {
+      type: 'object',
+      properties: {
+        d: { type: 'object', properties: fields('k') },
+        q: { ...number, controls: { active: '/d/0 === 5' } },
+        s: { ...number, controls: { derived: '/d/0' } },
+      },
+    },
+    initial: { d: [5] },
+    steps: [{ set: ['d', { k: 1 }] }, { set: ['d', [5]] }],
+  },
+  {
+    name: 'rules-read-below-a-number-or-object-that-holds-a-list',
+    schema: {
+      type: 'object',
+      properties: { on: number, q: { ...number, controls: { active: '/d/0 === undefined' } } },
+      allOf: [
+        { controls: { active: '/on === 1' }, properties: { d: { type: 'object', properties: fields('k') } } },
+        { controls: { active: '/on === 2' }, properties: fields('d') },
+      ],
+    },
+    initial: { on: 2, d: [3] },
+    steps: [{ set: ['on', 1] }],
   },
 ];

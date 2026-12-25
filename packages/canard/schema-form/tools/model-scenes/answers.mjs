@@ -26,6 +26,7 @@ import { createRowTypeForm } from './row-type-forms.mjs';
 import { createTagForm } from './tag-forms.mjs';
 import { createTerminalForm } from './terminal-forms.mjs';
 import { createInjectForm } from './inject-forms.mjs';
+import { createListArrivalForm } from './list-arrival-forms.mjs';
 import { createListForm } from './list-forms.mjs';
 import { createNestForm } from './nest-forms.mjs';
 import { createTypeForm } from './type-forms.mjs';
@@ -48,6 +49,7 @@ const FAMILIES = {
   terminals: { create: createTerminalForm, recorded: 200 },
   nullRows: { create: createNullRowForm, recorded: 200 },
   recursions: { create: createRecursiveForm, recorded: 200 },
+  listArrivals: { create: createListArrivalForm, recorded: 200 },
 };
 
 const STRUCTURE_LIMIT = 60;
