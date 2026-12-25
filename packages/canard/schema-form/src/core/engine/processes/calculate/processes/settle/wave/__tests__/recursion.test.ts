@@ -63,4 +63,44 @@ describe('a form that refers to itself', () => {
       },
     ]);
   });
+
+  /** An object that ends its recursion with null, below two names. */
+  const node = {
+    type: ['object', 'null'],
+    properties: {
+      v: { type: 'number' },
+      left: { $ref: '#/$defs/node' },
+      right: { $ref: '#/$defs/node' },
+    },
+  };
+  const treeOf = (value: object) =>
+    ({
+      type: 'object',
+      properties: { memo: { type: 'number' }, ...value },
+      $defs: { node },
+    }) as AuthoredSchema;
+  const leaf = (v: number) => ({ v, left: null, right: null });
+
+  it('goes on after a row of three levels came and went', () => {
+    const { outputs } = replayInputs(
+      treeOf({ rows: { type: 'array', items: { $ref: '#/$defs/node' } } }),
+      { memo: 1, rows: [] },
+      [
+        {
+          push: [
+            '/rows',
+            { v: 1, left: { v: 2, left: leaf(3), right: null }, right: null },
+          ],
+        },
+        { remove: ['/rows', 0] },
+        { set: ['/memo', 7] },
+        { push: ['/rows', leaf(4)] },
+      ],
+    );
+    expect(outputs.slice(2)).toEqual([
+      { memo: 1 },
+      { memo: 7 },
+      { memo: 7, rows: [leaf(4)] },
+    ]);
+  });
 });

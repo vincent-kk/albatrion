@@ -29,7 +29,7 @@ export function retireItem(state: State, item: number, property = false) {
     templateOccurrence++
   ) {
     const id = map[templateOccurrence];
-    if (state.template[id] !== template) {
+    if (state.instanceMap[id] !== map) {
       retireItem(state, id, true);
       continue;
     }

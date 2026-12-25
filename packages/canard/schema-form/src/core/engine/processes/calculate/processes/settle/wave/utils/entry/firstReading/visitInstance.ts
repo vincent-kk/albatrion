@@ -12,10 +12,11 @@ export function visitInstance(
   root: number,
   visit: (id: number, local: number) => void,
 ): void {
-  const template = state.template[root];
-  state.instanceMap[root].forEach((id, local) => {
-    if (local >= template.count) return;
-    if (state.template[id] !== template) visitInstance(state, id, visit);
+  const map = state.instanceMap[root];
+  const { count } = state.template[root];
+  map.forEach((id, local) => {
+    if (local >= count) return;
+    if (state.instanceMap[id] !== map) visitInstance(state, id, visit);
     else visit(id, local);
   });
 }

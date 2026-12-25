@@ -20,12 +20,12 @@ export function hasSameLayout(
   occupant: number,
 ): boolean {
   if (state.live[row] !== readFormerLayout(state, occupant)) return false;
-  const template = state.template[row];
-  return template.layoutChoices!.every((local) => {
-    const id = state.instanceMap[row][local];
+  const map = state.instanceMap[row];
+  return state.template[row].layoutChoices!.every((local) => {
+    const id = map[local];
     const former = state.instanceMap[occupant][local];
     if (state.template[id] !== state.template[former]) return false;
-    if (state.template[id] !== template)
+    if (state.instanceMap[id] !== map)
       return hasSameLayout(state, id, former);
     const shown =
       state.kind[id] === SELECTION ? state.solved[id] : state.live[id];

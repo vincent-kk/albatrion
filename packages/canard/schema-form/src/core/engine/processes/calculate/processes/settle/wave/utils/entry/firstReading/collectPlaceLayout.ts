@@ -32,7 +32,8 @@ export function collectPlaceLayout(
     return collectOpenLayout(state, row, isNew, layout, decide);
   if (hasSameLayout(state, row, occupant)) return;
   const decideHere = readFormerDecision(state, row, occupant, decide);
-  state.instanceMap[row].forEach((id, local) => {
+  const map = state.instanceMap[row];
+  map.forEach((id, local) => {
     if (local >= template.count) return;
     const former = state.instanceMap[occupant][local];
     const pair = (here: number, there: number | undefined) =>
@@ -43,7 +44,7 @@ export function collectPlaceLayout(
         layout,
         decideHere,
       );
-    if (state.template[id] !== template) return pair(id, former);
+    if (state.instanceMap[id] !== map) return pair(id, former);
     const kind = state.kind[id];
     if (kind !== SELECTION && !isField(kind)) return;
     layout.set(id, readFormerLayout(state, former));
