@@ -9,24 +9,12 @@ import { EMPTY_STRING } from '@/schema-form/constants/textDelimiters';
 import type { EdgeInput } from '../../../../../structures/contract/types/graphInput';
 import {
   K_ARRAY,
-  K_BOOLEAN,
-  K_NULL,
-  K_NUMBER,
   K_OBJECT,
-  K_STRING,
 } from '../../../../../structures/contract/utils/kinds/kindBits';
-import {
-  NT_ARRAY,
-  NT_BOOLEAN,
-  NT_NULL,
-  NT_NUMBER,
-  NT_OBJECT,
-  NT_STRING,
-  NT_UNION,
-} from '../../../../../structures/graph/constants/nodeTypes';
 import { ARRAY, LEAF, OBJECT } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { CompileUnit, PendingArray } from '../../../types/compileUnit';
 import type { StaticFlags } from '../../../../../structures/graph/types/staticFlags';
+import { readSelectedType } from '../../../../../structures/state/utils/selections/readSelectedType';
 import { REFUSAL_TYPE_CONFLICT } from '../../../constants/compileRefusal';
 import { addOccurrence } from './addOccurrence';
 import { compileFieldLayout } from './compileFieldLayout';
@@ -47,15 +35,6 @@ const FIXED_ROUTES: Readonly<Partial<Record<number, number>>> = {
   0: LEAF,
   [K_OBJECT]: OBJECT,
   [K_ARRAY]: ARRAY,
-};
-
-const NODE_TYPES: Readonly<Record<number, number>> = {
-  [K_STRING]: NT_STRING,
-  [K_NUMBER]: NT_NUMBER,
-  [K_BOOLEAN]: NT_BOOLEAN,
-  [K_NULL]: NT_NULL,
-  [K_OBJECT]: NT_OBJECT,
-  [K_ARRAY]: NT_ARRAY,
 };
 
 /**
@@ -121,7 +100,7 @@ export function compileField(
     parent,
     segments.length,
   );
-  graph.ntype[id] = NODE_TYPES[rest] ?? NT_UNION;
+  graph.ntype[id] = readSelectedType(solved.kinds);
   graph.accept[id] = mask;
   if (parent >= 0) {
     graph.children[parent].push(id);
