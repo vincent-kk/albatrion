@@ -181,6 +181,19 @@ describe('a row an input adds', () => {
     expect(replayInputs(nested, initial, [input]).outputs[1]).toEqual(output);
   });
 
+  it('keeps the value of a fragment in a row two lists below it', () => {
+    const { outputs } = replayInputs(
+      {
+        type: 'array',
+        items: { type: 'object', properties: { outer: nested } },
+      },
+      [],
+      [{ push: ['', { outer: [{ inner: [row] }] }] }],
+    );
+    // The Lean model gives this value.
+    expect(outputs[1]).toEqual([{ outer: [{ inner: [row] }] }]);
+  });
+
   it.each<[string, Input]>([
     ['a longer list', { set: ['/rows', [{ mode: 1, v: 4 }]] }],
     ['push', { push: ['/rows', { mode: 1, v: 4 }] }],
