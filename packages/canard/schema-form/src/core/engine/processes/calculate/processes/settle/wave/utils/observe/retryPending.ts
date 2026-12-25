@@ -12,7 +12,6 @@ import { isAttached } from './isAttached';
  * @param state - The state at the start of a settlement; empties `pending`, which this settlement fills again.
  */
 export function retryPending(state: State): void {
-  state.work.retries.clear();
   if (state.pending.size === 0) return;
   const thrown = [...state.pending];
   state.pending.clear();
