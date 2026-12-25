@@ -13,8 +13,6 @@ import { projectOutput } from './projectOutput';
  * @returns The reading, or undefined where the output leaves it out.
  */
 export function readView(state: FormReading, id: number, value: unknown): unknown {
-  // A number or a truth value is never empty and loses nothing.
-  if (typeof value === 'number' || typeof value === 'boolean') return value;
   const output = projectOutput(state, id, value);
   if (!isEmptyOutput(output)) return output;
   if (state.parent[id] < 0 && (state.slot[id] !== 0 || typeof output === 'object')) return output;
