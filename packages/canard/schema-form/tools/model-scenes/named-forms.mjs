@@ -1230,4 +1230,86 @@ export const NAMED_FORMS = [
     initial: { on: 2 },
     steps: [{ merge: { on: 1, d: [{}] } }],
   },
+  // The list shows without the value it was hidden with, but the formula of the row in it still asks for a value.
+  {
+    name: 'formula-in-rows-of-a-list-that-loses-its-value',
+    schema: {
+      type: 'object',
+      properties: fields('on'),
+      allOf: [
+        {
+          controls: { active: '/on === 1' },
+          properties: {
+            d: {
+              type: 'array',
+              items: { type: 'object', properties: { u: { ...number, controls: { derived: '/on + 1' } } } },
+              options: { omitEmpty: false },
+            },
+          },
+        },
+      ],
+    },
+    initial: { d: [{}] },
+    steps: [{ merge: { on: 1 } }],
+  },
+  // The input reads the 3 as it was written, so the fields of `p` show a wave later, when `y` has its default.
+  {
+    name: 'object-given-a-number-where-nothing-was-declared',
+    schema: {
+      type: 'object',
+      properties: fields('on'),
+      allOf: [
+        {
+          controls: { active: '/on === 1' },
+          properties: {
+            p: {
+              type: 'object',
+              allOf: [{ controls: { active: '/y !== 1' }, properties: { g: { ...number, default: 8 } } }],
+            },
+            y: { ...number, default: 1 },
+          },
+        },
+      ],
+    },
+    initial: {},
+    steps: [{ merge: { on: 1, p: 3 } }],
+  },
+  // The number held the list since an earlier input, so the conditions of its row read `t` as the row shows.
+  {
+    name: 'rows-of-a-list-another-type-held',
+    schema: replaced({
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: { g: { ...number, default: 3 } },
+        allOf: [{ controls: { active: './t === 1' }, properties: { g: { ...number, default: 8 } } }],
+      },
+    }),
+    initial: { on: 2, d: [{ t: 1 }] },
+    steps: [{ merge: { on: 1 } }],
+  },
+  // The fragment applied to the row before the input that hides the list, so `v` is the field's and returns with it.
+  {
+    name: 'row-fragment-applied-as-its-list-hides',
+    schema: {
+      type: 'object',
+      properties: fields('on'),
+      allOf: [
+        {
+          controls: { active: '/on === 1' },
+          properties: {
+            d: {
+              type: 'array',
+              items: {
+                type: 'object',
+                allOf: [{ controls: { active: './t === 1' }, properties: fields('v') }],
+              },
+            },
+          },
+        },
+      ],
+    },
+    initial: { on: 1, d: [{ t: 1 }] },
+    steps: [{ merge: { on: 2, d: [{ t: 1, v: 1 }] } }, { merge: { on: 1 } }],
+  },
 ];

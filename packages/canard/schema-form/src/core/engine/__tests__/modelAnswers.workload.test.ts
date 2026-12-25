@@ -147,6 +147,10 @@ const DEFERRED = [
   'undeclared-row-of-a-list-a-number-held input 1 output:',
   'undeclared-row-read-by-the-input-that-writes-it input 1 /o:',
   'row-condition-reads-a-key-beside-another-row-type input 1 /d/0/f:',
+  'formula-in-rows-of-a-list-that-loses-its-value input 1 /d:',
+  'object-given-a-number-where-nothing-was-declared input 1 /p:',
+  'rows-of-a-list-another-type-held input 1 /d/0/g:',
+  'row-fragment-applied-as-its-list-hides input 2 /d/0/v:',
   // The cause of `condition-reads-place-hidden-by-its-fragment`.
   'arrivals 108 input 0',
   'terminals 53 load: UNKNOWN_JSON_SCHEMA',
