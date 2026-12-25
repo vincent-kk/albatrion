@@ -1,8 +1,8 @@
 import { isPlainObject } from '@winglet/common-utils/filter';
 
 import type { State } from '../../../../../structures/state/types/state';
+import { isReadable } from '../../../../../structures/state/utils/readings/isReadable';
 import { journalWrite } from '../../../utils/journal/journalWrite';
-import { isReadable } from './isReadable';
 
 /**
  * Protect the value a field appeared with until the input settles. A field that appeared without one stays open to the

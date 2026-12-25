@@ -3,6 +3,7 @@ import { isPlainObject } from '@winglet/common-utils/filter';
 import { OBJECT } from '../../../../../structures/graph/constants/occurrenceKinds';
 import { CYCLIC } from '../../../../../structures/state/constants/cyclic';
 import type { State } from '../../../../../structures/state/types/state';
+import { isReadable } from '../../../../../structures/state/utils/readings/isReadable';
 import { copyOnEntry } from '../../../../../structures/state/utils/values/copyOnEntry';
 import { isDeepSame } from '../../../../../structures/state/utils/values/isDeepSame';
 import { clearHiddenChildren } from '../../../utils/install/clearHiddenChildren';
@@ -14,7 +15,6 @@ import { noteReceived } from '../../../utils/install/noteReceived';
 import { journalWrite } from '../../../utils/journal/journalWrite';
 import { touchChildren } from '../../../utils/queue/touchChildren';
 import { divideReceived } from './divideReceived';
-import { isReadable } from './isReadable';
 import { readEntryDefault } from './readEntryDefault';
 import { storeEntry } from './storeEntry';
 
