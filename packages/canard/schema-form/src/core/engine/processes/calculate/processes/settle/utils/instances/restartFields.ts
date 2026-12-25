@@ -5,13 +5,10 @@ import {
 } from '../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../structures/state/types/state';
 import { findLiveTwin } from '../../../../structures/state/utils/selections/findLiveTwin';
-import { markChanged } from '../cells/markChanged';
-import { setLeaf } from '../cells/setLeaf';
 import { enqueueAddressReaders } from '../queue/enqueueAddressReaders';
-import { enqueueRules } from '../queue/enqueueRules';
-import { forgetObservation } from '../queue/forgetObservation';
 import { touchChildren } from '../queue/touchChildren';
 import { enterRow } from './enterRow';
+import { restartField } from './restartField';
 
 /**
  * Let the live fields of a subtree start over from the sources just installed: they read them now, forget what their
@@ -28,16 +25,7 @@ export function restartFields(state: State, id: number): void {
   }
   const kind = state.kind[id];
   if (kind !== LEAF && kind !== OBJECT && kind !== ARRAY) return;
-  forgetObservation(state, state.slot[id]);
-  enqueueRules(state, id);
-  state.work.entering.add(id);
-  if (kind === LEAF)
-    return setLeaf(
-      state,
-      id,
-      state.readAccepted[id](state, id, state.stored[state.slot[id]]),
-    );
-  markChanged(state, id);
+  if (!restartField(state, id)) return;
   if (state.template[id].sourceRoutes?.has(state.local[id]))
     touchChildren(state, id);
   if (kind === ARRAY)

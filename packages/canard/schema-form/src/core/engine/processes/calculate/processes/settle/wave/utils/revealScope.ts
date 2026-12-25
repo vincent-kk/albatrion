@@ -1,16 +1,9 @@
-import {
-  ARRAY,
-  LEAF,
-  VIRTUAL,
-} from '../../../../structures/graph/constants/occurrenceKinds';
+import { ARRAY, VIRTUAL } from '../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../structures/state/types/state';
-import { markChanged } from '../../utils/cells/markChanged';
-import { setLeaf } from '../../utils/cells/setLeaf';
 import { touchTwinReaders } from '../../utils/install/touchTwinReaders';
 import { expandPropertyRegion } from '../../utils/instances/expandPropertyRegion';
+import { restartField } from '../../utils/instances/restartField';
 import { enqueueAddressReaders } from '../../utils/queue/enqueueAddressReaders';
-import { enqueueRules } from '../../utils/queue/enqueueRules';
-import { forgetObservation } from '../../utils/queue/forgetObservation';
 import { pickInitialTwin } from './revealScope/pickInitialTwin';
 import { isAdmitted } from './structure/relive/isAdmitted';
 import { recordFlip } from './structure/relive/recordFlip';
@@ -34,17 +27,8 @@ export function revealScope(state: State, id: number, shown?: number): void {
   }
   expandPropertyRegion(state, field);
   if (!state.live[field]) recordFlip(state, field, true);
-  forgetObservation(state, state.slot[field]);
-  enqueueRules(state, field);
-  state.work.entering.add(field);
   if (state.graph.hasConditions) state.work.layoutQueue.add(id);
-  if (state.kind[field] === LEAF)
-    return setLeaf(
-      state,
-      field,
-      state.readAccepted[field](state, field, state.stored[state.slot[field]]),
-    );
-  markChanged(state, field);
+  if (!restartField(state, field)) return;
   if (state.kind[field] === ARRAY)
     for (const item of state.items[field]!) revealChild(state, field, item);
   const map = state.instanceMap[field];
