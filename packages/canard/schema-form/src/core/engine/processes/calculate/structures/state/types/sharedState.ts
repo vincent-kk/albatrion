@@ -11,7 +11,7 @@ import type { SettlementWork } from './settlementWork';
 /** The form-level state: counters, flags, the journal and the lists an operation works through; no entry per occurrence. */
 
 export interface SharedState {
-  /** Candidates whose schema or presentation changed without requiring an output rebuild. */
+  /** Candidates whose schema, presentation or rows changed, which need a new reading even where the output stays. */
   readingCandidates?: Set<number>;
   /** Latest failures per selected formula identity and mounted field. */
   selectedFailures?: Map<number, Map<ExpressionInput, unknown>>;

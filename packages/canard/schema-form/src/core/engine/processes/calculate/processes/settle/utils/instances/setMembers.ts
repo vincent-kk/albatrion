@@ -14,4 +14,6 @@ export function setMembers(state: State, array: number, count: number) {
   journalWrite(state, 'members', array);
   state.members[array] = count;
   state.itemsAt[array] = state.operation;
+  // The rows a list holds show in its source, also where its output leaves them out.
+  state.readingCandidates?.add(array);
 }

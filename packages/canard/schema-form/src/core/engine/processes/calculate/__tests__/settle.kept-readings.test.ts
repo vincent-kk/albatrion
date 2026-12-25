@@ -4,12 +4,15 @@ import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSO
 import {
   type FieldNode,
   SetValueOption,
+  buildFieldNodeTree,
+  mountFieldNode,
   reloadFieldNodeForm,
 } from '@/schema-form/core/surface';
 
 import type { AuthoredSchema } from '../../../foundations/types/jsonSchema';
 
 const number = { type: 'number' } as const;
+type ListNode = Extract<FieldNode, { type: 'array' }>;
 /** Open a form with an object root. */
 const open = (
   properties: NonNullable<AuthoredSchema['properties']>,
@@ -102,3 +105,45 @@ it('returns the same undeclared rows after a write of equal data', () => {
   form.setValue({ m: 2, l: [1, { a: 2 }, 3] });
   expect(form.find('/l')!.extras).toEqual([{ a: 2 }, 3]);
 });
+
+it.each([
+  ['pop', (list: ListNode) => list.pop(), [{ k: 0 }]],
+  ['remove', (list: ListNode) => list.remove(0), [{ k: 2 }]],
+  [
+    'push',
+    (list: ListNode) => list.push(undefined),
+    [{ k: 0 }, { k: 2 }, undefined],
+  ],
+])(
+  'shows the rows a list with declarations in conflict holds after %s',
+  (_, act, rows) => {
+    const form = buildFieldNodeTree({
+      jsonSchema: {
+        type: 'object',
+        properties: { on: number, k: number },
+        allOf: [
+          {
+            controls: { active: './on === 1' },
+            properties: {
+              rows: {
+                type: 'array',
+                items: { type: 'object', properties: { k: number } },
+              },
+            },
+          },
+          {
+            controls: { active: './k === 1' },
+            properties: { rows: { type: 'object', properties: { k: number } } },
+          },
+        ],
+      },
+      defaultValue: { on: 1, k: 1, rows: [{ k: 0 }, { k: 2 }] },
+    }) as FieldNode;
+    // The conflict is told once the form shows what it holds.
+    expect(() => mountFieldNode(form)).toThrow();
+    const list = form.find('/rows') as ListNode;
+    // Every edit of a list in conflict tells the conflict again.
+    expect(() => act(list)).toThrow('conflict');
+    expect(list.source).toEqual(rows);
+  },
+);
