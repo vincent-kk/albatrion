@@ -111,6 +111,38 @@ it('keeps no field of an object that a default of another type replaced', () => 
   ]);
 });
 
+/** Every result is the answer of the Lean model. The object takes the default of `v` in place of the list. */
+it.each<[string, Input[], object]>([
+  ['at once', [], { v: 7 }],
+  ['once its object is written', [{ merge: { d: { w: 1 } } }], { v: 7, w: 1 }],
+])(
+  'keeps the default an object took in place of a list through a conflict of types, %s',
+  (_title, between, d) => {
+    const shown = (active: string, type: object) => ({
+      controls: { active },
+      properties: { d: type },
+    });
+    const holding = (v: object) => ({ type: 'object', properties: { v } });
+    const { root, outputs } = replayInputs(
+      {
+        type: 'object',
+        properties: { on: number, m: number },
+        allOf: [
+          shown('/on === 1', holding({ ...number, default: 7 })),
+          shown('/on === 2', list),
+          shown('/m === 1', holding({ type: 'string' })),
+        ],
+      } as AuthoredSchema,
+      {},
+      [{ merge: { on: 1, d: [2] } }, ...between],
+    );
+    expect(outputs[1]).toEqual({ on: 1, d: { v: 7 } });
+    expect(() => root.find('/m')!.setValue(1)).toThrow('conflict');
+    root.find('/m')!.setValue(2);
+    expect(root.outputValue).toEqual({ on: 1, m: 2, d });
+  },
+);
+
 /** Every result is the answer of the Lean model. `q` is a field that shows only while `p` is 6. */
 describe('an object written while its address shows another type', () => {
   const q = { ...number, controls: { active: '../p === 6' } };
