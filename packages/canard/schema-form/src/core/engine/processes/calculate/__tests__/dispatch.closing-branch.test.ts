@@ -253,9 +253,9 @@ describe('object child first written in the write that closes its ancestor (211C
     const { root } = mountInfo();
     dispatchSetValue(root, { kind: 'single', info: written });
     expect(root.__inactiveValues__).toEqual([
-      { path: '/info', value: { a: '1', mode: 'b' } },
+      { path: '/info', value: written },
     ]);
-    // The branch did not apply when they were written, so they were undeclared keys.
+    // The branch did not apply when they were written, so they are undeclared keys, which end when it applies.
     expect(reopen(root)).toEqual({
       outputValue: { a: '1', mode: 'b' },
       b: true,

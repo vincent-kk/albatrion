@@ -4,6 +4,7 @@ import { setDataProperty } from '@winglet/common-utils/object';
 import { ARRAY, OBJECT } from '../../../graph/constants/occurrenceKinds';
 import type { FormReading } from '../../types/formReading';
 import { findSourceLayout } from '../selections/findSourceLayout';
+import { isExtraKey } from './isExtraKey';
 
 /**
  * Fold stored portions independently of liveness and accepted output. Only the installed array source
@@ -33,7 +34,7 @@ export function readKeptValue(state: FormReading, id: number): unknown {
   }
   if (isPlainObject(source)) {
     for (const key of Object.keys(source))
-      if (!graph.childByKey[local]!.has(key) && source[key] !== undefined)
+      if (isExtraKey(state, id, source, key))
         setDataProperty(value, key, source[key]);
     return value;
   }

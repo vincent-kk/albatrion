@@ -20,6 +20,26 @@ const open = (
     defaultValue,
   }) as FieldNode;
 
+it('lists the undeclared keys of a hidden object among its kept values', () => {
+  const form = open(
+    {
+      on: number,
+      c: {
+        type: 'object',
+        controls: { active: '../on === 1' },
+        properties: { k: number },
+        allOf: [
+          { controls: { active: './k === 1' }, properties: { v: number } },
+        ],
+      },
+    },
+    { on: 0, c: { k: 2, v: 5 } },
+  );
+  expect(form.inactiveValues).toEqual([{ path: '/c', value: { k: 2, v: 5 } }]);
+  form.find('/on')!.setValue(1);
+  expect(form.outputValue).toEqual({ on: 1, c: { k: 2, v: 5 } });
+});
+
 it('shows in the source of a list the key a row holds for its hidden field', () => {
   const form = open(
     {
