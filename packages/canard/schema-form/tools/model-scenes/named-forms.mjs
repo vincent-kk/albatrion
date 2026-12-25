@@ -1123,7 +1123,7 @@ export const NAMED_FORMS = [
       },
     },
     initial: { d: [5] },
-    steps: [{ set: ['d', { k: 1 }] }, { set: ['d', [5]] }],
+    steps: [{ overwrite: { d: { k: 1 } } }, { overwrite: { d: [5] } }],
   },
   {
     name: 'rules-read-below-a-number-or-object-that-holds-a-list',
