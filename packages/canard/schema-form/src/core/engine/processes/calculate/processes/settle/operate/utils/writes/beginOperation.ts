@@ -10,6 +10,8 @@ export function beginOperation(state: State): void {
   state.operation++;
   state.revision++;
   state.observation++;
+  // A rollback puts sources back without a mark.
+  state.containerRevision++;
   state.changed.length = 0;
   state.readingCandidates?.clear();
   state.work.exceeded = undefined;

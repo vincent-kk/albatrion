@@ -74,6 +74,7 @@ export function initializeOccurrences(
     state.ownRows[at] = state.template[at].isUndeclared;
     state.extrasList[at] = null;
     state.savedAt[at] = -1;
+    state.containersAt[at] = -1;
     state.savedColumns[at] = 0;
   }
 }

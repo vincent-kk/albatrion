@@ -27,6 +27,9 @@ const STAMPS: Partial<Record<Column, StampRule>> = {
     isEndedRevision(state, value, before) ||
     isEndedObservation(state, value, before),
   savedAt: isEndedOperation,
+  containersAt: (state, value, before) =>
+    Number(value) > before.counters.containerRevision &&
+    Number(value) <= state.containerRevision,
   // Bits count only for the operation `savedAt` names.
   savedColumns: () => true,
 };
@@ -64,6 +67,7 @@ const COUNTERS = [
   'operation',
   'revision',
   'observation',
+  'containerRevision',
   'baselineOp',
 ] as const;
 
@@ -161,6 +165,7 @@ export function captureForm(engineState: EngineState): FormCapture {
       operation: state.operation,
       revision: state.revision,
       observation: state.observation,
+      containerRevision: state.containerRevision,
       baselineOp: state.baselineOp,
     },
     engine: new Map(

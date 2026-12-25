@@ -1,3 +1,4 @@
+import { LEAF } from '../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../structures/state/types/state';
 import { journalCall } from '../journal/journalCall';
 
@@ -8,6 +9,9 @@ import { journalCall } from '../journal/journalCall';
  * @param at - An address slot about to receive a new stored source. A repeat touch in the same operation does nothing.
  */
 export function markSource(state: State, at: number) {
+  // Only the address of a value alone holds nothing for the fields below it.
+  if (state.kind[at] !== LEAF || state.selectionAt[at])
+    state.containerRevision++;
   if (state.sourceAt[at] === state.operation) return;
   const previous = state.sourceAt[at];
   const listedSource = state.extrasSrc[at];
