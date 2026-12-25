@@ -1,7 +1,7 @@
 import type { State } from '../../../../structures/state/types/state';
 import { enqueue } from '../queue/enqueue';
 import { enqueueReaders } from '../queue/enqueueReaders';
-import { toggleReader } from './rebindCell/utils/toggleReader';
+import { toggleReader } from '../readers/toggleReader';
 import { toggleWatch } from './rebindCell/utils/toggleWatch';
 import { journalWrite } from '../journal/journalWrite';
 

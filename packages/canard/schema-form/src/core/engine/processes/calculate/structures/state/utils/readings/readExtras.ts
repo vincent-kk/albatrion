@@ -15,7 +15,6 @@ import { isExtraKey } from './isExtraKey';
  */
 export function readExtras(state: FormReading, id: number, at: number) {
   const src = state.stored[at];
-  state.extrasSrc[at] = [src, state.template[id].childByKey[state.local[id]]!];
   let list: [string, unknown][] | null = null;
   if (isPlainObject(src)) {
     for (const key of Object.keys(src))
@@ -26,5 +25,7 @@ export function readExtras(state: FormReading, id: number, at: number) {
         ]);
   }
   state.extrasList[at] = list;
+  // Last, so a listing that throws is not taken for a finished one.
+  state.extrasSrc[at] = [src, state.template[id].childByKey[state.local[id]]!];
   if (state.instrument && list !== null) state.instrument.extrasSeen++;
 }

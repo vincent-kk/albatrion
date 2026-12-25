@@ -31,8 +31,14 @@ export function instantiate(
   // A range freed by an earlier operation's retirement is taken first; the take is undone on abort.
   const free = state.freeRanges.get(graph);
   const reused = free !== undefined && free.length > 0;
-  const base = reused ? free!.pop()! : state.stored.length;
-  if (reused) journalCall(state, () => free!.push(base));
+  const base = reused ? free.at(-1)! : state.stored.length;
+  if (reused) {
+    const place = free.length - 1;
+    journalCall(state, () => {
+      free[place] = base;
+    });
+    free.pop();
+  }
   const templateCount = graph.count;
   const map = new Array<number>(templateCount + graph.externals.length);
   const prefix = heldRoot === undefined ? 0 : 1;

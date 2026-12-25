@@ -5,8 +5,8 @@ import {
 } from '../../../../structures/graph/constants/occurrenceKinds';
 import { isField } from '../../../../structures/graph/utils/isField';
 import type { State } from '../../../../structures/state/types/state';
-import { journalCall } from '../journal/journalCall';
 import { journalWrite } from '../journal/journalWrite';
+import { toggleReader } from '../readers/toggleReader';
 import { readExternalTargets } from './readExternalTargets';
 
 /**
@@ -50,14 +50,8 @@ export function retireItem(state: State, item: number, property = false) {
     )
       for (const readOccurrence of template.reads[templateOccurrence])
         if (readOccurrence >= template.count)
-          for (const target of readExternalTargets(
-            state,
-            map[readOccurrence],
-          )) {
-            const set = state.extReaders[target]!;
-            set.delete(id);
-            journalCall(state, () => set.add(id));
-          }
+          for (const target of readExternalTargets(state, map[readOccurrence]))
+            toggleReader(state, target, id, false);
   }
 }
 /** Keep what an ending row showed and decided: a row that takes its place is first read through it. */

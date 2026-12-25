@@ -1,7 +1,7 @@
 import { SELECTION } from '../../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../../structures/state/types/state';
 import type { Graph } from '../../../../../../structures/graph/types/graph';
-import { journalCall } from '../../../journal/journalCall';
+import { toggleReader } from '../../../readers/toggleReader';
 import { readExternalTargets } from '../../readExternalTargets';
 
 /**
@@ -18,10 +18,7 @@ export function registerExternalReaders(state: State, graph: Graph, map: number[
     if (!graph.formula[index] && graph.kind[index] !== SELECTION) continue;
     const reads = graph.reads[index];
     for (let readIndex = 0; readIndex < reads.length; readIndex++)
-      if (reads[readIndex] >= templateCount) for (const target of readExternalTargets(state, map[reads[readIndex]])) {
-        const set = (state.extReaders[target] ??= new Set());
-        set.add(map[index]);
-        journalCall(state, () => set.delete(map[index]));
-      }
+      if (reads[readIndex] >= templateCount) for (const target of readExternalTargets(state, map[reads[readIndex]]))
+        toggleReader(state, target, map[index], true);
   }
 }
