@@ -8,6 +8,7 @@ import { test } from 'vitest';
 import { ARRAY } from '../../../../../structures/graph/constants/occurrenceKinds';
 import { compileForm } from './fixtures/createEngineState';
 import type { State } from '../../../../../structures/state/types/state';
+import { JOURNALED_COLUMNS } from '../../../../../structures/state/constants/journaledColumns';
 import { OCCURRENCE_COLUMNS, type OccurrenceTable } from '../../../../../structures/state/types/occurrenceTable';
 import { createState } from '../createState';
 import { clearItems } from '../inputs/clearItems';
@@ -79,6 +80,11 @@ test('the column list names every column of the table, each once, and the form h
   const compiled = compileForm(ARRAY_SCHEMA);
   const state = createState(compiled.graph, undefined, { '@': {} });
   for (const column of OCCURRENCE_COLUMNS) assert.ok(Array.isArray(state[column]), `column ${column}`);
+});
+
+test('every journaled column has a bit of its own', () => {
+  const bits = Object.values(JOURNALED_COLUMNS);
+  assert.equal(bits.reduce((mask, bit) => mask | bit, 0), bits.reduce((sum, bit) => sum + bit, 0));
 });
 
 test('every occurrence column instantiate fills has the length of kind', () => {

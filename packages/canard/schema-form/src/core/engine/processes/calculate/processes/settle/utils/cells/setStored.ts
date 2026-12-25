@@ -14,8 +14,7 @@ import { journalWrite } from '../journal/journalWrite';
  * @param value - The source to store, already copied on entry.
  */
 export function setStored(state: State, at: number, value: unknown) {
-  const before = state.stored[at];
-  if (!Object.is(before, value)) journalWrite(state, state.stored, at, before);
+  if (!Object.is(state.stored[at], value)) journalWrite(state, 'stored', at);
   state.markSource(state, at);
   state.stored[at] = value;
   if (!state.unplaced[at]) return;

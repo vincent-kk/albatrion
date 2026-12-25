@@ -17,7 +17,7 @@ export function alignLoadedOriginals(state: State, id: number): void {
   if (state.kind[id] === ARRAY) {
     const data = readOriginal(state, id);
     for (const [index, item] of state.items[id]!.entries()) {
-      journalWrite(state, state.original, item, state.original[item]);
+      journalWrite(state, 'original', item);
       state.original[item] = copyLoadData(Array.isArray(data) ? data[index] : undefined);
       alignLoadedOriginals(state, item);
     }

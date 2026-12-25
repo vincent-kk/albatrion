@@ -24,7 +24,7 @@ export function renewDecision(
   const result = graph.evaluate![local](state, id, facts, graph, local);
   if (result === THREW) state.pending.add(id);
   else state.pending.delete(id);
-  journalWrite(state, state.key, id, last);
+  journalWrite(state, 'key', id);
   state.key[id] = result === THREW ? undefined : facts;
   return result;
 }

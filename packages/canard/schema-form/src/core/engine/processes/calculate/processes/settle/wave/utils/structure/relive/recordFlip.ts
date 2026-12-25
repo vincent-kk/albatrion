@@ -15,7 +15,7 @@ import { journalWrite } from '../../../../utils/journal/journalWrite';
  * @throws BudgetError when the form shows more fields, or a recursion reaches deeper, than it may.
  */
 export function recordFlip(state: State, id: number, on: boolean): void {
-  journalWrite(state, state.live, id, state.live[id]);
+  journalWrite(state, 'live', id);
   state.live[id] = on;
   if (state.kind[id] !== VIRTUAL) state.liveCount += on ? 1 : -1;
   if (state.liveCount > STRUCTURE_LIMIT || (on && isTooDeep(state, id)))

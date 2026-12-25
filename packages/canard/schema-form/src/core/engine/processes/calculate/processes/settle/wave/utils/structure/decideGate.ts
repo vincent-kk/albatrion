@@ -17,7 +17,7 @@ export function decideGate(state: State, id: number, form: FormReading): void {
   if (result === undefined) return;
   const decision = result !== THREW && result === true;
   if (decision === state.solved[id]) return;
-  journalWrite(state, state.solved, id, state.solved[id]);
+  journalWrite(state, 'solved', id);
   state.solved[id] = decision;
   state.work.restless.add(id);
   const map = state.instanceMap[id];

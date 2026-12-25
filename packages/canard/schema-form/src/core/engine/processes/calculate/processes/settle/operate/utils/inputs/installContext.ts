@@ -19,8 +19,8 @@ export function installContext(
     const value = context[slots[slotIndex][0]];
     // A context value compares structurally, so an equal new context object changes nothing.
     if (isDeepSame(state.solved[slot], value)) continue;
-    journalWrite(state, state.stored, slot, state.stored[slot]);
-    journalWrite(state, state.solved, slot, state.solved[slot]);
+    journalWrite(state, 'stored', slot);
+    journalWrite(state, 'solved', slot);
     state.stored[slot] = state.solved[slot] = value;
     if (state.graph.contractGates) markChanged(state, slot);
     enqueueReaders(state, slot);

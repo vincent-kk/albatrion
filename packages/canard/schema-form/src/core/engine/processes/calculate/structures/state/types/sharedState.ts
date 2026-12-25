@@ -5,6 +5,7 @@ import type {
   MountServices,
 } from '../../contract/types/graphInput';
 import type { Graph } from '../../graph/types/graph';
+import type { JournaledColumn } from '../constants/journaledColumns';
 import type { SettlementWork } from './settlementWork';
 
 /** The form-level state: counters, flags, the journal and the lists an operation works through; no entry per occurrence. */
@@ -30,14 +31,12 @@ export interface SharedState {
   /** The validator condition service supplied at mount. */
   readonly guard?: MountServices['guard'];
   /**
-   * The journal: every change an operation makes to persistent state, one entry per index of the parallel columns
-   * `journalKind`, `journalColumn`, `journalAt` and `journalBefore`, appended by `journalWrite` and `journalCall`,
-   * replayed backwards by `rollback` when an input cannot settle, so that it changes nothing. This column holds
-   * each entry's kind (constants/journalKinds); its length is the journal's length. Kind: operation scratch.
+   * The journal: what an operation has to put back when it cannot settle, one entry per index of the parallel columns
+   * `journalColumn`, `journalAt` and `journalBefore`, appended by `journalWrite` and `journalCall` and replayed
+   * backwards by `rollback`. This column names the column a write entry saved; undefined for an entry that restores by
+   * a function. Kind: operation scratch.
    */
-  readonly journalKind: number[];
-  /** Journal: the column a write entry wrote; `journalUndo` for an entry that restores by a function. Kind: operation scratch. */
-  readonly journalColumn: unknown[][];
+  readonly journalColumn: (JournaledColumn | undefined)[];
   /** Journal: the index a write entry wrote; the place of its function in `journalUndo` for any other entry. Kind: operation scratch. */
   readonly journalAt: number[];
   /** Journal: the earlier value a write entry restores; undefined for any other entry. Kind: operation scratch. */

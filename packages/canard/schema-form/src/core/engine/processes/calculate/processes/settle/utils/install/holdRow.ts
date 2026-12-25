@@ -24,11 +24,11 @@ export function holdRow(
   if (value === undefined && !original) return;
   setStored(state, slot, value);
   if (!state.ownRows[slot]) {
-    journalWrite(state, state.ownRows, slot, undefined);
+    journalWrite(state, 'ownRows', slot);
     state.ownRows[slot] = true;
   }
   if (original) {
-    journalWrite(state, state.unplaced, slot, state.unplaced[slot]);
+    journalWrite(state, 'unplaced', slot);
     state.unplaced[slot] = original;
   }
   touchRowReaders(state, slot, undefined, value);

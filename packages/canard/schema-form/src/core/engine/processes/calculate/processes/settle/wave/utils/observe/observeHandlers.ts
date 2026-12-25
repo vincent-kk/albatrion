@@ -42,7 +42,7 @@ export function observeHandlers(state: State): HandlerObservation {
     const last = state.injectKey[slot];
     if (last && last[0] === rule.contribution && isDeepSame(last[1], value))
       continue;
-    journalWrite(state, state.injectKey, slot, last);
+    journalWrite(state, 'injectKey', slot);
     state.injectKey[slot] = [rule.contribution, value];
     state.work.restlessHandlers.add(owner);
     firing.push({ owner, rule, path });

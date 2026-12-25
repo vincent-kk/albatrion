@@ -4,9 +4,9 @@ import type { Writer } from '../../../../../structures/state/types/writer';
 import { hasNullContainerSource } from '../../../../../structures/state/utils/readings/hasNullContainerSource';
 import { markChanged } from '../../cells/markChanged';
 import { setStored } from '../../cells/setStored';
+import { copyItems } from '../../instances/copyItems';
 import { retireItem } from '../../instances/retireItem';
 import { setMembers } from '../../instances/setMembers';
-import { journalWrite } from '../../journal/journalWrite';
 import { notifyItems } from '../../positions/notifyItems';
 import { touchChildren } from '../../queue/touchChildren';
 import { changesVacancy } from '../changesVacancy';
@@ -30,9 +30,8 @@ export function installArray(
   const at = state.slot[id];
   const vacancy = changesVacancy(state, id, value);
   const hadNullSource = hasNullContainerSource(state, id);
-  const list = state.items[id]!;
-  const before = list.slice();
-  journalWrite(state, state.items, id, before);
+  const before = state.items[id]!;
+  const list = copyItems(state, id);
   setStored(state, at, value);
   const next = Array.isArray(value) ? value : EMPTY_LIST;
   if (writer === 'rule' && !state.work.writtenExtents.has(id))

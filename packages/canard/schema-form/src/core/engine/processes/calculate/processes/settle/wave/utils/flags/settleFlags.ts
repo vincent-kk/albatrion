@@ -24,7 +24,7 @@ export function settleFlags(state: State): void {
     const decision =
       result === THREW ? isVisibleFlag(state, id) : result === true;
     if (decision === state.solved[id]) continue;
-    journalWrite(state, state.solved, id, state.solved[id]);
+    journalWrite(state, 'solved', id);
     state.solved[id] = decision;
     markChanged(state, id);
   }

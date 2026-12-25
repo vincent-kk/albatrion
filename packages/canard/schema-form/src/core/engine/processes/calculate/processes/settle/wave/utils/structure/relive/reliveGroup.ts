@@ -26,7 +26,7 @@ export function reliveGroup(state: State, id: number): void {
   if (on === state.live[id]) return;
   if (state.graph.hasSourceDependentLayout) recordFlip(state, id, on);
   else {
-    journalWrite(state, state.live, id, state.live[id]);
+    journalWrite(state, 'live', id);
     state.live[id] = on;
   }
   listChanged(state, id);

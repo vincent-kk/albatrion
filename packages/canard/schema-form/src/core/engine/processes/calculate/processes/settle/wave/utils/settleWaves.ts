@@ -1,7 +1,6 @@
 import type { State } from '../../../../structures/state/types/state';
-import { COMPACTION_INTERVAL, WAVE_LIMIT } from '../../constants/waveLimit';
+import { WAVE_LIMIT } from '../../constants/waveLimit';
 import { failSettlement } from '../../utils/errors/failSettlement';
-import { compactJournal } from '../../utils/journal/compactJournal';
 import { type Overtime, createOvertime } from './createOvertime';
 import { completeWave } from './entry/completeWave';
 import { followInput } from './entry/followInput';
@@ -34,8 +33,6 @@ export function settleWaves(state: State): void {
       overtime ??= createOvertime(state);
       if (!overtime.isAdvancing()) failSettlement(state, 'waveLimit');
     }
-    if (wave % COMPACTION_INTERVAL === COMPACTION_INTERVAL - 1)
-      compactJournal(state);
     state.work.restless.clear();
     state.work.restlessHandlers.clear();
     if (requests) {

@@ -12,6 +12,7 @@ import { createContainers } from '../../../utils/install/createContainers';
 import { installAlternateLayouts } from '../../../utils/install/installValue/installAlternateLayouts';
 import { refuseExcessDepth } from '../../../utils/install/refuseExcessDepth';
 import { shiftTemplates } from '../../../utils/install/shiftTemplates';
+import { copyItems } from '../../../utils/instances/copyItems';
 import { createItem } from '../../../utils/instances/createItem';
 import { enterRow } from '../../../utils/instances/enterRow';
 import { readItemTemplate } from '../../../utils/instances/readItemTemplate';
@@ -52,7 +53,6 @@ export function insertItem(
     );
     return null;
   }
-  const list = state.items[array]!;
   const count = state.members[array];
   if (!(index >= 0 && index <= count))
     refuseUnsupported(`insert index ${index}`);
@@ -68,9 +68,9 @@ export function insertItem(
     state.depth[array] + 1,
     copied,
   );
-  const occupant = index < count ? list[index] : undefined;
+  const occupant = index < count ? state.items[array]![index] : undefined;
   recordArrivals(state, array, index, 1);
-  journalWrite(state, state.items, array, list.slice());
+  const list = copyItems(state, array);
   setMembers(state, array, count + 1);
   const id = createItem(state, array, copied, value, index);
   // An array whose own source is not an array gets an array source here, and its object ancestors get containers as
@@ -84,7 +84,7 @@ export function insertItem(
   notifyItems(state, array, index, count + 1);
   // Renumber the items from the edit point; the old positions are journaled for undo.
   for (let listIndex = index; listIndex < list.length; listIndex++) {
-    journalWrite(state, state.pos, list[listIndex], state.pos[list[listIndex]]);
+    journalWrite(state, 'pos', list[listIndex]);
     state.pos[list[listIndex]] = listIndex;
   }
   markChanged(state, array);

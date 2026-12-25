@@ -33,7 +33,7 @@ export function observeFormula(
   const last = state.key[slot];
   if (!isRetry && last && tuplesAgree(facts, last, isSameValueZero))
     return false;
-  journalWrite(state, state.key, slot, last);
+  journalWrite(state, 'key', slot);
   state.key[slot] = facts;
   state.work.restless.add(id);
   if (!isRetry && !last && hasOwnReading(state, id)) return true;

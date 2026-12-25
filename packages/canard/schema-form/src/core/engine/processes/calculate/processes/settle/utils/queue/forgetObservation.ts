@@ -11,11 +11,11 @@ export function forgetObservation(state: State, slot: number): boolean {
   const hadFormula = state.key[slot] !== undefined;
   const hadHandler = state.injectKey[slot] !== undefined;
   if (hadFormula) {
-    journalWrite(state, state.key, slot, state.key[slot]);
+    journalWrite(state, 'key', slot);
     state.key[slot] = undefined;
   }
   if (hadHandler) {
-    journalWrite(state, state.injectKey, slot, state.injectKey[slot]);
+    journalWrite(state, 'injectKey', slot);
     state.injectKey[slot] = undefined;
   }
   return hadFormula || hadHandler;

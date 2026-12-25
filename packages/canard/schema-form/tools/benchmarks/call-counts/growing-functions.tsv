@@ -71,7 +71,6 @@ formula-reads-wide-object	isEmptyOutput	src/core/engine/foundations/utils/projec
 formula-reads-wide-object	readView	src/core/engine/processes/calculate/structures/state/utils/readings/readView.ts
 formula-reads-wide-object	buildOutput	src/core/engine/processes/calculate/structures/state/utils/readings/buildOutput.ts
 formula-reads-wide-object	placeChild	src/core/engine/processes/calculate/structures/state/utils/readings/placeChild.ts
-formula-chain	compactJournal	src/core/engine/processes/calculate/processes/settle/utils/journal/compactJournal.ts
 formula-ladder	isPlainObject	winglet/common-utils/dist/utils/filter/isPlainObject/isPlainObject.mjs
 formula-ladder	isSameValueZero	winglet/common-utils/dist/libs/isSameValueZero/isSameValueZero.mjs
 formula-ladder	findLiveTwin	src/core/engine/processes/calculate/structures/state/utils/selections/findLiveTwin.ts
@@ -86,7 +85,6 @@ formula-ladder	setLeaf	src/core/engine/processes/calculate/processes/settle/util
 formula-ladder	enqueueReaders	src/core/engine/processes/calculate/processes/settle/utils/queue/enqueueReaders.ts
 formula-ladder	enqueue	src/core/engine/processes/calculate/processes/settle/utils/queue/enqueue.ts
 formula-ladder	setStored	src/core/engine/processes/calculate/processes/settle/utils/cells/setStored.ts
-formula-ladder	compactJournal	src/core/engine/processes/calculate/processes/settle/utils/journal/compactJournal.ts
 formula-ladder	readShownFact	src/core/engine/processes/calculate/processes/settle/utils/equations/selection/readShownFact.ts
 formula-ladder	resolveField	src/core/engine/processes/calculate/processes/settle/utils/equations/selection/readShownFact.ts
 formula-ladder	readOutput	src/core/engine/processes/calculate/structures/state/utils/readings/readOutput.ts

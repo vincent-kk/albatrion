@@ -136,6 +136,10 @@ export interface OccurrenceTable {
    * container that turns live is rebuilt in full). Kind: rule state (`outputTwins.test.ts` compares it with `buildOutput`).
    */
   readonly twin: (Record<string, unknown> | unknown[] | null)[];
+  /** Operation in which some entry of an occurrence was last journaled. Kind: stamp. */
+  readonly savedAt: number[];
+  /** The columns whose entry that operation journaled, as bits of `JOURNALED_COLUMNS`. Kind: stamp. */
+  readonly savedColumns: number[];
 }
 
 /** Every column of `OccurrenceTable`, in declaration order; the occurrence-table test checks their lengths. */
@@ -183,4 +187,6 @@ export const OCCURRENCE_COLUMNS = [
   'ownRows',
   'extrasList',
   'twin',
+  'savedAt',
+  'savedColumns',
 ] as const satisfies readonly (keyof OccurrenceTable)[];

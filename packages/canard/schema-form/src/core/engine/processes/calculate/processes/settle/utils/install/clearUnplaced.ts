@@ -9,6 +9,6 @@ import { journalWrite } from '../journal/journalWrite';
  */
 export function clearUnplaced(state: State, slot: number): void {
   if (!state.unplaced[slot]) return;
-  journalWrite(state, state.unplaced, slot, state.unplaced[slot]);
+  journalWrite(state, 'unplaced', slot);
   state.unplaced[slot] = undefined;
 }

@@ -36,8 +36,8 @@ export function retireItem(state: State, item: number, property = false) {
     if (state.kind[id] === ARRAY)
       for (const sub of state.items[id]!) retireItem(state, sub);
     if (state.work.arrivals.size > 0) noteLayout(state, id);
-    journalWrite(state, state.live, id, state.live[id]);
-    journalWrite(state, state.solved, id, state.solved[id]);
+    journalWrite(state, 'live', id);
+    journalWrite(state, 'solved', id);
     if (state.live[id] && isField(state.kind[id])) state.liveCount--;
     state.live[id] = false;
     state.solved[id] = undefined;

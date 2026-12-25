@@ -5,6 +5,7 @@ import { journalWrite } from '../../journal/journalWrite';
 import { notifyItems } from '../../positions/notifyItems';
 import { readWatchedItems } from '../../positions/readWatchedItems';
 import { activate } from '../activate';
+import { copyItems } from '../copyItems';
 import { instantiateItem } from '../instantiateItem';
 import { listOpenRow } from '../listOpenRow';
 import { retireItem } from '../retireItem';
@@ -34,10 +35,9 @@ export function installInitialItems(
   // A non-array source is rejected and admits no items.
   const next = Array.isArray(value) ? value : EMPTY_LIST;
   // An item at a position the data keeps stays with its identity and takes that position's original.
-  const list = state.items[id]!;
-  const length = list.length;
   const before = readWatchedItems(state, id);
-  journalWrite(state, state.items, id, list.slice());
+  const list = copyItems(state, id);
+  const { length } = list;
   setMembers(state, id, next.length);
   while (list.length > next.length) retireItem(state, list.pop()!);
   for (let listIndex = 0; listIndex < list.length; listIndex++) {
@@ -45,7 +45,7 @@ export function installInitialItems(
     listOpenRow(state, list[listIndex]);
     const member = list[listIndex];
     state.previousOriginals?.items.set(member, state.original[member]);
-    journalWrite(state, state.original, member, state.original[member]);
+    journalWrite(state, 'original', member);
     if (originals !== 'keep')
       state.original[member] =
         originals === 'take' ? copyLoadData(next[listIndex]) : undefined;

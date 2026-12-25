@@ -20,7 +20,7 @@ export function setLeaf(state: State, id: number, value: unknown) {
     readView(state, id, state.solved[id]),
     readView(state, id, value),
   );
-  journalWrite(state, state.solved, id, state.solved[id]);
+  journalWrite(state, 'solved', id);
   state.solved[id] = value;
   const template = state.template[id];
   const local = state.local[id];

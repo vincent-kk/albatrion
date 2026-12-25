@@ -9,7 +9,7 @@ import { touchRowReaders } from './touchRowReaders';
  */
 export function releaseRow(state: State, slot: number): void {
   if (!state.ownRows[slot] || state.template[slot].isUndeclared) return;
-  journalWrite(state, state.ownRows, slot, true);
+  journalWrite(state, 'ownRows', slot);
   state.ownRows[slot] = undefined;
   touchRowReaders(state, slot, state.stored[slot], undefined);
 }

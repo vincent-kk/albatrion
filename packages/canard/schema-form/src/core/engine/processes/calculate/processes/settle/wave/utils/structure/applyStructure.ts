@@ -42,7 +42,7 @@ export function applyStructure(state: State): void {
       markChanged(state, field);
       touchChildren(state, field);
     }
-    journalWrite(state, state.solved, id, state.solved[id]);
+    journalWrite(state, 'solved', id);
     state.solved[id] = after;
   }
   state.work.selected.clear();

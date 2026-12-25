@@ -1,5 +1,5 @@
 import type { State } from '../../../../../structures/state/types/state';
-import { truncateJournal } from '../../../utils/journal/truncateJournal';
+import { clearJournal } from '../../../utils/journal/clearJournal';
 
 /**
  * Begin an operation, whose working memory ends with it: count the operation and the revision, and empty the previous
@@ -24,5 +24,5 @@ export function beginOperation(state: State): void {
       touchPaths: undefined,
     };
   }
-  truncateJournal(state, 0, 0);
+  clearJournal(state);
 }

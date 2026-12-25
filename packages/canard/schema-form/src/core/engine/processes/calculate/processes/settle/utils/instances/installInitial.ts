@@ -41,9 +41,7 @@ export function installInitial(
   if (template.selections?.has(local))
     installInitialTwinRoots(state, id, value, originals, installInitial);
   const at = state.slot[id];
-  // The first touch in the operation keeps the source a rollback restores; a slot the operation created has none.
-  if (state.sourceAt[at] !== state.operation)
-    journalWrite(state, state.stored, at, state.stored[at]);
+  journalWrite(state, 'stored', at);
   state.markSource(state, at);
   clearUnplaced(state, at);
   releaseRow(state, at);

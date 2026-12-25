@@ -6,6 +6,7 @@ import { commit } from '../../../commit';
 import { markChanged } from '../../../utils/cells/markChanged';
 import { refuseUnsupported } from '../../../utils/errors/refuseUnsupported';
 import { shiftTemplates } from '../../../utils/install/shiftTemplates';
+import { copyItems } from '../../../utils/instances/copyItems';
 import { recordArrivals } from '../../../utils/instances/recordArrivals';
 import { retireItem } from '../../../utils/instances/retireItem';
 import { setMembers } from '../../../utils/instances/setMembers';
@@ -31,18 +32,17 @@ export function removeItem(state: State, array: number, index: number) {
         ? list.filter((_, innerIndex) => innerIndex !== index)
         : null,
     );
-  const list = state.items[array]!;
   const count = state.members[array];
   if (!(index >= 0 && index < count))
     refuseUnsupported(`remove index ${index}`);
   beginOperation(state);
   recordArrivals(state, array, index + 1, -1);
-  journalWrite(state, state.items, array, list.slice());
+  const list = copyItems(state, array);
   retireItem(state, list.splice(index, 1)[0]);
   setMembers(state, array, count - 1);
   notifyItems(state, array, index, count);
   for (let listIndex = index; listIndex < list.length; listIndex++) {
-    journalWrite(state, state.pos, list[listIndex], state.pos[list[listIndex]]);
+    journalWrite(state, 'pos', list[listIndex]);
     state.pos[list[listIndex]] = listIndex;
   }
   markChanged(state, array);

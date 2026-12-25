@@ -2,7 +2,7 @@ import type { FormReading } from '../../../../structures/state/types/formReading
 import type { Graph } from '../../../../structures/graph/types/graph';
 import type { RecursiveRead } from '../../../../structures/graph/types/recursiveRead';
 import { readOccurrenceBinding } from '../../../../structures/state/utils/address/readOccurrenceBinding';
-import { journalWrite } from '../journal/journalWrite';
+import { journalCall } from '../journal/journalCall';
 import { readShownFact } from './selection/readShownFact';
 import { updateSubscriptions } from './readRecursiveConsumed/utils/updateSubscriptions';
 
@@ -25,7 +25,10 @@ export function readRecursiveConsumed(bindings: ReadonlyMap<number, RecursiveRea
     if (!binding) return readShownFact(state, map[index], false);
     const { target, anchor } = readOccurrenceBinding(state, map, binding);
     if (anchor !== map[index]) {
-      journalWrite(state, map, index, map[index]);
+      const former = map[index];
+      journalCall(state, () => {
+        map[index] = former;
+      });
       map[index] = anchor;
       moved = true;
     }

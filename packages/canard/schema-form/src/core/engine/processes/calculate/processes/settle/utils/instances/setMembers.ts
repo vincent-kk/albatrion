@@ -11,7 +11,7 @@ import { journalWrite } from '../journal/journalWrite';
 export function setMembers(state: State, array: number, count: number) {
   if (state.members[array] === count) return;
   if (state.graph.contractGates) state.markSource(state, state.slot[array]);
-  journalWrite(state, state.members, array, state.members[array]);
+  journalWrite(state, 'members', array);
   state.members[array] = count;
   state.itemsAt[array] = state.operation;
 }

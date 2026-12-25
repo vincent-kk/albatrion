@@ -42,7 +42,7 @@ export function settleFlips(state: State, flips: readonly number[]): void {
   for (const slot of left.keys()) {
     if (forgetObservation(state, slot)) state.work.hasForgotten = true;
     if (state.heldAt[slot] !== state.operation) continue;
-    journalWrite(state, state.heldAt, slot, state.heldAt[slot]);
+    journalWrite(state, 'heldAt', slot);
     state.heldAt[slot] = -1;
   }
 }

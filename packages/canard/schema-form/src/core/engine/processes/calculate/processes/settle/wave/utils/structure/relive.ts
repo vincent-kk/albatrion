@@ -55,7 +55,7 @@ export function relive(state: State, id: number, flips: number[]): void {
   if (state.kind[id] === LEAF)
     return on ? undefined : setLeaf(state, id, undefined);
   if (!on && !graph.produced[local]) {
-    journalWrite(state, state.solved, id, state.solved[id]);
+    journalWrite(state, 'solved', id);
     state.solved[id] = undefined;
   }
   markChanged(state, id);

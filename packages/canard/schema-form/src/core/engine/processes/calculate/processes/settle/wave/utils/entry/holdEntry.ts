@@ -14,7 +14,7 @@ export function holdEntry(state: State, id: number): void {
   const slot = state.slot[id];
   const source = state.stored[slot];
   if (!isReadable(state, id, source)) return;
-  journalWrite(state, state.heldAt, slot, state.heldAt[slot]);
+  journalWrite(state, 'heldAt', slot);
   state.heldAt[slot] = state.operation;
   if (isPlainObject(source)) state.work.heldRecords.set(slot, source);
 }

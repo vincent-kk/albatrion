@@ -49,7 +49,7 @@ export function grantField(state: State, id: number, isInput: boolean): void {
     const fallback = isCyclic ? undefined : offered;
     if (isReadable(state, id, fallback)) {
       value = fallback;
-      journalWrite(state, state.markedAt, id, state.markedAt[id]);
+      journalWrite(state, 'markedAt', id);
       state.markedAt[id] = state.operation;
     } else {
       if (written) value = written.value;

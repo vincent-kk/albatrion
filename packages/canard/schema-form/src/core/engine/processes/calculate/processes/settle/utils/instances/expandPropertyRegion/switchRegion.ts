@@ -9,16 +9,16 @@ export function switchRegion(
   region: Graph,
   map: number[],
 ): void {
-  journalWrite(state, state.template, id, state.template[id]);
-  journalWrite(state, state.local, id, state.local[id]);
-  journalWrite(state, state.instanceMap, id, state.instanceMap[id]);
-  journalWrite(state, state.rank, id, state.rank[id]);
-  journalWrite(state, state.selectionAt, id, state.selectionAt[id]);
-  journalWrite(state, state.placeChild, id, state.placeChild[id]);
-  journalWrite(state, state.installValue, id, state.installValue[id]);
-  journalWrite(state, state.readAccepted, id, state.readAccepted[id]);
-  journalWrite(state, state.acceptAt, id, state.acceptAt[id]);
-  journalWrite(state, state.formulaAt, id, state.formulaAt[id]);
+  journalWrite(state, 'template', id);
+  journalWrite(state, 'local', id);
+  journalWrite(state, 'instanceMap', id);
+  journalWrite(state, 'rank', id);
+  journalWrite(state, 'selectionAt', id);
+  journalWrite(state, 'placeChild', id);
+  journalWrite(state, 'installValue', id);
+  journalWrite(state, 'readAccepted', id);
+  journalWrite(state, 'acceptAt', id);
+  journalWrite(state, 'formulaAt', id);
   state.installValue[id] = region.installValue![0];
   state.readAccepted[id] = region.readAccepted![0];
   state.acceptAt[id] = region.accept[0];

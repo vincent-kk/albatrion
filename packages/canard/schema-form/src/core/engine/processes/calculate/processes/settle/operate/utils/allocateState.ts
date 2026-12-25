@@ -5,7 +5,7 @@ import type { Instrument } from '../../../../structures/state/types/instrument';
 import type { State } from '../../../../structures/state/types/state';
 import { activate } from '../../utils/instances/activate';
 import { instantiate } from '../../utils/instances/instantiate';
-import { truncateJournal } from '../../utils/journal/truncateJournal';
+import { clearJournal } from '../../utils/journal/clearJournal';
 import { createSettlementWork } from './createSettlementWork';
 
 /**
@@ -76,13 +76,14 @@ export function allocateState(
     ownRows: [],
     extrasList: [],
     twin: [],
+    savedAt: [],
+    savedColumns: [],
     rebinds: [],
     pending: new Set(),
     baselineOp: 0,
     flipped: [],
     loadData: undefined,
     previousOriginals: undefined,
-    journalKind: [],
     journalColumn: [],
     journalAt: [],
     journalBefore: [],
@@ -115,6 +116,6 @@ export function allocateState(
   for (const [name, slot] of graph.contextSlots)
     state.stored[slot] = state.solved[slot] = context?.[name];
   activate(state, graph, map);
-  truncateJournal(state, 0, 0);
+  clearJournal(state);
   return state;
 }

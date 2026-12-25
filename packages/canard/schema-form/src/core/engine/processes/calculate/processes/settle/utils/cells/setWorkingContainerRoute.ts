@@ -14,7 +14,7 @@ export function setWorkingContainerRoute(
   id: number,
   kind: number,
 ): void {
-  journalWrite(state, state.kind, id, state.kind[id]);
+  journalWrite(state, 'kind', id);
   state.kind[id] = kind;
   markChanged(state, id);
   touchChildren(state, id);

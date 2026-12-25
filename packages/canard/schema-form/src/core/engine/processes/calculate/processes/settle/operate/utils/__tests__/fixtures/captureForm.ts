@@ -20,6 +20,9 @@ const STAMPS: Partial<Record<Column, StampRule>> = {
     isEndedOperation(state, value, before) && Number(value) < state.baselineOp,
   itemsAt: isEndedOperation,
   queuedAt: isEndedRevision,
+  savedAt: isEndedOperation,
+  // Bits count only for the operation `savedAt` names.
+  savedColumns: () => true,
 };
 /** Columns that hold compiled objects and functions, compared by identity. */
 const COMPILED: readonly Column[] = [
@@ -34,7 +37,6 @@ const COMPILED: readonly Column[] = [
 const SCRATCH: readonly (keyof State)[] = [
   'changed',
   'readingCandidates',
-  'journalKind',
   'journalColumn',
   'journalAt',
   'journalBefore',
@@ -223,7 +225,7 @@ export function listFormDifferences(
   }
   if (state.baselineOp !== state.operation + 1)
     differences.push('state.baselineOp');
-  if (state.injections || state.journalKind.length || state.journalUndo.length)
+  if (state.injections || state.journalAt.length || state.journalUndo.length)
     differences.push('state.injections or journal');
   for (const [name, member] of before.engine) {
     const now = engineState[name as keyof EngineState];

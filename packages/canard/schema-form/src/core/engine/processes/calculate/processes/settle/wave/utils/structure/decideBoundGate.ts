@@ -58,7 +58,7 @@ function keepFacts(
   facts: unknown[] | undefined,
 ): void {
   if (state.key[id] === facts) return;
-  journalWrite(state, state.key, id, state.key[id]);
+  journalWrite(state, 'key', id);
   state.key[id] = facts;
 }
 /** Journal and send the decision only when it changed. */
@@ -68,7 +68,7 @@ function publishDecision(
   decision: boolean | undefined,
 ): void {
   if (state.solved[id] === decision) return;
-  journalWrite(state, state.solved, id, state.solved[id]);
+  journalWrite(state, 'solved', id);
   state.solved[id] = decision;
   state.work.restless.add(id);
   enqueueReaders(state, id);

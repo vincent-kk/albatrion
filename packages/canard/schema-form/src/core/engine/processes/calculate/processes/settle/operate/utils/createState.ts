@@ -2,7 +2,7 @@ import type { MountServices } from '../../../../structures/contract/types/graphI
 import type { Graph } from '../../../../structures/graph/types/graph';
 import type { Instrument } from '../../../../structures/state/types/instrument';
 import type { State } from '../../../../structures/state/types/state';
-import { truncateJournal } from '../../utils/journal/truncateJournal';
+import { clearJournal } from '../../utils/journal/clearJournal';
 import { allocateState } from './allocateState';
 import { load } from './inputs/load';
 import { publishSolved } from './publishSolved';
@@ -31,7 +31,7 @@ export function createState(
   const state = allocateState(graph, context, instrument, guard);
   onAllocate?.(state);
   load(state, initial);
-  truncateJournal(state, 0, 0);
+  clearJournal(state);
   state.changed.length = 0;
   publishSolved(state);
   return state;

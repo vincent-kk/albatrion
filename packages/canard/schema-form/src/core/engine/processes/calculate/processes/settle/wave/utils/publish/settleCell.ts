@@ -13,7 +13,7 @@ export function settleCell(state: State, cell: number): void {
   const value = readCell(state, cell);
   if (state.instrument?.positions) state.instrument.positions.cellEvaluations++;
   if (Object.is(state.solved[cell], value)) return;
-  journalWrite(state, state.solved, cell, state.solved[cell]);
+  journalWrite(state, 'solved', cell);
   state.solved[cell] = value;
   enqueueReaders(state, cell);
 }

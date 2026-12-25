@@ -12,11 +12,11 @@ export function setFlagAttachment(
   id: number,
   attached: boolean,
 ): void {
-  journalWrite(state, state.key, id, state.key[id]);
+  journalWrite(state, 'key', id);
   state.key[id] = undefined;
   if (attached) state.work.flagQueue.add(id);
   else {
-    journalWrite(state, state.solved, id, state.solved[id]);
+    journalWrite(state, 'solved', id);
     state.solved[id] = undefined;
   }
 }

@@ -13,7 +13,7 @@ export function retireUnionItems(state: State, id: number): void {
   const before = state.items[id]!;
   if (!before.length) return;
   setMembers(state, id, 0);
-  journalWrite(state, state.items, id, before);
+  journalWrite(state, 'items', id);
   state.items[id] = [];
   for (const child of before) retireItem(state, child);
   notifyItems(state, id, 0, before.length, before);

@@ -15,7 +15,7 @@ export function publishOutput(state: State, id: number): boolean {
   const current = state.solved[id];
   if (next === undefined ? current === undefined : isSameOutput(current, next))
     return false;
-  journalWrite(state, state.solved, id, current);
+  journalWrite(state, 'solved', id);
   state.solved[id] = next;
   if (state.instrument) state.instrument.producedChanges++;
   enqueueReaders(state, id);

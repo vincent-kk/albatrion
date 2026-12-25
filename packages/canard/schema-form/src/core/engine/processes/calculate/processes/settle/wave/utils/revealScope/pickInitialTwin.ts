@@ -18,7 +18,7 @@ export function pickInitialTwin(state: State, id: number): number | undefined {
   const map = state.instanceMap[id];
   const selector = plan.occurrence < 0 ? -1 : map[plan.occurrence];
   if (selector >= 0 && state.solved[selector] !== plan.loading) {
-    journalWrite(state, state.solved, selector, state.solved[selector]);
+    journalWrite(state, 'solved', selector);
     state.solved[selector] = plan.loading;
     enqueue(state, selector);
   }

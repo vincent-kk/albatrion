@@ -22,7 +22,7 @@ export function rebindCell(state: State, cell: number, innerIndex: number): void
   const first = state.instanceMap[cell][address.array];
   const old = state.chain[cell] ?? new Array<number>(positionCount).fill(-1);
   const counts = state.instrument?.positions;
-  const mark = state.journalKind.length;
+  const mark = state.journalAt.length;
   for (let index = Math.max(innerIndex + 1, 2); index <= positionCount; index++) {
     const array = old[index - 2];
     if (array >= 0) toggleWatch(state, array, positions[index - 1], cell, index, false);
@@ -38,11 +38,11 @@ export function rebindCell(state: State, cell: number, innerIndex: number): void
     if (counts && array >= 0) (counts.arraySteps++, (counts.stringSteps += steps[index - 1].length));
     array = next[index - 1] = item === undefined ? -1 : descend(state, item, steps[index - 1]);
   }
-  journalWrite(state, state.chain, cell, state.chain[cell]);
+  journalWrite(state, 'chain', cell);
   state.chain[cell] = next;
   if (next[positionCount - 1] >= 0) toggleReader(state, next[positionCount - 1], cell, true);
   if (address.trims && readHolder(next) >= 0) toggleReader(state, readHolder(next), cell, true);
-  if (counts) (counts.rebinds++, (counts.rebindJournal += state.journalKind.length - mark));
+  if (counts) (counts.rebinds++, (counts.rebindJournal += state.journalAt.length - mark));
   enqueue(state, cell);
   // A value an array holds without a field leaves the cell as it is, so its readers are queued here.
   if (next[positionCount - 1] !== old[positionCount - 1]) enqueueReaders(state, cell);
