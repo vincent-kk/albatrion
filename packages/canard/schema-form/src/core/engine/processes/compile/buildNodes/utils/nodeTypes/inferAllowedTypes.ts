@@ -35,14 +35,15 @@ import { collectStaticSchemas } from '../references/collectStaticSchemas';
 import { type UnusableLiteral, inferLiteralTypes } from './inferLiteralTypes';
 import { inferStructureTypes } from './inferStructureTypes';
 
-/** Authored disjunctions examined in S3 order without per-call allocation. */
+/** The keywords whose branches are examined, in the order they are examined. */
 const BRANCH_KEYWORDS = [SCHEMA_KEYWORD_ONE_OF, SCHEMA_KEYWORD_ANY_OF] as const;
 
 /** Container kinds, which cannot share a node with any other kind. */
 const CONTAINER_KIND_MASK = TYPE_MASK.object | TYPE_MASK.array;
 
 /**
- * Resolve S0-S3 for one authored slot without evaluating branch guards.
+ * Resolve the types of one authored slot without evaluating branch guards: the authored types where it states any, else
+ * the types of its ungated `oneOf` and `anyOf` branches, else those its structure or its literals imply.
  * @param context - Root-local reference resolver and error collector
  * @param schema - Slot declaration, possibly untyped
  * @param schemaPath - Original schema location for diagnostics

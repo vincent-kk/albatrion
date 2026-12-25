@@ -75,13 +75,13 @@ export interface OccurrenceTable {
   /** Readers of an occurrence in item instances of an enclosed template, registered per instance. Kind: instance structure. */
   readonly extReaders: (Set<number> | undefined)[];
   /**
-   * Rule P1a, `watch`: per array occurrence, position k ↦ the position cells whose address reads position k of this
+   * Per array occurrence, position k ↦ the position cells whose address reads position k of this
    * array instance, flat as [cell, level, cell, level, …]; undefined when none. Journaled. Kind: instance structure.
    */
   readonly watch: (Map<number, number[]> | undefined)[];
-  /** Rule P1a, `chain`: per position cell, (I_2..I_m, q) of its last resolution, -1 where it did not resolve. Journaled. Kind: instance structure. */
+  /** Per position cell, (I_2..I_m, q) of its last resolution as `PositionAddress` names them, -1 where it did not resolve. Journaled. Kind: instance structure. */
   readonly chain: (readonly number[] | undefined)[];
-  /** Rule P1a, `pending`: per position cell, the lowest level whose membership changed since the last flush (0 at creation), Infinity when none. Kind: operation scratch. */
+  /** Per position cell, the lowest level whose membership changed since the last flush (0 at creation), Infinity when none. Kind: operation scratch. */
   readonly rebindLevel: number[];
   /**
    * What a rule last observed, by address slot, so the occurrences of one address share it: the facts a formula read,

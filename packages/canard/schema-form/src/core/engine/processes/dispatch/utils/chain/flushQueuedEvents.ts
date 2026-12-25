@@ -16,7 +16,7 @@ import { runDeliveryWaves } from './runDeliveryWaves';
 /**
  * Deliver merged non-settlement bits in waves after committed events; a non-root
  * external-error change made by a listener is folded into the root list before the
- * next wave and counts against the same feedback budget (195C-01).
+ * next wave and counts against the same feedback budget.
  * @param root - Live root owning the queued event table and observers
  * @param caller - Whether a synchronous caller receives standalone failures
  * @param origin - Operation owning a standalone wave and its enclosed writes

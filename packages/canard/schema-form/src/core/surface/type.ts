@@ -48,7 +48,7 @@ export type ValueForKind<Kind extends UnionMemberType> = Kind extends 'string'
           ? readonly unknown[]
           : never;
 
-/** Shared PR-2 surface; record storage remains behind the runtime class. */
+/** Surface every node kind shares; record storage remains behind the runtime class. */
 export interface NodeSurface<
   Kind extends string,
   Strategy extends NodeStrategy,

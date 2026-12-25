@@ -13,11 +13,11 @@ export interface Instrument {
   extrasSeen: number;
   /** Local changes that left the output at the path unchanged. */
   quietChanges: number;
-  /** Rule P1a counts, absent unless a script asks for them. */
+  /** Work done for position cells, absent unless a script asks for it. */
   positions?: PositionCounts;
 }
 
-/** Rule P1a counts a check script compares with the rule's formulas. */
+/** Work done for position cells, counted for a check script. */
 export interface PositionCounts {
   /** Positions visited by `notifyItems` (watch lookups). */
   watchLookups: number;

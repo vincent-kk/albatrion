@@ -13,7 +13,7 @@ import type { RecordBinding } from '../../../../../../structures/binding/types/r
 import { receivedType } from '../../../warnings/receivedType';
 
 /**
- * Turn one misfit notice into its MISFIT warning (`SettledOutcome.misfitNotices`, M:128, 144), its origin `write` named by the
+ * Turn one misfit notice into its MISFIT warning (`SettledOutcome.misfitNotices`), its origin `write` named by the
  * call's kind; with an error-reporter consumer, the warning is also indexed and joins the chain's occurrences.
  * @param notice - The notice.
  * @param binding - The root's binding.

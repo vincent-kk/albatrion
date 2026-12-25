@@ -19,7 +19,7 @@ export const GATE = 5;
 /** A virtual group: a source-less node beside its object's children, outside the published tree. */
 export const VIRTUAL = 6;
 
-/** A position cell (rule P1a): the value at an address with position steps, read by expressions; not a field. */
+/** A position cell: the value at an address with position steps, read by expressions; not a field. */
 export const CELL = 7;
 
 /** The selected contribution facts at an address. */

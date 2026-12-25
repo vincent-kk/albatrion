@@ -1,5 +1,5 @@
 /**
- * The address a = /A_1/k_1/π_1/…/A_m/k_m/π_m of a position cell (rule P1a), compiled: level j reads position k_j of
+ * The address /A_1/k_1/π_1/…/A_m/k_m/π_m of a position cell, compiled: level j reads position k_j of
  * the array I_j and descends the names π_j in the template that position selects; π_j (j < m) ends at I_{j+1} and
  * π_m at the target q, a declared scalar leaf.
  */

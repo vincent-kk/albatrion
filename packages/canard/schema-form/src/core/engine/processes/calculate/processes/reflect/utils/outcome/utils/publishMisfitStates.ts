@@ -3,7 +3,7 @@ import type { FieldNodeRecord, Publication } from '../../../../../../../structur
 import type { PublishedLifetimes } from '../../../types/publishedLifetimes';
 
 /**
- * Publish misfit state (`Reading.isMisfit`, M:128, 144): every published lifetime's misfit mark is kept in the
+ * Publish misfit state (`Reading.isMisfit`): every published lifetime's misfit mark is kept in the
  * runtime's misfit paths, and a delivered record whose mark flips records its controlled-property baseline and changes.
  * @param published - The records and readings this outcome installed, in the order they were installed.
  * @param delivery - The publication being assembled.

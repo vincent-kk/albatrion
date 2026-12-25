@@ -23,7 +23,7 @@ import { resolvePosition } from './resolveRead/utils/resolvePosition';
  * names. A climb above a template's root reaches its array in the enclosing unit. A field of an enclosing unit is read
  * as an external of each unit between (local index `count + e` stands for `externals[e]`); the host
  * unit's own count is not final while its rules bind, so its external is the placeholder `-(e + 2)`. From the first
- * position step on, the address is read through a position cell (`resolvePosition`, rule P1a). The operator `@`, which the
+ * position step on, the address is read through a position cell (`resolvePosition`). The operator `@`, which the
  * steps hold under its percent spelling, is the whole context right below the form's root and no field anywhere else.
  * @param unit - The host's unit; its graph's `externals` and those of the units between grow.
  * @param read - The argument.
@@ -31,7 +31,7 @@ import { resolvePosition } from './resolveRead/utils/resolvePosition';
  * @param contextSlot - The occurrence of the whole form context in the form's unit.
  * @param readGate - Resolve the reached field's own decision instead of its output.
  * @returns The local index or placeholder (a position cell's for an address with a position step), or a refusal name:
- *   `dependency` when the address before its first position step holds no field, or a name of class P1a's test.
+ *   `dependency` when the address before its first position step holds no field, or the name `resolvePosition` refuses with.
  */
 export function resolveRead(
   unit: CompileUnit,

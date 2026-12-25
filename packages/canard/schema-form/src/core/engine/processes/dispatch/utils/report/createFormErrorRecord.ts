@@ -55,7 +55,7 @@ export function createFormErrorRecord(
   fields?: OmitPartial<PendingFormErrorRecord, 'code' | 'level' | 'message'>,
 ): Optional<PendingFormErrorRecord>;
 /**
- * Convert PR-1 diagnostic data into the same record shape after collection.
+ * Convert the blueprint's diagnostic data into the same record shape after collection.
  * @param consumed - Whether the analyzed event has a consumer
  * @param diagnostic - Collector's authored error or warning data
  * @param error - Original static failure, if analysis threw one
