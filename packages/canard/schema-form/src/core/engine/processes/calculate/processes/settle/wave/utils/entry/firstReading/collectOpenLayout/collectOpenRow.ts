@@ -6,7 +6,9 @@ import {
 } from '../../../../../../../structures/graph/constants/occurrenceKinds';
 import { isField } from '../../../../../../../structures/graph/utils/isField';
 import type { State } from '../../../../../../../structures/state/types/state';
+import { excludesContainer } from '../../../../../../../structures/state/utils/readings/excludesContainer';
 import { isExtraKey } from '../../../../../../../structures/state/utils/readings/isExtraKey';
+import { isSelectedFacts } from '../../../../../../../structures/state/utils/selections/isSelectedFacts';
 import { collectOffered } from '../collectOffered';
 import { isUnconditional } from '../isUnconditional';
 import type { Layout } from '../listFirstLayout';
@@ -29,25 +31,34 @@ export function collectOpenRow(
   layout: Layout,
 ): void {
   visitInstance(state, row, (id, local) => {
-    const kind = state.kind[id];
-    if (kind === SELECTION) {
-      const plan = state.template[id].selections!.get(local)!;
-      const { key, applied } = collectOffered(state, id, plan, decide);
-      layout.set(id, plan.resolve(key, applied));
-    }
-    if (!isField(kind)) return;
-    const parent = state.parent[id];
-    const isOpen = layout.get(parent) ?? state.live[parent];
+    if (state.kind[id] !== SELECTION) return;
+    const plan = state.template[id].selections!.get(local)!;
+    const { key, applied } = collectOffered(state, id, plan, decide);
+    layout.set(id, plan.resolve(key, applied));
+  });
+  visitInstance(state, row, (id) => {
+    if (!isField(state.kind[id])) return;
     layout.set(
       id,
-      isOpen === true &&
+      isOpened(state, state.parent[id], layout) &&
         (isNew || !isHeldAsKey(state, id)) &&
         isUnconditional(state, id, decide),
     );
-    if (kind === ARRAY)
+    if (state.kind[id] === ARRAY)
       for (const item of state.items[id]!)
         collectOpenRow(state, item, isNew, decide, layout);
   });
+}
+/** Tell whether a container shows in a layout with types that let it have something below it. */
+function isOpened(state: State, id: number, layout: Layout): boolean {
+  if ((layout.get(id) ?? state.live[id]) !== true) return false;
+  const plan = state.selectionAt[id];
+  const facts = plan && layout.get(state.instanceMap[id][plan.occurrence]);
+  return !excludesContainer(
+    state,
+    id,
+    isSelectedFacts(facts) ? facts : undefined,
+  );
 }
 /** Tell whether a moved object brought a name as its own key, which conditions read until the field there appears. */
 function isHeldAsKey(state: State, id: number): boolean {

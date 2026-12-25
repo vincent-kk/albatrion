@@ -136,7 +136,6 @@ const DEFERRED = [
   'moved-row-with-list-of-two-fragments input 1 output:',
   'list-over-leaving-object input 2 /c/0:',
   'rows-declared-after-leaving input 2 /s/0:',
-  'rows-written-as-conflict-ends input 1 /s/0/v:',
   'condition-reads-place-hidden-by-its-fragment input 0 /q:',
   'moved-row-onto-null-row input 2 output:',
   'list-over-leaving-number input 2 /c/0:',

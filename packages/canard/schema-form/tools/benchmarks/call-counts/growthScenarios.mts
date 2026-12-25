@@ -56,6 +56,13 @@ const write = (path: (n: number) => string, value: (i: number) => unknown) => (r
   return (i: number) => node.setValue(value(i));
 };
 
+/** `o.d` is a number while `o.on` is 2 and `arriving` while it is 1; the input turns it back and forth. */
+const replacing = (arriving: object) => ({ o: { type: 'object', properties: { on: num }, allOf: [{ ...active('/o/on === 1'), properties: { d: arriving } }, { ...active('/o/on === 2'), properties: { d: num } }] } });
+const gatedRow = { type: 'object', properties: { p: num }, allOf: [{ ...active('/o/on === 1'), properties: { v: num } }] };
+const replace = (d: unknown) => (root: any, _: number, merge: number) => { const node = root.find('/o'); return (i: number) => node.setValue(i % 2 ? { on: 2, d: 3 } : { on: 1, d }, merge); };
+const numbered = { o: { on: 2, d: 3 } };
+const gatedRows = (n: number) => Array.from({ length: n }, (_, i) => ({ p: i, v: i }));
+
 const mergeOne = (key: string) => (root: any, _: number, merge: number) => (i: number) => root.setValue({ [key]: 1e6 + i }, merge);
 
 export const growthScenarios: Record<string, GrowthScenario> = {
@@ -79,6 +86,9 @@ export const growthScenarios: Record<string, GrowthScenario> = {
   'overwrite-brings-hidden-fields': { touches: 'n', schema: hiding, value: () => ({}), input: (root, n) => { const p = { c: 1, ...keyed(n, (i) => i) }; return (i) => root.setValue(i % 2 ? {} : { p }); } },
   'merge-brings-hidden-fields': { touches: 'n', schema: hiding, value: () => ({}), input: (root, n, merge) => { const p = { c: 1, ...keyed(n, (i) => i) }; return (i) => root.setValue({ p: i % 2 ? undefined : p }, merge); } },
   'object-beside-rows': { touches: 'constant', schema: () => list(row, { o: { type: 'object', properties: { a: num, h: { ...num, ...active('/on === 2') } } } }), value: (n) => ({ ...rows(n, (i) => ({ a: i })), o: { a: 1 } }), input: write(() => '/o', (i) => ({ a: 1e6 + i })) },
+  'rows-in-place-of-a-number': { touches: 'n', schema: () => ({ type: 'object', properties: replacing({ type: 'array', items: gatedRow }) }), value: () => numbered, input: (root, n, merge) => replace(gatedRows(n))(root, n, merge) },
+  'object-with-rows-in-place-of-a-number': { touches: 'n', schema: () => ({ type: 'object', properties: replacing({ type: 'object', properties: { k: { type: 'array', items: gatedRow } } }) }), value: () => numbered, input: (root, n, merge) => replace({ k: gatedRows(n) })(root, n, merge) },
+  'few-rows-in-place-of-a-number-beside-fields': { touches: 'constant', schema: (n) => flat(n, replacing({ type: 'array', items: gatedRow })), value: (n) => ({ ...keyed(n, (i) => i), ...numbered }), input: replace(gatedRows(4)) },
   'field-in-one-row': { touches: 'constant', schema: () => list(row), value: (n) => rows(n, (i) => ({ a: i, b: i, c: i })), input: write((n) => `/rows/${middle(n)}/a`, (i) => 1e6 + i) },
   'formula-in-one-row': { touches: 'constant', schema: () => list(formulaRow), value: (n) => rows(n, (i) => ({ a: i })), input: write((n) => `/rows/${middle(n)}/a`, (i) => 1e6 + i) },
   'fragment-in-one-row': { touches: 'constant', schema: () => list(fragmentRow), value: (n) => rows(n, (i) => ({ k: i % 2, a: i })), input: write((n) => `/rows/${middle(n)}/k`, (i) => i % 2) },

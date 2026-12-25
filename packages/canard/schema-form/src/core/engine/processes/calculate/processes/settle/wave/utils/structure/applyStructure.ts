@@ -4,6 +4,7 @@ import type { State } from '../../../../../structures/state/types/state';
 import { excludesContainer } from '../../../../../structures/state/utils/readings/excludesContainer';
 import { readSelection } from '../../../../../structures/state/utils/selections/readSelection';
 import { markChanged } from '../../../utils/cells/markChanged';
+import { touchTwinReaders } from '../../../utils/install/touchTwinReaders';
 import { journalWrite } from '../../../utils/journal/journalWrite';
 import { touchChildren } from '../../../utils/queue/touchChildren';
 import { relive } from './relive';
@@ -44,6 +45,12 @@ export function applyStructure(state: State): void {
     ) {
       markChanged(state, field);
       touchChildren(state, field);
+      touchTwinReaders(
+        state,
+        field,
+        undefined,
+        state.stored[state.slot[field]],
+      );
     }
     journalWrite(state, 'solved', id);
     state.solved[id] = after;

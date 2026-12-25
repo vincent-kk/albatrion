@@ -14,7 +14,6 @@
 | `children-of-an-object-shown-as-another-type` (모델에 없습니다. 시험은 `settle.type-conflict-values.test.ts`의 "lists the kept children of an object that shows another type") | 객체가 보관하던 자식의 값은 필드가 다른 타입을 보이는 동안 `inactiveValues`에 나옵니다. 선언의 순서와 관계없고, 충돌 없이 타입만 바뀔 때도 같습니다. | 충돌에서 객체 선언이 뒤에 있거나 타입만 바뀌면 `inactiveValues`에도 `source`에도 나오지 않습니다. 값은 남아 있어 객체가 다시 보이면 돌아옵니다. | 묶음에 없는 모양입니다 |
 | `rows-declared-after-leaving` | 배열로 켜져 있던 필드에 배열을 쓰면서 같은 입력으로 필드를 끄면, 뒤에 다른 조각이 행을 선언하며 켜질 때 행에 값이 없습니다. | 행이 그 입력에 쓴 값을 보입니다. `list-over-leaving-object`와 증상은 같지만 그 폼을 고치는 자리를 바꿔도 이 폼은 그대로입니다. | lists 549개 중 1개 |
 | `list-over-leaving-number` | 숫자로 켜져 있던 필드에 배열을 쓰면서 같은 입력으로 필드를 끄면, 뒤에 배열로 켜질 때 행에 값이 없습니다. | 행이 그 입력에 쓴 값 4를 보입니다. `list-over-leaving-object`와 증상이 같습니다. | kinds 800개 중 1개 |
-| `rows-written-as-conflict-ends` | 충돌을 끝내는 입력으로 받은 배열의 행에서, 조각만 선언하는 `v`는 조각이 적용될 때까지 행의 키이고 적용되면 값이 없습니다. | `v`가 받은 값으로 남습니다. 필드가 숨어 있다가 배열을 받을 때와 같이 읽습니다. | conflicts 1,801개 중 1개 |
 | `condition-reads-place-hidden-by-its-fragment` | 조각이 선언하는 `p`가 자신의 `active`로 꺼지면 `p`는 전체 값에 없으므로, `/p === undefined`로 켜지는 `q`가 나타납니다. | 폼을 열 때 조건이 필드가 되기 전의 `p`를 읽고 다시 계산하지 않아 `q`가 꺼져 있습니다. 조건이 `!==`이면 반대로 켜져 있습니다. | arrivals 4,164개 중 6개 |
 | `moved-row-onto-null-row`, 무작위 폼 `null-row 890939`의 네 번째 입력 | 앞에 행을 넣거나 빼서 `null` 행이 있던 자리로 옮긴 행도 선언되지 않은 키 `v`를 지킵니다. | `v`를 잃습니다. | types 800개 중 1개 |
 | `terminals 53` (정답표의 무작위 폼) | 폼이 열립니다. | `union`으로 거부해야 할 폼에 타입을 적으라는 오류를 냅니다. 객체와 숫자를 함께 받는 `p` 아래에서 조각이 `s`에 `options.terminal`만 적은 모양입니다. | terminals 5,613개 중 21개 |

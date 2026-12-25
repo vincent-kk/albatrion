@@ -27,9 +27,11 @@ export function readUnownedValue(state: FormReading, id: number): unknown {
     at = up;
     up = state.parent[up];
   }
-  if (up < 0 || !state.live[up] || excludesContainer(state, up)) return undefined;
+  if (up < 0 || !state.live[up] || excludesContainer(state, up))
+    return undefined;
+  // A row that is not the array's own waits for its layout step, or its own `active` hides it.
   if (state.kind[up] === ARRAY)
-    return state.ownRows[state.slot[at]] || !isHiddenField(state, at)
+    return state.ownRows[state.slot[at]]
       ? steps.reduceRight<unknown>(readMember, state.stored[state.slot[at]])
       : undefined;
   if (state.kind[up] !== OBJECT) return undefined;

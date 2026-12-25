@@ -1,5 +1,6 @@
 import type { FormReading } from '../../types/formReading';
 import type { SelectedFacts } from '../../../graph/types/selection';
+import { isSelectedFacts } from './isSelectedFacts';
 
 /**
  * Read the canonical solved facts at an address, through any of its twins.
@@ -12,9 +13,4 @@ export function readSelection(state: FormReading, id: number): SelectedFacts | u
   if (!plan) return undefined;
   const value = state.solved[state.instanceMap[id][plan.occurrence]];
   return isSelectedFacts(value) ? value : plan.initial;
-}
-
-/** A selector has either undecided state or a solved fact record. */
-function isSelectedFacts(value: unknown): value is SelectedFacts {
-  return value !== null && typeof value === 'object' && 'selections' in value;
 }

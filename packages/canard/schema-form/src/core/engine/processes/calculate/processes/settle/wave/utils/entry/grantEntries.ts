@@ -3,10 +3,10 @@ import type { State } from '../../../../../structures/state/types/state';
 import { hasNullContainerSource } from '../../../../../structures/state/utils/readings/hasNullContainerSource';
 import { storeHidden } from '../../../utils/install/storeHidden';
 import { evaluateStructure } from '../structure/evaluateStructure';
-import { divideDecided } from './divideDecided';
+import { divideLoaded } from './divideLoaded';
 import type { FormCopy } from './firstReading/copyForm';
 import { followLayout } from './followLayout';
-import { holdDefaultRows } from './grantEntries/holdDefaultRows';
+import { holdUnreadRows } from './grantEntries/holdUnreadRows';
 import { grantField } from './grantField';
 import { holdEntry } from './holdEntry';
 import { holdOwnRows } from './holdOwnRows';
@@ -19,7 +19,7 @@ import { startInsertedItem } from './startInsertedItem';
  * @param state - The state after a layout step; empties `entering`, stores sources, journaled.
  * @param isInput - Whether the step is the first one of the caller's input.
  * @param form - The form that step was decided on. The rows the input wrote to a list that appears are decided on the
- *   same form, before any default, and appear in the same step.
+ *   same form, before any default, and appear in the same step. A list the form could not read has its rows a step late.
  */
 export function grantEntries(
   state: State,
@@ -33,9 +33,10 @@ export function grantEntries(
     for (const id of takeEntering(state)) {
       if (!closeBelowNull(state, id, closed)) grantField(state, id, isInput);
       entered.push(id);
-      if (form) holdDefaultRows(state, id, waiting);
     }
-    if (!form || state.work.layoutQueue.size === 0) break;
+    if (!form) break;
+    holdUnreadRows(state, form.view, waiting);
+    if (state.work.layoutQueue.size === 0) break;
     // Every list has its value now, so its rows appear with what it brings.
     evaluateStructure(state, form);
     followLayout(state);
@@ -43,8 +44,8 @@ export function grantEntries(
   for (const row of waiting) state.work.layoutQueue.add(row);
   holdOwnRows(state);
   startInsertedItem(state);
-  // A field that takes a list while it shows another type gives the hidden list its rows.
-  divideDecided(state);
+  // Some values came with the fields that took them; a row that still waits is divided as no condition of it applies.
+  divideLoaded(state, state, state.work.loaded.splice(0));
   for (const id of entered) holdEntry(state, id);
 }
 /**

@@ -369,12 +369,15 @@ describe('a row that was there before', () => {
     expect(outputs).toEqual([{ on: 0, r: [{ k: 1, l: [{ k: 1 }] }] }]);
   });
 
-  /** An input that shows a list with a default; what it writes beside the list makes its conditions read a copy. */
+  /**
+   * An input that shows a list with a default; what it writes beside the list makes its conditions read a copy. The
+   * hidden list stays a key of the form, which the output shows.
+   */
   it.each([
     ['alone', {}],
     ['beside a list that grows', { grown: [{ x: 1 }, { x: 2 }] }],
     ['beside rows of a hidden list', { hidden: [{ x: 2 }] }],
-  ])('decides the rows of a default on the default itself, %s', (_, beside) => {
+  ])('shows the rows of a default a step after the list, %s', (_, beside) => {
     const items = (more: object) => ({
       type: 'object' as const,
       properties: { x: number },
@@ -423,8 +426,9 @@ describe('a row that was there before', () => {
       { on: 0 },
       [{ merge: { on: 1, ...beside } }, { set: ['/s/0/t', 2] }],
     );
-    // The fragment never applied while `t` was 1, so `w` starts without a value and is calculated.
-    expect(outputs[1]).toMatchObject({ s: [{ t: 1 }] });
-    expect(outputs[2]).toMatchObject({ s: [{ t: 2, w: 3 }] });
+    // The row shows a step after its list. Until then its condition reads no `t`, so the fragment calculates `w` once,
+    // and the field that returns keeps that value. The Lean model gives these values.
+    expect(outputs[1]).toEqual({ on: 1, ...beside, s: [{ t: 1 }] });
+    expect(outputs[2]).toEqual({ on: 1, ...beside, s: [{ t: 2, w: 2 }] });
   });
 });
