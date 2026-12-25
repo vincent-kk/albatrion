@@ -6,11 +6,11 @@
 
 ## 범위
 
-거부 이름 `overlay`, `controls.inject`, `ref`와, 경로를 고르는 과정에서 나오는 `fragment`, `declarationContext`, `admissionOnly`, `dependency`, `severalBindings`를 맡습니다. [미룬 결함](../00-floor/KNOWN-DEFECTS.md)의 `date-object-with-fields`도 3번의 기록이 있어야 고칠 수 있으므로 여기에서 고칩니다. 가상 그룹, 객체와 배열을 함께 받는 필드와 `options.terminal`은 03에서 엽니다.
+거부 이름 `overlay`, `controls.inject`, `ref`와, 경로를 고르는 과정에서 나오는 `fragment`, `declarationContext`, `admissionOnly`, `dependency`, `severalBindings`를 맡습니다. [미룬 결함](KNOWN-DEFECTS.md)의 `date-object-with-fields`도 3번의 기록이 있어야 고칠 수 있으므로 여기에서 고칩니다. 가상 그룹, 객체와 배열을 함께 받는 필드와 `options.terminal`은 03에서 엽니다.
 
 ## 작업 순서
 
-조회와 계산은 [고른 알고리즘](../ALGORITHMS.md#줄일-일)을 따릅니다. 이 단계의 항목은 세 가지입니다. 병합할 때 생기거나 없어진 필드를 찾는 일은 M3에서, 식과 주입이 통째로 읽는 값을 만드는 일은 M1과 M6에서 고칩니다.
+조회와 계산은 [02에서 고칠 알고리즘](ALGORITHMS.md)을 따릅니다.
 
 설계는 작업 가지 `1.0.0/wave-engine-work`의 `.handoff/one-class-plan.md`에 있습니다. 아래의 M 번호는 그 설계의 단계입니다.
 
