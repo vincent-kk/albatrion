@@ -63,7 +63,7 @@ export function followWaveReference(
 }
 /** Compare the engine's readings after one operation. */
 function compareWithWaves(engine: Calculator, reference: WaveHistory): void {
-  expect(engine.rootOutput).toStrictEqual(reference.output());
+  expect(engine.read(engine.rootRef)?.output).toStrictEqual(reference.output());
   const fields = new Map(
     listLiveReadings(engine).map(({ path, reading }) => [path, reading]),
   );

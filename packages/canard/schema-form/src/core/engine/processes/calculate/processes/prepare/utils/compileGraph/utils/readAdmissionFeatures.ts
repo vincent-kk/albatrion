@@ -9,7 +9,6 @@ import { readBindingDeclaration } from './readBindingDeclaration';
 interface AdmissionFeatures {
   hasGate: boolean;
   hasInjection: boolean;
-  hasReference: boolean;
   hasRecursiveReference: boolean;
   readonly recursiveProperties: Set<string>;
 }
@@ -21,7 +20,7 @@ interface AdmissionFeatures {
  */
 export function readAdmissionFeatures(root: EdgeInput): AdmissionFeatures {
   const features: AdmissionFeatures = {
-    hasGate: false, hasInjection: false, hasReference: false, hasRecursiveReference: false, recursiveProperties: new Set(),
+    hasGate: false, hasInjection: false, hasRecursiveReference: false, recursiveProperties: new Set(),
   };
   const visited = new Set<EdgeInput>();
   const active = new Set<string>();
@@ -30,11 +29,9 @@ export function readAdmissionFeatures(root: EdgeInput): AdmissionFeatures {
       if (authoredGate || gates.length > 0) features.hasGate = true;
       if (inject) features.hasInjection = true;
     }
-    features.hasReference ||= edge.holder !== undefined;
     const declaration = readBindingDeclaration(edge);
     const binding = `${edge.kind}:${declaration}`;
     if (active.has(binding)) {
-      features.hasReference = true;
       features.hasRecursiveReference = true;
       if (edge.kind === EDGE_KIND_PROPERTY) features.recursiveProperties.add(declaration);
       return;

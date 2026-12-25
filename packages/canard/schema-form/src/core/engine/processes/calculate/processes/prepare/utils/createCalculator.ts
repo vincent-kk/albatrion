@@ -80,12 +80,6 @@ export function createCalculator(
     get rootRef() {
       return engineState.refOf[0] ?? ROOT_REF;
     },
-    get rootOutput() {
-      return engineState.readings.get(engineState.refOf[0] ?? ROOT_REF)?.output;
-    },
-    get rootSource() {
-      return engineState.readings.get(engineState.refOf[0] ?? ROOT_REF)?.source;
-    },
     get context() {
       return engineState.context;
     },

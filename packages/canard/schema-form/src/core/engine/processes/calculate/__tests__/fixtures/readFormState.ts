@@ -17,7 +17,7 @@ export function readFormState<Self extends FieldNodeRecord<Self>>(root: Self) {
     loadSnapshot: engine.read(engine.rootRef)
       ? engine.readOriginal(engine.rootRef)
       : root.runtime.loadSnapshot,
-    output: engine.rootOutput,
+    output: engine.read(engine.rootRef)?.output,
     readings: listLiveReadings(engine),
     inactive: engine.readInactiveEntries(engine.rootRef),
     memory: readFieldMemory(engine),

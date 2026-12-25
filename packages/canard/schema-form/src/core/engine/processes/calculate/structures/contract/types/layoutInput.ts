@@ -8,8 +8,6 @@ export interface ShapeInput {
   readonly schemaPath: string;
   /** Kinds of the address when no selected contribution states any. */
   readonly kinds: readonly Kind[];
-  /** True when a union of kinds has its own container routes. */
-  readonly separateUnionRoutes: boolean;
   /**
    * Read the source-only addresses below a terminal shape; absent when it has none.
    * @returns The layout of the shape's root address

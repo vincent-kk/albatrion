@@ -30,7 +30,7 @@ import { listLiveReadings } from './listLiveReadings';
 export function compareSettlementReading(engine: Calculator, actual: SettledOutcome, reference: Result, schema: Schema): void {
   const template = compileSchema(schema);
   const restated = restateVacantItems(restateTypeConflicts(reference.readings));
-  expect(engine.rootOutput).toStrictEqual(restated.get('')?.output);
+  expect(engine.read(engine.rootRef)?.output).toStrictEqual(restated.get('')?.output);
   compareOperationReports(actual, reference, template);
   expect(reference.state.failedReadings, 'the reference settled the operation').toBeUndefined();
   const readings = listLiveReadings(engine);

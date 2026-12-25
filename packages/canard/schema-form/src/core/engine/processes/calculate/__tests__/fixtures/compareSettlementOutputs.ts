@@ -14,7 +14,7 @@ import { listLiveReadings } from './listLiveReadings';
  */
 export function compareSettlementOutputs(engine: Calculator, reference: Result): void {
   const restated = restateVacantItems(restateTypeConflicts(reference.readings));
-  expect(engine.rootOutput).toStrictEqual(restated.get('')?.output);
+  expect(engine.read(engine.rootRef)?.output).toStrictEqual(restated.get('')?.output);
   const fields = new Map(listLiveReadings(engine).map(({ path, reading }) => [path, reading]));
   const live = [...restated].filter(([, reading]) => reading.isLive);
   expect([...fields.keys()].sort()).toStrictEqual(live.map(([path]) => path).sort());

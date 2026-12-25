@@ -317,10 +317,6 @@ export interface Calculator {
   readInactiveEntries(ref: OccurrenceRef): readonly InactiveEntry[];
   /** The root's current lifetime ref. The root has no reading while inactive and receives a fresh ref on readmission. */
   readonly rootRef: OccurrenceRef;
-  /** The form's output at the last boundary. */
-  readonly rootOutput: unknown;
-  /** The form's stored source at the last boundary. */
-  readonly rootSource: unknown;
   /** The context at the last boundary. */
   readonly context: unknown;
   /**

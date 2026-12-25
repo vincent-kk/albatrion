@@ -70,8 +70,6 @@ export interface CompiledGraph {
   readonly facts: ReadonlyMap<Graph, readonly FieldFacts[]>;
   /** Per graph and local field occurrence: whether its subtree, itself included, holds an array field. */
   readonly arraysBelow: ReadonlyMap<Graph, readonly boolean[]>;
-  /** Occurrence of the whole form context. */
-  readonly contextSlot: number;
   /** The rule of each formula or flag, by its graph (the form's and every template) and local occurrence. */
   readonly sites: ReadonlyMap<Graph, ReadonlyMap<number, ExpressionSite>>;
   /** The declarations' authored order, used for the delivery of rule failures. */
