@@ -147,3 +147,23 @@ it.each<[string, AuthoredSchema, unknown, Input[], unknown[]]>([
     );
   },
 );
+
+/** `o` stops accepting null in the step that writes it, so its field leaves and appears again. The Lean model answers so. */
+it('gives a field its default in an object that no longer accepts the null written to it', () => {
+  const o = nullable({ b: { ...number, default: 3 } });
+  const schema = object(
+    { on: number, o },
+    {
+      allOf: [
+        {
+          controls: { active: '/on === 1' },
+          properties: { o: { type: 'object' } },
+        },
+      ],
+    },
+  );
+  const { outputs } = replayInputs(schema, { on: 2 }, [
+    { overwrite: { on: 1, o: null } },
+  ]);
+  expect(outputs[1]).toEqual({ on: 1, o: { b: 3 } });
+});

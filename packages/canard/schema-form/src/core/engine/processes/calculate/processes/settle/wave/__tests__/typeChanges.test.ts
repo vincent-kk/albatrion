@@ -93,6 +93,24 @@ describe('a value that arrives under another type', () => {
   );
 });
 
+/** The text cannot read the loaded object and takes its default. The Lean model gives this value. */
+it('keeps no field of an object that a default of another type replaced', () => {
+  const schema = switching(
+    { type: 'object', properties: { p: number } },
+    { type: 'string', default: 'd' },
+  );
+  const v = { p: 5, q: 3 };
+  const { outputs } = replayInputs(schema, { mode: 1, v }, [
+    { merge: { v } },
+    turn(0),
+  ]);
+  expect(outputs).toEqual([
+    { mode: 1, v: 'd' },
+    { mode: 1 },
+    { mode: 0, v: { q: 3 } },
+  ]);
+});
+
 /** Every result is the answer of the Lean model. `q` is a field that shows only while `p` is 6. */
 describe('an object written while its address shows another type', () => {
   const q = { ...number, controls: { active: '../p === 6' } };
