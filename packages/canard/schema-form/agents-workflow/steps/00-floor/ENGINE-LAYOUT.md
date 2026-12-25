@@ -55,8 +55,7 @@ calculate/
     ├── translate/         노드에 대한 조작을 계산기의 조작으로 번역한다
     ├── settle/            값이 멈출 때까지 계산하고 확정한다
     │   ├── operate/       조작 하나를 진행한다
-    │   ├── solve/         원본에서 정해지는 것을 계산한다
-    │   ├── react/         기본값과 주입을 쓴다
+    │   ├── wave/          더 바뀌는 것이 없을 때까지 파동을 돌린다
     │   ├── commit/        결과를 확정한다
     │   ├── collect/       바뀐 것을 결과로 정리한다
     │   └── utils/         위 단계들이 함께 쓰는 상태 변경과 계산 함수
@@ -65,7 +64,7 @@ calculate/
 
 `prepare`는 폼을 만들 때 한 번 실행하고, 조작마다 `translate` → `settle` → `reflect` 순서로 실행합니다.
 
-- `settle`은 값이 멈출 때까지의 계산을 수행하고, 끝에 바뀐 것을 `collect`로 정리합니다. `Settle`은 쓰기를 넣고, 반응이 더 쓰지 않을 때까지 `solve`와 `react`를 반복한 뒤 `commit`하는 계산입니다. 노드 반영은 값이 멈춘 다음의 일이므로 `settle`이라고 부르지 않습니다.
+- `settle`은 값이 멈출 때까지의 계산을 수행하고, 끝에 바뀐 것을 `collect`로 정리합니다. 입력을 넣고, 더 바뀌는 것이 없을 때까지 `wave`가 파동을 돌린 뒤 `commit`합니다. 노드 반영은 값이 멈춘 다음의 일이므로 `settle`이라고 부르지 않습니다.
 - `reflect`는 리스너를 호출하지 않습니다. 사건을 대기열에 넣는 데까지만 맡고 배달은 `dispatch`가 합니다.
 - `settle`과 계산 그래프의 컴파일은 노드와 레코드를 모릅니다. 노드를 아는 곳은 `translate`, `reflect`와, `prepare`에서 계산기를 루트 노드에 연결하는 `attachEngineBinding`입니다. `collect`는 계산기 내부 상태를 직접 읽으므로 `settle`에 두고, `reflect`는 정리된 결과만 받습니다.
 - `settle` 안에는 `structures`와 `processes`를 다시 두지 않습니다. 자료는 `calculate/structures`에 있고 남은 폴더가 모두 단계이므로 한 층을 더하면 깊어지기만 합니다.
@@ -148,7 +147,7 @@ calculate/
 - **`engine/structures`의 `blueprint`와 `record`는 각자 모듈입니다.** 엔진 밖에서도 이름을 사용하므로 공개 범위를 `index.ts`로 관리합니다.
 - **`calculate/structures`는 `index.ts`가 없는 공용 폴더입니다.** `calculate` 안의 모듈이 필요한 파일을 직접 가져옵니다. 모듈로 만들면 타입과 읽기 함수 수십 개를 `index.ts`에 나열해야 합니다. `calculate` 밖에서는 가져오지 않습니다.
 - **`structures`는 `processes`를 가져오지 않습니다.** 공용 폴더가 그것을 쓰는 모듈을 다시 가져오면 순환이 생깁니다.
-- **`prepare`는 `settle`을 `index.ts`로 가져오고, `settle`은 `prepare`를 가져오지 않습니다.** 그래프를 컴파일할 때 `installValue`, `markSource`, `evaluate`처럼 나중에 실행할 함수를 골라 그래프에 넣습니다. 고르는 코드는 사용자로 세지 않으므로 이 함수들은 실행하는 `settle`에 두고, 필요한 이름만 `settle/index.ts`가 내보냅니다. 현재 기준으로 12개입니다.
+- **`prepare`는 `settle`을 `index.ts`로 가져오고, `settle`은 `prepare`를 가져오지 않습니다.** 그래프를 컴파일할 때 `installValue`, `markSource`, `evaluate`처럼 나중에 실행할 함수를 골라 그래프에 넣습니다. 고르는 코드는 사용자로 세지 않으므로 이 함수들은 실행하는 `settle`에 두고, 필요한 이름만 `settle/index.ts`가 내보냅니다.
 - **계산기의 입력은 `authored`로 청사진을 가리키지만, 정착과 그래프 컴파일은 그것을 직접 읽지 않습니다.** 읽는 곳은 입력을 만드는 `buildGraphInput`과 결과를 노드에 반영하는 `reflect`입니다. `dependencyDirection.test.ts`가 검사합니다. 같은 이유로 스키마에 기여할 선언을 고르는 규칙은 청사진의 `selectFacetDeclarations`와 계산기의 `selectFacets` 두 곳에 있으며, `facetSelection.test.ts`가 둘이 같은 결과를 내는지 비교합니다.
 - **`prepare`는 `reflect`를 가져오고, `reflect`는 `prepare`를 가져오지 않습니다.**
 
