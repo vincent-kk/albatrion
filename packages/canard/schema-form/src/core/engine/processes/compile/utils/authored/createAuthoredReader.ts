@@ -67,13 +67,18 @@ export const createAuthoredReader = (): AuthoredReader => {
     }
   };
 
-  const copy = (entry: PlacedObject): void => {
-    if (entry.result !== entry.source) return;
-    entry.result = copyObject(entry.source);
-    for (const { holder, key } of entry.holders) {
-      copy(holder);
-      Reflect.set(holder.result, key, entry.result);
-    }
+  const copy = (first: PlacedObject): void => {
+    if (first.result !== first.source) return;
+    first.result = copyObject(first.source);
+    const copied = [first];
+    for (let entry = copied.pop(); entry; entry = copied.pop())
+      for (const { holder, key } of entry.holders) {
+        if (holder.result === holder.source) {
+          holder.result = copyObject(holder.source);
+          copied.push(holder);
+        }
+        Reflect.set(holder.result, key, entry.result);
+      }
   };
 
   return (schema) => {

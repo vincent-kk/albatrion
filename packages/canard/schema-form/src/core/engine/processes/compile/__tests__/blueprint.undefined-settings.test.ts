@@ -72,6 +72,14 @@ describe('the root a blueprint keeps', () => {
     expect('title' in root.$defs.list).toBe(false);
   });
 
+  it('reaches an undefined setting at any depth of a definition no field uses', () => {
+    let deep: object = { ...number, title: undefined };
+    for (let depth = 0; depth < 20_000; depth++) deep = { $defs: { deep } };
+    let kept = read({ type: 'object', $defs: { deep } });
+    for (let depth = 0; depth < 20_001; depth++) kept = kept.$defs.deep;
+    expect(kept).toStrictEqual(number);
+  });
+
   it('keeps the order of the keys, a key named __proto__ and the prototype', () => {
     class Authored {
       readonly type = 'object';
