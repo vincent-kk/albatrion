@@ -13,7 +13,7 @@ import { climbUnits } from '../resolveRead/utils/climbUnits';
 import { readLayoutStep } from '../resolveRead/utils/readLayoutStep';
 
 /** Annotates the lazily created `keysBelow`; an argument-less `new Map()` would be `Map<any, any>`. */
-type KeysBelow = Map<number, number[]>;
+type KeysBelow = Map<number, Map<string, number[]>>;
 
 /**
  * Bind an address whose last names no declaration offers to a `KEY` occurrence beside the deepest declared field on the
@@ -54,12 +54,15 @@ function findKey(
   steps: readonly (string | number)[],
 ): number {
   const below: KeysBelow = (graph.keysBelow ??= new Map());
-  const keys = below.get(holder) ?? [];
+  let byName = below.get(holder);
+  if (!byName) below.set(holder, (byName = new Map()));
+  const name = String(steps[0]);
+  const keys = byName.get(name) ?? [];
   const pointer = joinPointer(steps.map(String));
   const known = keys.find((key) => graph.pointer[key] === pointer);
   if (known !== undefined) return known;
   const at = addOccurrence(graph, KEY, pointer, $.Root, -1, 0);
   (graph.keyAddresses ??= new Map()).set(at, { holder, steps });
-  below.set(holder, [...keys, at]);
+  byName.set(name, [...keys, at]);
   return at;
 }

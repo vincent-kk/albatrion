@@ -27,7 +27,7 @@ export function releaseKey(state: State, id: number): void {
     return;
   const { [key]: _, ...rest } = record;
   state.ownRecords.add(rest);
-  setObjectSource(state, parent, rest, true);
+  setObjectSource(state, parent, rest, true, [key]);
 }
 /** Drop the value an array showed at the place of a row, and give the field back what it held there before. */
 function releaseOwnRow(state: State, id: number): void {

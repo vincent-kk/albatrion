@@ -15,12 +15,14 @@ import { touchUnownedReaders } from './touchUnownedReaders';
  * @param id - The occurrence receiving the object source.
  * @param value - The source to store.
  * @param hasChangedExtras - Whether the write replaces the object's undeclared keys.
+ * @param changedKeys - The keys in which the source differs from the stored one, from a writer that changes these only.
  */
 export function setObjectSource(
   state: State,
   id: number,
   value: unknown,
   hasChangedExtras = false,
+  changedKeys?: readonly string[],
 ): void {
   const slot = state.slot[id];
   const before = state.stored[slot];
@@ -32,6 +34,7 @@ export function setObjectSource(
       id,
       readOwn(state, before),
       readOwn(state, value),
+      changedKeys,
     );
   const nullChanged =
     (before === null) !== (value === null) && acceptsNullContainer(state, id);

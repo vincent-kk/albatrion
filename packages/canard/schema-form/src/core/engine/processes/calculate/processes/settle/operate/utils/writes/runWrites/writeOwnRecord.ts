@@ -47,6 +47,7 @@ export function writeOwnRecord(
     return void state.work.parked.set(slot, { value: record, isPartial: true });
   if (key !== null && state.work.received.has(id))
     noteReceived(state, id, [key]);
-  setObjectSource(state, id, record, true);
+  // The record keeps every other key of the source, so only this one changes what the object shows.
+  setObjectSource(state, id, record, true, key === null ? undefined : [key]);
   markChanged(state, id);
 }

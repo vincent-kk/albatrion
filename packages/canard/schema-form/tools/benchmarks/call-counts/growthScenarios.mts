@@ -12,7 +12,7 @@ export interface GrowthScenario {
 const num = { type: 'number' };
 const row = { type: 'object', properties: { a: num, b: num, c: num } };
 const active = (condition: string) => ({ controls: { active: condition } });
-const keyed = (n: number, value: (i: number) => unknown) => Object.fromEntries(Array.from({ length: n }, (_, i) => [`f${i}`, value(i)]));
+const keyed = (n: number, value: (i: number) => unknown, name = 'f') => Object.fromEntries(Array.from({ length: n }, (_, i) => [`${name}${i}`, value(i)]));
 const flat = (n: number, more: object = {}) => ({ type: 'object', properties: { ...keyed(n, () => num), ...more } });
 const list = (items: object, more: object = {}) => ({ type: 'object', properties: { on: num, rows: { type: 'array', items }, ...more } });
 const rows = (n: number, value: (i: number) => unknown) => ({ on: 1, rows: Array.from({ length: n }, (_, i) => value(i)) });
@@ -37,6 +37,11 @@ const deepValue = (n: number) => {
 /** A row that lists rows of its own kind, and n of them split in halves. */
 const recursiveRow = { type: 'object', properties: { amount: num, total: { ...num, controls: { derived: '../amount + 1' } }, children: { type: 'array', items: { $ref: '#/$defs/branch' } } } };
 const recursiveRows = (n: number): object => ({ amount: 1, children: [n >> 1, n - 1 - (n >> 1)].filter(Boolean).map(recursiveRows) });
+const formula = (derived: string) => ({ ...num, controls: { derived } });
+/** Formulas d1 to dn over the source d0; the i-th reads the fields before it. */
+const formulas = (n: number, derived: (i: number) => string) => ({ type: 'object', properties: { d0: num, ...Object.fromEntries(Array.from({ length: n }, (_, i) => [`d${i + 1}`, formula(derived(i + 1))])) } });
+/** Formulas that each read an undeclared name of their own. */
+const keyReaders = (n: number) => ({ type: 'object', properties: keyed(n, (i) => formula(`../m${i} + 1`), 'd') });
 const sixteen = Array.from({ length: 16 }, (_, i) => i);
 const watchers = (value: unknown) => Object.fromEntries(sixteen.map((i) => [`w${i}`, value]));
 const middle = (n: number) => n >> 1;
@@ -44,6 +49,8 @@ const write = (path: (n: number) => string, value: (i: number) => unknown) => (r
   const node = root.find(path(n));
   return (i: number) => node.setValue(value(i));
 };
+
+const mergeOne = (key: string) => (root: any, _: number, merge: number) => (i: number) => root.setValue({ [key]: 1e6 + i }, merge);
 
 export const growthScenarios: Record<string, GrowthScenario> = {
   'field-in-flat-form': { touches: 'constant', schema: flat, value: (n) => keyed(n, (i) => i), input: write((n) => `/f${middle(n)}`, (i) => 1e6 + i) },
@@ -54,6 +61,12 @@ export const growthScenarios: Record<string, GrowthScenario> = {
   'gated-injection-beside-fields': { touches: 'constant', schema: (n) => flat(n, { on: num, s: { ...num, ...inject }, t: { ...num, ...active('../on === 1') } }), value: (n) => ({ ...keyed(n, (i) => i), on: 1, s: 1, t: 1 }), input: write(() => '/s', (i) => 1e6 + i) },
   'formula-reads-undeclared-name': { touches: 'constant', schema: (n) => flat(n, { d: { ...num, controls: { derived: '../m + 1' } } }), value: (n) => ({ ...keyed(n, (i) => i), m: 1 }), input: (root, _, merge) => (i) => root.setValue({ m: 1e6 + i }, merge) },
   'watch-reads-undeclared-name': { touches: 'constant', schema: (n) => flat(n, { d: { ...num, controls: { watch: '../m' } } }), value: (n) => ({ ...keyed(n, (i) => i), m: 1 }), input: (root, _, merge) => (i) => root.setValue({ m: 1e6 + i }, merge) },
+  'extra-key-beside-key-readers': { touches: 'constant', schema: keyReaders, value: (n) => keyed(n, (i) => i, 'm'), input: mergeOne('m0') },
+  'merge-one-extra-key-beside-extras': { touches: 'constant', schema: () => flat(1), value: (n) => ({ f0: 1, ...keyed(n, (i) => i, 'e') }), input: mergeOne('e0') },
+  'merge-one-key-beside-rows': { touches: 'constant', schema: () => ({ type: 'object', properties: { x: num, rows: { type: 'array', items: row } } }), value: (n) => ({ x: 1, rows: Array.from({ length: n }, (_, i) => ({ a: i })) }), input: mergeOne('x') },
+  'formula-reads-wide-object': { touches: 'constant', schema: (n) => ({ type: 'object', properties: { o: flat(n), d: formula('Object.keys(../o || {}).length + (../o).f0') } }), value: (n) => ({ o: keyed(n, (i) => i) }), input: write(() => '/o/f0', (i) => 1e6 + i) },
+  'formula-chain': { touches: 'n', schema: (n) => formulas(n, (i) => `../d${i - 1} + 1`), value: () => ({ d0: 1 }), input: write(() => '/d0', (i) => 1e6 + i) },
+  'formula-ladder': { touches: 'n', schema: (n) => formulas(n, (i) => (i === 1 ? '../d0 + 1' : `(../d${i - 1} + ../d${i - 2}) % 1000003`)), value: () => ({ d0: 1 }), input: write(() => '/d0', (i) => 1e3 + i) },
   'overwrite-brings-hidden-fields': { touches: 'n', schema: hiding, value: () => ({}), input: (root, n) => { const p = { c: 1, ...keyed(n, (i) => i) }; return (i) => root.setValue(i % 2 ? {} : { p }); } },
   'merge-brings-hidden-fields': { touches: 'n', schema: hiding, value: () => ({}), input: (root, n, merge) => { const p = { c: 1, ...keyed(n, (i) => i) }; return (i) => root.setValue({ p: i % 2 ? undefined : p }, merge); } },
   'object-beside-rows': { touches: 'constant', schema: () => list(row, { o: { type: 'object', properties: { a: num, h: { ...num, ...active('/on === 2') } } } }), value: (n) => ({ ...rows(n, (i) => ({ a: i })), o: { a: 1 } }), input: write(() => '/o', (i) => ({ a: 1e6 + i })) },
@@ -75,6 +88,7 @@ export const growthScenarios: Record<string, GrowthScenario> = {
   'load-defaults': { touches: 'n', schema: (n) => ({ type: 'object', properties: keyed(n, () => ({ ...num, default: 1 })) }), value: () => ({}) },
   'load-visible-fields': { touches: 'n', schema: (n) => ({ type: 'object', properties: keyed(n, () => ({ ...num, controls: { visible: 'true' } })) }), value: (n) => keyed(n, (i) => i) },
   'load-recursive-rows': { touches: 'n', schema: () => ({ ...recursiveRow, $defs: { branch: recursiveRow } }), value: recursiveRows },
+  'load-key-readers': { touches: 'n', schema: keyReaders, value: (n) => keyed(n, (i) => i, 'm') },
   'load-fields': { touches: 'n', schema: flat, value: (n) => keyed(n, (i) => i) },
   'load-rows-with-fragment': { touches: 'n', schema: () => list(fragmentRow), value: (n) => rows(n, (i) => ({ k: i % 2, a: i })) },
 };
