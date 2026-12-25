@@ -5,6 +5,7 @@ import { removeUndefined, setDataProperty } from '@winglet/common-utils/object';
 import { ARRAY, VIRTUAL } from '../../../graph/constants/occurrenceKinds';
 import { COPY_REMOVE_UNDEFINED_OPTIONS } from '../../constants/copyRemoveUndefinedOptions';
 import type { FormReading } from '../../types/formReading';
+import { resolveLiveItem } from '../selections/resolveLiveItem';
 import { isExtraKey } from './isExtraKey';
 import { isMisfit } from './isMisfit';
 import { isStoredWhole } from './isStoredWhole';
@@ -34,7 +35,11 @@ export function collectSource(
     const items = state.items[id]!;
     const out = new Array<unknown>(state.members[id]);
     for (let outIndex = 0; outIndex < out.length; outIndex++)
-      out[outIndex] = collectSource(state, items[outIndex], emptyItem);
+      out[outIndex] = collectSource(
+        state,
+        resolveLiveItem(state, items[outIndex]),
+        emptyItem,
+      );
     return out;
   }
   const base = state.stored[at];

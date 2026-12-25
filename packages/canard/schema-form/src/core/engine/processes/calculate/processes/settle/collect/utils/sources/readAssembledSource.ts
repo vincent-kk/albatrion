@@ -5,6 +5,7 @@ import { setDataProperty } from '@winglet/common-utils/object';
 import { ARRAY, VIRTUAL } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { EngineState } from '../../../../../structures/state/types/engineState';
 import type { State } from '../../../../../structures/state/types/state';
+import { resolveLiveItem } from '../../../../../structures/state/utils/selections/resolveLiveItem';
 import { isStoredWhole } from '../../../../../structures/state/utils/readings/isStoredWhole';
 import { readRef } from '../../../utils/lifetimes/readRef';
 import { readSourcePair } from '../readSourcePair';
@@ -35,7 +36,7 @@ export function readAssembledSource(engineState: EngineState, state: State, id: 
   if (kind === ARRAY && Array.isArray(stored)) {
     const items = state.items[id]!;
     const list = new Array<unknown>(state.members[id]);
-    for (let listIndex = 0; listIndex < list.length; listIndex++) list[listIndex] = readAssembledSource(engineState, state, items[listIndex]);
+    for (let listIndex = 0; listIndex < list.length; listIndex++) list[listIndex] = readAssembledSource(engineState, state, resolveLiveItem(state, items[listIndex]));
     next = list;
   }
   else if (kind !== ARRAY && isPlainObject(stored)) {
