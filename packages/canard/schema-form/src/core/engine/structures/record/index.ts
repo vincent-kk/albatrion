@@ -27,7 +27,6 @@ export { FieldNodeEventType } from './constants/FieldNodeEventType';
 export { FieldNodeRequestType } from './constants/FieldNodeRequestType';
 export { readControlledPropertyBits } from './utils/readControlledPropertyBits';
 export { markFieldNodeEvent } from './utils/markFieldNodeEvent';
-export { indexFieldNodeWarning } from './utils/indexFieldNodeWarning';
 export { isTreeRecord } from './utils/isTreeRecord';
 export { updateFieldNodeNameAndPath } from './utils/updateFieldNodeNameAndPath';
 export { patchFieldNodeInteractionState } from './utils/patchFieldNodeInteractionState';

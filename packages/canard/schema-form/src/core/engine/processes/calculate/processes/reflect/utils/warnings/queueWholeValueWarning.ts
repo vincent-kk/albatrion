@@ -7,7 +7,7 @@ import {
   CHAIN_OCCURRENCE_RECORD,
 } from '@/schema-form/core/engine/foundations/constants/chain';
 
-import { indexFieldNodeWarning } from '../../../../../../structures/record';
+import { queueWarningRecord } from '../../../../../../structures/record';
 import type { ChainRuntime, WarningRuntime } from '../../../../../../structures/record';
 
 /**
@@ -38,5 +38,5 @@ export function queueWholeValueWarning(
   let key = JSON.stringify([code, path]);
   for (let index = pending?.size ?? 0; pending?.has(key); index++)
     key = JSON.stringify([code, path, index]);
-  indexFieldNodeWarning(runtime, key, path, record);
+  queueWarningRecord(runtime, key, record);
 }

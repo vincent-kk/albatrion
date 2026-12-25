@@ -14,7 +14,7 @@ import { receivedType } from '../../../warnings/receivedType';
 
 /**
  * Turn one misfit notice into its MISFIT warning (`SettledOutcome.misfitNotices`), its origin `write` named by the
- * call's kind; with an error-reporter consumer, the warning is also indexed and joins the chain's occurrences.
+ * call's kind; with an error-reporter consumer, the warning is also queued and joins the chain's occurrences.
  * @param notice - The notice.
  * @param binding - The root's binding.
  * @param engine - The engine; its readings at the outcome's boundary.
@@ -36,7 +36,7 @@ export function createMisfitWarning<Self extends FieldNodeRecord<Self>>(notice: 
     const commit = runtime.commitNumber ?? 0;
     const record = { level: FORM_ERROR_LEVEL_WARNING, code: FormWarningCode.Misfit, path: node.path, message: `Value does not fit the schema type at ${node.path} (commit ${commit})`,
       details: { path: node.path, expected: warning.expected, received: warning.received, reason: warning.reason, source: warning.source } } as const;
-    queueWarningRecord(runtime, JSON.stringify([FormWarningCode.Misfit, node.path, commit, warning.source]), record, node.path);
+    queueWarningRecord(runtime, JSON.stringify([FormWarningCode.Misfit, node.path, commit, warning.source]), record);
   }
   return warning;
 }

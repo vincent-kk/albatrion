@@ -309,8 +309,6 @@ export interface WarningRuntime {
   errorReporter?: FormErrorReporter;
   /** Warning identities already reported for this tree. */
   warningKeys?: Set<string>;
-  /** Data-path ancestor to warning keys, for change-proportional moves/pruning. */
-  warningKeysByPath?: Map<string, Set<string>>;
   /** Warnings held until the public entry commits and finishes delivery. */
   pendingWarningRecords?: Map<string, PendingFormErrorRecord>;
   /** Schema locations supplied by a binding after reference-only reset rebuilding. */
