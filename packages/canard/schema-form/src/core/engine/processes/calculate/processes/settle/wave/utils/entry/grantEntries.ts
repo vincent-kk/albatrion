@@ -1,4 +1,3 @@
-import { ARRAY } from '../../../../../structures/graph/constants/occurrenceKinds';
 import { EMPTY_LIST } from '../../../../../structures/state/constants/empty';
 import type { State } from '../../../../../structures/state/types/state';
 import { hasNullContainerSource } from '../../../../../structures/state/utils/readings/hasNullContainerSource';
@@ -6,6 +5,7 @@ import { storeHidden } from '../../../utils/install/storeHidden';
 import { evaluateStructure } from '../structure/evaluateStructure';
 import type { FormCopy } from './firstReading/copyForm';
 import { followLayout } from './followLayout';
+import { holdDefaultRows } from './grantEntries/holdDefaultRows';
 import { grantField } from './grantField';
 import { holdEntry } from './holdEntry';
 import { holdOwnRows } from './holdOwnRows';
@@ -63,19 +63,6 @@ function closeBelowNull(
   const written = state.work.parked.get(state.slot[id]);
   if (written) storeHidden(state, id, written.value);
   return true;
-}
-/**
- * Leave the rows of a default to the next step. The form a step was decided on holds what the input brought but no
- * default, so their conditions would read nothing there.
- * @param state - The state; `layoutQueue` loses the rows.
- * @param id - A field that took its value.
- * @param waiting - Gains the rows.
- */
-function holdDefaultRows(state: State, id: number, waiting: number[]): void {
-  if (state.kind[id] !== ARRAY || state.markedAt[id] !== state.operation)
-    return;
-  for (const row of state.items[id]!)
-    if (state.work.layoutQueue.delete(row)) waiting.push(row);
 }
 /** Empty `entering` into the order the fields take their values: a field after its parent. */
 function takeEntering(state: State): readonly number[] {

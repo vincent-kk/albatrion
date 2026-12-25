@@ -3,6 +3,7 @@ import type { State } from '../../../../structures/state/types/state';
 import { rollback } from '../../utils/journal/rollback';
 import type { InputEntry } from '../types/inputEntry';
 import { createSettlementWork } from './createSettlementWork';
+import { dropForm } from './discardInput/dropForm';
 
 /**
  * Undo an input that failed: the form holds again what it held when the input began, and the next input starts from
@@ -34,17 +35,6 @@ export function discardInput(
   state.baselineOp = state.operation + 1;
   state.flipped.length = 0;
   emptyWorkLists(state);
-}
-
-/** Give up a form that never settled, and the lifetimes it admitted. */
-function dropForm(engineState: EngineState, context: unknown): void {
-  engineState.context = context;
-  engineState.state = undefined;
-  const { idOf, readings, sourcePairs, assembled, staleSources } = engineState;
-  for (const held of [idOf, readings, sourcePairs, assembled, staleSources])
-    held.clear();
-  engineState.refOf.length = engineState.refGen.length = 0;
-  engineState.nextRef = engineState.compiled.fields.length;
 }
 
 /** Give up the outputs a commit was rebuilding. The next commit builds a container without a twin in full. */
