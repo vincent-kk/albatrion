@@ -38,16 +38,16 @@ export function readSourcePair(
   const kind = state.kind[id];
   if (kind === LEAF || !isPlainObject(stored))
     return [
-      keepEqualSource(engineState.readings[ref]?.source, stored),
+      keepEqualSource(engineState.readings.get(ref)?.source, stored),
       undefined,
     ];
   const object = kind === OBJECT ? id : findLayoutTwin(state, id, OBJECT);
   if (object < 0)
     return [
-      keepEqualSource(engineState.readings[ref]?.source, stored),
+      keepEqualSource(engineState.readings.get(ref)?.source, stored),
       undefined,
     ];
-  const held = engineState.sourcePairs[ref];
+  const held = engineState.sourcePairs.get(ref);
   if (held?.[0] === stored) return [held[1], held[2]];
   const extras: Record<string, unknown> = {};
   const cached = readCachedExtras(state, object, at);
@@ -66,7 +66,7 @@ export function readSourcePair(
     Readonly<Record<string, unknown>>,
     Readonly<Record<string, unknown>> | undefined,
   ] = [kept, Object.keys(kept).length ? kept : undefined];
-  if (ref >= 0) engineState.sourcePairs[ref] = [stored, pair[0], pair[1]];
+  if (ref >= 0) engineState.sourcePairs.set(ref, [stored, pair[0], pair[1]]);
   return pair;
 }
 

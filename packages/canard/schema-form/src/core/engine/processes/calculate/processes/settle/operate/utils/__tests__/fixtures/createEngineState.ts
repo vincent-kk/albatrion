@@ -28,9 +28,9 @@ export function createEngineState(compiled: CompiledGraph): EngineState {
     compiled,
     state: undefined,
     guard: undefined,
-    readings: [],
-    sourcePairs: [],
-    assembled: [],
+    readings: new Map(),
+    sourcePairs: new Map(),
+    assembled: new Map(),
     staleSources: new Set(),
     context: undefined,
     isSettling: false,
@@ -42,7 +42,8 @@ export function createEngineState(compiled: CompiledGraph): EngineState {
       : undefined,
     refOf: [],
     refGen: [],
-    idOf: [],
+    idOf: new Map(),
+    departed: [],
     nextRef: compiled.fields.length,
   };
 }

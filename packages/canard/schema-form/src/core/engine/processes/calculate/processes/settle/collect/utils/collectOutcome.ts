@@ -43,9 +43,10 @@ import { isWrittenAddress } from './collectOutcome/isWrittenAddress';
 export function collectOutcome(engineState: EngineState, state: State, scope: OperationScope): SettledOutcome {
   const inactiveChanges = engineState.inactive ? collectInactiveChanges(engineState, state, scope) : EMPTY_LIST;
   for (const { ref } of scope.departures) {
-    engineState.readings[ref] = undefined;
-    engineState.sourcePairs[ref] = undefined;
-    engineState.assembled[ref] = undefined;
+    engineState.readings.delete(ref);
+    engineState.sourcePairs.delete(ref);
+    engineState.assembled.delete(ref);
+    engineState.departed.push(ref);
     engineState.staleSources.delete(ref);
     engineState.interactions.delete(ref);
   }
@@ -58,9 +59,9 @@ export function collectOutcome(engineState: EngineState, state: State, scope: Op
   for (const id of scope.candidates) {
     if (!state.live[id]) continue;
     const ref = toOccurrenceRef(readRef(engineState, state, id));
-    const previous = scope.entering === ENTERING_KIND_ARRIVAL ? undefined : engineState.readings[ref];
+    const previous = scope.entering === ENTERING_KIND_ARRIVAL ? undefined : engineState.readings.get(ref);
     const reading = buildReading(engineState, state, id, ref);
-    engineState.readings[ref] = reading;
+    engineState.readings.set(ref, reading);
     if (reading.hasTypeConflict) (conflicts ??= []).push({
       kind: OPERATION_REPORT_TYPE_CONFLICT, ref, schemaPath: reading.conflict?.schemaPath, isNew: !previous?.hasTypeConflict,
     });

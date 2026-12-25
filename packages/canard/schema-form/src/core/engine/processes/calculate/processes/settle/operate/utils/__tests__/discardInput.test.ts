@@ -185,7 +185,7 @@ describe('an input that cannot settle', () => {
         }),
       ),
     ).toBe(true);
-    expect(tested.readings[0]?.output).toMatchObject({ t: 8 });
+    expect(tested.readings.get(0)?.output).toMatchObject({ t: 8 });
   });
 
   it('keeps the rules that threw, which run again in the next input', () => {
@@ -281,7 +281,7 @@ describe('an input that cannot settle', () => {
       origin: 'call',
       value: 2,
     });
-    expect(form.readings[0]?.output).toStrictEqual({ memo: 2 });
+    expect(form.readings.get(0)?.output).toStrictEqual({ memo: 2 });
   });
 
   it('starts the next input from the form before a growing cycle', () => {
@@ -307,8 +307,8 @@ describe('an input that cannot settle', () => {
       boundary: 'none',
       reports: [{ kind: 'budget', participants: [{ path: '/y' }] }],
     });
-    expect(form.readings[0]?.output).toStrictEqual({ x: 1, y: 1, memo: 0 });
+    expect(form.readings.get(0)?.output).toStrictEqual({ x: 1, y: 1, memo: 0 });
     run(form, write({ memo: 7 }));
-    expect(form.readings[0]?.output).toStrictEqual({ x: 1, y: 1, memo: 7 });
+    expect(form.readings.get(0)?.output).toStrictEqual({ x: 1, y: 1, memo: 7 });
   });
 });

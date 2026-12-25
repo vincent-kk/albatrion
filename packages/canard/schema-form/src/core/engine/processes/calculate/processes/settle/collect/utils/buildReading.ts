@@ -43,8 +43,8 @@ export function buildReading(engineState: EngineState, state: State, id: number,
   const value = state.published[id];
   // An installed item list shows its members' sources. A rejected record takes the ordinary own-source path.
   const [source, extras] = state.kind[id] === ARRAY && Array.isArray(state.stored[state.slot[id]])
-    ? [readAssembledSource(engineState, state, id), readUndeclaredRows(state, id, engineState.readings[ref]?.extras)] : readSourcePair(engineState, state, id, ref);
-  const previous = engineState.readings[ref];
+    ? [readAssembledSource(engineState, state, id), readUndeclaredRows(state, id, engineState.readings.get(ref)?.extras)] : readSourcePair(engineState, state, id, ref);
+  const previous = engineState.readings.get(ref);
   const groups = selected?.activeGatedBranches;
   const kinds = selected?.kinds ?? facts.kinds;
   const childRefs = state.kind[id] === LEAF ? null : readLiveChildren(engineState, state, id, previous?.childRefs);

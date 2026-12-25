@@ -112,6 +112,11 @@ const copyList = (value: unknown): unknown =>
         ? new Set(value)
         : value;
 
+/** The occurrences of the lifetimes that go on; those the last operation ended are dropped as the next one begins. */
+function listHeldIds({ idOf, departed }: EngineState): Map<number, number> {
+  return new Map([...idOf].filter(([ref]) => !departed.includes(ref)));
+}
+
 /** Occurrences of retired ranges: a later instance resets every column, and the generation only has to keep growing. */
 function listFree({ freeRanges, template }: State): Set<number> {
   const regions = new Set(
@@ -184,11 +189,17 @@ export function captureForm(engineState: EngineState): FormCapture {
       Object.entries(engineState)
         .filter(
           ([name]) =>
-            !['compiled', 'state', 'guard', 'childLayouts'].includes(name),
+            !['compiled', 'state', 'guard', 'childLayouts', 'departed'].includes(
+              name,
+            ),
         )
         .map(([name, value]) => [
           name,
-          name === 'inactive' ? copy(value) : copyList(value),
+          name === 'inactive'
+            ? copy(value)
+            : name === 'idOf'
+              ? listHeldIds(engineState)
+              : copyList(value),
         ]),
     ),
     free: listFree(state),
@@ -260,7 +271,13 @@ export function listFormDifferences(
     differences.push('state.injections or journal');
   for (const [name, member] of before.engine) {
     const now = engineState[name as keyof EngineState];
-    if (!isSame(name === 'inactive' ? copy(now) : copyList(now), member))
+    const held =
+      name === 'inactive'
+        ? copy(now)
+        : name === 'idOf'
+          ? listHeldIds(engineState)
+          : copyList(now);
+    if (!isSame(held, member))
       differences.push('engineState.' + name);
   }
   return differences;

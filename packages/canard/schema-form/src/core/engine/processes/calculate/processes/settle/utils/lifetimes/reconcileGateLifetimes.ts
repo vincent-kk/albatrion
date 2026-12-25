@@ -21,6 +21,6 @@ export function reconcileGateLifetimes(
 ): LifetimeChanges {
   const ended = engineState.childLayouts && state.operation !== before ? collectGateLifetimes(engineState, state, departures, changed) : departures;
   if (ended === verb.departures) return verb;
-  const moved = ended === departures ? verb.relocations : verb.relocations.filter(({ ref }) => state.live[engineState.idOf[ref]]);
+  const moved = ended === departures ? verb.relocations : verb.relocations.filter(({ ref }) => state.live[engineState.idOf.get(ref)!]);
   return { departures: ended, relocations: moved };
 }

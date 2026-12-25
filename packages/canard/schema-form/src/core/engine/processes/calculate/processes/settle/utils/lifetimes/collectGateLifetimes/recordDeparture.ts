@@ -17,7 +17,7 @@ export function recordDeparture(engineState: EngineState, state: State, root: Oc
   if (ended.has(root)) return;
   for (const previous of listPreviousSubtree(engineState, root, [])) {
     const ref = toOccurrenceRef(previous);
-    const id = engineState.idOf[ref];
+    const id = engineState.idOf.get(ref)!;
     if (!ended.has(ref)) ended.set(ref, { ref, original: readLifetimeOriginal(engineState, state, ref, true) });
     if (engineState.refOf[id] === ref) engineState.refGen[id] = -1;
   }

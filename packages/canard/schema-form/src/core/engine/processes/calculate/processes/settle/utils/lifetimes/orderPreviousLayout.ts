@@ -23,9 +23,9 @@ export function orderPreviousLayout<Item>(engineState: EngineState, items: reado
 function previousLayoutKey(engineState: EngineState, ref: number): number[] {
   if (ref < 0) return [Infinity];
   const key: number[] = [];
-  for (let child = toOccurrenceRef(ref), reading = engineState.readings[child]; reading?.parentRef !== undefined; reading = engineState.readings[child]) {
+  for (let child = toOccurrenceRef(ref), reading = engineState.readings.get(child); reading?.parentRef !== undefined; reading = engineState.readings.get(child)) {
     const segment = reading.segments.at(-1);
-    key.push(typeof segment === 'number' ? segment : engineState.readings[reading.parentRef]?.childRefs?.indexOf(child) ?? -1);
+    key.push(typeof segment === 'number' ? segment : engineState.readings.get(reading.parentRef)?.childRefs?.indexOf(child) ?? -1);
     child = reading.parentRef;
   }
   return key.reverse();

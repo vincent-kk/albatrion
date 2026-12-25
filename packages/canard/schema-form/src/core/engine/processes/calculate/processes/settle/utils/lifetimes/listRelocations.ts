@@ -15,9 +15,9 @@ import { listPreviousSubtree } from './listPreviousSubtree';
 export function listRelocations(engineState: EngineState, refs: readonly number[], candidates: number[]): SettledOutcome['relocations'][number][] {
   const relocations: SettledOutcome['relocations'][number][] = [];
   for (const root of refs) for (const ref of listPreviousSubtree(engineState, root, [])) {
-    const id = engineState.idOf[ref];
+    const id = engineState.idOf.get(ref)!;
     if (id < 0) continue;
-    relocations.push({ ref: toOccurrenceRef(ref), previousSegments: engineState.readings[ref]!.segments });
+    relocations.push({ ref: toOccurrenceRef(ref), previousSegments: engineState.readings.get(ref)!.segments });
     candidates.push(id);
   }
   return relocations;

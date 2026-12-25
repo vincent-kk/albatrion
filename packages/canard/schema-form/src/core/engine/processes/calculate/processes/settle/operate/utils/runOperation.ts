@@ -68,6 +68,7 @@ export function runOperation(
   if (!state || (state.operation === 0 && input.kind === OPERATION_KIND_LOAD))
     return mountState(engineState, input);
   engineState.childLayouts?.clear();
+  for (const ref of engineState.departed.splice(0)) engineState.idOf.delete(ref);
   state.ruleFailures = state.gateFailures = state.selectedFailures = undefined;
   state.inputReports = state.refusedWrites = undefined;
   state.sourceTouched.length = state.sourceBefore.length = 0;

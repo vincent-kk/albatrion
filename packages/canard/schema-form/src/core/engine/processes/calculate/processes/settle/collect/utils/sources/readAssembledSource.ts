@@ -28,7 +28,7 @@ export function readAssembledSource(engineState: EngineState, state: State, id: 
   const kind = state.kind[id];
   if (isStoredWhole(state, id)) return stored;
   const ref = readRef(engineState, state, id);
-  const held = ref >= 0 ? engineState.assembled[ref] : undefined;
+  const held = ref >= 0 ? engineState.assembled.get(ref) : undefined;
   if (held !== undefined && !engineState.staleSources.has(ref)) return held[0];
   let next: unknown = stored;
   if (kind === ARRAY && Array.isArray(stored)) {
@@ -49,7 +49,7 @@ export function readAssembledSource(engineState: EngineState, state: State, id: 
   }
   const kept = held !== undefined ? keepEqualSource(held[0], next) : next;
   if (ref >= 0) {
-    engineState.assembled[ref] = [kept];
+    engineState.assembled.set(ref, [kept]);
     engineState.staleSources.delete(ref);
   }
   return kept;

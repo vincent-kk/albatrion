@@ -28,7 +28,7 @@ export function settleShiftedItems(engineState: EngineState, state: State, array
   relocations: SettledOutcome['relocations'], departures: SettledOutcome['departures'][number][], candidates: number[]): SettledOutcome['relocations'] {
   const ended = new Set<number>();
   for (const ref of moving) {
-    const id = engineState.idOf[ref];
+    const id = engineState.idOf.get(ref)!;
     if (state.live[id] && readRef(engineState, state, id) === ref) continue;
     for (const each of listPreviousSubtree(engineState, ref, [])) ended.add(each);
     listDepartures(engineState, state, ref, departures);

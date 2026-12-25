@@ -24,7 +24,7 @@ export function diffLifetimes(engineState: EngineState, state: State, top: numbe
   if (!hasArraysBelow(engineState, state, top)) return EMPTY_LIST;
   const departures: SettledOutcome['departures'][number][] = [];
   for (const ref of listPreviousSubtree(engineState, readRef(engineState, state, top), [])) {
-    const id = engineState.idOf[ref];
+    const id = engineState.idOf.get(ref)!;
     if (!state.live[id] || readRef(engineState, state, id) !== ref) departures.push({ ref: toOccurrenceRef(ref), original: readLifetimeOriginal(engineState, state, ref, true) });
   }
   admitSubtree(engineState, state, top, candidates);

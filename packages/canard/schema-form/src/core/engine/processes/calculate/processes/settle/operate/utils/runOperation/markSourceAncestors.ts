@@ -23,7 +23,7 @@ export function markSourceAncestors(engineState: EngineState, state: State, chan
     for (let at = start; at >= 0 && !seen.has(at); at = state.parent[at]) {
       seen.add(at);
       const ref = readRef(engineState, state, at);
-      if (ref >= 0 && engineState.assembled[ref] !== undefined) engineState.staleSources.add(ref);
+      if (ref >= 0 && engineState.assembled.get(ref) !== undefined) engineState.staleSources.add(ref);
       if (at !== start && state.kind[at] === ARRAY) changed.add(at);
     }
 }

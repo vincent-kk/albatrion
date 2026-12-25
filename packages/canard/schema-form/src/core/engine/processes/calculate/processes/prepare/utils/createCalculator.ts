@@ -56,9 +56,9 @@ export function createCalculator(
     compiled,
     state: undefined,
     guard: services.guard,
-    readings: [],
-    sourcePairs: [],
-    assembled: [],
+    readings: new Map(),
+    sourcePairs: new Map(),
+    assembled: new Map(),
     staleSources: new Set(),
     context: undefined,
     isSettling: false,
@@ -72,7 +72,8 @@ export function createCalculator(
       : undefined,
     refOf: [],
     refGen: [],
-    idOf: [],
+    idOf: new Map(),
+    departed: [],
     nextRef: compiled.fields.length,
   };
   return {
@@ -80,26 +81,26 @@ export function createCalculator(
       return engineState.refOf[0] ?? ROOT_REF;
     },
     get rootOutput() {
-      return engineState.readings[engineState.refOf[0] ?? ROOT_REF]?.output;
+      return engineState.readings.get(engineState.refOf[0] ?? ROOT_REF)?.output;
     },
     get rootSource() {
-      return engineState.readings[engineState.refOf[0] ?? ROOT_REF]?.source;
+      return engineState.readings.get(engineState.refOf[0] ?? ROOT_REF)?.source;
     },
     get context() {
       return engineState.context;
     },
     operate: (operation: OperationInput): OperationOutcome =>
       operate(engineState, services, operation),
-    read: (ref: OccurrenceRef): Reading | undefined => engineState.readings[ref],
+    read: (ref: OccurrenceRef): Reading | undefined => engineState.readings.get(ref),
     readInactiveEntries: (ref: OccurrenceRef): readonly InactiveEntry[] =>
       engineState.inactive?.owners.get(ref)?.entries ?? EMPTY_ARRAY,
     readOriginal: (ref: OccurrenceRef): ModelValue =>
-      engineState.readings[ref]
+      engineState.readings.get(ref)
         ? readLifetimeOriginal(engineState, engineState.state!, ref)
         : undefined,
     readStored: (ref: OccurrenceRef, emptyItem: unknown): unknown =>
-      engineState.readings[ref]
-        ? readStoredItem(engineState.state!, engineState.idOf[ref], emptyItem)
+      engineState.readings.get(ref)
+        ? readStoredItem(engineState.state!, engineState.idOf.get(ref)!, emptyItem)
         : undefined,
     setInteraction(
       ref: OccurrenceRef,

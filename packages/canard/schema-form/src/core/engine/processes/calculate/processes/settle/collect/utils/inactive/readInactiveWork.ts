@@ -20,12 +20,12 @@ export function readInactiveWork(engineState: EngineState, state: State, scope: 
       const owner = engineState.inactive!.owners.get(readRef(engineState, state, id));
       for (const child of owner?.blocks.keys() ?? []) markPath(state, child, work);
     }
-    if (state.live[id] && !engineState.readings[readRef(engineState, state, id)])
+    if (state.live[id] && !engineState.readings.get(readRef(engineState, state, id)))
       for (const child of readChildren(state, id)) markPath(state, child, work);
   }
   for (const id of state.committedFlips ?? []) markPath(state, id, work);
   for (const id of state.sourceTouched) markPath(state, id, work);
-  for (const { ref } of scope.departures) markPath(state, engineState.idOf[ref], work);
+  for (const { ref } of scope.departures) markPath(state, engineState.idOf.get(ref)!, work);
   for (const { ref } of scope.relocations) {
     const owner = engineState.inactive!.owners.get(ref);
     for (const child of owner?.blocks.keys() ?? []) markPath(state, child, work);

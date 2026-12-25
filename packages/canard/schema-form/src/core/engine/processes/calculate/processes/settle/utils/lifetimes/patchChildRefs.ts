@@ -20,7 +20,7 @@ export function patchChildRefs(engineState: EngineState, state: State, parent: n
   const refs = [...previous];
   const edits: ChildRefEdit[] = [];
   const readPosition = (ref: OccurrenceRef) =>
-    readChildPosition(state, state.slot[engineState.idOf[ref]]);
+    readChildPosition(state, state.slot[engineState.idOf.get(ref)!]);
   for (const slot of places) {
     const position = readChildPosition(state, slot);
     const index = lowerBound(refs, readPosition, position);

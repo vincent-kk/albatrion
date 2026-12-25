@@ -52,7 +52,7 @@ export function orderGateReports(
 /** Use the authored clause's declaration, falling back to the reporting host's declaration. */
 function declarationOf(engineState: EngineState, report: Declaration) {
   if (report.kind === OPERATION_REPORT_TYPE_CONFLICT)
-    return engineState.readings[report.ref]!.conflict!;
+    return engineState.readings.get(report.ref)!.conflict!;
   const { contributions } = report.host.edge;
   return (
     contributions.find(
@@ -79,8 +79,8 @@ function compareDeclarations(
   const rightRef =
     right.kind === OPERATION_REPORT_TYPE_CONFLICT ? right.ref : right.host.ref;
   const path = compareReactionPaths(
-    engineState.readings[leftRef ?? -1]?.segments ?? [],
-    engineState.readings[rightRef ?? -1]?.segments ?? [],
+    engineState.readings.get(leftRef ?? -1)?.segments ?? [],
+    engineState.readings.get(rightRef ?? -1)?.segments ?? [],
   );
   if (path || left.schemaPath === right.schemaPath) return path;
   return (left.schemaPath ?? $.Root) < (right.schemaPath ?? $.Root) ? -1 : 1;

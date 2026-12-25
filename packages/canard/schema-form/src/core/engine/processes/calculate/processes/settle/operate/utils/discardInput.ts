@@ -40,10 +40,10 @@ export function discardInput(
 function dropForm(engineState: EngineState, context: unknown): void {
   engineState.context = context;
   engineState.state = undefined;
-  const { refOf, refGen, idOf, readings, sourcePairs, assembled } = engineState;
-  for (const list of [refOf, refGen, idOf, readings, sourcePairs, assembled])
-    list.length = 0;
-  engineState.staleSources.clear();
+  const { idOf, readings, sourcePairs, assembled, staleSources } = engineState;
+  for (const held of [idOf, readings, sourcePairs, assembled, staleSources])
+    held.clear();
+  engineState.refOf.length = engineState.refGen.length = 0;
   engineState.nextRef = engineState.compiled.fields.length;
 }
 

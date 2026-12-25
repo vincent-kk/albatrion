@@ -18,6 +18,6 @@ export function listShownRefs(
 ): number[] {
   return items.map((item) => {
     const ref = readRef(engineState, state, resolveLiveItem(state, item));
-    return engineState.readings[ref] ? ref : -1;
+    return engineState.readings.get(ref) ? ref : -1;
   });
 }
