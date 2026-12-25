@@ -83,7 +83,7 @@ export interface SettledOutcome {
    * advances when this is not `none` or `reports` holds anything other than `valueRefused`.
    */
   readonly boundary: 'none' | 'final';
-  /** Lifetimes whose interaction state a reset invalidates; `form` also drops shape memos. */
+  /** Lifetimes whose interaction state a reset invalidates; `form` also drops declaration keys. */
   readonly interactionResets?: {
     /** The reset's reach. */
     readonly scope: 'subtree' | 'form';

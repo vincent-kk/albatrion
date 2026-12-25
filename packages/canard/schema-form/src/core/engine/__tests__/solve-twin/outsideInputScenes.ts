@@ -19,7 +19,7 @@ export interface OutsideInputScene {
 export const OUTSIDE_INPUT_SCENES: readonly OutsideInputScene[] = [
   {
     file: 'src/core/engine/processes/calculate/__tests__/settle.pending-exit-key.test.ts',
-    line: 111,
+    line: 84,
     text: 'return !armed;',
     clause: 'the context gate reads the test variable `armed`, set after the load without an operation',
   },
