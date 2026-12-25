@@ -4,7 +4,8 @@ import type { State } from '../../../../../structures/state/types/state';
 
 /**
  * Tell whether the input wrote rows to an address that is not live. Such rows arrive only once their list is shown, and
- * their conditions still read the form as it was before anything of the input appeared.
+ * their conditions still read the form as it was before anything of the input appeared. They need a copy of that form to
+ * show together with their list: without one, the rows a list brings as it appears wait for the next step.
  * @param state - The state after the input was installed; reads `parked`.
  * @returns Whether some parked value holds a row.
  */

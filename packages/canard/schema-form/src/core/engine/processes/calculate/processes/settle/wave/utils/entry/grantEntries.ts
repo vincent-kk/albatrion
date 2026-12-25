@@ -5,8 +5,8 @@ import { storeHidden } from '../../../utils/install/storeHidden';
 import { evaluateStructure } from '../structure/evaluateStructure';
 import { divideLoaded } from './divideLoaded';
 import type { FormCopy } from './firstReading/copyForm';
+import { listUnreadRows } from './firstReading/listUnreadRows';
 import { followLayout } from './followLayout';
-import { holdUnreadRows } from './grantEntries/holdUnreadRows';
 import { grantField } from './grantField';
 import { holdEntry } from './holdEntry';
 import { holdOwnRows } from './holdOwnRows';
@@ -19,7 +19,8 @@ import { startInsertedItem } from './startInsertedItem';
  * @param state - The state after a layout step; empties `entering`, stores sources, journaled.
  * @param isInput - Whether the step is the first one of the caller's input.
  * @param form - The form that step was decided on. The rows the input wrote to a list that appears are decided on the
- *   same form, before any default, and appear in the same step. A list the form could not read has its rows a step late.
+ *   same form, before any default, and appear in the same step. The rows the form had nothing of come a step late
+ *   (`listUnreadRows`).
  */
 export function grantEntries(
   state: State,
@@ -28,20 +29,18 @@ export function grantEntries(
 ): void {
   const entered: number[] = [];
   const closed = new Set<number>();
-  const waiting: number[] = [];
   for (;;) {
     for (const id of takeEntering(state)) {
       if (!closeBelowNull(state, id, closed)) grantField(state, id, isInput);
       entered.push(id);
     }
     if (!form) break;
-    holdUnreadRows(state, form.view, waiting);
-    if (state.work.layoutQueue.size === 0) break;
+    const { length } = listUnreadRows(state, form.view);
+    if (length === state.work.layoutQueue.size) break;
     // Every list has its value now, so its rows appear with what it brings.
     evaluateStructure(state, form);
-    followLayout(state);
+    followLayout(state, form.view);
   }
-  for (const row of waiting) state.work.layoutQueue.add(row);
   holdOwnRows(state);
   startInsertedItem(state);
   // Some values came with the fields that took them; a row that still waits is divided as no condition of it applies.

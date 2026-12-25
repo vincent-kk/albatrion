@@ -377,58 +377,156 @@ describe('a row that was there before', () => {
     ['alone', {}],
     ['beside a list that grows', { grown: [{ x: 1 }, { x: 2 }] }],
     ['beside rows of a hidden list', { hidden: [{ x: 2 }] }],
-  ])('shows the rows of a default a step after the list, %s', (_, beside) => {
-    const items = (more: object) => ({
-      type: 'object' as const,
-      properties: { x: number },
-      ...more,
-    });
-    const { outputs } = replayInputs(
-      {
-        type: 'object',
-        properties: {
-          on: number,
-          grown: {
-            type: 'array',
-            items: items({
-              allOf: [
-                {
-                  controls: { active: './x === 1' },
-                  properties: { q: number },
-                },
-              ],
-            }),
-          },
-          hidden: {
-            type: 'array',
-            items: items({}),
-            controls: { active: '../on === 5' },
-          },
-          s: {
-            type: 'array',
-            default: [{ t: 1 }],
-            controls: { active: '../on === 1' },
-            items: {
-              type: 'object',
-              properties: { t: number },
-              allOf: [
-                {
-                  controls: { active: './t !== 1' },
-                  properties: {
-                    w: { ...number, controls: { derived: '../t + 1' } },
+  ])(
+    'reads no value of a row of a default until the row shows, %s',
+    (_, beside) => {
+      const items = (more: object) => ({
+        type: 'object' as const,
+        properties: { x: number },
+        ...more,
+      });
+      const { outputs } = replayInputs(
+        {
+          type: 'object',
+          properties: {
+            on: number,
+            grown: {
+              type: 'array',
+              items: items({
+                allOf: [
+                  {
+                    controls: { active: './x === 1' },
+                    properties: { q: number },
                   },
-                },
-              ],
+                ],
+              }),
+            },
+            hidden: {
+              type: 'array',
+              items: items({}),
+              controls: { active: '../on === 5' },
+            },
+            s: {
+              type: 'array',
+              default: [{ t: 1 }],
+              controls: { active: '../on === 1' },
+              items: {
+                type: 'object',
+                properties: { t: number },
+                allOf: [
+                  {
+                    controls: { active: './t !== 1' },
+                    properties: {
+                      w: { ...number, controls: { derived: '../t + 1' } },
+                    },
+                  },
+                ],
+              },
             },
           },
         },
+        { on: 0 },
+        [{ merge: { on: 1, ...beside } }, { set: ['/s/0/t', 2] }],
+      );
+      // The row shows a step after its list. Until then its condition reads no `t`, so the fragment calculates `w` once,
+      // and the field that returns keeps that value. The Lean model gives these values.
+      expect(outputs[1]).toEqual({ on: 1, ...beside, s: [{ t: 1 }] });
+      expect(outputs[2]).toEqual({ on: 1, ...beside, s: [{ t: 2, w: 2 }] });
+    },
+  );
+});
+
+/** A form whose fragment for `on` 1 declares `shown` and a list `M`, and whose fragment for `on` 2 a number `d`. */
+const showing = (shown: Record<string, object>): AuthoredSchema => ({
+  type: 'object',
+  properties: { on: number },
+  allOf: [
+    {
+      controls: { active: '/on === 1' },
+      properties: {
+        ...shown,
+        M: {
+          type: 'array',
+          items: { type: 'object', properties: { p: number } },
+        },
       },
-      { on: 0 },
-      [{ merge: { on: 1, ...beside } }, { set: ['/s/0/t', 2] }],
+    },
+    { controls: { active: '/on === 2' }, properties: { d: number } },
+  ],
+});
+/** A list whose rows tell whether they read `x`, which appears with a default beside the list. */
+const tellingRows = {
+  type: 'array',
+  items: {
+    type: 'object',
+    allOf: [
+      {
+        controls: { active: '/x === undefined' },
+        properties: { g: { type: 'string', default: 'early' } },
+      },
+      {
+        controls: { active: '/x !== undefined' },
+        properties: { g: { type: 'string', default: 'late' } },
+      },
+    ],
+  },
+} as const;
+const shownNumber = { ...number, default: 1 };
+
+/** The first form an input is read on had nothing of these rows. The Lean model gives the values. */
+describe('a row the form before the input had nothing of', () => {
+  it.each([
+    ['alone', {}],
+    ['beside rows of another hidden list', { M: [{ p: 1 }] }],
+  ])(
+    'shows a step after its list when a default brings it, %s',
+    (_, beside) => {
+      const { outputs } = replayInputs(
+        showing({ x: shownNumber, L: { ...tellingRows, default: [{}] } }),
+        { on: 0 },
+        [{ merge: { on: 1, ...beside } }],
+      );
+      expect(outputs[1]).toEqual({
+        on: 1,
+        x: 1,
+        L: [{ g: 'late' }],
+        ...beside,
+      });
+    },
+  );
+
+  it('shows a step after its list when the list replaces a number', () => {
+    const { outputs } = replayInputs(
+      showing({ x: shownNumber, d: tellingRows }),
+      { on: 2, d: 3 },
+      [{ merge: { on: 1, d: [{}] } }],
     );
-    // The row shows a step after its list. Until then its condition reads no `t`, so the fragment calculates `w` once,
-    // and the field that returns keeps that value. The Lean model gives these values.
-    expect(outputs[1]).toEqual({ on: 1, ...beside, s: [{ t: 1 }] });
-    expect(outputs[2]).toEqual({ on: 1, ...beside, s: [{ t: 2, w: 2 }] });
+    expect(outputs[1]).toEqual({ on: 1, x: 1, d: [{ g: 'late' }] });
+  });
+
+  it('loses a value only fragments declare when an object with its list replaces a number', () => {
+    const list = {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: { t: number },
+        allOf: [
+          {
+            controls: { active: './t === undefined' },
+            properties: { v: number },
+          },
+          {
+            controls: { active: './t !== undefined' },
+            properties: { v: number },
+          },
+        ],
+      },
+    };
+    const { outputs } = replayInputs(
+      showing({ d: { type: 'object', properties: { k: list } } }),
+      { on: 2, d: 3 },
+      [{ merge: { on: 1, d: { k: [{ t: 1, v: 4 }] }, M: [{ p: 1 }] } }],
+    );
+    expect(outputs[1]).toEqual({ on: 1, d: { k: [{ t: 1 }] }, M: [{ p: 1 }] });
   });
 });

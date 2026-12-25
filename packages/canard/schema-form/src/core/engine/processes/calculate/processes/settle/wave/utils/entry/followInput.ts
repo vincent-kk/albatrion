@@ -20,7 +20,7 @@ export function followInput(state: State): void {
   evaluateStructure(state, first);
   const form = first ?? (bringsHiddenRows(state) ? copyForm(state) : undefined);
   divideKept(state, first?.view ?? state);
-  followLayout(state);
+  followLayout(state, first?.view ?? state);
   dropHiddenCarried(state, first?.view ?? state);
   completeWave(state, true, form);
 }
