@@ -28,7 +28,7 @@ export interface InjectionWrite {
 /** Per-operation state of the handlers and of what they and other automatic writes publish. */
 export interface InjectionState {
   /** Property lifetimes that gained a region in this settlement. */
-  regions?: Set<number>;
+  regions: Set<number> | undefined;
   /** Fields whose output could differ from the last root projection. */
   readonly dirty: Set<number>;
   /** Latest projected outputs, indexed by reached occurrence. */
@@ -54,6 +54,8 @@ export interface InjectionState {
         }
       >
     | undefined;
-  /** Authored callback guarded while it is running. */
-  activeHandler?: { readonly rule: InjectionRule; refusedPath?: string };
+  /** Authored callback guarded while it is running; undefined between calls. */
+  activeHandler:
+    | { readonly rule: InjectionRule; refusedPath?: string }
+    | undefined;
 }

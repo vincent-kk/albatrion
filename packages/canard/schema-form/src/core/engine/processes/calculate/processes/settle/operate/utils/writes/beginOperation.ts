@@ -17,12 +17,14 @@ export function beginOperation(state: State): void {
   state.reportSources = undefined;
   if (state.graph.injectionFacts || state.graph.hasRecursiveLayout) {
     state.injections = {
+      regions: undefined,
       dirty: new Set(),
       output: new Map(),
       arrays: new Set(),
       applied: [],
       failures: undefined,
       touchPaths: undefined,
+      activeHandler: undefined,
     };
   }
   clearJournal(state);
