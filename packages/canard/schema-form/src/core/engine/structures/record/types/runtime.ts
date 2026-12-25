@@ -141,7 +141,7 @@ export interface ChainRuntime<Self> {
   feedbackBlockedListeners?: Set<Fn<[event: FieldNodeDelivery]>>;
   /** Whether this chain already recorded its feedback limit failure. */
   isFeedbackLimitReported?: boolean;
-  /** Current nested onChange callback count. */
+  /** Callbacks of the form's observers (`onChange`, `onStateChange`) that are nested now. */
   onChangeBudget?: number;
   /** Whether interaction flags changed since the last outer delivery. */
   hasStateChanged?: boolean;

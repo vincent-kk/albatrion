@@ -19,11 +19,11 @@ import {
 import { discardFieldNodeChainWork } from './discardFieldNodeChainWork';
 import { deliverChainOutcome } from './exitFieldNodeChain/deliverChainOutcome';
 import { notifyOutputChange } from './exitFieldNodeChain/notifyOutputChange';
-import { notifyStateChange } from './exitFieldNodeChain/notifyStateChange';
 import { requestChainValidation } from './exitFieldNodeChain/requestChainValidation';
 import { takeUndeliveredWarnings } from './exitFieldNodeChain/takeUndeliveredWarnings';
 import { flushFieldNodeSettings } from './flushFieldNodeSettings';
 import { flushQueuedEvents } from './flushQueuedEvents';
+import { notifyStateChange } from './notifyStateChange';
 import { resolveFieldNodeChainRoot } from './resolveFieldNodeChainRoot';
 import { runDeliveryWaves } from './runDeliveryWaves';
 

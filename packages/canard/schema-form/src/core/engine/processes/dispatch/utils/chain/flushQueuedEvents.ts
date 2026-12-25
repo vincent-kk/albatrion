@@ -10,6 +10,7 @@ import { discardFieldNodeChainWork } from './discardFieldNodeChainWork';
 import { flushFieldNodeSettings } from './flushFieldNodeSettings';
 import { discardExhaustedWave } from './flushQueuedEvents/discardExhaustedWave';
 import { takeQueuedDeliveries } from './flushQueuedEvents/takeQueuedDeliveries';
+import { notifyStateChange } from './notifyStateChange';
 import { resolveFieldNodeChainRoot } from './resolveFieldNodeChainRoot';
 import { runDeliveryWaves } from './runDeliveryWaves';
 
@@ -79,15 +80,9 @@ export const flushQueuedEvents = <Self extends FieldNodeRecord<Self>>(
         deliverWave(active, takeQueuedDeliveries<Self>(runtime));
         continue;
       }
-      runtime.hasStateChanged = false;
-      try {
-        runtime.onStateChange?.();
-      } catch (error) {
-        captureChainError(
-          resolveFieldNodeChainRoot(active, owners).runtime,
-          error,
-        );
-      }
+      active = notifyStateChange(active, owners);
+      // Past the limit a change the observer makes is kept but not told, as the events it queued are dropped.
+      if (waves > FEEDBACK_LIMIT) active.runtime.hasStateChanged = false;
     }
     if (standalone) {
       const aborted = readChainAbort(runtime.chainErrors);
