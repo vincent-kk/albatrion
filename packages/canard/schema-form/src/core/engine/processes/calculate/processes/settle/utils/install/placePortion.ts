@@ -33,7 +33,7 @@ export function placePortion(
         ? portion
         : { own: source && { ...source }, fields: undefined };
     if (own) state.ownRecords.add(own);
-    setObjectSource(state, id, own, true);
+    setObjectSource(state, id, own);
     const rest = new Map(fields);
     for (const [name, [first]] of state.template[id].childByKey[
       state.local[id]

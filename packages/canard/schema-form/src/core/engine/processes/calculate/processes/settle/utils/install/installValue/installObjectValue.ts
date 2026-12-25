@@ -1,4 +1,4 @@
-import { isEmptyObject, isPlainObject } from '@winglet/common-utils/filter';
+import { isPlainObject } from '@winglet/common-utils/filter';
 import { getOwnProperty } from '@winglet/common-utils/object';
 
 import { VIRTUAL } from '../../../../../structures/graph/constants/occurrenceKinds';
@@ -41,13 +41,7 @@ export function installObjectValue(
     writer === 'input' ? isShownName : isReservedName,
   );
   const record = isRecord ? value : EMPTY;
-  setObjectSource(
-    state,
-    id,
-    own,
-    state.extrasList[at] !== null ||
-      (isPlainObject(own) && !isEmptyObject(own)),
-  );
+  setObjectSource(state, id, own);
   if (isReceived) noteReceived(state, id, Object.keys(value));
   if (!isRecord) clearHiddenChildren(state, id);
   const map = state.instanceMap[id];

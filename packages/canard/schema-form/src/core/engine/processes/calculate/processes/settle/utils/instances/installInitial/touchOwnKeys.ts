@@ -2,6 +2,7 @@ import { isPlainObject } from '@winglet/common-utils/filter';
 
 import type { State } from '../../../../../structures/state/types/state';
 import { isReservedName } from '../../../../../structures/state/utils/readings/isReservedName';
+import { readOwnKeys } from '../../install/readOwnKeys';
 import { touchUnownedReaders } from '../../install/touchUnownedReaders';
 
 /**
@@ -26,7 +27,7 @@ export function touchOwnKeys(state: State, id: number, value: unknown): void {
   touchUnownedReaders(
     state,
     id,
-    state.ownRecords.has(Object(former)) ? former : undefined,
+    readOwnKeys(state, id, former),
     isPlainObject(value)
       ? Object.fromEntries(Object.entries(value).filter(isUnowned))
       : undefined,

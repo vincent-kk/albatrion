@@ -26,12 +26,7 @@ export function divideRecord(
     state.ownRecords.has(source)
   )
     return;
-  setObjectSource(
-    state,
-    id,
-    keepOwnKeys(state, id, source, isReserved),
-    true,
-  );
+  setObjectSource(state, id, keepOwnKeys(state, id, source, isReserved));
   const map = state.instanceMap[id];
   for (const [name, [first]] of state.template[id].childByKey[
     state.local[id]

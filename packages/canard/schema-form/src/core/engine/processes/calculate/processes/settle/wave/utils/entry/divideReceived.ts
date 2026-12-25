@@ -28,7 +28,7 @@ export function divideReceived(state: State): void {
     const record = state.stored[state.slot[id]];
     if (!isPlainObject(record)) continue;
     const own = keepOwnKeys(state, id, record, isOffered);
-    setObjectSource(state, id, own, true);
+    setObjectSource(state, id, own);
     const declared = state.template[id].childByKey[state.local[id]]!;
     for (const name of Object.keys(record))
       if (!hasOwnProperty(own, name))

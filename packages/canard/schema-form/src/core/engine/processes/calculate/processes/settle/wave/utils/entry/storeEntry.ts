@@ -45,6 +45,6 @@ export function storeEntry(state: State, id: number, value: unknown): void {
   if (isKept) return;
   if (state.template[id].sourceRoutes?.get(state.local[id])?.isMixed)
     prepareInitialRoute(state, id, value);
-  if (state.kind[id] === OBJECT) setObjectSource(state, id, value, true);
+  if (state.kind[id] === OBJECT) setObjectSource(state, id, value);
   if (state.kind[id] === ARRAY) installArray(state, id, value, 'entry');
 }
