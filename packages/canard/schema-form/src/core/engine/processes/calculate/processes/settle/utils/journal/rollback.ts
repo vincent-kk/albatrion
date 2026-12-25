@@ -5,8 +5,8 @@ import { replayEntry } from './replayEntry';
 
 /**
  * Put the occurrence table back as it was when the operation began: replay the whole journal backwards, then drop the
- * occurrences the operation created. A stamp that is not journaled keeps the number of the undone operation or
- * revision, which no later one repeats.
+ * occurrences the operation created. A stamp that is not journaled keeps the number of the undone operation, revision,
+ * observation or container revision, which no later one repeats.
  * @param state - The state inside the failed operation; every journaled column is restored, every column is truncated
  * and the journal is emptied.
  * @param length - The occurrence count when the operation began.

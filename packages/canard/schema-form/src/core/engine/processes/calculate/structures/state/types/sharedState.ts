@@ -47,9 +47,15 @@ export interface SharedState {
   readonly pending: Set<number>;
   /** Revision counter: the conditions queued between two layout decisions share one. Kind: stamp. */
   revision: number;
-  /** Container revision counter: grows when the source of an object or an array changes. Kind: stamp. */
+  /**
+   * Container revision counter: `markSource` raises it whenever a source around fields is written, and `beginOperation`,
+   * because a rollback puts sources back without a mark. Whoever writes such a source another way raises it too. Kind: stamp.
+   */
   containerRevision: number;
-  /** Observation counter: the formulas queued between two waves share one. Kind: stamp. */
+  /**
+   * Observation counter: the formulas queued between two waves share one. Whoever takes `ruleQueue` raises it, or a
+   * formula queued again in the same input is taken for listed (`enqueue`). Kind: stamp.
+   */
   observation: number;
   /** Operation counter (an operation spans several revisions). Kind: stamp. */
   operation: number;

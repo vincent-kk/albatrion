@@ -136,10 +136,10 @@ export interface OccurrenceTable {
   readonly twin: (Record<string, unknown> | unknown[] | null)[];
   /** Operation in which some entry of an occurrence was last journaled. Kind: stamp. */
   readonly savedAt: number[];
+  /** The columns whose entry the operation of `savedAt` journaled, as bits of `JOURNALED_COLUMNS`. Kind: stamp. */
+  readonly savedColumns: number[];
   /** Container revision in which the objects around the fields of an occurrence last held a source each. Kind: stamp. */
   readonly containersAt: number[];
-  /** The columns whose entry that operation journaled, as bits of `JOURNALED_COLUMNS`. Kind: stamp. */
-  readonly savedColumns: number[];
 }
 
 /** Every column of `OccurrenceTable`, in declaration order; the occurrence-table test checks their lengths. */
@@ -187,6 +187,6 @@ export const OCCURRENCE_COLUMNS = [
   'extrasList',
   'twin',
   'savedAt',
-  'containersAt',
   'savedColumns',
+  'containersAt',
 ] as const satisfies readonly (keyof OccurrenceTable)[];

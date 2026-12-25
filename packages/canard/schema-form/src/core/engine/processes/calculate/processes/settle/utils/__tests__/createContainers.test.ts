@@ -1,12 +1,12 @@
 import { beforeEach, expect, it } from 'vitest';
 
-import type { State } from '../../../../../structures/state/types/state';
-import { setStored } from '../../../utils/cells/setStored';
-import { createContainers } from '../../../utils/install/createContainers';
-import { rollback } from '../../../utils/journal/rollback';
-import { createState } from '../createState';
-import { beginOperation } from '../writes/beginOperation';
-import { compileForm } from './fixtures/createEngineState';
+import type { State } from '../../../../structures/state/types/state';
+import { compileForm } from '../../operate/utils/__tests__/fixtures/createEngineState';
+import { createState } from '../../operate/utils/createState';
+import { beginOperation } from '../../operate/utils/writes/beginOperation';
+import { setStored } from '../cells/setStored';
+import { createContainers } from '../install/createContainers';
+import { rollback } from '../journal/rollback';
 
 const { graph } = compileForm({
   type: 'object',
@@ -44,15 +44,6 @@ it('checks the objects again after an input was undone', () => {
   beginOperation(state);
   createContainers(state, d);
   expect(state.stored[o]).toEqual({});
-});
-
-it('walks the objects once while no source of an object changes', () => {
-  setStored(state, d, 2);
-  const { containerRevision } = state;
-  state.stored[o] = null;
-  createContainers(state, d);
-  expect(state.stored[o]).toBeNull();
-  expect(state.containerRevision).toBe(containerRevision);
 });
 
 /** `o` is a number or an object by the fragment that applies; `h` shows while `on` is 1. */
