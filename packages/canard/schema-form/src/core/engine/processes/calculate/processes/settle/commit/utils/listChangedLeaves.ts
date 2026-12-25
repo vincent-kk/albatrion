@@ -9,19 +9,14 @@ import { journalWrite } from '../../utils/journal/journalWrite';
  * List the changed non-container occurrences whose published value the commit replaces:
  * every flag, and every leaf whose solved value differs from its published one. A value re-copied with equal
  * content keeps its published object and is not listed.
- * @param state - The mounted state at commit. Reads `kind` and `published`; sets `solved` of a re-copied equal value
+ * @param state - The mounted state at commit. Reads `changed`, `kind` and `published`; sets `solved` of a re-copied equal value
  * back to its published object.
- * @param changed - The occurrences the operation changed (`state.changed`).
- * @param count - The number of entries of `changed` to read.
  * @returns A new list of the occurrences to publish, in `changed` order.
  */
-export function listChangedLeaves(
-  state: State,
-  changed: readonly number[],
-  count: number,
-): number[] {
+export function listChangedLeaves(state: State): number[] {
+  const { changed } = state;
   const notify: number[] = [];
-  for (let index = 0; index < count; index++) {
+  for (let index = 0; index < changed.length; index++) {
     const id = changed[index];
     if (state.kind[id] === OBJECT || state.kind[id] === ARRAY) continue;
     if (state.kind[id] === FLAG) notify.push(id);

@@ -29,13 +29,7 @@ import { reliveGroup } from './relive/reliveGroup';
  */
 export function relive(state: State, id: number, flips: number[]): void {
   if (state.kind[id] === VIRTUAL) return reliveGroup(state, id);
-  const on = isLiveAt(
-    state,
-    state.template[id],
-    state.local[id],
-    state.instanceMap[id],
-    state.parent[id],
-  );
+  const on = isLiveAt(state, id);
   const isOpened = on && expandPropertyRegion(state, id);
   const graph = state.template[id];
   const local = state.local[id];

@@ -7,19 +7,14 @@ import { journalWrite } from '../../utils/journal/journalWrite';
 /**
  * Publish the tuple of every virtual group whose liveness changed or one of whose members published a change. A group
  * that is not live publishes `undefined`, and one whose tuple equals its published one publishes nothing.
- * @param state - The mounted state at commit. Sets `published` of each group whose tuple changed, journaled.
- * @param changed - The occurrences the operation changed (`state.changed`).
- * @param count - The number of entries of `changed` to read.
+ * @param state - The mounted state at commit. Reads `changed`; sets `published` of each group whose tuple changed,
+ *   journaled.
  * @param notify - The occurrences this commit published.
  */
-export function publishGroups(
-  state: State,
-  changed: readonly number[],
-  count: number,
-  notify: number[],
-) {
+export function publishGroups(state: State, notify: number[]) {
+  const { changed } = state;
   let groups: number[] | null = null;
-  for (let index = 0; index < count; index++)
+  for (let index = 0; index < changed.length; index++)
     if (state.kind[changed[index]] === VIRTUAL) (groups ??= []).push(changed[index]);
   for (let notifyIndex = 0; notifyIndex < notify.length; notifyIndex++) {
     const id = notify[notifyIndex];

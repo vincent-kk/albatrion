@@ -16,20 +16,16 @@ import { settleBaseline } from './utils/settleBaseline';
  *   `published`, `freeRanges` and `lastNotify`. Until the operation closes, every change is journaled.
  */
 export function commit(state: State) {
-  const { changed } = state;
-  state.lastNotify = changed.length
-    ? publishChanges(state, changed)
-    : EMPTY_LIST;
+  state.lastNotify = state.changed.length ? publishChanges(state) : EMPTY_LIST;
   settleBaseline(state);
   freeRetired(state);
 }
 /** Rebuild and publish what the changed occurrences alter. */
-function publishChanges(state: State, changed: readonly number[]): number[] {
-  const count = changed.length;
-  listRebuilds(state, changed, count, state.operation);
-  const notify = listChangedLeaves(state, changed, count);
+function publishChanges(state: State): number[] {
+  listRebuilds(state);
+  const notify = listChangedLeaves(state);
   rebuildOutputs(state, notify);
   publishValues(state, notify);
-  publishGroups(state, changed, count, notify);
+  publishGroups(state, notify);
   return notify;
 }
