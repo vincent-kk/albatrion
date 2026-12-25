@@ -12,7 +12,7 @@ export interface SettlementWork {
   /** Conditions and selections to decide in the next layout step, ordered by rank. */
   readonly heap: RankedIndexHeap;
   /** Formulas whose observation may differ at the next wave. */
-  readonly ruleQueue: Set<number>;
+  ruleQueue: number[];
   /** Fields whose handler may observe another value at the next wave. */
   readonly handlerQueue: Set<number>;
   /** Formulas to run in this operation even if they observe what they did, because they threw. */
@@ -59,10 +59,10 @@ export interface SettlementWork {
   readonly heldRecords: Map<number, Readonly<Record<string, unknown>>>;
   /** Length each array was given by a write of the open wave, before protection; a later write of the wave past it is void. */
   readonly writtenExtents: Map<number, number>;
-  /** The rules and conditions that changed in the last wave, which a failed input reports. */
-  readonly restless: Set<number>;
+  /** The rules and conditions that changed in the last wave, which a failed input reports. One can be listed twice. */
+  readonly restless: number[];
   /** The fields whose handler ran in the last wave, reported likewise. */
-  readonly restlessHandlers: Set<number>;
+  readonly restlessHandlers: number[];
   /** Whether a field left with an observation since the last wave; the next wave then still changes something. */
   hasForgotten: boolean;
   /** Waves of an input that went past the wave limit; 0 for any other. */

@@ -16,7 +16,7 @@ export function completeWave(
 ): void {
   grantEntries(state, isInput, form);
   // A value for an address that stays hidden is void as a source; a caller's one stays with its object.
-  state.work.parked.clear();
-  state.work.writtenExtents.clear();
+  if (state.work.parked.size > 0) state.work.parked.clear();
+  if (state.work.writtenExtents.size > 0) state.work.writtenExtents.clear();
   publishWave(state);
 }

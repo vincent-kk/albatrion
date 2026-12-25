@@ -2,13 +2,14 @@ import type { State } from '../../../../../structures/state/types/state';
 import { clearJournal } from '../../../utils/journal/clearJournal';
 
 /**
- * Begin an operation, whose working memory ends with it: count the operation and the revision, and empty the previous
+ * Begin an operation, whose working memory ends with it: count the operation, the revision and the observation, and empty the previous
  * operation's commit list and journal. Every input that runs an operation calls it once, before its first install.
  * @param state - The mounted state.
  */
 export function beginOperation(state: State): void {
   state.operation++;
   state.revision++;
+  state.observation++;
   state.changed.length = 0;
   state.readingCandidates?.clear();
   state.work.exceeded = undefined;

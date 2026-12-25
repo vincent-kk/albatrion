@@ -25,6 +25,8 @@ type SelectionChange = readonly [
  * @throws BudgetError when more fields are live, or lie deeper, than a form may have.
  */
 export function applyStructure(state: State): void {
+  // A selection that changes has queued its field.
+  if (state.work.layoutQueue.size === 0) return;
   const changes: SelectionChange[] = [];
   for (const [id, after] of state.work.selected) {
     const plan = state.template[id].selections!.get(state.local[id])!;

@@ -89,6 +89,7 @@ export function allocateState(
     journalBefore: [],
     journalUndo: [],
     revision: 0,
+    observation: 0,
     operation: 0,
     changed: [],
     buckets: [],

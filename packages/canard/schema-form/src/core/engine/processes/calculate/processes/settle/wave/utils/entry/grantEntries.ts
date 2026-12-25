@@ -1,3 +1,4 @@
+import { EMPTY_LIST } from '../../../../../structures/state/constants/empty';
 import type { State } from '../../../../../structures/state/types/state';
 import { hasNullContainerSource } from '../../../../../structures/state/utils/readings/hasNullContainerSource';
 import { storeHidden } from '../../../utils/install/storeHidden';
@@ -60,7 +61,8 @@ function closeBelowNull(
   return true;
 }
 /** Empty `entering` into the order the fields take their values: a field after its parent. */
-function takeEntering(state: State): number[] {
+function takeEntering(state: State): readonly number[] {
+  if (state.work.entering.size === 0) return EMPTY_LIST;
   const levels: number[][] = [];
   for (const id of state.work.entering)
     if (state.live[id]) (levels[state.depth[id]] ??= []).push(id);

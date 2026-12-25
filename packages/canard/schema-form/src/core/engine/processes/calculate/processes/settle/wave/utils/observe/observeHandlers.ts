@@ -44,7 +44,7 @@ export function observeHandlers(state: State): HandlerObservation {
       continue;
     journalWrite(state, 'injectKey', slot);
     state.injectKey[slot] = [rule.contribution, value];
-    state.work.restlessHandlers.add(owner);
+    state.work.restlessHandlers.push(owner);
     firing.push({ owner, rule, path });
   }
   handlerQueue.clear();

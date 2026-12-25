@@ -1,6 +1,7 @@
 import type { SelectedFacts } from '../../../../../../structures/graph/types/selection';
 import type { State } from '../../../../../../structures/state/types/state';
 import { setLeaf } from '../../../../utils/cells/setLeaf';
+import { enqueue } from '../../../../utils/queue/enqueue';
 
 /**
  * Read a leaf again under the kinds of its new selection and let the next wave compare a changed formula.
@@ -22,5 +23,5 @@ export function updateSelectedLeaf(
       state.readAccepted[next](state, next, state.stored[state.slot[next]]),
     );
   if (after.derived?.expression !== before.derived?.expression)
-    state.work.ruleQueue.add(next);
+    enqueue(state, next);
 }

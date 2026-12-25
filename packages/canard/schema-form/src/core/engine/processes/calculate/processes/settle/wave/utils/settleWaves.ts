@@ -33,8 +33,8 @@ export function settleWaves(state: State): void {
       overtime ??= createOvertime(state);
       if (!overtime.isAdvancing()) failSettlement(state, 'waveLimit');
     }
-    state.work.restless.clear();
-    state.work.restlessHandlers.clear();
+    state.work.restless.length = 0;
+    state.work.restlessHandlers.length = 0;
     if (requests) {
       installRequests(state, requests);
       publishWave(state);
@@ -44,8 +44,8 @@ export function settleWaves(state: State): void {
     overtime?.noteRows();
     completeWave(state, false);
   }
-  state.work.restless.clear();
-  state.work.restlessHandlers.clear();
+  state.work.restless.length = 0;
+  state.work.restlessHandlers.length = 0;
   state.work.waves = 0;
   settleFlags(state);
 }

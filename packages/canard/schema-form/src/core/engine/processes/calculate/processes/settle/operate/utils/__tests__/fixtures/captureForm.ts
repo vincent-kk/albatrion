@@ -12,6 +12,10 @@ const isEndedOperation: StampRule = (state, value, before) =>
 /** The stamp names a revision of the undone operation. */
 const isEndedRevision: StampRule = (state, value, before) =>
   Number(value) > before.counters.revision && Number(value) <= state.revision;
+/** The stamp names an observation of the undone operation. */
+const isEndedObservation: StampRule = (state, value, before) =>
+  Number(value) > before.counters.observation &&
+  Number(value) <= state.observation;
 
 /** Columns the journal leaves alone, with what an undone operation may leave in them. */
 const STAMPS: Partial<Record<Column, StampRule>> = {
@@ -19,7 +23,9 @@ const STAMPS: Partial<Record<Column, StampRule>> = {
   baseFlipAt: (state, value, before) =>
     isEndedOperation(state, value, before) && Number(value) < state.baselineOp,
   itemsAt: isEndedOperation,
-  queuedAt: isEndedRevision,
+  queuedAt: (state, value, before) =>
+    isEndedRevision(state, value, before) ||
+    isEndedObservation(state, value, before),
   savedAt: isEndedOperation,
   // Bits count only for the operation `savedAt` names.
   savedColumns: () => true,
@@ -54,7 +60,12 @@ const SCRATCH: readonly (keyof State)[] = [
   'injections',
 ];
 /** Counters that never go back, with the least an undone operation leaves. */
-const COUNTERS = ['operation', 'revision', 'baselineOp'] as const;
+const COUNTERS = [
+  'operation',
+  'revision',
+  'observation',
+  'baselineOp',
+] as const;
 
 /** Copy containers and collections; keep every other value, compiled entries included, by identity. */
 function copy(value: unknown): unknown {
@@ -149,6 +160,7 @@ export function captureForm(engineState: EngineState): FormCapture {
     counters: {
       operation: state.operation,
       revision: state.revision,
+      observation: state.observation,
       baselineOp: state.baselineOp,
     },
     engine: new Map(

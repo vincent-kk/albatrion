@@ -47,6 +47,8 @@ export interface SharedState {
   readonly pending: Set<number>;
   /** Revision counter: the conditions queued between two layout decisions share one. Kind: stamp. */
   revision: number;
+  /** Observation counter: the formulas queued between two waves share one. Kind: stamp. */
+  observation: number;
   /** Operation counter (an operation spans several revisions). Kind: stamp. */
   operation: number;
   /** Occurrences listed for the commit's rebuild and notification. Kind: operation scratch. */

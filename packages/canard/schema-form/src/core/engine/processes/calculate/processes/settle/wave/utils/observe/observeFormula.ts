@@ -35,7 +35,7 @@ export function observeFormula(
     return false;
   journalWrite(state, 'key', slot);
   state.key[slot] = facts;
-  state.work.restless.add(id);
+  state.work.restless.push(id);
   if (!isRetry && !last && hasOwnReading(state, id)) return true;
   const result = graph.evaluate![local](state, id, facts, graph, local);
   if (result === THREW) state.pending.add(id);

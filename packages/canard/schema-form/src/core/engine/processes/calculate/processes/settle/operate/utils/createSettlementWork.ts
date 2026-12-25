@@ -10,7 +10,7 @@ import type { SettlementWork } from '../../../../structures/state/types/settleme
 export function createSettlementWork(rank: number[]): SettlementWork {
   return {
     heap: new RankedIndexHeap(rank),
-    ruleQueue: new Set(),
+    ruleQueue: [],
     handlerQueue: new Set(),
     retries: new Set(),
     turnedNulls: new Set(),
@@ -31,8 +31,8 @@ export function createSettlementWork(rank: number[]): SettlementWork {
     refusedDefaults: new Map(),
     heldRecords: new Map(),
     writtenExtents: new Map(),
-    restless: new Set(),
-    restlessHandlers: new Set(),
+    restless: [],
+    restlessHandlers: [],
     hasForgotten: false,
     waves: 0,
     exceeded: undefined,

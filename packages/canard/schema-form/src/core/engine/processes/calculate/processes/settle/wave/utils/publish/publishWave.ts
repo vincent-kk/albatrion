@@ -11,10 +11,12 @@ import { settleCell } from './settleCell';
  */
 export function publishWave(state: State): void {
   flushRebinds(state);
-  drainOutputs(state, state.work.publishQueue, (id) =>
-    publishOutput(state, id),
-  );
-  state.work.publishQueue.clear();
-  for (const cell of state.work.cellQueue) settleCell(state, cell);
-  state.work.cellQueue.clear();
+  const { publishQueue, cellQueue } = state.work;
+  if (publishQueue.size > 0) {
+    drainOutputs(state, publishQueue, (id) => publishOutput(state, id));
+    publishQueue.clear();
+  }
+  if (cellQueue.size === 0) return;
+  for (const cell of cellQueue) settleCell(state, cell);
+  cellQueue.clear();
 }

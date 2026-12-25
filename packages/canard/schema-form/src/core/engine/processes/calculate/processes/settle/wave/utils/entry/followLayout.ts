@@ -10,6 +10,7 @@ import { divideReceived } from './divideReceived';
 export function followLayout(state: State): void {
   applyStructure(state);
   divideReceived(state);
+  if (state.work.loaded.length === 0) return;
   const loaded = state.work.loaded.splice(0);
   const waiting = loaded.filter((id) => liesInWaitingRow(state, id));
   divideLoaded(

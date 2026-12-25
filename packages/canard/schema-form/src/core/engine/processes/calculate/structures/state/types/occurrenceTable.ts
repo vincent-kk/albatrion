@@ -46,7 +46,7 @@ export interface OccurrenceTable {
   readonly published: unknown[];
   /** Liveness of each occurrence in the working state. Kind: rule state. */
   readonly live: boolean[];
-  /** Revision in which an occurrence was last put on the queue. Kind: de-duplication mark. */
+  /** Revision in which a condition or a selection, or observation in which a formula, was last queued. Kind: de-duplication mark. */
   readonly queuedAt: number[];
   /** Revision in which a container's output was last built. Kind: stamp. */
   readonly builtAt: number[];
