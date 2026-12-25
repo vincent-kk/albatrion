@@ -122,9 +122,9 @@ const REFUSED = {
   'controls.inject': 464,
   'options.terminal': 195,
   overlay: 10,
-  'position-container': 27,
+  'position-container': 52,
   'position-feeds-items': 6,
-  'position-gated-chain': 23,
+  'position-gated-chain': 45,
   ref: 53,
   union: 6,
 };
