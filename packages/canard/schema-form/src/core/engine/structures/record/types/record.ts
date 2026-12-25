@@ -184,7 +184,10 @@ export interface FieldNodeRecord<Self> {
   __deliveryPreviousComputedBits__?: number;
   /** Effective schema identity before this commit's first schema change. */
   __deliveryPreviousSchema__?: EffectiveSchema;
-  /** Interaction state before settlement clears or patches it. */
+  /**
+   * Interaction state before settlement clears or patches it. On a node that was never delivered, the state its patches
+   * have counted in the form-wide state.
+   */
   __deliveryPreviousState__?: NodeStateFlags;
   /** Last compared watch values, present only on declared watch targets. */
   __deliveryWatchValues__?: readonly unknown[];

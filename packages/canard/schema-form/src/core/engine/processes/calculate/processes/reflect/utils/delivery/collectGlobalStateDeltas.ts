@@ -47,20 +47,23 @@ export const collectGlobalStateDeltas = <Self extends FieldNodeRecord<Self>>(
     departing,
     loadNodes,
     visit(node: Self): void {
-      const previousState =
+      const isStateChanged = !!(
         node.__deliveryChanges__ & FieldNodeEventType.UpdateState
-          ? (node.__deliveryPreviousState__ ?? node.__state__)
-          : node.__state__;
+      );
+      const previousState = isStateChanged
+        ? (node.__deliveryPreviousState__ ?? node.__state__)
+        : node.__state__;
+      // A node that was never delivered counts only once a patch has counted it (`countStateChange`).
+      const isCounted = node.__isDeliveryInitialized__ || isStateChanged;
       if (departing.size && departing.has(node)) {
-        if (node.__isDeliveryInitialized__)
-          accumulateGlobalStateDeltas(deltas, previousState, {});
+        if (isCounted) accumulateGlobalStateDeltas(deltas, previousState, {});
         if (node.isDetached) return;
       }
       if (node.isDetached) return;
       if (context.enteredNodes.size && context.enteredNodes.has(node)) {
         accumulateGlobalStateDeltas(
           deltas,
-          node.__isDeliveryInitialized__ ? previousState : {},
+          isCounted ? previousState : {},
           node.__state__,
         );
         return;

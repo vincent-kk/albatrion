@@ -2,7 +2,6 @@ import type { Fn } from '@aileron/declare';
 
 import type { NodeStateFlags } from '../../../../../foundations/types/state';
 import {
-  accumulateGlobalStateDeltas,
   advanceFieldNodeRevealSequence,
   FieldNodeEventType,
   publishGlobalStateDeltas,
@@ -13,6 +12,7 @@ import type { FieldNodeRecord } from '../../../../../structures/record';
 import { settleFieldNodeInteraction } from '../../../../calculate';
 import { enterNonSettleEntry } from '../../chain/enterNonSettleEntry';
 import { closeStateEntry } from './closeStateEntry';
+import { countStateChange } from './countStateChange';
 
 /**
  * Change interaction flags on every live occurrence in a subtree.
@@ -36,14 +36,7 @@ export const writeSubtreeState = <Self extends FieldNodeRecord<Self>>(
     const previous = current.__state__;
     settleFieldNodeInteraction(current, patch);
     if (previous !== current.__state__) {
-      // The open batch edge counts a settled state change from its first state.
-      if (!(current.__deliveryChanges__ & FieldNodeEventType.UpdateState))
-        accumulateGlobalStateDeltas(
-          deltas,
-          previous,
-          current.__state__,
-          readChangedKeys(previous),
-        );
+      countStateChange(deltas, current, previous, readChangedKeys(previous));
       runtime.hasStateChanged = true;
       queueNonSettleEvent(
         current,
