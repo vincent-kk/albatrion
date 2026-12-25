@@ -113,3 +113,25 @@ describe('a formula that reads an undeclared key', () => {
     ]);
   });
 });
+
+/**
+ * An object cannot read a list, so it has no value and nothing lies below it. The Lean model answers so for the list.
+ * It reads the `0` of a path as a position alone, so the key follows the rule of every other undeclared key.
+ */
+it('reads a key named like a position in an object, and no row of a list the object holds', () => {
+  const schema = {
+    type: 'object',
+    properties: {
+      d: { type: 'object', properties: { k: number } },
+      q: { ...number, default: 1, controls: { active: '/d/0 === 5' } },
+      s: { ...number, controls: { derived: '/d/0' } },
+    },
+  } as AuthoredSchema;
+  const inputs: Input[] = [{ set: ['/d', { 0: 5 }] }, { set: ['/d', [5]] }];
+  expect(replayInputs(schema, { d: [5] }, inputs).outputs).toEqual([
+    {},
+    { d: { 0: 5 }, q: 1, s: 5 },
+    // A formula that reads nothing leaves the last value in its field.
+    { s: 5 },
+  ]);
+});
