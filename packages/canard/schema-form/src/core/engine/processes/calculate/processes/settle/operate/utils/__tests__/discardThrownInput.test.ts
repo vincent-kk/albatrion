@@ -37,6 +37,50 @@ const HISTORIES: Record<
   string,
   readonly [schema: object, load: unknown, earlier: readonly OperationInput[]]
 > = {
+  'a row that left its place for another template': [
+    {
+      type: 'object',
+      properties: {
+        on: NUMBER,
+        l: {
+          type: 'array',
+          prefixItems: [
+            {
+              type: 'object',
+              properties: {
+                k: NUMBER,
+                o: { type: 'object', properties: { p: NUMBER } },
+              },
+            },
+          ],
+        },
+      },
+      allOf: [
+        {
+          controls: { active: './on === 1' },
+          properties: {
+            l: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {
+                  o: { type: 'object', properties: { q: NUMBER } },
+                },
+              },
+            },
+          },
+        },
+      ],
+    },
+    { on: 0, l: [{ o: { p: 5, z: 1 }, k: 2 }] },
+    [
+      {
+        kind: 'array',
+        target: { segments: ['l'] },
+        verb: { kind: 'insert', index: 0, value: {} },
+      },
+    ],
+  ],
   'a removed row of its own kind': [
     {
       type: 'object',
