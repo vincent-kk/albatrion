@@ -1,11 +1,7 @@
 import type { BlueprintSchema } from '../../../../../../../structures/blueprint';
-// A container's twin stays `out(p)` (T1): after the mount and after every operation of seeded streams over a plain form
-// and two forms with arrays (leaf and object writes, merges, resets, context changes and the array verbs of the
-// occurrence-table stream, operate/utils/__tests__/occurrenceTable.test.ts, on its schema), every live container's
-// twin, when it keeps one, equals `buildOutput` and is not the published object (E1), and every live container's solved
-// output equals `buildOutput` (E2). `buildOutput` refreshes a slot's cached undeclared keys; the check restores them so
-// it changes nothing the next commit reads. Run: node --import tsx --test <this file> (from the schema-form package
-// directory).
+// After the mount and after every drawn operation, on a plain form and two forms with arrays, the solved output of each
+// live container equals what `buildOutput` makes of the current state. Its twin, where it keeps one, equals that too and
+// is not the published object.
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 
@@ -99,7 +95,10 @@ function operate(state: State, random: () => number): void {
   } else write(state, pick(fields, random), pick(VALUES, random));
 }
 
-/** `out(p)` of the current state, with the slot's cached undeclared keys left as the engine had them. */
+/**
+ * The output of a container built from the current state. The slot's cached undeclared keys stay as they were, so the
+ * check changes nothing the next commit reads.
+ */
 function readFull(state: State, occurrence: number): unknown {
   const at = state.slot[occurrence];
   const [source, extras] = [state.extrasSrc[at], state.extrasList[at]];
@@ -109,18 +108,18 @@ function readFull(state: State, occurrence: number): unknown {
   return out;
 }
 
-/** E1 and E2 over every live container; returns the number of twins checked. */
+/** Check the solved output and the twin of every live container; returns the number of twins checked. */
 function expectTwins(state: State, when: string): number {
   let twins = 0;
   for (let kindIndex = 0; kindIndex < state.kind.length; kindIndex++) {
     if (!state.live[kindIndex] || (state.kind[kindIndex] !== OBJECT && state.kind[kindIndex] !== ARRAY)) continue;
     const full = readFull(state, kindIndex);
-    assert.ok(isSameOutput(state.solved[kindIndex], full), `${when}: E2 at ${kindIndex}: ${JSON.stringify(state.solved[kindIndex])} vs ${JSON.stringify(full)}`);
+    assert.ok(isSameOutput(state.solved[kindIndex], full), `${when}: solved output at ${kindIndex}: ${JSON.stringify(state.solved[kindIndex])} vs ${JSON.stringify(full)}`);
     const twin = state.twin[kindIndex];
     if (twin === null) continue;
     twins++;
-    assert.ok(isSameOutput(twin, full), `${when}: E1 at ${kindIndex}: twin ${JSON.stringify(twin)} vs ${JSON.stringify(full)}`);
-    assert.notEqual(twin, state.solved[kindIndex], `${when}: E1 at ${kindIndex}: the twin is the published object`);
+    assert.ok(isSameOutput(twin, full), `${when}: twin at ${kindIndex}: ${JSON.stringify(twin)} vs ${JSON.stringify(full)}`);
+    assert.notEqual(twin, state.solved[kindIndex], `${when}: at ${kindIndex} the twin is the published object`);
   }
   return twins;
 }
