@@ -2,6 +2,7 @@ import { VIRTUAL } from '../../../../structures/graph/constants/occurrenceKinds'
 import type { State } from '../../../../structures/state/types/state';
 import { readGroupValue } from '../../../../structures/state/utils/readings/readGroupValue';
 import { isSameOutput } from '../../../../structures/state/utils/values/isSameOutput';
+import { journalWrite } from '../../utils/journal/journalWrite';
 
 /**
  * Publish the tuple of every virtual group whose liveness changed or one of whose members published a change, and call its listeners
@@ -32,6 +33,7 @@ export function publishGroups(
     for (const group of new Set(groups)) {
       const tuple = state.live[group] ? readGroupValue(state, group) : undefined;
       if (isSameOutput(state.published[group], tuple)) continue;
+      journalWrite(state, 'published', group);
       state.published[group] = tuple;
       if (state.injections) notify.push(group);
       const list = state.listeners[group];

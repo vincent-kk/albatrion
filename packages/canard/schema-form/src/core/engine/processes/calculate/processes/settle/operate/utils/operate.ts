@@ -31,7 +31,8 @@ import { runOperation } from './runOperation';
 /**
  * Run one operation over the engine's form and collect its outcome. The first operation allocates the form with the
  * runtime's current context and the configured load data; a first load mounts through `mountState` instead. An input
- * that exceeds the wave or the structure limit is discarded whole: the form keeps what it held, and the outcome only reports.
+ * that cannot settle is discarded whole: the form keeps what it held. A limit is told in the outcome, any other error is
+ * thrown again.
  * @param engineState - The engine state; its `state`, context and lifetimes change.
  * @param services - The mount's initial context and load data, read by the first operation only.
  * @param operation - The caller's operation.
@@ -88,7 +89,10 @@ export function operate(
     const scope = runOperation(engineState, input, target);
     outcome = collectOutcome(engineState, engineState.state!, scope);
   } catch (error) {
-    if (!(error instanceof BudgetError)) throw error;
+    if (!(error instanceof BudgetError)) {
+      discardInput(engineState, entry);
+      throw error;
+    }
     const segments = readSegments(
       engineState,
       engineState.state!,
@@ -103,8 +107,8 @@ export function operate(
     outcome = composeDiscardedOutcome(input, { segments, extent }, reports);
   } finally {
     engineState.isSettling = false;
+    const { state } = engineState;
+    if (state) state.previousOriginals = state.injections = undefined;
   }
-  const { state } = engineState;
-  if (state) state.previousOriginals = state.injections = undefined;
   return outcome;
 }

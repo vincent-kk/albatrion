@@ -1,6 +1,7 @@
 import type { State } from '../../../../structures/state/types/state';
 import { buildOutput } from '../../../../structures/state/utils/readings/buildOutput';
 import { isSameOutput } from '../../../../structures/state/utils/values/isSameOutput';
+import { journalWrite } from '../../utils/journal/journalWrite';
 import { copyTwin } from './copyTwin';
 import { listTrimmedItems } from './listTrimmedItems';
 import { refreshTwin } from './refreshTwin';
@@ -23,6 +24,7 @@ export function rebuildOutputs(state: State, notify: number[]) {
     for (let bucketIndex = 0; bucketIndex < bucket.length; bucketIndex++) {
       const id = bucket[bucketIndex];
       if (state.live[id]) {
+        journalWrite(state, 'solved', id);
         const twin = refreshTwin(state, id, state.childOccurrences[id]);
         if (typeof twin === 'boolean') {
           if (twin) state.solved[id] = copyTwin(state.twin[id]!);

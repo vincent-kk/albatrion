@@ -10,6 +10,8 @@ export interface InputEntry {
   /** The mounted form, or undefined while no operation has settled: such a form has nothing to return to. */
   readonly mounted:
     | {
+        /** Number of the last operation. */
+        readonly operation: number;
         /** Occurrence count. */
         readonly length: number;
         /** The load data. */

@@ -3,6 +3,7 @@ import { isSameValueZero } from '@winglet/common-utils/lib';
 import { ARRAY, FLAG, OBJECT } from '../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../structures/state/types/state';
 import { isSameOutput } from '../../../../structures/state/utils/values/isSameOutput';
+import { journalWrite } from '../../utils/journal/journalWrite';
 
 /**
  * List the changed non-container occurrences whose published value the commit replaces:
@@ -30,9 +31,10 @@ export function listChangedLeaves(
         solvedValue !== null &&
         typeof solvedValue === 'object' &&
         isSameOutput(state.published[id], solvedValue)
-      )
+      ) {
+        journalWrite(state, 'solved', id);
         state.solved[id] = state.published[id];
-      else notify.push(id);
+      } else notify.push(id);
     }
   }
   return notify;

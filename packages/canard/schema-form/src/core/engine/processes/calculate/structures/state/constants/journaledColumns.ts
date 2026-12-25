@@ -27,6 +27,7 @@ export const JOURNALED_COLUMNS = {
   pos: 1 << 22,
   unplaced: 1 << 23,
   ownRows: 1 << 24,
+  published: 1 << 25,
 } as const satisfies Partial<Record<keyof OccurrenceTable, number>>;
 
 /** A column whose writes are journaled. */

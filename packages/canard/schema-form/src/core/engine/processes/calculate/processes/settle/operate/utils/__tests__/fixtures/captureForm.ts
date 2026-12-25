@@ -32,6 +32,9 @@ const STAMPS: Partial<Record<Column, StampRule>> = {
     Number(value) <= state.containerRevision,
   // Bits count only for the operation `savedAt` names.
   savedColumns: () => true,
+  builtAt: isEndedOperation,
+  // Without a twin the next commit builds the container in full.
+  twin: (_, value) => value === null,
 };
 /** Columns that hold compiled objects and functions, compared by identity. */
 const COMPILED: readonly Column[] = [
@@ -61,6 +64,8 @@ const SCRATCH: readonly (keyof State)[] = [
   'sourceBefore',
   'publishedCopies',
   'injections',
+  'buckets',
+  'childOccurrences',
 ];
 /** Counters that never go back, with the least an undone operation leaves. */
 const COUNTERS = [
@@ -108,13 +113,20 @@ const copyList = (value: unknown): unknown =>
         : value;
 
 /** Occurrences of retired ranges: a later instance resets every column, and the generation only has to keep growing. */
-function listFree({ freeRanges }: State): Set<number> {
+function listFree({ freeRanges, template }: State): Set<number> {
+  const regions = new Set(
+    template.flatMap(({ propertyRegions }) => [
+      ...(propertyRegions?.values() ?? []),
+    ]),
+  );
   return new Set(
-    [...freeRanges].flatMap(([{ count }, bases]) =>
-      bases.flatMap((base) =>
-        Array.from({ length: count }, (_, index) => base + index),
-      ),
-    ),
+    [...freeRanges].flatMap(([graph, bases]) => {
+      // The root of a recursive region is the property that opened it, which stays with its parent.
+      const length = regions.has(graph) ? graph.count - 1 : graph.count;
+      return bases.flatMap((base) =>
+        Array.from({ length }, (_, index) => base + index),
+      );
+    }),
   );
 }
 
@@ -240,6 +252,8 @@ export function listFormDifferences(
       name === 'work' ? copyWork(state) : copy(state[name as keyof State]);
     if (!isSame(now, member)) differences.push('state.' + name);
   }
+  if ([...state.buckets, ...state.childOccurrences].some((list) => list?.length))
+    differences.push('state.buckets or childOccurrences');
   if (state.baselineOp !== state.operation + 1)
     differences.push('state.baselineOp');
   if (state.injections || state.journalAt.length || state.journalUndo.length)

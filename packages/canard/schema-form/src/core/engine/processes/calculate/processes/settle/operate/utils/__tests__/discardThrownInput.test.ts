@@ -1,0 +1,125 @@
+import { isDeepStrictEqual } from 'node:util';
+import { describe, expect, it, vi } from 'vitest';
+
+import type { OperationInput } from '../../../../../structures/contract/types/calculator';
+import type * as journal from '../../../utils/journal/journalWrite';
+import { captureForm, listFormDifferences } from './fixtures/captureForm';
+import { compileForm } from './fixtures/createEngineState';
+import {
+  FORMS,
+  LOADS,
+  NUMBER,
+  createRandom,
+  drawInput,
+  mount,
+  run,
+} from './fixtures/drawnInputs';
+
+/** Journaled writes left until one throws. Every step of an input journals, so any of them can be the one that fails. */
+const failure = vi.hoisted(() => ({ in: Infinity }));
+vi.mock('../../../utils/journal/journalWrite', async (load) => {
+  const actual = await load<typeof journal>();
+  return {
+    journalWrite: (...args: Parameters<typeof actual.journalWrite>) => {
+      if (failure.in-- === 0) throw new Error('stopped');
+      actual.journalWrite(...args);
+    },
+  };
+});
+
+/** The object of a declaration that contains itself and ends with null. */
+const NODE = {
+  type: ['object', 'null'],
+  properties: { v: { type: 'number' }, next: { $ref: '#/$defs/node' } },
+};
+/** Forms with an input that comes before the stopped one, which writes `on`. */
+const HISTORIES: Record<
+  string,
+  readonly [schema: object, load: unknown, earlier: readonly OperationInput[]]
+> = {
+  'a removed row of its own kind': [
+    {
+      type: 'object',
+      properties: {
+        on: NUMBER,
+        kept: { $ref: '#/$defs/node' },
+        rows: { type: 'array', items: { $ref: '#/$defs/node' } },
+      },
+      $defs: { node: NODE },
+    },
+    { kept: null, rows: [{ v: 1, next: { v: 2, next: null } }, null] },
+    [
+      {
+        kind: 'array',
+        target: { segments: ['rows'] },
+        verb: { kind: 'remove', index: 0 },
+      },
+    ],
+  ],
+};
+
+describe('an input stopped by an unexpected error', () => {
+  it.each(Object.entries(FORMS))(
+    'leaves a form with %s as it was',
+    (_, schema) => {
+      const compiled = compileForm(schema);
+      let stopped = 0;
+      for (const [seed, load] of LOADS.entries()) {
+        const random = createRandom(seed + 11);
+        const form = mount(compiled, load);
+        for (let step = 0; step < 150; step++) {
+          const input = drawInput(form, random);
+          const before = captureForm(form);
+          failure.in = Math.floor(random() * 60);
+          try {
+            run(form, input);
+          } catch (error) {
+            expect(error).toEqual(new Error('stopped'));
+            stopped++;
+            expect(
+              listFormDifferences(form, before, isDeepStrictEqual),
+              'step ' + step + ' ' + JSON.stringify(input),
+            ).toStrictEqual([]);
+          } finally {
+            failure.in = Infinity;
+          }
+          run(form, drawInput(form, random));
+        }
+      }
+      expect(stopped).toBeGreaterThan(20);
+    },
+    60_000,
+  );
+
+  it.each(Object.entries(HISTORIES))(
+    'leaves a form with %s as it was, wherever it stops',
+    (_, [schema, load, earlier]) => {
+      const compiled = compileForm(schema as Parameters<typeof compileForm>[0]);
+      const node = { v: 3, next: { v: 4, next: null } };
+      const value = { on: 1, ...('$defs' in schema && { kept: node }) };
+      for (let at = 0, isStopped = true; isStopped; at++) {
+        const form = mount(compiled, load);
+        for (const input of earlier) run(form, input);
+        const before = captureForm(form);
+        failure.in = at;
+        try {
+          run(form, {
+            kind: 'write',
+            target: { segments: [] },
+            mode: 'merge',
+            origin: 'call',
+            value,
+          });
+          isStopped = false;
+        } catch {
+          expect(
+            listFormDifferences(form, before, isDeepStrictEqual),
+            'write ' + at,
+          ).toStrictEqual([]);
+        } finally {
+          failure.in = Infinity;
+        }
+      }
+    },
+  );
+});

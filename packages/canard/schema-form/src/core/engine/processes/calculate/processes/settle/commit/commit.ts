@@ -9,24 +9,27 @@ import { rebuildOutputs } from './utils/rebuildOutputs';
 import { settleBaseline } from './utils/settleBaseline';
 
 /**
- * Commit the operation that has just settled: free the instances it retired, close its liveness baseline, rebuild the
- * output of every live ancestor of a changed occurrence (deepest first, keeping an equal output's published object),
- * publish the new values and call the listeners of the nodes whose published value changed.
+ * Commit the operation that has just settled: rebuild the output of every live ancestor of a changed occurrence (deepest
+ * first, keeping an equal output's published object) and publish the new values. Then close the operation: from there on
+ * nothing undoes it, so what the next operation relies on changes last.
  * @param state - The mounted state after `settle`; consumes `changed`, `flipped` and `retiredNow`, and changes `solved`,
- * `published`, `freeRanges` and `lastNotify`.
+ *   `published`, `freeRanges` and `lastNotify`. Until the operation closes, every change is journaled.
  */
 export function commit(state: State) {
-  if (!state.graph.contractGates) freeRetired(state);
+  const { changed } = state;
+  state.lastNotify = changed.length
+    ? publishChanges(state, changed)
+    : EMPTY_LIST;
   settleBaseline(state);
-  if (state.graph.contractGates) freeRetired(state);
-  state.lastNotify = EMPTY_LIST;
-  const changed = state.changed;
-  if (!changed.length) return;
+  freeRetired(state);
+}
+/** Rebuild and publish what the changed occurrences alter. */
+function publishChanges(state: State, changed: readonly number[]): number[] {
   const count = changed.length;
   listRebuilds(state, changed, count, state.operation);
   const notify = listChangedLeaves(state, changed, count);
   rebuildOutputs(state, notify);
-  state.lastNotify = notify;
   publishNotices(state, notify);
   publishGroups(state, changed, count, notify);
+  return notify;
 }
