@@ -32,6 +32,7 @@ export function allocateState(
     markSource: graph.markSource!,
     injections: undefined,
     inputReports: undefined,
+    refusedWrites: undefined,
     reportSources: undefined,
     template: [],
     local: [],
