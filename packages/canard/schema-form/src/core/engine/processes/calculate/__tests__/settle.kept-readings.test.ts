@@ -70,3 +70,15 @@ it.each([
     expect(ended.defaultValue).toBe('x');
   },
 );
+
+it('returns the same undeclared rows after a write of equal data', () => {
+  const form = open(
+    { m: number, l: { type: 'array', prefixItems: [number] } },
+    { m: 1, l: [1, { a: 1 }, 3] },
+  );
+  const { extras } = form.find('/l')!;
+  form.setValue({ m: 2, l: [1, { a: 1 }, 3] });
+  expect(form.find('/l')!.extras).toBe(extras);
+  form.setValue({ m: 2, l: [1, { a: 2 }, 3] });
+  expect(form.find('/l')!.extras).toEqual([{ a: 2 }, 3]);
+});

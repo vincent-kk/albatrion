@@ -1,6 +1,5 @@
-import { isSameValueZero } from '@winglet/common-utils/lib';
-
 import type { State } from '../../../../../structures/state/types/state';
+import { isDeepSame } from '../../../../../structures/state/utils/values/isDeepSame';
 
 /**
  * Read what an array holds past its prefix when no `items` declares those positions (contract `Reading.extras`).
@@ -20,9 +19,7 @@ export function readUndeclaredRows(
   const rows = state.items[id]!.slice(from, state.members[id]);
   if (rows.length === 0) return undefined;
   const values = rows.map((row) => state.stored[state.slot[row]]);
-  const isSame =
-    Array.isArray(previous) &&
-    previous.length === values.length &&
-    values.every((value, index) => isSameValueZero(value, previous[index]));
-  return isSame ? previous : Object.freeze(values);
+  return Array.isArray(previous) && isDeepSame(previous, values)
+    ? previous
+    : Object.freeze(values);
 }
