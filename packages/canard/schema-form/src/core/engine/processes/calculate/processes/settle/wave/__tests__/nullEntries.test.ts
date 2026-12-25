@@ -108,3 +108,42 @@ it.each<[string, AuthoredSchema, unknown, Input[], unknown[]]>([
     );
   },
 );
+
+const undeclaredAfter = (items: object) => ({
+  ...items,
+  allOf: [
+    { controls: { active: './x === undefined' }, properties: { v: number } },
+  ],
+});
+
+/** `v` is declared while the row is null. The outputs after the load are answers of the model. */
+it.each<[string, AuthoredSchema, unknown, Input[], unknown[]]>([
+  [
+    'in a list',
+    object({ s: { type: 'array', items: undeclaredAfter(row) } }),
+    { s: [null] },
+    [{ overwrite: { s: [{ x: 1, v: 5 }] } }],
+    [{ s: [{ x: 1, v: 5 }] }],
+  ],
+  [
+    'in a list that left and came back',
+    object(
+      { on: number },
+      { allOf: [listing(undeclaredAfter(row), '/on === 2')] },
+    ),
+    { on: 2, s: [{ x: 3, v: 5 }, null] },
+    [
+      hide,
+      { overwrite: { on: 2, s: [null] } },
+      { merge: { s: [{ x: 1, v: 5 }, null] } },
+    ],
+    [{ on: 0 }, { on: 2, s: [null] }, { on: 2, s: [{ x: 1, v: 5 }, null] }],
+  ],
+])(
+  'an object in place of a null row keeps a name its other fields leave undeclared, %s',
+  (_title, schema, initial, inputs, outputs) => {
+    expect(replayInputs(schema, initial, inputs).outputs.slice(1)).toEqual(
+      outputs,
+    );
+  },
+);

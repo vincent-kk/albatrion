@@ -7,6 +7,7 @@ import type { State } from '../../../../structures/state/types/state';
 import { findLiveTwin } from '../../../../structures/state/utils/selections/findLiveTwin';
 import { markChanged } from '../cells/markChanged';
 import { setLeaf } from '../cells/setLeaf';
+import { enqueueAddressReaders } from '../queue/enqueueAddressReaders';
 import { enqueueRules } from '../queue/enqueueRules';
 import { forgetObservation } from '../queue/forgetObservation';
 import { touchChildren } from '../queue/touchChildren';
@@ -21,7 +22,10 @@ import { enterRow } from './enterRow';
  * @param id - The root of the subtree.
  */
 export function restartFields(state: State, id: number): void {
-  if (!state.live[id]) return void state.work.layoutQueue.add(id);
+  if (!state.live[id]) {
+    enqueueAddressReaders(state, id);
+    return void state.work.layoutQueue.add(id);
+  }
   const kind = state.kind[id];
   if (kind !== LEAF && kind !== OBJECT && kind !== ARRAY) return;
   forgetObservation(state, state.slot[id]);

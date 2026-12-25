@@ -134,7 +134,6 @@ const REFUSED = {
  */
 const DEFERRED = [
   'moved-row-with-list-of-two-fragments input 1 output:',
-  'object-over-null-row input 1 /r/1/v:',
   'list-over-leaving-object input 2 /c/0:',
   'rows-declared-after-leaving input 2 /s/0:',
   'rows-written-as-conflict-ends input 1 /s/0/v:',
@@ -143,7 +142,6 @@ const DEFERRED = [
   'list-over-leaving-number input 2 /c/0:',
   'rows-written-as-their-list-hides input 2 output:',
   'list-without-a-value-shows-a-row input 3 /c/0:',
-  'object-merged-into-null-row input 1 output:',
   'condition-reads-below-a-number-of-a-fragment input 0 /q:',
   'output-setting-beside-a-reference input 0 output:',
   // The cause of `condition-reads-place-hidden-by-its-fragment`.

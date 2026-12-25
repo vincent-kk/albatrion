@@ -10,7 +10,6 @@
 | 이름 | 입력과 모델의 결과 | 엔진의 결과 | 나온 비율 |
 | --- | --- | --- | --- |
 | `moved-row-with-list-of-two-fragments` | 행의 안쪽 배열을 두 조각이 선언할 때 앞에 행을 넣어도 안쪽 행의 선언되지 않은 키 `v`는 남습니다. | `v`를 잃습니다. | nests 3,000개 중 1개 |
-| `object-over-null-row`, `object-merged-into-null-row` | `null`이던 행에 객체를 쓰면 조건이 새 값을 읽어 조각의 필드가 받은 값 4를 가집니다. 병합할 때 조각이 적용되지 않으면 받은 값은 행의 키로 남습니다. | 받은 값 대신 기본값 8을 가집니다. 병합하면 받은 값을 잃습니다. 배열의 행이 아닌 자리의 `null`에 병합하면 맞습니다. | types 3,000개 중 1개 |
 | `list-over-leaving-object` | 객체로 켜져 있던 필드에 배열을 쓰면서 같은 입력으로 필드를 끄면, 뒤에 배열로 켜질 때 행에 값이 없습니다. | 행이 그 입력에 쓴 값 4를 보입니다. | kinds 1,500개 중 1개 |
 | `children-of-an-object-shown-as-another-type` (모델에 없습니다. 시험은 `settle.type-conflict-values.test.ts`의 "lists the kept children of an object that shows another type") | 객체가 보관하던 자식의 값은 필드가 다른 타입을 보이는 동안 `inactiveValues`에 나옵니다. 선언의 순서와 관계없고, 충돌 없이 타입만 바뀔 때도 같습니다. | 충돌에서 객체 선언이 뒤에 있거나 타입만 바뀌면 `inactiveValues`에도 `source`에도 나오지 않습니다. 값은 남아 있어 객체가 다시 보이면 돌아옵니다. | 묶음에 없는 모양입니다 |
 | `rows-declared-after-leaving` | 배열로 켜져 있던 필드에 배열을 쓰면서 같은 입력으로 필드를 끄면, 뒤에 다른 조각이 행을 선언하며 켜질 때 행에 값이 없습니다. | 행이 그 입력에 쓴 값을 보입니다. `list-over-leaving-object`와 증상은 같지만 그 폼을 고치는 자리를 바꿔도 이 폼은 그대로입니다. | lists 549개 중 1개 |
