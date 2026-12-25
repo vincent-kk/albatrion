@@ -69,7 +69,7 @@ export function runOperation(
     return mountState(engineState, input);
   engineState.childLayouts?.clear();
   state.ruleFailures = state.gateFailures = state.selectedFailures = undefined;
-  state.inputReports = undefined;
+  state.inputReports = state.refusedWrites = undefined;
   state.sourceTouched.length = state.sourceBefore.length = 0;
   const before = state.operation;
   const touches: Touch[] = [];

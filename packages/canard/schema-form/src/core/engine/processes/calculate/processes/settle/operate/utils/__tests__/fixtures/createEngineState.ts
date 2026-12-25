@@ -33,6 +33,7 @@ export function createEngineState(compiled: CompiledGraph): EngineState {
     assembled: [],
     staleSources: new Set(),
     context: undefined,
+    isSettling: false,
     interactions: new Map(),
     childLayouts:
       contractGates || hasSourceDependentLayout ? new Map() : undefined,

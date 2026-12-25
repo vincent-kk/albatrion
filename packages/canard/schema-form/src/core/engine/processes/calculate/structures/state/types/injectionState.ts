@@ -54,8 +54,6 @@ export interface InjectionState {
         }
       >
     | undefined;
-  /** Reentry refusals, delivered before declaration failures. */
-  warnings: Report[] | undefined;
   /** Authored callback guarded while it is running. */
   activeHandler?: { readonly rule: InjectionRule; refusedPath?: string };
 }

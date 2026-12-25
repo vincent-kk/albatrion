@@ -17,6 +17,8 @@ export interface State extends OccurrenceTable, SharedState {
   reportSources: Set<ReportSource> | undefined;
   /** Caller reports in invocation order. */
   inputReports: Report[] | undefined;
+  /** Writes refused because a function the form called attempted them while the input settled. */
+  refusedWrites?: Extract<Report, { kind: 'writeRefused' }>[];
   /** Per-operation state of a form with fixed-route injection declarations. */
   injections: InjectionState | undefined;
   /** The form's graph: the template of instance 0. Kind: instance structure. */

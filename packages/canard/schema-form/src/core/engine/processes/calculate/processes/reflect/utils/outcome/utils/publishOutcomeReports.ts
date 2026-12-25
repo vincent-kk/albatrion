@@ -59,7 +59,7 @@ export function publishOutcomeReports<Self extends FieldNodeRecord<Self>>(
           path: report.path,
           schemaPath: report.schemaPath,
           details: { path: report.path },
-          message: 'A write inside an inject handler has no effect',
+          message: 'A write that a function of the form attempts while the form settles has no effect',
         },
       });
     } else if (report.kind === OPERATION_REPORT_INJECT_TARGET) {

@@ -16,11 +16,13 @@ export interface EngineState {
   state: State | undefined;
   /** The validator condition service supplied at mount. */
   readonly guard?: MountServices['guard'];
-  /** The reading of each live lifetime at the last boundary, by ref. Kind: rule state. */
+  /** Whether an input is being computed, so any write that arrives comes from a function the form called. Kind: operation scratch. */
+  isSettling: boolean;
   /** Changed child places by owner in the current operation. Kind: operation scratch. */
   readonly childLayouts?: Map<number, Set<number>>;
   /** Published retained entries for a conditional form. Kind: derived projection. */
   readonly inactive?: InactiveState;
+  /** The reading of each live lifetime at the last boundary, by ref. Kind: rule state. */
   readonly readings: (Reading | undefined)[];
   /** The form context at the last boundary. Kind: rule state. */
   context: unknown;

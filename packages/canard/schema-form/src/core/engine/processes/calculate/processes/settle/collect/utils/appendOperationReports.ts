@@ -1,8 +1,5 @@
 import {
   OPERATION_REPORT_FAILURE,
-  OPERATION_REPORT_INJECT_TARGET,
-  OPERATION_REPORT_VIRTUAL_VALUES,
-  OPERATION_REPORT_WRITE_REFUSED,
 } from '@/schema-form/core/engine/processes/calculate/structures/contract/constants/outcome';
 import { REPORT_SOURCE_INJECTION } from '@/schema-form/core/engine/processes/calculate/structures/state/constants/reportSource';
 
@@ -15,7 +12,7 @@ import { collectInjectionReports } from './collectInjectionReports';
 type Failure = Extract<Report, { kind: 'failure' }>;
 
 /**
- * Drain pending handler warnings and declaration failures.
+ * Collect the refused writes, then the pending failures of handlers and declarations.
  * @param engineState - The engine after the settlement, committed or about to be discarded.
  * @param state - The settled state and its pending report sources, when any.
  * @param previousOperation - The operation number on entry, undefined when mounting.
@@ -28,6 +25,7 @@ export function appendOperationReports(
 ): Report[] | undefined {
   const sources = state.reportSources;
   let reports = state.inputReports;
+  if (state.refusedWrites) (reports ??= []).push(...state.refusedWrites);
   if (!sources) return reports;
   const changed = state.operation !== previousOperation;
   const injectionReports =
@@ -48,29 +46,16 @@ export function appendOperationReports(
   return reports;
 }
 
-/** Keep reaction warnings before reports ranked by the authored host declaration. */
+/** Rank the failures of handlers and of other rules together, by the authored host declaration. */
 function orderInjectionReports(
   engineState: EngineState,
-  reports: readonly Report[],
+  reports: ReturnType<typeof collectInjectionReports>,
   failures: readonly Failure[] | undefined,
 ): Report[] {
-  const ordered = reports.filter(
-    (report) =>
-      report.kind === OPERATION_REPORT_FAILURE ||
-      report.kind === OPERATION_REPORT_INJECT_TARGET ||
-      report.kind === OPERATION_REPORT_VIRTUAL_VALUES,
-  );
-  if (failures) ordered.push(...failures);
-  ordered.sort((left, right) =>
+  return [...reports, ...(failures ?? [])].sort((left, right) =>
     engineState.compiled.compareContributions(
       left.host.edge.contributions[0],
       right.host.edge.contributions[0],
     ),
   );
-  return [
-    ...reports.filter(
-      (report) => report.kind === OPERATION_REPORT_WRITE_REFUSED,
-    ),
-    ...ordered,
-  ];
 }

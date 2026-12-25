@@ -61,6 +61,7 @@ export function createCalculator(
     assembled: [],
     staleSources: new Set(),
     context: undefined,
+    isSettling: false,
     interactions: new Map(),
     childLayouts:
       compiled.graph.contractGates || compiled.graph.hasSourceDependentLayout

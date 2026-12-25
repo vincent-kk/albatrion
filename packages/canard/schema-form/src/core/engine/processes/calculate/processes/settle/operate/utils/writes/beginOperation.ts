@@ -23,7 +23,6 @@ export function beginOperation(state: State): void {
       arrays: new Set(),
       applied: [],
       failures: undefined,
-      warnings: undefined,
       touchPaths: undefined,
     };
   }

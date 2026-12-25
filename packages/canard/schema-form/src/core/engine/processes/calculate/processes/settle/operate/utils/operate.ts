@@ -83,6 +83,7 @@ export function operate(
   const input = readAppliedInput(engineState, operation, target);
   const entry = captureInputEntry(engineState);
   let outcome: OperationOutcome;
+  engineState.isSettling = true;
   try {
     const scope = runOperation(engineState, input, target);
     outcome = collectOutcome(engineState, engineState.state!, scope);
@@ -100,6 +101,8 @@ export function operate(
         ? readExtent(engineState.state, target)
         : 0;
     outcome = composeDiscardedOutcome(input, { segments, extent }, reports);
+  } finally {
+    engineState.isSettling = false;
   }
   const { state } = engineState;
   if (state) state.previousOriginals = state.injections = undefined;
