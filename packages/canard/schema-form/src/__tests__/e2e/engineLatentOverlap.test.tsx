@@ -26,7 +26,7 @@ const schema: AuthoredSchema = {
     parent: {
       type: 'string',
       controls: {
-        injectTo: (value: unknown) =>
+        inject: (value: unknown) =>
           typeof value === 'string'
             ? { '../o': { p: `${value}p`, q: `${value}q` } }
             : {},
@@ -35,7 +35,7 @@ const schema: AuthoredSchema = {
     leaf: {
       type: 'string',
       controls: {
-        injectTo: (value: unknown) =>
+        inject: (value: unknown) =>
           typeof value === 'string' ? { '../o/q': `${value}leaf` } : {},
       },
     },

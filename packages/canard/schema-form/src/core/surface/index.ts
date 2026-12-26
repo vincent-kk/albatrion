@@ -1,10 +1,10 @@
-export { fieldNodeFactory } from './utils/fieldNodeFactory';
 export { buildFieldNodeTree } from './utils/binding/buildFieldNodeTree';
 export { mountFieldNode } from './utils/binding/mountFieldNode';
 export { reloadFieldNodeForm } from './utils/binding/reloadFieldNodeForm';
 export { adoptFieldNodeTree } from './utils/binding/adoptFieldNodeTree';
 export { relayFieldNodeInput } from './utils/binding/relayFieldNodeInput';
 export { writeFieldNodeInput } from './utils/binding/writeFieldNodeInput';
+export { isFieldNodeDetached } from './utils/binding/isFieldNodeDetached';
 export { finishFieldNodeInput } from './utils/binding/finishFieldNodeInput';
 export { readFieldNodeInteractionEpoch } from './utils/binding/readFieldNodeInteractionEpoch';
 export { startFieldNodeLoadValidation } from './utils/binding/startFieldNodeLoadValidation';

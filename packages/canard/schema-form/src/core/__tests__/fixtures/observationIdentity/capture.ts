@@ -4,16 +4,10 @@ import {
   ObservationCodec,
   assertObservationEqual,
 } from '../itemlessDeclarations/codec';
-import {
-  assertRuleIndexes,
-  createRuleTargetIdentity,
-} from '../itemlessDeclarations/ruleTargetIdentity';
 import type { TestFieldNode, TestPublicFieldNode } from '../testFieldNode';
 
 /** Minimal unchanged dispatcher/binding surface shared by source and copied production dist. */
 export interface ObservationEngine {
-  /** Read the existing producer map in this engine module without allocating IDs. */
-  __readExistingRuleOwnerId?: (node: object) => number | undefined;
   /** Build an unmounted public tree with its private runtime record. */
   buildFieldNodeTree(props: Record<string, unknown>): TestPublicFieldNode;
   /** Complete the binding mount with its normal default-source behavior. */
@@ -53,7 +47,7 @@ export interface SceneResult {
   error?: { code: string; schemaPath: unknown; message: string };
   /** Actual compiler phase; operation errors never masquerade as compiler exclusions. */
   phase: 'completed' | 'compile-rejected';
-  /** Full before/after history for each of the 27 required observation channels. */
+  /** Full before/after history for each of the 25 required observation channels. */
   observation?: Record<string, unknown>;
 }
 
@@ -63,7 +57,7 @@ export interface ObservationScene {
   schema: unknown;
   input: unknown;
   steps: readonly string[];
-  load?: 'props' | 'schema' | 'none' | 'undefined' | 'disable' | 'enable';
+  load?: 'props' | 'schema' | 'none' | 'undefined';
 }
 
 /** Traverse live occurrences in child order, avoiding repeated virtual occurrences. */
@@ -80,20 +74,19 @@ function liveNodes(root: TestFieldNode): TestPublicFieldNode[] {
   return found;
 }
 
-/** Preserve the committed public and private channels without removing per-tree rule stores. */
+/** Preserve the committed public and private channels of one tree. */
 function stateOf(
   root: TestPublicFieldNode,
   known: readonly TestPublicFieldNode[],
-  ruleKey: (key: string) => string,
 ) {
   const runtime = root.runtime;
   const nodes = liveNodes(root);
   const view = (node: TestPublicFieldNode) => ({
     path: node.path,
     name: node.name,
-    key: node.__itemKey__,
+    key: Reflect.get(node, '__itemKey__'),
     count: node.__itemCount__,
-    nextKey: node.__nextItemKey__,
+    nextKey: Reflect.get(node, '__nextItemKey__'),
     parent: node.__parent__,
     root: node.rootNode,
     source: node.source,
@@ -120,7 +113,7 @@ function stateOf(
     inactiveValues: node.inactiveValues,
     blueprint: {
       kind: node.blueprintNode.kind,
-      strategy: node.blueprintNode.strategy,
+      strategy: node.strategy,
       item: node.blueprintNode.item !== undefined,
       prefixItems: node.blueprintNode.prefixItems !== undefined,
       itemCandidates: node.blueprintNode.itemCandidates !== undefined,
@@ -140,16 +133,6 @@ function stateOf(
     latent: root.inactiveValues,
     misfits: [...runtime.misfitPaths],
     declarations: [...(runtime.committedDeclarationIds ?? [])],
-    rules: [...(runtime.committedRuleValues ?? [])].map(([key, value]) => [
-      ruleKey(key),
-      value,
-    ]),
-    ruleSources: [...(runtime.committedRuleKeysBySource ?? [])].map(
-      ([key, values]) => [key, new Set([...values].map(ruleKey))],
-    ),
-    ruleTargets: [...(runtime.committedRuleKeysByTarget ?? [])].map(
-      ([key, values]) => [key, new Set([...values].map(ruleKey))],
-    ),
     inactive: root.inactiveValues,
     inactiveMemo: nodes.map((node) => [node.path, node.inactiveValues]),
     misfitsMemo: [...(runtime.misfitsMemo ?? [])],
@@ -158,43 +141,14 @@ function stateOf(
   };
 }
 
-/** Capture current attachment using this session's real known objects and readonly module reader. */
+/** Capture the current committed channels of one tree, encoding nodes by their known order. */
 export function captureObservationState(
   root: TestPublicFieldNode,
   known: readonly TestPublicFieldNode[],
   codec: ObservationCodec,
-  readExistingId: (node: object) => number | undefined,
 ): Record<string, unknown> {
-  const runtime = root.runtime;
-  assertRuleIndexes(
-    runtime.committedRuleValues,
-    runtime.committedRuleKeysBySource,
-    runtime.committedRuleKeysByTarget,
-  );
-  const normalize = createRuleTargetIdentity(
-    () => known,
-    readExistingId,
-    codec.nodes,
-  );
-  const current = liveNodes(root);
-  const key = (encodedKey: string) => {
-    const normalized = normalize(encodedKey);
-    const parts = JSON.parse(encodedKey);
-    if (parts.length === 8) {
-      const owner = known.find((node) => readExistingId(node) === parts[7]);
-      if (
-        !owner ||
-        owner.isDetached ||
-        !current.includes(owner) ||
-        owner.runtime !== runtime ||
-        owner.rootNode !== root
-      )
-        throw new Error('Invalid current rule owner attachment: ' + encodedKey);
-    }
-    return normalized;
-  };
   return Object.fromEntries(
-    Object.entries(stateOf(root, known, key)).map(([name, value]) => [
+    Object.entries(stateOf(root, known)).map(([name, value]) => [
       name,
       codec.encode(value),
     ]),
@@ -212,7 +166,6 @@ export function captureObservation(
     scene: ObservationScene,
     step: string,
   ) => unknown,
-  readExistingId?: (node: object) => number | undefined,
 ): SceneResult {
   const codec = new ObservationCodec();
   const known: TestPublicFieldNode[] = [];
@@ -236,8 +189,6 @@ export function captureObservation(
   if (!['schema', 'none', 'undefined'].includes(scene.load ?? ''))
     props.defaultValue = scene.input;
   if (scene.load === 'undefined') props.defaultValue = undefined;
-  if (scene.load === 'disable' || scene.load === 'enable')
-    props.disableAutomaticWrites = scene.load === 'disable';
   try {
     root = engine.buildFieldNodeTree(props);
   } catch (error) {
@@ -257,13 +208,7 @@ export function captureObservation(
       },
     };
   }
-  const capture = () =>
-    captureObservationState(
-      root,
-      known,
-      codec,
-      readExistingId ?? engine.__readExistingRuleOwnerId ?? (() => undefined),
-    );
+  const capture = () => captureObservationState(root, known, codec);
   const register = (node: TestFieldNode) => {
     const publicNode = node as TestPublicFieldNode;
     if (known.includes(publicNode)) return;

@@ -37,16 +37,12 @@ export const FormWarningCode = {
   NonJsonWholeValue: `${FormWarningGroup.SchemaForm}.${SchemaFormWarningSpecific.NonJsonWholeValue}`,
   /** Class: warning record; when: an input definition test object has an unknown key. */
   FieldInputTestInvalid: `${FormWarningGroup.SchemaForm}.${SchemaFormWarningSpecific.FieldInputTestInvalid}`,
-  /** Class: warning record; when: a value cannot be converted to the active type unambiguously. */
+  /** Class: warning record; when: the selected kinds cannot read the stored value. */
   Misfit: `${FormWarningGroup.SchemaForm}.${SchemaFormWarningSpecific.Misfit}`,
   /** Class: warning record; when: a schema dialect differs from the selected validator dialect. */
   DialectMismatch: `${FormWarningGroup.SchemaForm}.${SchemaFormWarningSpecific.DialectMismatch}`,
   /** Class: warning record; when: a write is attempted through a detached node reference; the write has no effect. */
   DetachedNodeWrite: `${FormWarningGroup.SchemaForm}.${SchemaFormWarningSpecific.DetachedNodeWrite}`,
-  /** Class: warning record; when: one control layer declares inactiveValue together with literal true unsetOnInactive. */
-  InactiveValueWithUnsetOnInactive: `${FormWarningGroup.SchemaForm}.${SchemaFormWarningSpecific.InactiveValueWithUnsetOnInactive}`,
-  /** Class: warning record; when: a public value, array, batch or reset write is attempted inside an inactive resolver. */
-  WriteInInactiveResolver: `${FormWarningGroup.SchemaForm}.${SchemaFormWarningSpecific.WriteInInactiveResolver}`,
   /** Class: warning record; when: a discriminator has no union or object host and is ignored. */
   DiscriminatorIgnoredForForm: `${FormWarningGroup.SchemaForm}.${SchemaFormWarningSpecific.DiscriminatorIgnoredForForm}`,
   /** Class: warning record; when: an if sits on a host whose allowed types do not include object and is evaluated against an empty object. */

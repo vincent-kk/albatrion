@@ -1,0 +1,31 @@
+import { EMPTY_LIST } from '../../../structures/state/constants/empty';
+import type { State } from '../../../structures/state/types/state';
+import { freeRetired } from './utils/freeRetired';
+import { listChangedLeaves } from './utils/listChangedLeaves';
+import { listRebuilds } from './utils/listRebuilds';
+import { publishGroups } from './utils/publishGroups';
+import { publishValues } from './utils/publishValues';
+import { rebuildOutputs } from './utils/rebuildOutputs';
+import { settleBaseline } from './utils/settleBaseline';
+
+/**
+ * Commit the operation that has just settled: rebuild the output of every live ancestor of a changed occurrence (deepest
+ * first, keeping an equal output's published object) and publish the new values. Then close the operation: from there on
+ * nothing undoes it, so what the next operation relies on changes last.
+ * @param state - The mounted state after `settle`; consumes `changed`, `flipped` and `retiredNow`, and changes `solved`,
+ *   `published`, `freeRanges` and `lastNotify`. Until the operation closes, every change is journaled.
+ */
+export function commit(state: State) {
+  state.lastNotify = state.changed.length ? publishChanges(state) : EMPTY_LIST;
+  settleBaseline(state);
+  freeRetired(state);
+}
+/** Rebuild and publish what the changed occurrences alter. */
+function publishChanges(state: State): number[] {
+  listRebuilds(state);
+  const notify = listChangedLeaves(state);
+  rebuildOutputs(state, notify);
+  publishValues(state, notify);
+  publishGroups(state, notify);
+  return notify;
+}

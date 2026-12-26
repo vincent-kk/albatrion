@@ -20,22 +20,22 @@ export const normalizeFieldInputMap = (
   if (!fieldInputMap) return [];
   const result: NormalizedFieldInputDefinition[] = [];
   const keys = Object.keys(fieldInputMap);
-  for (let i = 0, k = keys[0], l = keys.length; i < l; i++, k = keys[i]) {
-    const Component = fieldInputMap[k];
+  for (let index = 0, innerIndex = keys[0], nextIndex = keys.length; index < nextIndex; index++, innerIndex = keys[index]) {
+    const Component = fieldInputMap[innerIndex];
     if (!isReactComponent(Component)) continue;
-    if (k.startsWith('^'))
+    if (innerIndex.startsWith('^'))
       result.push({
-        test: pathPatternMatchFnFactory(k),
+        test: pathPatternMatchFnFactory(innerIndex),
         Component: withFieldInputErrorBoundary(Component),
       });
-    else if (hasWildcardPath(k))
+    else if (hasWildcardPath(innerIndex))
       result.push({
-        test: fieldInputTestFnFactory(k),
+        test: fieldInputTestFnFactory(innerIndex),
         Component: withFieldInputErrorBoundary(Component),
       });
     else
       result.push({
-        test: pathExactMatchFnFactory(k),
+        test: pathExactMatchFnFactory(innerIndex),
         Component: withFieldInputErrorBoundary(Component),
       });
   }

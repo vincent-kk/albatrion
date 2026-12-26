@@ -1,17 +1,17 @@
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
 
-import type { AuthoredSchema } from '../../types/jsonSchema';
-import { ValidationMode } from '../../types/state';
-import { WriteOption } from '../../types/value';
+import type { AuthoredSchema } from '../../foundations/types/jsonSchema';
+import { ValidationMode } from '../../foundations/types/state';
+import { WriteOption } from '../../foundations/types/value';
 import { getRetainedModelSource } from './retainedSourceModel/getRetainedModelSource';
 import { getRetainedModelSteps } from './retainedSourceModel/getRetainedModelSteps';
 import { nameModelEffects } from './retainedSourceModel/nameModelEffects';
-import { HELD, Y } from './retainedSourceModelCases';
+import { HELD } from './retainedSourceModelCases';
 import type { Call, Case, Route } from './retainedSourceModelCases';
 
 /** Apply the selected route and call to the product and capture its exit observations. */
 export const observeRetainedSourceEvents = (
-  { shape, timing, order, policy, arrayInput, groupWidth }: Case,
+  { shape, timing, order, arrayInput, groupWidth }: Case,
   seed: number,
   route: Route,
   call: Call,
@@ -28,13 +28,6 @@ export const observeRetainedSourceEvents = (
       : arrayInput === 'empty'
         ? []
         : getRetainedModelSource(shape, value);
-  const resolve = getRetainedModelSource(shape, 'resolved');
-  const controls =
-    policy === 'unset'
-      ? { unsetOnInactive: true }
-      : policy === 'declaration'
-        ? { inactiveValue: () => resolve }
-        : {};
   const marker = (index: number) =>
     index === steps.length - 1 ? 'last' : 'phase' + index;
   const read = (index: number) => {
@@ -50,7 +43,7 @@ export const observeRetainedSourceEvents = (
       type: 'boolean',
       controls: {
         derived: `/o/z === "${marker(index - 1)}" ? true : /${field}`,
-        injectTo: (input) =>
+        inject: (input) =>
           input
             ? {
                 ...read(index),
@@ -65,18 +58,17 @@ export const observeRetainedSourceEvents = (
   const y: AuthoredSchema = array
     ? {
         type: 'array',
-        controls,
         items: {
           type: 'string',
           controls: {
-            injectTo: (input) => {
+            inject: (input) => {
               if (typeof input === 'string') itemInputs.push(input);
               return {};
             },
           },
         },
       }
-    : { type: 'string', controls };
+    : { type: 'string' };
   const schema: AuthoredSchema = {
     type: 'object',
     options: {
@@ -87,7 +79,7 @@ export const observeRetainedSourceEvents = (
       peer: { type: 'string' },
       start: {
         type: 'boolean',
-        controls: { injectTo: (input) => (input ? read(0) : {}) },
+        controls: { inject: (input) => (input ? read(0) : {}) },
       },
       o: {
         type: 'object',
@@ -123,7 +115,7 @@ export const observeRetainedSourceEvents = (
               type: 'boolean',
               controls: {
                 derived: '/o/z === "last" ? true : /third',
-                injectTo: (input) => (input ? { '../on': false } : {}),
+                inject: (input) => (input ? { '../on': false } : {}),
               },
             },
           }
@@ -146,7 +138,6 @@ export const observeRetainedSourceEvents = (
     },
     validationMode: ValidationMode.None,
   });
-  if (policy === 'callback') root.find(Y)!.onInactive(() => resolve);
   const heldBefore = root.inactiveValues.find(
     ({ path }) => path === HELD,
   )?.value;

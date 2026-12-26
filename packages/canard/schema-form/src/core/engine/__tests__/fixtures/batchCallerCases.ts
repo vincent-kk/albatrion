@@ -2,9 +2,9 @@ import { expect } from 'vitest';
 
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
 
-import type { AuthoredSchema } from '../../types/jsonSchema';
-import { ValidationMode } from '../../types/state';
-import { WriteOption } from '../../types/value';
+import type { AuthoredSchema } from '../../foundations/types/jsonSchema';
+import { ValidationMode } from '../../foundations/types/state';
+import { WriteOption } from '../../foundations/types/value';
 
 const MERGE = WriteOption.Merge;
 const OVERWRITE = WriteOption.Overwrite;
@@ -70,13 +70,16 @@ export const callerCases = [
         };
         if (batched) root.batch(calls);
         else calls();
-        const retained = root.inactiveValues;
-        expect(retained.some(({ path }) => path.startsWith(heldPath))).toBe(
-          true,
-        );
+        const hidden = root.value;
+        expect(hidden).toHaveProperty(heldPath.slice(1).split('/'));
         root.find('/open')!.setValue(true);
-        expect(root.find(heldPath)?.value).toBeDefined();
-        return { value: root.value, retained };
+        expect(root.find(heldPath)).not.toBeNull();
+        // The first write brought the box, so the field keeps its part of it. Any other value was a key of the parent.
+        const kept = order === 'key first' ? { a: text } : { b: text + 'b' };
+        if (depth === 1)
+          expect(root.value).not.toHaveProperty(heldPath.slice(1).split('/'));
+        else expect(root.find(heldPath)!.value).toEqual(kept);
+        return { hidden, value: root.value };
       },
     })),
   ),
@@ -102,7 +105,7 @@ export const callerCases = [
         const parent = root.find('/parent')!;
         const child = root.find('/parent/child')!;
         parent.setValue(source);
-        expect(parent.outputValue).toBe(source);
+        expect(parent.outputValue).toBe(source === null ? null : undefined);
         let seen: unknown;
         const calls = () => {
           root.find('/other')!.setValue(true);
@@ -159,15 +162,15 @@ export const callerCases = [
         validationMode: ValidationMode.None,
       });
       const parent = root.find('/parent')!;
-      const child = root.find('/parent/inner/child')!;
       expect(parent.value).toBeNull();
+      expect(root.find('/parent/inner/child')).toBeNull();
       const calls = () => {
         root.find('/other')!.setValue(true);
-        child.setValue('');
+        root.setValue({ parent: { inner: { child: '' } } }, MERGE);
       };
       if (batched) root.batch(calls);
       else calls();
-      expect(child.value).toBe('');
+      expect(root.find('/parent/inner/child')?.value).toBe('');
       return root.value;
     },
   })),
@@ -206,7 +209,7 @@ export const callerCases = [
     },
   },
   {
-    name: 'an inactive virtual slot does not promote its null host',
+    name: 'a detached virtual slot does not promote its null host',
     run: (batched: boolean, text: string) => {
       const root = nodeFromJSONSchema({
         jsonSchema: {
@@ -226,17 +229,20 @@ export const callerCases = [
             },
           },
         },
-        defaultValue: { open: false, other: false, box: null },
+        defaultValue: { open: false, other: false, box: {} },
         validationMode: ValidationMode.None,
       });
       const group = root.find('/box/group')!;
       expect(group.value).toEqual([undefined]);
+      root.find('/box')!.setValue(null);
+      expect(root.find('/box/group')).toBeNull();
       const calls = () => {
         root.find('/other')!.setValue(true);
         group.setValue([text]);
       };
       if (batched) root.batch(calls);
       else calls();
+      expect(root.find('/box')?.value).toBeNull();
       return { value: root.value, retained: root.inactiveValues };
     },
   },

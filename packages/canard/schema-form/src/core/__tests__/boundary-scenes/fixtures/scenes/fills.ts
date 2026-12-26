@@ -32,11 +32,9 @@ export const fillScenes: readonly BoundaryScene[] = [
     steps: [],
     probes: ['value /f', 'value /g'],
     modes: ['sequential', 'fresh'],
-    state: 'known',
+    state: 'expected',
     expected: { 'value /f': 'B', 'value /g': 'on' },
-    difference:
-      'f takes the default chosen before g is filled and is not decided again after the fill',
-    known: {
+    decided: {
       sequential: { 'value /f': 'A', 'value /g': 'on' },
       fresh: { 'value /f': 'A', 'value /g': 'on' },
     },
@@ -82,11 +80,9 @@ export const fillScenes: readonly BoundaryScene[] = [
     steps: [],
     probes: ['value /o/h', 'value /g', 'value /f'],
     modes: ['sequential', 'fresh'],
-    state: 'known',
+    state: 'expected',
     expected: { 'value /o/h': 'x', 'value /g': 'g2', 'value /f': 'F2' },
-    difference:
-      'each default is chosen before the fill it depends on, so the chain keeps its first choices',
-    known: {
+    decided: {
       sequential: { 'value /o/h': 'x', 'value /g': 'g1', 'value /f': 'F0' },
       fresh: { 'value /o/h': 'x', 'value /g': 'g1', 'value /f': 'F0' },
     },
@@ -120,11 +116,9 @@ export const fillScenes: readonly BoundaryScene[] = [
     steps: [],
     probes: ['value /f', 'thrown', 'status'],
     modes: ['sequential'],
-    state: 'known',
+    state: 'expected',
     expected: { 'value /f': 'B', thrown: [], status: 'stable' },
-    difference:
-      'f is filled in the same round as g, under the selection the still-empty g makes, and takes TRANSIENT; the ordered fill fills g first, then fills f once with B and does not re-read it',
-    known: {
+    decided: {
       sequential: { 'value /f': 'TRANSIENT', thrown: [], status: 'stable' },
     },
   },

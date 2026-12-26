@@ -2,9 +2,9 @@ import { expect, it, vi } from 'vitest';
 
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
 
-import { ValidationMode } from '../types/state';
+import { ValidationMode } from '../foundations/types/state';
 
-it('uses an accepted unset when its working value already matches an omission', () => {
+it('clears a live child omitted by a whole injection before its parent leaves', () => {
   const root = nodeFromJSONSchema({
     jsonSchema: {
       type: 'object',
@@ -13,17 +13,14 @@ it('uses an accepted unset when its working value already matches an omission', 
         start: {
           type: 'boolean',
           controls: {
-            injectTo: (value) => (value ? { '../o': { z: 'middle' } } : {}),
+            inject: (value) => (value ? { '../o': { z: 'middle' } } : {}),
           },
         },
         o: {
           type: 'object',
           controls: { active: '/on === true' },
           properties: {
-            y: {
-              type: 'string',
-              controls: { unsetValue: '/o/z === "middle"' },
-            },
+            y: { type: 'string' },
             z: { type: 'string' },
           },
         },
@@ -31,7 +28,7 @@ it('uses an accepted unset when its working value already matches an omission', 
           type: 'boolean',
           controls: {
             derived: '/o/z === "middle" ? true : /close',
-            injectTo: (value) => (value ? { '../on': false } : {}),
+            inject: (value) => (value ? { '../on': false } : {}),
           },
         },
       },

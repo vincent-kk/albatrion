@@ -1,0 +1,267 @@
+file	line	column	site	class	predicate	rule
+settle/propagation/utils/instances/expandPropertyRegion.ts	28	3	if	FEATURE	form.injections	NONE (injection-state existence gates other mechanisms)
+settle/propagation/utils/instances/expandPropertyRegion.ts	28	49	??=	FEATURE	form.injections.regions	M82,224,285–314,343–345; D63–64
+settle/propagation/utils/instances/expandPropertyRegion/switchRegion.ts	22	43	?.	FEATURE	region.selections	M82,224,285–314,343–345; D63–64
+settle/propagation/utils/instances/fillEmptyItem.ts	18	3	if	SCHEMA	form.kind[id] !== LEAF	M84,120–151; D20–24,D58
+settle/propagation/utils/instances/fillEmptyItem.ts	18	32	||	FEATURE	form.graph.contractGates	NONE (admission/route mode)
+settle/propagation/utils/instances/fillEmptyItem.ts	19	10	?:	SCHEMA	form.kind[form.parent[id]] === ARRAY	M84,120–151; D20–24,D58
+settle/propagation/utils/instances/installInitial.ts	31	24	&&	SCHEMA	current !== LEAF	M84–86,108–116,349–356,387–397; D43–49
+settle/propagation/utils/instances/installInitial.ts	31	42	?.	FEATURE	form.injections	NONE (injection-state existence gates other mechanisms)
+settle/propagation/utils/instances/installInitial.ts	31	61	&&	FEATURE	form.injections?.installingLayout	M84–86,108–116,349–356,387–397; D43–49
+settle/propagation/utils/instances/installInitial.ts	34	16	?:	FEATURE	T.sourceRoutes?.get(local)?.isMixed	M84–86,108–116,349–356,387–397; D43–49
+settle/propagation/utils/instances/installInitial.ts	34	33	&&	SCHEMA	current !== LEAF	M84–86,108–116,349–356,387–397; D43–49
+settle/propagation/utils/instances/installInitial.ts	34	50	?.	FEATURE	T.sourceRoutes	M84–86,108–116,349–356,387–397; D43–49
+settle/propagation/utils/instances/installInitial.ts	34	62	?.	FEATURE	T.sourceRoutes?.get(local)	M84–86,108–116,349–356,387–397; D43–49
+settle/propagation/utils/instances/installInitial.ts	35	3	if	FEATURE	T.selections?.has(local)	M84–86,108–116,349–356,387–397; D43–49
+settle/propagation/utils/instances/installInitial.ts	35	19	?.	FEATURE	T.selections	M84–86,108–116,349–356,387–397; D43–49
+settle/propagation/utils/instances/installInitial.ts	37	3	if	FEATURE	form.loadInitial	M84–86,108–116,349–356,387–397; D43–49
+settle/propagation/utils/instances/installInitial.ts	38	20	&&	OPERATION	form.loading	M84–86,108–116,349–356,387–397; D43–49
+settle/propagation/utils/instances/installInitial.ts	38	36	&&	FEATURE	T.selections	M84–86,108–116,349–356,387–397; D43–49
+settle/propagation/utils/instances/installInitial.ts	40	3	if	OPERATION	form.loading	M84–86,108–116,349–356,387–397; D43–49
+settle/propagation/utils/instances/installInitial.ts	40	23	&&	FEATURE	form.injections	NONE (injection-state existence gates other mechanisms)
+settle/propagation/utils/instances/installInitial.ts	41	3	if	SCHEMA	kind === LEAF	M84–86,108–116,349–356,387–397; D43–49
+settle/propagation/utils/instances/installInitial.ts	43	22	&&	OPERATION	form.loading	M84–86,108–116,349–356,387–397; D43–49
+settle/propagation/utils/instances/installInitial.ts	43	41	?.	FEATURE	form.injections	NONE (injection-state existence gates other mechanisms)
+settle/propagation/utils/instances/installInitial.ts	43	57	&&	FEATURE	!form.injections?.writeAncestry	M84–86,108–116,349–356,387–397; D43–49
+settle/propagation/utils/instances/installInitial/installInitialContents.ts	19	3	if	SCHEMA	kind === ARRAY	M84–86,108–116,349–356,387–397; D43–49
+settle/propagation/utils/instances/installInitial/installInitialContents.ts	24	18	?:	SCHEMA	isRecord(value)	M84–86,108–116,349–356,387–397; D43–49
+settle/propagation/utils/instances/installInitial/installInitialContents.ts	25	3	if	FEATURE	form.graph.hasRecursiveLayout	M84–86,108–116,349–356,387–397; D43–49
+settle/propagation/utils/instances/installInitial/installInitialItems.ts	23	3	if	SCHEMA	form.tmpl[id].template[form.local[id]] === null	M82–86,140–151,397; D58,D79
+settle/propagation/utils/instances/installInitial/installInitialItems.ts	24	16	?:	SCHEMA	Array.isArray(value)	M82–86,140–151,397; D58,D79
+settle/propagation/utils/instances/installInitial/installInitialItems.ts	38	29	?:	FEATURE	withOriginal	M82–86,140–151,397; D58,D79
+settle/propagation/utils/instances/installInitial/installInitialItems.ts	43	22	?:	FEATURE	withOriginal	M82–86,140–151,397; D58,D79
+settle/propagation/utils/instances/installInitial/installInitialTwinRoots.ts	15	3	if	SCHEMA	form.kind[form.parent[id]] !== ARRAY	M84–86,108–116,349–356,387–397; D43–49
+settle/propagation/utils/instances/installInitial/installInitialTwinRoots.ts	16	50	??	SCHEMA	form.tmpl[id].twinsAfter[0]	M84–86,108–116,349–356,387–397; D43–49
+settle/propagation/utils/instances/instantiate.ts	43	58	?.	FEATURE	T.rootExternals	M82,154–172,285–314
+settle/propagation/utils/instances/instantiate.ts	43	67	??	FEATURE	T.rootExternals?.get(e)	M82,154–172,285–314
+settle/propagation/utils/instances/instantiate.ts	46	54	??	FEATURE	T.recursiveReads	M82,154–172,285–314
+settle/propagation/utils/instances/instantiate/utils/initializeOccurrences.ts	25	41	?:	FEATURE	form.selectionAt[at]	M84,118–151,387–397; D19–24,D52
+settle/propagation/utils/instances/instantiate/utils/initializeOccurrences.ts	28	5	if	SCHEMA	form.kind[at] <= ARRAY	M84,118–151,387–397; D19–24,D52
+settle/propagation/utils/instances/instantiate/utils/initializeOccurrences.ts	28	24	?.	FEATURE	form.injections	NONE (injection-state existence gates other mechanisms)
+settle/propagation/utils/instances/instantiate/utils/initializeOccurrences.ts	28	40	&&	FEATURE	form.injections?.writeAncestry	M84,118–151,387–397; D19–24,D52
+settle/propagation/utils/instances/instantiate/utils/initializeOccurrences.ts	52	22	?:	FEATURE	T.sourceRoutes?.get(i)?.isMixed	M84,118–151,387–397; D19–24,D52
+settle/propagation/utils/instances/instantiate/utils/initializeOccurrences.ts	52	42	||	SCHEMA	T.kind[i] === ARRAY	M84,118–151,387–397; D19–24,D52
+settle/propagation/utils/instances/instantiate/utils/initializeOccurrences.ts	52	59	?.	FEATURE	T.sourceRoutes	M84,118–151,387–397; D19–24,D52
+settle/propagation/utils/instances/instantiate/utils/initializeOccurrences.ts	52	67	?.	FEATURE	T.sourceRoutes?.get(i)	M84,118–151,387–397; D19–24,D52
+settle/propagation/utils/instances/instantiate/utils/mountCoordinateColumns.ts	15	38	?.	FEATURE	selections	M108–116,156–172,202–208; D10–13,D28
+settle/propagation/utils/instances/instantiate/utils/registerExternalReaders.ts	19	5	if	SCHEMA	T.kind[i] !== SELECTION	M108–116,156–172,202–208; D10–13,D28
+settle/propagation/utils/instances/instantiate/utils/registerExternalReaders.ts	19	23	&&	FEATURE	!T.formula[i]	M108–116,156–172,202–208; D10–13,D28
+settle/propagation/utils/instances/prepareInitialRoute.ts	16	3	if	SCHEMA	form.kind[id] !== kind	M84,118–151,387–397; D19–24,D52
+settle/propagation/utils/instances/prepareInitialRoute.ts	17	5	if	SCHEMA	kind === OBJECT	M84,118–151,387–397; D19–24,D52
+settle/propagation/utils/instances/readExternalTargets.ts	11	42	?.	FEATURE	form.tmpl[read].selections	M108–116,156–172,202–208; D10–13,D28
+settle/propagation/utils/instances/rememberLoadedContainer.ts	15	3	if	FEATURE	hasNullContainerSource(form, id)	M387–397; D31–33
+settle/propagation/utils/instances/rememberLoadedContainer.ts	16	3	if	SCHEMA	isRecord(value)	M387–397; D31–33
+settle/propagation/utils/instances/rememberLoadedContainer.ts	16	32	&&	SCHEMA	form.kind[id] === ARRAY	M387–397; D31–33
+settle/propagation/utils/instances/rememberLoadedContainer.ts	16	57	||	SCHEMA	Array.isArray(value)	M387–397; D31–33
+settle/propagation/utils/instances/rememberLoadedContainer.ts	16	86	&&	SCHEMA	form.kind[id] === OBJECT	M387–397; D31–33
+settle/propagation/utils/instances/retireItem.ts	20	3	if	FEATURE	form.injections	NONE (injection-state existence gates other mechanisms)
+settle/propagation/utils/instances/retireItem.ts	31	5	if	SCHEMA	form.kind[id] === ARRAY	M84–86,347–377; D45,D68,D70,D75,D77,D79
+settle/propagation/utils/instances/retireItem.ts	37	5	if	SCHEMA	T.kind[i] === SELECTION	M84–86,347–377; D45,D68,D70,D75,D77,D79
+settle/propagation/utils/instances/retireItem.ts	37	22	||	FEATURE	T.formula[i]	M84–86,347–377; D45,D68,D70,D75,D77,D79
+settle/propagation/utils/instances/setMembers.ts	12	3	if	SCHEMA	form.members[array] === count	M82–86,140–151,397; D58,D79
+settle/propagation/utils/instances/setMembers.ts	13	3	if	FEATURE	form.graph.contractGates	NONE (admission/route mode)
+settle/propagation/utils/journal/rollback.ts	18	5	if	SCHEMA	kinds[i] !== WRITE	M345
+settle/propagation/utils/positions/flushRebinds.ts	12	3	loop	SCHEMA	i < list.length	M82–86,154–172,212–224
+settle/propagation/utils/positions/markCreatedCells.ts	14	37	if	SCHEMA	T.kind[i] === CELL	M82–86,154–172,212–224
+settle/propagation/utils/positions/notifyItems.ts	19	18	?.	FEATURE	form.injections	NONE (injection-state existence gates other mechanisms)
+settle/propagation/utils/positions/notifyItems.ts	20	3	if	FEATURE	form.injections?.writeAncestry	M82–86,154–172,212–224
+settle/propagation/utils/positions/notifyItems.ts	20	22	?.	FEATURE	form.injections	NONE (injection-state existence gates other mechanisms)
+settle/propagation/utils/positions/notifyItems.ts	21	37	&&	FEATURE	form.graph.hasRecursiveLayout	M82–86,154–172,212–224
+settle/propagation/utils/positions/rebindCell.ts	48	71	?.	SCHEMA	T.childByKey[at]	M82–86,154–172,212–224
+settle/propagation/utils/positions/rebindCell.ts	48	83	?.	SCHEMA	T.childByKey[at]?.get(pi[s])	M82–86,154–172,212–224
+settle/propagation/utils/positions/rebindCell.ts	48	89	??	SCHEMA	T.childByKey[at]?.get(pi[s])?.[0]	M82–86,154–172,212–224
+settle/propagation/utils/positions/rebindCell/utils/toggleWatch.ts	25	3	loop	SCHEMA	list[at] !== cell	M82–86,154–172,212–224
+settle/propagation/utils/positions/rebindCell/utils/toggleWatch.ts	25	27	&&	SCHEMA	at < list.length	M82–86,154–172,212–224
+settle/propagation/utils/positions/rebindCell/utils/toggleWatch.ts	27	8	if	SCHEMA	list.length > 2	M82–86,154–172,212–224
+settle/propagation/utils/presence/admitInstance.ts	29	3	if	SCHEMA	held === ntype	M84–86,108–116,349–356,387–397; D43–49
+settle/propagation/utils/presence/admitInstance.ts	33	46	??	SCHEMA	graph.twinsBefore[local]	M84–86,108–116,349–356,387–397; D43–49
+settle/propagation/utils/presence/admitInstance.ts	33	89	??	SCHEMA	graph.twinsAfter[local]	M84–86,108–116,349–356,387–397; D43–49
+settle/propagation/utils/presence/isEligible.ts	22	3	if	FEATURE	T.selections?.has(l)	M108–116,156–162; D42–46
+settle/propagation/utils/presence/isEligible.ts	22	19	?.	FEATURE	T.selections	M108–116,156–162; D42–46
+settle/propagation/utils/presence/isEligible.ts	22	71	?.	FEATURE	readSelection(form, m[l], readGate)	M108–116,156–162; D42–46
+settle/propagation/utils/presence/isEligible.ts	24	3	if	FEATURE	(readGate ? readGate(m[own]) : form.solved[m[own]]) !== true	M108–116,156–162; D42–46
+settle/propagation/utils/presence/isEligible.ts	24	16	&&	FEATURE	own >= 0	M108–116,156–162; D42–46
+settle/propagation/utils/presence/isEligible.ts	24	20	?:	FEATURE	readGate	M108–116,156–162; D42–46
+settle/propagation/utils/presence/isEligible.ts	26	3	if	FEATURE	gates === null	M108–116,156–162; D42–46
+settle/propagation/utils/presence/isEligible.ts	27	3	loop	FEATURE	i < gates.length	M108–116,156–162; D42–46
+settle/propagation/utils/presence/isEligible.ts	28	5	if	FEATURE	(readGate ? readGate(m[gates[i]]) : form.solved[m[gates[i]]]) === true	M108–116,156–162; D42–46
+settle/propagation/utils/presence/isEligible.ts	28	10	?:	FEATURE	readGate	M108–116,156–162; D42–46
+settle/propagation/utils/presence/relive.ts	26	3	if	SCHEMA	form.kind[id] === VIRTUAL	M174–195,274–281
+settle/propagation/utils/presence/relive.ts	28	50	&&	FEATURE	form.graph.hasRecursiveLayout	M84–86,108–116,349–356,387–397; D43–49
+settle/propagation/utils/presence/relive.ts	41	3	if	FEATURE	T.injectionRules?.has(l)	M84–86,108–116,349–356,387–397; D43–49
+settle/propagation/utils/presence/relive.ts	41	28	||	FEATURE	T.inject[l] !== null	M84–86,108–116,349–356,387–397; D43–49
+settle/propagation/utils/presence/relive.ts	41	47	?.	FEATURE	T.injectionRules	M84–86,108–116,349–356,387–397; D43–49
+settle/propagation/utils/presence/relive.ts	44	3	if	FEATURE	T.flagNames	M84–86,108–116,349–356,387–397; D43–49
+settle/propagation/utils/presence/relive.ts	45	3	if	FEATURE	T.rawReaders	M84–86,108–116,349–356,387–397; D43–49
+settle/propagation/utils/presence/relive.ts	47	3	if	SCHEMA	kind === LEAF	M84–86,108–116,349–356,387–397; D43–49
+settle/propagation/utils/presence/relive.ts	48	3	if	FEATURE	!T.produced[l]	M84–86,108–116,349–356,387–397; D43–49
+settle/propagation/utils/presence/relive.ts	53	3	if	SCHEMA	kind === ARRAY	M84–86,108–116,349–356,387–397; D43–49
+settle/propagation/utils/presence/relive/admitLive.ts	20	7	if	FEATURE	form.tmpl[id].defaultFields?.has(form.local[id])	M84–86,108–116,349–356,387–397; D43–49
+settle/propagation/utils/presence/relive/admitLive.ts	20	38	?.	FEATURE	form.tmpl[id].defaultFields	M84–86,108–116,349–356,387–397; D43–49
+settle/propagation/utils/presence/relive/isLiveAt.ts	24	37	&&	FEATURE	form.graph.hasRecursiveLayout	M84–86,108–116,349–356,387–397; D43–49
+settle/propagation/utils/presence/relive/isLiveAt.ts	25	45	?.	FEATURE	form.tmpl[up]?.sourceRoutes	M84–86,108–116,349–356,387–397; D43–49
+settle/propagation/utils/presence/relive/isLiveAt.ts	29	3	if	SCHEMA	before !== null	M84–86,108–116,349–356,387–397; D43–49
+settle/propagation/utils/presence/relive/rereadLeaf.ts	24	3	if	FEATURE	hasActiveFormula(form, id)	M110–116,197–208; D7–8
+settle/propagation/utils/presence/relive/rereadLeaf.ts	24	28	&&	FEATURE	graph.formula[local]	M84–86,108–116,349–356,387–397; D43–49
+settle/propagation/utils/presence/relive/rereadLeaf.ts	24	49	?.	FEATURE	graph.selections	M84–86,108–116,349–356,387–397; D43–49
+settle/propagation/utils/presence/relive/rereadLeaf.ts	24	62	||	FEATURE	!graph.selections?.has(local)	M84–86,108–116,349–356,387–397; D43–49
+settle/propagation/utils/presence/reliveGroup.ts	19	64	&&	SCHEMA	form.kind[parent] === OBJECT	M174–195
+settle/propagation/utils/presence/reliveGroup.ts	19	105	&&	FEATURE	!hasNullContainerSource(form, parent)	M174–195
+settle/propagation/utils/presence/reliveGroup.ts	22	3	if	FEATURE	form.graph.hasSourceDependentLayout	M174–195
+settle/propagation/utils/presence/reliveGroup.ts	28	3	if	FEATURE	form.tmpl[v].inject[form.local[v]] !== null	M174–195
+settle/propagation/utils/presence/reliveItems.ts	15	3	if	SCHEMA	kind === ARRAY	M82–86,140–151,397; D58,D79
+settle/propagation/utils/presence/reliveItems.ts	16	5	if	SCHEMA	form.tmpl[id].template[form.local[id]] === null	M82–86,140–151,397; D58,D79
+settle/propagation/utils/presence/reliveItems.ts	23	3	if	SCHEMA	kind !== OBJECT	M82–86,140–151,397; D58,D79
+settle/propagation/utils/presence/reliveItems.ts	26	39	&&	FEATURE	form.graph.hasRecursiveLayout	M82–86,140–151,397; D58,D79
+settle/propagation/utils/presence/setAside.ts	30	56	?.	FEATURE	form.tmpl[aside.entering].selections	M84–86,108–116,349–356,387–397; D43–49
+settle/propagation/utils/presence/setAside.ts	31	31	&&	SCHEMA	form.kind[id] === ARRAY	M84–86,108–116,349–356,387–397; D43–49
+settle/propagation/utils/presence/setAside.ts	32	3	if	SCHEMA	form.kind[id] !== OBJECT	M84–86,108–116,349–356,387–397; D43–49
+settle/propagation/utils/queue/enqueueReaders.ts	16	3	if	SCHEMA	outer !== undefined	M108–116,156–172,202–208; D10–13,D28
+settle/propagation/utils/queue/markAncestorRules.ts	11	5	if	FEATURE	form.tmpl[at].injectionRules?.has(form.local[at])	M264–283,387–397
+settle/propagation/utils/queue/markAncestorRules.ts	11	37	?.	FEATURE	form.tmpl[at].injectionRules	M264–283,387–397
+settle/propagation/utils/readings/acceptsNullContainer.ts	13	39	||	SCHEMA	graph.kind[local] === ARRAY	M84,118–151,387–397; D19–24,D52
+settle/propagation/utils/readings/acceptsNullContainer.ts	13	72	&&	SCHEMA	graph.kind[local] === OBJECT	M84,118–151,387–397; D19–24,D52
+settle/propagation/utils/readings/buildOutput.ts	24	3	if	FEATURE	hasNullContainerSource(form, id)	M118–151,430–444; D19–24,D67,D81
+settle/propagation/utils/readings/buildOutput.ts	25	3	if	SCHEMA	form.tmpl[id].template[form.local[id]] === null	M118–151,430–444; D19–24,D67,D81
+settle/propagation/utils/readings/buildOutput.ts	26	29	&&	SCHEMA	form.kind[id] === ARRAY	M118–151,430–444; D19–24,D67,D81
+settle/propagation/utils/readings/buildOutput.ts	31	5	if	SCHEMA	!Array.isArray(v)	M118–151,430–444; D19–24,D67,D81
+settle/propagation/utils/readings/buildOutput.ts	33	74	&&	SCHEMA	typeof v[i] === 'object'	M118–151,430–444; D19–24,D67,D81
+settle/propagation/utils/readings/buildOutput.ts	37	3	if	SCHEMA	form.kind[id] === ARRAY	M118–151,430–444; D19–24,D67,D81
+settle/propagation/utils/readings/buildOutput.ts	48	3	if	SCHEMA	!isPlainValueObject(stored)	M118–151,430–444; D19–24,D67,D81
+settle/propagation/utils/readings/buildOutput.ts	48	23	&&	SCHEMA	stored !== null	M118–151,430–444; D19–24,D67,D81
+settle/propagation/utils/readings/buildOutput.ts	48	53	&&	SCHEMA	typeof stored === 'object'	M118–151,430–444; D19–24,D67,D81
+settle/propagation/utils/readings/buildOutput.ts	48	79	&&	SCHEMA	!Array.isArray(stored)	M118–151,430–444; D19–24,D67,D81
+settle/propagation/utils/readings/collectSource.ts	28	3	if	SCHEMA	kind === ARRAY	M84,126–151,430–434; D23,D67,D73
+settle/propagation/utils/readings/collectSource.ts	35	3	if	SCHEMA	!isRecord(base)	M84,126–151,430–434; D23,D67,D73
+settle/propagation/utils/readings/collectSource.ts	39	3	if	SCHEMA	isRecord(base)	M84,126–151,430–434; D23,D67,D73
+settle/propagation/utils/readings/collectSource.ts	41	7	if	SCHEMA	isExtraKey(byKey, base, k)	M63,140–151,278–281,397
+settle/propagation/utils/readings/collectSource.ts	44	5	if	SCHEMA	form.kind[m[list[0]]] === VIRTUAL	M174–195,274–281
+settle/propagation/utils/readings/collectSource.ts	56	92	&&	SCHEMA	form.kind[parent] === ARRAY	M84,126–151,430–434; D23,D67,D73
+settle/propagation/utils/readings/isMisfit.ts	16	3	if	SCHEMA	kind !== LEAF	M84,120–151; D20–24,D58
+settle/propagation/utils/readings/isMisfit.ts	17	29	?:	SCHEMA	kind === OBJECT	M84,120–151; D20–24,D58
+settle/propagation/utils/readings/isMisfit.ts	17	58	||	SCHEMA	v === null	M84,120–151; D20–24,D58
+settle/propagation/utils/readings/isMisfit.ts	17	83	||	SCHEMA	typeof v !== 'object'	M84,120–151; D20–24,D58
+settle/propagation/utils/readings/isMisfit.ts	20	18	&&	SCHEMA	v === null	M84,120–151; D20–24,D58
+settle/propagation/utils/readings/isStoredWhole.ts	14	24	||	SCHEMA	kind === LEAF	M84,126–151,430–434; D23,D67,D73
+settle/propagation/utils/readings/isStoredWhole.ts	14	43	&&	SCHEMA	kind === ARRAY	M84,126–151,430–434; D23,D67,D73
+settle/propagation/utils/readings/placeChild.ts	16	3	if	SCHEMA	form.kind[child] === VIRTUAL	M174–195,274–281
+settle/propagation/utils/readings/placeChild.ts	18	3	if	SCHEMA	form.kind[form.parent[child]] === ARRAY	M118–151,430–444; D19–24,D67,D81
+settle/propagation/utils/readings/placeChild.ts	19	12	?:	SCHEMA	v !== ''	M118–151,430–444; D19–24,D67,D81
+settle/propagation/utils/readings/placeChild.ts	20	19	||	SCHEMA	v === ''	M118–151,430–444; D19–24,D67,D81
+settle/propagation/utils/readings/placeChild.ts	20	45	&&	SCHEMA	typeof v === 'object'	M118–151,430–444; D19–24,D67,D81
+settle/propagation/utils/readings/placeChild.ts	20	59	&&	SCHEMA	v !== null	M118–151,430–444; D19–24,D67,D81
+settle/propagation/utils/readings/projectArrayOutput.ts	9	10	?:	SCHEMA	Array.isArray(value)	M82–86,140–151,397; D58,D79
+settle/propagation/utils/readings/readAccepted/readSelectedAccepted.ts	7	40	?.	FEATURE	readSelection(form, id)	M118–151,430–444; D19–24,D67,D81
+settle/propagation/utils/readings/readAccepted/readSelectedAccepted.ts	7	49	??	FEATURE	readSelection(form, id)?.accept	M118–151,430–444; D19–24,D67,D81
+settle/propagation/utils/readings/readCachedExtras.ts	12	3	if	SCHEMA	cached[1] === form.tmpl[id].childByKey[form.local[id]]	M84,126–151,430–434; D23,D67,D73
+settle/propagation/utils/readings/readEmptyItemPlaceholder.ts	15	3	if	SCHEMA	form.kind[up] !== ARRAY	M84,120–151; D20–24,D58
+settle/propagation/utils/readings/readEmptyItemPlaceholder.ts	18	18	?:	FEATURE	graph.selections?.has(local)	M84,120–151; D20–24,D58
+settle/propagation/utils/readings/readEmptyItemPlaceholder.ts	18	34	?.	FEATURE	graph.selections	M84,120–151; D20–24,D58
+settle/propagation/utils/readings/readEmptyItemPlaceholder.ts	18	72	?.	FEATURE	readSelection(form, id)	M84,120–151; D20–24,D58
+settle/propagation/utils/readings/readEmptyItemPlaceholder.ts	19	3	if	SCHEMA	(accept ?? graph.accept[local]) & (K_NULL | K_OBJECT | K_ARRAY)	M84,120–151; D20–24,D58
+settle/propagation/utils/readings/readEmptyItemPlaceholder.ts	19	15	??	SCHEMA	accept	M84,120–151; D20–24,D58
+settle/propagation/utils/readings/readEmptyItemPlaceholder.ts	21	10	?:	SCHEMA	position < form.members[up]	M84,120–151; D20–24,D58
+settle/propagation/utils/readings/readExtent.ts	10	3	if	SCHEMA	form.tmpl[array].template[form.local[array]] !== null	M82–86,140–151,154–172; D15,D79
+settle/propagation/utils/readings/readExtent.ts	13	10	?:	SCHEMA	Array.isArray(v)	M82–86,140–151,154–172; D15,D79
+settle/propagation/utils/readings/readExtras.ts	19	3	if	SCHEMA	isRecord(src)	M84,126–151,430–434; D23,D67,D73
+settle/propagation/utils/readings/readExtras.ts	21	7	if	SCHEMA	isExtraKey(declared, src, k)	M63,140–151,278–281,397
+settle/propagation/utils/readings/readInstallKind.ts	12	3	if	SCHEMA	Array.isArray(value)	M82–86,140–151,397; D58,D79
+settle/propagation/utils/readings/readInstallKind.ts	13	3	if	SCHEMA	value !== null	M82–86,140–151,397; D58,D79
+settle/propagation/utils/readings/readInstallKind.ts	13	33	&&	SCHEMA	typeof value === 'object'	M82–86,140–151,397; D58,D79
+settle/propagation/utils/readings/readKeptValue.ts	18	3	if	FEATURE	form.tmpl[id].selections?.has(form.local[id])	M84–86,347–377; D45,D68,D70,D75,D77,D79
+settle/propagation/utils/readings/readKeptValue.ts	18	31	?.	FEATURE	form.tmpl[id].selections	M84–86,347–377; D45,D68,D70,D75,D77,D79
+settle/propagation/utils/readings/readKeptValue.ts	19	45	?:	SCHEMA	isArray(source)	M84–86,347–377; D45,D68,D70,D75,D77,D79
+settle/propagation/utils/readings/readKeptValue.ts	20	20	?:	SCHEMA	layout < 0	M84–86,347–377; D45,D68,D70,D75,D77,D79
+settle/propagation/utils/readings/readKeptValue.ts	21	5	if	SCHEMA	layout >= 0	M84–86,347–377; D45,D68,D70,D75,D77,D79
+settle/propagation/utils/readings/readKeptValue.ts	24	3	if	SCHEMA	form.kind[id] === ARRAY	M84–86,347–377; D45,D68,D70,D75,D77,D79
+settle/propagation/utils/readings/readKeptValue.ts	25	5	if	SCHEMA	!isArray(source)	M84–86,347–377; D45,D68,D70,D75,D77,D79
+settle/propagation/utils/readings/readKeptValue.ts	29	3	if	SCHEMA	form.kind[id] !== OBJECT	M84–86,347–377; D45,D68,D70,D75,D77,D79
+settle/propagation/utils/readings/readKeptValue.ts	37	3	if	SCHEMA	isRecord(source)	M84–86,347–377; D45,D68,D70,D75,D77,D79
+settle/propagation/utils/readings/readKeptValue.ts	39	7	if	SCHEMA	isExtraKey(graph.childByKey[local]!, source, key)	M63,140–151,278–281,397
+settle/propagation/utils/readings/readOriginal.ts	19	3	loop	SCHEMA	form.kind[form.parent[at]] !== ARRAY	M86,92,385–411; D69–71,D79
+settle/propagation/utils/readings/readOriginal.ts	23	3	if	FEATURE	form.tmpl[at].selections?.has(form.local[at])	M86,92,385–411; D69–71,D79
+settle/propagation/utils/readings/readOriginal.ts	23	31	?.	FEATURE	form.tmpl[at].selections	M86,92,385–411; D69–71,D79
+settle/propagation/utils/readings/readOriginal.ts	27	53	?:	SCHEMA	isPlainValueObject(base)	M86,92,385–411; D69–71,D79
+settle/propagation/utils/readings/readPrefixLength.ts	10	52	?.	SCHEMA	form.tmpl[array].prefix[form.local[array]]	M82–86,140–151,154–172; D15,D79
+settle/propagation/utils/readings/readPrefixLength.ts	10	61	??	SCHEMA	form.tmpl[array].prefix[form.local[array]]?.length	M82–86,140–151,154–172; D15,D79
+settle/propagation/utils/readings/readVerbExtent.ts	12	3	if	SCHEMA	form.kind[id] === ARRAY	M82–86,140–151,397; D58,D79
+settle/propagation/utils/readings/readVerbExtent.ts	13	3	if	SCHEMA	form.kind[id] !== LEAF	M82–86,140–151,397; D58,D79
+settle/propagation/utils/readings/readVerbExtent.ts	15	10	?:	SCHEMA	Array.isArray(reading)	M82–86,140–151,397; D58,D79
+settle/propagation/utils/readings/readView.ts	17	3	if	SCHEMA	kind === OBJECT	M118–151,430–444; D19–24,D67,D81
+settle/propagation/utils/readings/readView.ts	18	3	if	SCHEMA	kind === ARRAY	M118–151,430–444; D19–24,D67,D81
+settle/propagation/utils/readings/readView.ts	18	30	?:	SCHEMA	v === ''	M118–151,430–444; D19–24,D67,D81
+settle/propagation/utils/selections/collectSelected.ts	19	5	if	FEATURE	contribution.gates.every((gate) => matchesGate(form, instance, gate, readGate))	M108–116,156–162; D42–46
+settle/propagation/utils/selections/enqueueRawReaders.ts	11	36	?.	FEATURE	graph?.rawReaders	M108–116,156–172,202–208; D10–13,D28
+settle/propagation/utils/selections/enqueueStoredHostReaders.ts	12	44	?.	FEATURE	graph.storedHostReaders	M108–116,156–172,202–208; D10–13,D28
+settle/propagation/utils/selections/findLayoutTwin.ts	12	3	if	SCHEMA	form.kind[id] === kind	M84–86,108–116,349–356,387–397; D43–49
+settle/propagation/utils/selections/hasActiveFormula.ts	11	33	?.	FEATURE	readSelection(form, id)	M108–116,156–172,202–208; D10–13,D28
+settle/propagation/utils/selections/invokeGuard.ts	12	3	if	FEATURE	!('guarded' in gate.condition)	M156–172,202–218; D10–13,D28
+settle/propagation/utils/selections/invokeGuard.ts	16	15	?.	FEATURE	guard	M156–172,202–218; D10–13,D28
+settle/propagation/utils/selections/matchesGate.ts	14	11	?:	FEATURE	readGate	M108–116,156–162; D42–46
+settle/propagation/utils/selections/readActiveBranches.ts	12	5	if	FEATURE	!gatedBranch	M108–116,156–172,202–208; D10–13,D28
+settle/propagation/utils/selections/readLayoutCoordinate.ts	11	3	if	SCHEMA	graph.kind[local] === kind	M84–86,108–116,349–356,387–397; D43–49
+settle/propagation/utils/selections/readLayoutCoordinate.ts	12	26	?.	FEATURE	graph.selections	M84–86,108–116,349–356,387–397; D43–49
+settle/propagation/utils/selections/readLayoutCoordinate.ts	12	38	?.	FEATURE	graph.selections?.get(local)	M84–86,108–116,349–356,387–397; D43–49
+settle/propagation/utils/selections/readLayoutCoordinate.ts	12	88	??	FEATURE	graph.selections?.get(local)?.twins.find((twin) => graph.kind[twin] === kind)	M84–86,108–116,349–356,387–397; D43–49
+settle/propagation/utils/selections/readSelectedRules.ts	24	17	?:	FEATURE	selected.length > 1	M108–116,156–172,202–208; D10–13,D28
+settle/propagation/utils/selections/readSelectedRules.ts	27	5	if	FEATURE	'derived' in input	M108–116,156–172,202–208; D10–13,D28
+settle/propagation/utils/selections/readSelectedRules.ts	28	5	if	FEATURE	input.default	M108–116,156–172,202–208; D10–13,D28
+settle/propagation/utils/selections/readSelectedRules.ts	29	5	if	FEATURE	'unsetOnInactive' in input	M347–377; D70,D79
+settle/propagation/utils/selections/readSelectedRules.ts	29	45	?:	FEATURE	typeof input.unsetOnInactive === 'boolean'	M347–377; D70,D79
+settle/propagation/utils/selections/readSelectedRules.ts	30	5	if	FEATURE	'inactiveValue' in input	M347–377; D70,D79
+settle/propagation/utils/selections/readSelectedRules.ts	30	51	?:	FEATURE	'value' in input.inactiveValue	M347–377; D70,D79
+settle/propagation/utils/selections/readSelectedRules.ts	30	71	&&	FEATURE	input.inactiveValue	M347–377; D70,D79
+settle/propagation/utils/selections/readSelectedType.ts	17	31	||	SCHEMA	mask & ~K_NULL	M108–116,156–172,202–208; D10–13,D28
+settle/propagation/utils/selections/readSelection.ts	16	3	if	FEATURE	plan.occurrence >= 0	M108–116,156–172,202–208; D10–13,D28
+settle/propagation/utils/selections/readSelection.ts	16	16	&&	FEATURE	readGate	M108–116,156–172,202–208; D10–13,D28
+settle/propagation/utils/selections/readSelection.ts	18	10	?:	FEATURE	isSelectedFacts(value)	M108–116,156–172,202–208; D10–13,D28
+settle/propagation/utils/selections/readSelection.ts	23	25	&&	SCHEMA	value !== null	M108–116,156–172,202–208; D10–13,D28
+settle/propagation/utils/selections/readSelection.ts	23	54	&&	SCHEMA	typeof value === 'object'	M108–116,156–172,202–208; D10–13,D28
+settle/propagation/utils/selections/recordLoadInitial.ts	13	21	||	OPERATION	!form.loading	M387–397; D31–33
+settle/propagation/utils/selections/reliveSelectedFlags.ts	13	3	if	SCHEMA	!selection	M84–86,108–116,349–356,387–397; D43–49
+settle/propagation/utils/selections/reliveSelectedFlags.ts	15	3	if	SCHEMA	selection.field >= 0	M84–86,108–116,349–356,387–397; D43–49
+settle/propagation/utils/selections/resolveLiveItem.ts	11	3	if	FEATURE	!form.selectionAt[id]	M82–86,140–151,397; D58,D79
+settle/propagation/utils/selections/settleSelectedFacts.ts	18	22	?:	FEATURE	readGate	M108–116,156–162; D42–46
+settle/propagation/utils/values/copyLoadData.ts	13	3	if	SCHEMA	Array.isArray(v)	M63–65,278–281
+settle/propagation/utils/values/copyLoadData.ts	14	3	if	SCHEMA	!isRecord(v)	M63–65,278–281
+settle/propagation/utils/values/copyLoadData.ts	22	28	&&	SCHEMA	!Array.isArray(v)	M63–65,278–281
+settle/propagation/utils/values/copyOnEntry.ts	15	3	if	SCHEMA	!isContainer(v)	M63–65,278–281
+settle/propagation/utils/values/copyOnEntry.ts	19	3	if	SCHEMA	Array.isArray(v)	M63–65,278–281
+settle/propagation/utils/values/copyValue.ts	11	3	if	SCHEMA	typeof v !== 'object'	M63–65,278–281
+settle/propagation/utils/values/copyValue.ts	11	18	||	SCHEMA	v === null	M63–65,278–281
+settle/propagation/utils/values/copyValue.ts	12	3	if	SCHEMA	Array.isArray(v)	M63–65,278–281
+settle/propagation/utils/values/copyValue.ts	13	3	if	SCHEMA	!isRecord(v)	M63–65,278–281
+settle/propagation/utils/values/dropUndefined.ts	16	47	?:	SCHEMA	isRecord(item)	M63–65,278–281
+settle/propagation/utils/values/freezeValueCopy.ts	11	3	if	SCHEMA	isArray(value)	M63–65,278–281
+settle/propagation/utils/values/freezeValueCopy.ts	12	3	if	SCHEMA	!isRecord(value)	M63–65,278–281
+settle/propagation/utils/values/isAccepted.ts	11	5	case	SCHEMA	typeof v = 'string'	M84,118–151,387–397; D19–24,D52
+settle/propagation/utils/values/isAccepted.ts	13	5	case	SCHEMA	typeof v = 'boolean'	M84,118–151,387–397; D19–24,D52
+settle/propagation/utils/values/isAccepted.ts	15	5	case	SCHEMA	typeof v = 'number'	M84,118–151,387–397; D19–24,D52
+settle/propagation/utils/values/isAccepted.ts	16	38	&&	SCHEMA	(mask & K_NUMBER) !== 0	M84,118–151,387–397; D19–24,D52
+settle/propagation/utils/values/isAccepted.ts	17	5	case	SCHEMA	typeof v = 'object'	M84,118–151,387–397; D19–24,D52
+settle/propagation/utils/values/isAccepted.ts	18	14	?:	SCHEMA	v === null	M84,118–151,387–397; D19–24,D52
+settle/propagation/utils/values/isAccepted.ts	20	11	?:	SCHEMA	Array.isArray(v)	M84,118–151,387–397; D19–24,D52
+settle/propagation/utils/values/isContainer.ts	10	31	||	SCHEMA	Array.isArray(value)	M63–65,278–281
+settle/propagation/utils/values/isDeepSame.ts	16	3	if	SCHEMA	typeof b !== 'object'	M63,118–151; D14,D19–24,D52,D67
+settle/propagation/utils/values/isDeepSame.ts	19	27	||	SCHEMA	typeof a !== 'object'	M63,118–151; D14,D19–24,D52,D67
+settle/propagation/utils/values/isDeepSame.ts	23	3	if	SCHEMA	Array.isArray(a) !== Array.isArray(b)	M63,118–151; D14,D19–24,D52,D67
+settle/propagation/utils/values/isDeepSame.ts	24	3	if	SCHEMA	!isContainer(b)	M63,118–151; D14,D19–24,D52,D67
+settle/propagation/utils/values/isDeepSame.ts	24	23	||	SCHEMA	!isContainer(a)	M63,118–151; D14,D19–24,D52,D67
+settle/propagation/utils/values/isEmptyOutput.ts	10	3	if	SCHEMA	v === ''	M63,118–151; D14,D19–24,D52,D67
+settle/propagation/utils/values/isEmptyOutput.ts	11	3	if	SCHEMA	typeof v !== 'object'	M63,118–151; D14,D19–24,D52,D67
+settle/propagation/utils/values/isEmptyOutput.ts	11	18	||	SCHEMA	v === null	M63,118–151; D14,D19–24,D52,D67
+settle/propagation/utils/values/isEmptyOutput.ts	12	3	if	SCHEMA	Array.isArray(v)	M63,118–151; D14,D19–24,D52,D67
+settle/propagation/utils/values/isEmptyOutput.ts	13	22	&&	SCHEMA	isRecord(v)	M63,118–151; D14,D19–24,D52,D67
+settle/propagation/utils/values/isSameOutput.ts	17	3	if	SCHEMA	Array.isArray(next)	M63,118–151; D14,D19–24,D52,D67
+settle/propagation/utils/values/isSameOutput.ts	17	27	&&	SCHEMA	Array.isArray(kept)	M63,118–151; D14,D19–24,D52,D67
+settle/propagation/utils/values/isSameOutput.ts	22	3	if	SCHEMA	!isPlainValueObject(next)	M63,118–151; D14,D19–24,D52,D67
+settle/propagation/utils/values/isSameOutput.ts	22	33	||	SCHEMA	!isPlainValueObject(kept)	M63,118–151; D14,D19–24,D52,D67
+settle/propagation/utils/values/readAs.ts	16	3	if	SCHEMA	isAccepted(mask, v)	M63,118–151; D14,D19–24,D52,D67
+settle/propagation/utils/values/readAs.ts	19	29	&&	SCHEMA	(mask & K_STRING) !== 0	M63,118–151; D14,D19–24,D52,D67
+settle/propagation/utils/values/readAs.ts	23	3	if	SCHEMA	(mask & K_NUMBER) !== 0	M63,118–151; D14,D19–24,D52,D67
+settle/propagation/utils/values/readAs.ts	25	5	if	SCHEMA	typeof v === 'string'	M63,118–151; D14,D19–24,D52,D67
+settle/propagation/utils/values/readAs.ts	40	3	if	SCHEMA	(mask & K_BOOLEAN) !== 0	M63,118–151; D14,D19–24,D52,D67
+settle/propagation/utils/values/readInputObjectKeys.ts	8	52	if	SCHEMA	Object.prototype.hasOwnProperty.call(source, key)	M63,140–151,278–281,397
+settle/propagation/utils/values/readOwnKey.ts	10	10	?:	SCHEMA	Object.prototype.hasOwnProperty.call(record, key)	M63,140–151,278–281,397
+settle/propagation/utils/values/readPlaceholder.ts	9	10	?:	SCHEMA	ntype === NT_OBJECT	M84,118–151,387–397; D19–24,D52
+settle/propagation/utils/values/readPlaceholder.ts	9	37	?:	SCHEMA	ntype === NT_ARRAY	M84,118–151,387–397; D19–24,D52

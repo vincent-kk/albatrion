@@ -55,9 +55,15 @@ it('remounts an undeclared input for derived and caller writes', async () => {
   expect(form.value('/a')).toBe('derived');
   const afterDerived = form.field('/a');
 
+  // The formula runs again only when what it reads changes, so the caller's value stays.
   await form.setValue({ source: 'derived', a: 'set' });
-
   expect(form.field('/a')).not.toBe(afterDerived);
+  expect(form.value('/a')).toBe('set');
+  const afterCaller = form.field('/a');
+
+  await form.setValue({ source: 'next' });
+  expect(form.field('/a')).not.toBe(afterCaller);
+  expect(form.value('/a')).toBe('next');
 });
 
 it('keeps a controlled input mounted across setValue, reset, refresh and derived writes', async () => {

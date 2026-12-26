@@ -1,13 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  loadFieldNodeAtMount,
-  resetFieldNodeForm,
-  resetFieldNodeSubtree,
-  writeFieldNode,
-} from '../settle';
-import { FieldNodeWriteKind, WriteOption } from '../types/value';
+  settleFieldNodeMount as loadFieldNodeAtMount,
+  settleFieldNodeFormReset as resetFieldNodeForm,
+} from '../processes/calculate';
+import { FieldNodeWriteKind, WriteOption } from '../foundations/types/value';
 import { createTestTree } from './fixtures/createTestTree';
+import { writeSettlementFixture as writeFieldNode } from './fixtures/writeSettlementFixture';
 
 const schema = {
   type: 'object',
@@ -20,12 +19,12 @@ const schema = {
 
 const mount = (value: object) => {
   const { root } = createTestTree(schema);
-  loadFieldNodeAtMount(root, value, WriteOption.Overwrite);
+  loadFieldNodeAtMount(root, value);
   return root;
 };
 
 describe('derive rule baselines across a form reset', () => {
-  it('re-derives an edited target on form reset exactly as on the first load', () => {
+  it('preserves an explicitly supplied derived target on reset as on load', () => {
     const root = mount({ count: 1 });
     const doubled = root.__childrenByName__!.doubled;
     writeFieldNode(
@@ -35,37 +34,19 @@ describe('derive rule baselines across a form reset', () => {
       WriteOption.Overwrite,
     );
     expect(root.__value__).toEqual({ count: 1, doubled: 10 });
-    resetFieldNodeForm(root, { count: 1, doubled: 10 }, WriteOption.Overwrite);
+    resetFieldNodeForm(root, { count: 1, doubled: 10 });
     expect(root.__value__).toEqual(mount({ count: 1, doubled: 10 }).__value__);
-    expect(root.__value__).toEqual({ count: 1, doubled: 2 });
+    expect(root.__value__).toEqual({ count: 1, doubled: 10 });
   });
 
   it('keeps the rule edge-triggered after a form reset', () => {
     const root = mount({ count: 1 });
-    resetFieldNodeForm(root, { count: 3 }, WriteOption.Overwrite);
+    resetFieldNodeForm(root, { count: 3 });
     const { count, doubled, note } = root.__childrenByName__!;
     writeFieldNode(doubled, 7, FieldNodeWriteKind.Input, WriteOption.Overwrite);
     writeFieldNode(note, 'x', FieldNodeWriteKind.Input, WriteOption.Overwrite);
     expect(root.__value__).toEqual({ count: 3, doubled: 7, note: 'x' });
     writeFieldNode(count, 4, FieldNodeWriteKind.Input, WriteOption.Overwrite);
     expect(root.__value__).toEqual({ count: 4, doubled: 8, note: 'x' });
-  });
-
-  it('holds one committed baseline per rule occurrence across repeated resets', () => {
-    const root = mount({ count: 1 });
-    const sizes: number[] = [];
-    for (let index = 0; index < 4; index++) {
-      resetFieldNodeForm(root, { count: index }, WriteOption.Overwrite);
-      resetFieldNodeSubtree(
-        root.__childrenByName__!.note,
-        WriteOption.Overwrite,
-      );
-      sizes.push(root.runtime.committedRuleValues?.size ?? 0);
-    }
-    expect(sizes[0]).toBeGreaterThan(0);
-    expect(sizes).toEqual([sizes[0], sizes[0], sizes[0], sizes[0]]);
-    expect(root.runtime.committedRuleKeysBySource?.get('/doubled')?.size).toBe(
-      1,
-    );
   });
 });

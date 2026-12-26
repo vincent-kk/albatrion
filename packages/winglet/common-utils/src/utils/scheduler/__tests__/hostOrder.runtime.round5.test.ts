@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { expect, it } from 'vitest';
 
 it.each(['native', 'message-channel'])('pins the %s host ordering against microtasks and timers', mode => {
-  const scheduler = new URL('../scheduleMacrotask.ts', import.meta.url).href;
+  const scheduler = new URL('../scheduleMacrotask/scheduleMacrotask.ts', import.meta.url).href;
   const cleanup = new URL('../MessageChannelScheduler/handler.ts', import.meta.url).href;
   const script = `
     import assert from 'node:assert/strict';

@@ -11,16 +11,16 @@ function makeOneOf(branchCount: number, childrenPerBranch: number): JSONSchema {
     properties: {
       type: {
         type: 'string',
-        enum: Array.from({ length: branchCount }, (_, i) => `t${i}`),
+        enum: Array.from({ length: branchCount }, (_, index) => `t${index}`),
         default: 't0',
       },
     },
-    oneOf: Array.from({ length: branchCount }, (_, i) => ({
-      controls: { active: `./type === 't${i}'` },
+    oneOf: Array.from({ length: branchCount }, (_, index) => ({
+      controls: { active: `./type === 't${index}'` },
       properties: Object.fromEntries(
-        Array.from({ length: childrenPerBranch }, (_, j) => [
-          `f${i}_${j}`,
-          { type: 'string' as const, default: `v${i}_${j}` },
+        Array.from({ length: childrenPerBranch }, (_, index) => [
+          `f${index}_${index}`,
+          { type: 'string' as const, default: `v${index}_${index}` },
         ]),
       ),
     })),
@@ -32,7 +32,7 @@ function makeNestedOneOf(depth: number): JSONSchema {
     type: 'object',
     properties: { leaf: { type: 'string', default: 'leaf' } },
   };
-  for (let d = 0; d < depth; d++) {
+  for (let depthIndex = 0; depthIndex < depth; depthIndex++) {
     inner = {
       type: 'object',
       properties: {

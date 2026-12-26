@@ -31,10 +31,10 @@ export const DerivedValue: Story = {
   },
 };
 
-/** TEST-025: inject-to mirrors shared SCN data in the browser. */
-export const InjectTo: Story = {
-  name: 'inject-to',
-  args: { scenario: deriveScenarios.find((scenario) => scenario.name === 'derive.inject-to-on-source-edge')! },
+/** TEST-025: inject mirrors shared SCN data in the browser. */
+export const Inject: Story = {
+  name: 'inject',
+  args: { scenario: deriveScenarios.find((scenario) => scenario.name === 'derive.inject-on-source-edge')! },
   play: async ({ args, canvasElement, step }) => {
     if (shouldSkipUnfocusedPlay()) return skipPlay(step, unfocusedPlayReason);
     await playScenario(args.scenario, canvasElement);

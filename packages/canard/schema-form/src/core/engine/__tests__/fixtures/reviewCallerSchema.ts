@@ -1,4 +1,4 @@
-import type { AuthoredSchema } from '../../types/jsonSchema';
+import type { AuthoredSchema } from '../../foundations/types/jsonSchema';
 
 /** Build a schema with independently gated parent or nested addresses. */
 export const reviewCallerSchema = (

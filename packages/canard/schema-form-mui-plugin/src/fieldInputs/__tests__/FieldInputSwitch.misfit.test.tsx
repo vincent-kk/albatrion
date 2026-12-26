@@ -35,6 +35,7 @@ it('draws an object on a boolean switch as off with the invalid marker, and one 
   const control = screen.getByRole('switch') as HTMLInputElement;
   expect(control.checked).toBe(false);
   expect(control.getAttribute('aria-invalid')).toBe('true');
+  expect(ref.current!.getValue()).toBeUndefined();
   fireEvent.click(control);
   expect(ref.current!.getValue()).toBe(true);
   expect(screen.getByRole('switch').hasAttribute('aria-invalid')).toBe(false);
@@ -67,6 +68,7 @@ it('gives no marker to a string outside the enum on a string switch, and follows
   const control = () => screen.getByRole('switch') as HTMLInputElement;
   expect(control().checked).toBe(false);
   expect(control().hasAttribute('aria-invalid')).toBe(false);
+  expect(ref.current!.getValue()).toBe('other');
   act(() => ref.current!.setValue('on'));
   expect(control().checked).toBe(true);
   fireEvent.click(control());

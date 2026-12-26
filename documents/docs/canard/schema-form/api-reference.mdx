@@ -20,8 +20,6 @@ Import consumer APIs from `@canard/schema-form`. Types inferred from callbacks c
 | `onError`                                              | Occurrence channel; see the error reference.                                                                                                                      |
 | `onDiagnosticsChange`                                  | Root diagnostic changes after preparation; initial diagnostics are on handle.node.                                                                                |
 | `readOnly / disabled`                                  | Form-wide input locks, default false.                                                                                                                             |
-| `unsetOnInactive`                                      | Default exit-removal policy, overridden by node controls.                                                                                                         |
-| `disableAutomaticWrites`                               | Suppress automatic writes while allowing imperative writes.                                                                                                       |
 | `errors`                                               | External issues, reapplied when the array's content changes and on reset; a new array with unchanged content does not restore issues cleared by edits. |
 | `errorVisibility / validationMode`                     | Policies described in Validation.                                                                                                                                 |
 | `validatorFactory`                                     | Complete validator object; see Validation.                                                                                                                        |
@@ -38,9 +36,9 @@ See [rendering](./core-concepts#rendering), [input resolution](./schema-referenc
 
 ## Root loads and configuration lifetime {#configuration-lifetime}
 
-Changing `jsonSchema` or `defaultValue` alone preserves the current tree and edits. `reset()` reads the latest committed props, clears attached files, and reloads defaults. Function children receive the schema of their current tree, so before reset they do not pair the newer schema prop with the old node. Reset accepts only an automatic-write override flag, not a replacement value. A native reset button inside the Form performs the same reset as `reset()`, including its onChange and lifecycle, in a microtask after the browser resets unmanaged native controls; a reset whose default action is prevented does nothing.
+Changing `jsonSchema` or `defaultValue` alone preserves the current tree and edits. `reset()` reads the latest committed props, clears attached files, and reloads defaults. Function children receive the schema of their current tree, so before reset they do not pair the newer schema prop with the old node. Reset takes no argument. A native reset button inside the Form performs the same reset as `reset()`, including its onChange and lifecycle, in a microtask after the browser resets unmanaged native controls; a reset whose default action is prevented does nothing.
 
-`rebuild()` invalidates that schema object's cached analysis and replaces this Form's root using reset's load options. Another Form using the same schema object keeps its existing tree. Reacquire nodes from the current handle after replacement.
+`rebuild()` invalidates that schema object's cached analysis and replaces this Form's root with a fresh load. Another Form using the same schema object keeps its existing tree. Reacquire nodes from the current handle after replacement.
 
 Swapping the selected `validatorFactory` after mount is not a supported use. A changed reference on `Form`, or on `FormProvider` when the Form has no own `validatorFactory`, re-initializes the form through `reset()`: it rebuilds the tree, nodes and inputs, discards edits, and clears interaction state, attached files and pending focus requests. It uses the latest committed `jsonSchema` and `defaultValue`, including changes made before the swap, and `FormHandle.node` then points to the new root.
 
@@ -50,7 +48,7 @@ Context and input locks can change live; renderer/input configuration follows th
 
 Replace an invalid input map with a valid map to recover without remounting. A failed live map change preserves the existing tree and last valid map; see [input-map errors](./error-reference#occurrences).
 
-`validationMode`, `unsetOnInactive`, and `disableAutomaticWrites` apply to the existing tree at commit, preserving values, interaction and node identity. Write defaults affect the next engine entry without retroactive writes. See [validation modes](./validation#modes) for cancellation, errors and reactivation. Calls from child layout effects before the Form settings commit use the last committed settings.
+`validationMode` applies to the existing tree at commit, preserving values, interaction and node identity. See [validation modes](./validation#modes) for cancellation, errors and reactivation. Calls from child layout effects before the Form settings commit use the last committed settings.
 
 ## FormHandle {#form-handle}
 
@@ -72,7 +70,7 @@ Focus/select/refresh/remount with no matching node do nothing. Before mount, `fi
 
 ## Write options and subtree walks {#write-options}
 
-Use `SetValueOption.Overwrite` (default) or `Merge`, with an optional `DisableAutomaticWrites` or `EnableAutomaticWrites` override. Do not combine Overwrite and Merge or conflicting automatic-write flags. [Value rules](./schema-reference#value-states) explain object/array consequences. The form assumes standard JSON values for its input and output; the exception is `undefined`, which marks an absent value. A getter in an input is not rejected, but the form may read a property more than once, so a property whose value depends on when or how often it is read, or that throws, is not supported.
+Use `SetValueOption.Overwrite` (default) or `Merge`. Do not combine them. [Value rules](./schema-reference#value-states) explain object/array consequences. The form assumes standard JSON values for its input and output; the exception is `undefined`, which marks an absent value. A getter in an input is not rejected, but the form may read a property more than once, so a property whose value depends on when or how often it is read, or that throws, is not supported.
 
 `node.batch(fn)` groups synchronous writes. `visitSubtree(visitor)` visits self, then descendants in preorder/sibling order; returning false skips that node's descendants. The visitor receives a required FieldNode. A live walk visits current shape; a detached walk visits the frozen subtree. A node reachable twice is visited once, and new nodes created during the walk may be missed.
 
@@ -91,6 +89,8 @@ Use the supplied `Input` in a custom renderer when you need input-write interact
 `Form.Input`, `Form.Render`, and `Form.Field` reject `onChange` and `onFileAttach`. Supply relay callbacks through a hybrid parent’s `<Child>` or a renderer’s `<Input>`.
 
 `FieldInputProps` supplies `jsonSchema`, `node`, `type`, `schemaType`, `misfit`, `name`, `path`, `inputId`, `labelId`, `getInputId`, the optional `focusRef`, `nullable`, `required`, `readOnly`, `disabled`, `watchValues`, `defaultValue`, `value`, `onChange`, `onFileAttach`, `ChildFields`, `context`, and presentation props. `name` is the leaf name and `path` the data pointer; put `inputId` on the focusable control ([control identifiers](#control-identifiers-and-author-responsibility)). Empty input publishes undefined; null is published only deliberately. Honor resolved input locks and [accessible naming](./schema-reference#accessibility).
+
+The `value` prop is the [field's current reading](./core-concepts#shape-value-validation). A non-string editor that accepts text should keep its draft in the input and call `onChange` with an accepted value or `undefined`. For example, a numeric editor can keep `1.` and `-` in its text while emitting numbers or an explicit clear. Read `misfit` on every render. The form delivers changes to that prop even if `value` is unchanged, so a memoized input must compare it independently.
 
 The node prop is required in both FieldInputProps and FieldRendererProps.
 
@@ -149,13 +149,13 @@ const hybridSchema: JSONSchema = {
 };
 ```
 
-The overridden child callback receives the evaluated value, never an updater function. Store `input` directly; the parent's own `onChange` can still receive an updater. An inline `presentation.FieldInput` makes an object or array terminal unless its schema sets `options.terminal: false`.
+The overridden child callback receives the evaluated value, never an updater function. Store `input` directly; the parent's own `onChange` can still receive an updater. For an inline `presentation.FieldInput` that renders children, set `options.terminal: false` on the same declaration.
 
 If the parent commits synchronously and the child's final value is exactly what it emitted, the typing child's DOM and focus are preserved. Primitive values compare by value; objects and arrays must retain the same reference. Sibling children use the current parent callback.
 
 For a child without a controlled declaration:
 
-- A parent transformation, or a `derived`/`injectTo` rule that changes the final value, remounts the child. To preserve its DOM while displaying the transformed value, use an input that renders from `value` and declare `controlled: true` on its definition or `presentation.controlled: true` on its schema. Adding the declaration to a `defaultValue` input does not make it controlled.
+- A parent transformation, or a `derived`/`inject` rule that changes the final value, remounts the child. To preserve its DOM while displaying the transformed value, use an input that renders from `value` and declare `controlled: true` on its definition or `presentation.controlled: true` on its schema. Adding the declaration to a `defaultValue` input does not make it controlled.
 - A delayed write, such as a debounced callback, remounts the child when it arrives. Commit the value synchronously and debounce a separate side effect, or use a value-driven controlled input when delayed display is intentional.
 - Copying an emitted object or array can remount the child even when the contents are equal. Preserve the emitted reference when no transformation is needed; otherwise use a controlled input.
 - Rejecting input without writing leaves the node's previous value and the typed draft on screen. Rejection alone does not restore an undeclared input's display; explicitly refresh it if that is the intended behavior.
@@ -188,7 +188,7 @@ export function Application() {
 
 ## Node values, state, and array operations {#nodes}
 
-Read node identity/tree through `type`, `strategy`, `schemaType`, `jsonSchema`, `path`, `name`, `escapedName`, `depth`, `rootNode`, `parentNode`, and `children`. Terminals have null children. `value` is the interpreted value; `outputValue` is emitted JSON; `source`, `extras`, and `inactiveValues` describe retained input. `isRequired`, `isNullable`, `isActive`, `isVisible`, `isPresent`, `isReadOnly`, `isDisabled`, `isMisfit`, `misfits`, `watchValues`, `context`, and `diagnostics` describe the current node. `isPresent` means active and visible, independent of disabled state.
+Read node identity/tree through `type`, `strategy`, `schemaType`, `jsonSchema`, `path`, `name`, `escapedName`, `depth`, `rootNode`, `parentNode`, and `children`. Terminals have null children. `value` is the [current field reading](./core-concepts#shape-value-validation), and `outputValue` applies the output rules. `source`, `extras`, and `inactiveValues` describe retained data. `isRequired`, `isNullable`, `isActive`, `isVisible`, `isPresent`, `isReadOnly`, `isDisabled`, `isMisfit`, `misfits`, `watchValues`, `context`, and `diagnostics` describe the current node. `isPresent` means active and visible, independent of disabled state.
 
 The root's parentNode is null. A missing `find()` result is null; `findNodes()` returns [] when nothing matches.
 
@@ -212,14 +212,6 @@ A detached node retains its last committed reads and frozen subtree, stops deliv
 
 To update retained inactive JSON, write through the live root/host. Reentry creates a new node that consumes that overlay. `find` returns null while no active node exists, so look up the path again after reentry and replace stale subscriptions.
 
-## onInactive and exit cleanup {#inactive-listeners}
-
-`node.onInactive(resolver)` registers one synchronous resolver for this instance's normal retained gate exit and returns unsubscribe. It does not run for unmount/dispose, array deletion, or the old instance consumed at reentry; register again on the new instance.
-
-Listeners run in registration order, using the last non-undefined result; a defined listener result beats `controls.inactiveValue`. A throwing listener cancels the entire node override, keeps the original retained source, commits the exit, and reports `ExpressionThrew`.
-
-Inside a resolver, value writes, array verbs, batch, and resetSubtree are ignored with development `WriteInInactiveResolver`; state, external-error, request, and validation commands remain available. Return the retained value rather than calling those write methods. Replace component-cleanup value writes with `controls.inactiveValue` or onInactive using the same resolver signature. The [exit coverage rules](./schema-reference#inactive-values) still apply.
-
 ## Hidden Forms and callback lifetime {#hidden-lifecycle}
 
 After first layout preparation, a current load delivers callbacks while hidden and does not replay them on showing. A never-prepared load buffers construction records only and drops ordinary callbacks; retired loads drop later records. During a root-replacing reset, mount records then buffered build records are delivered before handle binding switches, with each handler failure isolated.
@@ -241,6 +233,8 @@ While the form is hidden, React detaches its ref, so `formRef.current` is null. 
 | `@`          | Context expression token, not a queryable node; find returns null / findNodes returns [] |
 
 In controls, `@.prop` and optional chaining read the live form context. A branch expression's `./` addresses host children; an ordinary node expression uses `../` to reach siblings through its parent. Calculate depth from the expression's origin. Text inside string literals, comments and regular expression literals is not read as a path; in a template literal only `${…}` placeholders are code. Only whitespace and a parenthesis always end a path, and most other characters written directly after it are read as part of it: `../items.length`, `../list[0]` and `../count>5` each read a property of that literal name and yield `undefined`. Put a space after the path, or parenthesize it before a property access, an index or a call: `(../items)?.length`, `(../list)[0]`, `(../limits)[(../tier)]`; an array item is also a path, `../items/1`. A comma written directly after a path is read as part of it, and a slash written directly after a closing parenthesis and before a name or a number starts an absolute path: `Math.max(../a, ../b)` and `(../price)/100` fail to compile, and `Math.max(../a,../b)` reads the single path `../a,../b` without an error. Leave a space on both sides of a comma or a division slash: `Math.max(../a , ../b)`, `(../price) / 100`. A regular expression literal that also reads as an absolute path is read as that path, so `/foo/.test(../name)` reads the path `/foo/.test`; write `new RegExp('foo').test(../name)` instead. Prefer block comments: a line comment at the end of a boolean control fails to compile, and one at the start of a `derived` expression makes it return `undefined`.
+
+Conditions, formulas and watches read paths in the published output. Use `undefined` checks for omitted paths and for array positions without a value; such a position still counts in the array's length. A condition deciding a field's type reads that live field's stored value when it references the field directly. The same reference reads the output when the condition is applied to another field.
 
 Segments exactly `*`, `..`, `.`, or `@` are operators first. Escape literal names as `%2A`, `%2E%2E`, `%2E`, `%40`. Other percent text remains literal; other segments decode only `~1` and `~0`. A leading `#` alone is the fragment prefix; internal `#` is an ordinary name. The literal property names `%2A`, `%2E`, `%2E%2E`, `%40` themselves cannot round-trip and are rejected with ReservedPropertyName.
 

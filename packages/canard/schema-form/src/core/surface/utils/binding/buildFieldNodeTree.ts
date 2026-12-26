@@ -1,6 +1,9 @@
 import type { Dictionary, Fn, Optional } from '@aileron/declare';
 
 import type { InferValueType } from '@/schema-form/types';
+import {
+  DIAGNOSTICS_STATUS_STABLE,
+} from '@/schema-form/core/constants/diagnostics';
 
 import type { FormErrorReporter } from '../../../../errors';
 import { blueprint } from '../../../engine';
@@ -21,8 +24,6 @@ type BuildFieldNodeTreeProps<Schema extends AuthoredSchema = AuthoredSchema> = {
   onChange?: Fn<[value: Optional<InferValueType<Schema>>]>;
   onStateChange?: Fn;
   errorReporter?: FormErrorReporter;
-  unsetOnInactive?: boolean;
-  disableAutomaticWrites?: boolean;
   isTerminal?: BlueprintOptions['isTerminal'];
   isAtomic?: BlueprintOptions['isAtomic'];
   cache?: BlueprintOptions['cache'];
@@ -41,15 +42,13 @@ export function buildFieldNodeTree(props: BuildFieldNodeTreeProps): FieldNode {
   return fieldNodeFactory(
     blueprint(props.jsonSchema, props),
     {
-      diagnostics: { status: 'stable' },
+      diagnostics: { status: DIAGNOSTICS_STATUS_STABLE },
       loadSnapshot: props.defaultValue,
       context: props.context,
       validationMode: props.validationMode,
       onChange: props.onChange,
       onStateChange: props.onStateChange,
       errorReporter: props.errorReporter,
-      unsetOnInactive: props.unsetOnInactive,
-      disableAutomaticWrites: props.disableAutomaticWrites,
     },
     props.validator,
   );

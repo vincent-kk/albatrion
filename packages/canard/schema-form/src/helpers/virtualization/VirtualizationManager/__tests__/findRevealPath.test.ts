@@ -88,3 +88,37 @@ it('rejects a non-present target and a target below a terminal ancestor', () => 
     ),
   ).toBeNull();
 });
+
+it('reads the committed strategy again on a retained host', () => {
+  const root = nodeFromJSONSchema({
+    defaultValue: { close: false, host: { child: 'text' } },
+    jsonSchema: {
+      type: 'object',
+      properties: {
+        close: { type: 'boolean' },
+        host: {
+          type: 'object',
+          properties: { child: { type: 'string' } },
+        },
+      },
+      allOf: [
+        {
+          controls: { active: './close' },
+          properties: { host: { type: 'object', options: { terminal: true } } },
+        },
+      ],
+    },
+  });
+  const host = root.find('/host')!;
+  const oldChild = root.find('/host/child')!;
+  const element = document.body.appendChild(document.createElement('div'));
+  const waiting = new Map([[element, { node: host, reveal: vi.fn() }]]);
+  expect(findRevealPath(oldChild, waiting, new Map())?.gate.node).toBe(host);
+  root.find('/close')!.setValue(true);
+  expect(root.find('/host')).toBe(host);
+  expect(findRevealPath(oldChild, waiting, new Map())).toBeNull();
+  root.find('/close')!.setValue(false);
+  const newChild = root.find('/host/child')!;
+  expect(newChild).not.toBe(oldChild);
+  expect(findRevealPath(newChild, waiting, new Map())?.gate.node).toBe(host);
+});

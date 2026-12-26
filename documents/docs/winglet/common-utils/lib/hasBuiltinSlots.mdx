@@ -1,0 +1,35 @@
+---
+title: 'hasBuiltinSlots'
+sidebar_label: 'hasBuiltinSlots'
+---
+<!-- sync-winglet-docs:auto -->
+
+import WingletPlayground from '@site/src/components/WingletPlayground';
+
+# hasBuiltinSlots
+
+Checks whether the receiver has the built-in slots named by its tag.
+
+## Import
+
+```typescript
+import { hasBuiltinSlots } from '@winglet/common-utils/lib';
+import { hasBuiltinSlots } from '@winglet/common-utils';
+```
+
+## Signature
+
+```typescript
+function hasBuiltinSlots(value: object, tag: string): boolean
+```
+
+## Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `value` | `-` | Object to check without calling its overridden methods. |
+| `tag` | `-` | The object's type tag, including the brackets. |
+
+## Returns
+
+Whether the tag identifies supported state that can be read.

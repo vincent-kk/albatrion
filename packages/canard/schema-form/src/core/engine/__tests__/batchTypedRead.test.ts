@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
 
-import type { AuthoredSchema } from '../types/jsonSchema';
-import { ValidationMode } from '../types/state';
+import type { AuthoredSchema } from '../foundations/types/jsonSchema';
+import { ValidationMode } from '../foundations/types/state';
 
 describe('a batched read interprets earlier caller writes under each static type (EVENT-061)', () => {
   const schema: AuthoredSchema = {
@@ -136,7 +136,7 @@ describe('a batched read interprets earlier caller writes under each static type
         return [2];
       });
     });
-    expect(seen).toEqual([[null]]);
+    expect(seen).toEqual([[undefined]]);
     expect(root.value).toEqual([2]);
   });
 });

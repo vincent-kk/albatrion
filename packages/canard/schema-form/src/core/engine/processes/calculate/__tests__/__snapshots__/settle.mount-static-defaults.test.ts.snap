@@ -1,0 +1,316 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`first mount with static defaults > delivers listener payloads after all nodes and global state are final 1`] = `
+{
+  "delivered": [
+    {
+      "event": {
+        "options": {
+          "4": {
+            "source": "load",
+          },
+        },
+        "payload": {
+          "4": {
+            "current": {
+              "outputValue": {
+                "1": 1,
+                "2": 2,
+                "nested": {
+                  "leaf": "leaf",
+                },
+              },
+              "value": {
+                "1": 1,
+                "2": 2,
+                "nested": {
+                  "leaf": "leaf",
+                },
+              },
+            },
+            "previous": undefined,
+          },
+        },
+        "type": 4,
+      },
+      "path": "",
+    },
+    {
+      "event": {
+        "options": {
+          "4": {
+            "source": "automatic",
+          },
+        },
+        "payload": {
+          "4": {
+            "current": 1,
+            "previous": undefined,
+          },
+        },
+        "type": 4,
+      },
+      "path": "/1",
+    },
+    {
+      "event": {
+        "options": {
+          "4": {
+            "source": "automatic",
+          },
+        },
+        "payload": {
+          "4": {
+            "current": 2,
+            "previous": undefined,
+          },
+        },
+        "type": 4,
+      },
+      "path": "/2",
+    },
+    {
+      "event": {
+        "options": {
+          "4": {
+            "source": "load",
+          },
+        },
+        "payload": {
+          "4": {
+            "current": {
+              "outputValue": {
+                "leaf": "leaf",
+              },
+              "value": {
+                "leaf": "leaf",
+              },
+            },
+            "previous": undefined,
+          },
+        },
+        "type": 4,
+      },
+      "path": "/nested",
+    },
+    {
+      "event": {
+        "options": {
+          "4": {
+            "source": "automatic",
+          },
+        },
+        "payload": {
+          "4": {
+            "current": "leaf",
+            "previous": undefined,
+          },
+        },
+        "type": 4,
+      },
+      "path": "/nested/leaf",
+    },
+    {
+      "event": {
+        "payload": {
+          "16": {
+            "touched": true,
+          },
+        },
+        "type": 16,
+      },
+      "path": "",
+    },
+    {
+      "event": {
+        "options": {
+          "4": {
+            "source": "callerReplace",
+          },
+        },
+        "payload": {
+          "4": {
+            "current": {
+              "outputValue": {
+                "1": 1,
+                "2": 2,
+                "nested": {
+                  "leaf": "again",
+                },
+              },
+              "value": {
+                "1": 1,
+                "2": 2,
+                "nested": {
+                  "leaf": "again",
+                },
+              },
+            },
+            "previous": {
+              "outputValue": {
+                "1": 1,
+                "2": 2,
+                "nested": {
+                  "leaf": "leaf",
+                },
+              },
+              "value": {
+                "1": 1,
+                "2": 2,
+                "nested": {
+                  "leaf": "leaf",
+                },
+              },
+            },
+          },
+        },
+        "type": 8196,
+      },
+      "path": "",
+    },
+    {
+      "event": {
+        "options": {
+          "4": {
+            "source": "callerReplace",
+          },
+        },
+        "payload": {
+          "4": {
+            "current": {
+              "outputValue": {
+                "leaf": "again",
+              },
+              "value": {
+                "leaf": "again",
+              },
+            },
+            "previous": {
+              "outputValue": {
+                "leaf": "leaf",
+              },
+              "value": {
+                "leaf": "leaf",
+              },
+            },
+          },
+        },
+        "type": 8196,
+      },
+      "path": "/nested",
+    },
+    {
+      "event": {
+        "options": {
+          "4": {
+            "source": "callerReplace",
+          },
+        },
+        "payload": {
+          "4": {
+            "current": "again",
+            "previous": "leaf",
+          },
+        },
+        "type": 8196,
+      },
+      "path": "/nested/leaf",
+    },
+    {
+      "event": {
+        "options": {
+          "4": {
+            "source": "callerReplace",
+          },
+        },
+        "payload": {
+          "4": {
+            "current": {
+              "outputValue": {
+                "1": 1,
+                "2": 2,
+                "nested": {
+                  "leaf": "leaf",
+                },
+              },
+              "value": {
+                "1": 1,
+                "2": 2,
+                "nested": {
+                  "leaf": "leaf",
+                },
+              },
+            },
+            "previous": {
+              "outputValue": {
+                "1": 1,
+                "2": 2,
+                "nested": {
+                  "leaf": "again",
+                },
+              },
+              "value": {
+                "1": 1,
+                "2": 2,
+                "nested": {
+                  "leaf": "again",
+                },
+              },
+            },
+          },
+        },
+        "type": 8196,
+      },
+      "path": "",
+    },
+    {
+      "event": {
+        "options": {
+          "4": {
+            "source": "callerReplace",
+          },
+        },
+        "payload": {
+          "4": {
+            "current": {
+              "outputValue": {
+                "leaf": "leaf",
+              },
+              "value": {
+                "leaf": "leaf",
+              },
+            },
+            "previous": {
+              "outputValue": {
+                "leaf": "again",
+              },
+              "value": {
+                "leaf": "again",
+              },
+            },
+          },
+        },
+        "type": 8196,
+      },
+      "path": "/nested",
+    },
+    {
+      "event": {
+        "options": {
+          "4": {
+            "source": "callerReplace",
+          },
+        },
+        "payload": {
+          "4": {
+            "current": "leaf",
+            "previous": "again",
+          },
+        },
+        "type": 8196,
+      },
+      "path": "/nested/leaf",
+    },
+  ],
+}
+`;

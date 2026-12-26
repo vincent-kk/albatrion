@@ -1,0 +1,34 @@
+import { isSameValueZero } from '@winglet/common-utils/lib';
+
+import type { FieldNodeRecord } from '../../../../structures/record';
+import { isAutomaticValidation } from '../../../../foundations/utils/validationMode/isAutomaticValidation';
+
+/** Record a forthcoming verdict before public callbacks; only a false-to-true hold owns the entry stamp.
+ * @param node - Current chain root whose final request uses this same eligibility.
+ * @param hasOutputChanged - An already-read output comparison from the same chain boundary, if available.
+ * @returns Whether this active chain currently owes an automatic validation request. */
+export const prepareFieldNodeValidation = <Self extends FieldNodeRecord<Self>>(
+  node: Self,
+  hasOutputChanged?: boolean,
+): boolean => {
+  const runtime = node.rootNode.runtime;
+  if (
+    !runtime.entryDepth ||
+    runtime.shouldDeferLoadValidation ||
+    !isAutomaticValidation(runtime.validationMode) ||
+    runtime.isValidationUnavailable ||
+    (!(
+      hasOutputChanged ??
+      !isSameValueZero(
+        runtime.chainInitialOutputValue,
+        node.rootNode.__outputValue__,
+      )
+    ) &&
+      !runtime.validationTargets?.size)
+  )
+    return false;
+  if (!runtime.isValidationPending)
+    runtime.validationPendingEntryStamp ??= runtime.validationStamp ??= 0;
+  runtime.isValidationPending = true;
+  return true;
+};

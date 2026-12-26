@@ -61,5 +61,5 @@ it('ERROR-113 refuses core writes during committed buffered onError delivery', (
   expect(failure).toMatchObject({
     code: 'SCHEMA_FORM_ERROR.WRITE_IN_OBSERVER',
   });
-  expect(node!.value).toBe('invalid');
+  expect(node!.value).toBe(undefined);
 });

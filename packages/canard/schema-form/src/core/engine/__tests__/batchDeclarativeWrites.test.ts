@@ -3,9 +3,9 @@ import { expect, it } from 'vitest';
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
 
 import { isArrayNode } from '../../surface';
-import type { AuthoredSchema } from '../types/jsonSchema';
-import { ValidationMode } from '../types/state';
-import { WriteOption } from '../types/value';
+import type { AuthoredSchema } from '../foundations/types/jsonSchema';
+import { ValidationMode } from '../foundations/types/state';
+import { WriteOption } from '../foundations/types/value';
 import { callerCases } from './fixtures/batchCallerCases';
 import { createSeedSampler } from './fixtures/createSeedSampler';
 
@@ -20,24 +20,16 @@ import { createSeedSampler } from './fixtures/createSeedSampler';
  * - a caller write, or a gate write that changes the gate, overlapping a target triggered earlier in the segment;
  * - a second trigger of the same rule in the segment, or an overlapping rule triggered against its rank;
  * - an updater or same-tuple write after an overlapping mark of its segment (EVENT-061);
- * - a reset once any segment changed the list twice, or after a list mark its scope discards (WRITE-095);
- * - under an unsetOnInactive or inactiveValue exit policy, a second change of /yOn in the segment, whose
- *   intermediate exit the sequence applies the policy to and the batch never makes;
- * - under those policies, a caller write overlapping /object/y in the segment of a /yOn change. The
- *   segment applies the exit policy once to its final caller state (settle DETAIL VALUE-043), while the
- *   sequence settles the gate and the caller write separately, so three stated results differ from a
- *   sequence: an ancestor whole write that omits y does not name it and inactiveValue still resolves
- *   (pinned in ancestorWholeOverResolver.test.ts); a caller value for y wins over the resolver; and
- *   unsetOnInactive removes y even after a caller value in the same segment.
+ * - a reset once any segment changed the list twice, or after a list mark its scope discards (WRITE-095).
  * Array structure verbs and resets end a segment (EVENT-013) and are never filtered otherwise.
  * Merge calls count their actual leaf addresses.
  *
- * The exit policy of object.y and box is drawn per seed, and sourceL names leaving nodes by their own
- * paths: a leaving leaf under a live parent, a leaf under the leaving box and the latent box.pair group.
+ * sourceL names leaving nodes by their own paths: a leaving leaf under a live parent, a leaf under the
+ * leaving box and the latent box.pair group.
  *
  * Seeds: 1 to 10000 locally and in the pre-release tier. The pr tier runs 1500 stratified seeds: the
- * first 250 of each of 6 classes, grouped or ungrouped virtual pair times the 3 exit policies, and
- * the test fails unless every call kind of both schemas (29 grouped, 23 ungrouped) is run.
+ * first 750 of each of 2 classes, grouped or ungrouped virtual pair, and the test fails unless every
+ * call kind of both schemas (29 grouped, 23 ungrouped) is run.
  *
  * Not reached here, covered elsewhere or by table tests: array item update, root and form reset,
  * rule chains, a repeated source and its per-segment firing, kind-rank competition on one target,
@@ -115,19 +107,8 @@ const decodeEntries = (value: unknown) => {
   );
 };
 
-/** Exit policies of object.y and box, drawn per seed; inactiveValue resolves a fixed value. */
-const POLICIES = ['default', 'unsetOnInactive', 'inactiveValue'] as const;
-type Policy = (typeof POLICIES)[number];
-
-const exitPolicy = (policy: Policy, resolved: string | object) =>
-  policy === 'unsetOnInactive'
-    ? { unsetOnInactive: true }
-    : policy === 'inactiveValue'
-      ? { inactiveValue: resolved }
-      : {};
-
 /**
- * Application order of each rule inside one settlement (derive-rank): every rule here is an injectTo
+ * Application order of each rule inside one settlement (derive-rank): every rule here is an inject
  * except the derived mirror, which overlaps none of them, so the source's document position decides.
  */
 const RULE_ORDER: Readonly<Record<string, number>> = {
@@ -151,7 +132,7 @@ const overlaps = (left: string, right: string) =>
   left.startsWith(`${right}/`) ||
   right.startsWith(`${left}/`);
 
-const createSchema = (grouped: boolean, policy: Policy): AuthoredSchema => ({
+const createSchema = (grouped: boolean): AuthoredSchema => ({
   type: 'object',
   properties: {
     yOn: { type: 'boolean' },
@@ -164,10 +145,7 @@ const createSchema = (grouped: boolean, policy: Policy): AuthoredSchema => ({
         x: { type: 'string' },
         y: {
           type: 'string',
-          controls: {
-            active: '/yOn === true',
-            ...exitPolicy(policy, 'resolved'),
-          },
+          controls: { active: '/yOn === true' },
         },
         nested: {
           type: 'object',
@@ -181,10 +159,7 @@ const createSchema = (grouped: boolean, policy: Policy): AuthoredSchema => ({
     },
     box: {
       type: 'object',
-      controls: {
-        active: '/yOn === true',
-        ...exitPolicy(policy, { k: 'resolved', m: 'resolved' }),
-      },
+      controls: { active: '/yOn === true' },
       properties: { k: { type: 'string' }, m: { type: 'string' } },
       options: { virtual: { pair: { fields: ['k', 'm'] } } },
     },
@@ -199,24 +174,23 @@ const createSchema = (grouped: boolean, policy: Policy): AuthoredSchema => ({
     },
     sourceA: {
       type: 'string',
-      controls: { injectTo: (value: unknown) => decode('../object', value) },
+      controls: { inject: (value: unknown) => decode('../object', value) },
     },
     sourceB: {
       type: 'string',
       controls: {
-        injectTo: (value: unknown) => decode('../object/nested', value),
+        inject: (value: unknown) => decode('../object/nested', value),
       },
     },
     sourceG: {
       type: 'string',
       controls: {
-        injectTo: (value: unknown) =>
-          grouped ? decode('../group', value) : {},
+        inject: (value: unknown) => (grouped ? decode('../group', value) : {}),
       },
     },
     sourceL: {
       type: 'string',
-      controls: { injectTo: decodeEntries },
+      controls: { inject: decodeEntries },
     },
   },
   ...(grouped
@@ -234,11 +208,7 @@ const compareDeclarativeBatch = (
   virtualPair: boolean,
   operationCount: number,
 ) => {
-  const sampler = createSeedSampler(
-    10000,
-    POLICIES.map((policy) => `${virtualPair}:${policy}`),
-    250,
-  );
+  const sampler = createSeedSampler(10000, [String(virtualPair)], 750);
   const reached = new Set<string>();
   for (let seed = 1; sampler.has(seed); seed++) {
     let randomState = seed;
@@ -247,9 +217,9 @@ const compareDeclarativeBatch = (
       return (randomState >>> 8) % limit;
     };
     const grouped = random(2) === 1;
-    const policy = POLICIES[random(POLICIES.length)];
-    if (grouped !== virtualPair || !sampler.accept(`${grouped}:${policy}`))
-      continue;
+    // One reserved draw keeps the later draws of every seed in place.
+    random(3);
+    if (grouped !== virtualPair || !sampler.accept(String(grouped))) continue;
     const randomNested = (label: string) => {
       const nested: Record<string, string> = {};
       if (random(2)) nested.p = `${label}p`;
@@ -545,7 +515,7 @@ const compareDeclarativeBatch = (
     };
     const create = () =>
       nodeFromJSONSchema({
-        jsonSchema: createSchema(grouped, policy),
+        jsonSchema: createSchema(grouped),
         defaultValue,
         validationMode: ValidationMode.None,
       });
@@ -574,33 +544,6 @@ const compareDeclarativeBatch = (
           (isBarrier &&
             call.rule === 'reset' &&
             (listChanged || listTouches > 0)) ||
-          // A changed gate that changes again returns to its segment value: the sequence exits and
-          // re-enters through the exit policy, while the batch never leaves (settle DETAIL WRITE-079).
-          (policy !== 'default' &&
-            call.gate?.[0] === '/yOn' &&
-            call.writes.length > 0 &&
-            segment.some(
-              (earlier) =>
-                earlier.gate?.[0] === '/yOn' && earlier.writes.length > 0,
-            )) ||
-          // A caller write and the exit policy of an address it overlaps stay in separate segments: the
-          // sequence runs the policy between them and the batch once after them, and a caller value of
-          // the settlement takes precedence over the resolver (settle DETAIL WRITE-031, VALUE-043). The
-          // generator covers declarative writes to leaving nodes, not this caller interplay.
-          (policy !== 'default' &&
-            segment.some((earlier) => {
-              const [gate, other] = call.gate
-                ? [call, earlier]
-                : [earlier, call];
-              return (
-                gate.gate?.[0] === '/yOn' &&
-                gate.writes.length > 0 &&
-                !other.gate &&
-                other.writes.some((path) =>
-                  gate.writes.some((target) => overlaps(path, target)),
-                )
-              );
-            })) ||
           (!isBarrier &&
             // The order conditions of settle DETAIL WRITE-079 within one segment: a caller write
             // precedes the trigger of a declarative target it overlaps, each source is written once,

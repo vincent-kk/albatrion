@@ -38,7 +38,6 @@ it('IR-7 T3 a never-prepared replacement transfers its record origin and flushes
   const second = resetRootLoad(
     first,
     { jsonSchema: { type: 'number' }, validationMode: ValidationMode.None },
-    undefined,
     true,
   );
   expect(first.isPrepared).toBe(false);
@@ -53,12 +52,12 @@ it('DR-17 red reset forwards a never-prepared load bundle by leaf identity', () 
     { jsonSchema: { type: 'string' }, validationMode: ValidationMode.None },
     undefined,
   );
-  const A = new Error('first load failure');
-  const B = new Error('second load failure');
+  const caughtError = new Error('first load failure');
+  const innerCaughtError = new Error('second load failure');
   first.error = new SchemaFormError(
     FormErrorCode.MultipleErrors,
     'construction',
-    { errors: [A, B] },
+    { errors: [caughtError, innerCaughtError] },
   );
   const host = vi.fn();
   vi.stubGlobal('reportError', host);
@@ -66,13 +65,12 @@ it('DR-17 red reset forwards a never-prepared load bundle by leaf identity', () 
     resetRootLoad(
       first,
       { jsonSchema: { type: 'number' }, validationMode: ValidationMode.None },
-      undefined,
       true,
     );
     expect(first.isPrepared).toBe(false);
     expect(host).toHaveBeenCalledTimes(2);
-    expect(host.mock.calls[0][0]).toBe(A);
-    expect(host.mock.calls[1][0]).toBe(B);
+    expect(host.mock.calls[0][0]).toBe(caughtError);
+    expect(host.mock.calls[1][0]).toBe(innerCaughtError);
   } finally {
     vi.unstubAllGlobals();
   }

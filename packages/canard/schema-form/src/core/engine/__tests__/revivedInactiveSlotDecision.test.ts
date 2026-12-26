@@ -2,8 +2,8 @@ import { expect, it } from 'vitest';
 
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
 
-import { ValidationMode } from '../types/state';
-import { WriteOption } from '../types/value';
+import { ValidationMode } from '../foundations/types/state';
+import { WriteOption } from '../foundations/types/value';
 
 it('lets a later live whole write replace a revived right to a named inactive child', () => {
   const root = nodeFromJSONSchema({
@@ -15,14 +15,14 @@ it('lets a later live whole write replace a revived right to a named inactive ch
         write: {
           type: 'boolean',
           controls: {
-            injectTo: (value) =>
+            inject: (value) =>
               value ? { '../o': { y: 'revived', held: 'early' } } : {},
           },
         },
         reopen: {
           type: 'boolean',
           controls: {
-            injectTo: (value) => (value ? { '../on': true } : {}),
+            inject: (value) => (value ? { '../on': true } : {}),
           },
         },
         o: {
@@ -37,7 +37,7 @@ it('lets a later live whole write replace a revived right to a named inactive ch
           type: 'boolean',
           controls: {
             derived: '/o/y === "revived" ? true : /finish',
-            injectTo: (value) =>
+            inject: (value) =>
               value
                 ? { '../on': false, '../o': { y: 'latest', held: 'late' } }
                 : {},

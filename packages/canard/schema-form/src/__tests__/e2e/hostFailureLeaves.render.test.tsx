@@ -24,12 +24,12 @@ afterEach(() => {
 
 it('DR-17 red native submit sends validator failure then handler by identity', async () => {
   createValidationFrameClock();
-  const E = new Error('validator execution');
-  const H = new Error('handler');
+  const caughtError = new Error('validator execution');
+  const innerCaughtError = new Error('handler');
   const host = vi.fn();
   vi.stubGlobal('reportError', host);
   const onError = vi.fn<NonNullable<FormProps['onError']>>((record) => {
-    if (record.code === FormErrorCode.ValidatorThrew) throw H;
+    if (record.code === FormErrorCode.ValidatorThrew) throw innerCaughtError;
   });
   const view = render(
     <Form
@@ -37,7 +37,7 @@ it('DR-17 red native submit sends validator failure then handler by identity', a
       validationMode={ValidationMode.OnRequest}
       validatorFactory={{
         compile: () => () => {
-          throw E;
+          throw caughtError;
         },
         compileGuard: () => () => true,
       }}
@@ -51,18 +51,18 @@ it('DR-17 red native submit sends validator failure then handler by identity', a
   expect(onError.mock.calls[0][0].code).toBe(FormErrorCode.ValidatorThrew);
   expect(host).toHaveBeenCalledTimes(2);
   expect(host.mock.calls[0][0]).toBe(onError.mock.calls[0][0].error);
-  expect(host.mock.calls[1][0]).toBe(H);
+  expect(host.mock.calls[1][0]).toBe(innerCaughtError);
 });
 
 it('DR-17 guard explicit submit rejects one bundle without host delivery', async () => {
   createValidationFrameClock();
-  const E = new Error('validator execution');
-  const H = new Error('handler');
+  const caughtError = new Error('validator execution');
+  const innerCaughtError = new Error('handler');
   const host = vi.fn();
   vi.stubGlobal('reportError', host);
   const ref = createRef<FormHandle>();
   const onError = vi.fn<NonNullable<FormProps['onError']>>((record) => {
-    if (record.code === FormErrorCode.ValidatorThrew) throw H;
+    if (record.code === FormErrorCode.ValidatorThrew) throw innerCaughtError;
   });
   render(
     <Form
@@ -71,7 +71,7 @@ it('DR-17 guard explicit submit rejects one bundle without host delivery', async
       validationMode={ValidationMode.OnRequest}
       validatorFactory={{
         compile: () => () => {
-          throw E;
+          throw caughtError;
         },
         compileGuard: () => () => true,
       }}
@@ -89,7 +89,7 @@ it('DR-17 guard explicit submit rejects one bundle without host delivery', async
   expect(onError).toHaveBeenCalledOnce();
   expect(rejection).toMatchObject({
     code: FormErrorCode.MultipleErrors,
-    details: { errors: [onError.mock.calls[0][0].error, H] },
+    details: { errors: [onError.mock.calls[0][0].error, innerCaughtError] },
   });
   expect(host).not.toHaveBeenCalled();
 });
@@ -136,13 +136,13 @@ it.each([false, true])(
   async (throwHandler) => {
     createValidationFrameClock();
     const A = new Error('listener A'),
-      B = new Error('listener B'),
-      H = new Error('handler H');
+      caughtError = new Error('listener B'),
+      innerCaughtError = new Error('handler H');
     const host = vi.fn();
     vi.stubGlobal('reportError', host);
     const ref = createRef<FormHandle>();
     const onError = vi.fn<NonNullable<FormProps['onError']>>((record) => {
-      if (throwHandler && record.error === A) throw H;
+      if (throwHandler && record.error === A) throw innerCaughtError;
     });
     const Field = ({ node }: FieldInputProps) => {
       useLayoutEffect(() => {
@@ -150,7 +150,7 @@ it.each([false, true])(
           if (event.type & FieldNodeEventType.UpdateError) throw A;
         });
         const offB = node.subscribe((event) => {
-          if (event.type & FieldNodeEventType.UpdateError) throw B;
+          if (event.type & FieldNodeEventType.UpdateError) throw caughtError;
         });
         return () => {
           offA();
@@ -191,7 +191,7 @@ it.each([false, true])(
       { code: FormErrorCode.ListenerThrew, origin: 'validate' },
       { code: FormErrorCode.ListenerThrew, origin: 'validate' },
     ]);
-    const expected = throwHandler ? [H, A, B] : [A, B];
+    const expected = throwHandler ? [innerCaughtError, A, caughtError] : [A, caughtError];
     expect(host).toHaveBeenCalledTimes(expected.length);
     for (const [index, error] of expected.entries())
       expect(host.mock.calls[index][0]).toBe(error);
@@ -200,14 +200,14 @@ it.each([false, true])(
 
 it('DR-17 guard automatic OnChange failure keeps handler before validator', async () => {
   const clock = createValidationFrameClock();
-  const E = new Error('validator E'),
-    H = new Error('handler H');
+  const caughtError = new Error('validator E'),
+    innerCaughtError = new Error('handler H');
   const host = vi.fn();
   vi.stubGlobal('reportError', host);
   let armed = false;
   const ref = createRef<FormHandle>();
   const onError = vi.fn<NonNullable<FormProps['onError']>>((record) => {
-    if (record.code === FormErrorCode.ValidatorThrew) throw H;
+    if (record.code === FormErrorCode.ValidatorThrew) throw innerCaughtError;
   });
   render(
     <Form
@@ -217,7 +217,7 @@ it('DR-17 guard automatic OnChange failure keeps handler before validator', asyn
       onError={onError}
       validatorFactory={{
         compile: () => () => {
-          if (armed) throw E;
+          if (armed) throw caughtError;
           return null;
         },
         compileGuard: () => () => true,
@@ -243,6 +243,6 @@ it('DR-17 guard automatic OnChange failure keeps handler before validator', asyn
   expect(onError).toHaveBeenCalledOnce();
   expect(onError.mock.calls[0][0].code).toBe(FormErrorCode.ValidatorThrew);
   expect(host).toHaveBeenCalledTimes(2);
-  expect(host.mock.calls[0][0]).toBe(H);
+  expect(host.mock.calls[0][0]).toBe(innerCaughtError);
   expect(host.mock.calls[1][0]).toBe(onError.mock.calls[0][0].error);
 });

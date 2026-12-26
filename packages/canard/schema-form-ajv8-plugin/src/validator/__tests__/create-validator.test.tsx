@@ -14,12 +14,12 @@ import Ajv2020 from 'ajv/dist/2020.js';
 import { createRoot } from 'react-dom/client';
 import { describe, expect, it } from 'vitest';
 
-import { createValidator as createValidator2019 } from '../../2019/createValidator';
-import { ajvValidatorPlugin as plugin2019 } from '../../2019/validatorPlugin';
-import { createValidator as createValidator2020 } from '../../2020/createValidator';
-import { ajvValidatorPlugin as plugin2020 } from '../../2020/validatorPlugin';
-import { createValidator } from '../../default/createValidator';
-import { ajvValidatorPlugin } from '../../default/validatorPlugin';
+import { createValidator as createValidator2019 } from '../../2019/utils/createValidator';
+import { ajvValidatorPlugin as plugin2019 } from '../../2019/utils/validatorPlugin';
+import { createValidator as createValidator2020 } from '../../2020/utils/createValidator';
+import { ajvValidatorPlugin as plugin2020 } from '../../2020/utils/validatorPlugin';
+import { createValidator } from '../../default/utils/createValidator';
+import { ajvValidatorPlugin } from '../../default/utils/validatorPlugin';
 
 (
   globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }

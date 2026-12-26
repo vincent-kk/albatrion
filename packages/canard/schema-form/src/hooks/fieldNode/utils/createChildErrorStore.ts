@@ -3,6 +3,7 @@ import { NOOP_FUNCTION } from '@winglet/common-utils/constant';
 import type { Fn, Nullish } from '@aileron/declare';
 
 import type { FieldNode } from '@/schema-form/core';
+import { EMPTY_STRING } from '@/schema-form/constants/textDelimiters';
 
 import { readChildErrorSnapshot } from './childErrorStore/readChildErrorSnapshot';
 import { subscribeChildErrorStore } from './childErrorStore/subscribeChildErrorStore';
@@ -24,7 +25,7 @@ export const createChildErrorStore = (
   disabled?: boolean,
 ): ChildErrorStore => {
   const state: ChildErrorStoreState = {
-    base: '',
+    base: EMPTY_STRING,
     version: 0,
     isSubscribed: false,
   };

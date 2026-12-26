@@ -6,6 +6,9 @@ import {
   SchemaFormError,
   ValidationError,
 } from '@/schema-form/errors';
+import {
+  DIAGNOSTICS_STATUS_DEGRADED,
+} from '@/schema-form/constants/diagnostics';
 
 /**
  * Submit the emitted snapshot, rejecting degraded settlement or failed validation.
@@ -29,7 +32,7 @@ export const submitForm = async (
   let value: unknown;
   let verdict: Optional<ValidationError>;
   try {
-    if (root.diagnostics.status === 'degraded')
+    if (root.diagnostics.status === DIAGNOSTICS_STATUS_DEGRADED)
       throw new SchemaFormError(
         FormErrorCode.SubmitWhileDegraded,
         'Cannot submit a degraded form',

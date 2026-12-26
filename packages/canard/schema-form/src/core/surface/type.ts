@@ -9,7 +9,6 @@ import type {
 import type { LiteralPrimitiveKind } from '@/schema-form/types';
 
 import type { BlueprintSchema, NodeStrategy, SchemaTypeName } from '../engine';
-import type { InactiveValueResolver } from '../engine';
 import type { FieldNodeListener } from '../engine';
 import type { FieldNodeRuntime } from '../engine';
 import type { FieldNodeEventType, FieldNodeRequestType } from '../engine';
@@ -17,17 +16,12 @@ import type { NodeStateFlags } from '../engine';
 import { WriteOption } from '../engine';
 import type { ValidationIssue } from '../engine';
 
-/** The four caller-facing flags understood by the first settlement engine. */
+/** How a value write treats the keys it omits: `Overwrite` drops them, `Merge` keeps them. */
 export const SetValueOption: Readonly<
-  Pick<
-    typeof WriteOption,
-    'Overwrite' | 'Merge' | 'DisableAutomaticWrites' | 'EnableAutomaticWrites'
-  >
+  Pick<typeof WriteOption, 'Overwrite' | 'Merge'>
 > = Object.freeze({
   Overwrite: WriteOption.Overwrite,
   Merge: WriteOption.Merge,
-  DisableAutomaticWrites: WriteOption.DisableAutomaticWrites,
-  EnableAutomaticWrites: WriteOption.EnableAutomaticWrites,
 });
 export type SetValueOption =
   (typeof SetValueOption)[keyof typeof SetValueOption];
@@ -54,7 +48,7 @@ export type ValueForKind<Kind extends UnionMemberType> = Kind extends 'string'
           ? readonly unknown[]
           : never;
 
-/** Shared PR-2 surface; record storage remains behind the runtime class. */
+/** Surface every node kind shares; record storage remains behind the runtime class. */
 export interface NodeSurface<
   Kind extends string,
   Strategy extends NodeStrategy,
@@ -78,7 +72,7 @@ export interface NodeSurface<
   readonly escapedName: string;
   readonly path: string;
   readonly children: Children;
-  /** Interpreted terminal source or a branch's non-plain source; an empty item at a non-nullable leaf item position stores null, which `value` reads as undefined. */
+  /** Kept raw source. An array includes installed positions, and an object branch has its own presence and opaque entries. An empty non-nullable item stores null. */
   readonly source: unknown;
   /** Undeclared object keys retained in incoming own-key order. */
   readonly extras: unknown;
@@ -135,7 +129,7 @@ export interface NodeSurface<
    */
   visitSubtree(visitor: Fn<[node: FieldNode], void | boolean>): void;
   setValue(value: unknown, option?: SetValueOption): void;
-  resetSubtree(option?: SetValueOption): void;
+  resetSubtree(): void;
   /** Local interaction flags, patched through the dispatcher on assignment. */
   state: NodeStateFlags;
   /** Patch this occurrence's interaction flags. */
@@ -164,8 +158,6 @@ export interface NodeSurface<
   validate(): Promise<readonly ValidationIssue[]>;
   /** Subscribe to future event deliveries. */
   subscribe(listener: FieldNodeListener): Fn;
-  /** Resolve the retained value synchronously at this instance's normal keep-policy gate exit; returns cleanup. */
-  onInactive(listener: InactiveValueResolver<unknown>): Fn;
   /** Read the accumulated delivery revision for selected event bits. */
   revision(mask?: FieldNodeEventType): number;
   /** Request one renderer action. */
@@ -278,6 +270,7 @@ export type VirtualNode = NodeSurface<
   readonly FieldNode[]
 >;
 
+/** A multiple-kind node whose strategy determines whether it owns child fields. */
 export type UnionNode<
   Types extends UnionSchemaType = UnionSchemaType,
   Nullable extends boolean = boolean,
@@ -286,9 +279,7 @@ export type UnionNode<
       'union',
       'terminal',
       Types,
-      Optional<
-        ValueForKind<Types[number]> | (Nullable extends true ? null : never)
-      >,
+      UnionValue<Types, Nullable>,
       null,
       Nullable
     > & {
@@ -298,7 +289,49 @@ export type UnionNode<
   | (NodeSurface<'union', 'terminal', Types, unknown, null, Nullable> & {
       /** The retained source value lies outside the accepted union members. */
       readonly isMisfit: true;
-    });
+    })
+  | ('array' extends Types[number]
+      ?
+          | ArrayBranchUnionNode<Types, Nullable, false>
+          | ArrayBranchUnionNode<Types, Nullable, true>
+      : 'object' extends Types[number]
+        ?
+            | BranchUnionNode<Types, Nullable, false>
+            | BranchUnionNode<Types, Nullable, true>
+        : never);
+
+/** A branch reads the matching value type only when the source fits. */
+interface BranchUnionNode<
+  Types extends UnionSchemaType,
+  Nullable extends boolean,
+  Misfit extends boolean,
+> extends NodeSurface<
+    'union',
+    'branch',
+    Types,
+    Misfit extends true ? unknown : UnionValue<Types, Nullable>,
+    readonly FieldNode[],
+    Nullable
+  > {
+  /** Whether the retained source lies outside the accepted union members. */
+  readonly isMisfit: Misfit;
+}
+
+/** A union branch with declared array positions supports ordinary array edits. */
+interface ArrayBranchUnionNode<
+  Types extends UnionSchemaType,
+  Nullable extends boolean,
+  Misfit extends boolean,
+> extends BranchUnionNode<Types, Nullable, Misfit>,
+    ArrayNodeMethods<unknown> {}
+
+/** Value of a union whose source matches its allowed kinds. */
+type UnionValue<
+  Types extends UnionSchemaType,
+  Nullable extends boolean,
+> = Optional<
+  ValueForKind<Types[number]> | (Nullable extends true ? null : never)
+>;
 
 /** Union input sees the misfit lamp without accepting a misfitting write. */
 export type FieldNodeInputProps<

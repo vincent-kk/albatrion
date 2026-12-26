@@ -16,11 +16,9 @@ it('cloneLite rejects an unbounded cycle within the watchdog', () => {
   );
 });
 
-it('equals rejects a repeated active comparison within the watchdog', () => {
+it('equals treats a repeated comparison pair as equal within the watchdog', () => {
   const compare = () => equals(makeCycle(), makeCycle());
-  expect(() =>
-    runInNewContext('compare()', { compare }, { timeout: 250 }),
-  ).toThrow(RangeError);
+  expect(runInNewContext('compare()', { compare }, { timeout: 250 })).toBe(true);
 });
 
 it('equals can revisit the same left object with a different right object', () => {
@@ -30,9 +28,7 @@ it('equals can revisit the same left object with a different right object', () =
   const compare = () => equals(makeCycle(), head);
   expect(compare()).toBe(false);
   tail.next = head;
-  expect(() =>
-    runInNewContext('compare()', { compare }, { timeout: 250 }),
-  ).toThrow(RangeError);
+  expect(runInNewContext('compare()', { compare }, { timeout: 250 })).toBe(true);
 });
 
 it('a shared descendant is not a back edge in either traversal', () => {

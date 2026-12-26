@@ -1,0 +1,46 @@
+# 03. 나머지 기능
+
+## 목표
+
+엔진이 거부하는 나머지 모양을 모두 열고, 모델의 동작을 구현한 코드를 엔진 하나만 남깁니다.
+
+## 범위
+
+01과 02가 맡지 않은 모든 거부 이름을 맡습니다. 이름과 단계의 대응은 [거부 목록](../../../tools/engine-tests/lists/refusals.tsv)에 있습니다. 다음은 이미 엽니다. `omitEmpty`와 `omitTrailingEmpty`, `null`을 받아들이는 객체와 배열, 객체와 배열의 기본값, `prefixItems`만 있는 배열, `items`가 없는 배열과 `watch`입니다. 여기에 남은 실패는 시험의 기대값이므로 00에서 고칩니다.
+
+## 작업 순서
+
+조회와 계산은 [03에서 고칠 알고리즘](ALGORITHMS.md)을 따릅니다.
+
+1. **객체와 배열을 함께 받는 필드(`array`, `union`, `arrayProperties`).** `type: ['object', 'array']`처럼 컨테이너와 다른 타입을 함께 적은 필드입니다. 지금은 폼에 주입이 있을 때만 일부가 열립니다. 타입이 바뀔 때의 원본은 [결정 목록](../../behavior/DECISIONS.md)과 모델을 따릅니다.
+2. **가상 그룹(`virtualGroup`).** Vincent가 확정한 축소 계약을 따릅니다. 튜플, 순서가 있는 구성원 쓰기, 지우기, 길이 오류 거부, 초기화, 노드 설정과 그룹 자체의 감시를 구현합니다. 그룹의 `default`, `derived`, `inject`와 `required`에 넣은 그룹 이름은 스키마 작성 오류로 처리합니다. 모델에는 가상 그룹의 세부 동작이 없으므로 결정 목록과 [가상 그룹 장면](records/inputs/vgroup-points/REPORT.md)으로 판정합니다.
+3. **통째로 입력받는 컨테이너(`options.terminal`).** 고정된 것을 먼저 열고, 조건에 따라 방식이 바뀌는 것을 이어서 엽니다. 방식이 바뀌어도 필드와 핸들은 그대로입니다. 전환을 열 때는 게시 경계의 `previousStrategies`에 바뀌기 전 전략을 넣습니다. 지금은 읽는 코드만 있어서, 넣지 않으면 보유한 검증 오류를 새 형상에 다시 배정하지 않습니다. 자식을 갖던 필드가 통째로 입력받게 되면 레코드의 자식 목록도 비웁니다. `installLifetimeReading.ts`는 `childRefs`가 `null`이면 자식 목록을 다시 잇는 단계를 건너뜁니다. 판정할 폼은 정답표의 `terminals` 묶음과 `terminal-`로 시작하는 이름 있는 폼에 있습니다.
+4. **부모가 자식에게 주는 설정(`addressedControl`).** `controls.fields`를 적은 부모의 설정을 대상 필드에 적용합니다. 필드에 직접 적은 설정이 부모의 `controls.fields`를 이깁니다. `active`만은 모두 참이어야 합니다.
+5. **계산식을 가진 컨테이너와 항목(`derivedContainer`, `derivedItemRoot`).**
+6. **나머지(`controls.resetInteraction`, `options.propertyOrder`, `forbidding` 등).** 거부 목록에서 이 단계가 맡은 이름이 모두 없어질 때까지 엽니다.
+7. **미룬 결함을 모두 고칩니다.** [목록](KNOWN-DEFECTS.md)을 비웁니다.
+8. **참조 구현을 지웁니다.** 앞의 일을 모두 마치고 엔진이 장면과 정답표를 모두 통과하면 `step-reference`, `differential-probe`와 `wave-reference`를 지웁니다. 여기에 기대던 시험 가운데 새 동작을 확인하는 것은 장면이나 정답표로 옮기고, 옛 규칙만 확인하는 것은 지웁니다. 먼저 지우면 남은 결함의 원인을 찾기 어려워집니다.
+
+모양을 열 때마다 그 모양을 쓰는 무작위 폼을 [정답표](../00-floor/WAVE-ENGINE.md#정답표를-다시-뽑는-방법)에, 크기 시나리오를 [호출 수](../../tools/README.md#call-counts)에 더합니다.
+
+## 통과 조건
+
+- [기대 실패 목록](../../../tools/engine-tests/lists/failing-tests.tsv)에 단계가 `03`인 행이 없습니다.
+- 스키마가 잘못된 폼 말고는 엔진이 거부하는 폼이 없습니다.
+- `antd5`와 `antd6` 플러그인의 `roundFour.rangePanelBrowse.test.tsx`가 모두 통과합니다. 가상 그룹을 거부하여 각각 1개가 실패합니다.
+- 미룬 결함의 목록이 비어 있고, 모델의 동작을 구현한 코드는 엔진 하나입니다.
+- [파동 엔진의 평가 기준](../00-floor/WAVE-ENGINE.md#평가-기준)을 모두 통과합니다. 이 단계를 닫을 때 모든 시험 묶음을 한 번 실행합니다.
+
+## 결정이 필요한 사항
+
+모델과 결정 목록에 답이 없는 폼은 실제 폼과 값으로 Vincent에게 보여 줍니다. 구성원 필드에 둘 데이터를 `period` 그룹에 지정한 사례의 작성 오류 6개는 확정되어 있습니다.
+
+가상 그룹을 열기 전에 물을 것이 하나 있습니다. 그룹의 `setValue`가 꺼진 구성원의 칸에 값을 주면 어떻게 할지입니다. `core/engine/DETAIL.md`는 구성원이 그 값을 보관한다고 하고, [비활성 필드의 보관값](../../behavior/DECISIONS.md#선언-노드-타입과-전략) 결정은 계속 꺼져 있는 필드에 병합을 반영하지 않는다고 합니다. 가상 그룹에 관한 `core/engine/DETAIL.md`의 절에는 그룹의 `default`, `derived`, `inject`와 없앤 설정인 `unset` 정책도 남아 있으므로, 그룹을 열 때 함께 고칩니다.
+
+옛 기대값으로 보이지만 거부 때문에 실행하지 못한 시험이 둘 있습니다. `settle.array-candidate-source-preservation-tail-scope.test.ts`의 `terminal=true` 네 사례는 꺼진 행의 출력을 `{}`나 `[]`로 기대하고, `createMoveReplayScene`의 `terminal-null` 장면은 배열에 없는 셋째 행을 기대합니다. 둘 다 `options.terminal`을 열 때 [컨테이너](../../behavior/DECISIONS.md#입력값-수용) 결정과 맞는지 확인합니다.
+
+## 입력 자료
+
+- [지원 판정 연구](records/inputs/admission-one/REPORT.md) 및 조합표와 규칙이 있는 [02단계](../02-gates-with-injection-and-recursion/README.md#inputs)
+- [가상 그룹 장면](records/inputs/vgroup-points/REPORT.md) · [가상 그룹 조사](records/inputs/vgroup-census/REPORT.md)
+- [작업 항목별 테스트 근거](../00-floor/records/WORK-ITEM-COVERAGE.md) · [결정 원본](../../archive/task/decisions.md) · [기록 폴더](records/)

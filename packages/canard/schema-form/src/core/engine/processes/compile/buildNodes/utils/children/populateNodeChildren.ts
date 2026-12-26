@@ -1,0 +1,95 @@
+import { map as mapArray } from '@winglet/common-utils/array';
+import { isArray } from '@winglet/common-utils/filter';
+
+import type { Fn } from '@aileron/declare';
+
+import { SCHEMA_TYPE_ARRAY, SCHEMA_TYPE_OBJECT } from '@/schema-form/constants/jsonSchemaTypes';
+import {
+  DECLARATION_ROLE_DECLARATION,
+} from '@/schema-form/core/engine/foundations/constants/declaration';
+import { EDGE_KIND_PREFIX } from '@/schema-form/core/engine/foundations/constants/edgeKind';
+
+import type {
+  AnalysisContext,
+  MutableNode,
+  SchemaInput,
+} from '../../../types/analysis';
+import { readSchemaObject } from '../../../utils/analyze/readSchemaObject';
+import { descendGateHosts } from '../../../utils/children/descendGateHosts';
+import { appendChildEntries } from './appendChildEntries';
+import { populateVirtualNodes } from './populateVirtualNodes';
+import { collectItemInputs } from './utils/collectItemInputs';
+import type { ItemInputs } from './utils/collectItemInputs';
+import { collectPropertyInputs } from './utils/collectPropertyInputs';
+import { isNullOnlyType } from '../../../utils/allowedTypes/isNullOnlyType';
+import { populateSoleDeclaration } from './populateNodeChildren/populateSoleDeclaration';
+import { bindArrayItems } from './populateNodeChildren/bindArrayItems';
+
+/**
+ * Bind object properties and array templates without allocating runtime nodes.
+ * Host binding memberships are owned even when their templates are shared, so they
+ * are frozen in development while the shared templates are not.
+ * @param context - Root-local graph and declaration state
+ * @param node - Already registered template, allowing recursive back-references
+ * @param build - Owner's recursive template constructor
+ * @returns Nothing; fills the template's construction-only child lists
+ */
+export const populateNodeChildren = (
+  context: AnalysisContext,
+  node: MutableNode,
+  build: Fn<
+    [context: AnalysisContext, inputs: readonly SchemaInput[], path: string],
+    MutableNode[]
+  >,
+): void => {
+  if (populateSoleDeclaration(context, node, build)) return;
+  const unionKinds = isArray(node.schemaType) ? node.schemaType : [];
+  const bindProperties =
+    node.kind === SCHEMA_TYPE_OBJECT || unionKinds.includes(SCHEMA_TYPE_OBJECT);
+  const bindItems = node.kind === SCHEMA_TYPE_ARRAY || unionKinds.includes(SCHEMA_TYPE_ARRAY);
+  const properties = new Map<string, { path: string; inputs: SchemaInput[] }>();
+  const collected: ItemInputs = { items: [], tuples: new Map(), tails: [] };
+  const { items: itemInputs, tuples, tails: tailInputs } = collected;
+  const fieldControls = node.declarations.flatMap((owner) =>
+    mapArray(
+      readSchemaObject(owner.schema).controls?.fields ?? [],
+      (
+        entry: { targets: string[] },
+        index: number,
+      ) => ({ entry, gate: owner.childActiveGates?.[index] }),
+    ),
+  );
+  for (const declaration of node.declarations) {
+    const schema = readSchemaObject(declaration.schema);
+    if (isNullOnlyType(schema.type))
+      continue;
+    const base: Pick<SchemaInput, 'context' | 'gates' | 'fragment' | 'role'> = {
+      context: declaration.context,
+      gates: declaration.gates,
+      fragment: context.fragments[declaration.fragmentId],
+      role: DECLARATION_ROLE_DECLARATION,
+    };
+
+    if (
+      bindProperties &&
+      schema.properties &&
+      typeof schema.properties === 'object'
+    )
+      collectPropertyInputs(context, node.path, declaration, schema.properties, base, fieldControls, properties);
+    if (bindItems) collectItemInputs(context, declaration, schema, base, collected);
+  }
+  for (const [index, inputs] of tuples)
+    for (const { firstIndex, input } of tailInputs)
+      if (index >= firstIndex)
+        inputs.push({
+          ...input,
+          gates: descendGateHosts(input.gates, EDGE_KIND_PREFIX),
+        });
+  for (const [name, entry] of properties) {
+    const { inputs, path } = entry;
+    const children = build(context, inputs, path);
+    appendChildEntries(node, name, path, inputs[0].schemaPath, children);
+  }
+  bindArrayItems(context, node, itemInputs, tuples, build);
+  if (bindProperties) populateVirtualNodes(context, node);
+};

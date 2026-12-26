@@ -8,19 +8,19 @@ Organized by decision, not by module. Every claim here was read off `src/**` at 
 
 |                                             | `equals(left, right, omit?)`                                                   | `stableEquals(left, right, omit?)`                                                                                              |
 | ------------------------------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
-| Circular references                         | **RangeError on a repeated active comparison pair**                                                             | safe (visited pairs tracked in a `Map`)                                                                                         |
+| Circular references                         | Repeated comparison pairs are equal                                                             | same                                                                                         |
 | `Date`, `RegExp`, `Map`, `Set`              | compared by state alone                                                        | same                                                                                                                            |
 | `ArrayBuffer`, `DataView`, boxed primitives | compared by bytes or primitive value, then by own enumerable keys              | compared by bytes or primitive value, then by all own keys (non-enumerable and symbol keys included); `DataView` by bytes alone |
-| `Error`                                     | unequal when `name` or `message` differs, then compared by own enumerable keys | same, plus own non-enumerable keys such as `stack`, so errors created at different places are unequal                           |
+| `Error`                                     | unequal when `name` or `message` differs, then compared by own enumerable keys and own `cause` and `errors` | same, plus own non-enumerable keys such as `stack`, so errors created at different places are unequal                           |
 | TypedArray                                  | compared by index value (`0` equals `-0`)                                      | compared by bytes                                                                                                               |
 | Symbol properties                           | not compared                                                                   | compared                                                                                                                        |
 | Non-enumerable properties                   | not compared                                                                   | compared (all own keys from `Reflect.ownKeys`)                                                                                  |
 | Omit keys                                   | third argument, `Set` or array, applied at every level                         | third argument, array, applied at every level                                                                                   |
 | Cost                                        | the faster of the two                                                          | roughly twice `equals`                                                                                                          |
 
-Both treat `NaN` as equal to `NaN`. Reach for `equals` by default; switch to `stableEquals` the moment the data can carry a cycle, symbol keys or sparse-array holes.
+Both treat `NaN` as equal to `NaN` and compare class instances and unsupported built-ins by reference. Reach for `equals` by default; switch to `stableEquals` when symbol keys or sparse-array holes matter.
 
-`clone` and `stableEquals` use work frames for deep ordinary-object and array graphs, including cycles. This guarantee does not cover user getters, proxies, constructors, or paths made entirely of other built-ins. A clone depth bound still counts from the original root and leaves boundary values shared.
+`equals` and `stableEquals` use cursors for the full comparison graph, including Map values and Error properties. `clone` uses work frames for deep ordinary-object and array graphs. User accessors and proxies can still throw. A clone depth bound still counts from the original root and leaves boundary values shared.
 
 ```typescript
 // Ignore volatile keys at every nesting level, not just the top one.
@@ -95,9 +95,9 @@ await waitAndReturn(fn, 500); // call fn now, resolve after 500 ms — a minimum
 
 | Safe | Throws `RangeError` on a cycle | Unsafe — recursion, so a cycle overflows the stack |
 | --- | --- | --- |
-| `clone`, `stableEquals`, `stringifyGraph`, `createSortedFingerprint`, `createSafeFingerprint`, `hasUndefined` | `equals`, `cloneLite` (without a finite `maxDepth`) | `merge`, `removeUndefined` |
+| `clone`, `equals`, `stableEquals`, `stringifyGraph`, `createSortedFingerprint`, `createSafeFingerprint`, `hasUndefined` | `cloneLite` (without a finite `maxDepth`) | `merge`, `removeUndefined` |
 
-`equals` throws `RangeError` when a comparison repeats on the current path. Without a finite depth limit, `cloneLite` throws `RangeError` on a cycle; a finite clone depth stops traversal at its boundary. `hasUndefined` keeps a visited set, so a cycle ends its walk. Use `stableEquals` and `clone` when cycles are possible. When input can come from user data or a graph structure, this table picks the function.
+Without a finite depth limit, `cloneLite` throws `RangeError` on a cycle; a finite clone depth stops traversal at its boundary. `hasUndefined` keeps a visited set, so a cycle ends its walk. When input can come from user data or a graph structure, this table picks the function.
 
 ## Mutation and identity contracts
 

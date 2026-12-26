@@ -32,7 +32,7 @@ export function describeStep(step: object): string | undefined {
     case 'update': return target && item && value ? `Set item ${item} in ${target} to ${value}` : undefined;
     case 'resetSubtree': return target && `Reset ${target}`;
     case 'submit': return 'Submit the form';
-    case 'reset': return record.automaticWrites === 'disabled' ? 'Reset the form without automatic writes' : 'Reset the form';
+    case 'reset': return 'Reset the form';
     case 'batch': {
       const count = isArray(record.steps) ? record.steps.length : 0;
       return count ? `Run ${count} ${count === 1 ? 'operation' : 'operations'} in one batch` : undefined;

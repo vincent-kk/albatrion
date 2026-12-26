@@ -7,7 +7,7 @@ import type { JSONSchema } from '@/schema-form/types';
 import {
   ValidationMode,
   nodeFromJSONSchema,
-} from '../../../bench/distEngine/nodeFromJSONSchema';
+} from '../../../benchmarks/distEngine/nodeFromJSONSchema';
 
 /**
  * Initial render-delay regression guard.
@@ -52,15 +52,15 @@ const smallDefault = { a: 'A', b: 1, c: true, d: 'D', e: 2 };
 const buildMediumSchema = (): { schema: JSONSchema; value: object } => {
   const properties: Record<string, JSONSchema> = {};
   const value: Record<string, any> = {};
-  for (let g = 0; g < 5; g++) {
+  for (let index = 0; index < 5; index++) {
     const group: Record<string, JSONSchema> = {};
     const groupValue: Record<string, any> = {};
-    for (let f = 0; f < 5; f++) {
-      group[`field${f}`] = { type: 'string', default: `g${g}f${f}` };
-      groupValue[`field${f}`] = `g${g}f${f}`;
+    for (let innerIndex = 0; innerIndex < 5; innerIndex++) {
+      group[`field${innerIndex}`] = { type: 'string', default: `g${index}f${innerIndex}` };
+      groupValue[`field${innerIndex}`] = `g${index}f${innerIndex}`;
     }
-    properties[`group${g}`] = { type: 'object', properties: group };
-    value[`group${g}`] = groupValue;
+    properties[`group${index}`] = { type: 'object', properties: group };
+    value[`group${index}`] = groupValue;
   }
   return { schema: { type: 'object', properties }, value };
 };
@@ -69,28 +69,28 @@ const buildMediumSchema = (): { schema: JSONSchema; value: object } => {
 const buildLargeSchema = (): { schema: JSONSchema; value: object } => {
   const properties: Record<string, JSONSchema> = {};
   const value: Record<string, any> = {};
-  for (let s = 0; s < 15; s++) {
+  for (let index = 0; index < 15; index++) {
     const section: Record<string, JSONSchema> = {};
     const sectionValue: Record<string, any> = {};
-    for (let f = 0; f < 10; f++) {
-      const t = f % 3;
-      if (t === 0) {
-        section[`field${f}`] = {
+    for (let innerIndex = 0; innerIndex < 10; innerIndex++) {
+      const remainder = innerIndex % 3;
+      if (remainder === 0) {
+        section[`field${innerIndex}`] = {
           type: 'string',
-          default: `s${s}f${f}`,
+          default: `s${index}f${innerIndex}`,
           minLength: 1,
         };
-        sectionValue[`field${f}`] = `s${s}f${f}`;
-      } else if (t === 1) {
-        section[`field${f}`] = { type: 'number', default: f, minimum: 0 };
-        sectionValue[`field${f}`] = f;
+        sectionValue[`field${innerIndex}`] = `s${index}f${innerIndex}`;
+      } else if (remainder === 1) {
+        section[`field${innerIndex}`] = { type: 'number', default: innerIndex, minimum: 0 };
+        sectionValue[`field${innerIndex}`] = innerIndex;
       } else {
-        section[`field${f}`] = { type: 'boolean', default: f % 2 === 0 };
-        sectionValue[`field${f}`] = f % 2 === 0;
+        section[`field${innerIndex}`] = { type: 'boolean', default: innerIndex % 2 === 0 };
+        sectionValue[`field${innerIndex}`] = innerIndex % 2 === 0;
       }
     }
-    properties[`section${s}`] = { type: 'object', properties: section };
-    value[`section${s}`] = sectionValue;
+    properties[`section${index}`] = { type: 'object', properties: section };
+    value[`section${index}`] = sectionValue;
   }
   return { schema: { type: 'object', properties }, value };
 };

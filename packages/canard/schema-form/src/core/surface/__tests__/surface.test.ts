@@ -77,7 +77,6 @@ describe('FieldNode PR-2 surface', () => {
       { name: 'clear', kind: 'method' },
       { name: 'resetSubtree', kind: 'method' },
       { name: 'request', kind: 'method' },
-      { name: 'onInactive', kind: 'method' },
       { name: 'subscribe', kind: 'method' },
       { name: 'revision', kind: 'method' },
       { name: 'validate', kind: 'method' },
@@ -96,7 +95,7 @@ describe('FieldNode PR-2 surface', () => {
       { name: 'clearSubtreeState', kind: 'method' },
       { name: 'batch', kind: 'method' },
     ];
-    expect(rows).toHaveLength(65);
+    expect(rows).toHaveLength(64);
     const prototype = RuntimeFieldNode.prototype;
     expect(
       Object.getOwnPropertyNames(prototype)

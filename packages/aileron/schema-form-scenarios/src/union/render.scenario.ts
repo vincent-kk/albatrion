@@ -75,15 +75,15 @@ export const unionRenderScenarios: readonly FormScenario[] = [
   },
   {
     name: 'union.null-ancestor-input-promotion',
-    description: 'nullable.object-null-branch: LANDING-139 null descendants are unfilled; LANDING-004 explicit activation.',
+    description: 'nullable.object-null-branch: Null suppresses its children until a write at the account admits them.',
     schema: { type: 'object', properties: { account: { type: ['object', 'null'], properties: {
       kind: { type: 'string', default: 'a' },
     }, oneOf: [{ controls: { active: './kind === "a"' }, properties: { name: { type: 'string', default: 'default' } } }] } } },
     initialValue: { account: null },
     steps: [
-      { action: 'batch', steps: [], expect: { outputValue: { account: null }, values: { '/account/kind': undefined }, shape: { '/account/name': 'absent' } } },
-      { action: 'batch', steps: [{ action: 'setValue', path: '/account', value: null }], expect: { outputValue: { account: null }, values: { '/account/kind': undefined }, shape: { '/account/name': 'absent' } } },
-      { action: 'setValue', path: '/account/kind', value: 'a', expect: { outputValue: { account: { kind: 'a', name: 'default' } }, shape: { '/account/name': 'present' }, values: { '/account/kind': 'a' } } },
+      { action: 'batch', steps: [], expect: { outputValue: { account: null }, shape: { '/account/kind': 'absent', '/account/name': 'absent' } } },
+      { action: 'batch', steps: [{ action: 'setValue', path: '/account', value: null }], expect: { outputValue: { account: null }, shape: { '/account/kind': 'absent', '/account/name': 'absent' } } },
+      { action: 'setValue', path: '/account', value: { kind: 'a' }, expect: { outputValue: { account: { kind: 'a', name: 'default' } }, shape: { '/account/name': 'present' }, values: { '/account/kind': 'a' } } },
       { action: 'setValue', path: '/account/name', value: 'typed', expect: { outputValue: { account: { kind: 'a', name: 'typed' } } } },
     ],
   },

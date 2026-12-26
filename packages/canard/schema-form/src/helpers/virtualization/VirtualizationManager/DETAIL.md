@@ -28,6 +28,8 @@
 - rootMargin·backfill은 대기 placeholder만 재관찰합니다. estimateHeight·Placeholder는 표현만 갱신합니다. 옵션 교체로 폐기한 observer의 늦은 callback은 세대 검사로 버립니다.
 - 무관한 옵션 변경은 진행 중 공개 추적을 보존합니다. 옵션 변경이 gate를 공개하면 같은 공개 커밋의 대상 Mount가 여전히 유효한 예약의 포커스를 먼저 전달하고 같은 gate의 settle에서 요청을 끝내며, 위치 소멸은 기존 releaseGate의 microtask 확인으로 끝냅니다.
 
+경로 공개는 요청마다 살아 있는 물리 조상과 현재 전략을 확인합니다. 닫힌 호스트 내부의 이전 참조를 공개하지 않으며, 다시 열린 호스트에서는 새로 살아난 자식으로 경로를 구합니다.
+
 ## Acceptance Criteria
 
 ### virtualization-manager-contract — 정리 뒤에도 다시 등록할 수 있습니다

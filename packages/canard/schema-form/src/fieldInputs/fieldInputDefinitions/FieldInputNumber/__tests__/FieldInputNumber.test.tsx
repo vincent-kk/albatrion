@@ -7,7 +7,7 @@ import { Form, type FormHandle } from '@/schema-form/components/Form';
 
 afterEach(cleanup);
 
-it('shows a non-finite derived number as empty without changing its node value', () => {
+it('keeps the shown number while the formula gives NaN', () => {
   const ref = createRef<FormHandle>();
   const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
   try {
@@ -28,12 +28,12 @@ it('shows a non-finite derived number as empty without changing its node value',
       'input:is([id="/source"], [id$=":/source~input"]):not(label):not(legend)',
     )!;
     fireEvent.change(source, { target: { value: '' } });
-    expect(Number.isNaN(ref.current!.getValue().twice)).toBe(true);
+    expect(ref.current!.getValue()).toEqual({ twice: 4 });
     expect(
       view.container.querySelector<HTMLInputElement>(
         'input:is([id="/twice"], [id$=":/twice~input"]):not(label):not(legend)',
       )!.value,
-    ).toBe('');
+    ).toBe('4');
     expect(
       consoleError.mock.calls.some((args) =>
         args.some((arg) => String(arg).includes('Received NaN')),

@@ -1,0 +1,1 @@
+export { isSharedArrayBuffer } from './isSharedArrayBuffer';

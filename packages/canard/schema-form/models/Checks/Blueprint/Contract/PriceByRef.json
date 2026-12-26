@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "amount": { "type": "number", "default": 2 },
+    "product": {
+      "type": "number",
+      "controls": { "derived": "../price * ../quantity" }
+    }
+  },
+  "type": "object",
+  "properties": {
+    "price": { "$ref": "#/$defs/amount", "default": 3 },
+    "quantity": { "$ref": "#/$defs/amount" },
+    "total": { "$ref": "#/$defs/product" }
+  }
+}

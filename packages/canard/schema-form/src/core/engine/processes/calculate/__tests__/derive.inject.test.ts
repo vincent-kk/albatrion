@@ -1,0 +1,347 @@
+import { describe, expect, it, vi } from 'vitest';
+
+import { createTestTree } from '@/schema-form/core/engine/__tests__/fixtures/createTestTree';
+import {
+  FieldNodeWriteKind,
+  WriteOption,
+} from '@/schema-form/core/engine/foundations/types/value';
+
+import { writeSettlementFixture as writeFieldNode } from '../../../__tests__/fixtures/writeSettlementFixture';
+import {
+  settleFieldNodeMount as loadFieldNodeAtMount,
+  settleFieldNodeSubtreeReset as resetFieldNodeSubtree,
+} from '../processes/translate';
+
+// filid:contract derive-rank derive-inject
+describe('inject and same-target settlement', () => {
+  it('SETTLE-004 document order chooses the later source node', () => {
+    const { root } = createTestTree({
+      type: 'object',
+      properties: {
+        first: {
+          type: 'string',
+          controls: { inject: () => ({ '../target': 'first' }) },
+        },
+        second: {
+          type: 'string',
+          controls: { inject: () => ({ '../target': 'second' }) },
+        },
+        target: { type: 'string' },
+      },
+    });
+    loadFieldNodeAtMount(root, { first: 'A', second: 'B' });
+    expect(root.__childrenByName__?.target?.source).toBe('second');
+    writeFieldNode(
+      root,
+      { first: 'C', second: 'D' },
+      FieldNodeWriteKind.CallerReplace,
+      WriteOption.Overwrite,
+    );
+    expect(root.__childrenByName__?.target?.source).toBe('second');
+  });
+
+  it('SETTLE-004 layer chooses node controls over a fields entry', () => {
+    const { root } = createTestTree({
+      type: 'object',
+      controls: {
+        fields: [
+          {
+            targets: ['source'],
+            controls: {
+              derived: './seed + " children"',
+            },
+          },
+        ],
+      },
+      properties: {
+        seed: { type: 'string' },
+        source: { type: 'string', controls: { derived: '../seed + " node"' } },
+      },
+    });
+    loadFieldNodeAtMount(root, { seed: 'A' });
+    expect(root.__childrenByName__?.['source']?.source).toBe('A node');
+  });
+
+  it('SETTLE-004 selects the later fragment over the fields declaration', () => {
+    const { root } = createTestTree({
+      type: 'object',
+      controls: {
+        fields: [
+          {
+            targets: ['target'],
+            controls: {
+              derived: './seed + " children"',
+            },
+          },
+        ],
+      },
+      properties: { seed: { type: 'string' } },
+      allOf: [
+        {
+          controls: { derived: './seed + " fragment"' },
+          properties: { target: { type: 'string' } },
+        },
+      ],
+    });
+    loadFieldNodeAtMount(root, { seed: 'A' });
+    expect(root.__childrenByName__?.target?.source).toBe('A fragment');
+  });
+
+  it('SETTLE-004 fragment order chooses the later fragment declaration', () => {
+    const { root } = createTestTree({
+      type: 'object',
+      allOf: [
+        {
+          controls: { derived: './seed + " first"' },
+          properties: { target: { type: 'string' } },
+        },
+        {
+          controls: { derived: './seed + " second"' },
+          properties: { target: { type: 'string' } },
+        },
+      ],
+      properties: { seed: { type: 'string' } },
+    });
+    loadFieldNodeAtMount(root, { seed: 'A' });
+    expect(root.__childrenByName__?.target?.source).toBe('A second');
+  });
+
+  it('SETTLE-004 accepts an injection after the initial formula settles', () => {
+    const inject = vi.fn(() => ({ '../target': 'late injection' }));
+    const { root } = createTestTree({
+      type: 'object',
+      properties: {
+        seed: { type: 'string' },
+        source: {
+          type: 'string',
+          controls: {
+            derived: '../seed',
+            inject,
+          },
+        },
+        target: { type: 'string', controls: { derived: '../seed' } },
+      },
+    });
+    loadFieldNodeAtMount(root, { seed: 'A' });
+    expect(inject).toHaveBeenCalled();
+    expect(root.__childrenByName__?.target?.source).toBe('late injection');
+    expect(root.runtime.diagnostics.status).toBe('stable');
+  });
+
+  it('CONTROLS-079 ctx supplies the emitted round tree and eight named fields', () => {
+    const inject = vi.fn((value: unknown, ctx: Record<string, unknown>) => {
+      expect(value).toBe('A');
+      expect(Object.keys(ctx)).toEqual([
+        'dataPath',
+        'schemaPath',
+        'jsonSchema',
+        'parentValue',
+        'parentJSONSchema',
+        'rootValue',
+        'rootJSONSchema',
+        'context',
+      ]);
+      return { '../target': ctx.context };
+    });
+    const { root } = createTestTree({
+      type: 'object',
+      properties: {
+        source: { type: 'string', controls: { inject } },
+        target: { type: 'object' },
+      },
+    });
+    const context = { locale: 'ko' };
+    root.runtime.context = context;
+    loadFieldNodeAtMount(root, { source: 'A' });
+    expect(inject).toHaveBeenCalledOnce();
+    const ctx: Record<string, unknown> = inject.mock.calls[0][1];
+    expect(ctx).toMatchObject({
+      dataPath: '/source',
+      schemaPath: root.__childrenByName__?.['source']?.blueprintNode.schemaPath,
+      jsonSchema: expect.objectContaining({ type: 'string' }),
+      parentValue: { source: 'A' },
+      parentJSONSchema: expect.objectContaining({ type: 'object' }),
+      rootValue: { source: 'A' },
+      rootJSONSchema: expect.objectContaining({ type: 'object' }),
+      context,
+    });
+    expect(root.__childrenByName__?.target?.__outputValue__).toEqual(context);
+  });
+
+  it('CONTROLS-079 undefined entry skips values and uses the last array pair', () => {
+    const { root } = createTestTree({
+      type: 'object',
+      properties: {
+        source: {
+          type: 'string',
+          controls: {
+            inject: () => [
+              ['../target', 'first'],
+              ['../target', undefined],
+              ['../target', 'last'],
+            ],
+          },
+        },
+        target: { type: 'string' },
+      },
+    });
+    loadFieldNodeAtMount(root, { source: 'A' });
+    expect(root.__childrenByName__?.target?.source).toBe('last');
+    expect(root.runtime.diagnostics.status).toBe('stable');
+  });
+
+  it('CONTROLS-079 target missing consumes the edge and degrades after commit', () => {
+    const inject = vi.fn(() => ({ '../absent': 'X' }));
+    const { root } = createTestTree({
+      type: 'object',
+      properties: {
+        source: { type: 'string', controls: { inject } },
+      },
+    });
+    expect(() => loadFieldNodeAtMount(root, { source: 'A' })).toThrow();
+    expect(root.runtime.diagnostics).toMatchObject({
+      status: 'degraded',
+      cause: 'injectTarget',
+      commit: 1,
+    });
+    expect(root.__childrenByName__?.['source']?.source).toBe('A');
+    writeFieldNode(
+      root.__childrenByName__!['source'],
+      'A',
+      FieldNodeWriteKind.Input,
+      WriteOption.Overwrite,
+    );
+    expect(inject).toHaveBeenCalledOnce();
+  });
+
+  it('CONTROLS-053 latent target receives injection before it becomes active', () => {
+    const inject = vi.fn(() => ({ '../target': 'latent' }));
+    const { root } = createTestTree({
+      type: 'object',
+      properties: {
+        enabled: { type: 'boolean' },
+        source: { type: 'string', controls: { inject } },
+        target: { type: 'string', controls: { active: '../enabled' } },
+      },
+    });
+    loadFieldNodeAtMount(root, { enabled: false, source: 'A' });
+    expect(root.__childrenByName__?.target).toBeUndefined();
+    writeFieldNode(
+      root.__childrenByName__!.enabled,
+      true,
+      FieldNodeWriteKind.Input,
+      WriteOption.Overwrite,
+    );
+    expect(root.__childrenByName__?.target?.source).toBe('latent');
+    expect(inject).toHaveBeenCalledOnce();
+  });
+
+  it('CONTROLS-054 inactive source does not call inject', () => {
+    const inject = vi.fn(() => ({ '../target': 'injected' }));
+    const { root } = createTestTree({
+      type: 'object',
+      properties: {
+        enabled: { type: 'boolean' },
+        source: {
+          type: 'string',
+          controls: { active: '../enabled', inject },
+        },
+        target: { type: 'string' },
+      },
+    });
+    loadFieldNodeAtMount(root, { enabled: false, source: 'A' });
+    expect(inject).not.toHaveBeenCalled();
+    expect(root.__childrenByName__?.target?.source).toBeUndefined();
+    writeFieldNode(
+      root.__childrenByName__!.enabled,
+      true,
+      FieldNodeWriteKind.Input,
+      WriteOption.Overwrite,
+    );
+    expect(inject).toHaveBeenCalledOnce();
+    expect(root.__childrenByName__?.target?.source).toBe('injected');
+  });
+
+  it('SETTLE-049 inject scope follows the reset source, even across its boundary', () => {
+    const inject = vi.fn(() => ({ '../../target': 'injected' }));
+    const { root } = createTestTree({
+      type: 'object',
+      properties: {
+        group: {
+          type: 'object',
+          properties: {
+            source: { type: 'string', controls: { inject } },
+          },
+        },
+        target: { type: 'string' },
+      },
+    });
+    loadFieldNodeAtMount(root, { group: { source: 'A' } });
+    writeFieldNode(
+      root.__childrenByName__!.target,
+      'manual',
+      FieldNodeWriteKind.Input,
+      WriteOption.Overwrite,
+    );
+    resetFieldNodeSubtree(root.__childrenByName__!.group);
+    expect(root.__childrenByName__?.target?.source).toBe('injected');
+    expect(inject).toHaveBeenCalledTimes(2);
+  });
+
+  it('VALUE-032 inject creates the object above its target', () => {
+    const { root } = createTestTree({
+      type: 'object',
+      properties: {
+        source: {
+          type: 'string',
+          controls: {
+            inject: () => ({ '../box/target': 'injected' }),
+          },
+        },
+        box: {
+          type: ['object', 'null'],
+          properties: { target: { type: 'string' } },
+        },
+      },
+    });
+    loadFieldNodeAtMount(root, { source: 'A', box: null });
+    expect(root.__childrenByName__?.box?.source).toBeNull();
+    writeFieldNode(
+      root.__childrenByName__!['source'],
+      'B',
+      FieldNodeWriteKind.Input,
+      WriteOption.Overwrite,
+    );
+    expect(root.__childrenByName__?.box?.source).toEqual({});
+    expect(
+      root.__childrenByName__?.box?.__childrenByName__?.target?.source,
+    ).toBe('injected');
+    expect(root.__outputValue__).toEqual({
+      source: 'B',
+      box: { target: 'injected' },
+    });
+  });
+
+  it('ERROR-195 writeShape degrades an invalid automatic virtual write', () => {
+    const { root } = createTestTree({
+      type: 'object',
+      properties: {
+        source: {
+          type: 'string',
+          controls: {
+            inject: () => ({ '../v': 'invalid' }),
+          },
+        },
+        real: { type: 'string' },
+      },
+      options: { virtual: { v: { fields: ['real'] } } },
+    });
+    expect(() => loadFieldNodeAtMount(root, { source: 'A' })).toThrow();
+    expect(root.runtime.diagnostics).toMatchObject({
+      status: 'degraded',
+      cause: 'writeShape',
+      commit: 1,
+    });
+    expect(root.__childrenByName__?.['source']?.source).toBe('A');
+  });
+});

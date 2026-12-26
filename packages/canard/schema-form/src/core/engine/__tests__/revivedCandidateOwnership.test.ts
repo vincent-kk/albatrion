@@ -2,10 +2,10 @@ import { expect, it } from 'vitest';
 
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
 
-import { ValidationMode } from '../types/state';
-import { WriteOption } from '../types/value';
+import { ValidationMode } from '../foundations/types/state';
+import { WriteOption } from '../foundations/types/value';
 
-it('keeps a revived right when a different candidate later owns the same path', () => {
+it('keeps the text source of a revived field that changes its candidate and leaves', () => {
   const root = nodeFromJSONSchema({
     jsonSchema: {
       type: 'object',
@@ -15,13 +15,13 @@ it('keeps a revived right when a different candidate later owns the same path', 
         write: {
           type: 'boolean',
           controls: {
-            injectTo: (value) => (value ? { '../o/y': 'named' } : {}),
+            inject: (value) => (value ? { '../o/y': 'named' } : {}),
           },
         },
         reopen: {
           type: 'boolean',
           controls: {
-            injectTo: (value) => (value ? { '../on': true } : {}),
+            inject: (value) => (value ? { '../on': true } : {}),
           },
         },
         o: {
@@ -31,7 +31,7 @@ it('keeps a revived right when a different candidate later owns the same path', 
             {
               controls: { active: '/kind === "text"' },
               properties: {
-                y: { type: 'string', controls: { unsetOnInactive: true } },
+                y: { type: 'string' },
               },
             },
             {
@@ -44,14 +44,14 @@ it('keeps a revived right when a different candidate later owns the same path', 
           type: 'boolean',
           controls: {
             derived: '/o/y === "named" ? true : /switchKind',
-            injectTo: (value) => (value ? { '../kind': 'number' } : {}),
+            inject: (value) => (value ? { '../kind': 'number' } : {}),
           },
         },
         closeAgain: {
           type: 'boolean',
           controls: {
             derived: '/kind === "number" ? true : /closeAgain',
-            injectTo: (value) => (value ? { '../o/y': 7, '../on': false } : {}),
+            inject: (value) => (value ? { '../o/y': 7, '../on': false } : {}),
           },
         },
       },
@@ -68,5 +68,7 @@ it('keeps a revived right when a different candidate later owns the same path', 
   });
 
   root.setValue({ on: true, kind: 'text' }, WriteOption.Merge);
-  expect(root.find('/o/y')?.value).toBe('named');
+  const reopened = root.find('/o/y');
+  expect(reopened).not.toBeNull();
+  expect(reopened?.value).toBe('named');
 });

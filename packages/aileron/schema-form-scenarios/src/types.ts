@@ -37,9 +37,9 @@ export interface ScenarioExpectation {
   readonly onErrorCodes?: readonly string[];
   /** Expected settlement health fields on the form root. */
   readonly diagnostics?: Readonly<{
-    status: 'stable' | 'degraded';
+    status?: 'stable' | 'degraded';
     cause?: 'budget' | 'expression' | 'injectTarget' | 'sharedConflict';
-    exceededBudget?: 'hostWheel' | 'derive' | 'transition' | 'recursion';
+    exceededBudget?: 'wave' | 'structure';
     iterations?: number;
     commit?: number;
   }>;
@@ -54,7 +54,7 @@ export type FormScenarioStep = (
   | { readonly action: 'remove'; readonly path: string; readonly index: number }
   | { readonly action: 'update'; readonly path: string; readonly index: number; readonly value: unknown }
   | { readonly action: 'submit' }
-  | { readonly action: 'reset'; readonly automaticWrites?: 'disabled' }
+  | { readonly action: 'reset' }
   | { readonly action: 'resetSubtree'; readonly path: string }
   | { readonly action: 'batch'; readonly steps: readonly FormScenarioStep[] }
 ) & { readonly expect?: ScenarioExpectation };

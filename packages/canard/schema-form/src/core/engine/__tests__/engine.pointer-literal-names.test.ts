@@ -21,17 +21,17 @@ it('derives only the named star property through a fields target', () => {
 });
 
 it('injects into a literal star address without selecting sibling properties', () => {
-  const injectTo = vi.fn(() => ({ '../%2A': 'injected' }));
+  const inject = vi.fn(() => ({ '../%2A': 'injected' }));
   const { root } = makeFieldNodeTree({
     type: 'object',
     properties: {
-      source: { type: 'string', controls: { injectTo } },
+      source: { type: 'string', controls: { inject } },
       '*': { type: 'string' },
       sibling: { type: 'string' },
     },
   });
   root.setValue({ source: 'changed', sibling: 'untouched' });
-  expect(injectTo).toHaveBeenCalled();
+  expect(inject).toHaveBeenCalled();
   expect(root.find('/%2A')!.value).toBe('injected');
   expect(root.find('/sibling')!.value).toBe('untouched');
 });

@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
 
 import { isArrayNode } from '../../surface';
-import type { AuthoredSchema } from '../types/jsonSchema';
-import { ValidationMode } from '../types/state';
+import type { AuthoredSchema } from '../foundations/types/jsonSchema';
+import { ValidationMode } from '../foundations/types/state';
 
 type Root = ReturnType<typeof nodeFromJSONSchema>;
 type Call = (root: Root) => void;
@@ -24,21 +24,21 @@ const schema: AuthoredSchema = {
     listSource: {
       type: 'string',
       controls: {
-        injectTo: (value: unknown) =>
+        inject: (value: unknown) =>
           typeof value === 'string' ? { '../list': JSON.parse(value) } : {},
       },
     },
     first: {
       type: 'string',
       controls: {
-        injectTo: (value: unknown) =>
+        inject: (value: unknown) =>
           typeof value === 'string' ? { '../second': `${value}>` } : {},
       },
     },
     second: {
       type: 'string',
       controls: {
-        injectTo: (value: unknown) =>
+        inject: (value: unknown) =>
           typeof value === 'string' ? { '../list': [value] } : {},
       },
     },
@@ -47,21 +47,21 @@ const schema: AuthoredSchema = {
     targetSource: {
       type: 'string',
       controls: {
-        injectTo: (value: unknown) =>
+        inject: (value: unknown) =>
           typeof value === 'string' ? { '../target': value } : {},
       },
     },
     ping: {
       type: 'string',
       controls: {
-        injectTo: (value: unknown) =>
+        inject: (value: unknown) =>
           typeof value === 'string' ? { '../pong': `${value}1` } : {},
       },
     },
     pong: {
       type: 'string',
       controls: {
-        injectTo: (value: unknown) =>
+        inject: (value: unknown) =>
           typeof value === 'string' ? { '../ping': `${value}2` } : {},
       },
     },
@@ -74,7 +74,7 @@ const schema: AuthoredSchema = {
     pairSource: {
       type: 'string',
       controls: {
-        injectTo: (value: unknown) =>
+        inject: (value: unknown) =>
           typeof value === 'string' ? { '../box/pair': JSON.parse(value) } : {},
       },
     },
@@ -169,13 +169,13 @@ const CASES: readonly Case[] = [
     isSequenceEqual: true,
   },
   {
-    name: 'derived outranks injectTo on one target whatever the call order: derived source first',
+    name: 'inject can replace the result of an earlier derived write on the same target',
     calls: [set('/a', 'A'), set('/targetSource', 'S')],
-    expected: { target: 'A' },
-    isSequenceEqual: false,
+    expected: { target: 'S' },
+    isSequenceEqual: true,
   },
   {
-    name: 'derived outranks injectTo on one target whatever the call order: injected source first',
+    name: 'a later derived write can replace the injected value on the same target',
     calls: [set('/targetSource', 'S'), set('/a', 'A')],
     expected: { target: 'A' },
     isSequenceEqual: true,
@@ -192,7 +192,6 @@ describe('batch reactions beyond the generator', () => {
   it.each(CASES)('$name', ({ calls, expected, isSequenceEqual }) => {
     const sequenceRun = run(calls, false);
     const batchRun = run(calls, true);
-    // The error names the settlement target: the written field in sequence, the batch root in a batch.
     expect(codeOf(batchRun.error)).toBe(codeOf(sequenceRun.error));
     const sequence = sequenceRun.root;
     const batch = batchRun.root;
@@ -208,14 +207,16 @@ describe('batch reactions beyond the generator', () => {
       ).toBe(true);
   });
 
-  it('a derive budget error in a batch names the batch root, with the code and rollback of the sequence (SETTLE-011)', () => {
+  it('a batched injection budget error names its member target and preserves the checkpoint (SETTLE-011)', () => {
     const calls = [set('/other', true), set('/ping', 'x')];
     const sequence = run(calls, false);
     const batch = run(calls, true);
     expect(codeOf(batch.error)).toBe(codeOf(sequence.error));
-    expect(messageOf(sequence.error)).toBe('Derive budget exceeded at /ping');
+    expect(messageOf(sequence.error)).toBe(
+      'Settlement budget exceeded at /ping',
+    );
     expect(messageOf(batch.error)).toBe(
-      `Derive budget exceeded at ${batch.root.path}`,
+      'Settlement budget exceeded at /ping',
     );
     expect(batch.root.value).toEqual(sequence.root.value);
     expect(read(batch.root, 'pong')).toBeUndefined();
@@ -230,7 +231,7 @@ describe('batch reactions beyond the generator', () => {
       ],
       true,
     );
-    expect(messageOf(batch.error)).toBe('Derive budget exceeded at /ping');
+    expect(messageOf(batch.error)).toBe('Settlement budget exceeded at /ping');
     expect(read(batch.root, 'ping')).toBe('x');
     expect(read(batch.root, 'pong')).toBeUndefined();
     expect(read(batch.root, 'other')).toBe(false);

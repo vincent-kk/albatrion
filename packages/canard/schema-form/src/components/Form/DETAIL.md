@@ -32,7 +32,7 @@ Form은 완성된 `jsonSchema` 하나를 받습니다. 표현·제어 설정을 
 
 ### SCHEMA-017 — 별도 overlay가 주지 않는 이점
 
-검증용 사본은 [validation의 그룹 제거 계약](../../core/engine/validation/DETAIL.md)에 따라 격리하므로 overlay가 검증기 격리를 추가로 보장하지 않습니다. 합성 중 표준 `type`·`required`를 바꾸지 않을 책임은 작성자에게 있으며, 위치 불일치 경고라는 편의도 별도 스키마 입구를 정당화하지 않습니다. 표현·제어만 합성한 경우와 표준 검증 키워드를 바꾼 경우를 같은 판정 보장으로 묶지 않습니다.
+검증용 사본은 [validation의 그룹 제거 계약](../../core/engine/processes/validate/DETAIL.md)에 따라 격리하므로 overlay가 검증기 격리를 추가로 보장하지 않습니다. 합성 중 표준 `type`·`required`를 바꾸지 않을 책임은 작성자에게 있으며, 위치 불일치 경고라는 편의도 별도 스키마 입구를 정당화하지 않습니다. 표현·제어만 합성한 경우와 표준 검증 키워드를 바꾼 경우를 같은 판정 보장으로 묶지 않습니다.
 
 ### SCHEMA-018 — 공유 정의와 위치별 입력을 구분합니다
 
@@ -54,9 +54,9 @@ Form은 완성된 `jsonSchema` 하나를 받습니다. 표현·제어 설정을 
 
 설정 교체만으로 Form 인스턴스를 재마운트하지 않습니다. 단, 선택 검증기의 참조 교체는 검증기별 캐시·등록 수명 때문에 [루트 로드 계약](../../providers/RootNodeContext/DETAIL.md)에 따라 트리를 교체합니다(VALIDATE-044). 폼 전체 설정과 조각의 mount 고정 override는 서로 다른 계약입니다.
 
-### reset-options — 로드별 자동 쓰기 억제
+### reset-options — reset은 인수를 받지 않습니다
 
-reset은 값 초기화의 기본 연산이고 옵션·커밋 재대조·rebuild의 의미는 [RootNodeContext](../../providers/RootNodeContext/DETAIL.md)에 둡니다(WRITE-015·WRITE-044·SURFACE-064). UI만 다시 만드는 remount나 전체 Form 인스턴스를 새로 만드는 key와 혼동하지 않습니다(REACT-025).
+reset은 값 초기화의 기본 연산이고 커밋 재대조·rebuild의 의미는 [RootNodeContext](../../providers/RootNodeContext/DETAIL.md)에 둡니다(WRITE-044·SURFACE-064). UI만 다시 만드는 remount나 전체 Form 인스턴스를 새로 만드는 key와 혼동하지 않습니다(REACT-025).
 
 ### output-value-normalized — 방출 경로는 정제 값을 냅니다
 

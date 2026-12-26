@@ -1,0 +1,78 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`conditional branches selected at the first mount > T4 matches missing=true kind=a else=true including synchronous listeners 1`] = `
+{
+  "children": [
+    [
+      "kind",
+      {
+        "default": "a",
+        "type": "string",
+      },
+    ],
+    [
+      "value",
+      {
+        "default": "x",
+        "type": "string",
+      },
+    ],
+  ],
+  "outputValue": {
+    "kind": "a",
+    "value": "x",
+  },
+}
+`;
+
+exports[`conditional branches selected at the first mount > T4 matches missing=true kind=b else=false including synchronous listeners 1`] = `
+{
+  "children": [
+    [
+      "kind",
+      {
+        "default": "b",
+        "type": "string",
+      },
+    ],
+    [
+      "value",
+      {
+        "default": "x",
+        "type": "string",
+      },
+    ],
+  ],
+  "outputValue": {
+    "kind": "b",
+    "value": "x",
+  },
+}
+`;
+
+exports[`conditional branches selected at the first mount > T4 selects the first mount branch and reuses unchanged narrow guard inputs 1`] = `
+{
+  "calls": 2,
+  "children": [
+    [
+      "kind",
+      {
+        "default": "a",
+        "type": "string",
+      },
+    ],
+    [
+      "value",
+      {
+        "default": "x",
+        "minLength": 2,
+        "type": "string",
+      },
+    ],
+  ],
+  "outputValue": {
+    "kind": "a",
+    "value": "x",
+  },
+}
+`;

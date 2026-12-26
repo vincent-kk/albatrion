@@ -1,10 +1,11 @@
-import { StrictMode, createRef } from 'react';
+import { StrictMode, createRef, useLayoutEffect } from 'react';
 
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 
 import {
   type FieldInputProps,
+  FieldNodeRequestType,
   FieldNodeState,
   Form,
   FormErrorCode,
@@ -69,37 +70,55 @@ const fixture = (props: Partial<FormProps> = {}) => {
 };
 
 it('swaps only the input whose selected component changes and preserves values, state and external errors', () => {
-  const f = fixture({ fieldInputMap: { '/a': A, '/b': A } });
-  const root = f.ref.current!.node;
-  const node = f.ref.current!.findNode('/a')!;
-  fireEvent.change(f.view.getByLabelText('/a'), {
+  const mountedFixture = fixture({ fieldInputMap: { '/a': A, '/b': A } });
+  const root = mountedFixture.ref.current!.node;
+  const node = mountedFixture.ref.current!.findNode('/a')!;
+  fireEvent.change(mountedFixture.view.getByLabelText('/a'), {
     target: { value: 'edited' },
   });
   act(() => node.setExternalErrors(errors));
   const state = node.state;
   const issues = node.errors;
-  const a = f.view.getByLabelText('/a');
-  const b = f.view.getByLabelText('/b');
-  f.rerender({ fieldInputMap: { '/a': B, '/b': A } });
-  expect(f.view.getByLabelText('/a').getAttribute('data-kind')).toBe('b');
-  expect(f.view.getByLabelText('/a')).not.toBe(a);
-  expect(f.view.getByLabelText('/b')).toBe(b);
-  expect(f.ref.current!.node).toBe(root);
+  const a = mountedFixture.view.getByLabelText('/a');
+  const b = mountedFixture.view.getByLabelText('/b');
+  mountedFixture.rerender({ fieldInputMap: { '/a': B, '/b': A } });
+  expect(mountedFixture.view.getByLabelText('/a').getAttribute('data-kind')).toBe('b');
+  expect(mountedFixture.view.getByLabelText('/a')).not.toBe(a);
+  expect(mountedFixture.view.getByLabelText('/b')).toBe(b);
+  expect(mountedFixture.ref.current!.node).toBe(root);
   expect(node.state).toBe(state);
   expect(node.errors).toBe(issues);
-  expect(f.ref.current!.getValue()).toEqual({ a: 'edited', b: 'peer' });
-  expect((f.view.getByLabelText('/a') as HTMLInputElement).value).toBe(
+  expect(mountedFixture.ref.current!.getValue()).toEqual({ a: 'edited', b: 'peer' });
+  expect((mountedFixture.view.getByLabelText('/a') as HTMLInputElement).value).toBe(
     'edited',
   );
 });
 
 it('keeps every input DOM when an unrelated map key changes', () => {
-  const f = fixture({ fieldInputMap: { '/a': A, '/b': A, '/unused': A } });
-  const inputs = Array.from(f.view.container.querySelectorAll('input'));
-  f.rerender({ fieldInputMap: { '/a': A, '/b': A, '/unused': B } });
-  Array.from(f.view.container.querySelectorAll('input')).forEach(
+  const mountedFixture = fixture({ fieldInputMap: { '/a': A, '/b': A, '/unused': A } });
+  const inputs = Array.from(mountedFixture.view.container.querySelectorAll('input'));
+  mountedFixture.rerender({ fieldInputMap: { '/a': A, '/b': A, '/unused': B } });
+  Array.from(mountedFixture.view.container.querySelectorAll('input')).forEach(
     (input, index) => expect(input).toBe(inputs[index]),
   );
+});
+
+it('focuses a swapped input that requests focus in its layout effect', () => {
+  const FocusOnLayout = (props: FieldInputProps) => {
+    const { node } = props;
+    useLayoutEffect(() => {
+      node.request(FieldNodeRequestType.Focus);
+    }, [node]);
+    return <B {...props} />;
+  };
+  const mountedFixture = fixture({ fieldInputMap: { '/a': A } });
+  const before = mountedFixture.view.getByLabelText('/a');
+
+  mountedFixture.rerender({ fieldInputMap: { '/a': FocusOnLayout } });
+
+  const replacement = mountedFixture.view.getByLabelText('/a');
+  expect(replacement).not.toBe(before);
+  expect(document.activeElement).toBe(replacement);
 });
 
 it.each(['form', 'provider'] as const)(
@@ -138,12 +157,12 @@ it.each(['form', 'provider'] as const)(
 );
 
 it('retains the adapter and DOM when the same component moves from map to definition', () => {
-  const f = fixture({ fieldInputMap: { '/a': A, '/b': A } });
-  const a = f.view.getByLabelText('/a');
-  f.rerender({
+  const mountedFixture = fixture({ fieldInputMap: { '/a': A, '/b': A } });
+  const a = mountedFixture.view.getByLabelText('/a');
+  mountedFixture.rerender({
     fieldInputDefinitions: [{ test: { type: 'string' }, Component: A }],
   });
-  expect(f.view.getByLabelText('/a')).toBe(a);
+  expect(mountedFixture.view.getByLabelText('/a')).toBe(a);
 });
 
 it.each([false, true])(

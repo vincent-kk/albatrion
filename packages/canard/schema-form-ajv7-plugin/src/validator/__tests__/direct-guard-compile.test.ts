@@ -2,8 +2,8 @@ import type { JSONSchema } from '@canard/schema-form';
 import Ajv from 'ajv';
 import { afterEach, expect, it, vi } from 'vitest';
 
-import { isSelfContainedGuard } from '../utils/isSelfContainedGuard';
-import { resolveGuardSchema } from '../utils/resolveGuardSchema';
+import { isSelfContainedGuard } from '../utils/guard/isSelfContainedGuard';
+import { resolveGuardSchema } from '../utils/guard/resolveGuardSchema';
 import { ajvValidatorPlugin } from '../validatorPlugin';
 
 afterEach(() => {

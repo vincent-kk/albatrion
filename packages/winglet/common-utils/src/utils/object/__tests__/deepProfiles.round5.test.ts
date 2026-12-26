@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 
-import { clone } from '../clone';
+import { clone } from '../clone/clone';
 import { stableEquals } from '../equals/utils/stableEquals';
 
 /** A plain-container prefix whose leaf exercises a supported copy/comparison policy. */

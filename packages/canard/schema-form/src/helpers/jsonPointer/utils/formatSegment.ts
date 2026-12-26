@@ -1,5 +1,12 @@
 import { escapeSegment } from '@winglet/json/pointer-escape';
 
+import {
+  ESCAPED_CONTEXT_SEGMENT,
+  ESCAPED_CURRENT_SEGMENT,
+  ESCAPED_PARENT_SEGMENT,
+  ESCAPED_WILDCARD_SEGMENT,
+} from '@/schema-form/constants/pointerEscape';
+
 import { JSONPointer as $ } from '../constants/JSONPointer';
 
 /**
@@ -10,13 +17,13 @@ import { JSONPointer as $ } from '../constants/JSONPointer';
 export const formatSegment = (name: string): string => {
   switch (name) {
     case $.Wildcard:
-      return '%2A';
+      return ESCAPED_WILDCARD_SEGMENT;
     case $.Parent:
-      return '%2E%2E';
+      return ESCAPED_PARENT_SEGMENT;
     case $.Current:
-      return '%2E';
+      return ESCAPED_CURRENT_SEGMENT;
     case $.Context:
-      return '%40';
+      return ESCAPED_CONTEXT_SEGMENT;
     default:
       return escapeSegment(name);
   }

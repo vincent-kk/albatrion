@@ -5,7 +5,7 @@ import { createTestValidator } from '@/schema-form/core/__tests__/fixtures/creat
 import { FormErrorCode } from '@/schema-form/errors';
 
 import { type ArrayNode, isArrayNode } from '../../surface';
-import { ValidationMode } from '../types/state';
+import { ValidationMode } from '../foundations/types/state';
 
 /*
  * Deep gate scenes and array scenes whose items move in the settlement of a gate flip. Every
@@ -45,8 +45,9 @@ const againstFresh = (
   schema: object,
   root: ProbeRoot,
   paths: readonly string[],
+  data: unknown = root.value ?? null,
 ) => {
-  const fresh = mount(schema, JSON.parse(JSON.stringify(root.value ?? null)));
+  const fresh = mount(schema, JSON.parse(JSON.stringify(data)));
   const describe = (form: ProbeRoot) =>
     paths.map((path) => `${path}=${show(form, path)} ${schemaAt(form, path)}`);
   return [describe(root), describe(fresh)] as const;
@@ -255,11 +256,13 @@ describe('deep-gate scenes agree with a fresh load', () => {
   it('deep presence exit compared with a fresh load', () => {
     const root = mount(deepPresence, { k: '1', obj: { inner: {} } });
     root.find('/k')?.setValue('0');
-    const [live, fresh] = againstFresh(deepPresence, root, [
-      '/obj',
-      '/obj/inner',
-      '/obj/inner/extra',
-    ]);
+    // The output leaves out the empty objects the form holds.
+    const [live, fresh] = againstFresh(
+      deepPresence,
+      root,
+      ['/obj', '/obj/inner', '/obj/inner/extra'],
+      { k: '0', obj: { inner: {} } },
+    );
     expect(live).toEqual(fresh);
     expect(JSON.stringify(root.value)).toBe(
       JSON.stringify(mount(deepPresence, { k: '0', obj: { inner: {} } }).value),

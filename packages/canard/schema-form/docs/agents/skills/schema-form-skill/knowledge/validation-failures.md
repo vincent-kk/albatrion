@@ -5,6 +5,8 @@ It is not a current list of field errors and does not announce that an earlier p
 Use the issue list for input corrections, and use records to decide which application operation needs attention.
 Read [validation UX](validation-ux.md) for verdicts and server issues, and [error feedback](error-feedback.md) for their messages.
 
+A `FormWarningCode.Misfit` record points to an [unread source](value-acceptance.md#read-the-selected-type). Inspect the validator's issues separately. For example, a required property omitted from the output can produce a required issue.
+
 ## Route a report to the operation that can recover
 
 Inspect a record's origin together with its code and severity; origin alone does not say whether a form is unusable.

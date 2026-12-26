@@ -22,7 +22,7 @@ useFieldErrors(node)는 해당 노드가 속한 폼 아래에서 원시 errors·
 
 ### EVENT-069 — 파생 쓰기와 React effect
 
-파생값은 controls.derived·controls.injectTo 또는 노드 리스너에서 씁니다. effect에서 다시 쓰면 이미 끝난 입력 사슬에 합류하지 않아 첫 출력 뒤에 별도 콜백·검증이 발생할 수 있습니다. 훅이 effect 사이의 순환을 엔진 배치로 합치거나 막아 준다고 약속하지 않습니다. [쓰기 사슬](../core/engine/write/DETAIL.md)의 경계를 유지하고 소비자가 우발적인 이중 저장을 만들지 않게 하기 위한 사용 규칙입니다.
+파생값은 controls.derived·controls.inject 또는 노드 리스너에서 씁니다. effect에서 다시 쓰면 이미 끝난 입력 사슬에 합류하지 않아 첫 출력 뒤에 별도 콜백·검증이 발생할 수 있습니다. 훅이 effect 사이의 순환을 엔진 배치로 합치거나 막아 준다고 약속하지 않습니다. [쓰기 사슬](../core/engine/processes/dispatch/DETAIL.md)의 경계를 유지하고 소비자가 우발적인 이중 저장을 만들지 않게 하기 위한 사용 규칙입니다.
 
 ### hooks-nullish — 관찰 부재와 ref 수명
 
@@ -36,7 +36,7 @@ ref 할당은 렌더를 만들지 않습니다. `formRef.current?.node`를 전�
 
 ### VALUE-044 — 출력 차이 관찰
 
-`isDivergent`를 표시하는 소비자는 루트의 UpdateValue·UpdateState·RequestRefresh와 해당 노드의 UpdatePath에서 다시 읽고, 루트나 노드 교체 시 다시 구독합니다. 같은 출력의 루트 reset도 기준을 바꾸므로 값 사건만 구독하면 놓칩니다. [비교 의미](../core/engine/settle/DETAIL.md)와 [떼어진 참조 수명](../core/surface/DETAIL.md)은 해당 소유자가 정합니다.
+`isDivergent`를 표시하는 소비자는 루트의 UpdateValue·UpdateState·RequestRefresh와 해당 노드의 UpdatePath에서 다시 읽고, 루트나 노드 교체 시 다시 구독합니다. 같은 출력의 루트 reset도 기준을 바꾸므로 값 사건만 구독하면 놓칩니다. [비교 의미](../core/engine/processes/calculate/DETAIL.md)와 [떼어진 참조 수명](../core/surface/DETAIL.md)은 해당 소유자가 정합니다.
 
 ### child-error-visibility — 숨겨진 자식의 집계
 

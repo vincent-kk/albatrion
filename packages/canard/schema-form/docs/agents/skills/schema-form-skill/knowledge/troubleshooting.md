@@ -26,9 +26,11 @@ fieldInputMap: {
 
 ## Field Inputs
 
+**Clear an unread source** — write directly to the field with `misfit` on. For example, write `undefined` to a number field holding `'x'` or `[]` to an array field holding `'ab'`. Writing a parent's current output back to the parent clears them too, because the output leaves them out; use `SetValueOption.Merge` to keep them.
+
 **An input keeps its old draft after reset or `setValue`** — it declares `controlled: true` but copies the value into state. Remove the declaration, or draw from `value` alone ([field input](field-input.md#skip-remounts-for-a-controlled-input-controlled)).
 
-**A recalculated field loses focus or flickers on every keystroke of another field** — each `derived` or `injectTo` write remounts its input. If the input draws from `value` alone, declare `controlled: true`.
+**A recalculated field loses focus or flickers on every keystroke of another field** — each `derived` or `inject` write remounts its input. If the input draws from `value` alone, declare `controlled: true`.
 
 **A child loses focus or a sibling edit disappears under a custom branch input** — follow the [hybrid parent update pattern and its limits](field-input.md#hybrid-parents-write-child-values-through-the-parent).
 
@@ -40,7 +42,7 @@ fieldInputMap: {
 
 **Schema fails to compile around a function call or a division** — `Math.max(../a, ../b)` reads `../a,` as a path and `(../a)/2` reads `/2` as one: write `Math.max(../a , ../b)` and `(../a) / 2` (see "Path References Inside Expressions" in `expressions.md`).
 
-**`derived` yields `NaN`/garbage on partial input** — guard operands: `'(../price ?? 0) * (../quantity ?? 1)'`.
+**`derived` keeps an old value on partial input** — an expression that returns `undefined` or `NaN` asks for no change; guard operands to compute a value instead: `'(../price ?? 0) * (../quantity ?? 1)'`.
 
 **Conditional field disappears after `setValue` on the parent** — a parent-level write settles conditional participation and removes inactive-branch values from the output. Writing a live child directly targets that child; it does not reactivate a missing branch. Check the controlling value and the emitted result instead of treating a child write as a bypass.
 

@@ -1,0 +1,118 @@
+# format	schema-form-speed-summary/1
+# date	2026-12-15T05:42:58.587Z
+# present	9b5ceab7e57fd36aa5e2903b069db31aef2e6464
+# base	41c0ce5b08fb5ddfe79538f2b3e32c4c5563d098
+# mode	standard
+# node	v24.20.0
+# machine	MacBookPro18,2, Apple M1 Max, arm64
+# noise_bound	0.06
+# wall_seconds	112.116
+# compared	69
+# single_side	21
+# refused	24
+# incomparable	9
+# valid	true
+# noisy_controls	
+# series	binding-diagnostic-v1
+# scenario_version	1
+# denominator_sha256	857ebe039837606fb89e0909c40c813ecd404e55ed85f39a2431ed2f4077804e
+# protocol_sha256	5c79b2934c959317a6625c85457d60693dfdbe67c2fd105a0e1748ff1d624649
+# harness_sha256	f97e8cd63bcf3d939fb4979cc353425f815ed93537fe0352e77c502c0284f41b
+# environment_sha256	7a94897a3b28f2f4454bc7aa58de470affc17fb2b06e8e9cdeb1cf9d21300b7c
+operation	width	status	base_ms/op	present_ms/op	ratio	Q1	Q3	refusal_or_reason
+array-clear	64	paired	0.42084017	0.27393750	0.64138920	0.64093540	0.66250031	
+array-clear	256	paired	1.1836040	0.77064600	0.65495145	0.63781172	0.66195760	
+array-clear	1024	paired	3.5318540	2.2260625	0.66896485	0.54424461	0.73101403	
+array-front-insert	64	paired	0.28508317	0.26047233	0.91886419	0.91367139	1.0100449	
+array-front-insert	256	paired	0.34933300	0.48155225	1.3923787	1.3624479	1.4258973	
+array-front-insert	1024	paired	0.70402100	1.0283130	1.5269148	1.4473459	1.5627055	
+array-insert	64	paired	0.56706250	0.44593725	0.78609587	0.78498206	0.78930303	
+array-insert	256	paired	1.4531670	1.0645835	0.75612880	0.75021308	0.77026419	
+array-insert	1024	paired	3.9122290	2.7049580	0.69141096	0.67941254	0.72976912	
+array-pop	64	paired	0.20035412	0.13861462	0.69315992	0.69184812	0.70065047	
+array-pop	256	paired	0.24736817	0.21096517	0.84848891	0.78482027	0.85726718	
+array-pop	1024	paired	0.50412500	0.40928100	0.80422677	0.77788522	0.98502008	
+array-push	64	paired	0.21822917	0.18433350	0.83984191	0.83314576	0.88158601	
+array-push	256	paired	0.27970825	0.26854167	1.0135570	0.99944756	1.0786056	
+array-push	1024	paired	0.55718750	0.59588525	1.1036404	1.0924949	1.1809462	
+array-remove	64	paired	0.49763525	0.41342675	0.82394017	0.80623150	0.85634428	
+array-remove	256	paired	1.4057290	1.0043545	0.72218551	0.71447235	0.72856537	
+array-remove	1024	paired	3.5155210	2.6100005	0.84369898	0.63705413	0.89054496	
+array-update	64	paired	0.20859190	0.13483340	0.66959168	0.62397315	0.69044640	
+array-update	256	paired	0.23289583	0.18852783	0.85440995	0.78063154	0.85764952	
+array-update	1024	paired	0.28897925	0.29235400	1.0116782	0.94976857	1.0477667	
+batch-write	64	paired	0.56700000	0.62610400	1.1092117	1.1072892	1.1119146	
+batch-write	256	paired	1.8242080	2.3933960	1.3400562	1.3001170	1.4133972	
+batch-write	1024	paired	153.93671	161.21562	1.0459696	1.0432262	1.0528667	
+commit	64	paired	0.089989750	0.12662500	1.4503478	1.4455722	1.4590248	
+commit	256	paired	0.074367250	0.33679425	4.5287980	4.3499169	4.7410522	
+commit	1024	paired	0.29261450	0.84286425	2.9197416	2.8543845	2.9459263	
+context-change	64	paired	0.15219357	0.080116071	0.51882023	0.51788956	0.55950776	
+context-change	256	paired	0.23228564	0.10262193	0.44270500	0.42833264	0.45921252	
+context-change	1024	paired	0.49350830	0.11362940	0.22850862	0.22794719	0.23042129	
+delivery	64	unpaired	0.32863525					present: controls.watch
+delivery	256	unpaired	0.48751050					present: controls.watch
+delivery	1024	unpaired	1.2137505					present: controls.watch
+derived-chain	64	paired	1.4578750	0.18822200	0.13160650	0.13030664	0.14034270	
+derived-chain	256	paired	3.5891665	0.40392725	0.11253016	0.11185674	0.11254068	
+derived-chain	1024	paired	10.025021	0.96458300	0.099511695	0.087515661	0.10711120	
+gate-toggle	64	paired	2.0025625	0.54579150	0.28792485	0.26534053	0.29156709	
+gate-toggle	256	paired	4.0609160	0.95789650	0.23668533	0.23588188	0.23995412	
+gate-toggle	1024	paired	9.3546450	1.8596040	0.19714574	0.19176365	0.23189688	
+inject-fixed	64	paired	0.29635433	0.24320150	0.88338773	0.77958986	0.92056197	
+inject-fixed	256	paired	0.46273950	0.45916675	0.99189819	0.97143916	0.99329266	
+inject-fixed	1024	paired	1.0826455	1.4065420	1.3062521	1.3010063	1.3350131	
+inject-gated	64	incomparable						present: controls.inject | base differs from the expectation
+inject-gated	256	incomparable						present: controls.inject | base differs from the expectation
+inject-gated	1024	incomparable						present: controls.inject | base differs from the expectation
+leaf-write	64	paired	0.54738525	0.27278125	0.50431026	0.49481322	0.51629319	
+leaf-write	256	paired	0.80478125	0.48026025	0.59692897	0.56994028	0.64940422	
+leaf-write	1024	paired	1.6517920	0.96718750	0.58273832	0.57576690	0.60866982	
+load	64	paired	7.5782290	4.6527505	0.60740062	0.60653481	0.63845280	
+load	256	paired	26.784771	13.139063	0.49013106	0.47920792	0.50984476	
+load	1024	paired	98.686291	38.313271	0.39475384	0.34095732	0.39777807	
+load-defaults	64	paired	1.7618545	2.6327915	1.4842080	1.4831180	1.5070687	
+load-defaults	256	paired	4.7771250	7.5690000	1.5941729	1.5870184	1.5950665	
+load-defaults	1024	paired	15.935355	27.171062	1.7281367	1.6974059	1.7470882	
+load-flat	64	paired	1.4147710	2.3487710	1.7135044	1.6731800	1.7169221	
+load-flat	256	paired	3.7134785	7.1077705	1.9080745	1.8833073	1.9140465	
+load-flat	1024	paired	10.601854	24.714979	2.2172942	2.1647931	2.3195544	
+load-reused	64	paired	0.84650000	1.3596045	1.6319501	1.5825834	1.6402215	
+load-reused	256	paired	2.5348965	3.8236670	1.5275822	1.5084115	1.5319660	
+load-reused	1024	paired	7.4888545	12.950542	1.7897305	1.7286547	1.8598806	
+loop-discovery	64	unpaired	0.81335400					present: derivedContainer
+loop-discovery	256	unpaired	1.7123750					present: derivedContainer
+loop-discovery	1024	unpaired	4.6996670					present: derivedContainer
+mixed-order	64	paired	0.38669433	0.21500667	0.53594506	0.52384916	0.58078307	
+mixed-order	256	paired	0.52390600	0.43313575	0.81051996	0.79769434	0.85247067	
+mixed-order	1024	paired	0.90789600	0.97550000	1.1059432	0.99860877	1.1190709	
+object-write	64	incomparable		0.18651367				base differs from the expectation
+object-write	256	incomparable		0.62670850				base differs from the expectation
+object-write	1024	incomparable		1.6774165				base differs from the expectation
+position-read	64	paired	0.71140250	0.27070850	0.36863777	0.36174073	0.38286347	
+position-read	256	paired	1.5160317	0.48849975	0.32488358	0.32104786	0.33903620	
+position-read	1024	paired	3.7931040	1.0809790	0.28055479	0.27539002	0.29165236	
+prefix-tuple	64	unpaired	0.25348617					present: tuple
+prefix-tuple	256	unpaired	0.30806950					present: tuple
+prefix-tuple	1024	unpaired	0.60491700					present: tuple
+ref-gated	64	unpaired	0.96406300					present: gate
+ref-gated	256	unpaired	1.4590000					present: gate
+ref-gated	1024	unpaired	3.6894585					present: gate
+selection-switch	64	paired	1.0022190	0.41880225	0.42570112	0.41512747	0.43511459	
+selection-switch	256	paired	1.9988540	0.69270850	0.34655282	0.34268978	0.34919067	
+selection-switch	1024	paired	4.4723545	1.5263335	0.33200681	0.32342128	0.34128187	
+strategy-switch	64	incomparable						present: options.terminal | base differs from the expectation
+strategy-switch	256	incomparable						present: options.terminal | base differs from the expectation
+strategy-switch	1024	incomparable						present: options.terminal | base differs from the expectation
+subtree-reset	64	paired	0.28778467	0.26517367	0.91425056	0.88256386	0.93932044	
+subtree-reset	256	paired	0.34787475	0.45127075	1.3710639	1.2563319	1.4062835	
+subtree-reset	1024	paired	0.44192675	0.91649975	2.0738725	2.0010888	2.1111963	
+terminal-fixed	64	unpaired	0.12251250					present: options.terminal
+terminal-fixed	256	unpaired	0.17428125					present: options.terminal
+terminal-fixed	1024	unpaired	0.31026025					present: options.terminal
+trim-tail	64	unpaired	0.12244783					present: options.omitTrailingEmpty
+trim-tail	256	unpaired	0.18220117					present: options.omitTrailingEmpty
+trim-tail	1024	unpaired	0.31951025					present: options.omitTrailingEmpty
+validate-request	64	paired	0.69999950	0.74589550	1.0953474	1.0899264	1.1021395	
+validate-request	256	paired	2.2098540	2.3257915	1.0633562	1.0631276	1.0713613	
+validate-request	1024	paired	8.7979165	9.1301665	1.0405269	1.0143204	1.0597301	

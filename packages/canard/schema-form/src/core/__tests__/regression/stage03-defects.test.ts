@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { SetValueOption } from '@/schema-form/core/surface';
+import { FormErrorCode } from '@/schema-form/errors';
 
 import { makeFieldNodeTree } from '../makeFieldNodeTree';
 
@@ -22,18 +23,19 @@ describe('node creation and dispatch regressions', () => {
     const root = selfNegatingGate();
     expect(() => root.setValue({})).toThrow();
     expect(root.source).toBeUndefined();
-    expect(root.outputValue).toEqual({});
+    expect(root.outputValue).toBeUndefined();
     expect(root.find('/x')?.source).toBeUndefined();
     expect(root.diagnostics).toMatchObject({
       status: 'degraded',
       cause: 'budget',
-      exceededBudget: 'hostWheel',
-      iterations: 2,
+      exceededBudget: 'wave',
+      // The limit of 1,024 waves, and one more for each of the two conditions the cycle changes.
+      iterations: 1026,
       commit: expect.any(Number),
     });
   };
 
-  it('selfcheck-v5.mjs:220 commits Source B after a self-negating shape cycle in production', () => {
+  it('selfcheck-v5.mjs:220 discards the input of a self-negating shape cycle in production', () => {
     vi.stubEnv('NODE_ENV', 'production');
     try {
       expectSelfNegatingBudget();
@@ -42,7 +44,7 @@ describe('node creation and dispatch regressions', () => {
     }
   });
 
-  it('selfcheck-v5.mjs:227 throws after that commit in development', () => {
+  it('selfcheck-v5.mjs:227 discards and throws in development as well', () => {
     vi.unstubAllEnvs();
     try {
       expectSelfNegatingBudget();
@@ -51,7 +53,7 @@ describe('node creation and dispatch regressions', () => {
     }
   });
 
-  it('selfcheck-v5.mjs:399 revives only the edited child after a wrong-kind host write', () => {
+  it('selfcheck-v5.mjs:399 admits children of a wrong-kind host', () => {
     const { root } = makeFieldNodeTree({
       type: 'object',
       properties: {
@@ -71,7 +73,7 @@ describe('node creation and dispatch regressions', () => {
     expect(root.find('/host/b')?.source).toBeUndefined();
   });
 
-  it('selfcheck-v5.mjs:571 promotes a null host on a child input without refilling', () => {
+  it('selfcheck-v5.mjs:571 keeps a null host when lookup cannot address its former child', () => {
     const { root } = makeFieldNodeTree({
       type: 'object',
       properties: {
@@ -87,10 +89,10 @@ describe('node creation and dispatch regressions', () => {
     root.setValue({ target: { note: 'typed', reason: 'edited' } });
     root.setValue({ target: null });
     root.find('/target/note')?.setValue('again');
-    expect(root.outputValue).toEqual({ target: { note: 'again' } });
+    expect(root.outputValue).toEqual({ target: null });
   });
 
-  it('selfcheck-v5.mjs:599 fills a newly returning branch after null and child edits', () => {
+  it('selfcheck-v5.mjs:599 keeps a null host when its former children cannot be addressed', () => {
     const { root } = makeFieldNodeTree({
       type: 'object',
       properties: {
@@ -118,16 +120,10 @@ describe('node creation and dispatch regressions', () => {
     root.find('/target/note')?.setValue('typed');
     root.find('/target/kind')?.setValue('a');
     root.find('/target/kind')?.setValue('b');
-    expect(root.outputValue).toEqual({
-      target: {
-        kind: 'b',
-        note: 'typed',
-        bValue: 'B',
-      },
-    });
+    expect(root.outputValue).toEqual({ target: null });
   });
 
-  it('selfcheck-v5.mjs:485 does not fill on a first non-load null write', () => {
+  it('fills appearing children on a first non-load rejected null write', () => {
     const { root } = makeFieldNodeTree({
       type: 'object',
       properties: {
@@ -143,9 +139,9 @@ describe('node creation and dispatch regressions', () => {
       ],
     });
     root.setValue(null);
-    expect(root.source).toBeNull();
-    expect(root.find('/kind')?.source).toBeUndefined();
-    expect(root.outputValue).toBeNull();
+    expect(root.source).toEqual({});
+    expect(root.find('/kind')?.source).toBe('cat');
+    expect(root.outputValue).toEqual({ kind: 'cat', meow: true });
   });
 
   it('r8-port.mjs:392 preserves extras order across Merge writes', () => {
@@ -162,7 +158,7 @@ describe('node creation and dispatch regressions', () => {
     expect(Object.keys(root.outputValue ?? {})).toEqual(['a', 'z', 'm', 'q']);
   });
 
-  it('selfcheck-v5.mjs:623 commits Source B after a mutual host gate cycle', () => {
+  it('selfcheck-v5.mjs:623 discards the input of a mutual host gate cycle', () => {
     const { root } = makeFieldNodeTree({
       type: 'object',
       allOf: [
@@ -176,14 +172,18 @@ describe('node creation and dispatch regressions', () => {
         },
       ],
     });
-    expect(() => root.setValue({ x: 1, y: 1 })).toThrow();
-    expect(root.source).toBeUndefined();
-    expect(root.find('/x')?.source).toBe(1);
-    expect(root.find('/y')?.source).toBe(1);
+    root.setValue({});
+    expect(() => root.setValue({ x: 1, y: 1 })).toThrow(
+      expect.objectContaining({ code: FormErrorCode.BudgetExceeded }),
+    );
+    expect(root.source).toEqual({});
+    expect(root.outputValue).toEqual({});
+    expect(root.find('/x')?.source).toBeUndefined();
+    expect(root.find('/y')?.source).toBeUndefined();
     expect(root.diagnostics).toMatchObject({
       status: 'degraded',
       cause: 'budget',
-      exceededBudget: 'hostWheel',
+      exceededBudget: 'wave',
       commit: expect.any(Number),
     });
   });

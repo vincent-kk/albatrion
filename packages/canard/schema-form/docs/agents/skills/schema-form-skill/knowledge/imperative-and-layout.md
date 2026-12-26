@@ -19,14 +19,17 @@ const formRef = useRef<FormHandle<typeof schema, Value>>(null);
 Semantics the signatures hide:
 
 - `getErrors()` reads the current list without validating; use [validation UX](validation-ux.md) to choose when to request a verdict and handle None or a missing validator.
-- Use `SetValueOption.Merge` for a partial object update; the default `Overwrite` is full replacement and drops unspecified sibling values.
+- Use `SetValueOption.Merge` for a partial object update, including an object field drawn by one input. The default `Overwrite` replaces the whole value.
 - The form assumes standard JSON values, in (`defaultValue`, which `reset` loads again, and `setValue`) and out (`getValue`, `onChange`, `onSubmit`); the exception is `undefined`, which marks an absent value. A getter in an input is not rejected, but the form may read a property more than once: a property whose value depends on when or how often it is read, or that throws, is not supported.
+- Non-JSON leaves such as `Date`, `File`, and functions retain their identity, and a field reads them only if its selected types accept them. A cycle in plain input data causes the form to refuse that input and issue a development warning, and writing a changed terminal payload containing non-JSON data can warn again.
 - `getAttachedFilesMap()` returns a `Map<string, File[]>` keyed by the input's **canonical node path** (`node.path`) — query operators are not used as attachment addresses.
 - `findNode(path)` returns the first match, including for a wildcard; `findNodes(path)` returns all matches.
 - `focus(path)` reaches the exact input through nested virtualization gates; `select(path)` retains the node command behavior. Live-option changes, pending-focus cancellation, duplicate positions and unreachable layouts follow [arrays and scale](./arrays-and-scale.md#render-level-virtualization-built-in).
 - Submit flows: prefer `useFormSubmit(formRef)` over separating validation from submission, so the validated snapshot is the value that reaches the submit callback.
 
-Form `unsetOnInactive` and `disableAutomaticWrites` changes apply at commit to the next engine entry. They do not erase already-retained inactive values or replay automatic writes. Node exit policy and call-local automatic-write flags keep their precedence. A reentrant entry in an open outer chain uses that chain's settings. Child layout calls before the Form settings commit use the last committed settings. For live validation-mode transitions, see [validation UX](validation-ux.md).
+A field that leaves the form keeps its value and reads it again on return. To discard the value, write `undefined` to the field before the write that closes its gate; a write through a node that has left has no effect.
+
+A changed `validationMode` applies at commit. A reentrant entry in an open outer chain uses that chain's mode, and child layout calls before the Form settings commit use the last committed mode. For the transitions, see [validation UX](validation-ux.md).
 
 ## Layout Surfaces
 

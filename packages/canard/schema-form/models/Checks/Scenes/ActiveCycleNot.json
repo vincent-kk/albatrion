@@ -1,0 +1,7 @@
+{
+  "type": "object",
+  "properties": {
+    "a": { "type": "number", "controls": { "active": "../b === 1" } },
+    "b": { "type": "number", "controls": { "active": "../a !== 1" } }
+  }
+}

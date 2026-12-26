@@ -9,9 +9,9 @@ import {
 import { act, render } from '@testing-library/react';
 import { expect, it } from 'vitest';
 
-import { useHandle } from '../useHandle';
-import { useOnUnmount } from '../useOnUnmount';
-import { useOnUnmountLayout } from '../useOnUnmountLayout';
+import { useHandle } from '../useHandle/useHandle';
+import { useOnUnmount } from '../useOnUnmount/useOnUnmount';
+import { useOnUnmountLayout } from '../useOnUnmountLayout/useOnUnmountLayout';
 
 it('round-3 react-utils 2: hidden cleanup and handles read the same committed value as before a discarded render', async () => {
   for (const strict of [false, true]) {

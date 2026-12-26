@@ -21,13 +21,13 @@ const derivedTree = () => {
 
 // filid:contract factory-single-path
 describe('round8 batch derive ports', () => {
-  it('r8-port.mjs:61 P1 iii batch source then manual target settles to f(2)', () => {
+  it('r8-port.mjs:61 P1 iii batch source then manual target keeps the manual value', () => {
     const root = derivedTree();
     root.batch(() => {
       root.find('/a')?.setValue(2);
       root.find('/d')?.setValue('mine');
     });
-    expect(root.find('/d')?.value).toBe('f(2)');
+    expect(root.find('/d')?.value).toBe('mine');
   });
 
   it('r8-port.mjs:61 P1 iii batch manual target then source settles to f(2)', () => {

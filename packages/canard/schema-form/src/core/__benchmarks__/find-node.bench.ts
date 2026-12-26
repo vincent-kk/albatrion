@@ -14,7 +14,7 @@ function makeDeepSchema(depth: number): JSONSchema {
     type: 'object',
     properties: { leaf: { type: 'string', default: 'leaf' } },
   };
-  for (let d = 0; d < depth; d++) {
+  for (let depthIndex = 0; depthIndex < depth; depthIndex++) {
     inner = {
       type: 'object',
       properties: { next: inner },
@@ -27,8 +27,8 @@ function makeWideSchema(fanout: number): JSONSchema {
   return {
     type: 'object',
     properties: Object.fromEntries(
-      Array.from({ length: fanout }, (_, i) => [
-        `field_${i}`,
+      Array.from({ length: fanout }, (_, index) => [
+        `field_${index}`,
         { type: 'string' as const, default: '' },
       ]),
     ),

@@ -194,14 +194,3 @@ it('WRITE-083 finishInput on an already trimmed value makes no value write', asy
   expect(form.changeLog()).toEqual([]);
   expect(form.field('')).toBe(field);
 });
-
-it('WRITE-083 automatic write suppression disables trimming', async () => {
-  form = await renderForm(
-    { type: 'string', options: { trim: true } },
-    { defaultValue: '  kept  ', disableAutomaticWrites: true },
-  );
-  await form.user.click(form.field('')!);
-  await form.user.tab();
-  await form.flush();
-  expect(form.getValue()).toBe('  kept  ');
-});

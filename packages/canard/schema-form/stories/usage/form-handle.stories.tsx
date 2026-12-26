@@ -339,7 +339,7 @@ export const RefreshAndRemount: Story = {
   },
 };
 
-/** Record both reset overloads after writing a different value. */
+/** Record a reset after writing a different value. */
 export const Reset: Story = {
   render: () => (
     <HandleWorkbench scenario={packageEntryRenderScenario} example="Reset" />
@@ -348,7 +348,7 @@ export const Reset: Story = {
     docs: {
       description: {
         story:
-          'Click Change value and Reset defaults to record the loaded defaults. Repeat Change value and Reset without automatic writes to call reset(DisableAutomaticWrites); this scenario has no automatic derivations, so both readouts show the same defaults.',
+          'Click Change value and Reset defaults to record the loaded defaults.',
       },
     },
   },
@@ -362,14 +362,6 @@ export const Reset: Story = {
     await expect((await readHandleCall(canvasElement, 'reset')).result).toEqual(
       packageEntryRenderScenario.initialValue,
     );
-    await userEvent.click(canvas.getByRole('button', { name: 'Change value' }));
-    await readHandleCall(canvasElement, 'setValue', 1);
-    await userEvent.click(
-      canvas.getByRole('button', { name: 'Reset without automatic writes' }),
-    );
-    await expect(
-      (await readHandleCall(canvasElement, 'reset', 1)).result,
-    ).toEqual(packageEntryRenderScenario.initialValue);
   },
 };
 

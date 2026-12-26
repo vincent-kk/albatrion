@@ -1,0 +1,14 @@
+{
+  "type": "object",
+  "properties": {
+    "source": { "type": "number" },
+    "copy": { "type": "number", "controls": { "derived": "../source" } },
+    "lag": { "type": "number", "controls": { "derived": "../copy" } },
+    "rate": { "type": "number", "controls": { "derived": "../lag" } },
+    "cost": {
+      "type": "number",
+      "default": 3,
+      "controls": { "active": "../copy === ../lag", "derived": "../rate * 100" }
+    }
+  }
+}

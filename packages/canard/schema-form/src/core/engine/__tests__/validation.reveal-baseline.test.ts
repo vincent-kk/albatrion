@@ -2,9 +2,9 @@ import { afterEach, expect, it, vi } from 'vitest';
 
 import { createValidationFrameClock } from '@/schema-form/__tests__/helpers/createValidationFrameClock';
 
-import { captureFieldNodeChange } from '../record';
-import { disposeFieldNodeTree } from '../settle';
-import { FieldNodeState, ValidationMode } from '../types/state';
+import { captureFieldNodeChange } from '../structures/record';
+import { disposeFieldNodeTree } from '../processes/calculate';
+import { FieldNodeState, ValidationMode } from '../foundations/types/state';
 import {
   dispatchClearSubtreeState,
   dispatchMount,
@@ -12,7 +12,7 @@ import {
   dispatchSetSubtreeState,
   dispatchSetValue,
   dispatchValidate,
-} from '../write';
+} from '../processes/dispatch';
 import { createDispatchTree } from './fixtures/createDispatchTree';
 
 afterEach(() => {
@@ -29,7 +29,7 @@ const fixture = () => {
     undefined,
     { compile: () => () => [], compileGuard: () => () => true },
   );
-  dispatchMount(tree.root, { a: '', b: '' }, undefined, {
+  dispatchMount(tree.root, { a: '', b: '' }, {
     deferValidation: true,
   });
   tree.runtime.validationMode = ValidationMode.OnChange;
@@ -151,7 +151,7 @@ it('IR-6 Y2 a pending drop clears its scheduling flag and a later standalone rec
         finish = () => resolve([]);
       }),
   });
-  dispatchMount(root, 'old', undefined, { deferValidation: true });
+  dispatchMount(root, 'old', { deferValidation: true });
   runtime.validationMode = ValidationMode.OnChange;
   dispatchSetState(root, { [FieldNodeState.Touched]: true });
   dispatchSetValue(root, 'new');
@@ -180,7 +180,7 @@ it('IR-6 Y2 validation becoming unavailable drops standalone baselines without a
       throw new Error('compile');
     },
   });
-  dispatchMount(root, 'old', undefined, { deferValidation: true });
+  dispatchMount(root, 'old', { deferValidation: true });
   runtime.validationMode = ValidationMode.OnChange;
   dispatchSetState(root, { [FieldNodeState.ErrorVisibility]: true });
   expect(root.__revealBaseline__).toBeDefined();

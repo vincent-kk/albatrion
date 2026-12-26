@@ -18,8 +18,6 @@ export type RootLoadProps = Pick<
   | 'onStateChange'
   | 'onDiagnosticsChange'
   | 'context'
-  | 'unsetOnInactive'
-  | 'disableAutomaticWrites'
 > & {
   /** Resolved validator for this load. */
   validator?: Validator;

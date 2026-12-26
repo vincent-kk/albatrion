@@ -30,8 +30,79 @@
       "ecmascript"
     ]
   },
+  "verification": {
+    "organNames": [
+      "__tests__",
+      "__benchmarks__",
+      "test",
+      "tests",
+      "spec",
+      "specs",
+      "fixtures",
+      "e2e",
+      "engine-tests"
+    ]
+  },
+  "resolution": {
+    "aliases": [
+      { "from": "@/schema-form", "to": "packages/canard/schema-form/src/index.ts" },
+      { "from": "@/schema-form/*", "to": "packages/canard/schema-form/src/*" },
+      { "from": "@/promise-modal", "to": "packages/lerx/promise-modal/src/index.ts" },
+      { "from": "@/promise-modal/*", "to": "packages/lerx/promise-modal/src/*" },
+      { "from": "@/common-utils/*", "to": "packages/winglet/common-utils/src/*" },
+      { "from": "@/json/*", "to": "packages/winglet/json/src/*" },
+      { "from": "@/json-schema/*", "to": "packages/winglet/json-schema/src/*" },
+      { "from": "@/style-utils/*", "to": "packages/winglet/style-utils/src/*" },
+      { "from": "@/agents-assets-sync/*", "to": "packages/slats/agents-assets-sync/src/*" },
+      { "from": "@/agents-assets-sync/utils/version.js", "to": "packages/slats/agents-assets-sync/src/utils/version.ts" },
+      { "from": "@aileron/*", "to": "packages/aileron/common/*" },
+      { "from": "@aileron/schema-form-scenarios", "to": "packages/aileron/schema-form-scenarios/index.ts" },
+      { "from": "@aileron/schema-form-scenarios/validator", "to": "packages/aileron/schema-form-scenarios/src/validator/index.ts" },
+      { "from": "@canard/schema-form", "to": "packages/canard/schema-form/src/index.ts" },
+      { "from": "@canard/schema-form-ajv6-plugin", "to": "packages/canard/schema-form-ajv6-plugin/src/index.ts" },
+      { "from": "@canard/schema-form-ajv7-plugin", "to": "packages/canard/schema-form-ajv7-plugin/src/index.ts" },
+      { "from": "@canard/schema-form-ajv8-plugin", "to": "packages/canard/schema-form-ajv8-plugin/src/default/index.ts" },
+      { "from": "@canard/schema-form-ajv8-plugin/2019", "to": "packages/canard/schema-form-ajv8-plugin/src/2019/index.ts" },
+      { "from": "@canard/schema-form-ajv8-plugin/2020", "to": "packages/canard/schema-form-ajv8-plugin/src/2020/index.ts" },
+      { "from": "@canard/schema-form-antd5-plugin", "to": "packages/canard/schema-form-antd5-plugin/src/index.ts" },
+      { "from": "@lerx/promise-modal", "to": "packages/lerx/promise-modal/src/index.ts" },
+      { "from": "@slats/agents-assets-sync", "to": "packages/slats/agents-assets-sync/src/index.ts" },
+      { "from": "@slats/agents-assets-sync/buildHashes", "to": "packages/slats/agents-assets-sync/scripts/buildHashes.mjs" },
+      { "from": "@slats/agents-assets-sync/package.json", "to": "packages/slats/agents-assets-sync/package.json" },
+      { "from": "@winglet/common-utils", "to": "packages/winglet/common-utils/src/index.ts" },
+      { "from": "@winglet/common-utils/lib", "to": "packages/winglet/common-utils/src/libs/index.ts" },
+      { "from": "@winglet/common-utils/error", "to": "packages/winglet/common-utils/src/errors/index.ts" },
+      { "from": "@winglet/common-utils/constant", "to": "packages/winglet/common-utils/src/constant/index.ts" },
+      { "from": "@winglet/common-utils/filter", "to": "packages/winglet/common-utils/src/utils/filter/index.ts" },
+      { "from": "@winglet/common-utils/array", "to": "packages/winglet/common-utils/src/utils/array/index.ts" },
+      { "from": "@winglet/common-utils/console", "to": "packages/winglet/common-utils/src/utils/console/index.ts" },
+      { "from": "@winglet/common-utils/function", "to": "packages/winglet/common-utils/src/utils/function/index.ts" },
+      { "from": "@winglet/common-utils/hash", "to": "packages/winglet/common-utils/src/utils/hash/index.ts" },
+      { "from": "@winglet/common-utils/math", "to": "packages/winglet/common-utils/src/utils/math/index.ts" },
+      { "from": "@winglet/common-utils/object", "to": "packages/winglet/common-utils/src/utils/object/index.ts" },
+      { "from": "@winglet/common-utils/scheduler", "to": "packages/winglet/common-utils/src/utils/scheduler/index.ts" },
+      { "from": "@winglet/data-loader", "to": "packages/winglet/data-loader/src/index.ts" },
+      { "from": "@winglet/json", "to": "packages/winglet/json/src/index.ts" },
+      { "from": "@winglet/json/path-common", "to": "packages/winglet/json/src/JSONPath/utils/common.ts" },
+      { "from": "@winglet/json/pointer", "to": "packages/winglet/json/src/JSONPointer/index.ts" },
+      { "from": "@winglet/json/pointer-common", "to": "packages/winglet/json/src/JSONPointer/utils/common.ts" },
+      { "from": "@winglet/json/pointer-escape", "to": "packages/winglet/json/src/JSONPointer/utils/escape/index.ts" },
+      { "from": "@winglet/json/pointer-manipulator", "to": "packages/winglet/json/src/JSONPointer/utils/manipulator/index.ts" },
+      { "from": "@winglet/json-schema", "to": "packages/winglet/json-schema/src/index.ts" },
+      { "from": "@winglet/json-schema/filter", "to": "packages/winglet/json-schema/src/filters/index.ts" },
+      { "from": "@winglet/json-schema/keyword", "to": "packages/winglet/json-schema/src/keyword/index.ts" },
+      { "from": "@winglet/react-utils", "to": "packages/winglet/react-utils/src/index.ts" },
+      { "from": "@winglet/react-utils/portal", "to": "packages/winglet/react-utils/src/components/Portal/index.ts" },
+      { "from": "@winglet/react-utils/hoc", "to": "packages/winglet/react-utils/src/hoc/index.ts" },
+      { "from": "@winglet/react-utils/hook", "to": "packages/winglet/react-utils/src/hooks/index.ts" },
+      { "from": "@winglet/react-utils/filter", "to": "packages/winglet/react-utils/src/utils/filter/index.ts" },
+      { "from": "@winglet/react-utils/object", "to": "packages/winglet/react-utils/src/utils/object/index.ts" },
+      { "from": "@winglet/react-utils/render", "to": "packages/winglet/react-utils/src/utils/render/index.ts" },
+      { "from": "@winglet/style-utils/style-manager", "to": "packages/winglet/style-utils/src/styleManager/index.ts" },
+      { "from": "@winglet/style-utils/util", "to": "packages/winglet/style-utils/src/utils/index.ts" }
+    ]
+  },
   "rules": {
-    "organ-no-intentmd": "error",
     "intent-document-contract": {
       "exempt": [
         "**/canard/schema-form-*-plugin/**"
@@ -42,9 +113,23 @@
         "**/canard/schema-form-*-plugin/**"
       ]
     },
+    "organ-no-intentmd": "error",
     "module-entry-point": {
       "exempt": [
         "**/canard/schema-form/src/app"
+      ]
+    },
+    "circular-dependency": {
+      "exempt": [
+        "**/packages/canard/schema-form-mui-plugin/src",
+        "**/packages/canard/schema-form-mui-plugin/src/fieldInputs",
+        "**/packages/canard/schema-form/src/components/FieldProxy",
+        "**/packages/canard/schema-form/src/components/FieldProxy/components/FieldInputBridge",
+        "**/packages/winglet/common-utils/src/utils/object",
+        "**/packages/winglet/common-utils/src/utils/object/merge",
+        "**/packages/winglet/common-utils/src/utils/object/serialization",
+        "**/packages/winglet/common-utils/src/utils/object/serialization/parseGraph",
+        "**/packages/winglet/common-utils/src/utils/object/serialization/utils/encodeGraph"
       ]
     },
     "zero-peer-file": {
@@ -102,25 +187,24 @@
         "**/packages/canard/schema-form/src/core/__tests__/boundary-scenes/settlement.test.ts",
         "**/packages/canard/schema-form/src/core/__tests__/boundary-scenes/supportLimits.test.ts",
         "**/packages/canard/schema-form/src/core/__tests__/boundary-scenes/unionReading.test.ts",
-        "**/packages/canard/schema-form/src/core/engine/settle/__tests__/settle.gate-wheel-differential.test.ts"
-      ]
-    },
-    "circular-dependency": {
-      "exempt": [
-        "**/packages/canard/schema-form-mui-plugin/src",
-        "**/packages/canard/schema-form-mui-plugin/src/fieldInputs",
-        "**/packages/canard/schema-form/src/components/FieldProxy",
-        "**/packages/canard/schema-form/src/components/FieldProxy/components/FieldInputBridge",
-        "**/packages/winglet/common-utils/src/utils/object",
-        "**/packages/winglet/common-utils/src/utils/object/merge",
-        "**/packages/winglet/common-utils/src/utils/object/serialization",
-        "**/packages/winglet/common-utils/src/utils/object/serialization/parseGraph",
-        "**/packages/winglet/common-utils/src/utils/object/serialization/utils/encodeGraph"
+        "**/packages/canard/schema-form/src/core/engine/__tests__/modelScenes.test.ts",
+        "**/packages/canard/schema-form/src/core/engine/__tests__/wave-reference/scenes.test.ts"
       ]
     }
   },
   "structure": {
     "maxDepth": 14,
+    "organNames": [
+      "fieldInputDefinitions",
+      "foundations",
+      "processes",
+      "structures"
+    ],
+    "entryPointOverrides": {
+      "ecmascript": [
+        "index.d.ts"
+      ]
+    },
     "allowedPeers": [
       "type.ts",
       "style.ts",
@@ -136,38 +220,10 @@
       "vitest.prod.config.ts",
       "tsconfig.json",
       "tsconfig.declarations.json",
-      {
-        "basename": "function.d.ts",
-        "paths": [
-          "**/packages/aileron/common/declare"
-        ]
-      },
-      {
-        "basename": "object.d.ts",
-        "paths": [
-          "**/packages/aileron/common/declare"
-        ]
-      },
-      {
-        "basename": "utility.d.ts",
-        "paths": [
-          "**/packages/aileron/common/declare"
-        ]
-      },
-      {
-        "basename": "unit.d.ts",
-        "paths": [
-          "**/packages/aileron/common/declare"
-        ]
-      }
-    ],
-    "organNames": [
-      "fieldInputDefinitions"
-    ],
-    "entryPointOverrides": {
-      "ecmascript": [
-        "index.d.ts"
-      ]
-    }
+      "**/packages/aileron/common/declare/function.d.ts",
+      "**/packages/aileron/common/declare/object.d.ts",
+      "**/packages/aileron/common/declare/utility.d.ts",
+      "**/packages/aileron/common/declare/unit.d.ts"
+    ]
   }
 }

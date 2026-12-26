@@ -38,7 +38,7 @@ const injectionTree = () =>
         src: {
           type: 'string',
           controls: {
-            injectTo: (value: unknown) => ({ '../tgt': `f(${value})` }),
+            inject: (value: unknown) => ({ '../tgt': `f(${value})` }),
           },
         },
         tgt: { type: 'string' },
@@ -61,7 +61,7 @@ const x16Tree = (withDefault: boolean) =>
             type: 'string',
             ...(withDefault ? { default: 'C' } : {}),
             controls: {
-              injectTo: (value: unknown) => ({ '../t': `from-${value}` }),
+              inject: (value: unknown) => ({ '../t': `from-${value}` }),
             },
           },
         },
@@ -101,17 +101,22 @@ describe('round8 derive and injection observations', () => {
     root.find('/a')?.setValue(2);
     expect(root.find('/d')?.source).toBe('f(2)');
   });
-  for (const [name, input] of [
-    ['r8-port.mjs:95 P1 iv load_a1 settles to the final fragment', { a: 1 }],
+  for (const [name, input, output] of [
     [
-      'r8-port.mjs:95 P1 iv load_a1_dMine settles to the final fragment',
+      'r8-port.mjs:95 P1 iv load_a1 settles to the final fragment',
+      { a: 1 },
+      { a: 1, d: 'f(1)', x: 'X' },
+    ],
+    [
+      'r8-port.mjs:95 P1 iv load_a1_dMine keeps the loaded target',
+      { a: 1, d: 'mine' },
       { a: 1, d: 'mine' },
     ],
   ] as const) {
     it(name, () => {
       const root = derivedTree(true);
       root.setValue(input);
-      expect(root.outputValue).toEqual({ a: 1, d: 'f(1)', x: 'X' });
+      expect(root.outputValue).toEqual(output);
       expect(root.find('/y')).toBeNull();
       expect(root.diagnostics.status).toBe('stable');
     });
@@ -138,15 +143,15 @@ describe('round8 derive and injection observations', () => {
     expect(root.outputValue).toEqual({ a: 1, d: 'mine' });
   });
 
-  it('r8-port.mjs:147 P2 X3L load and reset fire injection', () => {
+  it('r8-port.mjs:147 P2 X3L preserves initial target data on reset', () => {
     const root = injectionTree();
     root.setValue({ src: 'x', tgt: 'custom' });
-    expect(root.outputValue).toEqual({ src: 'x', tgt: 'f(x)' });
+    expect(root.outputValue).toEqual({ src: 'x', tgt: 'custom' });
     root.find('/tgt')?.setValue('mine');
     root.find('/src')?.setValue('z');
     expect(root.outputValue).toEqual({ src: 'z', tgt: 'f(z)' });
     root.resetSubtree();
-    expect(root.outputValue).toEqual({ src: 'x', tgt: 'f(x)' });
+    expect(root.outputValue).toEqual({ src: 'x', tgt: 'custom' });
   });
   for (const [title, replacement, expected] of [
     [
@@ -230,7 +235,7 @@ describe('round8 derive and injection observations', () => {
   it('r8-port.mjs:361 FRAGMENT-050 29C-01 P4 X16 keeps the birth-edge write without c', () => {
     const root = x16Tree(true);
     root.setValue({});
-    expect(root.outputValue).toEqual({ t: 'from-undefined' });
+    expect(root.outputValue).toEqual({ t: 'from-C' });
     expect(root.find('/c')).toBeNull();
     expect(root.diagnostics.status).toBe('stable');
   });

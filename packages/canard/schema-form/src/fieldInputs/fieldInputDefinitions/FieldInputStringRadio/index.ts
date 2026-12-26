@@ -1,4 +1,5 @@
 import type { FieldInputDefinition } from '@/schema-form/types';
+import { SCHEMA_TYPE_STRING } from '@/schema-form/constants/jsonSchemaTypes';
 
 import { FieldInputStringRadio } from './FieldInputStringRadio';
 
@@ -6,7 +7,7 @@ import { FieldInputStringRadio } from './FieldInputStringRadio';
 export const FieldInputStringRadioDefinition = {
   Component: FieldInputStringRadio,
   test: ({ type, inputType, jsonSchema }) =>
-    type === 'string' &&
+    type === SCHEMA_TYPE_STRING &&
     (inputType === 'radio' || inputType === 'radiogroup') &&
     !!jsonSchema.enum?.length,
 } satisfies FieldInputDefinition;

@@ -1,6 +1,6 @@
 # Expressions
 
-One expression language drives every dynamic schema behavior. The same syntax — JavaScript-like expressions over JSONPointer references — is applied through the keys of the schema's `controls` object that take expressions: `active`, `visible`, `readOnly`, `disabled`, `derived`, `unsetValue`, `resetInteraction`, `unsetOnInactive` (boolean or expression). The other keys are not expressions: `default` is a literal, `watch` an array of paths, `fields` an array of `{ targets, controls }`, `injectTo` a function, `discriminator` a property name. Reserved values receive shallow load-time checks; see the [reserved-key types](https://vincent-kk.github.io/albatrion/docs/canard/schema-form/schema-reference#authoring-groups). The key list is closed and there are no aliases: an unknown key makes the blueprint build throw a schema error recognized by `isJSONSchemaError` (`UNKNOWN_GROUP_KEY`).
+One expression language drives every dynamic schema behavior. The same syntax — JavaScript-like expressions over JSONPointer references — is applied through the keys of the schema's `controls` object that take expressions: `active`, `visible`, `readOnly`, `disabled`, `derived`, `unsetValue`, `resetInteraction` (boolean or expression). The other keys are not expressions: `default` is a literal, `watch` an array of paths, `fields` an array of `{ targets, controls }`, `inject` a function, `discriminator` a property name. Reserved values receive shallow load-time checks; see the [reserved-key types](https://vincent-kk.github.io/albatrion/docs/canard/schema-form/schema-reference#authoring-groups). The key list is closed and there are no aliases: an unknown key makes the blueprint build throw a schema error recognized by `isJSONSchemaError` (`UNKNOWN_GROUP_KEY`).
 
 ```typescript
 conditionalField: {
@@ -10,6 +10,12 @@ conditionalField: {
 ```
 
 ## Path References Inside Expressions
+
+Conditions, formulas and watches read the published output. An omitted path and an array position without a value both read as `undefined`; the position still counts in the array's length. A condition that selects the type of a live field reads the stored value when it directly references that same field. When the same condition applies to a different field, the reference reads the published output.
+
+The path does not need a field. An expression, a `watch` path and the `rootValue` of an `inject` handler also see a key the schema does not declare and a value written under the name of a field that is hidden or belongs to a branch that does not apply. Such a value is read as it was written: no field converts it, so `'1'` stays text. A `derived` expression runs again when the value changes. The value a hidden field keeps for its return is not part of the published output, and no expression reads it.
+
+When an `if` checks the whole field to choose its type, it ignores any field with a `derived` rule on any branch, including values you enter or load there. For example, `minProperties` skips a manually entered nickname even when its rule is inactive. A rule on the host or one of its ancestors makes the entire host unread. A derived array is unread along with its length. A derived item leaves its position empty and preserves the array length. Use `required` or `properties` to name a property when the condition needs to read it by name.
 
 | Reference   | Meaning                                                                                                      |
 | ----------- | ------------------------------------------------------------------------------------------------------------ |
@@ -54,7 +60,7 @@ Choosing wrong causes silent data loss (`active` where `visible` was intended) o
 ## watch and derived
 
 - `watch` declares extra dependencies as an array of paths: `controls: { watch: ['../items'] }`. Their values reach the input as `watchValues` and join the dependency set of the node's `derived` expression. Parenthesize a path before a property access, as [Path References Inside Expressions](#path-references-inside-expressions) explains: `(../items)?.length > 0`. Empty arrays with omitEmpty emit undefined, so optional chaining is required. If a throwing expression degrades the form, correct the expression and perform a form-level reset or load to recover; ordinary writes do not clear degraded status. `watchValues` compares each watched value with `Object.is`, so mutating a watched array or object in place is not detected; write a new reference.
-- `derived` computes the field's value from its dependencies and recomputes whenever one of them changes, **replacing any value written to it**; a value written directly stays until the next dependency change. For one-time propagation that stays editable, use `injectTo` instead (`inject-to.md`).
+- `derived` recomputes the field when a dependency changes, replacing a manual value. A manual value can persist until recomputation. A load preserves an accepted initial value under the [load rules](value-acceptance.md#fill-on-appearance). For one-time propagation that stays editable, see [inject](inject.md).
 - Keep expressions to boolean/arithmetic/comparison. For list reductions, watch the source and compute inside the component:
 
 ```typescript
@@ -94,7 +100,15 @@ controls: {
 
 ## Conditional Branches: oneOf / anyOf / allOf
 
-Branch membership is driven by a gate: `controls.active` placed **on the branch object**, not on a property, or `controls.discriminator: '<property>'` on the host with `const`/`enum` tags on that property in each branch (compared with `===` and AND-ed with the branch's `controls.active`). Without a gate, every branch is on: all branches' fields are present, and only the validator decides which branch matches. Inside a branch, `./x` resolves against the object that owns the branch.
+Branch membership is driven by a gate: `controls.active` placed **on the branch object**, not on a property, or `controls.discriminator: '<property>'` on the host with `const`/`enum` tags on that property in each branch (compared with `===` and AND-ed with the branch's `controls.active`). When several applied declarations of one field state `controls.active`, the field exists only while all of them hold; the `active` of a fragment that is not applied does not count. Without a gate, every branch is on: all branches' fields are present, and only the validator decides which branch matches. Inside a branch, `./x` resolves against the object that owns the branch.
+
+An explicit `type` sets the field's types. Without it, each unconditional `oneOf` or `anyOf` alternative must supply a type, directly or through nested unconditional alternatives. Without those alternatives, a nested field gets the object type from `properties` or the array type from `items` or `prefixItems`. If none of those keywords decides the type, `const` or `enum` can supply one primitive type with optional `null`. A mixed or empty `enum` requires an explicit `type` such as `type: ['number', 'string']` when the field has no other type evidence.
+
+A field's `allOf`, `oneOf` or `anyOf` members gated by `controls.active` and its `oneOf` or `anyOf` members selected by `controls.discriminator` supply no type evidence. Form construction throws `UNKNOWN_JSON_SCHEMA` if nothing else determines the field's type.
+
+- A field with a `type` list keeps its identity, accepts the whole list without selected fragments and intersects it with selected types, while an [unread scalar](value-acceptance.md#read-the-selected-type) stays stored, reads as `undefined` with misfit and becomes readable again when the selected types allow it.
+- When the applied declarations of one field have no type in common, for example one says `object` and another `array`, the field reads `undefined` with misfit, shows no children and is reported as `SHARED_NODE_CONFLICT`. The order of the declarations has no effect. The stored value stays and is read again when the conflict ends; write `undefined` to the field to clear it.
+- A property in conditional parent fragments leaves no field or value key without a selected declaration, and a type change creates a new field. For its initial value, see [Fill on appearance](value-acceptance.md#fill-on-appearance).
 
 ```typescript
 const schema = {
@@ -113,7 +127,7 @@ const schema = {
     },
   ],
 } satisfies JSONSchema;
-// type='A' → { type: 'A', fieldA: … }   (fieldB is dropped)
+// type='A' → { type: 'A', fieldA: … }   (a switch to A takes fieldB out of the value)
 ```
 
 Value retention differs per construct — this is the reason to pick one over another:
@@ -124,6 +138,23 @@ Value retention differs per construct — this is the reason to pick one over an
 | `anyOf`   | Any number of branches, independently | Removed only for inactive branches; active branches coexist        |
 | `allOf`   | Always applied, no condition          | Merged — `properties` combined, `required` lists merged as a union |
 
+A value that you load or write for a field of a branch that does not apply is no field value: it stays in the form value as an undeclared key and disappears when the branch applies. To hand over a value for the other branch, switch first and write it afterwards.
+
+When the initial data can hold a value for a field that is off, declare the field in `properties` and turn it on with its own `active`. The form then keeps the loaded value out of the form value and shows it when the field turns on:
+
+```typescript
+const keepingSchema = {
+  type: 'object',
+  properties: {
+    type: { type: 'string', enum: ['A', 'B'], default: 'A' },
+    fieldB: { type: 'number', controls: { active: "../type === 'B'" } },
+  },
+} satisfies JSONSchema;
+// defaultValue { type: 'A', fieldB: 5 } → { type: 'A' }, and { type: 'B', fieldB: 5 } after a switch to B
+```
+
+A write that brings an object where the form had none works like loaded data: writing `{ address: { country: 'KR', state: 'CA' } }` to a form without an `address` keeps `state` for a field that is off, and shows it when the field turns on. In an object the form already has, a value written under the name while the field is off is an undeclared key.
+
 - Branches nest: a `oneOf` branch may contain its own `oneOf`.
 - `allOf` + `anyOf`/`oneOf` compose on the same object (common shape: `allOf` for always-on fields, branches for conditional ones).
 
@@ -133,14 +164,14 @@ Standard JSON Schema `if`/`then`/`else` gates fragments: the `then` properties b
 
 ## Circular References
 
-Do not create derivation cycles (`a` derived from `b`, `b` derived from `a`). Neither `injectTo` nor `derived` cycles are detected: a cycle that keeps producing new values exceeds the 25-round budget and the write throws (`inject-to.md`).
+Do not create derivation cycles (`a` derived from `b`, `b` derived from `a`). A cycle that keeps producing new values, through `derived`, `inject` or conditions, makes the write throw `Settlement budget exceeded at <path>`; the whole write is discarded and the form keeps the values it had before. See [cycles](inject.md#cycles).
 
 `controls.discriminator` requires an object or nullable-object host (`type: 'object'`, `['object', 'null']`, or `['null', 'object']`) with `oneOf` or `anyOf`; other host types are TypeScript errors.
 
 TypeScript checks the object-host type; union presence is a runtime condition. A valid key without a union is ignored with `DISCRIMINATOR_IGNORED_FOR_FORM` (`reason: 'union'`); a known non-object runtime host ignores it without reading tags (`reason: 'host'`). Invalid or empty keys still throw `INVALID_CONTROL_SHAPE` first. An untyped union host still reads tags and cannot infer its type from discriminator-gated branches.
 
-`DISCRIMINATOR_MISMATCH` has only `'missing' | 'kind' | 'overlap'`: no branch tags an existing union, different tag kinds without a host-declared tag type, or overlapping tags in the same `oneOf`. Untagged siblings remain ungated by the discriminator. Overlapping `anyOf` tags activate every matching branch; a host tag type covering several kinds is allowed; each declaration's single key selects its own union independently. Reachable branch-only tags are lifted into an always-mounted child.
+`DISCRIMINATOR_MISMATCH` has only `'missing' | 'kind' | 'overlap'`: no branch tags an existing union, different tag kinds without a host-declared tag type, or overlapping tags in the same `oneOf`. Untagged siblings remain ungated by the discriminator. Overlapping `anyOf` tags activate every matching branch; a host tag type covering several kinds is allowed; each declaration's single key selects its own union independently. Reachable branch-only tags are lifted into an always-mounted child. While no branch matches, that child shows the value it received as it is, without converting it, and its node `type` covers the kinds of every branch's tags.
 
 Unreachable tags outside the host tag type, with or without an explicit tag `type`, warn with `DISCRIMINATOR_BRANCH_UNREACHABLE` (`reason: 'kind'`). An empty tag `const`/`enum` intersection (including `enum: []`) warns with `reason: 'empty'` and keeps a never-active gate, so it is not missing. Neither tag is lifted; when the host owns that child, neither is added to its declarations. Both warnings and `DISCRIMINATOR_MISMATCH` use details `{ propertyName, reason }`, without values. Ignored-key warnings point to `controls/discriminator` once per declaration; unreachable warnings point to the branch schemaPath. Ignoring the key creates no gates and does not itself disable branchless construction. Host tag `enum` exclusions are not newly checked.
 
-Terminal objects (`options.terminal` or `presentation.FieldInput`) retain mismatch errors and omit unreachable warnings; ordinary static enum intersections retain `EMPTY_ENUM_INTERSECTION`. See the [discriminator rules](https://vincent-kk.github.io/albatrion/docs/canard/schema-form/schema-reference#discriminator).
+Gates also select the declarations that vote on [container strategy](arrays-and-scale.md#terminal-vs-branch-strategy). Terminal objects still report discriminator mismatch errors. The blueprint omits unreachable warnings for declarations proven to have no child routes and retains ordinary static enum intersection diagnostics. See the [discriminator rules](https://vincent-kk.github.io/albatrion/docs/canard/schema-form/schema-reference#discriminator).

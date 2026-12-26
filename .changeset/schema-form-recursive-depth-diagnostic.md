@@ -2,4 +2,4 @@
 "@canard/schema-form": patch
 ---
 
-Report `RECURSIVE_SHAPE_DIVERGED` when expanding a value would create a node more than 256 levels below the root, rather than overflowing the JavaScript call stack. Keep recursive values within this depth; a field is one level below the object or array that holds it.
+A schema that refers to itself shows fields down to 512 levels. Loading or writing data that goes deeper, or supplying it through `inject` or a default, fails with `FormErrorCode.BudgetExceeded` and `details.phase: 'structure'`. A write is discarded whole and the form keeps the values it had before; a form that is opened with such data throws. The same limit ends an object that contains itself without a condition, which would otherwise never stop growing.

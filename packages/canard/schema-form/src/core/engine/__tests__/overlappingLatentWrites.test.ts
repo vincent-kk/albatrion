@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
 
-import type { AuthoredSchema } from '../types/jsonSchema';
-import { ValidationMode } from '../types/state';
-import { WriteOption } from '../types/value';
+import type { AuthoredSchema } from '../foundations/types/jsonSchema';
+import { ValidationMode } from '../foundations/types/state';
+import { WriteOption } from '../foundations/types/value';
 
 /*
  * Settle DETAIL WRITE-079 applies overlapping winners of one round in rank order, so the higher one
@@ -28,7 +28,7 @@ const schema: AuthoredSchema = {
     parent: {
       type: 'string',
       controls: {
-        injectTo: (value: unknown) =>
+        inject: (value: unknown) =>
           typeof value === 'string'
             ? { '../o': { p: `${value}p`, q: `${value}q` } }
             : {},
@@ -37,7 +37,7 @@ const schema: AuthoredSchema = {
     leaf: {
       type: 'string',
       controls: {
-        injectTo: (value: unknown) =>
+        inject: (value: unknown) =>
           typeof value === 'string' ? { '../o/q': `${value}leaf` } : {},
       },
     },
@@ -94,7 +94,7 @@ describe('a higher constituent winner overlaps a lower virtual group winner at t
           group_src: {
             type: 'string',
             controls: {
-              injectTo: (value: unknown) =>
+              inject: (value: unknown) =>
                 typeof value === 'string' ? { '../group': ['ga', 'gb'] } : {},
             },
           },
@@ -103,7 +103,7 @@ describe('a higher constituent winner overlaps a lower virtual group winner at t
           a_src: {
             type: 'string',
             controls: {
-              injectTo: (value: unknown) =>
+              inject: (value: unknown) =>
                 typeof value === 'string' ? { '../a': 'a0' } : {},
             },
           },

@@ -1,6 +1,6 @@
 import type { FormScenario } from '../types';
 
-/** Trailing null slots are filtered from output while source item positions remain. */
+/** Null, which a string item reads as no value, is filtered from the output tail while the item positions remain. */
 export const omitTrailingEmptyScenario = {
   name: 'array.omit-trailing-empty',
   description: 'TEST-018 VALUE-034: omitTrailingEmpty trims only the output tail.',
@@ -8,10 +8,10 @@ export const omitTrailingEmptyScenario = {
   steps: [
     { action: 'setValue', path: '', value: ['a', null, null], expect: {
       shape: { '/0': 'present', '/1': 'present', '/2': 'present' },
-      values: { '': ['a', null, null] }, outputValue: ['a'],
+      values: { '': ['a', undefined, undefined] }, outputValue: ['a'],
     } },
     { action: 'setValue', path: '', value: ['a', null, 'z'], expect: {
-      shape: { '/1': 'present' }, outputValue: ['a', null, 'z'],
+      shape: { '/1': 'present' }, outputValue: ['a', undefined, 'z'],
     } },
   ],
 } as const satisfies FormScenario;

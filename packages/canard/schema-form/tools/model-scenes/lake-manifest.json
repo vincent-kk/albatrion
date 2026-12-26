@@ -1,0 +1,14 @@
+{"version": "1.3.0",
+ "packagesDir": ".lake/packages",
+ "packages":
+ [{"type": "path",
+   "scope": "",
+   "name": "«step-wave-engine»",
+   "manifestFile": "lake-manifest.json",
+   "inherited": false,
+   "dir": "../../models",
+   "copy": false,
+   "configFile": "lakefile.toml"}],
+ "name": "«model-scenes»",
+ "lakeDir": ".lake",
+ "fixedToolchain": false}

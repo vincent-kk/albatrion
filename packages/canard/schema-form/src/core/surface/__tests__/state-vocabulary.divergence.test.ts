@@ -105,12 +105,12 @@ describe('state-vocabulary output divergence', () => {
     root.resetSubtree();
     expect(root.isDivergent).toBe(false);
   });
-  it('array holes compare the contribution in the root output', () => {
+  it('an empty array item compares the contribution in the root output', () => {
     const root = makeVocabularyTree(
       { type: 'array', items: { type: 'string' } },
       ['a', '', 'c'],
     );
-    expect(root.find('/1')?.outputValue).toBeUndefined();
+    expect(root.find('/1')?.outputValue).toBe('');
     expect(root.find('/1')?.isDivergent).toBe(false);
     root.find('/1')?.setValue('filled hole');
     expect(root.find('/1')?.isDivergent).toBe(true);
@@ -181,6 +181,6 @@ describe('state-vocabulary output divergence', () => {
   it('undeclared key order follows sameValue semantics', () => {
     const root = makeVocabularyTree({ type: 'object' }, { a: 1, b: 2 });
     root.setValue({ b: 2, a: 1 });
-    expect(root.isDivergent).toBe(true);
+    expect(root.isDivergent).toBe(false);
   });
 });

@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
 import { createTestValidator } from '@/schema-form/core/__tests__/fixtures/createTestValidator';
 
-import { FieldNodeEventType } from '../record';
-import { ValidationMode } from '../types/state';
+import { FieldNodeEventType } from '../structures/record';
+import { ValidationMode } from '../foundations/types/state';
 
 /*
  * A schema event comes only when a child's schema changes in content: a child the

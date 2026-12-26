@@ -14,8 +14,10 @@ it('REACT-027 SURFACE-061 marks a string value on a number node with aria-invali
   );
   const input = view.container.querySelector('input')!;
   expect(input.getAttribute('aria-invalid')).toBe('true');
-  expect(ref.current!.getValue()).toBe('abc');
+  expect(input.value).toBe('');
+  expect(ref.current!.getValue()).toBe(undefined);
   fireEvent.change(input, { target: { value: '42' } });
   expect(input.hasAttribute('aria-invalid')).toBe(false);
+  expect(input.value).toBe('42');
   expect(ref.current!.getValue()).toBe(42);
 });

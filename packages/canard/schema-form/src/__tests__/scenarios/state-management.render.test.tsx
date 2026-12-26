@@ -89,10 +89,10 @@ const indicatorOf = (form: FormHarness, path: string): HTMLElement | null =>
 /** Run an imperative (non-React-event) call inside act, then drain the cascade. */
 const runImperative = async (
   _form: FormHarness,
-  fn: () => void,
+  callback: () => void,
 ): Promise<void> => {
   await act(async () => {
-    fn();
+    callback();
     await settleValidation(() => _form.handle.node);
   });
 };
@@ -258,7 +258,7 @@ describe('state-management — setState drives error visibility, not value', () 
 
     // tree already holds the error, but the default EditedTouched mode hides it
     expect(
-      form.node('/name')?.errors.some((e) => e.keyword === 'minLength'),
+      form.node('/name')?.errors.some((error) => error.keyword === 'minLength'),
     ).toBe(true);
     expect(form.errorTexts()).not.toContain('TOO_SHORT');
 
@@ -319,7 +319,7 @@ describe('state-management — setState drives error visibility, not value', () 
     expect(form.errorTexts()).not.toContain('TOO_SHORT');
     expect(form.value('/name')).toBe('ab');
     expect(
-      form.node('/name')?.errors.some((e) => e.keyword === 'minLength'),
+      form.node('/name')?.errors.some((error) => error.keyword === 'minLength'),
     ).toBe(true);
   });
 });

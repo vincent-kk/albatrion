@@ -1,12 +1,12 @@
 import type { JSONSchema, ValidateFunction } from '@canard/schema-form';
 import type { Ajv } from 'ajv';
 
-import { assertBindableInstance } from './utils/assertBindableInstance';
+import { assertBindableInstance } from './utils/binding/assertBindableInstance';
 import {
   type SchemaRootRegistry,
   registerSchemaRoot,
-} from './utils/registerSchemaRoot';
-import { transformErrors } from './utils/transformErrors';
+} from './utils/schemaRoot/registerSchemaRoot';
+import { transformErrors } from './utils/validationIssue/transformErrors';
 
 /**
  * Builds a compiler tied to one AJV instance and the roots it shares with its owner.

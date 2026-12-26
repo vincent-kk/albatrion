@@ -1,0 +1,1 @@
+export { isDataView } from './isDataView';

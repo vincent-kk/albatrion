@@ -1,0 +1,90 @@
+import { map as mapArray } from '@winglet/common-utils/array';
+
+import type { Optional } from '@aileron/declare';
+
+import {
+  DECLARATION_CONTEXT_DECLARATION,
+  DECLARATION_ROLE_DECLARATION,
+} from '@/schema-form/core/engine/foundations/constants/declaration';
+
+import { FormErrorCode } from '../../../../../../../../errors';
+import { foldAllowedTypes } from '../../../../../../foundations/utils/nodeIdentity/foldAllowedTypes';
+import { unionAllowedTypes } from '../../../../../../foundations/utils/nodeIdentity/unionAllowedTypes';
+import type { AnalysisContext } from '../../../../types/analysis';
+import type {
+  PropertyDeclaration,
+  SchemaTypeName,
+} from '../../../../../../structures/blueprint';
+import { intersectAllowedTypes } from '../../../../utils/allowedTypes/intersectAllowedTypes';
+import { readAllowedTypes } from '../../../../utils/allowedTypes/readAllowedTypes';
+import { throwBlueprintError } from '../../../../utils/diagnostics/throwBlueprintError';
+import type { KindReader } from './createKindReader';
+
+/**
+ * Resolve the kinds of a slot that always exists, and check the ungated declarations of union branches against them.
+ * @param context - Root-local references and diagnostic collector
+ * @param fixed - Contributions that always apply, at least one of them a declaration
+ * @param declarations - Every contribution to the slot
+ * @param evidence - Kind reader of the slot
+ * @returns The admitted kinds in order
+ * @throws When the types exclude each other, cannot be determined, or exclude a branch's own kinds
+ */
+export const resolveStaticTypes = (
+  context: AnalysisContext,
+  fixed: readonly PropertyDeclaration[],
+  declarations: readonly PropertyDeclaration[],
+  { readKinds, rejectUndetermined }: KindReader,
+): readonly SchemaTypeName[] => {
+  let allowed: Optional<readonly SchemaTypeName[]>;
+  for (const declaration of fixed) {
+    allowed = intersectAllowedTypes(
+      allowed,
+      readAllowedTypes(
+        declaration.schema,
+        declaration.schemaPath,
+        context.options,
+      ),
+    );
+    if (allowed?.length === 0)
+      return throwBlueprintError(
+        FormErrorCode.AllOfTypeRedefinition,
+        declaration.schemaPath,
+        { declarations: mapArray(fixed, (item) => item.schemaPath) },
+        context.options,
+      );
+  }
+  if (!allowed) {
+    allowed =
+      readKinds(fixed[0]) ??
+      unionAllowedTypes(
+        declarations.flatMap((declaration) => {
+          if (declaration.role !== DECLARATION_ROLE_DECLARATION) return [];
+          const kinds = readKinds(declaration);
+          return kinds ? [kinds] : [];
+        }),
+      );
+  }
+  if (allowed.length === 0) return rejectUndetermined();
+  if (context.capabilities.isBranchless) return allowed;
+  const mask = foldAllowedTypes(allowed);
+  for (const declaration of declarations) {
+    if (
+      declaration.context !== DECLARATION_CONTEXT_DECLARATION ||
+      declaration.gates.length ||
+      declaration.role !== DECLARATION_ROLE_DECLARATION
+    )
+      continue;
+    const types = readKinds(declaration);
+    if (types) {
+      const branchMask = foldAllowedTypes(types);
+      if ((branchMask & mask) !== branchMask)
+        throwBlueprintError(
+          FormErrorCode.SharedNodeKindConflict,
+          declaration.schemaPath,
+          { staticTypes: allowed, branchTypes: types },
+          context.options,
+        );
+    }
+  }
+  return allowed;
+};

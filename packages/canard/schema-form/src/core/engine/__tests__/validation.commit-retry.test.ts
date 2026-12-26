@@ -2,14 +2,14 @@ import { afterEach, expect, it, vi } from 'vitest';
 
 import { createValidationFrameClock } from '@/schema-form/__tests__/helpers/createValidationFrameClock';
 
-import { ValidationMode } from '../types/state';
-import { requestFieldNodeValidation } from '../validation';
+import { ValidationMode } from '../foundations/types/state';
+import { requestFieldNodeValidation } from '../processes/validate';
 import {
   dispatchContextChange,
   dispatchMount,
   dispatchSetValue,
   dispatchValidate,
-} from '../write';
+} from '../processes/dispatch';
 import { createDispatchTree } from './fixtures/createDispatchTree';
 
 afterEach(() => {
@@ -28,7 +28,7 @@ it('IR-6 R-a automatic commit-only discard keeps pending and delivers the newest
       ),
     compileGuard: () => () => true,
   });
-  dispatchMount(root, 'old', undefined, { deferValidation: true });
+  dispatchMount(root, 'old', { deferValidation: true });
   runtime.validationMode = ValidationMode.OnChange;
   dispatchSetValue(root, 'new');
   clock.frame();
@@ -60,7 +60,7 @@ it('IR-6 R-a an asynchronous initial explicit mount verdict requeues OnChange ev
       new Promise<readonly []>((resolve) => finishes.push(resolve)),
     compileGuard: () => () => true,
   });
-  dispatchMount(root, 'initial', undefined, { deferValidation: true });
+  dispatchMount(root, 'initial', { deferValidation: true });
   runtime.validationMode = ValidationMode.OnChange;
   const mount = dispatchValidate(root);
   expect(root.rootNode.runtime.isValidationPending ?? false).toBe(false);
@@ -88,16 +88,14 @@ it('IR-6 R-a equal-content setValue preserves the output and accepts the current
       compileGuard: () => () => true,
     },
   );
-  dispatchMount(root, { a: 'old' }, undefined, { deferValidation: true });
+  dispatchMount(root, { a: 'old' }, { deferValidation: true });
   runtime.validationMode = ValidationMode.OnChange;
   dispatchSetValue(root, { a: 'new' });
   clock.frame();
   await clock.task();
   const outputValue = root.__outputValue__;
-  const commit = runtime.commitNumber!;
   dispatchSetValue(root, { a: 'new' });
   expect(root.__outputValue__).toBe(outputValue);
-  expect(runtime.commitNumber).toBeGreaterThan(commit);
   finishes[0]([]);
   await clock.task();
   expect(root.rootNode.runtime.isValidationPending ?? false).toBe(false);
@@ -123,7 +121,7 @@ it('IR-6 H commit-only retry preserves both root and subtree request targets', a
         ),
     },
   );
-  dispatchMount(root, { a: 'old' }, undefined, { deferValidation: true });
+  dispatchMount(root, { a: 'old' }, { deferValidation: true });
   runtime.validationMode = ValidationMode.OnChange;
   const child = root.children![0];
   requestFieldNodeValidation(root, () => undefined);
@@ -165,7 +163,7 @@ it.each(['output', 'context'] as const)(
         compileGuard: () => () => true,
       },
     );
-    dispatchMount(root, 'old', undefined, { deferValidation: true });
+    dispatchMount(root, 'old', { deferValidation: true });
     runtime.validationMode = ValidationMode.OnChange;
     dispatchSetValue(root, 'new');
     clock.frame();

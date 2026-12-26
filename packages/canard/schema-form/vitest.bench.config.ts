@@ -15,7 +15,7 @@ export default defineConfig({
     alias: {
       '@/schema-form/__tests__/fixtures/nodeFromJSONSchema': resolve(
         __dirname,
-        './bench/distEngine/nodeFromJSONSchema.ts',
+        './benchmarks/distEngine/nodeFromJSONSchema.ts',
       ),
       '@/schema-form': resolve(__dirname, './src'),
     },
@@ -30,9 +30,9 @@ export default defineConfig({
       include: [
         'src/components/Form/__benchmarks__/fieldLifecycle.bench.ts',
         'src/helpers/virtualization/VirtualizationManager/__benchmarks__/findRevealPath.bench.ts',
-        'src/core/__benchmarks__/{branch-strategy-init,compute-recalculate,event-cascade,find-node,nodeFromJSONSchema,object-pending-read,render-delay}.bench.ts',
+        'src/core/__benchmarks__/{batch-write-cost,branch-strategy-init,compute-recalculate,event-cascade,find-node,nodeFromJSONSchema,object-pending-read,render-delay}.bench.ts',
       ],
-      outputJson: 'bench/.results/latest.json',
+      outputJson: 'benchmarks/.results/latest.json',
     },
   },
 });

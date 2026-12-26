@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
 
 import { isArrayNode } from '../../surface';
-import type { AuthoredSchema } from '../types/jsonSchema';
-import { ValidationMode } from '../types/state';
+import type { AuthoredSchema } from '../foundations/types/jsonSchema';
+import { ValidationMode } from '../foundations/types/state';
 
 const create = (jsonSchema: AuthoredSchema, defaultValue: object) =>
   nodeFromJSONSchema({
@@ -68,8 +68,8 @@ describe('a live virtual group reset resets each constituent at its own address'
 });
 
 describe('a declarative write to a virtual group distributes like the constituent writes', () => {
-  type Writer = 'group injectTo' | 'group derived' | 'constituent injectTo';
-  /** One schema whose rule writes the group by injectTo or derived, or each constituent by injectTo. */
+  type Writer = 'group inject' | 'group derived' | 'constituent inject';
+  /** One schema whose rule writes the group by inject or derived, or each constituent by inject. */
   const schema = (writer: Writer): AuthoredSchema => ({
     type: 'object',
     properties: {
@@ -79,10 +79,10 @@ describe('a declarative write to a virtual group distributes like the constituen
         type: 'string',
         ...(writer !== 'group derived' && {
           controls: {
-            injectTo: (value: unknown) =>
+            inject: (value: unknown) =>
               typeof value !== 'string'
                 ? {}
-                : writer === 'group injectTo'
+                : writer === 'group inject'
                   ? { '../group': [value + '_a', value + '_b'] }
                   : { '../a': value + '_a', '../b': value + '_b' },
           },
@@ -108,8 +108,8 @@ describe('a declarative write to a virtual group distributes like the constituen
   });
 
   /** Write the source while the gates hold, then open both gates. */
-  const observe = (writer: Writer, bOn: boolean, groupOn: boolean) => {
-    const root = create(schema(writer), { bOn, groupOn });
+  const observe = (writer: Writer, isStringConstituentOn: boolean, groupOn: boolean) => {
+    const root = create(schema(writer), { bOn: isStringConstituentOn, groupOn });
     root.find('/src')!.setValue('s1');
     const retained = root.inactiveValues.map(({ path, value }) => ({
       path,
@@ -122,17 +122,20 @@ describe('a declarative write to a virtual group distributes like the constituen
   };
 
   it.each([
-    ['group injectTo', true, true],
-    ['group injectTo', false, true],
-    ['group injectTo', true, false],
-    ['group injectTo', false, false],
+    ['group inject', true, true],
+    ['group inject', false, true],
+    ['group inject', true, false],
+    ['group inject', false, false],
     ['group derived', true, true],
     ['group derived', false, true],
   ] as const)(
     '%s with b active %s and group active %s',
-    (writer, bOn, groupOn) => {
-      expect(observe(writer, bOn, groupOn)).toEqual(
-        observe('constituent injectTo', bOn, groupOn),
+    (writer, isStringConstituentOn, groupOn) => {
+      const constituent = observe('constituent inject', isStringConstituentOn, groupOn);
+      expect(observe(writer, isStringConstituentOn, groupOn)).toEqual(
+        writer === 'group derived' && !isStringConstituentOn
+          ? { ...constituent, retained: [] }
+          : constituent,
       );
     },
   );
@@ -148,7 +151,7 @@ describe('a declarative write to a virtual group distributes like the constituen
             src: {
               type: 'string',
               controls: {
-                injectTo: (value: unknown) =>
+                inject: (value: unknown) =>
                   typeof value !== 'string'
                     ? {}
                     : target === 'constituents'
@@ -183,7 +186,7 @@ describe('a declarative write to a virtual group distributes like the constituen
   );
 
   it('creates no source at the group address of an inactive group', () => {
-    const root = create(schema('group injectTo'), {
+    const root = create(schema('group inject'), {
       bOn: true,
       groupOn: false,
     });
@@ -319,7 +322,7 @@ it.each([
             source: {
               type: 'string',
               controls: {
-                injectTo: (value: unknown) => {
+                inject: (value: unknown) => {
                   const decoded: unknown =
                     typeof value === 'string' ? JSON.parse(value) : undefined;
                   return Array.isArray(decoded)
@@ -382,7 +385,7 @@ it('resetting a virtual group with an array constituent agrees with resetting th
   expect(observe('/g')).toEqual(observe('/a'));
 });
 
-it('a detached virtual group reset preserves the committed read and pending caller write (EVENT-013)', () => {
+it('a detached virtual group reset leaves a completed batch write visible', () => {
   const root = create(
     {
       type: 'object',
@@ -400,7 +403,7 @@ it('a detached virtual group reset preserves the committed read and pending call
   root.batch(() => {
     field.setValue('pending');
     group.resetSubtree();
-    expect(field.value).toBe('new');
+    expect(field.value).toBe('pending');
   });
   expect(field.value).toBe('pending');
 });

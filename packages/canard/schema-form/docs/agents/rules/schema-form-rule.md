@@ -30,4 +30,5 @@ Use the skill's verification guidance to check the resulting form.
 - Rebuilding conditional required fields or defaults in React effects:
   declare conditional requirements and defaults in the schema instead.
 
+For empty fields, misfit or defaults, use the skill's value acceptance topic.
 Follow the skill for examples, limitations, and tests for these choices.

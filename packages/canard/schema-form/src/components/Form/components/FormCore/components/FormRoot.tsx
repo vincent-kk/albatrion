@@ -41,6 +41,10 @@ import {
 import type { RootBinding } from '@/schema-form/providers/RootNodeContext';
 import { AttachedFilesStore } from '@/schema-form/providers/WorkspaceContext';
 import { ErrorVisibility } from '@/schema-form/types';
+import {
+  FORM_ERROR_LEVEL_ERROR,
+  FORM_ERROR_ORIGIN_RENDER,
+} from '@/schema-form/constants/formError';
 
 import type { FormHandle } from '../types/handle';
 import type { FormProps } from '../types/props';
@@ -72,9 +76,9 @@ export const FormRoot = (
     }
     try {
       reporter?.report({
-        level: 'error',
+        level: FORM_ERROR_LEVEL_ERROR,
         code: FormErrorCode.ListenerThrew,
-        origin: 'render',
+        origin: FORM_ERROR_ORIGIN_RENDER,
         message,
         path: node.path,
         error,
@@ -282,8 +286,8 @@ export const FormRoot = (
         binding.current.root?.find(path)?.request(FieldNodeRequestType.Refresh),
       remount: (path) =>
         binding.current.root?.find(path)?.request(FieldNodeRequestType.Remount),
-      reset: (option) => binding.current.reset(option),
-      rebuild: (option) => binding.current.rebuild(option),
+      reset: () => binding.current.reset(),
+      rebuild: () => binding.current.rebuild(),
       findNode: (path) => binding.current.root?.find(path) ?? null,
       findNodes: (path) => binding.current.root?.findNodes(path) ?? [],
       getState: () => binding.current.root?.globalState ?? {},

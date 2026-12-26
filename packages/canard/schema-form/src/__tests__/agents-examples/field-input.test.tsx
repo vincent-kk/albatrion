@@ -82,8 +82,8 @@ const ObjectLayout: FC<FieldInputProps<Record<string, any>>> = ({
   ChildFields,
 }) => (
   <div className="grid">
-    {ChildFields.map((Child, i) => (
-      <Child key={i} />
+    {ChildFields.map((Child, index) => (
+      <Child key={index} />
     ))}
   </div>
 );

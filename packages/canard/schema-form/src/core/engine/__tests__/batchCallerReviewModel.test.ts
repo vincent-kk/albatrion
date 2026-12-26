@@ -3,8 +3,8 @@ import { expect, it } from 'vitest';
 
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
 
-import { ValidationMode } from '../types/state';
-import { WriteOption } from '../types/value';
+import { ValidationMode } from '../foundations/types/state';
+import { WriteOption } from '../foundations/types/value';
 import { hasSameOrderedKeys } from './fixtures/hasSameOrderedKeys';
 import { reviewCallerSchema } from './fixtures/reviewCallerSchema';
 import { reviewCallerWrites } from './fixtures/reviewCallerWrites';
@@ -68,12 +68,9 @@ it('matches sequential caller histories across write pairs, activity and ancesto
                     ...(ancestorName !== 'absent' && { o: ancestor }),
                   },
                   validationMode: ValidationMode.None,
-                  disableAutomaticWrites: true,
                 });
                 if (activity === 'retained')
-                  root
-                    .find('/open')!
-                    .setValue(false, WriteOption.EnableAutomaticWrites);
+                  root.find('/open')!.setValue(false);
                 if (first === 0 && second === 0 && length === 2) {
                   const host = root.find('/o');
                   expect(Boolean(host)).toBe(
@@ -86,7 +83,9 @@ it('matches sequential caller histories across write pairs, activity and ancesto
                     host &&
                     (ancestorName === 'null' || ancestorName === 'scalar')
                   )
-                    expect(host.outputValue).toBe(ancestor);
+                    expect(host.outputValue).toBe(
+                      ancestor === null ? null : undefined,
+                    );
                 }
                 if (activity === 'retained' && ancestorName === 'object')
                   expect(root.inactiveValues.length).toBeGreaterThan(0);
@@ -98,10 +97,7 @@ it('matches sequential caller histories across write pairs, activity and ancesto
                   ] of sequence) {
                     const target = path ? root.find(path) : root;
                     if (!target) continue;
-                    target.setValue(
-                      value,
-                      option | WriteOption.DisableAutomaticWrites,
-                    );
+                    target.setValue(value, option);
                     reachedTargets.add(path);
                   }
                 };
@@ -111,7 +107,7 @@ it('matches sequential caller histories across write pairs, activity and ancesto
                   value: root.value,
                   retained: root.inactiveValues
                     .slice()
-                    .sort((a, b) => a.path.localeCompare(b.path)),
+                    .sort((left, right) => left.path.localeCompare(right.path)),
                 };
               };
               const expected = run(false);
@@ -233,7 +229,6 @@ it('compares updater and undefined writes after retaining or publishing a descen
                   arr: ['v'],
                 },
                 validationMode: ValidationMode.None,
-                disableAutomaticWrites: true,
               });
               const calls = () => {
                 for (const [
@@ -241,11 +236,7 @@ it('compares updater and undefined writes after retaining or publishing a descen
                   [path, input, option = WriteOption.Overwrite],
                 ] of writes.entries()) {
                   const node = path ? root.find(path) : root;
-                  const write = () =>
-                    node!.setValue(
-                      input,
-                      option | WriteOption.DisableAutomaticWrites,
-                    );
+                  const write = () => node!.setValue(input, option);
                   if (mode === 'nested' && index === 1) root.batch(write);
                   else write();
                 }
@@ -312,7 +303,6 @@ it('compares both write orders and replacement boundaries for branch, terminal, 
             },
           },
           validationMode: ValidationMode.None,
-          disableAutomaticWrites: true,
         });
         let seen: unknown;
         const calls = () => {

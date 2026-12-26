@@ -27,7 +27,7 @@ describe('shared scenario families', () => {
   it('keeps the contract-labeled union scenario addresses', () => {
     expect(unionScenarios.map((scenario) => scenario.name)).toEqual(expect.arrayContaining([
       'union.entry-two-step', 'union.gated-effective-list', 'union.rule-a',
-      'union.ambiguous', 'union.integer', 'union.object-array',
+      'union.string-first', 'union.integer', 'union.object-array',
       'union.omit-empty', 'union.default-fill',
     ]));
   });

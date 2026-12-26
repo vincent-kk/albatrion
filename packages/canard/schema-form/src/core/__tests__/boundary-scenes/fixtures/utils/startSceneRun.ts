@@ -4,9 +4,9 @@ import { ValidationMode, blueprint } from '../../../../engine';
 import {
   type FieldNode,
   FieldNodeEventType,
-  fieldNodeFactory,
   mountFieldNode,
 } from '../../../../surface';
+import { fieldNodeFactory } from '../../../../surface/utils/fieldNodeFactory';
 import { createTestValidator } from '../../../fixtures/createTestValidator';
 import type { BoundarySceneBase } from '../types';
 import { collectFieldNodes } from './collectFieldNodes';

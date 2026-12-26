@@ -52,8 +52,8 @@ export const DeriveBudgetDegrades: Story = {
   },
 };
 
-/** Shared scenario `union.feedback-nonconvergent`. */
-export const TransitionNonconvergent: Story = createFeatureStory(findScenario(unionScenarios, 'union.feedback-nonconvergent'));
+/** Shared scenario `union.feedback-direct-selector`. */
+export const TransitionDirectSelector: Story = createFeatureStory(findScenario(unionScenarios, 'union.feedback-direct-selector'));
 
 /** Shared scenario `union.feedback-convergent`. */
 export const TransitionConvergent: Story = createFeatureStory(findScenario(unionScenarios, 'union.feedback-convergent'));

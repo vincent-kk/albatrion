@@ -196,7 +196,7 @@ it('avoids title id collisions with sibling input paths in Form.Label compositio
   );
   const ids = Array.from(
     view.container.querySelectorAll('[id]'),
-    (el) => el.id,
+    (element) => element.id,
   );
   expect(ids.filter((id, index) => ids.indexOf(id) !== index)).toEqual([]);
   const inputs = screen.getAllByRole<HTMLInputElement>('textbox');
