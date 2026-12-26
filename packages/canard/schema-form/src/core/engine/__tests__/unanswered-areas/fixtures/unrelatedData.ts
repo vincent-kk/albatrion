@@ -1,0 +1,83 @@
+import { isPlainObject } from '@winglet/common-utils/filter';
+
+import type { Random } from '../../fixtures/createRandom';
+import type { InputReading } from './playForm';
+
+/** Starts the names of the fields added beside those of a form. */
+const PREFIX = 'unrelated';
+const NUMBER = { type: 'number' };
+
+/** Fields no expression of a form reads: a number, rows with a condition, and an object and rows it hides. */
+const UNRELATED_FIELDS = {
+  unrelatedNumber: NUMBER,
+  unrelatedRows: {
+    type: 'array',
+    items: {
+      type: 'object',
+      properties: { x: NUMBER },
+      allOf: [{ controls: { active: './x === 1' }, properties: { q: NUMBER } }],
+    },
+  },
+  unrelatedObject: {
+    type: 'object',
+    controls: { active: '../unrelatedNumber === 5' },
+    properties: { x: NUMBER },
+  },
+  unrelatedHiddenRows: {
+    type: 'array',
+    controls: { active: '../unrelatedNumber === 5' },
+    items: { type: 'object', properties: { x: NUMBER } },
+  },
+};
+
+/**
+ * Add the unrelated fields to the root of a form.
+ * @param schema - An object schema; it is not changed.
+ * @returns The schema with the added properties.
+ */
+export const addUnrelatedFields = (
+  schema: Readonly<Record<string, unknown>>,
+): Record<string, unknown> => ({
+  ...schema,
+  properties: { ...(schema.properties as object), ...UNRELATED_FIELDS },
+});
+
+/**
+ * Draw values for some of the unrelated fields.
+ * @param random - The source of the draws.
+ * @returns The values by field name; often not every field has one.
+ */
+export function drawUnrelatedData({ next, int }: Random): object {
+  return {
+    ...(next() < 0.7 && {
+      unrelatedRows: Array.from({ length: int(4) }, () => ({ x: int(3) })),
+    }),
+    ...(next() < 0.4 && { unrelatedObject: { x: 1 } }),
+    ...(next() < 0.4 && { unrelatedHiddenRows: [{ x: 1 }] }),
+    ...(next() < 0.2 && { unrelatedNumber: next() < 0.5 ? 5 : 1 }),
+  };
+}
+
+/**
+ * Leave the unrelated fields out of what a form showed.
+ * @param readings - The readings of the form.
+ * @returns Copies without them, which a form without the fields can be compared with.
+ */
+export const omitUnrelated = (
+  readings: readonly InputReading[],
+): InputReading[] =>
+  readings.map(({ failure, values, output }) => ({
+    failure,
+    values: omitFields(values) as InputReading['values'],
+    output: omitFields(output),
+  }));
+
+/** Leave the unrelated names or addresses out of an object. */
+const omitFields = (value: unknown): unknown =>
+  isPlainObject(value)
+    ? Object.fromEntries(
+        Object.entries(value).filter(
+          ([name]) => !name.replace('/', '').startsWith(PREFIX),
+        ),
+      )
+    : value;
