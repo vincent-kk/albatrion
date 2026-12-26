@@ -22,7 +22,10 @@ export function applyAnswerStep(
     string | (string | number)[],
     ...unknown[],
   ];
-  const node: any = root.find('/' + [target].flat().join('/'));
+  const segments = [target].flat();
+  const node: any = segments.length
+    ? root.find('/' + segments.join('/'))
+    : root;
   if (!node) return;
   if (mode === 'set') node.setValue(args[0]);
   else if (mode === 'delete') node.setValue(undefined);
