@@ -176,6 +176,9 @@ export default defineConfig({
               ],
               test: {
                 name: 'storybook',
+                // Each file requests every module again. Pages side by side send Playwright network events faster than it
+                // reads them, so its answers (`cdp`, `page`) come ever later in the run: no longer timeout helps.
+                fileParallelism: false,
                 browser: {
                   enabled: true,
                   headless: true,
