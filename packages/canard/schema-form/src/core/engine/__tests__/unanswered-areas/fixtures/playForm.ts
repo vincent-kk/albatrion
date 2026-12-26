@@ -25,7 +25,7 @@ export interface InputReading {
 /**
  * Give a form its inputs and read it after each.
  * @param form - The form and its inputs.
- * @param createContext - Gives the form context from the root.
+ * @param createContext - Gives more of the form context.
  * @param observe - Called with the root after each input.
  * @returns A reading for the load and every step, or the refusal of a form that does not open.
  */

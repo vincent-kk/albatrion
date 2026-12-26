@@ -27,8 +27,9 @@ export function playWithWrites(
 ): WrittenPlay | string {
   const written: string[][] = [];
   const targets = new Set<string>();
-  const createWriter = (root: any) => (value: unknown) => {
+  const createWriter = (readRoot: () => any) => (value: unknown) => {
     if (!isWriting()) return value;
+    const root = readRoot();
     root.setValue({ unrelatedRows: [{ x: 1 }] }, SetValueOption.Merge);
     targets.add(root.path);
     // No field can be found before the first operation has settled.
@@ -42,7 +43,7 @@ export function playWithWrites(
   if (typeof wanted === 'string') return wanted;
   const given = playForm(
     form,
-    (root) => ({ pass: createWriter(root) }),
+    (readRoot) => ({ pass: createWriter(readRoot) }),
     () => {
       written.push([...targets].sort());
       targets.clear();
@@ -58,7 +59,7 @@ export function playWithWrites(
       reports: reports.filter((report) => !isRefusal(report)),
     })),
     written,
-    // Opening a form with a context is an operation of its own, so the first input can report an address twice.
+    // An input can run several expressions that write, and each reports its refused writes.
     reported: given.map(({ reports }) =>
       [...new Set(reports.filter(isRefusal).map(({ path }) => path))].sort(),
     ),

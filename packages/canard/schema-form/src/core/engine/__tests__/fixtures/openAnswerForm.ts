@@ -1,19 +1,14 @@
 import { createTestValidator } from '@/schema-form/core/__tests__/fixtures/createTestValidator';
-import {
-  type FieldNode,
-  buildFieldNodeTree,
-  setContext,
-} from '@/schema-form/core/surface';
-import { FormErrorCode, type FormErrorRecord } from '@/schema-form/errors';
+import { type FieldNode, buildFieldNodeTree } from '@/schema-form/core/surface';
+import type { FormErrorRecord } from '@/schema-form/errors';
 
-import { APPLIED, applyAndSettle } from './model-answers/applyAndSettle';
 import { type ModelAnswer, installAnswerHandlers } from './modelAnswers';
 
 /** What a check adds to a form it opens. */
 export interface AnswerFormOptions {
-  /** Gives more of the form context, with the root for functions that write to the form. */
+  /** Gives more of the form context. Its functions can read the root when an expression calls them, not before. */
   readonly createContext?: (
-    root: FieldNode,
+    readRoot: () => FieldNode,
   ) => Readonly<Record<string, unknown>>;
   /** Receives every error and warning the form reports. */
   readonly report?: (record: FormErrorRecord) => void;
@@ -31,19 +26,15 @@ export function openAnswerForm(
   { createContext, report }: AnswerFormOptions = {},
 ): FieldNode | string {
   try {
-    const root = buildFieldNodeTree({
+    const root: FieldNode = buildFieldNodeTree({
       jsonSchema: installAnswerHandlers(answer) as any,
       defaultValue: structuredClone(answer.initial) as any,
-      context: answer.context,
+      context: createContext
+        ? { ...answer.context, ...createContext(() => root) }
+        : answer.context,
       validator: createTestValidator(),
       errorReporter: report && { hasConsumer: () => true, report },
     }) as unknown as FieldNode;
-    if (createContext)
-      // A form that never settles is discarded here, and the load that follows discards it again.
-      applyAndSettle(
-        () => setContext(root, { ...answer.context, ...createContext(root) }),
-        [...APPLIED, FormErrorCode.BudgetExceeded],
-      );
     return root;
   } catch (error) {
     const { details } = error as { details?: { refusal?: string } };
