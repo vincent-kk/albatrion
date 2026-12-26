@@ -181,7 +181,9 @@ it('keeps fallback dependency order, eager syntax errors and proof descriptors',
     ).toThrow(
       expect.objectContaining({
         code: 'JSON_SCHEMA_ERROR.CREATE_DYNAMIC_FUNCTION',
-        details: expect.objectContaining({ schemaPath: '#/properties/field/controls/visible' }),
+        details: expect.objectContaining({
+          schemaPath: '#/properties/field/controls/visible',
+        }),
       }),
     );
   } finally {

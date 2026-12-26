@@ -2,7 +2,11 @@
 "@canard/schema-form": major
 ---
 
-Breaking change — a condition or `false` in `controls.active` on the form root or any declaration in its `$ref` chain now raises `INVALID_CONTROL_SHAPE` at the offending schema path. In 0.16.1 a false condition could hide every input while `getValue()` still returned data. Omit the setting or use the boolean `true`. The string `'true'` is an expression. Conditions on `allOf` fragments still control those fragments.
+Breaking change — a condition or `false` in `controls.active` on the form root or any declaration in its `$ref` chain now raises `INVALID_CONTROL_SHAPE` at the offending schema path. Omit the setting or use the boolean `true`. The string `'true'` is an expression.
+
+In 0.16.1, opening the form below with `enabled` set to `false` or switching it off hid every input. `getValue()` returned `undefined`. It returned data only after a call to `setValue` when switching the form off or while it was off.
+
+A condition on an `allOf` fragment of the root now turns off only that fragment. In 0.16.1 a condition written inline there hid the whole form.
 
 To hide the whole form, render it only when it should be available.
 

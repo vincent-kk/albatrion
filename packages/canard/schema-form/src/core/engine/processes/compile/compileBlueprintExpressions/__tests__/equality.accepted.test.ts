@@ -132,12 +132,16 @@ describe('non-executing equality recognition', () => {
     });
     expect(
       analysis.expressions.find(
-        (expression) => expression.schemaPath === '#/properties/group/controls/active',
+        (expression) =>
+          expression.schemaPath === '#/properties/group/controls/active',
       )?.equality,
     ).toEqual({ literals: ['a'] });
     expect(
       analysis.expressions
-        .filter((expression) => expression.schemaPath !== '#/properties/group/controls/active')
+        .filter(
+          (expression) =>
+            expression.schemaPath !== '#/properties/group/controls/active',
+        )
         .every((expression) => expression.equality === undefined),
     ).toBe(true);
   });

@@ -1,8 +1,7 @@
 import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
 import { isArray } from '@winglet/common-utils/filter';
 
-import { FormErrorCode } from '@/schema-form/errors';
-import { JSONPointer as $, appendSegment } from '@/schema-form/helpers/jsonPointer';
+import { appendSegment } from '@/schema-form/helpers/jsonPointer';
 import { CONTROL_KEY } from '@/schema-form/core/engine/foundations/constants/controlKey';
 import {
   DECLARATION_CONTEXT_DECLARATION,
@@ -24,7 +23,6 @@ import type {
 } from '../../../../../structures/blueprint';
 import { readAllowedTypes } from '../../../utils/allowedTypes/readAllowedTypes';
 import { readSchemaObject } from '../../../utils/analyze/readSchemaObject';
-import { throwBlueprintError } from '../../../utils/diagnostics/throwBlueprintError';
 import { createBlueprintGate } from '../gates/createBlueprintGate';
 import { inferLiteralTypes } from '../nodeTypes/inferLiteralTypes';
 import { inferStructureTypes } from '../nodeTypes/inferStructureTypes';
@@ -34,6 +32,7 @@ import { collectSchemaCapabilities } from './collectSchemaCapabilities';
 import { readDiscriminatorBranches } from './readDiscriminatorBranches';
 import { validateControlGroups } from './validateControlGroups';
 import { validatePresentation } from './validatePresentation';
+import { validateRootActive } from './validateRootActive';
 import { validateSchemaOptions } from './validateSchemaOptions';
 import { collectReferenceGates } from './utils/collectReferenceGates';
 import { createDeclaration } from './collectDeclarations/createDeclaration';
@@ -60,6 +59,7 @@ const FRAGMENT_KEYWORDS = [
  * @param ownerId - Root contribution whose reference and fragment overlays are expanded
  * @param result - Owner's ordered sink; omitted calls allocate their own array
  * @returns The sink after expansion, with finite reference cycles cut at re-entry
+ * @throws INVALID_CONTROL_SHAPE when a root declaration can turn off the form
  */
 export const collectDeclarations = (
   context: AnalysisContext,
@@ -97,28 +97,17 @@ export const collectDeclarations = (
       context.capabilities.isBranchless = false;
   }
   const gates: BlueprintGate[] = input.gates.slice();
-  if (schema.controls?.active !== undefined) {
+  const active = schema.controls?.active;
+  if (active !== undefined) {
     const key = CONTROL_KEY.active;
     const group = SCHEMA_GROUP.controls;
     const activePath = appendSegment(appendSegment(schemaPath, group), key);
-    if (path === $.Root && !input.isFragment && schema.controls.active !== true)
-      throwBlueprintError(
-        FormErrorCode.InvalidControlShape,
-        activePath,
-        {
-          group,
-          key,
-          expected: 'true',
-          guidance:
-            'The root must stay active because hiding it removes the inputs that could reactivate it. Render no <Form>, or put the fields in an object and set controls.active there.',
-        },
-        context.options,
-      );
+    validateRootActive(context, path, input.isFragment, active, activePath);
     gates.push(
       createBlueprintGate({
         kind: key,
         schemaPath: activePath,
-        condition: schema.controls.active,
+        condition: active,
         ...(input.isFragment && { isFragmentActive: true }),
       }),
     );

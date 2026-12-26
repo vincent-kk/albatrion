@@ -20,8 +20,8 @@ it.each([false, 'true', ' false ', '1 === 1', '@.enabled', './x ==='])(
     ] as const) {
       const collect = vi.fn();
       const code = FormErrorCode.InvalidControlShape;
-      const guidance = expect.stringMatching(
-        /root must stay active.*render.*Form.*object.*active/i,
+      const guidance = expect.stringContaining(
+        'The root must stay active because hiding it removes the inputs that could reactivate it. Remove controls.active or set it to the boolean true. To hide the form, render no <Form>, or put the fields in an object and set controls.active there.',
       );
       expect
         .soft(() => blueprint(schema, { collect }))
@@ -47,18 +47,29 @@ it.each([false, 'true', ' false ', '1 === 1', '@.enabled', './x ==='])(
   },
 );
 
-it('allows only the fragment to turn off beneath an unconditional root reference', () => {
-  const body = {
-    type: 'object',
-    controls: { active: true },
-    allOf: [{ $ref: '#/$defs/fragment' }],
-  };
-  const fragment = { type: 'object', controls: { active: './enabled' } };
-  const schema = { $ref: '#/$defs/body', $defs: { body, fragment } };
-  expect(
-    blueprint(schema).expressions.map((entry) => entry.schemaPath),
-  ).toEqual(['#/$defs/fragment/controls/active']);
-  expect(() => blueprint({ ...schema, $ref: '#/$defs/fragment' })).toThrow(
-    expect.objectContaining({ code: FormErrorCode.InvalidControlShape }),
-  );
-});
+const ref = { $ref: '#/$defs/fragment' };
+const condition = { required: ['enabled'] };
+it.each([
+  ['allOf', { allOf: [ref] }],
+  ['anyOf', { anyOf: [ref] }],
+  ['oneOf', { oneOf: [ref] }],
+  ['then', { if: condition, then: ref }],
+  ['else', { if: condition, else: ref }],
+] as const)(
+  'allows only the %s fragment to turn off beneath an unconditional root reference',
+  (_, branch) => {
+    const body = {
+      type: 'object',
+      controls: { active: true },
+      ...branch,
+    };
+    const fragment = { type: 'object', controls: { active: './enabled' } };
+    const schema = { $ref: '#/$defs/body', $defs: { body, fragment } };
+    expect(
+      blueprint(schema).expressions.map((entry) => entry.schemaPath),
+    ).toEqual(['#/$defs/fragment/controls/active']);
+    expect(() => blueprint({ ...schema, $ref: '#/$defs/fragment' })).toThrow(
+      expect.objectContaining({ code: FormErrorCode.InvalidControlShape }),
+    );
+  },
+);
