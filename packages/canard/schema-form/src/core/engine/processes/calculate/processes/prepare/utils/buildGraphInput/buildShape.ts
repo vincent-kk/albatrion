@@ -10,14 +10,10 @@ import {
   SCHEMA_TYPE_STRING,
 } from '@/schema-form/constants/jsonSchemaTypes';
 
-import type {
-  BlueprintNode,
-  StoredSourceAddress,
-} from '../../../../../../structures/blueprint';
+import type { BlueprintNode } from '../../../../../../structures/blueprint';
 import type {
   Kind,
   ShapeInput,
-  StoredLayoutInput,
 } from '../../../../structures/contract/types/graphInput';
 
 /** Every kind; a virtual group's address accepts any. */
@@ -38,27 +34,10 @@ export function buildShape(node: BlueprintNode): ShapeInput {
   const row = node.schemaType === undefined ? [] : typeof node.schemaType === 'string' ? [node.schemaType] : node.schemaType;
   const kinds = node.kind === NODE_TYPE_VIRTUAL ? ALL_KINDS
     : node.authoredTypes ?? (node.isNullable && !row.includes(SCHEMA_TYPE_NULL) ? [...row, SCHEMA_TYPE_NULL] : row);
-  const readLayout = node.readOpaqueSourceLayout;
   const shape: ShapeInput = Object.freeze({
     schemaPath: node.schemaPath,
     kinds: Object.freeze([...kinds]),
-    ...(readLayout && { storedLayout: () => buildStoredLayout(readLayout()) }),
   });
   shapes.set(node, shape);
   return shape;
-}
-
-/**
- * Wrap a stored source address as a stored layout.
- * @param address - The blueprint's typed address
- * @returns The layout, descending lazily
- */
-function buildStoredLayout(address: StoredSourceAddress): StoredLayoutInput {
-  return {
-    derived: address.isDerived,
-    descend: (step) => {
-      const child = address.child(step);
-      return child && buildStoredLayout(child);
-    },
-  };
 }

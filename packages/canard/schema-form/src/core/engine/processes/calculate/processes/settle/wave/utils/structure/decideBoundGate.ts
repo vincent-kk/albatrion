@@ -10,7 +10,6 @@ import { enqueueReaders } from '../../../utils/queue/enqueueReaders';
 import { keepPending } from '../decision/keepPending';
 import { tuplesAgree } from '../decision/tuplesAgree';
 import { evaluateGuard } from './selection/evaluateGuard';
-import { readGuardFact } from './selection/readGuardFact';
 import { storeDecision } from './storeDecision';
 
 /**
@@ -37,18 +36,13 @@ export function decideBoundGate(
   }
   const graph = state.template[id];
   const local = state.local[id];
-  const isGuard = GUARD_CONDITION_KEY in gate.input.condition;
-  const facts = isGuard
-    ? gate.reads.map((read, index) =>
-        readGuardFact(form, instance, read, index, gate),
-      )
-    : graph.readConsumed![local](form, id, graph, local);
+  const facts = graph.readConsumed![local](form, id, graph, local);
   const last = state.key[id];
   if (last && tuplesAgree(state.work, facts, last, Object.is)) return;
   const result = keepPending(
     state,
     id,
-    isGuard
+    GUARD_CONDITION_KEY in gate.input.condition
       ? evaluateGuard(state, id, gate.input, facts)
       : graph.evaluate![local](state, id, facts, graph, local),
   );

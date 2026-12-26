@@ -15,7 +15,6 @@ import type { CompileUnit, PendingArray } from '../../../types/compileUnit';
 import { finalize } from '../../finalize';
 import { RankingRefusal } from './RankingRefusal';
 import { addOccurrence } from './addOccurrence';
-import { bindGateArgumentReads } from './bindGateArgumentReads';
 import { bindInjectionDeclarations } from './bindInjectionDeclarations';
 import { bindSourceRoutes } from './bindSourceRoutes';
 import { compileField } from './compileField';
@@ -93,7 +92,6 @@ export function compileRoot(
     if (error instanceof RankingRefusal) return error.refusal;
     throw error;
   }
-  if (directGates) bindGateArgumentReads(units);
   if (
     fixedInjections &&
     !bindInjectionDeclarations(root.graph, facts, (left, right) =>

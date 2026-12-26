@@ -2,8 +2,7 @@ import type { ExpressionInput, HostInput } from './expressionInput';
 
 /**
  * One condition a contribution must pass, bound for that contribution. Its evaluation identity is the
- * authored address, the condition shape, the resolved host, and the target occurrence when `perTarget`
- * holds and the condition reads the target.
+ * authored address, the condition shape and the resolved host.
  */
 export interface GateInput {
   /** Authored address of the condition. */
@@ -12,8 +11,6 @@ export interface GateInput {
   readonly negated: boolean;
   /** Where the condition evaluates. */
   readonly host: HostInput;
-  /** True when the bound contribution can change the target's kinds, so a read of the target is a read per target. */
-  readonly perTarget: boolean;
   /**
    * Present on an `active` that shows or hides the whole field: the field's own, one of a schema its `$ref` reaches, or
    * one an entry of the parent's `controls.fields` gives it. A field shows only while every such condition of its

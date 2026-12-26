@@ -7,7 +7,6 @@ import { readShownFact } from './selection/readShownFact';
  * Read the arguments a compiled expression consumes. Conditions, formulas and presentation rules read
  * an address alike: what the form shows there.
  * @param isSelected - Whether a selection chooses the formula; the chosen expression then leads the facts.
- * @param raws - The arguments that read a target's admitted source instead of its value, if any.
  * @param state - The form as it is read.
  * @param id - The occurrence of the reached expression.
  * @param graph - Its compiled template.
@@ -16,7 +15,6 @@ import { readShownFact } from './selection/readShownFact';
  */
 export function readConsumed(
   isSelected: boolean,
-  raws: ReadonlyMap<number, boolean> | undefined,
   state: FormReading,
   id: number,
   graph: Graph,
@@ -26,7 +24,6 @@ export function readConsumed(
   const reads = derived?.reads ?? graph.reads[local];
   const instance = state.instanceMap[id];
   const facts: unknown[] = derived ? [derived.expression] : [];
-  for (const read of reads)
-    facts.push(readShownFact(state, instance[read], raws?.get(read) === true));
+  for (const read of reads) facts.push(readShownFact(state, instance[read]));
   return facts;
 }

@@ -4,30 +4,26 @@ import {
 
 import type { CompileUnit } from '../../../../types/compileUnit';
 import type { GateInput, ReadInput } from '../../../../../../structures/contract/types/graphInput';
-import { REFUSAL_DEPENDENCY } from '../../../../constants/compileRefusal';
 import {
   CONDITION_EXPRESSION_KEY,
   CONDITION_PROPERTY_KEY,
 } from '../../../../constants/gateCondition';
 import { resolveArgument } from '../resolveArgument';
-import { resolveRead } from '../resolveRead';
 
 /**
- * Bind each argument in authored order. A named guard can read an undeclared key as absence.
- * @param unit - Template of the guard's host.
+ * Bind each argument in authored order. Every kind of condition reads an address alike, also one without a field.
+ * @param unit - Template of the condition's host.
  * @param gate - Authored condition.
  * @param host - Local occurrence of its host.
  * @param context - Context coordinate in the root graph.
- * @returns One coordinate per argument, with -1 for an absent name, or a refusal.
+ * @returns One coordinate per argument, or a refusal.
  */
 export function bindConditionReads(unit: CompileUnit, { condition }: GateInput, host: number, context: number): number[] | string {
-  const resolved = conditionInputs(condition).map((input) =>
-    (GUARD_CONDITION_KEY in condition ? resolveRead : resolveArgument)(unit, input, host, context));
   const reads: number[] = [];
-  for (const read of resolved) {
-    if (typeof read === 'number') reads.push(read);
-    else if (GUARD_CONDITION_KEY in condition && read === REFUSAL_DEPENDENCY) reads.push(-1);
-    else return read;
+  for (const input of conditionInputs(condition)) {
+    const read = resolveArgument(unit, input, host, context);
+    if (typeof read === 'string') return read;
+    reads.push(read);
   }
   return reads;
 }

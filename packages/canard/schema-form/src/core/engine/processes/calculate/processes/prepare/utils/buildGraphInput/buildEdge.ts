@@ -1,12 +1,7 @@
 import { NODE_TYPE_VIRTUAL } from '@/schema-form/constants/fieldNodeTypes';
 
-import {
-  DECLARATION_CONTEXT_CONJUNCTION,
-  DECLARATION_ROLE_DECLARATION,
-} from '@/schema-form/core/engine/foundations/constants/declaration';
-
 import { mergeSelectedSchema } from '../../../../../compile';
-import { hasTypeEffect, readHolder } from '../../../../../../structures/blueprint';
+import { readHolder } from '../../../../../../structures/blueprint';
 import type { ContributionInput, EdgeInput, LayoutInput } from '../../../../structures/contract/types/graphInput';
 import type { BuildScope, ChildBinding } from '../../types/buildScope';
 import { readOwnDeclarations } from '../../../../structures/contract/utils/declarations/readOwnDeclarations';
@@ -34,12 +29,11 @@ export function buildEdge(
   readLayout: (child: ChildBinding) => LayoutInput,
 ): EdgeInput {
   const { node, own } = child;
-  const typeAnchor = own.find(({ role, context, gates }) => role === DECLARATION_ROLE_DECLARATION && context === DECLARATION_CONTEXT_CONJUNCTION && gates.length === 0)?.ownTypes;
   const actives = collectFieldActives(own);
   const contributions = own
     .filter(({ isValidationOnly }) => !isValidationOnly)
     .map((declaration) => buildContribution(scope, declaration, {
-      node, host: { climbSteps: 0 }, perTarget: hasTypeEffect(declaration.schema, declaration.ownTypes, typeAnchor), actives, isOwn: true,
+      node, host: { climbSteps: 0 }, actives, isOwn: true,
     }))
     .concat(addressed)
     .sort(compareAuthoredOrder);

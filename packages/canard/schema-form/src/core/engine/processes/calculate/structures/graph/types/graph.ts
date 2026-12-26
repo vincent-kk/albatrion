@@ -20,14 +20,6 @@ export interface Graph extends GraphAdmission<Graph> {
     number,
     (state: State, id: number) => BudgetDeclaration | null
   >;
-  /** Arguments needing a resolved owner or a raw source, keyed by the consuming equation and read coordinate. */
-  gateArgumentReads?: Map<number, ReadonlyMap<number, boolean>>;
-  /** Gate readers of a slot's raw source. */
-  rawReaders?: Map<number, number[]>;
-  /** Whole-host guards by source slot, reached by descendant source writes. */
-  storedHostReaders?: Map<number, number[]>;
-  /** Whether any template needs to wake whole-host guards on descendant writes. */
-  hasStoredHostReaders?: boolean;
   /** Source writer selected for the mounted root's reader declarations. */
   markSource?: (state: State, slot: number) => void;
   /** Names of dynamically selected flag occurrences. */

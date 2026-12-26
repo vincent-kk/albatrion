@@ -22,7 +22,7 @@ export function readRecursiveConsumed(bindings: ReadonlyMap<number, RecursiveRea
   let moved = false;
   const values = reads.map((index) => {
     const binding = bindings.get(index - template.count);
-    if (!binding) return readShownFact(state, map[index], false);
+    if (!binding) return readShownFact(state, map[index]);
     const { target, anchor } = readOccurrenceBinding(state, map, binding);
     if (anchor !== map[index]) {
       const former = map[index];
@@ -32,7 +32,7 @@ export function readRecursiveConsumed(bindings: ReadonlyMap<number, RecursiveRea
       map[index] = anchor;
       moved = true;
     }
-    return target === undefined ? undefined : readShownFact(state, target, false);
+    return target === undefined ? undefined : readShownFact(state, target);
   });
   if (moved) updateSubscriptions(state, id, before, readAnchors(reads, map, template.count));
   return values;

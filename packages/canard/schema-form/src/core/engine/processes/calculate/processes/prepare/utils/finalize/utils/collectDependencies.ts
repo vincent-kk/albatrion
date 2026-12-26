@@ -2,7 +2,6 @@ import { LEAF, VIRTUAL } from '../../../../../structures/graph/constants/occurre
 import type { Graph } from '../../../../../structures/graph/types/graph';
 import { readSelectionDependencies } from './readSelectionDependencies';
 import { readTwinCoordinates } from './readTwinCoordinates';
-import { collectGuardDependencies } from './collectGuardDependencies';
 import { collectGateChain } from './collectGateChain';
 
 /**
@@ -16,15 +15,11 @@ import { collectGateChain } from './collectGateChain';
 export function collectDependencies(graph: Graph, id: number): number[] {
   const local = graph.reads[id].filter((readOccurrence) => readOccurrence < graph.count);
   const out: number[] = [];
-  const gate = graph.boundGates?.get(id);
-  const raw = gate?.rawTarget;
   for (const dependency of local) {
-    if (dependency !== raw || (graph.formula[dependency] && !gate?.storedHost)) out.push(...readTwinCoordinates(graph, dependency));
-    out.push(...collectGateChain(graph, dependency));
+    out.push(...readTwinCoordinates(graph, dependency), ...collectGateChain(graph, dependency));
     const selection = graph.selections?.get(dependency);
-    if (dependency !== raw && selection?.affectsOutput && dependency !== selection.occurrence) out.push(selection.occurrence);
+    if (selection?.affectsOutput && dependency !== selection.occurrence) out.push(selection.occurrence);
   }
-  if (gate) collectGuardDependencies(graph, gate, out);
   readSelectionDependencies(graph, id, out);
   if (graph.kind[id] === LEAF) out.push(...collectGateChain(graph, id));
   if (graph.produced[id]) {

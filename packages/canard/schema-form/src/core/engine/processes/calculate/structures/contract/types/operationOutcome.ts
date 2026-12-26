@@ -183,8 +183,6 @@ export type Report =
         | 'resetInteraction';
       /** Where the rule evaluated. */
       readonly host: Place;
-      /** The occurrence the rule served, when it differs from the host. */
-      readonly target?: Place;
       /** Authored address of the rule. */
       readonly schemaPath: string;
       /** What was thrown. */

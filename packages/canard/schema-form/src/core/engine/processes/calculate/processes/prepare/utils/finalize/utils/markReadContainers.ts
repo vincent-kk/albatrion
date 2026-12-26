@@ -11,7 +11,7 @@ import type { Graph } from '../../../../../structures/graph/types/graph';
 export function markReadContainers(graph: Graph): boolean[] {
   const read = new Array<boolean>(graph.count).fill(false);
   for (let id = 0; id < graph.count; id++)
-    for (const readOccurrence of graph.reads[id]) if (readOccurrence < graph.count && readOccurrence !== graph.boundGates?.get(id)?.rawTarget)
+    for (const readOccurrence of graph.reads[id]) if (readOccurrence < graph.count)
       for (const twin of readTwinCoordinates(graph, readOccurrence)) read[twin] = true;
   for (const itemTemplate of graph.template)
     if (itemTemplate !== null)

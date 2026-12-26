@@ -101,18 +101,12 @@ export interface SelectedFacts extends SchemaSite {
   readonly requiredNames: readonly string[];
 }
 
-/** One authored gate, bound at its resolved host and optional raw target. */
+/** One authored gate, bound at its resolved host. */
 export interface BoundGate {
   /** Definition used for report location and condition type. */
   readonly input: GateInput;
   /** The local field at the gate's host. */
   readonly host: number;
-  /** The local field supplying a raw read, or -1 for solved reads only. */
-  readonly rawTarget: number;
-  /** Candidate layouts used by a whole-host type guard to filter the raw view. */
-  readonly storedHost?: readonly EdgeInput[];
-  /** Reads in the condition's authored call order. */
-  readonly reads: number[];
   /** Coordinates that attach it. */
   readonly prerequisites: readonly GateCoordinate[];
 }

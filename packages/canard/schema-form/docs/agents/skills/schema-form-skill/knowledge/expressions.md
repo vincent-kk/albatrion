@@ -11,11 +11,9 @@ conditionalField: {
 
 ## Path References Inside Expressions
 
-Conditions, formulas and watches read the published output. An omitted path and an array position without a value both read as `undefined`; the position still counts in the array's length. A condition that selects the type of a live field reads the stored value when it directly references that same field. When the same condition applies to a different field, the reference reads the published output.
+Conditions, formulas and watches read the published output, and an [`if`](#if--then--else) reads the same. An omitted path and an array position without a value both read as `undefined`; the position still counts in the array's length.
 
 The path does not need a field. An expression, a `watch` path and the `rootValue` of an `inject` handler also see a key the schema does not declare and a value written under the name of a field that is hidden or belongs to a branch that does not apply. Such a value is read as it was written: no field converts it, so `'1'` stays text. A `derived` expression runs again when the value changes. The value a hidden field keeps for its return is not part of the published output, and no expression reads it.
-
-When an `if` checks the whole field to choose its type, it ignores any field with a `derived` rule on any branch, including values you enter or load there. For example, `minProperties` skips a manually entered nickname even when its rule is inactive. A rule on the host or one of its ancestors makes the entire host unread. A derived array is unread along with its length. A derived item leaves its position empty and preserves the array length. Use `required` or `properties` to name a property when the condition needs to read it by name.
 
 | Reference   | Meaning                                                                                                      |
 | ----------- | ------------------------------------------------------------------------------------------------------------ |
@@ -162,6 +160,20 @@ A write that brings an object where the form had none works like loaded data: wr
 ## if / then / else
 
 Standard JSON Schema `if`/`then`/`else` gates fragments: the `then` properties belong to the shape only while the `if` guard passes, and the `else` properties only while it fails. The guard is evaluated synchronously through the validator's guard entry point; with no validator selected (no `validatorFactory` on the Form or a FormProvider, and no validator plugin), both `then` and `else` stay off.
+
+An `if` reads what an expression at the same place reads: also a key the schema does not declare and a value that a `derived` rule gave.
+
+A type that a `then` chooses must not change the answer of its own `if`. Suppose a `then` makes `amount` a number while `amount` is `'2'`. The field then reads the number 2, so the `if` fails, the field reads `'2'` again and the `if` holds again. Such an input never settles: a write is discarded with the error under [Circular References](#circular-references), and a form does not open with such a value. State a condition that also holds for the value the chosen type reads, or choose the type by another field. The same applies to `controls.active`.
+
+```typescript
+const amountSchema = {
+  type: 'object',
+  properties: { amount: { type: ['string', 'number'] } },
+  if: { properties: { amount: { enum: ['2', 2] } }, required: ['amount'] },
+  then: { properties: { amount: { type: 'number' } } },
+} satisfies JSONSchema;
+// defaultValue { amount: '2' } → { amount: 2 }
+```
 
 ## Circular References
 

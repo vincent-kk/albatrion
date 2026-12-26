@@ -27,14 +27,16 @@ export function structureForms(seed: number): ProbeForm[] {
   ];
   return [
     {
-      name: 'typing-gate-reads-its-own-source',
+      // The condition holds for the source and for what the chosen type reads. One that holds for the source alone does
+      // not settle, and the reference, which reads the source, cannot judge it.
+      name: 'typing-gate-holds-for-its-own-reading',
       compareReloadToReference: true,
       schema: {
         type: 'object',
         properties: { p: { type: ['string', 'number'] } },
         allOf: [
           {
-            if: { properties: { p: { const: String(seed + 1) } } },
+            if: { properties: { p: { enum: [String(seed + 1), seed + 1] } } },
             then: { properties: { p: { type: 'number' } } },
             else: { properties: { p: { type: 'string' } } },
           },
@@ -43,7 +45,7 @@ export function structureForms(seed: number): ProbeForm[] {
       data: { p: String(seed + 1) },
       operations: [
         { kind: 'reload-output' },
-        { kind: 'load', value: { p: seed + 1 } },
+        { kind: 'load', value: { p: seed + 2 } },
       ],
     },
     {

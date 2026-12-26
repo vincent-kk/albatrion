@@ -16,14 +16,13 @@ import {
 } from '../../../../constants/gateCondition';
 
 /**
- * Identify a condition by its authored address, condition shape, resolved host and raw target.
+ * Identify a condition by its authored address, condition shape and resolved host.
  * @param gate - The condition's input, before contribution polarity.
  * @param host - The resolved host's address.
- * @param rawTarget - The raw target's local address, or -1.
  * @returns The condition's identity within its graph.
  */
-export function gateIdentity(gate: GateInput, host: number, rawTarget: number): string {
+export function gateIdentity(gate: GateInput, host: number): string {
   const { condition, schemaPath } = gate;
   const shape = CONDITION_EXPRESSION_KEY in condition ? CONDITION_EXPRESSION_KEY : CONDITION_PROPERTY_KEY in condition ? CONTROL_KEY.discriminator : GUARD_CONDITION_KEY in condition ? FAILURE_SUBJECT_GUARD : CONDITION_LITERAL_KEY;
-  return JSON.stringify([schemaPath, shape, host, rawTarget]);
+  return JSON.stringify([schemaPath, shape, host]);
 }

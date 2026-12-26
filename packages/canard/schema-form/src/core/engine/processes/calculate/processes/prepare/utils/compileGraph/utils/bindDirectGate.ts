@@ -38,7 +38,7 @@ export function bindDirectGate(
   graph.ownGate[id] = gate;
   graph.gated[gate].push(id);
   (unit.boundGateIds ??= new Map()).set(
-    gateIdentity(definition, graph.slot[id], -1),
+    gateIdentity(definition, graph.slot[id]),
     gate,
   );
   const ancestors: number[] = [];

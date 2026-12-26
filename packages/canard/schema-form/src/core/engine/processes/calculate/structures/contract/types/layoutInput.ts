@@ -8,23 +8,6 @@ export interface ShapeInput {
   readonly schemaPath: string;
   /** Kinds of the address when no selected contribution states any. */
   readonly kinds: readonly Kind[];
-  /**
-   * Read the source-only addresses below a terminal shape; absent when it has none.
-   * @returns The layout of the shape's root address
-   */
-  storedLayout?(): StoredLayoutInput;
-}
-
-/** Typed addresses inside an opaque stored value. */
-export interface StoredLayoutInput {
-  /** Some formula targets this address. */
-  readonly derived: boolean;
-  /**
-   * Follow one name or position.
-   * @param step - A property name or an array position
-   * @returns The address reached, or undefined when the schema declares none there
-   */
-  descend(step: string | number): StoredLayoutInput | undefined;
 }
 
 /** One binding of a child under a host. Several edges with one name are candidates for one address, in fold order. */

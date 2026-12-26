@@ -16,7 +16,6 @@ import { touchTwinReaders } from '../../../utils/install/touchTwinReaders';
 import { touchUnownedReaders } from '../../../utils/install/touchUnownedReaders';
 import { expandPropertyRegion } from '../../../utils/instances/expandPropertyRegion';
 import { journalWrite } from '../../../utils/journal/journalWrite';
-import { enqueueRawReaders } from '../../../utils/selections/enqueueRawReaders';
 import { reliveSelectedFlags } from '../../../utils/selections/reliveSelectedFlags';
 import { parkPortions } from '../entry/parkPortions';
 import { isLiveAt } from './isLiveAt';
@@ -71,7 +70,6 @@ export function relive(
     if (written) parkPortions(state, id, written);
   }
   if (graph.flagNames) reliveSelectedFlags(state, id, on);
-  if (graph.rawReaders) enqueueRawReaders(state, state.slot[id]);
   reliveTwins();
   if (state.kind[id] === LEAF)
     return on ? undefined : setLeaf(state, id, undefined);

@@ -5,7 +5,7 @@ import { bindGateOccurrence } from './bindGateOccurrence';
 import { makeGateCoordinate } from './makeGateCoordinate';
 
 /**
- * Bind one authored condition by resolved host and raw target, and return the requested polarity.
+ * Bind one authored condition by its resolved host, and return the requested polarity.
  * @param unit - The template of the contribution.
  * @param field - Its representative occurrence.
  * @param definition - The condition and prerequisites bound by the blueprint.
