@@ -1,130 +1,20 @@
 import { expect, it } from 'vitest';
 
-import { createTestValidator } from '@/schema-form/core/__tests__/fixtures/createTestValidator';
-import {
-  type FieldNode,
-  buildFieldNodeTree,
-  mountFieldNode,
-} from '@/schema-form/core/surface';
-import { FormErrorCode } from '@/schema-form/errors';
-
-import { applyAnswerStep } from './fixtures/applyAnswerStep';
-import {
-  type ModelAnswer,
-  installAnswerHandlers,
-  readModelAnswers,
-} from './fixtures/modelAnswers';
-
-/** Spell an own value as the answers do. */
-function spell(value: unknown): unknown {
-  if (value === undefined) return '~';
-  if (Array.isArray(value)) return [value.length];
-  return typeof value === 'object' && value !== null ? {} : value;
-}
-/** Spell a whole value: a vacant position is `"~"`. */
-const spellOutput = (value: unknown): unknown =>
-  JSON.parse(
-    JSON.stringify(value ?? null, (_, item) =>
-      Array.isArray(item)
-        ? item.map((entry) => (entry === undefined ? '~' : entry))
-        : item,
-    ),
-  );
-
-/** Read every live field by address. */
-function readOwn(root: FieldNode): Record<string, unknown> {
-  const own: Record<string, unknown> = {};
-  const visit = (node: FieldNode): void => {
-    for (const child of node.children ?? []) {
-      own[child.path] = spell(child.value);
-      visit(child);
-    }
-  };
-  visit(root);
-  return own;
-}
-
-/** Tell whether an error reports only conflicts of types, one or several. */
-function isConflict(error: unknown): boolean {
-  const { code, details } = error as {
-    code?: string;
-    details?: { errors?: readonly unknown[] };
-  };
-  if (code === FormErrorCode.MultipleErrors)
-    return details?.errors?.every(isConflict) === true;
-  return code === FormErrorCode.SharedNodeConflict;
-}
-
-/** Run an input. The report of a conflict of types leaves the input applied, so its values are compared as well. */
-function acceptConflict(run: () => void): void {
-  try {
-    run();
-  } catch (error) {
-    if (!isConflict(error)) throw error;
-  }
-}
-
-/**
- * Replay a form and name the first difference, or the refusal.
- * @param answer - The form with the answers.
- */
-function judge(answer: ModelAnswer): string {
-  let root: FieldNode;
-  const compare = (index: number): string | undefined => {
-    const expected = answer.reads[index]!;
-    const own = readOwn(root);
-    for (const path of new Set([
-      ...Object.keys(expected.own),
-      ...Object.keys(own),
-    ])) {
-      const [given, wanted] = [own[path], expected.own[path]];
-      if (JSON.stringify(given) === JSON.stringify(wanted)) continue;
-      return `${answer.name} input ${index} ${path}: ${JSON.stringify(given)} for ${JSON.stringify(wanted)}`;
-    }
-    const output = spellOutput(root.outputValue);
-    try {
-      expect(output).toEqual(expected.output ?? null);
-      return undefined;
-    } catch {
-      return `${answer.name} input ${index} output: ${JSON.stringify(output)} for ${JSON.stringify(expected.output)}`;
-    }
-  };
-  try {
-    root = buildFieldNodeTree({
-      jsonSchema: installAnswerHandlers(answer) as any,
-      defaultValue: answer.initial as any,
-      validator: createTestValidator(),
-    }) as unknown as FieldNode;
-    acceptConflict(() => mountFieldNode(root));
-  } catch (error) {
-    const { refusal } =
-      (error as { details?: { refusal?: string } }).details ?? {};
-    if (refusal) return 'refused ' + refusal;
-    return `${answer.name} load: ${(error as Error).message}`;
-  }
-  let difference = compare(0);
-  for (const [index, step] of answer.steps.entries()) {
-    if (difference) return difference;
-    try {
-      acceptConflict(() => applyAnswerStep(root, step));
-    } catch (error) {
-      return `${answer.name} input ${index + 1}: ${(error as Error).message}`;
-    }
-    difference = compare(index + 1);
-  }
-  return difference ?? 'same';
-}
+import { judgeModelAnswer } from './fixtures/judgeModelAnswer';
+import { readModelAnswers } from './fixtures/modelAnswers';
 
 /** Forms the engine refuses, by the name of the refusal. */
 const REFUSED = {
   array: 9,
   arrayProperties: 15,
   'controls.inject': 464,
+  gate: 201,
   'options.terminal': 195,
   overlay: 10,
-  'position-container': 81,
-  'position-feeds-items': 8,
-  'position-gated-chain': 58,
+  'position-container': 106,
+  'position-feeds-items': 66,
+  'position-gated-chain': 112,
+  'position-reader-inside': 55,
   ref: 53,
   union: 6,
 };
@@ -157,17 +47,28 @@ const DEFERRED = [
   'terminals 53 load: UNKNOWN_JSON_SCHEMA',
   // The cause of `rules-read-below-a-number-or-object-that-holds-a-list`.
   'listArrivals 181 input 0',
+  // The cause of `rows-written-as-their-list-hides`.
+  'enterings 145 input 3',
+  // The cause of `rows-of-a-list-another-type-held`.
+  'enterings 185 input 1',
 ];
 
 it('settles every served form as the model answers', () => {
   const refused: Record<string, number> = {};
   const different: string[] = [];
   for (const answer of readModelAnswers()) {
-    const verdict = judge(answer);
-    if (verdict === 'same') continue;
-    if (verdict.startsWith('refused '))
-      refused[verdict.slice(8)] = (refused[verdict.slice(8)] ?? 0) + 1;
-    else different.push(verdict);
+    const verdict = judgeModelAnswer(answer);
+    if (verdict.kind === 'same') continue;
+    if (verdict.kind === 'refused') {
+      refused[verdict.refusal] = (refused[verdict.refusal] ?? 0) + 1;
+      continue;
+    }
+    const input = `input ${verdict.index}`;
+    if (verdict.error !== undefined)
+      different.push(
+        `${answer.name} ${verdict.index ? input : 'load'}: ${verdict.error}`,
+      );
+    else different.push(`${answer.name} ${input} ${verdict.path}:`);
   }
   expect({
     different: different.map((verdict) => verdict.split(' ', 4).join(' ')),

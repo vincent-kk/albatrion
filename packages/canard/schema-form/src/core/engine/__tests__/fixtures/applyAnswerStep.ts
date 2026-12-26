@@ -1,5 +1,5 @@
 import type { FieldNode } from '@/schema-form/core/surface';
-import { SetValueOption } from '@/schema-form/core/surface';
+import { SetValueOption, setContext } from '@/schema-form/core/surface';
 
 /**
  * Apply a step of a model answer through the public nodes. An address without a live node takes no input.
@@ -11,6 +11,8 @@ export function applyAnswerStep(
   step: Record<string, unknown>,
 ): void {
   const [mode, argument] = Object.entries(step)[0]!;
+  if (mode === 'context')
+    return setContext(root, argument as Record<string, unknown>);
   if (mode === 'merge' || mode === 'overwrite')
     return void root.setValue(
       argument,

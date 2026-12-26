@@ -21,6 +21,8 @@ export interface ModelAnswer {
   readonly name: number | string;
   readonly schema: Record<string, unknown>;
   readonly initial: unknown;
+  /** Initial expression context, replaced by each context step. */
+  readonly context?: Readonly<Record<string, unknown>>;
   readonly steps: readonly Record<string, unknown>[];
   /** The load, then every step. */
   readonly reads: readonly AnswerReading[];
@@ -40,11 +42,10 @@ export interface ModelAnswer {
 }
 
 /** Read every answered form. */
-export const readModelAnswers = (): ModelAnswer[] =>
-  readFileSync(
-    resolve(__dirname, '../../../../../tools/model-scenes/answers.jsonl'),
-    'utf8',
-  )
+export const readModelAnswers = (
+  file = resolve(__dirname, '../../../../../tools/model-scenes/answers.jsonl'),
+): ModelAnswer[] =>
+  readFileSync(file, 'utf8')
     .trimEnd()
     .split('\n')
     .map((line) => JSON.parse(line));
