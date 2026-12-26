@@ -32,7 +32,11 @@ export function observeFormula(
     return forgetObservation(state, slot);
   const facts = graph.readConsumed![local](state, id, graph, local);
   const last = state.key[slot];
-  if (!isRetry && last && tuplesAgree(facts, last, isSameValueZero))
+  if (
+    !isRetry &&
+    last &&
+    tuplesAgree(state.work, facts, last, isSameValueZero)
+  )
     return false;
   journalWrite(state, 'key', slot);
   state.key[slot] = facts;

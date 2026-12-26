@@ -4,6 +4,12 @@ import type { SelectedFacts } from '../../graph/types/selection';
 import type { Arrival } from './arrival';
 import type { ParkedValue } from './parkedValue';
 
+/** The answers of each leaf comparison about two objects, by the object read now and the one read last. */
+export type ComparedPairs = Map<
+  (left: unknown, right: unknown) => boolean,
+  WeakMap<object, WeakMap<object, boolean>>
+>;
+
 /**
  * The queues and notes of one settlement. A settled operation leaves every one of them empty, so the next operation uses
  * the same object; a failed one is given up with its object.
@@ -72,6 +78,8 @@ export interface SettlementWork {
   readonly restlessHandlers: number[];
   /** Whether a field left with an observation since the last wave; the next wave then still changes something. */
   hasForgotten: boolean;
+  /** Whether two objects that conditions and formulas read agree, kept so many readers of them compare once. */
+  compared: ComparedPairs | undefined;
   /** Waves of an input that went past the wave limit; 0 for any other. */
   waves: number;
   /** The limit that ended the settlement; undefined while none did. */

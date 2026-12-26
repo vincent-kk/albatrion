@@ -11,4 +11,5 @@ export function settle(state: State): void {
   settleWaves(state);
   state.work.heldRecords.clear();
   state.work.carried.clear();
+  state.work.compared = undefined;
 }

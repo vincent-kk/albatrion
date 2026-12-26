@@ -44,7 +44,7 @@ export function decideBoundGate(
       )
     : graph.readConsumed![local](form, id, graph, local);
   const last = state.key[id];
-  if (last && tuplesAgree(facts, last, Object.is)) return;
+  if (last && tuplesAgree(state.work, facts, last, Object.is)) return;
   const result = keepPending(
     state,
     id,
