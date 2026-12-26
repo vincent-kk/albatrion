@@ -1,13 +1,24 @@
-import { isPlainObject } from '@winglet/common-utils/filter';
+import { inspect } from 'node:util';
+
+import { isArray, isPlainObject } from '@winglet/common-utils/filter';
 
 import type { FieldNode } from '@/schema-form/core/surface';
 
+import { PRODUCT_CONVERSIONS } from '../../fixtures/productConversions';
 import { listSchemas } from './listSchemas';
+
+/** Tell whether a field can show a value for its source: the source itself, or what the product converts it to. */
+const isReadFrom = (shown: unknown, source: unknown): boolean =>
+  [
+    source,
+    PRODUCT_CONVERSIONS.asString(source),
+    PRODUCT_CONVERSIONS.fallback(source),
+  ].some((value) => Object.is(shown, value));
 
 /** What a check of the arrays of a form found. */
 export interface CheckedSources {
-  /** How many live arrays were looked at. */
-  readonly arrays: number;
+  /** How many shown values were compared with a source; a value left out does not count. */
+  readonly compared: number;
   /** The values the arrays show and their source does not hold. */
   readonly uncovered: readonly string[];
 }
@@ -31,15 +42,16 @@ export function createSourceCheck(
         declared.default !== undefined || controls?.derived ? [path] : [],
     ),
   );
+  let compared = 0;
   const listUncovered = (
     shown: unknown,
     source: unknown,
     path: string,
   ): string[] => {
-    if (shown === undefined || shown === null) return [];
+    if (shown === undefined) return [];
     if (calculated.has(generalize(path))) return [];
-    if (Array.isArray(shown))
-      return Array.isArray(source)
+    if (isArray(shown))
+      return isArray(source)
         ? shown.flatMap((row, place) =>
             listUncovered(row, source[place], path + '/' + place),
           )
@@ -50,20 +62,18 @@ export function createSourceCheck(
         listUncovered(value, held[name], path + '/' + name),
       );
     }
-    // A field shows a written value in its own type: 7 for "7".
-    return String(shown) === String(source) || Number(shown) === Number(source)
+    compared++;
+    return isReadFrom(shown, source)
       ? []
-      : [path + ' shows ' + String(shown) + ', its source ' + String(source)];
+      : [path + ' shows ' + inspect(shown) + ', its source ' + inspect(source)];
   };
   return (root) => {
+    compared = 0;
     const nodes = [root];
     for (const node of nodes) nodes.push(...(node.children ?? []));
-    const arrays = nodes.filter(({ type }) => type === 'array');
-    return {
-      arrays: arrays.length,
-      uncovered: arrays.flatMap(({ outputValue, source, path }) =>
-        listUncovered(outputValue, source, path),
-      ),
-    };
+    const uncovered = nodes.flatMap(({ type, outputValue, source, path }) =>
+      type === 'array' ? listUncovered(outputValue, source, path) : [],
+    );
+    return { compared, uncovered };
   };
 }

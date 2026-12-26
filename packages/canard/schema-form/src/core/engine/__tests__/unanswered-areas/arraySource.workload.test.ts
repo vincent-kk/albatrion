@@ -8,13 +8,13 @@ it('shows below an array only what its source holds', () => {
   const uncovered: string[] = [];
   const failed: string[] = [];
   const distinct = new Set<string>();
-  let arrays = 0;
+  let compared = 0;
   for (const [{ name, ...form }] of listObjectForms()) {
     if (form.inject) continue;
     const checkSources = createSourceCheck(form.schema);
     const readings = playForm({ name, ...form }, undefined, (root) => {
       const checked = checkSources(root);
-      arrays += checked.arrays;
+      compared += checked.compared;
       uncovered.push(...checked.uncovered.map((line) => name + ' ' + line));
     });
     if (typeof readings === 'string') continue;
@@ -24,8 +24,8 @@ it('shows below an array only what its source holds', () => {
   }
   expect(uncovered).toEqual([]);
   expect(failed).toEqual([]);
-  expect({ forms: distinct.size, arrays }).toEqual({
+  expect({ forms: distinct.size, compared }).toEqual({
     forms: 3582,
-    arrays: 15_890,
+    compared: 30_436,
   });
 });

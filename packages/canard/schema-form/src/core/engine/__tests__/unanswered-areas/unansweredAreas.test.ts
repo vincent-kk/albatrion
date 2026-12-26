@@ -98,21 +98,32 @@ it('refuses the writes of a formula and shows what it shows without them', () =>
 });
 
 it('holds in the source of an array what the array shows', () => {
-  const checkSources = createSourceCheck(FORM.schema);
-  const { default: _rows, ...rows } = (FORM.schema.properties as any).rows;
+  const {
+    default: _rows,
+    items,
+    ...rows
+  } = (FORM.schema.properties as any).rows;
+  const properties = { ...items.properties, n: { type: ['string', 'null'] } };
   const form = {
     ...FORM,
-    schema: { ...FORM.schema, properties: { on: NUMBER, rows } },
-    initial: { on: 1, rows: [{ x: '1', w: 2 }] },
+    schema: {
+      ...FORM.schema,
+      properties: {
+        on: NUMBER,
+        rows: { ...rows, items: { type: 'object', properties } },
+      },
+    },
+    initial: { on: 1, rows: [{ x: '1', n: null }, { n: 2 }] },
   };
+  const checkSources = createSourceCheck(form.schema);
   const checked: CheckedSources[] = [];
   const readings = playForm(form, undefined, (root) =>
     checked.push(checkSources(root)),
   );
   if (typeof readings === 'string') throw new Error(readings);
   expect(readings.map(({ failure }) => failure)).toEqual(APPLIED_INPUTS);
-  // The third step hides the rows.
+  // The third step hides the rows, and the last writes `x` and the undeclared `w`.
   expect(checked).toEqual(
-    [1, 1, 1, 0, 1].map((arrays) => ({ arrays, uncovered: [] })),
+    [3, 3, 4, 0, 2].map((compared) => ({ compared, uncovered: [] })),
   );
 });
