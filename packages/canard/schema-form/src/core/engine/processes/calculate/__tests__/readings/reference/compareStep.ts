@@ -206,9 +206,7 @@ function runSettled(
   result: Result,
   previous: Result | undefined,
 ): void {
-  const failure = result.failures?.find(
-    (entry) => entry.kind === 'gate' && !entry.schemaPath.endsWith('/if'),
-  );
+  const failure = result.failures?.find(({ kind }) => kind === 'gate');
   if (failure && expect.getState().currentTestName !== THROWS_NOTHING) {
     expect(run).toThrow(
       expect.objectContaining({
