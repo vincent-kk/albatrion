@@ -26,6 +26,6 @@ it('shows below an array only what its source holds', () => {
   expect(failed).toEqual([]);
   expect({ forms: distinct.size, compared }).toEqual({
     forms: 3601,
-    compared: 30_455,
+    compared: 30_456,
   });
 });

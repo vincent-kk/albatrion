@@ -24,7 +24,6 @@ const REFUSED = {
  */
 const DEFERRED = [
   'condition-reads-place-hidden-by-its-fragment input 0 /q:',
-  'moved-row-onto-null-row input 2 output:',
   'condition-reads-below-a-number-of-a-fragment input 0 /q:',
   'output-setting-beside-a-reference input 0 output:',
   'rules-read-below-a-number-or-object-that-holds-a-list input 0 /q:',

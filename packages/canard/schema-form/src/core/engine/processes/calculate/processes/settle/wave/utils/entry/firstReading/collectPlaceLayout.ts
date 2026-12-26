@@ -8,13 +8,16 @@ import type { ReadDecision } from '../../../../../../structures/state/types/read
 import type { State } from '../../../../../../structures/state/types/state';
 import { collectOpenLayout } from './collectOpenLayout';
 import { hasSameLayout } from './hasSameLayout';
+import { isOpened } from './isOpened';
+import { isUnconditional } from './isUnconditional';
 import type { Layout } from './listFirstLayout';
 import { readFormerDecision } from './readFormerDecision';
 import { readFormerLayout } from './readFormerLayout';
 
 /**
- * Show a row through the layout of the row that stood at its position. An inner row without a counterpart is past the
- * previous length of its own array and shows what no condition decides.
+ * Show a row through the layout of the row that stood at its position, and what the row brings to a place that showed
+ * nothing. An inner row without a counterpart is past the previous length of its own array and shows what no condition
+ * decides.
  * @param state - The state after the input was installed; read only.
  * @param row - The row.
  * @param arrival - The row that stood there and whether `row` is new.
@@ -48,10 +51,26 @@ export function collectPlaceLayout(
     if (state.instanceMap[id] !== map) return pair(id, former);
     const kind = state.kind[id];
     if (kind !== SELECTION && !isField(kind)) return;
-    layout.set(id, readFormerLayout(state, former));
+    const shown = readFormerLayout(state, former);
+    const isFilled =
+      kind !== SELECTION && !shown && fillsPlace(state, id, layout, decideHere);
+    layout.set(id, isFilled || shown);
     if (kind === ARRAY)
       state.items[id]!.forEach((item, index) =>
         pair(item, state.items[former]![index]),
       );
   });
+}
+/** Tell whether a place offers a field without a condition and the row showed that field or has a value for it. */
+function fillsPlace(
+  state: State,
+  id: number,
+  layout: Layout,
+  decide: ReadDecision,
+): boolean {
+  return (
+    (state.live[id] || state.stored[state.slot[id]] !== undefined) &&
+    isOpened(state, state.parent[id], layout) &&
+    isUnconditional(state, id, decide)
+  );
 }
