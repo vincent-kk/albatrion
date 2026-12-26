@@ -1,6 +1,7 @@
 import type { FormReading } from '../../../../../structures/state/types/formReading';
 import type { State } from '../../../../../structures/state/types/state';
 import { divideLoaded } from './divideLoaded';
+import { takeMatching } from './divideLoaded/takeMatching';
 import { isKeptByField } from './isKeptByField';
 
 /**
@@ -11,10 +12,6 @@ import { isKeptByField } from './isKeptByField';
  * @param form - The form the conditions were decided on.
  */
 export function divideKept(state: State, form: FormReading): void {
-  const kept: number[] = [];
-  const others: number[] = [];
-  for (const id of state.work.loaded.splice(0))
-    (isKeptByField(form, id) ? kept : others).push(id);
+  const kept = takeMatching(state.work.loaded, (id) => isKeptByField(form, id));
   divideLoaded(state, form, kept);
-  state.work.loaded.push(...others);
 }

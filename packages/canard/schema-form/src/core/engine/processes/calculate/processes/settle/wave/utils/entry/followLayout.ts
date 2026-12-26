@@ -2,6 +2,7 @@ import type { FormReading } from '../../../../../structures/state/types/formRead
 import type { State } from '../../../../../structures/state/types/state';
 import { applyStructure } from '../structure/applyStructure';
 import { divideLoaded } from './divideLoaded';
+import { takeMatching } from './divideLoaded/takeMatching';
 import { divideReceived } from './divideReceived';
 
 /**
@@ -17,13 +18,11 @@ export function followLayout(state: State, form?: FormReading): void {
 }
 /** Divide the values the input brought, except those in a row that may still show in this step. */
 function divideDecided(state: State): void {
-  if (state.work.loaded.length === 0) return;
-  const decided: number[] = [];
-  const waiting: number[] = [];
-  for (const id of state.work.loaded.splice(0))
-    (liesInWaitingRow(state, id) ? waiting : decided).push(id);
+  const decided = takeMatching(
+    state.work.loaded,
+    (id) => !liesInWaitingRow(state, id),
+  );
   divideLoaded(state, state, decided);
-  state.work.loaded.push(...waiting);
 }
 /** Tell whether the outermost hidden step down to a value is a row of a list that has just appeared. */
 function liesInWaitingRow(state: State, id: number): boolean {

@@ -2,6 +2,7 @@ import type { State } from '../../../../../structures/state/types/state';
 import { listLeavingPlaces } from '../structure/listLeavingPlaces';
 import { type Standing, readStanding } from './divideLeaving/readStanding';
 import { divideLoaded } from './divideLoaded';
+import { takeMatching } from './divideLoaded/takeMatching';
 import { divideObject } from './divideObject';
 import { holdOwnRows } from './holdOwnRows';
 
@@ -30,11 +31,5 @@ export function divideLeaving(state: State): void {
   const leavingRows = [...rows].filter(isLeaving);
   for (const row of leavingRows) rows.delete(row);
   holdOwnRows(state, leavingRows, read);
-  divideLoaded(state, state, takeAll(loaded, isLeaving), read);
-}
-/** Take the entries that pass out of a list. */
-function takeAll(list: number[], passes: (id: number) => boolean): number[] {
-  const entries = list.splice(0);
-  list.push(...entries.filter((id) => !passes(id)));
-  return entries.filter(passes);
+  divideLoaded(state, state, takeMatching(loaded, isLeaving), read);
 }

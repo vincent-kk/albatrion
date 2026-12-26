@@ -15,8 +15,7 @@ export function listLeavingPlaces(state: State): ReadonlySet<number> {
     const twins = state.selectionAt[id]?.twins ?? [state.local[id]];
     if (
       twins.some(
-        (twin) =>
-          state.live[map[twin]] && !state.work.entering.has(map[twin]),
+        (twin) => state.live[map[twin]] && !state.work.entering.has(map[twin]),
       ) &&
       !twins.some((twin) => isLiveAt(state, map[twin]))
     )
