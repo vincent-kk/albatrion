@@ -30,8 +30,6 @@ export interface Blueprint {
     readonly isBranchless: boolean;
     /** At least one supported control was authored as an expression string. */
     readonly hasExpressions: boolean;
-    /** Automatic value/interaction rules exist independently of gates. */
-    readonly hasDerive: boolean;
     /** A watch declaration exists, including an empty authored list. */
     readonly hasWatch: boolean;
   };

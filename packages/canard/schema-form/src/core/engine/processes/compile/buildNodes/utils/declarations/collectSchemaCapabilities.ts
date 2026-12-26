@@ -1,5 +1,3 @@
-import { DERIVE_CONTROL_KEYS } from '@/schema-form/constants/reservedSchemaKeys';
-
 import type { AnalysisContext } from '../../../types/analysis';
 import type { BlueprintSchema } from '../../../../../structures/blueprint';
 import { readSchemaObject } from '../../../utils/analyze/readSchemaObject';
@@ -33,11 +31,6 @@ export const collectSchemaCapabilities = (
     if (!group) continue;
     if (group.active !== undefined) capabilities.isBranchless = false;
     if (group.watch !== undefined) capabilities.hasWatch = true;
-    for (let key = 0; key < DERIVE_CONTROL_KEYS.length; key++)
-      if (group[DERIVE_CONTROL_KEYS[key]] !== undefined) {
-        capabilities.hasDerive = true;
-        break;
-      }
     if (!capabilities.hasExpressions)
       for (let key = 0; key < EXPRESSION_CONTROL_KEYS.length; key++)
         if (typeof group[EXPRESSION_CONTROL_KEYS[key]] === 'string') {

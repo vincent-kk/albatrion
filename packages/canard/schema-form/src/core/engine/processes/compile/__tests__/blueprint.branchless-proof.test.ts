@@ -26,7 +26,6 @@ describe('branchless declaration reach and independent capabilities', () => {
     expect(Reflect.get(result, 'capabilities')).toEqual({
       isBranchless: true,
       hasExpressions: false,
-      hasDerive: false,
       hasWatch: false,
     });
     expect(result.fragments.length).toBeGreaterThan(result.nodes.length);

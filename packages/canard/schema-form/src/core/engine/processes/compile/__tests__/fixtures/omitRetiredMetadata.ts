@@ -6,7 +6,7 @@ const RETIRED: readonly (readonly [
   names: readonly string[],
 ])[] = [
   [/^\/graph$/, ['dependencies']],
-  [/^\/capabilities$/, ['hasState', 'hasDependencies']],
+  [/^\/capabilities$/, ['hasState', 'hasDependencies', 'hasDerive']],
   [/\/childEntries\/#$/, ['hostPath']],
   [/\/declarations\/#$/, ['hostPath', 'isInherited']],
   [/^\/graph\/fragments\/#$/, ['context', 'inheritedOverlays']],

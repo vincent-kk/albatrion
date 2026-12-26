@@ -48,7 +48,6 @@ vi.mock(
           const capabilities = args[0].capabilities;
           capabilities.isBranchless = false;
           capabilities.hasExpressions = true;
-          capabilities.hasDerive = true;
           capabilities.hasWatch = true;
         }
       },

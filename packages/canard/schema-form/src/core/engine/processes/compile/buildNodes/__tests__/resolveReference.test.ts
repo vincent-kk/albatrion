@@ -15,7 +15,6 @@ const createContext = (
   capabilities: {
     isBranchless: true,
     hasExpressions: false,
-    hasDerive: false,
     hasWatch: false,
   },
   schema: {},
