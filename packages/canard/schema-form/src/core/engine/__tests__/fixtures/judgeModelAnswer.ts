@@ -12,7 +12,7 @@ import {
   compareReading,
 } from './model-answers/compareReading';
 import { discardInput } from './model-answers/discardInput';
-import { type ModelAnswer, installAnswerHandlers } from './modelAnswers';
+import { type ModelAnswer, createAnswerSchema } from './modelAnswers';
 
 /** Refusals have a name, while unexpected errors are differences at the input that raised them. */
 type Verdict =
@@ -34,7 +34,7 @@ export function judgeModelAnswer(answer: ModelAnswer): Verdict {
   let isLoading = true;
   try {
     const root = buildFieldNodeTree({
-      jsonSchema: installAnswerHandlers(answer) as any,
+      jsonSchema: createAnswerSchema(answer) as any,
       defaultValue: structuredClone(answer.initial) as any,
       context: answer.context,
       validator: createTestValidator(),

@@ -2,7 +2,7 @@ import { createTestValidator } from '@/schema-form/core/__tests__/fixtures/creat
 import { type FieldNode, buildFieldNodeTree } from '@/schema-form/core/surface';
 import type { FormErrorRecord } from '@/schema-form/errors';
 
-import { type ModelAnswer, installAnswerHandlers } from './modelAnswers';
+import { type ModelAnswer, createAnswerSchema } from './modelAnswers';
 
 /** What a check adds to a form it opens. */
 export interface AnswerFormOptions {
@@ -27,7 +27,7 @@ export function openAnswerForm(
 ): FieldNode | string {
   try {
     const root: FieldNode = buildFieldNodeTree({
-      jsonSchema: installAnswerHandlers(answer) as any,
+      jsonSchema: createAnswerSchema(answer) as any,
       defaultValue: structuredClone(answer.initial) as any,
       context: createContext
         ? { ...answer.context, ...createContext(() => root) }
