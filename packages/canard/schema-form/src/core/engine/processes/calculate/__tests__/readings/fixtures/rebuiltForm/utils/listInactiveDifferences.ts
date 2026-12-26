@@ -40,8 +40,8 @@ export function listInactiveDifferences(
   return [
     ...listDifference(
       'values of hidden fields',
-      listEntries(engineState.inactive),
-      listEntries(inactive),
+      sortOwners(engineState.inactive),
+      sortOwners(inactive),
     ),
     ...listDifference(
       'values of hidden fields by path',
@@ -51,12 +51,6 @@ export function listInactiveDifferences(
   ];
 }
 
-/** The entries of every owner that has any. */
-function listEntries({ owners }: InactiveState): Map<number, unknown> {
-  return new Map(
-    [...owners]
-      .filter(([, { entries }]) => entries.length)
-      .sort(([left], [right]) => left - right)
-      .map(([ref, { entries }]) => [ref, entries]),
-  );
-}
+/** The owners in the order of their references: an owner that lists nothing is kept by neither side. */
+const sortOwners = ({ owners }: InactiveState): InactiveState['owners'] =>
+  new Map([...owners].sort(([left], [right]) => left - right));
