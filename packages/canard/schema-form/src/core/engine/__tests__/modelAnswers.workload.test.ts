@@ -8,7 +8,7 @@ const REFUSED = {
   array: 9,
   arrayProperties: 15,
   'controls.inject': 464,
-  gate: 209,
+  gate: 201,
   'options.terminal': 195,
   overlay: 10,
   'position-container': 114,
