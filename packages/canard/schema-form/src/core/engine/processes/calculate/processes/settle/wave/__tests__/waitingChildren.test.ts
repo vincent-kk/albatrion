@@ -150,6 +150,19 @@ describe('a row appears with its list where the conditions could read it', () =>
     expect(outputs.at(-1)).toEqual(last);
   });
 
+  it('whichever of its types the row shows', () => {
+    const { outputs } = replayInputs(
+      object(
+        { on: number },
+        fragment('/on === 2', { p: list(number) }),
+        fragment('/on === 1', { p: list(waiting), y }),
+      ) as AuthoredSchema,
+      { on: 2, p: [4] },
+      [{ set: ['/on', 3] }, open],
+    );
+    expect(outputs.at(-1)).toEqual({ on: 1, p: [undefined], y: 1 });
+  });
+
   it('not in a list that had no type in common with a number', () => {
     const root = buildFieldNodeTree({
       jsonSchema: object(

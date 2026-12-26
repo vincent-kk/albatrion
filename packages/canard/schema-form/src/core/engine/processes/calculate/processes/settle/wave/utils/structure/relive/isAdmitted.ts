@@ -21,7 +21,7 @@ export function isAdmitted(
 ): boolean {
   if (state.template[child].isUndeclared) return false;
   const extent = state.work.readExtents.get(parent);
-  if (extent !== undefined && state.pos[child] >= extent) return false;
+  if (state.pos[state.slot[child]] >= (extent ?? Infinity)) return false;
   if (parent >= 0 && excludesContainer(state, parent)) return false;
   const route = state.template[parent]?.sourceRoutes?.get(state.local[parent]);
   if (!route) return true;
