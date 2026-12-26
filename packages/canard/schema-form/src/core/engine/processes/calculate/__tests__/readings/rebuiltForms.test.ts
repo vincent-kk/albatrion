@@ -13,7 +13,7 @@ import { rebuildAnswerForm } from './fixtures/rebuildAnswerForm';
 import { listRebuildDifferences } from './fixtures/rebuiltForm/listRebuildDifferences';
 
 const NUMBER = { type: 'number' };
-type Form = Pick<ModelAnswer, 'schema' | 'initial' | 'steps'>;
+type Form = Pick<ModelAnswer, 'schema' | 'initial' | 'steps' | 'inject'>;
 
 /** Small forms, one per part of a form that is kept between inputs. */
 const FORMS: Record<string, Form> = {
@@ -104,6 +104,16 @@ const FORMS: Record<string, Form> = {
       { set: [['rows', 1, 'a'], 2] },
       { remove: ['rows', 0] },
     ],
+  },
+  'a handler that writes another field': {
+    schema: {
+      type: 'object',
+      // Two objects: the handler is put into the declaration of `a`, which a shared one would give `b` as well.
+      properties: { a: { ...NUMBER }, b: NUMBER },
+    },
+    initial: { a: 1 },
+    steps: [{ set: ['a', 2] }, { set: ['b', 7] }, { merge: { a: 4 } }],
+    inject: { '/properties/a': [{ write: { '../b': { add: 1 } } }] },
   },
 };
 

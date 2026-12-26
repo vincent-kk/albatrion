@@ -3,7 +3,6 @@ import { isDeepStrictEqual } from 'node:util';
 import { captureInputEntry } from '../../../../../processes/settle/operate/utils/captureInputEntry';
 import { discardInput } from '../../../../../processes/settle/operate/utils/discardInput';
 import { settle } from '../../../../../processes/settle/operate/utils/settle';
-import { beginOperation } from '../../../../../processes/settle/operate/utils/writes/beginOperation';
 import { markRebind } from '../../../../../processes/settle/utils/positions/markRebind';
 import { enqueue } from '../../../../../processes/settle/utils/queue/enqueue';
 import {
@@ -18,12 +17,14 @@ import {
 import { isField } from '../../../../../structures/graph/utils/isField';
 import type { EngineState } from '../../../../../structures/state/types/engineState';
 import type { State } from '../../../../../structures/state/types/state';
+import { readTypedPath } from '../../../../../structures/state/utils/address/readTypedPath';
 import {
   type FormCapture,
   listFormDifferences,
 } from '../../../../fixtures/captureForm';
 import { listDifference } from './listDifference';
 import type { InstanceTree } from './readInstanceTree';
+import { repeatInput } from './repeatInput';
 
 /** What a settlement decides and observes. */
 const DECIDED = [
@@ -42,8 +43,9 @@ const DECIDED = [
 ] as const;
 
 /**
- * Run every rule, condition, position cell and layout decision of a settled form once more. A settled form gives the
- * same again, so whatever changes was not computed when what it reads changed. The input is discarded afterwards.
+ * Run the rules, conditions, position cells and layout decisions of a settled form once more, without what they
+ * remember (`repeatInput`). A settled form gives the same again, so whatever changes was not computed, or not installed,
+ * when what it reads changed. The input is discarded afterwards.
  * @param engineState - The engine state between two inputs; as it was after the call.
  * @param tree - The instances of its form.
  * @param before - The copy of the form.
@@ -59,7 +61,7 @@ export function listSettlementDifferences(
   const kinds = state.kind.slice();
   const pointers = kinds.map((_, id) => readPointer(state, id));
   const differences: string[] = [];
-  beginOperation(state);
+  repeatInput(state, ids);
   for (const id of ids) queueEverything(state, id);
   try {
     settle(state);
@@ -106,7 +108,10 @@ function queueEverything(state: State, id: number): void {
   if (isField(kind)) layoutQueue.add(id);
 }
 
-/** Name an occurrence by its place in the schema and its id. */
+/** Name an occurrence by the address of its instance, its place in the schema below that, and its id. */
 function readPointer(state: State, id: number): string {
-  return state.template[id]!.pointer[state.local[id]!] + ' (' + id + ')';
+  const instance = readTypedPath(state, state.instanceMap[id]![0]!);
+  const address = instance.map((segment) => '/' + segment).join('');
+  const pointer = state.template[id]!.pointer[state.local[id]!];
+  return address + pointer + ' (' + id + ')';
 }

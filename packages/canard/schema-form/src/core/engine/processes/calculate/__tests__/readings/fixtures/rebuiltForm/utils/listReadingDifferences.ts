@@ -3,7 +3,7 @@ import { listSubtree } from '../../../../../processes/settle/utils/lifetimes/lis
 import { readRef } from '../../../../../processes/settle/utils/lifetimes/readRef';
 import type { EngineState } from '../../../../../structures/state/types/engineState';
 import type { State } from '../../../../../structures/state/types/state';
-import { listDifference } from './listDifference';
+import { listDifference, listOutputDifference } from './listDifference';
 
 /** Members of the engine state that hold an entry per lifetime. */
 const PER_LIFETIME = [
@@ -47,7 +47,9 @@ export function listReadingDifferences(
       if (!reading) return ['no reading of ' + id];
       return (Object.keys(rebuilt) as (keyof typeof rebuilt)[]).flatMap(
         (name) =>
-          listDifference(
+          (name === 'value' || name === 'output'
+            ? listOutputDifference
+            : listDifference)(
             name + ' of the reading of ' + id,
             reading[name],
             rebuilt[name],

@@ -7,7 +7,7 @@ import type { FormReading } from '../../../../../structures/state/types/formRead
 import type { State } from '../../../../../structures/state/types/state';
 import { buildOutput } from '../../../../../structures/state/utils/readings/buildOutput';
 import { readGroupValue } from '../../../../../structures/state/utils/readings/readGroupValue';
-import { listDifference } from './listDifference';
+import { listDifference, listOutputDifference } from './listDifference';
 import type { InstanceTree } from './readInstanceTree';
 
 /**
@@ -27,35 +27,37 @@ export function listValueDifferences(
     const kind = state.kind[id]!;
     if (!state.live[id]) return [];
     if (kind === VIRTUAL)
-      return listDifference(
+      return listOutputDifference(
         'published of group ' + id,
         state.published[id],
         readGroupValue(state, id),
       );
     if (!isField(kind)) return [];
     const slot = state.slot[id]!;
-    const published = listDifference(
+    const published = listOutputDifference(
       'published of ' + id,
       state.published[id],
       state.solved[id],
     );
     if (kind === LEAF)
-      return state.formulaAt[id]
-        ? published
-        : [
-            ...published,
-            ...listDifference(
-              'solved of ' + id,
-              state.solved[id],
-              state.readAccepted[id]!(state, id, state.stored[slot]),
-            ),
-          ];
+      return [
+        ...published,
+        ...listOutputDifference(
+          'solved of ' + id,
+          state.solved[id],
+          state.readAccepted[id]!(state, id, state.stored[slot]),
+        ),
+      ];
     const output = buildOutput(bare, id);
     const isListed = state.extrasSrc[slot]?.[0] === state.stored[slot];
     return [
       ...published,
-      ...listDifference('solved of ' + id, state.solved[id], output),
-      ...listDifference('twin of ' + id, state.twin[id] ?? output, output),
+      ...listOutputDifference('solved of ' + id, state.solved[id], output),
+      ...listOutputDifference(
+        'twin of ' + id,
+        state.twin[id] ?? output,
+        output,
+      ),
       ...(isListed && bare.extrasSrc[slot]
         ? listDifference(
             'undeclared keys of ' + id,
