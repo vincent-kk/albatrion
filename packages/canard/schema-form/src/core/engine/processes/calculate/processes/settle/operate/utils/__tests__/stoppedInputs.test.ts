@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import type { ModelAnswer } from '@/schema-form/core/engine/__tests__/fixtures/modelAnswers';
 
 import { recordInputs } from './fixtures/recordInputs';
-import { countCalculationCalls } from './fixtures/stopInputs';
+import { CLOSE, countCalculationCalls } from './fixtures/stopInputs';
 import { stopRecordedInputs } from './fixtures/stopRecordedInputs';
 
 const NUMBER = { type: 'number' };
@@ -72,11 +72,16 @@ describe('an input stopped at the entry of any function', () => {
       const recorded = recordInputs({ name, reads: [], ...form });
       if (typeof recorded === 'string') throw new Error(recorded);
       expect(recorded.inputs).toHaveLength(1 + form.steps.length);
-      const { stops, differences } = stopRecordedInputs(recorded, (calls) => [
-        ...calls.keys(),
-      ]);
+      let calls = 0;
+      const { stops, differences } = stopRecordedInputs(recorded, (names) => {
+        calls += names.length;
+        return [...names.keys()];
+      });
       expect(differences).toEqual([]);
-      expect(new Set(stops).size).toBeGreaterThan(50);
+      expect(stops).toHaveLength(calls);
+      expect(stops.filter((name) => name === CLOSE)).toHaveLength(
+        recorded.inputs.length,
+      );
     },
   );
 });

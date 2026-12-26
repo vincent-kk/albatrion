@@ -8,11 +8,8 @@ import {
 
 import { pickStops } from './fixtures/pickStops';
 import { recordInputs } from './fixtures/recordInputs';
-import { countCalculationCalls } from './fixtures/stopInputs';
-import {
-  type StoppedForm,
-  stopRecordedInputs,
-} from './fixtures/stopRecordedInputs';
+import { CLOSE, countCalculationCalls } from './fixtures/stopInputs';
+import { stopRecordedInputs } from './fixtures/stopRecordedInputs';
 
 /** Tell a form written for one rule from a random one, which its seed names. */
 const isNamed = ({ name }: ModelAnswer): boolean =>
@@ -21,47 +18,61 @@ const isNamed = ({ name }: ModelAnswer): boolean =>
 /**
  * Stop the inputs of every form the engine serves.
  * @param answers - The forms.
- * @param stop - Stops the inputs of one of them.
- * @returns How many forms were stopped, and the first difference of each form that has any.
+ * @param listStops - Chooses the calls to stop an input at.
+ * @returns How many forms and inputs were stopped, how many stops were chosen and made, how many of these at the entry
+ *   that closes the operation, and the first difference of each form that has any.
  */
 function stopForms(
   answers: readonly ModelAnswer[],
-  stop: (recorded: Parameters<typeof stopRecordedInputs>[0]) => StoppedForm,
+  listStops: Parameters<typeof stopRecordedInputs>[1],
 ) {
-  let forms = 0;
+  const found = { forms: 0, inputs: 0, chosen: 0, stops: 0, closing: 0 };
   const different: string[] = [];
   for (const answer of answers) {
     const recorded = recordInputs(answer);
     if (typeof recorded === 'string') continue;
-    forms++;
-    const [difference] = stop(recorded).differences;
-    if (difference) different.push(answer.name + ' ' + difference);
+    const { stops, differences } = stopRecordedInputs(recorded, (calls) => {
+      const chosen = listStops(calls);
+      found.chosen += chosen.length;
+      return chosen;
+    });
+    found.forms++;
+    found.inputs += recorded.inputs.length;
+    found.stops += stops.length;
+    found.closing += stops.filter((name) => name === CLOSE).length;
+    if (differences.length) different.push(answer.name + ' ' + differences[0]);
   }
-  return { forms, different };
+  return { ...found, different };
 }
 
 beforeAll(countCalculationCalls, 60_000);
 
 it('leaves nothing in a form written for one rule, at whatever call an input stops', () => {
-  const { forms, different } = stopForms(
+  const { different, forms, inputs, chosen, stops, closing } = stopForms(
     readModelAnswers().filter(isNamed),
-    (recorded) => stopRecordedInputs(recorded, (calls) => [...calls.keys()]),
+    (calls) => [...calls.keys()],
   );
   expect(different).toEqual([]);
-  expect(forms).toBeGreaterThan(80);
+  expect(stops).toBe(chosen);
+  expect({ forms, inputs, closing }).toEqual({
+    forms: 86,
+    inputs: 255,
+    closing: 255,
+  });
 });
 
-/**
- * A sample: an object whose keys were marked as listed before they were is found among the named forms only, because
- * that shows in 23 of the 3,393 served forms, and there at a few calls.
- */
+/** A sample: a defect that shows at a few calls can be missed here; the named forms are stopped at every call. */
 it('leaves nothing in a random form, at a drawn call of two drawn functions of each input', () => {
   const random = createRandom(1);
-  const { forms, different } = stopForms(
+  const { different, forms, inputs, chosen, stops } = stopForms(
     readModelAnswers().filter((answer) => !isNamed(answer)),
-    (recorded) =>
-      stopRecordedInputs(recorded, (calls) => pickStops(calls, random, 2)),
+    (calls) => pickStops(calls, random, 2),
   );
   expect(different).toEqual([]);
-  expect(forms).toBeGreaterThan(3000);
+  expect(stops).toBe(chosen);
+  expect({ forms, inputs, stops }).toEqual({
+    forms: 3524,
+    inputs: 14_489,
+    stops: 2 * 14_489,
+  });
 });

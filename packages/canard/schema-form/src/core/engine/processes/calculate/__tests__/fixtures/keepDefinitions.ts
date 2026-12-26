@@ -1,3 +1,5 @@
+import { hasOwnProperty } from '@winglet/common-utils/lib';
+
 import type { CompiledGraph } from '../../structures/graph/types/compiledGraph';
 
 /** An object of a definition, with the members it had when the definition was first met. */
@@ -67,11 +69,30 @@ export function keepDefinitions(compiled: CompiledGraph): void {
  * @returns The path of each.
  */
 export function listDefinitionDifferences(compiled: CompiledGraph): string[] {
-  return kept.get(compiled)!.flatMap(([path, value, members]) => {
-    const now = readMembers(value);
-    const isSame =
-      now.size === members.size &&
-      [...members].every(([name, member]) => Object.is(now.get(name), member));
-    return isSame ? [] : [path];
-  });
+  return kept
+    .get(compiled)!
+    .flatMap(([path, value, members]) =>
+      holdsMembers(value, members) ? [] : [path],
+    );
 }
+
+/** Compare an object with the members it had, without another copy: a stopped form is compared thousands of times. */
+function holdsMembers(
+  value: object,
+  members: ReadonlyMap<unknown, unknown>,
+): boolean {
+  const isKeyed = value instanceof Map || value instanceof Set;
+  const size = isKeyed ? value.size : Object.keys(value).length;
+  if (size !== members.size) return false;
+  for (const [name, member] of members)
+    if (isKeyed ? !value.has(name) : !hasOwnProperty(value, name as string))
+      return false;
+    else if (
+      !(value instanceof Set) &&
+      !Object.is(readMember(value, name), member)
+    )
+      return false;
+  return true;
+}
+const readMember = (value: object, name: unknown): unknown =>
+  value instanceof Map ? value.get(name) : value[name as keyof object];

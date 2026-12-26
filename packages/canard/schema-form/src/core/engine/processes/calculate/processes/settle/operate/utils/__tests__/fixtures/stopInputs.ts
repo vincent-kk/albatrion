@@ -6,13 +6,13 @@ const CALCULATE = resolve(__dirname, '../../../../../..');
 const UNDO = 'discardInput';
 /** Empties the journal of the last input as the next one begins. It only sets lengths, so nothing can stop it there. */
 const EMPTY = 'clearJournal';
-/** Closes an operation, which then stays whatever happens. */
-const CLOSE = 'settleBaseline';
+/** Closes an operation, which stays whatever happens after its entry; at the entry it is still open. */
+export const CLOSE = 'settleBaseline';
 
 /** The error an input is stopped with. */
 const STOPPED = new Error('stopped');
 
-/** The calls of one input to the functions of the calculation, up to the one that closes it. */
+/** The calls of one input to the functions of the calculation, the one that closes it included. */
 export interface CountedInput<Result> {
   /** The names of the called functions, in order. */
   readonly calls: readonly string[];
@@ -30,12 +30,13 @@ let running:
 /** Count a call. The chosen one stops the input, and so does every later one, whoever catches the error. */
 function countCall(name: string): void {
   if (!running || name === EMPTY) return;
-  if (name === UNDO || (name === CLOSE && !running.stayOpen))
-    return void (running = undefined);
+  if (name === UNDO) return void (running = undefined);
   running.calls.push(name);
-  if (running.calls.length <= running.stopAt) return;
-  running.stoppedAt ??= name;
-  throw STOPPED;
+  if (running.calls.length > running.stopAt) {
+    running.stoppedAt ??= name;
+    throw STOPPED;
+  }
+  if (name === CLOSE && !running.stayOpen) running = undefined;
 }
 
 /**

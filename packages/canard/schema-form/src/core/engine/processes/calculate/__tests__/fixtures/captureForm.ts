@@ -53,6 +53,7 @@ const COMPILED: readonly Column[] = [
 /** Form-level members an operation empties or sets before it reads them. */
 const SCRATCH: readonly (keyof State)[] = [
   'changed',
+  'lastNotify',
   'readingCandidates',
   'journalColumn',
   'journalAt',

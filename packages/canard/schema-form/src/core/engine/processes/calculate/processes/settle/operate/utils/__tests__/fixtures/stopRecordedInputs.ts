@@ -4,6 +4,7 @@ import {
   captureForm,
   listFormDifferences,
 } from '../../../../../../__tests__/fixtures/captureForm';
+import type { OperationInput } from '../../../../../../structures/contract/types/calculator';
 import type { OperationOutcome } from '../../../../../../structures/contract/types/operationOutcome';
 import type { EngineState } from '../../../../../../structures/state/types/engineState';
 import { operate } from '../../operate';
@@ -30,7 +31,7 @@ const DECISIVE = [
 
 /** What stopping the inputs of one form found. */
 export interface StoppedForm {
-  /** The functions the inputs were stopped at, one entry per stop. */
+  /** The functions the inputs were stopped at, one entry per chosen call. */
   readonly stops: readonly string[];
   /** The differences of the first input that has any. */
   readonly differences: readonly string[];
@@ -41,58 +42,66 @@ export interface StoppedForm {
  * was before after every stop, and has to end as the first form does.
  * @param recorded - The compiled form and its inputs.
  * @param listStops - Chooses the calls to stop at, by their place in the calls the input makes.
- * @returns The stops and the differences.
+ * @returns The stops and the differences; without a difference the input was stopped at every chosen call.
  */
 export function stopRecordedInputs(
   { compiled, context, inputs }: RecordedInputs,
   listStops: (calls: readonly string[]) => readonly number[],
 ): StoppedForm {
-  const [steady, stopped] = [compiled, compiled].map(createEngineState) as [
-    EngineState,
-    EngineState,
-  ];
-  const services = { context, initialData: undefined };
+  const run = (form: EngineState, input: OperationInput): OperationOutcome =>
+    operate(form, { context, initialData: undefined }, input);
+  const steady = createEngineState(compiled);
+  let stopped = createEngineState(compiled);
   const stops: string[] = [];
   for (const [index, input] of inputs.entries()) {
-    const label = 'input ' + index + ' ';
     const isFirst = !steady.state;
-    const expected = runCounted(
-      () => operate(steady, services, input),
-      isFirst,
-    );
-    let outcome: OperationOutcome | undefined;
-    for (const at of listStops(expected.calls)) {
-      const restored = keepForm(stopped);
-      const { result, stoppedAt } = runCounted(
-        () => operate(stopped, services, input),
-        isFirst,
-        at,
-      );
-      // What a stopped input listed is not listed again, so this one can end before the chosen call.
-      if (!stoppedAt) {
-        outcome = result;
-        break;
-      }
-      stops.push(stoppedAt);
-      const left = result ? ['went on after the stop'] : restored();
-      if (left.length)
-        return {
-          stops,
-          differences: left.map(
-            (line) => label + 'stopped at ' + stoppedAt + ': ' + line,
-          ),
-        };
-    }
-    outcome ??= operate(stopped, services, input);
-    const differences = [
+    const expected = runCounted(() => run(steady, input), isFirst);
+    const end = (
+      when: string,
+      differences: readonly string[],
+    ): StoppedForm => ({
+      stops,
+      differences: differences.map(
+        (line) => 'input ' + index + ' ' + when + ': ' + line,
+      ),
+    });
+    const compare = (outcome: OperationOutcome | undefined): string[] => [
       ...(isDeepStrictEqual(outcome, expected.result) ? [] : ['outcome']),
       ...listStateDifferences(steady, stopped),
     ];
-    if (differences.length)
-      return {
-        stops,
-        differences: differences.map((line) => label + 'again: ' + line),
-      };
+    let listLeft = keepForm(stopped);
+    const stop = (at: number) => {
+      const { calls, stoppedAt, result } = runCounted(
+        () => run(stopped, input),
+        isFirst,
+        at,
+      );
+      const isChosen = expected.calls
+        .slice(0, at + 1)
+        .every((name, place) => name === calls[place]);
+      if (!stoppedAt) return { isChosen, left: compare(result) };
+      const left = result ? ['went on after the stop'] : listLeft();
+      return { isChosen, stoppedAt, left };
+    };
+    for (const at of listStops(expected.calls)) {
+      let attempt = stop(at);
+      if (!attempt.isChosen && !attempt.left.length) {
+        // A stopped input leaves keys listed and outputs to build in full, so the next one makes other calls. A form
+        // that was never stopped makes the chosen one.
+        stopped = createEngineState(compiled);
+        for (const earlier of inputs.slice(0, index)) run(stopped, earlier);
+        listLeft = keepForm(stopped);
+        attempt = stop(at);
+      }
+      const { isChosen, stoppedAt, left } = attempt;
+      if (left.length)
+        return end(stoppedAt ? 'stopped at ' + stoppedAt : 'again', left);
+      if (!isChosen || !stoppedAt)
+        return end('at call ' + at, ['no stop at ' + expected.calls[at]]);
+      stops.push(stoppedAt);
+    }
+    const differences = compare(run(stopped, input));
+    if (differences.length) return end('again', differences);
   }
   return { stops, differences: [] };
 }
