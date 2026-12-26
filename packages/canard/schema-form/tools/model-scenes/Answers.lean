@@ -397,6 +397,14 @@ def finish (a : Model) (limit : Nat) (s : Option State) (past : List String) : E
     | some (none,_) => .structure
     | some (some (t,_),_) => .settled t
 
+/-- Settle an input or name the limit that ended it. A form that needs more fields or depth than the structure limit has no
+answer here, while an engine can settle it. `model-worker.mjs` tells a long chain from a cycle after the wave limit. -/
+def settle (a : Model) (limit : Nat) (s : Option State) (past : List String) (stage : String) : Except String State :=
+  match finish a limit s past with
+  | .settled t => .ok t
+  | .waves => throw (stage ++ " does not settle")
+  | .structure => throw (stage ++ " exceeds the structure limit")
+
 /-- Root replacements carry the current context. Other inputs retain the undeclared key. -/
 def withContext (context : Option Data) (input : Data) : Except String Data := do
   let some value := context | return input
@@ -433,7 +441,7 @@ def answer (fuel limit : Nat) (line : Data) : Except String String := do
   let host := bindings line
   let compiled ← compileInput {host with extraKeys := host.extraKeys ++ storage} fuel doc
   let a := compiled.program
-  let .settled start := finish a limit (Commands.start a initial) [] | throw "the first load does not settle"
+  let start ← settle a limit (Commands.start a initial) [] "the first load"
   let mut paths := [] :: Schema.pathsOf start.1.1.shape
   let mut current := store storage paths start
   checkContext keys a current context "load"
@@ -448,7 +456,7 @@ def answer (fuel limit : Nat) (line : Data) : Except String String := do
     match Commands.submit compiled current doc initial command payload with
     | .error reason => if mode == "context" then throw reason
     | .ok (next,past) =>
-      let .settled t := finish a limit next past | throw ("input " ++ toString i ++ " does not settle")
+      let t ← settle a limit next past ("input " ++ toString i)
       if mode == "context" then context := some d
       paths := (paths ++ Schema.pathsOf t.1.1.shape).eraseDups
       current := store storage paths t

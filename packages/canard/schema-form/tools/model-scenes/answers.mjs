@@ -61,6 +61,9 @@ const FAMILIES = {
   operands: { create: createOperandForm, recorded: 200 },
 };
 
+/** A form of a file is chosen, not drawn, so it gets the time a large one needs. */
+const SECONDS_PER_FILE_FORM = 60;
+
 const here = dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
 const fromFile = args[0] === '--file';
@@ -75,7 +78,7 @@ ModelWorker.build();
 
 /** A handwritten form needs every input, so a skipped step fails the whole file before it is written. */
 async function answerAll(forms) {
-  const worker = new ModelWorker();
+  const worker = new ModelWorker(undefined, fromFile ? SECONDS_PER_FILE_FORM : undefined);
   const records = [];
   try {
     for (const form of forms) records.push(await worker.complete(form));
