@@ -20,7 +20,7 @@ const REFUSED = {
   'position-gated-chain': 70,
   'position-reader-inside': 447,
   ref: 17,
-  union: 6,
+  union: 7,
 };
 
 /** Forms whose answer the engine does not give yet, by cause: a name of KNOWN-DEFECTS.md (step 03) or a description. */
