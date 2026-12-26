@@ -14,7 +14,7 @@ export interface RebuiltAnswer {
   readonly refusal?: string;
   /** How many inputs were compared, the load included. */
   readonly inputs: number;
-  /** The differences after the first input that has any. */
+  /** The differences after every input, each with the number of the input; the load is 0. */
   readonly differences: readonly string[];
 }
 
@@ -29,13 +29,11 @@ export function rebuildAnswerForm(answer: ModelAnswer): RebuiltAnswer {
   if (typeof root === 'string')
     return { refusal: root, inputs: 0, differences: [] };
   let inputs = 0;
-  let differences: readonly string[] = [];
+  const differences: string[] = [];
   const stop = observeEngineOperations((engine) => () => {
-    if (differences.length) return;
+    const lines = listRebuildDifferences(readEngineState(engine));
+    differences.push(...lines.map((line) => 'input ' + inputs + ' ' + line));
     inputs++;
-    differences = listRebuildDifferences(readEngineState(engine)).map(
-      (line) => 'input ' + inputs + ' ' + line,
-    );
   });
   try {
     playAnswer(root, answer);
