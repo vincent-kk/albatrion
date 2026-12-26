@@ -16,6 +16,8 @@ import type { CompiledGraph } from '../../../../../../structures/graph/types/com
 /** What the nodes of a form asked the engine for. */
 export interface RecordedInputs {
   readonly compiled: CompiledGraph;
+  /** The context the form opens with. */
+  readonly context: ModelAnswer['context'];
   /** The first load, then every later input. A target names a lifetime, which the same inputs give any form again. */
   readonly inputs: readonly OperationInput[];
 }
@@ -43,5 +45,5 @@ export function recordInputs(answer: ModelAnswer): RecordedInputs | string {
   } finally {
     stop();
   }
-  return { compiled: compiled!, inputs };
+  return { compiled: compiled!, context: answer.context, inputs };
 }

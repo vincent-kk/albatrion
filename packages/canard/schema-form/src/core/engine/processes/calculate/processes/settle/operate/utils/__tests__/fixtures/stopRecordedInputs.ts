@@ -11,8 +11,6 @@ import { createEngineState } from './createEngineState';
 import type { RecordedInputs } from './recordInputs';
 import { runCounted } from './stopInputs';
 
-/** Opening a form keeps the context of its mount, which the next load sets again; without one the form is as created. */
-const SERVICES = { context: undefined, initialData: undefined };
 /** What decides every later input and reading of a form. */
 const DECISIVE = [
   'stored',
@@ -46,26 +44,27 @@ export interface StoppedForm {
  * @returns The stops and the differences.
  */
 export function stopRecordedInputs(
-  { compiled, inputs }: RecordedInputs,
+  { compiled, context, inputs }: RecordedInputs,
   listStops: (calls: readonly string[]) => readonly number[],
 ): StoppedForm {
   const [steady, stopped] = [compiled, compiled].map(createEngineState) as [
     EngineState,
     EngineState,
   ];
+  const services = { context, initialData: undefined };
   const stops: string[] = [];
   for (const [index, input] of inputs.entries()) {
     const label = 'input ' + index + ' ';
     const isFirst = !steady.state;
     const expected = runCounted(
-      () => operate(steady, SERVICES, input),
+      () => operate(steady, services, input),
       isFirst,
     );
     let outcome: OperationOutcome | undefined;
     for (const at of listStops(expected.calls)) {
       const restored = keepForm(stopped);
       const { result, stoppedAt } = runCounted(
-        () => operate(stopped, SERVICES, input),
+        () => operate(stopped, services, input),
         isFirst,
         at,
       );
@@ -84,7 +83,7 @@ export function stopRecordedInputs(
           ),
         };
     }
-    outcome ??= operate(stopped, SERVICES, input);
+    outcome ??= operate(stopped, services, input);
     const differences = [
       ...(isDeepStrictEqual(outcome, expected.result) ? [] : ['outcome']),
       ...listStateDifferences(steady, stopped),
@@ -105,9 +104,13 @@ function keepForm(form: EngineState): () => string[] {
   return () => listFormDifferences(form, before, isDeepStrictEqual);
 }
 
-/** What a first load that was stopped left in a form that never settled. */
+/**
+ * What a first load that was stopped left in a form that never settled. Opening a form sets the context of its mount
+ * before the input begins, and the next load sets it again.
+ */
 function listLeftByFirstLoad(form: EngineState): string[] {
-  const unopened = createEngineState(form.compiled);
+  const { context } = form;
+  const unopened = { ...createEngineState(form.compiled), context };
   return (Object.keys(unopened) as (keyof EngineState)[]).filter(
     (name) => !isDeepStrictEqual(form[name], unopened[name]),
   );

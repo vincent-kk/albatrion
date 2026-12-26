@@ -22,6 +22,7 @@ export interface InputReading {
 /** A write from a function the form called is refused and reported, and the input is applied. */
 const REPORTS = [
   FormErrorCode.SharedNodeConflict,
+  FormErrorCode.ExpressionThrew,
   FormErrorCode.WriteInObserver,
 ];
 
