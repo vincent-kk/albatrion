@@ -1,8 +1,6 @@
+import type { ReadDecision } from '../../../../../../structures/state/types/readDecision';
 import type { State } from '../../../../../../structures/state/types/state';
 import { readFormerLayout } from './readFormerLayout';
-
-/** Reads how a condition counts for the first layout: its decision, or undefined where it has none. */
-export type ReadDecision = (gate: number) => unknown;
 
 /**
  * Read the conditions of a row as the row that stood at its position had decided them, because the row shows through the

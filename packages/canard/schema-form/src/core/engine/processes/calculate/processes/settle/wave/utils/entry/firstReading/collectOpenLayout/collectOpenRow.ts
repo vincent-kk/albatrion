@@ -5,6 +5,7 @@ import {
   SELECTION,
 } from '../../../../../../../structures/graph/constants/occurrenceKinds';
 import { isField } from '../../../../../../../structures/graph/utils/isField';
+import type { ReadDecision } from '../../../../../../../structures/state/types/readDecision';
 import type { State } from '../../../../../../../structures/state/types/state';
 import { excludesContainer } from '../../../../../../../structures/state/utils/readings/excludesContainer';
 import { isExtraKey } from '../../../../../../../structures/state/utils/readings/isExtraKey';
@@ -12,7 +13,6 @@ import { isSelectedFacts } from '../../../../../../../structures/state/utils/sel
 import { collectOffered } from '../collectOffered';
 import { isUnconditional } from '../isUnconditional';
 import type { Layout } from '../listFirstLayout';
-import type { ReadDecision } from '../readFormerDecision';
 import { visitInstance } from '../visitInstance';
 
 /**

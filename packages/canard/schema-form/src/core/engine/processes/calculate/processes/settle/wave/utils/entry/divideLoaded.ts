@@ -17,18 +17,19 @@ import { isDeclaredPlace } from './isDeclaredPlace';
  * @param state - The state; journals the records and the cleared sources.
  * @param form - The form that tells which declarations apply.
  * @param ids - Objects and lists the input brought.
- * @param read - Reads the conditions that offer a place or a name when they are not the ones in effect.
+ * @param read - Reads the conditions that offer a place or a name.
  */
 export function divideLoaded(
   state: State,
   form: FormReading,
   ids: readonly number[],
-  read?: ReadDecision,
+  read: ReadDecision,
 ): void {
   for (const id of ids) {
     const source = state.stored[state.slot[id]];
     if (!matchesContainerKind(state.kind[id], source)) continue;
     if (!isDeclaredPlace(form, id, read)) continue;
+    // The step's own choice, also below a place it takes away: a list that declares no rows shows the written ones itself.
     const facts = readSelection(state, id);
     const field = facts?.field ?? state.local[id];
     const sharesType = facts !== undefined && (facts.accept & ~K_NULL) !== 0;

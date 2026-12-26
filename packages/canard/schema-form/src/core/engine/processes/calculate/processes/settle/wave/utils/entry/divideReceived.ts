@@ -1,6 +1,7 @@
 import type { State } from '../../../../../structures/state/types/state';
 import { divideLoaded } from './divideLoaded';
 import { divideObject } from './divideObject';
+import { readDecided } from './readDecided';
 
 /**
  * Divide the objects written where none was by the declarations that apply now. Those that left with the step were
@@ -11,7 +12,8 @@ export function divideReceived(state: State): void {
   const { received, loaded } = state.work;
   if (received.size === 0) return;
   const waiting = loaded.length;
-  for (const id of received) divideObject(state, id);
+  const read = readDecided(state);
+  for (const id of received) divideObject(state, id, read);
   received.clear();
-  divideLoaded(state, state, loaded.splice(waiting));
+  divideLoaded(state, state, loaded.splice(waiting), read);
 }

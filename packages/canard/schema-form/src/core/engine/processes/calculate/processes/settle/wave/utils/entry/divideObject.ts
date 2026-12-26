@@ -14,12 +14,12 @@ import { storeHidden } from '../../../utils/install/storeHidden';
  * field, which has taken its value already.
  * @param state - The state; journals the record and the originals, and lists in `loaded` what is still to be divided.
  * @param id - The occurrence that declares the names of the object.
- * @param read - Reads the conditions when they are not the ones in effect.
+ * @param read - Reads the conditions that offer the names.
  */
 export function divideObject(
   state: State,
   id: number,
-  read?: ReadDecision,
+  read: ReadDecision,
 ): void {
   const record = state.stored[state.slot[id]];
   if (!isPlainObject(record)) return;

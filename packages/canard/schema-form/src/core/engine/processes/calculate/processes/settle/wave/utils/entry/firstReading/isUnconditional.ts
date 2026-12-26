@@ -1,6 +1,6 @@
+import type { ReadDecision } from '../../../../../../structures/state/types/readDecision';
 import type { State } from '../../../../../../structures/state/types/state';
 import { collectOffered } from './collectOffered';
-import type { ReadDecision } from './readFormerDecision';
 
 /**
  * Tell whether a field shows although the conditions of its row are undecided: a declaration that applies already offers

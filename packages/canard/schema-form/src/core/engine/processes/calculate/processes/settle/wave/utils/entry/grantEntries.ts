@@ -9,6 +9,7 @@ import { followLayout } from './followLayout';
 import { grantField } from './grantField';
 import { holdEntry } from './holdEntry';
 import { holdOwnRows } from './holdOwnRows';
+import { readDecided } from './readDecided';
 import { startInsertedItem } from './startInsertedItem';
 
 /**
@@ -38,11 +39,12 @@ export function grantEntries(
     evaluateStructure(state, form);
     followLayout(state, form.view);
   }
-  holdOwnRows(state, state.work.rows);
+  const read = readDecided(state);
+  holdOwnRows(state, state.work.rows, read);
   state.work.rows.clear();
   startInsertedItem(state);
   // Some values came with the fields that took them; a row that still waits is divided as no condition of it applies.
-  divideLoaded(state, state, state.work.loaded.splice(0));
+  divideLoaded(state, state, state.work.loaded.splice(0), read);
   for (const id of entered) holdEntry(state, id);
 }
 /**

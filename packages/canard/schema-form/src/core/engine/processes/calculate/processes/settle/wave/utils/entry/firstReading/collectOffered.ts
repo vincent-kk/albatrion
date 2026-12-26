@@ -3,10 +3,10 @@ import type {
   SelectionContribution,
   SelectionPlan,
 } from '../../../../../../structures/graph/types/selection';
+import type { ReadDecision } from '../../../../../../structures/state/types/readDecision';
 import type { State } from '../../../../../../structures/state/types/state';
 import { isOwnCondition } from '../../../../../../structures/state/utils/readings/isOwnCondition';
 import { collectSelected } from '../../../../../../structures/state/utils/selections/collectSelected';
-import type { ReadDecision } from './readFormerDecision';
 
 /**
  * Read which declarations offer an address while the conditions of its row are undecided. A declaration inside a list

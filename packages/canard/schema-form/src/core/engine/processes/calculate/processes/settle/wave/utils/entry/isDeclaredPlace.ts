@@ -7,13 +7,13 @@ import { isReservedName } from '../../../../../structures/state/utils/readings/i
  * other place is kept as it is for the branch it was written under.
  * @param state - The form; reads liveness and the decided conditions.
  * @param id - The container.
- * @param read - Reads the conditions when they are not the ones in effect.
+ * @param read - Reads the conditions that offer the place.
  * @returns Whether its place is declared now.
  */
 export function isDeclaredPlace(
   state: FormReading,
   id: number,
-  read?: ReadDecision,
+  read: ReadDecision,
 ): boolean {
   for (let at = id; at >= 0 && !state.live[at]; at = state.parent[at])
     if (!isReservedName(state, at, read)) return false;

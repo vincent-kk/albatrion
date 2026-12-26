@@ -3,6 +3,7 @@ import type { State } from '../../../../../structures/state/types/state';
 import { divideLoaded } from './divideLoaded';
 import { takeMatching } from './divideLoaded/takeMatching';
 import { isKeptByField } from './isKeptByField';
+import { readDecided } from './readDecided';
 
 /**
  * Divide what the input gave to a list that was hidden or read as another type when it arrived, as it stands there. No
@@ -13,5 +14,5 @@ import { isKeptByField } from './isKeptByField';
  */
 export function divideKept(state: State, form: FormReading): void {
   const kept = takeMatching(state.work.loaded, (id) => isKeptByField(form, id));
-  divideLoaded(state, form, kept);
+  divideLoaded(state, form, kept, readDecided(form));
 }

@@ -4,11 +4,12 @@ import {
 } from '../../../../../../structures/graph/constants/occurrenceKinds';
 import { isField } from '../../../../../../structures/graph/utils/isField';
 import type { Arrival } from '../../../../../../structures/state/types/arrival';
+import type { ReadDecision } from '../../../../../../structures/state/types/readDecision';
 import type { State } from '../../../../../../structures/state/types/state';
 import { collectOpenLayout } from './collectOpenLayout';
 import { hasSameLayout } from './hasSameLayout';
 import type { Layout } from './listFirstLayout';
-import { type ReadDecision, readFormerDecision } from './readFormerDecision';
+import { readFormerDecision } from './readFormerDecision';
 import { readFormerLayout } from './readFormerLayout';
 
 /**

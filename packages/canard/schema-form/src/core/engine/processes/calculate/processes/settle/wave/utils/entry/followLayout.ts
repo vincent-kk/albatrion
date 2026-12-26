@@ -4,6 +4,7 @@ import { applyStructure } from '../structure/applyStructure';
 import { divideLoaded } from './divideLoaded';
 import { takeMatching } from './divideLoaded/takeMatching';
 import { divideReceived } from './divideReceived';
+import { readDecided } from './readDecided';
 
 /**
  * Let the fields follow the conditions just decided and divide what the input brought by them, before any of it takes a
@@ -22,7 +23,7 @@ function divideDecided(state: State): void {
     state.work.loaded,
     (id) => !liesInWaitingRow(state, id),
   );
-  divideLoaded(state, state, decided);
+  divideLoaded(state, state, decided, readDecided(state));
 }
 /** Tell whether the outermost hidden step down to a value is a row of a list that has just appeared. */
 function liesInWaitingRow(state: State, id: number): boolean {

@@ -1,8 +1,8 @@
+import type { ReadDecision } from '../../../../../../structures/state/types/readDecision';
 import type { State } from '../../../../../../structures/state/types/state';
 import { collectOpenRow } from './collectOpenLayout/collectOpenRow';
 import { listGates } from './collectOpenLayout/listGates';
 import type { Layout } from './listFirstLayout';
-import type { ReadDecision } from './readFormerDecision';
 
 /**
  * Show what no condition of a row decides. The conditions around the row are decided already and count.
