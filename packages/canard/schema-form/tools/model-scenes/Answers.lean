@@ -138,6 +138,31 @@ def lookupKey (base key : Raw Nat) : Option (Raw Nat) := do
   | none => return fields.read "undefined"
   | _ => none
 
+/-- Names that a string, number, boolean or array answers in JavaScript although no data holds them. -/
+def builtin (key : String) : Bool :=
+  ["anchor","at","big","blink","bold","charAt","charCodeAt","codePointAt","concat","copyWithin","endsWith",
+   "entries","every","fill","filter","find","findIndex","findLast","findLastIndex","fixed","flat","flatMap",
+   "fontcolor","fontsize","forEach","includes","indexOf","isWellFormed","italics","join","keys","lastIndexOf",
+   "length","link","localeCompare","map","match","matchAll","normalize","padEnd","padStart","pop","push",
+   "reduce","reduceRight","repeat","replace","replaceAll","reverse","search","shift","slice","small","some",
+   "sort","splice","split","startsWith","strike","sub","substr","substring","sup","toExponential","toFixed",
+   "toLocaleLowerCase","toLocaleUpperCase","toLowerCase","toPrecision","toReversed","toSorted","toSpliced",
+   "toUpperCase","toWellFormed","trim","trimEnd","trimLeft","trimRight","trimStart","unshift","values","with"].contains key
+
+/-- Reading a property of a missing value or null throws. Only an object holds a property that `builtin` does not name. -/
+def readProperty (name : String) : Raw Nat → Option (Raw Nat)
+  | none | some .null => none
+  | some (.object fields) => some (fields.read name)
+  | some _ => some none
+
+/-- The result of `typeof`: null, objects and arrays are all "object". -/
+def typeName : Raw Nat → String
+  | none => "undefined"
+  | some (.string _) => "string"
+  | some (.number _) => "number"
+  | some (.boolean _) => "boolean"
+  | some _ => "object"
+
 def readOperand (path : String) (root : Raw Nat) (site : Addr) : Raw Nat :=
   (resolve path site).bind (fun address => (read? root address).join)
 
@@ -171,6 +196,13 @@ def operand : Parser String := do
     fail "unsupported path segment"
   return origin ++ "/".intercalate parts
 
+def identifier : Parser String := do
+  let first ← satisfy fun c => c.isAlpha || c == '_' || c == '$'
+  let rest ← manyChars (satisfy fun c => c.isAlphanum || c == '_' || c == '$')
+  let name := String.singleton first ++ rest
+  if inherited name then fail "inherited property name"
+  return name
+
 def equality : Parser Bool :=
   (attempt (skipString " === ") *> pure true) <|> (skipString " !== " *> pure false)
 
@@ -181,11 +213,14 @@ def comparison (read : Raw Nat → Addr → Option (Raw Nat)) : Parser Gate := d
 
 def condition (line : Data) (site : Addr) : Parser Gate := do
   if (← attempt (skipString "(@)." *> pure true) <|> (skipString "@." *> pure true) <|> pure false) then
-    let first ← satisfy fun c => c.isAlpha || c == '_' || c == '$'
-    let rest ← manyChars (satisfy fun c => c.isAlphanum || c == '_' || c == '$')
-    let name := String.singleton first ++ rest
-    if inherited name then fail "inherited context key"
+    let name ← identifier
     return ← comparison fun root _ => some (read? root [.key contextKey,.key name]).join
+  if (← attempt (skipString "typeof " *> pure true) <|> pure false) then
+    let path ← operand
+    let wanted ← equality
+    let name ← quoted
+    unless ["undefined","object","string","number","boolean"].contains name do fail "unknown typeof result"
+    return fun root atSite => (typeName (readOperand path root atSite) == name) == wanted
   if (← peek!) == '(' then
     skip
     let path ← operand
@@ -207,7 +242,11 @@ def condition (line : Data) (site : Addr) : Parser Gate := do
       return fun root site => match base root site with
         | some (.string text) => text.contains needle
         | _ => false
-    skipString ".length"
+    skipString "."
+    let name ← identifier
+    if name != "length" then
+      if builtin name then fail "built-in property name"
+      return ← comparison fun root atSite => readProperty name (base root atSite)
     unless kind == some "array" || kind == some "string" do fail "expected array or string"
     let op ← (attempt (skipString " > ") *> pure none) <|> (some <$> equality)
     let n ← natural

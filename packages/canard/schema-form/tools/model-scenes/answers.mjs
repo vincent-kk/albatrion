@@ -15,6 +15,7 @@ import { ModelWorker } from './model-worker.mjs';
 import { createArrivalForm } from './arrival-forms.mjs';
 import { createConditionForm } from './condition-forms.mjs';
 import { createEnteringForm } from './entering-forms.mjs';
+import { createOperandForm } from './operand-forms.mjs';
 import { createPositionForm } from './position-forms.mjs';
 import { createConflictForm } from './conflict-forms.mjs';
 import { createForm } from './forms.mjs';
@@ -56,6 +57,7 @@ const FAMILIES = {
   conditions: { create: createConditionForm, recorded: 200 },
   positions: { create: createPositionForm, recorded: 200 },
   enterings: { create: createEnteringForm, recorded: 200 },
+  operands: { create: createOperandForm, recorded: 200 },
 };
 
 const here = dirname(fileURLToPath(import.meta.url));
