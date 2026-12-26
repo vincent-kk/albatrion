@@ -21,6 +21,8 @@ export interface ModelAnswer {
   readonly name: number | string;
   readonly schema: Record<string, unknown>;
   readonly initial: unknown;
+  /** Initial expression context, replaced by each context step. */
+  readonly context?: Readonly<Record<string, unknown>>;
   readonly steps: readonly Record<string, unknown>[];
   /** The load, then every step. */
   readonly reads: readonly AnswerReading[];

@@ -93,6 +93,7 @@ function judge(answer: ModelAnswer): string {
     root = buildFieldNodeTree({
       jsonSchema: installAnswerHandlers(answer) as any,
       defaultValue: answer.initial as any,
+      context: answer.context,
       validator: createTestValidator(),
     }) as unknown as FieldNode;
     acceptConflict(() => mountFieldNode(root));
