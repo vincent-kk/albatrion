@@ -19,9 +19,7 @@
 
 ### 먼저 고칠 값
 
-**입력이 쓴 값은 입력 직전에 켜져 있던 선언이 받습니다.** 같은 입력이 그 자리를 끄거나 타입을 바꿔도 같습니다. 배열 전체를 새로 쓴 행의 안쪽은 새 자리라 직전의 선언이 없으므로, 조각이 하나도 적용되지 않은 것으로 나눕니다. 엔진은 이 규칙을 지킵니다. 어떤 자리를 사라지는 자리로 보는지는 [파동의 계약](../../../src/core/engine/processes/calculate/processes/settle/wave/DETAIL.md#선언되지-않은-키)에 있습니다. 새 모양을 열 때 이 규칙이 닿으면 `leavingValues.test.ts`에 그 모양을 더합니다.
-
-**자식은 이번 파동의 조건이 부모를 읽을 수 있었던 만큼만 그 파동에 나타납니다.** 나머지는 다음 파동에 나타납니다. 객체가 아닌 값을 보이던 자리에 켜진 객체의 자식과, 조건이 읽은 배열의 길이를 넘는 행이 기다립니다. 배열이 숨어 있었거나 다른 타입을 보였거나 공통 타입이 없었으면 그 길이는 0입니다. 함께 켜면 같은 파동에 나타나는 기본값을 자식의 조건이 읽어 다른 조각을 고릅니다. 엔진은 이 규칙을 지키며, 자세한 조건은 [파동의 계약](../../../src/core/engine/processes/calculate/processes/settle/wave/DETAIL.md#첫-읽기)에 있습니다.
+엔진은 한 파동에 나타나고 사라지는 자리의 값을 [세 규칙](../../../src/core/engine/processes/calculate/processes/settle/wave/DETAIL.md#첫-읽기)으로 정합니다. 새 모양을 열 때 규칙이 닿으면 그 규칙의 시험에 모양을 더합니다. 보이는 값은 `rowsWithoutField.test.ts`, 나타나는 때는 `waitingChildren.test.ts`, 값을 받는 선언은 `leavingValues.test.ts`입니다.
 
 - 값마다 누가 받는지를 표시하는 [방법](inputs/leaving-values.attempt.patch)은 쓰지 않습니다. 갈래와 함께 코드가 113줄 늘고 정답표의 `nests 803`이 틀립니다. 그 방법을 시도할 때 쓴 폼과 모델의 답은 [따로 적었습니다](inputs/leaving-values.forms.jsonl).
 - 행의 조건이 같은 입력에서 함께 나타나는 기본값을 읽는 폼은 [정답표](../00-floor/WAVE-ENGINE.md#정답표를-다시-뽑는-방법)의 `enterings`로 확인합니다.

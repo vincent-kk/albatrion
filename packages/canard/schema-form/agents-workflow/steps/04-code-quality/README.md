@@ -32,6 +32,15 @@ Vincent는 “야 때려쳐 코드품질 따로 한다. 집어치우고, 기능�
 - `listUncoveredOutputs.ts`와 `stopInputs.ts`는 내보내는 함수와 이름이 다르고, `stopRecordedInputs.ts`와 `listSettlementDifferences.ts`의 보조 함수는 여덟 줄을 넘습니다.
 - `scheduleEquivalence.test.ts`의 제목과 `scheduleObservation.ts`의 `certificateSizes`, `substituted`는 지금 엔진에 없는 계산을 말합니다. 제목은 [03](../03-remaining-features/README.md)에서 바꿉니다.
 
+배치를 바꾸는 파동의 코드(`processes/calculate/processes/settle/`)에 남은 중복도 정리합니다.
+
+- 자리의 아래가 읽히기 시작하거나 멈출 때 그 아래의 독자를 대기시키는 일을 `storeSelections.ts`, `relive.ts`와 `revealScope.ts`가 따로 합니다. 하나를 빠뜨리면 조건이 옛 판정으로 남습니다.
+- 한 주소의 모든 출현을 나열하는 식이 `twins ?? [state.local[id]]`와 `twins ?? []`의 두 모양으로 일곱 곳에 있습니다. 뒤의 것은 선택이 없는 고정 필드를 건너뛰므로, 바꿔 써도 오류 없이 자리를 빠뜨립니다.
+- `relive.ts`의 `readMember`는 `readUnownedValue/readMember.ts`를 다시 적은 것입니다.
+- `completeWave.ts`의 `queueUnread`는 기다리는 자식만이 아니라 이미 판정한 자식까지 모두 다시 대기시킵니다.
+- `unanswered-areas/`, `rebuiltForms`와 `stoppedInputs`의 시험은 비교한 수를 이름 있는 폼까지 합해 고정합니다. 폼을 더할 때마다 고치는 수라, 비교하는 폼이 줄어도 알아채기 어렵습니다. 무작위 폼의 수만 고정하고 나머지는 목록의 길이에서 구합니다.
+- 스키마를 만드는 같은 보조 함수가 `wave/__tests__`의 여러 파일에 있습니다.
+
 ## 결정이 필요한 사항
 
 품질 작업의 범위와 순서는 Vincent가 정합니다. 보고서는 해당 판단의 입력입니다.
