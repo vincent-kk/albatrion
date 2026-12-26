@@ -32,7 +32,7 @@ export function collectInactiveChanges(engineState: EngineState, state: State, s
   }
   const rootRef = engineState.refOf[0];
   if (changed.has(0) || scope.entering === ENTERING_KIND_ARRIVAL ||
-      scope.candidates[0] === 0 && (!engineState.readings.get(rootRef) || !state.live[0])) {
+      scope.candidates[0] === 0 && !engineState.readings.get(rootRef)) {
     const root = inactive.owners.get(rootRef);
     inactive.entriesByPath = new Map(root?.entries.map((entry) => [entry.path, entry]));
   }
