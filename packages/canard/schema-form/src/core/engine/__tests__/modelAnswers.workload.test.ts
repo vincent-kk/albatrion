@@ -47,6 +47,8 @@ const DEFERRED = [
   'terminals 53 load: UNKNOWN_JSON_SCHEMA',
   // The cause of `rules-read-below-a-number-or-object-that-holds-a-list`.
   'listArrivals 181 input 0',
+  // The cause of `rows-written-as-their-list-hides`.
+  'enterings 145 input 3',
   // The cause of `rows-of-a-list-another-type-held`.
   'enterings 185 input 1',
 ];
