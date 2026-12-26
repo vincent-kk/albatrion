@@ -6,16 +6,20 @@ import { getPathManager } from '../getPathManager';
 import { recognizeEqualityExpression } from '../recognizeEqualityExpression';
 import { createEqualityEvaluator } from '../utils/createEqualityEvaluator';
 
+/** Compile the controls on a field whose own activation can vary. */
+const compileField = (controls: Record<string, string>) =>
+  blueprint({
+    type: 'object',
+    properties: { field: { type: 'string', controls } },
+  });
+
 it('does not construct Function for proven strict equality and OR controls', () => {
   const functions = vi.spyOn(globalThis, 'Function');
   try {
-    const result = blueprint({
-      type: 'string',
-      controls: {
-        active: './kind === "a" || ./kind === null',
-        visible: './kind === 0',
-        derived: './kind === false',
-      },
+    const result = compileField({
+      active: './kind === "a" || ./kind === null',
+      visible: './kind === 0',
+      derived: './kind === false',
     });
     expect(result.expressions).toHaveLength(3);
     expect(functions).not.toHaveBeenCalled();
@@ -136,10 +140,7 @@ it('matches compiler results throughout accepted syntax and boundary values', ()
         const recognized = recognizeEqualityExpression(source, ['./kind']);
         expect(recognized, source).toBeDefined();
         const evaluate = createEqualityEvaluator(recognized!.literals);
-        const expression = blueprint({
-          type: 'string',
-          controls: { [key]: source },
-        }).expressions[0];
+        const expression = compileField({ [key]: source }).expressions[0];
         expect(expression.dependencies, source).toEqual(['./kind']);
         for (const dependencies of [
           ...boundaries.map((value) => [value]),
@@ -162,9 +163,9 @@ it('matches compiler results throughout accepted syntax and boundary values', ()
 it('keeps fallback dependency order, eager syntax errors and proof descriptors', () => {
   const functions = vi.spyOn(globalThis, 'Function');
   try {
-    const result = blueprint({
-      type: 'string',
-      controls: { active: './b === 1 || ./a === 2', derived: './b + ./a' },
+    const result = compileField({
+      active: './b === 1 || ./a === 2',
+      derived: './b + ./a',
     });
     expect(functions).toHaveBeenCalledTimes(2);
     expect(result.expressions.map((entry) => entry.dependencies)).toEqual([
@@ -176,14 +177,13 @@ it('keeps fallback dependency order, eager syntax errors and proof descriptors',
         Object.getOwnPropertyDescriptor(entry, 'hasCompleteReads'),
       ).toMatchObject({ value: true, enumerable: false, writable: false });
     expect(() =>
-      blueprint({
-        type: 'string',
-        controls: { active: 'false', visible: './kind ===' },
-      }),
+      compileField({ active: 'false', visible: './kind ===' }),
     ).toThrow(
       expect.objectContaining({
         code: 'JSON_SCHEMA_ERROR.CREATE_DYNAMIC_FUNCTION',
-        details: expect.objectContaining({ schemaPath: '#/controls/visible' }),
+        details: expect.objectContaining({
+          schemaPath: '#/properties/field/controls/visible',
+        }),
       }),
     );
   } finally {

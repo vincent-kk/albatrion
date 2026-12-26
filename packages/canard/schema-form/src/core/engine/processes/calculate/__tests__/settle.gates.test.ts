@@ -5,34 +5,50 @@ import {
   FieldNodeWriteKind,
   WriteOption,
 } from '@/schema-form/core/engine/foundations/types/value';
+import { FormErrorCode } from '@/schema-form/errors';
 
 import { createTestTree } from '../../../__tests__/fixtures/createTestTree';
 import { writeSettlementFixture as writeFieldNode } from '../../../__tests__/fixtures/writeSettlementFixture';
 import { step } from '../../../__tests__/step-reference/step';
 import { settleFieldNodeMount as loadFieldNodeAtMount } from '../processes/translate';
+import { readRetainedSlotSource } from './fixtures/readRetainedSlotSource';
 
 // filid:contract settle-gates
 describe('settle gate calculation', () => {
-  it('TEST-069 expression compiler commits input then records expression cause', () => {
+  it('TEST-069 a throwing child condition commits input then records expression cause', () => {
     const schema = {
       type: 'object',
-      controls: {
-        active: '(() => { throw new Error("expression failed") })()',
+      properties: {
+        child: { type: 'object', controls: { active: '@.user.enabled' } },
       },
     };
+    const value = { child: { held: 1 } };
+    const reference = step(schema, undefined, { path: '', value });
+    const child = reference.readings.get('/child');
+    expect(child).toMatchObject({
+      isLive: false,
+      keptSource: value.child,
+      output: undefined,
+    });
     const { root } = createTestTree(schema);
     expect(() =>
       writeFieldNode(
         root,
-        {},
+        value,
         FieldNodeWriteKind.CallerReplace,
         WriteOption.Overwrite,
       ),
-    ).toThrow('Gate evaluation failed');
-    const reference = step(schema, undefined, { path: '', value: {} });
-    expect(reference.readings.get('')?.keptSource).toEqual({});
-    expect(root.source).toEqual(reference.readings.get('')?.keptSource);
-    expect(root.__outputValue__).toBe(reference.readings.get('')?.output);
+    ).toThrow(
+      expect.objectContaining({
+        code: FormErrorCode.ExpressionThrew,
+        details: expect.objectContaining({
+          schemaPath: '#/properties/child/controls/active',
+        }),
+      }),
+    );
+    expect(readRetainedSlotSource(root, '/child')).toEqual(child?.keptSource);
+    expect(root.__childrenByName__?.child).toBeUndefined();
+    expect(root.__outputValue__).toEqual(reference.readings.get('')?.output);
     expect(root.runtime.diagnostics).toMatchObject({
       status: 'degraded',
       cause: 'expression',

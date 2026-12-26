@@ -118,21 +118,30 @@ describe('non-executing equality recognition', () => {
   it('attaches evidence only to active expressions with one dependency', () => {
     const analysis = blueprint({
       type: 'object',
-      properties: { kind: { type: 'string' }, other: { type: 'string' } },
-      controls: { active: "./kind === 'a'", visible: "./kind === 'a'" },
-      oneOf: [
-        { controls: { active: "./kind === 'a' || ./other === 'b'" } },
-        { controls: { active: 'true' } },
-      ],
+      properties: {
+        group: {
+          type: 'object',
+          properties: { kind: { type: 'string' }, other: { type: 'string' } },
+          controls: { active: "./kind === 'a'", visible: "./kind === 'a'" },
+          oneOf: [
+            { controls: { active: "./kind === 'a' || ./other === 'b'" } },
+            { controls: { active: 'true' } },
+          ],
+        },
+      },
     });
     expect(
       analysis.expressions.find(
-        (expression) => expression.schemaPath === '#/controls/active',
+        (expression) =>
+          expression.schemaPath === '#/properties/group/controls/active',
       )?.equality,
     ).toEqual({ literals: ['a'] });
     expect(
       analysis.expressions
-        .filter((expression) => expression.schemaPath !== '#/controls/active')
+        .filter(
+          (expression) =>
+            expression.schemaPath !== '#/properties/group/controls/active',
+        )
         .every((expression) => expression.equality === undefined),
     ).toBe(true);
   });
