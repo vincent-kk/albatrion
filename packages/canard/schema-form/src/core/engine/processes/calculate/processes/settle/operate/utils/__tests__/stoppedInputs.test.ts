@@ -2,12 +2,13 @@ import { beforeAll, describe, expect, it } from 'vitest';
 
 import type { ModelAnswer } from '@/schema-form/core/engine/__tests__/fixtures/modelAnswers';
 
+import { REPORT, listReportingCalls } from './fixtures/listReportingCalls';
 import { recordInputs } from './fixtures/recordInputs';
 import { CLOSE, countCalculationCalls } from './fixtures/stopInputs';
 import { stopRecordedInputs } from './fixtures/stopRecordedInputs';
 
 const NUMBER = { type: 'number' };
-type Form = Pick<ModelAnswer, 'schema' | 'initial' | 'steps'>;
+type Form = Pick<ModelAnswer, 'schema' | 'initial' | 'steps' | 'discarded'>;
 
 /** Small forms that keep something between inputs which a stopped input can leave wrong. */
 const FORMS: Record<string, Form> = {
@@ -63,6 +64,56 @@ const FORMS: Record<string, Form> = {
   },
 };
 
+/** A field that hides itself as soon as `on` is 2, which never settles. */
+const LOOP = {
+  ...NUMBER,
+  default: 1,
+  controls: { active: '/on === 2 && ../loop === undefined' },
+};
+/** Forms whose first step exceeds a limit. */
+const ENDLESS: Record<string, Form> = {
+  'one field': {
+    schema: { type: 'object', properties: { on: NUMBER, loop: LOOP } },
+    initial: { on: 1 },
+    steps: [{ set: ['on', 2] }, { set: ['on', 3] }],
+    discarded: [1],
+  },
+  'rows, a formula and undeclared keys': {
+    schema: {
+      type: 'object',
+      properties: {
+        on: NUMBER,
+        rack: {
+          type: ['array', 'null'],
+          items: {
+            type: ['object', 'null'],
+            properties: {
+              tag: NUMBER,
+              sum: { ...NUMBER, controls: { derived: '/on + 1' } },
+            },
+            allOf: [
+              {
+                controls: { active: './tag === 1' },
+                properties: { mark: { ...NUMBER, default: 9 } },
+              },
+            ],
+          },
+        },
+        loop: LOOP,
+      },
+    },
+    initial: { on: 1, rack: [null] },
+    steps: [
+      { merge: { on: 2, rack: [{ tag: 1, mark: 2, spare: 3 }] } },
+      { set: ['rack', [{ tag: 2, mark: 2, spare: 3 }]] },
+      { set: ['on', 3] },
+      { insert: ['rack', 0, { tag: 1, mark: 3, spare: 3 }] },
+      { remove: ['rack', 0] },
+    ],
+    discarded: [1],
+  },
+};
+
 describe('an input stopped at the entry of any function', () => {
   beforeAll(countCalculationCalls, 60_000);
 
@@ -81,6 +132,23 @@ describe('an input stopped at the entry of any function', () => {
       expect(stops).toHaveLength(calls);
       expect(stops.filter((name) => name === CLOSE)).toHaveLength(
         recorded.inputs.length,
+      );
+    },
+  );
+
+  it.each(Object.entries(ENDLESS))(
+    'leaves nothing in a form with %s when it stops while it reports a limit',
+    (name, form) => {
+      const recorded = recordInputs({ name, reads: [], ...form });
+      if (typeof recorded === 'string') throw new Error(recorded);
+      const { stops, differences } = stopRecordedInputs(
+        recorded,
+        listReportingCalls,
+      );
+      expect(differences).toEqual([]);
+      expect(stops.filter((stop) => stop === REPORT)).toHaveLength(1);
+      expect(stops).toEqual(
+        expect.arrayContaining(['readSegments', 'orderGateReports']),
       );
     },
   );

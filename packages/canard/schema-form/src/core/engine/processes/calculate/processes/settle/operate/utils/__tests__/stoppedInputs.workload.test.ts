@@ -1,15 +1,24 @@
+import { resolve } from 'node:path';
 import { beforeAll, expect, it } from 'vitest';
 
 import { createRandom } from '@/schema-form/core/engine/__tests__/fixtures/createRandom';
 import {
   type ModelAnswer,
+  readModelAnswers,
   readOpeningAnswers,
 } from '@/schema-form/core/engine/__tests__/fixtures/modelAnswers';
 
+import { REPORT, listReportingCalls } from './fixtures/listReportingCalls';
 import { pickStops } from './fixtures/pickStops';
 import { recordInputs } from './fixtures/recordInputs';
 import { CLOSE, countCalculationCalls } from './fixtures/stopInputs';
 import { stopRecordedInputs } from './fixtures/stopRecordedInputs';
+
+/** The answered forms at the edges of the rules. Only these have inputs that do not settle. */
+const BOUNDARY = resolve(
+  __dirname,
+  '../../../../../../../../../../tools/model-scenes/boundary-answers.jsonl',
+);
 
 /** Tell a form written for one rule from a random one, which its seed names. */
 const isNamed = ({ name }: ModelAnswer): boolean =>
@@ -19,14 +28,23 @@ const isNamed = ({ name }: ModelAnswer): boolean =>
  * Stop the inputs of every form the engine serves.
  * @param answers - The forms.
  * @param listStops - Chooses the calls to stop an input at.
- * @returns How many forms and inputs were stopped, how many stops were chosen and made, how many of these at the entry
- *   that closes the operation, and the first difference of each form that has any.
+ * @returns How many forms and inputs were stopped and how many of these exceed a limit, how many stops were chosen and
+ *   made, how many of these at the entry that closes the operation and at the one that reports a limit, and the first
+ *   difference of each form that has any.
  */
 function stopForms(
   answers: readonly ModelAnswer[],
   listStops: Parameters<typeof stopRecordedInputs>[1],
 ) {
-  const found = { forms: 0, inputs: 0, chosen: 0, stops: 0, closing: 0 };
+  const found = {
+    forms: 0,
+    inputs: 0,
+    endless: 0,
+    chosen: 0,
+    stops: 0,
+    closing: 0,
+    reporting: 0,
+  };
   const different: string[] = [];
   for (const answer of answers) {
     const recorded = recordInputs(answer);
@@ -38,8 +56,10 @@ function stopForms(
     });
     found.forms++;
     found.inputs += recorded.inputs.length;
+    found.endless += answer.discarded?.length ?? 0;
     found.stops += stops.length;
     found.closing += stops.filter((name) => name === CLOSE).length;
+    found.reporting += stops.filter((name) => name === REPORT).length;
     if (differences.length) different.push(answer.name + ' ' + differences[0]);
   }
   return { ...found, different };
@@ -75,4 +95,15 @@ it('leaves nothing in a random form, at a drawn call of two drawn functions of e
     inputs: 16_330,
     stops: 2 * 16_330,
   });
+});
+
+it('leaves nothing in a form whose input exceeds a limit and stops while it reports that', () => {
+  const { different, forms, endless, chosen, stops, reporting } = stopForms(
+    readModelAnswers(BOUNDARY).filter(({ discarded }) => discarded),
+    listReportingCalls,
+  );
+  expect(different).toEqual([]);
+  expect(stops).toBe(chosen);
+  expect(forms).toBeGreaterThan(0);
+  expect(reporting).toBe(endless);
 });

@@ -28,8 +28,8 @@ import { runOperation } from './runOperation';
 /**
  * Run one operation over the engine's form and collect its outcome. The first operation allocates the form with the
  * runtime's current context and the configured load data; a first load mounts through `mountState` instead. An input
- * that cannot settle is discarded whole: the form keeps what it held. A limit is told in the outcome, any other error is
- * thrown again.
+ * that cannot settle is discarded whole: the form keeps what it held. A limit is told in the outcome. Any other error,
+ * one thrown while the limit is reported included, is thrown again.
  * @param engineState - The engine state; its `state`, context and lifetimes change.
  * @param services - The mount's initial context and load data, read by the first operation only.
  * @param operation - The caller's operation.
@@ -72,17 +72,19 @@ export function operate(
     const scope = runOperation(engineState, input, target);
     outcome = collectOutcome(engineState, engineState.state!, scope);
   } catch (error) {
-    if (!(error instanceof BudgetError)) {
+    let segments: ReturnType<typeof readSegments>;
+    let reports: ReturnType<typeof collectDiscardedReports>;
+    try {
+      if (!(error instanceof BudgetError)) throw error;
+      segments = readSegments(
+        engineState,
+        engineState.state!,
+        Math.max(target, 0),
+      );
+      reports = collectDiscardedReports(engineState);
+    } finally {
       discardInput(engineState, entry);
-      throw error;
     }
-    const segments = readSegments(
-      engineState,
-      engineState.state!,
-      Math.max(target, 0),
-    );
-    const reports = collectDiscardedReports(engineState);
-    discardInput(engineState, entry);
     const extent =
       engineState.state && target >= 0
         ? readExtent(engineState.state, target)

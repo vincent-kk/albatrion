@@ -23,6 +23,7 @@ import { allocateState } from './allocateState';
  * @param operation - The first operation.
  * @returns The outcome of the operation when the form cannot be opened, because it shows more than a form may; the engine
  *   then holds no form, so every later operation is told the same.
+ * @throws Any other error, after the form was given up.
  */
 export function openForm(
   engineState: EngineState,
@@ -45,9 +46,13 @@ export function openForm(
     openLayout(state);
     return undefined;
   } catch (error) {
-    const reports = collectDiscardedReports(engineState);
-    engineState.state = undefined;
-    if (!(error instanceof BudgetError)) throw error;
+    let reports: ReturnType<typeof collectDiscardedReports>;
+    try {
+      if (!(error instanceof BudgetError)) throw error;
+      reports = collectDiscardedReports(engineState);
+    } finally {
+      engineState.state = undefined;
+    }
     const target =
       OPERATION_INPUT_TARGET_KEY in operation ? operation.target : 0;
     const segments = typeof target === 'number' ? [] : target.segments;
