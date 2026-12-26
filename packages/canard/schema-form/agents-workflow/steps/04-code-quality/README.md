@@ -23,6 +23,15 @@ Vincent는 “야 때려쳐 코드품질 따로 한다. 집어치우고, 기능�
 
 새 엔진만 남긴 상태에서 분기, 조건절 수정, 중복과 상태를 다시 확인합니다. 옛 경로와 중복 컴파일러는 과거 보고서에서 구조 문제의 근거로만 사용합니다.
 
+엔진을 지키는 검사의 코드도 정리합니다. 경로는 `src/core/engine/` 아래에서 파일 이름으로 찾습니다.
+
+- 폼을 만드는 호출이 `openAnswerForm.ts`와 `judgeModelAnswer.ts`에 겹치고, 쓰지 않는 `reads: []`와 폼의 타입을 여러 파일이 따로 적습니다.
+- `stoppedInputs.test.ts`의 준비 한도가 60초라 준비가 느려져도 드러나지 않습니다.
+- `rebuiltForms.workload.test.ts`에서 알려진 차이의 원인은 주석이라 틀려도 실패하지 않습니다.
+- `stoppedInputs.workload.test.ts`는 모든 폼이 난수 하나를 함께 써서, 폼 하나가 늘면 뒤의 폼에서 멈추는 자리가 바뀝니다.
+- `listUncoveredOutputs.ts`와 `stopInputs.ts`는 내보내는 함수와 이름이 다르고, `stopRecordedInputs.ts`와 `listSettlementDifferences.ts`의 보조 함수는 여덟 줄을 넘습니다.
+- `scheduleEquivalence.test.ts`의 제목과 `scheduleObservation.ts`의 `certificateSizes`, `substituted`는 지금 엔진에 없는 계산을 말합니다. 제목은 [03](../03-remaining-features/README.md)에서 바꿉니다.
+
 ## 결정이 필요한 사항
 
 품질 작업의 범위와 순서는 Vincent가 정합니다. 보고서는 해당 판단의 입력입니다.
