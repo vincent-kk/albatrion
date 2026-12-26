@@ -1,5 +1,4 @@
 import { NEW_LINE } from '@/schema-form/constants/textDelimiters';
-
 import {
   EXPRESSION_ASTERISK,
   EXPRESSION_BACKSLASH,
@@ -39,12 +38,25 @@ export const readSlashToken = (
     return end < 0 ? expression.length : end + 2;
   }
   if (isAfterValue) return -1;
+  JSON_POINTER_PATH_STICKY_REGEX.lastIndex = index;
+  const path = JSON_POINTER_PATH_STICKY_REGEX.exec(expression)?.[0];
+  const pathEnd = path === undefined ? -1 : index + path.length;
   let close = index + 1;
   let isInClass = false;
   let hasRegexSyntax = false;
   for (; close < expression.length; close++) {
     const char = expression[close];
-    if (char === NEW_LINE) return -1;
+    // A later token cannot supply the class or escape that would turn this path into a pattern.
+    if (
+      path !== undefined &&
+      close === pathEnd &&
+      !isInClass &&
+      char !== EXPRESSION_SLASH &&
+      char !== '(' &&
+      char !== '['
+    )
+      return path;
+    if (char === NEW_LINE) return path ?? -1;
     if (char === EXPRESSION_BACKSLASH) {
       hasRegexSyntax = true;
       close++;
@@ -54,7 +66,7 @@ export const readSlashToken = (
     } else if (char === ']') isInClass = false;
     else if (char === EXPRESSION_SLASH && !isInClass) break;
   }
-  if (close >= expression.length) return -1;
+  if (close >= expression.length) return path ?? -1;
   let end = close + 1;
   while (end < expression.length && REGEXP_FLAGS.includes(expression[end]))
     end++;
@@ -62,11 +74,7 @@ export const readSlashToken = (
   while (after < expression.length && WHITESPACE.test(expression[after]))
     after++;
   if (after < expression.length && OPERAND_START.test(expression[after]))
-    return -1;
-  // Character classes and escapes make the body a regex; other absolute spellings keep path priority.
-  if (hasRegexSyntax) return end;
-  JSON_POINTER_PATH_STICKY_REGEX.lastIndex = index;
-  const path = JSON_POINTER_PATH_STICKY_REGEX.exec(expression);
-  if (path === null || index + path[0].length === close) return end;
-  return path[0];
+    return path ?? -1;
+  if (hasRegexSyntax || close === pathEnd) return end;
+  return path ?? end;
 };
