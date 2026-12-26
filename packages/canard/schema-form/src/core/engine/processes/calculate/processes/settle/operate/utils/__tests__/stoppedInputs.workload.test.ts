@@ -55,9 +55,9 @@ it('leaves nothing in a form written for one rule, at whatever call an input sto
   expect(different).toEqual([]);
   expect(stops).toBe(chosen);
   expect({ forms, inputs, closing }).toEqual({
-    forms: 86,
-    inputs: 255,
-    closing: 255,
+    forms: 96,
+    inputs: 284,
+    closing: 284,
   });
 });
 

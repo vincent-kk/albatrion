@@ -1,9 +1,9 @@
 import type { FormReading } from '../../../../../structures/state/types/formReading';
 import type { State } from '../../../../../structures/state/types/state';
 import { THREW } from '../../../constants/threw';
-import { journalWrite } from '../../../utils/journal/journalWrite';
 import { enqueueReaders } from '../../../utils/queue/enqueueReaders';
 import { renewDecision } from '../decision/renewDecision';
+import { storeDecision } from './storeDecision';
 
 /**
  * Decide a condition that shows fields: their own `active`, or every `active` applied to them. A condition that throws
@@ -17,8 +17,7 @@ export function decideGate(state: State, id: number, form: FormReading): void {
   if (result === undefined) return;
   const decision = result !== THREW && result === true;
   if (decision === state.solved[id]) return;
-  journalWrite(state, 'solved', id);
-  state.solved[id] = decision;
+  storeDecision(state, id, decision);
   state.work.restless.push(id);
   const map = state.instanceMap[id];
   for (const field of state.template[id].gated[state.local[id]])

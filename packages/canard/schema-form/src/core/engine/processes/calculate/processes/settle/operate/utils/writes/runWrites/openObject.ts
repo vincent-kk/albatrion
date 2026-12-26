@@ -14,7 +14,7 @@ import { copyOwnRecord } from './copyOwnRecord';
 export function openObject(state: State, id: number): void {
   createContainers(state, id);
   if (state.live[id]) {
-    noteReceived(state, id, []);
+    noteReceived(state, id);
     return setObjectSource(state, id, EMPTY);
   }
   state.work.parked.set(state.slot[id], {

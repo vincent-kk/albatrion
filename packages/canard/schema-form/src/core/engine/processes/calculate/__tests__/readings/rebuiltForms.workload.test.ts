@@ -56,5 +56,5 @@ it('holds after every input what it derives again from its values', () => {
       different[answer.name] = [...new Set(differences.map(readPlace))];
   }
   expect(different).toEqual(KNOWN);
-  expect(compared).toEqual({ forms: 3610, inputs: 14_744 });
+  expect(compared).toEqual({ forms: 3620, inputs: 14_773 });
 });

@@ -1,4 +1,5 @@
 import type { FormReading } from '../../../../../structures/state/types/formReading';
+import type { ReadDecision } from '../../../../../structures/state/types/readDecision';
 import { isReservedName } from '../../../../../structures/state/utils/readings/isReservedName';
 
 /**
@@ -6,10 +7,15 @@ import { isReservedName } from '../../../../../structures/state/utils/readings/i
  * other place is kept as it is for the branch it was written under.
  * @param state - The form; reads liveness and the decided conditions.
  * @param id - The container.
+ * @param read - Reads the conditions when they are not the ones in effect.
  * @returns Whether its place is declared now.
  */
-export function isDeclaredPlace(state: FormReading, id: number): boolean {
+export function isDeclaredPlace(
+  state: FormReading,
+  id: number,
+  read?: ReadDecision,
+): boolean {
   for (let at = id; at >= 0 && !state.live[at]; at = state.parent[at])
-    if (!isReservedName(state, at)) return false;
+    if (!isReservedName(state, at, read)) return false;
   return true;
 }

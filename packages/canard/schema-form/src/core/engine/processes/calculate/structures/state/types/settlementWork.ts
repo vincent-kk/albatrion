@@ -32,6 +32,8 @@ export interface SettlementWork {
   readonly layoutQueue: Set<number>;
   /** Selections decided in the open layout step, applied after every condition of it. */
   readonly selected: Map<number, SelectedFacts>;
+  /** What the conditions and selections that change in the open layout step had decided before it. */
+  readonly former: Map<number, unknown>;
   /** Fields that appear or start over, whose value the open layout step still has to supply. */
   readonly entering: Set<number>;
   /** Address slots of a row that moved into another template: its fields continue there. */
@@ -40,11 +42,10 @@ export interface SettlementWork {
   readonly parked: Map<number, ParkedValue>;
   /** Objects stored with portions of names that only a condition declares, divided once the layout of the step is decided. */
   readonly loaded: number[];
-  /**
-   * Objects written where none was, by the occurrence that declares their names, divided once the layout of the step is
-   * decided. Each has the written names a declaration offered then, which divide an object that leaves in the step.
-   */
-  readonly received: Map<number, Set<number>>;
+  /** Objects written where none was, by the occurrence that declares their names, divided once the layout of the step is decided. */
+  readonly received: Set<number>;
+  /** Arrays the caller wrote as a whole. Every row of theirs is a new one, which nothing had declared before the input. */
+  readonly replaced: Set<number>;
   /** Rows that got a value and that only a condition declares, given to their array where the layout of the step offers no field. */
   readonly rows: number[];
   /** The rows the input added or moved, whose conditions are first read through the declarations of their position. */

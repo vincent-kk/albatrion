@@ -28,5 +28,5 @@ export function keepWhole(state: State, id: number, isReceived: boolean): void {
     keepOwnKeys(state, map[layout], source, () => false),
   );
   if (isReceived && isPlainObject(source))
-    noteReceived(state, map[layout], Object.keys(source));
+    noteReceived(state, map[layout]);
 }

@@ -42,7 +42,7 @@ export function installObjectValue(
   );
   const record = isRecord ? value : EMPTY;
   setObjectSource(state, id, own);
-  if (isReceived) noteReceived(state, id, Object.keys(value));
+  if (isReceived) noteReceived(state, id);
   if (!isRecord) clearHiddenChildren(state, id);
   const map = state.instanceMap[id];
   for (const [name, list] of declared) {

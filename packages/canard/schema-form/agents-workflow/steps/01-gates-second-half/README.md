@@ -19,12 +19,11 @@
 
 ### 먼저 고칠 값
 
-**입력이 쓴 값은 입력 직전에 켜져 있던 선언이 받습니다.** 같은 입력이 그 자리를 끄거나 타입을 바꿔도 같습니다. 배열 전체를 새로 쓴 행의 안쪽은 새 자리라 직전의 선언이 없으므로, 조각이 하나도 적용되지 않은 것으로 나눕니다. 엔진은 새 조건을 판정한 뒤의 선언으로 나누므로 [미룬 결함](../03-remaining-features/KNOWN-DEFECTS.md)의 다섯 행이 다릅니다. `list-over-leaving-object`, `list-over-leaving-number`, `rows-declared-after-leaving`, `rows-written-as-their-list-hides`와 `list-written-as-a-number-leaves-and-returns-a-list`입니다. 이 가운데 배열을 쓰며 끄는 두 폼은 타입이 바뀌는 폼만 모으면 200개에 하나보다 많아 [평가 기준](../00-floor/WAVE-ENGINE.md#평가-기준)으로는 막는 결함입니다. 조건을 여는 일이 같은 부분을 넓히므로 거부하는 폼을 열기 전에 고칩니다.
+**입력이 쓴 값은 입력 직전에 켜져 있던 선언이 받습니다.** 같은 입력이 그 자리를 끄거나 타입을 바꿔도 같습니다. 배열 전체를 새로 쓴 행의 안쪽은 새 자리라 직전의 선언이 없으므로, 조각이 하나도 적용되지 않은 것으로 나눕니다. 엔진은 이 규칙을 지킵니다. 어떤 자리를 사라지는 자리로 보는지는 [파동의 계약](../../../src/core/engine/processes/calculate/processes/settle/wave/DETAIL.md#선언되지-않은-키)에 있습니다. 새 모양을 열 때 이 규칙이 닿으면 `leavingValues.test.ts`에 그 모양을 더합니다.
 
 **행이 받을 수 없는 값(`null`이나 숫자)을 가진 자리의 자식은 다음 파동에 나타납니다.** 엔진은 자식을 같은 파동에 켜므로, 함께 나타나는 기본값을 행의 조건이 읽으면 다른 조각을 고릅니다(`object-given-a-number-where-nothing-was-declared`). `enterings` 3,000개 중 17개가 이 원인이라 역시 막는 결함입니다. 그 17개는 행을 객체로 바꾸면 모두 모델과 같습니다. `relive.ts`가 받은 값을 보지 않고 자식을 켭니다.
 
-- 하나씩 고치지 않고, 값을 나누는 일을 조건의 판정보다 앞으로 옮기는 설계를 먼저 정합니다. 판정하기 전의 배치로 나누게 바꾼 실험은 `rows-written-as-their-list-hides`와 같은 원인의 폼을 모두 맞게 했고, 비교한 3,765개에서 새로 틀린 폼은 없었습니다. 배열을 쓰며 끄는 폼은 이 실험으로 달라지지 않았습니다.
-- 배열을 쓰며 끄는 폼을 고친 [시도](inputs/leaving-values.attempt.patch)는 버렸습니다. 값마다 누가 받는지를 표시하는 방법이라 갈래와 함께 코드가 113줄 늘었고, 정답표의 `nests 803`이 틀리게 됐습니다. 코드가 그 뒤에 바뀌어 그대로 적용되지 않으므로 방법만 참고합니다. 시도할 때 쓴 폼과 모델의 답은 [따로 적었습니다](inputs/leaving-values.forms.jsonl).
+- 값마다 누가 받는지를 표시하는 [방법](inputs/leaving-values.attempt.patch)은 쓰지 않습니다. 갈래와 함께 코드가 113줄 늘고 정답표의 `nests 803`이 틀립니다. 그 방법을 시도할 때 쓴 폼과 모델의 답은 [따로 적었습니다](inputs/leaving-values.forms.jsonl).
 - 행의 조건이 같은 입력에서 함께 나타나는 기본값을 읽는 폼은 [정답표](../00-floor/WAVE-ENGINE.md#정답표를-다시-뽑는-방법)의 `enterings`로 확인합니다.
 
 ### 거부하는 폼 열기

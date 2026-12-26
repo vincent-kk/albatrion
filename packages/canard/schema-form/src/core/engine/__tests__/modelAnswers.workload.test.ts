@@ -24,23 +24,17 @@ const REFUSED = {
  */
 const DEFERRED = [
   'moved-row-with-list-of-two-fragments input 1 output:',
-  'list-over-leaving-object input 2 /c/0:',
-  'rows-declared-after-leaving input 2 /s/0:',
   'condition-reads-place-hidden-by-its-fragment input 0 /q:',
   'moved-row-onto-null-row input 2 output:',
-  'list-over-leaving-number input 2 /c/0:',
-  'rows-written-as-their-list-hides input 2 output:',
   'condition-reads-below-a-number-of-a-fragment input 0 /q:',
   'output-setting-beside-a-reference input 0 output:',
   'rules-read-below-a-number-or-object-that-holds-a-list input 0 /q:',
-  'list-written-as-a-number-leaves-and-returns-a-list input 1 /d/0:',
   'undeclared-row-of-a-list-a-number-held input 1 output:',
   'undeclared-row-read-by-the-input-that-writes-it input 1 /o:',
   'row-condition-reads-a-key-beside-another-row-type input 1 /d/0/f:',
   'formula-in-rows-of-a-list-that-loses-its-value input 1 /d:',
   'object-given-a-number-where-nothing-was-declared input 1 /p:',
   'rows-of-a-list-another-type-held input 1 /d/0/g:',
-  'row-fragment-applied-as-its-list-hides input 2 /d/0/v:',
   'list-in-a-row-whose-fragment-declares-its-items input 1 output:',
   'row-under-a-conflict-shows-again input 1 output:',
   // The cause of `condition-reads-place-hidden-by-its-fragment`.
@@ -48,8 +42,6 @@ const DEFERRED = [
   FAILS_TO_OPEN + ' load: UNKNOWN_JSON_SCHEMA',
   // The cause of `rules-read-below-a-number-or-object-that-holds-a-list`.
   'listArrivals 181 input 0',
-  // The cause of `rows-written-as-their-list-hides`.
-  'enterings 145 input 3',
   // The cause of `rows-of-a-list-another-type-held`.
   'enterings 185 input 1',
 ];

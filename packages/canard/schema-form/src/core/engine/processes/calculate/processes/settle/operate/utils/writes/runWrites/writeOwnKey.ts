@@ -3,7 +3,6 @@ import { removeUndefined, setDataProperty } from '@winglet/common-utils/object';
 import { COPY_REMOVE_UNDEFINED_OPTIONS } from '../../../../../../structures/state/constants/copyRemoveUndefinedOptions';
 import type { State } from '../../../../../../structures/state/types/state';
 import { createContainers } from '../../../../utils/install/createContainers';
-import { noteReceived } from '../../../../utils/install/noteReceived';
 import { setObjectSource } from '../../../../utils/install/setObjectSource';
 import { copyOwnRecord } from './copyOwnRecord';
 
@@ -35,7 +34,6 @@ export function writeOwnKey(
       value: record,
       isPartial: true,
     });
-  if (state.work.received.has(id)) noteReceived(state, id, [key]);
   // The record keeps every other key of the source, so only this one changes what the object shows.
   setObjectSource(state, id, record, [key]);
 }

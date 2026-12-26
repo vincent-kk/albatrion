@@ -5,12 +5,13 @@ import { excludesContainer } from '../../../../../structures/state/utils/reading
 import { readSelection } from '../../../../../structures/state/utils/selections/readSelection';
 import { markChanged } from '../../../utils/cells/markChanged';
 import { touchTwinReaders } from '../../../utils/install/touchTwinReaders';
-import { journalWrite } from '../../../utils/journal/journalWrite';
 import { touchChildren } from '../../../utils/queue/touchChildren';
+import { divideLeaving } from '../entry/divideLeaving';
 import { relive } from './relive';
 import { applySelection } from './selection/applySelection';
 import { turnsNull } from './selection/turnsNull';
 import { settleFlips } from './settleFlips';
+import { storeDecision } from './storeDecision';
 
 /** A selection that changes in one layout step, with its facts before and after. */
 type SelectionChange = readonly [
@@ -52,10 +53,11 @@ export function applyStructure(state: State): void {
         state.stored[state.slot[field]],
       );
     }
-    journalWrite(state, 'solved', id);
-    state.solved[id] = after;
+    storeDecision(state, id, after);
   }
   selected.clear();
+  divideLeaving(state);
+  state.work.former.clear();
   const levels: number[][] = [];
   for (const id of layoutQueue) (levels[state.depth[id]] ??= []).push(id);
   layoutQueue.clear();

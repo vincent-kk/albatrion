@@ -1,5 +1,6 @@
 import { K_NULL } from '../../../../../structures/contract/utils/kinds/kindBits';
 import type { FormReading } from '../../../../../structures/state/types/formReading';
+import type { ReadDecision } from '../../../../../structures/state/types/readDecision';
 import type { State } from '../../../../../structures/state/types/state';
 import { isReservedName } from '../../../../../structures/state/utils/readings/isReservedName';
 import { matchesContainerKind } from '../../../../../structures/state/utils/readings/matchesContainerKind';
@@ -16,16 +17,18 @@ import { isDeclaredPlace } from './isDeclaredPlace';
  * @param state - The state; journals the records and the cleared sources.
  * @param form - The form that tells which declarations apply.
  * @param ids - Objects and lists the input brought.
+ * @param read - Reads the conditions that offer a place or a name when they are not the ones in effect.
  */
 export function divideLoaded(
   state: State,
   form: FormReading,
   ids: readonly number[],
+  read?: ReadDecision,
 ): void {
   for (const id of ids) {
     const source = state.stored[state.slot[id]];
     if (!matchesContainerKind(state.kind[id], source)) continue;
-    if (!isDeclaredPlace(form, id)) continue;
+    if (!isDeclaredPlace(form, id, read)) continue;
     const facts = readSelection(state, id);
     const field = facts?.field ?? state.local[id];
     const sharesType = facts !== undefined && (facts.accept & ~K_NULL) !== 0;
@@ -34,6 +37,6 @@ export function divideLoaded(
         kind: 'whole',
         value: source,
       });
-    else divideRecord(state, id, (_, child) => isReservedName(form, child));
+    else divideRecord(state, id, (_, child) => isReservedName(form, child, read));
   }
 }

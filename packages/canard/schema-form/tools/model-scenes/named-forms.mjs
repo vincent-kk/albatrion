@@ -1418,4 +1418,236 @@ export const NAMED_FORMS = [
     initial: { s: [{ x: 1, v: 7 }] },
     steps: [{ set: ['m', 1] }],
   },
+  {
+    name: 'rows-written-as-their-list-conflicts',
+    schema: {
+      type: 'object',
+      properties: {
+        on: number,
+        p: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {},
+            allOf: [{ controls: { active: '/on === 1' }, properties: fields('v') }],
+          },
+        },
+      },
+      allOf: [{ controls: { active: '/on === 2' }, properties: fields('p') }],
+    },
+    initial: { on: 1, p: [{}] },
+    steps: [{ merge: { on: 2, p: [{ v: 9 }] } }, { set: ['on', 1] }],
+  },
+  {
+    name: 'rows-written-as-null-alone-stays-common',
+    schema: {
+      type: 'object',
+      properties: {
+        on: number,
+        p: {
+          type: ['array', 'null'],
+          items: {
+            type: 'object',
+            properties: {},
+            allOf: [{ controls: { active: '/on === 1' }, properties: fields('v') }],
+          },
+        },
+      },
+      allOf: [{ controls: { active: '/on === 2' }, properties: { p: { type: ['number', 'null'] } } }],
+    },
+    initial: { on: 1, p: [{}] },
+    steps: [{ merge: { on: 2, p: [{ v: 9 }] } }, { set: ['on', 1] }],
+  },
+  {
+    name: 'list-written-as-its-object-conflicts',
+    schema: {
+      type: 'object',
+      properties: {
+        on: number,
+        p: {
+          type: 'object',
+          properties: {
+            d: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {},
+                allOf: [{ controls: { active: '/on === 1' }, properties: fields('v') }],
+              },
+            },
+          },
+        },
+      },
+      allOf: [{ controls: { active: '/on === 2' }, properties: fields('p') }],
+    },
+    initial: { on: 1, p: { d: [{}] } },
+    steps: [{ merge: { on: 2, p: { d: [{ v: 9 }] } } }, { set: ['on', 1] }],
+  },
+  {
+    name: 'object-overwritten-as-its-list-hides',
+    schema: {
+      type: 'object',
+      properties: {
+        c: {
+          type: 'object',
+          properties: {
+            k: number,
+            q: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: fields('m'),
+                allOf: [{ controls: { active: './m === 1' }, properties: fields('v') }],
+              },
+              controls: { active: '../k === 1' },
+            },
+          },
+        },
+      },
+    },
+    initial: { c: { k: 1, q: [{ m: 1, v: 5 }] } },
+    steps: [{ overwrite: { c: { k: 0, q: [{ m: 1, v: 8, x: 2 }] } } }, { set: [['c', 'k'], 1] }],
+  },
+  {
+    name: 'object-merged-as-its-list-leaves',
+    schema: {
+      type: 'object',
+      properties: {
+        c: {
+          type: 'object',
+          properties: fields('k'),
+          allOf: [
+            {
+              controls: { active: './k === 1' },
+              properties: {
+                q: {
+                  type: 'array',
+                  items: {
+                    type: 'object',
+                    properties: fields('m'),
+                    allOf: [{ controls: { active: './m === 1' }, properties: fields('v') }],
+                  },
+                },
+              },
+            },
+          ],
+        },
+      },
+    },
+    initial: { c: { k: 1, q: [{ m: 1, v: 5 }] } },
+    steps: [{ merge: { c: { k: 0, q: [{ m: 1, v: 8, x: 2 }] } } }, { set: [['c', 'k'], 1] }],
+  },
+  {
+    name: 'rows-written-as-only-their-declaration-leaves',
+    schema: {
+      type: 'object',
+      properties: { l: { type: 'array' } },
+      allOf: [
+        {
+          controls: { active: '/on !== 1' },
+          properties: { l: { type: 'array', items: { type: 'object', properties: fields('h') } } },
+        },
+      ],
+    },
+    initial: {},
+    steps: [{ overwrite: { on: 1, l: [{ h: 5, x: 1 }, null, {}, null] } }],
+  },
+  {
+    name: 'list-in-a-rewritten-row-hides-until-a-default',
+    schema: {
+      type: 'object',
+      properties: {
+        r: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              k: { ...number, default: 1 },
+              l: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  allOf: [{ controls: { active: '/on !== 1' }, properties: { l: { type: 'array' } } }],
+                },
+                controls: { active: '../k === 1' },
+              },
+            },
+          },
+        },
+      },
+    },
+    initial: {},
+    steps: [{ set: ['r', [{ l: [{}] }]] }, { merge: { r: [{ l: [{ l: [{}] }] }] } }],
+  },
+  {
+    name: 'rows-added-as-their-list-leaves',
+    schema: {
+      type: 'object',
+      properties: fields('on'),
+      allOf: [
+        {
+          controls: { active: '/on === 1' },
+          properties: {
+            d: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: fields('t'),
+                allOf: [{ controls: { active: './t === 1' }, properties: fields('v') }],
+              },
+            },
+          },
+        },
+      ],
+    },
+    initial: { on: 1, d: [{ t: 1 }] },
+    steps: [
+      {
+        merge: {
+          on: 2,
+          d: [
+            { t: 1, v: 1 },
+            { t: 1, v: 2 },
+            { t: 2, v: 3 },
+          ],
+        },
+      },
+      { merge: { on: 1 } },
+    ],
+  },
+  {
+    name: 'undeclared-rows-written-as-their-object-leaves',
+    schema: {
+      type: 'object',
+      properties: fields('on'),
+      allOf: [
+        { controls: { active: '/on === 1' }, properties: { p: { type: 'object', properties: fields('c') } } },
+        { controls: { active: '/on === 2' }, properties: { p: { type: 'array' } } },
+      ],
+    },
+    initial: { on: 1, p: { c: 1 } },
+    steps: [{ merge: { on: 3, p: [{ v: 8 }] } }, { set: ['on', 2] }],
+  },
+  {
+    name: 'object-written-over-null-as-it-leaves',
+    schema: {
+      type: 'object',
+      properties: fields('on'),
+      allOf: [
+        { controls: { active: '/on === 2' }, properties: { p: { type: ['string', 'null'] } } },
+        {
+          controls: { active: '/on === 1' },
+          properties: {
+            p: {
+              type: ['object', 'null'],
+              properties: {},
+              allOf: [{ controls: { active: '/on === 1' }, properties: fields('w') }],
+            },
+          },
+        },
+      ],
+    },
+    initial: { on: 1, p: null },
+    steps: [{ merge: { on: 3, p: { w: 7 } } }, { set: ['on', 1] }],
+  },
 ];

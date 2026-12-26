@@ -11,6 +11,7 @@ import { keepPending } from '../decision/keepPending';
 import { tuplesAgree } from '../decision/tuplesAgree';
 import { evaluateGuard } from './selection/evaluateGuard';
 import { readGuardFact } from './selection/readGuardFact';
+import { storeDecision } from './storeDecision';
 
 /**
  * Decide a condition that applies contributions, once the conditions around it hold. Without them it has no decision.
@@ -71,8 +72,7 @@ function publishDecision(
   decision: boolean | undefined,
 ): void {
   if (state.solved[id] === decision) return;
-  journalWrite(state, 'solved', id);
-  state.solved[id] = decision;
+  storeDecision(state, id, decision);
   state.work.restless.push(id);
   enqueueReaders(state, id);
 }

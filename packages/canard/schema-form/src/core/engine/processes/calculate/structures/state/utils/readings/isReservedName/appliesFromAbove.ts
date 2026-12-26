@@ -1,5 +1,6 @@
 import type { SelectionContribution } from '../../../../graph/types/selection';
 import type { FormReading } from '../../../types/formReading';
+import type { ReadDecision } from '../../../types/readDecision';
 import { findLiveTwin } from '../../selections/findLiveTwin';
 import { matchesGate } from '../../selections/matchesGate';
 
@@ -10,12 +11,14 @@ import { matchesGate } from '../../selections/matchesGate';
  * @param state - The form; reads the decided conditions.
  * @param child - The first occurrence at the name.
  * @param contribution - A contribution at the name.
+ * @param read - Reads the conditions when they are not the ones in effect.
  * @returns Whether the contribution offers the name.
  */
 export function appliesFromAbove(
   state: FormReading,
   child: number,
   { guards }: SelectionContribution,
+  read?: ReadDecision,
 ): boolean {
   const instance = state.instanceMap[child];
   return guards.every((guard) => {
@@ -23,8 +26,8 @@ export function appliesFromAbove(
     const gate = instance[guard.occurrence];
     const { host } = state.template[gate].boundGates!.get(state.local[gate])!;
     return (
-      findLiveTwin(state, state.instanceMap[gate][host]) >= 0 &&
-      matchesGate(state, instance, guard)
+      findLiveTwin(state, state.instanceMap[gate][host], read) >= 0 &&
+      matchesGate(state, instance, guard, read)
     );
   });
 }

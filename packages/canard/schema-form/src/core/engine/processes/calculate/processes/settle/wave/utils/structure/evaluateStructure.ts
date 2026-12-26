@@ -32,7 +32,10 @@ export function evaluateStructure(state: State, form?: FormCopy): boolean {
   // A condition reached from now on belongs to the next layout step.
   state.revision++;
   if (form) for (const id of reached) enqueue(state, id);
-  return state.work.layoutQueue.size > 0 || state.work.selected.size > 0;
+  if (state.work.layoutQueue.size > 0 || state.work.selected.size > 0)
+    return true;
+  state.work.former.clear();
+  return false;
 }
 /** Hold the facts an address will have once every condition is decided. */
 function proposeSelection(state: State, id: number): void {

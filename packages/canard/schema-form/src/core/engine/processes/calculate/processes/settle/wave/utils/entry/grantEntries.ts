@@ -41,7 +41,7 @@ export function grantEntries(
     evaluateStructure(state, form);
     followLayout(state, form.view);
   }
-  holdOwnRows(state);
+  holdOwnRows(state, state.work.rows.splice(0));
   startInsertedItem(state);
   // Some values came with the fields that took them; a row that still waits is divided as no condition of it applies.
   divideLoaded(state, state, state.work.loaded.splice(0));

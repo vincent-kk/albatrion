@@ -39,7 +39,7 @@ export function grantField(state: State, id: number, isInput: boolean): void {
       ? keepOwnKeys(state, id, written.value, isShownName)
       : written.value;
     if (isObject && isReceived && isPlainObject(value))
-      noteReceived(state, id, Object.keys(value));
+      noteReceived(state, id);
   }
   if (!isReadable(state, id, value)) {
     const offered = readEntryDefault(state, id);
