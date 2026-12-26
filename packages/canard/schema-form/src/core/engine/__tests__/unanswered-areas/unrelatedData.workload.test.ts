@@ -29,6 +29,7 @@ it('shows the same with fields and data no expression reads', () => {
       wider,
       playForm(form),
       typeof given === 'string' ? given : omitUnrelated(given),
+      true,
     );
   }
   const { different, failed, refused, distinct } = comparison;

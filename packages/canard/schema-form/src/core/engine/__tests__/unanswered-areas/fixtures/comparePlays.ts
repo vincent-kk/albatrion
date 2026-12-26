@@ -38,12 +38,15 @@ const nameOpening = (play: Play): string =>
  * @param form - The form that was changed or played another way, with its name.
  * @param wanted - The play of the form it has to agree with.
  * @param given - Its play.
+ * @param hasDataBeside - Whether data stands beside the given form, which makes an input of what changes nothing in the
+ *   other: such an input may report the failures that stand once more.
  */
 export function comparePlays(
   { distinct, different, refused, failed }: PlayComparison,
   { name, ...form }: { readonly name: number | string },
   wanted: Play,
   given: Play,
+  hasDataBeside = false,
 ): void {
   if (typeof wanted === 'string' || typeof given === 'string') {
     const names = [wanted, given].map(nameOpening);
@@ -55,10 +58,13 @@ export function comparePlays(
   const at = wanted.findIndex(
     (reading, index) =>
       !isDeepStrictEqual(given[index], reading) &&
-      !isDeepStrictEqual(given[index], {
-        ...reading,
-        reports: listRepeatedFailures(wanted, index),
-      }),
+      !(
+        hasDataBeside &&
+        isDeepStrictEqual(given[index], {
+          ...reading,
+          reports: listRepeatedFailures(wanted, index),
+        })
+      ),
   );
   if (at >= 0)
     different.push(
