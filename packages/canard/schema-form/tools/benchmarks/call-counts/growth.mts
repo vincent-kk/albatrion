@@ -33,7 +33,7 @@ const place = (url: string) => url.replace(/^.*\/packages\/(canard\/schema-form\
 const isMeasured = (url: string) => url === '' || (/\/packages\/(canard|winglet)\//.test(url) && !url.includes('/tools/') && !url.includes('/benchmarks/'));
 
 /** Run one scenario at one size and count, per function, the runs of its busiest block over two inputs. */
-async function count({ schema, value, input }: GrowthScenario, n: number) {
+async function count({ schema, value, input, isUnchanged = false }: GrowthScenario, n: number) {
   const mount = () => engine.create(schema(n), value(n));
   const root = mount();
   const act = input?.(root, n, SetValueOption.Merge, setContext);
@@ -46,7 +46,7 @@ async function count({ schema, value, input }: GrowthScenario, n: number) {
     void [target.value, target.outputValue];
   }
   const { result } = await session.post('Profiler.takePreciseCoverage');
-  assert.ok(!act || read(run(6)) !== read(run(7)), 'The input does not change the form');
+  if (act) assert.equal(read(run(6)) === read(run(7)), isUnchanged, isUnchanged ? 'The input changes the form' : 'The input does not change the form');
   const counts = new Map<string, number>();
   for (const { url, functions } of result)
     if (isMeasured(url))

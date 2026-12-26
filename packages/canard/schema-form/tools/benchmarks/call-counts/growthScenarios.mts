@@ -5,6 +5,8 @@ export interface GrowthScenario {
   touches: 'constant' | 'n';
   schema(n: number): unknown;
   value(n: number): unknown;
+  /** Set where no input changes the form, so the work must be that of an input with nothing to do. */
+  isUnchanged?: true;
   /** Return one input; call i alternates two states so repeated inputs keep changing the form. Absent for a load. */
   input?(root: any, n: number, merge: number, setContext: (root: any, context: object) => void): (i: number) => void;
 }
@@ -108,6 +110,7 @@ export const growthScenarios: Record<string, GrowthScenario> = {
   'first-of-few-rows-beside-fields': { touches: 'constant', schema: (n) => flat(n, { list: { type: 'array', items: num } }), value: (n) => ({ ...keyed(n, (i) => i), list: sixteen }), input: (root) => { const node = root.find('/list'); return (i) => (i % 2 ? node.remove(0) : node.insert(0, -1)); } },
   'reset-beside-fields': { touches: 'constant', schema: (n) => flat(n, { scope: flat(16) }), value: (n) => ({ ...keyed(n, (i) => i), scope: keyed(16, () => 0) }), input: (root) => { const node = root.find('/scope'); return (i) => (i % 2 ? node.resetSubtree() : node.setValue(keyed(16, () => 1e6 + i))); } },
   'watchers-beside-subscribers': { touches: 'constant', schema: (n) => flat(n, { anchor: num, ...watchers({ ...num, controls: { watch: ['../anchor'] } }) }), value: (n) => ({ ...keyed(n, (i) => i), anchor: 0, ...watchers(0) }), input: (root, n) => { for (const name of [...Array(n).keys()].map((i) => `f${i}`).concat(Object.keys(watchers(0)))) root.find(`/${name}`).subscribe(() => {}); return write(() => '/anchor', (i) => 1e6 + i)(root, n); } },
+  'same-context-after-every-row-showed': { touches: 'constant', isUnchanged: true, schema: () => list({ type: 'object', properties: { a: num, h: { ...num, default: 1, ...active('@.on === true') } } }), value: (n) => rows(n, (i) => ({ a: i })), input: (root, _, _merge, setContext) => { setContext(root, { on: true }); return () => setContext(root, { on: true }); } },
   'context-beside-fields': { touches: 'constant', schema: (n) => flat(n, { reader: { ...num, controls: { derived: '@.shown' } } }), value: (n) => keyed(n, (i) => i), input: (root, _, _merge, setContext) => (i) => setContext(root, { shown: 1e6 + i }) },
   'overwrite-one-change': { touches: 'n', schema: (n) => ({ type: 'object', properties: { source: num, changed: num, ...keyed(n, () => ({ ...num, controls: { derived: '../source + 1' } })) } }), value: (n) => ({ source: 1, changed: 1, ...keyed(n, () => 1) }), input: (root, n) => { const value = { source: 1, ...keyed(n, () => 1) }; return (i) => root.setValue({ ...value, changed: 1e6 + i }); } },
   'batch-of-fields': { touches: 'n', schema: flat, value: (n) => keyed(n, () => 0), input: (root, n) => { const nodes = Array.from({ length: n }, (_, i) => root.find(`/f${i}`)); return (i) => root.batch(() => { for (const node of nodes) node.setValue(1e6 + i); }); } },

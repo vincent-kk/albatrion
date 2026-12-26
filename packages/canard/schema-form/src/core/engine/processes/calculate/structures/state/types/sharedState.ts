@@ -75,7 +75,7 @@ export interface SharedState {
   readonly sourceBefore: unknown[];
   /** Occurrences the last commit published (values and flags). Kind: operation scratch. */
   lastNotify: readonly number[];
-  /** Conditional fields reached by a liveness flip in the committed operation. Kind: operation scratch. */
+  /** Conditional fields reached by a liveness flip in the committed operation (cleared before each operation). Kind: operation scratch. */
   committedFlips?: readonly number[];
   /** Latest cause of each formula or flag that threw and has not returned since, keyed by occurrence for this operation. Kind: operation scratch. */
   ruleFailures?: Map<number, unknown>;
