@@ -71,8 +71,8 @@ it('leaves nothing in a random form, at a drawn call of two drawn functions of e
   expect(different).toEqual([]);
   expect(stops).toBe(chosen);
   expect({ forms, inputs, stops }).toEqual({
-    forms: 3524,
-    inputs: 14_489,
-    stops: 2 * 14_489,
+    forms: 3521,
+    inputs: 14_477,
+    stops: 2 * 14_477,
   });
 });

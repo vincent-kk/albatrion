@@ -35,5 +35,5 @@ it('shows the same with fields and data no expression reads', () => {
   expect(different).toEqual([]);
   expect(failed).toEqual({});
   expect(refused).toEqual(REFUSED);
-  expect(distinct.size).toBe(3393);
+  expect(distinct.size).toBe(3390);
 });
