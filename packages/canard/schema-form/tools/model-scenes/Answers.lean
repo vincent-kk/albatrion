@@ -1,6 +1,6 @@
 -- Compiled driver for the Lean model: reads one form per line and prints what
--- the model answers after every input. `answers.mjs` builds and runs it.
--- It only connects JSON to the model. Every rule comes from `models/`.
+-- the model answers after every input. `model-worker.mjs` builds and runs it for generation and shrinking.
+-- This adapter binds JSON, conversions, expressions, member access, handlers and context. Settlement belongs to models/.
 import Checks.Blueprint.Contract.Scenario
 import Checks.Blueprint.Contract.Services
 
@@ -61,6 +61,7 @@ def locate (s : String) : Option Nat × Addr :=
   let down := (parts.filter fun x => x ≠ "." && x ≠ "..").map step
   (if s.startsWith "/" then none else some (parts.filter (· == "..")).length,down)
 
+/-- Above the root the model reads nothing. The product stops at the root (see OPEN-QUESTIONS.md). -/
 def resolve (s : String) (p : Addr) : Option Addr :=
   match locate s with
   | (none,q) => some q
@@ -321,6 +322,14 @@ def withContext (context : Option Data) (input : Data) : Except String Data := d
   let .obj fields := input | throw "context needs an object root"
   return .obj ((contextKey,value) :: fields)
 
+/-- A context lost to a root type change or retained by a data merge cannot supply a reference answer. -/
+def checkContext (keys : List String) (a : Model) (state : State) (context : Option Data)
+    (stage : String) : Except String Unit := do
+  if let some expected := context then
+    let actual := (read? (Engine.root a state) [.key contextKey]).join
+    unless whole keys 40 actual == whole keys 40 (some expected.value) do
+      throw (stage ++ " context differs after model data edit")
+
 /-- Replay a form. An input the adapter refuses, such as a write to a hidden field, is left out of the answer. -/
 def answer (fuel limit : Nat) (line : Data) : Except String String := do
   let some doc := line.get "schema" | throw "missing schema"
@@ -337,25 +346,23 @@ def answer (fuel limit : Nat) (line : Data) : Except String String := do
   let .settled start := finish a limit (Commands.start a initial) [] | throw "the first load does not settle"
   let mut paths := [] :: Schema.pathsOf start.1.1.shape
   let mut current := store storage paths start
+  checkContext keys a current context "load"
   let mut out := ["{\"step\":-1,\"reads\":" ++ reading keys a current ++ "}"]
   for (cmd,i) in steps.zipIdx do
     let .obj [(mode,d)] := cmd | throw "expected one command"
     let (command,payload) ← match mode with
+      | "reset" => throw "unsupported reset"
       | "context" => do pure ("merge", ← withContext (some d) (.obj []))
       | "overwrite" => do pure (mode, ← withContext context d)
       | _ => pure (mode,d)
-    let reset ← if mode == "reset" then withContext context init else pure initial
-    match Commands.submit compiled current doc reset command payload with
+    match Commands.submit compiled current doc initial command payload with
     | .error reason => if mode == "context" then throw reason
     | .ok (next,past) =>
       let .settled t := finish a limit next past | throw ("input " ++ toString i ++ " does not settle")
       if mode == "context" then context := some d
       paths := (paths ++ Schema.pathsOf t.1.1.shape).eraseDups
       current := store storage paths t
-      if let some expected := context then
-        let actual := (read? (Engine.root a current) [.key contextKey]).join
-        unless whole keys 40 actual == whole keys 40 (some expected.value) do
-          throw ("input " ++ toString i ++ " context differs after model data edit")
+      checkContext keys a current context ("input " ++ toString i)
       out := ("{\"step\":" ++ toString i ++ ",\"reads\":" ++ reading keys a current ++ "}") :: out
   return "[" ++ ",".intercalate out.reverse ++ "]"
 
