@@ -105,7 +105,7 @@
 ### 판정 기준
 
 - 판정 기준은 Lean 모델입니다. 모델이 정하지 않는 규칙은 엔진 모듈의 `DETAIL.md`에 있습니다.
-- 옛 참조 인터프리터 `step-reference`는 옛 규칙의 구현이고, `wave-reference`는 Lean 정의를 옮긴 것입니다. [03](../03-remaining-features/README.md)의 마지막에 둘 다 지우고 [장면과 정답표](WAVE-ENGINE.md#정답표를-다시-뽑는-방법)로 판정합니다. 로컬 가지 `wip/step-00-judge-outstanding-invalidations`의 두 수리는 옛 규칙을 고친 것이라 옮기지 않습니다.
+- 옛 참조 인터프리터 `step-reference`는 옛 규칙의 구현이고, `wave-reference`는 Lean 정의를 옮긴 것입니다. [03](../03-remaining-features/README.md)의 마지막에 둘 다 지우고 [장면과 정답표](WAVE-ENGINE.md#정답표를-다시-뽑는-방법)로 판정합니다.
 - 이전 작업 기록과 단위 보고서의 숫자 가운데 근거 원본이 지워진 838건은 판단에 쓰지 않습니다. 필요한 숫자는 그때 다시 잽니다.
 
 ### 구조와 이름 (Vincent)
