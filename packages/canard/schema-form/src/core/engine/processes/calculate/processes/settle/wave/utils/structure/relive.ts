@@ -1,3 +1,6 @@
+import { isPlainObject } from '@winglet/common-utils/filter';
+import { getOwnProperty } from '@winglet/common-utils/object';
+
 import {
   ARRAY,
   LEAF,
@@ -14,6 +17,7 @@ import { journalWrite } from '../../../utils/journal/journalWrite';
 import { enqueueRawReaders } from '../../../utils/selections/enqueueRawReaders';
 import { reliveSelectedFlags } from '../../../utils/selections/reliveSelectedFlags';
 import { parkPortions } from '../entry/parkPortions';
+import { noteReadExtent } from './noteReadExtent';
 import { isLiveAt } from './relive/isLiveAt';
 import { recordFlip } from './relive/recordFlip';
 import { reliveGroup } from './relive/reliveGroup';
@@ -21,28 +25,41 @@ import { reliveGroup } from './relive/reliveGroup';
 /**
  * Decide whether a field is live and carry a change to its subtree. A field that leaves reads as absent and keeps its
  * source; one that appears reads nothing until `grantEntries` supplies it. A named child follows its parent at once,
- * the items of an array that appears wait for the next layout step.
+ * the items of an array that appears wait for the next layout step. Children that the conditions of this step could not
+ * read wait too (`noteReadExtent`).
  * @param state - The state in the layout step; journals liveness.
  * @param id - A field whose parent's liveness is settled.
  * @param flips - Gains every field whose liveness changed, a parent before its children.
+ * @param shown - What the form those conditions read showed at the address.
  * @throws BudgetError when the form grows past the structure limit.
  */
-export function relive(state: State, id: number, flips: number[]): void {
+export function relive(
+  state: State,
+  id: number,
+  flips: number[],
+  shown?: unknown,
+): void {
   if (state.kind[id] === VIRTUAL) return reliveGroup(state, id);
   const on = isLiveAt(state, id);
   const isOpened = on && expandPropertyRegion(state, id);
   const graph = state.template[id];
   const local = state.local[id];
   const map = state.instanceMap[id];
+  const reliveTwins = () => {
+    for (const twin of graph.twinsAfter[local] ?? [])
+      relive(state, map[twin], flips, shown);
+  };
   const reliveAll = (locals: readonly number[] | null) => {
-    for (const child of locals ?? []) relive(state, map[child], flips);
+    for (const child of locals ?? [])
+      relive(state, map[child], flips, readMember(shown, graph.key[child]));
   };
   if (on === state.live[id]) {
     if (isOpened) reliveAll(graph.children[local]);
-    return reliveAll(graph.twinsAfter[local]);
+    return reliveTwins();
   }
   recordFlip(state, id, on);
   flips.push(id);
+  if (on) noteReadExtent(state, id, shown);
   if (state.kind[id] === OBJECT) {
     turnOwnKeys(state, id, on);
     const written = on && state.work.parked.get(state.slot[id]);
@@ -50,7 +67,7 @@ export function relive(state: State, id: number, flips: number[]): void {
   }
   if (graph.flagNames) reliveSelectedFlags(state, id, on);
   if (graph.rawReaders) enqueueRawReaders(state, state.slot[id]);
-  reliveAll(graph.twinsAfter[local]);
+  reliveTwins();
   if (state.kind[id] === LEAF)
     return on ? undefined : setLeaf(state, id, undefined);
   if (!on && !graph.produced[local]) {
@@ -64,6 +81,10 @@ export function relive(state: State, id: number, flips: number[]): void {
       else relive(state, item, flips);
   reliveAll(graph.children[local]);
   reliveAll(graph.groups[local]);
+}
+/** Read what stood under a name of a value that showed. */
+function readMember(shown: unknown, name: string): unknown {
+  return isPlainObject(shown) ? getOwnProperty(shown, name) : undefined;
 }
 /** Queue the expressions that read an undeclared key of an object, which shows with the object and leaves with it. */
 function turnOwnKeys(state: State, id: number, on: boolean): void {

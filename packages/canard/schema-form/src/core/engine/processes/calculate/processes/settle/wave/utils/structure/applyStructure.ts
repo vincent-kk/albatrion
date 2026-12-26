@@ -1,5 +1,6 @@
 import { ARRAY } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { SelectedFacts } from '../../../../../structures/graph/types/selection';
+import type { FormReading } from '../../../../../structures/state/types/formReading';
 import type { State } from '../../../../../structures/state/types/state';
 import { excludesContainer } from '../../../../../structures/state/utils/readings/excludesContainer';
 import { readSelection } from '../../../../../structures/state/utils/selections/readSelection';
@@ -7,6 +8,7 @@ import { markChanged } from '../../../utils/cells/markChanged';
 import { touchTwinReaders } from '../../../utils/install/touchTwinReaders';
 import { touchChildren } from '../../../utils/queue/touchChildren';
 import { divideLeaving } from '../entry/divideLeaving';
+import { noteShownValues } from './noteShownValues';
 import { relive } from './relive';
 import { applySelection } from './selection/applySelection';
 import { turnsNull } from './selection/turnsNull';
@@ -22,14 +24,16 @@ type SelectionChange = readonly [
 
 /**
  * Let the decided conditions and selections take effect at once: every reached field follows its parent and its
- * conditions, an outer one first. The rows of an array that appears wait for the next step, because the layout is read
- * from the values the fields had.
+ * conditions, an outer one first. A child of a container appears only where the conditions could read the container, so
+ * the others wait for the next step.
  * @param state - The state after `evaluateStructure`; journals liveness and lists the fields that appear.
+ * @param form - The form the conditions were decided on, when it is not the state.
  * @throws BudgetError when more fields are live, or lie deeper, than a form may have.
  */
-export function applyStructure(state: State): void {
+export function applyStructure(state: State, form: FormReading = state): void {
   const { layoutQueue, selected } = state.work;
   if (layoutQueue.size === 0 && selected.size === 0) return;
+  const shown = noteShownValues(state, form);
   const changes: SelectionChange[] = [];
   for (const [id, after] of selected) {
     const plan = state.template[id].selections!.get(state.local[id])!;
@@ -64,7 +68,7 @@ export function applyStructure(state: State): void {
   const flips: number[] = [];
   for (const level of levels)
     for (const id of level ?? [])
-      if (!waitsForList(state, id)) relive(state, id, flips);
+      if (!waitsForList(state, id)) relive(state, id, flips, shown.get(id));
   settleFlips(state, flips);
   state.work.turnedNulls.clear();
   for (const [id, before, after] of changes)

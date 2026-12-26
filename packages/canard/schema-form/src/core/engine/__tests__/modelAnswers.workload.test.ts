@@ -23,7 +23,6 @@ const REFUSED = {
  * Forms whose answer the engine does not give yet, deferred in KNOWN-DEFECTS.md.
  */
 const DEFERRED = [
-  'moved-row-with-list-of-two-fragments input 1 output:',
   'condition-reads-place-hidden-by-its-fragment input 0 /q:',
   'moved-row-onto-null-row input 2 output:',
   'condition-reads-below-a-number-of-a-fragment input 0 /q:',
@@ -33,9 +32,7 @@ const DEFERRED = [
   'undeclared-row-read-by-the-input-that-writes-it input 1 /o:',
   'row-condition-reads-a-key-beside-another-row-type input 1 /d/0/f:',
   'formula-in-rows-of-a-list-that-loses-its-value input 1 /d:',
-  'object-given-a-number-where-nothing-was-declared input 1 /p:',
   'rows-of-a-list-another-type-held input 1 /d/0/g:',
-  'list-in-a-row-whose-fragment-declares-its-items input 1 output:',
   'row-under-a-conflict-shows-again input 1 output:',
   // The cause of `condition-reads-place-hidden-by-its-fragment`.
   'arrivals 108 input 0',

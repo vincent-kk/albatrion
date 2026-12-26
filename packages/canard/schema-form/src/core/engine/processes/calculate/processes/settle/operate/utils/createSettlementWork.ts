@@ -14,6 +14,7 @@ export function createSettlementWork(rank: number[]): SettlementWork {
     handlerQueue: new Set(),
     retries: new Set(),
     turnedNulls: new Set(),
+    readExtents: new Map(),
     flagQueue: new Set(),
     publishQueue: new Set(),
     cellQueue: new Set(),

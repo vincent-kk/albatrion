@@ -22,6 +22,12 @@ export interface SettlementWork {
    * still shows their children by what null was before, and the next one follows the new reading.
    */
   readonly turnedNulls: Set<number>;
+  /**
+   * Containers that have more below them than the conditions of the open layout step could read, with the number of
+   * positions those read. A list admits the rows before it. A named field has the position -1, so an object with that
+   * extent admits none. The next step admits the others.
+   */
+  readonly readExtents: Map<number, number>;
   /** Presentation rules to decide once the values have settled. */
   readonly flagQueue: Set<number>;
   /** Containers read by some expression whose output is out of date. */

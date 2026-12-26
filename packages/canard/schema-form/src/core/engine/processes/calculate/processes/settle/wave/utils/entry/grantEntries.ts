@@ -5,7 +5,6 @@ import { storeHidden } from '../../../utils/install/storeHidden';
 import { evaluateStructure } from '../structure/evaluateStructure';
 import { divideLoaded } from './divideLoaded';
 import type { FormCopy } from './firstReading/copyForm';
-import { listUnreadRows } from './firstReading/listUnreadRows';
 import { followLayout } from './followLayout';
 import { grantField } from './grantField';
 import { holdEntry } from './holdEntry';
@@ -20,7 +19,7 @@ import { startInsertedItem } from './startInsertedItem';
  * @param isInput - Whether the step is the first one of the caller's input.
  * @param form - The form that step was decided on. The rows the input wrote to a list that appears are decided on the
  *   same form, before any default, and appear in the same step. The rows the form had nothing of come a step late
- *   (`listUnreadRows`).
+ *   (`readExtents`).
  */
 export function grantEntries(
   state: State,
@@ -34,9 +33,7 @@ export function grantEntries(
       if (!closeBelowNull(state, id, closed)) grantField(state, id, isInput);
       entered.push(id);
     }
-    if (!form) break;
-    const { length } = listUnreadRows(state, form.view);
-    if (length === state.work.layoutQueue.size) break;
+    if (!form || state.work.layoutQueue.size === 0) break;
     // Every list has its value now, so its rows appear with what it brings.
     evaluateStructure(state, form);
     followLayout(state, form.view);

@@ -1,4 +1,6 @@
 import type { State } from '../../../../../structures/state/types/state';
+import { excludesContainer } from '../../../../../structures/state/utils/readings/excludesContainer';
+import { touchChildren } from '../../../utils/queue/touchChildren';
 import { publishWave } from '../publish/publishWave';
 import type { FormCopy } from './firstReading/copyForm';
 import { grantEntries } from './grantEntries';
@@ -19,5 +21,12 @@ export function completeWave(
   if (state.work.parked.size > 0) state.work.parked.clear();
   if (state.work.writtenExtents.size > 0) state.work.writtenExtents.clear();
   if (state.work.replaced.size > 0) state.work.replaced.clear();
+  queueUnread(state);
   publishWave(state);
+}
+/** Queue the children the conditions of the step could not read, which appear with the next one. */
+function queueUnread(state: State): void {
+  for (const id of state.work.readExtents.keys())
+    if (!excludesContainer(state, id)) touchChildren(state, id);
+  state.work.readExtents.clear();
 }

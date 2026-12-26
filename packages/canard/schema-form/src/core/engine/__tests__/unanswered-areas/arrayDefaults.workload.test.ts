@@ -41,5 +41,5 @@ it('gives arrays the same default rows with fields and data no expression reads'
   expect(different).toEqual([]);
   expect(failed).toEqual(ENDLESS);
   expect(refused).toEqual(REFUSED);
-  expect(distinct.size).toBe(2243);
+  expect(distinct.size).toBe(2248);
 });
