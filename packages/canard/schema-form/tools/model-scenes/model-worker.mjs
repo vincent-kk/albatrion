@@ -54,14 +54,34 @@ export class ModelWorker {
       this.process.stdin.write(JSON.stringify(form) + '\n');
     });
   }
-  /** Handwritten and reduced forms must retain every input, including the one that exhibits a difference. */
-  async complete({ name, ...form }, required = true) {
-    const { answer, error } = await this.ask(form);
-    if (!required && (error !== undefined || answer.length !== form.steps.length + 1)) return undefined;
-    if (error !== undefined) throw new Error(`the model does not answer ${name}: ${error}`);
-    if (answer.length !== form.steps.length + 1)
-      throw new Error(`the model skipped an input of ${name}`);
-    return { name, ...form, reads: answer.map(({ reads }) => reads) };
+  /**
+   * Handwritten and reduced forms must retain every input, including the one that exhibits a difference.
+   * An input the model does not settle is left out and the rest is asked again: `discarded` numbers it, the load being
+   * 0, and its reading repeats the one before. No form exists after a load that does not settle, so steps cannot follow.
+   */
+  async complete({ name, reads: _reads, discarded: _discarded, ...form }, required = true) {
+    const taken = [...form.steps.keys()];
+    const discarded = [];
+    for (;;) {
+      const { answer, error } = await this.ask({ ...form, steps: taken.map((step) => form.steps[step]) });
+      if (error === 'the first load does not settle' && !form.steps.length)
+        return { name, ...form, discarded: [0], reads: [{ own: {}, output: '~' }] };
+      const unsettled = /^input (\d+) does not settle$/.exec(error ?? '');
+      if (unsettled) {
+        discarded.push(taken.splice(Number(unsettled[1]), 1)[0] + 1);
+        continue;
+      }
+      if (error === undefined && answer.length === taken.length + 1) {
+        const reads = [answer[0].reads];
+        for (const step of form.steps.keys())
+          reads.push(discarded.includes(step + 1) ? reads[step] : answer[taken.indexOf(step) + 1].reads);
+        return { name, ...form, ...(discarded.length && { discarded }), reads };
+      }
+      if (!required) return undefined;
+      if (error !== undefined) throw new Error(`the model does not answer ${name}: ${error}`);
+      const skipped = taken.filter((_, index) => answer.every(({ step }) => step !== index));
+      throw new Error(`the model skipped an input of ${name}: ${skipped.map((step) => step + 1).join(', ')}`);
+    }
   }
 
   /** Release the process even if the caller stops on an invalid form. */

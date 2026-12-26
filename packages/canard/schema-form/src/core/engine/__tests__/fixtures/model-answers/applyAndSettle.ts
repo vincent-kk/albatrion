@@ -1,7 +1,7 @@
 import { FormErrorCode } from '@/schema-form/errors';
 
 /** Diagnostics that leave the input applied. */
-const APPLIED: readonly string[] = [
+export const APPLIED: readonly string[] = [
   FormErrorCode.SharedNodeConflict,
   FormErrorCode.ExpressionThrew,
 ];

@@ -27,6 +27,11 @@ export interface ModelAnswer {
   /** The load, then every step. */
   readonly reads: readonly AnswerReading[];
   /**
+   * The inputs the model does not settle, the load being 0. The form takes none of them, so their reading repeats the
+   * one before; a load that does not settle leaves no value and has no steps.
+   */
+  readonly discarded?: readonly number[];
+  /**
    * Handlers by schema pointer: the first row that has no `when` or whose `when` is the observed value applies. An empty
    * `when` stands for a value that is no number.
    */

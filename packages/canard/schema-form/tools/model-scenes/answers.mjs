@@ -5,7 +5,8 @@
  * `node tools/model-scenes/answers.mjs <family> <forms> <workers> <file>`.
  * To answer a JSONL file without dropping inputs: `node tools/model-scenes/answers.mjs --file <forms> <answers>`.
  * A random form is left out when the model does not settle it, or needs longer than the time limit; the totals are
- * printed. A named form must be answered in full.
+ * printed. A form of a file and a named form must be answered in full; `discarded` numbers the inputs the model does
+ * not settle, the load being 0.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -87,7 +88,7 @@ async function answerAll(forms) {
 /** Strip any saved readings before the model sees a replay. */
 function readForms(path) {
   return readFileSync(path, 'utf8').trimEnd().split('\n').map((line, index) => {
-    const { name = index + 1, reads, ...form } = JSON.parse(line);
+    const { name = index + 1, reads, discarded, ...form } = JSON.parse(line);
     return { name, ...form };
   });
 }

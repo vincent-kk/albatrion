@@ -11,6 +11,7 @@ import {
   type Difference,
   compareReading,
 } from './model-answers/compareReading';
+import { discardInput } from './model-answers/discardInput';
 import { type ModelAnswer, installAnswerHandlers } from './modelAnswers';
 
 /** Refusals have a name, while unexpected errors are differences at the input that raised them. */
@@ -27,6 +28,8 @@ type Verdict =
 export function judgeModelAnswer(answer: ModelAnswer): Verdict {
   if (answer.reads.length !== answer.steps.length + 1)
     throw new Error(`Incomplete model answer for ${answer.name}`);
+  const give = (run: () => void) =>
+    answer.discarded?.includes(index) ? discardInput(run) : applyAndSettle(run);
   let index = 0;
   let isLoading = true;
   try {
@@ -36,11 +39,11 @@ export function judgeModelAnswer(answer: ModelAnswer): Verdict {
       context: answer.context,
       validator: createTestValidator(),
     }) as unknown as FieldNode;
-    applyAndSettle(() => mountFieldNode(root));
+    give(() => mountFieldNode(root));
     isLoading = false;
     for (const expected of answer.reads) {
       if (index > 0)
-        applyAndSettle(() =>
+        give(() =>
           applyAnswerStep(root, structuredClone(answer.steps[index - 1]!)),
         );
       const difference = compareReading(root, expected, index);
