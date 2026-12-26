@@ -13,7 +13,7 @@ import {
   captureForm,
   copyWork,
   listFormDifferences,
-} from './fixtures/captureForm';
+} from '../../../../../__tests__/fixtures/captureForm';
 import { compileForm, createEngineState } from './fixtures/createEngineState';
 import {
   FORMS,

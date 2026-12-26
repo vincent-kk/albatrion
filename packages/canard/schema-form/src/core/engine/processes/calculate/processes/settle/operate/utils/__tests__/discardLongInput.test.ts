@@ -4,7 +4,7 @@ import { expect, it, vi } from 'vitest';
 import type { State } from '../../../../../structures/state/types/state';
 import type * as rollbacks from '../../../utils/journal/rollback';
 import { operate } from '../operate';
-import { captureForm, listFormDifferences } from './fixtures/captureForm';
+import { captureForm, listFormDifferences } from '../../../../../__tests__/fixtures/captureForm';
 import { compileForm, createEngineState } from './fixtures/createEngineState';
 
 /** The journal at the last rollback: the saved entries as `column at`, and how many records call a function. */

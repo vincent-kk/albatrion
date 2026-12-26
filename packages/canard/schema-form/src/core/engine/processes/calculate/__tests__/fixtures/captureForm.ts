@@ -1,6 +1,11 @@
-import type { EngineState } from '../../../../../../structures/state/types/engineState';
-import { OCCURRENCE_COLUMNS } from '../../../../../../structures/state/types/occurrenceTable';
-import type { State } from '../../../../../../structures/state/types/state';
+import type { EngineState } from '../../structures/state/types/engineState';
+import { OCCURRENCE_COLUMNS } from '../../structures/state/types/occurrenceTable';
+import type { State } from '../../structures/state/types/state';
+import {
+  isDefinition,
+  keepDefinitions,
+  listDefinitionDifferences,
+} from './keepDefinitions';
 
 type Column = (typeof OCCURRENCE_COLUMNS)[number];
 /** The occurrence whose entry is compared, and the form it belongs to. */
@@ -75,7 +80,7 @@ const COUNTERS = [
   'baselineOp',
 ] as const;
 
-/** Copy containers and collections; keep every other value, compiled entries included, by identity. */
+/** Copy containers and collections; keep every other value, definitions and compiled entries included, by identity. */
 function copy(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(copy);
   if (value instanceof Set) return value.size ? new Set(value) : undefined;
@@ -83,6 +88,7 @@ function copy(value: unknown): unknown {
     return new Map([...value].map(([key, entry]) => [key, copy(entry)]));
   if (typeof value !== 'object' || value === null) return value;
   if (
+    isDefinition(value) ||
     Object.getPrototypeOf(value) !== Object.prototype ||
     'count' in value ||
     'heap' in value
@@ -151,6 +157,7 @@ export interface FormCapture {
  * @returns The copy `listFormDifferences` compares with.
  */
 export function captureForm(engineState: EngineState): FormCapture {
+  keepDefinitions(engineState.compiled);
   const state = engineState.state!;
   const others = (Object.keys(state) as (keyof State)[]).filter(
     (name) =>
@@ -218,7 +225,9 @@ export function listFormDifferences(
   isSame: (left: unknown, right: unknown) => boolean,
 ): string[] {
   const state = engineState.state!;
-  const differences: string[] = [];
+  const differences = listDefinitionDifferences(engineState.compiled).map(
+    (path) => 'definition ' + path,
+  );
   for (const [name, entries] of before.columns) {
     const column = state[name] as unknown[];
     if (column.length !== entries.length)
@@ -239,14 +248,13 @@ export function listFormDifferences(
       )
         return;
       if (STAMPS[name]?.(state, column[id], before)) return;
-      // Undeclared keys never listed before, or listed from an older source without any, may have been listed since.
+      // Undeclared keys never listed before, or listed from an older source, may have been listed since.
       const listed = before.columns.get('extrasSrc')![id] as
         | readonly unknown[]
         | undefined;
       if (
-        name === 'extrasSrc'
-          ? !listed || !isSame(listed[0], copy(state.stored[id]))
-          : name === 'extrasList' && !listed
+        (name === 'extrasSrc' || name === 'extrasList') &&
+        (!listed || !isSame(listed[0], copy(state.stored[id])))
       )
         return;
       differences.push(name + '[' + id + ']');
@@ -266,7 +274,12 @@ export function listFormDifferences(
     differences.push('state.buckets or childOccurrences');
   if (state.baselineOp !== state.operation + 1)
     differences.push('state.baselineOp');
-  if (state.injections || state.journalAt.length || state.journalUndo.length)
+  // An input stopped before its operation began leaves the journal of the last one, which the next one empties.
+  const hasBegun = state.operation !== before.counters.operation;
+  if (
+    state.injections ||
+    (hasBegun && (state.journalAt.length || state.journalUndo.length))
+  )
     differences.push('state.injections or journal');
   for (const [name, member] of before.engine) {
     const now = engineState[name as keyof EngineState];
