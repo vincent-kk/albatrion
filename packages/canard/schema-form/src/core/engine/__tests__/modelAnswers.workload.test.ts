@@ -42,6 +42,7 @@ const DEFERRED = [
   'rows-of-a-list-another-type-held input 1 /d/0/g:',
   'row-fragment-applied-as-its-list-hides input 2 /d/0/v:',
   'list-in-a-row-whose-fragment-declares-its-items input 1 output:',
+  'row-under-a-conflict-shows-again input 1 output:',
   // The cause of `condition-reads-place-hidden-by-its-fragment`.
   'arrivals 108 input 0',
   'terminals 53 load: UNKNOWN_JSON_SCHEMA',

@@ -17,6 +17,8 @@ const KNOWN: Record<string, string> = {
     'rules-read-below-a-number-or-object-that-holds-a-list',
   'row-condition-reads-a-key-beside-another-row-type':
     'row-condition-reads-a-key-beside-another-row-type',
+  'row-under-a-conflict-shows-again': 'row-under-a-conflict-shows-again',
+  'conflicts 194': 'row-under-a-conflict-shows-again',
   'arrivals 108': 'condition-reads-place-hidden-by-its-fragment',
   'listArrivals 181': 'rules-read-below-a-number-or-object-that-holds-a-list',
 };

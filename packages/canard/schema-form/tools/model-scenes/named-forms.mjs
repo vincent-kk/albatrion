@@ -1390,4 +1390,32 @@ export const NAMED_FORMS = [
     initial: { rows: [1] },
     steps: [{ push: ['rows', 2] }, { context: { on: false } }],
   },
+  {
+    name: 'row-under-a-conflict-shows-again',
+    schema: {
+      type: 'object',
+      properties: fields('m', 'n'),
+      allOf: [
+        {
+          controls: { active: '/n !== 1' },
+          properties: {
+            s: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: fields('x'),
+                allOf: [{ controls: { active: './x !== 1' }, properties: fields('v') }],
+              },
+            },
+          },
+        },
+        {
+          controls: { active: '/m !== 1' },
+          properties: { s: { type: 'object', properties: fields('x') } },
+        },
+      ],
+    },
+    initial: { s: [{ x: 1, v: 7 }] },
+    steps: [{ set: ['m', 1] }],
+  },
 ];
