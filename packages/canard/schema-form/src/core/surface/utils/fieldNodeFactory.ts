@@ -125,12 +125,14 @@ const createFieldNode = (
     ? appendFormattedSegment(parent.path, escapedName)
     : $.Root;
   const depth = parent ? parent.depth + 1 : 0;
-  const canBranch = template.strategyCapability.kind !== NODE_STRATEGY_TERMINAL;
-  const strategy = canBranch ? NODE_STRATEGY_BRANCH : NODE_STRATEGY_TERMINAL;
-  const row = selectBehavior(template, strategy);
-  if (!row)
-    throw new Error(`Missing behavior for ${template.kind}/${strategy}`);
+  // A place can branch by a declaration of another kind than its template: the template itself then has no such row.
+  const row =
+    (template.strategyCapability.kind !== NODE_STRATEGY_TERMINAL &&
+      selectBehavior(template, NODE_STRATEGY_BRANCH)) ||
+    selectBehavior(template, NODE_STRATEGY_TERMINAL);
+  if (!row) throw new Error(`Missing behavior for ${template.kind}`);
   const behavior: Behavior<RuntimeFieldNode> = row;
+  const isBranch = row.strategy === NODE_STRATEGY_BRANCH;
   return new RuntimeFieldNode(
     behavior,
     runtime,
@@ -140,8 +142,8 @@ const createFieldNode = (
     escapedName,
     path,
     depth,
-    canBranch ? {} : null,
-    canBranch ? [] : null,
+    isBranch ? {} : null,
+    isBranch ? [] : null,
     mergeEffectiveSchema(template, NO_ACTIVE_DECLARATION_IDS, {
       mode: EFFECTIVE_SCHEMA_MODE_RUNTIME,
       isAtomic: runtime.blueprint?.isAtomic,

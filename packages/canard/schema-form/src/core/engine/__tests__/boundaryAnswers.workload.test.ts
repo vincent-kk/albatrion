@@ -12,11 +12,11 @@ const TABLE = resolve(
 /** Forms the engine refuses, by the name of the refusal. */
 const REFUSED = {
   addressedControl: 18,
-  array: 5,
-  arrayProperties: 4,
+  array: 26,
+  arrayProperties: 35,
   'controls.inject': 156,
   'position-container': 580,
-  'position-feeds-items': 139,
+  'position-feeds-items': 141,
   'position-gated-chain': 70,
   'position-reader-inside': 447,
   ref: 17,
