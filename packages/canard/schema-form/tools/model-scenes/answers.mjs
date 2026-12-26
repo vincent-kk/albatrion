@@ -13,6 +13,9 @@ import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 
 import { createArrivalForm } from './arrival-forms.mjs';
+import { createConditionForm } from './condition-forms.mjs';
+import { createEnteringForm } from './entering-forms.mjs';
+import { createPositionForm } from './position-forms.mjs';
 import { createConflictForm } from './conflict-forms.mjs';
 import { createForm } from './forms.mjs';
 import { createKindForm } from './kind-forms.mjs';
@@ -50,6 +53,9 @@ const FAMILIES = {
   nullRows: { create: createNullRowForm, recorded: 200 },
   recursions: { create: createRecursiveForm, recorded: 200 },
   listArrivals: { create: createListArrivalForm, recorded: 200 },
+  conditions: { create: createConditionForm, recorded: 200 },
+  positions: { create: createPositionForm, recorded: 200 },
+  enterings: { create: createEnteringForm, recorded: 200 },
 };
 
 const STRUCTURE_LIMIT = 60;
@@ -57,7 +63,7 @@ const WAVE_LIMIT = 24;
 const SECONDS_PER_FORM = 4;
 
 const here = dirname(fileURLToPath(import.meta.url));
-const [family, wanted, workers = 4, file] = process.argv.slice(2);
+const [family, wanted, workers = 2, file] = process.argv.slice(2);
 if (family && !(FAMILIES[family] && Number(wanted) > 0 && file))
   throw new Error('usage: answers.mjs [' + Object.keys(FAMILIES).join('|') + ' <forms> <workers> <file>]');
 const target = file ? resolve(file) : resolve(here, 'answers.jsonl');
@@ -134,13 +140,15 @@ async function draw(name, limit) {
       if (error !== undefined) {
         const reason = error.replace(/\d+/g, 'n').replace(/#\/\S+/, '#');
         left[reason] = (left[reason] ?? 0) + 1;
-      } else if (answer.length > 1) kept.set(number, record(name === 'general' ? number : `${name} ${number}`, form, answer));
+      } else if (answer.length === 1) {
+        left['no accepted input'] = (left['no accepted input'] ?? 0) + 1;
+      } else kept.set(number, record(name === 'general' ? number : `${name} ${number}`, form, answer));
     }
     worker.stop();
   };
   await Promise.all(Array.from({ length: Number(workers) }, work));
   const forms = [...kept].sort(([one], [other]) => one - other).slice(0, limit);
-  console.log({ family: name, forms: forms.length, tried: seed, left });
+  console.log({ family: name, forms: forms.length, tried: seed, distinct: seen.size, surplus: kept.size - limit, left });
   return forms.map(([, form]) => form);
 }
 

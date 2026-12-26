@@ -102,6 +102,13 @@ const first = { m: 1, v: 1, w: 0 };
 const second = { m: 3, v: 3, w: 7 };
 const rowA = ['rows', 0, 'a'];
 
+const condition = (active, properties = {}) => ({
+  type: 'object',
+  properties: { ...properties, shown: { ...number, default: 7, controls: { active } } },
+});
+const rows = { type: 'array', items: number };
+const lookup = { o: { type: 'object', properties: fields('a', 'b') }, k: { type: 'string' } };
+
 export const NAMED_FORMS = [
   // The keys of a value go with the value.
   {
@@ -1325,5 +1332,62 @@ export const NAMED_FORMS = [
     }),
     initial: { on: 2, d: 3 },
     steps: [{ merge: { on: 1, d: [{ l: [5] }] } }],
+  },
+  {
+    name: 'length-equals',
+    schema: condition('(../rows).length === 1', { rows }),
+    initial: { rows: [1] },
+    steps: [{ push: ['rows', 2] }],
+  },
+  {
+    name: 'length-differs-unless-the-read-throws',
+    schema: condition('(../rows).length !== 1', { rows }),
+    initial: { rows: [1] },
+    steps: [{ push: ['rows', 2] }, { delete: ['rows'] }],
+  },
+  {
+    name: 'length-exceeds',
+    schema: condition('(../rows).length > 1', { rows }),
+    initial: { rows: [1, 2] },
+    steps: [{ remove: ['rows', 0] }],
+  },
+  {
+    name: 'text-includes',
+    schema: condition("(../name).includes('x')", { name: { type: 'string' } }),
+    initial: { name: 'box' },
+    steps: [{ set: ['name', 'bag'] }, { delete: ['name'] }],
+  },
+  {
+    name: 'lookup-equals',
+    schema: condition('(../o)[../k] === 1', lookup),
+    initial: { o: { a: 1, b: 2 }, k: 'a' },
+    steps: [{ set: ['k', 'b'] }],
+  },
+  {
+    name: 'lookup-differs-unless-the-read-throws',
+    schema: condition('(../o)[../k] !== 1', lookup),
+    initial: { o: { a: 1 }, k: 'a' },
+    steps: [{ set: ['k', 'b'] }, { delete: ['o'] }],
+  },
+  {
+    name: 'context-equals',
+    schema: condition('(@).on === true'),
+    context: { on: true },
+    initial: {},
+    steps: [{ context: { on: false } }, { context: { on: true } }],
+  },
+  {
+    name: 'context-differs',
+    schema: condition('(@).on !== false'),
+    context: { on: false },
+    initial: {},
+    steps: [{ context: { on: true } }, { overwrite: {} }, { context: { on: false } }],
+  },
+  {
+    name: 'both-conditions-hold',
+    schema: condition('(@).on === true && (../rows).length > 1', { rows }),
+    context: { on: true },
+    initial: { rows: [1] },
+    steps: [{ push: ['rows', 2] }, { context: { on: false } }],
   },
 ];
