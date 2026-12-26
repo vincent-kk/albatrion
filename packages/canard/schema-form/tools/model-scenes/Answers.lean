@@ -412,9 +412,17 @@ def checkContext (keys : List String) (a : Model) (state : State) (context : Opt
     unless whole keys 40 actual == whole keys 40 (some expected.value) do
       throw (stage ++ " context differs after model data edit")
 
+/-- Is there an `if` keyword? A declared field may have that name. -/
+def usesIf (doc : Data) : Bool :=
+  (doc.index []).any fun (address,_) => match address.reverse with
+    | .key "if" :: .key "properties" :: _ => false
+    | .key "if" :: _ => true
+    | _ => false
+
 /-- Replay a form. An input the adapter refuses, such as a write to a hidden field, is left out of the answer. -/
 def answer (fuel limit : Nat) (line : Data) : Except String String := do
   let some doc := line.get "schema" | throw "missing schema"
+  if usesIf doc then throw "no validator judges an if"
   let some init := line.get "initial" | throw "missing initial"
   let some (.arr steps) := line.get "steps" | throw "missing steps"
   let keys := (names 40 line).eraseDups
