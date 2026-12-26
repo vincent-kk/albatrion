@@ -14,11 +14,12 @@ const REFUSED = {
   addressedControl: 18,
   array: 5,
   arrayProperties: 4,
+  'controls.inject': 156,
   gate: 203,
-  'position-container': 447,
-  'position-feeds-items': 27,
-  'position-gated-chain': 60,
-  'position-reader-inside': 177,
+  'position-container': 576,
+  'position-feeds-items': 139,
+  'position-gated-chain': 70,
+  'position-reader-inside': 447,
   ref: 17,
   union: 6,
 };
@@ -64,8 +65,7 @@ const DEFERRED: Record<string, readonly string[]> = {
     'position-review/dormant-2-2-2',
     'position-review/dormant-2-2-3',
   ],
-  // The causes below have no row in KNOWN-DEFECTS.md.
-  'a list shown by a formula has its empty rows without a value': [
+  'rows-of-a-list-another-type-held': [
     'leaving-audit/later-013',
     'leaving-audit/later-025',
     'leaving-audit/later-114',
@@ -78,7 +78,10 @@ const DEFERRED: Record<string, readonly string[]> = {
     'leaving-audit/proof-later-1',
     'leaving-audit/proof-later-2',
     'leaving-audit/phase-overwrite-code-1',
+    'feedback-review/control-types-list-number-rows-0-v-1',
+    'feedback-review/control-types-list-object-rows-0-v-1',
   ],
+  // The cause below has no row in KNOWN-DEFECTS.md.
   'a condition reads a trailing row that the list trims': [
     'position-design/no-items-trimmed',
   ],
