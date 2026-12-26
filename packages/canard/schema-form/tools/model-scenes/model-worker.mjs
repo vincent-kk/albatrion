@@ -26,7 +26,9 @@ export class ModelWorker {
       if (started === this.process) this.settle?.(JSON.parse(line));
     });
     started.on('error', (error) => {
-      if (started === this.process) this.settle?.({ error: error.message });
+      if (started !== this.process) return;
+      this.process = undefined;
+      this.settle?.(error);
     });
     started.on('exit', (code, signal) => {
       if (started !== this.process) return;
@@ -38,7 +40,7 @@ export class ModelWorker {
   /** Send one form without prior readings. A timed-out process cannot answer the next query. */
   ask(form) {
     if (!this.process) this.__start__();
-    return new Promise((done) => {
+    return new Promise((done, reject) => {
       const timer = setTimeout(() => {
         this.stop();
         done({ error: 'time limit' });
@@ -46,7 +48,8 @@ export class ModelWorker {
       this.settle = (answer) => {
         clearTimeout(timer);
         this.settle = undefined;
-        done(answer);
+        if (answer instanceof Error) reject(answer);
+        else done(answer);
       };
       this.process.stdin.write(JSON.stringify(form) + '\n');
     });
