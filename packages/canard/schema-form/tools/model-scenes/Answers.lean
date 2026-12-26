@@ -11,6 +11,12 @@ open Wave.StepWave.Tree (Addr Raw)
 namespace Answers
 local instance : DecidableEq Step := Schema.eqStep
 
+/-- JSON keys must not alias array positions or inherited JavaScript properties. -/
+def inherited (key : String) : Bool :=
+  ["constructor","__proto__","toString","toLocaleString","valueOf","hasOwnProperty",
+   "isPrototypeOf","propertyIsEnumerable","__defineGetter__","__defineSetter__",
+   "__lookupGetter__","__lookupSetter__"].contains key
+
 /-! ## Reading a document. Property order matters to a form, so objects keep it. -/
 section
 open Lean Std.Internal.Parsec Std.Internal.Parsec.String
@@ -33,12 +39,14 @@ def value : Nat → Parser Data
       | '{' => Data.obj <$> members '}' (do
           let _ ← pchar '"'
           let name ← Json.Parser.str
+          if name.toNat?.isSome || inherited name || name == "~" then fail "unsupported property name"
           ws
           let _ ← pchar ':'
           ws
           return (name,← value n))
       | '[' => Data.arr <$> members ']' (value n)
       | _ => match ← Json.Parser.anyCore 1 with
+        | .str "~" => fail "reserved vacancy marker"
         | .str s => pure (.str s)
         | .bool b => pure (.bool b)
         | .null => pure .null
@@ -81,32 +89,57 @@ def contextKey := "$modelContext"
 def textLength (s : String) : Nat :=
   s.foldl (fun n c => n + if c.toNat > 65535 then 2 else 1) 0
 
-partial def propertyName : Raw Nat → String
-  | none => "undefined"
-  | some .null => "null"
-  | some (.boolean b) => toString b
-  | some (.number n) => toString n
-  | some (.string s) => s
-  | some (.object _) => "[object Object]"
-  | some (.array a) => ",".intercalate (a.items.map fun item => match item with
-      | none | some .null => ""
-      | other => propertyName other)
+/-- A fragment shares its owner's use site. A row can have any index, so climb through its template. -/
+def ownerPath : Addr → Addr
+  | .key "properties" :: .key name :: tail => .key name :: ownerPath tail
+  | .key "items" :: tail => .index 0 :: ownerPath tail
+  | .key "prefixItems" :: .index i :: tail => .index i :: ownerPath tail
+  | _ :: tail => ownerPath tail
+  | [] => []
 
+/-- A gate returns Bool, so unsupported receivers must fail at binding, before a wave can read them as false. -/
+def declaredType (line : Data) (site : Addr) (path : String) : Option String := do
+  let schema ← line.get "schema"
+  let address ← resolve path (ownerPath site)
+  let field ← address.foldlM (fun parent step => do
+    match step with
+    | .key name => (← parent.get "properties").get name
+    | .index i =>
+      if let some (.arr entries) := parent.get "prefixItems" then
+        if let some entry := entries[i]? then return entry
+      parent.get "items") schema
+  let some (.str kind) := field.get "type" | none
+  return kind
 
-/-- Outer none means the access throws. A missing property compares as undefined even for !==. -/
-def memberValue (base : Raw Nat) (key : String) : Option (Raw Nat) := do
-  let some value := base | none
-  let index := key.toNat?.filter (fun n => toString n == key)
-  match value with
-  | .null => none
-  | .object fields => return fields.read key
-  | .array rows =>
-    if key == "length" then return some (.number rows.length)
-    return index.bind (fun n => rows.items[n]?.join)
-  | .string text =>
-    if key == "length" then return some (.number (textLength text))
-    return (index.bind (fun n => text.toList[n]?)).map (fun c => .string (String.singleton c))
-  | _ => return none
+/-- Reject prototype and index spellings supplied to a string key, including through scalar conversion. -/
+def unsafeKey (line : Data) (path : String) : Bool :=
+  let key := (path.splitOn "/").getLast?.getD ""
+  let invalid := fun value => match value with
+    | Data.str name => inherited name || name.toNat?.isSome
+    | .num _ => true
+    | _ => false
+  (line.index []).any fun (address,data) =>
+    match data with
+    | .arr [target,value] =>
+      let last := match target with | .arr parts => parts.getLast? | other => some other
+      last.any (fun name => match name with | .str s => s == key && invalid value | _ => false)
+    | _ =>
+      match address.reverse with
+      | .key "default" :: .key "controls" :: .key field :: _ | .key "default" :: .key field :: _ =>
+        field == key && invalid data
+      | .key field :: _ => field == key && invalid data
+      | _ => false
+
+/-- Only a missing property is undefined. A missing receiver throws even for inequality. -/
+def lookupKey (base key : Raw Nat) : Option (Raw Nat) := do
+  let some (.object fields) := base | none
+  match key with
+  | some (.string name) => return fields.read name
+  | none => return fields.read "undefined"
+  | _ => none
+
+def readOperand (path : String) (root : Raw Nat) (site : Addr) : Raw Nat :=
+  (resolve path site).bind (fun address => (read? root address).join)
 
 section
 open Std.Internal.Parsec Std.Internal.Parsec.String
@@ -126,15 +159,17 @@ def literal : Parser (Raw Nat) :=
   ((fun s => some (Value.string (Number := Nat) s)) <$> quoted) <|> ((fun n => some (Value.number n)) <$> natural)
 
 /-- Parse only pointer operands. In particular an unrecognized call cannot become a missing key. -/
-def operand : Parser (Raw Nat → Addr → Raw Nat) := do
+def operand : Parser String := do
   let origin ← pstring "/" <|> attempt (pstring "./") <|> (do
     let up ← many1 (attempt (pstring "../"))
     pure (String.join up.toList))
   let segment := many1Chars (satisfy fun c => c.isAlphanum || c == '_' || c == '-')
   let first ← segment
   let rest ← many (pchar '/' *> segment)
-  let path := origin ++ "/".intercalate (first :: rest.toList)
-  return fun root site => (resolve path site).bind (fun address => (read? root address).join)
+  let parts := first :: rest.toList
+  if parts.any (fun name => inherited name || (name.toNat?.any fun n => toString n != name)) then
+    fail "unsupported path segment"
+  return origin ++ "/".intercalate parts
 
 def equality : Parser Bool :=
   (attempt (skipString " === ") *> pure true) <|> (skipString " !== " *> pure false)
@@ -144,44 +179,52 @@ def comparison (read : Raw Nat → Addr → Option (Raw Nat)) : Parser Gate := d
   let expected ← literal
   return fun root site => (read root site).any fun actual => same actual expected == wanted
 
-def condition : Parser Gate := do
+def condition (line : Data) (site : Addr) : Parser Gate := do
+  if (← attempt (skipString "(@)." *> pure true) <|> (skipString "@." *> pure true) <|> pure false) then
+    let first ← satisfy fun c => c.isAlpha || c == '_' || c == '$'
+    let rest ← manyChars (satisfy fun c => c.isAlphanum || c == '_' || c == '$')
+    let name := String.singleton first ++ rest
+    if inherited name then fail "inherited context key"
+    return ← comparison fun root _ => some (read? root [.key contextKey,.key name]).join
   if (← peek!) == '(' then
     skip
-    if (← peek!) == '@' then
-      skipString "@)."
-      let first ← satisfy fun c => c.isAlpha || c == '_' || c == '$'
-      let rest ← manyChars (satisfy fun c => c.isAlphanum || c == '_' || c == '$')
-      let name := String.singleton first ++ rest
-      return ← comparison fun root _ => some (read? root [.key contextKey,.key name]).join
-    let base ← operand
+    let path ← operand
+    let kind := declaredType line site path
+    let base := readOperand path
     skipString ")"
     if (← peek!) == '[' then
       skip
       let key ← operand
       skipString "]"
-      return ← comparison fun root site => memberValue (base root site) (propertyName (key root site))
+      unless kind == some "object" && declaredType line site key == some "string" do
+        fail "expected object and string key"
+      if unsafeKey line key then fail "unsupported dynamic key"
+      return ← comparison fun root atSite => lookupKey (base root atSite) (readOperand key root atSite)
     if (← attempt (skipString ".includes(" *> pure true) <|> pure false) then
+      unless kind == some "string" do fail "expected string"
       let needle ← quoted
       skipString ")"
       return fun root site => match base root site with
         | some (.string text) => text.contains needle
-        | some (.array rows) => rows.items.any fun item => same item (some (.string needle))
         | _ => false
     skipString ".length"
+    unless kind == some "array" || kind == some "string" do fail "expected array or string"
     let op ← (attempt (skipString " > ") *> pure none) <|> (some <$> equality)
     let n ← natural
-    return fun root site => (memberValue (base root site) "length").any fun actual =>
-      match op,actual with
-      | some wanted,_ => same actual (some (.number n)) == wanted
-      | none,some (.number length) => length > n
-      | _,_ => false
-  let read ← operand
-  comparison fun root site => some (read root site)
+    let test := fun length => match op with
+      | some wanted => (length == n) == wanted
+      | none => decide (length > n)
+    return fun root atSite => match base root atSite with
+      | some (.array rows) => test rows.length
+      | some (.string value) => test (textLength value)
+      | _ => false
+  let path ← operand
+  comparison fun root atSite => some (readOperand path root atSite)
 
 /-- Parse every clause before any evaluation, including the short-circuited ones. -/
-def gate (s : String) : Option Gate := (Parser.run (do
-  let first ← condition
-  let rest ← many (skipString " && " *> condition)
+def gate (line : Data) (site : Addr) (s : String) : Option Gate := (Parser.run (do
+  let first ← condition line site
+  let rest ← many (skipString " && " *> condition line site)
   eof
   return fun root site => first root site && rest.all (fun test => test root site)) s).toOption
 end
@@ -235,7 +278,7 @@ def bindings (d : Data) : Host :=
   let handlers := match d.get "inject" with | some (.obj xs) => xs | _ => []
   {Services.host with
     base := fun _ => product
-    active := fun _ s => gate s
+    active := gate d
     derived := fun _ s => formula s
     inject := fun p => match handlers.lookup (pointer p) with
       | some (.arr rows) => some (handler rows)
