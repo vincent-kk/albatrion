@@ -54,9 +54,9 @@ Form은 완성된 `jsonSchema` 하나를 받습니다. 표현·제어 설정을 
 
 설정 교체만으로 Form 인스턴스를 재마운트하지 않습니다. 단, 선택 검증기의 참조 교체는 검증기별 캐시·등록 수명 때문에 [루트 로드 계약](../../providers/RootNodeContext/DETAIL.md)에 따라 트리를 교체합니다(VALIDATE-044). 폼 전체 설정과 조각의 mount 고정 override는 서로 다른 계약입니다.
 
-### reset-options — 로드별 자동 쓰기 억제
+### reset-options — reset은 인수를 받지 않습니다
 
-reset은 값 초기화의 기본 연산이고 옵션·커밋 재대조·rebuild의 의미는 [RootNodeContext](../../providers/RootNodeContext/DETAIL.md)에 둡니다(WRITE-015·WRITE-044·SURFACE-064). UI만 다시 만드는 remount나 전체 Form 인스턴스를 새로 만드는 key와 혼동하지 않습니다(REACT-025).
+reset은 값 초기화의 기본 연산이고 커밋 재대조·rebuild의 의미는 [RootNodeContext](../../providers/RootNodeContext/DETAIL.md)에 둡니다(WRITE-044·SURFACE-064). UI만 다시 만드는 remount나 전체 Form 인스턴스를 새로 만드는 key와 혼동하지 않습니다(REACT-025).
 
 ### output-value-normalized — 방출 경로는 정제 값을 냅니다
 

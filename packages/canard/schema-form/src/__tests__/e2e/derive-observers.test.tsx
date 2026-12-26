@@ -63,7 +63,7 @@ describe('LANDING-146 / LANDING-166 — committed reads and observer deliveries'
           source: {
             type: 'string',
             controls: {
-              injectTo: (value: unknown) => {
+              inject: (value: unknown) => {
                 if (readParent) parentReads.push(readParent());
                 return { '../target/name': value };
               },
@@ -90,8 +90,8 @@ describe('LANDING-146 / LANDING-166 — committed reads and observer deliveries'
       readParent = () => form.node('/target')?.outputValue;
       observed.length = 0;
       await form.type('/source', 'B');
-      expect(parentReads.length).toBeGreaterThan(0);
-      expect(parentReads.every((value) => value === null)).toBe(true);
+      // Clearing the input writes '' first, which makes the target an object whose empty output is left out.
+      expect(parentReads).toEqual([null, undefined]);
       expect(form.node('/target')!.outputValue).toEqual({ name: 'B' });
       expect(form.value('/target/name')).toBe('B');
       expect(form.container.querySelector('output')?.textContent).toBe(
@@ -102,7 +102,7 @@ describe('LANDING-146 / LANDING-166 — committed reads and observer deliveries'
     }
   });
 
-  it('LANDING-030 derive budget reports the committed fallback through onError', async () => {
+  it('LANDING-030 derive budget keeps the settled form and reports once through onError', async () => {
     const scenario = deriveScenarios.find(
       ({ name }) => name === 'derive.feedback-budget',
     )!;
@@ -113,13 +113,13 @@ describe('LANDING-146 / LANDING-166 — committed reads and observer deliveries'
     });
     try {
       await playScenario(scenario, form.container);
-      expect(form.getValue()).toEqual({ active: true, a: 1, b: 0 });
-      expect([form.value('/a'), form.value('/b')]).toEqual(['1', '0']);
+      expect(form.getValue()).toEqual(scenario.initialValue);
+      expect([form.value('/a'), form.value('/b')]).toEqual(['0', '0']);
       expect(
-        onError.mock.calls.some(
+        onError.mock.calls.filter(
           ([record]) => record.code === 'SCHEMA_FORM_ERROR.BUDGET_EXCEEDED',
         ),
-      ).toBe(true);
+      ).toHaveLength(1);
     } finally {
       form.unmount();
     }

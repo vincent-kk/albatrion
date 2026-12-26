@@ -230,7 +230,7 @@ it('a registered array input renders items through ChildFields with push and rem
   expect(ref.current!.getValue()).toHaveLength(3);
   fireEvent.click(screen.getAllByText('Remove')[0]);
   expect(await screen.findAllByRole('textbox')).toHaveLength(2);
-  expect(ref.current!.getValue()).toEqual(['b', null]);
+  expect(ref.current!.getValue()).toEqual(['b', undefined]);
 });
 
 it('the same input registered as presentation.FieldInput makes the array terminal with empty ChildFields', async () => {

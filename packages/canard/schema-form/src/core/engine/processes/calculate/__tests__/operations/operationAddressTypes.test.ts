@@ -1,4 +1,11 @@
-import { it } from 'vitest';
+import { expect, it } from 'vitest';
+
+import {
+  buildFieldNodeTree,
+  isArrayNode,
+  mountFieldNode,
+} from '@/schema-form/core/surface';
+import { FormErrorCode } from '@/schema-form/errors';
 
 import type { Schema } from '../../../../__tests__/step-reference/types';
 import { compareSelectedFieldHistory } from '../fixtures/compareSelectedFieldHistory';
@@ -35,24 +42,60 @@ const orders = [
 it.each(orders)(
   'uses the static address kind in a named conflict ($order)',
   ({ left, right, objectFlag, arrayFlag }) => {
-    compareSelectedFieldHistory(namedAlternatives(left, right), [
-      {
-        kind: 'load',
-        value: { [objectFlag]: true, [arrayFlag]: false, shared: { x: 1 } },
+    const isObjectFirst = objectFlag === 'a';
+    const root = buildFieldNodeTree({
+      jsonSchema: namedAlternatives(left, right),
+      defaultValue: {
+        [objectFlag]: true,
+        [arrayFlag]: false,
+        shared: { x: 1 },
       },
-      { path: '/' + arrayFlag, value: true },
-      { path: '/' + objectFlag, value: false },
-      { kind: 'push', path: '/shared', value: 2 },
-      { path: '/' + objectFlag, value: true },
-    ]);
+    });
+    mountFieldNode(root);
+    const read = () => [
+      root.find('/shared')?.type,
+      root.find('/shared')?.value,
+    ];
+    const turn = (flag: string, value: boolean) =>
+      root.find('/' + flag)!.setValue(value);
+    const conflict = expect.objectContaining({
+      code: FormErrorCode.SharedNodeConflict,
+    });
+    expect(read()).toEqual(['object', { x: 1 }]);
+    expect(() => turn(arrayFlag, true)).toThrow(conflict);
+    // Two types without a common one leave the field without a value.
+    expect(read()).toEqual([isObjectFirst ? 'object' : 'array', undefined]);
+    turn(objectFlag, false);
+    expect(read()).toEqual(['array', undefined]);
+    const shared = root.find('/shared');
+    if (!isArrayNode(shared)) throw new Error('Expected an array');
+    shared.push(2);
+    expect(read()).toEqual(['array', [2]]);
+    expect(() => turn(objectFlag, true)).toThrow(conflict);
+    expect(read()).toEqual([isObjectFirst ? 'object' : 'array', undefined]);
   },
 );
 
 it.each(orders)(
   'uses the static address kind in an item conflict ($order)',
-  ({ left, right }) => {
-    compareSelectedFieldHistory(itemAlternatives(left, right), [
-      { kind: 'load', value: { a: true, b: true, list: [{ x: 1 }] } },
+  ({ left, right, order }) => {
+    const schema = itemAlternatives(left, right);
+    const value = { a: true, b: true, list: [{ x: 1 }] };
+    if (order === 'object first')
+      return void compareSelectedFieldHistory(schema, [
+        { kind: 'load', value },
+      ]);
+    // The array has no value, where the reference reads an empty one. `x` is the original of the object's field.
+    const root = buildFieldNodeTree({
+      jsonSchema: schema,
+      defaultValue: value,
+    });
+    expect(() => mountFieldNode(root)).toThrow('conflict');
+    const item = root.find('/list/0');
+    expect([item?.type, item?.isMisfit, item?.source]).toEqual([
+      'array',
+      true,
+      {},
     ]);
   },
 );

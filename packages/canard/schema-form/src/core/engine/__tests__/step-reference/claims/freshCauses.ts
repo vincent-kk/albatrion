@@ -8,7 +8,7 @@ import { workingOutput } from '../workingOutput';
 type FreshCause =
   | 'hidden source'
   | 'stored union source not carried by the load'
-  | 'live empty injectTo'
+  | 'live empty inject'
   | 'live empty derived'
   | 'marked empty default'
   | 'live empty default';
@@ -56,7 +56,7 @@ export function freshCauses(
           before.output === undefined &&
           atOrBelow(target, path) &&
           payload.read(path.slice(target.length)) !== undefined
-            ? [{ path, cause: 'live empty injectTo' }]
+            ? [{ path, cause: 'live empty inject' }]
             : [],
         );
       });

@@ -6,7 +6,7 @@ import type { Case, Channel, Event, Source } from './retainedSourceModelCases';
 
 /** Calculate the absolute exit result from initial values and model events. */
 export const expectRetainedSourceEvents = (
-  { shape, order, policy, timing, arrayInput }: Case,
+  { shape, order, timing, arrayInput }: Case,
   seed: number,
   steps = getRetainedModelSteps(order),
 ) => {
@@ -28,31 +28,12 @@ export const expectRetainedSourceEvents = (
   const events = steps.map<Event>((step) => (step === 'name' ? named : fill));
   if (shape === 'held' && steps.includes('name'))
     events.push({ kind: 'name', channel: HELD, value: 'held' + seed });
-  events.push(
-    { kind: 'name', channel: Z, value: 'last' },
-    {
-      kind: 'close',
-      policy,
-      resolved: getRetainedModelSource(shape, 'resolved'),
-    },
-  );
+  events.push({ kind: 'name', channel: Z, value: 'last' });
   const retained = evaluateRetainedSourceEvents(initial, events);
   if (shape !== 'array' || steps.at(-1) !== 'name' || !steps.includes('fill'))
     return retained;
   // A name in the closing wave writes to positions that never became live.
-  if (timing === 'same wave') {
-    if (policy !== 'unset') return { ...retained, [Y]: items };
-    return {
-      ...retained,
-      ...Object.fromEntries(
-        items.flatMap((item, index) =>
-          item === undefined ? [] : [[Y + '/' + index, item]],
-        ),
-      ),
-    };
-  }
+  if (timing === 'same wave') return { ...retained, [Y]: items };
   // Positions installed in the preceding wave were live only during this operation.
-  return policy === 'unset'
-    ? retained
-    : { ...retained, [Y]: items.map(() => undefined) };
+  return { ...retained, [Y]: items.map(() => undefined) };
 };

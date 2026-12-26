@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { createDispatchTree } from '../../../__tests__/fixtures/createDispatchTree';
+import { WriteOption } from '../../../foundations/types/value';
 import type { BlueprintSchema } from '../../../structures/blueprint';
 import { FieldNodeEventType } from '../../../structures/record';
-import { WriteOption } from '../../../foundations/types/value';
 import {
   dispatchBatch,
   dispatchInsert,
@@ -173,7 +173,7 @@ describe('single extras comparison observations', () => {
     },
   );
 
-  it('retains the latent host and extras on a same-value inactive Merge', () => {
+  it('keeps the key of an unselected fragment in the root output on a same-value Merge', () => {
     const { root } = createDispatchTree({
       type: 'object',
       properties: { flag: { type: 'boolean' } },
@@ -189,15 +189,33 @@ describe('single extras comparison observations', () => {
     dispatchMount(root, { flag: false, h: { known: 1, extra: { value: 2 } } });
     const extra = { value: 2 };
     dispatchWriteInput(root, { h: { extra } }, WriteOption.Merge);
-    const merged = readRetainedSlotSource(root, '/h', 'object') as {
-      extra: unknown;
-    };
-    expect(merged).toEqual({ known: 1, extra: { value: 2 } });
-    expect(merged.extra).not.toBe(extra);
-    dispatchWriteInput(root, { flag: true }, WriteOption.Merge);
+    expect(readRetainedSlotSource(root, '/h', 'object')).toBeUndefined();
     expect(root.__outputValue__).toEqual({
-      flag: true,
+      flag: false,
       h: { known: 1, extra: { value: 2 } },
     });
+    dispatchWriteInput(root, { flag: true }, WriteOption.Merge);
+    expect(root.__outputValue__).toEqual({ flag: true });
+  });
+
+  it('keeps the kept value of a hidden object on a same-value Merge', () => {
+    const { root } = createDispatchTree({
+      type: 'object',
+      properties: {
+        flag: { type: 'boolean' },
+        h: {
+          type: 'object',
+          controls: { active: '../flag' },
+          properties: { known: { type: 'number' } },
+        },
+      },
+    });
+    const h = { known: 1, extra: { value: 2 } };
+    dispatchMount(root, { flag: false, h });
+    expect(readRetainedSlotSource(root, '/h')).toEqual(h);
+    dispatchWriteInput(root, { h: { extra: { value: 2 } } }, WriteOption.Merge);
+    expect(readRetainedSlotSource(root, '/h')).toEqual(h);
+    dispatchWriteInput(root, { flag: true }, WriteOption.Merge);
+    expect(root.__outputValue__).toEqual({ flag: true, h });
   });
 });

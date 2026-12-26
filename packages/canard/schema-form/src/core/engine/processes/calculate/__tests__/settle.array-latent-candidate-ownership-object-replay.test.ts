@@ -4,7 +4,6 @@ import { createDispatchTree } from '../../../__tests__/fixtures/createDispatchTr
 import type { BlueprintSchema } from '../../../structures/blueprint';
 import { FieldNodeEventType } from '../../../structures/record';
 import type { FieldNodeDelivery } from '../../../structures/record';
-import type { Validator } from '../../validate';
 import {
   dispatchInsert,
   dispatchMount,
@@ -12,6 +11,7 @@ import {
   dispatchValidate,
   subscribeFieldNode,
 } from '../../dispatch';
+import type { Validator } from '../../validate';
 import { getDispatchNode } from './fixtures/getDispatchNode';
 
 /** Composed fallback when a recreated object root may also have its own source. */
@@ -105,7 +105,11 @@ it.each<ReplayCase>([
     if (operation === 'insert') dispatchInsert(root, 0, { v: '5' });
     else dispatchRemove(root, 0);
     const moved = getDispatchNode(root, operation === 'insert' ? '1' : '0');
-    const expectedMoved = { v: 123, ...(extras ? { extra: 9 } : {}) };
+    // A field's source at a place that does not declare it becomes no key.
+    const expectedMoved = {
+      ...(destination === 'declared' ? { v: 123 } : {}),
+      ...(extras ? { extra: 9 } : {}),
+    };
     const inserted = { v: destination === 'declared' ? '5' : 5 };
     const expected =
       operation === 'insert' ? [inserted, expectedMoved] : [expectedMoved];
@@ -116,7 +120,7 @@ it.each<ReplayCase>([
       expect(moved.extras).toEqual(extras ? { extra: 9 } : undefined);
     } else {
       expect(moved.__childrenByName__?.v).toBeUndefined();
-      expect(moved.extras).toEqual(expectedMoved);
+      expect(moved.extras).toEqual(extras ? { extra: 9 } : undefined);
     }
     expect(root.__value__).toEqual(expected);
     expect(root.__outputValue__).toEqual(expected);

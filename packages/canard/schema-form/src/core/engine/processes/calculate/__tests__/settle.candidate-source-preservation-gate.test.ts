@@ -5,31 +5,20 @@ import type { BlueprintSchema } from '../../../structures/blueprint';
 import { dispatchMount, dispatchSetValue } from '../../dispatch';
 import { createCandidateSourceRecord } from './fixtures/createCandidateSourceRecord';
 import { getDispatchNode } from './fixtures/getDispatchNode';
-import {
-  hasRetainedSlotOwnSource,
-  readRetainedSlotSource,
-} from './fixtures/readRetainedSlotSource';
+import { readRetainedSlotSource } from './fixtures/readRetainedSlotSource';
 
 it.each([
-  { value: 37, keyword: 'items', depth: 1, disabled: false },
-  { value: 37, keyword: 'items', depth: 1, disabled: true },
-  { value: 37, keyword: 'items', depth: 2, disabled: false },
-  { value: 37, keyword: 'items', depth: 2, disabled: true },
-  { value: 37, keyword: 'prefixItems', depth: 1, disabled: false },
-  { value: 37, keyword: 'prefixItems', depth: 1, disabled: true },
-  { value: 37, keyword: 'prefixItems', depth: 2, disabled: false },
-  { value: 37, keyword: 'prefixItems', depth: 2, disabled: true },
-  { value: 71, keyword: 'items', depth: 1, disabled: false },
-  { value: 71, keyword: 'items', depth: 1, disabled: true },
-  { value: 71, keyword: 'items', depth: 2, disabled: false },
-  { value: 71, keyword: 'items', depth: 2, disabled: true },
-  { value: 71, keyword: 'prefixItems', depth: 1, disabled: false },
-  { value: 71, keyword: 'prefixItems', depth: 1, disabled: true },
-  { value: 71, keyword: 'prefixItems', depth: 2, disabled: false },
-  { value: 71, keyword: 'prefixItems', depth: 2, disabled: true },
+  { value: 37, keyword: 'items', depth: 1 },
+  { value: 37, keyword: 'items', depth: 2 },
+  { value: 37, keyword: 'prefixItems', depth: 1 },
+  { value: 37, keyword: 'prefixItems', depth: 2 },
+  { value: 71, keyword: 'items', depth: 1 },
+  { value: 71, keyword: 'items', depth: 2 },
+  { value: 71, keyword: 'prefixItems', depth: 1 },
+  { value: 71, keyword: 'prefixItems', depth: 2 },
 ])(
-  'retains $value through $keyword gate exit at depth $depth with automatic writes disabled=$disabled',
-  ({ value, keyword, depth, disabled }) => {
+  'retains $value through $keyword gate exit at depth $depth',
+  ({ value, keyword, depth }) => {
     const record = createCandidateSourceRecord(
       depth === 1 ? '../../kind' : '../../../kind',
     );
@@ -52,12 +41,10 @@ it.each([
     dispatchSetValue(getDispatchNode(root, 'kind'), 'none');
     const path = depth === 1 ? '/list/0/v' : '/list/0/0/v';
     expect(readRetainedSlotSource(root, path, 'number')).toBe(value);
-    runtime.disableAutomaticWrites = disabled;
     dispatchSetValue(getDispatchNode(root, 'open'), false);
     expect(readRetainedSlotSource(root, path, 'number')).toBe(value);
     dispatchSetValue(getDispatchNode(root, 'open'), true);
     expect(readRetainedSlotSource(root, path, 'number')).toBe(value);
-    expect(hasRetainedSlotOwnSource(root, path, 'string')).toBe(false);
     dispatchSetValue(getDispatchNode(root, 'kind'), 'number');
     expect(root.__outputValue__).toEqual({
       open: true,

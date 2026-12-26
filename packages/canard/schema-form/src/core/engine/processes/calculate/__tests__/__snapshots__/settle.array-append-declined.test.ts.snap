@@ -79,15 +79,15 @@ exports[`append admission declines and the general path settles > an array insid
 exports[`append admission declines and the general path settles > an array inside a if then branch schema 1`] = `
 {
   "digest": {
-    "length": 6358,
-    "sha256": "5ed424e619bf7e651cb5922903d9e35ffc85c25716cea6df244a7a9fdd5ddf82",
+    "length": 6283,
+    "sha256": "d9c1a4100f76ad9e50931406f667e53a03c02ce3129c892bc605803fa896ed05",
   },
   "probes": {
     "counts": {
       "history": 2,
       "reference": 2,
     },
-    "final": "[100,4,null]",
+    "final": "[100,4,"undefined"]",
     "first": {
       "reference": "{"compared":3,"outside":"[undefined]"}",
     },
@@ -136,15 +136,15 @@ exports[`append admission declines and the general path settles > batch and visi
 exports[`append admission declines and the general path settles > derive 1`] = `
 {
   "digest": {
-    "length": 11979,
-    "sha256": "fd28ce4a5f6aec592f13b66eee79d5dc51419cdf40610ccec943ddbcd561be73",
+    "length": 11491,
+    "sha256": "c8eb168b50c3d0a23858cd21890c7ffd50b7f1b291e1872767e1f09dfd19a17c",
   },
   "probes": {
     "counts": {
       "history": 2,
       "reference": 2,
     },
-    "final": "[{"key":1,"field":2},{},{}]",
+    "final": "[{"key":1,"field":2},"undefined",{}]",
     "first": {
       "reference": "{"compared":3,"outside":"[undefined]"}",
     },
@@ -155,15 +155,15 @@ exports[`append admission declines and the general path settles > derive 1`] = `
 exports[`append admission declines and the general path settles > expression 1`] = `
 {
   "digest": {
-    "length": 11201,
-    "sha256": "274b7df6a9666346ce32aa8954c3bb92d91828eded5ec25c19e6118223a6a266",
+    "length": 11130,
+    "sha256": "265f771e93598390a21bae5c95bf2164c8aa3ea157276e47101c650216edf41f",
   },
   "probes": {
     "counts": {
       "history": 2,
       "reference": 2,
     },
-    "final": "[{"flag":true},{},{}]",
+    "final": "[{"flag":true},"undefined",{}]",
     "first": {
       "reference": "{"compared":3,"outside":"[undefined]"}",
     },
@@ -174,15 +174,15 @@ exports[`append admission declines and the general path settles > expression 1`]
 exports[`append admission declines and the general path settles > gate 1`] = `
 {
   "digest": {
-    "length": 10489,
-    "sha256": "4563ba092a9ddf52784b1da638d00429bf65bc87e2e7d0aeb7ee5d86b971cb5d",
+    "length": 10243,
+    "sha256": "136db25df2f4431f0bda593de602a33839058f6ace1d1ac5aa8e943f56509a73",
   },
   "probes": {
     "counts": {
       "history": 2,
       "reference": 2,
     },
-    "final": "[{"flag":true,"field":1},{},{}]",
+    "final": "[{"flag":true,"field":1},"undefined",{}]",
     "first": {
       "reference": "{"compared":3,"outside":"[undefined]"}",
     },
@@ -193,15 +193,15 @@ exports[`append admission declines and the general path settles > gate 1`] = `
 exports[`append admission declines and the general path settles > omitTrailingEmpty 1`] = `
 {
   "digest": {
-    "length": 5360,
-    "sha256": "2d654db3f92319e8cfa2980c107437e68fb7a8c2a8ce7793d96eb84a4967e0cf",
+    "length": 5142,
+    "sha256": "57231d6dd7314fea64ebfcaba82a65c3dec6f03a52a3f2500ace3aeec97e2a38",
   },
   "probes": {
     "counts": {
       "history": 2,
       "reference": 2,
     },
-    "final": "[1,null,2]",
+    "final": "[1,"undefined",2]",
     "first": {
       "reference": "{"compared":3,"outside":"[undefined]"}",
     },
@@ -494,10 +494,6 @@ exports[`append admission declines and the general path settles > tuple position
           "/0",
           2,
         ],
-        [
-          "/1",
-          undefined,
-        ],
       ],
       "delivered": [
         {
@@ -548,10 +544,7 @@ exports[`append admission declines and the general path settles > tuple position
       "outputValue": [
         "2",
       ],
-      "owners": [
-        false,
-        true,
-      ],
+      "owners": [],
       "result": 1,
       "settlement": {
         "commit": 2,
@@ -588,7 +581,7 @@ exports[`append admission declines and the general path settles > tuple position
             "isVisible": true,
             "key": null,
             "name": "",
-            "nextKey": 3,
+            "nextKey": 1,
             "output": [
               "2",
             ],
@@ -643,7 +636,186 @@ exports[`append admission declines and the general path settles > tuple position
             "isReadOnly": false,
             "isRequired": false,
             "isVisible": true,
-            "key": 2,
+            "key": 0,
+            "name": "0",
+            "nextKey": 0,
+            "output": "2",
+            "path": "/0",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "type": "string",
+            },
+            "source": 2,
+            "state": {},
+            "value": "2",
+          },
+        ],
+        "snapshot": undefined,
+        "warningRecords": [],
+        "warnings": [],
+      },
+      "value": [
+        "2",
+      ],
+    },
+    {
+      "defaults": [
+        [
+          "",
+          [],
+        ],
+        [
+          "/0",
+          2,
+        ],
+        [
+          "/1",
+          undefined,
+        ],
+      ],
+      "delivered": [
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": [
+                    "2",
+                    undefined,
+                  ],
+                  "value": [
+                    "2",
+                    undefined,
+                  ],
+                },
+                "previous": {
+                  "outputValue": [
+                    "2",
+                  ],
+                  "value": [
+                    "2",
+                  ],
+                },
+              },
+            },
+            "type": 8324,
+          },
+          "path": "",
+        },
+      ],
+      "outputValue": [
+        "2",
+        "undefined",
+      ],
+      "owners": [
+        true,
+      ],
+      "result": 2,
+      "settlement": {
+        "commit": 3,
+        "counts": [],
+        "declarations": [],
+        "deliveryOrder": [],
+        "diagnostics": {
+          "status": "stable",
+        },
+        "globalState": {},
+        "inactive": [],
+        "inactiveMemo": [],
+        "latent": [],
+        "misfits": [],
+        "misfitsMemo": [
+          [
+            "",
+            {
+              "commit": 1,
+              "paths": [],
+            },
+          ],
+        ],
+        "nodes": [
+          {
+            "count": 2,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "",
+            "nextKey": 2,
+            "output": [
+              "2",
+              undefined,
+            ],
+            "path": "",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                3,
+                ,
+                ,
+                ,
+                ,
+                2,
+                ,
+                ,
+                ,
+                ,
+                ,
+                2,
+              ],
+            },
+            "schema": {
+              "items": {
+                "type": "boolean",
+              },
+              "prefixItems": [
+                {
+                  "type": "string",
+                },
+                {
+                  "type": "number",
+                },
+              ],
+              "type": "array",
+            },
+            "source": [
+              2,
+              undefined,
+            ],
+            "state": {},
+            "value": [
+              "2",
+              undefined,
+            ],
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": 0,
             "name": "0",
             "nextKey": 0,
             "output": "2",
@@ -692,233 +864,7 @@ exports[`append admission declines and the general path settles > tuple position
       },
       "value": [
         "2",
-      ],
-    },
-    {
-      "defaults": [
-        [
-          "",
-          [],
-        ],
-        [
-          "/0",
-          2,
-        ],
-        [
-          "/1",
-          undefined,
-        ],
-      ],
-      "delivered": [
-        {
-          "event": {
-            "options": {
-              "4": {
-                "source": "callerReplace",
-              },
-            },
-            "payload": {
-              "4": {
-                "current": {
-                  "outputValue": [
-                    "2",
-                    null,
-                  ],
-                  "value": [
-                    "2",
-                    null,
-                  ],
-                },
-                "previous": {
-                  "outputValue": [
-                    "2",
-                  ],
-                  "value": [
-                    "2",
-                  ],
-                },
-              },
-            },
-            "type": 8324,
-          },
-          "path": "",
-        },
-        {
-          "event": {
-            "options": {
-              "4": {
-                "source": "callerReplace",
-              },
-            },
-            "payload": {
-              "4": {
-                "current": undefined,
-                "previous": undefined,
-              },
-            },
-            "type": 4,
-          },
-          "path": "/1",
-        },
-      ],
-      "outputValue": [
-        "2",
-        null,
-      ],
-      "owners": [
-        true,
-        false,
-      ],
-      "result": 2,
-      "settlement": {
-        "commit": 3,
-        "counts": [],
-        "declarations": [],
-        "deliveryOrder": [],
-        "diagnostics": {
-          "status": "stable",
-        },
-        "globalState": {},
-        "inactive": [],
-        "inactiveMemo": [],
-        "latent": [],
-        "misfits": [],
-        "misfitsMemo": [
-          [
-            "",
-            {
-              "commit": 1,
-              "paths": [],
-            },
-          ],
-        ],
-        "nodes": [
-          {
-            "count": 2,
-            "delivery": undefined,
-            "extras": undefined,
-            "isActive": true,
-            "isDetached": false,
-            "isDisabled": false,
-            "isReadOnly": false,
-            "isRequired": false,
-            "isVisible": true,
-            "key": null,
-            "name": "",
-            "nextKey": 4,
-            "output": [
-              "2",
-              null,
-            ],
-            "path": "",
-            "revisions": {
-              "counts": [
-                ,
-                ,
-                3,
-                ,
-                ,
-                ,
-                ,
-                2,
-                ,
-                ,
-                ,
-                ,
-                ,
-                2,
-              ],
-            },
-            "schema": {
-              "items": {
-                "type": "boolean",
-              },
-              "prefixItems": [
-                {
-                  "type": "string",
-                },
-                {
-                  "type": "number",
-                },
-              ],
-              "type": "array",
-            },
-            "source": [
-              2,
-              null,
-            ],
-            "state": {},
-            "value": [
-              "2",
-              null,
-            ],
-          },
-          {
-            "count": 0,
-            "delivery": undefined,
-            "extras": undefined,
-            "isActive": true,
-            "isDetached": false,
-            "isDisabled": false,
-            "isReadOnly": false,
-            "isRequired": false,
-            "isVisible": true,
-            "key": 2,
-            "name": "0",
-            "nextKey": 0,
-            "output": "2",
-            "path": "/0",
-            "revisions": {
-              "counts": [
-                ,
-                ,
-                1,
-              ],
-            },
-            "schema": {
-              "type": "string",
-            },
-            "source": 2,
-            "state": {},
-            "value": "2",
-          },
-          {
-            "count": 0,
-            "delivery": undefined,
-            "extras": undefined,
-            "isActive": true,
-            "isDetached": false,
-            "isDisabled": false,
-            "isReadOnly": false,
-            "isRequired": false,
-            "isVisible": true,
-            "key": 3,
-            "name": "1",
-            "nextKey": 0,
-            "output": null,
-            "path": "/1",
-            "revisions": {
-              "counts": [
-                ,
-                ,
-                1,
-              ],
-            },
-            "schema": {
-              "type": "number",
-            },
-            "source": null,
-            "state": {},
-            "value": undefined,
-          },
-        ],
-        "snapshot": undefined,
-        "warningRecords": [],
-        "warnings": [],
-      },
-      "value": [
-        "2",
-        null,
+        "undefined",
       ],
     },
   ],
@@ -1301,15 +1247,15 @@ exports[`append admission declines and the general path settles > untemplated po
 exports[`append admission declines and the general path settles > watch 1`] = `
 {
   "digest": {
-    "length": 11221,
-    "sha256": "fc4721deafd66552929357b9cdc1ffe0db8f6a4143ebaab998173fe2ee819690",
+    "length": 11150,
+    "sha256": "ff9eb9992d39882ec697311c327d87b4489531adc985d0ed0e7f5b40beef65b9",
   },
   "probes": {
     "counts": {
       "history": 2,
       "reference": 2,
     },
-    "final": "[{"key":1},{},{}]",
+    "final": "[{"key":1},"undefined",{}]",
     "first": {
       "reference": "{"compared":3,"outside":"[undefined]"}",
     },

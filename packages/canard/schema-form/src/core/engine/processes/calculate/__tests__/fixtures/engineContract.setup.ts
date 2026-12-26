@@ -52,7 +52,7 @@ export function isEqualReading(left: Reading, right: Reading): boolean {
 export function expectFrame(before: Snapshot, after: Snapshot, outcome: SettledOutcome): void {
   for (const ref of outcome.arrivals) assert.ok(after.has(ref) && !before.has(ref), `arrival ${ref} is live after only`);
   for (const { ref } of outcome.departures) assert.ok(!after.has(ref), `departure ${ref} is not live after`);
-  for (const ref of after.keys()) if (!before.has(ref)) assert.ok(outcome.arrivals.includes(ref) || outcome.resumptions.includes(ref), `lifetime ${ref} began unlisted`);
+  for (const ref of after.keys()) if (!before.has(ref)) assert.ok(outcome.arrivals.includes(ref), `lifetime ${ref} began unlisted`);
   const listed = new Set(outcome.readingChanges);
   for (const [ref, reading] of after) {
     const previous = before.get(ref);

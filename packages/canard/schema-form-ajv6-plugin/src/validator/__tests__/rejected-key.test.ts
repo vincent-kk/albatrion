@@ -2,7 +2,7 @@ import type { JSONSchema } from '@canard/schema-form';
 import Ajv from 'ajv';
 import { describe, expect, it } from 'vitest';
 
-import { transformDataPath } from '../utils/transformDataPath';
+import { transformDataPath } from '../utils/validationIssue/transformDataPath';
 import { ajvValidatorPlugin } from '../validatorPlugin';
 
 describe('FRAGMENT-020 FRAGMENT-053 rejectedKey', () => {

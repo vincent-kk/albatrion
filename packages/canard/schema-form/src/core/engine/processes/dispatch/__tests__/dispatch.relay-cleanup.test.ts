@@ -229,7 +229,8 @@ describe('relay cleanup across immediate commits and failed flushes', () => {
     expect(root.__value__).toBe('old');
   });
 
-  it('does not evaluate or record a relay refused during an inactive-value resolver', () => {
+  it('does not evaluate or record a relay refused during an inject handler', () => {
+    let isArmed = false;
     const updater = vi.fn(() => 'refused');
     const relay = vi.fn();
     const attempt = vi.fn(() => {
@@ -244,14 +245,12 @@ describe('relay cleanup across immediate commits and failed flushes', () => {
     const { root, runtime } = createDispatchTree({
       type: 'object',
       properties: {
-        show: { type: 'boolean' },
-        input: {
-          type: 'string',
+        show: {
+          type: 'boolean',
           controls: {
-            active: '../show',
-            inactiveValue: () => {
-              attempt();
-              return 'retained';
+            inject: () => {
+              if (isArmed) attempt();
+              return {};
             },
           },
         },
@@ -261,6 +260,7 @@ describe('relay cleanup across immediate commits and failed flushes', () => {
     dispatchMount(root, { show: false, other: 'old' });
     const show = getDispatchChild(root, 'show');
     dispatchSetValue(show, true);
+    isArmed = true;
     dispatchBatch(root, () => dispatchResetSubtree(show));
     expect(attempt).toHaveBeenCalledOnce();
     expect(updater).not.toHaveBeenCalled();

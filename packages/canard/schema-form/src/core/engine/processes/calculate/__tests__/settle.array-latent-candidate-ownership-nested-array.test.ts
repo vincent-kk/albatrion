@@ -13,11 +13,11 @@ import { getDispatchNode } from './fixtures/getDispatchNode';
 import { readRetainedSlotSource } from './fixtures/readRetainedSlotSource';
 
 it.each(['insert', 'remove'] as const)(
-  'W1 %s moves an empty descendant beneath an array with one immediate item template',
+  'W1 %s moves a descendant and its source beneath an array with one immediate item template',
   (operation) => {
     const normal = nestedArray(false);
     const reversed = nestedArray(true);
-    const { root, runtime } = createDispatchTree({
+    const { root } = createDispatchTree({
       type: 'object',
       properties: {
         kind: { type: 'string' },
@@ -42,29 +42,32 @@ it.each(['insert', 'remove'] as const)(
     const list = getDispatchNode(root, 'list');
     const old = getDispatchNode(list, '' + source);
     dispatchSetValue(getDispatchNode(root, 'kind'), 'number');
+    dispatchSetValue(getDispatchNode(old, '0', 'v'), 37);
     expect(getDispatchNode(old, '0', 'v').source).toBe(37);
     dispatchSetValue(getDispatchNode(root, 'kind'), 'string');
 
     expect(readRetainedSlotSource(root, sourcePath, 'number')).toBeUndefined();
 
-    runtime.disableAutomaticWrites = true;
     if (operation === 'insert') dispatchInsert(list, 0, []);
     else dispatchRemove(list, 0);
     expect(old.isDetached).toBe(true);
-    expect(getDispatchNode(list, '' + destination, '0', 'v').source).toBeUndefined();
+    expect(getDispatchNode(list, '' + destination, '0', 'v').source).toBe(37);
 
     expect(list.__value__).toEqual(
-      operation === 'insert' ? [[], [{}]] : [[{}]],
+      operation === 'insert' ? [[], [{ v: 37 }]] : [[{ v: 37 }]],
     );
     expect(root.__outputValue__).toEqual(root.__value__);
     expect(readRetainedSlotSource(root, path, 'string')).toBeUndefined();
 
     dispatchSetValue(getDispatchNode(root, 'kind'), 'number');
-    expect(getDispatchNode(list, '' + destination, '0', 'v').source).toBeUndefined();
+    expect(getDispatchNode(list, '' + destination, '0', 'v').source).toBe(37);
+    expect(getDispatchNode(list, '' + destination, '0', 'v').__value__).toBe(
+      '37',
+    );
     expect(readRetainedSlotSource(root, path, 'number')).toBeUndefined();
 
     dispatchSetValue(getDispatchNode(root, 'kind'), 'string');
-    expect(getDispatchNode(list, '' + destination, '0', 'v').source).toBeUndefined();
+    expect(getDispatchNode(list, '' + destination, '0', 'v').source).toBe(37);
     expect(readRetainedSlotSource(root, path, 'string')).toBeUndefined();
     expect(
       readFieldNodeDefaultValue(getDispatchNode(list, String(destination))),
@@ -91,7 +94,7 @@ function nestedArray(reversed: boolean): BlueprintSchema {
           controls: {
             active: `../../../kind === "${reversed ? 'string' : 'number'}"`,
           },
-          properties: { v: { type: 'number', default: 37 } },
+          properties: { v: { type: 'number' } },
         },
       ],
     },

@@ -28,10 +28,11 @@ import { SetValueOption } from '../type';
       });
       root.setValue({
         tick: 0,
-        xOpen: false,
+        xOpen: true,
         otherOpen: false,
         '*': { x: 'held' },
       });
+      root.find('/xOpen')!.setValue(false);
       const first = root.inactiveValues;
       const entry = first.find((item) => item.path === '/%2A/x')!;
       expect(entry).toEqual({ path: '/%2A/x', value: 'held' });
@@ -84,14 +85,13 @@ import { SetValueOption } from '../type';
     const entry = root.inactiveValues.find((item) => item.path === '/%2A/x')!;
     root.find('/starOpen')!.setValue(false);
     root.setValue({ '*': { x: 'overlay' } }, SetValueOption.Merge);
-    expect(root.inactiveValues.find((item) => item.path === '/%2A/x')).toEqual({
-      path: '/%2A/x',
-      value: 'overlay',
+    expect(root.inactiveValues.find((item) => item.path === '/%2A')).toEqual({
+      path: '/%2A',
+      value: { x: 'held' },
     });
+    expect(root.outputValue).toMatchObject({ '*': { x: 'overlay' } });
     root.find('/otherOpen')!.setValue(true);
-    expect(root.inactiveValues.some((item) => item.path === '/%2A/x')).toBe(
-      true,
-    );
+    expect(root.inactiveValues.some((item) => item.path === '/%2A')).toBe(true);
     expect(host.inactiveValues).toEqual([{ path: '/%2A/x', value: 'held' }]);
     expect(host.inactiveValues[0]).toBe(entry);
     expect(host.inactiveValues).toBe(host.inactiveValues);
@@ -132,8 +132,8 @@ import { SetValueOption } from '../type';
     root.find('/groupOpen')!.setValue(false);
     root.setValue({ '*': { group: { x: 'overlay' } } }, SetValueOption.Merge);
     expect(
-      root.inactiveValues.find((item) => item.path === '/%2A/group/x'),
-    ).toEqual({ path: '/%2A/group/x', value: 'overlay' });
+      root.inactiveValues.find((item) => item.path === '/%2A/group'),
+    ).toEqual({ path: '/%2A/group', value: { x: 'held' } });
     expect(host.inactiveValues).toEqual([
       { path: '/%2A/group/x', value: 'held' },
     ]);
@@ -171,15 +171,14 @@ import { SetValueOption } from '../type';
     root.find('/xOpen')!.setValue(false);
     const entry = root.inactiveValues.find((item) => item.path === '/%2A/x')!;
     root.find('/starOpen')!.setValue(false);
+    const before = root.inactiveValues.find((item) => item.path === '/%2A')!;
     root.find('/otherOpen')!.setValue(true);
-    expect(root.inactiveValues.some((item) => item.path === '/%2A/x')).toBe(
-      true,
-    );
+    expect(root.inactiveValues.some((item) => item.path === '/%2A')).toBe(true);
     root.find('/otherOpen')!.setValue(false);
-    const next = root.inactiveValues.find((item) => item.path === '/%2A/x')!;
+    const next = root.inactiveValues.find((item) => item.path === '/%2A')!;
     expect(host.inactiveValues).toEqual([{ path: '/%2A/x', value: 'held' }]);
     expect(host.inactiveValues[0]).toBe(entry);
-    expect(next).toEqual(entry);
-    expect(next).toBe(entry);
+    expect(next).toEqual({ path: '/%2A', value: { x: 'held' } });
+    expect(next).toBe(before);
   });
 }

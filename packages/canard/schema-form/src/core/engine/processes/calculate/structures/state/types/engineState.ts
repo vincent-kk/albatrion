@@ -16,30 +16,32 @@ export interface EngineState {
   state: State | undefined;
   /** The validator condition service supplied at mount. */
   readonly guard?: MountServices['guard'];
-  /** The reading of each live lifetime at the last boundary, by ref. Kind: rule state. */
+  /** Whether an input is being computed, so any write that arrives comes from a function the form called. Kind: operation scratch. */
+  isSettling: boolean;
   /** Changed child places by owner in the current operation. Kind: operation scratch. */
   readonly childLayouts?: Map<number, Set<number>>;
   /** Published retained entries for a conditional form. Kind: derived projection. */
   readonly inactive?: InactiveState;
-  readonly readings: (Reading | undefined)[];
-  /** The form context at the last boundary (MODEL 91). Kind: rule state. */
+  /** The reading of each live lifetime at the last boundary, by ref. Kind: rule state. */
+  readonly readings: Map<number, Reading>;
+  /** The form context at the last boundary. Kind: rule state. */
   context: unknown;
-  /** Form receiving reports while a departure resolver is running. */
-  resolvingState: State | undefined;
   /** Per lifetime ref, the source and extras last read and the stored value they were read from. Kind: de-duplication mark. */
-  readonly sourcePairs: (readonly [stored: unknown, source: unknown, extras: Readonly<Record<string, unknown>> | undefined] | undefined)[];
+  readonly sourcePairs: Map<number, readonly [stored: unknown, source: unknown, extras: Readonly<Record<string, unknown>> | undefined]>;
   /** Per lifetime ref of a container at or below an array with an item template, the source assembled from its children (`readAssembledSource`), boxed so an absent source is held too. Kind: de-duplication mark. */
-  readonly assembled: (readonly [source: unknown] | undefined)[];
+  readonly assembled: Map<number, readonly [source: unknown]>;
   /** The refs whose assembled source a change below them made stale since it was last assembled (`markSourceAncestors`). Kind: de-duplication mark. */
   readonly staleSources: Set<number>;
-  /** The stored interaction pair of each lifetime that has one, by ref (MODEL 383). Kind: rule state. */
+  /** The stored interaction pair of each lifetime that has one, by ref. Kind: rule state. */
   readonly interactions: Map<number, InteractionPair>;
   /** The ref of the lifetime each field occurrence holds, valid while `refGen` equals the occurrence's generation. Kind: instance structure. */
   readonly refOf: OccurrenceRef[];
   /** The occurrence generation (`State.gen`) at which `refOf` was given. Kind: instance structure. */
   readonly refGen: number[];
-  /** The occurrence of each lifetime, by ref; -1 if a checkpoint removed its row. Kind: instance structure. */
-  readonly idOf: number[];
+  /** The occurrence of each lifetime, by ref. Kind: instance structure. */
+  readonly idOf: Map<number, number>;
+  /** Lifetimes the last operation ended, whose occurrence is still read while their end is published. Kind: operation scratch. */
+  readonly departed: number[];
   /** The next ref an item lifetime receives. Kind: instance structure. */
   nextRef: number;
 }

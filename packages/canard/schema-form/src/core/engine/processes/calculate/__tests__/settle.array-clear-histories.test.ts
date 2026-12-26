@@ -3,7 +3,6 @@ import { afterEach, describe, it, vi } from 'vitest';
 import { createDispatchTree } from '../../../__tests__/fixtures/createDispatchTree';
 import type { DispatchTestNode } from '../../../__tests__/fixtures/createDispatchTree';
 import type { BlueprintSchema } from '../../../structures/blueprint';
-import { WriteOption } from '../../../foundations/types/value';
 import {
   dispatchClear,
   dispatchMount,
@@ -13,6 +12,7 @@ import {
 } from '../../dispatch';
 import { pinPresentReadings } from './fixtures/pinPresentReadings';
 import { runOnStepReference } from './fixtures/runOnStepReference';
+import { runOnWaveReference } from './fixtures/runOnWaveReference';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -25,23 +25,26 @@ type ClearStep = (root: DispatchTestNode) => unknown;
  * @param schema - Authored record schema of the tree and the reference
  * @param input - Source mounted first
  * @param steps - Verbs applied in order
- * @param reference - `false` for a form outside the reference's subset (a `readOnly` expression on an item field)
+ * @param reference - The reference that judges the operations; `undefined` for a form outside the reference's subset (a `readOnly` expression on an item field)
  */
 const replayClearHistory = (
   schema: BlueprintSchema,
   input: unknown,
   steps: readonly ClearStep[],
-  reference = true,
+  reference:
+    | typeof runOnStepReference
+    | typeof runOnWaveReference
+    | undefined = runOnStepReference,
 ): void => {
   const history = () => {
     const { root } = createDispatchTree(schema);
-    dispatchMount(root, input, WriteOption.Overwrite, {
+    dispatchMount(root, input, {
       deferValidation: true,
     });
     return steps.map((step) => step(root));
   };
   pinPresentReadings({
-    results: reference ? runOnStepReference(schema, history) : history(),
+    results: reference ? reference(schema, history) : history(),
   });
 };
 
@@ -61,6 +64,9 @@ const itemsWith = (controls: Record<string, unknown>): BlueprintSchema => ({
     },
   },
 });
+
+/** Gives no result without a key, so an item keeps the `field` it was given. */
+const KEYED_FORMULA = '../key === undefined ? undefined : ../key + 1';
 
 /** Clear, refill, clear again, pop a single item and remove the only item: every verb that empties the array. */
 const EMPTYING: readonly ClearStep[] = [
@@ -102,12 +108,22 @@ describe('clear empties the host by host prefix with positional detached reads',
     ['plain object items', itemsWith({})],
     ['gate', itemsWith({ active: '../flag' })],
     ['expression', itemsWith({ readOnly: '../flag' })],
-    ['derive', itemsWith({ derived: '../key + 1' })],
+    ['derive', itemsWith({ derived: KEYED_FORMULA })],
     ['watch', itemsWith({ watch: ['../key'] })],
   ])(
     'matches the predecessor with %s, misfits and latent fields',
     (name, schema) => {
-      replayClearHistory(schema, MIXED_ITEMS, EMPTYING, name !== 'expression');
+      const reference =
+        name === 'derive'
+          ? // A supplied value stays ahead of the formula for the input that brought it.
+            runOnWaveReference
+          : runOnStepReference;
+      replayClearHistory(
+        schema,
+        MIXED_ITEMS,
+        EMPTYING,
+        name === 'expression' ? undefined : reference,
+      );
     },
   );
 

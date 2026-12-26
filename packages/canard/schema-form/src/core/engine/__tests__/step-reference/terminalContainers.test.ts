@@ -114,7 +114,7 @@ it.each(terminalContainers)(
         field: { ...field, default: replacement },
         trigger: {
           type: 'boolean',
-          controls: { injectTo: () => ({ '/field': replacement }) },
+          controls: { inject: () => ({ '/field': replacement }) },
         },
       },
     };

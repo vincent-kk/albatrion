@@ -8,6 +8,7 @@ import { settleFieldNodeItems } from '../processes/translate';
 import { readFormState } from './fixtures/readFormState';
 import { replayArrayEdit } from './fixtures/replayArrayEdit';
 import { runOnStepReference } from './fixtures/runOnStepReference';
+import { runOnWaveReference } from './fixtures/runOnWaveReference';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -216,7 +217,7 @@ it('appends and removes the last item of an object array', () => {
   });
 });
 
-it('returns the complete retained source of a gated-out object item from update, remove and pop', () => {
+it('returns the complete retained source of a gated-out object item, which an update leaves as it is', () => {
   const schema: BlueprintSchema = {
     type: 'array',
     items: {
@@ -225,7 +226,7 @@ it('returns the complete retained source of a gated-out object item from update,
       properties: { a: { type: 'string' } },
     },
   };
-  runOnStepReference(schema, () => {
+  runOnWaveReference(schema, () => {
     const { root } = createTestTree(schema);
     writeSettlementFixture(
       root,
@@ -239,9 +240,9 @@ it('returns the complete retained source of a gated-out object item from update,
         index: 0,
         value: { a: 'B' },
       }),
-    ).toEqual({ a: 'B' });
+    ).toEqual({ a: 'A' });
     expect(settleFieldNodeItems(root, { kind: 'remove', index: 0 })).toEqual({
-      a: 'B',
+      a: 'A',
     });
     expect(settleFieldNodeItems(root, { kind: 'pop' })).toEqual({ a: 'D' });
     expect(
@@ -250,7 +251,7 @@ it('returns the complete retained source of a gated-out object item from update,
         index: 0,
         value: { a: 'E' },
       }),
-    ).toEqual({ a: 'E' });
-    expect(settleFieldNodeItems(root, { kind: 'pop' })).toEqual({ a: 'E' });
+    ).toEqual({ a: 'C' });
+    expect(settleFieldNodeItems(root, { kind: 'pop' })).toEqual({ a: 'C' });
   });
 });

@@ -1,8 +1,12 @@
-import type { State } from '../../../types/state';
+import type { FormReading } from '../../../types/formReading';
 import { resolveLiveItem } from '../../selections/resolveLiveItem';
+import { placeChild } from '../placeChild';
+import { placeOwnRow } from './placeOwnRow';
 
-/** Resolve the attached child layout before applying its own placement. */
-export function placeSelectedChild(state: State, child: number, read?: (child: number) => unknown): unknown {
-  const live = resolveLiveItem(state, child);
-  return state.template[live].placeResolvedChild![state.local[live]](state, live, read);
+/** Place the value of the layout an address shows now (`placeChild`), or the one its array holds there. */
+export function placeSelectedChild(state: FormReading, child: number, read?: (child: number) => unknown): unknown {
+  const field = resolveLiveItem(state, child);
+  return !state.live[field] && state.ownRows[state.slot[field]]
+    ? placeOwnRow(state, field)
+    : placeChild(state, field, read);
 }

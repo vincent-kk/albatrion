@@ -6,24 +6,15 @@ import { runFieldNodeWrite } from './utils/runFieldNodeWrite';
 /**
  * Finish input through its behavior row and commit a changed automatic value.
  * @param node - Input occurrence whose current source may require trimming
- * @param option - Call-local automatic-write suppression or enabling flags
- * @returns Nothing; unchanged or suppressed finishes do not write
+ * @returns Nothing; unchanged finishes do not write
  */
 export const dispatchFinishInput = <Self extends FieldNodeRecord<Self>>(
   node: Self,
-  option: WriteOption = WriteOption.Overwrite,
 ): void => {
   if (node.isDisposed || node.rootNode.isDisposed) return;
   runFieldNodeWrite(node, () => {
-    const runtime = node.rootNode.runtime;
-    if (
-      option & WriteOption.DisableAutomaticWrites ||
-      (!(option & WriteOption.EnableAutomaticWrites) &&
-        runtime.disableAutomaticWrites)
-    )
-      return;
     const value = node.behavior.finishInput(node);
     if (value === undefined || value === node.source) return;
-    settleFieldNodeValue(node, value, option, FieldNodeWriteKind.Automatic);
+    settleFieldNodeValue(node, value, WriteOption.Overwrite, FieldNodeWriteKind.Automatic);
   });
 };

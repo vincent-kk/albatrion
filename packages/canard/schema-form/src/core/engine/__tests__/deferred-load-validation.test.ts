@@ -24,7 +24,7 @@ it('T9 selects synchronous guards while whole compilation stays deferred on the 
   root.runtime.validationMode = 2;
   const deliveries: unknown[] = [];
   subscribeFieldNode(root, (event) => deliveries.push(event));
-  dispatchMount(root, undefined, undefined, { deferValidation: true });
+  dispatchMount(root, undefined, { deferValidation: true });
   expect(compile).not.toHaveBeenCalled();
   expect(compileGuard).toHaveBeenCalledTimes(1);
   expect(root.__childrenByName__!.value.__schema__.schema).toMatchObject({

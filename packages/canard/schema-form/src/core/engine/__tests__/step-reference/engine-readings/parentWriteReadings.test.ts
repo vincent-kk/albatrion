@@ -42,7 +42,7 @@ it.each(modes)('writes live unread sources and extra keys with %s', (mode) => {
   };
   const { root } = createEngine(form);
   const [, { final }] = replayReferenceStrategy(form);
-  mountFieldNode(root, undefined, undefined, { deferValidation: true });
+  mountFieldNode(root, undefined, { deferValidation: true });
   expect(root.value).toEqual({ s: 'a', extra: 6 });
   expect(root.outputValue).toEqual({ s: 'a', extra: 6 });
   applyAction(root, action);
@@ -116,7 +116,7 @@ it.each([false, true])(
       const { root } = createEngine(form);
       const [, , { final: hidden }, { final: shown }] =
         replayReferenceStrategy(form);
-      mountFieldNode(root, undefined, undefined, { deferValidation: true });
+      mountFieldNode(root, undefined, { deferValidation: true });
       applyAction(root, operations[0]);
       applyAction(root, action);
       expect(root.inactiveValues).toEqual([{ path: '/x', value: 'kept' }]);

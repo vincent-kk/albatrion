@@ -8,7 +8,7 @@ import { transientAlternatives } from '../../step-reference/fixtures/transientAl
 import type { ProbeForm } from '../types';
 
 /**
- * Replay reaction writes to hidden sources and the resolver of a departing live field.
+ * Replay reaction writes to hidden sources and to a live field that departs again.
  * @returns Shared engine and reference workloads for inactive source retention.
  */
 export function reactionWriteForms(): ProbeForm[] {
@@ -32,10 +32,9 @@ export function reactionWriteForms(): ProbeForm[] {
       operations: [{ path: '/source', value: true }],
     },
     {
-      name: 'final-departure-resolver-replaces-revival-write',
+      name: 'final-departure-keeps-revival-write',
       schema: revivalThenDeparture.schema,
       data: revivalThenDeparture.initial,
-      inactiveResolvers: [{ path: '/o/y', resolve: () => 'resolved' }],
       operations: [
         { path: '', value: revivalThenDeparture.write, merge: true },
       ],

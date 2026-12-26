@@ -93,7 +93,7 @@ export function generateClaimForm(seed: number): ClaimForm {
             type: 'string',
             controls: {
               active: '../on === true',
-              injectTo: 'v => ({ "../audit": v ?? "missing" })',
+              inject: 'v => ({ "../audit": v ?? "missing" })',
             },
           },
           audit: { type: 'string' },
@@ -182,11 +182,11 @@ export function generateClaimForm(seed: number): ClaimForm {
         properties: {
           first: {
             type: 'number',
-            controls: { injectTo: 'v => ({ "../box": { p: v ?? 0 } })' },
+            controls: { inject: 'v => ({ "../box": { p: v ?? 0 } })' },
           },
           second: {
             type: 'number',
-            controls: { injectTo: 'v => ({ "../box/p": v ?? 1 })' },
+            controls: { inject: 'v => ({ "../box/p": v ?? 1 })' },
           },
           box: { properties: { p: { type: 'number' } } },
         },

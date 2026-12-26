@@ -46,7 +46,7 @@ const calls = (root: Root) => {
   o.resetSubtree();
 };
 
-const EXPECTED = { '/o/x': 'lateX', '/o/y': 'earlyY' };
+const EXPECTED = { '/o': { x: 'lateX', y: 'earlyY' } };
 
 it('a refused reset keeps the part of an earlier whole mark a later Merge does not name', () => {
   expect(retained((root) => root.batch(() => calls(root)))).toEqual(EXPECTED);
@@ -76,7 +76,7 @@ it('a refused reset reuses the value read from a later Merge getter', () => {
         o.resetSubtree();
       }),
     ),
-  ).toEqual({ '/o/x': 'late1', '/o/y': 'earlyY' });
+  ).toEqual({ '/o': { x: 'late1', y: 'earlyY' } });
   expect(reads).toBe(1);
 });
 
@@ -101,7 +101,7 @@ it('a refused reset keeps earlier values when the later Merge omits their contai
         o.resetSubtree();
       }),
     ),
-  ).toEqual({ '/o/x': 'earlyX', '/o/y': 'earlyY' });
+  ).toEqual({ '/o': { x: 'earlyX', y: 'earlyY' } });
 });
 
 it.each([

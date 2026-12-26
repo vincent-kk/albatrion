@@ -54,7 +54,7 @@ it.each(positions)(
           send: {
             type: 'boolean',
             controls: {
-              injectTo: (value: unknown) =>
+              inject: (value: unknown) =>
                 value === true ? { [path]: { y: 5 } } : undefined,
             },
           },

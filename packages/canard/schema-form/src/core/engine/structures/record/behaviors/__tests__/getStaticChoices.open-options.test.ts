@@ -1,5 +1,3 @@
-import { readRetiredObservation } from '@/schema-form/core/__tests__/fixtures/readRetiredObservation';
-
 import { expect, it } from 'vitest';
 
 import { getStaticChoices } from '../utils/options/getStaticChoices';
@@ -18,7 +16,7 @@ it('ignores option-shaped class instances and arrays for every static choice', (
     ).toBe(defaults);
 });
 
-it('preserves validated booleans and string order, copies arrays, and reuses the cache', () => {
+it('keeps the validated trim choice alone and reuses the cache', () => {
   const propertyOrder = ['', '*', 'b', 'a', 'a'];
   const effective = {
     schema: {
@@ -32,14 +30,7 @@ it('preserves validated booleans and string order, copies arrays, and reuses the
     hasTypeConflict: false,
   };
   const choices = getStaticChoices(effective);
-  expect(choices).toEqual({
-    omitEmpty: false,
-    omitTrailingEmpty: true,
-    trim: true,
-    propertyOrder,
-  });
-  expect(readRetiredObservation(choices, 'propertyOrder')).not.toBe(propertyOrder);
-  expect(Object.isFrozen(readRetiredObservation(choices, 'propertyOrder'))).toBe(true);
+  expect(choices).toEqual({ trim: true });
   expect(getStaticChoices(effective)).toBe(choices);
   expect(
     getStaticChoices({
@@ -48,10 +39,5 @@ it('preserves validated booleans and string order, copies arrays, and reuses the
       },
       hasTypeConflict: false,
     }),
-  ).toEqual({
-    omitEmpty: true,
-    omitTrailingEmpty: false,
-    trim: false,
-    propertyOrder: [],
-  });
+  ).toEqual({ trim: false });
 });

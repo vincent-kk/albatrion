@@ -30,7 +30,7 @@ const fixture = () => {
     undefined,
     { compile: () => () => [], compileGuard: () => () => true },
   );
-  dispatchMount(tree.root, { a: 'ab', b: 'ab' }, undefined, {
+  dispatchMount(tree.root, { a: 'ab', b: 'ab' }, {
     deferValidation: true,
   });
   tree.runtime.validationMode = ValidationMode.OnChange;

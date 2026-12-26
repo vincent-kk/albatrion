@@ -1,25 +1,33 @@
 import {
-  BUDGET_CAUSE_LOOP,
+  BUDGET_PHASE_STRUCTURE,
+  BUDGET_PHASE_WAVE,
   OPERATION_REPORT_BUDGET,
 } from '@/schema-form/core/engine/processes/calculate/structures/contract/constants/outcome';
 
-import {
-  BUDGET_PHASE_SOLVE,
-} from '@/schema-form/core/engine/processes/calculate/structures/state/constants/reportSource';
-
 import type { Report } from '../../../../structures/contract/types/operationOutcome';
-import { LOOP_BUDGET } from '../../constants/loopBudget';
 import type { State } from '../../../../structures/state/types/state';
+import { collectBudgetParticipants } from './collectBudgetReport/collectBudgetParticipants';
 
 /**
- * Read the budget error of the operation (MODEL 224, 345 "The error is reported either way"): when a loop exhausted
- * its budget, one `budget` report of phase `solve` and cause `loop` names each exhausted member's address with the
- * authored address of its formula.
- * @param state - The core state after the operation.
- * @returns The report, or undefined when no loop exhausted.
+ * Describe the limit that ended a settlement: the wave limit with the number of waves, or the structure limit, each
+ * with the rules and conditions that still changed something in the last wave.
+ * @param state - The core state inside the failed input.
+ * @returns The report.
  */
-export function collectBudgetReport(state: State): Report | undefined {
-  if (state.injections?.budget) return state.injections.budget;
-  if (!state.error) return undefined;
-  return { kind: OPERATION_REPORT_BUDGET, phase: BUDGET_PHASE_SOLVE, cause: BUDGET_CAUSE_LOOP, iterations: LOOP_BUDGET, participants: state.error };
+export function collectBudgetReport(state: State): Report {
+  const participants = collectBudgetParticipants(state);
+  if (state.work.exceeded === 'structureLimit')
+    return {
+      kind: OPERATION_REPORT_BUDGET,
+      phase: BUDGET_PHASE_STRUCTURE,
+      cause: 'structureLimit',
+      participants,
+    };
+  return {
+    kind: OPERATION_REPORT_BUDGET,
+    phase: BUDGET_PHASE_WAVE,
+    cause: 'waveLimit',
+    iterations: state.work.waves,
+    participants,
+  };
 }

@@ -21,10 +21,8 @@ it.each([
   (operation, layout) => {
     const item: BlueprintSchema = {
       type: 'object',
-      controls: { active: '../../show', unsetOnInactive: false },
-      properties: {
-        v: { type: 'string', controls: { unsetOnInactive: false } },
-      },
+      controls: { active: '../../show' },
+      properties: { v: { type: 'string' } },
     };
     const { root } = createDispatchTree({
       type: 'object',
@@ -51,7 +49,7 @@ it.each([
       (operation === 'insert'
         ? ['new', 'first', 'second', 'third']
         : ['second', 'third']
-      ).map((value, index) => ({ path: `/list/${index}/v`, value })),
+      ).map((v, index) => ({ path: `/list/${index}`, value: { v } })),
     );
     expect(readFieldNodeInactiveValues(old)).toBe(frozen);
     dispatchSetValue(getDispatchNode(root, 'show'), true);

@@ -38,7 +38,7 @@ export const mountAndWrite = (
   writes: readonly [string, unknown][],
 ): PlainNode => {
   const { root } = createTestTree(schema, validator);
-  settleFieldNodeMount(root, undefined, WriteOption.Overwrite);
+  settleFieldNodeMount(root, undefined);
   for (const [name, value] of writes)
     writeSettlementFixture(
       root.__childrenByName__![name],

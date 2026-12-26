@@ -3,11 +3,11 @@ import { expect, it } from 'vitest';
 import { mountPublicTree } from './fixtures/mountPublicTree';
 
 it.each([
-  ['insert', [null, null, null, null]],
-  ['remove', [null, null]],
+  ['insert', [undefined, 11, 22, 33]],
+  ['remove', [22, 33]],
 ] as const)(
-  'aligns inactive positions and discards replaced item sources after %s',
-  (edit, listOutput) => {
+  'moves the sources of inactive positions and reads them under each item type after %s',
+  (edit, sources) => {
     const tree = mountPublicTree(
       {
         type: 'object',
@@ -39,8 +39,11 @@ it.each([
     else list.remove(0);
 
     kind.setValue('string');
-    expect(tree.root.outputValue).toEqual({ kind: 'string', list: listOutput });
+    expect(tree.root.outputValue).toEqual({
+      kind: 'string',
+      list: sources.map((source) => source && String(source)),
+    });
     kind.setValue('number');
-    expect(tree.root.outputValue).toEqual({ kind: 'number', list: listOutput });
+    expect(tree.root.outputValue).toEqual({ kind: 'number', list: sources });
   },
 );

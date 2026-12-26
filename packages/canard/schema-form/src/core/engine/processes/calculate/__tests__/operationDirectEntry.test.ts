@@ -14,7 +14,7 @@ it('delivers a direct load failure after publishing the committed readings', () 
       source: {
         type: 'string',
         controls: {
-          injectTo: () => ({ '/missing': 1, '/target': 'discarded' }),
+          inject: () => ({ '/missing': 1, '/target': 'discarded' }),
         },
       },
       target: { type: 'string' },
@@ -24,7 +24,7 @@ it('delivers a direct load failure after publishing the committed readings', () 
   const reference = step(schema, undefined, { kind: 'load', value: initial });
   const { root } = createTestTree(schema);
   expect(() =>
-    settleFieldNodeMount(root, initial, WriteOption.Overwrite),
+    settleFieldNodeMount(root, initial),
   ).toThrow(
     expect.objectContaining({ code: FormErrorCode.InjectTargetMissing }),
   );
@@ -32,15 +32,13 @@ it('delivers a direct load failure after publishing the committed readings', () 
   expect(reference.readings.get('/target')?.output).toBe('held');
 });
 
-it('publishes the refused reaction phase with the direct caller checkpoint', () => {
+it('publishes the refused reaction phase and keeps the form of the last settled input', () => {
   const schema = {
     type: 'number',
-    controls: { injectTo: (value: unknown) => ({ '': Number(value) + 1 }) },
+    controls: { inject: (value: unknown) => ({ '': Number(value) + 1 }) },
   };
-  const previous = step(schema, undefined, { kind: 'load', value: undefined });
-  const reference = step(schema, previous.state, { path: '', value: 0 });
   const { root } = createTestTree(schema);
-  settleFieldNodeMount(root, undefined, WriteOption.Overwrite);
+  settleFieldNodeMount(root, undefined);
   expect(() =>
     settleFieldNodeValue(
       root,
@@ -49,11 +47,11 @@ it('publishes the refused reaction phase with the direct caller checkpoint', () 
       FieldNodeWriteKind.CallerReplace,
     ),
   ).toThrow(expect.objectContaining({ code: FormErrorCode.BudgetExceeded }));
-  expect(root.__outputValue__).toEqual(reference.readings.get('')?.output);
+  expect(root.__outputValue__).toBeUndefined();
   expect(root.runtime.diagnostics).toMatchObject({
     status: 'degraded',
     cause: 'budget',
-    exceededBudget: reference.error?.kind,
+    exceededBudget: 'wave',
   });
-  expect(root.runtime.diagnostics).toHaveProperty('iterations', 64);
+  expect(root.runtime.diagnostics).toHaveProperty('iterations', 1025);
 });

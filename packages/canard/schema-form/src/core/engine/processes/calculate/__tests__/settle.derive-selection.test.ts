@@ -44,7 +44,6 @@ describe('active derive declarations', () => {
     loadFieldNodeAtMount(
       root,
       { H: { enabled: false, s: 'S1', x: 'own' } },
-      WriteOption.Overwrite,
     );
     expect(root.__childrenByName__?.H?.__childrenByName__?.x?.source).toBe(
       'own',
@@ -84,7 +83,6 @@ describe('active derive declarations', () => {
     loadFieldNodeAtMount(
       root,
       { H: { enabled: false, x: 'own' } },
-      WriteOption.Overwrite,
     );
     const target = root.__childrenByName__!.H.__childrenByName__!.x;
     target.__state__ = {
@@ -133,7 +131,6 @@ describe('active derive declarations', () => {
     loadFieldNodeAtMount(
       root,
       { G: { H: { enabled: false, s: 'S1', x: 'own' } } },
-      WriteOption.Overwrite,
     );
     writeFieldNode(
       root.__childrenByName__!.G.__childrenByName__!.H.__childrenByName__!
@@ -177,7 +174,6 @@ describe('active derive declarations', () => {
     loadFieldNodeAtMount(
       root,
       { H: { enabled: false, s: 'S1', x: 'own' } },
-      WriteOption.Overwrite,
     );
     const selectedKey = JSON.stringify(['/H', 'object']);
     for (const enabled of [true, false]) {
@@ -188,7 +184,7 @@ describe('active derive declarations', () => {
         WriteOption.Overwrite,
       );
       const { root: fresh } = createTestTree(schema);
-      loadFieldNodeAtMount(fresh, root.__outputValue__, WriteOption.Overwrite);
+      loadFieldNodeAtMount(fresh, root.__outputValue__);
       expect(root.__childrenByName__?.H?.__schema__).toEqual(
         fresh.__childrenByName__?.H?.__schema__,
       );
@@ -217,7 +213,7 @@ describe('active derive declarations', () => {
         },
       },
     });
-    loadFieldNodeAtMount(root, { t: 'T1' }, WriteOption.Overwrite);
+    loadFieldNodeAtMount(root, { t: 'T1' });
     expect(root.__childrenByName__?.H?.__childrenByName__?.x?.source).toBe(
       'T1',
     );
@@ -273,7 +269,6 @@ describe('active derive declarations', () => {
     loadFieldNodeAtMount(
       root,
       { flag: false, H: { P: { q: 'q0', r: 'r0' } } },
-      WriteOption.Overwrite,
     );
     writeFieldNode(
       root.__childrenByName__!.H.__childrenByName__!.P.__childrenByName__!.q,
@@ -316,7 +311,6 @@ describe('active derive declarations', () => {
     loadFieldNodeAtMount(
       root,
       { flag: false, H: { P: { q: 'q0' } } },
-      WriteOption.Overwrite,
     );
     const target = root.__childrenByName__!.H.__childrenByName__!.P;
     target.__state__ = {
@@ -334,7 +328,7 @@ describe('active derive declarations', () => {
     expect(target.__state__[FieldNodeState.Touched]).toBe(true);
   });
 
-  it('FRAGMENT-050 an attached formula replaces the manual value and its last value survives detachment', () => {
+  it('FRAGMENT-050 an attached formula leaves a manual value alone, which survives detachment', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -354,7 +348,6 @@ describe('active derive declarations', () => {
     loadFieldNodeAtMount(
       root,
       { flag: false, source: 'A', target: 'manual' },
-      WriteOption.Overwrite,
     );
     writeFieldNode(
       root.__childrenByName__!['source'],
@@ -369,7 +362,7 @@ describe('active derive declarations', () => {
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
-    expect(root.__childrenByName__?.target?.source).toBe('B');
+    expect(root.__childrenByName__?.target?.source).toBe("manual");
     writeFieldNode(
       root.__childrenByName__!.flag,
       false,
@@ -382,7 +375,7 @@ describe('active derive declarations', () => {
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
-    expect(root.__childrenByName__?.target?.source).toBe('B');
+    expect(root.__childrenByName__?.target?.source).toBe("manual");
   });
 
   it('FRAGMENT-050 allOf derived reacts when attached and when its source changes', () => {
@@ -405,7 +398,6 @@ describe('active derive declarations', () => {
     loadFieldNodeAtMount(
       root,
       { flag: false, source: 'A', target: 'manual' },
-      WriteOption.Overwrite,
     );
     writeFieldNode(
       root.__childrenByName__!.flag,
@@ -413,7 +405,7 @@ describe('active derive declarations', () => {
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
-    expect(root.__childrenByName__?.target?.source).toBe('A');
+    expect(root.__childrenByName__?.target?.source).toBe("manual");
     writeFieldNode(
       root.__childrenByName__!['source'],
       'B',
@@ -442,7 +434,6 @@ describe('active derive declarations', () => {
     loadFieldNodeAtMount(
       root,
       { flag: false, source: 'A', target: 'manual' },
-      WriteOption.Overwrite,
     );
     writeFieldNode(
       root.__childrenByName__!.flag,
@@ -472,7 +463,6 @@ describe('active derive declarations', () => {
     loadFieldNodeAtMount(
       root,
       { enabled: false, s: 'S1', x: 'own' },
-      WriteOption.Overwrite,
     );
     writeFieldNode(
       root.__childrenByName__!.enabled,
@@ -508,7 +498,6 @@ describe('active derive declarations', () => {
     loadFieldNodeAtMount(
       root,
       { enabled: false, s: 'S1', x: 'own' },
-      WriteOption.Overwrite,
     );
     writeFieldNode(
       root.__childrenByName__!.enabled,
@@ -519,8 +508,8 @@ describe('active derive declarations', () => {
     expect(root.__childrenByName__?.x?.source).toBe('S1');
   });
 
-  it('FRAGMENT-050 injectTo reacts on attachment to shared and newly entered sources', () => {
-    const injectTo = vi.fn((value: unknown) => ({
+  it('FRAGMENT-050 inject reacts on attachment to shared and newly entered sources', () => {
+    const inject = vi.fn((value: unknown) => ({
       '../output': `from-${value}`,
     }));
     const shared = createTestTree({
@@ -534,7 +523,7 @@ describe('active derive declarations', () => {
         {
           controls: { active: './flag' },
           properties: {
-            source: { type: 'string', controls: { injectTo } },
+            source: { type: 'string', controls: { inject } },
           },
         },
       ],
@@ -542,7 +531,6 @@ describe('active derive declarations', () => {
     loadFieldNodeAtMount(
       shared,
       { flag: false, source: 'A', output: 'manual' },
-      WriteOption.Overwrite,
     );
     writeFieldNode(
       shared.__childrenByName__!.flag,
@@ -551,17 +539,17 @@ describe('active derive declarations', () => {
       WriteOption.Overwrite,
     );
     expect(shared.__childrenByName__?.output?.source).toBe('from-A');
-    expect(injectTo).toHaveBeenCalledExactlyOnceWith('A', expect.any(Object));
+    expect(inject).toHaveBeenCalledExactlyOnceWith('A', expect.any(Object));
     writeFieldNode(
       shared.__childrenByName__!['source'],
       'B',
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
-    expect(injectTo).toHaveBeenCalledWith('B', expect.any(Object));
+    expect(inject).toHaveBeenCalledWith('B', expect.any(Object));
     expect(shared.__childrenByName__?.output?.source).toBe('from-B');
 
-    injectTo.mockClear();
+    inject.mockClear();
     const entered = createTestTree({
       type: 'object',
       properties: {
@@ -572,7 +560,7 @@ describe('active derive declarations', () => {
         {
           controls: { active: './flag' },
           properties: {
-            source: { type: 'string', controls: { injectTo } },
+            source: { type: 'string', controls: { inject } },
           },
         },
       ],
@@ -580,7 +568,6 @@ describe('active derive declarations', () => {
     loadFieldNodeAtMount(
       entered,
       { flag: false, source: 'A' },
-      WriteOption.Overwrite,
     );
     writeFieldNode(
       entered.__childrenByName__!.flag,
@@ -589,7 +576,7 @@ describe('active derive declarations', () => {
       WriteOption.Overwrite,
     );
     expect(entered.__childrenByName__?.['source']?.source).toBe('A');
-    expect(injectTo).toHaveBeenCalledWith('A', expect.any(Object));
+    expect(inject).toHaveBeenCalledWith('A', expect.any(Object));
     expect(entered.__childrenByName__?.output?.source).toBe('from-A');
   });
 });
@@ -619,7 +606,6 @@ describe('newly selected declaration baselines', () => {
     loadFieldNodeAtMount(
       root,
       { enabled: false, s: 'S1', t: 'T1', x: '' },
-      WriteOption.Overwrite,
     );
     writeFieldNode(
       root.__childrenByName__!.x,
@@ -668,7 +654,6 @@ describe('newly selected declaration baselines', () => {
     loadFieldNodeAtMount(
       root,
       { enabled: false, s: 'S1', x: 'own' },
-      WriteOption.Overwrite,
     );
     writeFieldNode(
       root.__childrenByName__!.enabled,
@@ -676,7 +661,7 @@ describe('newly selected declaration baselines', () => {
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
-    expect(root.__childrenByName__?.x?.source).toBe('S1');
+    expect(root.__childrenByName__?.x?.source).toBe("own");
     writeFieldNode(
       root.__childrenByName__!.s,
       'S2',
@@ -719,7 +704,6 @@ describe('newly selected declaration baselines', () => {
     loadFieldNodeAtMount(
       root,
       { H: { enabled: false, s: 'S1', x: 'own' } },
-      WriteOption.Overwrite,
     );
     writeFieldNode(
       root.__childrenByName__!.H.__childrenByName__!.enabled,
@@ -728,7 +712,7 @@ describe('newly selected declaration baselines', () => {
       WriteOption.Overwrite,
     );
     expect(root.__childrenByName__?.H?.__childrenByName__?.x?.source).toBe(
-      'S1',
+      "own",
     );
     writeFieldNode(
       root.__childrenByName__!.H.__childrenByName__!.s,
@@ -766,7 +750,6 @@ describe('newly selected declaration baselines', () => {
     loadFieldNodeAtMount(
       root,
       { enabled: false, s: 'S1', x: 'own' },
-      WriteOption.Overwrite,
     );
     writeFieldNode(
       root.__childrenByName__!.enabled,
@@ -774,7 +757,7 @@ describe('newly selected declaration baselines', () => {
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
-    expect(root.__childrenByName__?.x?.source).toBe('S1');
+    expect(root.__childrenByName__?.x?.source).toBe("own");
     writeFieldNode(
       root.__childrenByName__!.s,
       'S2',
@@ -808,7 +791,6 @@ describe('newly selected declaration baselines', () => {
     loadFieldNodeAtMount(
       root,
       { kind: 'b', s: 'S1', x: 'own' },
-      WriteOption.Overwrite,
     );
     writeFieldNode(
       root.__childrenByName__!.kind,
@@ -816,7 +798,7 @@ describe('newly selected declaration baselines', () => {
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
-    expect(root.__childrenByName__?.x?.source).toBe('S1');
+    expect(root.__childrenByName__?.x?.source).toBe("own");
     writeFieldNode(
       root.__childrenByName__!.s,
       'S2',
@@ -844,7 +826,6 @@ describe('newly selected declaration baselines', () => {
     loadFieldNodeAtMount(
       root,
       { enabled: false, c: false, x: 'keep' },
-      WriteOption.Overwrite,
     );
     const target = root.__childrenByName__!.x;
     target.__state__ = {
@@ -868,8 +849,8 @@ describe('newly selected declaration baselines', () => {
     expect(target.__state__[FieldNodeState.Touched]).toBe(false);
   });
 
-  it('FRAGMENT-050 if/then injectTo reacts on attachment and source changes', () => {
-    const injectTo = vi.fn((value: unknown) => ({ '../out': `from-${value}` }));
+  it('FRAGMENT-050 if/then inject reacts on attachment and source changes', () => {
+    const inject = vi.fn((value: unknown) => ({ '../out': `from-${value}` }));
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -880,14 +861,13 @@ describe('newly selected declaration baselines', () => {
       if: { properties: { enabled: { const: true } }, required: ['enabled'] },
       then: {
         properties: {
-          src: { type: 'string', controls: { injectTo } },
+          src: { type: 'string', controls: { inject } },
         },
       },
     });
     loadFieldNodeAtMount(
       root,
       { enabled: false, src: 'A', out: 'manual' },
-      WriteOption.Overwrite,
     );
     writeFieldNode(
       root.__childrenByName__!.enabled,
@@ -896,14 +876,14 @@ describe('newly selected declaration baselines', () => {
       WriteOption.Overwrite,
     );
     expect(root.__childrenByName__?.out?.source).toBe('from-A');
-    expect(injectTo).toHaveBeenCalledExactlyOnceWith('A', expect.any(Object));
+    expect(inject).toHaveBeenCalledExactlyOnceWith('A', expect.any(Object));
     writeFieldNode(
       root.__childrenByName__!.src,
       'B',
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
-    expect(injectTo).toHaveBeenCalledWith('B', expect.any(Object));
+    expect(inject).toHaveBeenCalledWith('B', expect.any(Object));
     expect(root.__childrenByName__?.out?.source).toBe('from-B');
   });
 });

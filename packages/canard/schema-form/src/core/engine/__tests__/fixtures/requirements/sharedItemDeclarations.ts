@@ -10,7 +10,7 @@ export const sharedItemDeclarationEntries: readonly RequirementEntry[] = [
     scene: {
       id: 'requirements/item-inject-writes-the-input-of-a-sibling-item',
       origin:
-        'The injectTo of the first item writes the input of the shared derived declaration on the second item',
+        'The inject of the first item writes the input of the shared derived declaration on the second item',
       schema: {
         type: 'object',
         properties: {
@@ -29,7 +29,7 @@ export const sharedItemDeclarationEntries: readonly RequirementEntry[] = [
                   type: 'number',
                   controls: {
                     derived: '../../../s + ../v',
-                    injectTo: (value: unknown) =>
+                    inject: (value: unknown) =>
                       value === 11 ? { '/items/1/v': 1 } : {},
                   },
                 },

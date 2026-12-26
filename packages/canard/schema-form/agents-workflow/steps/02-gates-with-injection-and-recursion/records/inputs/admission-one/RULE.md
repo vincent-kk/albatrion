@@ -24,15 +24,15 @@ Within each mask, `compileRoot.ts:35–66` orders root preorder (with local face
 
 ```text
 if F_P = ∅: served
-else if authoredGate and authoredHandler: controls.injectTo
+else if authoredGate and authoredHandler: controls.inject
 else if authoredGate and recursiveReference: ref
 else if authoredGate:
     if F_G = ∅: first gated-position chain refusal, if any, otherwise served
-    else if F_G is position-* or options.terminal or controls.injectTo: F_G
+    else if F_G is position-* or options.terminal or controls.inject: F_G
     else: F_P
 else:
     candidate = F_P
-    if F_P ∈ {controls.injectTo,nullableObject,nullableArray,array,union,virtualGroup,options.omitEmpty,options.omitTrailingEmpty}:
+    if F_P ∈ {controls.inject,nullableObject,nullableArray,array,union,virtualGroup,options.omitEmpty,options.omitTrailingEmpty}:
         if F_I = ∅: served
         if F_I ∈ {options.terminal,options.omitEmpty,options.omitTrailingEmpty}: F_I
         candidate = F_I

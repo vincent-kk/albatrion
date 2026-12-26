@@ -11,7 +11,7 @@ it('turns a throwing gate off and applies the ordinary departure policy', () => 
       gate: { type: 'string' },
       branch: {
         type: 'string',
-        controls: { active: '@.permit(../gate)', inactiveValue: 'replacement' },
+        controls: { active: '@.permit(../gate)' },
       },
     },
   };
@@ -45,7 +45,7 @@ it('turns a throwing gate off and applies the ordinary departure policy', () => 
   expect(thrown.readings.get('/branch')).toMatchObject({
     isLive: false,
     output: undefined,
-    keptSource: 'replacement',
+    keptSource: 'held',
   });
   expect(thrown.failures).toEqual([expect.objectContaining(report)]);
 
@@ -56,14 +56,14 @@ it('turns a throwing gate off and applies the ordinary departure policy', () => 
   expect(again.readings.get('/branch')).toMatchObject({
     isLive: false,
     output: undefined,
-    keptSource: 'replacement',
+    keptSource: 'held',
   });
   expect(again.failures).toEqual([expect.objectContaining(report)]);
 
   const closed = step(schema, again.state, { path: '/gate', value: 'off' });
   expect(closed.readings.get('/branch')).toMatchObject({
     isLive: false,
-    keptSource: 'replacement',
+    keptSource: 'held',
   });
   expect(closed.failures).toBeUndefined();
 });
@@ -150,7 +150,7 @@ it('keeps a failed formula and drops a failed callback while successful declarat
       input: {
         type: 'string',
         controls: {
-          injectTo: (value: unknown) => {
+          inject: (value: unknown) => {
             if (value === 'fail') throw new Error('handler failure');
             return { '/log': value };
           },
@@ -184,7 +184,7 @@ it('keeps a failed formula and drops a failed callback while successful declarat
   expect(thrown.failures).toEqual([
     expect.objectContaining({
       kind: 'inject',
-      schemaPath: '#/properties/input/controls/injectTo',
+      schemaPath: '#/properties/input/controls/inject',
     }),
     expect.objectContaining({
       kind: 'derived',

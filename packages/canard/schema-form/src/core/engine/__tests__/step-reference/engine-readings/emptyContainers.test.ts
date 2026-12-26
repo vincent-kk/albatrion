@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 
 import { makeFieldNodeTree } from '@/schema-form/core/__tests__/makeFieldNodeTree';
 
-it('fills each empty array position with the empty value of its kind', () => {
+it('leaves each empty array position vacant whatever its kind', () => {
   const { root } = makeFieldNodeTree({
     type: 'object',
     properties: {
@@ -23,9 +23,9 @@ it('fills each empty array position with the empty value of its kind', () => {
     arrays: [undefined],
   });
   expect(root.outputValue).toEqual({
-    leaves: [null],
-    objects: [{}],
-    arrays: [[]],
+    leaves: [undefined],
+    objects: [undefined],
+    arrays: [undefined],
   });
 });
 

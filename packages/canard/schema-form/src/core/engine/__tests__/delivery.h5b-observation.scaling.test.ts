@@ -35,7 +35,7 @@ it.each([100, 1000])(
     }
     const { root } = createDispatchTree({ type: 'object', properties });
     const marks = vi.spyOn(records, 'markFieldNodeEvent');
-    dispatchMount(root, input, undefined, { deferValidation: true });
+    dispatchMount(root, input, { deferValidation: true });
     expect(marks).toHaveBeenCalledTimes(0);
     expect(root.runtime.deliveries?.size).toBe(0);
     expect(root.__value__).toEqual(input);

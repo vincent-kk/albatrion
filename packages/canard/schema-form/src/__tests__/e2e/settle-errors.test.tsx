@@ -266,7 +266,7 @@ it('TEST-020 mount injection-target errors retain a visible form', async () => {
       properties: {
         source: {
           type: 'string',
-          controls: { injectTo: () => ({ '/missing': 'x' }) },
+          controls: { inject: () => ({ '/missing': 'x' }) },
         },
       },
     },

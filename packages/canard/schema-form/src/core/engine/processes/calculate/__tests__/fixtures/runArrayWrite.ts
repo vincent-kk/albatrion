@@ -5,7 +5,6 @@ import { vi } from 'vitest';
 import type {
   BlueprintSchema,
 } from '@/schema-form/core/engine/structures/blueprint';
-import { WriteOption } from '@/schema-form/core/engine/foundations/types/value';
 import {
   dispatchMount,
   subscribeFieldNode,
@@ -64,7 +63,7 @@ export const runArrayWrite = (
     listen(node);
     return node;
   };
-  dispatchMount(root, input, WriteOption.Overwrite, { deferValidation: true });
+  dispatchMount(root, input, { deferValidation: true });
   visit(root);
   root.runtime.onChange = onChange;
   delivered.clear();

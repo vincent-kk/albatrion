@@ -4,26 +4,22 @@ import type { Settlement } from '../../../../__tests__/step-reference/types';
 import { copyPlainData } from './copyPlainData';
 import { CYCLIC_INPUT, copyCallerInput } from '../../structures/contract/utils/writes/copyCallerInput';
 import { joinPointer } from '../../../../../../helpers/jsonPointer';
-import type { Calculator, OperationInput, OperationServices, Target } from '../../structures/contract/types/calculator';
+import type { Calculator, OperationInput, Target } from '../../structures/contract/types/calculator';
 
 /**
- * Translate one contract operation into the reference's operation syntax. The automatic-write flag comes from
- * `services.disableAutomaticWrites` carries the effective automatic-write setting for this operation.
- * call's `off` and `false` equals the reference's default `on` for such a form (step-reference/settleInput.ts:154).
+ * Translate one contract operation into the reference's operation syntax.
  * @param input - The operation the entries gave `operate`.
- * @param services - The services of the same call.
  * @param engine - The engine before the operation; it resolves a held lifetime to its address.
  * @returns The same operation for the reference, or undefined when its target is a lifetime that is not live
  */
-export function referenceOperationOf(input: OperationInput, services: OperationServices, engine: Calculator): Settlement | undefined {
-  const flags = services.disableAutomaticWrites ? { automatic: 'off' as const } : {};
-  if (input.kind === 'load') return { kind: 'load', value: copyPlainData(input.value), context: input.context === undefined ? undefined : copyContext(input.context), ...flags };
-  if (input.kind === 'context') return { kind: 'context', value: copyContext(input.value), ...flags };
+export function referenceOperationOf(input: OperationInput, engine: Calculator): Settlement | undefined {
+  if (input.kind === 'load') return { kind: 'load', value: copyPlainData(input.value), context: input.context === undefined ? undefined : copyContext(input.context) };
+  if (input.kind === 'context') return { kind: 'context', value: copyContext(input.value) };
   const path = addressOf(input.target, engine);
   if (path === undefined) return undefined;
   if (input.kind === 'write')
-    return input.mode === 'merge' ? { path, value: copyPlainData(input.value), merge: true, ...flags } : { path, value: copyPlainData(input.value), ...flags };
-  if (input.kind === 'reset') return { kind: 'reset', path, ...flags };
+    return input.mode === 'merge' ? { path, value: copyPlainData(input.value), merge: true } : { path, value: copyPlainData(input.value) };
+  if (input.kind === 'reset') return { kind: 'reset', path };
   if (input.kind === 'update') {
     const { update } = input;
     return {
@@ -34,15 +30,14 @@ export function referenceOperationOf(input: OperationInput, services: OperationS
         if (copied === CYCLIC_INPUT) throw Error('The reference supplied a value outside the model');
         return update(copied);
       },
-      ...flags,
     };
   }
   const verb = input.verb;
-  if (verb.kind === 'update') return { kind: 'updateItem', path, index: verb.index, value: copyPlainData(verb.value), ...flags };
-  if (verb.kind === 'push') return { kind: 'push', path, value: copyPlainData(verb.value), ...flags };
-  if (verb.kind === 'insert') return { kind: 'insert', path, index: verb.index, value: copyPlainData(verb.value), ...flags };
-  if (verb.kind === 'remove') return { kind: 'remove', path, index: verb.index, ...flags };
-  return { kind: verb.kind, path, ...flags };
+  if (verb.kind === 'update') return { kind: 'updateItem', path, index: verb.index, value: copyPlainData(verb.value) };
+  if (verb.kind === 'push') return { kind: 'push', path, value: copyPlainData(verb.value) };
+  if (verb.kind === 'insert') return { kind: 'insert', path, index: verb.index, value: copyPlainData(verb.value) };
+  if (verb.kind === 'remove') return { kind: 'remove', path, index: verb.index };
+  return { kind: verb.kind, path };
 }
 
 /**

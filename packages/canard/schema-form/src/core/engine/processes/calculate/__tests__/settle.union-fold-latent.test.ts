@@ -31,7 +31,6 @@ describe('union fold pending exits and retained source', () => {
       loadFieldNodeAtMount(
         root,
         { [from]: true, [to]: false, shared: first },
-        WriteOption.Overwrite,
       );
       writeFieldNode(
         root,
@@ -76,7 +75,6 @@ describe('union fold pending exits and retained source', () => {
       loadFieldNodeAtMount(
         root,
         { tag: from, shared: first },
-        WriteOption.Overwrite,
       );
       const original = root.__childrenByName__!.shared.blueprintNode;
       writeFieldNode(
@@ -116,7 +114,6 @@ describe('union fold pending exits and retained source', () => {
     loadFieldNodeAtMount(
       root,
       { left: true, right: false, shared: 17 },
-      WriteOption.Overwrite,
     );
     const held = root.__childrenByName__!.shared;
     writeFieldNode(

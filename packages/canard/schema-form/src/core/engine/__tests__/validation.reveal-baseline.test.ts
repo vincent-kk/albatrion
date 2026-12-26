@@ -29,7 +29,7 @@ const fixture = () => {
     undefined,
     { compile: () => () => [], compileGuard: () => () => true },
   );
-  dispatchMount(tree.root, { a: '', b: '' }, undefined, {
+  dispatchMount(tree.root, { a: '', b: '' }, {
     deferValidation: true,
   });
   tree.runtime.validationMode = ValidationMode.OnChange;
@@ -151,7 +151,7 @@ it('IR-6 Y2 a pending drop clears its scheduling flag and a later standalone rec
         finish = () => resolve([]);
       }),
   });
-  dispatchMount(root, 'old', undefined, { deferValidation: true });
+  dispatchMount(root, 'old', { deferValidation: true });
   runtime.validationMode = ValidationMode.OnChange;
   dispatchSetState(root, { [FieldNodeState.Touched]: true });
   dispatchSetValue(root, 'new');
@@ -180,7 +180,7 @@ it('IR-6 Y2 validation becoming unavailable drops standalone baselines without a
       throw new Error('compile');
     },
   });
-  dispatchMount(root, 'old', undefined, { deferValidation: true });
+  dispatchMount(root, 'old', { deferValidation: true });
   runtime.validationMode = ValidationMode.OnChange;
   dispatchSetState(root, { [FieldNodeState.ErrorVisibility]: true });
   expect(root.__revealBaseline__).toBeDefined();

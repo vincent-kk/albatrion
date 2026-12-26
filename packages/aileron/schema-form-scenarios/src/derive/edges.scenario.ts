@@ -45,7 +45,7 @@ const sameTargetScenario = {
   schema: { type: 'object', properties: {
     dep: { type: 'number' },
     source: { type: 'number', controls: {
-      injectTo: (value: unknown) => ({ '../target': `I:${value}` }),
+      inject: (value: unknown) => ({ '../target': `I:${value}` }),
     } },
     target: { type: 'string', controls: { derived: '"D:" + ../dep' } },
   } },
@@ -60,10 +60,10 @@ const sameTargetScenario = {
 
 /** The emitted source edge drives an injection without replacing its input. */
 const injectEdgeScenario = {
-  name: 'derive.inject-to-on-source-edge',
+  name: 'derive.inject-on-source-edge',
   schema: { type: 'object', properties: {
     source: { type: 'string', controls: {
-      injectTo: (value: unknown) => ({ '../target': `copy:${value}` }),
+      inject: (value: unknown) => ({ '../target': `copy:${value}` }),
     } },
     target: { type: 'string' },
   } },
@@ -77,25 +77,6 @@ const injectEdgeScenario = {
   ],
 } satisfies FormScenario;
 
-/** A suppressed form load keeps its caller data and consumes that load edge. */
-const suppressedLoadScenario = {
-  name: 'derive.disable-automatic-writes-load',
-  schema: { type: 'object', properties: {
-    source: { type: 'string' },
-    target: { type: 'string', controls: { derived: '../source' } },
-  } },
-  initialValue: { source: 'A', target: 'loaded' },
-  steps: [
-    { action: 'setValue', path: '/target', value: 'manual',
-      expect: { values: { '/target': 'manual' } } },
-    { action: 'reset', automaticWrites: 'disabled',
-      expect: { outputValue: { source: 'A', target: 'loaded' } } },
-    { action: 'setValue', path: '/source', value: 'B',
-      expect: { outputValue: { source: 'B', target: 'B' } } },
-  ],
-} satisfies FormScenario;
-
 export const edgeScenarios: readonly FormScenario[] = [
   derivedEdgeScenario, conditionalClearScenario, sameTargetScenario, injectEdgeScenario,
-  suppressedLoadScenario,
 ];

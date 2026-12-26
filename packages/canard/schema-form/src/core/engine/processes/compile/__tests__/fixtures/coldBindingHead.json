@@ -21452,7 +21452,7 @@
       "schema": {
         "type": "string",
         "controls": {
-          "injectTo": {
+          "inject": {
             "/missing": 1
           }
         }
@@ -21460,17 +21460,17 @@
       "expected": {
         "error": {
           "name": "JSON_SCHEMA_ERROR",
-          "message": "INVALID_CONTROL_SHAPE at #/controls/injectTo; check the authored schema",
+          "message": "INVALID_CONTROL_SHAPE at #/controls/inject; check the authored schema",
           "data": {
             "name": "JSON_SCHEMA_ERROR",
-            "message": "INVALID_CONTROL_SHAPE at #/controls/injectTo; check the authored schema",
+            "message": "INVALID_CONTROL_SHAPE at #/controls/inject; check the authored schema",
             "group": "JSON_SCHEMA_ERROR",
             "specific": "INVALID_CONTROL_SHAPE",
             "code": "JSON_SCHEMA_ERROR.INVALID_CONTROL_SHAPE",
             "details": {
-              "schemaPath": "#/controls/injectTo",
+              "schemaPath": "#/controls/inject",
               "group": "controls",
-              "key": "injectTo",
+              "key": "inject",
               "expected": "function"
             }
           }
@@ -21479,10 +21479,10 @@
           {
             "code": "JSON_SCHEMA_ERROR.INVALID_CONTROL_SHAPE",
             "level": "error",
-            "schemaPath": "#/controls/injectTo",
+            "schemaPath": "#/controls/inject",
             "details": {
               "group": "controls",
-              "key": "injectTo",
+              "key": "inject",
               "expected": "function"
             }
           }

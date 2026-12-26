@@ -5,7 +5,6 @@ import { isArray } from '@winglet/common-utils/filter';
 import type {
   BlueprintSchema,
 } from '@/schema-form/core/engine/structures/blueprint';
-import { WriteOption } from '@/schema-form/core/engine/foundations/types/value';
 import { SchemaFormError } from '@/schema-form/errors';
 
 import { createTestTree } from '../../../__tests__/fixtures/createTestTree';
@@ -29,11 +28,11 @@ describe('ERROR-004 58C-01 ERROR-017 ERROR-195 59C-01 shared-rule failure occurr
   ])(
     'retains both source failures at $path',
     ({ target, value, code, path }) => {
-      const injectTo = vi.fn(() => ({ [target]: value }));
+      const inject = vi.fn(() => ({ [target]: value }));
       const schema: BlueprintSchema = {
         type: 'object',
         definitions: {
-          src: { type: 'string', controls: { injectTo } },
+          src: { type: 'string', controls: { inject } },
         },
         properties: {
           a: { $ref: '#/definitions/src' },
@@ -45,11 +44,11 @@ describe('ERROR-004 58C-01 ERROR-017 ERROR-195 59C-01 shared-rule failure occurr
       const { root } = createTestTree(schema);
       let caught: unknown;
       try {
-        loadFieldNodeAtMount(root, { a: '1', b: '2' }, WriteOption.Overwrite);
+        loadFieldNodeAtMount(root, { a: '1', b: '2' });
       } catch (error) {
         caught = error;
       }
-      expect(injectTo).toHaveBeenCalledTimes(2);
+      expect(inject).toHaveBeenCalledTimes(2);
       if (!(caught instanceof SchemaFormError))
         throw new Error('Expected form error');
       expect(caught.code).toBe('SCHEMA_FORM_ERROR.MULTIPLE_ERRORS');
@@ -67,8 +66,8 @@ describe('ERROR-004 58C-01 ERROR-017 ERROR-195 59C-01 shared-rule failure occurr
         '/b',
       ]);
       expect(errors.map((error) => error.details.schemaPath)).toEqual([
-        '#/definitions/src/controls/injectTo',
-        '#/definitions/src/controls/injectTo',
+        '#/definitions/src/controls/inject',
+        '#/definitions/src/controls/inject',
       ]);
     },
   );

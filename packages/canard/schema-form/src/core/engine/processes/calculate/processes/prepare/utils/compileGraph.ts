@@ -4,11 +4,7 @@ import { SCHEMA_TYPE_ARRAY } from '@/schema-form/constants/jsonSchemaTypes';
 import type { CompiledGraph } from '../../../structures/graph/types/compiledGraph';
 import type { GraphInput } from '../../../structures/contract/types/graphInput';
 import {
-  REFUSAL_CONTROLS_INJECT_TO,
-  REFUSAL_NULLABLE_ARRAY,
-  REFUSAL_NULLABLE_OBJECT,
-  REFUSAL_OPTIONS_OMIT_EMPTY,
-  REFUSAL_OPTIONS_OMIT_TRAILING_EMPTY,
+  REFUSAL_CONTROLS_INJECT,
   REFUSAL_OPTIONS_TERMINAL,
   REFUSAL_RECURSIVE_REFERENCE,
   REFUSAL_VIRTUAL_GROUP,
@@ -19,14 +15,10 @@ import { readPositionGateRefusal } from './compileGraph/utils/readPositionGateRe
 
 /** Ordinary refusals that may admit a root with a fixed injection layout. */
 const INJECTION_FEATURES = new Set([
-  REFUSAL_CONTROLS_INJECT_TO,
-  REFUSAL_NULLABLE_OBJECT,
-  REFUSAL_NULLABLE_ARRAY,
+  REFUSAL_CONTROLS_INJECT,
   SCHEMA_TYPE_ARRAY,
   NODE_TYPE_UNION,
   REFUSAL_VIRTUAL_GROUP,
-  REFUSAL_OPTIONS_OMIT_EMPTY,
-  REFUSAL_OPTIONS_OMIT_TRAILING_EMPTY,
 ]);
 
 /**
@@ -39,11 +31,11 @@ export function compileGraph(input: GraphInput): CompiledGraph | string {
   if (typeof ordinary !== 'string') return ordinary;
 
   const features = readAdmissionFeatures(input.root);
-  if (features.hasGate && features.hasInjection) return REFUSAL_CONTROLS_INJECT_TO;
+  if (features.hasGate && features.hasInjection) return REFUSAL_CONTROLS_INJECT;
   if (features.hasGate && features.hasRecursiveReference) return REFUSAL_RECURSIVE_REFERENCE;
   if (features.hasGate) {
     const gated = compileRoot(input, true);
-    if (typeof gated === 'string') return gated.startsWith('position-') || gated === REFUSAL_OPTIONS_TERMINAL || gated === REFUSAL_CONTROLS_INJECT_TO ? gated : ordinary;
+    if (typeof gated === 'string') return gated;
     return readPositionGateRefusal(gated.facts) ?? gated;
   }
 
@@ -51,7 +43,7 @@ export function compileGraph(input: GraphInput): CompiledGraph | string {
   if (INJECTION_FEATURES.has(ordinary)) {
     const injections = compileRoot(input, false, true);
     if (typeof injections !== 'string') return injections;
-    if (injections === REFUSAL_OPTIONS_TERMINAL || injections === REFUSAL_OPTIONS_OMIT_EMPTY || injections === REFUSAL_OPTIONS_OMIT_TRAILING_EMPTY) return injections;
+    if (injections === REFUSAL_OPTIONS_TERMINAL) return injections;
     candidate = injections;
   }
   if (candidate === REFUSAL_RECURSIVE_REFERENCE) {

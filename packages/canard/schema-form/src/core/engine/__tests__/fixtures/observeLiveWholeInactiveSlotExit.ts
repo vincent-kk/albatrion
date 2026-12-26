@@ -48,7 +48,7 @@ export const observeLiveWholeInactiveSlotExit = (
       src: {
         type: 'string',
         controls: {
-          injectTo: (value) => (value ? whole({ z: 'mid' }) : {}),
+          inject: (value) => (value ? whole({ z: 'mid' }) : {}),
         },
       },
       o: { ...item, controls: { active: '/on === true' } },
@@ -56,7 +56,7 @@ export const observeLiveWholeInactiveSlotExit = (
         type: 'string',
         controls: {
           derived: '/o/z === "mid" ? "closed" : /end',
-          injectTo: (value) =>
+          inject: (value) =>
             value === 'closed'
               ? {
                   '../on': false,

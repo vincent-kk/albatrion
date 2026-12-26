@@ -35,7 +35,16 @@ export function degradeDiagnosticRecord() {
   );
   reference = step(schema, reference.state, { path: '/go', value: true });
   expect(reference.error?.kind).toBe('solve');
-  expect(root.outputValue).toEqual(reference.readings.get('')?.output);
+  // A write that exceeds the budget is refused whole, so the form before it stays.
+  expect(root.outputValue).toEqual({
+    go: false,
+    stop: false,
+    p: 42,
+    copy: 42,
+    rate: 1,
+    manual: 999,
+    selected: 3,
+  });
   report.mockClear();
   return {
     root,

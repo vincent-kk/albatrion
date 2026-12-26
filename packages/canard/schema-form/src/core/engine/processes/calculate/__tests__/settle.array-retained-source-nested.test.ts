@@ -11,11 +11,11 @@ import {
 import { getDispatchNode } from './fixtures/getDispatchNode';
 
 it.each([['insert'], ['remove']] as const)(
-  'moves a nested tuple item without recovering ended descendant sources on %s',
+  'moves a nested tuple item keeping its descendant source on %s',
   (operation) => {
     const normal = nestedArray(false);
     const reversed = nestedArray(true);
-    const { root, runtime } = createDispatchTree({
+    const { root } = createDispatchTree({
       type: 'object',
       properties: {
         kind: { type: 'string' },
@@ -38,23 +38,23 @@ it.each([['insert'], ['remove']] as const)(
     const destination = operation === 'insert' ? 1 : 0;
     const old = getDispatchNode(list, '' + source);
     dispatchSetValue(getDispatchNode(root, 'kind'), 'number');
+    dispatchSetValue(getDispatchNode(old, '0', 'v'), 37);
     expect(getDispatchNode(old, '0', 'v').__value__).toBe(37);
     dispatchSetValue(getDispatchNode(root, 'kind'), 'string');
-    runtime.disableAutomaticWrites = true;
     if (operation === 'insert') dispatchInsert(list, 0, []);
     else dispatchRemove(list, 0);
     expect(old.isDetached).toBe(true);
-    expect(
-      getDispatchNode(list, '' + destination, '0', 'v').__value__,
-    ).toBeUndefined();
+    expect(getDispatchNode(list, '' + destination, '0', 'v').__value__).toBe(
+      37,
+    );
     dispatchSetValue(getDispatchNode(root, 'kind'), 'number');
-    expect(
-      getDispatchNode(list, '' + destination, '0', 'v').__value__,
-    ).toBeUndefined();
+    expect(getDispatchNode(list, '' + destination, '0', 'v').__value__).toBe(
+      '37',
+    );
     dispatchSetValue(getDispatchNode(root, 'kind'), 'string');
-    expect(
-      getDispatchNode(list, '' + destination, '0', 'v').__value__,
-    ).toBeUndefined();
+    expect(getDispatchNode(list, '' + destination, '0', 'v').__value__).toBe(
+      37,
+    );
   },
 );
 
@@ -78,7 +78,7 @@ const nestedArray = (reversed: boolean): BlueprintSchema => ({
         controls: {
           active: `../../../kind === "${reversed ? 'string' : 'number'}"`,
         },
-        properties: { v: { type: 'number', default: 37 } },
+        properties: { v: { type: 'number' } },
       },
     ],
   },

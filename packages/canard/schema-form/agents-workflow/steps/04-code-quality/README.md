@@ -4,7 +4,7 @@ Vincent가 별도로 진행하는 코드 품질 작업에 근거와 완료 기�
 
 ## 범위
 
-두 번째 품질 검사, 단일 지원 판정 연구, 첫 구조 검토를 입력으로 사용합니다. 과거 자료에 있는 옛 경로 전용 `settle/propagation/react/` 주입 계층과 동일 그래프를 만들던 컴파일러 세 개는 중복의 근거입니다. 00단계에서 제거한 컴파일러 두 개와 병용 코드는 품질 검사를 위해 되살리지 않습니다. 남은 소스의 수정 범위와 순서는 Vincent가 정합니다.
+두 번째 품질 검사, 단일 지원 판정 연구, 첫 구조 검토를 입력으로 사용합니다. 과거 자료에 있는 옛 경로 전용 `settle/propagation/react/` 주입 계층과 동일 그래프를 만들던 컴파일러 세 개는 중복의 근거입니다. 00단계에서 제거한 컴파일러 두 개와 병용 코드는 품질 검사를 위해 되살리지 않습니다. 남은 소스의 수정 범위와 순서는 Vincent가 정합니다. 네 컴파일 경로를 하나로 합치는 일은 기능을 여는 방법이므로 [02](../02-gates-with-injection-and-recursion/README.md)에서 합니다.
 
 ## 작업 순서
 
@@ -12,12 +12,12 @@ Vincent는 “야 때려쳐 코드품질 따로 한다. 집어치우고, 기능�
 
 ## 통과 조건
 
-[이 단계의 실패 테스트 목록](records/failing-tests.md)에 배정한 항목이 있으면 모두 통과해야 합니다.
+[기대 실패 목록](../../../tools/engine-tests/lists/failing-tests.tsv)에서 단계가 `04`인 행이 있으면 모두 통과해야 합니다.
 
 - 과거 조사에서 위치 1,616곳 중 규칙을 확인할 수 없는 분기가 238개였습니다. 기능 분기 186개와 모양 분기 52개입니다. 남는 모든 분기는 규칙을 가리켜야 합니다.
 - 두 번째 검토는 다시 작성할 부분 11곳과 조건절 수정의 원인을 적습니다. 첫 검토는 근원에서 고친 12건, 조건절로 고친 6건, 결정이 반복된 그룹 12개를 셌습니다. 두 번째 검토는 새로 중복한 결정의 그룹 8개를 기록합니다. 남아 있는 수정은 원인에서 규칙을 따르고, 결정은 정의 하나로 구현해야 합니다. BR9 이후 조건절 수정의 새 총계는 없습니다.
 - 과거 인벤토리에서 레코드 4개에 필드 243개가 있었고, 분류하지 못한 항목은 `Graph.contractGates` 1개였습니다. 완료 기준은 미분류 필드 0입니다.
-- [품질 도구](../../tools/README.md#quality)의 기준은 린트, 파일 한도, 분기 20개를 넘는 함수, 중복, 가져오기 위반, 순환과 잘못된 인용 각각 0입니다. 이 수치를 유지하고 위의 구조 항목은 소스 인벤토리에서 따로 확인합니다.
+- 린트, 파일 한도, 분기 20개를 넘는 함수, 중복, 가져오기 위반과 순환은 각각 0입니다. 린트 밖의 항목을 세는 도구는 이 단계에서 정합니다. 이 수치를 유지하고 위의 구조 항목은 소스 인벤토리에서 따로 확인합니다.
 
 ## 남은 일
 
@@ -30,5 +30,5 @@ Vincent는 “야 때려쳐 코드품질 따로 한다. 집어치우고, 기능�
 ## 입력 자료
 
 - [두 번째 품질 검사](records/inputs/quality-gate-2/REPORT.md) · [분기 1부](records/inputs/quality-gate-2/branches.tsv) · [분기 2부](records/inputs/quality-gate-2/branches-part-2.tsv) · [필드](records/inputs/quality-gate-2/fields.tsv)
-- [지원 판정 연구](../02-gates-with-injection-and-recursion/records/inputs/admission-one/REPORT.md) · [첫 구조 검토](records/inputs/accretion-review/REPORT.md) · [예산 보고 수정](records/inputs/gates-br9/BR9-report.md)
+- [지원 판정 연구](../02-gates-with-injection-and-recursion/records/inputs/admission-one/REPORT.md) · [첫 구조 검토](records/inputs/accretion-review/REPORT.md) · [예산 보고 수정](../../records/gates-br9/BR9-report.md)
 - 인계 · [결정 원본](../../archive/task/decisions.md) · [기록 폴더](records/)

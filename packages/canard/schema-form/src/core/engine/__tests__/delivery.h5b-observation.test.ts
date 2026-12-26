@@ -38,7 +38,7 @@ it('shares immutable unobserved first-load transitions and releases the memo', (
       b: { type: 'number', default: 2 },
     },
   });
-  dispatchMount(root, undefined, undefined, { deferValidation: true });
+  dispatchMount(root, undefined, { deferValidation: true });
   const ledger = root.__revisionLedger__;
   expect(
     root.children!.every((child) => child.__revisionLedger__ === ledger),
@@ -88,7 +88,6 @@ it.each(['generic', 'static-first'])(
     dispatchMount(
       root,
       route === 'generic' ? { a: 0, b: 0, c: 0 } : undefined,
-      undefined,
       { deferValidation: true },
     );
     expect(counts.constructors).toBe(4);
@@ -132,7 +131,7 @@ it('retains payloads permanently after the first revision read', () => {
 it('retains an existing pending previous instead of entering bit-only mode', () => {
   // The injected private pending envelope belongs to the shipping tree alone.
   const { root } = createDispatchTree({ type: 'number' });
-  dispatchMount(root, 0, undefined, { deferValidation: true });
+  dispatchMount(root, 0, { deferValidation: true });
   root.__pendingDelivery__ = {
     type: records.FieldNodeEventType.UpdateValue,
     payload: {
@@ -158,7 +157,7 @@ it('omits unobserved mount envelopes for 3 children without losing revisions', (
   }
   const { root } = createDispatchTree({ type: 'object', properties });
   const marks = vi.spyOn(records, 'markFieldNodeEvent');
-  dispatchMount(root, input, undefined, { deferValidation: true });
+  dispatchMount(root, input, { deferValidation: true });
   expect(marks).toHaveBeenCalledTimes(0);
   expect(root.runtime.deliveries?.size).toBe(0);
   expect(root.__value__).toEqual(input);

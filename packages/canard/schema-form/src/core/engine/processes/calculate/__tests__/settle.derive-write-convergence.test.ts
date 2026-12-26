@@ -21,7 +21,7 @@ describe('derived writes converge in the operation that triggers them', () => {
     expect(result.root.__outputValue__).toEqual({ source: 4, target: 8 });
   });
 
-  it('keeps ancestor injectTo edges when derived writes a descendant', () => {
+  it('keeps ancestor inject edges when derived writes a descendant', () => {
     const result = replayDerivedWrites(
       {
         type: 'object',
@@ -31,7 +31,7 @@ describe('derived writes converge in the operation that triggers them', () => {
           group: {
             type: 'object',
             controls: {
-              injectTo: (value: unknown) => ({
+              inject: (value: unknown) => ({
                 '/sink': JSON.stringify(value),
               }),
             },
@@ -210,14 +210,10 @@ describe('derived writes converge in the operation that triggers them', () => {
           },
         },
       },
-      { source: 1, broken: 7 },
+      { source: 1 },
       [{ path: '/source', value: 2 }],
     );
-    expect(result.root.__outputValue__).toEqual({
-      source: 2,
-      target: 2,
-      broken: 7,
-    });
+    expect(result.root.__outputValue__).toEqual({ source: 2, target: 2 });
     expect(result.root.runtime.diagnostics).toMatchObject({
       status: 'degraded',
       cause: 'expression',

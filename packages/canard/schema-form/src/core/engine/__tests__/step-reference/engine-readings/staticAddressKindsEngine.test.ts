@@ -3,6 +3,7 @@ import { expect, it } from 'vitest';
 import { isArray } from '@winglet/common-utils/filter';
 
 import { buildFieldNodeTree, mountFieldNode } from '../../../../surface';
+import { restateTypeConflicts } from '../../fixtures/restateTypeConflicts';
 import { step } from '../step';
 import type { Result } from '../types';
 import { staticAddressKindWitnesses } from './fixtures/staticAddressKindWitnesses';
@@ -21,7 +22,7 @@ it.each(staticAddressKindWitnesses)(
     ];
     operations.forEach((operation, index) => {
       result = step(schema, result?.state, operation);
-      const reading = result.readings.get(path);
+      const reading = restateTypeConflicts(result.readings).get(path);
       const apply = () => {
         if ('kind' in operation) mountFieldNode(root, operation.value);
         else root.find(operation.path)?.setValue(operation.value);
@@ -30,10 +31,14 @@ it.each(staticAddressKindWitnesses)(
         expect(apply).toThrow('Active declarations conflict at ' + path);
       else apply();
       expect(reading?.isLive).toBe(true);
-      expect([reading?.types, reading?.nodeType, reading?.value]).toEqual(
-        readings[index],
-      );
-      expect(reading?.isMisfit).toBeUndefined();
+      const [types, nodeType, value] = readings[index];
+      // The step reference's own table reads the first declaration of a conflict.
+      expect([reading?.types, reading?.nodeType, reading?.value]).toEqual([
+        types,
+        nodeType,
+        reading?.hasTypeConflict ? undefined : value,
+      ]);
+      expect(reading?.isMisfit).toBe(reading?.hasTypeConflict);
       instance ??= reading?.instance;
       expect(reading?.instance).toBe(instance);
       const field = handle();
@@ -42,7 +47,7 @@ it.each(staticAddressKindWitnesses)(
       expect(field).toBe(first);
       expect(field.type).toBe(reading?.nodeType);
       expect(field.value).toEqual(reading?.value);
-      expect(field.isMisfit).toBe(false);
+      expect(field.isMisfit).toBe(reading?.hasTypeConflict ?? false);
       const callback =
         result.state.committedCallbacks?.schemas.get(path)?.jsonSchema;
       const hint = field.jsonSchema;

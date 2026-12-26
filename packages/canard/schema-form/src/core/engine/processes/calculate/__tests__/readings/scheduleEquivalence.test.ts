@@ -3,69 +3,12 @@ import './fixtures/generalSchedule/installScheduleObserver';
 
 import { expect, it } from 'vitest';
 
-import { containerForms } from '../../../../__tests__/differential-probe/corpus/containerForms';
-import { generateCorpus } from '../../../../__tests__/differential-probe/corpus/generateCorpus';
 import type { ProbeForm, ProbeOperation } from '../../../../__tests__/differential-probe/types';
-import { blockedDownstream } from './fixtures/generalSchedule/blockedDownstream';
 import { changingReturnEdge } from './fixtures/generalSchedule/changingReturnEdge';
-import { createDiscoveryRing } from './fixtures/generalSchedule/createDiscoveryRing';
-import { gateCallForms } from './fixtures/generalSchedule/gateCallForms';
 import { heldLoopDiscovery } from './fixtures/generalSchedule/heldLoopDiscovery';
 import { heldLoopRestart } from './fixtures/generalSchedule/heldLoopRestart';
 import { replaySchedule } from './fixtures/generalSchedule/replaySchedule';
-import { shapeCoverage } from './fixtures/generalSchedule/shapeCoverage';
 import { scheduleObservation } from './fixtures/generalSchedule/scheduleObservation';
-import { mutuallyGating } from './fixtures/scheduleEquivalence.setup';
-
-it.each([false, true])(
-  'preserves the general calculation while reusing proven gate calls in reverse order %s',
-  (reverse) => {
-    const forms = [
-      ...generateCorpus(true),
-      mutuallyGating,
-      createDiscoveryRing(20),
-      createDiscoveryRing(33),
-      heldLoopDiscovery,
-      ...shapeCoverage.map(({ form }) => form),
-      ...gateCallForms,
-    ];
-    for (const form of forms) {
-      const withValidator = !('withoutValidator' in form && form.withoutValidator);
-      const { calls: previousCalls, ...general } = replaySchedule(form, 'frozen', reverse, withValidator);
-      const { calls, ...oracle } = replaySchedule(form, 'oracle', reverse, withValidator);
-      expect(oracle, form.name).toEqual(general);
-      expect(calls.length, form.name).toBeLessThanOrEqual(previousCalls.length);
-    }
-    const { calls } = replaySchedule(gateCallForms[0], 'oracle', reverse);
-    const a = ['guard', '/properties/a/if', { mode: 'on' }];
-    const b = ['guard', '/properties/b/if', { mode: 'on' }];
-    const authored = reverse ? [b, a] : [a, b];
-    expect(calls, JSON.stringify(calls)).toEqual([
-      ...authored,
-      ['guard', '/properties/a/if', { mode: 'off' }],
-    ]);
-    console.info('Gate call oracle corpus:', forms.length, 'forms; reverse:', reverse);
-  },
-);
-
-it('keeps the context-derived child out of the self-typing if and in a published if', () => {
-  const typing = replaySchedule(gateCallForms[2], 'retained');
-  const published = replaySchedule(gateCallForms[3], 'retained');
-  const storedCalls = typing.calls.filter((call) => Array.isArray(call) && call[0] === 'guard');
-  expect(storedCalls.length).toBeGreaterThan(0);
-  for (const call of storedCalls) expect(call).toEqual(['guard', '/if', {}]);
-  const decisions = typing.layouts.flatMap(({ decisions }) => Array.isArray(decisions) ? decisions : []);
-  expect(decisions.length).toBeGreaterThan(0);
-  for (const pair of decisions) expect(pair[1]).toBe(false);
-  for (const layout of typing.layouts) {
-    if (!Array.isArray(layout.keys) || !Array.isArray(layout.edges))
-      throw new Error('Expected the discovered relation');
-    for (const [ordinal, key] of layout.keys.entries())
-      if (typeof key === 'string' && key.includes('"if"'))
-        expect(layout.edges[ordinal]).not.toContain(ordinal);
-  }
-  expect(published.calls).toContainEqual(['guard', '/if', { derived: 2 }]);
-});
 
 it('keeps the canonical charges when an already held loop skips physical sweeps', () => {
   const general = replaySchedule(heldLoopDiscovery, 'frozen');
@@ -214,44 +157,6 @@ it('withdraws a certificate when a new writer preserves its consumed value', () 
   expect(scheduleObservation.work.substituted).toBe(0);
 });
 
-it('retains exactly the live scalar incidences through repeated positional churn', () => {
-  const operations: ProbeOperation[] = [];
-  for (let cycle = 0; cycle < 24; cycle++) {
-    operations.push(
-      { kind: 'insert', path: '/items', index: 0, value: cycle },
-      { kind: 'remove', path: '/items', index: 0 },
-    );
-  }
-  const form: ProbeForm = {
-    name: 'fixed scalar certificates beside changing array membership',
-    schema: {
-      type: 'object',
-      properties: {
-        seed: { type: 'number' },
-        scalar: { type: 'number', controls: { derived: '../seed + 1' } },
-        on: { type: 'boolean' },
-        items: { type: 'array', items: { type: 'number' } },
-      },
-    },
-    data: { seed: 1, scalar: 2, on: false, items: [0, 1] },
-    operations,
-  };
-  const general = replaySchedule(form, 'frozen');
-  expect(replaySchedule(form, 'retained')).toEqual(general);
-  expect(scheduleObservation.bindingSizes).toEqual(
-    Array.from({ length: operations.length + 1 }, () => 3),
-  );
-});
-
-it('retires unpublished child source bindings before the next automatic write', () => {
-  const form = containerForms().find(({ name }) => name === 'automatic-write-under-null');
-  if (!form) throw new Error('Missing nullable-container history');
-  const frozen = replaySchedule(form, 'frozen');
-  expect(frozen.solutions[1]).toMatchObject({ nextInstance: 7 });
-  expect(replaySchedule(form, 'retained')).toEqual(frozen);
-  expect(scheduleObservation.retainedRetiredSlots).toEqual([]);
-});
-
 it('retires completed array certificates through repeated positional churn', () => {
   const operations: ProbeOperation[] = [];
   for (let cycle = 0; cycle < 24; cycle++)
@@ -279,28 +184,4 @@ it('retires completed array certificates through repeated positional churn', () 
     3,
     ...Array.from({ length: 24 }, () => [4, 3]).flat(),
   ]);
-});
-
-it('rebuilds from caller sources after a failed first Solve', () => {
-  const form: ProbeForm = {
-    ...blockedDownstream,
-    schema: {
-      ...blockedDownstream.schema,
-      properties: {
-        ...blockedDownstream.schema.properties,
-        independent: { type: 'number' },
-      },
-    },
-    data: { ...blockedDownstream.data, independent: 1 },
-    operations: [
-      { path: '', value: { ...blockedDownstream.data, t: true, independent: 2 } },
-      { path: '/t', value: false },
-    ],
-  };
-  const reference = replaySchedule(form, 'frozen');
-  expect(reference.boundaries.at(-1)?.output).toMatchObject({
-    t: false,
-    independent: 2,
-  });
-  expect(replaySchedule(form, 'retained')).toEqual(reference);
 });

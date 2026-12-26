@@ -92,7 +92,7 @@ describe('shared declaration conflicts', () => {
           : []),
       ],
     });
-    loadFieldNodeAtMount(root, { enabled: false }, WriteOption.Overwrite);
+    loadFieldNodeAtMount(root, { enabled: false });
     expect(root.__childrenByName__?.shared).toBeUndefined();
     expect(root.runtime.diagnostics.status).toBe('stable');
 
@@ -130,7 +130,7 @@ describe('shared declaration conflicts', () => {
     }
   });
 
-  it('29C-03 commits derive, fill, and exit clearing with an empty type intersection', () => {
+  it('29C-03 commits derive, fill, and an exit with an empty type intersection', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -146,10 +146,7 @@ describe('shared declaration conflicts', () => {
         },
         departed: {
           type: 'string',
-          controls: {
-            active: '../stay',
-            unsetOnInactive: true,
-          },
+          controls: { active: '../stay' },
         },
       },
       allOf: [
@@ -176,7 +173,6 @@ describe('shared declaration conflicts', () => {
         source: 'A',
         departed: 'held',
       },
-      WriteOption.Overwrite,
     );
     expect(root.runtime.diagnostics.status).toBe('stable');
     expect(root.__childrenByName__?.target?.source).toBe('A');
@@ -203,7 +199,7 @@ describe('shared declaration conflicts', () => {
     expect(root.__childrenByName__?.target?.source).toBe('B');
     expect(root.__childrenByName__?.filled?.source).toBe('F');
     expect(root.__childrenByName__?.departed).toBeUndefined();
-    expect(hasRetainedSlotOwnSource(root, '/departed', 'string')).toBe(false);
+    expect(hasRetainedSlotOwnSource(root, '/departed', 'string')).toBe(true);
     expect(root.runtime.diagnostics).toMatchObject({
       status: 'degraded',
       cause: 'sharedConflict',

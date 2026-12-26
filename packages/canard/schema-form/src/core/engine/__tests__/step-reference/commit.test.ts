@@ -4,46 +4,6 @@ import { JSON_VALUE_TYPES } from './fixtures/jsonValueTypes';
 import { play } from './play';
 import { step } from './step';
 
-it('applies departure source controls at the commit boundary', () => {
-  const schema = {
-    type: 'object',
-    properties: {
-      show: { type: JSON_VALUE_TYPES },
-      p: {
-        type: JSON_VALUE_TYPES,
-        controls: { active: '../show', inactiveValue: 7 },
-      },
-      q: {
-        type: JSON_VALUE_TYPES,
-        controls: {
-          active: '../show',
-          inactiveValue: 'kept',
-          unsetOnInactive: true,
-        },
-      },
-    },
-  };
-  const hidden = play(
-    schema,
-    { show: true, p: 1, q: 'live' },
-    { path: '/show', value: false },
-  );
-  expect(hidden.readings.get('/p')).toMatchObject({
-    isLive: false,
-    keptSource: 7,
-    output: undefined,
-  });
-  expect(hidden.readings.get('/q')).toMatchObject({
-    isLive: false,
-    keptSource: undefined,
-  });
-  expect(
-    step(schema, hidden.state, { path: '/show', value: true }).readings.get(
-      '/p',
-    )?.output,
-  ).toBe(7);
-});
-
 it('discards a default and its mark when its follow-up Solve fails', () => {
   const schema = {
     type: 'object',
@@ -75,7 +35,7 @@ it('an injection changing the dependency is a new Solve', () => {
       d: { type: JSON_VALUE_TYPES, controls: { derived: '../x * 10' } },
       k: {
         type: JSON_VALUE_TYPES,
-        controls: { injectTo: 'v => v === 1 ? ({"../x": 3}) : ({})' },
+        controls: { inject: 'v => v === 1 ? ({"../x": 3}) : ({})' },
       },
     },
   };
@@ -100,7 +60,7 @@ it('discards transient defaults before the next appearance', () => {
     properties: {
       go: {
         type: JSON_VALUE_TYPES,
-        controls: { injectTo: 'v => v === "tmp" ? ({"../go": "end"}) : ({})' },
+        controls: { inject: 'v => v === "tmp" ? ({"../go": "end"}) : ({})' },
       },
       tmp: {
         type: JSON_VALUE_TYPES,

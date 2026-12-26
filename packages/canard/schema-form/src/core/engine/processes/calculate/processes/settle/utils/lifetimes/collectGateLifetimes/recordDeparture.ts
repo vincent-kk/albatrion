@@ -7,8 +7,8 @@ import { readLifetimeOriginal } from '../readLifetimeOriginal';
 import { toOccurrenceRef } from '../toOccurrenceRef';
 
 /**
- * End a previous lifetime and every contained lifetime once, using its published layout.
- * @param engineState - The old published readings and current lifetime map.
+ * List a previous lifetime that ended and every contained one once, using its published layout.
+ * @param engineState - The old published readings and current lifetime map; read only (`endLifetime` ends them).
  * @param state - The committed state.
  * @param root - The lifetime whose admission ended.
  * @param ended - The operation's unique departures.
@@ -17,8 +17,6 @@ export function recordDeparture(engineState: EngineState, state: State, root: Oc
   if (ended.has(root)) return;
   for (const previous of listPreviousSubtree(engineState, root, [])) {
     const ref = toOccurrenceRef(previous);
-    const id = engineState.idOf[ref];
     if (!ended.has(ref)) ended.set(ref, { ref, original: readLifetimeOriginal(engineState, state, ref, true) });
-    if (engineState.refOf[id] === ref) engineState.refGen[id] = -1;
   }
 }

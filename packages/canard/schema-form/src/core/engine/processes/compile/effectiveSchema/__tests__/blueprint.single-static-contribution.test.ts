@@ -136,8 +136,9 @@ describe('single static contribution regression records', () => {
       'options',
     ]) {
       calls.mockClear();
+      // A setting authored as `undefined` is not authored, so the declaration stays a plain one.
       blueprint({ type: 'string', [key]: undefined });
-      expect(calls, key).toHaveBeenCalledTimes(1);
+      expect(calls, key).not.toHaveBeenCalled();
     }
     for (const options of [{ collect: vi.fn() }, { isAtomic: () => false }]) {
       calls.mockClear();

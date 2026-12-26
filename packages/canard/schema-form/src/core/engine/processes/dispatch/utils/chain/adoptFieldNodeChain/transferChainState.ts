@@ -2,7 +2,19 @@ import {
   FIELD_RECORD_PATH,
 } from '@/schema-form/core/engine/foundations/constants/fieldRecordProperty';
 
-import type { FieldNodeRecord } from '../../../../../structures/record';
+import type { ChainRuntime, FieldNodeRecord } from '../../../../../structures/record';
+
+/**
+ * Every slot of the open chain a replacement takes over, each one required so that a slot added to `ChainRuntime` fails
+ * the type check here until it is handed over or named as staying: `adoptedRoot` links the retired tree to its
+ * replacement, and `isReportingErrors` is restored by the report that set it, on the runtime it set it on.
+ */
+type HandedOverChain<Self> = {
+  [Slot in Exclude<
+    keyof ChainRuntime<Self>,
+    'adoptedRoot' | 'isReportingErrors'
+  >]: ChainRuntime<Self>[Slot];
+};
 
 /**
  * Hand the open chain, its queues and the external errors still held by path to a rebuilt root.
@@ -15,28 +27,32 @@ export const transferChainState = <Self extends FieldNodeRecord<Self>>(
 ): void => {
   const previous = previousRoot.runtime;
   const next = nextRoot.runtime;
-  next.entryDepth = previous.entryDepth;
-  next.chainRoot = nextRoot;
-  next.chainInitialOutputValue = previous.chainInitialOutputValue;
-  next.chainErrors = previous.chainErrors;
-  next.chainOrigin = previous.chainOrigin;
-  next.chainOccurrences = previous.chainOccurrences;
-  next.enclosingChain = previous.enclosingChain;
+  const chain: HandedOverChain<Self> = {
+    entryDepth: previous.entryDepth,
+    batchDepth: previous.batchDepth,
+    visitDepth: previous.visitDepth,
+    visitBatchEntry: previous.visitBatchEntry,
+    chainRoot: nextRoot,
+    chainInitialOutputValue: previous.chainInitialOutputValue,
+    chainOrigin: previous.chainOrigin,
+    chainErrors: previous.chainErrors,
+    chainOccurrences: previous.chainOccurrences,
+    enclosingChain: previous.enclosingChain,
+    currentListener: previous.currentListener,
+    feedbackBudget: previous.feedbackBudget,
+    feedbackBlockedListeners: previous.feedbackBlockedListeners,
+    isFeedbackLimitReported: previous.isFeedbackLimitReported,
+    observerDepth: previous.observerDepth,
+    isObserverLimitReached: previous.isObserverLimitReached,
+    hasStateChanged: previous.hasStateChanged,
+  };
+  Object.assign(next, chain);
   next.errorReporter ??= previous.errorReporter;
-  next.feedbackBudget = previous.feedbackBudget;
-  next.feedbackBlockedListeners = previous.feedbackBlockedListeners;
-  next.isFeedbackLimitReported = previous.isFeedbackLimitReported;
-  next.currentListener = previous.currentListener;
-  next.onChangeBudget = previous.onChangeBudget;
-  next.batchDepth = previous.batchDepth;
-  next.visitDepth = previous.visitDepth;
-  next.visitBatchEntry = previous.visitBatchEntry;
   next.validationTargets = previous.validationTargets?.size
     ? new Set([nextRoot])
     : undefined;
   next.deliveries = previous.deliveries;
   next.queuedNonSettleEvents = previous.queuedNonSettleEvents;
-  next.hasStateChanged = previous.hasStateChanged;
   next.adoptedExternalErrors = new Map(previous.adoptedExternalErrors);
   for (const [node, errors] of previous.nodeErrors ?? [])
     if (

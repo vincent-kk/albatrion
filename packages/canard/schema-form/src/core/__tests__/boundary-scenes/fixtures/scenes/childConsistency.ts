@@ -1,5 +1,24 @@
 import type { BoundaryScene } from '../types';
 
+/** While `o` has an output, `p` keeps its empty value in it. */
+const omitEmptyBelowGate = {
+  type: 'object',
+  properties: {
+    o: {
+      type: 'object',
+      properties: {
+        p: { type: 'object', properties: { x: { type: 'string' } } },
+      },
+    },
+  },
+  if: { required: ['o'] },
+  then: {
+    properties: {
+      o: { properties: { p: { options: { omitEmpty: false } } } },
+    },
+  },
+} as const;
+
 /** Child consistency when a gate changes selected schema metadata below it. */
 export const childConsistencyScenes: readonly BoundaryScene[] = [
   {
@@ -39,34 +58,30 @@ export const childConsistencyScenes: readonly BoundaryScene[] = [
   {
     id: 'child-consistency/omit-empty-two-levels-below-gate',
     origin:
-      'a gate reading its own output removes a nested omitEmpty option when the last value is cleared',
-    schema: {
-      type: 'object',
-      properties: {
-        o: {
-          type: 'object',
-          properties: {
-            p: { type: 'object', properties: { x: { type: 'string' } } },
-          },
-        },
-      },
-      if: { required: ['o'] },
-      then: {
-        properties: {
-          o: { properties: { p: { options: { omitEmpty: false } } } },
-        },
-      },
-    },
+      'a gate reading its own output keeps a nested omitEmpty option when the last value is cleared, because the option keeps the output',
+    schema: omitEmptyBelowGate,
     load: { o: { p: { x: 'a' } } },
     steps: [{ note: 'load' }, { set: '/o/p/x', value: undefined }],
     probes: ['schema.options /o/p', 'value /o'],
-    modes: ['sequential', 'fresh'],
+    modes: ['sequential'],
     state: 'expected',
     expected: {
       'load: schema.options /o/p': { omitEmpty: false },
       'load: value /o': { p: { x: 'a' } },
-      'schema.options /o/p': undefined,
-      'value /o': {},
+      'schema.options /o/p': { omitEmpty: false },
+      'value /o': { p: {} },
     },
+  },
+  {
+    id: 'child-consistency/omit-empty-two-levels-loaded-empty',
+    origin:
+      'a form that opens with the cleared value has no output for the gate to read, so the option does not apply',
+    schema: omitEmptyBelowGate,
+    load: { o: { p: {} } },
+    steps: [],
+    probes: ['schema.options /o/p', 'value /o'],
+    modes: ['sequential'],
+    state: 'expected',
+    expected: { 'schema.options /o/p': undefined, 'value /o': {} },
   },
 ];

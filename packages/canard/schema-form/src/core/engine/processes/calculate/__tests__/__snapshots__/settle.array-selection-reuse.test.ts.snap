@@ -3,15 +3,15 @@
 exports[`static array selection matches the full route > appends nested items and fills new descendants without reselecting the prefix 1`] = `
 {
   "digest": {
-    "length": 14878,
-    "sha256": "3ae0457230cc2583e7de7a59abfcbc259aec1ad8c891dae90775a0c9094191f4",
+    "length": 14889,
+    "sha256": "0a615a997fcf7836378fbd06ccfd86d458f49f9620ff3faa872ea1e7b3ec076a",
   },
   "probes": {
     "counts": {
       "history": 2,
       "reference": 2,
     },
-    "final": "{"result":3,"delivered":[{"path":"","event":{"type":8324,"payload":{"4":{"previous":{"value":[{"value":"old","fill":7,"nested":[1,2]},{"value":"new","fill":7,"n… (8015 characters)",
+    "final": "{"result":3,"delivered":[{"path":"","event":{"type":8324,"payload":{"4":{"previous":{"value":[{"value":"old","fill":7,"nested":[1,2]},{"value":"new","fill":7,"n… (8026 characters)",
     "first": {
       "reference": "{"compared":3,"outside":"[undefined]"}",
     },
@@ -21,19 +21,403 @@ exports[`static array selection matches the full route > appends nested items an
 
 exports[`static array selection matches the full route > keeps wrong-kind child warning records while adding another item 1`] = `
 {
-  "digest": {
-    "length": 4128,
-    "sha256": "03e3dccb3deb7e02e84b2cb95b4d16104473ed5d275b487f4d3f5333692446b1",
-  },
-  "probes": {
-    "counts": {
-      "history": 2,
-      "reference": 2,
+  "history": [
+    {
+      "delivered": [
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": [
+                    undefined,
+                    undefined,
+                  ],
+                  "value": [
+                    undefined,
+                    undefined,
+                  ],
+                },
+                "previous": {
+                  "outputValue": [
+                    undefined,
+                  ],
+                  "value": [
+                    undefined,
+                  ],
+                },
+              },
+            },
+            "type": 8324,
+          },
+          "path": "",
+        },
+      ],
+      "departed": [
+        [
+          false,
+          undefined,
+          undefined,
+        ],
+      ],
+      "records": [
+        [
+          {
+            "code": "SCHEMA_FORM_WARNING.MISFIT",
+            "details": {
+              "expected": {
+                "effective": "number",
+                "isNullable": false,
+                "schemaType": "number",
+              },
+              "path": "/1",
+              "reason": "unconvertible",
+              "received": "string",
+              "source": "callerReplace",
+            },
+            "level": "warning",
+            "message": "Value does not fit the schema type at /1 (commit 2)",
+            "origin": "write",
+            "path": "/1",
+          },
+        ],
+      ],
+      "result": 2,
+      "settlement": {
+        "commit": 2,
+        "counts": [],
+        "declarations": [],
+        "deliveryOrder": [],
+        "diagnostics": {
+          "status": "stable",
+        },
+        "globalState": {},
+        "inactive": [],
+        "inactiveMemo": [],
+        "latent": [],
+        "misfits": [
+          "/0",
+          "/1",
+        ],
+        "misfitsMemo": [
+          [
+            "",
+            {
+              "commit": 2,
+              "paths": [
+                "/0",
+                "/1",
+              ],
+            },
+          ],
+          [
+            "/0",
+            {
+              "commit": 2,
+              "paths": [
+                "/0",
+              ],
+            },
+          ],
+          [
+            "/1",
+            {
+              "commit": 2,
+              "paths": [
+                "/1",
+              ],
+            },
+          ],
+        ],
+        "nodes": [
+          {
+            "count": 2,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "",
+            "nextKey": 2,
+            "output": [
+              undefined,
+              undefined,
+            ],
+            "path": "",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                2,
+                ,
+                ,
+                ,
+                ,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "items": {
+                "type": "number",
+              },
+              "type": "array",
+            },
+            "source": [
+              "wrong",
+              "also wrong",
+            ],
+            "state": {},
+            "value": [
+              undefined,
+              undefined,
+            ],
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": 0,
+            "name": "0",
+            "nextKey": 0,
+            "output": undefined,
+            "path": "/0",
+            "revisions": {},
+            "schema": {
+              "type": "number",
+            },
+            "source": "wrong",
+            "state": {},
+            "value": undefined,
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": 1,
+            "name": "1",
+            "nextKey": 0,
+            "output": undefined,
+            "path": "/1",
+            "revisions": {},
+            "schema": {
+              "type": "number",
+            },
+            "source": "also wrong",
+            "state": {},
+            "value": undefined,
+          },
+        ],
+        "snapshot": undefined,
+        "warningRecords": [],
+        "warnings": [],
+      },
     },
-    "final": "{"result":null,"delivered":[{"path":"","event":{"type":8324,"payload":{"4":{"previous":{"value":[null,null],"outputValue":[null,null]},"current":{"value":[null]… (1671 characters)",
-    "first": {
-      "reference": "{"compared":3,"outside":"[undefined]"}",
+    {
+      "delivered": [
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": [
+                    undefined,
+                  ],
+                  "value": [
+                    undefined,
+                  ],
+                },
+                "previous": {
+                  "outputValue": [
+                    undefined,
+                    undefined,
+                  ],
+                  "value": [
+                    undefined,
+                    undefined,
+                  ],
+                },
+              },
+            },
+            "type": 8324,
+          },
+          "path": "",
+        },
+      ],
+      "departed": [
+        [
+          false,
+          undefined,
+          undefined,
+        ],
+        [
+          true,
+          {
+            "defaultValue": "also wrong",
+            "errors": [],
+            "isDisabled": false,
+            "isMisfit": true,
+            "isReadOnly": false,
+            "isVisible": true,
+            "misfits": [
+              "/1",
+            ],
+            "unboundErrors": [],
+          },
+          undefined,
+        ],
+      ],
+      "records": [],
+      "result": undefined,
+      "settlement": {
+        "commit": 3,
+        "counts": [],
+        "declarations": [],
+        "deliveryOrder": [],
+        "diagnostics": {
+          "status": "stable",
+        },
+        "globalState": {},
+        "inactive": [],
+        "inactiveMemo": [],
+        "latent": [],
+        "misfits": [
+          "/0",
+        ],
+        "misfitsMemo": [
+          [
+            "",
+            {
+              "commit": 3,
+              "paths": [
+                "/0",
+              ],
+            },
+          ],
+          [
+            "/0",
+            {
+              "commit": 3,
+              "paths": [
+                "/0",
+              ],
+            },
+          ],
+        ],
+        "nodes": [
+          {
+            "count": 1,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "",
+            "nextKey": 2,
+            "output": [
+              undefined,
+            ],
+            "path": "",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                3,
+                ,
+                ,
+                ,
+                ,
+                2,
+                ,
+                ,
+                ,
+                ,
+                ,
+                2,
+              ],
+            },
+            "schema": {
+              "items": {
+                "type": "number",
+              },
+              "type": "array",
+            },
+            "source": [
+              "wrong",
+            ],
+            "state": {},
+            "value": [
+              undefined,
+            ],
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": 0,
+            "name": "0",
+            "nextKey": 0,
+            "output": undefined,
+            "path": "/0",
+            "revisions": {},
+            "schema": {
+              "type": "number",
+            },
+            "source": "wrong",
+            "state": {},
+            "value": undefined,
+          },
+        ],
+        "snapshot": undefined,
+        "warningRecords": [],
+        "warnings": [],
+      },
     },
+  ],
+  "reference": {
+    "compared": 3,
+    "outside": undefined,
   },
 }
 `;
@@ -816,15 +1200,15 @@ exports[`static array selection matches the full route > retains full selection 
 exports[`static array selection matches the full route > retains full selection for a function injection without expression strings 1`] = `
 {
   "digest": {
-    "length": 4365,
-    "sha256": "b4d89d31f82e14c0aa8f19ab4cf624782e0991765702d3f884d280516f1961bb",
+    "length": 4359,
+    "sha256": "c4f1e764f706e89931440d9ae4e8304575006c318f696c5538e3f433a2defc60",
   },
   "probes": {
     "counts": {
       "history": 1,
       "reference": 2,
     },
-    "final": "{"result":2,"delivered":[{"path":"","event":{"type":8324,"payload":{"4":{"previous":{"value":[{"source":2,"target":2}],"outputValue":[{"source":2,"target":2}]},… (4300 characters)",
+    "final": "{"result":2,"delivered":[{"path":"","event":{"type":8324,"payload":{"4":{"previous":{"value":[{"source":2,"target":2}],"outputValue":[{"source":2,"target":2}]},… (4294 characters)",
     "first": {
       "reference": "{"compared":2,"outside":"[undefined]"}",
     },
@@ -835,15 +1219,15 @@ exports[`static array selection matches the full route > retains full selection 
 exports[`static array selection matches the full route > retains full selection for a removal that moves paths under a gate or an expression 1`] = `
 {
   "digest": {
-    "length": 4455,
-    "sha256": "eeb24bce1893d2db975e3d6690020f3af3e684b75adc03f4bb518edbdb5467a8",
+    "length": 4439,
+    "sha256": "c34edbd257ebc80ea97386ab18aa2394eab2a40d9b184e1b9c961ce3becd7b4d",
   },
   "probes": {
     "counts": {
       "history": 1,
       "reference": 2,
     },
-    "final": "{"result":{"flag":true,"value":"a"},"delivered":[{"path":"","event":{"type":8324,"payload":{"4":{"previous":{"value":[{"flag":true,"value":"a"},{"flag":false},{… (4390 characters)",
+    "final": "{"result":{"flag":true,"value":"a"},"delivered":[{"path":"","event":{"type":8324,"payload":{"4":{"previous":{"value":[{"flag":true,"value":"a"},{"flag":false},{… (4374 characters)",
     "first": {
       "reference": "{"compared":2,"outside":"[undefined]"}",
     },

@@ -1,0 +1,25 @@
+/**
+ * What one address of a moving row holds, with everything below it. A field's value and a key of the object at the same
+ * name are two things, which a plain value could not tell apart.
+ */
+export type Portion =
+  | {
+      /** A value without fields below it, also one that the type of its place does not accept. */
+      readonly kind: 'whole';
+      /** The value; undefined when the address holds nothing. */
+      readonly value: unknown;
+    }
+  | {
+      /** The rows of an array. */
+      readonly kind: 'rows';
+      /** The rows in order. */
+      readonly rows: readonly Portion[];
+    }
+  | {
+      /** An object. */
+      readonly kind: 'object';
+      /** The keys the object owns itself; undefined when it has no source. */
+      readonly own: Readonly<Record<string, unknown>> | undefined;
+      /** The originals of its fields by name. */
+      readonly fields: ReadonlyMap<string, Portion>;
+    };

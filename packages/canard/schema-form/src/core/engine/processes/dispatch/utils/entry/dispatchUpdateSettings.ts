@@ -13,18 +13,17 @@ import {
 import { deliverValidationWave } from '../chain/deliverValidationWave';
 
 /**
- * Commit scalar defaults and display policy without rebuilding or settling values.
+ * Commit the validation mode and display policy without rebuilding or settling values.
  * @param root - Current root; an open chain defers the latest settings until it closes.
- * @param settings - Complete write defaults and raw validation mode, with an optional opaque display policy.
+ * @param settings - Raw validation mode, with an optional opaque display policy.
  * @param onModeChange - Binding callback that replaces its shared load/activation slot after application.
  * @returns Nothing; None clears validator issues through the existing error event channel.
  */
 export const dispatchUpdateSettings = <Self extends FieldNodeRecord<Self>>(
   root: Self,
-  settings: Pick<
-    Self['runtime'],
-    'validationMode' | 'unsetOnInactive' | 'disableAutomaticWrites'
-  > & { errorVisibility?: unknown },
+  settings: Pick<Self['runtime'], 'validationMode'> & {
+    errorVisibility?: unknown;
+  },
   onModeChange?: Fn,
 ): void => {
   if (root.isDisposed) return;
@@ -40,8 +39,6 @@ export const dispatchUpdateSettings = <Self extends FieldNodeRecord<Self>>(
       dispatchUpdateSettings(root, settings, onModeChange);
     return;
   }
-  runtime.unsetOnInactive = settings.unsetOnInactive;
-  runtime.disableAutomaticWrites = settings.disableAutomaticWrites;
   const policy = hasOwnProperty(settings, 'errorVisibility')
     ? settings.errorVisibility
     : runtime.revealPolicy?.value;

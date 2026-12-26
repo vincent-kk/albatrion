@@ -201,22 +201,6 @@ describe('binding input entries', () => {
     expect(listener).not.toHaveBeenCalled();
   });
 
-  it('WRITE-083 form and call suppression prevent trim before the behavior runs', () => {
-    const { root, runtime } = createDispatchTree({
-      type: 'string',
-      options: { trim: true },
-    });
-    dispatchMount(root, ' value ');
-    runtime.disableAutomaticWrites = true;
-    const commit = runtime.commitNumber;
-    dispatchFinishInput(root);
-    expect(root.__value__).toBe(' value ');
-    runtime.disableAutomaticWrites = false;
-    dispatchFinishInput(root, WriteOption.DisableAutomaticWrites);
-    expect(root.__value__).toBe(' value ');
-    expect(runtime.commitNumber).toBe(commit);
-  });
-
   it('69C-05 deferred mount omits validation while default mount requests it once', () => {
     const validate = vi.fn(() => null);
     const validator = {
@@ -229,7 +213,7 @@ describe('binding input entries', () => {
       validator,
     );
     deferred.runtime.validationMode = ValidationMode.OnChange;
-    dispatchMount(deferred.root, 'first', undefined, {
+    dispatchMount(deferred.root, 'first', {
       deferValidation: true,
     });
     expect(deferred.runtime.validationPendingTargets).toBeUndefined();

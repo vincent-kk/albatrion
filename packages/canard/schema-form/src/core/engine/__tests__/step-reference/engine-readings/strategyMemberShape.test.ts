@@ -26,8 +26,8 @@ it('compares ordered attachments of the same live field', () => {
     name: 'two authored attachments',
     schema: {
       type: 'object',
-      properties: { x: { type: 'string', controls: { injectTo: noop } } },
-      allOf: [{ properties: { x: { controls: { injectTo: noop } } } }],
+      properties: { x: { type: 'string', controls: { inject: noop } } },
+      allOf: [{ properties: { x: { controls: { inject: noop } } } }],
     },
     data: { x: 'a' },
     operations: [],

@@ -87,7 +87,21 @@ export const createChainScene = (
         [`value ${firstLink.last}`]: firstLink.settled,
         [`value ${form.last}`]: form.settled,
       };
-  return { ...base, state: 'expected', expected };
+  return {
+    ...base,
+    state: 'expected',
+    expected,
+    // A default is given once, when its field appears, so no later default starts the next link.
+    ...(kind === 'default' && {
+      decided: {
+        sequential: {
+          ...SETTLED,
+          [`value ${firstLink.last}`]: undefined,
+          [`value ${form.last}`]: undefined,
+        },
+      },
+    }),
+  };
 };
 
 /** Family 3 of the settlement requirement sheet: chains of every kind and length (frame invariants S1 and S4). */

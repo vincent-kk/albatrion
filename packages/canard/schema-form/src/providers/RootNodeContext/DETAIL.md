@@ -16,13 +16,13 @@ React의 터미널·원자 판정과 app 소유 청사진 캐시는 생성 인�
 
 스키마·기본값 prop 변경만으로 현재 트리를 교체하지 않습니다. reset은 최신 committed props를 읽으며 함수 children에 주는 스키마는 실제 루트와 일치해야 합니다. 같은 스키마·검증기의 reset은 기존 트리를 재로드하고, 다른 구조·검증기는 동기적으로 교체합니다. binding은 새 루트를 즉시 가리키고 React는 외부 저장소로 따라갑니다. 자식 layout이 commit 전에 시작한 호출은 마지막 committed 설정을 사용합니다.
 
-재대조 reset은 호출에 사용한 props와 이번 commit을 비교하고 원래 호출 옵션을 유지합니다. 같은 처리기에서 prop을 바꾼 뒤 reset하면 마지막 committed 값의 동기 로드와 새 prop의 재대조 로드가 각각 통지할 수 있습니다. 재대조 전에 unmount하면 그 재대조는 실행되지 않으며 prop만 transition 안에서 갱신하고 reset을 밖에서 호출한 경우 새 prop 반영을 약속하지 않습니다. reset 옵션은 자동 쓰기 억제·허용 비트만 받으며 같은 루트에서 옵션이 없으면 엔진의 현재 기본값을 따릅니다. 열린 바깥 사슬에서 대기 중인 설정을 임의 호출 옵션으로 바꿔 조기 적용하지 않습니다. 렌더 중 reset의 전달 시점은 소비자 오용이므로 보증하지 않습니다.
+재대조 reset은 호출에 사용한 props와 이번 commit을 비교합니다. 같은 처리기에서 prop을 바꾼 뒤 reset하면 마지막 committed 값의 동기 로드와 새 prop의 재대조 로드가 각각 통지할 수 있습니다. 재대조 전에 unmount하면 그 재대조는 실행되지 않으며 prop만 transition 안에서 갱신하고 reset을 밖에서 호출한 경우 새 prop 반영을 약속하지 않습니다. 렌더 중 reset의 전달 시점은 소비자 오용이므로 보증하지 않습니다.
 
 같은 스키마 reset은 트리·노드 신원·노드 소비자의 구독·캐시를 유지하고 첨부 파일을 비웁니다. 입력 DOM의 보존 범위는 [FieldInputBridge](../../components/FieldProxy/components/FieldInputBridge/DETAIL.md)가 소유합니다. 교체된 트리는 부모·자식·루트 참조를 끊지 않으므로 소비자가 옛 노드 하나를 보유하면 옛 트리 전체가 수거되지 않을 수 있습니다. 수명을 이어 가려면 현재 핸들에서 다시 찾습니다. 일반 reset의 로드 비용과 참조가 다른 스키마의 비교 비용은 각각 트리와 스키마 크기에 비례하며, 검증 캐시 축출 뒤의 재컴파일까지 없다고 보장하지 않습니다.
 
 ### SURFACE-064 — 청사진 보존과 rebuild
 
-동일 스키마 reset은 다른 폼이 공유 캐시를 무효화해도 이 폼의 청사진을 유지합니다. rebuild는 committed 스키마의 캐시를 무효화하고 같은 reset 옵션으로 교체 경로를 강제합니다. 캐시 무효화만으로 살아 있는 폼을 몰래 바꾸지 않기 위한 규칙입니다. 스키마·검증기 변경에 의한 reset 교체까지 금지한다는 뜻은 아닙니다.
+동일 스키마 reset은 다른 폼이 공유 캐시를 무효화해도 이 폼의 청사진을 유지합니다. rebuild는 committed 스키마의 캐시를 무효화하고 교체 경로를 강제합니다. 캐시 무효화만으로 살아 있는 폼을 몰래 바꾸지 않기 위한 규칙입니다. 스키마·검증기 변경에 의한 reset 교체까지 금지한다는 뜻은 아닙니다.
 
 ### validator-lifetime — 검증기 선택과 교체 경계
 
@@ -52,7 +52,7 @@ adoption은 컴파일하지 않으므로 자동 compile 실패가 새 트리를 
 
 ### root-live-settings — 실행 설정 수명
 
-commit은 구조 교체를 처리한 현행 root에 validationMode·자동 쓰기·비활성 정책·표시 정책을 함께 적용한 뒤 context와 외부 오류를 전달합니다. commit 효과가 시작한 context 전달이나 reset(검증기 교체·재대조)이 던지는 식 같은 실패에 닿으면 그 커밋을 유지하고 실패를 onError와 host에 한 번씩 보고하며 트리는 degraded로 남기고 React에는 던지지 않습니다. 거절할 호출자가 없는 commit 효과에서 던지면 Form의 오류 경계가 degraded 트리 대신 폼 전체를 대체하기 때문입니다. 외부 오류 적용은 식을 평가하지 않으므로 식 실패로는 이 경로에 들지 않습니다. 표시 정책 변경은 reset 사유가 아니며 검증 모드·예약을 바꾸지 않습니다. 숨김 cleanup은 committed 설정을 지우지 않습니다.
+commit은 구조 교체를 처리한 현행 root에 validationMode와 표시 정책을 함께 적용한 뒤 context와 외부 오류를 전달합니다. commit 효과가 시작한 context 전달이나 reset(검증기 교체·재대조)이 던지는 식 같은 실패에 닿으면 그 커밋을 유지하고 실패를 onError와 host에 한 번씩 보고하며 트리는 degraded로 남기고 React에는 던지지 않습니다. 거절할 호출자가 없는 commit 효과에서 던지면 Form의 오류 경계가 degraded 트리 대신 폼 전체를 대체하기 때문입니다. 외부 오류 적용은 식을 평가하지 않으므로 식 실패로는 이 경로에 들지 않습니다. 표시 정책 변경은 reset 사유가 아니며 검증 모드·예약을 바꾸지 않습니다. 숨김 cleanup은 committed 설정을 지우지 않습니다.
 
 load·activation은 하나의 유효 슬롯 토큰을 공유합니다. 실효 모드 변경은 이전 슬롯을 무효화하고 None→OnRequest는 컴파일 준비, None 또는 OnRequest→OnChange는 다음 쓰기를 기다리지 않고 판정을 예약합니다. 같은 설정의 최초 commit·StrictMode replay는 추가 활성화를 만들지 않습니다. 실행을 시작한 슬롯의 늦은 실패는 시작 root·validation epoch·은퇴 여부로 판정합니다. 같은 root reset·요청 stamp·token 교체만으로 같은 epoch의 실패를 버리지 않으며 루트 교체·은퇴·실효 모드 전환은 늦은 보고를 차단합니다.
 

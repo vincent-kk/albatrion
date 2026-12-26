@@ -9,7 +9,7 @@ import { runFieldNodeWrite } from './utils/runFieldNodeWrite';
  * Settle a public value write at the call site.
  * @param node - Live or retained target occurrence
  * @param input - Value or updater evaluated at its call site
- * @param option - Replacement, merge, and automatic-write flags
+ * @param option - Replacement or merge flag
  * @param source - Binding-only origin carried independently of public flags
  * @param lifetime - Mounted input associated with an input-origin write
  * @returns Nothing; outer entry owns notification and failures

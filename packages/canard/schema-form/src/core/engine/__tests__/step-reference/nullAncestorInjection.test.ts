@@ -19,7 +19,7 @@ it('gives child defaults when an injection installs a nullable object whose sour
       trigger: {
         type: 'boolean',
         controls: {
-          injectTo: (value: unknown) =>
+          inject: (value: unknown) =>
             value === true ? { '/box/leaf': 7 } : undefined,
         },
       },

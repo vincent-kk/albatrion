@@ -18,15 +18,15 @@
 
 ### SCHEMA-007 — 병합은 같은 전순서를 사용합니다
 
-선택한 기여는 [buildNodes의 FRAGMENT-049](../buildNodes/DETAIL.md)의 전순서를 따릅니다. 초기 스키마와 완결된 해는 `type`과 `nullable` 이외의 모든 키를 같은 규칙으로 병합합니다. 제약은 선택한 선언의 연언을 게시하며, 일반 힌트는 마지막 공급자를 따르고 명시적인 `undefined`는 앞 값을 지웁니다. [계산 모델](../../../assets/MODEL.md)이 제약별 결합과 타입 선택을 정합니다. 정적 병합은 노드의 타입을 시작 제약으로 사용하며 빌드 중에 타입 재정의를 보고합니다. 공집합을 보고하는 정책은 호출 경계를 따릅니다.
+선택한 기여는 [buildNodes의 FRAGMENT-049](../buildNodes/DETAIL.md)의 전순서를 따릅니다. 초기 스키마와 완결된 해는 `type`과 `nullable` 이외의 모든 키를 같은 규칙으로 병합합니다. 제약은 선택한 선언의 연언을 게시하며, 일반 힌트는 마지막 공급자를 따릅니다. 하한은 가장 큰 값, 상한은 가장 작은 값, `multipleOf`는 최소공배수를 게시합니다. `enum`과 `const`는 깊은 비교로 교차하고, `required`는 순서대로 합치며, `readOnly`는 하나라도 참이면 참입니다. 서로 다른 `pattern`은 첫 값을 스키마에 두고 나머지를 `allOf` 절로 덧붙입니다. 불리언 `exclusiveMinimum`과 `exclusiveMaximum`은 짝이 되는 경계와 함께 별도의 절에 둡니다. 타입 선택은 BLUEPRINT-040이 정합니다. 정적 병합은 노드의 타입을 시작 제약으로 사용하며 빌드 중에 타입 재정의를 보고합니다. 공집합을 보고하는 정책은 호출 경계를 따릅니다.
 
 ### SCHEMA-039 — 힌트 그룹은 쓰기 시 복사합니다
 
-양쪽 options가 plain object이면 각 옵션 키의 마지막 값이 그 키를 덮어쓰며 명시적인 `undefined`도 보존합니다. presentation은 마지막 공급자의 값으로 통째로 교체합니다. 원자 판정은 주입받아 React 요소·ref의 의미를 코어가 소유하지 않게 합니다. 평범한 options 객체의 virtual은 자식 선언이므로 힌트에서 제외합니다. 생성한 봉투와 병합으로 만든 중첩 객체만 보호하고 빌린 작성 값 내부는 동결하지 않습니다.
+양쪽 options가 plain object이면 각 옵션 키의 마지막 값이 그 키를 덮어씁니다. presentation은 마지막 공급자의 값으로 통째로 교체합니다. 원자 판정은 주입받아 React 요소·ref의 의미를 코어가 소유하지 않게 합니다. 평범한 options 객체의 virtual은 자식 선언이므로 힌트에서 제외합니다. 생성한 봉투와 병합으로 만든 중첩 객체만 보호하고 빌린 작성 값 내부는 동결하지 않습니다.
 
 ### SCHEMA-012 — 규칙은 하나의 합성 값으로 병합하지 않습니다
 
-derived·injectTo·unsetValue·resetInteraction·fields·unsetOnInactive·inactiveValue는 원 선언에 남겨 대상과 층을 보존합니다. 조각 controls를 호스트의 controls에 합치면 자식 범위 규칙이 호스트 자신에게 걸립니다. node 범위의 default·watch만 단일 힌트로 나중 값을 보존하고 명시적인 `undefined`로 앞 값을 지우며, 의존 경로의 정적 합집합은 [compileBlueprintExpressions](../compileBlueprintExpressions/DETAIL.md)가 소유합니다. 규칙 승자와 정책 계산을 이 병합의 덮어쓰기로 대체하지 않습니다.
+derived·inject·unsetValue·resetInteraction·fields는 원 선언에 남겨 대상과 층을 보존합니다. 조각 controls를 호스트의 controls에 합치면 자식 범위 규칙이 호스트 자신에게 걸립니다. node 범위의 default·watch만 단일 힌트로 나중 값을 보존하며, 의존 경로의 정적 합집합은 [compileBlueprintExpressions](../compileBlueprintExpressions/DETAIL.md)가 소유합니다. 규칙 승자와 정책 계산을 이 병합의 덮어쓰기로 대체하지 않습니다.
 
 ### BLUEPRINT-016 — 정적 교차 실패와 값의 기각을 구별합니다
 
@@ -38,7 +38,7 @@ derived·injectTo·unsetValue·resetInteraction·fields·unsetOnInactive·inacti
 
 ### BLUEPRINT-040 — 정적 형 정체성과 유효 목록을 구별합니다
 
-주소의 해가 명시적인 선택을 전달하면 [계산 모델](../../../assets/MODEL.md)의 선택 규칙대로 허용 목록을 계산하며 선언 목록 안의 `null` 순위도 유지합니다. 추론한 정적 종류를 시작 제약으로 쓰면 비활성 배치가 해석 순서를 바꿉니다. 교집합을 처음 비운 선언의 식별자를 넘기면 유도가 해당 발생의 작성 위치를 찾습니다. 공유 메모에 위치를 보관하면 다른 참조의 위치가 보고될 수 있습니다. 충돌 시 첫 종류 기여가 공급하는 게시 타입도 유도가 결정합니다.
+선택된 선언 가운데 종류를 제공하는 첫 선언이 노드 종류, 동작 행과 시작 허용 목록을 정합니다. 뒤의 선언은 `type`의 교집합으로만 목록을 좁히며 `enum`, `const`와 구조 키워드는 목록을 좁히지 않습니다. 종류를 제공하는 선언이 없으면 주소의 정적 종류를 사용합니다. 주소의 해가 명시적인 선택을 전달하면 이 규칙대로 허용 목록을 계산하며 선언 목록 안의 `null` 순위도 유지합니다. 추론한 정적 종류를 시작 제약으로 쓰면 비활성 배치가 해석 순서를 바꿉니다. 교집합을 처음 비운 선언의 식별자를 넘기면 유도가 해당 발생의 작성 위치를 찾습니다. 공유 메모에 위치를 보관하면 다른 참조의 위치가 보고될 수 있습니다. 충돌 시 첫 종류 기여가 공급하는 게시 타입도 유도가 결정합니다.
 
 schemaType·isNullable은 정적 정체성이며, 유효 schema.type은 그 정적 허용 집합에 선택된 type을 교차한 결과를 직렬화합니다. 추론한 형도 유효 type에 나타납니다. 좁혀지지 않으면 정적 scalar 또는 배열 참조를 재사용하고, 좁혀진 비어 있지 않은 목록은 동결 배열입니다. number에서 integer로 좁혀진 경우도 ['integer']입니다. null만 남으면 type은 null입니다. 형 교집합이 비면 enum 공집합으로 위장하지 않고 hasTypeConflict를 반환하며 정적 type·isNullable을 보존하여 실행 소유자가 충돌을 처리하게 합니다.
 

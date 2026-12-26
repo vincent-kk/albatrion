@@ -132,11 +132,10 @@ describe('44C-01 array settlement scaling', () => {
   it('48C-01 retains sibling latent descendants added after an index read', () => {
     const group = {
       type: 'object' as const,
-      controls: { active: '#/f2', unsetOnInactive: true },
+      controls: { active: '#/f2' },
       properties: {
         m: {
           type: 'object' as const,
-          controls: { unsetOnInactive: false },
           properties: {
             x1: { type: 'string' as const, controls: { active: '#/f1' } },
           },
@@ -162,8 +161,8 @@ describe('44C-01 array settlement scaling', () => {
     root.find('/f2')!.setValue(false);
     expect(root.inactiveValues).toEqual(
       expect.arrayContaining([
-        { path: '/xa/m/x1', value: 'A' },
-        { path: '/xb/m/x1', value: 'B' },
+        { path: '/xa', value: { m: { x1: 'A', extra: 'a' } } },
+        { path: '/xb', value: { m: { x1: 'B', extra: 'b' } } },
       ]),
     );
   });

@@ -12,7 +12,7 @@ it('a 69-step cursor still spends one rule instance budget', () => {
         type: JSON_VALUE_TYPES,
         default: 0,
         controls: {
-          injectTo:
+          inject:
             'i => i < 69 ? ({["../r" + i]: true, "../idx": i + 1}) : ({})',
         },
       },

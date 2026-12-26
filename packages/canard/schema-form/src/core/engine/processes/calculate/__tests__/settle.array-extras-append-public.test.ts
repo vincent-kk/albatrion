@@ -1,15 +1,16 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { FieldNodeEventType } from '@/schema-form/core/engine/structures/record';
 import {
   dispatchInsert,
   dispatchMount,
   dispatchPush,
   subscribeFieldNode,
 } from '@/schema-form/core/engine/processes/dispatch';
+import { FieldNodeEventType } from '@/schema-form/core/engine/structures/record';
 
 import { createDispatchTree } from '../../../__tests__/fixtures/createDispatchTree';
 import { replayArrayEdits } from './fixtures/replayArrayEdits';
+import { runOnWaveReference } from './fixtures/runOnWaveReference';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -21,14 +22,21 @@ describe('extras-only static array appends', () => {
       if (scene === 'sparse') delete input[1];
       const payload = { untouched: [3, 4] };
       const before = structuredClone(input);
-      const { candidate } = replayArrayEdits({ type: 'array' }, input, [
-        { apply: (root) => dispatchPush(root, payload), append: true },
-        {
-          apply: (root) => dispatchInsert(root, root.__itemCount__, undefined),
-          append: true,
-        },
-        { apply: (root) => dispatchPush(root, 9), append: true },
-      ]);
+      const { candidate } = replayArrayEdits(
+        { type: 'array' },
+        input,
+        [
+          { apply: (root) => dispatchPush(root, payload), append: true },
+          {
+            apply: (root) =>
+              dispatchInsert(root, root.__itemCount__, undefined),
+            append: true,
+          },
+          { apply: (root) => dispatchPush(root, 9), append: true },
+        ],
+        undefined,
+        runOnWaveReference,
+      );
       expect(input).toStrictEqual(before);
       expect(payload).toEqual({ untouched: [3, 4] });
       expect(candidate.__value__).toEqual([...input, payload, undefined, 9]);
@@ -50,6 +58,7 @@ describe('extras-only static array appends', () => {
         },
       ],
       (root) => root.__childrenByName__!.list,
+      runOnWaveReference,
     );
   });
 
@@ -81,5 +90,4 @@ describe('extras-only static array appends', () => {
       root.__revisionLedger__[FieldNodeEventType.UpdateChildren] ?? 0,
     ).toBe(revision);
   });
-
 });

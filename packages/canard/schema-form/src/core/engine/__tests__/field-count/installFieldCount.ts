@@ -11,14 +11,14 @@ if (!log) throw new Error('SCHEMA_FORM_FIELD_COUNT_LOG must name the log file');
 const largest = vi.hoisted(() => new Map<string, number>());
 const budgeted = vi.hoisted(() => new Set<string>());
 
-vi.mock('../../processes/calculate/processes/settle/solve/utils/propagate', async (original) => {
-  const actual = await original<typeof import('../../processes/calculate/processes/settle/solve/utils/propagate')>();
+vi.mock('../../processes/calculate/processes/settle/wave/utils/settleWaves', async (original) => {
+  const actual = await original<typeof import('../../processes/calculate/processes/settle/wave/utils/settleWaves')>();
   return {
-    propagate: (...args: Parameters<typeof actual.propagate>) => {
+    settleWaves: (...args: Parameters<typeof actual.settleWaves>) => {
       const [state] = args;
       const test = expect.getState().currentTestName ?? '';
       try {
-        return actual.propagate(...args);
+        return actual.settleWaves(...args);
       } catch (error) {
         if (error instanceof BudgetError) budgeted.add(test);
         throw error;

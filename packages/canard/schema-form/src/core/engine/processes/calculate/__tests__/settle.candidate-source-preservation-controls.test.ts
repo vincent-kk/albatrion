@@ -1,5 +1,3 @@
-import { readRetiredObservation } from '@/schema-form/core/__tests__/fixtures/readRetiredObservation';
-
 import { expect, it } from 'vitest';
 
 import { createDispatchTree } from '../../../__tests__/fixtures/createDispatchTree';
@@ -14,7 +12,7 @@ import { readInactiveValuesAt } from './fixtures/readInactiveValuesAt';
 import { readRetainedSlotSource } from './fixtures/readRetainedSlotSource';
 
 it.each(['items', 'prefixItems'] as const)(
-  '%s single-kind off-write retains whole source, inactiveValues and entry interpretation',
+  '%s single-kind off-write keeps the loaded source and drops the written list on entry',
   (keyword) => {
     const { root } = createDispatchTree({
       type: 'object',
@@ -30,14 +28,15 @@ it.each(['items', 'prefixItems'] as const)(
     });
     dispatchMount(root, { open: false, list: [] });
     dispatchSetValue(root, { open: false, list: ['7'] });
-    expect(readRetiredObservation(root.blueprintNode, 'hasCandidateDescendants')).toBeUndefined();
+    expect(root.__outputValue__).toEqual({ open: false, list: ['7'] });
     const latent = readRetainedSlotSource(root, '/list', 'array');
-    expect(latent).toEqual(['7']);
+    expect(latent).toEqual([]);
     expect(readInactiveValuesAt(root, '')).toEqual([
-      { path: '/list', value: ['7'] },
+      { path: '/list', value: [] },
     ]);
     dispatchSetValue(getDispatchNode(root, 'open'), true);
-    expect(root.__outputValue__).toEqual({ open: true, list: [7] });
+    expect(root.__outputValue__).toEqual({ open: true });
+    expect(getDispatchNode(root, 'list').__value__).toEqual([]);
     expect(readInactiveValuesAt(root, '')).toEqual([]);
   },
 );

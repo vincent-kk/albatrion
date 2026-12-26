@@ -39,10 +39,15 @@ describe('inactive values of a gated host and its gated child', () => {
     root.find('/open')!.setValue(false);
     const values = root.inactiveValues;
     expect(values).toEqual([
-      { path: '/group/childOpen', value: false },
-      { path: '/group/leaf', value: 'kept' },
-      { path: '/group/hidden', value: 'hidden' },
-      { path: '/group/list', value: ['item'] },
+      {
+        path: '/group',
+        value: {
+          childOpen: false,
+          leaf: 'kept',
+          hidden: 'hidden',
+          list: ['item'],
+        },
+      },
     ]);
     expect(root.inactiveValues).toBe(values);
   });

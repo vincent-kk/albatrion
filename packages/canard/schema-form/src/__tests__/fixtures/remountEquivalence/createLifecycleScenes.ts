@@ -34,7 +34,7 @@ export function createLifecycleScenes(): RemountScene[] {
           source: {
             type: 'string',
             controls: {
-              injectTo: (value: unknown) => ({ '../target': value }),
+              inject: (value: unknown) => ({ '../target': value }),
             },
           },
           target: { type: 'string' },

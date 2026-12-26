@@ -11,11 +11,11 @@ it('gate reattachment continues the existing budget', () => {
     allOf: [
       {
         controls: { active: './a % 2 === 0' },
-        properties: { a: { controls: { injectTo: 'v => ({"../a": v + 1})' } } },
+        properties: { a: { controls: { inject: 'v => ({"../a": v + 1})' } } },
       },
       {
         controls: { active: './a % 2 !== 0' },
-        properties: { a: { controls: { injectTo: 'v => ({"../a": v + 1})' } } },
+        properties: { a: { controls: { inject: 'v => ({"../a": v + 1})' } } },
       },
     ],
   };
@@ -76,12 +76,12 @@ it('an intermediate field can leave a live audit write', () => {
     properties: {
       go: {
         type: JSON_VALUE_TYPES,
-        controls: { injectTo: 'v => v === 1 ? ({"../go": 2}) : ({})' },
+        controls: { inject: 'v => v === 1 ? ({"../go": 2}) : ({})' },
       },
       tmp: {
         type: JSON_VALUE_TYPES,
         default: 'X',
-        controls: { active: '../go === 1', injectTo: 'v => ({"../audit": v})' },
+        controls: { active: '../go === 1', inject: 'v => ({"../audit": v})' },
       },
       audit: { type: JSON_VALUE_TYPES },
     },

@@ -1,83 +1,89 @@
-
 import { act } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 
 import { isArray } from '@winglet/common-utils/filter';
 
 import { FormErrorCode, type FormProps, type JSONSchema } from '../../index';
+import {
+  deepestDepth,
+  nestedLists,
+  recursiveListDefinitions,
+} from './fixtures/engineDiagnostics.setup';
 import { mountEngineForm } from './fixtures/mountEngineForm';
-import { nestedLists, deepestDepth, recursiveListDefinitions } from './fixtures/engineDiagnostics.setup';
 
 afterEach(() => vi.unstubAllGlobals());
 
-it.each([
-  ['a caller write', '/list', undefined],
-  ['a sibling injection', '/on', '#/properties/on/controls/injectTo'],
-  ['an own-field injection', '/list', '#/properties/list/controls/injectTo'],
-  ['a default', '/list', '#/properties/list/default'],
-] as const)(
-  'cuts a recursive value and reports its supplier for %s',
-  (supplier, sourcePath, schemaPath) => {
-    const deep = nestedLists(600);
-    const list: JSONSchema = {
-      $ref: '#/$defs/list',
-      ...(supplier === 'a default' && { default: deep }),
-      ...(supplier === 'an own-field injection' && {
-        controls: {
-          injectTo: (value) =>
-            isArray(value) && value.length === 2 ? { '/list': deep } : {},
-        },
-      }),
-    };
-    const onError = vi.fn<NonNullable<FormProps['onError']>>();
-    vi.stubGlobal('reportError', vi.fn());
-    const root = mountEngineForm({
-      jsonSchema: {
-        $defs: recursiveListDefinitions,
-        type: 'object',
-        properties: {
-          list,
-          on: {
-            type: 'boolean',
-            ...(supplier === 'a sibling injection' && {
-              controls: {
-                injectTo: (value) => (value === true ? { '/list': deep } : {}),
-              },
-            }),
-          },
-        },
+const deep = nestedLists(600);
+/** A form with a recursive list, mounted without a value for it unless the list has a default. */
+const mountList = (list: Partial<JSONSchema>, on: Partial<JSONSchema> = {}) => {
+  const onError = vi.fn<NonNullable<FormProps['onError']>>();
+  vi.stubGlobal('reportError', vi.fn());
+  const root = mountEngineForm({
+    jsonSchema: {
+      $defs: recursiveListDefinitions,
+      type: 'object',
+      properties: {
+        list: { $ref: '#/$defs/list', ...list },
+        on: { type: 'boolean', ...on },
       },
-      defaultValue: { on: false },
-      onError,
-    });
-    const code = FormErrorCode.RecursiveShapeDiverged;
-    if (supplier !== 'a default') {
-      const source = root.find(sourcePath);
-      if (!source) throw new Error('Expected the supplying field');
-      const trigger =
-        supplier === 'a caller write'
-          ? deep
-          : supplier === 'a sibling injection'
-            ? true
-            : [[], []];
-      expect
-        .soft(() => act(() => source.setValue(trigger)))
-        .toThrow(expect.objectContaining({ code }));
-    }
+    } as JSONSchema,
+    defaultValue: { on: false },
+    onError,
+  });
+  return {
+    root,
+    readReports: () => onError.mock.calls.map(([report]) => report),
+  };
+};
+const failure = (origin: string, path: string) =>
+  expect.objectContaining({
+    code: FormErrorCode.BudgetExceeded,
+    path,
+    origin,
+    details: expect.objectContaining({ cause: 'structureLimit' }),
+  });
 
-    expect.soft(onError.mock.calls.map(([record]) => record)).toEqual([
-      expect.objectContaining({
-        code,
-        path: '/list' + '/0'.repeat(512),
-        ...(schemaPath && {
-          schemaPath,
-          details: expect.objectContaining({ sourcePath }),
-        }),
-        origin: supplier === 'a default' ? 'load' : 'write',
-      }),
-    ]);
-    expect.soft(root.diagnostics.status).toBe('degraded');
-    expect.soft(deepestDepth(root)).toBe(512);
-    expect(root.find('/list')?.value).toEqual(nestedLists(512, []));
+it.each([
+  ['a caller write', '/list', deep, {}],
+  [
+    'a sibling injection',
+    '/on',
+    true,
+    {
+      controls: {
+        inject: (value: unknown) => (value === true ? { '/list': deep } : {}),
+      },
+    },
+  ],
+] as const)(
+  'refuses an input whose value passes the depth limit through %s, and keeps the form as it was',
+  (_supplier, path, value, on) => {
+    const { root, readReports } = mountList({}, on);
+    expect(() => act(() => root.find(path)!.setValue(value))).toThrow(
+      expect.objectContaining({ code: FormErrorCode.BudgetExceeded }),
+    );
+    expect(readReports()).toEqual([failure('write', path)]);
+    expect(root.diagnostics.status).toBe('degraded');
+    expect(root.value).toEqual({ on: false });
   },
 );
+
+it('loads no form when a default passes the depth limit', () => {
+  const { root, readReports } = mountList({ default: deep });
+  expect(readReports()).toEqual([failure('load', '')]);
+  expect(root.diagnostics.status).toBe('degraded');
+  expect(root.value).toBeUndefined();
+});
+
+it('keeps the new rows of a written list where the injection of the same list asks for a value past the limit', () => {
+  const { root, readReports } = mountList({
+    controls: {
+      inject: (value: unknown) =>
+        isArray(value) && value.length === 2 ? { '/list': deep } : {},
+    },
+  });
+  act(() => root.find('/list')!.setValue([[], []]));
+  expect(readReports()).toEqual([]);
+  expect(root.find('/list')!.value).toEqual([[], []]);
+  expect(deepestDepth(root)).toBe(2);
+});

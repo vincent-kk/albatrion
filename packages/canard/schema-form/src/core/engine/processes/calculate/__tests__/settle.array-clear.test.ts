@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { FieldNodeEventType } from '@/schema-form/core/engine/structures/record';
-import { WriteOption } from '@/schema-form/core/engine/foundations/types/value';
 import {
   dispatchClear,
   dispatchMount,
@@ -31,7 +30,6 @@ describe('clear empties the host by host prefix with positional detached reads',
     dispatchMount(
       root,
       { list: [{ name: 'a' }, { name: 'b' }] },
-      WriteOption.Overwrite,
       { deferValidation: true },
     );
     const host = root.children![0];

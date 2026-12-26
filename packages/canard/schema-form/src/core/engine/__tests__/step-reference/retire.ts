@@ -1,17 +1,9 @@
 import { isArrayLeaf } from './isArrayLeaf';
 import type { Projection } from './project';
 import { replaceOwnSource } from './replaceOwnSource';
-import { applyDepartureSources } from './retire/applyDepartureSources';
 import { installTerminalSources } from './retire/installTerminalSources';
 import { restoreMiddleSources } from './retire/restoreMiddleSources';
-import type {
-  DeclarationFailure,
-  Field,
-  Reading,
-  Slot,
-  State,
-  Switches,
-} from './types';
+import type { Field, Reading, Slot, State } from './types';
 
 /**
  * Apply the operation boundary's liveness policy after the final Solve.
@@ -21,12 +13,6 @@ import type {
  * @param liveDuringSolve - Lifetimes live in a completed solution of this operation.
  * @param caller - Original source tree after applying the caller’s writes.
  * @param memory - Commit memory, pruned to live instances.
- * @param allocate - Allocator for inactive replacements of arrays.
- * @param automatic - Whether the operation applies inactive replacement values.
- * @param before - Previous commit supplied to an exit resolver.
- * @param switches - Inactive resolver registrations.
- * @param recordFailure - Operation-local callback for resolver failures.
- * @returns Array fields whose item slots end at departure.
  */
 export function retire(
   fields: Field[],
@@ -35,12 +21,7 @@ export function retire(
   liveDuringSolve: ReadonlySet<number>,
   caller: Slot,
   memory: State['memory'],
-  allocate: () => number,
-  automatic: 'on' | 'off',
-  before: State | undefined,
-  switches: Pick<Switches, 'inactiveResolvers'>,
-  recordFailure: (failure: DeclarationFailure) => void,
-): Field[] {
+): void {
   const surviving = installTerminalSources(fields, snapshot, memory);
   const root = surviving[0];
   if (root)
@@ -60,20 +41,7 @@ export function retire(
     )
       replaceOwnSource(slot, null);
   }
-  const departedArrays =
-    automatic === 'on' && before
-      ? applyDepartureSources(
-          surviving,
-          live,
-          start,
-          before,
-          allocate,
-          switches.inactiveResolvers,
-          recordFailure,
-        )
-      : [];
   for (const key of memory.keys.keys())
     if (!live.has(key)) memory.keys.delete(key);
   for (const key of memory.marks) if (!live.has(key)) memory.marks.delete(key);
-  return departedArrays;
 }

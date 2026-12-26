@@ -7,7 +7,7 @@ Unit project, `src` filter, behavior group, PR profile; counts are distinct (fil
 | Any virtual group | 340 | 89 |
 | `default` | 3 | 2 |
 | `derived` | 5 | 4 |
-| `injectTo` | 1 | 1 |
+| `inject` | 1 | 1 |
 | `watch` | 0 | 0 |
 | `active` | 23 | 8 |
 | `visible` | 1 | 1 |

@@ -21,7 +21,7 @@ export const defaultChoiceEntries: readonly RequirementEntry[] = [
     scene: {
       id: 'requirements/ancestor-default-before-descendant-default',
       origin:
-        'An ancestor default selected by a filled gate supplies the child before it takes its own default',
+        'An ancestor default selected by a filled gate comes too late for children that already show',
       schema: {
         type: 'object',
         properties: {
@@ -46,7 +46,7 @@ export const defaultChoiceEntries: readonly RequirementEntry[] = [
       probes: ['value /g', 'value /o'],
       modes: ['sequential'],
       state: 'expected',
-      expected: { 'value /g': 'on', 'value /o': { a: 'P', b: 'Q' } },
+      expected: { 'value /g': 'on', 'value /o': { a: 'C' } },
     },
   },
 ];

@@ -4,7 +4,7 @@ import { relocateRetiredRecords } from '../../record/relocateRetiredRecords';
 
 /**
  * Step P3 of the table for `departures` after `relocations` (`SettledOutcome.departures`): a departed lifetime has no relocation entry, so when its parent continues at another address its record takes
- * the parent's current address, and inside a departed parent it keeps its own (`relocateRetiredRecords.ts:4-9`). Only
+ * the parent's current address, and inside a departed parent it keeps its own (`relocateRetiredRecords`). Only
  * a relocation can move a continuing parent, so without one nothing moves.
  * @param scope - The outcome's publication scope, after the departures and relocations steps.
  */

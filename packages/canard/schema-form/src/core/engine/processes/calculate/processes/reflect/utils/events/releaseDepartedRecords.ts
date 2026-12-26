@@ -23,6 +23,7 @@ export function releaseDepartedRecords<Self extends FieldNodeRecord<Self>>(
     node.__pendingDelivery__ = undefined;
     node.__pendingRevisionMask__ = BIT_MASK_NONE;
     node.__pendingNonSettleDelivery__ = undefined;
+    runtime.listeners?.delete(node);
     runtime.deliveryWatchIndex?.remove(node);
     runtime.deliveries?.delete(node);
     runtime.revisionNodes?.delete(node);

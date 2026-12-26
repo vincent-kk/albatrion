@@ -18,6 +18,7 @@ import type { BuildScope, ChildBinding, ParentBinding } from '../../types/buildS
 import { buildContribution } from './buildContribution';
 import { buildEdge } from './buildEdge';
 import { buildMemberContributions } from './buildMemberContributions';
+import { emptyReadonlySet } from '../../../../../../foundations/utils/emptyReadonlySet';
 
 /**
  * Build the children of an occurrence bound through one edge: its named children and virtual groups, its tuple
@@ -44,7 +45,7 @@ export function buildLayout(scope: BuildScope, owner: ChildBinding): LayoutInput
     const target = child.own[0];
     const declarations = target ? readAddressedDeclarations(parent.own, target, child.name, edge) : EMPTY_ARRAY;
     const controls = declarations.length === 0 ? EMPTY_ARRAY : declarations.map((declaration) =>
-      buildContribution(scope, declaration, { node: child.node, host: { climbSteps: 1 }, perTarget: declaration.ownTypes !== undefined, isOwn: false }));
+      buildContribution(scope, declaration, { node: child.node, host: { climbSteps: 1 }, perTarget: declaration.ownTypes !== undefined, actives: emptyReadonlySet, isOwn: false }));
     const members = edge === EDGE_KIND_PROPERTY ? buildMemberContributions(scope, parent, child) : EMPTY_ARRAY;
     return members.length === 0 ? controls : [...controls, ...members];
   };

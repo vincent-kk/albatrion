@@ -1,0 +1,14 @@
+name = "step-wave-engine"
+defaultTargets = ["Wave", "Checks"]
+
+[[lean_lib]]
+name = "Wave"
+globs = ["Wave.+"]
+
+[[lean_lib]]
+name = "Checks"
+globs = ["Checks.+"]
+
+[[lean_exe]]
+name = "memoBench"
+root = "Checks.Blueprint.Contract.MemoBench"

@@ -30,7 +30,7 @@ virtual 노드는 레이아웃 그룹이며 조건 분기 노드가 아닙니다
 
 ## 배열 데이터와 배열 UI {#arrays}
 
-`minItems`는 초기화·reset·재활성화 때 배열 항목을 만들지 않습니다. 코어 내장 배열 입력은 `maxItems`를 넘지 않는 범위에서 최소 개수에 맞춘 빈 UI 슬롯을 표시할 수 있고, 슬롯에 입력이 들어오면 그 위치를 데이터로 기록합니다. 빈 슬롯의 입력 종류는 활성 항목 스키마를 우선하고, 없으면 `prefixItems[index]`, `items` 순으로 정합니다. `maxItems`에서는 추가 버튼을 숨기고 readOnly가 아니면 `minItems`와 무관하게 제거 버튼을 표시합니다. UI 플러그인은 자체 배열 동작을 제공하며 Antd6 입력은 [튜플 예제](./examples/tuple-arrays)를 참조하십시오.
+`minItems`는 초기화·reset·재활성화 때 배열 항목을 만들지 않습니다. `prefixItems`도 항목을 만들지 않으며, 배열에 그 자리의 항목이 있을 때만 필드가 생기고 기본값을 받습니다. 코어 내장 배열 입력은 `maxItems`를 넘지 않는 범위에서 최소 개수에 맞춘 빈 UI 슬롯을 표시할 수 있고, 슬롯에 입력이 들어오면 그 위치를 데이터로 기록합니다. 빈 슬롯의 입력 종류는 활성 항목 스키마를 우선하고, 없으면 `prefixItems[index]`, `items` 순으로 정합니다. `maxItems`에서는 추가 버튼을 숨기고 readOnly가 아니면 `minItems`와 무관하게 제거 버튼을 표시합니다. UI 플러그인은 자체 배열 동작을 제공하며 Antd6 입력은 [튜플 예제](./examples/tuple-arrays)를 참조하십시오.
 
 루트의 빈 배열은 `[]`를 방출합니다. `omitEmpty`는 부모에 전파할 때 빈 값을 제거하며 루트를 제거하지 않습니다. nullable·덮어쓰기 동작은 [값 규칙](./schema-reference#value-states), 필터 사용은 [배열 출력 예제](./examples/array-output-filters)를 참조하십시오.
 

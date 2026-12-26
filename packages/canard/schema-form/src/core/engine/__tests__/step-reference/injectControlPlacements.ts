@@ -20,19 +20,19 @@ export function injectControlPlacements(
     properties: {
       source: {
         type: 'string',
-        ...(placements.includes('node') && { controls: { injectTo: node } }),
+        ...(placements.includes('node') && { controls: { inject: node } }),
       },
       target: { type: 'string' },
     },
     ...(placements.includes('fields') && {
       controls: {
-        fields: [{ targets: ['source'], controls: { injectTo: fields } }],
+        fields: [{ targets: ['source'], controls: { inject: fields } }],
       },
     }),
     ...(placements.includes('fragment') && {
       allOf: [
         {
-          controls: { active: true, injectTo: fragment },
+          controls: { active: true, inject: fragment },
           properties: { source: { type: 'string' } },
         },
       ],
@@ -46,7 +46,7 @@ export const fieldInjectionPair = {
   properties: {
     source: {
       type: 'string',
-      controls: { injectTo: () => ({ '../target': 'node' }) },
+      controls: { inject: () => ({ '../target': 'node' }) },
     },
     target: { type: 'string' },
   },
@@ -56,7 +56,7 @@ export const fieldInjectionPair = {
       properties: {
         source: {
           controls: {
-            injectTo: () => ({ '../target': 'fragment property' }),
+            inject: () => ({ '../target': 'fragment property' }),
           },
         },
       },

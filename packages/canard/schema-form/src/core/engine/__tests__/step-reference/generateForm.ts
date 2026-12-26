@@ -119,13 +119,13 @@ export function generateForm(seed: number, gateInjectionTarget = false): State {
     properties.one = {
       type: 'number',
       controls: {
-        injectTo: 'v => ({ "../target": { leaf: Number(v ?? 0) + 1 } })',
+        inject: 'v => ({ "../target": { leaf: Number(v ?? 0) + 1 } })',
       },
     };
     properties.two = {
       type: 'number',
       controls: {
-        injectTo: 'v => ({ "../target/leaf": Number(v ?? 0) + 10 })',
+        inject: 'v => ({ "../target/leaf": Number(v ?? 0) + 10 })',
       },
     };
     properties.target = {
@@ -154,7 +154,7 @@ export function generateForm(seed: number, gateInjectionTarget = false): State {
         properties: {
           v: {
             type: ['number', 'string'],
-            controls: { injectTo: 'v => ({ "../../../checkpoint": v ?? 0 })' },
+            controls: { inject: 'v => ({ "../../../checkpoint": v ?? 0 })' },
           },
           computed: {
             type: 'number',
@@ -204,7 +204,7 @@ export function generateForm(seed: number, gateInjectionTarget = false): State {
     properties.spin = {
       type: 'number',
       controls: {
-        injectTo: 'v => typeof v === "number" ? ({"../spin": 1 - v}) : ({})',
+        inject: 'v => typeof v === "number" ? ({"../spin": 1 - v}) : ({})',
       },
     };
     operations.push({

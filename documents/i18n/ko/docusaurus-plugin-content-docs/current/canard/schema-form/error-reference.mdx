@@ -49,6 +49,8 @@ focus 후보는 자기 `node.errors`가 있고, 표시 중인 조상 아래에�
 
 degraded 진단 상태의 제출은 `FormErrorCode.SubmitWhileDegraded`로 거부합니다. 네이티브 경로에서는 degraded·검증 불가 실패를 `onError`, 그다음 호스트 오류 처리 대상으로 전달합니다. 단, Form이 이미 보고한 동일한 컴파일 실패는 오류 처리 대상으로만 전달합니다. `onSubmit`의 예외나 프로미스 거부는 `onError` 없이 호스트 오류 처리 대상으로만 전달하며, 애플리케이션 코드가 검증 오류를 던져도 같습니다. 명령형 호출자는 이런 거부를 직접 받으며 호스트 오류 처리 대상으로 전달하지 않습니다.
 
+`FormErrorCode.BudgetExceeded`로 끝난 입력은 전체를 버리며 폼은 직전 상태를 유지합니다. `reset()`이 실패하면 이전 레코드가 그대로 남고, `context` 변경이 실패하면 이전 context로 계산한 값을 유지합니다. 직후의 `submit()`은 거부되지만, 관계없는 필드라도 다음 쓰기가 성공하면 진단이 다시 stable이 되어 `submit()`이 이전 데이터를 보냅니다. 따라서 실패한 시점에 처리하십시오. `reset()`은 이 오류를 던지고, `context` 변경은 `onError`로 알립니다. 원하는 데이터를 불러올 때까지 사용자가 제출하지 못하게 하십시오.
+
 Enter 제출은 네이티브 폼 알고리즘을 따릅니다. 텍스트 계열 필드가 여러 개이면 submit 버튼을 포함하십시오. 제출을 차단하는 텍스트 입력 하나와 checkbox 조합은 버튼 없이 제출할 수 있지만 이를 여러 텍스트 입력에 일반화하지 마십시오. 폼 밖 버튼에는 명시적 handle 호출 또는 네이티브 폼 연결이 필요합니다.
 
 ## 오류 코드 {#error-codes}
@@ -72,7 +74,7 @@ Enter 제출은 네이티브 폼 알고리즘을 따릅니다. 텍스트 계열 
 | `FormErrorCode.SharedNodeKindConflict`       | `JSON_SCHEMA_ERROR.SHARED_NODE_KIND_CONFLICT`        | 정적·게이트 없는 분기의 노드 종류가 충돌하는 경우                                                                                                     |
 | `FormErrorCode.TerminalStrategyMismatch` | `JSON_SCHEMA_ERROR.TERMINAL_STRATEGY_MISMATCH` | 호환성을 위해 유지하는 과거 오류 코드입니다. 선택된 선언이 서로 다른 전략에 표를 줄 수 있습니다. |
 | `FormErrorCode.SharedNodeConflict`           | `SCHEMA_FORM_ERROR.SHARED_NODE_CONFLICT`             | 활성 선언이 한 노드 종류를 공유할 수 없는 경우                                                                                                    |
-| `FormErrorCode.BudgetExceeded`               | `SCHEMA_FORM_ERROR.BUDGET_EXCEEDED`                  | 정착 예산을 초과하는 경우. 메시지는 `Settlement budget exceeded at <path>`이고 `diagnostics.exceededBudget`이 단계(`solve`, `default`, `inject`, `materialize`)를 알려 줍니다. |
+| `FormErrorCode.BudgetExceeded`               | `SCHEMA_FORM_ERROR.BUDGET_EXCEEDED`                  | 입력이 정착할 수 없는 경우. 메시지는 `Settlement budget exceeded at <path>`입니다. `diagnostics.exceededBudget`과 `details.phase`는 규칙이 1,024개 파동 뒤에도 서로의 결과를 계속 바꾸면 `wave`이고, 폼이 필드를 1,000,000개 넘게 보이거나 자신을 참조하는 스키마의 필드가 512단계보다 깊어지면 `structure`입니다. `wave`이면 `details.participants`가 마지막 파동에서 바뀐 규칙과 조건을 나열하고 `diagnostics.iterations`가 파동 수를 알려 줍니다. |
 | `FormErrorCode.ExpressionThrew`              | `SCHEMA_FORM_ERROR.EXPRESSION_THREW`                 | 정착 중 controls 표현식이 예외를 던지는 경우                                                                                                      |
 | `FormErrorCode.GuardFailed`                  | `SCHEMA_FORM_ERROR.GUARD_FAILED`                     | 가드 컴파일 또는 동기 평가가 실패하는 경우                                                                                                       |
 | `FormErrorCode.InjectTargetMissing`          | `SCHEMA_FORM_ERROR.INJECT_TARGET_MISSING`            | 동적 주입 대상이 없는 경우                                                                                                                   |
@@ -90,7 +92,7 @@ Enter 제출은 네이티브 폼 알고리즘을 따릅니다. 텍스트 계열 
 | `FormErrorCode.RenderFailed`                 | `SCHEMA_FORM_ERROR.RENDER_FAILED`                    | 사용자 FieldInput·렌더러 또는 루트 렌더링이 예외를 던지는 경우이며 origin은 render                                                              |
 | `FormErrorCode.InvalidVirtualNodeValues`     | `SCHEMA_FORM_ERROR.INVALID_VIRTUAL_NODE_VALUES`      | virtual 노드에 잘못된 형상의 값을 쓰는 경우                                                                                                       |
 | `FormErrorCode.ArrayMethodOnNonArray`        | `SCHEMA_FORM_ERROR.ARRAY_METHOD_ON_NON_ARRAY`        | 배열이 아닌 노드에 배열 명령을 호출하는 경우                                                                                                      |
-| `FormErrorCode.RecursiveShapeDiverged`       | `SCHEMA_FORM_ERROR.RECURSIVE_SHAPE_DIVERGED`         | 재귀 형상 확장이 정착 예산을 초과하거나 값 확장이 루트에서 512단계보다 깊은 곳에 노드를 만드는 경우(필드는 그 필드를 담은 객체나 배열보다 한 단계 아래) |
+| `FormErrorCode.RecursiveShapeDiverged`       | `SCHEMA_FORM_ERROR.RECURSIVE_SHAPE_DIVERGED`         | 호환성을 위해 남긴 과거 코드입니다. 너무 깊은 재귀 값은 `FormErrorCode.BudgetExceeded`로 실패합니다. |
 | `FormErrorCode.VirtualFieldsMismatch`        | `JSON_SCHEMA_ERROR.VIRTUAL_FIELDS_MISMATCH`          | 선언 간 가상 필드가 일치하지 않는 경우                                                                                                       |
 | `FormErrorCode.ChildrenTargetNotFound`       | `JSON_SCHEMA_ERROR.CHILDREN_TARGET_NOT_FOUND`        | 선언한 자식 이름을 찾을 수 없는 경우                                                                                                              |
 | `FormErrorCode.TerminalOptionUnsupported`    | `JSON_SCHEMA_ERROR.TERMINAL_OPTION_UNSUPPORTED`      | 전략이 고정된 종류에 반대 말단 옵션을 지정한 경우                                                                                             |
@@ -123,7 +125,5 @@ Enter 제출은 네이티브 폼 알고리즘을 따릅니다. 텍스트 계열 
 | `FormWarningCode.Misfit` | `SCHEMA_FORM_WARNING.MISFIT` | 필드에 [읽을 수 없는 저장 값](./core-concepts#shape-value-validation)이 있습니다. 경고 상세의 원인은 `reason: 'unconvertible'`입니다. |
 | `FormWarningCode.DialectMismatch`                   | `SCHEMA_FORM_WARNING.DIALECT_MISMATCH`                      | 스키마의 `$schema`와 검증기 방언이 일치하지 않는 경우                                          |
 | `FormWarningCode.DetachedNodeWrite`                 | `SCHEMA_FORM_WARNING.DETACHED_NODE_WRITE`                   | 분리된 노드에 쓰기를 시도한 경우(값은 변경되지 않음)                                          |
-| `FormWarningCode.InactiveValueWithUnsetOnInactive`  | `SCHEMA_FORM_WARNING.INACTIVE_VALUE_WITH_UNSET_ON_INACTIVE` | 한 control 계층에 inactiveValue와 리터럴 true unsetOnInactive가 함께 선언된 경우               |
-| `FormWarningCode.WriteInInactiveResolver`           | `SCHEMA_FORM_WARNING.WRITE_IN_INACTIVE_RESOLVER`            | 비활성 해석기 안에서 값·배열·batch·reset 쓰기를 시도한 경우                                 |
 | `FormWarningCode.DiscriminatorIgnoredForForm`       | `SCHEMA_FORM_WARNING.DISCRIMINATOR_IGNORED_FOR_FORM`        | 유니온이 없거나 호스트가 비객체여서 discriminator를 무시하는 경우                                  |
 | `FormWarningCode.IfOnNonObjectHost`                 | `SCHEMA_FORM_WARNING.IF_ON_NON_OBJECT_HOST`                 | object를 허용하지 않는 호스트의 if를 `{}`로 평가하는 경우                                         |

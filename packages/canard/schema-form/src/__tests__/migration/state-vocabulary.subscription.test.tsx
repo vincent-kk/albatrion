@@ -61,9 +61,9 @@ it('root output events refresh divergence when a trimmed array item starts contr
       expect(node.outputValue).toBeUndefined();
       const value = node.value;
       act(() => root.push('x'));
-      expect(root.outputValue).toEqual([null, 'x']);
+      expect(root.outputValue).toEqual(['', 'x']);
       expect(node.value).toBe(value);
-      expect(node.outputValue).toBeNull();
+      expect(node.outputValue).toBe('');
       unsubscribe();
       expect(
         eventTypes.some((type) => type & FieldNodeEventType.UpdateValue),

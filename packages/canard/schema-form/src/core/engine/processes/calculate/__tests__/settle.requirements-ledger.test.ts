@@ -73,7 +73,7 @@ const LEDGER = {
     'derived-order/restored-dependency-recalculates-edited-field',
     'settlement/derived-write-to-middle-pass-node',
     'derived-order/late-injection-recalculates-edited-target',
-    'departure/injection-exit-clears-source-before-return',
+    'departure/injection-exit-keeps-source-until-return',
     'event-rules/derived-created-item-injects-into-its-reader',
     'event-rules/derived-source-routes-injection-and-clear',
     'event-rules/later-injection-replaces-cleared-value',

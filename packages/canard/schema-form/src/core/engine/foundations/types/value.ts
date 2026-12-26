@@ -1,8 +1,6 @@
 import {
   BIT_FLAG_00,
   BIT_FLAG_01,
-  BIT_FLAG_02,
-  BIT_FLAG_03,
   BIT_MASK_NONE,
 } from '@/schema-form/constants/bitmask';
 
@@ -16,10 +14,6 @@ export enum WriteOption {
   Overwrite = BIT_FLAG_00,
   /** Retain omitted object keys while replacing supplied values. */
   Merge = BIT_FLAG_01,
-  /** Suppress automatic writes caused by this call. */
-  DisableAutomaticWrites = BIT_FLAG_02,
-  /** Enable automatic writes even when the form suppresses them. */
-  EnableAutomaticWrites = BIT_FLAG_03,
 }
 
 /**

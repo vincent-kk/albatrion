@@ -33,10 +33,11 @@ export interface ExpressionInput {
   readonly reads: readonly ReadInput[];
   /**
    * Pure call of the authored expression; a throw is reported by the engine at the host.
-   * @param values - The values of `reads`, in the same order
+   * @param values - The values of `reads`, in the same order, in an array made for this call: the author's code may
+   *   change it
    * @returns The expression's result
    */
-  evaluate(values: readonly unknown[]): unknown;
+  evaluate(values: unknown[]): unknown;
   /** True when `reads` lists every value the expression can observe. */
   readonly exhaustive: boolean;
   /** Literals of a whole-expression strict comparison; present on `active` conditions only. */

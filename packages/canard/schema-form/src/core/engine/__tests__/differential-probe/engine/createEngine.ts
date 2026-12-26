@@ -2,11 +2,9 @@ import { clone } from '@winglet/common-utils/object';
 
 import { createTestValidator } from '@/schema-form/core/__tests__/fixtures/createTestValidator';
 import { blueprint } from '@/schema-form/core/engine/processes/compile';
-import {
-  FieldNodeEventType,
-  fieldNodeFactory,
-} from '@/schema-form/core/surface';
+import { FieldNodeEventType } from '@/schema-form/core/surface';
 import type { FieldNode } from '@/schema-form/core/surface';
+import { fieldNodeFactory } from '@/schema-form/core/surface/utils/fieldNodeFactory';
 import type { FormErrorRecord } from '@/schema-form/errors';
 import { isRenderTerminal } from '@/schema-form/helpers/schemaIdentity';
 

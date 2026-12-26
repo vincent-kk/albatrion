@@ -270,8 +270,6 @@ describe('array entry integration', () => {
       );
     expect(paths()).toEqual(['/1']);
     expect(keys()).toEqual([]);
-    expect(runtime.warningKeysByPath?.has('/1') ?? false).toBe(false);
-    expect(runtime.warningKeysByPath?.has('/0') ?? false).toBe(false);
     dispatchUpdate(root, 0, { callback: () => {} });
     expect(paths()).toEqual(['/1', '/0']);
     expect(keys()).toEqual([]);

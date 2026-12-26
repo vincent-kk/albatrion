@@ -13,13 +13,9 @@ type Tree = ReturnType<typeof mountPublicTree>;
 /**
  * Build a form whose `flag` gates a list of string items that default to 'D'.
  * @param level - `item` gates each item, `array` gates the array, `branch` gates the object holding it
- * @param controls - Further controls of each item
  * @returns The object schema
  */
-const gatedList = (
-  level: 'item' | 'array' | 'branch',
-  controls: Readonly<Record<string, unknown>> = {},
-): BlueprintSchema =>
+const gatedList = (level: 'item' | 'array' | 'branch'): BlueprintSchema =>
   level === 'branch'
     ? {
         type: 'object',
@@ -48,7 +44,7 @@ const gatedList = (
                   items: {
                     type: 'string',
                     default: 'D',
-                    controls: { active: '../../flag === true', ...controls },
+                    controls: { active: '../../flag === true' },
                   },
                 }
               : {
@@ -59,15 +55,15 @@ const gatedList = (
         },
       };
 
-/** An array that clears on exit but keeps each string item's own source. */
-const COMPACTING: BlueprintSchema = {
+/** An array of string items behind a gate. */
+const GATED_STRINGS: BlueprintSchema = {
   type: 'object',
   properties: {
     open: { type: 'boolean' },
     list: {
       type: 'array',
-      controls: { active: '#/open', unsetOnInactive: true },
-      items: { type: 'string', controls: { unsetOnInactive: false } },
+      controls: { active: '#/open' },
+      items: { type: 'string' },
     },
   },
 };
@@ -254,35 +250,7 @@ describe('hidden array item positions and default eligibility', () => {
     );
   });
 
-  it('clears sources on departure and fills the entering items again', () => {
-    const tree = mountPublicTree(gatedList('item', { unsetOnInactive: true }), {
-      flag: true,
-      list: ['x', 'y'],
-    });
-    tree.at('/list/1').setValue(undefined);
-    tree.at('/flag').setValue(false);
-    expect(tree.root.outputValue).toEqual({ flag: false, list: [null, null] });
-    tree.at('/flag').setValue(true);
-    expect(tree.root.outputValue).toEqual({ flag: true, list: ['D', 'D'] });
-  });
-
-  it('leaves a new position empty with automatic writes off and fills it on re-entry', () => {
-    const tree = mountPublicTree(gatedList('array'), {
-      flag: true,
-      list: ['x'],
-    });
-    tree
-      .at('/list')
-      .setValue(['x', undefined], SetValueOption.DisableAutomaticWrites);
-    expectEmptyItem(tree.at('/list/1'));
-    tree.at('/flag').setValue(false);
-    tree.at('/flag').setValue(true);
-    expect(tree.root.outputValue).toEqual({ flag: true, list: ['x', 'D'] });
-    const item = tree.at('/list/1');
-    expect([item.source, item.value, item.isMisfit]).toEqual(['D', 'D', false]);
-  });
-
-  it('keeps a position created by a settlement that exceeded its derive budget empty, before and after re-entry', () => {
+  it('keeps the list it had when the write that adds a position exceeds the budget', () => {
     const tree = mountPublicTree(
       {
         type: 'object',
@@ -302,11 +270,11 @@ describe('hidden array item positions and default eligibility', () => {
     expect(() =>
       tree.root.setValue({ a: 0, b: 0, flag: true, list: ['x', undefined] }),
     ).toThrow(/budget/);
-    expect(readSources(tree)).toEqual(['x', undefined]);
-    expect(() => tree.at('/flag').setValue(false)).toThrow(/budget/);
-    expect(() => tree.at('/flag').setValue(true)).toThrow(/budget/);
-    expect(readSources(tree)).toEqual(['x', undefined]);
-    expect(tree.at('/list').outputValue).toEqual(['x', null]);
+    expect(readSources(tree)).toEqual(['x']);
+    tree.at('/flag').setValue(false);
+    tree.at('/flag').setValue(true);
+    expect(readSources(tree)).toEqual(['x']);
+    expect(tree.root.outputValue).toEqual({ flag: true, list: ['x'] });
   });
 
   it.each([
@@ -331,9 +299,9 @@ describe('hidden array item positions and default eligibility', () => {
         }),
     ],
   ])(
-    'keeps an item emptied and compacted on exit in %s as an empty position',
+    'keeps an item emptied before its list leaves in %s as an empty position',
     (_grouping, leave) => {
-      const tree = mountPublicTree(COMPACTING, {
+      const tree = mountPublicTree(GATED_STRINGS, {
         open: true,
         list: ['first', 'mid', 'last'],
       });
@@ -341,9 +309,9 @@ describe('hidden array item positions and default eligibility', () => {
       tree.at('/open').setValue(true);
       expect(tree.root.outputValue).toEqual({
         open: true,
-        list: ['first', null, 'last'],
+        list: ['first', undefined, 'last'],
       });
-      expectEmptyItem(tree.at('/list/1'));
+      expectEmptyItem(tree.at('/list/1'), undefined);
     },
   );
 });

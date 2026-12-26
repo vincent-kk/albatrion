@@ -1,7 +1,7 @@
 import type { FieldNodeRecord, Publication } from '../../../../../../../structures/record';
 
 /**
- * Install the root-level facts of a published outcome on the runtime (`Calculator.context`, `rootOutput`, `boundary`): the engine's context
+ * Install the root-level facts of a published outcome on the runtime (`Calculator.context`, `SettledOutcome.boundary`): the engine's context
  * when it is an object, the load baseline when the delivery loaded the root, and the next commit number. They belong to
  * the root, not to any lifetime's record, which is why they are a step of their own.
  * @param root - The root record; its runtime changes.

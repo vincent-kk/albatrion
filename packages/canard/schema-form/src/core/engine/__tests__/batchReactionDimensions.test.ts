@@ -24,21 +24,21 @@ const schema: AuthoredSchema = {
     listSource: {
       type: 'string',
       controls: {
-        injectTo: (value: unknown) =>
+        inject: (value: unknown) =>
           typeof value === 'string' ? { '../list': JSON.parse(value) } : {},
       },
     },
     first: {
       type: 'string',
       controls: {
-        injectTo: (value: unknown) =>
+        inject: (value: unknown) =>
           typeof value === 'string' ? { '../second': `${value}>` } : {},
       },
     },
     second: {
       type: 'string',
       controls: {
-        injectTo: (value: unknown) =>
+        inject: (value: unknown) =>
           typeof value === 'string' ? { '../list': [value] } : {},
       },
     },
@@ -47,21 +47,21 @@ const schema: AuthoredSchema = {
     targetSource: {
       type: 'string',
       controls: {
-        injectTo: (value: unknown) =>
+        inject: (value: unknown) =>
           typeof value === 'string' ? { '../target': value } : {},
       },
     },
     ping: {
       type: 'string',
       controls: {
-        injectTo: (value: unknown) =>
+        inject: (value: unknown) =>
           typeof value === 'string' ? { '../pong': `${value}1` } : {},
       },
     },
     pong: {
       type: 'string',
       controls: {
-        injectTo: (value: unknown) =>
+        inject: (value: unknown) =>
           typeof value === 'string' ? { '../ping': `${value}2` } : {},
       },
     },
@@ -74,7 +74,7 @@ const schema: AuthoredSchema = {
     pairSource: {
       type: 'string',
       controls: {
-        injectTo: (value: unknown) =>
+        inject: (value: unknown) =>
           typeof value === 'string' ? { '../box/pair': JSON.parse(value) } : {},
       },
     },
@@ -169,7 +169,7 @@ const CASES: readonly Case[] = [
     isSequenceEqual: true,
   },
   {
-    name: 'injectTo can replace the result of an earlier derived write on the same target',
+    name: 'inject can replace the result of an earlier derived write on the same target',
     calls: [set('/a', 'A'), set('/targetSource', 'S')],
     expected: { target: 'S' },
     isSequenceEqual: true,

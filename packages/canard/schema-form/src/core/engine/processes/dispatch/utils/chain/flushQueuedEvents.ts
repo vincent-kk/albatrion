@@ -10,13 +10,15 @@ import { discardFieldNodeChainWork } from './discardFieldNodeChainWork';
 import { flushFieldNodeSettings } from './flushFieldNodeSettings';
 import { discardExhaustedWave } from './flushQueuedEvents/discardExhaustedWave';
 import { takeQueuedDeliveries } from './flushQueuedEvents/takeQueuedDeliveries';
+import { notifyStateChange } from './notifyStateChange';
 import { resolveFieldNodeChainRoot } from './resolveFieldNodeChainRoot';
 import { runDeliveryWaves } from './runDeliveryWaves';
+import { releaseObserverLimit } from './utils/releaseObserverLimit';
 
 /**
  * Deliver merged non-settlement bits in waves after committed events; a non-root
  * external-error change made by a listener is folded into the root list before the
- * next wave and counts against the same feedback budget (195C-01).
+ * next wave and counts against the same feedback budget.
  * @param root - Live root owning the queued event table and observers
  * @param caller - Whether a synchronous caller receives standalone failures
  * @param origin - Operation owning a standalone wave and its enclosed writes
@@ -79,15 +81,9 @@ export const flushQueuedEvents = <Self extends FieldNodeRecord<Self>>(
         deliverWave(active, takeQueuedDeliveries<Self>(runtime));
         continue;
       }
-      runtime.hasStateChanged = false;
-      try {
-        runtime.onStateChange?.();
-      } catch (error) {
-        captureChainError(
-          resolveFieldNodeChainRoot(active, owners).runtime,
-          error,
-        );
-      }
+      active = notifyStateChange(active, owners);
+      // Past the limit a change the observer makes is kept but not told, as the events it queued are dropped.
+      if (waves > FEEDBACK_LIMIT) active.runtime.hasStateChanged = false;
     }
     if (standalone) {
       const aborted = readChainAbort(runtime.chainErrors);
@@ -112,6 +108,7 @@ export const flushQueuedEvents = <Self extends FieldNodeRecord<Self>>(
     }
     throw error;
   } finally {
+    if (standalone) releaseObserverLimit(owners);
     for (const owner of owners) {
       owner.isFlushingQueuedEvents = false;
       if (!standalone) continue;

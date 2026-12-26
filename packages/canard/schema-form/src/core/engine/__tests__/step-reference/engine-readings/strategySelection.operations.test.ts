@@ -40,11 +40,11 @@ it('folds unchanged opaque payload endpoints without delivering intermediate cha
         p: {
           ...terminal,
           controls: {
-            injectTo: log.capture(() => ({})),
+            inject: log.capture(() => ({})),
             resetInteraction: '../flag',
           },
         },
-        flag: { ...flag, controls: { injectTo: log.capture(() => ({})) } },
+        flag: { ...flag, controls: { inject: log.capture(() => ({})) } },
       },
     },
     data: { p: { x: '2' }, flag: false },
@@ -73,7 +73,7 @@ it.each([false, true])(
         start: {
           type: 'boolean',
           controls: {
-            injectTo: log.capture((value) => {
+            inject: log.capture((value) => {
               if (value !== true) return {};
               return childFirst
                 ? { '/p/x': 5, '/close': true }
@@ -110,7 +110,7 @@ it('keeps surviving children when reaction layers close and reopen in one operat
         start: {
           ...flag,
           controls: {
-            injectTo: log.capture((value) =>
+            inject: log.capture((value) =>
               value === true ? { '/close': true } : {},
             ),
           },
@@ -119,7 +119,7 @@ it('keeps surviving children when reaction layers close and reopen in one operat
           ...flag,
           controls: {
             derived: '../close',
-            injectTo: log.capture((value) =>
+            inject: log.capture((value) =>
               value === true ? { '/close': false } : {},
             ),
           },
@@ -145,7 +145,7 @@ it('refuses an entire handler return that names an opaque descendant', () => {
       trigger: {
         type: 'number',
         controls: {
-          injectTo: log.capture((value) =>
+          inject: log.capture((value) =>
             value === 1 ? { '/p/x': 8, '/other': 5 } : {},
           ),
         },

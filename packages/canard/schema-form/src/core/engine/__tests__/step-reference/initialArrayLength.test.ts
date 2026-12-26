@@ -66,7 +66,7 @@ it('protects zero length installed by data or an array default against whole and
         rows,
         t: {
           type: JSON_VALUE_TYPES,
-          controls: { injectTo: 'v => ({ "/rows": [1, 2], "/rows/0": 1 })' },
+          controls: { inject: 'v => ({ "/rows": [1, 2], "/rows/0": 1 })' },
         },
       },
     };
@@ -86,7 +86,7 @@ it('a shortened handler payload keeps the original list length and its unfilled 
       rows: { items: { type: JSON_VALUE_TYPES } },
       t: {
         type: JSON_VALUE_TYPES,
-        controls: { injectTo: 'v => ({ "/rows": [1] })' },
+        controls: { inject: 'v => ({ "/rows": [1] })' },
       },
     },
   };
@@ -107,7 +107,7 @@ it('protects a nested list inside a compatible whole object write', () => {
       },
       t: {
         type: JSON_VALUE_TYPES,
-        controls: { injectTo: 'v => ({ "/box": { rows: [1,2], fill: 7 } })' },
+        controls: { inject: 'v => ({ "/box": { rows: [1,2], fill: 7 } })' },
       },
     },
   };
@@ -148,7 +148,7 @@ it('permits a whole write to fill fixed tuple holes within the locked tail', () 
       },
       t: {
         type: JSON_VALUE_TYPES,
-        controls: { injectTo: 'v => ({ "/tup": ["no", 2, 3] })' },
+        controls: { inject: 'v => ({ "/tup": ["no", 2, 3] })' },
       },
     },
   };
@@ -188,7 +188,7 @@ it('a load handler fills fields of an existing item without adding the next item
       t: {
         type: JSON_VALUE_TYPES,
         controls: {
-          injectTo: 'v => ({ "/rows": [{ qty: 9, price: 10 }, { qty: 2 }] })',
+          inject: 'v => ({ "/rows": [{ qty: 9, price: 10 }, { qty: 2 }] })',
         },
       },
       rows: {

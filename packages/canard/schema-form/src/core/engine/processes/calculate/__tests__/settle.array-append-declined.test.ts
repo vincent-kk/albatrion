@@ -10,6 +10,7 @@ import {
 } from '../../dispatch';
 import { compareArrayAppend } from './fixtures/compareArrayAppend';
 import { expectWrongKindArrayEdits } from './fixtures/expectWrongKindArrayEdits';
+import { followWaveReference } from './fixtures/followWaveReference';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -100,7 +101,7 @@ describe('append admission declines and the general path settles', () => {
       [1],
       (root) => {
         expect(dispatchPush(root, 2)).toBe(2);
-        expect(root.__outputValue__).toEqual([null, 2]);
+        expect(root.__outputValue__).toEqual([undefined, 2]);
       },
       (root) => {
         expect(dispatchPush(root, 3)).toBe(1);
@@ -131,11 +132,33 @@ describe('append admission declines and the general path settles', () => {
     );
   });
 
-  it.each<[string, BlueprintSchema, unknown]>([
-    ['gate', itemsWith({ active: '../flag' }), [{ flag: true, field: 1 }]],
-    ['derive', itemsWith({ derived: '../key + 1' }), [{ key: 1 }]],
-    ['watch', itemsWith({ watch: ['../key'] }), [{ key: 1 }]],
-    ['expression', itemsWith({ readOnly: '../flag' }), [{ flag: true }]],
+  it.each<[string, BlueprintSchema, unknown, typeof followWaveReference?]>([
+    [
+      'gate',
+      itemsWith({ active: '../flag' }),
+      [{ flag: true, field: 1 }],
+      followWaveReference,
+    ],
+    [
+      'derive',
+      itemsWith({
+        derived: '../key === undefined ? undefined : ../key + 1',
+      }),
+      [{ key: 1 }],
+      followWaveReference,
+    ],
+    [
+      'watch',
+      itemsWith({ watch: ['../key'] }),
+      [{ key: 1 }],
+      followWaveReference,
+    ],
+    [
+      'expression',
+      itemsWith({ readOnly: '../flag' }),
+      [{ flag: true }],
+      followWaveReference,
+    ],
     [
       'omitTrailingEmpty',
       {
@@ -153,6 +176,7 @@ describe('append admission declines and the general path settles', () => {
         items: { type: 'boolean' },
       },
       [],
+      followWaveReference,
     ],
     [
       'untemplated position',
@@ -164,11 +188,22 @@ describe('append admission declines and the general path settles', () => {
       { type: 'array', items: { type: 'number' }, options: { terminal: true } },
       [1],
     ],
-  ])('%s', (_, schema, input) => {
-    compareArrayAppend(schema, input, [
-      { apply: (root) => dispatchPush(root, 2), append: false },
-      { apply: (root) => dispatchPush(root), append: false },
-    ]);
+  ])('%s', (name, schema, input, follow) => {
+    const { candidate } = compareArrayAppend(
+      schema,
+      input,
+      [
+        { apply: (root) => dispatchPush(root, 2), append: false },
+        { apply: (root) => dispatchPush(root), append: false },
+      ],
+      undefined,
+      follow,
+    );
+    if (!['gate', 'derive', 'watch', 'expression'].includes(name)) return;
+    // The pushed number is no object and stays as the source of its row; a row pushed without a value starts as {}.
+    expect(candidate.children![1].source).toBe(2);
+    expect([...candidate.runtime.misfitPaths]).toStrictEqual(['/1']);
+    expect(candidate.children![2].source).toStrictEqual({});
   });
 
   it.each<[string, BlueprintSchema, unknown]>([

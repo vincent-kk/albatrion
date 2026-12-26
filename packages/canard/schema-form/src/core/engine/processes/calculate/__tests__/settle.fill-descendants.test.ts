@@ -1,9 +1,5 @@
 import { describe, expect, it } from 'vitest';
 
-import type {
-  BlueprintSchema,
-} from '@/schema-form/core/engine/structures/blueprint';
-import { WriteOption } from '@/schema-form/core/engine/foundations/types/value';
 
 import { settleFieldNodeItems } from '../processes/translate';
 import { loadGeneric, itemSchema } from './fixtures/settle.fill-descendants.setup';
@@ -38,19 +34,6 @@ describe('90C-01 같은 전이 라운드의 호스트 채움 자손', () => {
       items: [{ value: 8, label: 'item', priority: 'control' }],
     });
     expect(root.runtime.diagnostics).toEqual({ status: 'stable' });
-  });
-
-  it('DisableAutomaticWrites는 배열 D와 명시 아이템의 자손 채움을 모두 억제한다', () => {
-    const schema: BlueprintSchema = {
-      type: 'array',
-      default: [{ value: 1 }],
-      items: itemSchema,
-    };
-    const option = WriteOption.Overwrite | WriteOption.DisableAutomaticWrites;
-    expect(loadGeneric(schema, undefined, option).__outputValue__).toEqual([]);
-    const supplied = loadGeneric(schema, [{ value: 2 }], option);
-    expect(supplied.__outputValue__).toEqual([{ value: 2 }]);
-    expect(supplied.runtime.diagnostics).toEqual({ status: 'stable' });
   });
 
   it('WRITE-088 push(v)는 기존 아이템을 유지하고 새 아이템의 없는 자손만 채운다', () => {

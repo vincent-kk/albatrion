@@ -7,6 +7,7 @@ import { expectOpenOptionsCapture } from '../../../__tests__/fixtures/expectOpen
 import { expectRecursiveBlueprint } from './fixtures/expectRecursiveBlueprint';
 import type { BlueprintSchema } from '../../../structures/blueprint';
 import { captureOwnedInlineObservables } from './fixtures/captureOwnedInlineObservables';
+import { omitRetiredMetadata } from './fixtures/omitRetiredMetadata';
 
 /** Pinned graphs and diagnostics, including the invalid child of a branch union. */
 const baseline: {
@@ -41,7 +42,7 @@ describe('owned-inline HEAD differential', () => {
           if (sample.label === '89C-03-edge-28') expectOpenOptionsCapture(actual);
           else
             expect(actual, `${sample.label}: collect=${collect}`).toEqual(
-              sample.captures[collect],
+              omitRetiredMetadata(sample.captures[collect]),
             );
         }
         expect(schema, sample.label).toEqual(before);

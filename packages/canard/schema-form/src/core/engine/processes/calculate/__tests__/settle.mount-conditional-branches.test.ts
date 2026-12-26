@@ -45,14 +45,13 @@ const mount = (
   schema: BlueprintSchema,
   validator: Validator | undefined,
 ): PlainNode => {
-  const { root } = createTestTree(schema, createTestValidator());
-  root.runtime.validator = validator;
+  const { root } = createTestTree(schema, validator ?? null);
   root.runtime.validationMode = 0;
   root.runtime.errorReporter = {
     hasConsumer: () => true,
     report: () => undefined,
   };
-  dispatchMount(root, undefined, WriteOption.Overwrite, {
+  dispatchMount(root, undefined, {
     deferValidation: true,
   });
   expect(root.runtime.commitNumber).toBe(1);
@@ -162,8 +161,8 @@ describe('conditional branches selected at the first mount', () => {
           'b',
           WriteOption.Overwrite,
         );
-        settleFieldNodeMount(root, undefined, WriteOption.Overwrite);
-        dispatchResetForm(root, undefined, WriteOption.Overwrite, {
+        settleFieldNodeMount(root, undefined);
+        dispatchResetForm(root, undefined, {
           deferValidation: true,
         });
       },

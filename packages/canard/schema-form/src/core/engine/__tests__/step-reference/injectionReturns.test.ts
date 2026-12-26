@@ -16,7 +16,7 @@ it.each([
       properties: {
         source: {
           type: JSON_VALUE_TYPES,
-          controls: { injectTo: () => returned },
+          controls: { inject: () => returned },
         },
         target: { type: JSON_VALUE_TYPES },
       },
@@ -52,12 +52,12 @@ it('charges every firing of a handler that returns null', () => {
   const schema = {
     type: 'object',
     properties: {
-      source: { type: JSON_VALUE_TYPES, controls: { injectTo: () => null } },
+      source: { type: JSON_VALUE_TYPES, controls: { inject: () => null } },
       driver: {
         type: JSON_VALUE_TYPES,
         controls: {
           derived: '../source',
-          injectTo: (value: unknown) =>
+          inject: (value: unknown) =>
             typeof value === 'number' && value > 0
               ? { '/source': value + 1 }
               : undefined,

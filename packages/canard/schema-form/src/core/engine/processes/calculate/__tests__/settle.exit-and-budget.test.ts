@@ -4,10 +4,10 @@ import {
   FieldNodeWriteKind,
   WriteOption,
 } from '@/schema-form/core/engine/foundations/types/value';
+import { FormErrorCode } from '@/schema-form/errors';
 
 import { createTestTree } from '../../../__tests__/fixtures/createTestTree';
 import { writeSettlementFixture as writeFieldNode } from '../../../__tests__/fixtures/writeSettlementFixture';
-import { step } from '../../../__tests__/step-reference/step';
 import {
   settleFieldNodeMount as loadFieldNodeAtMount,
   settleFieldNodeFormReset as resetFieldNodeForm,
@@ -19,7 +19,7 @@ import {
 
 // filid:contract settle-budget
 describe('settle exits and budgets', () => {
-  it('SETTLE-005 withdraws a mid-round fill absent from the final shape', () => {
+  it('SETTLE-005 keeps a mid-round fill of a field absent from the final shape', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -33,13 +33,16 @@ describe('settle exits and budgets', () => {
         },
       },
     });
-    loadFieldNodeAtMount(root, {}, WriteOption.Overwrite);
+    loadFieldNodeAtMount(root, {});
     expect(root.__childrenByName__?.toggle?.source).toBe(true);
     expect(root.__childrenByName__?.transient).toBeUndefined();
-    expect(hasRetainedSlotOwnSource(root, '/transient', 'string')).toBe(false);
+    expect(hasRetainedSlotOwnSource(root, '/transient', 'string')).toBe(true);
+    expect(readRetainedSlotSource(root, '/transient', 'string')).toBe(
+      'temporary',
+    );
   });
 
-  it('TEST-069 exit node clears its own source while detached reads stay frozen', () => {
+  it('TEST-069 exit node keeps its own source while detached reads stay frozen', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -47,18 +50,11 @@ describe('settle exits and budgets', () => {
         secret: {
           type: 'string',
           default: 'fresh',
-          controls: {
-            active: '../flag',
-            unsetOnInactive: true,
-          },
+          controls: { active: '../flag' },
         },
       },
     });
-    loadFieldNodeAtMount(
-      root,
-      { flag: true, secret: 'held' },
-      WriteOption.Overwrite,
-    );
+    loadFieldNodeAtMount(root, { flag: true, secret: 'held' });
     const former = root.__childrenByName__!.secret;
     writeFieldNode(
       root.__childrenByName__!.flag,
@@ -69,7 +65,7 @@ describe('settle exits and budgets', () => {
     expect(root.__childrenByName__?.secret).toBeUndefined();
     expect(former.source).toBe('held');
     expect(former.isDetached).toBe(true);
-    expect(hasRetainedSlotOwnSource(root, '/secret', 'string')).toBe(false);
+    expect(hasRetainedSlotOwnSource(root, '/secret', 'string')).toBe(true);
     writeFieldNode(
       root.__childrenByName__!.flag,
       true,
@@ -77,89 +73,7 @@ describe('settle exits and budgets', () => {
       WriteOption.Overwrite,
     );
     expect(root.__childrenByName__?.secret).not.toBe(former);
-    expect(root.__childrenByName__?.secret?.source).toBe('fresh');
-  });
-
-  it('WRITE-032 exit policy reads only the previous committed declarations', () => {
-    const { root } = createTestTree({
-      type: 'object',
-      properties: {
-        flag: { type: 'boolean' },
-        other: { type: 'boolean' },
-        secret: {
-          type: 'string',
-          controls: {
-            active: '../flag',
-            unsetOnInactive: true,
-          },
-        },
-      },
-      allOf: [
-        {
-          controls: { active: './other' },
-          properties: {
-            secret: { type: 'string', controls: { unsetOnInactive: false } },
-          },
-        },
-      ],
-    });
-    loadFieldNodeAtMount(
-      root,
-      { flag: true, other: false, secret: 'old' },
-      WriteOption.Overwrite,
-    );
-    writeFieldNode(
-      root.__childrenByName__!.flag,
-      false,
-      FieldNodeWriteKind.Input,
-      WriteOption.Overwrite,
-    );
-    expect(hasRetainedSlotOwnSource(root, '/secret', 'string')).toBe(false);
-  });
-
-  it('TEST-069 exit Form clears descendants except their nearer false policy', () => {
-    const { root } = createTestTree({
-      type: 'object',
-      properties: {
-        flag: { type: 'boolean' },
-        branch: {
-          type: 'object',
-          controls: { active: '../flag' },
-          properties: {
-            drop: { type: 'string' },
-            keep: { type: 'string', controls: { unsetOnInactive: false } },
-          },
-        },
-      },
-    });
-    root.runtime.unsetOnInactive = true;
-    loadFieldNodeAtMount(
-      root,
-      { flag: true, branch: { drop: 'D', keep: 'K' } },
-      WriteOption.Overwrite,
-    );
-    writeFieldNode(
-      root.__childrenByName__!.flag,
-      false,
-      FieldNodeWriteKind.Input,
-      WriteOption.Overwrite,
-    );
-    expect(hasRetainedSlotOwnSource(root, '/branch/drop', 'string')).toBe(
-      false,
-    );
-    expect(readRetainedSlotSource(root, '/branch/keep', 'string')).toBe('K');
-    writeFieldNode(
-      root.__childrenByName__!.flag,
-      true,
-      FieldNodeWriteKind.Input,
-      WriteOption.Overwrite,
-    );
-    expect(
-      root.__childrenByName__?.branch?.__childrenByName__?.drop?.source,
-    ).toBeUndefined();
-    expect(
-      root.__childrenByName__?.branch?.__childrenByName__?.keep?.source,
-    ).toBe('K');
+    expect(root.__childrenByName__?.secret?.source).toBe('held');
   });
 
   it('WRITE-034 a departing host preserves sources of children already inactive', () => {
@@ -169,30 +83,23 @@ describe('settle exits and budgets', () => {
         flag: { type: 'boolean' },
         branch: {
           type: 'object',
-          controls: { active: '../flag', unsetOnInactive: true },
+          controls: { active: '../flag' },
           properties: {
             show: { type: 'boolean' },
             drop: { type: 'string', controls: { active: '../show' } },
-            keep: {
-              type: 'string',
-              controls: { active: '../show', unsetOnInactive: false },
-            },
+            keep: { type: 'string', controls: { active: '../show' } },
           },
         },
       },
     });
-    loadFieldNodeAtMount(
-      root,
-      {
-        flag: true,
-        branch: {
-          show: true,
-          drop: 'D',
-          keep: 'K',
-        },
+    loadFieldNodeAtMount(root, {
+      flag: true,
+      branch: {
+        show: true,
+        drop: 'D',
+        keep: 'K',
       },
-      WriteOption.Overwrite,
-    );
+    });
     writeFieldNode(
       root.__childrenByName__!.branch.__childrenByName__!.show,
       false,
@@ -223,24 +130,19 @@ describe('settle exits and budgets', () => {
           properties: {
             addr: {
               type: 'object',
-              controls: { unsetOnInactive: true },
               properties: { zip: { type: 'string' } },
             },
           },
         },
       ],
     });
-    loadFieldNodeAtMount(
-      root,
-      {
-        flag: true,
-        addr: {
-          city: 'C',
-          zip: 'Z',
-        },
+    loadFieldNodeAtMount(root, {
+      flag: true,
+      addr: {
+        city: 'C',
+        zip: 'Z',
       },
-      WriteOption.Overwrite,
-    );
+    });
     expect(root.__childrenByName__?.addr?.__childrenByName__?.zip?.source).toBe(
       'Z',
     );
@@ -257,23 +159,22 @@ describe('settle exits and budgets', () => {
     expect(hasRetainedSlotOwnSource(root, '/addr/zip', 'string')).toBe(true);
   });
 
-  it('WRITE-031 exit clearing leaves an exited object node extras unchanged', () => {
+  it('WRITE-031 exit leaves an exited object node extras unchanged', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
         flag: { type: 'boolean' },
         branch: {
           type: 'object',
-          controls: { active: '../flag', unsetOnInactive: true },
+          controls: { active: '../flag' },
           properties: { kept: { type: 'string' } },
         },
       },
     });
-    loadFieldNodeAtMount(
-      root,
-      { flag: true, branch: { kept: 'K', extra: 'E' } },
-      WriteOption.Overwrite,
-    );
+    loadFieldNodeAtMount(root, {
+      flag: true,
+      branch: { kept: 'K', extra: 'E' },
+    });
     const former = root.__childrenByName__!.branch;
     const extras = former.extras;
     writeFieldNode(
@@ -286,7 +187,7 @@ describe('settle exits and budgets', () => {
     expect(former.extras).toEqual({ extra: 'E' });
   });
 
-  it('SETTLE-011 and ERROR-204 settle the type selectors reading the caller’s union source', () => {
+  it('SETTLE-011 and ERROR-204 discard a write whose type selectors read the caller’s union source', () => {
     const schema = {
       type: 'object',
       properties: {
@@ -311,31 +212,29 @@ describe('settle exits and budgets', () => {
         FieldNodeWriteKind.CallerReplace,
         WriteOption.Overwrite,
       ),
-    ).not.toThrow();
-    const first = step(schema, undefined, { path: '', value: { a: 0 } });
-    expect(root.__outputValue__).toEqual(first.readings.get('')?.output);
-    expect(root.__childrenByName__?.a?.source).toBe(0);
+    ).toThrow(expect.objectContaining({ code: FormErrorCode.BudgetExceeded }));
+    expect(root.__outputValue__).toBeUndefined();
+    expect(root.__childrenByName__?.a?.source).toBeUndefined();
     expect(root.runtime.misfitPaths.has('/a')).toBe(false);
-    expect(root.runtime.diagnostics).toMatchObject({ status: 'stable' });
+    expect(root.runtime.diagnostics).toMatchObject({
+      status: 'degraded',
+      cause: 'budget',
+      exceededBudget: 'wave',
+    });
     writeFieldNode(
-      root.__childrenByName__!.a,
-      1,
-      FieldNodeWriteKind.Input,
+      root,
+      { a: 1 },
+      FieldNodeWriteKind.CallerReplace,
       WriteOption.Overwrite,
     );
-    const second = step(schema, first.state, { path: '/a', value: 1 });
-    expect(root.__outputValue__).toEqual(second.readings.get('')?.output);
+    expect(root.__outputValue__).toEqual({ a: '1' });
     expect(root.runtime.diagnostics.status).toBe('stable');
-    resetFieldNodeForm(root, { a: 'x' }, WriteOption.Overwrite);
-    const reset = step(schema, second.state, {
-      kind: 'load',
-      value: { a: 'x' },
-    });
-    expect(root.__outputValue__).toEqual(reset.readings.get('')?.output);
+    resetFieldNodeForm(root, { a: 'x' });
+    expect(root.__outputValue__).toEqual({ a: 'x' });
     expect(root.runtime.diagnostics.status).toBe('stable');
   });
 
-  it('SETTLE-011 keeps the caller source when Solve exhausts its budget', () => {
+  it('SETTLE-011 drops the caller source when the waves exhaust their budget', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -343,6 +242,7 @@ describe('settle exits and budgets', () => {
         b: { type: 'boolean', controls: { active: '../a' } },
       },
     });
+    loadFieldNodeAtMount(root, {});
     expect(() =>
       writeFieldNode(
         root,
@@ -352,14 +252,13 @@ describe('settle exits and budgets', () => {
       ),
     ).toThrow();
     expect(root.source).toEqual({});
-    expect(root.__childrenByName__?.a).toBeUndefined();
+    expect(root.__childrenByName__?.a?.source).toBeUndefined();
     expect(root.__childrenByName__?.b).toBeUndefined();
-    expect(readRetainedSlotSource(root, '/a')).toBe(true);
-    expect(readRetainedSlotSource(root, '/b')).toBe(true);
+    expect(readRetainedSlotSource(root, '/b')).toBeUndefined();
     expect(root.runtime.diagnostics).toMatchObject({
       status: 'degraded',
       cause: 'budget',
-      exceededBudget: 'solve',
+      exceededBudget: 'wave',
     });
   });
 
@@ -371,6 +270,7 @@ describe('settle exits and budgets', () => {
         b: { type: 'boolean', controls: { active: '../a' } },
       },
     });
+    loadFieldNodeAtMount(root, {});
     vi.stubEnv('NODE_ENV', 'production');
     try {
       expect(() =>
@@ -381,7 +281,7 @@ describe('settle exits and budgets', () => {
           WriteOption.Overwrite,
         ),
       ).toThrow();
-      expect(root.runtime.commitNumber).toBe(1);
+      expect(root.runtime.commitNumber).toBe(2);
       expect(root.runtime.diagnostics.status).toBe('degraded');
     } finally {
       vi.unstubAllEnvs();
@@ -410,6 +310,7 @@ describe('settle exits and budgets', () => {
         b: { type: 'boolean', controls: { active: '../a' } },
       },
     }).root;
+    loadFieldNodeAtMount(unstable, {});
     expect(() =>
       writeFieldNode(
         unstable,

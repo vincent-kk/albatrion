@@ -10,7 +10,7 @@ it.each([
   { label: 'nonempty array', list: ['new'] },
   { label: 'omitted array', list: undefined },
 ])(
-  'an empty Merge preserves preceding inactive whole input ($label) in one batch',
+  'a hidden object keeps its loaded value across writes to its name ($label), batched or not',
   ({ list }) => {
     const run = (batch: boolean) => {
       const root = nodeFromJSONSchema({
@@ -50,9 +50,7 @@ it.each([
       return { inactive, value: root.find('/box/held')!.value };
     };
     expect(run(true)).toEqual(run(false));
-    expect(run(true).value).toEqual({
-      a: 'new',
-      ...(list?.length ? { list } : {}),
-    });
+    // The writes made an undeclared key of the box, which goes when the object opens.
+    expect(run(true).value).toEqual({ a: 'old', list: ['old'] });
   },
 );

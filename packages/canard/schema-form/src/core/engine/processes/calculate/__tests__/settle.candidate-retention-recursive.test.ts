@@ -5,7 +5,7 @@ import type { BlueprintSchema } from '../../../structures/blueprint';
 import { dispatchMount, dispatchSetValue } from '../../dispatch';
 import { getDispatchNode } from './fixtures/getDispatchNode';
 
-it('R2 recursive candidate clearing preserves the closed root at each depth', () => {
+it('R2 recursive candidate departure preserves the closed root at each depth', () => {
   for (const depth of [4, 8, 12]) {
     const schema: BlueprintSchema = {
       type: 'object',
@@ -54,7 +54,7 @@ it('R2 recursive candidate clearing preserves the closed root at each depth', ()
         {
           controls: { active: './a' },
           properties: {
-            v: { $ref: '#/$defs/owned', controls: { unsetOnInactive: true } },
+            v: { $ref: '#/$defs/owned' },
           },
         },
         {

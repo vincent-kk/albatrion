@@ -36,7 +36,7 @@ it('creates a fresh nested field when the reopened host selects a different type
   expect(number.value).toBe(37);
   expect(oldString.value).toBe('saved');
   root.find('/kind')!.setValue('string');
-  expect(root.find('/group/value')!.value).toBeUndefined();
+  expect(root.find('/group/value')!.value).toBe('37');
   expect(root.find('/group/value')).not.toBe(oldString);
 });
 

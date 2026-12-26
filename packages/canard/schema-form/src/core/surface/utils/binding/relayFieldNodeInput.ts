@@ -9,7 +9,7 @@ import type { FieldNode, SetValueOption } from '../../type';
  * Relay an overridden input callback through the binding-only engine channel.
  * @param node - Public input occurrence
  * @param input - Value or call-site updater
- * @param option - Replacement, merge, and automatic-write flags
+ * @param option - Replacement or merge flag
  * @param relay - Callback receiving the evaluated input value
  * @param lifetime - Mounted input reporting this change
  * @returns Nothing; the dispatcher completes the synchronous batch

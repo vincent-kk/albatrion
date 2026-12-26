@@ -6,8 +6,8 @@ import { isArrayNode } from '@/schema-form/core/surface';
 import { WriteOption as SetValueOption } from '../../../foundations/types/value';
 
 it.each([false, true])(
-  'consumes a merge getter once before a subtree reset (per-call settlement=%s)',
-  (perCall) => {
+  'consumes a merge getter once before a subtree reset (sibling write=%s)',
+  (hasSiblingWrite) => {
     const root = nodeFromJSONSchema({
       jsonSchema: {
         type: 'object',
@@ -22,7 +22,6 @@ it.each([false, true])(
         },
       },
       defaultValue: { obj: { x: 0, y: 2 }, reset: 0, sibling: 0, copy: 0 },
-      disableAutomaticWrites: true,
     });
     let reads = 0;
     const incoming = {
@@ -32,13 +31,8 @@ it.each([false, true])(
     };
     const reset = root.find('/reset')!;
     root.batch(() => {
-      root.find('/obj')!.setValue(
-        incoming,
-        perCall
-          ? SetValueOption.Merge | SetValueOption.EnableAutomaticWrites
-          : SetValueOption.Merge,
-      );
-      if (perCall) root.find('/sibling')!.setValue(2);
+      root.find('/obj')!.setValue(incoming, SetValueOption.Merge);
+      if (hasSiblingWrite) root.find('/sibling')!.setValue(2);
       reset.setValue(9);
       reset.resetSubtree();
     });
@@ -47,8 +41,8 @@ it.each([false, true])(
     expect(root.value).toEqual({
       obj: { x: 1, y: 2 },
       reset: 0,
-      sibling: perCall ? 2 : 0,
-      copy: perCall ? 2 : 0,
+      sibling: hasSiblingWrite ? 2 : 0,
+      copy: 2,
     });
   },
 );
@@ -62,7 +56,7 @@ it('runs a virtual mark before a constituent reset when its other member is inac
         a: {
           type: 'string',
           controls: {
-            injectTo: (value) =>
+            inject: (value) =>
               value === 'marked' ? { '../c': 'reacted' } : {},
           },
         },

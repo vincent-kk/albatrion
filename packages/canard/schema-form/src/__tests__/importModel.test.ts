@@ -143,7 +143,7 @@ function readImports(file: string): { specifier: string; line: number }[] {
 it('keeps the calculator free of records and its steps reached only from operation', () => {
   const settle = join(sourceRoot, 'core/engine/processes/calculate');
   const calculator = join(settle, 'processes/settle');
-  const steps = ['solve', 'react', 'commit', 'collect'].map((name) => join(calculator, name));
+  const steps = ['wave', 'commit', 'collect'].map((name) => join(calculator, name));
   const records = [
     join(sourceRoot, 'core/engine/structures/record'),
     join(settle, 'structures/binding'),
@@ -206,18 +206,18 @@ function readLimitLiterals(file: string): string[] {
   return names;
 }
 
-it('declares the settlement budget, origin volume budget and supplied recursive depth once, and every other limit in settle and write reads them', () => {
+it('declares the limits of waves, structure, recursion and feedback once, and calculation and dispatch declare no other', () => {
   const engine = join(sourceRoot, 'core/engine');
   const homes = new Map([
-    [join(engine, 'processes/calculate/utils/budget/settlementBudget.ts'), 'SETTLEMENT_BUDGET'],
     [
-      join(engine, 'processes/calculate/utils/budget/originVolumeBudget.ts'),
-      'ORIGIN_VOLUME_BUDGET',
+      join(engine, 'processes/calculate/processes/settle/constants/waveLimit.ts'),
+      ['WAVE_LIMIT'],
     ],
     [
-      join(engine, 'processes/calculate/utils/loadProtection/suppliedRecursiveDepth.ts'),
-      'SUPPLIED_RECURSIVE_DEPTH',
+      join(engine, 'processes/calculate/processes/settle/constants/structureLimit.ts'),
+      ['STRUCTURE_LIMIT', 'RECURSION_DEPTH_LIMIT'],
     ],
+    [join(engine, 'processes/dispatch/constants/feedbackLimit.ts'), ['FEEDBACK_LIMIT']],
   ]);
   const literals: string[] = [];
   for (const directory of [join(engine, 'processes/calculate'), join(engine, 'processes/dispatch')])
@@ -234,8 +234,8 @@ it('declares the settlement budget, origin volume budget and supplied recursive 
         literals.push(`${relative(sourceRoot, file)}: ${name}`);
     }
   expect(literals).toEqual([]);
-  for (const [file, name] of homes)
-    expect(readLimitLiterals(file), relative(sourceRoot, file)).toEqual([name]);
+  for (const [file, names] of homes)
+    expect(readLimitLiterals(file), relative(sourceRoot, file)).toEqual(names);
 });
 
 /**

@@ -53,7 +53,7 @@ export function readEvidence(file, head, testedCommit = head) {
         ':(exclude)' + packagePath + '/agents-workflow/**',
         ':(exclude)' +
           packagePath +
-          '/tools/step-engine/lists/failing-tests.tsv',
+          '/tools/engine-tests/lists/failing-tests.tsv',
       ),
       '',
       'Work 2 evidence predates changes to executable inputs',

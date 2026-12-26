@@ -53,7 +53,7 @@ export async function sample(
   { verify = false, timed = false, counterexample = false } = {},
 ) {
   const { engine } = binding;
-  const scenario = catalog[cell.id](cell.width);
+  const scenario = catalog[cell.id](cell.width, binding.injectKey);
   const errors = [];
   const cleanups = [];
   let phase = 'load';
@@ -87,7 +87,9 @@ export async function sample(
     };
     const prepare = () => {
       root = engine.buildFieldNodeTree(props);
-      engine.mountFieldNode(root, undefined, undefined, {
+      // The archived base takes a write option between the value and the settings.
+      const writeOption = engine.mountFieldNode.length > 3 ? [undefined] : [];
+      engine.mountFieldNode(root, undefined, ...writeOption, {
         deferValidation: true,
       });
       return materialize(root);

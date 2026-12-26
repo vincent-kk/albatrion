@@ -12,7 +12,7 @@ it('observes empty fills, converted sources and each text-order mechanism', () =
   expect(fresh).toEqual(
     new Set([
       'live empty derived',
-      'live empty injectTo',
+      'live empty inject',
       'projection fed by a fill',
       'marked empty default',
       'live empty default',

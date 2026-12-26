@@ -41,7 +41,7 @@ export const leaveAndReturnEntries: readonly RequirementEntry[] = [
     scene: {
       id: 'requirements/live-node-that-leaves-and-returns-in-one-settlement',
       origin:
-        'A node live at the last commit leaves while a derived chain is half settled and returns; its injectTo must not fire and its default must not be given again',
+        'A node live at the last commit leaves while a derived chain is half settled and returns; its inject must not fire and its default must not be given again',
       schema: {
         type: 'object',
         properties: {
@@ -54,7 +54,7 @@ export const leaveAndReturnEntries: readonly RequirementEntry[] = [
             default: 'DEF',
             controls: {
               active: '../d1 === 0 || ../d2 === 1',
-              injectTo: () => ({ '/log': 'SPURIOUS' }),
+              inject: () => ({ '/log': 'SPURIOUS' }),
             },
           },
         },

@@ -24,7 +24,7 @@ const switchKinds = (
   const schema = createFixedBranchSchema(count);
   return runOnStepReference(schema, () => {
     const { root } = createTestTree(schema);
-    settleFieldNodeMount(root, { kind: 'kind_0' }, WriteOption.Overwrite);
+    settleFieldNodeMount(root, { kind: 'kind_0' });
     if (writes.length === 0) check(root);
     for (const kind of writes) {
       writeSettlementFixture(

@@ -42,7 +42,6 @@ export function buildShape(node: BlueprintNode): ShapeInput {
   const shape: ShapeInput = Object.freeze({
     schemaPath: node.schemaPath,
     kinds: Object.freeze([...kinds]),
-    separateUnionRoutes: node.hasUnionLayoutChildren === true,
     ...(readLayout && { storedLayout: () => buildStoredLayout(readLayout()) }),
   });
   shapes.set(node, shape);

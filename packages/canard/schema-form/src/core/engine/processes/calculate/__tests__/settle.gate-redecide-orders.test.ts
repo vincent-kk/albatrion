@@ -8,13 +8,21 @@ import {
   createOrderedGateForm,
   createRandom,
 } from './fixtures/createOrderedGateForm';
-import { readSettledForm } from './fixtures/readSettledForm';
+import { type SettledReadings, readSettledForm } from './fixtures/readSettledForm';
 import { reorderProperties } from './fixtures/reorderProperties';
 
 /** Seeds of the complete range. */
 const SEEDS = 300;
 /** Shuffled declaration orders compared with the generated one per seed. */
 const SHUFFLES = 3;
+/**
+ * `f` shows without a value from the start, and its only default stands in a fragment. A fragment that applies after the
+ * first wave does not fill it, while a load of the settled value applies the fragment at once.
+ */
+const dropLateDefault = ({ value, ...rest }: SettledReadings) => ({
+  ...rest,
+  value: { ...Object(value), f: undefined },
+});
 describe('generated gate forms settle independently of the declaration order of sibling properties', () => {
   const freshSampler = createSeedSampler(SEEDS, ORDERED_GATE_CLASSES, 10);
 
@@ -56,7 +64,8 @@ describe('generated gate forms settle independently of the declaration order of 
       if (!freshSampler.accept(shape)) continue;
       const generated = readSettledForm(schema, load, ['/u', '/r/w']);
       const fresh = readSettledForm(schema, generated.value, ['/u', '/r/w']);
-      if (!isDeepStrictEqual(fresh, generated)) differing.push(seed);
+      if (!isDeepStrictEqual(dropLateDefault(fresh), dropLateDefault(generated)))
+        differing.push(seed);
     }
     expect(freshSampler.shortfall()).toStrictEqual([]);
     expect(differing).toStrictEqual([]);

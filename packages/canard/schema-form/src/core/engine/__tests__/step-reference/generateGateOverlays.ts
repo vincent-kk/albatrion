@@ -30,9 +30,9 @@ export function generateGateOverlays(
       patch: { type: pick(2) ? 'number' : 'string' },
     },
     {
-      name: 'gate injectTo',
+      name: 'gate inject',
       active: './mode === true',
-      patch: { controls: { injectTo: 'v => ({ "../checkpoint": v ?? 0 })' } },
+      patch: { controls: { inject: 'v => ({ "../checkpoint": v ?? 0 })' } },
     },
   ];
   for (const { name, active, patch } of facets) {

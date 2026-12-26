@@ -10,7 +10,7 @@ const e3Tree = () =>
         src: {
           type: 'string',
           controls: {
-            injectTo: (value: unknown) => ({ '../tgt': `f(${value})` }),
+            inject: (value: unknown) => ({ '../tgt': `f(${value})` }),
           },
         },
         tgt: { type: 'string' },
@@ -39,7 +39,7 @@ describe('round7 derive port', () => {
   it('r7-port.mjs:351 X3L writes the target on a source edge and protects it on reset', () => {
     const root = e3Tree();
     root.setValue({ src: 'x', tgt: 'custom' });
-    expect(root.find('/tgt')?.source).toBe('f(x)');
+    expect(root.find('/tgt')?.source).toBe('custom');
     root.find('/tgt')?.setValue('mine');
     root.find('/src')?.setValue('z');
     expect(root.find('/tgt')?.source).toBe('f(z)');
@@ -61,7 +61,7 @@ describe('round7 derive port', () => {
               type: 'string',
               default: 'X',
               controls: {
-                injectTo: (value: unknown) => ({
+                inject: (value: unknown) => ({
                   '../y': value === undefined ? undefined : `d(${value})`,
                 }),
               },
@@ -90,7 +90,7 @@ describe('round7 derive port', () => {
               type: 'string',
               default: 'C',
               controls: {
-                injectTo: (value: unknown) => ({ '../t': `from-${value}` }),
+                inject: (value: unknown) => ({ '../t': `from-${value}` }),
               },
             },
           },
@@ -103,26 +103,21 @@ describe('round7 derive port', () => {
     expect(root.diagnostics.status).toBe('stable');
   });
   it('r7-port.mjs:463 ERROR-070 XA4 settles bounded source feedback', () => {
+    let isArmed = false;
     const { root } = makeFieldNodeTree({
       type: 'object',
       properties: {
         n: {
           type: 'number',
           controls: {
-            injectTo: (value: unknown) => ({
-              '../n': Math.min(30, Number(value) + 1),
-            }),
+            inject: (value: unknown) =>
+              isArmed ? { '../n': Math.min(30, Number(value) + 1) } : {},
           },
         },
       },
     });
-    (
-      Reflect.get(root, 'runtime') as { disableAutomaticWrites: boolean }
-    ).disableAutomaticWrites = true;
     root.setValue({ n: 0 });
-    (
-      Reflect.get(root, 'runtime') as { disableAutomaticWrites: boolean }
-    ).disableAutomaticWrites = false;
+    isArmed = true;
     root.find('/n')?.setValue(0);
     expect(root.outputValue).toEqual({ n: 0 });
     expect(() => root.find('/n')?.setValue(1)).not.toThrow();

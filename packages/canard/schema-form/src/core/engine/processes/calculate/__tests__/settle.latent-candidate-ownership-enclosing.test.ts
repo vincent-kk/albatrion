@@ -4,19 +4,18 @@ import { createDispatchTree } from '../../../__tests__/fixtures/createDispatchTr
 import type { BlueprintSchema } from '../../../structures/blueprint';
 import { FieldNodeEventType } from '../../../structures/record';
 import type { FieldNodeDelivery } from '../../../structures/record';
-import type { Validator } from '../../validate';
 import {
   dispatchMount,
   dispatchSetValue,
   dispatchValidate,
   subscribeFieldNode,
 } from '../../dispatch';
+import type { Validator } from '../../validate';
 import { readFieldNodeDefaultValue } from '../processes/reflect';
 import { getDispatchNode } from './fixtures/getDispatchNode';
-import { readRetainedSlotEntry } from './fixtures/readRetainedSlotSource';
 import { readRetainedSlotSource } from './fixtures/readRetainedSlotSource';
 
-it('discards the array descendant with a numeric name before a nested object exit', async () => {
+it('keeps the rows of a list while an object with a numeric name shows at its address', async () => {
   const a: BlueprintSchema = {
     type: 'object',
     allOf: [
@@ -66,16 +65,14 @@ it('discards the array descendant with a numeric name before a nested object exi
   const events: FieldNodeDelivery[] = [];
   subscribeFieldNode(root, (event) => events.push(event));
   dispatchSetValue(getDispatchNode(root, 'b'), false);
-  const metadata = readRetainedSlotEntry(root, '/v/0/0', 'number');
-  expect(metadata).toBeDefined();
   expect(readRetainedSlotSource(root, '/v/0/0', 'number')).toBe(5);
   dispatchSetValue(getDispatchNode(root, 'a'), true);
   dispatchSetValue(getDispatchNode(root, 'inner'), false);
   expect(readRetainedSlotSource(root, '/v/0/0', 'number')).toBeUndefined();
   dispatchSetValue(getDispatchNode(root, 'a'), false);
   dispatchSetValue(getDispatchNode(root, 'b'), true);
-  const expected = { a: false, b: true, inner: false };
-  expect(getDispatchNode(root, 'v').__value__).toEqual([]);
+  const expected = { a: false, b: true, inner: false, v: [{ '0': 5 }] };
+  expect(getDispatchNode(root, 'v').__value__).toEqual([{ '0': 5 }]);
   expect(root.__value__).toEqual(expected);
   expect(root.__outputValue__).toEqual(expected);
   expect(

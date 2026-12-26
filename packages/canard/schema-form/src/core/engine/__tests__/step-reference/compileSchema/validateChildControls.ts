@@ -7,15 +7,6 @@ import type { Schema } from '../types';
  */
 export function validateChildControls(controls: Schema): void {
   for (const name of Object.keys(controls))
-    if (
-      ![
-        'active',
-        'default',
-        'derived',
-        'inactiveValue',
-        'unsetOnInactive',
-        'resetInteraction',
-      ].includes(name)
-    )
+    if (!['active', 'default', 'derived', 'resetInteraction'].includes(name))
       throw new OutsideReferenceError(name);
 }

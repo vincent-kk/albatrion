@@ -68,12 +68,9 @@ it('matches sequential caller histories across write pairs, activity and ancesto
                     ...(ancestorName !== 'absent' && { o: ancestor }),
                   },
                   validationMode: ValidationMode.None,
-                  disableAutomaticWrites: true,
                 });
                 if (activity === 'retained')
-                  root
-                    .find('/open')!
-                    .setValue(false, WriteOption.EnableAutomaticWrites);
+                  root.find('/open')!.setValue(false);
                 if (first === 0 && second === 0 && length === 2) {
                   const host = root.find('/o');
                   expect(Boolean(host)).toBe(
@@ -100,10 +97,7 @@ it('matches sequential caller histories across write pairs, activity and ancesto
                   ] of sequence) {
                     const target = path ? root.find(path) : root;
                     if (!target) continue;
-                    target.setValue(
-                      value,
-                      option | WriteOption.DisableAutomaticWrites,
-                    );
+                    target.setValue(value, option);
                     reachedTargets.add(path);
                   }
                 };
@@ -235,7 +229,6 @@ it('compares updater and undefined writes after retaining or publishing a descen
                   arr: ['v'],
                 },
                 validationMode: ValidationMode.None,
-                disableAutomaticWrites: true,
               });
               const calls = () => {
                 for (const [
@@ -243,11 +236,7 @@ it('compares updater and undefined writes after retaining or publishing a descen
                   [path, input, option = WriteOption.Overwrite],
                 ] of writes.entries()) {
                   const node = path ? root.find(path) : root;
-                  const write = () =>
-                    node!.setValue(
-                      input,
-                      option | WriteOption.DisableAutomaticWrites,
-                    );
+                  const write = () => node!.setValue(input, option);
                   if (mode === 'nested' && index === 1) root.batch(write);
                   else write();
                 }
@@ -314,7 +303,6 @@ it('compares both write orders and replacement boundaries for branch, terminal, 
             },
           },
           validationMode: ValidationMode.None,
-          disableAutomaticWrites: true,
         });
         let seen: unknown;
         const calls = () => {

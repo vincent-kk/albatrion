@@ -60,7 +60,7 @@ const listOf = (root: DispatchTestNode): DispatchTestNode =>
  */
 const mounted = (schema: BlueprintSchema, input: unknown): DispatchTestNode => {
   const { root } = createDispatchTree(schema);
-  dispatchMount(root, input, WriteOption.Overwrite, { deferValidation: true });
+  dispatchMount(root, input, { deferValidation: true });
   return root;
 };
 
@@ -148,8 +148,8 @@ describe('splice admission declines and the general path settles', () => {
       { key: 9 },
     ],
     [
-      'injectTo',
-      itemsWith({ injectTo: (value: unknown) => ({ '../key': value }) }),
+      'inject',
+      itemsWith({ inject: (value: unknown) => ({ '../key': value }) }),
       [{ field: 1 }, { field: 2 }, { field: 3 }],
       { field: 9 },
     ],
@@ -309,7 +309,7 @@ describe('splice admission declines and the general path settles', () => {
         const tail = root.children![2];
         expect(dispatchRemove(root, 1)).toBe(2);
         expect(root.children?.[1]).toBe(tail);
-        expect(root.__outputValue__).toEqual([null, 3]);
+        expect(root.__outputValue__).toEqual([undefined, 3]);
       },
       (root) => {
         expect(dispatchRemove(root, 0)).toBeUndefined();

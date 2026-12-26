@@ -70,7 +70,7 @@ it('switching an unreleased initial load to OnRequest prepares only compilation'
   expect(validate).not.toHaveBeenCalled();
 });
 
-it('an abandoned render cannot apply speculative mode or write defaults', async () => {
+it('an abandoned render cannot apply speculative mode', async () => {
   const ref = createRef<FormHandle>();
   let setSpeculative!: (value: boolean) => void;
   const pending = new Promise<never>(() => undefined);
@@ -100,7 +100,6 @@ it('an abandoned render cannot apply speculative mode or write defaults', async 
               ? core.ValidationMode.None
               : core.ValidationMode.OnRequest
           }
-          disableAutomaticWrites={speculative}
           validatorFactory={validator}
         >
           <span />

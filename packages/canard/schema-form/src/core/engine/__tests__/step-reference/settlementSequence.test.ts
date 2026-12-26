@@ -15,7 +15,7 @@ describe('reference settlement sequence', () => {
           type: 'number',
           controls: {
             derived: '../d1 - ../a',
-            injectTo: 'v => ({ "../seen": v })',
+            inject: 'v => ({ "../seen": v })',
           },
         },
         seen: { type: 'number' },
@@ -90,7 +90,7 @@ describe('reference settlement sequence', () => {
           type: JSON_VALUE_TYPES,
           default: 'KR',
           controls: {
-            injectTo: (value: unknown) =>
+            inject: (value: unknown) =>
               value === 'KR' ? { '../cur': 'KRW' } : { '../err': true },
           },
         },
@@ -115,7 +115,7 @@ describe('reference settlement sequence', () => {
         x: {
           type: JSON_VALUE_TYPES,
           default: 1,
-          controls: { injectTo: 'v => v === 2 ? ({"../d": 999}) : ({})' },
+          controls: { inject: 'v => v === 2 ? ({"../d": 999}) : ({})' },
         },
         d: { type: JSON_VALUE_TYPES, controls: { derived: '../x * 10' } },
       },
@@ -134,12 +134,12 @@ describe('reference settlement sequence', () => {
         kick: {
           type: JSON_VALUE_TYPES,
           controls: {
-            injectTo: 'v => v === 1 ? ({"../a": 2, "../phase": 1}) : ({})',
+            inject: 'v => v === 1 ? ({"../a": 2, "../phase": 1}) : ({})',
           },
         },
         phase: {
           type: JSON_VALUE_TYPES,
-          controls: { injectTo: 'v => v === 1 ? ({"../a": 1}) : ({})' },
+          controls: { inject: 'v => v === 1 ? ({"../a": 1}) : ({})' },
         },
       },
     };
@@ -228,7 +228,7 @@ describe('reference settlement sequence', () => {
       allOf: [
         {
           controls: { active: './lock === true' },
-          properties: { n: { controls: { injectTo: 'v => ({"../out": v})' } } },
+          properties: { n: { controls: { inject: 'v => ({"../out": v})' } } },
         },
       ],
     };

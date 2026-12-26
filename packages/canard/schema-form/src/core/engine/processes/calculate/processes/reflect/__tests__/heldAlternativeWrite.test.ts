@@ -32,7 +32,9 @@ it('refuses writes to a field held across a committed node type change', () => {
   reference = step(schema, reference.state, { path: '/numeric', value: true });
   expect(root.find('/shared')).not.toBe(held);
   expect(held.value).toBe('7');
-  expect(root.outputValue).toEqual(reference.readings.get('')?.output);
+  // The number field reads the source the string field left.
+  const switched = { open: true, numeric: true, shared: 7 };
+  expect(root.outputValue).toEqual(switched);
 
   const warning = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
   try {
@@ -42,7 +44,7 @@ it('refuses writes to a field held across a committed node type change', () => {
       instance,
       value: '8',
     });
-    expect(root.outputValue).toEqual(reference.readings.get('')?.output);
+    expect(root.outputValue).toEqual(switched);
     expect(warning).toHaveBeenCalledExactlyOnceWith(
       FormWarningCode.DetachedNodeWrite,
       expect.any(String),

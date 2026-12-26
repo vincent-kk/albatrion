@@ -2,7 +2,7 @@
 
 ## Requirements
 
-조작 하나가 남긴 후보와 이전 읽기를 비교하여 바뀐 것만 결과에 담습니다. 조작의 진행은 [operate](../operate/DETAIL.md)이, 결과의 반영은 [reflect](../../reflect/DETAIL.md)가 맡습니다.
+조작 하나가 남긴 후보와 이전 읽기를 비교하여 바뀐 것만 결과에 담습니다. 조작의 진행은 [operate](../operate/INTENT.md)이, 결과의 반영은 [reflect](../../reflect/DETAIL.md)가 맡습니다.
 
 ## API Contracts
 
@@ -12,7 +12,7 @@
 
 ### collect-boundary — 결과 정리의 불변식
 
-정리는 확정된 상태를 읽기만 합니다.
+정리는 폼의 값과 원본을 바꾸지 않으며, 수명별 읽기와 보고 목록만 새로 고칩니다. 버릴 입력의 보고는 되돌리기 전에 모으며, 그 결과에는 바뀐 읽기나 수명이 없습니다.
 
 ## Last Updated
 

@@ -52,71 +52,67 @@ describe('child selection through public writes', () => {
     expect(failures).toEqual([]);
   });
 
-  it.each([false, true])(
-    'settles if-then branches under an escaped key with automatic writes disabled=%s',
-    (disabled) => {
-      for (const guardMode of [
-        undefined,
-        'normal',
-        'throw',
-        'promise',
-      ] satisfies (TestGuardMode | undefined)[]) {
-        for (const nested of [false, true]) {
-          const host = {
-            type: 'object',
-            properties: { kind: { type: 'string' } },
-            if: { properties: { kind: { const: 'on' } }, required: ['kind'] },
-            then: {
-              properties: { detail: { type: 'string', default: 'shown' } },
-            },
-            else: { properties: { fallback: { type: 'number', default: 7 } } },
+  it('settles if-then branches under an escaped key', () => {
+    for (const guardMode of [
+      undefined,
+      'normal',
+      'throw',
+      'promise',
+    ] satisfies (TestGuardMode | undefined)[]) {
+      for (const nested of [false, true]) {
+        const host = {
+          type: 'object',
+          properties: { kind: { type: 'string' } },
+          if: { properties: { kind: { const: 'on' } }, required: ['kind'] },
+          then: {
+            properties: { detail: { type: 'string', default: 'shown' } },
+          },
+          else: { properties: { fallback: { type: 'number', default: 7 } } },
+        };
+        const schema: BlueprintSchema = nested
+          ? { type: 'object', properties: { 'a/b~c': host } }
+          : host;
+        const history = () => {
+          const { root } = createDispatchTree(
+            schema,
+            undefined,
+            guardMode
+              ? createTestValidator(guardMode)
+              : createTestValidator(),
+            { hasConsumer: () => true, report: () => undefined },
+          );
+          const outputs: unknown[] = [];
+          const run = (write: () => void) => {
+            try {
+              write();
+            } catch (error) {
+              outputs.push(String(error));
+            }
+            outputs.push(structuredClone(root.__outputValue__));
           };
-          const schema: BlueprintSchema = nested
-            ? { type: 'object', properties: { 'a/b~c': host } }
-            : host;
-          const history = () => {
-            const { root } = createDispatchTree(
-              schema,
-              undefined,
-              guardMode
-                ? createTestValidator(guardMode)
-                : createTestValidator(),
-              { hasConsumer: () => true, report: () => undefined },
-            );
-            root.runtime.disableAutomaticWrites = disabled;
-            const outputs: unknown[] = [];
-            const run = (write: () => void) => {
-              try {
-                write();
-              } catch (error) {
-                outputs.push(String(error));
-              }
-              outputs.push(structuredClone(root.__outputValue__));
-            };
+          run(() =>
+            dispatchMount(
+              root,
+              nested ? { 'a/b~c': { kind: 'off' } } : { kind: 'off' },
+            ),
+          );
+          for (const kind of ['on', 'off', 'on'])
             run(() =>
-              dispatchMount(
-                root,
-                nested ? { 'a/b~c': { kind: 'off' } } : { kind: 'off' },
+              dispatchSetValue(
+                find(root, nested ? '/a~1b~0c/kind' : '/kind')!,
+                kind,
+                WriteOption.Overwrite,
               ),
             );
-            for (const kind of ['on', 'off', 'on'])
-              run(() =>
-                dispatchSetValue(
-                  find(root, nested ? '/a~1b~0c/kind' : '/kind')!,
-                  kind,
-                  WriteOption.Overwrite,
-                ),
-              );
-            return outputs;
-          };
-          if (guardMode === 'throw' || guardMode === 'promise')
-            pinPresentReadings({ guardMode, nested, outputs: history() });
-          else
-            runOnStepReference(schema, history, {
-              switches: { conditionProvider: ajvConditionProvider() },
-            });
-        }
+          return outputs;
+        };
+        if (guardMode === 'throw' || guardMode === 'promise')
+          pinPresentReadings({ guardMode, nested, outputs: history() });
+        else
+          runOnStepReference(schema, history, {
+            switches: { conditionProvider: ajvConditionProvider() },
+          });
       }
-    },
-  );
+    }
+  });
 });

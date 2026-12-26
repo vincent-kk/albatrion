@@ -1,6 +1,6 @@
 /**
- * Unwind reactions after the refusal has recorded its participants (MODEL 345).
- * The settlement retains the report and selects the diagnostic checkpoint.
+ * End an input that exceeds the wave or the structure limit. The state records which one before the throw;
+ * `operate` catches this error, reports it and discards the input.
  */
 export class BudgetError extends Error {
   constructor() {

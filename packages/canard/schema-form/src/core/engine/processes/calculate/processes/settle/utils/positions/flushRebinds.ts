@@ -2,9 +2,8 @@ import type { State } from '../../../../structures/state/types/state';
 import { rebindCell } from './rebindCell';
 
 /**
- * Rule P1a, R4, the flush: after every membership assignment of an input phase and before propagation starts, rebind
- * each cell of the dirty list from its lowest changed level and clear its mark. Called at the entry of `propagate`;
- * an empty list costs one length read.
+ * Rebind each position cell whose arrays changed, from its lowest changed level, and clear its mark. `publishWave` calls it
+ * first: after every change of an item list and before an output is published, so no cell reads a former item.
  * @param state - The state; empties `rebinds` and resets each listed cell's `rebindLevel` to Infinity.
  */
 export function flushRebinds(state: State): void {

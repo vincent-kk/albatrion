@@ -1,7 +1,6 @@
 import { expect, it, vi } from 'vitest';
 
 import { createDispatchTree } from '../../../../../__tests__/fixtures/createDispatchTree';
-import { step } from '../../../../../__tests__/step-reference/step';
 import { FieldNodeEventType } from '../../../../../structures/record';
 import {
   dispatchBatch,
@@ -17,7 +16,7 @@ it('delivers the two published endpoints of the outer batch while keeping interm
       trigger: {
         type: 'number',
         controls: {
-          injectTo: (value: unknown) => ({
+          inject: (value: unknown) => ({
             '/receipt': value === 1 ? 7 : undefined,
           }),
         },
@@ -47,12 +46,10 @@ it('delivers the two published endpoints of the outer batch while keeping interm
     expect(receiptValue).not.toHaveBeenCalled();
     expect(onChange).not.toHaveBeenCalled();
   });
-  const load = step(schema, undefined, { kind: 'load', value: initial });
-  const reference = step(schema, load.state, {
-    kind: 'batch',
-    writes: [{ path: '/trigger', value: 1 }, { path: '/trigger', value: 0 }],
-  });
   expect(triggerValue).not.toHaveBeenCalled();
-  expect(receiptValue).toHaveBeenCalledExactlyOnceWith({ previous: 0, current: 7 });
-  expect(onChange).toHaveBeenCalledExactlyOnceWith(reference.readings.get('')?.output);
+  expect(receiptValue).toHaveBeenCalledExactlyOnceWith({
+    previous: 0,
+    current: undefined,
+  });
+  expect(onChange).toHaveBeenCalledExactlyOnceWith({ trigger: 0 });
 });

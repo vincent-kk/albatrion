@@ -1,28 +1,28 @@
-import { LEAF, SELECTION } from '../../../../structures/graph/constants/occurrenceKinds';
-import type { State } from '../../../../structures/state/types/state';
+import {
+  FLAG,
+  GATE,
+  SELECTION,
+} from '../../../../structures/graph/constants/occurrenceKinds';
 import type { Graph } from '../../../../structures/graph/types/graph';
+import type { State } from '../../../../structures/state/types/state';
 import { enqueue } from '../queue/enqueue';
 
 /**
- * Mark every derived occurrence of a new instance stale and queue it, so each formula, flag and gate evaluates in
- * the next propagation.
+ * Queue every condition, selection and presentation rule of a new instance, so each is decided with it. A formula
+ * waits until its field is live.
  *
- * @param state - the mounted form; reads load state, writes `initialHeld` and `forcedAt` and enqueues occurrences.
+ * @param state - the mounted form; enqueues occurrences.
  * @param graph - the template the instance was made from.
  * @param map - the instance's map from template local index to occurrence id, as returned by `instantiate`.
  */
 export function activate(state: State, graph: Graph, map: number[]) {
-  for (let templateOccurrence = 0; templateOccurrence < graph.count; templateOccurrence++) {
-    if (!graph.formula[templateOccurrence] && graph.kind[templateOccurrence] !== SELECTION) continue;
-    const id = map[templateOccurrence];
+  for (let local = 0; local < graph.count; local++) {
+    const kind = graph.kind[local];
     if (
-      state.loading &&
-      !state.injections?.writeAncestry &&
-      graph.kind[templateOccurrence] === LEAF &&
-      state.readAccepted[id](state, id, state.stored[state.slot[id]]) !== undefined
+      kind === GATE ||
+      kind === SELECTION ||
+      (kind === FLAG && graph.formula[local])
     )
-      state.initialHeld[id] = true;
-    state.forcedAt[id] = state.revision;
-    enqueue(state, id);
+      enqueue(state, map[local]);
   }
 }

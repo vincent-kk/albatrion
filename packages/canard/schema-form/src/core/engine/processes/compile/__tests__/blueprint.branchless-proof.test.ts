@@ -1,9 +1,7 @@
-import { readRetiredObservation } from '@/schema-form/core/__tests__/fixtures/readRetiredObservation';
-
 import { describe, expect, it } from 'vitest';
 
-import { blueprint } from '../compile';
 import { getFeatureNodeIndex } from '../../../structures/blueprint';
+import { blueprint } from '../compile';
 
 // filid:contract branchless-proof branchless-features
 describe('branchless declaration reach and independent capabilities', () => {
@@ -30,8 +28,6 @@ describe('branchless declaration reach and independent capabilities', () => {
       hasExpressions: false,
       hasDerive: false,
       hasWatch: false,
-      hasState: false,
-      hasDependencies: false,
     });
     expect(result.fragments.length).toBeGreaterThan(result.nodes.length);
   });
@@ -108,7 +104,7 @@ describe('branchless declaration reach and independent capabilities', () => {
     expect(Reflect.get(ignored, 'capabilities').isBranchless).toBe(true);
   });
 
-  it('retains state/watch indexes when those features have no gates', () => {
+  it('retains the watch index when no field has a gate', () => {
     const result = blueprint({
       type: 'object',
       properties: {
@@ -119,21 +115,12 @@ describe('branchless declaration reach and independent capabilities', () => {
     const capabilities = Reflect.get(result, 'capabilities');
     expect(capabilities).toMatchObject({
       isBranchless: true,
-      hasState: true,
       hasWatch: true,
-      hasDependencies: true,
     });
     const index = getFeatureNodeIndex(result);
-    expect(readRetiredObservation(index, 'stateKeyNodes').has(result.root.childEntries[0].node.id)).toBe(
-      true,
-    );
-    expect(readRetiredObservation(index, 'stateKeyNodes').has(result.root.childEntries[1].node.id)).toBe(
-      true,
-    );
     expect(index.watchNodes.has(result.root.childEntries[0].node.id)).toBe(
       true,
     );
-    expect(readRetiredObservation(result, 'dependencies')['/b']).toHaveLength(1);
     expect(getFeatureNodeIndex(result)).toBe(index);
   });
 
@@ -142,11 +129,8 @@ describe('branchless declaration reach and independent capabilities', () => {
     const second = blueprint({ type: 'number' });
     const index = getFeatureNodeIndex(first);
     expect(getFeatureNodeIndex(second)).toBe(index);
-    expect(Reflect.get(readRetiredObservation(index, 'stateKeyNodes'), 'add')).toBeUndefined();
-    expect(Reflect.get(readRetiredObservation(index, 'stateKeyChildren'), 'set')).toBeUndefined();
+    expect(Reflect.get(index.watchNodes, 'add')).toBeUndefined();
     expect(Object.isFrozen(index)).toBe(true);
     expect(first.expressions).not.toBe(second.expressions);
-    expect(readRetiredObservation(first, 'dependencies')).not.toBe(readRetiredObservation(second, 'dependencies'));
-    expect(Object.isFrozen(readRetiredObservation(first, 'dependencies'))).toBe(true);
   });
 });

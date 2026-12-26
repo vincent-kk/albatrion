@@ -16,11 +16,10 @@ export const requiredFeatures = [
   'control.readOnly',
   'control.disabled',
   'control.active',
-  'control.injectTo',
+  'control.inject',
   'control.derived',
   'control.watch',
   'control.default',
-  'control.unsetOnInactive',
   'control.resetInteraction',
   'schema.items',
   'schema.prefixItems',
@@ -52,7 +51,6 @@ export const requiredFeatures = [
   'write.resetSubtree',
   'write.null',
   'write.wrongKind',
-  'write.disableAutomaticWrites',
 ] as const;
 
 /** Pairs are independent requirements rather than tags emitted by the generator. */
@@ -68,7 +66,7 @@ export const requiredPairs: readonly (readonly [string, string])[] = [
   ['schema.if', 'write.same'],
   ['schema.items', 'write.pop'],
   ['schema.items', 'write.clear'],
-  ['control.injectTo', 'write.bulk'],
+  ['control.inject', 'write.bulk'],
   ['control.derived', 'write.bulk'],
   ['option.virtual', 'write.batch'],
   ['schema.recursiveRef', 'write.push'],

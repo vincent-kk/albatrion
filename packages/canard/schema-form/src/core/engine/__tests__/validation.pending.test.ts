@@ -65,7 +65,7 @@ it.each(['null', 'throw', 'compile'] as const)(
             compileGuard: () => () => true,
           },
     );
-    dispatchMount(root, 'old', undefined, { deferValidation: true });
+    dispatchMount(root, 'old', { deferValidation: true });
     runtime.validationMode = ValidationMode.OnChange;
     runtime.reportValidationFailure = vi.fn();
     const listener = vi.fn();
@@ -89,7 +89,7 @@ it('IR-6 a commit-only change accepts the verdict without keeping pending', asyn
       }),
     compileGuard: () => () => true,
   });
-  dispatchMount(root, 'old', undefined, { deferValidation: true });
+  dispatchMount(root, 'old', { deferValidation: true });
   runtime.validationMode = ValidationMode.OnChange;
   dispatchSetValue(root, 'new');
   clock.frame();
@@ -111,7 +111,7 @@ it('IR-6 an obsolete asynchronous run cannot release a newer write hold', async 
       }),
     compileGuard: () => () => true,
   });
-  dispatchMount(root, 'old', undefined, { deferValidation: true });
+  dispatchMount(root, 'old', { deferValidation: true });
   runtime.validationMode = ValidationMode.OnChange;
   const listener = vi.fn();
   subscribeFieldNodeRevealReleased(root, listener);
@@ -218,7 +218,7 @@ it.each(['null', 'execute', 'compile', 'commit'] as const)(
             compileGuard: () => () => true,
           },
     );
-    dispatchMount(root, 'old', undefined, { deferValidation: true });
+    dispatchMount(root, 'old', { deferValidation: true });
     runtime.validationMode = ValidationMode.OnChange;
     dispatchSetValue(root, 'new');
     const listener = vi.fn();
@@ -244,7 +244,7 @@ it('IR-6 unsubscribed release listeners stay silent during explicit root validat
     compile: () => () => [],
     compileGuard: () => () => true,
   });
-  dispatchMount(root, 'old', undefined, { deferValidation: true });
+  dispatchMount(root, 'old', { deferValidation: true });
   const listener = vi.fn();
   const unsubscribe = subscribeFieldNodeRevealReleased(root, listener);
   unsubscribe();
@@ -271,7 +271,7 @@ it.each(['output', 'context'] as const)(
         compileGuard: () => () => true,
       },
     );
-    dispatchMount(root, 'old', undefined, { deferValidation: true });
+    dispatchMount(root, 'old', { deferValidation: true });
     runtime.validationMode = ValidationMode.OnChange;
     dispatchSetValue(root, 'new');
     clock.frame();

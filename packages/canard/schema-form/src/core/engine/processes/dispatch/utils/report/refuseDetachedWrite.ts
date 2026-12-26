@@ -11,7 +11,6 @@ import { FormWarningCode } from '../../../../../../errors';
 import type { PendingFormErrorRecord } from '../../../../../../errors';
 import type { FieldNodeRecord } from '../../../../structures/record';
 import { deliverChainRecords } from './deliverChainRecords';
-import { refuseInactiveResolverWrite } from './refuseInactiveResolverWrite';
 
 /**
  * Refuse a write through a record whose lifetime has ended.
@@ -25,7 +24,6 @@ export const refuseDetachedWrite = <Self extends FieldNodeRecord<Self>>(
   if (!node.isDetached) return false;
   const { runtime } = node.rootNode;
   if (runtime.refuseSettlementCallbackWrite?.(node.path)) return true;
-  if (refuseInactiveResolverWrite(node)) return true;
   if (process.env.NODE_ENV !== 'production') {
     const record: PendingFormErrorRecord = {
       level: FORM_ERROR_LEVEL_WARNING,

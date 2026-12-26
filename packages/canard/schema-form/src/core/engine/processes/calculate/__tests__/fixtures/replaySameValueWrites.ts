@@ -6,7 +6,6 @@ import { createDispatchTree } from '../../../../__tests__/fixtures/createDispatc
 import type { DispatchTestNode } from '../../../../__tests__/fixtures/createDispatchTree';
 import type { BlueprintSchema } from '../../../../structures/blueprint';
 import { ValidationMode } from '../../../../foundations/types/state';
-import { WriteOption } from '../../../../foundations/types/value';
 import { dispatchMount, subscribeFieldNode } from '../../../dispatch';
 import { readFieldNodeDefaultValue, readFieldNodeMisfits } from '../../processes/reflect';
 import { followStepReference } from './followStepReference';
@@ -19,11 +18,14 @@ import { pinPresentReadings } from './pinPresentReadings';
  * @param schema - Authored record schema of the tree and the reference
  * @param input - Source mounted before the writes
  * @param steps - Public writes, each settled and validated before the next
+ * @param referencedSteps - How many of the first writes the step reference judges; the steps after them assert their
+ *   own result where a decision replaced its rule
  */
 export const replaySameValueWrites = async (
   schema: BlueprintSchema,
   input: unknown,
   steps: readonly ((root: DispatchTestNode) => unknown)[],
+  referencedSteps = steps.length,
 ): Promise<void> => {
   const follower = followStepReference(schema);
   try {
@@ -49,12 +51,12 @@ export const replaySameValueWrites = async (
       listen(node);
       return node;
     };
-    dispatchMount(root, input, WriteOption.Overwrite);
+    dispatchMount(root, input);
     root.runtime.validationMode = ValidationMode.OnChange;
     await new Promise((resolve) => setImmediate(resolve));
     follower.check();
     const history: unknown[] = [];
-    for (const apply of steps) {
+    for (const [index, apply] of steps.entries()) {
       delivered.length = 0;
       report.mockClear();
       const before = new Map(
@@ -70,7 +72,7 @@ export const replaySameValueWrites = async (
         result = error;
       }
       await new Promise((resolve) => setImmediate(resolve));
-      follower.check();
+      if (index < referencedSteps) follower.check();
       history.push({
         result,
         delivered: [...delivered],

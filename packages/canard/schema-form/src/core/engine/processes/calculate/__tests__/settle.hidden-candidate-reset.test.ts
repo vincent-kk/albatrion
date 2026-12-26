@@ -44,7 +44,8 @@ const initial = {
 it.each([
   ['whole write', 5],
   ['merge', 5],
-  ['subtree reset', 1],
+  // The loaded candidate is an undeclared key of the box while its fragment does not apply.
+  ['subtree reset', undefined],
   ['root reset', 1],
 ] as const)(
   'reopens a hidden candidate and an outside field after %s',
@@ -71,7 +72,10 @@ it.each([
 
     tree.at('/a').setValue(true);
     tree.at('/outside/show').setValue(true);
-    expect(tree.root.outputValue).toEqual({ ...initial, box: { v: { x } } });
+    expect(tree.root.outputValue).toEqual({
+      ...initial,
+      box: x === undefined ? undefined : { v: { x } },
+    });
   },
 );
 

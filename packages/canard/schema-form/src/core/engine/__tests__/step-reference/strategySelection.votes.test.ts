@@ -431,7 +431,7 @@ it('preserves authored metadata precedence independently of the strategy veto', 
           ...branch,
           options: { terminal: first },
           controls: {
-            injectTo: (_: unknown, { jsonSchema }: { jsonSchema: Schema }) => {
+            inject: (_: unknown, { jsonSchema }: { jsonSchema: Schema }) => {
               options.push(jsonSchema.options);
               return {};
             },

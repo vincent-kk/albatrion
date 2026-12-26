@@ -1,15 +1,18 @@
-
 import { act } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 
 import { FormErrorCode } from '../../index';
+import {
+  deepestDepth,
+  nestedLists,
+  recursiveListDefinitions,
+} from './fixtures/engineDiagnostics.setup';
 import { mountEngineForm } from './fixtures/mountEngineForm';
-import { nestedLists, deepestDepth, recursiveListDefinitions } from './fixtures/engineDiagnostics.setup';
 
 afterEach(() => vi.unstubAllGlobals());
 
 it.each([300, 1000])(
-  'reports recursive shape divergence while loading depth %s',
+  'reports the structure limit while loading depth %s',
   (depth) => {
     type Item = { value: string; children?: Item[] };
     let value: Item = { value: 'leaf' };
@@ -35,10 +38,10 @@ it.each([300, 1000])(
       onError,
     });
     expect(onError).toHaveBeenCalledWith(
-      expect.objectContaining({ code: FormErrorCode.RecursiveShapeDiverged }),
+      expect.objectContaining({ code: FormErrorCode.BudgetExceeded }),
     );
     expect(reportError).toHaveBeenCalledWith(
-      expect.objectContaining({ code: FormErrorCode.RecursiveShapeDiverged }),
+      expect.objectContaining({ code: FormErrorCode.BudgetExceeded }),
     );
   },
 );
@@ -57,7 +60,7 @@ const gatedRecursiveList = {
 
 it.each([
   ['loads', 512, undefined],
-  ['loads', 513, FormErrorCode.RecursiveShapeDiverged],
+  ['loads', 513, FormErrorCode.BudgetExceeded],
   ['activates', 512, undefined],
 ] as const)(
   '%s a value whose deepest node would sit %i levels below the root with error %s',
@@ -88,7 +91,7 @@ it.each([
     expect(onError.mock.calls.map(([record]) => record.code)).toEqual(
       code ? [code] : [],
     );
-    expect(deepestDepth(root)).toBe(code ? deepest - 1 : deepest);
+    expect(deepestDepth(root)).toBe(code ? 0 : deepest);
   },
 );
 
@@ -104,7 +107,7 @@ it.each([513, 600])(
     });
     expect(root.find('/list')).toBeNull();
     expect(onError.mock.calls.map(([record]) => record.code)).toEqual([
-      FormErrorCode.RecursiveShapeDiverged,
+      FormErrorCode.BudgetExceeded,
     ]);
     onError.mockClear();
     const switchNode = root.find('/on');

@@ -4,7 +4,9 @@ import {
 
 import type { PendingFormErrorRecord } from '../../../../../errors';
 import type { ChainRuntime, WarningRuntime } from '../types/runtime';
-import { indexFieldNodeWarning } from './indexFieldNodeWarning';
+
+/** Annotates the lazily created `pendingWarningRecords`; an argument-less `new Map()` would be `Map<any, any>`. */
+type PendingWarningRecords = Map<string, PendingFormErrorRecord>;
 
 /**
  * Keep a warning until the chain delivers it, and add it to the open chain's occurrences.
@@ -12,15 +14,15 @@ import { indexFieldNodeWarning } from './indexFieldNodeWarning';
  * @param runtime - Tree the warning belongs to
  * @param key - Structured warning identity
  * @param record - The finished warning
- * @param path - Data path the warning is indexed under; absent for schema- and form-level warnings
  * @returns Nothing
  */
 export const queueWarningRecord = (
   runtime: WarningRuntime & Pick<ChainRuntime<unknown>, 'chainOccurrences'>,
   key: string,
   record: PendingFormErrorRecord,
-  path?: string,
 ): void => {
-  indexFieldNodeWarning(runtime, key, path, record);
+  const records: PendingWarningRecords = (runtime.pendingWarningRecords ??=
+    new Map());
+  records.set(key, record);
   runtime.chainOccurrences?.push({ kind: CHAIN_OCCURRENCE_RECORD, record });
 };

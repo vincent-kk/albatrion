@@ -42,7 +42,7 @@ it('runs reactions outside a reset scope for the restored values', () => {
         properties: {
           source: {
             type: 'number',
-            controls: { injectTo: (value: unknown) => ({ '../audit': value }) },
+            controls: { inject: (value: unknown) => ({ '../audit': value }) },
           },
           audit: { type: 'number' },
         },

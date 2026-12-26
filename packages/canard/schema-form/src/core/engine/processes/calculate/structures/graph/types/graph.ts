@@ -1,6 +1,7 @@
 import type { BudgetDeclaration } from '../../state/types/budgetParticipant';
-import type { XLoop as LoopOf } from './crossRegionLoop';
+import type { FormReading } from '../../state/types/formReading';
 import type { State } from '../../state/types/state';
+import type { Writer } from '../../state/types/writer';
 import type { GraphAdmission } from './graphAdmission';
 import type { PositionAddress as PositionAddressOf } from './positionAddress';
 import type { BoundGate, SelectionPlan } from './selection';
@@ -8,34 +9,19 @@ import type { BoundGate, SelectionPlan } from './selection';
 /** The address of a position cell across graph boundaries. */
 export type PositionAddress = PositionAddressOf<Graph>;
 
-/** The members of a loop spanning a graph and its item template. */
-export type XLoop = LoopOf<Graph>;
-
 /** Static graph of one authored schema: one occurrence per field, flag, gate and read context key (root = 0). */
 export interface Graph extends GraphAdmission<Graph> {
   /** Selection plans indexed by each field twin and the selector occurrence. */
   selections?: Map<number, SelectionPlan>;
   /** Conditions bound by authored identity and host. */
   boundGates?: Map<number, BoundGate>;
-  /** Attached equation coordinates. A bound reader returns null for a cell with no authored rule to charge. */
+  /** Authored coordinates of formulas and conditions, for reports. A bound reader returns null while no authored rule applies. */
   equationDeclarations?: Map<
     number,
     (state: State, id: number) => BudgetDeclaration | null
   >;
   /** Arguments needing a resolved owner or a raw source, keyed by the consuming equation and read coordinate. */
   gateArgumentReads?: Map<number, ReadonlyMap<number, boolean>>;
-  /** Waiting gates within this template, nearest field first. The default list adds only the target's own default gates. */
-  waitingGates?: Map<
-    number,
-    {
-      readonly read: readonly number[];
-      readonly withDefault: readonly number[];
-    }
-  >;
-  /** Waiting gates exist above this item template's boundary. */
-  hasOuterWaitingGates?: boolean;
-  /** At least one gate in the compiled root can participate in the default waiting relation. */
-  hasWaitingGates?: boolean;
   /** Gate readers of a slot's raw source. */
   rawReaders?: Map<number, number[]>;
   /** Whole-host guards by source slot, reached by descendant source writes. */
@@ -48,6 +34,8 @@ export interface Graph extends GraphAdmission<Graph> {
   flagNames?: Map<number, 'visible' | 'readOnly' | 'disabled'>;
   /** Queued formulas and presentation rules whose attachment a selection decides. */
   selectedRules?: Set<number>;
+  /** Set on the template of array positions no declaration covers; such a position holds a value and is no field. */
+  isUndeclared?: true;
   /** Number of occurrences of the template, its own only (externals come after). */
   count: number;
   /** Schema pointer of each occurrence. */
@@ -78,38 +66,34 @@ export interface Graph extends GraphAdmission<Graph> {
   copyArrayAt?: number[];
   /** Output placement selected by the declared layout at each coordinate. */
   placeChild?: ((
-    state: State,
+    state: FormReading,
     id: number,
     read?: (id: number) => unknown,
   ) => unknown)[];
-  /** Output placement of a layout after its selection has been resolved. */
-  placeResolvedChild?: Graph['placeChild'];
-  /** Path view selected by the projection declared at each coordinate. */
-  readView?: ((state: State, id: number, value: unknown) => unknown)[];
   /** Source installation selected for each compiled storage layout. */
   installValue?: ((
     state: State,
     id: number,
     value: unknown,
-    whole: boolean,
+    writer: Writer,
   ) => void)[];
   /** Acceptance reader for each compiled value field. */
-  readAccepted?: Graph['readView'];
+  readAccepted?: ((
+    state: FormReading,
+    id: number,
+    value: unknown,
+  ) => unknown)[];
   /** Declared default of each occurrence (undefined when none). */
   defaults: unknown[];
-  /** Fields with a potential default, null when indexed and empty, or absent before indexing a raw layout. */
-  defaultFields?: Set<number> | null;
-  /** A member's group default: [group active gate or -1, element] (null when no group declares one). */
-  groupDefault: ([number, unknown] | null)[];
-  /** Derivation of each derived occurrence, from its read values to its result (null when not derived). */
-  formula: (((values: unknown[]) => unknown) | null)[];
+  /** Derivation of each derived occurrence, from the values of its `reads` in their order to its result (null when not derived). */
+  formula: (((facts: readonly unknown[]) => unknown) | null)[];
   /** Local indices each occurrence reads; an index at or above `count` stands for an external. */
   reads: number[][];
   /** Occurrences that read each occurrence. */
   readers: number[][];
   /** Argument readers selected for each compiled equation. */
   readConsumed?: ((
-    state: State,
+    state: FormReading,
     id: number,
     graph: Graph,
     local: number,
@@ -122,16 +106,16 @@ export interface Graph extends GraphAdmission<Graph> {
     graph: Graph,
     local: number,
   ) => unknown)[];
-  /** Propagation rank of each occurrence. */
+  /** Order in which conditions and selections are decided; -1 for every other occurrence. */
   rank: number[];
   /** Visible flag of each field (-1 when none). */
   flagOf: number[];
   /** Owner field of each visible flag (-1 otherwise). */
   owner: number[];
-  /** Own `controls.active` gate of a field (-1 when none). */
+  /** Gate that shows a field: its sole declaration's `controls.active`, or the conjunction of every applied one (-1 when none). */
   ownGate: number[];
-  /** Branch gates of a field, any of which admits it; null when an ungated declaration admits it. */
-  branchGates: (number[] | null)[];
+  /** Coordinates where two instances of the template can show different layouts. */
+  layoutChoices?: number[];
   /** Fields whose liveness a gate decides directly. */
   gated: number[][];
   /** [context key, occurrence] pairs of the context keys some expression reads. */
@@ -142,12 +126,6 @@ export interface Graph extends GraphAdmission<Graph> {
   template: (Graph | null)[];
   /** Enclosing-graph ids this template reads; local index count + e stands for externals[e]. */
   externals: number[];
-  /** Operation scratch: the read values of the formula being evaluated, by local index. */
-  view: unknown[];
-  /** Loop each formula occurrence belongs to (-1 when none). */
-  loopOf: number[];
-  /** Members of each loop, in declaration occurrence order. */
-  loops: number[][];
   /** Occurrences declared earlier at the same address with another node type; null when none. */
   twinsBefore: (number[] | null)[];
   /** Occurrences declared later at the same address with another node type; null when none. */
@@ -156,24 +134,16 @@ export interface Graph extends GraphAdmission<Graph> {
   members: (string[] | null)[];
   /** Virtual groups declared by each object occurrence. */
   groups: number[][];
-  /** Own `unsetOnInactive` setting of each occurrence (undefined when not declared). */
-  unset: (boolean | undefined)[];
-  /** Own `inactiveValue` of each occurrence, meaningful where `hasInactiveValue` is true. */
-  inactiveValue: unknown[];
-  /** Whether each occurrence declares an `inactiveValue`. */
-  hasInactiveValue: boolean[];
   /** Accepted kinds of each value field as `K_*` bits, 0 for a branch container. */
   accept: number[];
   /** Node type (`NT_*`) of each field. */
   ntype: number[];
-  /** A container whose output is produced during Solve (read by an expression, or under such a container). */
+  /** A container whose output is kept while the form settles (read by an expression, or under such a container). */
   produced: boolean[];
   /** The virtual groups each member occurrence belongs to (empty for a non-member). */
   memberGroups: number[][];
   /** Prefix templates of a tuple array occurrence (null for a list or a non-array). */
   prefix: (Graph[] | null)[];
-  /** The cross-region loop an occurrence of this graph belongs to (null when none). */
-  xmember: (XLoop | null)[];
   /** The address of each position cell (`CELL`), null for every other occurrence. */
   position: (PositionAddress | null)[];
 }

@@ -2,8 +2,8 @@ import type { JSONSchema } from '@canard/schema-form';
 import Ajv from 'ajv';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { createValidator } from '../../default/createValidator';
-import { ajvValidatorPlugin } from '../../default/validatorPlugin';
+import { createValidator } from '../../default/utils/createValidator';
+import { ajvValidatorPlugin } from '../../default/utils/validatorPlugin';
 
 describe.each([true, false])('directGuardCompile=%s', (directGuardCompile) => {
   beforeEach(() => ajvValidatorPlugin.configure({ directGuardCompile }));

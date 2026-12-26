@@ -14,6 +14,6 @@ export function admitLifetime(engineState: EngineState, state: State, id: number
   const ref = toOccurrenceRef(state.template[id] === state.graph && engineState.refOf[id] === undefined ? id : engineState.nextRef++);
   engineState.refOf[id] = ref;
   engineState.refGen[id] = state.gen[id];
-  engineState.idOf[ref] = id;
+  engineState.idOf.set(ref, id);
   return ref;
 }

@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import { FieldNodeState, ValidationMode } from '@/schema-form/core/engine';
 import { FieldNodeEventType } from '@/schema-form/core/engine';
-import { SetValueOption } from '@/schema-form/core/surface';
 import type { FieldNode } from '@/schema-form/core/surface';
 
 import { makeFieldNodeTree } from '../makeFieldNodeTree';
@@ -20,7 +19,7 @@ const injectionTree = () => {
       src: {
         type: 'string',
         controls: {
-          injectTo: (value: unknown) => ({ '../tgt': `f(${value})` }),
+          inject: (value: unknown) => ({ '../tgt': `f(${value})` }),
         },
       },
       tgt: { type: 'string' },
@@ -184,35 +183,7 @@ describe('round7 dispatch and notification ports', () => {
     expect(root.diagnostics.status).toBe('stable');
   });
 
-  it('WRITE-015 applies each batch member’s automatic-write option', () => {
-    const { root } = makeFieldNodeTree({
-      type: 'object',
-      properties: {
-        src: { type: 'string' },
-        target: {
-          type: 'string',
-          controls: {
-            derived: '../src === undefined ? undefined : ../src + "!"',
-          },
-        },
-      },
-    });
-    root.setValue({});
-    root.batch(() => {
-      requireNode(root, '/src').setValue(
-        'A',
-        SetValueOption.DisableAutomaticWrites,
-      );
-      requireNode(root, '/src').setValue(
-        'B',
-        SetValueOption.EnableAutomaticWrites,
-      );
-    });
-    expect(root.outputValue).toEqual({ src: 'B', target: 'B!' });
-    expect(requireNode(root, '/target').value).toBe('B!');
-  });
-
-  it('CONTROLS-079 refuses a public write from an injectTo callback', () => {
+  it('CONTROLS-079 refuses a public write from an inject callback', () => {
     // This callback mutates its captured tree; shipping execution invokes it once.
     let root: FieldNode | undefined;
     const created = makeFieldNodeTree({
@@ -221,7 +192,7 @@ describe('round7 dispatch and notification ports', () => {
         src: {
           type: 'string',
           controls: {
-            injectTo: () => {
+            inject: () => {
               root?.find('/target')?.setValue('callback');
               return {};
             },

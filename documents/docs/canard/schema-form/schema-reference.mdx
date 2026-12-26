@@ -17,11 +17,11 @@ At blueprint load, a defined reserved value must have the shallow type below; `u
 
 | Group | Reserved keys | Accepted values |
 | --- | --- | --- |
-| `controls` | `active`, `visible`, `readOnly`, `disabled`, `unsetValue`, `resetInteraction`, `unsetOnInactive` | boolean or expression string |
+| `controls` | `active`, `visible`, `readOnly`, `disabled`, `unsetValue`, `resetInteraction` | boolean or expression string |
 | `controls` | `derived` | expression string |
 | `controls` | `watch` | string or array of strings at runtime; the public type uses an array |
-| `controls` | `default`, `inactiveValue` | any value; literal/resolver semantics remain unchanged |
-| `controls` | `fields`, `injectTo`, `discriminator` | fields-entry array, function, nonempty string respectively; existing scope and shape rules apply |
+| `controls` | `default` | any value; literal semantics remain unchanged |
+| `controls` | `fields`, `inject`, `discriminator` | fields-entry array, function, nonempty string respectively; existing scope and shape rules apply |
 | `options` | `terminal`, `omitEmpty`, `omitTrailingEmpty`, `trim` | boolean |
 | `options` | `propertyOrder` | array of strings; `*` is a literal property name, not a wildcard |
 | `options` | `virtual` | virtual-group declarations with the existing fields checks |
@@ -40,7 +40,7 @@ The same control value checks apply inside fields entries and fragments, within 
 
 `presentation.required` sets the display indicator shared by renderer and input; see [the required override contract](./api-reference#composition). It is independent of `presentation.controlled`.
 
-`options.trim` trims the stored string on blur, not on every keystroke. `omitTrailingEmpty` removes the trailing run of empty items (`null`, `undefined`, `''`, `[]`, `{}`) from normalized array output without deleting their raw child nodes. The rule ignores the item schema, so a trailing `null` is removed even when items accept null. The check is shallow on each item's output: `{ name: '' }` stays in a terminal array, but a branch item whose fields are all omitted outputs `{}` and is removed. To keep a placeholder at the tail, leave the option off for that array or emit a value that is not empty, such as `false`, `0` or `{ placeholder: true }`. `omitEmpty` defaults to true; `trim` and `omitTrailingEmpty` default to false. See the [array output example](./examples/array-output-filters).
+`options.trim` trims the stored string on blur, not on every keystroke. `omitTrailingEmpty` removes the trailing run of empty items (`null`, `undefined`, `''`, `[]`, `{}`) from normalized array output without deleting their raw child nodes. The rule ignores the item schema, so a trailing `null` is removed even when items accept null. The check is shallow on each item's output: `{ name: '' }` stays in a terminal array, but a branch item whose fields are all omitted outputs `{}` and is removed. To keep a placeholder at the tail, leave the option off for that array or emit a value that is not empty, such as `false`, `0` or `{ placeholder: true }`. `omitEmpty` defaults to false for a direct array item and to true everywhere else; `trim` and `omitTrailingEmpty` default to false. See the [array output example](./examples/array-output-filters).
 
 `options.propertyOrder` orders emitted object keys, not fields on screen: listed keys first, then remaining declared keys, then arriving additional keys. It creates no absent values, and integer-like keys still follow JavaScript's key ordering.
 
@@ -58,29 +58,35 @@ An explicit `false` keeps a branch when another selected declaration votes `true
 
 Use `nullable: true` or include `'null'` in `type` to let a field read `null`. `undefined` clears a field. `omitEmpty` can omit empty strings and empty containers during output, while an accepted `null` remains a value. `omitTrailingEmpty` can trim it from an array's tail.
 
-An object or array branch with an unread source acts as an empty container. Its declared children can appear, take defaults and supply the resulting value. A terminal field with an unread source reads `undefined`. An accepted `null` reads as `null` and admits no children. Handle that value in a nullable custom branch input before using `value.map(…)` or `Object.keys(value)`. An effective write to a declared descendant can create the container and admit its children. A load protects an accepted `null`.
+An object or array below the root that has no value, or a source it cannot read, reads `undefined` until a child supplies a value; its input component receives `{}` or `[]` only when the field holds one. Its declared children can appear, take defaults and supply the resulting value. A terminal field with an unread source reads `undefined`. An accepted `null` reads as `null` and admits no children. Handle `undefined`, and `null` where it is accepted, in a custom branch input before using `value.map(…)` or `Object.keys(value)`. An effective write to a declared descendant can create the container and admit its children. A load protects an accepted `null`.
+
+### Merging a partial value {#merge-values}
+
+`SetValueOption.Merge` updates the named object keys recursively, including inside an object field drawn by one input. Keys the patch omits keep their values. Arrays and scalars are replaced whole, and a key supplied as `undefined` is removed.
 
 ### Defaults when fields appear {#appearance-defaults}
 
-With automatic writes enabled, a default fills a place whose value is absent or unread when the field appears. This includes a load or reset, a field becoming active, a new array item and replacement with a different node type. The fill replaces the unread value. A field that stays active and keeps its node type gets no new fill when cleared or when a different default is selected. Use `controls.derived` for a value that should follow changes to other fields.
+A default fills a place whose value is absent or unread when the field appears. This includes a load or reset, a field becoming active, a new array item and replacement with a different node type. The fill replaces the unread value. A field that stays active and keeps its node type gets no new fill when cleared or when a different default is selected. Use `controls.derived` for a value that should follow changes to other fields. An expression that returns `undefined` or `NaN` asks for no change, so the field keeps its value.
 
 A load protects the parts of the data that their fields read. Defaults, formulas and injections can fill unprotected places. An accepted array also keeps the extent supplied by the data. When a pending default affects whether another pending default applies or which value it supplies, the dependent default waits for it. In an acyclic dependency between two defaults, their declaration order does not determine that wait.
 
 ### Empty array items {#empty-array-items}
 
-In a branch array, a non-nullable scalar item holding `null` with no applicable fill reads `undefined` and has no misfit. Its position publishes `null`. A validator can report a type error there if the position survives output trimming. An item that accepts `null` can read it as a value. A terminal array has no child fields, so its item values are not interpreted individually.
+In a branch array, a non-nullable scalar item holding `null` with no applicable fill reads `undefined` and has no misfit. Its position publishes `undefined`, which `JSON.stringify` writes as `null`. A validator can report a type error there if the position survives output trimming. An item that accepts `null` can read it as a value. A terminal array has no child fields, so its item values are not interpreted individually.
 
 With an applicable item default, `push(null)`, `insert(index, null)`, a new position with `null` in a whole-array write, and a loaded or reset `null` all give the item its default. A live item that the user clears stays empty while it remains active. It can fill with its default when it reappears after deactivation or when the saved `null` is loaded. A non-nullable object property follows the same appearance rule and publishes its empty place as an omitted key.
 
-A write equal to the current output leaves stored data intact when the addressed field has no misfit. This preserves retained data when a write echoes an inactive array position's `null` placeholder. To clear an unread source, write directly to the live field with misfit. For example, write `undefined` to a number field holding `'x'` or `[]` to an array field holding `'ab'`. At a field with `misfit`, emit the shown empty value (`undefined`, `[]` or `{}`) only on a user edit because emitting it clears the stored unread source. Arrays are replaced even with `SetValueOption.Merge`. A parent Overwrite that omits a live array clears it, while a parent Merge that omits the key retains it. See [write options](./api-reference#write-options).
+`push()` and `insert(index)` without a value give the item its own and its children's defaults first. If it still has no value, it starts as `{}` or `[]` only when its declared type is exactly `object` or exactly `array`. A cleared row stays empty when it moves.
+
+A write equal to the addressed field's own value changes nothing when neither the field nor an active field below it has a misfit. The own value includes an empty string, object or array that the output leaves out, so writing `undefined` clears a string that holds `''`. This preserves retained data when a write echoes the `undefined` of an inactive array position. To clear an unread source, write directly to the live field with misfit, or write a parent whole without it: the parent's output leaves the source out, so writing that output back clears it. For example, write `undefined` to a number field holding `'x'` or `[]` to an array field holding `'ab'`. At a field with `misfit`, emit an empty value (`undefined`, `[]` or `{}`) only on a user edit because emitting it clears the stored unread source. Arrays are replaced even with `SetValueOption.Merge`. A parent Overwrite that omits a live array clears it, while a parent Merge that omits the key retains it. See [write options](./api-reference#write-options).
 
 ### Loading saved output {#loading-saved-output}
 
-Persist `getValue()` when you need the form's output. It omits unread and inactive data, may contain converted values and placeholders, and reflects the output filters. Loading it can fill again at empty positions, and it cannot recover dropped values or positions. In particular, a filtered-out empty string can take its default. A trailing list item dropped by trimming is absent from the saved input.
+Persist `getValue()` when you need the form's output. It omits unread and inactive data, may contain converted values and array positions without a value (`undefined`, which JSON writes as `null`), and reflects the output filters. Loading it can fill again at empty positions, and it cannot recover dropped values or positions. In particular, a filtered-out empty string can take its default. A trailing list item dropped by trimming is absent from the saved input.
 
 ## Controls and declaration layers {#controls}
 
-A node has the following 14 control keys. `controls.fields[].controls` and fragment controls accept only the first ten keys in the list below, ending with `inactiveValue`; they cannot nest `fields`, `injectTo`, `discriminator`, or `watch`.
+A node has the following 12 control keys. `controls.fields[].controls` and fragment controls accept only the first eight keys in the list below, ending with `resetInteraction`; they cannot nest `fields`, `inject`, `discriminator`, or `watch`.
 
 | Key | Meaning |
 | --- | --- |
@@ -92,10 +98,8 @@ A node has the following 14 control keys. `controls.fields[].controls` and fragm
 | `derived` | Expression that overwrites on dependency change; undefined writes nothing. |
 | `unsetValue` | Clears on false-to-true, and when true at load/new entry; staying true on a continuously live node does not clear repeatedly. |
 | `resetInteraction` | Clears Edited and Touched on false-to-true, and on load/entry while true. |
-| `unsetOnInactive` | Drops retained data on exit; node policy overrides the Form default. |
-| `inactiveValue` | Literal or synchronous retained-value resolver; strings are literal. |
 | `fields` | Array of &#123; targets: string[], controls &#125;; addresses direct children by name. |
-| `injectTo` | Function that writes other paths from a changed source. |
+| `inject` | Function that writes other paths from a changed source. |
 | `discriminator` | Nonempty property name for object/nullable-object union selection. |
 | `watch` | Array of dependency paths passed as watchValues in order; each value compares with `Object.is`, so write a new array or object instead of mutating a watched one. |
 
@@ -103,17 +107,15 @@ Standard `readOnly` and controls `readOnly`/`disabled` layers combine by OR for 
 
 A single-valued control such as `default` or `derived` comes from the last applicable declaration in this declaration order, weakest first: what the parent declares for the field through `controls.fields`; the field's own declaration, where `controls.default` wins over the standard `default`; the fragments inside the field (`allOf`, `then`/`else`, `oneOf`, `anyOf`, each in entry order); what a [virtual group](#authoring-groups) declares for the field; what the parent's fragments declare for the field; the fragments of outer ancestors. A declaration whose value is `undefined` still wins and supplies nothing.
 
+`active` combines by AND instead: a field exists only while the `active` of every applied declaration holds, and a fragment that is not applied does not count. `inject` is single-valued, so a field runs only the last applied handler.
+
 String expressions use form paths and context; see [path expressions](./api-reference#paths). This requires the [CSP capability](./quick-start#transpilation-csp).
 
 ## Retaining values on gate exit {#inactive-values}
 
-An `inactiveValue` resolver receives the previous committed value, `dataPath`, `schemaPath`, current/parent/root schemas and values, and form context. Returning `undefined` preserves the original retained source. It runs only for a normal retained gate exit with automatic writes enabled, not load, reset, failure, budget overflow, a throwing gate, or an instance that only entered transiently during that settlement.
+A field that its gate turns off leaves the form shape and output, and the form keeps its stored value, including undeclared keys and a value of the wrong kind. `node.inactiveValues` lists one entry with the whole kept value for each outermost inactive address. When the field returns, it reads the kept value again. The [appearance default rules](#appearance-defaults) apply only if that value is absent or unread.
 
-Caller JSON wins when the write causing exit explicitly covers that path; neither `onInactive` nor the resolver runs there. A whole ancestor write covers omitted descendants, while Merge covers supplied keys only. Multi-write batch Merge recursively updates named object keys, including inside an object field drawn by one input. Omitted keys remain, and arrays and scalars are replaced whole. Explicit coverage is the union of all caller writes; later partial/empty merges or automatic writes do not erase earlier whole coverage.
-
-After an array move, a resolver reads the preceding committed value and address but retains its result at the current address. Policy precedence follows the [declaration order](#controls); descendant results overwrite their own paths in an ancestor result. Retained results preserve undeclared keys and wrong-kind values under the usual inactive-JSON rules, and reentry consumes the overlay.
-
-`unsetOnInactive: true` skips the resolver; declaring literal true together with `inactiveValue` in the same layer warns with `InactiveValueWithUnsetOnInactive`. For imperative exit listeners and cleanup migration, see [onInactive](./api-reference#inactive-listeners).
+The schema has no setting that clears or replaces a value as its field leaves. To discard a value, write `undefined` to the field before the write that closes its gate. A write through a reference to a node that has left the shape has no effect.
 
 ## Composition and conditional gates {#composition}
 
@@ -139,6 +141,7 @@ Declare `controls.discriminator` as a nonempty string on an object or nullable-o
 | Repeated `anyOf` tags | All matching branches participate |
 | No host tag type, incompatible branch tag kinds | Mismatch, reason `kind` |
 | Host tag type is a union admitting the tag kinds | Allowed |
+| No host tag type and no matching branch | The key shows the value it received without converting it; its node `type` covers the tag kinds of every branch |
 | Branch tag kind lies outside host type | Unreachable warning, reason `kind`; no tag promotion |
 | Empty `const`/`enum` tag intersection | Unreachable warning, reason `empty`; always-off gate |
 
@@ -150,9 +153,9 @@ Diagnostics include `propertyName` and `reason`, not tag values. Ignored warning
 
 ## Derived values and injection {#injection}
 
-`controls.derived` maintains a target from its dependencies. `controls.injectTo` copies a changed source to other paths without preventing later edits at the targets. It is a function, returning a path/value map, an ordered array of `[path, value]` entries, or null to skip. Relative and absolute target paths can be mixed.
+`controls.derived` maintains a target from its dependencies. `controls.inject` copies a changed source to other paths without preventing later edits at the targets. It is a function, returning a path/value map, an ordered array of `[path, value]` entries, or null to skip. Relative and absolute target paths can be mixed.
 
-The handler receives the source value separately; its context contains `dataPath`, `schemaPath`, `jsonSchema`, `parentValue`, `parentJSONSchema`, `rootValue`, `rootJSONSchema`, and form `context`. A nonconvergent injection cycle stops at the 65th firing of one declaration along one lineage (the budget is 64 charged attempts): caller writes remain, that settlement's automatic writes roll back, and diagnostics degrade with `exceededBudget: 'inject'` and the exception `Settlement budget exceeded at <path>`. A throwing handler skips that round's rule, leaves expression-degraded diagnostics, and reports `ExpressionThrew` to the caller.
+The handler receives the source value separately; its context contains `dataPath`, `schemaPath`, `jsonSchema`, `parentValue`, `parentJSONSchema`, `rootValue`, `rootJSONSchema`, and form `context`. Rules that keep changing each other never settle: the whole write is discarded, the caller's own value included, the form keeps the values it had before, and the write throws [`FormErrorCode.BudgetExceeded`](./error-reference#error-codes). A chain of rules without a cycle settles however long it is. A throwing handler skips that round's rule, leaves expression-degraded diagnostics, and reports `ExpressionThrew` to the caller.
 
 ## Input resolution {#input-resolution}
 
@@ -206,7 +209,7 @@ Use `presentation.FieldInputProps` for input-specific settings because it is for
 
 ### Skipping remounts for a controlled input {#controlled}
 
-A value an input did not write itself (`setValue` at any scope, reset, `refresh(path)`, `derived`, `injectTo`, `unsetValue`, array operations) remounts that input and hands it a new `defaultValue`. An input that draws from `value` on every render does not need the remount: declare `controlled: true` on its `FieldInputDefinition`, or per field in `presentation.controlled`, and it keeps its DOM, focus and local state while the new value arrives through `value`.
+A value an input did not write itself (`setValue` at any scope, reset, `refresh(path)`, `derived`, `inject`, `unsetValue`, array operations) remounts that input and hands it a new `defaultValue`. An input that draws from `value` on every render does not need the remount: declare `controlled: true` on its `FieldInputDefinition`, or per field in `presentation.controlled`, and it keeps its DOM, focus and local state while the new value arrives through `value`.
 
 | `controlled` | A value the input did not write |
 | --- | --- |

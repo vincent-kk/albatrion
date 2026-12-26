@@ -4,7 +4,6 @@ import { createDispatchTree } from '../../../__tests__/fixtures/createDispatchTr
 import type { DispatchTestNode } from '../../../__tests__/fixtures/createDispatchTree';
 import type { BlueprintSchema } from '../../../structures/blueprint';
 import { find } from '../../../structures/record/navigation';
-import { WriteOption } from '../../../foundations/types/value';
 import {
   dispatchBatch,
   dispatchMount,
@@ -15,6 +14,7 @@ import {
 import { compareArrayPop } from './fixtures/compareArrayPop';
 import { compareSettlementReading } from './fixtures/compareSettlementReading';
 import { expectWrongKindArrayEdits } from './fixtures/expectWrongKindArrayEdits';
+import { followWaveReference } from './fixtures/followWaveReference';
 import { runOnStepReference } from './fixtures/runOnStepReference';
 
 afterEach(() => vi.restoreAllMocks());
@@ -75,7 +75,7 @@ describe('pop admission declines and the general path settles', () => {
     expect(compare).toHaveBeenCalledTimes(3);
   });
 
-  it.each<[string, BlueprintSchema, unknown]>([
+  it.each<[string, BlueprintSchema, unknown, typeof followWaveReference?]>([
     [
       'gate',
       itemsWith({ active: '../flag' }),
@@ -86,8 +86,8 @@ describe('pop admission declines and the general path settles', () => {
     ['expression', itemsWith({ readOnly: '../flag' }), [{ flag: true }, {}]],
     ['state', itemsWith({ disabled: true }), [{ key: 1 }, { key: 2 }]],
     [
-      'injectTo',
-      itemsWith({ injectTo: (value: unknown) => ({ '../key': value }) }),
+      'inject',
+      itemsWith({ inject: (value: unknown) => ({ '../key': value }) }),
       [{ field: 1 }, { field: 2 }],
     ],
     [
@@ -107,6 +107,7 @@ describe('pop admission declines and the general path settles', () => {
         items: { type: 'boolean' },
       },
       ['a', 1],
+      followWaveReference,
     ],
     [
       'untemplated position and extras',
@@ -118,11 +119,17 @@ describe('pop admission declines and the general path settles', () => {
       { type: 'array', items: { type: 'number' }, options: { terminal: true } },
       [1, 2],
     ],
-  ])('%s', (_, schema, input) => {
-    compareArrayPop(schema, input, [
-      { apply: (root) => dispatchPop(root), pop: false },
-      { apply: (root) => dispatchPop(root), pop: false },
-    ]);
+  ])('%s', (_, schema, input, follow) => {
+    compareArrayPop(
+      schema,
+      input,
+      [
+        { apply: (root) => dispatchPop(root), pop: false },
+        { apply: (root) => dispatchPop(root), pop: false },
+      ],
+      undefined,
+      follow,
+    );
   });
 
   it.each<[string, BlueprintSchema, unknown]>([
@@ -192,6 +199,8 @@ describe('pop admission declines and the general path settles', () => {
         { apply: (root) => dispatchPop(root), pop: false },
         { apply: (root) => dispatchPop(root), pop: false },
       ],
+      undefined,
+      followWaveReference,
     );
   });
 
@@ -228,7 +237,7 @@ describe('pop admission declines and the general path settles', () => {
       [1, 2, 3],
       (root) => {
         expect(dispatchPop(root)).toBe(3);
-        expect(root.__outputValue__).toEqual([null, 2]);
+        expect(root.__outputValue__).toEqual([undefined, 2]);
       },
       (root) => {
         expect(dispatchPop(root)).toBeUndefined();
@@ -279,7 +288,7 @@ describe('pop admission declines and the general path settles', () => {
       type: 'array',
       items: { type: 'number' },
     });
-    dispatchMount(root, [1, 2, 3, 4], WriteOption.Overwrite, {
+    dispatchMount(root, [1, 2, 3, 4], {
       deferValidation: true,
     });
     expect(dispatchPop(root)).toBe(4);

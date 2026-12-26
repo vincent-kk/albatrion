@@ -38,7 +38,6 @@ it('IR-7 T3 a never-prepared replacement transfers its record origin and flushes
   const second = resetRootLoad(
     first,
     { jsonSchema: { type: 'number' }, validationMode: ValidationMode.None },
-    undefined,
     true,
   );
   expect(first.isPrepared).toBe(false);
@@ -66,7 +65,6 @@ it('DR-17 red reset forwards a never-prepared load bundle by leaf identity', () 
     resetRootLoad(
       first,
       { jsonSchema: { type: 'number' }, validationMode: ValidationMode.None },
-      undefined,
       true,
     );
     expect(first.isPrepared).toBe(false);

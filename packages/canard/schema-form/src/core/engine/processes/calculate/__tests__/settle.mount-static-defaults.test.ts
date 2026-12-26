@@ -3,12 +3,15 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { PlainNode } from '../../../__tests__/fixtures/createPlainNode';
 import { createTestTree } from '../../../__tests__/fixtures/createTestTree';
 import { writeSettlementFixture } from '../../../__tests__/fixtures/writeSettlementFixture';
+import {
+  FieldNodeWriteKind,
+  WriteOption,
+} from '../../../foundations/types/value';
 import type {
   BlueprintOptions,
   BlueprintSchema,
 } from '../../../structures/blueprint';
 import { FieldNodeEventType } from '../../../structures/record';
-import { FieldNodeWriteKind, WriteOption } from '../../../foundations/types/value';
 import {
   dispatchMount,
   dispatchSetValue,
@@ -18,6 +21,7 @@ import { settleFieldNodeMount } from '../processes/translate';
 import { compareSettlementOutputs } from './fixtures/compareSettlementOutputs';
 import { pinPresentReadings } from './fixtures/pinPresentReadings';
 import { runOnStepReference } from './fixtures/runOnStepReference';
+import { runOnWaveReference } from './fixtures/runOnWaveReference';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -26,26 +30,25 @@ afterEach(() => vi.restoreAllMocks());
  * a control or a blueprint option the reference does not model.
  * @param schema - Authored record schema of the tree and the reference
  * @param input - Source mounted
- * @param option - Mount option
  * @param options - Blueprint options of the tree; a non-default option runs without the reference
  * @param then - Further public writes inside the compared history
  * @param comparison - `outputs` for a virtual group, whose types the engine publishes in another shape; `none` for a
- * handler or control outside the reference's subset
+ * handler or control outside the reference's subset, `waves` for the wave reference, whose child defaults precede
+ * their parent's
  * @returns The root and the error the mount threw, if any
  */
 const mountOnReference = (
   schema: BlueprintSchema,
   input?: unknown,
-  option = WriteOption.Overwrite,
   options: BlueprintOptions = {},
   then?: (root: PlainNode) => void,
-  comparison: 'full' | 'outputs' | 'none' = 'full',
+  comparison: 'full' | 'outputs' | 'none' | 'waves' = 'full',
 ): { actual: PlainNode; actualError: unknown } => {
   const history = () => {
     const actual = createTestTree(schema, undefined, options).root;
     let actualError: unknown;
     try {
-      settleFieldNodeMount(actual, input, option);
+      settleFieldNodeMount(actual, input);
     } catch (error) {
       actualError = error;
     }
@@ -59,6 +62,7 @@ const mountOnReference = (
     JSON.stringify(schema).includes('"visible"')
   )
     return history();
+  if (comparison === 'waves') return runOnWaveReference(schema, history);
   return runOnStepReference(
     schema,
     history,
@@ -80,7 +84,6 @@ describe('first mount with static defaults', () => {
         },
       },
       undefined,
-      WriteOption.Overwrite,
       {},
       (actual) => {
         const sibling = actual.__childrenByName__!['2'];
@@ -112,8 +115,22 @@ describe('first mount with static defaults', () => {
         tail: { type: 'string', default: 'tail' },
       },
     };
-    mountOnReference(schema);
-    mountOnReference(schema, { group: { count: 9 } });
+    const load = (input?: unknown) =>
+      mountOnReference(schema, input, {}, undefined, 'waves').actual;
+    const filled = load();
+    expect(filled.__outputValue__).toStrictEqual({
+      group: { leaf: 'child', count: 4 },
+      tail: 'tail',
+    });
+    // A default a field takes is its source.
+    const group = filled.__childrenByName__!.group;
+    expect(group.__childrenByName__!.leaf.source).toBe('child');
+    expect(group.__childrenByName__!.count.source).toBe(4);
+    expect(filled.__childrenByName__!.tail.source).toBe('tail');
+    expect(load({ group: { count: 9 } }).__outputValue__).toStrictEqual({
+      group: { leaf: 'child', count: 9 },
+      tail: 'tail',
+    });
   });
 
   it.each([0, 1, 3])('matches array defaults with %i items', (count) => {
@@ -160,20 +177,6 @@ describe('first mount with static defaults', () => {
         },
       },
     });
-  });
-
-  it('matches disabled automatic writes', () => {
-    mountOnReference(
-      {
-        type: 'object',
-        properties: {
-          items: { type: 'array', default: [1], items: { type: 'number' } },
-          leaf: { type: 'string', default: 'x' },
-        },
-      },
-      undefined,
-      WriteOption.DisableAutomaticWrites,
-    );
   });
 
   it('matches static references and conjunctive declarations', () => {
@@ -223,7 +226,7 @@ describe('first mount with static defaults', () => {
   });
 
   it('matches root container defaults, empty distributed objects, tuple tails and extras', () => {
-    mountOnReference({
+    const schema: BlueprintSchema = {
       type: 'object',
       default: { group: {}, extra: 'retained' },
       properties: {
@@ -241,7 +244,24 @@ describe('first mount with static defaults', () => {
           items: false,
         },
       },
+    };
+    const { actual } = mountOnReference(
+      schema,
+      undefined,
+      {},
+      undefined,
+      'waves',
+    );
+    expect(actual.__outputValue__).toStrictEqual({
+      group: { child: 'child' },
+      tuple: [1, 'tail', true],
+      extra: 'retained',
     });
+    expect(actual.__childrenByName__!.tuple.source).toStrictEqual([
+      1,
+      'tail',
+      true,
+    ]);
   });
 
   it('matches a literal null container default without filling its children', () => {
@@ -261,21 +281,38 @@ describe('first mount with static defaults', () => {
     ).toBeUndefined();
   });
 
-  it('matches literal null and wrong-kind defaults with ordered warning records', () => {
-    mountOnReference({
-      type: 'object',
-      properties: {
-        nullable: { type: ['string', 'null'], default: null },
-        first: { type: 'number', default: 'wrong' },
-        last: { type: 'boolean', default: { nested: 'wrong' } },
+  it('matches literal null and refuses wrong-kind defaults with ordered warning records', () => {
+    // The reference stores a default the field cannot read, so only the outputs are compared.
+    const { actual } = mountOnReference(
+      {
+        type: 'object',
+        properties: {
+          nullable: { type: ['string', 'null'], default: null },
+          first: { type: 'number', default: 'wrong' },
+          last: { type: 'boolean', default: { nested: 'wrong' } },
+        },
       },
-    });
+      undefined,
+      {},
+      undefined,
+      'outputs',
+    );
+    expect(
+      actual.runtime.misfitRecords?.map(({ path, received, source }) => [
+        path,
+        received,
+        source,
+      ]),
+    ).toEqual([
+      ['/first', 'string', 'fill'],
+      ['/last', 'object', 'fill'],
+    ]);
+    expect(actual.runtime.misfitPaths.size).toBe(0);
   });
 
   it.each([
     ['control-default', { default: 'control' }],
-    ['undefined-control-default', { default: undefined }],
-    ['inject', { injectTo: () => '/target' }],
+    ['inject', { inject: () => '/target' }],
     ['watch', { watch: ['../target'] }],
     ['state-expression', { visible: 'true' }],
   ] as const)(
@@ -290,10 +327,9 @@ describe('first mount with static defaults', () => {
           },
         },
         undefined,
-        WriteOption.Overwrite,
         {},
         undefined,
-        'injectTo' in controls ? 'none' : 'full',
+        'inject' in controls ? 'none' : 'full',
       );
     },
   );
@@ -306,7 +342,6 @@ describe('first mount with static defaults', () => {
         options: { virtual: { combined: { fields: ['value'] } } },
       },
       undefined,
-      WriteOption.Overwrite,
       {},
       undefined,
       'outputs',
@@ -314,7 +349,6 @@ describe('first mount with static defaults', () => {
     mountOnReference(
       { type: 'object', default: { value: 'whole' } },
       undefined,
-      WriteOption.Overwrite,
       { isTerminal: () => true },
     );
   });
@@ -362,7 +396,7 @@ describe('first mount with static defaults', () => {
     const warning = vi
       .spyOn(console, 'warn')
       .mockImplementation(() => undefined);
-    settleFieldNodeMount(root, undefined, WriteOption.Overwrite);
+    settleFieldNodeMount(root, undefined);
     expect(report).not.toHaveBeenCalled();
     expect(warning).not.toHaveBeenCalled();
     expect(observed).toEqual([]);
@@ -420,7 +454,7 @@ describe('first mount with static defaults', () => {
         listen(node);
         return node;
       };
-      dispatchMount(root, undefined, WriteOption.Overwrite, {
+      dispatchMount(root, undefined, {
         deferValidation: true,
       });
       for (const value of ['again', 'leaf', 'leaf'])

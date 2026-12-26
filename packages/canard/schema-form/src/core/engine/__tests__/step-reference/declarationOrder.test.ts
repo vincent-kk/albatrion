@@ -11,7 +11,7 @@ it('orders a property rule before an allOf rule when the fragment is the first k
         {
           controls: { active: './ready' },
           properties: {
-            first: { controls: { injectTo: 'v => ({"../out": "fragment"})' } },
+            first: { controls: { inject: 'v => ({"../out": "fragment"})' } },
           },
         },
       ],
@@ -20,7 +20,7 @@ it('orders a property rule before an allOf rule when the fragment is the first k
         ready: { type: JSON_VALUE_TYPES },
         second: {
           type: JSON_VALUE_TYPES,
-          controls: { injectTo: 'v => ({"../out": "property"})' },
+          controls: { inject: 'v => ({"../out": "property"})' },
         },
         out: { type: JSON_VALUE_TYPES },
       },

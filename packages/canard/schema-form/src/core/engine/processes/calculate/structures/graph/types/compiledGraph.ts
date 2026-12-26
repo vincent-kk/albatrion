@@ -34,7 +34,7 @@ export interface FieldFacts {
   readonly strategy: 'branch' | 'terminal';
   /** Address from the root: property names. */
   readonly segments: readonly string[];
-  /** Whether the parent branch requires the field's name (MODEL 114). */
+  /** Whether the parent branch requires the field's name. */
   readonly isRequired: boolean;
   /** Static flag part. */
   readonly flags: StaticFlags;
@@ -60,19 +60,7 @@ export interface ExpressionSite {
   readonly expression: ExpressionInput;
 }
 
-/**
- * The failures of the operation being run, by occurrence: the latest cause of a formula that threw, removed when the
- * same occurrence later evaluates normally (MODEL "A declaration that throws"). Cleared by the engine before each
- * operation; written by the compiled formulas.
- */
-export interface FailureSink {
-  /** Latest cause by formula occurrence. */
-  causes: Map<number, unknown> | undefined;
-  /** Site of each formula occurrence. */
-  readonly sites: Map<number, ExpressionSite>;
-}
-
-/** A form compiled from `GraphInput`: its finalized graph, the static facts of each field and the failure sink. */
+/** A form compiled from `GraphInput`: its finalized graph, the static facts of each field and the site of each rule. */
 export interface CompiledGraph {
   /** The finalized graph; fields are occurrences 0..fieldCount-1 in layout preorder. */
   readonly graph: Graph;
@@ -82,10 +70,8 @@ export interface CompiledGraph {
   readonly facts: ReadonlyMap<Graph, readonly FieldFacts[]>;
   /** Per graph and local field occurrence: whether its subtree, itself included, holds an array field. */
   readonly arraysBelow: ReadonlyMap<Graph, readonly boolean[]>;
-  /** Occurrence of the whole form context. */
-  readonly contextSlot: number;
-  /** Failures recorded by the compiled formulas. */
-  readonly failures: FailureSink;
+  /** The rule of each formula or flag, by its graph (the form's and every template) and local occurrence. */
+  readonly sites: ReadonlyMap<Graph, ReadonlyMap<number, ExpressionSite>>;
   /** The declarations' authored order, used for the delivery of rule failures. */
   readonly compareContributions: GraphInput['compareContributions'];
 }

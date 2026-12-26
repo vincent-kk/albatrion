@@ -43,7 +43,7 @@ describe('selfcheck-v5 source history regression', () => {
     const root = historyTree();
     root.setValue({ kind: 'a', a: 'OLD', b: 'SECRET', extra: 7 });
     root.find('/kind')?.setValue('b');
-    expect(root.outputValue).toHaveProperty('b', 'SECRET');
+    expect(root.outputValue).not.toHaveProperty('b');
     root.setValue({ kind: 'a', a: 'NEW' });
     root.find('/kind')?.setValue('b');
     expect(root.outputValue).not.toHaveProperty('b');

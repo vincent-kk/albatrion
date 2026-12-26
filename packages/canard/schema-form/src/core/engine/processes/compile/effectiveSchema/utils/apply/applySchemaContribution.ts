@@ -79,19 +79,6 @@ export const applySchemaContribution = (
       CONSTRAINT_KEYS.indexOf(key) !== -1
     )
       continue;
-    // Grouped hints and accumulated constraints survive an undefined contribution.
-    if (value === undefined) {
-      if (
-        key !== SCHEMA_GROUP.options &&
-        key !== SCHEMA_GROUP.controls &&
-        key !== SCHEMA_KEYWORD_READ_ONLY &&
-        key !== SCHEMA_KEYWORD_REQUIRED &&
-        key !== SCHEMA_KEYWORD_PATTERN &&
-        key !== SCHEMA_KEYWORD_ALL_OF
-      )
-        delete state.schema[key];
-      continue;
-    }
     if (key === SCHEMA_GROUP.options)
       state.schema[key] = mergeHintGroup(
         state.schema[key],

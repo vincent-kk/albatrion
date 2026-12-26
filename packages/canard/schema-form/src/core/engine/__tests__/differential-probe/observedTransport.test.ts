@@ -20,7 +20,7 @@ const form: ProbeForm = {
       s: {
         type: 'number',
         controls: {
-          injectTo: (value: unknown) =>
+          inject: (value: unknown) =>
             value === 0 ? {} : { ['../missing' + String(value)]: 1 },
         },
       },
@@ -51,7 +51,7 @@ it('retains an uncoded throw after a declaration report', () => {
     {
       kind: FormErrorCode.InjectTargetMissing,
       members: [
-        { path: '/missing1', schemaPath: '#/properties/s/controls/injectTo' },
+        { path: '/missing1', schemaPath: '#/properties/s/controls/inject' },
       ],
       cause: '../missing1',
       sourcePath: '/s',

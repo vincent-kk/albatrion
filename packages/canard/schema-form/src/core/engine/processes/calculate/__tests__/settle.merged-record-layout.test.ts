@@ -30,7 +30,7 @@ it('keeps the named record and applies a push to its selected array layout', () 
   };
   const value = { a: true, b: false, shared: [1] };
   const { root } = createTestTree(schema);
-  settleFieldNodeMount(root, value, WriteOption.Overwrite);
+  settleFieldNodeMount(root, value);
   const held = root.__childrenByName__!.shared;
   let reference = step(schema, undefined, { kind: 'load', value });
   expect(root.__outputValue__).toEqual(reference.readings.get('')?.output);

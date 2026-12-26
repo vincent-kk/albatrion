@@ -9,14 +9,14 @@ A branch can own children when its selected type and value allow them. Use `type
 | Accepted `null` | `null` | Absent |
 | Plain object or array of the selected kind | Container composed from its children | Admitted by the schema |
 | Accepted non-plain object, such as a `Date` | The object itself | Absent |
-| Absent or unread source | Container composed from its children, empty until they contribute values | Admitted by the schema |
+| Absent or unread source | `undefined` until a child contributes a value, then the container composed from its children | Admitted by the schema |
 
-`omitEmpty` can omit an empty container from its parent. Set `omitEmpty: false` when the saved output must distinguish an empty container from an omitted property. A nullable custom input receives `null` when the branch reads `null`, so handle it before calling `value.map(…)` or `Object.keys(value)`. See [field readings](value-acceptance.md) for misfit and [empty array items](arrays-and-scale.md) for array positions.
+`omitEmpty` can omit an empty container from its parent. Set `omitEmpty: false` when the saved output must distinguish an empty container from an omitted property. A custom input of a branch receives `undefined` while the branch has no value, and a nullable one receives `null` when it reads `null`, so handle both before calling `value.map(…)` or `Object.keys(value)`. See [field readings](value-acceptance.md) for misfit and [empty array items](arrays-and-scale.md) for array positions.
 
 ## Create or clear the container
 
 - Write the object or array to the node to create it. An effective write to a declared descendant can also create it and admit its children. Those children can take [appearance defaults](value-acceptance.md#fill-on-appearance).
-- A load protects accepted `null`, including from an injection that targets a declared child. Outside a protected load, an effective `injectTo` write to that child can create the container.
+- A load protects accepted `null`, including from an injection that targets a declared child. Outside a protected load, an effective `inject` write to that child can create the container.
 - `push(value)` or `insert(0, value)` on a nullable array holding `null` can create the initial item.
 - Use `undefined` to clear. Use `null` as data only where the selected type accepts it.
 

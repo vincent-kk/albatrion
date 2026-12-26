@@ -2,7 +2,7 @@ import type { JSONSchema } from '@canard/schema-form';
 import Ajv from 'ajv';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import * as sibling from '../utils/cloneInstance';
+import * as sibling from '../utils/schemaRoot/cloneInstance';
 import { unrelatedViolation } from './utils/unrelatedViolation';
 import { ajvValidatorPlugin } from '../validatorPlugin';
 

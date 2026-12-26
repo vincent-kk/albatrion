@@ -1,4 +1,3 @@
-import { UNDO } from '../../constants/journalKinds';
 import type { State } from '../../../../structures/state/types/state';
 import type { Graph } from '../../../../structures/graph/types/graph';
 import { markCreatedCells } from '../positions/markCreatedCells';
@@ -15,7 +14,7 @@ import { initializeOccurrences } from './instantiate/utils/initializeOccurrences
  *
  * @param state - the mounted form; its columns grow or are overwritten for the new range.
  * @param graph - the template graph to instantiate.
- * @param enclosing - the enclosing instance's map, used to resolve `T.externals`; null for the form itself.
+ * @param enclosing - the enclosing instance's map, used to resolve `graph.externals`; null for the form itself.
  * @param up - the parent occurrence of the instance root (an array for an item, -1 for the form).
  * @param depth0 - the nesting depth of the instance root's parent level, added to each template depth.
  * @param heldRoot - A reserved property root already bound in its parent region.
@@ -32,8 +31,14 @@ export function instantiate(
   // A range freed by an earlier operation's retirement is taken first; the take is undone on abort.
   const free = state.freeRanges.get(graph);
   const reused = free !== undefined && free.length > 0;
-  const base = reused ? free!.pop()! : state.stored.length;
-  if (reused) journalCall(state, UNDO, () => free!.push(base));
+  const base = reused ? free.at(-1)! : state.stored.length;
+  if (reused) {
+    const place = free.length - 1;
+    journalCall(state, () => {
+      free[place] = base;
+    });
+    free.pop();
+  }
   const templateCount = graph.count;
   const map = new Array<number>(templateCount + graph.externals.length);
   const prefix = heldRoot === undefined ? 0 : 1;
@@ -45,7 +50,7 @@ export function instantiate(
   initializeOccurrences(state, graph, map, prefix, up, depth0, reused);
   for (const [external, binding] of graph.recursiveReads ?? [])
     map[templateCount + external] = readOccurrenceBinding(state, map, binding).anchor;
-  // Rule P1a: a position cell is created unbound and enqueued by its first rebind, at the next flush.
+  // A position cell is created unbound; its first rebind, at the next flush, queues it.
   markCreatedCells(state, graph, map);
   registerExternalReaders(state, graph, map);
   return map;

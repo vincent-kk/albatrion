@@ -11,7 +11,6 @@ import type { BlueprintSchema } from '@/schema-form/core/engine';
 import { settleFieldNodeMount as loadFieldNodeAtMount } from '@/schema-form/core/engine/processes/calculate';
 import { ValidationMode } from '@/schema-form/core/engine';
 import { FieldNodeEventType } from '@/schema-form/core/engine';
-import { SetValueOption } from '@/schema-form/core/surface';
 import type { FieldNode } from '@/schema-form/core/surface';
 
 import {
@@ -74,7 +73,7 @@ export function createObservedCoreScenarioAdapter(
   );
   if (!isTestFieldNode(root)) throw new Error('Expected a runtime FieldNode');
   const record: TestFieldNode = root;
-  loadFieldNodeAtMount(record, scenario.initialValue, SetValueOption.Overwrite);
+  loadFieldNodeAtMount(record, scenario.initialValue);
   subscribeValueTree(root, delivered);
   Reflect.set(runtime, 'onChange', () => {
     onChangeCount += 1;

@@ -13,6 +13,6 @@ import type { EngineState } from '../../../../structures/state/types/engineState
 export function listPreviousSubtree(engineState: EngineState, ref: number, refs: number[]): number[] {
   if (ref < 0) return refs;
   refs.push(ref);
-  for (const child of engineState.readings[ref]?.childRefs ?? []) listPreviousSubtree(engineState, child, refs);
+  for (const child of engineState.readings.get(ref)?.childRefs ?? []) listPreviousSubtree(engineState, child, refs);
   return refs;
 }

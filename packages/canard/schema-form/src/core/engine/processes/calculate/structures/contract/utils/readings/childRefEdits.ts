@@ -12,16 +12,12 @@ export interface ChildRefEdit {
   readonly position: number;
 }
 
-/** Lookups from a current lifetime to its layout position. */
+/** Changed places of a child list with the order they stand in. */
 export interface ChildRefLayout {
   /** The changed places at the committed boundary. */
   readonly edits: readonly ChildRefEdit[];
-  /** Occurrence by lifetime reference. */
-  readonly ids: readonly number[];
-  /** Address by occurrence. */
-  readonly slots: readonly number[];
-  /** Layout position by address. */
-  readonly order: readonly number[];
+  /** Reads the layout position of a current lifetime of the list. */
+  readonly readPosition: (ref: OccurrenceRef) => number;
 }
 
 /** Changed places are private publication evidence associated with the new immutable child list. */

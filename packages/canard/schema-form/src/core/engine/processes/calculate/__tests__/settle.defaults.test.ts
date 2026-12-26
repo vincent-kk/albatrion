@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'vitest';
 
-import { WriteOption } from '@/schema-form/core/engine/foundations/types/value';
-
 import { createTestTree } from '../../../__tests__/fixtures/createTestTree';
 import { settleFieldNodeMount as loadFieldNodeAtMount } from '../processes/translate';
 
@@ -21,7 +19,7 @@ describe('settled default sources', () => {
         },
       ],
     });
-    loadFieldNodeAtMount(root, {}, WriteOption.Overwrite);
+    loadFieldNodeAtMount(root, {});
     expect(root.__childrenByName__?.inside?.source).toBe('fragment');
     expect(root.__childrenByName__?.outside?.source).toBeUndefined();
   });
@@ -51,7 +49,7 @@ describe('settled default sources', () => {
       ],
       properties: { standard: { type: 'string', default: 'standard' } },
     });
-    loadFieldNodeAtMount(root, {}, WriteOption.Overwrite);
+    loadFieldNodeAtMount(root, {});
     expect(root.__childrenByName__?.own?.source).toBe('own');
     expect(root.__childrenByName__?.item?.source).toBe('standard');
     expect(root.__childrenByName__?.fragment?.source).toBe('standard');
@@ -76,7 +74,7 @@ describe('settled default sources', () => {
         },
       ],
     });
-    loadFieldNodeAtMount(root, {}, WriteOption.Overwrite);
+    loadFieldNodeAtMount(root, {});
     expect(root.__childrenByName__?.field?.source).toBe('later');
   });
 });

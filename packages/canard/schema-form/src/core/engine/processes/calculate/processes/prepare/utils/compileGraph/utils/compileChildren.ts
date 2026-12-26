@@ -11,7 +11,7 @@ import {
 } from '../../../constants/compileRefusal';
 
 /**
- * Compile the children of an object field in layout order (MODEL 84: one field per address). Refuses an array layout
+ * Compile the children of an object field in layout order, one field per address. Refuses an array layout
  * under an object and two edges of one name.
  * @param unit - The unit being compiled.
  * @param edge - The object field's edge.

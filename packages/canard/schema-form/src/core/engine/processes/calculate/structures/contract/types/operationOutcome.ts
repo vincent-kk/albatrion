@@ -2,9 +2,10 @@
  * What one operation published: the lists a publisher installs without reading the engine's state.
  * @module
  */
-import type { InteractionPair, OccurrenceRef } from './calculator';
-import type { EdgeInput } from './graphInput';
 import type { ModelValue } from '@/schema-form/core/engine/processes/calculate/structures/contract/types/modelData';
+
+import type { OccurrenceRef } from './calculator';
+import type { EdgeInput } from './graphInput';
 
 /** An address that may hold no live field. */
 export interface Place {
@@ -21,7 +22,7 @@ export type OperationOutcome =
   | {
       /**
        * A write or an array verb whose target is a ref of an ended lifetime; nothing is written and the caller reports
-       * `DETACHED_NODE_WRITE` (MODEL.md:86, last sentence).
+       * `DETACHED_NODE_WRITE`.
        */
       readonly kind: 'refused';
       /** The ended lifetime. */
@@ -53,12 +54,17 @@ export interface SourceChange {
   readonly attribution?: 'addressed' | 'automatic';
 }
 
-/** One misfit notice. */
+/** One misfit notice. A field can have two: one for a refused default and one for the source it holds. */
 export interface MisfitNotice {
   /** A misfit lifetime that was not misfit before or lies inside the operation's load scope. */
   readonly ref: OccurrenceRef;
-  /** `fill`: a default wrote the address here; `load`; `write`: the address was written here; `gate`: otherwise. */
+  /**
+   * `fill`: a default wrote the address here, or was refused (`refused`); `load`; `write`: the address was written here;
+   * `gate`: otherwise.
+   */
   readonly origin: 'fill' | 'load' | 'write' | 'gate';
+  /** The default that the field could not read as it appeared. The field does not hold it and need not be a misfit. */
+  readonly refused?: { readonly value: unknown };
 }
 
 /**
@@ -72,46 +78,40 @@ export interface SettledOutcome {
   /** Settled. */
   readonly kind: 'settled';
   /**
-   * Which checkpoint the readings show; `none`: no reading, layout or stored value differs. The commit number
+   * `final`: the readings show the settled input; `none`: no reading, layout or stored value differs, as after an input
+   * that spent a budget, which is discarded whole and leaves only its reports. The commit number
    * advances when this is not `none` or `reports` holds anything other than `valueRefused`.
    */
-  readonly boundary: 'none' | 'final' | 'firstSolved' | 'callerOnly';
-  /** Lifetimes whose interaction state a reset invalidates; `state` also drops shape memos. Absent at `callerOnly`. */
+  readonly boundary: 'none' | 'final';
+  /** Lifetimes whose interaction state a reset invalidates; `form` also drops declaration keys. */
   readonly interactionResets?: {
     /** The reset's reach. */
     readonly scope: 'subtree' | 'form';
-    /** The scope's subtree in the previous layout, breadth-first; for `state`, then every kept lifetime. */
+    /** The scope's subtree in the previous layout, breadth-first. */
     readonly refs: readonly OccurrenceRef[];
   };
   /**
    * Lifetimes that ended, with the load original each had. List each previously live departure once, walking the
-   * previous child layout in preorder from the outermost departing roots. Ending kept lifetimes follow, oldest
-   * suspension first (product `settle/publish/utils/record/publishRecordReadings.ts:66-93`;
-   * `relocateRetiredRecords.ts:8`). A departing lifetime is never in `relocations`: when its parent continues at
-   * another address, its record follows the parent's (`relocateRetiredRecords.ts:4-9`); inside a departing parent it
+   * previous child layout in preorder from the outermost departing roots. A departing lifetime is never in `relocations`: when its parent continues at
+   * another address, its record follows the parent's; inside a departing parent it
    * keeps its address.
    */
   readonly departures: readonly {
     /** The ended lifetime. */
     readonly ref: OccurrenceRef;
-    /** The load original at the address it had at the previous boundary, before the operation moved any item (`retirePublishedChild.ts:12, 29-33`). */
+    /** The load original at the address it had at the previous boundary, before the operation moved any item. */
     readonly original: ModelValue;
   }[];
-  /** Lifetimes that stopped being live and are kept (a budget checkpoint). */
-  readonly suspensions: readonly OccurrenceRef[];
   /**
    * Lifetimes that began, parent before child, in new-layout order: an item a verb adds comes with its live subtree. A
    * consumer needs the order to create a parent's record before its children's.
    */
   readonly arrivals: readonly OccurrenceRef[];
-  /** Kept lifetimes that are live again, in new-layout order. */
-  readonly resumptions: readonly OccurrenceRef[];
   /** Lifetimes a whole load continued at their place, delivered as entering, in new-layout order. */
   readonly reloads: readonly OccurrenceRef[];
   /**
    * Continuing lifetimes whose address differs, with the address each had: after an insert or a remove, every item after
-   * the edited position and every lifetime below those items (MODEL.md:86; product `publishRecordReadings.ts:140-152`
-   * `pathChanges`). An address change alone does not put a lifetime in `readingChanges`. No order: a consumer treats it
+   * the edited position and every lifetime below those items. An address change alone does not put a lifetime in `readingChanges`. No order: a consumer treats it
    * as a set, since each entry carries its previous address and `read(ref).segments` the current one.
    */
   readonly relocations: readonly {
@@ -126,11 +126,6 @@ export interface SettledOutcome {
   readonly inactiveChanges: readonly OccurrenceRef[];
   /** Lifetimes whose `source` or `extras` differs. No order: a consumer treats it as a set. */
   readonly sourceChanges: readonly SourceChange[];
-  /** Lifetimes whose stored interaction pair the operation rewrote, with the pair. */
-  readonly interactionClears: readonly (InteractionPair & {
-    /** The rewritten lifetime. */
-    readonly ref: OccurrenceRef;
-  })[];
   /** Misfit notices in new-layout order. */
   readonly misfitNotices: readonly MisfitNotice[];
   /** Addresses written, exact, in execution order. */
@@ -140,14 +135,16 @@ export interface SettledOutcome {
   /** The value an input-origin write showed. */
   readonly emission?: { readonly value: unknown };
   /**
-   * The result of an array verb, present on every settled outcome of an `array` input and absent otherwise; `value` is
-   * what the verb names on its `ArrayVerb` member (push and insert: the array's length after the operation, product
-   * `settleFieldNodeItems.ts:19, 44`), undefined when it names none.
+   * The result of an array verb, present when the verb names a value and absent otherwise; `value` is
+   * what the verb names on its `ArrayVerb` member (push and insert: the array's length after the operation).
    */
   readonly verbResult?: { readonly value: unknown };
 }
 
-/** One written address. A reaction touch exists only when `boundary` is `final`. */
+/**
+ * One written address. A reaction touch exists only when `boundary` is `final`; a discarded write touches its target
+ * alone.
+ */
 export interface Touch {
   /** The written address. */
   readonly segments: readonly (string | number)[];
@@ -166,13 +163,11 @@ export type Report =
       readonly path: string;
     }
   | {
-      /** A write inside a guarded callback was refused. */
+      /** A write was refused because a function the form called attempted it while the input settled. */
       readonly kind: 'writeRefused';
-      /** The callback kind. */
-      readonly writer: 'handler' | 'resolver';
       /** The written address. */
       readonly path: string;
-      /** Authored address of the callback, when known. */
+      /** Authored address of the handler that attempted it; absent for any other function. */
       readonly schemaPath?: string;
     }
   | {
@@ -185,8 +180,6 @@ export type Report =
         | 'derived'
         | 'flag'
         | 'handler'
-        | 'exitPolicy'
-        | 'resolver'
         | 'resetInteraction';
       /** Where the rule evaluated. */
       readonly host: Place;
@@ -234,31 +227,19 @@ export type Report =
   | {
       /** A budget was exceeded. */
       readonly kind: 'budget';
-      /** The phase that exceeded it. */
-      readonly phase: 'solve' | 'default' | 'inject' | 'materialize';
+      /** What exceeded its limit: the waves of the input, or the fields and depth of the form. */
+      readonly phase: 'wave' | 'structure';
       /** Which budget. */
-      readonly cause: 'loop' | 'arrayExpansion' | 'lineage';
-      /** Iterations run, when counted. */
+      readonly cause: 'waveLimit' | 'structureLimit';
+      /** Waves run, when they were counted. */
       readonly iterations?: number;
-      /** The rules that took part. */
+      /** The rules and conditions that changed in the last wave, in layout order. */
       readonly participants: readonly {
         /** Data address. */
         readonly path: string;
         /** Authored address. */
         readonly schemaPath: string;
-        /** Kind of the exhausted Solve declaration. */
+        /** Kind of the declaration. */
         readonly kind?: string;
-        /** Frozen first-charge path when the origin group exceeds its volume limit (MODEL 306). */
-        readonly origin?: string;
       }[];
-    }
-  | {
-      /** A recursive shape diverged. */
-      readonly kind: 'recursiveShape';
-      /** Data address. */
-      readonly path: string;
-      /** Address of the source that diverged, when known. */
-      readonly sourcePath?: string;
-      /** Authored address, when known. */
-      readonly schemaPath?: string;
     };

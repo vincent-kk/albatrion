@@ -8,7 +8,7 @@ import {
 } from '@/schema-form/core/surface';
 
 import type { BlueprintSchema } from '../../../structures/blueprint';
-import { listSourcelessItemPaths } from './fixtures/listSourcelessItemPaths';
+import { listUnreadableVacancyPaths } from './fixtures/listUnreadableVacancyPaths';
 import { mountPublicTree } from './fixtures/mountPublicTree';
 
 /** Mounted public tree with its lookups. */
@@ -55,7 +55,7 @@ const SCRIPT_VALUE = {
   nest: [['n']],
 };
 
-/** Gated groups, tuples, nested arrays, item candidates and a compacting array for the seeded sequence. */
+/** Gated groups, tuples, nested arrays, item candidates and a gated array for the seeded sequence. */
 const SEEDED_SCHEMA: BlueprintSchema = {
   type: 'object',
   properties: {
@@ -103,8 +103,8 @@ const SEEDED_SCHEMA: BlueprintSchema = {
     },
     comp: {
       type: 'array',
-      controls: { active: '../g === true', unsetOnInactive: true },
-      items: { type: 'string', controls: { unsetOnInactive: false } },
+      controls: { active: '../g === true' },
+      items: { type: 'string' },
     },
   },
 };
@@ -191,7 +191,6 @@ const SEEDED_CALLS: readonly ((
         { length: Math.floor(random() * 4) },
         () => SEEDED_VALUES[Math.floor(random() * 5)],
       ),
-      SetValueOption.DisableAutomaticWrites,
     ),
   (tree) => tree.root.setValue(tree.root.outputValue),
   (_tree, list) => list?.setValue((previous: unknown) => previous),
@@ -273,14 +272,9 @@ describe('the stored state of an empty array item position', () => {
           (tree: Tree) => tree.at('/pair').setValue([undefined, undefined]),
         ],
         [
-          'a longer write without automatic writes',
+          'a longer write',
           (tree: Tree) =>
-            tree
-              .at('/counts')
-              .setValue(
-                [1, undefined, undefined],
-                SetValueOption.DisableAutomaticWrites,
-              ),
+            tree.at('/counts').setValue([1, undefined, undefined]),
         ],
         [
           'push of an inner array with an undefined entry',
@@ -359,13 +353,13 @@ describe('the stored state of an empty array item position', () => {
       ],
     ],
   ] as const)(
-    'leaves no live empty position without its null source after each call of %s',
+    'reads every live empty position as a vacancy after each call of %s',
     (_script, steps) => {
       const tree = mountPublicTree(SCRIPT_SCHEMA, SCRIPT_VALUE);
-      expect(listSourcelessItemPaths(tree.root)).toEqual([]);
+      expect(listUnreadableVacancyPaths(tree.root)).toEqual([]);
       for (const [step, call] of steps) {
         call(tree);
-        expect({ step, paths: listSourcelessItemPaths(tree.root) }).toEqual({
+        expect({ step, paths: listUnreadableVacancyPaths(tree.root) }).toEqual({
           step,
           paths: [],
         });
@@ -373,7 +367,7 @@ describe('the stored state of an empty array item position', () => {
     },
   );
 
-  it('leaves no live empty position without its null source after each call of a seeded random sequence', () => {
+  it('reads every live empty position as a vacancy after each call of a seeded random sequence', () => {
     const random = createRandom(12345);
     const failures: string[] = [];
     for (let run = 0; run < 30; run++) {
@@ -398,7 +392,7 @@ describe('the stored state of an empty array item position', () => {
             SEEDED_CALLS[0](tree, list, random);
           });
         else SEEDED_CALLS[call](tree, list, random);
-        const paths = listSourcelessItemPaths(tree.root);
+        const paths = listUnreadableVacancyPaths(tree.root);
         if (paths.length)
           failures.push(`${run}:${step} call ${call} on ${path}: ${paths}`);
       }
@@ -417,20 +411,12 @@ describe('the stored state of an empty array item position', () => {
           const item = tree.at('/list/1');
           item.setValue(item.value);
         },
+        undefined,
       ],
-      ['null', (tree: Tree) => tree.at('/list/1').setValue(null)],
-      [
-        "echoing the root's output",
-        (tree: Tree) => tree.root.setValue(tree.root.outputValue),
-      ],
-      [
-        'applying an identity updater to the array',
-        (tree: Tree) =>
-          tree.at('/list').setValue((previous: unknown) => previous),
-      ],
+      ['null', (tree: Tree) => tree.at('/list/1').setValue(null), null],
     ])(
-      'changes no source, event or revision when it writes %s to an empty item',
-      (_write, write) => {
+      'delivers no event or revision and stores what it writes when it writes %s to an empty item',
+      (_write, write, source) => {
         const tree = mountPublicTree(REWRITE_SCHEMA, {
           flag: true,
           list: ['x', 'y'],
@@ -447,7 +433,7 @@ describe('the stored state of an empty array item position', () => {
           events,
           revisions: [tree.root.revision(), item.revision()],
         }).toEqual({
-          source: null,
+          source,
           events: [],
           revisions,
         });
@@ -469,11 +455,36 @@ describe('the stored state of an empty array item position', () => {
 
   it.each([
     [
+      "echoing the root's output",
+      (tree: Tree) => tree.root.setValue(tree.root.outputValue),
+    ],
+    [
+      'applying an identity updater to the array',
+      (tree: Tree) =>
+        tree.at('/list').setValue((previous: unknown) => previous),
+    ],
+  ])('starts the rows over and fills an empty one when %s', (_write, write) => {
+    const tree = mountPublicTree(REWRITE_SCHEMA, {
+      flag: true,
+      list: ['x', 'y'],
+    });
+    const item = tree.at('/list/1');
+    item.setValue(null);
+    write(tree);
+    expect(tree.at('/list/1')).toBe(item);
+    expect(item.source).toBe('D');
+    expect(tree.root.outputValue).toEqual({ flag: true, list: ['x', 'D'] });
+  });
+
+  it.each([
+    [
       'a string item cleared with undefined',
       { items: { type: 'string', default: 'D' } },
       ['x', 'y'],
       (tree: Tree) => tree.at('/list/1').setValue(undefined),
-      ['x', null],
+      ['x', undefined],
+      ['x', undefined],
+      ['x', 'D'],
       ['x', 'D'],
     ],
     [
@@ -481,8 +492,10 @@ describe('the stored state of an empty array item position', () => {
       { items: { type: 'number' } },
       [1],
       (tree: Tree) => tree.arrayAt('/list').push(),
+      [1, undefined],
+      [1, undefined],
       [1, null],
-      [1, null],
+      [1, undefined],
     ],
     [
       'a tuple position its array wrote as undefined',
@@ -491,7 +504,9 @@ describe('the stored state of an empty array item position', () => {
       },
       ['p', 2],
       (tree: Tree) => tree.at('/list').setValue(['p', undefined]),
-      ['p', null],
+      ['p', 1],
+      ['p', 1],
+      ['p', 1],
       ['p', 1],
     ],
     [
@@ -500,11 +515,22 @@ describe('the stored state of an empty array item position', () => {
       ['x', 2],
       (tree: Tree) => tree.at('/list/1').setValue(null),
       ['x', null],
+      ['x', undefined],
+      ['x', 'D'],
       ['x', 'D'],
     ],
   ])(
     'compares the live source of %s with a fresh load of the saved output',
-    (_position, declaration, list, edit, sources, freshSources) => {
+    (
+      _position,
+      declaration,
+      list,
+      edit,
+      sources,
+      output,
+      freshSources,
+      freshOutput,
+    ) => {
       const schema = {
         type: 'object',
         properties: { list: { type: 'array', ...declaration } },
@@ -520,8 +546,8 @@ describe('the stored state of an empty array item position', () => {
         freshSources,
       ]);
       expect([edited.root.outputValue, fresh.root.outputValue]).toEqual([
-        { list: sources },
-        { list: freshSources },
+        { list: output },
+        { list: freshOutput },
       ]);
     },
   );

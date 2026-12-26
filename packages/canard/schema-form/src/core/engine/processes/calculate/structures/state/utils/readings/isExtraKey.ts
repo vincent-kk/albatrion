@@ -1,12 +1,24 @@
+import type { FormReading } from '../../types/formReading';
+
 /**
- * Tell whether a key of an object's stored record is one of its extras (MODEL 93, 126: the branch address holds the
- * undeclared keys): no declared child has that name and the key holds a value. The one classification of a record's
- * keys; whether the value is copied belongs to the reader (an output publishes copies, a reading shows the stored value).
- * @param declared - The object's declared child names (`childByKey` of its template).
- * @param record - The stored record.
+ * Tell whether a key of an object's stored record belongs to the object itself, so its value appears in the output
+ * beside the fields. A divided record holds nothing else. A record stored as it was loaded still holds the portions of
+ * every declared name, which belong to the fields.
+ * @param state - The state; reads which records are divided.
+ * @param id - The object occurrence.
+ * @param record - Its stored record.
  * @param key - An own enumerable key of `record`.
- * @returns True when the key is an extra.
+ * @returns True when the object owns the key and it holds a value.
  */
-export function isExtraKey(declared: ReadonlyMap<string, unknown>, record: Readonly<Record<string, unknown>>, key: string): boolean {
-  return !declared.has(key) && record[key] !== undefined;
+export function isExtraKey(
+  state: Pick<FormReading, 'ownRecords' | 'template' | 'local'>,
+  id: number,
+  record: Readonly<Record<string, unknown>>,
+  key: string,
+): boolean {
+  if (record[key] === undefined) return false;
+  return (
+    state.ownRecords.has(record) ||
+    !state.template[id].childByKey[state.local[id]]!.has(key)
+  );
 }

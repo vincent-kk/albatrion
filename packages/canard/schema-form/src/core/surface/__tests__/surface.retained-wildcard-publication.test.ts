@@ -36,7 +36,8 @@ it('preserves an unread publication when a fresh external wildcard match enters'
       },
     },
   });
-  root.setValue({ xOpen: false, otherOpen: false, '*': { x: 'held' } });
+  root.setValue({ xOpen: true, otherOpen: false, '*': { x: 'held' } });
+  root.find('/xOpen')!.setValue(false);
   root.find('/otherOpen')!.setValue(true);
   const star = root.children!.find((node) => node.name === '*')!;
   expect(star.inactiveValues).toEqual([{ path: '/%2A/x', value: 'held' }]);

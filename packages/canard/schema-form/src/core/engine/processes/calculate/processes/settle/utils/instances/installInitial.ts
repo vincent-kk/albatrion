@@ -1,50 +1,55 @@
 import { removeUndefined } from '@winglet/common-utils/object';
 
+import {
+  LEAF,
+  OBJECT,
+} from '../../../../structures/graph/constants/occurrenceKinds';
 import { COPY_REMOVE_UNDEFINED_OPTIONS } from '../../../../structures/state/constants/copyRemoveUndefinedOptions';
-import { installInitialContents } from './installInitial/installInitialContents';
-import { LEAF } from '../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../structures/state/types/state';
-import { recordLoadInitial } from '../selections/recordLoadInitial';
-import { prepareInitialRoute } from './prepareInitialRoute';
-import { deferCalculatedPortion } from './deferCalculatedPortion';
-import { fillEmptyItem } from './fillEmptyItem';
-import { rememberLoadedContainer } from './rememberLoadedContainer';
+import { clearUnplaced } from '../install/clearUnplaced';
+import { releaseRow } from '../install/releaseRow';
+import { journalWrite } from '../journal/journalWrite';
+import { installInitialContents } from './installInitial/installInitialContents';
 import { installInitialTwinRoots } from './installInitial/installInitialTwinRoots';
+import { touchOwnKeys } from './installInitial/touchOwnKeys';
+import { prepareInitialRoute } from './prepareInitialRoute';
+import type { OriginalPolicy } from './types/originalPolicy';
 
 /**
- * Store the load data or an item's supplied value: every declared field takes its portion, live or not, and array
- * items are aligned with the data by index (retiring surplus items, creating missing ones). MODEL 411: "An item
- * slot's original is the portion of the load data that created it, the value supplied at insertion, or absence for a
- * slot created by a whole write, including every item of an array the write recreates".
+ * Store a source and the portion of every declared field below it, live or not, and align array items by index
+ * (retiring surplus items, creating missing ones). Readings do not follow: the caller lets the fields start over, or
+ * they are not live.
  *
- * @param state - the mounted form; writes `stored`, `original`, `protectedSlots` and the item lists.
+ * @param state - the mounted form; writes `stored`, `original` and the item lists.
  * @param id - an occurrence id whose subtree takes `value`.
  * @param value - the portion of the data for `id`'s address.
- * @param withOriginal - false inside an item that a whole write or a template shift created, so no original is kept.
- * @throws "unsupported: ..." via refuseUnsupported when an array extent vacates tuple prefix places.
+ * @param originals - what the items below do with their original data.
  */
 export function installInitial(
   state: State,
   id: number,
   value: unknown,
-  withOriginal = true,
+  originals: OriginalPolicy,
 ) {
   const current = state.kind[id];
-  if (current !== LEAF && state.injections?.installingLayout && deferCalculatedPortion(state, id, value)) return;
   const template = state.template[id];
   const local = state.local[id];
-  const kind = current !== LEAF && template.sourceRoutes?.get(local)?.isMixed ? prepareInitialRoute(state, id, value) : current;
-  if (template.selections?.has(local)) installInitialTwinRoots(state, id, value, withOriginal, installInitial);
-  state.markSource(state, state.slot[id]);
-  if (state.loadInitial) recordLoadInitial(state, state.slot[id], value);
-  if (state.loading && template.selections && value !== undefined) state.supplied.add(state.slot[id]);
-  state.stored[state.slot[id]] = value;
-  if (state.injections && state.loading) rememberLoadedContainer(state, id, value);
+  const kind =
+    current !== LEAF && template.sourceRoutes?.get(local)?.isMixed
+      ? prepareInitialRoute(state, id, value)
+      : current;
+  if (template.selections?.has(local))
+    installInitialTwinRoots(state, id, value, originals, installInitial);
+  const at = state.slot[id];
+  journalWrite(state, 'stored', at);
+  state.markSource(state, at);
+  clearUnplaced(state, at);
+  releaseRow(state, at);
   if (kind === LEAF) {
-    state.stored[state.slot[id]] = removeUndefined(fillEmptyItem(state, id, value), COPY_REMOVE_UNDEFINED_OPTIONS);
-    if (state.loading && !state.injections?.writeAncestry && state.readAccepted[id](state, id, value) !== undefined)
-      state.protectedSlots.add(state.slot[id]);
+    state.stored[at] = removeUndefined(value, COPY_REMOVE_UNDEFINED_OPTIONS);
     return;
   }
-  installInitialContents(state, id, value, kind, withOriginal, installInitial);
+  if (kind === OBJECT) touchOwnKeys(state, id, value);
+  state.stored[at] = value;
+  installInitialContents(state, id, value, kind, originals, installInitial);
 }

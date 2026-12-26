@@ -216,7 +216,7 @@ it('keeps a cleared leaf array input mounted and focused', () => {
   input.focus();
   fireEvent.change(input, { target: { value: '' } });
 
-  expect(ref.current!.findNode('/0')!.source).toBeNull();
+  expect(ref.current!.findNode('/0')!.source).toBeUndefined();
   expect(view.getByLabelText('Array item')).toBe(input);
   expect(document.activeElement).toBe(input);
 });

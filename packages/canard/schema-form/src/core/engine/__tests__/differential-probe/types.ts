@@ -1,10 +1,6 @@
 import type { FieldNode } from '@/schema-form/core/surface';
 
-import type {
-  InactiveResolver,
-  Schema,
-  Settlement,
-} from '../step-reference/types';
+import type { Schema, Settlement } from '../step-reference/types';
 
 /** Caller actions that settle at one boundary. */
 export type Action =
@@ -34,18 +30,8 @@ export interface ProbeForm {
   identityPaths?: readonly string[];
   /** Judge reload against the model when its projection allows a new fill. */
   compareReloadToReference?: boolean;
-  /** Resolvers registered on live occurrences after mounting, in the supplied order. */
-  inactiveResolvers?: readonly { path: string; resolve: InactiveResolver }[];
   /** Supplies the imperative callback witness with an engine-only entry. */
   bindEngine?: (root: FieldNode | undefined) => void;
-}
-
-/** One invocation of an authored or registered resolver in a boundary. */
-export interface DepartureCall {
-  /** Address of the departing field at the preceding commit. */
-  path: string;
-  /** Authored control or registration ordinal in the fixture. */
-  resolver: string;
 }
 
 /** Per-address observations shared by both paths. */

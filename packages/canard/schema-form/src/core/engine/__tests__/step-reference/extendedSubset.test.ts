@@ -70,7 +70,7 @@ it('reads form context and callback data from the same settled layer', () => {
         type: JSON_VALUE_TYPES,
         controls: {
           derived: '@.number',
-          injectTo: (value: unknown, input: HandlerContext) => ({
+          inject: (value: unknown, input: HandlerContext) => ({
             '../audit': {
               value,
               path: input.dataPath,
@@ -120,9 +120,9 @@ it('resets defaults and attachments only inside the addressed subtree', () => {
       child: {
         type: JSON_VALUE_TYPES,
         default: 1,
-        controls: { injectTo: 'v => ({"../audit": v})' },
+        controls: { inject: 'v => ({"../audit": v})' },
       },
-      other: { type: JSON_VALUE_TYPES, controls: { injectTo: 'v => ({})' } },
+      other: { type: JSON_VALUE_TYPES, controls: { inject: 'v => ({})' } },
       audit: { type: JSON_VALUE_TYPES },
     },
   };

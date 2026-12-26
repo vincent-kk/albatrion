@@ -35,7 +35,7 @@ describe('blueprint diagnostic data and late collection', () => {
       {
         type: 'object',
         controls: {
-          fields: [{ targets: [], controls: { injectTo: () => ({}) } }],
+          fields: [{ targets: [], controls: { inject: () => ({}) } }],
         },
       },
     ])
@@ -45,15 +45,15 @@ describe('blueprint diagnostic data and late collection', () => {
         }),
       );
   });
-  it('accepts function injectTo and rejects a static mapping', () => {
+  it('accepts function inject and rejects a static mapping', () => {
     expect(() =>
       blueprint({
         type: 'string',
-        controls: { injectTo: () => ({ '/missing': 1 }) },
+        controls: { inject: () => ({ '/missing': 1 }) },
       }),
     ).not.toThrow();
     expect(() =>
-      blueprint({ type: 'string', controls: { injectTo: { '/missing': 1 } } }),
+      blueprint({ type: 'string', controls: { inject: { '/missing': 1 } } }),
     ).toThrow(
       expect.objectContaining({
         code: FormErrorCode.InvalidControlShape,
@@ -404,10 +404,10 @@ describe('blueprint diagnostic data and late collection', () => {
       { group: 'controls', key: 'controls', expected: 'object' },
     ],
     [
-      'an injectTo that is not a function',
-      { type: 'string', controls: { injectTo: { '/missing': 1 } } },
-      '#/controls/injectTo',
-      { group: 'controls', key: 'injectTo', expected: 'function' },
+      'an inject that is not a function',
+      { type: 'string', controls: { inject: { '/missing': 1 } } },
+      '#/controls/inject',
+      { group: 'controls', key: 'inject', expected: 'function' },
     ],
     [
       'fields that is not an array',

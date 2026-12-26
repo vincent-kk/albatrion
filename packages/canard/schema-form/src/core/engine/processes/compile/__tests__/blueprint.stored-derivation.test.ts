@@ -1,9 +1,6 @@
-import { readRetiredObservation } from '@/schema-form/core/__tests__/fixtures/readRetiredObservation';
-
 import { expect, it } from 'vitest';
 
 import { blueprint } from '../compile';
-import { getFeatureNodeIndex } from '../../../structures/blueprint';
 
 it('applies the same fragment, fields and virtual bindings to split and opaque children', () => {
   const string = { type: 'string' };
@@ -39,14 +36,16 @@ it('applies the same fragment, fields and virtual bindings to split and opaque c
     options: { terminal: true },
     properties: { payload: { ...schema, options: { virtual } } },
   });
-  const targets = readRetiredObservation(getFeatureNodeIndex(split), 'getDerivedChildren')(split.root);
+  expect(split.expressions.map(({ schemaPath }) => schemaPath)).toEqual([
+    '#/controls/fields/0/controls/derived',
+    '#/controls/fields/1/controls/derived',
+    '#/allOf/0/controls/derived',
+    '#/options/virtual/direct/controls/derived',
+  ]);
   const layout = terminal.root.readOpaqueSourceLayout?.().child('payload');
   expect(layout).toBeDefined();
-  for (const name of ['fragment', 'addressed', 'pairMember', 'directMember']) {
-    expect(targets.has(name), name).toBe(true);
+  for (const name of ['fragment', 'addressed', 'pairMember', 'directMember'])
     expect(layout?.child(name)?.isDerived, name).toBe(true);
-  }
-  expect(targets.has('visible')).toBe(false);
   expect(layout?.child('visible')?.isDerived).toBe(false);
   expect(layout?.child('pair')).toBeUndefined();
 });

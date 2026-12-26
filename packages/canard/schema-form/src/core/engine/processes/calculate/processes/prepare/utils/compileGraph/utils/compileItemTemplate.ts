@@ -38,7 +38,7 @@ export function compileItemTemplate(
     drafts: [],
     parent: unit,
     array: id,
-    sink: { causes: undefined, sites: new Map() },
+    sites: new Map(),
     holders: [],
     cells: new Map(),
   };
@@ -47,7 +47,7 @@ export function compileItemTemplate(
   return compileField(template, edge, -1, undefined, pending, candidates);
 }
 
-/** Find an already compiled occurrence of the same item declaration (MODEL 82). */
+/** Find an already compiled occurrence of the same item declaration. */
 function readAncestorTemplate(
   unit: CompileUnit,
   edge: EdgeInput,

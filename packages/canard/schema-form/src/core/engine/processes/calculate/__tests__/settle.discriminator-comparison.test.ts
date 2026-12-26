@@ -92,7 +92,11 @@ describe('판별 게이트의 엄격 비교', () => {
     );
     expect(root.__childrenByName__?.numeric?.__outputValue__).toBe('수');
     expect(root.__childrenByName__?.textual).toBeUndefined();
-    expect(root.__outputValue__).toEqual({ kind: 1, numeric: '수' });
+    expect(root.__outputValue__).toEqual({
+      kind: 1,
+      numeric: '수',
+      textual: '문자열',
+    });
     writeFieldNode(
       root,
       { kind: '1', numeric: '수', textual: '문자열' },
@@ -133,7 +137,8 @@ describe('판별 게이트의 엄격 비교', () => {
     );
     expect(root.__childrenByName__?.nan?.__outputValue__).toBe(undefined);
     expect(root.__childrenByName__?.finite).toBeUndefined();
-    expect(root.__outputValue__).toEqual({});
+    // Neither branch applies, so both names are undeclared keys of the object.
+    expect(root.__outputValue__).toEqual({ nan: '숨김', finite: '숨김' });
     expect(root.runtime.diagnostics?.status).toBe('stable');
   });
 });

@@ -1,21 +1,11 @@
-import { readRetiredObservation } from '@/schema-form/core/__tests__/fixtures/readRetiredObservation';
-
 import { describe, expect, it } from 'vitest';
 
-import type {
-  BlueprintNode,
-} from '@/schema-form/core/engine/structures/blueprint';
-import { blueprint } from '@/schema-form/core/engine/processes/compile';
-import type {
-  Behavior,
-} from '@/schema-form/core/engine/structures/record/types/behavior';
-import type {
-  FieldNodeRecord,
-} from '@/schema-form/core/engine/structures/record/types/record';
-import {
-  EMPTY_REVISION_LEDGER,
-} from '@/schema-form/core/engine/structures/record/constants/emptyRevisionLedger';
 import { PathKeyedSet } from '@/schema-form/core/engine/foundations/utils/pathIndex/PathKeyedSet';
+import { blueprint } from '@/schema-form/core/engine/processes/compile';
+import type { BlueprintNode } from '@/schema-form/core/engine/structures/blueprint';
+import { EMPTY_REVISION_LEDGER } from '@/schema-form/core/engine/structures/record/constants/emptyRevisionLedger';
+import type { Behavior } from '@/schema-form/core/engine/structures/record/types/behavior';
+import type { FieldNodeRecord } from '@/schema-form/core/engine/structures/record/types/record';
 
 import { BEHAVIORS } from '../behaviors';
 import { getStaticChoices } from '../utils/options/getStaticChoices';
@@ -24,10 +14,7 @@ const {
   string: { terminal: stringBehavior },
   number: { terminal: numberBehavior },
   boolean: { terminal: booleanBehavior },
-  null: { terminal: nullBehavior },
   union: { terminal: unionBehavior },
-  virtual: { branch: virtualBehavior },
-  object: objectBehavior,
 } = BEHAVIORS;
 
 /** Stable analyzed object template for calculation-only row fixtures. */
@@ -98,13 +85,6 @@ const makeRecord = (
   __interactionEpoch__: 0,
 });
 
-/** Construct the read-only scalar interpretation restriction. */
-const spec = (kinds: string | readonly string[]) => ({
-  kinds,
-  mask: 0,
-  isNullable: false,
-});
-
 describe('behavior rows', () => {
   it('TEST-069 row combinations covers every kind and strategy choice', () => {
     const types = [
@@ -124,9 +104,7 @@ describe('behavior rows', () => {
         const row = Object.entries<{
           readonly branch?: Behavior;
           readonly terminal?: Behavior;
-        }>(BEHAVIORS).find(
-          ([kind]) => kind === type,
-        )?.[1];
+        }>(BEHAVIORS).find(([kind]) => kind === type)?.[1];
         const selected = strategy === 'branch' ? row?.branch : row?.terminal;
         if (selected) present.push(`${type}.${strategy}`);
       }
@@ -145,58 +123,23 @@ describe('behavior rows', () => {
     ]);
   });
 
-  it('shares scalar interpretation and unchanged terminal slots', () => {
-    expect(readRetiredObservation(stringBehavior, 'interpret')).toBe(readRetiredObservation(numberBehavior, 'interpret'));
-    expect(readRetiredObservation(numberBehavior, 'interpret')).toBe(readRetiredObservation(booleanBehavior, 'interpret'));
-    expect(readRetiredObservation(booleanBehavior, 'interpret')).toBe(readRetiredObservation(unionBehavior, 'interpret'));
-    expect(readRetiredObservation(stringBehavior, 'assemble')).toBe(readRetiredObservation(numberBehavior, 'assemble'));
-    expect(readRetiredObservation(numberBehavior, 'declareChildren')).toBe(
-      readRetiredObservation(booleanBehavior, 'declareChildren'),
-    );
+  it('shares the unchanged input finish of number and boolean', () => {
     expect(numberBehavior.finishInput).toBe(booleanBehavior.finishInput);
-    expect(readRetiredObservation(numberBehavior, 'project')).toBe(readRetiredObservation(booleanBehavior, 'project'));
-    expect(readRetiredObservation(nullBehavior, 'project')).toBe(readRetiredObservation(numberBehavior, 'project'));
-    expect(readRetiredObservation(objectBehavior.branch, 'interpret')).toBe(
-      readRetiredObservation(objectBehavior.terminal, 'interpret'),
-    );
-    expect(readRetiredObservation(objectBehavior.branch, 'project')).toBe(readRetiredObservation(objectBehavior.terminal, 'project'));
-    expect(readRetiredObservation(objectBehavior.branch, 'declareChildren')).toBe(
-      readRetiredObservation(virtualBehavior, 'declareChildren'),
-    );
-    expect(readRetiredObservation(stringBehavior, 'interpret')(3, spec('string'))).toBe('3');
-    expect(readRetiredObservation(numberBehavior, 'interpret')('12', spec('number'))).toBe(12);
-    expect(readRetiredObservation(booleanBehavior, 'interpret')('false', spec('boolean'))).toBe(false);
   });
 
-  it('separates empty string projection and trim from the source input', () => {
+  it('trims the finished input and leaves the source', () => {
     const node = makeRecord(stringBehavior, '  text  ', { trim: true });
-    expect(readRetiredObservation(stringBehavior, 'assemble')(node, [])).toBe('  text  ');
     expect(stringBehavior.finishInput(node)).toBe('text');
     expect(node.source).toBe('  text  ');
-    expect(readRetiredObservation(stringBehavior, 'project')(node, '')).toBeUndefined();
     const choices = getStaticChoices(node.__schema__);
     expect(getStaticChoices(node.__schema__)).toBe(choices);
-    node.__schema__ = {
-      schema: { options: { omitEmpty: false } },
-      hasTypeConflict: false,
-    };
-    expect(readRetiredObservation(stringBehavior, 'project')(node, '')).toBe('');
   });
 
-  it('leaves null inputs and opaque union values unchanged', () => {
-    const object = { nested: [1] };
-    const node = makeRecord(unionBehavior, object);
-    expect(readRetiredObservation(nullBehavior, 'interpret')(object, spec('number'))).toBe(object);
-    expect(readRetiredObservation(unionBehavior, 'interpret')(object, spec(['object', 'string']))).toBe(
-      object,
-    );
-    expect(readRetiredObservation(unionBehavior, 'assemble')(node, [])).toBe(object);
-    expect(readRetiredObservation(unionBehavior, 'project')(node, object)).toBe(object);
+  it('trims the finished input of a union', () => {
     expect(
       unionBehavior.finishInput(
         makeRecord(unionBehavior, '  a ', { trim: true }),
       ),
     ).toBe('a');
   });
-
 });

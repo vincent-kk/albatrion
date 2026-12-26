@@ -3,13 +3,18 @@ import { describe, expect, it } from 'vitest';
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
 
 import { createDispatchTree } from '../../../__tests__/fixtures/createDispatchTree';
-import type { BlueprintSchema } from '../../../structures/blueprint';
 import type { AuthoredSchema } from '../../../foundations/types/jsonSchema';
 import { ValidationMode } from '../../../foundations/types/state';
-import { dispatchMount, dispatchRemove, dispatchSetValue } from '../../dispatch';
+import type { BlueprintSchema } from '../../../structures/blueprint';
+import {
+  dispatchMount,
+  dispatchRemove,
+  dispatchSetValue,
+} from '../../dispatch';
 import { readFieldNodeInactiveValues } from '../processes/reflect';
 import { getDispatchNode } from './fixtures/getDispatchNode';
 import { runOnStepReference } from './fixtures/runOnStepReference';
+import { runOnWaveReference } from './fixtures/runOnWaveReference';
 
 // Row and sibling counts are reduced from 2,000 (or 250) to 3: the published readings do not depend on the count.
 const count = 3;
@@ -234,18 +239,18 @@ describe('gated rows and siblings publish their values and inactive values, chec
       list.find('/flag')!.setValue(true);
       expect(list.value).toEqual({
         flag: true,
-        rows: listRows.map(() => ({ list: [{}] })),
+        rows: listRows.map(() => ({ list: [undefined] })),
       });
       expect(list.inactiveValues).toEqual(
-        listRows.flatMap((row, index) => [
-          { path: `/rows/${index}/list/0/on`, value: row.list[0].on },
-          { path: `/rows/${index}/list/0/child`, value: row.list[0].child },
-        ]),
+        listRows.map((row, index) => ({
+          path: `/rows/${index}/list/0`,
+          value: row.list[0],
+        })),
       );
     });
   });
 
-  it('48C-01 SETTLE-017 keeps an absent write to gated-out siblings latent and publishes it on entry', () => {
+  it('48C-01 SETTLE-017 keeps an absent write to gated-out siblings as keys and drops it on entry', () => {
     const schema: AuthoredSchema = {
       type: 'object',
       properties: {
@@ -268,46 +273,32 @@ describe('gated rows and siblings publish their values and inactive values, chec
         { child: '' + index },
       ]),
     );
-    runOnStepReference(schema, () => {
-      const absent = publicTree(schema);
+    runOnWaveReference(schema, () => {
+      const absent = publicTree(schema, {});
       absent.setValue({ flag: false });
       absent.setValue({ flag: false, ...absentRows });
-      expect(absent.value).toEqual({ flag: false });
-      expect(absent.inactiveValues).toEqual(
-        Array.from({ length: count }, (_, index) => ({
-          path: `/g${index}/child`,
-          value: '' + index,
-        })),
-      );
+      expect(absent.value).toEqual({ flag: false, ...absentRows });
+      expect(absent.inactiveValues).toEqual([]);
       absent.find('/flag')!.setValue(true);
-      expect(absent.value).toEqual({ flag: true, ...absentRows });
+      expect(absent.value).toEqual({ flag: true });
       expect(absent.inactiveValues).toEqual([]);
     });
   });
 
-  it.each([false, true])(
-    'does not enter the resolver path for an unconfigured exit (other node configured=%s)',
-    (otherConfigured) => {
-      const schema: AuthoredSchema = {
-        type: 'object',
-        properties: {
-          open: { type: 'boolean' },
-          stable: {
-            type: 'string',
-            controls: otherConfigured ? { inactiveValue: 'stable' } : undefined,
-          },
-          value: { type: 'string', controls: { active: '../open' } },
-        },
-      };
-      const root = publicTree(schema);
-      root.setValue({ open: true, value: 'before' });
-      if (otherConfigured) root.find('/stable')!.onInactive(() => 'stable');
-      root.find('/open')!.setValue(false);
-      expect(root.inactiveValues).toEqual([
-        { path: '/value', value: 'before' },
-      ]);
-    },
-  );
+  it('lists the source of a field that leaves', () => {
+    const schema: AuthoredSchema = {
+      type: 'object',
+      properties: {
+        open: { type: 'boolean' },
+        stable: { type: 'string' },
+        value: { type: 'string', controls: { active: '../open' } },
+      },
+    };
+    const root = publicTree(schema);
+    root.setValue({ open: true, value: 'before' });
+    root.find('/open')!.setValue(false);
+    expect(root.inactiveValues).toEqual([{ path: '/value', value: 'before' }]);
+  });
 
   it('M26 keeps row misfits after an unrelated write', () => {
     const schema: AuthoredSchema = {
@@ -319,7 +310,10 @@ describe('gated rows and siblings publish their values and inactive values, chec
           items: {
             type: 'object',
             properties: {
-              addr: { type: 'object', properties: { city: { type: 'string' } } },
+              addr: {
+                type: 'object',
+                properties: { city: { type: 'string' } },
+              },
             },
           },
         },
@@ -355,23 +349,19 @@ describe('gated rows and siblings publish their values and inactive values, chec
     runOnStepReference(schema, () => {
       const root = publicTree(schema, snapshot);
       root.resetSubtree();
-      root.setValue(Array.from({ length: count }, () => ({ tags: ['a', 'b'] })));
+      root.setValue(
+        Array.from({ length: count }, () => ({ tags: ['a', 'b'] })),
+      );
       expect(root.defaultValue).toEqual(snapshot);
     });
   });
 
-  it.each([
-    { kind: 'object' as const, clear: true },
-    { kind: 'array' as const, clear: false },
-  ])(
-    'preserves overlay visits for $kind exits with clear=$clear',
-    ({ kind, clear }) => {
+  it.each([{ kind: 'object' as const }, { kind: 'array' as const }])(
+    'preserves overlay visits for $kind exits',
+    ({ kind }) => {
       const properties = {
         drop: { type: 'number' as const },
-        keep: {
-          type: 'number' as const,
-          controls: { unsetOnInactive: false },
-        },
+        keep: { type: 'number' as const },
       };
       const schema: BlueprintSchema = {
         type: 'object',
@@ -379,7 +369,7 @@ describe('gated rows and siblings publish their values and inactive values, chec
           open: { type: 'boolean' },
           list: {
             type: kind,
-            controls: { active: '#/open', unsetOnInactive: clear },
+            controls: { active: '#/open' },
             ...(kind === 'array'
               ? { items: { type: 'object', properties } }
               : { properties }),
@@ -408,7 +398,7 @@ describe('gated rows and siblings publish their values and inactive values, chec
                   { drop: 1, keep: 12 },
                   { drop: 2, keep: 24 },
                 ]
-              : { keep: 12 },
+              : { drop: 1, keep: 12 },
         });
       });
     },
@@ -472,70 +462,54 @@ describe('gated rows and siblings publish their values and inactive values, chec
     });
   });
 
-  it.each([false, true])(
-    'drops zero-survivor latent writes with keep declarations=%s',
-    (declaredKeep) => {
-      const schema: AuthoredSchema = {
-        type: 'object',
-        properties: {
-          open: { type: 'boolean' },
-          list: {
-            type: 'array',
-            controls: { active: '#/open', unsetOnInactive: true },
-            items: {
-              type: 'object',
-              properties: {
-                drop: { type: 'number' },
-                ...(declaredKeep
-                  ? {
-                      keep: {
-                        type: 'number' as const,
-                        controls: { unsetOnInactive: false },
-                      },
-                    }
-                  : {}),
-              },
-            },
-          },
-          kept: {
-            type: 'number',
-            controls: { active: '#/open', unsetOnInactive: false },
+  it('ignores held writes below a hidden array and to a hidden field', () => {
+    const schema: AuthoredSchema = {
+      type: 'object',
+      properties: {
+        open: { type: 'boolean' },
+        list: {
+          type: 'array',
+          controls: { active: '#/open' },
+          items: {
+            type: 'object',
+            properties: { drop: { type: 'number' } },
           },
         },
-      };
-      runOnStepReference(schema, () => {
-        const { root } = createDispatchTree(schema);
-        dispatchMount(root, { open: true, list: [{ drop: 1 }], kept: 2 });
-        const item = getDispatchNode(root, 'list', '0');
-        const child = getDispatchNode(root, 'list', '0', 'drop');
-        const kept = getDispatchNode(root, 'kept');
-        dispatchSetValue(getDispatchNode(root, 'open'), false);
-        dispatchSetValue(kept, 3);
-        dispatchSetValue(child, 99);
-        dispatchSetValue(item, { drop: 100 });
-        dispatchSetValue(getDispatchNode(root, 'open'), true);
-        expect(getDispatchNode(root, 'list').__value__).toEqual([]);
-        expect(getDispatchNode(root, 'kept').__value__).toBe(2);
-      });
-    },
-  );
+        kept: { type: 'number', controls: { active: '#/open' } },
+      },
+    };
+    runOnStepReference(schema, () => {
+      const { root } = createDispatchTree(schema);
+      dispatchMount(root, { open: true, list: [{ drop: 1 }], kept: 2 });
+      const item = getDispatchNode(root, 'list', '0');
+      const child = getDispatchNode(root, 'list', '0', 'drop');
+      const kept = getDispatchNode(root, 'kept');
+      dispatchSetValue(getDispatchNode(root, 'open'), false);
+      dispatchSetValue(kept, 3);
+      dispatchSetValue(child, 99);
+      dispatchSetValue(item, { drop: 100 });
+      dispatchSetValue(getDispatchNode(root, 'open'), true);
+      expect(getDispatchNode(root, 'list').__value__).toEqual([{ drop: 1 }]);
+      expect(getDispatchNode(root, 'kept').__value__).toBe(2);
+    });
+  });
 
-  it('drops latent writes below a cleared inner array of a kept outer item', () => {
+  it('ignores held writes below an inner array of a hidden item', () => {
     const schema: AuthoredSchema = {
       type: 'object',
       properties: {
         open: { type: 'boolean' },
         kept: {
           type: 'number',
-          controls: { active: '#/open', unsetOnInactive: false },
+          controls: { active: '#/open' },
         },
         list: {
           type: 'array',
-          controls: { active: '#/open', unsetOnInactive: true },
+          controls: { active: '#/open' },
           items: {
             type: 'object',
             properties: {
-              keep: { type: 'number', controls: { unsetOnInactive: false } },
+              keep: { type: 'number' },
               inner: {
                 type: 'array',
                 items: {
@@ -561,12 +535,14 @@ describe('gated rows and siblings publish their values and inactive values, chec
       dispatchSetValue(kept, 8);
       dispatchSetValue(old, 9);
       dispatchSetValue(getDispatchNode(root, 'open'), true);
-      expect(getDispatchNode(root, 'list').__value__).toEqual([{ keep: 1 }]);
+      expect(getDispatchNode(root, 'list').__value__).toEqual([
+        { keep: 1, inner: [{ x: 2 }] },
+      ]);
       expect(getDispatchNode(root, 'kept').__value__).toBe(7);
     });
   });
 
-  it('drops latent writes through an already inactive zero-survivor descendant', () => {
+  it('ignores held writes through an already inactive descendant of a hidden item', () => {
     const schema: AuthoredSchema = {
       type: 'object',
       properties: {
@@ -574,18 +550,18 @@ describe('gated rows and siblings publish their values and inactive values, chec
         show: { type: 'boolean' },
         kept: {
           type: 'number',
-          controls: { active: '#/open', unsetOnInactive: false },
+          controls: { active: '#/open' },
         },
         list: {
           type: 'array',
-          controls: { active: '#/open', unsetOnInactive: true },
+          controls: { active: '#/open' },
           items: {
             type: 'object',
             properties: {
               drop: { type: 'number' },
               keep: {
                 type: 'number',
-                controls: { active: '#/show', unsetOnInactive: false },
+                controls: { active: '#/show' },
               },
             },
           },
@@ -607,7 +583,7 @@ describe('gated rows and siblings publish their values and inactive values, chec
       dispatchSetValue(kept, 8);
       dispatchSetValue(old, 5);
       dispatchSetValue(getDispatchNode(root, 'open'), true);
-      expect(getDispatchNode(root, 'list').__value__).toEqual([]);
+      expect(getDispatchNode(root, 'list').__value__).toEqual([{ drop: 1 }]);
       expect(getDispatchNode(root, 'kept').__value__).toBe(7);
     });
   });

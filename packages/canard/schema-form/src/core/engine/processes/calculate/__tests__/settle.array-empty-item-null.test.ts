@@ -51,14 +51,14 @@ describe('a null item position in a caller load', () => {
     ).toEqual([]);
   });
 
-  it('fills the rejected placeholder of a cleared item on a fresh load', async () => {
+  it('fills the saved position of a cleared item on a fresh load', async () => {
     const live = mountPublicTree(stringList, { list: ['x', 'y'] });
     live.at('/list/1').setValue(undefined);
     const saved: unknown = JSON.parse(JSON.stringify(live.root.outputValue));
     const reloaded = mountPublicTree(stringList, saved);
     expect(saved).toEqual({ list: ['x', null] });
     expect(reloaded.root.outputValue).toEqual({ list: ['x', 'D'] });
-    expectEmptyItem(live.at('/list/1'));
+    expectEmptyItem(live.at('/list/1'), undefined);
     const item = reloaded.at('/list/1');
     expect([item.source, item.value, item.isMisfit]).toEqual(['D', 'D', false]);
     expect(reloaded.root.runtime.misfitRecords).toEqual([]);

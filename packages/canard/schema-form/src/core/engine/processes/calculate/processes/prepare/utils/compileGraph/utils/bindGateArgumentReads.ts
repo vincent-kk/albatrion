@@ -1,7 +1,7 @@
 import type { CompileUnit } from '../../../types/compileUnit';
 
 /**
- * Bind special argument readings after external coordinates are resolved (MODEL 162, 202).
+ * Bind special argument readings after external coordinates are resolved.
  * @param units - Compiled gated templates in outer-to-inner order.
  */
 export function bindGateArgumentReads(units: readonly CompileUnit[]): void {

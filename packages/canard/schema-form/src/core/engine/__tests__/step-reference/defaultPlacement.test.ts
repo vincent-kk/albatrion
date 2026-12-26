@@ -24,10 +24,10 @@ it.each([
   ['node', 'fragment'],
   ['fields', 'fragment'],
 ] as const)(
-  'rejects an injectTo pair in %s and %s control groups',
+  'rejects an inject pair in %s and %s control groups',
   (first, second) => {
     expect(() => play(injectControlPlacements(first, second), {})).toThrow(
-      'Outside the reference: injectTo',
+      'Outside the reference: inject',
     );
   },
 );

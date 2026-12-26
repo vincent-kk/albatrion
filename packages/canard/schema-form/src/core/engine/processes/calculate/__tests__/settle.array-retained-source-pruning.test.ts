@@ -34,8 +34,8 @@ it.each([['clear'], ['replace'], ['load'], ['reset']] as const)(
     dispatchSetValue(getDispatchNode(root, 'show'), false);
     dispatchInsert(list, 0, {});
     expect(readFieldNodeInactiveValues(root)).toContainEqual({
-      path: '/list/1/v',
-      value: 'old',
+      path: '/list/1',
+      value: { v: 'old' },
     });
     if (operation === 'clear') dispatchClear(list);
     else if (operation === 'replace')
@@ -47,8 +47,6 @@ it.each([['clear'], ['replace'], ['load'], ['reset']] as const)(
       dispatchSetValue(getDispatchNode(root, 'show'), true);
     }
     expect(readFieldNodeInactiveValues(root)).toEqual([]);
-    expect(list.__value__).toEqual(
-      operation === 'reset' ? [{ v: 'old' }] : [],
-    );
+    expect(list.__value__).toEqual(operation === 'reset' ? [{ v: 'old' }] : []);
   },
 );

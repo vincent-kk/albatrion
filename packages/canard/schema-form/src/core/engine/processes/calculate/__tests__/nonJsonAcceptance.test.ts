@@ -70,21 +70,21 @@ it('warns only when a terminal object source changes in the current operation', 
   expect(paths()).toEqual(['/payload']);
 });
 
-it('fires injectTo when an equal-time Date has a new identity', () => {
-  const injectTo = vi.fn(() => ({}));
+it('fires inject when an equal-time Date has a new identity', () => {
+  const inject = vi.fn(() => ({}));
   const report = vi.fn<FormErrorReporter['report']>();
   const { root } = createDispatchTree(
-    { type: 'object', options: { terminal: true }, controls: { injectTo } },
+    { type: 'object', options: { terminal: true }, controls: { inject } },
     undefined,
     undefined,
     { hasConsumer: () => true, report },
   );
   const original = new Date(0);
   dispatchMount(root, { date: original });
-  injectTo.mockClear();
+  inject.mockClear();
 
   dispatchSetValue(root, { date: original });
-  expect(injectTo).not.toHaveBeenCalled();
+  expect(inject).not.toHaveBeenCalled();
   dispatchSetValue(root, { date: new Date(0) });
-  expect(injectTo).toHaveBeenCalledTimes(1);
+  expect(inject).toHaveBeenCalledTimes(1);
 });

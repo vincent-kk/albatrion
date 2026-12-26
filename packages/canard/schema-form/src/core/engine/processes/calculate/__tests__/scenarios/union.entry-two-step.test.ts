@@ -3,17 +3,15 @@ import { describe, expect, it } from 'vitest';
 import type { FormScenario } from '@aileron/schema-form-scenarios';
 
 import { runScenario } from '@/schema-form/core/__tests__/scenarios/utils/runScenario';
-import type {
-  BlueprintSchema,
-} from '@/schema-form/core/engine/structures/blueprint';
 import {
   FieldNodeWriteKind,
   WriteOption,
 } from '@/schema-form/core/engine/foundations/types/value';
+import type { BlueprintSchema } from '@/schema-form/core/engine/structures/blueprint';
+import { FormErrorCode } from '@/schema-form/errors';
 
 import { createTestTree } from '../../../../__tests__/fixtures/createTestTree';
 import { writeSettlementFixture as writeFieldNode } from '../../../../__tests__/fixtures/writeSettlementFixture';
-import { step } from '../../../../__tests__/step-reference/step';
 import { settleFieldNodeMount as loadFieldNodeAtMount } from '../../processes/translate';
 
 // filid:contract scenario-runner-union-entry
@@ -82,11 +80,11 @@ describe('union.entry-two-step', () => {
     });
     expect(result.executedSteps).toBe(2);
     const loaded = createTestTree(schema).root;
-    loadFieldNodeAtMount(loaded, { kind: 'flag', a: 0 }, WriteOption.Overwrite);
+    loadFieldNodeAtMount(loaded, { kind: 'flag', a: 0 });
     expect(loaded.__childrenByName__?.a?.source).toBe(0);
   });
 
-  it('WRITE-099 interprets 0 as false when the type selectors read the caller source', async () => {
+  it('WRITE-099 interprets 0 as text when the type selectors converge on the string declaration', async () => {
     const schema: BlueprintSchema = {
       type: 'object',
       properties: {
@@ -104,14 +102,14 @@ describe('union.entry-two-step', () => {
       ],
     };
     const scenario: FormScenario = {
-      name: 'WRITE-099 numeric source selects boolean',
+      name: 'WRITE-099 converging selectors read text',
       schema,
       steps: [
         {
           action: 'setValue',
           path: '',
           value: { a: 0 },
-          expect: { outputValue: { a: false } },
+          expect: { outputValue: { a: '0' } },
         },
       ],
     };
@@ -129,7 +127,7 @@ describe('union.entry-two-step', () => {
       assert: (expected) => {
         expect(root.__outputValue__).toEqual(expected.outputValue);
         expect(root.__childrenByName__?.a?.__schema__.schema).toMatchObject({
-          type: ['boolean'],
+          type: ['string'],
         });
         expect(root.__childrenByName__?.a?.source).toBe(0);
         expect(root.runtime.misfitPaths.has('/a')).toBe(false);
@@ -138,7 +136,7 @@ describe('union.entry-two-step', () => {
     expect(result.executedSteps).toBe(1);
   });
 
-  it('WRITE-099 interprets 0 as text when the type selectors read the caller source', async () => {
+  it('WRITE-099 rejects 0 whole when the type selectors never settle on the caller source', async () => {
     const schema = {
       type: 'object',
       properties: {
@@ -156,14 +154,14 @@ describe('union.entry-two-step', () => {
       ],
     } as const;
     const scenario: FormScenario = {
-      name: 'WRITE-099 numeric source selects text',
+      name: 'WRITE-099 selectors that never settle',
       schema,
       steps: [
         {
           action: 'setValue',
           path: '',
           value: { a: 0 },
-          expect: { outputValue: { a: '0' } },
+          expect: { outputValue: undefined },
         },
       ],
     };
@@ -178,20 +176,19 @@ describe('union.entry-two-step', () => {
               FieldNodeWriteKind.CallerReplace,
               WriteOption.Overwrite,
             ),
-          ).not.toThrow();
+          ).toThrow(
+            expect.objectContaining({ code: FormErrorCode.BudgetExceeded }),
+          );
       },
       assert: (expected) => {
-        const reference = step(schema, undefined, {
-          path: '',
-          value: { a: 0 },
-        });
         expect(root.__outputValue__).toEqual(expected.outputValue);
-        expect(root.__outputValue__).toEqual(
-          reference.readings.get('')?.output,
-        );
-        expect(root.__childrenByName__?.a?.source).toBe(0);
+        expect(root.__childrenByName__?.a?.source).toBeUndefined();
         expect(root.runtime.misfitPaths.has('/a')).toBe(false);
-        expect(root.runtime.diagnostics).toMatchObject({ status: 'stable' });
+        expect(root.runtime.diagnostics).toMatchObject({
+          status: 'degraded',
+          cause: 'budget',
+          exceededBudget: 'wave',
+        });
       },
     });
     expect(result.executedSteps).toBe(1);

@@ -66,7 +66,7 @@ it(
     const summary = replay(false, boundaryFile);
     const report = process.env.SCHEMA_FORM_PROBE_REPORT;
     if (report) writeFileSync(report, stringify(summary));
-    expect(summary).toMatchObject({ forms: 86, operations: 282 });
+    expect(summary).toMatchObject({ forms: 81, operations: 265 });
     expect(
       summary.observations.filter(
         ({ classification }) => classification === 'unregistered',
@@ -105,7 +105,7 @@ it.runIf(process.env.SCHEMA_FORM_PROBE_RANGE === 'wide')(
     const summary = replay(true, boundaryFile);
     const report = process.env.SCHEMA_FORM_PROBE_WIDE_REPORT;
     if (report) writeFileSync(report, stringify(summary));
-    expect(summary).toMatchObject({ forms: 161, operations: 708 });
+    expect(summary).toMatchObject({ forms: 156, operations: 691 });
     expect(
       summary.observations.filter(
         ({ classification }) => classification === 'unregistered',

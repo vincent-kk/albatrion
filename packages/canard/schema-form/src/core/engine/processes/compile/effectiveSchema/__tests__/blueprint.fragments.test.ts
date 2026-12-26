@@ -1,5 +1,3 @@
-import { readRetiredObservation } from '@/schema-form/core/__tests__/fixtures/readRetiredObservation';
-
 import { describe, expect, it, vi } from 'vitest';
 
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
@@ -67,32 +65,26 @@ describe('blueprint fragment ownership and strategies', () => {
     }).root;
     expect(root.childEntries[0].node).toBe(root.childEntries[1].node);
     expect(
-      root.childEntries.map((edge) => [
-        edge.name,
-        readRetiredObservation(edge, 'hostPath'),
-        edge.declarations[0].path,
-      ]),
+      root.childEntries.map((edge) => [edge.name, edge.declarations[0].path]),
     ).toEqual([
-      ['a', '', '/a'],
-      ['b', '', '/b'],
+      ['a', '/a'],
+      ['b', '/b'],
     ]);
     expect(root.childEntries[1].declarations[0].schemaPath).toBe(
       '#/properties/b',
     );
   });
-  it('retains inherited overlays in the referring host fragment', () => {
+  it('keeps a referenced declaration as an overlay of its own fragment', () => {
     const result = blueprint({
       type: 'object',
       $defs: { scalar: { type: 'number' } },
       properties: { a: { $ref: '#/$defs/scalar', minimum: 2 } },
     });
     const overlay = result.root.childEntries[0].node.declarations.find(
-      (declaration) => readRetiredObservation(declaration, 'isInherited'),
+      ({ role }) => role === 'overlay',
     )!;
-    expect(readRetiredObservation(result.fragments[overlay.fragmentId], 'inheritedOverlays')).toContain(
-      overlay.id,
-    );
-    expect(readRetiredObservation(overlay, 'hostPath')).toBe('');
+    expect(overlay.path).toBe('/a');
+    expect(result.fragments[overlay.fragmentId].overlays).toContain(overlay.id);
   });
   it('does not consult renderer strategy for fixed primitive rows', () => {
     const isTerminal = vi.fn(() => false);

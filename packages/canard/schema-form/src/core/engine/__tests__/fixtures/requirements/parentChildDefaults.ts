@@ -13,8 +13,8 @@ const objectWithDerivedChild = {
 /**
  * Family 9 of the settlement requirement sheet: defaults of an object and of its children, where the ancestor's
  * default is selected by a gate that reads a fill or a value of the same settlement, and a position that a rule's
- * write creates. The ancestor's default comes first and the children's defaults fill only the keys it leaves absent
- * (frame invariant S1). The default choices family checks the same precedence in
+ * write creates. A child's own default comes first, and an ancestor's default gives only what no child default states and
+ * only when the object appears. The default choices family checks the same precedence in
  * `defaults/selected-ancestor-fills-before-child`.
  */
 export const parentChildDefaultEntries: readonly RequirementEntry[] = [
@@ -23,7 +23,7 @@ export const parentChildDefaultEntries: readonly RequirementEntry[] = [
     scene: {
       id: 'requirements/partial-ancestor-default-over-child-defaults',
       origin:
-        'An ancestor default that names one key, selected by a filled gate, over defaults of both children',
+        'An ancestor default that names one key, selected by a filled gate, leaves the defaults of both children',
       schema: {
         type: 'object',
         properties: {
@@ -48,7 +48,7 @@ export const parentChildDefaultEntries: readonly RequirementEntry[] = [
       probes: ['value /o'],
       modes: ['sequential'],
       state: 'expected',
-      expected: { 'value /o': { a: 'P', b: 'Q' } },
+      expected: { 'value /o': { a: 'C', b: 'Q' } },
     },
   },
   {
@@ -56,7 +56,7 @@ export const parentChildDefaultEntries: readonly RequirementEntry[] = [
     scene: {
       id: 'requirements/ancestor-default-gated-on-its-own-absence',
       origin:
-        'An ancestor default selected while the object is absent and a filled sibling is on, over a child default',
+        'A child default gives the object a value, so the ancestor default that waits for its absence does not apply',
       schema: {
         type: 'object',
         properties: {
@@ -81,7 +81,7 @@ export const parentChildDefaultEntries: readonly RequirementEntry[] = [
       probes: ['value /o'],
       modes: ['sequential'],
       state: 'expected',
-      expected: { 'value /o': { a: 'C', b: 'Q' } },
+      expected: { 'value /o': { a: 'C' } },
     },
   },
   {
@@ -279,7 +279,7 @@ export const parentChildDefaultEntries: readonly RequirementEntry[] = [
     scene: {
       id: 'requirements/child-injects-from-object-default',
       origin:
-        'The child’s injectTo receives a key supplied by the object default.',
+        'The child’s inject receives a key supplied by the object default.',
       schema: {
         type: 'object',
         properties: {
@@ -289,7 +289,7 @@ export const parentChildDefaultEntries: readonly RequirementEntry[] = [
               x: {
                 type: 'string',
                 controls: {
-                  injectTo: (value: unknown) => ({
+                  inject: (value: unknown) => ({
                     '../z': `got-${String(value)}`,
                   }),
                 },

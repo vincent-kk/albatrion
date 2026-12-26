@@ -8,7 +8,7 @@ import { resolveLiveItem } from '../../../../../structures/state/utils/selection
 import { readRef } from '../../../utils/lifetimes/readRef';
 
 /**
- * Settle the items a list edit moved, after the core's edit (MODEL 86; contract `ArrayVerb`): a moved item whose new
+ * Settle the items a list edit moved, after the core's edit (contract `ArrayVerb`): a moved item whose new
  * position has another template ended, since the core started a fresh instance there with the moved source, so it
  * and its subtree depart and leave the relocations (a lifetime is in at most one list); every item from `from` on that
  * holds no lifetime begins one with its live subtree, in layout order (a moved item keeps its subtree, so only a new
@@ -28,7 +28,7 @@ export function settleShiftedItems(engineState: EngineState, state: State, array
   relocations: SettledOutcome['relocations'], departures: SettledOutcome['departures'][number][], candidates: number[]): SettledOutcome['relocations'] {
   const ended = new Set<number>();
   for (const ref of moving) {
-    const id = engineState.idOf[ref];
+    const id = engineState.idOf.get(ref)!;
     if (state.live[id] && readRef(engineState, state, id) === ref) continue;
     for (const each of listPreviousSubtree(engineState, ref, [])) ended.add(each);
     listDepartures(engineState, state, ref, departures);

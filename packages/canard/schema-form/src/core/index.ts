@@ -4,7 +4,6 @@ export { readFieldNodeRefreshCause } from './engine';
 export {
   applyFieldNodeFormErrors,
   batchFieldNodeLoad,
-  fieldNodeFactory,
   setContext,
   SetValueOption,
   FieldNodeEventType,
@@ -62,9 +61,6 @@ export type {
   ValidationIssue,
   SchemaControls,
   NonObjectSchemaControls,
-  InactiveValue,
-  InactiveValueResolver,
-  InactiveValueContext,
   ValidateFunction,
 } from './engine';
 export { readFieldNodeRevealPolicy } from './surface';

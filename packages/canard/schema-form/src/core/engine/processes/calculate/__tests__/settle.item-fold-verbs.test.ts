@@ -2,10 +2,13 @@ import { describe, expect, it } from 'vitest';
 
 import { createTestTree } from '../../../__tests__/fixtures/createTestTree';
 import type { BlueprintSchema } from '../../../structures/blueprint';
-import { WriteOption } from '../../../foundations/types/value';
-import { settleFieldNodeItems, settleFieldNodeMount } from '../processes/translate';
+import {
+  settleFieldNodeItems,
+  settleFieldNodeMount,
+} from '../processes/translate';
 import { readFormState } from './fixtures/readFormState';
 import { runOnStepReference } from './fixtures/runOnStepReference';
+import { runOnWaveReference } from './fixtures/runOnWaveReference';
 
 /**
  * Build the two exclusive item folds of `/list`: strings while `/a`, numbers while `/b`.
@@ -45,14 +48,18 @@ describe('array verbs with item folds', () => {
     '$keyword push, insert, remove and update use the active fold, later=$later',
     ({ keyword, later }) => {
       const schema = itemFoldSchema(keyword);
-      runOnStepReference(schema, () => {
+      // Only the items form stays inside the step reference; a tuple has no place beyond its length.
+      const run = keyword === 'items' ? runOnStepReference : runOnWaveReference;
+      run(schema, () => {
         const { root } = createTestTree(schema);
-        settleFieldNodeMount(
-          root,
-          { a: !later, b: later, list: [] },
-          WriteOption.Overwrite,
-        );
+        settleFieldNodeMount(root, { a: !later, b: later, list: [] });
         const list = root.__childrenByName__!.list;
+        expect(Object.keys(root.__childrenByName__!).sort()).toEqual([
+          'a',
+          'b',
+          'list',
+        ]);
+        expect(list.children).toEqual([]);
         const first = later ? 7 : 'first';
         const inserted = later ? 8 : 'inserted';
         const updated = later ? 9 : 'updated';
@@ -85,6 +92,7 @@ describe('array verbs with item folds', () => {
         ).toBe(updated);
         expect(list.__childrenByName__!['0'].source).toBe(updated);
         expect(list.__value__).toEqual([updated]);
+        expect([...root.runtime.misfitPaths]).toEqual([]);
         expect(readFormState(root).loadSnapshot).toMatchObject({
           list: [],
         });

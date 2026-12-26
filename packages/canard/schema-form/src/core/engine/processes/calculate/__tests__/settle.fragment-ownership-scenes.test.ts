@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import { createDispatchTree } from '../../../__tests__/fixtures/createDispatchTree';
 import type { DispatchTestNode } from '../../../__tests__/fixtures/createDispatchTree';
-import { WriteOption } from '../../../foundations/types/value';
 import { dispatchMount } from '../../dispatch';
 import { fragmentOwnershipSchemas } from './fixtures/fragmentOwnershipSchemas';
 import { pinPresentReadings } from './fixtures/pinPresentReadings';
@@ -43,7 +42,7 @@ describe('P-08 fragment ownership matches the pre-P-08 rescan', () => {
     if (!scene) throw new Error(`Missing fixture scene: ${label}`);
     const { root } = createDispatchTree(scene.schema);
     const readings = scene.values.map((value) => {
-      dispatchMount(root, value, WriteOption.Overwrite);
+      dispatchMount(root, value);
       return { outputValue: root.__outputValue__, flags: readFlags(root) };
     });
     pinPresentReadings(readings);

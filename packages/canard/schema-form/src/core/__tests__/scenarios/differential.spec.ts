@@ -9,7 +9,6 @@ import { validationScenarios } from '@aileron/schema-form-scenarios';
 import type { BlueprintSchema } from '@/schema-form/core/engine';
 import { settleFieldNodeMount as loadFieldNodeAtMount } from '@/schema-form/core/engine/processes/calculate';
 import { ValidationMode } from '@/schema-form/core/engine';
-import { SetValueOption } from '@/schema-form/core/surface';
 
 import { type TestFieldNode, isTestFieldNode } from '../fixtures/testFieldNode';
 import { makeFieldNodeTree } from '../makeFieldNodeTree';
@@ -35,7 +34,6 @@ describe('same-ajv path comparison on the core node tree', () => {
     loadFieldNodeAtMount(
       record,
       scenario.initialValue,
-      SetValueOption.Overwrite,
     );
 
     for (const step of scenario.steps) {

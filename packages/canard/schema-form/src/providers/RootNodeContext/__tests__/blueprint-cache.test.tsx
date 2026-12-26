@@ -4,7 +4,6 @@ import { act, cleanup, render } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 
 import { Form, type FormHandle } from '@/schema-form/components/Form';
-import { SetValueOption } from '@/schema-form/core';
 import { FormWarningCode } from '@/schema-form/errors';
 
 /** Read the runtime proof without exposing it through the public node contract. */
@@ -100,7 +99,7 @@ it('rebuilds only its own tree while another form reset preserves the old bluepr
 });
 
 it.each([undefined, 0])(
-  'forwards the rebuild override while protecting a supplied target (%s)',
+  'rebuild derives a missing target and protects a supplied one (%s)',
   (savedTarget) => {
     const ref = createRef<FormHandle>();
     const data = {
@@ -118,17 +117,13 @@ it.each([undefined, 0])(
       },
     };
     render(
-      <Form
-        ref={ref}
-        jsonSchema={schema}
-        defaultValue={data}
-        disableAutomaticWrites
-      >
+      <Form ref={ref} jsonSchema={schema} defaultValue={data}>
         <span />
       </Form>,
     );
-    expect(ref.current!.getValue()).toEqual(data);
-    act(() => ref.current!.rebuild(SetValueOption.EnableAutomaticWrites));
+    act(() => ref.current!.findNode('/target')!.setValue(7));
+    expect(ref.current!.getValue()).toEqual({ source: 2, target: 7 });
+    act(() => ref.current!.rebuild());
     expect(ref.current!.getValue()).toEqual({ source: 2, target: savedTarget ?? 4 });
   },
 );

@@ -3,28 +3,6 @@ import { expect, it } from 'vitest';
 import { play } from './play';
 import { step } from './step';
 
-it.each([
-  { child: {}, kept: 'fields' },
-  { child: { inactiveValue: undefined }, kept: 'before' },
-])('lets the last present departure setting keep $kept', ({ child, kept }) => {
-  const schema = {
-    type: 'object',
-    controls: {
-      fields: [{ targets: ['value'], controls: { inactiveValue: 'fields' } }],
-    },
-    properties: {
-      open: { type: 'boolean' },
-      value: { type: 'string', controls: { active: '../open', ...child } },
-    },
-  };
-  const result = play(
-    schema,
-    { open: true, value: 'before' },
-    { path: '/open', value: false },
-  );
-  expect(result.readings.get('/value')?.keptSource).toBe(kept);
-});
-
 it('treats a present undefined default as the last default contribution', () => {
   const schema = {
     type: 'object',
@@ -34,34 +12,6 @@ it('treats a present undefined default as the last default contribution', () => 
     },
   };
   expect(play(schema, {}).readings.get('/value')?.output).toBeUndefined();
-});
-
-it('treats a present undefined unset control as a keep on departure', () => {
-  const schema = {
-    type: 'object',
-    properties: {
-      open: { type: 'boolean' },
-      box: {
-        type: 'object',
-        controls: {
-          active: '../open',
-          unsetOnInactive: true,
-          fields: [{ targets: ['keep'], controls: { unsetOnInactive: true } }],
-        },
-        properties: {
-          keep: { type: 'string', controls: { unsetOnInactive: undefined } },
-          drop: { type: 'string' },
-        },
-      },
-    },
-  };
-  const result = play(
-    schema,
-    { open: true, box: { keep: 'before', drop: 'gone' } },
-    { path: '/open', value: false },
-    { path: '/open', value: true },
-  );
-  expect(result.readings.get('/box')?.output).toEqual({ keep: 'before' });
 });
 
 it('restores the ordinary empty output rule when an authored option overrides with undefined', () => {

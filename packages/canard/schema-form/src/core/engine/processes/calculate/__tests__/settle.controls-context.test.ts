@@ -23,7 +23,7 @@ describe('context state keys', () => {
     });
     const locked = vi.fn(() => true);
     root.runtime.context = { locked };
-    loadFieldNodeAtMount(root, { a: 'a', b: 'b' }, WriteOption.Overwrite);
+    loadFieldNodeAtMount(root, { a: 'a', b: 'b' });
     expect(locked).toHaveBeenCalledTimes(1);
     expect([
       root.__childrenByName__?.a?.isReadOnly,
@@ -44,7 +44,7 @@ describe('context state keys', () => {
       },
     };
     expect(() =>
-      loadFieldNodeAtMount(root, { child: 'c' }, WriteOption.Overwrite),
+      loadFieldNodeAtMount(root, { child: 'c' }),
     ).toThrow();
     expect(root.runtime.diagnostics).toMatchObject({
       status: 'degraded',
@@ -55,17 +55,14 @@ describe('context state keys', () => {
 });
 
 describe('state-key failures during settlement', () => {
-  it('ERROR-122 throwing visible leaves an unrelated unsetOnInactive exit clear', () => {
+  it('ERROR-122 throwing visible leaves an unrelated exit applied', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
         flag: { type: 'boolean' },
         secret: {
           type: 'string',
-          controls: {
-            active: '../flag',
-            unsetOnInactive: true,
-          },
+          controls: { active: '../flag' },
         },
         noisy: {
           type: 'string',
@@ -79,7 +76,6 @@ describe('state-key failures during settlement', () => {
     loadFieldNodeAtMount(
       root,
       { flag: true, secret: 'held' },
-      WriteOption.Overwrite,
     );
     expect(() =>
       writeFieldNode(
@@ -90,6 +86,6 @@ describe('state-key failures during settlement', () => {
       ),
     ).toThrow('State key expression failed');
     expect(root.__childrenByName__?.secret).toBeUndefined();
-    expect(hasRetainedSlotOwnSource(root, '/secret', 'string')).toBe(false);
+    expect(hasRetainedSlotOwnSource(root, '/secret', 'string')).toBe(true);
   });
 });

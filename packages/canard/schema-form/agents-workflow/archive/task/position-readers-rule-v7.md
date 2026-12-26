@@ -8,7 +8,7 @@ CLASS P1a (decided at compile; everything else is refused by name)
   (ii)   q, the target, is a declared scalar leaf, or the item itself when the items are scalars;  no remaining steps (ρ = ∅)
   (iii)  Reach(c) ∩ ⋃ { nodes(T) : T any item template of the form } = ∅  in the joint template graph
          (round 6: a cell whose reader feeds an item of ANY array needs the joint ranking; such a form is refused `position-feeds-items`)
-  (iv)   as today: no array on the chain has omitTrailingEmpty, a terminal option or a gate;  `watch` and `injectTo` stay refused (readContributionFeature.ts:20-21)
+  (iv)   as today: no array on the chain has omitTrailingEmpty, a terminal option or a gate;  `watch` and `inject` stay refused (readContributionFeature.ts:20-21)
   readers admitted:  derived values, the flags visible / readOnly / disabled, context calls: all bind through bindExpression.ts:19 → resolveRead
   flush point:  the entry of solve/utils/propagate.ts, before the heap is popped (every input phase and every reaction passes it);  pending cells are kept in a dirty list, never found by a scan
   refusal names:  `position-reader-inside` (i),  `position-container` (ii),  `position-feeds-items` (iii; it covers a loop through a position read)

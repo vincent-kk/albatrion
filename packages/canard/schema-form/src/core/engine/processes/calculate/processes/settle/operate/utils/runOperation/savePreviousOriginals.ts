@@ -5,6 +5,5 @@ import type { State } from '../../../../../structures/state/types/state';
  * @param state - The committed state before the next load.
  */
 export function savePreviousOriginals(state: State): void {
-  if (!state.graph.contractGates) return;
   state.previousOriginals = { loadData: state.loadData, items: new Map() };
 }

@@ -4,8 +4,9 @@ import { branchingBudgetForms } from '../step-reference/fixtures/causalBudgetFor
 import { spySettlement } from './engine/spySettlement';
 import { runForm } from './runForm';
 
+/** Form 8 grows its list by writes past the end, which are void, so no allowance is reached. */
 const measuredForms = branchingBudgetForms.filter(
-  ({ name }) => !name.startsWith('4 '),
+  ({ name }) => !name.startsWith('4 ') && !name.startsWith('8 '),
 );
 
 it.each(measuredForms)(

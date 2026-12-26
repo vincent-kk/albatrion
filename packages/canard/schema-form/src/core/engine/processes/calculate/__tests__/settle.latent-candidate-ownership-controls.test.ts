@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 
 import { createDispatchTree } from '../../../__tests__/fixtures/createDispatchTree';
 import { writeSettlementFixture as writeFieldNode } from '../../../__tests__/fixtures/writeSettlementFixture';
-import { FieldNodeWriteKind, WriteOption } from '../../../foundations/types/value';
+import {
+  FieldNodeWriteKind,
+  WriteOption,
+} from '../../../foundations/types/value';
 import {
   dispatchMount,
   dispatchResetForm,
@@ -90,19 +93,20 @@ describe('inactive sources follow write and reset scope', () => {
           });
           break;
       }
+      // A reset leaves no kept source below an unselected child it loads.
       const retained =
-        operation === 'subtree-reset'
-          ? 1
-          : operation === 'form-reset'
-            ? undefined
-            : 5;
+        operation === 'subtree-reset' || operation === 'form-reset'
+          ? undefined
+          : 5;
+      if (operation === 'subtree-reset')
+        expect(box.__outputValue__).toEqual({ v: { x: 1 } });
       expect(readRetainedSlotSource(root, '/box/v/x', 'number')).toBe(retained);
       expect(readRetainedSlotSource(root, '/outside/hidden', 'number')).toBe(
         operation === 'form-reset' ? undefined : 7,
       );
       dispatchSetValue(getDispatchNode(root, 'a'), true);
       expect(getDispatchNode(root, 'box', 'v').__value__).toEqual(
-        retained === undefined ? {} : { x: retained },
+        retained === undefined ? undefined : { x: retained },
       );
       dispatchSetValue(getDispatchNode(root, 'outside', 'show'), true);
       expect(getDispatchNode(root, 'outside', 'hidden').source).toBe(

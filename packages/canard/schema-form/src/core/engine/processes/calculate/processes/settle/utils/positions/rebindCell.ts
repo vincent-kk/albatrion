@@ -1,17 +1,18 @@
 import type { State } from '../../../../structures/state/types/state';
 import { enqueue } from '../queue/enqueue';
-import { toggleReader } from './rebindCell/utils/toggleReader';
+import { enqueueReaders } from '../queue/enqueueReaders';
+import { toggleReader } from '../readers/toggleReader';
 import { toggleWatch } from './rebindCell/utils/toggleWatch';
 import { journalWrite } from '../journal/journalWrite';
 
 /**
- * Rule P1a, R4, `rebind(c, j)`: drop the cell's `watch` registrations at levels above j and its `ext` registration at
- * its old target, resolve its address again from level j (o_i = items(I_i)[k_i], then the names π_i inside o_i), store
- * the new chain (I_2..I_m, q), register at the new arrays and target, and queue the cell. Level 0 is a cell just
- * created: nothing is bound yet and level 1 registers too. Every change is journaled.
+ * Resolve the address of a position cell again from the lowest level that changed: drop what it watches past that level
+ * and its registration at its former target, follow the item at each position and the names inside it, and register at
+ * the arrays and the target found. The cell is then queued. A cell that reads an array's trimmed output (`trims`) is a
+ * reader of the last array too. At level 0 the cell was just created, so nothing is bound yet. Every change is journaled.
  * @param state - The state; changes `watch`, `extReaders`, `chain` and the queue.
  * @param cell - A position cell occurrence.
- * @param innerIndex - The lowest level whose membership changed, 0..m.
+ * @param innerIndex - The lowest level whose item changed, from 0.
  */
 export function rebindCell(state: State, cell: number, innerIndex: number): void {
   const address = state.template[cell].position[state.local[cell]]!;
@@ -20,12 +21,14 @@ export function rebindCell(state: State, cell: number, innerIndex: number): void
   const first = state.instanceMap[cell][address.array];
   const old = state.chain[cell] ?? new Array<number>(positionCount).fill(-1);
   const counts = state.instrument?.positions;
-  const mark = state.journalKind.length;
-  for (let index = innerIndex + 1; index <= positionCount; index++) {
-    const array = index === 1 ? first : old[index - 2];
+  const mark = state.journalAt.length;
+  for (let index = Math.max(innerIndex + 1, 2); index <= positionCount; index++) {
+    const array = old[index - 2];
     if (array >= 0) toggleWatch(state, array, positions[index - 1], cell, index, false);
   }
   if (old[positionCount - 1] >= 0) toggleReader(state, old[positionCount - 1], cell, false);
+  const readHolder = (chain: readonly number[]) => (positionCount === 1 ? first : chain[positionCount - 2]);
+  if (address.trims && state.chain[cell] && readHolder(old) >= 0) toggleReader(state, readHolder(old), cell, false);
   const next = old.slice();
   let array = innerIndex <= 1 ? first : old[innerIndex - 2];
   for (let index = Math.max(innerIndex, 1); index <= positionCount; index++) {
@@ -34,11 +37,14 @@ export function rebindCell(state: State, cell: number, innerIndex: number): void
     if (counts && array >= 0) (counts.arraySteps++, (counts.stringSteps += steps[index - 1].length));
     array = next[index - 1] = item === undefined ? -1 : descend(state, item, steps[index - 1]);
   }
-  journalWrite(state, state.chain, cell, state.chain[cell]);
+  journalWrite(state, 'chain', cell);
   state.chain[cell] = next;
   if (next[positionCount - 1] >= 0) toggleReader(state, next[positionCount - 1], cell, true);
-  if (counts) (counts.rebinds++, (counts.rebindJournal += state.journalKind.length - mark));
+  if (address.trims && readHolder(next) >= 0) toggleReader(state, readHolder(next), cell, true);
+  if (counts) (counts.rebinds++, (counts.rebindJournal += state.journalAt.length - mark));
   enqueue(state, cell);
+  // A value an array holds without a field leaves the cell as it is, so its readers are queued here.
+  if (next[positionCount - 1] !== old[positionCount - 1]) enqueueReaders(state, cell);
 }
 
 /** The occurrence at the names `pi` inside the item instance `item`, -1 when one is not declared there. */

@@ -20,7 +20,7 @@ it('refuses a retired instance while resetting the slot by path', () => {
   expect(current).not.toBe(retired);
   advance({ kind: 'resetHeld', instance }, () => retired.resetSubtree());
   expect(reference().warnings).toEqual(['detached-write']);
-  expect(current.value).toBe(7);
+  expect(current.value).toBe(3);
   expect(reports.map(({ code }) => code)).toEqual([
     FormWarningCode.DetachedNodeWrite,
   ]);

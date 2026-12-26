@@ -1,4 +1,4 @@
-import type { State } from '../../types/state';
+import type { FormReading } from '../../types/formReading';
 import { findLiveChild } from '../address/findLiveChild';
 
 /**
@@ -7,7 +7,7 @@ import { findLiveChild } from '../address/findLiveChild';
  * @param id - A group occurrence id; its members are children of the same parent.
  * @returns One entry per member name, undefined for a member that is not live.
  */
-export function readGroupValue(state: State, id: number): unknown[] {
+export function readGroupValue(state: FormReading, id: number): unknown[] {
   const up = state.parent[id];
   return state.template[id].members[state.local[id]]!.map((name) => {
     const liveChild = findLiveChild(state, up, name);

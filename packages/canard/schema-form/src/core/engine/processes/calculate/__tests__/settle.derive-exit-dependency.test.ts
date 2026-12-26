@@ -70,7 +70,7 @@ describe('derive rules whose dependency leaves the shape', () => {
     expect(root.value).toEqual({ type: 'B', label: '-' });
   });
 
-  it('clears the source of a field that departs when its dependency leaves', () => {
+  it('keeps the source of a field that departs when its dependency leaves', () => {
     const root = tree(
       {
         type: 'object',
@@ -83,7 +83,7 @@ describe('derive rules whose dependency leaves the shape', () => {
           },
           t: {
             type: 'string',
-            controls: { active: '../a !== undefined', unsetOnInactive: true },
+            controls: { active: '../a !== undefined' },
           },
         },
       },
@@ -93,6 +93,6 @@ describe('derive rules whose dependency leaves the shape', () => {
     root.find('/on').setValue(false);
     expect(root.value).toEqual({ on: false });
     root.find('/on').setValue(true);
-    expect(root.find('/t').value).toBeUndefined();
+    expect(root.find('/t').value).toBe('keep');
   });
 });

@@ -32,7 +32,6 @@ describe('settled controls', () => {
           allOf.map((_, index) => [`fragment${index}`, 'value']),
         ),
       },
-      WriteOption.Overwrite,
     );
     let publishedChildren = 0;
     for (let index = 0; index < allOf.length; index += 1) {

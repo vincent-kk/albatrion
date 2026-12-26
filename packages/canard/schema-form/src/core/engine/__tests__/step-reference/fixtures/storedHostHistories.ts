@@ -100,7 +100,7 @@ export const histories: Record<string, Journey[]> = {
         x: {
           ...boolean,
           controls: {
-            injectTo: (value: unknown) =>
+            inject: (value: unknown) =>
               value === true ? { '/p/a': 'k' } : undefined,
           },
         },

@@ -73,13 +73,13 @@ it(`virtual operations follow the reference model in sequential and batched hist
       source: {
         type: 'string',
         controls: {
-          injectTo: (value: unknown) => decodeWrite('../group', value),
+          inject: (value: unknown) => decodeWrite('../group', value),
         },
       },
       objectSource: {
         type: 'string',
         controls: {
-          injectTo: (value: unknown) => decodeWrite('../object', value),
+          inject: (value: unknown) => decodeWrite('../object', value),
         },
       },
     };
@@ -153,7 +153,7 @@ it(`virtual operations follow the reference model in sequential and batched hist
       const slots = names.map((_, slot) =>
         random(2) ? `write${step}:${slot}` : undefined,
       );
-      // An injected tuple writes a defined object, which a direct injectTo can also carry; it names
+      // An injected tuple writes a defined object, which a direct inject can also carry; it names
       // the gated y or omits it whether y is active or not.
       const tuple: unknown[] = [
         ...slots,

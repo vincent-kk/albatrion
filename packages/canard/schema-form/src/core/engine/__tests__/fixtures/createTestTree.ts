@@ -1,4 +1,5 @@
 import { createTestValidator } from '@/schema-form/core/__tests__/fixtures/createTestValidator';
+import { numberArrayItems } from '@/schema-form/core/__tests__/fixtures/numberArrayItems';
 import type {
   Blueprint,
   BlueprintOptions,
@@ -16,13 +17,13 @@ import { createPlainNode } from './createPlainNode';
 /**
  * Compose one analyzed schema and a plain-record factory for settlement tests.
  * @param schema - Authored root to analyze with the real blueprint compiler
- * @param validator - Selected validator using the core contract.
+ * @param validator - Selected validator using the core contract; null builds the form without one.
  * @param options - Renderer predicates supplied to blueprint analysis
  * @returns Root, analysis, and visit log shared by all created records
  */
 export const createTestTree = (
   schema: BlueprintSchema,
-  validator: Validator = createTestValidator(),
+  validator: Validator | null = createTestValidator(),
   options: BlueprintOptions = {},
   beforeRoot: (analysis: Blueprint) => void = () => {},
 ): { root: PlainNode; blueprint: Blueprint; visits: string[] } => {
@@ -32,7 +33,7 @@ export const createTestTree = (
     deliveries: new Set(),
     blueprint: analysis,
     context: {},
-    validator,
+    validator: validator ?? undefined,
     diagnostics: { status: 'stable' },
     nodeFactory: (entry, parent, treeRuntime) =>
       createPlainNode(entry, parent, treeRuntime, visits),
@@ -44,6 +45,7 @@ export const createTestTree = (
   };
   beforeRoot(analysis);
   const root = createPlainNode(analysis.root, null, runtime, visits);
+  numberArrayItems(root);
   attachEngineBinding(root);
   return {
     root,

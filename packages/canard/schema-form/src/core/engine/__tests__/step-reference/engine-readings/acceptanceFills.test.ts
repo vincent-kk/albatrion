@@ -105,31 +105,34 @@ it('keeps accepted null whole and admits no child', () => {
   expect(root.find('/box/n')).toBeNull();
 });
 
-it('replaces only rejected portions when a load handler injects an object', () => {
-  compareHistory(
+it('replaces the rejected portions and extra keys when a load handler injects an object', () => {
+  const { root, thrownErrors } = startSceneRun(
     {
-      type: 'object',
-      properties: {
-        box: {
-          type: 'object',
-          properties: {
-            keep: { type: 'number' },
-            fill: { type: 'number' },
-            leave: { type: 'number' },
+      schema: {
+        type: 'object',
+        properties: {
+          box: {
+            type: 'object',
+            properties: {
+              keep: { type: 'number' },
+              fill: { type: 'number' },
+              leave: { type: 'number' },
+            },
           },
-        },
-        trigger: {
-          type: 'number',
-          controls: {
-            injectTo: () => ({ '/box': { keep: 8, fill: 9, extra: 10 } }),
+          trigger: {
+            type: 'number',
+            controls: {
+              inject: () => ({ '/box': { keep: 8, fill: 9, extra: 10 } }),
+            },
           },
         },
       },
     },
     { box: { keep: '2', fill: 'bad', leave: 'also bad' } },
-    [],
-    { box: { keep: 2, fill: 9 } },
   );
+  expect(thrownErrors).toEqual([]);
+  expect(root.outputValue).toEqual({ box: { keep: 2, fill: 9, extra: 10 } });
+  expect(root.find('/box/leave')?.source).toBeUndefined();
 });
 
 it('honors installed array extent while replacing a rejected item', () => {
@@ -255,7 +258,7 @@ it('protects a reset source in a handler write to an enclosing address', () => {
             n: {
               type: 'number',
               controls: {
-                injectTo: () => ({ '/box': { n: 9, other: 2 } }),
+                inject: () => ({ '/box': { n: 9, other: 2 } }),
               },
             },
             other: { type: 'number' },

@@ -3,15 +3,15 @@
 exports[`array insert > insert at the length is push > G8 takes the append path at N and matches the declined general path 1`] = `
 {
   "digest": {
-    "length": 8773,
-    "sha256": "4002ff2c9f80616fe9792de9b8be16b399de5a4df385026d11a7f59a49c50264",
+    "length": 8760,
+    "sha256": "b7a7cb37b370263b630b32bb825f7fc404ed9a2cbcbf9e66767fe417415c1d4f",
   },
   "probes": {
     "counts": {
       "history": 3,
       "reference": 2,
     },
-    "final": "["y","a","b","x",null]",
+    "final": "["y","a","b","x","undefined"]",
     "first": {
       "reference": "{"compared":4,"outside":"[undefined]"}",
     },
@@ -310,7 +310,7 @@ exports[`array insert > insert at the length is push > G8 takes the append path 
             },
             "source": undefined,
             "state": {},
-            "value": [],
+            "value": undefined,
           },
         ],
         "snapshot": undefined,

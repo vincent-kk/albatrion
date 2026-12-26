@@ -5,7 +5,7 @@ import { readFacts } from './readFacts';
 import { readTypedPath } from '../../../../structures/state/utils/address/readTypedPath';
 
 /**
- * Read a field occurrence's current address (MODEL 86: an item's last segment is its current position): a field of the
+ * Read a field occurrence's current address, in which an item's last segment is its current position: a field of the
  * form's own graph has its compiled address; an item field is its array's address, its item's position and its address
  * inside the item.
  * @param engineState - The engine state; reads the compiled facts.

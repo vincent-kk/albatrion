@@ -36,7 +36,7 @@ it('lineage does not charge a different declaration', () => {
         items: {
           type: JSON_VALUE_TYPES,
           controls: {
-            injectTo: (value: unknown) =>
+            inject: (value: unknown) =>
               typeof value !== 'number'
                 ? {}
                 : index === 64

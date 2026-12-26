@@ -1,4 +1,4 @@
-import { isSameDeliveryValue } from '../../readings/isSameDeliveryValue';
+import { isSameValueZero } from '@winglet/common-utils/lib';
 
 /**
  * Compare a node's watched values with the ones it last delivered.
@@ -12,6 +12,6 @@ export const hasWatchValueChanged = (
 ): boolean => {
   if (watched.length !== previous.length) return true;
   for (let index = 0; index < watched.length; index++)
-    if (!isSameDeliveryValue(watched[index], previous[index])) return true;
+    if (!isSameValueZero(watched[index], previous[index])) return true;
   return false;
 };

@@ -35,8 +35,7 @@ export function runBoundary(
   const reportMembers: PendingFormErrorRecord[][] = [];
   const isBatch = 'kind' in operation && operation.kind === 'batch';
   const exit = observeBoundaryExit(() => {
-    if (isMount)
-      mountFieldNode(root, undefined, undefined, { deferValidation: true });
+    if (isMount) mountFieldNode(root, undefined, { deferValidation: true });
     else if ('kind' in operation && operation.kind === 'reload-output')
       reloadFieldNodeForm(root, saved);
     else if ('kind' in operation && operation.kind === 'batch')

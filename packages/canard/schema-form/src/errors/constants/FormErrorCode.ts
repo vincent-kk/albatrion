@@ -64,7 +64,7 @@ export const FormErrorCode = {
   InvalidWriteOption: `${FormErrorGroup.SchemaForm}.${SchemaFormErrorSpecific.InvalidWriteOption}`,
   /** Class: SchemaFormError; when: a caller writes through a disposed node reference. */
   DisposedNodeWrite: `${FormErrorGroup.SchemaForm}.${SchemaFormErrorSpecific.DisposedNodeWrite}`,
-  /** Class: SchemaFormError; when: onError tries to write to its own form. */
+  /** Class: SchemaFormError; when: onError, or a function the form calls while an input settles, tries to write to that form. */
   WriteInObserver: `${FormErrorGroup.SchemaForm}.${SchemaFormErrorSpecific.WriteInObserver}`,
   /** Class: SchemaFormError; when: submission is attempted while diagnostics are degraded. */
   SubmitWhileDegraded: `${FormErrorGroup.SchemaForm}.${SchemaFormErrorSpecific.SubmitWhileDegraded}`,

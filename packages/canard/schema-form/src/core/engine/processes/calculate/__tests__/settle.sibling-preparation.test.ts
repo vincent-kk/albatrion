@@ -28,7 +28,7 @@ it('publishes ordinary shapes in numeric-key order with reserved static names', 
       },
     ],
   });
-  settleFieldNodeMount(root, {}, WriteOption.Overwrite);
+  settleFieldNodeMount(root, {});
   writeSettlementFixture(
     root.__childrenByName__!.kind,
     true,

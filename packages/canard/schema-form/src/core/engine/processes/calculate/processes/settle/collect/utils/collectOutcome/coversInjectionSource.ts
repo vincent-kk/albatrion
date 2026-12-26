@@ -1,4 +1,4 @@
-import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
+import { readParentPointerEnd } from '@/schema-form/helpers/jsonPointer';
 
 import { formatPath } from '../../../../../structures/state/utils/address/formatPath';
 
@@ -12,12 +12,8 @@ export function coversInjectionSource(
   writes: ReadonlySet<string>,
   segments: readonly (string | number)[],
 ): boolean {
-  for (
-    let prefix = formatPath(segments);
-    ;
-    prefix = prefix.slice(0, prefix.lastIndexOf($.Separator))
-  ) {
-    if (writes.has(prefix)) return true;
-    if (prefix === $.Root) return false;
-  }
+  const path = formatPath(segments);
+  for (let end = path.length; end >= 0; end = readParentPointerEnd(path, end))
+    if (writes.has(path.slice(0, end))) return true;
+  return false;
 }

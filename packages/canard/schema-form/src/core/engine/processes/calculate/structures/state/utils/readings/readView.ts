@@ -1,22 +1,20 @@
-import { EMPTY_STRING } from '@/schema-form/constants/textDelimiters';
-
-import { ARRAY, OBJECT } from '../../../graph/constants/occurrenceKinds';
-import type { State } from '../../types/state';
 import { isEmptyOutput } from '../../../../../../foundations/utils/projection/isEmptyOutput';
+import type { FormReading } from '../../types/formReading';
+import { omitsEmpty } from './omitsEmpty';
+import { projectOutput } from './projectOutput';
 
 /**
- * Show a local reading as it appears at the field's path in the output: omitted (undefined) when empty under an
- * object, `null` in place of `''` under an array.
- * @param state - The state; reads the parent's kind.
- * @param id - An occurrence id.
+ * Show a local reading as it appears at the field's path in the output: an array without the end it trims
+ * (`projectOutput`), and undefined when it is empty and the field omits empty values (`omitsEmpty`). A root object or
+ * array stays, however empty it is.
+ * @param state - The state; reads the parent's kind and the field's options.
+ * @param id - An occurrence id. One that is no field, such as a condition, reads unchanged.
  * @param value - The field's local reading, such as its solved value.
- * @returns The reading unchanged for the root and under other parents.
+ * @returns The reading, or undefined where the output leaves it out.
  */
-export function readView(state: Pick<State, 'parent' | 'kind'>, id: number, value: unknown): unknown {
-  const up = state.parent[id];
-  if (up < 0 || value === undefined) return value;
-  const kind = state.kind[up];
-  if (kind === OBJECT) return isEmptyOutput(value) ? undefined : value;
-  if (kind === ARRAY) return value === EMPTY_STRING ? null : value;
-  return value;
+export function readView(state: FormReading, id: number, value: unknown): unknown {
+  const output = projectOutput(state, id, value);
+  if (!isEmptyOutput(output)) return output;
+  if (state.parent[id] < 0 && (state.slot[id] !== 0 || typeof output === 'object')) return output;
+  return omitsEmpty(state, id) ? undefined : output;
 }

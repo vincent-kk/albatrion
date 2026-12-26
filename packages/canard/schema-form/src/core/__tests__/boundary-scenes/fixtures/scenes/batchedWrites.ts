@@ -96,7 +96,7 @@ export const batchedWriteScenes: readonly BoundaryScene[] = [
     probes: ['value /list', 'find /list/1'],
     modes: ['sequential', 'batch'],
     state: 'expected',
-    expected: { 'value /list': ['a', null], 'find /list/1': true },
+    expected: { 'value /list': ['a', undefined], 'find /list/1': true },
   },
   {
     id: 'batched-writes/write-into-a-position-the-output-omits',
@@ -111,7 +111,7 @@ export const batchedWriteScenes: readonly BoundaryScene[] = [
     probes: ['value /list'],
     modes: ['sequential', 'batch'],
     state: 'expected',
-    expected: { 'value /list': [null, 'b'] },
+    expected: { 'value /list': [undefined, 'b'] },
   },
   {
     id: 'batched-writes/reference-to-a-shrunk-position',
@@ -347,15 +347,8 @@ export const batchedWriteScenes: readonly BoundaryScene[] = [
     steps: [{ remove: '/arr', index: 1 }],
     probes: ['output /arr/0'],
     modes: ['sequential', 'batch', 'fresh'],
-    state: 'known',
-    expected: { 'output /arr/0': undefined },
-    difference:
-      'The unfilled output position is represented by null in each operation form.',
-    known: {
-      sequential: { 'output /arr/0': null },
-      batch: { 'output /arr/0': null },
-      fresh: { 'output /arr/0': null },
-    },
+    state: 'expected',
+    expected: { 'output /arr/0': '' },
   },
   {
     id: 'batched-writes/find-sees-the-last-commit',

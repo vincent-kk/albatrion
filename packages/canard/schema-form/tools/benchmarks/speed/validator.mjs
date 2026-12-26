@@ -1,4 +1,4 @@
-/** Adapt the pinned AJV service as in bench/distEngine/createBenchmarkValidator.ts. */
+/** Adapt the pinned AJV service as in benchmarks/distEngine/createBenchmarkValidator.ts. */
 export function createValidator(Ajv) {
   const options = { strict: false, allErrors: true, validateSchema: false };
   const ajv = new Ajv(options);

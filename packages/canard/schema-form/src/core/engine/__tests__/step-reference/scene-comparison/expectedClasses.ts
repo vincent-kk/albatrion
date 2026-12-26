@@ -1,9 +1,12 @@
-/** Expected comparison classes in authored catalogue order. */
+/**
+ * Expected comparison classes in authored catalogue order. `differs` marks a scene whose expectation follows a decision
+ * that the step reference, which keeps the former rules, does not implement.
+ */
 export const expectedClasses = `
 requirements/budgetErrors.ts | support-limits/field-flips-its-own-presence | sequential | error as expected
 requirements/budgetErrors.ts | support-limits/error-names-the-loop-participants | sequential | error as expected
 requirements/budgetErrors.ts | budget/loop-error-omits-dependent-reader | sequential | error as expected
-requirements/budgetErrors.ts | budget/growing-derived-loop-exhausts-solve-budget | sequential | error as expected
+requirements/budgetErrors.ts | budget/growing-derived-loop-exhausts-solve-budget | sequential | error differs
 requirements/budgetErrors.ts | budget/derived-loop-reports-iterations-and-participants | sequential | outside
 requirements/budgetErrors.ts | support-limits/conditions-that-negate-each-other | sequential | error as expected
 requirements/budgetErrors.ts | support-limits/even-ring-of-typing-gates | sequential | error as expected
@@ -21,7 +24,7 @@ requirements/defaultChoices.ts | fills/default-chosen-by-a-filled-default | sequ
 requirements/defaultChoices.ts | fills/default-chosen-by-a-filled-default | fresh | same
 requirements/defaultChoices.ts | settlement/root-gate-reads-value-derived-in-same-pass | sequential | same
 requirements/defaultChoices.ts | settlement/root-gate-reads-value-derived-in-same-pass | fresh | same
-requirements/defaultChoices.ts | defaults/selected-ancestor-fills-before-child | sequential | same
+requirements/defaultChoices.ts | defaults/selected-ancestor-fills-before-child | sequential | differs
 requirements/defaultsAfterWholeWrites.ts | defaults/derived-array-omission-keeps-item-default | sequential | same
 requirements/defaultsAfterWholeWrites.ts | defaults/derived-object-omission-keeps-child-default | sequential | same
 requirements/eventRuleChains.ts | event-rules/injections-restore-readings-for-six-stages | sequential | same
@@ -45,17 +48,17 @@ requirements/intermediateEffects.ts | derived-order/chain-reads-round-start-valu
 requirements/intermediateEffects.ts | event-rules/inject-from-a-middle-pass-node | sequential | same
 requirements/intermediateEffects.ts | event-rules/inject-from-a-middle-pass-node | fresh | same
 requirements/intermediateEffects.ts | event-rules/same-value-reset-fires-once | sequential | same
-requirements/intermediateEffects.ts | settlement/value-rule-write-to-middle-pass-node | sequential | same
+requirements/intermediateEffects.ts | settlement/value-rule-write-to-middle-pass-node | sequential | differs
 requirements/intermediateEffects.ts | derived-order/restored-dependency-recalculates-edited-field | sequential | same
 requirements/intermediateEffects.ts | event-rules/fill-triggers-clear-before-injection-replacement | sequential | same
-requirements/intermediateEffects.ts | departure/injection-exit-clears-source-before-return | sequential | same
+requirements/intermediateEffects.ts | departure/injection-exit-keeps-source-until-return | sequential | same
 requirements/lateWriters.ts | defaults/withdrawing-ancestor-prevents-child-fill | sequential | same
 requirements/lateWriters.ts | gates/appearing-injection-keeps-alarm-absent | sequential | same
 requirements/lateWriters.ts | derived-order/late-injection-recalculates-edited-target | sequential | same
 requirements/leaveAndReturn.ts | defaults/returning-child-keeps-its-first-default | sequential | same
 requirements/leaveAndReturn.ts | event-rules/mid-settlement-return-does-not-refire-handler | sequential | same
-requirements/parentChildDefaults.ts | defaults/partial-ancestor-default-fills-before-child-defaults | sequential | same
-requirements/parentChildDefaults.ts | defaults/absent-object-selects-ancestor-default | sequential | same
+requirements/parentChildDefaults.ts | defaults/partial-ancestor-default-fills-before-child-defaults | sequential | differs
+requirements/parentChildDefaults.ts | defaults/absent-object-selects-ancestor-default | sequential | differs
 requirements/parentChildDefaults.ts | defaults/derived-array-creates-item-that-takes-default | sequential | same
 requirements/parentChildDefaults.ts | defaults/derived-child-reads-object-default | sequential | same
 requirements/parentChildDefaults.ts | defaults/derived-child-reads-object-default | fresh | same
@@ -83,20 +86,20 @@ requirements/ruleKindOrder.ts | event-rules/injection-survives-derived-branch-sw
 requirements/ruleKindOrder.ts | defaults/final-target-takes-default-after-transient-injection | sequential | same
 requirements/ruleKindOrder.ts | event-rules/injection-replaces-value-cleared-in-same-operation | sequential | same
 requirements/sharedItemDeclarations.ts | derived-order/item-injection-recalculates-sibling | sequential | same
-requirements/stagedRules.ts | derived-order/temporarily-absent-field-keeps-reader-result | sequential | same
+requirements/stagedRules.ts | derived-order/temporarily-absent-field-keeps-reader-result | sequential | differs
 requirements/stagedRules.ts | event-rules/first-injection-target-rebinds-second-target | sequential | same
 requirements/stagedRules.ts | derived-order/shortened-chain-still-runs-surviving-rule | sequential | same
 requirements/stagedRules.ts | budget/deferred-rule-stops-recursive-defaults | sequential | same
 requirements/termination.ts | settlement/branch-injection-feedback-settles | sequential | same
 requirements/termination.ts | settlement/derived-cycle-with-recreated-handler-settles | sequential | same
 requirements/termination.ts | settlement/linked-derived-cycles-settle | sequential | same
-requirements/termination.ts | budget/self-appending-item-injection-exhausts-budget | sequential | error as expected
+requirements/termination.ts | budget/self-appending-item-injection-exhausts-budget | sequential | error differs
 requirements/termination.ts | budget/recursive-default-expansion-exhausts-budget | sequential | error as expected
-requirements/termination.ts | budget/injection-moving-trigger-exhausts-budget | sequential | error as expected
-requirements/termination.ts | budget/moving-default-trigger-exhausts-injection-budget | sequential | error as expected
+requirements/termination.ts | budget/injection-moving-trigger-exhausts-budget | sequential | error differs
+requirements/termination.ts | budget/moving-default-trigger-exhausts-injection-budget | sequential | error differs
 requirements/termination.ts | derived-order/settling-cycle-recalculates-edited-target | sequential | same
-requirements/termination.ts | settlement/child-selected-ancestor-default-must-terminate | sequential | same
-requirements/termination.ts | settlement/self-reading-default-in-derived-chain-must-terminate | sequential | error as expected
+requirements/termination.ts | settlement/child-selected-ancestor-default-must-terminate | sequential | differs
+requirements/termination.ts | settlement/self-reading-default-in-derived-chain-must-terminate | sequential | differs
 requirements/termination.ts | event-rules/presence-cycle-injects-before-field-leaves | sequential | same
 requirements/termination.ts | settlement/created-injection-resolves-cycle-and-recalculates-reader | sequential | same
 requirements/termination.ts | event-rules/appearing-injection-closes-its-own-gate | sequential | same
@@ -109,10 +112,10 @@ scenes/batchedWrites.ts | batched-writes/untouched-omit-empty-item | sequential 
 scenes/batchedWrites.ts | batched-writes/untouched-omit-empty-item | batch | same
 scenes/batchedWrites.ts | batched-writes/untouched-nullable-item-without-value | sequential | same
 scenes/batchedWrites.ts | batched-writes/untouched-nullable-item-without-value | batch | same
-scenes/batchedWrites.ts | batched-writes/untouched-trailing-empty-items | sequential | same
-scenes/batchedWrites.ts | batched-writes/untouched-trailing-empty-items | batch | same
-scenes/batchedWrites.ts | batched-writes/write-into-a-position-the-output-omits | sequential | same
-scenes/batchedWrites.ts | batched-writes/write-into-a-position-the-output-omits | batch | same
+scenes/batchedWrites.ts | batched-writes/untouched-trailing-empty-items | sequential | differs
+scenes/batchedWrites.ts | batched-writes/untouched-trailing-empty-items | batch | differs
+scenes/batchedWrites.ts | batched-writes/write-into-a-position-the-output-omits | sequential | differs
+scenes/batchedWrites.ts | batched-writes/write-into-a-position-the-output-omits | batch | differs
 scenes/batchedWrites.ts | batched-writes/reference-to-a-shrunk-position | sequential | same
 scenes/batchedWrites.ts | batched-writes/reference-to-a-shrunk-position | batch | same
 scenes/batchedWrites.ts | batched-writes/reset-barrier-revives-a-removed-reference | sequential | same
@@ -137,8 +140,8 @@ scenes/batchedWrites.ts | batched-writes/out-of-range-remove-in-a-batch | fresh 
 scenes/batchedWrites.ts | batched-writes/find-sees-the-last-commit | batch | same
 scenes/childConsistency.ts | child-consistency/if-turned-off-two-levels-up | sequential | outside
 scenes/childConsistency.ts | child-consistency/if-turned-off-two-levels-up | fresh | outside
-scenes/childConsistency.ts | child-consistency/omit-empty-two-levels-below-gate | sequential | same
-scenes/childConsistency.ts | child-consistency/omit-empty-two-levels-below-gate | fresh | same
+scenes/childConsistency.ts | child-consistency/omit-empty-two-levels-below-gate | sequential | differs
+scenes/childConsistency.ts | child-consistency/omit-empty-two-levels-loaded-empty | sequential | same
 scenes/derivedOrder.ts | derived-order/chain-reads-round-start-value | sequential | same
 scenes/derivedOrder.ts | derived-order/chain-reads-round-start-value | fresh | same
 scenes/derivedOrder.ts | derived-order/shape-decided-by-stale-derived | sequential | same
@@ -181,7 +184,7 @@ scenes/settlement.ts | settlement/stale-derived-switches-on-a-loop | sequential 
 scenes/settlement.ts | settlement/stale-derived-switches-on-a-loop | fresh | same
 scenes/settlement.ts | settlement/root-gate-reads-value-derived-in-same-pass | sequential | same
 scenes/settlement.ts | settlement/root-gate-reads-value-derived-in-same-pass | fresh | same
-scenes/settlement.ts | settlement/value-rule-write-to-middle-pass-node | sequential | same
+scenes/settlement.ts | settlement/value-rule-write-to-middle-pass-node | sequential | differs
 scenes/settlement.ts | settlement/derived-write-to-middle-pass-node | sequential | same
 scenes/settlement.ts | settlement/item-gate-reads-later-gated-sibling-as-absent | sequential | same
 scenes/settlement.ts | settlement/item-gate-reads-later-gated-sibling-as-absent | fresh | same

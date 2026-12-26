@@ -29,7 +29,7 @@ const input = (node: PlainNode, value: unknown): void =>
  */
 const mount = (schema: BlueprintSchema): PlainNode => {
   const { root } = createTestTree(schema);
-  settleFieldNodeMount(root, {}, WriteOption.Overwrite);
+  settleFieldNodeMount(root, {});
   return root;
 };
 
@@ -146,7 +146,6 @@ describe('presence changes across branch switches', () => {
     settleFieldNodeMount(
       fresh,
       structuredClone(root.__value__),
-      WriteOption.Overwrite,
     );
     expect(root.__value__).toEqual(fresh.__value__);
     expect(root.__outputValue__).toEqual(fresh.__outputValue__);

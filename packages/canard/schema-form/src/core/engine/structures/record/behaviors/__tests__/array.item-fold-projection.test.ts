@@ -34,7 +34,6 @@ it.each(['items', 'prefixItems'] satisfies readonly (
   loadFieldNodeAtMount(
     root,
     { later: true, list: [{}] },
-    WriteOption.Overwrite,
   );
   const list = root.__childrenByName__!.list;
   expect(list.__value__).toEqual([{}]);

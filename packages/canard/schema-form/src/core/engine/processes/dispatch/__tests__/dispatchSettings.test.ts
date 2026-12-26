@@ -4,7 +4,6 @@ import { createValidationFrameClock } from '@/schema-form/__tests__/helpers/crea
 import { createDispatchTree } from '@/schema-form/core/engine/__tests__/fixtures/createDispatchTree';
 import { FieldNodeEventType } from '@/schema-form/core/engine/structures/record';
 import { ValidationMode } from '@/schema-form/core/engine/foundations/types/state';
-import { WriteOption } from '@/schema-form/core/engine/foundations/types/value';
 
 import { flushFieldNodeSettings } from '../utils/chain/flushFieldNodeSettings';
 import { dispatchBatch } from '../utils/entry/dispatchBatch';
@@ -25,22 +24,19 @@ it('keeps settings deferred after a nested onChange write returns', () => {
   });
   runtime.validationMode = ValidationMode.None;
   let armed = true;
-  let settingInside: boolean | undefined;
+  let modeInside: ValidationMode | undefined;
   runtime.onChange = () => {
     if (!armed) return;
     armed = false;
     dispatchSetValue(root, ' nested ');
-    dispatchUpdateSettings(root, {
-      validationMode: ValidationMode.None,
-      disableAutomaticWrites: true,
-    });
-    settingInside = runtime.disableAutomaticWrites;
+    dispatchUpdateSettings(root, { validationMode: ValidationMode.OnRequest });
+    modeInside = runtime.validationMode;
     dispatchFinishInput(root);
   };
   dispatchSetValue(root, ' outer ');
-  expect(settingInside).not.toBe(true);
+  expect(modeInside).toBe(ValidationMode.None);
   expect(root.__outputValue__).toBe('nested');
-  expect(runtime.disableAutomaticWrites).toBe(true);
+  expect(runtime.validationMode).toBe(ValidationMode.OnRequest);
 });
 
 it('flushes only the last deferred settings at the outermost chain exit', () => {
@@ -67,7 +63,7 @@ it('flushes only the last deferred settings at the outermost chain exit', () => 
   expect(runtime.applyPendingSettings).toBeUndefined();
 });
 
-it('defers write defaults through reentrant writes until the outer batch ends', () => {
+it('defers settings through reentrant writes until the outer batch ends', () => {
   const { root, runtime } = createDispatchTree({
     type: 'string',
     options: { trim: true },
@@ -75,19 +71,15 @@ it('defers write defaults through reentrant writes until the outer batch ends', 
   runtime.validationMode = ValidationMode.None;
   dispatchBatch(root, () => {
     dispatchSetValue(root, ' a ');
-    dispatchUpdateSettings(root, {
-      validationMode: ValidationMode.None,
-      disableAutomaticWrites: true,
-    });
-    expect(runtime.disableAutomaticWrites).not.toBe(true);
+    dispatchUpdateSettings(root, { validationMode: ValidationMode.OnRequest });
+    expect(runtime.validationMode).toBe(ValidationMode.None);
     dispatchFinishInput(root);
   });
-  expect(runtime.disableAutomaticWrites).toBe(true);
+  expect(runtime.validationMode).toBe(ValidationMode.OnRequest);
   expect(root.__outputValue__).toBe('a');
   dispatchSetValue(root, ' b ');
-  dispatchFinishInput(root);
   expect(root.__outputValue__).toBe(' b ');
-  dispatchFinishInput(root, WriteOption.EnableAutomaticWrites);
+  dispatchFinishInput(root);
   expect(root.__outputValue__).toBe('b');
 });
 

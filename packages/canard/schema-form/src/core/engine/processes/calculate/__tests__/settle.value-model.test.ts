@@ -37,17 +37,17 @@ describe('per-node branch sources', () => {
       ],
     };
     const nullTree = createTestTree(schema).root;
-    loadFieldNodeAtMount(nullTree, null, WriteOption.Overwrite);
+    loadFieldNodeAtMount(nullTree, null);
     expect(nullTree.__outputValue__).toEqual({});
     expect(nullTree.__childrenByName__?.kind?.path).toBe('/kind');
     expect(nullTree.__childrenByName__?.meow).toBeUndefined();
     const scalarTree = createTestTree(schema).root;
-    loadFieldNodeAtMount(scalarTree, 17, WriteOption.Overwrite);
+    loadFieldNodeAtMount(scalarTree, 17);
     expect(scalarTree.__outputValue__).toEqual({});
     expect(scalarTree.__childrenByName__?.kind?.path).toBe('/kind');
     expect(scalarTree.__childrenByName__?.meow).toBeUndefined();
     const catTree = createTestTree(schema).root;
-    loadFieldNodeAtMount(catTree, { kind: 'cat' }, WriteOption.Overwrite);
+    loadFieldNodeAtMount(catTree, { kind: 'cat' });
     expect(catTree.__outputValue__).toEqual({ kind: 'cat', meow: true });
   });
 
@@ -70,17 +70,13 @@ describe('per-node branch sources', () => {
         },
       },
     });
-    loadFieldNodeAtMount(
-      root,
-      {
-        user: null,
-        target: {
-          note: 'typed',
-          reason: 'edited',
-        },
+    loadFieldNodeAtMount(root, {
+      user: null,
+      target: {
+        note: 'typed',
+        reason: 'edited',
       },
-      WriteOption.Overwrite,
-    );
+    });
     expect(root.__outputValue__).toEqual({
       user: null,
       target: {
@@ -106,7 +102,7 @@ describe('per-node branch sources', () => {
         a: { type: 'string' },
       },
     });
-    loadFieldNodeAtMount(root, { a: 'x', z: 1 }, WriteOption.Overwrite);
+    loadFieldNodeAtMount(root, { a: 'x', z: 1 });
     writeFieldNode(
       root.__childrenByName__!.a,
       'y',
@@ -139,7 +135,7 @@ describe('per-node branch sources', () => {
         a: { type: 'number' },
       },
     });
-    loadFieldNodeAtMount(root, { z: 1, a: 2, m: 3 }, WriteOption.Overwrite);
+    loadFieldNodeAtMount(root, { z: 1, a: 2, m: 3 });
     writeFieldNode(
       root,
       { q: 4 },
@@ -171,7 +167,7 @@ describe('per-node branch sources', () => {
     expect(refreshedPaths()).toHaveLength(0);
   });
 
-  it('WRITE-079/O6/26C-14 distributes detached Merge without mutating V', () => {
+  it('WRITE-079/O6/26C-14 keeps a Merge into an inactive host apart from its kept source without mutating V', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -192,11 +188,10 @@ describe('per-node branch sources', () => {
         },
       },
     });
-    loadFieldNodeAtMount(
-      root,
-      { flag: true, g: { leaf: 'a', deep: { x: 1, y: 2 }, e: 1 } },
-      WriteOption.Overwrite,
-    );
+    loadFieldNodeAtMount(root, {
+      flag: true,
+      g: { leaf: 'a', deep: { x: 1, y: 2 }, e: 1 },
+    });
     const old = root.__childrenByName__!.g;
     writeFieldNode(
       root.__childrenByName__!.flag,
@@ -213,8 +208,12 @@ describe('per-node branch sources', () => {
       FieldNodeWriteKind.CallerPartial,
       WriteOption.Merge,
     );
+    expect(root.__outputValue__).toEqual({
+      flag: false,
+      g: { deep: { x: 2 }, f: 3 },
+    });
     expect(sourceAt(root, '/g/leaf', 'string')).toBe('a');
-    expect(sourceAt(root, '/g/deep/x', 'number')).toBe(2);
+    expect(sourceAt(root, '/g/deep/x', 'number')).toBe(1);
     expect(sourceAt(root, '/g/deep/y', 'number')).toBe(2);
     writeFieldNode(
       old,
@@ -231,7 +230,7 @@ describe('per-node branch sources', () => {
     );
     expect(root.__outputValue__).toEqual({
       flag: true,
-      g: { leaf: 'a', deep: { x: 2, y: 2 }, e: 1, f: 3 },
+      g: { leaf: 'a', deep: { x: 1, y: 2 }, e: 1 },
     });
   });
 
@@ -251,11 +250,12 @@ describe('per-node branch sources', () => {
         },
       },
     });
-    loadFieldNodeAtMount(
-      root,
-      { on: true, show: true, a: 'x', g: { secret: 'S' } },
-      WriteOption.Overwrite,
-    );
+    loadFieldNodeAtMount(root, {
+      on: true,
+      show: true,
+      a: 'x',
+      g: { secret: 'S' },
+    });
     writeFieldNode(
       root.__childrenByName__!.show,
       false,
@@ -298,11 +298,7 @@ describe('per-node branch sources', () => {
         secret: { type: 'string', controls: { active: '../flag' } },
       },
     });
-    loadFieldNodeAtMount(
-      root,
-      { flag: true, secret: 'old' },
-      WriteOption.Overwrite,
-    );
+    loadFieldNodeAtMount(root, { flag: true, secret: 'old' });
     writeFieldNode(
       root.__childrenByName__!.flag,
       false,
@@ -325,31 +321,24 @@ describe('per-node branch sources', () => {
     expect(sourceAt(root, '/secret', 'string')).toBeUndefined();
   });
 
-  it('WRITE-015 retains a suppressed exiting host and its child sources', () => {
+  it('WRITE-015 retains an exiting host and its child sources', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
         flag: { type: 'boolean' },
         g: {
           type: 'object',
-          controls: {
-            active: '../flag',
-            unsetOnInactive: true,
-          },
+          controls: { active: '../flag' },
           properties: { leaf: { type: 'string' } },
         },
       },
     });
-    loadFieldNodeAtMount(
-      root,
-      { flag: true, g: { leaf: 'L', z: 1 } },
-      WriteOption.Overwrite,
-    );
+    loadFieldNodeAtMount(root, { flag: true, g: { leaf: 'L', z: 1 } });
     writeFieldNode(
       root.__childrenByName__!.flag,
       false,
       FieldNodeWriteKind.Input,
-      WriteOption.DisableAutomaticWrites,
+      WriteOption.Overwrite,
     );
     expect(sourceAt(root, '/g/leaf', 'string')).toBe('L');
     expect(readRetainedSlotSource(root, '/g', 'object')).toMatchObject({
@@ -367,7 +356,7 @@ describe('per-node branch sources', () => {
     });
   });
 
-  it('SETTLE-005/011 removes detached fills from Source B inputs and latents', () => {
+  it('SETTLE-005/011 refills a group a whole write emptied when the group reappears', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -381,26 +370,13 @@ describe('per-node branch sources', () => {
         g: {
           type: 'object',
           default: { leaf: 'D' },
-          controls: {
-            active: '../a !== 1 || ../c === 2',
-            unsetOnInactive: true,
-          },
+          controls: { active: '../a !== 1 || ../c === 2' },
           properties: { leaf: { type: 'string' } },
         },
-        x: { type: ['string', 'boolean'] },
+        x: { type: 'string' },
       },
-      allOf: [
-        {
-          controls: { active: './x === "0"' },
-          properties: { x: { type: 'boolean' } },
-        },
-        {
-          controls: { active: './x !== "0"' },
-          properties: { x: { type: 'string' } },
-        },
-      ],
     });
-    loadFieldNodeAtMount(root, { x: 'steady' }, WriteOption.Overwrite);
+    loadFieldNodeAtMount(root, { x: 'steady' });
     expect(() =>
       writeFieldNode(
         root,
@@ -410,7 +386,7 @@ describe('per-node branch sources', () => {
       ),
     ).not.toThrow();
     expect(root.runtime.diagnostics).toMatchObject({ status: 'stable' });
-    expect(sourceAt(root, '/g/leaf', 'string')).toBeUndefined();
+    expect(sourceAt(root, '/g/leaf', 'string')).toBe('D');
     expect(
       collectRetainedSlotSources(root)
         .map((entry) => entry.source)
@@ -506,11 +482,10 @@ describe('per-node branch sources', () => {
         },
       },
     });
-    loadFieldNodeAtMount(
-      root,
-      { flag: true, g: { leaf: 'a', other: 'b', z: 1 } },
-      WriteOption.Overwrite,
-    );
+    loadFieldNodeAtMount(root, {
+      flag: true,
+      g: { leaf: 'a', other: 'b', z: 1 },
+    });
     writeFieldNode(
       root.__childrenByName__!.g.__childrenByName__!.leaf,
       'new',
@@ -551,11 +526,7 @@ describe('per-node branch sources', () => {
         visible: { type: 'string', controls: { active: '../mode === "on"' } },
       },
     });
-    loadFieldNodeAtMount(
-      root,
-      { mode: 'on', visible: 'V' },
-      WriteOption.Overwrite,
-    );
+    loadFieldNodeAtMount(root, { mode: 'on', visible: 'V' });
     expect(root.__childrenByName__?.visible?.source).toBe('V');
     writeFieldNode(
       root,
@@ -566,7 +537,7 @@ describe('per-node branch sources', () => {
     expect(root.__childrenByName__?.visible).toBeUndefined();
   });
 
-  it('Q2/Q4 releases the entire former container when its address receives another type', () => {
+  it('Q2/Q4 lists no entry for the former container while its address holds another type', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -574,26 +545,21 @@ describe('per-node branch sources', () => {
       },
       allOf: [
         {
+          controls: { active: './kind === "a"' },
           properties: {
             group: {
               type: 'object',
-              controls: { active: '../kind === "a"' },
               properties: { leaf: { type: 'string' } },
             },
           },
         },
         {
-          properties: {
-            group: { type: 'string', controls: { active: '../kind === "b"' } },
-          },
+          controls: { active: './kind === "b"' },
+          properties: { group: { type: 'string' } },
         },
       ],
     });
-    loadFieldNodeAtMount(
-      root,
-      { kind: 'a', group: { leaf: 'kept' } },
-      WriteOption.Overwrite,
-    );
+    loadFieldNodeAtMount(root, { kind: 'a', group: { leaf: 'kept' } });
     writeFieldNode(
       root.__childrenByName__!.kind,
       'b',
@@ -612,7 +578,7 @@ describe('per-node branch sources', () => {
         n: { type: 'number', controls: { active: '../flag' } },
       },
     });
-    loadFieldNodeAtMount(root, { flag: false, n: '3' }, WriteOption.Overwrite);
+    loadFieldNodeAtMount(root, { flag: false, n: '3' });
     expect(sourceAt(root, '/n', 'number')).toBe('3');
     writeFieldNode(
       root.__childrenByName__!.flag,
@@ -641,11 +607,10 @@ describe('per-node branch sources', () => {
     };
     const { root } = createTestTree(schema);
     expect(() =>
-      loadFieldNodeAtMount(
-        root,
-        { hasChild: true, child: { hasChild: false } },
-        WriteOption.Overwrite,
-      ),
+      loadFieldNodeAtMount(root, {
+        hasChild: true,
+        child: { hasChild: false },
+      }),
     ).not.toThrow();
     expect(
       root.__childrenByName__?.child?.__childrenByName__?.hasChild?.source,
@@ -653,7 +618,7 @@ describe('per-node branch sources', () => {
     expect(root.runtime.diagnostics.exceededBudget).not.toBe('materialize');
   });
 
-  it('WRITE-082 protects a latent child from a host default on reentry', () => {
+  it('WRITE-082 refills a latent child from its default after an overwrite omits it', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -666,11 +631,7 @@ describe('per-node branch sources', () => {
         },
       },
     });
-    loadFieldNodeAtMount(
-      root,
-      { flag: false, g: { leaf: 'L' } },
-      WriteOption.Overwrite,
-    );
+    loadFieldNodeAtMount(root, { flag: false, g: { leaf: 'L' } });
     writeFieldNode(
       root.__childrenByName__!.flag,
       true,
@@ -693,38 +654,8 @@ describe('per-node branch sources', () => {
       WriteOption.Overwrite,
     );
     expect(root.__childrenByName__?.g?.__childrenByName__?.leaf?.source).toBe(
-      'L',
+      'D',
     );
-  });
-
-  it('WRITE-035 clears a departing host extras and leaf together', () => {
-    const { root } = createTestTree({
-      type: 'object',
-      properties: {
-        flag: { type: 'boolean' },
-        branch: {
-          type: 'object',
-          controls: {
-            active: '../flag',
-            unsetOnInactive: true,
-          },
-          properties: { kept: { type: 'string' } },
-        },
-      },
-    });
-    loadFieldNodeAtMount(
-      root,
-      { flag: true, branch: { kept: 'K', z: 1 } },
-      WriteOption.Overwrite,
-    );
-    writeFieldNode(
-      root.__childrenByName__!.flag,
-      false,
-      FieldNodeWriteKind.Input,
-      WriteOption.Overwrite,
-    );
-    expect(hasRetainedSlotOwnSource(root, '/branch', 'object')).toBe(false);
-    expect(sourceAt(root, '/branch/kept', 'string')).toBeUndefined();
   });
 
   it('VALUE-031 keeps the caller value when a node enters and exits in one settle', () => {
@@ -741,11 +672,7 @@ describe('per-node branch sources', () => {
         },
       },
     });
-    loadFieldNodeAtMount(
-      root,
-      { flag: false, secret: 'old' },
-      WriteOption.Overwrite,
-    );
+    loadFieldNodeAtMount(root, { flag: false, secret: 'old' });
     writeFieldNode(
       root,
       { flag: true, secret: 'new' },
@@ -755,7 +682,7 @@ describe('per-node branch sources', () => {
     expect(sourceAt(root, '/secret', 'string')).toBe('new');
   });
 
-  it('26C-14 OPEN-1 keeps a path write to an inactive field when its old handle attempts a write', () => {
+  it('26C-14 OPEN-1 keeps a write to an inactive field apart from the kept source and its old handle', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -763,29 +690,21 @@ describe('per-node branch sources', () => {
       },
       allOf: [
         {
+          controls: { active: './mode === "object"' },
           properties: {
             item: {
               type: 'object',
-              controls: { active: '../mode === "object"' },
               properties: { leaf: { type: 'string' } },
             },
           },
         },
         {
-          properties: {
-            item: {
-              type: 'string',
-              controls: { active: '../mode === "string"' },
-            },
-          },
+          controls: { active: './mode === "string"' },
+          properties: { item: { type: 'string' } },
         },
       ],
     });
-    loadFieldNodeAtMount(
-      root,
-      { mode: 'string', item: 'old' },
-      WriteOption.Overwrite,
-    );
+    loadFieldNodeAtMount(root, { mode: 'string', item: 'old' });
     const detachedString = root.__childrenByName__!.item;
     writeFieldNode(
       root.__childrenByName__!.mode,
@@ -800,8 +719,12 @@ describe('per-node branch sources', () => {
       FieldNodeWriteKind.CallerPartial,
       WriteOption.Merge,
     );
-    expect(sourceAt(root, '/item/leaf', 'string')).toBe('new');
-    expect(readRetainedSlotSource(root, '/item')).toEqual({});
+    expect(sourceAt(root, '/item/leaf', 'string')).toBeUndefined();
+    expect(readRetainedSlotSource(root, '/item')).toBe('old');
+    expect(root.__outputValue__).toEqual({
+      mode: 'off',
+      item: { leaf: 'new' },
+    });
     expect(detachedString.isDetached).toBe(true);
     writeFieldNode(
       detachedString,
@@ -809,12 +732,19 @@ describe('per-node branch sources', () => {
       FieldNodeWriteKind.CallerReplace,
       WriteOption.Overwrite,
     );
-    expect(readRetainedSlotSource(root, '/item')).toEqual({});
-    expect(sourceAt(root, '/item/leaf', 'string')).toBe('new');
+    expect(readRetainedSlotSource(root, '/item')).toBe('old');
+    expect(sourceAt(root, '/item/leaf', 'string')).toBeUndefined();
     expect(detachedString.source).toBe('old');
+    writeFieldNode(
+      root.__childrenByName__!.mode,
+      'string',
+      FieldNodeWriteKind.Input,
+      WriteOption.Overwrite,
+    );
+    expect(root.__outputValue__).toEqual({ mode: 'string', item: 'old' });
   });
 
-  it('26C-14 OPEN-2 clears a wrong-kind latent host for emitting leaf input', () => {
+  it('26C-14 OPEN-2 keeps a wrong-kind latent host apart from leaf input written while it is inactive', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -828,32 +758,35 @@ describe('per-node branch sources', () => {
         },
       },
     });
-    loadFieldNodeAtMount(root, { flag: false, g: null }, WriteOption.Overwrite);
+    loadFieldNodeAtMount(root, { flag: false, g: null });
     writeFieldNode(
       root,
       { g: { leaf: '' } },
       FieldNodeWriteKind.CallerPartial,
       WriteOption.Merge,
     );
-    expect(readRetainedSlotSource(root, '/g', 'object')).toEqual({ leaf: '' });
-    expect(sourceAt(root, '/g/leaf', 'string')).toBe('');
+    expect(readRetainedSlotSource(root, '/g', 'object')).toBeNull();
+    expect(sourceAt(root, '/g/leaf', 'string')).toBeUndefined();
+    expect(root.__outputValue__).toEqual({ flag: false, g: { leaf: '' } });
     writeFieldNode(
       root,
       { g: { leaf: 'shown' } },
       FieldNodeWriteKind.CallerPartial,
       WriteOption.Merge,
     );
-    const host = readRetainedSlotSource(root, '/g', 'object');
-    expect(
-      host === undefined ||
-        (host !== null &&
-          typeof host === 'object' &&
-          Reflect.get(host, 'source') === undefined),
-    ).toBe(true);
-    expect(sourceAt(root, '/g/leaf', 'string')).toBe('shown');
+    expect(readRetainedSlotSource(root, '/g', 'object')).toBeNull();
+    expect(sourceAt(root, '/g/leaf', 'string')).toBeUndefined();
+    expect(root.__outputValue__).toEqual({ flag: false, g: { leaf: 'shown' } });
+    writeFieldNode(
+      root.__childrenByName__!.flag,
+      true,
+      FieldNodeWriteKind.Input,
+      WriteOption.Overwrite,
+    );
+    expect(root.__outputValue__).toEqual({ flag: true });
   });
 
-  it('26C-14 OPEN-4 discards a kept source when its owner reopens and another type is admitted', () => {
+  it('26C-14 OPEN-4 refills a field from its default when its owner reopens with a type that cannot read the kept source', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -865,31 +798,22 @@ describe('per-node branch sources', () => {
           controls: { active: '../flag' },
           allOf: [
             {
-              properties: {
-                value: {
-                  type: 'string',
-                  controls: { active: '../../mode === "string"' },
-                },
-              },
+              controls: { active: '../mode === "string"' },
+              properties: { value: { type: 'string' } },
             },
             {
-              properties: {
-                value: {
-                  type: 'number',
-                  default: 7,
-                  controls: { active: '../../mode === "number"' },
-                },
-              },
+              controls: { active: '../mode === "number"' },
+              properties: { value: { type: 'number', default: 7 } },
             },
           ],
         },
       },
     });
-    loadFieldNodeAtMount(
-      root,
-      { flag: true, mode: 'string', g: { value: 'old' } },
-      WriteOption.Overwrite,
-    );
+    loadFieldNodeAtMount(root, {
+      flag: true,
+      mode: 'string',
+      g: { value: 'old' },
+    });
     writeFieldNode(
       root.__childrenByName__!.flag,
       false,
@@ -915,7 +839,7 @@ describe('per-node branch sources', () => {
     expect(readRetainedSlotSource(root, '/g/value', 'string')).toBeUndefined();
   });
 
-  it('SETTLE-005 withdraws a host fill from a child that exits mid-round', () => {
+  it('SETTLE-005 keeps a host fill for a child that exits mid-round', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -934,7 +858,7 @@ describe('per-node branch sources', () => {
         },
       },
     });
-    loadFieldNodeAtMount(root, { flag: false }, WriteOption.Overwrite);
+    loadFieldNodeAtMount(root, { flag: false });
     writeFieldNode(
       root.__childrenByName__!.flag,
       true,
@@ -944,7 +868,17 @@ describe('per-node branch sources', () => {
     expect(
       root.__childrenByName__?.g?.__childrenByName__?.secret,
     ).toBeUndefined();
-    expect(hasRetainedSlotOwnSource(root, '/g/secret', 'string')).toBe(false);
+    expect(hasRetainedSlotOwnSource(root, '/g/secret', 'string')).toBe(true);
+    expect(readRetainedSlotSource(root, '/g/secret', 'string')).toBe('D');
+    writeFieldNode(
+      root.__childrenByName__!.g.__childrenByName__!.switch,
+      false,
+      FieldNodeWriteKind.Input,
+      WriteOption.Overwrite,
+    );
+    expect(root.__childrenByName__?.g?.__childrenByName__?.secret?.source).toBe(
+      'D',
+    );
   });
 
   it('EVENT-072 keeps sources of nodes a subtree reset moves out of the shape', () => {
@@ -960,11 +894,7 @@ describe('per-node branch sources', () => {
         },
       },
     });
-    loadFieldNodeAtMount(
-      root,
-      { box: {}, secret: 'held' },
-      WriteOption.Overwrite,
-    );
+    loadFieldNodeAtMount(root, { box: {}, secret: 'held' });
     writeFieldNode(
       root.__childrenByName__!.box.__childrenByName__!.b,
       true,
@@ -978,7 +908,7 @@ describe('per-node branch sources', () => {
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
-    resetFieldNodeSubtree(root.__childrenByName__!.box, WriteOption.Overwrite);
+    resetFieldNodeSubtree(root.__childrenByName__!.box);
     expect(root.__childrenByName__?.secret).toBeUndefined();
     expect(root.__childrenByName__?.grp).toBeUndefined();
     expect(sourceAt(root, '/secret', 'string')).toBe('held');

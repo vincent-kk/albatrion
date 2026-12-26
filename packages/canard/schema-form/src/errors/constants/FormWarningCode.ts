@@ -43,10 +43,6 @@ export const FormWarningCode = {
   DialectMismatch: `${FormWarningGroup.SchemaForm}.${SchemaFormWarningSpecific.DialectMismatch}`,
   /** Class: warning record; when: a write is attempted through a detached node reference; the write has no effect. */
   DetachedNodeWrite: `${FormWarningGroup.SchemaForm}.${SchemaFormWarningSpecific.DetachedNodeWrite}`,
-  /** Class: warning record; when: one control layer declares inactiveValue together with literal true unsetOnInactive. */
-  InactiveValueWithUnsetOnInactive: `${FormWarningGroup.SchemaForm}.${SchemaFormWarningSpecific.InactiveValueWithUnsetOnInactive}`,
-  /** Class: warning record; when: a public value, array, batch or reset write is attempted inside an inactive resolver. */
-  WriteInInactiveResolver: `${FormWarningGroup.SchemaForm}.${SchemaFormWarningSpecific.WriteInInactiveResolver}`,
   /** Class: warning record; when: a discriminator has no union or object host and is ignored. */
   DiscriminatorIgnoredForForm: `${FormWarningGroup.SchemaForm}.${SchemaFormWarningSpecific.DiscriminatorIgnoredForForm}`,
   /** Class: warning record; when: an if sits on a host whose allowed types do not include object and is evaluated against an empty object. */

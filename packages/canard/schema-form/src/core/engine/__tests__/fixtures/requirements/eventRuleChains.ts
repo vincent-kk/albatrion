@@ -12,7 +12,7 @@ const STEPS = Array.from({ length: 200 }, (_, index) => index + 1);
 
 /**
  * A stage of the six-stage chain: `t_k` is hidden while its gate flag `g_k` is 0, `d_k` turns 1 once the stage
- * before has its flag and kept `t`, and its `injectTo` sets `g_k`. Stage 1 is driven by the `injectTo` of `a`.
+ * before has its flag and kept `t`, and its `inject` sets `g_k`. Stage 1 is driven by the `inject` of `a`.
  */
 const stageProperties = (stage: number): Record<string, AuthoredSchema> => ({
   [`g${stage}`]: { type: 'number' },
@@ -27,7 +27,7 @@ const stageProperties = (stage: number): Record<string, AuthoredSchema> => ({
           type: 'number',
           controls: {
             derived: `../g${stage - 1} === 1 && ../t${stage - 1} === 'OK' ? 1 : 0`,
-            injectTo: (value: unknown) =>
+            inject: (value: unknown) =>
               value === 1 ? { [`/g${stage}`]: 1 } : {},
           },
         },
@@ -51,7 +51,7 @@ export const eventRuleChainEntries: readonly RequirementEntry[] = [
           a: {
             type: 'number',
             controls: {
-              injectTo: (value: unknown) => (value === 1 ? { '/g1': 1 } : {}),
+              inject: (value: unknown) => (value === 1 ? { '/g1': 1 } : {}),
             },
           },
           ...Object.assign({}, ...STAGES.map(stageProperties)),
@@ -89,14 +89,14 @@ export const eventRuleChainEntries: readonly RequirementEntry[] = [
     scene: {
       id: 'requirements/sixty-five-hop-chain-of-injects-under-a-derived-sum',
       origin:
-        'Sixty-five injectTo hops inside one object, each setting the key the next one sits on, read by a derived sum',
+        'Sixty-five inject hops inside one object, each setting the key the next one sits on, read by a derived sum',
       schema: {
         type: 'object',
         properties: {
           a: {
             type: 'number',
             controls: {
-              injectTo: (value: unknown) => (value === 1 ? { '/o/k1': 1 } : {}),
+              inject: (value: unknown) => (value === 1 ? { '/o/k1': 1 } : {}),
             },
           },
           o: {
@@ -109,7 +109,7 @@ export const eventRuleChainEntries: readonly RequirementEntry[] = [
                   : {
                       type: 'number',
                       controls: {
-                        injectTo: (value: unknown) =>
+                        inject: (value: unknown) =>
                           value === 1 ? { [`/o/k${hop + 1}`]: 1 } : {},
                       },
                     },
@@ -228,6 +228,9 @@ export const eventRuleChainEntries: readonly RequirementEntry[] = [
       modes: ['sequential'],
       state: 'expected',
       expected: { thrown: [], 'value /o/c65': 1, 'value /o/y': 'KEEP' },
+      decided: {
+        sequential: { thrown: [], 'value /o/c65': 1, 'value /o/y': null },
+      },
     },
   },
 ];

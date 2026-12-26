@@ -19,7 +19,7 @@ type Mode = 'merge' | 'batch' | 'nested';
 const inject = (target: string, value: unknown) => ({
   type: 'string' as const,
   controls: {
-    injectTo: (source: unknown) => (source ? { [target]: value } : {}),
+    inject: (source: unknown) => (source ? { [target]: value } : {}),
   },
 });
 
@@ -104,7 +104,7 @@ it.each([
           src: {
             type: 'string',
             controls: {
-              injectTo: (value) => (value ? Object.fromEntries(entries) : {}),
+              inject: (value) => (value ? Object.fromEntries(entries) : {}),
             },
           },
           o: {

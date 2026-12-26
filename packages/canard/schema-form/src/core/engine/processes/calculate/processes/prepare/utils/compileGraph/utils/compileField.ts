@@ -1,4 +1,4 @@
-import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
+import { joinPointer } from '@/schema-form/helpers/jsonPointer';
 import {
   NODE_STRATEGY_BRANCH,
   NODE_STRATEGY_TERMINAL,
@@ -9,24 +9,12 @@ import { EMPTY_STRING } from '@/schema-form/constants/textDelimiters';
 import type { EdgeInput } from '../../../../../structures/contract/types/graphInput';
 import {
   K_ARRAY,
-  K_BOOLEAN,
-  K_NULL,
-  K_NUMBER,
   K_OBJECT,
-  K_STRING,
 } from '../../../../../structures/contract/utils/kinds/kindBits';
-import {
-  NT_ARRAY,
-  NT_BOOLEAN,
-  NT_NULL,
-  NT_NUMBER,
-  NT_OBJECT,
-  NT_STRING,
-  NT_UNION,
-} from '../../../../../structures/graph/constants/nodeTypes';
 import { ARRAY, LEAF, OBJECT } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { CompileUnit, PendingArray } from '../../../types/compileUnit';
 import type { StaticFlags } from '../../../../../structures/graph/types/staticFlags';
+import { readSelectedType } from '../../../../../structures/state/utils/selections/readSelectedType';
 import { REFUSAL_TYPE_CONFLICT } from '../../../constants/compileRefusal';
 import { addOccurrence } from './addOccurrence';
 import { compileFieldLayout } from './compileFieldLayout';
@@ -49,17 +37,8 @@ const FIXED_ROUTES: Readonly<Partial<Record<number, number>>> = {
   [K_ARRAY]: ARRAY,
 };
 
-const NODE_TYPES: Readonly<Record<number, number>> = {
-  [K_STRING]: NT_STRING,
-  [K_NUMBER]: NT_NUMBER,
-  [K_BOOLEAN]: NT_BOOLEAN,
-  [K_NULL]: NT_NULL,
-  [K_OBJECT]: NT_OBJECT,
-  [K_ARRAY]: NT_ARRAY,
-};
-
 /**
- * Compile the field an edge binds, and its children in layout order, into a unit's graph (MODEL 84, 86, 110-116): one
+ * Compile the field an edge binds, and its children in layout order, into a unit's graph: one
  * occurrence per field in preorder, its kinds by the type equation, its strategy by the votes of its facets, its static
  * flags and its required mark under the parent. An array field is a branch whose item and prefix templates are compiled
  * later, outermost first (`pending`); a template's root is its local occurrence 0 with the key ''. Refuses, by name,
@@ -102,7 +81,7 @@ export function compileField(
   const bits = readKindBits(solved.kinds, unit.fixedInjections);
   if (typeof bits === 'string') return bits;
   const gatedFeature = unit.directGates
-    ? readGatedFieldFeature(unit, edge, parent, solved.kinds)
+    ? readGatedFieldFeature(unit, edge, parent)
     : undefined;
   if (gatedFeature) return gatedFeature;
   const { mask, rest } = bits;
@@ -112,9 +91,7 @@ export function compileField(
   const segments = parentDraft
     ? [...parentDraft.segments, String(edge.name)]
     : [];
-  const pointer = segments.length
-    ? $.Separator + segments.join($.Separator)
-    : $.Root;
+  const pointer = joinPointer(segments);
   const id = addOccurrence(
     graph,
     kind,
@@ -123,8 +100,8 @@ export function compileField(
     parent,
     segments.length,
   );
-  graph.ntype[id] = NODE_TYPES[rest] ?? NT_UNION;
-  graph.accept[id] = kind === LEAF || unit.fixedInjections ? mask : 0;
+  graph.ntype[id] = readSelectedType(solved.kinds);
+  graph.accept[id] = mask;
   if (parent >= 0) {
     graph.children[parent].push(id);
     graph.childByKey[parent]!.set(String(edge.name), [id]);

@@ -1,6 +1,6 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`child selection through public writes > settles if-then branches under an escaped key with automatic writes disabled=false 1`] = `
+exports[`child selection through public writes > settles if-then branches under an escaped key 1`] = `
 {
   "guardMode": "throw",
   "nested": false,
@@ -25,123 +25,7 @@ exports[`child selection through public writes > settles if-then branches under 
 }
 `;
 
-exports[`child selection through public writes > settles if-then branches under an escaped key with automatic writes disabled=false 2`] = `
-{
-  "guardMode": "throw",
-  "nested": true,
-  "outputs": [
-    "SCHEMA_FORM_ERROR: Gate evaluation failed at #/properties/a~1b~0c/if",
-    {
-      "a/b~c": {
-        "kind": "off",
-      },
-    },
-    "SCHEMA_FORM_ERROR: Gate evaluation failed at #/properties/a~1b~0c/if",
-    {
-      "a/b~c": {
-        "kind": "on",
-      },
-    },
-    "SCHEMA_FORM_ERROR: Gate evaluation failed at #/properties/a~1b~0c/if",
-    {
-      "a/b~c": {
-        "kind": "off",
-      },
-    },
-    "SCHEMA_FORM_ERROR: Gate evaluation failed at #/properties/a~1b~0c/if",
-    {
-      "a/b~c": {
-        "kind": "on",
-      },
-    },
-  ],
-}
-`;
-
-exports[`child selection through public writes > settles if-then branches under an escaped key with automatic writes disabled=false 3`] = `
-{
-  "guardMode": "promise",
-  "nested": false,
-  "outputs": [
-    "SCHEMA_FORM_ERROR: Gate evaluation failed at #/if",
-    {
-      "kind": "off",
-    },
-    "SCHEMA_FORM_ERROR: Gate evaluation failed at #/if",
-    {
-      "kind": "on",
-    },
-    "SCHEMA_FORM_ERROR: Gate evaluation failed at #/if",
-    {
-      "kind": "off",
-    },
-    "SCHEMA_FORM_ERROR: Gate evaluation failed at #/if",
-    {
-      "kind": "on",
-    },
-  ],
-}
-`;
-
-exports[`child selection through public writes > settles if-then branches under an escaped key with automatic writes disabled=false 4`] = `
-{
-  "guardMode": "promise",
-  "nested": true,
-  "outputs": [
-    "SCHEMA_FORM_ERROR: Gate evaluation failed at #/properties/a~1b~0c/if",
-    {
-      "a/b~c": {
-        "kind": "off",
-      },
-    },
-    "SCHEMA_FORM_ERROR: Gate evaluation failed at #/properties/a~1b~0c/if",
-    {
-      "a/b~c": {
-        "kind": "on",
-      },
-    },
-    "SCHEMA_FORM_ERROR: Gate evaluation failed at #/properties/a~1b~0c/if",
-    {
-      "a/b~c": {
-        "kind": "off",
-      },
-    },
-    "SCHEMA_FORM_ERROR: Gate evaluation failed at #/properties/a~1b~0c/if",
-    {
-      "a/b~c": {
-        "kind": "on",
-      },
-    },
-  ],
-}
-`;
-
-exports[`child selection through public writes > settles if-then branches under an escaped key with automatic writes disabled=true 1`] = `
-{
-  "guardMode": "throw",
-  "nested": false,
-  "outputs": [
-    "SCHEMA_FORM_ERROR: Gate evaluation failed at #/if",
-    {
-      "kind": "off",
-    },
-    "SCHEMA_FORM_ERROR: Gate evaluation failed at #/if",
-    {
-      "kind": "on",
-    },
-    "SCHEMA_FORM_ERROR: Gate evaluation failed at #/if",
-    {
-      "kind": "off",
-    },
-    "SCHEMA_FORM_ERROR: Gate evaluation failed at #/if",
-    {
-      "kind": "on",
-    },
-  ],
-}
-`;
-
-exports[`child selection through public writes > settles if-then branches under an escaped key with automatic writes disabled=true 2`] = `
+exports[`child selection through public writes > settles if-then branches under an escaped key 2`] = `
 {
   "guardMode": "throw",
   "nested": true,
@@ -174,7 +58,7 @@ exports[`child selection through public writes > settles if-then branches under 
 }
 `;
 
-exports[`child selection through public writes > settles if-then branches under an escaped key with automatic writes disabled=true 3`] = `
+exports[`child selection through public writes > settles if-then branches under an escaped key 3`] = `
 {
   "guardMode": "promise",
   "nested": false,
@@ -199,7 +83,7 @@ exports[`child selection through public writes > settles if-then branches under 
 }
 `;
 
-exports[`child selection through public writes > settles if-then branches under an escaped key with automatic writes disabled=true 4`] = `
+exports[`child selection through public writes > settles if-then branches under an escaped key 4`] = `
 {
   "guardMode": "promise",
   "nested": true,

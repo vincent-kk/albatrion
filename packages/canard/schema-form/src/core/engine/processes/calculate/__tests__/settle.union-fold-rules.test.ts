@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
 import { createTestTree } from '../../../__tests__/fixtures/createTestTree';
-import { FieldNodeWriteKind, WriteOption } from '../../../foundations/types/value';
+import { writeSettlementFixture as writeFieldNode } from '../../../__tests__/fixtures/writeSettlementFixture';
+import {
+  FieldNodeWriteKind,
+  WriteOption,
+} from '../../../foundations/types/value';
 import { settleFieldNodeMount as loadFieldNodeAtMount } from '../processes/translate';
 import { createUnionFoldTree } from './fixtures/createUnionFoldTree';
-import {
-  hasRetainedSlotOwnSource,
-  readRetainedSlotSource,
-} from './fixtures/readRetainedSlotSource';
-import { writeSettlementFixture as writeFieldNode } from '../../../__tests__/fixtures/writeSettlementFixture';
+import { hasRetainedSlotOwnSource } from './fixtures/readRetainedSlotSource';
 
 describe('union fold committed rule identities', () => {
   it('commits derive source and target fold keys while switching derived nodes', () => {
@@ -19,11 +19,7 @@ describe('union fold committed rule identities', () => {
         controls: { derived: '../source' },
       },
     });
-    loadFieldNodeAtMount(
-      root,
-      { left: true, right: false, source: 'first' },
-      WriteOption.Overwrite,
-    );
+    loadFieldNodeAtMount(root, { left: true, right: false, source: 'first' });
     expect(root.__childrenByName__?.shared?.source).toBe('first');
     writeFieldNode(
       root,
@@ -35,22 +31,17 @@ describe('union fold committed rule identities', () => {
     expect(root.runtime.diagnostics.status).toBe('stable');
   });
 
-  it('clears the single union source under the last selected departure policy', () => {
+  it('keeps the single union source when the last selected declaration leaves', () => {
     const { root } = createUnionFoldTree({
-      left: {
-        type: ['string', 'number'],
-        controls: { unsetOnInactive: '../clear' },
-      },
-      right: {
-        type: ['string', 'boolean'],
-        controls: { unsetOnInactive: '../clear' },
-      },
+      left: { type: ['string', 'number'] },
+      right: { type: ['string', 'boolean'] },
     });
-    loadFieldNodeAtMount(
-      root,
-      { left: true, right: false, clear: false, shared: 17 },
-      WriteOption.Overwrite,
-    );
+    loadFieldNodeAtMount(root, {
+      left: true,
+      right: false,
+      clear: false,
+      shared: 17,
+    });
     expect(root.__childrenByName__?.shared?.schemaType).toEqual([
       'string',
       'number',
@@ -73,18 +64,17 @@ describe('union fold committed rule identities', () => {
       FieldNodeWriteKind.CallerPartial,
       WriteOption.Merge,
     );
-    expect(hasRetainedSlotOwnSource(root, '/shared', 'union:5')).toBe(false);
-    expect(readRetainedSlotSource(root, '/shared', 'union:3')).toBeUndefined();
+    expect(hasRetainedSlotOwnSource(root, '/shared', 'union:5')).toBe(true);
     writeFieldNode(
       root,
       { left: true },
       FieldNodeWriteKind.CallerPartial,
       WriteOption.Merge,
     );
-    expect(root.__childrenByName__?.shared?.source).toBeUndefined();
+    expect(root.__childrenByName__?.shared?.source).toBe(true);
   });
 
-  it('fills each union fold once when a sibling default changes the selected fold', () => {
+  it('keeps the first union default when a sibling default changes the selected fold', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: { chooseLater: { type: 'boolean', default: true } },
@@ -101,12 +91,13 @@ describe('union fold committed rule identities', () => {
         },
       ],
     });
-    loadFieldNodeAtMount(root, {}, WriteOption.Overwrite);
+    loadFieldNodeAtMount(root, {});
     expect(root.__childrenByName__?.shared?.schemaType).toEqual([
       'string',
       'boolean',
     ]);
-    expect(root.__childrenByName__?.shared?.source).toBe(true);
+    expect(root.__childrenByName__?.shared?.source).toBe(17);
+    expect(root.__childrenByName__?.shared?.__value__).toBe('17');
     expect(root.runtime.diagnostics.status).toBe('stable');
   });
 });

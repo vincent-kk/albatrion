@@ -245,8 +245,8 @@ export const settlementScenes: readonly BoundaryScene[] = [
     state: 'expected',
     expected: {
       'written: value /t': ABSENT,
-      'written: inactive /t': ['7'],
-      'value /t': '7',
+      'written: inactive /t': [null],
+      'value /t': null,
       'inactive /t': [],
     },
   },
@@ -282,6 +282,14 @@ export const settlementScenes: readonly BoundaryScene[] = [
       'written: inactive /t': ['7'],
       'value /t': '7',
       'inactive /t': [],
+    },
+    decided: {
+      sequential: {
+        'written: value /t': ABSENT,
+        'written: inactive /t': ['from-derived'],
+        'value /t': 'from-derived',
+        'inactive /t': [],
+      },
     },
   },
   {

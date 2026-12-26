@@ -21,7 +21,6 @@ it.each(['object', 'array'] as const)(
         defaultValue: {
           target: kind === 'object' ? { child: 'entry' } : ['entry'],
         },
-        disableAutomaticWrites: true,
         validationMode: ValidationMode.None,
       });
       const target = root.find('/target')!;
@@ -38,7 +37,7 @@ it.each(['object', 'array'] as const)(
       return { seen, value: root.value };
     };
     const expected = run(false);
-    expect(expected.seen).toEqual([kind === 'object' ? {} : []]);
+    expect(expected.seen).toEqual([undefined]);
     expect(run(true)).toStrictEqual(expected);
   },
 );

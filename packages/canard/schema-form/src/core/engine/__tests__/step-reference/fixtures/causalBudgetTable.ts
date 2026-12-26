@@ -24,7 +24,7 @@ export function causalBudgetTable(reactions: 0 | 1 | 4): {
                 type: 'number',
                 controls: {
                   ...(index === 0 && { active: true }),
-                  injectTo: () => ({}),
+                  inject: () => ({}),
                 },
               },
             ]),

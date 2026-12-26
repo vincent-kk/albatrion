@@ -53,6 +53,7 @@ export function collectReferenceGates(
             CONTROL_KEY.active,
           ),
           condition: targetSchema.controls.active,
+          ...(input.isFragment && { isFragmentActive: true }),
         }),
       );
     if (typeof targetSchema.$ref !== 'string') break;

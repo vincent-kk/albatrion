@@ -80,7 +80,6 @@ export function inspectSceneFeatures(scene: RemountScene): string[] {
     if (write.value === null) features.push('write.null');
     if (write.path === '/n' && write.value && typeof write.value === 'object')
       features.push('write.wrongKind');
-    if (write.option === 4) features.push('write.disableAutomaticWrites');
     if (write.writes) writes.push(...write.writes);
   }
   return features.filter(

@@ -12,7 +12,7 @@ export function pairedBudgetArrays(gaps: boolean): CausalBudgetForm {
     items: {
       type: 'number',
       controls: {
-        injectTo: (value: unknown) =>
+        inject: (value: unknown) =>
           typeof value === 'number'
             ? {
                 ['../../' + target + '/' + (2 * value + offset)]:
@@ -49,7 +49,7 @@ export const computedBudgetRows: CausalBudgetForm = {
         items: {
           type: 'number',
           controls: {
-            injectTo: (value: unknown) =>
+            inject: (value: unknown) =>
               typeof value === 'number' ? { '../../n': value + 2 } : {},
           },
         },
@@ -94,7 +94,7 @@ export const resetBudgetRows: CausalBudgetForm = {
         items: {
           type: 'number',
           controls: {
-            injectTo: (value: unknown) => {
+            inject: (value: unknown) => {
               if (typeof value !== 'number') return {};
               const index = value % 1000;
               const base = value - index;
@@ -130,7 +130,7 @@ export function writtenEmptyBudgetRows(length: number): CausalBudgetForm {
         mode: {
           type: 'number',
           controls: {
-            injectTo: (value: unknown) =>
+            inject: (value: unknown) =>
               typeof value === 'number' && value > 1
                 ? {
                     '../rows': Array.from({ length: value }, () => ({})),
@@ -148,7 +148,7 @@ export function writtenEmptyBudgetRows(length: number): CausalBudgetForm {
                 type: 'number',
                 controls: {
                   derived: '../../../mode',
-                  injectTo: (value: unknown) => ({ '../marker': value }),
+                  inject: (value: unknown) => ({ '../marker': value }),
                 },
               },
             },

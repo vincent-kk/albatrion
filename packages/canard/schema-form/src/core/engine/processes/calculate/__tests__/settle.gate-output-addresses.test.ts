@@ -36,7 +36,7 @@ it('reads the published array hole and ignores an inherited name in a condition'
           default: true,
           controls: {
             active:
-              '#/list/0 === null && #/list/1 === "second" && #/valueOf === undefined',
+              '#/list/0 === undefined && #/list/1 === "second" && #/valueOf === undefined',
           },
         },
       },
@@ -44,7 +44,7 @@ it('reads the published array hole and ignores an inherited name in a condition'
     { list },
   );
   expect(tree.root.outputValue).toEqual({
-    list: [null, 'second'],
+    list: [undefined, 'second'],
     matched: true,
   });
 });

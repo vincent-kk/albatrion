@@ -10,7 +10,7 @@ it('calls all attached declarations of a field and merges their writes by text o
       gate: { type: JSON_VALUE_TYPES },
       a: {
         type: JSON_VALUE_TYPES,
-        controls: { injectTo: 'v => ({"../base": v, "../winner": "base"})' },
+        controls: { inject: 'v => ({"../base": v, "../winner": "base"})' },
       },
       base: { type: JSON_VALUE_TYPES },
       first: { type: JSON_VALUE_TYPES },
@@ -23,7 +23,7 @@ it('calls all attached declarations of a field and merges their writes by text o
         properties: {
           a: {
             controls: {
-              injectTo: 'v => ({"../first": v, "../winner": "first"})',
+              inject: 'v => ({"../first": v, "../winner": "first"})',
             },
           },
         },
@@ -33,7 +33,7 @@ it('calls all attached declarations of a field and merges their writes by text o
         properties: {
           a: {
             controls: {
-              injectTo: 'v => ({"../last": v, "../winner": "last"})',
+              inject: 'v => ({"../last": v, "../winner": "last"})',
             },
           },
         },

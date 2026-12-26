@@ -7,7 +7,7 @@ import { admitSubtree } from './admitSubtree';
 /**
  * Include arrays reached by reaction writes outside the caller's subtree in the final lifetime comparison.
  * @param engineState - The engine and its prior lifetime bindings.
- * @param state - The state at its chosen checkpoint.
+ * @param state - The settled state.
  * @param target - The caller subtree already compared, or a negative id for a context change.
  * @param previousOperation - The operation number at entry.
  * @param arrivals - Gains newly admitted lifetimes.

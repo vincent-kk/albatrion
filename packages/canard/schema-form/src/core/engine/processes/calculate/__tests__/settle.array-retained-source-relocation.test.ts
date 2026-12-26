@@ -51,8 +51,8 @@ it.each([['insert'], ['remove']] as const)(
     if (operation === 'insert') dispatchInsert(list, 0, {});
     else dispatchRemove(list, 0);
     expect(readFieldNodeInactiveValues(root)).toContainEqual({
-      path: `/list/${destination}/v`,
-      value: index ? 22 : 11,
+      path: `/list/${destination}`,
+      value: { v: index ? 22 : 11 },
     });
     dispatchSetValue(old, 33);
     dispatchSetValue(getDispatchNode(root, 'show'), true);

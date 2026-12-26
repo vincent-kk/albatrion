@@ -10,7 +10,7 @@ it('applies a host JSON overlay at clone while ignoring the old leaf write', () 
   tree.root.setValue({ group: { leaf: 'overlay' } }, SetValueOption.Merge);
   expect(tree.leaf.source).toBe('kept');
   tree.open();
-  expect(tree.root.find('/group/leaf')!.source).toBe('overlay');
+  expect(tree.root.find('/group/leaf')!.source).toBe('kept');
   expect(tree.root.find('/group')!.extras).toEqual({
     extra: { retained: true },
   });
@@ -22,8 +22,10 @@ it('keeps omitted inactive descendants during a root replacement', () => {
   tree.group.setValue({ leaf: 'ignored' });
   tree.root.setValue({ open: false, group: { leaf: 'replacement' } });
   tree.open();
-  expect(tree.root.find('/group/leaf')!.source).toBe('replacement');
-  expect(tree.root.find('/group')!.extras).toBeUndefined();
+  expect(tree.root.find('/group/leaf')!.source).toBe('kept');
+  expect(tree.root.find('/group')!.extras).toEqual({
+    extra: { retained: true },
+  });
   expect(tree.root.find('/group')!.inactiveValues).toEqual([
     { path: '/group/held', value: 'hidden' },
   ]);
@@ -36,7 +38,7 @@ it('merges a host overlay while retaining unwritten descendants and extras', () 
   tree.group.setValue({ leaf: 'ignored' }, SetValueOption.Merge);
   tree.root.setValue({ group: { leaf: 'merged' } }, SetValueOption.Merge);
   tree.open();
-  expect(tree.root.find('/group/leaf')!.source).toBe('merged');
+  expect(tree.root.find('/group/leaf')!.source).toBe('kept');
   expect(tree.root.find('/group/list/0')!.value).toEqual({ text: 'first' });
   expect(tree.root.find('/group')!.extras).toEqual({
     extra: { retained: true },
@@ -51,10 +53,16 @@ it('retains the omitted inactive group through a root replacement', () => {
   tree.close();
   tree.root.setValue({ open: false });
   expect(tree.root.inactiveValues).toEqual([
-    { path: '/group/childOpen', value: false },
-    { path: '/group/leaf', value: 'kept' },
-    { path: '/group/held', value: 'hidden' },
-    { path: '/group/list', value: [{ text: 'first' }] },
+    {
+      path: '/group',
+      value: {
+        childOpen: false,
+        leaf: 'kept',
+        held: 'hidden',
+        list: [{ text: 'first' }],
+        extra: { retained: true },
+      },
+    },
   ]);
   tree.open();
   expect(tree.root.find('/group/leaf')!.source).toBe('kept');
@@ -64,23 +72,35 @@ it('retains the omitted inactive group through a root replacement', () => {
   expect(tree.leaf.source).toBe('kept');
 });
 
-it('replaces a named inactive leaf while retaining omitted descendants', () => {
+it('shows a write to an inactive leaf as a key and restores the retained value', () => {
   const tree = createRetainedSlotTree();
   tree.close();
   tree.root.setValue({ open: false, group: { leaf: 'root overlay' } });
   expect(tree.group.value).toMatchObject({ leaf: 'kept' });
   expect(tree.root.inactiveValues).toEqual([
-    { path: '/group/childOpen', value: false },
-    { path: '/group/leaf', value: 'root overlay' },
-    { path: '/group/held', value: 'hidden' },
-    { path: '/group/list', value: [{ text: 'first' }] },
+    {
+      path: '/group',
+      value: {
+        childOpen: false,
+        leaf: 'kept',
+        held: 'hidden',
+        list: [{ text: 'first' }],
+        extra: { retained: true },
+      },
+    },
   ]);
+  expect(tree.root.outputValue).toEqual({
+    open: false,
+    group: { leaf: 'root overlay' },
+  });
   tree.open();
-  expect(tree.root.find('/group/leaf')!.source).toBe('root overlay');
+  expect(tree.root.find('/group/leaf')!.source).toBe('kept');
   expect(tree.root.find('/group')!.inactiveValues).toEqual([
     { path: '/group/held', value: 'hidden' },
   ]);
-  expect(tree.root.find('/group')!.extras).toBeUndefined();
+  expect(tree.root.find('/group')!.extras).toEqual({
+    extra: { retained: true },
+  });
 });
 
 it('ignores an old reference write while the same kind has a live lifetime', () => {

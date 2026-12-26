@@ -13,7 +13,7 @@ it('clears a live child omitted by a whole injection before its parent leaves', 
         start: {
           type: 'boolean',
           controls: {
-            injectTo: (value) => (value ? { '../o': { z: 'middle' } } : {}),
+            inject: (value) => (value ? { '../o': { z: 'middle' } } : {}),
           },
         },
         o: {
@@ -28,7 +28,7 @@ it('clears a live child omitted by a whole injection before its parent leaves', 
           type: 'boolean',
           controls: {
             derived: '/o/z === "middle" ? true : /close',
-            injectTo: (value) => (value ? { '../on': false } : {}),
+            inject: (value) => (value ? { '../on': false } : {}),
           },
         },
       },

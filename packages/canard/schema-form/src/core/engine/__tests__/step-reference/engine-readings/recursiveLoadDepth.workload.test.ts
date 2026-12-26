@@ -18,7 +18,7 @@ const schema = {
 } satisfies JSONSchema;
 
 it.each([300, 1000, 5000])(
-  'reports the engine limit at input depth %i',
+  'fails a load as deep as %i items and keeps none of it',
   (depth) => {
     type Item = { value: string; children?: Item[] };
     let value: Item = { value: 'leaf' };
@@ -39,13 +39,12 @@ it.each([300, 1000, 5000])(
       thrown: thrownErrors,
       reports: reports.map(({ code, origin }) => [code, origin]),
     });
-    expect(deepest).toBe(512);
-    expect(thrownErrors).toEqual([
-      `load ${FormErrorCode.RecursiveShapeDiverged}`,
-    ]);
+    expect(deepest).toBe(0);
+    expect(root.outputValue).toBeUndefined();
+    expect(thrownErrors).toEqual([`load ${FormErrorCode.BudgetExceeded}`]);
     expect(reports).toHaveLength(1);
     expect(reports[0]).toMatchObject({
-      code: FormErrorCode.RecursiveShapeDiverged,
+      code: FormErrorCode.BudgetExceeded,
       origin: 'load',
     });
   },

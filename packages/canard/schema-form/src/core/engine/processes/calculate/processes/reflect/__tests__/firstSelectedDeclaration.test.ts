@@ -3,6 +3,7 @@ import { expect, it } from 'vitest';
 import { FormErrorCode, SchemaFormError } from '@/schema-form/errors';
 
 import { buildFieldNodeTree, mountFieldNode } from '../../../../../../surface';
+import { restateTypeConflicts } from '../../../../../__tests__/fixtures/restateTypeConflicts';
 import { play } from '../../../../../__tests__/step-reference/play';
 import { step } from '../../../../../__tests__/step-reference/step';
 import type { Reading } from '../../../../../__tests__/step-reference/types';
@@ -127,7 +128,8 @@ function compareHistory(history: History) {
         }
       }
       const label = position + '/' + index;
-      const reading = reference.readings.get(path);
+      const readings = restateTypeConflicts(reference.readings);
+      const reading = readings.get(path);
       const field = root.find(path);
       if (!field) throw new Error('Expected a live field at ' + label);
       expect(field === held, label).toBe(reading?.instance === instance);
@@ -148,7 +150,7 @@ function compareHistory(history: History) {
           details: { path, schemaPath: reading.typeConflictSchemaPath },
         });
       } else expect(conflict, label).toBeUndefined();
-      const children = [...reference.readings]
+      const children = [...readings]
         .filter(
           ([child, value]) =>
             value.isLive && child.slice(0, child.lastIndexOf('/')) === path,
@@ -258,7 +260,7 @@ it('uses a base enum as a number declaration and reports a string conflict', () 
     declarations: [string],
     value: 5,
     kinds: ['number', 'number', 'number'],
-    values: [5, 5, 5],
+    values: [5, undefined, 5],
   });
 });
 

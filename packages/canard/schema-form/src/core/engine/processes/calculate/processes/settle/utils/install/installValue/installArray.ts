@@ -1,55 +1,50 @@
 import { EMPTY_LIST } from '../../../../../structures/state/constants/empty';
 import type { State } from '../../../../../structures/state/types/state';
+import type { Writer } from '../../../../../structures/state/types/writer';
 import { hasNullContainerSource } from '../../../../../structures/state/utils/readings/hasNullContainerSource';
 import { markChanged } from '../../cells/markChanged';
 import { setStored } from '../../cells/setStored';
+import { copyItems } from '../../instances/copyItems';
 import { retireItem } from '../../instances/retireItem';
 import { setMembers } from '../../instances/setMembers';
-import { journalWrite } from '../../journal/journalWrite';
 import { notifyItems } from '../../positions/notifyItems';
-import { readPrefixLength } from '../../../../../structures/state/utils/readings/readPrefixLength';
-import { resolveLiveItem } from '../../../../../structures/state/utils/selections/resolveLiveItem';
+import { touchChildren } from '../../queue/touchChildren';
+import { changesVacancy } from '../changesVacancy';
 import { appendItems } from './appendItems';
-import { restartPlace } from './restartPlace';
+import { placeItem } from './placeItem';
 
 /**
- * Install an array source and align its members by position (MODEL 86, 397).
- * @param state - The mounted state and operation journal.
+ * Install an array source and align its items by position. The list has an item for every position of the value and for no
+ * other, also where `prefixItems` declares more.
+ * @param state - The state and operation journal; new items join `layoutQueue`.
  * @param id - The array occurrence receiving the source.
  * @param value - Its supplied value.
- * @param whole - Whether the item installations supply complete sources.
+ * @param writer - Who installs it.
  */
-export function installArray(state: State, id: number, value: unknown, whole: boolean): void {
-  const template = state.template[id];
-  const localIndex = state.local[id];
+export function installArray(
+  state: State,
+  id: number,
+  value: unknown,
+  writer: Writer,
+): void {
   const at = state.slot[id];
-  if (template.template[localIndex] === null) {
-    setStored(state, at, value);
-    markChanged(state, id);
-    return;
-  }
+  const vacancy = changesVacancy(state, id, value);
   const hadNullSource = hasNullContainerSource(state, id);
-  const before = state.items[id]!.slice();
-  journalWrite(state, state.stored, at, state.stored[at]);
-  journalWrite(state, state.items, id, before);
-  state.markSource(state, at);
-  state.stored[at] = value;
-  const list = state.items[id]!;
+  const before = state.items[id]!;
+  const list = copyItems(state, id);
+  setStored(state, at, value);
   const next = Array.isArray(value) ? value : EMPTY_LIST;
-  // MODEL 86, 397: every prefix place keeps an instance; a member the write truncates ends and its place starts a
-  // fresh one; a place already vacated keeps its instance. The extent changes when the member count or the number
-  // of instances does.
-  const places = Math.max(next.length, readPrefixLength(state, id));
+  if (writer === 'rule' && !state.work.writtenExtents.has(id))
+    state.work.writtenExtents.set(id, next.length);
   const old = state.members[id];
-  const extent = old !== next.length || list.length !== places;
+  const extent = old !== next.length;
   setMembers(state, id, next.length);
-  while (list.length > places) retireItem(state, list.pop()!);
-  for (let listIndex = 0; listIndex < list.length; listIndex++)
-    if (listIndex < next.length || listIndex >= old) {
-      const child = resolveLiveItem(state, list[listIndex]);
-      state.installValue[child](state, child, next[listIndex], whole);
-    } else restartPlace(state, id, list, listIndex);
-  appendItems(state, id, list, next, places);
+  while (list.length > next.length) retireItem(state, list.pop()!);
+  for (let index = 0; index < list.length; index++)
+    placeItem(state, list[index], next[index], writer);
+  appendItems(state, id, list, next, writer);
   notifyItems(state, id, 0, Math.max(before.length, list.length), before);
-  if (extent || hadNullSource !== hasNullContainerSource(state, id)) markChanged(state, id);
+  const hasNullChange = hadNullSource !== hasNullContainerSource(state, id);
+  if (hasNullChange) touchChildren(state, id);
+  if (extent || vacancy || hasNullChange) markChanged(state, id);
 }

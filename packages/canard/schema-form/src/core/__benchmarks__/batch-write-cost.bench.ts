@@ -8,7 +8,7 @@ const workloads = [
   { name: '10 independent fields', count: 10 },
   { name: '100 independent fields', count: 100 },
   {
-    name: '10 fields with one derived and one injectTo each',
+    name: '10 fields with one derived and one inject each',
     count: 10,
     ownRules: true,
   },
@@ -27,7 +27,7 @@ for (const { name, count, ownRules, sharedRule, array } of workloads) {
       default: 0,
       ...(ownRules && {
         controls: {
-          injectTo: (value: unknown) => ({ [`../${key}Injected`]: value }),
+          inject: (value: unknown) => ({ [`../${key}Injected`]: value }),
         },
       }),
     };

@@ -15,7 +15,7 @@ it('passes the local value to an updater and drops an equal published write', ()
       value: {
         type: 'string',
         options: { omitEmpty: true },
-        controls: { injectTo: handler },
+        controls: { inject: handler },
       },
     },
   });
@@ -41,7 +41,7 @@ it('publishes an effective handler write below a null container', () => {
       signal: {
         type: 'integer',
         controls: {
-          injectTo: (value: unknown) =>
+          inject: (value: unknown) =>
             value === 1 ? { '/group/value': 'written' } : {},
         },
       },
@@ -78,7 +78,7 @@ it('handler public writes are refused on the public value entry', () => {
         source: {
           type: 'string',
           controls: {
-            injectTo: (value: unknown) => {
+            inject: (value: unknown) => {
               if (value !== 'start') return;
               write?.();
               return { '/result': 'refused' };
@@ -105,7 +105,7 @@ it('handler public writes are refused on the public value entry', () => {
       level: 'warning',
       path: '/flag',
       origin: 'write',
-      schemaPath: '#/properties/source/controls/injectTo',
+      schemaPath: '#/properties/source/controls/inject',
     }),
   );
 });

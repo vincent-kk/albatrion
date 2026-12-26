@@ -2,7 +2,6 @@ import { expect, it } from 'vitest';
 
 import { createDispatchTree } from '../../../__tests__/fixtures/createDispatchTree';
 import { step } from '../../../__tests__/step-reference/step';
-import { WriteOption } from '../../../foundations/types/value';
 import {
   dispatchContextChange,
   dispatchMount,
@@ -39,7 +38,7 @@ it('commits a context change through one operation and preserves an equal contex
   expect(root.runtime.context).toBe(context);
 });
 
-it('consumes a suppressed context edge in the field lifetime’s memory', () => {
+it('consumes a context edge in the field lifetime’s memory', () => {
   const schema = {
     type: 'object',
     properties: {
@@ -51,19 +50,16 @@ it('consumes a suppressed context edge in the field lifetime’s memory', () => 
   const initial = { label: 'old' };
   runtime.context = initial;
   const value = { target: 'manual' };
-  dispatchSetValue(root, value, WriteOption.DisableAutomaticWrites);
+  dispatchSetValue(root, value);
   const before = step(schema, undefined, {
     kind: 'load',
     value,
     context: initial,
-    automatic: 'off',
   });
-  runtime.disableAutomaticWrites = true;
   const next = { label: 'new' };
   const reference = step(schema, before.state, {
     kind: 'context',
     value: next,
-    automatic: 'off',
   });
   dispatchContextChange(root, next);
   expect(root.__outputValue__).toEqual(reference.readings.get('')?.output);
@@ -74,8 +70,9 @@ it('consumes a suppressed context edge in the field lifetime’s memory', () => 
   ).toEqual(
     [...reference.state.memory.keys.values()].map(({ inputs }) => inputs),
   );
-  const unrelated = root.__childrenByName__?.unrelated;
-  if (!unrelated) throw Error('Expected an unrelated live field');
+  const { target, unrelated } = root.__childrenByName__ ?? {};
+  if (!target || !unrelated) throw Error('Expected two live fields');
+  dispatchSetValue(target, 'manual');
   dispatchSetValue(unrelated, 'later');
   expect(root.__childrenByName__?.target?.__value__).toBe('manual');
 });

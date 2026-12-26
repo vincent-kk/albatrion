@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import { createTestTree } from '../../../../__tests__/fixtures/createTestTree';
 import { settleFieldNodeMount as loadFieldNodeAtMount } from '../../../../processes/calculate';
-import { WriteOption } from '../../../../foundations/types/value';
 
 // filid:contract empty-values
 describe('omitEmpty counts only plain objects as empty', () => {
@@ -19,7 +18,6 @@ describe('omitEmpty counts only plain objects as empty', () => {
     loadFieldNodeAtMount(
       root,
       { text: date, either: date, meta: date },
-      WriteOption.Overwrite,
     );
     expect(root.__childrenByName__!.text.__outputValue__).toBe(undefined);
     expect(root.__childrenByName__!.either.__outputValue__).toBe(undefined);
@@ -38,7 +36,6 @@ describe('omitEmpty counts only plain objects as empty', () => {
     loadFieldNodeAtMount(
       root,
       { text: '', either: Object.create(null), meta: {} },
-      WriteOption.Overwrite,
     );
     expect(root.__childrenByName__!.text.__outputValue__).toBeUndefined();
     expect(root.__childrenByName__!.either.__outputValue__).toBeUndefined();

@@ -172,7 +172,7 @@ it.each([
     );
     const slider = () => container.querySelector('.adm-slider');
     expect(slider()).not.toBeNull();
-    expect(ref.current!.getValue()).toEqual([1, null]);
+    expect(ref.current!.getValue()).toEqual([1, undefined]);
     expect(container.querySelector(INVALID_CONTROL)).toBeNull();
     act(() => ref.current!.setValue([1, 3]));
     expect(ref.current!.getValue()).toEqual([1, 3]);
@@ -210,7 +210,7 @@ it.each([
     );
     expect(inputs).toHaveLength(2);
     expect(Array.from(inputs, (input) => input.checked)).toEqual([true, false]);
-    expect(ref.current!.getValue()).toEqual(['a', null]);
+    expect(ref.current!.getValue()).toEqual(['a', undefined]);
     expect(container.querySelector(INVALID_CONTROL)).toBeNull();
     act(() => ref.current!.setValue(['a']));
     expect(ref.current!.getValue()).toEqual(['a']);

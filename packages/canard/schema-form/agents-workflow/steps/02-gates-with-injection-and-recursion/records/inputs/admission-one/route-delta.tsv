@@ -1,17 +1,17 @@
 Source	Form	Old	New	Cause	Raw witness
-judge	"reaction/write-true""A"""	controls.injectTo	served	removed gate/injection exclusion	logs/judge-matrix.jsonl:2197
-judge	reaction/write-trueundefined	controls.injectTo	served	removed gate/injection exclusion	logs/judge-matrix.jsonl:2198
-judge	reaction/write-true{}	controls.injectTo	served	removed gate/injection exclusion	logs/judge-matrix.jsonl:2199
-judge	"reaction/write-false""A"""	controls.injectTo	served	removed gate/injection exclusion	logs/judge-matrix.jsonl:2200
-judge	reaction/write-falseundefined	controls.injectTo	served	removed gate/injection exclusion	logs/judge-matrix.jsonl:2201
-judge	reaction/write-false{}	controls.injectTo	served	removed gate/injection exclusion	logs/judge-matrix.jsonl:2202
+judge	"reaction/write-true""A"""	controls.inject	served	removed gate/injection exclusion	logs/judge-matrix.jsonl:2197
+judge	reaction/write-trueundefined	controls.inject	served	removed gate/injection exclusion	logs/judge-matrix.jsonl:2198
+judge	reaction/write-true{}	controls.inject	served	removed gate/injection exclusion	logs/judge-matrix.jsonl:2199
+judge	"reaction/write-false""A"""	controls.inject	served	removed gate/injection exclusion	logs/judge-matrix.jsonl:2200
+judge	reaction/write-falseundefined	controls.inject	served	removed gate/injection exclusion	logs/judge-matrix.jsonl:2201
+judge	reaction/write-false{}	controls.inject	served	removed gate/injection exclusion	logs/judge-matrix.jsonl:2202
 judge	reference-sibling/G2-d	ref	served	reference-capability union on gated form	logs/judge-matrix.jsonl:2244
 judge	reference-sibling/G2-e	ref	served	reference-capability union on gated form	logs/judge-matrix.jsonl:2245
 judge	reference-sibling/G2-f	ref	controls.watch	reference-capability union changed an ordinary/refusal precedence	logs/judge-matrix.jsonl:2246
 judge	reference-sibling/G2-g	ref	severalDerived	reference-capability union changed an ordinary/refusal precedence	logs/judge-matrix.jsonl:2247
-judge	middle/false	controls.injectTo	served	removed gate/injection exclusion	logs/judge-matrix.jsonl:2276
-judge	middle/true	controls.injectTo	served	removed gate/injection exclusion	logs/judge-matrix.jsonl:2277
-judge	length/source-writes/default-injection	controls.injectTo	containerDefault	gate/injection exclusion unmasked local refusal	logs/judge-matrix.jsonl:2542
+judge	middle/false	controls.inject	served	removed gate/injection exclusion	logs/judge-matrix.jsonl:2276
+judge	middle/true	controls.inject	served	removed gate/injection exclusion	logs/judge-matrix.jsonl:2277
+judge	length/source-writes/default-injection	controls.inject	containerDefault	gate/injection exclusion unmasked local refusal	logs/judge-matrix.jsonl:2542
 probe-tests	array item fold selection > 'prefixItems' accepts 'same-position' after restoring candidate-owned positions	gate	tuple	gated field/rule refusal was masked by ordinary first name	logs/probe-tests-matrix.jsonl:2
 probe-tests	array item fold selection > 'prefixItems' accepts 'whole-array' after restoring candidate-owned positions	gate	tuple	gated field/rule refusal was masked by ordinary first name	logs/probe-tests-matrix.jsonl:4
 probe-tests	array item fold selection > 'prefixItems' accepts 'insert' after restoring candidate-owned positions	gate	tuple	gated field/rule refusal was masked by ordinary first name	logs/probe-tests-matrix.jsonl:6
@@ -31,7 +31,7 @@ probe-tests	starts a fresh [ 'string', 'number' ] field in place of 'string'	gat
 probe-tests	starts a fresh [ 'string', 'number' ] field in place of 'string'	gate	union	gated field/rule refusal was masked by ordinary first name	logs/probe-tests-matrix.jsonl:45
 probe-tests	replaces the field at a selected prefixItems position	gate	tuple	gated field/rule refusal was masked by ordinary first name	logs/probe-tests-matrix.jsonl:58
 probe-tests	keeps a virtual group and resolves its member to the entering record	gate	virtualGroup	gated field/rule refusal was masked by ordinary first name	logs/probe-tests-matrix.jsonl:70
-probe-tests	supplies caller input to a replacement selected by a later reaction	controls.injectTo	served	removed gate/injection exclusion	logs/probe-tests-matrix.jsonl:71
+probe-tests	supplies caller input to a replacement selected by a later reaction	controls.inject	served	removed gate/injection exclusion	logs/probe-tests-matrix.jsonl:71
 probe-tests	bypasses departure resolvers when a different type replaces their instance	gate	controls.inactiveValue	gated field/rule refusal was masked by ordinary first name	logs/probe-tests-matrix.jsonl:73
 probe-tests	round 55 gate failure regression > ERROR-005 ERROR-019 ERROR-041 preserves guard/expression order (expression first: false)	overlay	gate	gated field/rule refusal was masked by ordinary first name	logs/probe-tests-matrix.jsonl:107
 probe-tests	publishes the row of the first selected declaration (original order)	gate	union	gated field/rule refusal was masked by ordinary first name	logs/probe-tests-matrix.jsonl:112
@@ -111,15 +111,15 @@ probe-tests	'selects trailing omission from anothe…'	gate	options.omitTrailing
 probe-tests	fills the rejected value when the narrowing remains selected	gate	union	gated field/rule refusal was masked by ordinary first name	logs/probe-tests-matrix.jsonl:370
 probe-supplement	run 1: the earlier design failures and the builder cases, every departure with its terms > R1	ref	old:compileError:Maximum call stack size exceeded	recursive gate prerequisites exhausted compiler stack	logs/probe-supplement-matrix.jsonl:13
 witnesses-v2	authored literal true gate	served	gate	ordinary success short circuit removed	logs/witnesses-v2-matrix.jsonl:2
-witnesses-v2	gate plus ordinary fixed handler	controls.injectTo	served	removed gate/injection exclusion	logs/witnesses-v2-matrix.jsonl:4
+witnesses-v2	gate plus ordinary fixed handler	controls.inject	served	removed gate/injection exclusion	logs/witnesses-v2-matrix.jsonl:4
 witnesses-v2	gate plus recursive item reference	ref	served	removed recursive exclusion	logs/witnesses-v2-matrix.jsonl:7
 witnesses-v2	function inactive value	gate	controls.inactiveValue	gated field/rule refusal was masked by ordinary first name	logs/witnesses-v2-matrix.jsonl:11
-witnesses-v2	gated nullable object and handler	controls.injectTo	typeConflict	gate/injection exclusion unmasked local refusal	logs/witnesses-v2-matrix.jsonl:15
-witnesses-v2	gate plus virtual group target	controls.injectTo	served	removed gate/injection exclusion	logs/witnesses-v2-matrix.jsonl:23
+witnesses-v2	gated nullable object and handler	controls.inject	typeConflict	gate/injection exclusion unmasked local refusal	logs/witnesses-v2-matrix.jsonl:15
+witnesses-v2	gate plus virtual group target	controls.inject	served	removed gate/injection exclusion	logs/witnesses-v2-matrix.jsonl:23
 witnesses-v2	gated prefix only	gate	tuple	gated field/rule refusal was masked by ordinary first name	logs/witnesses-v2-matrix.jsonl:29
-witnesses-v2	injected prefix only	controls.injectTo	tuple	injection-capability union changed an ordinary/refusal precedence	logs/witnesses-v2-matrix.jsonl:30
+witnesses-v2	injected prefix only	controls.inject	tuple	injection-capability union changed an ordinary/refusal precedence	logs/witnesses-v2-matrix.jsonl:30
 witnesses-v2	gated local loop	gate	loop	gated ranking refusal was masked by ordinary first name	logs/witnesses-v2-matrix.jsonl:39
-witnesses-v2	same reference with selected handler elsewhere	controls.injectTo	served	removed gate/injection exclusion	logs/witnesses-v2-matrix.jsonl:44
+witnesses-v2	same reference with selected handler elsewhere	controls.inject	served	removed gate/injection exclusion	logs/witnesses-v2-matrix.jsonl:44
 contract-cells-v3	authored gate without runtime gate	served	gate	ordinary success short circuit removed	logs/contract-cells-v3-matrix.jsonl:12
 gb	gate/loop	gate	loop	gated ranking refusal was masked by ordinary first name	logs/gb-matrix.jsonl:9
 gb	gate/independent-loop	gate	loop	gated ranking refusal was masked by ordinary first name	logs/gb-matrix.jsonl:10

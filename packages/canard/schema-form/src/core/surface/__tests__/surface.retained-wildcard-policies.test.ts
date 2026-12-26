@@ -5,44 +5,43 @@ import { makeFieldNodeTree } from '@/schema-form/core/__tests__/makeFieldNodeTre
 import { SetValueOption } from '../type';
 
 {
-  for (const keep of [true, false])
-    it(`preserves an already inactive star during the parent's departure with keep=${keep}`, () => {
-      const { root } = makeFieldNodeTree({
-        type: 'object',
-        properties: {
-          open: { type: 'boolean' },
-          starOpen: { type: 'boolean' },
-          group: {
-            type: 'object',
-            controls: { active: '../open', unsetOnInactive: true },
-            properties: {
-              '*': {
-                type: 'object',
-                controls: {
-                  active: '../../starOpen',
-                  ...(keep ? { unsetOnInactive: false } : {}),
-                },
-                properties: { x: { type: 'string' } },
-              },
-              plain: { type: 'string' },
+  it(`preserves an already inactive star during the parent's departure`, () => {
+    const { root } = makeFieldNodeTree({
+      type: 'object',
+      properties: {
+        open: { type: 'boolean' },
+        starOpen: { type: 'boolean' },
+        group: {
+          type: 'object',
+          controls: { active: '../open' },
+          properties: {
+            '*': {
+              type: 'object',
+              controls: { active: '../../starOpen' },
+              properties: { x: { type: 'string' } },
             },
+            plain: { type: 'string' },
           },
         },
-      });
-      root.setValue({
-        open: true,
-        starOpen: true,
-        group: { '*': { x: 'held' }, plain: 'plain' },
-      });
-      root.find('/starOpen')!.setValue(false);
-      root.find('/open')!.setValue(false);
-      expect(root.inactiveValues).toEqual([
-        { path: '/group/%2A/x', value: 'held' },
-      ]);
-      root.find('/open')!.setValue(true);
-      root.find('/starOpen')!.setValue(true);
-      expect(root.find('/group')!.value).toEqual({ '*': { x: 'held' } });
+      },
     });
+    root.setValue({
+      open: true,
+      starOpen: true,
+      group: { '*': { x: 'held' }, plain: 'plain' },
+    });
+    root.find('/starOpen')!.setValue(false);
+    root.find('/open')!.setValue(false);
+    expect(root.inactiveValues).toEqual([
+      { path: '/group', value: { '*': { x: 'held' }, plain: 'plain' } },
+    ]);
+    root.find('/open')!.setValue(true);
+    root.find('/starOpen')!.setValue(true);
+    expect(root.find('/group')!.value).toEqual({
+      '*': { x: 'held' },
+      plain: 'plain',
+    });
+  });
 
   it(`resets mixed sources while retaining an unread detached parent's wildcard entry`, () => {
     const snapshot = {
@@ -90,7 +89,7 @@ import { SetValueOption } from '../type';
     expect(group.inactiveValues[0]).toBe(entry);
   });
 
-  it(`preserves caller Source B after an automatic wildcard fill is withdrawn`, () => {
+  it(`fills a wildcard object again when it hides without a value and returns`, () => {
     const { root } = makeFieldNodeTree({
       type: 'object',
       properties: {
@@ -104,26 +103,13 @@ import { SetValueOption } from '../type';
         group: {
           type: 'object',
           default: { '*': { leaf: 'automatic' } },
-          controls: {
-            active: '../a !== 1 || ../c === 2',
-            unsetOnInactive: true,
-          },
+          controls: { active: '../a !== 1 || ../c === 2' },
           properties: {
             '*': { type: 'object', properties: { leaf: { type: 'string' } } },
           },
         },
-        x: { type: ['string', 'boolean'] },
+        x: { type: 'string' },
       },
-      allOf: [
-        {
-          controls: { active: './x === "0"' },
-          properties: { x: { type: 'boolean' } },
-        },
-        {
-          controls: { active: './x !== "0"' },
-          properties: { x: { type: 'string' } },
-        },
-      ],
     });
     root.setValue({ x: 'steady' });
     expect(() => root.setValue({ t: true, x: 0 })).not.toThrow();
@@ -131,6 +117,8 @@ import { SetValueOption } from '../type';
     expect(root.inactiveValues.some((item) => item.value === 'automatic')).toBe(
       false,
     );
-    expect(root.find('/group')!.value).toEqual({});
+    expect(root.find('/group')!.value).toEqual({
+      '*': { leaf: 'automatic' },
+    });
   });
 }

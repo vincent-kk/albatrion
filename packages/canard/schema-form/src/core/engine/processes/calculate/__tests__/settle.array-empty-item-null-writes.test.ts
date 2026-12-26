@@ -4,7 +4,6 @@ import type { TestFieldNode } from '@/schema-form/core/__tests__/fixtures/testFi
 import { FieldNodeEventType } from '@/schema-form/core/engine/structures/record';
 import { dispatchResetForm } from '@/schema-form/core/engine/processes/dispatch';
 
-import { WriteOption } from '../../../foundations/types/value';
 import { expectEmptyItem } from './fixtures/expectEmptyItem';
 import { mountPublicTree } from './fixtures/mountPublicTree';
 
@@ -38,8 +37,8 @@ describe('a null written to a non-nullable leaf item position', () => {
   it("reads the item's own setValue(null) as an empty item", () => {
     const tree = mountPublicTree(schema, { list: ['x', 'y'] });
     tree.at('/list/1').setValue(null);
-    expect(tree.root.outputValue).toEqual({ list: ['x', null] });
-    expectEmptyItem(tree.at('/list/1'));
+    expect(tree.root.outputValue).toEqual({ list: ['x', undefined] });
+    expectEmptyItem(tree.at('/list/1'), null);
     expect(tree.root.runtime.misfitRecords).toEqual([]);
   });
 
@@ -64,7 +63,7 @@ describe('a null written to a non-nullable leaf item position', () => {
       'update(1, null)',
       (list: ArrayVerbs) => list.update(1, null),
       '/list/1',
-      ['x', null],
+      ['x', undefined],
       undefined,
     ],
     [
@@ -87,14 +86,19 @@ describe('a null written to a non-nullable leaf item position', () => {
     expect(tree.root.runtime.misfitRecords).toEqual([]);
   });
 
-  it("gives an item created with null its first value delivery, as an item created by push('x'), by loading null or without a value or default gets", () => {
-    const given = {
-      source: null,
-      value: undefined,
+  it("gives an item created with null its first value delivery, as an item created by push('x'), or by loading null gets, and none to an item created without a value or a default", () => {
+    const filled = {
+      source: 'D',
+      value: 'D',
       revisions: { updateValue: 1, requestRefresh: 0, all: 1 },
       listEvents: [ARRAY_WRITE_EVENT],
     };
-    const filled = { ...given, source: 'D', value: 'D' };
+    const vacant = {
+      ...filled,
+      source: undefined,
+      value: undefined,
+      revisions: { updateValue: 0, requestRefresh: 0, all: 0 },
+    };
     const creations = [
       [
         'push(null)',
@@ -122,7 +126,7 @@ describe('a null written to a non-nullable leaf item position', () => {
         schema,
         (tree: Tree) => tree.arrayAt('/list').push('x'),
         '/list/2',
-        { ...given, source: 'x', value: 'x' },
+        { ...filled, source: 'x', value: 'x' },
       ],
       [
         'push() filled by the default',
@@ -136,14 +140,14 @@ describe('a null written to a non-nullable leaf item position', () => {
         bareSchema,
         (tree: Tree) => tree.arrayAt('/list').push(),
         '/list/2',
-        given,
+        vacant,
       ],
       [
         'a longer array with an undefined entry and no default',
         bareSchema,
         (tree: Tree) => tree.at('/list').setValue(['x', 'y', undefined]),
         '/list/2',
-        given,
+        vacant,
       ],
       [
         'a form reset that loads null',
@@ -153,7 +157,6 @@ describe('a null written to a non-nullable leaf item position', () => {
           dispatchResetForm(
             record,
             { list: ['x', 'y', null] },
-            WriteOption.Overwrite,
           );
         },
         '/list/2',
@@ -194,7 +197,7 @@ describe('a null written to a non-nullable leaf item position', () => {
     );
   });
 
-  it("gives an item created by push() without a default its first value delivery when derived gives it a value in the settlement that creates it or a sibling's injectTo writes it later in the same batch", () => {
+  it("gives an item created by push() without a default its first value delivery when derived gives it a value in the settlement that creates it or a sibling's inject writes it later in the same batch", () => {
     const derivedSchema = {
       type: 'object',
       properties: {
@@ -210,7 +213,7 @@ describe('a null written to a non-nullable leaf item position', () => {
         source: {
           type: 'string',
           controls: {
-            injectTo: (value: unknown) => ({ '../list/2': value }),
+            inject: (value: unknown) => ({ '../list/2': value }),
           },
         },
         list: bareSchema.properties.list,
@@ -224,7 +227,7 @@ describe('a null written to a non-nullable leaf item position', () => {
         'v',
       ],
       [
-        "push() then a sibling's injectTo in the same batch, settled after push",
+        "push() then a sibling's inject in the same batch, settled after push",
         injectedSchema,
         (tree: Tree) =>
           tree.root.batch(() => {
@@ -268,7 +271,7 @@ describe('a null written to a non-nullable leaf item position', () => {
       'the form resets to the same value',
       (tree: Tree) => {
         const record: TestFieldNode = tree.root;
-        dispatchResetForm(record, { list: ['x', null] }, WriteOption.Overwrite);
+        dispatchResetForm(record, { list: ['x', null] });
       },
     ],
   ])('fills a loaded null with the item default when %s', (_reset, reset) => {
@@ -289,8 +292,8 @@ describe('a null written to a non-nullable leaf item position', () => {
       item.setValue((value: unknown) => (previous = value));
     });
     expect(previous).toBeUndefined();
-    expect(tree.root.outputValue).toEqual({ list: ['x', null] });
-    expectEmptyItem(tree.at('/list/1'));
+    expect(tree.root.outputValue).toEqual({ list: ['x', undefined] });
+    expectEmptyItem(tree.at('/list/1'), undefined);
   });
 
   it('rewrites the output of a pushed empty item twice without an item event', () => {
@@ -309,8 +312,8 @@ describe('a null written to a non-nullable leaf item position', () => {
     tree.root.setValue(tree.root.outputValue);
     tree.root.setValue(JSON.parse(JSON.stringify(tree.root.outputValue)));
     expect([item.revision() - revision, events]).toEqual([0, 0]);
-    expect(tree.root.outputValue).toEqual({ list: ['x', null] });
-    expectEmptyItem(tree.at('/list/1'));
+    expect(tree.root.outputValue).toEqual({ list: ['x', undefined] });
+    expectEmptyItem(tree.at('/list/1'), null);
   });
 
   it('settles a derived null on every item as stable empty items', () => {
@@ -332,9 +335,9 @@ describe('a null written to a non-nullable leaf item position', () => {
       { flag: false, list: ['a', 'b'] },
     );
     tree.at('/flag').setValue(true);
-    expect(tree.root.outputValue).toEqual({ flag: true, list: [null, null] });
-    expectEmptyItem(tree.at('/list/0'));
-    expectEmptyItem(tree.at('/list/1'));
+    expect(tree.root.outputValue).toEqual({ flag: true, list: [undefined, undefined] });
+    expectEmptyItem(tree.at('/list/0'), null);
+    expectEmptyItem(tree.at('/list/1'), null);
     expect(tree.root.diagnostics.status).toBe('stable');
   });
 
@@ -346,7 +349,7 @@ describe('a null written to a non-nullable leaf item position', () => {
           source: {
             type: 'string',
             controls: {
-              injectTo: (value: unknown) => ({
+              inject: (value: unknown) => ({
                 '../list/1': value === 'clear' ? null : value,
               }),
             },
@@ -359,9 +362,9 @@ describe('a null written to a non-nullable leaf item position', () => {
     tree.at('/source').setValue('clear');
     expect(tree.root.outputValue).toEqual({
       source: 'clear',
-      list: ['a', null],
+      list: ['a', undefined],
     });
-    expectEmptyItem(tree.at('/list/1'));
+    expectEmptyItem(tree.at('/list/1'), null);
     expect(tree.root.diagnostics.status).toBe('stable');
   });
 

@@ -68,7 +68,7 @@ export const createRootLoad = (
       },
     });
     if (mount)
-      mountFieldNode(load.root, undefined, undefined, {
+      mountFieldNode(load.root, undefined, {
         deferValidation: true,
       });
   } catch (error) {

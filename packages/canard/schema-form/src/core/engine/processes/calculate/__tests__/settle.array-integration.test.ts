@@ -12,7 +12,10 @@ import {
 import { FormErrorCode, SchemaFormError } from '@/schema-form/errors';
 
 import { createTestTree } from '../../../__tests__/fixtures/createTestTree';
-import { settleFieldNodeItems } from '../processes/translate';
+import {
+  settleFieldNodeItems,
+  settleFieldNodeMount,
+} from '../processes/translate';
 import { writeSettlementFixture } from '../../../__tests__/fixtures/writeSettlementFixture';
 
 // filid:contract settle-array-integration
@@ -24,7 +27,7 @@ describe('array integration runtime stores', () => {
         a: {
           type: 'number',
           controls: {
-            injectTo: (value: unknown) =>
+            inject: (value: unknown) =>
               typeof value === 'number' ? { '': value + 1 } : undefined,
           },
         },
@@ -32,11 +35,13 @@ describe('array integration runtime stores', () => {
           type: 'array',
           items: {
             type: 'number',
-            controls: { injectTo: () => ({ '/missing': 1 }) },
+            controls: { inject: () => ({ '/missing': 1 }) },
           },
         },
       },
     });
+    // A loaded value is protected, so only a write after the load starts the loop.
+    settleFieldNodeMount(root, undefined);
     let caught: unknown;
     try {
       writeSettlementFixture(
@@ -161,7 +166,7 @@ describe('array integration runtime stores', () => {
       type: 'array',
       items: {
         type: 'number',
-        controls: { injectTo: () => ({ '/missing': 1 }) },
+        controls: { inject: () => ({ '/missing': 1 }) },
       },
     });
     let caught: unknown;

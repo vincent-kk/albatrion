@@ -12,10 +12,9 @@ import { writeSettlementFixture as writeFieldNode } from '../../../../__tests__/
 export const loadGeneric = (
   schema: BlueprintSchema,
   input?: unknown,
-  option = WriteOption.Overwrite,
 ) => {
   const { root } = createTestTree(schema);
-  writeFieldNode(root, input, FieldNodeWriteKind.Load, option);
+  writeFieldNode(root, input, FieldNodeWriteKind.Load, WriteOption.Overwrite);
   return root;
 };
 

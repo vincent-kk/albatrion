@@ -26,7 +26,7 @@ it('reads a virtual address as absent in conditions, formulas, watches, and its 
     },
     options: {
       virtual: {
-        pair: { fields: ['left', 'right'], controls: { injectTo: receive } },
+        pair: { fields: ['left', 'right'], controls: { inject: receive } },
       },
     },
   };
@@ -80,7 +80,7 @@ it('eliminates a whole virtual write when every member equals its working value'
       trigger: {
         type: 'boolean',
         controls: {
-          injectTo: (active: unknown) =>
+          inject: (active: unknown) =>
             active ? { '/pair': ['left', 'right'] } : undefined,
         },
       },

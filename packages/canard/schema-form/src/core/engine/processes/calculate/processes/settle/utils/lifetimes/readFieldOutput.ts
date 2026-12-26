@@ -1,12 +1,12 @@
 import { ARRAY, VIRTUAL } from '../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../structures/state/types/state';
-import { isEmptyOutput } from '../../../../../../foundations/utils/projection/isEmptyOutput';
+import { projectOutput } from '../../../../structures/state/utils/readings/projectOutput';
+import { readView } from '../../../../structures/state/utils/readings/readView';
 
 /**
- * Read a field's output as it appears in its parent's published output (MODEL 140; the product's `outputValue`): an
- * item's is its entry in the array's output, so a position with no accepted value reads the placeholder there (`null`
- * for a leaf item, `{}` or `[]` for a container item) and an empty container or `''` item reads its entry too; the
- * root's is its published value; any other field's is its published value with an empty container or `''` omitted.
+ * Read a field's output as it appears in its parent's published output: an item's is its entry in the array's output,
+ * undefined at a vacant or trimmed position; any other field's is its published value, undefined where the output
+ * omits it.
  * @param state - The core state at a boundary (`published` holds the last commit's values); read only.
  * @param id - A live field occurrence.
  * @returns The output, the same object the parent's output holds for an item.
@@ -16,10 +16,8 @@ export function readFieldOutput(state: State, id: number): unknown {
   const parent = state.parent[id];
   if (state.kind[parent] === ARRAY) {
     const value = state.published[parent];
-    const list = state.template[parent].trimmedOutputs?.get(state.local[parent])?.(value) ?? value;
+    const list = projectOutput(state, parent, value);
     if (Array.isArray(list)) return list[state.pos[state.slot[id]]];
   }
-  const local = state.published[id];
-  const value = state.template[id].trimmedOutputs?.get(state.local[id])?.(local) ?? local;
-  return id !== 0 && isEmptyOutput(value) ? undefined : value;
+  return readView(state, id, state.published[id]);
 }

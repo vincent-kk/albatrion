@@ -12,31 +12,25 @@ import { createTestTree } from '../../../__tests__/fixtures/createTestTree';
 import { settleFieldNodeMount as loadFieldNodeAtMount } from '../processes/translate';
 import { writeSettlementFixture as writeFieldNode } from '../../../__tests__/fixtures/writeSettlementFixture';
 
-describe('latent descendant exit policies', () => {
+describe('latent descendants of an exit', () => {
   it('SETTLE-017 small exit parses no unrelated committed policies', () => {
     const parseCount = (size: number): number => {
       const properties: Record<string, BlueprintSchema> = {
         flag: { type: 'boolean' },
         secret: {
           type: 'string',
-          controls: {
-            active: '../flag',
-            unsetOnInactive: true,
-          },
+          controls: { active: '../flag' },
         },
       };
       for (let index = 0; index < size; index++)
         properties[`other${index}`] = {
           type: 'string',
-          controls: {
-            unsetOnInactive: 'false',
-          },
+          controls: { readOnly: 'false' },
         };
       const { root } = createTestTree({ type: 'object', properties });
       loadFieldNodeAtMount(
         root,
         { flag: true, secret: 'held' },
-        WriteOption.Overwrite,
       );
       const parse = vi.spyOn(JSON, 'parse');
       try {

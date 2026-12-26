@@ -8,11 +8,11 @@ import {
 } from '@/schema-form/core/engine/foundations/types/value';
 
 import { createTestTree } from '../../../__tests__/fixtures/createTestTree';
+import { writeSettlementFixture as writeFieldNode } from '../../../__tests__/fixtures/writeSettlementFixture';
 import {
   settleFieldNodeMount as loadFieldNodeAtMount,
   settleFieldNodeContext,
 } from '../processes/translate';
-import { writeSettlementFixture as writeFieldNode } from '../../../__tests__/fixtures/writeSettlementFixture';
 
 describe('pure gate projection baseline', () => {
   it('settles true and false conditions while retaining equal output references', () => {
@@ -26,7 +26,7 @@ describe('pure gate projection baseline', () => {
         properties: { [kind]: { type: 'string', default: kind } },
       })),
     });
-    loadFieldNodeAtMount(root, { kind: 'a' }, WriteOption.Overwrite);
+    loadFieldNodeAtMount(root, { kind: 'a' });
     expect(root.__outputValue__).toEqual({ kind: 'a', a: 'a' });
     expect(root.__outputValue__).toBe(root.__outputValue__);
     writeFieldNode(
@@ -59,7 +59,7 @@ describe('pure gate projection baseline', () => {
       ],
     });
     root.runtime.context = { gate: callback };
-    loadFieldNodeAtMount(root, { kind: 'a' }, WriteOption.Overwrite);
+    loadFieldNodeAtMount(root, { kind: 'a' });
     expect(root.__outputValue__).toEqual({ kind: 'a', payload: 'P' });
     expect(callback).toHaveBeenCalledTimes(1);
     const throwing = vi.fn(() => {
@@ -96,11 +96,7 @@ describe('pure gate projection baseline', () => {
         },
       ],
     });
-    loadFieldNodeAtMount(
-      root,
-      { kind: 'a', toggle: false },
-      WriteOption.Overwrite,
-    );
+    loadFieldNodeAtMount(root, { kind: 'a', toggle: false });
     writeFieldNode(
       root.__childrenByName__!.toggle,
       true,
@@ -119,7 +115,7 @@ describe('pure gate projection baseline', () => {
       if (typeof value !== 'object' || value === null || !('p' in value))
         return false;
       const { p } = value;
-      return isArray(p) && !(0 in p) && p[1] === 'on';
+      return isArray(p) && p[1] === 'on';
     });
     const { root } = createTestTree(
       {
@@ -137,7 +133,7 @@ describe('pure gate projection baseline', () => {
         compileGuard: () => guard,
       },
     );
-    loadFieldNodeAtMount(root, { p: [0, 'on'], s: 'a' }, WriteOption.Overwrite);
+    loadFieldNodeAtMount(root, { p: [0, 'on'], s: 'a' });
     const { p: array, s } = root.__childrenByName__ ?? {};
     if (!array || !s) throw new Error('Expected the tuple and sibling fields');
     expect(array.children).toHaveLength(1);
@@ -188,11 +184,7 @@ describe('pure gate projection baseline', () => {
       ],
     });
     root.runtime.context = { gate: () => true };
-    loadFieldNodeAtMount(
-      root,
-      { kind: 'a', toggle: false },
-      WriteOption.Overwrite,
-    );
+    loadFieldNodeAtMount(root, { kind: 'a', toggle: false });
     expect(() =>
       settleFieldNodeContext(root, {
         gate: () => {

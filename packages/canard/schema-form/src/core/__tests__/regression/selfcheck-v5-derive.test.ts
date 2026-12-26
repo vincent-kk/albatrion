@@ -6,29 +6,30 @@ import { makeFieldNodeTree } from '../makeFieldNodeTree';
 
 // filid:contract factory-single-path
 describe('selfcheck-v5 derive regression', () => {
-  it('selfcheck-v5.mjs:274 ERROR-070 A4a keeps the caller source after injection exhausts its budget', () => {
+  it('selfcheck-v5.mjs:274 ERROR-070 A4a discards the write whose injection exhausts its budget', () => {
     const { root } = makeFieldNodeTree({
       type: 'object',
       properties: {
         t: {
           type: 'number',
           controls: {
-            injectTo: (value: unknown) => ({ '../u': Number(value) + 1 }),
+            inject: (value: unknown) => ({ '../u': Number(value) + 1 }),
           },
         },
         u: {
           type: 'number',
           controls: {
-            injectTo: (value: unknown) => ({ '../t': Number(value) + 1 }),
+            inject: (value: unknown) => ({ '../t': Number(value) + 1 }),
           },
         },
       },
     });
+    mountFieldNode(root);
     expect(() => root.setValue({ t: 0, u: 0 })).toThrow();
-    expect(root.outputValue).toEqual({ t: 0, u: 0 });
+    expect(root.outputValue).toEqual({});
     expect(root.diagnostics).toMatchObject({
       status: 'degraded',
-      exceededBudget: 'inject',
+      exceededBudget: 'wave',
     });
   });
 
@@ -46,7 +47,7 @@ describe('selfcheck-v5 derive regression', () => {
               type: 'string',
               default: 'C',
               controls: {
-                injectTo: (value: unknown) => ({ '../t': `from-${value}` }),
+                inject: (value: unknown) => ({ '../t': `from-${value}` }),
               },
             },
           },
@@ -65,7 +66,7 @@ describe('selfcheck-v5 derive regression', () => {
       properties: {
         src: {
           type: 'string',
-          controls: { injectTo: () => ({ '../host': 17 }) },
+          controls: { inject: () => ({ '../host': 17 }) },
         },
         host: {
           type: 'object',
@@ -84,26 +85,22 @@ describe('selfcheck-v5 derive regression', () => {
   });
 
   it('selfcheck-v5.mjs:493 A4-cap same-value source write costs one round', () => {
-    const injectTo = vi.fn((value: unknown) => ({
-      '../n': Math.min(30, Number(value) + 1),
-    }));
+    let isArmed = false;
+    const inject = vi.fn((value: unknown) =>
+      isArmed ? { '../n': Math.min(30, Number(value) + 1) } : {},
+    );
     const { root } = makeFieldNodeTree({
       type: 'object',
       properties: {
-        n: { type: 'number', controls: { injectTo } },
+        n: { type: 'number', controls: { inject } },
       },
     });
-    (
-      Reflect.get(root, 'runtime') as { disableAutomaticWrites: boolean }
-    ).disableAutomaticWrites = true;
     root.setValue({ n: 0 });
-    (
-      Reflect.get(root, 'runtime') as { disableAutomaticWrites: boolean }
-    ).disableAutomaticWrites = false;
-    injectTo.mockClear();
+    isArmed = true;
+    inject.mockClear();
     root.find('/n')?.setValue(0);
     expect(root.outputValue).toEqual({ n: 0 });
-    expect(injectTo).not.toHaveBeenCalled();
+    expect(inject).not.toHaveBeenCalled();
     expect(root.diagnostics.status).toBe('stable');
   });
 
@@ -114,7 +111,7 @@ describe('selfcheck-v5 derive regression', () => {
         src: {
           type: 'string',
           controls: {
-            injectTo: (value: unknown) => ({ '../host/note': `auto-${value}` }),
+            inject: (value: unknown) => ({ '../host/note': `auto-${value}` }),
           },
         },
         host: {
@@ -133,7 +130,7 @@ describe('selfcheck-v5 derive regression', () => {
     expect(root.outputValue).toEqual({ src: 'b', host: { note: 'auto-b' } });
   });
 
-  const suppressedTree = (disabled: boolean) => {
+  it('selfcheck-v5.mjs:655 WRITE-015 ordinary load fills status', () => {
     const { root } = makeFieldNodeTree({
       type: 'object',
       properties: {
@@ -150,30 +147,10 @@ describe('selfcheck-v5 derive regression', () => {
         },
       ],
     });
-    (
-      Reflect.get(root, 'runtime') as { disableAutomaticWrites: boolean }
-    ).disableAutomaticWrites = disabled;
     root.setValue({ id: 101 });
-    return root;
-  };
-
-  it('selfcheck-v5.mjs:651 WRITE-015 suppresses default on a sparse load', () => {
-    expect(suppressedTree(true).outputValue).toEqual({ id: 101 });
-  });
-  it('selfcheck-v5.mjs:653 WRITE-015 Form suppression persists on user activation', () => {
-    const root = suppressedTree(true);
-    root.find('/kind')?.setValue('k');
-    expect(root.outputValue).toEqual({ id: 101, kind: 'k' });
-  });
-  it('selfcheck-v5.mjs:655 WRITE-015 ordinary load fills status', () => {
-    expect(suppressedTree(false).outputValue).toEqual({
+    expect(root.outputValue).toEqual({
       id: 101,
       status: 'pending',
     });
-  });
-  it('selfcheck-v5.mjs:657 WRITE-015 later suppressed root replacement injects nothing', () => {
-    const root = suppressedTree(true);
-    root.setValue({ id: 5, kind: 'k' });
-    expect(root.outputValue).toEqual({ id: 5, kind: 'k' });
   });
 });

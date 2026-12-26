@@ -155,7 +155,7 @@ it('a whole injection supersedes an earlier emission to its inactive child', () 
       go: {
         type: JSON_VALUE_TYPES,
         controls: {
-          injectTo:
+          inject:
             'v => v ? ({"../box/secret": "LOW_PRIORITY_WINS", "../box": {open: true}}) : ({})',
         },
       },
@@ -189,7 +189,7 @@ it('an appearance is compared with the previous Solve', () => {
         type: JSON_VALUE_TYPES,
         controls: {
           active: '../show === true',
-          injectTo: 'v => ({"../d": 999})',
+          inject: 'v => ({"../d": 999})',
         },
       },
     },
@@ -224,11 +224,11 @@ it('later document-order injection wins', () => {
     properties: {
       a: {
         type: JSON_VALUE_TYPES,
-        controls: { injectTo: 'v => ({"../t": "A"})' },
+        controls: { inject: 'v => ({"../t": "A"})' },
       },
       b: {
         type: JSON_VALUE_TYPES,
-        controls: { injectTo: 'v => ({"../t": "B"})' },
+        controls: { inject: 'v => ({"../t": "B"})' },
       },
       t: { type: JSON_VALUE_TYPES },
     },
@@ -333,18 +333,18 @@ it('a hide commit retires the default mark', () => {
   );
 });
 
-it('a transient inactive value does not replace the kept source', () => {
+it('a transient default does not replace the kept source', () => {
   const schema = {
     type: 'object',
     properties: {
       k: {
         type: JSON_VALUE_TYPES,
-        controls: { injectTo: 'v => v === "tmp" ? ({"../k": "end"}) : ({})' },
+        controls: { inject: 'v => v === "tmp" ? ({"../k": "end"}) : ({})' },
       },
       sec: {
         type: JSON_VALUE_TYPES,
         default: 'D1',
-        controls: { active: '../k === "tmp"', inactiveValue: 'LEFT' },
+        controls: { active: '../k === "tmp"' },
       },
     },
   };
@@ -365,7 +365,7 @@ it('writing a province keeps a previously written state', () => {
       country: {
         type: JSON_VALUE_TYPES,
         controls: {
-          injectTo:
+          inject:
             'c => c === "US" ? ({"../state": "CA"}) : ({"../prov": "ON"})',
         },
       },
@@ -397,7 +397,7 @@ it('same-output writes leave edited targets and handler calls alone', () => {
         x: {
           type: JSON_VALUE_TYPES,
           default: example.initial,
-          controls: { injectTo: () => ({ '../y': example.automatic }) },
+          controls: { inject: () => ({ '../y': example.automatic }) },
         },
         y: { type: JSON_VALUE_TYPES },
       },
@@ -421,8 +421,7 @@ it('a handler observes its own already-selected default', () => {
         type: JSON_VALUE_TYPES,
         default: 'KR',
         controls: {
-          injectTo:
-            'v => v === "KR" ? ({"../cur": "KRW"}) : ({"../err": true})',
+          inject: 'v => v === "KR" ? ({"../cur": "KRW"}) : ({"../err": true})',
         },
       },
       cur: { type: JSON_VALUE_TYPES },

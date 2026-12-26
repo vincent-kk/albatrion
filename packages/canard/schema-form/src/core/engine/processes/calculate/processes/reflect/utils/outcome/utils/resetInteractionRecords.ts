@@ -15,7 +15,7 @@ import { clearFieldNodeMemos } from '../../record/clearFieldNodeMemos';
 /**
  * Invalidate the interaction state of the lifetimes a reset or a form load lists (`interactionResets`; phase P1), in
  * list order and before any record is rebound: each record's state becomes empty and its interaction epoch
- * advances; a form-wide reset also drops the record's shape memos. Each record is changed and reset in the publication.
+ * advances; a form-wide reset also drops the record's declaration key. Each record is changed and reset in the publication.
  * @param binding - The root's binding.
  * @param resets - The outcome's interaction resets.
  * @param delivery - The publication being assembled.

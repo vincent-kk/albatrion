@@ -13,7 +13,7 @@ describe('fixed-width branch transitions publish five children and stay stable, 
     const schema = createFixedBranchSchema(5);
     runOnStepReference(schema, () => {
       const { root } = createTestTree(schema);
-      settleFieldNodeMount(root, { kind: 'kind_0' }, WriteOption.Overwrite);
+      settleFieldNodeMount(root, { kind: 'kind_0' });
       expect(root.__outputValue__).toEqual({
         common: 'shared',
         kind: 'kind_0',
@@ -48,7 +48,7 @@ describe('fixed-width branch transitions publish five children and stay stable, 
     const schema = createFixedBranchSchema(5);
     runOnStepReference(schema, () => {
       const { root } = createTestTree(schema);
-      settleFieldNodeMount(root, { kind: 'kind_0' }, WriteOption.Overwrite);
+      settleFieldNodeMount(root, { kind: 'kind_0' });
       const kind = root.__childrenByName__!.kind;
       for (const value of ['kind_4', 'kind_0', 'kind_4'])
         writeSettlementFixture(

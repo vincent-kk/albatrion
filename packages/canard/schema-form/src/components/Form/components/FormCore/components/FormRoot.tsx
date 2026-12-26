@@ -286,8 +286,8 @@ export const FormRoot = (
         binding.current.root?.find(path)?.request(FieldNodeRequestType.Refresh),
       remount: (path) =>
         binding.current.root?.find(path)?.request(FieldNodeRequestType.Remount),
-      reset: (option) => binding.current.reset(option),
-      rebuild: (option) => binding.current.rebuild(option),
+      reset: () => binding.current.reset(),
+      rebuild: () => binding.current.rebuild(),
       findNode: (path) => binding.current.root?.find(path) ?? null,
       findNodes: (path) => binding.current.root?.findNodes(path) ?? [],
       getState: () => binding.current.root?.globalState ?? {},

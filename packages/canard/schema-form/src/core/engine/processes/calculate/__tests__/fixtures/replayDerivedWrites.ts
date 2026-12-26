@@ -36,7 +36,7 @@ export const replayDerivedWrites = (
         errors.push(error instanceof Error ? error.message : String(error));
       }
     };
-    settle(() => settleFieldNodeMount(root, input, WriteOption.Overwrite));
+    settle(() => settleFieldNodeMount(root, input));
     for (const write of writes) {
       let target = root;
       for (const segment of write.path.split('/').filter(Boolean))

@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { WriteOption } from '@/schema-form/core/engine/foundations/types/value';
+import { FormErrorCode } from '@/schema-form/errors';
 
 import { createTestTree } from '../../../__tests__/fixtures/createTestTree';
 import { settleFieldNodeItems as arrangeFieldNodeItems } from '../processes/translate';
 import { settleFieldNodeMount as loadFieldNodeAtMount } from '../processes/translate';
-import { runOnStepReference } from './fixtures/runOnStepReference';
 
 /** Recursive items terminate at their empty children array (BLUEPRINT-030). */
 const recursiveArraySchema = {
@@ -18,21 +17,21 @@ const recursiveArraySchema = {
 
 // filid:contract settle-array-recursion
 describe('BLUEPRINT-030 recursive array item expansion', () => {
-  it('expands an empty item with referenced fields and an empty array base case', () => {
+  it('expands an empty item with referenced fields and an absent array as the base case', () => {
     const { root } = createTestTree(recursiveArraySchema);
-    loadFieldNodeAtMount(root, { children: [{}] }, WriteOption.Overwrite);
+    loadFieldNodeAtMount(root, { children: [{}] });
 
     const item = root.__childrenByName__!.children.children![0];
     expect(item.__childrenByName__!.id.path).toBe('/children/0/id');
     expect(item.__childrenByName__!.children.path).toBe('/children/0/children');
     expect(item.__childrenByName__!.children.children).toEqual([]);
-    expect(item.__childrenByName__!.children.__value__).toEqual([]);
+    expect(item.__childrenByName__!.children.__value__).toBeUndefined();
     expect(root.runtime.diagnostics.status).toBe('stable');
   });
 
   it('pushes one referenced level per item without expanding empty child arrays', () => {
     const { root } = createTestTree(recursiveArraySchema);
-    loadFieldNodeAtMount(root, { children: [] }, WriteOption.Overwrite);
+    loadFieldNodeAtMount(root, { children: [] });
     const children = root.__childrenByName__!.children;
     expect(children.children).toEqual([]);
 
@@ -54,21 +53,17 @@ describe('BLUEPRINT-030 recursive array item expansion', () => {
     expect(root.runtime.diagnostics.status).toBe('stable');
   });
 
-  it('accepts object-property-only self recursion and grows it from supplied input as the reference does', () => {
-    const schema = {
+  it('fails the load of an object that contains itself without a condition', () => {
+    const { root } = createTestTree({
       type: 'object',
       properties: { next: { $ref: '#' } },
-    } as const;
-    runOnStepReference(schema, () => {
-      const { root } = createTestTree(schema);
-      loadFieldNodeAtMount(
-        root,
-        { next: { next: {} } },
-        WriteOption.Overwrite,
-      );
-      const second = root.__childrenByName__!.next.__childrenByName__!.next;
-      expect(second.__childrenByName__!.next.path).toBe('/next/next/next');
-      expect(root.runtime.diagnostics.status).toBe('stable');
+    });
+    expect(() =>
+      loadFieldNodeAtMount(root, { next: { next: {} } }),
+    ).toThrow(expect.objectContaining({ code: FormErrorCode.BudgetExceeded }));
+    expect(root.runtime.diagnostics).toMatchObject({
+      status: 'degraded',
+      exceededBudget: 'structure',
     });
   });
 });

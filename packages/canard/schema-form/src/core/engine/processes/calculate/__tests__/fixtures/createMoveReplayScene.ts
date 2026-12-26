@@ -116,12 +116,8 @@ export const createMoveReplayScene = (scene: MoveReplayCase) => {
         ? [source, destination]
         : [destination, source],
   };
-  const third =
-    scene.mode === 'terminal-null'
-      ? { v: 29 }
-      : scene.mode === 'nested-default'
-        ? { v: { x: 29 } }
-        : undefined;
+  // A position the array does not hold has no field, so only a kept terminal-null row follows.
+  const third = scene.mode === 'terminal-null' ? { v: 29 } : undefined;
   return {
     schema,
     initial: scene.operation === 'insert' ? [value] : [{}, value],

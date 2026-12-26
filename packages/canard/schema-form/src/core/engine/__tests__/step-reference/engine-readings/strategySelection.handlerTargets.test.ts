@@ -21,7 +21,7 @@ it.each([
         trigger: {
           type: 'number',
           controls: {
-            injectTo: (value: unknown) => {
+            inject: (value: unknown) => {
               calls.push(value);
               if (value === 2) return { '/p/x': 5 };
               if (value !== 1) return {};
@@ -41,7 +41,7 @@ it.each([
       },
     };
     const { root } = createEngine(form);
-    mountFieldNode(root, undefined, undefined, { deferValidation: true });
+    mountFieldNode(root, undefined, { deferValidation: true });
     calls.length = 0;
     const fire = () => root.find('/trigger')!.setValue(1);
     const isRefused = action === 'open and write child';

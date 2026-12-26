@@ -8,6 +8,18 @@ import { ValidationMode } from '@/schema-form/core/engine';
 
 afterEach(cleanup);
 
+/** Observer of the current settlement, called while a condition is evaluated. */
+let onGuard: (() => void) | undefined;
+
+/** A validator whose `if` predicate calls the observer during settlement. */
+const guardValidator = {
+  compile: () => () => null,
+  compileGuard: () => () => {
+    onGuard?.();
+    return true;
+  },
+};
+
 it('D6 reads a complete before-or-after defaultValue epoch during array removal and resetSubtree', () => {
   const ref = createRef<FormHandle>();
   const removalView = render(
@@ -31,7 +43,10 @@ it('D6 reads a complete before-or-after defaultValue epoch during array removal 
             },
           },
         },
+        if: { required: ['rows'] },
+        then: {},
       }}
+      validatorFactory={guardValidator}
       defaultValue={{
         rows: [
           { on: true, note: 'n0' },
@@ -48,11 +63,9 @@ it('D6 reads a complete before-or-after defaultValue epoch during array removal 
   const moved = root.find('/rows/1/note')!;
   const beforeRemove = [root.defaultValue, moved.defaultValue];
   const removalReads = vi.fn(() => [root.defaultValue, moved.defaultValue]);
-  moved.onInactive(() => {
-    removalReads();
-    return undefined;
-  });
+  onGuard = removalReads;
   act(() => rows.remove(0));
+  onGuard = undefined;
   expect(removalReads).toHaveBeenCalledOnce();
   const afterRemove = [root.defaultValue, moved.defaultValue];
   expect
@@ -74,7 +87,10 @@ it('D6 reads a complete before-or-after defaultValue epoch during array removal 
             controls: { active: '../rows/0 === "live"' },
           },
         },
+        if: { required: ['rows'] },
+        then: {},
       }}
+      validatorFactory={guardValidator}
       defaultValue={{ rows: [], note: 'loaded' }}
     >
       <span />
@@ -89,11 +105,9 @@ it('D6 reads a complete before-or-after defaultValue epoch during array removal 
     resetRoot.defaultValue,
     departing.defaultValue,
   ]);
-  departing.onInactive(() => {
-    resetReads();
-    return undefined;
-  });
+  onGuard = resetReads;
   act(() => resetRows.resetSubtree());
+  onGuard = undefined;
   expect(resetReads).toHaveBeenCalledOnce();
   const afterReset = [resetRoot.defaultValue, departing.defaultValue];
   expect([beforeReset, afterReset]).toContainEqual(
@@ -126,7 +140,10 @@ it('D7 reads a complete before-or-after watchValues epoch during a oneOf branch 
             properties: { arriving: { type: 'number' } },
           },
         ],
+        if: { required: ['kind'] },
+        then: {},
       }}
+      validatorFactory={guardValidator}
       defaultValue={{ kind: 's', leaving: 'before' }}
     >
       <span />
@@ -137,11 +154,9 @@ it('D7 reads a complete before-or-after watchValues epoch during a oneOf branch 
   const before = watcher.watchValues;
   expect(before).toEqual(['s', 'before', undefined]);
   const reads = vi.fn(() => watcher.watchValues);
-  root.find('/leaving')!.onInactive(() => {
-    reads();
-    return undefined;
-  });
+  onGuard = reads;
   act(() => root.setValue({ kind: 'n', arriving: 42 }));
+  onGuard = undefined;
   const after = watcher.watchValues;
   expect(after).toEqual(['n', undefined, 42]);
   expect(reads).toHaveBeenCalledOnce();

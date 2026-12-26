@@ -34,11 +34,19 @@ describe('round 55 direct settlement regression', () => {
       },
       validator,
     );
+    expect(() =>
+      writeFieldNode(
+        root,
+        { left: 0, right: 0 },
+        FieldNodeWriteKind.CallerReplace,
+        WriteOption.Overwrite,
+      ),
+    ).toThrow('/if');
     let caught: unknown;
     try {
       writeFieldNode(
         root,
-        { left: 0, right: 0 },
+        { left: 5, right: 0 },
         FieldNodeWriteKind.CallerReplace,
         WriteOption.Overwrite,
       );

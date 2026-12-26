@@ -12,7 +12,7 @@ it('preserves a manually chosen dependent select', () => {
         type: 'string',
         default: 'KR',
         controls: {
-          injectTo: (country: unknown) => ({
+          inject: (country: unknown) => ({
             '../city': country === 'KR' ? 'Seoul' : 'Tokyo',
           }),
         },
@@ -113,7 +113,7 @@ it('keeps a converted currency amount', () => {
         type: 'string',
         default: 'USD',
         controls: {
-          injectTo: (currency: unknown, ctx: HandlerContext) => {
+          inject: (currency: unknown, ctx: HandlerContext) => {
             const amt = isRecord(ctx.rootValue)
               ? ctx.rootValue.amount
               : undefined;
@@ -144,10 +144,7 @@ it('refills a cleared explanatory field on reload', () => {
       otherText: {
         type: 'string',
         default: 'Please specify',
-        controls: {
-          active: '../reason === "other"',
-          unsetOnInactive: true,
-        },
+        controls: { active: '../reason === "other"' },
       },
     },
   };

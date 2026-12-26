@@ -10,9 +10,10 @@ import type {
 import type { BlueprintSchema } from '@/schema-form/core/engine';
 import { PathKeyedSet, blueprint } from '@/schema-form/core/engine';
 import { settleFieldNodeMount as loadFieldNodeAtMount } from '@/schema-form/core/engine/processes/calculate';
-import { SetValueOption, fieldNodeFactory } from '@/schema-form/core/surface';
+import { fieldNodeFactory } from '@/schema-form/core/surface/utils/fieldNodeFactory';
 
 import { createTestValidator } from '../../fixtures/createTestValidator';
+import { numberArrayItems } from '../../fixtures/numberArrayItems';
 import type {
   TestFieldNode,
   TestPublicFieldNode,
@@ -40,8 +41,9 @@ export function createCoreScenarioAdapter(
     createTestValidator(),
   );
   if (!isTestFieldNode(root)) throw new Error('Expected a runtime FieldNode');
+  numberArrayItems(root);
   const record: TestFieldNode = root;
-  loadFieldNodeAtMount(record, scenario.initialValue, SetValueOption.Overwrite);
+  loadFieldNodeAtMount(record, scenario.initialValue);
   const priorNodes = new Map<
     string,
     { node: TestPublicFieldNode; itemKey: number | null }

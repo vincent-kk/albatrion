@@ -20,12 +20,12 @@ const decisions: readonly {
         a: {
           type: JSON_VALUE_TYPES,
           controls: {
-            injectTo: 'v => ({"../box": {owned:100,made:2,removed:3}})',
+            inject: 'v => ({"../box": {owned:100,made:2,removed:3}})',
           },
         },
         b: {
           type: JSON_VALUE_TYPES,
-          controls: { injectTo: 'v => ({"../box": {owned:200,made:4}})' },
+          controls: { inject: 'v => ({"../box": {owned:200,made:4}})' },
         },
         box: {
           properties: {
@@ -46,11 +46,11 @@ const decisions: readonly {
       properties: {
         a: {
           type: JSON_VALUE_TYPES,
-          controls: { injectTo: 'v => ({"../rows":[8,9]})' },
+          controls: { inject: 'v => ({"../rows":[8,9]})' },
         },
         b: {
           type: JSON_VALUE_TYPES,
-          controls: { injectTo: 'v => ({"../rows":[6]})' },
+          controls: { inject: 'v => ({"../rows":[6]})' },
         },
         rows: { type: 'array', items: { type: JSON_VALUE_TYPES } },
       },
@@ -65,7 +65,7 @@ const decisions: readonly {
       properties: {
         a: {
           type: JSON_VALUE_TYPES,
-          controls: { injectTo: 'v => ({"../box":null})' },
+          controls: { inject: 'v => ({"../box":null})' },
         },
         box: {
           type: ['object', 'null'],
@@ -84,7 +84,7 @@ const decisions: readonly {
       properties: {
         a: {
           type: JSON_VALUE_TYPES,
-          controls: { injectTo: 'v => ({"../box":null,"../box/n":3})' },
+          controls: { inject: 'v => ({"../box":null,"../box/n":3})' },
         },
         box: {
           type: ['object', 'null'],
@@ -153,7 +153,7 @@ const decisions: readonly {
       properties: {
         t: {
           type: JSON_VALUE_TYPES,
-          controls: { injectTo: 'v => ({"../d":9})' },
+          controls: { inject: 'v => ({"../d":9})' },
         },
         d: { type: JSON_VALUE_TYPES, controls: { derived: '3' } },
       },

@@ -51,6 +51,7 @@ describe('gate table load and reset histories settle as the reference does', () 
           common: 'shared',
           kind: 'b',
           pb: 2,
+          pa: 1,
         });
       if (
         fixture.name ===

@@ -1,7 +1,7 @@
 import Ajv from 'ajv/dist/2020';
 import { describe, expect, it } from 'vitest';
 
-import { ajvValidatorPlugin } from '../../2020/validatorPlugin';
+import { ajvValidatorPlugin } from '../utils/validatorPlugin';
 
 describe('ajvValidatorPlugin (2020) - Draft 2020-12 전용 스펙 검증', () => {
   describe('prefixItems (Draft 2020-12)', () => {

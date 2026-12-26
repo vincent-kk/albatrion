@@ -13,9 +13,8 @@ export function hasUnsupportedReferenceRules(
   return units.some(
     ({ graph }) =>
       graph.layoutFormulas?.size ||
-      (graph.defaultDeclarations?.size &&
-        graph.defaults.some(
-          (value, id) => value !== undefined && graph.kind[id] !== LEAF,
-        )),
+      graph.defaults.some(
+        (value, id) => value !== undefined && graph.kind[id] !== LEAF,
+      ),
   );
 }

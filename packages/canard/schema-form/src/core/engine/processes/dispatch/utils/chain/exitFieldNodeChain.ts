@@ -19,13 +19,14 @@ import {
 import { discardFieldNodeChainWork } from './discardFieldNodeChainWork';
 import { deliverChainOutcome } from './exitFieldNodeChain/deliverChainOutcome';
 import { notifyOutputChange } from './exitFieldNodeChain/notifyOutputChange';
-import { notifyStateChange } from './exitFieldNodeChain/notifyStateChange';
 import { requestChainValidation } from './exitFieldNodeChain/requestChainValidation';
 import { takeUndeliveredWarnings } from './exitFieldNodeChain/takeUndeliveredWarnings';
 import { flushFieldNodeSettings } from './flushFieldNodeSettings';
 import { flushQueuedEvents } from './flushQueuedEvents';
+import { notifyStateChange } from './notifyStateChange';
 import { resolveFieldNodeChainRoot } from './resolveFieldNodeChainRoot';
 import { runDeliveryWaves } from './runDeliveryWaves';
+import { releaseObserverLimit } from './utils/releaseObserverLimit';
 
 /**
  * Exit one public write and finish the outermost chain in contract order.
@@ -104,6 +105,7 @@ export const exitFieldNodeChain = <Self extends FieldNodeRecord<Self>>(
     runtime.feedbackBlockedListeners = undefined;
     runtime.isFeedbackLimitReported = false;
     runtime.chainOccurrences = enclosing?.occurrences;
+    if (!enclosing) releaseObserverLimit(passed.add(runtime));
     // Adoptions during this chain left every runtime it passed through pointing at the
     // chain's shared error list; return them to the enclosing state as well.
     for (const stale of passed) {

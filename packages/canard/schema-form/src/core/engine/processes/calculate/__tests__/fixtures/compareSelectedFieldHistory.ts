@@ -5,21 +5,28 @@ import { applyAction } from '../../../../__tests__/differential-probe/engine/app
 import type { Schema, Settlement } from '../../../../__tests__/step-reference/types';
 import { buildFieldNodeTree } from '../../../../../surface/utils/binding/buildFieldNodeTree';
 import { runOnStepReference } from './runOnStepReference';
+import type { runOnWaveReference } from './runOnWaveReference';
 
-/** Compare each dispatched operation with the independent reference. */
+/**
+ * Compare each dispatched operation with an independent reference.
+ * @param schema - Authored form.
+ * @param operations - A load and the operations after it.
+ * @param follow - The reference that judges them; the wave reference where a field keeps its source under a new type.
+ * @returns The form after the last operation.
+ */
 export function compareSelectedFieldHistory(
   schema: Schema,
   operations: readonly Settlement[],
+  follow: typeof runOnStepReference | typeof runOnWaveReference = runOnStepReference,
 ) {
   const [first, ...writes] = operations;
   if (!first || !('kind' in first) || first.kind !== 'load')
     throw new Error('Expected a load before the observed history');
-  return runOnStepReference(schema, () => {
+  return follow(schema, () => {
     const root = buildFieldNodeTree({
       jsonSchema: schema,
       defaultValue: first.value,
       context: first.context,
-      disableAutomaticWrites: first.disableAutomaticWrites,
     });
     observeCommittedReading(() => mountFieldNode(root));
     for (const input of writes)

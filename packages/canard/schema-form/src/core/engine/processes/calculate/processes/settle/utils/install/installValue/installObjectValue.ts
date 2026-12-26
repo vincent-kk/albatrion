@@ -1,39 +1,56 @@
 import { isPlainObject } from '@winglet/common-utils/filter';
-import { hasOwnProperty } from '@winglet/common-utils/lib';
 import { getOwnProperty } from '@winglet/common-utils/object';
 
-import { EMPTY } from '../../../../../structures/state/constants/empty';
 import { VIRTUAL } from '../../../../../structures/graph/constants/occurrenceKinds';
+import { EMPTY } from '../../../../../structures/state/constants/empty';
 import type { State } from '../../../../../structures/state/types/state';
-import { relive } from '../../presence/relive';
-import { hasExtras } from './hasExtras';
-import { hasLiveChild } from './hasLiveChild';
+import type { Writer } from '../../../../../structures/state/types/writer';
+import { findLiveChild } from '../../../../../structures/state/utils/address/findLiveChild';
+import { isReservedName } from '../../../../../structures/state/utils/readings/isReservedName';
+import { clearHiddenChildren } from '../clearHiddenChildren';
+import { isShownName } from '../isShownName';
+import { keepOwnKeys } from '../keepOwnKeys';
+import { noteReceived } from '../noteReceived';
+import { parkValue } from '../parkValue';
 import { setObjectSource } from '../setObjectSource';
 
 /**
- * Install the declared and undeclared portions of an object write (MODEL 280).
+ * Install the portions of an object write. A live child takes its portion, also an absent one. A caller's value for a
+ * hidden child stays with the object like any undeclared key, and is parked for the case that the child appears now. An
+ * object that arrives where none was is divided after the layout step (`noteReceived`). A value that is no object takes
+ * the originals of hidden children with it.
  * @param state - The working state and operation journal.
- * @param id - The target object.
+ * @param id - The live target object.
  * @param value - Its incoming source.
- * @param whole - Whether to unset omitted live portions.
- * @param expanded - Whether this write opened a reserved property region.
+ * @param writer - Who installs it.
  */
-export function installObjectValue(state: State, id: number, value: unknown, whole: boolean, expanded: boolean): void {
+export function installObjectValue(
+  state: State,
+  id: number,
+  value: unknown,
+  writer: Writer,
+): void {
   const at = state.slot[id];
-  const template = state.template[id];
-  const localIndex = state.local[id];
-  // The address slot takes the value as written; a non-object names none of the descendants (line 280).
-  const record = isPlainObject(value) ? value : EMPTY;
-  setObjectSource(state, id, value, hasExtras(state.extrasList[at], template.childByKey[localIndex]!, record));
-  const instanceMap = state.instanceMap[id];
-  for (const [name, list] of template.childByKey[localIndex]!) {
-    if (state.kind[instanceMap[list[0]]] === VIRTUAL) continue;
-    const supplied = getOwnProperty(record, name);
-    if (supplied !== undefined || (state.graph.contractGates && hasOwnProperty(record, name)) || hasLiveChild(state, instanceMap, list))
-      for (let listIndex = 0; listIndex < list.length; listIndex++) {
-        const child = instanceMap[list[listIndex]];
-        state.installValue[child](state, child, supplied, whole);
-      }
+  const declared = state.template[id].childByKey[state.local[id]]!;
+  const isRecord = isPlainObject(value);
+  const isReceived = isRecord && !isPlainObject(state.stored[at]);
+  const own = keepOwnKeys(
+    state,
+    id,
+    value,
+    writer === 'input' ? isShownName : isReservedName,
+  );
+  const record = isRecord ? value : EMPTY;
+  setObjectSource(state, id, own);
+  if (isReceived) noteReceived(state, id, Object.keys(value));
+  if (!isRecord) clearHiddenChildren(state, id);
+  const map = state.instanceMap[id];
+  for (const [name, list] of declared) {
+    const first = map[list[0]];
+    if (state.kind[first] === VIRTUAL) continue;
+    const live = findLiveChild(state, id, name);
+    const portion = getOwnProperty(record, name);
+    if (live >= 0) state.installValue[live](state, live, portion, writer);
+    else if (isRecord) parkValue(state, first, portion);
   }
-  if (expanded && state.live[id]) for (const child of template.children[localIndex]) relive(state, instanceMap[child]);
 }

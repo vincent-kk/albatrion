@@ -337,7 +337,7 @@ it('StringCheckbox with an uncoercible element keeps the valid checkbox selected
       .getAllByRole<HTMLInputElement>('checkbox')
       .map((input) => input.checked),
   ).toEqual([true, false]);
-  expect(ref.current!.getValue()).toEqual(['a', null]);
+  expect(ref.current!.getValue()).toEqual(['a', undefined]);
   expect(container.querySelector('.Mui-error')).toBeNull();
   act(() => ref.current!.setValue(['a']));
   expect(ref.current!.getValue()).toEqual(['a']);

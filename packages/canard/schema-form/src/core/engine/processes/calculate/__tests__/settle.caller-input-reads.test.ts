@@ -60,7 +60,7 @@ it('reads a getter in a handler result once before installing it', () => {
       trigger: {
         type: 'boolean',
         controls: {
-          injectTo: (value: unknown) =>
+          inject: (value: unknown) =>
             value === true
               ? {
                   '../target': {
@@ -89,7 +89,7 @@ it('reads a getter in a handler result once before installing it', () => {
   });
 });
 
-it('reads only the declared hidden getter from a compound injectTo value', () => {
+it('reads only the declared hidden getter from a compound inject value', () => {
   const declared = vi.fn(() => 'kept');
   const unknown = vi.fn(() => 'ignored');
   const value = Object.defineProperties(
@@ -105,7 +105,7 @@ it('reads only the declared hidden getter from a compound injectTo value', () =>
       source: {
         type: 'boolean',
         controls: {
-          injectTo: (input: unknown) =>
+          inject: (input: unknown) =>
             input === true ? { '../target': value } : undefined,
         },
       },

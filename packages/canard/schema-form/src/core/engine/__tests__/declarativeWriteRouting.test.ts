@@ -9,10 +9,9 @@ import { WriteOption } from '../foundations/types/value';
 /*
  * Settle DETAIL WRITE-079: where a declarative value lands is decided by the state of its address
  * when the write is applied. A live node is written, a node leaving in the settlement (or below one)
- * keeps the value after its exit policy, a node whose exit the settlement cancels is written live,
- * and any other inactive address keeps the value in its slot after every caller value and lower
- * winner of the settlement. A batch follows the same calls in sequence. One Merge applies
- * the departure policy at its single commit boundary.
+ * keeps the value, a node whose exit the settlement cancels is written live, and any other inactive
+ * address keeps the value in its slot after every caller value and lower winner of the settlement.
+ * A batch follows the same calls in sequence.
  */
 
 type Root = ReturnType<typeof nodeFromJSONSchema>;
@@ -34,7 +33,7 @@ const observe = (root: Root) => ({
 const inject = (target: string, value: (source: string) => unknown) => ({
   type: 'string' as const,
   controls: {
-    injectTo: (source: unknown) =>
+    inject: (source: unknown) =>
       typeof source === 'string' && source ? { [target]: value(source) } : {},
   },
 });
@@ -45,21 +44,15 @@ const runModes = (
   defaultValue: object,
   calls: readonly ((root: Root) => void)[],
   merge?: Record<string, unknown>,
-  prepare: (root: Root) => void = () => {},
 ) => {
   const sequence = create(schema, defaultValue);
-  prepare(sequence);
   for (const call of calls) call(sequence);
   const batched = create(schema, defaultValue);
-  prepare(batched);
   batched.batch(() => {
     for (const call of calls) call(batched);
   });
   const merged = merge && create(schema, defaultValue);
-  if (merged) {
-    prepare(merged);
-    merged.setValue(merge, WriteOption.Merge);
-  }
+  if (merged) merged.setValue(merge, WriteOption.Merge);
   return {
     sequence: observe(sequence),
     batch: observe(batched),
@@ -72,102 +65,8 @@ const set =
   (root: Root): void =>
     root.find(path)!.setValue(value);
 
-describe('applies the onInactive listener at the operation that closes the gate (WRITE-079)', () => {
-  const listen = (path: string, result: unknown) => (root: Root) => {
-    root.find(path)!.onInactive(() => result);
-  };
-  it.each([
-    {
-      name: 'the leaving leaf',
-      schema: {
-        type: 'object',
-        properties: {
-          on: { type: 'boolean' },
-          y: { type: 'string', controls: { active: '/on === true' } },
-          src: inject('../y', (source) => source),
-        },
-      } satisfies AuthoredSchema,
-      defaultValue: { on: true, y: 'old' },
-      listener: ['/y', 'listener'] as const,
-      named: { '/y': 'new' },
-    },
-    {
-      name: 'a leaving leaf under a live parent',
-      schema: {
-        type: 'object',
-        properties: {
-          on: { type: 'boolean' },
-          o: {
-            type: 'object',
-            properties: {
-              y: { type: 'string', controls: { active: '/on === true' } },
-            },
-          },
-          src: inject('../o/y', (source) => source),
-        },
-      } satisfies AuthoredSchema,
-      defaultValue: { on: true, o: { y: 'old' } },
-      listener: ['/o/y', 'listener'] as const,
-      named: { '/o/y': 'new' },
-    },
-    {
-      name: 'a leaf under a leaving parent',
-      schema: {
-        type: 'object',
-        properties: {
-          on: { type: 'boolean' },
-          o: {
-            type: 'object',
-            controls: { active: '/on === true' },
-            properties: { y: { type: 'string' } },
-          },
-          src: inject('../o/y', (source) => source),
-        },
-      } satisfies AuthoredSchema,
-      defaultValue: { on: true, o: { y: 'old' } },
-      listener: ['/o', { y: 'listener' }] as const,
-      named: { '/o/y': 'new' },
-    },
-    {
-      name: 'a virtual group under a leaving parent',
-      schema: {
-        type: 'object',
-        properties: {
-          on: { type: 'boolean' },
-          o: {
-            type: 'object',
-            controls: { active: '/on === true' },
-            properties: { a: { type: 'string' }, b: { type: 'string' } },
-            options: { virtual: { g: { fields: ['a', 'b'] } } },
-          },
-          src: inject('../o/g', (source) => [source, `${source}b`]),
-        },
-      } satisfies AuthoredSchema,
-      defaultValue: { on: true, o: { a: 'old', b: 'old' } },
-      listener: ['/o', { a: 'listener', b: 'listener' }] as const,
-      named: { '/o/a': 'new', '/o/b': 'newb' },
-    },
-  ])('$name', ({ schema, defaultValue, listener, named }) => {
-    const result = runModes(
-      schema,
-      defaultValue,
-      [set('/on', false), set('/src', 'new')],
-      { on: false, src: 'new' },
-      listen(listener[0], listener[1]),
-    );
-    expect(result.sequence.retained).toMatchObject(named);
-    expect(result.batch).toEqual(result.sequence);
-    expect(result.merge).toEqual({
-      value: { on: false, src: 'new' },
-      retained: Object.fromEntries(
-        Object.keys(named).map((path) => [path, 'listener']),
-      ),
-    });
-  });
-});
-
-describe('applies departure policies to a target written by competing rules (WRITE-079)', () => {
-  const layered = (policy: Record<string, unknown>): AuthoredSchema => ({
+describe('keeps the value of a leaving target written by competing rules (WRITE-079)', () => {
+  const layered: AuthoredSchema = {
     type: 'object',
     properties: {
       low: inject('../object', () => ({ on: false, x: 'x1' })),
@@ -176,48 +75,24 @@ describe('applies departure policies to a target written by competing rules (WRI
         properties: {
           on: { type: 'boolean' },
           x: { type: 'string' },
-          p: {
-            type: 'string',
-            controls: { active: '/object/on === true', ...policy },
-          },
+          p: { type: 'string', controls: { active: '/object/on === true' } },
         },
       },
       high: inject('../object/p', () => 'high'),
     },
-  });
-  it.each([
-    { policy: 'default', controls: {}, retained: { '/object/p': 'high' } },
-    {
-      policy: 'unsetOnInactive',
-      controls: { unsetOnInactive: true },
-      retained: {},
-    },
-    {
-      policy: 'inactiveValue',
-      controls: { inactiveValue: 'resolved' },
-      retained: { '/object/p': 'resolved' },
-    },
-    {
-      policy: 'onInactive',
-      controls: {},
-      listener: 'listener',
-      retained: { '/object/p': 'listener' },
-    },
-  ])('$policy', ({ controls, listener, retained }) => {
+  };
+  it('a rule omitting the target, then a rule naming it', () => {
     const result = runModes(
-      layered(controls),
+      layered,
       { object: { on: true, x: 'x0', p: 'p0' } },
       [set('/low', 'l'), set('/high', 'h')],
       { low: 'l', high: 'h' },
-      (root) => {
-        if (listener) root.find('/object/p')!.onInactive(() => listener);
-      },
     );
     expect(result.sequence.retained).toEqual({ '/object/p': 'high' });
     expect(result.batch).toEqual(result.sequence);
     expect(result.merge).toEqual({
       value: { low: 'l', object: { on: false, x: 'x1' }, high: 'h' },
-      retained,
+      retained: { '/object/p': 'high' },
     });
   });
 });
@@ -308,7 +183,7 @@ describe('a value named for a node whose exit the settlement cancels is written 
           x: { type: 'string' },
           nested: {
             type: 'object',
-            controls: { active: '/on === true', unsetOnInactive: true },
+            controls: { active: '/on === true' },
             properties: { p: { type: 'string' }, q: { type: 'string' } },
           },
         },
@@ -333,7 +208,7 @@ describe('a value named for a node whose exit the settlement cancels is written 
       reopen: 'r',
     };
     expect(result.batch).toEqual({
-      value: { ...expected, object: { x: 'x1', nested: { p: 'v' } } },
+      value: { ...expected, object: { x: 'x1', nested: { p: 'v', q: 'q0' } } },
       retained: {},
     });
     expect(result.merge).toEqual({

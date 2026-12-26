@@ -15,17 +15,9 @@ import type { Action } from '../types';
  * @param action - Action from the probe workload.
  */
 export function applyAction(root: FieldNode, action: Action): void {
-  const option =
-    'automatic' in action
-      ? action.automatic === 'off'
-        ? SetValueOption.DisableAutomaticWrites
-        : action.automatic === 'on'
-          ? SetValueOption.EnableAutomaticWrites
-          : undefined
-      : undefined;
   if ('kind' in action) {
     if (action.kind === 'load' || action.kind === 'form-reset') {
-      reloadFieldNodeForm(root, action.value, option);
+      reloadFieldNodeForm(root, action.value);
       return;
     }
     if (action.kind === 'context') {
@@ -44,8 +36,7 @@ export function applyAction(root: FieldNode, action: Action): void {
   if (!('kind' in action)) {
     node.setValue(
       action.value,
-      (option ?? 0) |
-        (action.merge ? SetValueOption.Merge : SetValueOption.Overwrite),
+      action.merge ? SetValueOption.Merge : SetValueOption.Overwrite,
     );
     return;
   }
@@ -54,10 +45,10 @@ export function applyAction(root: FieldNode, action: Action): void {
       node.resetSubtree();
       return;
     case 'input':
-      writeFieldNodeInput(node, action.value, option);
+      writeFieldNodeInput(node, action.value);
       return;
     case 'update':
-      node.setValue(action.update, option);
+      node.setValue(action.update);
       return;
     case 'clear':
     case 'pop':

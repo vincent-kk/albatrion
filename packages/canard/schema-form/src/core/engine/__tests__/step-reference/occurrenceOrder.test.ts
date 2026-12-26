@@ -87,7 +87,7 @@ it.each([
     const tag = {
       type: 'string',
       controls: {
-        injectTo: (value: unknown) => [
+        inject: (value: unknown) => [
           ['/out', 'superseded'],
           ['/out', value],
         ],

@@ -49,7 +49,7 @@ it.each(validators)(
 );
 
 it.each(validators)(
-  'shows the forbidden index of an inactive item kept in the emitted array under $name',
+  'shows the forbidden index of a position without a field in the emitted array under $name',
   async (config) => {
     await expectFalseSchemaPlacement(config, {
       name: 'forbidden position covered by an untaken then',
@@ -68,7 +68,7 @@ it.each(validators)(
         else: { properties: { list: { type: 'array', items: false } } },
       },
       value: { mode: 'b', x: 'bad', list: ['bad'] },
-      emitted: { mode: 'b', list: [null] },
+      emitted: { mode: 'b', list: ['bad'] },
       dataPath: '/list/0',
       owner: '/list',
     });

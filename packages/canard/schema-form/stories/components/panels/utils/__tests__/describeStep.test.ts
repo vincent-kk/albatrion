@@ -18,10 +18,9 @@ describe('describeStep', () => {
     expect(describeStep({ action: 'remove', path: '/rows', index: 0 })).toBe('Remove item 1 from /rows');
     expect(describeStep({ action: 'update', path: '/rows', index: 1, value: 'x' })).toBe('Set item 2 in /rows to "x"');
   });
-  it('describes form commands, including a reset without automatic writes', () => {
+  it('describes form commands', () => {
     expect(describeStep({ action: 'submit' })).toBe('Submit the form');
     expect(describeStep({ action: 'reset' })).toBe('Reset the form');
-    expect(describeStep({ action: 'reset', automaticWrites: 'disabled' })).toBe('Reset the form without automatic writes');
   });
   it('counts the operations of a batch', () => {
     expect(describeStep({ action: 'batch', steps: [{ action: 'submit' }] })).toBe('Run 1 operation in one batch');

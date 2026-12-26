@@ -3,11 +3,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { isArray } from '@winglet/common-utils/filter';
 
 import { createDispatchTree } from '@/schema-form/core/engine/__tests__/fixtures/createDispatchTree';
-import type {
-  BlueprintSchema,
-} from '@/schema-form/core/engine/structures/blueprint';
 import type { Validator } from '@/schema-form/core/engine/processes/validate';
-import { SchemaFormError } from '@/schema-form/errors';
+import type { BlueprintSchema } from '@/schema-form/core/engine/structures/blueprint';
+import { FormWarningCode, SchemaFormError } from '@/schema-form/errors';
 
 import { dispatchSetValue } from '../utils/entry/dispatchSetValue';
 
@@ -65,7 +63,8 @@ describe('ERROR-004 ERROR-005 58C-01 all dispatch settlement failures', () => {
           right: { type: 'number', controls: { derived: '../left + 1' } },
         },
       },
-      value: { left: 0, right: 0 },
+      before: { left: 0, right: 0 },
+      value: { left: 5, right: 0 },
       codes: ['GUARD_FAILED', 'BUDGET_EXCEEDED'],
       paths: ['', ''],
       cause: 'expression',
@@ -73,18 +72,25 @@ describe('ERROR-004 ERROR-005 58C-01 all dispatch settlement failures', () => {
   ] satisfies {
     name: string;
     schema: BlueprintSchema;
+    /** Written first; its failure is not observed. */
+    before?: unknown;
     value: unknown;
     codes: string[];
     paths: string[];
     cause: string;
   }[])(
     '$name preserves all failures in occurrence order',
-    ({ schema, value, codes, paths, cause }) => {
+    ({ schema, before, value, codes, paths, cause }) => {
       const report = vi.fn();
       const { root } = createDispatchTree(schema, undefined, validator, {
         hasConsumer: () => true,
         report,
       });
+      if (before)
+        expect(() => dispatchSetValue(root, before)).toThrow(
+          'Gate evaluation failed',
+        );
+      report.mockClear();
       let caught: unknown;
       try {
         dispatchSetValue(root, value);
@@ -101,74 +107,75 @@ describe('ERROR-004 ERROR-005 58C-01 all dispatch settlement failures', () => {
       );
       expect(errors.map((error) => error.details.path)).toEqual(paths);
       expect(root.runtime.diagnostics.cause).toBe(cause);
-      expect(report.mock.calls.map(([record]) => record.code)).toEqual(
+      const records = report.mock.calls.map(([record]) => record);
+      const failures = records.filter(({ level }) => level === 'error');
+      expect(failures.map(({ code }) => code)).toEqual(
         errors.map((error) => error.code),
       );
-      for (const [index, [record]] of report.mock.calls.entries()) {
+      for (const [index, record] of failures.entries()) {
         expect(record.error).toBe(errors[index]);
         expect(record).not.toHaveProperty('aggregate');
       }
+      // A field in conflict reads nothing, so its source is reported as unread as well.
+      const unread = records.filter(({ level }) => level !== 'error');
+      expect(unread.map(({ code, path }) => [code, path])).toEqual(
+        paths
+          .filter((_, index) => codes[index] === 'SHARED_NODE_CONFLICT')
+          .map((path) => [FormWarningCode.Misfit, path]),
+      );
       if (codes.includes('BUDGET_EXCEEDED')) {
-        const iterations = 64;
         expect(root.runtime.diagnostics).toMatchObject({
-          exceededBudget: 'solve',
-          iterations,
+          exceededBudget: 'wave',
+          iterations: 1026,
         });
-        expect(root.__outputValue__).toMatchObject({
-          left: 2 * iterations - 1,
-          right: 2 * iterations,
-        });
+        expect(root.__outputValue__).toEqual(before);
       }
     },
   );
 
-  it.each([
-    'derived',
-    'resetInteraction',
-    'unsetOnInactive',
-    'visible',
-  ] as const)('keeps two distinct %s expression failures', (key) => {
-    // The stateful context callback records one shipping execution's evaluations.
-    const evaluated: string[] = [];
-    const active = key === 'unsetOnInactive' ? '../open' : undefined;
-    const { root } = createDispatchTree({
-      type: 'object',
-      properties: {
-        ...(active && { open: { type: 'boolean' } }),
-        a: { type: 'number', controls: { ...(active && { active }), [key]: '@.fail("a")' } },
-        z: { type: 'number', controls: { ...(active && { active }), [key]: '@.fail("z")' } },
-      },
-    });
-    root.runtime.context = {
-      fail: (name: string) => {
-        evaluated.push(name);
-        throw new Error(name);
-      },
-    };
-    if (active) dispatchSetValue(root, { open: true, a: 1, z: 2 });
-    let caught: unknown;
-    try {
-      dispatchSetValue(root, active ? { open: false } : { a: 1, z: 2 });
-    } catch (error) {
-      caught = error;
-    }
-    if (!(caught instanceof SchemaFormError))
-      throw new Error('Expected form error');
-    expect(caught.code).toBe('SCHEMA_FORM_ERROR.MULTIPLE_ERRORS');
-    const errors = caught.details.errors;
-    if (!isArray(errors)) throw new Error('Expected ordered errors');
-    expect(errors.map((error) => error.code)).toEqual([
-      'SCHEMA_FORM_ERROR.EXPRESSION_THREW',
-      'SCHEMA_FORM_ERROR.EXPRESSION_THREW',
-    ]);
-    expect(evaluated).toHaveLength(2);
-    expect(errors.map((error) => error.details.path)).toEqual(
-      evaluated.map((name) => `/${name}`),
-    );
-    expect(errors.map((error) => error.details.schemaPath)).toEqual(
-      evaluated.map((name) => `#/properties/${name}/controls/${key}`),
-    );
-  });
+  it.each(['derived', 'resetInteraction', 'visible'] as const)(
+    'keeps two distinct %s expression failures',
+    (key) => {
+      // The stateful context callback records one shipping execution's evaluations.
+      const evaluated: string[] = [];
+      const { root } = createDispatchTree({
+        type: 'object',
+        properties: {
+          a: { type: 'number', controls: { [key]: '@.fail("a")' } },
+          z: { type: 'number', controls: { [key]: '@.fail("z")' } },
+        },
+      });
+      root.runtime.context = {
+        fail: (name: string) => {
+          evaluated.push(name);
+          throw new Error(name);
+        },
+      };
+      let caught: unknown;
+      try {
+        // A supplied value stays ahead of a formula, so formulas run only for empty fields here.
+        dispatchSetValue(root, key === 'derived' ? {} : { a: 1, z: 2 });
+      } catch (error) {
+        caught = error;
+      }
+      if (!(caught instanceof SchemaFormError))
+        throw new Error('Expected form error');
+      expect(caught.code).toBe('SCHEMA_FORM_ERROR.MULTIPLE_ERRORS');
+      const errors = caught.details.errors;
+      if (!isArray(errors)) throw new Error('Expected ordered errors');
+      expect(errors.map((error) => error.code)).toEqual([
+        'SCHEMA_FORM_ERROR.EXPRESSION_THREW',
+        'SCHEMA_FORM_ERROR.EXPRESSION_THREW',
+      ]);
+      expect(evaluated).toHaveLength(2);
+      expect(errors.map((error) => error.details.path)).toEqual(
+        evaluated.map((name) => `/${name}`),
+      );
+      expect(errors.map((error) => error.details.schemaPath)).toEqual(
+        evaluated.map((name) => `#/properties/${name}/controls/${key}`),
+      );
+    },
+  );
 
   it('keeps missing injection targets after an earlier conflict', () => {
     // The stateful context callback records one shipping execution's evaluations.
@@ -180,7 +187,7 @@ describe('ERROR-004 ERROR-005 58C-01 all dispatch settlement failures', () => {
         first: {
           type: 'string',
           controls: {
-            injectTo: () => {
+            inject: () => {
               evaluated.push('/missing1');
               return { '../missing1': 'X' };
             },
@@ -189,7 +196,7 @@ describe('ERROR-004 ERROR-005 58C-01 all dispatch settlement failures', () => {
         second: {
           type: 'string',
           controls: {
-            injectTo: () => {
+            inject: () => {
               evaluated.push('/missing2');
               return { '../missing2': 'Y' };
             },

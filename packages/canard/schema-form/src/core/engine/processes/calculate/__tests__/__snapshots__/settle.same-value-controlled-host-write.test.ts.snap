@@ -305,6 +305,84 @@ exports[`same-value admission declines and the general path settles > a detached
 }
 `;
 
+exports[`same-value admission declines and the general path settles > a misfit below the root is ended by an equal root write without rows 1`] = `
+{
+  "history": [
+    {
+      "delivered": [
+        {
+          "event": {
+            "options": undefined,
+            "payload": undefined,
+            "type": 256,
+          },
+          "path": "/b/w",
+        },
+      ],
+      "errors": undefined,
+      "nodes": [
+        {
+          "copied": false,
+          "defaultValue": "{"a":{"v":1},"b":{"w":"text","x":3}}",
+          "keys": [
+            "a",
+            "b",
+          ],
+          "misfits": [],
+          "path": "",
+        },
+        {
+          "copied": false,
+          "defaultValue": "{"v":1}",
+          "keys": [
+            "v",
+          ],
+          "misfits": [],
+          "path": "/a",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/a/v",
+        },
+        {
+          "copied": false,
+          "defaultValue": "{"w":"text","x":3}",
+          "keys": [
+            "x",
+          ],
+          "misfits": [],
+          "path": "/b",
+        },
+        {
+          "copied": false,
+          "defaultValue": ""text"",
+          "keys": null,
+          "misfits": [],
+          "path": "/b/w",
+        },
+        {
+          "copied": false,
+          "defaultValue": "3",
+          "keys": null,
+          "misfits": [],
+          "path": "/b/x",
+        },
+      ],
+      "order": "[{"a":{"v":1},"b":{"x":3}},{"a":{"v":1},"b":{"x":3}}]",
+      "records": [],
+      "result": undefined,
+    },
+  ],
+  "reference": {
+    "compared": 2,
+    "outside": undefined,
+  },
+}
+`;
+
 exports[`same-value admission declines and the general path settles > a misfit under the written host declines; a misfit outside it does not 1`] = `
 {
   "history": [
@@ -314,9 +392,10 @@ exports[`same-value admission declines and the general path settles > a misfit u
       "nodes": [
         {
           "copied": false,
-          "defaultValue": "{"a":{"v":1,"rows":[[1],[2]]},"b":{"w":"text"}}",
+          "defaultValue": "{"a":{"v":1,"rows":[[1],[2]]},"b":{"w":"text","x":3}}",
           "keys": [
             "a",
+            "b",
           ],
           "misfits": [
             "/b/w",
@@ -384,8 +463,10 @@ exports[`same-value admission declines and the general path settles > a misfit u
         },
         {
           "copied": false,
-          "defaultValue": "{"w":"text"}",
-          "keys": [],
+          "defaultValue": "{"w":"text","x":3}",
+          "keys": [
+            "x",
+          ],
           "misfits": [
             "/b/w",
           ],
@@ -400,8 +481,125 @@ exports[`same-value admission declines and the general path settles > a misfit u
           ],
           "path": "/b/w",
         },
+        {
+          "copied": false,
+          "defaultValue": "3",
+          "keys": null,
+          "misfits": [],
+          "path": "/b/x",
+        },
       ],
-      "order": "[{"a":{"v":1,"rows":[[1],[2]]}},{"a":{"v":1,"rows":[[1],[2]]}}]",
+      "order": "[{"a":{"v":1,"rows":[[1],[2]]},"b":{"x":3}},{"a":{"v":1,"rows":[[1],[2]]},"b":{"x":3}}]",
+      "records": [],
+      "result": undefined,
+    },
+    {
+      "delivered": [
+        {
+          "event": {
+            "options": undefined,
+            "payload": undefined,
+            "type": 256,
+          },
+          "path": "/b/w",
+        },
+      ],
+      "errors": undefined,
+      "nodes": [
+        {
+          "copied": false,
+          "defaultValue": "{"a":{"v":1,"rows":[[1],[2]]},"b":{"w":"text","x":3}}",
+          "keys": [
+            "a",
+            "b",
+          ],
+          "misfits": [],
+          "path": "",
+        },
+        {
+          "copied": false,
+          "defaultValue": "{"v":1,"rows":[[1],[2]]}",
+          "keys": [
+            "v",
+            "rows",
+          ],
+          "misfits": [],
+          "path": "/a",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/a/v",
+        },
+        {
+          "copied": false,
+          "defaultValue": "[[1],[2]]",
+          "keys": [
+            "0",
+            "1",
+          ],
+          "misfits": [],
+          "path": "/a/rows",
+        },
+        {
+          "copied": false,
+          "defaultValue": "[1]",
+          "keys": [
+            "0",
+          ],
+          "misfits": [],
+          "path": "/a/rows/0",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/a/rows/0/0",
+        },
+        {
+          "copied": false,
+          "defaultValue": "[2]",
+          "keys": [
+            "0",
+          ],
+          "misfits": [],
+          "path": "/a/rows/1",
+        },
+        {
+          "copied": false,
+          "defaultValue": "2",
+          "keys": null,
+          "misfits": [],
+          "path": "/a/rows/1/0",
+        },
+        {
+          "copied": false,
+          "defaultValue": "{"w":"text","x":3}",
+          "keys": [
+            "x",
+          ],
+          "misfits": [],
+          "path": "/b",
+        },
+        {
+          "copied": false,
+          "defaultValue": ""text"",
+          "keys": null,
+          "misfits": [],
+          "path": "/b/w",
+        },
+        {
+          "copied": false,
+          "defaultValue": "3",
+          "keys": null,
+          "misfits": [],
+          "path": "/b/x",
+        },
+      ],
+      "order": "[{"a":{"v":1,"rows":[[1],[2]]},"b":{"x":3}},{"a":{"v":1,"rows":[[1],[2]]},"b":{"x":3}}]",
       "records": [],
       "result": undefined,
     },
@@ -411,13 +609,12 @@ exports[`same-value admission declines and the general path settles > a misfit u
       "nodes": [
         {
           "copied": false,
-          "defaultValue": "{"a":{"v":1,"rows":[[1],[2]]},"b":{"w":"text"}}",
+          "defaultValue": "{"a":{"v":1,"rows":[[1],[2]]},"b":{"w":"text","x":3}}",
           "keys": [
             "a",
+            "b",
           ],
-          "misfits": [
-            "/b/w",
-          ],
+          "misfits": [],
           "path": "",
         },
         {
@@ -481,121 +678,29 @@ exports[`same-value admission declines and the general path settles > a misfit u
         },
         {
           "copied": false,
-          "defaultValue": "{"w":"text"}",
-          "keys": [],
-          "misfits": [
-            "/b/w",
+          "defaultValue": "{"w":"text","x":3}",
+          "keys": [
+            "x",
           ],
+          "misfits": [],
           "path": "/b",
         },
         {
           "copied": false,
           "defaultValue": ""text"",
           "keys": null,
-          "misfits": [
-            "/b/w",
-          ],
+          "misfits": [],
           "path": "/b/w",
         },
-      ],
-      "order": "[{"a":{"v":1,"rows":[[1],[2]]}},{"a":{"v":1,"rows":[[1],[2]]}}]",
-      "records": [],
-      "result": undefined,
-    },
-    {
-      "delivered": [],
-      "errors": undefined,
-      "nodes": [
         {
           "copied": false,
-          "defaultValue": "{"a":{"v":1,"rows":[[1],[2]]},"b":{"w":"text"}}",
-          "keys": [
-            "a",
-          ],
-          "misfits": [
-            "/b/w",
-          ],
-          "path": "",
-        },
-        {
-          "copied": false,
-          "defaultValue": "{"v":1,"rows":[[1],[2]]}",
-          "keys": [
-            "v",
-            "rows",
-          ],
-          "misfits": [],
-          "path": "/a",
-        },
-        {
-          "copied": false,
-          "defaultValue": "1",
+          "defaultValue": "3",
           "keys": null,
           "misfits": [],
-          "path": "/a/v",
-        },
-        {
-          "copied": false,
-          "defaultValue": "[[1],[2]]",
-          "keys": [
-            "0",
-            "1",
-          ],
-          "misfits": [],
-          "path": "/a/rows",
-        },
-        {
-          "copied": false,
-          "defaultValue": "[1]",
-          "keys": [
-            "0",
-          ],
-          "misfits": [],
-          "path": "/a/rows/0",
-        },
-        {
-          "copied": false,
-          "defaultValue": "1",
-          "keys": null,
-          "misfits": [],
-          "path": "/a/rows/0/0",
-        },
-        {
-          "copied": false,
-          "defaultValue": "[2]",
-          "keys": [
-            "0",
-          ],
-          "misfits": [],
-          "path": "/a/rows/1",
-        },
-        {
-          "copied": false,
-          "defaultValue": "2",
-          "keys": null,
-          "misfits": [],
-          "path": "/a/rows/1/0",
-        },
-        {
-          "copied": false,
-          "defaultValue": "{"w":"text"}",
-          "keys": [],
-          "misfits": [
-            "/b/w",
-          ],
-          "path": "/b",
-        },
-        {
-          "copied": false,
-          "defaultValue": ""text"",
-          "keys": null,
-          "misfits": [
-            "/b/w",
-          ],
-          "path": "/b/w",
+          "path": "/b/x",
         },
       ],
-      "order": "[{"a":{"v":1,"rows":[[1],[2]]}},{"a":{"v":1,"rows":[[1],[2]]}}]",
+      "order": "[{"a":{"v":1,"rows":[[1],[2]]},"b":{"x":3}},{"a":{"v":1,"rows":[[1],[2]]},"b":{"x":3}}]",
       "records": [],
       "result": undefined,
     },

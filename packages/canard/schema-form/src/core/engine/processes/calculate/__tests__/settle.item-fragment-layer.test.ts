@@ -90,7 +90,6 @@ describe('array item fragment layer', () => {
     loadFieldNodeAtMount(
       root,
       { flag: true, list: ['a', 'b'] },
-      WriteOption.Overwrite,
     );
     expect([stateKeys(root, 0), stateKeys(root, 1)]).toEqual([
       [true, true, false],
@@ -112,13 +111,11 @@ describe('array item fragment layer', () => {
     loadFieldNodeAtMount(
       on,
       { flag: true, list: [undefined, undefined] },
-      WriteOption.Overwrite,
     );
     const off = createTestTree(schema).root;
     loadFieldNodeAtMount(
       off,
       { flag: false, list: [undefined, undefined] },
-      WriteOption.Overwrite,
     );
     expect(
       [on, off].map((root) =>
@@ -133,38 +130,16 @@ describe('array item fragment layer', () => {
     ]);
   });
 
-  it('WRITE-032 items fragment unsetOnInactive clears its items when it turns off', () => {
+  it('WRITE-032 items fragment keeps its items when it turns off', () => {
     const { root } = createTestTree(
       gatedList(
         {},
-        { controls: { unsetOnInactive: true }, items: { type: 'string' } },
+        { items: { type: 'string' } },
       ),
     );
-    root.runtime.unsetOnInactive = false;
     loadFieldNodeAtMount(
       root,
       { flag: true, list: ['a', 'b'] },
-      WriteOption.Overwrite,
-    );
-    turnOff(root);
-    expect([latentItem(root, 0), latentItem(root, 1)]).toEqual([
-      undefined,
-      undefined,
-    ]);
-  });
-
-  it('WRITE-032 items fragment unsetOnInactive false keeps its items over the Form clear', () => {
-    const { root } = createTestTree(
-      gatedList(
-        {},
-        { controls: { unsetOnInactive: false }, items: { type: 'string' } },
-      ),
-    );
-    root.runtime.unsetOnInactive = true;
-    loadFieldNodeAtMount(
-      root,
-      { flag: true, list: ['a', 'b'] },
-      WriteOption.Overwrite,
     );
     turnOff(root);
     expect([latentItem(root, 0), latentItem(root, 1)]).toEqual(['a', 'b']);
@@ -181,7 +156,6 @@ describe('array item fragment layer', () => {
     loadFieldNodeAtMount(
       root,
       { flag: true, list: ['a', 'b', 'c'] },
-      WriteOption.Overwrite,
     );
     expect([0, 1, 2].map((index) => stateKeys(root, index))).toEqual([
       [true, true, false],
@@ -206,7 +180,6 @@ describe('array item fragment layer', () => {
     loadFieldNodeAtMount(
       root,
       { flag: true, list: [undefined, undefined] },
-      WriteOption.Overwrite,
     );
     expect(
       [0, 1].map((index) => [
@@ -239,7 +212,6 @@ describe('array item fragment layer', () => {
     loadFieldNodeAtMount(
       root,
       { list: [['a', 'b'], ['c']] },
-      WriteOption.Overwrite,
     );
     expect([
       stateKeys(root, 0),

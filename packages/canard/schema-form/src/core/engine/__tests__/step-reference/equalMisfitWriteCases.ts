@@ -149,7 +149,7 @@ export const equalMisfitWriteCases: readonly WriteCase[] = [
         trigger: {
           type: 'boolean',
           controls: {
-            injectTo: (value: unknown) =>
+            inject: (value: unknown) =>
               value === true ? { '/list': [] } : undefined,
           },
         },
@@ -199,7 +199,7 @@ export const equalMisfitWriteCases: readonly WriteCase[] = [
           trigger: {
             type: 'boolean',
             controls: {
-              injectTo: (value: unknown) =>
+              inject: (value: unknown) =>
                 value === true ? { '/list/0': item.placeholder } : undefined,
             },
           },
@@ -259,7 +259,7 @@ export const equalMisfitWriteCases: readonly WriteCase[] = [
           trigger: {
             type: 'boolean',
             controls: {
-              injectTo: (value: unknown) => ({
+              inject: (value: unknown) => ({
                 '/n': value === true ? source : undefined,
               }),
             },

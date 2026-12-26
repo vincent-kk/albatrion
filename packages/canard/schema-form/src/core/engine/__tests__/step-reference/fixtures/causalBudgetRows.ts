@@ -14,7 +14,7 @@ export function causalBudgetRows(branches: 0 | 1 | 2): Schema {
         items: {
           type: 'number',
           controls: {
-            injectTo: (value: unknown) => {
+            inject: (value: unknown) => {
               if (typeof value !== 'number') return {};
               return Object.fromEntries(
                 Array.from({ length: branches }, (_, index) => {

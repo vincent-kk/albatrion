@@ -1,7 +1,6 @@
 import { expect, it } from 'vitest';
 
 import { settleFieldNodeMount as loadFieldNodeAtMount } from '../../../processes/calculate';
-import { WriteOption } from '../../../foundations/types/value';
 import { createTestTree } from '../../fixtures/createTestTree';
 import { ancestorAddress } from '../front-end-parity/ancestorAddress';
 import {
@@ -37,7 +36,6 @@ it.each([
     loadFieldNodeAtMount(
       root,
       { enabled, box: { ready, inner: { value: '2' } } },
-      WriteOption.Overwrite,
     );
     expect(root.__outputValue__).toEqual({
       enabled,
@@ -46,7 +44,7 @@ it.each([
   },
 );
 
-it('keeps the original declaration live when an additional declaration is inactive', () => {
+it('hides a field while the active of an applied additional declaration fails', () => {
   const { root } = createTestTree({
     type: 'object',
     properties: { flag: { type: 'boolean' } },
@@ -57,14 +55,16 @@ it('keeps the original declaration live when an additional declaration is inacti
       },
     ],
   });
-  loadFieldNodeAtMount(root, { flag: true }, WriteOption.Overwrite);
-  expect(root.__outputValue__).toEqual({ flag: true });
+  loadFieldNodeAtMount(root, { flag: true });
+  expect(root.__childrenByName__?.flag).toBeUndefined();
+  expect(root.__outputValue__).toEqual({});
 });
 
-it('admits a field from its alternative when the base declaration is inactive', () => {
+it('hides a field while the active of its base declaration fails', () => {
   const { root } = createTestTree(alternativeAdmission);
-  loadFieldNodeAtMount(root, {}, WriteOption.Overwrite);
-  expect(root.__outputValue__).toEqual({ label: 'alternative' });
+  loadFieldNodeAtMount(root, {});
+  expect(root.__childrenByName__?.label).toBeUndefined();
+  expect(root.__outputValue__).toEqual({});
 });
 
 it.each([
@@ -77,7 +77,6 @@ it.each([
     loadFieldNodeAtMount(
       root,
       { enabled, box: { label: 'x' } },
-      WriteOption.Overwrite,
     );
     expect(
       root.__childrenByName__?.box?.__childrenByName__?.label !== undefined,

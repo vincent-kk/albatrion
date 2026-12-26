@@ -84,14 +84,14 @@ describe.each([
   },
 );
 
-it('drops other entries of a refused return while applying a separate handler', () => {
+it('applies the other entries of a return with a refused one', () => {
   const schema = {
     type: 'object',
     properties: {
       source: {
         type: 'string',
         controls: {
-          injectTo: (value: unknown) =>
+          inject: (value: unknown) =>
             value === 'fire'
               ? [
                   ['/first', 'replaced'],
@@ -105,7 +105,7 @@ it('drops other entries of a refused return while applying a separate handler', 
         type: 'string',
         controls: {
           derived: '../source',
-          injectTo: (value: unknown) =>
+          inject: (value: unknown) =>
             value === 'fire' ? { '/accepted': 'written' } : undefined,
         },
       },
@@ -137,10 +137,13 @@ it('drops other entries of a refused return while applying a separate handler', 
     accepted: 'written',
   };
   const reference = play(schema, initial, { path: '/source', value: 'fire' });
-  expect([root.outputValue, reference.readings.get('')?.output]).toEqual([
-    expected,
-    expected,
-  ]);
+  // The step reference drops the whole return; the engine drops only the entry without a target.
+  expect(reference.readings.get('')?.output).toEqual(expected);
+  expect(root.outputValue).toEqual({
+    ...expected,
+    first: 'replaced',
+    last: 'replaced',
+  });
   expect(reference.error).toBeUndefined();
   expect(reports).toHaveLength(1);
   expect(reference.failures).toHaveLength(1);
@@ -155,7 +158,7 @@ it('reports a refused handler attachment at the load boundary', () => {
     properties: {
       source: {
         type: 'string',
-        controls: { injectTo: () => ({ '@': 'refused' }) },
+        controls: { inject: () => ({ '@': 'refused' }) },
       },
     },
   } satisfies Parameters<typeof startSceneRun>[0]['schema'];

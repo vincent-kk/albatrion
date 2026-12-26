@@ -1,6 +1,6 @@
 import type { FormScenario } from '../types';
 
-/** Direct type selection reads its own admitted raw input. */
+/** A field whose value selects its own type never settles, so the input is discarded. */
 export const directFeedbackScenario = {
   name: 'union.feedback-direct-selector',
   schema: { type: 'object', properties: {
@@ -11,13 +11,13 @@ export const directFeedbackScenario = {
   ] },
   steps: [
     { action: 'setValue', path: '', value: { a: 0 }, expect: {
-      values: { '/a': '0' }, outputValue: { a: '0' },
-      diagnostics: { status: 'stable' },
+      values: { '/a': undefined }, outputValue: {},
+      diagnostics: { status: 'degraded', cause: 'budget' },
     } },
   ],
 } satisfies FormScenario;
 
-/** Selecting through a derived copy can exhaust the loop budget. */
+/** Selecting through a derived copy does not settle either. */
 export const indirectFeedbackScenario = {
   name: 'union.feedback-indirect-nonconvergent',
   schema: {
@@ -32,7 +32,7 @@ export const indirectFeedbackScenario = {
     ],
   },
   steps: [{ action: 'setValue', path: '', value: { a: 0 }, expect: {
-    values: { '/a': '0', '/copy': false }, outputValue: { a: '0', copy: false },
+    values: { '/a': undefined, '/copy': undefined }, outputValue: {},
     diagnostics: { status: 'degraded', cause: 'budget' },
   } }],
 } satisfies FormScenario;

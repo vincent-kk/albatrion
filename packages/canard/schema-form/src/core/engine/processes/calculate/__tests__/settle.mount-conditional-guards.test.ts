@@ -7,7 +7,6 @@ import { createTestTree } from '../../../__tests__/fixtures/createTestTree';
 import { ajvConditionProvider } from '../../../__tests__/step-reference/ajvConditionProvider';
 import type { BlueprintSchema } from '../../../structures/blueprint';
 import { ValidationMode } from '../../../foundations/types/state';
-import { WriteOption } from '../../../foundations/types/value';
 import type { Validator } from '../../validate';
 import { dispatchMount, dispatchValidate } from '../../dispatch';
 import { pinPresentReadings } from './fixtures/pinPresentReadings';
@@ -59,7 +58,7 @@ const mount = (
   };
   const { root } = createTestTree(schema, validator);
   root.runtime.validationMode = mode;
-  dispatchMount(root, undefined, WriteOption.Overwrite, {
+  dispatchMount(root, undefined, {
     deferValidation: true,
   });
   expect(root.runtime.commitNumber).toBe(1);

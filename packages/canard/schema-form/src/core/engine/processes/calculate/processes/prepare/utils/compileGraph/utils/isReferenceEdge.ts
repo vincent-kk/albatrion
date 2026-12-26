@@ -2,7 +2,7 @@ import type { EdgeInput } from '../../../../../structures/contract/types/graphIn
 import type { CompileUnit } from '../../../types/compileUnit';
 
 /**
- * Recognize reference bindings for whole-root admission (MODEL 82). Ordinary passes refuse an authored holder or
+ * Recognize reference bindings for whole-root admission. Ordinary passes refuse an authored holder or
  * a repeated ancestor layout. The ungated reference pass follows the holder and cuts back edges before expansion.
  * @param unit - The unit the field is compiled in.
  * @param parent - The field's parent occurrence in `unit`, -1 for the unit's root.

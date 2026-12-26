@@ -48,7 +48,7 @@ describe('branch-switch constant-factor regression records', () => {
   it('keeps the pending-exit path count while two exits wait at one path', () => {
     runOnStepReference(CHAINED, () => {
       const { root } = createTestTree(CHAINED);
-      settleFieldNodeMount(root, { s: 0, p: 'keep' }, WriteOption.Overwrite);
+      settleFieldNodeMount(root, { s: 0, p: 'keep' });
       const original = root.__childrenByName__!.p;
       writeSettlementFixture(
         root.__childrenByName__!.s,
@@ -64,7 +64,7 @@ describe('branch-switch constant-factor regression records', () => {
   it('encodes no unrelated inactive path while the outgoing branch is pending', () => {
     runOnStepReference(BRANCHES, () => {
       const { root } = createTestTree(BRANCHES);
-      settleFieldNodeMount(root, { kind: 0 }, WriteOption.Overwrite);
+      settleFieldNodeMount(root, { kind: 0 });
       writeSettlementFixture(
         root.__childrenByName__!.kind,
         9,

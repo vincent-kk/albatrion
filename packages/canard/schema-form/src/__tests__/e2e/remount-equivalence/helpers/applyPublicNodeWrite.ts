@@ -28,17 +28,16 @@ export function applyPublicNodeWrite(
     retained.set(write.key ?? '', node);
     return;
   }
-  if (write.action === 'same')
-    return node.setValue(node.outputValue, write.option);
+  if (write.action === 'same') return node.setValue(node.outputValue);
   if (write.action === 'bulk')
-    return node.setValue(
-      { ...(node.outputValue as object), ...(write.value as object) },
-      write.option,
-    );
+    return node.setValue({
+      ...(node.outputValue as object),
+      ...(write.value as object),
+    });
   if (write.action === 'merge')
     return node.setValue(write.value, SetValueOption.Merge);
   if (write.action === 'setValue' || write.action === 'retained')
-    return node.setValue(write.value, write.option);
+    return node.setValue(write.value);
   if (write.action === 'reset' || write.action === 'resetSubtree')
     return node.resetSubtree();
   if (node.type !== 'array')

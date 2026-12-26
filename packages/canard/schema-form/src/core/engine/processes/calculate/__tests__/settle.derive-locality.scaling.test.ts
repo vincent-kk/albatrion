@@ -34,7 +34,6 @@ describe('derive rule locality', () => {
       loadFieldNodeAtMount(
         root,
         { source: 'A', changed: 'A' },
-        WriteOption.Overwrite,
       );
       const parse = vi.spyOn(JSON, 'parse');
       try {

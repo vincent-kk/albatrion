@@ -15,7 +15,7 @@
 ## 검증
 
 - **read** BR7 경계 기록에 종료 행이 생겼고 `DIFFERS`는 0개입니다.
-- **run** GA 2,561장면·8,779끝점 중 계약 2,146장면·7,512끝점 차이 0, 오라클 180/180입니다. 제품 경로 terminal 400, injectTo 11, ref 4입니다. GA (original evidence: out/br8-ga-run.log)
+- **run** GA 2,561장면·8,779끝점 중 계약 2,146장면·7,512끝점 차이 0, 오라클 180/180입니다. 제품 경로 terminal 400, inject 11, ref 4입니다. GA (original evidence: out/br8-ga-run.log)
 - **run** `measure.mts` 경계 5 종료 0, 경로 누락과 오거부 각 0입니다. `standingChecks.sh br8` 재실행에서 43/43 통과입니다. BR7 대비 일곱 명령어 비율은 0.9998–1.0027이고 방문 횟수 검사도 통과했습니다. 첫 실행의 방문 검사에는 BR7이 아직 정규 위치에 기록을 쓰지 않았습니다. 상시 검사 (original evidence: out/br8-standing.log)
 - **run** BR4 증인 28개에서 27개 통과 및 95번의 기존 실패와 경로가 일치합니다. `refusals.sh br8`은 225개 시험·381개 폼에서 BR7과 거부 계수 및 경로 차이 0입니다. 증인 (original evidence: out/br8-witnesses.tsv) · 거부 (original evidence: out/br8-refusals.txt)
 - **run** 지정 배열 13파일·97시험에서 86개 통과, 기존 실패 11개입니다. 배열 (original evidence: out/br8-array-tests.log)

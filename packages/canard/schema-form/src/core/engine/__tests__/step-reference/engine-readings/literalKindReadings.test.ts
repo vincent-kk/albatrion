@@ -70,7 +70,7 @@ const cases: readonly LiteralKindWitness[] = [
     ],
   },
   {
-    name: 'H2: conflicting gated kinds retain the first selected row',
+    name: 'H2: conflicting gated kinds retain the first selected row without a value',
     schema: conflictForm,
     keepsSource: true,
     source: value('hi', 'text'),
@@ -80,7 +80,7 @@ const cases: readonly LiteralKindWitness[] = [
     ],
     expected: [
       [['string'], 'string', 'hi'],
-      [['string'], 'string', 'hi'],
+      [['string'], 'string', undefined, true],
       [['string'], 'string', 'hi'],
     ],
   },
@@ -161,8 +161,8 @@ const cases: readonly LiteralKindWitness[] = [
     keepsSource: true,
     writes: [{ path: '/mode', value: 'on' }],
     expected: [
-      [['string'], 'string', '1'],
-      [['string'], 'string', '1'],
+      [['string'], 'string', undefined, true],
+      [['string'], 'string', undefined, true],
     ],
   },
   {

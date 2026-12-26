@@ -3,6 +3,7 @@ import { clone } from '@winglet/common-utils/object';
 import type { readReferenceBudgets } from '../../fixtures/readReferenceBudgets';
 import { readReferenceEdge } from '../../fixtures/readReferenceEdge';
 import { readUnreportedExit } from '../../fixtures/readUnreportedExit';
+import { restateVacantItems } from '../../fixtures/restateVacantItems';
 import { readReferenceInactiveSources } from '../../step-reference/readReferenceInactiveSources';
 import { same } from '../../step-reference/same';
 import type { MemberReport, Result, State } from '../../step-reference/types';
@@ -18,7 +19,6 @@ import type { readReferenceDiagnostics } from '../reference/readReferenceDiagnos
 import { readReferenceReplacements } from '../reference/readReferenceReplacements';
 import type {
   BatchMemberReading,
-  DepartureCall,
   Difference,
   ProbeForm,
   ProbeOperation,
@@ -40,7 +40,6 @@ import { valueDifferences } from './valueDifferences';
  * @param handlerCounts - Actual handler invocations grouped by addressed path.
  * @param diagnostics - Independently ordered reference failure records.
  * @param budgets - Reference phases and authored participants in member order.
- * @param departures - Ordered resolver invocations from both replays.
  * @param form - Form requesting identity observations.
  * @returns Observed differences, including named failures.
  */
@@ -58,17 +57,14 @@ export function compareBoundary(
   handlerCounts: Readonly<Record<string, number>>,
   diagnostics: ReturnType<typeof readReferenceDiagnostics>,
   budgets: ReturnType<typeof readReferenceBudgets>,
-  departures: {
-    engine: readonly DepartureCall[];
-    reference: readonly DepartureCall[];
-  },
   form: Pick<ProbeForm, 'identityPaths'>,
 ): Difference[] {
   // The reference allocates fresh bookkeeping IDs on a root load.
   const compareIdentity =
     kind !== 'load' && kind !== 'reload-output' && kind !== 'form-reset';
   const differences: Difference[] = [];
-  const referenceOutput = result.readings.get('')?.output;
+  const readings = restateVacantItems(result.readings);
+  const referenceOutput = readings.get('')?.output;
   const compare = (
     channel: string,
     path: string,
@@ -119,10 +115,10 @@ export function compareBoundary(
         ? { value: expectedInactive.get(path) }
         : undefined,
     );
-  const paths = new Set([...after.keys(), ...result.readings.keys()]);
+  const paths = new Set([...after.keys(), ...readings.keys()]);
   for (const path of paths) {
     const actual = after.get(path);
-    const expected = result.readings.get(path);
+    const expected = readings.get(path);
     compare('live', path, actual !== undefined, expected?.isLive === true);
     if (actual && expected?.isLive) {
       differences.push(
@@ -162,7 +158,6 @@ export function compareBoundary(
     engineBoundary.reportMembers.map(readEngineReportOrder),
     reportMembers.map(readReferenceReportOrder),
   );
-  compare('departure order', '', departures.engine, departures.reference);
   const calls = new Map<string, number>();
   for (const { path } of result.calls)
     calls.set(path, (calls.get(path) ?? 0) + 1);

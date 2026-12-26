@@ -15,7 +15,7 @@ it('does not bring a retired candidate into a newly grown array position', () =>
         start: {
           type: 'boolean',
           controls: {
-            injectTo: (value) => (value ? { '../o': { z: 'middle' } } : {}),
+            inject: (value) => (value ? { '../o': { z: 'middle' } } : {}),
           },
         },
         o: {
@@ -42,7 +42,7 @@ it('does not bring a retired candidate into a newly grown array position', () =>
           type: 'boolean',
           controls: {
             derived: '/o/z === "middle" ? true : /finish',
-            injectTo: (value) =>
+            inject: (value) =>
               value ? { '../o/list': ['latest'], '../on': false } : {},
           },
         },

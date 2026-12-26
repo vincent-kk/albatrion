@@ -2,6 +2,8 @@
 **Support** — 32개 연산 중 기준 29개 통과·이름 있는 거부 0개·기대와 다른 동작 3개, 후보 24개 통과·이름 있는 거부 8개입니다. 너비 64·256·1,024·4,096의 사전 판정이 모두 같습니다.<br>
 **Risk** — 기준과 후보에 같은 스키마와 준비 쓰기를 주어도 결과가 다를 수 있습니다. 현재 `object-write`의 준비 출력부터 다릅니다.
 
+이 기록에 적힌 `bench/speed/`의 도구는 지금 `tools/benchmarks/speed/`에 있습니다. 실행 방법은 [도구 안내](../../../tools/README.md#elapsed-time)를 따릅니다.
+
 ## Work order 1 — Record protocol
 
 패키지 루트 기준 `node --test bench/speed/__tests__/record.test.mjs`에서 거부에 시간 삽입, 중복 또는 누락 셀, 마지막 채택 슬롯 누락, 원시 슬롯으로 재현되지 않는 요약을 검사했습니다. 같은 원오류의 중복 수신만 합치고, 이름 없는 오류와 연산 중 오류를 구분하는 검사도 통과했습니다. 레코드에는 05의 명령어 수와 메모리를 위한 필드가 있습니다.
@@ -12,7 +14,7 @@
 
 ## Work order 3 — Engine bindings
 
-`node bench/speed/verify.mjs --check bindings`로 양쪽의 번들 경로와 해시, 별도 PID, Node 실행 파일과 플래그, 쓰기·배열·배치·문맥·검증을 확인했습니다. `bench/distEngine/loadDistEngine.ts`의 번들 사본에 export를 추가하는 방식과 값 순회, `createBenchmarkValidator.ts`의 AJV 옵션 및 오류 변환을 옮겼습니다. 브라우저나 Form을 마운트하지 않고 같은 바인딩 진입점으로 트리를 생성하고 마운트합니다. 제품 파일과 공개 export는 그대로 두었습니다.
+`node bench/speed/verify.mjs --check bindings`로 양쪽의 번들 경로와 해시, 별도 PID, Node 실행 파일과 플래그, 쓰기·배열·배치·문맥·검증을 확인했습니다. `benchmarks/distEngine/loadDistEngine.ts`의 번들 사본에 export를 추가하는 방식과 값 순회, `createBenchmarkValidator.ts`의 AJV 옵션 및 오류 변환을 옮겼습니다. 브라우저나 Form을 마운트하지 않고 같은 바인딩 진입점으로 트리를 생성하고 마운트합니다. 제품 파일과 공개 export는 그대로 두었습니다.
 
 ## Work order 4 — Catalog and witnesses
 
@@ -22,7 +24,7 @@
 | --- | --- | --- |
 | `object-write` | 준비 쓰기 두 번 뒤 독립 수식의 `v0`은 1입니다. 모델 기대값은 2입니다. | 통과 |
 | `delivery` | 통과 | `controls.watch` |
-| `inject-gated` | `approved=true` 뒤 `receipt`가 출력에 없습니다. 기대값은 `SKU`입니다. | `controls.injectTo` |
+| `inject-gated` | `approved=true` 뒤 `receipt`가 출력에 없습니다. 기대값은 `SKU`입니다. | `controls.inject` |
 | `ref-gated` | 통과 | `gate` |
 | `strategy-switch` | 로드에서 `TERMINAL_STRATEGY_MISMATCH`가 발생합니다. 구조화된 거부 요건을 충족하지 않습니다. | `options.terminal` |
 | `terminal-fixed` | 통과 | `options.terminal` |
@@ -38,7 +40,7 @@
 
 ## Work order 5 — Sampling and slowdown
 
-`node --test bench/speed/__tests__/sampling.test.mjs`에서 ABBA·BAAB 교대, 단독 측 슬롯, 짧은 슬롯의 반복 수 증분, 짝별 비율의 중앙값과 선형 보간 사분위를 확인했습니다. 보간식은 `bench/alternating/utils/summarizeSamples.ts`에서 옮겼습니다.
+`node --test bench/speed/__tests__/sampling.test.mjs`에서 ABBA·BAAB 교대, 단독 측 슬롯, 짧은 슬롯의 반복 수 증분, 짝별 비율의 중앙값과 선형 보간 사분위를 확인했습니다. 보간식은 `benchmarks/alternating/utils/summarizeSamples.ts`에서 옮겼습니다.
 
 `node bench/speed/verify.mjs --check slowdown`을 단독 실행했습니다. `commit=256`이 호출하는 `setValue` 한 곳에 981,786회 반복을 넣었습니다. 변경 사본 SHA-256은 `1df880167c5bcb241ef8fa9fe88a4eadc4e299ab15697c15eba04d71e26d0d65`입니다. 변경한 쪽에서 표본마다 호출 1회, 반대쪽에서 호출 0회였으며 원본과 관측값이 같았습니다.
 
@@ -137,7 +139,7 @@ Standard에서도 네 셀이 재시도 없이 통과했습니다. 중앙값의 �
 
 작업 시작 시점의 HEAD `9b5ceab7e57fd36aa5e2903b069db31aef2e6464`를 후보로, `41c0ce5b08fb5ddfe79538f2b3e32c4c5563d098`을 기준으로 고정했습니다. 준비 명령은 **121.36초**였으며 기준 번들은 캐시에서 재사용하고 후보 번들만 새로 빌드했습니다. 이후 세 실행은 준비된 번들을 재사용했습니다.
 
-Work 2 근거는 [H4](H4-BRANCH-POINT.md)의 실행 커밋 `0f4ca7d1edc812d82e41cae20c4485705394b387`입니다. 당시 전체 대조의 미등록 실패 5건과 불안정 통과 7건은 H4에 기록되어 있습니다. 그 커밋과 측정 후보 사이의 변경은 워크플로 문서·ignore 규칙·기대 실패 목록에 한정됩니다. 계측 전에 브랜치가 문서 커밋으로 전진해 `--candidate`에 시작 커밋을 명시했습니다.
+Work 2 근거는 분기점 전체 실행(H4)의 커밋 `0f4ca7d1edc812d82e41cae20c4485705394b387`입니다. 당시 전체 대조의 미등록 실패 5건과 불안정 통과 7건은 H4에 기록되어 있습니다. 그 커밋과 측정 후보 사이의 변경은 워크플로 문서·ignore 규칙·기대 실패 목록에 한정됩니다. 계측 전에 브랜치가 문서 커밋으로 전진해 `--candidate`에 시작 커밋을 명시했습니다.
 
 | Run | Wall time | Paired | Single-side | Refused | Incomparable | Noise bound |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |

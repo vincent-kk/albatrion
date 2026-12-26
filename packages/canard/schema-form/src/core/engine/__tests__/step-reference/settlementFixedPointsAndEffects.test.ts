@@ -100,7 +100,7 @@ it('an attached handler runs on load and fills only an empty destination', () =>
     allOf: [
       {
         controls: { active: './lock === true' },
-        properties: { n: { controls: { injectTo: 'v => ({"../t": 1})' } } },
+        properties: { n: { controls: { inject: 'v => ({"../t": 1})' } } },
       },
     ],
   };
@@ -173,7 +173,7 @@ it('a transient handler call can leave the same final state', () => {
     properties: {
       n: {
         type: JSON_VALUE_TYPES,
-        controls: { injectTo: 'v => ({"../t": v})' },
+        controls: { inject: 'v => ({"../t": v})' },
       },
       t: { type: JSON_VALUE_TYPES },
     },
@@ -222,7 +222,7 @@ it('a newly selected default can fill later in its appearance operation', () => 
       n: {
         type: JSON_VALUE_TYPES,
         default: true,
-        controls: { injectTo: 'v => ({"../gate": true})' },
+        controls: { inject: 'v => ({"../gate": true})' },
       },
       gate: { type: JSON_VALUE_TYPES },
       p: { type: JSON_VALUE_TYPES },
@@ -243,7 +243,7 @@ it('a repeatedly reacting rule cannot retain its temporary writes', () => {
     properties: {
       n: {
         type: JSON_VALUE_TYPES,
-        controls: { injectTo: 'v => ({"../n": 1 - v})' },
+        controls: { inject: 'v => ({"../n": 1 - v})' },
       },
     },
   };
@@ -260,7 +260,7 @@ it('appearance alone can call a handler with absence', () => {
       on: { type: JSON_VALUE_TYPES },
       p: {
         type: JSON_VALUE_TYPES,
-        controls: { active: '../on', injectTo: 'v => ({})' },
+        controls: { active: '../on', inject: 'v => ({})' },
       },
     },
   };

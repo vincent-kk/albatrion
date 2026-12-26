@@ -32,7 +32,10 @@ export function bindGateOccurrence(
   const reads = bindConditionReads(owner, definition, host, context);
   if (typeof reads === 'string') return reads;
   const rawTarget =
-    definition.perTarget && owner === unit && reads.includes(field)
+    GUARD_CONDITION_KEY in definition.condition &&
+    definition.perTarget &&
+    owner === unit &&
+    reads.includes(field)
       ? field
       : -1;
   const key = gateIdentity(definition, owner.graph.slot[host], rawTarget);
@@ -44,7 +47,7 @@ export function bindGateOccurrence(
     const bound = bindGateOccurrence(unit, field, required, context);
     if (typeof bound === 'string') return bound;
     prerequisites.push(
-      makeGateCoordinate(owner, bound[0], bound[1], required.negated),
+      makeGateCoordinate(owner, bound[0], bound[1], required),
     );
   }
   const at = addOccurrence(
@@ -75,18 +78,20 @@ export function bindGateOccurrence(
   });
   const declaration = describeGateDeclaration(definition);
   (owner.graph.equationDeclarations ??= new Map()).set(at, () => declaration);
-  owner.graph.formula[at] = (view) =>
-    evaluateCondition(
-      definition,
-      reads.map((read) => view[read]),
-    );
-  owner.graph.reads[at] = [
+  const consumed = [
     ...new Set([
       ...reads.filter((read) => read !== -1),
       ...prerequisites.map(({ occurrence }) => occurrence),
     ]),
   ];
-  owner.holders.push(reads, owner.graph.reads[at]);
+  const places = reads.map((read) => consumed.indexOf(read));
+  owner.graph.formula[at] = (facts) =>
+    evaluateCondition(
+      definition,
+      places.map((place) => facts[place]),
+    );
+  owner.graph.reads[at] = consumed;
+  owner.holders.push(reads, consumed);
   registry.set(key, at);
   owner.graph.rawReaders ??= new Map();
   if (rawTarget >= 0) {

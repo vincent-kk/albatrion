@@ -26,7 +26,7 @@
 - [read] `EngineState.childLayouts`는 연산 스크래치(operation scratch)입니다. 부모별 변경 자리만 기록하도록 기존 Set을 Map으로 바꿨으며 연산 시작에서 비웁니다.
 - [run] 동일 GA 장면에서 전체/증분 비교 7,501경계, 출력·엔진 참조 목록 각 14,116건, 레코드 목록·자체 키 순서 13,823건입니다. 미변경 참조 단언은 출력 1,736건, 엔진 목록 4,853건, 레코드 목록 4,560건입니다. 전체 비교 (original evidence: out/sp4-cost/projection-resumed.log)
 - [run] 격리 변이 `append-returning-key`, `drop-child-edits`, `forget-child-lookup-order`가 출력 키 순서, 엔진 참조 목록, 레코드 키 순서에서 각각 실패했고 제거한 실행은 종료 0입니다.
-- [run] `rungates.sh sp4` 계약 2,146장면·7,512끝점 차이 0, 오라클 180/180, 제품 terminal 400·injectTo 11·ref 4입니다. 경계 5에서 경로 누락과 오거부가 각각 0입니다. GA (original evidence: out/sp4-gates.log) · 경계 (original evidence: out/sp4-standing/measure.log)
+- [run] `rungates.sh sp4` 계약 2,146장면·7,512끝점 차이 0, 오라클 180/180, 제품 terminal 400·inject 11·ref 4입니다. 경계 5에서 경로 누락과 오거부가 각각 0입니다. GA (original evidence: out/sp4-gates.log) · 경계 (original evidence: out/sp4-standing/measure.log)
 - [read/run] 게이트 2,693,772/5,225,362/16,808,970 → 2,216,942/3,042,341/6,997,081. oneOf 1,724,590/3,160,287/9,259,194 → 1,426,223/1,846,425/3,860,619입니다. [기준](../../steps/05-speed/records/inputs/cost4/REPORT.md) · SP4 (original evidence: out/sp4-standing/gateWidth.log)
 - [run] 상시 검사 45/45입니다. 폭별로 증가한 계측 함수는 0개입니다. 게이트 증가분 4,780,139 ≤ 5,475,812(0.9603배), oneOf 2,434,396 ≤ 2,737,906(0.9781배)입니다. BR9 기록을 넣으면 호출과 명령어 기준이 모두 실패합니다. 상시 검사 (original evidence: out/sp4-standing-resumed.log) · BR9 검증 실패 (original evidence: out/sp4-cost/baseline-width/expected-failure.log)
 - [run] g0 상대 18셀은 BR9 기준 대비 모두 +1% 이내입니다. 두 수준이 있었던 셀은 분리한 BR9로 재측정했습니다. 나머지는 분리 BR9와 기존 두 기록 중 최솟값을 적용한 경우에도 최대 +0.777%였습니다. 18셀 (original evidence: out/sp4-instruction-comparison.tsv)

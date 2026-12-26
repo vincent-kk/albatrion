@@ -10,7 +10,7 @@ it('commits the reactions to an intermediate value that a later write restores',
     properties: {
       a: {
         type: JSON_VALUE_TYPES,
-        controls: { injectTo: 'v => ({ "../b": v === 1 ? 7 : undefined })' },
+        controls: { inject: 'v => ({ "../b": v === 1 ? 7 : undefined })' },
       },
       b: { type: JSON_VALUE_TYPES },
     },
@@ -98,8 +98,7 @@ it('continues from budget fallback and keeps every settlement error for the edge
         spin: {
           type: JSON_VALUE_TYPES,
           controls: {
-            injectTo:
-              'v => ({ "../spin": v === undefined ? undefined : v + 1 })',
+            inject: 'v => ({ "../spin": v === undefined ? undefined : v + 1 })',
           },
         },
         save: { type: JSON_VALUE_TYPES },

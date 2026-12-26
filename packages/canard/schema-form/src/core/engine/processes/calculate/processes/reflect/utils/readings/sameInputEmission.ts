@@ -1,7 +1,5 @@
 import { isArray, isPlainObject } from '@winglet/common-utils/filter';
-import { hasOwnProperty } from '@winglet/common-utils/lib';
-
-import { isSameDeliveryValue } from './isSameDeliveryValue';
+import { hasOwnProperty, isSameValueZero } from '@winglet/common-utils/lib';
 
 /**
  * Compare an input emission with a stored source, treating undefined object members as absent.
@@ -21,7 +19,7 @@ export function sameInputEmission(
       if (after === null || after === undefined) continue;
       return false;
     }
-    if (isSameDeliveryValue(before, after)) continue;
+    if (isSameValueZero(before, after)) continue;
     if (isArray(before) && isArray(after)) {
       if (before.length !== after.length) return false;
       for (let index = 0; index < before.length; index++) {

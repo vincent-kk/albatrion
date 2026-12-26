@@ -167,14 +167,14 @@ describe('TEST-077 union write paths', () => {
     expect(root.find('/target')?.isMisfit).toBe(false);
   });
 
-  it('TEST-077 injectTo writes through the effective union list', () => {
+  it('TEST-077 inject writes through the effective union list', () => {
     const { root } = makeFieldNodeTree({
       type: 'object',
       properties: {
         source: {
           type: 'string',
           controls: {
-            injectTo: (value: unknown) => ({ '../target': value }),
+            inject: (value: unknown) => ({ '../target': value }),
           },
         },
         target: { type: ['number', 'boolean'] },

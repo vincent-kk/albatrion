@@ -18,6 +18,8 @@ import { addOccurrence } from './addOccurrence';
 import { bindExpression } from './bindExpression';
 import { bindProjectionOptions } from './bindProjectionOptions';
 import { bindValueRules } from './bindValueRules';
+import { bindWatchReads } from './bindWatchReads';
+import { readEmptyStart } from './readEmptyStart';
 
 const FLAG_NAMES = [CONTROL_KEY.visible, CONTROL_KEY.readOnly, CONTROL_KEY.disabled] as const;
 
@@ -29,10 +31,10 @@ const NO_FLAG_CELLS: FlagCells = Object.freeze({
 });
 
 /**
- * Bind the rules of one compiled field (MODEL 38, 112, 116): its default (the last facet stating one), its formula
- * (the facet stating `derived`) and one flag occurrence per flag a facet states as an expression. Refuses, by name, a
+ * Bind the rules of one compiled field: its output options, its default (the last facet stating one), its formula
+ * (the facet stating `derived`), which also observes the watched paths, and one flag occurrence per flag a facet states as an expression. Refuses, by name, a
  * rule outside the compiled scope.
- * @param unit - The field's unit; sets `defaults`, formulas and reads in its graph, and appends flag occurrences.
+ * @param unit - The field's unit; sets `defaults`, output options, a template root's `emptyStart`, formulas and reads in its graph, and appends flag occurrences.
  * @param draft - The field's draft.
  * @param id - The field's occurrence.
  * @param contextSlot - The occurrence of the whole form context in the form's unit.
@@ -45,12 +47,14 @@ export function bindFieldRules(
   contextSlot: number,
 ): FieldFacts | string {
   const { graph } = unit;
-  const projection = unit.fixedInjections
-    ? bindProjectionOptions(graph, id, draft.facets)
-    : undefined;
-  if (projection) return projection;
+  bindProjectionOptions(graph, id, draft.facets);
+  if (id === 0) graph.emptyStart = readEmptyStart(draft.facets);
   const derived = bindValueRules(unit, draft, id);
   if (typeof derived === 'string') return derived;
+  const watched = derived
+    ? bindWatchReads(unit, id, draft.facets, contextSlot)
+    : [];
+  if (typeof watched === 'string') return watched;
   const refusal =
     derived &&
     bindExpression(
@@ -59,6 +63,7 @@ export function bindFieldRules(
       { field: id, subject: CONTROL_KEY.derived, expression: derived },
       CONTROL_KEY.derived,
       contextSlot,
+      watched,
     );
   if (refusal) return refusal;
   let cells: Record<keyof FlagCells, number> | undefined;

@@ -3,8 +3,8 @@ import Ajv from 'ajv';
 import draft04 from 'ajv/lib/refs/json-schema-draft-04.json';
 import { afterEach, expect, it, vi } from 'vitest';
 
-import { isSelfContainedGuard } from '../utils/isSelfContainedGuard';
-import { resolveGuardSchema } from '../utils/resolveGuardSchema';
+import { isSelfContainedGuard } from '../utils/guard/isSelfContainedGuard';
+import { resolveGuardSchema } from '../utils/guard/resolveGuardSchema';
 import { ajvValidatorPlugin } from '../validatorPlugin';
 
 afterEach(() => {

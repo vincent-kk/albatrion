@@ -82,14 +82,14 @@ export function generateArrayForm(seed: number): ArrayForm {
         t: {
           type: JSON_VALUE_TYPES,
           controls: {
-            injectTo:
+            inject:
               'v => typeof v === "number" ? ({ "/rows": [v, v + 1] }) : ({})',
           },
         },
         u: {
           type: JSON_VALUE_TYPES,
           controls: {
-            injectTo:
+            inject:
               'v => typeof v === "number" ? ({ "/rows": [v, v + 2] }) : ({})',
           },
         },

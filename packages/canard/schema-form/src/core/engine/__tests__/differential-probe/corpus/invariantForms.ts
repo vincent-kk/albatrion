@@ -24,7 +24,7 @@ export function invariantForms(): ProbeForm[] {
                 type: 'object',
                 properties: { n: number },
                 controls: {
-                  injectTo(value: unknown, context: HandlerContext) {
+                  inject(value: unknown, context: HandlerContext) {
                     if (
                       !value ||
                       typeof value !== 'object' ||
@@ -74,7 +74,7 @@ export function invariantForms(): ProbeForm[] {
             ...number,
             controls: {
               derived: '../d1 - ../a',
-              injectTo: (value: unknown) => ({ '/seen': value }),
+              inject: (value: unknown) => ({ '/seen': value }),
             },
           },
           seen: number,
@@ -91,14 +91,14 @@ export function invariantForms(): ProbeForm[] {
           left: {
             ...number,
             controls: {
-              injectTo: (value: unknown) =>
+              inject: (value: unknown) =>
                 value === 1 ? { '/mark': 'left' } : undefined,
             },
           },
           right: {
             ...number,
             controls: {
-              injectTo(value: unknown, context: HandlerContext) {
+              inject(value: unknown, context: HandlerContext) {
                 if (value === 1 && isRecord(context.rootValue))
                   return {
                     '/mark': 'right',
@@ -128,7 +128,7 @@ export function invariantForms(): ProbeForm[] {
             items: {
               ...number,
               controls: {
-                injectTo: (value: unknown) =>
+                inject: (value: unknown) =>
                   typeof value === 'number'
                     ? {
                         '/arr': Array.from(
@@ -154,14 +154,14 @@ export function invariantForms(): ProbeForm[] {
           leaf: {
             ...number,
             controls: {
-              injectTo: (value: unknown) =>
+              inject: (value: unknown) =>
                 value === 1 ? { '../box/a': 2 } : undefined,
             },
           },
           whole: {
             ...string,
             controls: {
-              injectTo(value: unknown, context: HandlerContext) {
+              inject(value: unknown, context: HandlerContext) {
                 if (value === 'same' && isRecord(context.rootValue))
                   return { '../box': context.rootValue.box };
                 if (value === 'staged') return { '../box': { a: 2, d: 99 } };
@@ -194,7 +194,7 @@ export function invariantForms(): ProbeForm[] {
           go: {
             ...string,
             controls: {
-              injectTo: (value: unknown) =>
+              inject: (value: unknown) =>
                 value === 'tmp' ? { '/go': 'end' } : undefined,
             },
           },

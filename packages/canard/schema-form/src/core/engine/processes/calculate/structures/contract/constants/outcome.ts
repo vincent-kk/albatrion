@@ -16,10 +16,10 @@ export const WRITER_KIND_CALLER = 'caller';
 /** Touch writer tag for reactive writes targeting the handler's own owner field. */
 export const WRITER_KIND_OWN_REACTION = 'ownReaction';
 
-/** Operation report kind for runtime evaluation failures in expressions, guards, handlers, or resolvers. */
+/** Operation report kind for runtime evaluation failures in expressions, guards, or handlers. */
 export const OPERATION_REPORT_FAILURE = 'failure';
 
-/** Operation report kind for settlement iteration or lineage budget exhaustion. */
+/** Operation report kind for an input that exceeded the wave or the structure limit. */
 export const OPERATION_REPORT_BUDGET = 'budget';
 
 /** Operation report kind for conflicting type declarations on a gated field. */
@@ -34,26 +34,20 @@ export const OPERATION_REPORT_VIRTUAL_VALUES = 'virtualValues';
 /** Operation report kind for refused cyclic or non-JSON input values. */
 export const OPERATION_REPORT_VALUE_REFUSED = 'valueRefused';
 
-/** Operation report kind for writes refused inside inactive resolvers or handlers. */
+/** Operation report kind for writes that a function the form called attempts while the input settles. */
 export const OPERATION_REPORT_WRITE_REFUSED = 'writeRefused';
-
-/** Operation report kind for recursive shape expansion that exceeds settlement depth limits. */
-export const OPERATION_REPORT_RECURSIVE_SHAPE = 'recursiveShape';
 
 /** Failure report subject identifying a guard condition failure. */
 export const FAILURE_SUBJECT_GUARD = 'guard';
 
-/** Failure report subject identifying a `controls.injectTo` handler failure. */
+/** Failure report subject identifying a `controls.inject` handler failure. */
 export const FAILURE_SUBJECT_HANDLER = 'handler';
 
-/** Failure report subject identifying an inactive value resolver failure. */
-export const FAILURE_SUBJECT_RESOLVER = 'resolver';
+/** Budget report phase of an input that did not settle within the wave limit. */
+export const BUDGET_PHASE_WAVE = 'wave';
 
-/** Settlement budget phase during layout proposal materialization. */
-export const BUDGET_PHASE_MATERIALIZE = 'materialize';
-
-/** Settlement budget exhaustion cause indicating an evaluation cycle exceeded `LOOP_BUDGET`. */
-export const BUDGET_CAUSE_LOOP = 'loop';
+/** Budget report phase of an input that needs more fields or more depth than a form may hold. */
+export const BUDGET_PHASE_STRUCTURE = 'structure';
 
 /** Misfit notice origin identifying a direct caller write. */
 export const MISFIT_ORIGIN_WRITE = 'write';

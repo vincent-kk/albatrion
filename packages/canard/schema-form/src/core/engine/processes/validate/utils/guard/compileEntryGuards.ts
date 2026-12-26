@@ -1,6 +1,6 @@
 import { GATE_KIND_IF } from '@/schema-form/core/constants/gateKind';
 
-import { toStandardSchemaPointer } from './toStandardSchemaPointer';
+import { toStandardSchemaPointer } from '@/schema-form/helpers/jsonPointer';
 
 import type { Blueprint, BlueprintGate } from '../../../../structures/blueprint';
 import type { ValidationEntry } from '../../types/validationEntry';

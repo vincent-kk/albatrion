@@ -1,5 +1,4 @@
 import { isPlainObject } from '@winglet/common-utils/filter';
-import { hasOwnProperty } from '@winglet/common-utils/lib';
 
 import { CONTROL_KEY } from '@/schema-form/core/engine/foundations/constants/controlKey';
 import {
@@ -10,15 +9,17 @@ import type { BlueprintSchema } from '../../../../../../structures/blueprint';
 import type { CallbackSite } from '../../../../structures/contract/types/calculator';
 import type { ContributionInput } from '../../../../structures/contract/types/graphInput';
 import type { BuildScope } from '../../types/buildScope';
+import { getControlPath } from './readControlFacets/getControlPath';
 import { readControl } from './readControlFacets/readControl';
 import { readInjectionContext } from './readControlFacets/readInjectionContext';
+import { readOutputOptions } from './readControlFacets/readOutputOptions';
 import { readExpressionReads } from './readExpressionReads';
 
 /** The model-read members a contribution's own schema supplies. */
 type ControlFacets = Pick<
   ContributionInput,
-  | 'readOnly' | 'flags' | 'default' | 'derived' | 'inactiveValue' | 'unsetOnInactive' | 'omitEmpty'
-  | 'omitTrailingEmpty' | 'propertyOrder' | 'required' | 'watch' | 'resetInteraction' | 'injectTo'
+  | 'readOnly' | 'flags' | 'default' | 'derived' | 'omitEmpty'
+  | 'omitTrailingEmpty' | 'propertyOrder' | 'required' | 'watch' | 'resetInteraction' | 'inject'
 >;
 
 /**
@@ -46,8 +47,7 @@ export function readControlFacets(
   const authored = source ?? own;
   const options = isPlainObject(schema.options) ? schema.options : {};
   const derived = readControl(scope, controls, authored, schemaPath, CONTROL_KEY.derived);
-  const inactiveValue = controls.inactiveValue;
-  const injectTo = controls.injectTo;
+  const inject = controls.inject;
   const watch = controls.watch;
   const flags = {
     visible: readControl(scope, controls, authored, schemaPath, CONTROL_KEY.visible),
@@ -57,27 +57,22 @@ export function readControlFacets(
   return {
     ...(schema.readOnly === true && { readOnly: true }),
     ...(Object.values(flags).some((flag) => flag !== undefined) && { flags }),
-    ...(CONTROL_KEY.default in controls ? { default: { value: controls.default, schemaPath: `${schemaPath}/controls/default` } }
+    ...(CONTROL_KEY.default in controls ? { default: { value: controls.default, schemaPath: getControlPath(schemaPath, CONTROL_KEY.default) } }
       : SCHEMA_KEYWORD_DEFAULT in schema ? { default: { value: schema.default } } : {}),
+    // A blank string holds no expression, yet it is a declaration that takes the place of an earlier formula.
     ...(typeof derived === 'object' ? { derived: { expression: derived } }
-      : hasOwnProperty(controls, CONTROL_KEY.derived) ? { derived: undefined } : {}),
-    ...(CONTROL_KEY.inactiveValue in controls && {
-      inactiveValue: typeof inactiveValue === 'function'
-        ? { resolve: (output: unknown, site: unknown) => inactiveValue(output, site) }
-        : { value: inactiveValue },
-    }),
-    ...(CONTROL_KEY.unsetOnInactive in controls && { unsetOnInactive: readControl(scope, controls, authored, schemaPath, CONTROL_KEY.unsetOnInactive) }),
-    ...(typeof options.omitEmpty === 'boolean' && { omitEmpty: options.omitEmpty }),
-    ...(typeof options.omitTrailingEmpty === 'boolean' && { omitTrailingEmpty: options.omitTrailingEmpty }),
+      : typeof controls.derived === 'string' ? { derived: undefined } : {}),
+    ...readOutputOptions(options),
     ...(Array.isArray(options.propertyOrder) && { propertyOrder: options.propertyOrder }),
     ...(Array.isArray(schema.required) && { required: schema.required }),
-    ...(watch !== undefined && { watch: readExpressionReads(new Array<unknown>().concat(watch).map(String)) }),
+    // A path authored as a single string is not a watch.
+    ...(Array.isArray(watch) && { watch: readExpressionReads(watch.map(String)) }),
     ...(CONTROL_KEY.resetInteraction in controls && { resetInteraction: readControl(scope, controls, authored, schemaPath, CONTROL_KEY.resetInteraction) }),
-    ...(typeof injectTo === 'function' && {
-      injectTo: {
-        schemaPath: `${schemaPath}/controls/injectTo`,
+    ...(typeof inject === 'function' && {
+      inject: {
+        schemaPath: getControlPath(schemaPath, 'inject'),
         handle: (value: unknown, site: CallbackSite) =>
-          injectTo(value, readInjectionContext(site)),
+          inject(value, readInjectionContext(site)),
       },
     }),
   };

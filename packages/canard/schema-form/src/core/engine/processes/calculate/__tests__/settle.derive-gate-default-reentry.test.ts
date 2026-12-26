@@ -33,7 +33,6 @@ describe('one write converges when a gate opens, a default fills and a later der
       settleFieldNodeMount(
         root,
         { source: 1, enabled: false },
-        WriteOption.Overwrite,
       );
       writeSettlementFixture(
         root,

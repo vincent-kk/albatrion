@@ -4,13 +4,12 @@ import { itemFolds } from './itemFolds';
 import { play } from './play';
 import { step } from './step';
 
-it('stores an empty non-nullable item as null when automatic writes are disabled', () => {
-  const schema = { type: 'array', items: { type: 'string', default: 'D' } };
+it('stores an empty non-nullable item as null when it has no default', () => {
+  const schema = { type: 'array', items: { type: 'string' } };
   const loaded = play(schema, ['x']);
   const written = step(schema, loaded.state, {
     path: '',
     value: ['x', undefined],
-    automatic: 'off',
   });
   expect(written.readings.get('/1')).toMatchObject({
     keptSource: null,

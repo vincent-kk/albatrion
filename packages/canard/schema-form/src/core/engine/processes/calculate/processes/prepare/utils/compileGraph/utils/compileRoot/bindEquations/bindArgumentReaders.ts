@@ -2,22 +2,25 @@ import { LEAF } from '../../../../../../../structures/graph/constants/occurrence
 import type { Graph } from '../../../../../../../structures/graph/types/graph';
 import {
   evaluateSelected,
-  readBoundFacts,
+  readConsumed,
   readRecursiveConsumed,
 } from '../../../../../../settle';
 
-/** Replace default argument readers where the compiled reads carry attached or recursive bindings. */
+/** Attach how each expression reads its arguments: from their source, by its selected declaration or through a recursion. */
 export function bindArgumentReaders(graph: Graph): void {
-  const { evaluate, readConsumed, recursiveReads } = graph;
-  for (const [local, inputs] of graph.gateArgumentReads ?? [])
-    readConsumed![local] = readBoundFacts.bind(undefined, false, inputs);
-  for (const local of graph.selections?.keys() ?? []) {
-    if (graph.kind[local] !== LEAF) continue;
-    evaluate![local] = evaluateSelected;
-    readConsumed![local] = readBoundFacts.bind(undefined, true, graph.gateArgumentReads?.get(local));
-  }
-  if (!recursiveReads) return;
-  const readRecursive = readRecursiveConsumed.bind(undefined, recursiveReads);
-  for (let local = 0; local < graph.count; local++)
-    if (graph.reads[local].some((read) => recursiveReads.has(read - graph.count))) readConsumed![local] = readRecursive;
+  const { evaluate, gateArgumentReads, recursiveReads, selections } = graph;
+  const isRecursive = (local: number) =>
+    graph.reads[local].some((read) => recursiveReads!.has(read - graph.count));
+  const readPlain = readConsumed.bind(undefined, false, undefined);
+  const readRecursive =
+    recursiveReads && readRecursiveConsumed.bind(undefined, recursiveReads);
+  graph.readConsumed = graph.kind.map((kind, local) => {
+    const isSelected = kind === LEAF && selections?.has(local) === true;
+    if (isSelected) evaluate![local] = evaluateSelected;
+    if (readRecursive && isRecursive(local)) return readRecursive;
+    const raws = gateArgumentReads?.get(local);
+    return isSelected || raws
+      ? readConsumed.bind(undefined, isSelected, raws)
+      : readPlain;
+  });
 }

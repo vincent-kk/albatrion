@@ -1,10 +1,10 @@
-import type { Dictionary, Fn, Nullable, Optional } from '@aileron/declare';
+import type { Dictionary, Nullable } from '@aileron/declare';
 
 /**
- * Arguments the derive round passes to an authored `injectTo` handler (getInjectToContext).
+ * Arguments the derive round passes to an authored `inject` handler.
  * @typeParam Schema - Schema type of the host that authored the handler
  */
-export type InjectToContext<Schema> = {
+export type InjectContext<Schema> = {
   /** Data path of the source node. */
   dataPath: string;
   /** Authored schema location of the source declaration. */
@@ -23,29 +23,12 @@ export type InjectToContext<Schema> = {
   context: Dictionary;
 };
 
-/** Exit resolver inputs; every value and schema is read from the preceding commit. */
-export type InactiveValueContext = InjectToContext<
-  Readonly<Dictionary<unknown>> | boolean
->;
-
-/**
- * Compute a retained value without performing public writes.
- * @typeParam V - Previous committed value and returned retained value
- * @param value - This occurrence's value from the preceding commit
- * @param context - Preceding paths, schemas, parent/root values and form context
- * @returns Replacement retained value; undefined preserves the existing source
- */
-export type InactiveValueResolver<V = unknown> = Fn<
-  [value: V, context: InactiveValueContext],
-  Optional<V>
->;
-
-/** Literal retained value or its synchronous exit resolver. */
-export type InactiveValue<V = unknown> = V | InactiveValueResolver<V>;
-
 /** Control keys of a `controls.fields` entry and of a fragment (allOf, then, else, oneOf or anyOf branch). */
 export type ChildSchemaControls = {
-  /** Existence gate: a boolean or an expression; an inactive node leaves the shape and the output (default: true). */
+  /**
+   * Existence gate: a boolean or an expression; an inactive node leaves the shape and the output (default: true).
+   * When several applied declarations of a field state one, the field exists only while all of them hold.
+   */
   active?: boolean | string;
   /** Visibility: a boolean or an expression; a hidden node keeps writing its value (default: true). */
   visible?: boolean | string;
@@ -61,12 +44,6 @@ export type ChildSchemaControls = {
   unsetValue?: boolean | string;
   /** Resets `edited` and `touched` when the boolean or expression turns from false to true. */
   resetInteraction?: boolean | string;
-  /** Exit policy: clears the value when the node leaves the shape; a boolean or an expression (default: keep). */
-  unsetOnInactive?: boolean | string;
-  /** Literal (string, number, boolean, null, object or array) or the shared `InactiveValueResolver`; an inline function is typed by the resolver signature. */
-  inactiveValue?: Nullable<
-    InactiveValueResolver<unknown> | string | number | boolean | object
-  >;
 };
 
 /** Key under which an occurrence's committed declaration IDs are stored, with the path and kind it encodes. */
@@ -83,7 +60,7 @@ export type CommittedDeclarationKey = {
 
 /**
  * Controls of a node schema: the child keys plus declarations and cross-node injection.
- * @typeParam Schema - Schema type that `injectTo` receives in its context
+ * @typeParam Schema - Schema type that `inject` receives in its context
  */
 type SchemaControlsBase<Schema> = ChildSchemaControls & {
   /** Controls addressed by name to direct child fields, one hop only. */
@@ -95,12 +72,13 @@ type SchemaControlsBase<Schema> = ChildSchemaControls & {
   }[];
   /**
    * Writes other nodes from this node's emitted value when that value changes.
+   * When several applied declarations of a node state one, only the last in precedence runs.
    * Method syntax keeps the parameters bivariant, so a handler typed for a narrower value or schema still fits.
    * @param value - Emitted value of the source node
    * @param context - Paths, schemas and values of the source, its parent and the root
    * @returns A path-to-value map or entry list to write, or nothing
    */
-  injectTo?(value: unknown, context: InjectToContext<Schema>): unknown;
+  inject?(value: unknown, context: InjectContext<Schema>): unknown;
   /** Dependency paths whose values reach the input as `watchValues`, in order. */
   watch?: readonly string[];
 };

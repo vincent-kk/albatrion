@@ -189,7 +189,7 @@ describe('settlement delivery ledger', () => {
         b: { type: 'string' },
       },
     });
-    loadFieldNodeAtMount(root, { a: 'one', b: 'same' }, WriteOption.Overwrite);
+    loadFieldNodeAtMount(root, { a: 'one', b: 'same' });
     const a = root.__childrenByName__!.a;
     const b = root.__childrenByName__!.b;
     expect(
@@ -231,7 +231,7 @@ describe('settlement delivery ledger', () => {
             source: {
               type: 'string',
               controls: {
-                injectTo: (value: unknown) => ({
+                inject: (value: unknown) => ({
                   '../../leftTarget': `left:${value}`,
                 }),
               },
@@ -241,7 +241,7 @@ describe('settlement delivery ledger', () => {
         rightSource: {
           type: 'string',
           controls: {
-            injectTo: (value: unknown) => ({
+            inject: (value: unknown) => ({
               '../rightTarget': `right:${value}`,
             }),
           },
@@ -253,7 +253,6 @@ describe('settlement delivery ledger', () => {
     loadFieldNodeAtMount(
       root,
       { left: { source: 'A' }, rightSource: 'B' },
-      WriteOption.Overwrite,
     );
     const left = root.__childrenByName__!.left;
     const instance = left.__childrenByName__!['source'];
@@ -279,7 +278,7 @@ describe('settlement delivery ledger', () => {
     const sourceRevision =
       instance.__revisionLedger__[FieldNodeEventType.RequestRefresh] ?? 0;
 
-    resetFieldNodeSubtree(left, WriteOption.Overwrite);
+    resetFieldNodeSubtree(left);
 
     expect(leftTarget.source).toBe('left:A');
     expect(
@@ -301,14 +300,14 @@ describe('settlement delivery ledger', () => {
   });
 
   it('EVENT-071 and SETTLE-049 omit Refresh when an outside injection leaves source unchanged', () => {
-    const injectTo = vi.fn(() => ({ '../../target': 'injected' }));
+    const inject = vi.fn(() => ({ '../../target': 'injected' }));
     const { root } = createTestTree({
       type: 'object',
       properties: {
         group: {
           type: 'object',
           properties: {
-            source: { type: 'string', controls: { injectTo } },
+            source: { type: 'string', controls: { inject } },
           },
         },
         target: { type: 'string' },
@@ -317,7 +316,6 @@ describe('settlement delivery ledger', () => {
     loadFieldNodeAtMount(
       root,
       { group: { source: 'A' } },
-      WriteOption.Overwrite,
     );
     const target = root.__childrenByName__!.target;
     const revision =
@@ -328,10 +326,9 @@ describe('settlement delivery ledger', () => {
 
     resetFieldNodeSubtree(
       root.__childrenByName__!.group,
-      WriteOption.Overwrite,
     );
 
-    expect(injectTo).toHaveBeenCalledTimes(2);
+    expect(inject).toHaveBeenCalledTimes(2);
     expect(target.source).toBe('injected');
     expect(
       (target.__pendingDelivery__?.type ?? 0) &
@@ -462,7 +459,6 @@ describe('settlement delivery ledger', () => {
     loadFieldNodeAtMount(
       root,
       { clear: false, target: 'X' },
-      WriteOption.Overwrite,
     );
     const target = root.__childrenByName__!.target;
     target.__state__ = {

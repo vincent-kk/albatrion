@@ -13,8 +13,8 @@ import type { RecordBinding } from '../../../../../../structures/binding/types/r
 import { receivedType } from '../../../warnings/receivedType';
 
 /**
- * Turn one misfit notice into its MISFIT warning (`SettledOutcome.misfitNotices`, M:128, 144), its origin `write` named by the
- * call's kind; with an error-reporter consumer, the warning is also indexed and joins the chain's occurrences.
+ * Turn one misfit notice into its MISFIT warning (`SettledOutcome.misfitNotices`), its origin `write` named by the
+ * call's kind; with an error-reporter consumer, the warning is also queued and joins the chain's occurrences.
  * @param notice - The notice.
  * @param binding - The root's binding.
  * @param engine - The engine; its readings at the outcome's boundary.
@@ -30,13 +30,13 @@ export function createMisfitWarning<Self extends FieldNodeRecord<Self>>(notice: 
   const declared = readEffectiveSchema(reading).schema;
   const effective = typeof declared === 'object' && declared.type === reading.kinds[0] ? reading.kinds[0] : reading.kinds;
   const warning: MisfitRecord = { level: FORM_ERROR_LEVEL_WARNING, code: FormWarningCode.Misfit, path: node.path,
-    expected: { schemaType: node.schemaType, isNullable: node.isNullable, effective }, received: receivedType(node.source),
+    expected: { schemaType: node.schemaType, isNullable: node.isNullable, effective }, received: receivedType(notice.refused ? notice.refused.value : node.source),
     reason: 'unconvertible', source: notice.origin === MISFIT_ORIGIN_WRITE ? kind : notice.origin };
   if (runtime.errorReporter?.hasConsumer()) {
     const commit = runtime.commitNumber ?? 0;
     const record = { level: FORM_ERROR_LEVEL_WARNING, code: FormWarningCode.Misfit, path: node.path, message: `Value does not fit the schema type at ${node.path} (commit ${commit})`,
       details: { path: node.path, expected: warning.expected, received: warning.received, reason: warning.reason, source: warning.source } } as const;
-    queueWarningRecord(runtime, JSON.stringify([FormWarningCode.Misfit, node.path, commit]), record, node.path);
+    queueWarningRecord(runtime, JSON.stringify([FormWarningCode.Misfit, node.path, commit, warning.source]), record);
   }
   return warning;
 }

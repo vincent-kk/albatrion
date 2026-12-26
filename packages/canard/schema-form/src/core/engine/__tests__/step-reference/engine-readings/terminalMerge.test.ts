@@ -23,7 +23,7 @@ it.each(terminalMergeCases)(
     const reference = replayReferenceStrategy(form);
     expect(reference).toHaveLength(3);
     const { root } = createEngine(form);
-    mountFieldNode(root, undefined, undefined, { deferValidation: true });
+    mountFieldNode(root, undefined, { deferValidation: true });
 
     for (const [index, { final }] of reference.entries()) {
       const operation = form.operations[index - 1];
@@ -66,7 +66,7 @@ it.each(['/p', ''])(
     };
     const reference = replayReferenceStrategy(form);
     const { root } = createEngine(form);
-    mountFieldNode(root, undefined, undefined, { deferValidation: true });
+    mountFieldNode(root, undefined, { deferValidation: true });
 
     expect(
       reference.map(({ final }) => final.readings.get('/p')?.keptSource),

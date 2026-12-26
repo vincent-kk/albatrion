@@ -2,14 +2,12 @@ import { describe, expect, it } from 'vitest';
 
 import { isArray } from '@winglet/common-utils/filter';
 
-import type {
-  BlueprintSchema,
-} from '@/schema-form/core/engine/structures/blueprint';
 import {
   FieldNodeWriteKind,
   WriteOption,
 } from '@/schema-form/core/engine/foundations/types/value';
 import type { Validator } from '@/schema-form/core/engine/processes/validate';
+import type { BlueprintSchema } from '@/schema-form/core/engine/structures/blueprint';
 import { SchemaFormError } from '@/schema-form/errors';
 
 import { createTestTree } from '../../../__tests__/fixtures/createTestTree';
@@ -69,7 +67,8 @@ describe('ERROR-004 ERROR-005 58C-01 all settle settlement failures', () => {
           right: { type: 'number', controls: { derived: '../left + 1' } },
         },
       },
-      value: { left: 0, right: 0 },
+      before: { left: 0, right: 0 },
+      value: { left: 5, right: 0 },
       codes: ['GUARD_FAILED', 'BUDGET_EXCEEDED'],
       paths: ['', ''],
       cause: 'expression',
@@ -77,22 +76,27 @@ describe('ERROR-004 ERROR-005 58C-01 all settle settlement failures', () => {
   ] satisfies {
     name: string;
     schema: BlueprintSchema;
+    /** Written first; its failure is not observed. */
+    before?: unknown;
     value: unknown;
     codes: string[];
     paths: string[];
     cause: string;
   }[])(
     '$name preserves all failures in occurrence order',
-    ({ schema, value, codes, paths, cause }) => {
+    ({ schema, before, value, codes, paths, cause }) => {
       const { root } = createTestTree(schema, validator);
-      let caught: unknown;
-      try {
+      const write = (written: unknown) =>
         writeFieldNode(
           root,
-          value,
+          written,
           FieldNodeWriteKind.CallerReplace,
           WriteOption.Overwrite,
         );
+      if (before) expect(() => write(before)).toThrow('Gate evaluation failed');
+      let caught: unknown;
+      try {
+        write(value);
       } catch (error) {
         caught = error;
       }
@@ -108,10 +112,10 @@ describe('ERROR-004 ERROR-005 58C-01 all settle settlement failures', () => {
       expect(root.runtime.diagnostics.cause).toBe(cause);
       if (codes.includes('BUDGET_EXCEEDED')) {
         expect(root.runtime.diagnostics).toMatchObject({
-          exceededBudget: 'solve',
-          iterations: 64,
+          exceededBudget: 'wave',
+          iterations: 1026,
         });
-        expect(root.__outputValue__).toMatchObject({ left: 127, right: 128 });
+        expect(root.__outputValue__).toEqual(before);
       }
     },
   );

@@ -1,18 +1,16 @@
 import { expect, vi } from 'vitest';
 
-import type {
-  BlueprintSchema,
-} from '@/schema-form/core/engine/structures/blueprint';
-import { WriteOption } from '@/schema-form/core/engine/foundations/types/value';
 import {
   dispatchMount,
   subscribeFieldNode,
 } from '@/schema-form/core/engine/processes/dispatch';
+import type { BlueprintSchema } from '@/schema-form/core/engine/structures/blueprint';
 
 import { createDispatchTree } from '../../../../__tests__/fixtures/createDispatchTree';
 import type { DispatchTestNode } from '../../../../__tests__/fixtures/createDispatchTree';
 import { defaultsOf } from './defaultsOf';
 import { followStepReference } from './followStepReference';
+import type { followWaveReference } from './followWaveReference';
 import { observeArraySelection } from './observeArraySelection';
 import { observeDetachedReads } from './observeDetachedReads';
 import { pinPresentReadings } from './pinPresentReadings';
@@ -35,6 +33,8 @@ export interface PopStep {
  * @param input - Source mounted through the public chain before the history
  * @param steps - Writes and whether each must take the truncation path
  * @param select - Array host whose retained containers and positions are checked; the root by default
+ * @param follow - The reference that judges the operations; the wave reference for a form where the step reference keeps a
+ *   former rule: a tuple position without an item has no field, and an object row pushed without a value starts as {}
  * @returns The tree after its history
  */
 export const compareArrayPop = (
@@ -42,8 +42,11 @@ export const compareArrayPop = (
   input: unknown,
   steps: readonly PopStep[],
   select: (root: DispatchTestNode) => DispatchTestNode = (root) => root,
+  follow:
+    | typeof followStepReference
+    | typeof followWaveReference = followStepReference,
 ): { candidate: DispatchTestNode } => {
-  const follower = followStepReference(schema);
+  const follower = follow(schema);
   try {
     const { root } = createDispatchTree(schema);
     const delivered: unknown[] = [];
@@ -60,7 +63,7 @@ export const compareArrayPop = (
       listen(node);
       return node;
     };
-    dispatchMount(root, input, WriteOption.Overwrite, {
+    dispatchMount(root, input, {
       deferValidation: true,
     });
     follower.check();

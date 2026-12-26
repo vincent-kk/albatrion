@@ -13,6 +13,7 @@ import { VIRTUAL_MEMBER_GATE_EDGE } from '../../constants/gateEdge';
 import type { PropertyDeclaration } from '../../../../../../structures/blueprint';
 import type { ContributionInput } from '../../../../structures/contract/types/graphInput';
 import type { BuildScope, ChildBinding, ParentBinding } from '../../types/buildScope';
+import { emptyReadonlySet } from '../../../../../../foundations/utils/emptyReadonlySet';
 import { buildContribution } from './buildContribution';
 
 /**
@@ -56,6 +57,7 @@ export function buildMemberContributions(
         host: isGroupHosted ? { climbSteps: 1, group } : { climbSteps: 1 },
         group,
         perTarget: declaration.ownTypes !== undefined,
+        actives: emptyReadonlySet,
         isOwn: false,
         source: typeof declaration.schema === 'object' && isPlainObject(declaration.schema.controls) ? declaration.schema.controls : undefined,
         element: { index, length: node.fields?.length ?? 0 },

@@ -4,8 +4,8 @@ import { makeFieldNodeTree } from '@/schema-form/core/__tests__/makeFieldNodeTre
 
 import { SetValueOption } from '../type';
 
-for (const scenario of ['retained', 'input-only', 'replace'] as const)
-  it(`preserves starred input under an ordinary ${scenario} slot ancestor`, () => {
+for (const scenario of ['retained', 'input-only', 'replace'] as const) {
+  it(`restores the retained starred value under an ordinary ${scenario} slot ancestor`, () => {
     const { root } = makeFieldNodeTree({
       type: 'object',
       properties: {
@@ -35,9 +35,9 @@ for (const scenario of ['retained', 'input-only', 'replace'] as const)
       { group: { '*': { x: 'overlay' }, plain: 'patched' } },
       SetValueOption.Merge,
     );
+    // A write to an inactive group is not retained; the value retained before it stays.
     expect(root.inactiveValues).toEqual([
-      { path: '/group/%2A/x', value: 'overlay' },
-      { path: '/group/plain', value: 'patched' },
+      { path: '/group', value: { '*': { x: 'original' }, plain: 'plain' } },
     ]);
     if (scenario === 'replace')
       root.setValue({
@@ -46,11 +46,10 @@ for (const scenario of ['retained', 'input-only', 'replace'] as const)
         sibling: 'live sibling',
       });
     root.find('/open')!.setValue(true);
-    expect(root.find('/group')!.value).toEqual(
-      scenario === 'replace'
-        ? { '*': { x: 'overlay' }, plain: 'replacement' }
-        : { '*': { x: 'overlay' }, plain: 'patched' },
-    );
+    expect(root.find('/group')!.value).toEqual({
+      '*': { x: 'original' },
+      plain: 'plain',
+    });
     expect(root.inactiveValues).toEqual([]);
     expect(root.find('/sibling')!.value).toBe('live sibling');
     if (held) {
@@ -59,6 +58,7 @@ for (const scenario of ['retained', 'input-only', 'replace'] as const)
       expect(root.find('/group')).not.toBe(held);
     }
   });
+}
 
 it('ignores a detached star write when its ordinary parent is cloned', () => {
   const { root } = makeFieldNodeTree({
@@ -93,7 +93,7 @@ it('ignores a detached star write when its ordinary parent is cloned', () => {
   expect(root.find('/group')).not.toBe(group);
 });
 
-it('ignores a detached deep write containing a star and preserves document order', () => {
+it('ignores a detached deep write containing a star', () => {
   const { root } = makeFieldNodeTree({
     type: 'object',
     properties: {
@@ -130,10 +130,14 @@ it('ignores a detached deep write containing a star and preserves document order
   nested.setValue({ '*': { x: 'patched' } }, SetValueOption.Merge);
   root.find('/tick')!.setValue(1);
   expect(root.inactiveValues).toEqual([
-    { path: '/group/first', value: 'first' },
-    { path: '/group/middle', value: 'middle' },
-    { path: '/group/nested/%2A/x', value: 'original' },
-    { path: '/group/nested/plain', value: 'deep plain' },
+    {
+      path: '/group',
+      value: {
+        first: 'first',
+        middle: 'middle',
+        nested: { '*': { x: 'original' }, plain: 'deep plain' },
+      },
+    },
   ]);
   root.find('/open')!.setValue(true);
   expect(root.find('/group/nested')!.value).toEqual({

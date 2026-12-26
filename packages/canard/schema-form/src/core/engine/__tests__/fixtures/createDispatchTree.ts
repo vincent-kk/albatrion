@@ -7,8 +7,10 @@ import type {
   ValidationIssue,
   Validator,
 } from '@/schema-form/core/engine/processes/validate';
-import { fieldNodeFactory } from '@/schema-form/core/surface';
+import { fieldNodeFactory } from '@/schema-form/core/surface/utils/fieldNodeFactory';
 import type { FormErrorReporter } from '@/schema-form/errors';
+
+import { numberArrayItems } from '../../../__tests__/fixtures/numberArrayItems';
 
 import { PathKeyedSet } from '../../foundations/utils/pathIndex/PathKeyedSet';
 
@@ -54,5 +56,6 @@ export const createDispatchTree = (
   if (!isDispatchTestNode(created))
     throw new Error('Tree factory omitted its record');
   const root = created;
+  numberArrayItems(root);
   return { root, runtime: root.runtime };
 };

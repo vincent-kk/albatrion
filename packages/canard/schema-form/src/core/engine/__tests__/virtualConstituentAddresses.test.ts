@@ -68,8 +68,8 @@ describe('a live virtual group reset resets each constituent at its own address'
 });
 
 describe('a declarative write to a virtual group distributes like the constituent writes', () => {
-  type Writer = 'group injectTo' | 'group derived' | 'constituent injectTo';
-  /** One schema whose rule writes the group by injectTo or derived, or each constituent by injectTo. */
+  type Writer = 'group inject' | 'group derived' | 'constituent inject';
+  /** One schema whose rule writes the group by inject or derived, or each constituent by inject. */
   const schema = (writer: Writer): AuthoredSchema => ({
     type: 'object',
     properties: {
@@ -79,10 +79,10 @@ describe('a declarative write to a virtual group distributes like the constituen
         type: 'string',
         ...(writer !== 'group derived' && {
           controls: {
-            injectTo: (value: unknown) =>
+            inject: (value: unknown) =>
               typeof value !== 'string'
                 ? {}
-                : writer === 'group injectTo'
+                : writer === 'group inject'
                   ? { '../group': [value + '_a', value + '_b'] }
                   : { '../a': value + '_a', '../b': value + '_b' },
           },
@@ -122,16 +122,16 @@ describe('a declarative write to a virtual group distributes like the constituen
   };
 
   it.each([
-    ['group injectTo', true, true],
-    ['group injectTo', false, true],
-    ['group injectTo', true, false],
-    ['group injectTo', false, false],
+    ['group inject', true, true],
+    ['group inject', false, true],
+    ['group inject', true, false],
+    ['group inject', false, false],
     ['group derived', true, true],
     ['group derived', false, true],
   ] as const)(
     '%s with b active %s and group active %s',
     (writer, isStringConstituentOn, groupOn) => {
-      const constituent = observe('constituent injectTo', isStringConstituentOn, groupOn);
+      const constituent = observe('constituent inject', isStringConstituentOn, groupOn);
       expect(observe(writer, isStringConstituentOn, groupOn)).toEqual(
         writer === 'group derived' && !isStringConstituentOn
           ? { ...constituent, retained: [] }
@@ -151,7 +151,7 @@ describe('a declarative write to a virtual group distributes like the constituen
             src: {
               type: 'string',
               controls: {
-                injectTo: (value: unknown) =>
+                inject: (value: unknown) =>
                   typeof value !== 'string'
                     ? {}
                     : target === 'constituents'
@@ -186,7 +186,7 @@ describe('a declarative write to a virtual group distributes like the constituen
   );
 
   it('creates no source at the group address of an inactive group', () => {
-    const root = create(schema('group injectTo'), {
+    const root = create(schema('group inject'), {
       bOn: true,
       groupOn: false,
     });
@@ -322,7 +322,7 @@ it.each([
             source: {
               type: 'string',
               controls: {
-                injectTo: (value: unknown) => {
+                inject: (value: unknown) => {
                   const decoded: unknown =
                     typeof value === 'string' ? JSON.parse(value) : undefined;
                   return Array.isArray(decoded)

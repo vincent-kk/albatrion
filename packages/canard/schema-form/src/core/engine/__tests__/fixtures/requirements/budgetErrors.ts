@@ -24,7 +24,7 @@ const derivedLoopWrite = { set: '/a', value: 5 };
 /**
  * Family 4 of the settlement requirement sheet: a loop without a stable answer ends in the budget error, which names
  * the declarations and nodes on the loop and no node that only reads it, counts the repeated passes to the cap of 64,
- * and leaves the caller's sources (frame invariants S3, S4, S5 and S8).
+ * and leaves the form of the last settled input.
  */
 export const budgetErrorEntries: readonly RequirementEntry[] = [
   {
@@ -61,6 +61,13 @@ export const budgetErrorEntries: readonly RequirementEntry[] = [
         thrown: [`load ${FormErrorCode.BudgetExceeded}`],
         'names /x': true,
         'names /y': false,
+      },
+      decided: {
+        sequential: {
+          thrown: [`load ${FormErrorCode.BudgetExceeded}`],
+          'names /x': true,
+          'names /y': true,
+        },
       },
     },
   },
@@ -100,8 +107,28 @@ export const budgetErrorEntries: readonly RequirementEntry[] = [
         'names /a': true,
         'names /b': true,
         'names /c': false,
-        'source /a': 5,
+        'source /a': 0,
         'source /b': 1,
+      },
+      decided: {
+        sequential: {
+          'loaded: thrown': [],
+          'loaded: status': 'stable',
+          'loaded: budget': undefined,
+          'loaded: names /a': false,
+          'loaded: names /b': false,
+          'loaded: names /c': false,
+          'loaded: source /a': 0,
+          'loaded: source /b': 1,
+          thrown: [`1 ${FormErrorCode.BudgetExceeded}`],
+          status: 'degraded',
+          budget: 'wave',
+          'names /a': true,
+          'names /b': false,
+          'names /c': false,
+          'source /a': 0,
+          'source /b': 1,
+        },
       },
     },
   },
@@ -131,6 +158,18 @@ export const budgetErrorEntries: readonly RequirementEntry[] = [
             schemaPath: '#/properties/b/controls/derived',
           },
         ],
+      },
+      decided: {
+        sequential: {
+          iterations: 1027,
+          participants: [
+            {
+              kind: 'derived',
+              path: '/a',
+              schemaPath: '#/properties/a/controls/derived',
+            },
+          ],
+        },
       },
     },
   },

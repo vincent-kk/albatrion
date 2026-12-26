@@ -12,7 +12,7 @@ it('refuses only a handler write of the wrong shape to a virtual group, reports 
       source: {
         type: 'string',
         controls: {
-          injectTo: (value: unknown) =>
+          inject: (value: unknown) =>
             value === 'A' ? { '../v': 'invalid', '../note': 'kept' } : {},
         },
       },

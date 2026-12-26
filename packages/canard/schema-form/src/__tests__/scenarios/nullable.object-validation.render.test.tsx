@@ -56,11 +56,11 @@ describe('nullable.object-validation.render — validity of a preserved null is 
   });
 
   it.each([
-    ['object', { type: 'object', properties: { a: { type: 'string' } } }, {}],
-    ['array', { type: 'array', items: { type: 'string' } }, []],
+    ['object', { type: 'object', properties: { a: { type: 'string' } } }],
+    ['array', { type: 'array', items: { type: 'string' } }],
   ] as const)(
     'validates the omitted output of a non-nullable %s written as null',
-    async (_kind, field, value) => {
+    async (_kind, field) => {
       const form = await renderForm(
         { type: 'object', properties: { field } },
         { validator: true },
@@ -69,10 +69,12 @@ describe('nullable.object-validation.render — validity of a preserved null is 
       await act(async () => form.node('/field')!.setValue(null));
       await form.flush();
 
-      expect(form.node('/field')!.value).toEqual(value);
+      expect(form.node('/field')!.value).toBeUndefined();
       expect(form.lastValue()).toEqual(undefined);
       const errors = await form.validate();
-      expect(errors.map((error) => [error.dataPath, error.keyword])).toEqual([]);
+      expect(errors.map((error) => [error.dataPath, error.keyword])).toEqual(
+        [],
+      );
     },
   );
 });

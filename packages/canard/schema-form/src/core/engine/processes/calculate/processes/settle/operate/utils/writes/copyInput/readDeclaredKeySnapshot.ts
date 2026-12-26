@@ -1,7 +1,7 @@
 import { hasOwnProperty } from '@winglet/common-utils/lib';
 
 /**
- * Snapshot the caller's recognized keys before any of their values are read (MODEL 63, 278).
+ * Snapshot the caller's recognized keys before any of their values are read.
  * @param source - The plain object being copied.
  * @param declared - The declaration's recognized keys.
  * @param order - The declared keys in layout order.

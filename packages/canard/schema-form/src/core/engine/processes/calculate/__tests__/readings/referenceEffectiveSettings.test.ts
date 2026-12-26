@@ -1,6 +1,5 @@
 import { vi } from 'vitest';
 
-import '../../../../__tests__/step-reference/presentControlSettings.test';
 import '../../../../__tests__/step-reference/relativePointerExpressions.test';
 import '../../../../__tests__/step-reference/solve-state.test';
 

@@ -13,7 +13,7 @@ import type { FieldPath } from '../structures/contract/types/address';
 const indexWriter: Schema = {
   type: 'number',
   controls: {
-    injectTo: (value: unknown) =>
+    inject: (value: unknown) =>
       typeof value === 'number' ? { '../p/0': value } : {},
   },
 };

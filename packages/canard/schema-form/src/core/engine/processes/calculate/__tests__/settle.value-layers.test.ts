@@ -23,7 +23,7 @@ describe('settled value rule layers', () => {
         b: { type: 'string' },
       },
     });
-    loadFieldNodeAtMount(root, { source: 'first' }, WriteOption.Overwrite);
+    loadFieldNodeAtMount(root, { source: 'first' });
     expect([
       root.__childrenByName__?.a?.source,
       root.__childrenByName__?.b?.source,
@@ -59,7 +59,6 @@ describe('settled value rule layers', () => {
     loadFieldNodeAtMount(
       root,
       { source: 'from-source' },
-      WriteOption.Overwrite,
     );
     expect(root.__childrenByName__?.inside?.source).toBe('from-source');
     expect(root.__childrenByName__?.outside?.source).toBeUndefined();
@@ -75,7 +74,7 @@ describe('settled value rule layers', () => {
     });
     const derive = vi.fn(() => 'shared');
     root.runtime.context = { derive };
-    loadFieldNodeAtMount(root, {}, WriteOption.Overwrite);
+    loadFieldNodeAtMount(root, {});
     expect(derive).toHaveBeenCalledTimes(2);
     expect([
       root.__childrenByName__?.a?.source,
@@ -105,7 +104,6 @@ describe('settled value rule layers', () => {
     loadFieldNodeAtMount(
       root,
       { trigger: false, a: 'A', b: 'B' },
-      WriteOption.Overwrite,
     );
     root.__childrenByName__!.a.__state__ = {
       [FieldNodeState.Edited]: true,

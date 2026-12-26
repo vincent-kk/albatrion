@@ -1,4 +1,4 @@
-import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
+import { joinPointer } from '@/schema-form/helpers/jsonPointer';
 import {
   NODE_STRATEGY_BRANCH,
 } from '@/schema-form/constants/fieldNodeStrategies';
@@ -12,7 +12,7 @@ import { readBindingFeature } from './readBindingFeature';
 import { readStaticFlags } from './readStaticFlags';
 
 /**
- * Bind a source-less group at a named address in the fixed layout (MODEL 176).
+ * Bind a source-less group at a named address in the fixed layout.
  * @param unit - The graph being compiled.
  * @param edge - The group's declaration and ordered members.
  * @param parent - The group's owner in that graph.
@@ -29,14 +29,14 @@ export function compileVirtualField(
   if (feature) return feature;
   if (
     edge.contributions.some(
-      ({ default: value, derived, injectTo }) => value || derived || injectTo,
+      ({ default: value, derived, inject }) => value || derived || inject,
     )
   )
     return REFUSAL_VIRTUAL_GROUP;
   const { graph, drafts } = unit;
   const key = String(edge.name);
   const segments = Object.freeze([...drafts[parent].segments, key]);
-  const pointer = $.Separator + segments.join($.Separator);
+  const pointer = joinPointer(segments);
   const id = addOccurrence(
     graph,
     VIRTUAL,

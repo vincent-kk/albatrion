@@ -1,73 +1,61 @@
-import type { BudgetDeclaration } from './budgetParticipant';
 import type { ContributionInput } from '../../contract/types/graphInput';
 import type { Report } from '../../contract/types/operationOutcome';
-import type { ReactionAncestry, ReactionLedger, ReactionPath } from './reactionLineage';
-import type { LayoutAuthority, LayoutProposal } from './layoutProposal';
+import type { BudgetDeclaration } from './budgetParticipant';
+import type { ReactionPath } from './reactionPath';
 
-/** One selected declaration of a fixed-layout handler. */
+/** One declared handler of a field. A field runs only the last selected one (`readSelectedHandler`). */
 export interface InjectionRule {
+  /** The contribution that declares the handler. */
+  readonly contribution: ContributionInput;
   /** Authored order across every template. */
   readonly rank: number;
   /** Authored address and adapter callback. */
-  readonly callback: NonNullable<ContributionInput['injectTo']>;
-  /** Authored coordinate of the handler's firing charge. */
+  readonly callback: NonNullable<ContributionInput['inject']>;
+  /** Authored coordinate named when the handler takes part in a failed settlement. */
   readonly declaration: BudgetDeclaration;
 }
 
-/** A validated entry in the layer's canonical merge order. */
+/** A validated entry in the canonical order of one wave. */
 export interface InjectionWrite {
-  /** Fixed-route address validated against the layer's frozen graph. */
+  /** Address validated against the layout the wave started with. */
   readonly path: ReactionPath;
   /** Occurrence that supplied the proposal. */
   readonly owner: number;
-  /** Private copy of the proposed write. */
+  /** Private copy of the proposed write; undefined clears the address. */
   readonly value: unknown;
-  /** The firing's charged ancestry. */
-  readonly ancestry: ReactionAncestry;
-  /** Field and authored declaration whose handler supplied this entry. */
-  readonly origin: { readonly sourcePath: string; readonly schemaPath: string };
 }
 
-/** Per-operation state used by injection barriers and publication. */
+/** Per-operation state of the handlers and of what they and other automatic writes publish. */
 export interface InjectionState {
-  /** Pre-layer count and volume ledger. */
-  readonly ledger: ReactionLedger;
-  /** Ancestry by lifetime within this settlement. */
-  readonly ancestry: Map<number, ReactionAncestry>;
-  /** Occurrences born in the current write step, in allocation order. */
-  readonly births: Set<number>;
-  /** Ancestry of the effective write currently allocating instances. */
-  writeAncestry?: ReactionAncestry;
-  /** Join of the current Solve's effective rule writes. */
-  solveAncestry?: ReactionAncestry;
-  /** Completed equation proposals awaiting their common layout boundary. */
-  layoutProposals?: Map<number, LayoutProposal>;
-  /** Formula authority inherited while installing one admitted container. */
-  installingLayout?: { readonly id: number; readonly authority: LayoutAuthority };
-  /** Number of extent changes by array during the current Solve. */
-  extentChanges?: Map<number, number>;
-  /** Held property lifetimes that gained a region in this settlement. */
-  regions?: Set<number>;
-  /** Cells whose output could change over the preceding projection. */
+  /** Property lifetimes that gained a region in this settlement. */
+  regions: Set<number> | undefined;
+  /** Fields whose output could differ from the last root projection. */
   readonly dirty: Set<number>;
-  /** Latest complete layer outputs, indexed by reached occurrence. */
+  /** Latest projected outputs, indexed by reached occurrence. */
   readonly output: Map<number, unknown>;
-  /** Arrays whose membership an injection touched. */
+  /** Arrays whose membership an automatic write changed. */
   readonly arrays: Set<number>;
-  /** Accepted load containers, whose supplied positions or undeclared keys must survive reactions. */
-  readonly loadedContainers: Map<number, Record<string, unknown> | unknown[]>;
-  /** Attached fields in the load scope, whose observation starts empty (MODEL 387). */
-  readonly loadScope: Set<number>;
-  /** Effective handler writes in operation order, discarded on checkpoint rollback. */
+  /** Effective handler writes in operation order. */
   readonly applied: Pick<InjectionWrite, 'owner' | 'path'>[];
   /** Canonical pointers of handler touches at publication, absent until a handler write survives. */
   touchPaths: ReadonlySet<string> | undefined;
   /** Ranked occurrence failures that survive this operation. */
-  failures: Map<string, { owner: number; rule: InjectionRule; report: Extract<Report, {kind: 'failure' | 'injectTarget' | 'virtualValues'}>; path: ReactionPath }> | undefined;
-  /** Reentry refusals, delivered before declaration failures. */
-  warnings: Report[] | undefined;
-  /** Authored callback guarded while it is running. */
-  activeHandler?: { readonly rule: InjectionRule; refusedPath?: string };
-  /** Budget error saved across rollback to the first Solve. */
-  budget?: Extract<Report, {kind: 'budget'}>;
+  failures:
+    | Map<
+        string,
+        {
+          owner: number;
+          rule: InjectionRule;
+          report: Extract<
+            Report,
+            { kind: 'failure' | 'injectTarget' | 'virtualValues' }
+          >;
+          path: ReactionPath;
+        }
+      >
+    | undefined;
+  /** Authored callback guarded while it is running; undefined between calls. */
+  activeHandler:
+    | { readonly rule: InjectionRule; refusedPath?: string }
+    | undefined;
 }

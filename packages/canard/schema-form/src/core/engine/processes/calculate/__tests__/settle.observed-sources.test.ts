@@ -17,7 +17,9 @@ it.each([
   ({ reverse, recover, loopOnP: isLoopOnField }) => {
     const p = {
       controls: {
-        active: isLoopOnField ? './force || (./loop && ./p/x === 2)' : './force',
+        active: isLoopOnField
+          ? './force || (./loop && ./p/x === 2)'
+          : './force',
       },
       properties: { p: { options: { terminal: true } } },
     };
@@ -170,6 +172,14 @@ it.each(conflictSourceForms)(
         keptSource: {},
         value: [],
       });
-    compareSelectedFieldHistory(schema, [load, ...operations]);
+    if (isObjectFirst)
+      return void compareSelectedFieldHistory(schema, [load, ...operations]);
+    // Both declarations apply, so `x` is the original of the object's field and not a part of the array's source. No
+    // reference reads nothing at the array.
+    const { root } = startSceneRun({ schema }, data);
+    const field = root.find(path);
+    expect(field?.type).toBe('array');
+    expect(field?.isMisfit).toBe(true);
+    expect(field?.source).toEqual({});
   },
 );

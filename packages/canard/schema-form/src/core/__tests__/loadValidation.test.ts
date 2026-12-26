@@ -25,9 +25,13 @@ it('DR-13 a deferred mount widens an unchanged subtree request to the pending ro
     validationMode: ValidationMode.OnChange,
     validator: { compile: () => () => [], compileGuard: () => () => true },
   });
-  mountFieldNode(root, { a: 'a', b: 'b' }, undefined, {
-    deferValidation: true,
-  });
+  mountFieldNode(
+    root,
+    { a: 'a', b: 'b' },
+    {
+      deferValidation: true,
+    },
+  );
   root.find('/a')!.resetSubtree();
   expect(startFieldNodeLoadValidation(root)).toBe(false);
   const targets = Reflect.get(root, 'runtime').validationPendingTargets;

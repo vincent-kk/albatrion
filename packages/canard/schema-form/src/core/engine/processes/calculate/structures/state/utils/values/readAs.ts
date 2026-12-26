@@ -14,7 +14,7 @@ import { isAccepted } from './isAccepted';
 const PLAIN_INTEGER = /^\s*-?\d+\s*$/;
 
 /**
- * Read a source as one of the accepted kinds (MODEL line 138): kept as is when accepted, else converted between
+ * Read a source as one of the accepted kinds: kept as is when accepted, else converted between
  * string, number and boolean when the mask allows it.
  * @param mask - The field's accepted kinds, a bit set of the `K_*` constants.
  * @param value - The stored source.

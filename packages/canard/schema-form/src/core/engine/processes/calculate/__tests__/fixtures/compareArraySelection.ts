@@ -3,7 +3,6 @@ import { expect, vi } from 'vitest';
 import type {
   BlueprintSchema,
 } from '@/schema-form/core/engine/structures/blueprint';
-import { WriteOption } from '@/schema-form/core/engine/foundations/types/value';
 import {
   dispatchMount,
   subscribeFieldNode,
@@ -52,7 +51,7 @@ export const compareArraySelection = (
       return node;
     };
     const mount = () =>
-      dispatchMount(root, input, WriteOption.Overwrite, {
+      dispatchMount(root, input, {
         deferValidation: true,
       });
     if (mountFailure === undefined) mount();

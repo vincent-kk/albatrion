@@ -25,6 +25,6 @@ export function reportSelectedBranches<Self extends FieldNodeRecord<Self>>(node:
       message: 'Multiple gated oneOf branches are active at ' + schemaPath,
       details: { branches },
     } as const;
-    queueWarningRecord(runtime, key, record, node.path);
+    queueWarningRecord(runtime, key, record);
   }
 }

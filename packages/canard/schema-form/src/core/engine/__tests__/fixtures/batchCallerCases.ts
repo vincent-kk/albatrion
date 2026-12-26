@@ -70,13 +70,16 @@ export const callerCases = [
         };
         if (batched) root.batch(calls);
         else calls();
-        const retained = root.inactiveValues;
-        expect(retained.some(({ path }) => path.startsWith(heldPath))).toBe(
-          true,
-        );
+        const hidden = root.value;
+        expect(hidden).toHaveProperty(heldPath.slice(1).split('/'));
         root.find('/open')!.setValue(true);
-        expect(root.find(heldPath)?.value).toBeDefined();
-        return { value: root.value, retained };
+        expect(root.find(heldPath)).not.toBeNull();
+        // The first write brought the box, so the field keeps its part of it. Any other value was a key of the parent.
+        const kept = order === 'key first' ? { a: text } : { b: text + 'b' };
+        if (depth === 1)
+          expect(root.value).not.toHaveProperty(heldPath.slice(1).split('/'));
+        else expect(root.find(heldPath)!.value).toEqual(kept);
+        return { hidden, value: root.value };
       },
     })),
   ),

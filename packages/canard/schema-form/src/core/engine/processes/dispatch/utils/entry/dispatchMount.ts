@@ -8,7 +8,6 @@ import { queueWarningRecord } from '../../../../structures/record';
 import type { FieldNodeRecord } from '../../../../structures/record';
 import { settleFieldNodeMount } from '../../../calculate';
 import { ValidationMode } from '../../../../foundations/types/state';
-import { WriteOption } from '../../../../foundations/types/value';
 import { captureChainError } from '../chain/captureChainError';
 import { exitFailedFieldNodeChain } from '../chain/exitFailedFieldNodeChain';
 import { exitFieldNodeChain } from '../chain/exitFieldNodeChain';
@@ -23,20 +22,18 @@ const NO_MOUNT_SETTINGS: { deferValidation?: boolean } = {};
  * Commit the first form source through the same entry boundary as later writes.
  * @param root - Unloaded form root
  * @param value - Initial source, defaulting to the retained snapshot
- * @param option - Automatic-write selection for this load
  * @param settings - Whether the binding will request validation after commit
  * @returns Nothing; committed events are delivered before returning
  */
 export const dispatchMount = <Self extends FieldNodeRecord<Self>>(
   root: Self,
   value: unknown = root.runtime.loadSnapshot,
-  option: WriteOption = WriteOption.Overwrite,
   settings: { deferValidation?: boolean } = NO_MOUNT_SETTINGS,
 ): void => {
   if (!startFieldNodeLoad(root, settings)) return;
   try {
     try {
-      settleFieldNodeMount(root, value, option);
+      settleFieldNodeMount(root, value);
     } catch (error) {
       captureChainError(root.runtime, error);
     } finally {

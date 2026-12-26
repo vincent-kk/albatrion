@@ -6,16 +6,16 @@ import type { State } from '../../../../../structures/state/types/state';
 import { copyDeclaredInput } from './copyInput/copyDeclaredInput';
 
 /**
- * Copy an input on entry at field `id` (MODEL 63, 65, 278): like `copyOnEntry`, and at a declared layout its
+ * Copy an input on entry at field `id`: like `copyOnEntry`, and at a declared layout its
  * own keys are recognized even when non-enumerable (unknown keys only when enumerable); each key is read once.
- * Explicit undefined keys in branch objects survive until the equality decision (MODEL 276); installation
- * clears their sources and omits them from the object (MODEL 63, 280).
+ * Explicit undefined keys in branch objects survive until the equality decision; installation
+ * clears their sources and omits them from the object.
  * @param state - The mounted state; read only (the template decides which keys are declared).
  * @param id - The occurrence the value is addressed to; its layout and alternatives guide recognition of nested keys.
  * @param value - A value as the caller supplied it; never mutated.
- * @param path - The containers being copied above `v`, used to detect a cycle; pass a fresh `[]` at the top.
+ * @param path - The containers being copied above `value`, used to detect a cycle; pass a fresh `[]` at the top.
  * @param mode - Merge preserves named clears, including nested plain data patches on the gated path.
- * @returns The copy, or `CYCLIC` when `v` contains a container that is its own ancestor.
+ * @returns The copy, or `CYCLIC` when `value` contains a container that is its own ancestor.
  */
 export function copyInput(
   state: State,

@@ -9,7 +9,7 @@ import type { EdgeInput } from './layoutInput';
 
 export type { ContributionInput } from './contributionInput';
 export type { ExpressionInput, HostInput, ReadInput } from './expressionInput';
-export type { FlagsInput, InactiveValueInput } from './fieldFacetsInput';
+export type { FlagsInput } from './fieldFacetsInput';
 export type { GateConditionInput, GateInput } from './gateInput';
 export type { Kind, KindsInput } from './kindInput';
 export type { EdgeInput, LayoutInput, ShapeInput, StoredLayoutInput } from './layoutInput';

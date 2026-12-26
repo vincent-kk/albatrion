@@ -157,7 +157,7 @@ function describeExport(
   return `${exported.getName()}\t${kind}\t${sortUnionMembers(typeText)}`;
 }
 
-it('preserves the 101-name package public surface', () => {
+it('preserves the 98-name package public surface', () => {
   const entryPath = join(packageRoot, 'src/index.ts');
   const program = ts.createProgram([entryPath], readCompilerOptions());
   const checker = program.getTypeChecker();
@@ -169,7 +169,7 @@ it('preserves the 101-name package public surface', () => {
     .getExportsOfModule(module)
     .map((symbol) => describeExport(symbol, checker, entry))
     .sort();
-  expect(lines).toHaveLength(101);
+  expect(lines).toHaveLength(98);
   expect(lines.join('\n')).toMatchSnapshot();
 }, 60000);
 
@@ -190,7 +190,7 @@ it('keeps a string literal type whole when ordering union members', () => {
   );
 }, 60000);
 
-it('SURFACE-063 adds rebuild with the reset option contract to FormHandle', () => {
+it('SURFACE-063 adds rebuild with the reset contract to FormHandle', () => {
   const entryPath = join(packageRoot, 'src/index.ts');
   const program = ts.createProgram([entryPath], readCompilerOptions());
   const checker = program.getTypeChecker();

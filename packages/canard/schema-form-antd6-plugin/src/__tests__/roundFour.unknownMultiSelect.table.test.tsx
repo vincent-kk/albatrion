@@ -30,17 +30,17 @@ afterEach(() => {
 it.each([
   ['preserves an off-list string until removal', 'legacy', 'legacy', false],
   ['preserves the string "null" until removal', 'null', 'null', false],
-  ['preserves the empty item until removal', null, null, false],
+  ['preserves the empty item until removal', null, undefined, false],
   [
     'shows a null tag for a rejected object and emits the empty item',
     { legacy: 'data' },
-    null,
+    undefined,
     true,
   ],
   [
     'shows a null tag for a rejected array and emits the empty item',
     ['legacy'],
-    null,
+    undefined,
     true,
   ],
 ] as const)('multi select %s', (_title, source, item, isMisfit) => {

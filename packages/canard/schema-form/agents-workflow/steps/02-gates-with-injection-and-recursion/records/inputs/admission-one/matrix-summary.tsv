@@ -7,7 +7,7 @@ arrayProperties	1	0/1/0	0/1/0	0/1/0	0/1/0	0/1/0	0/1/0	0/1/0	0/1/0	False	logs/con
 bareArray	1	0/1/0	0/1/0	0/1/0	0/1/0	0/1/0	0/1/0	0/1/0	0/1/0	False	logs/probe-supplement-matrix.jsonl:10
 containerDefault	4	0/2/2	0/3/1	0/2/2	0/0/4	1/0/3	0/4/0	0/1/3	0/1/3	True	logs/witnesses-v2-matrix.jsonl:41
 controls.inactiveValue	4	0/2/2	1/3/0	0/2/2	0/2/2	0/2/2	0/3/1	1/3/0	1/3/0	True	logs/witnesses-v2-matrix.jsonl:11
-controls.injectTo	2420	62/9/2349	2315/27/78	7/70/2343	78/0/2342	62/10/2348	11/2327/82	2315/29/76	2330/7/83	True	logs/witnesses-v2-matrix.jsonl:1
+controls.inject	2420	62/9/2349	2315/27/78	7/70/2343	78/0/2342	62/10/2348	11/2327/82	2315/29/76	2330/7/83	True	logs/witnesses-v2-matrix.jsonl:1
 controls.resetInteraction	1	0/1/0	0/1/0	0/1/0	0/1/0	0/1/0	0/1/0	0/1/0	0/1/0	False	logs/probe-supplement-matrix.jsonl:9
 controls.unsetOnInactive	2	0/2/0	1/0/1	0/2/0	0/2/0	0/2/0	0/0/2	1/0/1	1/0/1	True	logs/probe-supplement-matrix.jsonl:3
 controls.watch	3	0/2/1	0/2/1	0/2/1	0/3/0	0/3/0	0/2/1	0/3/0	0/3/0	False	logs/probe-tests-matrix.jsonl:55

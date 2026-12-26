@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { SetValueOption } from '@/schema-form/core/surface';
+import { mountFieldNode } from '@/schema-form/core/surface';
 
 import { makeFieldNodeTree } from '../makeFieldNodeTree';
 
@@ -12,7 +12,7 @@ const conflictTree = () => {
       src: {
         type: 'number',
         controls: {
-          injectTo: (value: unknown) => ({ '../target': `I:${value}` }),
+          inject: (value: unknown) => ({ '../target': `I:${value}` }),
         },
       },
       target: { type: 'string', controls: { derived: '"D:" + ../dep' } },
@@ -22,65 +22,25 @@ const conflictTree = () => {
   return root;
 };
 
-const suppressionTree = () => {
-  const initialInput = {
-    src: 2,
-    derived: 90,
-    injected: 80,
-    hidden: 'raw',
-    on: false,
-  };
-  const { root } = makeFieldNodeTree(
-    {
-      type: 'object',
-      properties: {
-        src: {
-          type: 'number',
-          controls: {
-            injectTo: (value: unknown) => ({
-              '../injected': Number(value) * 10,
-            }),
-          },
-        },
-        filled: { type: 'string', default: 'D' },
-        expression: { type: 'string', controls: { default: 'E' } },
-        derived: { type: 'number', controls: { derived: '../src * 2' } },
-        injected: { type: 'number' },
-        hidden: { type: 'string', controls: { active: false } },
-        on: { type: 'boolean' },
+const BUDGET_SCHEMA = {
+  type: 'object',
+  properties: {
+    a: {
+      type: 'number',
+      controls: {
+        derived: '../b + 1',
+        inject: (value: unknown) =>
+          value === undefined ? undefined : { '../b': Number(value) + 1 },
       },
-      allOf: [
-        {
-          controls: { active: './on === true' },
-          properties: {
-            later: { type: 'string', default: 'L' },
-          },
-        },
-      ],
     },
-    { snapshot: initialInput },
-  );
-  (
-    Reflect.get(root, 'runtime') as { disableAutomaticWrites: boolean }
-  ).disableAutomaticWrites = true;
-  root.setValue(initialInput);
-  return root;
+    b: { type: 'number' },
+  },
 };
 
 const budgetTree = () => {
-  const { root } = makeFieldNodeTree({
-    type: 'object',
-    properties: {
-      a: {
-        type: 'number',
-        controls: {
-          derived: '../b + 1',
-          injectTo: (value: unknown) => ({ '../b': Number(value) + 1 }),
-        },
-      },
-      b: { type: 'number' },
-    },
-  });
+  const { root } = makeFieldNodeTree(BUDGET_SCHEMA);
+  // Mounted first: a value written by the input that mounts a form is protected, and the cycle could not run.
+  mountFieldNode(root);
   try {
     root.setValue({ a: 0, b: 0 });
   } catch {
@@ -92,7 +52,7 @@ const budgetTree = () => {
 // filid:contract factory-single-path
 describe('round9 PR-3 derive regression', () => {
 
-  it('r9.mjs:128 SETTLE-004 injectTo writes the target after its formula has evaluated', () => {
+  it('r9.mjs:128 SETTLE-004 inject writes the target after its formula has evaluated', () => {
     expect(conflictTree().find('/target')?.source).toBe('I:2');
   });
   it('r9.mjs:129 SETTLE-004 competing rules settle without oscillation', () => {
@@ -111,82 +71,28 @@ describe('round9 PR-3 derive regression', () => {
     expect(root.find('/target')?.source).toBe('D:3');
   });
 
-  for (const [title, check] of [
-    [
-      'r9.mjs:151 WRITE-015 suppresses ordinary default',
-      (root: ReturnType<typeof suppressionTree>) =>
-        expect(root.find('/filled')?.source).toBeUndefined(),
-    ],
-    [
-      'r9.mjs:152 WRITE-015 suppresses controls.default',
-      (root: ReturnType<typeof suppressionTree>) =>
-        expect(root.find('/expression')?.source).toBeUndefined(),
-    ],
-    [
-      'r9.mjs:153 WRITE-015 preserves caller derived source',
-      (root: ReturnType<typeof suppressionTree>) =>
-        expect(root.find('/derived')?.source).toBe(90),
-    ],
-    [
-      'r9.mjs:154 WRITE-015 preserves caller injectTo target',
-      (root: ReturnType<typeof suppressionTree>) =>
-        expect(root.find('/injected')?.source).toBe(80),
-    ],
-    [
-      'r9.mjs:156 WRITE-015 still projects inactive nodes out',
-      (root: ReturnType<typeof suppressionTree>) =>
-        expect(root.outputValue).not.toHaveProperty('hidden'),
-    ],
-  ] as const) {
-    it(title, () => check(suppressionTree()));
-  }
-
-  const afterUserWrites = () => {
-    const root = suppressionTree();
-    root.find('/src')?.setValue(3);
-    root.find('/on')?.setValue(true);
-    return root;
-  };
-  it('r9.mjs:159 WRITE-015 Form suppression keeps derived caller source', () => {
-    expect(afterUserWrites().find('/derived')?.source).toBe(90);
-  });
-  it('r9.mjs:160 WRITE-015 Form suppression keeps injection target source', () => {
-    expect(afterUserWrites().find('/injected')?.source).toBe(80);
-  });
-  it('r9.mjs:161 WRITE-015 Form suppression leaves new node unfilled', () => {
-    expect(afterUserWrites().find('/later')?.source).toBeUndefined();
-  });
-  it('r9.mjs:162 WRITE-015 suppressed birth is not retried', () => {
-    expect(afterUserWrites().find('/filled')?.source).toBeUndefined();
-  });
-  it('r9.mjs:164 WRITE-015 per-load enable overrides Form suppression', () => {
-    const root = suppressionTree();
-    root.resetSubtree(
-      SetValueOption.Overwrite | SetValueOption.EnableAutomaticWrites,
-    );
-    expect(root.find('/filled')?.source).toBe('D');
-  });
-
   it('r9.mjs:176 ERROR-070 feedback degrades after exhausting budget', () => {
     expect(budgetTree().diagnostics.status).toBe('degraded');
   });
-  it('r9.mjs:177 ERROR-070 reports 64 when the injection budget is exhausted', () => {
+  it('r9.mjs:177 ERROR-070 reports the wave limit when the feedback exhausts it', () => {
     const { diagnostics } = budgetTree();
-    expect(diagnostics.exceededBudget).toBe('inject');
-    expect(diagnostics.iterations).toBe(64);
+    expect(diagnostics.exceededBudget).toBe('wave');
+    expect(diagnostics.iterations).toBe(1026);
   });
-  it('r9.mjs:178 SETTLE-011 commits the first solved values on budget failure', () => {
-    expect(budgetTree().outputValue).toEqual({ a: 1, b: 0 });
+  it('r9.mjs:178 SETTLE-011 discards the input on budget failure', () => {
+    expect(budgetTree().outputValue).toEqual({});
   });
-  it('r9.mjs:179 SETTLE-011 output value agrees with committed source', () => {
+  it('r9.mjs:179 SETTLE-011 keeps no stored value of the discarded input', () => {
     const root = budgetTree();
-    expect(root.outputValue).toEqual({
-      a: root.find('/a')?.source,
-      b: root.find('/b')?.source,
-    });
+    const untouched = makeFieldNodeTree(BUDGET_SCHEMA).root;
+    mountFieldNode(untouched);
+    expect(root.source).toEqual(untouched.source);
   });
-  it('r9.mjs:180 SETTLE-011 retains no automatic feedback writes', () => {
+  it('r9.mjs:180 SETTLE-011 keeps neither the written nor an automatic value', () => {
     const root = budgetTree();
-    expect([root.find('/a')?.source, root.find('/b')?.source]).toEqual([1, 0]);
+    expect([root.find('/a')?.source, root.find('/b')?.source]).toEqual([
+      undefined,
+      undefined,
+    ]);
   });
 });

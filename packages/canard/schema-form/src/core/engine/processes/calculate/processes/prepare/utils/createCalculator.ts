@@ -10,7 +10,6 @@ import type {
   InteractionPair,
   OccurrenceRef,
   OperationInput,
-  OperationServices,
   Reading,
 } from '../../../structures/contract/types/calculator';
 import type {
@@ -57,11 +56,12 @@ export function createCalculator(
     compiled,
     state: undefined,
     guard: services.guard,
-    readings: [],
-    sourcePairs: [],
-    assembled: [],
+    readings: new Map(),
+    sourcePairs: new Map(),
+    assembled: new Map(),
     staleSources: new Set(),
     context: undefined,
+    isSettling: false,
     interactions: new Map(),
     childLayouts:
       compiled.graph.contractGates || compiled.graph.hasSourceDependentLayout
@@ -72,38 +72,29 @@ export function createCalculator(
       : undefined,
     refOf: [],
     refGen: [],
-    idOf: [],
+    idOf: new Map(),
+    departed: [],
     nextRef: compiled.fields.length,
-    resolvingState: undefined,
   };
   return {
     get rootRef() {
       return engineState.refOf[0] ?? ROOT_REF;
     },
-    get rootOutput() {
-      return engineState.readings[engineState.refOf[0] ?? ROOT_REF]?.output;
-    },
-    get rootSource() {
-      return engineState.readings[engineState.refOf[0] ?? ROOT_REF]?.source;
-    },
     get context() {
       return engineState.context;
     },
-    operate: (
-      operation: OperationInput,
-      operationServices: OperationServices,
-    ): OperationOutcome =>
-      operate(engineState, services, operation, operationServices),
-    read: (ref: OccurrenceRef): Reading | undefined => engineState.readings[ref],
+    operate: (operation: OperationInput): OperationOutcome =>
+      operate(engineState, services, operation),
+    read: (ref: OccurrenceRef): Reading | undefined => engineState.readings.get(ref),
     readInactiveEntries: (ref: OccurrenceRef): readonly InactiveEntry[] =>
       engineState.inactive?.owners.get(ref)?.entries ?? EMPTY_ARRAY,
     readOriginal: (ref: OccurrenceRef): ModelValue =>
-      engineState.readings[ref]
+      engineState.readings.get(ref)
         ? readLifetimeOriginal(engineState, engineState.state!, ref)
         : undefined,
     readStored: (ref: OccurrenceRef, emptyItem: unknown): unknown =>
-      engineState.readings[ref] && engineState.idOf[ref] >= 0
-        ? readStoredItem(engineState.state!, engineState.idOf[ref], emptyItem)
+      engineState.readings.get(ref)
+        ? readStoredItem(engineState.state!, engineState.idOf.get(ref)!, emptyItem)
         : undefined,
     setInteraction(
       ref: OccurrenceRef,

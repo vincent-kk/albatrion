@@ -1,9 +1,9 @@
 import type { State } from '../../../../structures/state/types/state';
+import { readView } from '../../../../structures/state/utils/readings/readView';
+import { journalWrite } from '../journal/journalWrite';
 import { enqueueReaders } from '../queue/enqueueReaders';
-import { markRuleTouched } from '../queue/markRuleTouched';
 import { listChanged } from './listChanged';
 import { markChanged } from './markChanged';
-import { journalWrite } from '../journal/journalWrite';
 
 /**
  * Set a live leaf field's solved value, journaled; a value `Object.is` as the current one changes nothing.
@@ -16,13 +16,15 @@ import { journalWrite } from '../journal/journalWrite';
 export function setLeaf(state: State, id: number, value: unknown) {
   if (Object.is(state.solved[id], value)) return;
   // Readers consume the value at the path; a local change that leaves it equal reaches only the commit.
-  const readView = state.readView[id];
-  const quiet = Object.is(readView(state, id, state.solved[id]), readView(state, id, value));
-  journalWrite(state, state.solved, id, state.solved[id]);
+  const quiet = Object.is(
+    readView(state, id, state.solved[id]),
+    readView(state, id, value),
+  );
+  journalWrite(state, 'solved', id);
   state.solved[id] = value;
   const template = state.template[id];
   const local = state.local[id];
-  if (template.injectionRules?.has(local)) markRuleTouched(state, id);
+  if (template.injectionRules?.has(local)) state.work.handlerQueue.add(id);
   if (quiet) {
     if (state.instrument) state.instrument.quietChanges++;
     listChanged(state, id);

@@ -11,14 +11,14 @@ it('retains child memory and hidden sources across a provisional close and reope
       start: {
         type: 'boolean',
         controls: {
-          injectTo: (value: unknown) =>
+          inject: (value: unknown) =>
             value ? { '/close': true } : undefined,
         },
       },
       close: {
         type: 'boolean',
         controls: {
-          injectTo: (value: unknown) =>
+          inject: (value: unknown) =>
             value ? { '/close': false, '/unrelated': 9 } : undefined,
         },
       },
@@ -32,7 +32,7 @@ it('retains child memory and hidden sources across a provisional close and reope
             default: 2,
             controls: {
               derived: '2',
-              injectTo: () => undefined,
+              inject: () => undefined,
               resetInteraction: 'true',
             },
           },
@@ -79,7 +79,7 @@ it('discards a temporary entry and keeps an independent reaction write', () => {
       go: {
         type: 'boolean',
         controls: {
-          injectTo: (value: unknown) =>
+          inject: (value: unknown) =>
             value ? { '/close': false } : undefined,
         },
       },
@@ -93,7 +93,7 @@ it('discards a temporary entry and keeps an independent reaction write', () => {
             type: 'number',
             default: 3,
             controls: {
-              injectTo: (value: unknown) => ({
+              inject: (value: unknown) => ({
                 '/close': true,
                 '/other': value,
                 '../x': 99,
@@ -139,14 +139,14 @@ it('uses the exact new terminal payload when the same operation opens it again',
       go: {
         type: 'boolean',
         controls: {
-          injectTo: (value: unknown) =>
+          inject: (value: unknown) =>
             value ? { '/close': false } : undefined,
         },
       },
       close: {
         type: 'boolean',
         controls: {
-          injectTo: (value: unknown, context: HandlerContext) =>
+          inject: (value: unknown, context: HandlerContext) =>
             value &&
             context.rootValue &&
             typeof context.rootValue === 'object' &&
@@ -166,7 +166,7 @@ it('uses the exact new terminal payload when the same operation opens it again',
             type: 'boolean',
             default: true,
             controls: {
-              injectTo: (value: unknown) =>
+              inject: (value: unknown) =>
                 value ? { '/close': true, '/ready': true } : undefined,
             },
           },
@@ -206,7 +206,7 @@ it('commits the first opening without later defaults when reactions exhaust the 
       spin: {
         type: 'number',
         controls: {
-          injectTo: (value: unknown) =>
+          inject: (value: unknown) =>
             value === undefined ? undefined : { '.': Number(value) + 1 },
         },
       },
@@ -218,7 +218,7 @@ it('commits the first opening without later defaults when reactions exhaust the 
             type: 'number',
             default: 7,
             controls: {
-              injectTo: (value: unknown) =>
+              inject: (value: unknown) =>
                 value === undefined ? undefined : { '/spin': value },
             },
           },
@@ -368,14 +368,14 @@ it('drops an equal whole write before invalidating its derived descendants', () 
   const one: Schema = {
     type: 'number',
     controls: {
-      injectTo: (value: unknown) =>
+      inject: (value: unknown) =>
         value ? { '../box': { a: 2, c: 999 } } : undefined,
     },
   };
   const two: Schema = {
     type: 'number',
     controls: {
-      injectTo: (value: unknown) => (value ? { '../box/a': 2 } : undefined),
+      inject: (value: unknown) => (value ? { '../box/a': 2 } : undefined),
     },
   };
   const box: Schema = {
@@ -415,14 +415,14 @@ it('later whole writes compare against newly written gated items', () => {
       one: {
         type: 'number',
         controls: {
-          injectTo: (value: unknown) =>
+          inject: (value: unknown) =>
             value ? { '../arr': [{ x: 10, y: 1 }] } : undefined,
         },
       },
       two: {
         type: 'number',
         controls: {
-          injectTo: (value: unknown) => (value ? { '../arr': [{ y: 1 }] } : undefined),
+          inject: (value: unknown) => (value ? { '../arr': [{ y: 1 }] } : undefined),
         },
       },
       arr: {
@@ -458,12 +458,14 @@ it('later whole writes compare against newly written gated items', () => {
 });
 
 it('preserves sources of previously hidden descendants when their parent leaves', () => {
-  const structure = {
+  const schema = {
+    type: 'object',
     properties: {
       open: { type: 'boolean' },
       unlock: { type: 'boolean' },
       box: {
         type: 'object',
+        controls: { active: '../open === true' },
         properties: {
           secret: {
             type: 'string',
@@ -474,47 +476,29 @@ it('preserves sources of previously hidden descendants when their parent leaves'
       },
     },
   };
-  for (const { departure, shown } of [
-    { departure: { unsetOnInactive: true }, shown: undefined },
-    {
-      departure: { inactiveValue: { shown: 'replacement' } },
-      shown: 'replacement',
+  const initial = step(schema, undefined, {
+    kind: 'load',
+    value: {
+      open: true,
+      unlock: true,
+      box: { secret: 'kept', shown: 'initial' },
     },
-  ]) {
-    const schema = {
-      type: 'object',
-      properties: {
-        ...structure.properties,
-        box: {
-          ...structure.properties.box,
-          controls: { active: '../open === true', ...departure },
-        },
-      },
-    };
-    const initial = step(schema, undefined, {
-      kind: 'load',
-      value: {
-        open: true,
-        unlock: true,
-        box: { secret: 'kept', shown: 'initial' },
-      },
-    });
-    const hidden = step(schema, initial.state, {
-      path: '/unlock',
-      value: false,
-    });
-    const closed = step(schema, hidden.state, { path: '/open', value: false });
-    const reopened = step(schema, closed.state, {
-      kind: 'batch',
-      writes: [
-        { path: '/open', value: true },
-        { path: '/unlock', value: true },
-      ],
-    });
-    expect(closed.readings.get('/box/secret')?.keptSource).toBe('kept');
-    expect(reopened.readings.get('/box/secret')?.output).toBe('kept');
-    expect(reopened.readings.get('/box/shown')?.output).toBe(shown);
-  }
+  });
+  const hidden = step(schema, initial.state, {
+    path: '/unlock',
+    value: false,
+  });
+  const closed = step(schema, hidden.state, { path: '/open', value: false });
+  const reopened = step(schema, closed.state, {
+    kind: 'batch',
+    writes: [
+      { path: '/open', value: true },
+      { path: '/unlock', value: true },
+    ],
+  });
+  expect(closed.readings.get('/box/secret')?.keptSource).toBe('kept');
+  expect(reopened.readings.get('/box/secret')?.output).toBe('kept');
+  expect(reopened.readings.get('/box/shown')?.output).toBe('initial');
 });
 
 it('a latent default dependency orders every sibling permutation', () => {

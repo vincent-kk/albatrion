@@ -5,7 +5,7 @@ import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSO
 import { ValidationMode } from '../foundations/types/state';
 import { WriteOption } from '../foundations/types/value';
 
-it('clears a revived field according to its last committed departure policy', () => {
+it('keeps the text source of a revived field that changes its candidate and leaves', () => {
   const root = nodeFromJSONSchema({
     jsonSchema: {
       type: 'object',
@@ -15,13 +15,13 @@ it('clears a revived field according to its last committed departure policy', ()
         write: {
           type: 'boolean',
           controls: {
-            injectTo: (value) => (value ? { '../o/y': 'named' } : {}),
+            inject: (value) => (value ? { '../o/y': 'named' } : {}),
           },
         },
         reopen: {
           type: 'boolean',
           controls: {
-            injectTo: (value) => (value ? { '../on': true } : {}),
+            inject: (value) => (value ? { '../on': true } : {}),
           },
         },
         o: {
@@ -31,7 +31,7 @@ it('clears a revived field according to its last committed departure policy', ()
             {
               controls: { active: '/kind === "text"' },
               properties: {
-                y: { type: 'string', controls: { unsetOnInactive: true } },
+                y: { type: 'string' },
               },
             },
             {
@@ -44,14 +44,14 @@ it('clears a revived field according to its last committed departure policy', ()
           type: 'boolean',
           controls: {
             derived: '/o/y === "named" ? true : /switchKind',
-            injectTo: (value) => (value ? { '../kind': 'number' } : {}),
+            inject: (value) => (value ? { '../kind': 'number' } : {}),
           },
         },
         closeAgain: {
           type: 'boolean',
           controls: {
             derived: '/kind === "number" ? true : /closeAgain',
-            injectTo: (value) => (value ? { '../o/y': 7, '../on': false } : {}),
+            inject: (value) => (value ? { '../o/y': 7, '../on': false } : {}),
           },
         },
       },
@@ -70,5 +70,5 @@ it('clears a revived field according to its last committed departure policy', ()
   root.setValue({ on: true, kind: 'text' }, WriteOption.Merge);
   const reopened = root.find('/o/y');
   expect(reopened).not.toBeNull();
-  expect(reopened?.value).toBeUndefined();
+  expect(reopened?.value).toBe('named');
 });

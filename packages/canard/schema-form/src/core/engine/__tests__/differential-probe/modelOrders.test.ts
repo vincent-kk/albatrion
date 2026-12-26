@@ -1,4 +1,4 @@
-// Exercise the model's discovery, departure, and report orders through the mounted engine.
+// Exercise the model's discovery and report orders through the mounted engine.
 import { expect, it } from 'vitest';
 
 import { FormErrorCode, SchemaFormError } from '@/schema-form/errors';
@@ -7,7 +7,6 @@ import { applySceneStep } from '../../../__tests__/boundary-scenes/fixtures/util
 import { startSceneRun } from '../../../__tests__/boundary-scenes/fixtures/utils/startSceneRun';
 import { createLoopRing } from '../step-reference/fixtures/createLoopRing';
 import { stepWithReports } from '../step-reference/stepWithReports';
-import type { InactiveResolver } from '../step-reference/types';
 
 it.each([
   { readsItem: false, description: 'reuses an unrelated ring' },
@@ -73,165 +72,34 @@ it.each([
   }
 });
 
-it.each([
-  { z: 'Z' },
-  { z: { m: 'M' } },
-])(
-  'observes departure order with z = $z',
-  ({ z }) => {
-    const value = { on: true, z, a: 'A' };
-    const schema = (log: (path: string) => void) => {
-      const inactiveValue: InactiveResolver = (_, { dataPath }) =>
-        log(dataPath);
-      const leaf = {
-        type: 'string',
-        controls: { active: '../on', inactiveValue },
-      };
-      return {
-        type: 'object',
-        properties: {
-          on: { type: 'boolean' },
-          z:
-            typeof z === 'string'
-              ? leaf
-              : {
-                  type: 'object',
-                  controls: { active: '../on', inactiveValue },
-                  properties: {
-                    m: { type: 'string', controls: { inactiveValue } },
-                  },
-                },
-          a: leaf,
-        },
-      };
-    };
-    const engine = startSceneRun({ schema }, value);
-    applySceneStep(engine, { set: '/on', value: false });
-
-    const calls: string[] = [];
-    const declarations = schema((path) => calls.push(path));
-    const loaded = stepWithReports(declarations, undefined, {
-      kind: 'load',
-      value,
-    });
-    const reference = stepWithReports(declarations, loaded.result.state, {
-      path: '/on',
-      value: false,
-    });
-    expect(engine.log).toEqual(calls);
-    expect(engine.reports).toEqual([]);
-    expect(reference.reports).toEqual([]);
-  },
-);
-
-it('departs array items by position and their children by authored order', () => {
-  const schema = (log: (path: string) => void) => {
-    const inactiveValue: InactiveResolver = (_, { dataPath }) => log(dataPath);
-    const leaf = { type: 'string', controls: { inactiveValue } };
-    return {
-      type: 'object',
-      properties: {
-        on: { type: 'boolean' },
-        list: {
-          type: 'array',
-          controls: { active: '../on' },
-          items: {
-            type: 'object',
-            properties: {
-              b: leaf,
-              a: leaf,
-            },
-          },
-        },
-      },
-    };
+it('observes declaration failure order during load', () => {
+  const fail = (label: string): never => {
+    throw new Error(label);
   };
-  const value = {
-    on: true,
-    list: Array.from({ length: 11 }, () => ({ a: 'a', b: 'b' })),
+  const schema = {
+    type: 'object',
+    properties: {
+      a: { type: 'string', controls: { inject: () => fail('a') } },
+      b: { type: 'number', controls: { derived: '@.fail("b")' } },
+    },
   };
-  const engine = startSceneRun({ schema }, value);
-  applySceneStep(engine, { set: '/on', value: false });
-
-  const calls: string[] = [];
-  const declarations = schema((path) => calls.push(path));
-  const loaded = stepWithReports(declarations, undefined, {
+  const context = { fail };
+  const value = { a: 'x' };
+  const engine = startSceneRun({ schema, context }, value);
+  const reference = stepWithReports(schema, undefined, {
     kind: 'load',
     value,
+    context,
   });
-  stepWithReports(declarations, loaded.result.state, {
-    path: '/on',
-    value: false,
-  });
-  expect(calls).toEqual(
-    Array.from({ length: 11 }, (_, index) => [
-      `/list/${index}/b`,
-      `/list/${index}/a`,
-    ]).flat(),
+  expect(engine.thrownErrors).toEqual([`load ${FormErrorCode.MultipleErrors}`]);
+  expect(engine.reports.map(({ code, path }) => [code, path])).toEqual(
+    reference.reports.map((report) =>
+      report.kind === 'declaration'
+        ? [FormErrorCode.ExpressionThrew, report.failure.path]
+        : [report.kind],
+    ),
   );
-  expect(engine.log).toEqual(calls);
 });
-
-it.each(['load', 'departure'] as const)(
-  'observes declaration failure order during %s',
-  (operation) => {
-    const fail = (label: string): never => {
-      throw new Error(label);
-    };
-    const isLoad = operation === 'load';
-    const schema = {
-      type: 'object',
-      properties: {
-        ...(isLoad ? {} : { on: { type: 'boolean' } }),
-        a: {
-          type: 'string',
-          controls: isLoad
-            ? { injectTo: () => fail('a') }
-            : { active: '../on', inactiveValue: () => fail('a') },
-        },
-        b: {
-          type: 'number',
-          controls: {
-            derived: isLoad
-              ? '@.fail("b")'
-              : '../on === false ? @.fail("b") : 1',
-          },
-        },
-      },
-    };
-    const context = { fail };
-    const value = isLoad ? { a: 'x' } : { on: true, a: 'x' };
-    const engine = startSceneRun({ schema, context }, value);
-    const loaded = stepWithReports(schema, undefined, {
-      kind: 'load',
-      value,
-      context,
-    });
-    let reference = loaded;
-    if (isLoad) {
-      expect(engine.thrownErrors).toEqual([
-        `load ${FormErrorCode.MultipleErrors}`,
-      ]);
-    } else {
-      expect(engine.reports).toEqual([]);
-      expect(loaded.reports).toEqual([]);
-      expect(() =>
-        applySceneStep(engine, { set: '/on', value: false }),
-      ).toThrow();
-      reference = stepWithReports(schema, loaded.result.state, {
-        path: '/on',
-        value: false,
-      });
-    }
-    expect(engine.reports.map(({ code, path }) => [code, path])).toEqual(
-      reference.reports.map((report) =>
-        report.kind === 'declaration'
-          ? [FormErrorCode.ExpressionThrew, report.failure.path]
-          : [report.kind],
-      ),
-    );
-  },
-);
 
 it('reports an earlier reaction before repeated and later formula failures', () => {
   const fail = (): never => {
@@ -241,7 +109,7 @@ it('reports an earlier reaction before repeated and later formula failures', () 
   const schema = {
     type: 'object',
     properties: {
-      a: { type: 'string', controls: { injectTo: fail } },
+      a: { type: 'string', controls: { inject: fail } },
       list: { type: 'array', items: formula },
       z: formula,
     },
@@ -252,33 +120,5 @@ it('reports an earlier reaction before repeated and later formula failures', () 
     '/a',
     ...Array.from({ length: 11 }, (_, index) => `/list/${index}`),
     '/z',
-  ]);
-});
-
-it('reports the authored inactive fallback before registered resolver failures in numeric order', () => {
-  const fail = (): never => {
-    throw new Error('resolver failed');
-  };
-  const schema = {
-    type: 'object',
-    properties: {
-      on: { type: 'boolean' },
-      a: {
-        type: 'string',
-        controls: { active: '../on', inactiveValue: fail },
-      },
-    },
-  };
-  const engine = startSceneRun({ schema }, { on: true, a: 'a' });
-  const field = engine.root.find('/a');
-  if (!field) throw new Error('Missing departing field');
-  for (let index = 0; index < 11; index++) field.onInactive(() => fail());
-  expect(() => applySceneStep(engine, { set: '/on', value: false })).toThrow();
-  expect(engine.reports.map(({ schemaPath }) => schemaPath)).toEqual([
-    '#/properties/a/controls/inactiveValue',
-    ...Array.from(
-      { length: 11 },
-      (_, index) => `#/properties/a/onInactive/${index}`,
-    ),
   ]);
 });

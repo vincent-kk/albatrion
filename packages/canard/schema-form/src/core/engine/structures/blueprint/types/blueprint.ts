@@ -37,7 +37,7 @@ export interface Blueprint {
   };
   /** Renderer predicates retained by identity for runtime schema merging. */
   readonly isAtomic?: BlueprintOptions['isAtomic'];
-  /** Original root reference, never cloned or mutated by analysis. */
+  /** The authored root itself, or its copy without the settings authored as `undefined`; analysis never mutates it. */
   readonly schema: BlueprintSchema;
   /** Resource index retained when analysis needs it, for later validation routing. */
   readonly resourceIndex?: SchemaResourceIndex;

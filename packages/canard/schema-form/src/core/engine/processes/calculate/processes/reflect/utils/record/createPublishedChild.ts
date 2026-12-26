@@ -2,8 +2,8 @@ import type { BlueprintChildEntry } from '../../../../../../structures/blueprint
 import type { FieldNodeRecord } from '../../../../../../structures/record';
 
 /**
- * Create one occurrence and assign a never-reused key under an array branch.
- * @param host - Parent whose array key counter owns item identity
+ * Create the record of one arriving occurrence through the tree's node creator.
+ * @param host - Parent the record belongs to; its runtime supplies the creator
  * @param entry - Declared blueprint position
  * @returns New detached-from-shape occurrence
  */

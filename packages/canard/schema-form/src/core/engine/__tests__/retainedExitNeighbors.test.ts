@@ -32,19 +32,25 @@ it('keeps a leaving field’s pre-settlement source when no write names it', () 
   const root = createRoot();
   root.find('/open')!.setValue(false);
   expect(root.inactiveValues).toContainEqual({
-    path: '/o/y',
-    value: 'initial',
+    path: '/o',
+    value: { y: 'initial', z: 'sibling' },
   });
 });
 
-it('updates an already inactive key in a later settlement', () => {
+it('keeps the retained value of an inactive object through a later Merge', () => {
   const root = createRoot();
   root.find('/open')!.setValue(false);
   root.setValue({ o: { y: 'later' } }, WriteOption.Merge);
   expect(root.inactiveValues).toEqual([
-    { path: '/o/y', value: 'later' },
-    { path: '/o/z', value: 'sibling' },
+    { path: '/o', value: { y: 'initial', z: 'sibling' } },
   ]);
+  // A value written to an inactive field shows as an undeclared key until the field applies again.
+  expect(root.outputValue).toEqual({ open: false, o: { y: 'later' } });
+  root.find('/open')!.setValue(true);
+  expect(root.outputValue).toEqual({
+    open: true,
+    o: { y: 'initial', z: 'sibling' },
+  });
 });
 
 it.each([null, 'scalar'])(

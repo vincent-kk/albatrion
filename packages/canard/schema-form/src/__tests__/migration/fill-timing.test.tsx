@@ -58,7 +58,7 @@ it('LANDING-201 input Overwrite preserves the input instance and caret', async (
   expect(form.getValue()).toBe('abc');
 });
 
-it('LANDING-202 whole-array replacement fills only the newly created tail', async () => {
+it('LANDING-202 whole-array replacement fills every item', async () => {
   form = await renderForm(
     {
       type: 'array',
@@ -74,6 +74,6 @@ it('LANDING-202 whole-array replacement fills only the newly created tail', asyn
   await form.setValue([{}, {}]);
   expect(form.node('/0')).toBe(item);
   expect(form.node('/1')).not.toBe(item);
-  expect(form.getValue()).toEqual([{}, { a: 'x' }]);
-  expect([form.value('/0/a'), form.value('/1/a')]).toEqual(['', 'x']);
+  expect(form.getValue()).toEqual([{ a: 'x' }, { a: 'x' }]);
+  expect([form.value('/0/a'), form.value('/1/a')]).toEqual(['x', 'x']);
 });

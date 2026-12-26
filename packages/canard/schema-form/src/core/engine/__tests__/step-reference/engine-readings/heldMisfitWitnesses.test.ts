@@ -23,26 +23,24 @@ interface Witness {
   path: string;
   source: unknown;
   value: unknown;
-  /** The first selected object kind can still read the held object. */
-  isReadableConflict?: boolean;
+  /** The selected declarations have no type in common, so no replacement is read either. */
+  isConflict?: true;
   warningCount: number;
   replacement: unknown;
   replacementSource: unknown;
 }
 
 const witnesses: readonly Witness[] = [
-  ...conflictSourceForms.map((form) => {
-    const isObjectFirst = form.name.endsWith('object first');
-    return {
-      ...form,
-      source: {},
-      value: isObjectFirst ? { x: 1 } : [],
-      isReadableConflict: isObjectFirst,
-      warningCount: isObjectFirst ? 0 : 1,
-      replacement: [3],
-      replacementSource: [3],
-    };
-  }),
+  ...conflictSourceForms.map((form) => ({
+    ...form,
+    // Both declarations apply, so `x` is the original of the object's field.
+    source: {},
+    value: undefined,
+    isConflict: true as const,
+    warningCount: 1,
+    replacement: [3],
+    replacementSource: [3],
+  })),
   {
     name: 'array holding an object',
     schema: {
@@ -76,7 +74,7 @@ const witnesses: readonly Witness[] = [
     operations: [],
     path: '/p',
     source: [1, 2],
-    value: {},
+    value: undefined,
     warningCount: 1,
     replacement: { x: 3 },
     replacementSource: {},
@@ -150,7 +148,7 @@ it.each(witnesses)(
       if (!node) throw Error('Missing observed address ' + form.path);
       expect([node.source, node.isMisfit, node.value]).toStrictEqual([
         form.source,
-        !form.isReadableConflict,
+        true,
         form.value,
       ]);
       const warnings = reports.filter(
@@ -167,12 +165,8 @@ it.each(witnesses)(
       const updated = root.find(form.path);
       if (!updated) throw Error('Missing written address ' + form.path);
       expect([updated.source, updated.isMisfit]).toStrictEqual([
-        equal
-          ? form.isReadableConflict
-            ? form.source
-            : proposed
-          : form.replacementSource,
-        Boolean(form.isReadableConflict && !equal),
+        equal ? proposed : form.replacementSource,
+        Boolean(form.isConflict && !equal),
       ]);
     }
   },

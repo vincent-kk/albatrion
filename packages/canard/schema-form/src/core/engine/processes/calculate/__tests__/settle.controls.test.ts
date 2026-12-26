@@ -9,7 +9,7 @@ import {
   WriteOption,
 } from '@/schema-form/core/engine/foundations/types/value';
 import { PathKeyedSet } from '@/schema-form/core/engine/foundations/utils/pathIndex/PathKeyedSet';
-import { fieldNodeFactory } from '@/schema-form/core/surface';
+import { fieldNodeFactory } from '@/schema-form/core/surface/utils/fieldNodeFactory';
 
 import { createTestTree } from '../../../__tests__/fixtures/createTestTree';
 import { settleFieldNodeMount as loadFieldNodeAtMount } from '../processes/translate';
@@ -35,7 +35,7 @@ describe('settled controls', () => {
       },
       properties: { field: { type: 'string', controls: { readOnly: false } } },
     });
-    loadFieldNodeAtMount(root, { field: 'a' }, WriteOption.Overwrite);
+    loadFieldNodeAtMount(root, { field: 'a' });
     expect(root.__childrenByName__?.field?.isReadOnly).toBe(true);
   });
 
@@ -47,7 +47,7 @@ describe('settled controls', () => {
       },
       properties: { field: { type: 'string', controls: { disabled: true } } },
     });
-    loadFieldNodeAtMount(root, { field: 'a' }, WriteOption.Overwrite);
+    loadFieldNodeAtMount(root, { field: 'a' });
     expect(root.__childrenByName__?.field?.isDisabled).toBe(true);
   });
 
@@ -59,7 +59,7 @@ describe('settled controls', () => {
       },
       properties: { field: { type: 'string', controls: { visible: true } } },
     });
-    loadFieldNodeAtMount(root, { field: 'a' }, WriteOption.Overwrite);
+    loadFieldNodeAtMount(root, { field: 'a' });
     expect(root.__childrenByName__?.field?.isVisible).toBe(false);
   });
 
@@ -74,7 +74,7 @@ describe('settled controls', () => {
         },
       },
     });
-    loadFieldNodeAtMount(root, { field: 'a' }, WriteOption.Overwrite);
+    loadFieldNodeAtMount(root, { field: 'a' });
     expect(root.__childrenByName__?.field?.isReadOnly).toBe(true);
   });
 
@@ -93,7 +93,6 @@ describe('settled controls', () => {
     loadFieldNodeAtMount(
       root,
       { lock: true, a: 'a', b: 'b' },
-      WriteOption.Overwrite,
     );
     expect(root.__childrenByName__?.a?.isDisabled).toBe(true);
     expect(root.__childrenByName__?.b?.isDisabled).toBe(true);
@@ -113,7 +112,6 @@ describe('settled controls', () => {
     loadFieldNodeAtMount(
       root,
       { flag: false, target: 't' },
-      WriteOption.Overwrite,
     );
     expect([
       root.__childrenByName__?.target?.isVisible,
@@ -150,7 +148,6 @@ describe('settled controls', () => {
     loadFieldNodeAtMount(
       root,
       { x: false, unrelated: 'a', child: 'c' },
-      WriteOption.Overwrite,
     );
     expect(root.__childrenByName__?.child?.isVisible).toBe(false);
     writeFieldNode(
@@ -187,7 +184,6 @@ describe('settled controls', () => {
     loadFieldNodeAtMount(
       root,
       { inside: 'i', outside: 'o' },
-      WriteOption.Overwrite,
     );
     expect(root.__childrenByName__?.inside?.isVisible).toBe(false);
     expect(root.__childrenByName__?.outside?.isVisible).toBe(true);
@@ -202,7 +198,7 @@ describe('settled controls', () => {
         child: { type: 'string' },
       },
     });
-    loadFieldNodeAtMount(root, { child: 'c' }, WriteOption.Overwrite);
+    loadFieldNodeAtMount(root, { child: 'c' });
     expect([root.isReadOnly, root.isDisabled, root.isVisible]).toEqual([
       true,
       true,
@@ -230,7 +226,7 @@ describe('settled controls', () => {
         },
       },
     });
-    loadFieldNodeAtMount(root, { source: 'a' }, WriteOption.Overwrite);
+    loadFieldNodeAtMount(root, { source: 'a' });
     expect([
       root.__childrenByName__?.target?.isReadOnly,
       root.__childrenByName__?.target?.isDisabled,
@@ -311,7 +307,6 @@ describe('settled controls', () => {
     loadFieldNodeAtMount(
       root,
       { shown: true, branch: { child: 'c' } },
-      WriteOption.Overwrite,
     );
     const child = root.__childrenByName__!.branch.__childrenByName__!.child;
     writeFieldNode(

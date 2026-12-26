@@ -82,7 +82,7 @@ it('fills an empty fixed position without replacing a supplied fixed position', 
     properties: {
       t: {
         type: JSON_VALUE_TYPES,
-        controls: { injectTo: 'v => ({ "/tup/0": "replaced", "/tup/1": 8 })' },
+        controls: { inject: 'v => ({ "/tup/0": "replaced", "/tup/1": 8 })' },
       },
       tup: {
         type: 'array',

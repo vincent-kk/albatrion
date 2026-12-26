@@ -5,11 +5,10 @@ import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSO
 import type { AuthoredSchema } from '../../foundations/types/jsonSchema';
 import { ValidationMode } from '../../foundations/types/state';
 import { WriteOption } from '../../foundations/types/value';
-import type { FORMS, POLICIES, TARGETS } from './liveWholeCases';
+import type { FORMS, TARGETS } from './liveWholeCases';
 
-/** Observe which of two live writes supplies the named source to the exit policy. */
+/** Observe which of two live writes supplies the source a leaving field keeps. */
 export const observeLiveWholeFillOrder = (
-  policy: (typeof POLICIES)[number],
   order: 'omit then name' | 'name then omit',
   target: (typeof TARGETS)[number],
   form: (typeof FORMS)[number],
@@ -27,7 +26,7 @@ export const observeLiveWholeFillOrder = (
       src: {
         type: 'string',
         controls: {
-          injectTo: (value) =>
+          inject: (value) =>
             value === 's' ? (omitFirst ? whole({ z: 'mid' }) : name('z0')) : {},
         },
       },
@@ -35,15 +34,7 @@ export const observeLiveWholeFillOrder = (
         type: 'object',
         controls: { active: '/on === true' },
         properties: {
-          y: {
-            type: 'string',
-            controls:
-              policy === 'unsetOnInactive'
-                ? { unsetOnInactive: true }
-                : policy === 'inactiveValue'
-                  ? { inactiveValue: 'resolved' }
-                  : {},
-          },
+          y: { type: 'string' },
           z: { type: 'string' },
         },
       },
@@ -53,7 +44,7 @@ export const observeLiveWholeFillOrder = (
           derived: omitFirst
             ? '/o/z === "mid" ? "closed" : /end'
             : '/o/y === "latest" ? "closed" : /end',
-          injectTo: (value) =>
+          inject: (value) =>
             value === 'closed'
               ? {
                   '../on': false,
@@ -71,7 +62,6 @@ export const observeLiveWholeFillOrder = (
     validationMode: ValidationMode.None,
     errorReporter: { hasConsumer: () => true, report },
   });
-  if (policy === 'onInactive') root.find('/o/y')!.onInactive(() => 'resolved');
   const write = () => root.find('/src')!.setValue('s');
   if (form === 'Merge') root.setValue({ src: 's' }, WriteOption.Merge);
   else if (form === 'batch') root.batch(write);

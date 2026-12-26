@@ -174,7 +174,7 @@ describe('chain exit failure recovery', () => {
     expect(runtime.entryDepth).toBe(0);
     expect(runtime.chainErrors).toBeUndefined();
     expect(runtime.chainRoot).toBeUndefined();
-    expect(runtime.onChangeBudget).toBe(0);
+    expect(runtime.observerDepth).toBe(0);
     runtime.errorReporter = undefined;
     runtime.onChange = vi.fn();
     dispatchSetValue(root, 'recovered');

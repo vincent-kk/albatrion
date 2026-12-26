@@ -8,8 +8,6 @@ import { compileSchema } from '../step-reference/compileSchema';
 import { same } from '../step-reference/same';
 import type { State, Switches } from '../step-reference/types';
 import { compareBoundary } from './comparison/compareBoundary';
-import { bindInactiveResolvers } from './departures/bindInactiveResolvers';
-import { observeAuthoredDepartures } from './departures/observeAuthoredDepartures';
 import { createEngine } from './engine/createEngine';
 import { readPaths } from './engine/readPaths';
 import { runBoundary } from './engine/runBoundary';
@@ -18,12 +16,7 @@ import { readReferenceDiagnostics } from './reference/readReferenceDiagnostics';
 import { stepOperation } from './reference/stepOperation';
 import { operationTimeoutMs } from './replay/limits';
 import type { ReportBoundary } from './replay/limits';
-import type {
-  DepartureCall,
-  Difference,
-  ProbeForm,
-  ProbeOperation,
-} from './types';
+import type { Difference, ProbeForm, ProbeOperation } from './types';
 
 /** Synchronous schema predicate compiler reused across the replay corpus. */
 const conditionProvider = ajvConditionProvider();
@@ -51,17 +44,8 @@ export function runForm(
   const switches: Switches = { conditionProvider };
   let count = 0;
   const work: ReturnType<typeof spies.read>[] = [];
-  const engineDepartures: DepartureCall[] = [];
-  const referenceDepartures: DepartureCall[] = [];
-  const model = {
-    ...form,
-    schema: observeAuthoredDepartures(form.schema, referenceDepartures),
-  };
   reportBoundary?.(form.name, 0, 'construction');
-  const engine = createEngine({
-    ...form,
-    schema: observeAuthoredDepartures(form.schema, engineDepartures),
-  });
+  const engine = createEngine(form);
   try {
     const template = compileSchema(form.schema, conditionProvider);
     for (const operation of operations) {
@@ -73,7 +57,6 @@ export function runForm(
       engine.watch(engine.root);
       for (const { node } of before.values()) engine.watch(node);
       spies.begin();
-      engineDepartures.length = 0;
       const actual = runBoundary(engine, operation, count === 0, clone(saved));
       if (performance.now() - engineStarted > timeoutMs)
         throw new Error(
@@ -85,13 +68,10 @@ export function runForm(
       reportBoundary?.(form.name, count, 'reference');
       const started = performance.now();
       const { result, reportMembers, intermediate, members } = stepOperation(
-        model,
+        form,
         previous,
         operation,
         switches,
-        () => {
-          referenceDepartures.length = 0;
-        },
       );
       if (performance.now() - started > timeoutMs)
         throw new Error(
@@ -99,14 +79,6 @@ export function runForm(
         );
       reportBoundary?.(form.name, count, 'observation');
       const after = readPaths(engine.root);
-      if (count === 0 && form.inactiveResolvers)
-        switches.inactiveResolvers = bindInactiveResolvers(
-          form.inactiveResolvers,
-          after,
-          result.readings,
-          engineDepartures,
-          referenceDepartures,
-        );
       differences.push(
         ...compareBoundary(
           count,
@@ -124,10 +96,6 @@ export function runForm(
           members.flatMap(({ result }) =>
             readReferenceBudgets(result, template),
           ),
-          {
-            engine: engineDepartures.slice(),
-            reference: referenceDepartures.slice(),
-          },
           form,
         ),
       );

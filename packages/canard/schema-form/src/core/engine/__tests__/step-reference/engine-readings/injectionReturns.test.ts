@@ -6,7 +6,6 @@ it.each([
   { returned: null, name: 'null' },
   { returned: undefined, name: 'undefined' },
   { returned: {}, name: 'an empty object' },
-  { returned: { '/target': undefined }, name: 'an undefined entry value' },
 ])(
   'fires without writing or reporting when a handler returns $name',
   ({ returned }) => {
@@ -16,7 +15,7 @@ it.each([
         schema: {
           type: 'object',
           properties: {
-            source: { type: 'string', controls: { injectTo: receive } },
+            source: { type: 'string', controls: { inject: receive } },
             target: { type: 'string' },
           },
         },
@@ -35,3 +34,27 @@ it.each([
     expect(reports).toEqual([]);
   },
 );
+
+it('clears a target whose returned entry is undefined', () => {
+  const { root, reports } = startSceneRun(
+    {
+      schema: {
+        type: 'object',
+        properties: {
+          source: {
+            type: 'string',
+            controls: {
+              inject: (value: unknown) =>
+                value === 'after' ? { '/target': undefined } : undefined,
+            },
+          },
+          target: { type: 'string' },
+        },
+      },
+    },
+    { source: 'before', target: 'kept' },
+  );
+  root.find('/source')!.setValue('after');
+  expect(root.outputValue).toEqual({ source: 'after' });
+  expect(reports).toEqual([]);
+});

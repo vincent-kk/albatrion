@@ -83,7 +83,7 @@ export function generateRejectedSourceForm(seed: number) {
           ...(ruleIndex >= 3
             ? {
                 controls: {
-                  injectTo: (value: unknown) =>
+                  inject: (value: unknown) =>
                     value === true
                       ? ruleIndex === 5
                         ? { '/box': { keep: 7, fill: 8 } }

@@ -121,7 +121,7 @@ it.each(orders)(
 );
 
 it.each(orders)(
-  'keeps the first authored row and compares array verb outcomes after a conflicting load (%s order)',
+  'keeps the first authored row without a value and compares array verb outcomes after a conflicting load (%s order)',
   (order) => {
     const schema =
       order === 'original'
@@ -173,7 +173,8 @@ it.each(orders)(
       expect(updated.readings.get('/shared')?.output).toEqual(output);
     }
     expect(root.__childrenByName__!.shared).toBe(shared);
-    expect(shared.__outputValue__).toEqual(output);
+    // The reference reads the first declaration; two types without a common one leave no value.
+    expect(shared.__outputValue__).toBeUndefined();
     expect(kindOf(shared)).toEqual(expected);
   },
 );
@@ -239,14 +240,14 @@ it.each(orders)(
     const overlap = root.__childrenByName__!.shared;
     expect(overlap === shared).toBe(broadFirst);
     expect(kindOf(overlap)).toEqual(broadFirst ? broadKind : narrowKind);
-    expect(overlap.source).toBe(broadFirst ? 3 : undefined);
+    expect(overlap.source).toBe(3);
 
     dispatchSetValue(narrowFlag, false);
     const returned = root.__childrenByName__!.shared;
     expect(returned === shared).toBe(broadFirst);
     expect(returned === overlap).toBe(broadFirst);
     expect(kindOf(returned)).toEqual(broadKind);
-    expect(returned.source).toBe(broadFirst ? 3 : undefined);
+    expect(returned.source).toBe(3);
   },
 );
 

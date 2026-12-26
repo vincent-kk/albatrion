@@ -97,9 +97,9 @@ it('mounts, writes, resets and reads input exactly 512 fields deep', () => {
 it('refuses input 513 fields deep at the mount and at a write', () => {
   const mounted = mount(chain(513));
   expect(mounted.onError.mock.calls.map(([record]) => record.code)).toEqual([
-    FormErrorCode.RecursiveShapeDiverged,
+    FormErrorCode.BudgetExceeded,
   ]);
-  expect(deepestDepth(mounted.handle)).toBe(512);
+  expect(deepestDepth(mounted.handle)).toBe(0);
   cleanup();
   const { handle } = mount(chain(2));
   let thrown: unknown;
@@ -109,7 +109,7 @@ it('refuses input 513 fields deep at the mount and at a write', () => {
     thrown = error;
   }
   expect(thrown).toEqual(
-    expect.objectContaining({ code: FormErrorCode.RecursiveShapeDiverged }),
+    expect.objectContaining({ code: FormErrorCode.BudgetExceeded }),
   );
-  expect(deepestDepth(handle)).toBe(512);
+  expect(deepestDepth(handle)).toBe(2);
 });

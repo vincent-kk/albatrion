@@ -24,7 +24,7 @@ it('keeps the reaction to an intermediate handler input during a batch', () => {
           a: {
             type: 'number',
             controls: {
-              injectTo: (value: unknown) => ({
+              inject: (value: unknown) => ({
                 '../b': value === 1 ? 7 : undefined,
               }),
             },
@@ -39,7 +39,7 @@ it('keeps the reaction to an intermediate handler input during a batch', () => {
     root.find('/a')?.setValue(1);
     root.find('/a')?.setValue(0);
   });
-  expect(root.outputValue).toEqual({ a: 0, b: 7 });
+  expect(root.outputValue).toEqual({ a: 0 });
 });
 
 it('reads edits to a pushed item immediately inside the batch', () => {

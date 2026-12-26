@@ -81,19 +81,18 @@ it('admits a reader when a sibling gate publishes its retained dependency', () =
 });
 
 it.each([false, true])(
-  'agrees with a fresh load when the dependency appears and the parent gate is %s',
+  'drops the key an unapplied fragment left undeclared once the fragment applies, unlike a fresh load, with parent gate %s',
   (gateParent) => {
     const schema = crossTreeSchema(gateParent);
     const input = { p: { child: 'P' }, later: true };
     const mounted = mountPublicTree(schema, { ...input, mode: 'x' });
     const written = mountPublicTree(schema, { ...input, mode: 'y' });
-    expect(written.root.find('/p/child')).toBeNull();
+    // Without a parent gate, the child reads the undeclared key its condition names.
+    expect(written.root.find('/p/child')?.value).toBe(
+      gateParent ? undefined : 'P',
+    );
     written.at('/mode').setValue('x');
-    expect(written.root.outputValue).toEqual({
-      mode: 'x',
-      later: true,
-      p: { child: 'P' },
-    });
-    expect(written.root.outputValue).toEqual(mounted.root.outputValue);
+    expect(written.root.outputValue).toEqual({ mode: 'x' });
+    expect(mounted.root.outputValue).toEqual({ ...input, mode: 'x' });
   },
 );

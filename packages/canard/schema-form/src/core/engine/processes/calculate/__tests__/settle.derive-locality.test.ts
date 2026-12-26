@@ -13,7 +13,7 @@ import {
 
 // filid:contract settle-derive-locality
 describe('derive rule locality', () => {
-  it('FRAGMENT-050 reactivated shared declaration recomputes its field', () => {
+  it('FRAGMENT-050 a reactivated shared formula leaves a manual value alone while what it reads stays', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -33,7 +33,6 @@ describe('derive rule locality', () => {
     loadFieldNodeAtMount(
       root,
       { t: 'T1', flag: true, x: '' },
-      WriteOption.Overwrite,
     );
     const observed = [root.__childrenByName__?.x?.source];
     writeFieldNode(
@@ -57,7 +56,7 @@ describe('derive rule locality', () => {
       WriteOption.Overwrite,
     );
     observed.push(root.__childrenByName__?.x?.source);
-    expect(observed).toEqual(['', 'manual', 'manual', 'T1']);
+    expect(observed).toEqual(["", "manual", "manual", "manual"]);
   });
 
   it('SETTLE-004 visited child keeps an unvisited host baseline', () => {
@@ -81,7 +80,6 @@ describe('derive rule locality', () => {
     loadFieldNodeAtMount(
       root,
       { t: 'T1', s: 'a', H: { x: '', y: '' } },
-      WriteOption.Overwrite,
     );
     writeFieldNode(
       root.__childrenByName__!.H.__childrenByName__!.x,
@@ -128,7 +126,6 @@ describe('derive rule locality', () => {
     loadFieldNodeAtMount(
       root,
       { left: { source: 'A' }, right: { value: 'R' } },
-      WriteOption.Overwrite,
     );
     const right = root.__childrenByName__!.right;
     Object.defineProperty(right, 'children', {

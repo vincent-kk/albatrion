@@ -15,7 +15,7 @@ const schema: Schema = {
     source: {
       type: 'string',
       controls: {
-        injectTo: (value: unknown) =>
+        inject: (value: unknown) =>
           value === 'A'
             ? { '../before': 'first', '../v': 'invalid', '../after': 'last' }
             : undefined,
@@ -43,7 +43,7 @@ it('refuses a malformed virtual reaction write while committing the caller and s
       code: FormErrorCode.InvalidVirtualNodeValues,
       origin: 'write',
       path: '/v',
-      schemaPath: '#/properties/source/controls/injectTo',
+      schemaPath: '#/properties/source/controls/inject',
       cause: expect.objectContaining({
         details: { path: '/v', expected: 1, received: 'invalid' },
       }),

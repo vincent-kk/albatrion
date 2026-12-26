@@ -3,7 +3,7 @@ import { CONTROL_KEY } from '@/schema-form/core/engine/foundations/constants/con
 import type { FieldFacts } from '../../../../../structures/graph/types/compiledGraph';
 import type { State } from '../../../../../structures/state/types/state';
 
-/** Join selected flag results with their static values (MODEL 116). */
+/** Join selected flag results with their static values. */
 export function readSelectedFlags(state: State, map: number[], flags: FieldFacts['flags'], cells: readonly number[], isRequired: boolean) {
   let { visible, readOnly, disabled } = flags;
   const names = state.template[map[0]].flagNames;

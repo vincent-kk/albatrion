@@ -1,6 +1,10 @@
 import { expect, it } from 'vitest';
 
+import type { FieldNode } from '@/schema-form/core/surface';
+
 import { step } from '../../../../__tests__/step-reference/step';
+import { compareSelectedFieldHistory } from '../fixtures/compareSelectedFieldHistory';
+import { runOnWaveReference } from '../fixtures/runOnWaveReference';
 import { compareBranchUnionSequence } from './fixtures/compareBranchUnionSequence';
 
 /** List whose items own a property that can become inactive. */
@@ -128,22 +132,56 @@ it('clears old item sources when a whole write supplies an empty tuple', () => {
     properties: { v: { type: 'string' } },
   } as const;
   const value = { show: true, list: [] };
-  compareBranchUnionSequence(
-    {
-      type: 'object',
-      properties: {
-        show: { type: 'boolean' },
-        list: { type: 'array', prefixItems: [item, item, item] },
-      },
+  const schema = {
+    type: 'object',
+    properties: {
+      show: { type: 'boolean' },
+      list: { type: 'array', prefixItems: [item, item, item] },
     },
+  } as const;
+  const load = {
+    kind: 'load',
+    value: { show: true, list: [{ v: 'old' }] },
+  } as const;
+  const addressesOf = (node: FieldNode): string[] => [
+    node.path,
+    ...(node.children ?? []).flatMap(addressesOf),
+  ];
+  // A tuple place without a value holds no field.
+  const loaded = compareSelectedFieldHistory(
+    schema,
+    [load],
+    runOnWaveReference,
+  );
+  expect(addressesOf(loaded).sort()).toStrictEqual([
+    '',
+    '/list',
+    '/list/0',
+    '/list/0/v',
+    '/show',
+  ]);
+  const root = compareSelectedFieldHistory(
+    schema,
     [
-      { kind: 'load', value: { show: true, list: [{ v: 'old' }] } },
+      load,
       { path: '/show', value: false },
       { kind: 'insert', path: '/list', index: 0, value: {} },
       { path: '', value },
     ],
-    { value },
+    runOnWaveReference,
   );
+  expect(addressesOf(root).sort()).toStrictEqual(['', '/list', '/show']);
+  // An empty list is left out of the published value, and the field itself holds it.
+  expect(root.value).toStrictEqual({ show: true });
+  expect(root.find('/list')?.value).toStrictEqual([]);
+  expect(root.find('/list')?.source).toStrictEqual([]);
+  expect(root.inactiveValues).toStrictEqual([]);
+  const twin = compareSelectedFieldHistory(
+    schema,
+    [{ kind: 'load', value }],
+    runOnWaveReference,
+  );
+  expect(root.outputValue).toStrictEqual(twin.outputValue);
 });
 
 it.each(['scalar', null])('replaces array children through %s', (other) => {
@@ -172,8 +210,8 @@ it('replaces named children when a whole array is written over an object', () =>
   );
 });
 
-it('drops an overwritten position source when the write selects another fold', () => {
-  compareBranchUnionSequence(
+it('drops an overwritten position source and reads the written one under both folds', () => {
+  compareSelectedFieldHistory(
     {
       type: 'object',
       properties: {
@@ -195,6 +233,7 @@ it('drops an overwritten position source when the write selects another fold', (
       { path: '', value: { scalar: true, values: ['scalar'] } },
       { path: '/scalar', value: false },
     ],
+    runOnWaveReference,
   );
 });
 
@@ -330,6 +369,6 @@ it.each([
       result = step(schema, result.state, operation);
     expect(result.readings.get(hidden)?.value).toBeUndefined();
     expect(result.readings.get(live)?.value).toBeUndefined();
-    compareBranchUnionSequence(schema, operations);
+    compareSelectedFieldHistory(schema, operations, runOnWaveReference);
   },
 );

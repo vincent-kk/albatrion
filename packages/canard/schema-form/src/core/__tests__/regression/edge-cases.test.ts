@@ -66,7 +66,7 @@ describe('round9 edge cases with PR-2 mechanisms', () => {
     expect(root.find('/b')?.source).toBe('B');
   });
 
-  it('edge-cases.mjs:84 fills an object default before its child default', () => {
+  it('edge-cases.mjs:84 fills a child default before the default its object states for it', () => {
     const { root } = makeFieldNodeTree({
       type: 'object',
       properties: {
@@ -78,8 +78,8 @@ describe('round9 edge cases with PR-2 mechanisms', () => {
       },
     });
     root.setValue({});
-    expect(root.outputValue).toEqual({ group: { x: 'parent' } });
-    expect(root.find('/group/x')?.source).toBe('parent');
+    expect(root.outputValue).toEqual({ group: { x: 'child' } });
+    expect(root.find('/group/x')?.source).toBe('child');
   });
 
   const overlayTree = () =>

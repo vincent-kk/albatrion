@@ -4,7 +4,6 @@ import { createTestValidator } from '@/schema-form/core/__tests__/fixtures/creat
 
 import { createTestTree } from '../../../__tests__/fixtures/createTestTree';
 import type { BlueprintSchema } from '../../../structures/blueprint';
-import { WriteOption } from '../../../foundations/types/value';
 import type { Validator } from '../../validate';
 import { dispatchMount } from '../../dispatch';
 import { settleFieldNodeMount } from '../processes/translate';
@@ -55,15 +54,14 @@ describe('conditional guards at mount', () => {
   ] as const)(
     'T7 missing validator mode=%s consumer=%s closes both branches',
     (mode, consumer) => {
-      const { root } = createTestTree(SCHEMA, createTestValidator());
-      root.runtime.validator = undefined;
+      const { root } = createTestTree(SCHEMA, null);
       root.runtime.validationMode = mode;
       root.runtime.errorReporter = {
         hasConsumer: () => consumer,
         report: () => undefined,
       };
       try {
-        dispatchMount(root, undefined, WriteOption.Overwrite, {
+        dispatchMount(root, undefined, {
           deferValidation: true,
         });
       } catch {
@@ -101,7 +99,7 @@ describe('conditional guards at mount', () => {
         report: () => undefined,
       };
       try {
-        dispatchMount(root, undefined, WriteOption.Overwrite, {
+        dispatchMount(root, undefined, {
           deferValidation: true,
         });
       } catch {
@@ -111,25 +109,16 @@ describe('conditional guards at mount', () => {
     },
   );
 
-  it.each([
-    WriteOption.Overwrite,
-    WriteOption.DisableAutomaticWrites,
-    WriteOption.EnableAutomaticWrites,
-  ])(
-    'T6 evaluates the initial and default guard inputs with option %s',
-    (option) => {
-      const calls: unknown[] = [];
-      const { root } = createTestTree(
-        SCHEMA,
-        loggingValidator(createTestValidator(), calls),
-      );
-      root.runtime.validationMode = 0;
-      root.runtime.disableAutomaticWrites =
-        option === WriteOption.EnableAutomaticWrites;
-      settleFieldNodeMount(root, undefined, option);
-      expect(calls.length).toBeGreaterThan(0);
-    },
-  );
+  it('T6 evaluates the initial and default guard inputs', () => {
+    const calls: unknown[] = [];
+    const { root } = createTestTree(
+      SCHEMA,
+      loggingValidator(createTestValidator(), calls),
+    );
+    root.runtime.validationMode = 0;
+    settleFieldNodeMount(root, undefined);
+    expect(calls.length).toBeGreaterThan(0);
+  });
 
   it.each(['development', 'production'])(
     'T6 leaves no failure when a pre-default guard failure later succeeds in %s',
@@ -154,7 +143,7 @@ describe('conditional guards at mount', () => {
         report: () => undefined,
       };
       try {
-        dispatchMount(root, undefined, WriteOption.Overwrite, {
+        dispatchMount(root, undefined, {
           deferValidation: true,
         });
       } catch {

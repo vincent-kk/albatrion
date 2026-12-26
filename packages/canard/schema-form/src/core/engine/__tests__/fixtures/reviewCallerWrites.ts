@@ -1,6 +1,11 @@
+import type { SetValueOption } from '../../../surface';
 import { WriteOption } from '../../foundations/types/value';
 
-type Operation = readonly [path: string, input: unknown, option?: WriteOption];
+type Operation = readonly [
+  path: string,
+  input: unknown,
+  option?: SetValueOption,
+];
 
 /** History inputs use actual node paths and the public write options. */
 export const reviewCallerWrites = (arity: number): readonly Operation[] => [

@@ -4,13 +4,13 @@ import { createDispatchTree } from '../../../__tests__/fixtures/createDispatchTr
 import type { BlueprintSchema } from '../../../structures/blueprint';
 import { FieldNodeEventType } from '../../../structures/record';
 import type { FieldNodeDelivery } from '../../../structures/record';
-import type { Validator } from '../../validate';
 import {
   dispatchMount,
   dispatchSetValue,
   dispatchValidate,
   subscribeFieldNode,
 } from '../../dispatch';
+import type { Validator } from '../../validate';
 import { readFieldNodeDefaultValue } from '../processes/reflect';
 import { getDispatchNode } from './fixtures/getDispatchNode';
 import { readRetainedSlotSource } from './fixtures/readRetainedSlotSource';
@@ -30,7 +30,7 @@ describe('candidate-owned latent descendant cleanup', () => {
     slot: 'items' | 'prefixItems' | 'property';
     route: 'active-at-close' | 'absent-at-close' | 'direct';
   }[])(
-    '$slot discards object descendants after type replacement through $route',
+    '$slot keeps object descendant sources after type replacement through $route',
     async ({ slot, route }) => {
       const validationInputs: unknown[] = [];
       const validator: Validator = {
@@ -66,12 +66,13 @@ describe('candidate-owned latent descendant cleanup', () => {
       if (route !== 'direct')
         dispatchSetValue(getDispatchNode(root, 'open'), true);
       dispatchSetValue(getDispatchNode(root, 'b'), false);
-      expect(readRetainedSlotSource(root, path, 'number')).toBeUndefined();
+      // A source a new type cannot read stays at its address until that type returns.
+      expect(readRetainedSlotSource(root, path, 'number')).toBe(5);
       const absent = {
         open: true,
         a: false,
         b: false,
-        ...(slot === 'property' ? {} : { list: [{}] }),
+        ...(slot === 'property' ? {} : { list: [undefined] }),
       };
       expect(root.__value__).toEqual(absent);
       expect(root.__outputValue__).toEqual(absent);
@@ -88,8 +89,14 @@ describe('candidate-owned latent descendant cleanup', () => {
         slot === 'property'
           ? getDispatchNode(root, 'box', 'v')
           : getDispatchNode(root, 'list', '0');
-      const returned = { ...absent, a: true };
-      expect(getDispatchNode(candidate, 'x').source).toBeUndefined();
+      const returned = {
+        ...absent,
+        a: true,
+        ...(slot === 'property'
+          ? { box: { v: { x: 5 } } }
+          : { list: [{ x: 5 }] }),
+      };
+      expect(getDispatchNode(candidate, 'x').source).toBe(5);
       expect(root.__value__).toEqual(returned);
       expect(root.__outputValue__).toEqual(returned);
       expect(

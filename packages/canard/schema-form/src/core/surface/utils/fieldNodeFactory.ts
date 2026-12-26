@@ -183,7 +183,7 @@ export function fieldNodeFactory(
     nodeFactory: createFieldNode,
     entryDepth: 0,
     feedbackBudget: 0,
-    onChangeBudget: 0,
+    observerDepth: 0,
     batchDepth: 0,
   };
   if (runtime.errorReporter?.hasConsumer())

@@ -1,17 +1,14 @@
-import { UNDO } from '../../../../constants/journalKinds';
-import type { State } from '../../../../../../structures/state/types/state';
-import { journalCall } from '../../../journal/journalCall';
+import type { FormReading } from '../../../../../../structures/state/types/formReading';
+import { toggleReader } from '../../../readers/toggleReader';
 
-/** Reconcile the actual external subscribers, including shared anchors. */
-export function updateSubscriptions(state: State, id: number, before: Set<number>, after: Set<number>): void {
-  for (const owner of before) if (!after.has(owner)) {
-    const subscribers = state.extReaders[owner]!;
-    subscribers.delete(id);
-    journalCall(state, UNDO, () => subscribers.add(id));
-  }
-  for (const owner of after) if (!before.has(owner)) {
-    const subscribers = state.extReaders[owner] ??= new Set<number>();
-    subscribers.add(id);
-    journalCall(state, UNDO, () => { subscribers.delete(id); });
-  }
+/**
+ * Move a rule's registrations from the anchors it read before to those it reads now; an anchor in both keeps its own.
+ * @param state - The state; changes `extReaders`, journaled.
+ * @param id - The reading rule occurrence.
+ * @param before - The anchors it was registered at.
+ * @param after - The anchors it reads now.
+ */
+export function updateSubscriptions(state: FormReading, id: number, before: Set<number>, after: Set<number>): void {
+  for (const owner of before) if (!after.has(owner)) toggleReader(state, owner, id, false);
+  for (const owner of after) toggleReader(state, owner, id, true);
 }

@@ -1,4 +1,4 @@
-import { expect, it, vi } from 'vitest';
+import { expect, it } from 'vitest';
 
 import {
   hiddenOverlap,
@@ -64,18 +64,15 @@ it('retains reaction writes to members of a virtual group under a hidden object'
     });
 });
 
-it('applies the final departure resolver to an instance live at the start', () => {
+it('keeps the last source of an instance live at the start when it departs again', () => {
   const { schema, initial, write } = revivalThenDeparture;
   const loaded = step(schema, undefined, { kind: 'load', value: initial });
-  const instance = loaded.readings.get('/o/y')?.instance;
-  if (instance === undefined) throw new Error('Expected a live leaf');
-  const resolver = vi.fn(() => 'resolved');
-  const result = step(
-    schema,
-    loaded.state,
-    { path: '', value: write, merge: true },
-    { inactiveResolvers: new Map([[instance, [resolver]]]) },
-  );
+  expect(loaded.readings.get('/o/y')?.isLive).toBe(true);
+  const result = step(schema, loaded.state, {
+    path: '',
+    value: write,
+    merge: true,
+  });
 
   expect(result.error).toBeUndefined();
   expect(result.readings.get('')?.output).toEqual({
@@ -84,9 +81,8 @@ it('applies the final departure resolver to an instance live at the start', () =
   });
   expect(result.readings.get('/o/y')).toMatchObject({
     isLive: false,
-    keptSource: 'resolved',
+    keptSource: 'new',
   });
-  expect(resolver).toHaveBeenCalledOnce();
 });
 
 it('restores the caller source of a field live only in a completed middle Solve', () => {
@@ -148,14 +144,14 @@ it('restores a transient array’s extent while settling retained item sources s
         items: { type: 'string', controls: { active: false } },
         controls: {
           active: '/on === true',
-          injectTo: (value: unknown) =>
+          inject: (value: unknown) =>
             Array.isArray(value) ? { '../on': false } : {},
         },
       },
       source: {
         type: 'boolean',
         controls: {
-          injectTo: (value: unknown) =>
+          inject: (value: unknown) =>
             value === true
               ? { '../on': true, '../list': ['reaction', 'discarded'] }
               : {},

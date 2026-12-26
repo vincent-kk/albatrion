@@ -31,11 +31,7 @@ it('releases prepared validation and applies deferred settings after scheduling 
   const unsubscribe = subscribeFieldNode(tree.root, () =>
     dispatchUpdateSettings(
       tree.root,
-      {
-        validationMode: ValidationMode.OnRequest,
-        unsetOnInactive: true,
-        disableAutomaticWrites: false,
-      },
+      { validationMode: ValidationMode.OnRequest },
       applied,
     ),
   );
@@ -136,11 +132,7 @@ it('applies deferred settings even when record delivery loses its reporter', () 
   tree.runtime.onChange = () => {
     dispatchUpdateSettings(
       tree.root,
-      {
-        validationMode: ValidationMode.OnRequest,
-        unsetOnInactive: true,
-        disableAutomaticWrites: false,
-      },
+      { validationMode: ValidationMode.OnRequest },
       applied,
     );
     armed = true;
@@ -224,11 +216,7 @@ it('keeps a failed reporter out of deferred settings callbacks while preserving 
     if (tree.root.__value__ === 'next') {
       dispatchUpdateSettings(
         tree.root,
-        {
-          validationMode: ValidationMode.OnRequest,
-          unsetOnInactive: false,
-          disableAutomaticWrites: false,
-        },
+        { validationMode: ValidationMode.OnRequest },
         applied,
       );
       armed = true;

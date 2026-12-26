@@ -68,7 +68,7 @@ const valueReading: FieldInputDefinition[] = [
 ];
 ```
 
-- Declare it as an optimization where it pays: a field recalculated by `derived` or `injectTo` on every keystroke of another field, or a widget that is expensive to mount.
+- Declare it as an optimization where it pays: a field recalculated by `derived` or `inject` on every keystroke of another field, or a widget that is expensive to mount.
 - Declare it only when the component keeps no copy of the value. A draft copied into state or a ref would survive a reset, and a callback the input issued before a caller write is still accepted. `formRef.current?.remount(path)` still replaces the input.
 - Leave it out for a component that reads `defaultValue`; nothing else is required of it.
 - The sibling schema key `presentation.required` controls the display indicator; see [the required override contract](#hybrid-parents-write-child-values-through-the-parent).
@@ -92,9 +92,9 @@ The input owns drafts outside composition, such as an incomplete number like `1.
 
 The default union input renders live child fields when available. Its text fallback keeps the draft locally and sends the typed text once per readable edit, or `undefined` on clear. It keeps unread drafts in the box until blur restores the field's current reading. A change to the accepted types sends no input write. If the reading changes, the binding replaces the input once. Use `setValue` or a custom input to explicitly choose a value's kind.
 
-The `value` prop follows the [field's current reading](value-acceptance.md). A text editor for a non-string field keeps incomplete text such as `1.` or `-` locally and emits an accepted value or `undefined` through `onChange`. Read `misfit` on every render. A mounted input receives a change to `misfit` even when its `value` stays the same. Include the flag in any custom props comparison. At a field with `misfit`, emit the shown empty value (`undefined`, `[]` or `{}`) only on a user edit because emitting it clears the stored unread source.
+The `value` prop follows the [field's current reading](value-acceptance.md). An object or array without a value reads `undefined`, also at a custom input that draws the whole container; `{}` and `[]` arrive only when the field holds them. A text editor for a non-string field keeps incomplete text such as `1.` or `-` locally and emits an accepted value or `undefined` through `onChange`. Read `misfit` on every render. A mounted input receives a change to `misfit` even when its `value` stays the same. Include the flag in any custom props comparison. At a field with `misfit`, emit an empty value (`undefined`, `[]` or `{}`) only on a user edit because emitting it clears the stored unread source.
 
-The built-in text and number inputs emit `undefined` through `onChange` when the user empties them. For an item in a branch array, this clear leaves a [`null` output placeholder](arrays-and-scale.md#array-output-filters-omittrailingempty--omitempty) if the position survives trimming.
+The built-in text and number inputs emit `undefined` through `onChange` when the user empties them. For an item in a branch array, this clear leaves [`undefined` at that position](arrays-and-scale.md#array-output-filters-omittrailingempty--omitempty) if the position survives trimming.
 
 - Connect the optional `focusRef` prop to one control's React `ref`. A DOM anchor must be a connected element in the same document as the input container. You can also connect a public component handle with a synchronous `focus()` method. Let the control provide its own keyboard behavior and disconnect an imperative handle when it cannot receive focus.
 - `focus(path)` calls the eligible target once. Without one, it chooses the first in DOM order matching `[data-focus-target], input, textarea, select, button`. When you fill an empty array slot, automatic focus looks for an anchor on the new item's input within that row, then uses the same DOM fallback within the row if needed. A fallback marker belongs on an already focusable element. Mounted-target detection checks native disabled controls and `aria-disabled="true"`.
@@ -171,7 +171,7 @@ A synchronous parent commit preserves the emitting child's DOM, focus and local 
 
 For an input without a controlled declaration, these limits apply:
 
-- **The parent transforms the value, or a `derived`/`injectTo` rule changes it:** the final value differs, so the child remounts to display it. Use an input that draws from `value` and declare `controlled: true` on its definition, or `presentation.controlled: true` on its schema ([controlled inputs](#skip-remounts-for-a-controlled-input-controlled)). Custom inputs must read `value` themselves for the declaration to control their display.
+- **The parent transforms the value, or a `derived`/`inject` rule changes it:** the final value differs, so the child remounts to display it. Use an input that draws from `value` and declare `controlled: true` on its definition, or `presentation.controlled: true` on its schema ([controlled inputs](#skip-remounts-for-a-controlled-input-controlled)). Custom inputs must read `value` themselves for the declaration to control their display.
 - **The callback writes later, for example after a debounce:** the later write remounts the child if it changes what the input shows. Commit the input value synchronously and debounce a separate side effect, or use a value-driven controlled input when delayed display is intentional.
 - **The parent copies an emitted object or array:** the refresh comparison checks the contents of plain objects and arrays. An equal copy keeps the input.
 - **The parent rejects the input by making no write:** the node keeps its previous value, but the undeclared input's typed draft stays on screen. Rejection alone does not restore the displayed value; explicitly refresh it if that is the desired behavior.

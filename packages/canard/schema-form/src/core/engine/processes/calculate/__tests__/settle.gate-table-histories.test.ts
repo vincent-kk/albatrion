@@ -5,6 +5,7 @@ import type { GateEntryHistoryCase } from './fixtures/gateHistoryCases';
 import { gateSelectionCases } from './fixtures/gateSelectionCases';
 import { gateTableCases } from './fixtures/gateTableCases';
 import { runOnStepReference } from './fixtures/runOnStepReference';
+import { runOnWaveReference } from './fixtures/runOnWaveReference';
 import { runGateHistory } from './helpers/runGateHistory';
 
 /** One observation of `runGateHistory`, read only for its failure and its root's stored values. */
@@ -23,16 +24,30 @@ const handSetContextCases = [
 ];
 
 /**
+ * Histories that write names of a branch that does not apply, or keep a source while its type changes. Such a name is an
+ * undeclared key and such a source stays, which only the wave reference knows.
+ */
+const DECIDED_BY_WAVES = [
+  'converging revival preserves pb ident',
+  'same-name different-kind entries and ',
+  'array-item oneOf with independent occ',
+  'root measurement oneOf-5, first write',
+  'root measurement oneOf-8, first write',
+];
+
+/**
  * Replay a gate history on the reference.
  * @param fixture - Schema, input and writes of the history
  * @returns The observations of the run
  */
-const replayOnReference = (fixture: GateEntryHistoryCase) =>
-  runOnStepReference(
-    fixture.schema,
-    () => runGateHistory(fixture) as Observation[],
-    { switches: { conditionProvider: ajvConditionProvider() } },
-  );
+const replayOnReference = (fixture: GateEntryHistoryCase) => {
+  const history = () => runGateHistory(fixture) as Observation[];
+  if (DECIDED_BY_WAVES.some((name) => fixture.name.startsWith(name)))
+    return runOnWaveReference(fixture.schema, history);
+  return runOnStepReference(fixture.schema, history, {
+    switches: { conditionProvider: ajvConditionProvider() },
+  });
+};
 
 // The removed tests compared the table and verify selections with the unselected mode; each now replays on the reference.
 describe('gate table histories settle as the reference does', () => {
@@ -71,16 +86,16 @@ describe('gate table histories settle as the reference does', () => {
     gateTableCases[10],
   ])('table $name', (fixture) => {
     expect(gateTableCases).toHaveLength(11);
-    const observations = replayOnReference(fixture);
-    if (fixture.name.startsWith('revival p'))
-      expect(observations[1].failure).toContain('Settlement budget exceeded');
-    if (fixture.name.startsWith('converging revival')) {
-      // A derived rule that reads its own field is a loop; the failed first solve publishes its diagnostic readings.
-      const final = observations[2];
-      expect.soft(final.failure).toContain('Settlement budget exceeded');
-      expect
-        .soft(final.nodes.find((node) => node.path === '')?.storedValue)
-        .toEqual({ kind: 'a' });
+    const readRoot = ({ nodes }: Observation) =>
+      nodes.find((node) => node.path === '')?.storedValue;
+    if (fixture.name.startsWith('revival p')) {
+      // The formula and the branch it opens feed each other. No reference settles this, and the form keeps what it had.
+      const [before, after] = runGateHistory(fixture) as Observation[];
+      expect(after.failure).toContain('Settlement budget exceeded');
+      return expect(readRoot(after)).toEqual(readRoot(before));
     }
+    const observations = replayOnReference(fixture);
+    if (fixture.name.startsWith('converging revival'))
+      expect(readRoot(observations[2])).toEqual({ kind: 'b', pb: 'kept' });
   });
 });

@@ -27,7 +27,9 @@ Semantics the signatures hide:
 - `focus(path)` reaches the exact input through nested virtualization gates; `select(path)` retains the node command behavior. Live-option changes, pending-focus cancellation, duplicate positions and unreachable layouts follow [arrays and scale](./arrays-and-scale.md#render-level-virtualization-built-in).
 - Submit flows: prefer `useFormSubmit(formRef)` over separating validation from submission, so the validated snapshot is the value that reaches the submit callback.
 
-Form `unsetOnInactive` and `disableAutomaticWrites` changes apply at commit to the next engine entry. They do not erase already-retained inactive values or replay automatic writes. Node exit policy and call-local automatic-write flags keep their precedence. A reentrant entry in an open outer chain uses that chain's settings. Child layout calls before the Form settings commit use the last committed settings. For live validation-mode transitions, see [validation UX](validation-ux.md).
+A field that leaves the form keeps its value and reads it again on return. To discard the value, write `undefined` to the field before the write that closes its gate; a write through a node that has left has no effect.
+
+A changed `validationMode` applies at commit. A reentrant entry in an open outer chain uses that chain's mode, and child layout calls before the Form settings commit use the last committed mode. For the transitions, see [validation UX](validation-ux.md).
 
 ## Layout Surfaces
 

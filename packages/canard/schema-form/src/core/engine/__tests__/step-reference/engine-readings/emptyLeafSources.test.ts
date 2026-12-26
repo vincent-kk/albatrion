@@ -1,24 +1,23 @@
 import { expect, it } from 'vitest';
 
 import { startSceneRun } from '@/schema-form/core/__tests__/boundary-scenes/fixtures/utils/startSceneRun';
-import { SetValueOption } from '@/schema-form/core/surface';
 
-it('installs a null source immediately when an empty string item is added without automatic writes', () => {
+it('leaves an empty string item without a default vacant when it is added', () => {
   const { root } = startSceneRun(
     {
-      schema: { type: 'array', items: { type: 'string', default: 'D' } },
+      schema: { type: 'array', items: { type: 'string' } },
     },
     ['x'],
   );
-  root.setValue(['x', undefined], SetValueOption.DisableAutomaticWrites);
+  root.setValue(['x', undefined]);
   const empty = root.find('/1');
   expect(empty).not.toBeNull();
-  expect(empty?.source).toBeNull();
+  expect(empty?.source).toBeUndefined();
   expect(empty?.value).toBeUndefined();
-  expect(root.outputValue).toEqual(['x', null]);
+  expect(root.outputValue).toEqual(['x', undefined]);
 });
 
-it('installs a null source whenever a differently typed kept item is replaced', () => {
+it('reads a kept item under each type its position takes', () => {
   const { root } = startSceneRun(
     {
       schema: {
@@ -46,12 +45,14 @@ it('installs a null source whenever a differently typed kept item is replaced', 
   root.find('/open')?.setValue(false);
   root.find('/numeric')?.setValue(true);
   root.find('/open')?.setValue(true);
-  expect(root.find('/list/0')?.source).toBeNull();
+  expect(root.find('/list/0')).not.toBeNull();
+  expect(root.find('/list/0')?.source).toBe('A');
   expect(root.find('/list/0')?.value).toBeUndefined();
-  expect(root.find('/list')?.outputValue).toEqual([null]);
+  expect(root.find('/list')?.outputValue).toEqual([undefined]);
   root.find('/open')?.setValue(false);
   root.find('/numeric')?.setValue(false);
   root.find('/open')?.setValue(true);
-  expect(root.find('/list/0')?.source).toBeNull();
-  expect(root.find('/list/0')?.value).toBeUndefined();
+  expect(root.find('/list/0')).not.toBeNull();
+  expect(root.find('/list/0')?.source).toBe('A');
+  expect(root.find('/list/0')?.value).toBe('A');
 });

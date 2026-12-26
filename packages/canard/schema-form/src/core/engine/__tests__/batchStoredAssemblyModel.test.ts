@@ -56,7 +56,6 @@ it('reads declared, priority, and extra own keys in both write orders', () => {
             },
             defaultValue: {},
             validationMode: ValidationMode.None,
-            disableAutomaticWrites: true,
           });
           const target = root.find('/o')!;
           const directWrites = vi.spyOn(target, 'setValue');
@@ -191,7 +190,6 @@ it('reads stored array slots and child emissions in both write orders', () => {
               other: false,
             },
             validationMode: ValidationMode.None,
-            disableAutomaticWrites: true,
           });
           const array = root.find('/arr')!;
           const slotNode = root.find('/arr/1')!;

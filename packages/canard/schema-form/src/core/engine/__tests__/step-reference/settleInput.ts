@@ -48,7 +48,6 @@ import { hasTerminalAncestor } from './settleInput/hasTerminalAncestor';
 import type { OpeningSource } from './settleInput/openingSource';
 import { publishSuspendedReadings } from './settleInput/publishSuspendedReadings';
 import { readCommittedCallbacks } from './settleInput/readCommittedCallbacks';
-import { readDepartureSettings } from './settleInput/readDepartureSettings';
 import { readWorkingBaseline } from './settleInput/readWorkingBaseline';
 import { refreshSources } from './settleInput/refreshSources';
 import { resizeArrayOrigins } from './settleInput/resizeArrayOrigins';
@@ -146,11 +145,6 @@ export function settleInput(
     return unchangedResult(previous);
   const shuffle = permutation(seed);
   const isLoad = 'kind' in operation && operation.kind === 'load';
-  const disableAutomaticWrites =
-    (isLoad ? operation.disableAutomaticWrites : undefined) ??
-    previous?.disableAutomaticWrites;
-  const automatic =
-    operation.automatic ?? (disableAutomaticWrites ? 'off' : 'on');
   const context =
     'kind' in operation && operation.kind === 'context'
       ? formContext(operation.value)
@@ -202,13 +196,9 @@ export function settleInput(
     ? copyMemory(baseline.memory)
     : { keys: new Map(), marks: new Set() };
   const calls: Call[] = [];
-  const failureTracker = createFailureTracker((failure, target) => {
-    const fields = listFields(
-      template,
-      failure.kind === 'inactive' && baseline ? baseline.sources : sources,
-    );
-    return locateFailure(fields, failure, target);
-  });
+  const failureTracker = createFailureTracker((failure, target) =>
+    locateFailure(listFields(template, sources), failure, target),
+  );
   const { recordFailure, clearFailure } = failureTracker;
   const counts: BudgetLedger = new Map();
   const refusedDefaults = new Set<number>();
@@ -289,7 +279,6 @@ export function settleInput(
     memory,
     allocate,
     counts,
-    automatic,
     openings,
     solveContext: {
       keys: memory.keys,
@@ -298,7 +287,6 @@ export function settleInput(
       clearFailure,
       context,
       loadInitial,
-      automatic,
       shuffle,
       undecidedDirectStartsLive: switches.undecidedDirectStartsLive,
       trace,
@@ -472,7 +460,6 @@ export function settleInput(
       memory: baseline ? copyMemory(baseline.memory) : memory,
       committed: baseline?.committed ?? new Map<string, Reading>(),
       committedCallbacks: baseline?.committedCallbacks,
-      departureSettings: baseline?.departureSettings,
       failedReadings: first.projection.readings,
       context,
       // A failed Solve publishes no solution, so the register stays the last completed Solve's (D140).
@@ -488,7 +475,6 @@ export function settleInput(
             callerSources,
             first.projection.readings,
           ),
-      disableAutomaticWrites,
     };
     return {
       state,
@@ -509,7 +495,6 @@ export function settleInput(
       first.projection,
       context,
     ),
-    departureSettings: readDepartureSettings(work.fields, first.projection),
     context,
     ...(first.flagEntries && { flagRegister: first.flagEntries }),
     loadSnapshot,
@@ -524,7 +509,6 @@ export function settleInput(
           first.projection.readings,
           openings,
         ),
-    disableAutomaticWrites,
   });
 
   installTerminalSources(
@@ -552,16 +536,6 @@ export function settleInput(
     while (choice) {
       const { field, orderPeers } = choice;
       memory.marks.add(field.slot.id);
-      if (automatic === 'off') {
-        choice = chooseNextDefault(
-          work.fields,
-          last,
-          startByInstance,
-          memory.marks,
-          loadInitial,
-        );
-        continue;
-      }
       const selected = last.projection.selected.get(field.slot.id);
       const value = copyWriteInput(selected?.defaultValue, field.template);
       if (value === CYCLIC_WRITE_INPUT) {
@@ -616,7 +590,6 @@ export function settleInput(
         loadInitial,
       );
     }
-    if (automatic === 'off') break;
     const callStart = calls.length;
     const layer = inject(work.fields, last.projection, {
       seen,
@@ -651,44 +624,14 @@ export function settleInput(
     if (last.error) return fallback(last.error);
   }
 
-  // decisions.md: “The length of an array is the array's”. Reset originals
-  // follow the intersection of the membership before and after departure.
-  const departureExtents = new Map(
-    work.fields
-      .filter(({ template }) => isArrayTemplate(template))
-      .map((field) => [
-        field,
-        field.slot.itemCount ??
-          (Array.isArray(field.slot.raw) ? field.slot.raw.length : 0),
-      ]),
-  );
-  const departedArrays = retire(
+  retire(
     work.fields,
     last.projection,
     startByInstance,
     work.liveDuringSolve,
     callerSources,
     memory,
-    allocate,
-    automatic,
-    baseline,
-    switches,
-    recordFailure,
   );
-  for (const array of departedArrays) {
-    const { slot } = array;
-    const length =
-      slot.itemCount ?? (Array.isArray(slot.raw) ? slot.raw.length : 0);
-    const previousLength = departureExtents.get(array) ?? 0;
-    alignArrayOrigins(
-      arrayOrigins,
-      loadSnapshot,
-      array,
-      Array.from({ length }, (_, index) =>
-        index < previousLength ? index : undefined,
-      ),
-    );
-  }
   clearLineages(sources);
   const committed = last.projection.readings;
   const fields = listFields(template, sources);
@@ -711,7 +654,6 @@ export function settleInput(
       last.projection,
       context,
     ),
-    departureSettings: readDepartureSettings(work.fields, last.projection),
     context,
     ...(last.flagEntries && { flagRegister: last.flagEntries }),
     loadSnapshot,
@@ -726,7 +668,6 @@ export function settleInput(
           committed,
           openings,
         ),
-    disableAutomaticWrites,
   };
   return finishInteractionCommit(
     template,

@@ -20,6 +20,7 @@ import { isDefaultFill } from './isDefaultFill';
 import { isSameReading } from './isSameReading';
 import { isWithin } from '../../../../structures/state/utils/address/isWithin';
 import { readFacts } from '../../utils/lifetimes/readFacts';
+import { endLifetime } from '../../utils/lifetimes/endLifetime';
 import { readRef } from '../../utils/lifetimes/readRef';
 import { toOccurrenceRef } from '../../utils/lifetimes/toOccurrenceRef';
 import { coversInjectionSource } from './collectOutcome/coversInjectionSource';
@@ -33,7 +34,7 @@ import { isWrittenAddress } from './collectOutcome/isWrittenAddress';
  * is a relocation); `sourceChanges` compares the source and extras with the last published ones by identity and
  * attributes a change to an automatic write at or above the address, else to the operation's target or the item it
  * writes, else to a selected formula; a misfit reading is noticed when it was not misfit before or lies in the load scope, its origin `write` when the caller wrote its address
- * (`isWrittenAddress`: a touch there or a whole touch above); the lists are then put in the outcome's shape. Cost follows
+ * (`isWrittenAddress`: a touch there or a whole touch above); a default a field could not read is noticed as well; the lists are then put in the outcome's shape. Cost follows
  * the candidates, not the form. Stores the new readings in the state.
  * @param engineState - The engine state; its readings are replaced for the candidates and dropped for the departures.
  * @param state - The core state after the operation.
@@ -42,13 +43,7 @@ import { isWrittenAddress } from './collectOutcome/isWrittenAddress';
  */
 export function collectOutcome(engineState: EngineState, state: State, scope: OperationScope): SettledOutcome {
   const inactiveChanges = engineState.inactive ? collectInactiveChanges(engineState, state, scope) : EMPTY_LIST;
-  for (const { ref } of scope.departures) {
-    engineState.readings[ref] = undefined;
-    engineState.sourcePairs[ref] = undefined;
-    engineState.assembled[ref] = undefined;
-    engineState.staleSources.delete(ref);
-    engineState.interactions.delete(ref);
-  }
+  for (const { ref } of scope.departures) endLifetime(engineState, ref);
   let conflicts: Extract<Report, { kind: 'typeConflict' }>[] | undefined;
   let entering: OccurrenceRef[] | undefined;
   let arrivals: OccurrenceRef[] | undefined;
@@ -58,9 +53,9 @@ export function collectOutcome(engineState: EngineState, state: State, scope: Op
   for (const id of scope.candidates) {
     if (!state.live[id]) continue;
     const ref = toOccurrenceRef(readRef(engineState, state, id));
-    const previous = scope.entering === ENTERING_KIND_ARRIVAL ? undefined : engineState.readings[ref];
+    const previous = scope.entering === ENTERING_KIND_ARRIVAL ? undefined : engineState.readings.get(ref);
     const reading = buildReading(engineState, state, id, ref);
-    engineState.readings[ref] = reading;
+    engineState.readings.set(ref, reading);
     if (reading.hasTypeConflict) (conflicts ??= []).push({
       kind: OPERATION_REPORT_TYPE_CONFLICT, ref, schemaPath: reading.conflict?.schemaPath, isNew: !previous?.hasTypeConflict,
     });
@@ -73,10 +68,13 @@ export function collectOutcome(engineState: EngineState, state: State, scope: Op
     else (arrivals ??= []).push(ref);
     if (!Object.is(previous?.source, reading.source) || previous?.extras !== reading.extras)
       (sourceChanges ??= []).push(attributeSource(engineState, state, id, scope, ref, reading.segments));
+    if (state.work.refusedDefaults.has(id))
+      (misfitNotices ??= []).push({ ref, origin: 'fill', refused: { value: state.work.refusedDefaults.get(id) } });
     const inScope = scope.loadScope >= 0 && isWithin(state, id, scope.loadScope);
     if (reading.isMisfit && (!previous?.isMisfit || inScope))
       (misfitNotices ??= []).push({ ref, origin: readMisfitOrigin(state, id, scope, inScope, reading.segments) });
   }
+  state.work.refusedDefaults.clear();
   return composeSettledOutcome(scope, entering, arrivals, readingChanges, sourceChanges, misfitNotices, inactiveChanges,
     orderGateReports(engineState, scope.reports, conflicts));
 }
@@ -84,12 +82,13 @@ export function collectOutcome(engineState: EngineState, state: State, scope: Op
 function attributeSource(engineState: EngineState, state: State, id: number, scope: OperationScope, ref: OccurrenceRef, segments: Reading['segments']): SourceChange {
   const touchPaths = state.injections?.touchPaths;
   if (touchPaths && coversInjectionSource(touchPaths, segments)) return { ref, attribution: SOURCE_ATTRIBUTION_AUTOMATIC };
-  for (let at = id; at >= 0; at = state.parent[at]) if (isDefaultFill(state, at)) return { ref, attribution: SOURCE_ATTRIBUTION_AUTOMATIC };
+  if (isDefaultFill(state, id)) return { ref, attribution: SOURCE_ATTRIBUTION_AUTOMATIC };
   if (id === scope.target || scope.addressed.includes(id)) return { ref, attribution: SOURCE_ATTRIBUTION_ADDRESSED };
   return readFacts(engineState, state, id).isDerived ? { ref, attribution: SOURCE_ATTRIBUTION_AUTOMATIC } : { ref };
 }
 
 function readMisfitOrigin(state: State, id: number, scope: OperationScope, inScope: boolean, segments: Reading['segments']): MisfitNotice['origin'] {
-  const isWritten = isWrittenAddress(scope.touches, segments);
-  return isWritten && isDefaultFill(state, id) ? 'fill' : inScope ? 'load' : isWritten ? MISFIT_ORIGIN_WRITE : 'gate';
+  if (isDefaultFill(state, id)) return 'fill';
+  if (inScope) return 'load';
+  return isWrittenAddress(scope.touches, segments) ? MISFIT_ORIGIN_WRITE : 'gate';
 }

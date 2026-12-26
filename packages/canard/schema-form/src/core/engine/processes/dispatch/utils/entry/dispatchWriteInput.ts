@@ -15,7 +15,7 @@ const EDITED_STATE_PATCH = { [FieldNodeState.Edited]: true };
  * Group input value, external-error clearing and edited under one marked entry.
  * @param node - Input occurrence, including a retired late callback target
  * @param input - Value or updater evaluated at the call site
- * @param option - Replacement, merge, and automatic-write flags
+ * @param option - Replacement or merge flag
  * @param lifetime - Mounted input associated with an input-origin write
  * @returns Nothing; disposed input callbacks are silently discarded, while detached callbacks follow the development warning rule
  */

@@ -10,18 +10,16 @@ import type { WriteOption } from '../../../../../../foundations/types/value';
 import type { OperationInput } from '../../../../structures/contract/types/calculator';
 import { readEngineBinding } from '../state/readEngineBinding';
 import { runEngineOperation } from '../state/runEngineOperation';
-import { isAutomaticOff } from './isAutomaticOff';
 import { isMergeWrite } from './isMergeWrite';
 
 /** Unwinds an updater whose root was disposed while it ran, before the engine writes its result. */
 const RETIRED_UPDATER = Symbol('retired updater');
 
 /**
- * Write a record's value (MODEL 63, 65, 278, 337): a function input is an updater of the published value, any other
+ * Write a record's value: a function input is an updater of the published value, any other
  * input a write; a merge option merges, any other replaces. A held record whose lifetime ended does nothing. An
  * updater whose root is disposed while it runs has no result: disposal is a fact of the records, which only the entry
- * sees, so the entry unwinds before the engine writes (the product's rule, processes/calculate/processes/translate/utils/inputs/
- * settleFieldNodeValue.ts:43-48 at the base commit).
+ * sees, so the entry unwinds before the engine writes.
  * @param node - The record written.
  * @param input - The value or updater.
  * @param option - The call's write option bits.
@@ -45,7 +43,7 @@ export function settleFieldNodeValue<Self extends FieldNodeRecord<Self>>(node: S
     }, mode, origin }
     : { kind: 'write', target, value: input, mode, origin };
   try {
-    runEngineOperation(state, node, operation, kind, isAutomaticOff(option, root), lifetime);
+    runEngineOperation(state, node, operation, kind, lifetime);
   } catch (error) {
     if (error !== RETIRED_UPDATER) throw error;
   }

@@ -23,7 +23,7 @@ import { publishSchemaFields } from './publishReadingFields/publishSchemaFields'
  * @param node - The record bound to the reading's lifetime.
  * @param reading - The lifetime's reading at the outcome's boundary.
  * @param previous - The reading installed last on the record; undefined for a record that installed none.
- * @param isEntering - Whether the lifetime arrives, resumes or reloads (`arrivals`, `resumptions`, `reloads`).
+ * @param isEntering - Whether the lifetime arrives or reloads (`arrivals`, `reloads`).
  * @param binding - The root's binding; its memos serve the schema facts.
  * @param delivery - The publication being assembled.
  */

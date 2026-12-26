@@ -1,0 +1,21 @@
+import { isPlainObject } from '@winglet/common-utils/filter';
+
+import type { State } from '../../../../../../structures/state/types/state';
+import { readOwnKeys } from '../../../../utils/install/readOwnKeys';
+
+/**
+ * Copy the record of the keys an object owns, as the input left it so far.
+ * @param state - The state; the copy joins `ownRecords`.
+ * @param id - The object, whose record is the parked one while it is hidden.
+ * @returns The copy, to be changed by the caller.
+ */
+export function copyOwnRecord(
+  state: State,
+  id: number,
+): Record<string, unknown> {
+  const slot = state.slot[id];
+  const source = state.work.parked.get(slot)?.value ?? state.stored[slot];
+  const record = isPlainObject(source) ? readOwnKeys(state, id, source) : {};
+  state.ownRecords.add(record);
+  return record;
+}

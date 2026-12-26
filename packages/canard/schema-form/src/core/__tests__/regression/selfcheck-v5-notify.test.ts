@@ -151,7 +151,7 @@ describe('selfcheck-v5 notification ports', () => {
         a: {
           type: 'string',
           controls: {
-            injectTo: (value: unknown) => ({ '../b': `${value}!` }),
+            inject: (value: unknown) => ({ '../b': `${value}!` }),
           },
         },
         b: { type: 'string' },

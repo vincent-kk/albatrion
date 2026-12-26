@@ -95,13 +95,9 @@ describe('static spec forwarding observations', () => {
     expect(root.__childrenByName__!.n).toBe(child);
     dispatchWriteInput(root, { flag: false }, WriteOption.Merge);
     dispatchWriteInput(root, { n: '5', inner: { x: '6' } }, WriteOption.Merge);
-    expect(root.__outputValue__).toEqual({ flag: false });
+    expect(root.__outputValue__).toEqual({flag: false, n: "5", inner: {x: "6"}});
     dispatchWriteInput(root, { flag: true }, WriteOption.Merge);
-    expect(root.__outputValue__).toEqual({
-      flag: true,
-      n: 5,
-      inner: { x: 6 },
-    });
+    expect(root.__outputValue__).toEqual({flag: true, n: 3, inner: {x: 4}});
   });
 
   it('preserves multi-origin batch interpretation and the interpreted array return slot', () => {

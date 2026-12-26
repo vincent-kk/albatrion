@@ -22,8 +22,8 @@ exports[`pop admission declines and the general path settles > a detached array 
 exports[`pop admission declines and the general path settles > a pop from one past the tuple prefix length takes the truncation path and a pop at the prefix length falls back 1`] = `
 {
   "digest": {
-    "length": 6325,
-    "sha256": "3891ea549198793ad58775892699d2a7378ada5ad48e3f505965ea70045f0b53",
+    "length": 5222,
+    "sha256": "76a8ed891dac0a645f01fb652d5bf0dc695592602ce2c00b4d44ac120cde47c6",
   },
   "probes": {
     "counts": {
@@ -190,11 +190,11 @@ exports[`pop admission declines and the general path settles > gate 1`] = `
 }
 `;
 
-exports[`pop admission declines and the general path settles > injectTo 1`] = `
+exports[`pop admission declines and the general path settles > inject 1`] = `
 {
   "digest": {
-    "length": 4800,
-    "sha256": "43a10b73e28cca19c6ee8f5be0bd1c12e48378a21e6e12f172ca3b15d3ed9b2c",
+    "length": 4794,
+    "sha256": "7bc97da17e6155dc6740ee76797a7bc3769e21dfcbc0befce1e805ea5f9885f6",
   },
   "probes": {
     "counts": {
@@ -250,7 +250,7 @@ exports[`pop admission declines and the general path settles > omitTrailingEmpty
                   ],
                   "value": [
                     1,
-                    null,
+                    undefined,
                   ],
                 },
               },
@@ -813,19 +813,348 @@ exports[`pop admission declines and the general path settles > terminal array 1`
 
 exports[`pop admission declines and the general path settles > tuple position 1`] = `
 {
-  "digest": {
-    "length": 4179,
-    "sha256": "880bdcb7578529cc158e144d73ef22e82f2679fb1823415134ad097ab7a32e74",
-  },
-  "probes": {
-    "counts": {
-      "history": 2,
-      "reference": 2,
+  "history": [
+    {
+      "defaults": [
+        [
+          "",
+          [
+            "a",
+            1,
+          ],
+        ],
+        [
+          "/0",
+          "a",
+        ],
+      ],
+      "delivered": [
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": [
+                    "a",
+                  ],
+                  "value": [
+                    "a",
+                  ],
+                },
+                "previous": {
+                  "outputValue": [
+                    "a",
+                    1,
+                  ],
+                  "value": [
+                    "a",
+                    1,
+                  ],
+                },
+              },
+            },
+            "type": 8324,
+          },
+          "path": "",
+        },
+      ],
+      "departed": [
+        [
+          false,
+          undefined,
+          undefined,
+        ],
+        [
+          true,
+          {
+            "defaultValue": 1,
+            "errors": [],
+            "isDisabled": false,
+            "isMisfit": false,
+            "isReadOnly": false,
+            "isVisible": true,
+            "misfits": [],
+            "unboundErrors": [],
+          },
+          undefined,
+        ],
+      ],
+      "outputValue": [
+        "a",
+      ],
+      "owners": [
+        true,
+        false,
+      ],
+      "result": 1,
+      "settlement": {
+        "commit": 2,
+        "counts": [],
+        "declarations": [],
+        "deliveryOrder": [],
+        "diagnostics": {
+          "status": "stable",
+        },
+        "globalState": {},
+        "inactive": [],
+        "inactiveMemo": [],
+        "latent": [],
+        "misfits": [],
+        "misfitsMemo": [
+          [
+            "",
+            {
+              "commit": 1,
+              "paths": [],
+            },
+          ],
+        ],
+        "nodes": [
+          {
+            "count": 1,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "",
+            "nextKey": 2,
+            "output": [
+              "a",
+            ],
+            "path": "",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                2,
+                ,
+                ,
+                ,
+                ,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "items": {
+                "type": "boolean",
+              },
+              "prefixItems": [
+                {
+                  "type": "string",
+                },
+                {
+                  "type": "number",
+                },
+              ],
+              "type": "array",
+            },
+            "source": [
+              "a",
+            ],
+            "state": {},
+            "value": [
+              "a",
+            ],
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": 0,
+            "name": "0",
+            "nextKey": 0,
+            "output": "a",
+            "path": "/0",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "type": "string",
+            },
+            "source": "a",
+            "state": {},
+            "value": "a",
+          },
+        ],
+        "snapshot": undefined,
+        "warningRecords": [],
+        "warnings": [],
+      },
+      "value": [
+        "a",
+      ],
     },
-    "final": "[]",
-    "first": {
-      "reference": "{"compared":3,"outside":"[undefined]"}",
+    {
+      "defaults": [
+        [
+          "",
+          [
+            "a",
+            1,
+          ],
+        ],
+      ],
+      "delivered": [
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": [],
+                  "value": [],
+                },
+                "previous": {
+                  "outputValue": [
+                    "a",
+                  ],
+                  "value": [
+                    "a",
+                  ],
+                },
+              },
+            },
+            "type": 8324,
+          },
+          "path": "",
+        },
+      ],
+      "departed": [
+        [
+          true,
+          {
+            "defaultValue": "a",
+            "errors": [],
+            "isDisabled": false,
+            "isMisfit": false,
+            "isReadOnly": false,
+            "isVisible": true,
+            "misfits": [],
+            "unboundErrors": [],
+          },
+          undefined,
+        ],
+      ],
+      "outputValue": [],
+      "owners": [
+        false,
+      ],
+      "result": "a",
+      "settlement": {
+        "commit": 3,
+        "counts": [],
+        "declarations": [],
+        "deliveryOrder": [],
+        "diagnostics": {
+          "status": "stable",
+        },
+        "globalState": {},
+        "inactive": [],
+        "inactiveMemo": [],
+        "latent": [],
+        "misfits": [],
+        "misfitsMemo": [
+          [
+            "",
+            {
+              "commit": 1,
+              "paths": [],
+            },
+          ],
+        ],
+        "nodes": [
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "",
+            "nextKey": 2,
+            "output": [],
+            "path": "",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                3,
+                ,
+                ,
+                ,
+                ,
+                2,
+                ,
+                ,
+                ,
+                ,
+                ,
+                2,
+              ],
+            },
+            "schema": {
+              "items": {
+                "type": "boolean",
+              },
+              "prefixItems": [
+                {
+                  "type": "string",
+                },
+                {
+                  "type": "number",
+                },
+              ],
+              "type": "array",
+            },
+            "source": [],
+            "state": {},
+            "value": [],
+          },
+        ],
+        "snapshot": undefined,
+        "warningRecords": [],
+        "warnings": [],
+      },
+      "value": [],
     },
+  ],
+  "reference": {
+    "compared": 3,
+    "outside": undefined,
   },
 }
 `;

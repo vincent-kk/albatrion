@@ -1,4 +1,4 @@
-import type { State } from '../../types/state';
+import type { FormReading } from '../../types/formReading';
 import { readSelection } from './readSelection';
 
 /**
@@ -7,6 +7,6 @@ import { readSelection } from './readSelection';
  * @param id - The mounted field with a compiled conditional formula.
  * @returns True if its current selection supplies the formula.
  */
-export function hasActiveFormula(state: State, id: number): boolean {
+export function hasActiveFormula(state: FormReading, id: number): boolean {
   return readSelection(state, id)?.derived !== undefined;
 }

@@ -1,7 +1,7 @@
 import type { State } from '../../../../structures/state/types/state';
 
 /**
- * Free the instance ranges the committing operation retired (MODEL 351: the commit retires every old descendant), so
+ * Free the instance ranges the committing operation retired, so
  * later instances of the same template reuse them.
  * @param state - The mounted state at commit. Appends each `retiredNow` range to `freeRanges` under its template and
  * empties `retiredNow`.

@@ -15,6 +15,6 @@ import { makeGateCoordinate } from './makeGateCoordinate';
 export function bindSelectionGate(unit: CompileUnit, field: number, definition: GateInput, context: number): GateCoordinate | string {
   const bound = bindGateOccurrence(unit, field, definition, context);
   if (typeof bound === 'string') return bound;
-  return makeGateCoordinate(unit, bound[0], bound[1], definition.negated);
+  return makeGateCoordinate(unit, bound[0], bound[1], definition);
 }
 

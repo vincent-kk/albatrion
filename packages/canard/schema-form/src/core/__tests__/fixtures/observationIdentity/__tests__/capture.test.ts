@@ -130,7 +130,7 @@ function form() {
       properties: {
         source: {
           type: 'number',
-          controls: { injectTo: (value: unknown) => ({ '../target': value }) },
+          controls: { inject: (value: unknown) => ({ '../target': value }) },
         },
         target: { type: 'number' },
       },

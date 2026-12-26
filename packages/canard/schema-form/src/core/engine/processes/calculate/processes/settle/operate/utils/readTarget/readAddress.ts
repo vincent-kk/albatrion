@@ -3,7 +3,7 @@ import { ARRAY } from '../../../../../structures/graph/constants/occurrenceKinds
 import type { State } from '../../../../../structures/state/types/state';
 import { findLiveTwin } from '../../../../../structures/state/utils/selections/findLiveTwin';
 
-/** Resolve a field in the current layout, including a declared prefix place. */
+/** Resolve a field in the current layout. */
 export function readAddress(state: State, segments: readonly (string | number)[]): number {
   let at = 0;
   for (const step of segments) {

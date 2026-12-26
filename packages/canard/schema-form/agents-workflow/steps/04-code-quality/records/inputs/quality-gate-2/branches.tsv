@@ -374,7 +374,7 @@ settle/propagation/graph/utils/compileFormInput.ts	21	3	if	FEATURE	features.hasR
 settle/propagation/graph/utils/compileFormInput.ts	21	24	&&	FEATURE	features.hasGate	NONE (admission policy)
 settle/propagation/graph/utils/compileFormInput.ts	22	3	if	FEATURE	features.hasGate	NONE (admission policy)
 settle/propagation/graph/utils/compileFormInput.ts	24	5	if	FEATURE	typeof gated === 'string'	NONE (admission policy)
-settle/propagation/graph/utils/compileFormInput.ts	24	43	?:	FEATURE	gated === 'controls.injectTo'	NONE (admission policy)
+settle/propagation/graph/utils/compileFormInput.ts	24	43	?:	FEATURE	gated === 'controls.inject'	NONE (admission policy)
 settle/propagation/graph/utils/compileFormInput.ts	24	73	||	FEATURE	gated.startsWith('position-')	NONE (admission/route mode)
 settle/propagation/graph/utils/compileFormInput.ts	24	105	||	FEATURE	gated === 'options.terminal'	NONE (admission policy)
 settle/propagation/graph/utils/compileFormInput.ts	25	49	??	SCHEMA	readPositionGateRefusal(gated.facts)	NONE (admission policy)
@@ -409,7 +409,7 @@ settle/propagation/graph/utils/compileFormInput/utils/bindGateArgumentReads.ts	2
 settle/propagation/graph/utils/compileFormInput/utils/bindInjectionDeclarations.ts	22	7	if	SCHEMA	(mask & (K_OBJECT | K_ARRAY)) === (K_OBJECT | K_ARRAY)	M264–283,285–314,320–345
 settle/propagation/graph/utils/compileFormInput/utils/bindInjectionDeclarations.ts	22	38	&&	SCHEMA	graph.kind[local] !== LEAF	M264–283,285–314,320–345
 settle/propagation/graph/utils/compileFormInput/utils/bindInjectionDeclarations.ts	22	64	||	SCHEMA	(mask & K_NULL) !== 0	M264–283,285–314,320–345
-settle/propagation/graph/utils/compileFormInput/utils/bindInjectionDeclarations.ts	24	9	if	FEATURE	!contribution.injectTo	M264–283,285–314,320–345
+settle/propagation/graph/utils/compileFormInput/utils/bindInjectionDeclarations.ts	24	9	if	FEATURE	!contribution.inject	M264–283,285–314,320–345
 settle/propagation/graph/utils/compileFormInput/utils/bindInjectionDeclarations.ts	25	9	if	SCHEMA	graph.kind[local] !== LEAF	M264–283,285–314,320–345
 settle/propagation/graph/utils/compileFormInput/utils/bindInjectionDeclarations.ts	33	5	if	SCHEMA	compare(sites[index - 1].contribution, contribution) !== 0	M264–283,285–314,320–345
 settle/propagation/graph/utils/compileFormInput/utils/bindInjectionDeclarations.ts	34	40	??=	FEATURE	graph.injectionRules	M264–283,285–314,320–345
@@ -638,7 +638,7 @@ settle/propagation/graph/utils/compileFormInput/utils/compileTemplates/readItemC
 settle/propagation/graph/utils/compileFormInput/utils/compileVirtualField.ts	16	3	if	SCHEMA	!edge.members	NONE (admission policy)
 settle/propagation/graph/utils/compileFormInput/utils/compileVirtualField.ts	16	29	||	FEATURE	!unit.fixedInjections	NONE (admission policy)
 settle/propagation/graph/utils/compileFormInput/utils/compileVirtualField.ts	18	3	if	FEATURE	feature	M174–195
-settle/propagation/graph/utils/compileFormInput/utils/compileVirtualField.ts	19	3	if	FEATURE	edge.contributions.some(({ default: value, derived, injectTo }) => value || derived || injectTo)	M174–195
+settle/propagation/graph/utils/compileFormInput/utils/compileVirtualField.ts	19	3	if	FEATURE	edge.contributions.some(({ default: value, derived, inject }) => value || derived || inject)	M174–195
 settle/propagation/graph/utils/compileFormInput/utils/compileVirtualField.ts	19	91	||	FEATURE	derived	M174–195
 settle/propagation/graph/utils/compileFormInput/utils/hasUnsupportedReferenceRules.ts	10	3	if	FEATURE	units[0].g.hasRecursiveLayout	NONE (admission policy)
 settle/propagation/graph/utils/compileFormInput/utils/hasUnsupportedReferenceRules.ts	11	48	?.	FEATURE	g.layoutFormulas	NONE (admission policy)
@@ -695,7 +695,7 @@ settle/propagation/graph/utils/compileFormInput/utils/readContributionFeature.ts
 settle/propagation/graph/utils/compileFormInput/utils/readContributionFeature.ts	22	3	if	FEATURE	c.forbidding	NONE (admission policy)
 settle/propagation/graph/utils/compileFormInput/utils/readContributionFeature.ts	23	3	if	SCHEMA	c.strategy === 'terminal'	NONE (admission policy)
 settle/propagation/graph/utils/compileFormInput/utils/readContributionFeature.ts	24	3	if	FEATURE	!fixedInjections	NONE (admission policy)
-settle/propagation/graph/utils/compileFormInput/utils/readContributionFeature.ts	24	18	&&	FEATURE	c.injectTo	NONE (admission policy)
+settle/propagation/graph/utils/compileFormInput/utils/readContributionFeature.ts	24	18	&&	FEATURE	c.inject	NONE (admission policy)
 settle/propagation/graph/utils/compileFormInput/utils/readContributionFeature.ts	30	3	if	FEATURE	!referenceFacets	NONE (admission policy)
 settle/propagation/graph/utils/compileFormInput/utils/readContributionFeature.ts	30	32	&&	SCHEMA	c.role !== "declaration"	NONE (admission policy)
 settle/propagation/graph/utils/compileFormInput/utils/readContributionFeature.ts	31	3	if	SCHEMA	c.inFragment	NONE (admission policy)
@@ -721,7 +721,7 @@ settle/propagation/graph/utils/compileFormInput/utils/readDirectGate.ts	10	14	?.
 settle/propagation/graph/utils/compileFormInput/utils/readDirectGate.ts	10	76	&&	FEATURE	gate?.schemaPath === contribution.schemaPath + '/controls/active'	M67–86,108–116,154–172,212–218
 settle/propagation/graph/utils/compileFormInput/utils/readFormAdmissionFeatures.ts	26	7	if	FEATURE	gates.length > 0	NONE (admission policy)
 settle/propagation/graph/utils/compileFormInput/utils/readFormAdmissionFeatures.ts	26	24	||	FEATURE	authoredGate	NONE (admission policy)
-settle/propagation/graph/utils/compileFormInput/utils/readFormAdmissionFeatures.ts	27	7	if	FEATURE	injectTo	NONE (admission policy)
+settle/propagation/graph/utils/compileFormInput/utils/readFormAdmissionFeatures.ts	27	7	if	FEATURE	inject	NONE (admission policy)
 settle/propagation/graph/utils/compileFormInput/utils/readFormAdmissionFeatures.ts	29	27	||=	FEATURE	features.hasReference	NONE (admission policy)
 settle/propagation/graph/utils/compileFormInput/utils/readFormAdmissionFeatures.ts	35	7	if	SCHEMA	edge.kind === 'property'	NONE (admission policy)
 settle/propagation/graph/utils/compileFormInput/utils/readFormAdmissionFeatures.ts	38	5	if	SCHEMA	visited.has(edge)	NONE (admission policy)

@@ -70,7 +70,7 @@ export const runGateHistory = (
   };
   let failure: unknown;
   try {
-    settleFieldNodeMount(root, fixture.input, WriteOption.Overwrite);
+    settleFieldNodeMount(root, fixture.input);
   } catch (cause) {
     failure = cause;
   }
@@ -85,10 +85,8 @@ export const runGateHistory = (
     failure = undefined;
     try {
       if (write.context) settleFieldNodeContext(root, write.context);
-      if (write.reset === 'form')
-        settleFieldNodeFormReset(root, write.value, WriteOption.Overwrite);
-      else if (write.reset === 'subtree')
-        settleFieldNodeSubtreeReset(target, WriteOption.Overwrite);
+      if (write.reset === 'form') settleFieldNodeFormReset(root, write.value);
+      else if (write.reset === 'subtree') settleFieldNodeSubtreeReset(target);
       else
         settleFieldNodeValue(
           target,

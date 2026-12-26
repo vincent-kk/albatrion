@@ -223,7 +223,7 @@ const root = join(repository, packagePath);
 const path =
   values.output ??
   join(
-    values['output-directory'] ?? join(root, 'tools/step-engine/out/speed'),
+    values['output-directory'] ?? join(root, 'benchmarks/.results/speed'),
     name,
   );
 const summaryName =

@@ -5,10 +5,13 @@ import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSO
 import { createDispatchTree } from '../../../__tests__/fixtures/createDispatchTree';
 import { createTestTree } from '../../../__tests__/fixtures/createTestTree';
 import { writeSettlementFixture } from '../../../__tests__/fixtures/writeSettlementFixture';
-import type { BlueprintSchema } from '../../../structures/blueprint';
 import type { AuthoredSchema } from '../../../foundations/types/jsonSchema';
 import { ValidationMode } from '../../../foundations/types/state';
-import { FieldNodeWriteKind, WriteOption } from '../../../foundations/types/value';
+import {
+  FieldNodeWriteKind,
+  WriteOption,
+} from '../../../foundations/types/value';
+import type { BlueprintSchema } from '../../../structures/blueprint';
 import {
   dispatchInsert,
   dispatchMount,
@@ -16,11 +19,12 @@ import {
   dispatchRemove,
   dispatchSetValue,
 } from '../../dispatch';
-import { settleFieldNodeMount } from '../processes/translate';
 import { readFieldNodeInactiveValues } from '../processes/reflect';
+import { settleFieldNodeMount } from '../processes/translate';
 import { getDispatchNode } from './fixtures/getDispatchNode';
 import { readInactiveValuesAt } from './fixtures/readInactiveValuesAt';
 import { runOnStepReference } from './fixtures/runOnStepReference';
+import { runOnWaveReference } from './fixtures/runOnWaveReference';
 
 /**
  * Build a finite object form with four children per host and string leaves.
@@ -67,7 +71,7 @@ describe('mounts and array verbs publish their outputs, checked against the refe
     };
     runOnStepReference(schema, () => {
       const { root } = createTestTree(schema);
-      settleFieldNodeMount(root, undefined, WriteOption.Overwrite);
+      settleFieldNodeMount(root, undefined);
       expect(root.__outputValue__).toEqual({ kind: '0', value0: 'value' });
     });
   });
@@ -88,7 +92,7 @@ describe('mounts and array verbs publish their outputs, checked against the refe
     };
     runOnStepReference(schema, () => {
       const { root } = createTestTree(schema);
-      settleFieldNodeMount(root, undefined, WriteOption.Overwrite);
+      settleFieldNodeMount(root, undefined);
       expect(root.__outputValue__).toEqual({
         left: { value: 'a' },
         right: { value: 'b' },
@@ -133,7 +137,6 @@ describe('mounts and array verbs publish their outputs, checked against the refe
       dispatchMount(
         root,
         Array.from({ length: 3 }, () => ({ a: 2 })),
-        WriteOption.Overwrite,
         { deferValidation: true },
       );
       expect(dispatchPush(root, {})).toBe(4);
@@ -175,7 +178,7 @@ describe('mounts and array verbs publish their outputs, checked against the refe
     (_, schema) => {
       runOnStepReference(schema, () => {
         const { root } = createDispatchTree(schema);
-        dispatchMount(root, [0, 1, 2, 3, 4], WriteOption.Overwrite, {
+        dispatchMount(root, [0, 1, 2, 3, 4], {
           deferValidation: true,
         });
         const removed = dispatchRemove(root, 1);
@@ -219,11 +222,7 @@ describe('mounts and array verbs publish their outputs, checked against the refe
       };
       runOnStepReference(schema, () => {
         const { root } = createTestTree(schema);
-        settleFieldNodeMount(
-          root,
-          { a: false, b: true, list: [0] },
-          WriteOption.Overwrite,
-        );
+        settleFieldNodeMount(root, { a: false, b: true, list: [0] });
         expect(
           root.__childrenByName__!.list.__childrenByName__!['0'].source,
         ).toBe(0);
@@ -238,7 +237,7 @@ describe('mounts and array verbs publish their outputs, checked against the refe
     };
     runOnStepReference(schema, () => {
       const { root } = createTestTree(schema);
-      settleFieldNodeMount(root, { '*': 'R' }, WriteOption.Overwrite);
+      settleFieldNodeMount(root, { '*': 'R' });
       expect(root.__childrenByName__?.['*']).toBeUndefined();
     });
   });
@@ -281,18 +280,28 @@ describe('mounts and array verbs publish their outputs, checked against the refe
           { type: 'string' },
         ],
       };
-      runOnStepReference(schema, () => {
+      runOnWaveReference(schema, () => {
         const { root } = createDispatchTree(schema);
         dispatchMount(
           root,
           operation === 'insert' ? ['first', 37] : ['first', 37, 'last'],
         );
-        if (operation === 'insert') dispatchInsert(root, 0, 'new');
-        else dispatchRemove(root, 0);
+        const places = () => root.children!.map((child) => child.path);
+        if (operation === 'insert') {
+          expect(places()).toEqual(['/0', '/1']);
+          dispatchInsert(root, 0, 'new');
+        } else {
+          dispatchRemove(root, 0);
+          expect(places()).toEqual(['/0', '/1']);
+        }
         expect(root.__value__).toEqual(
-          operation === 'insert' ? ['new', null, '37'] : ['37', null],
+          operation === 'insert' ? ['new', undefined, '37'] : ['37', undefined],
         );
         expect(root.__outputValue__).toEqual(root.__value__);
+        expect(getDispatchNode(root, '1').source).toBe(
+          operation === 'insert' ? 'first' : 'last',
+        );
+        expect([...root.runtime.misfitPaths]).toStrictEqual(['/1']);
       });
     },
   );
@@ -311,12 +320,14 @@ describe('mounts and array verbs publish their outputs, checked against the refe
         type: 'array',
         prefixItems: [item, item, item],
       };
-      runOnStepReference(schema, () => {
+      runOnWaveReference(schema, () => {
         const { root } = createDispatchTree(schema);
         dispatchMount(root, [
           { show: true, v: 'first' },
           { show: true, v: 'second' },
         ]);
+        const places = () => root.children!.map((child) => child.path);
+        expect(places()).toEqual(['/0', '/1']);
         dispatchSetValue(getDispatchNode(root, '0', 'show'), false);
         dispatchSetValue(getDispatchNode(root, '1', 'show'), false);
         expect(
@@ -326,6 +337,9 @@ describe('mounts and array verbs publish their outputs, checked against the refe
         ).toBe('first');
         if (operation === 'insert') dispatchInsert(root, 0, {});
         else dispatchRemove(root, 0);
+        expect(places()).toEqual(
+          operation === 'insert' ? ['/0', '/1', '/2'] : ['/0'],
+        );
         const destination = operation === 'insert' ? '1' : '0';
         const expected = operation === 'insert' ? 'first' : 'second';
         expect(
@@ -337,6 +351,7 @@ describe('mounts and array verbs publish their outputs, checked against the refe
         ).toBe(expected);
         dispatchSetValue(getDispatchNode(root, destination, 'show'), true);
         expect(getDispatchNode(root, destination, 'v').source).toBe(expected);
+        expect([...root.runtime.misfitPaths]).toStrictEqual([]);
       });
     },
   );
@@ -366,9 +381,12 @@ describe('mounts and array verbs publish their outputs, checked against the refe
         },
       },
     };
-    runOnStepReference(schema, () => {
+    runOnWaveReference(schema, () => {
       const { root } = createDispatchTree(schema);
       dispatchMount(root, {});
+      expect(root.__outputValue__).toEqual({});
+      expect(getDispatchNode(root, 'arr').children).toEqual([]);
+      expect(getDispatchNode(root, 'arr').__value__).toBeUndefined();
       dispatchSetValue(getDispatchNode(root, 'arr'), [{ kind: 'b' }]);
       expect(root.__outputValue__).toEqual({ arr: [{ kind: 'b', b: 'B' }] });
     });
@@ -385,11 +403,7 @@ describe('mounts and array verbs publish their outputs, checked against the refe
     };
     runOnStepReference(schema, () => {
       const { root } = createTestTree(schema);
-      settleFieldNodeMount(
-        root,
-        { flag: true, other: 1, secret: 'held' },
-        WriteOption.Overwrite,
-      );
+      settleFieldNodeMount(root, { flag: true, other: 1, secret: 'held' });
       writeSettlementFixture(
         root.__childrenByName__!.flag,
         false,

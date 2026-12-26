@@ -15,7 +15,7 @@ export function buildInjectionAddressForm(sourcePath: string, address: string) {
       : address === '../x'
         ? { y: 'written' }
         : 'written';
-  const injectTo = (value: unknown) =>
+  const inject = (value: unknown) =>
     value !== null &&
     typeof value === 'object' &&
     'armed' in value &&
@@ -35,13 +35,13 @@ export function buildInjectionAddressForm(sourcePath: string, address: string) {
     type: 'object',
     properties: {
       mark: leaf,
-      source: isNested ? source : { ...source, controls: { injectTo } },
+      source: isNested ? source : { ...source, controls: { inject } },
       rows: {
         type: 'array',
         items: {
           type: 'object',
           properties: {
-            source: isNested ? { ...source, controls: { injectTo } } : source,
+            source: isNested ? { ...source, controls: { inject } } : source,
             x: target,
           },
         },

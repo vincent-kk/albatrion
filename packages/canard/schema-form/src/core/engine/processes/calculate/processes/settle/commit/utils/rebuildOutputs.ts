@@ -1,14 +1,14 @@
 import type { State } from '../../../../structures/state/types/state';
 import { buildOutput } from '../../../../structures/state/utils/readings/buildOutput';
 import { isSameOutput } from '../../../../structures/state/utils/values/isSameOutput';
-import { buildDiagnosticContainer } from './buildDiagnosticContainer';
+import { journalWrite } from '../../utils/journal/journalWrite';
 import { copyTwin } from './copyTwin';
+import { listTrimmedItems } from './listTrimmedItems';
 import { refreshTwin } from './refreshTwin';
 
 /**
- * Rebuild the output of every listed container, deepest first (MODEL 123: `out(p)` is the one definition of a
- * container's output; the kept object stands only when it equals `out(p)`), and append each container whose output
- * object differs from its published one to `notify`. A container that keeps a twin brings it to `out(p)` from the kids
+ * Rebuild the output of every listed container, deepest first, and append each container whose output
+ * object differs from its published one to `notify`. A container that keeps a twin brings it up to date from the kids
  * that changed (`refreshTwin`) and publishes a copy of it; any other is built with `buildOutput`. A produced container
  * whose output equals its published one keeps the published object.
  * @param state - The mounted state at commit. Drains `buckets` (filled by `listRebuilds`), emptying each bucket and each
@@ -23,15 +23,15 @@ export function rebuildOutputs(state: State, notify: number[]) {
     if (bucket === undefined) continue;
     for (let bucketIndex = 0; bucketIndex < bucket.length; bucketIndex++) {
       const id = bucket[bucketIndex];
-      if (state.live[id] && state.diagnostic && state.graph.hasRecursiveLayout) {
-        state.solved[id] = buildDiagnosticContainer(state, id);
-      } else if (state.live[id]) {
+      if (state.live[id]) {
+        journalWrite(state, 'solved', id);
         const twin = refreshTwin(state, id, state.childOccurrences[id]);
         if (typeof twin === 'boolean') {
           if (twin) state.solved[id] = copyTwin(state.twin[id]!);
         } else {
           const out = twin ?? buildOutput(state, id);
-          if (!isSameOutput(state.solved[id], out)) state.solved[id] = twin === null ? out : copyTwin(twin);
+          if (!isSameOutput(state.solved[id], out))
+            state.solved[id] = twin === null ? out : copyTwin(twin);
         }
         if (
           state.template[id].produced[state.local[id]] &&
@@ -40,7 +40,10 @@ export function rebuildOutputs(state: State, notify: number[]) {
         )
           state.solved[id] = state.published[id];
       }
-      if (state.published[id] !== state.solved[id]) notify.push(id);
+      if (state.published[id] !== state.solved[id]) {
+        listTrimmedItems(state, id, notify);
+        notify.push(id);
+      }
       state.childOccurrences[id].length = 0;
     }
     bucket.length = 0;

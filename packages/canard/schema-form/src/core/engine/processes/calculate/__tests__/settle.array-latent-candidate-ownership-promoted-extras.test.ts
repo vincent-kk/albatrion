@@ -4,7 +4,6 @@ import { createDispatchTree } from '../../../__tests__/fixtures/createDispatchTr
 import type { BlueprintSchema } from '../../../structures/blueprint';
 import { FieldNodeEventType } from '../../../structures/record';
 import type { FieldNodeDelivery } from '../../../structures/record';
-import type { Validator } from '../../validate';
 import {
   dispatchInsert,
   dispatchMount,
@@ -13,6 +12,7 @@ import {
   dispatchValidate,
   subscribeFieldNode,
 } from '../../dispatch';
+import type { Validator } from '../../validate';
 import { getDispatchNode } from './fixtures/getDispatchNode';
 
 /** Source availability and structural verb for an extra becoming a declared child. */
@@ -29,7 +29,7 @@ it.each<MoveCase>([
   { operation: 'insert', inactive: true },
   { operation: 'remove', inactive: true },
 ])(
-  'R1 $operation promotes a moved extra into a declared child with inactive=$inactive',
+  'R1 $operation drops a moved undeclared key at a place declaring it with inactive=$inactive',
   async ({ operation, inactive }) => {
     const source: BlueprintSchema = {
       type: 'object',
@@ -86,11 +86,14 @@ it.each<MoveCase>([
     if (operation === 'insert') dispatchInsert(list, 0, {});
     else dispatchRemove(list, 0);
     const moved = getDispatchNode(list, operation === 'insert' ? '1' : '0');
+    // A key undeclared at its original place is gone where a place declares it.
+    const arrived = { v: 'live', keep: 'extra' };
+    const inserted = inactive ? undefined : {};
     const expected = {
       show: !inactive,
-      list: operation === 'insert' ? [{}, value] : [value],
+      list: operation === 'insert' ? [inserted, arrived] : [arrived],
     };
-    expect(getDispatchNode(moved, 'b').source).toBe(99);
+    expect(getDispatchNode(moved, 'b').source).toBeUndefined();
     expect(getDispatchNode(moved, 'v').source).toBe('live');
     expect(moved.extras).toEqual({ keep: 'extra' });
     expect(root.__value__).toEqual(expected);

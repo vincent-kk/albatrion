@@ -121,7 +121,7 @@ it('item positions order writes and identify whole-array replacements', () => {
           properties: {
             v: {
               type: JSON_VALUE_TYPES,
-              controls: { injectTo: 'x => ({"../../../win": x})' },
+              controls: { inject: 'x => ({"../../../win": x})' },
             },
           },
         },
@@ -157,11 +157,11 @@ it('reloading preserves the winner of an earlier collision', () => {
     properties: {
       a: {
         type: JSON_VALUE_TYPES,
-        controls: { injectTo: 'v => ({"../t": "A"})' },
+        controls: { inject: 'v => ({"../t": "A"})' },
       },
       b: {
         type: JSON_VALUE_TYPES,
-        controls: { injectTo: 'v => v === 1 ? ({"../t": "B"}) : ({})' },
+        controls: { inject: 'v => v === 1 ? ({"../t": "B"}) : ({})' },
       },
       t: { type: JSON_VALUE_TYPES },
     },
@@ -198,7 +198,7 @@ it('an injection can override the just-computed value', () => {
       x: {
         type: JSON_VALUE_TYPES,
         default: 1,
-        controls: { injectTo: 'v => v === 2 ? ({"../d": 999}) : ({})' },
+        controls: { inject: 'v => v === 2 ? ({"../d": 999}) : ({})' },
       },
       d: { type: JSON_VALUE_TYPES, controls: { derived: '../x * 10' } },
     },
@@ -238,7 +238,7 @@ it('writing the same hidden source retains it without another handler call', () 
       h: { type: JSON_VALUE_TYPES, controls: { active: '../show === true' } },
       trig: {
         type: JSON_VALUE_TYPES,
-        controls: { injectTo: 'v => ({"../h": 1})' },
+        controls: { inject: 'v => ({"../h": 1})' },
       },
     },
   };
@@ -286,7 +286,7 @@ it('attaching a rule fires on an unchanged field', () => {
     allOf: [
       {
         controls: { active: './lock === true' },
-        properties: { n: { controls: { injectTo: 'v => ({"../out": v})' } } },
+        properties: { n: { controls: { inject: 'v => ({"../out": v})' } } },
       },
     ],
   };
@@ -305,13 +305,13 @@ it('a handler sees both load absence and a later default', () => {
         s1: {
           type: JSON_VALUE_TYPES,
           default: true,
-          controls: { injectTo: 'v => ({"../gate": true})' },
+          controls: { inject: 'v => ({"../gate": true})' },
         },
         gate: { type: JSON_VALUE_TYPES },
         p: {
           type: JSON_VALUE_TYPES,
           controls: {
-            injectTo: (value: unknown) =>
+            inject: (value: unknown) =>
               value === undefined || overwrite
                 ? { '../err': value === undefined }
                 : {},
@@ -347,14 +347,14 @@ it('a stable newly attached rule uses the previous layer as baseline', () => {
       cursor: {
         type: JSON_VALUE_TYPES,
         controls: {
-          injectTo: 'v => v >= 0 && v < 65 ? ({"../cursor": v + 1}) : ({})',
+          inject: 'v => v >= 0 && v < 65 ? ({"../cursor": v + 1}) : ({})',
         },
       },
     },
     allOf: [
       {
         controls: { active: './lock === true' },
-        properties: { n: { controls: { injectTo: 'v => ({"../out": v})' } } },
+        properties: { n: { controls: { inject: 'v => ({"../out": v})' } } },
       },
     ],
   };
@@ -378,11 +378,11 @@ it('the ancestor compares after an earlier child write', () => {
     properties: {
       x: {
         type: JSON_VALUE_TYPES,
-        controls: { injectTo: 'v => v === 1 ? ({"../box/a": 99}) : ({})' },
+        controls: { inject: 'v => v === 1 ? ({"../box/a": 99}) : ({})' },
       },
       y: {
         type: JSON_VALUE_TYPES,
-        controls: { injectTo: 'v => v === 1 ? ({"../box": {b: 1}}) : ({})' },
+        controls: { inject: 'v => v === 1 ? ({"../box": {b: 1}}) : ({})' },
       },
       box: {
         properties: {

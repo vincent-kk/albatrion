@@ -1,5 +1,5 @@
 /**
- * Order the recognized keys of a whole object input (MODEL 278).
+ * Order the recognized keys of a whole object input.
  * @param source - The caller's plain object.
  * @param declared - Names supplied by its declaration, in layout order.
  * @returns Declared own keys followed by the enumerable unknown keys.

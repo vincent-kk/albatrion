@@ -150,7 +150,6 @@ export const gateSelectionCases: GateEntryHistoryCase[] = [
             payload: {
               type: 'string',
               default: 'P',
-              controls: { unsetOnInactive: true },
             },
           },
         },
@@ -194,7 +193,6 @@ export const gateSelectionCases: GateEntryHistoryCase[] = [
             payload: {
               type: 'string',
               default: 'P',
-              controls: { unsetOnInactive: true },
             },
           },
         },

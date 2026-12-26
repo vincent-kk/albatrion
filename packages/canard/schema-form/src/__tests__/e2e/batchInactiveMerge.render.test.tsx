@@ -12,7 +12,7 @@ import {
 
 afterEach(cleanup);
 
-it('a Form batch keeps an inactive address value when the next Merge omits its key', () => {
+it('a Form batch leaves the value a hidden field retains alone', () => {
   const schema = {
     type: 'object',
     properties: {
@@ -37,7 +37,10 @@ it('a Form batch keeps an inactive address value when the next Merge omits its k
     <Form
       ref={ref}
       jsonSchema={schema}
-      defaultValue={{ open: false }}
+      defaultValue={{
+        open: false,
+        box: { held: { a: 'loaded', b: 'loaded' } },
+      }}
       validationMode={ValidationMode.None}
     />,
   );
@@ -52,8 +55,9 @@ it('a Form batch keeps an inactive address value when the next Merge omits its k
     });
     root.find('/open')!.setValue(true);
   });
+  // What was written while the field was hidden were undeclared keys; the field returns with the value it retained.
   expect(ref.current!.getValue()).toEqual({
     open: true,
-    box: { held: { a: 'user entry', b: 'later entry' } },
+    box: { held: { a: 'loaded', b: 'loaded' } },
   });
 });

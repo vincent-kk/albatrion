@@ -2,7 +2,8 @@ import { ARRAY, OBJECT } from '../../../../../structures/graph/constants/occurre
 import type { State } from '../../../../../structures/state/types/state';
 
 /**
- * Carry originals from a moved item into a new tuple template at matching addresses where the node type survives.
+ * Carry originals from a moved item into a new tuple template: the one of the item itself, and those of the matching
+ * addresses below it where the node type survives.
  * @param state - The state whose two template instances still hold their sources.
  * @param previous - The old occurrence at the moved address.
  * @param entering - Its occurrence under the destination template.
@@ -12,8 +13,8 @@ export function carryMemberOriginals(state: State, previous: number, entering: n
   const next = state.template[entering];
   const from = state.local[previous];
   const to = state.local[entering];
-  if (old.ntype[from] !== next.ntype[to]) return;
   state.original[entering] = state.original[previous];
+  if (old.ntype[from] !== next.ntype[to]) return;
   if (state.kind[entering] === ARRAY) {
     const before = state.items[previous]!;
     const after = state.items[entering]!;

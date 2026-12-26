@@ -18,15 +18,16 @@ import { readSegments } from '../../utils/lifetimes/readSegments';
 import { readSourcePair } from './readSourcePair';
 import { readFieldOutput } from '../../utils/lifetimes/readFieldOutput';
 import { readAssembledSource } from './sources/readAssembledSource';
+import { readUndeclaredRows } from './sources/readUndeclaredRows';
 import { toOccurrenceRef } from '../../utils/lifetimes/toOccurrenceRef';
 
 /**
  * Build the reading of a live lifetime at the current boundary (contract `Reading`): the static
  * facts of its compiled edge (an item field's through its template), its current address, its published value, its
- * output as it appears in its parent's output (an empty container or string is omitted below the root, MODEL 140), its
- * stored source and extras (MODEL 126), its flags (the static part joined with each flag expression's solved value,
- * MODEL 38), its required and misfit marks, an array's extent as `itemCount`, and its live children in layout
- * order (an array's items in position order, MODEL 86). Rebuild a child list when a direct child lifetime changes or
+ * output as it appears in its parent's output (an empty container or string is omitted below the root unless `omitEmpty` keeps it), its
+ * stored source and extras, its flags (the static part joined with each flag expression's solved value),
+ * its required and misfit marks, an array's extent as `itemCount`, and its live children in layout
+ * order (an array's items in position order). Rebuild a child list when a direct child lifetime changes or
  * an array's membership changes (`State.itemsAt`), and retain the previous list when its refs still agree. The previous address is kept when
  * equal in content. The previous reading itself is returned when every member is the same (the identity promise
  * of contract `Reading`: a reading is a new object exactly when it differs).
@@ -41,9 +42,9 @@ export function buildReading(engineState: EngineState, state: State, id: number,
   const selected = state.template[id].selections?.has(state.local[id]) ? readSelection(state, id) : undefined;
   const value = state.published[id];
   // An installed item list shows its members' sources. A rejected record takes the ordinary own-source path.
-  const [source, extras] = state.kind[id] === ARRAY && Array.isArray(state.stored[state.slot[id]]) && state.template[id].template[state.local[id]] !== null
-    ? [readAssembledSource(engineState, state, id), undefined] : readSourcePair(engineState, state, id, ref);
-  const previous = engineState.readings[ref];
+  const [source, extras] = state.kind[id] === ARRAY && Array.isArray(state.stored[state.slot[id]])
+    ? [readAssembledSource(engineState, state, id), readUndeclaredRows(state, id, engineState.readings.get(ref)?.extras)] : readSourcePair(engineState, state, id, ref);
+  const previous = engineState.readings.get(ref);
   const groups = selected?.activeGatedBranches;
   const kinds = selected?.kinds ?? facts.kinds;
   const childRefs = state.kind[id] === LEAF ? null : readLiveChildren(engineState, state, id, previous?.childRefs);

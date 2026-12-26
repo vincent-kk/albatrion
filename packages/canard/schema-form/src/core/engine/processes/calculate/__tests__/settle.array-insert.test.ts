@@ -361,7 +361,7 @@ describe('array insert', () => {
         'c',
       ]);
       dispatchSetValue(items[1], 'edited', WriteOption.Overwrite);
-      dispatchResetSubtree(items[1], WriteOption.Overwrite);
+      dispatchResetSubtree(items[1]);
       expect(items[1].__value__).toBe('x');
       expect(run.root.__value__).toEqual(['a', 'x', 'b', 'c']);
     });

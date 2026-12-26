@@ -3,6 +3,8 @@ import {
   READ_INPUT_FROM_ROOT_KEY,
 } from '@/schema-form/core/engine/processes/calculate/structures/graph/constants/admission';
 
+import { ESCAPED_CONTEXT_SEGMENT } from '@/schema-form/constants/pointerEscape';
+
 import type { ReadInput } from '../../../../../structures/contract/types/graphInput';
 import { ARRAY } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { CompileUnit } from '../../../types/compileUnit';
@@ -10,6 +12,7 @@ import { REFUSAL_DEPENDENCY } from '../../../constants/compileRefusal';
 import { READ_INPUT_CONTEXT_KEY } from '../../../constants/gateCondition';
 import { bindOuterRead } from './resolveRead/utils/bindOuterRead';
 import { bindRecursiveRead } from './resolveRead/utils/bindRecursiveRead';
+import { climbUnits } from './resolveRead/utils/climbUnits';
 import { readDeclaredLeaf } from './resolveRead/utils/readDeclaredLeaf';
 import { readLayoutStep } from './resolveRead/utils/readLayoutStep';
 import { resolvePosition } from './resolveRead/utils/resolvePosition';
@@ -18,16 +21,17 @@ import { resolvePosition } from './resolveRead/utils/resolvePosition';
  * Resolve one argument of an expression to the local index it reads in the host's unit: the context occurrence, or the
  * field reached from the root (`fromRoot`) or from the host by climbing `climbSteps` parents and descending `steps`
  * names. A climb above a template's root reaches its array in the enclosing unit. A field of an enclosing unit is read
- * as an external of each unit between (MODEL "Templates": local index `count + e` stands for `externals[e]`); the host
+ * as an external of each unit between (local index `count + e` stands for `externals[e]`); the host
  * unit's own count is not final while its rules bind, so its external is the placeholder `-(e + 2)`. From the first
- * position step on, the address is read through a position cell (`resolvePosition`, rule P1a).
+ * position step on, the address is read through a position cell (`resolvePosition`). The operator `@`, which the
+ * steps hold under its percent spelling, is the whole context right below the form's root and no field anywhere else.
  * @param unit - The host's unit; its graph's `externals` and those of the units between grow.
  * @param read - The argument.
  * @param host - The occurrence the rule evaluates at.
  * @param contextSlot - The occurrence of the whole form context in the form's unit.
  * @param readGate - Resolve the reached field's own decision instead of its output.
  * @returns The local index or placeholder (a position cell's for an address with a position step), or a refusal name:
- *   `dependency` when the address before its first position step holds no field, or a name of class P1a's test.
+ *   `dependency` when the address before its first position step holds no field, or the name `resolvePosition` refuses with.
  */
 export function resolveRead(
   unit: CompileUnit,
@@ -45,11 +49,15 @@ export function resolveRead(
   }
   if (READ_INPUT_CONTEXT_KEY in read)
     return owner === unit ? at : bindOuterRead(unit, owner, at, true);
-  if (READ_INPUT_CLIMB_STEPS_KEY in read) [owner, at] = climb(unit, read.climbSteps, host);
+  if (READ_INPUT_CLIMB_STEPS_KEY in read) [owner, at] = climbUnits(unit, read.climbSteps, host);
   const steps = read.steps;
   for (let stepIndex = 0; stepIndex < steps.length; stepIndex++) {
     const step = steps[stepIndex];
     if (at < 0) return REFUSAL_DEPENDENCY;
+    if (step === ESCAPED_CONTEXT_SEGMENT && at === 0 && !owner.parent)
+      return owner === unit
+        ? contextSlot
+        : bindOuterRead(unit, owner, contextSlot, true);
     if (
       !readGate &&
       owner.graph.propertyRegions?.has(at) &&
@@ -70,17 +78,3 @@ export function resolveRead(
   return bindOuterRead(unit, owner, at, isAbsolute);
 }
 
-/** Climb from the authored host across static region boundaries. */
-function climb(
-  owner: CompileUnit,
-  steps: number,
-  host: number,
-): [CompileUnit, number] {
-  let at = host;
-  for (let index = 0; index < steps && at >= 0; index++)
-    [owner, at] =
-      owner.graph.parent[at] < 0 && owner.parent
-        ? [owner.parent, owner.array]
-        : [owner, owner.graph.parent[at]];
-  return [owner, at];
-}

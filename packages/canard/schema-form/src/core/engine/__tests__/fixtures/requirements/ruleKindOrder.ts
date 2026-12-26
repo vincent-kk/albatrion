@@ -2,7 +2,7 @@ import type { RequirementEntry } from './types';
 
 /**
  * Family 7 of the settlement requirement sheet: rules of different kinds (a fill, a `derived` value, an
- * a conditional clear, an `injectTo`) act in one settlement where one of them reads or writes what another changes later.
+ * a conditional clear, an `inject`) act in one settlement where one of them reads or writes what another changes later.
  * The required readings are the state in which every rule saw the final values of what it reads (frame invariant S2).
  */
 export const ruleKindOrderEntries: readonly RequirementEntry[] = [
@@ -11,7 +11,7 @@ export const ruleKindOrderEntries: readonly RequirementEntry[] = [
     scene: {
       id: 'requirements/inject-of-an-item-a-derived-array-creates',
       origin:
-        'The injectTo of an item a derived array creates writes back the value a derived reader and a conditional clear read first',
+        'The inject of an item a derived array creates writes back the value a derived reader and a conditional clear read first',
       schema: {
         type: 'object',
         properties: {
@@ -41,7 +41,7 @@ export const ruleKindOrderEntries: readonly RequirementEntry[] = [
               properties: {
                 a: {
                   type: 'number',
-                  controls: { injectTo: () => ({ '/summary': 99 }) },
+                  controls: { inject: () => ({ '/summary': 99 }) },
                 },
               },
             },
@@ -75,14 +75,14 @@ export const ruleKindOrderEntries: readonly RequirementEntry[] = [
     scene: {
       id: 'requirements/inject-into-a-branch-and-an-item-a-later-derived-shapes',
       origin:
-        'An injectTo writes an item a derived array creates later and a field whose branch a derived discriminator switches later',
+        'An inject writes an item a derived array creates later and a field whose branch a derived discriminator switches later',
       schema: {
         type: 'object',
         properties: {
           s: {
             type: 'number',
             controls: {
-              injectTo: (value: unknown) =>
+              inject: (value: unknown) =>
                 value === 1
                   ? { '/items/0/tag': 'OK', '/h/val': 'FORTY-TWO' }
                   : {},
@@ -149,7 +149,7 @@ export const ruleKindOrderEntries: readonly RequirementEntry[] = [
     scene: {
       id: 'requirements/inject-whose-target-a-derived-source-decides',
       origin:
-        'The injectTo chooses a target from its source value and reaches it after a derived reader and conditional clear act on the caller write',
+        'The inject chooses a target from its source value and reaches it after a derived reader and conditional clear act on the caller write',
       schema: {
         type: 'object',
         properties: {
@@ -159,7 +159,7 @@ export const ruleKindOrderEntries: readonly RequirementEntry[] = [
             type: 'number',
             controls: {
               derived: '../d1',
-              injectTo: (value: unknown) =>
+              inject: (value: unknown) =>
                 value === 1 ? { '/m': 'x' } : { '/unused': 'x' },
             },
           },
@@ -185,14 +185,14 @@ export const ruleKindOrderEntries: readonly RequirementEntry[] = [
     scene: {
       id: 'requirements/inject-into-a-branch-a-derived-discriminator-opens',
       origin:
-        'An injectTo writes under a branch that a derived discriminator of the same write selects',
+        'An inject writes under a branch that a derived discriminator of the same write selects',
       schema: {
         type: 'object',
         properties: {
           s: {
             type: 'number',
             controls: {
-              injectTo: (value: unknown) =>
+              inject: (value: unknown) =>
                 value === 1 ? { '/box/sub': 'HELLO', '/u': 'DONE' } : {},
             },
           },
@@ -242,8 +242,7 @@ export const ruleKindOrderEntries: readonly RequirementEntry[] = [
             type: 'number',
             controls: {
               derived: '../a',
-              injectTo: (value: unknown) =>
-                value === 1 ? { '/t': 'SAFE' } : {},
+              inject: (value: unknown) => (value === 1 ? { '/t': 'SAFE' } : {}),
             },
           },
           t: {
@@ -268,14 +267,14 @@ export const ruleKindOrderEntries: readonly RequirementEntry[] = [
     scene: {
       id: 'requirements/inject-into-a-field-whose-branch-switches-later',
       origin:
-        'An injectTo writes a field that a derived discriminator recreates in another branch later in the settlement',
+        'An inject writes a field that a derived discriminator recreates in another branch later in the settlement',
       schema: {
         type: 'object',
         properties: {
           s: {
             type: 'number',
             controls: {
-              injectTo: (value: unknown) =>
+              inject: (value: unknown) =>
                 value === 1 ? { '/h/val': 'FORTY-TWO' } : {},
             },
           },
@@ -329,7 +328,7 @@ export const ruleKindOrderEntries: readonly RequirementEntry[] = [
             type: 'string',
             controls: {
               active: '../d1 === 1 && ../d2 === 0',
-              injectTo: () => ({ '/m': 'TEMP' }),
+              inject: () => ({ '/m': 'TEMP' }),
             },
           },
           m: {
@@ -360,8 +359,7 @@ export const ruleKindOrderEntries: readonly RequirementEntry[] = [
           s: {
             type: 'number',
             controls: {
-              injectTo: (value: unknown) =>
-                value === 1 ? { '/t': 'GOOD' } : {},
+              inject: (value: unknown) => (value === 1 ? { '/t': 'GOOD' } : {}),
             },
           },
           t: {

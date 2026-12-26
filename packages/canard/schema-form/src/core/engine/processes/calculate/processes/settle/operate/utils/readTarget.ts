@@ -20,7 +20,7 @@ export function readTarget(engineState: EngineState, target: Target, editArray: 
   const state = engineState.state;
   if (!state) return -1;
   const at = typeof target === 'number'
-    ? engineState.idOf[target] ?? (target === ROOT && state.operation === 0 ? ROOT : -1)
+    ? engineState.idOf.get(target) ?? (target === ROOT && state.operation === 0 ? ROOT : -1)
     : readAddress(state, target.segments);
   if (at < 0) return -1;
   if (state.live[at]) {

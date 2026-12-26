@@ -26,20 +26,3 @@ it('keeps an empty string when one selected alternative sets omitEmpty to false'
     [{ kind: 'load', value: { a: true, b: true, shared: '' } }],
   );
 });
-
-it.each([{ inactiveValue: 'LEFT' }, { unsetOnInactive: true }])(
-  'applies the departure setting %j from the alternative that contains it',
-  (controls) => {
-    compareSelectedFieldHistory(
-      namedAlternatives(
-        { type: ['string', 'number'], controls },
-        { type: ['string', 'boolean'] },
-      ),
-      [
-        { kind: 'load', value: { a: true, b: true, shared: '7' } },
-        { path: '', value: { a: false, b: false }, merge: true },
-        { path: '/a', value: true },
-      ],
-    );
-  },
-);

@@ -69,7 +69,7 @@ it.each(['constant', 'terminal overlay', 'branch veto'] as const)(
       boundaries: 3,
     };
     const { root } = createEngine(form);
-    mountFieldNode(root, undefined, undefined, { deferValidation: true });
+    mountFieldNode(root, undefined, { deferValidation: true });
     const [, { final: hidden }, { final: revealed }] =
       replayReferenceStrategy(form);
     const path = isConstant ? '/p' : '/p/x';
@@ -124,7 +124,7 @@ it('retains the whole payload when a departed field gains a branch veto', () => 
     boundaries: 3,
   };
   const { root } = createEngine(form);
-  mountFieldNode(root, undefined, undefined, { deferValidation: true });
+  mountFieldNode(root, undefined, { deferValidation: true });
   applyAction(root, { path: '/asNull', value: true });
   applyAction(root, { path: '/veto', value: true });
   const [{ final: before }, , { final: after }] = replayReferenceStrategy(form);
@@ -161,7 +161,7 @@ it.each([false, true])(
           trigger: {
             type: 'number',
             controls: {
-              injectTo: (value: unknown) =>
+              inject: (value: unknown) =>
                 value === 1 ? { '/p/x': 'handler' } : {},
             },
           },
@@ -172,7 +172,7 @@ it.each([false, true])(
       boundaries: 3,
     };
     const { root } = createEngine(form);
-    mountFieldNode(root, undefined, undefined, { deferValidation: true });
+    mountFieldNode(root, undefined, { deferValidation: true });
     const before = root.outputValue;
     const inactive = root.inactiveValues;
     expect(() => applyAction(root, caller)).toThrow('No live field at /p/x');
@@ -202,7 +202,7 @@ it('merges a never-live terminal object against its kept payload', () => {
     boundaries: 2,
   };
   const { root } = createEngine(form);
-  mountFieldNode(root, undefined, undefined, { deferValidation: true });
+  mountFieldNode(root, undefined, { deferValidation: true });
   applyAction(root, patch);
   const [, { final }] = replayReferenceStrategy(form);
   expect
@@ -245,7 +245,7 @@ it.each([
     boundaries: 2,
   };
   const { root } = createEngine(form);
-  mountFieldNode(root, undefined, undefined, { deferValidation: true });
+  mountFieldNode(root, undefined, { deferValidation: true });
   expect.soft(root.inactiveValues).toEqual([{ path: '/p', value: { x: 'a' } }]);
   expectEqualHistory(form);
 });

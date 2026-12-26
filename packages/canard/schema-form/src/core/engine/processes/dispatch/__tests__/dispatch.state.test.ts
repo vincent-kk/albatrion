@@ -31,7 +31,7 @@ describe('dispatcher state events', () => {
             source: {
               type: 'string',
               controls: {
-                injectTo: () => {
+                inject: () => {
                   const callback = duringReset;
                   duringReset = undefined;
                   callback?.();

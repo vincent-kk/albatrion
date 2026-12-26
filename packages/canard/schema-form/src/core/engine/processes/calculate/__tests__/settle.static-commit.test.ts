@@ -17,7 +17,7 @@ it('updates existing required flags when branch required identities differ', () 
       required: kind ? ['shared'] : [],
     })),
   });
-  settleFieldNodeMount(root, {}, WriteOption.Overwrite);
+  settleFieldNodeMount(root, {});
   const shared = root.__childrenByName__!.shared;
   expect(shared.isRequired).toBe(false);
   writeSettlementFixture(
@@ -47,7 +47,7 @@ it('sets required on newly entering children when the required array is retained
       properties: { [kind ? 'b' : 'a']: { type: 'string' } },
     })),
   });
-  settleFieldNodeMount(root, {}, WriteOption.Overwrite);
+  settleFieldNodeMount(root, {});
   expect(root.__childrenByName__!.a.isRequired).toBe(true);
   writeSettlementFixture(
     root.__childrenByName__!.kind,

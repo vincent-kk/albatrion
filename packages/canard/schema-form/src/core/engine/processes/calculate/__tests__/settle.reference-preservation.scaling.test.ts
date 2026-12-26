@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createDispatchTree } from '../../../__tests__/fixtures/createDispatchTree';
 import type { BlueprintSchema } from '../../../structures/blueprint';
-import { WriteOption } from '../../../foundations/types/value';
 import * as comparisons from '../../../foundations/utils/compute/sameValue';
 import { dispatchMount, dispatchSetValue } from '../../dispatch';
 
@@ -27,7 +26,7 @@ describe('H2 reference preservation', () => {
           properties: { payload: { type: 'string', default: kind } },
         })),
       });
-      dispatchMount(root, {}, WriteOption.Overwrite, {
+      dispatchMount(root, {}, {
         deferValidation: true,
       });
       const leaf = root.__childrenByName__!['pad_' + (count - 1)];

@@ -14,7 +14,7 @@ it('refills country and keeps the saved city even when the handler runs', () => 
         type: JSON_VALUE_TYPES,
         default: 'KR',
         controls: {
-          injectTo: (country: unknown) => ({
+          inject: (country: unknown) => ({
             '../city': country === 'KR' ? 'Seoul' : 'Tokyo',
           }),
         },
@@ -65,7 +65,7 @@ it('keeps a saved output when a default attaches the handler again', () => {
     allOf: [
       {
         controls: { active: './lock === true' },
-        properties: { n: { controls: { injectTo: 'v => ({"../out": v})' } } },
+        properties: { n: { controls: { inject: 'v => ({"../out": v})' } } },
       },
     ],
   };
@@ -93,7 +93,7 @@ it('refills quantity and price and preserves the saved row and grand totals', ()
             qty: {
               type: 'number',
               default: 1,
-              controls: { injectTo: 'v => ({"../touched": v})' },
+              controls: { inject: 'v => ({"../touched": v})' },
             },
             touched: { type: JSON_VALUE_TYPES },
             lineTotal: {
@@ -161,7 +161,7 @@ it('commits defaults despite a handler trying to increment its own initial value
         type: 'number',
         default: 0,
         controls: {
-          injectTo: (value: unknown, { rootValue }: HandlerContext) =>
+          inject: (value: unknown, { rootValue }: HandlerContext) =>
             isRecord(rootValue) &&
             rootValue.on === true &&
             typeof value === 'number'

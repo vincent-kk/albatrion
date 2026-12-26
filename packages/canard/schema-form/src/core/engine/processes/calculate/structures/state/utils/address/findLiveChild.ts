@@ -1,4 +1,4 @@
-import type { State } from '../../types/state';
+import type { FormReading } from '../../types/formReading';
 
 /**
  * Find the live child of an object occurrence under a declared name; several template children may share a name
@@ -8,7 +8,7 @@ import type { State } from '../../types/state';
  * @param key - A child name as declared in the object's template.
  * @returns The child's occurrence id, or -1 when the name is undeclared or no child of that name is live.
  */
-export function findLiveChild(state: State, id: number, key: string): number {
+export function findLiveChild(state: FormReading, id: number, key: string): number {
   const list = state.template[id].childByKey[state.local[id]]!.get(key);
   if (list === undefined) return -1;
   const instanceMap = state.instanceMap[id];

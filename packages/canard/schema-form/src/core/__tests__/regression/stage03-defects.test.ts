@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { SetValueOption } from '@/schema-form/core/surface';
+import { FormErrorCode } from '@/schema-form/errors';
 
 import { makeFieldNodeTree } from '../makeFieldNodeTree';
 
@@ -21,19 +22,20 @@ describe('node creation and dispatch regressions', () => {
   const expectSelfNegatingBudget = () => {
     const root = selfNegatingGate();
     expect(() => root.setValue({})).toThrow();
-    expect(root.source).toEqual({});
-    expect(root.outputValue).toEqual({});
+    expect(root.source).toBeUndefined();
+    expect(root.outputValue).toBeUndefined();
     expect(root.find('/x')?.source).toBeUndefined();
     expect(root.diagnostics).toMatchObject({
       status: 'degraded',
       cause: 'budget',
-      exceededBudget: 'solve',
-      iterations: 64,
+      exceededBudget: 'wave',
+      // The limit of 1,024 waves, and one more for each of the two conditions the cycle changes.
+      iterations: 1026,
       commit: expect.any(Number),
     });
   };
 
-  it('selfcheck-v5.mjs:220 commits Source B after a self-negating shape cycle in production', () => {
+  it('selfcheck-v5.mjs:220 discards the input of a self-negating shape cycle in production', () => {
     vi.stubEnv('NODE_ENV', 'production');
     try {
       expectSelfNegatingBudget();
@@ -42,7 +44,7 @@ describe('node creation and dispatch regressions', () => {
     }
   });
 
-  it('selfcheck-v5.mjs:227 throws after that commit in development', () => {
+  it('selfcheck-v5.mjs:227 discards and throws in development as well', () => {
     vi.unstubAllEnvs();
     try {
       expectSelfNegatingBudget();
@@ -156,7 +158,7 @@ describe('node creation and dispatch regressions', () => {
     expect(Object.keys(root.outputValue ?? {})).toEqual(['a', 'z', 'm', 'q']);
   });
 
-  it('selfcheck-v5.mjs:623 commits Source B after a mutual host gate cycle', () => {
+  it('selfcheck-v5.mjs:623 discards the input of a mutual host gate cycle', () => {
     const { root } = makeFieldNodeTree({
       type: 'object',
       allOf: [
@@ -170,14 +172,18 @@ describe('node creation and dispatch regressions', () => {
         },
       ],
     });
-    expect(() => root.setValue({ x: 1, y: 1 })).toThrow();
+    root.setValue({});
+    expect(() => root.setValue({ x: 1, y: 1 })).toThrow(
+      expect.objectContaining({ code: FormErrorCode.BudgetExceeded }),
+    );
     expect(root.source).toEqual({});
+    expect(root.outputValue).toEqual({});
     expect(root.find('/x')?.source).toBeUndefined();
     expect(root.find('/y')?.source).toBeUndefined();
     expect(root.diagnostics).toMatchObject({
       status: 'degraded',
       cause: 'budget',
-      exceededBudget: 'solve',
+      exceededBudget: 'wave',
       commit: expect.any(Number),
     });
   });
