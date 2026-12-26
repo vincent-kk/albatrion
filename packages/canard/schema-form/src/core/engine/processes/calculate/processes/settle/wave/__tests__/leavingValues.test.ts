@@ -238,3 +238,41 @@ describe('a list written as declarations without a common type begin to apply', 
     expect(root.outputValue).toEqual({ on: 1, p: last });
   });
 });
+
+/** Every result is the answer of the Lean model. */
+describe('a value the form opens with, hidden by the `active` of its field', () => {
+  // Nothing was in effect before a form opens, so the declarations that apply then divide its data.
+  it.each([
+    [
+      'an object',
+      object({ a: number }),
+      object({ v: number }),
+      { a: 1, v: 2, u: 3 },
+      { a: 1, u: 3 },
+    ],
+    ['a list', list(), list(number), [2, 2], [undefined, undefined]],
+    [
+      'a list in an object',
+      object({ l: list() }),
+      object({ l: list(number) }),
+      { l: [1, 2] },
+      { l: [undefined, undefined] },
+    ],
+  ])(
+    'keeps what a fragment declared of %s hidden',
+    (_title, field, declared, loaded, last) => {
+      const { root, outputs } = replayInputs(
+        object(
+          { on: number, p: shown('/on === 1', field) },
+          fragment('/on === 2', { p: declared }),
+        ) as AuthoredSchema,
+        { on: 2, p: loaded },
+        [{ set: ['/on', 1] }],
+      );
+      expect(outputs).toEqual([{ on: 2 }, { on: 1, p: last }]);
+      root.resetSubtree();
+      applyInput(root, { set: ['/on', 1] });
+      expect(root.outputValue).toEqual({ on: 1, p: last });
+    },
+  );
+});
