@@ -96,6 +96,7 @@ controls: {
 
 - `@` is the context object itself (the Form's `context` merged over a FormProvider's, `{}` when neither is set), and what follows it is plain JavaScript. `@.user` reads `undefined` when `user` is missing, but `@.user.plan` throws, so put `?.` after every member that can be missing: `@.user?.plan?.tier`. The parentheses in `(@).a?.b` are optional; only a field path needs them before a property access (`(../items)?.length`). A throw is not a quiet `false`: whether it happens at mount or after a context change, it reports `EXPRESSION_THREW` to `onError` and the form stays mounted but degraded, so submission is rejected until you correct the expression and recover as described under [watch and derived](#watch-and-derived).
 - When `context` changes, dependent controls expressions recompute automatically — no `watch` declaration needed.
+- An expression runs again only when the value of a path it names changes, `@` included, or after it threw. A context function that reads other state, such as a store or the clock, does not run again when only that state changes: `active: '@.isOpen()'` keeps its last answer. Put the state into `context` and read it there (`active: '@.open === true'`), so a change of it brings a new context.
 - `@` path expressions work only inside controls expressions — not in `node.find()` paths and not in `fieldInputMap` keys. (`node.find('@')` returns null and `findNodes('@')` returns an empty array; see `jsonpointer.md`.)
 
 ## Conditional Branches: oneOf / anyOf / allOf

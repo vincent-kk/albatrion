@@ -55,9 +55,9 @@ it('leaves nothing in a form written for one rule, at whatever call an input sto
   expect(different).toEqual([]);
   expect(stops).toBe(chosen);
   expect({ forms, inputs, closing }).toEqual({
-    forms: 105,
-    inputs: 301,
-    closing: 301,
+    forms: 114,
+    inputs: 326,
+    closing: 326,
   });
 });
 
@@ -71,8 +71,8 @@ it('leaves nothing in a random form, at a drawn call of two drawn functions of e
   expect(different).toEqual([]);
   expect(stops).toBe(chosen);
   expect({ forms, inputs, stops }).toEqual({
-    forms: 3521,
-    inputs: 14_477,
-    stops: 2 * 14_477,
+    forms: 3913,
+    inputs: 16_330,
+    stops: 2 * 16_330,
   });
 });

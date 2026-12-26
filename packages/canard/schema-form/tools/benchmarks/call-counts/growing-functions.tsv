@@ -125,6 +125,14 @@ number-in-place-of-a-text-that-holds-a-list	(anonymous)	src/helpers/jsonPointer/
 number-in-place-of-a-text-that-holds-a-list	(anonymous)	src/helpers/jsonPointer/utils/appendSegment.ts
 number-in-place-of-a-text-that-holds-a-list	(anonymous)	src/helpers/jsonPointer/utils/appendFormattedSegment.ts
 number-in-place-of-a-text-that-holds-a-list	(anonymous)	src/core/engine/processes/calculate/processes/reflect/utils/warnings/collectNonJsonPaths.ts
+type-read-in-one-row	isSameValueZero	winglet/common-utils/dist/libs/isSameValueZero/isSameValueZero.mjs
+type-read-in-one-row	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts
+type-read-in-one-row	readRef	src/core/engine/processes/calculate/processes/settle/utils/lifetimes/readRef.ts
+type-read-in-one-row	keepEqualSource	src/core/engine/processes/calculate/processes/settle/collect/utils/sources/keepEqualSource.ts
+type-read-in-one-row	readAssembledSource	src/core/engine/processes/calculate/processes/settle/collect/utils/sources/readAssembledSource.ts
+type-read-in-one-row	isStoredWhole	src/core/engine/processes/calculate/structures/state/utils/readings/isStoredWhole.ts
+type-read-in-one-row	isSameOutput	src/core/engine/processes/calculate/structures/state/utils/values/isSameOutput.ts
+type-read-in-one-row	resolveLiveItem	src/core/engine/processes/calculate/structures/state/utils/selections/resolveLiveItem.ts
 field-in-one-row	isSameValueZero	winglet/common-utils/dist/libs/isSameValueZero/isSameValueZero.mjs
 field-in-one-row	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts
 field-in-one-row	readRef	src/core/engine/processes/calculate/processes/settle/utils/lifetimes/readRef.ts

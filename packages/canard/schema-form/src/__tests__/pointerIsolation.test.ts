@@ -247,7 +247,6 @@ function findViolations(
  */
 const EXPRESSION_READERS = [
   'core/engine/processes/compile/utils/expressions/replaceExpressionPaths.ts',
-  'core/engine/processes/compile/compileBlueprintExpressions/utils/hasCompleteExpressionReads.ts',
 ];
 
 it('keeps pointer parsing and construction inside helpers/jsonPointer', () => {

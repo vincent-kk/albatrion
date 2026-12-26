@@ -6,7 +6,7 @@ import {
 import type { EdgeInput } from '../../../../../structures/contract/types/graphInput';
 import type { CompileUnit } from '../../../types/compileUnit';
 import { CONDITION_EXPRESSION_KEY } from '../../../constants/gateCondition';
-import { readUnsupportedGate } from './readUnsupportedGate';
+import { hasUnsharedGate } from './hasUnsharedGate';
 
 /**
  * Tell whether an address needs selected facts for fragment or alternative candidates.
@@ -34,7 +34,7 @@ export function needsSelection(
           ({ condition }) => !(CONDITION_EXPRESSION_KEY in condition),
         ) ||
         (hasSelectedAncestor(unit, parent) &&
-          readUnsupportedGate(unit, parent, contribution)),
+          hasUnsharedGate(unit, parent, contribution)),
     )
   );
 }

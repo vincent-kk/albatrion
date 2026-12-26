@@ -22,7 +22,7 @@ describe('expression paths inside string literals', () => {
     const result = compile('../source === "km /h"');
     expect(result.expressions[0].dependencies).toEqual(['../source']);
     expect(result.expressions[0].evaluate(['km /h'])).toBe(true);
-    expect(result.expressions[0].hasCompleteReads).toBe(true);
+    expect(result.expressions[0].evaluate(['km '])).toBe(false);
   });
 
   it('keeps parent and current paths inside single-quoted literals as text', () => {

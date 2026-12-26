@@ -9,10 +9,9 @@ import {
 
 import {
   REFUSAL_CONTROLS_INJECT,
-  REFUSAL_GATE,
   REFUSAL_OPTIONS_TERMINAL,
+  REFUSAL_UNBOUND_CONDITION,
 } from '../../../constants/compileRefusal';
-import { readSelectionGateFeature } from './readSelectionGateFeature';
 import type { ContributionInput } from '../../../../../structures/contract/types/graphInput';
 import { readContributionOptions } from './readContributionOptions';
 
@@ -29,9 +28,9 @@ import { readContributionOptions } from './readContributionOptions';
  */
 export function readContributionFeature(contribution: ContributionInput, directGates: boolean, fixedInjections = false, referenceFacets = false, selections = false): string | undefined {
   const innerContribution = contribution;
-  if ((innerContribution.gates.length || (fixedInjections && innerContribution.authoredGate)) && !directGates) return REFUSAL_GATE;
+  if ((innerContribution.gates.length || (fixedInjections && innerContribution.authoredGate)) && !directGates) return REFUSAL_UNBOUND_CONDITION;
   if (innerContribution.host.climbSteps !== 0 || innerContribution.host.group !== undefined) return 'addressedControl';
-  const structural = selections ? readSelectionGateFeature(innerContribution.gates) : readDirectFeature(innerContribution, referenceFacets);
+  const structural = selections ? undefined : readDirectFeature(innerContribution, referenceFacets);
   if (structural) return structural;
   if (innerContribution.forbidding) return 'forbidding';
   if (innerContribution.strategy === NODE_STRATEGY_TERMINAL) return REFUSAL_OPTIONS_TERMINAL;
@@ -47,4 +46,3 @@ function readDirectFeature(contributionInput: ContributionInput, referenceFacets
   if (contributionInput.admissionOnly) return "admissionOnly";
   return undefined;
 }
-

@@ -23,6 +23,7 @@ const trailingNodePaths = [
   '/nodes/~1source~1data/source/1',
   ...overlayDifferencePaths['gap-overlay-trailing'].node.slice(8),
   '/nodes/~1observer~1gate/source',
+  '/nodes/~1observer~1gate/value',
 ];
 
 /**
@@ -61,6 +62,8 @@ const gapScenes = [
         prefix: 1,
         differences: [
           { path: '/nodes/~1side/source', updated: {}, fresh: undefined },
+          // An object without a value reads undefined; the live one keeps the {} it was written with.
+          { path: '/nodes/~1side/value', updated: {}, fresh: undefined },
         ],
       })),
   },
@@ -172,6 +175,11 @@ it('replays the union type overlay scene through DOM and FormHandle', async ({
         { path: '/nodes/~1source~1data/source', updated: '2', fresh: 2 },
         {
           path: '/nodes/~1observer~1gate/source',
+          updated: {},
+          fresh: undefined,
+        },
+        {
+          path: '/nodes/~1observer~1gate/value',
           updated: {},
           fresh: undefined,
         },

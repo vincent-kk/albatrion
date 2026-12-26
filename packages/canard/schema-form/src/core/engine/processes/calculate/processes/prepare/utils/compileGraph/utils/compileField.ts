@@ -23,7 +23,6 @@ import { compileVirtualField } from './compileVirtualField';
 import { needsSelection } from './needsSelection';
 import { readBindingDeclaration } from './readBindingDeclaration';
 import { readBindingFeature } from './readBindingFeature';
-import { readGatedFieldFeature } from './readGatedFieldFeature';
 import { readKindBits } from './readKindBits';
 import { readStaticFlags } from './readStaticFlags';
 import { readStorageKind } from './readStorageKind';
@@ -80,10 +79,6 @@ export function compileField(
   if (solved.conflict) return REFUSAL_TYPE_CONFLICT;
   const bits = readKindBits(solved.kinds, unit.fixedInjections);
   if (typeof bits === 'string') return bits;
-  const gatedFeature = unit.directGates
-    ? readGatedFieldFeature(unit, edge, parent)
-    : undefined;
-  if (gatedFeature) return gatedFeature;
   const { mask, rest } = bits;
   const kind =
     FIXED_ROUTES[rest & (K_OBJECT | K_ARRAY)] ?? readStorageKind(edge);

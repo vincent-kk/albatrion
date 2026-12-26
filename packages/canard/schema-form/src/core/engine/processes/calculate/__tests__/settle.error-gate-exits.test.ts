@@ -53,7 +53,9 @@ describe('throwing gate exit isolation', () => {
           throw new Error('gate');
         },
       }),
-    ).toThrow('Gate evaluation failed');
+    ).toThrow(
+      'Active expression failed at #/properties/h/controls/active',
+    );
     expect(() =>
       writeFieldNode(
         root,
@@ -61,7 +63,9 @@ describe('throwing gate exit isolation', () => {
         FieldNodeWriteKind.CallerPartial,
         WriteOption.Merge,
       ),
-    ).toThrow('Gate evaluation failed');
+    ).toThrow(
+      'Active expression failed at #/properties/h/controls/active',
+    );
     expect(root.__childrenByName__?.h).toBeUndefined();
     expect(readRetainedSlotSource(root, '/h/e', 'string')).toBe('E');
     expect(readRetainedSlotSource(root, '/h/d', 'string')).toBe('D');
@@ -98,7 +102,9 @@ describe('throwing gate exit isolation', () => {
           throw new Error('gate');
         },
       }),
-    ).toThrow('Gate evaluation failed');
+    ).toThrow(
+      'Active expression failed at #/properties/bad/controls/active',
+    );
     expect(() =>
       writeFieldNode(
         root,
@@ -106,7 +112,9 @@ describe('throwing gate exit isolation', () => {
         FieldNodeWriteKind.CallerPartial,
         WriteOption.Merge,
       ),
-    ).toThrow('Gate evaluation failed');
+    ).toThrow(
+      'Active expression failed at #/properties/bad/controls/active',
+    );
     expect(root.__childrenByName__?.bad).toBeUndefined();
     expect(root.__childrenByName__?.other).toBeUndefined();
     expect(readRetainedSlotSource(root, '/bad/child', 'string')).toBe('B');

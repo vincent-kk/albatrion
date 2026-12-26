@@ -1,5 +1,7 @@
 import { isDeepStrictEqual } from 'node:util';
 
+import { FormErrorCode } from '@/schema-form/errors';
+
 import type { InputReading } from './playForm';
 
 /** What `playForm` gives: the readings of a form, or the refusal of one that does not open. */
@@ -51,7 +53,12 @@ export function comparePlays(
   }
   distinct.add(JSON.stringify(form));
   const at = wanted.findIndex(
-    (reading, index) => !isDeepStrictEqual(given[index], reading),
+    (reading, index) =>
+      !isDeepStrictEqual(given[index], reading) &&
+      !isDeepStrictEqual(given[index], {
+        ...reading,
+        reports: listRepeatedFailures(wanted, index),
+      }),
   );
   if (at >= 0)
     different.push(
@@ -68,4 +75,24 @@ export function comparePlays(
     failure ? ['input ' + index + ' ' + failure] : [],
   );
   if (failures.length) failed[name] = failures.join(', ');
+}
+
+/**
+ * List what an input that changes nothing reports when data beside the form makes it an input of its own: it then runs
+ * again every condition that threw in the last input, and each reports its failure once more.
+ * @param play - The form that dropped the input.
+ * @param index - The input.
+ * @returns The failures that still stand, or the reports of an input that was not dropped.
+ */
+function listRepeatedFailures(
+  play: readonly InputReading[],
+  index: number,
+): InputReading['reports'] {
+  const { reports, ...shown } = play[index]!;
+  if (index === 0 || reports.length) return reports;
+  const { reports: _reports, ...before } = play[index - 1]!;
+  if (!isDeepStrictEqual(shown, before)) return reports;
+  return listRepeatedFailures(play, index - 1).filter(
+    ({ code }) => code === FormErrorCode.ExpressionThrew,
+  );
 }

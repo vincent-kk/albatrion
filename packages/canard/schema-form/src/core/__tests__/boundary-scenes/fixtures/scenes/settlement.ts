@@ -176,6 +176,18 @@ export const settlementScenes: readonly BoundaryScene[] = [
       'types /u0': ['string', 'number', 'boolean'],
       'value /o0': ABSENT,
     },
+    decided: {
+      sequential: {
+        'written: value /u0': 2.5,
+        'written: types /u0': ['number'],
+        'written: value /o0': { f: true },
+        'value /u0': 2.5,
+        'types /u0': ['number'],
+        'value /o0': { f: true },
+      },
+      // The stored text and the stored object never agree with the conditions between them, so the load is discarded.
+      fresh: { 'value /u0': ABSENT, 'types /u0': ABSENT, 'value /o0': ABSENT },
+    },
   },
   {
     id: 'settlement/root-gate-reads-value-derived-in-same-pass',

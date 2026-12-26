@@ -62,8 +62,6 @@ export type EqualityLiteral = Nullable<string | number | boolean>;
 
 /** A compiled expression never executed during schema analysis. */
 export interface BlueprintExpression {
-  /** Compiler-only complete-read proof fixed before this expression is frozen. */
-  readonly hasCompleteReads?: boolean;
   /** Original expression position used in compilation diagnostics. */
   readonly schemaPath: string;
   /** Relative or absolute authored paths, without a first-host rewrite. */

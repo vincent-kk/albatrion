@@ -112,7 +112,15 @@ const DISCARDED: Readonly<
     () => true,
   'can change the output when a fresh load loses the stored union source': () =>
     true,
+  'keeps the typed read of the target through its ancestor object': () => true,
+  'types from absence while its target is inactive': () => true,
+  'types its directly read source while using typed readings at other paths':
+    () => true,
+  'types its own empty string with omitEmpty false': () => true,
 };
+/** The case whose condition throws for the stored text of the field it types. It reads the number the field shows. */
+const THROWS_NOTHING =
+  'keeps the raw-target and ordinary failures of a self-typing gate';
 /** Changed outputs of loads and writes the wave reference does not judge, by case and history length. */
 const DECIDED_OUTPUTS: Readonly<
   Record<string, Readonly<Record<number, unknown>>>
@@ -145,6 +153,12 @@ const DECIDED_OUTPUTS: Readonly<
   // A formula that applies again to a field with a value only records what it reads.
   'detaches a formula when a later declaration supplies an undefined derived control':
     { 4: { off: false, from: 'after', value: 'before' } },
+  // The condition reads the number, so nothing throws and the fragment stays applied.
+  [THROWS_NOTHING]: { 2: { p: 2, flag: 'visible' } },
+  // The inner condition throws, so its fragment does not apply and its name is an undeclared key.
+  'points a nested conjunction failure to the clause that threw': {
+    1: { enabled: true, branch: 'held' },
+  },
 };
 /** Read the output a case expects: the decided one, or what the step reference gives. */
 function readExpectedOutput(
@@ -181,14 +195,26 @@ const listConflicts = (result: Result | undefined): string[] =>
     hasTypeConflict ? [path] : [],
   );
 /**
- * Run an operation that settles. One that brings a conflict of types reports it and stays applied; a conflict that was
- * there before is not reported again.
+ * Run an operation that settles. One whose condition throws reports it at that condition and stays applied. So does one
+ * that brings a conflict of types; a conflict that was there before is not reported again.
  */
 function runSettled(
   run: () => void,
   result: Result,
   previous: Result | undefined,
 ): void {
+  const failure = result.failures?.find(
+    (entry) => entry.kind === 'gate' && !entry.schemaPath.endsWith('/if'),
+  );
+  if (failure && expect.getState().currentTestName !== THROWS_NOTHING) {
+    expect(run).toThrow(
+      expect.objectContaining({
+        code: FormErrorCode.ExpressionThrew,
+        message: expect.stringContaining(failure.schemaPath),
+      }),
+    );
+    return;
+  }
   const former = listConflicts(previous);
   if (listConflicts(result).every((path) => former.includes(path)))
     return run();

@@ -160,7 +160,7 @@ it('matches compiler results throughout accepted syntax and boundary values', ()
   }
 });
 
-it('keeps fallback dependency order, eager syntax errors and proof descriptors', () => {
+it('keeps fallback dependency order and eager syntax errors', () => {
   const functions = vi.spyOn(globalThis, 'Function');
   try {
     const result = compileField({
@@ -172,10 +172,6 @@ it('keeps fallback dependency order, eager syntax errors and proof descriptors',
       ['./b', './a'],
       ['./b', './a'],
     ]);
-    for (const entry of result.expressions)
-      expect(
-        Object.getOwnPropertyDescriptor(entry, 'hasCompleteReads'),
-      ).toMatchObject({ value: true, enumerable: false, writable: false });
     expect(() =>
       compileField({ active: 'false', visible: './kind ===' }),
     ).toThrow(

@@ -15,7 +15,6 @@ import {
 import { getPathManager } from './getPathManager';
 import { recognizeEqualityExpression } from './recognizeEqualityExpression';
 import { createEqualityEvaluator } from './utils/createEqualityEvaluator';
-import { hasCompleteExpressionReads } from './utils/hasCompleteExpressionReads';
 import { validateBlueprintDependency } from './utils/validateBlueprintDependency';
 import { visitControlGroups } from './utils/visitControlGroups';
 
@@ -85,11 +84,6 @@ export const compileBlueprintExpressions = (
         evaluate,
         ...(key === CONTROL_KEY.active && equality ? { equality } : {}),
       };
-      Object.defineProperty(compiled, 'hasCompleteReads', {
-        value:
-          (context.capabilities.hasDerive || key === CONTROL_KEY.active) &&
-          hasCompleteExpressionReads(source),
-      });
       if (process.env.NODE_ENV !== 'production') {
         Object.freeze(dependencies);
         Object.freeze(compiled);

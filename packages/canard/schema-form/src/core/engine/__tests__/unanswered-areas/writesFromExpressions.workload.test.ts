@@ -41,14 +41,14 @@ it('shows the same when formulas write to the form they are read in', () => {
   expect({ forms: distinct.size, writes }).toEqual({ forms: 520, writes: 515 });
 });
 
-/**
- * The engine refuses every condition that calls a function (`gate`), so no form is compared yet. When it opens them the
- * count fails, and takes the number of forms and of writes as the formulas have.
- */
 it('shows the same when conditions write to the form they are read in', () => {
-  const { different, failed, distinct, unreported } = compareWrites('active');
+  const { different, failed, distinct, writes, unreported } =
+    compareWrites('active');
   expect(different).toEqual([]);
   expect(failed).toEqual({});
   expect(unreported).toEqual([]);
-  expect(distinct.size).toBe(0);
+  expect({ forms: distinct.size, writes }).toEqual({
+    forms: 3209,
+    writes: 6374,
+  });
 });

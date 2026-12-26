@@ -9,7 +9,6 @@ import type {
 import type { Graph } from '../../../../../structures/graph/types/graph';
 import {
   REFUSAL_CONTROLS_INJECT,
-  REFUSAL_GATE,
   REFUSAL_RECURSIVE_REFERENCE,
 } from '../../../constants/compileRefusal';
 import type { CompileUnit, PendingArray } from '../../../types/compileUnit';
@@ -94,16 +93,7 @@ export function compileRoot(
     if (error instanceof RankingRefusal) return error.refusal;
     throw error;
   }
-  if (directGates) {
-    if (
-      units.every(
-        ({ graph }) =>
-          !graph.boundGates?.size && graph.ownGate.every((gate) => gate < 0),
-      )
-    )
-      return REFUSAL_GATE;
-    bindGateArgumentReads(units);
-  }
+  if (directGates) bindGateArgumentReads(units);
   if (
     fixedInjections &&
     !bindInjectionDeclarations(root.graph, facts, (left, right) =>

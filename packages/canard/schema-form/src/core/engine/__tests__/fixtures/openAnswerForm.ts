@@ -4,8 +4,9 @@ import {
   buildFieldNodeTree,
   setContext,
 } from '@/schema-form/core/surface';
-import type { FormErrorRecord } from '@/schema-form/errors';
+import { FormErrorCode, type FormErrorRecord } from '@/schema-form/errors';
 
+import { APPLIED, applyAndSettle } from './model-answers/applyAndSettle';
 import { type ModelAnswer, installAnswerHandlers } from './modelAnswers';
 
 /** What a check adds to a form it opens. */
@@ -38,7 +39,11 @@ export function openAnswerForm(
       errorReporter: report && { hasConsumer: () => true, report },
     }) as unknown as FieldNode;
     if (createContext)
-      setContext(root, { ...answer.context, ...createContext(root) });
+      // A form that never settles is discarded here, and the load that follows discards it again.
+      applyAndSettle(
+        () => setContext(root, { ...answer.context, ...createContext(root) }),
+        [...APPLIED, FormErrorCode.BudgetExceeded],
+      );
     return root;
   } catch (error) {
     const { details } = error as { details?: { refusal?: string } };

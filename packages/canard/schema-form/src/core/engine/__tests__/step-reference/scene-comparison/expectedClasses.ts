@@ -224,7 +224,7 @@ scenes/unionReading.ts | union-reading/direct-self-reader | sequential | same
 scenes/unionReading.ts | union-reading/direct-self-reader | fresh | same
 scenes/unionReading.ts | union-reading/self-reader-switched-off-and-on | sequential | same
 scenes/unionReading.ts | union-reading/self-reader-switched-off-and-on | fresh | same
-scenes/unionReading.ts | union-reading/second-presented-change-in-one-settlement | sequential | error as expected
+scenes/unionReading.ts | union-reading/second-presented-change-in-one-settlement | sequential | differs
 scenes/unionReading.ts | union-reading/second-presented-change-in-one-settlement | fresh | same
 scenes/validationRouting.ts | validation-routing/recursive-item-branch-errors | sequential | outside
 scenes/validationRouting.ts | validation-routing/alias-chain-branch-errors | sequential | outside

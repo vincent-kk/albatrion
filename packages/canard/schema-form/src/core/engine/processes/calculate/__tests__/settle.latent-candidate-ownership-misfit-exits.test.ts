@@ -90,9 +90,16 @@ it.each([
     expect(runtime.misfitsMemo?.get('')?.paths).toEqual([]);
     expect(runtime.misfitsMemo?.has(path)).toBe(false);
     expect(readFieldNodeMisfits(root)).toEqual([]);
-    expect(readFieldNodeInactiveValues(root)).toEqual([{ path, value: 'bad' }]);
+    // The list names the outermost inactive address, so a row that is off is listed whole and leaves a vacant position.
+    const rows =
+      scene.operation === 'insert' ? [{}, { v: 'bad' }, {}] : [{ v: 'bad' }, {}];
+    expect(readFieldNodeInactiveValues(root)).toEqual(
+      scene.inactive
+        ? rows.map((value, index) => ({ path: `/list/${index}`, value }))
+        : [{ path, value: 'bad' }],
+    );
     expect(root.__outputValue__).toEqual({
-      list: scene.operation === 'insert' ? [{}, {}, {}] : [{}, {}],
+      list: rows.map(() => (scene.inactive ? undefined : {})),
     });
     expect(runtime.misfitRecords).toEqual([]);
     expect(reported).toEqual([]);

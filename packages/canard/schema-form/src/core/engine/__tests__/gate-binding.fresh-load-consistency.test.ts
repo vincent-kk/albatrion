@@ -287,7 +287,9 @@ describe('deep-gate scenes agree with a fresh load', () => {
     } catch (error) {
       caught = error;
     }
-    expect(String(caught)).toContain('Gate evaluation failed');
+    expect(String(caught)).toContain(
+      'Active expression failed at #/properties/obj/allOf/0/controls/active',
+    );
     expect(caught).toMatchObject({ code: FormErrorCode.ExpressionThrew });
     expect(schemaAt(root, '/obj/list/0')).not.toContain('maxLength');
   });

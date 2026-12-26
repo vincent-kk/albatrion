@@ -139,6 +139,16 @@ export const supportLimitScenes: readonly BoundaryScene[] = [
       'names /d': true,
       'names /z': false,
     },
+    decided: {
+      sequential: {
+        ...LOAD_BUDGET_ERROR,
+        budget: 'wave',
+        'source /u': '(absent)',
+        'names /u': false,
+        'names /d': true,
+        'names /z': false,
+      },
+    },
   },
   {
     id: 'support-limits/conditions-that-negate-each-other',
@@ -184,6 +194,16 @@ export const supportLimitScenes: readonly BoundaryScene[] = [
       'names /unit': true,
       'names /z': false,
     },
+    decided: {
+      sequential: {
+        ...LOAD_BUDGET_ERROR,
+        budget: 'wave',
+        'source /amount': '(absent)',
+        'names /amount': false,
+        'names /unit': true,
+        'names /z': false,
+      },
+    },
   },
   {
     id: 'support-limits/even-ring-of-typing-gates',
@@ -228,6 +248,18 @@ export const supportLimitScenes: readonly BoundaryScene[] = [
       'names /u2': false,
       'names /u3': false,
       'names /z': false,
+    },
+    decided: {
+      sequential: {
+        ...LOAD_BUDGET_ERROR,
+        budget: 'wave',
+        'source /u0': '(absent)',
+        'names /u0': false,
+        'names /u1': false,
+        'names /u2': false,
+        'names /u3': false,
+        'names /z': false,
+      },
     },
   },
 ];

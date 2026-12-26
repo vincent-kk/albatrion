@@ -58,6 +58,7 @@ const LEDGER = {
     'support-limits/even-ring-of-typing-gates',
     'union-reading/direct-self-reader',
     'union-reading/self-reader-switched-off-and-on',
+    'union-reading/second-presented-change-in-one-settlement',
     'settlement/root-gate-throws-on-a-grandchild-a-later-sibling-admits',
     'settlement/root-gate-throws-on-a-grandchild-a-later-sibling-admits-f-b-sub',
     'settlement/root-gate-throws-on-a-grandchild-a-later-sibling-admits-sub-f-b',
@@ -120,7 +121,6 @@ const LEDGER = {
     'batched-writes/out-of-range-remove-in-a-batch',
   ],
   known: [
-    'union-reading/second-presented-change-in-one-settlement',
     'validation-routing/false-union-branch-without-fragment',
     'validation-routing/false-property-names-in-unselected-reference',
   ],

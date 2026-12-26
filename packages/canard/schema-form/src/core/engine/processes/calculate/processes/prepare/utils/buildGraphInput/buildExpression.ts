@@ -19,7 +19,6 @@ export function buildExpression(
     schemaPath: expression.schemaPath,
     reads: Object.freeze(readExpressionReads(expression.dependencies)),
     evaluate: expression.evaluate,
-    exhaustive: expression.hasCompleteReads === true,
     ...(expression.equality && {
       literals: Object.freeze([...expression.equality.literals]),
     }),

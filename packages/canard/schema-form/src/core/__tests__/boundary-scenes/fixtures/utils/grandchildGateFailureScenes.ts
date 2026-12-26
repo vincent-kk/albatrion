@@ -107,5 +107,15 @@ export const grandchildGateFailureScenes: readonly BoundaryScene[] = [
       reports: [`error ${FormErrorCode.ExpressionThrew} load`],
       status: 'degraded',
     },
+    // The first evaluation reads the loaded grandchild, and the default it gives stays once the grandchild leaves.
+    decided: {
+      sequential: {
+        'value /f': 'B',
+        'value /sub/x': ABSENT,
+        thrown: [`load ${FormErrorCode.ExpressionThrew}`],
+        reports: [`error ${FormErrorCode.ExpressionThrew} load`],
+        status: 'degraded',
+      },
+    },
   },
 ];

@@ -1,8 +1,11 @@
 /** Compilation refusal name indicating a virtual group declaration or usage is outside the admitted layout. */
 export const REFUSAL_VIRTUAL_GROUP = 'virtualGroup';
 
-/** Compilation refusal name indicating presence gates are unsupported in the current compilation mode. */
-export const REFUSAL_GATE = 'gate';
+/**
+ * The reason the first compilation, which binds no condition, stops at one. It names no refused form: `compileGraph`
+ * compiles a form with a condition again under the rules that bind it.
+ */
+export const REFUSAL_UNBOUND_CONDITION = 'unboundCondition';
 
 /** Compilation refusal name indicating `controls.inject` handlers are unsupported in the current compilation mode. */
 export const REFUSAL_CONTROLS_INJECT = 'controls.inject';
