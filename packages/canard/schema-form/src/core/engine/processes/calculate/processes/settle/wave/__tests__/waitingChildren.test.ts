@@ -150,6 +150,41 @@ describe('a row appears with its list where the conditions could read it', () =>
     expect(outputs.at(-1)).toEqual(last);
   });
 
+  it.each([
+    ['one input after another', [{ v: 6 }], { set: ['/m', 0] }],
+    [
+      'an input that writes the list anew',
+      [{ v: 6 }, { v: 7 }],
+      { overwrite: { m: 0, t: 1, d: [{ v: 8 }] } },
+    ],
+  ] as [string, object[], Input][])(
+    'as soon as its list where the object above showed the list, by %s',
+    (_title, written, next) => {
+      // `t` leaves one step after `on` shows the list, so only a row that appears at once has `x` for a step.
+      const form = object({
+        m: number,
+        on: { ...number, controls: { derived: '../m + 1' } },
+        t: shown('/on !== 1', { ...number, default: 1 }),
+        d: shown(
+          '/on === 1',
+          list(
+            object({
+              v: number,
+              x: shown('/t === 1', { ...number, default: 7 }),
+              y: { ...number, controls: { derived: '../x' } },
+            }),
+          ),
+        ),
+      });
+      const { outputs } = replayInputs(
+        form as AuthoredSchema,
+        { m: 1, d: [{ v: 5 }] },
+        [{ overwrite: { m: 1, t: 1, d: written } }, next],
+      );
+      expect(outputs.at(-1)).toEqual({ m: 0, on: 1, d: [{ v: 5, y: 7 }] });
+    },
+  );
+
   it('whichever of its types the row shows', () => {
     const { outputs } = replayInputs(
       object(

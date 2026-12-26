@@ -1,4 +1,3 @@
-import { ARRAY } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { SelectedFacts } from '../../../../../structures/graph/types/selection';
 import type { FormReading } from '../../../../../structures/state/types/formReading';
 import type { State } from '../../../../../structures/state/types/state';
@@ -10,6 +9,7 @@ import { touchChildren } from '../../../utils/queue/touchChildren';
 import { divideLeaving } from '../entry/divideLeaving';
 import { noteShownValues } from './noteShownValues';
 import { relive } from './relive';
+import { waitsForList } from './relive/waitsForList';
 import { applySelection } from './selection/applySelection';
 import { turnsNull } from './selection/turnsNull';
 import { settleFlips } from './settleFlips';
@@ -73,16 +73,4 @@ export function applyStructure(state: State, form: FormReading = state): void {
   state.work.turnedNulls.clear();
   for (const [id, before, after] of changes)
     applySelection(state, id, before, after);
-}
-/**
- * Tell whether a field is a row of a list that has yet to take a value the input wrote to the list or to an object around
- * it. Such a row still holds what it held before, and `relive` queues it again once the list shows.
- */
-function waitsForList(state: State, id: number): boolean {
-  const { parked } = state.work;
-  const list = state.parent[id];
-  if (parked.size === 0 || state.kind[list] !== ARRAY) return false;
-  for (let at = list; at >= 0; at = state.parent[at])
-    if (parked.get(state.slot[at])?.isPartial === false) return true;
-  return false;
 }

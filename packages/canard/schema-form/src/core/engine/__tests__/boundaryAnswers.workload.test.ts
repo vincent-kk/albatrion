@@ -84,10 +84,6 @@ const DEFERRED: Record<string, readonly string[]> = {
     'position-review/dormant-2-2-3',
   ],
   // The causes below have no row in KNOWN-DEFECTS.md.
-  'rows of a list that was already showing': [
-    'rows-with-their-list/row-of-a-list-that-already-showed',
-    'rows-with-their-list/one-input-hides-and-shows',
-  ],
   'a conflict that begins depends on the order of the declarations': [
     'leaving-audit/clash-050',
     'leaving-audit/clash-128',

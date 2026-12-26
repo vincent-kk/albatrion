@@ -1,4 +1,4 @@
-import { isPlainObject } from '@winglet/common-utils/filter';
+import { isArray, isPlainObject } from '@winglet/common-utils/filter';
 import { getOwnProperty } from '@winglet/common-utils/object';
 
 import {
@@ -21,12 +21,12 @@ import { noteReadExtent } from './noteReadExtent';
 import { isLiveAt } from './relive/isLiveAt';
 import { recordFlip } from './relive/recordFlip';
 import { reliveGroup } from './relive/reliveGroup';
+import { waitsForList } from './relive/waitsForList';
 
 /**
  * Decide whether a field is live and carry a change to its subtree. A field that leaves reads as absent and keeps its
- * source; one that appears reads nothing until `grantEntries` supplies it. A named child follows its parent at once,
- * the items of an array that appears wait for the next layout step. Children that the conditions of this step could not
- * read wait too (`noteReadExtent`).
+ * source; one that appears reads nothing until `grantEntries` supplies it. The children follow at once, except those the
+ * conditions of this step could not read (`noteReadExtent`) and the rows of a list without its new value (`waitsForList`).
  * @param state - The state in the layout step; journals liveness.
  * @param id - A field whose parent's liveness is settled.
  * @param flips - Gains every field whose liveness changed, a parent before its children.
@@ -76,9 +76,10 @@ export function relive(
   }
   markChanged(state, id);
   if (state.kind[id] === ARRAY)
-    for (const item of state.items[id]!)
-      if (on) state.work.layoutQueue.add(item);
-      else relive(state, item, flips);
+    for (const [index, item] of state.items[id]!.entries())
+      if (on && waitsForList(state, item)) state.work.layoutQueue.add(item);
+      else
+        relive(state, item, flips, isArray(shown) ? shown[index] : undefined);
   reliveAll(graph.children[local]);
   reliveAll(graph.groups[local]);
 }
