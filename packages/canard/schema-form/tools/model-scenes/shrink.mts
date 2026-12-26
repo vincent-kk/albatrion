@@ -1,6 +1,7 @@
 import { isArray } from '@winglet/common-utils/filter';
 
-import { type Difference, judgeModelAnswer } from '../../src/core/engine/__tests__/fixtures/judgeModelAnswer.ts';
+import type { Difference } from '../../src/core/engine/__tests__/fixtures/model-answers/compareReading.ts';
+import { judgeModelAnswer } from '../../src/core/engine/__tests__/fixtures/judgeModelAnswer.ts';
 import type { ModelAnswer } from '../../src/core/engine/__tests__/fixtures/modelAnswers.ts';
 import type { ModelWorker } from './model-worker.mjs';
 
