@@ -16,7 +16,7 @@ export function playAnswer(
   { name, steps }: Pick<ModelAnswer, 'name' | 'steps'>,
 ): void {
   const inputs = [
-    () => mountFieldNode(root as any),
+    () => mountFieldNode(root),
     ...steps.map((step) => () => applyAnswerStep(root, structuredClone(step))),
   ];
   for (const [index, run] of inputs.entries())

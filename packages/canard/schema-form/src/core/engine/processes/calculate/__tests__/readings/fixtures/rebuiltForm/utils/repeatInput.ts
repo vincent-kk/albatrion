@@ -8,11 +8,8 @@ import {
 import { isField } from '../../../../../structures/graph/utils/isField';
 import type { State } from '../../../../../structures/state/types/state';
 
-/** Facts no rule reads. A rule that remembers them runs, while one that remembers nothing may keep the field's value. */
-const UNREAD = Object.freeze([Symbol('unread'), undefined]) as any;
-
-/** What a settlement remembers of the rules: the facts of a condition or a formula, and what a handler saw. */
-type Memory = 'key' | 'injectKey';
+/** A fact no rule reads. A rule that remembers it runs, while one that remembers nothing may keep the field's value. */
+const UNREAD = Symbol('unread');
 
 /**
  * Begin an operation in which no rule can lean on what it remembers. Conditions and presentation rules forget it,
@@ -25,23 +22,26 @@ type Memory = 'key' | 'injectKey';
  */
 export function repeatInput(state: State, ids: ReadonlySet<number>): void {
   const last = state.operation;
-  const listRun = (memory: Memory): Set<number> =>
+  const listRun = (memory: 'key' | 'injectKey'): Set<number> =>
     new Set(
       state.journalAt.filter((_, at) => state.journalColumn[at] === memory),
     );
   const [formulas, handlers] = [listRun('key'), listRun('injectKey')];
   beginOperation(state);
-  const remember = (memory: Memory, at: number, facts: any): void => {
-    if (!state[memory][at]) return;
-    journalWrite(state, memory, at);
-    state[memory][at] = facts;
+  const rememberFacts = (at: number, facts: unknown[] | undefined): void => {
+    if (!state.key[at]) return;
+    journalWrite(state, 'key', at);
+    state.key[at] = facts;
   };
   for (const id of ids) {
-    if ([GATE, FLAG].includes(state.kind[id]!)) remember('key', id, undefined);
+    if ([GATE, FLAG].includes(state.kind[id]!)) rememberFacts(id, undefined);
     if (!isField(state.kind[id]!) || !state.live[id]) continue;
     const slot = state.slot[id]!;
     if (state.heldAt[slot] === last) holdEntry(state, id);
-    if (formulas.has(slot)) remember('key', slot, UNREAD);
-    if (handlers.has(slot)) remember('injectKey', slot, UNREAD);
+    if (formulas.has(slot)) rememberFacts(slot, [UNREAD]);
+    const seen = state.injectKey[slot];
+    if (!seen || !handlers.has(slot)) continue;
+    journalWrite(state, 'injectKey', slot);
+    state.injectKey[slot] = [seen[0], UNREAD];
   }
 }
