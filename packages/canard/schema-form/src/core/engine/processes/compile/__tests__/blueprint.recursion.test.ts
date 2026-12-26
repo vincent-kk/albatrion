@@ -71,21 +71,27 @@ describe('blueprint finite reference and shape graph', () => {
   it('preserves conditional fields rule application separately from its active condition', () => {
     const result = blueprint({
       type: 'object',
-      properties: { child: { $ref: '#' } },
-      controls: {
-        active: './rootOn',
-        fields: [{ targets: ['child'], controls: { active: './childOn' } }],
+      properties: {
+        parent: {
+          type: 'object',
+          properties: { child: { $ref: '#/properties/parent' } },
+          controls: {
+            active: './parentOn',
+            fields: [{ targets: ['child'], controls: { active: './childOn' } }],
+          },
+        },
       },
     });
-    const gates = result.root.childEntries[0].declarations[0].gates;
+    const parent = result.root.childEntries[0].node;
+    const gates = parent.childEntries[0].declarations[0].gates;
     const gate = gates.find((item) =>
       item.schemaPath.endsWith('/controls/fields/0/controls/active'),
     )!;
     expect(gate.condition).toBe('./childOn');
     expect(gate).not.toHaveProperty('appliesWhen');
-    const root = gates.findIndex((item) => item.condition === './rootOn');
-    expect(root).toBeGreaterThanOrEqual(0);
-    expect(root).toBeLessThan(gates.indexOf(gate));
+    const owner = gates.findIndex((item) => item.condition === './parentOn');
+    expect(owner).toBeGreaterThanOrEqual(0);
+    expect(owner).toBeLessThan(gates.indexOf(gate));
     expect(result.nodes.length).toBeLessThan(4);
   });
 

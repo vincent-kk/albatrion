@@ -1,7 +1,8 @@
 import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
 import { isArray } from '@winglet/common-utils/filter';
 
-import { appendSegment } from '@/schema-form/helpers/jsonPointer';
+import { FormErrorCode } from '@/schema-form/errors';
+import { JSONPointer as $, appendSegment } from '@/schema-form/helpers/jsonPointer';
 import { CONTROL_KEY } from '@/schema-form/core/engine/foundations/constants/controlKey';
 import {
   DECLARATION_CONTEXT_DECLARATION,
@@ -23,6 +24,7 @@ import type {
 } from '../../../../../structures/blueprint';
 import { readAllowedTypes } from '../../../utils/allowedTypes/readAllowedTypes';
 import { readSchemaObject } from '../../../utils/analyze/readSchemaObject';
+import { throwBlueprintError } from '../../../utils/diagnostics/throwBlueprintError';
 import { createBlueprintGate } from '../gates/createBlueprintGate';
 import { inferLiteralTypes } from '../nodeTypes/inferLiteralTypes';
 import { inferStructureTypes } from '../nodeTypes/inferStructureTypes';
@@ -96,13 +98,26 @@ export const collectDeclarations = (
   }
   const gates: BlueprintGate[] = input.gates.slice();
   if (schema.controls?.active !== undefined) {
+    const key = CONTROL_KEY.active;
+    const group = SCHEMA_GROUP.controls;
+    const activePath = appendSegment(appendSegment(schemaPath, group), key);
+    if (path === $.Root && !input.isFragment && schema.controls.active !== true)
+      throwBlueprintError(
+        FormErrorCode.InvalidControlShape,
+        activePath,
+        {
+          group,
+          key,
+          expected: 'true',
+          guidance:
+            'The root must stay active because hiding it removes the inputs that could reactivate it. Render no <Form>, or put the fields in an object and set controls.active there.',
+        },
+        context.options,
+      );
     gates.push(
       createBlueprintGate({
-        kind: CONTROL_KEY.active,
-        schemaPath: appendSegment(
-          appendSegment(input.schemaPath, SCHEMA_GROUP.controls),
-          CONTROL_KEY.active,
-        ),
+        kind: key,
+        schemaPath: activePath,
         condition: schema.controls.active,
         ...(input.isFragment && { isFragmentActive: true }),
       }),
