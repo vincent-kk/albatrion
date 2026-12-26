@@ -49,7 +49,11 @@ function touchRows(
   const [old, next] = [before, after].map((value) =>
     isArray(value) ? value : EMPTY_LIST,
   );
-  for (const [index, row] of state.items[list]!.entries()) {
+  const rows = state.items[list]!;
+  // The rows are not walked for values that hold none: most lists have no reader below them.
+  const length = Math.min(rows.length, Math.max(old.length, next.length));
+  for (let index = 0; index < length; index++) {
+    const row = rows[index];
     if (old[index] === next[index]) continue;
     enqueueAddressReaders(state, row);
     const map = state.instanceMap[row];

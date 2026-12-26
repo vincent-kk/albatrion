@@ -8,9 +8,11 @@ import {
   VIRTUAL,
 } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../structures/state/types/state';
+import { excludesContainer } from '../../../../../structures/state/utils/readings/excludesContainer';
 import { markChanged } from '../../../utils/cells/markChanged';
 import { setLeaf } from '../../../utils/cells/setLeaf';
 import { readOwnKeys } from '../../../utils/install/readOwnKeys';
+import { touchTwinReaders } from '../../../utils/install/touchTwinReaders';
 import { touchUnownedReaders } from '../../../utils/install/touchUnownedReaders';
 import { expandPropertyRegion } from '../../../utils/instances/expandPropertyRegion';
 import { journalWrite } from '../../../utils/journal/journalWrite';
@@ -60,6 +62,9 @@ export function relive(
   recordFlip(state, id, on);
   flips.push(id);
   if (on) noteReadExtent(state, id, shown);
+  // Below such a field nothing shows, so what conditions read below the value that showed here is gone.
+  if (on && (state.kind[id] === LEAF || excludesContainer(state, id)))
+    touchTwinReaders(state, id, shown, undefined);
   if (state.kind[id] === OBJECT) {
     turnOwnKeys(state, id, on);
     const written = on && state.work.parked.get(state.slot[id]);

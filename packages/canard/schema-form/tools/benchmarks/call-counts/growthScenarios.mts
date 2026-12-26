@@ -63,6 +63,10 @@ const replace = (d: unknown) => (root: any, _: number, merge: number) => { const
 const numbered = { o: { on: 2, d: 3 } };
 const gatedRows = (n: number) => Array.from({ length: n }, (_, i) => ({ p: i, v: i }));
 
+/** A number at a place that a list or a text takes in other phases; the place holds a list no expression reads. */
+const taking = { type: 'object', properties: { phase: num }, allOf: [{ ...active('/phase === 1'), properties: { place: num } }, { ...active('/phase === 2'), properties: { place: { type: 'array', items: num } } }, { ...active('/phase === 3'), properties: { place: { type: 'string' } } }] };
+const counted = (n: number) => Array.from({ length: n }, (_, i) => i);
+
 const mergeOne = (key: string) => (root: any, _: number, merge: number) => (i: number) => root.setValue({ [key]: 1e6 + i }, merge);
 
 export const growthScenarios: Record<string, GrowthScenario> = {
@@ -89,6 +93,8 @@ export const growthScenarios: Record<string, GrowthScenario> = {
   'rows-in-place-of-a-number': { touches: 'n', schema: () => ({ type: 'object', properties: replacing({ type: 'array', items: gatedRow }) }), value: () => numbered, input: (root, n, merge) => replace(gatedRows(n))(root, n, merge) },
   'object-with-rows-in-place-of-a-number': { touches: 'n', schema: () => ({ type: 'object', properties: replacing({ type: 'object', properties: { k: { type: 'array', items: gatedRow } } }) }), value: () => numbered, input: (root, n, merge) => replace({ k: gatedRows(n) })(root, n, merge) },
   'few-rows-in-place-of-a-number-beside-fields': { touches: 'constant', schema: (n) => flat(n, replacing({ type: 'array', items: gatedRow })), value: (n) => ({ ...keyed(n, (i) => i), ...numbered }), input: replace(gatedRows(4)) },
+  'number-in-place-of-a-hidden-list': { touches: 'constant', schema: () => taking, value: (n) => ({ phase: 2, place: counted(n) }), input: (root) => { const node = root.find('/phase'); node.setValue(0); return (i) => node.setValue(i % 2); } },
+  'number-in-place-of-a-text-that-holds-a-list': { touches: 'constant', schema: () => taking, value: (n) => ({ phase: 3, place: counted(n) }), input: write(() => '/phase', (i) => (i % 2 ? 1 : 3)) },
   'field-in-one-row': { touches: 'constant', schema: () => list(row), value: (n) => rows(n, (i) => ({ a: i, b: i, c: i })), input: write((n) => `/rows/${middle(n)}/a`, (i) => 1e6 + i) },
   'formula-in-one-row': { touches: 'constant', schema: () => list(formulaRow), value: (n) => rows(n, (i) => ({ a: i })), input: write((n) => `/rows/${middle(n)}/a`, (i) => 1e6 + i) },
   'fragment-in-one-row': { touches: 'constant', schema: () => list(fragmentRow), value: (n) => rows(n, (i) => ({ k: i % 2, a: i })), input: write((n) => `/rows/${middle(n)}/k`, (i) => i % 2) },
