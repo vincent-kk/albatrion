@@ -22,7 +22,7 @@ export function readUnownedValue(state: FormReading, id: number): unknown {
   const steps: (string | number)[] = [];
   let at = id;
   let up = state.parent[at];
-  while (up >= 0 && !state.live[up] && !state.ownRows[state.slot[at]]) {
+  while (up >= 0 && !state.live[up]) {
     if (findLiveTwin(state, up) >= 0) return undefined;
     steps.push(readStep(state, up, at));
     at = up;

@@ -109,16 +109,6 @@ const DEFERRED: Record<string, readonly string[]> = {
     'leaving-audit/proof-later-2',
     'leaving-audit/phase-overwrite-code-1',
   ],
-  'rows a hidden list held undeclared are declared when it shows': [
-    'position-review/outside-0-0',
-    'position-review/outside-0-1',
-    'position-review/outside-0-2',
-    'position-review/outside-1-2',
-    'position-review/outside-2-0',
-    'position-review/outside-2-1',
-    'position-review/outside-2-2',
-    'position-review/outside-3-2',
-  ],
   'a condition reads a trailing row that the list trims': [
     'position-design/no-items-trimmed',
   ],

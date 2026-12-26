@@ -71,6 +71,34 @@ describe('a row of a list that declares none is read as it was written', () => {
 });
 
 /** Every result is the answer of the Lean model. */
+describe('a row of a hidden list', () => {
+  it.each<Case>([
+    [
+      'is read as the object above shows it, though the list held it before',
+      object(
+        { on: number, mode: number },
+        fragment('/on === 1', { d: list() }),
+        fragment('/on === 1 && /mode === 1', {
+          d: list(
+            object(
+              { x: number },
+              fragment('./x === 6', { b: { ...number, default: 7 } }),
+            ),
+          ),
+        }),
+      ),
+      { on: 1, mode: 0, d: [{ x: 5 }] },
+      [
+        { set: ['/on', 0] },
+        { merge: { d: [{ x: 6, b: 8 }] } },
+        { merge: { mode: 1, on: 1 } },
+      ],
+      { on: 1, mode: 1, d: [{}] },
+    ],
+  ])('%s', settles);
+});
+
+/** Every result is the answer of the Lean model. */
 describe('a row shows nothing of a field that left it', () => {
   it.each<Case>([
     [
