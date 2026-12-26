@@ -17,7 +17,7 @@ export function divideLeaving(state: State): void {
   const { received, loaded, rows, former } = state.work;
   if (received.size === 0 && loaded.length === 0 && rows.size === 0) return;
   const places = listLeavingPlaces(state);
-  if (places.size === 0) return;
+  if (places.slots.size === 0 && places.objects.size === 0) return;
   const known = new Map<number, Standing>();
   const isLeaving = (id: number) =>
     readStanding(state, places, known, id) === 'leaves';

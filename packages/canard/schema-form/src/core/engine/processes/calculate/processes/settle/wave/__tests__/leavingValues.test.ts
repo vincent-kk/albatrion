@@ -205,39 +205,47 @@ describe('a value written to a place that stays', () => {
 });
 
 /** Every result is the answer of the Lean model. The input that starts a conflict reports it and settles all the same. */
-describe('a list written as declarations without a common type begin to apply', () => {
-  it.each([
-    [
-      'has new rows, because its place stays',
-      list(following),
-      [{}],
-      [{ v: 9 }],
-      [{}],
-    ],
-    [
-      'keeps the value of a fragment below an object, where its place goes away',
-      object({ d: list(following) }),
-      { d: [{}] },
-      { d: [{ v: 9 }] },
-      { d: [{ v: 9 }] },
-    ],
-  ])('%s', (_title, field, former, written, last) => {
-    const { root } = replayInputs(
-      object(
-        { on: number, p: field },
+describe.each([
+  ['first', true],
+  ['last', false],
+])(
+  'a list written as declarations without a common type begin to apply, the number %s',
+  (_order, isNumberFirst) => {
+    it.each([
+      [
+        'has new rows, because its place stays',
+        list(following),
+        [{}],
+        [{ v: 9 }],
+        [{}],
+      ],
+      [
+        'keeps the value of a fragment below an object, where its place goes away',
+        object({ d: list(following) }),
+        { d: [{}] },
+        { d: [{ v: 9 }] },
+        { d: [{ v: 9 }] },
+      ],
+    ])('%s', (_title, field, former, written, last) => {
+      const fragments = [
         fragment('/on === 2', { p: number }),
-      ) as AuthoredSchema,
-      { on: 1, p: former },
-      [],
-    );
-    expect(() => applyInput(root, { merge: { on: 2, p: written } })).toThrow(
-      'conflict',
-    );
-    expect(root.outputValue).toEqual({ on: 2 });
-    applyInput(root, { set: ['/on', 1] });
-    expect(root.outputValue).toEqual({ on: 1, p: last });
-  });
-});
+        fragment('/on !== 3', { p: field }),
+      ];
+      if (!isNumberFirst) fragments.reverse();
+      const { root } = replayInputs(
+        object({ on: number }, ...fragments) as AuthoredSchema,
+        { on: 1, p: former },
+        [],
+      );
+      expect(() => applyInput(root, { merge: { on: 2, p: written } })).toThrow(
+        'conflict',
+      );
+      expect(root.outputValue).toEqual({ on: 2 });
+      applyInput(root, { set: ['/on', 1] });
+      expect(root.outputValue).toEqual({ on: 1, p: last });
+    });
+  },
+);
 
 /** Every result is the answer of the Lean model. */
 describe('a value the form opens with, hidden by the `active` of its field', () => {

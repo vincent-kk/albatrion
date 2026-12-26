@@ -84,17 +84,6 @@ const DEFERRED: Record<string, readonly string[]> = {
     'position-review/dormant-2-2-3',
   ],
   // The causes below have no row in KNOWN-DEFECTS.md.
-  'a conflict that begins depends on the order of the declarations': [
-    'leaving-audit/clash-050',
-    'leaving-audit/clash-128',
-    'leaving-audit/clash-130',
-    'leaving-audit/clash-153',
-    'leaving-audit/clash-154',
-    'leaving-audit/clash-165',
-    'leaving-audit/clash-177',
-    'leaving-audit/proof-conflict-merge-number-first',
-    'leaving-audit/proof-conflict-overwrite-number-first',
-  ],
   'a list shown by a formula has its empty rows without a value': [
     'leaving-audit/later-013',
     'leaving-audit/later-025',
