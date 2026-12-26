@@ -1,5 +1,7 @@
 import { inspect, isDeepStrictEqual } from 'node:util';
 
+import { isArray } from '@winglet/common-utils/filter';
+
 import {
   captureForm,
   listFormDifferences,
@@ -142,7 +144,7 @@ function listStateDifferences(
 }
 /** Spell the first entry in which two columns differ. */
 function describeFirst(given: unknown, wanted: unknown): string {
-  if (!Array.isArray(given) || !Array.isArray(wanted))
+  if (!isArray(given) || !isArray(wanted))
     return inspect(given) + ' for ' + inspect(wanted);
   const id = wanted.findIndex(
     (entry, at) => !isDeepStrictEqual(entry, given[at]),
