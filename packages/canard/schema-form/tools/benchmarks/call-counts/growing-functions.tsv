@@ -1,217 +1,217 @@
-scenario	function	file
-field-in-flat-form	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts
-merge-one-key	hasOwnProperty	winglet/common-utils/dist/libs/hasOwnProperty/hasOwnProperty.mjs
-merge-one-key	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts
-merge-one-key	readDeclaredKeySnapshot	src/core/engine/processes/calculate/processes/settle/operate/utils/writes/copyInput/readDeclaredKeySnapshot.ts
-formula-beside-fields	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts
-injection-beside-fields	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts
+scenario	function	file	amount
+field-in-flat-form	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts	6
+merge-one-key	hasOwnProperty	winglet/common-utils/dist/libs/hasOwnProperty/hasOwnProperty.mjs	2
+merge-one-key	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts	6
+merge-one-key	readDeclaredKeySnapshot	src/core/engine/processes/calculate/processes/settle/operate/utils/writes/copyInput/readDeclaredKeySnapshot.ts	2
+formula-beside-fields	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts	6
+injection-beside-fields	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts	6
 gated-injection-beside-fields	refused	controls.inject
-formula-reads-undeclared-name	hasOwnProperty	winglet/common-utils/dist/libs/hasOwnProperty/hasOwnProperty.mjs
-formula-reads-undeclared-name	isReservedName	winglet/common-utils/dist/utils/object/isReservedName/isReservedName.mjs
-formula-reads-undeclared-name	setDataProperty	winglet/common-utils/dist/utils/object/setDataProperty/setDataProperty.mjs
-formula-reads-undeclared-name	isSameValueZero	winglet/common-utils/dist/libs/isSameValueZero/isSameValueZero.mjs
-formula-reads-undeclared-name	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts
-formula-reads-undeclared-name	readView	src/core/engine/processes/calculate/structures/state/utils/readings/readView.ts
-formula-reads-undeclared-name	isSameOutput	src/core/engine/processes/calculate/structures/state/utils/values/isSameOutput.ts
-formula-reads-undeclared-name	buildOutput	src/core/engine/processes/calculate/structures/state/utils/readings/buildOutput.ts
-formula-reads-undeclared-name	placeChild	src/core/engine/processes/calculate/structures/state/utils/readings/placeChild.ts
-formula-reads-undeclared-name	readDeclaredKeySnapshot	src/core/engine/processes/calculate/processes/settle/operate/utils/writes/copyInput/readDeclaredKeySnapshot.ts
-formula-reads-undeclared-name	projectOutput	src/core/engine/processes/calculate/structures/state/utils/readings/projectOutput.ts
-formula-reads-undeclared-name	isEmptyOutput	src/core/engine/foundations/utils/projection/isEmptyOutput.ts
-watch-reads-undeclared-name	hasOwnProperty	winglet/common-utils/dist/libs/hasOwnProperty/hasOwnProperty.mjs
-watch-reads-undeclared-name	isReservedName	winglet/common-utils/dist/utils/object/isReservedName/isReservedName.mjs
-watch-reads-undeclared-name	setDataProperty	winglet/common-utils/dist/utils/object/setDataProperty/setDataProperty.mjs
-watch-reads-undeclared-name	isSameValueZero	winglet/common-utils/dist/libs/isSameValueZero/isSameValueZero.mjs
-watch-reads-undeclared-name	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts
-watch-reads-undeclared-name	readView	src/core/engine/processes/calculate/structures/state/utils/readings/readView.ts
-watch-reads-undeclared-name	isSameOutput	src/core/engine/processes/calculate/structures/state/utils/values/isSameOutput.ts
-watch-reads-undeclared-name	buildOutput	src/core/engine/processes/calculate/structures/state/utils/readings/buildOutput.ts
-watch-reads-undeclared-name	placeChild	src/core/engine/processes/calculate/structures/state/utils/readings/placeChild.ts
-watch-reads-undeclared-name	readDeclaredKeySnapshot	src/core/engine/processes/calculate/processes/settle/operate/utils/writes/copyInput/readDeclaredKeySnapshot.ts
-watch-reads-undeclared-name	projectOutput	src/core/engine/processes/calculate/structures/state/utils/readings/projectOutput.ts
-watch-reads-undeclared-name	isEmptyOutput	src/core/engine/foundations/utils/projection/isEmptyOutput.ts
-extra-key-beside-key-readers	hasOwnProperty	winglet/common-utils/dist/libs/hasOwnProperty/hasOwnProperty.mjs
-extra-key-beside-key-readers	isPlainObject	winglet/common-utils/dist/utils/filter/isPlainObject/isPlainObject.mjs
-extra-key-beside-key-readers	isReservedName	winglet/common-utils/dist/utils/object/isReservedName/isReservedName.mjs
-extra-key-beside-key-readers	setDataProperty	winglet/common-utils/dist/utils/object/setDataProperty/setDataProperty.mjs
-extra-key-beside-key-readers	removeUndefined	winglet/common-utils/dist/utils/object/removeUndefined/removeUndefined.mjs
-extra-key-beside-key-readers	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts
-extra-key-beside-key-readers	readSourcePair	src/core/engine/processes/calculate/processes/settle/collect/utils/readSourcePair.ts
-extra-key-beside-key-readers	isExtraKey	src/core/engine/processes/calculate/structures/state/utils/readings/isExtraKey.ts
-extra-key-beside-key-readers	readView	src/core/engine/processes/calculate/structures/state/utils/readings/readView.ts
-extra-key-beside-key-readers	buildOutput	src/core/engine/processes/calculate/structures/state/utils/readings/buildOutput.ts
-extra-key-beside-key-readers	placeChild	src/core/engine/processes/calculate/structures/state/utils/readings/placeChild.ts
-extra-key-beside-key-readers	readExtras	src/core/engine/processes/calculate/structures/state/utils/readings/readExtras.ts
-extra-key-beside-key-readers	readDeclaredKeySnapshot	src/core/engine/processes/calculate/processes/settle/operate/utils/writes/copyInput/readDeclaredKeySnapshot.ts
-extra-key-beside-key-readers	readOwnKeys	src/core/engine/processes/calculate/processes/settle/utils/install/readOwnKeys.ts
-extra-key-beside-key-readers	projectOutput	src/core/engine/processes/calculate/structures/state/utils/readings/projectOutput.ts
-extra-key-beside-key-readers	isEmptyOutput	src/core/engine/foundations/utils/projection/isEmptyOutput.ts
-merge-one-extra-key-beside-extras	isPlainObject	winglet/common-utils/dist/utils/filter/isPlainObject/isPlainObject.mjs
-merge-one-extra-key-beside-extras	isReservedName	winglet/common-utils/dist/utils/object/isReservedName/isReservedName.mjs
-merge-one-extra-key-beside-extras	setDataProperty	winglet/common-utils/dist/utils/object/setDataProperty/setDataProperty.mjs
-merge-one-extra-key-beside-extras	removeUndefined	winglet/common-utils/dist/utils/object/removeUndefined/removeUndefined.mjs
-merge-one-extra-key-beside-extras	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts
-merge-one-extra-key-beside-extras	readSourcePair	src/core/engine/processes/calculate/processes/settle/collect/utils/readSourcePair.ts
-merge-one-extra-key-beside-extras	isExtraKey	src/core/engine/processes/calculate/structures/state/utils/readings/isExtraKey.ts
-merge-one-extra-key-beside-extras	buildOutput	src/core/engine/processes/calculate/structures/state/utils/readings/buildOutput.ts
-merge-one-extra-key-beside-extras	readExtras	src/core/engine/processes/calculate/structures/state/utils/readings/readExtras.ts
-merge-one-extra-key-beside-extras	readOwnKeys	src/core/engine/processes/calculate/processes/settle/utils/install/readOwnKeys.ts
-merge-one-key-beside-rows	readRef	src/core/engine/processes/calculate/processes/settle/utils/lifetimes/readRef.ts
-merge-one-key-beside-rows	resolveLiveItem	src/core/engine/processes/calculate/structures/state/utils/selections/resolveLiveItem.ts
-merge-one-key-beside-rows	readChildren	src/core/engine/processes/calculate/processes/settle/utils/lifetimes/readChildren.ts
-merge-one-key-beside-rows	(anonymous)	src/core/engine/processes/calculate/processes/settle/utils/lifetimes/readChildren.ts
-merge-one-key-beside-rows	admitSubtree	src/core/engine/processes/calculate/processes/settle/utils/lifetimes/admitSubtree.ts
-merge-one-key-beside-rows	diffLifetimes	src/core/engine/processes/calculate/processes/settle/utils/lifetimes/diffLifetimes.ts
-merge-one-key-beside-rows	listPreviousSubtree	src/core/engine/processes/calculate/processes/settle/utils/lifetimes/listPreviousSubtree.ts
-formula-reads-wide-object	isReservedName	winglet/common-utils/dist/utils/object/isReservedName/isReservedName.mjs
-formula-reads-wide-object	setDataProperty	winglet/common-utils/dist/utils/object/setDataProperty/setDataProperty.mjs
-formula-reads-wide-object	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts
-formula-reads-wide-object	readView	src/core/engine/processes/calculate/structures/state/utils/readings/readView.ts
-formula-reads-wide-object	buildOutput	src/core/engine/processes/calculate/structures/state/utils/readings/buildOutput.ts
-formula-reads-wide-object	placeChild	src/core/engine/processes/calculate/structures/state/utils/readings/placeChild.ts
-formula-reads-wide-object	projectOutput	src/core/engine/processes/calculate/structures/state/utils/readings/projectOutput.ts
-formula-reads-wide-object	isEmptyOutput	src/core/engine/foundations/utils/projection/isEmptyOutput.ts
-formula-ladder	isSameValueZero	winglet/common-utils/dist/libs/isSameValueZero/isSameValueZero.mjs
-formula-ladder	findLiveTwin	src/core/engine/processes/calculate/structures/state/utils/selections/findLiveTwin.ts
-formula-ladder	readView	src/core/engine/processes/calculate/structures/state/utils/readings/readView.ts
-formula-ladder	markChanged	src/core/engine/processes/calculate/processes/settle/utils/cells/markChanged.ts
-formula-ladder	listChanged	src/core/engine/processes/calculate/processes/settle/utils/cells/listChanged.ts
-formula-ladder	journalWrite	src/core/engine/processes/calculate/processes/settle/utils/journal/journalWrite.ts
-formula-ladder	setLeaf	src/core/engine/processes/calculate/processes/settle/utils/cells/setLeaf.ts
-formula-ladder	enqueueReaders	src/core/engine/processes/calculate/processes/settle/utils/queue/enqueueReaders.ts
-formula-ladder	enqueue	src/core/engine/processes/calculate/processes/settle/utils/queue/enqueue.ts
-formula-ladder	setStored	src/core/engine/processes/calculate/processes/settle/utils/cells/setStored.ts
-formula-ladder	readShownFact	src/core/engine/processes/calculate/processes/settle/utils/equations/selection/readShownFact.ts
-formula-ladder	readOutput	src/core/engine/processes/calculate/structures/state/utils/readings/readOutput.ts
-formula-ladder	createContainers	src/core/engine/processes/calculate/processes/settle/utils/install/createContainers.ts
-formula-ladder	installRequests	src/core/engine/processes/calculate/processes/settle/wave/utils/install/installRequests.ts
-formula-ladder	installFormula	src/core/engine/processes/calculate/processes/settle/wave/utils/install/installRequests.ts
-formula-ladder	observeRules	src/core/engine/processes/calculate/processes/settle/wave/utils/observe/observeRules.ts
-formula-ladder	observeFormula	src/core/engine/processes/calculate/processes/settle/wave/utils/observe/observeFormula.ts
-formula-ladder	(anonymous)	src/core/engine/processes/calculate/processes/settle/utils/equations/evaluate/isRequest.ts
-formula-ladder	markSource	src/core/engine/processes/calculate/processes/settle/utils/cells/markSource.ts
-formula-ladder	evaluate	src/core/engine/processes/calculate/processes/settle/utils/equations/evaluate.ts
-formula-ladder	readConsumed	src/core/engine/processes/calculate/processes/settle/utils/equations/readConsumed.ts
-formula-ladder	readAccepted	src/core/engine/processes/calculate/structures/state/utils/readings/readAccepted.ts
-formula-ladder	readAs	src/core/engine/processes/calculate/structures/state/utils/values/readAs.ts
-formula-ladder	isAccepted	src/core/engine/processes/calculate/structures/state/utils/values/isAccepted.ts
-formula-ladder	graph.formula.<computed>	src/core/engine/processes/calculate/processes/prepare/utils/compileGraph/utils/bindExpression.ts
-formula-ladder	(anonymous)	formula
-formula-ladder	tuplesAgree	src/core/engine/processes/calculate/processes/settle/wave/utils/decision/tuplesAgree.ts
-formula-ladder	projectOutput	src/core/engine/processes/calculate/structures/state/utils/readings/projectOutput.ts
-formula-ladder	isEmptyOutput	src/core/engine/foundations/utils/projection/isEmptyOutput.ts
-formula-ladder	keepPending	src/core/engine/processes/calculate/processes/settle/wave/utils/decision/keepPending.ts
-mixed-chain-beside-fields	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts
-injection-chain-beside-fields	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts
-merge-brings-hidden-fields	isReservedName	winglet/common-utils/dist/utils/object/isReservedName/isReservedName.mjs
-merge-brings-hidden-fields	setDataProperty	winglet/common-utils/dist/utils/object/setDataProperty/setDataProperty.mjs
-merge-brings-hidden-fields	isExtraKey	src/core/engine/processes/calculate/structures/state/utils/readings/isExtraKey.ts
-merge-brings-hidden-fields	readOwnKeys	src/core/engine/processes/calculate/processes/settle/utils/install/readOwnKeys.ts
-number-in-place-of-a-hidden-list	isPlainObject	winglet/common-utils/dist/utils/filter/isPlainObject/isPlainObject.mjs
-number-in-place-of-a-hidden-list	escapeSegment	winglet/json/dist/JSONPointer/utils/escape/escapeSegment.mjs
-number-in-place-of-a-hidden-list	(anonymous)	src/helpers/jsonPointer/utils/formatSegment.ts
-number-in-place-of-a-hidden-list	(anonymous)	src/helpers/jsonPointer/utils/appendSegment.ts
-number-in-place-of-a-hidden-list	(anonymous)	src/helpers/jsonPointer/utils/appendFormattedSegment.ts
-number-in-place-of-a-hidden-list	(anonymous)	src/core/engine/processes/calculate/processes/reflect/utils/warnings/collectNonJsonPaths.ts
-number-in-place-of-a-hidden-list	findLayoutTwin	src/core/engine/processes/calculate/structures/state/utils/selections/findLayoutTwin.ts
-number-in-place-of-a-hidden-list	readLayoutCoordinate	src/core/engine/processes/calculate/structures/state/utils/selections/readLayoutCoordinate.ts
-number-in-place-of-a-hidden-list	(anonymous)	src/core/engine/processes/calculate/structures/state/utils/selections/readLayoutCoordinate.ts
-number-in-place-of-a-hidden-list	freezeValueCopy	src/core/engine/processes/calculate/structures/state/utils/values/freezeValueCopy.ts
-number-in-place-of-a-hidden-list	readKeptValue	src/core/engine/processes/calculate/structures/state/utils/readings/readKeptValue.ts
-number-in-place-of-a-hidden-list	(anonymous)	src/core/engine/processes/calculate/structures/state/utils/readings/readKeptValue.ts
-number-in-place-of-a-hidden-list	findSourceLayout	src/core/engine/processes/calculate/structures/state/utils/selections/findSourceLayout.ts
-number-in-place-of-a-text-that-holds-a-list	escapeSegment	winglet/json/dist/JSONPointer/utils/escape/escapeSegment.mjs
-number-in-place-of-a-text-that-holds-a-list	(anonymous)	src/helpers/jsonPointer/utils/formatSegment.ts
-number-in-place-of-a-text-that-holds-a-list	(anonymous)	src/helpers/jsonPointer/utils/appendSegment.ts
-number-in-place-of-a-text-that-holds-a-list	(anonymous)	src/helpers/jsonPointer/utils/appendFormattedSegment.ts
-number-in-place-of-a-text-that-holds-a-list	(anonymous)	src/core/engine/processes/calculate/processes/reflect/utils/warnings/collectNonJsonPaths.ts
-type-read-in-one-row	isSameValueZero	winglet/common-utils/dist/libs/isSameValueZero/isSameValueZero.mjs
-type-read-in-one-row	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts
-type-read-in-one-row	readRef	src/core/engine/processes/calculate/processes/settle/utils/lifetimes/readRef.ts
-type-read-in-one-row	keepEqualSource	src/core/engine/processes/calculate/processes/settle/collect/utils/sources/keepEqualSource.ts
-type-read-in-one-row	readAssembledSource	src/core/engine/processes/calculate/processes/settle/collect/utils/sources/readAssembledSource.ts
-type-read-in-one-row	isStoredWhole	src/core/engine/processes/calculate/structures/state/utils/readings/isStoredWhole.ts
-type-read-in-one-row	isSameOutput	src/core/engine/processes/calculate/structures/state/utils/values/isSameOutput.ts
-type-read-in-one-row	resolveLiveItem	src/core/engine/processes/calculate/structures/state/utils/selections/resolveLiveItem.ts
-field-in-one-row	isSameValueZero	winglet/common-utils/dist/libs/isSameValueZero/isSameValueZero.mjs
-field-in-one-row	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts
-field-in-one-row	readRef	src/core/engine/processes/calculate/processes/settle/utils/lifetimes/readRef.ts
-field-in-one-row	keepEqualSource	src/core/engine/processes/calculate/processes/settle/collect/utils/sources/keepEqualSource.ts
-field-in-one-row	readAssembledSource	src/core/engine/processes/calculate/processes/settle/collect/utils/sources/readAssembledSource.ts
-field-in-one-row	isStoredWhole	src/core/engine/processes/calculate/structures/state/utils/readings/isStoredWhole.ts
-field-in-one-row	isSameOutput	src/core/engine/processes/calculate/structures/state/utils/values/isSameOutput.ts
-field-in-one-row	resolveLiveItem	src/core/engine/processes/calculate/structures/state/utils/selections/resolveLiveItem.ts
-formula-in-one-row	isSameValueZero	winglet/common-utils/dist/libs/isSameValueZero/isSameValueZero.mjs
-formula-in-one-row	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts
-formula-in-one-row	readRef	src/core/engine/processes/calculate/processes/settle/utils/lifetimes/readRef.ts
-formula-in-one-row	keepEqualSource	src/core/engine/processes/calculate/processes/settle/collect/utils/sources/keepEqualSource.ts
-formula-in-one-row	readAssembledSource	src/core/engine/processes/calculate/processes/settle/collect/utils/sources/readAssembledSource.ts
-formula-in-one-row	isStoredWhole	src/core/engine/processes/calculate/structures/state/utils/readings/isStoredWhole.ts
-formula-in-one-row	isSameOutput	src/core/engine/processes/calculate/structures/state/utils/values/isSameOutput.ts
-formula-in-one-row	resolveLiveItem	src/core/engine/processes/calculate/structures/state/utils/selections/resolveLiveItem.ts
-fragment-in-one-row	isSameValueZero	winglet/common-utils/dist/libs/isSameValueZero/isSameValueZero.mjs
-fragment-in-one-row	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts
-fragment-in-one-row	readRef	src/core/engine/processes/calculate/processes/settle/utils/lifetimes/readRef.ts
-fragment-in-one-row	keepEqualSource	src/core/engine/processes/calculate/processes/settle/collect/utils/sources/keepEqualSource.ts
-fragment-in-one-row	readAssembledSource	src/core/engine/processes/calculate/processes/settle/collect/utils/sources/readAssembledSource.ts
-fragment-in-one-row	isStoredWhole	src/core/engine/processes/calculate/structures/state/utils/readings/isStoredWhole.ts
-fragment-in-one-row	isSameOutput	src/core/engine/processes/calculate/structures/state/utils/values/isSameOutput.ts
-fragment-in-one-row	findLiveTwin	src/core/engine/processes/calculate/structures/state/utils/selections/findLiveTwin.ts
-fragment-in-one-row	resolveLiveItem	src/core/engine/processes/calculate/structures/state/utils/selections/resolveLiveItem.ts
-branch-in-one-row	isSameValueZero	winglet/common-utils/dist/libs/isSameValueZero/isSameValueZero.mjs
-branch-in-one-row	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts
-branch-in-one-row	readRef	src/core/engine/processes/calculate/processes/settle/utils/lifetimes/readRef.ts
-branch-in-one-row	keepEqualSource	src/core/engine/processes/calculate/processes/settle/collect/utils/sources/keepEqualSource.ts
-branch-in-one-row	readAssembledSource	src/core/engine/processes/calculate/processes/settle/collect/utils/sources/readAssembledSource.ts
-branch-in-one-row	isStoredWhole	src/core/engine/processes/calculate/structures/state/utils/readings/isStoredWhole.ts
-branch-in-one-row	isSameOutput	src/core/engine/processes/calculate/structures/state/utils/values/isSameOutput.ts
-branch-in-one-row	findLiveTwin	src/core/engine/processes/calculate/structures/state/utils/selections/findLiveTwin.ts
-branch-in-one-row	resolveLiveItem	src/core/engine/processes/calculate/structures/state/utils/selections/resolveLiveItem.ts
-last-row	hasOwnProperty	winglet/common-utils/dist/libs/hasOwnProperty/hasOwnProperty.mjs
-last-row	isEmptyObject	winglet/common-utils/dist/utils/filter/isEmptyObject/isEmptyObject.mjs
-last-row	isPlainObject	winglet/common-utils/dist/utils/filter/isPlainObject/isPlainObject.mjs
-last-row	linkOutcomeChildren	src/core/engine/processes/calculate/processes/reflect/utils/outcome/steps/linkOutcomeChildren.ts
-last-row	settleChildBaseline	src/core/engine/processes/calculate/processes/reflect/utils/record/publishRecordChildren/settleChildBaseline.ts
-last-row	publishRecordChildren	src/core/engine/processes/calculate/processes/reflect/utils/record/publishRecordChildren.ts
-last-row	readRef	src/core/engine/processes/calculate/processes/settle/utils/lifetimes/readRef.ts
-last-row	readLiveChildren	src/core/engine/processes/calculate/processes/settle/collect/utils/buildReading/readLiveChildren.ts
-last-row	resolveLiveItem	src/core/engine/processes/calculate/structures/state/utils/selections/resolveLiveItem.ts
-last-row	(anonymous)	src/core/engine/processes/calculate/processes/settle/utils/lifetimes/readChildren.ts
-last-row	projectOutput	src/core/engine/processes/calculate/structures/state/utils/readings/projectOutput.ts
-last-row	isEmptyOutput	src/core/engine/foundations/utils/projection/isEmptyOutput.ts
-last-row	readView	src/core/engine/processes/calculate/structures/state/utils/readings/readView.ts
-last-row	readAssembledSource	src/core/engine/processes/calculate/processes/settle/collect/utils/sources/readAssembledSource.ts
-last-row	isStoredWhole	src/core/engine/processes/calculate/structures/state/utils/readings/isStoredWhole.ts
-last-row	buildOutput	src/core/engine/processes/calculate/structures/state/utils/readings/buildOutput.ts
-last-row	placeChild	src/core/engine/processes/calculate/structures/state/utils/readings/placeChild.ts
-last-row	get name	src/core/surface/runtime/FieldNode.ts
-last-row	get isDetached	src/core/surface/runtime/FieldNode.ts
-last-row-with-fragment	hasOwnProperty	winglet/common-utils/dist/libs/hasOwnProperty/hasOwnProperty.mjs
-last-row-with-fragment	isEmptyObject	winglet/common-utils/dist/utils/filter/isEmptyObject/isEmptyObject.mjs
-last-row-with-fragment	isPlainObject	winglet/common-utils/dist/utils/filter/isPlainObject/isPlainObject.mjs
-last-row-with-fragment	linkOutcomeChildren	src/core/engine/processes/calculate/processes/reflect/utils/outcome/steps/linkOutcomeChildren.ts
-last-row-with-fragment	settleChildBaseline	src/core/engine/processes/calculate/processes/reflect/utils/record/publishRecordChildren/settleChildBaseline.ts
-last-row-with-fragment	publishRecordChildren	src/core/engine/processes/calculate/processes/reflect/utils/record/publishRecordChildren.ts
-last-row-with-fragment	findLiveTwin	src/core/engine/processes/calculate/structures/state/utils/selections/findLiveTwin.ts
-last-row-with-fragment	readRef	src/core/engine/processes/calculate/processes/settle/utils/lifetimes/readRef.ts
-last-row-with-fragment	readLiveChildren	src/core/engine/processes/calculate/processes/settle/collect/utils/buildReading/readLiveChildren.ts
-last-row-with-fragment	resolveLiveItem	src/core/engine/processes/calculate/structures/state/utils/selections/resolveLiveItem.ts
-last-row-with-fragment	(anonymous)	src/core/engine/processes/calculate/processes/settle/utils/lifetimes/readChildren.ts
-last-row-with-fragment	projectOutput	src/core/engine/processes/calculate/structures/state/utils/readings/projectOutput.ts
-last-row-with-fragment	isEmptyOutput	src/core/engine/foundations/utils/projection/isEmptyOutput.ts
-last-row-with-fragment	readView	src/core/engine/processes/calculate/structures/state/utils/readings/readView.ts
-last-row-with-fragment	readAssembledSource	src/core/engine/processes/calculate/processes/settle/collect/utils/sources/readAssembledSource.ts
-last-row-with-fragment	isStoredWhole	src/core/engine/processes/calculate/structures/state/utils/readings/isStoredWhole.ts
-last-row-with-fragment	buildOutput	src/core/engine/processes/calculate/structures/state/utils/readings/buildOutput.ts
-last-row-with-fragment	placeSelectedChild	src/core/engine/processes/calculate/structures/state/utils/readings/placeChild/placeSelectedChild.ts
-last-row-with-fragment	placeChild	src/core/engine/processes/calculate/structures/state/utils/readings/placeChild.ts
-last-row-with-fragment	get name	src/core/surface/runtime/FieldNode.ts
-last-row-with-fragment	get isDetached	src/core/surface/runtime/FieldNode.ts
-field-beside-formulas	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts
-field-beside-flags	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts
-first-of-few-rows-beside-fields	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts
-reset-beside-fields	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts
-watchers-beside-subscribers	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts
-watchers-beside-subscribers	(anonymous)	src/core/engine/processes/dispatch/utils/chain/utils/compareDocumentOrder.ts
-context-beside-fields	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts
-few-rows-in-place-of-a-number-beside-fields	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts
+formula-reads-undeclared-name	hasOwnProperty	winglet/common-utils/dist/libs/hasOwnProperty/hasOwnProperty.mjs	2
+formula-reads-undeclared-name	isReservedName	winglet/common-utils/dist/utils/object/isReservedName/isReservedName.mjs	2
+formula-reads-undeclared-name	setDataProperty	winglet/common-utils/dist/utils/object/setDataProperty/setDataProperty.mjs	2
+formula-reads-undeclared-name	isSameValueZero	winglet/common-utils/dist/libs/isSameValueZero/isSameValueZero.mjs	2
+formula-reads-undeclared-name	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts	6
+formula-reads-undeclared-name	readView	src/core/engine/processes/calculate/structures/state/utils/readings/readView.ts	2
+formula-reads-undeclared-name	isSameOutput	src/core/engine/processes/calculate/structures/state/utils/values/isSameOutput.ts	2
+formula-reads-undeclared-name	buildOutput	src/core/engine/processes/calculate/structures/state/utils/readings/buildOutput.ts	2
+formula-reads-undeclared-name	placeChild	src/core/engine/processes/calculate/structures/state/utils/readings/placeChild.ts	2
+formula-reads-undeclared-name	readDeclaredKeySnapshot	src/core/engine/processes/calculate/processes/settle/operate/utils/writes/copyInput/readDeclaredKeySnapshot.ts	2
+formula-reads-undeclared-name	projectOutput	src/core/engine/processes/calculate/structures/state/utils/readings/projectOutput.ts	2
+formula-reads-undeclared-name	isEmptyOutput	src/core/engine/foundations/utils/projection/isEmptyOutput.ts	2
+watch-reads-undeclared-name	hasOwnProperty	winglet/common-utils/dist/libs/hasOwnProperty/hasOwnProperty.mjs	2
+watch-reads-undeclared-name	isReservedName	winglet/common-utils/dist/utils/object/isReservedName/isReservedName.mjs	2
+watch-reads-undeclared-name	setDataProperty	winglet/common-utils/dist/utils/object/setDataProperty/setDataProperty.mjs	2
+watch-reads-undeclared-name	isSameValueZero	winglet/common-utils/dist/libs/isSameValueZero/isSameValueZero.mjs	2
+watch-reads-undeclared-name	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts	6
+watch-reads-undeclared-name	readView	src/core/engine/processes/calculate/structures/state/utils/readings/readView.ts	2
+watch-reads-undeclared-name	isSameOutput	src/core/engine/processes/calculate/structures/state/utils/values/isSameOutput.ts	2
+watch-reads-undeclared-name	buildOutput	src/core/engine/processes/calculate/structures/state/utils/readings/buildOutput.ts	2
+watch-reads-undeclared-name	placeChild	src/core/engine/processes/calculate/structures/state/utils/readings/placeChild.ts	2
+watch-reads-undeclared-name	readDeclaredKeySnapshot	src/core/engine/processes/calculate/processes/settle/operate/utils/writes/copyInput/readDeclaredKeySnapshot.ts	2
+watch-reads-undeclared-name	projectOutput	src/core/engine/processes/calculate/structures/state/utils/readings/projectOutput.ts	2
+watch-reads-undeclared-name	isEmptyOutput	src/core/engine/foundations/utils/projection/isEmptyOutput.ts	2
+extra-key-beside-key-readers	hasOwnProperty	winglet/common-utils/dist/libs/hasOwnProperty/hasOwnProperty.mjs	2
+extra-key-beside-key-readers	isPlainObject	winglet/common-utils/dist/utils/filter/isPlainObject/isPlainObject.mjs	2
+extra-key-beside-key-readers	isReservedName	winglet/common-utils/dist/utils/object/isReservedName/isReservedName.mjs	8
+extra-key-beside-key-readers	setDataProperty	winglet/common-utils/dist/utils/object/setDataProperty/setDataProperty.mjs	8
+extra-key-beside-key-readers	removeUndefined	winglet/common-utils/dist/utils/object/removeUndefined/removeUndefined.mjs	2
+extra-key-beside-key-readers	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts	12
+extra-key-beside-key-readers	readSourcePair	src/core/engine/processes/calculate/processes/settle/collect/utils/readSourcePair.ts	2
+extra-key-beside-key-readers	isExtraKey	src/core/engine/processes/calculate/structures/state/utils/readings/isExtraKey.ts	4
+extra-key-beside-key-readers	readView	src/core/engine/processes/calculate/structures/state/utils/readings/readView.ts	2
+extra-key-beside-key-readers	buildOutput	src/core/engine/processes/calculate/structures/state/utils/readings/buildOutput.ts	2
+extra-key-beside-key-readers	placeChild	src/core/engine/processes/calculate/structures/state/utils/readings/placeChild.ts	2
+extra-key-beside-key-readers	readExtras	src/core/engine/processes/calculate/structures/state/utils/readings/readExtras.ts	2
+extra-key-beside-key-readers	readDeclaredKeySnapshot	src/core/engine/processes/calculate/processes/settle/operate/utils/writes/copyInput/readDeclaredKeySnapshot.ts	2
+extra-key-beside-key-readers	readOwnKeys	src/core/engine/processes/calculate/processes/settle/utils/install/readOwnKeys.ts	2
+extra-key-beside-key-readers	projectOutput	src/core/engine/processes/calculate/structures/state/utils/readings/projectOutput.ts	2
+extra-key-beside-key-readers	isEmptyOutput	src/core/engine/foundations/utils/projection/isEmptyOutput.ts	2
+merge-one-extra-key-beside-extras	isPlainObject	winglet/common-utils/dist/utils/filter/isPlainObject/isPlainObject.mjs	2
+merge-one-extra-key-beside-extras	isReservedName	winglet/common-utils/dist/utils/object/isReservedName/isReservedName.mjs	6
+merge-one-extra-key-beside-extras	setDataProperty	winglet/common-utils/dist/utils/object/setDataProperty/setDataProperty.mjs	6
+merge-one-extra-key-beside-extras	removeUndefined	winglet/common-utils/dist/utils/object/removeUndefined/removeUndefined.mjs	2
+merge-one-extra-key-beside-extras	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts	6
+merge-one-extra-key-beside-extras	readSourcePair	src/core/engine/processes/calculate/processes/settle/collect/utils/readSourcePair.ts	2
+merge-one-extra-key-beside-extras	isExtraKey	src/core/engine/processes/calculate/structures/state/utils/readings/isExtraKey.ts	4
+merge-one-extra-key-beside-extras	buildOutput	src/core/engine/processes/calculate/structures/state/utils/readings/buildOutput.ts	2
+merge-one-extra-key-beside-extras	readExtras	src/core/engine/processes/calculate/structures/state/utils/readings/readExtras.ts	2
+merge-one-extra-key-beside-extras	readOwnKeys	src/core/engine/processes/calculate/processes/settle/utils/install/readOwnKeys.ts	2
+merge-one-key-beside-rows	readRef	src/core/engine/processes/calculate/processes/settle/utils/lifetimes/readRef.ts	16
+merge-one-key-beside-rows	resolveLiveItem	src/core/engine/processes/calculate/structures/state/utils/selections/resolveLiveItem.ts	2
+merge-one-key-beside-rows	readChildren	src/core/engine/processes/calculate/processes/settle/utils/lifetimes/readChildren.ts	8
+merge-one-key-beside-rows	(anonymous)	src/core/engine/processes/calculate/processes/settle/utils/lifetimes/readChildren.ts	8
+merge-one-key-beside-rows	admitSubtree	src/core/engine/processes/calculate/processes/settle/utils/lifetimes/admitSubtree.ts	8
+merge-one-key-beside-rows	diffLifetimes	src/core/engine/processes/calculate/processes/settle/utils/lifetimes/diffLifetimes.ts	8
+merge-one-key-beside-rows	listPreviousSubtree	src/core/engine/processes/calculate/processes/settle/utils/lifetimes/listPreviousSubtree.ts	8
+formula-reads-wide-object	isReservedName	winglet/common-utils/dist/utils/object/isReservedName/isReservedName.mjs	2
+formula-reads-wide-object	setDataProperty	winglet/common-utils/dist/utils/object/setDataProperty/setDataProperty.mjs	2
+formula-reads-wide-object	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts	4
+formula-reads-wide-object	readView	src/core/engine/processes/calculate/structures/state/utils/readings/readView.ts	2
+formula-reads-wide-object	buildOutput	src/core/engine/processes/calculate/structures/state/utils/readings/buildOutput.ts	2
+formula-reads-wide-object	placeChild	src/core/engine/processes/calculate/structures/state/utils/readings/placeChild.ts	2
+formula-reads-wide-object	projectOutput	src/core/engine/processes/calculate/structures/state/utils/readings/projectOutput.ts	2
+formula-reads-wide-object	isEmptyOutput	src/core/engine/foundations/utils/projection/isEmptyOutput.ts	2
+formula-ladder	isSameValueZero	winglet/common-utils/dist/libs/isSameValueZero/isSameValueZero.mjs	169
+formula-ladder	findLiveTwin	src/core/engine/processes/calculate/structures/state/utils/selections/findLiveTwin.ts	324
+formula-ladder	readView	src/core/engine/processes/calculate/structures/state/utils/readings/readView.ts	652
+formula-ladder	markChanged	src/core/engine/processes/calculate/processes/settle/utils/cells/markChanged.ts	162
+formula-ladder	listChanged	src/core/engine/processes/calculate/processes/settle/utils/cells/listChanged.ts	162
+formula-ladder	journalWrite	src/core/engine/processes/calculate/processes/settle/utils/journal/journalWrite.ts	488
+formula-ladder	setLeaf	src/core/engine/processes/calculate/processes/settle/utils/cells/setLeaf.ts	162
+formula-ladder	enqueueReaders	src/core/engine/processes/calculate/processes/settle/utils/queue/enqueueReaders.ts	321
+formula-ladder	enqueue	src/core/engine/processes/calculate/processes/settle/utils/queue/enqueue.ts	321
+formula-ladder	setStored	src/core/engine/processes/calculate/processes/settle/utils/cells/setStored.ts	162
+formula-ladder	readShownFact	src/core/engine/processes/calculate/processes/settle/utils/equations/selection/readShownFact.ts	324
+formula-ladder	readOutput	src/core/engine/processes/calculate/structures/state/utils/readings/readOutput.ts	324
+formula-ladder	createContainers	src/core/engine/processes/calculate/processes/settle/utils/install/createContainers.ts	162
+formula-ladder	installRequests	src/core/engine/processes/calculate/processes/settle/wave/utils/install/installRequests.ts	162
+formula-ladder	installFormula	src/core/engine/processes/calculate/processes/settle/wave/utils/install/installRequests.ts	162
+formula-ladder	observeRules	src/core/engine/processes/calculate/processes/settle/wave/utils/observe/observeRules.ts	162
+formula-ladder	observeFormula	src/core/engine/processes/calculate/processes/settle/wave/utils/observe/observeFormula.ts	162
+formula-ladder	(anonymous)	src/core/engine/processes/calculate/processes/settle/utils/equations/evaluate/isRequest.ts	162
+formula-ladder	markSource	src/core/engine/processes/calculate/processes/settle/utils/cells/markSource.ts	162
+formula-ladder	evaluate	src/core/engine/processes/calculate/processes/settle/utils/equations/evaluate.ts	162
+formula-ladder	readConsumed	src/core/engine/processes/calculate/processes/settle/utils/equations/readConsumed.ts	324
+formula-ladder	readAccepted	src/core/engine/processes/calculate/structures/state/utils/readings/readAccepted.ts	164
+formula-ladder	readAs	src/core/engine/processes/calculate/structures/state/utils/values/readAs.ts	164
+formula-ladder	isAccepted	src/core/engine/processes/calculate/structures/state/utils/values/isAccepted.ts	164
+formula-ladder	graph.formula.<computed>	src/core/engine/processes/calculate/processes/prepare/utils/compileGraph/utils/bindExpression.ts	324
+formula-ladder	(anonymous)	formula	162
+formula-ladder	tuplesAgree	src/core/engine/processes/calculate/processes/settle/wave/utils/decision/tuplesAgree.ts	163
+formula-ladder	projectOutput	src/core/engine/processes/calculate/structures/state/utils/readings/projectOutput.ts	652
+formula-ladder	isEmptyOutput	src/core/engine/foundations/utils/projection/isEmptyOutput.ts	652
+formula-ladder	keepPending	src/core/engine/processes/calculate/processes/settle/wave/utils/decision/keepPending.ts	162
+mixed-chain-beside-fields	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts	6
+injection-chain-beside-fields	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts	6
+merge-brings-hidden-fields	isReservedName	winglet/common-utils/dist/utils/object/isReservedName/isReservedName.mjs	163.5
+merge-brings-hidden-fields	setDataProperty	winglet/common-utils/dist/utils/object/setDataProperty/setDataProperty.mjs	163.5
+merge-brings-hidden-fields	isExtraKey	src/core/engine/processes/calculate/structures/state/utils/readings/isExtraKey.ts	161.5
+merge-brings-hidden-fields	readOwnKeys	src/core/engine/processes/calculate/processes/settle/utils/install/readOwnKeys.ts	161.5
+number-in-place-of-a-hidden-list	isPlainObject	winglet/common-utils/dist/utils/filter/isPlainObject/isPlainObject.mjs	1
+number-in-place-of-a-hidden-list	escapeSegment	winglet/json/dist/JSONPointer/utils/escape/escapeSegment.mjs	1
+number-in-place-of-a-hidden-list	(anonymous)	src/helpers/jsonPointer/utils/formatSegment.ts	1
+number-in-place-of-a-hidden-list	(anonymous)	src/helpers/jsonPointer/utils/appendSegment.ts	1
+number-in-place-of-a-hidden-list	(anonymous)	src/helpers/jsonPointer/utils/appendFormattedSegment.ts	1
+number-in-place-of-a-hidden-list	(anonymous)	src/core/engine/processes/calculate/processes/reflect/utils/warnings/collectNonJsonPaths.ts	1
+number-in-place-of-a-hidden-list	findLayoutTwin	src/core/engine/processes/calculate/structures/state/utils/selections/findLayoutTwin.ts	2
+number-in-place-of-a-hidden-list	readLayoutCoordinate	src/core/engine/processes/calculate/structures/state/utils/selections/readLayoutCoordinate.ts	2
+number-in-place-of-a-hidden-list	(anonymous)	src/core/engine/processes/calculate/structures/state/utils/selections/readLayoutCoordinate.ts	2
+number-in-place-of-a-hidden-list	freezeValueCopy	src/core/engine/processes/calculate/structures/state/utils/values/freezeValueCopy.ts	1
+number-in-place-of-a-hidden-list	readKeptValue	src/core/engine/processes/calculate/structures/state/utils/readings/readKeptValue.ts	1
+number-in-place-of-a-hidden-list	(anonymous)	src/core/engine/processes/calculate/structures/state/utils/readings/readKeptValue.ts	1
+number-in-place-of-a-hidden-list	findSourceLayout	src/core/engine/processes/calculate/structures/state/utils/selections/findSourceLayout.ts	1
+number-in-place-of-a-text-that-holds-a-list	escapeSegment	winglet/json/dist/JSONPointer/utils/escape/escapeSegment.mjs	2
+number-in-place-of-a-text-that-holds-a-list	(anonymous)	src/helpers/jsonPointer/utils/formatSegment.ts	2
+number-in-place-of-a-text-that-holds-a-list	(anonymous)	src/helpers/jsonPointer/utils/appendSegment.ts	2
+number-in-place-of-a-text-that-holds-a-list	(anonymous)	src/helpers/jsonPointer/utils/appendFormattedSegment.ts	2
+number-in-place-of-a-text-that-holds-a-list	(anonymous)	src/core/engine/processes/calculate/processes/reflect/utils/warnings/collectNonJsonPaths.ts	2
+type-read-in-one-row	isSameValueZero	winglet/common-utils/dist/libs/isSameValueZero/isSameValueZero.mjs	1
+type-read-in-one-row	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts	10
+type-read-in-one-row	readRef	src/core/engine/processes/calculate/processes/settle/utils/lifetimes/readRef.ts	2
+type-read-in-one-row	keepEqualSource	src/core/engine/processes/calculate/processes/settle/collect/utils/sources/keepEqualSource.ts	1
+type-read-in-one-row	readAssembledSource	src/core/engine/processes/calculate/processes/settle/collect/utils/sources/readAssembledSource.ts	2
+type-read-in-one-row	isStoredWhole	src/core/engine/processes/calculate/structures/state/utils/readings/isStoredWhole.ts	2
+type-read-in-one-row	isSameOutput	src/core/engine/processes/calculate/structures/state/utils/values/isSameOutput.ts	1
+type-read-in-one-row	resolveLiveItem	src/core/engine/processes/calculate/structures/state/utils/selections/resolveLiveItem.ts	2
+field-in-one-row	isSameValueZero	winglet/common-utils/dist/libs/isSameValueZero/isSameValueZero.mjs	1
+field-in-one-row	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts	10
+field-in-one-row	readRef	src/core/engine/processes/calculate/processes/settle/utils/lifetimes/readRef.ts	2
+field-in-one-row	keepEqualSource	src/core/engine/processes/calculate/processes/settle/collect/utils/sources/keepEqualSource.ts	1
+field-in-one-row	readAssembledSource	src/core/engine/processes/calculate/processes/settle/collect/utils/sources/readAssembledSource.ts	2
+field-in-one-row	isStoredWhole	src/core/engine/processes/calculate/structures/state/utils/readings/isStoredWhole.ts	2
+field-in-one-row	isSameOutput	src/core/engine/processes/calculate/structures/state/utils/values/isSameOutput.ts	1
+field-in-one-row	resolveLiveItem	src/core/engine/processes/calculate/structures/state/utils/selections/resolveLiveItem.ts	2
+formula-in-one-row	isSameValueZero	winglet/common-utils/dist/libs/isSameValueZero/isSameValueZero.mjs	1
+formula-in-one-row	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts	10
+formula-in-one-row	readRef	src/core/engine/processes/calculate/processes/settle/utils/lifetimes/readRef.ts	2
+formula-in-one-row	keepEqualSource	src/core/engine/processes/calculate/processes/settle/collect/utils/sources/keepEqualSource.ts	1
+formula-in-one-row	readAssembledSource	src/core/engine/processes/calculate/processes/settle/collect/utils/sources/readAssembledSource.ts	2
+formula-in-one-row	isStoredWhole	src/core/engine/processes/calculate/structures/state/utils/readings/isStoredWhole.ts	2
+formula-in-one-row	isSameOutput	src/core/engine/processes/calculate/structures/state/utils/values/isSameOutput.ts	1
+formula-in-one-row	resolveLiveItem	src/core/engine/processes/calculate/structures/state/utils/selections/resolveLiveItem.ts	2
+fragment-in-one-row	isSameValueZero	winglet/common-utils/dist/libs/isSameValueZero/isSameValueZero.mjs	1
+fragment-in-one-row	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts	10
+fragment-in-one-row	readRef	src/core/engine/processes/calculate/processes/settle/utils/lifetimes/readRef.ts	2
+fragment-in-one-row	keepEqualSource	src/core/engine/processes/calculate/processes/settle/collect/utils/sources/keepEqualSource.ts	1
+fragment-in-one-row	readAssembledSource	src/core/engine/processes/calculate/processes/settle/collect/utils/sources/readAssembledSource.ts	2
+fragment-in-one-row	isStoredWhole	src/core/engine/processes/calculate/structures/state/utils/readings/isStoredWhole.ts	2
+fragment-in-one-row	isSameOutput	src/core/engine/processes/calculate/structures/state/utils/values/isSameOutput.ts	1
+fragment-in-one-row	findLiveTwin	src/core/engine/processes/calculate/structures/state/utils/selections/findLiveTwin.ts	2
+fragment-in-one-row	resolveLiveItem	src/core/engine/processes/calculate/structures/state/utils/selections/resolveLiveItem.ts	2
+branch-in-one-row	isSameValueZero	winglet/common-utils/dist/libs/isSameValueZero/isSameValueZero.mjs	1
+branch-in-one-row	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts	10
+branch-in-one-row	readRef	src/core/engine/processes/calculate/processes/settle/utils/lifetimes/readRef.ts	2
+branch-in-one-row	keepEqualSource	src/core/engine/processes/calculate/processes/settle/collect/utils/sources/keepEqualSource.ts	1
+branch-in-one-row	readAssembledSource	src/core/engine/processes/calculate/processes/settle/collect/utils/sources/readAssembledSource.ts	2
+branch-in-one-row	isStoredWhole	src/core/engine/processes/calculate/structures/state/utils/readings/isStoredWhole.ts	2
+branch-in-one-row	isSameOutput	src/core/engine/processes/calculate/structures/state/utils/values/isSameOutput.ts	1
+branch-in-one-row	findLiveTwin	src/core/engine/processes/calculate/structures/state/utils/selections/findLiveTwin.ts	2
+branch-in-one-row	resolveLiveItem	src/core/engine/processes/calculate/structures/state/utils/selections/resolveLiveItem.ts	2
+last-row	hasOwnProperty	winglet/common-utils/dist/libs/hasOwnProperty/hasOwnProperty.mjs	2
+last-row	isEmptyObject	winglet/common-utils/dist/utils/filter/isEmptyObject/isEmptyObject.mjs	2
+last-row	isPlainObject	winglet/common-utils/dist/utils/filter/isPlainObject/isPlainObject.mjs	2
+last-row	linkOutcomeChildren	src/core/engine/processes/calculate/processes/reflect/utils/outcome/steps/linkOutcomeChildren.ts	2
+last-row	settleChildBaseline	src/core/engine/processes/calculate/processes/reflect/utils/record/publishRecordChildren/settleChildBaseline.ts	2
+last-row	publishRecordChildren	src/core/engine/processes/calculate/processes/reflect/utils/record/publishRecordChildren.ts	2
+last-row	readRef	src/core/engine/processes/calculate/processes/settle/utils/lifetimes/readRef.ts	2
+last-row	readLiveChildren	src/core/engine/processes/calculate/processes/settle/collect/utils/buildReading/readLiveChildren.ts	2
+last-row	resolveLiveItem	src/core/engine/processes/calculate/structures/state/utils/selections/resolveLiveItem.ts	4
+last-row	(anonymous)	src/core/engine/processes/calculate/processes/settle/utils/lifetimes/readChildren.ts	2
+last-row	projectOutput	src/core/engine/processes/calculate/structures/state/utils/readings/projectOutput.ts	2
+last-row	isEmptyOutput	src/core/engine/foundations/utils/projection/isEmptyOutput.ts	2
+last-row	readView	src/core/engine/processes/calculate/structures/state/utils/readings/readView.ts	2
+last-row	readAssembledSource	src/core/engine/processes/calculate/processes/settle/collect/utils/sources/readAssembledSource.ts	2
+last-row	isStoredWhole	src/core/engine/processes/calculate/structures/state/utils/readings/isStoredWhole.ts	2
+last-row	buildOutput	src/core/engine/processes/calculate/structures/state/utils/readings/buildOutput.ts	2
+last-row	placeChild	src/core/engine/processes/calculate/structures/state/utils/readings/placeChild.ts	2
+last-row	get name	src/core/surface/runtime/FieldNode.ts	2
+last-row	get isDetached	src/core/surface/runtime/FieldNode.ts	2
+last-row-with-fragment	hasOwnProperty	winglet/common-utils/dist/libs/hasOwnProperty/hasOwnProperty.mjs	2
+last-row-with-fragment	isEmptyObject	winglet/common-utils/dist/utils/filter/isEmptyObject/isEmptyObject.mjs	2
+last-row-with-fragment	isPlainObject	winglet/common-utils/dist/utils/filter/isPlainObject/isPlainObject.mjs	2
+last-row-with-fragment	linkOutcomeChildren	src/core/engine/processes/calculate/processes/reflect/utils/outcome/steps/linkOutcomeChildren.ts	2
+last-row-with-fragment	settleChildBaseline	src/core/engine/processes/calculate/processes/reflect/utils/record/publishRecordChildren/settleChildBaseline.ts	2
+last-row-with-fragment	publishRecordChildren	src/core/engine/processes/calculate/processes/reflect/utils/record/publishRecordChildren.ts	2
+last-row-with-fragment	findLiveTwin	src/core/engine/processes/calculate/structures/state/utils/selections/findLiveTwin.ts	6
+last-row-with-fragment	readRef	src/core/engine/processes/calculate/processes/settle/utils/lifetimes/readRef.ts	2
+last-row-with-fragment	readLiveChildren	src/core/engine/processes/calculate/processes/settle/collect/utils/buildReading/readLiveChildren.ts	2
+last-row-with-fragment	resolveLiveItem	src/core/engine/processes/calculate/structures/state/utils/selections/resolveLiveItem.ts	6
+last-row-with-fragment	(anonymous)	src/core/engine/processes/calculate/processes/settle/utils/lifetimes/readChildren.ts	2
+last-row-with-fragment	projectOutput	src/core/engine/processes/calculate/structures/state/utils/readings/projectOutput.ts	2
+last-row-with-fragment	isEmptyOutput	src/core/engine/foundations/utils/projection/isEmptyOutput.ts	2
+last-row-with-fragment	readView	src/core/engine/processes/calculate/structures/state/utils/readings/readView.ts	2
+last-row-with-fragment	readAssembledSource	src/core/engine/processes/calculate/processes/settle/collect/utils/sources/readAssembledSource.ts	2
+last-row-with-fragment	isStoredWhole	src/core/engine/processes/calculate/structures/state/utils/readings/isStoredWhole.ts	2
+last-row-with-fragment	buildOutput	src/core/engine/processes/calculate/structures/state/utils/readings/buildOutput.ts	2
+last-row-with-fragment	placeSelectedChild	src/core/engine/processes/calculate/structures/state/utils/readings/placeChild/placeSelectedChild.ts	2
+last-row-with-fragment	placeChild	src/core/engine/processes/calculate/structures/state/utils/readings/placeChild.ts	2
+last-row-with-fragment	get name	src/core/surface/runtime/FieldNode.ts	2
+last-row-with-fragment	get isDetached	src/core/surface/runtime/FieldNode.ts	2
+field-beside-formulas	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts	6
+field-beside-flags	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts	6
+first-of-few-rows-beside-fields	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts	6
+reset-beside-fields	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts	6
+watchers-beside-subscribers	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts	6
+watchers-beside-subscribers	(anonymous)	src/core/engine/processes/dispatch/utils/chain/utils/compareDocumentOrder.ts	2
+context-beside-fields	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts	6
+few-rows-in-place-of-a-number-beside-fields	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts	6
