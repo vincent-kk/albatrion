@@ -68,7 +68,10 @@ export function compareStep(reference: typeof step): typeof step {
         expect(run).toThrow(
           expect.objectContaining({ code: FormErrorCode.BudgetExceeded }),
         );
-        if (index === 0) return result;
+        if (index === 0) {
+          expect(root.outputValue).toBeUndefined();
+          return result;
+        }
       } else runSettled(run, entry.result, next[index - 1]?.result);
       holdNodes(root, entry.result, held);
     }
