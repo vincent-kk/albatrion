@@ -17,18 +17,29 @@ const ENDLESS = {
   'rows 231': 'input 3 ' + FormErrorCode.BudgetExceeded,
 };
 
+/** Pairs that open on one side only, for the reason `unrelatedData.workload.test.ts` gives. */
+const REFUSED = {
+  'opens | controls.inject': 2,
+  'overlay | opens': 1,
+};
+
 it('gives arrays the same default rows with fields and data no expression reads', () => {
   const comparison = createPlayComparison();
   for (const [answered, random] of listObjectForms()) {
     const form = addArrayDefaults(mergeRootWrites(answered), random);
     if (!form) continue;
     const wider = addUnrelatedData(form, random);
-    const [wanted, given] = [form, wider].map((each) => playForm(each));
-    if (typeof wanted === 'string' || typeof given === 'string') continue;
-    comparePlays(comparison, wider, wanted!, omitUnrelated(given!));
+    const given = playForm(wider);
+    comparePlays(
+      comparison,
+      wider,
+      playForm(form),
+      typeof given === 'string' ? given : omitUnrelated(given),
+    );
   }
-  const { different, failed, distinct } = comparison;
+  const { different, failed, refused, distinct } = comparison;
   expect(different).toEqual([]);
   expect(failed).toEqual(ENDLESS);
-  expect(distinct.size).toBeGreaterThan(1500);
+  expect(refused).toEqual(REFUSED);
+  expect(distinct.size).toBe(2235);
 });

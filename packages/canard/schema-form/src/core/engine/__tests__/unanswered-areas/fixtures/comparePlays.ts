@@ -2,12 +2,17 @@ import { isDeepStrictEqual } from 'node:util';
 
 import type { InputReading } from './playForm';
 
+/** What `playForm` gives: the readings of a form, or the refusal of one that does not open. */
+type Play = readonly InputReading[] | string;
+
 /** What the comparison of many pairs of forms found. */
 export interface PlayComparison {
   /** The compared forms, each once. */
   readonly distinct: Set<string>;
   /** The first difference of each pair that has any. */
   readonly different: string[];
+  /** How many pairs a refusal kept from comparing though the two ended differently, by `<agreed form> | <changed form>`. */
+  readonly refused: Record<string, number>;
   /** The inputs that failed in the form to agree with, by the name of the pair. */
   readonly failed: Record<string, string>;
 }
@@ -16,23 +21,34 @@ export interface PlayComparison {
 export const createPlayComparison = (): PlayComparison => ({
   distinct: new Set(),
   different: [],
+  refused: {},
   failed: {},
 });
 
+/** Name the refusal of a form that did not open. */
+const nameOpening = (play: Play): string =>
+  typeof play === 'string' ? play : 'opens';
+
 /**
  * Compare what two forms showed after each input: the error that ended it, its reports, every value and the
- * output.
+ * output. A pair of which a form does not open is not compared; two different refusals, or one, are counted.
  * @param comparison - Gains the form and what was found.
  * @param form - The form that was changed or played another way, with its name.
- * @param wanted - The readings of the form it has to agree with.
- * @param given - Its readings.
+ * @param wanted - The play of the form it has to agree with.
+ * @param given - Its play.
  */
 export function comparePlays(
-  { distinct, different, failed }: PlayComparison,
+  { distinct, different, refused, failed }: PlayComparison,
   { name, ...form }: { readonly name: number | string },
-  wanted: readonly InputReading[],
-  given: readonly InputReading[],
+  wanted: Play,
+  given: Play,
 ): void {
+  if (typeof wanted === 'string' || typeof given === 'string') {
+    const names = [wanted, given].map(nameOpening);
+    const pair = names.join(' | ');
+    if (names[0] !== names[1]) refused[pair] = (refused[pair] ?? 0) + 1;
+    return;
+  }
   distinct.add(JSON.stringify(form));
   const at = wanted.findIndex(
     (reading, index) => !isDeepStrictEqual(given[index], reading),

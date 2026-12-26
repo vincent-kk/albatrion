@@ -19,6 +19,7 @@ export interface WrittenPlay {
  * @param form - A form with the unrelated fields, whose expressions call `pass`.
  * @param isWriting - Tells whether a call writes.
  * @returns Both plays, or the refusal of a form that does not open.
+ * @throws Error when the form opens only with the function that does not write.
  */
 export function playWithWrites(
   form: Form,
@@ -47,7 +48,7 @@ export function playWithWrites(
       targets.clear();
     },
   );
-  if (typeof given === 'string') return given;
+  if (typeof given === 'string') throw new Error(given);
   const isRefusal = ({ code }: InputReading['reports'][number]): boolean =>
     code === FormErrorCode.WriteInObserver;
   return {
