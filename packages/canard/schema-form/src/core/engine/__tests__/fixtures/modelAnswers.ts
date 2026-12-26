@@ -42,11 +42,10 @@ export interface ModelAnswer {
 }
 
 /** Read every answered form. */
-export const readModelAnswers = (): ModelAnswer[] =>
-  readFileSync(
-    resolve(__dirname, '../../../../../tools/model-scenes/answers.jsonl'),
-    'utf8',
-  )
+export const readModelAnswers = (
+  file = resolve(__dirname, '../../../../../tools/model-scenes/answers.jsonl'),
+): ModelAnswer[] =>
+  readFileSync(file, 'utf8')
     .trimEnd()
     .split('\n')
     .map((line) => JSON.parse(line));

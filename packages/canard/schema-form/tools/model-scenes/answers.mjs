@@ -3,15 +3,15 @@
  * Run it only when the model or the forms change: `node tools/model-scenes/answers.mjs`.
  * To compare more forms than the recorded ones, name one family and a file outside the repository:
  * `node tools/model-scenes/answers.mjs <family> <forms> <workers> <file>`.
+ * To answer a JSONL file without dropping inputs: `node tools/model-scenes/answers.mjs --file <forms> <answers>`.
  * A random form is left out when the model does not settle it, or needs longer than the time limit; the totals are
  * printed. A named form must be answered in full.
  */
-import { spawn, spawnSync } from 'node:child_process';
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 
+import { ModelWorker } from './model-worker.mjs';
 import { createArrivalForm } from './arrival-forms.mjs';
 import { createConditionForm } from './condition-forms.mjs';
 import { createEnteringForm } from './entering-forms.mjs';
@@ -58,51 +58,36 @@ const FAMILIES = {
   enterings: { create: createEnteringForm, recorded: 200 },
 };
 
-const STRUCTURE_LIMIT = 60;
-const WAVE_LIMIT = 24;
-const SECONDS_PER_FORM = 4;
-
 const here = dirname(fileURLToPath(import.meta.url));
-const [family, wanted, workers = 2, file] = process.argv.slice(2);
-if (family && !(FAMILIES[family] && Number(wanted) > 0 && file))
-  throw new Error('usage: answers.mjs [' + Object.keys(FAMILIES).join('|') + ' <forms> <workers> <file>]');
-const target = file ? resolve(file) : resolve(here, 'answers.jsonl');
+const args = process.argv.slice(2);
+const fromFile = args[0] === '--file';
+const [family, wanted, workers = 2, file] = fromFile ? [] : args;
+const positive = (value) => Number.isSafeInteger(Number(value)) && Number(value) > 0;
+const isDraw = args.length === 4 && Object.hasOwn(FAMILIES, family) && positive(wanted) && positive(workers);
+if (fromFile ? args.length !== 3 : args.length && !isDraw)
+  throw new Error('usage: answers.mjs [--file <forms.jsonl> <answers.jsonl> | ' + Object.keys(FAMILIES).join('|') + ' <forms> <workers> <file>]');
+const target = fromFile ? resolve(args[2]) : file ? resolve(file) : resolve(here, 'answers.jsonl');
 
-const build = spawnSync('lake', ['build', 'answers'], { cwd: here, encoding: 'utf8' });
-if (build.status !== 0) throw new Error('lake build failed\n' + build.stdout + build.stderr);
+ModelWorker.build();
 
-/** Ask the model about one form at a time; a worker that exceeds the limit is replaced. */
-class Worker {
-  /** @private */
-  __start__() {
-    const program = resolve(here, '.lake/build/bin/answers');
-    const started = spawn(program, [String(STRUCTURE_LIMIT), String(WAVE_LIMIT)], { stdio: ['pipe', 'pipe', 'inherit'] });
-    started.stdin.on('error', () => {});
-    // A replaced program can still deliver a line; it answers a form that was given up.
-    createInterface({ input: started.stdout }).on('line', (line) => {
-      if (started === this.process) this.settle?.(JSON.parse(line));
-    });
-    this.process = started;
+/** A handwritten form needs every input, so a skipped step fails the whole file before it is written. */
+async function answerAll(forms) {
+  const worker = new ModelWorker();
+  const records = [];
+  try {
+    for (const form of forms) records.push(await worker.complete(form));
+  } finally {
+    worker.stop();
   }
-  ask(form) {
-    if (!this.process) this.__start__();
-    return new Promise((done) => {
-      const timer = setTimeout(() => {
-        this.stop();
-        done({ error: 'time limit' });
-      }, SECONDS_PER_FORM * 1000);
-      this.settle = (answer) => {
-        clearTimeout(timer);
-        done(answer);
-      };
-      this.process.stdin.write(JSON.stringify(form) + '\n');
-    });
-  }
-  stop() {
-    this.settle = undefined;
-    this.process?.kill('SIGKILL');
-    this.process = undefined;
-  }
+  return records;
+}
+
+/** Strip any saved readings before the model sees a replay. */
+function readForms(path) {
+  return readFileSync(path, 'utf8').trimEnd().split('\n').map((line, index) => {
+    const { name = index + 1, reads, ...form } = JSON.parse(line);
+    return { name, ...form };
+  });
 }
 
 const record = (name, form, answer) => ({
@@ -112,15 +97,6 @@ const record = (name, form, answer) => ({
   reads: answer.map(({ reads }) => reads),
 });
 
-const examiner = new Worker();
-const named = [];
-for (const { name, ...form } of NAMED_FORMS) {
-  const { answer, error } = await examiner.ask(form);
-  if (error !== undefined || answer.length !== form.steps.length + 1) throw new Error(`the model does not answer ${name}: ${error}`);
-  named.push(record(name, form, answer));
-}
-examiner.stop();
-
 /** Draw forms of one family until the model has answered enough of them. */
 async function draw(name, limit) {
   const { create } = FAMILIES[name];
@@ -129,7 +105,7 @@ async function draw(name, limit) {
   const seen = new Set();
   let seed = 0;
   const work = async () => {
-    const worker = new Worker();
+    const worker = new ModelWorker();
     while (kept.size < limit) {
       const number = ++seed;
       const form = create(number);
@@ -152,7 +128,13 @@ async function draw(name, limit) {
   return forms.map(([, form]) => form);
 }
 
-const forms = [];
-for (const [name, { recorded }] of Object.entries(FAMILIES))
-  if (!family || family === name) forms.push(...(await draw(name, family ? Number(wanted) : recorded)));
-writeFileSync(target, [...(family ? [] : named), ...forms].map((form) => JSON.stringify(form)).join('\n') + '\n');
+async function collect() {
+  if (fromFile) return answerAll(readForms(args[1]));
+  if (family) return draw(family, Number(wanted));
+  const forms = await answerAll(NAMED_FORMS);
+  for (const [name, { recorded }] of Object.entries(FAMILIES)) forms.push(...(await draw(name, recorded)));
+  return forms;
+}
+
+const forms = await collect();
+writeFileSync(target, forms.map((form) => JSON.stringify(form)).join('\n') + '\n');
