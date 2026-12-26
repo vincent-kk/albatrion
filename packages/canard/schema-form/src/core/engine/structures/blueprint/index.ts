@@ -23,7 +23,6 @@ export type {
   BlueprintNode,
   PropertyDeclaration,
   SchemaFragment,
-  StoredSourceAddress,
   StrategyCapability,
 } from './types/node';
 export type {

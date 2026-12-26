@@ -1,5 +1,3 @@
-import { isArray } from '@winglet/common-utils/filter';
-
 import {
   NODE_STRATEGY_TERMINAL,
 } from '@/schema-form/constants/fieldNodeStrategies';
@@ -27,7 +25,6 @@ import type {
   SchemaInput,
 } from '../types/analysis';
 import type { PropertyDeclaration } from '../../../structures/blueprint';
-import { createOpaqueSourceLayout } from './utils/children/createOpaqueSourceLayout';
 import { deferNodeChildren } from './utils/children/deferNodeChildren';
 import { populateNodeChildren } from './utils/children/populateNodeChildren';
 import { collectDeclarations } from './utils/declarations/collectDeclarations';
@@ -39,12 +36,6 @@ import { validateIntrinsicTerminalOptions } from './utils/nodeTypes/validateIntr
 import { getTemplateKey } from './utils/references/getTemplateKey';
 import { ownDeclarations } from './utils/declarations/ownDeclarations';
 import { retainDefaultSchema } from './utils/declarations/retainDefaultSchema';
-
-/** A terminal union can still store an opaque object or array. */
-function hasOpaqueUnion(node: MutableNode): boolean {
-  return node.kind === NODE_TYPE_UNION && isArray(node.schemaType) &&
-    (node.schemaType.includes(SCHEMA_TYPE_OBJECT) || node.schemaType.includes(SCHEMA_TYPE_ARRAY));
-}
 
 /** Static construction has no active gated declaration IDs. */
 const NO_ACTIVE_DECLARATION_IDS: readonly number[] = [];
@@ -147,13 +138,7 @@ export const buildNodes = (
   const ancestry = recurring ? new Map(constructing) : constructing;
   if (!recurring) ancestry.set(shape, nodes);
   for (const node of nodes) {
-    if (node.strategyCapability.kind === NODE_STRATEGY_TERMINAL) {
-      if (node.kind === SCHEMA_TYPE_OBJECT || node.kind === SCHEMA_TYPE_ARRAY || hasOpaqueUnion(node))
-        Object.defineProperty(node, 'readOpaqueSourceLayout', {
-          value: createOpaqueSourceLayout(context, node),
-        });
-      continue;
-    }
+    if (node.strategyCapability.kind === NODE_STRATEGY_TERMINAL) continue;
     const populate = (draft: MutableNode) => {
       populateNodeChildren(context, draft, (owner, entries, location) =>
         buildNodes(owner, entries, location, ancestry),
