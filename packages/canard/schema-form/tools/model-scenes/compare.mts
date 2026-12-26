@@ -19,6 +19,7 @@ const matches = [];
 const differences = [];
 const refused: Record<string, (string | number)[]> = {};
 const worker = new ModelWorker();
+let isBuilt = false;
 try {
   for (const answer of readModelAnswers(positionals[0])) {
     const verdict = judgeModelAnswer(answer);
@@ -29,10 +30,17 @@ try {
       const { reads, ...form } = answer;
       const difference = { name: answer.name, form, input, ...verdict };
       if (differences.length < limit) {
-        if (!differences.length) ModelWorker.build();
-        const reduced = await shrink(worker, answer, verdict);
-        differences.push({ ...difference, reduced });
-        console.log(JSON.stringify({ name: answer.name, reduced }));
+        try {
+          if (!isBuilt) {
+            ModelWorker.build();
+            isBuilt = true;
+          }
+          const reduced = await shrink(worker, answer, verdict);
+          differences.push({ ...difference, reduced });
+        } catch (cause) {
+          const shrinkError = cause instanceof Error ? cause.message : String(cause);
+          differences.push({ ...difference, shrinkError });
+        }
       } else differences.push(difference);
     }
   }
@@ -49,7 +57,6 @@ const summary = {
   served,
   differencesPer200Served: served ? (200 * differences.length) / served : null,
 };
-console.log(JSON.stringify({ matches, differences: differences.map(({ name }) => name), refused }));
 console.log(JSON.stringify(summary, null, 2));
 if (values.report)
   writeFileSync(values.report, JSON.stringify({ summary, matches, refused, differences }, null, 2) + '\n');

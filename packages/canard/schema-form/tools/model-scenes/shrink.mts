@@ -46,14 +46,14 @@ function* candidates(form: Form): Generator<Form> {
  */
 export async function shrink(worker: ModelWorker, answer: ModelAnswer, original: Difference) {
   const { reads, ...form } = answer;
-  const reproduce = async (candidate: Form) => {
-    const confirmed = await worker.complete(candidate, false);
+  const reproduce = async (candidate: Form, required = false) => {
+    const confirmed = await worker.complete(candidate, required);
     if (!confirmed) return;
     const difference = judgeModelAnswer(confirmed);
     if (difference.kind === 'different' && difference.index === candidate.steps.length && difference.error === original.error)
       return { form: candidate, difference };
   };
-  let current = await reproduce({ ...form, steps: form.steps.slice(0, original.index) });
+  let current = await reproduce({ ...form, steps: form.steps.slice(0, original.index) }, true);
   if (!current) throw new Error(`Cannot reproduce ${answer.name} with the current model`);
   for (;;) {
     let reduced = false;
