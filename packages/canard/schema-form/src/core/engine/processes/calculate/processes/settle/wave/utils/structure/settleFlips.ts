@@ -26,9 +26,9 @@ export function settleFlips(state: State, flips: readonly number[]): void {
     const former = left.get(slot);
     left.delete(slot);
     enqueueRules(state, id);
-    // Conditions read the loaded value here until the field appears, and nothing below a conflict.
+    // Conditions read the loaded value here until the field appears, and nothing below a value or a conflict.
     enqueueAddressReaders(state, id);
-    if (excludesContainer(state, id))
+    if (state.kind[id] === LEAF || excludesContainer(state, id))
       touchTwinReaders(state, id, state.stored[slot], undefined);
     releaseKey(state, id);
     const continues =

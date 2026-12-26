@@ -33,7 +33,6 @@ const DEFERRED = [
   'row-condition-reads-a-key-beside-another-row-type input 1 /d/0/f:',
   'formula-in-rows-of-a-list-that-loses-its-value input 1 /d:',
   'rows-of-a-list-another-type-held input 1 /d/0/g:',
-  'row-under-a-conflict-shows-again input 1 output:',
   // The cause of `condition-reads-place-hidden-by-its-fragment`.
   'arrivals 108 input 0',
   FAILS_TO_OPEN + ' load: UNKNOWN_JSON_SCHEMA',

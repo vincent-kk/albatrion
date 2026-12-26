@@ -1,4 +1,4 @@
-import { OBJECT } from '../../../../structures/graph/constants/occurrenceKinds';
+import { LEAF } from '../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../structures/state/types/state';
 import { touchUnownedReaders } from './touchUnownedReaders';
 
@@ -17,6 +17,6 @@ export function touchTwinReaders(
 ): void {
   const map = state.instanceMap[id];
   for (const local of state.selectionAt[id]?.twins ?? [])
-    if (state.kind[map[local]] === OBJECT)
+    if (state.kind[map[local]] !== LEAF)
       touchUnownedReaders(state, map[local], before, after);
 }

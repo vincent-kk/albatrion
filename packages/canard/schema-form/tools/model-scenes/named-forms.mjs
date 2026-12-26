@@ -1828,4 +1828,20 @@ export const NAMED_FORMS = [
     initial: { dial: 0, pouch: [4] },
     steps: [{ set: ['dial', 1] }],
   },
+  {
+    name: 'condition-reads-below-a-field-only-null-fits',
+    schema: {
+      type: 'object',
+      properties: { n: number, q: { ...number, controls: { active: '../s/x === 1' } } },
+      allOf: [
+        { controls: { active: '/n !== 1' }, properties: { s: { type: ['string', 'null'] } } },
+        {
+          controls: { active: '/n !== 1' },
+          properties: { s: { type: ['object', 'null'], properties: fields('x') } },
+        },
+      ],
+    },
+    initial: { s: { x: 1 }, q: 9 },
+    steps: [],
+  },
 ];

@@ -12,9 +12,6 @@ const spellPlaces = (input: number, places: readonly string[]): string[] =>
 /** The places a stale condition of a field leaves wrong: its decision, the liveness and the facts it remembers. */
 const listDecision = (input: number, field: string): string[] =>
   spellPlaces(input, ['solved ' + field, 'live ' + field, 'key ' + field]);
-/** The same for a fragment of a row, which selects the declaration of `v` and hides nothing by itself. */
-const listRowDecision = (input: number, row: string): string[] =>
-  spellPlaces(input, ['solved ' + row, 'solved ' + row + '/v', 'key ' + row]);
 
 /**
  * Forms that hold a decision made before what it reads was a field, with every place that differs. A form that is not
@@ -31,9 +28,6 @@ const KNOWN: Record<string, readonly string[]> = {
     1,
     '/d/0/f',
   ),
-  'row-under-a-conflict-shows-again': listRowDecision(0, '/s/0'),
-  // The cause of `row-under-a-conflict-shows-again`.
-  'conflicts 194': [0, 1].flatMap((input) => listRowDecision(input, '/s/1')),
   // The cause of `condition-reads-place-hidden-by-its-fragment`.
   'arrivals 108': listDecision(0, '/q'),
   // The cause of `rules-read-below-a-number-or-object-that-holds-a-list`.
@@ -56,5 +50,5 @@ it('holds after every input what it derives again from its values', () => {
       different[answer.name] = [...new Set(differences.map(readPlace))];
   }
   expect(different).toEqual(KNOWN);
-  expect(compared).toEqual({ forms: 3628, inputs: 14_789 });
+  expect(compared).toEqual({ forms: 3629, inputs: 14_790 });
 });
