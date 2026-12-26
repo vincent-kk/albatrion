@@ -14,7 +14,7 @@ import { holdOwnRows } from './holdOwnRows';
  */
 export function divideLeaving(state: State): void {
   const { received, loaded, rows, former } = state.work;
-  if (received.size === 0 && loaded.length === 0 && rows.length === 0) return;
+  if (received.size === 0 && loaded.length === 0 && rows.size === 0) return;
   const places = listLeavingPlaces(state);
   if (places.size === 0) return;
   const known = new Map<number, Standing>();
@@ -27,7 +27,9 @@ export function divideLeaving(state: State): void {
       received.delete(id);
       divideObject(state, id, read);
     }
-  holdOwnRows(state, takeAll(rows, isLeaving), read);
+  const leavingRows = [...rows].filter(isLeaving);
+  for (const row of leavingRows) rows.delete(row);
+  holdOwnRows(state, leavingRows, read);
   divideLoaded(state, state, takeAll(loaded, isLeaving), read);
 }
 /** Take the entries that pass out of a list. */

@@ -14,7 +14,7 @@ import { isDeclaredPlace } from './isDeclaredPlace';
  */
 export function holdOwnRows(
   state: State,
-  rows: readonly number[],
+  rows: Iterable<number>,
   read?: ReadDecision,
 ): void {
   for (const row of rows)

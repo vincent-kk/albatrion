@@ -11,5 +11,5 @@ export function listOpenRow(state: State, row: number): void {
     state.stored[state.slot[row]] !== undefined &&
     state.selectionAt[row]?.initial.selections.length === 0
   )
-    state.work.rows.push(row);
+    state.work.rows.add(row);
 }

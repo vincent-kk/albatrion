@@ -53,7 +53,7 @@ export interface SettlementWork {
   /** Arrays the caller wrote as a whole. Every row of theirs is a new one, which nothing had declared before the input. */
   readonly replaced: Set<number>;
   /** Rows that got a value and that only a condition declares, given to their array where the layout of the step offers no field. */
-  readonly rows: number[];
+  readonly rows: Set<number>;
   /** The rows the input added or moved, whose conditions are first read through the declarations of their position. */
   readonly arrivals: Map<number, Arrival>;
   /** What the rows that end while others move or enter showed: liveness by field, facts by selection, decisions by condition. */
