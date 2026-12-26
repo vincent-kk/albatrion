@@ -1,5 +1,5 @@
-import { ARRAY } from '../../../../../../structures/graph/constants/occurrenceKinds';
-import type { State } from '../../../../../../structures/state/types/state';
+import { ARRAY } from '../../../../../structures/graph/constants/occurrenceKinds';
+import type { State } from '../../../../../structures/state/types/state';
 
 /**
  * Tell whether a field is a row of a list that has yet to take a value the input wrote to the list or to an object around

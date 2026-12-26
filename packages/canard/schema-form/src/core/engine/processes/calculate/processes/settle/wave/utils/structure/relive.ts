@@ -19,11 +19,11 @@ import { journalWrite } from '../../../utils/journal/journalWrite';
 import { enqueueRawReaders } from '../../../utils/selections/enqueueRawReaders';
 import { reliveSelectedFlags } from '../../../utils/selections/reliveSelectedFlags';
 import { parkPortions } from '../entry/parkPortions';
+import { isLiveAt } from './isLiveAt';
 import { noteReadExtent } from './noteReadExtent';
-import { isLiveAt } from './relive/isLiveAt';
 import { recordFlip } from './relive/recordFlip';
 import { reliveGroup } from './relive/reliveGroup';
-import { waitsForList } from './relive/waitsForList';
+import { waitsForList } from './waitsForList';
 
 /**
  * Decide whether a field is live and carry a change to its subtree. A field that leaves reads as absent and keeps its

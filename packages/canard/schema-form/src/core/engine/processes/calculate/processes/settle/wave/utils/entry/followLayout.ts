@@ -1,6 +1,8 @@
 import type { FormReading } from '../../../../../structures/state/types/formReading';
 import type { State } from '../../../../../structures/state/types/state';
-import { applyStructure } from '../structure/applyStructure';
+import { applyLayout } from '../structure/applyLayout';
+import { storeSelections } from '../structure/storeSelections';
+import { divideLeaving } from './divideLeaving';
 import { divideLoaded } from './divideLoaded';
 import { takeMatching } from './divideLoaded/takeMatching';
 import { divideReceived } from './divideReceived';
@@ -10,10 +12,12 @@ import { readDecided } from './readDecided';
  * Let the fields follow the conditions just decided and divide what the input brought by them, before any of it takes a
  * default instead.
  * @param state - The state after a decision; `loaded` keeps what lies in a row that may still show in this step.
- * @param form - The form the first step of an input was decided on.
+ * @param form - The form the step was decided on, when it is not the state.
  */
-export function followLayout(state: State, form?: FormReading): void {
-  applyStructure(state, form);
+export function followLayout(state: State, form: FormReading = state): void {
+  const layout = storeSelections(state, form);
+  divideLeaving(state);
+  applyLayout(state, layout);
   divideReceived(state);
   divideDecided(state);
 }

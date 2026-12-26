@@ -1,7 +1,7 @@
-import { ARRAY } from '../../../../../../structures/graph/constants/occurrenceKinds';
-import type { State } from '../../../../../../structures/state/types/state';
-import { isAdmitted } from './isAdmitted';
-import { isEligible } from './isEligible';
+import { ARRAY } from '../../../../../structures/graph/constants/occurrenceKinds';
+import type { State } from '../../../../../structures/state/types/state';
+import { isAdmitted } from './relive/isAdmitted';
+import { isEligible } from './relive/isEligible';
 
 /**
  * Tell whether a field is live: its parent is live and admits it, every applied `active` of the field holds and its

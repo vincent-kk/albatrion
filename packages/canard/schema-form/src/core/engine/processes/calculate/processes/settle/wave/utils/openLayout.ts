@@ -1,5 +1,6 @@
 import type { State } from '../../../../structures/state/types/state';
-import { applyStructure } from './structure/applyStructure';
+import { applyLayout } from './structure/applyLayout';
+import { storeSelections } from './structure/storeSelections';
 
 /**
  * Show the fields no condition hides in a form that has seen no input, so its first input finds the field it
@@ -8,5 +9,5 @@ import { applyStructure } from './structure/applyStructure';
  */
 export function openLayout(state: State): void {
   state.work.layoutQueue.add(0);
-  applyStructure(state);
+  applyLayout(state, storeSelections(state, state));
 }

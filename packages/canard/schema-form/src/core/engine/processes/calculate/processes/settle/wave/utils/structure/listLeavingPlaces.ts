@@ -1,6 +1,6 @@
 import { OBJECT } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../structures/state/types/state';
-import { isLiveAt } from './relive/isLiveAt';
+import { isLiveAt } from './isLiveAt';
 
 /** What a layout step takes away, as its outermost places. */
 export interface LeavingPlaces {
