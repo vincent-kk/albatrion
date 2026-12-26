@@ -1,10 +1,6 @@
-import { applyAnswerStep } from '@/schema-form/core/engine/__tests__/fixtures/applyAnswerStep';
 import type { ModelAnswer } from '@/schema-form/core/engine/__tests__/fixtures/modelAnswers';
-import {
-  openAnswerForm,
-  readInputFailure,
-} from '@/schema-form/core/engine/__tests__/fixtures/openAnswerForm';
-import { mountFieldNode } from '@/schema-form/core/surface';
+import { openAnswerForm } from '@/schema-form/core/engine/__tests__/fixtures/openAnswerForm';
+import { playAnswer } from '@/schema-form/core/engine/__tests__/fixtures/playAnswer';
 
 import {
   observeEngineOperations,
@@ -26,6 +22,7 @@ export interface RebuiltAnswer {
  * Give a form the inputs of a model answer and compare what it holds after each with the same made again.
  * @param answer - The form and its inputs.
  * @returns The refusal, or what was compared and found.
+ * @throws Error when an input was not applied.
  */
 export function rebuildAnswerForm(answer: ModelAnswer): RebuiltAnswer {
   const root = openAnswerForm(answer);
@@ -41,9 +38,7 @@ export function rebuildAnswerForm(answer: ModelAnswer): RebuiltAnswer {
     );
   });
   try {
-    readInputFailure(() => mountFieldNode(root as any));
-    for (const step of answer.steps)
-      readInputFailure(() => applyAnswerStep(root, structuredClone(step)));
+    playAnswer(root, answer);
   } finally {
     stop();
   }

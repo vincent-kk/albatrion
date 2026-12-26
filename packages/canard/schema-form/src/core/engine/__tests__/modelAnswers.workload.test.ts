@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 
 import { judgeModelAnswer } from './fixtures/judgeModelAnswer';
-import { readModelAnswers } from './fixtures/modelAnswers';
+import { FAILS_TO_OPEN, readModelAnswers } from './fixtures/modelAnswers';
 
 /** Forms the engine refuses, by the name of the refusal. */
 const REFUSED = {
@@ -45,7 +45,7 @@ const DEFERRED = [
   'row-under-a-conflict-shows-again input 1 output:',
   // The cause of `condition-reads-place-hidden-by-its-fragment`.
   'arrivals 108 input 0',
-  'terminals 53 load: UNKNOWN_JSON_SCHEMA',
+  FAILS_TO_OPEN + ' load: UNKNOWN_JSON_SCHEMA',
   // The cause of `rules-read-below-a-number-or-object-that-holds-a-list`.
   'listArrivals 181 input 0',
   // The cause of `rows-written-as-their-list-hides`.

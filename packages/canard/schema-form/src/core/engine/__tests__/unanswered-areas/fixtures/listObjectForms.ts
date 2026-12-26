@@ -1,7 +1,7 @@
 import { isPlainObject } from '@winglet/common-utils/filter';
 
 import { type Random, createRandom } from '../../fixtures/createRandom';
-import { readModelAnswers } from '../../fixtures/modelAnswers';
+import { readOpeningAnswers } from '../../fixtures/modelAnswers';
 import type { Form } from './playForm';
 
 /**
@@ -9,7 +9,7 @@ import type { Form } from './playForm';
  * @returns Each with a source of draws of its own, so that a form added to the answers changes no other.
  */
 export const listObjectForms = (): [form: Form, random: Random][] =>
-  readModelAnswers()
+  readOpeningAnswers()
     .filter(
       ({ schema, initial }) =>
         schema.type === 'object' && isPlainObject(initial),

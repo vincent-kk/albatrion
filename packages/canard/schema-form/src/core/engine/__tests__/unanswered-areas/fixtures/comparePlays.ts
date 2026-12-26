@@ -8,7 +8,7 @@ export interface PlayComparison {
   readonly distinct: Set<string>;
   /** The first difference of each pair that has any. */
   readonly different: string[];
-  /** The pairs whose two forms failed at the same input with the same error, by name. */
+  /** The inputs that failed in the form to agree with, by the name of the pair. */
   readonly failed: Record<string, string>;
 }
 
@@ -47,7 +47,8 @@ export function comparePlays(
         JSON.stringify(wanted[at]),
       ].join(' '),
     );
-  const failure = wanted.findIndex((reading) => reading.failure);
-  if (failure >= 0)
-    failed[name] = 'input ' + failure + ' ' + wanted[failure]!.failure;
+  const failures = wanted.flatMap(({ failure }, index) =>
+    failure ? ['input ' + index + ' ' + failure] : [],
+  );
+  if (failures.length) failed[name] = failures.join(', ');
 }

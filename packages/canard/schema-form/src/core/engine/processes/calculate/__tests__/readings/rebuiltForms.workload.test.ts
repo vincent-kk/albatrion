@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 
-import { readModelAnswers } from '@/schema-form/core/engine/__tests__/fixtures/modelAnswers';
+import { readOpeningAnswers } from '@/schema-form/core/engine/__tests__/fixtures/modelAnswers';
 
 import { rebuildAnswerForm } from './fixtures/rebuildAnswerForm';
 
@@ -24,16 +24,17 @@ const KNOWN: Record<string, string> = {
 };
 
 it('holds after every input what it derives again from its values', () => {
-  let forms = 0;
+  const compared = { forms: 0, inputs: 0 };
   const different: Record<string, string> = {};
-  for (const answer of readModelAnswers()) {
-    const { refusal, differences } = rebuildAnswerForm(answer);
+  for (const answer of readOpeningAnswers()) {
+    const { refusal, inputs, differences } = rebuildAnswerForm(answer);
     if (refusal) continue;
-    forms++;
+    compared.forms++;
+    compared.inputs += inputs;
     if (differences.length) different[answer.name] = differences[0]!;
   }
   const unknown = Object.entries(different).filter(([name]) => !KNOWN[name]);
   expect(unknown).toEqual([]);
   expect(Object.keys(different).sort()).toEqual(Object.keys(KNOWN).sort());
-  expect(forms).toBeGreaterThan(3000);
+  expect(compared).toEqual({ forms: 3610, inputs: 14_734 });
 });

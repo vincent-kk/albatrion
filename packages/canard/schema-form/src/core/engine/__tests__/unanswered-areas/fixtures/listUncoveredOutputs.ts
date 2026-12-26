@@ -4,6 +4,14 @@ import type { FieldNode } from '@/schema-form/core/surface';
 
 import { listSchemas } from './listSchemas';
 
+/** What a check of the arrays of a form found. */
+export interface CheckedSources {
+  /** How many live arrays were looked at. */
+  readonly arrays: number;
+  /** The values the arrays show and their source does not hold. */
+  readonly uncovered: readonly string[];
+}
+
 /** Tell the address of the declaration of a field from the address of the field. */
 const generalize = (path: string): string =>
   path.replace(/\/\d+(?=\/|$)/g, '/*');
@@ -12,11 +20,11 @@ const generalize = (path: string): string =>
  * Create the check that every value an array shows comes from its `source`. A default, a formula or a handler gives a
  * value that was never written, so what they can give is left out.
  * @param schema - The schema of the form.
- * @returns Lists the values below the arrays of a form that their source does not hold.
+ * @returns Looks at every live array of the form.
  */
 export function createSourceCheck(
   schema: Readonly<Record<string, unknown>>,
-): (root: FieldNode) => string[] {
+): (root: FieldNode) => CheckedSources {
   const calculated = new Set(
     listSchemas(schema as Record<string, unknown>).flatMap(
       ([path, { controls, ...declared }]) =>
@@ -50,8 +58,12 @@ export function createSourceCheck(
   return (root) => {
     const nodes = [root];
     for (const node of nodes) nodes.push(...(node.children ?? []));
-    return nodes.flatMap(({ type, outputValue, source, path }) =>
-      type === 'array' ? listUncovered(outputValue, source, path) : [],
-    );
+    const arrays = nodes.filter(({ type }) => type === 'array');
+    return {
+      arrays: arrays.length,
+      uncovered: arrays.flatMap(({ outputValue, source, path }) =>
+        listUncovered(outputValue, source, path),
+      ),
+    };
   };
 }

@@ -50,6 +50,13 @@ export const readModelAnswers = (
     .split('\n')
     .map((line) => JSON.parse(line));
 
+/** The form whose opening fails with an error that is no refusal, a defect of KNOWN-DEFECTS.md (step 03). */
+export const FAILS_TO_OPEN = 'terminals 53';
+
+/** Read the answered forms that open or are refused by name. The judge of the answers pins the one that is neither. */
+export const readOpeningAnswers = (): ModelAnswer[] =>
+  readModelAnswers().filter(({ name }) => name !== FAILS_TO_OPEN);
+
 /** Turn the handler tables of a form into functions in its schema. */
 export function installAnswerHandlers({
   schema,

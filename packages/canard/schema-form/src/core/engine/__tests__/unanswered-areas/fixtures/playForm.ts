@@ -2,11 +2,9 @@ import { type FieldNode, mountFieldNode } from '@/schema-form/core/surface';
 import { FormErrorCode } from '@/schema-form/errors';
 
 import { applyAnswerStep } from '../../fixtures/applyAnswerStep';
+import { applyAndSettle } from '../../fixtures/model-answers/applyAndSettle';
 import type { ModelAnswer } from '../../fixtures/modelAnswers';
-import {
-  openAnswerForm,
-  readInputFailure,
-} from '../../fixtures/openAnswerForm';
+import { openAnswerForm } from '../../fixtures/openAnswerForm';
 
 /** A form without the answers of the model. */
 export type Form = Omit<ModelAnswer, 'reads'>;
@@ -41,7 +39,7 @@ export function playForm(
   const root = openAnswerForm({ reads: [], ...form }, createContext);
   if (typeof root === 'string') return root;
   const read = (run: () => void): InputReading => {
-    const failure = readInputFailure(run, REPORTS);
+    const failure = readFailure(run);
     observe?.(root);
     return {
       failure,
@@ -55,6 +53,18 @@ export function playForm(
       read(() => applyAnswerStep(root, structuredClone(step))),
     ),
   ];
+}
+
+/** Tell the code of the error that ended an input; undefined for an applied one. An error without a code is thrown. */
+function readFailure(run: () => void): string | undefined {
+  try {
+    applyAndSettle(run, REPORTS);
+    return undefined;
+  } catch (error) {
+    const { code } = error as { code?: string };
+    if (code) return code;
+    throw error;
+  }
 }
 
 /** Read the value of every live field below the root by address. */

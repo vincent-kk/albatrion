@@ -6,15 +6,26 @@ import { playForm } from './fixtures/playForm';
 
 it('shows below an array only what its source holds', () => {
   const uncovered: string[] = [];
+  const failed: string[] = [];
   const distinct = new Set<string>();
+  let arrays = 0;
   for (const [{ name, ...form }] of listObjectForms()) {
     if (form.inject) continue;
-    const listUncovered = createSourceCheck(form.schema);
-    const readings = playForm({ name, ...form }, undefined, (root) =>
-      uncovered.push(...listUncovered(root).map((line) => name + ' ' + line)),
-    );
-    if (typeof readings !== 'string') distinct.add(JSON.stringify(form));
+    const checkSources = createSourceCheck(form.schema);
+    const readings = playForm({ name, ...form }, undefined, (root) => {
+      const checked = checkSources(root);
+      arrays += checked.arrays;
+      uncovered.push(...checked.uncovered.map((line) => name + ' ' + line));
+    });
+    if (typeof readings === 'string') continue;
+    distinct.add(JSON.stringify(form));
+    const failure = readings.find((reading) => reading.failure)?.failure;
+    if (failure) failed.push(name + ' ' + failure);
   }
   expect(uncovered).toEqual([]);
-  expect(distinct.size).toBeGreaterThan(3000);
+  expect(failed).toEqual([]);
+  expect({ forms: distinct.size, arrays }).toEqual({
+    forms: 3582,
+    arrays: 15_890,
+  });
 });

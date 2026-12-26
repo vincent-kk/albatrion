@@ -1,10 +1,6 @@
-import { applyAnswerStep } from '@/schema-form/core/engine/__tests__/fixtures/applyAnswerStep';
 import type { ModelAnswer } from '@/schema-form/core/engine/__tests__/fixtures/modelAnswers';
-import {
-  openAnswerForm,
-  readInputFailure,
-} from '@/schema-form/core/engine/__tests__/fixtures/openAnswerForm';
-import { mountFieldNode } from '@/schema-form/core/surface';
+import { openAnswerForm } from '@/schema-form/core/engine/__tests__/fixtures/openAnswerForm';
+import { playAnswer } from '@/schema-form/core/engine/__tests__/fixtures/playAnswer';
 
 import {
   observeEngineOperations,
@@ -26,6 +22,7 @@ export interface RecordedInputs {
  * Give a form the inputs of a model answer through its nodes and keep what reaches the engine.
  * @param answer - The form and its inputs.
  * @returns The inputs, or the refusal of a form that does not open.
+ * @throws Error when an input was not applied.
  */
 export function recordInputs(answer: ModelAnswer): RecordedInputs | string {
   const root = openAnswerForm(answer);
@@ -39,9 +36,7 @@ export function recordInputs(answer: ModelAnswer): RecordedInputs | string {
     };
   });
   try {
-    readInputFailure(() => mountFieldNode(root as any));
-    for (const step of answer.steps)
-      readInputFailure(() => applyAnswerStep(root, structuredClone(step)));
+    playAnswer(root, answer);
   } finally {
     stop();
   }

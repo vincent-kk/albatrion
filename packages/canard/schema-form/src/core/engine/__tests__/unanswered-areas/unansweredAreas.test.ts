@@ -2,7 +2,10 @@ import { expect, it } from 'vitest';
 
 import { createRandom } from '../fixtures/createRandom';
 import { addUnrelatedData } from './fixtures/addUnrelatedData';
-import { createSourceCheck } from './fixtures/listUncoveredOutputs';
+import {
+  type CheckedSources,
+  createSourceCheck,
+} from './fixtures/listUncoveredOutputs';
 import { type Form, type InputReading, playForm } from './fixtures/playForm';
 import { playWithWrites } from './fixtures/playWithWrites';
 import { addUnrelatedFields, omitUnrelated } from './fixtures/unrelatedData';
@@ -43,6 +46,8 @@ const FORM: Form = {
     { overwrite: { on: 1, rows: [{ x: 4, w: 5 }] } },
   ],
 };
+/** No input of the form ends with an error. */
+const APPLIED_INPUTS = [0, ...FORM.steps].map(() => undefined);
 const createContext = () => ({ pass: (value: unknown) => value });
 /** What the model answers when the rows are written instead: it takes no default with rows. */
 const OUTPUTS = [
@@ -86,20 +91,25 @@ it('refuses the writes of a formula and shows what it shows without them', () =>
   if (typeof play === 'string') throw new Error(play);
   expect(play.writes).toBeGreaterThan(0);
   expect(play.given).toEqual(play.wanted);
+  expect(play.wanted.map(({ failure }) => failure)).toEqual(APPLIED_INPUTS);
 });
 
 it('holds in the source of an array what the array shows', () => {
-  const listUncovered = createSourceCheck(FORM.schema);
+  const checkSources = createSourceCheck(FORM.schema);
   const { default: _rows, ...rows } = (FORM.schema.properties as any).rows;
   const form = {
     ...FORM,
     schema: { ...FORM.schema, properties: { on: NUMBER, rows } },
     initial: { on: 1, rows: [{ x: '1', w: 2 }] },
   };
-  const uncovered: string[] = [];
+  const checked: CheckedSources[] = [];
   const readings = playForm(form, undefined, (root) =>
-    uncovered.push(...listUncovered(root)),
+    checked.push(checkSources(root)),
   );
-  expect(readings).toHaveLength(1 + form.steps.length);
-  expect(uncovered).toEqual([]);
+  if (typeof readings === 'string') throw new Error(readings);
+  expect(readings.map(({ failure }) => failure)).toEqual(APPLIED_INPUTS);
+  // The third step hides the rows.
+  expect(checked).toEqual(
+    [1, 1, 1, 0, 1].map((arrays) => ({ arrays, uncovered: [] })),
+  );
 });

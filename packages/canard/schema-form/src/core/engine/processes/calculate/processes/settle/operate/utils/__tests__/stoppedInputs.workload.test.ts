@@ -3,7 +3,7 @@ import { beforeAll, expect, it } from 'vitest';
 import { createRandom } from '@/schema-form/core/engine/__tests__/fixtures/createRandom';
 import {
   type ModelAnswer,
-  readModelAnswers,
+  readOpeningAnswers,
 } from '@/schema-form/core/engine/__tests__/fixtures/modelAnswers';
 
 import { pickStops } from './fixtures/pickStops';
@@ -49,7 +49,7 @@ beforeAll(countCalculationCalls, 60_000);
 
 it('leaves nothing in a form written for one rule, at whatever call an input stops', () => {
   const { different, forms, inputs, chosen, stops, closing } = stopForms(
-    readModelAnswers().filter(isNamed),
+    readOpeningAnswers().filter(isNamed),
     (calls) => [...calls.keys()],
   );
   expect(different).toEqual([]);
@@ -65,7 +65,7 @@ it('leaves nothing in a form written for one rule, at whatever call an input sto
 it('leaves nothing in a random form, at a drawn call of two drawn functions of each input', () => {
   const random = createRandom(1);
   const { different, forms, inputs, chosen, stops } = stopForms(
-    readModelAnswers().filter((answer) => !isNamed(answer)),
+    readOpeningAnswers().filter((answer) => !isNamed(answer)),
     (calls) => pickStops(calls, random, 2),
   );
   expect(different).toEqual([]);
