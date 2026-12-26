@@ -99,6 +99,35 @@ describe('a row of a hidden list', () => {
 });
 
 /** Every result is the answer of the Lean model. */
+describe('a row an insertion moved past the declared ones', () => {
+  const kept = { ...number, default: 3 };
+  it.each<Case>([
+    [
+      'gives the original of its field back where a field takes it',
+      object(
+        {
+          on: number,
+          l: { type: 'array', prefixItems: [object({ p: kept, h: number })] },
+        },
+        fragment('/on === 1', {
+          l: list(object({ p: { ...number, default: 0 }, h: number })),
+        }),
+      ),
+      {
+        on: 0,
+        l: [
+          { p: 1, v: 6 },
+          { h: 5, x: 1 },
+          { p: 1, v: 6 },
+        ],
+      },
+      [{ insert: ['/l', 0, { p: 0, h: 4 }] }, { set: ['/on', 1] }],
+      { on: 1, l: [{ p: 0, h: 4 }, { p: 1, v: 6 }, { p: 0 }, { p: 0 }] },
+    ],
+  ])('%s', settles);
+});
+
+/** Every result is the answer of the Lean model. */
 describe('a row shows nothing of a field that left it', () => {
   it.each<Case>([
     [

@@ -50,7 +50,7 @@ export interface SettlementWork {
   readonly loaded: number[];
   /** Objects written where none was, by the occurrence that declares their names, divided once the layout of the step is decided. */
   readonly received: Set<number>;
-  /** Arrays the caller wrote as a whole. Every row of theirs is a new one, which nothing had declared before the input. */
+  /** Arrays written as a whole since the last layout step. Every row of theirs is a new one, which nothing had declared. */
   readonly replaced: Set<number>;
   /** Rows that got a value and that only a condition declares, given to their array where the layout of the step offers no field. */
   readonly rows: Set<number>;

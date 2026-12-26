@@ -2,11 +2,9 @@ import type { ReadDecision } from '../../../../../structures/state/types/readDec
 import type { State } from '../../../../../structures/state/types/state';
 import { isReservedName } from '../../../../../structures/state/utils/readings/isReservedName';
 import { holdRow } from '../../../utils/install/holdRow';
-import { isDeclaredPlace } from './isDeclaredPlace';
 
 /**
- * Give rows that got a value to their array where no declaration that applies offers a field. The rows of an array whose
- * own place nothing declares stay with the branch they were written under.
+ * Give rows that got a value to their array where no declaration that applies offers a field.
  * @param state - The state; journals the rows the array takes.
  * @param rows - Rows that got a value and that only a condition declares.
  * @param read - Reads the conditions that offer the rows.
@@ -17,6 +15,7 @@ export function holdOwnRows(
   read: ReadDecision,
 ): void {
   for (const row of rows)
+    // A row the array has already may wait with an original of a field, which holding it anew would drop.
     if (!state.ownRows[state.slot[row]] && isHeldByArray(state, row, read))
       holdRow(state, row, state.stored[state.slot[row]]);
 }
@@ -24,7 +23,5 @@ export function holdOwnRows(
 function isHeldByArray(state: State, row: number, read: ReadDecision): boolean {
   const array = state.parent[row];
   if (state.items[array]?.[state.pos[row]] !== row) return false;
-  return (
-    !isReservedName(state, row, read) && isDeclaredPlace(state, array, read)
-  );
+  return !isReservedName(state, row, read);
 }

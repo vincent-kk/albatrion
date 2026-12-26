@@ -21,15 +21,17 @@ export function noteShownValues(
   form: FormReading,
 ): ReadonlyMap<number, unknown> {
   const shown = new Map<number, unknown>();
+  const lists = new Set<number>();
   for (const id of state.work.layoutQueue) {
-    limitRows(state, form, state.parent[id]);
+    lists.add(state.parent[id]);
     const map = state.instanceMap[id];
     const twins = state.selectionAt[id]?.twins ?? [state.local[id]];
     if (twins.every((twin) => state.kind[map[twin]] === LEAF)) continue;
-    for (const twin of twins) limitRows(state, form, map[twin]);
+    for (const twin of twins) lists.add(map[twin]);
     const value = readShownValue(form, id);
     if (value !== undefined) shown.set(id, value);
   }
+  for (const id of lists) limitRows(state, form, id);
   return shown;
 }
 /** Note a list on show when the form reads fewer rows of it, as while it was hidden or had a type conflict. */
@@ -37,6 +39,6 @@ function limitRows(state: State, form: FormReading, list: number): void {
   if (state.kind[list] !== ARRAY || !state.live[list]) return;
   const value = readShownValue(form, list);
   // A row the input added to a list on show has no place in the source yet.
-  if (form.live[list] && isArray(value)) return;
+  if (isArray(value)) return;
   noteReadExtent(state, list, value);
 }
