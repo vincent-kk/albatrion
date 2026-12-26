@@ -1,13 +1,17 @@
 import { SetValueOption } from '@/schema-form/core/surface';
+import { FormErrorCode } from '@/schema-form/errors';
 
 import { type Form, type InputReading, playForm } from './playForm';
 
 /** What a form shows with a function that only returns its argument, and with one that writes to the form too. */
 export interface WrittenPlay {
   readonly wanted: readonly InputReading[];
+  /** Without the reports of refused writes, which `reported` holds. */
   readonly given: readonly InputReading[];
-  /** The writes the function tried. One that is not refused shows in `given`. */
-  readonly writes: number;
+  /** The addresses the function wrote to in each input, each once. A write that is not refused shows in `given`. */
+  readonly written: readonly (readonly string[])[];
+  /** The addresses each input reported a refused write to, each once. */
+  readonly reported: readonly (readonly (string | undefined)[])[];
 }
 
 /**
@@ -20,19 +24,42 @@ export function playWithWrites(
   form: Form,
   isWriting: () => boolean,
 ): WrittenPlay | string {
-  let writes = 0;
+  const written: string[][] = [];
+  const targets = new Set<string>();
   const createWriter = (root: any) => (value: unknown) => {
-    // No field can be found before the first input has settled.
-    const field = root.find('/unrelatedNumber');
-    if (!field || !isWriting()) return value;
-    field.setValue(9);
+    if (!isWriting()) return value;
     root.setValue({ unrelatedRows: [{ x: 1 }] }, SetValueOption.Merge);
-    writes += 2;
+    targets.add(root.path);
+    // No field can be found before the first operation has settled.
+    const field = root.find('/unrelatedNumber');
+    if (!field) return value;
+    field.setValue(9);
+    targets.add(field.path);
     return value;
   };
   const wanted = playForm(form, () => ({ pass: (value: unknown) => value }));
   if (typeof wanted === 'string') return wanted;
-  const given = playForm(form, (root) => ({ pass: createWriter(root) }));
+  const given = playForm(
+    form,
+    (root) => ({ pass: createWriter(root) }),
+    () => {
+      written.push([...targets].sort());
+      targets.clear();
+    },
+  );
   if (typeof given === 'string') return given;
-  return { wanted, given, writes };
+  const isRefusal = ({ code }: InputReading['reports'][number]): boolean =>
+    code === FormErrorCode.WriteInObserver;
+  return {
+    wanted,
+    given: given.map(({ reports, ...reading }) => ({
+      ...reading,
+      reports: reports.filter((report) => !isRefusal(report)),
+    })),
+    written,
+    // Opening a form with a context is an operation of its own, so the first input can report an address twice.
+    reported: given.map(({ reports }) =>
+      [...new Set(reports.filter(isRefusal).map(({ path }) => path))].sort(),
+    ),
+  };
 }

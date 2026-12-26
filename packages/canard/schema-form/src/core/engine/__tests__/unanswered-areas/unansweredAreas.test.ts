@@ -89,7 +89,10 @@ it('refuses the writes of a formula and shows what it shows without them', () =>
   const form = { ...FORM, schema: addUnrelatedFields(FORM.schema) };
   const play = playWithWrites(form, () => true);
   if (typeof play === 'string') throw new Error(play);
-  expect(play.writes).toBeGreaterThan(0);
+  const both = ['', '/unrelatedNumber'];
+  // The formula is not reached while its rows are hidden.
+  expect(play.written).toEqual([[], both, both, [], both]);
+  expect(play.reported).toEqual(play.written);
   expect(play.given).toEqual(play.wanted);
   expect(play.wanted.map(({ failure }) => failure)).toEqual(APPLIED_INPUTS);
 });

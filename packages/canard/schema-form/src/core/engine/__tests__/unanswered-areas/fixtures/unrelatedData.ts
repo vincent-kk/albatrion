@@ -66,8 +66,8 @@ export function drawUnrelatedData({ next, int }: Random): object {
 export const omitUnrelated = (
   readings: readonly InputReading[],
 ): InputReading[] =>
-  readings.map(({ failure, values, output }) => ({
-    failure,
+  readings.map(({ values, output, ...end }) => ({
+    ...end,
     values: omitFields(values) as InputReading['values'],
     output: omitFields(output),
   }));

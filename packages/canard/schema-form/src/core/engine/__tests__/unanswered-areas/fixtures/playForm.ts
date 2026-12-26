@@ -1,10 +1,13 @@
 import { type FieldNode, mountFieldNode } from '@/schema-form/core/surface';
-import { FormErrorCode } from '@/schema-form/errors';
+import type { FormErrorRecord } from '@/schema-form/errors';
 
 import { applyAnswerStep } from '../../fixtures/applyAnswerStep';
 import { applyAndSettle } from '../../fixtures/model-answers/applyAndSettle';
 import type { ModelAnswer } from '../../fixtures/modelAnswers';
-import { openAnswerForm } from '../../fixtures/openAnswerForm';
+import {
+  type AnswerFormOptions,
+  openAnswerForm,
+} from '../../fixtures/openAnswerForm';
 
 /** A form without the answers of the model. */
 export type Form = Omit<ModelAnswer, 'reads'>;
@@ -12,17 +15,12 @@ export type Form = Omit<ModelAnswer, 'reads'>;
 export interface InputReading {
   /** The code of the error that ended the input. */
   readonly failure: string | undefined;
+  /** The errors and warnings the form reported during the input, in their order. */
+  readonly reports: readonly Pick<FormErrorRecord, 'level' | 'code' | 'path'>[];
   /** The value of every live field by address. */
   readonly values: Readonly<Record<string, unknown>>;
   readonly output: unknown;
 }
-
-/** A write from a function the form called is refused and reported, and the input is applied. */
-const REPORTS = [
-  FormErrorCode.SharedNodeConflict,
-  FormErrorCode.ExpressionThrew,
-  FormErrorCode.WriteInObserver,
-];
 
 /**
  * Give a form its inputs and read it after each.
@@ -33,16 +31,24 @@ const REPORTS = [
  */
 export function playForm(
   form: Form,
-  createContext?: Parameters<typeof openAnswerForm>[1],
+  createContext?: AnswerFormOptions['createContext'],
   observe?: (root: FieldNode) => void,
 ): readonly InputReading[] | string {
-  const root = openAnswerForm({ reads: [], ...form }, createContext);
+  const reports: InputReading['reports'][number][] = [];
+  const root = openAnswerForm(
+    { reads: [], ...form },
+    {
+      createContext,
+      report: ({ level, code, path }) => reports.push({ level, code, path }),
+    },
+  );
   if (typeof root === 'string') return root;
   const read = (run: () => void): InputReading => {
     const failure = readFailure(run);
     observe?.(root);
     return {
       failure,
+      reports: reports.splice(0),
       values: readValues(root),
       output: structuredClone(root.outputValue),
     };
@@ -58,7 +64,7 @@ export function playForm(
 /** Tell the code of the error that ended an input; undefined for an applied one. An error without a code is thrown. */
 function readFailure(run: () => void): string | undefined {
   try {
-    applyAndSettle(run, REPORTS);
+    applyAndSettle(run);
     return undefined;
   } catch (error) {
     const { code } = error as { code?: string };

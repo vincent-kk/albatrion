@@ -20,7 +20,8 @@ export const createPlayComparison = (): PlayComparison => ({
 });
 
 /**
- * Compare what two forms showed after each input: the error that ended it, every value and the output.
+ * Compare what two forms showed after each input: the error that ended it, its reports, every value and the
+ * output.
  * @param comparison - Gains the form and what was found.
  * @param form - The form that was changed or played another way, with its name.
  * @param wanted - The readings of the form it has to agree with.
