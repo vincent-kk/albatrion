@@ -12,8 +12,9 @@ import { refreshTwin } from './refreshTwin';
 /**
  * Rebuild the output of every listed container, deepest first, and append each container whose output
  * object differs from its published one to `notify`. A container that keeps a twin brings it up to date from the kids
- * that changed (`refreshTwin`) and publishes a copy of it; any other is built with `buildOutput`. An output that
- * equals the one standing at its place keeps that object (`keepOutput`).
+ * that changed (`refreshTwin`) and publishes a copy of it; any other is built with `buildOutput`. The value the waves left
+ * is not relied on: nothing keeps it up to date once its last reader left (`isOutputRead`). An output that equals the one
+ * standing at its place keeps that object (`keepOutput`).
  * @param state - The mounted state at commit. Drains `buckets` (filled by `listRebuilds`), emptying each bucket and each
  * drained container's `childOccurrences`; reads `live` and `published`; sets `solved` and `twin` of each live listed
  * container.
@@ -27,12 +28,13 @@ export function rebuildOutputs(state: State, notify: number[]) {
     for (let bucketIndex = 0; bucketIndex < bucket.length; bucketIndex++) {
       const id = bucket[bucketIndex];
       if (state.live[id]) {
-        // Otherwise the waves cleared the value or made one, which holds objects of its children no one has published.
+        // Any other value is one the waves made or cleared: it can be out of date, and its objects are not published.
         const isPublished = state.solved[id] === state.published[id];
         journalWrite(state, 'solved', id);
         const twin = refreshTwin(state, id, state.childOccurrences[id]);
         if (typeof twin === 'boolean') {
-          if (twin) state.solved[id] = copyTwin(state.twin[id]!);
+          if (twin || !isPublished)
+            state.solved[id] = copyTwin(state.twin[id]!);
         } else {
           const out = twin ?? buildOutput(state, id);
           if (!isPublished || !isSameOutput(state.solved[id], out))
