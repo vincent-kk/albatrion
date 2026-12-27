@@ -16,7 +16,6 @@ export function completeWave(
   // A value for an address that stays hidden is void as a source; a caller's one stays with its object.
   if (state.work.parked.size > 0) state.work.parked.clear();
   if (state.work.writtenExtents.size > 0) state.work.writtenExtents.clear();
-  if (state.work.replaced.size > 0) state.work.replaced.clear();
   // The rules of a row without a value observe the form in the wave to come, and the step after it ends the row.
   for (const array of state.work.overlong) state.work.layoutQueue.add(array);
   queueUnreached(state, state.work.reaches);

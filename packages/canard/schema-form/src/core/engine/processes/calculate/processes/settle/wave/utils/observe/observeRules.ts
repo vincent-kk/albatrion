@@ -20,8 +20,7 @@ export interface WaveRequests {
  */
 export function observeRules(state: State): WaveRequests | undefined {
   const derived: [number, unknown][] = [];
-  let hasChanged = state.work.hasForgotten;
-  state.work.hasForgotten = false;
+  let hasChanged = false;
   const reached = state.work.ruleQueue;
   if (reached.length > 0) {
     state.work.ruleQueue = [];

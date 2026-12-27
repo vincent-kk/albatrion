@@ -51,8 +51,6 @@ export interface SettlementWork {
   readonly parked: Map<number, ParkedValue>;
   /** Objects stored with portions of names that only a condition declares, divided once the layout of the step is decided. */
   readonly loaded: Set<number>;
-  /** Arrays written as a whole since the last layout step. Every row of theirs is a new one, which nothing had declared. */
-  readonly replaced: Set<number>;
   /** Rows that got a value and that only a condition declares, given to their array where the layout of the step offers no field. */
   readonly rows: Set<number>;
   /**
@@ -77,8 +75,6 @@ export interface SettlementWork {
   readonly restless: number[];
   /** The fields whose handler ran in the last wave, reported likewise. */
   readonly restlessHandlers: number[];
-  /** Whether a field left with an observation since the last wave; the next wave then still changes something. */
-  hasForgotten: boolean;
   /** Whether two objects that conditions and formulas read agree, kept so many readers of them compare once. */
   compared: ComparedPairs | undefined;
   /** Waves of an input that went past the wave limit; 0 for any other. */

@@ -31,7 +31,7 @@ export function settleFlips(state: State, flips: readonly number[]): void {
     else continueField(state, id);
   }
   for (const slot of left.keys()) {
-    if (forgetObservation(state, slot)) state.work.hasForgotten = true;
+    forgetObservation(state, slot);
     if (state.heldAt[slot] !== state.operation) continue;
     journalWrite(state, 'heldAt', slot);
     state.heldAt[slot] = -1;

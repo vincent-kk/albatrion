@@ -1,6 +1,6 @@
 import type { State } from '../../../../../structures/state/types/state';
 import { listLeavingPlaces } from '../structure/listLeavingPlaces';
-import { type Standing, readStanding } from './divideLeaving/readStanding';
+import { isLeaving } from './divideLeaving/isLeaving';
 import { divideLoaded } from './divideLoaded';
 import { holdOwnRows } from './holdOwnRows';
 import { readDecided } from './readDecided';
@@ -18,10 +18,9 @@ export function divideLeaving(state: State): void {
   if (loaded.size === 0 && rows.size === 0) return;
   const places = listLeavingPlaces(state);
   if (places.slots.size === 0 && places.objects.size === 0) return;
-  const known = new Map<number, Standing>();
-  const isLeaving = (id: number) =>
-    readStanding(state, places, known, id) === 'leaves';
+  const known = new Map<number, boolean>();
+  const leaves = (id: number) => isLeaving(state, places, known, id);
   const read = readDecided(state.snapshot);
-  holdOwnRows(state, takeMatching(rows, isLeaving), read);
-  divideLoaded(state, takeMatching(loaded, isLeaving), read);
+  holdOwnRows(state, takeMatching(rows, leaves), read);
+  divideLoaded(state, takeMatching(loaded, leaves), read);
 }

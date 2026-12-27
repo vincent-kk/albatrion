@@ -27,7 +27,6 @@ export function installArray(
   value: unknown,
   writer: Writer,
 ): void {
-  state.work.replaced.add(id);
   const at = state.slot[id];
   const vacancy = changesVacancy(state, id, value);
   const hadNullSource = hasNullContainerSource(state, id);
