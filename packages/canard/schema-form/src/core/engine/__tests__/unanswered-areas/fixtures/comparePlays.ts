@@ -38,8 +38,9 @@ const nameOpening = (play: Play): string =>
  * @param form - The form that was changed or played another way, with its name.
  * @param wanted - The play of the form it has to agree with.
  * @param given - Its play.
- * @param hasDataBeside - Whether data stands beside the given form, which makes an input of what changes nothing in the
- *   other: such an input may report the failures that stand once more.
+ * @param hasDataBeside - Whether the inputs of the given form also change data beside it. A write that changes nothing
+ *   is no input and reports nothing, but with such data it is one and reports the failures that stand once more
+ *   (`agents-workflow/behavior/DECISIONS.md`, "아무것도 바꾸지 않는 쓰기와 실패한 조건").
  */
 export function comparePlays(
   { distinct, different, refused, failed }: PlayComparison,
