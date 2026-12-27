@@ -91,9 +91,9 @@ it('leaves nothing in a random form, at a drawn call of two drawn functions of e
   expect(different).toEqual([]);
   expect(stops).toBe(chosen);
   expect({ forms, inputs, stops }).toEqual({
-    forms: 3913,
-    inputs: 16_330,
-    stops: 2 * 16_330,
+    forms: 4113,
+    inputs: 17_248,
+    stops: 2 * 17_248,
   });
 });
 

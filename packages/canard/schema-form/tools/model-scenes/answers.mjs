@@ -21,6 +21,7 @@ import { createPositionForm } from './position-forms.mjs';
 import { createConflictForm } from './conflict-forms.mjs';
 import { createForm } from './forms.mjs';
 import { createKindForm } from './kind-forms.mjs';
+import { createLayoutForm } from './layout-forms.mjs';
 import { NAMED_FORMS } from './named-forms.mjs';
 import { createNullRowForm } from './null-row-forms.mjs';
 import { createOutputForm } from './output-forms.mjs';
@@ -59,6 +60,7 @@ const FAMILIES = {
   positions: { create: createPositionForm, recorded: 200 },
   enterings: { create: createEnteringForm, recorded: 200 },
   operands: { create: createOperandForm, recorded: 200 },
+  layouts: { create: createLayoutForm, recorded: 200 },
 };
 
 /** A form of a file is chosen, not drawn, so it gets the time a large one needs. */
