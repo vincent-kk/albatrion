@@ -16,4 +16,5 @@ export function requireOutputs(state: State, target: number): void {
   if (hasReaders(state, target)) return;
   for (const place of listReadPlaces(state, target)) queueOutputs(state, place);
   state.work.cellQueue.add(target);
+  state.work.newlyRead.push(target);
 }

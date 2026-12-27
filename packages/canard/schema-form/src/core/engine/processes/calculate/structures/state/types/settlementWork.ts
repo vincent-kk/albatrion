@@ -39,6 +39,12 @@ export interface SettlementWork {
   readonly publishQueue: Set<number>;
   /** Position cells whose target or resolution changed. */
   readonly cellQueue: Set<number>;
+  /**
+   * Containers and position cells that got their first reader since the last publication, a child before its container. A row
+   * made inside a layout step reads them in the snapshot at once and takes them off (`addRow`); a publication reaches the
+   * others.
+   */
+  readonly newlyRead: number[];
   /** Fields whose activity the next layout step decides. */
   readonly layoutQueue: Set<number>;
   /** Selections decided in the open layout step, applied after every condition of it. */
