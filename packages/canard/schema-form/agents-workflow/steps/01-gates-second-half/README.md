@@ -42,9 +42,7 @@
 | 고칠 것 | 근거 |
 | --- | --- |
 | 한 행 안의 배열 전체를 읽으면 다른 행의 배열도 출력을 만드는 것 | `produced`가 인스턴스가 아니라 템플릿의 표시입니다([검토](../05-speed/records/inputs/step-01-undo-cost/report.md)). |
-| 값이 그대로인 출력의 참조 | 끝을 자르는 배열은 읽을 때마다 새로 잘라 부모의 출력이 가진 것과 다른 객체가 됩니다. 한 입력 안에서 꺼졌다가 돌아온 배열도 새 객체입니다. 값은 맞습니다. |
-| 시험이 모르는 갈래 여섯 | `readStanding`의 `replaced`, `isDeclaredPlace`, `isShownParent`, `isOffered`의 `findLiveTwin`, `findFormer`의 조건과 `hasForgotten`입니다. 함께 빼도 달라지는 폼과 시험이 없습니다([검토](../04-code-quality/records/inputs/step-01-reviews/review-structure-end.md) 3절). |
-| 끝난 행이 보이던 것을 따로 적는 기록(`retired`) | 스냅숏에서 읽을 수 있습니다. 근거는 위와 같습니다. |
+| 끝난 행이 보이던 것을 따로 적는 기록(`retired`) | 스냅숏에서 읽을 수 있습니다([검토](../04-code-quality/records/inputs/step-01-reviews/review-structure-end.md) 3절). |
 
 ## 통과 조건
 
