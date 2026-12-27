@@ -61,8 +61,6 @@ export interface SettlementWork {
   readonly arrivals: Map<number, number | undefined>;
   /** What the snapshot showed where the first layout of the input covers it, by occurrence. */
   readonly coveredEntries: Map<number, CoveredEntry>;
-  /** What the rows that end while others move or enter showed: liveness by field, facts by selection, decisions by condition. */
-  readonly retired: Map<number, unknown>;
   /** The row the input inserted without a value, which may start as an empty container. */
   insertedItem: number | undefined;
   /** Defaults that a field could not read as it appeared, by field. They are not stored, and the outcome reports them. */

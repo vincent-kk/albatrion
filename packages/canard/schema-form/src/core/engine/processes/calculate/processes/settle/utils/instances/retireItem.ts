@@ -1,11 +1,9 @@
 import {
   ARRAY,
-  GATE,
   SELECTION,
 } from '../../../../structures/graph/constants/occurrenceKinds';
 import { isField } from '../../../../structures/graph/utils/isField';
 import type { State } from '../../../../structures/state/types/state';
-import { copyOccurrence } from '../snapshot/copyOccurrence';
 import { journalWrite } from '../journal/journalWrite';
 import { toggleReader } from '../readers/toggleReader';
 import { readExternalTargets } from './readExternalTargets';
@@ -39,15 +37,13 @@ export function retireItem(state: State, item: number, property = false) {
       for (const sub of state.items[id]!) retireItem(state, sub);
       state.work.overlong.delete(id);
     }
-    if (state.work.arrivals.size > 0) noteLayout(state, id);
     journalWrite(state, 'live', id);
     journalWrite(state, 'solved', id);
     if (state.live[id] && isField(state.kind[id])) state.liveCount--;
     state.live[id] = false;
     state.solved[id] = undefined;
     // The ended row is no address of the form, so nothing that read it is asked again.
-    copyOccurrence(state, id);
-    state.staleOccurrences.delete(id);
+    state.staleOccurrences.set(id, 'ended');
     state.work.coveredEntries.delete(id);
     state.pending.delete(id);
     state.work.flagQueue.delete(id);
@@ -60,11 +56,4 @@ export function retireItem(state: State, item: number, property = false) {
           for (const target of readExternalTargets(state, map[readOccurrence]))
             toggleReader(state, target, id, false);
   }
-}
-/** Keep what an ending row showed and decided: a row that takes its place is first read through it. */
-function noteLayout(state: State, id: number): void {
-  const kind = state.kind[id];
-  if (kind === SELECTION || kind === GATE)
-    state.work.retired.set(id, state.solved[id]);
-  else if (isField(kind)) state.work.retired.set(id, state.live[id]);
 }

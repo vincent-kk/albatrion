@@ -27,7 +27,6 @@ export function createSettlementWork(rank: number[]): SettlementWork {
     rows: new Set(),
     arrivals: new Map(),
     coveredEntries: new Map(),
-    retired: new Map(),
     insertedItem: undefined,
     refusedDefaults: new Map(),
     heldRecords: new Map(),

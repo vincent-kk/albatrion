@@ -12,6 +12,7 @@ import { mountFieldNode } from '@/schema-form/core/surface';
 import { ARRAY } from '../../../../structures/graph/constants/occurrenceKinds';
 import type { SelectedFacts } from '../../../../structures/graph/types/selection';
 import type { State } from '../../../../structures/state/types/state';
+import type { Layout } from '../utils/entry/firstReading/listFirstLayout';
 
 /** The declarations each address shows a field of, in authored order. */
 type DeclaredLayout = Readonly<Record<string, readonly string[]>>;
@@ -24,8 +25,8 @@ vi.mock('../utils/entry/showFirstLayout', async (importOriginal) => {
   const { showFirstLayout } =
     await importOriginal<typeof import('../utils/entry/showFirstLayout')>();
   return {
-    showFirstLayout: (state: State): void => {
-      showFirstLayout(state);
+    showFirstLayout: (state: State, layout: Layout): void => {
+      showFirstLayout(state, layout);
       seen.layouts.push(readDeclaredLayout(state));
     },
   };

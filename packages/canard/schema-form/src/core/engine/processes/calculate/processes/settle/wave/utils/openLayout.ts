@@ -13,4 +13,6 @@ export function openLayout(state: State): void {
   advanceSnapshot(state);
   applyLayout(state, storeSelections(state));
   state.work.reaches.clear();
+  // The first input reads in the snapshot which fields it found.
+  advanceSnapshot(state);
 }

@@ -7,7 +7,8 @@ export type Layout = Map<number, unknown>;
 /**
  * List where the first layout of an input differs from the layout the form has now. The conditions of the first step
  * read the input through the declarations of the places it reaches, before any of them is decided again.
- * @param state - The state after the input was installed; reads `arrivals` and `retired`.
+ * @param state - The state with the input installed and not published, so the snapshot shows the form the input found;
+ *   reads `arrivals`.
  * @returns The entries that differ.
  */
 export function listFirstLayout(state: State): Layout {

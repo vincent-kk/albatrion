@@ -19,7 +19,8 @@ export function enqueueChangedReaders(
 ): void {
   const seen = new Set<number>();
   for (const id of places) {
-    if (id >= state.kind.length) continue;
+    if (id >= state.kind.length || state.staleOccurrences.get(id) === 'ended')
+      continue;
     if (state.kind[id] <= ARRAY) compareAddress(state, id, seen);
     else if (state.kind[id] === CELL) enqueueIfChanged(state, id);
     else if (state.kind[id] === SELECTION) {
