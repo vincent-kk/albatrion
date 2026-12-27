@@ -1,0 +1,32 @@
+import { keepTrimmedArray } from '../../../../../../foundations/utils/projection/keepTrimmedArray';
+import type { State } from '../../../../structures/state/types/state';
+import { projectOutput } from '../../../../structures/state/utils/readings/projectOutput';
+import { isSameOutput } from '../../../../structures/state/utils/values/isSameOutput';
+import { readHeldPlace } from './keepOutput/readHeldPlace';
+
+/**
+ * Let a container that got an equal value show the object that stands at its place, so an equal value is the same object for
+ * the field, for the output around it and between inputs. An array that trims its end keeps the object of what is left, and
+ * the array itself where nothing is trimmed.
+ * @param state - The state at commit; the new value is solved and not yet published. Changes `solved`, which the caller has
+ *   journaled.
+ * @param id - A live container, before the container around it is built.
+ */
+export function keepOutput(state: State, id: number): void {
+  const value = state.solved[id];
+  const published = state.published[id];
+  if (value === published) return;
+  if (isSameOutput(published, value)) {
+    state.solved[id] = published;
+    return;
+  }
+  const output = projectOutput(state, id, value);
+  const held =
+    published === undefined
+      ? readHeldPlace(state, id)
+      : projectOutput(state, id, published);
+  if (held === output || !isSameOutput(held, output)) return;
+  if (output === value) state.solved[id] = held;
+  else if (Array.isArray(value) && Array.isArray(held))
+    keepTrimmedArray(value, held);
+}

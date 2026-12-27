@@ -7,6 +7,7 @@ import {
   readEngineState,
 } from '../../fixtures/engineObservers';
 import { listRebuildDifferences } from './rebuiltForm/listRebuildDifferences';
+import { listRenewedOutputs } from './rebuiltForm/listRenewedOutputs';
 
 /** What the comparison of one form found. */
 export interface RebuiltAnswer {
@@ -19,7 +20,8 @@ export interface RebuiltAnswer {
 }
 
 /**
- * Give a form the inputs of a model answer and compare what it holds after each with the same made again.
+ * Give a form the inputs of a model answer and compare what it holds after each with the same made again. An output that
+ * stays the same in value has to be the same object, too.
  * @param answer - The form and its inputs.
  * @returns The refusal, or what was compared and found.
  * @throws Error when an input was not applied.
@@ -30,8 +32,15 @@ export function rebuildAnswerForm(answer: ModelAnswer): RebuiltAnswer {
     return { refusal: root, inputs: 0, differences: [] };
   let inputs = 0;
   const differences: string[] = [];
+  let former = new Map<number, unknown>();
   const stop = observeEngineOperations((engine) => () => {
-    const lines = listRebuildDifferences(readEngineState(engine));
+    const engineState = readEngineState(engine);
+    const { readings } = engineState;
+    const lines = [
+      ...listRebuildDifferences(engineState),
+      ...listRenewedOutputs(former, readings),
+    ];
+    former = new Map([...readings].map(([ref, { output }]) => [ref, output]));
     differences.push(...lines.map((line) => 'input ' + inputs + ' ' + line));
     inputs++;
   });
