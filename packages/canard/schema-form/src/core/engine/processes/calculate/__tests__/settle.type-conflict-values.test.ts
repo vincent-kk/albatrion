@@ -193,6 +193,19 @@ it('lists the kept rows of an array that shows another type', () => {
   expect(run.root.inactiveValues).toEqual(listed);
 });
 
+it('forgets the rows of a list that another value replaces while an object shows', () => {
+  const { root, ...run } = startSceneRun(
+    { schema: formOf(object, array) },
+    { on: 1, a: [1, 2] },
+  );
+  expect(root.inactiveValues).toEqual([
+    { path: '/a/0', value: 1 },
+    { path: '/a/1', value: 2 },
+  ]);
+  write({ root, ...run }, '/a', 3);
+  expect(root.inactiveValues).toEqual([]);
+});
+
 it('lists a child that was hidden before its object showed another type', () => {
   const schema = switching(
     {

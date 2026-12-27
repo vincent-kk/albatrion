@@ -19,7 +19,8 @@ export function readInactiveWork(engineState: EngineState, state: State, scope: 
   const work = new Map<number, Set<number>>();
   for (const id of scope.candidates) {
     markPath(state, id, work);
-    if (state.kind[id] === ARRAY && state.itemsAt[id] === state.operation) {
+    const list = findLayoutTwin(state, id, ARRAY);
+    if (list >= 0 && state.itemsAt[list] === state.operation) {
       const live = findLiveTwin(state, id);
       const owner = live < 0 ? undefined : engineState.inactive!.owners.get(readRef(engineState, state, live));
       for (const child of owner?.blocks.keys() ?? []) markPath(state, child, work);
