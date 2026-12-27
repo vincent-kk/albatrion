@@ -1,8 +1,8 @@
 import type { ModelValue } from '@/schema-form/core/engine/processes/calculate/structures/contract/types/modelData';
 
-import type { ContributionInput } from '../../contract/types/graphInput';
 import type { Graph } from '../../graph/types/graph';
 import type { SelectionPlan } from '../../graph/types/selection';
+import type { BudgetDeclaration } from './budgetParticipant';
 import type { Portion } from './portion';
 
 /** The readers registered at an occurrence from other instances. */
@@ -90,13 +90,14 @@ export interface OccurrenceTable {
   readonly chain: (readonly number[] | undefined)[];
   /**
    * What a rule last observed, by address slot, so the occurrences of one address share it: the facts a formula read,
-   * led by the selected expression where a selection picks it. For a flag or a gate, which are their own slot, the
-   * facts of its last evaluation. Undefined before the first observation and once the field leaves. Kind: rule state.
+   * led by its expression, so that it moves with the field and tells there whether the formula is still the same. For
+   * a flag or a gate, which are their own slot, the facts of its last evaluation. Undefined before the first
+   * observation and once the field leaves. Kind: rule state.
    */
   readonly key: (unknown[] | undefined)[];
   /** The handler a field last ran for and the published value it saw, by address slot; undefined as for `key`. Kind: rule state. */
   readonly injectKey: (
-    | readonly [contribution: ContributionInput, value: unknown]
+    | readonly [declaration: BudgetDeclaration, value: unknown]
     | undefined
   )[];
   /** Operation in which the value at an address slot became protected, because its field appeared with it; -1 when none. Kind: stamp. */

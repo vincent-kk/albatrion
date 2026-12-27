@@ -10,6 +10,7 @@ import { isDeepSame } from '../../../../../structures/state/utils/values/isDeepS
  * @param left - Facts read now, in read order.
  * @param right - The facts of the last observation.
  * @param same - The agreement of two leaves.
+ * @param from - The first element to compare; the caller compared the ones before it.
  * @returns True when both have the same length and every pair of elements is deeply equal.
  */
 export function tuplesAgree(
@@ -17,9 +18,10 @@ export function tuplesAgree(
   left: unknown[],
   right: unknown[],
   same: (left: unknown, right: unknown) => boolean,
+  from = 0,
 ): boolean {
   if (left.length !== right.length) return false;
-  for (let index = 0; index < left.length; index++) {
+  for (let index = from; index < left.length; index++) {
     const now = left[index];
     const last = right[index];
     if (same(now, last)) continue;

@@ -35,7 +35,8 @@ export function observeFormula(
   if (
     !isRetry &&
     last &&
-    tuplesAgree(state.work, facts, last, isSameValueZero)
+    last[0] === facts[0] &&
+    tuplesAgree(state.work, facts, last, isSameValueZero, 1)
   )
     return false;
   journalWrite(state, 'key', slot);

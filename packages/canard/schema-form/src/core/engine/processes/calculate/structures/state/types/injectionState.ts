@@ -11,7 +11,10 @@ export interface InjectionRule {
   readonly rank: number;
   /** Authored address and adapter callback. */
   readonly callback: NonNullable<ContributionInput['inject']>;
-  /** Authored coordinate named when the handler takes part in a failed settlement. */
+  /**
+   * Authored coordinate named when the handler takes part in a failed settlement. One object for every template that
+   * declares the handler, so it also tells whether a field ran this handler before (`OccurrenceTable.injectKey`).
+   */
   readonly declaration: BudgetDeclaration;
 }
 

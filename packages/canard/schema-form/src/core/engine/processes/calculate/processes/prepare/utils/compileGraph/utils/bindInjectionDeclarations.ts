@@ -1,6 +1,7 @@
 import { CONTROL_KEY } from '@/schema-form/core/engine/foundations/constants/controlKey';
 
 import { LEAF } from '../../../../../structures/graph/constants/occurrenceKinds';
+import type { BudgetDeclaration } from '../../../../../structures/state/types/budgetParticipant';
 import type { FieldFacts } from '../../../../../structures/graph/types/compiledGraph';
 import type { Graph } from '../../../../../structures/graph/types/graph';
 import { orderReferenceSettings } from '../../../../../../../foundations/utils/selection/orderReferenceSettings';
@@ -35,12 +36,16 @@ export function bindInjectionDeclarations(root: Graph, facts: ReadonlyMap<Graph,
     if (index && compare(authored[index - 1], contribution) !== 0) rank++;
     ranks.set(contribution, rank);
   });
+  const declarations = new Map<string, BudgetDeclaration>();
   for (const { graph, local, handlers } of attachments)
     (graph.injectionRules ??= new Map()).set(
       local,
       handlers.map((contribution) => {
         const callback = contribution.inject!;
-        return { contribution, rank: ranks.get(contribution)!, callback, declaration: { schemaPath: callback.schemaPath, kind: CONTROL_KEY.inject } };
+        const { schemaPath } = callback;
+        const declaration = declarations.get(schemaPath) ?? { schemaPath, kind: CONTROL_KEY.inject };
+        declarations.set(schemaPath, declaration);
+        return { contribution, rank: ranks.get(contribution)!, callback, declaration };
       }),
     );
   if (attachments.length) {

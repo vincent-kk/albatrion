@@ -1,3 +1,4 @@
+import type { ExpressionInput } from '../../contract/types/graphInput';
 import type { BudgetDeclaration } from '../../state/types/budgetParticipant';
 import type { FormReading } from '../../state/types/formReading';
 import type { State } from '../../state/types/state';
@@ -76,6 +77,8 @@ export interface Graph extends GraphAdmission<Graph> {
   defaults: unknown[];
   /** Derivation of each derived occurrence, from the values of its `reads` in their order to its result (null when not derived). */
   formula: (((facts: readonly unknown[]) => unknown) | null)[];
+  /** The authored expression behind each formula of a field, one object for every template that declares it. It leads the facts the formula reads. */
+  formulaSites: (ExpressionInput | undefined)[];
   /** Local indices each occurrence reads; an index at or above `count` stands for an external. */
   reads: number[][];
   /** Occurrences that read each occurrence. */

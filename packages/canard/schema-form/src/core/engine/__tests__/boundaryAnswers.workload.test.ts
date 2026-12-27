@@ -69,10 +69,6 @@ const DEFERRED: Record<string, Readonly<Record<string, string>>> = {
   'row-inserted-before': {
     'recursive/row-inserted-before': 'input 1 /d',
   },
-  'same-reference': {
-    'same-reference/position': 'input 1 /r/1/d',
-    'same-reference/sibling': 'input 1 /r/1/d',
-  },
   'formula-in-rows-of-a-list-that-loses-its-value': {
     'row-law/row-template/converted/1': 'input 1 /a/1/l',
     'row-law/formula-signal/converted/5': 'input 1 /l',
