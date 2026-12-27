@@ -27,15 +27,14 @@ import { readContributionOptions } from './readContributionOptions';
  * @returns The feature's short name, or undefined when the contribution is inside the scope.
  */
 export function readContributionFeature(contribution: ContributionInput, directGates: boolean, fixedInjections = false, referenceFacets = false, selections = false): string | undefined {
-  const innerContribution = contribution;
-  if ((innerContribution.gates.length || (fixedInjections && innerContribution.authoredGate)) && !directGates) return REFUSAL_UNBOUND_CONDITION;
-  if (innerContribution.host.climbSteps !== 0 || innerContribution.host.group !== undefined) return 'addressedControl';
-  const structural = selections ? undefined : readDirectFeature(innerContribution, referenceFacets);
+  if (contribution.gates.length && !directGates) return REFUSAL_UNBOUND_CONDITION;
+  if (contribution.host.climbSteps !== 0 || contribution.host.group !== undefined) return 'addressedControl';
+  const structural = selections ? undefined : readDirectFeature(contribution, referenceFacets);
   if (structural) return structural;
-  if (innerContribution.forbidding) return 'forbidding';
-  if (innerContribution.strategy === NODE_STRATEGY_TERMINAL) return REFUSAL_OPTIONS_TERMINAL;
-  if (innerContribution.inject && !fixedInjections) return REFUSAL_CONTROLS_INJECT;
-  return readContributionOptions(innerContribution);
+  if (contribution.forbidding) return 'forbidding';
+  if (contribution.strategy === NODE_STRATEGY_TERMINAL) return REFUSAL_OPTIONS_TERMINAL;
+  if (contribution.inject && !fixedInjections) return REFUSAL_CONTROLS_INJECT;
+  return readContributionOptions(contribution);
 }
 
 /** The first selection vocabulary not carried by a fixed declaration. */
