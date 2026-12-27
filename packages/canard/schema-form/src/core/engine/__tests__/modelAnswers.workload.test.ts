@@ -26,7 +26,6 @@ const DEFERRED = [
   'condition-reads-below-a-number-of-a-fragment input 0 /q:',
   'output-setting-beside-a-reference input 0 output:',
   'rules-read-below-a-number-or-object-that-holds-a-list input 0 /q:',
-  'undeclared-row-of-a-list-a-number-held input 1 output:',
   'undeclared-row-read-by-the-input-that-writes-it input 1 /o:',
   'row-condition-reads-a-key-beside-another-row-type input 1 /d/0/f:',
   'formula-in-rows-of-a-list-that-loses-its-value input 1 /d:',
