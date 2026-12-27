@@ -48,6 +48,12 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
   'snapshot-review': {
     array: 17,
   },
+  'structure-review': {
+    array: 3,
+    'options.terminal': 1,
+    ref: 1,
+    union: 1,
+  },
   'tuple-kinds': {
     array: 21,
     arrayProperties: 31,
@@ -68,6 +74,13 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
 const DEFERRED: Record<string, Readonly<Record<string, string>>> = {
   'row-inserted-before': {
     'recursive/row-inserted-before': 'input 1 /d',
+  },
+  'mixed-position-formula': {
+    'structure-review/mixed-position-formula': 'input 0 /see',
+  },
+  'mixed-name-formula': {
+    'structure-review/mixed-name-formula':
+      "input 2 Cannot read properties of undefined (reading 'segments')",
   },
 };
 const DEFERRED_PLACES = Object.values(DEFERRED).flatMap(Object.entries<string>);
