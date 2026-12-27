@@ -24,9 +24,14 @@ export function listReaderDifferences(
 ): string[] {
   const differences: string[] = [];
   const readers = new Map<number, Set<number>>();
+  const cells = new Map<number, Set<number>>();
   const watches = new Map<number, string[]>();
-  const addReader = (target: number, reader: number): void => {
-    readers.set(target, (readers.get(target) ?? new Set()).add(reader));
+  const add = (
+    column: Map<number, Set<number>>,
+    target: number,
+    reader: number,
+  ): void => {
+    column.set(target, (column.get(target) ?? new Set()).add(reader));
   };
   for (const map of maps) {
     const graph = state.template[map[0]!]!;
@@ -36,13 +41,13 @@ export function listReaderDifferences(
         for (const read of graph.reads[local]!)
           if (read >= graph.count)
             for (const target of listTwins(state, map[read]!))
-              addReader(target, id);
+              add(readers, target, id);
       if (graph.kind[local] !== CELL) continue;
       const cell = resolveCell(state, map, graph.position[local]!);
       differences.push(
         ...listDifference('places of ' + id, state.chain[id], cell.places),
       );
-      for (const target of cell.read) addReader(target, id);
+      for (const target of cell.read) add(cells, target, id);
       for (const [array, position] of cell.watched)
         watches.set(array, [
           ...(watches.get(array) ?? []),
@@ -59,13 +64,9 @@ export function listReaderDifferences(
         sort(readers.get(id) ?? []),
       ),
       ...listDifference(
-        'cells among the readers of ' + id,
-        sort(state.extReaders[id]?.cells ?? []),
-        sort(
-          [...(readers.get(id) ?? [])].filter(
-            (reader) => state.kind[reader] === CELL,
-          ),
-        ),
+        'cells that read ' + id,
+        sort(state.cellReaders[id] ?? []),
+        sort(cells.get(id) ?? []),
       ),
       ...listDifference(
         'cells that pass ' + id,

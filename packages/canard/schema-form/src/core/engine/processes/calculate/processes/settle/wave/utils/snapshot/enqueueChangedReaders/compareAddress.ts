@@ -28,7 +28,7 @@ export function compareAddress(
   if (seen.has(slot)) return;
   seen.add(slot);
   // A position cell keeps what it read and compares that itself.
-  for (const cell of state.extReaders[slot]?.cells ?? []) enqueue(state, cell);
+  for (const cell of state.cellReaders[slot] ?? []) enqueue(state, cell);
   const live = findLiveTwin(state, slot);
   if (staysField(state, slot, live)) {
     if (!Object.is(readOutput(state.snapshot, live), readOutput(state, live)))

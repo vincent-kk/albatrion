@@ -63,6 +63,7 @@ export function initializeOccurrences(
     state.members[at] = 0;
     state.itemsAt[at] = state.operation;
     state.extReaders[at] = undefined;
+    state.cellReaders[at] = undefined;
     state.watch[at] = undefined;
     state.chain[at] = undefined;
     state.key[at] = undefined;

@@ -5,15 +5,6 @@ import type { SelectionPlan } from '../../graph/types/selection';
 import type { BudgetDeclaration } from './budgetParticipant';
 import type { Portion } from './portion';
 
-/** The readers registered at an occurrence from other instances. */
-export interface ExternalReaders extends Set<number> {
-  /**
-   * The position cells among them, in the same order; undefined when there is none. A cell compares what it read itself,
-   * so it is told of a changed address even where the others wait for a changed value (`compareAddress`).
-   */
-  cells?: Set<number>;
-}
-
 /**
  * The occurrence table: the columns parallel to `kind`, one entry per occurrence id. `instantiate` gives every column
  * its entry at each new occurrence; `rollback` truncates every column to the occurrence count it restores.
@@ -79,8 +70,17 @@ export interface OccurrenceTable {
    * can only name an operation whose membership ended as it began, which costs one rebuild. Kind: stamp.
    */
   readonly itemsAt: number[];
-  /** Readers of an occurrence in item instances of an enclosed template, registered per instance. Kind: instance structure. */
-  readonly extReaders: (ExternalReaders | undefined)[];
+  /**
+   * Rules that read an occurrence from item instances of an enclosed template, registered per instance. Kind: instance
+   * structure.
+   */
+  readonly extReaders: (Set<number> | undefined)[];
+  /**
+   * Per address slot, the position cells whose value the address can change (`rebindCell`); undefined when none. A cell
+   * compares what it read itself, so it is told of a changed address even where a rule waits for a changed value.
+   * `compareAddress`, which every change of an address passes, tells it, and `enqueueReaders` does not. Kind: instance structure.
+   */
+  readonly cellReaders: (Set<number> | undefined)[];
   /**
    * Per address slot, position k ↦ the position cells whose address reads position k of the array instance
    * there; undefined when none. Journaled. Kind: instance structure.
@@ -179,6 +179,7 @@ export const OCCURRENCE_COLUMNS = [
   'members',
   'itemsAt',
   'extReaders',
+  'cellReaders',
   'watch',
   'chain',
   'key',

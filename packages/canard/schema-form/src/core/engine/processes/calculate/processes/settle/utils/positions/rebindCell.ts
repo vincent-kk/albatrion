@@ -9,7 +9,7 @@ import { walkCell } from './walkCell';
  * Register a position cell along the way its address takes now. Each list on it tells the cell when another row stands at
  * the position. What shows is told by the last place alone, and by a list whose output can leave that row out: a change
  * above that reaches the value there reaches the place too. The cell is then queued to be read again.
- * @param state - The state; changes `watch`, `extReaders`, `chain` and the queue, journaled.
+ * @param state - The state; changes `watch`, `cellReaders`, `chain` and the queue, journaled.
  * @param cell - A position cell occurrence.
  */
 export function rebindCell(state: State, cell: number): void {

@@ -62,6 +62,7 @@ export function allocateState(
     members: [],
     itemsAt: [],
     extReaders: [],
+    cellReaders: [],
     watch: [],
     chain: [],
     key: [],
