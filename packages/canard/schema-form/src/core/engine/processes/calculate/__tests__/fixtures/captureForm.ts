@@ -129,21 +129,19 @@ function listHeldIds({ idOf, departed }: EngineState): Map<number, number> {
 }
 
 /** Occurrences of retired ranges: a later instance resets every column, and the generation only has to keep growing. */
-function listFree({ freeRanges, template }: State): Set<number> {
+export function listFree({ freeRanges, template }: State): readonly number[] {
   const regions = new Set(
     template.flatMap(({ propertyRegions }) => [
       ...(propertyRegions?.values() ?? []),
     ]),
   );
-  return new Set(
-    [...freeRanges].flatMap(([graph, bases]) => {
-      // The root of a recursive region is the property that opened it, which stays with its parent.
-      const length = regions.has(graph) ? graph.count - 1 : graph.count;
-      return bases.flatMap((base) =>
-        Array.from({ length }, (_, index) => base + index),
-      );
-    }),
-  );
+  return [...freeRanges].flatMap(([graph, bases]) => {
+    // The root of a recursive region is the property that opened it, which stays with its parent.
+    const length = regions.has(graph) ? graph.count - 1 : graph.count;
+    return bases.flatMap((base) =>
+      Array.from({ length }, (_, index) => base + index),
+    );
+  });
 }
 
 /** What a form held, copied so that a later write cannot change it. */
@@ -214,7 +212,7 @@ export function captureForm(engineState: EngineState): FormCapture {
               : copyList(value),
         ]),
     ),
-    free: listFree(state),
+    free: new Set(listFree(state)),
   };
 }
 

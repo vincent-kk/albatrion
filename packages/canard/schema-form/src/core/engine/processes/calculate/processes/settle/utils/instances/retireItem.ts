@@ -44,6 +44,9 @@ export function retireItem(state: State, item: number, property = false) {
     state.solved[id] = undefined;
     // The ended row is no address of the form, so nothing that read it is asked again.
     state.staleOccurrences.set(id, 'ended');
+    // A list that keeps the row would let it be ended twice, and two later rows would get its number.
+    state.work.rows.delete(id);
+    state.work.loaded.delete(id);
     state.work.coveredEntries.delete(id);
     state.pending.delete(id);
     state.work.flagQueue.delete(id);

@@ -8,7 +8,7 @@ import { holdEntry } from './holdEntry';
 import { holdOwnRows } from './holdOwnRows';
 import { readDecided } from './readDecided';
 import { startInsertedItem } from './startInsertedItem';
-import { takeAll } from './takeAll';
+import { takeEach } from './takeEach';
 
 /**
  * Give every field that appears its value at once: what the input supplies for it or the source it kept, else its
@@ -26,11 +26,10 @@ export function grantEntries(
   for (const id of entered)
     if (!closeBelowNull(state, id, closed)) grantField(state, id, isInput);
   const read = readDecided(state);
-  holdOwnRows(state, state.work.rows, read);
-  state.work.rows.clear();
+  holdOwnRows(state, takeEach(state.work.rows), read);
   startInsertedItem(state);
   // Some values came with the fields that took them; a row that still waits is divided as no condition of it applies.
-  divideLoaded(state, takeAll(state.work.loaded), read);
+  divideLoaded(state, takeEach(state.work.loaded), read);
   for (const id of entered) holdEntry(state, id);
 }
 /**

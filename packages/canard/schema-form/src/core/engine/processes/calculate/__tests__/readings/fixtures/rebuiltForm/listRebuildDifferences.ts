@@ -1,5 +1,5 @@
 import type { EngineState } from '../../../../structures/state/types/engineState';
-import { captureForm } from '../../../fixtures/captureForm';
+import { captureForm, listFree } from '../../../fixtures/captureForm';
 import { listInactiveDifferences } from './utils/listInactiveDifferences';
 import { listReaderDifferences } from './utils/listReaderDifferences';
 import { listReadingDifferences } from './utils/listReadingDifferences';
@@ -26,7 +26,7 @@ export function listRebuildDifferences(engineState: EngineState): string[] {
     extrasList: state.extrasList.map(() => null),
   };
   return [
-    ...listTreeDifferences(state, tree, before.free),
+    ...listTreeDifferences(state, tree, listFree(state)),
     ...listReaderDifferences(state, tree),
     ...listValueDifferences(state, bare, tree),
     ...listReadingDifferences(engineState, bare),

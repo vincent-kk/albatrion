@@ -4,7 +4,7 @@ import { isLeaving } from './divideLeaving/isLeaving';
 import { divideLoaded } from './divideLoaded';
 import { holdOwnRows } from './holdOwnRows';
 import { readDecided } from './readDecided';
-import { takeMatching } from './takeMatching';
+import { takeEach } from './takeEach';
 
 /**
  * Divide what was written below a place the open layout step takes away by the declarations in effect before the step,
@@ -21,6 +21,6 @@ export function divideLeaving(state: State): void {
   const known = new Map<number, boolean>();
   const leaves = (id: number) => isLeaving(state, places, known, id);
   const read = readDecided(state.snapshot);
-  holdOwnRows(state, takeMatching(rows, leaves), read);
-  divideLoaded(state, takeMatching(loaded, leaves), read);
+  holdOwnRows(state, takeEach(rows, leaves), read);
+  divideLoaded(state, takeEach(loaded, leaves), read);
 }

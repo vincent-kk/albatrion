@@ -19,7 +19,7 @@ import { placePortion } from '../../../utils/install/placePortion';
  */
 export function divideLoaded(
   state: State,
-  ids: readonly number[],
+  ids: Iterable<number>,
   read: ReadDecision,
 ): void {
   for (const id of ids) {

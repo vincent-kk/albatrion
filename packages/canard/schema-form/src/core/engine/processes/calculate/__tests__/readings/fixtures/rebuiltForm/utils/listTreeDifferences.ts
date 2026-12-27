@@ -8,13 +8,13 @@ import type { InstanceTree } from './readInstanceTree';
  * Compare the counts and places the form keeps about its rows and live fields with its instances.
  * @param state - The settled form; read only.
  * @param tree - Its instances.
- * @param free - The occurrences the form holds free for later rows.
+ * @param free - The occurrences the form holds free for later rows, each as often as it is listed.
  * @returns One line per difference.
  */
 export function listTreeDifferences(
   state: State,
   { ids }: InstanceTree,
-  free: ReadonlySet<number>,
+  free: readonly number[],
 ): string[] {
   const live = state.kind.flatMap((kind, id) =>
     state.live[id] && isField(kind) ? [id] : [],
@@ -42,7 +42,18 @@ export function listTreeDifferences(
     ...listDifference('liveCount', state.liveCount, live.length),
     ...listDifference(
       'free occurrences in use',
-      [...free].filter((id) => ids.has(id)),
+      free.filter((id) => ids.has(id)),
+      [],
+    ),
+    // Two rows would get the number of an occurrence that is free twice, and no row that of one in neither place.
+    ...listDifference(
+      'occurrences free twice',
+      free.filter((id, index) => free.indexOf(id) !== index),
+      [],
+    ),
+    ...listDifference(
+      'occurrences neither in use nor free',
+      [...state.kind.keys()].filter((id) => !ids.has(id) && !free.includes(id)),
       [],
     ),
   ];
