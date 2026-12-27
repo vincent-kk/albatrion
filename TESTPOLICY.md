@@ -55,4 +55,4 @@ The group scripts set `SCHEMA_FORM_TEST_GROUP`, which `vitest.testGroups.ts` use
 | A piece's commit | Once, just before the commit: behavior with full isolation, including `yarn test:engine --isolate` for the engine, plus workload. |
 | A landing, before a speed measurement, at pre-release, or whenever a form crosses a field-count group boundary | Every group. |
 
-The Verification Discipline in [`CLAUDE.md`](CLAUDE.md) requires the widest affected run before a product-code commit. CI runs every group in every tier.
+This table decides which run a product-code commit needs. The Verification Discipline in [`CLAUDE.md`](CLAUDE.md) points here and says why the run comes before the commit. CI runs every group in every tier.

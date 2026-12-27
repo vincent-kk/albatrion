@@ -10,7 +10,7 @@ Use `yarn`, never `npm`.
 
 - One package: `yarn workspace <name> <script>`; the root `package.json` defines shortcuts such as `yarn schemaForm <script>`.
 - Every package: `yarn run:all <script>`.
-- Before finishing, run `lint`, `typecheck` and `test --run` for the workspaces you changed.
+- Before finishing, run `lint`, `typecheck` and the tests of the workspaces you changed: the groups [`TESTPOLICY.md`](TESTPOLICY.md) names for the stage in `@canard/schema-form`, `test --run` in every other package.
 - To see what CI would run for a range, run `node scripts/ci/selectAffectedWorkspaces.mjs --tier pr --base <sha> --head <sha> --output <plan.json>`, then `node scripts/ci/runCheckPlan.mjs --plan <plan.json> --dry-run`. Drop `--dry-run` to run the checks. `--tier pre-release` without the commits selects the full plan.
 - After changing `packages/aileron/script/build`, run `yarn test:build-scripts`. With the workspace dependencies built, also run `yarn node --test packages/aileron/script/build/__tests__/packedConsumers.integration.mjs`, which no other command runs.
 - After changing a `@winglet/*` package's public API or its documentation comments, build the winglet packages and run `yarn workspace @albatrion/documents sync-winglet-docs`; CI fails when the generated site pages are out of date.
@@ -43,6 +43,10 @@ Read [`DOCUMENTATION.md`](DOCUMENTATION.md) before you write, edit or review a d
 
 Read [`NAMING_CONVENTIONS.md`](NAMING_CONVENTIONS.md) before you name, rename or review a member; it decides the part of speech of member names in every package.
 
+## Testing
+
+Read [`TESTPOLICY.md`](TESTPOLICY.md) when you add, move or group a test of `@canard/schema-form`, or choose which tests to run for a change to it; it decides all of these.
+
 ## Repository Requirements
 
 - For arrays with fewer than 5,000 elements, prefer direct array operations for one-off work. Avoid constructing a `Set` only to inspect its size or perform a single lookup. Use a `Set` when repeated membership operations reuse the index enough to amortize construction. Verify performance-sensitive choices with measurements.
@@ -54,7 +58,7 @@ These rules bind every change an agent or a contributor makes, whatever the task
 
 1. **A check is never weakened to pass.** An assertion, a pinned value, a counter probe or a comparison fixture changes only for a stated decision, named in the report with its reason. A probe that cannot find the code it instruments fails; it never skips. Prevents a green result that measures nothing.
 2. **A judge borrows nothing from what it judges.** A reference implementation or a frozen comparison is written from the specification and imports no code under test. Prevents a comparison that cannot see a defect in the code it reuses.
-3. **Product code is committed after the widest affected test run is clean.** Passing targeted tests is not evidence for the rest. [`TESTPOLICY.md`](TESTPOLICY.md) states which test groups the widest run holds at each stage of work. A failure the wide run finds first becomes a failing case of the narrow check, then gets its fix. Prevents value differences discovered after the commit.
+3. **Product code is committed after the test run its stage requires is clean.** [`TESTPOLICY.md`](TESTPOLICY.md) decides that run for `@canard/schema-form`; every other package runs all its tests. Passing targeted tests is not evidence for the rest. A failure a wider run finds first becomes a failing case of the narrow check, then gets its fix. Prevents value differences discovered after the commit.
 4. **A mechanism applies by what changed, never by what the data contains.** An optimization that is switched off for inputs with some property is a second implementation. It equals the general computation in values, order, reference identity and diagnostics, and its report lists every condition under which it does not apply. Prevents a shortcut that silently covers only the plain cases.
 5. **Stop and report instead of narrowing.** When a change passes only by narrowing its mechanism, editing an expectation, or touching a file outside the task's stated list, stop, report both values or the file, and continue with what does not depend on the answer. Prevents a quiet change of scope.
 6. **Repair at the cause, in a new commit.** One commit per cause, fixed where the invariant is stated; history is never rewritten. Prevents a fix per failing case and lost review context.
